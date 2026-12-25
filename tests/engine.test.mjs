@@ -170,7 +170,7 @@ test('gesture input preserves independent pointer capture and boolean-safe keybo
 
 test('dual-zone gesture controls are the default with tilt available only as an optional fallback',async()=>{
   const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
-  assert.match(main,/steeringMode='touch'/);assert.match(main,/gestureStart/);
+  assert.match(main,/steeringMode=playerPreferences\.steeringMode/);assert.match(main,/gestureStart/);
   assert.match(main,/gestureStart/);
 });
 test('race progress separates bounded public checkpoint stages from map route indices',async()=>{
@@ -630,7 +630,7 @@ test('three selectable maps have unique routes, themes and valid closed-track ge
 test('map selection rebuilds world, route checkpoints, surface grip and race identity',async()=>{
   const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
   const html=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
-  assert.match(main,/let activeMapId='desk'/);
+  assert.match(main,/let activeMapId=playerPreferences\.map/);
   assert.match(main,/function selectMap\(id\)/);
   assert.match(main,/buildWorld\(\);resetRaceProgress\(\);resetCar\(\)/);
   assert.match(main,/routeCheckpoints=map\.route\.slice\(1\)/);
