@@ -545,7 +545,7 @@ function startGame(){
   $('menu').classList.add('hidden');$('hud').classList.remove('hidden');
   resetCar();clock.getDelta();
   raceCountdown=3;raceGoTimer=0;
-  $('raceCountdown').textContent='3';$('raceCountdown').classList.remove('hidden');
+  const countdown=$('raceCountdown');countdown.textContent='3';countdown.classList.remove('hidden');countdown.setAttribute('aria-label','Race starts in three seconds');
   if(audioContext?.state==='suspended')audioContext.resume().catch(()=>{});
   $('steeringWheel').classList.remove('hidden');
   $('motionStatus').textContent=steeringMode==='tilt'?'TILT UNAVAILABLE · TOUCH WHEEL ENABLED':'TOUCH WHEEL ACTIVE';
@@ -700,8 +700,8 @@ function frame(){
   if(state.started){
     if(raceCountdown>0){
       raceCountdown=Math.max(0,raceCountdown-dt);
-      if(raceCountdown>0){$('raceCountdown').textContent=String(Math.ceil(raceCountdown));}
-      else{$('raceCountdown').textContent='GO!';raceGoTimer=.65;}
+      if(raceCountdown>0){const count=Math.ceil(raceCountdown);$('raceCountdown').textContent=String(count);$('raceCountdown').setAttribute('aria-label','Race starts in '+count+' seconds');}
+      else{$('raceCountdown').textContent='GO!';$('raceCountdown').setAttribute('aria-label','Go');raceGoTimer=.85;}
     }else if(raceGoTimer>0){
       raceGoTimer=Math.max(0,raceGoTimer-dt);
       if(raceGoTimer===0)$('raceCountdown').classList.add('hidden');
