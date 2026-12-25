@@ -4,7 +4,6 @@ import { MacroDriftEngine } from './engine.js?v=garage-collision-35';
 import { createRivalPilot } from './rivalAI.js?v=rival-2';
 import { createSimBot } from './simBot.js?v=simbot-23';
 import { gestureDriveInput, gestureSteerInput, composeGestureControls } from './inputControls.js?v=gesture-response-5';
-import { mapJoystickInput } from './joystickControls.js?v=radial-joystick-1';
 import { shouldEmitSkidMarks } from './skidMarks.js?v=skid-trails-1';
 import { nearestRouteRecoveryPose } from './routeRecovery.js?v=nearest-route-recovery-1';
 import { ApexModSystem } from './apexModSystem.js?v=garage-mod-39';
@@ -751,7 +750,7 @@ function placeCarAt(x,z,yaw){
   state.brake=false;state.handbrake=false;state.reverse=false;state.drift=false;
   state.boostRequested=false;state.boostActive=false;updateHud();
 }
-function resetCar(){placeCarAt(START_POS.x,START_POS.z,startYaw);lastImpactCount=engine.snapshot().collisionCount;impactShake=0;impactFlash=0;$('hud')?.style.setProperty('--impact-flash','0');}
+function resetCar(){placeCarAt(START_POS.x,START_POS.z,startYaw);chaseDirector?.reset();cockpitDirector?.reset();cinematicDirector?.reset();actionDirector?.reset();lastImpactCount=engine.snapshot().collisionCount;impactShake=0;impactFlash=0;$('hud')?.style.setProperty('--impact-flash','0');}
 function recoverCar(){
   // Recovery is always player-triggered and uses the car's actual location,
   // not checkpoint progress, so an early obstacle collision is recoverable.
@@ -1175,7 +1174,6 @@ function bind(){
   const heldPointerReleases=[];
   const gesturePointers=new Map();
   let lastLeftTap=0,leftGesture={throttle:0,brake:0,reverse:false},rightGesture={steer:0,drift:0};
-  let joystickDrift=0,joystickPointer=null;
   const gearPositions=[-1,0,1,2,3,4,5];
   const syncGearMode=()=>{
     const button=$('gearModeBtn');
@@ -1197,7 +1195,7 @@ function bind(){
     state.launchControl=false;state.clutchKick=false;state.steer=0;steeringPointer=null;syncInputs();
   }
   const syncInputs=()=>{
-    const controls=composeGestureControls({leftGesture,rightGesture:{...rightGesture,drift:Math.max(rightGesture.drift,joystickDrift)},keys,handbrakeHeld:touchHeld.handbrake,launchControl:state.launchControl,manualGear:state.manualGear,autoSequential:state.autoSequential,boostHeld:touchHeld.boostRequested});
+    const controls=composeGestureControls({leftGesture,rightGesture,keys,handbrakeHeld:touchHeld.handbrake,launchControl:state.launchControl,manualGear:state.manualGear,autoSequential:state.autoSequential,boostHeld:touchHeld.boostRequested});
     state.throttle=controls.throttle;state.brake=Math.max(controls.brake,touchHeld.brake?1:0);state.reverse=controls.reverse;state.neutral=controls.neutral;
     state.handbrake=controls.handbrake;state.boostRequested=controls.boostRequested;state.clutchKick=controls.clutchKick;
     if(steeringPointer===null){
@@ -1216,7 +1214,7 @@ function bind(){
   };
   const gestureStart=e=>{
     if(e.pointerType!=='touch'||!state.started||$('hud').classList.contains('hidden'))return;
-    if(e.target.closest('#driveJoystick,button,a,input,select,textarea,[role="button"]'))return;
+    if(e.target.closest('button,a,input,select,textarea,[role="button"]'))return;
     const side=e.clientX<innerWidth*.5?'left':'right';
     if([...gesturePointers.values()].some(p=>p.side===side))return;
     e.preventDefault();const now=performance.now();
@@ -1243,22 +1241,6 @@ function bind(){
     }
     p.lastX=e.clientX;p.lastY=e.clientY;p.lastT=now;syncInputs();
   };
-  const joystick=$('driveJoystick'),joystickKnob=$('driveJoystickKnob');
-  const updateJoystick=e=>{
-    if(!joystick||joystickPointer!==e.pointerId)return;
-    const rect=joystick.getBoundingClientRect(),radius=Math.min(rect.width,rect.height)*.36;
-    const mapped=mapJoystickInput(e.clientX-(rect.left+rect.width/2),e.clientY-(rect.top+rect.height/2),radius,state.speed);
-    joystickKnob.style.transform=`translate(${mapped.dx}px,${mapped.dy}px)`;
-    leftGesture=mapped.drive;joystickDrift=mapped.drift;syncInputs();
-    joystick.classList.toggle('drift-active',joystickDrift>.12);
-    joystick.setAttribute('aria-valuetext',mapped.reverse?'Reverse':mapped.throttle>.08?'Accelerating':mapped.brake>.08?'Braking':joystickDrift>.12?'Drift input':'Neutral');
-  };
-  if(joystick){
-    joystick.addEventListener('pointerdown',e=>{if(joystickPointer!==null)return;e.preventDefault();joystickPointer=e.pointerId;joystick.setPointerCapture(e.pointerId);updateJoystick(e);});
-    joystick.addEventListener('pointermove',updateJoystick);
-    const releaseJoystick=e=>{if(joystickPointer!==e.pointerId)return;joystickPointer=null;joystickKnob.style.transform='translate(0px,0px)';leftGesture={throttle:0,brake:0,reverse:false};joystickDrift=0;joystick.classList.remove('drift-active');syncInputs();};
-    joystick.addEventListener('pointerup',releaseJoystick);joystick.addEventListener('pointercancel',releaseJoystick);joystick.addEventListener('lostpointercapture',releaseJoystick);
-  }
   $('hud').addEventListener('pointerdown',gestureStart,{passive:false});
   addEventListener('pointermove',gestureMove,{passive:false});
   addEventListener('pointerup',releaseGesture);addEventListener('pointercancel',releaseGesture);
@@ -1272,7 +1254,9 @@ function bind(){
   };
   hold('handbrakeBtn','handbrake',true,false);
   $('boostBtn').addEventListener('click',()=>{if(state.charge<5){showToast('DRIFT WITH HANDBRAKE TO CHARGE BOOST');return;}state.boostRequested=true;$('boostBtn').classList.add('engaged');updateHud();});
-  $('gearModeBtn').addEventListener('click',()=>{state.autoSequential=!state.autoSequential;if(state.autoSequential){state.manualGear=engine.gear;state.neutral=false;state.reverse=false;}else{state.manualGear=engine.gear||1;}syncGearMode();showToast(state.autoSequential?'AUTO-SEQUENTIAL ON':'MANUAL · E/Q OR GEAR FLICKS');});
+  $('gearModeBtn').addEventListener('click',()=>{state.autoSequential=!state.autoSequential;if(state.autoSequential){state.manualGear=1;state.neutral=false;state.reverse=false;}else{state.manualGear=Math.max(1,engine.gear||1);}syncGearMode();syncInputs();showToast(state.autoSequential?'AUTO-SEQUENTIAL ON':'MANUAL · E/Q OR GEAR FLICKS');});
+  const reverseButton=$('reverseBtn');
+  reverseButton?.addEventListener('click',()=>{const reverse=state.manualGear!==-1;state.autoSequential=false;state.manualGear=reverse?-1:1;state.neutral=false;engine.gear=1;syncGearMode();syncInputs();reverseButton.classList.toggle('engaged',reverse);reverseButton.setAttribute('aria-pressed',String(reverse));showToast(reverse?'REVERSE SELECTED · HOLD DRIVE TO BACK UP':'FORWARD SELECTED');});
   addEventListener('keydown',e=>{
     const k=e.key.toLowerCase();
     if(k==='escape'&&!state.finished){if(state.started)togglePause();else if(!$('menu').classList.contains('hidden'))return;else resume();return;}
@@ -1439,7 +1423,7 @@ function frame(){
     simBot.afterStep(sim);
     }
   }
-  const studioOpen=!$('garageStudio').classList.contains('hidden');const garageTabOpen=!$('menu').classList.contains('hidden')&&$('menu').querySelector('[data-menu-view="garage"]')?.classList.contains('active');if(studioOpen||garageTabOpen){const offsets={hero:new THREE.Vector3(-3.6,2.2,3.9),rear:new THREE.Vector3(3.4,1.8,-3.8),engine:new THREE.Vector3(-.15,1.45,2.25),dyno:new THREE.Vector3(0,4.8,1.2),top:new THREE.Vector3(0,7.5,.01)};const heroOffset=studioOpen?(offsets[garageView]||offsets.hero):offsets.hero;camera.position.lerp(car.position.clone().add(heroOffset),1-Math.pow(.001,dt));camera.lookAt(car.position.x,.48,car.position.z);if(camera.fov!==48){camera.fov=48;camera.updateProjectionMatrix()}if(garageTurntable?.visible)garageTurntable.rotation.y+=dt*.22;if(studioOpen){garageStatsRefresh+=dt;if(garageStatsRefresh>=.2){syncGarageStats();garageStatsRefresh%=.2;}}}else{const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,state.yaw+Math.PI,0));const velocity=new THREE.Vector3(Math.sin(state.yaw)*state.speed,latestSim?.verticalVelocity||0,Math.cos(state.yaw)*state.speed);const cs={position:car.position,quaternion:q,velocity,speed:Math.abs(state.speed),steerInput:state.steer,accelInput:state.brake?-1:state.throttle,slipAngle:latestSim?.slipAngle||0,isAirborne:!!latestSim?.airborne,boostActive:state.boostActive,surfaceType:surfaceAt(engine.x,engine.z),rpmRatio:THREE.MathUtils.clamp(state.rpm/8000,0,1),lookSide:cameraLookSide,lookBack:cameraLookBack,obstacles:cameraOccluders};if(raceCameraMode==='cockpit')cockpitDirector.update(dt,cs);else if(raceCameraMode==='cinema')cinematicDirector.update(dt,cs);else if(raceCameraMode==='action')actionDirector.update(dt,cs);else chaseDirector.update(dt,cs);if(windupKey)windupKey.rotation.z+=state.boostActive?dt*9:dt*1.2}
+  const studioOpen=!$('garageStudio').classList.contains('hidden');const garageTabOpen=!$('menu').classList.contains('hidden')&&$('menu').querySelector('[data-menu-view="garage"]')?.classList.contains('active');if(studioOpen||garageTabOpen){const offsets={hero:new THREE.Vector3(-3.6,2.2,3.9),rear:new THREE.Vector3(3.4,1.8,-3.8),engine:new THREE.Vector3(-.15,1.45,2.25),dyno:new THREE.Vector3(0,4.8,1.2),top:new THREE.Vector3(0,7.5,.01)};const heroOffset=studioOpen?(offsets[garageView]||offsets.hero):offsets.hero;camera.position.lerp(car.position.clone().add(heroOffset),1-Math.pow(.001,dt));camera.lookAt(car.position.x,.48,car.position.z);if(camera.fov!==48){camera.fov=48;camera.updateProjectionMatrix()}if(garageTurntable?.visible)garageTurntable.rotation.y+=dt*.22;if(studioOpen){garageStatsRefresh+=dt;if(garageStatsRefresh>=.2){syncGarageStats();garageStatsRefresh%=.2;}}}else{const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,state.yaw+Math.PI,0));const velocity=new THREE.Vector3(Number.isFinite(latestSim?.vx)?latestSim.vx:Math.sin(state.yaw)*state.speed,latestSim?.verticalVelocity||0,Number.isFinite(latestSim?.vz)?latestSim.vz:Math.cos(state.yaw)*state.speed);const cs={position:car.position,quaternion:q,velocity,speed:Math.abs(state.speed),steerInput:state.steer,accelInput:state.brake?-1:state.throttle,slipAngle:latestSim?.slipAngle||0,isAirborne:!!latestSim?.airborne,boostActive:state.boostActive,surfaceType:surfaceAt(engine.x,engine.z),rpmRatio:THREE.MathUtils.clamp(state.rpm/8000,0,1),lookSide:cameraLookSide,lookBack:cameraLookBack,obstacles:cameraOccluders};if(raceCameraMode==='cockpit')cockpitDirector.update(dt,cs);else if(raceCameraMode==='cinema')cinematicDirector.update(dt,cs);else if(raceCameraMode==='action')actionDirector.update(dt,cs);else chaseDirector.update(dt,cs);if(windupKey)windupKey.rotation.z+=state.boostActive?dt*9:dt*1.2}
   renderer.render(scene,camera);
 }
 async function init(){

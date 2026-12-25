@@ -1201,52 +1201,35 @@ test('brake lamps brighten from service brake and handbrake input',async()=>{
  assert.ok(main.includes('car.userData.tailLampMaterial.emissiveIntensity=state.brake?2.1:state.handbrake?1.45:.28'));
 });
 
-test('radial joystick maps forward, brake, reverse and lateral drift independently',()=>{
- const forward=mapJoystickInput(0,-60,60,0);
- const braking=mapJoystickInput(0,48,60,18);
- const reverse=mapJoystickInput(0,55,60,.2);
- const drift=mapJoystickInput(52,0,60,12);
- assert.ok(forward.throttle>.8&&forward.brake===0&&!forward.reverse);
- assert.deepEqual(forward.drive,{throttle:forward.throttle,brake:forward.brake,reverse:forward.reverse});
- assert.ok(braking.brake>.5&&!braking.reverse);
- assert.ok(reverse.reverse&&reverse.throttle>.5);
- assert.ok(drift.drift>.5&&drift.throttle===0);
+test('player drive controls contain no rejected joystick UI and retain independent touch steering',async()=>{
+ const [main,html,contract]=await Promise.all([
+  readFile(new URL('../src/main.js',import.meta.url),'utf8'),
+  readFile(new URL('../index.html',import.meta.url),'utf8'),
+  readFile(new URL('../src/qaExpectations.js',import.meta.url),'utf8')
+ ]);
+ assert.doesNotMatch(html,/driveJoystick|joystick-knob|role="slider"[^>]*joystick/i);
+ assert.doesNotMatch(main,/mapJoystickInput|driveJoystick/);
+ assert.match(main,/gestureDriveInput\(p\.startY,e\.clientY,34\)/);
+ assert.match(main,/gestureSteerInput\(p\.startX,e\.clientX\)/);
+ assert.match(contract,/forbidJoystickUi:true/);
+ assert.match(html,/id="reverseBtn"/);
 });
-test('joystick drift requires deliberate lateral travel and never changes steering direction',()=>{
- const centered=mapJoystickInput(5,0,60,15);
- const sideways=mapJoystickInput(48,0,60,15);
- assert.equal(centered.drift,0);
- assert.ok(sideways.drift>.4);
- const e=new MacroDriftEngine();e.reset({x:0,z:0,yaw:0});
- for(let i=0;i<90;i++)e.step(1/60,{throttle:1,steer:1});
- assert.ok(e.snapshot().yaw<-.1,'right steering continues to turn right');
+test('reverse selection stays latched while the player applies throttle and can return to forward',async()=>{
+ const {composeGestureControls}=await import('../src/inputControls.js');
+ const reverse=composeGestureControls({leftGesture:{throttle:.8,brake:0,reverse:false},manualGear:-1,autoSequential:false});
+ assert.equal(reverse.reverse,true);assert.equal(reverse.throttle,.8);assert.equal(reverse.brake,0);
+ const forward=composeGestureControls({leftGesture:{throttle:.8,brake:0,reverse:false},manualGear:1,autoSequential:false});
+ assert.equal(forward.reverse,false);assert.equal(forward.throttle,.8);
+ const e=new MacroDriftEngine();
+ for(let i=0;i<180;i++)e.step(1/60,{throttle:.8,reverse:true});
+ assert.ok(e.snapshot().speed>1,'reverse gear must propel the player backwards');
+ assert.ok(e.snapshot().vx<0||e.snapshot().vz<0,'reverse must produce signed world velocity');
 });
-test('joystick is wired as the left drive control while right-side steering gesture remains intact',async()=>{
- const [main,html,css]=await Promise.all([readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../style.css',import.meta.url),'utf8')]);
- assert.match(main,/mapJoystickInput\(/);assert.match(main,/joystickDrift/);assert.match(main,/gestureSteerInput/);
- assert.match(html,/id="driveJoystick"/);assert.match(css,/\.drive-joystick/);
-});
-
-test('joystick drive mapping survives four repeated 60 Hz vehicle simulation scenarios',()=>{
- const run=(dx,dy,startSpeed=0,frames=120)=>{
-  const e=new MacroDriftEngine();let last=e.snapshot();
-  for(let i=0;i<frames;i++){
-   const input=mapJoystickInput(dx,dy,60,last.speed);
-   last=e.step(1/60,{throttle:input.throttle,brake:input.brake,reverse:input.reverse,handbrake:input.drift>.35});
-  }
-  return last;
- };
- const launch=run(0,-58);
- const brakeEngine=new MacroDriftEngine();let brakingState;
- for(let i=0;i<120;i++)brakingState=brakeEngine.step(1/60,{throttle:1});
- const beforeBrake=brakingState.speed;
- for(let i=0;i<60;i++){const v=mapJoystickInput(0,52,60,brakingState.speed);brakingState=brakeEngine.step(1/60,{throttle:v.throttle,brake:v.brake,reverse:v.reverse});}
- const reverse=run(0,58,0,90);
- const diagonal=run(42,-42,0,150);
- assert.ok(launch.speed>2,'forward joystick must launch');
- assert.ok(brakingState.speed<beforeBrake,'downward joystick must brake while moving');
- assert.ok(reverse.speed>0,'downward joystick at a stop must engage reverse');
- assert.ok(diagonal.speed>1,'diagonal drive-and-drift input must still propel the car');
+test('camera directors receive signed live vehicle velocity and reset after recovery',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/Number\.isFinite\(latestSim\?\.vx\)\?latestSim\.vx/);
+ assert.match(main,/Number\.isFinite\(latestSim\?\.vz\)\?latestSim\.vz/);
+ assert.match(main,/chaseDirector\?\.reset\(\);cockpitDirector\?\.reset\(\);cinematicDirector\?\.reset\(\);actionDirector\?\.reset\(\)/);
 });
 
 
