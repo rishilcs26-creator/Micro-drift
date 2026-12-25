@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { MacroDriftEngine } from './engine.js?v=garage-collision-35';
 import { createRivalPilot } from './rivalAI.js?v=rival-2';
 import { createSimBot } from './simBot.js?v=simbot-23';
-import { gestureDriveInput, composeGestureControls } from './inputControls.js?v=gesture-drive-3';
+import { gestureDriveInput, gestureSteerInput, composeGestureControls } from './inputControls.js?v=gesture-drive-3';
 import { ApexModSystem } from './apexModSystem.js?v=garage-mod-39';
 import { MAPS, buildTrackGeometry, isOnTrack } from './maps.js?v=maps-3';
 import { DynamicChaseCamera } from './dynamicChaseCamera.js?v=chase-1';
@@ -15,7 +15,7 @@ const $ = id => document.getElementById(id);
 const capturePointer=(element,pointerId)=>{try{if(element?.isConnected&&element.setPointerCapture)element.setPointerCapture(pointerId);return true;}catch{return false;}};
 const canvas = $('world');
 const state = { started:false, steer:0, throttle:0, drift:false, handbrake:false, boostRequested:false, boostActive:false, brake:false, reverse:false, neutral:false, autoSequential:true, manualGear:1, launchControl:false, clutchKick:false, speed:0, yaw:0, rpm:1050, gear:1, charge:0, collisionCount:0, impactSpeed:0, sound:true, lap:1, checkpoint:0, raceTime:0, finished:false };
-let scene, camera, renderer, car, wheels=[], windupKey, clock, chaseDirector, cockpitDirector, cinematicDirector, actionDirector, latestSim=null, cameraOccluders=[], cameraLookSide=0, cameraLookBack=false, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode='touch', steeringPointer=null, steeringSensitivity=.58;
+let scene, camera, renderer, car, wheels=[], windupKey, clock, chaseDirector, cockpitDirector, cinematicDirector, actionDirector, latestSim=null, cameraOccluders=[], cameraLookSide=0, cameraLookBack=false, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode='touch', steeringPointer=null, steeringSensitivity=.78;
 const modSystem=new ApexModSystem('timeAttack');
 let activeBuild=modSystem.defaultBuild(),modResult=modSystem.validateAndOptimise(activeBuild);
 engine=new MacroDriftEngine(modSystem.getEngineConfig(modResult));
@@ -888,11 +888,11 @@ function bind(){
     if(p.side==='left'){
       const dy=p.startY-e.clientY,dtMs=Math.max(10,now-p.lastT),swipeVel=(p.lastY-e.clientY)/dtMs;
       if(Math.abs(swipeVel)>1.35&&Math.abs(dy)>28&&(swipeVel>0||Math.abs(state.speed)>1.15)){shiftGear(swipeVel>0?1:-1);p.startY=e.clientY;}
-      leftGesture=gestureDriveInput(p.startY,e.clientY,70);
+      leftGesture=gestureDriveInput(p.startY,e.clientY,48);
       if(state.launchControl)leftGesture.throttle=Math.max(leftGesture.throttle,.72);
     }else{
       const dx=e.clientX-p.startX,dy=e.clientY-p.startY;
-      rightGesture={steer:THREE.MathUtils.clamp(dx/110,-1,1),drift:THREE.MathUtils.clamp((dy-18)/48,0,1)};
+      rightGesture={steer:gestureSteerInput(p.startX,e.clientX),drift:THREE.MathUtils.clamp((dy-18)/48,0,1)};
       state.steer=rightGesture.steer;
     }
     p.lastX=e.clientX;p.lastY=e.clientY;p.lastT=now;syncInputs();
