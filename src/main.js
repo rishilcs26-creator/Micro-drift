@@ -1,7 +1,8 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js';
 import { MacroDriftEngine } from './engine.js?v=drive-core-9';
 import { createRivalPilot } from './rivalAI.js?v=rival-2';
-import { createSimBot } from './simBot.js?v=simbot-14';
+import { createSimBot } from './simBot.js?v=simbot-15';
 import { pedalThrottle } from './inputControls.js?v=analog-throttle-1';
 
 const $ = id => document.getElementById(id);
@@ -11,31 +12,34 @@ const state = { started:false, steer:0, throttle:0, drift:false, handbrake:false
 let scene, camera, renderer, car, wheels=[], windupKey, clock, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode='tilt', steeringPointer=null;
 const rivalDrivers=[];
 const mat = (color, roughness=.7, metalness=0) => new THREE.MeshStandardMaterial({color,roughness,metalness});
-// Batch static box scenery by parent, dimensions and material. This keeps
-// the miniature set visually identical while replacing dozens of tiny draw calls.
+// Merge static box scenery by parent and material. Different box dimensions
+// share one geometry buffer per material, reducing static-scene draw calls.
 const boxBatches=new Map();
 function addBox(parent,w,h,d,material,x,y,z,rx=0,ry=0,rz=0){
-  const key=[parent.uuid,w,h,d,material.uuid].join(':');
+  const key=[parent.uuid,material.uuid].join(':');
   let batch=boxBatches.get(key);
-  if(!batch){
-    batch={parent,geometry:new THREE.BoxGeometry(w,h,d),material,transforms:[]};
-    boxBatches.set(key,batch);
-  }
-  batch.transforms.push({x,y,z,rx,ry,rz});
+  if(!batch){batch={parent,material,boxes:[]};boxBatches.set(key,batch);}
+  batch.boxes.push({w,h,d,x,y,z,rx,ry,rz});
 }
 function flushBoxBatches(){
   const transform=new THREE.Object3D();
   for(const batch of boxBatches.values()){
-    const mesh=new THREE.InstancedMesh(batch.geometry,batch.material,batch.transforms.length);
-    mesh.castShadow=true;mesh.receiveShadow=true;
-    batch.transforms.forEach((p,i)=>{
-      transform.position.set(p.x,p.y,p.z);
-      transform.rotation.set(p.rx,p.ry,p.rz);
+    const geometries=batch.boxes.map(box=>{
+      const geometry=new THREE.BoxGeometry(box.w,box.h,box.d);
+      transform.position.set(box.x,box.y,box.z);
+      transform.rotation.set(box.rx,box.ry,box.rz);
       transform.scale.set(1,1,1);
       transform.updateMatrix();
-      mesh.setMatrixAt(i,transform.matrix);
+      geometry.applyMatrix4(transform.matrix);
+      return geometry;
     });
-    mesh.instanceMatrix.needsUpdate=true;
+    const merged=mergeGeometries(geometries,false);
+    geometries.forEach(geometry=>geometry.dispose());
+    if(!merged)throw new Error('Static scenery geometry merge failed');
+    merged.computeBoundingSphere();
+    const mesh=new THREE.Mesh(merged,batch.material);
+    mesh.castShadow=true;mesh.receiveShadow=true;
+    mesh.frustumCulled=true;
     batch.parent.add(mesh);
   }
   boxBatches.clear();
