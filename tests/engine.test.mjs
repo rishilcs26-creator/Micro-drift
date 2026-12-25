@@ -1473,7 +1473,7 @@ test('dual-thumb controls include a left drive joystick with simultaneous right 
 
 test('camera directors reduce unwanted movement, roll, shake and automatic cuts',async()=>{
  const [action,chase,cinema]=await Promise.all(['adaptiveActionCamera.js','dynamicChaseCamera.js','adaptiveCinematicCamera.js'].map(n=>readFile(new URL('../src/'+n,import.meta.url),'utf8')));
- assert.match(action,/this\.roll=0/);assert.doesNotMatch(action,/Math\.sin\(this\.time\*26\)/);assert.match(chase,/this\.pos\.copy\(this\.ideal\)/);assert.match(chase,/Math\.exp\(-7\.5\*dt\)/);assert.match(action,/this\.camera\.position\.copy\(this\.desired\)/);assert.match(action,/Math\.exp\(-7\.2\*dt\)/);assert.match(cinema,/cutInterval:18/);assert.match(cinema,/transitionRate:1\.2/);assert.doesNotMatch(cinema,/Math\.sin\(this\.time\*28\)/);
+ assert.match(action,/this\.roll=0/);assert.doesNotMatch(action,/Math\.sin\(this\.time\*26\)/);assert.match(chase,/this\.pos\.copy\(this\.ideal\)/);assert.match(chase,/Math\.exp\(-16\*dt\)/);assert.match(action,/this\.camera\.position\.copy\(this\.desired\)/);assert.match(action,/Math\.exp\(-16\*dt\)/);assert.match(cinema,/cutInterval:18/);assert.match(cinema,/transitionRate:9/);assert.doesNotMatch(cinema,/Math\.sin\(this\.time\*28\)/);
 });
 
 
