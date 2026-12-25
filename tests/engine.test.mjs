@@ -888,6 +888,19 @@ test('QA autonomous route driver exercises every map without touching a live pla
 });
 
 
+
+test('engine module uses valid line breaks and autonomous QA runs vehicle stress scenarios',async()=>{
+ const source=await readFile(new URL('../src/engine.js',import.meta.url),'utf8');
+ assert.equal(source.includes('\\\\n  tractionControlSlipThreshold'),false);
+ const {runVehicleStressQa}=await import('../src/worldDriveQa.js');
+ const report=runVehicleStressQa({frames:240});
+ assert.equal(report.scenarios.length,5);
+ assert.ok(report.scenarios.every(s=>s.finite),JSON.stringify(report.scenarios));
+ assert.ok(report.scenarios.find(s=>s.name==='forward_acceleration').maxSpeed>.5);
+ assert.ok(report.scenarios.find(s=>s.name==='service_braking').speedAfter<report.scenarios.find(s=>s.name==='service_braking').speedBefore);
+ assert.ok(report.scenarios.find(s=>s.name==='handbrake_drift').driftFrames>0);
+});
+
 test('SimBot has a full game brief, feature matrix and isolated world-driving route tests',async()=>{
  const source=await readFile(new URL('../src/simBot.js',import.meta.url),'utf8');
  assert.match(source,/const GAME_BRIEF=/);

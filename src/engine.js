@@ -16,7 +16,8 @@ export const ENGINE_CONFIG=Object.freeze({
   idleRpm:1050, redlineRpm:6800, upshiftRpm:6250, downshiftRpm:2250,
   peakTorque:.155, rollingResistance:.42, aeroDrag:.018,
   brakeForce:27, maxLateralGrip:1.35, driftGrip:.62,
-  boostTorqueMultiplier:1.65, boostDurationDrain:28,\n  tractionControlSlipThreshold:.52, tractionControlStrength:.18,
+  boostTorqueMultiplier:1.65, boostDurationDrain:28,
+  tractionControlSlipThreshold:.52, tractionControlStrength:.18,
   boostChargeRate:19, maxSpeed:18.5
 });
 
@@ -67,7 +68,8 @@ export class MacroDriftEngine {
     this.gearOverride=gearOverride===null?null:Math.round(clamp(finite(gearOverride,1),1,this.config.gearRatios.length));
     this.autoSequential=Boolean(autoSequential);
     this.launchControl=Boolean(launchControl);
-    this.clutchKick=Boolean(clutchKick);\n    this.tractionControl=Boolean(tractionControl);
+    this.clutchKick=Boolean(clutchKick);
+    this.tractionControl=Boolean(tractionControl);
     if(this.clutchKick&&!this._clutchKickWasHeld){this.rpm=Math.min(this.config.redlineRpm,this.rpm+1050);this.lastShift=1;if(this.speed>2.5)this.clutchKickPulse=.18;}
     this._clutchKickWasHeld=this.clutchKick;
     this.boostRequested=Boolean(boost);
@@ -130,7 +132,9 @@ export class MacroDriftEngine {
     const clutchKickFactor=this.clutchKickPulse>0?1.18:1;
     const wheelForce=torque*activeRatio*c.finalDrive*c.drivetrainEfficiency*boostFactor*clutchKickFactor/c.wheelRadius;
     const driveDirection=this.reverse?-1:1;
-    const slipForTraction=Math.max(0,Math.abs(this.slipAngle)-c.tractionControlSlipThreshold);\n    this.tractionControlCut=this.tractionControl&&!this.drifting?clamp(slipForTraction*.22*c.tractionControlStrength,0,c.tractionControlStrength):0;\n    const driveForce=(this.neutral||this.launchControl?0:wheelForce*this.throttle*driveDirection*(1-this.damage*.1)*(1-this.tractionControlCut));
+    const slipForTraction=Math.max(0,Math.abs(this.slipAngle)-c.tractionControlSlipThreshold);
+    this.tractionControlCut=this.tractionControl&&!this.drifting?clamp(slipForTraction*.22*c.tractionControlStrength,0,c.tractionControlStrength):0;
+    const driveForce=(this.neutral||this.launchControl?0:wheelForce*this.throttle*driveDirection*(1-this.damage*.1)*(1-this.tractionControlCut));
     const launchAssist=!this.neutral&&!this.launchControl&&this.throttle>0&&Math.abs(longitudinal)<2.2?2.2*this.throttle*driveDirection:0;
     const drag=c.aeroDrag*longitudinal*Math.abs(longitudinal);
     const rolling=longitudinal===0?0:Math.sign(longitudinal)*c.rollingResistance;

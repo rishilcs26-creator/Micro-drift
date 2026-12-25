@@ -41,3 +41,29 @@ export function runWorldDriveQa({stepsPerMap=3600,dt=1/60}={}){
  return {mapsTested:results.length,passed:results.length-failed.length,failed:failed.length,results};
 }
 function mapWidthTolerance(id){const map=MAPS[id];return map.laneWidth/2+4.5;}
+
+export function runVehicleStressQa({dt=1/60,frames=300}={}){
+ const scenarios=[];
+ const finiteState=s=>[s.x,s.z,s.yaw,s.speed,s.rpm,s.engineTemperature,s.tractionControlCut].every(Number.isFinite);
+ const drive=(name,inputs,count=frames)=>{
+  const car=new MacroDriftEngine();let maxSpeed=0,driftFrames=0,boostFrames=0,allFinite=true,last=car.snapshot();
+  for(let i=0;i<count;i++){
+   last=car.step(dt,typeof inputs==='function'?inputs(i,last):inputs);
+   maxSpeed=Math.max(maxSpeed,last.speed);
+   if(last.drifting)driftFrames++;
+   if(last.boostActive)boostFrames++;
+   allFinite=allFinite&&finiteState(last);
+  }
+  scenarios.push({name,maxSpeed:Number(maxSpeed.toFixed(2)),distance:Number(last.distance.toFixed(1)),driftFrames,boostFrames,finite:allFinite,finalSpeed:Number(last.speed.toFixed(2)),temperature:Number(last.engineTemperature.toFixed(3))});
+  return {car,last,allFinite,maxSpeed,driftFrames,boostFrames};
+ };
+ const forward=drive('forward_acceleration',{throttle:.9});
+ const brakeCar=forward.car;const speedBeforeBrake=brakeCar.speed;let brakeFinite=true;
+ for(let i=0;i<90;i++)brakeFinite=brakeFinite&&finiteState(brakeCar.step(dt,{brake:1}));
+ scenarios.push({name:'service_braking',speedBefore:Number(speedBeforeBrake.toFixed(2)),speedAfter:Number(brakeCar.speed.toFixed(2)),finite:brakeFinite});
+ const reverse=drive('reverse_drive',{throttle:.65,reverse:true});
+ const drift=drive('handbrake_drift',{throttle:.8,steer:.72,handbrake:true});
+ const clutch=drive('clutch_kick',{throttle:.8,steer:.62,clutchKick:true});
+ const passed=forward.maxSpeed>.5&&brakeFinite&&brakeCar.speed<speedBeforeBrake&&reverse.maxSpeed>.25&&reverse.allFinite&&drift.driftFrames>0&&drift.allFinite&&clutch.allFinite;
+ return {passed,scenarios};
+}
