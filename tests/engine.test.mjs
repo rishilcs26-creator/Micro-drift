@@ -750,10 +750,10 @@ test('race launch countdown holds vehicle physics and race timer until GO',async
  assert.match(main,/raceCountdown'\)\.classList\.remove\('hidden'\)/);
  const frame=main.slice(main.indexOf('function frame()'),main.indexOf('async function init()'));
  assert.ok(frame.indexOf('if(raceCountdown>0)')<frame.indexOf('engine.step(dt'));
- assert.match(frame,/raceGoTimer=\.65/);
+ assert.match(frame,/raceGoTimer=\.85/);
  assert.match(frame,/raceCountdown'\)\.classList\.add\('hidden'\)/);
  assert.match(frame,/state\.raceTime\+=dt/);
- assert.match(html,/id="raceCountdown" class="race-countdown hidden" aria-live="assertive">3/);
+ assert.match(html,/<div id="raceCountdown" class="race-countdown hidden" role="status" aria-live="assertive">3<\\/div>/);
 });
 
 
