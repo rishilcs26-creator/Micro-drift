@@ -1333,3 +1333,14 @@ test('drift sparks use a bounded single-draw instanced pool and emit only during
  assert.ok(main.includes('updateDriftSparks(dt,sim,active,slip,speed)'));
  assert.ok(main.includes('createDriftSmoke();createDriftSparks()'));
 });
+
+
+test('reference-world surfacing includes woven breakfast gingham and kraft cardboard materials',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.ok(main.includes("paperKind=map.id==='breakfast'?'cloth':map.id==='attic'?'cardboard':'paper'"));
+ assert.ok(main.includes("if(kind==='cloth')"));
+ assert.ok(main.includes("if(kind==='cardboard')"));
+ assert.ok(main.includes("map:kind==='cloth'||kind==='cardboard'?map:null"));
+ assert.ok(main.includes("getSurfaceMaps().cloth.repeat.set(7,7)"));
+ assert.ok(main.includes("getSurfaceMaps().cardboard.repeat.set(5,5)"));
+});

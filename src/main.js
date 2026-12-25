@@ -46,13 +46,49 @@ function makeSurfaceMap(kind){
     carbon:['#151719','#292d30'],rubber:['#191a1b','#303234'],
     brushed:['#777d80','#9ba0a2'],wood:['#68482f','#98704a'],
     asphalt:['#454647','#555758'],paper:['#d8d1bf','#f0e9d8'],
-    paint:['#b8b8b8','#d0d0d0']
+    cloth:['#dce0d8','#f2eee3'],cardboard:['#ad8052','#d0ad7d'],
+    plastic:['#b7b9b6','#d7d8d4'],paint:['#b8b8b8','#d0d0d0']
   };
   const colors=palettes[kind]||palettes.paint;
   ctx.fillStyle=colors[0];ctx.fillRect(0,0,256,256);
   let seed=kind.split('').reduce((n,c)=>n+c.charCodeAt(0),17);
   const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
-  if(kind==='carbon'){
+  if(kind==='cloth'){
+    // Fine woven gingham: alternating muted blue-grey and warm ivory checks,
+    // with thread-level warp/weft detail so the tabletop reads as real fabric.
+    const cell=32;
+    for(let y=0;y<256;y+=cell)for(let x=0;x<256;x+=cell){
+      ctx.fillStyle=((x/cell+y/cell)%2===0?'#718c98':'#e8e2d5');
+      ctx.fillRect(x,y,cell,cell);
+    }
+    for(let y=0;y<256;y+=3){
+      ctx.strokeStyle=y%6===0?'rgba(255,255,255,.22)':'rgba(48,58,61,.10)';
+      ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,y+.5);ctx.lineTo(256,y+.5);ctx.stroke();
+    }
+    for(let x=0;x<256;x+=3){
+      ctx.strokeStyle=x%6===0?'rgba(255,255,255,.18)':'rgba(48,58,61,.08)';
+      ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x+.5,0);ctx.lineTo(x+.5,256);ctx.stroke();
+    }
+    for(let i=0;i<900;i++){
+      ctx.strokeStyle=rand()>.5?'rgba(255,255,255,.18)':'rgba(45,54,58,.10)';
+      const x=rand()*256,y=rand()*256;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+1+rand()*4,y+(rand()-.5)*.7);ctx.stroke();
+    }
+  }else if(kind==='cardboard'){
+    // Kraft board fibres, faint pressed lines and irregular flecks.
+    for(let i=0;i<2600;i++){
+      const v=rand();ctx.fillStyle=v>.5?'rgba(255,245,220,.16)':'rgba(74,48,25,.12)';
+      ctx.fillRect(rand()*256,rand()*256,1+rand()*3,.5+rand()*1.4);
+    }
+    for(let y=0;y<256;y+=16){
+      ctx.strokeStyle='rgba(92,62,35,.075)';ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(0,y+rand()*2);ctx.lineTo(256,y+rand()*2);ctx.stroke();
+    }
+    for(let i=0;i<22;i++){
+      const x=rand()*256,y=rand()*256;
+      ctx.strokeStyle='rgba(255,239,207,.13)';ctx.lineWidth=.6;
+      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+12+rand()*24,y+(rand()-.5)*2);ctx.stroke();
+    }
+  }else if(kind==='carbon'){
     for(let y=0;y<256;y+=8)for(let x=0;x<256;x+=8){
       ctx.fillStyle=((x/8+y/8)%2?'#34383a':'#202326');ctx.fillRect(x,y,8,8);
       ctx.fillStyle='rgba(255,255,255,.12)';ctx.fillRect(x+1,y+1,5,1);ctx.fillRect(x+1,y+1,1,5);
@@ -76,12 +112,12 @@ function makeSurfaceMap(kind){
 }
 let surfaceMaps=null;
 function getSurfaceMaps(){
-  if(!surfaceMaps)surfaceMaps=Object.fromEntries(['carbon','rubber','brushed','wood','asphalt','paper','paint'].map(kind=>[kind,makeSurfaceMap(kind)]));
+  if(!surfaceMaps)surfaceMaps=Object.fromEntries(['carbon','rubber','brushed','wood','asphalt','paper','cloth','cardboard','plastic','paint'].map(kind=>[kind,makeSurfaceMap(kind)]));
   return surfaceMaps;
 }
 function texturedMaterial(color,kind,roughness,metalness,options={}){
   const maps=getSurfaceMaps(),map=maps[kind];
-  return new THREE.MeshStandardMaterial({color,map:kind==='carbon'||kind==='brushed'?map:null,
+  return new THREE.MeshStandardMaterial({color,map:kind==='cloth'||kind==='cardboard'?map:null,
     roughness,metalness,bumpMap:map,bumpScale:options.bumpScale??.018,
     roughnessMap:kind==='paint'||kind==='rubber'?map:null,...options});
 }
@@ -563,8 +599,9 @@ function buildWorld() {
   sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-62;sun.shadow.camera.right=62;sun.shadow.camera.top=62;sun.shadow.camera.bottom=-62;
   sun.shadow.camera.near=1;sun.shadow.camera.far=150;sun.shadow.bias=-.0005;scene.add(sun);
   const fill=new THREE.DirectionalLight(0xb9d0e3,1.2);fill.position.set(10,8,-12);scene.add(fill);
-  const wood=texturedMaterial(0x503725,'wood',.76,0,{bumpScale:.055}),paper=texturedMaterial(map.paper,'paper',.94,0,{bumpScale:.012}),track=texturedMaterial(map.road,'asphalt',map.id==='scholar'?.3:map.id==='mechanic'?.78:map.id==='breakfast'?.9:.94,0,{bumpScale:.028}),rail=texturedMaterial(map.rail,'brushed',.58,.24,{bumpScale:.008});
-  getSurfaceMaps().wood.repeat.set(9,9);getSurfaceMaps().paper.repeat.set(5,5);getSurfaceMaps().asphalt.repeat.set(7,7);
+  const paperKind=map.id==='breakfast'?'cloth':map.id==='attic'?'cardboard':'paper';
+  const wood=texturedMaterial(0x503725,'wood',.76,0,{bumpScale:.055}),paper=texturedMaterial(paperKind==='cloth'||paperKind==='cardboard'?0xffffff:map.paper,paperKind,.94,0,{bumpScale:paperKind==='cloth'?.018:.012}),track=texturedMaterial(map.road,'asphalt',map.id==='scholar'?.3:map.id==='mechanic'?.78:map.id==='breakfast'?.9:.94,0,{bumpScale:.028}),rail=texturedMaterial(map.rail,'brushed',.58,.24,{bumpScale:.008});
+  getSurfaceMaps().wood.repeat.set(9,9);getSurfaceMaps().paper.repeat.set(5,5);getSurfaceMaps().cloth.repeat.set(7,7);getSurfaceMaps().cardboard.repeat.set(5,5);getSurfaceMaps().asphalt.repeat.set(7,7);
   const edge=mat(map.accent,.55,.2),book=mat(activeMapId==='pencil'?0x536a70:activeMapId==='domino'?0x693b31:0x743126,.55),brass=mat(0xb18a4e,.28,.7);
   // A bounded instanced pool keeps drift trails visual-only and inexpensive.
   const skidRubber=mat(0x171819,.98,0);
