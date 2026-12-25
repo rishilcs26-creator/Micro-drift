@@ -451,6 +451,47 @@ function buildWorld() {
     addBox(scene,1.2,.35,18,mat(0x555b5e,.45,.88),36,.8,24,0,0,-.18);
     for(let i=0;i<8;i++){const bolt=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.34,6),mat(0x747b7d,.35,.9));bolt.position.set(-38+i*10,.2,-32+(i%2)*3);bolt.rotation.x=Math.PI/2;scene.add(bolt);}
     const pipe=new THREE.Mesh(new THREE.CylinderGeometry(1.3,1.3,16,20,1,true),mat(0x956447,.4,.82));pipe.rotation.z=Math.PI/2;pipe.position.set(0,2.3,-40);scene.add(pipe);
+    // Stage 3: miniature performance workshop set dressing.
+    // Instanced props add a readable garage environment without multiplying draw calls.
+    const cabinetMat=texturedMaterial(0x34393c,'brushed',.48,.72,{bumpScale:.004});
+    const panelMat=mat(0x202528,.72,.18),lightMat=new THREE.MeshBasicMaterial({color:0xffedcf});
+    const boltMat=mat(0xb6bdc0,.32,.9),yellow=mat(0xd3a52e,.48,.48);
+    const dummy=new THREE.Object3D();
+    const addInstances=(geometry,material,items,cast=true)=>{
+      const mesh=new THREE.InstancedMesh(geometry,material,items.length);
+      items.forEach((item,i)=>{dummy.position.set(item[0],item[1],item[2]);dummy.rotation.set(item[3]||0,item[4]||0,item[5]||0);dummy.scale.set(item[6]||1,item[7]||1,item[8]||1);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});
+      mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=cast;mesh.receiveShadow=true;scene.add(mesh);return mesh;
+    };
+    // Wall-mounted tool cabinets and drawers along the rear work zone.
+    const cabinetRows=[];for(let i=0;i<6;i++){const x=-32+i*12;cabinetRows.push([x,2.2,-43,0,0,0,1,1,1],[x,1.05,-43,0,0,0,1,.72,1]);}
+    addInstances(new THREE.BoxGeometry(5.1,1.05,.75),cabinetMat,cabinetRows);
+    const drawerFaces=[];for(let i=0;i<6;i++)for(let j=0;j<3;j++)drawerFaces.push([-32+i*12,1.55-j*.28,-42.58,0,0,0,.76,.045,.025]);
+    addInstances(new THREE.BoxGeometry(4.2,1,.1),panelMat,drawerFaces,false);
+    const handles=[];for(let i=0;i<6;i++)for(let j=0;j<3;j++)handles.push([-32+i*12,1.55-j*.28,-42.48,0,0,0,.48,.025,.035]);
+    addInstances(new THREE.BoxGeometry(.34,.035,.045),boltMat,handles,false);
+    // Overhead fluorescent housings and structural gantry beams.
+    const fixtures=[];for(let i=0;i<5;i++)fixtures.push([-30+i*15,7,-24,0,0,0,1,1,1]);
+    addInstances(new THREE.BoxGeometry(8,.24,2.2),panelMat,fixtures);
+    const luminous=[];for(let i=0;i<5;i++)luminous.push([-30+i*15,6.86,-24,0,0,0,1,1,1]);
+    addInstances(new THREE.BoxGeometry(7.2,.035,1.55),lightMat,luminous,false);
+    const beams=[];for(const x of [-42,42])beams.push([x,4.1,-22,0,0,0,1,1,1],[x,4.1,-4,0,0,0,1,1,1]);
+    addInstances(new THREE.BoxGeometry(.42,.42,22),cabinetMat,beams);
+    const cross=[];for(let z=-22;z<=-4;z+=18)cross.push([0,7,z,0,0,0,84,.32,.32]);
+    addInstances(new THREE.BoxGeometry(1,1,1),cabinetMat,cross);
+    // Hydraulic lift posts with yellow safety bands, kept outside the racing line.
+    const liftPosts=[];for(const x of [-25,25])for(const z of [-12,12])liftPosts.push([x,1.8,z,0,0,0,1,1,1]);
+    addInstances(new THREE.BoxGeometry(.72,3.6,.72),yellow,liftPosts);
+    const liftPads=[];for(const x of [-25,25])for(const z of [-12,12])liftPads.push([x+(x<0?1.3:-1.3),.32,z,0,0,0,3.4,.18,.8]);
+    addInstances(new THREE.BoxGeometry(1,1,1),cabinetMat,liftPads);
+    // Tyre stacks, a workbench and wall-mounted parts board.
+    const tyres=[];for(let i=0;i<8;i++){const x=34+(i%4)*3.2,z=-36+Math.floor(i/4)*4;tyres.push([x,.48,z,Math.PI/2,0,0,1,1,1],[x,1.42,z,Math.PI/2,0,0,1,1,1]);}
+    addInstances(new THREE.TorusGeometry(.55,.22,8,20),rubber,tyres);
+    const bench=[];for(const x of [-34,34])bench.push([x,1.15,-30,0,0,0,1,1,1]);
+    addInstances(new THREE.BoxGeometry(9,.28,2.2),cabinetMat,bench);
+    const benchLegs=[];for(const x of [-34,34])for(const z of [-30.7,-29.3])benchLegs.push([x-3.8,.48,z,0,0,0,.22,1.3,.22],[x+3.8,.48,z,0,0,0,.22,1.3,.22]);
+    addInstances(new THREE.BoxGeometry(1,1,1),panelMat,benchLegs);
+    const toolBoard=[];for(let i=0;i<18;i++)toolBoard.push([-38+i*4.4,3.35,-42.35,0,0,(i%3-1)*.04,.18,.55,.08]);
+    addInstances(new THREE.BoxGeometry(1,1,1),boltMat,toolBoard,false);
   }else if(activeMapId==='breakfast'){
     for(let i=0;i<20;i++){const ring=new THREE.Mesh(new THREE.TorusGeometry(.42,.16,8,14),mat(0xc49a50,.98));ring.position.set(-38+(i%10)*7,.2,-34+Math.floor(i/10)*4);ring.rotation.x=Math.PI/2;scene.add(ring);}
     for(let i=0;i<3;i++){const spoon=new THREE.Mesh(new THREE.CapsuleGeometry(.42,12,4,8),mat(0xc4c8c8,.18,.95));spoon.rotation.z=Math.PI/2;spoon.position.set(-20+i*20,.3,15+(i%2)*5);scene.add(spoon);}
