@@ -1160,3 +1160,16 @@ test('four-car wheel faces include a pivot-mounted centre cap, retaining ring an
  assert.match(main,/hubRetainingRing\\.name='hub-retaining-ring';wheel\\.add\\(hubRetainingRing\\)/);
  assert.match(main,/hubBadge\\.name='hub-centre-badge';wheel\\.add\\(hubBadge\\)/);
 });
+
+test('driving feedback includes RPM-linked synthesized engine audio and slip-triggered pooled tyre smoke',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.ok(main.includes('function startEngineAudio()'));
+ assert.ok(main.includes('engineAudio.fundamental.frequency.setTargetAtTime(base,now,.045)'));
+ assert.ok(main.includes('engineAudio.harmonic.frequency.setTargetAtTime(base*2.015,now,.055)'));
+ assert.ok(main.includes('function createDriftSmoke()'));
+ assert.ok(main.includes("points.name='pooled-drift-tyre-smoke'"));
+ assert.ok(main.includes('function updateDriftSmoke(dt,sim)'));
+ assert.ok(main.includes('slip>.16'));
+ assert.ok(main.includes('updateDriftSmoke(dt,sim)'));
+ assert.ok(main.includes('startEngineAudio();'));
+});

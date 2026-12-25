@@ -557,6 +557,7 @@ function buildWorld() {
   skidMarkMesh.name='player-tyre-skid-trails';skidMarkMesh.count=0;
   skidMarkMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   skidMarkMesh.frustumCulled=false;skidMarkMesh.renderOrder=2;scene.add(skidMarkMesh);
+  createDriftSmoke();
   addBox(scene,150,.9,150,wood,0,-.65,0);
   addBox(scene,112,.055,108,paper,0,-.16,0);
   for(const road of trackData.roads)addBox(scene,road.width,.055,road.length,track,road.x,-.06,road.z,0,road.yaw,0);
@@ -962,6 +963,7 @@ function startGame(){
   // Enter the race synchronously on the tap. Sensor permission is optional
   // and must never hold the player on the START ENGINE screen.
   motionReady=false;tiltZero=null;state.started=true;
+  startEngineAudio();
   $('menu').classList.add('hidden');$('garageStudio').classList.add('hidden');$('hud').classList.remove('hidden');syncGarageDisplay();
   resetCar();clock.getDelta();
   raceCountdown=3;raceGoTimer=0;
@@ -986,6 +988,82 @@ function togglePause(){state.started=false;clearHeldControls();state.throttle=0;
 }
 function resume(){state.started=true;$('pausePanel').classList.add('hidden');}
 let audioContext;
+let engineAudio=null,driftSmoke=null,smokeClock=0;
+const smokePoolSize=48;
+function startEngineAudio(){
+  if(!state.sound)return;
+  try{
+    audioContext??=new(window.AudioContext||window.webkitAudioContext)();
+    if(engineAudio){if(audioContext.state==='suspended')audioContext.resume().catch(()=>{});return;}
+    const master=audioContext.createGain(),filter=audioContext.createBiquadFilter();
+    const fundamental=audioContext.createOscillator(),harmonic=audioContext.createOscillator();
+    fundamental.type='sawtooth';harmonic.type='triangle';
+    filter.type='lowpass';filter.frequency.value=820;filter.Q.value=.7;
+    const fundamentalGain=audioContext.createGain(),harmonicGain=audioContext.createGain();
+    fundamentalGain.gain.value=.72;harmonicGain.gain.value=.22;master.gain.value=0;
+    fundamental.connect(fundamentalGain);harmonic.connect(harmonicGain);
+    fundamentalGain.connect(filter);harmonicGain.connect(filter);filter.connect(master);master.connect(audioContext.destination);
+    fundamental.start();harmonic.start();
+    engineAudio={master,filter,fundamental,harmonic};
+    if(audioContext.state==='suspended')audioContext.resume().catch(()=>{});
+  }catch{engineAudio=null;}
+}
+function updateEngineAudio(){
+  if(state.started&&state.sound&&!engineAudio)startEngineAudio();
+  if(!engineAudio||!audioContext)return;
+  const now=audioContext.currentTime,rpm=THREE.MathUtils.clamp(state.rpm||1000,850,8200);
+  const base=THREE.MathUtils.lerp(28,205,(rpm-850)/7350);
+  const throttle=state.started?THREE.MathUtils.clamp(state.throttle,0,1):0;
+  const load=state.started?(.018+throttle*.052+(state.boostActive?.018:0)):0;
+  engineAudio.fundamental.frequency.setTargetAtTime(base,now,.045);
+  engineAudio.harmonic.frequency.setTargetAtTime(base*2.015,now,.055);
+  engineAudio.filter.frequency.setTargetAtTime(520+throttle*1150+(state.boostActive?500:0),now,.08);
+  engineAudio.master.gain.setTargetAtTime(state.sound?load:0,now,.07);
+}
+function createDriftSmoke(){
+  if(!scene)return;
+  const geometry=new THREE.BufferGeometry();
+  const positions=new Float32Array(smokePoolSize*3),colors=new Float32Array(smokePoolSize*3);
+  geometry.setAttribute('position',new THREE.BufferAttribute(positions,3).setUsage(THREE.DynamicDrawUsage));
+  geometry.setAttribute('color',new THREE.BufferAttribute(colors,3).setUsage(THREE.DynamicDrawUsage));
+  const material=new THREE.PointsMaterial({size:.34,sizeAttenuation:true,vertexColors:true,transparent:true,opacity:.38,depthWrite:false,blending:THREE.NormalBlending});
+  const points=new THREE.Points(geometry,material);points.name='pooled-drift-tyre-smoke';points.frustumCulled=false;scene.add(points);
+  driftSmoke={geometry,points,positions,colors,particles:Array.from({length:smokePoolSize},()=>({life:0,x:0,y:0,z:0,vx:0,vy:0,vz:0}))};
+  smokeClock=0;
+}
+function emitDriftSmoke(x,z,yaw,side,speed){
+  if(!driftSmoke)return;
+  const p=driftSmoke.particles[emitDriftSmoke.index++%smokePoolSize];
+  const c=Math.cos(yaw),sn=Math.sin(yaw),localX=side*.56,localZ=-.7;
+  p.x=x+c*localX+sn*localZ;p.y=.12;p.z=z-sn*localX+c*localZ;
+  p.vx=-sn*(.25+speed*.035)+(Math.random()-.5)*.22;
+  p.vz=-c*(.25+speed*.035)+(Math.random()-.5)*.22;
+  p.vy=.35+Math.random()*.42;p.life=.001;
+}
+emitDriftSmoke.index=0;
+function updateDriftSmoke(dt,sim){
+  if(!driftSmoke)return;
+  const slip=Math.abs(sim?.slipAngle||0),speed=Math.abs(sim?.speed||0);
+  const active=state.started&&speed>3&&slip>.16&&(!!sim?.drifting||state.handbrake||slip>.28);
+  if(active){
+    smokeClock+=dt;
+    const interval=THREE.MathUtils.lerp(.09,.035,THREE.MathUtils.clamp((slip-.16)/.65,0,1));
+    while(smokeClock>=interval){smokeClock-=interval;emitDriftSmoke(sim.x,sim.z,sim.yaw,-1,speed);emitDriftSmoke(sim.x,sim.z,sim.yaw,1,speed);}
+  }else smokeClock=0;
+  const pos=driftSmoke.positions,col=driftSmoke.colors;
+  driftSmoke.particles.forEach((p,i)=>{
+    if(p.life>0){
+      p.life+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;
+      p.vx*=Math.exp(-1.5*dt);p.vz*=Math.exp(-1.5*dt);p.vy+=.18*dt;
+      if(p.life>1.25)p.life=0;
+    }
+    const fade=p.life>0?Math.min(1,p.life*5)*(1-p.life/1.25):0;
+    pos[i*3]=p.life>0?p.x:0;pos[i*3+1]=p.life>0?p.y:-100;pos[i*3+2]=p.life>0?p.z:0;
+    const grey=.23+fade*.34;col[i*3]=grey;col[i*3+1]=grey;col[i*3+2]=grey;
+  });
+  driftSmoke.geometry.attributes.position.needsUpdate=true;
+  driftSmoke.geometry.attributes.color.needsUpdate=true;
+}
 let impactShake=0,impactFlash=0,lastImpactCount=0;
 function playImpact(intensity){
   if(!state.sound)return;
@@ -1245,6 +1323,8 @@ function frame(){
     if(sim.boostCharge<=0&&!sim.boostActive){state.boostRequested=false;$('boostBtn')?.classList.remove('engaged');}
     state.collisionCount=sim.collisionCount;
     state.impactSpeed=sim.impactSpeed;
+    updateEngineAudio();
+    updateDriftSmoke(dt,sim);
     updateDominoChain(dt,sim.x,sim.z,sim.speed);
     skidMarkClock+=dt;
     if(shouldEmitSkidMarks(sim,skidMarkClock)&&skidMarkMesh){
