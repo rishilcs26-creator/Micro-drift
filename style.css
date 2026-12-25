@@ -429,7 +429,39 @@ body.cinematic-mode::before,body.cinematic-mode::after{content:'';position:fixed
  #hud.gesture-driving .speed{bottom:5px}
 }
 
-/* Stage 6: clean driving cockpit — keep only speed, pause/menu and player controls. */
-#simBotLaunchers,.live-car-switcher,.race-header,.track-map,.rear-mirror,
-#macroTelemetry,.macro-drift-callout,.motion-instructions,.gear-mode-btn,.reverse-control,
-.speed-meta{display:none!important}
+/* Configurable cockpit: optional panels are hidden by default and restored from Settings. */
+#hud:not(.hud-show-carSwitcher) .live-car-switcher,
+#hud:not(.hud-show-raceHeader) .race-header,
+#hud:not(.hud-show-trackMap) .track-map,
+#hud:not(.hud-show-rearMirror) .rear-mirror,
+#hud:not(.hud-show-telemetry) #macroTelemetry,
+#hud:not(.hud-show-driftCallout) #macroDriftCallout,
+#hud:not(.hud-show-instructions) .motion-instructions,
+#hud:not(.hud-show-gearMode) .gear-mode-btn,
+#hud:not(.hud-show-reverse) .reverse-control,
+#hud:not(.hud-show-speedMeta) .speed-meta{display:none!important}
+#simBotLaunchers{display:none!important}
+/* Menu navigation and content use one predictable vertical scroll area. */
+#menu:not(.hidden){padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(20px,env(safe-area-inset-bottom));overscroll-behavior-y:contain;touch-action:pan-y}
+#menu .menu-workspace{max-height:100%;height:100%;overflow:hidden}
+.menu-workspace-head{flex:0 0 auto}
+.menu-tabs{position:sticky;top:0;z-index:4;flex:0 0 auto}
+.menu-view{flex:1 1 auto;min-height:0;max-height:100%;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#9c6a4c #171512}
+.menu-view .map-picker{max-height:none;overflow:visible}
+.menu-view::-webkit-scrollbar{width:5px}
+.menu-view::-webkit-scrollbar-thumb{background:#9c6a4c;border-radius:8px}
+.cockpit-options{margin-top:16px;padding-top:14px;border-top:1px solid #d8bd8e33}
+.cockpit-options-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+.cockpit-options-head>div{display:flex;flex-direction:column;gap:5px}
+.cockpit-options-head b{font:700 11px var(--mono);letter-spacing:.1em;color:#f0d09c}
+.cockpit-options-head small{font:9px/1.45 var(--mono);color:#b9ab94}
+.setting-reset{padding:8px 12px;border:1px solid #d8bd8e55;border-radius:6px;background:#ffffff0a;color:#f0d09c;font:9px var(--mono)}
+.cockpit-options-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.cockpit-option{min-width:0;min-height:58px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;border:1px solid #ffffff20;border-radius:8px;background:#ffffff08;cursor:pointer}
+.cockpit-option>span{display:flex;min-width:0;flex-direction:column;gap:4px}
+.cockpit-option b{font:700 9px var(--mono);letter-spacing:.06em;color:#f0d09c}
+.cockpit-option small{font:8px/1.35 var(--mono);color:#b9ab94}
+.cockpit-option input{flex:0 0 auto;width:19px;height:19px;accent-color:#d85a38}
+.cockpit-options .settings-note{margin:10px 0 0;font:8px/1.5 var(--mono);color:#b9ab94}
+@media(max-width:600px){.cockpit-options-grid{grid-template-columns:1fr}.menu-tabs{gap:3px}.menu-tab{font-size:8px;padding:7px 2px}.menu-view{padding:10px}}
+@media(orientation:landscape) and (max-height:500px){#menu .menu-workspace{gap:7px}.menu-workspace-head h2{font-size:25px}.menu-tabs .menu-tab{min-height:34px}.menu-view{padding:9px}.cockpit-option{min-height:48px}}

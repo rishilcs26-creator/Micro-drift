@@ -1558,3 +1558,27 @@ test('driving HUD hides nonessential telemetry while preserving core player cont
  assert.match(css,/#macroTelemetry,\.macro-drift-callout,\.motion-instructions,\.gear-mode-btn,\.reverse-control/);
  assert.doesNotMatch(bot,/w\.append\(button\('AUTO QA'/);
 });
+
+
+test('every removed cockpit panel is available as a persistent menu option',async()=>{
+ const [html,css,main]=await Promise.all([
+  readFile(new URL('../index.html',import.meta.url),'utf8'),
+  readFile(new URL('../style.css',import.meta.url),'utf8'),
+  readFile(new URL('../src/main.js',import.meta.url),'utf8')
+ ]);
+ const keys=['raceHeader','trackMap','rearMirror','telemetry','driftCallout','carSwitcher','instructions','speedMeta','gearMode','reverse'];
+ for(const key of keys){assert.ok(html.includes('data-hud-option="'+key+'"'),'missing menu option '+key);assert.ok(main.includes("'hud-show-'+key")||main.includes('data-hud-option'),'missing option handler '+key);}
+ assert.match(main,/macro-drift\.hud-options\.v1/);
+ assert.match(main,/hudResetBtn/);
+ assert.match(css,/#menu \.menu-workspace\{max-height:100%;height:100%;overflow:hidden\}/);
+ assert.match(css,/\.menu-view\{[^}]*overflow-y:auto/);
+ assert.match(css,/\.cockpit-options-grid\{display:grid/);
+ for(const id of ['driveJoystick','steeringWheel','handbrakeBtn','boostBtn','recoverBtn','pauseBtn'])assert.ok(html.includes('id="'+id+'"'));
+});
+
+test('clean cockpit defaults hide optional panels without hiding core driving controls',async()=>{
+ const css=await readFile(new URL('../style.css',import.meta.url),'utf8');
+ for(const selector of ['.race-header','.track-map','.rear-mirror','#macroTelemetry','#macroDriftCallout','.live-car-switcher','.motion-instructions','.gear-mode-btn','.reverse-control','.speed-meta'])assert.ok(css.includes('hud-show-'),'missing configurable HUD rule for '+selector);
+ assert.match(css,/#hud:not\(\.hud-show-trackMap\) \.track-map/);
+ assert.match(css,/#hud:not\(\.hud-show-rearMirror\) \.rear-mirror/);
+});

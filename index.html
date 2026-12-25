@@ -59,6 +59,22 @@
       <div class="setting-row sensitivity-setting"><div><b>STEERING SENSITIVITY</b><small>Lower values soften steering response.</small><output id="steeringSensitivityValue">78%</output></div><input id="steeringSensitivity" type="range" min="0.35" max="1" step="0.05" value="0.78" aria-label="Steering sensitivity"></div><div class="setting-row"><div><b>DRIVING ASSIST</b><small>Manual throttle, brake and drift. No auto-drive.</small></div><span class="setting-value">PLAYER CONTROL</span></div>
       <div class="setting-row"><div><b>DISPLAY</b><small>Landscape cockpit layout with adaptive controls.</small></div><span class="setting-value">AUTO FIT</span></div>
     </div>
+    <section class="cockpit-options" aria-labelledby="cockpitOptionsTitle">
+      <div class="cockpit-options-head"><div><b id="cockpitOptionsTitle">COCKPIT DISPLAY</b><small>Choose which information appears while driving. Hidden panels stay available here.</small></div><button type="button" id="hudResetBtn" class="setting-reset">RESET</button></div>
+      <div class="cockpit-options-grid">
+        <label class="cockpit-option"><span><b>RACE HEADER</b><small>World, lap, timer and checkpoint</small></span><input type="checkbox" data-hud-option="raceHeader"></label>
+        <label class="cockpit-option"><span><b>TRACK RADAR</b><small>Course map and position marker</small></span><input type="checkbox" data-hud-option="trackMap"></label>
+        <label class="cockpit-option"><span><b>REAR-VIEW MIRROR</b><small>Live view behind the car</small></span><input type="checkbox" data-hud-option="rearMirror"></label>
+        <label class="cockpit-option"><span><b>ENGINE TELEMETRY</b><small>RPM, gear and boost readout</small></span><input type="checkbox" data-hud-option="telemetry"></label>
+        <label class="cockpit-option"><span><b>DRIFT CALLOUT</b><small>Drift angle and surface feedback</small></span><input type="checkbox" data-hud-option="driftCallout"></label>
+        <label class="cockpit-option"><span><b>ACTIVE CAR SWITCHER</b><small>Change between the four cars in-game</small></span><input type="checkbox" data-hud-option="carSwitcher"></label>
+        <label class="cockpit-option"><span><b>DRIVING GUIDE</b><small>Joystick and steering hints</small></span><input type="checkbox" data-hud-option="instructions"></label>
+        <label class="cockpit-option"><span><b>RACE STATUS TEXT</b><small>Stage, lap and manual-control notes</small></span><input type="checkbox" data-hud-option="speedMeta"></label>
+        <label class="cockpit-option"><span><b>GEAR MODE BUTTON</b><small>Automatic / manual shift mode</small></span><input type="checkbox" data-hud-option="gearMode"></label>
+        <label class="cockpit-option"><span><b>REVERSE BUTTON</b><small>Dedicated reverse toggle</small></span><input type="checkbox" data-hud-option="reverse"></label>
+      </div>
+      <p class="settings-note">The speedometer, pause/menu, drive joystick, steering, handbrake, boost and recovery remain available as core driving controls.</p>
+    </section>
     <p class="settings-note">Changes apply immediately. Your selected car and tuning are kept when you move between tabs.</p>
   </section>
 </div><small>LANDSCAPE MODE · TILT STEERING · DRIVER CONTROLLED</small></section>

@@ -28,6 +28,20 @@ let stuntRamp=null;
 const stuntJumpController=new StuntJumpController();
 let activeMapId=playerPreferences.map;
 let raceCameraMode=playerPreferences.camera;
+const HUD_OPTION_DEFAULTS=Object.freeze({raceHeader:false,trackMap:false,rearMirror:false,telemetry:false,driftCallout:false,carSwitcher:false,instructions:false,speedMeta:false,gearMode:false,reverse:false});
+let hudOptions={...HUD_OPTION_DEFAULTS};
+try{const saved=JSON.parse(localStorage.getItem('macro-drift.hud-options.v1')||'{}');for(const key of Object.keys(HUD_OPTION_DEFAULTS))if(typeof saved[key]==='boolean')hudOptions[key]=saved[key];}catch{}
+function applyHudOptions(){
+ const hud=$('hud');if(!hud)return;
+ for(const [key,value] of Object.entries(hudOptions))hud.classList.toggle('hud-show-'+key,value);
+ document.querySelectorAll('[data-hud-option]').forEach(input=>{input.checked=!!hudOptions[input.dataset.hudOption];});
+}
+function setHudOption(key,value){
+ if(!(key in HUD_OPTION_DEFAULTS))return;
+ hudOptions[key]=!!value;
+ try{localStorage.setItem('macro-drift.hud-options.v1',JSON.stringify(hudOptions));}catch{}
+ applyHudOptions();
+}
 const persistPreferences=patch=>savePlayerPreferences(patch);
 const modSystem=new ApexModSystem(selectedVehicleId);
 let activeBuild=modSystem.defaultBuild(),modResult=modSystem.validateAndOptimise(activeBuild);
@@ -1284,6 +1298,9 @@ function bind(){
   document.querySelectorAll('[data-open-tab]').forEach(button=>button.addEventListener('click',()=>showMenuTab(button.dataset.openTab)));
   $('startRaceBtn').addEventListener('click',()=>{buildWorld();resetRaceProgress();resetCar();startGame();});
   $('settingsSoundBtn').addEventListener('click',()=>{state.sound=!state.sound;persistPreferences({sound:state.sound});$('soundBtn').textContent=state.sound?'♫':'×';syncSettingsControls();});
+  document.querySelectorAll('[data-hud-option]').forEach(input=>input.addEventListener('change',()=>setHudOption(input.dataset.hudOption,input.checked)));
+  $('hudResetBtn').addEventListener('click',()=>{hudOptions={...HUD_OPTION_DEFAULTS};try{localStorage.removeItem('macro-drift.hud-options.v1');}catch{}applyHudOptions();});
+  applyHudOptions();
   $('settingsSteeringBtn').addEventListener('click',()=>{$('steeringModeBtn').click();syncSettingsControls();});
   const sensitivity=$('steeringSensitivity'),sensitivityValue=$('steeringSensitivityValue');
   const syncSensitivity=()=>{if(sensitivity)sensitivity.value=String(steeringSensitivity);if(sensitivityValue)sensitivityValue.textContent=Math.round(steeringSensitivity*100)+'%';};
