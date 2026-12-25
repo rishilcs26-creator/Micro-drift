@@ -863,6 +863,30 @@ test('four adaptive gameplay cameras remain selectable by number keys and C',asy
  assert.match(css,/\.race-camera-switcher/);assert.match(chase,/baseDistance:10\.5,baseHeight:5\.4/);
  assert.match(cinema,/intersectObjects\(obstacles,true\)/);assert.match(action,/intersectObjects\(obstacles,true\)/);
 });
+
+test('engine traction management is progressive, drift-aware and thermally responsive',async()=>{
+ const source=await readFile(new URL('../src/engine.js',import.meta.url),'utf8');
+ assert.match(source,/tractionControlSlipThreshold/);
+ assert.match(source,/tractionControlCut/);
+ assert.match(source,/this\\.tractionControl&&!this\\.drifting/);
+ assert.match(source,/this\\.engineLoad\\*\\.06/);
+ assert.match(source,/tractionControlCut:this\\.tractionControlCut/);
+ const {MacroDriftEngine}=await import('../src/engine.js');
+ const car=new MacroDriftEngine();let s;for(let i=0;i<240;i++)s=car.step(1/60,{throttle:1,steer:.7});
+ assert.ok(Number.isFinite(s.tractionControlCut)&&s.tractionControlCut>=0&&s.tractionControlCut<=car.config.tractionControlStrength);
+ assert.ok(s.engineTemperature>0);
+});
+test('QA autonomous route driver exercises every map without touching a live player engine',async()=>{
+ const {runWorldDriveQa}=await import('../src/worldDriveQa.js');
+ const report=runWorldDriveQa({stepsPerMap:1800});
+ assert.equal(report.mapsTested,11);
+ assert.equal(report.results.length,11);
+ for(const map of report.results){
+  assert.ok(map.waypointsVisited>=3,map.map+' did not progress around its route');
+  assert.equal(map.nonFinite,false,map.map+' produced invalid physics');
+ }
+});
+
 test('PBR material pipeline provides shared procedural maps for paint, carbon, rubber, metal and track surfaces',async()=>{
  const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  for(const kind of ['carbon','rubber','brushed','wood','asphalt','paper','paint'])assert.ok(source.includes("'"+kind+"'"),'missing '+kind+' texture family');

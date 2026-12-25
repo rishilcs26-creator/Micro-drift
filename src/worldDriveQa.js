@@ -1,0 +1,43 @@
+// Isolated route-driving QA. This creates disposable simulation engines and never
+// writes to the live player's engine, controls, camera, or vehicle.
+import {MacroDriftEngine} from './engine.js';
+import {MAPS,buildTrackGeometry} from './maps.js';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+function distanceToRoute(x,z,route){
+ let best=Infinity;
+ for(let i=0;i<route.length;i++){
+  const a=route[i],b=route[(i+1)%route.length],dx=b[0]-a[0],dz=b[1]-a[1],l2=dx*dx+dz*dz;
+  const t=l2?clamp(((x-a[0])*dx+(z-a[1])*dz)/l2,0,1):0;
+  best=Math.min(best,Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t));
+ }
+ return best;
+}
+export function runWorldDriveQa({stepsPerMap=3600,dt=1/60}={}){
+ const results=[];
+ for(const map of Object.values(MAPS)){
+  const route=map.route,first=route[0],next=route[1],yaw=Math.atan2(next[0]-first[0],next[1]-first[1]);
+  const engine=new MacroDriftEngine();engine.reset({x:first[0],z:first[1],yaw});
+  const geometry=buildTrackGeometry(map),bounds={colliders:geometry.colliders};
+  let target=1,visited=0,maxDeviation=0,maxSpeed=0,nonFinite=false,driftSamples=0,boostSamples=0;
+  for(let step=0;step<stepsPerMap;step++){
+   const point=route[target%route.length],dx=point[0]-engine.x,dz=point[1]-engine.z,dist=Math.hypot(dx,dz);
+   if(dist<4.5){target=(target+1)%route.length;visited++;if(target===0)break;}
+   const desired=Math.atan2(dx,dz),error=wrap(desired-engine.yaw);
+   const steer=clamp(-error/.58,-1,1);
+   const corner=Math.abs(error),throttle=corner>.78?.42:corner>.42?.62:.82;
+   const sim=engine.step(dt,{throttle,brake:corner>.95?.12:0,steer,handbrake:false,boost:engine.boostCharge>20,surface:'rubber'},bounds);
+   maxDeviation=Math.max(maxDeviation,distanceToRoute(sim.x,sim.z,route));
+   maxSpeed=Math.max(maxSpeed,Math.abs(sim.speed));
+   if(sim.drifting)driftSamples++;
+   if(sim.boostActive)boostSamples++;
+   if(!Number.isFinite(sim.x)||!Number.isFinite(sim.z)||!Number.isFinite(sim.yaw)||!Number.isFinite(sim.speed)||!Number.isFinite(sim.rpm))nonFinite=true;
+   if(Math.abs(sim.speed)<.08&&step>1200)break;
+  }
+  const completed=visited>=route.length;
+  results.push({map:map.id,name:map.name,waypointsVisited:visited,waypointsTotal:route.length,completed,maxDeviation:Number(maxDeviation.toFixed(2)),maxSpeed:Number(maxSpeed.toFixed(2)),collisions:engine.collisionCount,damage:Number(engine.damage.toFixed(3)),nonFinite,driftSamples,boostSamples,distance:Number(engine.distance.toFixed(1))});
+ }
+ const failed=results.filter(r=>r.nonFinite||r.waypointsVisited<Math.max(3,Math.floor(r.waypointsTotal*.45))||r.collisions>80||r.maxDeviation>mapWidthTolerance(r.map));
+ return {mapsTested:results.length,passed:results.length-failed.length,failed:failed.length,results};
+}
+function mapWidthTolerance(id){const map=MAPS[id];return map.laneWidth/2+4.5;}
