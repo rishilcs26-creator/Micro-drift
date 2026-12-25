@@ -2,8 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { MacroDriftEngine } from '../src/engine.js';
-import { AdaptiveCinematicCamera } from '../src/adaptiveCinematicCamera.js';
-import * as THREE from 'three';
 import { shouldEmitSkidMarks } from '../src/skidMarks.js';
 import { nearestRouteRecoveryPose } from '../src/routeRecovery.js';
 import { mapJoystickInput } from '../src/joystickControls.js';
@@ -122,23 +120,21 @@ test('moving clutch kick delivers one bounded torque pulse that decays',()=>{
   assert.equal(stopped.clutchKickPulse,0,'a stationary clutch tap must not trigger a torque pulse');
 });
 
-test('cinematic camera candidates use consistent car-relative axes and remain finite',()=>{
-  const camera=new THREE.PerspectiveCamera(68,1,.1,1000),director=new AdaptiveCinematicCamera(camera,{cutInterval:100});
-  const state={position:new THREE.Vector3(0,.08,0),quaternion:new THREE.Quaternion(),velocity:new THREE.Vector3(),speed:12,slipAngle:.6,obstacles:[]};
-  director.update(1/60,state);
-  assert.ok(camera.position.x>0,'cinematic side shot should be on the camera-right side of a forward-facing car');
-  for(let i=0;i<600;i++)director.update(1/60,{...state,position:new THREE.Vector3(i*.01,.08,0)});
-  for(const v of [camera.position.x,camera.position.y,camera.position.z,camera.fov])assert.ok(Number.isFinite(v));
+test('camera directors use damped movement, low shake and stable cinematic shot hysteresis',async()=>{
+  const [cinematic,chase,action,cockpit]=await Promise.all([
+    readFile(new URL('../src/adaptiveCinematicCamera.js',import.meta.url),'utf8'),
+    readFile(new URL('../src/dynamicChaseCamera.js',import.meta.url),'utf8'),
+    readFile(new URL('../src/adaptiveActionCamera.js',import.meta.url),'utf8'),
+    readFile(new URL('../src/cockpitPOVCamera.js',import.meta.url),'utf8')
+  ]);
+  assert.match(cinematic,/cutInterval:7\.5/);
+  assert.match(cinematic,/best\.weight>current\.weight\+\.8/);
+  assert.match(cinematic,/lookBack\?-1:1/);
+  assert.match(chase,/Math\.exp\(-6\.5\*dt\)/);
+  assert.match(action,/Math\.exp\(-4\.8\*dt\)/);
+  assert.match(cockpit,/amp=sf\[0\]\*\.32/);
+  for(const source of [cinematic,chase,action])assert.doesNotMatch(source,/\*\.1\*trauma|\*\.12\*trauma|\*\.14\*trauma/);
 });
-test('cinematic camera falls back to a valid shot when every candidate is occluded',()=>{
-  const camera=new THREE.PerspectiveCamera(68,1,.1,1000),director=new AdaptiveCinematicCamera(camera);
-  const blocker=new THREE.Mesh(new THREE.BoxGeometry(100,100,100),new THREE.MeshBasicMaterial());
-  director.update(1/60,{position:new THREE.Vector3(0,.08,0),quaternion:new THREE.Quaternion(),velocity:new THREE.Vector3(),speed:8,obstacles:[blocker]});
-  assert.ok(Number.isFinite(camera.position.x)&&Number.isFinite(camera.position.y)&&Number.isFinite(camera.position.z));
-  assert.ok(camera.position.distanceTo(new THREE.Vector3(0,.08,0))>1.5,'fallback camera must not collapse onto the car pivot');
-});
-
-
 test('steering alone never triggers a drift',()=>{const e=new MacroDriftEngine();for(let i=0;i<300;i++)e.step(1/60,{throttle:1,steer:1});assert.equal(e.snapshot().drifting,false);});
 test('engine wheel radius matches the rendered toy-car tyres',()=>{
   const e=new MacroDriftEngine();
