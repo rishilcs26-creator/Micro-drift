@@ -11,6 +11,7 @@ const capturePointer=(element,pointerId)=>{try{if(element?.isConnected&&element.
 const canvas = $('world');
 const state = { started:false, steer:0, throttle:0, drift:false, handbrake:false, boostRequested:false, boostActive:false, brake:false, reverse:false, speed:0, yaw:0, rpm:1050, gear:1, charge:0, collisionCount:0, impactSpeed:0, sound:true, lap:1, checkpoint:0, raceTime:0, finished:false };
 let scene, camera, renderer, car, wheels=[], windupKey, clock, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode='tilt', steeringPointer=null;
+let raceCountdown=0,raceGoTimer=0;
 let activeMapId='desk', START_POS=new THREE.Vector3(), routeCheckpoints=[], TRACK_COLLIDERS={segments:[],circles:[]}, startYaw=-Math.PI/2;
 const rivalDrivers=[];
 let dynamicDominoes=[];
@@ -351,6 +352,8 @@ function startGame(){
   motionReady=false;tiltZero=null;state.started=true;
   $('menu').classList.add('hidden');$('hud').classList.remove('hidden');
   resetCar();clock.getDelta();
+  raceCountdown=3;raceGoTimer=0;
+  $('raceCountdown').textContent='3';$('raceCountdown').classList.remove('hidden');
   if(audioContext?.state==='suspended')audioContext.resume().catch(()=>{});
   $('steeringWheel').classList.remove('hidden');
   $('motionStatus').textContent=steeringMode==='tilt'?'TILT UNAVAILABLE · TOUCH WHEEL ENABLED':'TOUCH WHEEL ACTIVE';
@@ -495,6 +498,14 @@ function frame(){
   requestAnimationFrame(frame);
   const dt=Math.min(clock.getDelta(),.05);
   if(state.started){
+    if(raceCountdown>0){
+      raceCountdown=Math.max(0,raceCountdown-dt);
+      if(raceCountdown>0){$('raceCountdown').textContent=String(Math.ceil(raceCountdown));}
+      else{$('raceCountdown').textContent='GO!';raceGoTimer=.65;}
+    }else if(raceGoTimer>0){
+      raceGoTimer=Math.max(0,raceGoTimer-dt);
+      if(raceGoTimer===0)$('raceCountdown').classList.add('hidden');
+    }else{
     for(const rival of rivalDrivers){
       const rivalState=rival.pilot.step(rival.engine,dt,{traffic:[engine.snapshot()]});
       rival.car.position.set(rivalState.x,.08,rivalState.z);
@@ -553,6 +564,7 @@ function frame(){
     updateHud();
     drawTrackMap();
     simBot.afterStep(sim);
+    }
   }
   // Full-scale chase perspective: keep the car visually substantial and the road readable.
   // The miniature props remain environmental scale cues, not the driver's camera scale.
