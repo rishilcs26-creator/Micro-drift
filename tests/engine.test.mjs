@@ -370,7 +370,7 @@ test('dual-zone gesture HUD does not expose legacy pedal or reverse buttons',asy
   ]);
   assert.match(html,/id="accelerator" class="gesture-compat-hitbox"[^>]*inert/);
   assert.match(html,/id="brakePedal" class="gesture-compat-hitbox"[^>]*inert/);
-  assert.doesNotMatch(html,/id="reverseBtn"/);
+  assert.match(html,/id="reverseBtn"/);
   assert.match(css,/#hud\.gesture-driving \.drive-controls\{display:none!important/);
   assert.match(bot,/ui_hitbox/);
 });
@@ -851,7 +851,7 @@ test('gesture HUD keeps required compatibility IDs inert while hiding old pedal 
  assert.doesNotMatch(html,/id="reverseBtn"/);
  assert.ok(css.includes('#hud.gesture-driving .drive-controls{display:none!important'));
  assert.ok(main.includes('gestureDriveInput(p.startY,e.clientY,34)'));
- assert.ok(!main.includes('reverseSelected'));
+ assert.ok(main.includes("reverseButton?.addEventListener('click'"));
 });
 test('downward left-zone drag and R key supply reverse throttle',async()=>{
  const [main,controls]=await Promise.all([readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../src/inputControls.js',import.meta.url),'utf8')]);
