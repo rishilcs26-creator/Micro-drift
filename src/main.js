@@ -485,7 +485,8 @@ function buildWorld() {
     addInstances(new THREE.BoxGeometry(1,1,1),cabinetMat,liftPads);
     // Tyre stacks, a workbench and wall-mounted parts board.
     const tyres=[];for(let i=0;i<8;i++){const x=34+(i%4)*3.2,z=-36+Math.floor(i/4)*4;tyres.push([x,.48,z,Math.PI/2,0,0,1,1,1],[x,1.42,z,Math.PI/2,0,0,1,1,1]);}
-    addInstances(new THREE.TorusGeometry(.55,.22,8,20),rubber,tyres);
+    const workshopTyreRubber=texturedMaterial(0x222222,'rubber',.86,.02,{bumpScale:.035});
+    addInstances(new THREE.TorusGeometry(.55,.22,8,20),workshopTyreRubber,tyres);
     const bench=[];for(const x of [-34,34])bench.push([x,1.15,-30,0,0,0,1,1,1]);
     addInstances(new THREE.BoxGeometry(9,.28,2.2),cabinetMat,bench);
     const benchLegs=[];for(const x of [-34,34])for(const z of [-30.7,-29.3])benchLegs.push([x-3.8,.48,z,0,0,0,.22,1.3,.22],[x+3.8,.48,z,0,0,0,.22,1.3,.22]);
