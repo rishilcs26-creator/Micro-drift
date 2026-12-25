@@ -155,7 +155,7 @@ function frame(){
       steer:state.steer,
       handbrake:state.handbrake,
       boost:state.boostRequested
-    },{minX:-7.1,maxX:7.1,minZ:-8.2,maxZ:8.2});
+    },{minX:-20,maxX:20,minZ:-20,maxZ:20});
 
     // The engine model is the single source of truth for every vehicle variable.
     state.speed=sim.speed;
