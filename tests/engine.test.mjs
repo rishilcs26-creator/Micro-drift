@@ -1072,7 +1072,7 @@ test('garage cards show each chassis paint identity and selected vehicle heading
  assert.match(html,/id="selectedVehicleHeading"/);
  assert.match(html,/class="selected-vehicle" aria-live="polite"/);
  const select=main.slice(main.indexOf('function selectVehicle(id)'),main.indexOf('function selectMap(id)'));
- assert.match(select,/selectedVehicleHeading').textContent=spec.name/);
+ assert.ok(select.includes("$('selectedVehicleHeading').textContent=spec.name"));
  assert.match(select,/replaceLiveVehicle()/);
  assert.match(select,/savedVehicleBuilds[selectedVehicleId]/);
 });
