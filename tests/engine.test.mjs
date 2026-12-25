@@ -300,7 +300,7 @@ test('SimBot exposes the 20-check QA contract, regression history and flight rec
   }
   assert.match(bot,/LIMIT=90/);
   assert.match(bot,/localStorage/);
-  assert.match(bot,/buildVibeCodingPrompt/);
+  assert.match(bot,/buildVibeCodingPrompt/);\n  assert.match(bot,/LIVE_CAMERA_BEHIND/);\n  assert.match(bot,/PERF_LOW_FPS/);
   assert.match(bot,/__qaReport/);
   assert.match(main,/import \{ createSimBot \} from '\.\/simBot\.js\?v=simbot-2'/);
   assert.match(main,/getScene:\(\)=>scene/);
