@@ -11,7 +11,7 @@ const capturePointer=(element,pointerId)=>{try{if(element?.isConnected&&element.
 const canvas = $('world');
 const state = { started:false, steer:0, throttle:0, drift:false, handbrake:false, boostRequested:false, boostActive:false, brake:false, reverse:false, speed:0, yaw:0, rpm:1050, gear:1, charge:0, collisionCount:0, impactSpeed:0, sound:true, lap:1, checkpoint:0, raceTime:0, finished:false };
 let scene, camera, renderer, car, wheels=[], windupKey, clock, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode='tilt', steeringPointer=null;
-let raceCountdown=0,raceGoTimer=0;
+let raceCountdown=0,raceGoTimer=0,routeProgressIndex=0;
 let activeMapId='desk', START_POS=new THREE.Vector3(), routeCheckpoints=[], TRACK_COLLIDERS={segments:[],circles:[]}, startYaw=-Math.PI/2;
 const rivalDrivers=[];
 let dynamicDominoes=[];
@@ -269,7 +269,7 @@ function placeCarAt(x,z,yaw){
 function resetCar(){placeCarAt(START_POS.x,START_POS.z,startYaw);lastImpactCount=engine.snapshot().collisionCount;impactShake=0;impactFlash=0;$('hud')?.style.setProperty('--impact-flash','0');}
 function recoverCar(){
   const route=MAPS[activeMapId].route;
-  const passed=Math.min(state.checkpoint,route.length-1);
+  const passed=Math.min(routeProgressIndex,route.length-1);
   if(passed<=0){resetCar();return;}
   const previous=route[passed-1],target=route[passed];
   const dx=target[0]-previous[0],dz=target[1]-previous[1],length=Math.hypot(dx,dz)||1;
@@ -293,7 +293,7 @@ const simBot=createSimBot({
   getCheckpoints:()=>routeCheckpoints,
   getStartPos:()=>({x:START_POS.x,z:START_POS.z}),
   resetCar:()=>{
-    state.lap=1;state.checkpoint=0;state.raceTime=0;state.finished=false;
+    resetRaceProgress();
     resetCar();
   },
   startGame:()=>{
@@ -310,13 +310,26 @@ const simBot=createSimBot({
   }
 });
 
+function resetRaceProgress(){
+  // Public race contract is fixed at lap 1–3 and checkpoint 0–3.
+  // routeProgressIndex separately tracks the selected map's variable route length.
+  routeProgressIndex=0;state.lap=1;state.checkpoint=0;state.raceTime=0;state.finished=false;
+}
 function updateRace(){
   if(state.finished)return;
-  const target=routeCheckpoints[state.checkpoint];
-  if(target && car.position.distanceTo(target)<2.2){state.checkpoint++;beep(620);}
-  if(state.checkpoint>=routeCheckpoints.length && car.position.distanceTo(START_POS)<2.2){
-    state.lap++;state.checkpoint=0;beep(760);
-    if(state.lap>3){state.finished=true;state.started=false;$('finishTitle').textContent='STAGE COMPLETE';$('finishTime').textContent='TIME  '+formatTime(state.raceTime);$('finishPanel').classList.remove('hidden');}
+  const target=routeCheckpoints[routeProgressIndex];
+  if(target && car.position.distanceTo(target)<2.2){
+    routeProgressIndex=Math.min(routeCheckpoints.length,routeProgressIndex+1);
+    state.checkpoint=Math.min(3,Math.floor(routeProgressIndex/Math.max(1,routeCheckpoints.length)*4));
+    beep(620);
+  }
+  if(routeProgressIndex>=routeCheckpoints.length && car.position.distanceTo(START_POS)<2.2){
+    if(state.lap>=3){
+      state.lap=3;state.checkpoint=3;state.finished=true;state.started=false;
+      $('finishTitle').textContent='STAGE COMPLETE';$('finishTime').textContent='TIME  '+formatTime(state.raceTime);$('finishPanel').classList.remove('hidden');
+    }else{
+      state.lap=Math.min(3,state.lap+1);routeProgressIndex=0;state.checkpoint=0;beep(760);
+    }
   }
 }
 function blackWhite(){return mat(0x171512,.8);}
@@ -336,7 +349,7 @@ function selectMap(id){
     const selected=button.dataset.map===id;button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));
   });
   $('selectedMapName').textContent=MAPS[id].name;$('selectedMapDescription').textContent=MAPS[id].description;
-  buildWorld();resetCar();state.lap=1;state.checkpoint=0;state.raceTime=0;state.finished=false;updateHud();
+  buildWorld();resetRaceProgress();resetCar();updateHud();
   // Choosing a map is the final menu action: enter the race immediately.
   startGame();
 }
@@ -392,8 +405,8 @@ function bind(){
   document.querySelectorAll('[data-map]').forEach(button=>button.addEventListener('click',()=>selectMap(button.dataset.map)));
   $('pauseBtn').addEventListener('click',togglePause);
   $('resumeBtn').addEventListener('click',resume);
-  $('restartBtn').addEventListener('click',()=>{clearHeldControls();state.lap=1;state.checkpoint=0;state.raceTime=0;state.finished=false;$('finishPanel').classList.add('hidden');resetCar();resume();window.dispatchEvent(new CustomEvent('macrodrift:restart'));});
-  $('stageAgainBtn').addEventListener('click',()=>{clearHeldControls();state.lap=1;state.checkpoint=0;state.raceTime=0;state.finished=false;$('finishPanel').classList.add('hidden');resetCar();state.started=true;window.dispatchEvent(new CustomEvent('macrodrift:restart'));});
+  $('restartBtn').addEventListener('click',()=>{clearHeldControls();resetRaceProgress();$('finishPanel').classList.add('hidden');resetCar();resume();window.dispatchEvent(new CustomEvent('macrodrift:restart'));});
+  $('stageAgainBtn').addEventListener('click',()=>{clearHeldControls();resetRaceProgress();$('finishPanel').classList.add('hidden');resetCar();state.started=true;window.dispatchEvent(new CustomEvent('macrodrift:restart'));});
   $('soundBtn').addEventListener('click',()=>{state.sound=!state.sound;$('soundBtn').textContent=state.sound?'♫':'×';});
   $('recoverBtn').addEventListener('click',()=>{clearHeldControls();recoverCar();$('recoverBtn').textContent='RECOVERED';setTimeout(()=>{$('recoverBtn').textContent='RECOVER';},1100);});
   const keys=new Set();
