@@ -845,7 +845,7 @@ test('gesture HUD keeps required compatibility IDs inert while hiding old pedal 
  assert.match(html,/id="brakePedal" class="gesture-compat-hitbox"[^>]*inert/);
  assert.doesNotMatch(html,/id="reverseBtn"/);
  assert.ok(css.includes('#hud.gesture-driving .drive-controls{display:none!important'));
- assert.ok(main.includes('gestureDriveInput(p.startY,e.clientY,48)'));
+ assert.ok(main.includes('gestureDriveInput(p.startY,e.clientY,34)'));
  assert.ok(!main.includes('reverseSelected'));
 });
 test('downward left-zone drag and R key supply reverse throttle',async()=>{
@@ -916,10 +916,10 @@ test('gesture compatibility IDs are inert, offscreen and still satisfy the QA hi
 
 test('gesture throttle and steering respond over shorter thumb travel',async()=>{
  const {gestureDriveInput,gestureSteerInput}=await import('../src/inputControls.js');
- assert.ok(gestureDriveInput(100,76).throttle>.45,'24px upward drag should produce useful throttle');
- assert.ok(gestureDriveInput(100,52).throttle>.95,'48px upward drag should reach near-full throttle');
- assert.ok(gestureSteerInput(100,124)>.3,'24px steering drag should produce a clear turn');
- assert.ok(gestureSteerInput(100,148)>.6,'48px steering drag should produce strong steering');
+ assert.ok(gestureDriveInput(100,88).throttle>.3,'24px upward drag should produce useful throttle');
+ assert.ok(gestureDriveInput(100,66).throttle>.95,'48px upward drag should reach near-full throttle');
+ assert.ok(gestureSteerInput(100,112)>.25,'24px steering drag should produce a clear turn');
+ assert.ok(gestureSteerInput(100,124)>.6,'48px steering drag should produce strong steering');
  assert.equal(gestureSteerInput(100,100),0,'resting thumb should not steer');
  assert.ok(gestureSteerInput(100,76)<0&&gestureSteerInput(100,124)>0,'rightward gesture direction must remain rightward');
 });
@@ -929,4 +929,22 @@ test('countersteering remains player-directed during a handbrake drift',()=>{
  for(let i=0;i<180;i++){left.step(1/60,{throttle:1,steer:-.55,handbrake:true});right.step(1/60,{throttle:1,steer:.55,handbrake:true});}
  assert.ok(left.snapshot().yaw>right.snapshot().yaw,'opposite steering inputs must continue producing opposite yaw responses in a drift');
  assert.ok(left.snapshot().drifting&&right.snapshot().drifting,'both cases must be genuine handbrake drifts');
+});
+
+test('short thumb movements produce responsive continuous drive and steering without reversing steering polarity',async()=>{
+ const {gestureDriveInput,gestureSteerInput}=await import('../src/inputControls.js');
+ assert.ok(gestureDriveInput(100,88).throttle>.3,'12px upward drag should already deliver useful throttle');
+ assert.ok(gestureDriveInput(100,66).throttle>.95,'34px upward drag should reach full throttle');
+ assert.ok(gestureSteerInput(100,112)>.25,'12px right drag should deliver useful steering');
+ assert.ok(gestureSteerInput(100,124)>.6,'24px right drag should deliver strong steering');
+ assert.ok(gestureSteerInput(100,76)<0,'left thumb motion must remain left steering');
+ assert.ok(gestureSteerInput(100,124)>0,'right thumb motion must remain right steering');
+});
+
+test('vehicle body uses continuous lofted shells with smooth computed normals',async()=>{
+ const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(source,/function createLoftedShell\(sections,radialSegments=16\)/);
+ assert.match(source,/geometry\.computeVertexNormals\(\)/);
+ assert.match(source,/addLoftedShell\(bodywork,[\s\S]*?'sculpted-stamped-body'/);
+ assert.match(source,/'sculpted-cabin-roof'/);
 });

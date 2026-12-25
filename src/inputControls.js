@@ -17,7 +17,7 @@ export function composeGestureControls({leftGesture={throttle:0,brake:0,reverse:
     clutchKick:Boolean(keys.has(' ')||rightGesture.drift>.28)};
 }
 
-export function gestureDriveInput(startY,clientY,travel=48){
+export function gestureDriveInput(startY,clientY,travel=34){
   const value=clamp((Number(startY)-Number(clientY))/Math.max(1,Number(travel)||70),-1,1);
   const reverse=value<=-.35;
   const demand=Math.max(0,-value);
@@ -26,8 +26,9 @@ export function gestureDriveInput(startY,clientY,travel=48){
 
 // Right-zone steering uses a shorter, predictable travel distance with a small
 // dead zone to avoid accidental drift from resting-thumb movement.
-export function gestureSteerInput(startX,clientX,travel=76){
+export function gestureSteerInput(startX,clientX,travel=34){
   const dx=Number(clientX)-Number(startX);
-  if(!Number.isFinite(dx)||Math.abs(dx)<3)return 0;
-  return clamp(dx/Math.max(1,Number(travel)||76),-1,1);
+  if(!Number.isFinite(dx)||Math.abs(dx)<1.5)return 0;
+  const active=dx-Math.sign(dx)*1.5;
+  return clamp(active/Math.max(1,Number(travel)||34),-1,1);
 }

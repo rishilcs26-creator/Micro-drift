@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { MacroDriftEngine } from './engine.js?v=garage-collision-35';
 import { createRivalPilot } from './rivalAI.js?v=rival-2';
 import { createSimBot } from './simBot.js?v=simbot-23';
-import { gestureDriveInput, gestureSteerInput, composeGestureControls } from './inputControls.js?v=gesture-drive-4';
+import { gestureDriveInput, gestureSteerInput, composeGestureControls } from './inputControls.js?v=gesture-response-5';
 import { ApexModSystem } from './apexModSystem.js?v=garage-mod-39';
 import { MAPS, buildTrackGeometry, isOnTrack } from './maps.js?v=maps-3';
 import { DynamicChaseCamera } from './dynamicChaseCamera.js?v=chase-1';
@@ -116,6 +116,32 @@ const savedVehicleBuilds=Object.fromEntries(Object.keys(VEHICLES).map(id=>[id,mo
 function metalMesh(parent,geometry,material,x,y,z,rx=0,ry=0,rz=0){
   const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.rotation.set(rx,ry,rz);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
 }
+// Smooth, lofted body shells replace the old box-only silhouette. The sections
+// create a continuous stamped-metal profile with tapered bumpers and rounded shoulders.
+function createLoftedShell(sections,radialSegments=16){
+  const positions=[],uvs=[],indices=[];
+  sections.forEach((section,row)=>{
+    for(let ring=0;ring<radialSegments;ring++){
+      const angle=(ring/radialSegments)*Math.PI*2;
+      positions.push(Math.cos(angle)*section.width,section.centerY+Math.sin(angle)*section.height,section.z);
+      uvs.push(ring/radialSegments,row/Math.max(1,sections.length-1));
+    }
+  });
+  for(let row=0;row<sections.length-1;row++)for(let ring=0;ring<radialSegments;ring++){
+    const a=row*radialSegments+ring,b=row*radialSegments+(ring+1)%radialSegments;
+    const c=(row+1)*radialSegments+(ring+1)%radialSegments,d=(row+1)*radialSegments+ring;
+    indices.push(a,b,d,b,c,d);
+  }
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+  geometry.setIndex(indices);geometry.computeVertexNormals();geometry.computeBoundingSphere();
+  return geometry;
+}
+function addLoftedShell(parent,sections,material,name){
+  const mesh=new THREE.Mesh(createLoftedShell(sections),material);
+  mesh.name=name;mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
+}
 function makeCar(vehicleId=selectedVehicleId) {
   const spec=VEHICLES[vehicleId]||VEHICLES.timeAttack;
   const group=new THREE.Group();group.name='playerVehicle';
@@ -127,10 +153,20 @@ function makeCar(vehicleId=selectedVehicleId) {
   const brass=texturedMaterial(0xb58b4d,'brushed',.28,.82,{bumpScale:.006}),carbon=texturedMaterial(0x777777,'carbon',.31,.62,{bumpScale:.012}),rubber=texturedMaterial(spec.tire,'rubber',activeBuild.tires==='slick'?.68:activeBuild.tires==='semiSlick'?.78:.9,.02,{bumpScale:.045});
   const paint=texturedMaterial(spec.body,'paint',spec.roughness,spec.metalness,{bumpScale:.004,clearcoat:.82,clearcoatRoughness:.22});
   const trim=texturedMaterial(spec.accent,'paint',.38,.58,{bumpScale:.003,clearcoat:.7,clearcoatRoughness:.24}),roof=texturedMaterial(spec.roof,'paint',.48,.38,{bumpScale:.004,clearcoat:.62,clearcoatRoughness:.3}),titanium=texturedMaterial(0x625f60,'brushed',.3,.88,{bumpScale:.008}),copper=mat(0xb56c43,.26,.94),glass=new THREE.MeshPhysicalMaterial({color:0x18252b,roughness:.12,metalness:.22,clearcoat:1,clearcoatRoughness:.04,transparent:true,opacity:.88});
-  // Shared chassis proportions and wheel pivots keep every shell compatible with the same physics rig.
-  addBox(bodywork,1.24,.34,2.08,paint,0,.48,0);
-  addBox(bodywork,.86,.46,.98,roof,0,.84,-.12);
-  addBox(bodywork,.74,.3,.82,glass,0,.86,-.13);
+  // Shared wheelbase and physics pivots stay unchanged; the exterior now uses
+  // continuous lofted shells instead of a stack of rectangular body blocks.
+  addLoftedShell(bodywork,[
+    {z:-1.18,width:.34,centerY:.48,height:.15},{z:-1.02,width:.51,centerY:.49,height:.22},
+    {z:-.66,width:.60,centerY:.50,height:.26},{z:0,width:.62,centerY:.50,height:.27},
+    {z:.62,width:.57,centerY:.50,height:.24},{z:1.00,width:.46,centerY:.49,height:.18},
+    {z:1.16,width:.29,centerY:.48,height:.12}
+  ],paint,'sculpted-stamped-body');
+  addLoftedShell(bodywork,[
+    {z:-.68,width:.30,centerY:.78,height:.10},{z:-.48,width:.39,centerY:.85,height:.19},
+    {z:-.20,width:.41,centerY:.88,height:.21},{z:.20,width:.38,centerY:.87,height:.19},
+    {z:.48,width:.31,centerY:.82,height:.13},{z:.60,width:.22,centerY:.78,height:.07}
+  ],roof,'sculpted-cabin-roof');
+  addBox(bodywork,.70,.018,.76,glass,0,.985,-.08);
   // Distinct shell and aero kits.
   if(vehicleId==='timeAttack'){
     addBox(bodywork,1.42,.28,1.55,paint,0,.56,-.05);
@@ -888,7 +924,7 @@ function bind(){
     if(p.side==='left'){
       const dy=p.startY-e.clientY,dtMs=Math.max(10,now-p.lastT),swipeVel=(p.lastY-e.clientY)/dtMs;
       if(Math.abs(swipeVel)>1.35&&Math.abs(dy)>28&&(swipeVel>0||Math.abs(state.speed)>1.15)){shiftGear(swipeVel>0?1:-1);p.startY=e.clientY;}
-      leftGesture=gestureDriveInput(p.startY,e.clientY,48);
+      leftGesture=gestureDriveInput(p.startY,e.clientY,34);
       if(state.launchControl)leftGesture.throttle=Math.max(leftGesture.throttle,.72);
     }else{
       const dx=e.clientX-p.startX,dy=e.clientY-p.startY;

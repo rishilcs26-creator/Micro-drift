@@ -11,5 +11,5 @@ The original mobile-first miniature desk racing game: eleven selectable worlds, 
 
 The sandbox upload supplies the control scheme and HUD inspiration only. The original Macro Drift world, maps, garage, vehicles, race simulation and camera system remain the game.
 
-## Development
+The vehicle shells now use continuous lofted geometry with smooth normals, while retaining the four selectable builds, existing fitment parts, wheel pivots and physics dimensions. This is a procedural modelling milestone, not yet a claim of exact reference-image fidelity or a substitute for bespoke imported production models.\n\n## Development
 Run regression tests with `node --test tests/*.test.mjs`. GitHub Actions runs tests before Pages deployment.
