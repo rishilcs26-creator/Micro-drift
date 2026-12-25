@@ -1235,7 +1235,7 @@ test('camera directors receive signed live vehicle velocity and reset after reco
 test('non-critical radar and garage stat rendering is throttled without reducing simulation updates',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(main,/trackMapRefresh\+=dt/);
- assert.match(main,/if\(trackMapRefresh>=\.1\)\{drawTrackMap\(\);trackMapRefresh%=\.1;\}/);
+ assert.match(main,/if\(trackMapRefresh>=\.1\)\{drawTrackMap\(\);drawRearMirror\(\);trackMapRefresh%=\.1;\}/);
  assert.match(main,/garageStatsRefresh\+=dt/);
  assert.match(main,/if\(garageStatsRefresh>=\.2\)\{syncGarageStats\(\);garageStatsRefresh%=\.2;\}/);
  const frame=main.slice(main.indexOf('function frame(){'),main.indexOf('async function init()',main.indexOf('function frame(){')));
