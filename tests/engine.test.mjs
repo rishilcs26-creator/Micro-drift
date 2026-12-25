@@ -882,7 +882,7 @@ test('QA autonomous route driver exercises every map without touching a live pla
  assert.equal(report.mapsTested,11);
  assert.equal(report.results.length,11);
  for(const map of report.results){
-  assert.ok(map.waypointsVisited>=3,map.map+' did not progress around its route');
+  assert.ok(map.waypointsVisited>=3,map.map+' did not progress around its route: '+JSON.stringify(map));
   assert.equal(map.nonFinite,false,map.map+' produced invalid physics');
  }
 });

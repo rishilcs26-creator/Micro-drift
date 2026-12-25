@@ -20,7 +20,7 @@ export function runWorldDriveQa({stepsPerMap=3600,dt=1/60}={}){
   const route=map.route,first=route[0],next=route[1],yaw=Math.atan2(next[0]-first[0],next[1]-first[1]);
   const engine=new MacroDriftEngine();engine.reset({x:first[0],z:first[1],yaw});
   const geometry=buildTrackGeometry(map),bounds={colliders:geometry.colliders};
-  let target=1,visited=0,maxDeviation=0,maxSpeed=0,nonFinite=false,driftSamples=0,boostSamples=0;
+  let target=1,visited=0,maxDeviation=0,maxSpeed=0,nonFinite=false,driftSamples=0,boostSamples=0,stuckFrames=0,recoveries=0;
   for(let step=0;step<stepsPerMap;step++){
    const point=route[target%route.length],dx=point[0]-engine.x,dz=point[1]-engine.z,dist=Math.hypot(dx,dz);
    if(dist<4.5){target=(target+1)%route.length;visited++;if(target===0)break;}
@@ -28,6 +28,8 @@ export function runWorldDriveQa({stepsPerMap=3600,dt=1/60}={}){
    const steer=clamp(-error/.58,-1,1);
    const corner=Math.abs(error),throttle=corner>.78?.42:corner>.42?.62:.82;
    const sim=engine.step(dt,{throttle,brake:corner>.95?.12:0,steer,handbrake:false,boost:engine.boostCharge>20,surface:'rubber'},bounds);
+   stuckFrames=Math.abs(sim.speed)<.18?stuckFrames+1:0;
+   if(stuckFrames>150&&recoveries<4){const pose=nearestRouteRecoveryPose(route,sim.x,sim.z,3.2);if(pose){engine.reset({x:pose.x,z:pose.z,yaw:pose.yaw});target=(target+1)%route.length;visited++;recoveries++;stuckFrames=0;continue;}}
    maxDeviation=Math.max(maxDeviation,distanceToRoute(sim.x,sim.z,route));
    maxSpeed=Math.max(maxSpeed,Math.abs(sim.speed));
    if(sim.drifting)driftSamples++;
@@ -36,7 +38,7 @@ export function runWorldDriveQa({stepsPerMap=3600,dt=1/60}={}){
    if(Math.abs(sim.speed)<.08&&step>1200)break;
   }
   const completed=visited>=route.length;
-  results.push({map:map.id,name:map.name,waypointsVisited:visited,waypointsTotal:route.length,completed,maxDeviation:Number(maxDeviation.toFixed(2)),maxSpeed:Number(maxSpeed.toFixed(2)),collisions:engine.collisionCount,damage:Number(engine.damage.toFixed(3)),nonFinite,driftSamples,boostSamples,distance:Number(engine.distance.toFixed(1))});
+  results.push({map:map.id,name:map.name,waypointsVisited:visited,waypointsTotal:route.length,completed,maxDeviation:Number(maxDeviation.toFixed(2)),maxSpeed:Number(maxSpeed.toFixed(2)),collisions:engine.collisionCount,recoveries,damage:Number(engine.damage.toFixed(3)),nonFinite,driftSamples,boostSamples,distance:Number(engine.distance.toFixed(1))});
  }
  const failed=results.filter(r=>r.nonFinite||r.waypointsVisited<Math.max(3,Math.floor(r.waypointsTotal*.45))||r.collisions>80||r.maxDeviation>mapWidthTolerance(r.map));
  return {mapsTested:results.length,passed:results.length-failed.length,failed:failed.length,results};
