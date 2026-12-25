@@ -81,7 +81,7 @@ function updateHud(){
   $('boostFill').style.width=state.charge+'%';
   const brakeLabel=$('brakeHint');if(brakeLabel)brakeLabel.textContent=state.brake?'BRAKING':'SWIPE DOWN TO BRAKE';
   const debug=$('driveDebug');
-  if(debug) debug.textContent='ENGINE '+(state.started?'RUNNING':'OFF')+'  ·  THROTTLE '+(state.gas?'ON':'OFF')+'  ·  MOTION '+state.speed.toFixed(1);
+  if(debug) debug.textContent='AUTO DRIVE  ·  '+state.speed.toFixed(1)+' M/S';
   const race=$('raceStats');if(race)race.textContent='STAGE 01  ·  LAP '+Math.min(state.lap,3)+'/3  ·  '+formatTime(state.raceTime);
   const hint=$('driveHint');if(hint)hint.textContent=state.boost?'WIND-UP BOOST ACTIVE':state.drift?'DRIFTING · CHARGING BOOST':motionReady?'TILT TO STEER · AUTO DRIVE':'DRAG LEFT / RIGHT TO STEER';
 }
@@ -140,46 +140,77 @@ function bind(){
 }
 function frame(){
   requestAnimationFrame(frame);
-  const dt=Math.min(clock.getDelta(),.04);
+  const dt=Math.min(clock.getDelta(),.033);
   if(state.started){
-    const steer=state.steer;
+    const steer=THREE.MathUtils.clamp(state.steer,-1,1);
     if(state.charge>=99)state.boost=true;
+
+    // Split the real velocity into forward motion and sideways slip.
     const forward=new THREE.Vector3(Math.sin(state.yaw),0,Math.cos(state.yaw));
     const right=new THREE.Vector3(Math.cos(state.yaw),0,-Math.sin(state.yaw));
-    let longitudinal=velocity.dot(forward), lateral=velocity.dot(right);
-    const engineForce=state.brake?-25:(state.boost&&state.charge>0?24:13);
-    longitudinal+=engineForce*dt;
-    longitudinal*=Math.pow(state.brake?.90:.996,dt*60);
-    longitudinal=Math.max(0,Math.min(longitudinal,state.boost?19:13));
-    state.speed=longitudinal;
-    state.drift=Math.abs(steer)>.62&&longitudinal>4&&!state.brake;
-    const steeringAuthority=THREE.MathUtils.clamp(longitudinal/5,0,1);
-    const yawRate=steer*(state.drift?2.25:1.55)*steeringAuthority;
+    let longitudinal=velocity.dot(forward);
+    let lateral=velocity.dot(right);
+    if(!Number.isFinite(longitudinal)||!Number.isFinite(lateral)){
+      velocity.set(0,0,0);longitudinal=0;lateral=0;
+    }
+
+    // Apply engine/brake forces to the same velocity that moves the car.
+    if(state.brake){
+      longitudinal=Math.max(0,longitudinal-30*dt);
+      lateral*=Math.exp(-5*dt);
+    }else{
+      longitudinal+=((state.boost&&state.charge>0)?23:12)*dt;
+      longitudinal*=Math.exp(-.22*dt);
+      longitudinal=Math.min(longitudinal, state.boost?18:12.5);
+    }
+
+    const actualSpeed=Math.hypot(longitudinal,lateral);
+    state.drift=Math.abs(steer)>.62&&actualSpeed>3.8&&!state.brake;
+    const steeringAuthority=THREE.MathUtils.clamp(actualSpeed/4,0,1);
+    const yawRate=steer*(state.drift?1.95:1.35)*steeringAuthority;
     state.yaw+=yawRate*dt;
     car.rotation.y=state.yaw;
+
+    // Rebuild velocity in the new heading, retaining controlled drift slip.
     const newForward=new THREE.Vector3(Math.sin(state.yaw),0,Math.cos(state.yaw));
     const newRight=new THREE.Vector3(Math.cos(state.yaw),0,-Math.sin(state.yaw));
-    // Resolve velocity against the rotated chassis, then let tyre grip scrub away side-slip.
-    const newLongitudinal=velocity.dot(newForward);
-    let newLateral=velocity.dot(newRight);
-    const grip=state.drift ? .965 : .78;
-    newLateral*=Math.pow(grip,dt*60);
-    velocity.copy(newForward).multiplyScalar(newLongitudinal).addScaledVector(newRight,newLateral);
+    lateral*=Math.exp(-(state.drift?.65:5.2)*dt);
+    velocity.copy(newForward).multiplyScalar(longitudinal).addScaledVector(newRight,lateral);
     car.position.addScaledVector(velocity,dt);
-    const hitX=Math.abs(car.position.x)>7.1,hitZ=Math.abs(car.position.z)>8.2;
-    if(hitX){car.position.x=Math.sign(car.position.x)*7.1;velocity.x*=-.24;state.speed*=.72;}
-    if(hitZ){car.position.z=Math.sign(car.position.z)*8.2;velocity.z*=-.24;state.speed*=.72;}
-    car.rotation.z=THREE.MathUtils.lerp(car.rotation.z,-steer*state.speed*.009,.12);
+
+    // Soft, energy-losing impacts at the desk-circuit edges.
+    if(Math.abs(car.position.x)>7.1){
+      car.position.x=Math.sign(car.position.x)*7.1;
+      velocity.x*=-.22;
+    }
+    if(Math.abs(car.position.z)>8.2){
+      car.position.z=Math.sign(car.position.z)*8.2;
+      velocity.z*=-.22;
+    }
+    state.speed=velocity.length();
+    car.rotation.z=THREE.MathUtils.lerp(car.rotation.z,-steer*Math.min(state.speed,12)*.012,Math.min(1,dt*8));
+
     updateRace();
-    if(state.drift&&Math.abs(steer)>0&&state.speed>2)state.charge=Math.min(100,state.charge+24*dt);
-    if(state.boost&&state.charge>0){state.charge=Math.max(0,state.charge-38*dt);if(state.charge<=0)state.boost=false;}
+    if(state.drift&&Math.abs(steer)>.15&&state.speed>2){
+      state.charge=Math.min(100,state.charge+22*dt);
+    }
+    if(state.boost&&state.charge>0){
+      state.charge=Math.max(0,state.charge-34*dt);
+      if(state.charge<=0)state.boost=false;
+    }else if(state.charge<=0&&!state.drift){
+      state.boost=false;
+    }
     state.raceTime+=dt;
-    wheels.forEach((w,i)=>{w.rotation.x-=state.speed*dt*2.5;w.position.y=.31+Math.sin(performance.now()*.012+i*1.7)*.012+Math.abs(steer)*.012;});
+    wheels.forEach((w,i)=>{
+      w.rotation.x-=state.speed*dt*2.5;
+      w.position.y=.31+Math.sin(performance.now()*.012+i*1.7)*.008+Math.abs(steer)*.012;
+    });
     updateHud();
   }
   const offset=new THREE.Vector3(0,4.2,-8).applyAxisAngle(new THREE.Vector3(0,1,0),state.yaw);
   const desired=car.position.clone().add(offset);
-  camera.position.lerp(desired,1-Math.pow(.001,dt));camera.lookAt(car.position.x,car.position.y+.35,car.position.z+1.3);
+  camera.position.lerp(desired,1-Math.pow(.001,dt));
+  camera.lookAt(car.position.x,car.position.y+.35,car.position.z+1.3);
   renderer.render(scene,camera);
 }
 async function init(){
