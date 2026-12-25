@@ -57,6 +57,12 @@ function buildWorld() {
   // A simple, continuous rectangular circuit with wide, forgiving lanes.
   addBox(scene,12,.055,2.8,track,0,-.06,5.2); addBox(scene,12,.055,2.8,track,0,-.06,-5.2);
   addBox(scene,2.8,.055,8,track,-4.6,-.06,0); addBox(scene,2.8,.055,8,track,4.6,-.06,0);
+  // Low physical guard rails match the collision geometry used by the engine.
+  const rail=mat(0x25211c,.58,.24);
+  addBox(scene,12.12,.22,.12,rail,0,.055,6.6);addBox(scene,12.12,.22,.12,rail,0,.055,-6.6);
+  addBox(scene,.12,.22,13.2,rail,6,.055,0);addBox(scene,.12,.22,13.2,rail,-6,.055,0);
+  addBox(scene,6.52,.22,.12,rail,0,.055,3.8);addBox(scene,6.52,.22,.12,rail,0,.055,-3.8);
+  addBox(scene,.12,.22,7.72,rail,3.2,.055,0);addBox(scene,.12,.22,7.72,rail,-3.2,.055,0);
   for(let i=0;i<12;i++){addBox(scene,.09,.025,.42,edge,-5.8,-.015,-4.8+i*.87);addBox(scene,.09,.025,.42,edge,5.8,-.015,-4.8+i*.87);}
   for(let i=0;i<8;i++){addBox(scene,.5,.035,.1,edge,-5.5+i*.16,-.012,3.7);}
   // desk-scale props: book, ruler, pencil and dominoes
