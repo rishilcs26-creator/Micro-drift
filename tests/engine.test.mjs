@@ -787,7 +787,8 @@ test('collision tuning preserves a soft rebound and does not alter the establish
  assert.match(engine,/wallRestitution:\.22, collisionFriction:\.82/);
  assert.match(engine,/this\.damage=clamp\(this\.damage\+Math\.min\(\.08,impact\*\.012\),0,\.45\)/);
  assert.match(engine,/1-this\.damage\*\.1/);
- assert.match(engine,/const escapeImpulse=Math\.min\(\.65,impact\*\.18\)/);
+ assert.match(engine,/const escapeImpulse=Math\.min\(\.85,impact\*\.24\)/);
+ assert.match(engine,/this\.yaw-=escapeSign\*Math\.min\(\.22,impact\*\.075\)/);
  assert.match(main,/const chaseDistance=THREE\.MathUtils\.lerp\(10\.5,12\.2,speedRatio\)/);
  assert.match(main,/const chaseHeight=THREE\.MathUtils\.lerp\(5\.4,6\.1,speedRatio\)/);
 });
