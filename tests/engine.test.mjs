@@ -817,7 +817,7 @@ test('reference gameplay cameras provide dynamic chase and cockpit POV modes',as
  for(const mode of ['chase','cockpit'])assert.ok(html.includes('data-race-camera="'+mode+'"'));
  assert.match(main,/new DynamicChaseCamera\(camera\)/);assert.match(main,/new CockpitPOVCamera\(camera\)/);
  assert.match(css,/\.race-camera-switcher/);
- assert.match(main,/const chaseDistance=THREE\.MathUtils\.lerp\(10\.5,12\.2,speedRatio\)/);
+ assert.match(chase,/baseDistance:10\.5,baseHeight:5\.4/);
 });
 
 test('PBR material pipeline provides shared procedural maps for paint, carbon, rubber, metal and track surfaces',async()=>{
@@ -834,5 +834,5 @@ test('player vehicle geometry includes opticals, panel seams, side glass, cabin 
  for(const feature of ['headlamp','tailLamp','sideWindow','quarter','steering','brakeCaliper','rotorHat','sidewall'])assert.ok(source.includes(feature),'missing '+feature+' geometry');
  assert.match(source,/new THREE\.TorusGeometry\(vehicleId==='outlaw'\?\.255:\.23/);
  assert.match(source,/new THREE\.CylinderGeometry\(\.205,\.205,\.035,32\)/);
- assert.match(source,/const chaseDistance=THREE\.MathUtils\.lerp\(10\.5,12\.2,speedRatio\)/);
+ assert.match(source,/new DynamicChaseCamera\(camera\)/);
 });
