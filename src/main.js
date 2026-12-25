@@ -64,9 +64,10 @@ function buildWorld() {
   car=makeCar(); car.position.set(0,.08,5.2); car.rotation.y=-Math.PI/2; scene.add(car);
   camera.position.set(0,5,11); camera.lookAt(0,0,0);
 }
-function resetCar(){state.throttle=0;const s=engine.reset({x:0,z:5.2,yaw:-Math.PI/2});car.position.set(s.x,.08,s.z);car.rotation.set(0,s.yaw,0);state.speed=0;state.yaw=0;state.rpm=s.rpm;state.gear=s.gear;state.charge=0;state.brake=false;state.handbrake=false;state.drift=false;state.boostRequested=false;state.boostActive=false;updateHud();}
+function resetCar(){state.throttle=0;const s=engine.reset({x:0,z:5.2,yaw:-Math.PI/2});car.position.set(s.x,.08,s.z);car.rotation.set(0,s.yaw,0);state.speed=0;state.yaw=s.yaw;state.rpm=s.rpm;state.gear=s.gear;state.charge=0;state.brake=false;state.handbrake=false;state.drift=false;state.boostRequested=false;state.boostActive=false;updateHud();}
 function formatTime(seconds){const m=Math.floor(seconds/60),ss=Math.floor(seconds%60),cs=Math.floor((seconds%1)*100);return String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0')+'.'+String(cs).padStart(2,'0');}
-const START_POS=new THREE.Vector3(0,0,5.2);\nconst routeCheckpoints=[new THREE.Vector3(-4.6,0,0),new THREE.Vector3(0,0,-5.2),new THREE.Vector3(4.6,0,0)];
+const START_POS=new THREE.Vector3(0,0,5.2);
+const routeCheckpoints=[new THREE.Vector3(-4.6,0,0),new THREE.Vector3(0,0,-5.2),new THREE.Vector3(4.6,0,0)];
 function updateRace(){
   if(state.finished)return;
   const target=routeCheckpoints[state.checkpoint];
@@ -95,7 +96,7 @@ async function startGame(){
   $('menu').classList.add('hidden'); $('hud').classList.remove('hidden');
   resetCar(); clock.getDelta();
   if(audioContext?.state==='suspended') audioContext.resume().catch(()=>{});
-  $('steeringWheel').classList.toggle('hidden',steeringMode==='tilt'&&motionReady);
+  $('steeringWheel').classList.toggle('hidden',steeringMode==='tilt'&&motionReady);\n  if(steeringMode==='tilt'&&!motionReady){$('steeringWheel').classList.remove('hidden');}
   $('motionStatus').textContent=steeringMode==='tilt'?(motionReady?'TILT STEERING READY':'TILT UNAVAILABLE · TOUCH WHEEL ENABLED'):'TOUCH WHEEL ACTIVE';
 }
 function togglePause(){state.started=false;state.throttle=0;state.brake=false;state.handbrake=false;state.boostRequested=false;$('pausePanel').classList.remove('hidden');}
@@ -106,7 +107,7 @@ function bind(){
   $('startBtn').addEventListener('click',startGame);
   $('pauseBtn').addEventListener('click',togglePause);
   $('resumeBtn').addEventListener('click',resume);
-  $('restartBtn').addEventListener('click',()=>{resetCar();resume();});
+  $('restartBtn').addEventListener('click',()=>{state.lap=1;state.checkpoint=0;state.raceTime=0;state.finished=false;$('finishPanel').classList.add('hidden');resetCar();resume();});
   $('stageAgainBtn').addEventListener('click',()=>{state.lap=1;state.checkpoint=0;state.raceTime=0;state.finished=false;$('finishPanel').classList.add('hidden');resetCar();state.started=true;});
   $('soundBtn').addEventListener('click',()=>{state.sound=!state.sound;$('soundBtn').textContent=state.sound?'♫':'×';});
   const keys=new Set();
@@ -202,16 +203,18 @@ function frame(){
 
     updateRace();
     state.raceTime+=dt;
-    wheels.forEach((w,i)=>{
-      w.rotation.x-=sim.speed*dt/.28;
-      w.position.y=.31+Math.sin(performance.now()*.012+i*1.7)*.008+Math.abs(steerVisual)*.012;
+    wheels.forEach((entry,i)=>{
+      entry.mesh.rotation.x+=sim.speed*dt/.28;
+      entry.mesh.rotation.y=entry.front?steerVisual*.48:0;
+      entry.mesh.position.y=.31+Math.sin(performance.now()*.012+i*1.7)*.008+Math.abs(steerVisual)*.012;
     });
     updateHud();
   }
   const offset=new THREE.Vector3(0,4.2,-8).applyAxisAngle(new THREE.Vector3(0,1,0),state.yaw);
   const desired=car.position.clone().add(offset);
   camera.position.lerp(desired,1-Math.pow(.001,dt));
-  camera.lookAt(car.position.x+Math.sin(state.yaw)*1.6,car.position.y+.35,car.position.z+Math.cos(state.yaw)*1.6);\n  if(windupKey)windupKey.rotation.z+=state.boostActive?dt*9:dt*1.2;
+  camera.lookAt(car.position.x+Math.sin(state.yaw)*1.6,car.position.y+.35,car.position.z+Math.cos(state.yaw)*1.6);
+  if(windupKey)windupKey.rotation.z+=state.boostActive?dt*9:dt*1.2;
   renderer.render(scene,camera);
 }
 async function init(){
