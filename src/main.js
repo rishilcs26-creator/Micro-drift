@@ -443,6 +443,26 @@ function createGarageDisplayRig(){
   const inner=new THREE.Mesh(new THREE.TorusGeometry(1.84,.008,6,80),amber);
   inner.rotation.x=Math.PI/2;inner.position.y=.015;turntable.add(inner);
   rig.add(turntable);
+  // Three-point studio lighting stays inside the showroom rig, so it is
+  // enabled only in the garage and never adds lighting cost during a race.
+  const keyLight=new THREE.SpotLight(0xffdfc2,34,20,.72,.82,2);
+  keyLight.position.set(-3.8,7.2,4.6);keyLight.target.position.set(0,.55,0);
+  keyLight.castShadow=false;rig.add(keyLight);rig.add(keyLight.target);
+  const fillLight=new THREE.SpotLight(0xd6e7ff,21,18,.82,.9,2);
+  fillLight.position.set(4.6,5.4,1.2);fillLight.target.position.set(0,.55,0);
+  fillLight.castShadow=false;rig.add(fillLight);rig.add(fillLight.target);
+  const rimLight=new THREE.SpotLight(0xffa66e,27,17,.68,.88,2);
+  rimLight.position.set(0,4.2,-5.2);rimLight.target.position.set(0,.62,0);
+  rimLight.castShadow=false;rig.add(rimLight);rig.add(rimLight.target);
+  const deckFill=new THREE.PointLight(0xb8c9dc,3.2,7,2);
+  deckFill.position.set(0,1.25,2.2);rig.add(deckFill);
+  // Small recessed light bars make the platform read as machined hardware.
+  const lens=new THREE.MeshStandardMaterial({color:0xffc18b,roughness:.24,metalness:.22,emissive:0xc05a2b,emissiveIntensity:.8});
+  for(const angle of [0,Math.PI*.5,Math.PI,Math.PI*1.5]){
+    const bar=new THREE.Mesh(new THREE.BoxGeometry(.42,.018,.035),lens);
+    bar.position.set(Math.sin(angle)*2.31,-.025,Math.cos(angle)*2.31);
+    bar.rotation.y=angle;rig.add(bar);
+  }
   rig.position.copy(car.position);rig.visible=false;
   scene.add(rig);return {rig,turntable};
 }

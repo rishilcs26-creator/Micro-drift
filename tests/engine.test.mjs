@@ -1092,3 +1092,17 @@ test('garage showroom uses a non-colliding physical turntable and frames the sel
  assert.match(html,/id="garageSpecTitle"/);
  assert.match(main,/title\.textContent=spec\.name/);
 });
+
+test('showroom three-point lighting is isolated to the garage display rig',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ const start=main.indexOf('function createGarageDisplayRig()');
+ const end=main.indexOf('function buildWorld()',start);
+ const rig=main.slice(start,end);
+ assert.equal((rig.match(/new THREE\.SpotLight\(/g)||[]).length,3);
+ assert.match(rig,/new THREE\.PointLight\(/);
+ assert.match(rig,/rig\.add\(keyLight\)/);
+ assert.match(rig,/rig\.add\(fillLight\)/);
+ assert.match(rig,/rig\.add\(rimLight\)/);
+ assert.match(rig,/rig\.visible=false/);
+ assert.match(main,/garageDisplayRig\.visible=studioOpen\|\|garageTabOpen/);
+});
