@@ -4,7 +4,7 @@ import { MacroDriftEngine } from './engine.js?v=garage-collision-35';
 import { createRivalPilot } from './rivalAI.js?v=rival-2';
 import { createSimBot } from './simBot.js?v=simbot-22';
 import { pedalThrottle } from './inputControls.js?v=analog-throttle-1';
-import { ApexModSystem } from './apexModSystem.js?v=garage-mod-38';
+import { ApexModSystem } from './apexModSystem.js?v=garage-mod-39';
 import { MAPS, buildTrackGeometry, isOnTrack } from './maps.js?v=maps-3';
 
 const $ = id => document.getElementById(id);
@@ -163,7 +163,8 @@ function makeCar(vehicleId=selectedVehicleId) {
   const keyRig=new THREE.Group();keyRig.name='windupKey';chassisRoot.add(keyRig);
   metalMesh(keyRig,new THREE.CylinderGeometry(.045,.045,.48,12),brass,0,.86,-1.05,Math.PI/2);
   const key=new THREE.Mesh(new THREE.TorusGeometry(.19,.035,8,20),brass);key.position.set(0,.86,-1.31);keyRig.add(key);windupKey=keyRig;
-  const wheelStyle=fit.wheels==='turbofan'?'turbofan':fit.wheels==='deepDish'?'mesh':fit.wheels==='sixSpoke'?'six-spoke':'alloy';\n  for(const x of [-.66,.66])for(const z of [-.68,.68]){
+  const wheelStyle=fit.wheels==='turbofan'?'turbofan':fit.wheels==='deepDish'?'mesh':fit.wheels==='sixSpoke'?'six-spoke':'alloy';
+  for(const x of [-.66,.66])for(const z of [-.68,.68]){
     const wheel=new THREE.Group();wheel.name=(z>0?'front':'rear')+(x<0?'Left':'Right')+'WheelPivot';wheel.position.set(x,.31,z);chassisRoot.add(wheel);
     const tire=new THREE.Mesh(new THREE.CylinderGeometry(vehicleId==='outlaw'?.31:.28,vehicleId==='outlaw'?.31:.28,.2,28),rubber);tire.rotation.z=Math.PI/2;tire.castShadow=true;wheel.add(tire);
     const wheelMetal=mat(spec.wheel,.32,.82);
