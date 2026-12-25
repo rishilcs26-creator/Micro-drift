@@ -23,13 +23,14 @@ export class AdaptiveCinematicCamera{
       const candidate=new THREE.Vector3(position.x-this.forward.x*shotDistance+this.right.x*lateral,position.y+shot.offset[1],position.z-this.forward.z*shotDistance+this.right.z*lateral);
       this.direction.subVectors(candidate,new THREE.Vector3(position.x,position.y+.65,position.z));
       const rayDistance=this.direction.length();this.direction.normalize();
-      if(obstacles.length){this.ray.set(new THREE.Vector3(position.x,position.y+.65,position.z),this.direction);this.ray.far=rayDistance;const hit=this.ray.intersectObjects(obstacles,true)[0];if(hit)shot.weight-=Math.min(5,2.2+(rayDistance-hit.distance)*.2);}
+      shot.visible=true;if(obstacles.length){this.ray.set(new THREE.Vector3(position.x,position.y+.65,position.z),this.direction);this.ray.far=rayDistance;const hit=this.ray.intersectObjects(obstacles,true)[0];if(hit){shot.visible=false;shot.weight-=Math.min(5,2.2+(rayDistance-hit.distance)*.2);}}
       shot.position=candidate;
     }
     candidates.sort((a,b)=>b.weight-a.weight);
-    const best=candidates[0];
-    if(this.cutClock>=this.c.cutInterval||!this.ready){this.shot=best.id;this.cutClock=0;}
-    const active=candidates.find(x=>x.id===this.shot)||best;
+    const visible=candidates.filter(x=>x.visible),best=visible[0]||candidates[0];
+    const current=candidates.find(x=>x.id===this.shot);
+    if(this.cutClock>=this.c.cutInterval||!this.ready||!current?.visible){this.shot=best.id;this.cutClock=0;}
+    const active=candidates.find(x=>x.id===this.shot&&x.visible)||best;
     this.target.set(position.x+this.forward.x*(lookBack?-2:2),position.y+.65,position.z+this.forward.z*(lookBack?-2:2));
     if(!this.ready){this.camera.position.copy(active.position);this.look.copy(this.target);this.ready=true}
     else{this.camera.position.lerp(active.position,1-Math.exp(-this.c.transitionRate*dt));this.look.lerp(this.target,1-Math.exp(-4.5*dt))}
