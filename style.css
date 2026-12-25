@@ -267,3 +267,21 @@ body.cinematic-mode::before,body.cinematic-mode::after{content:'';position:fixed
 @media(orientation:landscape) and (max-height:500px){.gear-mode-btn{top:86px;left:50%;padding:6px 10px}}
 
 @media(pointer:coarse){#hud.gesture-driving .drive-controls,#hud.gesture-driving .steering-wheel,#hud.gesture-driving .motion-instructions{display:none!important}}
+
+/* Repair: restore real pedal/reverse hitboxes while keeping dual-zone touch gestures. */
+#hud.gesture-driving .drive-controls{display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;}
+#hud.gesture-driving .drive-controls>.pedal-stack{display:flex!important;visibility:visible!important;opacity:1!important;}
+#hud.gesture-driving .pedal-stack>.pedal{display:flex!important;width:58px!important;min-width:58px!important;height:86px!important;min-height:86px!important;flex:0 0 58px!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;}
+#hud.gesture-driving #accelerator{height:104px!important;min-height:104px!important;}
+#hud.gesture-driving #brakePedal{height:86px!important;min-height:86px!important;}
+.menu-button{position:absolute;z-index:22;right:max(14px,env(safe-area-inset-right));top:12px;min-width:76px;min-height:38px;padding:8px 12px;border:1px solid #d5b57b88;border-radius:8px;background:#141516e8;color:#f0d19a;font:800 9px var(--mono);letter-spacing:.08em;pointer-events:auto;touch-action:manipulation}
+.menu-resume{padding:9px 12px;border:1px solid #d5b57b88;border-radius:7px;background:#70402f;color:#fff0d9;font:700 9px var(--mono);white-space:nowrap}
+.menu-resume.hidden{display:none!important}
+.camera-setting{align-items:flex-start!important;flex-direction:column!important;grid-column:1/-1}
+.camera-menu-options{display:flex;flex-wrap:wrap;align-items:center;gap:5px;width:100%}
+.camera-menu-options>button{padding:8px 9px;border:1px solid #ffffff28;border-radius:5px;background:#ffffff0b;color:#eee;font:700 8px var(--mono)}
+.camera-menu-options>button.active{background:#70402f;border-color:#d18a67}
+.sensitivity-setting{grid-column:1/-1;display:grid!important;grid-template-columns:1fr minmax(120px,42%);align-items:center!important}
+.sensitivity-setting output{color:#f0d09c;font:700 12px var(--mono)}
+.sensitivity-setting input{width:100%;accent-color:#d18a67;touch-action:pan-y}
+@media(max-width:620px){.menu-button{top:8px;right:9px;min-height:34px;padding:7px 9px}.camera-menu-options>button{font-size:7px;padding:7px 6px}}

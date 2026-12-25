@@ -15,7 +15,7 @@
 <div class="rotate-prompt"><div class="rotate-icon">↻</div><strong>ROTATE YOUR DEVICE</strong><span>MACRO DRIFT PLAYS IN LANDSCAPE</span></div>
 <header class="topbar"><div class="wordmark"><b>M</b> MACRO<span>/</span>DRIFT</div><div class="location">MINIATURE DESK RALLY</div><button id="soundBtn" class="icon-btn">♫</button></header>
 <section id="menu" class="menu"><div id="welcomePanel"><p class="eyebrow">A SMALL CAR. AN ENTIRE WORLD.</p><h1>DESK<br><em>RALLY.</em></h1><p>Eleven giant tabletop worlds. One miniature machine. Big adventures.</p><button id="startBtn" class="primary">START ENGINE <span>↗</span></button></div><div id="mapSelectionPanel" class="menu-workspace hidden">
-  <div class="menu-workspace-head"><div><p class="eyebrow">PRE-RACE CONTROL ROOM</p><h2>BUILD YOUR RUN</h2></div><span class="menu-status">11 WORLDS · 4 BUILDS</span></div>
+  <div class="menu-workspace-head"><div><p class="eyebrow">PRE-RACE CONTROL ROOM</p><h2>BUILD YOUR RUN</h2></div><span class="menu-status">11 WORLDS · 4 BUILDS</span><button type="button" id="menuResumeBtn" class="menu-resume hidden">RESUME RACE ↗</button></div>
   <nav class="menu-tabs" aria-label="Pre-race sections">
     <button type="button" class="menu-tab active" data-menu-tab="maps" aria-selected="true">01 MAPS</button>
     <button type="button" class="menu-tab" data-menu-tab="garage" aria-selected="false">02 GARAGE</button>
@@ -46,11 +46,17 @@
     <button type="button" id="openGarageStudio" class="menu-launch primary">ENTER 3D GARAGE <span>↗</span></button>
   </section>
   <section class="menu-view" data-menu-view="settings" aria-label="Game settings">
-    <div class="view-heading"><div><b>GAME SETTINGS</b><small>Controls and presentation preferences.</small></div><span>PLAYER CONFIG</span></div>
+    <div class="view-heading"><div><b>GAME SETTINGS</b><small>Controls and presentation preferences.</small></div><span>PLAYER CONFIG</span></div><div class="setting-row camera-setting"><div><b>CAMERA DIRECTOR</b><small id="raceCameraLabel">F1 · DYNAMIC THIRD-PERSON CHASE</small><small>Choose one of the four live camera modes.</small></div><div class="camera-menu-options" role="group" aria-label="Gameplay camera angle">
+<button type="button" data-race-camera="chase" class="active" aria-pressed="true">DYNAMIC CHASE</button>
+<button type="button" data-race-camera="cockpit" aria-pressed="false">COCKPIT POV</button>
+<button type="button" data-race-camera="cinema" aria-pressed="false">CINEMATIC</button>
+<button type="button" data-race-camera="action" aria-pressed="false">ACTION</button>
+<span class="camera-glance-controls" aria-label="Look direction"><button type="button" id="lookLeftBtn" aria-label="Look left">◀</button><button type="button" id="lookBackBtn" aria-label="Look behind">REAR</button><button type="button" id="lookRightBtn" aria-label="Look right">▶</button></span>
+</div></div>
     <div class="settings-grid">
       <div class="setting-row"><div><b>GAME AUDIO</b><small>Engine, effects and feedback sounds.</small></div><button type="button" id="settingsSoundBtn" class="setting-toggle" aria-pressed="true">ON ♫</button></div>
       <div class="setting-row"><div><b>STEERING INPUT</b><small>Choose tilt steering or the on-screen wheel.</small></div><button type="button" id="settingsSteeringBtn" class="setting-toggle">TILT</button></div>
-      <div class="setting-row"><div><b>DRIVING ASSIST</b><small>Manual throttle, brake and drift. No auto-drive.</small></div><span class="setting-value">PLAYER CONTROL</span></div>
+      <div class="setting-row sensitivity-setting"><div><b>STEERING SENSITIVITY</b><small>Lower values soften steering response.</small><output id="steeringSensitivityValue">58%</output></div><input id="steeringSensitivity" type="range" min="0.35" max="1" step="0.05" value="0.58" aria-label="Steering sensitivity"></div><div class="setting-row"><div><b>DRIVING ASSIST</b><small>Manual throttle, brake and drift. No auto-drive.</small></div><span class="setting-value">PLAYER CONTROL</span></div>
       <div class="setting-row"><div><b>DISPLAY</b><small>Landscape cockpit layout with adaptive controls.</small></div><span class="setting-value">AUTO FIT</span></div>
     </div>
     <p class="settings-note">Changes apply immediately. Your selected car and tuning are kept when you move between tabs.</p>
@@ -104,17 +110,10 @@
     <button type="button" class="live-car-btn" data-live-car="jdm" aria-pressed="false">JDM COUPE</button>
   </div>
 </div>
-<div class="race-camera-switcher" role="group" aria-label="Gameplay camera angle">
-  <small id="raceCameraLabel">F1 · DYNAMIC THIRD-PERSON CHASE</small>
-  <button type="button" data-race-camera="chase" class="active" aria-pressed="true">F1 DYNAMIC CHASE</button>
-  <button type="button" data-race-camera="cockpit" aria-pressed="false">F2 COCKPIT</button>
-  <button type="button" data-race-camera="cinema" aria-pressed="false">F3 CINEMATIC</button>
-  <button type="button" data-race-camera="action" aria-pressed="false">F4 ACTION</button>
-  <span class="camera-glance-controls" aria-label="Look direction"><button type="button" id="lookLeftBtn" aria-label="Look left">◀</button><button type="button" id="lookBackBtn" aria-label="Look behind">REAR</button><button type="button" id="lookRightBtn" aria-label="Look right">▶</button></span>
-</div>
+
 <canvas id="trackMap" class="track-map" width="240" height="240" aria-label="Live track radar showing the course, player, rival and next checkpoint"></canvas><div class="speed"><small>SPEED</small><small id="raceStats">STAGE 01 · LAP 1/3 · 00:00.00</small><strong id="speed">000</strong><i>KM/H</i><small id="driveDebug">DRIVER CONTROL · MANUAL THROTTLE</small></div><div class="boost"><small>WIND-UP CHARGE</small><div><span id="boostFill"></span></div></div>
 <div id="macroTelemetry" class="macro-telemetry" aria-label="Live vehicle telemetry"><div class="macro-telemetry-head"><span>ENGINE</span><b><span id="macroRpm">1,050</span> RPM</b><span class="macro-gear"><small>GEAR</small><strong id="macroGear">1</strong></span></div><div class="macro-rpm-track"><span id="macroRpmFill"></span></div><div class="macro-boost-row"><span>WIND-UP BOOST</span><b id="macroBoostValue">0%</b></div><div class="macro-boost-track"><span id="macroBoostFill"></span></div></div>
-<div id="macroDriftCallout" class="macro-drift-callout" aria-live="polite"><b><span id="macroDriftAngle">0°</span> DRIFT</b><small id="macroDriftSurface">DRIFT ANGLE</small></div><button id="pauseBtn" class="pause">Ⅱ</button>
+<div id="macroDriftCallout" class="macro-drift-callout" aria-live="polite"><b><span id="macroDriftAngle">0°</span> DRIFT</b><small id="macroDriftSurface">DRIFT ANGLE</small></div><button id="pauseBtn" class="pause">Ⅱ</button><button id="menuBtn" class="menu-button" aria-label="Open race menu">☰ MENU</button>
 <div class="motion-instructions"><span id="motionStatus">DUAL-ZONE GESTURE CONTROLS</span><strong id="driveHint">LEFT · SPEED / GEARS | RIGHT · STEER / DRIFT</strong><small id="brakeHint">DRAG UP TO ACCELERATE · DOWN TO BRAKE / REVERSE</small><button id="steeringModeBtn" class="mode-switch">TILT / TOUCH OPTIONS</button></div><button id="gearModeBtn" class="gear-mode-btn active" aria-pressed="true">AUTO-SEQ</button>
 <div id="steeringWheel" class="steering-wheel" aria-label="Left thumb steering control"><span></span><i></i><small>STEER</small></div>
 <div class="drive-controls"><div class="pedal-stack"><button id="accelerator" class="pedal accelerator" aria-label="Accelerator"><b>＋</b><span>ACCEL</span></button><button id="brakePedal" class="pedal brake-pedal" aria-label="Brake"><b>－</b><span>BRAKE</span></button></div><button id="reverseBtn" class="reverse-control" aria-label="Reverse">REV</button><button id="handbrakeBtn" class="handbrake-control" aria-label="Handbrake">HANDBRAKE</button><button id="boostBtn" class="boost-control" aria-label="Boost">BOOST</button></div><button id="recoverBtn" class="recover-control" aria-label="Recover car">RECOVER</button></section>

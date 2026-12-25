@@ -15,11 +15,11 @@ const $ = id => document.getElementById(id);
 const capturePointer=(element,pointerId)=>{try{if(element?.isConnected&&element.setPointerCapture)element.setPointerCapture(pointerId);return true;}catch{return false;}};
 const canvas = $('world');
 const state = { started:false, steer:0, throttle:0, drift:false, handbrake:false, boostRequested:false, boostActive:false, brake:false, reverse:false, neutral:false, autoSequential:true, manualGear:1, launchControl:false, clutchKick:false, speed:0, yaw:0, rpm:1050, gear:1, charge:0, collisionCount:0, impactSpeed:0, sound:true, lap:1, checkpoint:0, raceTime:0, finished:false };
-let scene, camera, renderer, car, wheels=[], windupKey, clock, chaseDirector, cockpitDirector, cinematicDirector, actionDirector, latestSim=null, cameraOccluders=[], cameraLookSide=0, cameraLookBack=false, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode='touch', steeringPointer=null;
+let scene, camera, renderer, car, wheels=[], windupKey, clock, chaseDirector, cockpitDirector, cinematicDirector, actionDirector, latestSim=null, cameraOccluders=[], cameraLookSide=0, cameraLookBack=false, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode='touch', steeringPointer=null, steeringSensitivity=.58;
 const modSystem=new ApexModSystem('timeAttack');
 let activeBuild=modSystem.defaultBuild(),modResult=modSystem.validateAndOptimise(activeBuild);
 engine=new MacroDriftEngine(modSystem.getEngineConfig(modResult));
-let raceCountdown=0,raceGoTimer=0,routeProgressIndex=0;
+let raceCountdown=0,raceGoTimer=0,routeProgressIndex=0,menuReturnToRace=false;
 let activeMapId='desk', START_POS=new THREE.Vector3(), routeCheckpoints=[], TRACK_COLLIDERS={segments:[],circles:[]}, startYaw=-Math.PI/2;
 const rivalDrivers=[];
 let dynamicDominoes=[];
@@ -687,7 +687,7 @@ function selectVehicle(id){
   if(state.started)showToast('Loaded: '+spec.name);
 }
 function selectMap(id){
-  if(!MAPS[id]||state.started)return;
+  if(!MAPS[id])return;
   activeMapId=id;
   document.querySelectorAll('[data-map]').forEach(button=>{
     const selected=button.dataset.map===id;button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));
@@ -802,6 +802,11 @@ function bind(){
   $('startRaceBtn').addEventListener('click',()=>{buildWorld();resetRaceProgress();resetCar();startGame();});
   $('settingsSoundBtn').addEventListener('click',()=>{state.sound=!state.sound;$('soundBtn').textContent=state.sound?'♫':'×';syncSettingsControls();});
   $('settingsSteeringBtn').addEventListener('click',()=>{$('steeringModeBtn').click();syncSettingsControls();});
+  const sensitivity=$('steeringSensitivity'),sensitivityValue=$('steeringSensitivityValue');
+  const syncSensitivity=()=>{if(sensitivity)sensitivity.value=String(steeringSensitivity);if(sensitivityValue)sensitivityValue.textContent=Math.round(steeringSensitivity*100)+'%';};
+  sensitivity?.addEventListener('input',()=>{steeringSensitivity=THREE.MathUtils.clamp(Number(sensitivity.value)||.58,.35,1);syncSensitivity();});syncSensitivity();
+  $('menuBtn').addEventListener('click',()=>{menuReturnToRace=state.started;state.started=false;clearHeldControls();$('hud').classList.add('hidden');$('pausePanel').classList.add('hidden');$('menu').classList.remove('hidden');$('garageStudio').classList.add('hidden');$('welcomePanel').classList.add('hidden');$('mapSelectionPanel').classList.remove('hidden');$('menuResumeBtn').classList.toggle('hidden',!menuReturnToRace);showMenuTab('maps');});
+  $('menuResumeBtn').addEventListener('click',()=>{if(!menuReturnToRace)return;$('menu').classList.add('hidden');$('hud').classList.remove('hidden');$('pausePanel').classList.add('hidden');state.started=true;menuReturnToRace=false;});
 
   document.querySelectorAll('[data-vehicle]').forEach(button=>button.addEventListener('click',()=>selectVehicle(button.dataset.vehicle)));
   document.querySelectorAll('[data-live-car]').forEach(button=>button.addEventListener('click',()=>selectVehicle(button.dataset.liveCar)));
@@ -849,7 +854,7 @@ function bind(){
     const keyGas=keys.has('w')?1:0,keyBrake=keys.has('s')?1:0;
     state.throttle=Math.max(touchHeld.throttle,leftGesture.throttle,touchHeld.reverse?.85:0,keyGas);
     state.brake=Math.max(touchHeld.brake?1:0,leftGesture.brake,keyBrake);
-    const reverseByDrag=leftGesture.reverse,reverseByKey=keys.has('s')&&Math.abs(state.speed)<1.15;
+    const reverseByDrag=leftGesture.reverse,reverseByKey=(keys.has('s')||keys.has('r'))&&Math.abs(state.speed)<1.15;
     if(reverseByDrag){state.throttle=Math.max(state.throttle,leftGesture.brake);state.brake=0;}
     if(reverseByKey){state.throttle=Math.max(state.throttle,.85);state.brake=0;}
     if(state.launchControl)state.throttle=Math.max(state.throttle,.72);
@@ -897,7 +902,7 @@ function bind(){
       if(state.launchControl)leftGesture.throttle=Math.max(leftGesture.throttle,.72);
     }else{
       const dx=e.clientX-p.startX,dy=e.clientY-p.startY;
-      rightGesture={steer:THREE.MathUtils.clamp(dx/75,-1,1),drift:THREE.MathUtils.clamp((dy-18)/48,0,1)};
+      rightGesture={steer:THREE.MathUtils.clamp(dx/110,-1,1),drift:THREE.MathUtils.clamp((dy-18)/48,0,1)};
       state.steer=rightGesture.steer;
     }
     p.lastX=e.clientX;p.lastY=e.clientY;p.lastT=now;syncInputs();
@@ -1012,7 +1017,7 @@ function frame(){
       autoSequential:state.autoSequential,
       launchControl:state.launchControl,
       clutchKick:state.clutchKick,
-      steer:state.steer,
+      steer:state.steer*steeringSensitivity,
       handbrake:state.handbrake,
       boost:state.boostRequested,
       surface:surfaceAt(engine.x,engine.z)
