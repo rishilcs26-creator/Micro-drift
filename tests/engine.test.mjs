@@ -770,14 +770,14 @@ test('route progress can never leak map-specific checkpoint counts into race con
 test('obstacle impacts reduce momentum, add light damage and preserve drive-away momentum',()=>{
  const e=new MacroDriftEngine();e.reset({x:0,z:0,yaw:-Math.PI/2});
  const wall={x1:1.1,z1:-2,x2:1.1,z2:2,radius:.06};
- let before,after;
+ let before,after,impactFrame=null;
  for(let i=0;i<70;i++)before=e.step(1/60,{throttle:1},{colliders:{segments:[],circles:[]}});
  const impactSpeed=before.speed;
- for(let i=0;i<120;i++)after=e.step(1/60,{throttle:1,steer:.28},{colliders:{segments:[wall],circles:[]}});
+ for(let i=0;i<120;i++){after=e.step(1/60,{throttle:1,steer:.28},{colliders:{segments:[wall],circles:[]}});if(!impactFrame&&after.collisionCount>0)impactFrame=after;}
  assert.ok(after.collisionCount>0,'obstacle collision should register');
  assert.ok(after.damage>0&&after.damage<=.45,'collision should add bounded light vehicle damage');
  assert.ok(after.speed>0.5,'the car should retain or regain momentum rather than remain pinned');
- assert.ok(after.speed<Math.max(impactSpeed,after.speed)+.001);
+ assert.ok(impactFrame&&impactFrame.speed<impactSpeed,'impact should take away some momentum');
  assert.ok(Number.isFinite(after.damage));
 });
 
