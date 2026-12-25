@@ -14,31 +14,64 @@ function distanceToRoute(x,z,route){
  }
  return best;
 }
-export function runWorldDriveQa({stepsPerMap=3600,dt=1/60}={}){
+export function runWorldDriveQa({stepsPerMap=3600,dt=1/60}={}) {
  const results=[];
- for(const map of Object.values(MAPS)){
-  const route=map.route,first=route[0],next=route[1],yaw=Math.atan2(next[0]-first[0],next[1]-first[1]);
+ for(const map of Object.values(MAPS)) {
+  const route=map.route,segments=[],lengths=[];let totalLength=0;
+  for(let i=0;i<route.length;i++){
+   const a=route[i],b=route[(i+1)%route.length],length=Math.hypot(b[0]-a[0],b[1]-a[1]);
+   segments.push({a,b,start:totalLength,length});lengths.push(length);totalLength+=length;
+  }
+  const pointAt=s=>{
+   let d=((s%totalLength)+totalLength)%totalLength;
+   const seg=segments.find(v=>d<=v.start+v.length)||segments[segments.length-1];
+   const t=clamp((d-seg.start)/Math.max(.001,seg.length),0,1);
+   return [seg.a[0]+(seg.b[0]-seg.a[0])*t,seg.a[1]+(seg.b[1]-seg.a[1])*t];
+  };
+  // Start beyond the first rail junction; a pure-pursuit lookahead rounds corners
+  // instead of driving the chassis centre into the square rail-end joints.
+  let progress=5.5;
+  const first=pointAt(progress),ahead=pointAt(progress+1),yaw=Math.atan2(ahead[0]-first[0],ahead[1]-first[1]);
   const engine=new MacroDriftEngine();engine.reset({x:first[0],z:first[1],yaw});
   const geometry=buildTrackGeometry(map),bounds={colliders:geometry.colliders};
-  let target=1,visited=0,maxDeviation=0,maxSpeed=0,nonFinite=false,driftSamples=0,boostSamples=0,stuckFrames=0,recoveries=0;
+  let visited=0,maxDeviation=0,maxSpeed=0,nonFinite=false,driftSamples=0,boostSamples=0,stuckFrames=0,recoveries=0,collisionsAtLastProgress=0;
   for(let step=0;step<stepsPerMap;step++){
-   const point=route[target%route.length],dx=point[0]-engine.x,dz=point[1]-engine.z,dist=Math.hypot(dx,dz);
-   if(dist<4.5){target=(target+1)%route.length;visited++;if(target===0)break;}
-   const desired=Math.atan2(dx,dz),error=wrap(desired-engine.yaw);
-   const steer=clamp(-error/.58,-1,1);
-   const corner=Math.abs(error),throttle=corner>.78?.42:corner>.42?.62:.82;
-   const sim=engine.step(dt,{throttle,brake:corner>.95?.12:0,steer,handbrake:false,boost:engine.boostCharge>20,surface:'rubber'},bounds);
-   stuckFrames=Math.abs(sim.speed)<.18?stuckFrames+1:0;
-   if(stuckFrames>150&&recoveries<4){const pose=nearestRouteRecoveryPose(route,sim.x,sim.z,3.2);if(pose){engine.reset({x:pose.x,z:pose.z,yaw:pose.yaw});target=(target+1)%route.length;visited++;recoveries++;stuckFrames=0;continue;}}
+   // Project onto nearby forward route segments; constrain the search window so
+   // inner hairpins cannot steal route progress from the outer loop.
+   let best={distance:Infinity,s:progress};
+   for(const seg of segments){
+    const mid=seg.start+seg.length*.5;
+    let delta=mid-progress;while(delta>totalLength/2)delta-=totalLength;while(delta< -totalLength/2)delta+=totalLength;
+    if(delta< -5||delta>18)continue;
+    const dx=seg.b[0]-seg.a[0],dz=seg.b[1]-seg.a[1],l2=dx*dx+dz*dz;
+    const t=clamp(((engine.x-seg.a[0])*dx+(engine.z-seg.a[1])*dz)/Math.max(.001,l2),0,1);
+    const px=seg.a[0]+dx*t,pz=seg.a[1]+dz*t,distance=Math.hypot(engine.x-px,engine.z-pz);
+    if(distance<best.distance)best={distance,s:seg.start+seg.length*t};
+   }
+   if(Number.isFinite(best.distance)&&best.distance<map.laneWidth+4)progress=Math.max(progress-1,Math.max(progress,best.s));
+   const target=pointAt(progress+7.5),dx=target[0]-engine.x,dz=target[1]-engine.z;
+   const lateral=dx*(-Math.cos(engine.yaw))+dz*Math.sin(engine.yaw);
+   const look=Math.max(2,Math.hypot(dx,dz));
+   const curvature=2*lateral/(look*look);
+   const steer=clamp(Math.atan(curvature*engine.config.wheelbase)/engine.config.maxSteerAngle,-1,1);
+   const corner=Math.abs(curvature),throttle=corner>.19?.36:corner>.1?.55:.72;
+   const sim=engine.step(dt,{throttle,steer,brake:0,handbrake:false,boost:false,surface:'rubber'},bounds);
+   stuckFrames=Math.abs(sim.speed)<.22?stuckFrames+1:0;
+   if(stuckFrames>180&&recoveries<3){
+    const pose=nearestRouteRecoveryPose(route,sim.x,sim.z,4.5);
+    if(pose){engine.reset({x:pose.x,z:pose.z,yaw:pose.yaw});progress=Math.max(progress,progress+2);recoveries++;stuckFrames=0;continue;}
+   }
    maxDeviation=Math.max(maxDeviation,distanceToRoute(sim.x,sim.z,route));
    maxSpeed=Math.max(maxSpeed,Math.abs(sim.speed));
    if(sim.drifting)driftSamples++;
    if(sim.boostActive)boostSamples++;
    if(!Number.isFinite(sim.x)||!Number.isFinite(sim.z)||!Number.isFinite(sim.yaw)||!Number.isFinite(sim.speed)||!Number.isFinite(sim.rpm))nonFinite=true;
-   if(Math.abs(sim.speed)<.08&&step>1200)break;
+   visited=Math.max(visited,Math.min(route.length,Math.floor(progress/totalLength*route.length)));
+   if(progress>=totalLength-2){visited=route.length;break;}
+   if(Math.abs(sim.speed)<.08&&step>1200&&stuckFrames>300)break;
   }
   const completed=visited>=route.length;
-  results.push({map:map.id,name:map.name,waypointsVisited:visited,waypointsTotal:route.length,completed,maxDeviation:Number(maxDeviation.toFixed(2)),maxSpeed:Number(maxSpeed.toFixed(2)),collisions:engine.collisionCount,recoveries,damage:Number(engine.damage.toFixed(3)),nonFinite,driftSamples,boostSamples,distance:Number(engine.distance.toFixed(1))});
+  results.push({map:map.id,name:map.name,waypointsVisited:visited,waypointsTotal:route.length,completed,maxDeviation:Number(maxDeviation.toFixed(2)),maxSpeed:Number(maxSpeed.toFixed(2)),collisions:engine.collisionCount,recoveries,damage:Number(engine.damage.toFixed(3)),nonFinite,driftSamples,boostSamples,distance:Number(engine.distance.toFixed(1)),routeProgress:Number(progress.toFixed(1)),routeLength:Number(totalLength.toFixed(1))});
  }
  const failed=results.filter(r=>r.nonFinite||r.waypointsVisited<Math.max(3,Math.floor(r.waypointsTotal*.45))||r.collisions>80||r.maxDeviation>mapWidthTolerance(r.map));
  return {mapsTested:results.length,passed:results.length-failed.length,failed:failed.length,results};
