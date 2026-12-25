@@ -120,3 +120,61 @@
 #raceCountdown.hidden{display:none!important}
 #raceCountdown:not(.hidden){display:grid!important}
 @media(orientation:landscape) and (max-height:500px){#hud:not(.hidden) .pedal-stack>.pedal{flex-basis:50px!important;width:50px!important;min-width:50px!important;height:68px!important;min-height:68px!important}#hud:not(.hidden) #accelerator{height:82px!important;min-height:82px!important}#hud:not(.hidden) .pedal-stack{min-height:68px!important}}
+
+/* Build 41: dedicated, scroll-safe pre-race workspace. */
+#menu:not(.hidden){position:fixed;z-index:8;inset:62px 0 0;width:100%;max-width:none;left:0;top:62px;bottom:0;transform:none;display:flex;justify-content:center;align-items:stretch;overflow-y:auto;overscroll-behavior:contain;padding:clamp(10px,2.5vh,24px) 14px max(18px,env(safe-area-inset-bottom));background:linear-gradient(135deg,#0d0c0bdc,#171512eF 52%,#241a14df);backdrop-filter:blur(14px)}
+#menu #welcomePanel{width:min(760px,100%);margin:auto}
+#menu .menu-workspace{width:min(820px,100%);max-height:100%;min-height:0;display:flex;flex-direction:column;gap:12px;margin:auto}
+#menu .menu-workspace.hidden{display:none!important}
+.menu-workspace-head{display:flex;align-items:end;justify-content:space-between;gap:10px;padding:0 2px}
+.menu-workspace-head .eyebrow{margin:0 0 4px;font-size:8px}
+.menu-workspace-head h2{margin:0;font:900 clamp(26px,5vw,42px)/.95 var(--display);letter-spacing:.04em}
+.menu-status,.view-heading>span{font:8px var(--mono);letter-spacing:.08em;color:#e0b987;text-align:right}
+.menu-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:5px;border:1px solid #d8bd8e44;border-radius:10px;background:#08080799;flex:0 0 auto}
+.menu-tab{min-width:0;min-height:40px;padding:8px 4px;border:1px solid transparent;border-radius:6px;background:#ffffff08;color:#cdbda5;font:700 10px var(--mono);letter-spacing:.05em}
+.menu-tab.active{border-color:#df795188;background:#8f382a66;color:#fff0d9}
+.menu-view{display:none;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px;border:1px solid #d8bd8e44;border-radius:12px;background:#100f0dec;box-shadow:0 12px 32px #0005}
+.menu-view.active{display:block}
+.view-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 10px}
+.view-heading>div{display:flex;flex-direction:column;gap:4px}
+.view-heading b{font:700 12px var(--mono);letter-spacing:.1em;color:#f0d09c}
+.view-heading small{font:9px var(--mono);color:#b9ab94;letter-spacing:.025em}
+.menu-view .garage-picker{margin:0;padding:0;border:0;background:none;backdrop-filter:none}
+.menu-view .garage-heading{display:none}
+.menu-view .vehicle-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.menu-view .vehicle-card{min-height:76px;padding:10px}
+.menu-view .vehicle-card strong{font-size:clamp(12px,2vw,15px)}
+.menu-view .vehicle-card b{font-size:9px}
+.menu-view .vehicle-card small{font-size:8px}
+.menu-view .selected-vehicle{margin-top:10px!important}
+.menu-view .map-picker{grid-template-columns:repeat(3,minmax(0,1fr));max-height:min(43vh,360px);overflow-y:auto;gap:7px;margin:0;padding:0}
+.menu-view .map-card{min-height:64px;padding:9px}
+.menu-view .map-card strong{font-size:12px}
+.menu-view .map-card small{font-size:8px}
+.menu-view .selected-map{min-height:0;margin:10px 0 0!important}
+.menu-view .selected-map strong{font-size:10px}
+.menu-view .selected-map span{font-size:10px}
+.menu-launch{width:100%;justify-content:space-between;margin-top:12px}
+.menu-next{display:flex;justify-content:space-between;width:100%;margin-top:12px;padding:13px;border:1px solid #d8bd8e66;border-radius:7px;background:#a3442c33;color:#f0d09c;font:10px var(--mono);letter-spacing:.1em}
+.menu-view .mod-studio{display:block;margin:0;border:0;background:none;overflow:visible}
+.menu-view .mod-studio>summary{display:none}
+.menu-view .mod-controls{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:0}
+.menu-view .mod-controls label{font-size:9px;gap:5px}
+.menu-view .mod-controls select{height:40px;font-size:11px}
+.menu-view .mod-range{padding:8px}
+.menu-view .mod-range input{height:24px}
+.menu-view .mod-stats{grid-template-columns:repeat(3,minmax(0,1fr));padding:10px 0 0;gap:7px}
+.menu-view .mod-stats div{padding:9px}
+.menu-view .mod-stats small{font-size:8px}
+.menu-view .mod-stats b{font-size:14px}
+.menu-view .mod-warning,.menu-view .mod-fix{margin:10px 0 0!important;font-size:9px!important}
+.settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.setting-row{min-width:0;min-height:82px;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px;border:1px solid #ffffff20;border-radius:8px;background:#ffffff08}
+.setting-row>div{display:flex;flex-direction:column;gap:6px}
+.setting-row b{font:700 10px var(--mono);letter-spacing:.08em;color:#f0d09c}
+.setting-row small{font:9px/1.4 var(--mono);color:#b9ab94}
+.setting-toggle{min-width:76px;padding:10px 8px;border:1px solid #df795188;border-radius:6px;background:#8f382a44;color:#fff0d9;font:10px var(--mono)}
+.setting-value{font:8px var(--mono);color:#d9b17e;text-align:right}
+.settings-note{margin:12px 0 0!important;font:9px/1.5 var(--mono)!important;color:#b9ab94!important}
+@media(max-width:760px){#menu:not(.hidden){inset:54px 0 0;top:54px;padding:10px 10px max(14px,env(safe-area-inset-bottom))}#menu .menu-workspace{gap:8px}.menu-workspace-head h2{font-size:28px}.menu-tabs{gap:3px;padding:4px}.menu-tab{min-height:38px;font-size:9px}.menu-view{padding:10px}.menu-view .map-picker{grid-template-columns:repeat(2,minmax(0,1fr));max-height:36vh}.menu-view .map-card{min-height:58px}.menu-view .vehicle-card{min-height:68px}.settings-grid{grid-template-columns:1fr}.setting-row{min-height:68px}}
+@media(orientation:landscape) and (max-height:500px){#menu:not(.hidden){inset:48px 0 0;top:48px;padding:8px 12px}.menu-workspace-head h2{font-size:26px}.menu-tabs{max-width:540px}.menu-tab{min-height:34px}.menu-view{padding:9px}.menu-view .map-picker{grid-template-columns:repeat(4,minmax(0,1fr));max-height:34vh}.menu-view .map-card{min-height:48px;padding:6px}.menu-view .map-card strong{font-size:10px}.menu-view .vehicle-card{min-height:56px;padding:7px}.menu-view .mod-controls{gap:6px}.menu-view .mod-controls select{height:34px}.menu-view .mod-stats div{padding:6px}}
