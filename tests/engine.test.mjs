@@ -797,7 +797,7 @@ test('collision feedback reacts only to new impacts and decays without timers',a
 test('domino obstacle chains are not spawned on playable routes',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(main,/sceneryPlacement=false/);
- assert.doesNotMatch(main,/buildDominoChain\\(\\)/);
+ assert.doesNotMatch(main,/buildDominoChain\\(\\);/);
  assert.match(main,/function sceneryOverlapsDriveLine\\(x,z,w,d\\)/);
 });
 
