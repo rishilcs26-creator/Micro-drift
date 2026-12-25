@@ -676,6 +676,21 @@ test('static instanced scenery skips redundant shadow casting while cars retain 
 });
 
 
+test('rail collision walls use continuous mitered joins at every route corner',async()=>{
+ const {MAPS,buildTrackGeometry}=await import('../src/maps.js');
+ for(const map of Object.values(MAPS)){
+  const geometry=buildTrackGeometry(map);
+  assert.equal(geometry.colliders.segments.length,map.route.length*2);
+  for(const wall of geometry.colliders.segments){
+   for(const value of Object.values(wall))assert.ok(Number.isFinite(value));
+   assert.ok(Math.hypot(wall.x2-wall.x1,wall.z2-wall.z1)>0.1,'joined wall segments must not collapse');
+  }
+  const first=map.route[0],second=map.route[1],yaw=Math.atan2(second[0]-first[0],second[1]-first[1]);
+  const car=new MacroDriftEngine();car.reset({x:first[0],z:first[1],yaw});
+  assert.equal(car.step(1/60,{throttle:1},{colliders:geometry.colliders}).collisionCount,0,map.name+' start must remain clear');
+ }
+});
+
 test('three selectable maps have unique routes, themes and valid closed-track geometry',async()=>{
   const {MAPS,buildTrackGeometry,isOnTrack}=await import('../src/maps.js');
   assert.deepEqual(Object.keys(MAPS),['desk','pencil','domino','watch','painter','vinyl','carpenter','scholar','mechanic','breakfast','attic']);

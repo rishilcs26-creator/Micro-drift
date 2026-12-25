@@ -14,13 +14,34 @@ export const MAPS=Object.freeze({
  attic:{id:'attic',name:'The Attic Circuit',tag:'CARDBOARD · TRAIN VIADUCT',description:'A nostalgic attic stunt park with corrugated hairpins, plastic-brick jumps and an elevated wooden rail route.',surface:0x8b6746,fog:0x8b6746,paper:0xb38a5f,road:0x755536,rail:0x4b3326,accent:0xe2ae3b,laneWidth:5.3,railOffset:2.9,offroad:'floorboard',route:route([[0,52],[-42,52],[-56,36],[-56,-34],[-38,-52],[36,-52],[56,-34],[56,36],[36,52],[12,52],[12,26],[-22,26],[-22,-22],[24,-22],[24,6],[0,6]]),specialZones:[{x:-42,z:52,radius:12,surface:'cardboard'},{x:24,z:-22,radius:10,surface:'plastic'},{x:36,z:52,radius:10,surface:'trainwood'}]}
 });
 export function buildTrackGeometry(map){
- const roads=[],rails=[],segments=[];
- for(let i=0;i<map.route.length;i++){
-  const a=map.route[i],b=map.route[(i+1)%map.route.length],dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
+ const roads=[],rails=[],segments=[],count=map.route.length;
+ // Offset rail centre-lines meet at a mitered join. The visual rail meshes keep
+ // their segment layout, while collision walls use the continuous joined path;
+ // this removes exposed rail endpoints that used to snag the chassis at bends.
+ const joined=(index,side)=>{
+  const p=map.route[index],prev=map.route[(index-1+count)%count],next=map.route[(index+1)%count];
+  const pdx=p[0]-prev[0],pdz=p[1]-prev[1],ndx=next[0]-p[0],ndz=next[1]-p[1];
+  const pl=Math.hypot(pdx,pdz),nl=Math.hypot(ndx,ndz);
+  if(pl<.001||nl<.001)return [p[0],p[1]];
+  const pn=[pdz/pl,-pdx/pl],nn=[ndz/nl,-ndx/nl];
+  let mx=pn[0]+nn[0],mz=pn[1]+nn[1],ml=Math.hypot(mx,mz);
+  if(ml<.001){mx=nn[0];mz=nn[1];ml=1;}
+  mx/=ml;mz/=ml;
+  const denom=mx*nn[0]+mz*nn[1],distance=Math.min(map.railOffset*2.2,map.railOffset/Math.max(.35,Math.abs(denom)))*side;
+  return [p[0]+mx*distance,p[1]+mz*distance];
+ };
+ const joinedRails=[-1,1].map(side=>map.route.map((_,i)=>joined(i,side)));
+ for(let i=0;i<count;i++){
+  const a=map.route[i],b=map.route[(i+1)%count],dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
   if(length<.001)continue;
   const nx=dz/length,nz=-dx/length,yaw=Math.atan2(dx,dz),mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2;
   roads.push({x:mx,z:mz,length,width:map.laneWidth,yaw});
-  for(const side of [-1,1]){const ox=nx*map.railOffset*side,oz=nz*map.railOffset*side;rails.push({x:mx+ox,z:mz+oz,length,width:.18,yaw});segments.push({x1:a[0]+ox,z1:a[1]+oz,x2:b[0]+ox,z2:b[1]+oz,radius:.1});}
+  for(let sideIndex=0;sideIndex<2;sideIndex++){
+   const side=sideIndex===0?-1:1,ox=nx*map.railOffset*side,oz=nz*map.railOffset*side;
+   rails.push({x:mx+ox,z:mz+oz,length,width:.18,yaw});
+   const from=joinedRails[sideIndex][i],to=joinedRails[sideIndex][(i+1)%count];
+   segments.push({x1:from[0],z1:from[1],x2:to[0],z2:to[1],radius:.1});
+  }
  }
  return {roads,rails,colliders:{segments,circles:[]}};
 }
