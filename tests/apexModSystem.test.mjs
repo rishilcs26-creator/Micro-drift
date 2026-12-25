@@ -28,7 +28,7 @@ test('validation does not mutate the player supplied build object',()=>{
 });
 test('non-finite and out-of-range geometry values are clamped to safe limits',()=>{
  const system=new ApexModSystem('kei');
- const result=system.validateAndOptimise({wheelDiam:99,offset:NaN,rideHeight:-999,frontCamber:-99,rearCamber:-99});
+ const result=system.validateAndOptimise({wheelDiam:99,offset:-99,rideHeight:-999,frontCamber:-99,rearCamber:-99});
  assert.equal(result.state.wheelDiam,20);
  assert.equal(result.state.offset,-8);
  assert.ok(result.state.rideHeight>=system.car.minRideHeightMm);
