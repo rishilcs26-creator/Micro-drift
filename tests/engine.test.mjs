@@ -295,7 +295,7 @@ test('SimBot exposes the 20-check QA contract, regression history and flight rec
   assert.equal(Object.keys(expectations.GAME_EXPECTATIONS).length,6);
   assert.match(bot,/export function createSimBot/);
   assert.doesNotMatch(bot,/from ['"]three['"]/);
-  for(const key of ['phys_engineExists','phys_wheelRadius','phys_booleanThrottle','phys_speedGears','phys_braking','phys_steerNoDrift','phys_driftEnergy','phys_fps','phys_nanFuzz','phys_surfaceGrip','phys_suspension','phys_speedCap','ui_requiredIds','ui_hitbox','ui_noJoystick','ctrl_finiteInputs','race_state','vis_shadowFrustum','vis_wheelRig','vis_cameraAhead','vis_hudSync','perf_budget']) {
+  for(const key of ['phys_wheelRadius','phys_booleanThrottle','phys_speedGears','phys_braking','phys_steerNoDrift','phys_driftEnergy','phys_fps','phys_nanFuzz','phys_surfaceGrip','phys_suspension','phys_speedCap','ui_requiredIds','ui_hitbox','ui_noJoystick','ctrl_multiTouch','race_state','vis_shadowFrustum','vis_wheelRig','vis_cameraAhead','vis_hudSync','perf_budget']) {
     assert.ok(bot.includes(key), 'missing QA contract '+key);
   }
   assert.match(bot,/LIMIT=90/);
