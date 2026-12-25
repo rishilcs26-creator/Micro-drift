@@ -142,6 +142,41 @@ function addLoftedShell(parent,sections,material,name){
   const mesh=new THREE.Mesh(createLoftedShell(sections),material);
   mesh.name=name;mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
 }
+function vehicleShellProfile(vehicleId){
+  const profiles={
+    timeAttack:{
+      body:[[-1.18,.30,.47,.13],[-1.02,.48,.48,.18],[-.66,.58,.49,.22],[0,.61,.49,.24],[.62,.58,.49,.23],[1.0,.49,.47,.17],[1.16,.31,.46,.10]],
+      cabin:[[-.68,.29,.77,.09],[-.48,.38,.84,.17],[-.2,.40,.87,.19],[.2,.38,.86,.18],[.48,.30,.81,.12],[.6,.21,.77,.06]]
+    },
+    outlaw:{
+      body:[[-1.18,.34,.49,.16],[-1.02,.53,.51,.23],[-.66,.63,.52,.28],[0,.65,.52,.29],[.62,.62,.51,.27],[1.0,.54,.50,.23],[1.16,.35,.48,.15]],
+      cabin:[[-.72,.30,.80,.10],[-.49,.40,.89,.20],[-.18,.42,.94,.24],[.22,.40,.93,.23],[.49,.32,.86,.15],[.62,.22,.80,.07]]
+    },
+    kei:{
+      body:[[-1.18,.35,.50,.17],[-1.02,.53,.52,.24],[-.66,.60,.53,.27],[0,.61,.53,.28],[.62,.60,.52,.27],[1.0,.54,.51,.24],[1.16,.38,.50,.17]],
+      cabin:[[-.44,.34,.88,.13],[-.32,.40,.98,.23],[-.02,.41,1.00,.25],[.42,.40,.99,.24],[.68,.34,.91,.16],[.78,.26,.84,.08]]
+    },
+    jdm:{
+      body:[[-1.18,.31,.46,.12],[-1.02,.49,.47,.18],[-.66,.59,.48,.22],[0,.62,.48,.23],[.62,.59,.47,.21],[1.0,.48,.46,.15],[1.16,.29,.45,.09]],
+      cabin:[[-.78,.28,.74,.08],[-.56,.37,.81,.15],[-.25,.40,.84,.17],[.17,.38,.83,.16],[.45,.29,.78,.11],[.58,.20,.74,.05]]
+    }
+  };
+  const profile=profiles[vehicleId]||profiles.timeAttack;
+  return {body:profile.body.map(([z,width,centerY,height])=>({z,width,centerY,height})),
+    cabin:profile.cabin.map(([z,width,centerY,height])=>({z,width,centerY,height}))};
+}
+function addWheelArchTrim(parent,material){
+  for(const side of [-1,1])for(const wheelZ of [-.68,.68]){
+    const points=[];
+    for(let i=0;i<=18;i++){
+      const angle=Math.PI*i/18;
+      points.push(new THREE.Vector3(side*.635,.30+.355*Math.sin(angle),wheelZ+.355*Math.cos(angle)));
+    }
+    const curve=new THREE.CatmullRomCurve3(points);
+    const arch=new THREE.Mesh(new THREE.TubeGeometry(curve,24,.022,7,false),material);
+    arch.name='formed-wheel-arch-lip';arch.castShadow=true;arch.receiveShadow=true;parent.add(arch);
+  }
+}
 function makeCar(vehicleId=selectedVehicleId) {
   const spec=VEHICLES[vehicleId]||VEHICLES.timeAttack;
   const group=new THREE.Group();group.name='playerVehicle';
@@ -153,41 +188,28 @@ function makeCar(vehicleId=selectedVehicleId) {
   const brass=texturedMaterial(0xb58b4d,'brushed',.28,.82,{bumpScale:.006}),carbon=texturedMaterial(0x777777,'carbon',.31,.62,{bumpScale:.012}),rubber=texturedMaterial(spec.tire,'rubber',activeBuild.tires==='slick'?.68:activeBuild.tires==='semiSlick'?.78:.9,.02,{bumpScale:.045});
   const paint=texturedMaterial(spec.body,'paint',spec.roughness,spec.metalness,{bumpScale:.004,clearcoat:.82,clearcoatRoughness:.22});
   const trim=texturedMaterial(spec.accent,'paint',.38,.58,{bumpScale:.003,clearcoat:.7,clearcoatRoughness:.24}),roof=texturedMaterial(spec.roof,'paint',.48,.38,{bumpScale:.004,clearcoat:.62,clearcoatRoughness:.3}),titanium=texturedMaterial(0x625f60,'brushed',.3,.88,{bumpScale:.008}),copper=mat(0xb56c43,.26,.94),glass=new THREE.MeshPhysicalMaterial({color:0x18252b,roughness:.12,metalness:.22,clearcoat:1,clearcoatRoughness:.04,transparent:true,opacity:.88});
-  // Shared wheelbase and physics pivots stay unchanged; the exterior now uses
-  // continuous lofted shells instead of a stack of rectangular body blocks.
-  addLoftedShell(bodywork,[
-    {z:-1.18,width:.34,centerY:.48,height:.15},{z:-1.02,width:.51,centerY:.49,height:.22},
-    {z:-.66,width:.60,centerY:.50,height:.26},{z:0,width:.62,centerY:.50,height:.27},
-    {z:.62,width:.57,centerY:.50,height:.24},{z:1.00,width:.46,centerY:.49,height:.18},
-    {z:1.16,width:.29,centerY:.48,height:.12}
-  ],paint,'sculpted-stamped-body');
-  addLoftedShell(bodywork,[
-    {z:-.68,width:.30,centerY:.78,height:.10},{z:-.48,width:.39,centerY:.85,height:.19},
-    {z:-.20,width:.41,centerY:.88,height:.21},{z:.20,width:.38,centerY:.87,height:.19},
-    {z:.48,width:.31,centerY:.82,height:.13},{z:.60,width:.22,centerY:.78,height:.07}
-  ],roof,'sculpted-cabin-roof');
+  // Vehicle-specific lofts give each selectable build its own roofline,
+  // bonnet height, shoulder width and rear taper while preserving physics pivots.
+  const shellProfile=vehicleShellProfile(vehicleId);
+  addLoftedShell(bodywork,shellProfile.body,paint,'sculpted-stamped-body');
+  addLoftedShell(bodywork,shellProfile.cabin,roof,'sculpted-cabin-roof');
   addBox(bodywork,.70,.018,.76,glass,0,.985,-.08);
   // Distinct shell and aero kits.
   if(vehicleId==='timeAttack'){
-    addBox(bodywork,1.42,.28,1.55,paint,0,.56,-.05);
     addBox(bodywork,.2,.34,.92,trim,-.63,.55,0);addBox(bodywork,.2,.34,.92,trim,.63,.55,0);
     addBox(aero,1.48,.09,.38,carbon,0,.27,1.12);
     addBox(aero,1.32,.13,.34,carbon,0,.37,-1.02);
     for(const x of [-.42,-.14,.14,.42])addBox(engineBay,.07,.08,.58,carbon,x,.7,.36);
     const stack=metalMesh(engineBay,new THREE.CylinderGeometry(.09,.13,.22,16),titanium,0,.78,.38);
     stack.rotation.x=Math.PI/2;
-    for(const x of [-.67,.67])addBox(bodywork,.18,.44,.92,paint,x,.56,-.02);
   }else if(vehicleId==='outlaw'){
-    addBox(bodywork,1.34,.42,1.15,paint,0,.56,-.28);
     addBox(aero,1.42,.12,.3,carbon,0,.92,-1.08);
     for(const x of [-.34,.34]){
       metalMesh(engineBay,new THREE.CylinderGeometry(.19,.19,.3,20),titanium,x,.83,-.32,Math.PI/2);
       metalMesh(engineBay,new THREE.TorusGeometry(.14,.035,8,20),brass,x,.83,-.49,Math.PI/2);
       metalMesh(exhausts,new THREE.CylinderGeometry(.075,.095,.58,12),titanium,x*1.65,.37,.18,Math.PI/2,0,Math.PI/2);
     }
-    for(const x of [-.68,.68])addBox(bodywork,.18,.35,1.1,paint,x,.55,-.12);
   }else if(vehicleId==='kei'){
-    addBox(bodywork,.9,.35,.78,roof,0,.85,-.45);
     addBox(bodywork,1.02,.18,.76,paint,0,.67,-.76);
     addBox(bodywork,1.12,.1,.18,carbon,0,.76,-1.1);
     for(const x of [-.34,.34]){
@@ -195,15 +217,12 @@ function makeCar(vehicleId=selectedVehicleId) {
       metalMesh(engineBay,new THREE.TorusGeometry(.12,.025,8,16),copper,x,.88,-.83,Math.PI/2);
       metalMesh(exhausts,new THREE.CylinderGeometry(.035,.05,.72,10),copper,x*1.2,.62,-.38,Math.PI/2,0,.12);
     }
-    for(const x of [-.68,.68])addBox(bodywork,.18,.34,.92,paint,x,.55,-.08);
     addBox(aero,1.28,.08,.34,carbon,0,.29,1.1);
   }else{
-    addBox(bodywork,1.42,.28,1.58,paint,0,.55,-.04);
     addBox(aero,1.48,.11,.36,carbon,0,.28,1.08);
     addBox(aero,1.55,.1,.28,carbon,0,1.12,-1.02);
     for(const x of [-.62,.62]){
       addBox(aero,.09,.82,.1,carbon,x,.72,-1.02);
-      addBox(bodywork,.17,.35,.92,paint,x,.56,-.05);
     }
     addBox(engineBay,.88,.28,.12,mat(0x70787b,.35,.82),0,.56,1.03);
     for(let i=0;i<7;i++)addBox(engineBay,.06,.24,.08,carbon,-.36+i*.12,.56,1.12);
@@ -253,6 +272,7 @@ function makeCar(vehicleId=selectedVehicleId) {
   const lampHousing=mat(0x111719,.34,.48),headlamp=new THREE.MeshPhysicalMaterial({color:0xdde8ed,roughness:.16,metalness:.08,clearcoat:1,emissive:0x8ca8b5,emissiveIntensity:.12});
   const tailLamp=new THREE.MeshPhysicalMaterial({color:0x9c1e19,roughness:.2,metalness:.12,clearcoat:1,emissive:0x7d0804,emissiveIntensity:.28});
   const rubberTrim=mat(0x111314,.82,.04),seam=mat(0x17191b,.72,.12),brakeMetal=texturedMaterial(0x777b7d,'brushed',.42,.78,{bumpScale:.004}),caliper=mat(vehicleId==='kei'?0xd8b35c:0xb64032,.38,.42);
+  addWheelArchTrim(bodywork,trim);
   // Recessed headlamp housings and separate LED/projector elements.
   for(const x of [-.43,.43]){
     addBox(bodywork,.34,.105,.035,lampHousing,x,.59,1.055);

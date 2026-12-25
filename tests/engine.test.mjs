@@ -948,3 +948,15 @@ test('vehicle body uses continuous lofted shells with smooth computed normals',a
  assert.match(source,/addLoftedShell\(bodywork,[\s\S]*?'sculpted-stamped-body'/);
  assert.match(source,/'sculpted-cabin-roof'/);
 });
+
+test('four garage cars use distinct lofted body and cabin profiles with formed wheel arches',async()=>{
+ const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(source,/function vehicleShellProfile\(vehicleId\)/);
+ for(const id of ['timeAttack','outlaw','kei','jdm'])assert.ok(source.includes(id+':{'), 'missing unique profile '+id);
+ assert.match(source,/addLoftedShell\(bodywork,shellProfile\.body,paint,'sculpted-stamped-body'\)/);
+ assert.match(source,/addLoftedShell\(bodywork,shellProfile\.cabin,roof,'sculpted-cabin-roof'\)/);
+ assert.match(source,/function addWheelArchTrim\(parent,material\)/);
+ assert.match(source,/new THREE\.TubeGeometry\(curve,24,\.022,7,false\)/);
+ assert.match(source,/arch\.name='formed-wheel-arch-lip'/);
+ assert.match(source,/wheel\.position\.set\(x,\.31,z\)/,'wheel and body profile pivots remain on the established chassis dimensions');
+});
