@@ -310,3 +310,11 @@ body.cinematic-mode::before,body.cinematic-mode::after{content:'';position:fixed
  max-width:24px!important;max-height:24px!important;padding:0!important;margin:0!important;
  border:0!important;overflow:hidden!important;pointer-events:none!important;touch-action:none!important;
 }
+
+#hud.gesture-driving .gesture-handbrake{
+ display:block!important;visibility:visible!important;position:absolute;
+ right:max(18px,env(safe-area-inset-right));bottom:max(66px,calc(env(safe-area-inset-bottom) + 66px));
+ z-index:19;min-width:64px;min-height:34px;padding:6px 9px;
+ pointer-events:auto;touch-action:none;
+}
+#hud.gesture-driving .gesture-handbrake.engaged{background:#c83d29bb;transform:scale(.96)}
