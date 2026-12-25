@@ -14,6 +14,7 @@ import { CockpitPOVCamera } from './cockpitPOVCamera.js?v=cockpit-1';
 import { AdaptiveCinematicCamera } from './adaptiveCinematicCamera.js?v=collision-camera-2';
 import { AdaptiveActionCamera } from './adaptiveActionCamera.js?v=collision-camera-2';
 import { loadPlayerPreferences, savePlayerPreferences } from './playerPreferences.js?v=player-prefs-1';
+import { StuntJumpController } from './stuntSystem.js?v=stunt-jump-1';
 
 const $ = id => document.getElementById(id);
 const playerPreferences=loadPlayerPreferences();
@@ -22,6 +23,8 @@ const canvas = $('world');
 const state = { started:false, steer:0, throttle:0, drift:false, handbrake:false, boostRequested:false, boostActive:false, brake:false, reverse:false, neutral:false, autoSequential:true, manualGear:1, launchControl:false, clutchKick:false, speed:0, yaw:0, rpm:1050, gear:1, charge:0, collisionCount:0, impactSpeed:0, sound:playerPreferences.sound, lap:1, checkpoint:0, raceTime:0, finished:false };
 let scene, camera, renderer, car, garageDisplayRig=null, garageTurntable=null, wheels=[], windupKey, clock, chaseDirector, cockpitDirector, cinematicDirector, actionDirector, latestSim=null, cameraOccluders=[], cameraLookSide=0, cameraLookBack=false, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode=playerPreferences.steeringMode, steeringPointer=null, steeringSensitivity=playerPreferences.steeringSensitivity;
 let selectedVehicleId=playerPreferences.vehicle;
+let stuntRamp=null;
+const stuntJumpController=new StuntJumpController();
 let activeMapId=playerPreferences.map;
 let raceCameraMode=playerPreferences.camera;
 const persistPreferences=patch=>savePlayerPreferences(patch);
@@ -529,27 +532,15 @@ function createRivalCar(){
   group.userData.wheels=wheels;
   return group;
 }
-function obstacleCirclesForMap(id){
-  // Only substantial, gameplay-facing props receive collision bodies. Decorative
-  // scatter stays visual, avoiding a cluttered or unfair collision field.
-  const layouts={
-    desk:[[-11,-8,2.15]],
-    pencil:[[-11,-5.5,.95]],
-    domino:[[-12,-5.8,.42],[12,-7.5,1.35]],
-    watch:[[-28,-18,3.1],[0,18,3.1],[28,-18,3.1]],
-    painter:[[-30,-2,2.1],[-18,12,2.1],[6,-2,2.1]],
-    vinyl:[[-34,27,1.7],[34,31,1.7]],
-    carpenter:[[-28,25,3.1],[28,25,3.1],[30,0,1.8]],
-    scholar:[[-2,-20,3.45],[25,-34,3.7],[-34,-13,.68],[-31.8,-11.9,.68],[-29.6,-13,.68]],
-    mechanic:[[28,30,5.2],[20,24,1.0],[36,24,1.0]],
-    breakfast:[[24,-20,6.2],[42,24,2.5],[-34,30,2.2]],
-    attic:[[0,-38,2.4],[-25,42,2.1],[25,42,2.1]]
-  };
-  return (layouts[id]||[]).map(([x,z,radius])=>({x,z,radius}));
+function obstacleCirclesForMap(){
+  // The roads are already technical enough. Keep props as visual scenery and
+  // stunt interactions, but do not place invisible gameplay collision bodies
+  // in the driving line.
+  return [];
 }
 function buildDominoChain(){
   // Individual meshes can topple; static scenery remains instanced.
-  const start=activeMapId==='scholar'?{x:-45,z:5}:{x:-12,z:-5.8};
+  const start=activeMapId==='scholar'?{x:-45,z:5}:{x:-59,z:-5.8};
   const dominoMat=mat(0x171719,.72);
   dynamicDominoes=[];
   for(let i=0;i<9;i++){
@@ -700,6 +691,15 @@ function buildWorld() {
     const patch=new THREE.Mesh(new THREE.CylinderGeometry(zone.radius,zone.radius,.045,48),mat(...look));
     patch.position.set(zone.x,-.005,zone.z);patch.receiveShadow=true;patch.userData.surfaceType=zone.surface;scene.add(patch);
   }
+  // One optional jump ramp sits on the opening straight of every destination.
+  // It is a stunt surface, not a blocking obstacle; the launch is visual and
+  // leaves the ground vehicle dynamics and player steering untouched.
+  const rampA=map.route[0],rampB=map.route[1],rampDx=rampB[0]-rampA[0],rampDz=rampB[1]-rampA[1];
+  const rampYaw=Math.atan2(rampDx,rampDz),rampT=.56;
+  stuntRamp={x:rampA[0]+rampDx*rampT,z:rampA[1]+rampDz*rampT,yaw:rampYaw,radius:2.5};
+  const rampMat=mat(map.accent,.42,.34);
+  addBox(scene,map.laneWidth*.76,.62,4.8,rampMat,stuntRamp.x,.24,stuntRamp.z,-.18,rampYaw,0);
+  addBox(scene,map.laneWidth*.7,.045,.42,mat(0xf2d69b,.32,.24),stuntRamp.x,.53,stuntRamp.z+.45*Math.cos(rampYaw),-.18,rampYaw,0);
   TRACK_COLLIDERS={...trackData.colliders,circles:[...(trackData.colliders.circles||[]),...obstacleCirclesForMap(activeMapId)]};
   // A visible start stripe and checkpoint studs make each route legible.
   const start=map.route[0],next=map.route[1],dx=next[0]-start[0],dz=next[1]-start[1];
@@ -833,7 +833,8 @@ function placeCarAt(x,z,yaw){
   state.brake=false;state.handbrake=false;state.reverse=false;state.drift=false;
   state.boostRequested=false;state.boostActive=false;updateHud();
 }
-function resetCar(){placeCarAt(START_POS.x,START_POS.z,startYaw);chaseDirector?.reset();cockpitDirector?.reset();cinematicDirector?.reset();actionDirector?.reset();lastImpactCount=engine.snapshot().collisionCount;impactShake=0;impactFlash=0;$('hud')?.style.setProperty('--impact-flash','0');}
+function resetCar(){
+  stuntJumpController.reset();placeCarAt(START_POS.x,START_POS.z,startYaw);chaseDirector?.reset();cockpitDirector?.reset();cinematicDirector?.reset();actionDirector?.reset();lastImpactCount=engine.snapshot().collisionCount;impactShake=0;impactFlash=0;$('hud')?.style.setProperty('--impact-flash','0');}
 function recoverCar(){
   // Recovery is always player-triggered and uses the car's actual location,
   // not checkpoint progress, so an early obstacle collision is recoverable.
@@ -1530,8 +1531,9 @@ function frame(){
     impactShake*=Math.exp(-10*dt);
     impactFlash*=Math.exp(-12*dt);
     $('hud').style.setProperty('--impact-flash',impactFlash.toFixed(3));
-    car.position.set(sim.x,.08,sim.z);
-    car.rotation.set(sim.bodyPitch,sim.yaw,sim.bodyRoll);
+    const stunt=stuntJumpController.step(dt,{x:sim.x,z:sim.z,speed:Math.abs(sim.speed),yaw:sim.yaw,ramp:stuntRamp});
+    car.position.set(sim.x,.08+stunt.height,sim.z);
+    car.rotation.set(sim.bodyPitch+stunt.pitch,sim.yaw,sim.bodyRoll);
     const steerVisual=THREE.MathUtils.clamp(state.steer,-1,1);
 
     updateRace();
@@ -1555,7 +1557,7 @@ function frame(){
     simBot.afterStep(sim);
     }
   }
-  const studioOpen=!$('garageStudio').classList.contains('hidden');const garageTabOpen=!$('menu').classList.contains('hidden')&&$('menu').querySelector('[data-menu-view="garage"]')?.classList.contains('active');if(studioOpen||garageTabOpen){const offsets={hero:new THREE.Vector3(-3.6,2.2,3.9),rear:new THREE.Vector3(3.4,1.8,-3.8),engine:new THREE.Vector3(-.15,1.45,2.25),dyno:new THREE.Vector3(0,4.8,1.2),top:new THREE.Vector3(0,7.5,.01)};const heroOffset=studioOpen?(offsets[garageView]||offsets.hero):offsets.hero;camera.position.lerp(car.position.clone().add(heroOffset),1-Math.pow(.001,dt));camera.lookAt(car.position.x,.48,car.position.z);if(camera.fov!==48){camera.fov=48;camera.updateProjectionMatrix()}if(garageTurntable?.visible)garageTurntable.rotation.y+=dt*.22;if(studioOpen){garageStatsRefresh+=dt;if(garageStatsRefresh>=.2){syncGarageStats();garageStatsRefresh%=.2;}}}else{const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,state.yaw+Math.PI,0));const velocity=new THREE.Vector3(Number.isFinite(latestSim?.vx)?latestSim.vx:Math.sin(state.yaw)*state.speed,latestSim?.verticalVelocity||0,Number.isFinite(latestSim?.vz)?latestSim.vz:Math.cos(state.yaw)*state.speed);const cs={position:car.position,quaternion:q,velocity,speed:Math.abs(state.speed),steerInput:state.steer,accelInput:state.brake?-1:state.throttle,slipAngle:latestSim?.slipAngle||0,isAirborne:!!latestSim?.airborne,boostActive:state.boostActive,surfaceType:surfaceAt(engine.x,engine.z),rpmRatio:THREE.MathUtils.clamp(state.rpm/8000,0,1),lookSide:cameraLookSide,lookBack:cameraLookBack,obstacles:cameraOccluders};if(raceCameraMode==='cockpit')cockpitDirector.update(dt,cs);else if(raceCameraMode==='cinema')cinematicDirector.update(dt,cs);else if(raceCameraMode==='action')actionDirector.update(dt,cs);else chaseDirector.update(dt,cs);if(windupKey)windupKey.rotation.z+=state.boostActive?dt*9:dt*1.2}
+  const studioOpen=!$('garageStudio').classList.contains('hidden');const garageTabOpen=!$('menu').classList.contains('hidden')&&$('menu').querySelector('[data-menu-view="garage"]')?.classList.contains('active');if(studioOpen||garageTabOpen){const offsets={hero:new THREE.Vector3(-3.6,2.2,3.9),rear:new THREE.Vector3(3.4,1.8,-3.8),engine:new THREE.Vector3(-.15,1.45,2.25),dyno:new THREE.Vector3(0,4.8,1.2),top:new THREE.Vector3(0,7.5,.01)};const heroOffset=studioOpen?(offsets[garageView]||offsets.hero):offsets.hero;camera.position.lerp(car.position.clone().add(heroOffset),1-Math.pow(.001,dt));camera.lookAt(car.position.x,.48,car.position.z);if(camera.fov!==48){camera.fov=48;camera.updateProjectionMatrix()}if(garageTurntable?.visible)garageTurntable.rotation.y+=dt*.22;if(studioOpen){garageStatsRefresh+=dt;if(garageStatsRefresh>=.2){syncGarageStats();garageStatsRefresh%=.2;}}}else{const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,state.yaw+Math.PI,0));const velocity=new THREE.Vector3(Number.isFinite(latestSim?.vx)?latestSim.vx:Math.sin(state.yaw)*state.speed,latestSim?.verticalVelocity||0,Number.isFinite(latestSim?.vz)?latestSim.vz:Math.cos(state.yaw)*state.speed);const cs={position:car.position,quaternion:q,velocity,speed:Math.abs(state.speed),steerInput:state.steer,accelInput:state.brake?-1:state.throttle,slipAngle:latestSim?.slipAngle||0,isAirborne:stuntJumpController.airborne||!!latestSim?.airborne,boostActive:state.boostActive,surfaceType:surfaceAt(engine.x,engine.z),rpmRatio:THREE.MathUtils.clamp(state.rpm/8000,0,1),lookSide:cameraLookSide,lookBack:cameraLookBack,obstacles:cameraOccluders};if(raceCameraMode==='cockpit')cockpitDirector.update(dt,cs);else if(raceCameraMode==='cinema')cinematicDirector.update(dt,cs);else if(raceCameraMode==='action')actionDirector.update(dt,cs);else chaseDirector.update(dt,cs);if(windupKey)windupKey.rotation.z+=state.boostActive?dt*9:dt*1.2}
   renderer.render(scene,camera);
 }
 async function init(){

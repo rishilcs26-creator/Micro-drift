@@ -1494,3 +1494,19 @@ test('collision camera preserves a stable arm and ignores impact velocity direct
  assert.match(action,/this\.c\.cruiseDistance\*\.82/);
  assert.match(chase,/Math\.exp\(-16\*dt\)/);
 });
+
+
+test('map props no longer create hidden collision obstacles and domino chain stays off the racing line',async()=>{
+ const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(source,/function obstacleCirclesForMap\(\)\s*\{[\s\S]*?return \[\];/);
+ assert.match(source,/x:-59,z:-5\.8/);
+ assert.match(source,/TRACK_COLLIDERS=\{\.\.\.trackData\.colliders,circles:/);
+});
+
+test('stunt ramps launch a short visual jump without changing the engine control path',async()=>{
+ const [source,stunt]=await Promise.all([readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../src/stuntSystem.js',import.meta.url),'utf8')]);
+ assert.match(source,/new StuntJumpController\(\)/);assert.match(source,/stuntJumpController\.step\(dt/);
+ assert.match(source,/throttle:state\.brake\?0:state\.throttle/);
+ assert.match(stunt,/Math\.abs\(speed\)>=this\.minSpeed/);assert.match(stunt,/this\.clearance\*4\*t\*\(1-t\)/);
+ assert.match(stunt,/this\.cooldownDuration/);
+});
