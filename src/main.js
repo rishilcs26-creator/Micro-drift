@@ -795,7 +795,7 @@ function bind(){
   }
   document.querySelectorAll('[data-map]').forEach(button=>button.addEventListener('click',()=>selectMap(button.dataset.map)));
   document.querySelectorAll('[data-race-camera]').forEach(button=>button.addEventListener('click',()=>setRaceCameraMode(button.dataset.raceCamera)));
-  for(const [id,side,back] of [['lookLeftBtn',-1,false],['lookRightBtn',1,false],['lookBackBtn',0,true]]){const el=$(id);let pointer=null;const release=e=>{if(pointer===null||(e&&e.pointerId!==pointer))return;pointer=null;if(back)cameraLookBack=false;else if(cameraLookSide===side)cameraLookSide=0;el.classList.remove('engaged');};el.addEventListener('pointerdown',e=>{e.preventDefault();if(pointer!==null)return;pointer=e.pointerId;capturePointer(el,e.pointerId);if(back)cameraLookBack=true;else cameraLookSide=side;el.classList.add('engaged');});['pointerup','pointercancel','lostpointercapture'].forEach(type=>el.addEventListener(type,release));addEventListener('pointerup',release);addEventListener('pointercancel',release);heldPointerReleases.push(()=>release());}
+  for(const [id,side,back] of [['lookLeftBtn',-1,false],['lookRightBtn',1,false],['lookBackBtn',0,true]]){const el=$(id);let pointer=null;const release=e=>{if(pointer===null||(e&&e.pointerId!==pointer))return;pointer=null;if(back)cameraLookBack=false;else if(cameraLookSide===side)cameraLookSide=0;el.classList.remove('engaged');};el.addEventListener('pointerdown',e=>{e.preventDefault();if(pointer!==null)return;pointer=e.pointerId;capturePointer(el,e.pointerId);if(back)cameraLookBack=true;else cameraLookSide=side;el.classList.add('engaged');});['pointerup','pointercancel','lostpointercapture'].forEach(type=>el.addEventListener(type,release));addEventListener('pointerup',release);addEventListener('pointercancel',release);addEventListener('blur',()=>release());}
   $('pauseBtn').addEventListener('click',togglePause);
   $('resumeBtn').addEventListener('click',resume);
   $('restartBtn').addEventListener('click',()=>{clearHeldControls();resetRaceProgress();$('finishPanel').classList.add('hidden');resetCar();resume();window.dispatchEvent(new CustomEvent('macrodrift:restart'));});
@@ -862,7 +862,7 @@ function bind(){
     keys.add(k);syncInputs();
   });
   addEventListener('keyup',e=>{const k=e.key.toLowerCase();keys.delete(k);if(k==='z'&&cameraLookSide<0||k==='x'&&cameraLookSide>0)cameraLookSide=0;if(k==='c')cameraLookBack=false;syncInputs();});
-  addEventListener('blur',()=>{keys.clear();for(const key of Object.keys(touchHeld))touchHeld[key]=key==='throttle'?0:false;syncInputs();state.steer=0;steeringPointer=null;});
+  addEventListener('blur',()=>{cameraLookSide=0;cameraLookBack=false;keys.clear();for(const key of Object.keys(touchHeld))touchHeld[key]=key==='throttle'?0:false;syncInputs();state.steer=0;steeringPointer=null;});
   $('steeringModeBtn').addEventListener('click',async()=>{
     steeringMode=steeringMode==='tilt'?'touch':'tilt';state.steer=0;tiltZero=null;motionReady=false;
     if(steeringMode==='tilt'&&typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){try{await DeviceOrientationEvent.requestPermission();}catch{motionReady=false;}}
