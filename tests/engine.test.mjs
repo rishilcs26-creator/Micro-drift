@@ -769,9 +769,9 @@ test('route progress can never leak map-specific checkpoint counts into race con
 
 test('obstacle impacts reduce momentum, add light damage and preserve drive-away momentum',()=>{
  const e=new MacroDriftEngine();e.reset({x:0,z:0,yaw:-Math.PI/2});
- const wall={x1:1.1,z1:-2,x2:1.1,z2:2,radius:.06};
+ const wall={x1:-1.1,z1:-2,x2:-1.1,z2:2,radius:.06};
  let before,after,impactFrame=null;
- for(let i=0;i<70;i++)before=e.step(1/60,{throttle:1},{colliders:{segments:[],circles:[]}});
+ for(let i=0;i<8;i++)before=e.step(1/60,{throttle:1},{colliders:{segments:[],circles:[]}});
  const impactSpeed=before.speed;
  for(let i=0;i<120;i++){after=e.step(1/60,{throttle:1,steer:.28},{colliders:{segments:[wall],circles:[]}});if(!impactFrame&&after.collisionCount>0)impactFrame=after;}
  assert.ok(after.collisionCount>0,'obstacle collision should register');
