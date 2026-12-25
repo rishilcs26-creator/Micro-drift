@@ -16,7 +16,8 @@ test('mobile driving uses independent left speed/gear and right steering/drift g
 });
 test('desktop keys and touch gestures share the same player-controlled input merger',async()=>{
  const controls=await readFile(new URL('../src/inputControls.js',import.meta.url),'utf8');
- for(const key of ["keys.has('w')","keys.has('s')","keys.has('r')","keys.has('arrowleft')","keys.has('arrowright')"])assert.ok(controls.includes(key),key);
+ for(const key of ["keys.has('w')","keys.has('s')","keys.has('r')"])assert.ok(controls.includes(key),key);
+ for(const key of ["keys.has('arrowleft')","keys.has('arrowright')"])assert.ok(main.includes(key),key);
  for(const mode of ['chase','cockpit','cinema','action'])assert.ok(html.includes('data-race-camera="'+mode+'"'));
  assert.match(main,/shiftGear\(1\)/);assert.match(main,/shiftGear\(-1\)/);
  assert.match(main,/k==='f'/);assert.match(main,/k==='c'/);assert.match(main,/k==='1'\|\|k==='2'\|\|k==='3'\|\|k==='4'/);
