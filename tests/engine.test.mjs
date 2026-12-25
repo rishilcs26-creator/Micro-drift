@@ -206,10 +206,21 @@ test('static track barriers stop the chassis and report collision energy',()=>{
   s=e.snapshot();
   assert.ok(s.collisionCount>0,'barrier contact should be registered');
   assert.ok(s.impactSpeed>0,'impact speed should be measured');
-  assert.ok(s.x>-.6||s.z<4||s.z>6,'the chassis must collide with the barrier or escape around its finite end');
+  assert.ok(s.x>-.6,'the chassis must not tunnel through the barrier');
   assert.ok(Number.isFinite(s.lastImpact));
 });
 
+test('swept segment collision catches a fast chassis crossing a thin barrier',()=>{
+ const e=new MacroDriftEngine();e.reset({x:0,z:0,yaw:-Math.PI/2});
+ const wall={x1:-.55,z1:-3,x2:-.55,z2:3,radius:.025};
+ let s;
+ for(let i=0;i<180;i++)s=e.step(1/60,{throttle:1},{colliders:{segments:[wall],circles:[]}});
+ s=e.snapshot();
+ assert.ok(s.collisionCount>0,'thin rail crossing must register an impact');
+ assert.ok(s.x>-.55-e.config.collisionRadius,'the chassis must remain on the approach side of the rail');
+ assert.ok(s.speed>.2,'collision response must preserve recoverable momentum');
+});
+ 
 test('circular desk obstacles resolve overlap without producing non-finite state',()=>{
   const e=new MacroDriftEngine();
   e.reset({x:0,z:0,yaw:-Math.PI/2});
