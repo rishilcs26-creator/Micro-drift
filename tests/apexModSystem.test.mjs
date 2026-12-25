@@ -150,7 +150,7 @@ test('pre-race menu separates maps, garage, modifications and settings into excl
  assert.match(main,/view\.classList\.toggle\('active',view\.dataset\.menuView===tab\)/);
  assert.match(css,/\.menu-view\{display:none/);
  assert.match(css,/\.menu-view\.active\{display:block/);
- assert.match(html,/id="startRaceBtn"/);
+ assert.match(html,/id="startRaceBtn"/);assert.match(html,/id="modStudio" open/);
 });
 test('map selection no longer launches immediately; explicit start race launches the selected map',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
