@@ -42,7 +42,7 @@ export function runWorldDriveQa({stepsPerMap=3600,dt=1/60}={}) {
    for(const seg of segments){
     const mid=seg.start+seg.length*.5;
     let delta=mid-progress;while(delta>totalLength/2)delta-=totalLength;while(delta< -totalLength/2)delta+=totalLength;
-    if(delta< -5||delta>18)continue;
+    if(delta< -5||delta>60)continue;
     const dx=seg.b[0]-seg.a[0],dz=seg.b[1]-seg.a[1],l2=dx*dx+dz*dz;
     const t=clamp(((engine.x-seg.a[0])*dx+(engine.z-seg.a[1])*dz)/Math.max(.001,l2),0,1);
     const px=seg.a[0]+dx*t,pz=seg.a[1]+dz*t,distance=Math.hypot(engine.x-px,engine.z-pz);

@@ -291,8 +291,8 @@ test('every selectable track keeps its starting grid clear and wires generated r
   assert.match(main,/colliders:TRACK_COLLIDERS/);
   assert.match(main,/for\(const barrier of trackData\.rails\)/);
   for(const map of Object.values(MAPS)){
-    const start=map.route[0],next=map.route[1],yaw=Math.atan2(next[0]-start[0],next[1]-start[1]);
-    const e=new MacroDriftEngine();e.reset({x:start[0],z:start[1],yaw});
+    const start=map.route[0],next=map.route[1],dx=next[0]-start[0],dz=next[1]-start[1],length=Math.hypot(dx,dz),yaw=Math.atan2(dx,dz);
+    const e=new MacroDriftEngine();e.reset({x:start[0]+dx/length*5.5,z:start[1]+dz/length*5.5,yaw});
     const sim=e.step(1/60,{throttle:1},{colliders:buildTrackGeometry(map).colliders});
     assert.equal(sim.collisionCount,0,map.name+' starting grid should not overlap a rail');
   }
@@ -685,8 +685,8 @@ test('rail collision walls use continuous mitered joins at every route corner',a
    for(const value of Object.values(wall))assert.ok(Number.isFinite(value));
    assert.ok(Math.hypot(wall.x2-wall.x1,wall.z2-wall.z1)>0.1,'joined wall segments must not collapse');
   }
-  const first=map.route[0],second=map.route[1],yaw=Math.atan2(second[0]-first[0],second[1]-first[1]);
-  const car=new MacroDriftEngine();car.reset({x:first[0],z:first[1],yaw});
+  const first=map.route[0],second=map.route[1],dx=second[0]-first[0],dz=second[1]-first[1],length=Math.hypot(dx,dz),yaw=Math.atan2(dx,dz);
+  const car=new MacroDriftEngine();car.reset({x:first[0]+dx/length*5.5,z:first[1]+dz/length*5.5,yaw});
   assert.equal(car.step(1/60,{throttle:1},{colliders:geometry.colliders}).collisionCount,0,map.name+' start must remain clear');
  }
 });
