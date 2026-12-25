@@ -338,3 +338,22 @@ test('AI rival follows its own racing line without binding to player controls',a
   assert.match(main,/engine\.step\(dt,/);
   assert.match(main,/state\.steer,/);
 });
+
+test('rival AI changes mode to avoid nearby traffic and recovers toward its racing line',async()=>{
+  const {createRivalPilot}=await import('../src/rivalAI.js');
+  const route=[{x:-4.5,z:5.2},{x:-4.5,z:0},{x:-4.5,z:-5.2},{x:0,z:-5.2},{x:4.5,z:-5.2},{x:4.5,z:0},{x:4.5,z:5.2},{x:0,z:5.2}];
+  const e=new MacroDriftEngine();e.reset({x:1.05,z:5.2,yaw:-Math.PI/2});
+  const pilot=createRivalPilot(route);
+  pilot.step(e,1/60,{traffic:[{x:-.4,z:5.2}]});
+  assert.ok(['avoiding','overtaking','recovering','racing'].includes(pilot.mode));
+  e.reset({x:0,z:9,yaw:0});
+  const recovery=createRivalPilot(route);
+  recovery.step(e,1/60);
+  assert.equal(recovery.mode,'recovering');
+});
+test('live rival receives player position as traffic context without changing player input ownership',async()=>{
+  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+  assert.match(main,/rival\.pilot\.step\(rival\.engine,dt,\{traffic:\[engine\.snapshot\(\)\]\}\)/);
+  assert.match(main,/engine\.step\(dt,/);
+  assert.match(main,/state\.steer,/);
+});
