@@ -208,6 +208,6 @@ test('pedal controls remain player-input elements; no automatic throttle is intr
  assert.match(html,/id="accelerator" class="pedal accelerator"/);
  assert.match(html,/id="brakePedal" class="pedal brake-pedal"/);
  assert.match(main,/addEventListener\('pointerdown'/);
- assert.match(main,/throttleInput/);
+ assert.match(main,/pedalThrottle/);
  assert.doesNotMatch(main,/setInterval\([^)]*accelerator/);
 });
