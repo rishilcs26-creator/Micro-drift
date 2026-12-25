@@ -10,24 +10,35 @@ export class AdaptiveCinematicCamera{
   update(rawDt,s){
     const dt=Math.min(rawDt,.05);this.time+=dt;this.cutClock+=dt;
     const {position,quaternion,velocity,speed=0,slipAngle=0,isAirborne=false,boostActive=false,lookBack=false,obstacles=[]}=s;
-    this.forward.set(0,0,-1).applyQuaternion(quaternion);this.forward.y=0;this.forward.normalize();this.right.set(this.forward.z,0,-this.forward.x).normalize();
+    this.forward.set(0,0,-1).applyQuaternion(quaternion);this.forward.y=0;this.forward.normalize();this.right.set(-this.forward.z,0,this.forward.x).normalize();
     const drift=Math.abs(slipAngle),battle=!!s.tandem,air=!!isAirborne,boost=!!boostActive;
     const candidates=[
-      {id:'chase',weight:1.1+speed*.012+(drift>.28?.5:0),offset:[0,3.7,9.8],look:[0,.55,-2],fov:70},
-      {id:'side',weight:.35+drift*2.1+(battle?.9:0),offset:[this.right.x*7+this.forward.x*1.5,2.6,this.right.z*7+this.forward.z*1.5],look:[0,.6,0],fov:76},
-      {id:'front',weight:.2+(boost?.7:0)+(battle?.55:0),offset:[-this.forward.x*7,2.4,-this.forward.z*7],look:[0,.5,0],fov:73},
-      {id:'high',weight:.25+(air?2.1:0)+(boost?.55:0),offset:[-this.forward.x*5,8.2,-this.forward.z*5],look:[0,.3,0],fov:72}
+      {id:'chase',weight:1.1+speed*.012+(drift>.28?.5:0),offset:[0,3.7,9.8],fov:70},
+      {id:'side',weight:.35+drift*2.1+(battle?.9:0),offset:[7,2.6,-1.5],fov:76},
+      {id:'front',weight:.2+(boost?.7:0)+(battle?.55:0),offset:[0,2.4,-7],fov:73},
+      {id:'high',weight:.25+(air?2.1:0)+(boost?.55:0),offset:[0,8.2,5],fov:72}
     ];
+    const rayOrigin=new THREE.Vector3(position.x,position.y+.65,position.z);
     for(const shot of candidates){
-      const lateral=shot.offset[0],shotDistance=shot.offset[2];
-      const candidate=new THREE.Vector3(position.x-this.forward.x*shotDistance+this.right.x*lateral,position.y+shot.offset[1],position.z-this.forward.z*shotDistance+this.right.z*lateral);
-      this.direction.subVectors(candidate,new THREE.Vector3(position.x,position.y+.65,position.z));
+      const [lateral,height,behind]=shot.offset;
+      const candidate=new THREE.Vector3(position.x+this.right.x*lateral-this.forward.x*behind,position.y+height,position.z+this.right.z*lateral-this.forward.z*behind);
+      this.direction.subVectors(candidate,rayOrigin);
       const rayDistance=this.direction.length();this.direction.normalize();
-      shot.visible=true;if(obstacles.length){this.ray.set(new THREE.Vector3(position.x,position.y+.65,position.z),this.direction);this.ray.far=rayDistance;const hit=this.ray.intersectObjects(obstacles,true)[0];if(hit){shot.visible=false;shot.weight-=Math.min(5,2.2+(rayDistance-hit.distance)*.2);}}
+      shot.visible=true;
+      if(obstacles.length&&rayDistance>.01){
+        this.ray.set(rayOrigin,this.direction);this.ray.far=rayDistance;
+        const hit=this.ray.intersectObjects(obstacles,true)[0];
+        if(hit){
+          shot.visible=false;
+          shot.weight-=Math.min(5,2.2+(rayDistance-hit.distance)*.2);
+          const safeArm=THREE.MathUtils.clamp(hit.distance-.48,1.6,rayDistance);
+          candidate.copy(rayOrigin).addScaledVector(this.direction,safeArm);
+        }
+      }
       shot.position=candidate;
     }
     candidates.sort((a,b)=>b.weight-a.weight);
-    const visible=candidates.filter(x=>x.visible),best=visible[0]||candidates[0];
+    const visible=candidates.filter(x=>x.visible),best=visible[0]||candidates.find(x=>x.id==='chase')||candidates[0];
     const current=candidates.find(x=>x.id===this.shot);
     if(this.cutClock>=this.c.cutInterval||!this.ready||!current?.visible){this.shot=best.id;this.cutClock=0;}
     const active=candidates.find(x=>x.id===this.shot&&x.visible)||best;

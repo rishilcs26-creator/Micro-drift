@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { MacroDriftEngine } from '../src/engine.js';
+import { AdaptiveCinematicCamera } from '../src/adaptiveCinematicCamera.js';
+import * as THREE from 'three';
 import { shouldEmitSkidMarks } from '../src/skidMarks.js';
 import { nearestRouteRecoveryPose } from '../src/routeRecovery.js';
 import { mapJoystickInput } from '../src/joystickControls.js';
@@ -117,7 +119,22 @@ test('moving clutch kick delivers one bounded torque pulse that decays',()=>{
   assert.equal(kicked.clutchKickPulse,0,'the torque pulse must decay instead of remaining latched');
   const stopped=new MacroDriftEngine();
   stopped.step(1/60,{throttle:1,clutchKick:true});
-  assert.equal(stopped.clutchKickPulse,0,'a stationary clutch tap must not trigger a moving-car torque pulse');
+  assert.equal(stopped.clutchKickPulse,0,'a stationary clutch tap must not trigger a test('cinematic camera candidates use consistent car-relative axes and remain finite',()=>{
+  const camera=new THREE.PerspectiveCamera(68,1,.1,1000),director=new AdaptiveCinematicCamera(camera,{cutInterval:100});
+  const state={position:new THREE.Vector3(0,.08,0),quaternion:new THREE.Quaternion(),velocity:new THREE.Vector3(),speed:12,slipAngle:.6,obstacles:[]};
+  director.update(1/60,state);
+  assert.ok(camera.position.x>0,'cinematic side shot should be on the camera-right side of a forward-facing car');
+  for(let i=0;i<600;i++)director.update(1/60,{...state,position:new THREE.Vector3(i*.01,.08,0)});
+  for(const v of [camera.position.x,camera.position.y,camera.position.z,camera.fov])assert.ok(Number.isFinite(v));
+});
+test('cinematic camera falls back to a valid shot when every candidate is occluded',()=>{
+  const camera=new THREE.PerspectiveCamera(68,1,.1,1000),director=new AdaptiveCinematicCamera(camera);
+  const blocker=new THREE.Mesh(new THREE.BoxGeometry(100,100,100),new THREE.MeshBasicMaterial());
+  director.update(1/60,{position:new THREE.Vector3(0,.08,0),quaternion:new THREE.Quaternion(),velocity:new THREE.Vector3(),speed:8,obstacles:[blocker]});
+  assert.ok(Number.isFinite(camera.position.x)&&Number.isFinite(camera.position.y)&&Number.isFinite(camera.position.z));
+  assert.ok(camera.position.distanceTo(new THREE.Vector3(0,.08,0))>1.5,'fallback camera must not collapse onto the car pivot');
+});
+moving-car torque pulse');
 });
 
 test('steering alone never triggers a drift',()=>{const e=new MacroDriftEngine();for(let i=0;i<300;i++)e.step(1/60,{throttle:1,steer:1});assert.equal(e.snapshot().drifting,false);});
