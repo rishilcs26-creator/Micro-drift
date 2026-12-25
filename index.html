@@ -30,13 +30,13 @@
     
   </section>
   <section class="menu-view" data-menu-view="garage" aria-label="Choose vehicle">
-    <div class="view-heading"><div><b>YOUR GARAGE</b><small>Choose the chassis for this run.</small></div><span class="selected-vehicle-label">TIME-ATTACK HOT HATCH</span></div>
+    <div class="view-heading"><div><b>YOUR GARAGE</b><small>Choose the chassis for this run.</small></div><span class="selected-vehicle-label" id="selectedVehicleHeading">TIME-ATTACK HOT HATCH</span></div>
     <div class="garage-picker" aria-label="Choose your car"><p class="garage-heading">GARAGE <span>SELECT YOUR BUILD</span></p><div class="vehicle-grid">
-<button class="vehicle-card selected" data-vehicle="timeAttack" aria-pressed="true"><b>01 / TRACK</b><strong>TIME-ATTACK HOT HATCH</strong><small>GUNMETAL · TURBOFAN</small></button>
-<button class="vehicle-card" data-vehicle="outlaw" aria-pressed="false"><b>02 / POWER</b><strong>TWIN-TURBO OUTLAW</strong><small>SATIN OLIVE · SLICK</small></button>
-<button class="vehicle-card" data-vehicle="kei" aria-pressed="false"><b>03 / DRIFT</b><strong>KEI DRIFT TRUCK</strong><small>VERMILION · COPPER</small></button>
-<button class="vehicle-card" data-vehicle="jdm" aria-pressed="false"><b>04 / CLASSIC</b><strong>90s JDM DRIFT COUPE</strong><small>MIDNIGHT PURPLE · GOLD</small></button>
-</div><p class="selected-vehicle"><strong id="selectedVehicleName">TIME-ATTACK HOT HATCH</strong><span id="selectedVehicleDescription">GUNMETAL / CARBON / ORANGE</span></p>
+<button class="vehicle-card selected" data-vehicle="timeAttack" aria-pressed="true"><b>01 / TRACK</b><span class="vehicle-card-swatch swatch-timeAttack" aria-hidden="true"></span><strong>TIME-ATTACK HOT HATCH</strong><small>GUNMETAL · TURBOFAN</small></button>
+<button class="vehicle-card" data-vehicle="outlaw" aria-pressed="false"><b>02 / POWER</b><span class="vehicle-card-swatch swatch-outlaw" aria-hidden="true"></span><strong>TWIN-TURBO OUTLAW</strong><small>SATIN OLIVE · SLICK</small></button>
+<button class="vehicle-card" data-vehicle="kei" aria-pressed="false"><b>03 / DRIFT</b><span class="vehicle-card-swatch swatch-kei" aria-hidden="true"></span><strong>KEI DRIFT TRUCK</strong><small>VERMILION · COPPER</small></button>
+<button class="vehicle-card" data-vehicle="jdm" aria-pressed="false"><b>04 / CLASSIC</b><span class="vehicle-card-swatch swatch-jdm" aria-hidden="true"></span><strong>90s JDM DRIFT COUPE</strong><small>MIDNIGHT PURPLE · GOLD</small></button>
+</div><p class="selected-vehicle" aria-live="polite"><strong id="selectedVehicleName">TIME-ATTACK HOT HATCH</strong><span id="selectedVehicleDescription">GUNMETAL / CARBON / ORANGE</span></p>
 </div>
 
     <button type="button" class="menu-next" data-open-tab="mods">TUNE THIS BUILD <span>→</span></button>

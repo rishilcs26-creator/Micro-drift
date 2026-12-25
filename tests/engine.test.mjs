@@ -1057,3 +1057,22 @@ test('pause panel exposes race context and working settings and garage actions',
   assert.ok(main.includes("pauseGarageBtn').addEventListener('click'"));
   assert.ok(main.includes("timer.textContent=formatTime(state.raceTime)"));
 });
+
+test('garage cards show each chassis paint identity and selected vehicle heading stays in sync',async()=>{
+ const [html,main,css]=await Promise.all([
+  readFile(new URL('../index.html',import.meta.url),'utf8'),
+  readFile(new URL('../src/main.js',import.meta.url),'utf8'),
+  readFile(new URL('../style.css',import.meta.url),'utf8')
+ ]);
+ for(const id of ['timeAttack','outlaw','kei','jdm']){
+  assert.match(html,new RegExp('data-vehicle="'+id+'"'));
+  assert.match(html,new RegExp('swatch-'+id));
+  assert.match(css,new RegExp('\\.swatch-'+id+'\\{--swatch-body:'));
+ }
+ assert.match(html,/id="selectedVehicleHeading"/);
+ assert.match(html,/class="selected-vehicle" aria-live="polite"/);
+ const select=main.slice(main.indexOf('function selectVehicle(id)'),main.indexOf('function selectMap(id)'));
+ assert.match(select,/selectedVehicleHeading').textContent=spec.name/);
+ assert.match(select,/replaceLiveVehicle()/);
+ assert.match(select,/savedVehicleBuilds[selectedVehicleId]/);
+});
