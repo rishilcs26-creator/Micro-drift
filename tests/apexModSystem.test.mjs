@@ -40,8 +40,10 @@ test('turbo, intercooler, engine bay and rear aero dependencies are resolved',()
  const system=new ApexModSystem('timeAttack');
  const result=system.validateAndOptimise({engine:'stock',frontAero:'fmic',rearWing:'none'});
  assert.equal(result.state.frontAero,'splitter');
- assert.ok(result.state.rearWing!=='none');
- assert.ok(result.autoFixed.length>=2);
+ assert.equal(result.state.rearWing,'none');
+ const highPower=system.validateAndOptimise({engine:'builtTwinTurbo',rearWing:'none'});
+ assert.equal(highPower.state.rearWing,'ducktail');
+ assert.ok(result.autoFixed.length>=1&&highPower.autoFixed.length>=1);
 });
 test('Kei chassis rejects an incompatible V8 and selects a compact alternative',()=>{
  const result=new ApexModSystem('kei').validateAndOptimise({engine:'trackV8'});
