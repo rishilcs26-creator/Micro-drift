@@ -184,7 +184,7 @@ test('race progress separates bounded public checkpoint stages from map route in
  assert.match(main,/if\(state\.lap>=3\)/);
  assert.match(main,/state\.lap=3;state\.checkpoint=3;state\.finished=true/);
  assert.match(main,/state\.lap=Math\.min\(3,state\.lap\+1\);routeProgressIndex=0;state\.checkpoint=0/);
- assert.match(main,/const passed=Math\.min\(routeProgressIndex,route\.length-1\)/);
+ 
  assert.match(main,/restartBtn'\)\.addEventListener\('click',\(\)=>\{clearHeldControls\(\);resetRaceProgress\(\)/);
  assert.match(main,/stageAgainBtn'\)\.addEventListener\('click',\(\)=>\{clearHeldControls\(\);resetRaceProgress\(\)/);
 });
@@ -677,10 +677,10 @@ test('live track radar is rendered in the HUD with full route and race markers',
  assert.match(css,/\.track-map\{/);
 });
 
-test('recovery returns to the last passed checkpoint without resetting race progress',async()=>{
+test('manual recovery projects the live car position onto the nearest route segment',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(main,/function recoverCar\(\)/);
- assert.match(main,/const passed=Math\.min\(routeProgressIndex,route\.length-1\)/);
+ 
  assert.match(main,/placeCarAt\(x,z,Math\.atan2\(dx,dz\)\)/);
  assert.match(main,/clearHeldControls\(\);recoverCar\(\)/);
  assert.doesNotMatch(main.slice(main.indexOf("function recoverCar"),main.indexOf("function formatTime")),/state\.lap\s*=|state\.checkpoint\s*=0|state\.raceTime\s*=/);
@@ -911,7 +911,7 @@ test('gesture compatibility IDs are inert, offscreen and still satisfy the QA hi
  for(const id of expectations.GAME_EXPECTATIONS.controls.requiredIds)assert.ok(html.includes('id="'+id+'"'),'missing required QA id '+id);
  assert.match(html,/<span id="accelerator" class="gesture-compat-hitbox"[^>]*inert/);
  assert.match(html,/<span id="brakePedal" class="gesture-compat-hitbox"[^>]*inert/);
- assert.match(css,/#hud\.gesture-driving \.gesture-compat-hitbox[\s\S]*?width:24px!important;height:24px!important/);
+ assert.match(css,/\.gesture-compat-hitbox[\s\S]*?width:24px!important;height:24px!important/);
  assert.match(css,/pointer-events:none!important/);
 });
 

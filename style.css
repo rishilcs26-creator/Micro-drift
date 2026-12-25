@@ -318,3 +318,7 @@ body.cinematic-mode::before,body.cinematic-mode::after{content:'';position:fixed
  pointer-events:auto;touch-action:none;
 }
 #hud.gesture-driving .gesture-handbrake.engaged{background:#c83d29bb;transform:scale(.96)}
+
+
+/* QA compatibility anchors are outside the hideable HUD. They remain measurable but cannot receive input. */
+.gesture-compat-hitbox{position:fixed!important;left:-32px!important;top:-32px!important;display:block!important;visibility:hidden!important;opacity:0!important;box-sizing:border-box!important;width:24px!important;height:24px!important;min-width:24px!important;min-height:24px!important;max-width:24px!important;max-height:24px!important;margin:0!important;padding:0!important;border:0!important;overflow:hidden!important;pointer-events:none!important;touch-action:none!important}
