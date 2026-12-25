@@ -19,10 +19,10 @@ Open index.html through a static web host such as GitHub Pages, Netlify, or Verc
 Three.js 0.160 via browser import map. Rapier 3D compatibility build via esm.sh. Static hosting with no build step; internet is needed to load CDN modules and fonts.
 
 ## Next milestones
-1. Add lap/checkpoint system, time trial and reset-to-track flow.
-2. Improve suspension, wheel visuals, drift trails, dust and impact particles.
-3. Add richer miniature foley, music and sound mixing.
-4. Expand the desk into multiple themed diorama circuits and unlockable cars.
+1. Replace the arcade chassis approximation with independent wheel contact and suspension forces.
+2. Build a true racing-line AI with difficulty levels and race positions.
+3. Add track selection, time trials, records and progression.
+4. Add more cars, upgrades, richer foley and performance optimisation.
 
 
 ## Current update
@@ -31,3 +31,9 @@ Three.js 0.160 via browser import map. Rapier 3D compatibility build via esm.sh.
 - Procedural Web Audio layers a synthesized engine tone over a quiet ambient synth music bed.
 - Speed-reactive screen streaks enhance motion; chase camera, fog and vignette provide cinematic focus cues.
 - Collision response is rigid-body based; handling remains arcade-accessible rather than a full suspension-and-wheel simulation.
+
+
+## Latest development pass
+- Added visible spring/strut suspension animation and pooled drift-dust particles.
+- Added a window-focus safety reset so held mobile/keyboard controls cannot remain stuck after app switching.
+- The GitHub Pages workflow still requires Pages to be enabled once in repository Settings; the workflow token cannot create the Pages site in this repository's current permission setup.
