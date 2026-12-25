@@ -7,6 +7,7 @@ const expDamp=(value,rate,dt)=>value*Math.exp(-rate*dt);
 
 export const ENGINE_CONFIG=Object.freeze({
   mass:1.15, wheelRadius:.28, wheelbase:1.35, maxSteerAngle:.48,
+  collisionRadius:.68, wallRestitution:.16, collisionFriction:.86,
   finalDrive:7.2, drivetrainEfficiency:.82,
   gearRatios:Object.freeze([3.1,2.05,1.48,1.12,.88]),
   idleRpm:1050, redlineRpm:6800, upshiftRpm:6250, downshiftRpm:2250,
@@ -30,6 +31,7 @@ export class MacroDriftEngine {
     this.boostCharge=0; this.boostActive=false; this.engineLoad=0;
     this.wheelRpm=0; this.clutchSlip=1; this.shiftTimer=0; this.lastShift=0;
     this.engineTemperature=0; this.distance=0;
+    this.collisionCount=0; this.impactSpeed=0; this.lastImpact=0;
     return this.snapshot();
   }
 
@@ -126,6 +128,49 @@ export class MacroDriftEngine {
       if(this.z<minZ){this.z=minZ;this.vz=Math.abs(this.vz)*.2;}
       if(this.z>maxZ){this.z=maxZ;this.vz=-Math.abs(this.vz)*.2;}
     }
+    // 2A: resolve static segment and circular obstacles using a swept chassis footprint.
+    // The vehicle is approximated by a conservative horizontal collision circle.
+    const colliders=bounds?.colliders;
+    if(colliders){
+      const radius=c.collisionRadius;
+      const resolve=(nx,nz,depth)=>{
+        if(!(depth>0))return;
+        this.x+=nx*depth;this.z+=nz*depth;
+        const into=this.vx*nx+this.vz*nz;
+        if(into<0){
+          const impact=-into;
+          this.impactSpeed=Math.max(this.impactSpeed,impact);
+          this.collisionCount++;
+          const normalX=nx*into,normalZ=nz*into;
+          const tangentX=this.vx-normalX,tangentZ=this.vz-normalZ;
+          this.vx=tangentX*c.collisionFriction-normalX*c.wallRestitution;
+          this.vz=tangentZ*c.collisionFriction-normalZ*c.wallRestitution;
+          this.lastImpact=impact;
+        }
+      };
+      for(const wall of colliders.segments||[]){
+        const sx=wall.x2-wall.x1,sz=wall.z2-wall.z1;
+        const lengthSq=sx*sx+sz*sz;
+        if(lengthSq<1e-8)continue;
+        const t=clamp(((this.x-wall.x1)*sx+(this.z-wall.z1)*sz)/lengthSq,0,1);
+        const px=wall.x1+sx*t,pz=wall.z1+sz*t;
+        let dx=this.x-px,dz=this.z-pz;
+        const distance=Math.hypot(dx,dz),minDistance=radius+(wall.radius||0);
+        if(distance<minDistance){
+          if(distance<1e-7){const inv=1/Math.sqrt(lengthSq);dx=-sz*inv;dz=sx*inv;}
+          else{dx/=distance;dz/=distance;}
+          resolve(dx,dz,minDistance-distance);
+        }
+      }
+      for(const obstacle of colliders.circles||[]){
+        let dx=this.x-obstacle.x,dz=this.z-obstacle.z;
+        const distance=Math.hypot(dx,dz),minDistance=radius+(obstacle.radius||0);
+        if(distance<minDistance){
+          if(distance<1e-7){dx=1;dz=0;}else{dx/=distance;dz/=distance;}
+          resolve(dx,dz,minDistance-distance);
+        }
+      }
+    }
     this.speed=Math.hypot(this.vx,this.vz);
     this.lateralSpeed=lateral;
     this.slipAngle=Math.atan2(lateral,Math.max(.05,Math.abs(longitudinal)));
@@ -145,7 +190,8 @@ export class MacroDriftEngine {
       drifting:this.drifting,boostCharge:this.boostCharge,
       boostActive:this.boostActive,engineLoad:this.engineLoad,
       wheelRpm:this.wheelRpm,clutchSlip:this.clutchSlip,engineTemperature:this.engineTemperature,
-      distance:this.distance,lastShift:this.lastShift
+      distance:this.distance,lastShift:this.lastShift,
+      collisionCount:this.collisionCount,impactSpeed:this.impactSpeed,lastImpact:this.lastImpact
     };
     for(const [key,value] of Object.entries(values))
       if(typeof value==="number"&&!Number.isFinite(value))throw new Error("Engine produced non-finite "+key);
