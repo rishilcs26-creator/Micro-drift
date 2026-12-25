@@ -9,6 +9,8 @@ export const ENGINE_CONFIG=Object.freeze({
   mass:1.15, wheelRadius:.28, wheelbase:1.35, maxSteerAngle:.48,
   collisionRadius:.68, wallRestitution:.16, collisionFriction:.86,
   suspensionTravel:.16, suspensionSpringRate:42, suspensionDamping:5.2,
+  tireCorneringStiffness:5.5, tireLoadSensitivity:.12,
+  surfaces:Object.freeze({rubber:1.08, asphalt:1, paper:.72, wood:.84, metal:.58}),
   finalDrive:7.2, drivetrainEfficiency:.82,
   gearRatios:Object.freeze([3.1,2.05,1.48,1.12,.88]),
   idleRpm:1050, redlineRpm:6800, upshiftRpm:6250, downshiftRpm:2250,
@@ -55,6 +57,7 @@ export class MacroDriftEngine {
   }
 
   setInputs({throttle=0,brake=0,steer=0,handbrake=false,boost=false}={}) {
+    this.surface=typeof arguments[0]?.surface==='string'?arguments[0].surface:'rubber';
     this.throttle=clamp(finite(throttle),0,1);
     this.brake=clamp(finite(brake),0,1);
     this.steer=clamp(finite(steer),-1,1);
@@ -123,9 +126,15 @@ export class MacroDriftEngine {
     if(longitudinal<0)longitudinal=0;
     longitudinal=Math.min(longitudinal,c.maxSpeed);
     this.drifting=this.handbrake&&speedBeforeTurn>1.2;
-    lateral=expDamp(lateral,this.drifting?1.8:9.5,dt);
-    const maxLatDelta=(this.drifting?c.driftGrip:c.maxLateralGrip)*9.81*dt;
-    lateral-=clamp(lateral,-maxLatDelta,maxLatDelta);
+    // 2C: load-sensitive tyre forces. Each tyre contributes grip according to
+    // its suspension load; the combined force is capped by the selected surface.
+    const surfaceMu=c.surfaces[this.surface]??c.surfaces.rubber;
+    const handbrakeMu=this.drifting?c.driftGrip:c.maxLateralGrip;
+    const wheelLoads=this.suspension.map(w=>Math.pow(Math.max(.15,w.load),-c.tireLoadSensitivity));
+    const loadGrip=wheelLoads.reduce((sum,v)=>sum+v,0)/4;
+    const effectiveMu=handbrakeMu*surfaceMu*loadGrip;
+    const lateralForce=clamp(-lateral*c.mass*c.tireCorneringStiffness,-effectiveMu*c.mass*9.81,effectiveMu*c.mass*9.81);
+    lateral+=(lateralForce/c.mass)*dt;
     this.vx=fx*longitudinal+rx*lateral;
     this.vz=fz*longitudinal+rz*lateral;
     const totalSpeed=Math.hypot(this.vx,this.vz);
@@ -224,6 +233,7 @@ export class MacroDriftEngine {
       distance:this.distance,lastShift:this.lastShift,
       collisionCount:this.collisionCount,impactSpeed:this.impactSpeed,lastImpact:this.lastImpact,
       bodyPitch:this.bodyPitch,bodyRoll:this.bodyRoll,
+      surface:this.surface,tireGrip:(c.surfaces[this.surface]??c.surfaces.rubber)*(this.drifting?c.driftGrip:c.maxLateralGrip),
       suspension:this.suspension.map(w=>Object.freeze({travel:w.travel,velocity:w.velocity,load:w.load,front:w.front,right:w.right}))
     };
     for(const [key,value] of Object.entries(values))
