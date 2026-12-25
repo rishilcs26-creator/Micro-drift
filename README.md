@@ -21,8 +21,10 @@ Open the GitHub Pages site in a modern browser and rotate a phone to landscape.
 ## Technical notes
 Three.js is loaded from jsDelivr through an import map. This prototype does **not** currently use Rapier, rigid-body prop collisions, rival AI, a garage system, or pooled drift-particle effects. Desk props are currently visual scenery rather than collidable objects. Static hosting requires internet access for the Three.js module and web fonts.
 
-## Next milestones
-1. Add track-edge and prop collision geometry rather than relying on a broad world boundary.
-2. Implement independent wheel contact, suspension and tyre-force simulation.
-3. Add a proper racing-line AI, rival vehicles, track selection and progression.
-4. Expand vehicle and environment variety, audio layers and mobile performance profiling.
+## Build stages
+- **Stage 1 — Desk Circuit:** initial circuit, checkpoints, lap timing and finish state.
+- **Stage 2A — Collision foundation (in progress):** visible inner/outer guard rails, static segment and circular obstacle collision response, impact telemetry and regression tests. The chassis still uses a conservative circular footprint; detailed oriented-body and prop-specific collision shapes are future work.
+- **Stage 2B — Chassis and suspension:** independent wheel travel, suspension forces, body roll, weight transfer and landing response.
+- **Stage 2C — Tyres and surfaces:** load-sensitive grip, slip ratio, surface materials and controlled drift recovery.
+- **Stage 2D — Validation and performance:** frame-rate stress tests, mobile profiling and expanded regression coverage.
+- **Later:** racing-line AI, rival vehicles, track selection, progression, vehicle variety and richer audio.
