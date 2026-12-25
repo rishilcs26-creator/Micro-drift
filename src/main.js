@@ -81,7 +81,9 @@ function updateHud(){
   $('boostFill').style.width=state.charge+'%';
   $('throttleZone').classList.toggle('pressed',state.gas);
   const debug=$('driveDebug');
-  if(debug) debug.textContent='ENGINE '+(state.started?'RUNNING':'OFF')+'  ·  THROTTLE '+(state.gas?'ON':'OFF')+'  ·  MOTION '+state.speed.toFixed(1);\n  const hint=$('driveHint');if(hint)hint.textContent=state.boost?'WIND-UP BOOST ACTIVE':state.drift?'DRIFTING · CHARGING BOOST':'STEER HARD TO DRIFT · BOOST AUTO-RELEASE';
+  if(debug) debug.textContent='ENGINE '+(state.started?'RUNNING':'OFF')+'  ·  THROTTLE '+(state.gas?'ON':'OFF')+'  ·  MOTION '+state.speed.toFixed(1);
+  const race=$('raceStats');if(race)race.textContent='STAGE 01  ·  LAP '+Math.min(state.lap,3)+'/3  ·  '+formatTime(state.raceTime);
+  const hint=$('driveHint');if(hint)hint.textContent=state.boost?'WIND-UP BOOST ACTIVE':state.drift?'DRIFTING · CHARGING BOOST':'STEER HARD TO DRIFT · BOOST AUTO-RELEASE';
 }
 function startGame(){
   if(!renderer){$('error').textContent='3D ENGINE IS NOT READY — '+($('error').textContent||'Please reload the page.');$('error').classList.remove('hidden');return;}
@@ -132,6 +134,7 @@ function frame(){
   const dt=Math.min(clock.getDelta(),.04);
   if(state.started){
     const steer=state.steer;
+    if(state.gas&&state.charge>=99)state.boost=true;
     const acceleration=state.boost&&state.charge>0?20:state.gas?12:0;
     state.speed += acceleration*dt;
     state.speed *= Math.pow((state.gas||state.boost) ? .995 : .91,dt*60);
@@ -144,8 +147,8 @@ function frame(){
     car.position.x=THREE.MathUtils.clamp(car.position.x,-7.1,7.1);
     car.position.z=THREE.MathUtils.clamp(car.position.z,-8.2,8.2);
     updateRace();
-    if(state.drift&&Math.abs(steer)>0&&Math.abs(state.speed)>2)state.charge=Math.min(100,state.charge+20*dt);
-    if(state.boost&&state.charge>0)state.charge=Math.max(0,state.charge-28*dt);
+    if(state.drift&&Math.abs(steer)>0&&Math.abs(state.speed)>2)state.charge=Math.min(100,state.charge+24*dt);
+    if(state.boost&&state.charge>0){state.charge=Math.max(0,state.charge-38*dt);if(state.charge<=0)state.boost=false;}
     wheels.forEach(w=>w.rotation.x-=state.speed*dt*2.5);
     updateHud();
   }
