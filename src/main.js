@@ -103,16 +103,14 @@ function updatePhysics(dt){
  const topSpeed=state.boost?18:13;
  let nextForward=forwardSpeed;
  if(state.gas)nextForward=Math.min(topSpeed,forwardSpeed+(tune==="engine"?19:16)*dt);
- else nextForward=forwardSpeed*Math.max(0,1-(onGround?.48:.08)*dt);
- const lateralGrip=state.drift?.985:(tune==="grip"?.82:.88);
+ else nextForward=forwardSpeed*Math.max(0,1-(onGround ? .48 : .08)*dt);
+ const lateralGrip=state.drift ? .985 : (tune==="grip" ? .82 : .88);
  const nextLateral=lateral*lateralGrip;
- if(state.gas||Math.abs(lateral-nextLateral)>.0001){
-  carBody.setLinvel({
-   x:forward.x*nextForward+right.x*nextLateral,
-   y:velocity.y,
-   z:forward.z*nextForward+right.z*nextLateral
-  },true);
- }
+ carBody.setLinvel({
+  x:forward.x*nextForward+right.x*nextLateral,
+  y:velocity.y,
+  z:forward.z*nextForward+right.z*nextLateral
+ },true);
  if(Math.abs(nextForward)>.5&&steer!==0){
   carBody.applyTorqueImpulse({x:0,y:steer*(state.drift?2.45:1.55)*clamp(Math.abs(nextForward)/5,.25,1.4)*dt,z:0},true);
  }
