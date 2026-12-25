@@ -1,8 +1,7 @@
 name: Deploy Micro-drift to GitHub Pages
 
 on:
-  push:
-    branches: [main]
+  # Legacy workflow kept manual-only; static.yml is the sole automatic deployer.
   workflow_dispatch:
 
 permissions:
@@ -12,7 +11,7 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   deploy:
