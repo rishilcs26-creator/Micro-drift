@@ -149,8 +149,6 @@ function frame(){
     longitudinal+=engineForce*dt;
     longitudinal*=Math.pow(state.brake?.90:.996,dt*60);
     longitudinal=Math.max(0,Math.min(longitudinal,state.boost?19:13));
-    const grip=state.drift?.965:.78;
-    lateral*=Math.pow(grip,dt*60);
     state.speed=longitudinal;
     state.drift=Math.abs(steer)>.62&&longitudinal>4&&!state.brake;
     const steeringAuthority=THREE.MathUtils.clamp(longitudinal/5,0,1);
@@ -159,8 +157,12 @@ function frame(){
     car.rotation.y=state.yaw;
     const newForward=new THREE.Vector3(Math.sin(state.yaw),0,Math.cos(state.yaw));
     const newRight=new THREE.Vector3(Math.cos(state.yaw),0,-Math.sin(state.yaw));
-    // A little lateral velocity survives in a drift; normal grip pulls the car back onto its line.
-    velocity.copy(newForward).multiplyScalar(longitudinal).addScaledVector(newRight,lateral);
+    // Resolve velocity against the rotated chassis, then let tyre grip scrub away side-slip.
+    const newLongitudinal=velocity.dot(newForward);
+    let newLateral=velocity.dot(newRight);
+    const grip=state.drift ? .965 : .78;
+    newLateral*=Math.pow(grip,dt*60);
+    velocity.copy(newForward).multiplyScalar(newLongitudinal).addScaledVector(newRight,newLateral);
     car.position.addScaledVector(velocity,dt);
     const hitX=Math.abs(car.position.x)>7.1,hitZ=Math.abs(car.position.z)>8.2;
     if(hitX){car.position.x=Math.sign(car.position.x)*7.1;velocity.x*=-.24;state.speed*=.72;}
