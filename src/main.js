@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 const $ = id => document.getElementById(id);
 const canvas = $('world');
-const state = { started:false, gas:false, left:false, right:false, drift:false, boost:false, speed:0, yaw:0, charge:0, sound:true };
+const state = { started:false, gas:false, left:false, right:false, drift:false, boost:false, speed:0, yaw:0, charge:0, sound:true, lap:1, checkpoint:0, raceTime:0, finished:false };
 let scene, camera, renderer, car, wheels=[], clock, lastTime=0;
 const mat = (color, roughness=.7, metalness=0) => new THREE.MeshStandardMaterial({color,roughness,metalness});
 function addBox(parent, w,h,d, material, x,y,z, rx=0, ry=0, rz=0) {
@@ -53,12 +53,12 @@ function buildWorld() {
   addBox(scene,4,.62,5,book,-11,-.05,-8,0,-.12,0); addBox(scene,4.1,.12,5.1,edge,-11,.32,-8,0,-.12,0);
   addBox(scene,7,.09,.22,brass,10,-.05,5.8,0,0,.02);
   for(let i=0;i<5;i++) addBox(scene,.22,.8,.14,edge,-3.2+i*.8,.35,-2.2+(i%2)*.35,0,0,(i%2?-.08:.08));
-  const ramp=addBox(scene,2.6,.42,2.2,book,0,.08,-7.5,-.18,0,0);
+  // Stage 01 route markers and a clearly visible start/finish stripe.\n  const gateMat=mat(0xd8c29b,.45,.25), gateDark=mat(0x29231d,.72);\n  const gate=(x,z)=>{addBox(scene,.12,1.05,.12,gateDark,x,.48,z);addBox(scene,.12,1.05,.12,gateDark,x+1.65,.48,z);addBox(scene,1.8,.12,.12,gateMat,x+.825,1.02,z);};\n  gate(-.9,6.35); gate(3.75,-.8); gate(-.9,-6.35); gate(-5.45,-.8);\n  for(let i=0;i<12;i++) addBox(scene,.22,.025,.55,i%2?blackWhite():edge,-1.32+i*.24,-.015,3.72);\n  const ramp=addBox(scene,2.6,.42,2.2,book,0,.08,-7.5,-.18,0,0);
   const pencil=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,8,12),book); pencil.rotation.z=Math.PI/2; pencil.position.set(12,.05,-7); scene.add(pencil);
   car=makeCar(); car.position.set(0,.08,3.5); scene.add(car);
   camera.position.set(0,5,11); camera.lookAt(0,0,0);
 }
-function resetCar(){car.position.set(0,.08,3.5);car.rotation.set(0,0,0);state.speed=0;state.yaw=0;state.charge=0;state.gas=false;updateHud();}
+function resetCar(){car.position.set(0,.08,3.5);car.rotation.set(0,0,0);state.speed=0;state.yaw=0;state.charge=0;state.gas=false;updateHud();}\nfunction formatTime(seconds){const m=Math.floor(seconds/60),ss=Math.floor(seconds%60),cs=Math.floor((seconds%1)*100);return String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0')+'.'+String(cs).padStart(2,'0');}\nconst routeCheckpoints=[new THREE.Vector3(0,0,6.1),new THREE.Vector3(4.6,0,0),new THREE.Vector3(0,0,-5.2),new THREE.Vector3(-4.6,0,0)];\nfunction updateRace(){\n  if(state.finished)return;\n  const target=routeCheckpoints[state.checkpoint];\n  if(target && car.position.distanceTo(target)<1.65){state.checkpoint++;beep(620);}\n  if(state.checkpoint>=4 && car.position.distanceTo(new THREE.Vector3(0,0,3.5))<1.55){\n    state.lap++;state.checkpoint=0;beep(760);\n    if(state.lap>3){state.finished=true;state.started=false;$('finishTitle').textContent='STAGE COMPLETE';$('finishTime').textContent='TIME  '+formatTime(state.raceTime);$('finishPanel').classList.remove('hidden');}\n  }\n}\nfunction blackWhite(){return mat(0x171512,.8);}
 function updateHud(){
   $('speed').textContent=String(Math.round(Math.abs(state.speed)*7)).padStart(3,'0');
   $('boostFill').style.width=state.charge+'%';
@@ -79,7 +79,7 @@ function bind(){
   $('startBtn').addEventListener('click',startGame);
   $('pauseBtn').addEventListener('click',togglePause);
   $('resumeBtn').addEventListener('click',resume);
-  $('restartBtn').addEventListener('click',()=>{resetCar();resume();});
+  $('restartBtn').addEventListener('click',()=>{resetCar();resume();});\n  $('stageAgainBtn').addEventListener('click',()=>{state.lap=1;state.checkpoint=0;state.raceTime=0;state.finished=false;$('finishPanel').classList.add('hidden');resetCar();state.started=true;});
   $('soundBtn').addEventListener('click',()=>{state.sound=!state.sound;$('soundBtn').textContent=state.sound?'♫':'×';});
   const mapping={gas:'gas',left:'left',right:'right',drift:'drift',boost:'boost'};
   document.querySelectorAll('[data-control]').forEach(btn=>{
@@ -109,7 +109,7 @@ function frame(){
     car.position.addScaledVector(forward,state.speed*dt);
     // soft track boundaries and desk recovery
     car.position.x=THREE.MathUtils.clamp(car.position.x,-7.1,7.1);
-    car.position.z=THREE.MathUtils.clamp(car.position.z,-8.2,8.2);
+    car.position.z=THREE.MathUtils.clamp(car.position.z,-8.2,8.2);\n    updateRace();
     if(state.drift&&Math.abs(steer)>0&&Math.abs(state.speed)>2)state.charge=Math.min(100,state.charge+20*dt);
     if(state.boost&&state.charge>0)state.charge=Math.max(0,state.charge-28*dt);
     wheels.forEach(w=>w.rotation.x-=state.speed*dt*2.5);
