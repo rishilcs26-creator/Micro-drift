@@ -42,3 +42,5 @@
 @media(orientation:landscape) and (max-height:500px){.menu{max-width:520px;left:6vw}.map-picker{margin:10px 0 5px}.map-card{min-height:58px;padding:6px 8px}.map-card strong{font-size:11px}.selected-map{margin:4px 0!important}.selected-map span{font-size:9px}}
 
 @media(max-width:760px){.menu{left:5vw;right:5vw;max-width:none}.map-picker{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.map-card{min-height:54px;padding:5px}.map-card strong{font-size:10px}.map-card small{font-size:6px;letter-spacing:0}}
+
+.map-picker{grid-template-columns:repeat(4,minmax(0,1fr));max-height:230px;overflow-y:auto;overscroll-behavior:contain;padding:2px}.map-card{min-height:54px}.map-card strong{font-size:10px;line-height:1.08}.map-card small{font-size:7px}@media(max-width:760px){.map-picker{grid-template-columns:repeat(3,minmax(0,1fr));max-height:190px}.map-card{min-height:48px;padding:5px}.map-card strong{font-size:9px}}
