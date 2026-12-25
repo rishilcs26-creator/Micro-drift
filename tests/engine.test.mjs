@@ -122,3 +122,12 @@ test('boost request remains separate from boost activation feedback',async()=>{
   assert.match(main,/state\.boostActive=sim\.boostActive/);
   assert.doesNotMatch(main,/state\.boost=sim\.boostActive/);
 });
+
+
+test('full throttle launches from the actual desk-circuit start position',()=>{
+  const e=new MacroDriftEngine();
+  let s=e.reset({x:0,z:3.5,yaw:0});
+  for(let i=0;i<60;i++)s=e.step(1/60,{throttle:1},{minX:-7.1,maxX:7.1,minZ:-8.2,maxZ:8.2});
+  assert.ok(s.speed>1,'car must move from the starting grid within one second');
+  assert.ok(s.z>3.5,'car must advance down the track');
+});
