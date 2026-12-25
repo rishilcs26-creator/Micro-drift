@@ -600,9 +600,10 @@ test('gesture cancellation clears only the matching left or right input pointer'
  assert.match(main,/if\(pointer\.side==='left'\)\{leftGesture=\{throttle:0,brake:0,reverse:false,drift:0\}/);
  assert.match(main,/if\(!e\|\|e\.pointerId===undefined\|\|!gesturePointers\.has\(e\.pointerId\)\)return/);
 });
-test('QA launcher only inserts before a node owned by its topbar',async()=>{
+test('QA launch controls are not injected into the player top bar',async()=>{
  const bot=await readFile(new URL('../src/simBot.js',import.meta.url),'utf8');
- assert.ok(bot.includes('if(anchor?.parentNode===top)top.insertBefore(w,anchor);else top.appendChild(w);'));
+ assert.ok(!bot.includes("w.append(button('AUTO QA'"));
+ assert.ok(bot.includes('QA is launched only through the explicit ?qa=1 developer URL'));
 });
 test('reverse watchdog checks actual engine snapshot input and backward response',async()=>{
  const bot=await readFile(new URL('../src/simBot.js',import.meta.url),'utf8');
@@ -796,9 +797,9 @@ test('collision feedback reacts only to new impacts and decays without timers',a
 
 test('domino obstacle chains are not spawned on playable routes',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- assert.match(main,/sceneryPlacement=false/);
- assert.doesNotMatch(main,/buildDominoChain\\(\\);/);
- assert.match(main,/function sceneryOverlapsDriveLine\\(x,z,w,d\\)/);
+ assert.ok(main.includes('sceneryPlacement=false'));
+ assert.ok(!main.includes('buildDominoChain();'));
+ assert.ok(main.includes('function sceneryOverlapsDriveLine(x,z,w,d)'));
 });
 
 test('camera uses immersive full-scale chase framing with speed-responsive perspective',async()=>{
