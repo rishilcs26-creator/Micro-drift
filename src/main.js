@@ -15,6 +15,7 @@ import { AdaptiveCinematicCamera } from './adaptiveCinematicCamera.js?v=collisio
 import { AdaptiveActionCamera } from './adaptiveActionCamera.js?v=collision-camera-2';
 import { loadPlayerPreferences, savePlayerPreferences } from './playerPreferences.js?v=player-prefs-1';
 import { StuntJumpController } from './stuntSystem.js?v=stunt-jump-1';
+import { createTrackSurfaceDetails } from './trackSurfaceSystem.js?v=surface-wear-1';
 
 const $ = id => document.getElementById(id);
 const playerPreferences=loadPlayerPreferences();
@@ -678,6 +679,27 @@ function buildWorld() {
     }
   }
   for(const barrier of trackData.rails)addBox(scene,barrier.width,.22,barrier.length,rail,barrier.x,.055,barrier.z,0,barrier.yaw,0);
+  // Stage 5: static tyre scuffs and chipped road-edge finish, batched by material.
+  // These visual-only marks never enter vehicle collision or surface-grip systems.
+  const surfaceDetails=createTrackSurfaceDetails(map);
+  const makeWearBatch=(name,items,material)=>{
+    if(!items.length)return;
+    const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),material,items.length);
+    mesh.name=name;mesh.receiveShadow=false;mesh.castShadow=false;
+    const transform=new THREE.Object3D();
+    items.forEach((item,index)=>{
+      transform.position.set(item.x,-.028+index*.0000001,item.z);
+      transform.rotation.set(0,item.yaw,0);
+      transform.scale.set(item.width,.003,item.length);
+      transform.updateMatrix();mesh.setMatrixAt(index,transform.matrix);
+    });
+    mesh.instanceMatrix.needsUpdate=true;scene.add(mesh);
+  };
+  makeWearBatch('visual-tyre-scuffs',surfaceDetails.scuffs,
+    new THREE.MeshStandardMaterial({color:map.id==='mechanic'?0x111719:0x242321,roughness:.99,transparent:true,opacity:.25,depthWrite:false}));
+  makeWearBatch('visual-road-edge-chips',surfaceDetails.edgeChips,
+    new THREE.MeshStandardMaterial({color:map.accent,roughness:.88,metalness:.04,transparent:true,opacity:.42,depthWrite:false}));
+
   // Material discs are both visible PBR surface patches and share the same
   // surfaceType tags consumed by the unified vehicle friction table.
   const surfaceLooks={

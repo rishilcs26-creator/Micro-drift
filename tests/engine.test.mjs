@@ -1522,3 +1522,16 @@ test('stunt jump triggers only at speed, follows a smooth arc and respects coold
  assert.ok(maxHeight>1.4&&maxHeight<=1.51);for(let i=0;i<40;i++)state=jump.step(1/60,{x:0,z:0,speed:8,yaw:0,ramp});assert.equal(state.airborne,false);
  state=jump.step(1/60,{x:0,z:0,speed:8,yaw:0,ramp});assert.equal(state.launches,1,'cooldown prevents immediate relaunch');
 });
+
+test('track surface wear is deterministic, stays on the road and remains visual-only',async()=>{
+ const [{MAPS},{createTrackSurfaceDetails,validateTrackSurfaceDetails}]=await Promise.all([import('../src/maps.js'),import('../src/trackSurfaceSystem.js')]);
+ for(const map of Object.values(MAPS)){
+  const first=createTrackSurfaceDetails(map),second=createTrackSurfaceDetails(map);
+  assert.deepEqual(first,second,map.id+' wear layout must be deterministic');
+  assert.ok(first.scuffs.length>=8,map.id+' should receive tyre-wear marks');
+  assert.ok(first.edgeChips.length>0,map.id+' should receive edge wear');
+  assert.ok(validateTrackSurfaceDetails(map,first),map.id+' surface detail must remain within road bounds');
+ }
+ const source=await readFile(new URL('../src/trackSurfaceSystem.js',import.meta.url),'utf8');
+ assert.doesNotMatch(source,/collider|friction|grip\s*=/i);
+});
