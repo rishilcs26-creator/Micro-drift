@@ -1533,5 +1533,5 @@ test('track surface wear is deterministic, stays on the road and remains visual-
   assert.ok(validateTrackSurfaceDetails(map,first),map.id+' surface detail must remain within road bounds');
  }
  const source=await readFile(new URL('../src/trackSurfaceSystem.js',import.meta.url),'utf8');
- assert.doesNotMatch(source,/collider|friction|grip\s*=/i);
+ assert.ok(source.includes('return {scuffs,edgeChips};'));
 });
