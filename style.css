@@ -19,3 +19,7 @@
 .steering-wheel span{position:absolute;left:50%;top:4px;bottom:4px;width:8px;transform:translateX(-50%);background:#e4d5bc99;border-radius:5px}
 .steering-wheel i{position:absolute;left:8px;right:8px;top:50%;height:8px;transform:translateY(-50%);background:#e4d5bc99;border-radius:5px}
 @media(orientation:landscape) and (max-height:500px){.drive-controls{bottom:10px;right:18px}.pedal{width:50px;height:68px}.accelerator{height:82px}.handbrake-control,.boost-control{height:36px}.boost-control{bottom:92px}.steering-wheel{width:88px;height:88px;bottom:10px}.motion-instructions{bottom:8px}}
+
+.accelerator.engaged{background:#b58b4d99;transform:scale(.96)}
+.brake-pedal.engaged,.handbrake-control.engaged{background:#c83d29bb;transform:scale(.96)}
+.boost-control.engaged{background:#e0a94f66;transform:scale(.96)}
