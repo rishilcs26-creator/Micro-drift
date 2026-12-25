@@ -49,7 +49,11 @@ export function createSimBot(a={}){
  beforeStep(dt){if(this.active){this.frames++;if(dt>.042)this.slowFrames=(this.slowFrames||0)+1;}},
  afterStep(sim){
  if(!sim)return;
- const now=performance.now(),s=safe(getState,{})||{},speed=Math.abs(Number(sim.speed)||0),throttle=Number(s.throttle)||0,braking=!!(s.brake||s.handbrake);
+ const now=performance.now();
+ if(!this.watchdog.restartListener){this.watchdog.restartListener=true;window.addEventListener('macrodrift:restart',()=>{this.watchdog.restartAuditUntil=performance.now()+1200;this.watchdog.lastObservedRaceTime=0;this.watchdog.lastObservedCollisions=0;});}
+ const s=safe(getState,{})||{};
+ if(this.watchdog.restartAuditUntil>now&&(s.lap!==1||s.checkpoint!==0||s.raceTime!==0||s.finished||Math.abs(Number(sim.speed)||0)>.05))this.reportBug({code:'LIVE_RESTART_STATE_INVALID',severity:'CRITICAL',file:'src/main.js',title:'Restart did not restore a clean race state',expected:'Lap 1, checkpoint 0, timer 0, unfinished and stationary',actual:`lap=${s.lap} checkpoint=${s.checkpoint} time=${s.raceTime} finished=${!!s.finished} speed=${round(Number(sim.speed)||0)}`,fixHint:'Reset race progression, finish state, player physics and controls together.'});
+ const speed=Math.abs(Number(sim.speed)||0),throttle=Number(s.throttle)||0,braking=!!(s.brake||s.handbrake);
  if(this.active)this.record(sim);
  // Passive gameplay watchdog: observes only; it never writes player inputs or moves the car.
  if(s.started){
@@ -85,7 +89,7 @@ export function createSimBot(a={}){
   const collisions=Number(sim.collisionCount)||0;if(collisions<this.watchdog.lastObservedCollisions)this.reportBug({code:'LIVE_COLLISION_COUNT_REGRESSED',severity:'MEDIUM',file:'src/engine.js',title:'Collision count unexpectedly decreased during a run',expected:'Collision count stays monotonic until engine reset',actual:`${this.watchdog.lastObservedCollisions} → ${collisions}`,fixHint:'Keep collision telemetry stable across simulation steps.'});this.watchdog.lastObservedCollisions=collisions;
   if(Number(sim.boostCharge)<-.01||Number(sim.boostCharge)>100.01)this.reportBug({code:'LIVE_BOOST_CHARGE_RANGE',severity:'HIGH',file:'src/engine.js',title:'Boost charge escaped its valid range',expected:'0–100%',actual:String(sim.boostCharge),fixHint:'Clamp boost charge during drain and recharge.'});
   if(!Number.isFinite(Number(sim.collisionCount))||!Number.isFinite(Number(sim.impactSpeed)))this.reportBug({code:'LIVE_COLLISION_TELEMETRY_INVALID',severity:'CRITICAL',file:'src/engine.js',title:'Collision telemetry became non-finite',expected:'Finite collision count and impact speed',actual:`count=${sim.collisionCount} impact=${sim.impactSpeed}`,fixHint:'Sanitize collision resolution and impact telemetry.'});
- }else{this.watchdog.lowSpeedSince=0;this.watchdog.lastRaceCheckAt=0;this.watchdog.lastRaceTime=Number(s.raceTime)||0;this.watchdog.lastObservedRaceTime=Number(s.raceTime)||0;this.watchdog.lastObservedCollisions=0;this.watchdog.reverseSince=0;this.watchdog.steerSince=0;this.watchdog.brakeSince=0;this.watchdog.boostSince=0;}
+ }else{this.watchdog.lowSpeedSince=0;this.watchdog.lastRaceCheckAt=0;this.watchdog.lastRaceTime=Number(s.raceTime)||0;this.watchdog.lastObservedRaceTime=Number(s.raceTime)||0;this.watchdog.lastObservedCollisions=0;this.watchdog.restartAuditUntil=0;this.watchdog.reverseSince=0;this.watchdog.steerSince=0;this.watchdog.brakeSince=0;this.watchdog.boostSince=0;}
  if(now-this.watchdog.lastHudAuditAt>1800){
   this.watchdog.lastHudAuditAt=now;
   const hudSpeed=parseInt(document.getElementById('speed')?.textContent||'',10);
