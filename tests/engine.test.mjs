@@ -480,3 +480,23 @@ test('living QA passively monitors boost, collision telemetry and race progress'
 
 
 test('living QA validates explicit restart state without taking control',async()=>{const bot=await readFile(new URL('../src/simBot.js',import.meta.url),'utf8');const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(bot,/LIVE_RESTART_STATE_INVALID/);assert.match(bot,/macrodrift:restart/);assert.match(main,/new CustomEvent\('macrodrift:restart'\)/);});
+
+
+test('reverse button supplies reverse throttle by itself and releases cleanly',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/touchHeld\.reverse\?\.65:0/);
+ assert.match(main,/hold\('reverseBtn','reverse',true,false\)/);
+ assert.match(main,/state\.reverse=Boolean\(touchHeld\.reverse\|\|keys\.has\('r'\)\)/);
+ const e=new MacroDriftEngine();let s;
+ for(let i=0;i<180;i++)s=e.step(1/60,{throttle:.65,reverse:true});
+ assert.ok(s.vx>0,'reverse should move opposite the start heading');
+});
+
+test('pointer capture failures are contained and independent pointer release preserves throttle',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/const capturePointer=\(element,pointerId\)=>\{try\{/);
+ assert.match(main,/capturePointer\(accelerator,e\.pointerId\)/);
+ assert.match(main,/addEventListener\('pointerup',releaseThrottle\)/);
+ assert.match(main,/if\(throttlePointer===null\|\|\(e&&e\.pointerId!==throttlePointer\)\)return/);
+ assert.match(main,/state\.throttle=Math\.max\(touchHeld\.throttle/);
+});
