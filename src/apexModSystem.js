@@ -88,7 +88,7 @@ export class ApexModSystem{
     const camberPenalty=Math.max(0,Math.abs(state.frontCamber)-3)*.018+Math.max(0,Math.abs(state.rearCamber)-3)*.02;
     const grip=clamp(this.car.grip+(parts.tires.grip||0)+(parts.wheels.grip||0)+(parts.suspension.grip||0)-camberPenalty,.72,1.42);
     const brake=parts.brakes.brake||1;
-    const speedFactor=clamp(this.car.topSpeed+(parts.tires.speed||0)+Math.min(.045,(aero-1)*.035),.82,1.16);
+    const speedFactor=clamp(this.car.topSpeed+(parts.tires.speed||0)+clamp((1-aero)*.018,-.018,.012),.82,1.16);
     const powerToMass=power/massKg;
     const zeroTo60=(2.85+Math.max(0,1.35-powerToMass)*2.2)/clamp(grip,.82,1.3);
     const handlingScore=Math.round(clamp(72+(grip-1)*72+(aero-1)*28-(camberPenalty*85)+(brake-1)*35-Math.max(0,massKg-1.18)*35,35,99));
@@ -99,7 +99,7 @@ export class ApexModSystem{
   getEngineConfig(result=this.lastResult){
     if(!result)result=this.validateAndOptimise(this.defaultBuild());
     const {stats}=result;
-    return {mass:clamp(this.car.mass, .82,1.35),peakTorque:.155*stats.torqueIndex,maxSpeed:18.5*stats.topSpeedFactor,maxLateralGrip:1.35*stats.grip,brakeForce:27*stats.brake,aeroDrag:.018/clamp(stats.aeroIndex,.82,1.35)};
+    return {mass:clamp(stats.massKg,.82,1.35),peakTorque:.155*stats.torqueIndex,maxSpeed:18.5*stats.topSpeedFactor,maxLateralGrip:1.35*clamp(stats.grip+(stats.aeroIndex-1)*.025,.72,1.42),brakeForce:27*stats.brake,aeroDrag:.018*clamp(1+(stats.aeroIndex-1)*.16,.9,1.12)};
   }
   getPartOptions(category){
     if(!PART_CATALOG[category])return [];
