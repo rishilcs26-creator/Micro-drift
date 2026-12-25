@@ -8,6 +8,7 @@ const expDamp=(value,rate,dt)=>value*Math.exp(-rate*dt);
 export const ENGINE_CONFIG=Object.freeze({
   mass:1.15, wheelRadius:.28, wheelbase:1.35, maxSteerAngle:.48,
   collisionRadius:.68, wallRestitution:.16, collisionFriction:.86,
+  suspensionTravel:.16, suspensionSpringRate:42, suspensionDamping:5.2,
   finalDrive:7.2, drivetrainEfficiency:.82,
   gearRatios:Object.freeze([3.1,2.05,1.48,1.12,.88]),
   idleRpm:1050, redlineRpm:6800, upshiftRpm:6250, downshiftRpm:2250,
@@ -32,7 +33,16 @@ export class MacroDriftEngine {
     this.wheelRpm=0; this.clutchSlip=1; this.shiftTimer=0; this.lastShift=0;
     this.engineTemperature=0; this.distance=0;
     this.collisionCount=0; this.impactSpeed=0; this.lastImpact=0;
+    // Wheel order: rear-left, front-left, rear-right, front-right.
+    this.suspension=this.#makeSuspension(); this.bodyPitch=0; this.bodyRoll=0;
     return this.snapshot();
+  }
+
+  #makeSuspension() {
+    return Array.from({length:4},(_,i)=>({
+      travel:this.config.suspensionTravel*.42, velocity:0, load:1,
+      front:i%2===1, right:i>=2
+    }));
   }
 
   torqueAt(rpm) {
@@ -108,6 +118,7 @@ export class MacroDriftEngine {
     const braking=Math.min(Math.abs(longitudinal)/Math.max(dt,.0001),c.brakeForce*this.brake);
     let acceleration=(driveForce+launchAssist-drag-rolling)/c.mass;
     if(this.brake>0)acceleration-=Math.sign(longitudinal)*braking/c.mass;
+    const longitudinalAcceleration=acceleration;
     longitudinal+=acceleration*dt;
     if(longitudinal<0)longitudinal=0;
     longitudinal=Math.min(longitudinal,c.maxSpeed);
@@ -179,6 +190,26 @@ export class MacroDriftEngine {
     if(this.drifting&&Math.abs(this.steer)>.2&&this.speed>2)this.boostCharge=clamp(this.boostCharge+c.boostChargeRate*dt,0,100);
     if(this.boostActive){this.boostCharge=clamp(this.boostCharge-c.boostDurationDrain*dt,0,100);if(this.boostCharge<=0)this.boostActive=false;}
     this.distance+=this.speed*dt;
+    // 2B: four independent spring-damper units respond to pitch and lateral load transfer.
+    const lateralAcceleration=yawRate*longitudinal;
+    const staticTravel=c.suspensionTravel*.42;
+    let frontTravel=0,rearTravel=0,leftTravel=0,rightTravel=0;
+    for(const wheel of this.suspension){
+      const axleTarget=staticTravel-longitudinalAcceleration*(wheel.front?1:-1)*.0032;
+      const sideTarget=lateralAcceleration*(wheel.right?1:-1)*.0022;
+      const target=clamp(axleTarget+sideTarget,c.suspensionTravel*.12,c.suspensionTravel*.88);
+      const springAcceleration=(target-wheel.travel)*c.suspensionSpringRate-wheel.velocity*c.suspensionDamping;
+      wheel.velocity=clamp(wheel.velocity+springAcceleration*dt,-2.8,2.8);
+      wheel.travel=clamp(wheel.travel+wheel.velocity*dt,c.suspensionTravel*.08,c.suspensionTravel*.92);
+      wheel.load=clamp(1+(staticTravel-wheel.travel)/Math.max(.01,staticTravel)*.42,.15,2.4);
+      if(wheel.front)frontTravel+=wheel.travel;else rearTravel+=wheel.travel;
+      if(wheel.right)rightTravel+=wheel.travel;else leftTravel+=wheel.travel;
+    }
+    frontTravel/=2;rearTravel/=2;leftTravel/=2;rightTravel/=2;
+    const pitchTarget=clamp((rearTravel-frontTravel)*.8,-.16,.16);
+    const rollTarget=clamp((leftTravel-rightTravel)*.8,-.16,.16);
+    this.bodyPitch+=(pitchTarget-this.bodyPitch)*(1-Math.exp(-7*dt));
+    this.bodyRoll+=(rollTarget-this.bodyRoll)*(1-Math.exp(-7*dt));
     this.engineTemperature=clamp(this.engineTemperature+this.engineLoad*.012*dt-this.engineTemperature*.025*dt,0,1);
   }
   snapshot() {
@@ -191,7 +222,9 @@ export class MacroDriftEngine {
       boostActive:this.boostActive,engineLoad:this.engineLoad,
       wheelRpm:this.wheelRpm,clutchSlip:this.clutchSlip,engineTemperature:this.engineTemperature,
       distance:this.distance,lastShift:this.lastShift,
-      collisionCount:this.collisionCount,impactSpeed:this.impactSpeed,lastImpact:this.lastImpact
+      collisionCount:this.collisionCount,impactSpeed:this.impactSpeed,lastImpact:this.lastImpact,
+      bodyPitch:this.bodyPitch,bodyRoll:this.bodyRoll,
+      suspension:this.suspension.map(w=>Object.freeze({travel:w.travel,velocity:w.velocity,load:w.load,front:w.front,right:w.right}))
     };
     for(const [key,value] of Object.entries(values))
       if(typeof value==="number"&&!Number.isFinite(value))throw new Error("Engine produced non-finite "+key);
