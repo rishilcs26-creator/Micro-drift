@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#171512">
 <title>MACRO DRIFT — Desk Rally</title>
-<link rel="stylesheet" href="./style.css?v=garage-mod-39">
+<link rel="stylesheet" href="./style.css?v=live-car-switcher-40">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head>
 <body>
@@ -36,7 +36,17 @@
 <div class="mod-stats"><div><small>POWER INDEX</small><b id="modPower">1.00</b></div><div><small>GRIP</small><b id="modGrip">1.00</b></div><div><small>WEIGHT</small><b id="modMass">1.150 kg</b></div><div><small>AERO</small><b id="modAero">1.00</b></div><div><small>0–60 EST.</small><b id="modZero">3.00 s</b></div><div><small>HANDLING</small><b id="modHandling">75/99</b></div></div>
 <p id="modWarnings" class="mod-warning" aria-live="polite">BUILD CHECK PASSED</p><p id="modAutoFix" class="mod-fix">NO AUTOMATIC CHANGES REQUIRED</p>
 </details></div><div class="map-picker" aria-label="Select race map"><button class="map-card selected" data-map="desk" aria-pressed="true"><b>01</b><strong>DESK CIRCUIT</strong><small>GRAND PRIX</small></button><button class="map-card" data-map="pencil" aria-pressed="false"><b>02</b><strong>PENCIL RUN</strong><small>HIGH SPEED</small></button><button class="map-card" data-map="domino" aria-pressed="false"><b>03</b><strong>DOMINO SWITCHBACK</strong><small>TECHNICAL</small></button><button class="map-card" data-map="watch" aria-pressed="false"><b>04</b><strong>WATCHMAKER'S BENCH</strong><small>CLOCKWORK NIGHT</small></button><button class="map-card" data-map="painter" aria-pressed="false"><b>05</b><strong>PAINTER'S STUDIO</strong><small>WET PAINT</small></button><button class="map-card" data-map="vinyl" aria-pressed="false"><b>06</b><strong>VINYL & CASSETTE</strong><small>SUNSET HI-FI</small></button><button class="map-card" data-map="carpenter" aria-pressed="false"><b>07</b><strong>CARPENTER'S BENCH</strong><small>SAWDUST RALLY</small></button><button class="map-card" data-map="scholar" aria-pressed="false"><b>08</b><strong>SCHOLAR'S STUDY</strong><small>WALNUT DESK</small></button><button class="map-card" data-map="mechanic" aria-pressed="false"><b>09</b><strong>MECHANIC'S BENCH</strong><small>GARAGE GRIP</small></button><button class="map-card" data-map="breakfast" aria-pressed="false"><b>10</b><strong>MORNING RUSH</strong><small>BREAKFAST TABLE</small></button><button class="map-card" data-map="attic" aria-pressed="false"><b>11</b><strong>ATTIC CIRCUIT</strong><small>PLAYROOM STUNTS</small></button></div><p class="selected-map"><strong id="selectedMapName">Desk Circuit</strong><span id="selectedMapDescription">The original desk loop with room to learn the car.</span></p></div><small>LANDSCAPE MODE · TILT STEERING · DRIVER CONTROLLED</small></section>
-<section id="hud" class="hud hidden"><div id="raceCountdown" class="race-countdown hidden" aria-live="assertive">3</div><canvas id="trackMap" class="track-map" width="240" height="240" aria-label="Live track radar showing the course, player, rival and next checkpoint"></canvas><div class="speed"><small>SPEED</small><small id="raceStats">STAGE 01 · LAP 1/3 · 00:00.00</small><strong id="speed">000</strong><i>KM/H</i><small id="driveDebug">DRIVER CONTROL · MANUAL THROTTLE</small></div><div class="boost"><small>WIND-UP CHARGE</small><div><span id="boostFill"></span></div></div><button id="pauseBtn" class="pause">Ⅱ</button>
+<section id="hud" class="hud hidden">
+<div class="live-car-switcher" role="group" aria-label="Switch active car">
+  <small>ACTIVE BUILD</small>
+  <div class="live-car-options">
+    <button type="button" class="live-car-btn active" data-live-car="timeAttack" aria-pressed="true">HOT HATCH</button>
+    <button type="button" class="live-car-btn" data-live-car="outlaw" aria-pressed="false">OUTLAW</button>
+    <button type="button" class="live-car-btn" data-live-car="kei" aria-pressed="false">KEI TRUCK</button>
+    <button type="button" class="live-car-btn" data-live-car="jdm" aria-pressed="false">JDM COUPE</button>
+  </div>
+</div>
+<div id="raceCountdown" class="race-countdown hidden" aria-live="assertive">3</div><canvas id="trackMap" class="track-map" width="240" height="240" aria-label="Live track radar showing the course, player, rival and next checkpoint"></canvas><div class="speed"><small>SPEED</small><small id="raceStats">STAGE 01 · LAP 1/3 · 00:00.00</small><strong id="speed">000</strong><i>KM/H</i><small id="driveDebug">DRIVER CONTROL · MANUAL THROTTLE</small></div><div class="boost"><small>WIND-UP CHARGE</small><div><span id="boostFill"></span></div></div><button id="pauseBtn" class="pause">Ⅱ</button>
 <div class="motion-instructions"><span id="motionStatus">TILT STEERING READY</span><strong id="driveHint">DRIVER CONTROL</strong><small id="brakeHint">PEDALS · HANDBRAKE</small><button id="steeringModeBtn" class="mode-switch">TOUCH WHEEL</button></div>
 <div id="steeringWheel" class="steering-wheel" aria-label="Left thumb steering control"><span></span><i></i><small>STEER</small></div>
 <div class="drive-controls"><div class="pedal-stack"><button id="accelerator" class="pedal accelerator" aria-label="Accelerator"><b>＋</b><span>ACCEL</span></button><button id="brakePedal" class="pedal brake-pedal" aria-label="Brake"><b>－</b><span>BRAKE</span></button></div><button id="reverseBtn" class="reverse-control" aria-label="Reverse">REV</button><button id="handbrakeBtn" class="handbrake-control" aria-label="Handbrake">HANDBRAKE</button><button id="boostBtn" class="boost-control" aria-label="Boost">BOOST</button></div><button id="recoverBtn" class="recover-control" aria-label="Recover car">RECOVER</button></section>
@@ -44,5 +54,5 @@
 <section id="finishPanel" class="pause-panel hidden"><p class="eyebrow">DESK CIRCUIT · STAGE 01</p><h2 id="finishTitle">STAGE COMPLETE</h2><p id="finishTime">TIME  00:00.00</p><button id="stageAgainBtn" class="primary">RACE AGAIN <span>↗</span></button></section>
 <div id="error" class="error hidden"></div>
 </main>
-<script type="module" src="./src/main.js?v=garage-mod-36"></script>
+<script type="module" src="./src/main.js?v=live-car-switcher-40"></script>
 </body></html>
