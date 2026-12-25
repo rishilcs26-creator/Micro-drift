@@ -7,9 +7,34 @@ const canvas = $('world');
 const state = { started:false, steer:0, throttle:0, drift:false, handbrake:false, boostRequested:false, boostActive:false, brake:false, speed:0, yaw:0, rpm:1050, gear:1, charge:0, collisionCount:0, impactSpeed:0, sound:true, lap:1, checkpoint:0, raceTime:0, finished:false };
 let scene, camera, renderer, car, wheels=[], windupKey, clock, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode='tilt', steeringPointer=null;
 const mat = (color, roughness=.7, metalness=0) => new THREE.MeshStandardMaterial({color,roughness,metalness});
-function addBox(parent, w,h,d, material, x,y,z, rx=0, ry=0, rz=0) {
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), material);
-  mesh.position.set(x,y,z); mesh.rotation.set(rx,ry,rz); mesh.castShadow=true; mesh.receiveShadow=true; parent.add(mesh); return mesh;
+// Batch static box scenery by parent, dimensions and material. This keeps
+// the miniature set visually identical while replacing dozens of tiny draw calls.
+const boxBatches=new Map();
+function addBox(parent,w,h,d,material,x,y,z,rx=0,ry=0,rz=0){
+  const key=[parent.uuid,w,h,d,material.uuid].join(':');
+  let batch=boxBatches.get(key);
+  if(!batch){
+    batch={parent,geometry:new THREE.BoxGeometry(w,h,d),material,transforms:[]};
+    boxBatches.set(key,batch);
+  }
+  batch.transforms.push({x,y,z,rx,ry,rz});
+}
+function flushBoxBatches(){
+  const transform=new THREE.Object3D();
+  for(const batch of boxBatches.values()){
+    const mesh=new THREE.InstancedMesh(batch.geometry,batch.material,batch.transforms.length);
+    mesh.castShadow=true;mesh.receiveShadow=true;
+    batch.transforms.forEach((p,i)=>{
+      transform.position.set(p.x,p.y,p.z);
+      transform.rotation.set(p.rx,p.ry,p.rz);
+      transform.scale.set(1,1,1);
+      transform.updateMatrix();
+      mesh.setMatrixAt(i,transform.matrix);
+    });
+    mesh.instanceMatrix.needsUpdate=true;
+    batch.parent.add(mesh);
+  }
+  boxBatches.clear();
 }
 function makeCar() {
   const group = new THREE.Group();
@@ -74,11 +99,13 @@ function buildWorld() {
   const gateMat=mat(0xd8c29b,.45,.25), gateDark=mat(0x29231d,.72);
   const gate=(x,z,acrossZ=false)=>{if(acrossZ){addBox(scene,.12,1.05,.12,gateDark,x,.48,z-.825);addBox(scene,.12,1.05,.12,gateDark,x,.48,z+.825);addBox(scene,.12,.12,1.8,gateMat,x,1.02,z);}else{addBox(scene,.12,1.05,.12,gateDark,x-.825,.48,z);addBox(scene,.12,1.05,.12,gateDark,x+.825,.48,z);addBox(scene,1.8,.12,.12,gateMat,x,1.02,z);}};
   gate(0,6.35,true); gate(4.6,0,false); gate(0,-6.35,true); gate(-4.6,0,false);
-  for(let i=0;i<12;i++) addBox(scene,.22,.025,.55,i%2?blackWhite():edge,-1.32+i*.24,-.015,3.72);
+  const checkerDark=mat(0x171512,.8);
+  for(let i=0;i<12;i++) addBox(scene,.22,.025,.55,i%2?checkerDark:edge,-1.32+i*.24,-.015,3.72);
   addBox(scene,2.6,.42,2.2,book,0,.08,-7.5,-.18,0,0);
   const pencil=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,8,12),book); pencil.rotation.z=Math.PI/2; pencil.position.set(12,.05,-7); scene.add(pencil);
   car=makeCar(); car.position.set(0,.08,5.2); car.rotation.y=-Math.PI/2; scene.add(car);
   camera.position.set(0,5,11); camera.lookAt(0,0,0);
+  flushBoxBatches();
 }
 function resetCar(){state.throttle=0;const s=engine.reset({x:0,z:5.2,yaw:-Math.PI/2});car.position.set(s.x,.08,s.z);car.rotation.set(0,s.yaw,0);state.speed=0;state.yaw=s.yaw;state.rpm=s.rpm;state.gear=s.gear;state.charge=0;state.brake=false;state.handbrake=false;state.drift=false;state.boostRequested=false;state.boostActive=false;updateHud();}
 function formatTime(seconds){const m=Math.floor(seconds/60),ss=Math.floor(seconds%60),cs=Math.floor((seconds%1)*100);return String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0')+'.'+String(cs).padStart(2,'0');}
