@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#171512">
 <title>MACRO DRIFT — Desk Rally</title>
-<link rel="stylesheet" href="./style.css?v=live-car-switcher-40">
+<link rel="stylesheet" href="./style.css?v=menu-workspace-41">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head>
 <body>
@@ -14,7 +14,23 @@
 <div class="shade"></div>
 <div class="rotate-prompt"><div class="rotate-icon">↻</div><strong>ROTATE YOUR DEVICE</strong><span>MACRO DRIFT PLAYS IN LANDSCAPE</span></div>
 <header class="topbar"><div class="wordmark"><b>M</b> MACRO<span>/</span>DRIFT</div><div class="location">MINIATURE DESK RALLY</div><button id="soundBtn" class="icon-btn">♫</button></header>
-<section id="menu" class="menu"><div id="welcomePanel"><p class="eyebrow">A SMALL CAR. AN ENTIRE WORLD.</p><h1>DESK<br><em>RALLY.</em></h1><p>Eleven giant tabletop worlds. One miniature machine. Big adventures.</p><button id="startBtn" class="primary">START ENGINE <span>↗</span></button></div><div id="mapSelectionPanel" class="hidden"><div class="garage-picker" aria-label="Choose your car"><p class="garage-heading">GARAGE <span>SELECT YOUR BUILD</span></p><div class="vehicle-grid">
+<section id="menu" class="menu"><div id="welcomePanel"><p class="eyebrow">A SMALL CAR. AN ENTIRE WORLD.</p><h1>DESK<br><em>RALLY.</em></h1><p>Eleven giant tabletop worlds. One miniature machine. Big adventures.</p><button id="startBtn" class="primary">START ENGINE <span>↗</span></button></div><div id="mapSelectionPanel" class="menu-workspace hidden">
+  <div class="menu-workspace-head"><div><p class="eyebrow">PRE-RACE CONTROL ROOM</p><h2>BUILD YOUR RUN</h2></div><span class="menu-status">11 WORLDS · 4 BUILDS</span></div>
+  <nav class="menu-tabs" aria-label="Pre-race sections">
+    <button type="button" class="menu-tab active" data-menu-tab="maps" aria-selected="true">01 MAPS</button>
+    <button type="button" class="menu-tab" data-menu-tab="garage" aria-selected="false">02 GARAGE</button>
+    <button type="button" class="menu-tab" data-menu-tab="mods" aria-selected="false">03 MODS</button>
+    <button type="button" class="menu-tab" data-menu-tab="settings" aria-selected="false">04 SETTINGS</button>
+  </nav>
+  <section class="menu-view active" data-menu-view="maps" aria-label="Choose race map">
+    <div class="view-heading"><div><b>SELECT A WORLD</b><small>Choose your track before launching.</small></div><span id="selectedMapName">Desk Circuit</span></div>
+    <div class="map-picker" aria-label="Select race map"><button class="map-card selected" data-map="desk" aria-pressed="true"><b>01</b><strong>DESK CIRCUIT</strong><small>GRAND PRIX</small></button><button class="map-card" data-map="pencil" aria-pressed="false"><b>02</b><strong>PENCIL RUN</strong><small>HIGH SPEED</small></button><button class="map-card" data-map="domino" aria-pressed="false"><b>03</b><strong>DOMINO SWITCHBACK</strong><small>TECHNICAL</small></button><button class="map-card" data-map="watch" aria-pressed="false"><b>04</b><strong>WATCHMAKER'S BENCH</strong><small>CLOCKWORK NIGHT</small></button><button class="map-card" data-map="painter" aria-pressed="false"><b>05</b><strong>PAINTER'S STUDIO</strong><small>WET PAINT</small></button><button class="map-card" data-map="vinyl" aria-pressed="false"><b>06</b><strong>VINYL & CASSETTE</strong><small>SUNSET HI-FI</small></button><button class="map-card" data-map="carpenter" aria-pressed="false"><b>07</b><strong>CARPENTER'S BENCH</strong><small>SAWDUST RALLY</small></button><button class="map-card" data-map="scholar" aria-pressed="false"><b>08</b><strong>SCHOLAR'S STUDY</strong><small>WALNUT DESK</small></button><button class="map-card" data-map="mechanic" aria-pressed="false"><b>09</b><strong>MECHANIC'S BENCH</strong><small>GARAGE GRIP</small></button><button class="map-card" data-map="breakfast" aria-pressed="false"><b>10</b><strong>MORNING RUSH</strong><small>BREAKFAST TABLE</small></button><button class="map-card" data-map="attic" aria-pressed="false"><b>11</b><strong>ATTIC CIRCUIT</strong><small>PLAYROOM STUNTS</small></button></div>
+    <p class="selected-map"><strong id="selectedMapDescription">The original desk loop with room to learn the car.</strong></p>
+    <button type="button" id="startRaceBtn" class="primary menu-launch">START RACE <span>↗</span></button>
+  </section>
+  <section class="menu-view" data-menu-view="garage" aria-label="Choose vehicle">
+    <div class="view-heading"><div><b>YOUR GARAGE</b><small>Choose the chassis for this run.</small></div><span id="selectedVehicleName">TIME-ATTACK HOT HATCH</span></div>
+    <div class="garage-picker" aria-label="Choose your car"><p class="garage-heading">GARAGE <span>SELECT YOUR BUILD</span></p><div class="vehicle-grid">
 <button class="vehicle-card selected" data-vehicle="timeAttack" aria-pressed="true"><b>01 / TRACK</b><strong>TIME-ATTACK HOT HATCH</strong><small>GUNMETAL · TURBOFAN</small></button>
 <button class="vehicle-card" data-vehicle="outlaw" aria-pressed="false"><b>02 / POWER</b><strong>TWIN-TURBO OUTLAW</strong><small>SATIN OLIVE · SLICK</small></button>
 <button class="vehicle-card" data-vehicle="kei" aria-pressed="false"><b>03 / DRIFT</b><strong>KEI DRIFT TRUCK</strong><small>VERMILION · COPPER</small></button>
@@ -35,7 +51,40 @@
 </div>
 <div class="mod-stats"><div><small>POWER INDEX</small><b id="modPower">1.00</b></div><div><small>GRIP</small><b id="modGrip">1.00</b></div><div><small>WEIGHT</small><b id="modMass">1.150 kg</b></div><div><small>AERO</small><b id="modAero">1.00</b></div><div><small>0–60 EST.</small><b id="modZero">3.00 s</b></div><div><small>HANDLING</small><b id="modHandling">75/99</b></div></div>
 <p id="modWarnings" class="mod-warning" aria-live="polite">BUILD CHECK PASSED</p><p id="modAutoFix" class="mod-fix">NO AUTOMATIC CHANGES REQUIRED</p>
-</details></div><div class="map-picker" aria-label="Select race map"><button class="map-card selected" data-map="desk" aria-pressed="true"><b>01</b><strong>DESK CIRCUIT</strong><small>GRAND PRIX</small></button><button class="map-card" data-map="pencil" aria-pressed="false"><b>02</b><strong>PENCIL RUN</strong><small>HIGH SPEED</small></button><button class="map-card" data-map="domino" aria-pressed="false"><b>03</b><strong>DOMINO SWITCHBACK</strong><small>TECHNICAL</small></button><button class="map-card" data-map="watch" aria-pressed="false"><b>04</b><strong>WATCHMAKER'S BENCH</strong><small>CLOCKWORK NIGHT</small></button><button class="map-card" data-map="painter" aria-pressed="false"><b>05</b><strong>PAINTER'S STUDIO</strong><small>WET PAINT</small></button><button class="map-card" data-map="vinyl" aria-pressed="false"><b>06</b><strong>VINYL & CASSETTE</strong><small>SUNSET HI-FI</small></button><button class="map-card" data-map="carpenter" aria-pressed="false"><b>07</b><strong>CARPENTER'S BENCH</strong><small>SAWDUST RALLY</small></button><button class="map-card" data-map="scholar" aria-pressed="false"><b>08</b><strong>SCHOLAR'S STUDY</strong><small>WALNUT DESK</small></button><button class="map-card" data-map="mechanic" aria-pressed="false"><b>09</b><strong>MECHANIC'S BENCH</strong><small>GARAGE GRIP</small></button><button class="map-card" data-map="breakfast" aria-pressed="false"><b>10</b><strong>MORNING RUSH</strong><small>BREAKFAST TABLE</small></button><button class="map-card" data-map="attic" aria-pressed="false"><b>11</b><strong>ATTIC CIRCUIT</strong><small>PLAYROOM STUNTS</small></button></div><p class="selected-map"><strong id="selectedMapName">Desk Circuit</strong><span id="selectedMapDescription">The original desk loop with room to learn the car.</span></p></div><small>LANDSCAPE MODE · TILT STEERING · DRIVER CONTROLLED</small></section>
+</details></div>
+    <p class="selected-vehicle"><span id="selectedVehicleDescription">GUNMETAL / CARBON / ORANGE</span></p>
+    <button type="button" class="menu-next" data-open-tab="mods">TUNE THIS BUILD <span>→</span></button>
+  </section>
+  <section class="menu-view" data-menu-view="mods" aria-label="Vehicle modifications">
+    <div class="view-heading"><div><b>MODIFICATION WORKSHOP</b><small>Parts, fitment and live build validation.</small></div><span id="modsVehicleLabel">HOT HATCH</span></div>
+    <details class="mod-studio" id="modStudio"><summary><span>MODIFICATION STUDIO</span><small>FITMENT · POWERTRAIN · SETUP</small></summary>
+<div class="mod-controls">
+<label>ENGINE<select id="mod-engine"></select></label><label>FRONT AERO<select id="mod-frontAero"></select></label>
+<label>REAR AERO<select id="mod-rearWing"></select></label><label>EXHAUST<select id="mod-exhaust"></select></label>
+<label>TYRE COMPOUND<select id="mod-tires"></select></label><label>WHEEL SET<select id="mod-wheels"></select></label>
+<label>SUSPENSION<select id="mod-suspension"></select></label><label>BRAKES<select id="mod-brakes"></select></label>
+<label>BODY FINISH<select id="mod-finish"></select></label><label>ROLL CAGE<select id="mod-rollCage"></select></label>
+<label class="mod-range">RIM DIAMETER <output id="mod-wheelDiamValue">18 in</output><input id="mod-wheelDiam" type="range" min="16" max="20" step="1"></label>
+<label class="mod-range">WHEEL OFFSET <output id="mod-offsetValue">8 mm</output><input id="mod-offset" type="range" min="-8" max="24" step="1"></label>
+<label class="mod-range">RIDE HEIGHT <output id="mod-rideHeightValue">10 mm</output><input id="mod-rideHeight" type="range" min="-2" max="24" step="1"></label>
+<label class="mod-range">FRONT CAMBER <output id="mod-frontCamberValue">-2.8°</output><input id="mod-frontCamber" type="range" min="-9" max="1" step="0.1"></label>
+<label class="mod-range">REAR CAMBER <output id="mod-rearCamberValue">-2.2°</output><input id="mod-rearCamber" type="range" min="-9" max="1" step="0.1"></label>
+</div>
+<div class="mod-stats"><div><small>POWER INDEX</small><b id="modPower">1.00</b></div><div><small>GRIP</small><b id="modGrip">1.00</b></div><div><small>WEIGHT</small><b id="modMass">1.150 kg</b></div><div><small>AERO</small><b id="modAero">1.00</b></div><div><small>0–60 EST.</small><b id="modZero">3.00 s</b></div><div><small>HANDLING</small><b id="modHandling">75/99</b></div></div>
+<p id="modWarnings" class="mod-warning" aria-live="polite">BUILD CHECK PASSED</p><p id="modAutoFix" class="mod-fix">NO AUTOMATIC CHANGES REQUIRED</p>
+</details>
+  </section>
+  <section class="menu-view" data-menu-view="settings" aria-label="Game settings">
+    <div class="view-heading"><div><b>GAME SETTINGS</b><small>Controls and presentation preferences.</small></div><span>PLAYER CONFIG</span></div>
+    <div class="settings-grid">
+      <div class="setting-row"><div><b>GAME AUDIO</b><small>Engine, effects and feedback sounds.</small></div><button type="button" id="settingsSoundBtn" class="setting-toggle" aria-pressed="true">ON ♫</button></div>
+      <div class="setting-row"><div><b>STEERING INPUT</b><small>Choose tilt steering or the on-screen wheel.</small></div><button type="button" id="settingsSteeringBtn" class="setting-toggle">TILT</button></div>
+      <div class="setting-row"><div><b>DRIVING ASSIST</b><small>Manual throttle, brake and drift. No auto-drive.</small></div><span class="setting-value">PLAYER CONTROL</span></div>
+      <div class="setting-row"><div><b>DISPLAY</b><small>Landscape cockpit layout with adaptive controls.</small></div><span class="setting-value">AUTO FIT</span></div>
+    </div>
+    <p class="settings-note">Changes apply immediately. Your selected car and tuning are kept when you move between tabs.</p>
+  </section>
+</div><small>LANDSCAPE MODE · TILT STEERING · DRIVER CONTROLLED</small></section>
 <section id="hud" class="hud hidden">
 <div class="live-car-switcher" role="group" aria-label="Switch active car">
   <small>ACTIVE BUILD</small>
@@ -55,5 +104,5 @@
 <section id="finishPanel" class="pause-panel hidden"><p class="eyebrow">DESK CIRCUIT · STAGE 01</p><h2 id="finishTitle">STAGE COMPLETE</h2><p id="finishTime">TIME  00:00.00</p><button id="stageAgainBtn" class="primary">RACE AGAIN <span>↗</span></button></section>
 <div id="error" class="error hidden"></div>
 </main>
-<script type="module" src="./src/main.js?v=live-car-switcher-40"></script>
+<script type="module" src="./src/main.js?v=menu-workspace-41"></script>
 </body></html>
