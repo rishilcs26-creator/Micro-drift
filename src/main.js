@@ -17,17 +17,17 @@ async function init(){
 }
 function buildDesk(){
  mats.wood=material(0x63442e);mats.darkWood=material(0x3e2a20);mats.paper=material(0xd9c9a8);mats.cream=material(0xe8ddc5);mats.red=material(0xc9412d,.38);mats.black=material(0x211f1c,.55);mats.brass=material(0xb18a4d,.28,.65);
- box(scene,42,.65,42,mats.wood,0,-.55,0);addPhysicsBox(0,-.9,0,21,.32,21);for(let i=0;i<15;i++){const l=box(scene,41,.008,.018,i%3?mats.darkWood:mats.brass,0,-.21,-18+i*2.5);l.material.transparent=true;l.material.opacity=.22;}
+ box(scene,42,.65,42,mats.wood,0,-.55,0);addPhysicsBox(0,-.55,0,21,.325,21);for(let i=0;i<15;i++){const l=box(scene,41,.008,.018,i%3?mats.darkWood:mats.brass,0,-.21,-18+i*2.5);l.material.transparent=true;l.material.opacity=.22;}
  box(scene,15,.035,13,mats.paper,-1,-.18,-1);box(scene,5,.055,.36,mats.brass,5,-.12,4);for(let i=0;i<21;i++)box(scene,.025,.018,i%5===0?.25:.12,mats.darkWood,2.65+i*.23,-.085,4);
  const book=box(scene,4,.55,5,mats.red,-11,-.05,-8);book.rotation.y=-.16;box(scene,4.1,.12,5.1,mats.cream,-11,.29,-8).rotation.y=-.16;
  const pencil=cylinder(scene,.075,.075,9,mats.red,12,.02,-7,12);pencil.rotation.z=Math.PI/2;pencil.rotation.y=.2;
  for(let i=0;i<4;i++){const cap=cylinder(scene,.09,.09,.18,mats.brass,8+i*.28,.03,9,12);cap.rotation.x=Math.PI/2;}
 }
 function buildTrack(){
- const lane=material(0x403b34,.95),stripe=material(0xe9d9b9,.8);[[0,.015,5,12,.04,2.3],[0,.015,-6,12,.04,2.3],[-5.1,.015,-.5,2.3,.04,9],[5.1,.015,-.5,2.3,.04,9]].forEach(([x,y,z,w,h,d])=>box(scene,w,h,d,lane,x,y,z));
- for(let i=0;i<12;i++){box(scene,.08,.025,.38,stripe,-5.8,-.01,-5.2+i*.85);box(scene,.08,.025,.38,stripe,5.8,-.01,-5.2+i*.85);}
- const ramp=box(scene,3,.65,2.2,material(0xd58b70),0,.25,-7.7);ramp.rotation.x=-.22;const rb=addPhysicsBox(0,.2,-7.7,1.5,.32,1.1);rb.setRotation({x:Math.sin(-.11),y:0,z:0,w:Math.cos(-.11)});
- const bridge=box(scene,3,.42,5,mats.cream,-8,.35,-2);bridge.rotation.z=.05;addPhysicsBox(-8,.35,-2,1.5,.21,2.5);box(scene,2,.25,3,mats.red,-8,.85,-5.7).rotation.x=-.18;
+ const lane=material(0x403b34,.95),stripe=material(0xe9d9b9,.8);[[0,-.2,5,12,.04,2.3],[0,-.2,-6,12,.04,2.3],[-5.1,-.2,-.5,2.3,.04,9],[5.1,-.2,-.5,2.3,.04,9]].forEach(([x,y,z,w,h,d])=>box(scene,w,h,d,lane,x,y,z));
+ for(let i=0;i<12;i++){box(scene,.08,.025,.38,stripe,-5.8,-.19,-5.2+i*.85);box(scene,.08,.025,.38,stripe,5.8,-.19,-5.2+i*.85);}
+ const ramp=box(scene,3,.65,2.2,material(0xd58b70),0,.01,-7.7);ramp.rotation.x=-.22;const rb=addPhysicsBox(0,-.04,-7.7,1.5,.32,1.1);rb.setRotation({x:Math.sin(-.11),y:0,z:0,w:Math.cos(-.11)});
+ const bridge=box(scene,3,.42,5,mats.cream,-8,.11,-2);bridge.rotation.z=.05;addPhysicsBox(-8,.11,-2,1.5,.21,2.5);box(scene,2,.25,3,mats.red,-8,.61,-5.7).rotation.x=-.18;
  for(let i=0;i<5;i++){const x=-3.5+i*1.75;box(scene,.22,.75,.18,mats.cream,x,.4,1.7+(i%2)*.5);}
 }
 function buildCar(){
@@ -40,9 +40,9 @@ function buildCar(){
 }
 function buildProps(){
  const dominoMat=material(0xe5d6b9,.55),marbleMat=new THREE.MeshStandardMaterial({color:0x6b8d92,roughness:.12,metalness:.12});
- for(let i=0;i<9;i++){const x=-4.1+i*.95,z=-2.8-(i%2)*.4;const mesh=box(scene,.22,.85,.16,dominoMat,x,.43,z,{rz:i%2?-.08:.05});const body=addPhysicsBox(x,.43,z,.11,.42,.08,.18);props.push({mesh,body});for(let p=0;p<2;p++){const dot=new THREE.Mesh(new THREE.SphereGeometry(.045,8,8),mats.red);dot.position.set(x+(p?-.04:.04),.46,z+.085);scene.add(dot);}}
- for(let i=0;i<8;i++){const x=-6+(i%4)*.8,z=5.5+Math.floor(i/4)*.7;const mesh=new THREE.Mesh(new THREE.SphereGeometry(.24,20,16),marbleMat);mesh.position.set(x,.25,z);mesh.castShadow=true;scene.add(mesh);const body=world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(x,.25,z).setLinearDamping(.15));world.createCollider(RAPIER.ColliderDesc.ball(.24).setMass(.25).setRestitution(.58).setFriction(.35),body);props.push({mesh,body});}
- for(let i=0;i<30;i++){const a=Math.random()*Math.PI*2,r=2+Math.random()*8;const fleck=box(scene,.035,.025,.12,mats.brass,Math.cos(a)*r,.02,Math.sin(a)*r);fleck.rotation.y=a;}
+ for(let i=0;i<9;i++){const x=-4.1+i*.95,z=-2.8-(i%2)*.4;const mesh=box(scene,.22,.85,.16,dominoMat,x,.2,z,{rz:i%2?-.08:.05});const body=addPhysicsBox(x,.2,z,.11,.42,.08,.18);props.push({mesh,body});for(let p=0;p<2;p++){const dot=new THREE.Mesh(new THREE.SphereGeometry(.045,8,8),mats.red);dot.position.set(x+(p?-.04:.04),.23,z+.085);scene.add(dot);}}
+ for(let i=0;i<8;i++){const x=-6+(i%4)*.8,z=5.5+Math.floor(i/4)*.7;const mesh=new THREE.Mesh(new THREE.SphereGeometry(.24,20,16),marbleMat);mesh.position.set(x,.015,z);mesh.castShadow=true;scene.add(mesh);const body=world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(x,.015,z).setLinearDamping(.15));world.createCollider(RAPIER.ColliderDesc.ball(.24).setMass(.25).setRestitution(.58).setFriction(.35),body);props.push({mesh,body});}
+ for(let i=0;i<30;i++){const a=Math.random()*Math.PI*2,r=2+Math.random()*8;const fleck=box(scene,.035,.025,.12,mats.brass,Math.cos(a)*r,-.19,Math.sin(a)*r);fleck.rotation.y=a;}
 }
 function setupAudio(){try{audioCtx=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}
 function beep(freq=220,duration=.08,type='triangle',volume=.035){if(!state.sound||!audioCtx)return;try{if(audioCtx.state==='suspended')audioCtx.resume();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(volume,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+duration);}catch(e){}}
