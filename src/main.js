@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { MacroDriftEngine } from './engine.js?v=drive-core-8';
+import { createSimBot } from './simBot.js?v=simbot-1';
 
 const $ = id => document.getElementById(id);
 const canvas = $('world');
@@ -83,6 +84,33 @@ function resetCar(){state.throttle=0;const s=engine.reset({x:0,z:5.2,yaw:-Math.P
 function formatTime(seconds){const m=Math.floor(seconds/60),ss=Math.floor(seconds%60),cs=Math.floor((seconds%1)*100);return String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0')+'.'+String(cs).padStart(2,'0');}
 const START_POS=new THREE.Vector3(0,0,5.2);
 const routeCheckpoints=[new THREE.Vector3(-4.6,0,0),new THREE.Vector3(0,0,-5.2),new THREE.Vector3(4.6,0,0)];
+
+const simBot=createSimBot({
+  getState:()=>state,
+  getEngine:()=>engine,
+  getCar:()=>car,
+  getRenderer:()=>renderer,
+  getBounds:()=>({minX:-20,maxX:20,minZ:-20,maxZ:20}),
+  getCheckpoints:()=>routeCheckpoints,
+  getStartPos:()=>({x:START_POS.x,z:START_POS.z}),
+  resetCar:()=>{
+    state.lap=1;state.checkpoint=0;state.raceTime=0;state.finished=false;
+    resetCar();
+  },
+  startGame:()=>{
+    $('menu')?.classList.add('hidden');$('hud')?.classList.remove('hidden');
+    $('pausePanel')?.classList.add('hidden');$('finishPanel')?.classList.add('hidden');
+    state.started=true;clock?.getDelta();
+  },
+  applyInput:inp=>{
+    state.throttle=inp.throttle??0;
+    state.brake=Boolean(inp.brake);
+    state.steer=inp.steer??0;
+    state.handbrake=Boolean(inp.handbrake);
+    state.boostRequested=Boolean(inp.boost);
+  }
+});
+
 function updateRace(){
   if(state.finished)return;
   const target=routeCheckpoints[state.checkpoint];
@@ -195,12 +223,13 @@ function frame(){
   requestAnimationFrame(frame);
   const dt=Math.min(clock.getDelta(),.05);
   if(state.started){
+    simBot.beforeStep(dt);
     const sim=engine.step(dt,{
       throttle:state.brake?0:state.throttle,
       brake:state.brake?1:0,
       steer:state.steer,
       handbrake:state.handbrake,
-      boost:state.boostRequested
+      boost:state.boostRequested,
       surface:surfaceAt(engine.x,engine.z)
     },{minX:-20,maxX:20,minZ:-20,maxZ:20,colliders:TRACK_COLLIDERS});
 
@@ -220,6 +249,7 @@ function frame(){
 
     updateRace();
     state.raceTime+=dt;
+    simBot.afterStep(sim);
     wheels.forEach((entry,i)=>{
       entry.mesh.rotation.x+=sim.speed*dt/.28;
       entry.mesh.rotation.y=entry.front?steerVisual*.48:0;
@@ -236,7 +266,7 @@ function frame(){
   renderer.render(scene,camera);
 }
 async function init(){
-  try{bind();buildWorld();clock=new THREE.Clock();window.__macroBooted=true;updateHud();frame();}
+  try{bind();buildWorld();clock=new THREE.Clock();simBot.mountUi();window.__macroBooted=true;updateHud();frame();}
   catch(err){console.error(err);$('error').textContent='3D START ERROR: '+(err?.message||'Unknown error');$('error').classList.remove('hidden');}
 }
 init();
