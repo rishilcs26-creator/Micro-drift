@@ -183,3 +183,31 @@ test('Apex Garage has a dedicated full-screen workshop with grouped tuning and i
  assert.match(css,/\.garage-studio\{position:fixed;inset:0/);
  assert.match(css,/\.garage-tuning\.collapsed/);
 });
+
+test('pedal hitboxes remain non-zero when HUD is activated and cannot flex-collapse',async()=>{
+ const [html,css,main]=await Promise.all([
+  readFile(new URL('../index.html',import.meta.url),'utf8'),
+  readFile(new URL('../style.css',import.meta.url),'utf8'),
+  readFile(new URL('../src/main.js',import.meta.url),'utf8')
+ ]);
+ for(const id of ['accelerator','brakePedal']){
+  assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1,'unique '+id);
+  assert.match(css,new RegExp('#hud #'+id+'\\{height:(104|86)px;min-height:(104|86)px\\}'));
+ }
+ assert.match(css,/#hud \.pedal-stack>\.pedal\{[^}]*flex:0 0 58px;[^}]*width:58px;[^}]*min-width:58px;[^}]*height:86px;[^}]*min-height:86px/);
+ assert.match(css,/#hud \.drive-controls\{[^}]*min-width:180px;[^}]*min-height:88px;[^}]*pointer-events:auto/);
+ assert.match(css,/#hud \.drive-controls>button\{[^}]*min-width:44px;[^}]*min-height:42px/);
+ assert.match(css,/@media\\(orientation:landscape\\) and \\(max-height:500px\\)/);
+ assert.match(main,/accelerator/);assert.match(main,/brakePedal/);
+});
+test('pedal controls remain player-input elements; no automatic throttle is introduced by hitbox fix',async()=>{
+ const [main,html]=await Promise.all([
+  readFile(new URL('../src/main.js',import.meta.url),'utf8'),
+  readFile(new URL('../index.html',import.meta.url),'utf8')
+ ]);
+ assert.match(html,/id="accelerator" class="pedal accelerator"/);
+ assert.match(html,/id="brakePedal" class="pedal brake-pedal"/);
+ assert.match(main,/addEventListener\('pointerdown'/);
+ assert.match(main,/throttleInput/);
+ assert.doesNotMatch(main,/setInterval\([^)]*accelerator/);
+});
