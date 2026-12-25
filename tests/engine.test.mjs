@@ -638,3 +638,19 @@ test('map surface patches override base track grip at their tagged zones',async(
  assert.match(main,/patch\.userData\.surfaceType=zone\.surface/);
  assert.match(main,/function surfaceAt\(x,z\)/);
 });
+
+test('live track radar is rendered in the HUD with full route and race markers',async()=>{
+ const [main,html,css]=await Promise.all([
+  readFile(new URL('../src/main.js',import.meta.url),'utf8'),
+  readFile(new URL('../index.html',import.meta.url),'utf8'),
+  readFile(new URL('../style.css',import.meta.url),'utf8')
+ ]);
+ assert.match(html,/id="trackMap"/);
+ assert.match(main,/function drawTrackMap\(\)/);
+ assert.match(main,/map\.route\.forEach/);
+ assert.match(main,/routeCheckpoints\[state\.checkpoint\]/);
+ assert.match(main,/rival\.engine\.x,rival\.engine\.z/);
+ assert.match(main,/engine\.x,engine\.z/);
+ assert.match(main,/drawTrackMap\(\)/);
+ assert.match(css,/\.track-map\{/);
+});
