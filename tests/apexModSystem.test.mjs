@@ -1,0 +1,80 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {ApexModSystem,GARAGE_CARS,PART_CATALOG,DEFAULT_BUILDS} from '../src/apexModSystem.js';
+
+test('all four garage vehicles have complete, independently valid default builds',()=>{
+ for(const id of Object.keys(GARAGE_CARS)){
+  const system=new ApexModSystem(id),result=system.validateAndOptimise(system.defaultBuild());
+  assert.equal(result.warnings.length,0,id+' default build should be clean');
+  assert.equal(result.autoFixed.length,0);
+  assert.ok(result.stats.massKg>.8&&result.stats.massKg<1.4);
+  assert.ok(result.stats.handlingScore>=35&&result.stats.handlingScore<=99);
+  assert.ok(system.getEngineConfig(result).peakTorque>0);
+ }
+});
+test('unknown vehicle and invalid part identifiers are handled safely',()=>{
+ assert.throws(()=>new ApexModSystem('missing'),RangeError);
+ const system=new ApexModSystem('timeAttack');
+ const result=system.validateAndOptimise({engine:'not-real',tires:'not-real'});
+ assert.equal(result.state.engine,'stock');
+ assert.equal(result.state.tires,'street');
+ assert.ok(result.warnings.length>=2);
+ assert.ok(result.autoFixed.length>=2);
+});
+test('validation does not mutate the player supplied build object',()=>{
+ const system=new ApexModSystem('jdm'),raw={...system.defaultBuild(),offset:99};
+ const before={...raw};system.validateAndOptimise(raw);
+ assert.deepEqual(raw,before);
+});
+test('non-finite and out-of-range geometry values are clamped to safe limits',()=>{
+ const system=new ApexModSystem('kei');
+ const result=system.validateAndOptimise({wheelDiam:99,offset:NaN,rideHeight:-999,frontCamber:-99,rearCamber:-99});
+ assert.equal(result.state.wheelDiam,20);
+ assert.equal(result.state.offset,-8);
+ assert.ok(result.state.rideHeight>=system.car.minRideHeightMm);
+ assert.equal(result.state.frontCamber,-6);
+ assert.equal(result.state.rearCamber,-6);
+ assert.ok(result.warnings.length>=4);
+});
+test('turbo, intercooler, engine bay and rear aero dependencies are resolved',()=>{
+ const system=new ApexModSystem('timeAttack');
+ const result=system.validateAndOptimise({engine:'stock',frontAero:'fmic',rearWing:'none'});
+ assert.equal(result.state.frontAero,'splitter');
+ assert.ok(result.state.rearWing!=='none');
+ assert.ok(result.autoFixed.length>=2);
+});
+test('Kei chassis rejects an incompatible V8 and selects a compact alternative',()=>{
+ const result=new ApexModSystem('kei').validateAndOptimise({engine:'trackV8'});
+ assert.equal(result.state.engine,'streetTurbo');
+ assert.ok(result.warnings.some(w=>w.includes('Kei chassis')));
+});
+test('suspension, tire and camber interactions preserve a usable contact patch',()=>{
+ const result=new ApexModSystem('jdm').validateAndOptimise({suspension:'low',tires:'slick',rideHeight:0,frontCamber:-8,rearCamber:-8});
+ assert.ok(result.state.rideHeight>0);
+ assert.ok(result.state.frontCamber>=-6&&result.state.rearCamber>=-6);
+ assert.ok(result.stats.grip>=.72&&result.stats.grip<=1.42);
+});
+test('stats and physics configuration stay finite and within engine safety bounds for catalog combinations',()=>{
+ for(const carId of Object.keys(GARAGE_CARS)){
+  const system=new ApexModSystem(carId);
+  for(const bodyKit of Object.keys(PART_CATALOG.bodyKit))
+  for(const engine of Object.keys(PART_CATALOG.engine))
+  for(const tires of Object.keys(PART_CATALOG.tires))
+  for(const suspension of Object.keys(PART_CATALOG.suspension)){
+   const result=system.validateAndOptimise({...system.defaultBuild(),bodyKit,engine,tires,suspension});
+   for(const value of Object.values(result.stats))assert.ok(Number.isFinite(value),carId+' produced non-finite stats');
+   const config=system.getEngineConfig(result);
+   assert.ok(config.mass>=.82&&config.mass<=1.35);
+   assert.ok(config.peakTorque>0&&config.maxSpeed>0&&config.maxLateralGrip>0&&config.brakeForce>0&&config.aeroDrag>0);
+  }
+ }
+});
+test('safe preview mode reports conflicts without changing selected parts',()=>{
+ const system=new ApexModSystem('outlaw');
+ const raw={...system.defaultBuild(),frontAero:'fmic',engine:'stock',offset:24};
+ const result=system.validateAndOptimise(raw,false);
+ assert.equal(result.state.frontAero,'fmic');
+ assert.equal(result.state.offset,24);
+ assert.ok(result.warnings.length>0);
+ assert.equal(result.autoFixed.length,0);
+});
