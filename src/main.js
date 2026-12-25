@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { MacroDriftEngine } from './engine.js?v=drive-core-7';
+import { MacroDriftEngine } from './engine.js?v=drive-core-8';
 
 const $ = id => document.getElementById(id);
 const canvas = $('world');
@@ -186,6 +186,11 @@ function bind(){
   ['pointerup','pointercancel','lostpointercapture'].forEach(t=>wheel.addEventListener(t,releaseWheel));
   addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));});
 }
+function surfaceAt(x,z){
+  const inTrack=(Math.abs(x)<=6&&Math.abs(z)>=3.8&&Math.abs(z)<=6.6)||(Math.abs(z)<=6.6&&Math.abs(x)>=3.2&&Math.abs(x)<=6);
+  if(x>8&&x<11.5&&z>5.45&&z<6.15)return 'metal';
+  return inTrack?'asphalt':'paper';
+}
 function frame(){
   requestAnimationFrame(frame);
   const dt=Math.min(clock.getDelta(),.05);
@@ -196,6 +201,7 @@ function frame(){
       steer:state.steer,
       handbrake:state.handbrake,
       boost:state.boostRequested
+      surface:surfaceAt(engine.x,engine.z)
     },{minX:-20,maxX:20,minZ:-20,maxZ:20,colliders:TRACK_COLLIDERS});
 
     // The engine model is the single source of truth for every vehicle variable.
