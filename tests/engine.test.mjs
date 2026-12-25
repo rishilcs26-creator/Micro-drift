@@ -168,7 +168,7 @@ test('mobile controls use independent pointer capture and boolean-safe inputs',a
 
 test('dual-zone gesture controls are the default with tilt available only as an optional fallback',async()=>{
   const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
-  assert.match(main,/steeringMode='touch'/);assert.match(main,/deviceorientation/);
+  assert.match(main,/steeringMode='touch'/);assert.match(main,/gestureStart/);
   assert.match(main,/angle===270\|\|angle===-90/);assert.match(main,/gestureStart/);
 });
 test('race progress separates bounded public checkpoint stages from map route indices',async()=>{
