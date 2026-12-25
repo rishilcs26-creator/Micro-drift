@@ -216,7 +216,7 @@ test('every selectable track keeps its starting grid clear and wires generated r
     import('../src/maps.js')
   ]);
   assert.match(main,/let activeMapId='desk'/);
-  assert.match(main,/TRACK_COLLIDERS=trackData\.colliders/);
+  assert.match(main,/TRACK_COLLIDERS=\\{\\.\\.\\.trackData\\.colliders/);
   assert.match(main,/colliders:TRACK_COLLIDERS/);
   assert.match(main,/for\(const barrier of trackData\.rails\)/);
   for(const map of Object.values(MAPS)){
