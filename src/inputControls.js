@@ -1,9 +1,10 @@
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 
-// Map a vertical touch position to progressive accelerator demand.
-// Pressing near the bottom is gentle throttle; sliding upward adds power.
-export function pedalThrottle(clientY,rect){
-  const height=Math.max(1,Number(rect?.height)||0);
-  const top=Number(rect?.top)||0;
-  return clamp((top+height-clientY)/height,0,1);
+// One continuous left-zone gesture: upward = throttle, downward = brake;
+// a deliberate deeper downward pull changes that same input into reverse.
+export function gestureDriveInput(startY,clientY,travel=70){
+  const value=clamp((Number(startY)-Number(clientY))/Math.max(1,Number(travel)||70),-1,1);
+  const reverse=value<=-.35;
+  const demand=Math.max(0,-value);
+  return {throttle:reverse?demand:Math.max(0,value),brake:reverse?0:demand,reverse};
 }
