@@ -807,11 +807,13 @@ test('garage exposes four selectable vehicles and the selected shell uses modula
 });
 
 test('reference gameplay cameras provide dynamic chase and cockpit POV modes',async()=>{
- const [main,html,css,chase]=await Promise.all([
+ const [main,html,css,chase,cinema,action]=await Promise.all([
   readFile(new URL('../src/main.js',import.meta.url),'utf8'),
   readFile(new URL('../index.html',import.meta.url),'utf8'),
   readFile(new URL('../style.css',import.meta.url),'utf8'),
-  readFile(new URL('../src/dynamicChaseCamera.js',import.meta.url),'utf8')
+  readFile(new URL('../src/dynamicChaseCamera.js',import.meta.url),'utf8'),
+  readFile(new URL('../src/adaptiveCinematicCamera.js',import.meta.url),'utf8'),
+  readFile(new URL('../src/adaptiveActionCamera.js',import.meta.url),'utf8')
  ]);
  for(const mode of ['chase','cockpit','cinema','action'])assert.ok(main.includes("'"+mode+"'"),mode+' camera mode must exist');
  assert.match(main,/k==='f1'\|\|k==='f2'/);
