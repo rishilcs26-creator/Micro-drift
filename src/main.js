@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 import { MacroDriftEngine } from './engine.js?v=drive-core-9';
 import { createRivalPilot } from './rivalAI.js?v=rival-2';
-import { createSimBot } from './simBot.js?v=simbot-16';
+import { createSimBot } from './simBot.js?v=simbot-17';
 import { pedalThrottle } from './inputControls.js?v=analog-throttle-1';
 
 const $ = id => document.getElementById(id);
@@ -227,7 +227,8 @@ function bind(){
   $('recoverBtn').addEventListener('click',()=>{clearHeldControls();resetCar();$('recoverBtn').textContent='RECOVERED';setTimeout(()=>{$('recoverBtn').textContent='RECOVER';},1100);});
   const keys=new Set();
   const touchHeld={throttle:0,brake:false,handbrake:false,boostRequested:false,reverse:false};
-  function clearHeldControls(){keys.clear();for(const key of Object.keys(touchHeld))touchHeld[key]=key==='throttle'?0:false;state.steer=0;steeringPointer=null;syncInputs();}
+  const heldPointerReleases=[];
+  function clearHeldControls(){keys.clear();for(const release of heldPointerReleases)release();for(const key of Object.keys(touchHeld))touchHeld[key]=key==='throttle'?0:false;state.steer=0;steeringPointer=null;syncInputs();}
   const syncInputs=()=>{
     state.throttle=Math.max(touchHeld.throttle,touchHeld.reverse?.85:0,keys.has('arrowup')||keys.has('w')?1:0);
     state.brake=Boolean(touchHeld.brake||keys.has('arrowdown')||keys.has('s'));
@@ -263,6 +264,7 @@ function bind(){
     addEventListener('pointerup',up);
     addEventListener('pointercancel',up);
     addEventListener('blur',()=>up());
+    heldPointerReleases.push(()=>up());
   };
   const accelerator=$('accelerator');let throttlePointer=null;
   const setPedalThrottle=e=>{const rect=accelerator.getBoundingClientRect();touchHeld.throttle=pedalThrottle(e.clientY,rect);syncInputs();accelerator.style.setProperty('--throttle',Math.round(touchHeld.throttle*100)+'%');};
@@ -272,6 +274,7 @@ function bind(){
   ['pointerup','pointercancel','lostpointercapture'].forEach(t=>accelerator.addEventListener(t,releaseThrottle));
   addEventListener('pointermove',e=>{if(e.pointerId===throttlePointer)setPedalThrottle(e);},{passive:false});
   addEventListener('pointerup',releaseThrottle);addEventListener('pointercancel',releaseThrottle);addEventListener('blur',()=>releaseThrottle());
+  heldPointerReleases.push(()=>releaseThrottle());
   hold('brakePedal','brake',true,false);hold('reverseBtn','reverse',true,false);hold('handbrakeBtn','handbrake',true,false);hold('boostBtn','boostRequested',true,false);
   addEventListener('keydown',e=>{
     const k=e.key.toLowerCase();
@@ -290,11 +293,13 @@ function bind(){
   });
   const wheel=$('steeringWheel');
   const setWheelSteer=e=>{const r=wheel.getBoundingClientRect();state.steer=THREE.MathUtils.clamp((e.clientX-(r.left+r.width/2))/(r.width*.34),-1,1);};
-  wheel.addEventListener('pointerdown',e=>{e.preventDefault();steeringPointer=e.pointerId;if(steeringPointer!==null&&steeringPointer!==e.pointerId)return;steeringPointer=e.pointerId;capturePointer(wheel,e.pointerId);setWheelSteer(e);});
+  wheel.addEventListener('pointerdown',e=>{if(steeringPointer!==null)return;e.preventDefault();steeringPointer=e.pointerId;capturePointer(wheel,e.pointerId);setWheelSteer(e);});
   wheel.addEventListener('pointermove',e=>{if(steeringPointer===e.pointerId)setWheelSteer(e);});
   addEventListener('pointermove',e=>{if(steeringPointer===e.pointerId)setWheelSteer(e);},{passive:false});
   const releaseWheel=e=>{if(steeringPointer===null||(e&&e.pointerId!==steeringPointer))return;steeringPointer=null;state.steer=0;};
   ['pointerup','pointercancel','lostpointercapture'].forEach(t=>wheel.addEventListener(t,releaseWheel));addEventListener('pointerup',releaseWheel);addEventListener('pointercancel',releaseWheel);
+  heldPointerReleases.push(()=>releaseWheel());
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)clearHeldControls();});
   addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));});
 }
 function surfaceAt(x,z){
