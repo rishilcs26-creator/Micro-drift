@@ -468,3 +468,12 @@ test('living QA passively checks reverse, steering and brake response',async()=>
  assert.match(bot,/Sustained brake input reduces speed/);
  assert.match(bot,/never writes player inputs or moves the car/);
 });
+
+
+test('living QA passively monitors boost, collision telemetry and race progress',async()=>{
+ const bot=await readFile(new URL('../src/simBot.js',import.meta.url),'utf8');
+ for(const code of ['LIVE_BOOST_NO_RESPONSE','LIVE_RACE_PROGRESS_INVALID','LIVE_COLLISION_TELEMETRY_INVALID'])assert.ok(bot.includes(code),code);
+ assert.match(bot,/boostSince/);
+ assert.match(bot,/Number\.isFinite\(Number\(sim\.collisionCount\)\)/);
+ assert.match(bot,/s\.checkpoint>3/);
+});
