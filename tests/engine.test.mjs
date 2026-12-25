@@ -1141,3 +1141,12 @@ test('all four player-car wheels carry a machined rim lip on the live wheel pivo
  assert.match(main,/rimLip\.name='machined-rim-lip';wheel\.add\(rimLip\)/);
  assert.match(main,/wheels\.push\(\{mesh:wheel,front:z>0\}\)/);
 });
+
+test('all wheel spoke styles use instancing instead of one draw call per spoke',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/new THREE\.InstancedMesh\(new THREE\.BoxGeometry\(\.035,\.12,\.12\),wheelMetal,12\)/);
+ assert.match(main,/new THREE\.InstancedMesh\(new THREE\.BoxGeometry\(\.035,\.2,\.045\),wheelMetal,spokes\)/);
+ assert.match(main,/instanced-turbofan-blades/);
+ assert.match(main,/instanced-alloy-spokes/);
+ assert.doesNotMatch(main,/for\(let i=0;i<12;i\+\+\)\{const blade=metalMesh/);
+});

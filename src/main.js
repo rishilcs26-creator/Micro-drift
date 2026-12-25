@@ -385,16 +385,25 @@ function makeCar(vehicleId=selectedVehicleId) {
     const rimLip=new THREE.Mesh(new THREE.TorusGeometry(.198,.009,6,40),wheelMetal);
     rimLip.rotation.y=Math.PI/2;rimLip.position.x=outerSide*.132;rimLip.name='machined-rim-lip';wheel.add(rimLip);
     if(wheelStyle==='turbofan'){
-      const hub=metalMesh(wheel,new THREE.CylinderGeometry(.14,.14,.22,24),wheelMetal,0,0,0,0,0,Math.PI/2);
-      for(let i=0;i<12;i++){const blade=metalMesh(wheel,new THREE.BoxGeometry(.035,.12,.12),wheelMetal,0,0,0);blade.position.set(0,Math.cos(i*Math.PI/6)*.105,Math.sin(i*Math.PI/6)*.105);blade.rotation.x=i*Math.PI/6;}
+      metalMesh(wheel,new THREE.CylinderGeometry(.14,.14,.22,24),wheelMetal,0,0,0,0,0,Math.PI/2);
+      const bladeBatch=new THREE.InstancedMesh(new THREE.BoxGeometry(.035,.12,.12),wheelMetal,12);
+      const spokePose=new THREE.Object3D();
+      for(let i=0;i<12;i++){
+        spokePose.position.set(0,Math.cos(i*Math.PI/6)*.105,Math.sin(i*Math.PI/6)*.105);
+        spokePose.rotation.set(i*Math.PI/6,0,0);spokePose.updateMatrix();bladeBatch.setMatrixAt(i,spokePose.matrix);
+      }
+      bladeBatch.name='instanced-turbofan-blades';bladeBatch.instanceMatrix.needsUpdate=true;wheel.add(bladeBatch);
     }else{
       metalMesh(wheel,new THREE.CylinderGeometry(.13,.13,.22,20),wheelMetal,0,0,0,0,0,Math.PI/2);
       const spokes=wheelStyle==='six-spoke'?6:wheelStyle==='mesh'?16:5;
+      const spokeBatch=new THREE.InstancedMesh(new THREE.BoxGeometry(.035,.2,.045),wheelMetal,spokes);
+      const spokePose=new THREE.Object3D();
       for(let i=0;i<spokes;i++){
-        const spoke=metalMesh(wheel,new THREE.BoxGeometry(.035,.2,.045),wheelMetal,0,0,0);
-        spoke.position.set(0,Math.cos(i*Math.PI*2/spokes)*.105,Math.sin(i*Math.PI*2/spokes)*.105);
-        spoke.rotation.x=i*Math.PI*2/spokes;
+        const angle=i*Math.PI*2/spokes;
+        spokePose.position.set(0,Math.cos(angle)*.105,Math.sin(angle)*.105);
+        spokePose.rotation.set(angle,0,0);spokePose.updateMatrix();spokeBatch.setMatrixAt(i,spokePose.matrix);
       }
+      spokeBatch.name='instanced-alloy-spokes';spokeBatch.instanceMatrix.needsUpdate=true;wheel.add(spokeBatch);
     }
     if(vehicleId==='outlaw')metalMesh(wheel,new THREE.TorusGeometry(.265,.018,6,28),mat(0xe4e0d2,.8),0,0,0,0,0,Math.PI/2);
     wheels.push({mesh:wheel,front:z>0});
