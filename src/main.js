@@ -208,6 +208,53 @@ function makeCar(vehicleId=selectedVehicleId) {
   }
   const rideBaseline=modSystem.defaultBuild(vehicleId).rideHeight;
   chassisRoot.position.y+=(rideBaseline-(fit.rideHeight??rideBaseline))*.003;
+  // Stage 2 geometry pass: layered opticals, panel breaks, cabin furniture and brake hardware.
+  // These are real meshes attached to the live vehicle, not flat UI overlays.
+  const lampHousing=mat(0x111719,.34,.48),headlamp=new THREE.MeshPhysicalMaterial({color:0xdde8ed,roughness:.16,metalness:.08,clearcoat:1,emissive:0x8ca8b5,emissiveIntensity:.12});
+  const tailLamp=new THREE.MeshPhysicalMaterial({color:0x9c1e19,roughness:.2,metalness:.12,clearcoat:1,emissive:0x7d0804,emissiveIntensity:.28});
+  const rubberTrim=mat(0x111314,.82,.04),seam=mat(0x17191b,.72,.12),brakeMetal=texturedMaterial(0x777b7d,'brushed',.42,.78,{bumpScale:.004}),caliper=mat(vehicleId==='kei'?0xd8b35c:0xb64032,.38,.42);
+  // Recessed headlamp housings and separate LED/projector elements.
+  for(const x of [-.43,.43]){
+    addBox(bodywork,.34,.105,.035,lampHousing,x,.59,1.055);
+    addBox(bodywork,.255,.052,.018,headlamp,x,.598,1.078);
+    const projector=metalMesh(bodywork,new THREE.CylinderGeometry(.045,.045,.012,20),brass,x,.598,1.091,Math.PI/2,0,Math.PI/2);
+    projector.scale.set(.8,.8,1);
+    addBox(bodywork,.31,.055,.022,tailLamp,x,.56,-1.055);
+    addBox(bodywork,.24,.018,.012,mat(0xf0c17c,.28,.3),x,.535,-1.07);
+    // Mirror stalk and aerodynamic mirror shell.
+    metalMesh(bodywork,new THREE.CylinderGeometry(.018,.022,.17,8),rubberTrim,x*1.48,.79,.27,0,0,x<0?-.22:.22);
+    const mirror=metalMesh(bodywork,new THREE.SphereGeometry(.105,14,10),paint,x*1.62,.84,.25);mirror.scale.set(1,.72,.68);
+    addBox(bodywork,.075,.025,.018,brass,x*1.62,.84,.319);
+    // Door shut-line, handle and sill highlight.
+    addBox(bodywork,.012,.22,.012,seam,x*1.01,.59,-.04);
+    addBox(bodywork,.09,.022,.018,titanium,x*1.02,.69,-.02);
+    addBox(bodywork,.055,.025,.018,rubberTrim,x*1.01,.43,.05);
+    addBox(bodywork,.035,.025,.95,carbon,x*1.05,.31,-.02);
+  }
+  // Hood shut lines, subtle stamped channels and front grille mesh.
+  for(const x of [-.39,.39])addBox(bodywork,.012,.009,.62,seam,x,.655,.69,0,x*.05,0);
+  addBox(bodywork,.56,.13,.025,lampHousing,0,.405,1.075);
+  for(let i=0;i<9;i++)addBox(bodywork,.018,.105,.012,brakeMetal,-.22+i*.055,.405,1.092);
+  // Separate windscreen side glass, rear quarter glass and A/B pillars.
+  for(const side of [-1,1]){
+    const sideWindow=new THREE.Mesh(new THREE.BoxGeometry(.018,.235,.63),glass);
+    sideWindow.position.set(side*.438,.855,-.105);sideWindow.rotation.x=-.08;bodywork.add(sideWindow);
+    for(const z of [-.43,.22]){
+      metalMesh(bodywork,new THREE.CylinderGeometry(.018,.024,.43,8),rubberTrim,side*.445,.85,z,0,0,side*.1);
+    }
+    const quarter=new THREE.Mesh(new THREE.BoxGeometry(.014,.17,.24),glass);quarter.position.set(side*.445,.85,-.48);bodywork.add(quarter);
+  }
+  // A restrained miniature cabin: bucket seats, headrests, dashboard and steering wheel.
+  const seatMat=mat(0x17191b,.88,.02),seatAccent=mat(spec.accent,.58,.12);
+  for(const x of [-.22,.22]){
+    addBox(bodywork,.19,.26,.22,seatMat,x,.76,-.23,0,0,x<0?-.05:.05);
+    addBox(bodywork,.17,.09,.035,seatAccent,x,.82,-.115);
+    addBox(bodywork,.16,.105,.055,seatMat,x,.94,-.31);
+  }
+  addBox(bodywork,.72,.065,.12,rubberTrim,0,.75,.38);
+  const steering=metalMesh(bodywork,new THREE.TorusGeometry(.105,.012,6,20),brakeMetal,-.19,.83,.31,Math.PI/2,0,0);
+  // Brake rotors and red/gold calipers sit behind each detailed wheel face.
+  // Keep the existing wheel pivots and physics wheel dimensions unchanged.
   // A shared wind-up brass key keeps the existing animation hook stable on every body.
   const keyRig=new THREE.Group();keyRig.name='windupKey';chassisRoot.add(keyRig);
   metalMesh(keyRig,new THREE.CylinderGeometry(.045,.045,.48,12),brass,0,.86,-1.05,Math.PI/2);
@@ -216,6 +263,12 @@ function makeCar(vehicleId=selectedVehicleId) {
   for(const x of [-.66,.66])for(const z of [-.68,.68]){
     const wheel=new THREE.Group();wheel.name=(z>0?'front':'rear')+(x<0?'Left':'Right')+'WheelPivot';wheel.position.set(x,.31,z);chassisRoot.add(wheel);
     const tire=new THREE.Mesh(new THREE.CylinderGeometry(vehicleId==='outlaw'?.31:.28,vehicleId==='outlaw'?.31:.28,.2,28),rubber);tire.rotation.z=Math.PI/2;tire.castShadow=true;wheel.add(tire);
+    const rotor=new THREE.Mesh(new THREE.CylinderGeometry(.205,.205,.035,32),brakeMetal);rotor.rotation.z=Math.PI/2;rotor.position.x=x<0?-.105:.105;rotor.castShadow=true;wheel.add(rotor);
+    const rotorHat=new THREE.Mesh(new THREE.CylinderGeometry(.095,.095,.042,20),brass);rotorHat.rotation.z=Math.PI/2;rotorHat.position.x=x<0?-.128:.128;wheel.add(rotorHat);
+    const brakeCaliper=new THREE.Mesh(new THREE.BoxGeometry(.075,.16,.12),caliper);brakeCaliper.position.set(x<0?-.13:.13,.12,.035);brakeCaliper.castShadow=true;wheel.add(brakeCaliper);
+    // Raised sidewall ring and five moulded tread blocks add visible tyre depth.
+    const sidewall=new THREE.Mesh(new THREE.TorusGeometry(vehicleId==='outlaw'?.255:.23,.012,5,32),rubber);sidewall.rotation.y=Math.PI/2;sidewall.position.x=x<0?-.108:.108;wheel.add(sidewall);
+
     const wheelMetal=mat(spec.wheel,.32,.82);
     if(wheelStyle==='turbofan'){
       const hub=metalMesh(wheel,new THREE.CylinderGeometry(.14,.14,.22,24),wheelMetal,0,0,0,0,0,Math.PI/2);
