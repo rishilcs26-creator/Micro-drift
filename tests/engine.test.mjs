@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { MacroDriftEngine } from '../src/engine.js';
 import { shouldEmitSkidMarks } from '../src/skidMarks.js';
 import { nearestRouteRecoveryPose } from '../src/routeRecovery.js';
+import { mapJoystickInput } from '../src/joystickControls.js';
 
 const near=(a,b,tolerance)=>assert.ok(Math.abs(a-b)<=tolerance, `expected ${a} to be within ${tolerance} of ${b}`);
 
@@ -1198,4 +1199,29 @@ test('brake lamps brighten from service brake and handbrake input',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.ok(main.includes('group.userData.tailLampMaterial=tailLamp'));
  assert.ok(main.includes('car.userData.tailLampMaterial.emissiveIntensity=state.brake?2.1:state.handbrake?1.45:.28'));
+});
+
+test('radial joystick maps forward, brake, reverse and lateral drift independently',()=>{
+ const forward=mapJoystickInput(0,-60,60,0);
+ const braking=mapJoystickInput(0,48,60,18);
+ const reverse=mapJoystickInput(0,55,60,.2);
+ const drift=mapJoystickInput(52,0,60,12);
+ assert.ok(forward.throttle>.8&&forward.brake===0&&!forward.reverse);
+ assert.ok(braking.brake>.5&&!braking.reverse);
+ assert.ok(reverse.reverse&&reverse.throttle>.5);
+ assert.ok(drift.drift>.5&&drift.throttle===0);
+});
+test('joystick drift requires deliberate lateral travel and never changes steering direction',()=>{
+ const centered=mapJoystickInput(5,0,60,15);
+ const sideways=mapJoystickInput(48,0,60,15);
+ assert.equal(centered.drift,0);
+ assert.ok(sideways.drift>.4);
+ const e=new MacroDriftEngine();e.reset({x:0,z:0,yaw:0});
+ for(let i=0;i<90;i++)e.step(1/60,{throttle:1,steer:1});
+ assert.ok(e.snapshot().yaw<-.1,'right steering continues to turn right');
+});
+test('joystick is wired as the left drive control while right-side steering gesture remains intact',async()=>{
+ const [main,html,css]=await Promise.all([readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../style.css',import.meta.url),'utf8')]);
+ assert.match(main,/mapJoystickInput\(/);assert.match(main,/joystickDrift/);assert.match(main,/gestureSteerInput/);
+ assert.match(html,/id="driveJoystick"/);assert.match(css,/\.drive-joystick/);
 });
