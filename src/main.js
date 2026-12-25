@@ -3,7 +3,7 @@ import * as THREE from 'three';
 const $ = id => document.getElementById(id);
 const canvas = $('world');
 const state = { started:false, gas:false, steer:0, drift:false, boost:false, brake:false, speed:0, yaw:0, charge:0, sound:true, lap:1, checkpoint:0, raceTime:0, finished:false };
-let scene, camera, renderer, car, wheels=[], clock, tiltZero=null, tiltValue=0, motionReady=false, touchStart=null, touchSteer=0;
+let scene, camera, renderer, car, wheels=[], clock, velocity=new THREE.Vector3(), tiltZero=null, tiltValue=0, motionReady=false, touchStart=null, touchSteer=0;
 const mat = (color, roughness=.7, metalness=0) => new THREE.MeshStandardMaterial({color,roughness,metalness});
 function addBox(parent, w,h,d, material, x,y,z, rx=0, ry=0, rz=0) {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), material);
@@ -63,7 +63,7 @@ function buildWorld() {
   car=makeCar(); car.position.set(0,.08,3.5); scene.add(car);
   camera.position.set(0,5,11); camera.lookAt(0,0,0);
 }
-function resetCar(){car.position.set(0,.08,3.5);car.rotation.set(0,0,0);state.speed=0;state.yaw=0;state.charge=0;state.gas=false;updateHud();}
+function resetCar(){car.position.set(0,.08,3.5);car.rotation.set(0,0,0);velocity.set(0,0,0);state.speed=0;state.yaw=0;state.charge=0;state.gas=false;state.brake=false;state.drift=false;state.boost=false;updateHud();}
 function formatTime(seconds){const m=Math.floor(seconds/60),ss=Math.floor(seconds%60),cs=Math.floor((seconds%1)*100);return String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0')+'.'+String(cs).padStart(2,'0');}
 const routeCheckpoints=[new THREE.Vector3(0,0,6.1),new THREE.Vector3(4.6,0,0),new THREE.Vector3(0,0,-5.2),new THREE.Vector3(-4.6,0,0)];
 function updateRace(){
@@ -142,22 +142,35 @@ function frame(){
   if(state.started){
     const steer=state.steer;
     if(state.charge>=99)state.boost=true;
-    const acceleration=state.brake?-23:(state.boost&&state.charge>0?20:9.5);
-    state.speed += acceleration*dt;
-    state.speed *= Math.pow(state.brake?.96:.997,dt*60);
-    state.speed=Math.max(0,Math.min(state.speed,state.boost?19:13));
-    state.drift=Math.abs(steer)>.66&&state.speed>4&&!state.brake;
-    if(state.speed>.12) state.yaw += steer*dt*(state.drift?2.5:1.65)*Math.min(1,state.speed/3);
-    car.rotation.y=state.yaw;
     const forward=new THREE.Vector3(Math.sin(state.yaw),0,Math.cos(state.yaw));
-    car.position.addScaledVector(forward,state.speed*dt);
-    // soft track boundaries and desk recovery
-    car.position.x=THREE.MathUtils.clamp(car.position.x,-7.1,7.1);
-    car.position.z=THREE.MathUtils.clamp(car.position.z,-8.2,8.2);
+    const right=new THREE.Vector3(Math.cos(state.yaw),0,-Math.sin(state.yaw));
+    let longitudinal=velocity.dot(forward), lateral=velocity.dot(right);
+    const engineForce=state.brake?-25:(state.boost&&state.charge>0?24:13);
+    longitudinal+=engineForce*dt;
+    longitudinal*=Math.pow(state.brake?.90:.996,dt*60);
+    longitudinal=Math.max(0,Math.min(longitudinal,state.boost?19:13));
+    const grip=state.drift?.965:.78;
+    lateral*=Math.pow(grip,dt*60);
+    state.speed=longitudinal;
+    state.drift=Math.abs(steer)>.62&&longitudinal>4&&!state.brake;
+    const steeringAuthority=THREE.MathUtils.clamp(longitudinal/5,0,1);
+    const yawRate=steer*(state.drift?2.25:1.55)*steeringAuthority;
+    state.yaw+=yawRate*dt;
+    car.rotation.y=state.yaw;
+    const newForward=new THREE.Vector3(Math.sin(state.yaw),0,Math.cos(state.yaw));
+    const newRight=new THREE.Vector3(Math.cos(state.yaw),0,-Math.sin(state.yaw));
+    // A little lateral velocity survives in a drift; normal grip pulls the car back onto its line.
+    velocity.copy(newForward).multiplyScalar(longitudinal).addScaledVector(newRight,lateral);
+    car.position.addScaledVector(velocity,dt);
+    const hitX=Math.abs(car.position.x)>7.1,hitZ=Math.abs(car.position.z)>8.2;
+    if(hitX){car.position.x=Math.sign(car.position.x)*7.1;velocity.x*=-.24;state.speed*=.72;}
+    if(hitZ){car.position.z=Math.sign(car.position.z)*8.2;velocity.z*=-.24;state.speed*=.72;}
+    car.rotation.z=THREE.MathUtils.lerp(car.rotation.z,-steer*state.speed*.009,.12);
     updateRace();
     if(state.drift&&Math.abs(steer)>0&&state.speed>2)state.charge=Math.min(100,state.charge+24*dt);
     if(state.boost&&state.charge>0){state.charge=Math.max(0,state.charge-38*dt);if(state.charge<=0)state.boost=false;}
-    wheels.forEach(w=>w.rotation.x-=state.speed*dt*2.5);
+    state.raceTime+=dt;
+    wheels.forEach((w,i)=>{w.rotation.x-=state.speed*dt*2.5;w.position.y=.31+Math.sin(performance.now()*.012+i*1.7)*.012+Math.abs(steer)*.012;});
     updateHud();
   }
   const offset=new THREE.Vector3(0,4.2,-8).applyAxisAngle(new THREE.Vector3(0,1,0),state.yaw);
