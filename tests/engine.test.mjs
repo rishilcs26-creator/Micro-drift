@@ -826,7 +826,7 @@ test('reference gameplay cameras provide dynamic chase and cockpit POV modes',as
  assert.match(main,/new DynamicChaseCamera\(camera\)/);assert.match(main,/new CockpitPOVCamera\(camera\)/);
  assert.match(css,/\.race-camera-switcher/);
  assert.match(chase,/baseDistance:10\.5,baseHeight:5\.4/);
- assert.match(cinema,/intersectObjects\(obstacles,true\)/);assert.match(cinema,/cutInterval:3\.4/);
+ assert.match(cinema,/intersectObjects\(obstacles,true\)/);assert.match(cinema,/cutInterval:3\.4/);assert.match(cinema,/!current\?\.visible/);
  assert.match(action,/intersectObjects\(obstacles,true\)/);assert.match(action,/actionDistance:5\.1/);
 });
 
