@@ -1226,3 +1226,25 @@ test('joystick is wired as the left drive control while right-side steering gest
  assert.match(main,/mapJoystickInput\(/);assert.match(main,/joystickDrift/);assert.match(main,/gestureSteerInput/);
  assert.match(html,/id="driveJoystick"/);assert.match(css,/\.drive-joystick/);
 });
+
+test('joystick drive mapping survives four repeated 60 Hz vehicle simulation scenarios',()=>{
+ const run=(dx,dy,startSpeed=0,frames=120)=>{
+  const e=new MacroDriftEngine();let last=e.snapshot();
+  for(let i=0;i<frames;i++){
+   const input=mapJoystickInput(dx,dy,60,last.speed);
+   last=e.step(1/60,{throttle:input.throttle,brake:input.brake,reverse:input.reverse,handbrake:input.drift>.35});
+  }
+  return last;
+ };
+ const launch=run(0,-58);
+ const brakeEngine=new MacroDriftEngine();let brakingState;
+ for(let i=0;i<120;i++)brakingState=brakeEngine.step(1/60,{throttle:1});
+ const beforeBrake=brakingState.speed;
+ for(let i=0;i<60;i++){const v=mapJoystickInput(0,52,60,brakingState.speed);brakingState=brakeEngine.step(1/60,{throttle:v.throttle,brake:v.brake,reverse:v.reverse});}
+ const reverse=run(0,58,0,90);
+ const diagonal=run(42,-42,0,150);
+ assert.ok(launch.speed>2,'forward joystick must launch');
+ assert.ok(brakingState.speed<beforeBrake,'downward joystick must brake while moving');
+ assert.ok(reverse.speed>0,'downward joystick at a stop must engage reverse');
+ assert.ok(diagonal.speed>1,'diagonal drive-and-drift input must still propel the car');
+});
