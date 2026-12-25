@@ -807,3 +807,19 @@ test('garage exposes four selectable vehicles and the selected shell uses modula
  assert.match(main,/windupKey=keyRig/);
  assert.match(main,/const chaseDistance=THREE\.MathUtils\.lerp\(10\.5,12\.2,speedRatio\)/);
 });
+
+test('reference gameplay cameras provide chase, low trackside, hood and aerial isometric views',async()=>{
+ const [main,html,css]=await Promise.all([
+  readFile(new URL('../src/main.js',import.meta.url),'utf8'),
+  readFile(new URL('../index.html',import.meta.url),'utf8'),
+  readFile(new URL('../style.css',import.meta.url),'utf8')
+ ]);
+ for(const mode of ['chase','trackside','hood','aerial'])assert.ok(main.includes("'"+mode+"'"),mode+' camera mode must exist');
+ assert.match(main,/k==='f1'\|\|k==='f2'\|\|k==='f3'\|\|k==='f4'/);
+ assert.match(main,/desired=car\.position\.clone\(\)\.add\(forward\.clone\(\)\.multiplyScalar\(1\.02\)\)/);
+ assert.match(main,/desired=car\.position\.clone\(\)\.add\(right\.clone\(\)\.multiplyScalar\(-4\.7\)\)/);
+ assert.match(main,/multiplyScalar\(15\.5\)/);
+ for(const mode of ['chase','trackside','hood','aerial'])assert.ok(html.includes('data-race-camera="'+mode+'"'));
+ assert.match(css,/\.race-camera-switcher/);
+ assert.match(main,/const chaseDistance=THREE\.MathUtils\.lerp\(10\.5,12\.2,speedRatio\)/);
+});
