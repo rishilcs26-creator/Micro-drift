@@ -2,9 +2,9 @@ import * as THREE from 'three';
 
 import { MacroDriftEngine } from './engine.js?v=drive-core-9';
 import { createRivalPilot } from './rivalAI.js?v=rival-2';
-import { createSimBot } from './simBot.js?v=simbot-21';
+import { createSimBot } from './simBot.js?v=simbot-22';
 import { pedalThrottle } from './inputControls.js?v=analog-throttle-1';
-import { MAPS, buildTrackGeometry, isOnTrack } from './maps.js?v=maps-2';
+import { MAPS, buildTrackGeometry, isOnTrack } from './maps.js?v=maps-3';
 
 const $ = id => document.getElementById(id);
 const capturePointer=(element,pointerId)=>{try{if(element?.isConnected&&element.setPointerCapture)element.setPointerCapture(pointerId);return true;}catch{return false;}};
@@ -100,17 +100,30 @@ function buildWorld() {
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
-  scene.add(new THREE.HemisphereLight(0xffe8c8,0x51402f,2.1));
-  const sun=new THREE.DirectionalLight(0xffdfad,3.4);sun.position.set(-38,52,30);sun.castShadow=true;
+  scene.add(new THREE.HemisphereLight(map.id==='mechanic'?0xc8e0d6:map.id==='breakfast'?0xfff1d2:0xffe8c8,0x51402f,map.id==='mechanic'?1.8:2.1));
+  const sun=new THREE.DirectionalLight(map.id==='mechanic'?0xd6e4eb:map.id==='breakfast'?0xffedc9:0xffdfad,3.4);sun.position.set(-38,52,30);sun.castShadow=true;
   sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-62;sun.shadow.camera.right=62;sun.shadow.camera.top=62;sun.shadow.camera.bottom=-62;
   sun.shadow.camera.near=1;sun.shadow.camera.far=150;sun.shadow.bias=-.0005;scene.add(sun);
   const fill=new THREE.DirectionalLight(0xb9d0e3,1.2);fill.position.set(10,8,-12);scene.add(fill);
-  const wood=mat(0x503725,.72),paper=mat(map.paper,.94),track=mat(map.road,.94),rail=mat(map.rail,.58,.24);
+  const wood=mat(0x503725,.72),paper=mat(map.paper,.94),track=mat(map.road,map.id==='scholar'?.28:map.id==='mechanic'?.78:map.id==='breakfast'?.9:.94),rail=mat(map.rail,.58,.24);
   const edge=mat(map.accent,.55,.2),book=mat(activeMapId==='pencil'?0x536a70:activeMapId==='domino'?0x693b31:0x743126,.55),brass=mat(0xb18a4e,.28,.7);
   addBox(scene,150,.9,150,wood,0,-.65,0);
   addBox(scene,112,.055,108,paper,0,-.16,0);
   for(const road of trackData.roads)addBox(scene,road.width,.055,road.length,track,road.x,-.06,road.z,0,road.yaw,0);
   for(const barrier of trackData.rails)addBox(scene,barrier.width,.22,barrier.length,rail,barrier.x,.055,barrier.z,0,barrier.yaw,0);
+  // Material discs are both visible PBR surface patches and share the same
+  // surfaceType tags consumed by the unified vehicle friction table.
+  const surfaceLooks={
+    varnished:[0x68452d,.24,0],notebook:[0xe8e0c9,.94,0],eraser:[0xc77f91,.96,0],
+    sandpaper:[0x242424,.95,.12],blueprint:[0x174d82,.78,0],file:[0x555b5e,.45,.88],
+    oak:[0x66513c,.56,0],cloth:[0x536d80,.94,0],honey:[0xc98a20,.03,0],
+    floorboard:[0x795638,.8,0],cardboard:[0x9a6d42,.88,0],plastic:[0xd64a32,.2,0],trainwood:[0xd5b17a,.62,0]
+  };
+  for(const zone of map.specialZones||[]){
+    const look=surfaceLooks[zone.surface];if(!look)continue;
+    const patch=new THREE.Mesh(new THREE.CylinderGeometry(zone.radius,zone.radius,.045,48),mat(...look));
+    patch.position.set(zone.x,-.005,zone.z);patch.receiveShadow=true;patch.userData.surfaceType=zone.surface;scene.add(patch);
+  }
   TRACK_COLLIDERS=trackData.colliders;
   // A visible start stripe and checkpoint studs make each route legible.
   const start=map.route[0],next=map.route[1],dx=next[0]-start[0],dz=next[1]-start[1];
@@ -151,6 +164,35 @@ function buildWorld() {
   }else{
     for(let i=0;i<14;i++)addBox(scene,.7,1.8,.42,i%2?edge:book,-35+i*5,.9,-28+(i%3)*3,0,0,(i%2?-.12:.12));
     addBox(scene,14,.22,.35,brass,0,.2,28,0,.12,0);
+  }
+  if(activeMapId==='scholar'){
+    // Dual-tone eraser kicker, book stack, ruler rails, domino chain and glass marbles.
+    addBox(scene,11,.9,5,mat(0xc57c91,.96),-2,.38,-20,0,0,-.22);
+    addBox(scene,11,.9,5,mat(0x718ca8,.96),-2,.38,-20,0,0,-.22);
+    for(let i=0;i<4;i++)addBox(scene,9,.85,5,book,25+i*.12,-.05,-34+i*.9,0,.02,0);
+    for(let i=0;i<15;i++)addBox(scene,.48,1.5,.22,mat(0x171719,.72),-45+i*1.45,.75,5+(i%2)*.18,0,0,(i%3-1)*.08);
+    for(let i=0;i<7;i++){const marble=new THREE.Mesh(new THREE.SphereGeometry(.65,20,16),new THREE.MeshPhysicalMaterial({color:i%2?0x4a9b78:0xd6a34d,roughness:.04,metalness:0,clearcoat:1,clearcoatRoughness:.04}));marble.position.set(-34+i*2.2,.65,-13+(i%2)*1.1);marble.castShadow=true;scene.add(marble);}
+    addBox(scene,.35,1.1,42,brass,-57,.55,0,0,0,0);addBox(scene,.35,1.1,42,edge,57,.55,0,0,0,0);
+  }else if(activeMapId==='mechanic'){
+    for(let i=0;i<7;i++)addBox(scene,12,.12,5,mat(0x282a2b,.95,.12),-36+i*12,-.02,-4+(i%2)*10);
+    addBox(scene,16,1.2,10,mat(0x9d3028,.42,.58),28,.6,30);
+    addBox(scene,1.2,.35,18,mat(0x555b5e,.45,.88),20,.8,24,0,0,.18);
+    addBox(scene,1.2,.35,18,mat(0x555b5e,.45,.88),36,.8,24,0,0,-.18);
+    for(let i=0;i<8;i++){const bolt=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.34,6),mat(0x747b7d,.35,.9));bolt.position.set(-38+i*10,.2,-32+(i%2)*3);bolt.rotation.x=Math.PI/2;scene.add(bolt);}
+    const pipe=new THREE.Mesh(new THREE.CylinderGeometry(1.3,1.3,16,20,1,true),mat(0x956447,.4,.82));pipe.rotation.z=Math.PI/2;pipe.position.set(0,2.3,-40);scene.add(pipe);
+  }else if(activeMapId==='breakfast'){
+    for(let i=0;i<20;i++){const ring=new THREE.Mesh(new THREE.TorusGeometry(.42,.16,8,14),mat(0xc49a50,.98));ring.position.set(-38+(i%10)*7,.2,-34+Math.floor(i/10)*4);ring.rotation.x=Math.PI/2;scene.add(ring);}
+    for(let i=0;i<3;i++){const spoon=new THREE.Mesh(new THREE.CapsuleGeometry(.42,12,4,8),mat(0xc4c8c8,.18,.95));spoon.rotation.z=Math.PI/2;spoon.position.set(-20+i*20,.3,15+(i%2)*5);scene.add(spoon);}
+    const honey=new THREE.Mesh(new THREE.CylinderGeometry(7,7,.07,48),new THREE.MeshPhysicalMaterial({color:0xd99a28,roughness:.025,metalness:0,clearcoat:1,clearcoatRoughness:.02,transmission:.22}));honey.position.set(24,.05,-20);scene.add(honey);
+    addBox(scene,8,5,3,mat(0xc69b53,.9),-34,2,30,0,0,.1);
+    const mug=new THREE.Mesh(new THREE.CylinderGeometry(3,2.7,5,24),mat(0xe8e0d0,.24));mug.position.set(42,2.5,24);scene.add(mug);
+  }else if(activeMapId==='attic'){
+    const brickColors=[0xd83b32,0xe5c23a,0x3269bb,0x3c9860];
+    for(let i=0;i<24;i++){const color=brickColors[i%4],x=-42+(i%8)*12,z=-30+Math.floor(i/8)*7;addBox(scene,5,.75,3,mat(color,.2),x,.35,z);for(let j=0;j<3;j++){const stud=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.22,12),mat(color,.2));stud.position.set(x-1.4+j*1.4,.84,z);scene.add(stud);}}
+    for(let i=0;i<12;i++)addBox(scene,1.2,.4,18,mat(0xd1ad78,.62),-30+i*5,.65,30,0,(i-6)*.018,0);
+    addBox(scene,14,4,5,mat(0x9a6c43,.88),0,2,-38);
+    addBox(scene,14,.3,4,mat(0xd5b17a,.62),0,4.2,-38);
+    for(let i=0;i<6;i++)addBox(scene,4,.35,4,mat(0x9a744f,.8),-25+i*10,-.02,42);
   }
   car=makeCar();car.position.set(START_POS.x,.08,START_POS.z);car.rotation.y=startYaw;scene.add(car);
   camera.position.set(START_POS.x,12,START_POS.z+18);camera.lookAt(START_POS.x,0,START_POS.z);
@@ -334,7 +376,7 @@ function bind(){
   document.addEventListener('visibilitychange',()=>{if(document.hidden)clearHeldControls();});
   addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));});
 }
-function surfaceAt(x,z){const map=MAPS[activeMapId];return isOnTrack(x,z,map)?'asphalt':map.offroad||'paper';}
+function surfaceAt(x,z){const map=MAPS[activeMapId];const zone=map.specialZones?.find(item=>Math.hypot(x-item.x,z-item.z)<=item.radius);return zone?.surface||(isOnTrack(x,z,map)?'asphalt':map.offroad||'paper');}
 function frame(){
   requestAnimationFrame(frame);
   const dt=Math.min(clock.getDelta(),.05);
