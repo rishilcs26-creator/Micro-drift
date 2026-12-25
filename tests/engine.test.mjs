@@ -567,6 +567,26 @@ test('mobile app backgrounding clears all held driving controls',async()=>{
 });
 
 
+test('substantial map props are wired as physical obstacle colliders without cluttering every decoration',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/function obstacleCirclesForMap\(id\)/);
+ assert.match(main,/TRACK_COLLIDERS=\{\.\.\.trackData\.colliders,circles:\[\.\.\.\(trackData\.colliders\.circles\|\|\[\]\),\.\.\.obstacleCirclesForMap\(activeMapId\)\]\}/);
+ for(const id of ['desk','scholar','mechanic','breakfast','attic'])assert.match(main,new RegExp(id+':\\['));
+ assert.match(main,/Only substantial, gameplay-facing props receive collision bodies/);
+});
+
+test('large circular props deflect the car, register impact and keep telemetry finite',()=>{
+ const e=new MacroDriftEngine();e.reset({x:0,z:0,yaw:-Math.PI/2});
+ const obstacle={x:-1.2,z:0,radius:.55};
+ let s;
+ for(let i=0;i<100;i++)s=e.step(1/60,{throttle:1},{colliders:{segments:[],circles:[obstacle]}});
+ s=e.snapshot();
+ assert.ok(s.collisionCount>0,'prop contact must be counted');
+ assert.ok(s.impactSpeed>0,'prop contact must record impact speed');
+ assert.ok(Math.hypot(s.x-obstacle.x,s.z-obstacle.z)>=e.config.collisionRadius+obstacle.radius-.02,'car must not remain embedded in prop');
+ for(const value of Object.values(s))if(typeof value==='number')assert.ok(Number.isFinite(value));
+});
+
 test('collision impulse loads the contacted axle and side through suspension',()=>{
  const e=new MacroDriftEngine();
  const wall={x1:-1.1,z1:4,x2:-1.1,z2:6,radius:.06};
