@@ -299,3 +299,5 @@ body.cinematic-mode::before,body.cinematic-mode::after{content:'';position:fixed
 #hud.gesture-driving #pauseBtn,#hud.gesture-driving #menuBtn,#hud.gesture-driving #gearModeBtn,#hud.gesture-driving #recoverBtn,#hud.gesture-driving #boostBtn{pointer-events:auto}
 
 #hud.gesture-driving .drive-controls{display:none!important;visibility:hidden!important;pointer-events:none!important}
+
+#hud.gesture-driving .gesture-boost{display:block!important;visibility:visible!important;position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:19;pointer-events:auto;touch-action:manipulation}
