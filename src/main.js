@@ -517,7 +517,7 @@ function selectVehicle(id){
   document.querySelectorAll('[data-live-car]').forEach(button=>{
     const selected=button.dataset.liveCar===id;button.classList.toggle('active',selected);button.setAttribute('aria-pressed',String(selected));
   });
-  const spec=VEHICLES[id];$('selectedVehicleName').textContent=spec.name;$('selectedVehicleDescription').textContent=spec.subtitle;
+  const spec=VEHICLES[id];$('selectedVehicleName').textContent=spec.name;$('selectedVehicleDescription').textContent=spec.subtitle;$('modsVehicleLabel').textContent=spec.name;
   replaceLiveVehicle();
   renderModificationStudio();
   $('modsVehicleLabel').textContent=spec.name;
