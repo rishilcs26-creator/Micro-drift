@@ -602,7 +602,8 @@ test('three selectable maps have unique routes, themes and valid closed-track ge
     for(const item of [...geometry.roads,...geometry.rails])for(const value of Object.values(item))assert.ok(Number.isFinite(value));
   }
   assert.equal(signatures.size,11,'each map must have a different route');
-  for(const map of Object.values(MAPS)){const extent=Math.max(...map.route.flatMap(p=>p.map(Math.abs)));assert.ok(extent>=38,'every world should have a genuinely large footprint');assert.ok(typeof map.offroad==='string');\n    for(const zone of map.specialZones||[])assert.ok(['varnished','notebook','eraser','sandpaper','blueprint','file','oak','cloth','honey','floorboard','cardboard','plastic','trainwood'].includes(zone.surface));}
+  for(const map of Object.values(MAPS)){const extent=Math.max(...map.route.flatMap(p=>p.map(Math.abs)));assert.ok(extent>=38,'every world should have a genuinely large footprint');assert.ok(typeof map.offroad==='string');
+    for(const zone of map.specialZones||[])assert.ok(['varnished','notebook','eraser','sandpaper','blueprint','file','oak','cloth','honey','floorboard','cardboard','plastic','trainwood'].includes(zone.surface));}
 });
 test('map selection rebuilds world, route checkpoints, surface grip and race identity',async()=>{
   const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
