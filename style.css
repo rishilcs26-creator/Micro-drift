@@ -291,3 +291,9 @@ body.cinematic-mode::before,body.cinematic-mode::after{content:'';position:fixed
 #hud.gesture-driving .reverse-control{display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;min-width:52px;min-height:42px;align-items:center;justify-content:center;}
 #hud.gesture-driving .pedal-stack>.pedal{min-width:58px;min-height:86px;}
 #hud.gesture-driving .accelerator{min-height:104px;}
+
+/* Gesture-first driving: the entire playfield is the control surface. */
+#hud.gesture-driving .drive-controls,#hud.gesture-driving .steering-wheel,#hud.gesture-driving .motion-instructions{display:none!important;visibility:hidden!important;pointer-events:none!important}
+#hud.gesture-driving{touch-action:none}
+#hud.gesture-driving .speed,#hud.gesture-driving .boost,#hud.gesture-driving .track-map,#hud.gesture-driving #macroTelemetry,#hud.gesture-driving #macroDriftCallout{pointer-events:none}
+#hud.gesture-driving #pauseBtn,#hud.gesture-driving #menuBtn,#hud.gesture-driving #gearModeBtn,#hud.gesture-driving #recoverBtn,#hud.gesture-driving #boostBtn{pointer-events:auto}
