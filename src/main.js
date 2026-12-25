@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { MacroDriftEngine } from './engine.js';
+import { MacroDriftEngine } from './engine.js?v=engine-core-2';
 
 const $ = id => document.getElementById(id);
 const canvas = $('world');
