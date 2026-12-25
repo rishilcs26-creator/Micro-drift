@@ -52,9 +52,9 @@ test('steering changes heading and produces a curved path',()=>{
   assert.ok(Number.isFinite(s.slipAngle));
 });
 
-test('sustained fast cornering charges drift boost and boost spends charge',()=>{
+test('handbrake deliberately initiates drift and boost spends charge only on request',()=>{
   const e=new MacroDriftEngine();
-  for(let i=0;i<300;i++)e.step(1/60,{throttle:1,steer:1});
+  for(let i=0;i<300;i++)e.step(1/60,{throttle:1,steer:1,handbrake:true});
   const charged=e.snapshot();
   assert.ok(charged.boostCharge>0,'drifting should build charge');
   assert.ok(charged.drifting,'high-speed hard corner should enter drift');
@@ -62,7 +62,7 @@ test('sustained fast cornering charges drift boost and boost spends charge',()=>
   e.boostCharge=100;
   const before=e.snapshot().speed;
   let s;
-  for(let i=0;i<30;i++)s=e.step(1/60,{throttle:1,steer:0});
+  for(let i=0;i<30;i++)s=e.step(1/60,{throttle:1,steer:0,boost:true});
   assert.ok(s.boostCharge<100,'boost must consume charge');
   assert.ok(s.speed>before,'boost should add drive force');
 });
@@ -102,9 +102,10 @@ test('rendered controls contain no rejected joystick or throttle model',async()=
   for(const source of [html,css,main]){
     assert.doesNotMatch(source,/joystick|throttle-zone|joy-knob/i);
   }
-  assert.match(html,/TILT TO STEER/);
+  assert.match(html,/TILT STEERING/);
   assert.match(main,/deviceorientation/);
 });
+test('steering alone never triggers a drift',()=>{const e=new MacroDriftEngine();for(let i=0;i<300;i++)e.step(1/60,{throttle:1,steer:1});assert.equal(e.snapshot().drifting,false);});
 test('engine wheel radius matches the rendered toy-car tyres',()=>{
   const e=new MacroDriftEngine();
   assert.equal(e.config.wheelRadius,.28);
