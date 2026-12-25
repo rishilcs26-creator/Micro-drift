@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
 import { MacroDriftEngine } from './engine.js?v=garage-collision-35';
+import { DrivingAudioEngine } from './macroDriftDrivingSystem.js?v=driving-audio-1';
 import { createRivalPilot } from './rivalAI.js?v=rival-2';
 import { createSimBot } from './simBot.js?v=simbot-23';
 import { gestureDriveInput, gestureSteerInput, composeGestureControls } from './inputControls.js?v=gesture-response-5';
@@ -1003,37 +1004,18 @@ function togglePause(){state.started=false;clearHeldControls();state.throttle=0;
 }
 function resume(){state.started=true;$('pausePanel').classList.add('hidden');}
 let audioContext;
-let engineAudio=null,driftSmoke=null,smokeClock=0;
+const drivingAudio=new DrivingAudioEngine();
+let driftSmoke=null,smokeClock=0;
 const smokePoolSize=48;
 function startEngineAudio(){
-  if(!state.sound)return;
-  try{
-    audioContext??=new(window.AudioContext||window.webkitAudioContext)();
-    if(engineAudio){if(audioContext.state==='suspended')audioContext.resume().catch(()=>{});return;}
-    const master=audioContext.createGain(),filter=audioContext.createBiquadFilter();
-    const fundamental=audioContext.createOscillator(),harmonic=audioContext.createOscillator();
-    fundamental.type='sawtooth';harmonic.type='triangle';
-    filter.type='lowpass';filter.frequency.value=820;filter.Q.value=.7;
-    const fundamentalGain=audioContext.createGain(),harmonicGain=audioContext.createGain();
-    fundamentalGain.gain.value=.72;harmonicGain.gain.value=.22;master.gain.value=0;
-    fundamental.connect(fundamentalGain);harmonic.connect(harmonicGain);
-    fundamentalGain.connect(filter);harmonicGain.connect(filter);filter.connect(master);master.connect(audioContext.destination);
-    fundamental.start();harmonic.start();
-    engineAudio={master,filter,fundamental,harmonic};
-    if(audioContext.state==='suspended')audioContext.resume().catch(()=>{});
-  }catch{engineAudio=null;}
+  drivingAudio.enabled=state.sound;
+  drivingAudio.init();
+  if(audioContext?.state==='suspended')audioContext.resume().catch(()=>{});
 }
 function updateEngineAudio(){
-  if(state.started&&state.sound&&!engineAudio)startEngineAudio();
-  if(!engineAudio||!audioContext)return;
-  const now=audioContext.currentTime,rpm=THREE.MathUtils.clamp(state.rpm||1000,850,8200);
-  const base=THREE.MathUtils.lerp(28,205,(rpm-850)/7350);
-  const throttle=state.started?THREE.MathUtils.clamp(state.throttle,0,1):0;
-  const load=state.started?(.018+throttle*.052+(state.boostActive?.018:0)):0;
-  engineAudio.fundamental.frequency.setTargetAtTime(base,now,.045);
-  engineAudio.harmonic.frequency.setTargetAtTime(base*2.015,now,.055);
-  engineAudio.filter.frequency.setTargetAtTime(520+throttle*1150+(state.boostActive?500:0),now,.08);
-  engineAudio.master.gain.setTargetAtTime(state.sound?load:0,now,.07);
+  drivingAudio.enabled=state.sound;
+  if(state.started&&state.sound&&!drivingAudio.ctx)startEngineAudio();
+  drivingAudio.update(engine.snapshot(),state.started);
 }
 function createDriftSmoke(){
   if(!scene)return;
@@ -1094,7 +1076,7 @@ function playGearShiftPop(){
 }
 function updateExhaustEffects(dt,sim){
   if(state.gear!==lastExhaustGear&&state.started&&Math.abs(sim?.speed||0)>1){
-    exhaustShiftPulse=.16;playGearShiftPop();lastExhaustGear=state.gear;
+    exhaustShiftPulse=.16;lastExhaustGear=state.gear;
   }
   exhaustShiftPulse=Math.max(0,exhaustShiftPulse-dt);exhaustFxClock+=dt;
   const active=state.started&&(state.boostActive||exhaustShiftPulse>0);
@@ -1110,22 +1092,7 @@ function updateExhaustEffects(dt,sim){
   });
 }
 let impactShake=0,impactFlash=0,lastImpactCount=0;
-function playImpact(intensity){
-  if(!state.sound)return;
-  try{
-    audioContext??=new(window.AudioContext||window.webkitAudioContext)();
-    const now=audioContext.currentTime;
-    const oscillator=audioContext.createOscillator(),gain=audioContext.createGain();
-    oscillator.type='triangle';
-    oscillator.frequency.setValueAtTime(118,now);
-    oscillator.frequency.exponentialRampToValueAtTime(54,now+.12);
-    const level=Math.min(.075,.018+intensity*.012);
-    gain.gain.setValueAtTime(level,now);
-    gain.gain.exponentialRampToValueAtTime(.001,now+.14);
-    oscillator.connect(gain);gain.connect(audioContext.destination);
-    oscillator.start(now);oscillator.stop(now+.15);
-  }catch{}
-}
+function playImpact(intensity){if(!state.sound)return;drivingAudio.playImpact(intensity);}
 function beep(freq=420){if(!state.sound)return;try{audioContext??=new(window.AudioContext||window.webkitAudioContext)();const o=audioContext.createOscillator(),g=audioContext.createGain();o.frequency.value=freq;g.gain.setValueAtTime(.035,audioContext.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime+.09);o.connect(g);g.connect(audioContext.destination);o.start();o.stop(audioContext.currentTime+.1);}catch{}}
 function bind(){
   $('startBtn').addEventListener('click',showMapSelection);

@@ -1244,3 +1244,13 @@ test('non-critical radar and garage stat rendering is throttled without reducing
  assert.match(frame,/renderer\.render\(scene,camera\)/);
  assert.match(frame,/simBot\.beforeStep\(dt\)/);
 });
+
+
+test('uploaded driving stack is integrated for procedural engine, turbo, tyre screech and impact audio',async()=>{
+ const [main,stack]=await Promise.all([readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../src/macroDriftDrivingSystem.js',import.meta.url),'utf8')]);
+ assert.match(main,/import \{ DrivingAudioEngine \} from '\.\/macroDriftDrivingSystem\.js/);
+ assert.match(main,/const drivingAudio=new DrivingAudioEngine\(\)/);
+ assert.match(main,/drivingAudio\.update\(engine\.snapshot\(\),state\.started\)/);
+ assert.match(main,/drivingAudio\.playImpact\(intensity\)/);
+ for(const feature of ['playTurboBlowOff','playShiftPop','screechFilter','playImpact','class DriftVFXSystem','class MacroDriftEngine','class DrivingInputManager'])assert.ok(stack.includes(feature),feature+' should be retained in the imported driving stack');
+});
