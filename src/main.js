@@ -49,26 +49,97 @@ function flushBoxBatches(){
   }
   boxBatches.clear();
 }
-function makeCar() {
-  const group = new THREE.Group();
-  const red=mat(0xb92f20,.32,.42), cream=mat(0xe5d5b4,.48,.18), black=mat(0x171717,.82), brass=mat(0xb58b4d,.28,.75), glass=mat(0x24333a,.18,.35);
-  addBox(group,1.18,.34,2.05,red,0,.48,0);
-  addBox(group,.86,.48,.95,cream,0,.84,-.12);
-  addBox(group,.72,.34,.82,glass,0,.86,-.13);
-  addBox(group,.9,.08,.18,brass,0,.66,.91);
-  addBox(group,.18,.12,.12,cream,-.37,.57,1.02); addBox(group,.18,.12,.12,cream,.37,.57,1.02);
-  // wind-up key and visible brass details
-  const stem=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.48,12),brass); stem.position.set(0,.86,-1.05); stem.rotation.x=Math.PI/2; group.add(stem);
-  windupKey=new THREE.Group(); const key=new THREE.Mesh(new THREE.TorusGeometry(.19,.035,8,20),brass); key.position.set(0,.86,-1.31); windupKey.add(key); group.add(windupKey);
-  for (const x of [-.66,.66]) for (const z of [-.67,.68]) {
-    const wheel=new THREE.Group(); wheel.position.set(x,.31,z); group.add(wheel);
-    const tire=new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,.19,24),black); tire.rotation.z=Math.PI/2; tire.castShadow=true; wheel.add(tire);
-    const hub=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.205,16),brass); hub.rotation.z=Math.PI/2; wheel.add(hub); wheels.push({mesh:wheel,front:z>0});
+const VEHICLES=Object.freeze({
+  timeAttack:{name:'TIME-ATTACK HOT HATCH',subtitle:'GUNMETAL / CARBON / ORANGE',body:0x45494c,accent:0xe66a32,roof:0x282c30,roughness:.48,metalness:.72,tire:0x101112,wheel:0x202428,style:'turbofan'},
+  outlaw:{name:'TWIN-TURBO OUTLAW',subtitle:'SATIN OLIVE / BURNT TITANIUM',body:0x62654a,accent:0x8f9670,roof:0x383a2d,roughness:.68,metalness:.34,tire:0x0b0c0c,wheel:0x242522,style:'slick'},
+  kei:{name:'KEI DRIFT TRUCK',subtitle:'VERMILION / CREAM / COPPER',body:0xb9362b,accent:0xe7d9bd,roof:0xe7d9bd,roughness:.58,metalness:.28,tire:0x101010,wheel:0x272522,style:'mesh'},
+  jdm:{name:'90s JDM DRIFT COUPE',subtitle:'MIDNIGHT PURPLE / GOLD',body:0x30213e,accent:0xb48a43,roof:0x1b1a20,roughness:.42,metalness:.55,tire:0x0c0c0e,wheel:0xb18a43,style:'six-spoke'}
+});
+let selectedVehicleId='timeAttack';
+function metalMesh(parent,geometry,material,x,y,z,rx=0,ry=0,rz=0){
+  const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.rotation.set(rx,ry,rz);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
+}
+function makeCar(vehicleId=selectedVehicleId) {
+  const spec=VEHICLES[vehicleId]||VEHICLES.timeAttack;
+  const group=new THREE.Group();group.name='playerVehicle';
+  const chassisRoot=new THREE.Group();chassisRoot.name='chassisRoot';group.add(chassisRoot);
+  const bodywork=new THREE.Group();bodywork.name='bodywork';chassisRoot.add(bodywork);
+  const aero=new THREE.Group();aero.name='aero';chassisRoot.add(aero);
+  const engineBay=new THREE.Group();engineBay.name='engineBay';chassisRoot.add(engineBay);
+  const exhausts=new THREE.Group();exhausts.name='exhausts';chassisRoot.add(exhausts);
+  const brass=mat(0xb58b4d,.28,.82),carbon=new THREE.MeshStandardMaterial({color:0x17191b,roughness:.28,metalness:.58}),rubber=mat(spec.tire,.9,.02);
+  const paint=new THREE.MeshStandardMaterial({color:spec.body,roughness:spec.roughness,metalness:spec.metalness,clearcoat:.55,clearcoatRoughness:spec.style==='six-spoke'?.18:.42});
+  const trim=mat(spec.accent,.42,.58),roof=mat(spec.roof,.5,.38),titanium=mat(0x625f60,.3,.88),copper=mat(0xb56c43,.26,.94),glass=mat(0x18252b,.2,.32);
+  // Shared chassis proportions and wheel pivots keep every shell compatible with the same physics rig.
+  addBox(bodywork,1.24,.34,2.08,paint,0,.48,0);
+  addBox(bodywork,.86,.46,.98,roof,0,.84,-.12);
+  addBox(bodywork,.74,.3,.82,glass,0,.86,-.13);
+  // Distinct shell and aero kits.
+  if(vehicleId==='timeAttack'){
+    addBox(bodywork,1.42,.28,1.55,paint,0,.56,-.05);
+    addBox(bodywork,.2,.34,.92,trim,-.63,.55,0);addBox(bodywork,.2,.34,.92,trim,.63,.55,0);
+    addBox(aero,1.48,.09,.38,carbon,0,.27,1.12);
+    addBox(aero,1.32,.13,.34,carbon,0,.37,-1.02);
+    for(const x of [-.42,-.14,.14,.42])addBox(engineBay,.07,.08,.58,carbon,x,.7,.36);
+    const stack=metalMesh(engineBay,new THREE.CylinderGeometry(.09,.13,.22,16),titanium,0,.78,.38);
+    stack.rotation.x=Math.PI/2;
+    for(const x of [-.67,.67])addBox(bodywork,.18,.44,.92,paint,x,.56,-.02);
+  }else if(vehicleId==='outlaw'){
+    addBox(bodywork,1.34,.42,1.15,paint,0,.56,-.28);
+    addBox(aero,1.42,.12,.3,carbon,0,.92,-1.08);
+    for(const x of [-.34,.34]){
+      metalMesh(engineBay,new THREE.CylinderGeometry(.19,.19,.3,20),titanium,x,.83,-.32,Math.PI/2);
+      metalMesh(engineBay,new THREE.TorusGeometry(.14,.035,8,20),brass,x,.83,-.49,Math.PI/2);
+      metalMesh(exhausts,new THREE.CylinderGeometry(.075,.095,.58,12),titanium,x*1.65,.37,.18,Math.PI/2,0,Math.PI/2);
+    }
+    for(const x of [-.68,.68])addBox(bodywork,.18,.35,1.1,paint,x,.55,-.12);
+  }else if(vehicleId==='kei'){
+    addBox(bodywork,.9,.35,.78,roof,0,.85,-.45);
+    addBox(bodywork,1.02,.18,.76,paint,0,.67,-.76);
+    addBox(bodywork,1.12,.1,.18,carbon,0,.76,-1.1);
+    for(const x of [-.34,.34]){
+      metalMesh(engineBay,new THREE.CylinderGeometry(.12,.12,.34,16),titanium,x,.88,-.65,Math.PI/2);
+      metalMesh(engineBay,new THREE.TorusGeometry(.12,.025,8,16),copper,x,.88,-.83,Math.PI/2);
+      metalMesh(exhausts,new THREE.CylinderGeometry(.035,.05,.72,10),copper,x*1.2,.62,-.38,Math.PI/2,0,.12);
+    }
+    for(const x of [-.68,.68])addBox(bodywork,.18,.34,.92,paint,x,.55,-.08);
+    addBox(aero,1.28,.08,.34,carbon,0,.29,1.1);
+  }else{
+    addBox(bodywork,1.42,.28,1.58,paint,0,.55,-.04);
+    addBox(aero,1.48,.11,.36,carbon,0,.28,1.08);
+    addBox(aero,1.55,.1,.28,carbon,0,1.12,-1.02);
+    for(const x of [-.62,.62]){
+      addBox(aero,.09,.82,.1,carbon,x,.72,-1.02);
+      addBox(bodywork,.17,.35,.92,paint,x,.56,-.05);
+    }
+    addBox(engineBay,.88,.28,.12,mat(0x70787b,.35,.82),0,.56,1.03);
+    for(let i=0;i<7;i++)addBox(engineBay,.06,.24,.08,carbon,-.36+i*.12,.56,1.12);
+    metalMesh(exhausts,new THREE.CylinderGeometry(.09,.12,.5,12),titanium,.46,.38,-1.05,Math.PI/2,0,Math.PI/2);
   }
-  for(const x of [-.42,.42]) {
-    const lamp=new THREE.Mesh(new THREE.SphereGeometry(.1,16,12),new THREE.MeshStandardMaterial({color:0xffe7ae,emissive:0x9a5718,emissiveIntensity:1.1}));
-    lamp.position.set(x,.56,1.04); group.add(lamp);
+  // A shared wind-up brass key keeps the existing animation hook stable on every body.
+  const keyRig=new THREE.Group();keyRig.name='windupKey';chassisRoot.add(keyRig);
+  metalMesh(keyRig,new THREE.CylinderGeometry(.045,.045,.48,12),brass,0,.86,-1.05,Math.PI/2);
+  const key=new THREE.Mesh(new THREE.TorusGeometry(.19,.035,8,20),brass);key.position.set(0,.86,-1.31);keyRig.add(key);windupKey=keyRig;
+  for(const x of [-.66,.66])for(const z of [-.68,.68]){
+    const wheel=new THREE.Group();wheel.name=(z>0?'front':'rear')+(x<0?'Left':'Right')+'WheelPivot';wheel.position.set(x,.31,z);chassisRoot.add(wheel);
+    const tire=new THREE.Mesh(new THREE.CylinderGeometry(vehicleId==='outlaw'?.31:.28,vehicleId==='outlaw'?.31:.28,.2,28),rubber);tire.rotation.z=Math.PI/2;tire.castShadow=true;wheel.add(tire);
+    const wheelMetal=mat(spec.wheel,.32,.82);
+    if(spec.style==='turbofan'){
+      const hub=metalMesh(wheel,new THREE.CylinderGeometry(.14,.14,.22,24),wheelMetal,0,0,0,0,0,Math.PI/2);
+      for(let i=0;i<12;i++){const blade=metalMesh(wheel,new THREE.BoxGeometry(.035,.12,.12),wheelMetal,0,0,0);blade.position.set(0,Math.cos(i*Math.PI/6)*.105,Math.sin(i*Math.PI/6)*.105);blade.rotation.x=i*Math.PI/6;}
+    }else{
+      metalMesh(wheel,new THREE.CylinderGeometry(.13,.13,.22,20),wheelMetal,0,0,0,0,0,Math.PI/2);
+      const spokes=spec.style==='six-spoke'?6:spec.style==='mesh'?16:5;
+      for(let i=0;i<spokes;i++){
+        const spoke=metalMesh(wheel,new THREE.BoxGeometry(.035,.2,.045),wheelMetal,0,0,0);
+        spoke.position.set(0,Math.cos(i*Math.PI*2/spokes)*.105,Math.sin(i*Math.PI*2/spokes)*.105);
+        spoke.rotation.x=i*Math.PI*2/spokes;
+      }
+    }
+    if(vehicleId==='outlaw')metalMesh(wheel,new THREE.TorusGeometry(.265,.018,6,28),mat(0xe4e0d2,.8),0,0,0,0,0,Math.PI/2);
+    wheels.push({mesh:wheel,front:z>0});
   }
+  group.userData.vehicleId=vehicleId;group.userData.chassisRoot=chassisRoot;
   return group;
 }
 function createRivalCar(){
@@ -248,7 +319,7 @@ function buildWorld() {
     for(let i=0;i<6;i++)addBox(scene,4,.35,4,mat(0x9a744f,.8),-25+i*10,-.02,42);
   }
   if(activeMapId==='domino'||activeMapId==='scholar')buildDominoChain();
-  car=makeCar();car.position.set(START_POS.x,.08,START_POS.z);car.rotation.y=startYaw;scene.add(car);
+  car=makeCar(selectedVehicleId);car.position.set(START_POS.x,.08,START_POS.z);car.rotation.y=startYaw;scene.add(car);
   camera.position.set(START_POS.x,5.4,START_POS.z+10.5);camera.lookAt(START_POS.x,.55,START_POS.z+5.5);
   flushBoxBatches();
   const rivalCar=createRivalCar();scene.add(rivalCar);
@@ -342,6 +413,14 @@ function updateHud(){
   const race=$('raceStats');if(race)race.textContent=MAPS[activeMapId].name.toUpperCase()+'  ·  LAP '+Math.min(state.lap,3)+'/3  ·  '+formatTime(state.raceTime);
   const hint=$('driveHint');if(hint)hint.textContent=state.boostActive?'WIND-UP BOOST ACTIVE':state.drift?'DRIFTING · CHARGING BOOST':motionReady?'TILT STEERING':'TOUCH STEERING';
 }
+function selectVehicle(id){
+  if(!VEHICLES[id])return;
+  selectedVehicleId=id;
+  document.querySelectorAll('[data-vehicle]').forEach(button=>{
+    const selected=button.dataset.vehicle===id;button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));
+  });
+  const spec=VEHICLES[id];$('selectedVehicleName').textContent=spec.name;$('selectedVehicleDescription').textContent=spec.subtitle;
+}
 function selectMap(id){
   if(!MAPS[id]||state.started)return;
   activeMapId=id;
@@ -402,6 +481,7 @@ function playImpact(intensity){
 function beep(freq=420){if(!state.sound)return;try{audioContext??=new(window.AudioContext||window.webkitAudioContext)();const o=audioContext.createOscillator(),g=audioContext.createGain();o.frequency.value=freq;g.gain.setValueAtTime(.035,audioContext.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime+.09);o.connect(g);g.connect(audioContext.destination);o.start();o.stop(audioContext.currentTime+.1);}catch{}}
 function bind(){
   $('startBtn').addEventListener('click',showMapSelection);
+  document.querySelectorAll('[data-vehicle]').forEach(button=>button.addEventListener('click',()=>selectVehicle(button.dataset.vehicle)));
   document.querySelectorAll('[data-map]').forEach(button=>button.addEventListener('click',()=>selectMap(button.dataset.map)));
   $('pauseBtn').addEventListener('click',togglePause);
   $('resumeBtn').addEventListener('click',resume);
@@ -602,7 +682,7 @@ function frame(){
   renderer.render(scene,camera);
 }
 async function init(){
-  try{bind();buildWorld();clock=new THREE.Clock();$('selectedMapName').textContent=MAPS[activeMapId].name;$('selectedMapDescription').textContent=MAPS[activeMapId].description;simBot.mountUi();window.__macroBooted=true;updateHud();frame();}
+  try{bind();buildWorld();clock=new THREE.Clock();$('selectedMapName').textContent=MAPS[activeMapId].name;$('selectedMapDescription').textContent=MAPS[activeMapId].description;$('selectedVehicleName').textContent=VEHICLES[selectedVehicleId].name;$('selectedVehicleDescription').textContent=VEHICLES[selectedVehicleId].subtitle;simBot.mountUi();window.__macroBooted=true;updateHud();frame();}
   catch(err){console.error(err);$('error').textContent='3D START ERROR: '+(err?.message||'Unknown error');$('error').classList.remove('hidden');}
 }
 init();
