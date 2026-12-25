@@ -35,7 +35,7 @@ export class MacroDriftEngine {
     this.boostCharge=0; this.boostActive=false; this.engineLoad=0; this.tractionControlCut=0; this.tractionControl=true;
     this.wheelRpm=0; this.clutchSlip=1; this.shiftTimer=0; this.lastShift=0;
     this.engineTemperature=0; this.distance=0;
-    this.collisionCount=0; this.collisionContactActive=false; this.impactSpeed=0; this.lastImpact=0; this.damage=0; this.surface='rubber';
+    this.collisionCount=0; this.collisionContactTimer=0; this.impactSpeed=0; this.lastImpact=0; this.damage=0; this.surface='rubber';
     // Wheel order: rear-left, front-left, rear-right, front-right.
     this.suspension=this.#makeSuspension(); this.bodyPitch=0; this.bodyRoll=0;
     return this.snapshot();
@@ -174,6 +174,7 @@ export class MacroDriftEngine {
     }
     // 2A: resolve static segment and circular obstacles using a swept chassis footprint.
     // The vehicle is approximated by a conservative horizontal collision circle.
+    this.collisionContactTimer=Math.max(0,this.collisionContactTimer-dt);
     const colliders=bounds?.colliders;
     if(colliders){
       const radius=c.collisionRadius;
@@ -181,7 +182,6 @@ export class MacroDriftEngine {
       const resolve=(nx,nz,depth)=>{
         if(depth>0&&(!deepestContact||depth>deepestContact.depth))deepestContact={nx,nz,depth};
       };
-      let collisionImpulse=false;
       const applyContact=(nx,nz,depth)=>{
         // Resolve the deepest contact first. Sequentially resolving every overlapping
         // capsule at a corner can alternate normals and pin the chassis between rails.
@@ -191,10 +191,10 @@ export class MacroDriftEngine {
         if(into<0){
           const impact=-into;
           this.impactSpeed=Math.max(this.impactSpeed,impact);
-          collisionImpulse=true;
-          // Count one sustained rail-contact episode once, not once per 120 Hz
-          // physics substep. Tangential scraping still resolves physically.
-          if(!this.collisionContactActive){this.collisionCount++;this.damage=clamp(this.damage+Math.min(.08,impact*.012),0,.45);}
+          // Debounce a continuous scrape/contact across physics substeps. A rail
+          // touch is one sustained event, not 120 separate crashes per second.
+          if(this.collisionContactTimer<=0){this.collisionCount++;this.damage=clamp(this.damage+Math.min(.08,impact*.012),0,.45);}
+          this.collisionContactTimer=1.5;
           const normalX=nx*into,normalZ=nz*into;
           const tangentX=this.vx-normalX,tangentZ=this.vz-normalZ;
           this.vx=tangentX*c.collisionFriction-normalX*c.wallRestitution;
@@ -246,8 +246,7 @@ export class MacroDriftEngine {
         }
       }
       if(deepestContact)applyContact(deepestContact.nx,deepestContact.nz,deepestContact.depth);
-      this.collisionContactActive=Boolean(deepestContact);
-    }else this.collisionContactActive=false;
+    }
     this.speed=Math.hypot(this.vx,this.vz);
     this.lateralSpeed=lateral;
     this.slipAngle=Math.atan2(lateral,Math.max(.05,Math.abs(longitudinal)));
