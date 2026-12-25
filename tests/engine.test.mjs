@@ -370,3 +370,25 @@ test('accelerator hitbox keeps a comfortable minimum touch target',async()=>{
   assert.match(bot,/ui_hitbox/);
   assert.match(bot,/r\.width>=20&&r\.height>=20/);
 });
+
+test('reverse input drives backward under player control and braking stops it',()=>{
+  const e=new MacroDriftEngine();let s;
+  for(let i=0;i<90;i++)s=e.step(1/60,{throttle:1,reverse:true});
+  assert.ok(s.speed>1,'reverse should move the car');
+  assert.ok(s.vx>0,'with the start heading, reverse should move opposite the forward direction');
+  const before=s.speed;
+  for(let i=0;i<45;i++)s=e.step(1/60,{brake:1});
+  assert.ok(s.speed<before,'braking should slow reverse motion');
+  assert.ok(Number.isFinite(s.speed));
+});
+test('reverse and recovery controls are available without replacing manual driving',async()=>{
+  const [html,main]=await Promise.all([
+    readFile(new URL('../index.html',import.meta.url),'utf8'),
+    readFile(new URL('../src/main.js',import.meta.url),'utf8')
+  ]);
+  assert.match(html,/id="reverseBtn"/);
+  assert.match(html,/id="recoverBtn"/);
+  assert.match(main,/hold\('reverseBtn','reverse',true,false\)/);
+  assert.match(main,/\$\('recoverBtn'\)\.addEventListener/);
+  assert.match(main,/reverse:state\.reverse/);
+});
