@@ -26,7 +26,15 @@ export function createSimBot(a={}){
  auditDom(){const missing=E.controls.requiredIds.filter(id=>!document.getElementById(id));this.setCheck('ui_requiredIds',!missing.length,{code:'HUD_IDS',severity:'CRITICAL',file:'index.html',expected:E.controls.requiredIds.join(', '),actual:missing.join(', ')});
  const el=document.getElementById('accelerator'),r=el?.getBoundingClientRect()||{width:0,height:0};this.setCheck('ui_hitbox',r.width>=20&&r.height>=20,{code:'PEDAL_HITBOX',file:'style.css',expected:'20x20px minimum',actual:`${round(r.width)}x${round(r.height)}`});
  const html=document.getElementById('game')?.innerHTML||'';this.setCheck('ui_noJoystick',!E.controls.forbidJoystickUi||!/(joystick|throttle-zone|joy-knob)/i.test(html),{code:'JOYSTICK_UI',file:'index.html',expected:'No rejected joystick UI',actual:'Joystick markup found'});
- const s=safe(getState,{})||{},accel=document.getElementById('accelerator'),hb=document.getElementById('handbrakeBtn');let multi=false;
+ const start=document.getElementById('startBtn');
+ if(start&&!start.dataset.qaStartFlowWatch){
+  start.dataset.qaStartFlowWatch='1';
+  start.addEventListener('click',()=>requestAnimationFrame(()=>{
+   const state=safe(getState,{})||{},menu=document.getElementById('menu'),hud=document.getElementById('hud');
+   const ok=state.started===true&&menu?.classList.contains('hidden')&&hud&&!hud.classList.contains('hidden');
+   this.setCheck('ui_startFlow',ok,{code:'START_FLOW_BLOCKED',severity:'CRITICAL',file:'src/main.js',title:'Start Engine tap does not enter gameplay',expected:'A tap immediately hides the menu and reveals the driving HUD',actual:ok?'Started':'Game remained on the start screen',fixHint:'Do not await optional sensor permissions before starting the race.'});
+  }),{once:true});
+ } const s=safe(getState,{})||{},accel=document.getElementById('accelerator'),hb=document.getElementById('handbrakeBtn');let multi=false;
  if(typeof PointerEvent!=='undefined'&&accel&&hb&&Number(s.throttle)===0){try{accel.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerId:991}));hb.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerId:992}));hb.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,cancelable:true,pointerId:992}));multi=Number(safe(getState,{}).throttle)>0;accel.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,cancelable:true,pointerId:991}));}catch{multi=false;}}
  this.setCheck('ctrl_multiTouch',multi,{code:'MULTITOUCH_DROPS_THROTTLE',severity:'CRITICAL',file:'src/main.js',expected:'Releasing handbrake pointer preserves held accelerator',actual:'Accelerator did not survive second pointer release'});
  this.setCheck('race_state',Number.isInteger(s.lap)&&s.lap>=1&&s.lap<=4&&Number.isFinite(s.raceTime),{code:'RACE_STATE',file:'src/main.js',expected:'Valid lap and timer',actual:JSON.stringify({lap:s.lap,time:s.raceTime})});},
