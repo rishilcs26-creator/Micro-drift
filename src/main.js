@@ -474,6 +474,7 @@ function renderModificationStudio(){
   $('modAero').textContent=result.stats.aeroIndex.toFixed(2);
   $('modZero').textContent=result.stats.zeroTo60.toFixed(2)+' s';
   $('modHandling').textContent=result.stats.handlingScore+'/99';
+  if($('garageStudio')&&!$('garageStudio').classList.contains('hidden'))syncGarageStats();
   const warning=$('modWarnings');
   if(warning){
     warning.textContent=result.warnings.length?result.warnings.join(' · '):'BUILD CHECK PASSED · ALL SELECTED PARTS COMPATIBLE';
@@ -534,10 +535,34 @@ function selectMap(id){
 }
 function showMenuTab(tab){
   if(!['maps','garage','mods','settings'].includes(tab))return;
+  if(tab==='mods'){ $('menu').classList.add('hidden');$('garageStudio').classList.remove('hidden');syncGarageStats();setGarageTuneTab('body');return;}
+  $('garageStudio').classList.add('hidden');$('menu').classList.remove('hidden');
   document.querySelectorAll('[data-menu-tab]').forEach(button=>{const active=button.dataset.menuTab===tab;button.classList.toggle('active',active);button.setAttribute('aria-selected',String(active));});
   document.querySelectorAll('[data-menu-view]').forEach(view=>view.classList.toggle('active',view.dataset.menuView===tab));
   $('modsVehicleLabel').textContent=VEHICLES[selectedVehicleId].name;
+  if(!$('garageStudio').classList.contains('hidden'))syncGarageStats();
 }
+let garageView='hero';
+function setGarageTuneTab(tab){
+  if(!['paint','body','stance','engine'].includes(tab))return;
+  document.querySelectorAll('[data-tune-tab]').forEach(button=>{const active=button.dataset.tuneTab===tab;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});
+  document.querySelectorAll('[data-tune-group]').forEach(control=>control.classList.toggle('tune-hidden',control.dataset.tuneGroup!==tab));
+}
+function syncGarageStats(){
+  const stats=modResult.stats,spec=VEHICLES[selectedVehicleId];
+  $('garageRpm').textContent=Math.round(state.rpm).toLocaleString();
+  $('garageHp').textContent=Math.round(742*stats.powerIndex);
+  $('garageBoost').textContent=(state.boostActive?1.2:0).toFixed(1)+' PSI';
+  $('garageWeight').textContent=(stats.massKg*2.20462).toFixed(0)+' lbs';
+  $('garageTopSpeed').textContent=Math.round(188*stats.powerIndex)+' mph';
+  $('garagePower').textContent=Math.round(742*stats.powerIndex)+' hp';
+  $('garageTorque').textContent=Math.round(615*stats.powerIndex)+' lb-ft';
+  $('garageGrip').textContent=stats.grip.toFixed(2);
+  $('garageValidationTitle').textContent=modResult.warnings.length?'FITMENT NEEDS ATTENTION':'BUILD CHECK PASSED';
+  $('garageViewLabel').textContent='VIEW: '+garageView.toUpperCase().replace('HERO','FRONT 3/4 HERO');
+}
+function openGarageStudio(){ $('menu').classList.add('hidden');$('garageStudio').classList.remove('hidden');setGarageTuneTab('body');syncGarageStats(); }
+function closeGarageStudio(){ $('garageStudio').classList.add('hidden');$('menu').classList.remove('hidden');showMenuTab('garage');}
 function showMapSelection(){
   $('welcomePanel').classList.add('hidden');
   $('mapSelectionPanel').classList.remove('hidden');
@@ -588,6 +613,17 @@ function playImpact(intensity){
 function beep(freq=420){if(!state.sound)return;try{audioContext??=new(window.AudioContext||window.webkitAudioContext)();const o=audioContext.createOscillator(),g=audioContext.createGain();o.frequency.value=freq;g.gain.setValueAtTime(.035,audioContext.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime+.09);o.connect(g);g.connect(audioContext.destination);o.start();o.stop(audioContext.currentTime+.1);}catch{}}
 function bind(){
   $('startBtn').addEventListener('click',showMapSelection);
+  $('openGarageStudio').addEventListener('click',openGarageStudio);
+  $('garageBackBtn').addEventListener('click',closeGarageStudio);
+  $('garageStartBtn').addEventListener('click',()=>{buildWorld();resetRaceProgress();resetCar();startGame();});
+  $('garageCollapseBtn').addEventListener('click',()=>{$('garageTuningPanel').classList.add('collapsed');$('garageExpandBtn').classList.remove('hidden');});
+  $('garageExpandBtn').addEventListener('click',()=>{$('garageTuningPanel').classList.remove('collapsed');$('garageExpandBtn').classList.add('hidden');});
+  document.querySelectorAll('[data-tune-tab]').forEach(button=>button.addEventListener('click',()=>setGarageTuneTab(button.dataset.tuneTab)));
+  document.querySelectorAll('[data-garage-view]').forEach(button=>button.addEventListener('click',()=>{garageView=button.dataset.garageView;syncGarageStats();document.querySelectorAll('[data-garage-view]').forEach(item=>item.classList.toggle('active',item===button));}));
+  $('garageAudioBtn').addEventListener('click',()=>{state.sound=!state.sound;$('soundBtn').textContent=state.sound?'♫':'×';$('garageAudioBtn').textContent=state.sound?'♫ AUDIO: ON':'♫ AUDIO: OFF';});
+  $('garagePhotoBtn').addEventListener('click',()=>{$('garageStudio').classList.toggle('photo-mode');$('garagePhotoBtn').classList.toggle('active');});
+  $('garageOptionsBtn').addEventListener('click',()=>{closeGarageStudio();showMenuTab('settings');});
+
   document.querySelectorAll('[data-menu-tab]').forEach(button=>button.addEventListener('click',()=>showMenuTab(button.dataset.menuTab)));
   document.querySelectorAll('[data-open-tab]').forEach(button=>button.addEventListener('click',()=>showMenuTab(button.dataset.openTab)));
   $('startRaceBtn').addEventListener('click',()=>{buildWorld();resetRaceProgress();resetCar();startGame();});
