@@ -716,7 +716,7 @@ test('collision feedback reacts only to new impacts and decays without timers',a
  assert.match(main,/playImpact\(sim\.lastImpact\)/);
  assert.match(main,/impactShake\*=Math\.exp\(-10\*dt\)/);
  assert.match(main,/impactFlash\*=Math\.exp\(-12\*dt\)/);
- assert.match(main,/desired\.x\+=Math\.sin\(state\.raceTime\*73\)\*impactShake/);
+ assert.match(main,/chaseDirector\?\.triggerBump\(/);\n assert.match(main,/cockpitDirector\?\.triggerImpact\(/);
  assert.match(css,/\.hud::after/);
  assert.match(css,/var\(--impact-flash,0\)/);
 });
