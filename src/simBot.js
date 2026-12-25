@@ -113,7 +113,7 @@ export function createSimBot(adapters) {
 
     stop() {
       this.active=false;this.loopMode=false;
-      safeCall(applyInput,{});
+      safeCall(()=>applyInput({throttle:0,brake:false,steer:0,handbrake:false,boost:false}),null);
       this.renderUi();
     },
 
