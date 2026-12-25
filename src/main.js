@@ -13,6 +13,7 @@ const state = { started:false, steer:0, throttle:0, drift:false, handbrake:false
 let scene, camera, renderer, car, wheels=[], windupKey, clock, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode='tilt', steeringPointer=null;
 let activeMapId='desk', START_POS=new THREE.Vector3(), routeCheckpoints=[], TRACK_COLLIDERS={segments:[],circles:[]}, startYaw=-Math.PI/2;
 const rivalDrivers=[];
+let dynamicDominoes=[];
 const mat = (color, roughness=.7, metalness=0) => new THREE.MeshStandardMaterial({color,roughness,metalness});
 // Static box scenery uses one unit cube and one InstancedMesh per
 // parent/material pair. Per-instance transforms preserve each box's size,
@@ -103,6 +104,39 @@ function obstacleCirclesForMap(id){
   };
   return (layouts[id]||[]).map(([x,z,radius])=>({x,z,radius}));
 }
+function buildDominoChain(){
+  // Individual meshes can topple; static scenery remains instanced.
+  const start=activeMapId==='scholar'?{x:-45,z:5}:{x:-12,z:-5.8};
+  const dominoMat=mat(0x171719,.72);
+  dynamicDominoes=[];
+  for(let i=0;i<9;i++){
+    const pivot=new THREE.Group();
+    pivot.position.set(start.x+i*(activeMapId==='scholar'?1.45:.72),0,start.z+(i%2)*.3);
+    const body=new THREE.Mesh(new THREE.BoxGeometry(.48,.82,.14),dominoMat);
+    body.position.y=.41;body.castShadow=true;body.receiveShadow=true;pivot.add(body);scene.add(pivot);
+    dynamicDominoes.push({mesh:pivot,tilt:0,angularVelocity:0,fallen:false,index:i});
+  }
+}
+function updateDominoChain(dt,carX,carZ,speed){
+  for(let i=0;i<dynamicDominoes.length;i++){
+    const domino=dynamicDominoes[i],p=domino.mesh.position;
+    if(!domino.fallen&&speed>.55){
+      const distance=Math.hypot(carX-p.x,carZ-p.z);
+      const chainHit=i>0&&Math.abs(dynamicDominoes[i-1].tilt)>.58;
+      if(distance<1.2||chainHit){
+        const sign=chainHit?Math.sign(dynamicDominoes[i-1].tilt||1):(carZ-p.z)>=0?1:-1;
+        domino.angularVelocity+=sign*(chainHit?2.5:Math.min(5,1.2+speed*.28));
+      }
+    }
+    if(Math.abs(domino.angularVelocity)>.015||Math.abs(domino.tilt)>.015){
+      domino.angularVelocity+=Math.sin(domino.tilt)*2.1*dt;
+      domino.angularVelocity*=Math.exp(-1.7*dt);
+      domino.tilt=THREE.MathUtils.clamp(domino.tilt+domino.angularVelocity*dt,-1.38,1.38);
+      if(Math.abs(domino.tilt)>1.18){domino.fallen=true;domino.angularVelocity*=.25;}
+      domino.mesh.rotation.z=domino.tilt;
+    }
+  }
+}
 function buildWorld() {
   // Rebuild only the selected environment. The WebGL renderer and its canvas
   // are retained; old scene resources are released before the new map is made.
@@ -110,7 +144,7 @@ function buildWorld() {
     if(object.geometry&&object.geometry!==unitBoxGeometry)object.geometry.dispose();
     if(object.material){for(const material of Array.isArray(object.material)?object.material:[object.material])material.dispose();}
   });
-  boxBatches.clear();wheels.length=0;rivalDrivers.length=0;windupKey=null;
+  boxBatches.clear();wheels.length=0;rivalDrivers.length=0;dynamicDominoes=[];windupKey=null;
   const map=MAPS[activeMapId],trackData=buildTrackGeometry(map);
   scene=new THREE.Scene();scene.background=new THREE.Color(map.surface);scene.fog=new THREE.Fog(map.fog,110,210);
   camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,320);
@@ -179,7 +213,7 @@ function buildWorld() {
   }else if(activeMapId==='carpenter'){
     const shavings=mat(0xb98545,.94);for(let i=0;i<30;i++)addBox(scene,1.2,.45,4,shavings,-36+(i%10)*8,-.04,-30+Math.floor(i/10)*8,0,(i%2)*.16,(i%3)*.08);
     addBox(scene,3,.8,38,rail,30,.35,0,0,.28,0);addBox(scene,8,2,3,book,-28,.8,25);addBox(scene,8,2,3,book,28,.8,25);
-  }else{
+  }else if(activeMapId!=='domino'&&activeMapId!=='scholar'){
     for(let i=0;i<14;i++)addBox(scene,.7,1.8,.42,i%2?edge:book,-35+i*5,.9,-28+(i%3)*3,0,0,(i%2?-.12:.12));
     addBox(scene,14,.22,.35,brass,0,.2,28,0,.12,0);
   }
@@ -212,6 +246,7 @@ function buildWorld() {
     addBox(scene,14,.3,4,mat(0xd5b17a,.62),0,4.2,-38);
     for(let i=0;i<6;i++)addBox(scene,4,.35,4,mat(0x9a744f,.8),-25+i*10,-.02,42);
   }
+  if(activeMapId==='domino'||activeMapId==='scholar')buildDominoChain();
   car=makeCar();car.position.set(START_POS.x,.08,START_POS.z);car.rotation.y=startYaw;scene.add(car);
   camera.position.set(START_POS.x,12,START_POS.z+18);camera.lookAt(START_POS.x,0,START_POS.z);
   flushBoxBatches();
@@ -485,6 +520,7 @@ function frame(){
     state.boostActive=sim.boostActive;
     state.collisionCount=sim.collisionCount;
     state.impactSpeed=sim.impactSpeed;
+    updateDominoChain(dt,sim.x,sim.z,sim.speed);
     const newImpacts=Math.max(0,sim.collisionCount-lastImpactCount);
     if(newImpacts>0&&sim.lastImpact>.65){
       impactShake=Math.max(impactShake,Math.min(.48,.045+sim.lastImpact*.035));
