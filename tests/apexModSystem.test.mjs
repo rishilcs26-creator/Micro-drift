@@ -177,7 +177,7 @@ test('Apex Garage has a dedicated full-screen workshop with grouped tuning and i
  ]);
  assert.match(html,/id="garageStudio" class="garage-studio hidden"/);
  for(const tab of ['paint','body','stance','engine'])assert.ok(html.includes('data-tune-tab="'+tab+'"'));
- for(const id of ['garageTuningPanel','garageSpecCard','garageBackBtn','garageStartBtn','garageCollapseBtn','garageExpandBtn'])assert.ok(html.includes('id="'+id+'"')||html.includes('class="'+id+'"'));
+ for(const id of ['garageTuningPanel','garage-spec-card','garageBackBtn','garageStartBtn','garageCollapseBtn','garageExpandBtn'])assert.ok(html.includes('id="'+id+'"')||html.includes('class="'+id+'"'));
  for(const id of ['mod-engine','mod-frontAero','mod-rearWing','mod-finish','mod-wheelDiam'])assert.ok(html.includes('id="'+id+'"'));
  assert.match(main,/function openGarageStudio\(\)/);assert.match(main,/function closeGarageStudio\(\)/);
  assert.match(css,/\.garage-studio\{position:fixed;inset:0/);
