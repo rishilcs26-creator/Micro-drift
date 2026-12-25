@@ -816,16 +816,18 @@ test('reference gameplay cameras provide dynamic chase and cockpit POV modes',as
   readFile(new URL('../src/adaptiveActionCamera.js',import.meta.url),'utf8')
  ]);
  for(const mode of ['chase','cockpit','cinema','action'])assert.ok(main.includes("'"+mode+"'"),mode+' camera mode must exist');
- assert.match(main,/k==='f1'\|\|k==='f2'/);
+ assert.match(main,/k==='f1'\|\|k==='f2'\|\|k==='f3'\|\|k==='f4'/);
  assert.match(main,/cockpitDirector\.update\(dt,cs\)/);
  assert.match(main,/obstacles:cameraOccluders/);assert.match(main,/lookSide:cameraLookSide,lookBack:cameraLookBack/);
  assert.match(main,/cameraOccluders=\[\];scene\.updateMatrixWorld\(true\)/);
  assert.match(main,/\['lookLeftBtn',-1,false\]/);assert.match(main,/\['lookRightBtn',1,false\]/);assert.match(main,/\['lookBackBtn',0,true\]/);
  for(const mode of ['chase','cockpit','cinema','action'])assert.ok(html.includes('data-race-camera="'+mode+'"'));
- assert.match(main,/new AdaptiveCinematicCamera\\(camera\\)/);assert.match(main,/new AdaptiveActionCamera\\(camera\\)/);
+ assert.match(main,/new AdaptiveCinematicCamera\(camera\)/);assert.match(main,/new AdaptiveActionCamera\(camera\)/);
  assert.match(main,/new DynamicChaseCamera\(camera\)/);assert.match(main,/new CockpitPOVCamera\(camera\)/);
  assert.match(css,/\.race-camera-switcher/);
  assert.match(chase,/baseDistance:10\.5,baseHeight:5\.4/);
+ assert.match(cinema,/intersectObjects\(obstacles,true\)/);assert.match(cinema,/cutInterval:3\.4/);
+ assert.match(action,/intersectObjects\(obstacles,true\)/);assert.match(action,/actionDistance:5\.1/);
 });
 
 test('PBR material pipeline provides shared procedural maps for paint, carbon, rubber, metal and track surfaces',async()=>{
