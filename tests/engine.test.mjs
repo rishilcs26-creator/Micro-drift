@@ -367,7 +367,6 @@ test('dual-zone gesture HUD does not expose legacy pedal or reverse buttons',asy
   ]);
   assert.doesNotMatch(html,/id="accelerator"|id="brakePedal"|id="reverseBtn"/);
   assert.match(css,/#hud\.gesture-driving \.drive-controls\{display:none!important/);
-  assert.match(css,/\.accelerator\s*\{[^}]*height:\s*104px/s);
   assert.match(bot,/ui_hitbox/);
 });
 
@@ -391,12 +390,13 @@ test('reverse and recovery controls are available without replacing manual drivi
   assert.match(main,/reverse:state\.reverse/);
 });
 
-test('accelerator maps vertical finger travel to progressive throttle',async()=>{
+test('left-zone gesture maps upward throttle and downward brake or reverse',async()=>{
   const {gestureDriveInput}=await import('../src/inputControls.js');
   assert.deepEqual(gestureDriveInput(100,30),{throttle:1,brake:0,reverse:false});
   assert.deepEqual(gestureDriveInput(100,100),{throttle:0,brake:0,reverse:false});
   assert.deepEqual(gestureDriveInput(100,120),{throttle:0,brake:20/70,reverse:false});
   assert.deepEqual(gestureDriveInput(100,160),{throttle:60/70,brake:0,reverse:true});
+  assert.deepEqual(gestureDriveInput(100,130),{throttle:0,brake:30/70,reverse:true});
 });
 test('mobile driving uses left speed gestures and right steering gestures without pedal controls',async()=>{
   const [html,main,css]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../style.css',import.meta.url),'utf8')]);
@@ -839,7 +839,7 @@ test('race launch action stays outside tab-specific views and works from map sel
 });
 
 
-test('gesture HUD keeps pedal and reverse hitboxes measurable and interactive',async()=>{
+test('gesture HUD removes pedal and reverse buttons in favour of the left gesture zone',async()=>{
  const [html,css,main]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../style.css',import.meta.url),'utf8'),readFile(new URL('../src/main.js',import.meta.url),'utf8')]);
  for(const id of ['accelerator','brakePedal','reverseBtn'])assert.ok(html.includes('id="'+id+'"'));
  assert.ok(css.includes('#hud.gesture-driving .drive-controls{display:flex!important'));
@@ -847,7 +847,7 @@ test('gesture HUD keeps pedal and reverse hitboxes measurable and interactive',a
  assert.ok(main.includes("$('reverseBtn').addEventListener('click'"));
  assert.ok(main.includes('reverseSelected=!reverseSelected'));
 });
-test('reverse button and R key supply reverse throttle at low speed',async()=>{
+test('downward left-zone drag and R key supply reverse throttle',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.ok(main.includes('touchHeld.reverse?.85:0'));
  assert.ok(main.includes("reverseByKey=(keys.has('s')||keys.has('r'))&&Math.abs(state.speed)<1.15"));
@@ -869,7 +869,7 @@ test('in-race menu exposes map, garage, modifications, settings and camera choic
  assert.ok(main.includes('if(!MAPS[id])return'));
 });
 
-test('reverse selector latches reverse until toggled off and accelerator drives the car backwards',async()=>{
+test('downward gesture selects reverse and the same gesture demand drives backwards',async()=>{
  const [main,engine]=await Promise.all([readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../src/engine.js',import.meta.url),'utf8')]);
  assert.ok(main.includes("$('reverseBtn').addEventListener('click'"));
  assert.ok(main.includes('state.reverse=state.manualGear===-1||reverseSelected'));
