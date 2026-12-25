@@ -1444,14 +1444,23 @@ test('reference wood surfaces use visible plank grain, growth rings and a colour
 });
 
 
+test('joystick downward travel supplies reverse throttle through the complete input-to-engine path',async()=>{
+ const {joystickDriveInput,composeGestureControls}=await import('../src/inputControls.js');
+ const input=joystickDriveInput(0,.82);assert.equal(input.reverse,true);assert.equal(input.brake,0);assert.ok(input.throttle>.8);
+ const controls=composeGestureControls({leftGesture:input});assert.equal(controls.reverse,true);assert.equal(controls.brake,0);assert.ok(controls.throttle>.8);
+ const car=new MacroDriftEngine();let state;for(let i=0;i<180;i++)state=car.step(1/60,controls);
+ assert.equal(state.reverse,true);assert.ok(state.speed>1);assert.ok(state.x>0,'reverse must move opposite the car forward heading');
+ const revButton=composeGestureControls({leftGesture:{throttle:.8,brake:0,reverse:false},manualGear:-1,autoSequential:false});assert.equal(revButton.reverse,true);assert.equal(revButton.throttle,.8);
+});
+
 test('dual-thumb controls include a left drive joystick with simultaneous right steering',async()=>{
  const [main,html,bot]=await Promise.all([readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../src/simBot.js',import.meta.url),'utf8')]);
  assert.match(html,/id="driveJoystick"/);assert.match(html,/id="driveJoystickKnob"/);assert.match(html,/Right thumb steering control/);
- assert.match(main,/leftGesture=\{throttle:Math\.max\(0,-ny\),brake:Math\.max\(0,ny\),reverse:ny>\.38,drift:Math\.abs\(nx\)\}/);assert.match(main,/addEventListener\('pointermove',updateDriveStick/);assert.match(main,/gestureSteerInput\(p\.startX,e\.clientX\)/);
+ assert.match(main,/leftGesture=joystickDriveInput\(nx,ny\)/);assert.match(main,/addEventListener\('pointermove',updateDriveStick/);assert.match(main,/gestureSteerInput\(p\.startX,e\.clientX\)/);
  assert.match(bot,/hasDriveJoystick/);
 });
 
 test('camera directors reduce unwanted movement, roll, shake and automatic cuts',async()=>{
  const [action,chase,cinema]=await Promise.all(['adaptiveActionCamera.js','dynamicChaseCamera.js','adaptiveCinematicCamera.js'].map(n=>readFile(new URL('../src/'+n,import.meta.url),'utf8')));
- assert.match(action,/this\.roll=0/);assert.doesNotMatch(action,/Math\.sin\(this\.time\*26\)/);assert.match(chase,/Math\.exp\(-2\.1\*dt\)/);assert.doesNotMatch(chase,/Math\.sin\(this\.time\*32\)/);assert.match(cinema,/cutInterval:18/);assert.doesNotMatch(cinema,/Math\.sin\(this\.time\*28\)/);
+ assert.match(action,/this\.roll=0/);assert.doesNotMatch(action,/Math\.sin\(this\.time\*26\)/);assert.match(chase,/Math\.exp\(-6\.2\*dt\)/);assert.match(chase,/Math\.exp\(-7\.5\*dt\)/);assert.match(action,/Math\.exp\(-5\.8\*dt\)/);assert.match(action,/Math\.exp\(-7\.2\*dt\)/);assert.match(cinema,/cutInterval:18/);assert.match(cinema,/transitionRate:1\.2/);assert.doesNotMatch(cinema,/Math\.sin\(this\.time\*28\)/);
 });

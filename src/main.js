@@ -4,7 +4,7 @@ import { MacroDriftEngine } from './engine.js?v=garage-collision-35';
 import { DrivingAudioEngine } from './macroDriftDrivingSystem.js?v=driving-audio-1';
 import { createRivalPilot } from './rivalAI.js?v=rival-2';
 import { createSimBot } from './simBot.js?v=simbot-23';
-import { gestureDriveInput, gestureSteerInput, composeGestureControls } from './inputControls.js?v=gesture-response-5';
+import { gestureDriveInput, gestureSteerInput, joystickDriveInput, composeGestureControls } from './inputControls.js?v=reverse-input-fix-1';
 import { shouldEmitSkidMarks } from './skidMarks.js?v=skid-trails-1';
 import { nearestRouteRecoveryPose } from './routeRecovery.js?v=nearest-route-recovery-1';
 import { ApexModSystem } from './apexModSystem.js?v=garage-mod-39';
@@ -1340,7 +1340,7 @@ function bind(){
     const rect=driveStick.getBoundingClientRect(),radius=Math.min(rect.width,rect.height)*.34;
     const dx=THREE.MathUtils.clamp((e.clientX-driveStickOrigin.x)/radius,-1,1),dy=THREE.MathUtils.clamp((e.clientY-driveStickOrigin.y)/radius,-1,1);
     const nx=Math.abs(dx)<.08?0:dx,ny=Math.abs(dy)<.08?0:dy;
-    leftGesture={throttle:Math.max(0,-ny),brake:Math.max(0,ny),reverse:ny>.38,drift:Math.abs(nx)};
+    leftGesture=joystickDriveInput(nx,ny);
     driveKnob.style.transform='translate(calc(-50% + '+(nx*radius)+'px),calc(-50% + '+(ny*radius)+'px))';
     driveStick.classList.toggle('drift-active',Math.abs(nx)>.42);syncInputs();updateHud();
   };

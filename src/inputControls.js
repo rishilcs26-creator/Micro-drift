@@ -17,6 +17,11 @@ export function composeGestureControls({leftGesture={throttle:0,brake:0,reverse:
     clutchKick:Boolean(keys.has(' ')||rightGesture.drift>.28||Number(leftGesture.drift)>.42)};
 }
 
+export function joystickDriveInput(dx,dy){
+  const x=clamp(Number(dx)||0,-1,1),y=clamp(Number(dy)||0,-1,1),reverse=y>.38;
+  return {throttle:reverse?y:Math.max(0,-y),brake:reverse?0:Math.max(0,y),reverse,drift:Math.abs(x)};
+}
+
 export function gestureDriveInput(startY,clientY,travel=34){
   const value=clamp((Number(startY)-Number(clientY))/Math.max(1,Number(travel)||70),-1,1);
   const reverse=value<=-.35;
