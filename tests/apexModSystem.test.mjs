@@ -97,3 +97,19 @@ test('garage studio applies validated tuning and renders selected modular parts'
  for(const id of ['mod-engine','mod-frontAero','mod-rearWing','mod-tires','mod-wheels','mod-suspension','mod-wheelDiam','mod-offset','mod-rideHeight','mod-frontCamber','mod-rearCamber'])assert.ok(html.includes('id="'+id+'"'),id+' control must exist');
  assert.match(main,/const chaseDistance=THREE\.MathUtils\.lerp\(10\.5,12\.2,speedRatio\)/);
 });
+
+test('live HUD car switcher exposes every garage car and preserves per-car builds',async()=>{
+ const [main,html,css]=await Promise.all([
+  readFile(new URL('../src/main.js',import.meta.url),'utf8'),
+  readFile(new URL('../index.html',import.meta.url),'utf8'),
+  readFile(new URL('../style.css',import.meta.url),'utf8')
+ ]);
+ for(const id of Object.keys(GARAGE_CARS))assert.ok(html.includes('data-live-car="'+id+'"'),'missing HUD switch '+id);
+ assert.match(html,/class="live-car-switcher"/);
+ assert.match(css,/\.live-car-switcher\{position:absolute/);
+ assert.match(main,/const savedVehicleBuilds=Object\.fromEntries/);
+ assert.match(main,/savedVehicleBuilds\[selectedVehicleId\]=\{\.\.\.activeBuild\}/);
+ assert.match(main,/engine\.config=\{\.\.\.engine\.config,\.\.\.config\}/);
+ assert.match(main,/function replaceLiveVehicle\(\)/);
+ assert.match(main,/document\.querySelectorAll\('\[data-live-car\]'\)/);
+});
