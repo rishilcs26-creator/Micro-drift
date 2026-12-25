@@ -61,7 +61,27 @@ export function createSimBot(a={}){
    if(this.watchdog.lastRaceCheckAt&&Number(s.raceTime)<=this.watchdog.lastRaceTime+.05)this.reportBug({code:'LIVE_RACE_TIMER_STALLED',severity:'MEDIUM',file:'src/main.js',title:'Race timer stopped while gameplay is active',expected:'Race timer advances while state.started is true',actual:`raceTime=${s.raceTime}`,fixHint:'Check the active game loop and race-state update.'});
    this.watchdog.lastRaceCheckAt=now;this.watchdog.lastRaceTime=Number(s.raceTime)||0;
   }
- }else{this.watchdog.lowSpeedSince=0;this.watchdog.lastRaceCheckAt=0;this.watchdog.lastRaceTime=Number(s.raceTime)||0;}
+  // Player-input response checks. These observe live telemetry and never alter inputs.
+  const longitudinal=(Number(sim.vx)||0)*Math.sin(Number(sim.yaw)||0)+(Number(sim.vz)||0)*Math.cos(Number(sim.yaw)||0);
+  if(s.reverse&&throttle>.2&&!braking){
+   if(!this.watchdog.reverseSince)this.watchdog.reverseSince=now;
+   if(now-this.watchdog.reverseSince>1500&&longitudinal>-.35)this.reportBug({code:'LIVE_REVERSE_NO_RESPONSE',severity:'HIGH',file:'src/engine.js',title:'Reverse input produces no backward movement',expected:'Sustained reverse throttle produces negative forward-axis velocity',actual:`longitudinal=${round(longitudinal)} m/s`,fixHint:'Check reverse direction, drivetrain torque and reverse input mapping.'});
+  }else this.watchdog.reverseSince=0;
+  if(Math.abs(Number(s.steer)||0)>.35&&speed>2){
+   if(!this.watchdog.steerSince){this.watchdog.steerSince=now;this.watchdog.steerStartYaw=Number(sim.yaw)||0;}
+   if(now-this.watchdog.steerSince>1700){const delta=Math.atan2(Math.sin((Number(sim.yaw)||0)-this.watchdog.steerStartYaw),Math.cos((Number(sim.yaw)||0)-this.watchdog.steerStartYaw));if(Math.abs(delta)<.012)this.reportBug({code:'LIVE_STEERING_NO_RESPONSE',severity:'HIGH',file:'src/engine.js',title:'Steering input produces no heading change',expected:'Sustained steering at speed changes vehicle heading',actual:`yaw delta=${round(delta)} rad`,fixHint:'Check steering input mapping, front wheel angle and yaw integration.'});}
+  }else this.watchdog.steerSince=0;
+  if(s.brake&&speed>2){
+   if(!this.watchdog.brakeSince){this.watchdog.brakeSince=now;this.watchdog.brakeStartSpeed=speed;}
+   if(now-this.watchdog.brakeSince>1600&&this.watchdog.brakeStartSpeed-speed<.12)this.reportBug({code:'LIVE_BRAKE_NO_RESPONSE',severity:'HIGH',file:'src/engine.js',title:'Brake input does not reduce speed',expected:'Sustained brake input reduces speed',actual:`speed change=${round(this.watchdog.brakeStartSpeed-speed)} m/s`,fixHint:'Check brake input mapping, brake force and wheel-ground contact.'});
+  }else this.watchdog.brakeSince=0;
+  if(s.boostRequested&&!s.brake&&Number(sim.boostCharge)>2){
+   if(!this.watchdog.boostSince)this.watchdog.boostSince=now;
+   if(now-this.watchdog.boostSince>1400&&!sim.boostActive)this.reportBug({code:'LIVE_BOOST_NO_RESPONSE',severity:'MEDIUM',file:'src/engine.js',title:'Requested boost does not activate',expected:'A valid boost request activates while charge is available',actual:`charge=${round(sim.boostCharge)} active=${!!sim.boostActive}`,fixHint:'Check boost request wiring, charge availability and activation gates.'});
+  }else this.watchdog.boostSince=0;
+  if(!Number.isInteger(s.lap)||s.lap<1||s.lap>3||!Number.isInteger(s.checkpoint)||s.checkpoint<0||s.checkpoint>3)this.reportBug({code:'LIVE_RACE_PROGRESS_INVALID',severity:'CRITICAL',file:'src/main.js',title:'Lap or checkpoint state is outside the race contract',expected:'Lap 1–3 and checkpoint 0–3',actual:`lap=${s.lap} checkpoint=${s.checkpoint}`,fixHint:'Keep checkpoint and lap progression bounded and reset them together.'});
+  if(!Number.isFinite(Number(sim.collisionCount))||!Number.isFinite(Number(sim.impactSpeed)))this.reportBug({code:'LIVE_COLLISION_TELEMETRY_INVALID',severity:'CRITICAL',file:'src/engine.js',title:'Collision telemetry became non-finite',expected:'Finite collision count and impact speed',actual:`count=${sim.collisionCount} impact=${sim.impactSpeed}`,fixHint:'Sanitize collision resolution and impact telemetry.'});
+ }else{this.watchdog.lowSpeedSince=0;this.watchdog.lastRaceCheckAt=0;this.watchdog.lastRaceTime=Number(s.raceTime)||0;this.watchdog.reverseSince=0;this.watchdog.steerSince=0;this.watchdog.brakeSince=0;this.watchdog.boostSince=0;}
  if(now-this.watchdog.lastHudAuditAt>1800){
   this.watchdog.lastHudAuditAt=now;
   const hudSpeed=parseInt(document.getElementById('speed')?.textContent||'',10);
