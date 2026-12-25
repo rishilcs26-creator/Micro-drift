@@ -233,7 +233,7 @@ export class MacroDriftEngine {
       distance:this.distance,lastShift:this.lastShift,
       collisionCount:this.collisionCount,impactSpeed:this.impactSpeed,lastImpact:this.lastImpact,
       bodyPitch:this.bodyPitch,bodyRoll:this.bodyRoll,
-      surface:this.surface,tireGrip:(c.surfaces[this.surface]??c.surfaces.rubber)*(this.drifting?c.driftGrip:c.maxLateralGrip),
+      surface:this.surface,tireGrip:(this.config.surfaces[this.surface]??this.config.surfaces.rubber)*(this.drifting?this.config.driftGrip:this.config.maxLateralGrip),
       suspension:this.suspension.map(w=>Object.freeze({travel:w.travel,velocity:w.velocity,load:w.load,front:w.front,right:w.right}))
     };
     for(const [key,value] of Object.entries(values))
