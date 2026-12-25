@@ -49,20 +49,18 @@ export function runWorldDriveQa({stepsPerMap=9000,dt=1/60}={}) {
     if(distance<best.distance)best={distance,s:seg.start+seg.length*t};
    }
    if(Number.isFinite(best.distance)&&best.distance<map.laneWidth+4)progress=Math.max(progress-1,Math.max(progress,best.s));
-   const lookAhead=clamp(7.5+Math.abs(engine.speed)*.45,8,11);
-   const target=pointAt(progress+lookAhead),dx=target[0]-engine.x,dz=target[1]-engine.z;
-   const lateral=dx*(-Math.cos(engine.yaw))+dz*Math.sin(engine.yaw);
+   const target=pointAt(progress+15),dx=target[0]-engine.x,dz=target[1]-engine.z;
+   const center=pointAt(progress),centerError=(center[0]-engine.x)*(-Math.cos(engine.yaw))+(center[1]-engine.z)*Math.sin(engine.yaw);
+   const lateral=dx*(-Math.cos(engine.yaw))+dz*Math.sin(engine.yaw)+centerError*.85;
    const look=Math.max(3,Math.hypot(dx,dz));
    const curvature=2*lateral/(look*look);
    const steer=clamp(Math.atan(curvature*engine.config.wheelbase)/engine.config.maxSteerAngle,-1,1);
    // A speed governor keeps the QA driver inside a predictable cornering envelope.
    // It brakes before tight bends instead of arriving at the rail at full throttle.
-   const targetSpeed=clamp(Math.sqrt(5.2/Math.max(.035,Math.abs(curvature))),3.1,7.2);
-   const throttle=clamp((targetSpeed-engine.speed)*.9,.1,1);
-   const brake=clamp((engine.speed-targetSpeed-.2)*.62,0,1);
-   const driftCorner=Math.abs(curvature)>.17&&engine.speed>3.8;
-   const boost=engine.boostCharge>18&&Math.abs(curvature)<.045;
-   const sim=engine.step(dt,{throttle,steer,brake,handbrake:driftCorner,clutchKick:driftCorner&&step%90<3,boost,surface:'rubber'},bounds);
+   const targetSpeed=clamp(4.8/(1+Math.abs(curvature)*22),2.2,4.8);
+   const throttle=clamp((targetSpeed-engine.speed)*.72,.08,.62);
+   const brake=clamp((engine.speed-targetSpeed-.35)*.38,0,.72);
+   const sim=engine.step(dt,{throttle,steer,brake,handbrake:false,boost:false,surface:'rubber'},bounds);
    stuckFrames=Math.abs(sim.speed)<.22?stuckFrames+1:0;
    if(stuckFrames>180&&recoveries<3){
     const pose=nearestRouteRecoveryPose(route,sim.x,sim.z,4.5);
