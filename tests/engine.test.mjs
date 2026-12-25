@@ -547,3 +547,21 @@ test('stage-again restarts the passive QA restart audit',async()=>{
  const at=main.indexOf("$('stageAgainBtn').addEventListener('click'");
  assert.ok(main.slice(at,at+500).includes("new CustomEvent('macrodrift:restart')"));
 });
+
+
+test('recovery clears pointer ownership as well as logical touch input',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/const heldPointerReleases=\[\]/);
+ assert.match(main,/for\(const release of heldPointerReleases\)release\(\)/);
+ assert.match(main,/heldPointerReleases\.push\(\(\)=>up\(\)\)/);
+ assert.match(main,/heldPointerReleases\.push\(\(\)=>releaseThrottle\(\)\)/);
+ assert.match(main,/heldPointerReleases\.push\(\(\)=>releaseWheel\(\)\)/);
+});
+test('touch steering does not let a second finger steal the steering pointer',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/wheel\.addEventListener\('pointerdown',e=>\{if\(steeringPointer!==null\)return;e\.preventDefault\(\);steeringPointer=e\.pointerId/);
+});
+test('mobile app backgrounding clears all held driving controls',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/document\.addEventListener\('visibilitychange',\(\)=>\{if\(document\.hidden\)clearHeldControls\(\);\}\)/);
+});
