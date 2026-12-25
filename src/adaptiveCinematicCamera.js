@@ -13,12 +13,12 @@ export class AdaptiveCinematicCamera{
     this.forward.set(0,0,-1).applyQuaternion(quaternion);this.forward.y=0;this.forward.normalize();this.right.set(-this.forward.z,0,this.forward.x).normalize();
     const drift=Math.abs(slipAngle),battle=!!s.tandem,air=!!isAirborne,boost=!!boostActive;
     const candidates=[
-      {id:'chase',weight:1.1+speed*.012+(drift>.28?.5:0),offset:[0,3.7,9.8],fov:70},
-      {id:'side',weight:.35+drift*2.1+(battle?.9:0),offset:[7,2.6,-1.5],fov:76},
-      {id:'front',weight:.2+(boost?.7:0)+(battle?.55:0),offset:[0,2.4,-7],fov:73},
-      {id:'high',weight:.25+(air?2.1:0)+(boost?.55:0),offset:[0,8.2,5],fov:72}
+      {id:'chase',weight:1.1+speed*.012+(drift>.28?.5:0),offset:[0,2.95,8.2],fov:67},
+      {id:'side',weight:.35+drift*2.1+(battle?.9:0),offset:[5.5,2.25,-1.2],fov:72},
+      {id:'front',weight:.2+(boost?.7:0)+(battle?.55:0),offset:[0,2.1,-6],fov:70},
+      {id:'high',weight:.25+(air?2.1:0)+(boost?.55:0),offset:[0,6.4,4.4],fov:70}
     ];
-    const rayOrigin=new THREE.Vector3(position.x,position.y+.65,position.z);
+    const rayOrigin=new THREE.Vector3(position.x,position.y+.58,position.z);
     for(const shot of candidates){
       const [lateral,height,behind]=shot.offset;
       const candidate=new THREE.Vector3(position.x+this.right.x*lateral-this.forward.x*behind*(lookBack?-1:1),position.y+height,position.z+this.right.z*lateral-this.forward.z*behind*(lookBack?-1:1));
