@@ -68,7 +68,40 @@ function updatePhysics(dt){
  const p=carBody.translation();if(p.y< -5||Math.abs(p.x)>22||Math.abs(p.z)>22){resetCar();toast('BACK ON THE DESK.');}
  $('speed').textContent=String(Math.round(planar.length()*7.5)).padStart(3,'0');$('gear').textContent=planar.length()>10?'3':planar.length()>5?'2':'1';$('boostFill').style.width=state.charge+'%';
 }
-function updateRace(dt){if(!state.running||state.paused||state.finished)return;state.elapsed+=dt;const p=carBody.translation();if(state.checkpoint===0&&p.z>5.45&&Math.abs(p.x)<7){state.checkpoint=1;toast('CHECKPOINT — KEEP PUSHING');}else if(state.checkpoint===1&&p.z< -5.45&&Math.abs(p.x)<7){state.checkpoint=0;state.lap++;if(state.lap>3){state.finished=true;state.running=false;toast('FINISH — '+formatTime(state.elapsed));$('lapValue').textContent='3 / 3';}else{$('lapValue').textContent=state.lap+' / 3';toast('LAP '+state.lap+' / 3');beep(660,.16);}}$('raceTime').textContent=formatTime(state.elapsed);}
+function updateRace(dt){
+ if(!state.running||state.paused||state.finished)return;
+ state.elapsed+=dt;
+ const p=carBody.translation(),ax=Math.abs(p.x),az=Math.abs(p.z);
+ // Four ordered gates follow the rectangular desk circuit. Each gate only
+ // advances once the racer reaches the correct side of the course.
+ const gates=[
+  ()=>p.z>5.45&&ax<5.9,
+  ()=>p.x>5.45&&az<5.2,
+  ()=>p.z< -5.45&&ax<5.9,
+  ()=>p.x< -5.45&&az<5.2
+ ];
+ if(gates[state.checkpoint]?.()){
+  state.checkpoint++;
+  if(state.checkpoint===4){
+   state.checkpoint=0;
+   state.lap++;
+   if(state.lap>3){
+    state.finished=true;state.running=false;
+    toast('FINISH — '+formatTime(state.elapsed));
+    $('lapValue').textContent='3 / 3';
+    $('pausePanel').classList.remove('hidden');
+    $('pausePanel').querySelector('h2').innerHTML='RACE<br><em>COMPLETE.</em>';
+    $('resumeBtn').querySelector('span').textContent='RACE AGAIN';
+    $('resumeBtn').onclick=()=>{startGame();};
+   }else{
+    $('lapValue').textContent=state.lap+' / 3';
+    toast('LAP '+state.lap+' / 3');
+    beep(660,.16);
+   }
+  }else toast('CHECKPOINT '+state.checkpoint+' / 4');
+ }
+ $('raceTime').textContent=formatTime(state.elapsed);
+}
 function formatTime(t){const m=Math.floor(t/60),s=Math.floor(t%60),d=Math.floor((t%1)*10);return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')+'.'+d;}
 function syncObjects(){for(const item of props){const p=item.body.translation(),r=item.body.rotation();item.mesh.position.set(p.x,p.y,p.z);item.mesh.quaternion.set(r.x,r.y,r.z,r.w);}}
 function updateCamera(dt){const p=carBody.translation(),r=carBody.rotation(),q=new THREE.Quaternion(r.x,r.y,r.z,r.w),back=new THREE.Vector3(0,2.8,-6.8).applyQuaternion(q),target=new THREE.Vector3(p.x+back.x,p.y+back.y,p.z+back.z);camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(new THREE.Vector3(p.x,p.y+.45,p.z+1.5));const velocity=carBody.linvel(),planarSpeed=Math.hypot(velocity.x,velocity.z);camera.fov=lerp(camera.fov,52+clamp(planarSpeed*.42,0,12),dt*2);const lookAhead=new THREE.Vector3(velocity.x,0,velocity.z).multiplyScalar(.16);camera.lookAt(new THREE.Vector3(p.x+lookAhead.x,p.y+.45,p.z+1.5+lookAhead.z));camera.updateProjectionMatrix();}
