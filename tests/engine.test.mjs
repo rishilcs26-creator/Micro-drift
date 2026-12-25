@@ -484,7 +484,7 @@ test('living QA validates explicit restart state without taking control',async()
 
 test('reverse button supplies reverse throttle by itself and releases cleanly',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- assert.match(main,/touchHeld\.reverse\?\.65:0/);
+ assert.match(main,/touchHeld\.reverse\?\.85:0/);
  assert.match(main,/hold\('reverseBtn','reverse',true,false\)/);
  assert.match(main,/state\.reverse=Boolean\(touchHeld\.reverse\|\|keys\.has\('r'\)\)/);
  const e=new MacroDriftEngine();let s;
