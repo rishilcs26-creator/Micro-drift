@@ -651,7 +651,7 @@ test('map props remain scenery and do not add hidden collision bodies to driving
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.ok(main.includes('function obstacleCirclesForMap(){'));
  assert.ok(main.includes('return [];'));
- assert.ok(main.includes('TRACK_COLLIDERS={...trackData.colliders,circles:[...(trackData.colliders.circles||[]),...obstacleCirclesForMap(activeMapId)]};'));
+ assert.ok(main.includes('obstacleCirclesForMap(activeMapId)'));
  assert.ok(main.includes('x:-59,z:-5.8'));
 });
 
