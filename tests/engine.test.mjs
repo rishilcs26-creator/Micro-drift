@@ -321,3 +321,20 @@ test('static box scenery is instanced to reduce renderer draw calls',async()=>{
   assert.match(main,/const checkerDark=mat\(/);
   assert.doesNotMatch(main,/i%2\?blackWhite\(\):edge/);
 });
+
+test('AI rival follows its own racing line without binding to player controls',async()=>{
+  const {createRivalPilot}=await import('../src/rivalAI.js');
+  const e=new MacroDriftEngine();
+  e.reset({x:1.05,z:5.2,yaw:-Math.PI/2});
+  const pilot=createRivalPilot([{x:-4.55,z:5.2},{x:-4.55,z:0},{x:0,z:0}]);
+  let s;
+  for(let i=0;i<180;i++)s=pilot.step(e,1/60);
+  assert.ok(s.speed>1,'rival should move under its own pilot');
+  assert.ok(Number.isFinite(s.steer));
+  assert.ok(pilot.waypointIndex>=0);
+  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+  assert.match(main,/const rivalEngine=new MacroDriftEngine\(\)/);
+  assert.match(main,/rival\.pilot\.step\(rival\.engine,dt\)/);
+  assert.match(main,/engine\.step\(dt,/);
+  assert.match(main,/state\.steer,/);
+});
