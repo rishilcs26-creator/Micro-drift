@@ -35,20 +35,19 @@ export function createSimBot(a={}){
    this.setCheck('ui_mapFlow',ok,{code:'MAP_FLOW_BLOCKED',severity:'CRITICAL',file:'src/main.js',title:'Start Engine must open map selection',expected:'Welcome screen changes to map selection before the race',actual:ok?'Map selection shown':'Map selection did not appear'});
   }),{once:true});
  }
- document.querySelectorAll('[data-map]').forEach(mapButton=>{
-  if(mapButton.dataset.qaStartFlowWatch)return;
-  mapButton.dataset.qaStartFlowWatch='1';
-  mapButton.addEventListener('click',()=>requestAnimationFrame(()=>{
+ const launch=document.getElementById('startRaceBtn');
+ if(launch&&!launch.dataset.qaStartFlowWatch){
+  launch.dataset.qaStartFlowWatch='1';
+  launch.addEventListener('click',()=>requestAnimationFrame(()=>{
    const state=safe(getState,{})||{},menu=document.getElementById('menu'),hud=document.getElementById('hud');
    const ok=state.started===true&&menu?.classList.contains('hidden')&&hud&&!hud.classList.contains('hidden');
-   this.setCheck('ui_startFlow',ok,{code:'START_FLOW_BLOCKED',severity:'CRITICAL',file:'src/main.js',title:'Map selection did not enter gameplay',expected:'Selecting a map starts the race, hides the menu and reveals the driving HUD',actual:ok?'Race started':'Map selection remained visible'});
-  }),{once:true});
-  requestAnimationFrame(()=>{
+   this.setCheck('ui_startFlow',ok,{code:'START_FLOW_BLOCKED',severity:'CRITICAL',file:'src/main.js',title:'Start Race did not enter gameplay',expected:'Explicit Start Race hides the menu and reveals the driving HUD',actual:ok?'Race started':'Race launch remained in menu'});
    const overlay=document.getElementById('raceCountdown');
    const countdownVisible=Boolean(overlay&&!overlay.classList.contains('hidden'));
-   this.setCheck('ui_raceCountdown',countdownVisible,{code:'RACE_COUNTDOWN_MISSING',severity:'MAJOR',file:'index.html',title:'Race launch countdown is missing',expected:'A visible countdown appears after map selection',actual:countdownVisible?'Countdown visible':'No countdown overlay'});
-  });
- }); const s=safe(getState,{})||{},accel=document.getElementById('accelerator'),hb=document.getElementById('handbrakeBtn');let multi=false;
+   this.setCheck('ui_raceCountdown',countdownVisible,{code:'RACE_COUNTDOWN_MISSING',severity:'MAJOR',file:'index.html',title:'Race launch countdown is missing',expected:'A visible countdown appears after Start Race',actual:countdownVisible?'Countdown visible':'No countdown overlay'});
+  }),{once:true});
+ }
+ const s=safe(getState,{})||{},accel=document.getElementById('accelerator'),hb=document.getElementById('handbrakeBtn');let multi=false;
  if(typeof PointerEvent!=='undefined'&&accel&&hb&&Number(s.throttle)===0){try{accel.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerId:991}));hb.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerId:992}));hb.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,cancelable:true,pointerId:992}));multi=Number(safe(getState,{}).throttle)>0;accel.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,cancelable:true,pointerId:991}));}catch{multi=false;}}
  this.setCheck('ctrl_multiTouch',multi,{code:'MULTITOUCH_DROPS_THROTTLE',severity:'CRITICAL',file:'src/main.js',expected:'Releasing handbrake pointer preserves held accelerator',actual:'Accelerator did not survive second pointer release'});
  this.setCheck('race_state',Number.isInteger(s.lap)&&s.lap>=1&&s.lap<=4&&Number.isFinite(s.raceTime),{code:'RACE_STATE',file:'src/main.js',expected:'Valid lap and timer',actual:JSON.stringify({lap:s.lap,time:s.raceTime})});},
