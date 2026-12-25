@@ -50,8 +50,7 @@ export function runWorldDriveQa({stepsPerMap=9000,dt=1/60}={}) {
    }
    if(Number.isFinite(best.distance)&&best.distance<map.laneWidth+4)progress=Math.max(progress-1,Math.max(progress,best.s));
    const target=pointAt(progress+15),dx=target[0]-engine.x,dz=target[1]-engine.z;
-   const center=pointAt(progress),centerError=(center[0]-engine.x)*(-Math.cos(engine.yaw))+(center[1]-engine.z)*Math.sin(engine.yaw);
-   const lateral=dx*(-Math.cos(engine.yaw))+dz*Math.sin(engine.yaw)+centerError*.85;
+   const lateral=dx*(-Math.cos(engine.yaw))+dz*Math.sin(engine.yaw);
    const look=Math.max(3,Math.hypot(dx,dz));
    const curvature=2*lateral/(look*look);
    const steer=clamp(Math.atan(curvature*engine.config.wheelbase)/engine.config.maxSteerAngle,-1,1);
