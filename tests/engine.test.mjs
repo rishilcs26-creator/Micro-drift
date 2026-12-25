@@ -226,3 +226,36 @@ test('track rails leave the actual starting grid clear and are wired into the li
   }});
   assert.equal(s.collisionCount,0,'starting grid should not overlap a rail');
 });
+
+
+test('four independent suspension units stay within travel and report wheel loads',()=>{
+  const e=new MacroDriftEngine();
+  let s;
+  for(let i=0;i<240;i++)s=e.step(1/60,{throttle:1});
+  assert.equal(s.suspension.length,4);
+  for(const wheel of s.suspension){
+    assert.ok(wheel.travel>=0&&wheel.travel<=e.config.suspensionTravel);
+    assert.ok(wheel.load>=.15&&wheel.load<=2.4);
+    assert.ok(Number.isFinite(wheel.velocity));
+  }
+  assert.ok(s.suspension.some(w=>Math.abs(w.travel-e.config.suspensionTravel*.42)>.001),'acceleration should transfer suspension load');
+});
+
+test('braking and cornering create bounded chassis pitch and roll response',()=>{
+  const e=new MacroDriftEngine();
+  for(let i=0;i<180;i++)e.step(1/60,{throttle:1,steer:1});
+  for(let i=0;i<30;i++)e.step(1/60,{brake:1,steer:-1});
+  const s=e.snapshot();
+  assert.ok(Math.abs(s.bodyPitch)<=.16);
+  assert.ok(Math.abs(s.bodyRoll)<=.16);
+  assert.ok(Math.abs(s.bodyPitch)+Math.abs(s.bodyRoll)>.0001);
+});
+
+test('suspension remains finite and consistent at 30 and 60 fps',()=>{
+  const a=new MacroDriftEngine(),b=new MacroDriftEngine();
+  for(let i=0;i<120;i++)a.step(1/60,{throttle:1,steer:.4});
+  for(let i=0;i<60;i++)b.step(1/30,{throttle:1,steer:.4});
+  for(const wheel of a.snapshot().suspension)for(const value of Object.values(wheel))if(typeof value==='number')assert.ok(Number.isFinite(value));
+  near(a.snapshot().bodyPitch,b.snapshot().bodyPitch,.025);
+  near(a.snapshot().bodyRoll,b.snapshot().bodyRoll,.025);
+});
