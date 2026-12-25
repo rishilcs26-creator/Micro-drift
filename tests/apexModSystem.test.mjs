@@ -113,3 +113,28 @@ test('live HUD car switcher exposes every garage car and preserves per-car build
  assert.match(main,/function replaceLiveVehicle\(\)/);
  assert.match(main,/document\.querySelectorAll\('\[data-live-car\]'\)/);
 });
+
+test('primary pedals have explicit non-collapsible touch hit areas',async()=>{
+ const css=await readFile(new URL('../style.css',import.meta.url),'utf8');
+ const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+ assert.match(html,/id="accelerator"/);assert.match(html,/id="brakePedal"/);
+ assert.match(css,/#hud:not\(\.hidden\) \.pedal-stack>\.pedal\{[^}]*min-width:58px!important;[^}]*min-height:86px!important/s);
+ assert.match(css,/#hud:not\(\.hidden\) \.drive-controls\{[^}]*display:flex!important/s);
+ assert.match(css,/#hud:not\(\.hidden\) \.pedal-stack\{[^}]*min-width:124px!important/s);
+});
+test('race countdown is a top-level visible overlay and starts after map selection',async()=>{
+ const [main,html,css]=await Promise.all([
+  readFile(new URL('../src/main.js',import.meta.url),'utf8'),
+  readFile(new URL('../index.html',import.meta.url),'utf8'),
+  readFile(new URL('../style.css',import.meta.url),'utf8')
+ ]);
+ assert.match(html,/<div id="raceCountdown" class="race-countdown hidden"[^>]*>3<\/div>\s*<section id="pausePanel"/);
+ assert.doesNotMatch(html,/<section id="hud"[^]*?<div id="raceCountdown"/);
+ assert.match(main,/raceCountdown=3;raceGoTimer=0/);
+ assert.match(main,/countdown\.classList\.remove\('hidden'\)/);
+ assert.match(main,/setAttribute\('aria-label','Go'\)/);
+ assert.match(main,/if\(raceCountdown>0\)/);
+ assert.match(css,/#raceCountdown\{position:fixed!important/);
+ assert.match(css,/#raceCountdown:not\(\.hidden\)\{display:grid!important/);
+ assert.match(main,/throttle:state\.brake\?0:state\.throttle/);
+});
