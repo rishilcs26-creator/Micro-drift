@@ -170,6 +170,15 @@ test('camera directors use damped movement, low shake and stable cinematic shot 
   assert.match(cockpit,/amp=sf\[0\]\*\.08/);
   for(const source of [cinematic,chase,action])assert.doesNotMatch(source,/\*\.1\*trauma|\*\.12\*trauma|\*\.14\*trauma/);
 });
+test('arcade steering responds more directly and drift assist still allows countersteering',()=>{
+ const car=new MacroDriftEngine();car.reset({yaw:0});
+ for(let i=0;i<90;i++)car.step(1/60,{throttle:.9,steer:.7});
+ const turnYaw=car.snapshot().yaw;assert.ok(turnYaw<-.45,'arcade steering should produce a clear, responsive turn');
+ const drift=new MacroDriftEngine();for(let i=0;i<150;i++)drift.step(1/60,{throttle:.9,steer:.65,handbrake:true});
+ const before=drift.snapshot().yaw;drift.step(1/60,{throttle:.8,steer:-.65,handbrake:true});
+ assert.ok(drift.snapshot().yaw>before,'opposite steering must countersteer against the drift rotation');
+});
+
 test('steering alone never triggers a drift',()=>{const e=new MacroDriftEngine();for(let i=0;i<300;i++)e.step(1/60,{throttle:1,steer:1});assert.equal(e.snapshot().drifting,false);});
 test('engine wheel radius matches the rendered toy-car tyres',()=>{
   const e=new MacroDriftEngine();
@@ -893,12 +902,14 @@ test('engine traction management is progressive, drift-aware and thermally respo
 });
 test('QA autonomous route driver exercises every map without touching a live player engine',async()=>{
  const {runWorldDriveQa}=await import('../src/worldDriveQa.js');
- const report=runWorldDriveQa({stepsPerMap:3600});
+ const report=runWorldDriveQa({stepsPerMap:9000});
  assert.equal(report.mapsTested,11);
  assert.equal(report.results.length,11);
+ assert.equal(report.failed,0,JSON.stringify(report.results));
  for(const map of report.results){
-  assert.ok(map.waypointsVisited>=3,map.map+' did not progress around its route: '+JSON.stringify(map));
+  assert.ok(map.waypointsVisited>=Math.floor(map.waypointsTotal*.45),map.map+' did not sustain route progress: '+JSON.stringify(map));
   assert.equal(map.nonFinite,false,map.map+' produced invalid physics');
+  assert.ok(map.collisions<=80,map.map+' exceeded the rail-contact budget: '+JSON.stringify(map));
  }
 });
 
