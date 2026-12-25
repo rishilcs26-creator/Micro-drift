@@ -396,9 +396,9 @@ test('left-zone gesture maps upward throttle and downward brake or reverse',asyn
   const {gestureDriveInput}=await import('../src/inputControls.js');
   assert.deepEqual(gestureDriveInput(100,30),{throttle:1,brake:0,reverse:false});
   assert.deepEqual(gestureDriveInput(100,100),{throttle:0,brake:0,reverse:false});
-  assert.deepEqual(gestureDriveInput(100,120),{throttle:0,brake:20/70,reverse:false});
-  assert.deepEqual(gestureDriveInput(100,148),{throttle:60/70,brake:0,reverse:true});
-  assert.deepEqual(gestureDriveInput(100,125),{throttle:25/70,brake:0,reverse:true});
+  assert.deepEqual(gestureDriveInput(100,120),{throttle:0,brake:20/48,reverse:false});
+  assert.deepEqual(gestureDriveInput(100,148),{throttle:48/48,brake:0,reverse:true});
+  assert.deepEqual(gestureDriveInput(100,125),{throttle:25/48,brake:0,reverse:true});
 });
 test('mobile driving uses left speed gestures and right steering gestures without pedal controls',async()=>{
   const [html,main,css]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../style.css',import.meta.url),'utf8')]);
@@ -487,7 +487,7 @@ test('living QA validates explicit restart state without taking control',async()
 
 test('downward left gesture selects reverse through the shared gesture input model',async()=>{
  const [main,controls]=await Promise.all([readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../src/inputControls.js',import.meta.url),'utf8')]);
- assert.match(main,/gestureDriveInput\(p\.startY,e\.clientY,70\)/);
+ assert.match(main,/gestureDriveInput\(p\.startY,e\.clientY,48\)/);
  assert.match(main,/state\.reverse=controls\.reverse/);
  assert.match(controls,/reverseByDrag=Boolean\(leftGesture\.reverse\)/);
  const {gestureDriveInput,gestureSteerInput,composeGestureControls}=await import('../src/inputControls.js');
@@ -921,7 +921,7 @@ test('gesture throttle and steering respond over shorter thumb travel',async()=>
  assert.ok(gestureSteerInput(100,124)>.3,'24px steering drag should produce a clear turn');
  assert.ok(gestureSteerInput(100,148)>.6,'48px steering drag should produce strong steering');
  assert.equal(gestureSteerInput(100,100),0,'resting thumb should not steer');
- assert.ok(gestureSteerInput(100,76)>0&&gestureSteerInput(100,124)>0,'rightward gesture direction must remain rightward');
+ assert.ok(gestureSteerInput(100,76)<0&&gestureSteerInput(100,124)>0,'rightward gesture direction must remain rightward');
 });
 
 test('countersteering remains player-directed during a handbrake drift',()=>{
