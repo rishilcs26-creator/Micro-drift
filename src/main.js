@@ -5,6 +5,7 @@ import { createRivalPilot } from './rivalAI.js?v=rival-2';
 import { createSimBot } from './simBot.js?v=simbot-23';
 import { gestureDriveInput, gestureSteerInput, composeGestureControls } from './inputControls.js?v=gesture-response-5';
 import { shouldEmitSkidMarks } from './skidMarks.js?v=skid-trails-1';
+import { nearestRouteRecoveryPose } from './routeRecovery.js?v=nearest-route-recovery-1';
 import { ApexModSystem } from './apexModSystem.js?v=garage-mod-39';
 import { MAPS, buildTrackGeometry, isOnTrack } from './maps.js?v=maps-3';
 import { DynamicChaseCamera } from './dynamicChaseCamera.js?v=chase-1';
@@ -628,14 +629,11 @@ function placeCarAt(x,z,yaw){
 }
 function resetCar(){placeCarAt(START_POS.x,START_POS.z,startYaw);lastImpactCount=engine.snapshot().collisionCount;impactShake=0;impactFlash=0;$('hud')?.style.setProperty('--impact-flash','0');}
 function recoverCar(){
-  const route=MAPS[activeMapId].route;
-  const passed=Math.min(routeProgressIndex,route.length-1);
-  if(passed<=0){resetCar();return;}
-  const previous=route[passed-1],target=route[passed];
-  const dx=target[0]-previous[0],dz=target[1]-previous[1],length=Math.hypot(dx,dz)||1;
-  const setback=Math.min(2.8,length*.35);
-  const x=target[0]-dx/length*setback,z=target[1]-dz/length*setback;
-  placeCarAt(x,z,Math.atan2(dx,dz));
+  // Recovery is always player-triggered and uses the car's actual location,
+  // not checkpoint progress, so an early obstacle collision is recoverable.
+  const pose=nearestRouteRecoveryPose(MAPS[activeMapId].route,engine.x,engine.z,2.8);
+  if(!pose){resetCar();return;}
+  placeCarAt(pose.x,pose.z,pose.yaw);
 }
 function formatTime(seconds){const m=Math.floor(seconds/60),ss=Math.floor(seconds%60),cs=Math.floor((seconds%1)*100);return String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0')+'.'+String(cs).padStart(2,'0');}
 

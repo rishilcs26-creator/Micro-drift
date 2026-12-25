@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { MacroDriftEngine } from '../src/engine.js';
 import { shouldEmitSkidMarks } from '../src/skidMarks.js';
+import { nearestRouteRecoveryPose } from '../src/routeRecovery.js';
 
 const near=(a,b,tolerance)=>assert.ok(Math.abs(a-b)<=tolerance, `expected ${a} to be within ${tolerance} of ${b}`);
 
@@ -989,4 +990,28 @@ test('skid trails use a bounded instanced visual pool and never alter player inp
   assert.match(main,/skidMarkCapacity=600/);assert.match(main,/skidMarkMesh\.setMatrixAt\(skidMarkIndex/);
   assert.match(main,/shouldEmitSkidMarks\(sim,skidMarkClock\)/);
   assert.match(main,/for\(const side of \[-1,1\]\)/);
+});
+
+
+test('manual recovery finds the nearest route segment even before a checkpoint',()=>{
+  const route=[[0,0],[10,0],[10,10]];
+  const pose=nearestRouteRecoveryPose(route,4,1,2);
+  assert.ok(pose);near(pose.x,2,1e-9);near(pose.z,0,1e-9);near(pose.yaw,Math.PI/2,1e-9);
+  near(pose.distance,1,1e-9);
+});
+
+test('manual recovery chooses the closest segment on a bend and handles invalid routes',()=>{
+  const route=[[0,0],[10,0],[10,10]];
+  const pose=nearestRouteRecoveryPose(route,9,7,2);
+  assert.ok(pose);near(pose.x,10,1e-9);near(pose.z,5,1e-9);near(pose.yaw,0,1e-9);
+  assert.equal(nearestRouteRecoveryPose([],0,0),null);
+  assert.equal(nearestRouteRecoveryPose([[1,1]],0,0),null);
+  assert.equal(nearestRouteRecoveryPose(route,NaN,0),null);
+});
+
+test('RECOVER uses live vehicle position instead of checkpoint progress',async()=>{
+  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+  const block=main.slice(main.indexOf('function recoverCar(){'),main.indexOf('function formatTime',main.indexOf('function recoverCar(){')));
+  assert.match(block,/nearestRouteRecoveryPose\(MAPS\[activeMapId\]\.route,engine\.x,engine\.z,2\.8\)/);
+  assert.doesNotMatch(block,/routeProgressIndex/);
 });
