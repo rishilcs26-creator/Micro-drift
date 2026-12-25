@@ -396,7 +396,7 @@ test('left-zone gesture maps upward throttle and downward brake or reverse',asyn
   const {gestureDriveInput}=await import('../src/inputControls.js');
   assert.deepEqual(gestureDriveInput(100,30),{throttle:1,brake:0,reverse:false});
   assert.deepEqual(gestureDriveInput(100,100),{throttle:0,brake:0,reverse:false});
-  assert.deepEqual(gestureDriveInput(100,120),{throttle:0,brake:0,reverse:true});
+  assert.deepEqual(gestureDriveInput(100,120),{throttle:20/48,brake:0,reverse:true});
   assert.deepEqual(gestureDriveInput(100,148),{throttle:1,brake:0,reverse:true});
   assert.deepEqual(gestureDriveInput(100,125),{throttle:25/48,brake:0,reverse:true});
 });
