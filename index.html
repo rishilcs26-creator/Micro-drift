@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#171512">
 <title>MACRO DRIFT — Desk Rally</title>
-<link rel="stylesheet" href="./style.css?v=apex-garage-42">
+<link rel="stylesheet" href="./style.css?v=reference-cameras-43">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head>
 <body>
@@ -103,6 +103,13 @@
     <button type="button" class="live-car-btn" data-live-car="jdm" aria-pressed="false">JDM COUPE</button>
   </div>
 </div>
+<div class="race-camera-switcher" role="group" aria-label="Gameplay camera angle">
+  <small id="raceCameraLabel">F1 · 3RD-PERSON CHASE</small>
+  <button type="button" data-race-camera="chase" class="active" aria-pressed="true">F1 CHASE</button>
+  <button type="button" data-race-camera="trackside" aria-pressed="false">F2 TRACKSIDE</button>
+  <button type="button" data-race-camera="hood" aria-pressed="false">F3 HOOD</button>
+  <button type="button" data-race-camera="aerial" aria-pressed="false">F4 AERIAL</button>
+</div>
 <canvas id="trackMap" class="track-map" width="240" height="240" aria-label="Live track radar showing the course, player, rival and next checkpoint"></canvas><div class="speed"><small>SPEED</small><small id="raceStats">STAGE 01 · LAP 1/3 · 00:00.00</small><strong id="speed">000</strong><i>KM/H</i><small id="driveDebug">DRIVER CONTROL · MANUAL THROTTLE</small></div><div class="boost"><small>WIND-UP CHARGE</small><div><span id="boostFill"></span></div></div><button id="pauseBtn" class="pause">Ⅱ</button>
 <div class="motion-instructions"><span id="motionStatus">TILT STEERING READY</span><strong id="driveHint">DRIVER CONTROL</strong><small id="brakeHint">PEDALS · HANDBRAKE</small><button id="steeringModeBtn" class="mode-switch">TOUCH WHEEL</button></div>
 <div id="steeringWheel" class="steering-wheel" aria-label="Left thumb steering control"><span></span><i></i><small>STEER</small></div>
@@ -112,5 +119,5 @@
 <section id="finishPanel" class="pause-panel hidden"><p class="eyebrow">DESK CIRCUIT · STAGE 01</p><h2 id="finishTitle">STAGE COMPLETE</h2><p id="finishTime">TIME  00:00.00</p><button id="stageAgainBtn" class="primary">RACE AGAIN <span>↗</span></button></section>
 <div id="error" class="error hidden"></div>
 </main>
-<script type="module" src="./src/main.js?v=apex-garage-42"></script>
+<script type="module" src="./src/main.js?v=reference-cameras-43"></script>
 </body></html>
