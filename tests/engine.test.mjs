@@ -1554,8 +1554,12 @@ test('driving HUD hides nonessential telemetry while preserving core player cont
   readFile(new URL('../src/simBot.js',import.meta.url),'utf8')
  ]);
  for(const id of ['driveJoystick','driveJoystickKnob','steeringWheel','handbrakeBtn','boostBtn','recoverBtn','pauseBtn','speed'])assert.match(html,new RegExp('id="'+id+'"'));
- assert.match(css,/\.live-car-switcher,\.race-header,\.track-map,\.rear-mirror/);
- assert.match(css,/#macroTelemetry,\.macro-drift-callout,\.motion-instructions,\.gear-mode-btn,\.reverse-control/);
+ assert.match(css,/#hud:not\(\.hud-show-carSwitcher\) \.live-car-switcher/);
+ assert.match(css,/#hud:not\(\.hud-show-raceHeader\) \.race-header/);
+ assert.match(css,/#hud:not\(\.hud-show-trackMap\) \.track-map/);
+ assert.match(css,/#hud:not\(\.hud-show-rearMirror\) \.rear-mirror/);
+ assert.match(css,/#hud:not\(\.hud-show-telemetry\) #macroTelemetry/);
+ assert.match(css,/#hud:not\(\.hud-show-instructions\) \.motion-instructions/);
  assert.doesNotMatch(bot,/w\.append\(button\('AUTO QA'/);
 });
 
