@@ -1006,7 +1006,7 @@ function updateHud(){
   if(debug) debug.textContent='ENGINE '+Math.round(state.rpm)+' RPM · GEAR '+state.gear+' · INPUT '+Math.round(state.throttle*100)+'% · SPEED '+(state.speed*3.6).toFixed(1)+' KM/H';
   const race=$('raceStats');if(race)race.textContent=activeGameMode==='openWorld'?MAPS[activeMapId].name.toUpperCase()+'  ·  OPEN WORLD  ·  '+formatTime(state.raceTime):MAPS[activeMapId].name.toUpperCase()+'  ·  LAP '+Math.min(state.lap,3)+'/3  ·  '+formatTime(state.raceTime);
   const stage=$('raceStageName');if(stage)stage.textContent=MAPS[activeMapId].name.toUpperCase();
-  const lap=$('raceLap');if(lap)lap.textContent=Math.min(state.lap,3)+' / 3';
+  const lap=$('raceLap');if(lap)lap.textContent=activeGameMode==='openWorld'?'FREE DRIVE':Math.min(state.lap,3)+' / 3';
   const timer=$('raceTimer');if(timer)timer.textContent=formatTime(state.raceTime);
   const checkpoint=$('raceCheckpoint');if(checkpoint)checkpoint.textContent=activeGameMode==='openWorld'?'—':Math.min(state.checkpoint,3)+' / 3';
   const finalLap=$('raceFinalLap');if(finalLap)finalLap.classList.toggle('hidden',state.lap!==3||state.finished);
