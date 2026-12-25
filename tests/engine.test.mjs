@@ -736,7 +736,7 @@ test('camera uses immersive full-scale chase framing with speed-responsive persp
  assert.match(main,/const chaseDistance=THREE\.MathUtils\.lerp\(10\.5,12\.2,speedRatio\)/);
  assert.match(main,/const chaseHeight=THREE\.MathUtils\.lerp\(5\.4,6\.1,speedRatio\)/);
  assert.match(main,/const lookAhead=THREE\.MathUtils\.lerp\(5\.5,7\.2,speedRatio\)/);
- assert.match(main,/const targetFov=THREE\.MathUtils\.lerp\(68,74,speedRatio\)/);
+ assert.match(main,/targetFov=THREE\.MathUtils\.lerp\(68,74,speedRatio\)/);
  assert.match(main,/camera\.updateProjectionMatrix\(\)/);
  assert.match(main,/camera\.lookAt\(target\)/);
 });
