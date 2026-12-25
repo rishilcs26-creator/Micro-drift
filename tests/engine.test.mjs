@@ -716,7 +716,8 @@ test('collision feedback reacts only to new impacts and decays without timers',a
  assert.match(main,/playImpact\(sim\.lastImpact\)/);
  assert.match(main,/impactShake\*=Math\.exp\(-10\*dt\)/);
  assert.match(main,/impactFlash\*=Math\.exp\(-12\*dt\)/);
- assert.match(main,/chaseDirector\?\.triggerBump\(/);\n assert.match(main,/cockpitDirector\?\.triggerImpact\(/);
+ assert.match(main,/chaseDirector\?\.triggerBump\(/);
+ assert.match(main,/cockpitDirector\?\.triggerImpact\(/);
  assert.match(css,/\.hud::after/);
  assert.match(css,/var\(--impact-flash,0\)/);
 });
@@ -806,10 +807,11 @@ test('garage exposes four selectable vehicles and the selected shell uses modula
 });
 
 test('reference gameplay cameras provide dynamic chase and cockpit POV modes',async()=>{
- const [main,html,css]=await Promise.all([
+ const [main,html,css,chase]=await Promise.all([
   readFile(new URL('../src/main.js',import.meta.url),'utf8'),
   readFile(new URL('../index.html',import.meta.url),'utf8'),
-  readFile(new URL('../style.css',import.meta.url),'utf8')
+  readFile(new URL('../style.css',import.meta.url),'utf8'),
+  readFile(new URL('../src/dynamicChaseCamera.js',import.meta.url),'utf8')
  ]);
  for(const mode of ['chase','cockpit'])assert.ok(main.includes("'"+mode+"'"),mode+' camera mode must exist');
  assert.match(main,/k==='f1'\|\|k==='f2'/);
