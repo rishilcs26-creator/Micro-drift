@@ -846,3 +846,31 @@ test('player vehicle geometry includes opticals, panel seams, side glass, cabin 
  assert.match(source,/new THREE\.CylinderGeometry\(\.205,\.205,\.035,32\)/);
  assert.match(source,/new DynamicChaseCamera\(camera\)/);
 });
+
+test('boost is tap-activated, persists after pointer release, and reports charge readiness',async()=>{
+ const [main,html]=await Promise.all([
+  readFile(new URL('../src/main.js',import.meta.url),'utf8'),
+  readFile(new URL('../index.html',import.meta.url),'utf8')
+ ]);
+ assert.match(main,/\$\('boostBtn'\)\.addEventListener\('click',\(\)=>\{if\(state\.charge<5\)/);
+ assert.match(main,/state\.boostRequested=true/);
+ assert.match(main,/boost:state\.boostRequested/);
+ assert.match(main,/sim\.boostCharge<=0&&!sim\.boostActive/);
+ assert.match(main,/BOOST \$\{Math\.round\(state\.charge\)\}%/);
+ assert.match(html,/id="boostFill"/);
+ assert.match(html,/id="boostBtn"/);
+ assert.doesNotMatch(main,/hold\('boostBtn'/);
+});
+test('race launch action stays outside tab-specific views and works from map selection',async()=>{
+ const [main,html]=await Promise.all([
+  readFile(new URL('../src/main.js',import.meta.url),'utf8'),
+  readFile(new URL('../index.html',import.meta.url),'utf8')
+ ]);
+ const launch=html.indexOf('id="startRaceBtn"');
+ const nav=html.indexOf('aria-label="Pre-race sections"');
+ const maps=html.indexOf('data-menu-view="maps"');
+ const garage=html.indexOf('data-menu-view="garage"');
+ assert.ok(launch>nav&&launch<maps,'race launch must sit after tabs and before all tab panels');
+ assert.ok(garage>launch,'garage tab follows the always-visible launch action');
+ assert.match(main,/\$\('startRaceBtn'\)\.addEventListener\('click',\(\)=>\{buildWorld\(\);resetRaceProgress\(\);resetCar\(\);startGame\(\);\}\)/);
+});
