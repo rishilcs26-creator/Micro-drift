@@ -832,3 +832,11 @@ test('PBR material pipeline provides shared procedural maps for paint, carbon, r
  assert.match(source,/clearcoat:\.82/);
  assert.match(source,/bumpScale:\.045/);
 });
+
+test('player vehicle geometry includes opticals, panel seams, side glass, cabin and brake hardware',async()=>{
+ const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ for(const feature of ['headlamp','tailLamp','sideWindow','quarter','steering','brakeCaliper','rotorHat','sidewall'])assert.ok(source.includes(feature),'missing '+feature+' geometry');
+ assert.match(source,/new THREE\.TorusGeometry\(vehicleId==='outlaw'\?\.255:\.23/);
+ assert.match(source,/new THREE\.CylinderGeometry\(\.205,\.205,\.035,32\)/);
+ assert.match(source,/const chaseDistance=THREE\.MathUtils\.lerp\(10\.5,12\.2,speedRatio\)/);
+});
