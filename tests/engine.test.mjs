@@ -521,8 +521,8 @@ test('held controls release from window when pointer capture is lost or unavaila
 
 
 test('QA launcher only inserts before a node owned by its topbar',async()=>{
- const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- assert.match(main,/anchor\?\.parentNode===top\)top\.insertBefore\(w,anchor\);else top\.appendChild\(w\)/);
+ const bot=await readFile(new URL('../src/simBot.js',import.meta.url),'utf8');
+ assert.ok(bot.includes('if(anchor?.parentNode===top)top.insertBefore(w,anchor);else top.appendChild(w);'));
 });
 test('reverse watchdog checks actual engine snapshot input and backward response',async()=>{
  const bot=await readFile(new URL('../src/simBot.js',import.meta.url),'utf8');
