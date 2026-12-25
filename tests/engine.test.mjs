@@ -129,7 +129,7 @@ test('cockpit camera uses an analytically damped spring stable under long frames
  assert.match(cockpit,/nextError=\(error\+j\*dt\)\*decay/);
  assert.match(cockpit,/this\.velocity\[a\]=\(this\.velocity\[a\]-omega\*j\*dt\)\*decay/);
  assert.match(cockpit,/if\(clamped!==this\.offset\[a\]\)this\.velocity\[a\]=0/);
- assert.match(chase,/THREE\.MathUtils\.damp\(this\.arm,wanted,8,dt\)/);
+ assert.match(chase,/THREE\.MathUtils\.damp\(this\.arm,wanted,18,dt\)/);
 });
 test('adaptive action camera locks world-up and removes drift-induced camera roll',async()=>{
  const source=await readFile(new URL('../src/adaptiveActionCamera.js',import.meta.url),'utf8');
