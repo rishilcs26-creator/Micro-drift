@@ -140,7 +140,7 @@ export class MacroDriftEngine {
     if(this.reverse)longitudinal=Math.max(longitudinal,-4.5);
     else longitudinal=Math.max(0,longitudinal);
     longitudinal=Math.min(longitudinal,c.maxSpeed);
-    this.drifting=this.handbrake&&speedBeforeTurn>1.2;
+    this.drifting=(this.handbrake||this.clutchKick)&&speedBeforeTurn>1.2;
     // 2C: load-sensitive tyre forces. Each tyre contributes grip according to
     // its suspension load; the combined force is capped by the selected surface.
     const surfaceMu=c.surfaces[this.surface]??c.surfaces.rubber;

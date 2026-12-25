@@ -1254,3 +1254,14 @@ test('uploaded driving stack is integrated for procedural engine, turbo, tyre sc
  assert.match(main,/drivingAudio\.playImpact\(intensity\)/);
  for(const feature of ['playTurboBlowOff','playShiftPop','screechFilter','playImpact','class DriftVFXSystem','class MacroDriftEngine','class DrivingInputManager'])assert.ok(stack.includes(feature),feature+' should be retained in the imported driving stack');
 });
+
+
+test('clutch kick can initiate a player-controlled drift without a handbrake hold',()=>{
+ const e=new MacroDriftEngine();
+ for(let i=0;i<150;i++)e.step(1/60,{throttle:1,steer:.7});
+ let s=e.step(1/60,{throttle:1,steer:.7,clutchKick:true});
+ for(let i=0;i<24;i++)s=e.step(1/60,{throttle:1,steer:.7,clutchKick:true});
+ assert.ok(s.drifting,'clutch kick plus steering should initiate drift above the speed threshold');
+ assert.ok(Math.abs(s.slipAngle)>.01,'the drift should produce measurable tyre slip');
+ assert.ok(Number.isFinite(s.rpm)&&s.rpm<=e.config.redlineRpm);
+});
