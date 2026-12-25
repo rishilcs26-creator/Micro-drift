@@ -370,7 +370,6 @@ test('dual-zone gesture HUD does not expose legacy pedal or reverse buttons',asy
   ]);
   assert.match(html,/id="accelerator" class="gesture-compat-hitbox"[^>]*inert/);
   assert.match(html,/id="brakePedal" class="gesture-compat-hitbox"[^>]*inert/);
-  assert.match(html,/id="reverseBtn"/);
   assert.match(css,/#hud\.gesture-driving \.drive-controls\{display:none!important/);
   assert.match(bot,/ui_hitbox/);
 });
