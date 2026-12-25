@@ -1140,7 +1140,7 @@ test('all four player-car wheels carry a machined rim lip on the live wheel pivo
  assert.match(main,/rimLip\.rotation\.y=Math\.PI\/2/);
  assert.match(main,/rimLip\.position\.x=outerSide\*\.132/);
  assert.match(main,/rimLip\.name='machined-rim-lip';wheel\.add\(rimLip\)/);
- assert.match(main,/wheels\.push\(\{mesh:wheel,front:z>0\}\)/);
+ assert.match(main,/wheels\.push\(\{mesh:wheel,front:z>0,brakeGlow,brakeHeat:0\}\)/);
 });
 
 test('all wheel spoke styles use instancing instead of one draw call per spoke',async()=>{
