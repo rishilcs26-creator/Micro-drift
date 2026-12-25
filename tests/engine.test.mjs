@@ -817,7 +817,7 @@ test('race launch countdown holds vehicle physics and race timer until GO',async
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  const html=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
  assert.match(main,/let raceCountdown=0,raceGoTimer=0/);
- assert.match(main,/raceCountdown=3;raceGoTimer=0/);
+ assert.match(main,/raceCountdown=activeGameMode==='race'\?3:0;raceGoTimer=0/);
  assert.match(main,/countdown\.classList\.remove\('hidden'\)/);
  const frame=main.slice(main.indexOf('function frame()'),main.indexOf('async function init()'));
  assert.ok(frame.indexOf('if(raceCountdown>0)')<frame.indexOf('engine.step(dt'));
@@ -1192,8 +1192,8 @@ test('player preferences clamp sensitivity and reject unknown map, car and camer
   const data=new Map(),storage={getItem:key=>data.get(key)||null,setItem:(key,value)=>data.set(key,value),removeItem:key=>data.delete(key)};
   const value=savePlayerPreferences({map:'not-a-map',vehicle:'not-a-car',camera:'not-a-camera',steeringSensitivity:9},storage);
   assert.equal(value.map,'desk');assert.equal(value.vehicle,'timeAttack');assert.equal(value.camera,'chase');assert.equal(value.steeringSensitivity,1);
-  assert.deepEqual(resetPlayerPreferences(storage),{map:'desk',vehicle:'timeAttack',camera:'chase',sound:true,steeringMode:'touch',steeringSensitivity:.78});
-  assert.deepEqual(loadPlayerPreferences(storage),{map:'desk',vehicle:'timeAttack',camera:'chase',sound:true,steeringMode:'touch',steeringSensitivity:.78});
+  assert.deepEqual(resetPlayerPreferences(storage),{map:'desk',vehicle:'timeAttack',camera:'chase',sound:true,gameMode:'openWorld',steeringMode:'touch',steeringSensitivity:.78});
+  assert.deepEqual(loadPlayerPreferences(storage),{map:'desk',vehicle:'timeAttack',camera:'chase',sound:true,gameMode:'openWorld',steeringMode:'touch',steeringSensitivity:.78});
 });
 
 
@@ -1203,7 +1203,7 @@ test('race HUD exposes live lap, timer, checkpoint and final-lap state without f
   for(const id of ['raceStageName','raceLap','raceTimer','raceCheckpoint','raceFinalLap'])assert.match(html,new RegExp('id="'+id+'"'));
   assert.ok(main.includes("lap.textContent=Math.min(state.lap,3)+' / 3'"));
   assert.ok(main.includes('timer.textContent=formatTime(state.raceTime)'));
-  assert.ok(main.includes("checkpoint.textContent=Math.min(state.checkpoint,3)+' / 3'"));
+  assert.ok(main.includes("checkpoint.textContent=activeGameMode==='openWorld'?'—':Math.min(state.checkpoint,3)+' / 3'"));
   assert.ok(main.includes("finalLap.classList.toggle('hidden',state.lap!==3||state.finished)"));
 });
 
@@ -1609,7 +1609,7 @@ test('open world and racing are separate selectable persisted game modes',async(
 
 test('free-drive HUD does not show lap or checkpoint progress',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- assert.match(main,/lap\.textContent=activeGameMode==='openWorld'\?'FREE DRIVE'/);
- assert.match(main,/checkpoint\.textContent=activeGameMode==='openWorld'\?'—'/);
+ assert.match(main,/\$\('raceLap'\)\.textContent=activeGameMode==='openWorld'\?'FREE DRIVE'/);
+ assert.match(main,/checkpoint\)checkpoint\.textContent=activeGameMode==='openWorld'\?'—'/);
  assert.match(main,/activeGameMode==='openWorld'\?MAPS\[activeMapId\]\.name\.toUpperCase\(\)\+'  ·  OPEN WORLD/);
 });
