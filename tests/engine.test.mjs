@@ -298,7 +298,7 @@ test('SimBot exposes the 20-check QA contract, regression history and flight rec
   for(const key of ['phys_wheelRadius','phys_booleanThrottle','phys_speedGears','phys_braking','phys_steerNoDrift','phys_driftEnergy','phys_fps','phys_nanFuzz','phys_surfaceGrip','phys_suspension','ui_requiredIds','ui_hitbox','ui_noJoystick','ctrl_multiTouch','race_state','vis_shadowFrustum','vis_wheelRig','vis_cameraAhead','vis_hudSync','perf_budget']) {
     assert.ok(bot.includes(key), 'missing QA contract '+key);
   }
-  assert.match(bot,/LIMIT=90/);
+  assert.match(bot,/LIMIT=180/);
   assert.match(bot,/localStorage/);
   assert.match(bot,/buildVibeCodingPrompt/);
   assert.match(bot,/LIVE_CAMERA_BEHIND/);
