@@ -1259,17 +1259,16 @@ test('brake lamps brighten from service brake and handbrake input',async()=>{
  assert.ok(main.includes('car.userData.tailLampMaterial.emissiveIntensity=state.brake?2.1:state.handbrake?1.45:.28'));
 });
 
-test('player drive controls contain no rejected joystick UI and retain independent touch steering',async()=>{
- const [main,html,contract]=await Promise.all([
+test('player drive controls provide a left joystick and independent right-thumb steering',async()=>{
+ const [main,html,contract,bot]=await Promise.all([
   readFile(new URL('../src/main.js',import.meta.url),'utf8'),
   readFile(new URL('../index.html',import.meta.url),'utf8'),
-  readFile(new URL('../src/qaExpectations.js',import.meta.url),'utf8')
+  readFile(new URL('../src/qaExpectations.js',import.meta.url),'utf8'),
+  readFile(new URL('../src/simBot.js',import.meta.url),'utf8')
  ]);
- assert.doesNotMatch(html,/driveJoystick|joystick-knob|role="slider"[^>]*joystick/i);
- assert.doesNotMatch(main,/mapJoystickInput|driveJoystick/);
- assert.match(main,/gestureDriveInput\(p\.startY,e\.clientY,34\)/);
- assert.match(main,/gestureSteerInput\(p\.startX,e\.clientX\)/);
- assert.match(contract,/forbidJoystickUi:true/);
+ assert.match(html,/id="driveJoystick"/);assert.match(html,/id="driveJoystickKnob"/);
+ assert.match(main,/driveStickPointer/);assert.match(main,/gestureSteerInput\(p\.startX,e\.clientX\)/);
+ assert.match(contract,/forbidJoystickUi:false/);assert.match(bot,/hasDriveJoystick/);
  assert.match(html,/id="reverseBtn"/);
 });
 test('reverse selection stays latched while the player applies throttle and can return to forward',async()=>{
@@ -1351,7 +1350,7 @@ test('reference wood surfaces use visible plank grain, growth rings and a colour
  assert.ok(main.includes('Plank-aware oak grain'));
  assert.ok(main.includes('const plank=64'));
  assert.ok(main.includes('for(let ring=0;ring<3;ring++)'));
- assert.ok(main.includes("map:kind==='wood'||kind==='cloth'||kind==='cardboard'?map:null"));
+ assert.ok(main.includes("kind==='wood'?map:(kind==='cloth'||kind==='cardboard'?map:null)"));
  assert.ok(main.includes("texturedMaterial(0xffffff,'wood',.76,0,{bumpScale:.038})"));
 });
 
