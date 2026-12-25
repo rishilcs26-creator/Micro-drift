@@ -47,8 +47,8 @@ test('steering changes heading and produces a curved path',()=>{
   const e=new MacroDriftEngine();
   for(let i=0;i<120;i++)e.step(1/60,{throttle:1,steer:1});
   const s=e.snapshot();
-  assert.ok(s.yaw>.1);
-  assert.ok(Math.abs(s.x)>.1);
+  assert.ok(s.yaw<-.1);
+  assert.ok(s.x<-.1);
   assert.ok(Number.isFinite(s.slipAngle));
 });
 
@@ -126,8 +126,62 @@ test('boost request remains separate from boost activation feedback',async()=>{
 
 test('full throttle launches from the actual desk-circuit start position',()=>{
   const e=new MacroDriftEngine();
-  let s=e.reset({x:0,z:3.5,yaw:0});
+  let s=e.reset({x:0,z:5.2,yaw:-Math.PI/2});
   for(let i=0;i<60;i++)s=e.step(1/60,{throttle:1},{minX:-20,maxX:20,minZ:-20,maxZ:20});
   assert.ok(s.speed>1,'car must move from the starting grid within one second');
-  assert.ok(s.z>3.5,'car must advance down the track');
+  assert.ok(s.x<0,'car must advance down the starting straight');
+});
+
+
+test('boolean throttle from touch pedals still accelerates the car',()=>{
+  const e=new MacroDriftEngine();let s;
+  for(let i=0;i<60;i++)s=e.step(1/60,{throttle:true});
+  assert.ok(s.speed>2,'boolean throttle=true must not be dropped');
+});
+
+test('positive steer turns right on screen when facing +Z',()=>{
+  const e=new MacroDriftEngine();e.reset({x:0,z:0,yaw:0});
+  for(let i=0;i<60;i++)e.step(1/60,{throttle:1,steer:1});
+  const s=e.snapshot();
+  assert.ok(s.yaw<-.1,'right steer must decrease yaw');
+  assert.ok(s.x<-.1,'right steer facing +Z must move toward screen-right (-X)');
+});
+
+test('gearbox returns to first gear at a full stop',()=>{
+  const e=new MacroDriftEngine();
+  for(let i=0;i<240;i++)e.step(1/60,{throttle:1});
+  assert.ok(e.snapshot().gear>=3,'car should reach at least third gear');
+  for(let i=0;i<120;i++)e.step(1/60,{throttle:0,brake:1});
+  assert.equal(e.snapshot().speed,0);
+  assert.equal(e.snapshot().gear,1);
+});
+
+test('drifting does not create phantom speed beyond straight-line acceleration',()=>{
+  const straight=new MacroDriftEngine(),drifter=new MacroDriftEngine();
+  for(let i=0;i<180;i++){
+    straight.step(1/60,{throttle:1});
+    drifter.step(1/60,{throttle:1,steer:1,handbrake:true});
+  }
+  assert.ok(drifter.snapshot().speed<=straight.snapshot().speed+.05);
+});
+
+test('mobile controls use independent pointer capture and boolean-safe inputs',async()=>{
+  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+  assert.match(main,/setPointerCapture/);
+  assert.match(main,/lostpointercapture/);
+  assert.doesNotMatch(main,/window\.addEventListener\('pointerup',up/);
+  assert.doesNotMatch(main,/window\.addEventListener\('touchend',up/);
+  assert.match(main,/touchHeld\.throttle/);
+});
+
+test('tilt fallback waits for real sensor data and supports both landscape rotations',async()=>{
+  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+  assert.match(main,/angle===270\|\|angle===-90/);
+  assert.match(main,/motionReady=true/);
+  assert.match(main,/steeringWheel.*remove\('hidden'\)/);
+});
+
+test('restart restores lap, checkpoint and race timer',async()=>{
+  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+  assert.match(main,/restartBtn.*state\.lap=1;state\.checkpoint=0;state\.raceTime=0/);
 });
