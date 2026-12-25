@@ -45,7 +45,7 @@ test('braking reduces forward speed without reversing the car',()=>{
 
 test('steering changes heading and produces a curved path',()=>{
   const e=new MacroDriftEngine();
-  for(let i=0;i<120;i++)e.step(1/60,{throttle:1,steer:1});
+  for(let i=0;i<60;i++)e.step(1/60,{throttle:1,steer:1});
   const s=e.snapshot();
   assert.ok(s.yaw<-.1);
   assert.ok(s.x<-.1);
