@@ -36,9 +36,9 @@ function buildSurfaceZones(){
  const ring=new THREE.Mesh(new THREE.TorusGeometry(.72,.035,8,36),mats.neon);ring.rotation.x=Math.PI/2;ring.position.set(4.1,-.105,-7.2);scene.add(ring);
  const glow=new THREE.PointLight(0x28c9e8,1.6,5);glow.position.set(4.1,.45,-7.2);scene.add(glow);
  surfaceZones=[
-  {name:'PAPER',minX:-7.5,maxX:6.4,minZ:-7.4,maxZ:5.2,grip:.78},
+  {name:'BRASS RULER',minX:4.95,maxX:6.25,minZ:-2.7,maxZ:4.6,grip:.58},
   {name:'JUTE MAT',minX:-10.4,maxX:-6.1,minZ:2.7,maxZ:8.1,grip:1.28},
-  {name:'BRASS RULER',minX:4.95,maxX:6.25,minZ:-2.7,maxZ:4.6,grip:.58}
+  {name:'PAPER',minX:-7.5,maxX:6.4,minZ:-7.4,maxZ:5.2,grip:.78}
  ];
 }
 function surfaceAt(x,z){
@@ -74,13 +74,13 @@ function pauseGame(){if(!state.running)return;state.paused=true;$('pausePanel').
 function resumeGame(){state.paused=false;$('pausePanel').classList.add('hidden');}
 function resetCar(){carBody.setTranslation({x:0,y:1,z:3.5},true);carBody.setRotation({x:0,y:0,z:0,w:1},true);carBody.setLinvel({x:0,y:0,z:0},true);carBody.setAngvel({x:0,y:0,z:0},true);state.charge=0;}
 function updatePhysics(dt){
- if(!state.running||state.paused)return;const rot=carBody.rotation(),q=new THREE.Quaternion(rot.x,rot.y,rot.z,rot.w),forward=new THREE.Vector3(0,0,1).applyQuaternion(q),right=new THREE.Vector3(1,0,0).applyQuaternion(q);let vel=carBody.linvel();const velocity=new THREE.Vector3(vel.x,vel.y,vel.z),planar=new THREE.Vector3(velocity.x,0,velocity.z),forwardSpeed=planar.dot(forward),steer=(state.left?1:0)-(state.right?1:0),onGround=carBody.translation().y<1.55;
+ if(!state.running||state.paused)return;const rot=carBody.rotation(),q=new THREE.Quaternion(rot.x,rot.y,rot.z,rot.w),forward=new THREE.Vector3(0,0,1).applyQuaternion(q),right=new THREE.Vector3(1,0,0).applyQuaternion(q);let vel=carBody.linvel();const velocity=new THREE.Vector3(vel.x,vel.y,vel.z),planar=new THREE.Vector3(velocity.x,0,velocity.z),forwardSpeed=planar.dot(forward),steer=(state.left?1:0)-(state.right?1:0),p=carBody.translation(),onGround=p.y<1.55;
  if(state.gas)carBody.applyImpulse({x:forward.x*18*dt,y:0,z:forward.z*18*dt},true);if(state.boost&&state.charge>8){carBody.applyImpulse({x:forward.x*34*dt,y:0,z:forward.z*34*dt},true);state.charge=Math.max(0,state.charge-30*dt);}
  if(Math.abs(forwardSpeed)>.5&&steer!==0)carBody.applyTorqueImpulse({x:0,y:steer*(state.drift?2.25:1.35)*clamp(Math.abs(forwardSpeed)/5,.25,1.4)*dt,z:0},true);
  const surface=surfaceAt(p.x,p.z);state.surface=surface.name;$('surface').textContent=surface.name;const lateral=velocity.dot(right),grip=(state.drift?.22:2.8)*surface.grip;carBody.applyImpulse({x:-right.x*lateral*grip*dt,y:0,z:-right.z*lateral*grip*dt},true);if(onGround&&!state.gas)carBody.applyImpulse({x:-velocity.x*.42*surface.grip*dt,y:0,z:-velocity.z*.42*surface.grip*dt},true);
  if(state.drift&&Math.abs(lateral)>.65&&Math.abs(forwardSpeed)>2){state.charge=clamp(state.charge+14*dt,0,100);$('driftTag').classList.add('active');if(Math.random()<.09)beep(100+Math.random()*80,.025,'sawtooth',.012);}else $('driftTag').classList.remove('active');
  if(!state.drift&&onGround)state.charge=Math.max(0,state.charge-2*dt);const max=(state.boost?18:13)*(surface.name==='JUTE MAT'?.78:surface.name==='BRASS RULER'?1.12:1);if(planar.length()>max)carBody.setLinvel({x:velocity.x*max/planar.length(),y:velocity.y,z:velocity.z*max/planar.length()},true);
- const p=carBody.translation();if(p.y< -5||Math.abs(p.x)>22||Math.abs(p.z)>22){resetCar();toast('BACK ON THE DESK.');}
+ if(p.y< -5||Math.abs(p.x)>22||Math.abs(p.z)>22){resetCar();toast('BACK ON THE DESK.');}
  $('speed').textContent=String(Math.round(planar.length()*7.5)).padStart(3,'0');$('gear').textContent=planar.length()>10?'3':planar.length()>5?'2':'1';$('boostFill').style.width=state.charge+'%';
 }
 function syncObjects(){for(const item of props){const p=item.body.translation(),r=item.body.rotation();item.mesh.position.set(p.x,p.y,p.z);item.mesh.quaternion.set(r.x,r.y,r.z,r.w);}}
