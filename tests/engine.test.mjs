@@ -458,3 +458,13 @@ test('living QA throttles repeated identical reports and formats live speed in k
  assert.match(bot,/speed=\$\{round\(Number\(sim\.speedKmh\)\|\|0\)\} km\/h/);
  assert.match(bot,/lastRaceCheckAt=0/);
 });
+
+
+test('living QA passively checks reverse, steering and brake response',async()=>{
+ const bot=await readFile(new URL('../src/simBot.js',import.meta.url),'utf8');
+ for(const code of ['LIVE_REVERSE_NO_RESPONSE','LIVE_STEERING_NO_RESPONSE','LIVE_BRAKE_NO_RESPONSE'])assert.ok(bot.includes(code),code);
+ assert.match(bot,/const longitudinal=/);
+ assert.match(bot,/Sustained steering at speed changes vehicle heading/);
+ assert.match(bot,/Sustained brake input reduces speed/);
+ assert.match(bot,/never writes player inputs or moves the car/);
+});
