@@ -798,10 +798,10 @@ test('garage exposes four selectable vehicles and the selected shell uses modula
   readFile(new URL('../index.html',import.meta.url),'utf8')
  ]);
  for(const id of ['timeAttack','outlaw','kei','jdm']){assert.ok(main.includes(id+'{')||main.includes(id+':{'),id+' vehicle spec must exist');assert.ok(html.includes('data-vehicle="'+id+'"'),id+' must be selectable in the garage');}
- assert.match(main,/function selectVehicle\\(id\\)/);
- assert.match(main,/car=makeCar\\(selectedVehicleId\\)/);
+ assert.match(main,/function selectVehicle\(id\)/);
+ assert.match(main,/car=makeCar\(selectedVehicleId\)/);
  for(const group of ['chassisRoot','bodywork','aero','engineBay','exhausts','windupKey'])assert.ok(main.includes("name='"+group+"'"),group+' must be a named modular child group');
- assert.match(main,/group\\.userData\\.vehicleId=vehicleId/);
+ assert.match(main,/group\.userData\.vehicleId=vehicleId/);
  assert.match(main,/windupKey=keyRig/);
- assert.match(main,/const chaseDistance=THREE\\.MathUtils\\.lerp\\(10\\.5,12\\.2,speedRatio\\)/);
+ assert.match(main,/const chaseDistance=THREE\.MathUtils\.lerp\(10\.5,12\.2,speedRatio\)/);
 });
