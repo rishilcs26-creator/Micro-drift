@@ -5,7 +5,7 @@ import { createSimBot } from './simBot.js?v=simbot-2';
 
 const $ = id => document.getElementById(id);
 const canvas = $('world');
-const state = { started:false, steer:0, throttle:0, drift:false, handbrake:false, boostRequested:false, boostActive:false, brake:false, speed:0, yaw:0, rpm:1050, gear:1, charge:0, collisionCount:0, impactSpeed:0, sound:true, lap:1, checkpoint:0, raceTime:0, finished:false };
+const state = { started:false, steer:0, throttle:0, drift:false, handbrake:false, boostRequested:false, boostActive:false, brake:false, reverse:false, speed:0, yaw:0, rpm:1050, gear:1, charge:0, collisionCount:0, impactSpeed:0, sound:true, lap:1, checkpoint:0, raceTime:0, finished:false };
 let scene, camera, renderer, car, wheels=[], windupKey, clock, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode='tilt', steeringPointer=null;
 const rivalDrivers=[];
 const mat = (color, roughness=.7, metalness=0) => new THREE.MeshStandardMaterial({color,roughness,metalness});
@@ -136,7 +136,7 @@ function buildWorld() {
   ]);
   rivalDrivers.push({car:rivalCar,engine:rivalEngine,pilot});
 }
-function resetCar(){state.throttle=0;const s=engine.reset({x:0,z:5.2,yaw:-Math.PI/2});car.position.set(s.x,.08,s.z);car.rotation.set(0,s.yaw,0);state.speed=0;state.yaw=s.yaw;state.rpm=s.rpm;state.gear=s.gear;state.charge=0;state.brake=false;state.handbrake=false;state.drift=false;state.boostRequested=false;state.boostActive=false;updateHud();}
+function resetCar(){state.throttle=0;const s=engine.reset({x:0,z:5.2,yaw:-Math.PI/2});car.position.set(s.x,.08,s.z);car.rotation.set(0,s.yaw,0);state.speed=0;state.yaw=s.yaw;state.rpm=s.rpm;state.gear=s.gear;state.charge=0;state.brake=false;state.handbrake=false;state.reverse=false;state.drift=false;state.boostRequested=false;state.boostActive=false;updateHud();}
 function formatTime(seconds){const m=Math.floor(seconds/60),ss=Math.floor(seconds%60),cs=Math.floor((seconds%1)*100);return String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0')+'.'+String(cs).padStart(2,'0');}
 const START_POS=new THREE.Vector3(0,0,5.2);
 const routeCheckpoints=[new THREE.Vector3(-4.6,0,0),new THREE.Vector3(0,0,-5.2),new THREE.Vector3(4.6,0,0)];
@@ -204,7 +204,7 @@ async function startGame(){
   if(steeringMode==='tilt'&&!motionReady){$('steeringWheel').classList.remove('hidden');}
   $('motionStatus').textContent=steeringMode==='tilt'?(motionReady?'TILT STEERING READY':'TILT UNAVAILABLE · TOUCH WHEEL ENABLED'):'TOUCH WHEEL ACTIVE';
 }
-function togglePause(){state.started=false;state.throttle=0;state.brake=false;state.handbrake=false;state.boostRequested=false;$('pausePanel').classList.remove('hidden');}
+function togglePause(){state.started=false;state.throttle=0;state.brake=false;state.reverse=false;state.handbrake=false;state.boostRequested=false;$('pausePanel').classList.remove('hidden');}
 function resume(){state.started=true;$('pausePanel').classList.add('hidden');}
 let audioContext;
 function beep(freq=420){if(!state.sound)return;try{audioContext??=new(window.AudioContext||window.webkitAudioContext)();const o=audioContext.createOscillator(),g=audioContext.createGain();o.frequency.value=freq;g.gain.setValueAtTime(.035,audioContext.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime+.09);o.connect(g);g.connect(audioContext.destination);o.start();o.stop(audioContext.currentTime+.1);}catch{}}
@@ -214,12 +214,12 @@ function bind(){
   $('resumeBtn').addEventListener('click',resume);
   $('restartBtn').addEventListener('click',()=>{state.lap=1;state.checkpoint=0;state.raceTime=0;state.finished=false;$('finishPanel').classList.add('hidden');resetCar();resume();});
   $('stageAgainBtn').addEventListener('click',()=>{state.lap=1;state.checkpoint=0;state.raceTime=0;state.finished=false;$('finishPanel').classList.add('hidden');resetCar();state.started=true;});
-  $('soundBtn').addEventListener('click',()=>{state.sound=!state.sound;$('soundBtn').textContent=state.sound?'♫':'×';});
+  $('soundBtn').addEventListener('click',()=>{state.sound=!state.sound;$('soundBtn').textContent=state.sound?'♫':'×';});\n  $('recoverBtn').addEventListener('click',()=>{state.throttle=0;state.brake=false;state.reverse=false;touchHeld.throttle=0;touchHeld.brake=false;touchHeld.reverse=false;syncInputs();resetCar();$('recoverBtn').textContent='RECOVERED';setTimeout(()=>{$('recoverBtn').textContent='RECOVER';},1100);});
   const keys=new Set();
-  const touchHeld={throttle:0,brake:false,handbrake:false,boostRequested:false};
+  const touchHeld={throttle:0,brake:false,handbrake:false,boostRequested:false,reverse:false};
   const syncInputs=()=>{
     state.throttle=(touchHeld.throttle||keys.has('arrowup')||keys.has('w'))?1:0;
-    state.brake=Boolean(touchHeld.brake||keys.has('arrowdown')||keys.has('s'));
+    state.brake=Boolean(touchHeld.brake||keys.has('arrowdown')||keys.has('s'));\n    state.reverse=Boolean(touchHeld.reverse||keys.has('r'));
     state.handbrake=Boolean(touchHeld.handbrake||keys.has(' ')||keys.has('shift'));
     state.boostRequested=Boolean(touchHeld.boostRequested||keys.has('e'));
     if(steeringPointer===null){const left=keys.has('arrowleft')||keys.has('a');const right=keys.has('arrowright')||keys.has('d');if(left||right)state.steer=(right?1:0)-(left?1:0);else if(steeringMode!=='tilt')state.steer=0;}
@@ -249,7 +249,7 @@ function bind(){
     el.addEventListener('lostpointercapture',up);
     addEventListener('blur',()=>up());
   };
-  hold('accelerator','throttle',1,0);hold('brakePedal','brake',true,false);hold('handbrakeBtn','handbrake',true,false);hold('boostBtn','boostRequested',true,false);
+  hold('accelerator','throttle',1,0);hold('brakePedal','brake',true,false);hold('reverseBtn','reverse',true,false);hold('handbrakeBtn','handbrake',true,false);hold('boostBtn','boostRequested',true,false);
   addEventListener('keydown',e=>{
     const k=e.key.toLowerCase();
     if(k==='escape'&&!state.finished){if(state.started)togglePause();else if(!$('menu').classList.contains('hidden'))return;else resume();return;}
