@@ -654,7 +654,7 @@ test('map selection rebuilds world, route checkpoints, surface grip and race ide
   const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
   assert.match(main,/let activeMapId='desk'/);
   assert.match(main,/function selectMap\(id\)/);
-  assert.match(main,/buildWorld\(\);resetCar\(\)/);
+  assert.match(main,/buildWorld\(\);resetRaceProgress\(\);resetCar\(\)/);
   assert.match(main,/routeCheckpoints=map\.route\.slice\(1\)/);
   assert.ok(main.includes('TRACK_COLLIDERS={...trackData.colliders'));
   assert.match(main,/isOnTrack\(x,z,map\)/);
@@ -702,7 +702,7 @@ test('live track radar is rendered in the HUD with full route and race markers',
 test('recovery returns to the last passed checkpoint without resetting race progress',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(main,/function recoverCar\(\)/);
- assert.match(main,/const passed=Math\.min\(state\.checkpoint,route\.length-1\)/);
+ assert.match(main,/const passed=Math\.min\(routeProgressIndex,route\.length-1\)/);
  assert.match(main,/placeCarAt\(x,z,Math\.atan2\(dx,dz\)\)/);
  assert.match(main,/clearHeldControls\(\);recoverCar\(\)/);
  assert.doesNotMatch(main.slice(main.indexOf("function recoverCar"),main.indexOf("function formatTime")),/state\.lap\s*=|state\.checkpoint\s*=0|state\.raceTime\s*=/);
