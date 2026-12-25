@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { MacroDriftEngine } from './engine.js?v=drive-core-9';
 import { createRivalPilot } from './rivalAI.js?v=rival-2';
-import { createSimBot } from './simBot.js?v=simbot-13';
+import { createSimBot } from './simBot.js?v=simbot-14';
 import { pedalThrottle } from './inputControls.js?v=analog-throttle-1';
 
 const $ = id => document.getElementById(id);
@@ -219,12 +219,13 @@ function bind(){
   $('startBtn').addEventListener('click',startGame);
   $('pauseBtn').addEventListener('click',togglePause);
   $('resumeBtn').addEventListener('click',resume);
-  $('restartBtn').addEventListener('click',()=>{state.lap=1;state.checkpoint=0;state.raceTime=0;state.finished=false;$('finishPanel').classList.add('hidden');resetCar();resume();window.dispatchEvent(new CustomEvent('macrodrift:restart'));});
-  $('stageAgainBtn').addEventListener('click',()=>{state.lap=1;state.checkpoint=0;state.raceTime=0;state.finished=false;$('finishPanel').classList.add('hidden');resetCar();state.started=true;});
+  $('restartBtn').addEventListener('click',()=>{clearHeldControls();state.lap=1;state.checkpoint=0;state.raceTime=0;state.finished=false;$('finishPanel').classList.add('hidden');resetCar();resume();window.dispatchEvent(new CustomEvent('macrodrift:restart'));});
+  $('stageAgainBtn').addEventListener('click',()=>{clearHeldControls();state.lap=1;state.checkpoint=0;state.raceTime=0;state.finished=false;$('finishPanel').classList.add('hidden');resetCar();state.started=true;window.dispatchEvent(new CustomEvent('macrodrift:restart'));});
   $('soundBtn').addEventListener('click',()=>{state.sound=!state.sound;$('soundBtn').textContent=state.sound?'♫':'×';});
-  $('recoverBtn').addEventListener('click',()=>{state.throttle=0;state.brake=false;state.reverse=false;touchHeld.throttle=0;touchHeld.brake=false;touchHeld.reverse=false;syncInputs();resetCar();$('recoverBtn').textContent='RECOVERED';setTimeout(()=>{$('recoverBtn').textContent='RECOVER';},1100);});
+  $('recoverBtn').addEventListener('click',()=>{clearHeldControls();resetCar();$('recoverBtn').textContent='RECOVERED';setTimeout(()=>{$('recoverBtn').textContent='RECOVER';},1100);});
   const keys=new Set();
   const touchHeld={throttle:0,brake:false,handbrake:false,boostRequested:false,reverse:false};
+  function clearHeldControls(){keys.clear();for(const key of Object.keys(touchHeld))touchHeld[key]=key==='throttle'?0:false;state.steer=0;steeringPointer=null;syncInputs();}
   const syncInputs=()=>{
     state.throttle=Math.max(touchHeld.throttle,touchHeld.reverse?.85:0,keys.has('arrowup')||keys.has('w')?1:0);
     state.brake=Boolean(touchHeld.brake||keys.has('arrowdown')||keys.has('s'));
