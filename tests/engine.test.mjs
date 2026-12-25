@@ -13,6 +13,14 @@ test('starts at a stable idle with finite telemetry',()=>{
   for(const value of Object.values(s))if(typeof value==='number')assert.ok(Number.isFinite(value));
 });
 
+test('engine revs through clutch slip before the car reaches speed',()=>{
+  const e=new MacroDriftEngine();
+  const s=e.step(1/60,{throttle:1});
+  assert.ok(s.rpm>e.config.idleRpm);
+  assert.ok(s.clutchSlip>0);
+  assert.ok(s.speed>0);
+});
+
 test('throttle drives the chassis and speedometer from the same velocity',()=>{
   const e=new MacroDriftEngine();
   let s;
