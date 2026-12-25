@@ -3,7 +3,7 @@ import { MacroDriftEngine } from './engine.js?v=drive-core-6';
 
 const $ = id => document.getElementById(id);
 const canvas = $('world');
-const state = { started:false, steer:0, throttle:0, drift:false, handbrake:false, boostRequested:false, boostActive:false, brake:false, speed:0, yaw:0, rpm:1050, gear:1, charge:0, sound:true, lap:1, checkpoint:0, raceTime:0, finished:false };
+const state = { started:false, steer:0, throttle:0, drift:false, handbrake:false, boostRequested:false, boostActive:false, brake:false, speed:0, yaw:0, rpm:1050, gear:1, charge:0, collisionCount:0, impactSpeed:0, sound:true, lap:1, checkpoint:0, raceTime:0, finished:false };
 let scene, camera, renderer, car, wheels=[], windupKey, clock, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode='tilt', steeringPointer=null;
 const mat = (color, roughness=.7, metalness=0) => new THREE.MeshStandardMaterial({color,roughness,metalness});
 function addBox(parent, w,h,d, material, x,y,z, rx=0, ry=0, rz=0) {
@@ -206,6 +206,8 @@ function frame(){
     state.charge=sim.boostCharge;
     state.drift=sim.drifting;
     state.boostActive=sim.boostActive;
+    state.collisionCount=sim.collisionCount;
+    state.impactSpeed=sim.impactSpeed;
     car.position.set(sim.x,.08,sim.z);
     car.rotation.y=sim.yaw;
     const steerVisual=THREE.MathUtils.clamp(state.steer,-1,1);
