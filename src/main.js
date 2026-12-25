@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { MacroDriftEngine } from './engine.js?v=drive-core-8';
-import { createSimBot } from './simBot.js?v=simbot-1';
+import { createSimBot } from './simBot.js?v=simbot-2';
 
 const $ = id => document.getElementById(id);
 const canvas = $('world');
@@ -89,7 +89,11 @@ const simBot=createSimBot({
   getState:()=>state,
   getEngine:()=>engine,
   getCar:()=>car,
+  getScene:()=>scene,
+  getCamera:()=>camera,
   getRenderer:()=>renderer,
+  getWheels:()=>wheels,
+  getWindupKey:()=>windupKey,
   getBounds:()=>({minX:-20,maxX:20,minZ:-20,maxZ:20}),
   getCheckpoints:()=>routeCheckpoints,
   getStartPos:()=>({x:START_POS.x,z:START_POS.z}),
@@ -249,7 +253,6 @@ function frame(){
 
     updateRace();
     state.raceTime+=dt;
-    simBot.afterStep(sim);
     wheels.forEach((entry,i)=>{
       entry.mesh.rotation.x+=sim.speed*dt/.28;
       entry.mesh.rotation.y=entry.front?steerVisual*.48:0;
@@ -257,6 +260,7 @@ function frame(){
       entry.mesh.position.y=.31+(engine.config.suspensionTravel*.42-suspension.travel);
     });
     updateHud();
+    simBot.afterStep(sim);
   }
   const offset=new THREE.Vector3(0,4.2,-8).applyAxisAngle(new THREE.Vector3(0,1,0),state.yaw);
   const desired=car.position.clone().add(offset);
