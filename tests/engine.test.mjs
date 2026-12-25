@@ -396,9 +396,9 @@ test('left-zone gesture maps upward throttle and downward brake or reverse',asyn
   const {gestureDriveInput}=await import('../src/inputControls.js');
   assert.deepEqual(gestureDriveInput(100,30),{throttle:1,brake:0,reverse:false});
   assert.deepEqual(gestureDriveInput(100,100),{throttle:0,brake:0,reverse:false});
-  assert.deepEqual(gestureDriveInput(100,120),{throttle:20/48,brake:0,reverse:true});
+  assert.deepEqual(gestureDriveInput(100,120),{throttle:20/34,brake:0,reverse:true});
   assert.deepEqual(gestureDriveInput(100,148),{throttle:1,brake:0,reverse:true});
-  assert.deepEqual(gestureDriveInput(100,125),{throttle:25/48,brake:0,reverse:true});
+  assert.deepEqual(gestureDriveInput(100,125),{throttle:25/34,brake:0,reverse:true});
 });
 test('mobile driving uses left speed gestures and right steering gestures without pedal controls',async()=>{
   const [html,main,css]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../style.css',import.meta.url),'utf8')]);
@@ -487,7 +487,7 @@ test('living QA validates explicit restart state without taking control',async()
 
 test('downward left gesture selects reverse through the shared gesture input model',async()=>{
  const [main,controls]=await Promise.all([readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../src/inputControls.js',import.meta.url),'utf8')]);
- assert.match(main,/gestureDriveInput\(p\.startY,e\.clientY,48\)/);
+ assert.match(main,/gestureDriveInput\(p\.startY,e\.clientY,34\)/);
  assert.match(main,/state\.reverse=controls\.reverse/);
  assert.match(controls,/reverseByDrag=Boolean\(leftGesture\.reverse\)/);
  const {gestureDriveInput,gestureSteerInput,composeGestureControls}=await import('../src/inputControls.js');
@@ -850,7 +850,7 @@ test('gesture HUD keeps required compatibility IDs inert while hiding old pedal 
 });
 test('downward left-zone drag and R key supply reverse throttle',async()=>{
  const [main,controls]=await Promise.all([readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../src/inputControls.js',import.meta.url),'utf8')]);
- assert.ok(main.includes('gestureDriveInput(p.startY,e.clientY,48)'));
+ assert.ok(main.includes('gestureDriveInput(p.startY,e.clientY,34)'));
  assert.ok(controls.includes("reverseByKey=keys.has('r')"));
  assert.ok(controls.includes('reverseByDrag=Boolean(leftGesture.reverse)'));
  assert.ok(main.includes('state.reverse=controls.reverse'));
@@ -916,10 +916,10 @@ test('gesture compatibility IDs are inert, offscreen and still satisfy the QA hi
 
 test('gesture throttle and steering respond over shorter thumb travel',async()=>{
  const {gestureDriveInput,gestureSteerInput}=await import('../src/inputControls.js');
- assert.ok(gestureDriveInput(100,88).throttle>.3,'24px upward drag should produce useful throttle');
- assert.ok(gestureDriveInput(100,66).throttle>.95,'48px upward drag should reach near-full throttle');
- assert.ok(gestureSteerInput(100,112)>.25,'24px steering drag should produce a clear turn');
- assert.ok(gestureSteerInput(100,124)>.6,'48px steering drag should produce strong steering');
+ assert.ok(gestureDriveInput(100,88).throttle>.3,'12px upward drag should produce useful throttle');
+ assert.ok(gestureDriveInput(100,66).throttle>.95,'34px upward drag should reach near-full throttle');
+ assert.ok(gestureSteerInput(100,112)>.25,'12px steering drag should produce a clear turn');
+ assert.ok(gestureSteerInput(100,124)>.6,'24px steering drag should produce strong steering');
  assert.equal(gestureSteerInput(100,100),0,'resting thumb should not steer');
  assert.ok(gestureSteerInput(100,76)<0&&gestureSteerInput(100,124)>0,'rightward gesture direction must remain rightward');
 });
