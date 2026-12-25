@@ -389,7 +389,7 @@ test('reverse and recovery controls are available without replacing manual drivi
   ]);
   assert.match(html,/id="reverseBtn"/);
   assert.match(html,/id="recoverBtn"/);
-  assert.match(main,/hold\('reverseBtn','reverse',true,false\)/);
+  assert.match(main,/\$\('reverseBtn'\)\.addEventListener\('click'/);
   assert.match(main,/\$\('recoverBtn'\)\.addEventListener/);
   assert.match(main,/reverse:state\.reverse/);
 });
@@ -492,7 +492,7 @@ test('downward left gesture selects reverse at low speed while brake releases cl
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(main,/touchHeld\.reverse\?\.85:0/);
  assert.match(main,/leftGesture\.reverse/);
- assert.match(main,/state\.reverse=state\.manualGear===-1\|\|touchHeld\.reverse\|\|reverseByDrag\|\|reverseByKey\|\|keys\.has\('r'\)/);
+ assert.match(main,/state\.reverse=state\.manualGear===-1\|\|reverseSelected\|\|touchHeld\.reverse\|\|reverseByDrag\|\|reverseByKey\|\|keys\.has\('r'\)/);
  const e=new MacroDriftEngine();let s;for(let i=0;i<180;i++)s=e.step(1/60,{throttle:.65,reverse:true});
  assert.ok(s.vx>0,'reverse should move opposite the start heading');
 });
@@ -520,7 +520,8 @@ test('held controls release from window when pointer capture is lost or unavaila
  assert.match(main,/addEventListener\('pointerup',up\)/);
  assert.match(main,/addEventListener\('pointercancel',up\)/);
  assert.match(main,/touchHeld\.reverse\?\.85:0/);
- assert.match(main,/hold\('reverseBtn','reverse',true,false\)/);
+ assert.match(main,/\$\('reverseBtn'\)\.addEventListener\('click'/);
+ assert.match(main,/reverseSelected=false/);
 });
 
 
@@ -855,7 +856,7 @@ test('reverse button and R key supply reverse throttle at low speed',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.ok(main.includes('touchHeld.reverse?.85:0'));
  assert.ok(main.includes("reverseByKey=(keys.has('s')||keys.has('r'))&&Math.abs(state.speed)<1.15"));
- assert.ok(main.includes("state.reverse=state.manualGear===-1||touchHeld.reverse"));
+ assert.ok(main.includes("state.reverse=state.manualGear===-1||reverseSelected||touchHeld.reverse"));
 });
 test('steering sensitivity is adjustable and applied to every driving input path',async()=>{
  const [main,html]=await Promise.all([readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../index.html',import.meta.url),'utf8')]);
