@@ -3,7 +3,7 @@ import { MacroDriftEngine } from './engine.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('world');
-const state = { started:false, steer:0, throttle:0, drift:false, handbrake:false, boost:false, brake:false, speed:0, yaw:0, rpm:1050, gear:1, charge:0, sound:true, lap:1, checkpoint:0, raceTime:0, finished:false };
+const state = { started:false, steer:0, throttle:0, drift:false, handbrake:false, boostRequested:false, boostActive:false, brake:false, speed:0, yaw:0, rpm:1050, gear:1, charge:0, sound:true, lap:1, checkpoint:0, raceTime:0, finished:false };
 let scene, camera, renderer, car, wheels=[], clock, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode='tilt', steeringPointer=null;
 const mat = (color, roughness=.7, metalness=0) => new THREE.MeshStandardMaterial({color,roughness,metalness});
 function addBox(parent, w,h,d, material, x,y,z, rx=0, ry=0, rz=0) {
@@ -64,7 +64,7 @@ function buildWorld() {
   car=makeCar(); car.position.set(0,.08,3.5); scene.add(car);
   camera.position.set(0,5,11); camera.lookAt(0,0,0);
 }
-function resetCar(){state.throttle=0;const s=engine.reset({x:0,z:3.5,yaw:0});car.position.set(s.x,.08,s.z);car.rotation.set(0,s.yaw,0);state.speed=0;state.yaw=0;state.rpm=s.rpm;state.gear=s.gear;state.charge=0;state.brake=false;state.handbrake=false;state.drift=false;state.boost=false;updateHud();}
+function resetCar(){state.throttle=0;const s=engine.reset({x:0,z:3.5,yaw:0});car.position.set(s.x,.08,s.z);car.rotation.set(0,s.yaw,0);state.speed=0;state.yaw=0;state.rpm=s.rpm;state.gear=s.gear;state.charge=0;state.brake=false;state.handbrake=false;state.drift=false;state.boostRequested=false;state.boostActive=false;updateHud();}
 function formatTime(seconds){const m=Math.floor(seconds/60),ss=Math.floor(seconds%60),cs=Math.floor((seconds%1)*100);return String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0')+'.'+String(cs).padStart(2,'0');}
 const routeCheckpoints=[new THREE.Vector3(0,0,6.1),new THREE.Vector3(4.6,0,0),new THREE.Vector3(0,0,-5.2),new THREE.Vector3(-4.6,0,0)];
 function updateRace(){
@@ -84,7 +84,7 @@ function updateHud(){
   const debug=$('driveDebug');
   if(debug) debug.textContent='ENGINE '+Math.round(state.rpm)+' RPM  ·  GEAR '+state.gear+'  ·  THROTTLE '+Math.round(state.throttle*100)+'%';
   const race=$('raceStats');if(race)race.textContent='STAGE 01  ·  LAP '+Math.min(state.lap,3)+'/3  ·  '+formatTime(state.raceTime);
-  const hint=$('driveHint');if(hint)hint.textContent=state.boost?'WIND-UP BOOST ACTIVE':state.drift?'DRIFTING · CHARGING BOOST':motionReady?'TILT STEERING':'TOUCH STEERING';
+  const hint=$('driveHint');if(hint)hint.textContent=state.boostActive?'WIND-UP BOOST ACTIVE':state.drift?'DRIFTING · CHARGING BOOST':motionReady?'TILT STEERING':'TOUCH STEERING';
 }
 async function startGame(){
   if(!renderer){$('error').textContent='3D ENGINE IS NOT READY — '+($('error').textContent||'Please reload the page.');$('error').classList.remove('hidden');return;}
@@ -98,7 +98,7 @@ async function startGame(){
   $('steeringWheel').classList.toggle('hidden',steeringMode!=='touch'&&motionReady);
   $('motionStatus').textContent=steeringMode==='tilt'?(motionReady?'TILT STEERING READY':'TILT UNAVAILABLE · TOUCH WHEEL ENABLED'):'TOUCH WHEEL ACTIVE';
 }
-function togglePause(){state.started=false;state.throttle=0;state.brake=false;state.handbrake=false;state.boost=false;$('pausePanel').classList.remove('hidden');}
+function togglePause(){state.started=false;state.throttle=0;state.brake=false;state.handbrake=false;state.boostRequested=false;$('pausePanel').classList.remove('hidden');}
 function resume(){state.started=true;$('pausePanel').classList.add('hidden');}
 let audioContext;
 function beep(freq=420){if(!state.sound)return;try{audioContext??=new(window.AudioContext||window.webkitAudioContext)();const o=audioContext.createOscillator(),g=audioContext.createGain();o.frequency.value=freq;g.gain.setValueAtTime(.035,audioContext.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime+.09);o.connect(g);g.connect(audioContext.destination);o.start();o.stop(audioContext.currentTime+.1);}catch{}}
@@ -132,7 +132,7 @@ function bind(){
     window.addEventListener('mouseup',up);
     window.addEventListener('blur',up);
   };
-  hold('accelerator','throttle');hold('brakePedal','brake');hold('handbrakeBtn','handbrake');hold('boostBtn','boost');
+  hold('accelerator','throttle');hold('brakePedal','brake');hold('handbrakeBtn','handbrake');hold('boostBtn','boostRequested');
   $('steeringModeBtn').addEventListener('click',async()=>{steeringMode=steeringMode==='tilt'?'touch':'tilt';state.steer=0;tiltZero=null;if(steeringMode==='tilt'&&typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){try{motionReady=(await DeviceOrientationEvent.requestPermission())==='granted';}catch{motionReady=false;}}else if(steeringMode==='tilt')motionReady=typeof DeviceOrientationEvent!=='undefined';$('steeringWheel').classList.toggle('hidden',steeringMode!=='touch');$('steeringModeBtn').textContent=steeringMode==='tilt'?'TOUCH WHEEL':'TILT STEER';$('motionStatus').textContent=steeringMode==='tilt'?(motionReady?'TILT STEERING READY':'TILT UNAVAILABLE · USE TOUCH WHEEL'):'TOUCH WHEEL ACTIVE';});
   const wheel=$('steeringWheel');
   const setWheelSteer=e=>{const r=wheel.getBoundingClientRect();state.steer=THREE.MathUtils.clamp((e.clientX-(r.left+r.width/2))/(r.width*.34),-1,1);};
@@ -140,9 +140,9 @@ function bind(){
   wheel.addEventListener('pointermove',e=>{if(steeringPointer===e.pointerId)setWheelSteer(e);});
   const releaseWheel=e=>{if(steeringPointer===null||(e&&e.pointerId!==steeringPointer))return;steeringPointer=null;state.steer=0;};
   ['pointerup','pointercancel','lostpointercapture'].forEach(t=>wheel.addEventListener(t,releaseWheel));
-  addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(k==='arrowleft'||k==='a')state.steer=-1;if(k==='arrowright'||k==='d')state.steer=1;if(k==='arrowup'||k==='w')state.throttle=1;if(k==='arrowdown'||k==='s')state.brake=true;if(k===' '||k==='shift')state.handbrake=true;if(k==='e')state.boost=true;});
-  addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='arrowleft'||k==='a'||k==='arrowright'||k==='d')state.steer=0;if(k==='arrowup'||k==='w')state.throttle=0;if(k==='arrowdown'||k==='s')state.brake=false;if(k===' '||k==='shift')state.handbrake=false;if(k==='e')state.boost=false;});
-  addEventListener('blur',()=>{state.steer=0;state.throttle=0;state.brake=false;state.handbrake=false;state.boost=false;steeringPointer=null;});
+  addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(k==='arrowleft'||k==='a')state.steer=-1;if(k==='arrowright'||k==='d')state.steer=1;if(k==='arrowup'||k==='w')state.throttle=1;if(k==='arrowdown'||k==='s')state.brake=true;if(k===' '||k==='shift')state.handbrake=true;if(k==='e')state.boostRequested=true;});
+  addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='arrowleft'||k==='a'||k==='arrowright'||k==='d')state.steer=0;if(k==='arrowup'||k==='w')state.throttle=0;if(k==='arrowdown'||k==='s')state.brake=false;if(k===' '||k==='shift')state.handbrake=false;if(k==='e')state.boostRequested=false;});
+  addEventListener('blur',()=>{state.steer=0;state.throttle=0;state.brake=false;state.handbrake=false;state.boostRequested=false;steeringPointer=null;});
   addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));});
 }
 function frame(){
@@ -154,7 +154,7 @@ function frame(){
       brake:state.brake?1:0,
       steer:state.steer,
       handbrake:state.handbrake,
-      boost:state.boost
+      boost:state.boostRequested
     },{minX:-7.1,maxX:7.1,minZ:-8.2,maxZ:8.2});
 
     // The engine model is the single source of truth for every vehicle variable.
@@ -164,7 +164,7 @@ function frame(){
     state.gear=sim.gear;
     state.charge=sim.boostCharge;
     state.drift=sim.drifting;
-    state.boost=sim.boostActive;
+    state.boostActive=sim.boostActive;
     car.position.set(sim.x,.08,sim.z);
     car.rotation.y=sim.yaw;
     const steerVisual=THREE.MathUtils.clamp(state.steer,-1,1);
