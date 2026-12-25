@@ -143,7 +143,6 @@ export class MacroDriftEngine {
     this.vz=fz*longitudinal+rz*lateral;
     const totalSpeed=Math.hypot(this.vx,this.vz);
     if(totalSpeed>c.maxSpeed){const scale=c.maxSpeed/totalSpeed;this.vx*=scale;this.vz*=scale;}
-    const previousX=this.x,previousZ=this.z;
     this.x+=this.vx*dt;this.z+=this.vz*dt;
     if(bounds){
       const minX=finite(bounds.minX,-Infinity),maxX=finite(bounds.maxX,Infinity);
@@ -203,24 +202,12 @@ export class MacroDriftEngine {
         if(lengthSq<1e-8)continue;
         const t=clamp(((this.x-wall.x1)*sx+(this.z-wall.z1)*sz)/lengthSq,0,1);
         const px=wall.x1+sx*t,pz=wall.z1+sz*t;
-        const distanceToSegment=Math.hypot(this.x-px,this.z-pz),minDistance=radius+(wall.radius||0);
-        // Swept line-side test prevents a fast chassis from crossing a thin rail
-        // between fixed substeps. Restore it to the side it occupied last frame.
-        const lineLength=Math.sqrt(lengthSq);
-        const previousSide=(previousX-wall.x1)*(-sz)+(previousZ-wall.z1)*sx;
-        const currentSide=(this.x-wall.x1)*(-sz)+(this.z-wall.z1)*sx;
-        if(previousSide*currentSide<0&&Math.abs(previousSide)/lineLength>minDistance&&t>0&&t<1){
-          const sideSign=Math.sign(previousSide)||1;
-          const nx=(-sz/lineLength)*sideSign,nz=(sx/lineLength)*sideSign;
-          const signedDistance=Math.abs(currentSide)/lineLength;
-          resolve(nx,nz,minDistance+signedDistance);
-          continue;
-        }
         let dx=this.x-px,dz=this.z-pz;
-        if(distanceToSegment<minDistance){
-          if(distanceToSegment<1e-7){const inv=1/lineLength;dx=-sz*inv;dz=sx*inv;}
-          else{dx/=distanceToSegment;dz/=distanceToSegment;}
-          resolve(dx,dz,minDistance-distanceToSegment);
+        const distance=Math.hypot(dx,dz),minDistance=radius+(wall.radius||0);
+        if(distance<minDistance){
+          if(distance<1e-7){const inv=1/Math.sqrt(lengthSq);dx=-sz*inv;dz=sx*inv;}
+          else{dx/=distance;dz/=distance;}
+          resolve(dx,dz,minDistance-distance);
         }
       }
       for(const obstacle of colliders.circles||[]){
