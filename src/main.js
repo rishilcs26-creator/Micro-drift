@@ -96,7 +96,8 @@ async function startGame(){
   $('menu').classList.add('hidden'); $('hud').classList.remove('hidden');
   resetCar(); clock.getDelta();
   if(audioContext?.state==='suspended') audioContext.resume().catch(()=>{});
-  $('steeringWheel').classList.toggle('hidden',steeringMode==='tilt'&&motionReady);\n  if(steeringMode==='tilt'&&!motionReady){$('steeringWheel').classList.remove('hidden');}
+  $('steeringWheel').classList.toggle('hidden',steeringMode==='tilt'&&motionReady);
+  if(steeringMode==='tilt'&&!motionReady){$('steeringWheel').classList.remove('hidden');}
   $('motionStatus').textContent=steeringMode==='tilt'?(motionReady?'TILT STEERING READY':'TILT UNAVAILABLE · TOUCH WHEEL ENABLED'):'TOUCH WHEEL ACTIVE';
 }
 function togglePause(){state.started=false;state.throttle=0;state.brake=false;state.handbrake=false;state.boostRequested=false;$('pausePanel').classList.remove('hidden');}
