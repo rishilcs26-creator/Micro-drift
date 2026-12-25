@@ -1349,6 +1349,8 @@ test('reference wood surfaces use visible plank grain, growth rings and a colour
  assert.ok(main.includes('Plank-aware oak grain'));
  assert.ok(main.includes('const plank=64'));
  assert.ok(main.includes('for(let ring=0;ring<3;ring++)'));
+ assert.ok(main.includes('Staggered board-end joints'));
+ assert.ok(main.includes('for(let row=0;row<4;row++)'));
  assert.ok(main.includes("kind==='wood'?map:(kind==='cloth'||kind==='cardboard'?map:null)"));
  assert.ok(main.includes("texturedMaterial(0xffffff,'wood',.76,0,{bumpScale:.038})"));
 });

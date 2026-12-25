@@ -109,6 +109,19 @@ function makeSurfaceMap(kind){
       ctx.beginPath();ctx.moveTo(0,y+.5);ctx.lineTo(256,y+.5);ctx.stroke();
       ctx.strokeStyle='rgba(235,205,165,.18)';ctx.beginPath();ctx.moveTo(0,y+2);ctx.lineTo(256,y+2);ctx.stroke();
     }
+    // Staggered board-end joints break the texture into believable oak planks.
+    for(let row=0;row<4;row++){
+      const y=row*plank,offset=row%2?38:0;
+      for(let joint=0;joint<2;joint++){
+        const x=(offset+joint*128+96)%256;
+        ctx.fillStyle='rgba(25,14,8,.30)';ctx.fillRect(x,y+3,1.15,plank-6);
+        ctx.fillStyle='rgba(238,207,164,.16)';ctx.fillRect(x+1.2,y+4,.8,plank-8);
+        ctx.strokeStyle='rgba(36,22,13,.20)';ctx.lineWidth=.55;
+        ctx.beginPath();ctx.moveTo(x-2,y+plank*.5);ctx.lineTo(x+3,y+plank*.5+1.5);ctx.stroke();
+      }
+      ctx.strokeStyle='rgba(239,208,166,.11)';ctx.lineWidth=.7;
+      ctx.beginPath();ctx.moveTo(0,y+4);ctx.lineTo(256,y+4);ctx.stroke();
+    }
     for(let i=0;i<118;i++){
       const y=rand()*256,x0=rand()*256,amp=.5+rand()*2.2,freq=.012+rand()*.035;
       ctx.strokeStyle=rand()>.5?'rgba(35,19,10,.24)':'rgba(226,185,132,.20)';

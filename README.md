@@ -4,7 +4,7 @@ The original mobile-first miniature desk racing game: eleven selectable worlds, 
 
 ## Controls
 
-- **Mobile:** left half = speed and gears. Drag up for throttle, down to brake and continue down at a stop for reverse. Sharp vertical flicks shift gears. Double-tap then hold for launch control. Right half = steering and drift: drag left/right to steer, then pull slightly down while steering for drift/clutch-kick. Both thumbs work simultaneously.
+- **Mobile:** left thumbstick = throttle, brake/reverse and drift. Push up to accelerate, down to brake (hold down at low speed for reverse), and sideways to add drift/handbrake. Right thumb steering wheel = steering. Both thumbs work simultaneously.
 - **Desktop:** W/S for speed, A/D or left/right arrows to steer, Space for drift/clutch-kick, E/Q or Shift/Ctrl for manual shifts, F for wind-up boost, and 1–4 or C for cameras.
 - **Gearbox:** five forward gears, neutral and reverse; Auto-Sequential is the default and can be toggled to Manual with the on-screen gearbox control. Drift gear hold remains active in Auto-Sequential.
 - **Other:** pause, recover, boost, car selection, eleven worlds, four cars and all four camera directors remain available.
