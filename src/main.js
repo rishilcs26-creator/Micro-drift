@@ -519,6 +519,7 @@ function selectVehicle(id){
   const spec=VEHICLES[id];$('selectedVehicleName').textContent=spec.name;$('selectedVehicleDescription').textContent=spec.subtitle;
   replaceLiveVehicle();
   renderModificationStudio();
+  $('modsVehicleLabel').textContent=spec.name;
   if(state.started)showToast('Loaded: '+spec.name);
 }
 function selectMap(id){
@@ -529,13 +530,19 @@ function selectMap(id){
   });
   $('selectedMapName').textContent=MAPS[id].name;$('selectedMapDescription').textContent=MAPS[id].description;
   buildWorld();resetRaceProgress();resetCar();updateHud();
-  // Choosing a map is the final menu action: enter the race immediately.
-  startGame();
+  showMenuTab('maps');
+}
+function showMenuTab(tab){
+  if(!['maps','garage','mods','settings'].includes(tab))return;
+  document.querySelectorAll('[data-menu-tab]').forEach(button=>{const active=button.dataset.menuTab===tab;button.classList.toggle('active',active);button.setAttribute('aria-selected',String(active));});
+  document.querySelectorAll('[data-menu-view]').forEach(view=>view.classList.toggle('active',view.dataset.menuView===tab));
+  $('modsVehicleLabel').textContent=VEHICLES[selectedVehicleId].name;
 }
 function showMapSelection(){
   $('welcomePanel').classList.add('hidden');
   $('mapSelectionPanel').classList.remove('hidden');
   $('error').classList.add('hidden');
+  showMenuTab('maps');
 }
 function startGame(){
   if(!renderer){$('error').textContent='3D ENGINE IS NOT READY — '+($('error').textContent||'Please reload the page.');$('error').classList.remove('hidden');return;}
@@ -581,6 +588,12 @@ function playImpact(intensity){
 function beep(freq=420){if(!state.sound)return;try{audioContext??=new(window.AudioContext||window.webkitAudioContext)();const o=audioContext.createOscillator(),g=audioContext.createGain();o.frequency.value=freq;g.gain.setValueAtTime(.035,audioContext.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime+.09);o.connect(g);g.connect(audioContext.destination);o.start();o.stop(audioContext.currentTime+.1);}catch{}}
 function bind(){
   $('startBtn').addEventListener('click',showMapSelection);
+  document.querySelectorAll('[data-menu-tab]').forEach(button=>button.addEventListener('click',()=>showMenuTab(button.dataset.menuTab)));
+  document.querySelectorAll('[data-open-tab]').forEach(button=>button.addEventListener('click',()=>showMenuTab(button.dataset.openTab)));
+  $('startRaceBtn').addEventListener('click',()=>{buildWorld();resetRaceProgress();resetCar();startGame();});
+  $('settingsSoundBtn').addEventListener('click',()=>{state.sound=!state.sound;$('soundBtn').textContent=state.sound?'♫':'×';syncSettingsControls();});
+  $('settingsSteeringBtn').addEventListener('click',()=>{$('steeringModeBtn').click();syncSettingsControls();});
+
   document.querySelectorAll('[data-vehicle]').forEach(button=>button.addEventListener('click',()=>selectVehicle(button.dataset.vehicle)));
   document.querySelectorAll('[data-live-car]').forEach(button=>button.addEventListener('click',()=>selectVehicle(button.dataset.liveCar)));
   for(const key of ['wheelDiam','offset','rideHeight','frontCamber','rearCamber']){
@@ -594,7 +607,7 @@ function bind(){
   $('resumeBtn').addEventListener('click',resume);
   $('restartBtn').addEventListener('click',()=>{clearHeldControls();resetRaceProgress();$('finishPanel').classList.add('hidden');resetCar();resume();window.dispatchEvent(new CustomEvent('macrodrift:restart'));});
   $('stageAgainBtn').addEventListener('click',()=>{clearHeldControls();resetRaceProgress();$('finishPanel').classList.add('hidden');resetCar();state.started=true;window.dispatchEvent(new CustomEvent('macrodrift:restart'));});
-  $('soundBtn').addEventListener('click',()=>{state.sound=!state.sound;$('soundBtn').textContent=state.sound?'♫':'×';});
+  $('soundBtn').addEventListener('click',()=>{state.sound=!state.sound;$('soundBtn').textContent=state.sound?'♫':'×';syncSettingsControls();});
   $('recoverBtn').addEventListener('click',()=>{clearHeldControls();recoverCar();$('recoverBtn').textContent='RECOVERED';setTimeout(()=>{$('recoverBtn').textContent='RECOVER';},1100);});
   const keys=new Set();
   const touchHeld={throttle:0,brake:false,handbrake:false,boostRequested:false,reverse:false};
@@ -662,6 +675,8 @@ function bind(){
     $('steeringModeBtn').textContent=steeringMode==='tilt'?'TOUCH WHEEL':'TILT STEER';
     $('motionStatus').textContent=steeringMode==='tilt'?'WAITING FOR GYROSCOPE · TOUCH WHEEL AVAILABLE':'TOUCH WHEEL ACTIVE';
   });
+  function syncSettingsControls(){$('settingsSoundBtn').textContent=state.sound?'ON ♫':'OFF ×';$('settingsSoundBtn').setAttribute('aria-pressed',String(state.sound));$('settingsSteeringBtn').textContent=steeringMode==='tilt'?'TILT':'TOUCH WHEEL';}
+  syncSettingsControls();
   const wheel=$('steeringWheel');
   const setWheelSteer=e=>{const r=wheel.getBoundingClientRect();state.steer=THREE.MathUtils.clamp((e.clientX-(r.left+r.width/2))/(r.width*.34),-1,1);};
   wheel.addEventListener('pointerdown',e=>{if(steeringPointer!==null)return;e.preventDefault();steeringPointer=e.pointerId;capturePointer(wheel,e.pointerId);setWheelSteer(e);});
