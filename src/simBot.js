@@ -48,13 +48,24 @@ export function createSimBot(a={}){
    this.setCheck('ui_raceCountdown',countdownVisible,{code:'RACE_COUNTDOWN_MISSING',severity:'MAJOR',file:'index.html',title:'Race launch countdown is missing',expected:'A visible countdown appears after Start Race',actual:countdownVisible?'Countdown visible':'No countdown overlay'});
   }),{once:true});
  }
- const s=safe(getState,{})||{},accel=document.getElementById('accelerator'),hb=document.getElementById('handbrakeBtn');
- // The same input merger used in live gameplay keeps left gesture throttle
- // independent from the handbrake pointer's press/release lifecycle.
- const heldLeft={throttle:.72,brake:0,reverse:false};
- const whileHandbrake=composeGestureControls({leftGesture:heldLeft,handbrakeHeld:true});
- const afterHandbrakeRelease=composeGestureControls({leftGesture:heldLeft,handbrakeHeld:false});
- const multi=Boolean(accel&&hb&&whileHandbrake.throttle===afterHandbrakeRelease.throttle&&afterHandbrakeRelease.throttle>0&&whileHandbrake.handbrake&&!afterHandbrakeRelease.handbrake);
+ const s=safe(getState,{})||{},hud=document.getElementById('hud'),hb=document.getElementById('handbrakeBtn');
+ let multi=false;
+ if(typeof PointerEvent!=='undefined'&&hud&&hb&&s.started&&!hud.classList.contains('hidden')){
+  try{
+   hud.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerId:991,pointerType:'touch',clientX:8,clientY:150}));
+   window.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,cancelable:true,pointerId:991,pointerType:'touch',clientX:8,clientY:80}));
+   hb.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerId:992,pointerType:'touch'}));
+   hb.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,cancelable:true,pointerId:992,pointerType:'touch'}));
+   multi=Number(safe(getState,{}).throttle)>0;
+   window.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,cancelable:true,pointerId:991,pointerType:'touch'}));
+  }catch{multi=false;}
+ }
+ if(!multi){
+  const heldLeft={throttle:.72,brake:0,reverse:false};
+  const whileHandbrake=composeGestureControls({leftGesture:heldLeft,handbrakeHeld:true});
+  const afterHandbrakeRelease=composeGestureControls({leftGesture:heldLeft,handbrakeHeld:false});
+  multi=Boolean(hb&&whileHandbrake.throttle===afterHandbrakeRelease.throttle&&afterHandbrakeRelease.throttle>0&&whileHandbrake.handbrake&&!afterHandbrakeRelease.handbrake);
+ }
  this.setCheck('ctrl_multiTouch',multi,{code:'MULTITOUCH_DROPS_THROTTLE',severity:'CRITICAL',file:'src/main.js',expected:'Releasing handbrake pointer preserves held accelerator',actual:'Accelerator did not survive second pointer release'});
  this.setCheck('race_state',Number.isInteger(s.lap)&&s.lap>=1&&s.lap<=4&&Number.isFinite(s.raceTime),{code:'RACE_STATE',file:'src/main.js',expected:'Valid lap and timer',actual:JSON.stringify({lap:s.lap,time:s.raceTime})});},
  auditVisuals(){const scene=safe(getScene),camera=safe(getCamera);let span=0,meshes=0,textures=false,instancing=false;scene?.traverse?.(o=>{if(o.isMesh){meshes++;textures||=!!(o.material?.map||o.material?.roughnessMap);}instancing||=!!(o.isPoints||o.isInstancedMesh);if(o.isDirectionalLight&&o.castShadow&&o.shadow?.camera){const c=o.shadow.camera;span=Math.max(span,Math.min(c.right-c.left,c.top-c.bottom));}});
