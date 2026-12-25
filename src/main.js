@@ -116,10 +116,10 @@ function flushBoxBatches(){
   boxBatches.clear();
 }
 const VEHICLES=Object.freeze({
-  timeAttack:{name:'TIME-ATTACK HOT HATCH',subtitle:'GUNMETAL / CARBON / ORANGE',body:0x45494c,accent:0xe66a32,roof:0x282c30,roughness:.48,metalness:.72,tire:0x101112,wheel:0x202428,style:'turbofan'},
-  outlaw:{name:'TWIN-TURBO OUTLAW',subtitle:'SATIN OLIVE / BURNT TITANIUM',body:0x62654a,accent:0x8f9670,roof:0x383a2d,roughness:.68,metalness:.34,tire:0x0b0c0c,wheel:0x242522,style:'slick'},
-  kei:{name:'KEI DRIFT TRUCK',subtitle:'VERMILION / CREAM / COPPER',body:0xb9362b,accent:0xe7d9bd,roof:0xe7d9bd,roughness:.58,metalness:.28,tire:0x101010,wheel:0x272522,style:'mesh'},
-  jdm:{name:'90s JDM DRIFT COUPE',subtitle:'MIDNIGHT PURPLE / GOLD',body:0x30213e,accent:0xb48a43,roof:0x1b1a20,roughness:.42,metalness:.55,tire:0x0c0c0e,wheel:0xb18a43,style:'six-spoke'}
+  timeAttack:{name:'TIME-ATTACK HOT HATCH',subtitle:'GUNMETAL / CARBON / ORANGE',body:0x45494c,accent:0xe66a32,roof:0x282c30,roughness:.38,metalness:.82,clearcoat:1,coatRoughness:.14,tire:0x101112,wheel:0x202428,style:'turbofan'},
+  outlaw:{name:'TWIN-TURBO OUTLAW',subtitle:'SATIN OLIVE / BURNT TITANIUM',body:0x62654a,accent:0x8f9670,roof:0x383a2d,roughness:.7,metalness:.28,clearcoat:.28,coatRoughness:.42,tire:0x0b0c0c,wheel:0x242522,style:'slick'},
+  kei:{name:'KEI DRIFT TRUCK',subtitle:'VERMILION / CREAM / COPPER',body:0xb9362b,accent:0xe7d9bd,roof:0xe7d9bd,roughness:.32,metalness:.38,clearcoat:.94,coatRoughness:.17,tire:0x101010,wheel:0x272522,style:'mesh'},
+  jdm:{name:'90s JDM DRIFT COUPE',subtitle:'MIDNIGHT PURPLE / GOLD',body:0x30213e,accent:0xb48a43,roof:0x1b1a20,roughness:.3,metalness:.76,clearcoat:1,coatRoughness:.12,tire:0x0c0c0e,wheel:0xb18a43,style:'six-spoke'}
 });
 const savedVehicleBuilds=Object.fromEntries(Object.keys(VEHICLES).map(id=>[id,modSystem.defaultBuild(id)]));
 function metalMesh(parent,geometry,material,x,y,z,rx=0,ry=0,rz=0){
@@ -195,8 +195,22 @@ function makeCar(vehicleId=selectedVehicleId) {
   const engineBay=new THREE.Group();engineBay.name='engineBay';chassisRoot.add(engineBay);
   const exhausts=new THREE.Group();exhausts.name='exhausts';chassisRoot.add(exhausts);
   const brass=texturedMaterial(0xb58b4d,'brushed',.28,.82,{bumpScale:.006}),carbon=texturedMaterial(0x777777,'carbon',.31,.62,{bumpScale:.012}),rubber=texturedMaterial(spec.tire,'rubber',activeBuild.tires==='slick'?.68:activeBuild.tires==='semiSlick'?.78:.9,.02,{bumpScale:.045});
-  const paint=texturedMaterial(spec.body,'paint',spec.roughness,spec.metalness,{bumpScale:.004,clearcoat:.82,clearcoatRoughness:.22});
-  const trim=texturedMaterial(spec.accent,'paint',.38,.58,{bumpScale:.003,clearcoat:.7,clearcoatRoughness:.24}),roof=texturedMaterial(spec.roof,'paint',.48,.38,{bumpScale:.004,clearcoat:.62,clearcoatRoughness:.3}),titanium=texturedMaterial(0x625f60,'brushed',.3,.88,{bumpScale:.008}),copper=mat(0xb56c43,.26,.94),glass=new THREE.MeshPhysicalMaterial({color:0x18252b,roughness:.12,metalness:.22,clearcoat:1,clearcoatRoughness:.04,transparent:true,opacity:.88});
+  // Vehicle-specific automotive finishes: metallic flake response and clearcoat
+  // vary by chassis, while the shared paint texture keeps the miniature scale.
+  const paint=new THREE.MeshPhysicalMaterial({color:spec.body,map:getSurfaceMaps().paint,
+    roughness:spec.roughness,metalness:spec.metalness,roughnessMap:getSurfaceMaps().paint,
+    bumpMap:getSurfaceMaps().paint,bumpScale:.0035,clearcoat:spec.clearcoat,
+    clearcoatRoughness:spec.coatRoughness,envMapIntensity:1.15});
+  const trim=new THREE.MeshPhysicalMaterial({color:spec.accent,map:getSurfaceMaps().paint,
+    roughness:.34,metalness:.62,roughnessMap:getSurfaceMaps().paint,bumpMap:getSurfaceMaps().paint,
+    bumpScale:.0025,clearcoat:.9,clearcoatRoughness:.16});
+  const roof=new THREE.MeshPhysicalMaterial({color:spec.roof,map:getSurfaceMaps().paint,
+    roughness:.42,metalness:.48,roughnessMap:getSurfaceMaps().paint,bumpMap:getSurfaceMaps().paint,
+    bumpScale:.003,clearcoat:.76,clearcoatRoughness:.2});
+  const titanium=texturedMaterial(0x625f60,'brushed',.3,.88,{bumpScale:.008}),copper=mat(0xb56c43,.26,.94);
+  const glass=new THREE.MeshPhysicalMaterial({color:0x18252b,roughness:.09,metalness:.16,
+    clearcoat:1,clearcoatRoughness:.025,ior:1.48,transparent:true,opacity:.91,
+    side:THREE.DoubleSide});
   // Vehicle-specific lofts give each selectable build its own roofline,
   // bonnet height, shoulder width and rear taper while preserving physics pivots.
   const shellProfile=vehicleShellProfile(vehicleId);
@@ -338,7 +352,7 @@ function makeCar(vehicleId=selectedVehicleId) {
     // Raised sidewall ring and five moulded tread blocks add visible tyre depth.
     const sidewall=new THREE.Mesh(new THREE.TorusGeometry(vehicleId==='outlaw'?.255:.23,.012,5,32),rubber);sidewall.rotation.y=Math.PI/2;sidewall.position.x=x<0?-.108:.108;wheel.add(sidewall);
 
-    const wheelMetal=mat(spec.wheel,.32,.82);
+    const wheelMetal=new THREE.MeshPhysicalMaterial({color:spec.wheel,roughness:.26,metalness:.9,clearcoat:.48,clearcoatRoughness:.2});
     if(wheelStyle==='turbofan'){
       const hub=metalMesh(wheel,new THREE.CylinderGeometry(.14,.14,.22,24),wheelMetal,0,0,0,0,0,Math.PI/2);
       for(let i=0;i<12;i++){const blade=metalMesh(wheel,new THREE.BoxGeometry(.035,.12,.12),wheelMetal,0,0,0);blade.position.set(0,Math.cos(i*Math.PI/6)*.105,Math.sin(i*Math.PI/6)*.105);blade.rotation.x=i*Math.PI/6;}

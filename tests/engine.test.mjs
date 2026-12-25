@@ -1106,3 +1106,16 @@ test('showroom three-point lighting is isolated to the garage display rig',async
  assert.match(rig,/rig\.visible=false/);
  assert.match(main,/garageDisplayRig\.visible=studioOpen\|\|garageTabOpen/);
 });
+
+test('four garage cars use distinct automotive clearcoat, satin and metallic finishes',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/clearcoat:1,coatRoughness:\.14/);
+ assert.match(main,/clearcoat:\.28,coatRoughness:\.42/);
+ assert.match(main,/clearcoat:\.94,coatRoughness:\.17/);
+ assert.match(main,/clearcoat:1,coatRoughness:\.12/);
+ assert.match(main,/new THREE\.MeshPhysicalMaterial\(\{color:spec\.body/);
+ assert.match(main,/roughnessMap:getSurfaceMaps\(\)\.paint/);
+ assert.match(main,/ior:1\.48/);
+ assert.match(main,/new THREE\.MeshPhysicalMaterial\(\{color:spec\.wheel/);
+ assert.match(main,/const wheel=new THREE\.Group\(\);wheel\.name=/);
+});
