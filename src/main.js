@@ -5,6 +5,7 @@ import { createSimBot } from './simBot.js?v=simbot-9';
 import { pedalThrottle } from './inputControls.js?v=analog-throttle-1';
 
 const $ = id => document.getElementById(id);
+const capturePointer=(element,pointerId)=>{try{if(element?.isConnected&&element.setPointerCapture)element.setPointerCapture(pointerId);return true;}catch{return false;}};
 const canvas = $('world');
 const state = { started:false, steer:0, throttle:0, drift:false, handbrake:false, boostRequested:false, boostActive:false, brake:false, reverse:false, speed:0, yaw:0, rpm:1050, gear:1, charge:0, collisionCount:0, impactSpeed:0, sound:true, lap:1, checkpoint:0, raceTime:0, finished:false };
 let scene, camera, renderer, car, wheels=[], windupKey, clock, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode='tilt', steeringPointer=null;
@@ -225,7 +226,7 @@ function bind(){
   const keys=new Set();
   const touchHeld={throttle:0,brake:false,handbrake:false,boostRequested:false,reverse:false};
   const syncInputs=()=>{
-    state.throttle=Math.max(touchHeld.throttle,keys.has('arrowup')||keys.has('w')?1:0);
+    state.throttle=Math.max(touchHeld.throttle,touchHeld.reverse?.65:0,keys.has('arrowup')||keys.has('w')?1:0);
     state.brake=Boolean(touchHeld.brake||keys.has('arrowdown')||keys.has('s'));
     state.reverse=Boolean(touchHeld.reverse||keys.has('r'));
     state.handbrake=Boolean(touchHeld.handbrake||keys.has(' ')||keys.has('shift'));
@@ -248,7 +249,7 @@ function bind(){
   const hold=(id,key,onVal,offVal)=>{
     const el=$(id);if(!el)return;
     let activePointer=null;
-    const down=e=>{if(activePointer!==null)return;e.preventDefault();activePointer=e.pointerId;try{el.setPointerCapture(e.pointerId);}catch{}touchHeld[key]=onVal;syncInputs();el.classList.add('engaged');updateHud();};
+    const down=e=>{if(activePointer!==null)return;e.preventDefault();activePointer=e.pointerId;capturePointer(el,e.pointerId);touchHeld[key]=onVal;syncInputs();el.classList.add('engaged');updateHud();};
     const up=e=>{if(activePointer===null||(e&&e.pointerId!==activePointer))return;activePointer=null;touchHeld[key]=offVal;syncInputs();el.classList.remove('engaged');updateHud();};
     el.addEventListener('pointerdown',down);
     el.addEventListener('pointerup',up);
@@ -258,10 +259,12 @@ function bind(){
   };
   const accelerator=$('accelerator');let throttlePointer=null;
   const setPedalThrottle=e=>{const rect=accelerator.getBoundingClientRect();touchHeld.throttle=pedalThrottle(e.clientY,rect);syncInputs();accelerator.style.setProperty('--throttle',Math.round(touchHeld.throttle*100)+'%');};
-  accelerator.addEventListener('pointerdown',e=>{e.preventDefault();if(throttlePointer!==null)return;throttlePointer=e.pointerId;accelerator.setPointerCapture(e.pointerId);setPedalThrottle(e);accelerator.classList.add('engaged');});
+  accelerator.addEventListener('pointerdown',e=>{e.preventDefault();if(throttlePointer!==null)return;throttlePointer=e.pointerId;capturePointer(accelerator,e.pointerId);setPedalThrottle(e);accelerator.classList.add('engaged');});
   accelerator.addEventListener('pointermove',e=>{if(e.pointerId===throttlePointer)setPedalThrottle(e);});
   const releaseThrottle=e=>{if(throttlePointer===null||(e&&e.pointerId!==throttlePointer))return;throttlePointer=null;touchHeld.throttle=0;syncInputs();accelerator.style.setProperty('--throttle','0%');accelerator.classList.remove('engaged');};
-  ['pointerup','pointercancel','lostpointercapture'].forEach(t=>accelerator.addEventListener(t,releaseThrottle));addEventListener('blur',()=>releaseThrottle());
+  ['pointerup','pointercancel','lostpointercapture'].forEach(t=>accelerator.addEventListener(t,releaseThrottle));
+  addEventListener('pointermove',e=>{if(e.pointerId===throttlePointer)setPedalThrottle(e);},{passive:false});
+  addEventListener('pointerup',releaseThrottle);addEventListener('pointercancel',releaseThrottle);addEventListener('blur',()=>releaseThrottle());
   hold('brakePedal','brake',true,false);hold('reverseBtn','reverse',true,false);hold('handbrakeBtn','handbrake',true,false);hold('boostBtn','boostRequested',true,false);
   addEventListener('keydown',e=>{
     const k=e.key.toLowerCase();
@@ -280,10 +283,11 @@ function bind(){
   });
   const wheel=$('steeringWheel');
   const setWheelSteer=e=>{const r=wheel.getBoundingClientRect();state.steer=THREE.MathUtils.clamp((e.clientX-(r.left+r.width/2))/(r.width*.34),-1,1);};
-  wheel.addEventListener('pointerdown',e=>{e.preventDefault();steeringPointer=e.pointerId;wheel.setPointerCapture(e.pointerId);setWheelSteer(e);});
+  wheel.addEventListener('pointerdown',e=>{e.preventDefault();steeringPointer=e.pointerId;if(steeringPointer!==null&&steeringPointer!==e.pointerId)return;steeringPointer=e.pointerId;capturePointer(wheel,e.pointerId);setWheelSteer(e);});
   wheel.addEventListener('pointermove',e=>{if(steeringPointer===e.pointerId)setWheelSteer(e);});
+  addEventListener('pointermove',e=>{if(steeringPointer===e.pointerId)setWheelSteer(e);},{passive:false});
   const releaseWheel=e=>{if(steeringPointer===null||(e&&e.pointerId!==steeringPointer))return;steeringPointer=null;state.steer=0;};
-  ['pointerup','pointercancel','lostpointercapture'].forEach(t=>wheel.addEventListener(t,releaseWheel));
+  ['pointerup','pointercancel','lostpointercapture'].forEach(t=>wheel.addEventListener(t,releaseWheel));addEventListener('pointerup',releaseWheel);addEventListener('pointercancel',releaseWheel);
   addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));});
 }
 function surfaceAt(x,z){
