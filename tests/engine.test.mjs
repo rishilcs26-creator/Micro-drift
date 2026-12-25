@@ -104,7 +104,7 @@ test('rendered controls contain no rejected joystick or throttle model',async()=
   }
   assert.match(html,/DRIVER CONTROLLED/);
   assert.match(main,/deviceorientation/);
-  assert.match(main,/state\.throttle\*100/);
+  assert.match(main,/state\.throttle\*100/);\n  assert.match(main,/addEventListener\('touchstart',down/);\n  assert.match(main,/addEventListener\('pointerdown',down/);\n  assert.doesNotMatch(main,/setPointerCapture\(e\.pointerId\)/);
 });
 test('steering alone never triggers a drift',()=>{const e=new MacroDriftEngine();for(let i=0;i<300;i++)e.step(1/60,{throttle:1,steer:1});assert.equal(e.snapshot().drifting,false);});
 test('engine wheel radius matches the rendered toy-car tyres',()=>{
