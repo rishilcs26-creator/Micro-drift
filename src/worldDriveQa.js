@@ -49,14 +49,14 @@ export function runWorldDriveQa({stepsPerMap=3600,dt=1/60}={}) {
     if(distance<best.distance)best={distance,s:seg.start+seg.length*t};
    }
    if(Number.isFinite(best.distance)&&best.distance<map.laneWidth+4)progress=Math.max(progress-1,Math.max(progress,best.s));
-   const target=pointAt(progress+10),dx=target[0]-engine.x,dz=target[1]-engine.z;
+   const target=pointAt(progress+15),dx=target[0]-engine.x,dz=target[1]-engine.z;
    const lateral=dx*(-Math.cos(engine.yaw))+dz*Math.sin(engine.yaw);
    const look=Math.max(3,Math.hypot(dx,dz));
    const curvature=2*lateral/(look*look);
    const steer=clamp(Math.atan(curvature*engine.config.wheelbase)/engine.config.maxSteerAngle,-1,1);
    // A speed governor keeps the QA driver inside a predictable cornering envelope.
    // It brakes before tight bends instead of arriving at the rail at full throttle.
-   const targetSpeed=clamp(6.2/(1+Math.abs(curvature)*18),2.8,6.2);
+   const targetSpeed=clamp(4.8/(1+Math.abs(curvature)*22),2.2,4.8);
    const throttle=clamp((targetSpeed-engine.speed)*.72,.08,.62);
    const brake=clamp((engine.speed-targetSpeed-.35)*.38,0,.72);
    const sim=engine.step(dt,{throttle,steer,brake,handbrake:false,boost:false,surface:'rubber'},bounds);

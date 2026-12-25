@@ -293,7 +293,7 @@ test('every selectable track keeps its starting grid clear and wires generated r
   for(const map of Object.values(MAPS)){
     const start=map.route[0],next=map.route[1],yaw=Math.atan2(next[0]-start[0],next[1]-start[1]);
     const e=new MacroDriftEngine();e.reset({x:start[0],z:start[1],yaw});
-    const sim=e.step(1/60,{throttle:1},{minX:-20,maxX:20,minZ:-20,maxZ:20,colliders:buildTrackGeometry(map).colliders});
+    const sim=e.step(1/60,{throttle:1},{colliders:buildTrackGeometry(map).colliders});
     assert.equal(sim.collisionCount,0,map.name+' starting grid should not overlap a rail');
   }
 });
