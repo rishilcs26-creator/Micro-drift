@@ -83,7 +83,8 @@ function bind(){
   const mapping={gas:'gas',left:'left',right:'right',drift:'drift',boost:'boost'};
   document.querySelectorAll('[data-control]').forEach(btn=>{
     const key=mapping[btn.dataset.control];
-    btn.addEventListener('pointerdown',e=>{e.preventDefault();if(key==='gas')return;state[key]=true;btn.classList.add('pressed');try{btn.setPointerCapture(e.pointerId);}catch{}});\n    if(key==='gas') btn.addEventListener('click',e=>{e.preventDefault();state.gas=!state.gas;updateHud();beep();});
+    btn.addEventListener('pointerdown',e=>{e.preventDefault();if(key==='gas')return;state[key]=true;btn.classList.add('pressed');try{btn.setPointerCapture(e.pointerId);}catch{}});
+    if(key==='gas') btn.addEventListener('click',e=>{e.preventDefault();state.gas=!state.gas;updateHud();beep();});
     const release=e=>{e.preventDefault();if(key==='gas')return;state[key]=false;btn.classList.remove('pressed');};
     ['pointerup','pointercancel','lostpointercapture'].forEach(type=>btn.addEventListener(type,release));
   });
