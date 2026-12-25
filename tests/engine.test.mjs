@@ -406,7 +406,7 @@ test('accelerator maps vertical finger travel to progressive throttle',async()=>
 test('mobile driving hides the old wheel and pedals in favour of right-thumb steering gestures',async()=>{
   const [html,main,css]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../style.css',import.meta.url),'utf8')]);
   assert.match(html,/LEFT · SPEED \/ GEARS \| RIGHT · STEER \/ DRIFT/);
-  assert.match(main,/rightGesture=\{steer:THREE\.MathUtils\.clamp\(dx\/75,-1,1\),drift:/);
+  assert.match(main,/rightGesture=\{steer:THREE\.MathUtils\.clamp\(dx\/110,-1,1\),drift:/);
   assert.match(css,/@media\(pointer:coarse\)/);
 });
 test('Start Engine opens the pre-race workspace and Start Race enters gameplay synchronously',async()=>{
