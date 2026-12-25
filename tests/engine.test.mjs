@@ -314,7 +314,7 @@ test('SimBot exposes the 20-check QA contract, regression history and flight rec
 
 test('static box scenery is instanced by parent and material to reduce draw calls',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- assert.match(main,/new THREE\\.InstancedMesh\\(unitBoxGeometry,batch\.material,batch\.boxes\.length\)/);
+ assert.ok(main.includes('new THREE.InstancedMesh(unitBoxGeometry,batch.material,batch.boxes.length)'));
  assert.match(main,/const key=\[parent\.uuid,material\.uuid\]/);
  assert.match(main,/mesh\.computeBoundingSphere\(\)/);
  assert.match(main,/mesh\.castShadow=true;mesh\.receiveShadow=true;mesh\.frustumCulled=true/);
