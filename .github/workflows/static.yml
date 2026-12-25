@@ -32,7 +32,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
       - name: Validate JavaScript syntax
-        run: node --check src/main.js
+        run: |\n          node --check src/main.js\n          node --check src/apexModSystem.js
       - name: Validate QA contract syntax
         run: node --check src/qaExpectations.js
       - name: Validate SimBot syntax
