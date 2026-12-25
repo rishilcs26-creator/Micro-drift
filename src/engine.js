@@ -2,16 +2,16 @@
 // Units: metres, seconds, kilograms, newtons, radians, m/s, RPM.
 // Pure JavaScript: deterministic, renderer-independent, and safe to test in Node.
 const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
-const finite=(v,fallback=0)=>Number.isFinite(v)?v:fallback;
+const finite=(v,fallback=0)=>typeof v==='boolean'?(v?1:0):(Number.isFinite(v)?v:fallback);
 const expDamp=(value,rate,dt)=>value*Math.exp(-rate*dt);
 
 export const ENGINE_CONFIG=Object.freeze({
   mass:1.15, wheelRadius:.28, wheelbase:1.35, maxSteerAngle:.48,
-  finalDrive:3.7, drivetrainEfficiency:.82,
+  finalDrive:7.2, drivetrainEfficiency:.82,
   gearRatios:Object.freeze([3.1,2.05,1.48,1.12,.88]),
-  idleRpm:1050, redlineRpm:6800, upshiftRpm:6250, downshiftRpm:2050,
-  peakTorque:.42, rollingResistance:.42, aeroDrag:.018,
-  brakeForce:27, maxLateralGrip:1.28, driftGrip:.62,
+  idleRpm:1050, redlineRpm:6800, upshiftRpm:6250, downshiftRpm:2250,
+  peakTorque:.155, rollingResistance:.42, aeroDrag:.018,
+  brakeForce:27, maxLateralGrip:1.35, driftGrip:.62,
   boostTorqueMultiplier:1.65, boostDurationDrain:28,
   boostChargeRate:19, maxSpeed:18.5
 });
@@ -22,7 +22,7 @@ export class MacroDriftEngine {
     this.reset();
   }
 
-  reset({x=0,z=3.5,yaw=0}={}) {
+  reset({x=0,z=5.2,yaw=-Math.PI/2}={}) {
     this.x=finite(x); this.z=finite(z); this.yaw=finite(yaw);
     this.vx=0; this.vz=0; this.speed=0; this.rpm=this.config.idleRpm;
     this.gear=1; this.throttle=0; this.brake=0; this.steer=0;
@@ -63,31 +63,36 @@ export class MacroDriftEngine {
 
   #integrate(dt,bounds) {
     const c=this.config;
-    const forwardX=Math.sin(this.yaw), forwardZ=Math.cos(this.yaw);
-    const rightX=Math.cos(this.yaw), rightZ=-Math.sin(this.yaw);
-    let longitudinal=this.vx*forwardX+this.vz*forwardZ;
-    let lateral=this.vx*rightX+this.vz*rightZ;
-    if(!Number.isFinite(longitudinal)||!Number.isFinite(lateral)){
-      longitudinal=0;lateral=0;this.vx=0;this.vz=0;
-    }
-
+    const oldFx=Math.sin(this.yaw), oldFz=Math.cos(this.yaw);
+    const oldRx=-Math.cos(this.yaw), oldRz=Math.sin(this.yaw);
+    let oldLong=this.vx*oldFx+this.vz*oldFz;
+    let oldLat=this.vx*oldRx+this.vz*oldRz;
+    if(!Number.isFinite(oldLong)||!Number.isFinite(oldLat)){oldLong=0;oldLat=0;this.vx=0;this.vz=0;}
+    const speedBeforeTurn=Math.hypot(oldLong,oldLat);
+    const speedSteerScale=1/(1+Math.abs(oldLong)*.06);
+    const steerAngle=this.steer*c.maxSteerAngle*speedSteerScale;
+    const yawRate=speedBeforeTurn>.08?-(oldLong/c.wheelbase)*Math.tan(steerAngle):0;
+    this.yaw+=yawRate*dt;
+    const fx=Math.sin(this.yaw), fz=Math.cos(this.yaw);
+    const rx=-Math.cos(this.yaw), rz=Math.sin(this.yaw);
+    let longitudinal=this.vx*fx+this.vz*fz;
+    let lateral=this.vx*rx+this.vz*rz;
     this.shiftTimer=Math.max(0,this.shiftTimer-dt);
     const wheelRpm=Math.abs(longitudinal)/c.wheelRadius*60/(2*Math.PI);
-    const ratio=c.gearRatios[this.gear-1]||c.gearRatios[0];
-    const coupledRpm=wheelRpm*ratio*c.finalDrive;
-    if(this.shiftTimer===0){
-      if(coupledRpm>c.upshiftRpm&&this.gear<c.gearRatios.length){
-        this.gear++;this.shiftTimer=.18;this.lastShift=1;
-      }else if(coupledRpm<c.downshiftRpm&&this.gear>1&&longitudinal>1.4){
-        this.gear--;this.shiftTimer=.2;this.lastShift=-1;
-      }else this.lastShift=0;
+    let ratio=c.gearRatios[this.gear-1]||c.gearRatios[0];
+    let coupledRpm=wheelRpm*ratio*c.finalDrive;
+    if(longitudinal<.5&&this.gear>1){this.gear=1;this.shiftTimer=.1;this.lastShift=-1;}
+    else if(this.shiftTimer===0){
+      if(coupledRpm>c.upshiftRpm&&this.gear<c.gearRatios.length){this.gear++;this.shiftTimer=.18;this.lastShift=1;}
+      else if(coupledRpm<c.downshiftRpm&&this.gear>1){this.gear--;this.shiftTimer=.2;this.lastShift=-1;}
+      else this.lastShift=0;
     }
     const activeRatio=c.gearRatios[this.gear-1];
     this.clutchSlip=clamp(1-Math.abs(longitudinal)/5,0,1);
     const freeRevRpm=c.idleRpm+this.throttle*2600*this.clutchSlip;
     const targetRpm=clamp(Math.max(c.idleRpm,coupledRpm,freeRevRpm),c.idleRpm,c.redlineRpm);
     const rpmResponse=this.shiftTimer>0?5:10;
-    this.rpm+= (targetRpm-this.rpm)*(1-Math.exp(-rpmResponse*dt));
+    this.rpm+=(targetRpm-this.rpm)*(1-Math.exp(-rpmResponse*dt));
     this.rpm=clamp(this.rpm,c.idleRpm,c.redlineRpm);
     const torque=this.torqueAt(this.rpm);
     const boostAllowed=this.boostRequested&&this.boostCharge>0;
@@ -95,8 +100,6 @@ export class MacroDriftEngine {
     const boostFactor=this.boostActive?c.boostTorqueMultiplier:1;
     const wheelForce=torque*activeRatio*c.finalDrive*c.drivetrainEfficiency*boostFactor/c.wheelRadius;
     const driveForce=wheelForce*this.throttle;
-    // Keep the miniature drivetrain responsive from a standstill; a tiny toy
-    // motor should overcome rolling resistance immediately when the pedal is held.
     const launchAssist=this.throttle>0&&longitudinal<2.2?2.2*this.throttle:0;
     const drag=c.aeroDrag*longitudinal*Math.abs(longitudinal);
     const rolling=longitudinal===0?0:Math.sign(longitudinal)*c.rollingResistance;
@@ -106,32 +109,15 @@ export class MacroDriftEngine {
     longitudinal+=acceleration*dt;
     if(longitudinal<0)longitudinal=0;
     longitudinal=Math.min(longitudinal,c.maxSpeed);
-
-    const speedBeforeTurn=Math.hypot(longitudinal,lateral);
-    this.slipAngle=Math.atan2(lateral,Math.max(.05,Math.abs(longitudinal)));
-    const steerAngle=this.steer*c.maxSteerAngle;
-    const yawRate=speedBeforeTurn>0.08
-      ? longitudinal/c.wheelbase*Math.tan(steerAngle)
-      : 0;
-    const lateralDemand=Math.abs(yawRate*longitudinal);
-    const grip=this.handbrake?c.driftGrip:c.maxLateralGrip;
-    const availableGrip=grip*9.81;
     this.drifting=this.handbrake&&speedBeforeTurn>1.2;
-    const effectiveGrip=this.drifting?c.driftGrip:c.maxLateralGrip;
-    const lateralDamping=this.drifting?1.45:7.5;
-    lateral=expDamp(lateral,lateralDamping,dt);
-    // Bounded lateral force prevents impossible sideways acceleration.
-    const desiredLateral=-yawRate*longitudinal;
-    const lateralCorrection=clamp(desiredLateral-lateral,-effectiveGrip*9.81*dt,effectiveGrip*9.81*dt);
-    lateral+=lateralCorrection;
-
-    this.yaw+=yawRate*dt;
-    const fx=Math.sin(this.yaw),fz=Math.cos(this.yaw);
-    const rx=Math.cos(this.yaw),rz=-Math.sin(this.yaw);
+    lateral=expDamp(lateral,this.drifting?1.8:9.5,dt);
+    const maxLatDelta=(this.drifting?c.driftGrip:c.maxLateralGrip)*9.81*dt;
+    lateral-=clamp(lateral,-maxLatDelta,maxLatDelta);
     this.vx=fx*longitudinal+rx*lateral;
     this.vz=fz*longitudinal+rz*lateral;
-    this.x+=this.vx*dt; this.z+=this.vz*dt;
-
+    const totalSpeed=Math.hypot(this.vx,this.vz);
+    if(totalSpeed>c.maxSpeed){const scale=c.maxSpeed/totalSpeed;this.vx*=scale;this.vz*=scale;}
+    this.x+=this.vx*dt;this.z+=this.vz*dt;
     if(bounds){
       const minX=finite(bounds.minX,-Infinity),maxX=finite(bounds.maxX,Infinity);
       const minZ=finite(bounds.minZ,-Infinity),maxZ=finite(bounds.maxZ,Infinity);
@@ -140,21 +126,16 @@ export class MacroDriftEngine {
       if(this.z<minZ){this.z=minZ;this.vz=Math.abs(this.vz)*.2;}
       if(this.z>maxZ){this.z=maxZ;this.vz=-Math.abs(this.vz)*.2;}
     }
-
     this.speed=Math.hypot(this.vx,this.vz);
     this.lateralSpeed=lateral;
+    this.slipAngle=Math.atan2(lateral,Math.max(.05,Math.abs(longitudinal)));
     this.wheelRpm=this.speed/c.wheelRadius*60/(2*Math.PI);
     this.engineLoad=this.throttle*(this.rpm/c.redlineRpm);
-    if(this.drifting&&Math.abs(this.steer)>.2&&this.speed>2)
-      this.boostCharge=clamp(this.boostCharge+c.boostChargeRate*dt,0,100);
-    if(this.boostActive){
-      this.boostCharge=clamp(this.boostCharge-c.boostDurationDrain*dt,0,100);
-      if(this.boostCharge<=0)this.boostActive=false;
-    }
+    if(this.drifting&&Math.abs(this.steer)>.2&&this.speed>2)this.boostCharge=clamp(this.boostCharge+c.boostChargeRate*dt,0,100);
+    if(this.boostActive){this.boostCharge=clamp(this.boostCharge-c.boostDurationDrain*dt,0,100);if(this.boostCharge<=0)this.boostActive=false;}
     this.distance+=this.speed*dt;
     this.engineTemperature=clamp(this.engineTemperature+this.engineLoad*.012*dt-this.engineTemperature*.025*dt,0,1);
   }
-
   snapshot() {
     const values={
       x:this.x,z:this.z,yaw:this.yaw,vx:this.vx,vz:this.vz,
