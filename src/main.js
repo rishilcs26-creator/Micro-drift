@@ -98,7 +98,7 @@ function frame(){
   requestAnimationFrame(frame);
   const dt=Math.min(clock.getDelta(),.04);
   if(state.started){
-    const steer=(state.left?1:0)-(state.right?1:0);
+    const steer=(state.right?1:0)-(state.left?1:0);
     const acceleration=state.boost&&state.charge>0?20:state.gas?12:0;
     state.speed += acceleration*dt;
     state.speed *= Math.pow((state.gas||state.boost) ? .995 : .91,dt*60);
