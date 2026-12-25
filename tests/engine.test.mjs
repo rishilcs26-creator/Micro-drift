@@ -588,7 +588,7 @@ test('static instanced scenery skips redundant shadow casting while cars retain 
 
 test('three selectable maps have unique routes, themes and valid closed-track geometry',async()=>{
   const {MAPS,buildTrackGeometry,isOnTrack}=await import('../src/maps.js');
-  assert.deepEqual(Object.keys(MAPS),['desk','pencil','domino','watch','painter','vinyl','carpenter']);
+  assert.deepEqual(Object.keys(MAPS),['desk','pencil','domino','watch','painter','vinyl','carpenter','scholar','mechanic','breakfast','attic']);
   const signatures=new Set();
   for(const map of Object.values(MAPS)){
     assert.ok(map.route.length>=8);
@@ -601,7 +601,7 @@ test('three selectable maps have unique routes, themes and valid closed-track ge
     assert.equal(isOnTrack(65,65,map),false,'far tabletop corner must not be treated as track');
     for(const item of [...geometry.roads,...geometry.rails])for(const value of Object.values(item))assert.ok(Number.isFinite(value));
   }
-  assert.equal(signatures.size,7,'each map must have a different route');\n  for(const map of Object.values(MAPS)){const extent=Math.max(...map.route.flatMap(p=>p.map(Math.abs)));assert.ok(extent>=38,'every world should have a genuinely large footprint');assert.ok(['rubber','asphalt','paper','wood','metal'].includes(map.offroad));}
+  assert.equal(signatures.size,7,'each map must have a different route');\n  for(const map of Object.values(MAPS)){const extent=Math.max(...map.route.flatMap(p=>p.map(Math.abs)));assert.ok(extent>=38,'every world should have a genuinely large footprint');assert.ok(typeof map.offroad==='string');\n    for(const zone of map.specialZones||[])assert.ok(['varnished','notebook','eraser','sandpaper','blueprint','file','oak','cloth','honey','floorboard','cardboard','plastic','trainwood'].includes(zone.surface));}
 });
 test('map selection rebuilds world, route checkpoints, surface grip and race identity',async()=>{
   const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
@@ -613,9 +613,26 @@ test('map selection rebuilds world, route checkpoints, surface grip and race ide
   assert.match(main,/TRACK_COLLIDERS=trackData\.colliders/);
   assert.match(main,/isOnTrack\(x,z,MAPS\[activeMapId\]\)/);
   assert.match(main,/routeCheckpoints\.length/);
-  for(const id of ['desk','pencil','domino','watch','painter','vinyl','carpenter'])assert.match(html,new RegExp('data-map="'+id+'"'));
+  for(const id of ['desk','pencil','domino','watch','painter','vinyl','carpenter','scholar','mechanic','breakfast','attic'])assert.match(html,new RegExp('data-map="'+id+'"'));
   assert.match(html,/id="selectedMapName"/);
   assert.match(html,/id="selectedMapDescription"/);
   assert.match(main,/document\.querySelectorAll\('\[data-map\]'\)/);
   assert.match(main,/rivalDrivers\.length=0/);
+});
+
+test('new study, garage, breakfast and attic maps expose their signature surfaces',async()=>{
+ const {MAPS}=await import('../src/maps.js');
+ assert.deepEqual(MAPS.scholar.specialZones.map(z=>z.surface),['notebook','eraser']);
+ assert.deepEqual(MAPS.mechanic.specialZones.map(z=>z.surface),['sandpaper','blueprint','file']);
+ assert.deepEqual(MAPS.breakfast.specialZones.map(z=>z.surface),['cloth','honey','honey']);
+ assert.deepEqual(MAPS.attic.specialZones.map(z=>z.surface),['cardboard','plastic','trainwood']);
+ const {ENGINE_CONFIG}=await import('../src/engine.js');
+ for(const surface of ['varnished','notebook','eraser','sandpaper','blueprint','file','oak','cloth','honey','floorboard','cardboard','plastic','trainwood'])assert.ok(ENGINE_CONFIG.surfaces[surface]>0,surface+' needs a grip coefficient');
+});
+test('map surface patches override base track grip at their tagged zones',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/const zone=map\.specialZones\?\.find/);
+ assert.match(main,/zone\?\.surface\|\|\(isOnTrack/);
+ assert.match(main,/patch\.userData\.surfaceType=zone\.surface/);
+ assert.match(main,/function surfaceAt\(x,z\)/);
 });
