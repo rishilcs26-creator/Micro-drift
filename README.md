@@ -23,3 +23,11 @@ Three.js 0.160 via browser import map. Rapier 3D compatibility build via esm.sh.
 2. Improve suspension, wheel visuals, drift trails, dust and impact particles.
 3. Add richer miniature foley, music and sound mixing.
 4. Expand the desk into multiple themed diorama circuits and unlockable cars.
+
+
+## Current update
+- Two rival cars run waypoint-style AI with Rapier dynamic rigid bodies and can physically collide with the player and props.
+- Garage presets change body paint and select engine or tyre-grip tuning.
+- Procedural Web Audio layers a synthesized engine tone over a quiet ambient synth music bed.
+- Speed-reactive screen streaks enhance motion; chase camera, fog and vignette provide cinematic focus cues.
+- Collision response is rigid-body based; handling remains arcade-accessible rather than a full suspension-and-wheel simulation.
