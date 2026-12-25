@@ -431,3 +431,21 @@ test('Start Engine enters gameplay synchronously before optional motion permissi
   assert.match(bot,/ui_startFlow/);
   assert.match(bot,/START_FLOW_BLOCKED/);
 });
+
+
+test('living QA bot passively monitors gameplay without taking player control',async()=>{
+ const bot=await readFile(new URL('../src/simBot.js',import.meta.url),'utf8');
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(bot,/Passive gameplay watchdog/);
+ assert.match(bot,/LIVE_PLAYER_STUCK/);
+ assert.match(bot,/LIVE_RACE_TIMER_STALLED/);
+ assert.match(bot,/LIVE_GAMEPLAY_VISIBILITY/);
+ assert.match(bot,/LIVE_HUD_SPEED/);
+ assert.match(bot,/if\(!this\.active\)return/);
+ assert.match(main,/simBot\.afterStep\(sim\)/);
+ assert.match(main,/getState:\(\)=>state/);
+ assert.match(main,/applyInput:inp=>/);
+ assert.doesNotMatch(bot,/applyInput\(/);
+ assert.doesNotMatch(bot,/resetCar\(/);
+ assert.match(bot,/LIMIT=180/);
+});
