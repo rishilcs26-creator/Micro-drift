@@ -397,7 +397,7 @@ test('left-zone gesture maps upward throttle and downward brake or reverse',asyn
   assert.deepEqual(gestureDriveInput(100,30),{throttle:1,brake:0,reverse:false});
   assert.deepEqual(gestureDriveInput(100,100),{throttle:0,brake:0,reverse:false});
   assert.deepEqual(gestureDriveInput(100,120),{throttle:0,brake:20/70,reverse:false});
-  assert.deepEqual(gestureDriveInput(100,160),{throttle:60/70,brake:0,reverse:true});
+  assert.deepEqual(gestureDriveInput(100,148),{throttle:60/70,brake:0,reverse:true});
   assert.deepEqual(gestureDriveInput(100,125),{throttle:25/70,brake:0,reverse:true});
 });
 test('mobile driving uses left speed gestures and right steering gestures without pedal controls',async()=>{
@@ -490,8 +490,8 @@ test('downward left gesture selects reverse through the shared gesture input mod
  assert.match(main,/gestureDriveInput\(p\.startY,e\.clientY,70\)/);
  assert.match(main,/state\.reverse=controls\.reverse/);
  assert.match(controls,/reverseByDrag=Boolean\(leftGesture\.reverse\)/);
- const {gestureDriveInput,composeGestureControls}=await import('../src/inputControls.js');
- const input=composeGestureControls({leftGesture:gestureDriveInput(100,160)});
+ const {gestureDriveInput,gestureSteerInput,composeGestureControls}=await import('../src/inputControls.js');
+ const input=composeGestureControls({leftGesture:gestureDriveInput(100,148)});
  assert.equal(input.reverse,true);assert.ok(input.throttle>0);
  const e=new MacroDriftEngine();let s;for(let i=0;i<180;i++)s=e.step(1/60,{throttle:input.throttle,reverse:input.reverse});
  assert.ok(s.vx>0,'reverse should move opposite the start heading');
@@ -845,12 +845,12 @@ test('gesture HUD keeps required compatibility IDs inert while hiding old pedal 
  assert.match(html,/id="brakePedal" class="gesture-compat-hitbox"[^>]*inert/);
  assert.doesNotMatch(html,/id="reverseBtn"/);
  assert.ok(css.includes('#hud.gesture-driving .drive-controls{display:none!important'));
- assert.ok(main.includes('gestureDriveInput(p.startY,e.clientY,70)'));
+ assert.ok(main.includes('gestureDriveInput(p.startY,e.clientY,48)'));
  assert.ok(!main.includes('reverseSelected'));
 });
 test('downward left-zone drag and R key supply reverse throttle',async()=>{
  const [main,controls]=await Promise.all([readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../src/inputControls.js',import.meta.url),'utf8')]);
- assert.ok(main.includes('gestureDriveInput(p.startY,e.clientY,70)'));
+ assert.ok(main.includes('gestureDriveInput(p.startY,e.clientY,48)'));
  assert.ok(controls.includes("reverseByKey=keys.has('r')"));
  assert.ok(controls.includes('reverseByDrag=Boolean(leftGesture.reverse)'));
  assert.ok(main.includes('state.reverse=controls.reverse'));
@@ -873,12 +873,12 @@ test('in-race menu exposes map, garage, modifications, settings and camera choic
 
 test('downward gesture selects reverse and the same gesture demand drives backwards',async()=>{
  const [main,engine]=await Promise.all([readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../src/engine.js',import.meta.url),'utf8')]);
- assert.ok(main.includes('gestureDriveInput(p.startY,e.clientY,70)'));
+ assert.ok(main.includes('gestureDriveInput(p.startY,e.clientY,48)'));
  assert.ok(main.includes('state.reverse=controls.reverse'));
  assert.ok(main.includes('state.throttle=controls.throttle'));
  assert.ok(engine.includes('const driveDirection=this.reverse?-1:1'));
  const {gestureDriveInput,composeGestureControls}=await import('../src/inputControls.js');
- const input=composeGestureControls({leftGesture:gestureDriveInput(100,160)});
+ const input=composeGestureControls({leftGesture:gestureDriveInput(100,148)});
  assert.equal(input.reverse,true);
  const car=new MacroDriftEngine();car.reset({x:0,z:0,yaw:0});
  let result;
@@ -911,4 +911,22 @@ test('gesture compatibility IDs are inert, offscreen and still satisfy the QA hi
  assert.match(html,/<span id="brakePedal" class="gesture-compat-hitbox"[^>]*inert/);
  assert.match(css,/#hud\.gesture-driving \.gesture-compat-hitbox[\s\S]*?width:24px!important;height:24px!important/);
  assert.match(css,/pointer-events:none!important/);
+});
+
+
+test('gesture throttle and steering respond over shorter thumb travel',async()=>{
+ const {gestureDriveInput,gestureSteerInput}=await import('../src/inputControls.js');
+ assert.ok(gestureDriveInput(100,76).throttle>.45,'24px upward drag should produce useful throttle');
+ assert.ok(gestureDriveInput(100,52).throttle>.95,'48px upward drag should reach near-full throttle');
+ assert.ok(gestureSteerInput(100,124)>.3,'24px steering drag should produce a clear turn');
+ assert.ok(gestureSteerInput(100,148)>.6,'48px steering drag should produce strong steering');
+ assert.equal(gestureSteerInput(100,100),0,'resting thumb should not steer');
+ assert.ok(gestureSteerInput(100,76)>0&&gestureSteerInput(100,124)>0,'rightward gesture direction must remain rightward');
+});
+
+test('countersteering remains player-directed during a handbrake drift',()=>{
+ const left=new MacroDriftEngine(),right=new MacroDriftEngine();
+ for(let i=0;i<180;i++){left.step(1/60,{throttle:1,steer:-.55,handbrake:true});right.step(1/60,{throttle:1,steer:.55,handbrake:true});}
+ assert.ok(left.snapshot().yaw>right.snapshot().yaw,'opposite steering inputs must continue producing opposite yaw responses in a drift');
+ assert.ok(left.snapshot().drifting&&right.snapshot().drifting,'both cases must be genuine handbrake drifts');
 });
