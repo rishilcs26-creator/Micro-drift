@@ -52,3 +52,10 @@
 
 /* Brief cockpit feedback makes impacts readable without obscuring the race. */
 .hud::after{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;opacity:var(--impact-flash,0);background:radial-gradient(ellipse at center,transparent 38%,rgba(231,91,54,.34) 100%);transition:opacity .04s linear}
+
+
+/* Race-start countdown: clear, centered and kept out of the driving controls. */
+.race-countdown{position:absolute;left:50%;top:43%;transform:translate(-50%,-50%);z-index:8;min-width:1.6em;text-align:center;color:#f4e5cb;font:900 clamp(64px,16vw,132px)/1 var(--display);letter-spacing:.02em;text-shadow:0 5px 24px #000,0 0 32px #e05a3d88;pointer-events:none;animation:race-count-pop .28s ease-out both}
+.race-countdown:not(.hidden){animation:race-count-pop .28s ease-out both}
+@keyframes race-count-pop{from{opacity:0;scale:.72}to{opacity:1;scale:1}}
+@media(orientation:landscape) and (max-height:500px){.race-countdown{top:40%;font-size:clamp(54px,14vh,88px)}}
