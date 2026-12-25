@@ -28,7 +28,7 @@ export class MacroDriftEngine {
     this.gear=1; this.throttle=0; this.brake=0; this.steer=0;
     this.lateralSpeed=0; this.slipAngle=0; this.drifting=false;
     this.boostCharge=0; this.boostActive=false; this.engineLoad=0;
-    this.wheelRpm=0; this.shiftTimer=0; this.lastShift=0;
+    this.wheelRpm=0; this.clutchSlip=1; this.shiftTimer=0; this.lastShift=0;
     this.engineTemperature=0; this.distance=0;
     return this.snapshot();
   }
@@ -83,7 +83,9 @@ export class MacroDriftEngine {
       }else this.lastShift=0;
     }
     const activeRatio=c.gearRatios[this.gear-1];
-    const targetRpm=clamp(Math.max(c.idleRpm,coupledRpm),c.idleRpm,c.redlineRpm);
+    this.clutchSlip=clamp(1-Math.abs(longitudinal)/5,0,1);
+    const freeRevRpm=c.idleRpm+this.throttle*2600*this.clutchSlip;
+    const targetRpm=clamp(Math.max(c.idleRpm,coupledRpm,freeRevRpm),c.idleRpm,c.redlineRpm);
     const rpmResponse=this.shiftTimer>0?5:10;
     this.rpm+= (targetRpm-this.rpm)*(1-Math.exp(-rpmResponse*dt));
     this.rpm=clamp(this.rpm,c.idleRpm,c.redlineRpm);
@@ -158,7 +160,7 @@ export class MacroDriftEngine {
       lateralSpeed:this.lateralSpeed,slipAngle:this.slipAngle,
       drifting:this.drifting,boostCharge:this.boostCharge,
       boostActive:this.boostActive,engineLoad:this.engineLoad,
-      wheelRpm:this.wheelRpm,engineTemperature:this.engineTemperature,
+      wheelRpm:this.wheelRpm,clutchSlip:this.clutchSlip,engineTemperature:this.engineTemperature,
       distance:this.distance,lastShift:this.lastShift
     };
     for(const [key,value] of Object.entries(values))
