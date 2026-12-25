@@ -770,14 +770,13 @@ test('route progress can never leak map-specific checkpoint counts into race con
 test('obstacle impacts reduce momentum, add light damage and preserve drive-away momentum',()=>{
  const e=new MacroDriftEngine();e.reset({x:0,z:0,yaw:-Math.PI/2});
  const wall={x1:-1.1,z1:-2,x2:-1.1,z2:2,radius:.06};
- let before,after,impactFrame=null;
+ let before,after,impactFrame=null,preImpactSpeed=0;
  for(let i=0;i<8;i++)before=e.step(1/60,{throttle:1},{colliders:{segments:[],circles:[]}});
- const impactSpeed=before.speed;
- for(let i=0;i<120;i++){after=e.step(1/60,{throttle:1,steer:.28},{colliders:{segments:[wall],circles:[]}});if(!impactFrame&&after.collisionCount>0)impactFrame=after;}
+ for(let i=0;i<120;i++){const prior=e.snapshot();after=e.step(1/60,{throttle:1,steer:.28},{colliders:{segments:[wall],circles:[]}});if(!impactFrame&&after.collisionCount>prior.collisionCount){impactFrame=after;preImpactSpeed=prior.speed;}}
  assert.ok(after.collisionCount>0,'obstacle collision should register');
  assert.ok(after.damage>0&&after.damage<=.45,'collision should add bounded light vehicle damage');
  assert.ok(after.speed>0.5,'the car should retain or regain momentum rather than remain pinned');
- assert.ok(impactFrame&&impactFrame.speed<impactSpeed,'impact should take away some momentum');
+ assert.ok(impactFrame&&impactFrame.speed<preImpactSpeed,'impact should take away some momentum');
  assert.ok(Math.abs(impactFrame.vz)>.05,'a head-on impact should create a controlled sideways escape component');
  assert.ok(Number.isFinite(after.damage));
 });
@@ -790,4 +789,19 @@ test('collision tuning preserves a soft rebound and does not alter the establish
  assert.match(engine,/1-this\.damage\*\.1/);
  assert.match(main,/const chaseDistance=THREE\.MathUtils\.lerp\(10\.5,12\.2,speedRatio\)/);
  assert.match(main,/const chaseHeight=THREE\.MathUtils\.lerp\(5\.4,6\.1,speedRatio\)/);
+});
+
+
+test('garage exposes four selectable vehicles and the selected shell uses modular chassis groups',async()=>{
+ const [main,html]=await Promise.all([
+  readFile(new URL('../src/main.js',import.meta.url),'utf8'),
+  readFile(new URL('../index.html',import.meta.url),'utf8')
+ ]);
+ for(const id of ['timeAttack','outlaw','kei','jdm']){assert.ok(main.includes(id+'{')||main.includes(id+':{'),id+' vehicle spec must exist');assert.ok(html.includes('data-vehicle="'+id+'"'),id+' must be selectable in the garage');}
+ assert.match(main,/function selectVehicle\\(id\\)/);
+ assert.match(main,/car=makeCar\\(selectedVehicleId\\)/);
+ for(const group of ['chassisRoot','bodywork','aero','engineBay','exhausts','windupKey'])assert.ok(main.includes("name='"+group+"'"),group+' must be a named modular child group');
+ assert.match(main,/group\\.userData\\.vehicleId=vehicleId/);
+ assert.match(main,/windupKey=keyRig/);
+ assert.match(main,/const chaseDistance=THREE\\.MathUtils\\.lerp\\(10\\.5,12\\.2,speedRatio\\)/);
 });
