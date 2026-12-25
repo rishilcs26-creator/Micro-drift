@@ -574,7 +574,7 @@ function startGame(){
   // Enter the race synchronously on the tap. Sensor permission is optional
   // and must never hold the player on the START ENGINE screen.
   motionReady=false;tiltZero=null;state.started=true;
-  $('menu').classList.add('hidden');$('hud').classList.remove('hidden');
+  $('menu').classList.add('hidden');$('garageStudio').classList.add('hidden');$('hud').classList.remove('hidden');
   resetCar();clock.getDelta();
   raceCountdown=3;raceGoTimer=0;
   const countdown=$('raceCountdown');countdown.textContent='3';countdown.classList.remove('hidden');countdown.setAttribute('aria-label','Race starts in three seconds');
@@ -819,6 +819,21 @@ function frame(){
   }
   // Full-scale chase perspective: keep the car visually substantial and the road readable.
   // The miniature props remain environmental scale cues, not the driver's camera scale.
+  if(!$('garageStudio').classList.contains('hidden')){
+    const viewOffsets={
+      hero:new THREE.Vector3(-3.6,2.2,3.9),
+      rear:new THREE.Vector3(3.4,1.8,-3.8),
+      engine:new THREE.Vector3(-.15,1.45,2.25),
+      dyno:new THREE.Vector3(0,4.8,1.2),
+      top:new THREE.Vector3(0,7.5,.01)
+    };
+    const offset=viewOffsets[garageView]||viewOffsets.hero;
+    const desired=car.position.clone().add(offset);
+    camera.position.lerp(desired,1-Math.pow(.001,dt));
+    camera.lookAt(car.position.x,.48,car.position.z);
+    if(camera.fov!==48){camera.fov=48;camera.updateProjectionMatrix();}
+    syncGarageStats();
+  }else{
   const speedRatio=THREE.MathUtils.clamp(Math.abs(state.speed)/18.5,0,1);
   const chaseDistance=THREE.MathUtils.lerp(10.5,12.2,speedRatio);
   const chaseHeight=THREE.MathUtils.lerp(5.4,6.1,speedRatio);
@@ -837,6 +852,7 @@ function frame(){
   const targetFov=THREE.MathUtils.lerp(68,74,speedRatio);
   if(Math.abs(camera.fov-targetFov)>.08){camera.fov=THREE.MathUtils.damp(camera.fov,targetFov,3.2,dt);camera.updateProjectionMatrix();}
   if(windupKey)windupKey.rotation.z+=state.boostActive?dt*9:dt*1.2;
+  }
   renderer.render(scene,camera);
 }
 async function init(){
