@@ -1086,7 +1086,7 @@ test('garage showroom uses a non-colliding physical turntable and frames the sel
  assert.match(main,/garage-display-platform/);
  assert.match(main,/garage-turntable-ring/);
  assert.match(main,/garageDisplayRig\.visible=studioOpen\|\|garageTabOpen/);
- assert.match(main,/garageTurntable\.rotation\.y\+=dt\*\.22/);
+ assert.ok(main.includes('garageTurntable?.rotation.y+=dt*.22'));
  assert.match(main,/if\(studioOpen\|\|garageTabOpen\)/);
  assert.match(main,/camera\.position\.lerp\(car\.position\.clone\(\)\.add\(heroOffset\)/);
  assert.match(html,/id="garageSpecTitle"/);
