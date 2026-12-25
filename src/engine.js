@@ -170,6 +170,18 @@ export class MacroDriftEngine {
           this.vx=tangentX*c.collisionFriction-normalX*c.wallRestitution;
           this.vz=tangentZ*c.collisionFriction-normalZ*c.wallRestitution;
           this.lastImpact=impact;
+          // Transfer a bounded part of the impact into the four spring-damper units.
+          // The incoming contact normal determines which axle/side takes the load.
+          const forwardDot=nx*Math.sin(this.yaw)+nz*Math.cos(this.yaw);
+          const rightDot=nx*(-Math.cos(this.yaw))+nz*Math.sin(this.yaw);
+          const frontShare=clamp((1-forwardDot)*.5,0,1);
+          const rightShare=clamp((1+rightDot)*.5,0,1);
+          for(const wheel of this.suspension){
+            const axleShare=wheel.front?frontShare:1-frontShare;
+            const sideShare=wheel.right?rightShare:1-rightShare;
+            const contactShare=.25+2*axleShare*sideShare;
+            wheel.velocity=clamp(wheel.velocity+impact*contactShare*.16,-2.8,2.8);
+          }
         }
       };
       for(const wall of colliders.segments||[]){
