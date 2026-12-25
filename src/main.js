@@ -205,7 +205,24 @@ function buildWorld() {
   routeCheckpoints=map.route.slice(1).map(p=>new THREE.Vector3(p[0],0,p[1]));
 }
 
-function resetCar(){state.throttle=0;const s=engine.reset({x:START_POS.x,z:START_POS.z,yaw:startYaw});car.position.set(s.x,.08,s.z);car.rotation.set(0,s.yaw,0);state.speed=0;state.yaw=s.yaw;state.rpm=s.rpm;state.gear=s.gear;state.charge=0;state.brake=false;state.handbrake=false;state.reverse=false;state.drift=false;state.boostRequested=false;state.boostActive=false;updateHud();}
+function placeCarAt(x,z,yaw){
+  state.throttle=0;const s=engine.reset({x,z,yaw});
+  car.position.set(s.x,.08,s.z);car.rotation.set(0,s.yaw,0);
+  state.speed=0;state.yaw=s.yaw;state.rpm=s.rpm;state.gear=s.gear;state.charge=0;
+  state.brake=false;state.handbrake=false;state.reverse=false;state.drift=false;
+  state.boostRequested=false;state.boostActive=false;updateHud();
+}
+function resetCar(){placeCarAt(START_POS.x,START_POS.z,startYaw);}
+function recoverCar(){
+  const route=MAPS[activeMapId].route;
+  const passed=Math.min(state.checkpoint,route.length-1);
+  if(passed<=0){resetCar();return;}
+  const previous=route[passed-1],target=route[passed];
+  const dx=target[0]-previous[0],dz=target[1]-previous[1],length=Math.hypot(dx,dz)||1;
+  const setback=Math.min(2.8,length*.35);
+  const x=target[0]-dx/length*setback,z=target[1]-dz/length*setback;
+  placeCarAt(x,z,Math.atan2(dx,dz));
+}
 function formatTime(seconds){const m=Math.floor(seconds/60),ss=Math.floor(seconds%60),cs=Math.floor((seconds%1)*100);return String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0')+'.'+String(cs).padStart(2,'0');}
 
 
@@ -298,7 +315,7 @@ function bind(){
   $('restartBtn').addEventListener('click',()=>{clearHeldControls();state.lap=1;state.checkpoint=0;state.raceTime=0;state.finished=false;$('finishPanel').classList.add('hidden');resetCar();resume();window.dispatchEvent(new CustomEvent('macrodrift:restart'));});
   $('stageAgainBtn').addEventListener('click',()=>{clearHeldControls();state.lap=1;state.checkpoint=0;state.raceTime=0;state.finished=false;$('finishPanel').classList.add('hidden');resetCar();state.started=true;window.dispatchEvent(new CustomEvent('macrodrift:restart'));});
   $('soundBtn').addEventListener('click',()=>{state.sound=!state.sound;$('soundBtn').textContent=state.sound?'♫':'×';});
-  $('recoverBtn').addEventListener('click',()=>{clearHeldControls();resetCar();$('recoverBtn').textContent='RECOVERED';setTimeout(()=>{$('recoverBtn').textContent='RECOVER';},1100);});
+  $('recoverBtn').addEventListener('click',()=>{clearHeldControls();recoverCar();$('recoverBtn').textContent='RECOVERED';setTimeout(()=>{$('recoverBtn').textContent='RECOVER';},1100);});
   const keys=new Set();
   const touchHeld={throttle:0,brake:false,handbrake:false,boostRequested:false,reverse:false};
   const heldPointerReleases=[];
