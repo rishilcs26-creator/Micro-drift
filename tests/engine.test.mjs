@@ -1076,3 +1076,19 @@ test('garage cards show each chassis paint identity and selected vehicle heading
  assert.match(select,/replaceLiveVehicle()/);
  assert.ok(select.includes('savedVehicleBuilds[selectedVehicleId]'));
 });
+
+test('garage showroom uses a non-colliding physical turntable and frames the selected car in both garage views',async()=>{
+ const [main,html]=await Promise.all([
+  readFile(new URL('../src/main.js',import.meta.url),'utf8'),
+  readFile(new URL('../index.html',import.meta.url),'utf8')
+ ]);
+ assert.match(main,/function createGarageDisplayRig\(\)/);
+ assert.match(main,/garage-display-platform/);
+ assert.match(main,/garage-turntable-ring/);
+ assert.match(main,/garageDisplayRig\.visible=studioOpen\|\|garageTabOpen/);
+ assert.match(main,/garageTurntable\.rotation\.y\+=dt\*\.22/);
+ assert.match(main,/if\(studioOpen\|\|garageTabOpen\)/);
+ assert.match(main,/camera\.position\.lerp\(car\.position\.clone\(\)\.add\(heroOffset\)/);
+ assert.match(html,/id="garageSpecTitle"/);
+ assert.match(main,/title\.textContent=spec\.name/);
+});

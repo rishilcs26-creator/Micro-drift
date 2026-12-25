@@ -360,3 +360,7 @@ body.cinematic-mode::before,body.cinematic-mode::after{content:'';position:fixed
 .selected-vehicle-label{font:8px var(--mono);letter-spacing:.08em;color:#f0d09c}
 @media(max-width:760px){.vehicle-card{min-height:58px;padding-left:34px}.vehicle-card-swatch{left:8px;width:17px;height:29px}}
 @media(orientation:landscape) and (max-height:500px){.vehicle-card{min-height:52px;padding:5px 6px 5px 32px}.vehicle-card-swatch{left:7px;width:16px;height:25px}}
+
+/* Physical showroom turntable: understated machined-metal display, separate from track collision. */
+.garage-spec-title{font-size:9px;line-height:1.35;letter-spacing:.08em}
+#garageStudio .garage-view-label{color:#e2a27f}
