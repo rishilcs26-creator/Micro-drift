@@ -211,3 +211,10 @@ test('pedal controls remain player-input elements; no automatic throttle is intr
  assert.match(main,/pedalThrottle/);
  assert.doesNotMatch(main,/setInterval\([^)]*accelerator/);
 });
+
+test('mechanic workshop uses instanced set dressing for lighting, cabinets, lift and tyre stacks',async()=>{
+ const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ for(const feature of ['cabinetRows','luminous','liftPosts','liftPads','tyres','benchLegs','toolBoard'])assert.ok(source.includes(feature),'missing workshop feature '+feature);
+ assert.match(source,/new THREE\.InstancedMesh\(geometry,material,items\.length\)/);
+ assert.match(source,/if\(activeMapId==='mechanic'\)/);
+});
