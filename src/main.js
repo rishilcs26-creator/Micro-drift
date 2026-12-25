@@ -97,7 +97,7 @@ function frame(){
     const steer=(state.left?1:0)-(state.right?1:0);
     const acceleration=state.boost&&state.charge>0?20:state.gas?12:0;
     state.speed += acceleration*dt;
-    state.speed *= Math.pow(state.gas||state.boost?.995:.91,dt*60);
+    state.speed *= Math.pow((state.gas||state.boost) ? .995 : .91,dt*60);
     state.speed=Math.max(-3,Math.min(state.speed,state.boost?19:13));
     if(Math.abs(state.speed)>.12) state.yaw += steer*dt*(state.drift?2.5:1.65)*Math.min(1,Math.abs(state.speed)/3)*Math.sign(state.speed);
     car.rotation.y=state.yaw;
