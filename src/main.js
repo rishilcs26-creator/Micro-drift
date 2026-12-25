@@ -337,6 +337,11 @@ function selectMap(id){
   $('selectedMapName').textContent=MAPS[id].name;$('selectedMapDescription').textContent=MAPS[id].description;
   buildWorld();resetCar();state.lap=1;state.checkpoint=0;state.raceTime=0;state.finished=false;updateHud();
 }
+function showMapSelection(){
+  $('welcomePanel').classList.add('hidden');
+  $('mapSelectionPanel').classList.remove('hidden');
+  $('error').classList.add('hidden');
+}
 function startGame(){
   if(!renderer){$('error').textContent='3D ENGINE IS NOT READY — '+($('error').textContent||'Please reload the page.');$('error').classList.remove('hidden');return;}
   // Enter the race synchronously on the tap. Sensor permission is optional
@@ -378,7 +383,8 @@ function playImpact(intensity){
 }
 function beep(freq=420){if(!state.sound)return;try{audioContext??=new(window.AudioContext||window.webkitAudioContext)();const o=audioContext.createOscillator(),g=audioContext.createGain();o.frequency.value=freq;g.gain.setValueAtTime(.035,audioContext.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime+.09);o.connect(g);g.connect(audioContext.destination);o.start();o.stop(audioContext.currentTime+.1);}catch{}}
 function bind(){
-  $('startBtn').addEventListener('click',startGame);
+  $('startBtn').addEventListener('click',showMapSelection);
+  $('startRaceBtn').addEventListener('click',startGame);
   document.querySelectorAll('[data-map]').forEach(button=>button.addEventListener('click',()=>selectMap(button.dataset.map)));
   $('pauseBtn').addEventListener('click',togglePause);
   $('resumeBtn').addEventListener('click',resume);
