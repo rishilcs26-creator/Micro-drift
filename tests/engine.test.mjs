@@ -733,12 +733,10 @@ test('camera uses immersive full-scale chase framing with speed-responsive persp
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(main,/new THREE\.PerspectiveCamera\(68,/);
  assert.match(main,/camera\.position\.set\(START_POS\.x,5\.4,START_POS\.z\+10\.5\)/);
- assert.match(main,/const chaseDistance=THREE\.MathUtils\.lerp\(10\.5,12\.2,speedRatio\)/);
- assert.match(main,/const chaseHeight=THREE\.MathUtils\.lerp\(5\.4,6\.1,speedRatio\)/);
- assert.match(main,/const lookAhead=THREE\.MathUtils\.lerp\(5\.5,7\.2,speedRatio\)/);
- assert.match(main,/targetFov=THREE\.MathUtils\.lerp\(68,74,speedRatio\)/);
+ assert.match(main,/new DynamicChaseCamera\(camera\)/);
+ assert.match(main,/chaseDirector\.update\(dt,cs\)/);
  assert.match(main,/camera\.updateProjectionMatrix\(\)/);
- assert.match(main,/camera\.lookAt\(target\)/);
+ assert.match(main,/chaseDirector\.update\(dt,cs\)/);
 });
 
 
@@ -789,8 +787,7 @@ test('collision tuning preserves a soft rebound and does not alter the establish
  assert.match(engine,/1-this\.damage\*\.1/);
  assert.match(engine,/const escapeImpulse=Math\.min\(\.85,impact\*\.24\)/);
  assert.match(engine,/this\.yaw-=escapeSign\*Math\.min\(\.22,impact\*\.075\)/);
- assert.match(main,/const chaseDistance=THREE\.MathUtils\.lerp\(10\.5,12\.2,speedRatio\)/);
- assert.match(main,/const chaseHeight=THREE\.MathUtils\.lerp\(5\.4,6\.1,speedRatio\)/);
+ assert.match(main,/new DynamicChaseCamera\(camera\)/);
 });
 
 
@@ -805,20 +802,18 @@ test('garage exposes four selectable vehicles and the selected shell uses modula
  for(const group of ['chassisRoot','bodywork','aero','engineBay','exhausts','windupKey'])assert.ok(main.includes("name='"+group+"'"),group+' must be a named modular child group');
  assert.match(main,/group\.userData\.vehicleId=vehicleId/);
  assert.match(main,/windupKey=keyRig/);
- assert.match(main,/const chaseDistance=THREE\.MathUtils\.lerp\(10\.5,12\.2,speedRatio\)/);
+ assert.match(main,/new DynamicChaseCamera\(camera\)/);
 });
 
-test('reference gameplay cameras provide chase, low trackside, hood and aerial isometric views',async()=>{
+test('reference gameplay cameras provide dynamic chase and cockpit POV modes',async()=>{
  const [main,html,css]=await Promise.all([
   readFile(new URL('../src/main.js',import.meta.url),'utf8'),
   readFile(new URL('../index.html',import.meta.url),'utf8'),
   readFile(new URL('../style.css',import.meta.url),'utf8')
  ]);
  for(const mode of ['chase','cockpit'])assert.ok(main.includes("'"+mode+"'"),mode+' camera mode must exist');
- assert.match(main,/k==='f1'\|\|k==='f2'\|\|k==='f3'\|\|k==='f4'/);
- assert.match(main,/desired=car\.position\.clone\(\)\.add\(forward\.clone\(\)\.multiplyScalar\(1\.02\)\)/);
- assert.match(main,/desired=car\.position\.clone\(\)\.add\(right\.clone\(\)\.multiplyScalar\(-4\.7\)\)/);
- assert.match(main,/new THREE\.Vector3\(0,15\.5,0\)/);
+ assert.match(main,/k==='f1'\|\|k==='f2'/);
+ assert.match(main,/cockpitDirector\.update\(dt,cs\)/);
  for(const mode of ['chase','cockpit'])assert.ok(html.includes('data-race-camera="'+mode+'"'));
  assert.match(main,/new DynamicChaseCamera\(camera\)/);assert.match(main,/new CockpitPOVCamera\(camera\)/);
  assert.match(css,/\.race-camera-switcher/);
