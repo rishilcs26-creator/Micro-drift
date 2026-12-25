@@ -823,3 +823,12 @@ test('reference gameplay cameras provide chase, low trackside, hood and aerial i
  assert.match(css,/\.race-camera-switcher/);
  assert.match(main,/const chaseDistance=THREE\.MathUtils\.lerp\(10\.5,12\.2,speedRatio\)/);
 });
+
+test('PBR material pipeline provides shared procedural maps for paint, carbon, rubber, metal and track surfaces',async()=>{
+ const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ for(const kind of ['carbon','rubber','brushed','wood','asphalt','paper','paint'])assert.ok(source.includes("'"+kind+"'"),'missing '+kind+' texture family');
+ assert.match(source,/new THREE\.CanvasTexture\(canvas\)/);
+ assert.match(source,/roughnessMap:kind==='paint'\|\|kind==='rubber'\?map:null/);
+ assert.match(source,/clearcoat:\.82/);
+ assert.match(source,/bumpScale:\.045/);
+});
