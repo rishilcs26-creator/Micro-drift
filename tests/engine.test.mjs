@@ -143,8 +143,18 @@ test('adaptive action camera filters drift, boost and orbit changes to prevent c
  assert.match(source,/Math\.exp\(-\.72\*dt\)/);
  assert.match(source,/Math\.exp\(-\.8\*dt\)/);
  assert.match(source,/Math\.exp\(-1\.1\*dt\)/);
- assert.match(source,/70\+action\*2\+boost\*1/);
+ assert.match(source,/67\+action\*1\.5\+boost\*\.8/);
 });
+
+test('driving camera framing uses low road-level chase and restrained cinematic perspectives',async()=>{
+ const [chase,action,cinema]=await Promise.all(['dynamicChaseCamera.js','adaptiveActionCamera.js','adaptiveCinematicCamera.js'].map(n=>readFile(new URL('../src/'+n,import.meta.url),'utf8')));
+ assert.match(chase,/baseDistance:8\.2,baseHeight:3\.25,lookAhead:10\.2/);
+ assert.match(chase,/baseFov:66,maxSpeedFov:72/);
+ assert.match(action,/cruiseDistance:7\.9,actionDistance:7\.65,cruiseHeight:3\.15,actionHeight:3\.05/);
+ assert.match(cinema,/offset:\[0,2\.95,8\.2\],fov:67/);
+ assert.match(cinema,/offset:\[0,6\.4,4\.4\],fov:70/);
+});
+
 test('camera directors use damped movement, low shake and stable cinematic shot hysteresis',async()=>{
   const [cinematic,chase,action,cockpit]=await Promise.all([
     readFile(new URL('../src/adaptiveCinematicCamera.js',import.meta.url),'utf8'),
