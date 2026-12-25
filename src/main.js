@@ -2,8 +2,8 @@ import * as THREE from 'three';
 
 const $ = id => document.getElementById(id);
 const canvas = $('world');
-const state = { started:false, gas:false, steer:0, drift:false, boost:false, speed:0, yaw:0, charge:0, sound:true, lap:1, checkpoint:0, raceTime:0, finished:false };
-let scene, camera, renderer, car, wheels=[], clock, lastTime=0;
+const state = { started:false, gas:false, steer:0, drift:false, boost:false, brake:false, speed:0, yaw:0, charge:0, sound:true, lap:1, checkpoint:0, raceTime:0, finished:false };
+let scene, camera, renderer, car, wheels=[], clock, tiltZero=null, tiltValue=0, motionReady=false, touchStart=null, touchSteer=0;
 const mat = (color, roughness=.7, metalness=0) => new THREE.MeshStandardMaterial({color,roughness,metalness});
 function addBox(parent, w,h,d, material, x,y,z, rx=0, ry=0, rz=0) {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), material);
@@ -79,13 +79,13 @@ function blackWhite(){return mat(0x171512,.8);}
 function updateHud(){
   $('speed').textContent=String(Math.round(Math.abs(state.speed)*7)).padStart(3,'0');
   $('boostFill').style.width=state.charge+'%';
-  $('throttleZone').classList.toggle('pressed',state.gas);
+  const brakeLabel=$('brakeHint');if(brakeLabel)brakeLabel.textContent=state.brake?'BRAKING':'SWIPE DOWN TO BRAKE';
   const debug=$('driveDebug');
   if(debug) debug.textContent='ENGINE '+(state.started?'RUNNING':'OFF')+'  ·  THROTTLE '+(state.gas?'ON':'OFF')+'  ·  MOTION '+state.speed.toFixed(1);
   const race=$('raceStats');if(race)race.textContent='STAGE 01  ·  LAP '+Math.min(state.lap,3)+'/3  ·  '+formatTime(state.raceTime);
-  const hint=$('driveHint');if(hint)hint.textContent=state.boost?'WIND-UP BOOST ACTIVE':state.drift?'DRIFTING · CHARGING BOOST':'STEER HARD TO DRIFT · BOOST AUTO-RELEASE';
+  const hint=$('driveHint');if(hint)hint.textContent=state.boost?'WIND-UP BOOST ACTIVE':state.drift?'DRIFTING · CHARGING BOOST':motionReady?'TILT TO STEER · AUTO DRIVE':'TOUCH-DRAG TO STEER · AUTO DRIVE';
 }
-function startGame(){
+async function startGame(){
   if(!renderer){$('error').textContent='3D ENGINE IS NOT READY — '+($('error').textContent||'Please reload the page.');$('error').classList.remove('hidden');return;}
   state.started=true; $('menu').classList.add('hidden'); $('hud').classList.remove('hidden');
   resetCar(); clock.getDelta(); if(audioContext?.state==='suspended') audioContext.resume().catch(()=>{});
@@ -101,32 +101,33 @@ function bind(){
   $('restartBtn').addEventListener('click',()=>{resetCar();resume();});
   $('stageAgainBtn').addEventListener('click',()=>{state.lap=1;state.checkpoint=0;state.raceTime=0;state.finished=false;$('finishPanel').classList.add('hidden');resetCar();state.started=true;});
   $('soundBtn').addEventListener('click',()=>{state.sound=!state.sound;$('soundBtn').textContent=state.sound?'♫':'×';});
-  const joystick=$('joystick'), knob=$('joyKnob'), throttle=$('throttleZone');
-  let joyPointer=null;
-  const moveJoy=e=>{
-    if(joyPointer!==e.pointerId)return;
-    const r=joystick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
-    const dx=e.clientX-cx,dy=e.clientY-cy,limit=r.width*.34,dist=Math.hypot(dx,dy),scale=dist>limit?limit/dist:1;
-    const x=dx*scale,y=dy*scale;
-    knob.style.transform='translate('+x+'px,'+y+'px)';
-    state.steer=THREE.MathUtils.clamp(x/limit,-1,1);
-    // A firm outward push while moving initiates a controlled drift.
-    state.drift=Math.abs(state.steer)>.58&&Math.abs(state.speed)>3.2;
+  // Motion steering is primary. If sensor access is unavailable, horizontal screen drag is the fallback.
+  addEventListener('deviceorientation',e=>{
+    if(e.gamma===null || e.gamma===undefined)return;
+    if(tiltZero===null)tiltZero=e.gamma;
+    tiltValue=THREE.MathUtils.clamp((e.gamma-tiltZero)/22,-1,1);
+    if(motionReady)state.steer=THREE.MathUtils.clamp(tiltValue+touchSteer,-1,1);
+  },true);
+  canvas.addEventListener('pointerdown',e=>{
+    if(!state.started)return;
+    touchStart={x:e.clientX,y:e.clientY,id:e.pointerId,braking:false};
+    try{canvas.setPointerCapture(e.pointerId);}catch{}
+  });
+  canvas.addEventListener('pointermove',e=>{
+    if(!touchStart || touchStart.id!==e.pointerId)return;
+    const dx=e.clientX-touchStart.x,dy=e.clientY-touchStart.y;
+    if(dy>36){touchStart.braking=true;state.brake=true;}
+    if(!motionReady){touchSteer=THREE.MathUtils.clamp(dx/(innerWidth*.22),-1,1);state.steer=touchSteer;}
+  });
+  const endGesture=e=>{
+    if(!touchStart || (e && touchStart.id!==e.pointerId))return;
+    touchStart=null;state.brake=false;touchSteer=0;
+    if(!motionReady)state.steer=0;
   };
-  const releaseJoy=e=>{
-    if(joyPointer!==e.pointerId)return;
-    joyPointer=null;state.steer=0;state.drift=false;knob.style.transform='translate(0,0)';
-    joystick.classList.remove('active');
-  };
-  joystick.addEventListener('pointerdown',e=>{e.preventDefault();joyPointer=e.pointerId;joystick.classList.add('active');try{joystick.setPointerCapture(e.pointerId);}catch{}moveJoy(e);});
-  joystick.addEventListener('pointermove',moveJoy);
-  ['pointerup','pointercancel','lostpointercapture'].forEach(t=>joystick.addEventListener(t,releaseJoy));
-  throttle.addEventListener('pointerdown',e=>{e.preventDefault();state.gas=true;try{throttle.setPointerCapture(e.pointerId);}catch{}updateHud();});
-  const releaseThrottle=e=>{e.preventDefault();state.gas=false;updateHud();};
-  ['pointerup','pointercancel','lostpointercapture'].forEach(t=>throttle.addEventListener(t,releaseThrottle));
+  ['pointerup','pointercancel','lostpointercapture'].forEach(t=>canvas.addEventListener(t,endGesture));
   addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['arrowup','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(k==='arrowup'||k==='w')state.gas=true;if(k==='arrowleft'||k==='a')state.steer=-1;if(k==='arrowright'||k==='d')state.steer=1;if(k===' '||k==='shift')state.drift=true;if(k==='e')state.boost=true;});
   addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='arrowup'||k==='w')state.gas=false;if(k==='arrowleft'||k==='a'||k==='arrowright'||k==='d')state.steer=0;if(k===' '||k==='shift')state.drift=false;if(k==='e')state.boost=false;});
-  addEventListener('blur',()=>{state.steer=0;state.gas=false;state.drift=state.boost=false;knob.style.transform='translate(0,0)';});
+  addEventListener('blur',()=>{state.steer=0;state.gas=false;state.brake=false;state.drift=state.boost=false;touchStart=null;});
   addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));});
 }
 function frame(){
@@ -134,12 +135,12 @@ function frame(){
   const dt=Math.min(clock.getDelta(),.04);
   if(state.started){
     const steer=state.steer;
-    if(state.gas&&state.charge>=99)state.boost=true;
+    if(state.charge>=99)state.boost=true;
     const acceleration=state.boost&&state.charge>0?20:state.gas?12:0;
     state.speed += acceleration*dt;
     state.speed *= Math.pow((state.gas||state.boost) ? .995 : .91,dt*60);
     state.speed=Math.max(-3,Math.min(state.speed,state.boost?19:13));
-    if(Math.abs(state.speed)>.12) state.yaw += steer*dt*(state.drift?2.5:1.65)*Math.min(1,Math.abs(state.speed)/3)*Math.sign(state.speed);
+    state.drift=Math.abs(steer)>.66&&state.speed>4&&!state.brake;\n    if(state.speed>.12) state.yaw += steer*dt*(state.drift?2.5:1.65)*Math.min(1,state.speed/3);
     car.rotation.y=state.yaw;
     const forward=new THREE.Vector3(Math.sin(state.yaw),0,Math.cos(state.yaw));
     car.position.addScaledVector(forward,state.speed*dt);
@@ -147,7 +148,7 @@ function frame(){
     car.position.x=THREE.MathUtils.clamp(car.position.x,-7.1,7.1);
     car.position.z=THREE.MathUtils.clamp(car.position.z,-8.2,8.2);
     updateRace();
-    if(state.drift&&Math.abs(steer)>0&&Math.abs(state.speed)>2)state.charge=Math.min(100,state.charge+24*dt);
+    if(state.drift&&Math.abs(steer)>0&&state.speed>2)state.charge=Math.min(100,state.charge+24*dt);
     if(state.boost&&state.charge>0){state.charge=Math.max(0,state.charge-38*dt);if(state.charge<=0)state.boost=false;}
     wheels.forEach(w=>w.rotation.x-=state.speed*dt*2.5);
     updateHud();
