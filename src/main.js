@@ -89,9 +89,10 @@ function updateHud(){
 }
 async function startGame(){
   if(!renderer){$('error').textContent='3D ENGINE IS NOT READY — '+($('error').textContent||'Please reload the page.');$('error').classList.remove('hidden');return;}
+  motionReady=false;
   if(steeringMode==='tilt' && typeof DeviceOrientationEvent!=='undefined' && typeof DeviceOrientationEvent.requestPermission==='function') {
-    try { motionReady=(await DeviceOrientationEvent.requestPermission())==='granted'; } catch { motionReady=false; }
-  } else { motionReady=false; }
+    try { await DeviceOrientationEvent.requestPermission(); } catch { motionReady=false; }
+  }
   tiltZero=null; state.started=true;
   $('menu').classList.add('hidden'); $('hud').classList.remove('hidden');
   resetCar(); clock.getDelta();
@@ -156,7 +157,7 @@ function bind(){
   addEventListener('blur',()=>{keys.clear();for(const key of Object.keys(touchHeld))touchHeld[key]=key==='throttle'?0:false;syncInputs();state.steer=0;steeringPointer=null;});
   $('steeringModeBtn').addEventListener('click',async()=>{
     steeringMode=steeringMode==='tilt'?'touch':'tilt';state.steer=0;tiltZero=null;motionReady=false;
-    if(steeringMode==='tilt'&&typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){try{motionReady=(await DeviceOrientationEvent.requestPermission())==='granted';}catch{motionReady=false;}}
+    if(steeringMode==='tilt'&&typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){try{await DeviceOrientationEvent.requestPermission();}catch{motionReady=false;}}
     $('steeringWheel').classList.toggle('hidden',steeringMode==='tilt'&&motionReady);
     if(steeringMode==='touch')$('steeringWheel').classList.remove('hidden');
     $('steeringModeBtn').textContent=steeringMode==='tilt'?'TOUCH WHEEL':'TILT STEER';
