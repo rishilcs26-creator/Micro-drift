@@ -683,3 +683,16 @@ test('recovery returns to the last passed checkpoint without resetting race prog
  assert.match(main,/clearHeldControls\(\);recoverCar\(\)/);
  assert.doesNotMatch(main.slice(main.indexOf("function recoverCar"),main.indexOf("function formatTime")),/state\.lap\s*=|state\.checkpoint\s*=0|state\.raceTime\s*=/);
 });
+
+test('collision feedback reacts only to new impacts and decays without timers',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ const css=await readFile(new URL('../style.css',import.meta.url),'utf8');
+ assert.match(main,/const newImpacts=Math\.max\(0,sim\.collisionCount-lastImpactCount\)/);
+ assert.match(main,/if\(newImpacts>0&&sim\.lastImpact>\.65\)/);
+ assert.match(main,/playImpact\(sim\.lastImpact\)/);
+ assert.match(main,/impactShake\*=Math\.exp\(-10\*dt\)/);
+ assert.match(main,/impactFlash\*=Math\.exp\(-12\*dt\)/);
+ assert.match(main,/desired\.x\+=Math\.sin\(state\.raceTime\*73\)\*impactShake/);
+ assert.match(css,/\.hud::after/);
+ assert.match(css,/var\(--impact-flash,0\)/);
+});
