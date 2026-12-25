@@ -1024,7 +1024,7 @@ function createDriftSparks(){
   const material=new THREE.MeshBasicMaterial({color:0xff8a32,transparent:true,opacity:.92,depthWrite:false,blending:THREE.AdditiveBlending});
   const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),material,sparkCapacity);
   mesh.name='pooled-drift-wheel-sparks';mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  const particles=Array.from({length:sparkCapacity},()=>({life:0,maxLife:.28,x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,length:.12}));
+  const particles=Array.from({length:sparkCapacity},()=>({life:1,maxLife:.28,x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,length:.12}));
   for(let i=0;i<sparkCapacity;i++){sparkTransform.scale.set(0,0,0);sparkTransform.updateMatrix();mesh.setMatrixAt(i,sparkTransform.matrix);}
   mesh.instanceMatrix.needsUpdate=true;scene.add(mesh);driftSparks={mesh,particles,index:0};
 }
@@ -1078,7 +1078,7 @@ emitDriftSmoke.index=0;
 function updateDriftSmoke(dt,sim){
   if(!driftSmoke)return;
   const slip=Math.abs(sim?.slipAngle||0),speed=Math.abs(sim?.speed||0);
-  const active=state.started&&speed>3&&slip>.16&&(!!sim?.drifting||state.handbrake||slip>.28);
+  const active=state.started&&speed>3&&slip>.16&&(!!sim?.drifting||state.handbrake||state.clutchKick||slip>.28);
   if(active){
     smokeClock+=dt;
     const interval=THREE.MathUtils.lerp(.09,.035,THREE.MathUtils.clamp((slip-.16)/.65,0,1));
