@@ -163,7 +163,7 @@ test('gesture input preserves independent pointer capture and boolean-safe keybo
   assert.match(main,/lostpointercapture/);
   assert.doesNotMatch(main,/window\.addEventListener\('pointerup',up/);
   assert.doesNotMatch(main,/window\.addEventListener\('touchend',up/);
-  assert.match(main,/touchHeld\.throttle/);
+  assert.match(main,/leftGesture\.throttle/);
 });
 
 test('dual-zone gesture controls are the default with tilt available only as an optional fallback',async()=>{
@@ -396,7 +396,7 @@ test('left-zone gesture maps upward throttle and downward brake or reverse',asyn
   assert.deepEqual(gestureDriveInput(100,100),{throttle:0,brake:0,reverse:false});
   assert.deepEqual(gestureDriveInput(100,120),{throttle:0,brake:20/70,reverse:false});
   assert.deepEqual(gestureDriveInput(100,160),{throttle:60/70,brake:0,reverse:true});
-  assert.deepEqual(gestureDriveInput(100,130),{throttle:0,brake:30/70,reverse:true});
+  assert.deepEqual(gestureDriveInput(100,125),{throttle:25/70,brake:0,reverse:true});
 });
 test('mobile driving uses left speed gestures and right steering gestures without pedal controls',async()=>{
   const [html,main,css]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../style.css',import.meta.url),'utf8')]);
