@@ -416,11 +416,21 @@ test('mobile cockpit keeps a left-thumb steering control visible with tilt enabl
 });
 
 
-test('Start Engine enters gameplay synchronously before optional motion permission',async()=>{
-  const [main,bot]=await Promise.all([
+test('Start Engine opens map selection, then Start Race enters gameplay synchronously',async()=>{
+  const [main,bot,html]=await Promise.all([
     readFile(new URL('../src/main.js',import.meta.url),'utf8'),
-    readFile(new URL('../src/simBot.js',import.meta.url),'utf8')
+    readFile(new URL('../src/simBot.js',import.meta.url),'utf8'),
+    readFile(new URL('../index.html',import.meta.url),'utf8')
   ]);
+  assert.match(html,/id="welcomePanel"/);
+  assert.match(html,/id="startBtn" class="primary">START ENGINE/);
+  assert.match(html,/id="mapSelectionPanel" class="hidden"/);
+  assert.match(html,/id="startRaceBtn" class="primary">START RACE/);
+  assert.match(main,/function showMapSelection\(\)/);
+  assert.match(main,/\$\('welcomePanel'\)\.classList\.add\('hidden'\)/);
+  assert.match(main,/\$\('mapSelectionPanel'\)\.classList\.remove\('hidden'\)/);
+  assert.match(main,/\$\('startBtn'\)\.addEventListener\('click',showMapSelection\)/);
+  assert.match(main,/\$\('startRaceBtn'\)\.addEventListener\('click',startGame\)/);
   assert.match(main,/function startGame\(\)/);
   assert.doesNotMatch(main,/async function startGame\(\)/);
   const start=main.slice(main.indexOf('function startGame()'),main.indexOf('function togglePause()'));
@@ -428,6 +438,7 @@ test('Start Engine enters gameplay synchronously before optional motion permissi
   assert.ok(start.indexOf('state.started=true')<start.indexOf('DeviceOrientationEvent.requestPermission'));
   assert.match(start,/menu'\)\.classList\.add\('hidden'\)/);
   assert.match(start,/hud'\)\.classList\.remove\('hidden'\)/);
+  assert.match(bot,/ui_mapFlow/);
   assert.match(bot,/ui_startFlow/);
   assert.match(bot,/START_FLOW_BLOCKED/);
 });
