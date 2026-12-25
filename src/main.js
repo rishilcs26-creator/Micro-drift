@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { MacroDriftEngine } from './engine.js?v=drive-core-9';
 import { createRivalPilot } from './rivalAI.js?v=rival-2';
-import { createSimBot } from './simBot.js?v=simbot-9';
+import { createSimBot } from './simBot.js?v=simbot-10';
 import { pedalThrottle } from './inputControls.js?v=analog-throttle-1';
 
 const $ = id => document.getElementById(id);
@@ -226,7 +226,7 @@ function bind(){
   const keys=new Set();
   const touchHeld={throttle:0,brake:false,handbrake:false,boostRequested:false,reverse:false};
   const syncInputs=()=>{
-    state.throttle=Math.max(touchHeld.throttle,touchHeld.reverse?.65:0,keys.has('arrowup')||keys.has('w')?1:0);
+    state.throttle=Math.max(touchHeld.throttle,touchHeld.reverse?.85:0,keys.has('arrowup')||keys.has('w')?1:0);
     state.brake=Boolean(touchHeld.brake||keys.has('arrowdown')||keys.has('s'));
     state.reverse=Boolean(touchHeld.reverse||keys.has('r'));
     state.handbrake=Boolean(touchHeld.handbrake||keys.has(' ')||keys.has('shift'));
@@ -255,6 +255,10 @@ function bind(){
     el.addEventListener('pointerup',up);
     el.addEventListener('pointercancel',up);
     el.addEventListener('lostpointercapture',up);
+    // Also observe releases at window level: when pointer capture is unavailable
+    // (or lost during a second touch), the release may occur outside this button.
+    addEventListener('pointerup',up);
+    addEventListener('pointercancel',up);
     addEventListener('blur',()=>up());
   };
   const accelerator=$('accelerator');let throttlePointer=null;
