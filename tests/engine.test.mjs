@@ -1609,7 +1609,7 @@ test('open world and racing are separate selectable persisted game modes',async(
 
 test('free-drive HUD does not show lap or checkpoint progress',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- assert.match(main,/\$\('raceLap'\)\.textContent=activeGameMode==='openWorld'\?'FREE DRIVE'/);
+ assert.match(main,/if\(lap\)lap\.textContent=activeGameMode==='openWorld'\?'FREE DRIVE'/);
  assert.match(main,/checkpoint\)checkpoint\.textContent=activeGameMode==='openWorld'\?'—'/);
  assert.match(main,/activeGameMode==='openWorld'\?MAPS\[activeMapId\]\.name\.toUpperCase\(\)\+'  ·  OPEN WORLD/);
 });
