@@ -681,7 +681,7 @@ test('manual recovery projects the live car position onto the nearest route segm
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(main,/function recoverCar\(\)/);
  
- assert.match(main,/placeCarAt\(x,z,Math\.atan2\(dx,dz\)\)/);
+ assert.match(main,/placeCarAt\(pose\.x,pose\.z,pose\.yaw\)/);
  assert.match(main,/clearHeldControls\(\);recoverCar\(\)/);
  assert.doesNotMatch(main.slice(main.indexOf("function recoverCar"),main.indexOf("function formatTime")),/state\.lap\s*=|state\.checkpoint\s*=0|state\.raceTime\s*=/);
 });
