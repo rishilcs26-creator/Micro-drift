@@ -416,7 +416,16 @@ function makeCar(vehicleId=selectedVehicleId) {
     if(vehicleId==='outlaw')metalMesh(wheel,new THREE.TorusGeometry(.265,.018,6,28),mat(0xe4e0d2,.8),0,0,0,0,0,Math.PI/2);
     wheels.push({mesh:wheel,front:z>0});
   }
-  group.userData.vehicleId=vehicleId;group.userData.chassisRoot=chassisRoot;
+  const exhaustFlames=[];
+  for(const x of [-.36,.36]){
+    const flameMaterial=new THREE.MeshBasicMaterial({color:0xff8a32,transparent:true,opacity:.88,blending:THREE.AdditiveBlending,depthWrite:false});
+    const flame=new THREE.Mesh(new THREE.ConeGeometry(.072,.34,9),flameMaterial);
+    flame.rotation.x=-Math.PI/2;flame.position.set(x,.37,-1.22);flame.visible=false;flame.name='boost-exhaust-flame';chassisRoot.add(flame);
+    const core=new THREE.Mesh(new THREE.ConeGeometry(.034,.22,8),new THREE.MeshBasicMaterial({color:0xffe6a0,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}));
+    core.rotation.x=-Math.PI/2;core.position.set(x,.37,-1.3);core.visible=false;core.name='exhaust-flame-core';chassisRoot.add(core);
+    exhaustFlames.push({flame,core,phase:Math.random()*Math.PI*2});
+  }
+  group.userData.vehicleId=vehicleId;group.userData.chassisRoot=chassisRoot;group.userData.exhaustFlames=exhaustFlames;
   return group;
 }
 function createRivalCar(){
@@ -1065,6 +1074,36 @@ function updateDriftSmoke(dt,sim){
   driftSmoke.geometry.attributes.position.needsUpdate=true;
   driftSmoke.geometry.attributes.color.needsUpdate=true;
 }
+let exhaustShiftPulse=0,lastExhaustGear=state.gear,exhaustFxClock=0;
+function playGearShiftPop(){
+  if(!state.sound)return;
+  try{
+    audioContext??=new(window.AudioContext||window.webkitAudioContext)();
+    if(audioContext.state==='suspended')audioContext.resume().catch(()=>{});
+    const now=audioContext.currentTime,osc=audioContext.createOscillator(),gain=audioContext.createGain();
+    osc.type='square';osc.frequency.setValueAtTime(210,now);osc.frequency.exponentialRampToValueAtTime(520,now+.025);
+    osc.frequency.exponentialRampToValueAtTime(125,now+.105);
+    gain.gain.setValueAtTime(.018,now);gain.gain.exponentialRampToValueAtTime(.001,now+.12);
+    osc.connect(gain);gain.connect(audioContext.destination);osc.start(now);osc.stop(now+.13);
+  }catch{}
+}
+function updateExhaustEffects(dt,sim){
+  if(state.gear!==lastExhaustGear&&state.started&&Math.abs(sim?.speed||0)>1){
+    exhaustShiftPulse=.16;playGearShiftPop();lastExhaustGear=state.gear;
+  }
+  exhaustShiftPulse=Math.max(0,exhaustShiftPulse-dt);exhaustFxClock+=dt;
+  const active=state.started&&(state.boostActive||exhaustShiftPulse>0);
+  const flames=car?.userData?.exhaustFlames||[];
+  flames.forEach(({flame,core,phase})=>{
+    flame.visible=active;core.visible=active;
+    if(active){
+      const boost=state.boostActive?1:.45,pulse=.78+.22*Math.sin(exhaustFxClock*42+phase);
+      const intensity=boost*pulse+(exhaustShiftPulse>0?.35:0);
+      flame.scale.setScalar(intensity);core.scale.setScalar(intensity*.82);
+      flame.material.opacity=state.boostActive?.82:.48;core.material.opacity=state.boostActive?.92:.55;
+    }
+  });
+}
 let impactShake=0,impactFlash=0,lastImpactCount=0;
 function playImpact(intensity){
   if(!state.sound)return;
@@ -1321,6 +1360,7 @@ function frame(){
     state.charge=sim.boostCharge;
     state.drift=sim.drifting;
     state.boostActive=sim.boostActive;
+    updateExhaustEffects(dt,sim);
     if(sim.boostCharge<=0&&!sim.boostActive){state.boostRequested=false;$('boostBtn')?.classList.remove('engaged');}
     state.collisionCount=sim.collisionCount;
     state.impactSpeed=sim.impactSpeed;

@@ -1173,3 +1173,14 @@ test('driving feedback includes RPM-linked synthesized engine audio and slip-tri
  assert.ok(main.includes('updateDriftSmoke(dt,sim)'));
  assert.ok(main.includes('startEngineAudio();'));
 });
+
+test('boost and gear changes produce paired exhaust flame visuals and shift-pop feedback',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.ok(main.includes("flame.name='boost-exhaust-flame'"));
+ assert.ok(main.includes("core.name='exhaust-flame-core'"));
+ assert.ok(main.includes('group.userData.exhaustFlames=exhaustFlames'));
+ assert.ok(main.includes('function playGearShiftPop()'));
+ assert.ok(main.includes('function updateExhaustEffects(dt,sim)'));
+ assert.ok(main.includes('state.boostActive||exhaustShiftPulse>0'));
+ assert.ok(main.includes('updateExhaustEffects(dt,sim)'));
+});
