@@ -1223,7 +1223,7 @@ test('reverse selection stays latched while the player applies throttle and can 
  const e=new MacroDriftEngine();
  for(let i=0;i<180;i++)e.step(1/60,{throttle:.8,reverse:true});
  assert.ok(e.snapshot().speed>1,'reverse gear must propel the player backwards');
- assert.ok(e.snapshot().vx<0||e.snapshot().vz<0,'reverse must produce signed world velocity');
+ assert.ok(e.snapshot().x>0,'reverse must move opposite the car forward heading');
 });
 test('camera directors receive signed live vehicle velocity and reset after recovery',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');

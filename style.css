@@ -260,7 +260,7 @@ body.cinematic-mode::before,body.cinematic-mode::after{content:'';position:fixed
 
 /* Dual-zone gesture driving: transparent input, no virtual joystick or pedal takeover. */
 .gear-mode-btn{position:absolute;z-index:18;left:50%;top:112px;transform:translateX(-50%);padding:7px 12px;border:1px solid #d5b57b88;border-radius:18px;background:#141516d9;color:#f0d19a;font:8px var(--mono);letter-spacing:.1em;pointer-events:auto;touch-action:manipulation}
-.gear-mode-btn:not(.active){border-color:#ffffff66;color:#eee}
+.gear-mode-btn:not(.active){border-color:#ffffff66;color:#eee}.reverse-control{position:absolute;z-index:18;left:calc(50% + 58px);top:112px;padding:7px 12px;border:1px solid #c77b6388;border-radius:18px;background:#141516d9;color:#f0d19a;font:8px var(--mono);letter-spacing:.1em;touch-action:manipulation}.reverse-control.engaged{background:#7e3029;color:#fff;border-color:#f0a08a}@media(orientation:landscape) and (max-height:500px){.reverse-control{top:86px;padding:6px 10px}}
 #hud.gesture-driving{pointer-events:auto;touch-action:none}
 #hud.gesture-driving .drive-controls,#hud.gesture-driving .steering-wheel,#hud.gesture-driving .motion-instructions{display:none!important}
 #hud.gesture-driving .macro-telemetry,#hud.gesture-driving .macro-drift-callout{pointer-events:none}
