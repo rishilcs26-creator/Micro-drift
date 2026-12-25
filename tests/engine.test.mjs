@@ -1539,11 +1539,11 @@ test('track surface wear is deterministic, stays on the road and remains visual-
 
 test('map landmark boxes are filtered out of the driving corridor and track reflectors are instanced',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- assert.match(main,/function sceneryOverlapsDriveLine\(x,z,w,d\)/);
- assert.match(main,/if\(sceneryPlacement&&parent===scene&&sceneryOverlapsDriveLine\(x,z,w,d\)\)return/);
- assert.match(main,/mesh\.name='track-edge-reflectors'/);
- assert.doesNotMatch(main,/new THREE\.Mesh\(new THREE\.BoxGeometry\(\.16,\.035,\.22\),reflectorMat\)/);
- assert.match(main,/sceneryPlacement=false/);
+ assert.ok(main.includes('function sceneryOverlapsDriveLine(x,z,w,d)'));
+ assert.ok(main.includes('if(sceneryPlacement&&parent===scene&&sceneryOverlapsDriveLine(x,z,w,d))return;'));
+ assert.ok(main.includes("mesh.name='track-edge-reflectors'"));
+ assert.ok(!main.includes('new THREE.Mesh(new THREE.BoxGeometry(.16,.035,.22),reflectorMat)'));
+ assert.ok(main.includes('sceneryPlacement=false'));
 });
 
 test('driving HUD hides nonessential telemetry while preserving core player controls',async()=>{
