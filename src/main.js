@@ -147,7 +147,7 @@ function buildWorld() {
   boxBatches.clear();wheels.length=0;rivalDrivers.length=0;dynamicDominoes=[];windupKey=null;
   const map=MAPS[activeMapId],trackData=buildTrackGeometry(map);
   scene=new THREE.Scene();scene.background=new THREE.Color(map.surface);scene.fog=new THREE.Fog(map.fog,110,210);
-  camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,320);
+  camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,320);
   if(!renderer)renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -248,7 +248,7 @@ function buildWorld() {
   }
   if(activeMapId==='domino'||activeMapId==='scholar')buildDominoChain();
   car=makeCar();car.position.set(START_POS.x,.08,START_POS.z);car.rotation.y=startYaw;scene.add(car);
-  camera.position.set(START_POS.x,12,START_POS.z+18);camera.lookAt(START_POS.x,0,START_POS.z);
+  camera.position.set(START_POS.x,5.4,START_POS.z+10.5);camera.lookAt(START_POS.x,.55,START_POS.z+5.5);
   flushBoxBatches();
   const rivalCar=createRivalCar();scene.add(rivalCar);
   const rivalEngine=new MacroDriftEngine();rivalEngine.reset({x:START_POS.x+1.05,z:START_POS.z,yaw:startYaw});
@@ -553,12 +553,25 @@ function frame(){
     drawTrackMap();
     simBot.afterStep(sim);
   }
-  const offset=new THREE.Vector3(0,10,-18).applyAxisAngle(new THREE.Vector3(0,1,0),state.yaw);
+  // Full-scale chase perspective: keep the car visually substantial and the road readable.
+  // The miniature props remain environmental scale cues, not the driver's camera scale.
+  const speedRatio=THREE.MathUtils.clamp(Math.abs(state.speed)/18.5,0,1);
+  const chaseDistance=THREE.MathUtils.lerp(10.5,12.2,speedRatio);
+  const chaseHeight=THREE.MathUtils.lerp(5.4,6.1,speedRatio);
+  const offset=new THREE.Vector3(0,chaseHeight,-chaseDistance).applyAxisAngle(new THREE.Vector3(0,1,0),state.yaw);
   const desired=car.position.clone().add(offset);
   desired.x+=Math.sin(state.raceTime*73)*impactShake;
   desired.y+=Math.cos(state.raceTime*61)*impactShake*.55;
   camera.position.lerp(desired,1-Math.pow(.001,dt));
-  camera.lookAt(car.position.x+Math.sin(state.yaw)*3,car.position.y+.45,car.position.z+Math.cos(state.yaw)*3);
+  const lookAhead=THREE.MathUtils.lerp(5.5,7.2,speedRatio);
+  const target=new THREE.Vector3(
+    car.position.x+Math.sin(state.yaw)*lookAhead,
+    car.position.y+.58,
+    car.position.z+Math.cos(state.yaw)*lookAhead
+  );
+  camera.lookAt(target);
+  const targetFov=THREE.MathUtils.lerp(68,74,speedRatio);
+  if(Math.abs(camera.fov-targetFov)>.08){camera.fov=THREE.MathUtils.damp(camera.fov,targetFov,3.2,dt);camera.updateProjectionMatrix();}
   if(windupKey)windupKey.rotation.z+=state.boostActive?dt*9:dt*1.2;
   renderer.render(scene,camera);
 }
