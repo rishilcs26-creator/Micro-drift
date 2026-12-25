@@ -13,7 +13,7 @@ const $ = id => document.getElementById(id);
 const capturePointer=(element,pointerId)=>{try{if(element?.isConnected&&element.setPointerCapture)element.setPointerCapture(pointerId);return true;}catch{return false;}};
 const canvas = $('world');
 const state = { started:false, steer:0, throttle:0, drift:false, handbrake:false, boostRequested:false, boostActive:false, brake:false, reverse:false, speed:0, yaw:0, rpm:1050, gear:1, charge:0, collisionCount:0, impactSpeed:0, sound:true, lap:1, checkpoint:0, raceTime:0, finished:false };
-let scene, camera, renderer, car, wheels=[], windupKey, clock, chaseDirector, cockpitDirector, latestSim=null, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode='tilt', steeringPointer=null;
+let scene, camera, renderer, car, wheels=[], windupKey, clock, chaseDirector, cockpitDirector, latestSim=null, cameraOccluders=[], cameraLookSide=0, cameraLookBack=false, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode='tilt', steeringPointer=null;
 const modSystem=new ApexModSystem('timeAttack');
 let activeBuild=modSystem.defaultBuild(),modResult=modSystem.validateAndOptimise(activeBuild);
 engine=new MacroDriftEngine(modSystem.getEngineConfig(modResult));
@@ -513,6 +513,7 @@ function buildWorld() {
   car=makeCar(selectedVehicleId);car.position.set(START_POS.x,.08,START_POS.z);car.rotation.y=startYaw;scene.add(car);
   camera.position.set(START_POS.x,5.4,START_POS.z+10.5);camera.lookAt(START_POS.x,.55,START_POS.z+5.5);chaseDirector=new DynamicChaseCamera(camera);cockpitDirector=new CockpitPOVCamera(camera);
   flushBoxBatches();
+  cameraOccluders=[];scene.updateMatrixWorld(true);scene.traverse(object=>{if(!object.isMesh||!object.visible||!object.geometry)return;object.geometry.computeBoundingSphere?.();const sphere=object.geometry.boundingSphere;if(!sphere)return;const center=sphere.center.clone().applyMatrix4(object.matrixWorld);if(center.y>.22&&sphere.radius<38)cameraOccluders.push(object);});
   const rivalCar=createRivalCar();scene.add(rivalCar);
   const rivalEngine=new MacroDriftEngine();rivalEngine.reset({x:START_POS.x+1.05,z:START_POS.z,yaw:startYaw});
   const rivalRoute=map.route.map(p=>({x:p[0],z:p[1]}));
@@ -794,6 +795,7 @@ function bind(){
   }
   document.querySelectorAll('[data-map]').forEach(button=>button.addEventListener('click',()=>selectMap(button.dataset.map)));
   document.querySelectorAll('[data-race-camera]').forEach(button=>button.addEventListener('click',()=>setRaceCameraMode(button.dataset.raceCamera)));
+  for(const [id,side,back] of [['lookLeftBtn',-1,false],['lookRightBtn',1,false],['lookBackBtn',0,true]]){const el=$(id);let pointer=null;const release=e=>{if(pointer===null||(e&&e.pointerId!==pointer))return;pointer=null;if(back)cameraLookBack=false;else if(cameraLookSide===side)cameraLookSide=0;el.classList.remove('engaged');};el.addEventListener('pointerdown',e=>{e.preventDefault();if(pointer!==null)return;pointer=e.pointerId;capturePointer(el,e.pointerId);if(back)cameraLookBack=true;else cameraLookSide=side;el.classList.add('engaged');});['pointerup','pointercancel','lostpointercapture'].forEach(type=>el.addEventListener(type,release));addEventListener('pointerup',release);addEventListener('pointercancel',release);heldPointerReleases.push(()=>release());}
   $('pauseBtn').addEventListener('click',togglePause);
   $('resumeBtn').addEventListener('click',resume);
   $('restartBtn').addEventListener('click',()=>{clearHeldControls();resetRaceProgress();$('finishPanel').classList.add('hidden');resetCar();resume();window.dispatchEvent(new CustomEvent('macrodrift:restart'));});
@@ -803,7 +805,7 @@ function bind(){
   const keys=new Set();
   const touchHeld={throttle:0,brake:false,handbrake:false,boostRequested:false,reverse:false};
   const heldPointerReleases=[];
-  function clearHeldControls(){keys.clear();for(const release of heldPointerReleases)release();for(const key of Object.keys(touchHeld))touchHeld[key]=key==='throttle'?0:false;state.steer=0;steeringPointer=null;syncInputs();}
+  function clearHeldControls(){cameraLookSide=0;cameraLookBack=false;keys.clear();for(const release of heldPointerReleases)release();for(const key of Object.keys(touchHeld))touchHeld[key]=key==='throttle'?0:false;state.steer=0;steeringPointer=null;syncInputs();}
   const syncInputs=()=>{
     state.throttle=Math.max(touchHeld.throttle,touchHeld.reverse?.85:0,keys.has('arrowup')||keys.has('w')?1:0);
     state.brake=Boolean(touchHeld.brake||keys.has('arrowdown')||keys.has('s'));
@@ -855,10 +857,11 @@ function bind(){
     const k=e.key.toLowerCase();
     if(k==='escape'&&!state.finished){if(state.started)togglePause();else if(!$('menu').classList.contains('hidden'))return;else resume();return;}
     if(k==='f1'||k==='f2'){e.preventDefault();setRaceCameraMode(k==='f1'?'chase':'cockpit');return;}
+    if(k==='z'||k==='x'||k==='c'){if(k==='z')cameraLookSide=-1;else if(k==='x')cameraLookSide=1;else cameraLookBack=true;return;}
     if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();
     keys.add(k);syncInputs();
   });
-  addEventListener('keyup',e=>{keys.delete(e.key.toLowerCase());syncInputs();});
+  addEventListener('keyup',e=>{const k=e.key.toLowerCase();keys.delete(k);if(k==='z'&&cameraLookSide<0||k==='x'&&cameraLookSide>0)cameraLookSide=0;if(k==='c')cameraLookBack=false;syncInputs();});
   addEventListener('blur',()=>{keys.clear();for(const key of Object.keys(touchHeld))touchHeld[key]=key==='throttle'?0:false;syncInputs();state.steer=0;steeringPointer=null;});
   $('steeringModeBtn').addEventListener('click',async()=>{
     steeringMode=steeringMode==='tilt'?'touch':'tilt';state.steer=0;tiltZero=null;motionReady=false;
@@ -976,7 +979,7 @@ function frame(){
     simBot.afterStep(sim);
     }
   }
-  if(!$('garageStudio').classList.contains('hidden')){const offsets={hero:new THREE.Vector3(-3.6,2.2,3.9),rear:new THREE.Vector3(3.4,1.8,-3.8),engine:new THREE.Vector3(-.15,1.45,2.25),dyno:new THREE.Vector3(0,4.8,1.2),top:new THREE.Vector3(0,7.5,.01)};camera.position.lerp(car.position.clone().add(offsets[garageView]||offsets.hero),1-Math.pow(.001,dt));camera.lookAt(car.position.x,.48,car.position.z);if(camera.fov!==48){camera.fov=48;camera.updateProjectionMatrix()}syncGarageStats()}else{const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,state.yaw+Math.PI,0));const velocity=new THREE.Vector3(Math.sin(state.yaw)*state.speed,latestSim?.verticalVelocity||0,Math.cos(state.yaw)*state.speed);const cs={position:car.position,quaternion:q,velocity,speed:Math.abs(state.speed),steerInput:state.steer,accelInput:state.brake?-1:state.throttle,slipAngle:latestSim?.slipAngle||0,isAirborne:!!latestSim?.airborne,boostActive:state.boostActive,surfaceType:surfaceAt(engine.x,engine.z),rpmRatio:THREE.MathUtils.clamp(state.rpm/8000,0,1),lookSide:0,lookBack:false,obstacles:[]};if(raceCameraMode==='cockpit')cockpitDirector.update(dt,cs);else chaseDirector.update(dt,cs);if(windupKey)windupKey.rotation.z+=state.boostActive?dt*9:dt*1.2}
+  if(!$('garageStudio').classList.contains('hidden')){const offsets={hero:new THREE.Vector3(-3.6,2.2,3.9),rear:new THREE.Vector3(3.4,1.8,-3.8),engine:new THREE.Vector3(-.15,1.45,2.25),dyno:new THREE.Vector3(0,4.8,1.2),top:new THREE.Vector3(0,7.5,.01)};camera.position.lerp(car.position.clone().add(offsets[garageView]||offsets.hero),1-Math.pow(.001,dt));camera.lookAt(car.position.x,.48,car.position.z);if(camera.fov!==48){camera.fov=48;camera.updateProjectionMatrix()}syncGarageStats()}else{const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,state.yaw+Math.PI,0));const velocity=new THREE.Vector3(Math.sin(state.yaw)*state.speed,latestSim?.verticalVelocity||0,Math.cos(state.yaw)*state.speed);const cs={position:car.position,quaternion:q,velocity,speed:Math.abs(state.speed),steerInput:state.steer,accelInput:state.brake?-1:state.throttle,slipAngle:latestSim?.slipAngle||0,isAirborne:!!latestSim?.airborne,boostActive:state.boostActive,surfaceType:surfaceAt(engine.x,engine.z),rpmRatio:THREE.MathUtils.clamp(state.rpm/8000,0,1),lookSide:cameraLookSide,lookBack:cameraLookBack,obstacles:cameraOccluders};if(raceCameraMode==='cockpit')cockpitDirector.update(dt,cs);else chaseDirector.update(dt,cs);if(windupKey)windupKey.rotation.z+=state.boostActive?dt*9:dt*1.2}
   renderer.render(scene,camera);
 }
 async function init(){
