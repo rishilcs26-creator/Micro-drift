@@ -380,6 +380,10 @@ function makeCar(vehicleId=selectedVehicleId) {
     rotorVents.name='drilled-brake-rotor-vents';rotorVents.instanceMatrix.needsUpdate=true;wheel.add(rotorVents);
 
     const wheelMetal=new THREE.MeshPhysicalMaterial({color:spec.wheel,roughness:.26,metalness:.9,clearcoat:.48,clearcoatRoughness:.2});
+    // A stepped polished rim lip frames the spokes and gives the wheel face
+    // a machined edge; it follows the existing steering/spin pivot.
+    const rimLip=new THREE.Mesh(new THREE.TorusGeometry(.198,.009,6,40),wheelMetal);
+    rimLip.rotation.y=Math.PI/2;rimLip.position.x=outerSide*.132;rimLip.name='machined-rim-lip';wheel.add(rimLip);
     if(wheelStyle==='turbofan'){
       const hub=metalMesh(wheel,new THREE.CylinderGeometry(.14,.14,.22,24),wheelMetal,0,0,0,0,0,Math.PI/2);
       for(let i=0;i<12;i++){const blade=metalMesh(wheel,new THREE.BoxGeometry(.035,.12,.12),wheelMetal,0,0,0);blade.position.set(0,Math.cos(i*Math.PI/6)*.105,Math.sin(i*Math.PI/6)*.105);blade.rotation.x=i*Math.PI/6;}

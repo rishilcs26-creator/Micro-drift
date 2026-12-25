@@ -1132,3 +1132,12 @@ test('vehicle wheels include instanced moulded tread, six lug nuts and drilled r
  assert.match(main,/drilled-brake-rotor-vents/);
  assert.match(main,/wheels\.push\(\{mesh:wheel,front:z>0\}\)/);
 });
+
+test('all four player-car wheels carry a machined rim lip on the live wheel pivot',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/new THREE\.TorusGeometry\(\.198,\.009,6,40\),wheelMetal\)/);
+ assert.match(main,/rimLip\.rotation\.y=Math\.PI\/2/);
+ assert.match(main,/rimLip\.position\.x=outerSide\*\.132/);
+ assert.match(main,/rimLip\.name='machined-rim-lip';wheel\.add\(rimLip\)/);
+ assert.match(main,/wheels\.push\(\{mesh:wheel,front:z>0\}\)/);
+});
