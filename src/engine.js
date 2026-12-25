@@ -7,7 +7,7 @@ const expDamp=(value,rate,dt)=>value*Math.exp(-rate*dt);
 
 export const ENGINE_CONFIG=Object.freeze({
   mass:1.15, wheelRadius:.28, wheelbase:1.35, maxSteerAngle:.48,
-  collisionRadius:.68, wallRestitution:.16, collisionFriction:.86,
+  collisionRadius:.68, wallRestitution:.38, collisionFriction:.94,
   suspensionTravel:.16, suspensionSpringRate:42, suspensionDamping:5.2,
   tireCorneringStiffness:5.5, tireLoadSensitivity:.12,
   surfaces:Object.freeze({rubber:1.08, asphalt:1, paper:.72, wood:.84, metal:.58, varnished:.66, notebook:.76, eraser:1.18, sandpaper:1.22, blueprint:.58, file:1.08, oak:.78, cloth:.82, honey:.34, floorboard:.86, cardboard:.78, plastic:.72, trainwood:1.02}),
@@ -34,7 +34,7 @@ export class MacroDriftEngine {
     this.boostCharge=0; this.boostActive=false; this.engineLoad=0;
     this.wheelRpm=0; this.clutchSlip=1; this.shiftTimer=0; this.lastShift=0;
     this.engineTemperature=0; this.distance=0;
-    this.collisionCount=0; this.impactSpeed=0; this.lastImpact=0; this.surface='rubber';
+    this.collisionCount=0; this.impactSpeed=0; this.lastImpact=0; this.damage=0; this.surface='rubber';
     // Wheel order: rear-left, front-left, rear-right, front-right.
     this.suspension=this.#makeSuspension(); this.bodyPitch=0; this.bodyRoll=0;
     return this.snapshot();
@@ -117,7 +117,7 @@ export class MacroDriftEngine {
     const boostFactor=this.boostActive?c.boostTorqueMultiplier:1;
     const wheelForce=torque*activeRatio*c.finalDrive*c.drivetrainEfficiency*boostFactor/c.wheelRadius;
     const driveDirection=this.reverse?-1:1;
-    const driveForce=wheelForce*this.throttle*driveDirection;
+    const driveForce=wheelForce*this.throttle*driveDirection*(1-this.damage*.1);
     const launchAssist=this.throttle>0&&Math.abs(longitudinal)<2.2?2.2*this.throttle*driveDirection:0;
     const drag=c.aeroDrag*longitudinal*Math.abs(longitudinal);
     const rolling=longitudinal===0?0:Math.sign(longitudinal)*c.rollingResistance;
@@ -159,12 +159,15 @@ export class MacroDriftEngine {
       const radius=c.collisionRadius;
       const resolve=(nx,nz,depth)=>{
         if(!(depth>0))return;
-        this.x+=nx*depth;this.z+=nz*depth;
+        // A small clearance prevents persistent overlap from repeatedly pinning the chassis.
+        const separation=depth+.025;
+        this.x+=nx*separation;this.z+=nz*separation;
         const into=this.vx*nx+this.vz*nz;
         if(into<0){
           const impact=-into;
           this.impactSpeed=Math.max(this.impactSpeed,impact);
           this.collisionCount++;
+          this.damage=clamp(this.damage+Math.min(.08,impact*.012),0,.45);
           const normalX=nx*into,normalZ=nz*into;
           const tangentX=this.vx-normalX,tangentZ=this.vz-normalZ;
           this.vx=tangentX*c.collisionFriction-normalX*c.wallRestitution;
@@ -247,7 +250,7 @@ export class MacroDriftEngine {
       boostActive:this.boostActive,engineLoad:this.engineLoad,
       wheelRpm:this.wheelRpm,clutchSlip:this.clutchSlip,engineTemperature:this.engineTemperature,
       distance:this.distance,lastShift:this.lastShift,
-      collisionCount:this.collisionCount,impactSpeed:this.impactSpeed,lastImpact:this.lastImpact,
+      collisionCount:this.collisionCount,impactSpeed:this.impactSpeed,lastImpact:this.lastImpact,damage:this.damage,
       bodyPitch:this.bodyPitch,bodyRoll:this.bodyRoll,
       surface:this.surface,tireGrip:(this.config.surfaces[this.surface]??this.config.surfaces.rubber)*(this.drifting?this.config.driftGrip:this.config.maxLateralGrip),
       suspension:this.suspension.map(w=>Object.freeze({travel:w.travel,velocity:w.velocity,load:w.load,front:w.front,right:w.right}))
