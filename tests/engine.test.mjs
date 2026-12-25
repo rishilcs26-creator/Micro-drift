@@ -848,7 +848,7 @@ test('gesture HUD keeps required compatibility IDs inert while hiding old pedal 
  const [html,css,main]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../style.css',import.meta.url),'utf8'),readFile(new URL('../src/main.js',import.meta.url),'utf8')]);
  assert.match(html,/id="accelerator" class="gesture-compat-hitbox"[^>]*inert/);
  assert.match(html,/id="brakePedal" class="gesture-compat-hitbox"[^>]*inert/);
- assert.doesNotMatch(html,/id="reverseBtn"/);
+ assert.match(html,/id="reverseBtn"/);
  assert.ok(css.includes('#hud.gesture-driving .drive-controls{display:none!important'));
  assert.ok(main.includes('gestureDriveInput(p.startY,e.clientY,34)'));
  assert.ok(main.includes("reverseButton?.addEventListener('click'"));
