@@ -71,7 +71,7 @@ function makeCar(vehicleId=selectedVehicleId) {
   const aero=new THREE.Group();aero.name='aero';chassisRoot.add(aero);
   const engineBay=new THREE.Group();engineBay.name='engineBay';chassisRoot.add(engineBay);
   const exhausts=new THREE.Group();exhausts.name='exhausts';chassisRoot.add(exhausts);
-  const brass=mat(0xb58b4d,.28,.82),carbon=new THREE.MeshStandardMaterial({color:0x17191b,roughness:.28,metalness:.58}),rubber=mat(spec.tire,.9,.02);
+  const brass=mat(0xb58b4d,.28,.82),carbon=new THREE.MeshStandardMaterial({color:0x17191b,roughness:.28,metalness:.58}),rubber=mat(spec.tire,activeBuild.tires==='slick'?.68:activeBuild.tires==='semiSlick'?.78:.9,.02);
   const paint=new THREE.MeshStandardMaterial({color:spec.body,roughness:spec.roughness,metalness:spec.metalness,clearcoat:.55,clearcoatRoughness:spec.style==='six-spoke'?.18:.42});
   const trim=mat(spec.accent,.42,.58),roof=mat(spec.roof,.5,.38),titanium=mat(0x625f60,.3,.88),copper=mat(0xb56c43,.26,.94),glass=mat(0x18252b,.2,.32);
   // Shared chassis proportions and wheel pivots keep every shell compatible with the same physics rig.
@@ -120,6 +120,15 @@ function makeCar(vehicleId=selectedVehicleId) {
     for(let i=0;i<7;i++)addBox(engineBay,.06,.24,.08,carbon,-.36+i*.12,.56,1.12);
     metalMesh(exhausts,new THREE.CylinderGeometry(.09,.12,.5,12),titanium,.46,.38,-1.05,Math.PI/2,0,Math.PI/2);
   }
+  if(activeBuild.exhaust!=='oem'){
+    const count=activeBuild.exhaust==='quad'?4:activeBuild.exhaust==='sideExit'?2:1;
+    for(let i=0;i<count;i++){
+      const x=count===4?-.42+(i%2)*.84:(i-(count-1)/2)*.42;
+      const z=activeBuild.exhaust==='sideExit'?.12:-1.12;
+      const tipMat=activeBuild.exhaust==='titanium'?titanium:activeBuild.exhaust==='sideExit'?copper:brass;
+      metalMesh(exhausts,new THREE.CylinderGeometry(.055,.075,.2,12),tipMat,x,.36,z,Math.PI/2,0,Math.PI/2);
+    }
+  }
   // Fitment and aero parts are generated from the validated garage build.
   const fit=activeBuild||{};
   const archScale=fit.bodyKit==='widebody'?1.085:fit.bodyKit==='overfender'?1.045:1;
@@ -141,22 +150,29 @@ function makeCar(vehicleId=selectedVehicleId) {
     addBox(aero,wingWidth,.07,.2,carbon,0,fit.rearWing==='gt'?1.16:1.02,-1.08);
     for(const x of [-.48,.48])addBox(aero,.07,.34,.08,carbon,x,.84,-1.03);
   }
+  if(fit.finish==='carbon')addBox(bodywork,.72,.035,.68,carbon,0,.68,.48);
+  if(fit.rollCage!=='off'){
+    const cageMat=mat(0x777a78,.38,.82);
+    for(const x of [-.34,.34])for(const z of [-.48,.28])addBox(bodywork,.035,.48,.035,cageMat,x,.99,z,0,0,(z<0?-.08:.08));
+    addBox(bodywork,.72,.035,.035,cageMat,0,1.22,-.1);
+    if(fit.rollCage==='full')addBox(bodywork,.035,.48,.035,cageMat,0,.99,-.48);
+  }
   const rideBaseline=modSystem.defaultBuild(vehicleId).rideHeight;
   chassisRoot.position.y+=(rideBaseline-(fit.rideHeight??rideBaseline))*.003;
   // A shared wind-up brass key keeps the existing animation hook stable on every body.
   const keyRig=new THREE.Group();keyRig.name='windupKey';chassisRoot.add(keyRig);
   metalMesh(keyRig,new THREE.CylinderGeometry(.045,.045,.48,12),brass,0,.86,-1.05,Math.PI/2);
   const key=new THREE.Mesh(new THREE.TorusGeometry(.19,.035,8,20),brass);key.position.set(0,.86,-1.31);keyRig.add(key);windupKey=keyRig;
-  for(const x of [-.66,.66])for(const z of [-.68,.68]){
+  const wheelStyle=fit.wheels==='turbofan'?'turbofan':fit.wheels==='deepDish'?'mesh':fit.wheels==='sixSpoke'?'six-spoke':'alloy';\n  for(const x of [-.66,.66])for(const z of [-.68,.68]){
     const wheel=new THREE.Group();wheel.name=(z>0?'front':'rear')+(x<0?'Left':'Right')+'WheelPivot';wheel.position.set(x,.31,z);chassisRoot.add(wheel);
     const tire=new THREE.Mesh(new THREE.CylinderGeometry(vehicleId==='outlaw'?.31:.28,vehicleId==='outlaw'?.31:.28,.2,28),rubber);tire.rotation.z=Math.PI/2;tire.castShadow=true;wheel.add(tire);
     const wheelMetal=mat(spec.wheel,.32,.82);
-    if(spec.style==='turbofan'){
+    if(wheelStyle==='turbofan'){
       const hub=metalMesh(wheel,new THREE.CylinderGeometry(.14,.14,.22,24),wheelMetal,0,0,0,0,0,Math.PI/2);
       for(let i=0;i<12;i++){const blade=metalMesh(wheel,new THREE.BoxGeometry(.035,.12,.12),wheelMetal,0,0,0);blade.position.set(0,Math.cos(i*Math.PI/6)*.105,Math.sin(i*Math.PI/6)*.105);blade.rotation.x=i*Math.PI/6;}
     }else{
       metalMesh(wheel,new THREE.CylinderGeometry(.13,.13,.22,20),wheelMetal,0,0,0,0,0,Math.PI/2);
-      const spokes=spec.style==='six-spoke'?6:spec.style==='mesh'?16:5;
+      const spokes=wheelStyle==='six-spoke'?6:wheelStyle==='mesh'?16:5;
       for(let i=0;i<spokes;i++){
         const spoke=metalMesh(wheel,new THREE.BoxGeometry(.035,.2,.045),wheelMetal,0,0,0);
         spoke.position.set(0,Math.cos(i*Math.PI*2/spokes)*.105,Math.sin(i*Math.PI*2/spokes)*.105);
