@@ -42,7 +42,7 @@ export class MacroDriftEngine {
     return c.peakTorque*rise*taper;
   }
 
-  setInputs({throttle=1,brake=0,steer=0,handbrake=false,boost=false}={}) {
+  setInputs({throttle=0,brake=0,steer=0,handbrake=false,boost=false}={}) {
     this.throttle=clamp(finite(throttle),0,1);
     this.brake=clamp(finite(brake),0,1);
     this.steer=clamp(finite(steer),-1,1);
@@ -90,7 +90,7 @@ export class MacroDriftEngine {
     this.rpm+= (targetRpm-this.rpm)*(1-Math.exp(-rpmResponse*dt));
     this.rpm=clamp(this.rpm,c.idleRpm,c.redlineRpm);
     const torque=this.torqueAt(this.rpm);
-    const boostAllowed=(this.boostRequested||this.boostCharge>=99)&&this.boostCharge>0;
+    const boostAllowed=this.boostRequested&&this.boostCharge>0;
     this.boostActive=boostAllowed&&this.brake<.1;
     const boostFactor=this.boostActive?c.boostTorqueMultiplier:1;
     const wheelForce=torque*activeRatio*c.finalDrive*c.drivetrainEfficiency*boostFactor/c.wheelRadius;
@@ -113,7 +113,7 @@ export class MacroDriftEngine {
     const lateralDemand=Math.abs(yawRate*longitudinal);
     const grip=this.handbrake?c.driftGrip:c.maxLateralGrip;
     const availableGrip=grip*9.81;
-    this.drifting=this.handbrake||(Math.abs(this.steer)>.64&&speedBeforeTurn>4&&lateralDemand>availableGrip*.55);
+    this.drifting=this.handbrake&&speedBeforeTurn>1.2;
     const effectiveGrip=this.drifting?c.driftGrip:c.maxLateralGrip;
     const lateralDamping=this.drifting?1.45:7.5;
     lateral=expDamp(lateral,lateralDamping,dt);
