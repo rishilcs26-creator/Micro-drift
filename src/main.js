@@ -376,6 +376,26 @@ function bind(){
   document.addEventListener('visibilitychange',()=>{if(document.hidden)clearHeldControls();});
   addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));});
 }
+function drawTrackMap(){
+  const canvas=$('trackMap');if(!canvas||!scene)return;
+  const ctx=canvas.getContext('2d');if(!ctx)return;
+  const size=240;if(canvas.width!==size||canvas.height!==size){canvas.width=size;canvas.height=size;}
+  ctx.clearRect(0,0,size,size);ctx.fillStyle='rgba(15,14,12,.78)';ctx.fillRect(0,0,size,size);
+  const map=MAPS[activeMapId],extent=66,margin=18,scale=(size-margin*2)/(extent*2);
+  const point=(x,z)=>({x:size/2+x*scale,y:size/2+z*scale});
+  ctx.strokeStyle='rgba(245,224,190,.13)';ctx.lineWidth=1;
+  for(let i=1;i<4;i++){const p=margin+i*(size-margin*2)/4;ctx.beginPath();ctx.moveTo(p,margin);ctx.lineTo(p,size-margin);ctx.moveTo(margin,p);ctx.lineTo(size-margin,p);ctx.stroke();}
+  ctx.beginPath();map.route.forEach((p,i)=>{const q=point(p[0],p[1]);if(i===0)ctx.moveTo(q.x,q.y);else ctx.lineTo(q.x,q.y);});ctx.closePath();
+  ctx.strokeStyle='rgba(226,207,174,.28)';ctx.lineWidth=map.laneWidth*scale+5;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();
+  ctx.strokeStyle='#d8bd8e';ctx.lineWidth=2;ctx.stroke();
+  const start=point(map.route[0][0],map.route[0][1]);ctx.fillStyle='#e6ad59';ctx.beginPath();ctx.arc(start.x,start.y,4,0,Math.PI*2);ctx.fill();
+  const checkpoint=routeCheckpoints[state.checkpoint];if(checkpoint){const p=point(checkpoint.x,checkpoint.z);ctx.strokeStyle='#f5df9c';ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y,5,0,Math.PI*2);ctx.stroke();}
+  for(const rival of rivalDrivers){const p=point(rival.engine.x,rival.engine.z);ctx.fillStyle='#75b8db';ctx.beginPath();ctx.arc(p.x,p.y,4,0,Math.PI*2);ctx.fill();}
+  const player=point(engine.x,engine.z);ctx.save();ctx.translate(player.x,player.y);ctx.rotate(-engine.yaw);
+  ctx.fillStyle='#ef5942';ctx.strokeStyle='#fff0d9';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(0,-8);ctx.lineTo(5,6);ctx.lineTo(0,3);ctx.lineTo(-5,6);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+  ctx.fillStyle='rgba(245,232,211,.78)';ctx.font='9px monospace';ctx.fillText('TRACK RADAR',9,13);
+}
+
 function surfaceAt(x,z){const map=MAPS[activeMapId];const zone=map.specialZones?.find(item=>Math.hypot(x-item.x,z-item.z)<=item.radius);return zone?.surface||(isOnTrack(x,z,map)?'asphalt':map.offroad||'paper');}
 function frame(){
   requestAnimationFrame(frame);
@@ -426,6 +446,7 @@ function frame(){
       entry.mesh.position.y=.31+(engine.config.suspensionTravel*.42-suspension.travel);
     });
     updateHud();
+    drawTrackMap();
     simBot.afterStep(sim);
   }
   const offset=new THREE.Vector3(0,10,-18).applyAxisAngle(new THREE.Vector3(0,1,0),state.yaw);
