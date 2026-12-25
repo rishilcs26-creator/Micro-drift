@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { MacroDriftEngine } from './engine.js?v=drive-core-8';
 import { createRivalPilot } from './rivalAI.js?v=rival-2';
 import { createSimBot } from './simBot.js?v=simbot-2';
+import { pedalThrottle } from './inputControls.js?v=analog-throttle-1';
 
 const $ = id => document.getElementById(id);
 const canvas = $('world');
@@ -200,8 +201,7 @@ async function startGame(){
   $('menu').classList.add('hidden'); $('hud').classList.remove('hidden');
   resetCar(); clock.getDelta();
   if(audioContext?.state==='suspended') audioContext.resume().catch(()=>{});
-  $('steeringWheel').classList.toggle('hidden',steeringMode==='tilt'&&motionReady);
-  if(steeringMode==='tilt'&&!motionReady){$('steeringWheel').classList.remove('hidden');}
+  $('steeringWheel').classList.remove('hidden');
   $('motionStatus').textContent=steeringMode==='tilt'?(motionReady?'TILT STEERING READY':'TILT UNAVAILABLE · TOUCH WHEEL ENABLED'):'TOUCH WHEEL ACTIVE';
 }
 function togglePause(){state.started=false;state.throttle=0;state.brake=false;state.reverse=false;state.handbrake=false;state.boostRequested=false;$('pausePanel').classList.remove('hidden');}
@@ -219,7 +219,7 @@ function bind(){
   const keys=new Set();
   const touchHeld={throttle:0,brake:false,handbrake:false,boostRequested:false,reverse:false};
   const syncInputs=()=>{
-    state.throttle=(touchHeld.throttle||keys.has('arrowup')||keys.has('w'))?1:0;
+    state.throttle=Math.max(touchHeld.throttle,keys.has('arrowup')||keys.has('w')?1:0);
     state.brake=Boolean(touchHeld.brake||keys.has('arrowdown')||keys.has('s'));
     state.reverse=Boolean(touchHeld.reverse||keys.has('r'));
     state.handbrake=Boolean(touchHeld.handbrake||keys.has(' ')||keys.has('shift'));
@@ -235,8 +235,7 @@ function bind(){
     motionReady=true;
     if(steeringMode==='tilt'){
       if(tiltZero===null)tiltZero=tilt;
-      state.steer=THREE.MathUtils.clamp((tilt-tiltZero)/22,-1,1);
-      $('steeringWheel').classList.add('hidden');
+      if(steeringPointer===null)state.steer=THREE.MathUtils.clamp((tilt-tiltZero)/22,-1,1);
       $('motionStatus').textContent='TILT STEERING ACTIVE';
     }
   },true);
@@ -251,7 +250,13 @@ function bind(){
     el.addEventListener('lostpointercapture',up);
     addEventListener('blur',()=>up());
   };
-  hold('accelerator','throttle',1,0);hold('brakePedal','brake',true,false);hold('reverseBtn','reverse',true,false);hold('handbrakeBtn','handbrake',true,false);hold('boostBtn','boostRequested',true,false);
+  const accelerator=$('accelerator');let throttlePointer=null;
+  const setPedalThrottle=e=>{const rect=accelerator.getBoundingClientRect();touchHeld.throttle=pedalThrottle(e.clientY,rect);syncInputs();accelerator.style.setProperty('--throttle',Math.round(touchHeld.throttle*100)+'%');};
+  accelerator.addEventListener('pointerdown',e=>{e.preventDefault();if(throttlePointer!==null)return;throttlePointer=e.pointerId;accelerator.setPointerCapture(e.pointerId);setPedalThrottle(e);accelerator.classList.add('engaged');});
+  accelerator.addEventListener('pointermove',e=>{if(e.pointerId===throttlePointer)setPedalThrottle(e);});
+  const releaseThrottle=e=>{if(throttlePointer===null||(e&&e.pointerId!==throttlePointer))return;throttlePointer=null;touchHeld.throttle=0;syncInputs();accelerator.style.setProperty('--throttle','0%');accelerator.classList.remove('engaged');};
+  ['pointerup','pointercancel','lostpointercapture'].forEach(t=>accelerator.addEventListener(t,releaseThrottle));addEventListener('blur',()=>releaseThrottle());
+  hold('brakePedal','brake',true,false);hold('reverseBtn','reverse',true,false);hold('handbrakeBtn','handbrake',true,false);hold('boostBtn','boostRequested',true,false);
   addEventListener('keydown',e=>{
     const k=e.key.toLowerCase();
     if(k==='escape'&&!state.finished){if(state.started)togglePause();else if(!$('menu').classList.contains('hidden'))return;else resume();return;}
@@ -263,8 +268,7 @@ function bind(){
   $('steeringModeBtn').addEventListener('click',async()=>{
     steeringMode=steeringMode==='tilt'?'touch':'tilt';state.steer=0;tiltZero=null;motionReady=false;
     if(steeringMode==='tilt'&&typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){try{await DeviceOrientationEvent.requestPermission();}catch{motionReady=false;}}
-    $('steeringWheel').classList.toggle('hidden',steeringMode==='tilt'&&motionReady);
-    if(steeringMode==='touch')$('steeringWheel').classList.remove('hidden');
+    $('steeringWheel').classList.remove('hidden');
     $('steeringModeBtn').textContent=steeringMode==='tilt'?'TOUCH WHEEL':'TILT STEER';
     $('motionStatus').textContent=steeringMode==='tilt'?'WAITING FOR GYROSCOPE · TOUCH WHEEL AVAILABLE':'TOUCH WHEEL ACTIVE';
   });
