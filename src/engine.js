@@ -29,7 +29,7 @@ export class MacroDriftEngine {
   reset({x=0,z=5.2,yaw=-Math.PI/2}={}) {
     this.x=finite(x); this.z=finite(z); this.yaw=finite(yaw);
     this.vx=0; this.vz=0; this.speed=0; this.rpm=this.config.idleRpm;
-    this.gear=1; this.throttle=0; this.brake=0; this.steer=0; this.reverse=false;
+    this.gear=1; this.throttle=0; this.brake=0; this.steer=0; this.reverse=false; this.reverse=false;
     this.lateralSpeed=0; this.slipAngle=0; this.drifting=false;
     this.boostCharge=0; this.boostActive=false; this.engineLoad=0;
     this.wheelRpm=0; this.clutchSlip=1; this.shiftTimer=0; this.lastShift=0;
@@ -62,6 +62,7 @@ export class MacroDriftEngine {
     this.brake=clamp(finite(brake),0,1);
     this.steer=clamp(finite(steer),-1,1);
     this.handbrake=Boolean(handbrake);
+    this.reverse=Boolean(reverse);
     this.boostRequested=Boolean(boost);
   }
 
@@ -96,7 +97,8 @@ export class MacroDriftEngine {
     const wheelRpm=Math.abs(longitudinal)/c.wheelRadius*60/(2*Math.PI);
     let ratio=c.gearRatios[this.gear-1]||c.gearRatios[0];
     let coupledRpm=wheelRpm*ratio*c.finalDrive;
-    if(longitudinal<.5&&this.gear>1){this.gear=1;this.shiftTimer=.1;this.lastShift=-1;}
+    if(this.reverse){this.gear=1;this.lastShift=0;}
+    else if(longitudinal<.5&&this.gear>1){this.gear=1;this.shiftTimer=.1;this.lastShift=-1;}
     else if(this.shiftTimer===0){
       if(coupledRpm>c.upshiftRpm&&this.gear<c.gearRatios.length){this.gear++;this.shiftTimer=.18;this.lastShift=1;}
       else if(coupledRpm<c.downshiftRpm&&this.gear>1){this.gear--;this.shiftTimer=.2;this.lastShift=-1;}
@@ -114,8 +116,9 @@ export class MacroDriftEngine {
     this.boostActive=boostAllowed&&this.brake<.1;
     const boostFactor=this.boostActive?c.boostTorqueMultiplier:1;
     const wheelForce=torque*activeRatio*c.finalDrive*c.drivetrainEfficiency*boostFactor/c.wheelRadius;
-    const driveForce=wheelForce*this.throttle;
-    const launchAssist=this.throttle>0&&longitudinal<2.2?2.2*this.throttle:0;
+    const driveDirection=this.reverse?-1:1;
+    const driveForce=wheelForce*this.throttle*driveDirection;
+    const launchAssist=this.throttle>0&&Math.abs(longitudinal)<2.2?2.2*this.throttle*driveDirection:0;
     const drag=c.aeroDrag*longitudinal*Math.abs(longitudinal);
     const rolling=longitudinal===0?0:Math.sign(longitudinal)*c.rollingResistance;
     const braking=Math.min(Math.abs(longitudinal)/Math.max(dt,.0001),c.brakeForce*this.brake);
@@ -123,7 +126,8 @@ export class MacroDriftEngine {
     if(this.brake>0)acceleration-=Math.sign(longitudinal)*braking/c.mass;
     const longitudinalAcceleration=acceleration;
     longitudinal+=acceleration*dt;
-    if(longitudinal<0)longitudinal=0;
+    if(this.reverse)longitudinal=Math.max(longitudinal,-4.5);
+    else longitudinal=Math.max(0,longitudinal);
     longitudinal=Math.min(longitudinal,c.maxSpeed);
     this.drifting=this.handbrake&&speedBeforeTurn>1.2;
     // 2C: load-sensitive tyre forces. Each tyre contributes grip according to
