@@ -601,7 +601,8 @@ test('three selectable maps have unique routes, themes and valid closed-track ge
     assert.equal(isOnTrack(65,65,map),false,'far tabletop corner must not be treated as track');
     for(const item of [...geometry.roads,...geometry.rails])for(const value of Object.values(item))assert.ok(Number.isFinite(value));
   }
-  assert.equal(signatures.size,7,'each map must have a different route');\n  for(const map of Object.values(MAPS)){const extent=Math.max(...map.route.flatMap(p=>p.map(Math.abs)));assert.ok(extent>=38,'every world should have a genuinely large footprint');assert.ok(typeof map.offroad==='string');\n    for(const zone of map.specialZones||[])assert.ok(['varnished','notebook','eraser','sandpaper','blueprint','file','oak','cloth','honey','floorboard','cardboard','plastic','trainwood'].includes(zone.surface));}
+  assert.equal(signatures.size,11,'each map must have a different route');
+  for(const map of Object.values(MAPS)){const extent=Math.max(...map.route.flatMap(p=>p.map(Math.abs)));assert.ok(extent>=38,'every world should have a genuinely large footprint');assert.ok(typeof map.offroad==='string');\n    for(const zone of map.specialZones||[])assert.ok(['varnished','notebook','eraser','sandpaper','blueprint','file','oak','cloth','honey','floorboard','cardboard','plastic','trainwood'].includes(zone.surface));}
 });
 test('map selection rebuilds world, route checkpoints, surface grip and race identity',async()=>{
   const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
@@ -611,7 +612,7 @@ test('map selection rebuilds world, route checkpoints, surface grip and race ide
   assert.match(main,/buildWorld\(\);resetCar\(\)/);
   assert.match(main,/routeCheckpoints=map\.route\.slice\(1\)/);
   assert.match(main,/TRACK_COLLIDERS=trackData\.colliders/);
-  assert.match(main,/isOnTrack\(x,z,MAPS\[activeMapId\]\)/);
+  assert.match(main,/isOnTrack\(x,z,map\)/);
   assert.match(main,/routeCheckpoints\.length/);
   for(const id of ['desk','pencil','domino','watch','painter','vinyl','carpenter','scholar','mechanic','breakfast','attic'])assert.match(html,new RegExp('data-map="'+id+'"'));
   assert.match(html,/id="selectedMapName"/);
