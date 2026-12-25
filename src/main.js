@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { MacroDriftEngine } from './engine.js?v=drive-core-8';
-import { createRivalPilot } from './rivalAI.js?v=rival-1';
+import { createRivalPilot } from './rivalAI.js?v=rival-2';
 import { createSimBot } from './simBot.js?v=simbot-2';
 
 const $ = id => document.getElementById(id);
@@ -284,7 +284,7 @@ function frame(){
   const dt=Math.min(clock.getDelta(),.05);
   if(state.started){
     for(const rival of rivalDrivers){
-      const rivalState=rival.pilot.step(rival.engine,dt);
+      const rivalState=rival.pilot.step(rival.engine,dt,{traffic:[engine.snapshot()]});
       rival.car.position.set(rivalState.x,.08,rivalState.z);
       rival.car.rotation.set(rivalState.bodyPitch,rivalState.yaw,rivalState.bodyRoll);
       for(const wheel of rival.car.userData.wheels){
