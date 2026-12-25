@@ -129,7 +129,7 @@ test('cockpit camera uses an analytically damped spring stable under long frames
  assert.match(cockpit,/nextError=\(error\+j\*dt\)\*decay/);
  assert.match(cockpit,/this\.velocity\[a\]=\(this\.velocity\[a\]-omega\*j\*dt\)\*decay/);
  assert.match(cockpit,/if\(clamped!==this\.offset\[a\]\)this\.velocity\[a\]=0/);
- assert.match(chase,/wanted<this\.arm\?12:4\.5/);
+ assert.match(chase,/THREE\.MathUtils\.damp\(this\.arm,wanted,8,dt\)/);
 });
 test('adaptive action camera locks world-up and removes drift-induced camera roll',async()=>{
  const source=await readFile(new URL('../src/adaptiveActionCamera.js',import.meta.url),'utf8');
@@ -1462,5 +1462,5 @@ test('dual-thumb controls include a left drive joystick with simultaneous right 
 
 test('camera directors reduce unwanted movement, roll, shake and automatic cuts',async()=>{
  const [action,chase,cinema]=await Promise.all(['adaptiveActionCamera.js','dynamicChaseCamera.js','adaptiveCinematicCamera.js'].map(n=>readFile(new URL('../src/'+n,import.meta.url),'utf8')));
- assert.match(action,/this\.roll=0/);assert.doesNotMatch(action,/Math\.sin\(this\.time\*26\)/);assert.match(chase,/Math\.exp\(-6\.2\*dt\)/);assert.match(chase,/Math\.exp\(-7\.5\*dt\)/);assert.match(action,/Math\.exp\(-5\.8\*dt\)/);assert.match(action,/Math\.exp\(-7\.2\*dt\)/);assert.match(cinema,/cutInterval:18/);assert.match(cinema,/transitionRate:1\.2/);assert.doesNotMatch(cinema,/Math\.sin\(this\.time\*28\)/);
+ assert.match(action,/this\.roll=0/);assert.doesNotMatch(action,/Math\.sin\(this\.time\*26\)/);assert.match(chase,/this\.pos\.copy\(this\.ideal\)/);assert.match(chase,/Math\.exp\(-7\.5\*dt\)/);assert.match(action,/this\.camera\.position\.copy\(this\.desired\)/);assert.match(action,/Math\.exp\(-7\.2\*dt\)/);assert.match(cinema,/cutInterval:18/);assert.match(cinema,/transitionRate:1\.2/);assert.doesNotMatch(cinema,/Math\.sin\(this\.time\*28\)/);
 });
