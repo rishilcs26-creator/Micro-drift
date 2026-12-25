@@ -351,6 +351,33 @@ function makeCar(vehicleId=selectedVehicleId) {
     const brakeCaliper=new THREE.Mesh(new THREE.BoxGeometry(.075,.16,.12),caliper);brakeCaliper.position.set(x<0?-.13:.13,.12,.035);brakeCaliper.castShadow=true;wheel.add(brakeCaliper);
     // Raised sidewall ring and five moulded tread blocks add visible tyre depth.
     const sidewall=new THREE.Mesh(new THREE.TorusGeometry(vehicleId==='outlaw'?.255:.23,.012,5,32),rubber);sidewall.rotation.y=Math.PI/2;sidewall.position.x=x<0?-.108:.108;wheel.add(sidewall);
+    // One instanced tread batch per wheel: raised diagonal blocks catch studio
+    // highlights without creating dozens of separate draw calls.
+    const treadBlocks=new THREE.InstancedMesh(new THREE.BoxGeometry(.112,.018,.038),rubber,32);
+    const treadPose=new THREE.Object3D();
+    for(let tread=0;tread<32;tread++){
+      const angle=tread*Math.PI*2/32;
+      treadPose.position.set(0,Math.cos(angle)*(vehicleId==='outlaw'?.321:.291),Math.sin(angle)*(vehicleId==='outlaw'?.321:.291));
+      treadPose.rotation.set(angle,0,0);treadPose.updateMatrix();treadBlocks.setMatrixAt(tread,treadPose.matrix);
+    }
+    treadBlocks.name='moulded-tyre-tread';treadBlocks.instanceMatrix.needsUpdate=true;wheel.add(treadBlocks);
+    const outerSide=x<0?-1:1;
+    // Six small hex fasteners and drilled rotor vents are instanced on the
+    // outboard face, keeping brake detail crisp but inexpensive.
+    const lugNuts=new THREE.InstancedMesh(new THREE.CylinderGeometry(.012,.012,.012,6),brass,6);
+    for(let lug=0;lug<6;lug++){
+      const angle=lug*Math.PI/3;
+      treadPose.position.set(outerSide*.116,Math.cos(angle)*.072,Math.sin(angle)*.072);
+      treadPose.rotation.set(0,0,outerSide*Math.PI/2);treadPose.updateMatrix();lugNuts.setMatrixAt(lug,treadPose.matrix);
+    }
+    lugNuts.name='six-wheel-lug-nuts';lugNuts.instanceMatrix.needsUpdate=true;wheel.add(lugNuts);
+    const rotorVents=new THREE.InstancedMesh(new THREE.CylinderGeometry(.009,.009,.006,8),rubberTrim,10);
+    for(let vent=0;vent<10;vent++){
+      const angle=vent*Math.PI/5;
+      treadPose.position.set(outerSide*.126,Math.cos(angle)*.16,Math.sin(angle)*.16);
+      treadPose.rotation.set(0,0,outerSide*Math.PI/2);treadPose.updateMatrix();rotorVents.setMatrixAt(vent,treadPose.matrix);
+    }
+    rotorVents.name='drilled-brake-rotor-vents';rotorVents.instanceMatrix.needsUpdate=true;wheel.add(rotorVents);
 
     const wheelMetal=new THREE.MeshPhysicalMaterial({color:spec.wheel,roughness:.26,metalness:.9,clearcoat:.48,clearcoatRoughness:.2});
     if(wheelStyle==='turbofan'){

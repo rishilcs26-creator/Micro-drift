@@ -1121,3 +1121,14 @@ test('four garage cars use distinct automotive clearcoat, satin and metallic fin
  assert.match(main,/new THREE\.MeshPhysicalMaterial\(\{color:spec\.wheel/);
  assert.match(main,/const wheel=new THREE\.Group\(\);wheel\.name=/);
 });
+
+test('vehicle wheels include instanced moulded tread, six lug nuts and drilled rotor vents',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/new THREE\.InstancedMesh\(new THREE\.BoxGeometry\(\.112,\.018,\.038\),rubber,32\)/);
+ assert.match(main,/new THREE\.InstancedMesh\(new THREE\.CylinderGeometry\(\.012,\.012,\.012,6\),brass,6\)/);
+ assert.match(main,/new THREE\.InstancedMesh\(new THREE\.CylinderGeometry\(\.009,\.009,\.006,8\),rubberTrim,10\)/);
+ assert.match(main,/moulded-tyre-tread/);
+ assert.match(main,/six-wheel-lug-nuts/);
+ assert.match(main,/drilled-brake-rotor-vents/);
+ assert.match(main,/wheels\.push\(\{mesh:wheel,front:z>0\}\)/);
+});
