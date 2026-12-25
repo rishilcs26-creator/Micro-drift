@@ -153,12 +153,12 @@ test('camera directors use damped movement, low shake and stable cinematic shot 
     readFile(new URL('../src/adaptiveActionCamera.js',import.meta.url),'utf8'),
     readFile(new URL('../src/cockpitPOVCamera.js',import.meta.url),'utf8')
   ]);
-  assert.match(cinematic,/cutInterval:7\.5/);
+  assert.match(cinematic,/cutInterval:18/);
   assert.match(cinematic,/best\.weight>current\.weight\+\.8/);
   assert.match(cinematic,/lookBack\?-1:1/);
-  assert.match(chase,/Math\.exp\(-6\.5\*dt\)/);
-  assert.match(action,/Math\.exp\(-4\.8\*dt\)/);
-  assert.match(cockpit,/amp=sf\[0\]\*\.32/);
+  assert.match(chase,/Math\.exp\(-2\.1\*dt\)/);
+  assert.match(action,/Math\.exp\(-1\.9\*dt\)/);
+  assert.match(cockpit,/amp=sf\[0\]\*\.08/);
   for(const source of [cinematic,chase,action])assert.doesNotMatch(source,/\*\.1\*trauma|\*\.12\*trauma|\*\.14\*trauma/);
 });
 test('steering alone never triggers a drift',()=>{const e=new MacroDriftEngine();for(let i=0;i<300;i++)e.step(1/60,{throttle:1,steer:1});assert.equal(e.snapshot().drifting,false);});
@@ -578,7 +578,7 @@ test('gesture cancellation clears only the matching left or right input pointer'
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(main,/addEventListener\('pointercancel',releaseGesture\)/);
  assert.match(main,/gesturePointers\.delete\(e\.pointerId\)/);
- assert.match(main,/if\(pointer\.side==='left'\)\{leftGesture=\{throttle:0,brake:0,reverse:false\}/);
+ assert.match(main,/if\(pointer\.side==='left'\)\{leftGesture=\{throttle:0,brake:0,reverse:false,drift:0\}/);
  assert.match(main,/if\(!e\|\|e\.pointerId===undefined\|\|!gesturePointers\.has\(e\.pointerId\)\)return/);
 });
 test('QA launcher only inserts before a node owned by its topbar',async()=>{
