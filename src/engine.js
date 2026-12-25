@@ -10,7 +10,7 @@ export const ENGINE_CONFIG=Object.freeze({
   finalDrive:3.7, drivetrainEfficiency:.82,
   gearRatios:Object.freeze([3.1,2.05,1.48,1.12,.88]),
   idleRpm:1050, redlineRpm:6800, upshiftRpm:6250, downshiftRpm:2050,
-  peakTorque:.28, rollingResistance:.42, aeroDrag:.018,
+  peakTorque:.42, rollingResistance:.42, aeroDrag:.018,
   brakeForce:27, maxLateralGrip:1.28, driftGrip:.62,
   boostTorqueMultiplier:1.65, boostDurationDrain:28,
   boostChargeRate:19, maxSpeed:18.5
@@ -95,10 +95,13 @@ export class MacroDriftEngine {
     const boostFactor=this.boostActive?c.boostTorqueMultiplier:1;
     const wheelForce=torque*activeRatio*c.finalDrive*c.drivetrainEfficiency*boostFactor/c.wheelRadius;
     const driveForce=wheelForce*this.throttle;
+    // Keep the miniature drivetrain responsive from a standstill; a tiny toy
+    // motor should overcome rolling resistance immediately when the pedal is held.
+    const launchAssist=this.throttle>0&&longitudinal<2.2?2.2*this.throttle:0;
     const drag=c.aeroDrag*longitudinal*Math.abs(longitudinal);
     const rolling=longitudinal===0?0:Math.sign(longitudinal)*c.rollingResistance;
     const braking=Math.min(Math.abs(longitudinal)/Math.max(dt,.0001),c.brakeForce*this.brake);
-    let acceleration=(driveForce-drag-rolling)/c.mass;
+    let acceleration=(driveForce+launchAssist-drag-rolling)/c.mass;
     if(this.brake>0)acceleration-=Math.sign(longitudinal)*braking/c.mass;
     longitudinal+=acceleration*dt;
     if(longitudinal<0)longitudinal=0;
