@@ -12,17 +12,23 @@ import { DynamicChaseCamera } from './dynamicChaseCamera.js?v=chase-1';
 import { CockpitPOVCamera } from './cockpitPOVCamera.js?v=cockpit-1';
 import { AdaptiveCinematicCamera } from './adaptiveCinematicCamera.js?v=cinema-1';
 import { AdaptiveActionCamera } from './adaptiveActionCamera.js?v=action-1';
+import { loadPlayerPreferences, savePlayerPreferences } from './playerPreferences.js?v=player-prefs-1';
 
 const $ = id => document.getElementById(id);
+const playerPreferences=loadPlayerPreferences();
 const capturePointer=(element,pointerId)=>{try{if(element?.isConnected&&element.setPointerCapture)element.setPointerCapture(pointerId);return true;}catch{return false;}};
 const canvas = $('world');
-const state = { started:false, steer:0, throttle:0, drift:false, handbrake:false, boostRequested:false, boostActive:false, brake:false, reverse:false, neutral:false, autoSequential:true, manualGear:1, launchControl:false, clutchKick:false, speed:0, yaw:0, rpm:1050, gear:1, charge:0, collisionCount:0, impactSpeed:0, sound:true, lap:1, checkpoint:0, raceTime:0, finished:false };
-let scene, camera, renderer, car, wheels=[], windupKey, clock, chaseDirector, cockpitDirector, cinematicDirector, actionDirector, latestSim=null, cameraOccluders=[], cameraLookSide=0, cameraLookBack=false, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode='touch', steeringPointer=null, steeringSensitivity=.78;
-const modSystem=new ApexModSystem('timeAttack');
+const state = { started:false, steer:0, throttle:0, drift:false, handbrake:false, boostRequested:false, boostActive:false, brake:false, reverse:false, neutral:false, autoSequential:true, manualGear:1, launchControl:false, clutchKick:false, speed:0, yaw:0, rpm:1050, gear:1, charge:0, collisionCount:0, impactSpeed:0, sound:playerPreferences.sound, lap:1, checkpoint:0, raceTime:0, finished:false };
+let scene, camera, renderer, car, wheels=[], windupKey, clock, chaseDirector, cockpitDirector, cinematicDirector, actionDirector, latestSim=null, cameraOccluders=[], cameraLookSide=0, cameraLookBack=false, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode=playerPreferences.steeringMode, steeringPointer=null, steeringSensitivity=playerPreferences.steeringSensitivity;
+let selectedVehicleId=playerPreferences.vehicle;
+let activeMapId=playerPreferences.map;
+let raceCameraMode=playerPreferences.camera;
+const persistPreferences=patch=>savePlayerPreferences(patch);
+const modSystem=new ApexModSystem(selectedVehicleId);
 let activeBuild=modSystem.defaultBuild(),modResult=modSystem.validateAndOptimise(activeBuild);
 engine=new MacroDriftEngine(modSystem.getEngineConfig(modResult));
 let raceCountdown=0,raceGoTimer=0,routeProgressIndex=0,menuReturnToRace=false;
-let activeMapId='desk', START_POS=new THREE.Vector3(), routeCheckpoints=[], TRACK_COLLIDERS={segments:[],circles:[]}, startYaw=-Math.PI/2;
+let START_POS=new THREE.Vector3(), routeCheckpoints=[], TRACK_COLLIDERS={segments:[],circles:[]}, startYaw=-Math.PI/2;
 const rivalDrivers=[];
 let dynamicDominoes=[];
 let skidMarkMesh=null,skidMarkIndex=0,skidMarkClock=0;
@@ -115,7 +121,6 @@ const VEHICLES=Object.freeze({
   kei:{name:'KEI DRIFT TRUCK',subtitle:'VERMILION / CREAM / COPPER',body:0xb9362b,accent:0xe7d9bd,roof:0xe7d9bd,roughness:.58,metalness:.28,tire:0x101010,wheel:0x272522,style:'mesh'},
   jdm:{name:'90s JDM DRIFT COUPE',subtitle:'MIDNIGHT PURPLE / GOLD',body:0x30213e,accent:0xb48a43,roof:0x1b1a20,roughness:.42,metalness:.55,tire:0x0c0c0e,wheel:0xb18a43,style:'six-spoke'}
 });
-let selectedVehicleId='timeAttack';
 const savedVehicleBuilds=Object.fromEntries(Object.keys(VEHICLES).map(id=>[id,modSystem.defaultBuild(id)]));
 function metalMesh(parent,geometry,material,x,y,z,rx=0,ry=0,rz=0){
   const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.rotation.set(rx,ry,rz);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
@@ -763,7 +768,7 @@ function replaceLiveVehicle(){
 function selectVehicle(id){
   if(!VEHICLES[id]||id===selectedVehicleId)return;
   savedVehicleBuilds[selectedVehicleId]={...activeBuild};
-  selectedVehicleId=id;modSystem.setCar(id);
+  selectedVehicleId=id;persistPreferences({vehicle:id});modSystem.setCar(id);
   activeBuild={...savedVehicleBuilds[id]};
   modResult=modSystem.validateAndOptimise(activeBuild,true);activeBuild={...modResult.state};savedVehicleBuilds[id]={...activeBuild};
   syncVehiclePhysics();
@@ -781,7 +786,7 @@ function selectVehicle(id){
 }
 function selectMap(id){
   if(!MAPS[id])return;
-  activeMapId=id;
+  activeMapId=id;persistPreferences({map:id});
   document.querySelectorAll('[data-map]').forEach(button=>{
     const selected=button.dataset.map===id;button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));
   });
@@ -799,10 +804,9 @@ function showMenuTab(tab){
   if(!$('garageStudio').classList.contains('hidden'))syncGarageStats();
 }
 let garageView='hero';
-let raceCameraMode='chase';
 function setRaceCameraMode(mode){
   if(!['chase','cockpit','cinema','action'].includes(mode))return;
-  raceCameraMode=mode;
+  raceCameraMode=mode;persistPreferences({camera:mode});
   const labels={chase:'F1 · DYNAMIC THIRD-PERSON CHASE',cockpit:'F2 · COCKPIT FIRST-PERSON',cinema:'F3 · ADAPTIVE CINEMATIC DIRECTOR',action:'F4 · ADAPTIVE ACTION DIRECTOR'};
   chaseDirector?.reset();cockpitDirector?.reset();cinematicDirector?.reset();actionDirector?.reset();
   document.body.classList.toggle('cinematic-mode',mode==='cinema');
@@ -886,18 +890,18 @@ function bind(){
   $('garageExpandBtn').addEventListener('click',()=>{$('garageTuningPanel').classList.remove('collapsed');$('garageExpandBtn').classList.add('hidden');});
   document.querySelectorAll('[data-tune-tab]').forEach(button=>button.addEventListener('click',()=>setGarageTuneTab(button.dataset.tuneTab)));
   document.querySelectorAll('[data-garage-view]').forEach(button=>button.addEventListener('click',()=>{garageView=button.dataset.garageView;syncGarageStats();document.querySelectorAll('[data-garage-view]').forEach(item=>item.classList.toggle('active',item===button));}));
-  $('garageAudioBtn').addEventListener('click',()=>{state.sound=!state.sound;$('soundBtn').textContent=state.sound?'♫':'×';$('garageAudioBtn').textContent=state.sound?'♫ AUDIO: ON':'♫ AUDIO: OFF';});
+  $('garageAudioBtn').addEventListener('click',()=>{state.sound=!state.sound;persistPreferences({sound:state.sound});$('soundBtn').textContent=state.sound?'♫':'×';$('garageAudioBtn').textContent=state.sound?'♫ AUDIO: ON':'♫ AUDIO: OFF';});
   $('garagePhotoBtn').addEventListener('click',()=>{$('garageStudio').classList.toggle('photo-mode');$('garagePhotoBtn').classList.toggle('active');});
   $('garageOptionsBtn').addEventListener('click',()=>{closeGarageStudio();showMenuTab('settings');});
 
   document.querySelectorAll('[data-menu-tab]').forEach(button=>button.addEventListener('click',()=>showMenuTab(button.dataset.menuTab)));
   document.querySelectorAll('[data-open-tab]').forEach(button=>button.addEventListener('click',()=>showMenuTab(button.dataset.openTab)));
   $('startRaceBtn').addEventListener('click',()=>{buildWorld();resetRaceProgress();resetCar();startGame();});
-  $('settingsSoundBtn').addEventListener('click',()=>{state.sound=!state.sound;$('soundBtn').textContent=state.sound?'♫':'×';syncSettingsControls();});
+  $('settingsSoundBtn').addEventListener('click',()=>{state.sound=!state.sound;persistPreferences({sound:state.sound});$('soundBtn').textContent=state.sound?'♫':'×';syncSettingsControls();});
   $('settingsSteeringBtn').addEventListener('click',()=>{$('steeringModeBtn').click();syncSettingsControls();});
   const sensitivity=$('steeringSensitivity'),sensitivityValue=$('steeringSensitivityValue');
   const syncSensitivity=()=>{if(sensitivity)sensitivity.value=String(steeringSensitivity);if(sensitivityValue)sensitivityValue.textContent=Math.round(steeringSensitivity*100)+'%';};
-  sensitivity?.addEventListener('input',()=>{steeringSensitivity=THREE.MathUtils.clamp(Number(sensitivity.value)||.78,.35,1);syncSensitivity();});syncSensitivity();
+  sensitivity?.addEventListener('input',()=>{steeringSensitivity=THREE.MathUtils.clamp(Number(sensitivity.value)||.78,.35,1);persistPreferences({steeringSensitivity});syncSensitivity();});syncSensitivity();
   $('menuBtn').addEventListener('click',()=>{menuReturnToRace=state.started;state.started=false;clearHeldControls();$('hud').classList.add('hidden');$('pausePanel').classList.add('hidden');$('menu').classList.remove('hidden');$('garageStudio').classList.add('hidden');$('welcomePanel').classList.add('hidden');$('mapSelectionPanel').classList.remove('hidden');$('menuResumeBtn').classList.toggle('hidden',!menuReturnToRace);showMenuTab('maps');});
   $('menuResumeBtn').addEventListener('click',()=>{if(!menuReturnToRace)return;$('menu').classList.add('hidden');$('hud').classList.remove('hidden');$('pausePanel').classList.add('hidden');state.started=true;menuReturnToRace=false;});
 
@@ -916,7 +920,7 @@ function bind(){
   $('resumeBtn').addEventListener('click',resume);
   $('restartBtn').addEventListener('click',()=>{clearHeldControls();resetRaceProgress();$('finishPanel').classList.add('hidden');resetCar();resume();window.dispatchEvent(new CustomEvent('macrodrift:restart'));});
   $('stageAgainBtn').addEventListener('click',()=>{clearHeldControls();resetRaceProgress();$('finishPanel').classList.add('hidden');resetCar();state.started=true;window.dispatchEvent(new CustomEvent('macrodrift:restart'));});
-  $('soundBtn').addEventListener('click',()=>{state.sound=!state.sound;$('soundBtn').textContent=state.sound?'♫':'×';syncSettingsControls();});
+  $('soundBtn').addEventListener('click',()=>{state.sound=!state.sound;persistPreferences({sound:state.sound});$('soundBtn').textContent=state.sound?'♫':'×';syncSettingsControls();});
   $('recoverBtn').addEventListener('click',()=>{clearHeldControls();recoverCar();$('recoverBtn').textContent='RECOVERED';setTimeout(()=>{$('recoverBtn').textContent='RECOVER';},1100);});
   const keys=new Set();
   const touchHeld={throttle:0,brake:false,handbrake:false,boostRequested:false,reverse:false};
@@ -1019,7 +1023,7 @@ function bind(){
   addEventListener('blur',()=>{keys.clear();syncInputs();state.steer=0;steeringPointer=null;});
   syncGearMode();
   $('steeringModeBtn').addEventListener('click',async()=>{
-    steeringMode=steeringMode==='tilt'?'touch':'tilt';state.steer=0;tiltZero=null;motionReady=false;
+    steeringMode=steeringMode==='tilt'?'touch':'tilt';persistPreferences({steeringMode});state.steer=0;tiltZero=null;motionReady=false;
     if(steeringMode==='tilt'&&typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){try{await DeviceOrientationEvent.requestPermission();}catch{motionReady=false;}}
     $('steeringWheel').classList.remove('hidden');
     $('steeringModeBtn').textContent=steeringMode==='tilt'?'TOUCH WHEEL':'TILT STEER';
@@ -1027,6 +1031,11 @@ function bind(){
   });
   function syncSettingsControls(){$('settingsSoundBtn').textContent=state.sound?'ON ♫':'OFF ×';$('settingsSoundBtn').setAttribute('aria-pressed',String(state.sound));$('settingsSteeringBtn').textContent=steeringMode==='tilt'?'TILT':'TOUCH WHEEL';}
   syncSettingsControls();
+  setRaceCameraMode(raceCameraMode);
+  document.querySelectorAll('[data-map]').forEach(button=>{const active=button.dataset.map===activeMapId;button.classList.toggle('selected',active);button.setAttribute('aria-pressed',String(active));});
+  document.querySelectorAll('[data-vehicle]').forEach(button=>{const active=button.dataset.vehicle===selectedVehicleId;button.classList.toggle('selected',active);button.setAttribute('aria-pressed',String(active));});
+  document.querySelectorAll('[data-live-car]').forEach(button=>{const active=button.dataset.liveCar===selectedVehicleId;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});
+  $('soundBtn').textContent=state.sound?'♫':'×';$('garageAudioBtn').textContent=state.sound?'♫ AUDIO: ON':'♫ AUDIO: OFF';
   const wheel=$('steeringWheel');
   const setWheelSteer=e=>{const r=wheel.getBoundingClientRect();state.steer=THREE.MathUtils.clamp((e.clientX-(r.left+r.width/2))/(r.width*.34),-1,1);};
   wheel.addEventListener('pointerdown',e=>{if(steeringPointer!==null)return;e.preventDefault();steeringPointer=e.pointerId;capturePointer(wheel,e.pointerId);setWheelSteer(e);});

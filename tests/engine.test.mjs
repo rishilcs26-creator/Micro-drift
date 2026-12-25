@@ -1015,3 +1015,22 @@ test('RECOVER uses live vehicle position instead of checkpoint progress',async()
   assert.match(block,/nearestRouteRecoveryPose\(MAPS\[activeMapId\]\.route,engine\.x,engine\.z,2\.8\)/);
   assert.doesNotMatch(block,/routeProgressIndex/);
 });
+
+import { loadPlayerPreferences, savePlayerPreferences, resetPlayerPreferences } from '../src/playerPreferences.js';
+
+test('player preferences persist valid selections and safely reject corrupt storage',()=>{
+  const data=new Map(),storage={getItem:key=>data.get(key)||null,setItem:(key,value)=>data.set(key,value),removeItem:key=>data.delete(key)};
+  const saved=savePlayerPreferences({map:'attic',vehicle:'jdm',camera:'action',sound:false,steeringMode:'tilt',steeringSensitivity:.92},storage);
+  assert.deepEqual(saved,{map:'attic',vehicle:'jdm',camera:'action',sound:false,steeringMode:'tilt',steeringSensitivity:.92});
+  assert.deepEqual(loadPlayerPreferences(storage),saved);
+  data.set('macro-drift.player-preferences.v1','{broken');
+  assert.deepEqual(loadPlayerPreferences(storage),{map:'desk',vehicle:'timeAttack',camera:'chase',sound:true,steeringMode:'touch',steeringSensitivity:.78});
+});
+
+test('player preferences clamp sensitivity and reject unknown map, car and camera ids',()=>{
+  const data=new Map(),storage={getItem:key=>data.get(key)||null,setItem:(key,value)=>data.set(key,value),removeItem:key=>data.delete(key)};
+  const value=savePlayerPreferences({map:'not-a-map',vehicle:'not-a-car',camera:'not-a-camera',steeringSensitivity:9},storage);
+  assert.equal(value.map,'desk');assert.equal(value.vehicle,'timeAttack');assert.equal(value.camera,'chase');assert.equal(value.steeringSensitivity,1);
+  assert.deepEqual(resetPlayerPreferences(storage),{map:'desk',vehicle:'timeAttack',camera:'chase',sound:true,steeringMode:'touch',steeringSensitivity:.78});
+  assert.deepEqual(loadPlayerPreferences(storage),{map:'desk',vehicle:'timeAttack',camera:'chase',sound:true,steeringMode:'touch',steeringSensitivity:.78});
+});
