@@ -336,6 +336,8 @@ function selectMap(id){
   });
   $('selectedMapName').textContent=MAPS[id].name;$('selectedMapDescription').textContent=MAPS[id].description;
   buildWorld();resetCar();state.lap=1;state.checkpoint=0;state.raceTime=0;state.finished=false;updateHud();
+  // Choosing a map is the final menu action: enter the race immediately.
+  startGame();
 }
 function showMapSelection(){
   $('welcomePanel').classList.add('hidden');
@@ -384,7 +386,6 @@ function playImpact(intensity){
 function beep(freq=420){if(!state.sound)return;try{audioContext??=new(window.AudioContext||window.webkitAudioContext)();const o=audioContext.createOscillator(),g=audioContext.createGain();o.frequency.value=freq;g.gain.setValueAtTime(.035,audioContext.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime+.09);o.connect(g);g.connect(audioContext.destination);o.start();o.stop(audioContext.currentTime+.1);}catch{}}
 function bind(){
   $('startBtn').addEventListener('click',showMapSelection);
-  $('startRaceBtn').addEventListener('click',startGame);
   document.querySelectorAll('[data-map]').forEach(button=>button.addEventListener('click',()=>selectMap(button.dataset.map)));
   $('pauseBtn').addEventListener('click',togglePause);
   $('resumeBtn').addEventListener('click',resume);
