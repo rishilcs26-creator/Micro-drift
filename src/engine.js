@@ -246,7 +246,7 @@ export class MacroDriftEngine {
         }
       }
       if(deepestContact)applyContact(deepestContact.nx,deepestContact.nz,deepestContact.depth);
-      this.collisionContactActive=collisionImpulse;
+      this.collisionContactActive=Boolean(deepestContact);
     }else this.collisionContactActive=false;
     this.speed=Math.hypot(this.vx,this.vz);
     this.lateralSpeed=lateral;
