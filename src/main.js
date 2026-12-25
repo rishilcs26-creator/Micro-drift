@@ -67,6 +67,7 @@ function updateHud(){
   if(debug) debug.textContent='ENGINE '+(state.started?'RUNNING':'OFF')+'  ·  THROTTLE '+(state.gas?'ON':'OFF')+'  ·  MOTION '+state.speed.toFixed(1);
 }
 function startGame(){
+  if(!renderer){$('error').textContent='3D ENGINE IS NOT READY — '+($('error').textContent||'Please reload the page.');$('error').classList.remove('hidden');return;}
   state.started=true; $('menu').classList.add('hidden'); $('hud').classList.remove('hidden');
   resetCar(); clock.getDelta(); if(audioContext?.state==='suspended') audioContext.resume().catch(()=>{});
 }
@@ -120,7 +121,7 @@ function frame(){
   renderer.render(scene,camera);
 }
 async function init(){
-  try{buildWorld();clock=new THREE.Clock();bind();window.__macroBooted=true;updateHud();frame();}
+  try{bind();buildWorld();clock=new THREE.Clock();window.__macroBooted=true;updateHud();frame();}
   catch(err){console.error(err);$('error').textContent='3D START ERROR: '+(err?.message||'Unknown error');$('error').classList.remove('hidden');}
 }
 init();
