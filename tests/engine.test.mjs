@@ -485,23 +485,25 @@ test('living QA passively monitors boost, collision telemetry and race progress'
 test('living QA validates explicit restart state without taking control',async()=>{const bot=await readFile(new URL('../src/simBot.js',import.meta.url),'utf8');const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(bot,/LIVE_RESTART_STATE_INVALID/);assert.match(bot,/macrodrift:restart/);assert.match(main,/new CustomEvent\('macrodrift:restart'\)/);});
 
 
-test('downward left gesture selects reverse through the gesture input model',async()=>{
- const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+test('downward left gesture selects reverse through the shared gesture input model',async()=>{
+ const [main,controls]=await Promise.all([readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../src/inputControls.js',import.meta.url),'utf8')]);
  assert.match(main,/gestureDriveInput\(p\.startY,e\.clientY,70\)/);
- assert.match(main,/leftGesture\.reverse/);
- assert.match(main,/state\.reverse=state\.manualGear===-1\|\|reverseByDrag\|\|reverseByKey/);
- const {gestureDriveInput}=await import('../src/inputControls.js');const input=gestureDriveInput(100,160);assert.equal(input.reverse,true);const e=new MacroDriftEngine();let s;for(let i=0;i<180;i++)s=e.step(1/60,{throttle:input.throttle,reverse:input.reverse});
+ assert.match(main,/state\.reverse=controls\.reverse/);
+ assert.match(controls,/reverseByDrag=Boolean\(leftGesture\.reverse\)/);
+ const {gestureDriveInput,composeGestureControls}=await import('../src/inputControls.js');
+ const input=composeGestureControls({leftGesture:gestureDriveInput(100,160)});
+ assert.equal(input.reverse,true);assert.ok(input.throttle>0);
+ const e=new MacroDriftEngine();let s;for(let i=0;i<180;i++)s=e.step(1/60,{throttle:input.throttle,reverse:input.reverse});
  assert.ok(s.vx>0,'reverse should move opposite the start heading');
 });
 test('gesture pointer capture and release preserve independent left and right zones',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(main,/gesturePointers\.set\(e\.pointerId,record\)/);
  assert.match(main,/addEventListener\('pointerup',releaseGesture\)/);
- assert.match(main,/state\.throttle=Math\.max\(leftGesture\.throttle,keyGas\)/);
+ assert.match(main,/state\.throttle=controls\.throttle/);
+ assert.match(main,/if\(!e\|\|e\.pointerId===undefined\|\|!gesturePointers\.has\(e\.pointerId\)\)return/);
  assert.doesNotMatch(main,/releaseThrottle|capturePointer\(accelerator/);
 });
-
-
 test('reverse control is verified from live engine telemetry, not just requested UI state',async()=>{
  const bot=await readFile(new URL('../src/simBot.js',import.meta.url),'utf8');
  assert.match(bot,/LIVE_REVERSE_INPUT_NOT_APPLIED/);
@@ -511,14 +513,13 @@ test('reverse control is verified from live engine telemetry, not just requested
  assert.match(bot,/reverseInputSince/);
  assert.match(bot,/2600/);
 });
-test('gesture cancellation clears the left and right input states',async()=>{
+test('gesture cancellation clears only the matching left or right input pointer',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(main,/addEventListener\('pointercancel',releaseGesture\)/);
- assert.match(main,/leftGesture=\{throttle:0,brake:0,reverse:false\}/);
- assert.match(main,/state\.reverse=state\.manualGear===-1\|\|reverseByDrag\|\|reverseByKey/);
+ assert.match(main,/gesturePointers\.delete\(e\.pointerId\)/);
+ assert.match(main,/if\(pointer\.side==='left'\)\{leftGesture=\{throttle:0,brake:0,reverse:false\}/);
+ assert.match(main,/if\(!e\|\|e\.pointerId===undefined\|\|!gesturePointers\.has\(e\.pointerId\)\)return/);
 });
-
-
 test('QA launcher only inserts before a node owned by its topbar',async()=>{
  const bot=await readFile(new URL('../src/simBot.js',import.meta.url),'utf8');
  assert.ok(bot.includes('if(anchor?.parentNode===top)top.insertBefore(w,anchor);else top.appendChild(w);'));
@@ -838,18 +839,21 @@ test('race launch action stays outside tab-specific views and works from map sel
 });
 
 
-test('gesture HUD removes pedal and reverse buttons in favour of the left gesture zone',async()=>{
+test('gesture HUD keeps required compatibility IDs inert while hiding old pedal controls',async()=>{
  const [html,css,main]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../style.css',import.meta.url),'utf8'),readFile(new URL('../src/main.js',import.meta.url),'utf8')]);
- for(const id of ['accelerator','brakePedal','reverseBtn'])assert.ok(!html.includes('id="'+id+'"'));
+ assert.match(html,/id="accelerator" class="gesture-compat-hitbox"[^>]*inert/);
+ assert.match(html,/id="brakePedal" class="gesture-compat-hitbox"[^>]*inert/);
+ assert.doesNotMatch(html,/id="reverseBtn"/);
  assert.ok(css.includes('#hud.gesture-driving .drive-controls{display:none!important'));
  assert.ok(main.includes('gestureDriveInput(p.startY,e.clientY,70)'));
  assert.ok(!main.includes('reverseSelected'));
 });
 test('downward left-zone drag and R key supply reverse throttle',async()=>{
- const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ const [main,controls]=await Promise.all([readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../src/inputControls.js',import.meta.url),'utf8')]);
  assert.ok(main.includes('gestureDriveInput(p.startY,e.clientY,70)'));
- assert.ok(main.includes("reverseByKey=keys.has('r')"));
- assert.ok(main.includes('state.reverse=state.manualGear===-1||reverseByDrag||reverseByKey'));
+ assert.ok(controls.includes("reverseByKey=keys.has('r')"));
+ assert.ok(controls.includes('reverseByDrag=Boolean(leftGesture.reverse)'));
+ assert.ok(main.includes('state.reverse=controls.reverse'));
 });
 test('steering sensitivity is adjustable and applied to every driving input path',async()=>{
  const [main,html]=await Promise.all([readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../index.html',import.meta.url),'utf8')]);
@@ -870,11 +874,12 @@ test('in-race menu exposes map, garage, modifications, settings and camera choic
 test('downward gesture selects reverse and the same gesture demand drives backwards',async()=>{
  const [main,engine]=await Promise.all([readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../src/engine.js',import.meta.url),'utf8')]);
  assert.ok(main.includes('gestureDriveInput(p.startY,e.clientY,70)'));
- assert.ok(main.includes('state.reverse=state.manualGear===-1||reverseByDrag||reverseByKey'));
- assert.ok(main.includes('state.throttle=Math.max(leftGesture.throttle,keyGas)'));
+ assert.ok(main.includes('state.reverse=controls.reverse'));
+ assert.ok(main.includes('state.throttle=controls.throttle'));
  assert.ok(engine.includes('const driveDirection=this.reverse?-1:1'));
- const {gestureDriveInput}=await import('../src/inputControls.js');
- const input=gestureDriveInput(100,160);assert.equal(input.reverse,true);
+ const {gestureDriveInput,composeGestureControls}=await import('../src/inputControls.js');
+ const input=composeGestureControls({leftGesture:gestureDriveInput(100,160)});
+ assert.equal(input.reverse,true);
  const car=new MacroDriftEngine();car.reset({x:0,z:0,yaw:0});
  let result;
  for(let i=0;i<180;i++)result=car.step(1/60,{throttle:input.throttle,reverse:input.reverse});
@@ -885,7 +890,6 @@ test('downward gesture selects reverse and the same gesture demand drives backwa
  for(let i=0;i<180;i++)result=forward.step(1/60,{throttle:.85});
  assert.ok(result.vz>0,'upward gesture must leave forward drive available');
 });
-
 test('gesture input aggregation keeps left-zone acceleration when the independent handbrake pointer releases',async()=>{
  const {composeGestureControls}=await import('../src/inputControls.js');
  const leftGesture={throttle:.72,brake:0,reverse:false};
