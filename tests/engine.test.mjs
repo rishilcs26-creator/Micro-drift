@@ -1045,3 +1045,15 @@ test('race HUD exposes live lap, timer, checkpoint and final-lap state without f
   assert.ok(main.includes("checkpoint.textContent=Math.min(state.checkpoint,3)+' / 3'"));
   assert.ok(main.includes("finalLap.classList.toggle('hidden',state.lap!==3||state.finished)"));
 });
+
+
+test('pause panel exposes race context and working settings and garage actions',async()=>{
+  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+  for(const id of ['pauseTrackName','pauseLap','pauseRaceTime','pauseSettingsBtn','pauseGarageBtn'])assert.match(html,new RegExp('id="'+id+'"'));
+  assert.match(html,/aria-label="Race paused"/);
+  assert.ok(main.includes("pauseSettingsBtn').addEventListener('click'"));
+  assert.ok(main.includes("showMenuTab('settings')"));
+  assert.ok(main.includes("pauseGarageBtn').addEventListener('click'"));
+  assert.ok(main.includes("timer.textContent=formatTime(state.raceTime)"));
+});

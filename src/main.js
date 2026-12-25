@@ -865,7 +865,12 @@ function startGame(){
     }catch{$('motionStatus').textContent='TILT UNAVAILABLE · TOUCH WHEEL ENABLED';}
   }
 }
-function togglePause(){state.started=false;state.throttle=0;state.brake=false;state.reverse=false;state.handbrake=false;state.boostRequested=false;$('pausePanel').classList.remove('hidden');}
+function togglePause(){state.started=false;clearHeldControls();state.throttle=0;state.brake=false;state.reverse=false;state.handbrake=false;state.boostRequested=false;
+  const track=$('pauseTrackName');if(track)track.textContent=MAPS[activeMapId].name.toUpperCase();
+  const lap=$('pauseLap');if(lap)lap.textContent=Math.min(state.lap,3)+' / 3';
+  const timer=$('pauseRaceTime');if(timer)timer.textContent=formatTime(state.raceTime);
+  $('pausePanel').classList.remove('hidden');
+}
 function resume(){state.started=true;$('pausePanel').classList.add('hidden');}
 let audioContext;
 let impactShake=0,impactFlash=0,lastImpactCount=0;
@@ -923,6 +928,9 @@ function bind(){
   for(const [id,side,back] of [['lookLeftBtn',-1,false],['lookRightBtn',1,false],['lookBackBtn',0,true]]){const el=$(id);let pointer=null;const release=e=>{if(pointer===null||(e&&e.pointerId!==pointer))return;pointer=null;if(back)cameraLookBack=false;else if(cameraLookSide===side)cameraLookSide=0;el.classList.remove('engaged');};el.addEventListener('pointerdown',e=>{e.preventDefault();if(pointer!==null)return;pointer=e.pointerId;capturePointer(el,e.pointerId);if(back)cameraLookBack=true;else cameraLookSide=side;el.classList.add('engaged');});['pointerup','pointercancel','lostpointercapture'].forEach(type=>el.addEventListener(type,release));addEventListener('pointerup',release);addEventListener('pointercancel',release);addEventListener('blur',()=>release());}
   $('pauseBtn').addEventListener('click',togglePause);
   $('resumeBtn').addEventListener('click',resume);
+  $('pauseSettingsBtn').addEventListener('click',()=>{menuReturnToRace=true;clearHeldControls();$('pausePanel').classList.add('hidden');$('hud').classList.add('hidden');$('menu').classList.remove('hidden');$('garageStudio').classList.add('hidden');$('welcomePanel').classList.add('hidden');$('mapSelectionPanel').classList.remove('hidden');$('menuResumeBtn').classList.remove('hidden');showMenuTab('settings');});
+  $('pauseGarageBtn').addEventListener('click',()=>{$('pausePanel').classList.add('hidden');$('menuBtn').click();});
+
   $('restartBtn').addEventListener('click',()=>{clearHeldControls();resetRaceProgress();$('finishPanel').classList.add('hidden');resetCar();resume();window.dispatchEvent(new CustomEvent('macrodrift:restart'));});
   $('stageAgainBtn').addEventListener('click',()=>{clearHeldControls();resetRaceProgress();$('finishPanel').classList.add('hidden');resetCar();state.started=true;window.dispatchEvent(new CustomEvent('macrodrift:restart'));});
   $('soundBtn').addEventListener('click',()=>{state.sound=!state.sound;persistPreferences({sound:state.sound});$('soundBtn').textContent=state.sound?'♫':'×';syncSettingsControls();});

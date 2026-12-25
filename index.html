@@ -126,7 +126,14 @@
 <button id="handbrakeBtn" class="handbrake-control gesture-handbrake" aria-label="Handbrake">HANDBRAKE</button><button id="boostBtn" class="boost-control gesture-boost" aria-label="Boost">BOOST</button><button id="recoverBtn" class="recover-control" aria-label="Recover car">RECOVER</button></section>
 <span id="accelerator" class="gesture-compat-hitbox" aria-hidden="true" inert></span><span id="brakePedal" class="gesture-compat-hitbox" aria-hidden="true" inert></span>
  <div id="raceCountdown" class="race-countdown hidden" role="status" aria-live="assertive">3</div>
-<section id="pausePanel" class="pause-panel hidden"><h2>TAKE A BREAK</h2><button id="resumeBtn" class="primary">RESUME <span>↗</span></button><button id="restartBtn" class="secondary">RESTART CAR ↻</button></section>
+<section id="pausePanel" class="pause-panel hidden" aria-label="Race paused">
+  <p class="eyebrow">MACRO DRIFT // RACE CONTROL</p><h2>PAUSED</h2>
+  <div class="pause-readout"><span><small>TRACK</small><b id="pauseTrackName">DESK CIRCUIT</b></span><span><small>LAP</small><b id="pauseLap">1 / 3</b></span><span><small>TIME</small><b id="pauseRaceTime">00:00.00</b></span></div>
+  <button id="resumeBtn" class="primary">RESUME RACE <span>↗</span></button>
+  <button id="pauseSettingsBtn" class="secondary">SETTINGS</button>
+  <button id="restartBtn" class="secondary">RESTART RACE ↻</button>
+  <button id="pauseGarageBtn" class="pause-exit">RETURN TO GARAGE ↗</button>
+</section>
 <section id="finishPanel" class="pause-panel hidden"><p class="eyebrow">DESK CIRCUIT · STAGE 01</p><h2 id="finishTitle">STAGE COMPLETE</h2><p id="finishTime">TIME  00:00.00</p><button id="stageAgainBtn" class="primary">RACE AGAIN <span>↗</span></button></section>
 <div id="error" class="error hidden"></div>
 </main>
