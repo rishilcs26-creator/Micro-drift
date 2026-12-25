@@ -878,7 +878,7 @@ test('engine traction management is progressive, drift-aware and thermally respo
 });
 test('QA autonomous route driver exercises every map without touching a live player engine',async()=>{
  const {runWorldDriveQa}=await import('../src/worldDriveQa.js');
- const report=runWorldDriveQa({stepsPerMap:1800});
+ const report=runWorldDriveQa({stepsPerMap:3600});
  assert.equal(report.mapsTested,11);
  assert.equal(report.results.length,11);
  for(const map of report.results){
@@ -888,6 +888,14 @@ test('QA autonomous route driver exercises every map without touching a live pla
 });
 
 
+
+
+test('route recovery returns finite recovery poses for off-route probes on all maps',async()=>{
+ const {runRecoveryQa}=await import('../src/worldDriveQa.js');
+ const report=runRecoveryQa();
+ assert.equal(report.mapsTested,11);
+ assert.equal(report.failed,0,JSON.stringify(report.results.filter(x=>!x.valid)));
+});
 
 test('engine module uses valid line breaks and autonomous QA runs vehicle stress scenarios',async()=>{
  const source=await readFile(new URL('../src/engine.js',import.meta.url),'utf8');

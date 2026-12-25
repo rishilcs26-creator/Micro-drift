@@ -2,6 +2,7 @@
 // writes to the live player's engine, controls, camera, or vehicle.
 import {MacroDriftEngine} from './engine.js';
 import {MAPS,buildTrackGeometry} from './maps.js';
+import {nearestRouteRecoveryPose} from './routeRecovery.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function distanceToRoute(x,z,route){
@@ -66,4 +67,15 @@ export function runVehicleStressQa({dt=1/60,frames=300}={}){
  const clutch=drive('clutch_kick',{throttle:.8,steer:.62,clutchKick:true});
  const passed=forward.maxSpeed>.5&&brakeFinite&&brakeCar.speed<speedBeforeBrake&&reverse.maxSpeed>.25&&reverse.allFinite&&drift.driftFrames>0&&drift.allFinite&&clutch.allFinite;
  return {passed,scenarios};
+}
+
+export function runRecoveryQa(){
+ const results=Object.values(MAPS).map(map=>{
+  const route=map.route,probes=route.map(([x,z],i)=>({x:x+(i%2?13:-13),z:z+(i%3?9:-9)}));
+  const poses=probes.map(p=>nearestRouteRecoveryPose(route,p.x,p.z));
+  const valid=poses.every((p,i)=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&Number.isFinite(p.yaw)&&Number.isFinite(p.distance)&&p.distance>=0);
+  const maxRecoveryDistance=Math.max(0,...poses.filter(Boolean).map(p=>p.distance));
+  return {map:map.id,probes:probes.length,valid,maxRecoveryDistance:Number(maxRecoveryDistance.toFixed(2))};
+ });
+ return {mapsTested:results.length,passed:results.filter(r=>r.valid).length,failed:results.filter(r=>!r.valid).length,results};
 }
