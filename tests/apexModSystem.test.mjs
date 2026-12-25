@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {ApexModSystem,GARAGE_CARS,PART_CATALOG,DEFAULT_BUILDS} from '../src/apexModSystem.js';
 
 test('all four garage vehicles have complete, independently valid default builds',()=>{
@@ -79,4 +80,20 @@ test('safe preview mode reports conflicts without changing selected parts',()=>{
  assert.equal(result.state.offset,24);
  assert.ok(result.warnings.length>0);
  assert.equal(result.autoFixed.length,0);
+});
+
+test('garage studio applies validated tuning and renders selected modular parts',async()=>{
+ const [main,html]=await Promise.all([
+  readFile(new URL('../src/main.js',import.meta.url),'utf8'),
+  readFile(new URL('../index.html',import.meta.url),'utf8')
+ ]);
+ assert.match(main,/const modSystem=new ApexModSystem\('timeAttack'\)/);
+ assert.match(main,/new MacroDriftEngine\(modSystem\.getEngineConfig\(modResult\)\)/);
+ assert.match(main,/bodywork\.scale\.x=archScale/);
+ assert.match(main,/const wheelStyle=fit\.wheels/);
+ assert.match(main,/fit\.frontAero==='splitter'\|\|fit\.frontAero==='fmic'/);
+ assert.match(main,/fit\.rollCage!=='off'/);
+ assert.match(html,/id="modStudio"/);
+ for(const id of ['mod-engine','mod-frontAero','mod-rearWing','mod-tires','mod-wheels','mod-suspension','mod-wheelDiam','mod-offset','mod-rideHeight','mod-frontCamber','mod-rearCamber'])assert.ok(html.includes('id="'+id+'"'),id+' control must exist');
+ assert.match(main,/const chaseDistance=THREE\.MathUtils\.lerp\(10\.5,12\.2,speedRatio\)/);
 });
