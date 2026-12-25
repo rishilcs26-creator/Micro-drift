@@ -192,7 +192,7 @@ test('pedal hitboxes remain non-zero when HUD is activated and cannot flex-colla
  ]);
  for(const id of ['accelerator','brakePedal']){
   assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1,'unique '+id);
-  assert.match(css,new RegExp('#hud #'+id+'\\{height:(104|86)px;min-height:(104|86)px\\}'));
+  assert.match(css,new RegExp('#hud #'+id+'\\{height:(104|86)px!important;min-height:(104|86)px!important\\}'));
  }
  assert.ok(css.includes('#hud .pedal-stack>.pedal{display:flex!important;position:relative!important;box-sizing:border-box!important;flex:0 0 58px!important;width:58px!important;min-width:58px!important;height:86px!important;min-height:86px!important;'));
  assert.ok(css.includes('#hud .drive-controls{display:flex!important;position:absolute!important;')&&css.includes('min-width:180px!important;height:auto!important;min-height:88px!important;')&&css.includes('pointer-events:auto!important;touch-action:none!important}'));
