@@ -357,3 +357,16 @@ test('live rival receives player position as traffic context without changing pl
   assert.match(main,/engine\.step\(dt,/);
   assert.match(main,/state\.steer,/);
 });
+
+test('accelerator hitbox keeps a comfortable minimum touch target',async()=>{
+  const [css,html,bot]=await Promise.all([
+    readFile(new URL('../style.css',import.meta.url),'utf8'),
+    readFile(new URL('../index.html',import.meta.url),'utf8'),
+    readFile(new URL('../src/simBot.js',import.meta.url),'utf8')
+  ]);
+  assert.match(html,/id="accelerator"/);
+  assert.match(css,/\.pedal\s*\{[^}]*width:\s*58px[^}]*height:\s*86px/s);
+  assert.match(css,/\.accelerator\s*\{[^}]*height:\s*104px/s);
+  assert.match(bot,/ui_hitbox/);
+  assert.match(bot,/r\.width>=20&&r\.height>=20/);
+});
