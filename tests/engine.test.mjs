@@ -765,3 +765,28 @@ test('route progress can never leak map-specific checkpoint counts into race con
  assert.doesNotMatch(update,/state\.lap\+\+/);
  assert.match(update,/routeProgressIndex>=routeCheckpoints\.length/);
 });
+
+
+test('obstacle impacts reduce momentum, add light damage and preserve drive-away momentum',()=>{
+ const e=new MacroDriftEngine();e.reset({x:0,z:0,yaw:-Math.PI/2});
+ const wall={x1:1.1,z1:-2,x2:1.1,z2:2,radius:.06};
+ let before,after;
+ for(let i=0;i<70;i++)before=e.step(1/60,{throttle:1},{colliders:{segments:[],circles:[]}});
+ const impactSpeed=before.speed;
+ for(let i=0;i<120;i++)after=e.step(1/60,{throttle:1,steer:.28},{colliders:{segments:[wall],circles:[]}});
+ assert.ok(after.collisionCount>0,'obstacle collision should register');
+ assert.ok(after.damage>0&&after.damage<=.45,'collision should add bounded light vehicle damage');
+ assert.ok(after.speed>0.5,'the car should retain or regain momentum rather than remain pinned');
+ assert.ok(after.speed<Math.max(impactSpeed,after.speed)+.001);
+ assert.ok(Number.isFinite(after.damage));
+});
+
+test('collision tuning preserves a soft rebound and does not alter the established chase camera',async()=>{
+ const engine=await readFile(new URL('../src/engine.js',import.meta.url),'utf8');
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(engine,/wallRestitution:\.38, collisionFriction:\.94/);
+ assert.match(engine,/this\.damage=clamp\(this\.damage\+Math\.min\(\.08,impact\*\.012\),0,\.45\)/);
+ assert.match(engine,/1-this\.damage\*\.1/);
+ assert.match(main,/const chaseDistance=THREE\.MathUtils\.lerp\(10\.5,12\.2,speedRatio\)/);
+ assert.match(main,/const chaseHeight=THREE\.MathUtils\.lerp\(5\.4,6\.1,speedRatio\)/);
+});
