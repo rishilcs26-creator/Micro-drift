@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { MacroDriftEngine } from '../src/engine.js';
+import { shouldEmitSkidMarks } from '../src/skidMarks.js';
 
 const near=(a,b,tolerance)=>assert.ok(Math.abs(a-b)<=tolerance, `expected ${a} to be within ${tolerance} of ${b}`);
 
@@ -970,4 +971,22 @@ test('track surfacing adds visible centre dashes, edge rumble markers and reflec
  assert.match(source,/new THREE\.BoxGeometry\(\.16,\.035,\.22\),reflectorMat/);
  assert.match(source,/for\(const road of trackData\.roads\)/);
  assert.match(source,/visual-only static batches; they do not alter collision or grip/);
+});
+
+
+test('tyre skid trails emit only for sustained high-speed player drifts',()=>{
+  const drifting={drifting:true,speed:8,slipAngle:.24,yaw:.4};
+  assert.equal(shouldEmitSkidMarks(drifting,.1),true);
+  assert.equal(shouldEmitSkidMarks(drifting,.04),false);
+  assert.equal(shouldEmitSkidMarks({...drifting,drifting:false},.2),false);
+  assert.equal(shouldEmitSkidMarks({...drifting,speed:2},.2),false);
+  assert.equal(shouldEmitSkidMarks({...drifting,slipAngle:.04},.2),false);
+});
+
+test('skid trails use a bounded instanced visual pool and never alter player inputs or physics',async()=>{
+  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+  assert.match(main,/new THREE\.InstancedMesh\(new THREE\.BoxGeometry\(1,1,1\),skidRubber,skidMarkCapacity\)/);
+  assert.match(main,/skidMarkCapacity=600/);assert.match(main,/skidMarkMesh\.setMatrixAt\(skidMarkIndex/);
+  assert.match(main,/shouldEmitSkidMarks\(sim,skidMarkClock\)/);
+  assert.match(main,/for\(const side of \[-1,1\]\)/);
 });

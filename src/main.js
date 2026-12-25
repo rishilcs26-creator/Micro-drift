@@ -4,6 +4,7 @@ import { MacroDriftEngine } from './engine.js?v=garage-collision-35';
 import { createRivalPilot } from './rivalAI.js?v=rival-2';
 import { createSimBot } from './simBot.js?v=simbot-23';
 import { gestureDriveInput, gestureSteerInput, composeGestureControls } from './inputControls.js?v=gesture-response-5';
+import { shouldEmitSkidMarks } from './skidMarks.js?v=skid-trails-1';
 import { ApexModSystem } from './apexModSystem.js?v=garage-mod-39';
 import { MAPS, buildTrackGeometry, isOnTrack } from './maps.js?v=maps-3';
 import { DynamicChaseCamera } from './dynamicChaseCamera.js?v=chase-1';
@@ -23,6 +24,8 @@ let raceCountdown=0,raceGoTimer=0,routeProgressIndex=0,menuReturnToRace=false;
 let activeMapId='desk', START_POS=new THREE.Vector3(), routeCheckpoints=[], TRACK_COLLIDERS={segments:[],circles:[]}, startYaw=-Math.PI/2;
 const rivalDrivers=[];
 let dynamicDominoes=[];
+let skidMarkMesh=null,skidMarkIndex=0,skidMarkClock=0;
+const skidMarkCapacity=600,skidMarkTransform=new THREE.Object3D();
 const mat = (color, roughness=.7, metalness=0) => new THREE.MeshStandardMaterial({color,roughness,metalness});
 // Lightweight procedural PBR maps: generated locally, no external downloads.
 // The same texture families are shared across meshes to keep draw calls and GPU memory bounded.
@@ -422,7 +425,7 @@ function buildWorld() {
     if(object.geometry&&object.geometry!==unitBoxGeometry)object.geometry.dispose();
     if(object.material){for(const material of Array.isArray(object.material)?object.material:[object.material])material.dispose();}
   });
-  boxBatches.clear();wheels.length=0;rivalDrivers.length=0;dynamicDominoes=[];windupKey=null;
+  boxBatches.clear();wheels.length=0;rivalDrivers.length=0;dynamicDominoes=[];windupKey=null;skidMarkMesh=null;skidMarkIndex=0;skidMarkClock=0;
   const map=MAPS[activeMapId],trackData=buildTrackGeometry(map);
   scene=new THREE.Scene();scene.background=new THREE.Color(map.surface);scene.fog=new THREE.Fog(map.fog,110,210);
   camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,320);
@@ -438,6 +441,12 @@ function buildWorld() {
   const wood=texturedMaterial(0x503725,'wood',.76,0,{bumpScale:.055}),paper=texturedMaterial(map.paper,'paper',.94,0,{bumpScale:.012}),track=texturedMaterial(map.road,'asphalt',map.id==='scholar'?.3:map.id==='mechanic'?.78:map.id==='breakfast'?.9:.94,0,{bumpScale:.028}),rail=texturedMaterial(map.rail,'brushed',.58,.24,{bumpScale:.008});
   getSurfaceMaps().wood.repeat.set(9,9);getSurfaceMaps().paper.repeat.set(5,5);getSurfaceMaps().asphalt.repeat.set(7,7);
   const edge=mat(map.accent,.55,.2),book=mat(activeMapId==='pencil'?0x536a70:activeMapId==='domino'?0x693b31:0x743126,.55),brass=mat(0xb18a4e,.28,.7);
+  // A bounded instanced pool keeps drift trails visual-only and inexpensive.
+  const skidRubber=mat(0x171819,.98,0);
+  skidMarkMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),skidRubber,skidMarkCapacity);
+  skidMarkMesh.name='player-tyre-skid-trails';skidMarkMesh.count=0;
+  skidMarkMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  skidMarkMesh.frustumCulled=false;skidMarkMesh.renderOrder=2;scene.add(skidMarkMesh);
   addBox(scene,150,.9,150,wood,0,-.65,0);
   addBox(scene,112,.055,108,paper,0,-.16,0);
   for(const road of trackData.roads)addBox(scene,road.width,.055,road.length,track,road.x,-.06,road.z,0,road.yaw,0);
@@ -1104,6 +1113,20 @@ function frame(){
     state.collisionCount=sim.collisionCount;
     state.impactSpeed=sim.impactSpeed;
     updateDominoChain(dt,sim.x,sim.z,sim.speed);
+    skidMarkClock+=dt;
+    if(shouldEmitSkidMarks(sim,skidMarkClock)&&skidMarkMesh){
+      const c=Math.cos(sim.yaw),sn=Math.sin(sim.yaw);
+      for(const side of [-1,1]){
+        const localX=side*.66,localZ=-.68;
+        skidMarkTransform.position.set(sim.x+c*localX+sn*localZ,-.105,sim.z-sn*localX+c*localZ);
+        skidMarkTransform.rotation.set(0,sim.yaw,0);
+        skidMarkTransform.scale.set(.115,.006,.42);skidMarkTransform.updateMatrix();
+        skidMarkMesh.setMatrixAt(skidMarkIndex,skidMarkTransform.matrix);
+        skidMarkIndex=(skidMarkIndex+1)%skidMarkCapacity;
+      }
+      skidMarkMesh.count=Math.min(skidMarkCapacity,skidMarkMesh.count+2);
+      skidMarkMesh.instanceMatrix.needsUpdate=true;skidMarkClock=0;
+    }
     const newImpacts=Math.max(0,sim.collisionCount-lastImpactCount);
     if(newImpacts>0&&sim.lastImpact>.65){
       impactShake=Math.max(impactShake,Math.min(.48,.045+sim.lastImpact*.035));
