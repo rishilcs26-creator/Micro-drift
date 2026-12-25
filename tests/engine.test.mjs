@@ -800,7 +800,9 @@ test('PBR material pipeline provides shared procedural maps for paint, carbon, r
  for(const kind of ['carbon','rubber','brushed','wood','asphalt','paper','paint'])assert.ok(source.includes("'"+kind+"'"),'missing '+kind+' texture family');
  assert.match(source,/new THREE\.CanvasTexture\(canvas\)/);
  assert.match(source,/roughnessMap:kind==='paint'\|\|kind==='rubber'\?map:null/);
- assert.match(source,/clearcoat:\.82/);
+ assert.match(source,/clearcoat:spec\.clearcoat/);
+ assert.match(source,/clearcoatRoughness:spec\.coatRoughness/);
+ assert.match(source,/new THREE\.MeshPhysicalMaterial\(\{color:spec\.body/);
  assert.match(source,/bumpScale:\.045/);
 });
 
