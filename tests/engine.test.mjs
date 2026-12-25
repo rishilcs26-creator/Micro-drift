@@ -312,14 +312,12 @@ test('SimBot exposes the 20-check QA contract, regression history and flight rec
   assert.match(main,/simBot\.afterStep\(sim\)/);
 });
 
-test('static box scenery is instanced to reduce renderer draw calls',async()=>{
-  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
-  assert.match(main,/const boxBatches=new Map\(\)/);
-  assert.match(main,/new THREE\.InstancedMesh\(/);
-  assert.match(main,/function flushBoxBatches\(\)/);
-  assert.match(main,/flushBoxBatches\(\);/);
-  assert.match(main,/const checkerDark=mat\(/);
-  assert.doesNotMatch(main,/i%2\?blackWhite\(\):edge/);
+test('static box scenery merges by parent and material to reduce draw calls',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/mergeGeometries/);
+ assert.match(main,/const key=\[parent\.uuid,material\.uuid\]/);
+ assert.match(main,/mesh\.frustumCulled=true/);
+ assert.match(main,/flushBoxBatches\(\);/);
 });
 
 test('AI rival follows its own racing line without binding to player controls',async()=>{
