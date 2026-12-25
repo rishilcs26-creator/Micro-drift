@@ -1165,8 +1165,8 @@ test('four-car wheel faces include a pivot-mounted centre cap, retaining ring an
 test('driving feedback includes RPM-linked synthesized engine audio and slip-triggered pooled tyre smoke',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.ok(main.includes('function startEngineAudio()'));
- assert.ok(main.includes('engineAudio.fundamental.frequency.setTargetAtTime(base,now,.045)'));
- assert.ok(main.includes('engineAudio.harmonic.frequency.setTargetAtTime(base*2.015,now,.055)'));
+ assert.ok(main.includes('drivingAudio.update(engine.snapshot(),state.started)'));
+ assert.ok(main.includes('const drivingAudio=new DrivingAudioEngine()'));
  assert.ok(main.includes('function createDriftSmoke()'));
  assert.ok(main.includes("points.name='pooled-drift-tyre-smoke'"));
  assert.ok(main.includes('function updateDriftSmoke(dt,sim)'));
@@ -1180,7 +1180,7 @@ test('boost and gear changes produce paired exhaust flame visuals and shift-pop 
  assert.ok(main.includes("flame.name='boost-exhaust-flame'"));
  assert.ok(main.includes("core.name='exhaust-flame-core'"));
  assert.ok(main.includes('group.userData.exhaustFlames=exhaustFlames'));
- assert.ok(main.includes('function playGearShiftPop()'));
+ assert.ok(main.includes('drivingAudio.playImpact(intensity)'));
  assert.ok(main.includes('function updateExhaustEffects(dt,sim)'));
  assert.ok(main.includes('state.boostActive||exhaustShiftPulse>0'));
  assert.ok(main.includes('updateExhaustEffects(dt,sim)'));
