@@ -601,6 +601,7 @@ function blackWhite(){return mat(0x171512,.8);}
 function updateHud(){
   $('speed').textContent=String(Math.round(state.speed*3.6)).padStart(3,'0');
   $('boostFill').style.width=state.charge+'%';
+  const boostButton=$('boostBtn');if(boostButton){boostButton.textContent=state.boostActive?'BOOST ACTIVE':`BOOST ${Math.round(state.charge)}%`;boostButton.setAttribute('aria-label',state.boostActive?'Boost active':'Boost charge '+Math.round(state.charge)+' percent');boostButton.setAttribute('aria-pressed',String(state.boostRequested));boostButton.classList.toggle('ready',state.charge>=5);}
   const brakeLabel=$('brakeHint');if(brakeLabel)brakeLabel.textContent=state.brake?'BRAKING':state.handbrake?'HANDBRAKE':'PEDALS · HANDBRAKE';
   const debug=$('driveDebug');
   if(debug) debug.textContent='ENGINE '+Math.round(state.rpm)+' RPM · GEAR '+state.gear+' · INPUT '+Math.round(state.throttle*100)+'% · SPEED '+(state.speed*3.6).toFixed(1)+' KM/H';
@@ -856,7 +857,8 @@ function bind(){
   addEventListener('pointermove',e=>{if(e.pointerId===throttlePointer)setPedalThrottle(e);},{passive:false});
   addEventListener('pointerup',releaseThrottle);addEventListener('pointercancel',releaseThrottle);addEventListener('blur',()=>releaseThrottle());
   heldPointerReleases.push(()=>releaseThrottle());
-  hold('brakePedal','brake',true,false);hold('reverseBtn','reverse',true,false);hold('handbrakeBtn','handbrake',true,false);hold('boostBtn','boostRequested',true,false);
+  hold('brakePedal','brake',true,false);hold('reverseBtn','reverse',true,false);hold('handbrakeBtn','handbrake',true,false);
+  $('boostBtn').addEventListener('click',()=>{if(state.charge<5){showToast('DRIFT WITH HANDBRAKE TO CHARGE BOOST');return;}state.boostRequested=true;$('boostBtn').classList.add('engaged');updateHud();});
   addEventListener('keydown',e=>{
     const k=e.key.toLowerCase();
     if(k==='escape'&&!state.finished){if(state.started)togglePause();else if(!$('menu').classList.contains('hidden'))return;else resume();return;}
@@ -951,6 +953,7 @@ function frame(){
     state.charge=sim.boostCharge;
     state.drift=sim.drifting;
     state.boostActive=sim.boostActive;
+    if(sim.boostCharge<=0&&!sim.boostActive){state.boostRequested=false;$('boostBtn')?.classList.remove('engaged');}
     state.collisionCount=sim.collisionCount;
     state.impactSpeed=sim.impactSpeed;
     updateDominoChain(dt,sim.x,sim.z,sim.speed);
