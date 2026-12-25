@@ -472,7 +472,7 @@ test('living QA passively checks reverse, steering and brake response',async()=>
 
 test('living QA passively monitors boost, collision telemetry and race progress',async()=>{
  const bot=await readFile(new URL('../src/simBot.js',import.meta.url),'utf8');
- for(const code of ['LIVE_BOOST_NO_RESPONSE','LIVE_RACE_PROGRESS_INVALID','LIVE_COLLISION_TELEMETRY_INVALID'])assert.ok(bot.includes(code),code);
+ for(const code of ['LIVE_BOOST_NO_RESPONSE','LIVE_RACE_PROGRESS_INVALID','LIVE_COLLISION_TELEMETRY_INVALID','LIVE_RACE_TIMER_REGRESSED','LIVE_COLLISION_COUNT_REGRESSED','LIVE_BOOST_CHARGE_RANGE'])assert.ok(bot.includes(code),code);
  assert.match(bot,/boostSince/);
  assert.match(bot,/Number\.isFinite\(Number\(sim\.collisionCount\)\)/);
  assert.match(bot,/s\.checkpoint>3/);
