@@ -38,7 +38,7 @@ jobs:
       - name: Validate SimBot syntax
         run: node --check src/simBot.js
       - name: Test vehicle engine model
-        run: node --test tests/engine.test.mjs
+        run: node --test tests/*.test.mjs
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
