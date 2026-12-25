@@ -1130,7 +1130,7 @@ test('vehicle wheels include instanced moulded tread, six lug nuts and drilled r
  assert.match(main,/moulded-tyre-tread/);
  assert.match(main,/six-wheel-lug-nuts/);
  assert.match(main,/drilled-brake-rotor-vents/);
- assert.match(main,/wheels\.push\(\{mesh:wheel,front:z>0\}\)/);
+ assert.match(main,/wheels\.push\(\{mesh:wheel,front:z>0,brakeGlow,brakeHeat:0\}\)/);
 });
 
 test('all four player-car wheels carry a machined rim lip on the live wheel pivot',async()=>{
@@ -1192,4 +1192,10 @@ test('brake rotor heat glow responds to service braking and rear handbrake only'
  assert.ok(main.includes('const braking=state.brake||(state.handbrake&&!entry.front)'));
  assert.ok(main.includes('entry.brakeHeat=THREE.MathUtils.clamp'));
  assert.ok(main.includes('entry.brakeGlow.material.emissiveIntensity=entry.brakeHeat*2.6'));
+});
+
+test('brake lamps brighten from service brake and handbrake input',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.ok(main.includes('group.userData.tailLampMaterial=tailLamp'));
+ assert.ok(main.includes('car.userData.tailLampMaterial.emissiveIntensity=state.brake?2.1:state.handbrake?1.45:.28'));
 });

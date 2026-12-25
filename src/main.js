@@ -428,7 +428,7 @@ function makeCar(vehicleId=selectedVehicleId) {
     core.rotation.x=-Math.PI/2;core.position.set(x,.37,-1.3);core.visible=false;core.name='exhaust-flame-core';chassisRoot.add(core);
     exhaustFlames.push({flame,core,phase:Math.random()*Math.PI*2});
   }
-  group.userData.vehicleId=vehicleId;group.userData.chassisRoot=chassisRoot;group.userData.exhaustFlames=exhaustFlames;
+  group.userData.vehicleId=vehicleId;group.userData.chassisRoot=chassisRoot;group.userData.exhaustFlames=exhaustFlames;group.userData.tailLampMaterial=tailLamp;
   return group;
 }
 function createRivalCar(){
@@ -1403,6 +1403,7 @@ function frame(){
     updateRace();
     state.raceTime+=dt;
     wheels.forEach((entry,i)=>{
+      if(car.userData.tailLampMaterial)car.userData.tailLampMaterial.emissiveIntensity=state.brake?2.1:state.handbrake?1.45:.28;
       entry.mesh.rotation.x+=sim.speed*dt/.28;
       entry.mesh.rotation.y=entry.front?steerVisual*.48:0;
       const suspension=sim.suspension[i];
