@@ -40,7 +40,7 @@ export function createSimBot(adapters) {
       }));
       addEventListener('unhandledrejection',e=>{
         const msg=e.reason?.message||String(e.reason||'Unhandled promise rejection');
-        this.reportBug({code:'PROMISE_'+sanitize(msg),severity:'CRITICAL,file:'src/main.js',
+        this.reportBug({code:'PROMISE_'+sanitize(msg),severity:'CRITICAL',file:'src/main.js',
           title:'Unhandled Promise Rejection',detail:msg,
           fixHint:'Handle rejected async startup, audio, or permission operations.'});
       });
