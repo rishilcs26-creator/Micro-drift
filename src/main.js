@@ -174,7 +174,7 @@ function frame(){
     // Rebuild velocity in the new heading, retaining controlled drift slip.
     const newForward=new THREE.Vector3(Math.sin(state.yaw),0,Math.cos(state.yaw));
     const newRight=new THREE.Vector3(Math.cos(state.yaw),0,-Math.sin(state.yaw));
-    lateral*=Math.exp(-(state.drift?.65:5.2)*dt);
+    lateral*=Math.exp(-(state.drift ? .65 : 5.2)*dt);
     velocity.copy(newForward).multiplyScalar(longitudinal).addScaledVector(newRight,lateral);
     car.position.addScaledVector(velocity,dt);
 
