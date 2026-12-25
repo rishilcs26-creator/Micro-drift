@@ -34,7 +34,7 @@ export class MacroDriftEngine {
     this.boostCharge=0; this.boostActive=false; this.engineLoad=0;
     this.wheelRpm=0; this.clutchSlip=1; this.shiftTimer=0; this.lastShift=0;
     this.engineTemperature=0; this.distance=0;
-    this.collisionCount=0; this.impactSpeed=0; this.lastImpact=0;
+    this.collisionCount=0; this.impactSpeed=0; this.lastImpact=0; this.surface='rubber';
     // Wheel order: rear-left, front-left, rear-right, front-right.
     this.suspension=this.#makeSuspension(); this.bodyPitch=0; this.bodyRoll=0;
     return this.snapshot();
@@ -56,8 +56,8 @@ export class MacroDriftEngine {
     return c.peakTorque*rise*taper;
   }
 
-  setInputs({throttle=0,brake=0,steer=0,handbrake=false,boost=false}={}) {
-    this.surface=typeof arguments[0]?.surface==='string'?arguments[0].surface:'rubber';
+  setInputs({throttle=0,brake=0,steer=0,handbrake=false,boost=false,surface='rubber'}={}) {
+    this.surface=typeof surface==='string'&&this.config.surfaces[surface]!==undefined?surface:'rubber';
     this.throttle=clamp(finite(throttle),0,1);
     this.brake=clamp(finite(brake),0,1);
     this.steer=clamp(finite(steer),-1,1);
