@@ -230,7 +230,7 @@ function placeCarAt(x,z,yaw){
   state.brake=false;state.handbrake=false;state.reverse=false;state.drift=false;
   state.boostRequested=false;state.boostActive=false;updateHud();
 }
-function resetCar(){placeCarAt(START_POS.x,START_POS.z,startYaw);}
+function resetCar(){placeCarAt(START_POS.x,START_POS.z,startYaw);lastImpactCount=engine.snapshot().collisionCount;impactShake=0;impactFlash=0;$('hud')?.style.setProperty('--impact-flash','0');}
 function recoverCar(){
   const route=MAPS[activeMapId].route;
   const passed=Math.min(state.checkpoint,route.length-1);
@@ -324,6 +324,23 @@ function startGame(){
 function togglePause(){state.started=false;state.throttle=0;state.brake=false;state.reverse=false;state.handbrake=false;state.boostRequested=false;$('pausePanel').classList.remove('hidden');}
 function resume(){state.started=true;$('pausePanel').classList.add('hidden');}
 let audioContext;
+let impactShake=0,impactFlash=0,lastImpactCount=0;
+function playImpact(intensity){
+  if(!state.sound)return;
+  try{
+    audioContext??=new(window.AudioContext||window.webkitAudioContext)();
+    const now=audioContext.currentTime;
+    const oscillator=audioContext.createOscillator(),gain=audioContext.createGain();
+    oscillator.type='triangle';
+    oscillator.frequency.setValueAtTime(118,now);
+    oscillator.frequency.exponentialRampToValueAtTime(54,now+.12);
+    const level=Math.min(.075,.018+intensity*.012);
+    gain.gain.setValueAtTime(level,now);
+    gain.gain.exponentialRampToValueAtTime(.001,now+.14);
+    oscillator.connect(gain);gain.connect(audioContext.destination);
+    oscillator.start(now);oscillator.stop(now+.15);
+  }catch{}
+}
 function beep(freq=420){if(!state.sound)return;try{audioContext??=new(window.AudioContext||window.webkitAudioContext)();const o=audioContext.createOscillator(),g=audioContext.createGain();o.frequency.value=freq;g.gain.setValueAtTime(.035,audioContext.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime+.09);o.connect(g);g.connect(audioContext.destination);o.start();o.stop(audioContext.currentTime+.1);}catch{}}
 function bind(){
   $('startBtn').addEventListener('click',startGame);
@@ -468,6 +485,16 @@ function frame(){
     state.boostActive=sim.boostActive;
     state.collisionCount=sim.collisionCount;
     state.impactSpeed=sim.impactSpeed;
+    const newImpacts=Math.max(0,sim.collisionCount-lastImpactCount);
+    if(newImpacts>0&&sim.lastImpact>.65){
+      impactShake=Math.max(impactShake,Math.min(.48,.045+sim.lastImpact*.035));
+      impactFlash=Math.max(impactFlash,Math.min(.62,.08+sim.lastImpact*.055));
+      playImpact(sim.lastImpact);
+    }
+    lastImpactCount=sim.collisionCount;
+    impactShake*=Math.exp(-10*dt);
+    impactFlash*=Math.exp(-12*dt);
+    $('hud').style.setProperty('--impact-flash',impactFlash.toFixed(3));
     car.position.set(sim.x,.08,sim.z);
     car.rotation.set(sim.bodyPitch,sim.yaw,sim.bodyRoll);
     const steerVisual=THREE.MathUtils.clamp(state.steer,-1,1);
@@ -486,6 +513,8 @@ function frame(){
   }
   const offset=new THREE.Vector3(0,10,-18).applyAxisAngle(new THREE.Vector3(0,1,0),state.yaw);
   const desired=car.position.clone().add(offset);
+  desired.x+=Math.sin(state.raceTime*73)*impactShake;
+  desired.y+=Math.cos(state.raceTime*61)*impactShake*.55;
   camera.position.lerp(desired,1-Math.pow(.001,dt));
   camera.lookAt(car.position.x+Math.sin(state.yaw)*3,car.position.y+.45,car.position.z+Math.cos(state.yaw)*3);
   if(windupKey)windupKey.rotation.z+=state.boostActive?dt*9:dt*1.2;
