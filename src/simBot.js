@@ -26,13 +26,21 @@ export function createSimBot(a={}){
  auditDom(){const missing=E.controls.requiredIds.filter(id=>!document.getElementById(id));this.setCheck('ui_requiredIds',!missing.length,{code:'HUD_IDS',severity:'CRITICAL',file:'index.html',expected:E.controls.requiredIds.join(', '),actual:missing.join(', ')});
  const el=document.getElementById('accelerator'),r=el?.getBoundingClientRect()||{width:0,height:0};this.setCheck('ui_hitbox',r.width>=20&&r.height>=20,{code:'PEDAL_HITBOX',file:'style.css',expected:'20x20px minimum',actual:`${round(r.width)}x${round(r.height)}`});
  const html=document.getElementById('game')?.innerHTML||'';this.setCheck('ui_noJoystick',!E.controls.forbidJoystickUi||!/(joystick|throttle-zone|joy-knob)/i.test(html),{code:'JOYSTICK_UI',file:'index.html',expected:'No rejected joystick UI',actual:'Joystick markup found'});
- const start=document.getElementById('startBtn');
- if(start&&!start.dataset.qaStartFlowWatch){
-  start.dataset.qaStartFlowWatch='1';
+ const start=document.getElementById('startBtn'),raceStart=document.getElementById('startRaceBtn');
+ if(start&&!start.dataset.qaMapFlowWatch){
+  start.dataset.qaMapFlowWatch='1';
   start.addEventListener('click',()=>requestAnimationFrame(()=>{
+   const menu=document.getElementById('menu'),welcome=document.getElementById('welcomePanel'),maps=document.getElementById('mapSelectionPanel');
+   const ok=!menu?.classList.contains('hidden')&&welcome?.classList.contains('hidden')&&maps&&!maps.classList.contains('hidden');
+   this.setCheck('ui_mapFlow',ok,{code:'MAP_FLOW_BLOCKED',severity:'CRITICAL',file:'src/main.js',title:'Start Engine must open map selection',expected:'Welcome screen changes to map selection before the race',actual:ok?'Map selection shown':'Map selection did not appear'});
+  }),{once:true});
+ }
+ if(raceStart&&!raceStart.dataset.qaStartFlowWatch){
+  raceStart.dataset.qaStartFlowWatch='1';
+  raceStart.addEventListener('click',()=>requestAnimationFrame(()=>{
    const state=safe(getState,{})||{},menu=document.getElementById('menu'),hud=document.getElementById('hud');
    const ok=state.started===true&&menu?.classList.contains('hidden')&&hud&&!hud.classList.contains('hidden');
-   this.setCheck('ui_startFlow',ok,{code:'START_FLOW_BLOCKED',severity:'CRITICAL',file:'src/main.js',title:'Start Engine tap does not enter gameplay',expected:'A tap immediately hides the menu and reveals the driving HUD',actual:ok?'Started':'Game remained on the start screen',fixHint:'Do not await optional sensor permissions before starting the race.'});
+   this.setCheck('ui_startFlow',ok,{code:'START_FLOW_BLOCKED',severity:'CRITICAL',file:'src/main.js',title:'Start Race tap does not enter gameplay',expected:'After map selection, Start Race hides the menu and reveals the driving HUD',actual:ok?'Race started':'Game remained on map selection'});
   }),{once:true});
  } const s=safe(getState,{})||{},accel=document.getElementById('accelerator'),hb=document.getElementById('handbrakeBtn');let multi=false;
  if(typeof PointerEvent!=='undefined'&&accel&&hb&&Number(s.throttle)===0){try{accel.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerId:991}));hb.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerId:992}));hb.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,cancelable:true,pointerId:992}));multi=Number(safe(getState,{}).throttle)>0;accel.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,cancelable:true,pointerId:991}));}catch{multi=false;}}
