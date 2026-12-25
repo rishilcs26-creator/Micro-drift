@@ -715,3 +715,15 @@ test('domino and scholar maps create player-triggered topple chains',async()=>{
  const update=main.slice(main.indexOf('function updateDominoChain'),main.indexOf('function buildWorld'));
  assert.doesNotMatch(update,/state\\.(steer|throttle|brake)|engine\\.setInputs/);
 });
+
+test('camera uses immersive full-scale chase framing with speed-responsive perspective',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/new THREE\.PerspectiveCamera\(68,/);
+ assert.match(main,/camera\.position\.set\(START_POS\.x,5\.4,START_POS\.z\+10\.5\)/);
+ assert.match(main,/const chaseDistance=THREE\.MathUtils\.lerp\(10\.5,12\.2,speedRatio\)/);
+ assert.match(main,/const chaseHeight=THREE\.MathUtils\.lerp\(5\.4,6\.1,speedRatio\)/);
+ assert.match(main,/const lookAhead=THREE\.MathUtils\.lerp\(5\.5,7\.2,speedRatio\)/);
+ assert.match(main,/const targetFov=THREE\.MathUtils\.lerp\(68,74,speedRatio\)/);
+ assert.match(main,/camera\.updateProjectionMatrix\(\)/);
+ assert.match(main,/camera\.lookAt\(target\)/);
+});
