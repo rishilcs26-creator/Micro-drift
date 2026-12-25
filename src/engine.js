@@ -175,6 +175,9 @@ export class MacroDriftEngine {
           // A head-on hit has almost no tangent velocity to carry the car clear.
           // Redirect a small, bounded share of impact energy sideways so throttle
           // can carry the player around the obstacle instead of pinning the chassis.
+          // Contact direction relative to the chassis determines which side escapes.
+          const forwardDot=nx*Math.sin(this.yaw)+nz*Math.cos(this.yaw);
+          const rightDot=nx*(-Math.cos(this.yaw))+nz*Math.sin(this.yaw);
           const escapeSign=Math.abs(rightDot)>.12?Math.sign(rightDot):Math.sign(this.steer||1);
           const escapeImpulse=Math.min(1.15,impact*.3);
           this.vx+=-Math.cos(this.yaw)*escapeSign*escapeImpulse;
@@ -182,8 +185,6 @@ export class MacroDriftEngine {
           this.lastImpact=impact;
           // Transfer a bounded part of the impact into the four spring-damper units.
           // The incoming contact normal determines which axle/side takes the load.
-          const forwardDot=nx*Math.sin(this.yaw)+nz*Math.cos(this.yaw);
-          const rightDot=nx*(-Math.cos(this.yaw))+nz*Math.sin(this.yaw);
           const frontShare=clamp((1-forwardDot)*.5,0,1);
           const rightShare=clamp((1+rightDot)*.5,0,1);
           for(const wheel of this.suspension){
