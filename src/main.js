@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import { MacroDriftEngine } from './engine.js?v=drive-core-8';
+import { createRivalPilot } from './rivalAI.js?v=rival-1';
 import { createSimBot } from './simBot.js?v=simbot-2';
 
 const $ = id => document.getElementById(id);
 const canvas = $('world');
 const state = { started:false, steer:0, throttle:0, drift:false, handbrake:false, boostRequested:false, boostActive:false, brake:false, speed:0, yaw:0, rpm:1050, gear:1, charge:0, collisionCount:0, impactSpeed:0, sound:true, lap:1, checkpoint:0, raceTime:0, finished:false };
 let scene, camera, renderer, car, wheels=[], windupKey, clock, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode='tilt', steeringPointer=null;
+const rivalDrivers=[];
 const mat = (color, roughness=.7, metalness=0) => new THREE.MeshStandardMaterial({color,roughness,metalness});
 // Batch static box scenery by parent, dimensions and material. This keeps
 // the miniature set visually identical while replacing dozens of tiny draw calls.
@@ -67,6 +69,22 @@ const TRACK_COLLIDERS={
   ],circles:[]
 };
 
+function createRivalCar(){
+  const group=new THREE.Group();
+  const bodyMat=mat(0x244b68,.38,.38),roofMat=mat(0xd7d0bd,.5,.16),rubberMat=mat(0x141414,.9),hubMat=mat(0xb58b4d,.3,.7);
+  const body=new THREE.Mesh(new THREE.BoxGeometry(1.12,.34,1.95),bodyMat);body.position.y=.48;body.castShadow=true;group.add(body);
+  const cabin=new THREE.Mesh(new THREE.BoxGeometry(.78,.43,.9),roofMat);cabin.position.set(0,.83,-.1);cabin.castShadow=true;group.add(cabin);
+  const glass=new THREE.Mesh(new THREE.BoxGeometry(.7,.28,.76),new THREE.MeshStandardMaterial({color:0x18252c,roughness:.2,metalness:.25}));glass.position.set(0,.86,-.1);group.add(glass);
+  const wheels=[];
+  for(const x of [-.64,.64])for(const z of [-.64,.64]){
+    const pivot=new THREE.Group();pivot.position.set(x,.3,z);group.add(pivot);
+    const tire=new THREE.Mesh(new THREE.CylinderGeometry(.27,.27,.18,16),rubberMat);tire.rotation.z=Math.PI/2;tire.castShadow=true;pivot.add(tire);
+    const hub=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.19,12),hubMat);hub.rotation.z=Math.PI/2;pivot.add(hub);
+    wheels.push({pivot,front:z>0});
+  }
+  group.userData.wheels=wheels;
+  return group;
+}
 function buildWorld() {
   scene=new THREE.Scene(); scene.background=new THREE.Color(0x9b8a75); scene.fog=new THREE.Fog(0x9b8a75,35,100);
   camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,150);
@@ -106,6 +124,17 @@ function buildWorld() {
   car=makeCar(); car.position.set(0,.08,5.2); car.rotation.y=-Math.PI/2; scene.add(car);
   camera.position.set(0,5,11); camera.lookAt(0,0,0);
   flushBoxBatches();
+  // Rival uses a separate physics instance and a fixed racing line. Player inputs
+  // remain bound only to the player's engine.
+  const rivalCar=createRivalCar();scene.add(rivalCar);
+  const rivalEngine=new MacroDriftEngine();
+  rivalEngine.reset({x:1.05,z:5.2,yaw:-Math.PI/2});
+  const pilot=createRivalPilot([
+    {x:-4.55,z:5.2},{x:-4.55,z:0},{x:-4.55,z:-5.2},
+    {x:0,z:-5.2},{x:4.55,z:-5.2},{x:4.55,z:0},
+    {x:4.55,z:5.2},{x:1.05,z:5.2}
+  ]);
+  rivalDrivers.push({car:rivalCar,engine:rivalEngine,pilot});
 }
 function resetCar(){state.throttle=0;const s=engine.reset({x:0,z:5.2,yaw:-Math.PI/2});car.position.set(s.x,.08,s.z);car.rotation.set(0,s.yaw,0);state.speed=0;state.yaw=s.yaw;state.rpm=s.rpm;state.gear=s.gear;state.charge=0;state.brake=false;state.handbrake=false;state.drift=false;state.boostRequested=false;state.boostActive=false;updateHud();}
 function formatTime(seconds){const m=Math.floor(seconds/60),ss=Math.floor(seconds%60),cs=Math.floor((seconds%1)*100);return String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0')+'.'+String(cs).padStart(2,'0');}
@@ -254,6 +283,17 @@ function frame(){
   requestAnimationFrame(frame);
   const dt=Math.min(clock.getDelta(),.05);
   if(state.started){
+    for(const rival of rivalDrivers){
+      const rivalState=rival.pilot.step(rival.engine,dt);
+      rival.car.position.set(rivalState.x,.08,rivalState.z);
+      rival.car.rotation.set(rivalState.bodyPitch,rivalState.yaw,rivalState.bodyRoll);
+      for(const wheel of rival.car.userData.wheels){
+        wheel.pivot.rotation.x+=rivalState.speed*dt/.27;
+        wheel.pivot.rotation.y=wheel.front?Math.max(-.35,Math.min(.35,rivalState.steer*.48)):0;
+        const suspension=rivalState.suspension[wheel.front?1:0];
+        wheel.pivot.position.y=.3+(rival.engine.config.suspensionTravel*.42-suspension.travel);
+      }
+    }
     simBot.beforeStep(dt);
     const sim=engine.step(dt,{
       throttle:state.brake?0:state.throttle,
