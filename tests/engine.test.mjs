@@ -531,3 +531,19 @@ test('reverse watchdog checks actual engine snapshot input and backward response
  assert.match(bot,/LIVE_REVERSE_INPUT_NOT_APPLIED/);
  assert.match(bot,/LIVE_REVERSE_NO_RESPONSE/);
 });
+
+
+test('restart, stage-again and recovery clear all held player controls',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/function clearHeldControls\(\)/);
+ for(const id of ['restartBtn','stageAgainBtn','recoverBtn']){
+  const at=main.indexOf("$('"+id+"').addEventListener('click'");
+  assert.ok(at>=0, id+' handler exists');
+  assert.ok(main.slice(at,at+260).includes('clearHeldControls()'),id+' clears held controls');
+ }
+});
+test('stage-again restarts the passive QA restart audit',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ const at=main.indexOf("$('stageAgainBtn').addEventListener('click'");
+ assert.ok(main.slice(at,at+500).includes("new CustomEvent('macrodrift:restart')"));
+});
