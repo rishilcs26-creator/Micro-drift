@@ -304,7 +304,7 @@ test('SimBot exposes the 20-check QA contract, regression history and flight rec
   assert.match(bot,/LIVE_CAMERA_BEHIND/);
   assert.match(bot,/PERF_LOW_FPS/);
   assert.match(bot,/__qaReport/);
-  assert.ok(main.includes("import { createSimBot } from './simBot.js?v=simbot-9'"));
+  assert.match(main,/import \{ createSimBot \} from '\.\/simBot\.js\?v=simbot-[0-9]+'/);
   assert.match(main,/getScene:\(\)=>scene/);
   assert.match(main,/getCamera:\(\)=>camera/);
   assert.match(main,/getWheels:\(\)=>wheels/);
@@ -517,4 +517,17 @@ test('held controls release from window when pointer capture is lost or unavaila
  assert.match(main,/addEventListener\('pointercancel',up\)/);
  assert.match(main,/touchHeld\.reverse\?\.85:0/);
  assert.match(main,/hold\('reverseBtn','reverse',true,false\)/);
+});
+
+
+test('QA launcher only inserts before a node owned by its topbar',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/anchor\?\.parentNode===top\)top\.insertBefore\(w,anchor\);else top\.appendChild\(w\)/);
+});
+test('reverse watchdog checks actual engine snapshot input and backward response',async()=>{
+ const bot=await readFile(new URL('../src/simBot.js',import.meta.url),'utf8');
+ assert.match(bot,/sim\.reverse/);
+ assert.match(bot,/Number\(sim\.throttle\)/);
+ assert.match(bot,/LIVE_REVERSE_INPUT_NOT_APPLIED/);
+ assert.match(bot,/LIVE_REVERSE_NO_RESPONSE/);
 });
