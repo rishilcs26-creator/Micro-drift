@@ -297,3 +297,5 @@ body.cinematic-mode::before,body.cinematic-mode::after{content:'';position:fixed
 #hud.gesture-driving{touch-action:none}
 #hud.gesture-driving .speed,#hud.gesture-driving .boost,#hud.gesture-driving .track-map,#hud.gesture-driving #macroTelemetry,#hud.gesture-driving #macroDriftCallout{pointer-events:none}
 #hud.gesture-driving #pauseBtn,#hud.gesture-driving #menuBtn,#hud.gesture-driving #gearModeBtn,#hud.gesture-driving #recoverBtn,#hud.gesture-driving #boostBtn{pointer-events:auto}
+
+#hud.gesture-driving .drive-controls{display:none!important;visibility:hidden!important;pointer-events:none!important}
