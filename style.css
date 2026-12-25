@@ -265,3 +265,5 @@ body.cinematic-mode::before,body.cinematic-mode::after{content:'';position:fixed
 #hud.gesture-driving .drive-controls,#hud.gesture-driving .steering-wheel,#hud.gesture-driving .motion-instructions{display:none!important}
 #hud.gesture-driving .macro-telemetry,#hud.gesture-driving .macro-drift-callout{pointer-events:none}
 @media(orientation:landscape) and (max-height:500px){.gear-mode-btn{top:86px;left:50%;padding:6px 10px}}
+
+@media(pointer:coarse){#hud.gesture-driving .drive-controls,#hud.gesture-driving .steering-wheel,#hud.gesture-driving .motion-instructions{display:none!important}}
