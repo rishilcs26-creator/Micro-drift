@@ -43,6 +43,11 @@ export function createSimBot(a={}){
    const ok=state.started===true&&menu?.classList.contains('hidden')&&hud&&!hud.classList.contains('hidden');
    this.setCheck('ui_startFlow',ok,{code:'START_FLOW_BLOCKED',severity:'CRITICAL',file:'src/main.js',title:'Map selection did not enter gameplay',expected:'Selecting a map starts the race, hides the menu and reveals the driving HUD',actual:ok?'Race started':'Map selection remained visible'});
   }),{once:true});
+  requestAnimationFrame(()=>{
+   const overlay=document.getElementById('raceCountdown');
+   const countdownVisible=Boolean(overlay&&!overlay.classList.contains('hidden'));
+   this.setCheck('ui_raceCountdown',countdownVisible,{code:'RACE_COUNTDOWN_MISSING',severity:'MAJOR',file:'index.html',title:'Race launch countdown is missing',expected:'A visible countdown appears after map selection',actual:countdownVisible?'Countdown visible':'No countdown overlay'});
+  });
  }); const s=safe(getState,{})||{},accel=document.getElementById('accelerator'),hb=document.getElementById('handbrakeBtn');let multi=false;
  if(typeof PointerEvent!=='undefined'&&accel&&hb&&Number(s.throttle)===0){try{accel.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerId:991}));hb.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerId:992}));hb.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,cancelable:true,pointerId:992}));multi=Number(safe(getState,{}).throttle)>0;accel.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,cancelable:true,pointerId:991}));}catch{multi=false;}}
  this.setCheck('ctrl_multiTouch',multi,{code:'MULTITOUCH_DROPS_THROTTLE',severity:'CRITICAL',file:'src/main.js',expected:'Releasing handbrake pointer preserves held accelerator',actual:'Accelerator did not survive second pointer release'});
