@@ -416,7 +416,7 @@ test('mobile cockpit keeps a left-thumb steering control visible with tilt enabl
 });
 
 
-test('Start Engine opens map selection, then Start Race enters gameplay synchronously',async()=>{
+test('Start Engine opens map selection, then choosing a map enters gameplay synchronously',async()=>{
   const [main,bot,html]=await Promise.all([
     readFile(new URL('../src/main.js',import.meta.url),'utf8'),
     readFile(new URL('../src/simBot.js',import.meta.url),'utf8'),
@@ -425,26 +425,28 @@ test('Start Engine opens map selection, then Start Race enters gameplay synchron
   assert.match(html,/id="welcomePanel"/);
   assert.match(html,/id="startBtn" class="primary">START ENGINE/);
   assert.match(html,/id="mapSelectionPanel" class="hidden"/);
-  assert.match(html,/id="startRaceBtn" class="primary">START RACE/);
+  assert.doesNotMatch(html,/id="startRaceBtn"/);
   assert.match(main,/function showMapSelection\(\)/);
   assert.match(main,/\$\('welcomePanel'\)\.classList\.add\('hidden'\)/);
   assert.match(main,/\$\('mapSelectionPanel'\)\.classList\.remove\('hidden'\)/);
   assert.match(main,/\$\('startBtn'\)\.addEventListener\('click',showMapSelection\)/);
-  assert.match(main,/\$\('startRaceBtn'\)\.addEventListener\('click',startGame\)/);
+  assert.match(main,/document\.querySelectorAll\('\[data-map\]'\)/);
+  const select=main.slice(main.indexOf('function selectMap('),main.indexOf('function showMapSelection()'));
+  assert.match(select,/buildWorld\(\)/);
+  assert.match(select,/startGame\(\)/);
+  assert.ok(select.indexOf('buildWorld()')<select.indexOf('startGame()'));
   assert.match(main,/function startGame\(\)/);
   assert.doesNotMatch(main,/async function startGame\(\)/);
-  const start=main.slice(main.indexOf('function startGame()'),main.indexOf('function togglePause()'));
-  assert.ok(start.indexOf('state.started=true')>=0);
-  assert.ok(start.indexOf('state.started=true')<start.indexOf('DeviceOrientationEvent.requestPermission'));
-  assert.match(start,/menu'\)\.classList\.add\('hidden'\)/);
-  assert.match(start,/hud'\)\.classList\.remove\('hidden'\)/);
+  const game=main.slice(main.indexOf('function startGame()'),main.indexOf('function togglePause()'));
+  assert.ok(game.indexOf('state.started=true')>=0);
+  assert.ok(game.indexOf('state.started=true')<game.indexOf('DeviceOrientationEvent.requestPermission'));
+  assert.match(game,/menu'\)\.classList\.add\('hidden'\)/);
+  assert.match(game,/hud'\)\.classList\.remove\('hidden'\)/);
   assert.match(bot,/ui_mapFlow/);
   assert.match(bot,/ui_startFlow/);
+  assert.match(bot,/Map selection did not enter gameplay/);
   assert.match(bot,/START_FLOW_BLOCKED/);
-});
-
-
-test('living QA bot passively monitors gameplay without taking player control',async()=>{
+});test('living QA bot passively monitors gameplay without taking player control',async()=>{
  const bot=await readFile(new URL('../src/simBot.js',import.meta.url),'utf8');
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(bot,/Passive gameplay watchdog/);
