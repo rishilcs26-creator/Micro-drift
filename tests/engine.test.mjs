@@ -1207,6 +1207,7 @@ test('radial joystick maps forward, brake, reverse and lateral drift independent
  const reverse=mapJoystickInput(0,55,60,.2);
  const drift=mapJoystickInput(52,0,60,12);
  assert.ok(forward.throttle>.8&&forward.brake===0&&!forward.reverse);
+ assert.deepEqual(forward.drive,{throttle:forward.throttle,brake:forward.brake,reverse:forward.reverse});
  assert.ok(braking.brake>.5&&!braking.reverse);
  assert.ok(reverse.reverse&&reverse.throttle>.5);
  assert.ok(drift.drift>.5&&drift.throttle===0);
