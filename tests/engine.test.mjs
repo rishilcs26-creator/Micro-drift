@@ -181,9 +181,20 @@ test('tilt fallback waits for real sensor data and supports both landscape rotat
   assert.match(main,/steeringWheel.*remove\('hidden'\)/);
 });
 
-test('restart restores lap, checkpoint and race timer',async()=>{
-  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
-  assert.match(main,/restartBtn.*state\.lap=1;state\.checkpoint=0;state\.raceTime=0/);
+test('race progress separates bounded public checkpoint stages from map route indices',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/let raceCountdown=0,raceGoTimer=0,routeProgressIndex=0/);
+ assert.match(main,/function resetRaceProgress\(\)/);
+ assert.match(main,/routeProgressIndex=0;state\.lap=1;state\.checkpoint=0;state\.raceTime=0;state\.finished=false/);
+ assert.match(main,/const target=routeCheckpoints\[routeProgressIndex\]/);
+ assert.match(main,/routeProgressIndex=Math\.min\(routeCheckpoints\.length,routeProgressIndex\+1\)/);
+ assert.match(main,/state\.checkpoint=Math\.min\(3,Math\.floor\(routeProgressIndex\/Math\.max\(1,routeCheckpoints\.length\)\*4\)\)/);
+ assert.match(main,/if\(state\.lap>=3\)/);
+ assert.match(main,/state\.lap=3;state\.checkpoint=3;state\.finished=true/);
+ assert.match(main,/state\.lap=Math\.min\(3,state\.lap\+1\);routeProgressIndex=0;state\.checkpoint=0/);
+ assert.match(main,/const passed=Math\.min\(routeProgressIndex,route\.length-1\)/);
+ assert.match(main,/restartBtn'\)\.addEventListener\('click',\(\)=>\{clearHeldControls\(\);resetRaceProgress\(\)/);
+ assert.match(main,/stageAgainBtn'\)\.addEventListener\('click',\(\)=>\{clearHeldControls\(\);resetRaceProgress\(\)/);
 });
 
 
@@ -743,4 +754,14 @@ test('race launch countdown holds vehicle physics and race timer until GO',async
  assert.match(frame,/raceCountdown'\)\.classList\.add\('hidden'\)/);
  assert.match(frame,/state\.raceTime\+=dt/);
  assert.match(html,/id="raceCountdown" class="race-countdown hidden" aria-live="assertive">3/);
+});
+
+
+test('route progress can never leak map-specific checkpoint counts into race contract',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ const update=main.slice(main.indexOf('function updateRace()'),main.indexOf('function blackWhite()'));
+ assert.match(update,/state\.checkpoint=Math\.min\(3,/);
+ assert.doesNotMatch(update,/state\.checkpoint\+\+/);
+ assert.doesNotMatch(update,/state\.lap\+\+/);
+ assert.match(update,/routeProgressIndex>=routeCheckpoints\.length/);
 });
