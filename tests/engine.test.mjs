@@ -1248,3 +1248,16 @@ test('joystick drive mapping survives four repeated 60 Hz vehicle simulation sce
  assert.ok(reverse.speed>0,'downward joystick at a stop must engage reverse');
  assert.ok(diagonal.speed>1,'diagonal drive-and-drift input must still propel the car');
 });
+
+
+test('non-critical radar and garage stat rendering is throttled without reducing simulation updates',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/trackMapRefresh\+=dt/);
+ assert.match(main,/if\(trackMapRefresh>=\.1\)\{drawTrackMap\(\);trackMapRefresh%=\.1;\}/);
+ assert.match(main,/garageStatsRefresh\+=dt/);
+ assert.match(main,/if\(garageStatsRefresh>=\.2\)\{syncGarageStats\(\);garageStatsRefresh%=\.2;\}/);
+ const frame=main.slice(main.indexOf('function frame(){'),main.indexOf('async function init()',main.indexOf('function frame(){')));
+ assert.match(frame,/engine\.step\(dt,/);
+ assert.match(frame,/renderer\.render\(scene,camera\)/);
+ assert.match(frame,/simBot\.beforeStep\(dt\)/);
+});
