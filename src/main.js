@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { MacroDriftEngine } from './engine.js?v=drive-core-6';
+import { MacroDriftEngine } from './engine.js?v=drive-core-7';
 
 const $ = id => document.getElementById(id);
 const canvas = $('world');
@@ -209,20 +209,16 @@ function frame(){
     state.collisionCount=sim.collisionCount;
     state.impactSpeed=sim.impactSpeed;
     car.position.set(sim.x,.08,sim.z);
-    car.rotation.y=sim.yaw;
+    car.rotation.set(sim.bodyPitch,sim.yaw,sim.bodyRoll);
     const steerVisual=THREE.MathUtils.clamp(state.steer,-1,1);
-    car.rotation.z=THREE.MathUtils.lerp(
-      car.rotation.z,
-      -steerVisual*Math.min(sim.speed,12)*.012,
-      Math.min(1,dt*8)
-    );
 
     updateRace();
     state.raceTime+=dt;
     wheels.forEach((entry,i)=>{
       entry.mesh.rotation.x+=sim.speed*dt/.28;
       entry.mesh.rotation.y=entry.front?steerVisual*.48:0;
-      entry.mesh.position.y=.31+Math.sin(performance.now()*.012+i*1.7)*.008+Math.abs(steerVisual)*.012;
+      const suspension=sim.suspension[i];
+      entry.mesh.position.y=.31+(engine.config.suspensionTravel*.42-suspension.travel);
     });
     updateHud();
   }
