@@ -259,3 +259,28 @@ test('suspension remains finite and consistent at 30 and 60 fps',()=>{
   near(a.snapshot().bodyPitch,b.snapshot().bodyPitch,.025);
   near(a.snapshot().bodyRoll,b.snapshot().bodyRoll,.025);
 });
+
+
+test('tyre grip responds to selectable surface materials',()=>{
+  const rubber=new MacroDriftEngine(),paper=new MacroDriftEngine();
+  rubber.setInputs({surface:'rubber'});paper.setInputs({surface:'paper'});
+  assert.ok(rubber.snapshot().tireGrip>paper.snapshot().tireGrip);
+  assert.equal(paper.snapshot().surface,'paper');
+});
+
+test('load-sensitive tyre forces remain finite through sustained cornering and handbrake drift',()=>{
+  const e=new MacroDriftEngine();let s;
+  for(let i=0;i<360;i++)s=e.step(1/60,{throttle:1,steer:.85,handbrake:i>100,surface:i%2?'asphalt':'paper'});
+  assert.ok(Number.isFinite(s.slipAngle));
+  assert.ok(Number.isFinite(s.tireGrip));
+  assert.ok(s.speed<=e.config.maxSpeed);
+  assert.ok(s.suspension.every(w=>Number.isFinite(w.load)));
+});
+
+test('surface friction selection is deterministic at 30 and 60 fps',()=>{
+  const a=new MacroDriftEngine(),b=new MacroDriftEngine();
+  for(let i=0;i<120;i++)a.step(1/60,{throttle:1,steer:.5,surface:'paper'});
+  for(let i=0;i<60;i++)b.step(1/30,{throttle:1,steer:.5,surface:'paper'});
+  near(a.snapshot().speed,b.snapshot().speed,.2);
+  near(a.snapshot().yaw,b.snapshot().yaw,.1);
+});
