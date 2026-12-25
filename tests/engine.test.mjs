@@ -212,12 +212,12 @@ test('static track barriers stop the chassis and report collision energy',()=>{
 
 test('swept segment collision catches a fast chassis crossing a thin barrier',()=>{
  const e=new MacroDriftEngine();e.reset({x:0,z:0,yaw:-Math.PI/2});
- const wall={x1:-.55,z1:-3,x2:-.55,z2:3,radius:.025};
+ const wall={x1:-1.4,z1:-3,x2:-1.4,z2:3,radius:.025};
  let s;
  for(let i=0;i<180;i++)s=e.step(1/60,{throttle:1},{colliders:{segments:[wall],circles:[]}});
  s=e.snapshot();
  assert.ok(s.collisionCount>0,'thin rail crossing must register an impact');
- assert.ok(s.x>-.55-e.config.collisionRadius,'the chassis must remain on the approach side of the rail');
+ assert.ok(s.x>-1.4-e.config.collisionRadius,'the chassis must remain on the approach side of the rail');
  assert.ok(s.speed>.2,'collision response must preserve recoverable momentum');
 });
  
