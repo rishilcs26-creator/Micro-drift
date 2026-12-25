@@ -334,7 +334,7 @@ test('AI rival follows its own racing line without binding to player controls',a
   assert.ok(pilot.waypointIndex>=0);
   const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
   assert.match(main,/const rivalEngine=new MacroDriftEngine\(\)/);
-  assert.match(main,/rival\.pilot\.step\(rival\.engine,dt\)/);
+  assert.match(main,/rival\\.pilot\\.step\\(rival\\.engine,dt(?:,\\{traffic:\\[engine\\.snapshot\\(\\)\\]\\})?\\)/);
   assert.match(main,/engine\.step\(dt,/);
   assert.match(main,/state\.steer,/);
 });
