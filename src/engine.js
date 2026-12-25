@@ -179,7 +179,8 @@ export class MacroDriftEngine {
           const forwardDot=nx*Math.sin(this.yaw)+nz*Math.cos(this.yaw);
           const rightDot=nx*(-Math.cos(this.yaw))+nz*Math.sin(this.yaw);
           const escapeSign=Math.abs(rightDot)>.12?Math.sign(rightDot):Math.sign(this.steer||1);
-          const escapeImpulse=Math.min(.65,impact*.18);
+          const escapeImpulse=Math.min(.85,impact*.24);
+          this.yaw-=escapeSign*Math.min(.22,impact*.075);
           this.vx+=-Math.cos(this.yaw)*escapeSign*escapeImpulse;
           this.vz+=Math.sin(this.yaw)*escapeSign*escapeImpulse;
           this.lastImpact=impact;
