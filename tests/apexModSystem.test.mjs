@@ -85,7 +85,7 @@ test('safe preview mode reports conflicts without changing selected parts',()=>{
 test('garage studio applies validated tuning and renders selected modular parts',async()=>{
  const [main,html]=await Promise.all([
   readFile(new URL('../src/main.js',import.meta.url),'utf8'),
-  readFile(new URL('../index.html',import.meta.url),'utf8')
+  readFile(new URL('../classic-race.html',import.meta.url),'utf8')
  ]);
  assert.match(main,/const modSystem=new ApexModSystem\('timeAttack'\)/);
  assert.match(main,/new MacroDriftEngine\(modSystem\.getEngineConfig\(modResult\)\)/);
@@ -101,7 +101,7 @@ test('garage studio applies validated tuning and renders selected modular parts'
 test('live HUD car switcher exposes every garage car and preserves per-car builds',async()=>{
  const [main,html,css]=await Promise.all([
   readFile(new URL('../src/main.js',import.meta.url),'utf8'),
-  readFile(new URL('../index.html',import.meta.url),'utf8'),
+  readFile(new URL('../classic-race.html',import.meta.url),'utf8'),
   readFile(new URL('../style.css',import.meta.url),'utf8')
  ]);
  for(const id of Object.keys(GARAGE_CARS))assert.ok(html.includes('data-live-car="'+id+'"'),'missing HUD switch '+id);
@@ -116,7 +116,7 @@ test('live HUD car switcher exposes every garage car and preserves per-car build
 
 test('primary pedals have explicit non-collapsible touch hit areas',async()=>{
  const css=await readFile(new URL('../style.css',import.meta.url),'utf8');
- const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+ const html=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
  assert.match(html,/id="accelerator"/);assert.match(html,/id="brakePedal"/);
  assert.match(css,/#hud:not\(\.hidden\) \.pedal-stack>\.pedal\{[^}]*min-width:58px!important;[^}]*min-height:86px!important/s);
  assert.match(css,/#hud:not\(\.hidden\) \.drive-controls\{[^}]*display:flex!important/s);
@@ -125,7 +125,7 @@ test('primary pedals have explicit non-collapsible touch hit areas',async()=>{
 test('race countdown is a top-level visible overlay and starts after map selection',async()=>{
  const [main,html,css]=await Promise.all([
   readFile(new URL('../src/main.js',import.meta.url),'utf8'),
-  readFile(new URL('../index.html',import.meta.url),'utf8'),
+  readFile(new URL('../classic-race.html',import.meta.url),'utf8'),
   readFile(new URL('../style.css',import.meta.url),'utf8')
  ]);
  assert.match(html,/<div id="raceCountdown" class="race-countdown hidden"[^>]*>3<\/div>\s*<section id="pausePanel"/);
@@ -141,7 +141,7 @@ test('race countdown is a top-level visible overlay and starts after map selecti
 
 test('pre-race menu separates maps, garage, modifications and settings into exclusive tabs',async()=>{
  const [html,main,css]=await Promise.all([
-  readFile(new URL('../index.html',import.meta.url),'utf8'),
+  readFile(new URL('../classic-race.html',import.meta.url),'utf8'),
   readFile(new URL('../src/main.js',import.meta.url),'utf8'),
   readFile(new URL('../style.css',import.meta.url),'utf8')
  ]);
@@ -161,7 +161,7 @@ test('map selection no longer launches immediately; explicit start race launches
 test('settings controls update the existing sound and steering preferences',async()=>{
  const [main,html]=await Promise.all([
   readFile(new URL('../src/main.js',import.meta.url),'utf8'),
-  readFile(new URL('../index.html',import.meta.url),'utf8')
+  readFile(new URL('../classic-race.html',import.meta.url),'utf8')
  ]);
  assert.match(html,/id="settingsSoundBtn"/);assert.match(html,/id="settingsSteeringBtn"/);
  assert.ok(main.includes("$('settingsSoundBtn').addEventListener"));
@@ -171,7 +171,7 @@ test('settings controls update the existing sound and steering preferences',asyn
 
 test('Apex Garage has a dedicated full-screen workshop with grouped tuning and independent menu entry',async()=>{
  const [html,main,css]=await Promise.all([
-  readFile(new URL('../index.html',import.meta.url),'utf8'),
+  readFile(new URL('../classic-race.html',import.meta.url),'utf8'),
   readFile(new URL('../src/main.js',import.meta.url),'utf8'),
   readFile(new URL('../style.css',import.meta.url),'utf8')
  ]);
@@ -186,7 +186,7 @@ test('Apex Garage has a dedicated full-screen workshop with grouped tuning and i
 
 test('pedal hitboxes remain non-zero when HUD is activated and cannot flex-collapse',async()=>{
  const [html,css,main]=await Promise.all([
-  readFile(new URL('../index.html',import.meta.url),'utf8'),
+  readFile(new URL('../classic-race.html',import.meta.url),'utf8'),
   readFile(new URL('../style.css',import.meta.url),'utf8'),
   readFile(new URL('../src/main.js',import.meta.url),'utf8')
  ]);
@@ -203,7 +203,7 @@ test('pedal hitboxes remain non-zero when HUD is activated and cannot flex-colla
 test('pedal controls remain player-input elements; no automatic throttle is introduced by hitbox fix',async()=>{
  const [main,html]=await Promise.all([
   readFile(new URL('../src/main.js',import.meta.url),'utf8'),
-  readFile(new URL('../index.html',import.meta.url),'utf8')
+  readFile(new URL('../classic-race.html',import.meta.url),'utf8')
  ]);
  assert.match(html,/id="accelerator" class="pedal accelerator"/);
  assert.match(html,/id="brakePedal" class="pedal brake-pedal"/);
