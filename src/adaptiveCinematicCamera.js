@@ -19,8 +19,8 @@ export class AdaptiveCinematicCamera{
       {id:'high',weight:.25+(air?2.1:0)+(boost?.55:0),offset:[-this.forward.x*5,8.2,-this.forward.z*5],look:[0,.3,0],fov:72}
     ];
     for(const shot of candidates){
-      const ox=shot.offset[0],oz=shot.offset[2];
-      const candidate=new THREE.Vector3(position.x+this.forward.x*ox+this.right.x*(shot.id==='side'?7:0),position.y+shot.offset[1],position.z+this.forward.z*ox+this.right.z*(shot.id==='side'?7:0));
+      const lateral=shot.offset[0],distance=shot.offset[2];
+      const candidate=new THREE.Vector3(position.x-this.forward.x*distance+this.right.x*lateral,position.y+shot.offset[1],position.z-this.forward.z*distance+this.right.z*lateral);
       this.direction.subVectors(candidate,new THREE.Vector3(position.x,position.y+.65,position.z));
       const distance=this.direction.length();this.direction.normalize();
       if(obstacles.length){this.ray.set(new THREE.Vector3(position.x,position.y+.65,position.z),this.direction);this.ray.far=distance;const hit=this.ray.intersectObjects(obstacles,true)[0];if(hit)shot.weight-=Math.min(5,2.2+(distance-hit.distance)*.2);}
