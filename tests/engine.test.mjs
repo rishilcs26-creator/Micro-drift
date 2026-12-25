@@ -784,9 +784,10 @@ test('obstacle impacts reduce momentum, add light damage and preserve drive-away
 test('collision tuning preserves a soft rebound and does not alter the established chase camera',async()=>{
  const engine=await readFile(new URL('../src/engine.js',import.meta.url),'utf8');
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- assert.match(engine,/wallRestitution:\.38, collisionFriction:\.94/);
+ assert.match(engine,/wallRestitution:\.22, collisionFriction:\.82/);
  assert.match(engine,/this\.damage=clamp\(this\.damage\+Math\.min\(\.08,impact\*\.012\),0,\.45\)/);
  assert.match(engine,/1-this\.damage\*\.1/);
+ assert.match(engine,/const escapeImpulse=Math\.min\(\.65,impact\*\.18\)/);
  assert.match(main,/const chaseDistance=THREE\.MathUtils\.lerp\(10\.5,12\.2,speedRatio\)/);
  assert.match(main,/const chaseHeight=THREE\.MathUtils\.lerp\(5\.4,6\.1,speedRatio\)/);
 });
