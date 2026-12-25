@@ -1243,3 +1243,18 @@ test('non-critical radar and garage stat rendering is throttled without reducing
  assert.match(frame,/renderer\.render\(scene,camera\)/);
  assert.match(frame,/simBot\.beforeStep\(dt\)/);
 });
+
+test('reference race HUD includes a live rear mirror and instrument-cluster speed dial',async()=>{
+ const [html,main,css]=await Promise.all([
+  readFile(new URL('../index.html',import.meta.url),'utf8'),
+  readFile(new URL('../src/main.js',import.meta.url),'utf8'),
+  readFile(new URL('../style.css',import.meta.url),'utf8')
+ ]);
+ assert.match(html,/id="rearMirror"/);
+ assert.match(html,/id="speedNeedle"/);
+ assert.match(main,/function drawRearMirror\(\)/);
+ assert.match(main,/drawTrackMap\(\);drawRearMirror\(\)/);
+ assert.match(main,/status\.textContent='ROAD CLEAR'/);
+ assert.match(css,/\.rear-mirror/);
+ assert.match(css,/\.speed-dial/);
+});

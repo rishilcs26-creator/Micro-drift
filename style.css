@@ -377,3 +377,54 @@ body.cinematic-mode::before,body.cinematic-mode::after{content:'';position:fixed
 .drive-joystick.drift-active .joystick-knob{border-color:#ff9b64}
 @media(max-width:760px){.drive-joystick{width:clamp(112px,30vw,140px);height:clamp(112px,30vw,140px);bottom:max(30px,env(safe-area-inset-bottom))}}
 @media(orientation:landscape) and (max-height:500px){.drive-joystick{width:104px;height:104px;left:18px;bottom:16px}}
+
+/* Race HUD: compact information blocks, rear mirror and instrument-cluster speed dial. */
+#hud.gesture-driving .race-header{left:22px;top:18px;right:auto;transform:none;min-height:54px}
+#hud.gesture-driving .race-header-stage{min-width:0;max-width:118px}
+#hud.gesture-driving .race-header-stat{min-width:64px}
+#hud.gesture-driving .race-header-time{min-width:100px}
+#hud.gesture-driving .track-map{top:16px;right:18px;left:auto;width:clamp(96px,13vw,142px);height:auto;aspect-ratio:1}
+.rear-mirror{position:absolute;z-index:6;top:14px;left:50%;transform:translateX(-50%);width:min(31vw,360px);height:116px;padding:5px 8px 3px;background:linear-gradient(180deg,#252522ee,#11110fee);border:2px solid #d6c9b2;border-radius:13px 13px 20px 20px;box-shadow:0 5px 18px #0009;pointer-events:none}
+.rear-mirror canvas{display:block;width:100%;height:78px;border-radius:5px;background:#555}
+.mirror-label,.rear-mirror>small{display:flex;justify-content:space-between;font:700 8px var(--mono);letter-spacing:.13em;color:#e8dfd0}
+.mirror-label span{color:#e66a32}.rear-mirror>small{justify-content:center;font-size:7px;color:#cbbda5}
+#hud.gesture-driving .speed{top:auto;left:auto;right:20px;bottom:14px;width:142px;display:flex;flex-direction:column;align-items:center;gap:3px}
+.speed-dial{width:138px;height:138px;padding:7px;border-radius:50%;background:conic-gradient(from 225deg,#d6c9ad 0 68%,#6f6a60 68% 76%,#e05a3d 76% 100%);box-shadow:0 5px 20px #000a,inset 0 0 0 2px #111}
+.speed-dial-face{position:relative;width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 50% 48%,#373632,#171715 72%);border:1px solid #c9b99588;display:flex;align-items:center;justify-content:center}
+.speed-dial-face strong{font:900 32px var(--display);color:#f6eddf;letter-spacing:.02em;margin-top:18px}
+.dial-label{position:absolute;top:27px;font:7px var(--mono);letter-spacing:.18em;color:#d4c6ac}
+.dial-needle{position:absolute;left:50%;top:18%;width:2px;height:39%;background:#e45a3a;transform-origin:50% 82%;transform:translateX(-50%) rotate(var(--needle-angle,-132deg));border-radius:2px;box-shadow:0 0 5px #e45a3a88}
+.dial-hub{position:absolute;left:50%;top:50%;width:9px;height:9px;border-radius:50%;background:#e4d4b6;border:2px solid #27231e;transform:translate(-50%,-50%)}
+.dial-tick{position:absolute;top:9px;left:50%;width:1px;height:8px;background:#e6dac6;transform-origin:50% 57px}
+.dial-tick-a{transform:rotate(-95deg)}.dial-tick-b{transform:rotate(95deg)}
+.speed-meta{width:100%;padding:4px 7px;background:#171512d9;border:1px solid #cdbb9955;text-align:center}
+.speed-meta small{display:block;font:7px var(--mono);letter-spacing:.06em;color:#e1d2ba;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hud.gesture-driving .macro-telemetry{right:174px;left:auto;bottom:18px;top:auto}
+#hud.gesture-driving .macro-drift-callout{right:176px;left:auto;top:45%;bottom:auto}
+@media(max-width:760px){
+ #hud.gesture-driving .race-header{left:9px;top:8px;min-height:39px}
+ #hud.gesture-driving .race-header-stage{max-width:82px}
+ #hud.gesture-driving .race-header-stat{min-width:48px;padding:4px 6px}
+ #hud.gesture-driving .race-header-time{min-width:76px}
+ #hud.gesture-driving .race-header b{font-size:11px}
+ #hud.gesture-driving .track-map{top:8px;right:8px;width:92px}
+ .rear-mirror{top:7px;width:min(29vw,230px);height:83px;padding:4px 6px;border-radius:9px 9px 14px 14px}
+ .rear-mirror canvas{height:51px}
+ .rear-mirror>small{font-size:6px}
+ #hud.gesture-driving .speed{right:8px;bottom:7px;width:100px}
+ .speed-dial{width:96px;height:96px;padding:5px}
+ .speed-dial-face strong{font-size:23px;margin-top:13px}
+ .dial-label{top:17px;font-size:6px}
+ .dial-needle{height:36%;top:17%}
+ .dial-tick{top:5px;transform-origin:50% 39px}
+ .speed-meta{padding:3px}
+ .speed-meta small{font-size:6px}
+ #hud.gesture-driving .macro-telemetry{right:112px;bottom:9px;max-width:128px}
+ #hud.gesture-driving .macro-drift-callout{right:112px;top:42%}
+}
+@media(orientation:landscape) and (max-height:500px){
+ .rear-mirror{height:74px;top:5px}.rear-mirror canvas{height:42px}
+ #hud.gesture-driving .race-header{top:5px}
+ #hud.gesture-driving .track-map{top:5px}
+ #hud.gesture-driving .speed{bottom:5px}
+}
