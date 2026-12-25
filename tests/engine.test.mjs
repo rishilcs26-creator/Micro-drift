@@ -131,6 +131,14 @@ test('cockpit camera uses an analytically damped spring stable under long frames
  assert.match(cockpit,/if\(clamped!==this\.offset\[a\]\)this\.velocity\[a\]=0/);
  assert.match(chase,/wanted<this\.arm\?12:4\.5/);
 });
+test('adaptive action camera filters drift, boost and orbit changes to prevent camera snapping',async()=>{
+ const source=await readFile(new URL('../src/adaptiveActionCamera.js',import.meta.url),'utf8');
+ assert.match(source,/this\.actionBlend=0;this\.boostBlend=0/);
+ assert.match(source,/Math\.exp\(-1\.9\*dt\)/);
+ assert.match(source,/Math\.exp\(-2\.4\*dt\)/);
+ assert.match(source,/Math\.exp\(-1\.65\*dt\)/);
+ assert.match(source,/70\+action\*9\+boost\*5/);
+});
 test('camera directors use damped movement, low shake and stable cinematic shot hysteresis',async()=>{
   const [cinematic,chase,action,cockpit]=await Promise.all([
     readFile(new URL('../src/adaptiveCinematicCamera.js',import.meta.url),'utf8'),
