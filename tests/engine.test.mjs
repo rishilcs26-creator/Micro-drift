@@ -576,3 +576,11 @@ test('collision impulse loads the contacted axle and side through suspension',()
  assert.ok(maxSpringVelocity>0.0001,'impact should excite suspension springs');
  assert.ok(s.suspension.every(w=>Number.isFinite(w.velocity)&&Math.abs(w.velocity)<=2.8),'spring velocities remain bounded');
 });
+
+
+test('static instanced scenery skips redundant shadow casting while cars retain dynamic shadows',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/mesh\.castShadow=batch\.parent!==scene;mesh\.receiveShadow=true;mesh\.frustumCulled=true/);
+ assert.match(main,/body\.castShadow=true/);
+ assert.match(main,/tire\.castShadow=true/);
+});
