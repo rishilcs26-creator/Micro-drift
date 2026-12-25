@@ -2,14 +2,16 @@ import * as THREE from 'three';
 
 import { MacroDriftEngine } from './engine.js?v=drive-core-9';
 import { createRivalPilot } from './rivalAI.js?v=rival-2';
-import { createSimBot } from './simBot.js?v=simbot-19';
+import { createSimBot } from './simBot.js?v=simbot-20';
 import { pedalThrottle } from './inputControls.js?v=analog-throttle-1';
+import { MAPS, buildTrackGeometry, isOnTrack } from './maps.js?v=maps-1';
 
 const $ = id => document.getElementById(id);
 const capturePointer=(element,pointerId)=>{try{if(element?.isConnected&&element.setPointerCapture)element.setPointerCapture(pointerId);return true;}catch{return false;}};
 const canvas = $('world');
 const state = { started:false, steer:0, throttle:0, drift:false, handbrake:false, boostRequested:false, boostActive:false, brake:false, reverse:false, speed:0, yaw:0, rpm:1050, gear:1, charge:0, collisionCount:0, impactSpeed:0, sound:true, lap:1, checkpoint:0, raceTime:0, finished:false };
 let scene, camera, renderer, car, wheels=[], windupKey, clock, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode='tilt', steeringPointer=null;
+let activeMapId='desk', START_POS=new THREE.Vector3(), routeCheckpoints=[], TRACK_COLLIDERS={segments:[],circles:[]}, startYaw=-Math.PI/2;
 const rivalDrivers=[];
 const mat = (color, roughness=.7, metalness=0) => new THREE.MeshStandardMaterial({color,roughness,metalness});
 // Static box scenery uses one unit cube and one InstancedMesh per
@@ -67,15 +69,6 @@ function makeCar() {
   }
   return group;
 }
-const TRACK_COLLIDERS={
-  segments:[
-    {x1:-6,z1:-6.6,x2:6,z2:-6.6,radius:.06},{x1:6,z1:-6.6,x2:6,z2:6.6,radius:.06},
-    {x1:6,z1:6.6,x2:-6,z2:6.6,radius:.06},{x1:-6,z1:6.6,x2:-6,z2:-6.6,radius:.06},
-    {x1:-3.2,z1:-3.8,x2:3.2,z2:-3.8,radius:.06},{x1:3.2,z1:-3.8,x2:3.2,z2:3.8,radius:.06},
-    {x1:3.2,z1:3.8,x2:-3.2,z2:3.8,radius:.06},{x1:-3.2,z1:3.8,x2:-3.2,z2:-3.8,radius:.06}
-  ],circles:[]
-};
-
 function createRivalCar(){
   const group=new THREE.Group();
   const bodyMat=mat(0x244b68,.38,.38),roofMat=mat(0xd7d0bd,.5,.16),rubberMat=mat(0x141414,.9),hubMat=mat(0xb58b4d,.3,.7);
@@ -93,60 +86,68 @@ function createRivalCar(){
   return group;
 }
 function buildWorld() {
-  scene=new THREE.Scene(); scene.background=new THREE.Color(0x9b8a75); scene.fog=new THREE.Fog(0x9b8a75,35,100);
+  // Rebuild only the selected environment. The WebGL renderer and its canvas
+  // are retained; old scene resources are released before the new map is made.
+  if(scene)scene.traverse(object=>{
+    if(object.geometry&&object.geometry!==unitBoxGeometry)object.geometry.dispose();
+    if(object.material){for(const material of Array.isArray(object.material)?object.material:[object.material])material.dispose();}
+  });
+  boxBatches.clear();wheels.length=0;rivalDrivers.length=0;windupKey=null;
+  const map=MAPS[activeMapId],trackData=buildTrackGeometry(map);
+  scene=new THREE.Scene();scene.background=new THREE.Color(map.surface);scene.fog=new THREE.Fog(map.fog,35,100);
   camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,150);
-  renderer=new THREE.WebGLRenderer({canvas,antialias:true, powerPreference:'high-performance'});
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5)); renderer.setSize(innerWidth,innerHeight);
-  renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-  renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.15;
+  if(!renderer)renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
   scene.add(new THREE.HemisphereLight(0xffe8c8,0x51402f,2.1));
-  const sun=new THREE.DirectionalLight(0xffdfad,3.4); sun.position.set(-12,18,10); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); sun.shadow.camera.left=-16; sun.shadow.camera.right=16; sun.shadow.camera.top=16; sun.shadow.camera.bottom=-16; sun.shadow.camera.near=1; sun.shadow.camera.far=50; sun.shadow.bias=-.0005; scene.add(sun);
-  const fill=new THREE.DirectionalLight(0xb9d0e3,1.2); fill.position.set(10,8,-12); scene.add(fill);
-  const wood=mat(0x503725,.72), paper=mat(0xd7c6a4,.94), track=mat(0x38332d,.94), edge=mat(0xe6d7bb,.8), book=mat(0x743126,.55), brass=mat(0xb18a4e,.28,.7);
+  const sun=new THREE.DirectionalLight(0xffdfad,3.4);sun.position.set(-12,18,10);sun.castShadow=true;
+  sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-16;sun.shadow.camera.right=16;sun.shadow.camera.top=16;sun.shadow.camera.bottom=-16;
+  sun.shadow.camera.near=1;sun.shadow.camera.far=50;sun.shadow.bias=-.0005;scene.add(sun);
+  const fill=new THREE.DirectionalLight(0xb9d0e3,1.2);fill.position.set(10,8,-12);scene.add(fill);
+  const wood=mat(0x503725,.72),paper=mat(map.paper,.94),track=mat(map.road,.94),rail=mat(map.rail,.58,.24);
+  const edge=mat(map.accent,.55,.2),book=mat(activeMapId==='pencil'?0x536a70:activeMapId==='domino'?0x693b31:0x743126,.55),brass=mat(0xb18a4e,.28,.7);
   addBox(scene,48,.8,48,wood,0,-.55,0);
-  addBox(scene,15,.055,15,paper,0,-.115,0);
-  // A simple, continuous rectangular circuit with wide, forgiving lanes.
-  addBox(scene,12,.055,2.8,track,0,-.06,5.2); addBox(scene,12,.055,2.8,track,0,-.06,-5.2);
-  addBox(scene,2.8,.055,8,track,-4.6,-.06,0); addBox(scene,2.8,.055,8,track,4.6,-.06,0);
-  // Low physical guard rails match the collision geometry used by the engine.
-  const rail=mat(0x25211c,.58,.24);
-  addBox(scene,12.12,.22,.12,rail,0,.055,6.6);addBox(scene,12.12,.22,.12,rail,0,.055,-6.6);
-  addBox(scene,.12,.22,13.2,rail,6,.055,0);addBox(scene,.12,.22,13.2,rail,-6,.055,0);
-  addBox(scene,6.52,.22,.12,rail,0,.055,3.8);addBox(scene,6.52,.22,.12,rail,0,.055,-3.8);
-  addBox(scene,.12,.22,7.72,rail,3.2,.055,0);addBox(scene,.12,.22,7.72,rail,-3.2,.055,0);
-  for(let i=0;i<12;i++){addBox(scene,.09,.025,.42,edge,-5.8,-.015,-4.8+i*.87);addBox(scene,.09,.025,.42,edge,5.8,-.015,-4.8+i*.87);}
-  for(let i=0;i<8;i++){addBox(scene,.5,.035,.1,edge,-5.5+i*.16,-.012,3.7);}
-  // desk-scale props: book, ruler, pencil and dominoes
-  addBox(scene,4,.62,5,book,-11,-.05,-8,0,-.12,0); addBox(scene,4.1,.12,5.1,edge,-11,.32,-8,0,-.12,0);
-  addBox(scene,7,.09,.22,brass,10,-.05,5.8,0,0,.02);
-  for(let i=0;i<5;i++) addBox(scene,.22,.8,.14,edge,-3.2+i*.8,.35,-2.2+(i%2)*.35,0,0,(i%2?-.08:.08));
-  // Stage 01 route markers and a clearly visible start/finish stripe.
-  const gateMat=mat(0xd8c29b,.45,.25), gateDark=mat(0x29231d,.72);
-  const gate=(x,z,acrossZ=false)=>{if(acrossZ){addBox(scene,.12,1.05,.12,gateDark,x,.48,z-.825);addBox(scene,.12,1.05,.12,gateDark,x,.48,z+.825);addBox(scene,.12,.12,1.8,gateMat,x,1.02,z);}else{addBox(scene,.12,1.05,.12,gateDark,x-.825,.48,z);addBox(scene,.12,1.05,.12,gateDark,x+.825,.48,z);addBox(scene,1.8,.12,.12,gateMat,x,1.02,z);}};
-  gate(0,6.35,true); gate(4.6,0,false); gate(0,-6.35,true); gate(-4.6,0,false);
-  const checkerDark=mat(0x171512,.8);
-  for(let i=0;i<12;i++) addBox(scene,.22,.025,.55,i%2?checkerDark:edge,-1.32+i*.24,-.015,3.72);
-  addBox(scene,2.6,.42,2.2,book,0,.08,-7.5,-.18,0,0);
-  const pencil=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,8,12),book); pencil.rotation.z=Math.PI/2; pencil.position.set(12,.05,-7); scene.add(pencil);
-  car=makeCar(); car.position.set(0,.08,5.2); car.rotation.y=-Math.PI/2; scene.add(car);
-  camera.position.set(0,5,11); camera.lookAt(0,0,0);
+  addBox(scene,26,.055,24,paper,0,-.115,0);
+  for(const road of trackData.roads)addBox(scene,road.width,.055,road.length,track,road.x,-.06,road.z,0,road.yaw,0);
+  for(const barrier of trackData.rails)addBox(scene,barrier.width,.22,barrier.length,rail,barrier.x,.055,barrier.z,0,barrier.yaw,0);
+  TRACK_COLLIDERS=trackData.colliders;
+  // A visible start stripe and checkpoint studs make each route legible.
+  const start=map.route[0],next=map.route[1],dx=next[0]-start[0],dz=next[1]-start[1];
+  startYaw=Math.atan2(dx,dz);START_POS.set(start[0],0,start[1]);
+  const gateMat=mat(map.accent,.38,.3);
+  addBox(scene,map.laneWidth,.1,.14,gateMat,start[0],.08,start[1],0,startYaw,0);
+  for(let i=1;i<map.route.length;i++){const p=map.route[i];addBox(scene,.34,.035,.34,edge,p[0],-.012,p[1]);}
+  // Each map gets its own recognizable desk-scale landmark and prop layout.
+  if(activeMapId==='desk'){
+    addBox(scene,4,.62,5,book,-11,-.05,-8,0,-.12,0);
+    addBox(scene,4.1,.12,5.1,edge,-11,.32,-8,0,-.12,0);
+    addBox(scene,7,.09,.22,brass,10,-.05,5.8,0,0,.02);
+    for(let i=0;i<5;i++)addBox(scene,.22,.8,.14,edge,-3.2+i*.8,.35,-2.2+(i%2)*.35,0,0,(i%2?-.08:.08));
+  }else if(activeMapId==='pencil'){
+    addBox(scene,8,.16,.22,book,13,.05,-5.8,0,0,-.035);
+    addBox(scene,1.4,.35,1.4,brass,-11,.08,-5.5);
+    addBox(scene,2.6,.18,.32,edge,-11,.3,-5.5);
+    for(let i=0;i<7;i++)addBox(scene,.16,.16,.16,brass,11.5,.02,-6+i*1.5);
+  }else{
+    for(let i=0;i<8;i++)addBox(scene,.22,.82,.14,i%2?edge:book,-12+i*.72,.36,-5.8+(i%2)*.3,0,0,(i%2?-.1:.1));
+    addBox(scene,3,.42,2.5,book,12,.08,-7.5,-.12,.1,0);
+    addBox(scene,2.8,.08,.16,brass,12,.34,-7.5);
+  }
+  car=makeCar();car.position.set(START_POS.x,.08,START_POS.z);car.rotation.y=startYaw;scene.add(car);
+  camera.position.set(START_POS.x,5,START_POS.z+6);camera.lookAt(START_POS.x,0,START_POS.z);
   flushBoxBatches();
-  // Rival uses a separate physics instance and a fixed racing line. Player inputs
-  // remain bound only to the player's engine.
   const rivalCar=createRivalCar();scene.add(rivalCar);
-  const rivalEngine=new MacroDriftEngine();
-  rivalEngine.reset({x:1.05,z:5.2,yaw:-Math.PI/2});
-  const pilot=createRivalPilot([
-    {x:-4.55,z:5.2},{x:-4.55,z:0},{x:-4.55,z:-5.2},
-    {x:0,z:-5.2},{x:4.55,z:-5.2},{x:4.55,z:0},
-    {x:4.55,z:5.2},{x:1.05,z:5.2}
-  ]);
+  const rivalEngine=new MacroDriftEngine();rivalEngine.reset({x:START_POS.x+1.05,z:START_POS.z,yaw:startYaw});
+  const rivalRoute=map.route.map(p=>({x:p[0],z:p[1]}));
+  const pilot=createRivalPilot(rivalRoute);
   rivalDrivers.push({car:rivalCar,engine:rivalEngine,pilot});
+  routeCheckpoints=map.route.slice(1).map(p=>new THREE.Vector3(p[0],0,p[1]));
 }
-function resetCar(){state.throttle=0;const s=engine.reset({x:0,z:5.2,yaw:-Math.PI/2});car.position.set(s.x,.08,s.z);car.rotation.set(0,s.yaw,0);state.speed=0;state.yaw=s.yaw;state.rpm=s.rpm;state.gear=s.gear;state.charge=0;state.brake=false;state.handbrake=false;state.reverse=false;state.drift=false;state.boostRequested=false;state.boostActive=false;updateHud();}
+
+function resetCar(){state.throttle=0;const s=engine.reset({x:START_POS.x,z:START_POS.z,yaw:startYaw});car.position.set(s.x,.08,s.z);car.rotation.set(0,s.yaw,0);state.speed=0;state.yaw=s.yaw;state.rpm=s.rpm;state.gear=s.gear;state.charge=0;state.brake=false;state.handbrake=false;state.reverse=false;state.drift=false;state.boostRequested=false;state.boostActive=false;updateHud();}
 function formatTime(seconds){const m=Math.floor(seconds/60),ss=Math.floor(seconds%60),cs=Math.floor((seconds%1)*100);return String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0')+'.'+String(cs).padStart(2,'0');}
-const START_POS=new THREE.Vector3(0,0,5.2);
-const routeCheckpoints=[new THREE.Vector3(-4.6,0,0),new THREE.Vector3(0,0,-5.2),new THREE.Vector3(4.6,0,0)];
+
 
 const simBot=createSimBot({
   getState:()=>state,
@@ -182,7 +183,7 @@ function updateRace(){
   if(state.finished)return;
   const target=routeCheckpoints[state.checkpoint];
   if(target && car.position.distanceTo(target)<2.2){state.checkpoint++;beep(620);}
-  if(state.checkpoint>=3 && car.position.distanceTo(START_POS)<2.2){
+  if(state.checkpoint>=routeCheckpoints.length && car.position.distanceTo(START_POS)<2.2){
     state.lap++;state.checkpoint=0;beep(760);
     if(state.lap>3){state.finished=true;state.started=false;$('finishTitle').textContent='STAGE COMPLETE';$('finishTime').textContent='TIME  '+formatTime(state.raceTime);$('finishPanel').classList.remove('hidden');}
   }
@@ -194,8 +195,17 @@ function updateHud(){
   const brakeLabel=$('brakeHint');if(brakeLabel)brakeLabel.textContent=state.brake?'BRAKING':state.handbrake?'HANDBRAKE':'PEDALS · HANDBRAKE';
   const debug=$('driveDebug');
   if(debug) debug.textContent='ENGINE '+Math.round(state.rpm)+' RPM · GEAR '+state.gear+' · INPUT '+Math.round(state.throttle*100)+'% · SPEED '+(state.speed*3.6).toFixed(1)+' KM/H';
-  const race=$('raceStats');if(race)race.textContent='STAGE 01  ·  LAP '+Math.min(state.lap,3)+'/3  ·  '+formatTime(state.raceTime);
+  const race=$('raceStats');if(race)race.textContent=MAPS[activeMapId].name.toUpperCase()+'  ·  LAP '+Math.min(state.lap,3)+'/3  ·  '+formatTime(state.raceTime);
   const hint=$('driveHint');if(hint)hint.textContent=state.boostActive?'WIND-UP BOOST ACTIVE':state.drift?'DRIFTING · CHARGING BOOST':motionReady?'TILT STEERING':'TOUCH STEERING';
+}
+function selectMap(id){
+  if(!MAPS[id]||state.started)return;
+  activeMapId=id;
+  document.querySelectorAll('[data-map]').forEach(button=>{
+    const selected=button.dataset.map===id;button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));
+  });
+  $('selectedMapName').textContent=MAPS[id].name;$('selectedMapDescription').textContent=MAPS[id].description;
+  buildWorld();resetCar();state.lap=1;state.checkpoint=0;state.raceTime=0;state.finished=false;updateHud();
 }
 function startGame(){
   if(!renderer){$('error').textContent='3D ENGINE IS NOT READY — '+($('error').textContent||'Please reload the page.');$('error').classList.remove('hidden');return;}
@@ -222,6 +232,7 @@ let audioContext;
 function beep(freq=420){if(!state.sound)return;try{audioContext??=new(window.AudioContext||window.webkitAudioContext)();const o=audioContext.createOscillator(),g=audioContext.createGain();o.frequency.value=freq;g.gain.setValueAtTime(.035,audioContext.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime+.09);o.connect(g);g.connect(audioContext.destination);o.start();o.stop(audioContext.currentTime+.1);}catch{}}
 function bind(){
   $('startBtn').addEventListener('click',startGame);
+  document.querySelectorAll('[data-map]').forEach(button=>button.addEventListener('click',()=>selectMap(button.dataset.map)));
   $('pauseBtn').addEventListener('click',togglePause);
   $('resumeBtn').addEventListener('click',resume);
   $('restartBtn').addEventListener('click',()=>{clearHeldControls();state.lap=1;state.checkpoint=0;state.raceTime=0;state.finished=false;$('finishPanel').classList.add('hidden');resetCar();resume();window.dispatchEvent(new CustomEvent('macrodrift:restart'));});
@@ -305,11 +316,7 @@ function bind(){
   document.addEventListener('visibilitychange',()=>{if(document.hidden)clearHeldControls();});
   addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));});
 }
-function surfaceAt(x,z){
-  const inTrack=(Math.abs(x)<=6&&Math.abs(z)>=3.8&&Math.abs(z)<=6.6)||(Math.abs(z)<=6.6&&Math.abs(x)>=3.2&&Math.abs(x)<=6);
-  if(x>8&&x<11.5&&z>5.45&&z<6.15)return 'metal';
-  return inTrack?'asphalt':'paper';
-}
+function surfaceAt(x,z){return isOnTrack(x,z,MAPS[activeMapId])?'asphalt':'paper';}
 function frame(){
   requestAnimationFrame(frame);
   const dt=Math.min(clock.getDelta(),.05);
@@ -369,7 +376,7 @@ function frame(){
   renderer.render(scene,camera);
 }
 async function init(){
-  try{bind();buildWorld();clock=new THREE.Clock();simBot.mountUi();window.__macroBooted=true;updateHud();frame();}
+  try{bind();buildWorld();clock=new THREE.Clock();$('selectedMapName').textContent=MAPS[activeMapId].name;$('selectedMapDescription').textContent=MAPS[activeMapId].description;simBot.mountUi();window.__macroBooted=true;updateHud();frame();}
   catch(err){console.error(err);$('error').textContent='3D START ERROR: '+(err?.message||'Unknown error');$('error').classList.remove('hidden');}
 }
 init();
