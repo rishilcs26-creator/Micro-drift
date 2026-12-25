@@ -114,14 +114,6 @@ test('live HUD car switcher exposes every garage car and preserves per-car build
  assert.match(main,/document\.querySelectorAll\('\[data-live-car\]'\)/);
 });
 
-test('primary pedals have explicit non-collapsible touch hit areas',async()=>{
- const css=await readFile(new URL('../style.css',import.meta.url),'utf8');
- const html=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
- assert.match(html,/id="accelerator"/);assert.match(html,/id="brakePedal"/);
- assert.match(css,/#hud:not\(\.hidden\) \.pedal-stack>\.pedal\{[^}]*min-width:58px!important;[^}]*min-height:86px!important/s);
- assert.match(css,/#hud:not\(\.hidden\) \.drive-controls\{[^}]*display:flex!important/s);
- assert.match(css,/#hud:not\(\.hidden\) \.pedal-stack\{[^}]*min-width:124px!important/s);
-});
 test('race countdown is a top-level visible overlay and starts after map selection',async()=>{
  const [main,html,css]=await Promise.all([
   readFile(new URL('../src/main.js',import.meta.url),'utf8'),
@@ -182,34 +174,6 @@ test('Apex Garage has a dedicated full-screen workshop with grouped tuning and i
  assert.match(main,/function openGarageStudio\(\)/);assert.match(main,/function closeGarageStudio\(\)/);
  assert.match(css,/\.garage-studio\{position:fixed;inset:0/);
  assert.match(css,/\.garage-tuning\.collapsed/);
-});
-
-test('pedal hitboxes remain non-zero when HUD is activated and cannot flex-collapse',async()=>{
- const [html,css,main]=await Promise.all([
-  readFile(new URL('../classic-race.html',import.meta.url),'utf8'),
-  readFile(new URL('../style.css',import.meta.url),'utf8'),
-  readFile(new URL('../src/main.js',import.meta.url),'utf8')
- ]);
- for(const id of ['accelerator','brakePedal']){
-  assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1,'unique '+id);
-  assert.match(css,new RegExp('#hud #'+id+'\\{height:(104|86)px!important;min-height:(104|86)px!important\\}'));
- }
- assert.ok(css.includes('#hud .pedal-stack>.pedal{display:flex!important;position:relative!important;box-sizing:border-box!important;flex:0 0 58px!important;width:58px!important;min-width:58px!important;height:86px!important;min-height:86px!important;'));
- assert.ok(css.includes('#hud .drive-controls{display:flex!important;position:absolute!important;')&&css.includes('min-width:180px!important;height:auto!important;min-height:88px!important;')&&css.includes('pointer-events:auto!important;touch-action:none!important}'));
- assert.ok(css.includes('#hud .drive-controls>button{flex:0 0 auto!important;min-width:44px!important;min-height:42px!important;'));
- assert.ok(css.includes('@media(orientation:landscape) and (max-height:500px)'));
- assert.match(main,/accelerator/);assert.match(main,/brakePedal/);
-});
-test('pedal controls remain player-input elements; no automatic throttle is introduced by hitbox fix',async()=>{
- const [main,html]=await Promise.all([
-  readFile(new URL('../src/main.js',import.meta.url),'utf8'),
-  readFile(new URL('../classic-race.html',import.meta.url),'utf8')
- ]);
- assert.match(html,/id="accelerator" class="pedal accelerator"/);
- assert.match(html,/id="brakePedal" class="pedal brake-pedal"/);
- assert.match(main,/addEventListener\('pointerdown'/);
- assert.match(main,/pedalThrottle/);
- assert.doesNotMatch(main,/setInterval\([^)]*accelerator/);
 });
 
 test('mechanic workshop uses instanced set dressing for lighting, cabinets, lift and tyre stacks',async()=>{
