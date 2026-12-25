@@ -172,6 +172,13 @@ export class MacroDriftEngine {
           const tangentX=this.vx-normalX,tangentZ=this.vz-normalZ;
           this.vx=tangentX*c.collisionFriction-normalX*c.wallRestitution;
           this.vz=tangentZ*c.collisionFriction-normalZ*c.wallRestitution;
+          // A head-on hit has almost no tangent velocity to carry the car clear.
+          // Redirect a small, bounded share of impact energy sideways so throttle
+          // can carry the player around the obstacle instead of pinning the chassis.
+          const escapeSign=Math.abs(rightDot)>.12?Math.sign(rightDot):Math.sign(this.steer||1);
+          const escapeImpulse=Math.min(1.15,impact*.3);
+          this.vx+=-Math.cos(this.yaw)*escapeSign*escapeImpulse;
+          this.vz+=Math.sin(this.yaw)*escapeSign*escapeImpulse;
           this.lastImpact=impact;
           // Transfer a bounded part of the impact into the four spring-damper units.
           // The incoming contact normal determines which axle/side takes the load.
