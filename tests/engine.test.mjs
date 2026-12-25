@@ -778,6 +778,7 @@ test('obstacle impacts reduce momentum, add light damage and preserve drive-away
  assert.ok(after.damage>0&&after.damage<=.45,'collision should add bounded light vehicle damage');
  assert.ok(after.speed>0.5,'the car should retain or regain momentum rather than remain pinned');
  assert.ok(impactFrame&&impactFrame.speed<impactSpeed,'impact should take away some momentum');
+ assert.ok(Math.abs(impactFrame.vz)>.05,'a head-on impact should create a controlled sideways escape component');
  assert.ok(Number.isFinite(after.damage));
 });
 
