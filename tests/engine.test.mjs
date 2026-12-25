@@ -120,6 +120,17 @@ test('moving clutch kick delivers one bounded torque pulse that decays',()=>{
   assert.equal(stopped.clutchKickPulse,0,'a stationary clutch tap must not trigger a torque pulse');
 });
 
+test('cockpit camera uses an analytically damped spring stable under long frames and chase obstruction avoids abrupt arm collapse',async()=>{
+ const [cockpit,chase]=await Promise.all([
+  readFile(new URL('../src/cockpitPOVCamera.js',import.meta.url),'utf8'),
+  readFile(new URL('../src/dynamicChaseCamera.js',import.meta.url),'utf8')
+ ]);
+ assert.match(cockpit,/const omega=8\.5,decay=Math\.exp\(-omega\*dt\)/);
+ assert.match(cockpit,/nextError=\(error\+j\*dt\)\*decay/);
+ assert.match(cockpit,/this\.velocity\[a\]=\(this\.velocity\[a\]-omega\*j\*dt\)\*decay/);
+ assert.match(cockpit,/if\(clamped!==this\.offset\[a\]\)this\.velocity\[a\]=0/);
+ assert.match(chase,/wanted<this\.arm\?12:4\.5/);
+});
 test('camera directors use damped movement, low shake and stable cinematic shot hysteresis',async()=>{
   const [cinematic,chase,action,cockpit]=await Promise.all([
     readFile(new URL('../src/adaptiveCinematicCamera.js',import.meta.url),'utf8'),
