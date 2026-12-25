@@ -18,7 +18,7 @@
 <body>
   <div id="game">
     <canvas id="world" aria-label="Micro-drift 3D game"></canvas>
-    <div class="vignette"></div>
+    <div class="vignette"></div><div id="motionBlur" class="motion-blur"></div>
     <header class="topbar">
       <a class="wordmark" href="./" aria-label="Micro-drift home"><span class="mark">M</span><span>MICRO<span class="muted">/</span>DRIFT</span></a>
       <div class="run-info"><span class="live-dot"></span><span>DESK RALLY</span><span class="divider">/</span><span id="surface">WALNUT DESK</span></div>
@@ -29,7 +29,7 @@
       <div class="eyebrow"><span class="eyebrow-line"></span> POCKET-SIZED. FULL-THROTTLE.</div>
       <h1>SMALL CAR.<br><em>BIG</em> WORLD.</h1>
       <p class="intro">A tiny wind-up racer. A very ordinary desk.<br>Absolutely unreasonable driving.</p>
-      <button id="startBtn" class="start-btn"><span>START YOUR ENGINE</span><b>↗</b></button>
+      <button id="startBtn" class="start-btn"><span>START YOUR ENGINE</span><b>↗</b></button><button id="garageBtn" class="garage-open">OPEN THE GARAGE ↗</button><div id="garage" class="garage hidden"><div class="garage-head">THE GARAGE <button id="closeGarage">×</button></div><label>BODY COLOUR<select id="carPaint"><option value="#c9412d">Vermilion</option><option value="#24518f">Rally blue</option><option value="#d69a32">Racing yellow</option><option value="#252a32">Graphite</option></select></label><label>PERFORMANCE<select id="carTune"><option value="balanced">Balanced</option><option value="engine">Engine tune</option><option value="grip">Grip tyres</option></select></label><button id="applyGarage" class="start-btn"><span>APPLY MODIFICATIONS</span><b>↗</b></button></div>
       <div class="menu-foot"><span>01 — THE DESK CIRCUIT</span><span>BUILT FOR THE CURIOUS</span></div>
     </section>
 
