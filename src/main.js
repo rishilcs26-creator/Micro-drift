@@ -82,7 +82,7 @@ function updateHud(){
   $('boostFill').style.width=state.charge+'%';
   const brakeLabel=$('brakeHint');if(brakeLabel)brakeLabel.textContent=state.brake?'BRAKING':state.handbrake?'HANDBRAKE':'PEDALS · HANDBRAKE';
   const debug=$('driveDebug');
-  if(debug) debug.textContent='ENGINE '+Math.round(state.rpm)+' RPM  ·  GEAR '+state.gear+'  ·  '+(state.throttle>0?'THROTTLE ON':'HOLD ACCEL TO MOVE');
+  if(debug) debug.textContent='ENGINE '+Math.round(state.rpm)+' RPM  ·  GEAR '+state.gear+'  ·  THROTTLE '+Math.round(state.throttle*100)+'%';
   const race=$('raceStats');if(race)race.textContent='STAGE 01  ·  LAP '+Math.min(state.lap,3)+'/3  ·  '+formatTime(state.raceTime);
   const hint=$('driveHint');if(hint)hint.textContent=state.boost?'WIND-UP BOOST ACTIVE':state.drift?'DRIFTING · CHARGING BOOST':motionReady?'TILT STEERING':'TOUCH STEERING';
 }
@@ -118,16 +118,26 @@ function bind(){
   },true);
   const hold=(id,key)=>{
     const el=$(id);if(!el)return;
-    const down=e=>{e.preventDefault();state[key]=true;el.classList.add('engaged');};
-    const up=e=>{if(e)e.preventDefault();state[key]=false;el.classList.remove('engaged');};
+    const down=e=>{
+      e.preventDefault();state[key]=true;el.classList.add('engaged');
+      if(e.pointerId!==undefined){try{el.setPointerCapture(e.pointerId);}catch{}}
+      updateHud();
+    };
+    const up=e=>{
+      if(e)e.preventDefault();state[key]=false;el.classList.remove('engaged');updateHud();
+    };
     el.addEventListener('pointerdown',down);
-    ['pointerup','pointercancel','lostpointercapture'].forEach(t=>el.addEventListener(t,up));
-    el.addEventListener('touchstart',down,{passive:false});
-    el.addEventListener('touchend',up,{passive:false});
-    el.addEventListener('touchcancel',up,{passive:false});
-    el.addEventListener('mousedown',down);
-    addEventListener('mouseup',up);
-    addEventListener('blur',up);
+    window.addEventListener('pointerup',up);
+    window.addEventListener('pointercancel',up);
+    // Fallback only for browsers without Pointer Events.
+    if(!('PointerEvent' in window)){
+      el.addEventListener('touchstart',down,{passive:false});
+      window.addEventListener('touchend',up,{passive:false});
+      window.addEventListener('touchcancel',up,{passive:false});
+      el.addEventListener('mousedown',down);
+      window.addEventListener('mouseup',up);
+    }
+    window.addEventListener('blur',up);
   };
   hold('accelerator','throttle');hold('brakePedal','brake');hold('handbrakeBtn','handbrake');hold('boostBtn','boost');
   $('steeringModeBtn').addEventListener('click',async()=>{steeringMode=steeringMode==='tilt'?'touch':'tilt';state.steer=0;tiltZero=null;if(steeringMode==='tilt'&&typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){try{motionReady=(await DeviceOrientationEvent.requestPermission())==='granted';}catch{motionReady=false;}}else if(steeringMode==='tilt')motionReady=typeof DeviceOrientationEvent!=='undefined';$('steeringWheel').classList.toggle('hidden',steeringMode!=='touch');$('steeringModeBtn').textContent=steeringMode==='tilt'?'TOUCH WHEEL':'TILT STEER';$('motionStatus').textContent=steeringMode==='tilt'?(motionReady?'TILT STEERING READY':'TILT UNAVAILABLE · USE TOUCH WHEEL'):'TOUCH WHEEL ACTIVE';});
