@@ -729,3 +729,18 @@ test('camera uses immersive full-scale chase framing with speed-responsive persp
  assert.match(main,/camera\.updateProjectionMatrix\(\)/);
  assert.match(main,/camera\.lookAt\(target\)/);
 });
+
+
+test('race launch countdown holds vehicle physics and race timer until GO',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+ assert.match(main,/let raceCountdown=0,raceGoTimer=0/);
+ assert.match(main,/raceCountdown=3;raceGoTimer=0/);
+ assert.match(main,/raceCountdown'\)\.classList\.remove\('hidden'\)/);
+ const frame=main.slice(main.indexOf('function frame()'),main.indexOf('async function init()'));
+ assert.ok(frame.indexOf('if(raceCountdown>0)')<frame.indexOf('engine.step(dt'));
+ assert.match(frame,/raceGoTimer=\.65/);
+ assert.match(frame,/raceCountdown'\)\.classList\.add\('hidden'\)/);
+ assert.match(frame,/state\.raceTime\+=dt/);
+ assert.match(html,/id="raceCountdown" class="race-countdown hidden" aria-live="assertive">3/);
+});
