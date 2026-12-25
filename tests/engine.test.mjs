@@ -584,3 +584,38 @@ test('static instanced scenery skips redundant shadow casting while cars retain 
  assert.match(main,/body\.castShadow=true/);
  assert.match(main,/tire\.castShadow=true/);
 });
+
+
+test('three selectable maps have unique routes, themes and valid closed-track geometry',async()=>{
+  const {MAPS,buildTrackGeometry,isOnTrack}=await import('../src/maps.js');
+  assert.deepEqual(Object.keys(MAPS),['desk','pencil','domino']);
+  const signatures=new Set();
+  for(const map of Object.values(MAPS)){
+    assert.ok(map.route.length>=8);
+    signatures.add(JSON.stringify(map.route));
+    const geometry=buildTrackGeometry(map);
+    assert.equal(geometry.roads.length,map.route.length);
+    assert.equal(geometry.rails.length,map.route.length*2);
+    assert.equal(geometry.colliders.segments.length,map.route.length*2);
+    assert.ok(isOnTrack(map.route[0][0],map.route[0][1],map),'start grid must be on the road');
+    assert.equal(isOnTrack(18,18,map),false,'far desk area must not be treated as track');
+    for(const item of [...geometry.roads,...geometry.rails])for(const value of Object.values(item))assert.ok(Number.isFinite(value));
+  }
+  assert.equal(signatures.size,3,'each map must have a different route');
+});
+test('map selection rebuilds world, route checkpoints, surface grip and race identity',async()=>{
+  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+  assert.match(main,/let activeMapId='desk'/);
+  assert.match(main,/function selectMap\(id\)/);
+  assert.match(main,/buildWorld\(\);resetCar\(\)/);
+  assert.match(main,/routeCheckpoints=map\.route\.slice\(1\)/);
+  assert.match(main,/TRACK_COLLIDERS=trackData\.colliders/);
+  assert.match(main,/isOnTrack\(x,z,MAPS\[activeMapId\]\)/);
+  assert.match(main,/routeCheckpoints\.length/);
+  for(const id of ['desk','pencil','domino'])assert.match(html,new RegExp('data-map="'+id+'"'));
+  assert.match(html,/id="selectedMapName"/);
+  assert.match(html,/id="selectedMapDescription"/);
+  assert.match(main,/document\.querySelectorAll\('\[data-map\]'\)/);
+  assert.match(main,/rivalDrivers\.length=0/);
+});
