@@ -1535,3 +1535,25 @@ test('track surface wear is deterministic, stays on the road and remains visual-
  const source=await readFile(new URL('../src/trackSurfaceSystem.js',import.meta.url),'utf8');
  assert.ok(source.includes('return {scuffs,edgeChips};'));
 });
+
+
+test('map landmark boxes are filtered out of the driving corridor and track reflectors are instanced',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/function sceneryOverlapsDriveLine\(x,z,w,d\)/);
+ assert.match(main,/if\(sceneryPlacement&&parent===scene&&sceneryOverlapsDriveLine\(x,z,w,d\)\)return/);
+ assert.match(main,/mesh\.name='track-edge-reflectors'/);
+ assert.doesNotMatch(main,/new THREE\.Mesh\(new THREE\.BoxGeometry\(\.16,\.035,\.22\),reflectorMat\)/);
+ assert.match(main,/sceneryPlacement=false/);
+});
+
+test('driving HUD hides nonessential telemetry while preserving core player controls',async()=>{
+ const [html,css,bot]=await Promise.all([
+  readFile(new URL('../index.html',import.meta.url),'utf8'),
+  readFile(new URL('../style.css',import.meta.url),'utf8'),
+  readFile(new URL('../src/simBot.js',import.meta.url),'utf8')
+ ]);
+ for(const id of ['driveJoystick','driveJoystickKnob','steeringWheel','handbrakeBtn','boostBtn','recoverBtn','pauseBtn','speed'])assert.match(html,new RegExp('id="'+id+'"'));
+ assert.match(css,/\.live-car-switcher,\.race-header,\.track-map,\.rear-mirror/);
+ assert.match(css,/#macroTelemetry,\.macro-drift-callout,\.motion-instructions,\.gear-mode-btn,\.reverse-control/);
+ assert.doesNotMatch(bot,/w\.append\(button\('AUTO QA'/);
+});

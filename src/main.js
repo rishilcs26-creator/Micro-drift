@@ -174,7 +174,25 @@ function texturedMaterial(color,kind,roughness,metalness,options={}){
 const boxBatches=new Map();
 const unitBoxGeometry=new THREE.BoxGeometry(1,1,1);
 const boxTransform=new THREE.Object3D();
+let sceneryPlacement=false,sceneryRoute=[],sceneryLaneWidth=0;
+function sceneryOverlapsDriveLine(x,z,w,d){
+  const clearance=sceneryLaneWidth*.5+Math.min(4,Math.max(.9,Math.hypot(w,d)*.18));
+  for(let i=0;i<sceneryRoute.length;i++){
+    const a=sceneryRoute[i],b=sceneryRoute[(i+1)%sceneryRoute.length],dx=b[0]-a[0],dz=b[1]-a[1],l2=dx*dx+dz*dz;
+    const t=l2?Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/l2)):0;
+    if(Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)<clearance)return true;
+  }
+  return false;
+}
+const boxMaterialCache=new Map();
 function addBox(parent,w,h,d,material,x,y,z,rx=0,ry=0,rz=0){
+  // Landmark set dressing is automatically kept outside the drivable corridor.
+  if(sceneryPlacement&&parent===scene&&sceneryOverlapsDriveLine(x,z,w,d))return;
+  // Canonicalise identical static-box finishes so repeated props share one batch.
+  const signature=[material.type,material.color?.getHex?.(),material.roughness,material.metalness,material.transparent,material.opacity,material.map?.uuid,material.bumpMap?.uuid].join('|');
+  let shared=boxMaterialCache.get(signature);
+  if(!shared){shared=material;boxMaterialCache.set(signature,shared);}
+  material=shared;
   const key=[parent.uuid,material.uuid].join(':');
   let batch=boxBatches.get(key);
   if(!batch){batch={parent,material,boxes:[]};boxBatches.set(key,batch);}
@@ -621,8 +639,9 @@ function buildWorld() {
     if(object.geometry&&object.geometry!==unitBoxGeometry)object.geometry.dispose();
     if(object.material){for(const material of Array.isArray(object.material)?object.material:[object.material])material.dispose();}
   });
-  boxBatches.clear();wheels.length=0;rivalDrivers.length=0;dynamicDominoes=[];windupKey=null;skidMarkMesh=null;skidMarkIndex=0;skidMarkClock=0;
+  boxBatches.clear();boxMaterialCache.clear();wheels.length=0;rivalDrivers.length=0;dynamicDominoes=[];windupKey=null;skidMarkMesh=null;skidMarkIndex=0;skidMarkClock=0;
   const map=MAPS[activeMapId],trackData=buildTrackGeometry(map);
+  sceneryRoute=map.route;sceneryLaneWidth=map.laneWidth;sceneryPlacement=false;
   scene=new THREE.Scene();scene.background=new THREE.Color(map.surface);scene.fog=new THREE.Fog(map.fog,110,210);
   camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,320);
   if(!renderer)renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
@@ -666,17 +685,27 @@ function buildWorld() {
         addBox(scene,.11,.026,.58,edgeMat,ex,-.019,ez,0,yaw,0);
       }
     }
-    // Low-profile reflectors at regular intervals, placed beyond the tyre line.
-    const studs=Math.max(1,Math.floor(road.length/8));
+  }
+  // Reflectors are a single bounded instance batch, not hundreds of separate draws.
+  const reflectorStuds=[];
+  for(const road of trackData.roads){
+    const yaw=road.yaw||0,studs=Math.max(1,Math.floor(road.length/8));
     for(let i=0;i<=studs;i++){
       const along=-road.length*.5+i*(road.length/studs);
       for(const side of [-1,1]){
         const x=road.x+Math.sin(yaw)*along+Math.cos(yaw)*(road.width*.5-.08)*side;
         const z=road.z+Math.cos(yaw)*along-Math.sin(yaw)*(road.width*.5-.08)*side;
-        const stud=new THREE.Mesh(new THREE.BoxGeometry(.16,.035,.22),reflectorMat);
-        stud.position.set(x,-.005,z);stud.rotation.y=yaw;scene.add(stud);
+        reflectorStuds.push({x,z,yaw});
       }
     }
+  }
+  if(reflectorStuds.length){
+    const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(.16,.035,.22),reflectorMat,reflectorStuds.length);
+    mesh.name='track-edge-reflectors';mesh.castShadow=false;mesh.receiveShadow=false;
+    const transform=new THREE.Object3D();
+    reflectorStuds.forEach((item,index)=>{transform.position.set(item.x,-.005,item.z);transform.rotation.set(0,item.yaw,0);transform.updateMatrix();mesh.setMatrixAt(index,transform.matrix);});
+    mesh.instanceMatrix.needsUpdate=true;scene.add(mesh);
+  }
   }
   for(const barrier of trackData.rails)addBox(scene,barrier.width,.22,barrier.length,rail,barrier.x,.055,barrier.z,0,barrier.yaw,0);
   // Stage 5: static tyre scuffs and chipped road-edge finish, batched by material.
@@ -729,7 +758,9 @@ function buildWorld() {
   const gateMat=mat(map.accent,.38,.3);
   addBox(scene,map.laneWidth,.1,.14,gateMat,start[0],.08,start[1],0,startYaw,0);
   for(let i=1;i<map.route.length;i++){const p=map.route[i];addBox(scene,.34,.035,.34,edge,p[0],-.012,p[1]);}
-  // Each map gets its own recognizable desk-scale landmark and prop layout.
+  // Each map keeps its signature scenery, but landmark props are filtered
+  // against the actual route corridor so no decorative object blocks the road.
+  sceneryPlacement=true;
   if(activeMapId==='desk'){
     addBox(scene,4,.62,5,book,-11,-.05,-8,0,-.12,0);
     addBox(scene,4.1,.12,5.1,edge,-11,.32,-8,0,-.12,0);
@@ -834,7 +865,9 @@ function buildWorld() {
     addBox(scene,14,.3,4,mat(0xd5b17a,.62),0,4.2,-38);
     for(let i=0;i<6;i++)addBox(scene,4,.35,4,mat(0x9a744f,.8),-25+i*10,-.02,42);
   }
-  if(activeMapId==='domino'||activeMapId==='scholar')buildDominoChain();
+  // Domino chains are removed from playable routes; they remain a source
+  // of visual clutter and false obstacle expectations rather than useful scenery.
+  sceneryPlacement=false;
   car=makeCar(selectedVehicleId);car.position.set(START_POS.x,.08,START_POS.z);car.rotation.y=startYaw;scene.add(car);
   const display=createGarageDisplayRig();garageDisplayRig=display.rig;garageTurntable=display.turntable;
   camera.position.set(START_POS.x,5.4,START_POS.z+10.5);camera.lookAt(START_POS.x,.55,START_POS.z+5.5);chaseDirector=new DynamicChaseCamera(camera);cockpitDirector=new CockpitPOVCamera(camera);cinematicDirector=new AdaptiveCinematicCamera(camera);actionDirector=new AdaptiveActionCamera(camera);

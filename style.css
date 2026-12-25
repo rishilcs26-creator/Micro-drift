@@ -428,3 +428,8 @@ body.cinematic-mode::before,body.cinematic-mode::after{content:'';position:fixed
  #hud.gesture-driving .track-map{top:5px}
  #hud.gesture-driving .speed{bottom:5px}
 }
+
+/* Stage 6: clean driving cockpit — keep only speed, pause/menu and player controls. */
+#simBotLaunchers,.live-car-switcher,.race-header,.track-map,.rear-mirror,
+#macroTelemetry,.macro-drift-callout,.motion-instructions,.gear-mode-btn,.reverse-control,
+.speed-meta{display:none!important}
