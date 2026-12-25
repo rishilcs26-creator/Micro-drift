@@ -9,7 +9,7 @@ test('mobile driving uses independent left speed/gear and right steering/drift g
  assert.match(main,/gesturePointers=new Map/);assert.match(main,/leftGesture/);assert.match(main,/rightGesture/);
  assert.match(main,/e\.clientX<innerWidth\*\.5\?'left':'right'/);
  assert.match(main,/shiftGear\(swipeVel>0\?1:-1\)/);
- assert.match(main,/THREE\.MathUtils\.clamp\(dx\/75,-1,1\)/);
+ assert.ok(main.includes('THREE.MathUtils.clamp(dx/110,-1,1)'));
  assert.match(main,/THREE\.MathUtils\.clamp\(\(dy-18\)\/48,0,1\)/);
  assert.match(main,/now-lastLeftTap<280/);assert.match(main,/state\.launchControl=true/);
  assert.match(css,/#hud\.gesture-driving \.drive-controls/);

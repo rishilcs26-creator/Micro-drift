@@ -845,28 +845,29 @@ test('race launch action stays outside tab-specific views and works from map sel
 
 test('gesture HUD keeps pedal and reverse hitboxes measurable and interactive',async()=>{
  const [html,css,main]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../style.css',import.meta.url),'utf8'),readFile(new URL('../src/main.js',import.meta.url),'utf8')]);
- assert.match(html,/id="accelerator"/);assert.match(html,/id="brakePedal"/);assert.match(html,/id="reverseBtn"/);
- assert.match(css,/#hud\\.gesture-driving \\.drive-controls\\{display:flex!important/);
- assert.match(css,/#hud\\.gesture-driving \\.pedal-stack>\\.pedal\\{display:flex!important/);
- assert.match(main,/hold\\('reverseBtn','reverse',true,false\\)/);
+ for(const id of ['accelerator','brakePedal','reverseBtn'])assert.ok(html.includes('id="'+id+'"'));
+ assert.ok(css.includes('#hud.gesture-driving .drive-controls{display:flex!important'));
+ assert.ok(css.includes('#hud.gesture-driving .pedal-stack>.pedal{display:flex!important'));
+ assert.ok(main.includes("hold('reverseBtn','reverse',true,false)"));
 });
 test('reverse button and R key supply reverse throttle at low speed',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- assert.match(main,/touchHeld\\.reverse\\?\\.85:0/);
- assert.match(main,/reverseByKey=\\(keys\\.has\\('s'\\)\\|\\|keys\\.has\\('r'\\)\\)&&Math\\.abs\\(state\\.speed\\)<1\\.15/);
- assert.match(main,/state\\.reverse=state\\.manualGear===-1\\|\\|touchHeld\\.reverse/);
+ assert.ok(main.includes('touchHeld.reverse?.85:0'));
+ assert.ok(main.includes("reverseByKey=(keys.has('s')||keys.has('r'))&&Math.abs(state.speed)<1.15"));
+ assert.ok(main.includes("state.reverse=state.manualGear===-1||touchHeld.reverse"));
 });
 test('steering sensitivity is adjustable and applied to every driving input path',async()=>{
  const [main,html]=await Promise.all([readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../index.html',import.meta.url),'utf8')]);
- assert.match(html,/id="steeringSensitivity" type="range" min="0\\.35" max="1"/);
- assert.match(main,/steer:state\\.steer\\*steeringSensitivity/);
- assert.match(main,/steeringSensitivity=THREE\\.MathUtils\\.clamp\\(Number\\(sensitivity\\.value\\)\\|\\|\\.58,\\.35,1\\)/);
+ assert.ok(html.includes('id="steeringSensitivity" type="range" min="0.35" max="1"'));
+ assert.ok(main.includes('steer:state.steer*steeringSensitivity'));
+ assert.ok(main.includes('steeringSensitivity=THREE.MathUtils.clamp(Number(sensitivity.value)||.58,.35,1)'));
 });
 test('in-race menu exposes map, garage, modifications, settings and camera choices without replacing the game',async()=>{
  const [html,main]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../src/main.js',import.meta.url),'utf8')]);
- assert.match(html,/id="menuBtn"/);assert.match(html,/id="menuResumeBtn"/);
- for(const tab of ['maps','garage','mods','settings'])assert.match(html,new RegExp('data-menu-view="'+tab+'"'));
- for(const mode of ['chase','cockpit','cinema','action'])assert.match(html,new RegExp('data-race-camera="'+mode+'"'));
- assert.match(main,/menuBtn'\\)\\.addEventListener\\('click'/);assert.match(main,/menuResumeBtn'\\)\\.addEventListener\\('click'/);
- assert.match(main,/if\\(!MAPS\\[id\\]\\)return/);
+ assert.ok(html.includes('id="menuBtn"'));assert.ok(html.includes('id="menuResumeBtn"'));
+ for(const tab of ['maps','garage','mods','settings'])assert.ok(html.includes('data-menu-view="'+tab+'"'));
+ for(const mode of ['chase','cockpit','cinema','action'])assert.ok(html.includes('data-race-camera="'+mode+'"'));
+ assert.ok(main.includes("$('menuBtn').addEventListener('click'"));
+ assert.ok(main.includes("$('menuResumeBtn').addEventListener('click'"));
+ assert.ok(main.includes('if(!MAPS[id])return'));
 });
