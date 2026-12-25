@@ -162,11 +162,11 @@ test('camera directors use damped movement, low shake and stable cinematic shot 
     readFile(new URL('../src/adaptiveActionCamera.js',import.meta.url),'utf8'),
     readFile(new URL('../src/cockpitPOVCamera.js',import.meta.url),'utf8')
   ]);
-  assert.match(cinematic,/cutInterval:18/);assert.match(cinematic,/transitionRate:1\.2/);assert.match(cinematic,/Math\.exp\(-5\.2\*dt\)/);
+  assert.match(cinematic,/cutInterval:18/);assert.match(cinematic,/transitionRate:9/);assert.match(cinematic,/Math\.exp\(-5\.2\*dt\)/);
   assert.match(cinematic,/best\.weight>current\.weight\+\.8/);
   assert.match(cinematic,/lookBack\?-1:1/);
-  assert.match(chase,/const dist=this\.c\.baseDistance/);assert.match(chase,/this\.pos\.copy\(this\.ideal\)/);assert.doesNotMatch(chase,/speed\*\.006/);assert.match(chase,/Math\.exp\(-7\.5\*dt\)/);
-  assert.match(action,/const distance=this\.c\.cruiseDistance/);assert.match(action,/this\.camera\.position\.copy\(this\.desired\)/);assert.doesNotMatch(action,/speed\*\.009/);assert.match(action,/Math\.exp\(-7\.2\*dt\)/);
+  assert.match(chase,/const dist=this\.c\.baseDistance/);assert.match(chase,/this\.pos\.copy\(this\.ideal\)/);assert.doesNotMatch(chase,/speed\*\.006/);assert.match(chase,/Math\.exp\(-16\*dt\)/);
+  assert.match(action,/const distance=this\.c\.cruiseDistance/);assert.match(action,/this\.camera\.position\.copy\(this\.desired\)/);assert.doesNotMatch(action,/speed\*\.009/);assert.match(action,/Math\.exp\(-16\*dt\)/);
   assert.match(cockpit,/amp=sf\[0\]\*\.08/);
   for(const source of [cinematic,chase,action])assert.doesNotMatch(source,/\*\.1\*trauma|\*\.12\*trauma|\*\.14\*trauma/);
 });
