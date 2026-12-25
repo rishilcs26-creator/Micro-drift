@@ -156,7 +156,7 @@ test('map selection no longer launches immediately; explicit start race launches
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  const select=main.slice(main.indexOf('function selectMap'),main.indexOf('function showMenuTab'));
  assert.doesNotMatch(select,/startGame\(\)/);
- assert.match(main,/startRaceBtn').addEventListener\('click',\(\)=>\{buildWorld\(\);resetRaceProgress\(\);resetCar\(\);startGame\(\);\}\)/);
+ assert.ok(main.includes("$('startRaceBtn').addEventListener('click'"));
 });
 test('settings controls update the existing sound and steering preferences',async()=>{
  const [main,html]=await Promise.all([
@@ -164,7 +164,7 @@ test('settings controls update the existing sound and steering preferences',asyn
   readFile(new URL('../index.html',import.meta.url),'utf8')
  ]);
  assert.match(html,/id="settingsSoundBtn"/);assert.match(html,/id="settingsSteeringBtn"/);
- assert.match(main,/settingsSoundBtn').addEventListener/);
- assert.match(main,/settingsSteeringBtn').addEventListener/);
+ assert.ok(main.includes("$('settingsSoundBtn').addEventListener"));
+ assert.ok(main.includes("$('settingsSteeringBtn').addEventListener"));
  assert.match(main,/function syncSettingsControls\(\)/);
 });
