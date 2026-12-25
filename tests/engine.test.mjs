@@ -816,6 +816,9 @@ test('reference gameplay cameras provide dynamic chase and cockpit POV modes',as
  for(const mode of ['chase','cockpit'])assert.ok(main.includes("'"+mode+"'"),mode+' camera mode must exist');
  assert.match(main,/k==='f1'\|\|k==='f2'/);
  assert.match(main,/cockpitDirector\.update\(dt,cs\)/);
+ assert.match(main,/obstacles:cameraOccluders/);assert.match(main,/lookSide:cameraLookSide,lookBack:cameraLookBack/);
+ assert.match(main,/cameraOccluders=\[\];scene\.updateMatrixWorld\(true\)/);
+ assert.match(main,/id,'lookLeftBtn'/);
  for(const mode of ['chase','cockpit'])assert.ok(html.includes('data-race-camera="'+mode+'"'));
  assert.match(main,/new DynamicChaseCamera\(camera\)/);assert.match(main,/new CockpitPOVCamera\(camera\)/);
  assert.match(css,/\.race-camera-switcher/);
