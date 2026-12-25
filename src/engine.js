@@ -174,9 +174,13 @@ export class MacroDriftEngine {
     const colliders=bounds?.colliders;
     if(colliders){
       const radius=c.collisionRadius;
+      let deepestContact=null;
       const resolve=(nx,nz,depth)=>{
-        if(!(depth>0))return;
-        // A small clearance prevents persistent overlap from repeatedly pinning the chassis.
+        if(depth>0&&(!deepestContact||depth>deepestContact.depth))deepestContact={nx,nz,depth};
+      };
+      const applyContact=(nx,nz,depth)=>{
+        // Resolve the deepest contact first. Sequentially resolving every overlapping
+        // capsule at a corner can alternate normals and pin the chassis between rails.
         const separation=depth+.025;
         this.x+=nx*separation;this.z+=nz*separation;
         const into=this.vx*nx+this.vz*nz;
@@ -235,6 +239,7 @@ export class MacroDriftEngine {
           resolve(dx,dz,minDistance-distance);
         }
       }
+      if(deepestContact)applyContact(deepestContact.nx,deepestContact.nz,deepestContact.depth);
     }
     this.speed=Math.hypot(this.vx,this.vz);
     this.lateralSpeed=lateral;
