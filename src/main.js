@@ -2,8 +2,8 @@ import * as THREE from 'three';
 
 import { MacroDriftEngine } from './engine.js?v=garage-collision-35';
 import { createRivalPilot } from './rivalAI.js?v=rival-2';
-import { createSimBot } from './simBot.js?v=simbot-22';
-import { gestureDriveInput } from './inputControls.js?v=gesture-drive-2';
+import { createSimBot } from './simBot.js?v=simbot-23';
+import { gestureDriveInput, composeGestureControls } from './inputControls.js?v=gesture-drive-3';
 import { ApexModSystem } from './apexModSystem.js?v=garage-mod-39';
 import { MAPS, buildTrackGeometry, isOnTrack } from './maps.js?v=maps-3';
 import { DynamicChaseCamera } from './dynamicChaseCamera.js?v=chase-1';
@@ -851,26 +851,17 @@ function bind(){
     state.launchControl=false;state.clutchKick=false;state.steer=0;steeringPointer=null;syncInputs();
   }
   const syncInputs=()=>{
-    const keyGas=keys.has('w')?1:0,keyBrake=keys.has('s')?1:0;
-    state.throttle=Math.max(leftGesture.throttle,keyGas);
-    state.brake=Math.max(touchHeld.brake?1:0,leftGesture.brake,keyBrake);
-    const reverseByDrag=leftGesture.reverse,reverseByKey=keys.has('r');
-    if(reverseByDrag){state.brake=0;}
-    if(reverseByKey){state.throttle=Math.max(state.throttle,.85);state.brake=0;}
-    if(state.launchControl)state.throttle=Math.max(state.throttle,.72);
-    state.reverse=state.manualGear===-1||reverseByDrag||reverseByKey;
-    state.neutral=!state.reverse&&state.manualGear===0&&!state.autoSequential;
-    state.handbrake=Boolean(touchHeld.handbrake||keys.has(' ')||rightGesture.drift>.12);
-    state.boostRequested=Boolean(touchHeld.boostRequested||keys.has('f'));
+    const controls=composeGestureControls({leftGesture,rightGesture,keys,handbrakeHeld:touchHeld.handbrake,launchControl:state.launchControl,manualGear:state.manualGear,autoSequential:state.autoSequential,boostHeld:touchHeld.boostRequested});
+    state.throttle=controls.throttle;state.brake=Math.max(controls.brake,touchHeld.brake?1:0);state.reverse=controls.reverse;state.neutral=controls.neutral;
+    state.handbrake=controls.handbrake;state.boostRequested=controls.boostRequested;state.clutchKick=controls.clutchKick;
     if(steeringPointer===null){
       const left=keys.has('arrowleft')||keys.has('a'),right=keys.has('arrowright')||keys.has('d');
       if(left||right)state.steer=(right?1:0)-(left?1:0);
       else if(gesturePointers.size===0&&(!motionReady||steeringMode!=='tilt'))state.steer=0;
     }
-    state.clutchKick=keys.has(' ')||rightGesture.drift>.28;
   };
   const releaseGesture=e=>{
-    if(e&&e.pointerId!==undefined&&!gesturePointers.has(e.pointerId))return;
+    if(!e||e.pointerId===undefined||!gesturePointers.has(e.pointerId))return;
     const pointer=e?.pointerId!==undefined?gesturePointers.get(e.pointerId):null;if(!pointer)return;
     gesturePointers.delete(e.pointerId);
     if(pointer.side==='left'){leftGesture={throttle:0,brake:0,reverse:false};state.launchControl=false;}
