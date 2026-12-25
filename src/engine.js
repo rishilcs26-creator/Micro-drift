@@ -6,7 +6,7 @@ const finite=(v,fallback=0)=>Number.isFinite(v)?v:fallback;
 const expDamp=(value,rate,dt)=>value*Math.exp(-rate*dt);
 
 export const ENGINE_CONFIG=Object.freeze({
-  mass:1.15, wheelRadius:.14, wheelbase:1.35, maxSteerAngle:.48,
+  mass:1.15, wheelRadius:.28, wheelbase:1.35, maxSteerAngle:.48,
   finalDrive:3.7, drivetrainEfficiency:.82,
   gearRatios:Object.freeze([3.1,2.05,1.48,1.12,.88]),
   idleRpm:1050, redlineRpm:6800, upshiftRpm:6250, downshiftRpm:2050,
