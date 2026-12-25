@@ -414,3 +414,20 @@ test('mobile cockpit keeps a left-thumb steering control visible with tilt enabl
   assert.match(main,/const setPedalThrottle=e=>/);
   assert.match(css,/\.accelerator\{[^}]*var\(--throttle,0%\)/);
 });
+
+
+test('Start Engine enters gameplay synchronously before optional motion permission',async()=>{
+  const [main,bot]=await Promise.all([
+    readFile(new URL('../src/main.js',import.meta.url),'utf8'),
+    readFile(new URL('../src/simBot.js',import.meta.url),'utf8')
+  ]);
+  assert.match(main,/function startGame\(\)/);
+  assert.doesNotMatch(main,/async function startGame\(\)/);
+  const start=main.slice(main.indexOf('function startGame()'),main.indexOf('function togglePause()'));
+  assert.ok(start.indexOf('state.started=true')>=0);
+  assert.ok(start.indexOf('state.started=true')<start.indexOf('DeviceOrientationEvent.requestPermission'));
+  assert.match(start,/menu'\)\.classList\.add\('hidden'\)/);
+  assert.match(start,/hud'\)\.classList\.remove\('hidden'\)/);
+  assert.match(bot,/ui_startFlow/);
+  assert.match(bot,/START_FLOW_BLOCKED/);
+});
