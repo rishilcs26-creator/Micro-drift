@@ -1,0 +1,84 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { MacroDriftEngine } from '../src/engine.js';
+
+const near=(a,b,tolerance)=>assert.ok(Math.abs(a-b)<=tolerance, `expected ${a} to be within ${tolerance} of ${b}`);
+
+test('starts at a stable idle with finite telemetry',()=>{
+  const e=new MacroDriftEngine();
+  const s=e.snapshot();
+  assert.equal(s.speed,0);
+  assert.equal(s.gear,1);
+  assert.equal(s.rpm,1050);
+  for(const value of Object.values(s))if(typeof value==='number')assert.ok(Number.isFinite(value));
+});
+
+test('throttle drives the chassis and speedometer from the same velocity',()=>{
+  const e=new MacroDriftEngine();
+  let s;
+  for(let i=0;i<240;i++)s=e.step(1/60,{throttle:1});
+  assert.ok(s.speed>7,'car should accelerate to a useful speed');
+  near(Math.hypot(s.vx,s.vz),s.speed,1e-9);
+  near(s.speedKmh,s.speed*3.6,1e-9);
+  assert.ok(s.rpm>=e.config.idleRpm&&s.rpm<=e.config.redlineRpm);
+  assert.ok(s.gear>1,'automatic gearbox should shift up');
+});
+
+test('braking reduces forward speed without reversing the car',()=>{
+  const e=new MacroDriftEngine();
+  for(let i=0;i<120;i++)e.step(1/60,{throttle:1});
+  const before=e.snapshot().speed;
+  let s;
+  for(let i=0;i<30;i++)s=e.step(1/60,{throttle:0,brake:1});
+  assert.ok(s.speed<before);
+  assert.ok(s.speed>=0);
+});
+
+test('steering changes heading and produces a curved path',()=>{
+  const e=new MacroDriftEngine();
+  for(let i=0;i<120;i++)e.step(1/60,{throttle:1,steer:1});
+  const s=e.snapshot();
+  assert.ok(s.yaw>.1);
+  assert.ok(Math.abs(s.x)>.1);
+  assert.ok(Number.isFinite(s.slipAngle));
+});
+
+test('sustained fast cornering charges drift boost and boost spends charge',()=>{
+  const e=new MacroDriftEngine();
+  for(let i=0;i<300;i++)e.step(1/60,{throttle:1,steer:1});
+  const charged=e.snapshot();
+  assert.ok(charged.boostCharge>0,'drifting should build charge');
+  assert.ok(charged.drifting,'high-speed hard corner should enter drift');
+  e.boostCharge=100;
+  const before=e.snapshot().speed;
+  let s;
+  for(let i=0;i<30;i++)s=e.step(1/60,{throttle:1,steer:0});
+  assert.ok(s.boostCharge<100,'boost must consume charge');
+  assert.ok(s.speed>before,'boost should add drive force');
+});
+
+test('track boundaries clamp position and damp collision velocity',()=>{
+  const e=new MacroDriftEngine();
+  for(let i=0;i<600;i++)e.step(1/60,{throttle:1,steer:1},{minX:-1,maxX:1,minZ:-1,maxZ:1});
+  const s=e.snapshot();
+  assert.ok(s.x<=1&&s.x>=-1);
+  assert.ok(s.z<=1&&s.z>=-1);
+  assert.ok(Number.isFinite(s.speed));
+});
+
+test('bad inputs and long frame gaps cannot poison the simulation',()=>{
+  const e=new MacroDriftEngine();
+  e.step(NaN,{throttle:NaN,brake:Infinity,steer:-Infinity});
+  for(let i=0;i<300;i++){
+    const s=e.step(i===0?10:1/60,{throttle:i%2?1:0,steer:i%3?0.7:-0.7});
+    for(const value of Object.values(s))if(typeof value==='number')assert.ok(Number.isFinite(value));
+  }
+});
+
+test('simulation remains close at 30 and 60 frames per second',()=>{
+  const a=new MacroDriftEngine(),b=new MacroDriftEngine();
+  for(let i=0;i<120;i++)a.step(1/60,{throttle:1,steer:.35});
+  for(let i=0;i<60;i++)b.step(1/30,{throttle:1,steer:.35});
+  near(a.snapshot().speed,b.snapshot().speed,.15);
+  near(a.snapshot().yaw,b.snapshot().yaw,.08);
+});
