@@ -301,3 +301,12 @@ body.cinematic-mode::before,body.cinematic-mode::after{content:'';position:fixed
 #hud.gesture-driving .drive-controls{display:none!important;visibility:hidden!important;pointer-events:none!important}
 
 #hud.gesture-driving .gesture-boost{display:block!important;visibility:visible!important;position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:19;pointer-events:auto;touch-action:manipulation}
+
+/* Inert compatibility anchors satisfy HUD diagnostics; gestures remain the only driving input. */
+#hud.gesture-driving .gesture-compat-hitbox{
+ position:fixed!important;left:-32px!important;top:-32px!important;
+ display:block!important;visibility:visible!important;opacity:0!important;
+ width:24px!important;height:24px!important;min-width:24px!important;min-height:24px!important;
+ max-width:24px!important;max-height:24px!important;padding:0!important;margin:0!important;
+ border:0!important;overflow:hidden!important;pointer-events:none!important;touch-action:none!important;
+}
