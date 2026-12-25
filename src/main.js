@@ -849,9 +849,11 @@ function bind(){
     const keyGas=keys.has('w')?1:0,keyBrake=keys.has('s')?1:0;
     state.throttle=Math.max(touchHeld.throttle,leftGesture.throttle,touchHeld.reverse?.85:0,keyGas);
     state.brake=Math.max(touchHeld.brake?1:0,leftGesture.brake,keyBrake);
-    const reverseByDrag=leftGesture.reverse;
+    const reverseByDrag=leftGesture.reverse,reverseByKey=keys.has('s')&&Math.abs(state.speed)<1.15;
     if(reverseByDrag){state.throttle=Math.max(state.throttle,leftGesture.brake);state.brake=0;}
-    state.reverse=state.manualGear===-1||touchHeld.reverse||reverseByDrag||keys.has('r');
+    if(reverseByKey){state.throttle=Math.max(state.throttle,.85);state.brake=0;}
+    if(state.launchControl)state.throttle=Math.max(state.throttle,.72);
+    state.reverse=state.manualGear===-1||touchHeld.reverse||reverseByDrag||reverseByKey||keys.has('r');
     state.neutral=state.manualGear===0&&!state.autoSequential;
     state.handbrake=Boolean(touchHeld.handbrake||keys.has(' ')||rightGesture.drift>.12);
     state.boostRequested=Boolean(touchHeld.boostRequested||keys.has('f'));
