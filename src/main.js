@@ -87,8 +87,14 @@ function updateHud(){
 }
 async function startGame(){
   if(!renderer){$('error').textContent='3D ENGINE IS NOT READY — '+($('error').textContent||'Please reload the page.');$('error').classList.remove('hidden');return;}
-  state.started=true; $('menu').classList.add('hidden'); $('hud').classList.remove('hidden');
-  resetCar(); clock.getDelta(); if(audioContext?.state==='suspended') audioContext.resume().catch(()=>{});
+  if(typeof DeviceOrientationEvent!=='undefined' && typeof DeviceOrientationEvent.requestPermission==='function') {
+    try { motionReady=(await DeviceOrientationEvent.requestPermission())==='granted'; } catch { motionReady=false; }
+  } else { motionReady=typeof DeviceOrientationEvent!=='undefined'; }
+  tiltZero=null; tiltValue=0; state.started=true;
+  $('menu').classList.add('hidden'); $('hud').classList.remove('hidden');
+  resetCar(); clock.getDelta();
+  if(audioContext?.state==='suspended') audioContext.resume().catch(()=>{});
+  $('motionStatus').textContent=motionReady?'MOTION STEERING READY':'TOUCH-DRAG STEERING ACTIVE';
 }
 function togglePause(){state.started=false;$('pausePanel').classList.remove('hidden');}
 function resume(){state.started=true;$('pausePanel').classList.add('hidden');}
@@ -136,11 +142,12 @@ function frame(){
   if(state.started){
     const steer=state.steer;
     if(state.charge>=99)state.boost=true;
-    const acceleration=state.boost&&state.charge>0?20:state.gas?12:0;
+    const acceleration=state.brake?-23:(state.boost&&state.charge>0?20:9.5);
     state.speed += acceleration*dt;
-    state.speed *= Math.pow((state.gas||state.boost) ? .995 : .91,dt*60);
-    state.speed=Math.max(-3,Math.min(state.speed,state.boost?19:13));
-    state.drift=Math.abs(steer)>.66&&state.speed>4&&!state.brake;\n    if(state.speed>.12) state.yaw += steer*dt*(state.drift?2.5:1.65)*Math.min(1,state.speed/3);
+    state.speed *= Math.pow(state.brake?.96:.997,dt*60);
+    state.speed=Math.max(0,Math.min(state.speed,state.boost?19:13));
+    state.drift=Math.abs(steer)>.66&&state.speed>4&&!state.brake;
+    if(state.speed>.12) state.yaw += steer*dt*(state.drift?2.5:1.65)*Math.min(1,state.speed/3);
     car.rotation.y=state.yaw;
     const forward=new THREE.Vector3(Math.sin(state.yaw),0,Math.cos(state.yaw));
     car.position.addScaledVector(forward,state.speed*dt);
