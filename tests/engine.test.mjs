@@ -753,7 +753,7 @@ test('race launch countdown holds vehicle physics and race timer until GO',async
  assert.match(frame,/raceGoTimer=\.85/);
  assert.match(frame,/raceCountdown'\)\.classList\.add\('hidden'\)/);
  assert.match(frame,/state\.raceTime\+=dt/);
- assert.match(html,/<div id="raceCountdown" class="race-countdown hidden" role="status" aria-live="assertive">3<\\/div>/);
+ assert.ok(html.includes('<div id="raceCountdown" class="race-countdown hidden" role="status" aria-live="assertive">3</div>'));
 });
 
 
