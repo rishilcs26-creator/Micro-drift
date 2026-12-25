@@ -108,6 +108,21 @@ export function runVehicleStressQa({dt=1/60,frames=300}={}){
  return {passed,scenarios};
 }
 
+export function runSurfaceGripQa(){
+ const surfaces=['sandpaper','rubber','asphalt','paper','metal','honey'];
+ const car=new MacroDriftEngine(),samples=[];
+ let finite=true;
+ for(const surface of surfaces){
+  let state;
+  for(let frame=0;frame<90;frame++)state=car.step(1/60,{throttle:.35,steer:0,surface});
+  finite=finite&&[state.speed,state.tireGrip,state.engineTemperature].every(Number.isFinite);
+  samples.push({surface,grip:Number(state.tireGrip.toFixed(4)),speed:Number(state.speed.toFixed(3))});
+ }
+ const grip=name=>samples.find(s=>s.surface===name)?.grip??0;
+ const ordered=grip('sandpaper')>grip('rubber')&&grip('rubber')>grip('asphalt')&&grip('asphalt')>grip('paper')&&grip('paper')>grip('metal')&&grip('metal')>grip('honey');
+ return {passed:finite&&ordered,finite,ordered,samples};
+}
+
 export function runRecoveryQa(){
  const results=Object.values(MAPS).map(map=>{
   const route=map.route,probes=route.map(([x,z],i)=>({x:x+(i%2?13:-13),z:z+(i%3?9:-9)}));

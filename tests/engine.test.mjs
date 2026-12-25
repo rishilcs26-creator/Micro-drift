@@ -905,6 +905,15 @@ test('QA autonomous route driver exercises every map without touching a live pla
 
 
 
+test('surface grip QA verifies material-specific tyre grip and finite transitions',async()=>{
+ const {runSurfaceGripQa}=await import('../src/worldDriveQa.js');
+ const report=runSurfaceGripQa();
+ assert.equal(report.finite,true,JSON.stringify(report.samples));
+ assert.equal(report.ordered,true,JSON.stringify(report.samples));
+ assert.equal(report.passed,true);
+ assert.deepEqual(report.samples.map(s=>s.surface),['sandpaper','rubber','asphalt','paper','metal','honey']);
+});
+
 test('route recovery returns finite recovery poses for off-route probes on all maps',async()=>{
  const {runRecoveryQa}=await import('../src/worldDriveQa.js');
  const report=runRecoveryQa();

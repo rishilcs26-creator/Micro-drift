@@ -1,7 +1,7 @@
 // Macro Drift QA guard: zero external dependencies; never takes control of the player's car.
 import {GAME_EXPECTATIONS as E} from './qaExpectations.js';
 import {composeGestureControls} from './inputControls.js';
-import {runWorldDriveQa,runVehicleStressQa,runRecoveryQa} from './worldDriveQa.js';
+import {runWorldDriveQa,runVehicleStressQa,runRecoveryQa,runSurfaceGripQa} from './worldDriveQa.js';
 const GAME_BRIEF='Macro Drift is a mobile-first miniature-world driving game that must feel like a conventional full-size car game. It has eleven themed destinations, each planned with separate Racing and larger Open World editions; four selectable cars; four camera modes (Cockpit POV, Dynamic Chase, Adaptive Cinematic Director, Adaptive Action Director); player-controlled dual-thumb input with left drive/brake/reverse/drift joystick and independent right steering; realistic drivetrain, five forward gears, reverse, clutch-kick drifting, countersteering, surface-sensitive tyres, suspension, collisions, boost, tyre smoke, sparks, skid marks, procedural engine/tyre audio and background music for free roaming. Open World cruising is primary; racing is optional. Preserve camera stability, miniature environment identity, full-size driving perspective, responsive controls, and never let QA commandeer the live player car.';
 const KEY='macro_drift_qa_history_v3',LIMIT=180,round=n=>Number.isFinite(n)?+n.toFixed(3):n;
 const safe=(f,d=null)=>{try{return typeof f==='function'?f():d;}catch{return d;}};
@@ -39,7 +39,9 @@ export function createSimBot(a={}){
   const report=runWorldDriveQa({stepsPerMap:3600});
   const stress=runVehicleStressQa({frames:300});
   const recovery=runRecoveryQa();
-  this.worldDriveReport=report;this.vehicleStressReport=stress;this.recoveryReport=recovery;
+  const surfaces=runSurfaceGripQa();
+  this.worldDriveReport=report;this.vehicleStressReport=stress;this.recoveryReport=recovery;this.surfaceGripReport=surfaces;
+  this.setCheck('surface_grip_suite',surfaces.passed,{code:'SURFACE_GRIP',severity:'HIGH',file:'src/engine.js',title:'Surface-sensitive tyre grip validation failed',expected:'Sandpaper, rubber, asphalt, paper, metal and honey produce correctly ordered finite grip',actual:JSON.stringify(surfaces.samples),fixHint:'Inspect surface selection, tyre grip multipliers and drift grip state.'});
   this.setCheck('vehicle_stress_suite',stress.passed,{code:'VEHICLE_STRESS',severity:'CRITICAL',file:'src/engine.js',title:'Vehicle stress scenario failed',expected:'Acceleration, braking, reverse, handbrake drift and clutch-kick scenarios remain finite and responsive',actual:JSON.stringify(stress.scenarios),fixHint:'Inspect powertrain, braking, reverse direction, drift initiation and clutch-kick behaviour without disabling player control.'});
   this.setCheck('route_recovery',recovery.failed===0,{code:'ROUTE_RECOVERY',severity:'HIGH',file:'src/routeRecovery.js',title:'Map recovery pose validation failed',expected:'Every destination returns a finite, route-aligned recovery pose for off-route probes',actual:JSON.stringify(recovery.results.filter(x=>!x.valid)),fixHint:'Inspect route point validity and nearest-segment projection for the affected map.'});
   this.setCheck('world_drive_routes',report.failed===0,{code:'WORLD_DRIVE_ROUTE',severity:'CRITICAL',file:'src/maps.js',title:'Autonomous isolated vehicle route simulation failed',expected:'Bot drives every destination route with finite physics, sustained progress and bounded collisions',actual:report.failed+' failing maps: '+report.results.filter(x=>x.nonFinite||x.waypointsVisited<Math.max(3,Math.floor(x.waypointsTotal*.45))||x.collisions>80||x.maxDeviation>7).map(x=>x.map+': waypoints '+x.waypointsVisited+'/'+x.waypointsTotal+', collisions '+x.collisions+', deviation '+x.maxDeviation).join('; '),fixHint:'Inspect route geometry, steering controller, collision rails and vehicle dynamics. QA uses isolated simulation instances only.'});
