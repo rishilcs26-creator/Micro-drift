@@ -44,3 +44,8 @@
 @media(max-width:760px){.menu{left:5vw;right:5vw;max-width:none}.map-picker{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.map-card{min-height:54px;padding:5px}.map-card strong{font-size:10px}.map-card small{font-size:6px;letter-spacing:0}}
 
 .map-picker{grid-template-columns:repeat(4,minmax(0,1fr));max-height:230px;overflow-y:auto;overscroll-behavior:contain;padding:2px}.map-card{min-height:54px}.map-card strong{font-size:10px;line-height:1.08}.map-card small{font-size:7px}@media(max-width:760px){.map-picker{grid-template-columns:repeat(3,minmax(0,1fr));max-height:190px}.map-card{min-height:48px;padding:5px}.map-card strong{font-size:9px}}
+
+/* Compact live route radar: overview without adding driving controls. */
+.track-map{position:absolute;right:18px;top:72px;width:clamp(104px,16vw,148px);height:auto;aspect-ratio:1;border:1px solid #d8bd8e88;border-radius:12px;background:#171512c9;box-shadow:0 8px 28px #0008;pointer-events:none;z-index:5}
+@media(max-width:760px){.track-map{right:12px;top:64px;width:112px;border-radius:9px}}
+@media(orientation:landscape) and (max-height:500px){.track-map{right:14px;top:54px;width:100px}}
