@@ -794,11 +794,11 @@ test('collision feedback reacts only to new impacts and decays without timers',a
 });
 
 
-test('domino and scholar maps create player-triggered topple chains',async()=>{
+test('domino obstacle chains are not spawned on playable routes',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- for(const token of ['function buildDominoChain()','function updateDominoChain(dt,carX,carZ,speed)','new THREE.BoxGeometry(.48,.82,.14)','if(distance<1.2||chainHit)','domino.angularVelocity*=Math.exp(-1.7*dt)','Math.abs(domino.tilt)>1.18','updateDominoChain(dt,sim.x,sim.z,sim.speed)','activeMapId===\'domino\'||activeMapId===\'scholar\'']) assert.ok(main.includes(token),'missing dynamic domino behavior: '+token);
- const update=main.slice(main.indexOf('function updateDominoChain'),main.indexOf('function buildWorld'));
- assert.doesNotMatch(update,/state\\.(steer|throttle|brake)|engine\\.setInputs/);
+ assert.match(main,/sceneryPlacement=false/);
+ assert.doesNotMatch(main,/buildDominoChain\\(\\)/);
+ assert.match(main,/function sceneryOverlapsDriveLine\\(x,z,w,d\\)/);
 });
 
 test('camera uses immersive full-scale chase framing with speed-responsive perspective',async()=>{
