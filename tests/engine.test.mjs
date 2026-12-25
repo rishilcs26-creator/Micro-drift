@@ -216,7 +216,7 @@ test('every selectable track keeps its starting grid clear and wires generated r
     import('../src/maps.js')
   ]);
   assert.match(main,/let activeMapId='desk'/);
-  assert.match(main,/TRACK_COLLIDERS=\\{\\.\\.\\.trackData\\.colliders/);
+  assert.ok(main.includes('TRACK_COLLIDERS={...trackData.colliders'));
   assert.match(main,/colliders:TRACK_COLLIDERS/);
   assert.match(main,/for\(const barrier of trackData\.rails\)/);
   for(const map of Object.values(MAPS)){
@@ -632,7 +632,7 @@ test('map selection rebuilds world, route checkpoints, surface grip and race ide
   assert.match(main,/function selectMap\(id\)/);
   assert.match(main,/buildWorld\(\);resetCar\(\)/);
   assert.match(main,/routeCheckpoints=map\.route\.slice\(1\)/);
-  assert.match(main,/TRACK_COLLIDERS=trackData\.colliders/);
+  assert.ok(main.includes('TRACK_COLLIDERS={...trackData.colliders'));
   assert.match(main,/isOnTrack\(x,z,map\)/);
   assert.match(main,/routeCheckpoints\.length/);
   for(const id of ['desk','pencil','domino','watch','painter','vinyl','carpenter','scholar','mechanic','breakfast','attic'])assert.match(html,new RegExp('data-map="'+id+'"'));
