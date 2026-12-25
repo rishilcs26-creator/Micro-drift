@@ -883,3 +883,26 @@ test('downward gesture selects reverse and the same gesture demand drives backwa
  for(let i=0;i<180;i++)result=forward.step(1/60,{throttle:.85});
  assert.ok(result.vz>0,'upward gesture must leave forward drive available');
 });
+
+test('gesture input aggregation keeps left-zone acceleration when the independent handbrake pointer releases',async()=>{
+ const {composeGestureControls}=await import('../src/inputControls.js');
+ const leftGesture={throttle:.72,brake:0,reverse:false};
+ const held=composeGestureControls({leftGesture,handbrakeHeld:true});
+ const released=composeGestureControls({leftGesture,handbrakeHeld:false});
+ assert.equal(held.throttle,.72);
+ assert.equal(released.throttle,.72,'handbrake release must not clear left gesture throttle');
+ assert.equal(held.handbrake,true);
+ assert.equal(released.handbrake,false);
+});
+test('gesture compatibility IDs are inert, offscreen and still satisfy the QA hitbox contract',async()=>{
+ const [html,css,expectations]=await Promise.all([
+  readFile(new URL('../index.html',import.meta.url),'utf8'),
+  readFile(new URL('../style.css',import.meta.url),'utf8'),
+  import('../src/qaExpectations.js')
+ ]);
+ for(const id of expectations.GAME_EXPECTATIONS.controls.requiredIds)assert.ok(html.includes('id="'+id+'"'),'missing required QA id '+id);
+ assert.match(html,/<span id="accelerator" class="gesture-compat-hitbox"[^>]*inert/);
+ assert.match(html,/<span id="brakePedal" class="gesture-compat-hitbox"[^>]*inert/);
+ assert.match(css,/#hud\.gesture-driving \.gesture-compat-hitbox[\s\S]*?width:24px!important;height:24px!important/);
+ assert.match(css,/pointer-events:none!important/);
+});
