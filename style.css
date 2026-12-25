@@ -59,3 +59,19 @@
 .race-countdown:not(.hidden){animation:race-count-pop .28s ease-out both}
 @keyframes race-count-pop{from{opacity:0;scale:.72}to{opacity:1;scale:1}}
 @media(orientation:landscape) and (max-height:500px){.race-countdown{top:40%;font-size:clamp(54px,14vh,88px)}}
+
+/* Four modular player vehicles in the pre-race garage. */
+.garage-picker{margin:8px 0 10px;padding:9px 10px;border:1px solid #d8bd8e55;border-radius:10px;background:#171512c9;backdrop-filter:blur(9px)}
+.garage-heading{display:flex;justify-content:space-between;margin:0 0 7px!important;font:10px var(--mono)!important;letter-spacing:.14em;color:#f0d09c!important}
+.garage-heading span{font-size:8px;color:#b9ab94}
+.vehicle-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.vehicle-card{min-width:0;min-height:62px;padding:7px 8px;display:flex;flex-direction:column;justify-content:center;gap:5px;text-align:left;border:1px solid #fff4;border-radius:7px;background:#100f0dc9}
+.vehicle-card b{font:8px var(--mono);color:#d0a36e}
+.vehicle-card strong{font:800 10px/1.02 var(--display);letter-spacing:.02em}
+.vehicle-card small{font:7px var(--mono);color:#c6b79f;line-height:1.1}
+.vehicle-card.selected{border-color:#e05a3d;background:#7a2d2299;box-shadow:inset 0 0 0 1px #e05a3d55}
+.selected-vehicle{display:flex;flex-direction:column;gap:3px;margin:7px 0 0!important}
+.selected-vehicle strong{font:700 9px var(--mono);letter-spacing:.08em;color:#f0d09c}
+.selected-vehicle span{font:8px var(--mono);color:#d0c3ad}
+@media(max-width:760px){.vehicle-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.vehicle-card{min-height:52px}.vehicle-card strong{font-size:10px}}
+@media(orientation:landscape) and (max-height:500px){.garage-picker{margin:5px 0;padding:6px 8px}.vehicle-card{min-height:48px;padding:5px 7px}.vehicle-grid{gap:5px}.selected-vehicle{margin-top:4px!important}}
