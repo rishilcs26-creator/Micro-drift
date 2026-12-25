@@ -304,7 +304,7 @@ test('SimBot exposes the 20-check QA contract, regression history and flight rec
   assert.match(bot,/LIVE_CAMERA_BEHIND/);
   assert.match(bot,/PERF_LOW_FPS/);
   assert.match(bot,/__qaReport/);
-  assert.match(main,/import \{ createSimBot \} from '\.\/simBot\.js\?v=simbot-3'/);
+  assert.match(main,/import \\{ createSimBot \\} from '\\.\\/simBot\\.js\\?v=simbot-[0-9]+'/);
   assert.match(main,/getScene:\(\)=>scene/);
   assert.match(main,/getCamera:\(\)=>camera/);
   assert.match(main,/getWheels:\(\)=>wheels/);
@@ -477,3 +477,6 @@ test('living QA passively monitors boost, collision telemetry and race progress'
  assert.match(bot,/Number\.isFinite\(Number\(sim\.collisionCount\)\)/);
  assert.match(bot,/s\.checkpoint>3/);
 });
+
+
+test('living QA validates explicit restart state without taking control',async()=>{const bot=await readFile(new URL('../src/simBot.js',import.meta.url),'utf8');const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(bot,/LIVE_RESTART_STATE_INVALID/);assert.match(bot,/macrodrift:restart/);assert.match(main,/new CustomEvent\('macrodrift:restart'\)/);});
