@@ -859,7 +859,7 @@ test('steering sensitivity is adjustable and applied to every driving input path
  const [main,html]=await Promise.all([readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../index.html',import.meta.url),'utf8')]);
  assert.ok(html.includes('id="steeringSensitivity" type="range" min="0.35" max="1"'));
  assert.ok(main.includes('steer:state.steer*steeringSensitivity'));
- assert.ok(main.includes('steeringSensitivity=THREE.MathUtils.clamp(Number(sensitivity.value)||.58,.35,1)'));
+ assert.ok(main.includes('steeringSensitivity=THREE.MathUtils.clamp(Number(sensitivity.value)||.78,.35,1)'));
 });
 test('in-race menu exposes map, garage, modifications, settings and camera choices without replacing the game',async()=>{
  const [html,main]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../src/main.js',import.meta.url),'utf8')]);
