@@ -4,6 +4,7 @@ import { MacroDriftEngine } from './engine.js?v=garage-collision-35';
 import { createRivalPilot } from './rivalAI.js?v=rival-2';
 import { createSimBot } from './simBot.js?v=simbot-22';
 import { pedalThrottle } from './inputControls.js?v=analog-throttle-1';
+import { ApexModSystem } from './apexModSystem.js?v=garage-mod-36';
 import { MAPS, buildTrackGeometry, isOnTrack } from './maps.js?v=maps-3';
 
 const $ = id => document.getElementById(id);
@@ -11,6 +12,8 @@ const capturePointer=(element,pointerId)=>{try{if(element?.isConnected&&element.
 const canvas = $('world');
 const state = { started:false, steer:0, throttle:0, drift:false, handbrake:false, boostRequested:false, boostActive:false, brake:false, reverse:false, speed:0, yaw:0, rpm:1050, gear:1, charge:0, collisionCount:0, impactSpeed:0, sound:true, lap:1, checkpoint:0, raceTime:0, finished:false };
 let scene, camera, renderer, car, wheels=[], windupKey, clock, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode='tilt', steeringPointer=null;
+const modSystem=new ApexModSystem('timeAttack');
+let activeBuild=modSystem.defaultBuild(),modResult=modSystem.validateAndOptimise(activeBuild);
 let raceCountdown=0,raceGoTimer=0,routeProgressIndex=0;
 let activeMapId='desk', START_POS=new THREE.Vector3(), routeCheckpoints=[], TRACK_COLLIDERS={segments:[],circles:[]}, startYaw=-Math.PI/2;
 const rivalDrivers=[];
@@ -413,13 +416,45 @@ function updateHud(){
   const race=$('raceStats');if(race)race.textContent=MAPS[activeMapId].name.toUpperCase()+'  ·  LAP '+Math.min(state.lap,3)+'/3  ·  '+formatTime(state.raceTime);
   const hint=$('driveHint');if(hint)hint.textContent=state.boostActive?'WIND-UP BOOST ACTIVE':state.drift?'DRIFTING · CHARGING BOOST':motionReady?'TILT STEERING':'TOUCH STEERING';
 }
+function renderModificationStudio(){
+  const categories=['engine','frontAero','rearWing','exhaust','tires','wheels','suspension','brakes','finish','rollCage'];
+  for(const category of categories){
+    const select=$('mod-'+category);if(!select)continue;
+    const options=modSystem.getPartOptions(category);
+    select.replaceChildren(...options.map(option=>{const node=document.createElement('option');node.value=option.id;node.textContent=option.label;return node;}));
+    select.value=activeBuild[category];
+  }
+  const result=modResult;
+  $('modPower').textContent=result.stats.powerIndex.toFixed(2);
+  $('modGrip').textContent=result.stats.grip.toFixed(2);
+  $('modMass').textContent=result.stats.massKg.toFixed(3)+' kg';
+  $('modAero').textContent=result.stats.aeroIndex.toFixed(2);
+  $('modZero').textContent=result.stats.zeroTo60.toFixed(2)+' s';
+  $('modHandling').textContent=result.stats.handlingScore+'/99';
+  const warning=$('modWarnings');
+  if(warning){
+    warning.textContent=result.warnings.length?result.warnings.join(' · '):'BUILD CHECK PASSED · ALL SELECTED PARTS COMPATIBLE';
+    warning.classList.toggle('has-warning',result.warnings.length>0);
+  }
+  const fixes=$('modAutoFix');
+  if(fixes)fixes.textContent=result.autoFixed.length?('OPTIMISED · '+result.autoFixed.join(' · ')):'NO AUTOMATIC CHANGES REQUIRED';
+}
+function applyModificationBuild(){
+  modResult=modSystem.validateAndOptimise(activeBuild,true);
+  activeBuild={...modResult.state};
+  engine=new MacroDriftEngine(modSystem.getEngineConfig(modResult));
+  renderModificationStudio();
+}
 function selectVehicle(id){
   if(!VEHICLES[id])return;
-  selectedVehicleId=id;
+  selectedVehicleId=id;modSystem.setCar(id);activeBuild=modSystem.defaultBuild(id);
+  modResult=modSystem.validateAndOptimise(activeBuild,true);
+  engine=new MacroDriftEngine(modSystem.getEngineConfig(modResult));
   document.querySelectorAll('[data-vehicle]').forEach(button=>{
     const selected=button.dataset.vehicle===id;button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));
   });
   const spec=VEHICLES[id];$('selectedVehicleName').textContent=spec.name;$('selectedVehicleDescription').textContent=spec.subtitle;
+  renderModificationStudio();
 }
 function selectMap(id){
   if(!MAPS[id]||state.started)return;
@@ -482,6 +517,9 @@ function beep(freq=420){if(!state.sound)return;try{audioContext??=new(window.Aud
 function bind(){
   $('startBtn').addEventListener('click',showMapSelection);
   document.querySelectorAll('[data-vehicle]').forEach(button=>button.addEventListener('click',()=>selectVehicle(button.dataset.vehicle)));
+  for(const category of ['engine','frontAero','rearWing','exhaust','tires','wheels','suspension','brakes','finish','rollCage']){
+    $('mod-'+category)?.addEventListener('change',event=>{activeBuild[category]=event.target.value;applyModificationBuild();});
+  }
   document.querySelectorAll('[data-map]').forEach(button=>button.addEventListener('click',()=>selectMap(button.dataset.map)));
   $('pauseBtn').addEventListener('click',togglePause);
   $('resumeBtn').addEventListener('click',resume);
@@ -682,7 +720,7 @@ function frame(){
   renderer.render(scene,camera);
 }
 async function init(){
-  try{bind();buildWorld();clock=new THREE.Clock();$('selectedMapName').textContent=MAPS[activeMapId].name;$('selectedMapDescription').textContent=MAPS[activeMapId].description;$('selectedVehicleName').textContent=VEHICLES[selectedVehicleId].name;$('selectedVehicleDescription').textContent=VEHICLES[selectedVehicleId].subtitle;simBot.mountUi();window.__macroBooted=true;updateHud();frame();}
+  try{bind();renderModificationStudio();buildWorld();clock=new THREE.Clock();$('selectedMapName').textContent=MAPS[activeMapId].name;$('selectedMapDescription').textContent=MAPS[activeMapId].description;$('selectedVehicleName').textContent=VEHICLES[selectedVehicleId].name;$('selectedVehicleDescription').textContent=VEHICLES[selectedVehicleId].subtitle;simBot.mountUi();window.__macroBooted=true;updateHud();frame();}
   catch(err){console.error(err);$('error').textContent='3D START ERROR: '+(err?.message||'Unknown error');$('error').classList.remove('hidden');}
 }
 init();
