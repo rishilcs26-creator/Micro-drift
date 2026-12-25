@@ -1184,3 +1184,12 @@ test('boost and gear changes produce paired exhaust flame visuals and shift-pop 
  assert.ok(main.includes('state.boostActive||exhaustShiftPulse>0'));
  assert.ok(main.includes('updateExhaustEffects(dt,sim)'));
 });
+
+test('brake rotor heat glow responds to service braking and rear handbrake only',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.ok(main.includes("brakeGlow.name='heat-responsive-brake-ring'"));
+ assert.ok(main.includes('brakeHeat:0'));
+ assert.ok(main.includes('const braking=state.brake||(state.handbrake&&!entry.front)'));
+ assert.ok(main.includes('entry.brakeHeat=THREE.MathUtils.clamp'));
+ assert.ok(main.includes('entry.brakeGlow.material.emissiveIntensity=entry.brakeHeat*2.6'));
+});

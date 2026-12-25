@@ -414,7 +414,10 @@ function makeCar(vehicleId=selectedVehicleId) {
       spokeBatch.name='instanced-alloy-spokes';spokeBatch.instanceMatrix.needsUpdate=true;wheel.add(spokeBatch);
     }
     if(vehicleId==='outlaw')metalMesh(wheel,new THREE.TorusGeometry(.265,.018,6,28),mat(0xe4e0d2,.8),0,0,0,0,0,Math.PI/2);
-    wheels.push({mesh:wheel,front:z>0});
+    const brakeGlowMaterial=new THREE.MeshStandardMaterial({color:0x6d1d08,emissive:0xff3b08,emissiveIntensity:0,roughness:.32,metalness:.35,transparent:true,opacity:.92});
+    const brakeGlow=new THREE.Mesh(new THREE.TorusGeometry(.178,.0055,5,40),brakeGlowMaterial);
+    brakeGlow.rotation.y=Math.PI/2;brakeGlow.position.x=outerSide*.137;brakeGlow.name='heat-responsive-brake-ring';brakeGlow.visible=false;wheel.add(brakeGlow);
+    wheels.push({mesh:wheel,front:z>0,brakeGlow,brakeHeat:0});
   }
   const exhaustFlames=[];
   for(const x of [-.36,.36]){
@@ -1404,6 +1407,12 @@ function frame(){
       entry.mesh.rotation.y=entry.front?steerVisual*.48:0;
       const suspension=sim.suspension[i];
       entry.mesh.position.y=.31+(engine.config.suspensionTravel*.42-suspension.travel);
+      const braking=state.brake||(state.handbrake&&!entry.front);
+      const brakeLoad=braking?THREE.MathUtils.clamp(Math.abs(sim.speed)/24,0,1):0;
+      entry.brakeHeat=THREE.MathUtils.clamp(entry.brakeHeat+(brakeLoad*.72-(braking?0:.16))*dt,0,1);
+      entry.brakeGlow.visible=entry.brakeHeat>.08;
+      entry.brakeGlow.material.emissiveIntensity=entry.brakeHeat*2.6;
+      entry.brakeGlow.material.opacity=.35+entry.brakeHeat*.57;
     });
     updateHud();
     drawTrackMap();
