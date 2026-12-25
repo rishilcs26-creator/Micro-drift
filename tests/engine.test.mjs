@@ -5,6 +5,7 @@ import { MacroDriftEngine } from '../src/engine.js';
 import { shouldEmitSkidMarks } from '../src/skidMarks.js';
 import { nearestRouteRecoveryPose } from '../src/routeRecovery.js';
 import { mapJoystickInput } from '../src/joystickControls.js';
+import { StuntJumpController } from '../src/stuntSystem.js';
 
 const near=(a,b,tolerance)=>assert.ok(Math.abs(a-b)<=tolerance, `expected ${a} to be within ${tolerance} of ${b}`);
 
@@ -646,12 +647,11 @@ test('mobile app backgrounding clears all held driving controls',async()=>{
 });
 
 
-test('substantial map props are wired as physical obstacle colliders without cluttering every decoration',async()=>{
+test('map props remain scenery and do not add hidden collision bodies to driving lines',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- assert.match(main,/function obstacleCirclesForMap\(id\)/);
- assert.match(main,/TRACK_COLLIDERS=\{\.\.\.trackData\.colliders,circles:\[\.\.\.\(trackData\.colliders\.circles\|\|\[\]\),\.\.\.obstacleCirclesForMap\(activeMapId\)\]\}/);
- for(const id of ['desk','scholar','mechanic','breakfast','attic'])assert.match(main,new RegExp(id+':\\['));
- assert.match(main,/Only substantial, gameplay-facing props receive collision bodies/);
+ assert.match(main,/function obstacleCirclesForMap\\(\\)\\s*\\{[\\s\\S]*?return \\[\\];/);
+ assert.match(main,/TRACK_COLLIDERS=\\{\\.\\.\\.trackData\\.colliders,circles:\\[\\.\\.\\.\\(trackData\\.colliders\\.circles\\|\\|\\[\\]\\),\\.\\.\\.obstacleCirclesForMap\\(activeMapId\\)\\]\\}/);
+ assert.match(main,/x:-59,z:-5\\.8/);
 });
 
 test('large circular props deflect the car, register impact and keep telemetry finite',()=>{
@@ -1509,4 +1509,15 @@ test('stunt ramps launch a short visual jump without changing the engine control
  assert.match(source,/throttle:state\.brake\?0:state\.throttle/);
  assert.match(stunt,/Math\.abs\(speed\)>=this\.minSpeed/);assert.match(stunt,/this\.clearance\*4\*t\*\(1-t\)/);
  assert.match(stunt,/this\.cooldownDuration/);
+});
+
+
+test('stunt jump triggers only at speed, follows a smooth arc and respects cooldown',()=>{
+ const jump=new StuntJumpController({minSpeed:4,duration:1,clearance:1.5,cooldown:3});
+ const ramp={x:0,z:0,yaw:0,radius:2.5};
+ let state=jump.step(1/60,{x:0,z:0,speed:2,yaw:0,ramp});assert.equal(state.airborne,false);
+ state=jump.step(1/60,{x:0,z:0,speed:8,yaw:0,ramp});assert.equal(state.airborne,true);assert.equal(state.launches,1);
+ let maxHeight=state.height;for(let i=0;i<30;i++){state=jump.step(1/60,{x:0,z:0,speed:8,yaw:0,ramp});maxHeight=Math.max(maxHeight,state.height);}
+ assert.ok(maxHeight>1.4&&maxHeight<=1.51);for(let i=0;i<40;i++)state=jump.step(1/60,{x:0,z:0,speed:8,yaw:0,ramp});assert.equal(state.airborne,false);
+ state=jump.step(1/60,{x:0,z:0,speed:8,yaw:0,ramp});assert.equal(state.launches,1,'cooldown prevents immediate relaunch');
 });
