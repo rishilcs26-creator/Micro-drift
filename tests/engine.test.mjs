@@ -569,9 +569,9 @@ test('mobile app backgrounding clears all held driving controls',async()=>{
 
 test('collision impulse loads the contacted axle and side through suspension',()=>{
  const e=new MacroDriftEngine();
- const obstacle={x:0,z:2.4,radius:.45};
+ const wall={x1:-1.1,z1:4,x2:-1.1,z2:6,radius:.06};
  let s;
- for(let i=0;i<180;i++)s=e.step(1/60,{throttle:1},{colliders:{segments:[],circles:[obstacle]}});
+ for(let i=0;i<180;i++)s=e.step(1/60,{throttle:1},{colliders:{segments:[wall],circles:[]}});
  assert.ok(s.impactSpeed>0,'collision should register an impact');
  assert.ok(s.suspension.some(w=>Math.abs(w.velocity)>0.01),'impact should excite suspension springs');
  assert.ok(s.suspension.every(w=>Number.isFinite(w.velocity)&&Math.abs(w.velocity)<=2.8),'spring velocities remain bounded');
