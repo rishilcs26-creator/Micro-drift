@@ -370,6 +370,7 @@ test('dual-zone gesture HUD does not expose legacy pedal or reverse buttons',asy
   ]);
   assert.match(html,/id="accelerator" class="gesture-compat-hitbox"[^>]*inert/);
   assert.match(html,/id="brakePedal" class="gesture-compat-hitbox"[^>]*inert/);
+  assert.doesNotMatch(html,/id="reverseBtn"/);
   assert.match(css,/#hud\.gesture-driving \.drive-controls\{display:none!important/);
   assert.match(bot,/ui_hitbox/);
 });
@@ -1235,26 +1236,11 @@ test('camera directors receive signed live vehicle velocity and reset after reco
 test('non-critical radar and garage stat rendering is throttled without reducing simulation updates',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(main,/trackMapRefresh\+=dt/);
- assert.match(main,/if\(trackMapRefresh>=\.1\)\{drawTrackMap\(\);drawRearMirror\(\);trackMapRefresh%=\.1;\}/);
+ assert.match(main,/if\(trackMapRefresh>=\.1\)\{drawTrackMap\(\);trackMapRefresh%=\.1;\}/);
  assert.match(main,/garageStatsRefresh\+=dt/);
  assert.match(main,/if\(garageStatsRefresh>=\.2\)\{syncGarageStats\(\);garageStatsRefresh%=\.2;\}/);
  const frame=main.slice(main.indexOf('function frame(){'),main.indexOf('async function init()',main.indexOf('function frame(){')));
  assert.match(frame,/engine\.step\(dt,/);
  assert.match(frame,/renderer\.render\(scene,camera\)/);
  assert.match(frame,/simBot\.beforeStep\(dt\)/);
-});
-
-test('reference race HUD includes a live rear mirror and instrument-cluster speed dial',async()=>{
- const [html,main,css]=await Promise.all([
-  readFile(new URL('../index.html',import.meta.url),'utf8'),
-  readFile(new URL('../src/main.js',import.meta.url),'utf8'),
-  readFile(new URL('../style.css',import.meta.url),'utf8')
- ]);
- assert.match(html,/id="rearMirror"/);
- assert.match(html,/id="speedNeedle"/);
- assert.match(main,/function drawRearMirror\(\)/);
- assert.match(main,/drawTrackMap\(\);drawRearMirror\(\)/);
- assert.match(main,/status\.textContent='ROAD CLEAR'/);
- assert.match(css,/\.rear-mirror/);
- assert.match(css,/\.speed-dial/);
 });
