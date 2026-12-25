@@ -210,21 +210,21 @@ test('circular desk obstacles resolve overlap without producing non-finite state
   for(const value of Object.values(s))if(typeof value==='number')assert.ok(Number.isFinite(value));
 });
 
-test('track rails leave the actual starting grid clear and are wired into the live engine',async()=>{
-  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
-  assert.match(main,/const TRACK_COLLIDERS=/);
+test('every selectable track keeps its starting grid clear and wires generated rails into the engine',async()=>{
+  const [main,{MAPS,buildTrackGeometry}]=await Promise.all([
+    readFile(new URL('../src/main.js',import.meta.url),'utf8'),
+    import('../src/maps.js')
+  ]);
+  assert.match(main,/let activeMapId='desk'/);
+  assert.match(main,/TRACK_COLLIDERS=trackData\.colliders/);
   assert.match(main,/colliders:TRACK_COLLIDERS/);
-  assert.match(main,/Low physical guard rails/);
-  const e=new MacroDriftEngine();
-  const s=e.step(1/60,{throttle:1},{minX:-20,maxX:20,minZ:-20,maxZ:20,colliders:{
-    segments:[
-      {x1:-6,z1:-6.6,x2:6,z2:-6.6,radius:.06},{x1:6,z1:-6.6,x2:6,z2:6.6,radius:.06},
-      {x1:6,z1:6.6,x2:-6,z2:6.6,radius:.06},{x1:-6,z1:6.6,x2:-6,z2:-6.6,radius:.06},
-      {x1:-3.2,z1:-3.8,x2:3.2,z2:-3.8,radius:.06},{x1:3.2,z1:-3.8,x2:3.2,z2:3.8,radius:.06},
-      {x1:3.2,z1:3.8,x2:-3.2,z2:3.8,radius:.06},{x1:-3.2,z1:3.8,x2:-3.2,z2:-3.8,radius:.06}
-    ],circles:[]
-  }});
-  assert.equal(s.collisionCount,0,'starting grid should not overlap a rail');
+  assert.match(main,/for\(const barrier of trackData\.rails\)/);
+  for(const map of Object.values(MAPS)){
+    const start=map.route[0],next=map.route[1],yaw=Math.atan2(next[0]-start[0],next[1]-start[1]);
+    const e=new MacroDriftEngine();e.reset({x:start[0],z:start[1],yaw});
+    const sim=e.step(1/60,{throttle:1},{minX:-20,maxX:20,minZ:-20,maxZ:20,colliders:buildTrackGeometry(map).colliders});
+    assert.equal(sim.collisionCount,0,map.name+' starting grid should not overlap a rail');
+  }
 });
 
 
