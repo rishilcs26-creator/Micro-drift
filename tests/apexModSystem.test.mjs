@@ -138,3 +138,33 @@ test('race countdown is a top-level visible overlay and starts after map selecti
  assert.match(css,/#raceCountdown:not\(\.hidden\)\{display:grid!important/);
  assert.match(main,/throttle:state\.brake\?0:state\.throttle/);
 });
+
+test('pre-race menu separates maps, garage, modifications and settings into exclusive tabs',async()=>{
+ const [html,main,css]=await Promise.all([
+  readFile(new URL('../index.html',import.meta.url),'utf8'),
+  readFile(new URL('../src/main.js',import.meta.url),'utf8'),
+  readFile(new URL('../style.css',import.meta.url),'utf8')
+ ]);
+ for(const tab of ['maps','garage','mods','settings']){assert.ok(html.includes('data-menu-tab="'+tab+'"'));assert.ok(html.includes('data-menu-view="'+tab+'"'));}
+ assert.match(main,/function showMenuTab\(tab\)/);
+ assert.match(main,/view\.classList\.toggle\('active',view\.dataset\.menuView===tab\)/);
+ assert.match(css,/\.menu-view\{display:none/);
+ assert.match(css,/\.menu-view\.active\{display:block/);
+ assert.match(html,/id="startRaceBtn"/);
+});
+test('map selection no longer launches immediately; explicit start race launches the selected map',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ const select=main.slice(main.indexOf('function selectMap'),main.indexOf('function showMenuTab'));
+ assert.doesNotMatch(select,/startGame\(\)/);
+ assert.match(main,/startRaceBtn').addEventListener\('click',\(\)=>\{buildWorld\(\);resetRaceProgress\(\);resetCar\(\);startGame\(\);\}\)/);
+});
+test('settings controls update the existing sound and steering preferences',async()=>{
+ const [main,html]=await Promise.all([
+  readFile(new URL('../src/main.js',import.meta.url),'utf8'),
+  readFile(new URL('../index.html',import.meta.url),'utf8')
+ ]);
+ assert.match(html,/id="settingsSoundBtn"/);assert.match(html,/id="settingsSteeringBtn"/);
+ assert.match(main,/settingsSoundBtn').addEventListener/);
+ assert.match(main,/settingsSteeringBtn').addEventListener/);
+ assert.match(main,/function syncSettingsControls\(\)/);
+});
