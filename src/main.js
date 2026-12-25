@@ -15,7 +15,7 @@ const $ = id => document.getElementById(id);
 const capturePointer=(element,pointerId)=>{try{if(element?.isConnected&&element.setPointerCapture)element.setPointerCapture(pointerId);return true;}catch{return false;}};
 const canvas = $('world');
 const state = { started:false, steer:0, throttle:0, drift:false, handbrake:false, boostRequested:false, boostActive:false, brake:false, reverse:false, neutral:false, autoSequential:true, manualGear:1, launchControl:false, clutchKick:false, speed:0, yaw:0, rpm:1050, gear:1, charge:0, collisionCount:0, impactSpeed:0, sound:true, lap:1, checkpoint:0, raceTime:0, finished:false };
-let scene, camera, renderer, car, wheels=[], windupKey, clock, chaseDirector, cockpitDirector, cinematicDirector, actionDirector, latestSim=null, cameraOccluders=[], cameraLookSide=0, cameraLookBack=false, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode='tilt', steeringPointer=null;
+let scene, camera, renderer, car, wheels=[], windupKey, clock, chaseDirector, cockpitDirector, cinematicDirector, actionDirector, latestSim=null, cameraOccluders=[], cameraLookSide=0, cameraLookBack=false, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode='touch', steeringPointer=null;
 const modSystem=new ApexModSystem('timeAttack');
 let activeBuild=modSystem.defaultBuild(),modResult=modSystem.validateAndOptimise(activeBuild);
 engine=new MacroDriftEngine(modSystem.getEngineConfig(modResult));
@@ -858,7 +858,7 @@ function bind(){
     if(steeringPointer===null){
       const left=keys.has('arrowleft')||keys.has('a'),right=keys.has('arrowright')||keys.has('d');
       if(left||right)state.steer=(right?1:0)-(left?1:0);
-      else if(gesturePointers.size===0&&steeringMode!=='tilt')state.steer=0;
+      else if(gesturePointers.size===0&&(!motionReady||steeringMode!=='tilt'))state.steer=0;
     }
     state.clutchKick=keys.has(' ')||rightGesture.drift>.28;
   };
