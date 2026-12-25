@@ -191,18 +191,24 @@ function updateHud(){
   const race=$('raceStats');if(race)race.textContent='STAGE 01  ·  LAP '+Math.min(state.lap,3)+'/3  ·  '+formatTime(state.raceTime);
   const hint=$('driveHint');if(hint)hint.textContent=state.boostActive?'WIND-UP BOOST ACTIVE':state.drift?'DRIFTING · CHARGING BOOST':motionReady?'TILT STEERING':'TOUCH STEERING';
 }
-async function startGame(){
+function startGame(){
   if(!renderer){$('error').textContent='3D ENGINE IS NOT READY — '+($('error').textContent||'Please reload the page.');$('error').classList.remove('hidden');return;}
-  motionReady=false;
-  if(steeringMode==='tilt' && typeof DeviceOrientationEvent!=='undefined' && typeof DeviceOrientationEvent.requestPermission==='function') {
-    try { await DeviceOrientationEvent.requestPermission(); } catch { motionReady=false; }
-  }
-  tiltZero=null; state.started=true;
-  $('menu').classList.add('hidden'); $('hud').classList.remove('hidden');
-  resetCar(); clock.getDelta();
-  if(audioContext?.state==='suspended') audioContext.resume().catch(()=>{});
+  // Enter the race synchronously on the tap. Sensor permission is optional
+  // and must never hold the player on the START ENGINE screen.
+  motionReady=false;tiltZero=null;state.started=true;
+  $('menu').classList.add('hidden');$('hud').classList.remove('hidden');
+  resetCar();clock.getDelta();
+  if(audioContext?.state==='suspended')audioContext.resume().catch(()=>{});
   $('steeringWheel').classList.remove('hidden');
-  $('motionStatus').textContent=steeringMode==='tilt'?(motionReady?'TILT STEERING READY':'TILT UNAVAILABLE · TOUCH WHEEL ENABLED'):'TOUCH WHEEL ACTIVE';
+  $('motionStatus').textContent=steeringMode==='tilt'?'TILT UNAVAILABLE · TOUCH WHEEL ENABLED':'TOUCH WHEEL ACTIVE';
+  if(steeringMode==='tilt'&&typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){
+    try{
+      Promise.resolve(DeviceOrientationEvent.requestPermission()).then(permission=>{
+        if(permission==='granted')$('motionStatus').textContent='TILT PERMISSION GRANTED · MOVE PHONE';
+        else $('motionStatus').textContent='TILT DENIED · TOUCH WHEEL ENABLED';
+      }).catch(()=>{$('motionStatus').textContent='TILT UNAVAILABLE · TOUCH WHEEL ENABLED';});
+    }catch{$('motionStatus').textContent='TILT UNAVAILABLE · TOUCH WHEEL ENABLED';}
+  }
 }
 function togglePause(){state.started=false;state.throttle=0;state.brake=false;state.reverse=false;state.handbrake=false;state.boostRequested=false;$('pausePanel').classList.remove('hidden');}
 function resume(){state.started=true;$('pausePanel').classList.add('hidden');}
