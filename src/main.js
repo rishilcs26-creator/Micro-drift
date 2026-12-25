@@ -31,7 +31,7 @@ function buildTrack(){
  for(let i=0;i<5;i++){const x=-3.5+i*1.75;box(scene,.22,.75,.18,mats.cream,x,.4,1.7+(i%2)*.5);}
 }
 function buildCar(){
- carMesh=new THREE.Group();scene.add(carMesh);box(carMesh,1.15,.32,1.9,mats.red,0,.42,0);box(carMesh,.84,.42,.88,mats.cream,0,.76,-.12);box(carMesh,.65,.1,.13,mats.brass,0,1,-.12);
+ carMesh=new THREE.Group();carMesh.position.set(0,.8,3.5);scene.add(carMesh);box(carMesh,1.15,.32,1.9,mats.red,0,.42,0);box(carMesh,.84,.42,.88,mats.cream,0,.76,-.12);box(carMesh,.65,.1,.13,mats.brass,0,1,-.12);
  box(carMesh,.18,.16,.08,mats.black,-.22,.78,.38);box(carMesh,.18,.16,.08,mats.black,.22,.78,.38);box(carMesh,.25,.06,.08,mats.brass,0,.61,.88);for(let i=0;i<4;i++)box(carMesh,.035,.12,.025,mats.black,-.13+i*.087,.39,.97);
  const key=cylinder(carMesh,.055,.055,.55,mats.brass,0,.57,-1.12,12);key.rotation.x=Math.PI/2;cylinder(carMesh,.06,.06,.34,mats.brass,0,.57,-1.38,12);
  for(const x of [-.65,.65])for(const z of [-.62,.65]){const wheel=new THREE.Group();wheel.position.set(x,.25,z);carMesh.add(wheel);cylinder(wheel,.26,.26,.18,mats.black,0,0,0,24).rotation.z=Math.PI/2;cylinder(wheel,.14,.14,.19,mats.brass,0,0,0,16).rotation.z=Math.PI/2;wheels.push(wheel);}
