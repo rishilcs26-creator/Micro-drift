@@ -449,3 +449,12 @@ test('living QA bot passively monitors gameplay without taking player control',a
  assert.doesNotMatch(bot,/resetCar\(/);
  assert.match(bot,/LIMIT=180/);
 });
+
+
+test('living QA throttles repeated identical reports and formats live speed in km/h',async()=>{
+ const bot=await readFile(new URL('../src/simBot.js',import.meta.url),'utf8');
+ assert.match(bot,/lastReportedAt/);
+ assert.match(bot,/now-\(old\.lastReportedAt\|\|0\)>=2500/);
+ assert.match(bot,/speed=\$\{round\(Number\(sim\.speedKmh\)\|\|0\)\} km\/h/);
+ assert.match(bot,/lastRaceCheckAt=0/);
+});
