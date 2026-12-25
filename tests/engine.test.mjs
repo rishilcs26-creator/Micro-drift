@@ -1150,3 +1150,13 @@ test('all wheel spoke styles use instancing instead of one draw call per spoke',
  assert.match(main,/instanced-alloy-spokes/);
  assert.doesNotMatch(main,/for\(let i=0;i<12;i\+\+\)\{const blade=metalMesh/);
 });
+
+test('four-car wheel faces include a pivot-mounted centre cap, retaining ring and hub badge',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/new THREE\\.CylinderGeometry\\(\\.049,\\.049,\\.018,24\\),wheelMetal\\)/);
+ assert.match(main,/hubCap\\.rotation\\.z=Math\\.PI\\/2/);
+ assert.match(main,/hubCap\\.position\\.x=outerSide\\*\\.148/);
+ assert.match(main,/new THREE\\.TorusGeometry\\(\\.048,\\.0035,6,32\\),wheelMetal\\)/);
+ assert.match(main,/hubRetainingRing\\.name='hub-retaining-ring';wheel\\.add\\(hubRetainingRing\\)/);
+ assert.match(main,/hubBadge\\.name='hub-centre-badge';wheel\\.add\\(hubBadge\\)/);
+});

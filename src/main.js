@@ -384,6 +384,14 @@ function makeCar(vehicleId=selectedVehicleId) {
     // a machined edge; it follows the existing steering/spin pivot.
     const rimLip=new THREE.Mesh(new THREE.TorusGeometry(.198,.009,6,40),wheelMetal);
     rimLip.rotation.y=Math.PI/2;rimLip.position.x=outerSide*.132;rimLip.name='machined-rim-lip';wheel.add(rimLip);
+    // A recessed centre cap and fine retaining ring finish the hub face.
+    // Both are mounted to the wheel pivot, so they rotate with the wheel.
+    const hubCap=new THREE.Mesh(new THREE.CylinderGeometry(.049,.049,.018,24),wheelMetal);
+    hubCap.rotation.z=Math.PI/2;hubCap.position.x=outerSide*.148;hubCap.name='alloy-centre-cap';wheel.add(hubCap);
+    const hubRetainingRing=new THREE.Mesh(new THREE.TorusGeometry(.048,.0035,6,32),wheelMetal);
+    hubRetainingRing.rotation.y=Math.PI/2;hubRetainingRing.position.x=outerSide*.159;hubRetainingRing.name='hub-retaining-ring';wheel.add(hubRetainingRing);
+    const hubBadge=new THREE.Mesh(new THREE.SphereGeometry(.012,12,8),brass);
+    hubBadge.position.x=outerSide*.16;hubBadge.name='hub-centre-badge';wheel.add(hubBadge);
     if(wheelStyle==='turbofan'){
       metalMesh(wheel,new THREE.CylinderGeometry(.14,.14,.22,24),wheelMetal,0,0,0,0,0,Math.PI/2);
       const bladeBatch=new THREE.InstancedMesh(new THREE.BoxGeometry(.035,.12,.12),wheelMetal,12);
