@@ -7,7 +7,7 @@ const expDamp=(value,rate,dt)=>value*Math.exp(-rate*dt);
 
 export const ENGINE_CONFIG=Object.freeze({
   mass:1.15, wheelRadius:.28, wheelbase:1.35, maxSteerAngle:.48,
-  collisionRadius:.68, wallRestitution:.38, collisionFriction:.94,
+  collisionRadius:.68, wallRestitution:.22, collisionFriction:.82,
   suspensionTravel:.16, suspensionSpringRate:42, suspensionDamping:5.2,
   tireCorneringStiffness:5.5, tireLoadSensitivity:.12,
   surfaces:Object.freeze({rubber:1.08, asphalt:1, paper:.72, wood:.84, metal:.58, varnished:.66, notebook:.76, eraser:1.18, sandpaper:1.22, blueprint:.58, file:1.08, oak:.78, cloth:.82, honey:.34, floorboard:.86, cardboard:.78, plastic:.72, trainwood:1.02}),
@@ -179,7 +179,7 @@ export class MacroDriftEngine {
           const forwardDot=nx*Math.sin(this.yaw)+nz*Math.cos(this.yaw);
           const rightDot=nx*(-Math.cos(this.yaw))+nz*Math.sin(this.yaw);
           const escapeSign=Math.abs(rightDot)>.12?Math.sign(rightDot):Math.sign(this.steer||1);
-          const escapeImpulse=Math.min(1.15,impact*.3);
+          const escapeImpulse=Math.min(.65,impact*.18);
           this.vx+=-Math.cos(this.yaw)*escapeSign*escapeImpulse;
           this.vz+=Math.sin(this.yaw)*escapeSign*escapeImpulse;
           this.lastImpact=impact;
