@@ -543,6 +543,14 @@ function showMenuTab(tab){
   if(!$('garageStudio').classList.contains('hidden'))syncGarageStats();
 }
 let garageView='hero';
+let raceCameraMode='chase';
+function setRaceCameraMode(mode){
+  if(!['chase','trackside','hood','aerial'].includes(mode))return;
+  raceCameraMode=mode;
+  const labels={chase:'F1 · 3RD-PERSON CHASE',trackside:'F2 · LOW TRACKSIDE',hood:'F3 · HOOD / FIRST-PERSON',aerial:'F4 · AERIAL ISOMETRIC'};
+  const label=$('raceCameraLabel');if(label)label.textContent=labels[mode];
+  document.querySelectorAll('[data-race-camera]').forEach(button=>{const active=button.dataset.raceCamera===mode;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});
+}
 function setGarageTuneTab(tab){
   if(!['paint','body','stance','engine'].includes(tab))return;
   document.querySelectorAll('[data-tune-tab]').forEach(button=>{const active=button.dataset.tuneTab===tab;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});
@@ -639,6 +647,7 @@ function bind(){
     $('mod-'+category)?.addEventListener('change',event=>{activeBuild[category]=event.target.value;applyModificationBuild();});
   }
   document.querySelectorAll('[data-map]').forEach(button=>button.addEventListener('click',()=>selectMap(button.dataset.map)));
+  document.querySelectorAll('[data-race-camera]').forEach(button=>button.addEventListener('click',()=>setRaceCameraMode(button.dataset.raceCamera)));
   $('pauseBtn').addEventListener('click',togglePause);
   $('resumeBtn').addEventListener('click',resume);
   $('restartBtn').addEventListener('click',()=>{clearHeldControls();resetRaceProgress();$('finishPanel').classList.add('hidden');resetCar();resume();window.dispatchEvent(new CustomEvent('macrodrift:restart'));});
@@ -699,6 +708,7 @@ function bind(){
   addEventListener('keydown',e=>{
     const k=e.key.toLowerCase();
     if(k==='escape'&&!state.finished){if(state.started)togglePause();else if(!$('menu').classList.contains('hidden'))return;else resume();return;}
+    if(k==='f1'||k==='f2'||k==='f3'||k==='f4'){e.preventDefault();setRaceCameraMode(({f1:'chase',f2:'trackside',f3:'hood',f4:'aerial'})[k]);return;}
     if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();
     keys.add(k);syncInputs();
   });
@@ -835,21 +845,38 @@ function frame(){
     syncGarageStats();
   }else{
   const speedRatio=THREE.MathUtils.clamp(Math.abs(state.speed)/18.5,0,1);
-  const chaseDistance=THREE.MathUtils.lerp(10.5,12.2,speedRatio);
-  const chaseHeight=THREE.MathUtils.lerp(5.4,6.1,speedRatio);
-  const offset=new THREE.Vector3(0,chaseHeight,-chaseDistance).applyAxisAngle(new THREE.Vector3(0,1,0),state.yaw);
-  const desired=car.position.clone().add(offset);
-  desired.x+=Math.sin(state.raceTime*73)*impactShake;
-  desired.y+=Math.cos(state.raceTime*61)*impactShake*.55;
+  const forward=new THREE.Vector3(Math.sin(state.yaw),0,Math.cos(state.yaw));
+  const right=new THREE.Vector3(forward.z,0,-forward.x);
+  let desired,target,targetFov;
+  if(raceCameraMode==='hood'){
+    // Bonnet-mounted first-person camera: the hood edge stays in frame and the road fills the view.
+    desired=car.position.clone().add(forward.clone().multiplyScalar(1.02)).add(new THREE.Vector3(0,.92,0));
+    target=car.position.clone().add(forward.clone().multiplyScalar(15)).add(new THREE.Vector3(0,.52,0));
+    targetFov=76;
+  }else if(raceCameraMode==='trackside'){
+    // Low front three-quarter action angle, following the player without touching vehicle input.
+    desired=car.position.clone().add(right.clone().multiplyScalar(-4.7)).add(forward.clone().multiplyScalar(-3.0)).add(new THREE.Vector3(0,1.18,0));
+    target=car.position.clone().add(forward.clone().multiplyScalar(1.4)).add(new THREE.Vector3(0,.62,0));
+    targetFov=72;
+  }else if(raceCameraMode==='aerial'){
+    // High oblique tactical view: track context and nearby traffic remain visible.
+    desired=car.position.clone().add(right.clone().multiplyScalar(-1.8)).add(forward.clone().multiplyScalar(-8.5)).add(new THREE.Vector3(0,15.5,0));
+    target=car.position.clone().add(forward.clone().multiplyScalar(2.2));
+    targetFov=58;
+  }else{
+    // F1 preserves the established, deliberately distant third-person chase framing.
+    const chaseDistance=THREE.MathUtils.lerp(10.5,12.2,speedRatio);
+    const chaseHeight=THREE.MathUtils.lerp(5.4,6.1,speedRatio);
+    const offset=new THREE.Vector3(0,chaseHeight,-chaseDistance).applyAxisAngle(new THREE.Vector3(0,1,0),state.yaw);
+    desired=car.position.clone().add(offset);
+    desired.x+=Math.sin(state.raceTime*73)*impactShake;
+    desired.y+=Math.cos(state.raceTime*61)*impactShake*.55;
+    const lookAhead=THREE.MathUtils.lerp(5.5,7.2,speedRatio);
+    target=car.position.clone().add(forward.clone().multiplyScalar(lookAhead)).add(new THREE.Vector3(0,.58,0));
+    targetFov=THREE.MathUtils.lerp(68,74,speedRatio);
+  }
   camera.position.lerp(desired,1-Math.pow(.001,dt));
-  const lookAhead=THREE.MathUtils.lerp(5.5,7.2,speedRatio);
-  const target=new THREE.Vector3(
-    car.position.x+Math.sin(state.yaw)*lookAhead,
-    car.position.y+.58,
-    car.position.z+Math.cos(state.yaw)*lookAhead
-  );
   camera.lookAt(target);
-  const targetFov=THREE.MathUtils.lerp(68,74,speedRatio);
   if(Math.abs(camera.fov-targetFov)>.08){camera.fov=THREE.MathUtils.damp(camera.fov,targetFov,3.2,dt);camera.updateProjectionMatrix();}
   if(windupKey)windupKey.rotation.z+=state.boostActive?dt*9:dt*1.2;
   }
