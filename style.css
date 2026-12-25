@@ -23,4 +23,6 @@
 .accelerator.engaged{background:#b58b4d99;transform:scale(.96)}
 .brake-pedal.engaged,.handbrake-control.engaged{background:#c83d29bb;transform:scale(.96)}
 .boost-control.engaged{background:#e0a94f66;transform:scale(.96)}
-\n.reverse-control,.recover-control{height:42px;min-width:48px;padding:0 12px;border:1px solid #ffffff66;border-radius:22px;background:#171512cc;color:#f4e5cb;font:9px var(--mono);letter-spacing:.08em;touch-action:none}.reverse-control.engaged{background:#477c9abb;transform:scale(.96)}.recover-control{position:absolute;left:50%;top:16px;transform:translateX(-50%);height:34px;border-color:#d8c29b88;background:#171512aa}.recover-control:active{background:#b58b4d99}\n@media(orientation:landscape) and (max-height:500px){.reverse-control{height:36px}.recover-control{top:8px}}\n
+
+.reverse-control,.recover-control{height:42px;min-width:48px;padding:0 12px;border:1px solid #ffffff66;border-radius:22px;background:#171512cc;color:#f4e5cb;font:9px var(--mono);letter-spacing:.08em;touch-action:none}.reverse-control.engaged{background:#477c9abb;transform:scale(.96)}.recover-control{position:absolute;left:50%;top:16px;transform:translateX(-50%);height:34px;border-color:#d8c29b88;background:#171512aa}.recover-control:active{background:#b58b4d99}
+@media(orientation:landscape) and (max-height:500px){.reverse-control{height:36px}.recover-control{top:8px}}
