@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { MacroDriftEngine } from './engine.js?v=garage-collision-35';
 import { createRivalPilot } from './rivalAI.js?v=rival-2';
 import { createSimBot } from './simBot.js?v=simbot-22';
-import { pedalThrottle } from './inputControls.js?v=analog-throttle-1';
+import { gestureDriveInput } from './inputControls.js?v=gesture-drive-2';
 import { ApexModSystem } from './apexModSystem.js?v=garage-mod-39';
 import { MAPS, buildTrackGeometry, isOnTrack } from './maps.js?v=maps-3';
 import { DynamicChaseCamera } from './dynamicChaseCamera.js?v=chase-1';
@@ -15,7 +15,7 @@ const $ = id => document.getElementById(id);
 const capturePointer=(element,pointerId)=>{try{if(element?.isConnected&&element.setPointerCapture)element.setPointerCapture(pointerId);return true;}catch{return false;}};
 const canvas = $('world');
 const state = { started:false, steer:0, throttle:0, drift:false, handbrake:false, boostRequested:false, boostActive:false, brake:false, reverse:false, neutral:false, autoSequential:true, manualGear:1, launchControl:false, clutchKick:false, speed:0, yaw:0, rpm:1050, gear:1, charge:0, collisionCount:0, impactSpeed:0, sound:true, lap:1, checkpoint:0, raceTime:0, finished:false };
-let scene, camera, renderer, car, wheels=[], windupKey, clock, chaseDirector, cockpitDirector, cinematicDirector, actionDirector, latestSim=null, cameraOccluders=[], cameraLookSide=0, cameraLookBack=false, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode='touch', steeringPointer=null, steeringSensitivity=.58,reverseSelected=false;
+let scene, camera, renderer, car, wheels=[], windupKey, clock, chaseDirector, cockpitDirector, cinematicDirector, actionDirector, latestSim=null, cameraOccluders=[], cameraLookSide=0, cameraLookBack=false, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode='touch', steeringPointer=null, steeringSensitivity=.58;
 const modSystem=new ApexModSystem('timeAttack');
 let activeBuild=modSystem.defaultBuild(),modResult=modSystem.validateAndOptimise(activeBuild);
 engine=new MacroDriftEngine(modSystem.getEngineConfig(modResult));
@@ -615,7 +615,7 @@ function updateHud(){
   const driftAngle=$('macroDriftAngle');if(driftAngle)driftAngle.textContent=Math.round(slip)+'°';
   const driftSurface=$('macroDriftSurface');if(driftSurface)driftSurface.textContent=(surfaceAt(engine.x,engine.z)||'TRACK').toString().replace(/[-_]/g,' ').toUpperCase()+' · SLIP ANGLE';
   const boostButton=$('boostBtn');if(boostButton){boostButton.textContent=state.boostActive?'BOOST ACTIVE':`BOOST ${Math.round(state.charge)}%`;boostButton.setAttribute('aria-label',state.boostActive?'Boost active':'Boost charge '+Math.round(state.charge)+' percent');boostButton.setAttribute('aria-pressed',String(state.boostRequested));boostButton.classList.toggle('ready',state.charge>=5);}
-  const brakeLabel=$('brakeHint');if(brakeLabel)brakeLabel.textContent=state.brake?'BRAKING':state.handbrake?'HANDBRAKE':'PEDALS · HANDBRAKE';
+  const brakeLabel=$('brakeHint');if(brakeLabel)brakeLabel.textContent=state.reverse?'REVERSE · PULL DOWN TO DRIVE BACK':state.brake?'BRAKING':state.handbrake?'HANDBRAKE':'UP · ACCELERATE | DOWN · BRAKE / REVERSE';
   const debug=$('driveDebug');
   if(debug) debug.textContent='ENGINE '+Math.round(state.rpm)+' RPM · GEAR '+state.gear+' · INPUT '+Math.round(state.throttle*100)+'% · SPEED '+(state.speed*3.6).toFixed(1)+' KM/H';
   const race=$('raceStats');if(race)race.textContent=MAPS[activeMapId].name.toUpperCase()+'  ·  LAP '+Math.min(state.lap,3)+'/3  ·  '+formatTime(state.raceTime);
@@ -847,20 +847,19 @@ function bind(){
     cameraLookSide=0;cameraLookBack=false;keys.clear();gesturePointers.clear();
     for(const release of heldPointerReleases)release();
     for(const key of Object.keys(touchHeld))touchHeld[key]=key==='throttle'?0:false;
-    reverseSelected=false;$('reverseBtn')?.classList.remove('engaged');$('reverseBtn')?.setAttribute('aria-pressed','false');
     leftGesture={throttle:0,brake:0,reverse:false};rightGesture={steer:0,drift:0};
     state.launchControl=false;state.clutchKick=false;state.steer=0;steeringPointer=null;syncInputs();
   }
   const syncInputs=()=>{
     const keyGas=keys.has('w')?1:0,keyBrake=keys.has('s')?1:0;
-    state.throttle=Math.max(touchHeld.throttle,leftGesture.throttle,touchHeld.reverse?.85:0,keyGas);
+    state.throttle=Math.max(leftGesture.throttle,keyGas);
     state.brake=Math.max(touchHeld.brake?1:0,leftGesture.brake,keyBrake);
-    const reverseByDrag=leftGesture.reverse,reverseByKey=(keys.has('s')||keys.has('r'))&&Math.abs(state.speed)<1.15;
-    if(reverseByDrag){state.throttle=Math.max(state.throttle,leftGesture.brake);state.brake=0;}
+    const reverseByDrag=leftGesture.reverse,reverseByKey=keys.has('r');
+    if(reverseByDrag){state.brake=0;}
     if(reverseByKey){state.throttle=Math.max(state.throttle,.85);state.brake=0;}
     if(state.launchControl)state.throttle=Math.max(state.throttle,.72);
-    state.reverse=state.manualGear===-1||reverseSelected||touchHeld.reverse||reverseByDrag||reverseByKey||keys.has('r');
-    state.neutral=state.manualGear===0&&!state.autoSequential;
+    state.reverse=state.manualGear===-1||reverseByDrag||reverseByKey;
+    state.neutral=!state.reverse&&state.manualGear===0&&!state.autoSequential;
     state.handbrake=Boolean(touchHeld.handbrake||keys.has(' ')||rightGesture.drift>.12);
     state.boostRequested=Boolean(touchHeld.boostRequested||keys.has('f'));
     if(steeringPointer===null){
@@ -897,9 +896,8 @@ function bind(){
     const p=gesturePointers.get(e.pointerId);if(!p)return;e.preventDefault();const now=performance.now();
     if(p.side==='left'){
       const dy=p.startY-e.clientY,dtMs=Math.max(10,now-p.lastT),swipeVel=(p.lastY-e.clientY)/dtMs;
-      if(Math.abs(swipeVel)>1.35&&Math.abs(dy)>28){shiftGear(swipeVel>0?1:-1);p.startY=e.clientY;}
-      const value=THREE.MathUtils.clamp(dy/70,-1,1);
-      leftGesture={throttle:Math.max(0,value),brake:Math.max(0,-value),reverse:value<-.35&&Math.abs(state.speed)<1.15};
+      if(Math.abs(swipeVel)>1.35&&Math.abs(dy)>28&&(swipeVel>0||Math.abs(state.speed)>1.15)){shiftGear(swipeVel>0?1:-1);p.startY=e.clientY;}
+      leftGesture=gestureDriveInput(p.startY,e.clientY,70);
       if(state.launchControl)leftGesture.throttle=Math.max(leftGesture.throttle,.72);
     }else{
       const dx=e.clientX-p.startX,dy=e.clientY-p.startY;
@@ -919,16 +917,7 @@ function bind(){
     el.addEventListener('pointerdown',down);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('lostpointercapture',up);
     addEventListener('pointerup',up);addEventListener('pointercancel',up);addEventListener('blur',()=>up());heldPointerReleases.push(()=>up());
   };
-  const accelerator=$('accelerator');let throttlePointer=null;
-  const setPedalThrottle=e=>{const rect=accelerator.getBoundingClientRect();touchHeld.throttle=pedalThrottle(e.clientY,rect);syncInputs();accelerator.style.setProperty('--throttle',Math.round(touchHeld.throttle*100)+'%');};
-  accelerator.addEventListener('pointerdown',e=>{e.preventDefault();if(throttlePointer!==null)return;throttlePointer=e.pointerId;capturePointer(accelerator,e.pointerId);setPedalThrottle(e);accelerator.classList.add('engaged');});
-  accelerator.addEventListener('pointermove',e=>{if(e.pointerId===throttlePointer)setPedalThrottle(e);});
-  const releaseThrottle=e=>{if(throttlePointer===null||(e&&e.pointerId!==throttlePointer))return;throttlePointer=null;touchHeld.throttle=0;syncInputs();accelerator.style.setProperty('--throttle','0%');accelerator.classList.remove('engaged');};
-  ['pointerup','pointercancel','lostpointercapture'].forEach(t=>accelerator.addEventListener(t,releaseThrottle));
-  addEventListener('pointermove',e=>{if(e.pointerId===throttlePointer)setPedalThrottle(e);},{passive:false});
-  addEventListener('pointerup',releaseThrottle);addEventListener('pointercancel',releaseThrottle);addEventListener('blur',()=>releaseThrottle());heldPointerReleases.push(()=>releaseThrottle());
-  hold('brakePedal','brake',true,false);hold('handbrakeBtn','handbrake',true,false);
-  $('reverseBtn').addEventListener('click',()=>{reverseSelected=!reverseSelected;if(state.manualGear===-1&&!reverseSelected){state.manualGear=1;engine.gear=1;}syncInputs();$('reverseBtn').classList.toggle('engaged',reverseSelected);$('reverseBtn').setAttribute('aria-pressed',String(reverseSelected));showToast(reverseSelected?'REVERSE SELECTED · PRESS ACCEL':'FORWARD DRIVE');});
+  hold('handbrakeBtn','handbrake',true,false);
   $('boostBtn').addEventListener('click',()=>{if(state.charge<5){showToast('DRIFT WITH HANDBRAKE TO CHARGE BOOST');return;}state.boostRequested=true;$('boostBtn').classList.add('engaged');updateHud();});
   $('gearModeBtn').addEventListener('click',()=>{state.autoSequential=!state.autoSequential;if(state.autoSequential){state.manualGear=engine.gear;state.neutral=false;state.reverse=false;}else{state.manualGear=engine.gear||1;}syncGearMode();showToast(state.autoSequential?'AUTO-SEQUENTIAL ON':'MANUAL · E/Q OR GEAR FLICKS');});
   addEventListener('keydown',e=>{
