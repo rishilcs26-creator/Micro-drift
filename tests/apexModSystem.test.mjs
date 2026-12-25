@@ -194,9 +194,9 @@ test('pedal hitboxes remain non-zero when HUD is activated and cannot flex-colla
   assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1,'unique '+id);
   assert.match(css,new RegExp('#hud #'+id+'\\{height:(104|86)px;min-height:(104|86)px\\}'));
  }
- assert.match(css,/#hud \.pedal-stack>\.pedal\{[^}]*flex:0 0 58px;[^}]*width:58px;[^}]*min-width:58px;[^}]*height:86px;[^}]*min-height:86px/);
- assert.match(css,/#hud \.drive-controls\{[^}]*min-width:180px;[^}]*min-height:88px;[^}]*pointer-events:auto/);
- assert.match(css,/#hud \.drive-controls>button\{[^}]*min-width:44px;[^}]*min-height:42px/);
+ assert.ok(css.includes('#hud .pedal-stack>.pedal{display:flex!important;position:relative!important;box-sizing:border-box!important;flex:0 0 58px!important;width:58px!important;min-width:58px!important;height:86px!important;min-height:86px!important;'));
+ assert.ok(css.includes('#hud .drive-controls{display:flex!important;position:absolute!important;')&&css.includes('min-width:180px!important;height:auto!important;min-height:88px!important;')&&css.includes('pointer-events:auto!important;touch-action:none!important}'));
+ assert.ok(css.includes('#hud .drive-controls>button{flex:0 0 auto!important;min-width:44px!important;min-height:42px!important;'));
  assert.ok(css.includes('@media(orientation:landscape) and (max-height:500px)'));
  assert.match(main,/accelerator/);assert.match(main,/brakePedal/);
 });
