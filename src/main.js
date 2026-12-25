@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { MacroDriftEngine } from './engine.js';
+import { MacroDriftEngine } from './engine.js?v=drive-core-3';
 
 const $ = id => document.getElementById(id);
 const canvas = $('world');
@@ -82,7 +82,7 @@ function updateHud(){
   $('boostFill').style.width=state.charge+'%';
   const brakeLabel=$('brakeHint');if(brakeLabel)brakeLabel.textContent=state.brake?'BRAKING':state.handbrake?'HANDBRAKE':'PEDALS · HANDBRAKE';
   const debug=$('driveDebug');
-  if(debug) debug.textContent='ENGINE '+Math.round(state.rpm)+' RPM  ·  GEAR '+state.gear+'  ·  THROTTLE '+Math.round(state.throttle*100)+'%';
+  if(debug) debug.textContent='ENGINE '+Math.round(state.rpm)+' RPM · GEAR '+state.gear+' · INPUT '+Math.round(state.throttle*100)+'% · SPEED '+(state.speed*3.6).toFixed(1)+' KM/H';
   const race=$('raceStats');if(race)race.textContent='STAGE 01  ·  LAP '+Math.min(state.lap,3)+'/3  ·  '+formatTime(state.raceTime);
   const hint=$('driveHint');if(hint)hint.textContent=state.boostActive?'WIND-UP BOOST ACTIVE':state.drift?'DRIFTING · CHARGING BOOST':motionReady?'TILT STEERING':'TOUCH STEERING';
 }
