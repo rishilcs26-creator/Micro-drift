@@ -1344,3 +1344,13 @@ test('reference-world surfacing includes woven breakfast gingham and kraft cardb
  assert.ok(main.includes("getSurfaceMaps().cloth.repeat.set(7,7)"));
  assert.ok(main.includes("getSurfaceMaps().cardboard.repeat.set(5,5)"));
 });
+
+
+test('reference wood surfaces use visible plank grain, growth rings and a colour texture map',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.ok(main.includes('Plank-aware oak grain'));
+ assert.ok(main.includes('const plank=64'));
+ assert.ok(main.includes('for(let ring=0;ring<3;ring++)'));
+ assert.ok(main.includes("map:kind==='wood'||kind==='cloth'||kind==='cardboard'?map:null"));
+ assert.ok(main.includes("texturedMaterial(0xffffff,'wood',.76,0,{bumpScale:.038})"));
+});

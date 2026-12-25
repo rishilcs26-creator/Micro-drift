@@ -99,8 +99,38 @@ function makeSurfaceMap(kind){
   }else if(kind==='brushed'){
     for(let i=0;i<500;i++){ctx.strokeStyle=rand()>.5?'rgba(255,255,255,.12)':'rgba(0,0,0,.12)';ctx.lineWidth=rand()*1.1;const y=rand()*256;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(256,y+(rand()-.5)*2);ctx.stroke();}
   }else if(kind==='wood'){
-    for(let i=0;i<42;i++){const y=rand()*256;ctx.strokeStyle=rand()>.5?'rgba(35,19,10,.22)':'rgba(218,177,124,.18)';ctx.lineWidth=.5+rand()*2;ctx.beginPath();ctx.moveTo(0,y);for(let x=0;x<=256;x+=16)ctx.lineTo(x,y+Math.sin(x*.025+i)*2+Math.sin(x*.07+i*2));ctx.stroke();}
-    for(let i=0;i<8;i++){ctx.strokeStyle='rgba(35,19,10,.2)';ctx.beginPath();ctx.ellipse(rand()*256,rand()*256,8+rand()*20,2+rand()*5,0,0,Math.PI*2);ctx.stroke();}
+    // Plank-aware oak grain: long flowing fibres, darker growth rings,
+    // subtle board joints, pores and small knots rather than a flat noise tile.
+    const plank=64;
+    for(let y=0;y<256;y+=plank){
+      ctx.fillStyle=y%128===0?'rgba(31,18,11,.10)':'rgba(225,190,143,.055)';
+      ctx.fillRect(0,y,256,plank);
+      ctx.strokeStyle='rgba(28,17,10,.34)';ctx.lineWidth=1.15;
+      ctx.beginPath();ctx.moveTo(0,y+.5);ctx.lineTo(256,y+.5);ctx.stroke();
+      ctx.strokeStyle='rgba(235,205,165,.18)';ctx.beginPath();ctx.moveTo(0,y+2);ctx.lineTo(256,y+2);ctx.stroke();
+    }
+    for(let i=0;i<118;i++){
+      const y=rand()*256,x0=rand()*256,amp=.5+rand()*2.2,freq=.012+rand()*.035;
+      ctx.strokeStyle=rand()>.5?'rgba(35,19,10,.24)':'rgba(226,185,132,.20)';
+      ctx.lineWidth=.35+rand()*1.35;ctx.beginPath();
+      for(let x=0;x<=256;x+=8){
+        const yy=y+Math.sin(x*freq+i*1.7)*amp+Math.sin(x*.009+i)*amp*.45;
+        if(x===0)ctx.moveTo(x,yy);else ctx.lineTo(x,yy);
+      }
+      ctx.stroke();
+    }
+    for(let i=0;i<10;i++){
+      const x=rand()*256,y=rand()*256,rx=3+rand()*8,ry=1+rand()*2.5;
+      for(let ring=0;ring<3;ring++){
+        ctx.strokeStyle=ring===0?'rgba(29,16,9,.42)':'rgba(218,177,124,.24)';
+        ctx.lineWidth=ring===0?.9:.65;ctx.beginPath();
+        ctx.ellipse(x,y,rx+ring*2.1,ry+ring*.85,(rand()-.5)*.12,0,Math.PI*2);ctx.stroke();
+      }
+    }
+    for(let i=0;i<1700;i++){
+      const v=rand();ctx.fillStyle=v>.52?'rgba(240,211,170,.11)':'rgba(24,14,8,.13)';
+      const x=rand()*256,y=rand()*256;ctx.fillRect(x,y,.5+rand()*1.2,.5+rand()*1.2);
+    }
   }else{
     for(let i=0;i<2600;i++){const v=rand();ctx.fillStyle=v>.5?'rgba(255,255,255,.09)':'rgba(0,0,0,.07)';ctx.fillRect(rand()*256,rand()*256,1+rand()*2,1+rand()*2);}
     if(kind==='asphalt')for(let i=0;i<120;i++){ctx.fillStyle='rgba(20,20,20,.16)';ctx.beginPath();ctx.arc(rand()*256,rand()*256,rand()*1.6,0,Math.PI*2);ctx.fill();}
@@ -117,7 +147,7 @@ function getSurfaceMaps(){
 }
 function texturedMaterial(color,kind,roughness,metalness,options={}){
   const maps=getSurfaceMaps(),map=maps[kind];
-  return new THREE.MeshStandardMaterial({color,map:kind==='cloth'||kind==='cardboard'?map:null,
+  return new THREE.MeshStandardMaterial({color,map:kind==='wood'||kind==='cloth'||kind==='cardboard'?map:null,
     roughness,metalness,bumpMap:map,bumpScale:options.bumpScale??.018,
     roughnessMap:kind==='paint'||kind==='rubber'?map:null,...options});
 }
@@ -600,7 +630,7 @@ function buildWorld() {
   sun.shadow.camera.near=1;sun.shadow.camera.far=150;sun.shadow.bias=-.0005;scene.add(sun);
   const fill=new THREE.DirectionalLight(0xb9d0e3,1.2);fill.position.set(10,8,-12);scene.add(fill);
   const paperKind=map.id==='breakfast'?'cloth':map.id==='attic'?'cardboard':'paper';
-  const wood=texturedMaterial(0x503725,'wood',.76,0,{bumpScale:.055}),paper=texturedMaterial(paperKind==='cloth'||paperKind==='cardboard'?0xffffff:map.paper,paperKind,.94,0,{bumpScale:paperKind==='cloth'?.018:.012}),track=texturedMaterial(map.road,'asphalt',map.id==='scholar'?.3:map.id==='mechanic'?.78:map.id==='breakfast'?.9:.94,0,{bumpScale:.028}),rail=texturedMaterial(map.rail,'brushed',.58,.24,{bumpScale:.008});
+  const wood=texturedMaterial(0xffffff,'wood',.76,0,{bumpScale:.038}),paper=texturedMaterial(paperKind==='cloth'||paperKind==='cardboard'?0xffffff:map.paper,paperKind,.94,0,{bumpScale:paperKind==='cloth'?.018:.012}),track=texturedMaterial(map.road,'asphalt',map.id==='scholar'?.3:map.id==='mechanic'?.78:map.id==='breakfast'?.9:.94,0,{bumpScale:.028}),rail=texturedMaterial(map.rail,'brushed',.58,.24,{bumpScale:.008});
   getSurfaceMaps().wood.repeat.set(9,9);getSurfaceMaps().paper.repeat.set(5,5);getSurfaceMaps().cloth.repeat.set(7,7);getSurfaceMaps().cardboard.repeat.set(5,5);getSurfaceMaps().asphalt.repeat.set(7,7);
   const edge=mat(map.accent,.55,.2),book=mat(activeMapId==='pencil'?0x536a70:activeMapId==='domino'?0x693b31:0x743126,.55),brass=mat(0xb18a4e,.28,.7);
   // A bounded instanced pool keeps drift trails visual-only and inexpensive.
