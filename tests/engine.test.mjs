@@ -427,7 +427,7 @@ test('mobile cockpit keeps a left-thumb steering control visible with tilt enabl
 });
 
 
-test('Start Engine opens map selection, then choosing a map enters gameplay synchronously',async()=>{
+test('Start Engine opens the pre-race workspace and Start Race enters gameplay synchronously',async()=>{
   const [main,bot,html]=await Promise.all([
     readFile(new URL('../src/main.js',import.meta.url),'utf8'),
     readFile(new URL('../src/simBot.js',import.meta.url),'utf8'),
@@ -455,7 +455,7 @@ test('Start Engine opens map selection, then choosing a map enters gameplay sync
   assert.match(game,/hud'\)\.classList\.remove\('hidden'\)/);
   assert.match(bot,/ui_mapFlow/);
   assert.match(bot,/ui_startFlow/);
-  assert.match(bot,/Map selection did not enter gameplay/);
+  assert.match(bot,/Race launch remained in menu/);
   assert.match(bot,/START_FLOW_BLOCKED/);
 });test('living QA bot passively monitors gameplay without taking player control',async()=>{
  const bot=await readFile(new URL('../src/simBot.js',import.meta.url),'utf8');
