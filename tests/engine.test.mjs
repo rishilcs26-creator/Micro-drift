@@ -551,7 +551,7 @@ test('recovery clears pointer ownership as well as logical touch input',async()=
  assert.match(main,/const heldPointerReleases=\[\]/);
  assert.match(main,/for\(const release of heldPointerReleases\)release\(\)/);
  assert.match(main,/heldPointerReleases\.push\(\(\)=>up\(\)\)/);
- assert.match(main,/heldPointerReleases\.push\(\(\)=>releaseThrottle\(\)\)/);
+ assert.match(main,/gesturePointers\.clear\(\)/);
  assert.match(main,/heldPointerReleases\.push\(\(\)=>releaseWheel\(\)\)/);
 });
 test('touch steering does not let a second finger steal the steering pointer',async()=>{
