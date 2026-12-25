@@ -654,3 +654,12 @@ test('live track radar is rendered in the HUD with full route and race markers',
  assert.match(main,/drawTrackMap\(\)/);
  assert.match(css,/\.track-map\{/);
 });
+
+test('recovery returns to the last passed checkpoint without resetting race progress',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/function recoverCar\(\)/);
+ assert.match(main,/const passed=Math\.min\(state\.checkpoint,route\.length-1\)/);
+ assert.match(main,/placeCarAt\(x,z,Math\.atan2\(dx,dz\)\)/);
+ assert.match(main,/clearHeldControls\(\);recoverCar\(\)/);
+ assert.doesNotMatch(main.slice(main.indexOf("function recoverCar"),main.indexOf("function formatTime")),/state\.lap\s*=|state\.checkpoint\s*=0|state\.raceTime\s*=/);
+});
