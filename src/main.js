@@ -1,9 +1,10 @@
 import * as THREE from 'three';
+import { MacroDriftEngine } from './engine.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('world');
-const state = { started:false, gas:false, steer:0, drift:false, boost:false, brake:false, speed:0, yaw:0, charge:0, sound:true, lap:1, checkpoint:0, raceTime:0, finished:false };
-let scene, camera, renderer, car, wheels=[], clock, velocity=new THREE.Vector3(), tiltZero=null, tiltValue=0, motionReady=false, touchStart=null, touchSteer=0;
+const state = { started:false, gas:false, steer:0, drift:false, handbrake:false, boost:false, brake:false, speed:0, yaw:0, rpm:1050, gear:1, charge:0, sound:true, lap:1, checkpoint:0, raceTime:0, finished:false };
+let scene, camera, renderer, car, wheels=[], clock, engine=new MacroDriftEngine(), tiltZero=null, tiltValue=0, motionReady=false, touchStart=null, touchSteer=0;
 const mat = (color, roughness=.7, metalness=0) => new THREE.MeshStandardMaterial({color,roughness,metalness});
 function addBox(parent, w,h,d, material, x,y,z, rx=0, ry=0, rz=0) {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), material);
@@ -63,7 +64,7 @@ function buildWorld() {
   car=makeCar(); car.position.set(0,.08,3.5); scene.add(car);
   camera.position.set(0,5,11); camera.lookAt(0,0,0);
 }
-function resetCar(){car.position.set(0,.08,3.5);car.rotation.set(0,0,0);velocity.set(0,0,0);state.speed=0;state.yaw=0;state.charge=0;state.gas=false;state.brake=false;state.drift=false;state.boost=false;updateHud();}
+function resetCar(){const s=engine.reset({x:0,z:3.5,yaw:0});car.position.set(s.x,.08,s.z);car.rotation.set(0,s.yaw,0);state.speed=0;state.yaw=0;state.rpm=s.rpm;state.gear=s.gear;state.charge=0;state.gas=false;state.brake=false;state.handbrake=false;state.drift=false;state.boost=false;updateHud();}
 function formatTime(seconds){const m=Math.floor(seconds/60),ss=Math.floor(seconds%60),cs=Math.floor((seconds%1)*100);return String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0')+'.'+String(cs).padStart(2,'0');}
 const routeCheckpoints=[new THREE.Vector3(0,0,6.1),new THREE.Vector3(4.6,0,0),new THREE.Vector3(0,0,-5.2),new THREE.Vector3(-4.6,0,0)];
 function updateRace(){
@@ -77,11 +78,11 @@ function updateRace(){
 }
 function blackWhite(){return mat(0x171512,.8);}
 function updateHud(){
-  $('speed').textContent=String(Math.round(Math.abs(state.speed)*7)).padStart(3,'0');
+  $('speed').textContent=String(Math.round(state.speed*3.6)).padStart(3,'0');
   $('boostFill').style.width=state.charge+'%';
   const brakeLabel=$('brakeHint');if(brakeLabel)brakeLabel.textContent=state.brake?'BRAKING':'SWIPE DOWN TO BRAKE';
   const debug=$('driveDebug');
-  if(debug) debug.textContent='AUTO DRIVE  ·  '+state.speed.toFixed(1)+' M/S';
+  if(debug) debug.textContent='ENGINE '+Math.round(state.rpm)+' RPM  ·  GEAR '+state.gear;
   const race=$('raceStats');if(race)race.textContent='STAGE 01  ·  LAP '+Math.min(state.lap,3)+'/3  ·  '+formatTime(state.raceTime);
   const hint=$('driveHint');if(hint)hint.textContent=state.boost?'WIND-UP BOOST ACTIVE':state.drift?'DRIFTING · CHARGING BOOST':motionReady?'TILT TO STEER · AUTO DRIVE':'DRAG LEFT / RIGHT TO STEER';
 }
@@ -133,77 +134,45 @@ function bind(){
     if(!motionReady)state.steer=0;
   };
   ['pointerup','pointercancel','lostpointercapture'].forEach(t=>canvas.addEventListener(t,endGesture));
-  addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['arrowup','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(k==='arrowup'||k==='w')state.gas=true;if(k==='arrowleft'||k==='a')state.steer=-1;if(k==='arrowright'||k==='d')state.steer=1;if(k===' '||k==='shift')state.drift=true;if(k==='e')state.boost=true;});
-  addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='arrowup'||k==='w')state.gas=false;if(k==='arrowleft'||k==='a'||k==='arrowright'||k==='d')state.steer=0;if(k===' '||k==='shift')state.drift=false;if(k==='e')state.boost=false;});
-  addEventListener('blur',()=>{state.steer=0;state.gas=false;state.brake=false;state.drift=state.boost=false;touchStart=null;});
+  addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['arrowup','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(k==='arrowup'||k==='w')state.gas=true;if(k==='arrowleft'||k==='a')state.steer=-1;if(k==='arrowright'||k==='d')state.steer=1;if(k===' '||k==='shift')state.handbrake=true;if(k==='e')state.boost=true;});
+  addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='arrowup'||k==='w')state.gas=false;if(k==='arrowleft'||k==='a'||k==='arrowright'||k==='d')state.steer=0;if(k===' '||k==='shift')state.handbrake=false;if(k==='e')state.boost=false;});
+  addEventListener('blur',()=>{state.steer=0;state.gas=false;state.brake=false;state.handbrake=false;state.drift=state.boost=false;touchStart=null;});
   addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));});
 }
 function frame(){
   requestAnimationFrame(frame);
-  const dt=Math.min(clock.getDelta(),.033);
+  const dt=Math.min(clock.getDelta(),.05);
   if(state.started){
-    const steer=THREE.MathUtils.clamp(state.steer,-1,1);
-    if(state.charge>=99)state.boost=true;
+    const sim=engine.step(dt,{
+      throttle:state.brake?0:1,
+      brake:state.brake?1:0,
+      steer:state.steer,
+      handbrake:state.handbrake,
+      boost:state.boost
+    },{minX:-7.1,maxX:7.1,minZ:-8.2,maxZ:8.2});
 
-    // Split the real velocity into forward motion and sideways slip.
-    const forward=new THREE.Vector3(Math.sin(state.yaw),0,Math.cos(state.yaw));
-    const right=new THREE.Vector3(Math.cos(state.yaw),0,-Math.sin(state.yaw));
-    let longitudinal=velocity.dot(forward);
-    let lateral=velocity.dot(right);
-    if(!Number.isFinite(longitudinal)||!Number.isFinite(lateral)){
-      velocity.set(0,0,0);longitudinal=0;lateral=0;
-    }
-
-    // Apply engine/brake forces to the same velocity that moves the car.
-    if(state.brake){
-      longitudinal=Math.max(0,longitudinal-30*dt);
-      lateral*=Math.exp(-5*dt);
-    }else{
-      longitudinal+=((state.boost&&state.charge>0)?23:12)*dt;
-      longitudinal*=Math.exp(-.22*dt);
-      longitudinal=Math.min(longitudinal, state.boost?18:12.5);
-    }
-
-    const actualSpeed=Math.hypot(longitudinal,lateral);
-    state.drift=Math.abs(steer)>.62&&actualSpeed>3.8&&!state.brake;
-    const steeringAuthority=THREE.MathUtils.clamp(actualSpeed/4,0,1);
-    const yawRate=steer*(state.drift?1.95:1.35)*steeringAuthority;
-    state.yaw+=yawRate*dt;
-    car.rotation.y=state.yaw;
-
-    // Rebuild velocity in the new heading, retaining controlled drift slip.
-    const newForward=new THREE.Vector3(Math.sin(state.yaw),0,Math.cos(state.yaw));
-    const newRight=new THREE.Vector3(Math.cos(state.yaw),0,-Math.sin(state.yaw));
-    lateral*=Math.exp(-(state.drift ? .65 : 5.2)*dt);
-    velocity.copy(newForward).multiplyScalar(longitudinal).addScaledVector(newRight,lateral);
-    car.position.addScaledVector(velocity,dt);
-
-    // Soft, energy-losing impacts at the desk-circuit edges.
-    if(Math.abs(car.position.x)>7.1){
-      car.position.x=Math.sign(car.position.x)*7.1;
-      velocity.x*=-.22;
-    }
-    if(Math.abs(car.position.z)>8.2){
-      car.position.z=Math.sign(car.position.z)*8.2;
-      velocity.z*=-.22;
-    }
-    state.speed=velocity.length();
-    car.rotation.z=THREE.MathUtils.lerp(car.rotation.z,-steer*Math.min(state.speed,12)*.012,Math.min(1,dt*8));
+    // The engine model is the single source of truth for every vehicle variable.
+    state.speed=sim.speed;
+    state.yaw=sim.yaw;
+    state.rpm=sim.rpm;
+    state.gear=sim.gear;
+    state.charge=sim.boostCharge;
+    state.drift=sim.drifting;
+    state.boost=sim.boostActive;
+    car.position.set(sim.x,.08,sim.z);
+    car.rotation.y=sim.yaw;
+    const steerVisual=THREE.MathUtils.clamp(state.steer,-1,1);
+    car.rotation.z=THREE.MathUtils.lerp(
+      car.rotation.z,
+      -steerVisual*Math.min(sim.speed,12)*.012,
+      Math.min(1,dt*8)
+    );
 
     updateRace();
-    if(state.drift&&Math.abs(steer)>.15&&state.speed>2){
-      state.charge=Math.min(100,state.charge+22*dt);
-    }
-    if(state.boost&&state.charge>0){
-      state.charge=Math.max(0,state.charge-34*dt);
-      if(state.charge<=0)state.boost=false;
-    }else if(state.charge<=0&&!state.drift){
-      state.boost=false;
-    }
     state.raceTime+=dt;
     wheels.forEach((w,i)=>{
-      w.rotation.x-=state.speed*dt*2.5;
-      w.position.y=.31+Math.sin(performance.now()*.012+i*1.7)*.008+Math.abs(steer)*.012;
+      w.rotation.x-=sim.speed*dt/cfgWheelRadius();
+      w.position.y=.31+Math.sin(performance.now()*.012+i*1.7)*.008+Math.abs(steerVisual)*.012;
     });
     updateHud();
   }
@@ -213,6 +182,7 @@ function frame(){
   camera.lookAt(car.position.x,car.position.y+.35,car.position.z+1.3);
   renderer.render(scene,camera);
 }
+function cfgWheelRadius(){return .28;}
 async function init(){
   try{bind();buildWorld();clock=new THREE.Clock();window.__macroBooted=true;updateHud();frame();}
   catch(err){console.error(err);$('error').textContent='3D START ERROR: '+(err?.message||'Unknown error');$('error').classList.remove('hidden');}
