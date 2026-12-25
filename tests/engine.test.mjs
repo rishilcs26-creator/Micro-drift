@@ -95,7 +95,7 @@ test('simulation remains close at 30 and 60 frames per second',()=>{
 
 test('rendered controls contain no rejected joystick or throttle model',async()=>{
   const [html,css,main]=await Promise.all([
-    readFile(new URL('../index.html',import.meta.url),'utf8'),
+    readFile(new URL('../classic-race.html',import.meta.url),'utf8'),
     readFile(new URL('../style.css',import.meta.url),'utf8'),
     readFile(new URL('../src/main.js',import.meta.url),'utf8')
   ]);
@@ -372,7 +372,7 @@ test('live rival receives player position as traffic context without changing pl
 test('accelerator hitbox keeps a comfortable minimum touch target',async()=>{
   const [css,html,bot]=await Promise.all([
     readFile(new URL('../style.css',import.meta.url),'utf8'),
-    readFile(new URL('../index.html',import.meta.url),'utf8'),
+    readFile(new URL('../classic-race.html',import.meta.url),'utf8'),
     readFile(new URL('../src/simBot.js',import.meta.url),'utf8')
   ]);
   assert.match(html,/id="accelerator"/);
@@ -394,7 +394,7 @@ test('reverse input drives backward under player control and braking stops it',(
 });
 test('reverse and recovery controls are available without replacing manual driving',async()=>{
   const [html,main]=await Promise.all([
-    readFile(new URL('../index.html',import.meta.url),'utf8'),
+    readFile(new URL('../classic-race.html',import.meta.url),'utf8'),
     readFile(new URL('../src/main.js',import.meta.url),'utf8')
   ]);
   assert.match(html,/id="reverseBtn"/);
@@ -415,7 +415,7 @@ test('accelerator maps vertical finger travel to progressive throttle',async()=>
 });
 test('mobile cockpit keeps a left-thumb steering control visible with tilt enabled',async()=>{
   const [html,main,css]=await Promise.all([
-    readFile(new URL('../index.html',import.meta.url),'utf8'),
+    readFile(new URL('../classic-race.html',import.meta.url),'utf8'),
     readFile(new URL('../src/main.js',import.meta.url),'utf8'),
     readFile(new URL('../style.css',import.meta.url),'utf8')
   ]);
@@ -431,7 +431,7 @@ test('Start Engine opens the pre-race workspace and Start Race enters gameplay s
   const [main,bot,html]=await Promise.all([
     readFile(new URL('../src/main.js',import.meta.url),'utf8'),
     readFile(new URL('../src/simBot.js',import.meta.url),'utf8'),
-    readFile(new URL('../index.html',import.meta.url),'utf8')
+    readFile(new URL('../classic-race.html',import.meta.url),'utf8')
   ]);
   assert.match(html,/id="welcomePanel"/);
   assert.match(html,/id="startBtn" class="primary">START ENGINE/);
@@ -651,7 +651,7 @@ test('three selectable maps have unique routes, themes and valid closed-track ge
 });
 test('map selection rebuilds world, route checkpoints, surface grip and race identity',async()=>{
   const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
-  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+  const html=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
   assert.match(main,/let activeMapId='desk'/);
   assert.match(main,/function selectMap\(id\)/);
   assert.match(main,/buildWorld\(\);resetRaceProgress\(\);resetCar\(\)/);
@@ -686,7 +686,7 @@ test('map surface patches override base track grip at their tagged zones',async(
 test('live track radar is rendered in the HUD with full route and race markers',async()=>{
  const [main,html,css]=await Promise.all([
   readFile(new URL('../src/main.js',import.meta.url),'utf8'),
-  readFile(new URL('../index.html',import.meta.url),'utf8'),
+  readFile(new URL('../classic-race.html',import.meta.url),'utf8'),
   readFile(new URL('../style.css',import.meta.url),'utf8')
  ]);
  assert.match(html,/id="trackMap"/);
@@ -743,7 +743,7 @@ test('camera uses immersive full-scale chase framing with speed-responsive persp
 
 test('race launch countdown holds vehicle physics and race timer until GO',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+ const html=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
  assert.match(main,/let raceCountdown=0,raceGoTimer=0/);
  assert.match(main,/raceCountdown=3;raceGoTimer=0/);
  assert.match(main,/countdown\.classList\.remove\('hidden'\)/);
@@ -795,7 +795,7 @@ test('collision tuning preserves a soft rebound and does not alter the establish
 test('garage exposes four selectable vehicles and the selected shell uses modular chassis groups',async()=>{
  const [main,html]=await Promise.all([
   readFile(new URL('../src/main.js',import.meta.url),'utf8'),
-  readFile(new URL('../index.html',import.meta.url),'utf8')
+  readFile(new URL('../classic-race.html',import.meta.url),'utf8')
  ]);
  for(const id of ['timeAttack','outlaw','kei','jdm']){assert.ok(main.includes(id+'{')||main.includes(id+':{'),id+' vehicle spec must exist');assert.ok(html.includes('data-vehicle="'+id+'"'),id+' must be selectable in the garage');}
  assert.match(main,/function selectVehicle\(id\)/);
@@ -809,7 +809,7 @@ test('garage exposes four selectable vehicles and the selected shell uses modula
 test('reference gameplay cameras provide dynamic chase and cockpit POV modes',async()=>{
  const [main,html,css,chase,cinema,action]=await Promise.all([
   readFile(new URL('../src/main.js',import.meta.url),'utf8'),
-  readFile(new URL('../index.html',import.meta.url),'utf8'),
+  readFile(new URL('../classic-race.html',import.meta.url),'utf8'),
   readFile(new URL('../style.css',import.meta.url),'utf8'),
   readFile(new URL('../src/dynamicChaseCamera.js',import.meta.url),'utf8'),
   readFile(new URL('../src/adaptiveCinematicCamera.js',import.meta.url),'utf8'),
@@ -850,7 +850,7 @@ test('player vehicle geometry includes opticals, panel seams, side glass, cabin 
 test('boost is tap-activated, persists after pointer release, and reports charge readiness',async()=>{
  const [main,html]=await Promise.all([
   readFile(new URL('../src/main.js',import.meta.url),'utf8'),
-  readFile(new URL('../index.html',import.meta.url),'utf8')
+  readFile(new URL('../classic-race.html',import.meta.url),'utf8')
  ]);
  assert.match(main,/\$\('boostBtn'\)\.addEventListener\('click',\(\)=>\{if\(state\.charge<5\)/);
  assert.match(main,/state\.boostRequested=true/);
@@ -864,7 +864,7 @@ test('boost is tap-activated, persists after pointer release, and reports charge
 test('race launch action stays outside tab-specific views and works from map selection',async()=>{
  const [main,html]=await Promise.all([
   readFile(new URL('../src/main.js',import.meta.url),'utf8'),
-  readFile(new URL('../index.html',import.meta.url),'utf8')
+  readFile(new URL('../classic-race.html',import.meta.url),'utf8')
  ]);
  const launch=html.indexOf('id="startRaceBtn"');
  const nav=html.indexOf('aria-label="Pre-race sections"');
