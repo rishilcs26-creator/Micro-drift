@@ -392,3 +392,25 @@ test('reverse and recovery controls are available without replacing manual drivi
   assert.match(main,/\$\('recoverBtn'\)\.addEventListener/);
   assert.match(main,/reverse:state\.reverse/);
 });
+
+test('accelerator maps vertical finger travel to progressive throttle',async()=>{
+  const {pedalThrottle}=await import('../src/inputControls.js');
+  const rect={top:100,bottom:200,height:100};
+  assert.equal(pedalThrottle(200,rect),0);
+  assert.equal(pedalThrottle(150,rect),.5);
+  assert.equal(pedalThrottle(100,rect),1);
+  assert.equal(pedalThrottle(50,rect),1);
+  assert.equal(pedalThrottle(250,rect),0);
+});
+test('mobile cockpit keeps a left-thumb steering control visible with tilt enabled',async()=>{
+  const [html,main,css]=await Promise.all([
+    readFile(new URL('../index.html',import.meta.url),'utf8'),
+    readFile(new URL('../src/main.js',import.meta.url),'utf8'),
+    readFile(new URL('../style.css',import.meta.url),'utf8')
+  ]);
+  assert.match(html,/id="steeringWheel" class="steering-wheel"/);
+  assert.match(html,/<small>STEER<\/small>/);
+  assert.match(main,/if\(steeringPointer===null\)state\.steer=/);
+  assert.match(main,/const setPedalThrottle=e=>/);
+  assert.match(css,/\.accelerator\{[^}]*var\(--throttle,0%\)/);
+});
