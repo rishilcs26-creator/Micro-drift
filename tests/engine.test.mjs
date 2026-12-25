@@ -49,6 +49,7 @@ test('sustained fast cornering charges drift boost and boost spends charge',()=>
   const charged=e.snapshot();
   assert.ok(charged.boostCharge>0,'drifting should build charge');
   assert.ok(charged.drifting,'high-speed hard corner should enter drift');
+  for(let i=0;i<90;i++)e.step(1/60,{throttle:0,brake:1});
   e.boostCharge=100;
   const before=e.snapshot().speed;
   let s;
