@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#171512">
 <title>MACRO DRIFT — Desk Rally</title>
-<link rel="stylesheet" href="./style.css?v=menu-workspace-41">
+<link rel="stylesheet" href="./style.css?v=apex-garage-42">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head>
 <body>
@@ -41,23 +41,8 @@
     <button type="button" class="menu-next" data-open-tab="mods">TUNE THIS BUILD <span>→</span></button>
   </section>
   <section class="menu-view" data-menu-view="mods" aria-label="Vehicle modifications">
-    <div class="view-heading"><div><b>MODIFICATION WORKSHOP</b><small>Parts, fitment and live build validation.</small></div><span id="modsVehicleLabel">HOT HATCH</span></div>
-    <details class="mod-studio" id="modStudio" open><summary><span>MODIFICATION STUDIO</span><small>FITMENT · POWERTRAIN · SETUP</small></summary>
-<div class="mod-controls">
-<label>ENGINE<select id="mod-engine"></select></label><label>FRONT AERO<select id="mod-frontAero"></select></label>
-<label>REAR AERO<select id="mod-rearWing"></select></label><label>EXHAUST<select id="mod-exhaust"></select></label>
-<label>TYRE COMPOUND<select id="mod-tires"></select></label><label>WHEEL SET<select id="mod-wheels"></select></label>
-<label>SUSPENSION<select id="mod-suspension"></select></label><label>BRAKES<select id="mod-brakes"></select></label>
-<label>BODY FINISH<select id="mod-finish"></select></label><label>ROLL CAGE<select id="mod-rollCage"></select></label>
-<label class="mod-range">RIM DIAMETER <output id="mod-wheelDiamValue">18 in</output><input id="mod-wheelDiam" type="range" min="16" max="20" step="1"></label>
-<label class="mod-range">WHEEL OFFSET <output id="mod-offsetValue">8 mm</output><input id="mod-offset" type="range" min="-8" max="24" step="1"></label>
-<label class="mod-range">RIDE HEIGHT <output id="mod-rideHeightValue">10 mm</output><input id="mod-rideHeight" type="range" min="-2" max="24" step="1"></label>
-<label class="mod-range">FRONT CAMBER <output id="mod-frontCamberValue">-2.8°</output><input id="mod-frontCamber" type="range" min="-9" max="1" step="0.1"></label>
-<label class="mod-range">REAR CAMBER <output id="mod-rearCamberValue">-2.2°</output><input id="mod-rearCamber" type="range" min="-9" max="1" step="0.1"></label>
-</div>
-<div class="mod-stats"><div><small>POWER INDEX</small><b id="modPower">1.00</b></div><div><small>GRIP</small><b id="modGrip">1.00</b></div><div><small>WEIGHT</small><b id="modMass">1.150 kg</b></div><div><small>AERO</small><b id="modAero">1.00</b></div><div><small>0–60 EST.</small><b id="modZero">3.00 s</b></div><div><small>HANDLING</small><b id="modHandling">75/99</b></div></div>
-<p id="modWarnings" class="mod-warning" aria-live="polite">BUILD CHECK PASSED</p><p id="modAutoFix" class="mod-fix">NO AUTOMATIC CHANGES REQUIRED</p>
-</details>
+    <div class="view-heading"><div><b>APEX GARAGE // 3D TUNING STUDIO</b><small>Open the full-screen workshop to tune your selected vehicle.</small></div></div>
+    <button type="button" id="openGarageStudio" class="menu-launch primary">ENTER 3D GARAGE <span>↗</span></button>
   </section>
   <section class="menu-view" data-menu-view="settings" aria-label="Game settings">
     <div class="view-heading"><div><b>GAME SETTINGS</b><small>Controls and presentation preferences.</small></div><span>PLAYER CONFIG</span></div>
@@ -70,6 +55,44 @@
     <p class="settings-note">Changes apply immediately. Your selected car and tuning are kept when you move between tabs.</p>
   </section>
 </div><small>LANDSCAPE MODE · TILT STEERING · DRIVER CONTROLLED</small></section>
+<section id="garageStudio" class="garage-studio hidden" aria-label="Apex Garage 3D tuning studio">
+  <header class="garage-topbar">
+    <div class="garage-brand"><span class="garage-mark">A</span><b>APEX GARAGE</b><i>//</i><span>3D TUNING STUDIO</span></div>
+    <div class="garage-view-label" id="garageViewLabel">VIEW: FRONT 3/4 HERO</div>
+    <div class="garage-telemetry"><span>RPM <b id="garageRpm">1,050</b></span><span>HP <b id="garageHp">742</b></span><span>BOOST <b id="garageBoost">0.0 PSI</b></span></div>
+    <div class="garage-top-actions"><button type="button" id="garageAudioBtn">♫ AUDIO: ON</button><button type="button" id="garagePhotoBtn">▣ PHOTO MODE</button><button type="button" id="garageOptionsBtn">⚙ OPTIONS</button></div>
+  </header>
+  <aside class="garage-tuning" id="garageTuningPanel">
+    <div class="garage-panel-head"><b>COLLAPSIBLE TUNING</b><button type="button" id="garageCollapseBtn" aria-label="Collapse tuning panel">×</button></div>
+    <nav class="garage-tune-tabs" aria-label="Tuning categories">
+      <button type="button" data-tune-tab="paint">PAINT & WRAP</button>
+      <button type="button" data-tune-tab="body" class="active" aria-pressed="true">BODY & AERO</button>
+      <button type="button" data-tune-tab="stance">WHEELS & STANCE</button>
+      <button type="button" data-tune-tab="engine">ENGINE & DYNO</button>
+    </nav>
+    <div class="garage-tune-content"><details class="mod-studio" id="modStudio" open>
+<div class="mod-controls">
+<label data-tune-group="engine">ENGINE<select id="mod-engine"></select></label><label data-tune-group="body">FRONT SPLITTER<select id="mod-frontAero"></select></label>
+<label data-tune-group="body">GT WING<select id="mod-rearWing"></select></label><label data-tune-group="engine">EXHAUST<select id="mod-exhaust"></select></label>
+<label data-tune-group="stance">TYRE COMPOUND<select id="mod-tires"></select></label><label data-tune-group="stance">WHEEL SET<select id="mod-wheels"></select></label>
+<label data-tune-group="stance">SUSPENSION<select id="mod-suspension"></select></label><label data-tune-group="stance">BRAKES<select id="mod-brakes"></select></label>
+<label data-tune-group="paint">PAINT & WRAP<select id="mod-finish"></select></label><label data-tune-group="body">ROLL CAGE<select id="mod-rollCage"></select></label>
+<label class="mod-range" data-tune-group="stance">RIM DIAMETER <output id="mod-wheelDiamValue">18 in</output><input id="mod-wheelDiam" type="range" min="16" max="20" step="1"></label>
+<label class="mod-range">WHEEL OFFSET <output id="mod-offsetValue">8 mm</output><input id="mod-offset" type="range" min="-8" max="24" step="1"></label>
+<label class="mod-range">RIDE HEIGHT <output id="mod-rideHeightValue">10 mm</output><input id="mod-rideHeight" type="range" min="-2" max="24" step="1"></label>
+<label class="mod-range">FRONT CAMBER <output id="mod-frontCamberValue">-2.8°</output><input id="mod-frontCamber" type="range" min="-9" max="1" step="0.1"></label>
+<label class="mod-range">REAR CAMBER <output id="mod-rearCamberValue">-2.2°</output><input id="mod-rearCamber" type="range" min="-9" max="1" step="0.1"></label>
+</div>
+<div class="mod-stats"><div><small>POWER INDEX</small><b id="modPower">1.00</b></div><div><small>GRIP</small><b id="modGrip">1.00</b></div><div><small>WEIGHT</small><b id="modMass">1.150 kg</b></div><div><small>AERO</small><b id="modAero">1.00</b></div><div><small>0–60 EST.</small><b id="modZero">3.00 s</b></div><div><small>HANDLING</small><b id="modHandling">75/99</b></div></div>
+<p id="modWarnings" class="mod-warning" aria-live="polite">BUILD CHECK PASSED</p><p id="modAutoFix" class="mod-fix">NO AUTOMATIC CHANGES REQUIRED</p>
+</details></div>
+    <div class="garage-validation"><b id="garageValidationTitle">BUILD CHECK PASSED</b><small id="modWarnings">BUILD CHECK PASSED</small><small id="modAutoFix">NO AUTOMATIC CHANGES REQUIRED</small></div>
+  </aside>
+  <button type="button" id="garageExpandBtn" class="garage-expand hidden">TUNING ▸</button>
+  <aside class="garage-spec-card"><div class="garage-spec-title">LIVE VEHICLE DATA</div><div><span>WEIGHT</span><b id="garageWeight">2,680 lbs</b></div><div><span>TOP SPEED</span><b id="garageTopSpeed">188 mph</b></div><div><span>POWER</span><b id="garagePower">742 hp</b></div><div><span>TORQUE</span><b id="garageTorque">615 lb-ft</b></div><div><span>GRIP INDEX</span><b id="garageGrip">1.00</b></div></aside>
+  <div class="garage-bottom-left"><span>CAMERA:</span><button type="button" data-garage-view="hero">F1: HERO 3/4</button><button type="button" data-garage-view="rear">F2: REAR STANCE</button><button type="button" data-garage-view="engine">F3: ENGINE BAY</button><button type="button" data-garage-view="dyno">F4: DYNO</button><button type="button" data-garage-view="top">F5: TOP-DOWN</button></div>
+  <div class="garage-bottom-right"><button type="button" id="garageBackBtn">↩ BACK TO MENU</button><button type="button" id="garageStartBtn">🔑 START RACE</button></div>
+</section>
 <section id="hud" class="hud hidden">
 <div class="live-car-switcher" role="group" aria-label="Switch active car">
   <small>ACTIVE BUILD</small>
@@ -89,5 +112,5 @@
 <section id="finishPanel" class="pause-panel hidden"><p class="eyebrow">DESK CIRCUIT · STAGE 01</p><h2 id="finishTitle">STAGE COMPLETE</h2><p id="finishTime">TIME  00:00.00</p><button id="stageAgainBtn" class="primary">RACE AGAIN <span>↗</span></button></section>
 <div id="error" class="error hidden"></div>
 </main>
-<script type="module" src="./src/main.js?v=menu-workspace-41"></script>
+<script type="module" src="./src/main.js?v=apex-garage-42"></script>
 </body></html>
