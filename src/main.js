@@ -706,7 +706,6 @@ function buildWorld() {
     reflectorStuds.forEach((item,index)=>{transform.position.set(item.x,-.005,item.z);transform.rotation.set(0,item.yaw,0);transform.updateMatrix();mesh.setMatrixAt(index,transform.matrix);});
     mesh.instanceMatrix.needsUpdate=true;scene.add(mesh);
   }
-  }
   for(const barrier of trackData.rails)addBox(scene,barrier.width,.22,barrier.length,rail,barrier.x,.055,barrier.z,0,barrier.yaw,0);
   // Stage 5: static tyre scuffs and chipped road-edge finish, batched by material.
   // These visual-only marks never enter vehicle collision or surface-grip systems.
