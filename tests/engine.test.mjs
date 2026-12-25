@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { MacroDriftEngine } from '../src/engine.js';
 
 const near=(a,b,tolerance)=>assert.ok(Math.abs(a-b)<=tolerance, `expected ${a} to be within ${tolerance} of ${b}`);
@@ -90,4 +91,21 @@ test('simulation remains close at 30 and 60 frames per second',()=>{
   for(let i=0;i<60;i++)b.step(1/30,{throttle:1,steer:.35});
   near(a.snapshot().speed,b.snapshot().speed,.15);
   near(a.snapshot().yaw,b.snapshot().yaw,.08);
+});
+
+test('rendered controls contain no rejected joystick or throttle model',async()=>{
+  const [html,css,main]=await Promise.all([
+    readFile(new URL('../index.html',import.meta.url),'utf8'),
+    readFile(new URL('../style.css',import.meta.url),'utf8'),
+    readFile(new URL('../src/main.js',import.meta.url),'utf8')
+  ]);
+  for(const source of [html,css,main]){
+    assert.doesNotMatch(source,/joystick|throttle-zone|joy-knob/i);
+  }
+  assert.match(html,/TILT TO STEER/);
+  assert.match(main,/deviceorientation/);
+});
+test('engine wheel radius matches the rendered toy-car tyres',()=>{
+  const e=new MacroDriftEngine();
+  assert.equal(e.config.wheelRadius,.28);
 });
