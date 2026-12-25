@@ -860,7 +860,7 @@ test('four adaptive gameplay cameras remain selectable by number keys and C',asy
  for(const mode of ['chase','cockpit','cinema','action'])assert.ok(html.includes('data-race-camera="'+mode+'"'));
  assert.match(main,/new AdaptiveCinematicCamera\(camera\)/);assert.match(main,/new AdaptiveActionCamera\(camera\)/);
  assert.match(main,/new DynamicChaseCamera\(camera\)/);assert.match(main,/new CockpitPOVCamera\(camera\)/);
- assert.match(css,/\.race-camera-switcher/);assert.match(chase,/baseDistance:10\.5,baseHeight:5\.4/);
+ assert.match(css,/\.race-camera-switcher/);assert.match(chase,/baseDistance:8\.2,baseHeight:3\.25/);
  assert.match(cinema,/intersectObjects\(obstacles,true\)/);assert.match(action,/intersectObjects\(obstacles,true\)/);
 });
 
@@ -868,9 +868,9 @@ test('engine traction management is progressive, drift-aware and thermally respo
  const source=await readFile(new URL('../src/engine.js',import.meta.url),'utf8');
  assert.match(source,/tractionControlSlipThreshold/);
  assert.match(source,/tractionControlCut/);
- assert.match(source,/this\\.tractionControl&&!this\\.drifting/);
- assert.match(source,/this\\.engineLoad\\*\\.06/);
- assert.match(source,/tractionControlCut:this\\.tractionControlCut/);
+ assert.match(source,/this\.tractionControl&&!this\.drifting/);
+ assert.match(source,/this\.engineLoad\*\.06/);
+ assert.match(source,/tractionControlCut:this\.tractionControlCut/);
  const {MacroDriftEngine}=await import('../src/engine.js');
  const car=new MacroDriftEngine();let s;for(let i=0;i<240;i++)s=car.step(1/60,{throttle:1,steer:.7});
  assert.ok(Number.isFinite(s.tractionControlCut)&&s.tractionControlCut>=0&&s.tractionControlCut<=car.config.tractionControlStrength);
@@ -887,6 +887,15 @@ test('QA autonomous route driver exercises every map without touching a live pla
  }
 });
 
+
+test('SimBot has a full game brief, feature matrix and isolated world-driving route tests',async()=>{
+ const source=await readFile(new URL('../src/simBot.js',import.meta.url),'utf8');
+ assert.match(source,/const GAME_BRIEF=/);
+ assert.match(source,/runWorldDriveQa/);
+ assert.match(source,/auditFeatureMatrix/);
+ assert.match(source,/world_drive_routes/);
+ assert.match(source,/never let QA commandeer the live player car/);
+});
 test('PBR material pipeline provides shared procedural maps for paint, carbon, rubber, metal and track surfaces',async()=>{
  const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  for(const kind of ['carbon','rubber','brushed','wood','asphalt','paper','paint'])assert.ok(source.includes("'"+kind+"'"),'missing '+kind+' texture family');
