@@ -56,8 +56,8 @@ function buildWorld() {
   for(let i=0;i<5;i++) addBox(scene,.22,.8,.14,edge,-3.2+i*.8,.35,-2.2+(i%2)*.35,0,0,(i%2?-.08:.08));
   // Stage 01 route markers and a clearly visible start/finish stripe.
   const gateMat=mat(0xd8c29b,.45,.25), gateDark=mat(0x29231d,.72);
-  const gate=(x,z)=>{addBox(scene,.12,1.05,.12,gateDark,x,.48,z);addBox(scene,.12,1.05,.12,gateDark,x+1.65,.48,z);addBox(scene,1.8,.12,.12,gateMat,x+.825,1.02,z);};
-  gate(-.9,6.35); gate(3.75,-.8); gate(-.9,-6.35); gate(-5.45,-.8);
+  const gate=(x,z,acrossZ=false)=>{if(acrossZ){addBox(scene,.12,1.05,.12,gateDark,x,.48,z-.825);addBox(scene,.12,1.05,.12,gateDark,x,.48,z+.825);addBox(scene,.12,.12,1.8,gateMat,x,1.02,z);}else{addBox(scene,.12,1.05,.12,gateDark,x-.825,.48,z);addBox(scene,.12,1.05,.12,gateDark,x+.825,.48,z);addBox(scene,1.8,.12,.12,gateMat,x,1.02,z);}};
+  gate(0,6.35,true); gate(4.6,0,false); gate(0,-6.35,true); gate(-4.6,0,false);
   for(let i=0;i<12;i++) addBox(scene,.22,.025,.55,i%2?blackWhite():edge,-1.32+i*.24,-.015,3.72);
   addBox(scene,2.6,.42,2.2,book,0,.08,-7.5,-.18,0,0);
   const pencil=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,8,12),book); pencil.rotation.z=Math.PI/2; pencil.position.set(12,.05,-7); scene.add(pencil);
