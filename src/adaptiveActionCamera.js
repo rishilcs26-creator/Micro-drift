@@ -3,7 +3,7 @@ import * as THREE from 'three';
 export class AdaptiveActionCamera{
   constructor(camera,options={}){
     this.camera=camera;this.c={cruiseDistance:8.6,actionDistance:5.1,cruiseHeight:4.1,actionHeight:2.8,...options};
-    this.ray=new THREE.Raycaster();this.pivot=new THREE.Vector3();this.desired=new THREE.Vector3();this.direction=new THREE.Vector3();this.forward=new THREE.Vector3();this.right=new THREE.Vector3();this.look=new THREE.Vector3();this.up=new THREE.Vector3(0,1,0);this.time=0;this.distance=this.c.cruiseDistance;this.height=this.c.cruiseHeight;this.orbit=0;this.roll=0;this.actionBlend=0;this.boostBlend=0;this.trauma=0;this.ready=false;
+    this.ray=new THREE.Raycaster();this.pivot=new THREE.Vector3();this.desired=new THREE.Vector3();this.direction=new THREE.Vector3();this.forward=new THREE.Vector3();this.right=new THREE.Vector3();this.look=new THREE.Vector3();this.up=new THREE.Vector3(0,1,0);this.viewDirection=new THREE.Vector3();this.time=0;this.distance=this.c.cruiseDistance;this.height=this.c.cruiseHeight;this.orbit=0;this.roll=0;this.actionBlend=0;this.boostBlend=0;this.trauma=0;this.ready=false;
   }
   reset(){this.distance=this.c.cruiseDistance;this.height=this.c.cruiseHeight;this.orbit=0;this.roll=0;this.actionBlend=0;this.boostBlend=0;this.trauma=0;this.ready=false}
   triggerBump(v=.45){this.trauma=Math.min(1,this.trauma+v)}
@@ -25,7 +25,7 @@ export class AdaptiveActionCamera{
     if(!this.ready){this.camera.position.copy(this.desired);this.look.copy(this.pivot);this.ready=true}else{this.camera.position.lerp(this.desired,1-Math.exp(-4.8*dt));this.look.lerp(this.pivot,1-Math.exp(-6.2*dt))}
     const targetRoll=THREE.MathUtils.clamp(-slipAngle*.035,-.035,.035);this.roll+=(targetRoll-this.roll)*(1-Math.exp(-2.6*dt));
     const trauma=this.trauma*this.trauma;this.trauma=Math.max(0,this.trauma-dt*2.5);
-    this.camera.up.set(Math.sin(this.roll),Math.cos(this.roll),0);this.camera.position.y+=Math.sin(this.time*26)*.012*trauma;this.camera.lookAt(this.look);
+    this.camera.position.y+=Math.sin(this.time*26)*.012*trauma;this.viewDirection.subVectors(this.look,this.camera.position).normalize();this.up.set(0,1,0).applyAxisAngle(this.viewDirection,this.roll);this.camera.up.copy(this.up);this.camera.lookAt(this.look);
     this.camera.fov=THREE.MathUtils.damp(this.camera.fov,70+action*9+boost*5,5,dt);this.camera.updateProjectionMatrix();
   }
 }
