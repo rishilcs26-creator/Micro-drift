@@ -214,12 +214,14 @@ function bind(){
   $('resumeBtn').addEventListener('click',resume);
   $('restartBtn').addEventListener('click',()=>{state.lap=1;state.checkpoint=0;state.raceTime=0;state.finished=false;$('finishPanel').classList.add('hidden');resetCar();resume();});
   $('stageAgainBtn').addEventListener('click',()=>{state.lap=1;state.checkpoint=0;state.raceTime=0;state.finished=false;$('finishPanel').classList.add('hidden');resetCar();state.started=true;});
-  $('soundBtn').addEventListener('click',()=>{state.sound=!state.sound;$('soundBtn').textContent=state.sound?'♫':'×';});\n  $('recoverBtn').addEventListener('click',()=>{state.throttle=0;state.brake=false;state.reverse=false;touchHeld.throttle=0;touchHeld.brake=false;touchHeld.reverse=false;syncInputs();resetCar();$('recoverBtn').textContent='RECOVERED';setTimeout(()=>{$('recoverBtn').textContent='RECOVER';},1100);});
+  $('soundBtn').addEventListener('click',()=>{state.sound=!state.sound;$('soundBtn').textContent=state.sound?'♫':'×';});
+  $('recoverBtn').addEventListener('click',()=>{state.throttle=0;state.brake=false;state.reverse=false;touchHeld.throttle=0;touchHeld.brake=false;touchHeld.reverse=false;syncInputs();resetCar();$('recoverBtn').textContent='RECOVERED';setTimeout(()=>{$('recoverBtn').textContent='RECOVER';},1100);});
   const keys=new Set();
   const touchHeld={throttle:0,brake:false,handbrake:false,boostRequested:false,reverse:false};
   const syncInputs=()=>{
     state.throttle=(touchHeld.throttle||keys.has('arrowup')||keys.has('w'))?1:0;
-    state.brake=Boolean(touchHeld.brake||keys.has('arrowdown')||keys.has('s'));\n    state.reverse=Boolean(touchHeld.reverse||keys.has('r'));
+    state.brake=Boolean(touchHeld.brake||keys.has('arrowdown')||keys.has('s'));
+    state.reverse=Boolean(touchHeld.reverse||keys.has('r'));
     state.handbrake=Boolean(touchHeld.handbrake||keys.has(' ')||keys.has('shift'));
     state.boostRequested=Boolean(touchHeld.boostRequested||keys.has('e'));
     if(steeringPointer===null){const left=keys.has('arrowleft')||keys.has('a');const right=keys.has('arrowright')||keys.has('d');if(left||right)state.steer=(right?1:0)-(left?1:0);else if(steeringMode!=='tilt')state.steer=0;}
@@ -298,6 +300,7 @@ function frame(){
     const sim=engine.step(dt,{
       throttle:state.brake?0:state.throttle,
       brake:state.brake?1:0,
+      reverse:state.reverse,
       steer:state.steer,
       handbrake:state.handbrake,
       boost:state.boostRequested,
