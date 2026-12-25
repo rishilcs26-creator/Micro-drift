@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import RAPIER from 'https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.12.0/+esm';
 const $=id=>document.getElementById(id),canvas=$('world');
-const state={running:false,paused:false,sound:true,gas:false,left:false,right:false,drift:false,boost:false,charge:0,toastTimer:0};
-let scene,camera,renderer,world,carBody,carMesh,wheels=[],clock,audioCtx,props=[];
+const state={running:false,paused:false,sound:true,gas:false,left:false,right:false,drift:false,boost:false,charge:0,toastTimer:0,surface:'WALNUT DESK'};
+let scene,camera,renderer,world,carBody,carMesh,wheels=[],clock,audioCtx,props=[],windingKey,surfaceZones=[];
 const mats={},clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
 function material(color,roughness=.8,metalness=0){return new THREE.MeshStandardMaterial({color,roughness,metalness});}
 function box(parent,w,h,d,mat,x,y,z,opts={}){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;if(opts.rx)m.rotation.x=opts.rx;if(opts.ry)m.rotation.y=opts.ry;if(opts.rz)m.rotation.z=opts.rz;parent.add(m);return m;}
@@ -13,10 +13,10 @@ async function init(){
  camera=new THREE.PerspectiveCamera(52,innerWidth/innerHeight,.1,100);camera.position.set(0,6,11);
  renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
  scene.add(new THREE.HemisphereLight(0xf8e9cc,0x574332,2));const sun=new THREE.DirectionalLight(0xffe3b5,3.2);sun.position.set(-7,12,6);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-22;sun.shadow.camera.right=22;sun.shadow.camera.top=22;sun.shadow.camera.bottom=-22;scene.add(sun);const fill=new THREE.DirectionalLight(0xb2c9db,1.1);fill.position.set(8,5,-8);scene.add(fill);
- world=new RAPIER.World({x:0,y:-9.81,z:0});buildDesk();buildTrack();buildCar();buildProps();setupAudio();clock=new THREE.Clock();addEventListener('resize',resize);bindControls();animate();
+ world=new RAPIER.World({x:0,y:-9.81,z:0});buildDesk();buildTrack();buildSurfaceZones();buildCar();buildProps();setupAudio();clock=new THREE.Clock();addEventListener('resize',resize);bindControls();animate();
 }
 function buildDesk(){
- mats.wood=material(0x63442e);mats.darkWood=material(0x3e2a20);mats.paper=material(0xd9c9a8);mats.cream=material(0xe8ddc5);mats.red=material(0xc9412d,.38);mats.black=material(0x211f1c,.55);mats.brass=material(0xb18a4d,.28,.65);
+ mats.wood=material(0x63442e);mats.darkWood=material(0x3e2a20);mats.paper=material(0xd9c9a8);mats.cream=material(0xe8ddc5);mats.red=material(0xc9412d,.38);mats.black=material(0x211f1c,.55);mats.brass=material(0xb18a4d,.28,.65);mats.jute=material(0x756044,.98);mats.ruler=material(0xb18a4d,.24,.78);mats.neon=new THREE.MeshStandardMaterial({color:0x36c9e8,emissive:0x087d9b,emissiveIntensity:1.8,roughness:.22,metalness:.35});
  box(scene,42,.65,42,mats.wood,0,-.55,0);addPhysicsBox(0,-.55,0,21,.325,21);for(let i=0;i<15;i++){const l=box(scene,41,.008,.018,i%3?mats.darkWood:mats.brass,0,-.21,-18+i*2.5);l.material.transparent=true;l.material.opacity=.22;}
  box(scene,15,.035,13,mats.paper,-1,-.18,-1);box(scene,5,.055,.36,mats.brass,5,-.12,4);for(let i=0;i<21;i++)box(scene,.025,.018,i%5===0?.25:.12,mats.darkWood,2.65+i*.23,-.085,4);
  const book=box(scene,4,.55,5,mats.red,-11,-.05,-8);book.rotation.y=-.16;box(scene,4.1,.12,5.1,mats.cream,-11,.29,-8).rotation.y=-.16;
@@ -30,10 +30,25 @@ function buildTrack(){
  const bridge=box(scene,3,.42,5,mats.cream,-8,.11,-2);bridge.rotation.z=.05;addPhysicsBox(-8,.11,-2,1.5,.21,2.5);box(scene,2,.25,3,mats.red,-8,.61,-5.7).rotation.x=-.18;
  for(let i=0;i<5;i++){const x=-3.5+i*1.75;box(scene,.22,.75,.18,mats.cream,x,.4,1.7+(i%2)*.5);}
 }
+function buildSurfaceZones(){
+ const jute=box(scene,4.2,.035,5.2,mats.jute,-8.2,-.17,5.4);jute.material.roughness=.98;
+ const ruler=box(scene,1.25,.045,7.2,mats.ruler,5.6,-.155,1.0);ruler.material.metalness=.72;
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(.72,.035,8,36),mats.neon);ring.rotation.x=Math.PI/2;ring.position.set(4.1,-.105,-7.2);scene.add(ring);
+ const glow=new THREE.PointLight(0x28c9e8,1.6,5);glow.position.set(4.1,.45,-7.2);scene.add(glow);
+ surfaceZones=[
+  {name:'BRASS RULER',minX:4.95,maxX:6.25,minZ:-2.7,maxZ:4.6,grip:.58},
+  {name:'JUTE MAT',minX:-10.4,maxX:-6.1,minZ:2.7,maxZ:8.1,grip:1.28},
+  {name:'PAPER',minX:-7.5,maxX:6.4,minZ:-7.4,maxZ:5.2,grip:.78}
+ ];
+}
+function surfaceAt(x,z){
+ for(const zone of surfaceZones){if(x>=zone.minX&&x<=zone.maxX&&z>=zone.minZ&&z<=zone.maxZ)return zone;}
+ return {name:'WALNUT DESK',grip:1};
+}
 function buildCar(){
  carMesh=new THREE.Group();carMesh.position.set(0,.8,3.5);scene.add(carMesh);box(carMesh,1.15,.32,1.9,mats.red,0,.42,0);box(carMesh,.84,.42,.88,mats.cream,0,.76,-.12);box(carMesh,.65,.1,.13,mats.brass,0,1,-.12);
  box(carMesh,.18,.16,.08,mats.black,-.22,.78,.38);box(carMesh,.18,.16,.08,mats.black,.22,.78,.38);box(carMesh,.25,.06,.08,mats.brass,0,.61,.88);for(let i=0;i<4;i++)box(carMesh,.035,.12,.025,mats.black,-.13+i*.087,.39,.97);
- const key=cylinder(carMesh,.055,.055,.55,mats.brass,0,.57,-1.12,12);key.rotation.x=Math.PI/2;cylinder(carMesh,.06,.06,.34,mats.brass,0,.57,-1.38,12);
+ windingKey=new THREE.Group();windingKey.position.set(0,.57,-1.12);carMesh.add(windingKey);const key=cylinder(windingKey,.055,.055,.55,mats.brass,0,0,0,12);key.rotation.x=Math.PI/2;cylinder(windingKey,.06,.06,.34,mats.brass,0,0,-.26,12);
  for(const x of [-.65,.65])for(const z of [-.62,.65]){const wheel=new THREE.Group();wheel.position.set(x,.25,z);carMesh.add(wheel);cylinder(wheel,.26,.26,.18,mats.black,0,0,0,24).rotation.z=Math.PI/2;cylinder(wheel,.14,.14,.19,mats.brass,0,0,0,16).rotation.z=Math.PI/2;wheels.push(wheel);}
  for(const x of [-.36,.36]){const lamp=new THREE.Mesh(new THREE.SphereGeometry(.09,12,10),new THREE.MeshStandardMaterial({color:0xffe7a6,emissive:0x8b5c22,emissiveIntensity:.7}));lamp.position.set(x,.53,.94);carMesh.add(lamp);}
  const desc=RAPIER.RigidBodyDesc.dynamic().setTranslation(0,.8,3.5).setLinearDamping(.65).setAngularDamping(3.8);carBody=world.createRigidBody(desc);world.createCollider(RAPIER.ColliderDesc.cuboid(.55,.25,.92).setMass(2.5).setFriction(.9).setRestitution(.08),carBody);
@@ -59,17 +74,17 @@ function pauseGame(){if(!state.running)return;state.paused=true;$('pausePanel').
 function resumeGame(){state.paused=false;$('pausePanel').classList.add('hidden');}
 function resetCar(){carBody.setTranslation({x:0,y:1,z:3.5},true);carBody.setRotation({x:0,y:0,z:0,w:1},true);carBody.setLinvel({x:0,y:0,z:0},true);carBody.setAngvel({x:0,y:0,z:0},true);state.charge=0;}
 function updatePhysics(dt){
- if(!state.running||state.paused)return;const rot=carBody.rotation(),q=new THREE.Quaternion(rot.x,rot.y,rot.z,rot.w),forward=new THREE.Vector3(0,0,1).applyQuaternion(q),right=new THREE.Vector3(1,0,0).applyQuaternion(q);let vel=carBody.linvel();const velocity=new THREE.Vector3(vel.x,vel.y,vel.z),planar=new THREE.Vector3(velocity.x,0,velocity.z),forwardSpeed=planar.dot(forward),steer=(state.left?1:0)-(state.right?1:0),onGround=carBody.translation().y<1.55;
+ if(!state.running||state.paused)return;const rot=carBody.rotation(),q=new THREE.Quaternion(rot.x,rot.y,rot.z,rot.w),forward=new THREE.Vector3(0,0,1).applyQuaternion(q),right=new THREE.Vector3(1,0,0).applyQuaternion(q);let vel=carBody.linvel();const velocity=new THREE.Vector3(vel.x,vel.y,vel.z),planar=new THREE.Vector3(velocity.x,0,velocity.z),forwardSpeed=planar.dot(forward),steer=(state.left?1:0)-(state.right?1:0),p=carBody.translation(),onGround=p.y<1.55;
  if(state.gas)carBody.applyImpulse({x:forward.x*18*dt,y:0,z:forward.z*18*dt},true);if(state.boost&&state.charge>8){carBody.applyImpulse({x:forward.x*34*dt,y:0,z:forward.z*34*dt},true);state.charge=Math.max(0,state.charge-30*dt);}
  if(Math.abs(forwardSpeed)>.5&&steer!==0)carBody.applyTorqueImpulse({x:0,y:steer*(state.drift?2.25:1.35)*clamp(Math.abs(forwardSpeed)/5,.25,1.4)*dt,z:0},true);
- const lateral=velocity.dot(right),grip=state.drift?.22:2.8;carBody.applyImpulse({x:-right.x*lateral*grip*dt,y:0,z:-right.z*lateral*grip*dt},true);if(onGround&&!state.gas)carBody.applyImpulse({x:-velocity.x*.42*dt,y:0,z:-velocity.z*.42*dt},true);
+ const surface=surfaceAt(p.x,p.z);state.surface=surface.name;$('surface').textContent=surface.name;const lateral=velocity.dot(right),grip=(state.drift?.22:2.8)*surface.grip;carBody.applyImpulse({x:-right.x*lateral*grip*dt,y:0,z:-right.z*lateral*grip*dt},true);if(onGround&&!state.gas)carBody.applyImpulse({x:-velocity.x*.42*surface.grip*dt,y:0,z:-velocity.z*.42*surface.grip*dt},true);
  if(state.drift&&Math.abs(lateral)>.65&&Math.abs(forwardSpeed)>2){state.charge=clamp(state.charge+14*dt,0,100);$('driftTag').classList.add('active');if(Math.random()<.09)beep(100+Math.random()*80,.025,'sawtooth',.012);}else $('driftTag').classList.remove('active');
- if(!state.drift&&onGround)state.charge=Math.max(0,state.charge-2*dt);const max=state.boost?18:13;if(planar.length()>max)carBody.setLinvel({x:velocity.x*max/planar.length(),y:velocity.y,z:velocity.z*max/planar.length()},true);
- const p=carBody.translation();if(p.y< -5||Math.abs(p.x)>22||Math.abs(p.z)>22){resetCar();toast('BACK ON THE DESK.');}
+ if(!state.drift&&onGround)state.charge=Math.max(0,state.charge-2*dt);const max=(state.boost?18:13)*(surface.name==='JUTE MAT'?.78:surface.name==='BRASS RULER'?1.12:1);if(planar.length()>max)carBody.setLinvel({x:velocity.x*max/planar.length(),y:velocity.y,z:velocity.z*max/planar.length()},true);
+ if(p.y< -5||Math.abs(p.x)>22||Math.abs(p.z)>22){resetCar();toast('BACK ON THE DESK.');}
  $('speed').textContent=String(Math.round(planar.length()*7.5)).padStart(3,'0');$('gear').textContent=planar.length()>10?'3':planar.length()>5?'2':'1';$('boostFill').style.width=state.charge+'%';
 }
 function syncObjects(){for(const item of props){const p=item.body.translation(),r=item.body.rotation();item.mesh.position.set(p.x,p.y,p.z);item.mesh.quaternion.set(r.x,r.y,r.z,r.w);}}
-function updateCamera(dt){const p=carBody.translation(),r=carBody.rotation(),q=new THREE.Quaternion(r.x,r.y,r.z,r.w),back=new THREE.Vector3(0,2.8,-6.8).applyQuaternion(q),target=new THREE.Vector3(p.x+back.x,p.y+back.y,p.z+back.z);camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(new THREE.Vector3(p.x,p.y+.45,p.z+1.5));camera.fov=lerp(camera.fov,52+clamp(carBody.linvel().z*.35,0,10),dt*2);camera.updateProjectionMatrix();}
-let frame=0;function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.033);if(state.running&&!state.paused){world.timestep=dt;world.step();updatePhysics(dt);syncObjects();updateCamera(dt);const speed=Math.hypot(carBody.linvel().x,carBody.linvel().z);carMesh.position.copy(carBody.translation());const r=carBody.rotation();carMesh.quaternion.set(r.x,r.y,r.z,r.w);wheels.forEach(w=>w.rotation.x-=speed*dt*2.8);frame++;if(frame%90===0&&speed>2)beep(85+speed*8,.035,'triangle',.009);}else if(!state.running){camera.position.lerp(new THREE.Vector3(0,8,15),.01);camera.lookAt(0,0,0);carMesh.rotation.y=Math.sin(performance.now()*.0004)*.08;}renderer.render(scene,camera);}
+function updateCamera(dt){const p=carBody.translation(),r=carBody.rotation(),q=new THREE.Quaternion(r.x,r.y,r.z,r.w),back=new THREE.Vector3(0,1.85,-6.3).applyQuaternion(q),target=new THREE.Vector3(p.x+back.x,p.y+back.y,p.z+back.z);camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(new THREE.Vector3(p.x,p.y+.45,p.z+1.5));camera.fov=lerp(camera.fov,50+clamp(Math.hypot(carBody.linvel().x,carBody.linvel().z)*.42,0,12),dt*2);camera.updateProjectionMatrix();}
+let frame=0;function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.033);if(state.running&&!state.paused){world.timestep=dt;world.step();updatePhysics(dt);syncObjects();updateCamera(dt);const speed=Math.hypot(carBody.linvel().x,carBody.linvel().z);carMesh.position.copy(carBody.translation());const r=carBody.rotation();carMesh.quaternion.set(r.x,r.y,r.z,r.w);const steerVisual=(state.left?1:0)-(state.right?1:0);carMesh.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),-steerVisual*clamp(speed/16,0,.16)));if(windingKey)windingKey.rotation.z+=dt*(state.boost?19:state.drift?3:.35);wheels.forEach(w=>w.rotation.x-=speed*dt*2.8);frame++;if(frame%90===0&&speed>2)beep(85+speed*8,.035,'triangle',.009);}else if(!state.running){camera.position.lerp(new THREE.Vector3(0,8,15),.01);camera.lookAt(0,0,0);carMesh.rotation.y=Math.sin(performance.now()*.0004)*.08;}renderer.render(scene,camera);}
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));}
 init().catch(err=>{console.error(err);toast('3D ENGINE FAILED TO LOAD — CHECK CONNECTION');});
