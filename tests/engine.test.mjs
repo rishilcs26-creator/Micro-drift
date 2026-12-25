@@ -284,3 +284,22 @@ test('surface friction selection is deterministic at 30 and 60 fps',()=>{
   near(a.snapshot().speed,b.snapshot().speed,.2);
   near(a.snapshot().yaw,b.snapshot().yaw,.1);
 });
+
+
+test('SimBot module is isolated, integrated, and exposes its QA diagnostics',async()=>{
+  const [bot,main]=await Promise.all([
+    readFile(new URL('../src/simBot.js',import.meta.url),'utf8'),
+    readFile(new URL('../src/main.js',import.meta.url),'utf8')
+  ]);
+  assert.match(bot,/export function createSimBot/);
+  for(const phase of ['domAndHud','throttleAccel','brakeDownshift','steerPolarity','driftAndBoost','chaosAndBounds','autoLap','gpuAndPerf'])assert.ok(bot.includes(phase));
+  assert.match(bot,/beforeStep\(dt\)/);
+  assert.match(bot,/afterStep\(sim\)/);
+  assert.match(bot,/buildVibeCodingPrompt/);
+  assert.match(bot,/__qaReport/);
+  assert.match(main,/import \{ createSimBot \} from '\.\/simBot\.js/);
+  assert.match(main,/simBot\.mountUi\(\)/);
+  assert.match(main,/simBot\.beforeStep\(dt\)/);
+  assert.match(main,/simBot\.afterStep\(sim\)/);
+  assert.match(main,/minX:-20,maxX:20,minZ:-20,maxZ:20/);
+});
