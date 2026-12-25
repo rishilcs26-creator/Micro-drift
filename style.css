@@ -49,3 +49,6 @@
 .track-map{position:absolute;right:18px;top:72px;width:clamp(104px,16vw,148px);height:auto;aspect-ratio:1;border:1px solid #d8bd8e88;border-radius:12px;background:#171512c9;box-shadow:0 8px 28px #0008;pointer-events:none;z-index:5}
 @media(max-width:760px){.track-map{right:12px;top:64px;width:112px;border-radius:9px}}
 @media(orientation:landscape) and (max-height:500px){.track-map{right:14px;top:54px;width:100px}}
+
+/* Brief cockpit feedback makes impacts readable without obscuring the race. */
+.hud::after{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;opacity:var(--impact-flash,0);background:radial-gradient(ellipse at center,transparent 38%,rgba(231,91,54,.34) 100%);transition:opacity .04s linear}
