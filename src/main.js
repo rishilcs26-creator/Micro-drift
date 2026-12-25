@@ -85,6 +85,24 @@ function createRivalCar(){
   group.userData.wheels=wheels;
   return group;
 }
+function obstacleCirclesForMap(id){
+  // Only substantial, gameplay-facing props receive collision bodies. Decorative
+  // scatter stays visual, avoiding a cluttered or unfair collision field.
+  const layouts={
+    desk:[[-11,-8,2.15]],
+    pencil:[[-11,-5.5,.95]],
+    domino:[[-12,-5.8,.42],[12,-7.5,1.35]],
+    watch:[[-28,-18,3.1],[0,18,3.1],[28,-18,3.1]],
+    painter:[[-30,-2,2.1],[-18,12,2.1],[6,-2,2.1]],
+    vinyl:[[-34,27,1.7],[34,31,1.7]],
+    carpenter:[[-28,25,3.1],[28,25,3.1],[30,0,1.8]],
+    scholar:[[-2,-20,3.45],[25,-34,3.7],[-34,-13,.68],[-31.8,-11.9,.68],[-29.6,-13,.68]],
+    mechanic:[[28,30,5.2],[20,24,1.0],[36,24,1.0]],
+    breakfast:[[24,-20,6.2],[42,24,2.5],[-34,30,2.2]],
+    attic:[[0,-38,2.4],[-25,42,2.1],[25,42,2.1]]
+  };
+  return (layouts[id]||[]).map(([x,z,radius])=>({x,z,radius}));
+}
 function buildWorld() {
   // Rebuild only the selected environment. The WebGL renderer and its canvas
   // are retained; old scene resources are released before the new map is made.
@@ -124,7 +142,7 @@ function buildWorld() {
     const patch=new THREE.Mesh(new THREE.CylinderGeometry(zone.radius,zone.radius,.045,48),mat(...look));
     patch.position.set(zone.x,-.005,zone.z);patch.receiveShadow=true;patch.userData.surfaceType=zone.surface;scene.add(patch);
   }
-  TRACK_COLLIDERS=trackData.colliders;
+  TRACK_COLLIDERS={...trackData.colliders,circles:[...(trackData.colliders.circles||[]),...obstacleCirclesForMap(activeMapId)]};
   // A visible start stripe and checkpoint studs make each route legible.
   const start=map.route[0],next=map.route[1],dx=next[0]-start[0],dz=next[1]-start[1];
   startYaw=Math.atan2(dx,dz);START_POS.set(start[0],0,start[1]);
