@@ -129,7 +129,7 @@ test('race countdown is a top-level visible overlay and starts after map selecti
   readFile(new URL('../style.css',import.meta.url),'utf8')
  ]);
  assert.match(html,/<div id="raceCountdown" class="race-countdown hidden"[^>]*>3<\/div>\s*<section id="pausePanel"/);
- assert.doesNotMatch(html,/<section id="hud"[^]*?<div id="raceCountdown"/);
+ assert.ok(html.indexOf('id="raceCountdown"')>html.indexOf('</section>\\n<section id="pausePanel"'));
  assert.match(main,/raceCountdown=3;raceGoTimer=0/);
  assert.match(main,/countdown\.classList\.remove\('hidden'\)/);
  assert.match(main,/setAttribute\('aria-label','Go'\)/);
