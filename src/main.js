@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 import { MacroDriftEngine } from './engine.js?v=drive-core-9';
 import { createRivalPilot } from './rivalAI.js?v=rival-2';
-import { createSimBot } from './simBot.js?v=simbot-18';
+import { createSimBot } from './simBot.js?v=simbot-19';
 import { pedalThrottle } from './inputControls.js?v=analog-throttle-1';
 
 const $ = id => document.getElementById(id);
@@ -28,7 +28,10 @@ function flushBoxBatches(){
   for(const batch of boxBatches.values()){
     const mesh=new THREE.InstancedMesh(unitBoxGeometry,batch.material,batch.boxes.length);
     mesh.name='static-box-batch';
-    mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=true;
+    // Static desk/track batches keep receiving the key light's shadow, but do
+    // not enter the directional-light shadow pass. The moving player and rival
+    // still cast dynamic shadows onto the world and each other.
+    mesh.castShadow=batch.parent!==scene;mesh.receiveShadow=true;mesh.frustumCulled=true;
     batch.boxes.forEach((box,index)=>{
       boxTransform.position.set(box.x,box.y,box.z);
       boxTransform.rotation.set(box.rx,box.ry,box.rz);
