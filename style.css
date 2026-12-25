@@ -75,3 +75,22 @@
 .selected-vehicle span{font:8px var(--mono);color:#d0c3ad}
 @media(max-width:760px){.vehicle-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.vehicle-card{min-height:52px}.vehicle-card strong{font-size:10px}}
 @media(orientation:landscape) and (max-height:500px){.garage-picker{margin:5px 0;padding:6px 8px}.vehicle-card{min-height:48px;padding:5px 7px}.vehicle-grid{gap:5px}.selected-vehicle{margin-top:4px!important}}
+
+/* Compact, expandable modification studio; keeps the map picker and driving HUD clear. */
+.mod-studio{margin:8px 0 4px;border:1px solid #d8bd8e66;border-radius:8px;background:#100f0de8;text-align:left}
+.mod-studio summary{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 10px;cursor:pointer;list-style:none;color:#f0d09c;font:10px var(--mono);letter-spacing:.12em}
+.mod-studio summary::-webkit-details-marker{display:none}
+.mod-studio summary:after{content:'＋';font-size:15px;color:#e66a48}
+.mod-studio[open] summary:after{content:'−'}
+.mod-studio summary small{font-size:7px;color:#b9ab94;letter-spacing:.05em}
+.mod-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:0 9px 8px}
+.mod-controls label{display:flex;flex-direction:column;gap:3px;color:#cdbb9e;font:7px var(--mono);letter-spacing:.1em}
+.mod-controls select{width:100%;min-width:0;height:30px;padding:4px 6px;border:1px solid #bba17c66;border-radius:5px;background:#24201b;color:#f2e7d4;font:9px var(--mono)}
+.mod-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:0 9px}
+.mod-stats div{display:flex;flex-direction:column;gap:3px;padding:6px;border:1px solid #fff2;border-radius:5px;background:#ffffff08}
+.mod-stats small{font:7px var(--mono);color:#b9ab94}
+.mod-stats b{font:700 12px var(--mono);color:#f0d09c}
+.mod-warning,.mod-fix{margin:7px 9px 0!important;font:8px/1.45 var(--mono)!important;color:#a9d4a7!important}
+.mod-warning.has-warning{color:#efb06d!important}
+.mod-fix{padding-bottom:8px;color:#aab7c4!important}
+@media(max-width:760px){.mod-controls{gap:5px}.mod-controls select{height:28px;font-size:8px}.mod-stats b{font-size:11px}}
