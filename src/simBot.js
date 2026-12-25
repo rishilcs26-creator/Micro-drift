@@ -61,7 +61,7 @@ export function createSimBot(a={}){
    if(this.watchdog.lastRaceCheckAt&&Number(s.raceTime)<=this.watchdog.lastRaceTime+.05)this.reportBug({code:'LIVE_RACE_TIMER_STALLED',severity:'MEDIUM',file:'src/main.js',title:'Race timer stopped while gameplay is active',expected:'Race timer advances while state.started is true',actual:`raceTime=${s.raceTime}`,fixHint:'Check the active game loop and race-state update.'});
    this.watchdog.lastRaceCheckAt=now;this.watchdog.lastRaceTime=Number(s.raceTime)||0;
   }
- }else this.watchdog.lowSpeedSince=0;
+ }else{this.watchdog.lowSpeedSince=0;this.watchdog.lastRaceCheckAt=0;this.watchdog.lastRaceTime=Number(s.raceTime)||0;}
  if(now-this.watchdog.lastHudAuditAt>1800){
   this.watchdog.lastHudAuditAt=now;
   const hudSpeed=parseInt(document.getElementById('speed')?.textContent||'',10);
