@@ -29,7 +29,7 @@ export class MacroDriftEngine {
   reset({x=0,z=5.2,yaw=-Math.PI/2}={}) {
     this.x=finite(x); this.z=finite(z); this.yaw=finite(yaw);
     this.vx=0; this.vz=0; this.speed=0; this.rpm=this.config.idleRpm;
-    this.gear=1; this.throttle=0; this.brake=0; this.steer=0;
+    this.gear=1; this.throttle=0; this.brake=0; this.steer=0; this.reverse=false;
     this.lateralSpeed=0; this.slipAngle=0; this.drifting=false;
     this.boostCharge=0; this.boostActive=false; this.engineLoad=0;
     this.wheelRpm=0; this.clutchSlip=1; this.shiftTimer=0; this.lastShift=0;
@@ -56,7 +56,7 @@ export class MacroDriftEngine {
     return c.peakTorque*rise*taper;
   }
 
-  setInputs({throttle=0,brake=0,steer=0,handbrake=false,boost=false,surface='rubber'}={}) {
+  setInputs({throttle=0,brake=0,steer=0,handbrake=false,boost=false,reverse=false,surface='rubber'}={}) {
     this.surface=typeof surface==='string'&&this.config.surfaces[surface]!==undefined?surface:'rubber';
     this.throttle=clamp(finite(throttle),0,1);
     this.brake=clamp(finite(brake),0,1);
@@ -104,7 +104,7 @@ export class MacroDriftEngine {
     }
     const activeRatio=c.gearRatios[this.gear-1];
     this.clutchSlip=clamp(1-Math.abs(longitudinal)/5,0,1);
-    const freeRevRpm=c.idleRpm+this.throttle*2600*this.clutchSlip;
+    const freeRevRpm=c.idleRpm+this.throttle*(this.reverse?1900:2600)*this.clutchSlip;
     const targetRpm=clamp(Math.max(c.idleRpm,coupledRpm,freeRevRpm),c.idleRpm,c.redlineRpm);
     const rpmResponse=this.shiftTimer>0?5:10;
     this.rpm+=(targetRpm-this.rpm)*(1-Math.exp(-rpmResponse*dt));
@@ -225,7 +225,7 @@ export class MacroDriftEngine {
     const values={
       x:this.x,z:this.z,yaw:this.yaw,vx:this.vx,vz:this.vz,
       speed:this.speed,speedKmh:this.speed*3.6,rpm:this.rpm,gear:this.gear,
-      throttle:this.throttle,brake:this.brake,steer:this.steer,
+      throttle:this.throttle,brake:this.brake,steer:this.steer,reverse:this.reverse,
       lateralSpeed:this.lateralSpeed,slipAngle:this.slipAngle,
       drifting:this.drifting,boostCharge:this.boostCharge,
       boostActive:this.boostActive,engineLoad:this.engineLoad,
