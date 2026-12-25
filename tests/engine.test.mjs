@@ -445,7 +445,7 @@ test('Start Engine opens map selection, then choosing a map enters gameplay sync
   const select=main.slice(main.indexOf('function selectMap('),main.indexOf('function showMenuTab('));
   assert.match(select,/buildWorld\(\)/);
   assert.doesNotMatch(select,/startGame\(\)/);
-  assert.match(main,/startRaceBtn').addEventListener/);
+  assert.ok(main.includes("$('startRaceBtn').addEventListener"));
   assert.match(main,/function startGame\(\)/);
   assert.doesNotMatch(main,/async function startGame\(\)/);
   const game=main.slice(main.indexOf('function startGame()'),main.indexOf('function togglePause()'));
