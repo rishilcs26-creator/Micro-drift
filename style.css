@@ -109,3 +109,14 @@
 .live-car-btn:focus-visible{outline:2px solid #e6a16f;outline-offset:2px}
 @media(max-width:760px){.live-car-switcher{top:65px;left:12px;width:min(220px,48vw);padding:6px}.live-car-btn{padding:6px 3px;font-size:7px}}
 @media(orientation:landscape) and (max-height:500px){.live-car-switcher{top:54px;left:14px;width:208px}.live-car-btn{padding:5px 3px}}
+
+/* Guaranteed non-collapsible primary pedal touch targets. */
+#hud:not(.hidden) .drive-controls{display:flex!important;position:absolute!important;z-index:12!important;width:max-content!important;height:auto!important;min-width:180px!important;min-height:86px!important;align-items:flex-end!important;flex:0 0 auto!important;pointer-events:auto!important}
+#hud:not(.hidden) .pedal-stack{display:flex!important;flex:0 0 auto!important;min-width:124px!important;min-height:86px!important;align-items:flex-end!important;gap:8px!important}
+#hud:not(.hidden) .pedal-stack>.pedal{display:flex!important;box-sizing:border-box!important;flex:0 0 58px!important;width:58px!important;min-width:58px!important;height:86px!important;min-height:86px!important;max-width:none!important;max-height:none!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;touch-action:none!important}
+#hud:not(.hidden) #accelerator{height:104px!important;min-height:104px!important}
+#hud:not(.hidden) #brakePedal{height:86px!important;min-height:86px!important}
+#raceCountdown{position:fixed!important;inset:0!important;z-index:30!important;display:grid;place-items:center!important;width:100vw!important;height:100dvh!important;min-width:100vw!important;min-height:100vh!important;transform:none!important;background:transparent!important;pointer-events:none!important}
+#raceCountdown.hidden{display:none!important}
+#raceCountdown:not(.hidden){display:grid!important}
+@media(orientation:landscape) and (max-height:500px){#hud:not(.hidden) .pedal-stack>.pedal{flex-basis:50px!important;width:50px!important;min-width:50px!important;height:68px!important;min-height:68px!important}#hud:not(.hidden) #accelerator{height:82px!important;min-height:82px!important}#hud:not(.hidden) .pedal-stack{min-height:68px!important}}
