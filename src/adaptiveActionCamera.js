@@ -19,9 +19,9 @@ export class AdaptiveActionCamera{
     const dx=this.forward.x*Math.cos(this.orbit)-this.forward.z*Math.sin(this.orbit),dz=this.forward.x*Math.sin(this.orbit)+this.forward.z*Math.cos(this.orbit);
     this.pivot.set(position.x,position.y+.58,position.z);this.desired.set(position.x-dx*this.distance,this.height+position.y,position.z-dz*this.distance);
     this.direction.subVectors(this.desired,this.pivot);let arm=this.direction.length();this.direction.normalize();
-    if(obstacles.length){this.ray.set(this.pivot,this.direction);this.ray.far=arm;const hit=this.ray.intersectObjects(obstacles,true)[0];if(hit)arm=Math.max(1.4,hit.distance-.3)}
+    if(obstacles.length){this.ray.set(this.pivot,this.direction);this.ray.far=arm;const hit=this.ray.intersectObjects(obstacles,true)[0];if(hit)arm=Math.max(this.c.cruiseDistance*.82,hit.distance-.3)}
     this.desired.copy(this.pivot).addScaledVector(this.direction,arm);
-    if(!this.ready){this.camera.position.copy(this.desired);this.look.copy(this.pivot);this.ready=true}else{this.camera.position.copy(this.desired);this.look.lerp(this.pivot,1-Math.exp(-7.2*dt))}
+    if(!this.ready){this.camera.position.copy(this.desired);this.look.copy(this.pivot);this.ready=true}else{this.camera.position.copy(this.desired);this.look.lerp(this.pivot,1-Math.exp(-16*dt))}
     this.roll=0;this.trauma=Math.max(0,this.trauma-dt*2.5);
     this.camera.up.set(0,1,0);this.camera.lookAt(this.look);
     this.camera.fov=THREE.MathUtils.damp(this.camera.fov,67+action*1.5+boost*.8,1.8,dt);this.camera.updateProjectionMatrix();

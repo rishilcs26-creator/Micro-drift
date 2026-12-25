@@ -1475,3 +1475,22 @@ test('camera directors reduce unwanted movement, roll, shake and automatic cuts'
  const [action,chase,cinema]=await Promise.all(['adaptiveActionCamera.js','dynamicChaseCamera.js','adaptiveCinematicCamera.js'].map(n=>readFile(new URL('../src/'+n,import.meta.url),'utf8')));
  assert.match(action,/this\.roll=0/);assert.doesNotMatch(action,/Math\.sin\(this\.time\*26\)/);assert.match(chase,/this\.pos\.copy\(this\.ideal\)/);assert.match(chase,/Math\.exp\(-7\.5\*dt\)/);assert.match(action,/this\.camera\.position\.copy\(this\.desired\)/);assert.match(action,/Math\.exp\(-7\.2\*dt\)/);assert.match(cinema,/cutInterval:18/);assert.match(cinema,/transitionRate:1\.2/);assert.doesNotMatch(cinema,/Math\.sin\(this\.time\*28\)/);
 });
+
+
+test('route projection keeps long current segments eligible by projected arc position',async()=>{
+ const source=await readFile(new URL('../src/worldDriveQa.js',import.meta.url),'utf8');
+ assert.match(source,/const projectedS=seg\.start\+seg\.length\*t/);
+ assert.match(source,/if\(delta< -3\|\|delta>60\)continue/);
+ assert.doesNotMatch(source,/const mid=seg\.start\+seg\.length\*\.5/);
+ assert.match(source,/pointAt\(progress\+clamp\(6\+Math\.abs\(engine\.speed\)\*\.45,6,10\)\)/);
+});
+
+test('collision camera preserves a stable arm and ignores impact velocity direction',async()=>{
+ const [chase,cinema,action]=await Promise.all(['dynamicChaseCamera.js','adaptiveCinematicCamera.js','adaptiveActionCamera.js'].map(n=>readFile(new URL('../src/'+n,import.meta.url),'utf8')));
+ assert.match(chase,/this\.c\.baseDistance\*\.82/);
+ assert.match(chase,/THREE\.MathUtils\.damp\(this\.arm,wanted,18,dt\)/);
+ assert.doesNotMatch(chase,/heading\.lerp\(this\.vel\.normalize\(\)/);
+ assert.match(cinema,/transitionRate:9/);assert.match(cinema,/hit\.distance-\.48,6\.4,rayDistance/);
+ assert.match(action,/this\.c\.cruiseDistance\*\.82/);
+ assert.match(chase,/Math\.exp\(-16\*dt\)/);
+});

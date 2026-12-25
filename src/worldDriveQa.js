@@ -40,25 +40,28 @@ export function runWorldDriveQa({stepsPerMap=9000,dt=1/60}={}) {
    // inner hairpins cannot steal route progress from the outer loop.
    let best={distance:Infinity,s:progress};
    for(const seg of segments){
-    const mid=seg.start+seg.length*.5;
-    let delta=mid-progress;while(delta>totalLength/2)delta-=totalLength;while(delta< -totalLength/2)delta+=totalLength;
-    if(delta< -5||delta>60)continue;
     const dx=seg.b[0]-seg.a[0],dz=seg.b[1]-seg.a[1],l2=dx*dx+dz*dz;
     const t=clamp(((engine.x-seg.a[0])*dx+(engine.z-seg.a[1])*dz)/Math.max(.001,l2),0,1);
+    const projectedS=seg.start+seg.length*t;
+    let delta=projectedS-progress;while(delta>totalLength/2)delta-=totalLength;while(delta< -totalLength/2)delta+=totalLength;
+    // Gate the actual projected point, not the segment midpoint. Long straights
+    // can span more than the forward window; midpoint gating incorrectly dropped
+    // the car's current segment halfway along it and froze route progress.
+    if(delta< -3||delta>60)continue;
     const px=seg.a[0]+dx*t,pz=seg.a[1]+dz*t,distance=Math.hypot(engine.x-px,engine.z-pz);
-    if(distance<best.distance)best={distance,s:seg.start+seg.length*t};
+    if(distance<best.distance)best={distance,s:projectedS};
    }
    if(Number.isFinite(best.distance)&&best.distance<map.laneWidth+4)progress=Math.max(progress-1,Math.max(progress,best.s));
-   const target=pointAt(progress+15),dx=target[0]-engine.x,dz=target[1]-engine.z;
+   const target=pointAt(progress+clamp(6+Math.abs(engine.speed)*.45,6,10)),dx=target[0]-engine.x,dz=target[1]-engine.z;
    const lateral=dx*(-Math.cos(engine.yaw))+dz*Math.sin(engine.yaw);
    const look=Math.max(3,Math.hypot(dx,dz));
    const curvature=2*lateral/(look*look);
    const steer=clamp(Math.atan(curvature*engine.config.wheelbase)/engine.config.maxSteerAngle,-1,1);
    // A speed governor keeps the QA driver inside a predictable cornering envelope.
    // It brakes before tight bends instead of arriving at the rail at full throttle.
-   const targetSpeed=clamp(4.8/(1+Math.abs(curvature)*22),2.2,4.8);
-   const throttle=clamp((targetSpeed-engine.speed)*.72,.08,.62);
-   const brake=clamp((engine.speed-targetSpeed-.35)*.38,0,.72);
+   const targetSpeed=clamp(5.2/(1+Math.abs(curvature)*30),1.35,5.2);
+   const throttle=clamp((targetSpeed-engine.speed)*.9,.06,.78);
+   const brake=clamp((engine.speed-targetSpeed-.25)*.52,0,.82);
    const sim=engine.step(dt,{throttle,steer,brake,handbrake:false,boost:false,surface:'rubber'},bounds);
    stuckFrames=Math.abs(sim.speed)<.22?stuckFrames+1:0;
    if(stuckFrames>180&&recoveries<3){

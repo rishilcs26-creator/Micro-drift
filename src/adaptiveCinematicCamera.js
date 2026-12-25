@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 export class AdaptiveCinematicCamera{
   constructor(camera,options={}){
-    this.camera=camera;this.c={cutInterval:18,transitionRate:1.2,baseFov:68,...options};
+    this.camera=camera;this.c={cutInterval:18,transitionRate:9,baseFov:68,...options};
     this.ray=new THREE.Raycaster();this.offset=new THREE.Vector3();this.look=new THREE.Vector3();this.pivot=new THREE.Vector3();this.target=new THREE.Vector3();this.direction=new THREE.Vector3();this.forward=new THREE.Vector3();this.right=new THREE.Vector3();this.up=new THREE.Vector3(0,1,0);this.time=0;this.cutClock=0;this.shot='chase';this.ready=false;this.trauma=0;
   }
   reset(){this.time=0;this.cutClock=0;this.shot='chase';this.ready=false;this.trauma=0}
@@ -31,7 +31,7 @@ export class AdaptiveCinematicCamera{
         if(hit){
           shot.visible=false;
           shot.weight-=Math.min(5,2.2+(rayDistance-hit.distance)*.2);
-          const safeArm=THREE.MathUtils.clamp(hit.distance-.48,1.6,rayDistance);
+          const safeArm=THREE.MathUtils.clamp(hit.distance-.48,6.4,rayDistance);
           candidate.copy(rayOrigin).addScaledVector(this.direction,safeArm);
         }
       }
@@ -44,7 +44,7 @@ export class AdaptiveCinematicCamera{
     const active=candidates.find(x=>x.id===this.shot&&x.visible)||best;
     this.target.set(position.x+this.forward.x*(lookBack?-2:2),position.y+.65,position.z+this.forward.z*(lookBack?-2:2));
     if(!this.ready){this.camera.position.copy(active.position);this.look.copy(this.target);this.ready=true}
-    else{this.camera.position.lerp(active.position,1-Math.exp(-this.c.transitionRate*dt));this.look.lerp(this.target,1-Math.exp(-5.2*dt))}
+    else{this.camera.position.lerp(active.position,1-Math.exp(-this.c.transitionRate*dt));this.look.lerp(this.target,1-Math.exp(-16*dt))}
     this.trauma=Math.max(0,this.trauma-dt*2.2);
     this.camera.lookAt(this.look);this.camera.fov=THREE.MathUtils.damp(this.camera.fov,active.fov+(boost?1:0),1.2,dt);this.camera.updateProjectionMatrix();
   }

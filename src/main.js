@@ -9,10 +9,10 @@ import { shouldEmitSkidMarks } from './skidMarks.js?v=skid-trails-1';
 import { nearestRouteRecoveryPose } from './routeRecovery.js?v=nearest-route-recovery-1';
 import { ApexModSystem } from './apexModSystem.js?v=garage-mod-39';
 import { MAPS, buildTrackGeometry, isOnTrack } from './maps.js?v=maps-3';
-import { DynamicChaseCamera } from './dynamicChaseCamera.js?v=chase-1';
+import { DynamicChaseCamera } from './dynamicChaseCamera.js?v=collision-camera-2';
 import { CockpitPOVCamera } from './cockpitPOVCamera.js?v=cockpit-1';
-import { AdaptiveCinematicCamera } from './adaptiveCinematicCamera.js?v=cinema-1';
-import { AdaptiveActionCamera } from './adaptiveActionCamera.js?v=action-1';
+import { AdaptiveCinematicCamera } from './adaptiveCinematicCamera.js?v=collision-camera-2';
+import { AdaptiveActionCamera } from './adaptiveActionCamera.js?v=collision-camera-2';
 import { loadPlayerPreferences, savePlayerPreferences } from './playerPreferences.js?v=player-prefs-1';
 
 const $ = id => document.getElementById(id);
