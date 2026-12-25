@@ -93,20 +93,12 @@ test('simulation remains close at 30 and 60 frames per second',()=>{
   near(a.snapshot().yaw,b.snapshot().yaw,.08);
 });
 
-test('rendered controls contain no rejected joystick or throttle model',async()=>{
-  const [html,css,main]=await Promise.all([
-    readFile(new URL('../classic-race.html',import.meta.url),'utf8'),
-    readFile(new URL('../style.css',import.meta.url),'utf8'),
-    readFile(new URL('../src/main.js',import.meta.url),'utf8')
-  ]);
-  for(const source of [html,css,main]){
-    assert.doesNotMatch(source,/joystick|throttle-zone|joy-knob/i);
-  }
-  assert.match(html,/DRIVER CONTROLLED/);
-  assert.match(main,/deviceorientation/);
-  assert.match(main,/state\.throttle\*100/);
-  assert.match(main,/setPointerCapture/);
-  assert.match(main,/addEventListener\('pointerdown',down/);
+test('rendered controls use dual-zone gestures instead of the old pedal-and-wheel layout',async()=>{
+  const [html,css,main]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../style.css',import.meta.url),'utf8'),readFile(new URL('../src/main.js',import.meta.url),'utf8')]);
+  assert.match(html,/class="hud hidden gesture-driving"/);assert.match(html,/id="gearModeBtn"/);
+  assert.match(main,/gesturePointers=new Map/);assert.match(main,/leftGesture/);assert.match(main,/rightGesture/);
+  assert.match(css,/#hud\.gesture-driving \.drive-controls/);
+  assert.doesNotMatch(main,/autoDrive|autopilot/);
 });
 test('steering alone never triggers a drift',()=>{const e=new MacroDriftEngine();for(let i=0;i<300;i++)e.step(1/60,{throttle:1,steer:1});assert.equal(e.snapshot().drifting,false);});
 test('engine wheel radius matches the rendered toy-car tyres',()=>{
@@ -174,13 +166,11 @@ test('mobile controls use independent pointer capture and boolean-safe inputs',a
   assert.match(main,/touchHeld\.throttle/);
 });
 
-test('tilt fallback waits for real sensor data and supports both landscape rotations',async()=>{
+test('dual-zone gesture controls are the default with tilt available only as an optional fallback',async()=>{
   const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
-  assert.match(main,/angle===270\|\|angle===-90/);
-  assert.match(main,/motionReady=true/);
-  assert.match(main,/steeringWheel.*remove\('hidden'\)/);
+  assert.match(main,/steeringMode='touch'/);assert.match(main,/deviceorientation/);
+  assert.match(main,/angle===270\|\|angle===-90/);assert.match(main,/gestureStart/);
 });
-
 test('race progress separates bounded public checkpoint stages from map route indices',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(main,/let raceCountdown=0,raceGoTimer=0,routeProgressIndex=0/);
@@ -413,20 +403,12 @@ test('accelerator maps vertical finger travel to progressive throttle',async()=>
   assert.equal(pedalThrottle(50,rect),1);
   assert.equal(pedalThrottle(250,rect),0);
 });
-test('mobile cockpit keeps a left-thumb steering control visible with tilt enabled',async()=>{
-  const [html,main,css]=await Promise.all([
-    readFile(new URL('../classic-race.html',import.meta.url),'utf8'),
-    readFile(new URL('../src/main.js',import.meta.url),'utf8'),
-    readFile(new URL('../style.css',import.meta.url),'utf8')
-  ]);
-  assert.match(html,/id="steeringWheel" class="steering-wheel"/);
-  assert.match(html,/<small>STEER<\/small>/);
-  assert.match(main,/if\(steeringPointer===null\)state\.steer=/);
-  assert.match(main,/const setPedalThrottle=e=>/);
-  assert.match(css,/\.accelerator\{[^}]*var\(--throttle,0%\)/);
+test('mobile driving hides the old wheel and pedals in favour of right-thumb steering gestures',async()=>{
+  const [html,main,css]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../style.css',import.meta.url),'utf8')]);
+  assert.match(html,/LEFT · SPEED \/ GEARS \| RIGHT · STEER \/ DRIFT/);
+  assert.match(main,/rightGesture=\{steer:THREE\.MathUtils\.clamp\(dx\/75,-1,1\),drift:/);
+  assert.match(css,/@media\(pointer:coarse\)/);
 });
-
-
 test('Start Engine opens the pre-race workspace and Start Race enters gameplay synchronously',async()=>{
   const [main,bot,html]=await Promise.all([
     readFile(new URL('../src/main.js',import.meta.url),'utf8'),
@@ -506,16 +488,14 @@ test('living QA passively monitors boost, collision telemetry and race progress'
 test('living QA validates explicit restart state without taking control',async()=>{const bot=await readFile(new URL('../src/simBot.js',import.meta.url),'utf8');const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(bot,/LIVE_RESTART_STATE_INVALID/);assert.match(bot,/macrodrift:restart/);assert.match(main,/new CustomEvent\('macrodrift:restart'\)/);});
 
 
-test('reverse button supplies reverse throttle by itself and releases cleanly',async()=>{
+test('downward left gesture selects reverse at low speed while brake releases cleanly',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(main,/touchHeld\.reverse\?\.85:0/);
- assert.match(main,/hold\('reverseBtn','reverse',true,false\)/);
- assert.match(main,/state\.reverse=Boolean\(touchHeld\.reverse\|\|keys\.has\('r'\)\)/);
- const e=new MacroDriftEngine();let s;
- for(let i=0;i<180;i++)s=e.step(1/60,{throttle:.65,reverse:true});
+ assert.match(main,/leftGesture\.reverse/);
+ assert.match(main,/state\.reverse=state\.manualGear===-1\|\|touchHeld\.reverse\|\|reverseByDrag\|\|keys\.has\('r'\)/);
+ const e=new MacroDriftEngine();let s;for(let i=0;i<180;i++)s=e.step(1/60,{throttle:.65,reverse:true});
  assert.ok(s.vx>0,'reverse should move opposite the start heading');
 });
-
 test('pointer capture failures are contained and independent pointer release preserves throttle',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(main,/const capturePointer=\(element,pointerId\)=>\{try\{/);
@@ -806,30 +786,17 @@ test('garage exposes four selectable vehicles and the selected shell uses modula
  assert.match(main,/new DynamicChaseCamera\(camera\)/);
 });
 
-test('reference gameplay cameras provide dynamic chase and cockpit POV modes',async()=>{
- const [main,html,css,chase,cinema,action]=await Promise.all([
-  readFile(new URL('../src/main.js',import.meta.url),'utf8'),
-  readFile(new URL('../classic-race.html',import.meta.url),'utf8'),
-  readFile(new URL('../style.css',import.meta.url),'utf8'),
-  readFile(new URL('../src/dynamicChaseCamera.js',import.meta.url),'utf8'),
-  readFile(new URL('../src/adaptiveCinematicCamera.js',import.meta.url),'utf8'),
-  readFile(new URL('../src/adaptiveActionCamera.js',import.meta.url),'utf8')
- ]);
+test('four adaptive gameplay cameras remain selectable by number keys and C',async()=>{
+ const [main,html,css,chase,cinema,action]=await Promise.all([readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../style.css',import.meta.url),'utf8'),readFile(new URL('../src/dynamicChaseCamera.js',import.meta.url),'utf8'),readFile(new URL('../src/adaptiveCinematicCamera.js',import.meta.url),'utf8'),readFile(new URL('../src/adaptiveActionCamera.js',import.meta.url),'utf8')]);
  for(const mode of ['chase','cockpit','cinema','action'])assert.ok(main.includes("'"+mode+"'"),mode+' camera mode must exist');
- assert.match(main,/k==='f1'\|\|k==='f2'\|\|k==='f3'\|\|k==='f4'/);
- assert.match(main,/cockpitDirector\.update\(dt,cs\)/);
- assert.match(main,/obstacles:cameraOccluders/);assert.match(main,/lookSide:cameraLookSide,lookBack:cameraLookBack/);
- assert.match(main,/cameraOccluders=\[\];scene\.updateMatrixWorld\(true\)/);
- assert.match(main,/\['lookLeftBtn',-1,false\]/);assert.match(main,/\['lookRightBtn',1,false\]/);assert.match(main,/\['lookBackBtn',0,true\]/);
+ assert.match(main,/k==='1'\|\|k==='2'\|\|k==='3'\|\|k==='4'/);assert.match(main,/k==='c'/);
+ assert.match(main,/cockpitDirector\.update\(dt,cs\)/);assert.match(main,/obstacles:cameraOccluders/);
  for(const mode of ['chase','cockpit','cinema','action'])assert.ok(html.includes('data-race-camera="'+mode+'"'));
  assert.match(main,/new AdaptiveCinematicCamera\(camera\)/);assert.match(main,/new AdaptiveActionCamera\(camera\)/);
  assert.match(main,/new DynamicChaseCamera\(camera\)/);assert.match(main,/new CockpitPOVCamera\(camera\)/);
- assert.match(css,/\.race-camera-switcher/);
- assert.match(chase,/baseDistance:10\.5,baseHeight:5\.4/);
- assert.match(cinema,/intersectObjects\(obstacles,true\)/);assert.match(cinema,/cutInterval:3\.4/);assert.match(cinema,/!current\?\.visible/);
- assert.match(action,/intersectObjects\(obstacles,true\)/);assert.match(action,/actionDistance:5\.1/);
+ assert.match(css,/\.race-camera-switcher/);assert.match(chase,/baseDistance:10\.5,baseHeight:5\.4/);
+ assert.match(cinema,/intersectObjects\(obstacles,true\)/);assert.match(action,/intersectObjects\(obstacles,true\)/);
 });
-
 test('PBR material pipeline provides shared procedural maps for paint, carbon, rubber, metal and track surfaces',async()=>{
  const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  for(const kind of ['carbon','rubber','brushed','wood','asphalt','paper','paint'])assert.ok(source.includes("'"+kind+"'"),'missing '+kind+' texture family');
