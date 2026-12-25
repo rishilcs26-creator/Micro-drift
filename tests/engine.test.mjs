@@ -405,7 +405,7 @@ test('left-zone gesture maps upward throttle and downward brake or reverse',asyn
 });
 test('mobile driving uses left speed gestures and right steering gestures without pedal controls',async()=>{
   const [html,main,css]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../style.css',import.meta.url),'utf8')]);
-  assert.match(html,/LEFT · SPEED \/ GEARS \| RIGHT · STEER \/ DRIFT/);
+  assert.match(html,/LEFT STICK · DRIVE \/ DRIFT \| RIGHT · STEER/);
   assert.ok(main.includes('gestureSteerInput(p.startX,e.clientX)'));
   assert.match(css,/#hud\.gesture-driving \.drive-controls\{display:none!important/);
 });
