@@ -185,3 +185,44 @@ test('restart restores lap, checkpoint and race timer',async()=>{
   const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
   assert.match(main,/restartBtn.*state\.lap=1;state\.checkpoint=0;state\.raceTime=0/);
 });
+
+
+test('static track barriers stop the chassis and report collision energy',()=>{
+  const e=new MacroDriftEngine();
+  const wall={x1:-1.1,z1:4,x2:-1.1,z2:6,radius:.06};
+  let s;
+  for(let i=0;i<180;i++)s=e.step(1/60,{throttle:1},{colliders:{segments:[wall],circles:[]}});
+  s=e.snapshot();
+  assert.ok(s.collisionCount>0,'barrier contact should be registered');
+  assert.ok(s.impactSpeed>0,'impact speed should be measured');
+  assert.ok(s.x>-.6,'the chassis must not pass through the barrier');
+  assert.ok(Number.isFinite(s.lastImpact));
+});
+
+test('circular desk obstacles resolve overlap without producing non-finite state',()=>{
+  const e=new MacroDriftEngine();
+  e.reset({x:0,z:0,yaw:-Math.PI/2});
+  const obstacle={x:-.7,z:0,radius:.25};
+  let s;
+  for(let i=0;i<90;i++)s=e.step(1/60,{throttle:1},{colliders:{segments:[],circles:[obstacle]}});
+  s=e.snapshot();
+  assert.ok(s.collisionCount>0);
+  for(const value of Object.values(s))if(typeof value==='number')assert.ok(Number.isFinite(value));
+});
+
+test('track rails leave the actual starting grid clear and are wired into the live engine',async()=>{
+  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+  assert.match(main,/const TRACK_COLLIDERS=/);
+  assert.match(main,/colliders:TRACK_COLLIDERS/);
+  assert.match(main,/Low physical guard rails/);
+  const e=new MacroDriftEngine();
+  const s=e.step(1/60,{throttle:1},{minX:-20,maxX:20,minZ:-20,maxZ:20,colliders:{
+    segments:[
+      {x1:-6,z1:-6.6,x2:6,z2:-6.6,radius:.06},{x1:6,z1:-6.6,x2:6,z2:6.6,radius:.06},
+      {x1:6,z1:6.6,x2:-6,z2:6.6,radius:.06},{x1:-6,z1:6.6,x2:-6,z2:-6.6,radius:.06},
+      {x1:-3.2,z1:-3.8,x2:3.2,z2:-3.8,radius:.06},{x1:3.2,z1:-3.8,x2:3.2,z2:3.8,radius:.06},
+      {x1:3.2,z1:3.8,x2:-3.2,z2:3.8,radius:.06},{x1:-3.2,z1:3.8,x2:-3.2,z2:-3.8,radius:.06}
+    ],circles:[]
+  }});
+  assert.equal(s.collisionCount,0,'starting grid should not overlap a rail');
+});
