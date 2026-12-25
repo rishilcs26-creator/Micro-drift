@@ -951,7 +951,9 @@ function frame(){
     if(newImpacts>0&&sim.lastImpact>.65){
       impactShake=Math.max(impactShake,Math.min(.48,.045+sim.lastImpact*.035));
       impactFlash=Math.max(impactFlash,Math.min(.62,.08+sim.lastImpact*.055));
-      playImpact(sim.lastImpact);\n      chaseDirector?.triggerBump(Math.min(.85,.12+sim.lastImpact*.06));\n      cockpitDirector?.triggerImpact(THREE.MathUtils.clamp(state.steer*.035,-.05,.05),-.06,.08);
+      playImpact(sim.lastImpact);
+      chaseDirector?.triggerBump(Math.min(.85,.12+sim.lastImpact*.06));
+      cockpitDirector?.triggerImpact(THREE.MathUtils.clamp(state.steer*.035,-.05,.05),-.06,.08);
     }
     lastImpactCount=sim.collisionCount;
     impactShake*=Math.exp(-10*dt);
