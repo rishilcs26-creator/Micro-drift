@@ -500,3 +500,21 @@ test('pointer capture failures are contained and independent pointer release pre
  assert.match(main,/if\(throttlePointer===null\|\|\(e&&e\.pointerId!==throttlePointer\)\)return/);
  assert.match(main,/state\.throttle=Math\.max\(touchHeld\.throttle/);
 });
+
+
+test('reverse control is verified from live engine telemetry, not just requested UI state',async()=>{
+ const bot=await readFile(new URL('../src/simBot.js',import.meta.url),'utf8');
+ assert.match(bot,/LIVE_REVERSE_INPUT_NOT_APPLIED/);
+ assert.match(bot,/sim\.reverse/);
+ assert.match(bot,/Number\(sim\.throttle\)/);
+ assert.match(bot,/LIVE_REVERSE_NO_RESPONSE/);
+ assert.match(bot,/reverseInputSince/);
+ assert.match(bot,/2600/);
+});
+test('held controls release from window when pointer capture is lost or unavailable',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/addEventListener\('pointerup',up\)/);
+ assert.match(main,/addEventListener\('pointercancel',up\)/);
+ assert.match(main,/touchHeld\.reverse\?\.85:0/);
+ assert.match(main,/hold\('reverseBtn','reverse',true,false\)/);
+});
