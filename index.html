@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#171512" />
+  <meta name="description" content="Micro-drift — a miniature stunt racer on a giant desk." />
+  <title>MICRO-DRIFT — Desk Rally</title>
+  <link rel="stylesheet" href="./style.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23e84d32'/%3E%3Cpath d='M20 60h60l-8-22H32z' fill='%23f4e8cc'/%3E%3C/svg%3E" />
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }}
+  </script>
+</head>
+<body>
+  <div id="game">
+    <canvas id="world" aria-label="Micro-drift 3D game"></canvas>
+    <div class="vignette"></div>
+    <header class="topbar">
+      <a class="wordmark" href="./" aria-label="Micro-drift home"><span class="mark">M</span><span>MICRO<span class="muted">/</span>DRIFT</span></a>
+      <div class="run-info"><span class="live-dot"></span><span>DESK RALLY</span><span class="divider">/</span><span id="surface">WALNUT DESK</span></div>
+      <button id="soundBtn" class="icon-btn" aria-label="Toggle sound">♫</button>
+    </header>
+
+    <section id="menu" class="menu">
+      <div class="eyebrow"><span class="eyebrow-line"></span> POCKET-SIZED. FULL-THROTTLE.</div>
+      <h1>SMALL CAR.<br><em>BIG</em> WORLD.</h1>
+      <p class="intro">A tiny wind-up racer. A very ordinary desk.<br>Absolutely unreasonable driving.</p>
+      <button id="startBtn" class="start-btn"><span>START YOUR ENGINE</span><b>↗</b></button>
+      <div class="menu-foot"><span>01 — THE DESK CIRCUIT</span><span>BUILT FOR THE CURIOUS</span></div>
+    </section>
+
+    <section id="hud" class="hud hidden">
+      <div class="hud-left">
+        <div class="speed-card"><span class="hud-label">SPEED</span><div><strong id="speed">000</strong><small>KM/H</small></div></div>
+        <div class="gear-card"><span class="hud-label">GEAR</span><strong id="gear">1</strong></div>
+      </div>
+      <div class="hud-center"><div class="drift-tag" id="driftTag">DRIFTING</div><div class="boost-track"><div id="boostFill"></div></div><span class="hud-label">WIND-UP CHARGE</span></div>
+      <button id="pauseBtn" class="pause-btn">Ⅱ</button>
+      <div class="touch-controls">
+        <div class="steer-controls"><button data-control="left" aria-label="Steer left">‹</button><button data-control="right" aria-label="Steer right">›</button></div>
+        <div class="drive-controls"><button data-control="drift" class="drift-control">DRIFT</button><button data-control="boost" class="boost-control">BOOST</button><button data-control="gas" class="gas-control">▲</button></div>
+      </div>
+    </section>
+
+    <section id="pausePanel" class="pause-panel hidden">
+      <div class="eyebrow">TAKE A BREATHER</div><h2>ON THE<br><em>DESK.</em></h2>
+      <button id="resumeBtn" class="start-btn"><span>BACK TO THE RACE</span><b>↗</b></button>
+      <button id="restartBtn" class="text-btn">RESTART CIRCUIT ↻</button>
+    </section>
+
+    <div class="bottom-note"><span>DESIGNED AT 1:12 SCALE</span><span>USE HEADPHONES FOR THE LITTLE DETAILS ↗</span></div>
+    <div id="toast" class="toast"></div>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
