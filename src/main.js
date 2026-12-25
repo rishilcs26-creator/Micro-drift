@@ -4,7 +4,7 @@ import { MacroDriftEngine } from './engine.js?v=garage-collision-35';
 import { createRivalPilot } from './rivalAI.js?v=rival-2';
 import { createSimBot } from './simBot.js?v=simbot-22';
 import { pedalThrottle } from './inputControls.js?v=analog-throttle-1';
-import { ApexModSystem } from './apexModSystem.js?v=garage-mod-36';
+import { ApexModSystem } from './apexModSystem.js?v=garage-mod-37';
 import { MAPS, buildTrackGeometry, isOnTrack } from './maps.js?v=maps-3';
 
 const $ = id => document.getElementById(id);
@@ -13,7 +13,7 @@ const canvas = $('world');
 const state = { started:false, steer:0, throttle:0, drift:false, handbrake:false, boostRequested:false, boostActive:false, brake:false, reverse:false, speed:0, yaw:0, rpm:1050, gear:1, charge:0, collisionCount:0, impactSpeed:0, sound:true, lap:1, checkpoint:0, raceTime:0, finished:false };
 let scene, camera, renderer, car, wheels=[], windupKey, clock, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode='tilt', steeringPointer=null;
 const modSystem=new ApexModSystem('timeAttack');
-let activeBuild=modSystem.defaultBuild(),modResult=modSystem.validateAndOptimise(activeBuild);
+let activeBuild=modSystem.defaultBuild(),modResult=modSystem.validateAndOptimise(activeBuild);\nengine=new MacroDriftEngine(modSystem.getEngineConfig(modResult));
 let raceCountdown=0,raceGoTimer=0,routeProgressIndex=0;
 let activeMapId='desk', START_POS=new THREE.Vector3(), routeCheckpoints=[], TRACK_COLLIDERS={segments:[],circles:[]}, startYaw=-Math.PI/2;
 const rivalDrivers=[];
@@ -127,7 +127,7 @@ function makeCar(vehicleId=selectedVehicleId) {
     const flareMat=paint;
     for(const x of [-.69,.69])for(const z of [-.66,.66]){
       const flare=metalMesh(bodywork,new THREE.BoxGeometry(.12,.42,.5),flareMat,x,.54,z);
-      flare.position.x=x*archScale;
+      flare.position.x=x;
     }
   }
   if(fit.frontAero==='splitter'||fit.frontAero==='fmic'){
