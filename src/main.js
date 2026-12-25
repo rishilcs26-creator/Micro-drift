@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { MacroDriftEngine } from './engine.js?v=garage-collision-35';
 import { createRivalPilot } from './rivalAI.js?v=rival-2';
 import { createSimBot } from './simBot.js?v=simbot-23';
-import { gestureDriveInput, gestureSteerInput, composeGestureControls } from './inputControls.js?v=gesture-drive-3';
+import { gestureDriveInput, gestureSteerInput, composeGestureControls } from './inputControls.js?v=gesture-drive-4';
 import { ApexModSystem } from './apexModSystem.js?v=garage-mod-39';
 import { MAPS, buildTrackGeometry, isOnTrack } from './maps.js?v=maps-3';
 import { DynamicChaseCamera } from './dynamicChaseCamera.js?v=chase-1';
@@ -804,7 +804,7 @@ function bind(){
   $('settingsSteeringBtn').addEventListener('click',()=>{$('steeringModeBtn').click();syncSettingsControls();});
   const sensitivity=$('steeringSensitivity'),sensitivityValue=$('steeringSensitivityValue');
   const syncSensitivity=()=>{if(sensitivity)sensitivity.value=String(steeringSensitivity);if(sensitivityValue)sensitivityValue.textContent=Math.round(steeringSensitivity*100)+'%';};
-  sensitivity?.addEventListener('input',()=>{steeringSensitivity=THREE.MathUtils.clamp(Number(sensitivity.value)||.58,.35,1);syncSensitivity();});syncSensitivity();
+  sensitivity?.addEventListener('input',()=>{steeringSensitivity=THREE.MathUtils.clamp(Number(sensitivity.value)||.78,.35,1);syncSensitivity();});syncSensitivity();
   $('menuBtn').addEventListener('click',()=>{menuReturnToRace=state.started;state.started=false;clearHeldControls();$('hud').classList.add('hidden');$('pausePanel').classList.add('hidden');$('menu').classList.remove('hidden');$('garageStudio').classList.add('hidden');$('welcomePanel').classList.add('hidden');$('mapSelectionPanel').classList.remove('hidden');$('menuResumeBtn').classList.toggle('hidden',!menuReturnToRace);showMenuTab('maps');});
   $('menuResumeBtn').addEventListener('click',()=>{if(!menuReturnToRace)return;$('menu').classList.add('hidden');$('hud').classList.remove('hidden');$('pausePanel').classList.add('hidden');state.started=true;menuReturnToRace=false;});
 
