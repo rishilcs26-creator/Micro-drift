@@ -286,20 +286,26 @@ test('surface friction selection is deterministic at 30 and 60 fps',()=>{
 });
 
 
-test('SimBot module is isolated, integrated, and exposes its QA diagnostics',async()=>{
-  const [bot,main]=await Promise.all([
+test('SimBot exposes the 20-check QA contract, regression history and flight recorder',async()=>{
+  const [bot,main,expectations]=await Promise.all([
     readFile(new URL('../src/simBot.js',import.meta.url),'utf8'),
-    readFile(new URL('../src/main.js',import.meta.url),'utf8')
+    readFile(new URL('../src/main.js',import.meta.url),'utf8'),
+    import('../src/qaExpectations.js')
   ]);
+  assert.equal(Object.keys(expectations.GAME_EXPECTATIONS).length,6);
   assert.match(bot,/export function createSimBot/);
-  for(const phase of ['domAndHud','throttleAccel','brakeDownshift','steerPolarity','driftAndBoost','chaosAndBounds','autoLap','gpuAndPerf'])assert.ok(bot.includes(phase));
-  assert.match(bot,/beforeStep\(dt\)/);
-  assert.match(bot,/afterStep\(sim\)/);
+  assert.doesNotMatch(bot,/from ['"]three['"]/);
+  for(const key of ['phys_engineExists','phys_wheelRadius','phys_booleanThrottle','phys_speedGears','phys_braking','phys_steerNoDrift','phys_driftEnergy','phys_fps','phys_nanFuzz','phys_surfaceGrip','phys_suspension','phys_speedCap','ui_requiredIds','ui_hitbox','ui_noJoystick','ctrl_finiteInputs','race_state','vis_shadowFrustum','vis_wheelRig','vis_cameraAhead','vis_hudSync','perf_budget']) {
+    assert.ok(bot.includes(key), 'missing QA contract '+key);
+  }
+  assert.match(bot,/LIMIT=90/);
+  assert.match(bot,/localStorage/);
   assert.match(bot,/buildVibeCodingPrompt/);
   assert.match(bot,/__qaReport/);
-  assert.match(main,/import \{ createSimBot \} from '\.\/simBot\.js/);
-  assert.match(main,/simBot\.mountUi\(\)/);
+  assert.match(main,/import \{ createSimBot \} from '\.\/simBot\.js\?v=simbot-2'/);
+  assert.match(main,/getScene:\(\)=>scene/);
+  assert.match(main,/getCamera:\(\)=>camera/);
+  assert.match(main,/getWheels:\(\)=>wheels/);
   assert.match(main,/simBot\.beforeStep\(dt\)/);
   assert.match(main,/simBot\.afterStep\(sim\)/);
-  assert.match(main,/minX:-20,maxX:20,minZ:-20,maxZ:20/);
 });
