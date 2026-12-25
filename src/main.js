@@ -6,12 +6,14 @@ import { createSimBot } from './simBot.js?v=simbot-22';
 import { pedalThrottle } from './inputControls.js?v=analog-throttle-1';
 import { ApexModSystem } from './apexModSystem.js?v=garage-mod-39';
 import { MAPS, buildTrackGeometry, isOnTrack } from './maps.js?v=maps-3';
+import { DynamicChaseCamera } from './dynamicChaseCamera.js?v=chase-1';
+import { CockpitPOVCamera } from './cockpitPOVCamera.js?v=cockpit-1';
 
 const $ = id => document.getElementById(id);
 const capturePointer=(element,pointerId)=>{try{if(element?.isConnected&&element.setPointerCapture)element.setPointerCapture(pointerId);return true;}catch{return false;}};
 const canvas = $('world');
 const state = { started:false, steer:0, throttle:0, drift:false, handbrake:false, boostRequested:false, boostActive:false, brake:false, reverse:false, speed:0, yaw:0, rpm:1050, gear:1, charge:0, collisionCount:0, impactSpeed:0, sound:true, lap:1, checkpoint:0, raceTime:0, finished:false };
-let scene, camera, renderer, car, wheels=[], windupKey, clock, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode='tilt', steeringPointer=null;
+let scene, camera, renderer, car, wheels=[], windupKey, clock, chaseDirector, cockpitDirector, latestSim=null, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode='tilt', steeringPointer=null;
 const modSystem=new ApexModSystem('timeAttack');
 let activeBuild=modSystem.defaultBuild(),modResult=modSystem.validateAndOptimise(activeBuild);
 engine=new MacroDriftEngine(modSystem.getEngineConfig(modResult));
@@ -509,7 +511,7 @@ function buildWorld() {
   }
   if(activeMapId==='domino'||activeMapId==='scholar')buildDominoChain();
   car=makeCar(selectedVehicleId);car.position.set(START_POS.x,.08,START_POS.z);car.rotation.y=startYaw;scene.add(car);
-  camera.position.set(START_POS.x,5.4,START_POS.z+10.5);camera.lookAt(START_POS.x,.55,START_POS.z+5.5);
+  camera.position.set(START_POS.x,5.4,START_POS.z+10.5);camera.lookAt(START_POS.x,.55,START_POS.z+5.5);chaseDirector=new DynamicChaseCamera(camera);cockpitDirector=new CockpitPOVCamera(camera);
   flushBoxBatches();
   const rivalCar=createRivalCar();scene.add(rivalCar);
   const rivalEngine=new MacroDriftEngine();rivalEngine.reset({x:START_POS.x+1.05,z:START_POS.z,yaw:startYaw});
@@ -689,9 +691,9 @@ function showMenuTab(tab){
 let garageView='hero';
 let raceCameraMode='chase';
 function setRaceCameraMode(mode){
-  if(!['chase','trackside','hood','aerial'].includes(mode))return;
+  if(!['chase','cockpit'].includes(mode))return;
   raceCameraMode=mode;
-  const labels={chase:'F1 · 3RD-PERSON CHASE',trackside:'F2 · LOW TRACKSIDE',hood:'F3 · HOOD / FIRST-PERSON',aerial:'F4 · AERIAL ISOMETRIC'};
+  const labels={chase:'F1 · DYNAMIC THIRD-PERSON CHASE',cockpit:'F2 · COCKPIT FIRST-PERSON'};
   const label=$('raceCameraLabel');if(label)label.textContent=labels[mode];
   document.querySelectorAll('[data-race-camera]').forEach(button=>{const active=button.dataset.raceCamera===mode;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});
 }
@@ -852,7 +854,7 @@ function bind(){
   addEventListener('keydown',e=>{
     const k=e.key.toLowerCase();
     if(k==='escape'&&!state.finished){if(state.started)togglePause();else if(!$('menu').classList.contains('hidden'))return;else resume();return;}
-    if(k==='f1'||k==='f2'||k==='f3'||k==='f4'){e.preventDefault();setRaceCameraMode(({f1:'chase',f2:'trackside',f3:'hood',f4:'aerial'})[k]);return;}
+    if(k==='f1'||k==='f2'){e.preventDefault();setRaceCameraMode(k==='f1'?'chase':'cockpit');return;}
     if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();
     keys.add(k);syncInputs();
   });
@@ -933,6 +935,7 @@ function frame(){
       surface:surfaceAt(engine.x,engine.z)
     },{minX:-70,maxX:70,minZ:-70,maxZ:70,colliders:TRACK_COLLIDERS});
 
+    latestSim=sim;
     // The engine model is the single source of truth for every vehicle variable.
     state.speed=sim.speed;
     state.yaw=sim.yaw;
@@ -971,59 +974,7 @@ function frame(){
     simBot.afterStep(sim);
     }
   }
-  // Full-scale chase perspective: keep the car visually substantial and the road readable.
-  // The miniature props remain environmental scale cues, not the driver's camera scale.
-  if(!$('garageStudio').classList.contains('hidden')){
-    const viewOffsets={
-      hero:new THREE.Vector3(-3.6,2.2,3.9),
-      rear:new THREE.Vector3(3.4,1.8,-3.8),
-      engine:new THREE.Vector3(-.15,1.45,2.25),
-      dyno:new THREE.Vector3(0,4.8,1.2),
-      top:new THREE.Vector3(0,7.5,.01)
-    };
-    const offset=viewOffsets[garageView]||viewOffsets.hero;
-    const desired=car.position.clone().add(offset);
-    camera.position.lerp(desired,1-Math.pow(.001,dt));
-    camera.lookAt(car.position.x,.48,car.position.z);
-    if(camera.fov!==48){camera.fov=48;camera.updateProjectionMatrix();}
-    syncGarageStats();
-  }else{
-  const speedRatio=THREE.MathUtils.clamp(Math.abs(state.speed)/18.5,0,1);
-  const forward=new THREE.Vector3(Math.sin(state.yaw),0,Math.cos(state.yaw));
-  const right=new THREE.Vector3(forward.z,0,-forward.x);
-  let desired,target,targetFov;
-  if(raceCameraMode==='hood'){
-    // Bonnet-mounted first-person camera: the hood edge stays in frame and the road fills the view.
-    desired=car.position.clone().add(forward.clone().multiplyScalar(1.02)).add(new THREE.Vector3(0,.92,0));
-    target=car.position.clone().add(forward.clone().multiplyScalar(15)).add(new THREE.Vector3(0,.52,0));
-    targetFov=76;
-  }else if(raceCameraMode==='trackside'){
-    // Low front three-quarter action angle, following the player without touching vehicle input.
-    desired=car.position.clone().add(right.clone().multiplyScalar(-4.7)).add(forward.clone().multiplyScalar(-3.0)).add(new THREE.Vector3(0,1.18,0));
-    target=car.position.clone().add(forward.clone().multiplyScalar(1.4)).add(new THREE.Vector3(0,.62,0));
-    targetFov=72;
-  }else if(raceCameraMode==='aerial'){
-    // High oblique tactical view: track context and nearby traffic remain visible.
-    desired=car.position.clone().add(right.clone().multiplyScalar(-1.8)).add(forward.clone().multiplyScalar(-8.5)).add(new THREE.Vector3(0,15.5,0));
-    target=car.position.clone().add(forward.clone().multiplyScalar(2.2));
-    targetFov=58;
-  }else{
-    // F1 preserves the established, deliberately distant third-person chase framing.
-    const chaseDistance=THREE.MathUtils.lerp(10.5,12.2,speedRatio);
-    const chaseHeight=THREE.MathUtils.lerp(5.4,6.1,speedRatio);
-    const offset=new THREE.Vector3(0,chaseHeight,-chaseDistance).applyAxisAngle(new THREE.Vector3(0,1,0),state.yaw);
-    desired=car.position.clone().add(offset);
-    desired.x+=Math.sin(state.raceTime*73)*impactShake;
-    desired.y+=Math.cos(state.raceTime*61)*impactShake*.55;
-    const lookAhead=THREE.MathUtils.lerp(5.5,7.2,speedRatio);
-    target=car.position.clone().add(forward.clone().multiplyScalar(lookAhead)).add(new THREE.Vector3(0,.58,0));
-    targetFov=THREE.MathUtils.lerp(68,74,speedRatio);
-  }
-  camera.position.lerp(desired,1-Math.pow(.001,dt));
-  camera.lookAt(target);
-  if(Math.abs(camera.fov-targetFov)>.08){camera.fov=THREE.MathUtils.damp(camera.fov,targetFov,3.2,dt);camera.updateProjectionMatrix();}
-  if(windupKey)windupKey.rotation.z+=state.boostActive?dt*9:dt*1.2;
-  }
+  if(!$('garageStudio').classList.contains('hidden')){const offsets={hero:new THREE.Vector3(-3.6,2.2,3.9),rear:new THREE.Vector3(3.4,1.8,-3.8),engine:new THREE.Vector3(-.15,1.45,2.25),dyno:new THREE.Vector3(0,4.8,1.2),top:new THREE.Vector3(0,7.5,.01)};camera.position.lerp(car.position.clone().add(offsets[garageView]||offsets.hero),1-Math.pow(.001,dt));camera.lookAt(car.position.x,.48,car.position.z);if(camera.fov!==48){camera.fov=48;camera.updateProjectionMatrix()}syncGarageStats()}else{const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,state.yaw,0));const velocity=new THREE.Vector3(Math.sin(state.yaw)*state.speed,latestSim?.verticalVelocity||0,Math.cos(state.yaw)*state.speed);const cs={position:car.position,quaternion:q,velocity,speed:Math.abs(state.speed),steerInput:state.steer,accelInput:state.brake?-1:state.throttle,slipAngle:latestSim?.slipAngle||0,isAirborne:!!latestSim?.airborne,boostActive:state.boostActive,surfaceType:surfaceAt(engine.x,engine.z),rpmRatio:THREE.MathUtils.clamp(state.rpm/8000,0,1),lookSide:0,lookBack:false,obstacles:[]};if(raceCameraMode==='cockpit')cockpitDirector.update(dt,cs);else chaseDirector.update(dt,cs);if(windupKey)windupKey.rotation.z+=state.boostActive?dt*9:dt*1.2}
   renderer.render(scene,camera);
 }
 async function init(){
