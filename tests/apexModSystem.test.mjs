@@ -168,3 +168,18 @@ test('settings controls update the existing sound and steering preferences',asyn
  assert.ok(main.includes("$('settingsSteeringBtn').addEventListener"));
  assert.match(main,/function syncSettingsControls\(\)/);
 });
+
+test('Apex Garage has a dedicated full-screen workshop with grouped tuning and independent menu entry',async()=>{
+ const [html,main,css]=await Promise.all([
+  readFile(new URL('../index.html',import.meta.url),'utf8'),
+  readFile(new URL('../src/main.js',import.meta.url),'utf8'),
+  readFile(new URL('../style.css',import.meta.url),'utf8')
+ ]);
+ assert.match(html,/id="garageStudio" class="garage-studio hidden"/);
+ for(const tab of ['paint','body','stance','engine'])assert.ok(html.includes('data-tune-tab="'+tab+'"'));
+ for(const id of ['garageTuningPanel','garageSpecCard','garageBackBtn','garageStartBtn','garageCollapseBtn','garageExpandBtn'])assert.ok(html.includes('id="'+id+'"')||html.includes('class="'+id+'"'));
+ for(const id of ['mod-engine','mod-frontAero','mod-rearWing','mod-finish','mod-wheelDiam'])assert.ok(html.includes('id="'+id+'"'));
+ assert.match(main,/function openGarageStudio\(\)/);assert.match(main,/function closeGarageStudio\(\)/);
+ assert.match(css,/\.garage-studio\{position:fixed;inset:0/);
+ assert.match(css,/\.garage-tuning\.collapsed/);
+});
