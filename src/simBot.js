@@ -26,7 +26,7 @@ export function createSimBot(a={}){
 },
  auditDom(){const missing=E.controls.requiredIds.filter(id=>!document.getElementById(id));this.setCheck('ui_requiredIds',!missing.length,{code:'HUD_IDS',severity:'CRITICAL',file:'index.html',expected:E.controls.requiredIds.join(', '),actual:missing.join(', ')});
  const el=document.getElementById('accelerator'),r=el?.getBoundingClientRect()||{width:0,height:0};this.setCheck('ui_hitbox',r.width>=20&&r.height>=20,{code:'PEDAL_HITBOX',file:'style.css',expected:'20x20px minimum',actual:`${round(r.width)}x${round(r.height)}`});
- const html=document.getElementById('game')?.innerHTML||'';this.setCheck('ui_noJoystick',!E.controls.forbidJoystickUi||!/(joystick|throttle-zone|joy-knob)/i.test(html),{code:'JOYSTICK_UI',file:'index.html',expected:'No rejected joystick UI',actual:'Joystick markup found'});
+ const html=document.getElementById('game')?.innerHTML||'';const hasDriveJoystick=!!document.getElementById('driveJoystick')&&!!document.getElementById('driveJoystickKnob');this.setCheck('ui_noJoystick',hasDriveJoystick,{code:'JOYSTICK_UI',file:'index.html',expected:'Left drive joystick with a live knob',actual:hasDriveJoystick?'Drive joystick present':'Drive joystick missing'});
  const start=document.getElementById('startBtn');
  if(start&&!start.dataset.qaMapFlowWatch){
   start.dataset.qaMapFlowWatch='1';

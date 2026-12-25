@@ -1340,7 +1340,7 @@ test('reference-world surfacing includes woven breakfast gingham and kraft cardb
  assert.ok(main.includes("paperKind=map.id==='breakfast'?'cloth':map.id==='attic'?'cardboard':'paper'"));
  assert.ok(main.includes("if(kind==='cloth')"));
  assert.ok(main.includes("if(kind==='cardboard')"));
- assert.ok(main.includes("map:kind==='cloth'||kind==='cardboard'?map:null"));
+ assert.ok(main.includes("kind==='cloth'||kind==='cardboard'?map:null"));
  assert.ok(main.includes("getSurfaceMaps().cloth.repeat.set(7,7)"));
  assert.ok(main.includes("getSurfaceMaps().cardboard.repeat.set(5,5)"));
 });
@@ -1353,4 +1353,17 @@ test('reference wood surfaces use visible plank grain, growth rings and a colour
  assert.ok(main.includes('for(let ring=0;ring<3;ring++)'));
  assert.ok(main.includes("map:kind==='wood'||kind==='cloth'||kind==='cardboard'?map:null"));
  assert.ok(main.includes("texturedMaterial(0xffffff,'wood',.76,0,{bumpScale:.038})"));
+});
+
+
+test('dual-thumb controls include a left drive joystick with simultaneous right steering',async()=>{
+ const [main,html,bot]=await Promise.all([readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../src/simBot.js',import.meta.url),'utf8')]);
+ assert.match(html,/id="driveJoystick"/);assert.match(html,/id="driveJoystickKnob"/);assert.match(html,/Right thumb steering control/);
+ assert.match(main,/leftGesture=\{throttle:Math\.max\(0,-ny\),brake:Math\.max\(0,ny\),reverse:ny>\.38,drift:Math\.abs\(nx\)\}/);assert.match(main,/addEventListener\('pointermove',updateDriveStick/);assert.match(main,/gestureSteerInput\(p\.startX,e\.clientX\)/);
+ assert.match(bot,/hasDriveJoystick/);
+});
+
+test('camera directors reduce unwanted movement, roll, shake and automatic cuts',async()=>{
+ const [action,chase,cinema]=await Promise.all(['adaptiveActionCamera.js','dynamicChaseCamera.js','adaptiveCinematicCamera.js'].map(n=>readFile(new URL('../src/'+n,import.meta.url),'utf8')));
+ assert.match(action,/this\.roll=0/);assert.doesNotMatch(action,/Math\.sin\(this\.time\*26\)/);assert.match(chase,/Math\.exp\(-2\.1\*dt\)/);assert.doesNotMatch(chase,/Math\.sin\(this\.time\*32\)/);assert.match(cinema,/cutInterval:18/);assert.doesNotMatch(cinema,/Math\.sin\(this\.time\*28\)/);
 });

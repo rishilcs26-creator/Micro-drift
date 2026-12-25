@@ -12,9 +12,9 @@ export function composeGestureControls({leftGesture={throttle:0,brake:0,reverse:
   if(launchControl)throttle=Math.max(throttle,.72);
   const reverse=manualGear===-1||reverseByDrag||reverseByKey;
   return {throttle,brake,reverse,neutral:!reverse&&manualGear===0&&!autoSequential,
-    handbrake:Boolean(handbrakeHeld||keys.has(' ')||rightGesture.drift>.12),
+    handbrake:Boolean(handbrakeHeld||keys.has(' ')||rightGesture.drift>.12||Number(leftGesture.drift)>.12),
     boostRequested:Boolean(boostHeld||keys.has('f')),
-    clutchKick:Boolean(keys.has(' ')||rightGesture.drift>.28)};
+    clutchKick:Boolean(keys.has(' ')||rightGesture.drift>.28||Number(leftGesture.drift)>.42)};
 }
 
 export function gestureDriveInput(startY,clientY,travel=34){
