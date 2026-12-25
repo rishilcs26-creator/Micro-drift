@@ -2,6 +2,21 @@ const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 
 // One continuous left-zone gesture: upward = throttle, downward = brake;
 // a deliberate deeper downward pull changes that same input into reverse.
+export function composeGestureControls({leftGesture={throttle:0,brake:0,reverse:false},rightGesture={steer:0,drift:0},keys=new Set(),handbrakeHeld=false,launchControl=false,manualGear=1,autoSequential=true,boostHeld=false}={}) {
+  const keyGas=keys.has('w')?1:0,keyBrake=keys.has('s')?1:0;
+  const reverseByDrag=Boolean(leftGesture.reverse),reverseByKey=keys.has('r');
+  let throttle=Math.max(Number(leftGesture.throttle)||0,keyGas);
+  let brake=Math.max(Number(leftGesture.brake)||0,keyBrake);
+  if(reverseByDrag||reverseByKey)brake=0;
+  if(reverseByKey)throttle=Math.max(throttle,.85);
+  if(launchControl)throttle=Math.max(throttle,.72);
+  const reverse=manualGear===-1||reverseByDrag||reverseByKey;
+  return {throttle,brake,reverse,neutral:!reverse&&manualGear===0&&!autoSequential,
+    handbrake:Boolean(handbrakeHeld||keys.has(' ')||rightGesture.drift>.12),
+    boostRequested:Boolean(boostHeld||keys.has('f')),
+    clutchKick:Boolean(keys.has(' ')||rightGesture.drift>.28)};
+}
+
 export function gestureDriveInput(startY,clientY,travel=70){
   const value=clamp((Number(startY)-Number(clientY))/Math.max(1,Number(travel)||70),-1,1);
   const reverse=value<=-.35;
