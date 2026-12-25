@@ -1040,8 +1040,8 @@ test('race HUD exposes live lap, timer, checkpoint and final-lap state without f
   const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
   const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
   for(const id of ['raceStageName','raceLap','raceTimer','raceCheckpoint','raceFinalLap'])assert.match(html,new RegExp('id="'+id+'"'));
-  assert.match(main,/raceLap\)\.textContent=Math\.min\(state\.lap,3\)\+' \/ 3'/);
-  assert.match(main,/raceTimer\)\.textContent=formatTime\(state\.raceTime\)/);
-  assert.match(main,/raceCheckpoint\)\.textContent=Math\.min\(state\.checkpoint,3\)\+' \/ 3'/);
-  assert.match(main,/finalLap\)\.classList\.toggle\('hidden',state\.lap!==3\|\|state\.finished\)/);
+  assert.ok(main.includes("lap.textContent=Math.min(state.lap,3)+' / 3'"));
+  assert.ok(main.includes('timer.textContent=formatTime(state.raceTime)'));
+  assert.ok(main.includes("checkpoint.textContent=Math.min(state.checkpoint,3)+' / 3'"));
+  assert.ok(main.includes("finalLap.classList.toggle('hidden',state.lap!==3||state.finished)"));
 });
