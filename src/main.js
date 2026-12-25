@@ -60,6 +60,7 @@ const VEHICLES=Object.freeze({
   jdm:{name:'90s JDM DRIFT COUPE',subtitle:'MIDNIGHT PURPLE / GOLD',body:0x30213e,accent:0xb48a43,roof:0x1b1a20,roughness:.42,metalness:.55,tire:0x0c0c0e,wheel:0xb18a43,style:'six-spoke'}
 });
 let selectedVehicleId='timeAttack';
+const savedVehicleBuilds=Object.fromEntries(Object.keys(VEHICLES).map(id=>[id,modSystem.defaultBuild(id)]));
 function metalMesh(parent,geometry,material,x,y,z,rx=0,ry=0,rz=0){
   const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.rotation.set(rx,ry,rz);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
 }
@@ -481,22 +482,44 @@ function renderModificationStudio(){
   const fixes=$('modAutoFix');
   if(fixes)fixes.textContent=result.autoFixed.length?('OPTIMISED · '+result.autoFixed.join(' · ')):'NO AUTOMATIC CHANGES REQUIRED';
 }
+function syncVehiclePhysics(){
+  const config=modSystem.getEngineConfig(modResult);
+  // Update the active powertrain in place: preserve velocity, RPM, gear,
+  // boost charge, collision state and race progress during a live car swap.
+  engine.config={...engine.config,...config};
+  engine.suspension.forEach(wheel=>{wheel.travel=Math.min(wheel.travel,engine.config.suspensionTravel*.84);});
+}
 function applyModificationBuild(){
   modResult=modSystem.validateAndOptimise(activeBuild,true);
-  activeBuild={...modResult.state};
-  engine=new MacroDriftEngine(modSystem.getEngineConfig(modResult));
+  activeBuild={...modResult.state};savedVehicleBuilds[selectedVehicleId]={...activeBuild};
+  syncVehiclePhysics();
   renderModificationStudio();
 }
+function replaceLiveVehicle(){
+  if(!scene||!car||car.parent!==scene)return;
+  const oldCar=car,position=oldCar.position.clone(),rotation=oldCar.rotation.clone();
+  const nextCar=makeCar(selectedVehicleId);nextCar.position.copy(position);nextCar.rotation.copy(rotation);
+  scene.remove(oldCar);
+  oldCar.traverse(object=>{if(object.geometry)object.geometry.dispose();if(object.material)for(const material of Array.isArray(object.material)?object.material:[object.material])material.dispose();});
+  car=nextCar;scene.add(car);
+}
 function selectVehicle(id){
-  if(!VEHICLES[id])return;
-  selectedVehicleId=id;modSystem.setCar(id);activeBuild=modSystem.defaultBuild(id);
-  modResult=modSystem.validateAndOptimise(activeBuild,true);
-  engine=new MacroDriftEngine(modSystem.getEngineConfig(modResult));
+  if(!VEHICLES[id]||id===selectedVehicleId)return;
+  savedVehicleBuilds[selectedVehicleId]={...activeBuild};
+  selectedVehicleId=id;modSystem.setCar(id);
+  activeBuild={...savedVehicleBuilds[id]};
+  modResult=modSystem.validateAndOptimise(activeBuild,true);activeBuild={...modResult.state};savedVehicleBuilds[id]={...activeBuild};
+  syncVehiclePhysics();
   document.querySelectorAll('[data-vehicle]').forEach(button=>{
     const selected=button.dataset.vehicle===id;button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));
   });
+  document.querySelectorAll('[data-live-car]').forEach(button=>{
+    const selected=button.dataset.liveCar===id;button.classList.toggle('active',selected);button.setAttribute('aria-pressed',String(selected));
+  });
   const spec=VEHICLES[id];$('selectedVehicleName').textContent=spec.name;$('selectedVehicleDescription').textContent=spec.subtitle;
+  replaceLiveVehicle();
   renderModificationStudio();
+  if(state.started)showToast('Loaded: '+spec.name);
 }
 function selectMap(id){
   if(!MAPS[id]||state.started)return;
@@ -559,6 +582,7 @@ function beep(freq=420){if(!state.sound)return;try{audioContext??=new(window.Aud
 function bind(){
   $('startBtn').addEventListener('click',showMapSelection);
   document.querySelectorAll('[data-vehicle]').forEach(button=>button.addEventListener('click',()=>selectVehicle(button.dataset.vehicle)));
+  document.querySelectorAll('[data-live-car]').forEach(button=>button.addEventListener('click',()=>selectVehicle(button.dataset.liveCar)));
   for(const key of ['wheelDiam','offset','rideHeight','frontCamber','rearCamber']){
     $('mod-'+key)?.addEventListener('input',event=>{activeBuild[key]=Number(event.target.value);applyModificationBuild();});
   }
