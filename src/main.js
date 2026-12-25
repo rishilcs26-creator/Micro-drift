@@ -737,7 +737,7 @@ function buildWorld() {
   const display=createGarageDisplayRig();garageDisplayRig=display.rig;garageTurntable=display.turntable;
   camera.position.set(START_POS.x,5.4,START_POS.z+10.5);camera.lookAt(START_POS.x,.55,START_POS.z+5.5);chaseDirector=new DynamicChaseCamera(camera);cockpitDirector=new CockpitPOVCamera(camera);cinematicDirector=new AdaptiveCinematicCamera(camera);actionDirector=new AdaptiveActionCamera(camera);
   flushBoxBatches();
-  cameraOccluders=[];scene.updateMatrixWorld(true);scene.traverse(object=>{if(!object.isMesh||!object.visible||!object.geometry)return;object.geometry.computeBoundingSphere?.();const sphere=object.geometry.boundingSphere;if(!sphere)return;const center=sphere.center.clone().applyMatrix4(object.matrixWorld);if(center.y>.22&&sphere.radius<38)let owner=object;let belongsToPlayerCar=false;while(owner){if(owner===car){belongsToPlayerCar=true;break;}owner=owner.parent;}if(!belongsToPlayerCar)cameraOccluders.push(object);});
+  cameraOccluders=[];scene.updateMatrixWorld(true);scene.traverse(object=>{if(!object.isMesh||!object.visible||!object.geometry)return;object.geometry.computeBoundingSphere?.();const sphere=object.geometry.boundingSphere;if(!sphere)return;const center=sphere.center.clone().applyMatrix4(object.matrixWorld);if(center.y>.22&&sphere.radius<38){let owner=object;let belongsToPlayerCar=false;while(owner){if(owner===car){belongsToPlayerCar=true;break;}owner=owner.parent;}if(!belongsToPlayerCar)cameraOccluders.push(object);}});
   const rivalCar=createRivalCar();scene.add(rivalCar);
   const rivalEngine=new MacroDriftEngine();rivalEngine.reset({x:START_POS.x+1.05,z:START_POS.z,yaw:startYaw});
   const rivalRoute=map.route.map(p=>({x:p[0],z:p[1]}));
