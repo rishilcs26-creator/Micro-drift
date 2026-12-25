@@ -29,7 +29,7 @@ export class MacroDriftEngine {
   reset({x=0,z=5.2,yaw=-Math.PI/2}={}) {
     this.x=finite(x); this.z=finite(z); this.yaw=finite(yaw);
     this.vx=0; this.vz=0; this.speed=0; this.rpm=this.config.idleRpm;
-    this.gear=1; this.throttle=0; this.brake=0; this.steer=0; this.reverse=false; this.neutral=false; this.gearOverride=null; this.autoSequential=true; this.launchControl=false; this.clutchKick=false; this._clutchKickWasHeld=false;
+    this.gear=1; this.throttle=0; this.brake=0; this.steer=0; this.reverse=false; this.neutral=false; this.gearOverride=null; this.autoSequential=true; this.launchControl=false; this.clutchKick=false; this._clutchKickWasHeld=false; this.clutchKickPulse=0;
     this.lateralSpeed=0; this.slipAngle=0; this.drifting=false;
     this.boostCharge=0; this.boostActive=false; this.engineLoad=0;
     this.wheelRpm=0; this.clutchSlip=1; this.shiftTimer=0; this.lastShift=0;
@@ -68,7 +68,7 @@ export class MacroDriftEngine {
     this.autoSequential=Boolean(autoSequential);
     this.launchControl=Boolean(launchControl);
     this.clutchKick=Boolean(clutchKick);
-    if(this.clutchKick&&!this._clutchKickWasHeld){this.rpm=Math.min(this.config.redlineRpm,this.rpm+1050);this.lastShift=1;}
+    if(this.clutchKick&&!this._clutchKickWasHeld){this.rpm=Math.min(this.config.redlineRpm,this.rpm+1050);this.lastShift=1;if(this.speed>2.5)this.clutchKickPulse=.18;}
     this._clutchKickWasHeld=this.clutchKick;
     this.boostRequested=Boolean(boost);
   }
@@ -85,6 +85,7 @@ export class MacroDriftEngine {
   }
 
   #integrate(dt,bounds) {
+    this.clutchKickPulse=Math.max(0,this.clutchKickPulse-dt);
     const c=this.config;
     const oldFx=Math.sin(this.yaw), oldFz=Math.cos(this.yaw);
     const oldRx=-Math.cos(this.yaw), oldRz=Math.sin(this.yaw);
@@ -126,7 +127,8 @@ export class MacroDriftEngine {
     const boostAllowed=this.boostRequested&&this.boostCharge>0;
     this.boostActive=boostAllowed&&this.brake<.1;
     const boostFactor=this.boostActive?c.boostTorqueMultiplier:1;
-    const wheelForce=torque*activeRatio*c.finalDrive*c.drivetrainEfficiency*boostFactor/c.wheelRadius;
+    const clutchKickFactor=this.clutchKickPulse>0?1.18:1;
+    const wheelForce=torque*activeRatio*c.finalDrive*c.drivetrainEfficiency*boostFactor*clutchKickFactor/c.wheelRadius;
     const driveDirection=this.reverse?-1:1;
     const driveForce=(this.neutral||this.launchControl?0:wheelForce*this.throttle*driveDirection*(1-this.damage*.1));
     const launchAssist=!this.neutral&&!this.launchControl&&this.throttle>0&&Math.abs(longitudinal)<2.2?2.2*this.throttle*driveDirection:0;

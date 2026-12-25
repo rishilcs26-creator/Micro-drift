@@ -103,6 +103,23 @@ test('rendered controls use dual-zone gestures instead of the old pedal-and-whee
   assert.match(css,/#hud\.gesture-driving \.drive-controls/);
   assert.doesNotMatch(main,/autoDrive|autopilot/);
 });
+test('moving clutch kick delivers one bounded torque pulse that decays',()=>{
+  const kicked=new MacroDriftEngine(),control=new MacroDriftEngine();
+  for(let i=0;i<150;i++){kicked.step(1/60,{throttle:1});control.step(1/60,{throttle:1});}
+  const before=kicked.snapshot().speed;
+  kicked.step(1/60,{throttle:1,clutchKick:true});
+  assert.ok(kicked.clutchKickPulse>0&&kicked.clutchKickPulse<=.18);
+  for(let i=0;i<12;i++){
+    kicked.step(1/60,{throttle:1,clutchKick:false});
+    control.step(1/60,{throttle:1});
+  }
+  assert.ok(kicked.snapshot().speed>before,'clutch kick should add a short torque response');
+  assert.equal(kicked.clutchKickPulse,0,'the torque pulse must decay instead of remaining latched');
+  const stopped=new MacroDriftEngine();
+  stopped.step(1/60,{throttle:1,clutchKick:true});
+  assert.equal(stopped.clutchKickPulse,0,'a stationary clutch tap must not trigger a moving-car torque pulse');
+});
+
 test('steering alone never triggers a drift',()=>{const e=new MacroDriftEngine();for(let i=0;i<300;i++)e.step(1/60,{throttle:1,steer:1});assert.equal(e.snapshot().drifting,false);});
 test('engine wheel radius matches the rendered toy-car tyres',()=>{
   const e=new MacroDriftEngine();
