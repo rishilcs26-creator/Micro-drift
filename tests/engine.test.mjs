@@ -1153,12 +1153,12 @@ test('all wheel spoke styles use instancing instead of one draw call per spoke',
 
 test('four-car wheel faces include a pivot-mounted centre cap, retaining ring and hub badge',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- assert.match(main,/new THREE\\.CylinderGeometry\\(\\.049,\\.049,\\.018,24\\),wheelMetal\\)/);
- assert.match(main,/hubCap\\.rotation\\.z=Math\\.PI\\/2/);
- assert.match(main,/hubCap\\.position\\.x=outerSide\\*\\.148/);
- assert.match(main,/new THREE\\.TorusGeometry\\(\\.048,\\.0035,6,32\\),wheelMetal\\)/);
- assert.match(main,/hubRetainingRing\\.name='hub-retaining-ring';wheel\\.add\\(hubRetainingRing\\)/);
- assert.match(main,/hubBadge\\.name='hub-centre-badge';wheel\\.add\\(hubBadge\\)/);
+ assert.ok(main.includes('new THREE.CylinderGeometry(.049,.049,.018,24),wheelMetal'));
+ assert.ok(main.includes('hubCap.rotation.z=Math.PI/2'));
+ assert.ok(main.includes('hubCap.position.x=outerSide*.148'));
+ assert.ok(main.includes('new THREE.TorusGeometry(.048,.0035,6,32),wheelMetal'));
+ assert.ok(main.includes("hubRetainingRing.name='hub-retaining-ring';wheel.add(hubRetainingRing)"));
+ assert.ok(main.includes("hubBadge.name='hub-centre-badge';wheel.add(hubBadge)"));
 });
 
 test('driving feedback includes RPM-linked synthesized engine audio and slip-triggered pooled tyre smoke',async()=>{

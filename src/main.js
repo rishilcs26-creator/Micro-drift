@@ -946,6 +946,7 @@ function syncGarageStats(){
 }
 function syncGarageDisplay(){
   if(!garageDisplayRig)return;
+  updateEngineAudio();
   const studioOpen=!$('garageStudio').classList.contains('hidden');
   const garageTabOpen=!$('menu').classList.contains('hidden')&&$('menu').querySelector('[data-menu-view="garage"]')?.classList.contains('active');
   garageDisplayRig.visible=studioOpen||garageTabOpen;
@@ -1323,7 +1324,6 @@ function frame(){
     if(sim.boostCharge<=0&&!sim.boostActive){state.boostRequested=false;$('boostBtn')?.classList.remove('engaged');}
     state.collisionCount=sim.collisionCount;
     state.impactSpeed=sim.impactSpeed;
-    updateEngineAudio();
     updateDriftSmoke(dt,sim);
     updateDominoChain(dt,sim.x,sim.z,sim.speed);
     skidMarkClock+=dt;
