@@ -209,7 +209,7 @@ export class MacroDriftEngine {
         const lineLength=Math.sqrt(lengthSq);
         const previousSide=(previousX-wall.x1)*(-sz)+(previousZ-wall.z1)*sx;
         const currentSide=(this.x-wall.x1)*(-sz)+(this.z-wall.z1)*sx;
-        if(previousSide*currentSide<0&&t>0&&t<1){
+        if(previousSide*currentSide<0&&Math.abs(previousSide)/lineLength>minDistance&&t>0&&t<1){
           const sideSign=Math.sign(previousSide)||1;
           const nx=(-sz/lineLength)*sideSign,nz=(sx/lineLength)*sideSign;
           const signedDistance=Math.abs(currentSide)/lineLength;
