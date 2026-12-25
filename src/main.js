@@ -118,25 +118,18 @@ function bind(){
   },true);
   const hold=(id,key)=>{
     const el=$(id);if(!el)return;
-    const down=e=>{
-      e.preventDefault();state[key]=true;el.classList.add('engaged');
-      if(e.pointerId!==undefined){try{el.setPointerCapture(e.pointerId);}catch{}}
-      updateHud();
-    };
-    const up=e=>{
-      if(e)e.preventDefault();state[key]=false;el.classList.remove('engaged');updateHud();
-    };
+    const down=e=>{e.preventDefault();state[key]=true;el.classList.add('engaged');updateHud();};
+    const up=e=>{if(e)e.preventDefault();state[key]=false;el.classList.remove('engaged');updateHud();};
+    // Listen to both input families: iOS Safari and embedded browsers can
+    // expose Pointer Events while touch delivery is still more dependable.
     el.addEventListener('pointerdown',down);
     window.addEventListener('pointerup',up);
     window.addEventListener('pointercancel',up);
-    // Fallback only for browsers without Pointer Events.
-    if(!('PointerEvent' in window)){
-      el.addEventListener('touchstart',down,{passive:false});
-      window.addEventListener('touchend',up,{passive:false});
-      window.addEventListener('touchcancel',up,{passive:false});
-      el.addEventListener('mousedown',down);
-      window.addEventListener('mouseup',up);
-    }
+    el.addEventListener('touchstart',down,{passive:false});
+    window.addEventListener('touchend',up,{passive:false});
+    window.addEventListener('touchcancel',up,{passive:false});
+    el.addEventListener('mousedown',down);
+    window.addEventListener('mouseup',up);
     window.addEventListener('blur',up);
   };
   hold('accelerator','throttle');hold('brakePedal','brake');hold('handbrakeBtn','handbrake');hold('boostBtn','boost');
