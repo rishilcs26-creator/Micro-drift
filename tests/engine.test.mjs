@@ -113,3 +113,12 @@ test('engine wheel radius matches the rendered toy-car tyres',()=>{
   const e=new MacroDriftEngine();
   assert.equal(e.config.wheelRadius,.28);
 });
+
+
+test('boost request remains separate from boost activation feedback',async()=>{
+  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+  assert.match(main,/boostRequested:false, boostActive:false/);
+  assert.match(main,/boost:state\\.boostRequested/);
+  assert.match(main,/state\\.boostActive=sim\\.boostActive/);
+  assert.doesNotMatch(main,/state\\.boost=sim\\.boostActive/);
+});
