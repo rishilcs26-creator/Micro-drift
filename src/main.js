@@ -441,6 +441,36 @@ function buildWorld() {
   addBox(scene,150,.9,150,wood,0,-.65,0);
   addBox(scene,112,.055,108,paper,0,-.16,0);
   for(const road of trackData.roads)addBox(scene,road.width,.055,road.length,track,road.x,-.06,road.z,0,road.yaw,0);
+  // Stage 4: miniature track surfacing. Raised edge rumble strips, broken
+  // centre dashes and inset reflector studs clarify the racing line at speed.
+  // These are visual-only static batches; they do not alter collision or grip.
+  const stripeMat=mat(map.id==='mechanic'?0xe6c34b:0xe8dfc7,.72,.08);
+  const edgeMat=mat(map.accent,.38,.36);
+  const reflectorMat=new THREE.MeshStandardMaterial({color:0xe4d6a6,roughness:.24,metalness:.42,emissive:0x44351b,emissiveIntensity:.16});
+  for(const road of trackData.roads){
+    const yaw=road.yaw||0,half=Math.max(.5,road.width*.5-.16);
+    const count=Math.max(0,Math.floor((road.length-1.2)/4.2));
+    for(let i=0;i<count;i++){
+      const along=-road.length*.5+1.1+i*4.2;
+      const x=road.x+Math.sin(yaw)*along,z=road.z+Math.cos(yaw)*along;
+      addBox(scene,.075,.012,1.65,stripeMat,x,-.025,z,0,yaw,0);
+      for(const side of [-1,1]){
+        const ex=x+Math.cos(yaw)*half*side,ez=z-Math.sin(yaw)*half*side;
+        addBox(scene,.11,.026,.58,edgeMat,ex,-.019,ez,0,yaw,0);
+      }
+    }
+    // Low-profile reflectors at regular intervals, placed beyond the tyre line.
+    const studs=Math.max(1,Math.floor(road.length/8));
+    for(let i=0;i<=studs;i++){
+      const along=-road.length*.5+i*(road.length/studs);
+      for(const side of [-1,1]){
+        const x=road.x+Math.sin(yaw)*along+Math.cos(yaw)*(road.width*.5-.08)*side;
+        const z=road.z+Math.cos(yaw)*along-Math.sin(yaw)*(road.width*.5-.08)*side;
+        const stud=new THREE.Mesh(new THREE.BoxGeometry(.16,.035,.22),reflectorMat);
+        stud.position.set(x,-.005,z);stud.rotation.y=yaw;scene.add(stud);
+      }
+    }
+  }
   for(const barrier of trackData.rails)addBox(scene,barrier.width,.22,barrier.length,rail,barrier.x,.055,barrier.z,0,barrier.yaw,0);
   // Material discs are both visible PBR surface patches and share the same
   // surfaceType tags consumed by the unified vehicle friction table.

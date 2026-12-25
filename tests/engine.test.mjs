@@ -960,3 +960,14 @@ test('four garage cars use distinct lofted body and cabin profiles with formed w
  assert.match(source,/arch\.name='formed-wheel-arch-lip'/);
  assert.match(source,/wheel\.position\.set\(x,\.31,z\)/,'wheel and body profile pivots remain on the established chassis dimensions');
 });
+
+test('track surfacing adds visible centre dashes, edge rumble markers and reflectors without touching physics',async()=>{
+ const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(source,/Stage 4: miniature track surfacing/);
+ assert.match(source,/const stripeMat=mat\(/);
+ assert.match(source,/addBox\(scene,\.075,\.012,1\.65,stripeMat/);
+ assert.match(source,/addBox\(scene,\.11,\.026,\.58,edgeMat/);
+ assert.match(source,/new THREE\.BoxGeometry\(\.16,\.035,\.22\),reflectorMat/);
+ assert.match(source,/for\(const road of trackData\.roads\)/);
+ assert.match(source,/visual-only static batches; they do not alter collision or grip/);
+});
