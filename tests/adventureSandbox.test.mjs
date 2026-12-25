@@ -1,23 +1,32 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+const engine=await readFile(new URL('../src/engine.js',import.meta.url),'utf8');
+const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
 const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
 const css=await readFile(new URL('../style.css',import.meta.url),'utf8');
-const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
-test('main entry remains the original multi-map Macro Drift race game',()=>{
- assert.match(html,/MACRO DRIFT — Desk Rally/);assert.match(html,/id="mapSelectionPanel"/);assert.match(html,/id="garageStudio"/);
+test('mobile driving uses independent left speed/gear and right steering/drift gesture zones',()=>{
+ assert.match(main,/gesturePointers=new Map/);assert.match(main,/leftGesture/);assert.match(main,/rightGesture/);
+ assert.match(main,/e\.clientX<innerWidth\*\.5\?'left':'right'/);
+ assert.match(main,/shiftGear\(swipeVel>0\?1:-1\)/);
+ assert.match(main,/THREE\.MathUtils\.clamp\(dx\/75,-1,1\)/);
+ assert.match(main,/THREE\.MathUtils\.clamp\(\(dy-18\)\/48,0,1\)/);
+ assert.match(main,/now-lastLeftTap<280/);assert.match(main,/state\.launchControl=true/);
+ assert.match(css,/#hud\.gesture-driving \.drive-controls/);
+});
+test('desktop keys match the gesture control scheme and four camera modes remain',()=>{
+ for(const key of ["keys.has('w')","keys.has('s')","keys.has('arrowleft')","keys.has('arrowright')","shiftGear(1)","shiftGear(-1)","k==='f'"])assert.ok(main.includes(key),key);
+ for(const mode of ['chase','cockpit','cinema','action'])assert.ok(html.includes('data-race-camera="'+mode+'"'));
+ assert.match(main,/k==='c'/);assert.match(main,/k==='1'\|\|k==='2'\|\|k==='3'\|\|k==='4'/);
+});
+test('gearbox supports auto and manual five-speed, neutral, reverse and launch clutch',()=>{
+ assert.match(engine,/gearOverride=null,autoSequential=true,neutral=false,launchControl=false,clutchKick=false/);
+ assert.match(engine,/this\.neutral\?0/);assert.match(engine,/this\.gearOverride!==null/);
+ assert.match(engine,/this\.autoSequential/);assert.match(engine,/this\.launchControl\?0/);
+ assert.match(main,/gearPositions=\[-1,0,1,2,3,4,5\]/);assert.match(main,/gearModeBtn/);
+});
+test('original worlds, four garage cars and original simulation are preserved',()=>{
  for(const map of ['desk','pencil','domino','watch','painter','vinyl','carpenter','scholar','mechanic','breakfast','attic'])assert.ok(html.includes('data-map="'+map+'"'));
  for(const car of ['timeAttack','outlaw','kei','jdm'])assert.ok(html.includes('data-vehicle="'+car+'"'));
- assert.match(html,/src="\.\/src\/main\.js/);assert.doesNotMatch(html,/ADVENTURE SANDBOX/);
-});
-test('sandbox-inspired telemetry is display-only and reads original race state',()=>{
- for(const id of ['macroTelemetry','macroRpm','macroGear','macroRpmFill','macroBoostValue','macroBoostFill','macroDriftCallout','macroDriftAngle','macroDriftSurface'])assert.ok(html.includes('id="'+id+'"'));
- assert.match(main,/state\.rpm/);assert.match(main,/state\.gear/);assert.match(main,/state\.charge/);assert.match(main,/latestSim\?\.slipAngle/);
- assert.match(main,/engine\.step\(dt,/);assert.match(main,/state\.steer,/);assert.match(css,/\.macro-telemetry/);assert.match(css,/\.macro-drift-callout\.visible/);
- assert.doesNotMatch(main,/autoDrive|autopilot|sandboxCar/);
-});
-test('original player controls and four camera modes remain available',()=>{
- for(const id of ['accelerator','brakePedal','reverseBtn','handbrakeBtn','boostBtn','recoverBtn','startRaceBtn'])assert.ok(html.includes('id="'+id+'"'));
- for(const mode of ['chase','cockpit','cinema','action'])assert.ok(html.includes('data-race-camera="'+mode+'"'));
- assert.match(main,/raceCountdown/);
+ assert.match(main,/engine\.step\(dt,/);assert.match(main,/state\.steer,/);assert.match(main,/function buildWorld/);
 });

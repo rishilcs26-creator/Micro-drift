@@ -29,7 +29,7 @@ export class MacroDriftEngine {
   reset({x=0,z=5.2,yaw=-Math.PI/2}={}) {
     this.x=finite(x); this.z=finite(z); this.yaw=finite(yaw);
     this.vx=0; this.vz=0; this.speed=0; this.rpm=this.config.idleRpm;
-    this.gear=1; this.throttle=0; this.brake=0; this.steer=0; this.reverse=false;
+    this.gear=1; this.throttle=0; this.brake=0; this.steer=0; this.reverse=false; this.neutral=false; this.gearOverride=null; this.autoSequential=true; this.launchControl=false; this.clutchKick=false; this._clutchKickWasHeld=false;
     this.lateralSpeed=0; this.slipAngle=0; this.drifting=false;
     this.boostCharge=0; this.boostActive=false; this.engineLoad=0;
     this.wheelRpm=0; this.clutchSlip=1; this.shiftTimer=0; this.lastShift=0;
@@ -56,13 +56,20 @@ export class MacroDriftEngine {
     return c.peakTorque*rise*taper;
   }
 
-  setInputs({throttle=0,brake=0,steer=0,handbrake=false,boost=false,reverse=false,surface='rubber'}={}) {
+  setInputs({throttle=0,brake=0,steer=0,handbrake=false,boost=false,reverse=false,surface='rubber',gearOverride=null,autoSequential=true,neutral=false,launchControl=false,clutchKick=false}={}) {
     this.surface=typeof surface==='string'&&this.config.surfaces[surface]!==undefined?surface:'rubber';
     this.throttle=clamp(finite(throttle),0,1);
     this.brake=clamp(finite(brake),0,1);
     this.steer=clamp(finite(steer),-1,1);
     this.handbrake=Boolean(handbrake);
     this.reverse=Boolean(reverse);
+    this.neutral=Boolean(neutral);
+    this.gearOverride=gearOverride===null?null:Math.round(clamp(finite(gearOverride,1),1,this.config.gearRatios.length));
+    this.autoSequential=Boolean(autoSequential);
+    this.launchControl=Boolean(launchControl);
+    this.clutchKick=Boolean(clutchKick);
+    if(this.clutchKick&&!this._clutchKickWasHeld){this.rpm=Math.min(this.config.redlineRpm,this.rpm+1050);this.lastShift=1;}
+    this._clutchKickWasHeld=this.clutchKick;
     this.boostRequested=Boolean(boost);
   }
 
@@ -95,16 +102,20 @@ export class MacroDriftEngine {
     let lateral=this.vx*rx+this.vz*rz;
     this.shiftTimer=Math.max(0,this.shiftTimer-dt);
     const wheelRpm=Math.abs(longitudinal)/c.wheelRadius*60/(2*Math.PI);
-    let ratio=c.gearRatios[this.gear-1]||c.gearRatios[0];
-    let coupledRpm=wheelRpm*ratio*c.finalDrive;
-    if(this.reverse){this.gear=1;this.lastShift=0;}
-    else if(longitudinal<.5&&this.gear>1){this.gear=1;this.shiftTimer=.1;this.lastShift=-1;}
-    else if(this.shiftTimer===0){
-      if(coupledRpm>c.upshiftRpm&&this.gear<c.gearRatios.length){this.gear++;this.shiftTimer=.18;this.lastShift=1;}
-      else if(coupledRpm<c.downshiftRpm&&this.gear>1){this.gear--;this.shiftTimer=.2;this.lastShift=-1;}
-      else this.lastShift=0;
+    if(this.reverse){this.gear=1;this.neutral=false;this.lastShift=0;}
+    else if(this.neutral){this.gear=1;this.lastShift=0;}
+    else if(this.gearOverride!==null){this.gear=this.gearOverride;}
+    const ratio=this.neutral?0:(c.gearRatios[this.gear-1]||c.gearRatios[0]);
+    const coupledRpm=wheelRpm*ratio*c.finalDrive;
+    if(!this.reverse&&!this.neutral&&this.gearOverride===null&&this.autoSequential){
+      if(longitudinal<.5&&this.gear>1){this.gear=1;this.shiftTimer=.1;this.lastShift=-1;}
+      else if(this.shiftTimer===0){
+        if(coupledRpm>c.upshiftRpm&&this.gear<c.gearRatios.length){this.gear++;this.shiftTimer=.18;this.lastShift=1;}
+        else if(coupledRpm<c.downshiftRpm&&this.gear>1){this.gear--;this.shiftTimer=.2;this.lastShift=-1;}
+        else this.lastShift=0;
+      }
     }
-    const activeRatio=c.gearRatios[this.gear-1];
+    const activeRatio=this.neutral?0:c.gearRatios[this.gear-1];
     this.clutchSlip=clamp(1-Math.abs(longitudinal)/5,0,1);
     const freeRevRpm=c.idleRpm+this.throttle*(this.reverse?1900:2600)*this.clutchSlip;
     const targetRpm=clamp(Math.max(c.idleRpm,coupledRpm,freeRevRpm),c.idleRpm,c.redlineRpm);
@@ -117,8 +128,8 @@ export class MacroDriftEngine {
     const boostFactor=this.boostActive?c.boostTorqueMultiplier:1;
     const wheelForce=torque*activeRatio*c.finalDrive*c.drivetrainEfficiency*boostFactor/c.wheelRadius;
     const driveDirection=this.reverse?-1:1;
-    const driveForce=wheelForce*this.throttle*driveDirection*(1-this.damage*.1);
-    const launchAssist=this.throttle>0&&Math.abs(longitudinal)<2.2?2.2*this.throttle*driveDirection:0;
+    const driveForce=(this.neutral||this.launchControl?0:wheelForce*this.throttle*driveDirection*(1-this.damage*.1));
+    const launchAssist=!this.neutral&&!this.launchControl&&this.throttle>0&&Math.abs(longitudinal)<2.2?2.2*this.throttle*driveDirection:0;
     const drag=c.aeroDrag*longitudinal*Math.abs(longitudinal);
     const rolling=longitudinal===0?0:Math.sign(longitudinal)*c.rollingResistance;
     const braking=Math.min(Math.abs(longitudinal)/Math.max(dt,.0001),c.brakeForce*this.brake);

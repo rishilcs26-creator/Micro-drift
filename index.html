@@ -94,7 +94,7 @@
   <div class="garage-bottom-left"><span>CAMERA:</span><button type="button" data-garage-view="hero">F1: HERO 3/4</button><button type="button" data-garage-view="rear">F2: REAR STANCE</button><button type="button" data-garage-view="engine">F3: ENGINE BAY</button><button type="button" data-garage-view="dyno">F4: DYNO</button><button type="button" data-garage-view="top">F5: TOP-DOWN</button></div>
   <div class="garage-bottom-right"><button type="button" id="garageBackBtn">↩ BACK TO MENU</button><button type="button" id="garageStartBtn">🔑 START RACE</button></div>
 </section>
-<section id="hud" class="hud hidden">
+<section id="hud" class="hud hidden gesture-driving">
 <div class="live-car-switcher" role="group" aria-label="Switch active car">
   <small>ACTIVE BUILD</small>
   <div class="live-car-options">
@@ -115,7 +115,7 @@
 <canvas id="trackMap" class="track-map" width="240" height="240" aria-label="Live track radar showing the course, player, rival and next checkpoint"></canvas><div class="speed"><small>SPEED</small><small id="raceStats">STAGE 01 · LAP 1/3 · 00:00.00</small><strong id="speed">000</strong><i>KM/H</i><small id="driveDebug">DRIVER CONTROL · MANUAL THROTTLE</small></div><div class="boost"><small>WIND-UP CHARGE</small><div><span id="boostFill"></span></div></div>
 <div id="macroTelemetry" class="macro-telemetry" aria-label="Live vehicle telemetry"><div class="macro-telemetry-head"><span>ENGINE</span><b><span id="macroRpm">1,050</span> RPM</b><span class="macro-gear"><small>GEAR</small><strong id="macroGear">1</strong></span></div><div class="macro-rpm-track"><span id="macroRpmFill"></span></div><div class="macro-boost-row"><span>WIND-UP BOOST</span><b id="macroBoostValue">0%</b></div><div class="macro-boost-track"><span id="macroBoostFill"></span></div></div>
 <div id="macroDriftCallout" class="macro-drift-callout" aria-live="polite"><b><span id="macroDriftAngle">0°</span> DRIFT</b><small id="macroDriftSurface">DRIFT ANGLE</small></div><button id="pauseBtn" class="pause">Ⅱ</button>
-<div class="motion-instructions"><span id="motionStatus">TILT STEERING READY</span><strong id="driveHint">DRIVER CONTROL</strong><small id="brakeHint">PEDALS · HANDBRAKE</small><button id="steeringModeBtn" class="mode-switch">TOUCH WHEEL</button></div>
+<div class="motion-instructions"><span id="motionStatus">DUAL-ZONE GESTURE CONTROLS</span><strong id="driveHint">LEFT · SPEED / GEARS | RIGHT · STEER / DRIFT</strong><small id="brakeHint">DRAG UP TO ACCELERATE · DOWN TO BRAKE / REVERSE</small><button id="steeringModeBtn" class="mode-switch">TILT / TOUCH OPTIONS</button></div><button id="gearModeBtn" class="gear-mode-btn active" aria-pressed="true">AUTO-SEQ</button>
 <div id="steeringWheel" class="steering-wheel" aria-label="Left thumb steering control"><span></span><i></i><small>STEER</small></div>
 <div class="drive-controls"><div class="pedal-stack"><button id="accelerator" class="pedal accelerator" aria-label="Accelerator"><b>＋</b><span>ACCEL</span></button><button id="brakePedal" class="pedal brake-pedal" aria-label="Brake"><b>－</b><span>BRAKE</span></button></div><button id="reverseBtn" class="reverse-control" aria-label="Reverse">REV</button><button id="handbrakeBtn" class="handbrake-control" aria-label="Handbrake">HANDBRAKE</button><button id="boostBtn" class="boost-control" aria-label="Boost">BOOST</button></div><button id="recoverBtn" class="recover-control" aria-label="Recover car">RECOVER</button></section>
 <div id="raceCountdown" class="race-countdown hidden" role="status" aria-live="assertive">3</div>
@@ -123,5 +123,5 @@
 <section id="finishPanel" class="pause-panel hidden"><p class="eyebrow">DESK CIRCUIT · STAGE 01</p><h2 id="finishTitle">STAGE COMPLETE</h2><p id="finishTime">TIME  00:00.00</p><button id="stageAgainBtn" class="primary">RACE AGAIN <span>↗</span></button></section>
 <div id="error" class="error hidden"></div>
 </main>
-<script type="module" src="./src/main.js?v=classic-hud-1"></script>
+<script type="module" src="./src/main.js?v=gesture-controls-1"></script>
 </body></html>
