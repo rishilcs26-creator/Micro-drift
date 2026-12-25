@@ -33,6 +33,8 @@ let START_POS=new THREE.Vector3(), routeCheckpoints=[], TRACK_COLLIDERS={segment
 const rivalDrivers=[];
 let dynamicDominoes=[];
 let skidMarkMesh=null,skidMarkIndex=0,skidMarkClock=0;
+let driftSparks=null,sparkClock=0;
+const sparkCapacity=36,sparkTransform=new THREE.Object3D();
 const skidMarkCapacity=600,skidMarkTransform=new THREE.Object3D();
 const mat = (color, roughness=.7, metalness=0) => new THREE.MeshStandardMaterial({color,roughness,metalness});
 // Lightweight procedural PBR maps: generated locally, no external downloads.
@@ -570,7 +572,7 @@ function buildWorld() {
   skidMarkMesh.name='player-tyre-skid-trails';skidMarkMesh.count=0;
   skidMarkMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   skidMarkMesh.frustumCulled=false;skidMarkMesh.renderOrder=2;scene.add(skidMarkMesh);
-  createDriftSmoke();
+  createDriftSmoke();createDriftSparks();
   addBox(scene,150,.9,150,wood,0,-.65,0);
   addBox(scene,112,.055,108,paper,0,-.16,0);
   for(const road of trackData.roads)addBox(scene,road.width,.055,road.length,track,road.x,-.06,road.z,0,road.yaw,0);
@@ -1017,6 +1019,41 @@ function updateEngineAudio(){
   if(state.started&&state.sound&&!drivingAudio.ctx)startEngineAudio();
   drivingAudio.update(engine.snapshot(),state.started);
 }
+function createDriftSparks(){
+  if(!scene)return;
+  const material=new THREE.MeshBasicMaterial({color:0xff8a32,transparent:true,opacity:.92,depthWrite:false,blending:THREE.AdditiveBlending});
+  const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),material,sparkCapacity);
+  mesh.name='pooled-drift-wheel-sparks';mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  const particles=Array.from({length:sparkCapacity},()=>({life:0,maxLife:.28,x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,length:.12}));
+  for(let i=0;i<sparkCapacity;i++){sparkTransform.scale.set(0,0,0);sparkTransform.updateMatrix();mesh.setMatrixAt(i,sparkTransform.matrix);}
+  mesh.instanceMatrix.needsUpdate=true;scene.add(mesh);driftSparks={mesh,particles,index:0};
+}
+function emitDriftSpark(sim,side,speed){
+  if(!driftSparks)return;
+  const p=driftSparks.particles[driftSparks.index++%sparkCapacity],c=Math.cos(sim.yaw),sn=Math.sin(sim.yaw);
+  p.x=sim.x+c*(side*.48)+sn*(-.72);p.y=.045;p.z=sim.z-sn*(side*.48)+c*(-.72);
+  p.vx=(Math.random()-.5)*1.8-sn*(.25+speed*.018);
+  p.vz=(Math.random()-.5)*1.8-c*(.25+speed*.018);
+  p.vy=.45+Math.random()*1.1;p.life=0;p.maxLife=.2+Math.random()*.2;p.yaw=sim.yaw+(Math.random()-.5)*.7;p.length=.08+Math.random()*.12;
+}
+function updateDriftSparks(dt,sim,active,slip,speed){
+  if(!driftSparks)return;
+  if(active&&speed>6&&slip>.3){
+    sparkClock+=dt;
+    while(sparkClock>=.085){sparkClock-=.085;emitDriftSpark(sim,-1,speed);emitDriftSpark(sim,1,speed);}
+  }else sparkClock=0;
+  driftSparks.particles.forEach((p,i)=>{
+    if(p.life<p.maxLife&&p.maxLife>0){
+      p.life+=dt;p.x+=p.vx*dt;p.y=Math.max(.018,p.y+p.vy*dt);p.z+=p.vz*dt;
+      p.vy-=4.8*dt;p.vx*=Math.exp(-1.1*dt);p.vz*=Math.exp(-1.1*dt);
+    }
+    const fade=p.life<p.maxLife?1-p.life/p.maxLife:0;
+    sparkTransform.position.set(p.x,p.y,p.z);sparkTransform.rotation.set(0,p.yaw,0);
+    sparkTransform.scale.set(fade>0?.018*fade:0,fade>0?.018*fade:0,fade>0?p.length*fade:0);
+    sparkTransform.updateMatrix();driftSparks.mesh.setMatrixAt(i,sparkTransform.matrix);
+  });
+  driftSparks.mesh.instanceMatrix.needsUpdate=true;
+}
 function createDriftSmoke(){
   if(!scene)return;
   const geometry=new THREE.BufferGeometry();
@@ -1060,6 +1097,7 @@ function updateDriftSmoke(dt,sim){
   });
   driftSmoke.geometry.attributes.position.needsUpdate=true;
   driftSmoke.geometry.attributes.color.needsUpdate=true;
+  updateDriftSparks(dt,sim,active,slip,speed);
 }
 let exhaustShiftPulse=0,lastExhaustGear=state.gear,exhaustFxClock=0;
 function playGearShiftPop(){

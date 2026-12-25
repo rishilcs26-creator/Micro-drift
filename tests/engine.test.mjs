@@ -1265,3 +1265,13 @@ test('clutch kick can initiate a player-controlled drift without a handbrake hol
  assert.ok(Math.abs(s.slipAngle)>.01,'the drift should produce measurable tyre slip');
  assert.ok(Number.isFinite(s.rpm)&&s.rpm<=e.config.redlineRpm);
 });
+
+
+test('drift sparks use a bounded single-draw instanced pool and emit only during hard player slides',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.ok(main.includes("mesh.name='pooled-drift-wheel-sparks'"));
+ assert.ok(main.includes('new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),material,sparkCapacity)'));
+ assert.ok(main.includes('if(active&&speed>6&&slip>.3)'));
+ assert.ok(main.includes('updateDriftSparks(dt,sim,active,slip,speed)'));
+ assert.ok(main.includes('createDriftSmoke();createDriftSparks()'));
+});
