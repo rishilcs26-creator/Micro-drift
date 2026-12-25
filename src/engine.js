@@ -29,7 +29,7 @@ export class MacroDriftEngine {
   reset({x=0,z=5.2,yaw=-Math.PI/2}={}) {
     this.x=finite(x); this.z=finite(z); this.yaw=finite(yaw);
     this.vx=0; this.vz=0; this.speed=0; this.rpm=this.config.idleRpm;
-    this.gear=1; this.throttle=0; this.brake=0; this.steer=0; this.reverse=false; this.reverse=false;
+    this.gear=1; this.throttle=0; this.brake=0; this.steer=0; this.reverse=false;
     this.lateralSpeed=0; this.slipAngle=0; this.drifting=false;
     this.boostCharge=0; this.boostActive=false; this.engineLoad=0;
     this.wheelRpm=0; this.clutchSlip=1; this.shiftTimer=0; this.lastShift=0;
