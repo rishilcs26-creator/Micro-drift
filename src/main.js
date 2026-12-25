@@ -119,6 +119,29 @@ function makeCar(vehicleId=selectedVehicleId) {
     for(let i=0;i<7;i++)addBox(engineBay,.06,.24,.08,carbon,-.36+i*.12,.56,1.12);
     metalMesh(exhausts,new THREE.CylinderGeometry(.09,.12,.5,12),titanium,.46,.38,-1.05,Math.PI/2,0,Math.PI/2);
   }
+  // Fitment and aero parts are generated from the validated garage build.
+  const fit=activeBuild||{};
+  const archScale=fit.bodyKit==='widebody'?1.085:fit.bodyKit==='overfender'?1.045:1;
+  bodywork.scale.x=archScale;
+  if(fit.bodyKit!=='stock'){
+    const flareMat=paint;
+    for(const x of [-.69,.69])for(const z of [-.66,.66]){
+      const flare=metalMesh(bodywork,new THREE.BoxGeometry(.12,.42,.5),flareMat,x,.54,z);
+      flare.position.x=x*archScale;
+    }
+  }
+  if(fit.frontAero==='splitter'||fit.frontAero==='fmic'){
+    addBox(aero,1.52,.055,.42,carbon,0,.25,1.13);
+    if(fit.frontAero==='fmic')addBox(engineBay,.82,.22,.12,mat(0x7d8587,.38,.82),0,.52,1.02);
+  }else if(fit.frontAero==='lip')addBox(aero,1.38,.045,.24,carbon,0,.27,1.08);
+  if(fit.rearWing==='ducktail')addBox(aero,1.12,.09,.2,carbon,0,.91,-1.06);
+  if(fit.rearWing==='street'||fit.rearWing==='gt'){
+    const wingWidth=fit.rearWing==='gt'?1.58:1.28;
+    addBox(aero,wingWidth,.07,.2,carbon,0,fit.rearWing==='gt'?1.16:1.02,-1.08);
+    for(const x of [-.48,.48])addBox(aero,.07,.34,.08,carbon,x,.84,-1.03);
+  }
+  const rideBaseline=modSystem.defaultBuild(vehicleId).rideHeight;
+  chassisRoot.position.y+=(rideBaseline-(fit.rideHeight??rideBaseline))*.003;
   // A shared wind-up brass key keeps the existing animation hook stable on every body.
   const keyRig=new THREE.Group();keyRig.name='windupKey';chassisRoot.add(keyRig);
   metalMesh(keyRig,new THREE.CylinderGeometry(.045,.045,.48,12),brass,0,.86,-1.05,Math.PI/2);
@@ -425,6 +448,7 @@ function renderModificationStudio(){
     select.value=activeBuild[category];
   }
   const result=modResult;
+  for(const key of ['wheelDiam','offset','rideHeight','frontCamber','rearCamber']){const control=$('mod-'+key),output=$( 'mod-'+key+'Value');if(control){control.value=activeBuild[key];if(output)output.textContent=activeBuild[key]+(key==='wheelDiam'?' in':key==='frontCamber'||key==='rearCamber'?'°':' mm');}}
   $('modPower').textContent=result.stats.powerIndex.toFixed(2);
   $('modGrip').textContent=result.stats.grip.toFixed(2);
   $('modMass').textContent=result.stats.massKg.toFixed(3)+' kg';
@@ -517,6 +541,9 @@ function beep(freq=420){if(!state.sound)return;try{audioContext??=new(window.Aud
 function bind(){
   $('startBtn').addEventListener('click',showMapSelection);
   document.querySelectorAll('[data-vehicle]').forEach(button=>button.addEventListener('click',()=>selectVehicle(button.dataset.vehicle)));
+  for(const key of ['wheelDiam','offset','rideHeight','frontCamber','rearCamber']){
+    $('mod-'+key)?.addEventListener('input',event=>{activeBuild[key]=Number(event.target.value);applyModificationBuild();});
+  }
   for(const category of ['engine','frontAero','rearWing','exhaust','tires','wheels','suspension','brakes','finish','rollCage']){
     $('mod-'+category)?.addEventListener('change',event=>{activeBuild[category]=event.target.value;applyModificationBuild();});
   }
