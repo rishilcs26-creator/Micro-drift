@@ -14,10 +14,12 @@ test('mobile driving uses independent left speed/gear and right steering/drift g
  assert.match(main,/now-lastLeftTap<280/);assert.match(main,/state\.launchControl=true/);
  assert.match(css,/#hud\.gesture-driving \.drive-controls/);
 });
-test('desktop keys match the gesture control scheme and four camera modes remain',()=>{
- for(const key of ["keys.has('w')","keys.has('s')","keys.has('arrowleft')","keys.has('arrowright')","shiftGear(1)","shiftGear(-1)","k==='f'"])assert.ok(main.includes(key),key);
+test('desktop keys and touch gestures share the same player-controlled input merger',async()=>{
+ const controls=await readFile(new URL('../src/inputControls.js',import.meta.url),'utf8');
+ for(const key of ["keys.has('w')","keys.has('s')","keys.has('r')","keys.has('arrowleft')","keys.has('arrowright')"])assert.ok(controls.includes(key),key);
  for(const mode of ['chase','cockpit','cinema','action'])assert.ok(html.includes('data-race-camera="'+mode+'"'));
- assert.match(main,/k==='c'/);assert.match(main,/k==='1'\|\|k==='2'\|\|k==='3'\|\|k==='4'/);
+ assert.match(main,/shiftGear\(1\)/);assert.match(main,/shiftGear\(-1\)/);
+ assert.match(main,/k==='f'/);assert.match(main,/k==='c'/);assert.match(main,/k==='1'\|\|k==='2'\|\|k==='3'\|\|k==='4'/);
 });
 test('gearbox supports auto and manual five-speed, neutral, reverse and launch clutch',()=>{
  assert.match(engine,/gearOverride=null,autoSequential=true,neutral=false,launchControl=false,clutchKick=false/);
