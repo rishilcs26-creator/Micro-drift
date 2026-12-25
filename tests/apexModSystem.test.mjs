@@ -197,7 +197,7 @@ test('pedal hitboxes remain non-zero when HUD is activated and cannot flex-colla
  assert.match(css,/#hud \.pedal-stack>\.pedal\{[^}]*flex:0 0 58px;[^}]*width:58px;[^}]*min-width:58px;[^}]*height:86px;[^}]*min-height:86px/);
  assert.match(css,/#hud \.drive-controls\{[^}]*min-width:180px;[^}]*min-height:88px;[^}]*pointer-events:auto/);
  assert.match(css,/#hud \.drive-controls>button\{[^}]*min-width:44px;[^}]*min-height:42px/);
- assert.match(css,/@media\\(orientation:landscape\\) and \\(max-height:500px\\)/);
+ assert.ok(css.includes('@media(orientation:landscape) and (max-height:500px)'));
  assert.match(main,/accelerator/);assert.match(main,/brakePedal/);
 });
 test('pedal controls remain player-input elements; no automatic throttle is introduced by hitbox fix',async()=>{
