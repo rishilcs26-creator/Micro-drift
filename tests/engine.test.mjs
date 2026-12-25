@@ -873,7 +873,7 @@ test('in-race menu exposes map, garage, modifications, settings and camera choic
 
 test('downward gesture selects reverse and the same gesture demand drives backwards',async()=>{
  const [main,engine]=await Promise.all([readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../src/engine.js',import.meta.url),'utf8')]);
- assert.ok(main.includes('gestureDriveInput(p.startY,e.clientY,48)'));
+ assert.ok(main.includes('gestureDriveInput(p.startY,e.clientY,34)'));
  assert.ok(main.includes('state.reverse=controls.reverse'));
  assert.ok(main.includes('state.throttle=controls.throttle'));
  assert.ok(engine.includes('const driveDirection=this.reverse?-1:1'));
