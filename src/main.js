@@ -63,6 +63,8 @@ function updateHud(){
   $('speed').textContent=String(Math.round(Math.abs(state.speed)*7)).padStart(3,'0');
   $('boostFill').style.width=state.charge+'%';
   $('gasControl').classList.toggle('pressed',state.gas);
+  const debug=$('driveDebug');
+  if(debug) debug.textContent='ENGINE '+(state.started?'RUNNING':'OFF')+'  ·  THROTTLE '+(state.gas?'ON':'OFF')+'  ·  MOTION '+state.speed.toFixed(1);
 }
 function startGame(){
   state.started=true; $('menu').classList.add('hidden'); $('hud').classList.remove('hidden');
@@ -81,7 +83,7 @@ function bind(){
   const mapping={gas:'gas',left:'left',right:'right',drift:'drift',boost:'boost'};
   document.querySelectorAll('[data-control]').forEach(btn=>{
     const key=mapping[btn.dataset.control];
-    btn.addEventListener('pointerdown',e=>{e.preventDefault();if(key==='gas'){state.gas=!state.gas;updateHud();beep();return;}state[key]=true;btn.classList.add('pressed');try{btn.setPointerCapture(e.pointerId);}catch{}});
+    btn.addEventListener('pointerdown',e=>{e.preventDefault();if(key==='gas')return;state[key]=true;btn.classList.add('pressed');try{btn.setPointerCapture(e.pointerId);}catch{}});\n    if(key==='gas') btn.addEventListener('click',e=>{e.preventDefault();state.gas=!state.gas;updateHud();beep();});
     const release=e=>{e.preventDefault();if(key==='gas')return;state[key]=false;btn.classList.remove('pressed');};
     ['pointerup','pointercancel','lostpointercapture'].forEach(type=>btn.addEventListener(type,release));
   });
@@ -117,7 +119,7 @@ function frame(){
   renderer.render(scene,camera);
 }
 async function init(){
-  try{buildWorld();clock=new THREE.Clock();bind();frame();}
-  catch(err){console.error(err);$('error').textContent='Unable to start the 3D scene. Check your connection and reload.';$('error').classList.remove('hidden');}
+  try{buildWorld();clock=new THREE.Clock();bind();window.__macroBooted=true;updateHud();frame();}
+  catch(err){console.error(err);$('error').textContent='3D START ERROR: '+(err?.message||'Unknown error');$('error').classList.remove('hidden');}
 }
 init();
