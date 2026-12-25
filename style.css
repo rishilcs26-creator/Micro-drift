@@ -134,7 +134,7 @@
 .menu-tab{min-width:0;min-height:40px;padding:8px 4px;border:1px solid transparent;border-radius:6px;background:#ffffff08;color:#cdbda5;font:700 10px var(--mono);letter-spacing:.05em}
 .menu-tab.active{border-color:#df795188;background:#8f382a66;color:#fff0d9}
 .menu-view{display:none;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px;border:1px solid #d8bd8e44;border-radius:12px;background:#100f0dec;box-shadow:0 12px 32px #0005}
-.menu-view.active{display:block}
+.menu-view.active{display:block;flex:1 1 auto;min-height:0}
 .view-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 10px}
 .view-heading>div{display:flex;flex-direction:column;gap:4px}
 .view-heading b{font:700 12px var(--mono);letter-spacing:.1em;color:#f0d09c}
@@ -178,3 +178,5 @@
 .settings-note{margin:12px 0 0!important;font:9px/1.5 var(--mono)!important;color:#b9ab94!important}
 @media(max-width:760px){#menu:not(.hidden){inset:54px 0 0;top:54px;padding:10px 10px max(14px,env(safe-area-inset-bottom))}#menu .menu-workspace{gap:8px}.menu-workspace-head h2{font-size:28px}.menu-tabs{gap:3px;padding:4px}.menu-tab{min-height:38px;font-size:9px}.menu-view{padding:10px}.menu-view .map-picker{grid-template-columns:repeat(2,minmax(0,1fr));max-height:36vh}.menu-view .map-card{min-height:58px}.menu-view .vehicle-card{min-height:68px}.settings-grid{grid-template-columns:1fr}.setting-row{min-height:68px}}
 @media(orientation:landscape) and (max-height:500px){#menu:not(.hidden){inset:48px 0 0;top:48px;padding:8px 12px}.menu-workspace-head h2{font-size:26px}.menu-tabs{max-width:540px}.menu-tab{min-height:34px}.menu-view{padding:9px}.menu-view .map-picker{grid-template-columns:repeat(4,minmax(0,1fr));max-height:34vh}.menu-view .map-card{min-height:48px;padding:6px}.menu-view .map-card strong{font-size:10px}.menu-view .vehicle-card{min-height:56px;padding:7px}.menu-view .mod-controls{gap:6px}.menu-view .mod-controls select{height:34px}.menu-view .mod-stats div{padding:6px}}
+
+#mapSelectionPanel + small{display:none}
