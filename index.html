@@ -25,6 +25,11 @@
   <button type="button" id="startRaceBtn" class="primary menu-launch menu-global-launch">START RACE <span>↗</span></button>
   <section class="menu-view active" data-menu-view="maps" aria-label="Choose race map">
     <div class="view-heading"><div><b>SELECT A WORLD</b><small>Choose your track before launching.</small></div><span id="selectedMapName">Desk Circuit</span></div>
+    <div class="mode-picker" role="group" aria-label="Choose driving mode">
+      <button type="button" class="mode-card selected" data-game-mode="openWorld" aria-pressed="true"><span class="mode-card-kicker">01 · PRIMARY</span><b>OPEN WORLD</b><small>Free drive · explore · practise · cruise</small></button>
+      <button type="button" class="mode-card" data-game-mode="race" aria-pressed="false"><span class="mode-card-kicker">02 · CHALLENGE</span><b>RACING</b><small>Three laps · checkpoints · timed finish</small></button>
+    </div>
+
     <div class="map-picker" aria-label="Select race map"><button class="map-card selected" data-map="desk" aria-pressed="true"><b>01</b><strong>DESK CIRCUIT</strong><small>GRAND PRIX</small></button><button class="map-card" data-map="pencil" aria-pressed="false"><b>02</b><strong>PENCIL RUN</strong><small>HIGH SPEED</small></button><button class="map-card" data-map="domino" aria-pressed="false"><b>03</b><strong>DOMINO SWITCHBACK</strong><small>TECHNICAL</small></button><button class="map-card" data-map="watch" aria-pressed="false"><b>04</b><strong>WATCHMAKER'S BENCH</strong><small>CLOCKWORK NIGHT</small></button><button class="map-card" data-map="painter" aria-pressed="false"><b>05</b><strong>PAINTER'S STUDIO</strong><small>WET PAINT</small></button><button class="map-card" data-map="vinyl" aria-pressed="false"><b>06</b><strong>VINYL & CASSETTE</strong><small>SUNSET HI-FI</small></button><button class="map-card" data-map="carpenter" aria-pressed="false"><b>07</b><strong>CARPENTER'S BENCH</strong><small>SAWDUST RALLY</small></button><button class="map-card" data-map="scholar" aria-pressed="false"><b>08</b><strong>SCHOLAR'S STUDY</strong><small>WALNUT DESK</small></button><button class="map-card" data-map="mechanic" aria-pressed="false"><b>09</b><strong>MECHANIC'S BENCH</strong><small>GARAGE GRIP</small></button><button class="map-card" data-map="breakfast" aria-pressed="false"><b>10</b><strong>MORNING RUSH</strong><small>BREAKFAST TABLE</small></button><button class="map-card" data-map="attic" aria-pressed="false"><b>11</b><strong>ATTIC CIRCUIT</strong><small>PLAYROOM STUNTS</small></button></div>
     <p class="selected-map"><strong id="selectedMapDescription">The original desk loop with room to learn the car.</strong></p>
     
@@ -129,9 +134,9 @@
 
 <div class="race-header" aria-label="Live race information">
   <div class="race-header-stage"><small>MACRO DRIFT</small><b id="raceStageName">DESK CIRCUIT</b></div>
-  <div class="race-header-stat"><small>LAP</small><b id="raceLap">1 / 3</b></div>
+  <div class="race-header-stat"><small id="raceLapLabel">LAP</small><b id="raceLap">1 / 3</b></div>
   <div class="race-header-stat race-header-time"><small>TIME</small><b id="raceTimer">00:00.00</b></div>
-  <div class="race-header-stat"><small>CHECKPOINT</small><b id="raceCheckpoint">0 / 3</b></div>
+  <div class="race-header-stat"><small id="raceCheckpointLabel">CHECKPOINT</small><b id="raceCheckpoint">0 / 3</b></div>
   <div id="raceFinalLap" class="race-final-lap hidden">FINAL LAP</div>
 </div>
 <canvas id="trackMap" class="track-map" width="240" height="240" aria-label="Live track radar showing the course, player, rival and next checkpoint"></canvas>

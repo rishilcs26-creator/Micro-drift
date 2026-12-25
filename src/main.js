@@ -28,6 +28,7 @@ let stuntRamp=null;
 const stuntJumpController=new StuntJumpController();
 let activeMapId=playerPreferences.map;
 let raceCameraMode=playerPreferences.camera;
+let activeGameMode=playerPreferences.gameMode||'openWorld';
 const HUD_OPTION_DEFAULTS=Object.freeze({raceHeader:false,trackMap:false,rearMirror:false,telemetry:false,driftCallout:false,carSwitcher:false,instructions:false,speedMeta:false,gearMode:false,reverse:false});
 let hudOptions={...HUD_OPTION_DEFAULTS};
 try{const saved=JSON.parse(localStorage.getItem('macro-drift.hud-options.v1')||'{}');for(const key of Object.keys(HUD_OPTION_DEFAULTS))if(typeof saved[key]==='boolean')hudOptions[key]=saved[key];}catch{}
@@ -943,13 +944,28 @@ const simBot=createSimBot({
   }
 });
 
+function setGameMode(mode){
+  if(!['openWorld','race'].includes(mode))return;
+  activeGameMode=mode;persistPreferences({gameMode:mode});
+  document.querySelectorAll('[data-game-mode]').forEach(button=>{const active=button.dataset.gameMode===mode;button.classList.toggle('selected',active);button.setAttribute('aria-pressed',String(active));});
+  const launch=$('startRaceBtn');if(launch)launch.innerHTML=mode==='openWorld'?'START FREE DRIVE <span>↗</span>':'START RACE <span>↗</span>';
+  const garageLaunch=$('garageStartBtn');if(garageLaunch)garageLaunch.textContent=mode==='openWorld'?'START FREE DRIVE':'START RACE';
+  const hud=$('hud');if(hud)hud.classList.toggle('open-world-mode',mode==='openWorld');
+  const lapLabel=$('raceLapLabel'),checkpointLabel=$('raceCheckpointLabel');
+  if(lapLabel)lapLabel.textContent=mode==='openWorld'?'MODE':'LAP';
+  if(checkpointLabel)checkpointLabel.textContent=mode==='openWorld'?'DRIVE':'CHECKPOINT';
+  const lap=$('raceLap'),checkpoint=$('raceCheckpoint');
+  if(lap)lap.textContent=mode==='openWorld'?'FREE DRIVE':Math.min(state.lap,3)+' / 3';
+  if(checkpoint)checkpoint.textContent=mode==='openWorld'?'—':Math.min(state.checkpoint,3)+' / 3';
+  const stats=$('raceStats');if(stats)stats.textContent=mode==='openWorld'?MAPS[activeMapId].name.toUpperCase()+' · OPEN WORLD':MAPS[activeMapId].name.toUpperCase()+' · LAP '+Math.min(state.lap,3)+'/3';
+}
 function resetRaceProgress(){
   // Public race contract is fixed at lap 1–3 and checkpoint 0–3.
   // routeProgressIndex separately tracks the selected map's variable route length.
   routeProgressIndex=0;state.lap=1;state.checkpoint=0;state.raceTime=0;state.finished=false;
 }
 function updateRace(){
-  if(state.finished)return;
+  if(activeGameMode!=='race'||state.finished)return;
   const target=routeCheckpoints[routeProgressIndex];
   if(target && car.position.distanceTo(target)<2.2){
     routeProgressIndex=Math.min(routeCheckpoints.length,routeProgressIndex+1);
@@ -988,11 +1004,11 @@ function updateHud(){
   const brakeLabel=$('brakeHint');if(brakeLabel)brakeLabel.textContent=state.reverse?'REVERSE · PULL DOWN TO DRIVE BACK':state.brake?'BRAKING':state.handbrake?'HANDBRAKE':'UP · ACCELERATE | DOWN · BRAKE / REVERSE';
   const debug=$('driveDebug');
   if(debug) debug.textContent='ENGINE '+Math.round(state.rpm)+' RPM · GEAR '+state.gear+' · INPUT '+Math.round(state.throttle*100)+'% · SPEED '+(state.speed*3.6).toFixed(1)+' KM/H';
-  const race=$('raceStats');if(race)race.textContent=MAPS[activeMapId].name.toUpperCase()+'  ·  LAP '+Math.min(state.lap,3)+'/3  ·  '+formatTime(state.raceTime);
+  const race=$('raceStats');if(race)race.textContent=activeGameMode==='openWorld'?MAPS[activeMapId].name.toUpperCase()+'  ·  OPEN WORLD  ·  '+formatTime(state.raceTime):MAPS[activeMapId].name.toUpperCase()+'  ·  LAP '+Math.min(state.lap,3)+'/3  ·  '+formatTime(state.raceTime);
   const stage=$('raceStageName');if(stage)stage.textContent=MAPS[activeMapId].name.toUpperCase();
   const lap=$('raceLap');if(lap)lap.textContent=Math.min(state.lap,3)+' / 3';
   const timer=$('raceTimer');if(timer)timer.textContent=formatTime(state.raceTime);
-  const checkpoint=$('raceCheckpoint');if(checkpoint)checkpoint.textContent=Math.min(state.checkpoint,3)+' / 3';
+  const checkpoint=$('raceCheckpoint');if(checkpoint)checkpoint.textContent=activeGameMode==='openWorld'?'—':Math.min(state.checkpoint,3)+' / 3';
   const finalLap=$('raceFinalLap');if(finalLap)finalLap.classList.toggle('hidden',state.lap!==3||state.finished);
   const hint=$('driveHint');if(hint)hint.textContent=state.boostActive?'WIND-UP BOOST ACTIVE':state.drift?'DRIFTING · CHARGING BOOST':motionReady?'TILT STEERING':'TOUCH STEERING';
 }
@@ -1133,8 +1149,8 @@ function startGame(){
   startEngineAudio();
   $('menu').classList.add('hidden');$('garageStudio').classList.add('hidden');$('hud').classList.remove('hidden');syncGarageDisplay();
   resetCar();clock.getDelta();
-  raceCountdown=3;raceGoTimer=0;
-  const countdown=$('raceCountdown');countdown.textContent='3';countdown.classList.remove('hidden');countdown.setAttribute('aria-label','Race starts in three seconds');
+  raceCountdown=activeGameMode==='race'?3:0;raceGoTimer=0;
+  const countdown=$('raceCountdown');if(activeGameMode==='race'){countdown.textContent='3';countdown.classList.remove('hidden');countdown.setAttribute('aria-label','Race starts in three seconds');}else{countdown.classList.add('hidden');}
   if(audioContext?.state==='suspended')audioContext.resume().catch(()=>{});
   $('steeringWheel').classList.remove('hidden');
   $('motionStatus').textContent=steeringMode==='tilt'?'TILT UNAVAILABLE · TOUCH WHEEL ENABLED':'TOUCH WHEEL ACTIVE';
@@ -1286,6 +1302,7 @@ function bind(){
   $('openGarageStudio').addEventListener('click',openGarageStudio);
   $('garageBackBtn').addEventListener('click',closeGarageStudio);
   $('garageStartBtn').addEventListener('click',()=>{buildWorld();resetRaceProgress();resetCar();startGame();});
+  document.querySelectorAll('[data-game-mode]').forEach(button=>button.addEventListener('click',()=>setGameMode(button.dataset.gameMode)));
   $('garageCollapseBtn').addEventListener('click',()=>{$('garageTuningPanel').classList.add('collapsed');$('garageExpandBtn').classList.remove('hidden');});
   $('garageExpandBtn').addEventListener('click',()=>{$('garageTuningPanel').classList.remove('collapsed');$('garageExpandBtn').classList.add('hidden');});
   document.querySelectorAll('[data-tune-tab]').forEach(button=>button.addEventListener('click',()=>setGarageTuneTab(button.dataset.tuneTab)));
@@ -1301,6 +1318,7 @@ function bind(){
   document.querySelectorAll('[data-hud-option]').forEach(input=>input.addEventListener('change',()=>setHudOption(input.dataset.hudOption,input.checked)));
   $('hudResetBtn').addEventListener('click',()=>{hudOptions={...HUD_OPTION_DEFAULTS};try{localStorage.removeItem('macro-drift.hud-options.v1');}catch{}applyHudOptions();});
   applyHudOptions();
+  setGameMode(activeGameMode);
   $('settingsSteeringBtn').addEventListener('click',()=>{$('steeringModeBtn').click();syncSettingsControls();});
   const sensitivity=$('steeringSensitivity'),sensitivityValue=$('steeringSensitivityValue');
   const syncSensitivity=()=>{if(sensitivity)sensitivity.value=String(steeringSensitivity);if(sensitivityValue)sensitivityValue.textContent=Math.round(steeringSensitivity*100)+'%';};

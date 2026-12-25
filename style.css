@@ -465,3 +465,14 @@ body.cinematic-mode::before,body.cinematic-mode::after{content:'';position:fixed
 .cockpit-options .settings-note{margin:10px 0 0;font:8px/1.5 var(--mono);color:#b9ab94}
 @media(max-width:600px){.cockpit-options-grid{grid-template-columns:1fr}.menu-tabs{gap:3px}.menu-tab{font-size:8px;padding:7px 2px}.menu-view{padding:10px}}
 @media(orientation:landscape) and (max-height:500px){#menu .menu-workspace{gap:7px}.menu-workspace-head h2{font-size:25px}.menu-tabs .menu-tab{min-height:34px}.menu-view{padding:9px}.cockpit-option{min-height:48px}}
+
+/* Game mode selection: free-roam is the default, racing remains opt-in. */
+.mode-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:0 0 12px}
+.mode-card{min-width:0;min-height:82px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;padding:11px 13px;border:1px solid #d8bd8e44;border-radius:9px;background:#ffffff08;color:#f0e2cc;text-align:left;cursor:pointer}
+.mode-card.selected{border-color:#df7951;background:linear-gradient(120deg,#8f382a66,#ffffff0b);box-shadow:inset 3px 0 #df7951}
+.mode-card-kicker{font:8px var(--mono);letter-spacing:.12em;color:#d8a77e}
+.mode-card b{font:800 15px var(--display);letter-spacing:.06em}
+.mode-card small{font:9px/1.4 var(--mono);color:#c5b69f}
+#hud.open-world-mode #raceLapLabel,#hud.open-world-mode #raceCheckpointLabel{color:#d8a77e}
+@media(max-width:520px){.mode-picker{gap:6px}.mode-card{min-height:76px;padding:9px}.mode-card b{font-size:13px}.mode-card small{font-size:8px}}
+@media(orientation:landscape) and (max-height:500px){.mode-card{min-height:62px;padding:7px 10px}.mode-card b{font-size:12px}.mode-card small{font-size:8px}}

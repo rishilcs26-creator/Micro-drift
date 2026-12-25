@@ -1181,11 +1181,11 @@ import { loadPlayerPreferences, savePlayerPreferences, resetPlayerPreferences } 
 
 test('player preferences persist valid selections and safely reject corrupt storage',()=>{
   const data=new Map(),storage={getItem:key=>data.get(key)||null,setItem:(key,value)=>data.set(key,value),removeItem:key=>data.delete(key)};
-  const saved=savePlayerPreferences({map:'attic',vehicle:'jdm',camera:'action',sound:false,steeringMode:'tilt',steeringSensitivity:.92},storage);
-  assert.deepEqual(saved,{map:'attic',vehicle:'jdm',camera:'action',sound:false,steeringMode:'tilt',steeringSensitivity:.92});
+  const saved=savePlayerPreferences({map:'attic',vehicle:'jdm',camera:'action',sound:false,gameMode:'race',steeringMode:'tilt',steeringSensitivity:.92},storage);
+  assert.deepEqual(saved,{map:'attic',vehicle:'jdm',camera:'action',sound:false,gameMode:'race',steeringMode:'tilt',steeringSensitivity:.92});
   assert.deepEqual(loadPlayerPreferences(storage),saved);
   data.set('macro-drift.player-preferences.v1','{broken');
-  assert.deepEqual(loadPlayerPreferences(storage),{map:'desk',vehicle:'timeAttack',camera:'chase',sound:true,steeringMode:'touch',steeringSensitivity:.78});
+  assert.deepEqual(loadPlayerPreferences(storage),{map:'desk',vehicle:'timeAttack',camera:'chase',sound:true,gameMode:'openWorld',steeringMode:'touch',steeringSensitivity:.78});
 });
 
 test('player preferences clamp sensitivity and reject unknown map, car and camera ids',()=>{
@@ -1585,4 +1585,31 @@ test('clean cockpit defaults hide optional panels without hiding core driving co
  for(const selector of ['.race-header','.track-map','.rear-mirror','#macroTelemetry','#macroDriftCallout','.live-car-switcher','.motion-instructions','.gear-mode-btn','.reverse-control','.speed-meta'])assert.ok(css.includes('hud-show-'),'missing configurable HUD rule for '+selector);
  assert.match(css,/#hud:not\(\.hud-show-trackMap\) \.track-map/);
  assert.match(css,/#hud:not\(\.hud-show-rearMirror\) \.rear-mirror/);
+});
+
+
+test('open world and racing are separate selectable persisted game modes',async()=>{
+ const [prefs,main,html,css]=await Promise.all([
+  readFile(new URL('../src/playerPreferences.js',import.meta.url),'utf8'),
+  readFile(new URL('../src/main.js',import.meta.url),'utf8'),
+  readFile(new URL('../index.html',import.meta.url),'utf8'),
+  readFile(new URL('../style.css',import.meta.url),'utf8')
+ ]);
+ assert.match(prefs,/gameMode:value\.gameMode==='race'\?'race':'openWorld'/);
+ assert.match(main,/if\(activeGameMode!=='race'\|\|state\.finished\)return/);
+ assert.match(main,/raceCountdown=activeGameMode==='race'\?3:0/);
+ assert.match(main,/setGameMode\(activeGameMode\)/);
+ assert.match(main,/data-game-mode/);
+ assert.match(html,/data-game-mode="openWorld"/);
+ assert.match(html,/data-game-mode="race"/);
+ assert.match(html,/id="raceLapLabel"/);
+ assert.match(html,/id="raceCheckpointLabel"/);
+ assert.match(css,/\.mode-picker\{display:grid/);
+});
+
+test('free-drive HUD does not show lap or checkpoint progress',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/lap\.textContent=activeGameMode==='openWorld'\?'FREE DRIVE'/);
+ assert.match(main,/checkpoint\.textContent=activeGameMode==='openWorld'\?'—'/);
+ assert.match(main,/activeGameMode==='openWorld'\?MAPS\[activeMapId\]\.name\.toUpperCase\(\)\+'  ·  OPEN WORLD/);
 });
