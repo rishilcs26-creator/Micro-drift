@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { MacroDriftEngine } from './engine.js?v=drive-core-5';
+import { MacroDriftEngine } from './engine.js?v=drive-core-6';
 
 const $ = id => document.getElementById(id);
 const canvas = $('world');
@@ -32,6 +32,15 @@ function makeCar() {
   }
   return group;
 }
+const TRACK_COLLIDERS={
+  segments:[
+    {x1:-6,z1:-6.6,x2:6,z2:-6.6,radius:.06},{x1:6,z1:-6.6,x2:6,z2:6.6,radius:.06},
+    {x1:6,z1:6.6,x2:-6,z2:6.6,radius:.06},{x1:-6,z1:6.6,x2:-6,z2:-6.6,radius:.06},
+    {x1:-3.2,z1:-3.8,x2:3.2,z2:-3.8,radius:.06},{x1:3.2,z1:-3.8,x2:3.2,z2:3.8,radius:.06},
+    {x1:3.2,z1:3.8,x2:-3.2,z2:3.8,radius:.06},{x1:-3.2,z1:3.8,x2:-3.2,z2:-3.8,radius:.06}
+  ],circles:[]
+};
+
 function buildWorld() {
   scene=new THREE.Scene(); scene.background=new THREE.Color(0x9b8a75); scene.fog=new THREE.Fog(0x9b8a75,35,100);
   camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,150);
@@ -169,9 +178,6 @@ function bind(){
   wheel.addEventListener('pointermove',e=>{if(steeringPointer===e.pointerId)setWheelSteer(e);});
   const releaseWheel=e=>{if(steeringPointer===null||(e&&e.pointerId!==steeringPointer))return;steeringPointer=null;state.steer=0;};
   ['pointerup','pointercancel','lostpointercapture'].forEach(t=>wheel.addEventListener(t,releaseWheel));
-  addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(k==='arrowleft'||k==='a')state.steer=-1;if(k==='arrowright'||k==='d')state.steer=1;if(k==='arrowup'||k==='w')state.throttle=1;if(k==='arrowdown'||k==='s')state.brake=true;if(k===' '||k==='shift')state.handbrake=true;if(k==='e')state.boostRequested=true;});
-  addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='arrowleft'||k==='a'||k==='arrowright'||k==='d')state.steer=0;if(k==='arrowup'||k==='w')state.throttle=0;if(k==='arrowdown'||k==='s')state.brake=false;if(k===' '||k==='shift')state.handbrake=false;if(k==='e')state.boostRequested=false;});
-  addEventListener('blur',()=>{state.steer=0;state.throttle=0;state.brake=false;state.handbrake=false;state.boostRequested=false;steeringPointer=null;});
   addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));});
 }
 function frame(){
@@ -184,7 +190,7 @@ function frame(){
       steer:state.steer,
       handbrake:state.handbrake,
       boost:state.boostRequested
-    },{minX:-20,maxX:20,minZ:-20,maxZ:20});
+    },{minX:-20,maxX:20,minZ:-20,maxZ:20,colliders:TRACK_COLLIDERS});
 
     // The engine model is the single source of truth for every vehicle variable.
     state.speed=sim.speed;
