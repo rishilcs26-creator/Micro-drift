@@ -1,54 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import vm from 'node:vm';
-
-const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
-const moduleMatch = html.match(/<script type="module">([\s\S]*?)<\/script>/);
-assert.ok(moduleMatch, 'Adventure Sandbox must contain its inline module script');
-const moduleSource = moduleMatch[1].replace(/^\s*import\s+.*?;\s*$/gm, '');
-
-test('Adventure Sandbox inline module parses as valid JavaScript', () => {
-  assert.doesNotThrow(() => new vm.Script(moduleSource, { filename: 'adventure-sandbox.inline.js' }));
+const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+const css=await readFile(new URL('../style.css',import.meta.url),'utf8');
+const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+test('main entry remains the original multi-map Macro Drift race game',()=>{
+ assert.match(html,/MACRO DRIFT — Desk Rally/);assert.match(html,/id="mapSelectionPanel"/);assert.match(html,/id="garageStudio"/);
+ for(const map of ['desk','pencil','domino','watch','painter','vinyl','carpenter','scholar','mechanic','breakfast','attic'])assert.ok(html.includes('data-map="'+map+'"'));
+ for(const car of ['timeAttack','outlaw','kei','jdm'])assert.ok(html.includes('data-vehicle="'+car+'"'));
+ assert.match(html,/src="\.\/src\/main\.js/);assert.doesNotMatch(html,/ADVENTURE SANDBOX/);
 });
-
-test('zero-button gesture, mouse and keyboard controls are present', () => {
-  for (const token of ['touchstart', 'touchmove', 'touchend', 'leftSpeedVal', 'rightSteerVal', 'rightDriftVal', 'mouseSteer', 'mouseLMB', 'mouseRMB', 'wheel', 'KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyE', 'KeyQ', 'Space', 'KeyF']) {
-    assert.ok(moduleSource.includes(token), 'missing input mechanic: ' + token);
-  }
-  assert.match(moduleSource, /changedTouches/);
-  assert.match(moduleSource, /leftId/);
-  assert.match(moduleSource, /rightId/);
+test('sandbox-inspired telemetry is display-only and reads original race state',()=>{
+ for(const id of ['macroTelemetry','macroRpm','macroGear','macroRpmFill','macroBoostValue','macroBoostFill','macroDriftCallout','macroDriftAngle','macroDriftSurface'])assert.ok(html.includes('id="'+id+'"'));
+ assert.match(main,/state\.rpm/);assert.match(main,/state\.gear/);assert.match(main,/state\.charge/);assert.match(main,/latestSim\?\.slipAngle/);
+ assert.match(main,/engine\.step\(dt,/);assert.match(main,/state\.steer,/);assert.match(css,/\.macro-telemetry/);assert.match(css,/\.macro-drift-callout\.visible/);
+ assert.doesNotMatch(main,/autoDrive|autopilot|sandboxCar/);
 });
-
-test('five-speed sequential gearbox and wind-up boost are wired', () => {
-  assert.match(moduleSource, /const GEAR_PROFILES = \[\s*\{[\s\S]*?label: 'R'[\s\S]*?label: 'N'[\s\S]*?label: '1'[\s\S]*?label: '2'[\s\S]*?label: '3'[\s\S]*?label: '4'[\s\S]*?label: '5'/);
-  assert.match(moduleSource, /function shiftUp/);
-  assert.match(moduleSource, /function shiftDown/);
-  assert.match(moduleSource, /function triggerBoost/);
-  assert.match(moduleSource, /car\.windCharge >= 0\.22/);
-});
-
-test('all four camera directors and diegetic telemetry are included', () => {
-  for (const name of ['CockpitPOVCamera', 'DynamicChaseCamera', 'AdaptiveCinematicCamera', 'AdaptiveActionCamera']) {
-    assert.ok(moduleSource.includes('class ' + name), 'missing camera: ' + name);
-  }
-  for (const id of ['hud-speed', 'hud-gear', 'hud-gear-tag', 'hud-rpm-bar', 'hud-boost-bar', 'telemetry-strip', 'drift-callout', 'btn-cam']) {
-    assert.ok(html.includes('id="' + id + '"'), 'missing HUD element: ' + id);
-  }
-  assert.match(moduleSource, /rearLeds/);
-  assert.match(moduleSource, /dashLeds/);
-  assert.match(moduleSource, /windKeyGroup/);
-  assert.match(moduleSource, /brakeLightMat/);
-  assert.match(moduleSource, /reverseLightMat/);
-  assert.match(moduleSource, /exhaustFlames/);
-});
-
-test('miniature adventure surfaces, persistent skid marks and procedural audio remain', () => {
-  for (const token of ['sandpaper', 'honey', 'eraser', 'dominoes', 'marbles', 'paintSkidSegment', 'skidTexture', 'AudioEngine', 'playBOVFlutter', 'playExhaustCrack', 'oscTurbo', 'oscRevWhine']) {
-    assert.ok(moduleSource.includes(token), 'missing sandbox feature: ' + token);
-  }
-  assert.match(moduleSource, /class AdaptiveCinematicCamera/);
-  assert.match(html, /cinema-bar-top/);
-  assert.match(html, /welcome-overlay/);
+test('original player controls and four camera modes remain available',()=>{
+ for(const id of ['accelerator','brakePedal','reverseBtn','handbrakeBtn','boostBtn','recoverBtn','startRaceBtn'])assert.ok(html.includes('id="'+id+'"'));
+ for(const mode of ['chase','cockpit','cinema','action'])assert.ok(html.includes('data-race-camera="'+mode+'"'));
+ assert.match(main,/raceCountdown/);
 });

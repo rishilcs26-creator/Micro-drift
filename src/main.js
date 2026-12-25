@@ -601,6 +601,19 @@ function blackWhite(){return mat(0x171512,.8);}
 function updateHud(){
   $('speed').textContent=String(Math.round(state.speed*3.6)).padStart(3,'0');
   $('boostFill').style.width=state.charge+'%';
+  const rpmRatio=THREE.MathUtils.clamp((state.rpm-900)/7100,0,1);
+  const rpm=$('macroRpm'),gear=$('macroGear'),rpmFill=$('macroRpmFill'),boostValue=$('macroBoostValue'),boostFill=$('macroBoostFill');
+  if(rpm)rpm.textContent=Math.round(state.rpm).toLocaleString();
+  if(gear)gear.textContent=state.reverse?'R':String(state.gear);
+  if(rpmFill)rpmFill.style.width=(rpmRatio*100).toFixed(1)+'%';
+  if(boostValue)boostValue.textContent=Math.round(state.charge)+'%';
+  if(boostFill)boostFill.style.width=THREE.MathUtils.clamp(state.charge,0,100)+'%';
+  const slip=Math.abs(latestSim?.slipAngle||0)*180/Math.PI;
+  const drifting=!!latestSim?.drifting||state.drift||state.handbrake&&state.speed>2&&slip>12;
+  const driftCallout=$('macroDriftCallout');
+  if(driftCallout)driftCallout.classList.toggle('visible',drifting&&slip>8);
+  const driftAngle=$('macroDriftAngle');if(driftAngle)driftAngle.textContent=Math.round(slip)+'°';
+  const driftSurface=$('macroDriftSurface');if(driftSurface)driftSurface.textContent=(surfaceAt(engine.x,engine.z)||'TRACK').toString().replace(/[-_]/g,' ').toUpperCase()+' · SLIP ANGLE';
   const boostButton=$('boostBtn');if(boostButton){boostButton.textContent=state.boostActive?'BOOST ACTIVE':`BOOST ${Math.round(state.charge)}%`;boostButton.setAttribute('aria-label',state.boostActive?'Boost active':'Boost charge '+Math.round(state.charge)+' percent');boostButton.setAttribute('aria-pressed',String(state.boostRequested));boostButton.classList.toggle('ready',state.charge>=5);}
   const brakeLabel=$('brakeHint');if(brakeLabel)brakeLabel.textContent=state.brake?'BRAKING':state.handbrake?'HANDBRAKE':'PEDALS · HANDBRAKE';
   const debug=$('driveDebug');
