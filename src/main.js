@@ -83,7 +83,7 @@ function updateHud(){
   const debug=$('driveDebug');
   if(debug) debug.textContent='ENGINE '+(state.started?'RUNNING':'OFF')+'  ·  THROTTLE '+(state.gas?'ON':'OFF')+'  ·  MOTION '+state.speed.toFixed(1);
   const race=$('raceStats');if(race)race.textContent='STAGE 01  ·  LAP '+Math.min(state.lap,3)+'/3  ·  '+formatTime(state.raceTime);
-  const hint=$('driveHint');if(hint)hint.textContent=state.boost?'WIND-UP BOOST ACTIVE':state.drift?'DRIFTING · CHARGING BOOST':motionReady?'TILT TO STEER · AUTO DRIVE':'TOUCH-DRAG TO STEER · AUTO DRIVE';
+  const hint=$('driveHint');if(hint)hint.textContent=state.boost?'WIND-UP BOOST ACTIVE':state.drift?'DRIFTING · CHARGING BOOST':motionReady?'TILT TO STEER · AUTO DRIVE':'DRAG LEFT / RIGHT TO STEER';
 }
 async function startGame(){
   if(!renderer){$('error').textContent='3D ENGINE IS NOT READY — '+($('error').textContent||'Please reload the page.');$('error').classList.remove('hidden');return;}
@@ -109,9 +109,11 @@ function bind(){
   $('soundBtn').addEventListener('click',()=>{state.sound=!state.sound;$('soundBtn').textContent=state.sound?'♫':'×';});
   // Motion steering is primary. If sensor access is unavailable, horizontal screen drag is the fallback.
   addEventListener('deviceorientation',e=>{
-    if(e.gamma===null || e.gamma===undefined)return;
-    if(tiltZero===null)tiltZero=e.gamma;
-    tiltValue=THREE.MathUtils.clamp((e.gamma-tiltZero)/22,-1,1);
+    const angle=screen.orientation?.angle ?? window.orientation ?? 0;
+    const tilt=(angle===90 || angle===-90)?e.beta:e.gamma;
+    if(tilt===null || tilt===undefined)return;
+    if(tiltZero===null)tiltZero=tilt;
+    tiltValue=THREE.MathUtils.clamp((tilt-tiltZero)/22,-1,1);
     if(motionReady)state.steer=THREE.MathUtils.clamp(tiltValue+touchSteer,-1,1);
   },true);
   canvas.addEventListener('pointerdown',e=>{
