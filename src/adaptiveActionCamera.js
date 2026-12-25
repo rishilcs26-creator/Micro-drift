@@ -15,17 +15,17 @@ export class AdaptiveActionCamera{
     const height=THREE.MathUtils.lerp(this.c.cruiseHeight,this.c.actionHeight,action)+(isAirborne?.65:0);
     this.distance+=(distance-this.distance)*(1-Math.exp(-3.4*dt));this.height+=(height-this.height)*(1-Math.exp(-3*dt));
     const wantedOrbit=THREE.MathUtils.clamp(-slipAngle*1.15-steerInput*.2,-.85,.85)+(lookBack?Math.PI:0);
-    this.orbit+=(wantedOrbit-this.orbit)*(1-Math.exp(-4.2*dt));
+    this.orbit+=(wantedOrbit-this.orbit)*(1-Math.exp(-2.8*dt));
     this.forward.set(0,0,-1).applyQuaternion(quaternion);this.forward.y=0;this.forward.normalize();this.right.set(-this.forward.z,0,this.forward.x).normalize();
     const dx=this.forward.x*Math.cos(this.orbit)-this.forward.z*Math.sin(this.orbit),dz=this.forward.x*Math.sin(this.orbit)+this.forward.z*Math.cos(this.orbit);
     this.pivot.set(position.x,position.y+.68,position.z);this.desired.set(position.x-dx*this.distance+this.right.x*drift*.9,this.height+position.y,position.z-dz*this.distance+this.right.z*drift*.9);
     this.direction.subVectors(this.desired,this.pivot);let arm=this.direction.length();this.direction.normalize();
     if(obstacles.length){this.ray.set(this.pivot,this.direction);this.ray.far=arm;const hit=this.ray.intersectObjects(obstacles,true)[0];if(hit)arm=Math.max(1.4,hit.distance-.3)}
     this.desired.copy(this.pivot).addScaledVector(this.direction,arm);
-    if(!this.ready){this.camera.position.copy(this.desired);this.look.copy(this.pivot);this.ready=true}else{this.camera.position.lerp(this.desired,1-Math.exp(-7*dt));this.look.lerp(this.pivot,1-Math.exp(-9*dt))}
-    const targetRoll=THREE.MathUtils.clamp(-slipAngle*.11,-.11,.11);this.roll+=(targetRoll-this.roll)*(1-Math.exp(-3.5*dt));
+    if(!this.ready){this.camera.position.copy(this.desired);this.look.copy(this.pivot);this.ready=true}else{this.camera.position.lerp(this.desired,1-Math.exp(-4.8*dt));this.look.lerp(this.pivot,1-Math.exp(-6.2*dt))}
+    const targetRoll=THREE.MathUtils.clamp(-slipAngle*.035,-.035,.035);this.roll+=(targetRoll-this.roll)*(1-Math.exp(-2.6*dt));
     const trauma=this.trauma*this.trauma;this.trauma=Math.max(0,this.trauma-dt*2.5);
-    this.camera.up.set(Math.sin(this.roll),Math.cos(this.roll),0);this.camera.position.y+=Math.sin(this.time*58)*.1*trauma;this.camera.lookAt(this.look);
+    this.camera.up.set(Math.sin(this.roll),Math.cos(this.roll),0);this.camera.position.y+=Math.sin(this.time*26)*.012*trauma;this.camera.lookAt(this.look);
     this.camera.fov=THREE.MathUtils.damp(this.camera.fov,70+action*9+(boostActive?5:0),5,dt);this.camera.updateProjectionMatrix();
   }
 }

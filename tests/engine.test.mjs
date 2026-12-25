@@ -119,7 +119,10 @@ test('moving clutch kick delivers one bounded torque pulse that decays',()=>{
   assert.equal(kicked.clutchKickPulse,0,'the torque pulse must decay instead of remaining latched');
   const stopped=new MacroDriftEngine();
   stopped.step(1/60,{throttle:1,clutchKick:true});
-  assert.equal(stopped.clutchKickPulse,0,'a stationary clutch tap must not trigger a test('cinematic camera candidates use consistent car-relative axes and remain finite',()=>{
+  assert.equal(stopped.clutchKickPulse,0,'a stationary clutch tap must not trigger a torque pulse');
+});
+
+test('cinematic camera candidates use consistent car-relative axes and remain finite',()=>{
   const camera=new THREE.PerspectiveCamera(68,1,.1,1000),director=new AdaptiveCinematicCamera(camera,{cutInterval:100});
   const state={position:new THREE.Vector3(0,.08,0),quaternion:new THREE.Quaternion(),velocity:new THREE.Vector3(),speed:12,slipAngle:.6,obstacles:[]};
   director.update(1/60,state);
@@ -134,8 +137,7 @@ test('cinematic camera falls back to a valid shot when every candidate is occlud
   assert.ok(Number.isFinite(camera.position.x)&&Number.isFinite(camera.position.y)&&Number.isFinite(camera.position.z));
   assert.ok(camera.position.distanceTo(new THREE.Vector3(0,.08,0))>1.5,'fallback camera must not collapse onto the car pivot');
 });
-moving-car torque pulse');
-});
+
 
 test('steering alone never triggers a drift',()=>{const e=new MacroDriftEngine();for(let i=0;i<300;i++)e.step(1/60,{throttle:1,steer:1});assert.equal(e.snapshot().drifting,false);});
 test('engine wheel radius matches the rendered toy-car tyres',()=>{

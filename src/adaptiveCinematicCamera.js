@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 export class AdaptiveCinematicCamera{
   constructor(camera,options={}){
-    this.camera=camera;this.c={cutInterval:3.4,transitionRate:2.8,baseFov:68,...options};
+    this.camera=camera;this.c={cutInterval:7.5,transitionRate:1.7,baseFov:68,...options};
     this.ray=new THREE.Raycaster();this.offset=new THREE.Vector3();this.look=new THREE.Vector3();this.pivot=new THREE.Vector3();this.target=new THREE.Vector3();this.direction=new THREE.Vector3();this.forward=new THREE.Vector3();this.right=new THREE.Vector3();this.up=new THREE.Vector3(0,1,0);this.time=0;this.cutClock=0;this.shot='chase';this.ready=false;this.trauma=0;
   }
   reset(){this.time=0;this.cutClock=0;this.shot='chase';this.ready=false;this.trauma=0}
@@ -44,9 +44,9 @@ export class AdaptiveCinematicCamera{
     const active=candidates.find(x=>x.id===this.shot&&x.visible)||best;
     this.target.set(position.x+this.forward.x*(lookBack?-2:2),position.y+.65,position.z+this.forward.z*(lookBack?-2:2));
     if(!this.ready){this.camera.position.copy(active.position);this.look.copy(this.target);this.ready=true}
-    else{this.camera.position.lerp(active.position,1-Math.exp(-this.c.transitionRate*dt));this.look.lerp(this.target,1-Math.exp(-4.5*dt))}
+    else{this.camera.position.lerp(active.position,1-Math.exp(-this.c.transitionRate*dt));this.look.lerp(this.target,1-Math.exp(-3.2*dt))}
     const trauma=this.trauma*this.trauma;this.trauma=Math.max(0,this.trauma-dt*2.2);
-    this.camera.position.y+=Math.sin(this.time*47)*.1*trauma;
-    this.camera.lookAt(this.look);this.camera.fov=THREE.MathUtils.damp(this.camera.fov,active.fov+(boost?5:0),3.5,dt);this.camera.updateProjectionMatrix();
+    this.camera.position.y+=Math.sin(this.time*28)*.012*trauma;
+    this.camera.lookAt(this.look);this.camera.fov=THREE.MathUtils.damp(this.camera.fov,active.fov+(boost?5:0),2.2,dt);this.camera.updateProjectionMatrix();
   }
 }
