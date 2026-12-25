@@ -848,7 +848,8 @@ test('gesture HUD keeps pedal and reverse hitboxes measurable and interactive',a
  for(const id of ['accelerator','brakePedal','reverseBtn'])assert.ok(html.includes('id="'+id+'"'));
  assert.ok(css.includes('#hud.gesture-driving .drive-controls{display:flex!important'));
  assert.ok(css.includes('#hud.gesture-driving .pedal-stack>.pedal{display:flex!important'));
- assert.ok(main.includes("hold('reverseBtn','reverse',true,false)"));
+ assert.ok(main.includes("$('reverseBtn').addEventListener('click'"));
+ assert.ok(main.includes('reverseSelected=!reverseSelected'));
 });
 test('reverse button and R key supply reverse throttle at low speed',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
@@ -870,4 +871,22 @@ test('in-race menu exposes map, garage, modifications, settings and camera choic
  assert.ok(main.includes("$('menuBtn').addEventListener('click'"));
  assert.ok(main.includes("$('menuResumeBtn').addEventListener('click'"));
  assert.ok(main.includes('if(!MAPS[id])return'));
+});
+
+test('reverse selector latches reverse until toggled off and accelerator drives the car backwards',async()=>{
+ const [main,engine]=await Promise.all([readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../src/engine.js',import.meta.url),'utf8')]);
+ assert.ok(main.includes("$('reverseBtn').addEventListener('click'"));
+ assert.ok(main.includes('state.reverse=state.manualGear===-1||reverseSelected'));
+ assert.ok(main.includes('state.throttle=Math.max(touchHeld.throttle,leftGesture.throttle'));
+ assert.ok(engine.includes('const driveDirection=this.reverse?-1:1'));
+ const {MacroDriftEngine}=await import('../src/engine.js');
+ const car=new MacroDriftEngine();car.reset({x:0,z:0,yaw:0});
+ let result;
+ for(let i=0;i<180;i++)result=car.step(1/60,{throttle:.85,reverse:true});
+ assert.ok(result.vz<-.1,'reverse input must create backward velocity');
+ assert.ok(result.z<0,'reverse input must move the car backwards');
+ assert.ok(result.speed<=4.5,'reverse speed must remain bounded');
+ const forward=new MacroDriftEngine();forward.reset({x:0,z:0,yaw:0});
+ for(let i=0;i<180;i++)result=forward.step(1/60,{throttle:.85});
+ assert.ok(result.vz>0,'forward drive must remain available after reverse is deselected');
 });

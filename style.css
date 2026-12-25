@@ -285,3 +285,9 @@ body.cinematic-mode::before,body.cinematic-mode::after{content:'';position:fixed
 .sensitivity-setting output{color:#f0d09c;font:700 12px var(--mono)}
 .sensitivity-setting input{width:100%;accent-color:#d18a67;touch-action:pan-y}
 @media(max-width:620px){.menu-button{top:8px;right:9px;min-height:34px;padding:7px 9px}.camera-menu-options>button{font-size:7px;padding:7px 6px}}
+
+/* Reverse selector is a latched transmission mode, not a second held pedal. */
+#hud.gesture-driving .drive-controls{display:flex!important;visibility:visible!important;opacity:1!important;}
+#hud.gesture-driving .reverse-control{display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;min-width:52px;min-height:42px;align-items:center;justify-content:center;}
+#hud.gesture-driving .pedal-stack>.pedal{min-width:58px;min-height:86px;}
+#hud.gesture-driving .accelerator{min-height:104px;}

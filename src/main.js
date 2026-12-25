@@ -15,7 +15,7 @@ const $ = id => document.getElementById(id);
 const capturePointer=(element,pointerId)=>{try{if(element?.isConnected&&element.setPointerCapture)element.setPointerCapture(pointerId);return true;}catch{return false;}};
 const canvas = $('world');
 const state = { started:false, steer:0, throttle:0, drift:false, handbrake:false, boostRequested:false, boostActive:false, brake:false, reverse:false, neutral:false, autoSequential:true, manualGear:1, launchControl:false, clutchKick:false, speed:0, yaw:0, rpm:1050, gear:1, charge:0, collisionCount:0, impactSpeed:0, sound:true, lap:1, checkpoint:0, raceTime:0, finished:false };
-let scene, camera, renderer, car, wheels=[], windupKey, clock, chaseDirector, cockpitDirector, cinematicDirector, actionDirector, latestSim=null, cameraOccluders=[], cameraLookSide=0, cameraLookBack=false, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode='touch', steeringPointer=null, steeringSensitivity=.58;
+let scene, camera, renderer, car, wheels=[], windupKey, clock, chaseDirector, cockpitDirector, cinematicDirector, actionDirector, latestSim=null, cameraOccluders=[], cameraLookSide=0, cameraLookBack=false, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode='touch', steeringPointer=null, steeringSensitivity=.58,reverseSelected=false;
 const modSystem=new ApexModSystem('timeAttack');
 let activeBuild=modSystem.defaultBuild(),modResult=modSystem.validateAndOptimise(activeBuild);
 engine=new MacroDriftEngine(modSystem.getEngineConfig(modResult));
@@ -847,6 +847,7 @@ function bind(){
     cameraLookSide=0;cameraLookBack=false;keys.clear();gesturePointers.clear();
     for(const release of heldPointerReleases)release();
     for(const key of Object.keys(touchHeld))touchHeld[key]=key==='throttle'?0:false;
+    reverseSelected=false;$('reverseBtn')?.classList.remove('engaged');$('reverseBtn')?.setAttribute('aria-pressed','false');
     leftGesture={throttle:0,brake:0,reverse:false};rightGesture={steer:0,drift:0};
     state.launchControl=false;state.clutchKick=false;state.steer=0;steeringPointer=null;syncInputs();
   }
@@ -858,7 +859,7 @@ function bind(){
     if(reverseByDrag){state.throttle=Math.max(state.throttle,leftGesture.brake);state.brake=0;}
     if(reverseByKey){state.throttle=Math.max(state.throttle,.85);state.brake=0;}
     if(state.launchControl)state.throttle=Math.max(state.throttle,.72);
-    state.reverse=state.manualGear===-1||touchHeld.reverse||reverseByDrag||reverseByKey||keys.has('r');
+    state.reverse=state.manualGear===-1||reverseSelected||touchHeld.reverse||reverseByDrag||reverseByKey||keys.has('r');
     state.neutral=state.manualGear===0&&!state.autoSequential;
     state.handbrake=Boolean(touchHeld.handbrake||keys.has(' ')||rightGesture.drift>.12);
     state.boostRequested=Boolean(touchHeld.boostRequested||keys.has('f'));
@@ -926,7 +927,8 @@ function bind(){
   ['pointerup','pointercancel','lostpointercapture'].forEach(t=>accelerator.addEventListener(t,releaseThrottle));
   addEventListener('pointermove',e=>{if(e.pointerId===throttlePointer)setPedalThrottle(e);},{passive:false});
   addEventListener('pointerup',releaseThrottle);addEventListener('pointercancel',releaseThrottle);addEventListener('blur',()=>releaseThrottle());heldPointerReleases.push(()=>releaseThrottle());
-  hold('brakePedal','brake',true,false);hold('reverseBtn','reverse',true,false);hold('handbrakeBtn','handbrake',true,false);
+  hold('brakePedal','brake',true,false);hold('handbrakeBtn','handbrake',true,false);
+  $('reverseBtn').addEventListener('click',()=>{reverseSelected=!reverseSelected;if(state.manualGear===-1&&!reverseSelected){state.manualGear=1;engine.gear=1;}syncInputs();$('reverseBtn').classList.toggle('engaged',reverseSelected);$('reverseBtn').setAttribute('aria-pressed',String(reverseSelected));showToast(reverseSelected?'REVERSE SELECTED · PRESS ACCEL':'FORWARD DRIVE');});
   $('boostBtn').addEventListener('click',()=>{if(state.charge<5){showToast('DRIFT WITH HANDBRAKE TO CHARGE BOOST');return;}state.boostRequested=true;$('boostBtn').classList.add('engaged');updateHud();});
   $('gearModeBtn').addEventListener('click',()=>{state.autoSequential=!state.autoSequential;if(state.autoSequential){state.manualGear=engine.gear;state.neutral=false;state.reverse=false;}else{state.manualGear=engine.gear||1;}syncGearMode();showToast(state.autoSequential?'AUTO-SEQUENTIAL ON':'MANUAL · E/Q OR GEAR FLICKS');});
   addEventListener('keydown',e=>{
