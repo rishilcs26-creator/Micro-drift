@@ -492,7 +492,7 @@ test('downward left gesture selects reverse at low speed while brake releases cl
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(main,/touchHeld\.reverse\?\.85:0/);
  assert.match(main,/leftGesture\.reverse/);
- assert.match(main,/state\.reverse=state\.manualGear===-1\|\|touchHeld\.reverse\|\|reverseByDrag\|\|keys\.has\('r'\)/);
+ assert.match(main,/state\.reverse=state\.manualGear===-1\|\|touchHeld\.reverse\|\|reverseByDrag\|\|reverseByKey\|\|keys\.has\('r'\)/);
  const e=new MacroDriftEngine();let s;for(let i=0;i<180;i++)s=e.step(1/60,{throttle:.65,reverse:true});
  assert.ok(s.vx>0,'reverse should move opposite the start heading');
 });
