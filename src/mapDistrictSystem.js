@@ -181,6 +181,57 @@ export function buildMapDistricts({id,route,laneWidth=7,architectureSites=[],add
    const [lx,lz]=point(0,-5);box(3.2,.34,.7,glassMat,lx,5.7,lz,0,yaw,0);
    const [bx,bz]=point(0,-9.4);box(.16,1.25,.16,metalMat,bx,2.7,bz,0,yaw,0);
   }
+  // Build 2.44: bespoke plaza paving patterns, set into the surface as visual-only inlays.
+  const pavingAccent=mat([0xb58a4c,0x778f91,0xa36b55,0x8c9a9c,0xc19a55][index],.48,.34);
+  const pavingDark=mat(0x35393b,.88,.08);
+  // Perimeter coping frames the plaza and makes its boundary legible at driving height.
+  for(const side of [-1,1]){
+   const [edgeX,edgeZ]=point(0,side*11.35);
+   box(29.2,.12,.34,pavingDark,edgeX,.27,edgeZ,0,yaw,0);
+   for(let tile=0;tile<9;tile++){
+    const [tileX,tileZ]=point(-13+tile*3.25,side*10.65);
+    box(2.45,.055,1.05,pavingAccent,tileX,.285,tileZ,0,yaw,0);
+   }
+  }
+  // A different inlaid motif for each district: market rings, workshop stripes,
+  // residential garden pads, landmark compass and service-bay lane markings.
+  if(site.id==='market'){
+   for(const radius of [1.5,2.15,2.8]){
+    const [ringX,ringZ]=point(0,0);
+    box(radius*2,.045,.12,pavingAccent,ringX,.285,ringZ-radius,0,yaw,0);
+    box(radius*2,.045,.12,pavingAccent,ringX,.285,ringZ+radius,0,yaw,0);
+    box(.12,.045,radius*2,pavingAccent,ringX-radius,.285,ringZ,0,yaw,0);
+    box(.12,.045,radius*2,pavingAccent,ringX+radius,.285,ringZ,0,yaw,0);
+   }
+  }else if(site.id==='workshop'){
+   for(let stripe=0;stripe<7;stripe++){
+    const [sx,sz]=point(-8+stripe*2.65,0);
+    box(.42,.06,7.2,pavingAccent,sx,.29,sz,0,yaw,0);
+   }
+  }else if(site.id==='residential'){
+   for(const side of [-1,1]){
+    const [gardenX,gardenZ]=point(side*9,0);
+    box(3.8,.12,5.8,pavingDark,gardenX,.27,gardenZ,0,yaw,0);
+    for(let plant=0;plant<3;plant++){
+     const [padX,padZ]=point(side*9-1+plant,0);
+     box(.48,.18,.48,pavingAccent,padX,.42,padZ,0,yaw,0);
+    }
+   }
+  }else if(site.id==='landmark'){
+   const [compassX,compassZ]=point(0,0);
+   box(.24,.06,9.5,pavingAccent,compassX,.29,compassZ,0,yaw,0);
+   box(9.5,.06,.24,pavingAccent,compassX,.29,compassZ,0,yaw,0);
+   box(3.2,.07,3.2,pavingDark,compassX,.31,compassZ,0,yaw,0);
+  }else{
+   for(let lane=0;lane<4;lane++){
+    const [laneX,laneZ]=point(-5.4+lane*3.6,0);
+    box(.18,.06,11.5,pavingAccent,laneX,.29,laneZ,0,yaw,0);
+   }
+   for(let dash=0;dash<5;dash++){
+    const [dashX,dashZ]=point(0,-5+dash*2.5);
+    box(5.2,.06,.16,pavingAccent,dashX,.29,dashZ,0,yaw,0);
+   }
+  }
   // A distinct destination-colour wayfinding pylon identifies the five districts.
   const [sx,sz]=point(11,7);
   box(1.25,4.8,1.25,trimMat,sx,2.4,sz);

@@ -1,23 +1,23 @@
 test('both game entry points load the expanded-world physics-bounds repair bundle',async()=>{
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  const classic=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
- assert.ok(html.includes('src/main.js?v=district-identity-1'));
- assert.ok(classic.includes('src/main.js?v=district-identity-1'));
+ assert.ok(html.includes('src/main.js?v=district-paving-1'));
+ assert.ok(classic.includes('src/main.js?v=district-paving-1'));
 });
 test('main entry points invalidate the cached joystick capture implementation',async()=>{
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  const classic=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
- assert.ok(html.includes('src/main.js?v=district-identity-1'));
- assert.ok(classic.includes('src/main.js?v=district-identity-1'));
+ assert.ok(html.includes('src/main.js?v=district-paving-1'));
+ assert.ok(classic.includes('src/main.js?v=district-paving-1'));
 });
 test('joystick assets use a fresh cache key and iOS touch fallback is wired',async()=>{
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  const classic=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.ok(html.includes('style.css?v=camera-legacy-cleanup-2'));
- assert.ok(html.includes('src/main.js?v=district-identity-1'));
+ assert.ok(html.includes('src/main.js?v=district-paving-1'));
  assert.ok(classic.includes('style.css?v=camera-legacy-cleanup-2'));
- assert.ok(classic.includes('src/main.js?v=district-identity-1'));
+ assert.ok(classic.includes('src/main.js?v=district-paving-1'));
  assert.ok(main.includes("addEventListener('touchstart'"));
  assert.ok(main.includes("addEventListener('touchmove'"));
  assert.ok(main.includes("addEventListener('touchend'"));
@@ -327,4 +327,11 @@ test('Build 2.42 district plazas include visual-only street construction detail'
 test('Build 2.43 districts have unique workshop, residential, landmark, service and market signatures',async()=>{
  const source=await readFile(new URL('../src/mapDistrictSystem.js',import.meta.url),'utf8');
  for(const signature of ["site.id==='workshop'","site.id==='residential'","site.id==='landmark'","site.id==='service'"])assert.ok(source.includes(signature));
+});
+
+test('Build 2.44 gives each district a distinct inset plaza paving motif',async()=>{
+ const source=await readFile(new URL('../src/mapDistrictSystem.js',import.meta.url),'utf8');
+ for(const motif of ["site.id==='market'","site.id==='workshop'","site.id==='residential'","site.id==='landmark'","Perimeter coping frames the plaza"])assert.ok(source.includes(motif));
+ assert.match(source,/pavingAccent/);
+ assert.match(source,/pavingDark/);
 });
