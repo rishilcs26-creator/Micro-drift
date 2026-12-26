@@ -1002,7 +1002,7 @@ test('boost is tap-activated, persists after pointer release, and reports charge
  ]);
  assert.match(main,/\$\('boostBtn'\)\.addEventListener\('click',\(\)=>\{touchHeld\.boostRequested=!touchHeld\.boostRequested/);
  assert.match(main,/boost:state\.boostRequested/);
- assert.match(main,/const boostJustDepleted=state\.boostActive&&sim\.boostCharge<=0/);
+ assert.match(main,/const boostJustDepleted=state\.boostActive&&sim\.boostCharge<=0/);assert.match(main,/const reversePass=reverseControls\.reverse&&probe\.z>1&&probe\.speed>1/);
  assert.match(main,/BOOST \$\{Math\.round\(state\.charge\)\}%/);
  assert.match(html,/id="boostFill"/);
  assert.match(html,/id="boostBtn"/);
@@ -1848,17 +1848,17 @@ test('full-map QA is never run automatically during normal game startup',async()
  assert.match(mount,/if\(q==='1'\|\|q==='loop'\)\{requestAnimationFrame\(\(\)=>requestAnimationFrame\(\(\)=>this\.start\(q==='loop'\)\)\);\}/);
 });
 
-test('race countdown never gates live player physics or joystick sampling',async()=>{
+test('race countdown locks player physics until the GO display finishes while still sampling joystick input',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  const frame=main.slice(main.indexOf('function frame(){'),main.indexOf('async function init(){'));
  const countdownEnd=frame.indexOf("if(raceGoTimer>0)");
  const physics=frame.indexOf('const sim=engine.step(dt,');
- assert.ok(countdownEnd>0&&physics>countdownEnd,'player engine step must run independently of countdown display');
+ assert.ok(countdownEnd>0&&physics>countdownEnd,'player engine step remains in the active frame loop');
  assert.match(frame,/if\(raceCountdown>0\)\{[\s\S]*?\}\s*if\(raceGoTimer>0\)/);
- assert.match(frame,/(?:frameSyncInputs|syncInputs)\(\);[\s\S]*?const liveStick=state\.driveStickInput/);
+ assert.match(frame,/(?:frameSyncInputs|syncInputs)\(\);[\s\S]*?const liveStick=state\.driveStickInput/);\n assert.match(frame,/const raceInputLocked=activeGameMode==='race'&&\(raceCountdown>0\|\|raceGoTimer>0\)/);\n assert.match(frame,/throttle:raceInputLocked\?0:/);\n assert.match(frame,/boost:raceInputLocked\?false:state\.boostRequested/);
  assert.match(frame,/car\.position\.set\(sim\.x,\.08\+stunt\.height,sim\.z\)/);
 });
 
 
-test('boost can be armed before charge, charges while driving, and produces a stronger boost torque multiplier',async()=>{const [main,engine]=await Promise.all([readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../src/engine.js',import.meta.url),'utf8')]);assert.match(main,/touchHeld\.boostRequested=!touchHeld\.boostRequested/);assert.match(main,/const boostJustDepleted=state\.boostActive&&sim\.boostCharge<=0/);assert.match(engine,/if\(this\.throttle>\.12&&this\.speed>2\)this\.boostCharge=clamp\(this\.boostCharge\+c\.boostChargeRate\*\.18\*dt,0,100\)/);assert.match(engine,/boostTorqueMultiplier:2\.15/);});
+test('boost can be armed before charge, charges while driving, and produces a stronger boost torque multiplier',async()=>{const [main,engine]=await Promise.all([readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../src/engine.js',import.meta.url),'utf8')]);assert.match(main,/const toggleBoostRequest=\(\)=>\{touchHeld\.boostRequested=!touchHeld\.boostRequested/);assert.match(main,/addEventListener\('pointerdown',e=>\{e\.preventDefault\(\);toggleBoostRequest\(\);\}\)/);assert.match(main,/e\.detail===0\)toggleBoostRequest\(\)/);assert.match(main,/const boostJustDepleted=state\.boostActive&&sim\.boostCharge<=0/);assert.match(engine,/if\(this\.throttle>\.12&&this\.speed>2\)this\.boostCharge=clamp\(this\.boostCharge\+c\.boostChargeRate\*\.18\*dt,0,100\)/);assert.match(engine,/boostTorqueMultiplier:2\.15/);});
 test('settings expose copyable drive-test and live repair diagnostics on both game pages',async()=>{const [index,classic,main]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../classic-race.html',import.meta.url),'utf8'),readFile(new URL('../src/main.js',import.meta.url),'utf8')]);for(const html of [index,classic]){assert.match(html,/id="copyDriveDiagnosticsBtn"/);assert.match(html,/id="copyRuntimeDiagnosticsBtn"/);}assert.match(main,/copyDriveDiagnosticsBtn.*MACRO DRIFT DRIVE TEST RESULTS/s);assert.match(main,/boostCharge:state\.charge/);});

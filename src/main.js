@@ -1639,7 +1639,7 @@ function bind(){
       const reverse=readDriveStick(0,42),reverseControls=composeGestureControls({leftJoystick:reverse});
       probe.reset({x:0,z:0,yaw:-Math.PI/2});
       for(let i=0;i<120;i++)probe.step(1/60,{throttle:reverseControls.throttle,brake:reverseControls.brake,reverse:reverseControls.reverse,steer:reverseControls.steer,autoSequential:true},bounds);
-      const reversePass=reverseControls.reverse&&probe.x>1&&probe.speed<0;
+      const reversePass=reverseControls.reverse&&probe.z>1&&probe.speed>1;
       const turning=readDriveStick(-42,-42),turnControls=composeGestureControls({leftJoystick:turning});
       probe.reset({x:0,z:0,yaw:-Math.PI/2});
       for(let i=0;i<120;i++)probe.step(1/60,{throttle:turnControls.throttle,brake:turnControls.brake,reverse:turnControls.reverse,steer:turnControls.steer,autoSequential:true},bounds);
@@ -1813,7 +1813,12 @@ function bind(){
     addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true);addEventListener('blur',()=>up());document.addEventListener('visibilitychange',()=>{if(document.hidden)up();});heldPointerReleases.push(()=>up());
   };
   hold('handbrakeBtn','handbrake',true,false);
-  $('boostBtn').addEventListener('click',()=>{touchHeld.boostRequested=!touchHeld.boostRequested;syncInputs();$('boostBtn').classList.toggle('engaged',touchHeld.boostRequested);updateHud();showToast(touchHeld.boostRequested?(state.charge>=5?'BOOST ARMED':'BOOST ARMED · CHARGING WHILE DRIVING'):'BOOST OFF');});
+  const toggleBoostRequest=()=>{touchHeld.boostRequested=!touchHeld.boostRequested;syncInputs();$('boostBtn').classList.toggle('engaged',touchHeld.boostRequested);updateHud();showToast(touchHeld.boostRequested?(state.charge>=5?'BOOST ARMED':'BOOST ARMED · CHARGING WHILE DRIVING'):'BOOST OFF');};
+  // Pointer input is independent of the joystick's active pointer, so a second
+  // finger can arm boost while the first continues to drive. Suppress the
+  // synthetic click after pointerdown to avoid toggling twice on touch devices.
+  $('boostBtn').addEventListener('pointerdown',e=>{e.preventDefault();toggleBoostRequest();});
+  $('boostBtn').addEventListener('click',e=>{if(e.detail===0)toggleBoostRequest();});
   $('gearModeBtn').addEventListener('click',()=>{state.autoSequential=!state.autoSequential;if(state.autoSequential){state.manualGear=1;state.neutral=false;state.reverse=false;}else{state.manualGear=Math.max(1,engine.gear||1);}syncGearMode();syncInputs();showToast(state.autoSequential?'AUTO-SEQUENTIAL ON':'MANUAL · E/Q OR GEAR FLICKS');});
   const reverseButton=$('reverseBtn');
   reverseButton?.addEventListener('click',()=>{const reverse=state.manualGear!==-1;state.autoSequential=false;state.manualGear=reverse?-1:1;state.neutral=false;engine.gear=1;syncGearMode();syncInputs();reverseButton.classList.toggle('engaged',reverse);reverseButton.setAttribute('aria-pressed',String(reverse));showToast(reverse?'REVERSE SELECTED · HOLD DRIVE TO BACK UP':'FORWARD SELECTED');});
