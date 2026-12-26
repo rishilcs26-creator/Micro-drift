@@ -38,6 +38,31 @@ test('expanded-world player spawn stays inside physics bounds and joystick axes 
  for(const value of Object.values(s))if(typeof value==='number')assert.ok(Number.isFinite(value));
 });
 
+test('2D joystick forward, reverse and steering axes survive control composition into vehicle motion',async()=>{
+ const {readDriveStick,composeGestureControls}=await import('../src/inputControls.js');
+ const bounds={minX:-560,maxX:560,minZ:-560,maxZ:560};
+ const forward=composeGestureControls({leftJoystick:readDriveStick(0,-42)});
+ const car=new MacroDriftEngine();car.reset({x:432,z:432,yaw:-Math.PI/2});
+ let s;
+ for(let i=0;i<180;i++)s=car.step(1/60,forward,bounds);
+ assert.ok(s.x<410,'forward joystick must move the car along its facing direction');
+ assert.ok(s.speed>5);
+ const reverse=composeGestureControls({leftJoystick:readDriveStick(0,42)});
+ car.reset({x:432,z:432,yaw:-Math.PI/2});
+ for(let i=0;i<120;i++)s=car.step(1/60,reverse,bounds);
+ assert.equal(reverse.reverse,true);
+ assert.ok(s.x>432,'down joystick must move the car backwards');
+ const turning=composeGestureControls({leftJoystick:readDriveStick(42,-42)});
+ car.reset({x:0,z:0,yaw:-Math.PI/2});
+ for(let i=0;i<120;i++)s=car.step(1/60,turning,bounds);
+ assert.ok(turning.steer>.9,'horizontal joystick must reach full steering authority');
+ assert.ok(s.yaw<-.1,'horizontal joystick must rotate the car');
+ assert.ok(Math.abs(s.x)>1);
+ const drift=composeGestureControls({leftJoystick:{throttle:0,steer:0},rightDriftGesture:{active:true,drift:.8}});
+ assert.equal(drift.steer,0,'right-side pull must not steer the car');
+ assert.equal(drift.handbrake,true,'right-side pull must request drift/handbrake');
+});
+
 test('engine revs through clutch slip before the car reaches speed',()=>{
   const e=new MacroDriftEngine();
   const s=e.step(1/60,{throttle:1});
