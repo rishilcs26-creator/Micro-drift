@@ -10,7 +10,7 @@ test('mobile driving uses joystick-only steering and right-side downward-pull dr
  assert.ok(main.includes("e.clientX<innerWidth*.5?'left':'right'"));
  assert.ok(main.includes('const pullY=e.clientY-p.startY,drift=THREE.MathUtils.clamp((pullY-10)/44,0,1)'));
  assert.ok(main.includes('rightDriftGesture={active:drift>.12,drift}'));
- assert.ok(main.includes('leftJoystick={throttle:Math.abs(forwardAxis),brake:0,reverse:forwardAxis<0,steer:steerAxis}'));
+ assert.match(main,/readDriveStick\(clientX-centerX,clientY-centerY/);
  assert.doesNotMatch(main,/lastLeftTap|gestureDriveInput/);
  assert.ok(css.includes('.drive-joystick-crosshair'));
 });
@@ -46,7 +46,7 @@ test('all eleven destinations load their own detailed structural landmark kits a
 });
 
 test('drive joystick is fixed to the lower-left safe-area corner and receives touch input',()=>{
- assert.match(css,/#hud\.gesture-driving #leftDriveStick\{[^}]*bottom:max\(18px,calc\(env\(--safe-area-inset-bottom\) \+ 18px\)\)/);
+ assert.match(css,/#hud\.gesture-driving #leftDriveStick\{[^}]*bottom:max\(18px,calc\(env\(safe-area-inset-bottom\) \+ 18px\)\)/);
  assert.match(css,/#hud\.gesture-driving #leftDriveStick\{[^}]*pointer-events:auto/);
  assert.match(main,/driveStick\.addEventListener\('pointerdown'/);
  assert.match(main,/driveStick\.setPointerCapture\(e\.pointerId\)/);

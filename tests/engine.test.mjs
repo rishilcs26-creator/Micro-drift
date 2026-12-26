@@ -1514,8 +1514,8 @@ test('route projection follows odometer arc continuity through crossings',async(
  assert.ok(source.includes('const score=distance+Math.abs(delta)*.035+headingError*.8'));
  assert.ok(source.includes('distanceToRoute(engine.x,engine.z,route)<map.laneWidth*.5'));
  assert.doesNotMatch(source,/const mid=seg\.start\+seg\.length\*\.5/);
- assert.ok(source.includes('const lookahead=clamp(4.2+Math.abs(engine.speed)*.2,4.2,7.2)'));
- assert.ok(source.includes('upcomingTurn*1.4'));
+ assert.ok(source.includes('const lookahead=clamp(6.5+Math.abs(engine.speed)*.32,6.5,12.5)'));
+ assert.ok(source.includes('upcomingTurn*.55'));
  assert.ok(source.includes('targetHeadingError/engine.config.maxSteerAngle*1.15'));
 });
 
@@ -1712,9 +1712,9 @@ test('scenery positions are scaled exactly once before road-clearance filtering'
 
 test('isolated map QA controller never applies throttle and service brake together',async()=>{
  const qa=await readFile(new URL('../src/worldDriveQa.js',import.meta.url),'utf8');
- assert.match(qa,/const throttle=speedError>0\?clamp\(speedError\*\.72,\.24,\.82\):0/);
- assert.match(qa,/const brake=speedError<-.35\?clamp\(\(-speedError-\.35\)\*\.42,0,\.72\):0/);
- assert.match(qa,/const lookahead=clamp\(4\.2\+Math\.abs\(engine\.speed\)\*\.2,4\.2,7\.2\)/);
+ assert.match(qa,/const throttle=speedError>0\?clamp\(speedError\*\.58,\.28,1\):0/);
+ assert.match(qa,/const brake=speedError<-.35\?clamp\(\(-speedError-\.35\)\*\.34,0,\.82\):0/);
+ assert.match(qa,/const lookahead=clamp\(6\.5\+Math\.abs\(engine\.speed\)\*\.32,6\.5,12\.5\)/);
 });
 
 
