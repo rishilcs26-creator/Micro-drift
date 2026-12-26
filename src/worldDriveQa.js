@@ -14,7 +14,7 @@ function distanceToRoute(x,z,route){
  }
  return best;
 }
-export function runWorldDriveQa({stepsPerMap=9000,dt=1/60}={}) {
+export function runWorldDriveQa({stepsPerMap=120000,dt=1/60}={}) {
  const results=[];
  for(const map of Object.values(MAPS)) {
   const route=map.route,segments=[],lengths=[];let totalLength=0;
@@ -34,8 +34,9 @@ export function runWorldDriveQa({stepsPerMap=9000,dt=1/60}={}) {
   const first=pointAt(progress),ahead=pointAt(progress+1),yaw=Math.atan2(ahead[0]-first[0],ahead[1]-first[1]);
   const engine=new MacroDriftEngine();engine.reset({x:first[0],z:first[1],yaw});
   const geometry=buildTrackGeometry(map),bounds={colliders:geometry.colliders};
-  let visited=0,maxDeviation=0,maxSpeed=0,nonFinite=false,driftSamples=0,boostSamples=0,stuckFrames=0,recoveries=0,collisionsAtLastProgress=0;
+  let visited=0,maxDeviation=0,maxSpeed=0,nonFinite=false,driftSamples=0,boostSamples=0,stuckFrames=0,recoveries=0,stepsSimulated=0;
   for(let step=0;step<stepsPerMap;step++){
+   stepsSimulated=step+1;
    // Project against the full route, but resolve crossings using both arc-length
    // continuity and vehicle heading. Distance-only projection can jump onto a
    // nearby return lane; a small heading penalty keeps the forward branch stable.
@@ -89,9 +90,9 @@ export function runWorldDriveQa({stepsPerMap=9000,dt=1/60}={}) {
    if(Math.abs(sim.speed)<.08&&step>1200&&stuckFrames>300)break;
   }
   const completed=visited>=route.length;
-  results.push({map:map.id,name:map.name,waypointsVisited:visited,waypointsTotal:route.length,completed,maxDeviation:Number(maxDeviation.toFixed(2)),maxSpeed:Number(maxSpeed.toFixed(2)),collisions:engine.collisionCount,recoveries,damage:Number(engine.damage.toFixed(3)),nonFinite,driftSamples,boostSamples,distance:Number(engine.distance.toFixed(1)),routeProgress:Number(progress.toFixed(1)),routeLength:Number(totalLength.toFixed(1))});
+  results.push({map:map.id,name:map.name,waypointsVisited:visited,waypointsTotal:route.length,completed,stepsSimulated,simulatedMs:Math.round(stepsSimulated*dt*1000),maxDeviation:Number(maxDeviation.toFixed(2)),maxSpeed:Number(maxSpeed.toFixed(2)),collisions:engine.collisionCount,recoveries,damage:Number(engine.damage.toFixed(3)),nonFinite,driftSamples,boostSamples,distance:Number(engine.distance.toFixed(1)),routeProgress:Number(progress.toFixed(1)),routeLength:Number(totalLength.toFixed(1))});
  }
- const failed=results.filter(r=>r.nonFinite||r.waypointsVisited<Math.max(3,Math.floor(r.waypointsTotal*.45))||r.collisions>80||r.maxDeviation>mapWidthTolerance(r.map));
+ const failed=results.filter(r=>!r.completed||r.nonFinite||r.collisions>80||r.maxDeviation>mapWidthTolerance(r.map));
  return {mapsTested:results.length,passed:results.length-failed.length,failed:failed.length,results};
 }
 function mapWidthTolerance(id){const map=MAPS[id];return map.laneWidth/2+4.5;}
