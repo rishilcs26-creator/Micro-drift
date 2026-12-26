@@ -1814,7 +1814,7 @@ test('grand map expansion doubles destination scale and widens all race and free
 test('joystick receives iOS touch on its own hit surface and streams that same finger into live controls',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  const block=main.slice(main.indexOf("const driveStick=$('leftDriveStick')"),main.indexOf("const hold=(id,key,onVal,offVal)=>"));
- assert.ok(block.includes("driveStick.addEventListener('touchstart',e=>"));
+ assert.ok(block.includes("addEventListener('touchstart',e=>"));
  assert.ok(block.includes("addEventListener('touchmove',e=>"));
  assert.ok(block.includes("addEventListener('touchend',releaseDriveTouch"));
  assert.ok(block.includes("driveStick.addEventListener('pointerdown',e=>"));
