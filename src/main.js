@@ -8,7 +8,7 @@ import { gestureDriveInput, gestureSteerInput, joystickDriveInput, composeGestur
 import { shouldEmitSkidMarks } from './skidMarks.js?v=skid-trails-1';
 import { nearestRouteRecoveryPose } from './routeRecovery.js?v=nearest-route-recovery-1';
 import { ApexModSystem } from './apexModSystem.js?v=garage-mod-39';
-import { MAPS, buildTrackGeometry, buildOpenWorldGeometry, isOnTrack } from './maps.js?v=maps-5';
+import { MAPS, MAP_WORLD_SCALE, buildTrackGeometry, buildOpenWorldGeometry, isOnTrack } from './maps.js?v=maps-6';
 import { DynamicChaseCamera } from './dynamicChaseCamera.js?v=collision-camera-2';
 import { CockpitPOVCamera } from './cockpitPOVCamera.js?v=cockpit-1';
 import { AdaptiveCinematicCamera } from './adaptiveCinematicCamera.js?v=collision-camera-2';
@@ -201,6 +201,8 @@ function sceneryOverlapsDriveLine(x,z,w,d){
 }
 const boxMaterialCache=new Map();
 function addBox(parent,w,h,d,material,x,y,z,rx=0,ry=0,rz=0){
+  // Preserve prop-to-car scale while spacing the destination over kilometre-class terrain.
+  if(sceneryPlacement&&parent===scene){x*=MAP_WORLD_SCALE;z*=MAP_WORLD_SCALE;}
   // Landmark set dressing is automatically kept outside the drivable corridor.
   if(sceneryPlacement&&parent===scene&&sceneryOverlapsDriveLine(x,z,w,d))return;
   // Canonicalise identical static-box finishes so repeated props share one batch.
@@ -657,16 +659,17 @@ function buildWorld() {
   boxBatches.clear();boxMaterialCache.clear();wheels.length=0;rivalDrivers.length=0;dynamicDominoes=[];windupKey=null;skidMarkMesh=null;skidMarkIndex=0;skidMarkClock=0;
   const map=MAPS[activeMapId],openWorldLayout=activeGameMode==='openWorld'?buildOpenWorldGeometry(map):null,trackData=openWorldLayout||buildTrackGeometry(map);
   sceneryRoute=openWorldLayout?[]:map.route;sceneryLaneWidth=openWorldLayout?0:map.laneWidth;sceneryPlacement=false;
-  scene=new THREE.Scene();scene.background=new THREE.Color(map.surface);scene.fog=new THREE.Fog(map.fog,110,210);
-  camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,320);
+  scene=new THREE.Scene();scene.background=new THREE.Color(map.surface);scene.fog=new THREE.Fog(map.fog,650,1180);
+  const nativeSceneAdd=scene.add.bind(scene);scene.add=(...objects)=>{if(sceneryPlacement)for(const object of objects){if(object?.position){object.position.x*=MAP_WORLD_SCALE;object.position.z*=MAP_WORLD_SCALE;}}return nativeSceneAdd(...objects);};
+  camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,1800);
   if(!renderer)renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
   scene.add(new THREE.HemisphereLight(map.id==='mechanic'?0xc8e0d6:map.id==='breakfast'?0xfff1d2:0xffe8c8,0x51402f,map.id==='mechanic'?1.8:2.1));
-  const sun=new THREE.DirectionalLight(map.id==='mechanic'?0xd6e4eb:map.id==='breakfast'?0xffedc9:0xffdfad,3.4);sun.position.set(-38,52,30);sun.castShadow=true;
-  sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-62;sun.shadow.camera.right=62;sun.shadow.camera.top=62;sun.shadow.camera.bottom=-62;
-  sun.shadow.camera.near=1;sun.shadow.camera.far=150;sun.shadow.bias=-.0005;scene.add(sun);
+  const sun=new THREE.DirectionalLight(map.id==='mechanic'?0xd6e4eb:map.id==='breakfast'?0xffedc9:0xffdfad,3.4);sun.position.set(-380,520,300);sun.castShadow=true;
+  sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-300;sun.shadow.camera.right=300;sun.shadow.camera.top=300;sun.shadow.camera.bottom=-300;
+  sun.shadow.camera.near=1;sun.shadow.camera.far=1200;sun.shadow.bias=-.0005;scene.add(sun);
   const fill=new THREE.DirectionalLight(0xb9d0e3,1.2);fill.position.set(10,8,-12);scene.add(fill);
   const paperKind=map.id==='breakfast'?'cloth':map.id==='attic'?'cardboard':'paper';
   const wood=texturedMaterial(0xffffff,'wood',.76,0,{bumpScale:.038}),paper=texturedMaterial(paperKind==='cloth'||paperKind==='cardboard'?0xffffff:map.paper,paperKind,.94,0,{bumpScale:paperKind==='cloth'?.018:.012}),track=texturedMaterial(map.road,'asphalt',map.id==='scholar'?.3:map.id==='mechanic'?.78:map.id==='breakfast'?.9:.94,0,{bumpScale:.028}),rail=texturedMaterial(map.rail,'brushed',.58,.24,{bumpScale:.008});
@@ -679,8 +682,8 @@ function buildWorld() {
   skidMarkMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   skidMarkMesh.frustumCulled=false;skidMarkMesh.renderOrder=2;scene.add(skidMarkMesh);
   createDriftSmoke();createDriftSparks();
-  addBox(scene,150,.9,150,wood,0,-.65,0);
-  addBox(scene,112,.055,108,paper,0,-.16,0);
+  addBox(scene,560,.9,560,wood,0,-.65,0);
+  addBox(scene,500,.055,500,paper,0,-.16,0);
   for(const road of trackData.roads)addBox(scene,road.width,.055,road.length,track,road.x,-.06,road.z,0,road.yaw,0);
   // Stage 4: miniature track surfacing. Raised edge rumble strips, broken
   // centre dashes and inset reflector studs clarify the racing line at speed.
@@ -754,7 +757,7 @@ function buildWorld() {
   for(const zone of map.specialZones||[]){
     const look=surfaceLooks[zone.surface];if(!look)continue;
     const patch=new THREE.Mesh(new THREE.CylinderGeometry(zone.radius,zone.radius,.045,48),mat(...look));
-    patch.position.set(zone.x,-.005,zone.z);patch.receiveShadow=true;patch.userData.surfaceType=zone.surface;scene.add(patch);
+    patch.position.set(zone.x*MAP_WORLD_SCALE,-.005,zone.z*MAP_WORLD_SCALE);patch.receiveShadow=true;patch.userData.surfaceType=zone.surface;scene.add(patch);
   }
   // One optional jump ramp sits on the opening straight of every destination.
   // It is a stunt surface, not a blocking obstacle; the launch is visual and
@@ -830,7 +833,7 @@ function buildWorld() {
     const dummy=new THREE.Object3D();
     const addInstances=(geometry,material,items,cast=true)=>{
       const mesh=new THREE.InstancedMesh(geometry,material,items.length);
-      items.forEach((item,i)=>{dummy.position.set(item[0],item[1],item[2]);dummy.rotation.set(item[3]||0,item[4]||0,item[5]||0);dummy.scale.set(item[6]||1,item[7]||1,item[8]||1);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});
+      items.forEach((item,i)=>{dummy.position.set(item[0]*MAP_WORLD_SCALE,item[1],item[2]*MAP_WORLD_SCALE);dummy.rotation.set(item[3]||0,item[4]||0,item[5]||0);dummy.scale.set(item[6]||1,item[7]||1,item[8]||1);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});
       mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=cast;mesh.receiveShadow=true;scene.add(mesh);return mesh;
     };
     // Wall-mounted tool cabinets and drawers along the rear work zone.
@@ -881,6 +884,7 @@ function buildWorld() {
   // Open-world destinations: four deliberately separated POIs sit between
   // the six connected streets. All props are visual-only and remain outside
   // road corridors; no hidden collision bodies are added.
+  sceneryPlacement=false;
   if(openWorldLayout){
     const districtBase=mat(map.paper,.88,0),districtTrim=mat(map.accent,.46,.28);
     const concrete=mat(0x77736b,.92,0),glass=mat(0x9bb8c1,.2,.42);
@@ -917,7 +921,6 @@ function buildWorld() {
   }
   // Domino chains are removed from playable routes; they remain a source
   // of visual clutter and false obstacle expectations rather than useful scenery.
-  sceneryPlacement=false;
   car=makeCar(selectedVehicleId);car.position.set(START_POS.x,.08,START_POS.z);car.rotation.y=startYaw;scene.add(car);
   const display=createGarageDisplayRig();garageDisplayRig=display.rig;garageTurntable=display.turntable;
   camera.position.set(START_POS.x,5.4,START_POS.z+10.5);camera.lookAt(START_POS.x,.55,START_POS.z+5.5);chaseDirector=new DynamicChaseCamera(camera);cockpitDirector=new CockpitPOVCamera(camera);cinematicDirector=new AdaptiveCinematicCamera(camera);actionDirector=new AdaptiveActionCamera(camera);
@@ -955,7 +958,7 @@ const simBot=createSimBot({
   getRenderer:()=>renderer,
   getWheels:()=>wheels,
   getWindupKey:()=>windupKey,
-  getBounds:()=>({minX:-70,maxX:70,minZ:-70,maxZ:70}),
+  getBounds:()=>({minX:-280,maxX:280,minZ:-280,maxZ:280}),
   getCheckpoints:()=>routeCheckpoints,
   getStartPos:()=>({x:START_POS.x,z:START_POS.z}),
   resetCar:()=>{

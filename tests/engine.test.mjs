@@ -1648,3 +1648,16 @@ test('every open world keeps four separated destination POIs outside the drive c
  assert.match(source,/if\(openWorldLayout\)\{\s*const districtBase/);
  assert.match(source,/sceneryRoute=openWorldLayout\?\[\]:map\.route/);
 });
+
+test('all eleven race destinations are kilometre-class and preserve car-scale road widths',async()=>{
+ const {MAPS,MAP_WORLD_SCALE,buildTrackGeometry,buildOpenWorldGeometry}=await import('../src/maps.js');
+ assert.equal(MAP_WORLD_SCALE,4);
+ for(const map of Object.values(MAPS)){
+  const length=map.route.reduce((total,p,i)=>{const q=map.route[(i+1)%map.route.length];return total+Math.hypot(q[0]-p[0],q[1]-p[1]);},0);
+  assert.ok(length>=1000,map.name+' race lap should exceed one kilometre');
+  const track=buildTrackGeometry(map);
+  assert.ok(track.roads.every(road=>road.width===map.laneWidth&&road.width>=4.5),map.name+' road width must remain car-scale');
+  const world=buildOpenWorldGeometry(map);
+  assert.ok(world.roads.reduce((sum,road)=>sum+road.length,0)>=1000,map.name+' open-world street network should exceed one kilometre');
+ }
+});

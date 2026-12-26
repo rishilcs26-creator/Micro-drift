@@ -1,5 +1,6 @@
 // Eleven large-scale miniature rally worlds. Coordinates are metres.
-const route=p=>Object.freeze(p.map(point=>Object.freeze(point)));
+export const MAP_WORLD_SCALE=4; // 1 world unit = 1 metre; layouts are expanded to kilometre-class routes.
+const route=p=>Object.freeze(p.map(point=>Object.freeze(point.map(value=>value*MAP_WORLD_SCALE))));
 export const MAPS=Object.freeze({
  desk:{id:'desk',name:'Desk Circuit',tag:'EXPEDITION · BALANCED',description:'A full tabletop grand prix with long straights, broad sweepers and a central technical sector.',surface:0x756b60,fog:0x756b60,paper:0xcbb99a,road:0x38332d,rail:0x25211c,accent:0xd8c29b,laneWidth:4.8,railOffset:2.62,offroad:'paper',route:route([[0,44],[-24,38],[-42,20],[-38,-12],[-20,-38],[12,-44],[40,-28],[46,4],[30,34],[6,42],[0,20],[-18,12],[-22,-12],[2,-26],[24,-12],[18,10]])},
  pencil:{id:'pencil',name:'Pencil Run',tag:'HIGH SPEED · LONG STRAIGHTS',description:'A sprawling stationery sprint with two long acceleration zones and a tight inner cut.',surface:0x687777,fog:0x687777,paper:0xc5c6b8,road:0x303c40,rail:0x1d292c,accent:0xd9a45e,laneWidth:4.8,railOffset:2.62,offroad:'wood',route:route([[0,52],[-46,52],[-54,42],[-54,30],[-8,30],[0,20],[0,-24],[-8,-34],[-48,-34],[-54,-44],[-44,-52],[44,-52],[54,-42],[54,-30],[18,-30],[10,-18],[10,22],[20,34],[48,34],[54,44],[42,52]])},
@@ -42,19 +43,19 @@ const pointSegmentDistance=(x,z,a,b)=>{
  return Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t);
 };
 export function buildOpenWorldGeometry(map){
- const plan=OPEN_WORLD_PLANS[map.id]||OPEN_WORLD_PLANS.desk,roads=[];
+ const plan=OPEN_WORLD_PLANS[map.id]||OPEN_WORLD_PLANS.desk,roads=[],scale=MAP_WORLD_SCALE;
  for(const path of plan.paths)for(let i=0;i<path.length-1;i++){
-  const a=path[i],b=path[i+1],dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
+  const rawA=path[i],rawB=path[i+1],a=[rawA[0]*scale,rawA[1]*scale],b=[rawB[0]*scale,rawB[1]*scale],dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
   if(length<1)continue;
   roads.push({x:(a[0]+b[0])/2,z:(a[1]+b[1])/2,length,width:7.6,yaw:Math.atan2(dx,dz)});
  }
- const first=plan.paths[0],spawnA=first[0],spawnB=first[1],spawnYaw=Math.atan2(spawnB[0]-spawnA[0],spawnB[1]-spawnA[1]);
- const stuntPath=plan.paths.flatMap(path=>path.slice(0,-1).map((a,i)=>({a,b:path[i+1]})))[plan.stunt]||{a:spawnA,b:spawnB};
+ const first=plan.paths[0],spawnA=[first[0][0]*scale,first[0][1]*scale],spawnB=[first[1][0]*scale,first[1][1]*scale],spawnYaw=Math.atan2(spawnB[0]-spawnA[0],spawnB[1]-spawnA[1]);
+ const rawStuntPath=plan.paths.flatMap(path=>path.slice(0,-1).map((a,i)=>({a,b:path[i+1]})))[plan.stunt],stuntPath=rawStuntPath?{a:[rawStuntPath.a[0]*scale,rawStuntPath.a[1]*scale],b:[rawStuntPath.b[0]*scale,rawStuntPath.b[1]*scale]}:{a:spawnA,b:spawnB};
  const stuntYaw=Math.atan2(stuntPath.b[0]-stuntPath.a[0],stuntPath.b[1]-stuntPath.a[1]);
  const stunt={x:(stuntPath.a[0]+stuntPath.b[0])/2,z:(stuntPath.a[1]+stuntPath.b[1])/2,yaw:stuntYaw};
  // Place each destination's four POIs in the largest available off-road pockets.
  const candidates=[];
- for(let x=-60;x<=60;x+=10)for(let z=-60;z<=60;z+=10){
+ for(let x=-240;x<=240;x+=20)for(let z=-240;z<=240;z+=20){
   const clearance=Math.min(...roads.map(road=>{
    const dx=Math.sin(road.yaw)*road.length/2,dz=Math.cos(road.yaw)*road.length/2;
    return pointSegmentDistance(x,z,[road.x-dx,road.z-dz],[road.x+dx,road.z+dz]);
@@ -64,8 +65,8 @@ export function buildOpenWorldGeometry(map){
  candidates.sort((a,b)=>b.clearance-a.clearance);
  const chosen=[];
  for(const candidate of candidates){
-  if(candidate.clearance<8.5)continue;
-  if(chosen.every(p=>Math.hypot(p.x-candidate.x,p.z-candidate.z)>19))chosen.push(candidate);
+  if(candidate.clearance<15)continue;
+  if(chosen.every(p=>Math.hypot(p.x-candidate.x,p.z-candidate.z)>58))chosen.push(candidate);
   if(chosen.length===4)break;
  }
  if(chosen.length!==4)throw new Error(map.name+' does not have four road-clear POI pockets');
