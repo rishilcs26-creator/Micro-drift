@@ -1000,7 +1000,7 @@ test('boost is tap-activated, persists after pointer release, and reports charge
   readFile(new URL('../src/main.js',import.meta.url),'utf8'),
   readFile(new URL('../classic-race.html',import.meta.url),'utf8')
  ]);
- assert.match(main,/const toggleBoostRequest=\(\)=>\{touchHeld\.boostRequested=!touchHeld\.boostRequested/);assert.match(main,/addEventListener\('pointerdown',e=>\{e\.preventDefault\(\);toggleBoostRequest\(\);\}\)/);
+ assert.match(main,/const toggleBoostRequest=\(\)=>\{touchHeld\.boostRequested=!touchHeld\.boostRequested/);assert.match(main,/document\.addEventListener\('pointerdown',[\s\S]*?closest\?\.\('#boostBtn'\)/);
  assert.match(main,/boost:raceInputLocked\?false:state\.boostRequested/);
  assert.match(main,/const boostJustDepleted=state\.boostActive&&sim\.boostCharge<=0/);assert.match(main,/const reversePass=reverseControls\.reverse&&probe\.x>1&&probe\.speed>1/);
  assert.match(main,/BOOST \$\{Math\.round\(state\.charge\)\}%/);

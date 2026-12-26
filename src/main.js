@@ -1817,7 +1817,9 @@ function bind(){
   // Pointer input is independent of the joystick's active pointer, so a second
   // finger can arm boost while the first continues to drive. Suppress the
   // synthetic click after pointerdown to avoid toggling twice on touch devices.
-  $('boostBtn').addEventListener('pointerdown',e=>{e.preventDefault();toggleBoostRequest();});
+  // Capture boost presses before the HUD's gesture routing. This keeps a second
+  // finger on BOOST independent from the joystick pointer and its pointer capture.
+  document.addEventListener('pointerdown',e=>{if(!e.target?.closest?.('#boostBtn'))return;e.preventDefault();toggleBoostRequest();},{capture:true,passive:false});
   $('boostBtn').addEventListener('click',e=>{if(e.detail===0)toggleBoostRequest();});
   $('gearModeBtn').addEventListener('click',()=>{state.autoSequential=!state.autoSequential;if(state.autoSequential){state.manualGear=1;state.neutral=false;state.reverse=false;}else{state.manualGear=Math.max(1,engine.gear||1);}syncGearMode();syncInputs();showToast(state.autoSequential?'AUTO-SEQUENTIAL ON':'MANUAL · E/Q OR GEAR FLICKS');});
   const reverseButton=$('reverseBtn');
