@@ -1,23 +1,23 @@
 test('both game entry points load the expanded-world physics-bounds repair bundle',async()=>{
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  const classic=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
- assert.ok(html.includes('src/main.js?v=world-architecture-5'));
- assert.ok(classic.includes('src/main.js?v=world-architecture-5'));
+ assert.ok(html.includes('src/main.js?v=route-gates-1'));
+ assert.ok(classic.includes('src/main.js?v=route-gates-1'));
 });
 test('main entry points invalidate the cached joystick capture implementation',async()=>{
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  const classic=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
- assert.ok(html.includes('src/main.js?v=world-architecture-5'));
- assert.ok(classic.includes('src/main.js?v=world-architecture-5'));
+ assert.ok(html.includes('src/main.js?v=route-gates-1'));
+ assert.ok(classic.includes('src/main.js?v=route-gates-1'));
 });
 test('joystick assets use a fresh cache key and iOS touch fallback is wired',async()=>{
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  const classic=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.ok(html.includes('style.css?v=camera-legacy-cleanup-2'));
- assert.ok(html.includes('src/main.js?v=world-architecture-5'));
+ assert.ok(html.includes('src/main.js?v=route-gates-1'));
  assert.ok(classic.includes('style.css?v=camera-legacy-cleanup-2'));
- assert.ok(classic.includes('src/main.js?v=world-architecture-5'));
+ assert.ok(classic.includes('src/main.js?v=route-gates-1'));
  assert.ok(main.includes("addEventListener('touchstart'"));
  assert.ok(main.includes("addEventListener('touchmove'"));
  assert.ok(main.includes("addEventListener('touchend'"));
@@ -151,3 +151,8 @@ test('distance boards are built as scenery-only geometry and do not alter route 
  assert.ok(boxes.filter(([w,h,d])=>w===.3&&h===2.45&&d===.3).length>=4);
  assert.ok(boxes.some(([w,h,d])=>w===.11&&h===.18&&d===.08));
 });
+
+import { createRouteGatePlan, advanceRouteGate } from '../src/routeGateSystem.js';
+test('route infrastructure places three ordered sector gates at equal cumulative-distance intervals',()=>{const route=[[0,0],[300,0],[300,300],[0,300]];const gates=createRouteGatePlan(route,3);assert.equal(gates.length,3);assert.deepEqual(gates.map(g=>g.sector),[1,2,3]);assert.ok(gates[0].distanceMetres<gates[1].distanceMetres&&gates[1].distanceMetres<gates[2].distanceMetres);assert.ok(gates.every(g=>Number.isFinite(g.x)&&Number.isFinite(g.z)&&Number.isFinite(g.yaw)));assert.ok(Math.abs(gates[0].distanceMetres-400)<1e-8);assert.ok(Math.abs(gates[1].distanceMetres-800)<1e-8);assert.ok(Math.abs(gates[2].distanceMetres-1200)<1e-8);});
+test('sector gate progression advances only in route order and reset restores the first gate',()=>{let progress=0;const gates=createRouteGatePlan([[0,0],[300,0],[300,300],[0,300]],3);let result=advanceRouteGate(gates,progress,{x:gates[1].x,z:gates[1].z},2.2);assert.equal(result.progress,0);result=advanceRouteGate(gates,progress,{x:gates[0].x,z:gates[0].z},2.2);assert.equal(result.progress,1);result=advanceRouteGate(gates,result.progress,{x:gates[1].x,z:gates[1].z},2.2);assert.equal(result.progress,2);assert.equal(advanceRouteGate(gates,0,{x:gates[0].x,z:gates[0].z},2.2).progress,1);});
+test('route gate planner rejects invalid routes and malformed player poses',()=>{assert.throws(()=>createRouteGatePlan([[0,0],[1,0]],3),/three points/);assert.throws(()=>createRouteGatePlan([[0,0],[1,0],[0,1]],0),/lane width/);assert.equal(advanceRouteGate([],0,{x:NaN,z:0}).progress,0);});

@@ -10,8 +10,9 @@ import { nearestRouteRecoveryPose } from './routeRecovery.js?v=nearest-route-rec
 import { ApexModSystem } from './apexModSystem.js?v=garage-mod-39';
 import { MAPS, MAP_WORLD_SCALE, buildTrackGeometry, buildOpenWorldGeometry, isOnTrack } from './maps.js?v=grand-map-expansion-1';
 import { surveyRoute, formatRouteKm } from './routeSurvey.js?v=route-survey-1';
+import { createRouteGatePlan } from './routeGateSystem.js?v=route-gates-1';
 import { buildDestinationLandmarks, getDestinationLandmarkSpec } from './mapLandmarkSystem.js?v=destination-architecture-1';
-import { buildMapStructures } from './mapStructureSystem.js?v=world-architecture-5';
+import { buildMapStructures } from './mapStructureSystem.js?v=route-gates-1';
 import { ActionCameraController, CloseCameraController, SteadyCameraController, FixedCameraController, CAMERA_IDS, CAMERA_DESCRIPTIONS, blendCameraPoses } from './viewCameras.js?v=camera-legacy-cleanup-2';
 import { loadPlayerPreferences, savePlayerPreferences } from './playerPreferences.js?v=player-prefs-1';
 import { StuntJumpController } from './stuntSystem.js?v=stunt-jump-1';
@@ -1108,7 +1109,11 @@ function buildWorld() {
   camera.position.set(START_POS.x,5.4,START_POS.z+10.5);camera.lookAt(START_POS.x,.55,START_POS.z+5.5);
   Object.values(cameraControllers).forEach(controller=>controller.reset());
   flushBoxBatches();
-  if(!openWorldLayout){const rivalCar=createRivalCar();scene.add(rivalCar);const rivalEngine=new MacroDriftEngine();rivalEngine.reset({x:START_POS.x+1.05,z:START_POS.z,yaw:startYaw});const rivalRoute=map.route.map(p=>({x:p[0],z:p[1]}));const pilot=createRivalPilot(rivalRoute);rivalDrivers.push({car:rivalCar,engine:rivalEngine,pilot});routeCheckpoints=map.route.slice(1).map(p=>new THREE.Vector3(p[0],0,p[1]));}else routeCheckpoints=[];
+  if(!openWorldLayout){const rivalCar=createRivalCar();scene.add(rivalCar);const rivalEngine=new MacroDriftEngine();rivalEngine.reset({x:START_POS.x+1.05,z:START_POS.z,yaw:startYaw});const rivalRoute=map.route.map(p=>({x:p[0],z:p[1]}));const pilot=createRivalPilot(rivalRoute);rivalDrivers.push({car:rivalCar,engine:rivalEngine,pilot});
+    const gates=createRouteGatePlan(map.route,3);routeCheckpoints=gates.map(gate=>new THREE.Vector3(gate.x,0,gate.z));
+    const gateMaterial=mat(map.accent,.34,.42),gateTrim=mat(0xe9d8b4,.38,.24);
+    for(const gate of gates){const c=Math.cos(gate.yaw),s=Math.sin(gate.yaw),half=map.laneWidth*.48;for(const side of [-1,1]){const x=gate.x+side*half*c,z=gate.z-side*half*s;addBox(scene,.42,3.2,.42,gateMaterial,x,1.6,z);}addBox(scene,map.laneWidth*.98,.34,.42,gateTrim,gate.x,3.15,gate.z,0,gate.yaw,0);addBox(scene,.18,.12,.46,gateTrim,gate.x,2.65,gate.z,0,gate.yaw,0);}
+  }else routeCheckpoints=[];
 }
 
 function placeCarAt(x,z,yaw){
