@@ -16,6 +16,7 @@ import { advanceRaceProgress } from './raceProgression.js?v=race-progression-1';
 import { buildDestinationLandmarks, getDestinationLandmarkSpec } from './mapLandmarkSystem.js?v=destination-architecture-1';
 import { buildMapStructures, createStructurePlan } from './mapStructureSystem.js?v=checkpoint-recovery-1';
 import { buildMapDistricts } from './mapDistrictSystem.js?v=map-districts-1';
+import { buildTerrainEdges } from './mapTerrainSystem.js?v=map-terrain-1';
 import { ActionCameraController, CloseCameraController, SteadyCameraController, FixedCameraController, CAMERA_IDS, CAMERA_DESCRIPTIONS, blendCameraPoses } from './viewCameras.js?v=camera-legacy-cleanup-2';
 import { loadPlayerPreferences, savePlayerPreferences } from './playerPreferences.js?v=player-prefs-1';
 import { StuntJumpController } from './stuntSystem.js?v=stunt-jump-1';
@@ -703,6 +704,7 @@ function buildWorld() {
   addBox(scene,1080,.12,1080,wood,0,-.13,0);
   addBox(scene,1050,.045,1050,edge,0,-.055,0);
   addBox(scene,1024,.055,1024,paper,0,-.16,0);
+  buildTerrainEdges({id:map.id,addBox:(...args)=>addBox(scene,...args),mat});
   for(const road of trackData.roads)addBox(scene,road.width,.055,road.length,track,road.x,-.06,road.z,0,road.yaw,0);
   // Continuous shoulder ribbons are laid first; the asphalt ribbon sits slightly
   // higher, leaving a visible, textured verge without narrowing the drivable lane.

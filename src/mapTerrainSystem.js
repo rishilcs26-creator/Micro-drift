@@ -1,0 +1,33 @@
+// Build 2.36: finished terrain edges and precision tabletop construction.
+// This is visual scenery only; no terrain pieces enter the driving collider set.
+const FINISHES={
+ desk:[0x594331,0xb18a55],pencil:[0x314b55,0xd5ad4f],domino:[0x49312a,0xb94f38],
+ watch:[0x263b34,0xb18a48],painter:[0x51473f,0x8b628d],vinyl:[0x28252b,0x78517c],
+ carpenter:[0x523a28,0x9b7045],scholar:[0x443023,0x68764e],mechanic:[0x343a3d,0xd5b64c],
+ breakfast:[0x77664f,0xb64d3e],attic:[0x60472f,0xd6a33d]
+};
+export function createTerrainEdgePlan({halfExtent=560,slabTop=-.2,slabBottom=-1.1}={}){
+ if(!Number.isFinite(halfExtent)||halfExtent<20)throw new RangeError('Terrain half extent must be at least 20 metres');
+ if(!Number.isFinite(slabTop)||!Number.isFinite(slabBottom)||slabTop<=slabBottom)throw new RangeError('Terrain slab elevations are invalid');
+ const height=slabTop-slabBottom,midY=(slabTop+slabBottom)/2,edge=halfExtent-.035;
+ const parts=[];
+ for(const side of [-1,1]){
+  parts.push({kind:'fascia',w:halfExtent*2,h:height,d:.09,x:side*edge,y:midY,z:0});
+  parts.push({kind:'fascia',w:.09,h:height,d:halfExtent*2,x:0,y:midY,z:side*edge});
+  parts.push({kind:'reveal',w:halfExtent*2,h:.045,d:.12,x:side*edge,y:slabTop-.09,z:0});
+  parts.push({kind:'reveal',w:.12,h:.045,d:halfExtent*2,x:0,y:slabTop-.09,z:side*edge});
+ }
+ for(const x of [-1,1])for(const z of [-1,1]){
+  parts.push({kind:'corner',w:5.2,h:height+.12,d:5.2,x:x*(halfExtent-2.6),y:midY,z:z*(halfExtent-2.6)});
+  for(const offset of [-1,1])parts.push({kind:'fastener',w:.62,h:.16,d:.62,x:x*(halfExtent-7),y:slabTop+.035,z:z*(halfExtent-7)+offset*2.2});
+ }
+ return Object.freeze(parts.map(part=>Object.freeze(part)));
+}
+export function buildTerrainEdges({id,addBox,mat,halfExtent=560,slabTop=-.2,slabBottom=-1.1}){
+ if(typeof addBox!=='function'||typeof mat!=='function')throw new TypeError('Terrain edge construction needs addBox and mat callbacks');
+ const [wood,accent]=FINISHES[id]||FINISHES.desk;
+ const materials={fascia:mat(wood,.76,.08),reveal:mat(0x17191b,.52,.22),corner:mat(accent,.46,.32),fastener:mat(0xb9a16c,.28,.72)};
+ const plan=createTerrainEdgePlan({halfExtent,slabTop,slabBottom});
+ for(const part of plan){const {kind,w,h,d,x,y,z}=part;addBox(w,h,d,materials[kind],x,y,z);}
+ return plan.length;
+}
