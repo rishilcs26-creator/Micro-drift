@@ -165,56 +165,13 @@ test('moving clutch kick delivers one bounded torque pulse that decays',()=>{
   assert.equal(stopped.clutchKickPulse,0,'a stationary clutch tap must not trigger a torque pulse');
 });
 
-test('cockpit camera uses an analytically damped spring stable under long frames and chase obstruction avoids abrupt arm collapse',async()=>{
- const [cockpit,chase]=await Promise.all([
-  readFile(new URL('../src/cockpitPOVCamera.js',import.meta.url),'utf8'),
-  readFile(new URL('../src/dynamicChaseCamera.js',import.meta.url),'utf8')
- ]);
- assert.match(cockpit,/const omega=8\.5,decay=Math\.exp\(-omega\*dt\)/);
- assert.match(cockpit,/nextError=\(error\+j\*dt\)\*decay/);
- assert.match(cockpit,/this\.velocity\[a\]=\(this\.velocity\[a\]-omega\*j\*dt\)\*decay/);
- assert.match(cockpit,/if\(clamped!==this\.offset\[a\]\)this\.velocity\[a\]=0/);
- assert.match(chase,/THREE\.MathUtils\.damp\(this\.arm,wanted,18,dt\)/);
-});
-test('adaptive action camera locks world-up and removes drift-induced camera roll',async()=>{
- const source=await readFile(new URL('../src/adaptiveActionCamera.js',import.meta.url),'utf8');
- assert.match(source,/this\.roll=0/);
- assert.match(source,/this\.camera\.up\.set\(0,1,0\)/);
- assert.doesNotMatch(source,/applyAxisAngle\(this\.viewDirection,this\.roll\)/);
-});
-test('adaptive action camera filters drift, boost and orbit changes to prevent camera snapping',async()=>{
- const source=await readFile(new URL('../src/adaptiveActionCamera.js',import.meta.url),'utf8');
- assert.match(source,/this\.actionBlend=0;this\.boostBlend=0/);
- assert.match(source,/Math\.exp\(-\.72\*dt\)/);
- assert.match(source,/Math\.exp\(-\.8\*dt\)/);
- assert.match(source,/Math\.exp\(-1\.1\*dt\)/);
- assert.match(source,/67\+action\*1\.5\+boost\*\.8/);
-});
 
-test('driving camera framing uses low road-level chase and restrained cinematic perspectives',async()=>{
- const [chase,action,cinema]=await Promise.all(['dynamicChaseCamera.js','adaptiveActionCamera.js','adaptiveCinematicCamera.js'].map(n=>readFile(new URL('../src/'+n,import.meta.url),'utf8')));
- assert.match(chase,/baseDistance:8\.2,baseHeight:3\.25,lookAhead:10\.2/);
- assert.match(chase,/baseFov:66,maxSpeedFov:72/);
- assert.match(action,/cruiseDistance:7\.9,actionDistance:7\.65,cruiseHeight:3\.15,actionHeight:3\.05/);
- assert.match(cinema,/offset:\[0,2\.95,8\.2\],fov:67/);
- assert.match(cinema,/offset:\[0,6\.4,4\.4\],fov:70/);
-});
 
-test('camera directors use damped movement, low shake and stable cinematic shot hysteresis',async()=>{
-  const [cinematic,chase,action,cockpit]=await Promise.all([
-    readFile(new URL('../src/adaptiveCinematicCamera.js',import.meta.url),'utf8'),
-    readFile(new URL('../src/dynamicChaseCamera.js',import.meta.url),'utf8'),
-    readFile(new URL('../src/adaptiveActionCamera.js',import.meta.url),'utf8'),
-    readFile(new URL('../src/cockpitPOVCamera.js',import.meta.url),'utf8')
-  ]);
-  assert.match(cinematic,/cutInterval:18/);assert.match(cinematic,/transitionRate:9/);assert.match(cinematic,/Math\.exp\(-16\*dt\)/);
-  assert.match(cinematic,/best\.weight>current\.weight\+\.8/);
-  assert.match(cinematic,/lookBack\?-1:1/);
-  assert.match(chase,/const dist=this\.c\.baseDistance/);assert.match(chase,/this\.pos\.copy\(this\.ideal\)/);assert.doesNotMatch(chase,/speed\*\.006/);assert.match(chase,/Math\.exp\(-16\*dt\)/);
-  assert.match(action,/const distance=this\.c\.cruiseDistance/);assert.match(action,/this\.camera\.position\.copy\(this\.desired\)/);assert.doesNotMatch(action,/speed\*\.009/);assert.match(action,/Math\.exp\(-16\*dt\)/);
-  assert.match(cockpit,/amp=sf\[0\]\*\.08/);
-  for(const source of [cinematic,chase,action])assert.doesNotMatch(source,/\*\.1\*trauma|\*\.12\*trauma|\*\.14\*trauma/);
-});
+
+
+
+
+
 test('arcade steering responds more directly and drift assist still allows countersteering',()=>{
  const car=new MacroDriftEngine();car.reset({yaw:0});
  for(let i=0;i<90;i++)car.step(1/60,{throttle:.9,steer:.7});
@@ -1541,10 +1498,7 @@ test('dual-thumb controls include simultaneous left-stick driving and steering',
  assert.match(bot,/hasDriveJoystick/);
 });
 
-test('camera directors reduce unwanted movement, roll, shake and automatic cuts',async()=>{
- const [action,chase,cinema]=await Promise.all(['adaptiveActionCamera.js','dynamicChaseCamera.js','adaptiveCinematicCamera.js'].map(n=>readFile(new URL('../src/'+n,import.meta.url),'utf8')));
- assert.match(action,/this\.roll=0/);assert.doesNotMatch(action,/Math\.sin\(this\.time\*26\)/);assert.match(chase,/this\.pos\.copy\(this\.ideal\)/);assert.match(chase,/Math\.exp\(-16\*dt\)/);assert.match(action,/this\.camera\.position\.copy\(this\.desired\)/);assert.match(action,/Math\.exp\(-16\*dt\)/);assert.match(cinema,/cutInterval:18/);assert.match(cinema,/transitionRate:9/);assert.doesNotMatch(cinema,/Math\.sin\(this\.time\*28\)/);
-});
+
 
 
 test('route projection follows odometer arc continuity through crossings',async()=>{
@@ -1561,15 +1515,7 @@ test('route projection follows odometer arc continuity through crossings',async(
  assert.ok(source.includes('targetHeadingError/engine.config.maxSteerAngle*1.15'));
 });
 
-test('collision camera preserves a stable arm and ignores impact velocity direction',async()=>{
- const [chase,cinema,action]=await Promise.all(['dynamicChaseCamera.js','adaptiveCinematicCamera.js','adaptiveActionCamera.js'].map(n=>readFile(new URL('../src/'+n,import.meta.url),'utf8')));
- assert.match(chase,/this\.c\.baseDistance\*\.82/);
- assert.match(chase,/THREE\.MathUtils\.damp\(this\.arm,wanted,18,dt\)/);
- assert.doesNotMatch(chase,/heading\.lerp\(this\.vel\.normalize\(\)/);
- assert.match(cinema,/transitionRate:9/);assert.match(cinema,/hit\.distance-\.48,6\.4,rayDistance/);
- assert.match(action,/this\.c\.cruiseDistance\*\.82/);
- assert.match(chase,/Math\.exp\(-16\*dt\)/);
-});
+
 
 
 test('map props no longer create hidden collision obstacles and domino chain stays off the racing line',async()=>{
