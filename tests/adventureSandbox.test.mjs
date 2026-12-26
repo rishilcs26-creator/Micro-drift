@@ -47,7 +47,7 @@ test('Open World uses a free-roam street grid rather than the race circuit',asyn
 
 test('all eleven destinations load their own detailed structural landmark kits at car-relative scale',async()=>{
  const [main,landmarks]=await Promise.all([readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../src/mapLandmarkSystem.js',import.meta.url),'utf8')]);
- assert.match(main,/buildDestinationLandmarks\(\{id:activeMapId,scene,addBox,mat\}\)/);
+ assert.match(main,/buildDestinationLandmarks\(\{id:activeMapId,scene,addBox:addSceneryBox,mat\}\)/);
  assert.match(main,/map\.route\.map\(\(\[x,z\]\)=>\[x\*MAP_WORLD_SCALE,z\*MAP_WORLD_SCALE\]\)/);
  for(const id of ['desk','pencil','domino','watch','painter','vinyl','carpenter','scholar','mechanic','breakfast','attic'])assert.match(landmarks,new RegExp(id+':\\{name:'));
  assert.match(landmarks,/corrugated cardboard tunnels/);assert.match(landmarks,/cereal carton towers/);assert.match(landmarks,/book stacks/);

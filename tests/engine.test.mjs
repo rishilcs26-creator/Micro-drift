@@ -1484,7 +1484,7 @@ test('route projection keeps long current segments eligible by projected arc pos
  assert.match(source,/const projectedS=seg\.start\+seg\.length\*t/);
  assert.match(source,/if\(delta< -3\|\|delta>60\)continue/);
  assert.doesNotMatch(source,/const mid=seg\.start\+seg\.length\*\.5/);
- assert.match(source,/pointAt\(progress\+clamp\(6\+Math\.abs\(engine\.speed\)\*\.45,6,10\)\)/);
+ assert.match(source,/const lookahead=clamp\(7\+Math\.abs\(engine\.speed\)\*\.42,7,12\)/);
 });
 
 test('collision camera preserves a stable arm and ignores impact velocity direction',async()=>{
@@ -1673,6 +1673,6 @@ test('map scenery is positioned in kilometre-scale world metres while props reta
 test('isolated map QA controller never applies throttle and service brake together',async()=>{
  const qa=await readFile(new URL('../src/worldDriveQa.js',import.meta.url),'utf8');
  assert.match(qa,/const throttle=speedError>0\?clamp\(speedError\*\.72,\.24,\.82\):0/);
- assert.match(qa,/const brake=speedError< -\.35\?clamp\(\(-speedError-\.35\)\*\.42,0,\.72\):0/);
+ assert.match(qa,/const brake=speedError<-.35\?clamp\(\(-speedError-\.35\)\*\.42,0,\.72\):0/);
  assert.match(qa,/const lookahead=clamp\(7\+Math\.abs\(engine\.speed\)\*\.42,7,12\)/);
 });
