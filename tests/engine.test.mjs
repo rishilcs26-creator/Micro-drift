@@ -666,7 +666,7 @@ test('gesture cancellation clears only the matching left or right input pointer'
 test('QA launch controls are not injected into the player top bar',async()=>{
  const bot=await readFile(new URL('../src/simBot.js',import.meta.url),'utf8');
  assert.ok(!bot.includes("w.append(button('AUTO QA'"));
- assert.ok(bot.includes('Heavy QA is opt-in only; normal gameplay must never be blocked by route simulations.'));
+ assert.ok(bot.includes('The full-map audit is deliberately gated behind ?qa=1; normal play stays non-blocking.'));
  assert.match(bot,/if\(q==='1'\|\|q==='loop'\)/);
  assert.match(bot,/this\.active=false;this\.watchdog\.lastInputAt=performance\.now\(\)/);
 });
