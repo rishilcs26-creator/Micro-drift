@@ -1,0 +1,82 @@
+// Build 2.35: coherent destination districts, planned from each route footprint.
+// Districts are scenery-only: they are deliberately excluded from road colliders.
+const PALETTES={
+ desk:[0x5a4636,0x9a7652,0xd2b98f,0x303943],pencil:[0x354c57,0xd5ad4f,0xe5d9bd,0x9b453b],
+ domino:[0x49352d,0xb34b39,0xe3d4b8,0x302a27],watch:[0x283d35,0xb18b4c,0xd8bd7d,0x26302f],
+ painter:[0x51473f,0x8d668d,0xe2b34e,0x3e5665],vinyl:[0x28252c,0x78517c,0xd2a05e,0x3c4149],
+ carpenter:[0x543a28,0x9b7045,0xc9a16a,0x39413c],scholar:[0x463225,0x68764e,0xd0b77f,0x39404a],
+ mechanic:[0x343a3d,0x687980,0xd7b64e,0x252a2d],breakfast:[0x77664f,0xb64d3e,0xe7d8bd,0x48515a],
+ attic:[0x60472f,0x9a754a,0xd6a33d,0x42362d]
+};
+const segmentDistance=(x,z,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1],l=dx*dx+dz*dz,t=l?Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/l)):0;return Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t);};
+function routeClearance(x,z,route){let best={distance:Infinity,yaw:0};for(let i=0;i<route.length;i++){const a=route[i],b=route[(i+1)%route.length],d=segmentDistance(x,z,a,b);if(d<best.distance)best={distance:d,yaw:Math.atan2(b[0]-a[0],b[1]-a[1])};}return best;}
+export function createDistrictPlan(route,laneWidth=7,architectureSites=[]){
+ if(!Array.isArray(route)||route.length<3)throw new TypeError('District planning needs a closed route with at least three points');
+ if(!Number.isFinite(laneWidth)||laneWidth<=0)throw new RangeError('Lane width must be positive');
+ const xs=route.map(p=>p[0]),zs=route.map(p=>p[1]),margin=Math.max(58,laneWidth*8),step=14;
+ const minX=Math.min(...xs)-margin,maxX=Math.max(...xs)+margin,minZ=Math.min(...zs)-margin,maxZ=Math.max(...zs)+margin;
+ const candidates=[];
+ for(let x=minX;x<=maxX;x+=step)for(let z=minZ;z<=maxZ;z+=step){
+  const near=routeClearance(x,z,route);
+  if(near.distance<Math.max(24,laneWidth/2+18))continue;
+  if(architectureSites.some(site=>Math.hypot(site.x-x,site.z-z)<52))continue;
+  candidates.push({x,z,yaw:near.yaw,clearance:near.distance});
+ }
+ candidates.sort((a,b)=>b.clearance-a.clearance);
+ const sites=[];
+ for(const c of candidates){
+  if(sites.every(s=>Math.hypot(s.x-c.x,s.z-c.z)>=46))sites.push(c);
+  if(sites.length===5)break;
+ }
+ if(sites.length!==5)throw new Error('Could not fit five distinct road-clear districts inside this map footprint');
+ return Object.freeze(sites.map((s,index)=>Object.freeze({...s,id:['market','workshop','residential','landmark','service'][index],footprint:30})));
+}
+export function buildMapDistricts({id,route,laneWidth=7,architectureSites=[],addBox,mat}){
+ const [wall,roof,trim,shadow]=PALETTES[id]||PALETTES.desk,sites=createDistrictPlan(route,laneWidth,architectureSites);
+ const wallMat=mat(wall,.82,.04),roofMat=mat(roof,.7,.12),trimMat=mat(trim,.42,.48),darkMat=mat(shadow,.94,.02),glassMat=mat(0x91aeb1,.24,.52);
+ const box=(w,h,d,m,x,y,z,rx=0,ry=0,rz=0)=>addBox(w,h,d,m,x,y,z,rx,ry,rz);
+ for(let index=0;index<sites.length;index++){
+  const site=sites[index],{x,z,yaw}=site,c=Math.cos(yaw),s=Math.sin(yaw);
+  const point=(a,b)=>[x+a*s+b*c,z+a*c-b*s];
+  // A bounded plaza ties each cluster together instead of scattering isolated props.
+  box(30,.22,24,darkMat,x,.02,z,0,yaw,0);
+  box(27,.08,21,trimMat,x,.17,z,0,yaw,0);
+  for(const side of [-1,1])for(const along of [-10,0,10]){
+   const [px,pz]=point(along,side*10);box(2.4,.12,.22,roofMat,px,.29,pz,0,yaw,0);
+  }
+  const buildings=[
+   {a:-8,b:-5,w:9,d:8,h:4.4},{a:7,b:-5,w:8,d:8,h:6.2},{a:0,b:6,w:11,d:7,h:3.5}
+  ];
+  for(let n=0;n<buildings.length;n++){
+   const building=buildings[n],[bx,bz]=point(building.a,building.b),h=building.h;
+   // Layered wall, plinth, cornice and roof create readable building silhouettes.
+   box(building.w+.8,.42,building.d+.8,trimMat,bx,.42,bz,0,yaw,0);
+   box(building.w,h,building.d,wallMat,bx,.63+h/2,bz,0,yaw,0);
+   box(building.w+1,.28,building.d+1,trimMat,bx,.63+h,bz,0,yaw,0);
+   box(building.w+1.3,.42,building.d+1.3,roofMat,bx,.92+h,bz,0,yaw,0);
+   // Recessed dark glazing with a raised sill and header on the street-facing facade.
+   const [fx,fz]=point(building.a,building.b+building.d/2+.045);
+   box(building.w*.58,h*.38,.12,darkMat,fx,.9+h*.48,fz,0,yaw,0);
+   box(building.w*.64,.18,.22,trimMat,fx,.9+h*.28,fz,0,yaw,0);
+   box(building.w*.64,.18,.22,trimMat,fx,.9+h*.68,fz,0,yaw,0);
+   box(.16,h*.42,.2,trimMat,fx,.9+h*.48,fz,0,yaw,0);
+   // Vertical corner pilasters and rooftop service details break up primitive masses.
+   for(const side of [-1,1]){
+    const [px,pz]=point(building.a+side*(building.w/2-.22),building.b);
+    box(.22,h,.24,trimMat,px,.63+h/2,pz,0,yaw,0);
+   }
+   const [rx,rz]=point(building.a,building.b);
+   box(building.w*.34,.28,building.d*.34,wallMat,rx,.92+h+.22,rz,0,yaw,0);
+   for(let bolt=-1;bolt<=1;bolt++){
+    const [px,pz]=point(building.a+bolt*building.w*.28,building.b+building.d/2);
+    box(.18,.14,.18,darkMat,px,.9+h*.76,pz,0,yaw,0);
+   }
+  }
+  // A distinct destination-colour wayfinding pylon identifies the five districts.
+  const [sx,sz]=point(11,7);
+  box(1.25,4.8,1.25,trimMat,sx,2.4,sz);
+  box(2.2,1.1,.28,roofMat,sx,4.15,sz,0,yaw,0);
+  box(1.35,.48,.12,glassMat,sx,4.15,sz,0,yaw,0);
+ }
+ return sites;
+}

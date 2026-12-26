@@ -14,7 +14,8 @@ import { surveyRoute, formatRouteKm } from './routeSurvey.js?v=route-survey-1';
 import { createRouteGatePlan } from './routeGateSystem.js?v=checkpoint-recovery-1';
 import { advanceRaceProgress } from './raceProgression.js?v=race-progression-1';
 import { buildDestinationLandmarks, getDestinationLandmarkSpec } from './mapLandmarkSystem.js?v=destination-architecture-1';
-import { buildMapStructures } from './mapStructureSystem.js?v=checkpoint-recovery-1';
+import { buildMapStructures, createStructurePlan } from './mapStructureSystem.js?v=checkpoint-recovery-1';
+import { buildMapDistricts } from './mapDistrictSystem.js?v=map-districts-1';
 import { ActionCameraController, CloseCameraController, SteadyCameraController, FixedCameraController, CAMERA_IDS, CAMERA_DESCRIPTIONS, blendCameraPoses } from './viewCameras.js?v=camera-legacy-cleanup-2';
 import { loadPlayerPreferences, savePlayerPreferences } from './playerPreferences.js?v=player-prefs-1';
 import { StuntJumpController } from './stuntSystem.js?v=stunt-jump-1';
@@ -846,6 +847,8 @@ function buildWorld() {
   const landmarkSpec=getDestinationLandmarkSpec(activeMapId);
   buildDestinationLandmarks({id:activeMapId,scene,addBox:addSceneryBox,mat});
   buildMapStructures({id:activeMapId,route:map.route,laneWidth:map.laneWidth,addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(scene,w,h,d,material,x,y,z,rx,ry,rz),mat});
+  // Five coherent destination districts add street-scale architecture around the route.
+  buildMapDistricts({id:activeMapId,route:map.route,laneWidth:map.laneWidth,architectureSites:createStructurePlan(map.route,map.laneWidth),addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(scene,w,h,d,material,x,y,z,rx,ry,rz),mat});
   // Reference-led tabletop assemblies: all pieces pass the same route-clearance filter.
   buildReferenceProps({id:activeMapId,addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addSceneryBox(scene,w,h,d,material,x,y,z,rx,ry,rz),mat});
   if(activeMapId==='desk'){
