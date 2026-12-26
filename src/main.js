@@ -18,6 +18,7 @@ import { loadPlayerPreferences, savePlayerPreferences } from './playerPreference
 import { StuntJumpController } from './stuntSystem.js?v=stunt-jump-1';
 import { createTrackSurfaceDetails } from './trackSurfaceSystem.js?v=surface-wear-1';
 import { buildTrackRibbon } from './trackRibbon.js?v=continuous-road-ribbon-1';
+import { buildBridgePlan } from './roadsideInfrastructure.js?v=roadside-bridges-1';
 
 const $ = id => document.getElementById(id);
 const playerPreferences=loadPlayerPreferences();
@@ -684,32 +685,54 @@ function buildWorld() {
   skidMarkMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   skidMarkMesh.frustumCulled=false;skidMarkMesh.renderOrder=2;scene.add(skidMarkMesh);
   createDriftSmoke();createDriftSparks();
+  // Layered miniature terrain plinth: a timber substrate, inset terrain field,
+  // and narrow perimeter reveal make the tabletop edge read as a built environment.
   addBox(scene,560,.9,560,wood,0,-.65,0);
+  addBox(scene,540,.12,540,wood,0,-.13,0);
+  addBox(scene,512,.045,512,edge,0,-.055,0);
   addBox(scene,500,.055,500,paper,0,-.16,0);
   for(const road of trackData.roads)addBox(scene,road.width,.055,road.length,track,road.x,-.06,road.z,0,road.yaw,0);
-  // Continuous route ribbon closes wedge gaps where adjacent road segments meet.
-  // It is visual-only: rails, collision walls and tyre-grip sampling are unchanged.
-  if(!openWorldLayout){
-    const ribbon=buildTrackRibbon(map.route,map.laneWidth);
-    const ribbonGeometry=new THREE.BufferGeometry();
-    ribbonGeometry.setAttribute('position',new THREE.Float32BufferAttribute(ribbon.positions,3));
-    ribbonGeometry.setAttribute('uv',new THREE.Float32BufferAttribute(ribbon.uvs,2));
-    ribbonGeometry.setIndex(ribbon.indices);ribbonGeometry.computeVertexNormals();ribbonGeometry.computeBoundingSphere();
-    const ribbonMaterial=track.clone();ribbonMaterial.side=THREE.DoubleSide;
-    const ribbonMesh=new THREE.Mesh(ribbonGeometry,ribbonMaterial);
-    ribbonMesh.name='continuous-racing-road-ribbon';ribbonMesh.position.y=-.026;
-    ribbonMesh.receiveShadow=true;ribbonMesh.castShadow=false;scene.add(ribbonMesh);
-  }else if(openWorldLayout?.ribbons){
-    for(let i=0;i<openWorldLayout.ribbons.length;i++){
-      const ribbon=buildTrackRibbon(openWorldLayout.ribbons[i],7.6,false);
-      const ribbonGeometry=new THREE.BufferGeometry();
-      ribbonGeometry.setAttribute('position',new THREE.Float32BufferAttribute(ribbon.positions,3));
-      ribbonGeometry.setAttribute('uv',new THREE.Float32BufferAttribute(ribbon.uvs,2));
-      ribbonGeometry.setIndex(ribbon.indices);ribbonGeometry.computeVertexNormals();ribbonGeometry.computeBoundingSphere();
-      const ribbonMaterial=track.clone();ribbonMaterial.side=THREE.DoubleSide;
-      const ribbonMesh=new THREE.Mesh(ribbonGeometry,ribbonMaterial);
-      ribbonMesh.name='continuous-open-world-street-ribbon-'+i;ribbonMesh.position.y=-.026;
-      ribbonMesh.receiveShadow=true;ribbonMesh.castShadow=false;scene.add(ribbonMesh);
+  // Continuous shoulder ribbons are laid first; the asphalt ribbon sits slightly
+  // higher, leaving a visible, textured verge without narrowing the drivable lane.
+  const shoulderKind=map.offroad==='cloth'?'cloth':map.offroad==='cardboard'?'cardboard':map.offroad==='metal'?'brushed':(['wood','oak','floorboard'].includes(map.offroad)?'wood':'paper');
+  const shoulderMaterial=texturedMaterial(map.paper,shoulderKind,.88,map.offroad==='metal'?.16:0,{bumpScale:.012});
+  const roadPaths=openWorldLayout?openWorldLayout.ribbons.map(points=>({points,width:7.6,closed:false})):[{points:map.route,width:map.laneWidth,closed:true}];
+  for(let i=0;i<roadPaths.length;i++){
+    const path=roadPaths[i],shoulder=buildTrackRibbon(path.points,path.width+2.4,path.closed);
+    const shoulderGeometry=new THREE.BufferGeometry();
+    shoulderGeometry.setAttribute('position',new THREE.Float32BufferAttribute(shoulder.positions,3));
+    shoulderGeometry.setAttribute('uv',new THREE.Float32BufferAttribute(shoulder.uvs,2));
+    shoulderGeometry.setIndex(shoulder.indices);shoulderGeometry.computeVertexNormals();shoulderGeometry.computeBoundingSphere();
+    const verge=new THREE.Mesh(shoulderGeometry,shoulderMaterial);verge.name='continuous-road-shoulder-'+i;
+    verge.position.y=-.034;verge.receiveShadow=true;verge.castShadow=false;scene.add(verge);
+    const asphalt=buildTrackRibbon(path.points,path.width,path.closed);
+    const roadGeometry=new THREE.BufferGeometry();
+    roadGeometry.setAttribute('position',new THREE.Float32BufferAttribute(asphalt.positions,3));
+    roadGeometry.setAttribute('uv',new THREE.Float32BufferAttribute(asphalt.uvs,2));
+    roadGeometry.setIndex(asphalt.indices);roadGeometry.computeVertexNormals();roadGeometry.computeBoundingSphere();
+    const roadMesh=new THREE.Mesh(roadGeometry,track.clone());roadMesh.material.side=THREE.DoubleSide;
+    roadMesh.name=openWorldLayout?'continuous-open-world-street-ribbon-'+i:'continuous-racing-road-ribbon';
+    roadMesh.position.y=-.026;roadMesh.receiveShadow=true;roadMesh.castShadow=false;scene.add(roadMesh);
+  }
+  // Two lightweight overhead bridge portals per destination create a readable
+  // sense of built infrastructure. Their piers sit beyond the shoulder and
+  // the 5.2 m opening clears every car; these are scenery, never colliders.
+  const bridgePlan=buildBridgePlan(trackData.roads,{maxStructures:2,minLength:24,minSpacing:34,shoulder:1.35,clearance:5.2});
+  const bridgeMetal=mat(map.id==='watch'||map.id==='mechanic'||map.id==='vinyl'?0x77736b:map.id==='attic'||map.id==='domino'?0x8a6442:0x6c6255,.52,.48);
+  const bridgeAccent=mat(map.accent,.4,.32);
+  for(let i=0;i<bridgePlan.length;i++){
+    const bridge=bridgePlan[i],yaw=bridge.yaw,rx=Math.cos(yaw),rz=-Math.sin(yaw);
+    for(const side of [-1,1]){
+      const x=bridge.x+rx*bridge.supportOffset*side,z=bridge.z+rz*bridge.supportOffset*side;
+      addBox(scene,.42,5.15,.48,bridgeMetal,x,2.575,z,0,yaw,0);
+      addBox(scene,.58,.22,.62,bridgeAccent,x,4.72,z,0,yaw,0);
+      addBox(scene,.2,2.2,.2,bridgeAccent,x-rx*.18,2.35,z-rz*.18,0,yaw,side*.24);
+    }
+    addBox(scene,bridge.span,.48,.72,bridgeMetal,bridge.x,5.02,bridge.z,0,yaw,0);
+    addBox(scene,bridge.span*.82,.1,.78,bridgeAccent,bridge.x,5.31,bridge.z,0,yaw,0);
+    for(let j=-2;j<=2;j++){
+      const offset=j*bridge.span*.13,x=bridge.x+rx*offset,z=bridge.z+rz*offset;
+      addBox(scene,.12,.52,.12,bridgeAccent,x,5.02,z,0,yaw,0);
     }
   }
   // Stage 4: miniature track surfacing. Raised edge rumble strips, broken

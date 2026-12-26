@@ -1776,3 +1776,24 @@ test('2D left stick drives and steers together while right-side downward pulls o
  assert.match(main,/e\.stopPropagation\(\)/);assert.match(main,/rightDriftGesture=\{active:drift>.12,drift\}/);
  for(const page of [index,classic]){assert.match(page,/id="leftDriveStick"/);assert.match(page,/id="leftDriveKnob"/);}
 });
+
+test('all destinations receive safe roadside bridge portals and layered terrain transitions',async()=>{
+ const {MAPS,buildTrackGeometry,buildOpenWorldGeometry}=await import('../src/maps.js');
+ const {buildBridgePlan}=await import('../src/roadsideInfrastructure.js');
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/continuous-road-shoulder-/);
+ assert.match(main,/Layered miniature terrain plinth/);
+ assert.match(main,/5\.2 m opening clears every car/);
+ for(const map of Object.values(MAPS)){
+  for(const track of [buildTrackGeometry(map),buildOpenWorldGeometry(map)]){
+   const bridges=buildBridgePlan(track.roads,{maxStructures:2,minLength:24,minSpacing:34,shoulder:1.35,clearance:5.2});
+   assert.ok(bridges.length>=1,map.name+' should have a bridge portal');
+   for(const bridge of bridges){
+    assert.ok([bridge.x,bridge.z,bridge.yaw,bridge.span,bridge.supportOffset,bridge.clearance].every(Number.isFinite));
+    assert.ok(bridge.supportOffset>bridge.width*.5,'bridge piers must stay outside the road edge');
+    assert.ok(bridge.clearance>=5.2,'bridge opening must clear the car');
+    assert.ok(bridge.span>bridge.width);
+   }
+  }
+ }
+});
