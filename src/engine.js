@@ -164,7 +164,8 @@ export class MacroDriftEngine {
     const driveDirection=this.reverse?-1:1;
     const slipForTraction=Math.max(0,Math.abs(this.slipAngle)-c.tractionControlSlipThreshold);
     this.tractionControlCut=this.tractionControl&&!this.drifting?clamp(slipForTraction*.22*c.tractionControlStrength,0,c.tractionControlStrength):0;
-    // A short, bounded driveline torque interruption makes each mechanical shift perceptible.\n    const shiftTorqueFactor=this.shiftTimer>0?.72:1;\n    const driveForce=(this.neutral||this.launchControl?0:wheelForce*this.throttle*driveDirection*shiftTorqueFactor*(1-this.damage*.1)*(1-this.tractionControlCut)*(this.airborne?.68:1));
+    // A short, bounded driveline torque interruption makes each mechanical shift perceptible.
+    const shiftTorqueFactor=this.shiftTimer>0?.72:1;\n    const driveForce=(this.neutral||this.launchControl?0:wheelForce*this.throttle*driveDirection*shiftTorqueFactor*(1-this.damage*.1)*(1-this.tractionControlCut)*(this.airborne?.68:1));
     // Engine-braking: a closed throttle couples the engine's rotational drag
     // back through the selected gear, slowing the car progressively in gear.
     const throttleLift=1-clamp(this.throttle,0,1);
