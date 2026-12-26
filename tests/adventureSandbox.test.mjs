@@ -37,7 +37,7 @@ test('original worlds, four garage cars and original simulation are preserved',(
 test('Open World uses a free-roam street grid rather than the race circuit',async()=>{
  const maps=await readFile(new URL('../src/maps.js',import.meta.url),'utf8');
  assert.match(maps,/export function buildOpenWorldGeometry\(map\)/);
- assert.match(maps,/for\(const x of \[-36,0,36\]\)/);assert.match(maps,/for\(const z of \[-36,0,36\]\)/);
+ assert.match(maps,/const OPEN_WORLD_PLANS=/);assert.match(maps,/for\(let x=-60;x<=60;x\+=10\)/);assert.match(maps,/for\(let z=-60;z<=60;z\+=10\)/);
  assert.match(maps,/rails:\[\],colliders:\{segments:\[\],circles:\[\]\}/);
  assert.match(main,/activeGameMode==='openWorld'\?buildOpenWorldGeometry\(map\)/);
  assert.match(main,/else routeCheckpoints=\[\]/);

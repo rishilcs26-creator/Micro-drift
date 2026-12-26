@@ -54,7 +54,7 @@ export function buildOpenWorldGeometry(map){
  const stunt={x:(stuntPath.a[0]+stuntPath.b[0])/2,z:(stuntPath.a[1]+stuntPath.b[1])/2,yaw:stuntYaw};
  // Place each destination's four POIs in the largest available off-road pockets.
  const candidates=[];
- for(const x of [-52,-40,-28,28,40,52])for(const z of [-52,-40,-28,28,40,52]){
+ for(let x=-60;x<=60;x+=10)for(let z=-60;z<=60;z+=10){
   const clearance=Math.min(...roads.map(road=>{
    const dx=Math.sin(road.yaw)*road.length/2,dz=Math.cos(road.yaw)*road.length/2;
    return pointSegmentDistance(x,z,[road.x-dx,road.z-dz],[road.x+dx,road.z+dz]);
@@ -64,11 +64,12 @@ export function buildOpenWorldGeometry(map){
  candidates.sort((a,b)=>b.clearance-a.clearance);
  const chosen=[];
  for(const candidate of candidates){
-  if(candidate.clearance<11)continue;
-  if(chosen.every(p=>Math.hypot(p.x-candidate.x,p.z-candidate.z)>23))chosen.push(candidate);
+  if(candidate.clearance<8.5)continue;
+  if(chosen.every(p=>Math.hypot(p.x-candidate.x,p.z-candidate.z)>19))chosen.push(candidate);
   if(chosen.length===4)break;
  }
- const districts=DISTRICT_TYPES.map((item,i)=>({...item,x:chosen[i]?.x??[-42,42,-42,42][i],z:chosen[i]?.z??[-42,-42,42,42][i]}));
+ if(chosen.length!==4)throw new Error(map.name+' does not have four road-clear POI pockets');
+ const districts=DISTRICT_TYPES.map((item,i)=>({...item,x:chosen[i].x,z:chosen[i].z}));
  const start={x:(spawnA[0]+spawnB[0])/2,z:(spawnA[1]+spawnB[1])/2,yaw:spawnYaw};
  return {roads,rails:[],colliders:{segments:[],circles:[]},start,stunt,districts};
 }
