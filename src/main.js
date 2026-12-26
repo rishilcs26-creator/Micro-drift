@@ -1974,7 +1974,9 @@ function frame(){
     }
     simBot.beforeStep(dt);
     const raceInputLocked=activeGameMode==='race'&&(raceCountdown>0||raceGoTimer>0);
+    const stunt=stuntJumpController.step(dt,{x:engine.x,z:engine.z,speed:Math.abs(engine.speed),yaw:engine.yaw,ramp:stuntRamp,ramps:activeGameMode==='openWorld'?stuntRamps:null});
     const sim=engine.step(dt,{
+      airborne:stunt.airborne,
       throttle:raceInputLocked?0:(state.brake?0:state.throttle),
       brake:raceInputLocked?0:(state.brake?1:0),
       reverse:raceInputLocked?false:state.reverse,
@@ -2032,7 +2034,7 @@ function frame(){
     impactShake*=Math.exp(-10*dt);
     impactFlash*=Math.exp(-12*dt);
     $('hud').style.setProperty('--impact-flash',impactFlash.toFixed(3));
-    const stunt=stuntJumpController.step(dt,{x:sim.x,z:sim.z,speed:Math.abs(sim.speed),yaw:sim.yaw,ramp:stuntRamp,ramps:activeGameMode==='openWorld'?stuntRamps:null});
+    if(stunt.landed){impactShake=Math.max(impactShake,.18+Math.min(.28,Math.abs(stunt.verticalVelocity)*.018));cameraControllers[raceCameraMode]?.triggerImpact(.22);}
     car.position.set(sim.x,.08+stunt.height,sim.z);
     car.rotation.set(sim.bodyPitch+stunt.pitch,sim.yaw,sim.bodyRoll);
     const steerVisual=THREE.MathUtils.clamp(state.steer,-1,1);

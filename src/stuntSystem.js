@@ -19,7 +19,7 @@ export class StuntJumpController {
         }
       }
     }
-    const previous=this.height;
+    const previous=this.height,wasActive=this.active;
     if(this.active){
       this.elapsed+=delta;const t=Math.min(1,this.elapsed/this.duration);
       this.height=this.clearance*4*t*(1-t);
@@ -28,6 +28,6 @@ export class StuntJumpController {
     }else{this.height=0;this.pitch=0;}
     this.airborne=this.active;
     this.verticalVelocity=delta>0?(this.height-previous)/delta:0;
-    return {height:this.height,pitch:this.pitch,airborne:this.airborne,verticalVelocity:this.verticalVelocity,launches:this.launches};
+    return {height:this.height,pitch:this.pitch,airborne:this.airborne,verticalVelocity:this.verticalVelocity,landed:wasActive&&!this.active,launches:this.launches};
   }
 }

@@ -31,7 +31,7 @@ export class MacroDriftEngine {
     this.x=finite(x); this.z=finite(z); this.yaw=finite(yaw);
     this.vx=0; this.vz=0; this.speed=0; this.rpm=this.config.idleRpm;
     this.gear=1; this.throttle=0; this.brake=0; this.steer=0; this.reverse=false; this.neutral=false; this.gearOverride=null; this.autoSequential=true; this.launchControl=false; this.clutchKick=false; this._clutchKickWasHeld=false; this.clutchKickPulse=0;
-    this.lateralSpeed=0; this.slipAngle=0; this.drifting=false;
+    this.lateralSpeed=0; this.slipAngle=0; this.drifting=false; this.airborne=false;
     this.boostCharge=0; this.boostActive=false; this.engineLoad=0; this.tractionControlCut=0; this.tractionControl=true;
     this.wheelRpm=0; this.clutchSlip=1; this.shiftTimer=0; this.lastShift=0;
     this.engineTemperature=0; this.distance=0;
@@ -57,8 +57,9 @@ export class MacroDriftEngine {
     return c.peakTorque*rise*taper;
   }
 
-  setInputs({throttle=0,brake=0,steer=0,handbrake=false,boost=false,reverse=false,surface='rubber',gearOverride=null,autoSequential=true,neutral=false,launchControl=false,clutchKick=false,tractionControl=true}={}) {
+  setInputs({throttle=0,brake=0,steer=0,handbrake=false,boost=false,reverse=false,surface='rubber',gearOverride=null,autoSequential=true,neutral=false,launchControl=false,clutchKick=false,tractionControl=true,airborne=false}={}) {
     this.surface=typeof surface==='string'&&this.config.surfaces[surface]!==undefined?surface:'rubber';
+    this.airborne=Boolean(airborne);
     this.throttle=clamp(finite(throttle),0,1);
     this.brake=clamp(finite(brake),0,1);
     this.steer=clamp(finite(steer),-1,1);
@@ -100,7 +101,7 @@ export class MacroDriftEngine {
     // Arcade drift response adds rotation authority without changing steering sign:
     // countersteering therefore remains a direct, predictable opposing input.
     const driftYawAssist=(this.handbrake||this.clutchKick)&&speedBeforeTurn>2.5?1.06:1;
-    const yawRate=speedBeforeTurn>.08?-(oldLong/c.wheelbase)*Math.tan(steerAngle)*driftYawAssist:0;
+    const yawRate=speedBeforeTurn>.08?-(oldLong/c.wheelbase)*Math.tan(steerAngle)*driftYawAssist*(this.airborne?.42:1):0;
     this.yaw+=yawRate*dt;
     const fx=Math.sin(this.yaw), fz=Math.cos(this.yaw);
     const rx=-Math.cos(this.yaw), rz=Math.sin(this.yaw);
@@ -137,8 +138,8 @@ export class MacroDriftEngine {
     const driveDirection=this.reverse?-1:1;
     const slipForTraction=Math.max(0,Math.abs(this.slipAngle)-c.tractionControlSlipThreshold);
     this.tractionControlCut=this.tractionControl&&!this.drifting?clamp(slipForTraction*.22*c.tractionControlStrength,0,c.tractionControlStrength):0;
-    const driveForce=(this.neutral||this.launchControl?0:wheelForce*this.throttle*driveDirection*(1-this.damage*.1)*(1-this.tractionControlCut));
-    const launchAssist=!this.neutral&&!this.launchControl&&this.throttle>0&&Math.abs(longitudinal)<2.2?2.2*this.throttle*driveDirection:0;
+    const driveForce=(this.neutral||this.launchControl?0:wheelForce*this.throttle*driveDirection*(1-this.damage*.1)*(1-this.tractionControlCut)*(this.airborne?.68:1));
+    const launchAssist=!this.airborne&&!this.neutral&&!this.launchControl&&this.throttle>0&&Math.abs(longitudinal)<2.2?2.2*this.throttle*driveDirection:0;
     const drag=c.aeroDrag*longitudinal*Math.abs(longitudinal);
     const rolling=longitudinal===0?0:Math.sign(longitudinal)*c.rollingResistance;
     const braking=Math.min(Math.abs(longitudinal)/Math.max(dt,.0001),c.brakeForce*this.brake);
@@ -156,7 +157,7 @@ export class MacroDriftEngine {
     const handbrakeMu=this.drifting?c.driftGrip:c.maxLateralGrip;
     const wheelLoads=this.suspension.map(w=>Math.pow(Math.max(.15,w.load),-c.tireLoadSensitivity));
     const loadGrip=wheelLoads.reduce((sum,v)=>sum+v,0)/4;
-    const effectiveMu=handbrakeMu*surfaceMu*loadGrip;
+    const effectiveMu=handbrakeMu*surfaceMu*loadGrip*(this.airborne?.18:1);
     const lateralForce=clamp(-lateral*c.mass*c.tireCorneringStiffness,-effectiveMu*c.mass*9.81,effectiveMu*c.mass*9.81);
     lateral+=(lateralForce/c.mass)*dt;
     this.vx=fx*longitudinal+rx*lateral;
@@ -261,8 +262,8 @@ export class MacroDriftEngine {
     const staticTravel=c.suspensionTravel*.42;
     let frontTravel=0,rearTravel=0,leftTravel=0,rightTravel=0;
     for(const wheel of this.suspension){
-      const axleTarget=staticTravel-longitudinalAcceleration*(wheel.front?1:-1)*.0032;
-      const sideTarget=lateralAcceleration*(wheel.right?1:-1)*.0022;
+      const axleTarget=this.airborne?c.suspensionTravel*.12:staticTravel-longitudinalAcceleration*(wheel.front?1:-1)*.0032;
+      const sideTarget=this.airborne?0:lateralAcceleration*(wheel.right?1:-1)*.0022;
       const target=clamp(axleTarget+sideTarget,c.suspensionTravel*.12,c.suspensionTravel*.88);
       const springAcceleration=(target-wheel.travel)*c.suspensionSpringRate-wheel.velocity*c.suspensionDamping;
       wheel.velocity=clamp(wheel.velocity+springAcceleration*dt,-2.8,2.8);
