@@ -36,15 +36,11 @@ export function runWorldDriveQa({stepsPerMap=9000,dt=1/60}={}) {
   const geometry=buildTrackGeometry(map),bounds={colliders:geometry.colliders};
   let visited=0,maxDeviation=0,maxSpeed=0,nonFinite=false,driftSamples=0,boostSamples=0,stuckFrames=0,recoveries=0,collisionsAtLastProgress=0;
   for(let step=0;step<stepsPerMap;step++){
-   // Keep projection on the current route neighbourhood. A global nearest-point
-   // search can jump to a nearby crossing/parallel return lane and then aim the
-   // controller backwards along the wrong branch. Arc-length continuity is the
-   // primary key; geometric distance only chooses between adjacent candidates.
+   // Project against the full route, but resolve crossings using both arc-length
+   // continuity and vehicle heading. Distance-only projection can jump onto a
+   // nearby return lane; a small heading penalty keeps the forward branch stable.
    let best={distance:Infinity,score:Infinity,s:progress};
-   let currentIndex=segments.findIndex(seg=>progress<=seg.start+seg.length);
-   if(currentIndex<0)currentIndex=segments.length-1;
-   for(let offset=-1;offset<=6;offset++){
-    const seg=segments[(currentIndex+offset+segments.length)%segments.length];
+   for(const seg of segments){
     const dx=seg.b[0]-seg.a[0],dz=seg.b[1]-seg.a[1],l2=dx*dx+dz*dz;
     const t=clamp(((engine.x-seg.a[0])*dx+(engine.z-seg.a[1])*dz)/Math.max(.001,l2),0,1);
     const projectedS=seg.start+seg.length*t;
@@ -53,7 +49,8 @@ export function runWorldDriveQa({stepsPerMap=9000,dt=1/60}={}) {
     else if(delta>totalLength/2)delta-=totalLength;
     if(delta< -3||delta>90)continue;
     const px=seg.a[0]+dx*t,pz=seg.a[1]+dz*t,distance=Math.hypot(engine.x-px,engine.z-pz);
-    const score=distance+Math.max(0,delta)*.025+Math.max(0,-delta)*.2;
+    const routeYaw=Math.atan2(dx,dz),headingError=Math.abs(wrap(engine.yaw-routeYaw));
+    const score=distance+Math.max(0,delta)*.018+Math.max(0,-delta)*.2+headingError*2.8;
     if(score<best.score)best={distance,score,s:projectedS};
    }
    if(Number.isFinite(best.distance)&&best.distance<map.laneWidth+4)progress=Math.max(progress-1,Math.max(progress,best.s));
