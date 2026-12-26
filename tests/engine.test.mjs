@@ -1451,10 +1451,9 @@ test('reverse selection stays latched while the player applies throttle and can 
  assert.ok(e.snapshot().speed>1,'reverse gear must propel the player backwards');
  assert.ok(e.snapshot().x>0,'reverse must move opposite the car forward heading');
 });
-test('camera directors receive signed live vehicle velocity and reset after recovery',async()=>{
+test('independent camera controllers follow the live player pose and reset after recovery',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- assert.match(main,/Number\.isFinite\(latestSim\?\.vx\)\?latestSim\.vx/);
- assert.match(main,/Number\.isFinite\(latestSim\?\.vz\)\?latestSim\.vz/);
+ assert.match(main,/cameraControllers\[raceCameraMode\]\.update\(dt,\{x:car\.position\.x,y:car\.position\.y,z:car\.position\.z,yaw:state\.yaw/);
  assert.match(main,/Object\.values\(cameraControllers\)\.forEach\(controller=>controller\.reset\(\)\)/);
 });
 

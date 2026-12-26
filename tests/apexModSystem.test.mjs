@@ -95,7 +95,6 @@ test('garage studio applies validated tuning and renders selected modular parts'
  assert.match(main,/fit\.rollCage!=='off'/);
  assert.match(html,/id="modStudio"/);
  for(const id of ['mod-engine','mod-frontAero','mod-rearWing','mod-tires','mod-wheels','mod-suspension','mod-wheelDiam','mod-offset','mod-rideHeight','mod-frontCamber','mod-rearCamber'])assert.ok(html.includes('id="'+id+'"'),id+' control must exist');
- assert.match(main,/new DynamicChaseCamera\(camera\)/);
 });
 
 test('live HUD car switcher exposes every garage car and preserves per-car builds',async()=>{
