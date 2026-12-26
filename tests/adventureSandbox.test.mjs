@@ -1,23 +1,23 @@
 test('both game entry points load the expanded-world physics-bounds repair bundle',async()=>{
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  const classic=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
- assert.ok(html.includes('src/main.js?v=world-architecture-3'));
- assert.ok(classic.includes('src/main.js?v=world-architecture-3'));
+ assert.ok(html.includes('src/main.js?v=world-architecture-4'));
+ assert.ok(classic.includes('src/main.js?v=world-architecture-4'));
 });
 test('main entry points invalidate the cached joystick capture implementation',async()=>{
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  const classic=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
- assert.ok(html.includes('src/main.js?v=world-architecture-3'));
- assert.ok(classic.includes('src/main.js?v=world-architecture-3'));
+ assert.ok(html.includes('src/main.js?v=world-architecture-4'));
+ assert.ok(classic.includes('src/main.js?v=world-architecture-4'));
 });
 test('joystick assets use a fresh cache key and iOS touch fallback is wired',async()=>{
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  const classic=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.ok(html.includes('style.css?v=camera-legacy-cleanup-2'));
- assert.ok(html.includes('src/main.js?v=world-architecture-3'));
+ assert.ok(html.includes('src/main.js?v=world-architecture-4'));
  assert.ok(classic.includes('style.css?v=camera-legacy-cleanup-2'));
- assert.ok(classic.includes('src/main.js?v=world-architecture-3'));
+ assert.ok(classic.includes('src/main.js?v=world-architecture-4'));
  assert.ok(main.includes("addEventListener('touchstart'"));
  assert.ok(main.includes("addEventListener('touchmove'"));
  assert.ok(main.includes("addEventListener('touchend'"));
@@ -124,3 +124,5 @@ test('map architecture planner rejects incomplete route definitions',()=>{assert
 test('architecture sites stay anchored to each map footprint instead of a global fixed grid',()=>{for(const map of Object.values(MAPS)){const plan=createStructurePlan(map.route,map.laneWidth);const xs=map.route.map(p=>p[0]),zs=map.route.map(p=>p[1]),margin=Math.max(52,map.laneWidth*7);for(const site of plan){assert.ok(site.x>=Math.min(...xs)-margin-1&&site.x<=Math.max(...xs)+margin+1,map.id+' x footprint');assert.ok(site.z>=Math.min(...zs)-margin-1&&site.z<=Math.max(...zs)+margin+1,map.id+' z footprint');}}});
 
 test('every architecture site has a broad layered foundation with safe road-side clearance',()=>{for(const map of Object.values(MAPS)){const plan=createStructurePlan(map.route,map.laneWidth);for(const site of plan){const foundationRadius=Math.hypot(21,17);assert.ok(site.clearance-foundationRadius>=4,map.id+' foundation road clearance');}}});
+
+test('architectural foundations include repeated fixings, joints and access plates on all destinations',async()=>{const {buildMapStructures}=await import('../src/mapStructureSystem.js');for(const map of Object.values(MAPS)){const boxes=[];const mat=(color,roughness,metalness)=>({color,roughness,metalness});buildMapStructures({id:map.id,route:map.route,laneWidth:map.laneWidth,mat,addBox:(...args)=>boxes.push(args)});const fixings=boxes.filter(([w,h,d])=>w===.34&&h===.12&&d===.34);assert.equal(fixings.length,30,map.id+' foundation fasteners');assert.ok(boxes.some(([w,h,d])=>w===5&&h===.045&&d===.16),map.id+' expansion joints');assert.ok(boxes.some(([w,h,d])=>w===1.2&&h===.18&&d===.72),map.id+' access plates');}});

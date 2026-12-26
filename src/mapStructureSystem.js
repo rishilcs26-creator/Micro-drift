@@ -43,6 +43,19 @@ export function buildMapStructures({id,route,laneWidth=7,addBox,mat}){
    const [qx,qz]=point(side*20.25,0);box(.7,.72,34,foundationEdge,qx,.48,qz,0,yaw,0);
   }
   for(const along of [-15,15])for(const side of [-1,1]){const [px,pz]=point(along,side*12);box(2.2,.52,2.2,metal,px,.34,pz);}
+  // Visible fixings, expansion joints and access plates make the plinth read
+  // as a constructed miniature site rather than a set of plain coloured slabs.
+  for(const along of [-16,-8,0,8,16])for(const side of [-1,1]){
+   const [px,pz]=point(along,side*14.4);box(.34,.12,.34,metal,px,.63,pz);
+   const [qx,qz]=point(side*18.4,along*.72);box(.34,.12,.34,metal,qx,.63,qz);
+  }
+  for(const along of [-10,0,10]){
+   const [px,pz]=point(along,-8.5);box(5,.045,.16,foundationEdge,px,.285,pz,0,yaw,0);
+   const [qx,qz]=point(along,8.5);box(5,.045,.16,foundationEdge,qx,.285,qz,0,yaw,0);
+  }
+  for(const side of [-1,1])for(const along of [-12,12]){
+   const [px,pz]=point(along,side*13.1);box(1.2,.18,.72,foundationInlay,px,.32,pz,0,yaw,0);
+  }
   if(site.type==='bridge'){
    // A full trussed overpass with deep deck, paired piers and diagonal bracing.
    for(const side of [-1,1]){const [px,pz]=point(side*10);box(2.2,8,2.2,stone,px,4,pz);box(3,.45,3,metal,px,7.8,pz);}
