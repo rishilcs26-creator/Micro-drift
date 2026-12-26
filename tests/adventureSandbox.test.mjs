@@ -9,9 +9,9 @@ test('joystick assets use a fresh cache key and iOS touch fallback is wired',asy
  const classic=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.ok(html.includes('style.css?v=joystick-ios-touch-cachefix-3'));
- assert.ok(html.includes('src/main.js?v=joystick-ios-touch-cachefix-3'));
+ assert.ok(html.includes('src/main.js?v=joystick-window-capture-4'));
  assert.ok(classic.includes('style.css?v=joystick-ios-touch-cachefix-3'));
- assert.ok(classic.includes('src/main.js?v=joystick-ios-touch-cachefix-3'));
+ assert.ok(classic.includes('src/main.js?v=joystick-window-capture-4'));
  assert.ok(main.includes("addEventListener('touchstart'"));
  assert.ok(main.includes("addEventListener('touchmove'"));
  assert.ok(main.includes("addEventListener('touchend'"));
@@ -67,7 +67,7 @@ test('all eleven destinations load their own detailed structural landmark kits a
 test('drive joystick is fixed to the lower-left safe-area corner and receives touch input',()=>{
  assert.match(css,/#hud\.gesture-driving #leftDriveStick\{[^}]*bottom:max\(18px,calc\(env\(safe-area-inset-bottom\) \+ 18px\)\)/);
  assert.match(css,/#hud\.gesture-driving #leftDriveStick\{[^}]*pointer-events:auto/);
- assert.match(main,/driveStick\.addEventListener\('pointerdown'/);
+ assert.match(main,/addEventListener\('pointerdown',e=>[\s\S]*?capture:true,passive:false/);
  assert.match(main,/driveStick\.setPointerCapture\(e\.pointerId\)/);
  assert.match(main,/readDriveStick\(clientX-centerX,clientY-centerY/);
 });
