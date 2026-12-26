@@ -304,7 +304,8 @@ test('visual track rails share the continuous mitered geometry used by collision
    assert.ok(Math.abs(rail.x-(wall.x1+wall.x2)/2)<1e-8,map.id+' rail midpoint mismatch');
    assert.ok(Math.abs(rail.z-(wall.z1+wall.z2)/2)<1e-8,map.id+' rail midpoint mismatch');
    assert.ok(Math.abs(rail.length-Math.hypot(dx,dz))<1e-8,map.id+' rail length mismatch');
-   assert.ok(Math.abs(Math.atan2(Math.sin(rail.yaw-Math.atan2(dx,dz)),Math.cos(rail.yaw-Math.atan2(dx,dz)))<1e-8,map.id+' rail yaw mismatch');
+   const angleError=Math.atan2(Math.sin(rail.yaw-Math.atan2(dx,dz)),Math.cos(rail.yaw-Math.atan2(dx,dz)));
+   assert.ok(Math.abs(angleError)<1e-8,map.id+' rail yaw mismatch');
   }
  }
 });
