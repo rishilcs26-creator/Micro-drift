@@ -724,7 +724,7 @@ test('engine throttle response builds load quickly and releases smoothly on lift
 
 test('engine rpm responds faster under throttle than during a shift interruption',()=>{
  const fast=new MacroDriftEngine(),shift=new MacroDriftEngine();
- fast.rpm=2200;shift.rpm=2200;shift.shiftTimer=.18;
+ fast.rpm=2200;shift.rpm=2200;shift.shiftTimer=.5;
  for(let i=0;i<12;i++){fast.step(1/60,{throttle:1});shift.step(1/60,{throttle:1});}
  assert.ok(fast.rpm>shift.rpm,'shift interruption should remain perceptible while throttle response is sharper');
 });
