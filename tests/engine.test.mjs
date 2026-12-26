@@ -1704,7 +1704,7 @@ test('isolated map QA controller never applies throttle and service brake togeth
  const qa=await readFile(new URL('../src/worldDriveQa.js',import.meta.url),'utf8');
  assert.match(qa,/const throttle=speedError>0\?clamp\(speedError\*\.72,\.24,\.82\):0/);
  assert.match(qa,/const brake=speedError<-.35\?clamp\(\(-speedError-\.35\)\*\.42,0,\.72\):0/);
- assert.match(qa,/const lookahead=clamp\(7\+Math\.abs\(engine\.speed\)\*\.42,7,12\)/);
+ assert.match(qa,/const lookahead=clamp\(4\.2\+Math\.abs\(engine\.speed\)\*\.2,4\.2,7\.2\)/);
 });
 
 
