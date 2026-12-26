@@ -291,6 +291,24 @@ test('circular desk obstacles resolve overlap without producing non-finite state
   for(const value of Object.values(s))if(typeof value==='number')assert.ok(Number.isFinite(value));
 });
 
+
+
+test('visual track rails share the continuous mitered geometry used by collision barriers',async()=>{
+ const {MAPS,buildTrackGeometry}=await import('../src/maps.js');
+ for(const map of Object.values(MAPS)){
+  const geometry=buildTrackGeometry(map),count=map.route.length;
+  assert.equal(geometry.rails.length,count*2);
+  for(let side=0;side<2;side++)for(let i=0;i<count;i++){
+   const rail=geometry.rails[side*count+i],wall=geometry.colliders.segments[side*count+i];
+   const dx=wall.x2-wall.x1,dz=wall.z2-wall.z1;
+   assert.ok(Math.abs(rail.x-(wall.x1+wall.x2)/2)<1e-8,map.id+' rail midpoint mismatch');
+   assert.ok(Math.abs(rail.z-(wall.z1+wall.z2)/2)<1e-8,map.id+' rail midpoint mismatch');
+   assert.ok(Math.abs(rail.length-Math.hypot(dx,dz))<1e-8,map.id+' rail length mismatch');
+   assert.ok(Math.abs(Math.atan2(Math.sin(rail.yaw-Math.atan2(dx,dz)),Math.cos(rail.yaw-Math.atan2(dx,dz)))<1e-8,map.id+' rail yaw mismatch');
+  }
+ }
+});
+
 test('every selectable track keeps its starting grid clear and wires generated rails into the engine',async()=>{
   const [main,{MAPS,buildTrackGeometry,buildOpenWorldGeometry}]=await Promise.all([
     readFile(new URL('../src/main.js',import.meta.url),'utf8'),
@@ -909,7 +927,8 @@ test('QA autonomous route driver exercises every map without touching a live pla
  assert.equal(report.results.length,11);
  assert.equal(report.failed,0,JSON.stringify(report.results));
  for(const map of report.results){
-  assert.ok(map.waypointsVisited>=Math.floor(map.waypointsTotal*.45),map.map+' did not sustain route progress: '+JSON.stringify(map));
+  assert.equal(map.completed,true,map.map+' did not complete its full route: '+JSON.stringify(map));
+  assert.equal(map.waypointsVisited,map.waypointsTotal,map.map+' missed route waypoints');
   assert.equal(map.nonFinite,false,map.map+' produced invalid physics');
   assert.ok(map.collisions<=80,map.map+' exceeded the rail-contact budget: '+JSON.stringify(map));
  }

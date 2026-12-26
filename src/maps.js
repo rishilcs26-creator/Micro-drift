@@ -99,9 +99,9 @@ export function buildTrackGeometry(map){
   const nx=dz/length,nz=-dx/length,yaw=Math.atan2(dx,dz),mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2;
   roads.push({x:mx,z:mz,length,width:map.laneWidth,yaw});
   for(let sideIndex=0;sideIndex<2;sideIndex++){
-   const side=sideIndex===0?-1:1,ox=nx*map.railOffset*side,oz=nz*map.railOffset*side;
-   rails.push({x:mx+ox,z:mz+oz,length,width:.18,yaw});
    const from=joinedRails[sideIndex][i],to=joinedRails[sideIndex][(i+1)%count];
+   const railDx=to[0]-from[0],railDz=to[1]-from[1],railLength=Math.hypot(railDx,railDz);
+   rails.push({x:(from[0]+to[0])/2,z:(from[1]+to[1])/2,length:railLength,width:.18,yaw:Math.atan2(railDx,railDz)});
    segments.push({x1:from[0],z1:from[1],x2:to[0],z2:to[1],radius:.1});
   }
  }

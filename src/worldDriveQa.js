@@ -36,20 +36,25 @@ export function runWorldDriveQa({stepsPerMap=9000,dt=1/60}={}) {
   const geometry=buildTrackGeometry(map),bounds={colliders:geometry.colliders};
   let visited=0,maxDeviation=0,maxSpeed=0,nonFinite=false,driftSamples=0,boostSamples=0,stuckFrames=0,recoveries=0,collisionsAtLastProgress=0;
   for(let step=0;step<stepsPerMap;step++){
-   // Project onto nearby forward route segments; constrain the search window so
-   // inner hairpins cannot steal route progress from the outer loop.
-   let best={distance:Infinity,s:progress};
-   for(const seg of segments){
+   // Keep projection on the current route neighbourhood. A global nearest-point
+   // search can jump to a nearby crossing/parallel return lane and then aim the
+   // controller backwards along the wrong branch. Arc-length continuity is the
+   // primary key; geometric distance only chooses between adjacent candidates.
+   let best={distance:Infinity,score:Infinity,s:progress};
+   let currentIndex=segments.findIndex(seg=>progress<=seg.start+seg.length);
+   if(currentIndex<0)currentIndex=segments.length-1;
+   for(let offset=-1;offset<=6;offset++){
+    const seg=segments[(currentIndex+offset+segments.length)%segments.length];
     const dx=seg.b[0]-seg.a[0],dz=seg.b[1]-seg.a[1],l2=dx*dx+dz*dz;
     const t=clamp(((engine.x-seg.a[0])*dx+(engine.z-seg.a[1])*dz)/Math.max(.001,l2),0,1);
     const projectedS=seg.start+seg.length*t;
-    let delta=projectedS-progress;while(delta>totalLength/2)delta-=totalLength;while(delta< -totalLength/2)delta+=totalLength;
-    // Gate the actual projected point, not the segment midpoint. Long straights
-    // can span more than the forward window; midpoint gating incorrectly dropped
-    // the car's current segment halfway along it and froze route progress.
-    if(delta< -3||delta>60)continue;
+    let delta=projectedS-progress;
+    if(delta< -totalLength/2)delta+=totalLength;
+    else if(delta>totalLength/2)delta-=totalLength;
+    if(delta< -3||delta>90)continue;
     const px=seg.a[0]+dx*t,pz=seg.a[1]+dz*t,distance=Math.hypot(engine.x-px,engine.z-pz);
-    if(distance<best.distance)best={distance,s:projectedS};
+    const score=distance+Math.max(0,delta)*.025+Math.max(0,-delta)*.2;
+    if(score<best.score)best={distance,score,s:projectedS};
    }
    if(Number.isFinite(best.distance)&&best.distance<map.laneWidth+4)progress=Math.max(progress-1,Math.max(progress,best.s));
    const lookahead=clamp(7+Math.abs(engine.speed)*.42,7,12);
