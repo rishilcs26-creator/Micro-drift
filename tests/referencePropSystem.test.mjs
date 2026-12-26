@@ -41,3 +41,7 @@ test('vinyl shelf reference dressing has a layered record, cassette rack and spe
  assert.ok(boxes.some(b=>b[0]===13&&b[1]===22),'speaker cabinet');
 });
 
+
+test('desk reference dressing adds notebook stack, binder clip, fountain pen and paper terraces',()=>{const b=[];const n=buildReferenceProps({id:'desk',addBox:(...a)=>b.push(a),mat:(color,roughness,metalness)=>({color,roughness,metalness})});assert.equal(n,getReferencePropCount('desk'));assert.ok(n>=30);assert.ok(b.some(x=>x[0]===20&&x[2]===15));assert.ok(b.some(x=>x[0]===8&&x[3].color===0x252729));assert.ok(b.some(x=>x[0]===2.1&&x[2]===24));});
+test('pencil reference dressing adds sharpened pencil, erasers, ruler gantry and drawers',()=>{const b=[];const n=buildReferenceProps({id:'pencil',addBox:(...a)=>b.push(a),mat:(color,roughness,metalness)=>({color,roughness,metalness})});assert.equal(n,getReferencePropCount('pencil'));assert.ok(n>=30);assert.ok(b.some(x=>x[0]===5.8&&x[2]===31));assert.ok(b.some(x=>x[0]===19&&x[1]===6));assert.ok(b.some(x=>x[0]===52&&x[2]===3.8));});
+test('domino reference dressing adds individual tiles, raised bridge and reinforced ramp',()=>{const b=[];const n=buildReferenceProps({id:'domino',addBox:(...a)=>b.push(a),mat:(color,roughness,metalness)=>({color,roughness,metalness})});assert.equal(n,getReferencePropCount('domino'));assert.ok(n>=50);assert.ok(b.some(x=>x[0]===4.2&&x[1]===14));assert.ok(b.some(x=>x[0]===34&&x[2]===8));assert.ok(b.some(x=>x[0]===34&&x[2]===12));});
