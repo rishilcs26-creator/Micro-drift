@@ -1717,6 +1717,7 @@ function frame(){
         wheel.pivot.position.y=.3+(rival.engine.config.suspensionTravel*.42-suspension.travel);
       }
     }
+    syncInputs();
     simBot.beforeStep(dt);
     const sim=engine.step(dt,{
       throttle:state.brake?0:state.throttle,
