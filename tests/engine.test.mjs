@@ -1750,7 +1750,8 @@ test('all eleven open worlds render continuous street surfaces through every con
  const {buildTrackRibbon}=await import('../src/trackRibbon.js');
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(main,/continuous-open-world-street-ribbon-/);
- assert.match(main,/buildTrackRibbon\(openWorldLayout\.ribbons\[i\],7\.6,false\)/);
+ assert.match(main,/openWorldLayout\.ribbons\.map\(points=>\(\{points,width:7\.6,closed:false\}\)\)/);
+ assert.match(main,/buildTrackRibbon\(path\.points,path\.width,path\.closed\)/);
  for(const map of Object.values(MAPS)){
   const world=buildOpenWorldGeometry(map);
   assert.equal(world.roads.length,world.ribbons.reduce((sum,path)=>sum+path.length-1,0),map.name+' road segments must match continuous street paths');
