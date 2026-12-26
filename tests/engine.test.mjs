@@ -19,6 +19,25 @@ test('starts at a stable idle with finite telemetry',()=>{
   for(const value of Object.values(s))if(typeof value==='number')assert.ok(Number.isFinite(value));
 });
 
+test('expanded-world player spawn stays inside physics bounds and joystick axes drive the live engine',async()=>{
+ const {readDriveStick,composeGestureControls}=await import('../src/inputControls.js');
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.ok(main.includes('const WORLD_PHYSICS_BOUNDS=Object.freeze({minX:-560,maxX:560,minZ:-560,maxZ:560})'));
+ assert.ok(main.includes('...WORLD_PHYSICS_BOUNDS,colliders:TRACK_COLLIDERS'));
+ const e=new MacroDriftEngine();
+ e.reset({x:432,z:432,yaw:-Math.PI/2});
+ const axes=readDriveStick(0,-42);
+ const controls=composeGestureControls({leftJoystick:axes});
+ assert.ok(controls.throttle>.9);
+ assert.equal(controls.reverse,false);
+ let s;
+ for(let i=0;i<240;i++)s=e.step(1/60,{...controls},{minX:-560,maxX:560,minZ:-560,maxZ:560});
+ assert.ok(s.speed>7,'player car must accelerate from an expanded-map spawn');
+ assert.ok(s.x<420,'player car must move away from the expanded-map spawn');
+ assert.ok(Math.abs(s.z)<560);
+ for(const value of Object.values(s))if(typeof value==='number')assert.ok(Number.isFinite(value));
+});
+
 test('engine revs through clutch slip before the car reaches speed',()=>{
   const e=new MacroDriftEngine();
   const s=e.step(1/60,{throttle:1});

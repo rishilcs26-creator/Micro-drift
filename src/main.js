@@ -22,6 +22,8 @@ import { buildBridgePlan } from './roadsideInfrastructure.js?v=roadside-bridges-
 
 const $ = id => document.getElementById(id);
 const playerPreferences=loadPlayerPreferences();
+// Expanded racing and open-world layouts are kilometre-class; physics bounds must match their world coordinates.
+const WORLD_PHYSICS_BOUNDS=Object.freeze({minX:-560,maxX:560,minZ:-560,maxZ:560});
 const capturePointer=(element,pointerId)=>{try{if(element?.isConnected&&element.setPointerCapture)element.setPointerCapture(pointerId);return true;}catch{return false;}};
 const canvas = $('world');
 const state = { started:false, steer:0, throttle:0, drift:false, handbrake:false, boostRequested:false, boostActive:false, brake:false, reverse:false, neutral:false, autoSequential:true, manualGear:1, launchControl:false, clutchKick:false, speed:0, yaw:0, rpm:1050, gear:1, charge:0, collisionCount:0, impactSpeed:0, sound:playerPreferences.sound, lap:1, checkpoint:0, raceTime:0, finished:false };
@@ -1779,7 +1781,7 @@ function frame(){
       handbrake:state.handbrake,
       boost:state.boostRequested,
       surface:surfaceAt(engine.x,engine.z)
-    },{minX:-70,maxX:70,minZ:-70,maxZ:70,colliders:TRACK_COLLIDERS});
+    },{...WORLD_PHYSICS_BOUNDS,colliders:TRACK_COLLIDERS});
 
     latestSim=sim;
     // The engine model is the single source of truth for every vehicle variable.
