@@ -1042,7 +1042,7 @@ test('downward left-zone drag and R key supply reverse throttle',async()=>{
 test('steering sensitivity is adjustable and applied to every driving input path',async()=>{
  const [main,html]=await Promise.all([readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../index.html',import.meta.url),'utf8')]);
  assert.ok(html.includes('id="steeringSensitivity" type="range" min="0.35" max="1"'));
- assert.ok(main.includes('steer:state.steer*steeringSensitivity'));
+ assert.ok(main.includes('steer:raceInputLocked?0:state.steer*steeringSensitivity'));
  assert.ok(main.includes('steeringSensitivity=THREE.MathUtils.clamp(Number(sensitivity.value)||.78,.35,1)'));
 });
 test('in-race menu exposes map, garage, modifications, settings and camera choices without replacing the game',async()=>{
