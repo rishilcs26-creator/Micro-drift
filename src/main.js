@@ -12,6 +12,7 @@ import { ApexModSystem } from './apexModSystem.js?v=garage-mod-39';
 import { MAPS, MAP_WORLD_SCALE, buildTrackGeometry, buildOpenWorldGeometry, isOnTrack } from './maps.js?v=grand-map-expansion-1';
 import { surveyRoute, formatRouteKm } from './routeSurvey.js?v=route-survey-1';
 import { createRouteGatePlan } from './routeGateSystem.js?v=checkpoint-recovery-1';
+import { advanceRaceProgress } from './raceProgression.js?v=race-progression-1';
 import { buildDestinationLandmarks, getDestinationLandmarkSpec } from './mapLandmarkSystem.js?v=destination-architecture-1';
 import { buildMapStructures } from './mapStructureSystem.js?v=checkpoint-recovery-1';
 import { ActionCameraController, CloseCameraController, SteadyCameraController, FixedCameraController, CAMERA_IDS, CAMERA_DESCRIPTIONS, blendCameraPoses } from './viewCameras.js?v=camera-legacy-cleanup-2';
@@ -60,7 +61,7 @@ const persistPreferences=patch=>savePlayerPreferences(patch);
 const modSystem=new ApexModSystem(selectedVehicleId);
 let activeBuild=modSystem.defaultBuild(),modResult=modSystem.validateAndOptimise(activeBuild);
 engine=new MacroDriftEngine(modSystem.getEngineConfig(modResult));
-let raceCountdown=0,raceGoTimer=0,routeProgressIndex=0,menuReturnToRace=false,trackMapRefresh=0,garageStatsRefresh=0;
+let raceCountdown=0,raceGoTimer=0,routeProgressIndex=0,raceFinishArmed=false,menuReturnToRace=false,trackMapRefresh=0,garageStatsRefresh=0;
 let START_POS=new THREE.Vector3(), routeCheckpoints=[], TRACK_COLLIDERS={segments:[],circles:[]}, startYaw=-Math.PI/2;
 const rivalDrivers=[];
 let dynamicDominoes=[];
@@ -1134,7 +1135,7 @@ function recoverCar(){
     ?checkpointRecoveryPose(MAPS[activeMapId].route,routeCheckpoints,routeProgressIndex,{x:START_POS.x,z:START_POS.z,yaw:startYaw},8)
     :nearestRouteRecoveryPose(MAPS[activeMapId].route,engine.x,engine.z,2.8);
   if(!pose){resetCar();return;}
-  placeCarAt(pose.x,pose.z,pose.yaw);
+  placeCarAt(pose.x,pose.z,pose.yaw);if(activeGameMode==='race')raceFinishArmed=false;
 }
 function formatTime(seconds){const m=Math.floor(seconds/60),ss=Math.floor(seconds%60),cs=Math.floor((seconds%1)*100);return String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0')+'.'+String(cs).padStart(2,'0');}
 
@@ -1187,23 +1188,17 @@ function setGameMode(mode){
 function resetRaceProgress(){
   // Public race contract is fixed at lap 1–3 and checkpoint 0–3.
   // routeProgressIndex separately tracks the selected map's variable route length.
-  routeProgressIndex=0;state.lap=1;state.checkpoint=0;state.raceTime=0;state.finished=false;
+  routeProgressIndex=0;raceFinishArmed=false;state.lap=1;state.checkpoint=0;state.raceTime=0;state.finished=false;
 }
 function updateRace(){
   if(activeGameMode!=='race'||state.finished)return;
-  const target=routeCheckpoints[routeProgressIndex];
-  if(target && car.position.distanceTo(target)<2.2){
-    routeProgressIndex=Math.min(routeCheckpoints.length,routeProgressIndex+1);
-    state.checkpoint=Math.min(3,Math.floor(routeProgressIndex/Math.max(1,routeCheckpoints.length)*4));
-    beep(620);
-  }
-  if(routeProgressIndex>=routeCheckpoints.length && car.position.distanceTo(START_POS)<2.2){
-    if(state.lap>=3){
-      state.lap=3;state.checkpoint=3;state.finished=true;state.started=false;
-      $('finishTitle').textContent='STAGE COMPLETE';$('finishTime').textContent='TIME  '+formatTime(state.raceTime);$('finishPanel').classList.remove('hidden');
-    }else{
-      state.lap=Math.min(3,state.lap+1);routeProgressIndex=0;state.checkpoint=0;beep(760);
-    }
+  const result=advanceRaceProgress({gates:routeCheckpoints.map(g=>({x:g.x,z:g.z})),progress:routeProgressIndex,position:{x:car.position.x,z:car.position.z},start:{x:START_POS.x,z:START_POS.z},finishArmed:raceFinishArmed,lap:state.lap,maxLaps:3,radius:2.2});
+  routeProgressIndex=result.progress;raceFinishArmed=result.finishArmed;state.checkpoint=result.checkpoint;state.lap=result.lap;
+  if(result.gateAdvanced)beep(620);
+  if(result.lapAdvanced)beep(760);
+  if(result.finished){
+    state.lap=3;state.checkpoint=3;state.finished=true;state.started=false;
+    $('finishTitle').textContent='STAGE COMPLETE';$('finishTime').textContent='TIME  '+formatTime(state.raceTime);$('finishPanel').classList.remove('hidden');
   }
 }
 function blackWhite(){return mat(0x171512,.8);}

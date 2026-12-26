@@ -153,7 +153,7 @@ test('distance boards are built as scenery-only geometry and do not alter route 
 });
 
 import { createRouteGatePlan, advanceRouteGate } from '../src/routeGateSystem.js';
-test('route infrastructure places three ordered sector gates at equal cumulative-distance intervals',()=>{const route=[[0,0],[300,0],[300,300],[0,300]];const gates=createRouteGatePlan(route,3);assert.equal(gates.length,3);assert.deepEqual(gates.map(g=>g.sector),[1,2,3]);assert.ok(gates[0].distanceMetres<gates[1].distanceMetres&&gates[1].distanceMetres<gates[2].distanceMetres);assert.ok(gates.every(g=>Number.isFinite(g.x)&&Number.isFinite(g.z)&&Number.isFinite(g.yaw)));assert.ok(Math.abs(gates[0].distanceMetres-400)<1e-8);assert.ok(Math.abs(gates[1].distanceMetres-800)<1e-8);assert.ok(Math.abs(gates[2].distanceMetres-1200)<1e-8);});
+test('route infrastructure places three ordered sector gates at equal cumulative-distance intervals',()=>{const route=[[0,0],[300,0],[300,300],[0,300]];const gates=createRouteGatePlan(route,3);assert.equal(gates.length,3);assert.deepEqual(gates.map(g=>g.sector),[1,2,3]);assert.ok(gates[0].distanceMetres<gates[1].distanceMetres&&gates[1].distanceMetres<gates[2].distanceMetres);assert.ok(gates.every(g=>Number.isFinite(g.x)&&Number.isFinite(g.z)&&Number.isFinite(g.yaw)));assert.ok(Math.abs(gates[0].distanceMetres-300)<1e-8);assert.ok(Math.abs(gates[1].distanceMetres-600)<1e-8);assert.ok(Math.abs(gates[2].distanceMetres-900)<1e-8);assert.ok(gates[2].distanceMetres<1200,'last sector must remain before the separate start/finish line');});
 test('sector gate progression advances only in route order and reset restores the first gate',()=>{let progress=0;const gates=createRouteGatePlan([[0,0],[300,0],[300,300],[0,300]],3);let result=advanceRouteGate(gates,progress,{x:gates[1].x,z:gates[1].z},2.2);assert.equal(result.progress,0);result=advanceRouteGate(gates,progress,{x:gates[0].x,z:gates[0].z},2.2);assert.equal(result.progress,1);result=advanceRouteGate(gates,result.progress,{x:gates[1].x,z:gates[1].z},2.2);assert.equal(result.progress,2);assert.equal(advanceRouteGate(gates,0,{x:gates[0].x,z:gates[0].z},2.2).progress,1);});
 test('route gate planner rejects invalid routes and malformed player poses',()=>{assert.throws(()=>createRouteGatePlan([[0,0],[1,0]],3),/three points/);assert.throws(()=>createRouteGatePlan([[0,0],[1,0],[0,1]],0),/lane width/);assert.equal(advanceRouteGate([],0,{x:NaN,z:0}).progress,0);});
 
@@ -187,4 +187,28 @@ test('race recovery is wired to the checkpoint anchor and does not reset lap pro
  assert.match(main,/checkpointRecoveryPose\(MAPS\[activeMapId\]\.route,routeCheckpoints,routeProgressIndex/);
  assert.match(main,/leaves lap, timer and next-gate progress untouched/);
  assert.match(main,/function recoverCar\(/);
+});
+
+import { advanceRaceProgress } from '../src/raceProgression.js';
+test('race progression uses three intermediate sectors and a separately armed start-finish line',()=>{
+ const gates=[{x:10,z:0},{x:20,z:0},{x:30,z:0}],start={x:0,z:0};
+ let s=advanceRaceProgress({gates,progress:0,position:{x:20,z:0},start,lap:1});
+ assert.equal(s.progress,0,'skipping a sector must not advance race progress');
+ s=advanceRaceProgress({gates,progress:0,position:{x:10,z:0},start,lap:1});assert.equal(s.progress,1);assert.equal(s.checkpoint,1);
+ s=advanceRaceProgress({gates,progress:1,position:{x:20,z:0},start,lap:1});assert.equal(s.progress,2);
+ s=advanceRaceProgress({gates,progress:2,position:{x:30,z:0},start,lap:1});assert.equal(s.progress,3);assert.equal(s.finishArmed,false);
+ s=advanceRaceProgress({gates,progress:3,position:{x:10,z:0},start,lap:1});assert.equal(s.finishArmed,true);assert.equal(s.lap,1);
+ s=advanceRaceProgress({gates,progress:3,position:{x:0,z:0},start,finishArmed:true,lap:1});assert.equal(s.lap,2);assert.equal(s.progress,0);assert.equal(s.lapAdvanced,true);
+ s=advanceRaceProgress({gates,progress:3,position:{x:0,z:0},start,finishArmed:false,lap:2});assert.equal(s.lap,2,'standing on the line cannot award repeated laps');
+ s=advanceRaceProgress({gates,progress:3,position:{x:10,z:0},start,finishArmed:false,lap:3});assert.equal(s.finishArmed,true);
+ s=advanceRaceProgress({gates,progress:3,position:{x:0,z:0},start,finishArmed:true,lap:3});assert.equal(s.finished,true);assert.equal(s.lap,3);
+});
+test('race progression rejects malformed state without fabricating a checkpoint',()=>{
+ const s=advanceRaceProgress({gates:[],progress:-1,position:{x:NaN,z:0},start:{x:0,z:0}});
+ assert.equal(s.gateAdvanced,false);assert.equal(s.lapAdvanced,false);assert.equal(s.finished,false);
+});
+test('main race loop delegates sector and finish-line state to the progression system',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/advanceRaceProgress\(/);assert.match(main,/raceFinishArmed=false/);
+ assert.doesNotMatch(main,/car\.position\.distanceTo\(START_POS\)<2\.2/);
 });

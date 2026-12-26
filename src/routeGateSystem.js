@@ -8,7 +8,7 @@ export function createRouteGatePlan(route,laneWidth=7,count=3){
  const total=segments.reduce((sum,s)=>sum+s.length,0);if(!Number.isFinite(total)||total<=0)throw new RangeError('Route length must be positive');
  const gates=[];
  for(let index=1;index<=count;index++){
-  const distance=total*index/count;let travelled=0,segment=segments[0];
+  const distance=total*index/(count+1);let travelled=0,segment=segments[0];
   for(const candidate of segments){if(distance<=travelled+candidate.length){segment=candidate;break;}travelled+=candidate.length;}
   const t=Math.max(0,Math.min(1,(distance-travelled)/segment.length));
   gates.push(Object.freeze({sector:index,distanceMetres:distance,x:segment.a[0]+segment.dx*t,z:segment.a[1]+segment.dz*t,yaw:Math.atan2(segment.dx,segment.dz),laneWidth}));
