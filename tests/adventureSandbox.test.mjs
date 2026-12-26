@@ -1,23 +1,23 @@
 test('both game entry points load the expanded-world physics-bounds repair bundle',async()=>{
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  const classic=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
- assert.ok(html.includes('src/main.js?v=route-gates-1'));
- assert.ok(classic.includes('src/main.js?v=route-gates-1'));
+ assert.ok(html.includes('src/main.js?v=checkpoint-recovery-1'));
+ assert.ok(classic.includes('src/main.js?v=checkpoint-recovery-1'));
 });
 test('main entry points invalidate the cached joystick capture implementation',async()=>{
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  const classic=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
- assert.ok(html.includes('src/main.js?v=route-gates-1'));
- assert.ok(classic.includes('src/main.js?v=route-gates-1'));
+ assert.ok(html.includes('src/main.js?v=checkpoint-recovery-1'));
+ assert.ok(classic.includes('src/main.js?v=checkpoint-recovery-1'));
 });
 test('joystick assets use a fresh cache key and iOS touch fallback is wired',async()=>{
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  const classic=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.ok(html.includes('style.css?v=camera-legacy-cleanup-2'));
- assert.ok(html.includes('src/main.js?v=route-gates-1'));
+ assert.ok(html.includes('src/main.js?v=checkpoint-recovery-1'));
  assert.ok(classic.includes('style.css?v=camera-legacy-cleanup-2'));
- assert.ok(classic.includes('src/main.js?v=route-gates-1'));
+ assert.ok(classic.includes('src/main.js?v=checkpoint-recovery-1'));
  assert.ok(main.includes("addEventListener('touchstart'"));
  assert.ok(main.includes("addEventListener('touchmove'"));
  assert.ok(main.includes("addEventListener('touchend'"));
@@ -156,3 +156,35 @@ import { createRouteGatePlan, advanceRouteGate } from '../src/routeGateSystem.js
 test('route infrastructure places three ordered sector gates at equal cumulative-distance intervals',()=>{const route=[[0,0],[300,0],[300,300],[0,300]];const gates=createRouteGatePlan(route,3);assert.equal(gates.length,3);assert.deepEqual(gates.map(g=>g.sector),[1,2,3]);assert.ok(gates[0].distanceMetres<gates[1].distanceMetres&&gates[1].distanceMetres<gates[2].distanceMetres);assert.ok(gates.every(g=>Number.isFinite(g.x)&&Number.isFinite(g.z)&&Number.isFinite(g.yaw)));assert.ok(Math.abs(gates[0].distanceMetres-400)<1e-8);assert.ok(Math.abs(gates[1].distanceMetres-800)<1e-8);assert.ok(Math.abs(gates[2].distanceMetres-1200)<1e-8);});
 test('sector gate progression advances only in route order and reset restores the first gate',()=>{let progress=0;const gates=createRouteGatePlan([[0,0],[300,0],[300,300],[0,300]],3);let result=advanceRouteGate(gates,progress,{x:gates[1].x,z:gates[1].z},2.2);assert.equal(result.progress,0);result=advanceRouteGate(gates,progress,{x:gates[0].x,z:gates[0].z},2.2);assert.equal(result.progress,1);result=advanceRouteGate(gates,result.progress,{x:gates[1].x,z:gates[1].z},2.2);assert.equal(result.progress,2);assert.equal(advanceRouteGate(gates,0,{x:gates[0].x,z:gates[0].z},2.2).progress,1);});
 test('route gate planner rejects invalid routes and malformed player poses',()=>{assert.throws(()=>createRouteGatePlan([[0,0],[1,0]],3),/three points/);assert.throws(()=>createRouteGatePlan([[0,0],[1,0],[0,1]],0),/lane width/);assert.equal(advanceRouteGate([],0,{x:NaN,z:0}).progress,0);});
+
+import { checkpointRecoveryPose } from '../src/checkpointRecovery.js';
+test('race recovery returns to the latest cleared sector and preserves the next gate index',()=>{
+ const route=[[0,0],[300,0],[300,300],[0,300]],gates=createRouteGatePlan(route,3),start={x:0,z:0,yaw:Math.PI/2};
+ const before=2,pose=checkpointRecoveryPose(route,gates,before,start,8);
+ assert.equal(pose.routeProgressIndex,before);assert.equal(pose.anchorSector,before);
+ assert.ok(Math.hypot(pose.x-gates[before-1].x,pose.z-gates[before-1].z)>=7.99);
+ assert.ok(Math.hypot(pose.x-gates[before].x,pose.z-gates[before].z)>2.2,'recovery must not spawn inside the next gate');
+ assert.equal(before,2,'recovery must not mutate race progress');
+});
+test('race recovery before the first sector uses the start pose and backs away from the finish line',()=>{
+ const route=[[0,0],[300,0],[300,300],[0,300]],gates=createRouteGatePlan(route,3),start={x:0,z:0,yaw:Math.PI/2};
+ const pose=checkpointRecoveryPose(route,gates,0,start,8);
+ assert.equal(pose.routeProgressIndex,0);assert.ok(Math.hypot(pose.x-start.x,pose.z-start.z)>=7.99);
+});
+test('recovery after the final sector backs away from the finish trigger without awarding a lap',()=>{
+ const route=[[0,0],[300,0],[300,300],[0,300]],gates=createRouteGatePlan(route,3),start={x:0,z:0,yaw:Math.PI/2};
+ const pose=checkpointRecoveryPose(route,gates,3,start,8);
+ assert.equal(pose.routeProgressIndex,3);assert.ok(Math.hypot(pose.x-start.x,pose.z-start.z)>2.2);
+});
+test('checkpoint recovery rejects malformed race state without changing it',()=>{
+ const route=[[0,0],[300,0],[300,300],[0,300]],gates=createRouteGatePlan(route,3);
+ assert.equal(checkpointRecoveryPose(route,gates,-1,{x:0,z:0,yaw:0}),null);
+ assert.equal(checkpointRecoveryPose(route,gates,4,{x:0,z:0,yaw:0}),null);
+ assert.equal(checkpointRecoveryPose(route,gates,1,{x:NaN,z:0,yaw:0}),null);
+});
+test('race recovery is wired to the checkpoint anchor and does not reset lap progression',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/checkpointRecoveryPose\(MAPS\[activeMapId\]\.route,routeCheckpoints,routeProgressIndex/);
+ assert.match(main,/leaves lap, timer and next-gate progress untouched/);
+ assert.match(main,/function recoverCar\(/);
+});

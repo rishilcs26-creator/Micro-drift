@@ -7,12 +7,13 @@ import { createSimBot } from './simBot.js?v=simbot-24';
 import { composeGestureControls, readDriveStick } from './inputControls.js?v=joystick-direct-engine-6';
 import { shouldEmitSkidMarks } from './skidMarks.js?v=skid-trails-1';
 import { nearestRouteRecoveryPose } from './routeRecovery.js?v=nearest-route-recovery-1';
+import { checkpointRecoveryPose } from './checkpointRecovery.js?v=checkpoint-recovery-1';
 import { ApexModSystem } from './apexModSystem.js?v=garage-mod-39';
 import { MAPS, MAP_WORLD_SCALE, buildTrackGeometry, buildOpenWorldGeometry, isOnTrack } from './maps.js?v=grand-map-expansion-1';
 import { surveyRoute, formatRouteKm } from './routeSurvey.js?v=route-survey-1';
-import { createRouteGatePlan } from './routeGateSystem.js?v=route-gates-1';
+import { createRouteGatePlan } from './routeGateSystem.js?v=checkpoint-recovery-1';
 import { buildDestinationLandmarks, getDestinationLandmarkSpec } from './mapLandmarkSystem.js?v=destination-architecture-1';
-import { buildMapStructures } from './mapStructureSystem.js?v=route-gates-1';
+import { buildMapStructures } from './mapStructureSystem.js?v=checkpoint-recovery-1';
 import { ActionCameraController, CloseCameraController, SteadyCameraController, FixedCameraController, CAMERA_IDS, CAMERA_DESCRIPTIONS, blendCameraPoses } from './viewCameras.js?v=camera-legacy-cleanup-2';
 import { loadPlayerPreferences, savePlayerPreferences } from './playerPreferences.js?v=player-prefs-1';
 import { StuntJumpController } from './stuntSystem.js?v=stunt-jump-1';
@@ -1127,9 +1128,11 @@ function resetCar(){
   cameraTransition=null;lastRaceCameraPose=null;stuntJumpController.reset();placeCarAt(START_POS.x,START_POS.z,startYaw);Object.values(cameraControllers).forEach(controller=>controller.reset());lastImpactCount=engine.snapshot().collisionCount;impactShake=0;impactFlash=0;$('hud')?.style.setProperty('--impact-flash','0');}
 function recoverCar(){
   if(activeGameMode==='openWorld'){resetCar();return;}
-  // Recovery is always player-triggered and uses the car's actual location,
-  // not checkpoint progress, so an early obstacle collision is recoverable.
-  const pose=nearestRouteRecoveryPose(MAPS[activeMapId].route,engine.x,engine.z,2.8);
+  // Race recovery returns to the last cleared sector, set back from its gate.
+  // It deliberately leaves lap, timer and next-gate progress untouched.
+  const pose=activeGameMode==='race'
+    ?checkpointRecoveryPose(MAPS[activeMapId].route,routeCheckpoints,routeProgressIndex,{x:START_POS.x,z:START_POS.z,yaw:startYaw},8)
+    :nearestRouteRecoveryPose(MAPS[activeMapId].route,engine.x,engine.z,2.8);
   if(!pose){resetCar();return;}
   placeCarAt(pose.x,pose.z,pose.yaw);
 }
