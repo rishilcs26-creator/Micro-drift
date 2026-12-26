@@ -26,6 +26,23 @@ export function createStructurePlan(route,laneWidth=7){
  if(sites.length!==3)throw new Error('Could not find three road-clear architecture sites inside the destination footprint');
  return Object.freeze(sites.map((site,index)=>Object.freeze({...site,type:['bridge','tunnel','gantry'][index]})));
 }
+
+export function createRouteMarkerPlan(route,laneWidth=7,interval=250){
+ if(!Array.isArray(route)||route.length<3)throw new TypeError('A route marker plan needs at least three route points');
+ if(!Number.isFinite(laneWidth)||laneWidth<=0)throw new RangeError('Lane width must be positive');
+ if(!Number.isFinite(interval)||interval<50)throw new RangeError('Marker interval must be at least 50 metres');
+ const segments=route.map((a,index)=>{const b=route[(index+1)%route.length],dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);return {a,b,dx,dz,length};}).filter(segment=>segment.length>.001);
+ const total=segments.reduce((sum,segment)=>sum+segment.length,0),markers=[];
+ let segmentIndex=0,segmentStart=0;
+ for(let distance=interval;distance<total;distance+=interval){
+  while(segmentIndex<segments.length-1&&distance>segmentStart+segments[segmentIndex].length){segmentStart+=segments[segmentIndex].length;segmentIndex++;}
+  const segment=segments[segmentIndex],t=(distance-segmentStart)/segment.length,side=(markers.length%2===0?1:-1),offset=laneWidth/2+10;
+  const nx=segment.dz/segment.length,nz=-segment.dx/segment.length;
+  markers.push(Object.freeze({distanceMetres:distance,side,x:segment.a[0]+segment.dx*t+nx*offset*side,z:segment.a[1]+segment.dz*t+nz*offset*side,yaw:Math.atan2(segment.dx,segment.dz),roadClearance:offset-laneWidth/2-.8}));
+ }
+ return Object.freeze(markers);
+}
+
 export function buildMapStructures({id,route,laneWidth=7,addBox,mat}){
  const colors=THEMES[id]||THEMES.desk,[base,accent,trim]=colors;
  const stone=mat(base,.9,.04),paint=mat(accent,.72,.16),metal=mat(trim,.38,.72),dark=mat(0x17191a,.98,.02);
@@ -79,6 +96,21 @@ export function buildMapStructures({id,route,laneWidth=7,addBox,mat}){
    for(const along of [-5,0,5]){const [px,pz]=point(along);box(.45,4,.45,trim,px,10.4,pz);}
    for(const along of [-4,4]){const [px,pz]=point(along);box(1.8,.35,8,metal,px,12.1,pz,0,yaw,.08);}
   }
+ }
+ // Kilometre-class route wayfinding: alternating roadside distance boards are
+ // scenery only, positioned beyond the rail and never added to collision data.
+ const routeMarkers=createRouteMarkerPlan(route,laneWidth,250);
+ const markerFoot=mat(0x38332d,.9,.02),markerPost=mat(0x292d31,.72,.32);
+ const markerFace=mat(accent,.45,.3),markerReflector=mat(0xf4e6bd,.32,.1);
+ for(const marker of routeMarkers){
+  const {x,z,yaw,distanceMetres}=marker;
+  box(1.05,.22,1.05,markerFoot,x,.11,z);
+  box(.3,2.45,.3,markerPost,x,1.43,z);
+  box(1.55,.82,.2,markerFace,x,2.25,z,0,yaw,0);
+  for(let band=0;band<3;band++)box(.98,.1,.075,markerReflector,x,1.98+band*.22,z,0,yaw,0);
+  // A different number of short edge ticks encodes the 250 m board sequence.
+  const ticks=Math.round(distanceMetres/250)%4+1;
+  for(let tick=0;tick<ticks;tick++)box(.11,.18,.08,metal,x-.55+tick*.17,2.25,z,0,yaw,0);
  }
  return sites;
 }

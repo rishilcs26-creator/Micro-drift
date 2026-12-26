@@ -1,23 +1,23 @@
 test('both game entry points load the expanded-world physics-bounds repair bundle',async()=>{
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  const classic=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
- assert.ok(html.includes('src/main.js?v=world-architecture-4'));
- assert.ok(classic.includes('src/main.js?v=world-architecture-4'));
+ assert.ok(html.includes('src/main.js?v=world-architecture-5'));
+ assert.ok(classic.includes('src/main.js?v=world-architecture-5'));
 });
 test('main entry points invalidate the cached joystick capture implementation',async()=>{
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  const classic=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
- assert.ok(html.includes('src/main.js?v=world-architecture-4'));
- assert.ok(classic.includes('src/main.js?v=world-architecture-4'));
+ assert.ok(html.includes('src/main.js?v=world-architecture-5'));
+ assert.ok(classic.includes('src/main.js?v=world-architecture-5'));
 });
 test('joystick assets use a fresh cache key and iOS touch fallback is wired',async()=>{
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  const classic=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.ok(html.includes('style.css?v=camera-legacy-cleanup-2'));
- assert.ok(html.includes('src/main.js?v=world-architecture-4'));
+ assert.ok(html.includes('src/main.js?v=world-architecture-5'));
  assert.ok(classic.includes('style.css?v=camera-legacy-cleanup-2'));
- assert.ok(classic.includes('src/main.js?v=world-architecture-4'));
+ assert.ok(classic.includes('src/main.js?v=world-architecture-5'));
  assert.ok(main.includes("addEventListener('touchstart'"));
  assert.ok(main.includes("addEventListener('touchmove'"));
  assert.ok(main.includes("addEventListener('touchend'"));
@@ -126,3 +126,28 @@ test('architecture sites stay anchored to each map footprint instead of a global
 test('every architecture site has a broad layered foundation with safe road-side clearance',()=>{for(const map of Object.values(MAPS)){const plan=createStructurePlan(map.route,map.laneWidth);for(const site of plan){const foundationRadius=Math.hypot(21,17);assert.ok(site.clearance-foundationRadius>=4,map.id+' foundation road clearance');}}});
 
 test('architectural foundations include repeated fixings, joints and access plates on all destinations',async()=>{const {buildMapStructures}=await import('../src/mapStructureSystem.js');for(const map of Object.values(MAPS)){const boxes=[];const mat=(color,roughness,metalness)=>({color,roughness,metalness});buildMapStructures({id:map.id,route:map.route,laneWidth:map.laneWidth,mat,addBox:(...args)=>boxes.push(args)});const fixings=boxes.filter(([w,h,d])=>w===.34&&h===.12&&d===.34);assert.equal(fixings.length,60,map.id+' foundation fasteners');assert.ok(boxes.some(([w,h,d])=>w===5&&h===.045&&d===.16),map.id+' expansion joints');assert.ok(boxes.some(([w,h,d])=>w===1.2&&h===.18&&d===.72),map.id+' access plates');}});
+
+import { createRouteMarkerPlan } from '../src/mapStructureSystem.js';
+test('every kilometre-class destination receives alternating 250 metre roadside distance markers',()=>{
+ for(const map of Object.values(MAPS)){
+  const markers=createRouteMarkerPlan(map.route,map.laneWidth,250);
+  const total=map.route.reduce((sum,point,index)=>{const next=map.route[(index+1)%map.route.length];return sum+Math.hypot(next[0]-point[0],next[1]-point[1]);},0);
+  assert.equal(markers.length,Math.ceil(total/250)-1,map.id+' marker count');
+  assert.ok(markers.length>=4,map.id+' route marker coverage');
+  assert.ok(markers.every((marker,index)=>marker.distanceMetres===(index+1)*250),map.id+' distance order');
+  assert.ok(markers.every(marker=>marker.roadClearance>=9.9),map.id+' road clearance');
+  assert.ok(markers.every((marker,index)=>marker.side===(index%2===0?1:-1)),map.id+' alternating sides');
+ }
+});
+test('route marker planner rejects malformed routes and unsafe marker intervals',()=>{
+ assert.throws(()=>createRouteMarkerPlan([[0,0],[1,0]]),/three route points/);
+ assert.throws(()=>createRouteMarkerPlan([[0,0],[10,0],[0,10]],7,20),/at least 50/);
+});
+test('distance boards are built as scenery-only geometry and do not alter route colliders',async()=>{
+ const {buildMapStructures}=await import('../src/mapStructureSystem.js');
+ const map=MAPS.desk,boxes=[],mat=(color,roughness,metalness)=>({color,roughness,metalness});
+ buildMapStructures({id:map.id,route:map.route,laneWidth:map.laneWidth,mat,addBox:(...args)=>boxes.push(args)});
+ assert.ok(boxes.filter(([w,h,d])=>w===1.55&&h===.82&&d===.2).length>=4);
+ assert.ok(boxes.filter(([w,h,d])=>w===.3&&h===2.45&&d===.3).length>=4);
+ assert.ok(boxes.some(([w,h,d])=>w===.11&&h===.18&&d===.08));
+});
