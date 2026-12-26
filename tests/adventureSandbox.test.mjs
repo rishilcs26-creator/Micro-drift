@@ -101,7 +101,7 @@ test('live engine step consumes the active joystick sample directly and recovers
  assert.match(main,/state\.reverse=Boolean\(liveStick\.reverse\)/);
  assert.match(main,/state\.brake=0/);
  assert.match(main,/state\.manualGear<=0\)\{state\.manualGear=1;state\.autoSequential=true;\}/);
- assert.match(main,/inFallbackPad=x>=0&&x<=Math\.max\(176,r\.right\+24\)/);
+  assert.match(main,/driveStick\.addEventListener\('touchstart',e=>/);assert.match(main,/addEventListener\('touchmove',e=>/);
 });
 
 
