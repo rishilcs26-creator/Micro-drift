@@ -1,7 +1,7 @@
 // Build 2.31: route-relative sector gates for kilometre-class circuits.
 // Gates are scenery and ordered race markers; they never steer or move the player.
 export function createRouteGatePlan(route,laneWidth=7,count=3){
- if(!Array.isArray(route)||route.length<3)throw new TypeError('A route gate plan needs at least three route points');
+ if(!Array.isArray(route)||route.length<3)throw new TypeError('A route gate plan needs three points or more');
  if(!Number.isFinite(laneWidth)||laneWidth<=0)throw new RangeError('A positive lane width is required');
  if(!Number.isInteger(count)||count<1)throw new RangeError('Gate count must be a positive integer');
  const segments=route.map((a,i)=>{const b=route[(i+1)%route.length],dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);return {a,dx,dz,length};}).filter(s=>s.length>1e-6);
