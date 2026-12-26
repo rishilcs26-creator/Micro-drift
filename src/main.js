@@ -17,6 +17,7 @@ import { AdaptiveActionCamera } from './adaptiveActionCamera.js?v=collision-came
 import { loadPlayerPreferences, savePlayerPreferences } from './playerPreferences.js?v=player-prefs-1';
 import { StuntJumpController } from './stuntSystem.js?v=stunt-jump-1';
 import { createTrackSurfaceDetails } from './trackSurfaceSystem.js?v=surface-wear-1';
+import { buildTrackRibbon } from './trackRibbon.js?v=continuous-road-ribbon-1';
 
 const $ = id => document.getElementById(id);
 const playerPreferences=loadPlayerPreferences();
@@ -686,6 +687,19 @@ function buildWorld() {
   addBox(scene,560,.9,560,wood,0,-.65,0);
   addBox(scene,500,.055,500,paper,0,-.16,0);
   for(const road of trackData.roads)addBox(scene,road.width,.055,road.length,track,road.x,-.06,road.z,0,road.yaw,0);
+  // Continuous route ribbon closes wedge gaps where adjacent road segments meet.
+  // It is visual-only: rails, collision walls and tyre-grip sampling are unchanged.
+  if(!openWorldLayout){
+    const ribbon=buildTrackRibbon(map.route,map.laneWidth);
+    const ribbonGeometry=new THREE.BufferGeometry();
+    ribbonGeometry.setAttribute('position',new THREE.Float32BufferAttribute(ribbon.positions,3));
+    ribbonGeometry.setAttribute('uv',new THREE.Float32BufferAttribute(ribbon.uvs,2));
+    ribbonGeometry.setIndex(ribbon.indices);ribbonGeometry.computeVertexNormals();ribbonGeometry.computeBoundingSphere();
+    const ribbonMaterial=track.clone();ribbonMaterial.side=THREE.DoubleSide;
+    const ribbonMesh=new THREE.Mesh(ribbonGeometry,ribbonMaterial);
+    ribbonMesh.name='continuous-racing-road-ribbon';ribbonMesh.position.y=-.026;
+    ribbonMesh.receiveShadow=true;ribbonMesh.castShadow=false;scene.add(ribbonMesh);
+  }
   // Stage 4: miniature track surfacing. Raised edge rumble strips, broken
   // centre dashes and inset reflector studs clarify the racing line at speed.
   // These are visual-only static batches; they do not alter collision or grip.
