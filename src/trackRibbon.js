@@ -6,7 +6,7 @@ export function buildTrackRibbon(route,width,closed=true){
  const totalLength=cumulative[count-1]+(closed?Math.hypot(route[0][0]-route[count-1][0],route[0][1]-route[count-1][1]):0);
  let maxMiterOffset=0;
  for(let i=0;i<count;i++){
-  const p=route[i],prev=i===0?(closed?route[count-1]:route[0]):route[i-1],next=i===count-1?(closed?route[0]:route[count-1]):route[i+1];
+  const p=route[i],next=i===count-1?(closed?route[0]:[2*p[0]-route[count-2][0],2*p[1]-route[count-2][1]]):route[i+1],prev=i===0?(closed?route[count-1]:[2*p[0]-route[1][0],2*p[1]-route[1][1]]):route[i-1];
   const pdx=p[0]-prev[0],pdz=p[1]-prev[1],ndx=next[0]-p[0],ndz=next[1]-p[1];
   const pl=Math.hypot(pdx,pdz),nl=Math.hypot(ndx,ndz);
   if(pl<1e-5||nl<1e-5)throw new RangeError('Route contains a zero-length segment');
