@@ -892,6 +892,7 @@ function buildWorld() {
   buildDestinationLandmarks({id:activeMapId,scene,addBox:addSceneryBox,mat});
   buildMapStructures({id:activeMapId,route:map.route,laneWidth:map.laneWidth,addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(scene,w,h,d,material,x,y,z,rx,ry,rz),mat});
   // Five coherent destination districts add street-scale architecture around the route.
+  // Build 2.42 adds street furniture, tactile crossings, paving joints and drainage detail per district.
   buildMapDistricts({id:activeMapId,route:map.route,laneWidth:map.laneWidth,architectureSites:createStructurePlan(map.route,map.laneWidth),addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(scene,w,h,d,material,x,y,z,rx,ry,rz),mat});
   // Reference-led tabletop assemblies: all pieces pass the same route-clearance filter.
   buildReferenceProps({id:activeMapId,addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addSceneryBox(scene,w,h,d,material,x,y,z,rx,ry,rz),mat});

@@ -117,6 +117,53 @@ export function buildMapDistricts({id,route,laneWidth=7,architectureSites=[],add
    box(1.4,.48,.72,roofMat,lx,.48,lz+1.35,0,yaw,0);
    box(1.4,.12,.72,trimMat,lx,.78,lz+1.35,0,yaw,0);
   }
+  // Build 2.42: street-level construction detail makes each district read as a lived-in place.
+  // These pieces are deliberately visual-only and remain inside the off-road plaza footprint.
+  const pavingJoint=mat(0x262b2d,.94,.02),drainMat=mat(0x202629,.62,.38),furnitureMat=mat(0x454c4e,.58,.42);
+  for(const side of [-1,1]){
+   for(let along=-12;along<=12;along+=3){
+    const [tx,tz]=point(along,side*11.35);
+    box(.075,.025,2.35,pavingJoint,tx,.235,tz,0,yaw,0);
+   }
+   // Recessed storm-water channels with individual grate bars.
+   const [gx,gz]=point(0,side*11.75);
+   box(7.8,.055,.72,drainMat,gx,.245,gz,0,yaw,0);
+   for(let grate=-3;grate<=3;grate++){
+    const [bx,bz]=point(grate*1.05,side*11.75);
+    box(.11,.035,.62,metalMat,bx,.282,bz,0,yaw,0);
+   }
+  }
+  // Two tactile crossing strips and paired low bollards define pedestrian edges.
+  for(const along of [-7,7]){
+   const [cx,cz]=point(along,0);
+   for(let stripe=0;stripe<5;stripe++){
+    const [sx,sz]=point(along-1.15+stripe*.58,0);
+    box(.24,.035,7.8,glassMat,sx,.245,sz,0,yaw,0);
+   }
+   for(const side of [-1,1]){
+    const [bx,bz]=point(along,side*10.65);
+    box(.32,.95,.32,furnitureMat,bx,.72,bz);
+    box(.42,.12,.42,metalMat,bx,1.24,bz);
+   }
+  }
+  // Roadside seating, waste bins and inspection covers add human-scale cues.
+  for(const side of [-1,1]){
+   const [benchX,benchZ]=point(-11,side*7.8);
+   box(2.4,.16,.62,roofMat,benchX,.72,benchZ,0,yaw,0);
+   for(const leg of [-.82,.82]){
+    const [legX,legZ]=point(-11+leg,side*7.8);
+    box(.14,.68,.14,furnitureMat,legX,.37,legZ,0,yaw,0);
+   }
+   const [binX,binZ]=point(11,side*7.8);
+   box(.72,1.05,.72,furnitureMat,binX,.65,binZ);
+   box(.82,.12,.82,metalMat,binX,1.22,binZ);
+   const [coverX,coverZ]=point(0,side*5.4);
+   box(1.25,.045,1.25,drainMat,coverX,.245,coverZ,0,yaw,0);
+   for(let groove=-2;groove<=2;groove++){
+    const [lineX,lineZ]=point(groove*.2,side*5.4);
+    box(.045,.018,1.05,metalMat,lineX,.278,lineZ,0,yaw,0);
+   }
+  }
   // A distinct destination-colour wayfinding pylon identifies the five districts.
   const [sx,sz]=point(11,7);
   box(1.25,4.8,1.25,trimMat,sx,2.4,sz);

@@ -316,3 +316,10 @@ test('corner kerb planner caps output and rejects invalid routes or dimensions',
  const capped=createCornerKerbPlan([[0,0],[0,40],[40,40],[40,0]],10,true,{maxKerbs:3});
  assert.ok(capped.length<=3);
 });
+
+test('Build 2.42 district plazas include visual-only street construction detail',async()=>{
+ const districts=await readFile(new URL('../src/mapDistrictSystem.js',import.meta.url),'utf8');
+ for(const detail of ['storm-water channels','tactile crossing strips','Roadside seating, waste bins','inspection covers','pavingJoint'])assert.ok(districts.includes(detail));
+ assert.match(districts,/box\(\.075,\.025,2\.35,pavingJoint/);
+ assert.match(districts,/box\(\.11,\.035,\.62,metalMat/);
+});
