@@ -17,6 +17,7 @@ import { buildDestinationLandmarks, getDestinationLandmarkSpec } from './mapLand
 import { buildMapStructures, createStructurePlan } from './mapStructureSystem.js?v=checkpoint-recovery-1';
 import { buildMapDistricts } from './mapDistrictSystem.js?v=district-paving-1';
 import { buildTerrainEdges } from './mapTerrainSystem.js?v=map-underframe-1';
+import { createOpenWorldTerrainPlan, openWorldSurfaceAt } from './openWorldTerrain.js?v=open-world-terrain-1';
 import { ActionCameraController, CloseCameraController, SteadyCameraController, FixedCameraController, CAMERA_IDS, CAMERA_DESCRIPTIONS, blendCameraPoses } from './viewCameras.js?v=camera-legacy-cleanup-2';
 import { loadPlayerPreferences, savePlayerPreferences } from './playerPreferences.js?v=player-prefs-1';
 import { StuntJumpController } from './stuntSystem.js?v=stunt-jump-1';
@@ -47,6 +48,7 @@ let selectedVehicleId=playerPreferences.vehicle;
 let stuntRamp=null;
 const stuntJumpController=new StuntJumpController();
 let activeMapId=playerPreferences.map;
+let openWorldTerrainPlan=null;
 let raceCameraMode=CAMERA_IDS.includes(playerPreferences.camera)?playerPreferences.camera:'action';
 let cameraTransition=null,lastRaceCameraPose=null;
 const cameraControllers={action:new ActionCameraController(),close:new CloseCameraController(),steady:new SteadyCameraController(),fixed:new FixedCameraController()};
@@ -681,6 +683,7 @@ function buildWorld() {
   if(scene)scene.traverse(disposeSceneResource);
   boxBatches.clear();boxMaterialCache.clear();wheels.length=0;rivalDrivers.length=0;dynamicDominoes=[];windupKey=null;skidMarkMesh=null;skidMarkIndex=0;skidMarkClock=0;
   const map=MAPS[activeMapId],openWorldLayout=activeGameMode==='openWorld'?buildOpenWorldGeometry(map):null,trackData=openWorldLayout||buildTrackGeometry(map);
+  openWorldTerrainPlan=openWorldLayout?createOpenWorldTerrainPlan({halfExtent:5000,tileSize:500,baseSurface:map.offroad,seed:Object.keys(MAPS).indexOf(map.id)+1}):null;
   sceneryRoute=openWorldLayout?[]:map.route.map(([x,z])=>[x*MAP_WORLD_SCALE,z*MAP_WORLD_SCALE]);sceneryLaneWidth=openWorldLayout?0:map.laneWidth;sceneryPlacement=false;
   scene=new THREE.Scene();scene.background=new THREE.Color(map.surface);scene.fog=new THREE.Fog(map.fog,650,1180);
   const nativeSceneAdd=scene.add.bind(scene);scene.add=(...objects)=>{if(sceneryPlacement)for(const object of objects){if(object?.position){object.position.x*=MAP_WORLD_SCALE;object.position.z*=MAP_WORLD_SCALE;}}return nativeSceneAdd(...objects);};
@@ -707,11 +710,16 @@ function buildWorld() {
   createDriftSmoke();createDriftSparks();
   // Layered miniature terrain plinth: a timber substrate, inset terrain field,
   // and narrow perimeter reveal make the tabletop edge read as a built environment.
-  addBox(scene,1120,.9,1120,wood,0,-.65,0);
-  addBox(scene,1080,.12,1080,wood,0,-.13,0);
-  addBox(scene,1050,.045,1050,edge,0,-.055,0);
-  addBox(scene,1024,.055,1024,paper,0,-.16,0);
-  buildTerrainEdges({id:map.id,addBox:(...args)=>addBox(scene,...args),mat});
+  if(openWorldLayout){
+    // Free roam has a continuous 10 km terrain field, not a small tabletop slab.
+    addBox(scene,10000,.18,10000,wood,0,-.22,0);
+  }else{
+    addBox(scene,1120,.9,1120,wood,0,-.65,0);
+    addBox(scene,1080,.12,1080,wood,0,-.13,0);
+    addBox(scene,1050,.045,1050,edge,0,-.055,0);
+    addBox(scene,1024,.055,1024,paper,0,-.16,0);
+    buildTerrainEdges({id:map.id,addBox:(...args)=>addBox(scene,...args),mat});
+  }
   for(const road of trackData.roads)addBox(scene,road.width,.055,road.length,track,road.x,-.06,road.z,0,road.yaw,0);
   // Continuous shoulder ribbons are laid first; the asphalt ribbon sits slightly
   // higher, leaving a visible, textured verge without narrowing the drivable lane.
@@ -863,7 +871,18 @@ function buildWorld() {
     oak:[0x66513c,.56,0],cloth:[0x536d80,.94,0],honey:[0xc98a20,.03,0],
     floorboard:[0x795638,.8,0],cardboard:[0x9a6d42,.88,0],plastic:[0xd64a32,.2,0],trainwood:[0xd5b17a,.62,0]
   };
-  for(const zone of map.specialZones||[]){
+  if(openWorldTerrainPlan){
+    const terrainMaterials=new Map();
+    for(const tile of openWorldTerrainPlan.tiles){
+      if(!terrainMaterials.has(tile.surface)){
+        const palette=surfaceLooks[tile.surface]||surfaceLooks[map.offroad]||[map.paper,.88,0];
+        const family=['metal','brushed','file'].includes(tile.surface)?'brushed':['cloth'].includes(tile.surface)?'cloth':['cardboard'].includes(tile.surface)?'cardboard':['wood','oak','varnished','floorboard','trainwood'].includes(tile.surface)?'wood':'paper';
+        terrainMaterials.set(tile.surface,texturedMaterial(palette[0],family,palette[1],palette[2],{bumpScale:.018}));
+      }
+      addBox(scene,tile.width-.8,.025,tile.depth-.8,terrainMaterials.get(tile.surface),tile.x,-.115,tile.z);
+    }
+  }
+  for(const zone of (openWorldLayout?[]:(map.specialZones||[]))){
     const look=surfaceLooks[zone.surface];if(!look)continue;
     const patch=new THREE.Mesh(new THREE.CylinderGeometry(zone.radius,zone.radius,.045,48),mat(...look));
     patch.position.set(zone.x*MAP_WORLD_SCALE,-.005,zone.z*MAP_WORLD_SCALE);patch.receiveShadow=true;patch.userData.surfaceType=zone.surface;scene.add(patch);
@@ -1902,7 +1921,7 @@ function drawTrackMap(){
   ctx.fillStyle='rgba(245,232,211,.78)';ctx.font='9px monospace';ctx.fillText('TRACK RADAR',9,13);
 }
 
-function surfaceAt(x,z){const map=MAPS[activeMapId];const zone=map.specialZones?.find(item=>Math.hypot(x-item.x,z-item.z)<=item.radius);return zone?.surface||(isOnTrack(x,z,map)?'asphalt':map.offroad||'paper');}
+function surfaceAt(x,z){const map=MAPS[activeMapId];if(activeGameMode==='openWorld'&&openWorldTerrainPlan)return openWorldSurfaceAt(x,z,openWorldTerrainPlan);const zone=map.specialZones?.find(item=>Math.hypot(x-item.x,z-item.z)<=item.radius);return zone?.surface||(isOnTrack(x,z,map)?'asphalt':map.offroad||'paper');}
 function frame(){
   requestAnimationFrame(frame);
   runtimeFrameCount++;lastFrameAt=performance.now();
