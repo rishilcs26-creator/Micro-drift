@@ -1,23 +1,23 @@
 test('both game entry points load the expanded-world physics-bounds repair bundle',async()=>{
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  const classic=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
- assert.ok(html.includes('src/main.js?v=road-delineators-1'));
- assert.ok(classic.includes('src/main.js?v=road-delineators-1'));
+ assert.ok(html.includes('src/main.js?v=track-markings-1'));
+ assert.ok(classic.includes('src/main.js?v=track-markings-1'));
 });
 test('main entry points invalidate the cached joystick capture implementation',async()=>{
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  const classic=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
- assert.ok(html.includes('src/main.js?v=road-delineators-1'));
- assert.ok(classic.includes('src/main.js?v=road-delineators-1'));
+ assert.ok(html.includes('src/main.js?v=track-markings-1'));
+ assert.ok(classic.includes('src/main.js?v=track-markings-1'));
 });
 test('joystick assets use a fresh cache key and iOS touch fallback is wired',async()=>{
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  const classic=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.ok(html.includes('style.css?v=camera-legacy-cleanup-2'));
- assert.ok(html.includes('src/main.js?v=road-delineators-1'));
+ assert.ok(html.includes('src/main.js?v=track-markings-1'));
  assert.ok(classic.includes('style.css?v=camera-legacy-cleanup-2'));
- assert.ok(classic.includes('src/main.js?v=road-delineators-1'));
+ assert.ok(classic.includes('src/main.js?v=track-markings-1'));
  assert.ok(main.includes("addEventListener('touchstart'"));
  assert.ok(main.includes("addEventListener('touchmove'"));
  assert.ok(main.includes("addEventListener('touchend'"));
@@ -282,4 +282,22 @@ test('road delineator builder creates visual post and reflector assemblies only'
  assert.equal(boxes.length,count*3);
  assert.ok(boxes.some(([w,h,d])=>w===.18&&h===.86&&d===.18));
  assert.ok(boxes.some(([w,h,d])=>w===.22&&h===.16&&d===.08));
+});
+
+import { createTrackMarkingPlan } from '../src/trackMarkings.js';
+test('track marking plan creates centre dashes and paired edge guides along closed and open roads',()=>{
+ const route=[[0,0],[0,120],[80,180],[160,180]];
+ const closed=createTrackMarkingPlan(route,10,true);
+ const open=createTrackMarkingPlan(route,10,false);
+ assert.ok(closed.centre.length>0&&open.centre.length>0);
+ assert.ok(closed.edges.length>0&&open.edges.length>0);
+ assert.ok(closed.centre.every(p=>p.width>0&&p.length>0&&Number.isFinite(p.yaw)));
+ assert.ok(closed.edges.every(p=>p.width>0&&p.length>0&&Number.isFinite(p.x)&&Number.isFinite(p.z)));
+ assert.ok(closed.edges.every(p=>Math.abs(p.offset)>=4.9));
+});
+test('track marking plan rejects malformed roads and avoids centre dashes on very short roads',()=>{
+ assert.throws(()=>createTrackMarkingPlan([],8,true),RangeError);
+ assert.throws(()=>createTrackMarkingPlan([[0,0],[0,0]],8,false),RangeError);
+ const tiny=createTrackMarkingPlan([[0,0],[0,3]],8,false);
+ assert.equal(tiny.centre.length,0);
 });

@@ -23,8 +23,9 @@ import { StuntJumpController } from './stuntSystem.js?v=stunt-jump-1';
 import { createTrackSurfaceDetails } from './trackSurfaceSystem.js?v=surface-wear-1';
 import { buildTrackRibbon } from './trackRibbon.js?v=continuous-road-ribbon-1';
 import { buildBridgePlan } from './roadsideInfrastructure.js?v=roadside-bridges-1';
-import { buildRoadsideLighting } from './roadsideLighting.js?v=road-delineators-1';
-import { buildRoadDelineators } from './roadDelineators.js?v=road-delineators-1';
+import { buildRoadsideLighting } from './roadsideLighting.js?v=track-markings-1';
+import { buildRoadDelineators } from './roadDelineators.js?v=track-markings-1';
+import { createTrackMarkingPlan } from './trackMarkings.js?v=track-markings-1';
 import { buildReferenceProps } from './referencePropSystem.js?v=reference-props-3';
 
 const $ = id => document.getElementById(id);
@@ -714,6 +715,23 @@ function buildWorld() {
   const shoulderMaterial=texturedMaterial(map.paper,shoulderKind,.88,map.offroad==='metal'?.16:0,{bumpScale:.012});
   const roadPaths=openWorldLayout?openWorldLayout.ribbons.map(points=>({points,width:9.2,closed:false})):[{points:map.route,width:map.laneWidth,closed:true}];
   for(let i=0;i<roadPaths.length;i++){
+    // Build 2.40: continuous edge guides and broken centre lines, batched per road.
+    const markingPlan=createTrackMarkingPlan(path.points,path.width,path.closed);
+    const addMarkingBatch=(name,items,color)=>{
+      if(!items.length)return;
+      const material=new THREE.MeshStandardMaterial({color,roughness:.82,metalness:.02});
+      const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),material,items.length);
+      mesh.name=name;mesh.receiveShadow=false;mesh.castShadow=false;
+      const transform=new THREE.Object3D();
+      items.forEach((item,index)=>{
+        transform.position.set(item.x,-.008,item.z);transform.rotation.set(0,item.yaw,0);
+        transform.scale.set(item.width,.012,item.length);transform.updateMatrix();mesh.setMatrixAt(index,transform.matrix);
+      });
+      mesh.instanceMatrix.needsUpdate=true;scene.add(mesh);
+    };
+    addMarkingBatch('visual-road-centre-dashes-'+i,markingPlan.centre,0xe9b85b);
+    addMarkingBatch('visual-road-edge-lines-'+i,markingPlan.edges,0xd9d9d1);
+
     const path=roadPaths[i],shoulder=buildTrackRibbon(path.points,path.width+2.4,path.closed);
     const shoulderGeometry=new THREE.BufferGeometry();
     shoulderGeometry.setAttribute('position',new THREE.Float32BufferAttribute(shoulder.positions,3));
