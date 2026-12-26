@@ -666,7 +666,9 @@ test('gesture cancellation clears only the matching left or right input pointer'
 test('QA launch controls are not injected into the player top bar',async()=>{
  const bot=await readFile(new URL('../src/simBot.js',import.meta.url),'utf8');
  assert.ok(!bot.includes("w.append(button('AUTO QA'"));
- assert.ok(bot.includes('QA is launched only through the explicit ?qa=1 developer URL'));
+ assert.ok(bot.includes('Heavy QA is opt-in only; normal gameplay must never be blocked by route simulations.'));
+ assert.match(bot,/if\(q==='1'\|\|q==='loop'\)/);
+ assert.match(bot,/this\.active=false;this\.watchdog\.lastInputAt=performance\.now\(\)/);
 });
 test('reverse watchdog checks actual engine snapshot input and backward response',async()=>{
  const bot=await readFile(new URL('../src/simBot.js',import.meta.url),'utf8');
@@ -1897,4 +1899,13 @@ test('all destinations receive safe roadside bridge portals and layered terrain 
    }
   }
  }
+});
+
+
+test('full-map QA is never run automatically during normal game startup',async()=>{
+ const bot=await readFile(new URL('../src/simBot.js',import.meta.url),'utf8');
+ const mount=bot.slice(bot.indexOf('mountUi(){'),bot.indexOf('headless(){'));
+ assert.match(mount,/if\(q==='1'\|\|q==='loop'\)/);
+ assert.doesNotMatch(mount,/this\.start\(q==='loop'\)/g);
+ assert.match(mount,/this\.start\(q==='loop'\)/);
 });
