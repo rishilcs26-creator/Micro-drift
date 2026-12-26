@@ -668,3 +668,13 @@ test('driving audio adds speed- and surface-responsive rolling road texture',asy
  assert.match(audio,/surfaceRumble = \(\{asphalt:/);
  assert.match(audio,/this\.roadNoiseGain\.gain\.setTargetAtTime\(muted \? \.0001 : rollingVolume/);
 });
+
+
+test('gear changes create a short engine torque cut and recover engine and exhaust tone',async()=>{
+ const audio=await readFile(new URL('../src/macroDriftDrivingSystem.js',import.meta.url),'utf8');
+ assert.match(audio,/const upshift = sim\.gear > this\._lastGear/);
+ assert.match(audio,/this\.engGain\.gain\.cancelScheduledValues\(shiftTime\)/);
+ assert.match(audio,/baseGain \* \(upshift \? 0\.48 : 0\.7\)/);
+ assert.match(audio,/this\.engOsc\.frequency\.setTargetAtTime\(\(46 \+ rpmNorm \* 175\) \* pitchDip/);
+ assert.match(audio,/this\.exhaustGain\.gain\.setTargetAtTime/);
+});
