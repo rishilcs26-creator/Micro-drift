@@ -55,17 +55,20 @@ export function runWorldDriveQa({stepsPerMap=9000,dt=1/60}={}) {
     if(score<best.score)best={distance,score,s:projectedS};
    }
    if(Number.isFinite(best.distance)&&best.distance<map.laneWidth+4)progress=Math.max(progress-1,Math.max(progress,best.s));
-   const lookahead=clamp(7+Math.abs(engine.speed)*.42,7,12);
+   const lookahead=clamp(4.2+Math.abs(engine.speed)*.2,4.2,7.2);
    const target=pointAt(progress+lookahead),dx=target[0]-engine.x,dz=target[1]-engine.z;
    const lateral=dx*(-Math.cos(engine.yaw))+dz*Math.sin(engine.yaw);
-   const look=Math.max(4,Math.hypot(dx,dz));
+   const look=Math.max(3.5,Math.hypot(dx,dz));
    const curvature=2*lateral/(look*look);
-   const steer=clamp(Math.atan(curvature*engine.config.wheelbase)/engine.config.maxSteerAngle,-1,1);
+   const headingNear=Math.atan2(pointAt(progress+3)[0]-pointAt(progress)[0],pointAt(progress+3)[1]-pointAt(progress)[1]);
+   const headingFar=Math.atan2(pointAt(progress+15)[0]-pointAt(progress+3)[0],pointAt(progress+15)[1]-pointAt(progress+3)[1]);
+   const upcomingTurn=Math.abs(wrap(headingFar-headingNear));
+   const steer=clamp(Math.atan(curvature*engine.config.wheelbase*1.2)/engine.config.maxSteerAngle,-1,1);
    // Mutually exclusive throttle/brake prevents the isolated QA driver from
    // holding the service brakes while asking the powertrain to pull away.
    // The corner governor slows for tight bends but retains enough crawl speed
    // to clear hairpins with the same production steering and physics model.
-   const targetSpeed=clamp(7.2/(1+Math.abs(curvature)*17),2.2,7.2);
+   const targetSpeed=clamp(6.2/(1+Math.abs(curvature)*20+upcomingTurn*1.4),1.5,6.2);
    const speedError=targetSpeed-engine.speed;
    const throttle=speedError>0?clamp(speedError*.72,.24,.82):0;
    const brake=speedError<-.35?clamp((-speedError-.35)*.42,0,.72):0;
