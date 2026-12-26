@@ -1196,11 +1196,12 @@ test('manual recovery chooses the closest segment on a bend and handles invalid 
   assert.equal(nearestRouteRecoveryPose(route,NaN,0),null);
 });
 
-test('RECOVER uses live vehicle position instead of checkpoint progress',async()=>{
+test('RECOVER preserves race progress at the latest cleared sector and retains live-position free-drive recovery',async()=>{
   const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
   const block=main.slice(main.indexOf('function recoverCar(){'),main.indexOf('function formatTime',main.indexOf('function recoverCar(){')));
+  assert.match(block,/checkpointRecoveryPose\(MAPS\[activeMapId\]\.route,routeCheckpoints,routeProgressIndex/);
   assert.match(block,/nearestRouteRecoveryPose\(MAPS\[activeMapId\]\.route,engine\.x,engine\.z,2\.8\)/);
-  assert.doesNotMatch(block,/routeProgressIndex/);
+  assert.match(block,/placeCarAt\(pose\.x,pose\.z,pose\.yaw\)/);
 });
 
 import { loadPlayerPreferences, savePlayerPreferences, resetPlayerPreferences } from '../src/playerPreferences.js';
