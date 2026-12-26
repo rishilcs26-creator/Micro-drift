@@ -33,6 +33,8 @@ const $ = id => document.getElementById(id);
 const playerPreferences=loadPlayerPreferences();
 // Expanded racing and open-world layouts are kilometre-class; physics bounds must match their world coordinates.
 const WORLD_PHYSICS_BOUNDS=Object.freeze({minX:-560,maxX:560,minZ:-560,maxZ:560});
+// Free drive is not a closed race circuit: let the player explore well beyond the road network.
+const OPEN_WORLD_PHYSICS_BOUNDS=Object.freeze({minX:-5000,maxX:5000,minZ:-5000,maxZ:5000});
 const capturePointer=(element,pointerId)=>{try{if(element?.isConnected&&element.setPointerCapture)element.setPointerCapture(pointerId);return true;}catch{return false;}};
 const canvas = $('world');
 const state = { started:false, steer:0, throttle:0, drift:false, handbrake:false, boostRequested:false, boostActive:false, brake:false, reverse:false, neutral:false, autoSequential:true, manualGear:1, launchControl:false, clutchKick:false, speed:0, yaw:0, rpm:1050, gear:1, charge:0, collisionCount:0, impactSpeed:0, sound:playerPreferences.sound, lap:1, checkpoint:0, raceTime:0, finished:false, driveStickInput:{active:false,source:'—',x:0,y:0,throttle:0,reverse:false,steer:0} };
@@ -1222,6 +1224,7 @@ const simBot=createSimBot({
 function setGameMode(mode){
   if(!['openWorld','race'].includes(mode)||mode===activeGameMode)return;
   activeGameMode=mode;persistPreferences({gameMode:mode});
+  if(mode==='openWorld'){raceCountdown=0;raceGoTimer=0;const countdown=$('raceCountdown');countdown?.classList.add('hidden');if(countdown)countdown.textContent='';}
   // The selected mode owns its world layout. Rebuild once when the mode changes,
   // not again when the player presses Start.
   if(scene&&!state.started){buildWorld();resetRaceProgress();resetCar();updateHud();}
@@ -1448,7 +1451,7 @@ function startGame(){
   $('menu').classList.add('hidden');$('garageStudio').classList.add('hidden');$('hud').classList.remove('hidden');syncGarageDisplay();
   resetCar();clock.getDelta();
   raceCountdown=activeGameMode==='race'?3:0;raceGoTimer=0;
-  const countdown=$('raceCountdown');if(activeGameMode==='race'){countdown.textContent='3';countdown.classList.remove('hidden');countdown.setAttribute('aria-label','Race starts in three seconds');}else{countdown.classList.add('hidden');}
+  const countdown=$('raceCountdown');countdown?.classList.add('hidden');if(activeGameMode==='race'&&countdown){countdown.textContent='3';countdown.classList.remove('hidden');countdown.setAttribute('aria-label','Race starts in three seconds');}else if(countdown){countdown.textContent='';}
   if(audioContext?.state==='suspended')audioContext.resume().catch(()=>{});
   $('steeringWheel').classList.remove('hidden');
   $('motionStatus').textContent=steeringMode==='tilt'?'TILT UNAVAILABLE · TOUCH WHEEL ENABLED':'TOUCH WHEEL ACTIVE';
@@ -1907,12 +1910,12 @@ function frame(){
   if(state.started){
     // Countdown is presentation only: never gate the player physics/input loop.
     // The player can drive immediately, including during the 3-2-1 display.
-    if(raceCountdown>0){
+    if(activeGameMode==='race'&&raceCountdown>0){
       raceCountdown=Math.max(0,raceCountdown-dt);
       if(raceCountdown>0){const count=Math.ceil(raceCountdown);$('raceCountdown').textContent=String(count);$('raceCountdown').setAttribute('aria-label','Race starts in '+count+' seconds');}
       else{$('raceCountdown').textContent='GO!';$('raceCountdown').setAttribute('aria-label','Go');raceGoTimer=.85;}
     }
-    if(raceGoTimer>0){
+    if(activeGameMode==='race'&&raceGoTimer>0){
       raceGoTimer=Math.max(0,raceGoTimer-dt);
       if(raceGoTimer===0)$('raceCountdown').classList.add('hidden');
     }
@@ -1953,7 +1956,7 @@ function frame(){
       handbrake:raceInputLocked?false:state.handbrake,
       boost:raceInputLocked?false:state.boostRequested,
       surface:surfaceAt(engine.x,engine.z)
-    },{...WORLD_PHYSICS_BOUNDS,colliders:TRACK_COLLIDERS});
+    },{...(activeGameMode==='openWorld'?OPEN_WORLD_PHYSICS_BOUNDS:WORLD_PHYSICS_BOUNDS),colliders:activeGameMode==='openWorld'?{segments:[],circles:[]}:TRACK_COLLIDERS});
 
     runtimePhysicsStepCount++;lastPhysicsStepAt=performance.now();
     latestSim=sim;

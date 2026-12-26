@@ -24,6 +24,13 @@ test('expanded-world player spawn stays inside physics bounds and joystick axes 
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.ok(main.includes('const WORLD_PHYSICS_BOUNDS=Object.freeze({minX:-560,maxX:560,minZ:-560,maxZ:560})'));
  assert.ok(main.includes('...WORLD_PHYSICS_BOUNDS,colliders:TRACK_COLLIDERS'));
+ assert.ok(main.includes('const OPEN_WORLD_PHYSICS_BOUNDS=Object.freeze({minX:-5000,maxX:5000,minZ:-5000,maxZ:5000})'));
+ assert.ok(main.includes("colliders:activeGameMode==='openWorld'?{segments:[],circles:[]}:TRACK_COLLIDERS"));
+ assert.ok(main.includes("raceCountdown=activeGameMode==='race'?3:0;raceGoTimer=0"));
+ assert.ok(main.includes("if(activeGameMode==='race'&&raceCountdown>0)"));
+ assert.ok(main.includes("if(activeGameMode==='race'&&raceGoTimer>0)"));
+ assert.ok(main.includes("if(mode==='openWorld'){raceCountdown=0;raceGoTimer=0;"));
+
  const e=new MacroDriftEngine();
  e.reset({x:432,z:432,yaw:-Math.PI/2});
  const axes=readDriveStick(0,-42);
