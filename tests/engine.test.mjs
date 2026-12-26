@@ -1614,23 +1614,36 @@ test('free-drive HUD does not show lap or checkpoint progress',async()=>{
  assert.match(main,/activeGameMode==='openWorld'\?MAPS\[activeMapId\]\.name\.toUpperCase\(\)\+'  ·  OPEN WORLD/);
 });
 
-test('open world layout is a connected six-road grid with no race barriers or collision walls',async()=>{
+test('each open world has its own connected road topology, clear spawn and unrestricted free drive',async()=>{
+ const {MAPS,buildOpenWorldGeometry}=await import('../src/maps.js');
+ const signatures=new Set();
+ const distanceToRoad=(x,z,road)=>{const dx=Math.sin(road.yaw)*road.length/2,dz=Math.cos(road.yaw)*road.length/2;const ax=road.x-dx,az=road.z-dz,bx=road.x+dx,bz=road.z+dz,px=bx-ax,pz=bz-az,t=Math.max(0,Math.min(1,((x-ax)*px+(z-az)*pz)/(px*px+pz*pz)));return Math.hypot(x-ax-px*t,z-az-pz*t);};
+ for(const map of Object.values(MAPS)){
+  const world=buildOpenWorldGeometry(map);
+  assert.ok(world.roads.length>=12,map.name+' needs a richer street network');
+  assert.equal(world.rails.length,0);assert.deepEqual(world.colliders,{segments:[],circles:[]});
+  assert.ok(world.roads.every(road=>road.length>8&&road.width>=7));
+  assert.ok(Math.min(...world.roads.map(road=>distanceToRoad(world.start.x,world.start.z,road)))<.1,map.name+' spawn must be on a road');
+  assert.ok(Math.min(...world.roads.map(road=>distanceToRoad(world.stunt.x,world.stunt.z,road)))<.1,map.name+' stunt pad must meet a road');
+  const signature=world.roads.map(r=>[r.x,r.z,r.length,r.yaw].map(v=>v.toFixed(2)).join(',')).sort().join('|');
+  signatures.add(signature);
+ }
+ assert.equal(signatures.size,Object.keys(MAPS).length,'all destinations must have distinct road topology');
+});
+
+test('every open world keeps four separated destination POIs outside the drive corridors',async()=>{
  const {MAPS,buildOpenWorldGeometry}=await import('../src/maps.js');
  for(const map of Object.values(MAPS)){
   const world=buildOpenWorldGeometry(map);
-  assert.equal(world.roads.length,6,map.name+' should have six connected streets');
-  assert.equal(world.rails.length,0);assert.deepEqual(world.colliders,{segments:[],circles:[]});
-  assert.ok(world.roads.every(road=>road.length>=100&&road.width>=6.8));
-  assert.ok(world.start&&world.stunt);
+  assert.deepEqual(world.districts.map(d=>d.id),['service-depot','clocktower-plaza','garden-pocket','stunt-yard']);
+  assert.equal(new Set(world.districts.map(d=>d.name)).size,4);
+  assert.equal(new Set(world.districts.map(d=>d.x+','+d.z)).size,4);
+  for(const district of world.districts){
+   assert.ok(['garage','tower','garden','stunt'].includes(district.kind));
+   const clearance=Math.min(...world.roads.map(road=>{const dx=Math.sin(road.yaw)*road.length/2,dz=Math.cos(road.yaw)*road.length/2,ax=road.x-dx,az=road.z-dz,bx=road.x+dx,bz=road.z+dz,px=bx-ax,pz=bz-az,t=Math.max(0,Math.min(1,((district.x-ax)*px+(district.z-az)*pz)/(px*px+pz*pz)));return Math.hypot(district.x-ax-px*t,district.z-az-pz*t);}));
+   assert.ok(clearance>8,map.name+' POI should sit away from its roads');
+  }
  }
-});
-
-test('open world exposes four named points of interest away from the road grid',async()=>{
- const {MAPS,buildOpenWorldGeometry}=await import('../src/maps.js');
- const world=buildOpenWorldGeometry(MAPS.desk);
- assert.deepEqual(world.districts.map(d=>d.id),['service-depot','clocktower-plaza','garden-pocket','stunt-yard']);
- assert.equal(new Set(world.districts.map(d=>d.name)).size,4);
- for(const district of world.districts){assert.ok(Math.abs(district.x)>15&&Math.abs(district.z)>15);assert.ok(['garage','tower','garden','stunt'].includes(district.kind));}
  const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(source,/if\(openWorldLayout\)\{\s*const districtBase/);
  assert.match(source,/sceneryRoute=openWorldLayout\?\[\]:map\.route/);

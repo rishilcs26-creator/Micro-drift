@@ -8,7 +8,7 @@ import { gestureDriveInput, gestureSteerInput, joystickDriveInput, composeGestur
 import { shouldEmitSkidMarks } from './skidMarks.js?v=skid-trails-1';
 import { nearestRouteRecoveryPose } from './routeRecovery.js?v=nearest-route-recovery-1';
 import { ApexModSystem } from './apexModSystem.js?v=garage-mod-39';
-import { MAPS, buildTrackGeometry, buildOpenWorldGeometry, isOnTrack } from './maps.js?v=maps-3';
+import { MAPS, buildTrackGeometry, buildOpenWorldGeometry, isOnTrack } from './maps.js?v=maps-4';
 import { DynamicChaseCamera } from './dynamicChaseCamera.js?v=collision-camera-2';
 import { CockpitPOVCamera } from './cockpitPOVCamera.js?v=cockpit-1';
 import { AdaptiveCinematicCamera } from './adaptiveCinematicCamera.js?v=collision-camera-2';

@@ -14,21 +14,65 @@ export const MAPS=Object.freeze({
  attic:{id:'attic',name:'The Attic Circuit',tag:'CARDBOARD · TRAIN VIADUCT',description:'A nostalgic attic stunt park with corrugated hairpins, plastic-brick jumps and an elevated wooden rail route.',surface:0x8b6746,fog:0x8b6746,paper:0xb38a5f,road:0x755536,rail:0x4b3326,accent:0xe2ae3b,laneWidth:5.3,railOffset:2.9,offroad:'floorboard',route:route([[0,56],[-40,48],[-56,28],[-42,12],[-22,18],[-10,0],[-30,-16],[-50,-32],[-34,-52],[-8,-44],[8,-24],[28,-42],[50,-34],[56,-10],[36,4],[18,-8],[8,12],[30,28],[44,46],[20,56],[4,38]]),specialZones:[{x:-42,z:52,radius:12,surface:'cardboard'},{x:24,z:-22,radius:10,surface:'plastic'},{x:36,z:52,radius:10,surface:'trainwood'}]}
 });
 
-// Free-drive layout: a connected street grid with no circuit rails,
-// checkpoint gates or collision walls. Players can leave the road and roam
-// across the tabletop; roads guide exploration but never constrain the car.
+// Free-drive road networks are authored per destination. Each plan is a connected
+// spine with optional cross streets; unlike Racing, these streets have no rails,
+// checkpoints or collision walls. Coordinates are metres in the miniature world.
+const OPEN_WORLD_PLANS={
+ desk:{paths:[[[0,54],[-28,42],[-46,16],[-34,-18],[-4,-48],[34,-42],[50,-12],[30,22],[0,34],[-18,10]],[[0,34],[8,4],[0,-18],[-4,-48]], [[-34,-18],[-8,-8],[30,22]], [[-28,42],[8,4],[50,-12]]],start:0,stunt:5},
+ pencil:{paths:[[[ -54,42],[-18,42],[18,42],[54,42],[54,12],[54,-20],[54,-48]],[[ -18,42],[-18,8],[-18,-24],[-18,-50]],[[18,42],[18,8],[18,-20],[18,-50]], [[-54,12],[-30,0],[0,0],[30,0],[54,12]], [[-18,-24],[0,-38],[18,-20]]],start:0,stunt:7},
+ domino:{paths:[[[0,54],[-16,36],[-46,36],[-46,8],[-18,8],[-18,-18],[-48,-18],[-48,-46]], [[-18,8],[12,8],[12,36],[42,36],[50,16],[24,0],[24,-28],[48,-48]], [[-18,-18],[12,-18],[12,-46]], [[12,8],[42,-8],[50,-30]]],start:0,stunt:5},
+ watch:{paths:[[[0,54],[-24,48],[-44,28],[-44,-8],[-20,-28],[12,-28],[40,-8],[40,26],[16,46],[-8,34],[-8,4],[16,-4],[28,12]], [[-44,-8],[-20,4],[4,18],[16,46]], [[-20,-28],[-20,-50],[12,-50],[40,-30]], [[4,18],[40,26]]],start:0,stunt:7},
+ painter:{paths:[[[0,54],[-34,46],[-52,18],[-34,-8],[-50,-36],[-18,-52],[14,-34],[44,-46],[54,-12],[30,12],[48,38],[14,50],[-12,30],[-34,46]], [[-34,-8],[-4,-4],[30,12]], [[-18,-52],[-4,-4],[14,50]], [[-52,18],[-24,28],[14,30],[48,38]]],start:0,stunt:4},
+ vinyl:{paths:[[[0,54],[-30,42],[-50,12],[-40,-24],[-12,-46],[24,-46],[50,-20],[44,16],[16,42],[-16,26],[-24,0],[0,-18],[26,-4],[16,20]], [[-50,12],[-18,4],[16,42]], [[-12,-46],[0,-18],[44,16]], [[-24,0],[0,18],[26,-4]]],start:0,stunt:6},
+ carpenter:{paths:[[[0,54],[-42,54],[-52,30],[-30,10],[-52,-12],[-34,-48],[-4,-48],[14,-22],[42,-48],[54,-18],[30,8],[52,34],[24,52],[0,30]], [[-30,10],[0,0],[30,8]], [[-4,-48],[0,0],[24,52]], [[-52,30],[-18,32],[14,-22],[54,-18]]],start:0,stunt:5},
+ scholar:{paths:[[[0,56],[-24,56],[-44,36],[-44,8],[-20,-12],[-48,-34],[-24,-54],[12,-54],[40,-34],[52,-4],[28,18],[48,42],[18,52],[-8,30],[-20,-12]], [[-44,8],[-8,4],[28,18]], [[-24,-54],[-8,4],[18,52]], [[-48,-34],[-12,-30],[40,-34]]],start:0,stunt:7},
+ mechanic:{paths:[[[0,54],[-40,54],[-52,30],[-30,12],[-48,-12],[-28,-48],[4,-48],[20,-20],[48,-40],[54,-8],[30,14],[48,42],[12,52],[-10,28]], [[-30,12],[2,4],[30,14]], [[-28,-48],[2,4],[12,52]], [[-52,30],[-18,34],[20,-20],[54,-8]]],start:0,stunt:6},
+ breakfast:{paths:[[[0,54],[-32,44],[-50,18],[-34,-8],[-52,-34],[-18,-50],[12,-36],[38,-50],[54,-18],[34,8],[52,34],[20,50],[-8,34],[-34,-8]], [[-50,18],[-18,12],[34,8]], [[-18,-50],[-18,12],[20,50]], [[12,-36],[34,-18],[54,-18]]],start:0,stunt:5},
+ attic:{paths:[[[0,56],[-40,44],[-54,12],[-34,-14],[-50,-42],[-16,-54],[14,-34],[44,-50],[56,-14],[32,10],[50,42],[18,54],[-8,30],[-34,-14]], [[-54,12],[-20,4],[32,10]], [[-16,-54],[-20,4],[18,54]], [[14,-34],[32,-14],[56,-14]]],start:0,stunt:6}
+};
+const DISTRICT_TYPES=[
+ {id:'service-depot',name:'SERVICE DEPOT',kind:'garage'},
+ {id:'clocktower-plaza',name:'CLOCKTOWER PLAZA',kind:'tower'},
+ {id:'garden-pocket',name:'GARDEN POCKET',kind:'garden'},
+ {id:'stunt-yard',name:'STUNT YARD',kind:'stunt'}
+];
+const pointSegmentDistance=(x,z,a,b)=>{
+ const dx=b[0]-a[0],dz=b[1]-a[1],l2=dx*dx+dz*dz;
+ const t=l2?Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/l2)):0;
+ return Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t);
+};
 export function buildOpenWorldGeometry(map){
- const span=104,roads=[];
- for(const x of [-36,0,36])roads.push({x,z:0,length:span,width:x===0?8.2:6.8,yaw:0});
- for(const z of [-36,0,36])roads.push({x:0,z,length:span,width:z===0?8.2:6.8,yaw:Math.PI/2});
- const districts=[
-  {id:'service-depot',name:'SERVICE DEPOT',x:-21,z:-21,kind:'garage'},
-  {id:'clocktower-plaza',name:'CLOCKTOWER PLAZA',x:21,z:-21,kind:'tower'},
-  {id:'garden-pocket',name:'GARDEN POCKET',x:-21,z:21,kind:'garden'},
-  {id:'stunt-yard',name:'STUNT YARD',x:21,z:21,kind:'stunt'}
- ];
- return {roads,rails:[],colliders:{segments:[],circles:[]},start:{x:0,z:-43,yaw:0},stunt:{x:0,z:18,yaw:0},districts};
+ const plan=OPEN_WORLD_PLANS[map.id]||OPEN_WORLD_PLANS.desk,roads=[];
+ for(const path of plan.paths)for(let i=0;i<path.length-1;i++){
+  const a=path[i],b=path[i+1],dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
+  if(length<1)continue;
+  roads.push({x:(a[0]+b[0])/2,z:(a[1]+b[1])/2,length,width:7.6,yaw:Math.atan2(dx,dz)});
+ }
+ const first=plan.paths[0],spawnA=first[0],spawnB=first[1],spawnYaw=Math.atan2(spawnB[0]-spawnA[0],spawnB[1]-spawnA[1]);
+ const stuntPath=plan.paths.flatMap(path=>path.slice(0,-1).map((a,i)=>({a,b:path[i+1]})))[plan.stunt]||{a:spawnA,b:spawnB};
+ const stuntYaw=Math.atan2(stuntPath.b[0]-stuntPath.a[0],stuntPath.b[1]-stuntPath.a[1]);
+ const stunt={x:(stuntPath.a[0]+stuntPath.b[0])/2,z:(stuntPath.a[1]+stuntPath.b[1])/2,yaw:stuntYaw};
+ // Place each destination's four POIs in the largest available off-road pockets.
+ const candidates=[];
+ for(const x of [-52,-40,-28,28,40,52])for(const z of [-52,-40,-28,28,40,52]){
+  const clearance=Math.min(...roads.map(road=>{
+   const dx=Math.sin(road.yaw)*road.length/2,dz=Math.cos(road.yaw)*road.length/2;
+   return pointSegmentDistance(x,z,[road.x-dx,road.z-dz],[road.x+dx,road.z+dz]);
+  }));
+  candidates.push({x,z,clearance});
+ }
+ candidates.sort((a,b)=>b.clearance-a.clearance);
+ const chosen=[];
+ for(const candidate of candidates){
+  if(candidate.clearance<11)continue;
+  if(chosen.every(p=>Math.hypot(p.x-candidate.x,p.z-candidate.z)>23))chosen.push(candidate);
+  if(chosen.length===4)break;
+ }
+ const districts=DISTRICT_TYPES.map((item,i)=>({...item,x:chosen[i]?.x??[-42,42,-42,42][i],z:chosen[i]?.z??[-42,-42,42,42][i]}));
+ const start={x:(spawnA[0]+spawnB[0])/2,z:(spawnA[1]+spawnB[1])/2,yaw:spawnYaw};
+ return {roads,rails:[],colliders:{segments:[],circles:[]},start,stunt,districts};
 }
+
 export function buildTrackGeometry(map){
  const roads=[],rails=[],segments=[],count=map.route.length;
  // Offset rail centre-lines meet at a mitered join. The visual rail meshes keep
