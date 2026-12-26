@@ -30,8 +30,19 @@ export function buildMapStructures({id,route,laneWidth=7,addBox,mat}){
  const colors=THEMES[id]||THEMES.desk,[base,accent,trim]=colors;
  const stone=mat(base,.9,.04),paint=mat(accent,.72,.16),metal=mat(trim,.38,.72),dark=mat(0x17191a,.98,.02);
  const sites=createStructurePlan(route,laneWidth);
+ const foundationStone=mat(0x302c29,.96,.03),foundationEdge=mat(trim,.52,.38),foundationInlay=mat(accent,.7,.14);
  const box=(w,h,d,m,x,y,z,rx=0,ry=0,rz=0)=>addBox(w,h,d,m,x,y,z,rx,ry,rz);
  for(const site of sites){const {x,z,yaw}=site,c=Math.cos(yaw),s=Math.sin(yaw),point=(along,side=0)=>[x+along*s+side*c,z+along*c-side*s];
+  // Layered architectural plinth: a broad cut-stone base, inset deck and
+  // perimeter retaining beams visually anchor each large structure to its world.
+  box(42,.3,34,foundationStone,x,-.15,z,0,yaw,0);
+  box(38,.16,30,stone,x,.08,z,0,yaw,0);
+  box(34,.08,26,foundationInlay,x,.20,z,0,yaw,0);
+  for(const side of [-1,1]){
+   const [px,pz]=point(0,side*16.25);box(42,.72,.7,foundationEdge,px,.48,pz,0,yaw,0);
+   const [qx,qz]=point(side*20.25,0);box(.7,.72,34,foundationEdge,qx,.48,qz,0,yaw,0);
+  }
+  for(const along of [-15,15])for(const side of [-1,1]){const [px,pz]=point(along,side*12);box(2.2,.52,2.2,metal,px,.34,pz);}
   if(site.type==='bridge'){
    // A full trussed overpass with deep deck, paired piers and diagonal bracing.
    for(const side of [-1,1]){const [px,pz]=point(side*10);box(2.2,8,2.2,stone,px,4,pz);box(3,.45,3,metal,px,7.8,pz);}
