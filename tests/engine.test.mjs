@@ -256,7 +256,7 @@ test('race progress separates bounded public checkpoint stages from map route in
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(main,/let raceCountdown=0,raceGoTimer=0,routeProgressIndex=0/);
  assert.match(main,/function resetRaceProgress\(\)/);
- assert.match(main,/routeProgressIndex=0;raceFinishArmed=false;state\.lap=1;state\.checkpoint=0;state\.raceTime=0;state\.finished=false/);
+ assert.match(main,/routeProgressIndex=0;raceFinishArmed=false;racePreviousPosition=null;state\.lap=1;state\.checkpoint=0;state\.raceTime=0;state\.finished=false/);
  assert.match(main,/advanceRaceProgress\(/);assert.match(main,/raceFinishArmed=false/);
  assert.match(main,/state\.lap=3;state\.checkpoint=3;state\.finished=true/);
  
