@@ -1922,6 +1922,6 @@ test('race countdown never gates live player physics or joystick sampling',async
  const physics=frame.indexOf('const sim=engine.step(dt,');
  assert.ok(countdownEnd>0&&physics>countdownEnd,'player engine step must run independently of countdown display');
  assert.match(frame,/if\(raceCountdown>0\)\{[\s\S]*?\}\s*if\(raceGoTimer>0\)/);
- assert.match(frame,/syncInputs\(\);[\s\S]*?const liveStick=state\.driveStickInput/);
+ assert.match(frame,/(?:frameSyncInputs|syncInputs)\(\);[\s\S]*?const liveStick=state\.driveStickInput/);
  assert.match(frame,/car\.position\.set\(sim\.x,\.08\+stunt\.height,sim\.z\)/);
 });

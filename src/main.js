@@ -1373,7 +1373,7 @@ function startGame(){
     }catch{$('motionStatus').textContent='TILT UNAVAILABLE · TOUCH WHEEL ENABLED';}
   }
 }
-function togglePause(){state.started=false;clearHeldControls();state.throttle=0;state.brake=false;state.reverse=false;state.handbrake=false;state.boostRequested=false;
+function togglePause(){state.started=false;frameClearHeldControls();state.throttle=0;state.brake=false;state.reverse=false;state.handbrake=false;state.boostRequested=false;
   const track=$('pauseTrackName');if(track)track.textContent=MAPS[activeMapId].name.toUpperCase();
   const lap=$('pauseLap');if(lap)lap.textContent=Math.min(state.lap,3)+' / 3';
   const timer=$('pauseRaceTime');if(timer)timer.textContent=formatTime(state.raceTime);
@@ -1505,6 +1505,15 @@ function updateExhaustEffects(dt,sim){
   });
 }
 let impactShake=0,impactFlash=0,lastImpactCount=0;
+// bind() owns the live input closures; publish safe module-scope hooks for frame() and pause.
+let frameSyncInputs=()=>{},frameClearHeldControls=()=>{};
+function showToast(message){
+  if(typeof document==='undefined')return;
+  let el=document.getElementById('gameToast');
+  if(!el){el=document.createElement('div');el.id='gameToast';el.setAttribute('role','status');el.setAttribute('aria-live','polite');el.style.cssText='position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:40;padding:8px 14px;border-radius:8px;background:#141516e8;color:#f0d19a;font:800 11px Arial,sans-serif;letter-spacing:.08em;pointer-events:none;opacity:0;transition:opacity .15s';document.body.appendChild(el);}
+  el.textContent=String(message||'');el.style.opacity='1';
+  clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>{el.style.opacity='0';},1400);
+}
 function playImpact(intensity){if(!state.sound)return;drivingAudio.playImpact(intensity);}
 function beep(freq=420){if(!state.sound)return;try{audioContext??=new(window.AudioContext||window.webkitAudioContext)();const o=audioContext.createOscillator(),g=audioContext.createGain();o.frequency.value=freq;g.gain.setValueAtTime(.035,audioContext.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime+.09);o.connect(g);g.connect(audioContext.destination);o.start();o.stop(audioContext.currentTime+.1);}catch{}}
 function bind(){
@@ -1613,6 +1622,7 @@ function bind(){
     const controls=composeGestureControls({keys,leftJoystick:stick,rightDriftGesture,handbrakeHeld:touchHeld.handbrake,launchControl:state.launchControl,manualGear:state.manualGear,autoSequential:state.autoSequential,boostHeld:touchHeld.boostRequested});
     state.throttle=controls.throttle;state.brake=Math.max(controls.brake,touchHeld.brake?1:0);state.reverse=controls.reverse;state.neutral=controls.neutral;state.steer=controls.steer;state.handbrake=controls.handbrake;state.boostRequested=controls.boostRequested;state.clutchKick=controls.clutchKick;
   };
+  frameSyncInputs=syncInputs;frameClearHeldControls=clearHeldControls;
   const releaseGesture=e=>{
     if(!e||e.pointerId===undefined||!gesturePointers.has(e.pointerId))return;const pointer=gesturePointers.get(e.pointerId);if(!pointer)return;gesturePointers.delete(e.pointerId);
     rightDriftGesture={active:false,drift:0};syncInputs();updateHud();
@@ -1815,7 +1825,7 @@ function frame(){
         wheel.pivot.position.y=.3+(rival.engine.config.suspensionTravel*.42-suspension.travel);
       }
     }
-    syncInputs();
+    frameSyncInputs();
     // The live physics step consumes the exact active thumbstick sample, not only the UI's composed state.
     // This prevents a stale control snapshot or neutral/manual gearbox state from swallowing player throttle.
     const liveStick=state.driveStickInput;
