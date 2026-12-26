@@ -690,8 +690,8 @@ test('closed-throttle engine braking increases with gear coupling and releases o
  assert.ok(coastingSpeed<drive.speed,'closed throttle should slow the car more than powered throttle');
  assert.ok(Number.isFinite(coastingSpeed));
 });
-test('engine braking is configurable and absent in neutral',()=>{
- const src=require('node:fs').readFileSync(new URL('../src/engine.js',import.meta.url),'utf8');
+test('engine braking is configurable and absent in neutral',async()=>{
+ const src=await readFile(new URL('../src/engine.js',import.meta.url),'utf8');
  assert.match(src,/engineBrakeForce:2\.8/);
  assert.match(src,/!this\.neutral&&!this\.launchControl&&!this\.reverse&&!this\.airborne/);
 });
