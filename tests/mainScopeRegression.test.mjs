@@ -8,7 +8,7 @@ test('frame loop reaches input helpers only through module-scope hooks', () => {
   const frame = main.slice(main.indexOf('function frame(){'));
   assert.ok(!frame.includes('syncInputs();'), 'frame must not call bind-local syncInputs directly');
   assert.ok(frame.includes('frameSyncInputs();'));
-  assert.ok(main.includes('let frameSyncInputs=()=>{},frameClearHeldControls=()=>{};'));
+  assert.ok(main.includes('let frameSyncInputs=()=>{},frameClearHeldControls=()=>{},frameClearBoostRequest=()=>{};'));
   assert.ok(main.includes('frameSyncInputs=syncInputs;frameClearHeldControls=clearHeldControls;'));
   assert.ok(main.includes('function togglePause(){state.started=false;frameClearHeldControls();'));
 });

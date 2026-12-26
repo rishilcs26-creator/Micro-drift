@@ -1000,10 +1000,10 @@ test('boost is tap-activated, persists after pointer release, and reports charge
   readFile(new URL('../src/main.js',import.meta.url),'utf8'),
   readFile(new URL('../classic-race.html',import.meta.url),'utf8')
  ]);
- assert.match(main,/\$\('boostBtn'\)\.addEventListener\('click',\(\)=>\{if\(state\.charge<5\)/);
- assert.match(main,/state\.boostRequested=true/);
+ assert.match(main,/\$\('boostBtn'\)\.addEventListener\('click',\(\)=>\{if\(!touchHeld\.boostRequested&&state\.charge<5\)/);
+ assert.match(main,/touchHeld\.boostRequested=!touchHeld\.boostRequested/);
  assert.match(main,/boost:state\.boostRequested/);
- assert.match(main,/sim\.boostCharge<=0&&!sim\.boostActive/);
+ assert.match(main,/if\(state\.boostRequested&&state\.charge<=0\)\{state\.boostRequested=false;frameClearBoostRequest\(\);\}/);
  assert.match(main,/BOOST \$\{Math\.round\(state\.charge\)\}%/);
  assert.match(html,/id="boostFill"/);
  assert.match(html,/id="boostBtn"/);
@@ -1020,7 +1020,7 @@ test('race launch action stays outside tab-specific views and works from map sel
  const garage=html.indexOf('data-menu-view="garage"');
  assert.ok(launch>nav&&launch<maps,'race launch must sit after tabs and before all tab panels');
  assert.ok(garage>launch,'garage tab follows the always-visible launch action');
- assert.match(main,/\$\('startRaceBtn'\)\.addEventListener\('click',\(\)=>\{buildWorld\(\);resetRaceProgress\(\);resetCar\(\);startGame\(\);\}\)/);
+ assert.match(main,/\$\('startRaceBtn'\)\.addEventListener\('click',launchSelectedGame\)/);
 });
 
 
@@ -1256,7 +1256,7 @@ test('garage cards show each chassis paint identity and selected vehicle heading
  assert.match(html,/id="selectedVehicleHeading"/);
  assert.match(html,/class="selected-vehicle" aria-live="polite"/);
  const select=main.slice(main.indexOf('function selectVehicle(id)'),main.indexOf('function selectMap(id)'));
- assert.ok(select.includes("$('selectedVehicleHeading').textContent=spec.name"));
+ assert.ok(select.includes("['selectedVehicleHeading',spec.name]"));
  assert.match(select,/replaceLiveVehicle()/);
  assert.ok(select.includes('savedVehicleBuilds[selectedVehicleId]'));
 });
