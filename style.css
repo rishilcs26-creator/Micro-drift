@@ -514,3 +514,10 @@
 .runtime-diagnostics-actions{display:flex;flex-wrap:wrap;gap:7px}
 .runtime-diagnostics-actions button{margin:0}
 @media(max-width:560px){.runtime-diagnostics-head{flex-direction:column}.runtime-diagnostics-actions button{font-size:8px;padding:9px 10px}}
+
+/* Build 2.25: live route survey in the world picker. */
+.selected-map-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:9px 0 14px}
+.selected-map-stats>div{display:grid;gap:4px;min-width:0;padding:9px 10px;border:1px solid #d8bd8e35;border-radius:7px;background:#0d0c0a9c}
+.selected-map-stats b{font:700 clamp(12px,1.4vw,17px) var(--mono);letter-spacing:.02em;color:#f2c875;font-variant-numeric:tabular-nums}
+.selected-map-stats small{font:8px var(--mono);letter-spacing:.1em;color:#c9bdab}
+@media(max-width:560px){.selected-map-stats{gap:5px}.selected-map-stats>div{padding:7px 6px}.selected-map-stats small{font-size:7px}}

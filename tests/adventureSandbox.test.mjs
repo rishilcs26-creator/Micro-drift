@@ -1,23 +1,23 @@
 test('both game entry points load the expanded-world physics-bounds repair bundle',async()=>{
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  const classic=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
- assert.ok(html.includes('src/main.js?v=reference-world-detail-3'));
- assert.ok(classic.includes('src/main.js?v=reference-world-detail-3'));
+ assert.ok(html.includes('src/main.js?v=route-survey-1'));
+ assert.ok(classic.includes('src/main.js?v=route-survey-1'));
 });
 test('main entry points invalidate the cached joystick capture implementation',async()=>{
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  const classic=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
- assert.ok(html.includes('src/main.js?v=reference-world-detail-3'));
- assert.ok(classic.includes('src/main.js?v=reference-world-detail-3'));
+ assert.ok(html.includes('src/main.js?v=route-survey-1'));
+ assert.ok(classic.includes('src/main.js?v=route-survey-1'));
 });
 test('joystick assets use a fresh cache key and iOS touch fallback is wired',async()=>{
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  const classic=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.ok(html.includes('style.css?v=camera-legacy-cleanup-2'));
- assert.ok(html.includes('src/main.js?v=reference-world-detail-3'));
+ assert.ok(html.includes('src/main.js?v=route-survey-1'));
  assert.ok(classic.includes('style.css?v=camera-legacy-cleanup-2'));
- assert.ok(classic.includes('src/main.js?v=reference-world-detail-3'));
+ assert.ok(classic.includes('src/main.js?v=route-survey-1'));
  assert.ok(main.includes("addEventListener('touchstart'"));
  assert.ok(main.includes("addEventListener('touchmove'"));
  assert.ok(main.includes("addEventListener('touchend'"));
@@ -111,3 +111,7 @@ test('normal gameplay never launches the expensive full-map QA simulation on sta
  assert.match(simBot,/if\(q==='1'\|\|q==='loop'\)\{requestAnimationFrame\(/);
  assert.match(simBot,/this\.active=false;this\.watchdog\.lastInputAt=performance\.now\(\)/);
 });
+
+import { surveyRoute, formatRouteKm } from '../src/routeSurvey.js';
+test('route survey measures closed kilometre routes and reports three sectors',()=>{const report=surveyRoute([[0,0],[300,0],[300,400],[0,400]],3);assert.equal(report.lapMetres,1400);assert.equal(report.totalMetres,4200);assert.deepEqual(report.sectors,[1400/3,1400/3,1400/3]);assert.equal(formatRouteKm(report.lapMetres),'1.40 km');assert.equal(report.segments,4);});
+test('route survey rejects malformed paths and invalid lap counts',()=>{assert.throws(()=>surveyRoute([[0,0],[1,0]]),/three points/);assert.throws(()=>surveyRoute([[0,0],[1,0],[0,1]],0),/positive integer/);});

@@ -9,6 +9,7 @@ import { shouldEmitSkidMarks } from './skidMarks.js?v=skid-trails-1';
 import { nearestRouteRecoveryPose } from './routeRecovery.js?v=nearest-route-recovery-1';
 import { ApexModSystem } from './apexModSystem.js?v=garage-mod-39';
 import { MAPS, MAP_WORLD_SCALE, buildTrackGeometry, buildOpenWorldGeometry, isOnTrack } from './maps.js?v=grand-map-expansion-1';
+import { surveyRoute, formatRouteKm } from './routeSurvey.js?v=route-survey-1';
 import { buildDestinationLandmarks, getDestinationLandmarkSpec } from './mapLandmarkSystem.js?v=destination-architecture-1';
 import { ActionCameraController, CloseCameraController, SteadyCameraController, FixedCameraController, CAMERA_IDS, CAMERA_DESCRIPTIONS, blendCameraPoses } from './viewCameras.js?v=camera-legacy-cleanup-2';
 import { loadPlayerPreferences, savePlayerPreferences } from './playerPreferences.js?v=player-prefs-1';
@@ -1291,6 +1292,12 @@ function selectVehicle(id){
   $('modsVehicleLabel').textContent=spec.name;
   if(state.started)showToast('Loaded: '+spec.name);
 }
+function renderSelectedMapSurvey(id){
+  const target=$('selectedMapStats');if(!target)return;
+  const report=surveyRoute(MAPS[id].route,3);
+  target.innerHTML='<div><b>'+formatRouteKm(report.lapMetres)+'</b><small>ONE LAP</small></div><div><b>'+formatRouteKm(report.totalMetres)+'</b><small>3-LAP DISTANCE</small></div><div><b>'+report.segments+'</b><small>ROUTE SECTIONS</small></div>';
+  target.setAttribute('aria-label','One lap '+formatRouteKm(report.lapMetres)+', three lap race '+formatRouteKm(report.totalMetres)+', '+report.segments+' route sections');
+}
 function selectMap(id){
   if(!MAPS[id])return;
   activeMapId=id;persistPreferences({map:id});
@@ -1298,9 +1305,11 @@ function selectMap(id){
     const selected=button.dataset.map===id;button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));
   });
   $('selectedMapName').textContent=MAPS[id].name;$('selectedMapDescription').textContent=MAPS[id].description;
+  renderSelectedMapSurvey(id);
   buildWorld();resetRaceProgress();resetCar();updateHud();
   showMenuTab('maps');
 }
+renderSelectedMapSurvey(activeMapId);
 function showMenuTab(tab){
   if(!['maps','garage','mods','settings'].includes(tab))return;
   if(tab==='mods'){ $('menu').classList.add('hidden');$('garageStudio').classList.remove('hidden');syncGarageStats();setGarageTuneTab('body');return;}

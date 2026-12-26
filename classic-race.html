@@ -26,7 +26,7 @@
   <section class="menu-view active" data-menu-view="maps" aria-label="Choose race map">
     <div class="view-heading"><div><b>SELECT A WORLD</b><small>Choose your track before launching.</small></div><span id="selectedMapName">Desk Circuit</span></div>
     <div class="map-picker" aria-label="Select race map"><button class="map-card selected" data-map="desk" aria-pressed="true"><b>01</b><strong>DESK CIRCUIT</strong><small>GRAND PRIX</small></button><button class="map-card" data-map="pencil" aria-pressed="false"><b>02</b><strong>PENCIL RUN</strong><small>HIGH SPEED</small></button><button class="map-card" data-map="domino" aria-pressed="false"><b>03</b><strong>DOMINO SWITCHBACK</strong><small>TECHNICAL</small></button><button class="map-card" data-map="watch" aria-pressed="false"><b>04</b><strong>WATCHMAKER'S BENCH</strong><small>CLOCKWORK NIGHT</small></button><button class="map-card" data-map="painter" aria-pressed="false"><b>05</b><strong>PAINTER'S STUDIO</strong><small>WET PAINT</small></button><button class="map-card" data-map="vinyl" aria-pressed="false"><b>06</b><strong>VINYL & CASSETTE</strong><small>SUNSET HI-FI</small></button><button class="map-card" data-map="carpenter" aria-pressed="false"><b>07</b><strong>CARPENTER'S BENCH</strong><small>SAWDUST RALLY</small></button><button class="map-card" data-map="scholar" aria-pressed="false"><b>08</b><strong>SCHOLAR'S STUDY</strong><small>WALNUT DESK</small></button><button class="map-card" data-map="mechanic" aria-pressed="false"><b>09</b><strong>MECHANIC'S BENCH</strong><small>GARAGE GRIP</small></button><button class="map-card" data-map="breakfast" aria-pressed="false"><b>10</b><strong>MORNING RUSH</strong><small>BREAKFAST TABLE</small></button><button class="map-card" data-map="attic" aria-pressed="false"><b>11</b><strong>ATTIC CIRCUIT</strong><small>PLAYROOM STUNTS</small></button></div>
-    <p class="selected-map"><strong id="selectedMapDescription">The original desk loop with room to learn the car.</strong></p>
+    <p class="selected-map"><strong id="selectedMapDescription">The original desk loop with room to learn the car.</strong></p><div id="selectedMapStats" class="selected-map-stats" aria-live="polite" aria-label="Route distance information"><div><b>—</b><small>ONE LAP</small></div><div><b>—</b><small>3-LAP DISTANCE</small></div><div><b>—</b><small>ROUTE SECTIONS</small></div></div>
     
   </section>
   <section class="menu-view" data-menu-view="garage" aria-label="Choose vehicle">
@@ -121,5 +121,5 @@
 <section id="finishPanel" class="pause-panel hidden"><p class="eyebrow">DESK CIRCUIT · STAGE 01</p><h2 id="finishTitle">STAGE COMPLETE</h2><p id="finishTime">TIME  00:00.00</p><button id="stageAgainBtn" class="primary">RACE AGAIN <span>↗</span></button></section>
 <div id="error" class="error hidden"></div>
 </main>
-<script type="module" src="./src/main.js?v=reference-world-detail-3"></script>
+<script type="module" src="./src/main.js?v=route-survey-1"></script>
 </body></html>
