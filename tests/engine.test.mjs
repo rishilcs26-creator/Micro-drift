@@ -1729,7 +1729,7 @@ test('all eleven racing routes receive continuous miter-joined road ribbons with
  const {MAPS}=await import('../src/maps.js');
  const {buildTrackRibbon}=await import('../src/trackRibbon.js');
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- assert.match(main,/buildTrackRibbon\(map\.route,map\.laneWidth\)/);
+ assert.match(main,/buildTrackRibbon\(path\.points,path\.width,path\.closed\)/);
  assert.match(main,/continuous-racing-road-ribbon/);
  assert.match(main,/if\(!openWorldLayout\)/);
  for(const map of Object.values(MAPS)){
