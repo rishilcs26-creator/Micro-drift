@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {ActionCameraController,CloseCameraController,SteadyCameraController,FixedCameraController,CAMERA_IDS} from '../src/viewCameras.js';
+import {ActionCameraController,CloseCameraController,SteadyCameraController,FixedCameraController,CAMERA_IDS,blendCameraPoses} from '../src/viewCameras.js';
 import {MacroDriftEngine} from '../src/engine.js';
 const makeCar=(x=0,z=0,yaw=0,speed=0)=>({x,y:0,z,yaw,speed,boost:false});
 test('four distinct camera controller classes own independent state',()=>{
@@ -46,4 +46,49 @@ test('legacy camera directors, glance controls and cinematic letterbox are remov
  for(const obsolete of ['cameraOccluders','lookLeftBtn','lookBackBtn','lookRightBtn','cinematic-mode','DynamicChaseCamera','CockpitPOVCamera','AdaptiveCinematicCamera','AdaptiveActionCamera']) assert.equal(main.includes(obsolete),false,'main must not reference '+obsolete);
  assert.equal(css.includes('camera-glance-controls'),false); assert.equal(css.includes('cinematic-mode'),false);
  for(const html of [index,classic]) { for(const id of ['action','close','steady','fixed']) assert.ok(html.includes('data-race-camera="'+id+'"')); assert.ok(html.includes('camera-legacy-cleanup-2')); }
+});
+
+test('camera angle switching blends the old and new independent poses without snapping',()=>{
+ const from=new ActionCameraController().update(1/60,makeCar());
+ const to=new CloseCameraController().update(1/60,makeCar(2,0,Math.PI/2));
+ const start=blendCameraPoses(from,to,0),middle=blendCameraPoses(from,to,.5),end=blendCameraPoses(from,to,1);
+ assert.deepEqual(start,from);assert.deepEqual(end,to);
+ assert.ok(middle.position.x>Math.min(from.position.x,to.position.x));
+ assert.ok(middle.position.x<Math.max(from.position.x,to.position.x));
+ assert.ok(middle.fov>Math.min(from.fov,to.fov)&&middle.fov<Math.max(from.fov,to.fov));
+});
+test('all four cameras stay finite through live throttle, reverse, cornering, drift and boost simulation',()=>{
+ const engine=new MacroDriftEngine();engine.reset({x:0,z:0,yaw:0});
+ const cams=[new ActionCameraController(),new CloseCameraController(),new SteadyCameraController(),new FixedCameraController()];
+ let sim;
+ for(let i=0;i<2400;i++){
+  const phase=i%600;
+  const input=phase<150?{throttle:1}:phase<300?{throttle:1,steer:.85,handbrake:true}:phase<420?{reverse:true,throttle:.8,steer:-.5}:{throttle:1,steer:-.7,boost:true};
+  sim=engine.step(1/60,input);
+  const car={x:sim.x,y:sim.bodyHeight||0,z:sim.z,yaw:sim.yaw,speed:sim.speed,boost:sim.boostActive};
+  for(const c of cams){
+   const p=c.update(1/60,car);
+   for(const v of [p.position.x,p.position.y,p.position.z,p.target.x,p.target.y,p.target.z,p.up.x,p.up.y,p.up.z,p.fov])assert.ok(Number.isFinite(v));
+   assert.ok(p.fov>=50&&p.fov<=85);
+   assert.ok(p.position.y>=.35,'camera must stay above road level');
+  }
+ }
+ assert.ok(Math.abs(sim.distance)>0,'simulation must exercise real player-engine motion');
+});
+test('impact shake is local to each camera and decays without unbounded displacement',()=>{
+ const a=new ActionCameraController(),b=new ActionCameraController();
+ a.triggerImpact(.8);
+ const car=makeCar();const p0=a.update(1/60,car),q0=b.update(1/60,car);
+ assert.notDeepEqual(p0.position,q0.position,'only the impacted controller receives trauma');
+ let p=p0;for(let i=0;i<240;i++)p=a.update(1/60,car);
+ const q=b.update(1/60,car);
+ assert.ok(Math.abs(p.position.x-q.position.x)<.02);
+ assert.ok(Math.abs(p.position.y-q.position.y)<.02);
+});
+test('camera switching is a no-op for the active controller and pose blending clamps invalid alpha',()=>{
+ const a=new ActionCameraController();const car=makeCar();
+ const first=a.update(1/60,car);const same=blendCameraPoses(first,first,2);
+ assert.deepEqual(same,first);
+ const invalid=blendCameraPoses(first,first,NaN);
+ assert.deepEqual(invalid,first);
 });

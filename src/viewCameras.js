@@ -91,3 +91,10 @@ export const CAMERA_DESCRIPTIONS=Object.freeze({
  steady:'Higher stable rear-follow angle with a level horizon.',
  fixed:'World-locked camera heading; the car moves and turns across frame.'
 });
+
+/** Smoothly blends between camera poses without sharing controller tracking state. */
+export function blendCameraPoses(from,to,alpha){
+ const t=clamp(finite(alpha),0,1),mix=(a,b)=>finite(a)+(finite(b)-finite(a))*t;
+ const point=(a,b)=>({x:mix(a?.x,b?.x),y:mix(a?.y,b?.y),z:mix(a?.z,b?.z)});
+ return {position:point(from?.position,to?.position),target:point(from?.target,to?.target),up:point(from?.up,to?.up),roll:mix(from?.roll,to?.roll),fov:mix(from?.fov,to?.fov)};
+}

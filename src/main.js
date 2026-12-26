@@ -10,7 +10,7 @@ import { nearestRouteRecoveryPose } from './routeRecovery.js?v=nearest-route-rec
 import { ApexModSystem } from './apexModSystem.js?v=garage-mod-39';
 import { MAPS, MAP_WORLD_SCALE, buildTrackGeometry, buildOpenWorldGeometry, isOnTrack } from './maps.js?v=grand-map-expansion-1';
 import { buildDestinationLandmarks, getDestinationLandmarkSpec } from './mapLandmarkSystem.js?v=destination-architecture-1';
-import { ActionCameraController, CloseCameraController, SteadyCameraController, FixedCameraController, CAMERA_IDS, CAMERA_DESCRIPTIONS } from './viewCameras.js?v=camera-legacy-cleanup-2';
+import { ActionCameraController, CloseCameraController, SteadyCameraController, FixedCameraController, CAMERA_IDS, CAMERA_DESCRIPTIONS, blendCameraPoses } from './viewCameras.js?v=camera-legacy-cleanup-2';
 import { loadPlayerPreferences, savePlayerPreferences } from './playerPreferences.js?v=player-prefs-1';
 import { StuntJumpController } from './stuntSystem.js?v=stunt-jump-1';
 import { createTrackSurfaceDetails } from './trackSurfaceSystem.js?v=surface-wear-1';
@@ -34,6 +34,7 @@ let stuntRamp=null;
 const stuntJumpController=new StuntJumpController();
 let activeMapId=playerPreferences.map;
 let raceCameraMode=CAMERA_IDS.includes(playerPreferences.camera)?playerPreferences.camera:'action';
+let cameraTransition=null,lastRaceCameraPose=null;
 const cameraControllers={action:new ActionCameraController(),close:new CloseCameraController(),steady:new SteadyCameraController(),fixed:new FixedCameraController()};
 let activeGameMode=playerPreferences.gameMode||'openWorld';
 const HUD_OPTION_DEFAULTS=Object.freeze({raceHeader:false,trackMap:false,rearMirror:false,telemetry:false,driftCallout:false,carSwitcher:false,instructions:false,speedMeta:false,gearMode:false,reverse:false});
@@ -1112,7 +1113,7 @@ function placeCarAt(x,z,yaw){
   state.boostRequested=false;state.boostActive=false;updateHud();
 }
 function resetCar(){
-  stuntJumpController.reset();placeCarAt(START_POS.x,START_POS.z,startYaw);Object.values(cameraControllers).forEach(controller=>controller.reset());lastImpactCount=engine.snapshot().collisionCount;impactShake=0;impactFlash=0;$('hud')?.style.setProperty('--impact-flash','0');}
+  cameraTransition=null;lastRaceCameraPose=null;stuntJumpController.reset();placeCarAt(START_POS.x,START_POS.z,startYaw);Object.values(cameraControllers).forEach(controller=>controller.reset());lastImpactCount=engine.snapshot().collisionCount;impactShake=0;impactFlash=0;$('hud')?.style.setProperty('--impact-flash','0');}
 function recoverCar(){
   if(activeGameMode==='openWorld'){resetCar();return;}
   // Recovery is always player-triggered and uses the car's actual location,
@@ -1309,7 +1310,8 @@ function showMenuTab(tab){
 }
 let garageView='hero';
 function setRaceCameraMode(mode){
-  if(!CAMERA_IDS.includes(mode))return;
+  if(!CAMERA_IDS.includes(mode)||mode===raceCameraMode)return;
+  cameraTransition=lastRaceCameraPose?{from:lastRaceCameraPose,elapsed:0,duration:.32}:null;
   raceCameraMode=mode;persistPreferences({camera:mode});
   // Reset only the newly selected controller. The car, engine and live input stay untouched.
   cameraControllers[mode].reset();
@@ -1924,7 +1926,7 @@ function frame(){
     if(trackMapRefresh>=.1){drawTrackMap();drawRearMirror();trackMapRefresh%=.1;}
     simBot.afterStep(sim);
   }
-  const studioOpen=!$('garageStudio').classList.contains('hidden');const garageTabOpen=!$('menu').classList.contains('hidden')&&$('menu').querySelector('[data-menu-view="garage"]')?.classList.contains('active');if(studioOpen||garageTabOpen){const offsets={hero:new THREE.Vector3(-3.6,2.2,3.9),rear:new THREE.Vector3(3.4,1.8,-3.8),engine:new THREE.Vector3(-.15,1.45,2.25),dyno:new THREE.Vector3(0,4.8,1.2),top:new THREE.Vector3(0,7.5,.01)};const heroOffset=studioOpen?(offsets[garageView]||offsets.hero):offsets.hero;camera.position.lerp(car.position.clone().add(heroOffset),1-Math.pow(.001,dt));camera.lookAt(car.position.x,.48,car.position.z);if(camera.fov!==48){camera.fov=48;camera.updateProjectionMatrix()}if(garageTurntable?.visible)garageTurntable.rotation.y+=dt*.22;if(studioOpen){garageStatsRefresh+=dt;if(garageStatsRefresh>=.2){syncGarageStats();garageStatsRefresh%=.2;}}}else{const pose=cameraControllers[raceCameraMode].update(dt,{x:car.position.x,y:car.position.y,z:car.position.z,yaw:state.yaw,speed:Math.abs(state.speed),boost:state.boostActive});camera.position.set(pose.position.x,pose.position.y,pose.position.z);camera.up.set(pose.up.x,pose.up.y,pose.up.z);camera.lookAt(pose.target.x,pose.target.y,pose.target.z);if(camera.fov!==pose.fov){camera.fov=pose.fov;camera.updateProjectionMatrix();}if(windupKey)windupKey.rotation.z+=state.boostActive?dt*9:dt*1.2}
+  const studioOpen=!$('garageStudio').classList.contains('hidden');const garageTabOpen=!$('menu').classList.contains('hidden')&&$('menu').querySelector('[data-menu-view="garage"]')?.classList.contains('active');if(studioOpen||garageTabOpen){cameraTransition=null;lastRaceCameraPose=null;const offsets={hero:new THREE.Vector3(-3.6,2.2,3.9),rear:new THREE.Vector3(3.4,1.8,-3.8),engine:new THREE.Vector3(-.15,1.45,2.25),dyno:new THREE.Vector3(0,4.8,1.2),top:new THREE.Vector3(0,7.5,.01)};const heroOffset=studioOpen?(offsets[garageView]||offsets.hero):offsets.hero;camera.position.lerp(car.position.clone().add(heroOffset),1-Math.pow(.001,dt));camera.lookAt(car.position.x,.48,car.position.z);if(camera.fov!==48){camera.fov=48;camera.updateProjectionMatrix()}if(garageTurntable?.visible)garageTurntable.rotation.y+=dt*.22;if(studioOpen){garageStatsRefresh+=dt;if(garageStatsRefresh>=.2){syncGarageStats();garageStatsRefresh%=.2;}}}else{const targetPose=cameraControllers[raceCameraMode].update(dt,{x:car.position.x,y:car.position.y,z:car.position.z,yaw:state.yaw,speed:Math.abs(state.speed),boost:state.boostActive});let pose=targetPose;if(cameraTransition){cameraTransition.elapsed+=dt;const t=THREE.MathUtils.clamp(cameraTransition.elapsed/cameraTransition.duration,0,1);pose=blendCameraPoses(cameraTransition.from,targetPose,t*t*(3-2*t));if(t>=1)cameraTransition=null;}camera.position.set(pose.position.x,pose.position.y,pose.position.z);camera.up.set(pose.up.x,pose.up.y,pose.up.z);camera.lookAt(pose.target.x,pose.target.y,pose.target.z);if(camera.fov!==pose.fov){camera.fov=pose.fov;camera.updateProjectionMatrix();}lastRaceCameraPose=pose;if(windupKey)windupKey.rotation.z+=state.boostActive?dt*9:dt*1.2}
   renderer.render(scene,camera);
 }
 async function init(){
