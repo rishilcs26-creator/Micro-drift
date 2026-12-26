@@ -27,8 +27,8 @@ export class ActionCameraController{
   else if(dt>0){this.yawRate=wrap(yaw-this.lastYaw)/dt;this.lastYaw=yaw;this.heading=wrap(this.heading+wrap(yaw-this.heading)*(1-Math.exp(-9*dt)))}
   const b=basis(this.heading),shakeOffset=shake(this,dt,.10);
   this.roll=damp(this.roll,clamp(-this.yawRate*.035,-.07,.07),7,dt);
-  const speed=clamp(Math.abs(finite(car.speed))/18.5,0,1);
-  this.fov=damp(this.fov,66+speed*8+(car.boost?6:0),2,dt);
+  const speed=clamp(Math.abs(finite(car.speed))/25.5,0,1);
+  this.fov=damp(this.fov,66+speed*12+(car.boost?7:0),2,dt);
   return pose(x-b.fx*3,y+1.35+shakeOffset.y,z-b.fz*3+b.rz*shakeOffset.x,
     x+b.fx*10,y+1.82,z+b.fz*10,this.roll,this.fov);
  }
@@ -43,8 +43,8 @@ export class CloseCameraController{
   const dt=clamp(finite(rawDt),0,.05),yaw=finite(car.yaw),x=finite(car.x),y=finite(car.y),z=finite(car.z);
   if(!this.ready){this.heading=yaw;this.lastYaw=yaw;this.ready=true}
   else if(dt>0){this.lastYaw=yaw;this.heading=wrap(this.heading+wrap(yaw-this.heading)*(1-Math.exp(-11*dt)))}
-  const b=basis(this.heading),s=shake(this,dt,.055),speed=clamp(Math.abs(finite(car.speed))/18.5,0,1);
-  this.fov=damp(this.fov,64+speed*5+(car.boost?4:0),2.4,dt);
+  const b=basis(this.heading),s=shake(this,dt,.055),speed=clamp(Math.abs(finite(car.speed))/25.5,0,1);
+  this.fov=damp(this.fov,64+speed*9+(car.boost?5:0),2.4,dt);
   return pose(x-b.fx*2.35+s.x,y+.88+s.y,z-b.fz*2.35,
     x+b.fx*12,y+1.42,z+b.fz*12,0,this.fov);
  }
@@ -59,8 +59,8 @@ export class SteadyCameraController{
   const dt=clamp(finite(rawDt),0,.05),yaw=finite(car.yaw),x=finite(car.x),y=finite(car.y),z=finite(car.z);
   if(!this.ready){this.heading=yaw;this.lastYaw=yaw;this.ready=true;this.position={x,y:y+1.1,z}}
   else {this.heading=wrap(this.heading+wrap(yaw-this.heading)*(1-Math.exp(-2.2*dt)));this.position.x=damp(this.position.x,x,18,dt);this.position.y=damp(this.position.y,y+1.1,18,dt);this.position.z=damp(this.position.z,z,18,dt)}
-  const b=basis(this.heading),s=shake(this,dt,.012),speed=clamp(Math.abs(finite(car.speed))/18.5,0,1);
-  this.fov=damp(this.fov,58+speed*3+(car.boost?2:0),1.8,dt);
+  const b=basis(this.heading),s=shake(this,dt,.012),speed=clamp(Math.abs(finite(car.speed))/25.5,0,1);
+  this.fov=damp(this.fov,58+speed*6+(car.boost?3:0),1.8,dt);
   return pose(this.position.x-b.fx*3+s.x,this.position.y+s.y,this.position.z-b.fz*3,
     x+b.fx*12,y+1.7,z+b.fz*12,0,this.fov);
  }
@@ -77,8 +77,8 @@ export class FixedCameraController{
   const dt=clamp(finite(rawDt),0,.05),yaw=finite(car.yaw),x=finite(car.x),y=finite(car.y),z=finite(car.z);
   if(!this.ready){this.anchorYaw=yaw;this.position={x,y:y+1.2,z};this.ready=true}
   else {this.position.x=damp(this.position.x,x,18,dt);this.position.y=damp(this.position.y,y+1.2,18,dt);this.position.z=damp(this.position.z,z,18,dt)}
-  const b=basis(this.anchorYaw),s=shake(this,dt,.018),speed=clamp(Math.abs(finite(car.speed))/18.5,0,1);
-  this.fov=damp(this.fov,62+speed*4+(car.boost?3:0),1.8,dt);
+  const b=basis(this.anchorYaw),s=shake(this,dt,.018),speed=clamp(Math.abs(finite(car.speed))/25.5,0,1);
+  this.fov=damp(this.fov,62+speed*7+(car.boost?4:0),1.8,dt);
   return pose(this.position.x-b.fx*3.35+s.x,this.position.y+s.y,this.position.z-b.fz*3.35,
     this.position.x+b.fx*12,y+1.5,this.position.z+b.fz*12,0,this.fov);
  }

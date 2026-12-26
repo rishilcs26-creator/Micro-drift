@@ -615,3 +615,21 @@ test('boost can be armed before charge, charges while driving, and produces a st
  assert.ok(engine.includes('boostTorqueMultiplier:2.15'));
 });
 test('settings expose copyable drive-test and live repair diagnostics on both game pages',async()=>{const [index,classic,main]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../classic-race.html',import.meta.url),'utf8'),readFile(new URL('../src/main.js',import.meta.url),'utf8')]);for(const html of [index,classic]){assert.match(html,/id="copyDriveDiagnosticsBtn"/);assert.match(html,/id="copyRuntimeDiagnosticsBtn"/);}assert.match(main,/copyDriveDiagnosticsBtn.*MACRO DRIFT DRIVE TEST RESULTS/s);assert.match(main,/boostCharge:state\.charge/);});
+
+
+test('powertrain has a stronger high-speed envelope while retaining a finite torque curve',()=>{
+ const e=new MacroDriftEngine();
+ assert.ok(e.config.maxSpeed>=25,'full-throttle speed envelope should exceed 90 km/h');
+ assert.ok(e.config.peakTorque>.155,'engine torque should be stronger than the previous tune');
+ for(const rpm of [e.config.idleRpm,2500,4500,e.config.redlineRpm])assert.ok(Number.isFinite(e.torqueAt(rpm))&&e.torqueAt(rpm)>0);
+ let s;for(let i=0;i<900;i++)s=e.step(1/60,{throttle:1});
+ assert.ok(s.speed>20,'sustained full throttle should build meaningful high speed');
+ assert.ok(s.speed<=e.config.maxSpeed+1e-9);
+});
+
+test('engine audio includes an independent load-responsive exhaust harmonic',async()=>{
+ const audio=await readFile(new URL('../src/macroDriftDrivingSystem.js',import.meta.url),'utf8');
+ assert.match(audio,/this\.exhaustOsc = ctx\.createOscillator\(\)/);
+ assert.match(audio,/this\.exhaustOsc\.frequency\.setTargetAtTime\(72 \+ rpmNorm \* 245/);
+ assert.match(audio,/this\.exhaustGain\.gain\.setTargetAtTime\(muted \? 0\.0001 : 0\.018 \+ rpmNorm \* 0\.026 \+ load \* 0\.045/);
+});

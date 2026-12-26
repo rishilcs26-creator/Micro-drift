@@ -1013,6 +1013,8 @@ export class DrivingAudioEngine {
     this.ctx = null;
     this.engOsc = null;
     this.subOsc = null;
+    this.exhaustOsc = null;
+    this.exhaustGain = null;
     this.engFilter = null;
     this.engGain = null;
     this.screechGain = null;
@@ -1054,6 +1056,21 @@ export class DrivingAudioEngine {
     this.engGain.connect(ctx.destination);
     this.engOsc.start();
     this.subOsc.start();
+
+    // A separate low-mid exhaust harmonic adds body to the engine note.
+    this.exhaustOsc = ctx.createOscillator();
+    this.exhaustOsc.type = 'square';
+    this.exhaustOsc.frequency.value = 82;
+    const exhaustFilter = ctx.createBiquadFilter();
+    exhaustFilter.type = 'lowpass';
+    exhaustFilter.frequency.value = 520;
+    exhaustFilter.Q.value = 1.1;
+    this.exhaustGain = ctx.createGain();
+    this.exhaustGain.gain.value = 0.0001;
+    this.exhaustOsc.connect(exhaustFilter);
+    exhaustFilter.connect(this.exhaustGain);
+    this.exhaustGain.connect(ctx.destination);
+    this.exhaustOsc.start();
 
     // Subtle high-pitched turbo spool whine
     this.turboOsc = ctx.createOscillator();
@@ -1178,8 +1195,11 @@ export class DrivingAudioEngine {
     // Continuous engine pitch, filter sweep & volume
     this.engOsc.frequency.setTargetAtTime(46 + rpmNorm * 175, t, 0.03);
     this.subOsc.frequency.setTargetAtTime(23 + rpmNorm * 87, t, 0.03);
+    this.exhaustOsc.frequency.setTargetAtTime(72 + rpmNorm * 245, t, 0.035);
     this.engFilter.frequency.setTargetAtTime(340 + rpmNorm * 1400 + sim.throttle * 420, t, 0.04);
     this.engGain.gain.setTargetAtTime(muted ? 0.0001 : 0.06 + sim.throttle * 0.08 + rpmNorm * 0.06, t, 0.04);
+    const load = clamp(sim.engineLoad ?? sim.throttle * rpmNorm, 0, 1);
+    this.exhaustGain.gain.setTargetAtTime(muted ? 0.0001 : 0.018 + rpmNorm * 0.026 + load * 0.045, t, 0.045);
 
     // Turbo spool pitch & volume
     const boostVol = sim.throttle > 0.4 && rpmNorm > 0.3 ? (rpmNorm * 0.028 + (sim.boostActive ? 0.03 : 0)) : 0.0001;
