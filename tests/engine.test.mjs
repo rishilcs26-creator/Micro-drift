@@ -701,12 +701,12 @@ test('recovery clears pointer ownership as well as logical touch input',async()=
  assert.match(main,/for\(const release of heldPointerReleases\)release\(\)/);
  assert.match(main,/heldPointerReleases\.push\(\(\)=>up\(\)\)/);
  assert.match(main,/gesturePointers\.clear\(\)/);
- assert.match(main,/heldPointerReleases\.push\(\(\)=>releaseDriveStick\(\)\)/);
+ assert.match(main,/heldPointerReleases\.push\(\(\)=>\{if\(driveStickPointer!==null\)resetDriveStick\(\);\}\)/);
 });
 test('joystick pointer ownership prevents a second finger from stealing drive and steering',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- assert.match(main,/if\(driveStickPointer!==null\|\|driveTouchId!==null\|\|!state\.started\|\|state\.paused\|\|\$\('hud'\)\.classList\.contains\('hidden'\)\)return false/);
- assert.match(main,/if\(e\.pointerId===driveStickPointer\)updateDriveStick\(e\.clientX,e\.clientY\)/);
+ assert.match(main,/if\(driveStickPointer!==null\|\|!state\.started\|\|state\.paused\|\|\$\('hud'\)\.classList\.contains\('hidden'\)\)return false/);
+ assert.match(main,/if\(typeof driveStickPointer==='number'&&e\.pointerId===driveStickPointer\)updateDriveStick\(e\.clientX,e\.clientY\)/);
  assert.doesNotMatch(main,/wheel\.addEventListener\('pointerdown'/);
 });
 test('mobile app backgrounding clears all held driving controls',async()=>{
@@ -1546,7 +1546,7 @@ test('joystick downward travel supplies reverse throttle through the complete in
 test('dual-thumb controls include simultaneous left-stick driving and steering',async()=>{
  const [main,html,bot]=await Promise.all([readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../src/simBot.js',import.meta.url),'utf8')]);
  assert.match(html,/id="leftDriveStick"/);assert.match(html,/id="leftDriveKnob"/);assert.match(html,/right-drift-hint/);
- assert.match(main,/leftJoystick=\{throttle:input\.throttle,brake:input\.brake,reverse:input\.reverse,steer:input\.steer\}/);assert.match(main,/if\(e\.pointerId===driveStickPointer\)updateDriveStick\(e\.clientX,e\.clientY\)/);assert.match(main,/rightDriftGesture=\{active:drift>.12,drift\}/);
+ assert.match(main,/leftJoystick=\{throttle:input\.throttle,brake:input\.brake,reverse:input\.reverse,steer:input\.steer\}/);assert.match(main,/if\(typeof driveStickPointer==='number'&&e\.pointerId===driveStickPointer\)updateDriveStick\(e\.clientX,e\.clientY\)/);assert.match(main,/rightDriftGesture=\{active:drift>.12,drift\}/);
  assert.match(bot,/hasDriveJoystick/);
 });
 
