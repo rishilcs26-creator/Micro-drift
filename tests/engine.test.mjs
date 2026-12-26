@@ -1742,3 +1742,24 @@ test('all eleven racing routes receive continuous miter-joined road ribbons with
   assert.ok(ribbon.maxMiterOffset>=map.laneWidth*.5);
  }
 });
+
+test('all eleven open worlds render continuous street surfaces through every connected road path',async()=>{
+ const {MAPS,buildOpenWorldGeometry}=await import('../src/maps.js');
+ const {buildTrackRibbon}=await import('../src/trackRibbon.js');
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/continuous-open-world-street-ribbon-/);
+ assert.match(main,/buildTrackRibbon\(openWorldLayout\.ribbons\[i\],7\.6,false\)/);
+ for(const map of Object.values(MAPS)){
+  const world=buildOpenWorldGeometry(map);
+  assert.equal(world.ribbons.length,world.roads.length>0?world.ribbons.length:0);
+  assert.ok(world.ribbons.length>=4,map.name+' must expose its connected free-drive streets');
+  for(const path of world.ribbons){
+   const ribbon=buildTrackRibbon(path,7.6,false);
+   assert.equal(ribbon.indices.length,(path.length-1)*6);
+   assert.equal(ribbon.positions.length,path.length*6);
+   assert.ok([...ribbon.positions,...ribbon.uvs].every(Number.isFinite),map.name+' street surface must remain finite');
+   assert.ok(ribbon.totalLength>0);
+   assert.ok(ribbon.maxMiterOffset<=7.6*1.1);
+  }
+ }
+});
