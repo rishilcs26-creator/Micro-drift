@@ -1906,6 +1906,5 @@ test('full-map QA is never run automatically during normal game startup',async()
  const bot=await readFile(new URL('../src/simBot.js',import.meta.url),'utf8');
  const mount=bot.slice(bot.indexOf('mountUi(){'),bot.indexOf('headless(){'));
  assert.match(mount,/if\(q==='1'\|\|q==='loop'\)/);
- assert.doesNotMatch(mount,/this\.start\(q==='loop'\)/g);
- assert.match(mount,/this\.start\(q==='loop'\)/);
+ assert.match(mount,/if\(q==='1'\|\|q==='loop'\)\{requestAnimationFrame\(\(\)=>requestAnimationFrame\(\(\)=>this\.start\(q==='loop'\)\)\);\}/);
 });

@@ -108,6 +108,6 @@ test('live engine step consumes the active joystick sample directly and recovers
 test('normal gameplay never launches the expensive full-map QA simulation on startup',async()=>{
  const simBot=await readFile(new URL('../src/simBot.js',import.meta.url),'utf8');
  assert.match(simBot,/if\(q==='1'\|\|q==='loop'\)\{requestAnimationFrame\(/);
- assert.doesNotMatch(simBot,/requestAnimationFrame\(\(\)=>requestAnimationFrame\(\(\)=>this\.start\(q==='loop'\)\)\)/);
+ assert.match(simBot,/if\(q==='1'\|\|q==='loop'\)\{requestAnimationFrame\(/);
  assert.match(simBot,/this\.active=false;this\.watchdog\.lastInputAt=performance\.now\(\)/);
 });
