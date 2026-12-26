@@ -335,3 +335,16 @@ test('Build 2.44 gives each district a distinct inset plaza paving motif',async(
  assert.match(source,/pavingAccent/);
  assert.match(source,/pavingDark/);
 });
+
+
+test('race and free-drive launch reuse the prepared world and report launch failures',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/function launchSelectedGame\(\)/);
+ assert.match(main,/resetRaceProgress\(\);\s*resetCar\(\);\s*startGame\(\);/);
+ assert.match(main,/if\(!scene\|\|!renderer\|\|!car\|\|!clock\)/);
+ assert.match(main,/GAME START FAILED:/);
+ assert.match(main,/\$\('garageStartBtn'\)\.addEventListener\('click',launchSelectedGame\)/);
+ assert.match(main,/\$\('startRaceBtn'\)\.addEventListener\('click',launchSelectedGame\)/);
+ assert.doesNotMatch(main,/\$\('startRaceBtn'\)\.addEventListener\('click',\(\)=>\{buildWorld\(\)/);
+ assert.doesNotMatch(main,/\$\('garageStartBtn'\)\.addEventListener\('click',\(\)=>\{buildWorld\(\)/);
+});

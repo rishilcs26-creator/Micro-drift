@@ -1220,8 +1220,11 @@ const simBot=createSimBot({
 });
 
 function setGameMode(mode){
-  if(!['openWorld','race'].includes(mode))return;
+  if(!['openWorld','race'].includes(mode)||mode===activeGameMode)return;
   activeGameMode=mode;persistPreferences({gameMode:mode});
+  // The selected mode owns its world layout. Rebuild once when the mode changes,
+  // not again when the player presses Start.
+  if(scene&&!state.started){buildWorld();resetRaceProgress();resetCar();updateHud();}
   document.querySelectorAll('[data-game-mode]').forEach(button=>{const active=button.dataset.gameMode===mode;button.classList.toggle('selected',active);button.setAttribute('aria-pressed',String(active));});
   const launch=$('startRaceBtn');if(launch)launch.innerHTML=mode==='openWorld'?'START FREE DRIVE <span>↗</span>':'START RACE <span>↗</span>';
   const garageLaunch=$('garageStartBtn');if(garageLaunch)garageLaunch.textContent=mode==='openWorld'?'START FREE DRIVE':'START RACE';
@@ -1420,6 +1423,22 @@ function showMapSelection(){
   $('error').classList.add('hidden');
   showMenuTab('maps');
 }
+function launchSelectedGame(){
+  const error=$('error');
+  try{
+    if(!scene||!renderer||!car||!clock)throw new Error('The driving world is not ready yet. Please reload and try again.');
+    resetRaceProgress();
+    resetCar();
+    startGame();
+    if(!state.started)throw new Error('The game could not enter the driving session.');
+    error?.classList.add('hidden');
+  }catch(err){
+    state.started=false;
+    console.error('Macro Drift launch failed:',err);
+    if(error){error.textContent='GAME START FAILED: '+(err?.message||'Unknown startup error');error.classList.remove('hidden');}
+    showToast('START FAILED · '+(err?.message||'CHECK ERROR PANEL'));
+  }
+}
 function startGame(){
   if(!renderer){$('error').textContent='3D ENGINE IS NOT READY — '+($('error').textContent||'Please reload the page.');$('error').classList.remove('hidden');return;}
   // Enter the race synchronously on the tap. Sensor permission is optional
@@ -1589,7 +1608,7 @@ function bind(){
   $('startBtn').addEventListener('click',showMapSelection);
   $('openGarageStudio').addEventListener('click',openGarageStudio);
   $('garageBackBtn').addEventListener('click',closeGarageStudio);
-  $('garageStartBtn').addEventListener('click',()=>{buildWorld();resetRaceProgress();resetCar();startGame();});
+  $('garageStartBtn').addEventListener('click',launchSelectedGame);
   document.querySelectorAll('[data-game-mode]').forEach(button=>button.addEventListener('click',()=>setGameMode(button.dataset.gameMode)));
   $('garageCollapseBtn').addEventListener('click',()=>{$('garageTuningPanel').classList.add('collapsed');$('garageExpandBtn').classList.remove('hidden');});
   $('garageExpandBtn').addEventListener('click',()=>{$('garageTuningPanel').classList.remove('collapsed');$('garageExpandBtn').classList.add('hidden');});
@@ -1601,7 +1620,7 @@ function bind(){
 
   document.querySelectorAll('[data-menu-tab]').forEach(button=>button.addEventListener('click',()=>showMenuTab(button.dataset.menuTab)));
   document.querySelectorAll('[data-open-tab]').forEach(button=>button.addEventListener('click',()=>showMenuTab(button.dataset.openTab)));
-  $('startRaceBtn').addEventListener('click',()=>{buildWorld();resetRaceProgress();resetCar();startGame();});
+  $('startRaceBtn').addEventListener('click',launchSelectedGame);
   $('settingsSoundBtn').addEventListener('click',()=>{state.sound=!state.sound;persistPreferences({sound:state.sound});$('soundBtn').textContent=state.sound?'♫':'×';syncSettingsControls();});
   document.querySelectorAll('[data-hud-option]').forEach(input=>input.addEventListener('change',()=>setHudOption(input.dataset.hudOption,input.checked)));
   $('hudResetBtn').addEventListener('click',()=>{hudOptions={...HUD_OPTION_DEFAULTS};try{localStorage.removeItem('macro-drift.hud-options.v1');}catch{}applyHudOptions();});
