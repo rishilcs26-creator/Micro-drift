@@ -1554,8 +1554,7 @@ function bind(){
     for(const release of heldPointerReleases)release();syncInputs();
   }
   const syncInputs=()=>{
-    const wheelSteer=steeringPointer!==null?state.steer:0,tiltSteer=steeringMode==='tilt'&&motionReady&&steeringPointer===null?state.steer:0;
-    const controls=composeGestureControls({keys,leftJoystick,rightDriftGesture,handbrakeHeld:touchHeld.handbrake,tiltSteer,wheelSteer,steeringMode,launchControl:state.launchControl,manualGear:state.manualGear,autoSequential:state.autoSequential,boostHeld:touchHeld.boostRequested});
+    const controls=composeGestureControls({keys,leftJoystick,rightDriftGesture,handbrakeHeld:touchHeld.handbrake,launchControl:state.launchControl,manualGear:state.manualGear,autoSequential:state.autoSequential,boostHeld:touchHeld.boostRequested});
     state.throttle=controls.throttle;state.brake=Math.max(controls.brake,touchHeld.brake?1:0);state.reverse=controls.reverse;state.neutral=controls.neutral;state.steer=controls.steer;state.handbrake=controls.handbrake;state.boostRequested=controls.boostRequested;state.clutchKick=controls.clutchKick;
   };
   const releaseGesture=e=>{
@@ -1637,14 +1636,6 @@ function bind(){
   document.querySelectorAll('[data-vehicle]').forEach(button=>{const active=button.dataset.vehicle===selectedVehicleId;button.classList.toggle('selected',active);button.setAttribute('aria-pressed',String(active));});
   document.querySelectorAll('[data-live-car]').forEach(button=>{const active=button.dataset.liveCar===selectedVehicleId;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});
   $('soundBtn').textContent=state.sound?'♫':'×';$('garageAudioBtn').textContent=state.sound?'♫ AUDIO: ON':'♫ AUDIO: OFF';
-  const wheel=$('steeringWheel');
-  const setWheelSteer=e=>{const r=wheel.getBoundingClientRect();state.steer=THREE.MathUtils.clamp((e.clientX-(r.left+r.width/2))/(r.width*.34),-1,1);};
-  wheel.addEventListener('pointerdown',e=>{if(steeringPointer!==null)return;e.preventDefault();steeringPointer=e.pointerId;capturePointer(wheel,e.pointerId);setWheelSteer(e);});
-  wheel.addEventListener('pointermove',e=>{if(steeringPointer===e.pointerId)setWheelSteer(e);});
-  addEventListener('pointermove',e=>{if(steeringPointer===e.pointerId)setWheelSteer(e);},{passive:false});
-  const releaseWheel=e=>{if(steeringPointer===null||(e&&e.pointerId!==steeringPointer))return;steeringPointer=null;state.steer=0;};
-  ['pointerup','pointercancel','lostpointercapture'].forEach(t=>wheel.addEventListener(t,releaseWheel));addEventListener('pointerup',releaseWheel);addEventListener('pointercancel',releaseWheel);
-  heldPointerReleases.push(()=>releaseWheel());
   document.addEventListener('visibilitychange',()=>{if(document.hidden)clearHeldControls();});
   addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));});
 }
