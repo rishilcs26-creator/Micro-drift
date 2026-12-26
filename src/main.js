@@ -699,6 +699,18 @@ function buildWorld() {
     const ribbonMesh=new THREE.Mesh(ribbonGeometry,ribbonMaterial);
     ribbonMesh.name='continuous-racing-road-ribbon';ribbonMesh.position.y=-.026;
     ribbonMesh.receiveShadow=true;ribbonMesh.castShadow=false;scene.add(ribbonMesh);
+  }else if(openWorldLayout?.ribbons){
+    for(let i=0;i<openWorldLayout.ribbons.length;i++){
+      const ribbon=buildTrackRibbon(openWorldLayout.ribbons[i],7.6,false);
+      const ribbonGeometry=new THREE.BufferGeometry();
+      ribbonGeometry.setAttribute('position',new THREE.Float32BufferAttribute(ribbon.positions,3));
+      ribbonGeometry.setAttribute('uv',new THREE.Float32BufferAttribute(ribbon.uvs,2));
+      ribbonGeometry.setIndex(ribbon.indices);ribbonGeometry.computeVertexNormals();ribbonGeometry.computeBoundingSphere();
+      const ribbonMaterial=track.clone();ribbonMaterial.side=THREE.DoubleSide;
+      const ribbonMesh=new THREE.Mesh(ribbonGeometry,ribbonMaterial);
+      ribbonMesh.name='continuous-open-world-street-ribbon-'+i;ribbonMesh.position.y=-.026;
+      ribbonMesh.receiveShadow=true;ribbonMesh.castShadow=false;scene.add(ribbonMesh);
+    }
   }
   // Stage 4: miniature track surfacing. Raised edge rumble strips, broken
   // centre dashes and inset reflector studs clarify the racing line at speed.
