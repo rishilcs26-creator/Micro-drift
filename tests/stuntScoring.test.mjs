@@ -1,0 +1,6 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {StuntScoringController} from '../src/stuntScoring.js';
+test('scores real airtime and a full player-controlled spin on landing',()=>{const s=new StuntScoringController();s.step(1/60,{launched:true,yaw:0});for(let i=1;i<=120;i++)s.step(1/60,{airborne:true,yaw:i*Math.PI*2/120,height:1.2});const r=s.step(1/60,{landed:true,landingImpact:2,yaw:Math.PI*2,height:0});assert.ok(r.award>=500);assert.match(r.label,/1X SPIN/);assert.equal(r.totalScore,r.award);});
+test('hard landing reduces award and combo expires without a clean consecutive landing',()=>{const s=new StuntScoringController();s.step(1/60,{launched:true});for(let i=0;i<60;i++)s.step(1/60,{airborne:true,height:1});const r=s.step(1/60,{landed:true,landingImpact:8});assert.match(r.label,/HARD LANDING/);assert.ok(r.award>0);for(let i=0;i<300;i++)s.step(1/60,{});assert.equal(s.snapshot().comboTimer,0);});
+test('small hops do not award points and score remains deterministic',()=>{const a=new StuntScoringController(),b=new StuntScoringController();for(const s of [a,b]){s.step(1/60,{launched:true});s.step(.1,{airborne:true,height:.1});s.step(1/60,{landed:true,landingImpact:1});}assert.equal(a.snapshot().totalScore,0);assert.equal(a.snapshot().totalScore,b.snapshot().totalScore);});

@@ -1,3 +1,4 @@
+import { StuntScoringController } from './stuntScoring.js?v=stunt-score-1';
 import * as THREE from 'three';
 
 import { MacroDriftEngine } from './engine.js?v=vehicle-3d-collision-1';
@@ -2032,6 +2033,8 @@ function frame(){
     impactShake*=Math.exp(-10*dt);
     impactFlash*=Math.exp(-12*dt);
     $('hud').style.setProperty('--impact-flash',impactFlash.toFixed(3));
+    const stuntHud=$('stuntScoreHud'),stuntAward=$('stuntScoreAward'),stuntLabel=$('stuntScoreLabel'),stuntTotal=$('stuntScoreTotal');
+    if(stuntHud&&sim.stuntScore){stuntHud.classList.toggle('visible',sim.stuntScore.popupTimer>0);if(sim.stuntScore.popupTimer>0){stuntAward.textContent='+'+sim.stuntScore.lastAward.toLocaleString();stuntLabel.textContent=sim.stuntScore.lastLabel;}stuntTotal.textContent='STUNT SCORE · '+sim.stuntScore.totalScore.toLocaleString();}
     if(sim.landingImpact>0){impactShake=Math.max(impactShake,.18+Math.min(.28,sim.landingImpact*.018));cameraControllers[raceCameraMode]?.triggerImpact(Math.min(.7,.22+sim.landingImpact*.025));playImpact(sim.landingImpact);}
     car.position.set(sim.x,.08+sim.height,sim.z);
     car.rotation.set(sim.bodyPitch,sim.yaw,sim.bodyRoll);

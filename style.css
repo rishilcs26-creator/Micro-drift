@@ -521,3 +521,9 @@
 .selected-map-stats b{font:700 clamp(12px,1.4vw,17px) var(--mono);letter-spacing:.02em;color:#f2c875;font-variant-numeric:tabular-nums}
 .selected-map-stats small{font:8px var(--mono);letter-spacing:.1em;color:#c9bdab}
 @media(max-width:560px){.selected-map-stats{gap:5px}.selected-map-stats>div{padding:7px 6px}.selected-map-stats small{font-size:7px}}
+
+/* Build 2.51: earned stunt score feedback. */
+.stunt-score-hud{position:absolute;z-index:18;top:clamp(76px,12vh,112px);left:50%;transform:translate(-50%,-8px);display:grid;gap:3px;min-width:150px;padding:8px 13px;text-align:center;border:1px solid #f3c66b88;border-radius:7px;background:linear-gradient(135deg,#111a20eF,#07090deF);box-shadow:0 5px 24px #0008;color:#f8d58c;opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s ease}
+.stunt-score-hud.visible{opacity:1;transform:translate(-50%,0)}
+.stunt-score-hud b{font:800 20px/1 var(--mono);letter-spacing:.06em}.stunt-score-hud small{font:700 9px var(--mono);letter-spacing:.1em;color:#f5e7c8}.stunt-score-hud span{font:8px var(--mono);letter-spacing:.1em;color:#a8b6c0}
+@media(max-width:560px){.stunt-score-hud{top:82px;min-width:128px;padding:7px 10px}.stunt-score-hud b{font-size:17px}}
