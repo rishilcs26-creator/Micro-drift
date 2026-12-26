@@ -1019,6 +1019,8 @@ export class DrivingAudioEngine {
     this.engGain = null;
     this.screechGain = null;
     this.screechFilter = null;
+    this.roadNoiseGain = null;
+    this.roadNoiseFilter = null;
     this.turboGain = null;
     this.turboOsc = null;
     this._lastGear = 1;
@@ -1104,6 +1106,22 @@ export class DrivingAudioEngine {
     this.screechFilter.connect(this.screechGain);
     this.screechGain.connect(ctx.destination);
     noiseSrc.start();
+
+    // Continuous tyre/road texture: filtered rolling noise changes with
+    // vehicle speed and the physical surface under the car.
+    const roadNoise = ctx.createBufferSource();
+    roadNoise.buffer = buf;
+    roadNoise.loop = true;
+    this.roadNoiseFilter = ctx.createBiquadFilter();
+    this.roadNoiseFilter.type = 'lowpass';
+    this.roadNoiseFilter.frequency.value = 380;
+    this.roadNoiseFilter.Q.value = .7;
+    this.roadNoiseGain = ctx.createGain();
+    this.roadNoiseGain.gain.value = .0001;
+    roadNoise.connect(this.roadNoiseFilter);
+    this.roadNoiseFilter.connect(this.roadNoiseGain);
+    this.roadNoiseGain.connect(ctx.destination);
+    roadNoise.start();
   }
 
   playImpact(intensity = 1.0) {
@@ -1211,6 +1229,12 @@ export class DrivingAudioEngine {
     const surfacePitch = sim.surface === 'sandpaper' ? 1750 : (sim.surface === 'paper' ? 1200 : 1450);
     this.screechFilter.frequency.setTargetAtTime(surfacePitch + Math.abs(sim.slipAngle) * 320, t, 0.05);
     this.screechGain.gain.setTargetAtTime(muted ? 0.0001 : slipVol, t, 0.05);
+
+    const speedNorm = clamp((sim.speed || 0) / 25.5, 0, 1);
+    const surfaceRumble = ({asphalt:.72,rubber:.38,wood:.58,cardboard:.82,paper:.92,metal:.48,sandpaper:1,cloth:.68})[sim.surface] ?? .7;
+    this.roadNoiseFilter.frequency.setTargetAtTime(240 + speedNorm * 1750 + surfaceRumble * 420, t, .08);
+    const rollingVolume = speedNorm > .025 ? .004 + speedNorm * (.018 + surfaceRumble * .016) : .0001;
+    this.roadNoiseGain.gain.setTargetAtTime(muted ? .0001 : rollingVolume, t, .12);
   }
 }
 

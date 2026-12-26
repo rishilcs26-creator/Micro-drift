@@ -658,3 +658,13 @@ test('engine snapshot exposes four dynamic tyre loads while retaining player ste
  assert.ok(e.suspension[0].dynamicLoad+e.suspension[1].dynamicLoad>e.suspension[2].dynamicLoad+e.suspension[3].dynamicLoad||Math.abs(s.bodyRoll)>0);
  assert.ok(s.yaw!==-Math.PI/2);
 });
+
+
+test('driving audio adds speed- and surface-responsive rolling road texture',async()=>{
+ const audio=await readFile(new URL('../src/macroDriftDrivingSystem.js',import.meta.url),'utf8');
+ assert.match(audio,/this\.roadNoiseGain = ctx\.createGain\(\)/);
+ assert.match(audio,/roadNoise\.connect\(this\.roadNoiseFilter\)/);
+ assert.match(audio,/const speedNorm = clamp\(\(sim\.speed \|\| 0\) \/ 25\.5/);
+ assert.match(audio,/surfaceRumble = \(\{asphalt:/);
+ assert.match(audio,/this\.roadNoiseGain\.gain\.setTargetAtTime\(muted \? \.0001 : rollingVolume/);
+});
