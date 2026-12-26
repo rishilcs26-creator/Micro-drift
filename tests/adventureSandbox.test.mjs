@@ -1,23 +1,23 @@
 test('both game entry points load the expanded-world physics-bounds repair bundle',async()=>{
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  const classic=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
- assert.ok(html.includes('src/main.js?v=joystick-direct-engine-6'));
- assert.ok(classic.includes('src/main.js?v=joystick-direct-engine-6'));
+ assert.ok(html.includes('src/main.js?v=live-loop-unblock-1'));
+ assert.ok(classic.includes('src/main.js?v=live-loop-unblock-1'));
 });
 test('main entry points invalidate the cached joystick capture implementation',async()=>{
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  const classic=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
- assert.ok(html.includes('src/main.js?v=joystick-direct-engine-6'));
- assert.ok(classic.includes('src/main.js?v=joystick-direct-engine-6'));
+ assert.ok(html.includes('src/main.js?v=live-loop-unblock-1'));
+ assert.ok(classic.includes('src/main.js?v=live-loop-unblock-1'));
 });
 test('joystick assets use a fresh cache key and iOS touch fallback is wired',async()=>{
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  const classic=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.ok(html.includes('style.css?v=joystick-direct-engine-6'));
- assert.ok(html.includes('src/main.js?v=joystick-direct-engine-6'));
+ assert.ok(html.includes('src/main.js?v=live-loop-unblock-1'));
  assert.ok(classic.includes('style.css?v=joystick-direct-engine-6'));
- assert.ok(classic.includes('src/main.js?v=joystick-direct-engine-6'));
+ assert.ok(classic.includes('src/main.js?v=live-loop-unblock-1'));
  assert.ok(main.includes("addEventListener('touchstart'"));
  assert.ok(main.includes("addEventListener('touchmove'"));
  assert.ok(main.includes("addEventListener('touchend'"));
@@ -102,4 +102,12 @@ test('live engine step consumes the active joystick sample directly and recovers
  assert.match(main,/state\.brake=0/);
  assert.match(main,/state\.manualGear<=0\)\{state\.manualGear=1;state\.autoSequential=true;\}/);
  assert.match(main,/inFallbackPad=x>=0&&x<=Math\.max\(176,r\.right\+24\)/);
+});
+
+
+test('normal gameplay never launches the expensive full-map QA simulation on startup',async()=>{
+ const simBot=await readFile(new URL('../src/simBot.js',import.meta.url),'utf8');
+ assert.match(simBot,/if\(q==='1'\|\|q==='loop'\)\{requestAnimationFrame\(/);
+ assert.doesNotMatch(simBot,/requestAnimationFrame\(\(\)=>requestAnimationFrame\(\(\)=>this\.start\(q==='loop'\)\)\)/);
+ assert.match(simBot,/this\.active=false;this\.watchdog\.lastInputAt=performance\.now\(\)/);
 });
