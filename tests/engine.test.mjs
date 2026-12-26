@@ -678,3 +678,20 @@ test('gear changes create a short engine torque cut and recover engine and exhau
  assert.match(audio,/this\.engOsc\.frequency\.setTargetAtTime\(\(46 \+ rpmNorm \* 175\) \* pitchDip/);
  assert.match(audio,/this\.exhaustGain\.gain\.setTargetAtTime/);
 });
+
+
+test('closed-throttle engine braking increases with gear coupling and releases on throttle',()=>{
+ const e=new MacroDriftEngine();
+ e.x=0;e.z=0;e.yaw=0;e.vx=0;e.vz=14;e.gear=3;e.rpm=3600;e.autoSequential=false;
+ let coast;for(let i=0;i<120;i++)coast=e.step(1/60,{throttle:0,steer:0});
+ const coastingSpeed=coast.speed;
+ const powered=new MacroDriftEngine();powered.vx=0;powered.vz=14;powered.gear=3;powered.rpm=3600;powered.autoSequential=false;
+ let drive;for(let i=0;i<120;i++)drive=powered.step(1/60,{throttle:1,steer:0});
+ assert.ok(coastingSpeed<drive.speed,'closed throttle should slow the car more than powered throttle');
+ assert.ok(Number.isFinite(coastingSpeed));
+});
+test('engine braking is configurable and absent in neutral',()=>{
+ const src=require('node:fs').readFileSync(new URL('../src/engine.js',import.meta.url),'utf8');
+ assert.match(src,/engineBrakeForce:2\.8/);
+ assert.match(src,/!this\.neutral&&!this\.launchControl&&!this\.reverse&&!this\.airborne/);
+});

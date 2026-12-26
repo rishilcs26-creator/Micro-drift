@@ -19,7 +19,7 @@ export const ENGINE_CONFIG=Object.freeze({
   finalDrive:7.2, drivetrainEfficiency:.82,
   gearRatios:Object.freeze([3.1,2.05,1.48,1.12,.88]),
   idleRpm:1050, redlineRpm:6800, upshiftRpm:6250, downshiftRpm:2250,
-  peakTorque:.24, rollingResistance:.32, aeroDrag:.008,
+  peakTorque:.24, rollingResistance:.32, aeroDrag:.008, engineBrakeForce:2.8,
   brakeForce:28, maxLateralGrip:1.42, driftGrip:.7,
   boostTorqueMultiplier:2.15, boostDurationDrain:28,
   tractionControlSlipThreshold:.52, tractionControlStrength:.18,
@@ -165,12 +165,19 @@ export class MacroDriftEngine {
     const slipForTraction=Math.max(0,Math.abs(this.slipAngle)-c.tractionControlSlipThreshold);
     this.tractionControlCut=this.tractionControl&&!this.drifting?clamp(slipForTraction*.22*c.tractionControlStrength,0,c.tractionControlStrength):0;
     const driveForce=(this.neutral||this.launchControl?0:wheelForce*this.throttle*driveDirection*(1-this.damage*.1)*(1-this.tractionControlCut)*(this.airborne?.68:1));
+    // Engine-braking: a closed throttle couples the engine's rotational drag
+    // back through the selected gear, slowing the car progressively in gear.
+    const throttleLift=1-clamp(this.throttle,0,1);
+    const engineBrakeForce=(!this.neutral&&!this.launchControl&&!this.reverse&&!this.airborne)
+      ? Math.min(Math.abs(longitudinal)/Math.max(dt,.0001),c.engineBrakeForce*throttleLift*(.72+ratio*.12))
+      : 0;
     const launchAssist=!this.airborne&&!this.neutral&&!this.launchControl&&this.throttle>0&&Math.abs(longitudinal)<2.2?2.2*this.throttle*driveDirection:0;
     const drag=c.aeroDrag*longitudinal*Math.abs(longitudinal);
     const rolling=longitudinal===0?0:Math.sign(longitudinal)*c.rollingResistance;
     const braking=Math.min(Math.abs(longitudinal)/Math.max(dt,.0001),c.brakeForce*this.brake);
     let acceleration=(driveForce+launchAssist-drag-rolling)/c.mass;
     if(this.brake>0)acceleration-=Math.sign(longitudinal)*braking/c.mass;
+    if(engineBrakeForce>0)acceleration-=Math.sign(longitudinal)*engineBrakeForce/c.mass;
     const longitudinalAcceleration=acceleration;
     longitudinal+=acceleration*dt;
     if(this.reverse)longitudinal=Math.max(longitudinal,-4.5);
