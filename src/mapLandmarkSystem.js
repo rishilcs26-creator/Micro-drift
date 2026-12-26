@@ -155,7 +155,7 @@ export function buildDestinationLandmarks({id,scene,addBox,mat}){
   }else if(architecture.form==='shed'){
    box(w+.35,.38,d+.55,architecture.roof,cx,h+.58,cz,0,0,-.12);
    box(w+.5,.18,.28,architecture.trim,cx,h+.82,cz-d/2);
-  }else{
+  }else if(architecture.form==='flat'){
    box(w+.4,.48,d+.45,architecture.roof,cx,h+.48,cz);
    box(w+.55,.18,.28,architecture.trim,cx,h+.78,cz-d/2);
    box(w+.55,.18,.28,architecture.trim,cx,h+.78,cz+d/2);
