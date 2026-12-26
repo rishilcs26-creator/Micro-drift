@@ -5,11 +5,11 @@ const engine=await readFile(new URL('../src/engine.js',import.meta.url),'utf8');
 const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
 const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
 const css=await readFile(new URL('../style.css',import.meta.url),'utf8');
-test('mobile driving uses a 2D left drive/steer stick and drift-only left gestures',()=>{
- assert.match(main,/gesturePointers=new Map/);assert.match(main,/leftDriftGesture/);assert.match(main,/leftJoystick/);assert.match(main,/rightGesture/);
+test('mobile driving uses joystick-only steering and right-side downward-pull drift',()=>{
+ assert.match(main,/gesturePointers=new Map/);assert.match(main,/rightDriftGesture/);assert.match(main,/leftJoystick/);assert.doesNotMatch(main,/rightGesture/);
  assert.ok(main.includes("e.clientX<innerWidth*.5?'left':'right'"));
- assert.ok(main.includes('gestureSteerInput(p.startX,e.clientX)'));
- assert.ok(main.includes('leftDriftGesture={active:true,drift:1}'));
+ assert.ok(main.includes('const pullY=e.clientY-p.startY,drift=THREE.MathUtils.clamp((pullY-10)/44,0,1)'));
+ assert.ok(main.includes('rightDriftGesture={active:drift>.12,drift}'));
  assert.ok(main.includes('leftJoystick={throttle:Math.abs(forwardAxis),brake:0,reverse:forwardAxis<0,steer:steerAxis}'));
  assert.doesNotMatch(main,/lastLeftTap|gestureDriveInput/);
  assert.ok(css.includes('.drive-joystick-crosshair'));
