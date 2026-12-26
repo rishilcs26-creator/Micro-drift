@@ -58,7 +58,7 @@
       <div class="setting-row sensitivity-setting"><div><b>STEERING SENSITIVITY</b><small>Lower values soften steering response.</small><output id="steeringSensitivityValue">58%</output></div><input id="steeringSensitivity" type="range" min="0.35" max="1" step="0.05" value="0.58" aria-label="Steering sensitivity"></div><div class="setting-row"><div><b>DRIVING ASSIST</b><small>Manual throttle, brake and drift. No auto-drive.</small></div><span class="setting-value">PLAYER CONTROL</span></div>
       <div class="setting-row"><div><b>DISPLAY</b><small>Landscape cockpit layout with adaptive controls.</small></div><span class="setting-value">AUTO FIT</span></div>
     </div>
-    <p class="settings-note">Changes apply immediately. Your selected car and tuning are kept when you move between tabs.</p>
+    <section class="drive-diagnostics" aria-labelledby="driveDiagnosticsTitle"><div><b id="driveDiagnosticsTitle">DRIVE SYSTEM DIAGNOSTICS</b><small>Isolated test of forward drive, reverse, steering and drift input. Your live car is never touched.</small></div><div class="drive-diagnostics-actions"><button type="button" id="runDriveDiagnosticsBtn" class="setting-reset">RUN TEST</button><button type="button" id="copyDriveDiagnosticsBtn" class="setting-reset">COPY TEST RESULTS</button></div><output id="driveDiagnosticsResult" aria-live="polite">NOT RUN · READY</output></section><section class="runtime-diagnostics" aria-labelledby="runtimeDiagnosticsTitle"><div class="runtime-diagnostics-head"><div><b id="runtimeDiagnosticsTitle">LIVE GAMEPLAY DIAGNOSTICS</b><small>Capture the actual running session, boost state, input, physics and JavaScript errors.</small></div><span id="runtimeHealth" data-status="idle">WAITING</span></div><pre id="runtimeDiagnosticsReport" aria-live="polite">No live snapshot captured yet. Start a session, reproduce the issue, then refresh this report.</pre><div class="runtime-diagnostics-actions"><button type="button" id="refreshRuntimeDiagnosticsBtn" class="setting-reset">REFRESH SNAPSHOT</button><button type="button" id="copyRuntimeDiagnosticsBtn" class="setting-reset">COPY REPAIR PACKET</button><button type="button" id="exportRuntimeDiagnosticsBtn" class="setting-reset">EXPORT JSON</button></div></section><p class="settings-note">Changes apply immediately. Your selected car and tuning are kept when you move between tabs.</p>
   </section>
 </div><small>LANDSCAPE MODE · TILT STEERING · DRIVER CONTROLLED</small></section>
 <section id="garageStudio" class="garage-studio hidden" aria-label="Apex Garage 3D tuning studio">
@@ -121,5 +121,5 @@
 <section id="finishPanel" class="pause-panel hidden"><p class="eyebrow">DESK CIRCUIT · STAGE 01</p><h2 id="finishTitle">STAGE COMPLETE</h2><p id="finishTime">TIME  00:00.00</p><button id="stageAgainBtn" class="primary">RACE AGAIN <span>↗</span></button></section>
 <div id="error" class="error hidden"></div>
 </main>
-<script type="module" src="./src/main.js?v=launch-controls-3"></script>
+<script type="module" src="./src/main.js?v=boost-diagnostics-4"></script>
 </body></html>

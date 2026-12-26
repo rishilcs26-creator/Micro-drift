@@ -39,3 +39,6 @@ test('scene resource cleanup safely ignores non-disposable material values', () 
 
 
 test('optional modification label is guarded so missing garage markup cannot abort gameplay startup',()=>{assert.match(main,/const node=\$\(label\);if\(node\)node\.textContent=value/);});
+
+
+test('settings menu tolerates pages without the optional modification vehicle label',()=>{assert.match(main,/const modsVehicleLabel=\$\('modsVehicleLabel'\);if\(modsVehicleLabel\)modsVehicleLabel\.textContent/);});

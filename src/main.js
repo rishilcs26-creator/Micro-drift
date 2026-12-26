@@ -39,7 +39,7 @@ const state = { started:false, steer:0, throttle:0, drift:false, handbrake:false
 let runtimeFrameCount=0,runtimePhysicsStepCount=0,lastInputEvent='NONE',lastInputAt=0,lastFrameAt=0,lastPhysicsStepAt=0,lastRuntimeError=null;
 addEventListener('error',event=>{lastRuntimeError=String(event.message||event.error?.message||'window error');});
 addEventListener('unhandledrejection',event=>{lastRuntimeError=String(event.reason?.message||event.reason||'unhandled rejection');});
-window.__macroDriftRuntime={snapshot:()=>({started:state.started,paused:!!state.paused,frames:runtimeFrameCount,physicsSteps:runtimePhysicsStepCount,lastFrameAt,lastPhysicsStepAt,lastRuntimeError,stick:{...state.driveStickInput},throttle:state.throttle,brake:state.brake,reverse:state.reverse,steer:state.steer,speed:state.speed,speedKmh:state.speed*3.6,engine:{x:engine.x,z:engine.z},car:car?{x:car.position.x,z:car.position.z}:null,lastInputEvent,lastInputAt})};
+window.__macroDriftRuntime={snapshot:()=>({started:state.started,paused:!!state.paused,frames:runtimeFrameCount,physicsSteps:runtimePhysicsStepCount,lastFrameAt,lastPhysicsStepAt,lastRuntimeError,stick:{...state.driveStickInput},throttle:state.throttle,brake:state.brake,reverse:state.reverse,steer:state.steer,handbrake:state.handbrake,boostRequested:state.boostRequested,boostActive:state.boostActive,boostCharge:state.charge,speed:state.speed,speedKmh:state.speed*3.6,engine:{x:engine.x,z:engine.z},car:car?{x:car.position.x,z:car.position.z}:null,lastInputEvent,lastInputAt})};
 let scene, camera, renderer, car, garageDisplayRig=null, garageTurntable=null, wheels=[], windupKey, clock, latestSim=null, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode=playerPreferences.steeringMode, steeringPointer=null, steeringSensitivity=playerPreferences.steeringSensitivity;
 let selectedVehicleId=playerPreferences.vehicle;
 let stuntRamp=null;
@@ -1373,7 +1373,7 @@ function showMenuTab(tab){
   $('garageStudio').classList.add('hidden');$('menu').classList.remove('hidden');
   document.querySelectorAll('[data-menu-tab]').forEach(button=>{const active=button.dataset.menuTab===tab;button.classList.toggle('active',active);button.setAttribute('aria-selected',String(active));});
   document.querySelectorAll('[data-menu-view]').forEach(view=>view.classList.toggle('active',view.dataset.menuView===tab));
-  $('modsVehicleLabel').textContent=VEHICLES[selectedVehicleId].name;
+  const modsVehicleLabel=$('modsVehicleLabel');if(modsVehicleLabel)modsVehicleLabel.textContent=VEHICLES[selectedVehicleId].name;
   syncGarageDisplay();
   if(!$('garageStudio').classList.contains('hidden'))syncGarageStats();
 }
@@ -1652,8 +1652,10 @@ function bind(){
       output.dataset.status=passed===4?'pass':'fail';
     }catch(error){output.textContent='TEST ERROR · '+(error?.message||'Unknown error');output.dataset.status='fail';}
   });
-  const runtimeReport=()=>{const snap=window.__macroDriftRuntime?.snapshot?.();if(!snap)throw new Error('Runtime snapshot API unavailable');const now=performance.now();return {capturedAt:new Date().toISOString(),session:{started:snap.started,paused:snap.paused,frames:snap.frames,physicsSteps:snap.physicsSteps,frameAgeMs:snap.lastFrameAt?Math.round(now-snap.lastFrameAt):null,physicsAgeMs:snap.lastPhysicsStepAt?Math.round(now-snap.lastPhysicsStepAt):null},input:{lastEvent:snap.lastInputEvent,lastInputAgeMs:snap.lastInputAt?Math.round(now-snap.lastInputAt):null,stick:snap.stick,throttle:snap.throttle,brake:snap.brake,reverse:snap.reverse,steer:snap.steer},vehicle:{speed:snap.speed,speedKmh:snap.speedKmh,engine:snap.engine,renderedCar:snap.car},error:snap.lastRuntimeError};};
+  const runtimeReport=()=>{const snap=window.__macroDriftRuntime?.snapshot?.();if(!snap)throw new Error('Runtime snapshot API unavailable');const now=performance.now();return {capturedAt:new Date().toISOString(),session:{started:snap.started,paused:snap.paused,frames:snap.frames,physicsSteps:snap.physicsSteps,frameAgeMs:snap.lastFrameAt?Math.round(now-snap.lastFrameAt):null,physicsAgeMs:snap.lastPhysicsStepAt?Math.round(now-snap.lastPhysicsStepAt):null},input:{lastEvent:snap.lastInputEvent,lastInputAgeMs:snap.lastInputAt?Math.round(now-snap.lastInputAt):null,stick:snap.stick,throttle:snap.throttle,brake:snap.brake,reverse:snap.reverse,steer:snap.steer,handbrake:snap.handbrake,boostRequested:snap.boostRequested},vehicle:{speed:snap.speed,speedKmh:snap.speedKmh,boostCharge:snap.boostCharge,boostActive:snap.boostActive,engine:snap.engine,renderedCar:snap.car},error:snap.lastRuntimeError};};
   const renderRuntimeReport=()=>{const report=runtimeReport();const output=$('runtimeDiagnosticsReport');const health=$('runtimeHealth');if(output)output.textContent=JSON.stringify(report,null,2);if(health){const active=report.session.started&&report.session.physicsAgeMs!==null&&report.session.physicsAgeMs<1000;const failed=!!report.error||(report.session.started&&!active);health.textContent=report.error?'ERROR':failed?'CHECK LOOP':active?'LIVE':'IDLE';health.dataset.status=report.error?'fail':failed?'warn':active?'pass':'idle';}return report;};
+
+  $('copyDriveDiagnosticsBtn')?.addEventListener('click',async()=>{try{const test=$('driveDiagnosticsResult')?.textContent||'NO DRIVE TEST RUN YET';const packet='MACRO DRIFT DRIVE TEST RESULTS\\n'+test+'\\n\\nLIVE SESSION\\n'+JSON.stringify(runtimeReport(),null,2);if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(packet);else{const field=document.createElement('textarea');field.value=packet;field.style.position='fixed';field.style.opacity='0';document.body.append(field);field.select();const copied=document.execCommand('copy');field.remove();if(!copied)throw new Error('Clipboard permission unavailable');}$('runtimeHealth').textContent='TEST RESULTS COPIED';}catch(error){showToast('COPY FAILED · '+(error?.message||'CLIPBOARD BLOCKED'));}});
   $('refreshRuntimeDiagnosticsBtn')?.addEventListener('click',()=>{try{renderRuntimeReport();}catch(error){$('runtimeDiagnosticsReport').textContent='SNAPSHOT ERROR · '+(error?.message||String(error));}});
   $('copyRuntimeDiagnosticsBtn')?.addEventListener('click',async()=>{try{const report=renderRuntimeReport();const packet='MACRO DRIFT LIVE REPAIR PACKET\\n'+JSON.stringify(report,null,2);if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(packet);}else{const field=document.createElement('textarea');field.value=packet;field.style.position='fixed';field.style.opacity='0';document.body.append(field);field.select();const copied=document.execCommand('copy');field.remove();if(!copied)throw new Error('Clipboard permission unavailable');}$('runtimeHealth').textContent='COPIED';}catch(error){$('runtimeHealth').textContent='COPY BLOCKED';$('runtimeDiagnosticsReport').textContent+='\\n\\nCOPY ERROR · '+(error?.message||String(error));}});
   $('exportRuntimeDiagnosticsBtn')?.addEventListener('click',()=>{try{const report=renderRuntimeReport();const blob=new Blob([JSON.stringify(report,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='macro-drift-runtime-repair-packet.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(error){$('runtimeDiagnosticsReport').textContent='EXPORT ERROR · '+(error?.message||String(error));}});
@@ -1811,7 +1813,7 @@ function bind(){
     addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true);addEventListener('blur',()=>up());document.addEventListener('visibilitychange',()=>{if(document.hidden)up();});heldPointerReleases.push(()=>up());
   };
   hold('handbrakeBtn','handbrake',true,false);
-  $('boostBtn').addEventListener('click',()=>{if(!touchHeld.boostRequested&&state.charge<5){showToast('DRIFT WITH HANDBRAKE TO CHARGE BOOST');return;}touchHeld.boostRequested=!touchHeld.boostRequested;syncInputs();$('boostBtn').classList.toggle('engaged',touchHeld.boostRequested);updateHud();showToast(touchHeld.boostRequested?'BOOST ARMED':'BOOST OFF');});
+  $('boostBtn').addEventListener('click',()=>{touchHeld.boostRequested=!touchHeld.boostRequested;syncInputs();$('boostBtn').classList.toggle('engaged',touchHeld.boostRequested);updateHud();showToast(touchHeld.boostRequested?(state.charge>=5?'BOOST ARMED':'BOOST ARMED · CHARGING WHILE DRIVING'):'BOOST OFF');});
   $('gearModeBtn').addEventListener('click',()=>{state.autoSequential=!state.autoSequential;if(state.autoSequential){state.manualGear=1;state.neutral=false;state.reverse=false;}else{state.manualGear=Math.max(1,engine.gear||1);}syncGearMode();syncInputs();showToast(state.autoSequential?'AUTO-SEQUENTIAL ON':'MANUAL · E/Q OR GEAR FLICKS');});
   const reverseButton=$('reverseBtn');
   reverseButton?.addEventListener('click',()=>{const reverse=state.manualGear!==-1;state.autoSequential=false;state.manualGear=reverse?-1:1;state.neutral=false;engine.gear=1;syncGearMode();syncInputs();reverseButton.classList.toggle('engaged',reverse);reverseButton.setAttribute('aria-pressed',String(reverse));showToast(reverse?'REVERSE SELECTED · HOLD DRIVE TO BACK UP':'FORWARD SELECTED');});
@@ -1948,8 +1950,9 @@ function frame(){
     runtimePhysicsStepCount++;lastPhysicsStepAt=performance.now();
     latestSim=sim;
     // The engine model is the single source of truth for every vehicle variable.
+    const boostJustDepleted=state.boostActive&&sim.boostCharge<=0;
     state.speed=sim.speed;state.charge=sim.boostCharge;state.boostActive=sim.boostActive;
-    if(state.boostRequested&&state.charge<=0){state.boostRequested=false;frameClearBoostRequest();}
+    if(boostJustDepleted){state.boostRequested=false;frameClearBoostRequest();}
     state.yaw=sim.yaw;
     state.rpm=sim.rpm;
     state.gear=sim.gear;
@@ -1957,7 +1960,7 @@ function frame(){
     state.drift=sim.drifting;
     state.boostActive=sim.boostActive;
     updateExhaustEffects(dt,sim);
-    if(sim.boostCharge<=0&&!sim.boostActive){state.boostRequested=false;$('boostBtn')?.classList.remove('engaged');}
+    $('boostBtn')?.classList.toggle('engaged',state.boostRequested);
     state.collisionCount=sim.collisionCount;
     state.impactSpeed=sim.impactSpeed;
     updateDriftSmoke(dt,sim);

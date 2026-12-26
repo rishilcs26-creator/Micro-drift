@@ -16,7 +16,7 @@ export const ENGINE_CONFIG=Object.freeze({
   idleRpm:1050, redlineRpm:6800, upshiftRpm:6250, downshiftRpm:2250,
   peakTorque:.155, rollingResistance:.42, aeroDrag:.018,
   brakeForce:28, maxLateralGrip:1.42, driftGrip:.7,
-  boostTorqueMultiplier:1.65, boostDurationDrain:28,
+  boostTorqueMultiplier:2.15, boostDurationDrain:28,
   tractionControlSlipThreshold:.52, tractionControlStrength:.18,
   boostChargeRate:19, maxSpeed:18.5
 });
@@ -252,7 +252,8 @@ export class MacroDriftEngine {
     this.slipAngle=Math.atan2(lateral,Math.max(.05,Math.abs(longitudinal)));
     this.wheelRpm=this.speed/c.wheelRadius*60/(2*Math.PI);
     this.engineLoad=this.throttle*(this.rpm/c.redlineRpm);
-    if((this.drifting||this.handbrake)&&Math.abs(this.steer)>.12&&this.speed>2)this.boostCharge=clamp(this.boostCharge+c.boostChargeRate*dt,0,100);
+    if(this.throttle>.12&&this.speed>2)this.boostCharge=clamp(this.boostCharge+c.boostChargeRate*.18*dt,0,100);
+    if((this.drifting||this.handbrake)&&Math.abs(this.steer)>.12&&this.speed>1.5)this.boostCharge=clamp(this.boostCharge+c.boostChargeRate*dt,0,100);
     if(this.boostActive){this.boostCharge=clamp(this.boostCharge-c.boostDurationDrain*dt,0,100);if(this.boostCharge<=0)this.boostActive=false;}
     this.distance+=this.speed*dt;
     // 2B: four independent spring-damper units respond to pitch and lateral load transfer.

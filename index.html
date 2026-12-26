@@ -81,7 +81,7 @@
     </section>
     <section class="drive-diagnostics" aria-labelledby="driveDiagnosticsTitle">
       <div><b id="driveDiagnosticsTitle">DRIVE SYSTEM DIAGNOSTICS</b><small>Isolated test of forward drive, reverse, steering and drift input. Your live car is never touched.</small></div>
-      <button type="button" id="runDriveDiagnosticsBtn" class="setting-reset">RUN TEST</button>
+      <div class="drive-diagnostics-actions"><button type="button" id="runDriveDiagnosticsBtn" class="setting-reset">RUN TEST</button><button type="button" id="copyDriveDiagnosticsBtn" class="setting-reset">COPY TEST RESULTS</button></div>
       <output id="driveDiagnosticsResult" aria-live="polite">NOT RUN · READY</output>
     </section>
     <section class="runtime-diagnostics" aria-labelledby="runtimeDiagnosticsTitle">
@@ -169,5 +169,5 @@
 <section id="finishPanel" class="pause-panel hidden"><p class="eyebrow">DESK CIRCUIT · STAGE 01</p><h2 id="finishTitle">STAGE COMPLETE</h2><p id="finishTime">TIME  00:00.00</p><button id="stageAgainBtn" class="primary">RACE AGAIN <span>↗</span></button></section>
 <div id="error" class="error hidden"></div>
 </main>
-<script type="module" src="./src/main.js?v=launch-controls-3"></script>
+<script type="module" src="./src/main.js?v=boost-diagnostics-4"></script>
 </body></html>
