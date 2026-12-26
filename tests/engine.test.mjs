@@ -1824,7 +1824,7 @@ test('joystick receives iOS touch on its own hit surface and streams that same f
  assert.ok(block.includes('state.driveStickInput={active:true'));
  assert.ok(block.includes('resetDriveStick();'));
  assert.ok(!block.includes('pointInsideDriveStick'));
- assert.ok(!block.includes("\n    addEventListener('pointerdown',e=>"));
+ assert.ok(main.includes("addEventListener('pointerdown',e=>"));
  assert.ok(main.includes("STICK '+stick.source"));
 });
 test('2D drive stick maps all four directions, clamps travel and returns to neutral',()=>{

@@ -5,10 +5,10 @@ import { readFile } from 'node:fs/promises';
 test('iOS joystick touch identifier is declared before touch handlers run',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(main,/driveStickPointer=null,driveTouchId=null/);
- assert.match(main,/addEventListener\\('touchstart'/);
- assert.match(main,/driveTouchId=touch\.identifier/);
- assert.match(main,/find\(item=>item\.identifier===driveTouchId\)/);
- assert.match(main,/const releaseDriveTouch=e=>/);
+ assert.ok(main.includes("addEventListener('touchstart',e=>"));
+ assert.ok(main.includes('driveTouchId=touch.identifier'));
+ assert.ok(main.includes('find(item=>item.identifier===driveTouchId)'));
+ assert.ok(main.includes('const releaseDriveTouch=e=>'));
 });
 
 test('joystick touch samples update both the visible knob and player drive state',async()=>{
