@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 test('iOS joystick touch identifier is declared before touch handlers run',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(main,/driveStickPointer=null,driveTouchId=null/);
- assert.match(main,/addEventListener\\('touchstart'/);
+ assert.match(main,/addEventListener\('touchstart'/);
  assert.match(main,/driveTouchId=touch\.identifier/);
  assert.match(main,/find\(item=>item\.identifier===driveTouchId\)/);
  assert.match(main,/const releaseDriveTouch=e=>/);
@@ -33,6 +33,7 @@ test('global touch and pointer capture route joystick input through the actual h
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(main,/const rect=driveStick\.getBoundingClientRect\(\),path=e\.composedPath\?\.\(\)\|\|\[\]/);
  assert.match(main,/driveStick\.contains\(e\.target\)/);
+ assert.match(main,/addEventListener\('pointerdown',[\s\S]*?e\.pointerType!=='touch'/);
  assert.match(main,/touch\.clientX>=rect\.left&&touch\.clientX<=rect\.right/);
  assert.match(main,/window\.__macroDriftRuntime=\{snapshot:/);
  assert.match(main,/runtimePhysicsStepCount\+\+/);
