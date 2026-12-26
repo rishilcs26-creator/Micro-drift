@@ -26,7 +26,9 @@ const playerPreferences=loadPlayerPreferences();
 const WORLD_PHYSICS_BOUNDS=Object.freeze({minX:-560,maxX:560,minZ:-560,maxZ:560});
 const capturePointer=(element,pointerId)=>{try{if(element?.isConnected&&element.setPointerCapture)element.setPointerCapture(pointerId);return true;}catch{return false;}};
 const canvas = $('world');
-const state = { started:false, steer:0, throttle:0, drift:false, handbrake:false, boostRequested:false, boostActive:false, brake:false, reverse:false, neutral:false, autoSequential:true, manualGear:1, launchControl:false, clutchKick:false, speed:0, yaw:0, rpm:1050, gear:1, charge:0, collisionCount:0, impactSpeed:0, sound:playerPreferences.sound, lap:1, checkpoint:0, raceTime:0, finished:false };
+const state = { started:false, steer:0, throttle:0, drift:false, handbrake:false, boostRequested:false, boostActive:false, brake:false, reverse:false, neutral:false, autoSequential:true, manualGear:1, launchControl:false, clutchKick:false, speed:0, yaw:0, rpm:1050, gear:1, charge:0, collisionCount:0, impactSpeed:0, sound:playerPreferences.sound, lap:1, checkpoint:0, raceTime:0, finished:false, driveStickInput:{active:false,source:'—',x:0,y:0,throttle:0,reverse:false,steer:0} };
+let runtimeFrameCount=0,runtimePhysicsStepCount=0,lastInputEvent='NONE',lastInputAt=0;
+window.__macroDriftRuntime={snapshot:()=>({started:state.started,paused:!!state.paused,frames:runtimeFrameCount,physicsSteps:runtimePhysicsStepCount,stick:{...state.driveStickInput},throttle:state.throttle,brake:state.brake,reverse:state.reverse,steer:state.steer,speed:state.speed,speedKmh:state.speed*3.6,engine:{x:engine.x,z:engine.z},car:car?{x:car.position.x,z:car.position.z}:null,lastInputEvent,lastInputAt})};
 let scene, camera, renderer, car, garageDisplayRig=null, garageTurntable=null, wheels=[], windupKey, clock, chaseDirector, cockpitDirector, cinematicDirector, actionDirector, latestSim=null, cameraOccluders=[], cameraLookSide=0, cameraLookBack=false, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode=playerPreferences.steeringMode, steeringPointer=null, steeringSensitivity=playerPreferences.steeringSensitivity;
 let selectedVehicleId=playerPreferences.vehicle;
 let stuntRamp=null;
@@ -1640,10 +1642,11 @@ function bind(){
       driveKnob.style.transform=`translate3d(calc(-50% + ${input.x}px), calc(-50% + ${input.y}px), 0)`;
       leftJoystick={throttle:input.throttle,brake:input.brake,reverse:input.reverse,steer:input.steer};
       state.driveStickInput={active:true,source:typeof driveStickPointer==='string'?'TOUCH':'POINTER',x:input.x,y:input.y,throttle:input.throttle,reverse:input.reverse,steer:input.steer};
+      lastInputEvent=state.driveStickInput.source+'_MOVE';lastInputAt=performance.now();
       driveStick.classList.toggle('engaged-fwd',input.throttle>0&&!input.reverse);driveStick.classList.toggle('engaged-rev',input.reverse);driveStick.classList.toggle('engaged-steer',Math.abs(input.steer)>.08);syncInputs();updateHud();
     };
     const resetDriveStick=()=>{
-      driveStickPointer=null;driveTouchId=null;driveStick.classList.remove('engaged');leftJoystick={throttle:0,brake:0,reverse:false,steer:0};
+      driveStickPointer=null;driveTouchId=null;lastInputEvent='RELEASE';lastInputAt=performance.now();driveStick.classList.remove('engaged');leftJoystick={throttle:0,brake:0,reverse:false,steer:0};
       state.driveStickInput={active:false,source:'—',x:0,y:0,throttle:0,reverse:false,steer:0};
       driveKnob.style.transform='translate(-50%, -50%)';driveStick.classList.remove('engaged-fwd','engaged-rev','engaged-steer');syncInputs();updateHud();
     };
@@ -1654,6 +1657,13 @@ function bind(){
     // Mouse/pen uses Pointer Events directly on the visible pad. Touch is handled
     // separately because iOS Safari can cancel pointer capture when the page has
     // competing window-level touch handlers.
+    addEventListener('pointerdown',e=>{
+      if(e.pointerType!=='touch')return;
+      const rect=driveStick.getBoundingClientRect();
+      const hit=driveStick.contains(e.target)||(e.clientX>=rect.left&&e.clientX<=rect.right&&e.clientY>=rect.top&&e.clientY<=rect.bottom);
+      if(!hit||!beginDriveStick(e.clientX,e.clientY,e.pointerId))return;
+      e.preventDefault();try{driveStick.setPointerCapture(e.pointerId);}catch{}
+    },{capture:true,passive:false});
     driveStick.addEventListener('pointerdown',e=>{
       if(e.pointerType==='touch'||!beginDriveStick(e.clientX,e.clientY,e.pointerId))return;
       e.preventDefault();try{driveStick.setPointerCapture(e.pointerId);}catch{}
@@ -1667,10 +1677,13 @@ function bind(){
     driveStick.addEventListener('lostpointercapture',releaseDrivePointer);
     // iPhone/iPad: begin only when the actual joystick receives the touch;
     // keep the touch identifier until that same finger is released.
-    driveStick.addEventListener('touchstart',e=>{
+    addEventListener('touchstart',e=>{
       if(driveTouchId!==null||driveStickPointer!==null||!state.started||state.paused||$('hud').classList.contains('hidden'))return;
       const touch=e.changedTouches[0];if(!touch)return;
-      driveTouchId=touch.identifier;driveStickPointer='touch:'+touch.identifier;
+      const rect=driveStick.getBoundingClientRect(),path=e.composedPath?.()||[];
+      const hit=path.includes(driveStick)||driveStick.contains(e.target)||(touch.clientX>=rect.left&&touch.clientX<=rect.right&&touch.clientY>=rect.top&&touch.clientY<=rect.bottom);
+      if(!hit)return;
+      driveTouchId=touch.identifier;driveStickPointer='touch:'+touch.identifier;lastInputEvent='TOUCH_START';lastInputAt=performance.now();
       driveStick.classList.add('engaged');updateDriveStick(touch.clientX,touch.clientY);e.preventDefault();
     },{capture:true,passive:false});
     addEventListener('touchmove',e=>{
@@ -1777,6 +1790,7 @@ function drawTrackMap(){
 function surfaceAt(x,z){const map=MAPS[activeMapId];const zone=map.specialZones?.find(item=>Math.hypot(x-item.x,z-item.z)<=item.radius);return zone?.surface||(isOnTrack(x,z,map)?'asphalt':map.offroad||'paper');}
 function frame(){
   requestAnimationFrame(frame);
+  runtimeFrameCount++;
   const dt=Math.min(clock.getDelta(),.05);
   if(state.started){
     // Countdown is presentation only: never gate the player physics/input loop.
@@ -1828,6 +1842,7 @@ function frame(){
       surface:surfaceAt(engine.x,engine.z)
     },{...WORLD_PHYSICS_BOUNDS,colliders:TRACK_COLLIDERS});
 
+    runtimePhysicsStepCount++;
     latestSim=sim;
     // The engine model is the single source of truth for every vehicle variable.
     state.speed=sim.speed;
