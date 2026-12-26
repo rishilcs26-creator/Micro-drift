@@ -587,7 +587,7 @@ test('living QA validates explicit restart state without taking control',async()
 
 test('downward left joystick selects reverse through the shared input model',async()=>{
  const [main,controls]=await Promise.all([readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../src/inputControls.js',import.meta.url),'utf8')]);
- assert.match(main,/leftJoystick=\{throttle:Math\.abs\(forwardAxis\),brake:0,reverse:forwardAxis<0,steer:steerAxis\}/);
+ assert.match(main,/leftJoystick=\{throttle:input\.throttle,brake:input\.brake,reverse:input\.reverse,steer:input\.steer\}/);
  assert.match(main,/state\.reverse=controls\.reverse/);
  assert.match(controls,/reverseByStick=Boolean\(leftJoystick\.reverse\)/);
  const {gestureDriveInput,gestureSteerInput,composeGestureControls}=await import('../src/inputControls.js');
@@ -1495,7 +1495,7 @@ test('joystick downward travel supplies reverse throttle through the complete in
 test('dual-thumb controls include simultaneous left-stick driving and steering',async()=>{
  const [main,html,bot]=await Promise.all([readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../src/simBot.js',import.meta.url),'utf8')]);
  assert.match(html,/id="leftDriveStick"/);assert.match(html,/id="leftDriveKnob"/);assert.match(html,/right-drift-hint/);
- assert.match(main,/leftJoystick=\{throttle:Math\.abs\(forwardAxis\),brake:0,reverse:forwardAxis<0,steer:steerAxis\}/);assert.match(main,/if\(e\.pointerId===driveStickPointer\)updateDriveStick\(e\.clientX,e\.clientY\)/);assert.match(main,/rightDriftGesture=\{active:drift>.12,drift\}/);
+ assert.match(main,/leftJoystick=\{throttle:input\.throttle,brake:input\.brake,reverse:input\.reverse,steer:input\.steer\}/);assert.match(main,/if\(e\.pointerId===driveStickPointer\)updateDriveStick\(e\.clientX,e\.clientY\)/);assert.match(main,/rightDriftGesture=\{active:drift>.12,drift\}/);
  assert.match(bot,/hasDriveJoystick/);
 });
 
