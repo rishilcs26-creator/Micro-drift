@@ -8,7 +8,8 @@ import { gestureDriveInput, gestureSteerInput, joystickDriveInput, composeGestur
 import { shouldEmitSkidMarks } from './skidMarks.js?v=skid-trails-1';
 import { nearestRouteRecoveryPose } from './routeRecovery.js?v=nearest-route-recovery-1';
 import { ApexModSystem } from './apexModSystem.js?v=garage-mod-39';
-import { MAPS, MAP_WORLD_SCALE, buildTrackGeometry, buildOpenWorldGeometry, isOnTrack } from './maps.js?v=maps-6';
+import { MAPS, MAP_WORLD_SCALE, buildTrackGeometry, buildOpenWorldGeometry, isOnTrack } from './maps.js?v=maps-7';
+import { buildDestinationLandmarks, getDestinationLandmarkSpec } from './mapLandmarkSystem.js?v=destination-structures-1';
 import { DynamicChaseCamera } from './dynamicChaseCamera.js?v=collision-camera-2';
 import { CockpitPOVCamera } from './cockpitPOVCamera.js?v=cockpit-1';
 import { AdaptiveCinematicCamera } from './adaptiveCinematicCamera.js?v=collision-camera-2';
@@ -658,7 +659,7 @@ function buildWorld() {
   });
   boxBatches.clear();boxMaterialCache.clear();wheels.length=0;rivalDrivers.length=0;dynamicDominoes=[];windupKey=null;skidMarkMesh=null;skidMarkIndex=0;skidMarkClock=0;
   const map=MAPS[activeMapId],openWorldLayout=activeGameMode==='openWorld'?buildOpenWorldGeometry(map):null,trackData=openWorldLayout||buildTrackGeometry(map);
-  sceneryRoute=openWorldLayout?[]:map.route;sceneryLaneWidth=openWorldLayout?0:map.laneWidth;sceneryPlacement=false;
+  sceneryRoute=openWorldLayout?[]:map.route.map(([x,z])=>[x*MAP_WORLD_SCALE,z*MAP_WORLD_SCALE]);sceneryLaneWidth=openWorldLayout?0:map.laneWidth;sceneryPlacement=false;
   scene=new THREE.Scene();scene.background=new THREE.Color(map.surface);scene.fog=new THREE.Fog(map.fog,650,1180);
   const nativeSceneAdd=scene.add.bind(scene);scene.add=(...objects)=>{if(sceneryPlacement)for(const object of objects){if(object?.position){object.position.x*=MAP_WORLD_SCALE;object.position.z*=MAP_WORLD_SCALE;}}return nativeSceneAdd(...objects);};
   camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,1800);
@@ -777,6 +778,10 @@ function buildWorld() {
   // Each map keeps its signature scenery, but landmark props are filtered
   // against the actual route corridor so no decorative object blocks the road.
   sceneryPlacement=true;
+  // Destination-authentic structural dressing: layered furniture, shelves,
+  // support frames and signature props stay car-sized across kilometre routes.
+  const landmarkSpec=getDestinationLandmarkSpec(activeMapId);
+  buildDestinationLandmarks({id:activeMapId,scene,addBox,mat});
   if(activeMapId==='desk'){
     addBox(scene,4,.62,5,book,-11,-.05,-8,0,-.12,0);
     addBox(scene,4.1,.12,5.1,edge,-11,.32,-8,0,-.12,0);
