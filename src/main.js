@@ -1525,6 +1525,34 @@ function bind(){
   $('settingsSoundBtn').addEventListener('click',()=>{state.sound=!state.sound;persistPreferences({sound:state.sound});$('soundBtn').textContent=state.sound?'♫':'×';syncSettingsControls();});
   document.querySelectorAll('[data-hud-option]').forEach(input=>input.addEventListener('change',()=>setHudOption(input.dataset.hudOption,input.checked)));
   $('hudResetBtn').addEventListener('click',()=>{hudOptions={...HUD_OPTION_DEFAULTS};try{localStorage.removeItem('macro-drift.hud-options.v1');}catch{}applyHudOptions();});
+  $('runDriveDiagnosticsBtn')?.addEventListener('click',()=>{
+    const output=$('driveDiagnosticsResult');if(!output)return;
+    output.textContent='RUNNING ISOLATED ENGINE TEST…';
+    try{
+      const probe=new MacroDriftEngine(engine.config);
+      const bounds={...WORLD_PHYSICS_BOUNDS};
+      const forward=readDriveStick(0,-42);
+      const forwardControls=composeGestureControls({leftJoystick:forward});
+      probe.reset({x:0,z:0,yaw:-Math.PI/2});
+      for(let i=0;i<180;i++)probe.step(1/60,{throttle:forwardControls.throttle,brake:forwardControls.brake,reverse:forwardControls.reverse,steer:forwardControls.steer,autoSequential:true},bounds);
+      const forwardDistance=Math.hypot(probe.x,probe.z);
+      const forwardPass=forwardDistance>2&&probe.speed>1;
+      const reverse=readDriveStick(0,42),reverseControls=composeGestureControls({leftJoystick:reverse});
+      probe.reset({x:0,z:0,yaw:-Math.PI/2});
+      for(let i=0;i<120;i++)probe.step(1/60,{throttle:reverseControls.throttle,brake:reverseControls.brake,reverse:reverseControls.reverse,steer:reverseControls.steer,autoSequential:true},bounds);
+      const reversePass=reverseControls.reverse&&probe.x>1&&probe.speed<0;
+      const turning=readDriveStick(-42,-42),turnControls=composeGestureControls({leftJoystick:turning});
+      probe.reset({x:0,z:0,yaw:-Math.PI/2});
+      for(let i=0;i<120;i++)probe.step(1/60,{throttle:turnControls.throttle,brake:turnControls.brake,reverse:turnControls.reverse,steer:turnControls.steer,autoSequential:true},bounds);
+      const steeringPass=Math.abs(probe.yaw+Math.PI/2)>.1;
+      const driftControls=composeGestureControls({rightDriftGesture:{active:true,drift:1}});
+      const driftPass=driftControls.handbrake&&driftControls.steer===0;
+      const checks=[['FORWARD',forwardPass],['REVERSE',reversePass],['STEERING',steeringPass],['RIGHT-PULL DRIFT',driftPass]];
+      const passed=checks.filter(([,ok])=>ok).length;
+      output.textContent=checks.map(([name,ok])=>(ok?'✓ ':'✕ ')+name).join('  ·  ')+`  |  ${passed}/4 PASS · ${forwardDistance.toFixed(1)}m forward`;
+      output.dataset.status=passed===4?'pass':'fail';
+    }catch(error){output.textContent='TEST ERROR · '+(error?.message||'Unknown error');output.dataset.status='fail';}
+  });
   applyHudOptions();
   setGameMode(activeGameMode);
   $('settingsSteeringBtn').addEventListener('click',()=>{$('steeringModeBtn').click();syncSettingsControls();});

@@ -77,3 +77,18 @@ test('drive joystick is fixed to the lower-left safe-area corner and receives to
  assert.match(main,/driveStick\.setPointerCapture\(e\.pointerId\)/);
  assert.match(main,/readDriveStick\(clientX-centerX,clientY-centerY/);
 });
+
+test('Settings exposes isolated forward/reverse/steering/drift diagnostics without controlling the live car',async()=>{
+ const [html,main,css]=await Promise.all([
+  readFile(new URL('../index.html',import.meta.url),'utf8'),
+  readFile(new URL('../src/main.js',import.meta.url),'utf8'),
+  readFile(new URL('../style.css',import.meta.url),'utf8')
+ ]);
+ assert.match(html,/id="runDriveDiagnosticsBtn"/);assert.match(html,/id="driveDiagnosticsResult"/);
+ assert.match(main,/const probe=new MacroDriftEngine\(engine\.config\)/);
+ assert.match(main,/const forward=readDriveStick\(0,-42\)/);
+ assert.match(main,/const reverse=readDriveStick\(0,42\)/);
+ assert.match(main,/rightDriftGesture:\{active:true,drift:1\}/);
+ assert.match(main,/output\.dataset\.status=passed===4\?'pass':'fail'/);
+ assert.match(css,/\.drive-diagnostics/);
+});
