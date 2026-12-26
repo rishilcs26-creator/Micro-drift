@@ -1,8 +1,8 @@
 import { StuntScoringController } from './stuntScoring.js?v=stunt-score-1';
 import * as THREE from 'three';
 
-import { MacroDriftEngine } from './engine.js?v=stunt-score-1';
-import { DrivingAudioEngine } from './macroDriftDrivingSystem.js?v=driving-audio-1';
+import { MacroDriftEngine } from './engine.js?v=driving-feel-1';
+import { DrivingAudioEngine } from './macroDriftDrivingSystem.js?v=driving-feel-1';
 import { createRivalPilot } from './rivalAI.js?v=rival-2';
 import { createSimBot } from './simBot.js?v=simbot-24';
 import { composeGestureControls, readDriveStick } from './inputControls.js?v=joystick-direct-engine-6';
@@ -20,7 +20,7 @@ import { buildMapDistricts } from './mapDistrictSystem.js?v=district-paving-1';
 import { buildTerrainEdges } from './mapTerrainSystem.js?v=map-underframe-1';
 import { createOpenWorldTerrainPlan, openWorldSurfaceAt } from './openWorldTerrain.js?v=open-world-terrain-1';
 import { sampleTerrainHeight } from './terrainContact.js?v=terrain-contact-1';
-import { ActionCameraController, CloseCameraController, SteadyCameraController, FixedCameraController, CAMERA_IDS, CAMERA_DESCRIPTIONS, blendCameraPoses } from './viewCameras.js?v=camera-legacy-cleanup-2';
+import { ActionCameraController, CloseCameraController, SteadyCameraController, FixedCameraController, CAMERA_IDS, CAMERA_DESCRIPTIONS, blendCameraPoses } from './viewCameras.js?v=driving-feel-1';
 import { loadPlayerPreferences, savePlayerPreferences } from './playerPreferences.js?v=player-prefs-1';
 import { createOpenWorldStuntPlan } from './openWorldStunts.js?v=open-world-stunts-1';
 import { createTrackSurfaceDetails } from './trackSurfaceSystem.js?v=surface-wear-1';
