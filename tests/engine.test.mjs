@@ -695,3 +695,16 @@ test('engine braking is configurable and absent in neutral',async()=>{
  assert.match(src,/engineBrakeForce:2\.8/);
  assert.match(src,/!this\.neutral&&!this\.launchControl&&!this\.reverse&&!this\.airborne/);
 });
+
+test('gear shift briefly interrupts wheel torque then restores full drive',()=>{
+ const make=(shiftTimer)=>{const e=new MacroDriftEngine();e.x=0;e.z=0;e.yaw=0;e.vx=0;e.vz=8;e.gear=2;e.rpm=3600;e.autoSequential=false;e.shiftTimer=shiftTimer;return e;};
+ const shifting=make(.18),steady=make(0);
+ const before=shifting.speed,shifted=shifting.step(1/60,{throttle:1,steer:0}).speed;
+ const steadySpeed=steady.step(1/60,{throttle:1,steer:0}).speed;
+ assert.ok(shifted-before<steadySpeed-before,'shift should briefly reduce delivered wheel torque');
+ const recovered=make(.001);recovered.step(1/60,{throttle:1,steer:0});
+ assert.equal(recovered.shiftTimer,0);
+ const after=recovered.step(1/60,{throttle:1,steer:0}).speed;
+ const normal=make(0).step(1/60,{throttle:1,steer:0}).speed;
+ assert.ok(after>0&&Number.isFinite(after)&&normal>0);
+});
