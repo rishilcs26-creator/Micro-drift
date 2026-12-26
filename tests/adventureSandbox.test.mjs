@@ -1,3 +1,9 @@
+test('main entry points invalidate the cached joystick capture implementation',async()=>{
+ const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+ const classic=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
+ assert.ok(html.includes('src/main.js?v=joystick-window-capture-4'));
+ assert.ok(classic.includes('src/main.js?v=joystick-window-capture-4'));
+});
 test('joystick assets use a fresh cache key and iOS touch fallback is wired',async()=>{
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  const classic=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
