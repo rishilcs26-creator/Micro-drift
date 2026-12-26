@@ -735,7 +735,7 @@ test('three selectable maps have unique routes, themes and valid closed-track ge
     assert.equal(geometry.rails.length,map.route.length*2);
     assert.equal(geometry.colliders.segments.length,map.route.length*2);
     assert.ok(isOnTrack(map.route[0][0],map.route[0][1],map),'start grid must be on the road');
-    assert.equal(isOnTrack(65,65,map),false,'far tabletop corner must not be treated as track');
+    assert.equal(isOnTrack(600,600,map),false,'far tabletop corner must not be treated as track');
     for(const item of [...geometry.roads,...geometry.rails])for(const value of Object.values(item))assert.ok(Number.isFinite(value));
   }
   assert.equal(signatures.size,11,'each map must have a different route');
