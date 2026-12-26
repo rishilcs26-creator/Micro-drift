@@ -490,7 +490,7 @@ body.cinematic-mode::before,body.cinematic-mode::after{content:'';position:fixed
 #hud.gesture-driving #leftDriveStick.engaged{filter:brightness(1.18)}
 #hud.gesture-driving #leftDriveStick.engaged-steer .drive-joystick-knob{box-shadow:0 0 20px rgba(56,217,255,.75)}
 
-/* iOS joystick delivery/cache repair. */
+/* Direct live-engine joystick delivery/cache repair. */
 #hud.gesture-driving #leftDriveStick{position:fixed!important;left:max(18px,env(safe-area-inset-left))!important;right:auto!important;top:auto!important;bottom:max(18px,env(safe-area-inset-bottom))!important;width:132px!important;height:132px!important;z-index:999!important;pointer-events:auto!important;touch-action:none!important;-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
 #hud.gesture-driving #leftDriveStick *{pointer-events:none!important;touch-action:none!important}
 
@@ -498,3 +498,6 @@ body.cinematic-mode::before,body.cinematic-mode::after{content:'';position:fixed
 .drive-diagnostics{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;margin:14px 0;padding:14px;border:1px solid #e4b45a55;background:#171512aa;border-radius:12px}
 .drive-diagnostics>div{display:grid;gap:5px}.drive-diagnostics b{font:700 11px var(--mono);letter-spacing:.12em;color:#f0c36d}.drive-diagnostics small{font:10px/1.5 var(--mono);color:#c9bdab}.drive-diagnostics output{grid-column:1/-1;font:10px/1.6 var(--mono);color:#e8dcc8;overflow-wrap:anywhere}.drive-diagnostics output[data-status="pass"]{color:#7de0a3}.drive-diagnostics output[data-status="fail"]{color:#ff8b78}
 @media(max-width:560px){.drive-diagnostics{grid-template-columns:1fr}.drive-diagnostics button{justify-self:start}}
+
+/* Expanded lower-left hit target for mobile browsers with offset visual viewports. */
+#hud.gesture-driving #leftDriveStick{touch-action:none!important;-webkit-tap-highlight-color:transparent}

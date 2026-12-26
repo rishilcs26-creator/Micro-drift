@@ -4,7 +4,7 @@ import { MacroDriftEngine } from './engine.js?v=garage-collision-35';
 import { DrivingAudioEngine } from './macroDriftDrivingSystem.js?v=driving-audio-1';
 import { createRivalPilot } from './rivalAI.js?v=rival-2';
 import { createSimBot } from './simBot.js?v=simbot-23';
-import { composeGestureControls, readDriveStick } from './inputControls.js?v=joystick-ios-touch-cachefix-3';
+import { composeGestureControls, readDriveStick } from './inputControls.js?v=joystick-direct-engine-6';
 import { shouldEmitSkidMarks } from './skidMarks.js?v=skid-trails-1';
 import { nearestRouteRecoveryPose } from './routeRecovery.js?v=nearest-route-recovery-1';
 import { ApexModSystem } from './apexModSystem.js?v=garage-mod-39';
@@ -1603,11 +1603,12 @@ function bind(){
   function clearHeldControls(){
     cameraLookSide=0;cameraLookBack=false;keys.clear();gesturePointers.clear();leftJoystick={throttle:0,brake:0,reverse:false,steer:0};rightDriftGesture={active:false,drift:0};
     for(const key of Object.keys(touchHeld))touchHeld[key]=key==='throttle'?0:false;
-    state.throttle=0;state.brake=0;state.steer=0;state.reverse=false;state.handbrake=false;state.launchControl=false;state.clutchKick=false;state.lookSide=0;state.lookBack=false;steeringPointer=null;
+    state.throttle=0;state.brake=0;state.steer=0;state.reverse=false;state.handbrake=false;state.launchControl=false;state.clutchKick=false;state.driveStickInput={active:false,source:'—',x:0,y:0,throttle:0,reverse:false,steer:0};state.lookSide=0;state.lookBack=false;steeringPointer=null;
     for(const release of heldPointerReleases)release();syncInputs();
   }
   const syncInputs=()=>{
-    const controls=composeGestureControls({keys,leftJoystick,rightDriftGesture,handbrakeHeld:touchHeld.handbrake,launchControl:state.launchControl,manualGear:state.manualGear,autoSequential:state.autoSequential,boostHeld:touchHeld.boostRequested});
+    const stick=state.driveStickInput?.active?state.driveStickInput:leftJoystick;
+    const controls=composeGestureControls({keys,leftJoystick:stick,rightDriftGesture,handbrakeHeld:touchHeld.handbrake,launchControl:state.launchControl,manualGear:state.manualGear,autoSequential:state.autoSequential,boostHeld:touchHeld.boostRequested});
     state.throttle=controls.throttle;state.brake=Math.max(controls.brake,touchHeld.brake?1:0);state.reverse=controls.reverse;state.neutral=controls.neutral;state.steer=controls.steer;state.handbrake=controls.handbrake;state.boostRequested=controls.boostRequested;state.clutchKick=controls.clutchKick;
   };
   const releaseGesture=e=>{
@@ -1655,7 +1656,10 @@ function bind(){
     };
     const pointInsideDriveStick=(x,y)=>{
       const r=driveStick.getBoundingClientRect();
-      return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom;
+      // Keep a forgiving lower-left touch target if Safari reports a transformed or stale visual rect.
+      const inVisualPad=x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom;
+      const inFallbackPad=x>=0&&x<=Math.max(176,r.right+24)&&y>=innerHeight-Math.max(188,r.height+56);
+      return inVisualPad||inFallbackPad;
     };
     const beginDriveStick=(x,y,token)=>{
       if(driveStickPointer!==null||driveTouchId!==null||!state.started||state.paused||$('hud').classList.contains('hidden'))return false;
@@ -1665,7 +1669,7 @@ function bind(){
     // Capture at window level so another HUD layer cannot intercept the stick's hit area.
     addEventListener('pointerdown',e=>{
       if(!pointInsideDriveStick(e.clientX,e.clientY)||!beginDriveStick(e.clientX,e.clientY,e.pointerId))return;
-      e.preventDefault();e.stopPropagation();try{driveStick.setPointerCapture(e.pointerId);}catch{}
+      e.preventDefault();try{driveStick.setPointerCapture(e.pointerId);}catch{}
     },{capture:true,passive:false});
     addEventListener('pointermove',e=>{if(e.pointerId===driveStickPointer)updateDriveStick(e.clientX,e.clientY);},{passive:false});
     addEventListener('pointerup',releaseDriveStick);addEventListener('pointercancel',releaseDriveStick);
@@ -1795,6 +1799,16 @@ function frame(){
       }
     }
     syncInputs();
+    // The live physics step consumes the exact active thumbstick sample, not only the UI's composed state.
+    // This prevents a stale control snapshot or neutral/manual gearbox state from swallowing player throttle.
+    const liveStick=state.driveStickInput;
+    if(liveStick?.active){
+      state.throttle=THREE.MathUtils.clamp(Number(liveStick.throttle)||0,0,1);
+      state.reverse=Boolean(liveStick.reverse);
+      state.steer=THREE.MathUtils.clamp(Number(liveStick.steer)||0,-1,1);
+      state.brake=0;
+      if(state.throttle>.04){state.neutral=false;if(!state.reverse&&!state.autoSequential&&state.manualGear<=0){state.manualGear=1;state.autoSequential=true;}}
+    }
     simBot.beforeStep(dt);
     const sim=engine.step(dt,{
       throttle:state.brake?0:state.throttle,

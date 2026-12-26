@@ -92,3 +92,14 @@ test('Settings exposes isolated forward/reverse/steering/drift diagnostics witho
  assert.match(main,/output\.dataset\.status=passed===4\?'pass':'fail'/);
  assert.match(css,/\.drive-diagnostics/);
 });
+
+test('live engine step consumes the active joystick sample directly and recovers from neutral/manual reverse gear',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/const stick=state\.driveStickInput\?\.active\?state\.driveStickInput:leftJoystick/);
+ assert.match(main,/const liveStick=state\.driveStickInput/);
+ assert.match(main,/state\.throttle=THREE\.MathUtils\.clamp\(Number\(liveStick\.throttle\)\|\|0,0,1\)/);
+ assert.match(main,/state\.reverse=Boolean\(liveStick\.reverse\)/);
+ assert.match(main,/state\.brake=0/);
+ assert.match(main,/state\.manualGear<=0\)\{state\.manualGear=1;state\.autoSequential=true;\}/);
+ assert.match(main,/inFallbackPad=x>=0&&x<=Math\.max\(176,r\.right\+24\)/);
+});
