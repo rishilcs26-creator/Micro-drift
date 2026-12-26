@@ -18,7 +18,7 @@ import { buildDestinationLandmarks, getDestinationLandmarkSpec } from './mapLand
 import { buildMapStructures, createStructurePlan } from './mapStructureSystem.js?v=checkpoint-recovery-1';
 import { buildMapDistricts } from './mapDistrictSystem.js?v=district-paving-1';
 import { buildTerrainEdges } from './mapTerrainSystem.js?v=map-underframe-1';
-import { createOpenWorldTerrainPlan, openWorldSurfaceAt } from './openWorldTerrain.js?v=open-world-terrain-1';
+import { createOpenWorldTerrainPlan, openWorldSurfaceAt } from './openWorldTerrain.js?v=open-world-terrain-1';\nimport { sampleTerrainHeight } from './terrainContact.js?v=terrain-contact-1';
 import { ActionCameraController, CloseCameraController, SteadyCameraController, FixedCameraController, CAMERA_IDS, CAMERA_DESCRIPTIONS, blendCameraPoses } from './viewCameras.js?v=camera-legacy-cleanup-2';
 import { loadPlayerPreferences, savePlayerPreferences } from './playerPreferences.js?v=player-prefs-1';
 import { createOpenWorldStuntPlan } from './openWorldStunts.js?v=open-world-stunts-1';
@@ -1987,7 +1987,7 @@ function frame(){
       steer:raceInputLocked?0:state.steer*steeringSensitivity,
       handbrake:raceInputLocked?false:state.handbrake,
       boost:raceInputLocked?false:state.boostRequested,
-      surface:surfaceAt(engine.x,engine.z)
+      surface:surfaceAt(engine.x,engine.z),\n      terrainHeightAt:(x,z)=>sampleTerrainHeight(x,z,surfaceAt(x,z))
     },{...(activeGameMode==='openWorld'?OPEN_WORLD_PHYSICS_BOUNDS:WORLD_PHYSICS_BOUNDS),colliders:activeGameMode==='openWorld'?{segments:[],circles:[]}:TRACK_COLLIDERS});
 
     runtimePhysicsStepCount++;lastPhysicsStepAt=performance.now();

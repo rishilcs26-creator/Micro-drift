@@ -1,6 +1,6 @@
 import {StuntScoringController} from './stuntScoring.js?v=stunt-score-1';
 import {stepVehicleVerticalPhysics} from './vehicle3dPhysics.js?v=vehicle-3d-collision-1';
-import {solveFourWheelContacts} from './wheelContactPhysics.js?v=wheel-contact-1';
+import {solveFourWheelContacts} from './wheelContactPhysics.js?v=wheel-contact-1';\nimport {sampleTerrainHeight} from './terrainContact.js?v=terrain-contact-1';
 // Macro Drift vehicle powertrain + chassis model.
 // Units: metres, seconds, kilograms, newtons, radians, m/s, RPM.
 // Pure JavaScript: deterministic, renderer-independent, and safe to test in Node.
@@ -61,9 +61,9 @@ export class MacroDriftEngine {
     return c.peakTorque*rise*taper;
   }
 
-  setInputs({throttle=0,brake=0,steer=0,handbrake=false,boost=false,reverse=false,surface='rubber',gearOverride=null,autoSequential=true,neutral=false,launchControl=false,clutchKick=false,tractionControl=true,ramps=[]}={}) {
+  setInputs({throttle=0,brake=0,steer=0,handbrake=false,boost=false,reverse=false,surface='rubber',gearOverride=null,autoSequential=true,neutral=false,launchControl=false,clutchKick=false,tractionControl=true,ramps=[],terrainHeightAt=null}={}) {
     this.surface=typeof surface==='string'&&this.config.surfaces[surface]!==undefined?surface:'rubber';
-    this.ramps=Array.isArray(ramps)?ramps:[];
+    this.ramps=Array.isArray(ramps)?ramps:[];\n    this.terrainHeightAt=typeof terrainHeightAt==='function'?terrainHeightAt:(x,z)=>sampleTerrainHeight(x,z,this.surface);
     this.airborne=!this.grounded;
     this.throttle=clamp(finite(throttle),0,1);
     this.brake=clamp(finite(brake),0,1);
@@ -93,7 +93,7 @@ export class MacroDriftEngine {
       const vertical=stepVehicleVerticalPhysics(this,dt,{ramps:this.ramps,speed:this.speed,yaw:this.yaw});
       if(vertical.landed){this.landingImpact=vertical.landingImpact;this.lastImpact=Math.max(this.lastImpact,vertical.landingImpact*.65);this.bodyPitch=clamp(this.bodyPitch+Math.min(.18,vertical.landingImpact*.012),-.2,.2);for(const wheel of this.suspension)wheel.velocity=clamp(wheel.velocity+vertical.landingImpact*.12,-3.2,3.2);}
       if(vertical.launched)this.rampLaunches++;
-      const wheelContacts=solveFourWheelContacts(this,{ramps:this.ramps||[],wheelbase:this.config.wheelbase,trackWidth:.96,wheelRadius:this.config.wheelRadius});
+      const wheelContacts=solveFourWheelContacts(this,{ramps:this.ramps||[],wheelbase:this.config.wheelbase,trackWidth:.96,wheelRadius:this.config.wheelRadius,terrainHeightAt:this.terrainHeightAt});
       let frontLoad=0,rearLoad=0,leftLoad=0,rightLoad=0;
       for(let wi=0;wi<this.suspension.length;wi++){
         const wheel=this.suspension[wi],contact=wheelContacts[wi];
