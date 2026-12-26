@@ -1,23 +1,23 @@
 test('both game entry points load the expanded-world physics-bounds repair bundle',async()=>{
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  const classic=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
- assert.ok(html.includes('src/main.js?v=ios-touch-stick-sampling-4'));
- assert.ok(classic.includes('src/main.js?v=ios-touch-stick-sampling-4'));
+ assert.ok(html.includes('src/main.js?v=frame-input-scope-fix-6'));
+ assert.ok(classic.includes('src/main.js?v=frame-input-scope-fix-6'));
 });
 test('main entry points invalidate the cached joystick capture implementation',async()=>{
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  const classic=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
- assert.ok(html.includes('src/main.js?v=ios-touch-stick-sampling-4'));
- assert.ok(classic.includes('src/main.js?v=ios-touch-stick-sampling-4'));
+ assert.ok(html.includes('src/main.js?v=frame-input-scope-fix-6'));
+ assert.ok(classic.includes('src/main.js?v=frame-input-scope-fix-6'));
 });
 test('joystick assets use a fresh cache key and iOS touch fallback is wired',async()=>{
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  const classic=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.ok(html.includes('style.css?v=joystick-direct-engine-6'));
- assert.ok(html.includes('src/main.js?v=ios-touch-stick-sampling-4'));
+ assert.ok(html.includes('src/main.js?v=frame-input-scope-fix-6'));
  assert.ok(classic.includes('style.css?v=joystick-direct-engine-6'));
- assert.ok(classic.includes('src/main.js?v=ios-touch-stick-sampling-4'));
+ assert.ok(classic.includes('src/main.js?v=frame-input-scope-fix-6'));
  assert.ok(main.includes("addEventListener('touchstart'"));
  assert.ok(main.includes("addEventListener('touchmove'"));
  assert.ok(main.includes("addEventListener('touchend'"));
@@ -101,7 +101,7 @@ test('live engine step consumes the active joystick sample directly and recovers
  assert.match(main,/state\.reverse=Boolean\(liveStick\.reverse\)/);
  assert.match(main,/state\.brake=0/);
  assert.match(main,/state\.manualGear<=0\)\{state\.manualGear=1;state\.autoSequential=true;\}/);
-  assert.match(main,/driveStick\.addEventListener\('touchstart',e=>/);assert.match(main,/addEventListener\('touchmove',e=>/);
+  assert.match(main,/addEventListener\('touchstart',e=>[\s\S]*?capture:true,passive:false/);assert.match(main,/addEventListener\('touchmove',e=>/);
 });
 
 

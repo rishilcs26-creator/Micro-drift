@@ -6,14 +6,24 @@ const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
 
 test('frame loop reaches input helpers only through module-scope hooks', () => {
   const frame = main.slice(main.indexOf('function frame(){'));
-  assert.doesNotMatch(frame, /(^|[^.\\w])syncInputs\\(\\)/m);
-  assert.match(frame, /frameSyncInputs\\(\\);/);
-  assert.match(main, /let frameSyncInputs=\\(\\)=>\\{\\},frameClearHeldControls=\\(\\)=>\\{\\};/);
-  assert.match(main, /frameSyncInputs=syncInputs;frameClearHeldControls=clearHeldControls;/);
-  assert.match(main, /function togglePause\\(\\)[\\s\\S]*?frameClearHeldControls\\(\\);/);
+  assert.ok(!frame.includes('syncInputs();'), 'frame must not call bind-local syncInputs directly');
+  assert.ok(frame.includes('frameSyncInputs();'));
+  assert.ok(main.includes('let frameSyncInputs=()=>{},frameClearHeldControls=()=>{};'));
+  assert.ok(main.includes('frameSyncInputs=syncInputs;frameClearHeldControls=clearHeldControls;'));
+  assert.ok(main.includes('function togglePause(){state.started=false;frameClearHeldControls();'));
 });
 
 test('helpers used by gear, boost, and load UI and phone touch are declared', () => {
-  assert.match(main, /function showToast\\(/);
-  assert.match(main, /driveTouchId=null/);
+  assert.ok(main.includes('function showToast('));
+  assert.ok(main.includes('driveTouchId=null'));
+});
+
+test('runtime snapshot reports frame, physics, input and JavaScript errors', () => {
+  assert.ok(main.includes('window.__macroDriftRuntime={snapshot:'));
+  assert.ok(main.includes('runtimeFrameCount++'));
+  assert.ok(main.includes('runtimePhysicsStepCount++'));
+  assert.ok(main.includes("addEventListener('error'"));
+  assert.ok(main.includes("addEventListener('unhandledrejection'"));
+  assert.ok(main.includes('lastRuntimeError'));
+  assert.ok(main.includes('lastPhysicsStepAt'));
 });
