@@ -904,7 +904,7 @@ test('engine traction management is progressive, drift-aware and thermally respo
 });
 test('QA autonomous route driver exercises every map without touching a live player engine',async()=>{
  const {runWorldDriveQa}=await import('../src/worldDriveQa.js');
- const report=runWorldDriveQa({stepsPerMap:9000});
+ const report=runWorldDriveQa({stepsPerMap:36000});
  assert.equal(report.mapsTested,11);
  assert.equal(report.results.length,11);
  assert.equal(report.failed,0,JSON.stringify(report.results));
