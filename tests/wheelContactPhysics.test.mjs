@@ -13,5 +13,5 @@ test('front and rear wheel contacts follow ramp height independently',()=>{
 });
 test('wheel contact layout rotates with vehicle yaw',()=>{
  const c=solveFourWheelContacts({x:0,z:0,yaw:Math.PI/2,height:0});
- assert.ok(Math.abs(c[0].z-c[1].z)>1);assert.ok(Math.abs(c[0].x-c[1].x)<.01);
+ assert.ok(Math.abs(c[0].x-c[1].x)>1);assert.ok(Math.abs(c[0].z-c[1].z)<.01);
 });
