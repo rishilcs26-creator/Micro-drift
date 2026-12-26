@@ -1779,14 +1779,17 @@ function frame(){
   requestAnimationFrame(frame);
   const dt=Math.min(clock.getDelta(),.05);
   if(state.started){
+    // Countdown is presentation only: never gate the player physics/input loop.
+    // The player can drive immediately, including during the 3-2-1 display.
     if(raceCountdown>0){
       raceCountdown=Math.max(0,raceCountdown-dt);
       if(raceCountdown>0){const count=Math.ceil(raceCountdown);$('raceCountdown').textContent=String(count);$('raceCountdown').setAttribute('aria-label','Race starts in '+count+' seconds');}
       else{$('raceCountdown').textContent='GO!';$('raceCountdown').setAttribute('aria-label','Go');raceGoTimer=.85;}
-    }else if(raceGoTimer>0){
+    }
+    if(raceGoTimer>0){
       raceGoTimer=Math.max(0,raceGoTimer-dt);
       if(raceGoTimer===0)$('raceCountdown').classList.add('hidden');
-    }else{
+    }
     for(const rival of rivalDrivers){
       const rivalState=rival.pilot.step(rival.engine,dt,{traffic:[engine.snapshot()]});
       rival.car.position.set(rivalState.x,.08,rivalState.z);
@@ -1891,7 +1894,6 @@ function frame(){
     trackMapRefresh+=dt;
     if(trackMapRefresh>=.1){drawTrackMap();drawRearMirror();trackMapRefresh%=.1;}
     simBot.afterStep(sim);
-    }
   }
   const studioOpen=!$('garageStudio').classList.contains('hidden');const garageTabOpen=!$('menu').classList.contains('hidden')&&$('menu').querySelector('[data-menu-view="garage"]')?.classList.contains('active');if(studioOpen||garageTabOpen){const offsets={hero:new THREE.Vector3(-3.6,2.2,3.9),rear:new THREE.Vector3(3.4,1.8,-3.8),engine:new THREE.Vector3(-.15,1.45,2.25),dyno:new THREE.Vector3(0,4.8,1.2),top:new THREE.Vector3(0,7.5,.01)};const heroOffset=studioOpen?(offsets[garageView]||offsets.hero):offsets.hero;camera.position.lerp(car.position.clone().add(heroOffset),1-Math.pow(.001,dt));camera.lookAt(car.position.x,.48,car.position.z);if(camera.fov!==48){camera.fov=48;camera.updateProjectionMatrix()}if(garageTurntable?.visible)garageTurntable.rotation.y+=dt*.22;if(studioOpen){garageStatsRefresh+=dt;if(garageStatsRefresh>=.2){syncGarageStats();garageStatsRefresh%=.2;}}}else{const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,state.yaw+Math.PI,0));const velocity=new THREE.Vector3(Number.isFinite(latestSim?.vx)?latestSim.vx:Math.sin(state.yaw)*state.speed,latestSim?.verticalVelocity||0,Number.isFinite(latestSim?.vz)?latestSim.vz:Math.cos(state.yaw)*state.speed);const cs={position:car.position,quaternion:q,velocity,speed:Math.abs(state.speed),steerInput:state.steer,accelInput:state.brake?-1:state.throttle,slipAngle:latestSim?.slipAngle||0,isAirborne:stuntJumpController.airborne||!!latestSim?.airborne,boostActive:state.boostActive,surfaceType:surfaceAt(engine.x,engine.z),rpmRatio:THREE.MathUtils.clamp(state.rpm/8000,0,1),lookSide:cameraLookSide,lookBack:cameraLookBack,obstacles:cameraOccluders};if(raceCameraMode==='cockpit')cockpitDirector.update(dt,cs);else if(raceCameraMode==='cinema')cinematicDirector.update(dt,cs);else if(raceCameraMode==='action')actionDirector.update(dt,cs);else chaseDirector.update(dt,cs);if(windupKey)windupKey.rotation.z+=state.boostActive?dt*9:dt*1.2}
   renderer.render(scene,camera);
