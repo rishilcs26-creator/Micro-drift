@@ -23,7 +23,8 @@ import { StuntJumpController } from './stuntSystem.js?v=stunt-jump-1';
 import { createTrackSurfaceDetails } from './trackSurfaceSystem.js?v=surface-wear-1';
 import { buildTrackRibbon } from './trackRibbon.js?v=continuous-road-ribbon-1';
 import { buildBridgePlan } from './roadsideInfrastructure.js?v=roadside-bridges-1';
-import { buildRoadsideLighting } from './roadsideLighting.js?v=roadside-lighting-1';
+import { buildRoadsideLighting } from './roadsideLighting.js?v=road-delineators-1';
+import { buildRoadDelineators } from './roadDelineators.js?v=road-delineators-1';
 import { buildReferenceProps } from './referencePropSystem.js?v=reference-props-3';
 
 const $ = id => document.getElementById(id);
@@ -736,6 +737,10 @@ function buildWorld() {
   // Build 2.38: route-relative miniature lighting, set well beyond the shoulder.
   // Lamps are visual scenery only; no collision bodies or driving obstacles are added.
   buildRoadsideLighting({roads:trackData.roads,addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(scene,w,h,d,material,x,y,z,rx,ry,rz),mat});
+  // Build 2.39: reflective route-edge delineators improve corner/road readability.
+  // Posts are placed outside the shoulder and remain scenery-only (no colliders).
+  buildRoadDelineators({roads:trackData.roads,accent:map.accent,addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(scene,w,h,d,material,x,y,z,rx,ry,rz),mat});
+
 
   const bridgeMetal=mat(map.id==='watch'||map.id==='mechanic'||map.id==='vinyl'?0x77736b:map.id==='attic'||map.id==='domino'?0x8a6442:0x6c6255,.52,.48);
   const bridgeAccent=mat(map.accent,.4,.32);

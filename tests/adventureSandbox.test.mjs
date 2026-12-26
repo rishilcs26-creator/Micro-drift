@@ -1,23 +1,23 @@
 test('both game entry points load the expanded-world physics-bounds repair bundle',async()=>{
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  const classic=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
- assert.ok(html.includes('src/main.js?v=roadside-lighting-1'));
- assert.ok(classic.includes('src/main.js?v=roadside-lighting-1'));
+ assert.ok(html.includes('src/main.js?v=road-delineators-1'));
+ assert.ok(classic.includes('src/main.js?v=road-delineators-1'));
 });
 test('main entry points invalidate the cached joystick capture implementation',async()=>{
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  const classic=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
- assert.ok(html.includes('src/main.js?v=roadside-lighting-1'));
- assert.ok(classic.includes('src/main.js?v=roadside-lighting-1'));
+ assert.ok(html.includes('src/main.js?v=road-delineators-1'));
+ assert.ok(classic.includes('src/main.js?v=road-delineators-1'));
 });
 test('joystick assets use a fresh cache key and iOS touch fallback is wired',async()=>{
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  const classic=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.ok(html.includes('style.css?v=camera-legacy-cleanup-2'));
- assert.ok(html.includes('src/main.js?v=roadside-lighting-1'));
+ assert.ok(html.includes('src/main.js?v=road-delineators-1'));
  assert.ok(classic.includes('style.css?v=camera-legacy-cleanup-2'));
- assert.ok(classic.includes('src/main.js?v=roadside-lighting-1'));
+ assert.ok(classic.includes('src/main.js?v=road-delineators-1'));
  assert.ok(main.includes("addEventListener('touchstart'"));
  assert.ok(main.includes("addEventListener('touchmove'"));
  assert.ok(main.includes("addEventListener('touchend'"));
@@ -267,4 +267,19 @@ test('roadside lighting builds only visual lamp assemblies through supplied fact
  assert.ok(boxes.length>=5);
  assert.ok(boxes.some(([w,h,d])=>w===.22&&h===5.6&&d===.22));
  assert.ok(materials.length>=3);
+});
+
+import { createRoadDelineatorPlan, buildRoadDelineators } from '../src/roadDelineators.js';
+test('road delineators alternate on both sides and stay beyond road edges',()=>{
+ const roads=[{x:0,z:0,yaw:0,length:180,width:9},{x:0,z:210,yaw:.2,length:160,width:9}];
+ const plan=createRoadDelineatorPlan(roads,{maxPosts:20,spacing:24,edgeOffset:2.2});
+ assert.ok(plan.length>0&&plan.length<=20);
+ assert.ok(plan.some(p=>p.side===-1)&&plan.some(p=>p.side===1));
+ assert.ok(plan.every(p=>p.clearance>=2.19&&Number.isFinite(p.x)&&Number.isFinite(p.z)));
+});
+test('road delineator builder creates visual post and reflector assemblies only',()=>{
+ const boxes=[];const count=buildRoadDelineators({roads:[{x:0,z:0,yaw:0,length:180,width:9}],accent:0xffaa44,addBox:(...a)=>boxes.push(a),mat:(...a)=>({args:a})});
+ assert.equal(boxes.length,count*3);
+ assert.ok(boxes.some(([w,h,d])=>w===.18&&h===.86&&d===.18));
+ assert.ok(boxes.some(([w,h,d])=>w===.22&&h===.16&&d===.08));
 });
