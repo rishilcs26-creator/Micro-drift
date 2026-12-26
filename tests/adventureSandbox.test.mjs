@@ -212,3 +212,29 @@ test('main race loop delegates sector and finish-line state to the progression s
  assert.match(main,/advanceRaceProgress\(/);assert.match(main,/raceFinishArmed=false/);
  assert.doesNotMatch(main,/car\.position\.distanceTo\(START_POS\)<2\.2/);
 });
+
+test('swept race progression detects a sector gate crossed between frames at speed',()=>{
+ const gates=[{x:10,z:0},{x:20,z:0}],start={x:0,z:0};
+ const result=advanceRaceProgress({gates,progress:0,previousPosition:{x:0,z:0},position:{x:20,z:0},start,lap:1,radius:1});
+ assert.equal(result.progress,1,'one update can clear only the next ordered gate');
+ assert.equal(result.gateAdvanced,true);
+ const second=advanceRaceProgress({gates,progress:1,previousPosition:{x:10,z:0},position:{x:30,z:0},start,lap:1,radius:1});
+ assert.equal(second.progress,2);
+});
+test('swept finish-line detection awards one lap when a fast car crosses the line between frames',()=>{
+ const gates=[{x:10,z:0}],start={x:0,z:0};
+ const result=advanceRaceProgress({gates,progress:1,finishArmed:true,previousPosition:{x:-8,z:0},position:{x:8,z:0},start,lap:1,radius:1});
+ assert.equal(result.lap,2);assert.equal(result.lapAdvanced,true);assert.equal(result.finishArmed,false);
+ const repeated=advanceRaceProgress({gates,progress:0,finishArmed:false,previousPosition:{x:-8,z:0},position:{x:8,z:0},start,lap:2,radius:1});
+ assert.equal(repeated.lap,2,'crossing without clearing sectors and arming cannot award a lap');
+});
+test('swept finish-line detection completes the final lap without requiring a frame inside the trigger',()=>{
+ const result=advanceRaceProgress({gates:[],progress:0,finishArmed:true,previousPosition:{x:0,z:-6},position:{x:0,z:6},start:{x:0,z:0},lap:3,radius:1});
+ assert.equal(result.finished,true);
+});
+test('race reset and checkpoint recovery reset the swept-path origin to prevent teleport gate skips',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/racePreviousPosition=null;state\.lap=1/);
+ assert.match(main,/racePreviousPosition=\{x:pose\.x,z:pose\.z\}/);
+ assert.match(main,/previousPosition:racePreviousPosition/);
+});

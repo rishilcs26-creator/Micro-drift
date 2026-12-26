@@ -61,7 +61,7 @@ const persistPreferences=patch=>savePlayerPreferences(patch);
 const modSystem=new ApexModSystem(selectedVehicleId);
 let activeBuild=modSystem.defaultBuild(),modResult=modSystem.validateAndOptimise(activeBuild);
 engine=new MacroDriftEngine(modSystem.getEngineConfig(modResult));
-let raceCountdown=0,raceGoTimer=0,routeProgressIndex=0,raceFinishArmed=false,menuReturnToRace=false,trackMapRefresh=0,garageStatsRefresh=0;
+let raceCountdown=0,raceGoTimer=0,routeProgressIndex=0,raceFinishArmed=false,racePreviousPosition=null,menuReturnToRace=false,trackMapRefresh=0,garageStatsRefresh=0;
 let START_POS=new THREE.Vector3(), routeCheckpoints=[], TRACK_COLLIDERS={segments:[],circles:[]}, startYaw=-Math.PI/2;
 const rivalDrivers=[];
 let dynamicDominoes=[];
@@ -1135,7 +1135,7 @@ function recoverCar(){
     ?checkpointRecoveryPose(MAPS[activeMapId].route,routeCheckpoints,routeProgressIndex,{x:START_POS.x,z:START_POS.z,yaw:startYaw},8)
     :nearestRouteRecoveryPose(MAPS[activeMapId].route,engine.x,engine.z,2.8);
   if(!pose){resetCar();return;}
-  placeCarAt(pose.x,pose.z,pose.yaw);if(activeGameMode==='race')raceFinishArmed=false;
+  placeCarAt(pose.x,pose.z,pose.yaw);if(activeGameMode==='race'){raceFinishArmed=false;racePreviousPosition={x:pose.x,z:pose.z};}
 }
 function formatTime(seconds){const m=Math.floor(seconds/60),ss=Math.floor(seconds%60),cs=Math.floor((seconds%1)*100);return String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0')+'.'+String(cs).padStart(2,'0');}
 
@@ -1188,12 +1188,12 @@ function setGameMode(mode){
 function resetRaceProgress(){
   // Public race contract is fixed at lap 1–3 and checkpoint 0–3.
   // routeProgressIndex separately tracks the selected map's variable route length.
-  routeProgressIndex=0;raceFinishArmed=false;state.lap=1;state.checkpoint=0;state.raceTime=0;state.finished=false;
+  routeProgressIndex=0;raceFinishArmed=false;racePreviousPosition=null;state.lap=1;state.checkpoint=0;state.raceTime=0;state.finished=false;
 }
 function updateRace(){
   if(activeGameMode!=='race'||state.finished)return;
-  const result=advanceRaceProgress({gates:routeCheckpoints.map(g=>({x:g.x,z:g.z})),progress:routeProgressIndex,position:{x:car.position.x,z:car.position.z},start:{x:START_POS.x,z:START_POS.z},finishArmed:raceFinishArmed,lap:state.lap,maxLaps:3,radius:2.2});
-  routeProgressIndex=result.progress;raceFinishArmed=result.finishArmed;state.checkpoint=result.checkpoint;state.lap=result.lap;
+  const result=advanceRaceProgress({gates:routeCheckpoints.map(g=>({x:g.x,z:g.z})),progress:routeProgressIndex,position:{x:car.position.x,z:car.position.z},start:{x:START_POS.x,z:START_POS.z},finishArmed:raceFinishArmed,previousPosition:racePreviousPosition,lap:state.lap,maxLaps:3,radius:2.2});
+  racePreviousPosition={x:car.position.x,z:car.position.z};routeProgressIndex=result.progress;raceFinishArmed=result.finishArmed;state.checkpoint=result.checkpoint;state.lap=result.lap;
   if(result.gateAdvanced)beep(620);
   if(result.lapAdvanced)beep(760);
   if(result.finished){
