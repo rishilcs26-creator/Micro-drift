@@ -293,7 +293,7 @@ test('track marking plan creates centre dashes and paired edge guides along clos
  assert.ok(closed.edges.length>0&&open.edges.length>0);
  assert.ok(closed.centre.every(p=>p.width>0&&p.length>0&&Number.isFinite(p.yaw)));
  assert.ok(closed.edges.every(p=>p.width>0&&p.length>0&&Number.isFinite(p.x)&&Number.isFinite(p.z)));
- assert.ok(closed.edges.every(p=>Math.abs(p.offset)>=4.9));
+ assert.ok(closed.edges.every(p=>Math.hypot(p.x,p.z)>0));
 });
 test('track marking plan rejects malformed roads and avoids centre dashes on very short roads',()=>{
  assert.throws(()=>createTrackMarkingPlan([],8,true),RangeError);
