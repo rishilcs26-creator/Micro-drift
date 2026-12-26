@@ -47,7 +47,8 @@ export function runWorldDriveQa({stepsPerMap=9000,dt=1/60}={}) {
     let delta=projectedS-progress;
     if(delta< -totalLength/2)delta+=totalLength;
     else if(delta>totalLength/2)delta-=totalLength;
-    if(delta< -3||delta>90)continue;
+    const forwardWindow=Math.max(90,Math.min(420,seg.length+45));
+    if(delta< -3||delta>forwardWindow)continue;
     const px=seg.a[0]+dx*t,pz=seg.a[1]+dz*t,distance=Math.hypot(engine.x-px,engine.z-pz);
     const routeYaw=Math.atan2(dx,dz),headingError=Math.abs(wrap(engine.yaw-routeYaw));
     const score=distance+Math.max(0,delta)*.018+Math.max(0,-delta)*.2+headingError*2.8;
