@@ -1,0 +1,548 @@
+diff --git a/index.html b/index.html
+index 5f6dbf3..71ca967 100644
+--- a/index.html
++++ b/index.html
+@@ -51,12 +51,12 @@
+     <button type="button" id="openGarageStudio" class="menu-launch primary">ENTER 3D GARAGE <span>↗</span></button>
+   </section>
+   <section class="menu-view" data-menu-view="settings" aria-label="Game settings">
+-    <div class="view-heading"><div><b>GAME SETTINGS</b><small>Controls and presentation preferences.</small></div><span>PLAYER CONFIG</span></div><div class="setting-row camera-setting"><div><b>CAMERA DIRECTOR</b><small id="raceCameraLabel">F1 · DYNAMIC THIRD-PERSON CHASE</small><small>Choose one of the four live camera modes.</small></div><div class="camera-menu-options" role="group" aria-label="Gameplay camera angle">
+-<button type="button" data-race-camera="chase" class="active" aria-pressed="true">DYNAMIC CHASE</button>
+-<button type="button" data-race-camera="cockpit" aria-pressed="false">COCKPIT POV</button>
+-<button type="button" data-race-camera="cinema" aria-pressed="false">CINEMATIC</button>
++    <div class="view-heading"><div><b>GAME SETTINGS</b><small>Controls and presentation preferences.</small></div><span>PLAYER CONFIG</span></div><div class="setting-row camera-setting"><div><b>CAMERA VIEW</b><small id="raceCameraLabel">F1 · ACTION</small><small id="raceCameraDescription">Choose one of the four camera views.</small></div><div class="camera-menu-options" role="group" aria-label="Gameplay camera angle">
+ <button type="button" data-race-camera="action" aria-pressed="false">ACTION</button>
+-<span class="camera-glance-controls" aria-label="Look direction"><button type="button" id="lookLeftBtn" aria-label="Look left">◀</button><button type="button" id="lookBackBtn" aria-label="Look behind">REAR</button><button type="button" id="lookRightBtn" aria-label="Look right">▶</button></span>
++<button type="button" data-race-camera="close" aria-pressed="false">CLOSE</button>
++<button type="button" data-race-camera="steady" aria-pressed="false">STEADY</button>
++<button type="button" data-race-camera="fixed" aria-pressed="false">FIXED</button>
++
+ </div></div>
+     <div class="settings-grid">
+       <div class="setting-row"><div><b>GAME AUDIO</b><small>Engine, effects and feedback sounds.</small></div><button type="button" id="settingsSoundBtn" class="setting-toggle" aria-pressed="true">ON ♫</button></div>
+diff --git a/src/adaptiveActionCamera.js b/src/adaptiveActionCamera.js
+deleted file mode 100644
+index 7970423..0000000
+--- a/src/adaptiveActionCamera.js
++++ /dev/null
+@@ -1,29 +0,0 @@
+-import * as THREE from 'three';
+-
+-export class AdaptiveActionCamera{
+-  constructor(camera,options={}){
+-    this.camera=camera;this.c={cruiseDistance:7.9,actionDistance:7.65,cruiseHeight:3.15,actionHeight:3.05,...options};
+-    this.ray=new THREE.Raycaster();this.pivot=new THREE.Vector3();this.desired=new THREE.Vector3();this.direction=new THREE.Vector3();this.forward=new THREE.Vector3();this.right=new THREE.Vector3();this.look=new THREE.Vector3();this.up=new THREE.Vector3(0,1,0);this.viewDirection=new THREE.Vector3();this.time=0;this.distance=this.c.cruiseDistance;this.height=this.c.cruiseHeight;this.orbit=0;this.roll=0;this.actionBlend=0;this.boostBlend=0;this.trauma=0;this.ready=false;
+-  }
+-  reset(){this.distance=this.c.cruiseDistance;this.height=this.c.cruiseHeight;this.orbit=0;this.roll=0;this.actionBlend=0;this.boostBlend=0;this.trauma=0;this.ready=false}
+-  triggerBump(v=.45){this.trauma=Math.min(1,this.trauma+v)}
+-  update(rawDt,s){
+-    const dt=Math.min(rawDt,.05);this.time+=dt;
+-    const {position,quaternion,speed=0,slipAngle=0,steerInput=0,isAirborne=false,boostActive=false,lookBack=false,obstacles=[]}=s;
+-    const drift=THREE.MathUtils.clamp(Math.abs(slipAngle),0,1),actionTarget=THREE.MathUtils.clamp(drift*.28+(boostActive?.12:0)+(isAirborne?.22:0),0,1);this.actionBlend+=(actionTarget-this.actionBlend)*(1-Math.exp(-.72*dt));this.boostBlend+=(Number(!!boostActive)-this.boostBlend)*(1-Math.exp(-.8*dt));const action=this.actionBlend,boost=this.boostBlend;
+-    const distance=this.c.cruiseDistance;
+-    const height=this.c.cruiseHeight;
+-    const wantedOrbit=lookBack?Math.PI:0;
+-    this.orbit+=(wantedOrbit-this.orbit)*(1-Math.exp(-1.1*dt));
+-    this.forward.set(0,0,-1).applyQuaternion(quaternion);this.forward.y=0;this.forward.normalize();this.right.set(-this.forward.z,0,this.forward.x).normalize();
+-    const dx=this.forward.x*Math.cos(this.orbit)-this.forward.z*Math.sin(this.orbit),dz=this.forward.x*Math.sin(this.orbit)+this.forward.z*Math.cos(this.orbit);
+-    this.pivot.set(position.x,position.y+.58,position.z);this.desired.set(position.x-dx*this.distance,this.height+position.y,position.z-dz*this.distance);
+-    this.direction.subVectors(this.desired,this.pivot);let arm=this.direction.length();this.direction.normalize();
+-    if(obstacles.length){this.ray.set(this.pivot,this.direction);this.ray.far=arm;const hit=this.ray.intersectObjects(obstacles,true)[0];if(hit)arm=Math.max(this.c.cruiseDistance*.82,hit.distance-.3)}
+-    this.desired.copy(this.pivot).addScaledVector(this.direction,arm);
+-    if(!this.ready){this.camera.position.copy(this.desired);this.look.copy(this.pivot);this.ready=true}else{this.camera.position.copy(this.desired);this.look.lerp(this.pivot,1-Math.exp(-16*dt))}
+-    this.roll=0;this.trauma=Math.max(0,this.trauma-dt*2.5);
+-    this.camera.up.set(0,1,0);this.camera.lookAt(this.look);
+-    this.camera.fov=THREE.MathUtils.damp(this.camera.fov,67+action*1.5+boost*.8,1.8,dt);this.camera.updateProjectionMatrix();
+-  }
+-}
+\ No newline at end of file
+diff --git a/src/adaptiveCinematicCamera.js b/src/adaptiveCinematicCamera.js
+deleted file mode 100644
+index d89b5b1..0000000
+--- a/src/adaptiveCinematicCamera.js
++++ /dev/null
+@@ -1,51 +0,0 @@
+-import * as THREE from 'three';
+-
+-export class AdaptiveCinematicCamera{
+-  constructor(camera,options={}){
+-    this.camera=camera;this.c={cutInterval:18,transitionRate:9,baseFov:68,...options};
+-    this.ray=new THREE.Raycaster();this.offset=new THREE.Vector3();this.look=new THREE.Vector3();this.pivot=new THREE.Vector3();this.target=new THREE.Vector3();this.direction=new THREE.Vector3();this.forward=new THREE.Vector3();this.right=new THREE.Vector3();this.up=new THREE.Vector3(0,1,0);this.time=0;this.cutClock=0;this.shot='chase';this.ready=false;this.trauma=0;
+-  }
+-  reset(){this.time=0;this.cutClock=0;this.shot='chase';this.ready=false;this.trauma=0}
+-  triggerBump(v=.4){this.trauma=Math.min(1,this.trauma+v)}
+-  update(rawDt,s){
+-    const dt=Math.min(rawDt,.05);this.time+=dt;this.cutClock+=dt;
+-    const {position,quaternion,velocity,speed=0,slipAngle=0,isAirborne=false,boostActive=false,lookBack=false,obstacles=[]}=s;
+-    this.forward.set(0,0,-1).applyQuaternion(quaternion);this.forward.y=0;this.forward.normalize();this.right.set(-this.forward.z,0,this.forward.x).normalize();
+-    const drift=Math.abs(slipAngle),battle=!!s.tandem,air=!!isAirborne,boost=!!boostActive;
+-    const candidates=[
+-      {id:'chase',weight:1.1+speed*.012+(drift>.28?.5:0),offset:[0,2.95,8.2],fov:67},
+-      {id:'side',weight:.35+drift*2.1+(battle?.9:0),offset:[5.5,2.25,-1.2],fov:72},
+-      {id:'front',weight:.2+(boost?.7:0)+(battle?.55:0),offset:[0,2.1,-6],fov:70},
+-      {id:'high',weight:.25+(air?2.1:0)+(boost?.55:0),offset:[0,6.4,4.4],fov:70}
+-    ];
+-    const rayOrigin=new THREE.Vector3(position.x,position.y+.58,position.z);
+-    for(const shot of candidates){
+-      const [lateral,height,behind]=shot.offset;
+-      const candidate=new THREE.Vector3(position.x+this.right.x*lateral-this.forward.x*behind*(lookBack?-1:1),position.y+height,position.z+this.right.z*lateral-this.forward.z*behind*(lookBack?-1:1));
+-      this.direction.subVectors(candidate,rayOrigin);
+-      const rayDistance=this.direction.length();this.direction.normalize();
+-      shot.visible=true;
+-      if(obstacles.length&&rayDistance>.01){
+-        this.ray.set(rayOrigin,this.direction);this.ray.far=rayDistance;
+-        const hit=this.ray.intersectObjects(obstacles,true)[0];
+-        if(hit){
+-          shot.visible=false;
+-          shot.weight-=Math.min(5,2.2+(rayDistance-hit.distance)*.2);
+-          const safeArm=THREE.MathUtils.clamp(hit.distance-.48,6.4,rayDistance);
+-          candidate.copy(rayOrigin).addScaledVector(this.direction,safeArm);
+-        }
+-      }
+-      shot.position=candidate;
+-    }
+-    candidates.sort((a,b)=>b.weight-a.weight);
+-    const visible=candidates.filter(x=>x.visible),best=visible[0]||candidates.find(x=>x.id==='chase')||candidates[0];
+-    const current=candidates.find(x=>x.id===this.shot);
+-    if(!this.ready||!current?.visible||(this.cutClock>=this.c.cutInterval&&best.id!==this.shot&&best.weight>current.weight+.8)){this.shot=best.id;this.cutClock=0;}
+-    const active=candidates.find(x=>x.id===this.shot&&x.visible)||best;
+-    this.target.set(position.x+this.forward.x*(lookBack?-2:2),position.y+.65,position.z+this.forward.z*(lookBack?-2:2));
+-    if(!this.ready){this.camera.position.copy(active.position);this.look.copy(this.target);this.ready=true}
+-    else{this.camera.position.lerp(active.position,1-Math.exp(-this.c.transitionRate*dt));this.look.lerp(this.target,1-Math.exp(-16*dt))}
+-    this.trauma=Math.max(0,this.trauma-dt*2.2);
+-    this.camera.lookAt(this.look);this.camera.fov=THREE.MathUtils.damp(this.camera.fov,active.fov+(boost?1:0),1.2,dt);this.camera.updateProjectionMatrix();
+-  }
+-}
+\ No newline at end of file
+diff --git a/src/cockpitPOVCamera.js b/src/cockpitPOVCamera.js
+deleted file mode 100644
+index 2d9fc7d..0000000
+--- a/src/cockpitPOVCamera.js
++++ /dev/null
+@@ -1,8 +0,0 @@
+-import * as THREE from 'three';
+-const SURFACE={wood:[.0022,42],paper:[.0018,38],sandpaper:[.0055,72],cardboard:[.0042,54],studs:[.0085,88],cloth:[.0012,26],honey:[.0008,18],asphalt:[.0015,36]};
+-export class CockpitPOVCamera{
+- constructor(camera,options={}){this.camera=camera;this.c={seatOffset:new THREE.Vector3(.28,.72,-.08),horizonLock:.65,...options};this.prev=new THREE.Vector3();this.local=new THREE.Vector3();this.accel=new THREE.Vector3();this.offset=new THREE.Vector3();this.velocity=new THREE.Vector3();this.jolt=new THREE.Vector3();this.target=new THREE.Vector3();this.eye=new THREE.Vector3();this.upCar=new THREE.Vector3();this.up=new THREE.Vector3(0,1,0);this.mixUp=new THREE.Vector3();this.inv=new THREE.Quaternion();this.time=0;this.yaw=this.glance=this.pitch=0;this.ready=false}
+- reset(){this.offset.set(0,0,0);this.velocity.set(0,0,0);this.jolt.set(0,0,0);this.yaw=this.glance=this.pitch=0;this.ready=false}
+- triggerImpact(x=0,y=-.06,z=.08){this.jolt.set(x,y,z)}
+- update(rawDt,s){const dt=Math.min(rawDt,.05);this.time+=dt;const {position,quaternion,velocity,speed=0,steerInput=0,accelInput=0,slipAngle=0,rpmRatio=.2,boostActive=false,surfaceType='wood',lookSide=0,lookBack=false}=s;this.inv.copy(quaternion).invert();if(velocity)this.local.copy(velocity).applyQuaternion(this.inv);else this.local.set(0,0,-speed);if(!this.ready){this.prev.copy(this.local);this.ready=true}this.accel.subVectors(this.local,this.prev).multiplyScalar(1/Math.max(dt,.0001));this.prev.copy(this.local);const lg=THREE.MathUtils.clamp(-this.accel.z/25,-1,1),lat=THREE.MathUtils.clamp(this.accel.x/25,-1,1),vg=THREE.MathUtils.clamp(this.accel.y/30,-1,1);const target=new THREE.Vector3(-lat*.055,-vg*.03,(lg-(boostActive?.55:0))*.075);this.velocity.addScaledVector(this.jolt,8*dt);this.jolt.multiplyScalar(Math.exp(-14*dt));const omega=8.5,decay=Math.exp(-omega*dt);for(const a of ['x','y','z']){const error=this.offset[a]-target[a],j=this.velocity[a]+omega*error,nextError=(error+j*dt)*decay;this.velocity[a]=(this.velocity[a]-omega*j*dt)*decay;this.offset[a]=target[a]+nextError;}const bounds={x:.09,y:.06,z:.1};for(const a of ['x','y','z']){const limit=bounds[a],clamped=THREE.MathUtils.clamp(this.offset[a],-limit,limit);if(clamped!==this.offset[a])this.velocity[a]=0;this.offset[a]=clamped;}const sf=SURFACE[surfaceType]||SURFACE.wood,amp=sf[0]*.08*THREE.MathUtils.clamp(speed/35,0,1.2),eng=.00018*(.25+rpmRatio*.85);this.eye.copy(this.c.seatOffset).add(this.offset).add(new THREE.Vector3(Math.sin(this.time*sf[1])*amp+Math.sin(this.time*53)*eng,Math.cos(this.time*sf[1]*1.27)*amp+Math.cos(this.time*71)*eng,0)).applyQuaternion(quaternion).add(position);const natural=THREE.MathUtils.clamp(-slipAngle*.65*(speed>3.5?1:0)-steerInput*.22,-.62,.62),glance=lookBack?Math.PI:lookSide!==0?-lookSide*1.15:0;this.yaw+=(natural-this.yaw)*(1-Math.exp(-3.2*dt));this.glance+=(glance-this.glance)*(1-Math.exp(-5*dt));this.pitch+=(accelInput*-.008-vg*.012-this.pitch)*(1-Math.exp(-2.8*dt));const a=this.yaw+this.glance;this.target.set(Math.sin(a)*12,.72+this.offset.y+Math.sin(this.pitch)*12,-Math.cos(a)*12).applyQuaternion(quaternion).add(position);this.upCar.set(0,1,0).applyQuaternion(quaternion);this.mixUp.copy(this.upCar).lerp(this.up,this.c.horizonLock).normalize();this.camera.position.copy(this.eye);this.camera.up.copy(this.mixUp);this.camera.lookAt(this.target);this.camera.fov=THREE.MathUtils.damp(this.camera.fov,THREE.MathUtils.lerp(68,71,THREE.MathUtils.clamp(speed/55,0,1))+(boostActive?1:0),2,dt);this.camera.updateProjectionMatrix()}
+-}
+\ No newline at end of file
+diff --git a/src/dynamicChaseCamera.js b/src/dynamicChaseCamera.js
+deleted file mode 100644
+index 09a8cfb..0000000
+--- a/src/dynamicChaseCamera.js
++++ /dev/null
+@@ -1,8 +0,0 @@
+-import * as THREE from 'three';
+-export class DynamicChaseCamera{
+- constructor(camera,options={}){this.camera=camera;this.c={baseDistance:8.2,baseHeight:3.25,lookAhead:10.2,accelStretch:.55,brakeCompress:.45,boostPullback:.85,boostDrop:.24,driftSwingStrength:1.55,baseFov:66,maxSpeedFov:72,...options};this.ray=new THREE.Raycaster();this.heading=new THREE.Vector3(0,0,-1);this.pos=new THREE.Vector3();this.look=new THREE.Vector3();this.pivot=new THREE.Vector3();this.ideal=new THREE.Vector3();this.dir=new THREE.Vector3();this.right=new THREE.Vector3();this.vel=new THREE.Vector3();this.up=new THREE.Vector3(0,1,0);this.arm=this.c.baseDistance;this.ready=false;this.trauma=0;this.time=0;this.orbit=0;this.pitch=0;this.idle=0}
+- reset(){this.ready=false;this.trauma=0;this.orbit=this.pitch=0}
+- addOrbitInput(y,p=0){this.orbit+=y;this.pitch=THREE.MathUtils.clamp(this.pitch+p,-.25,.55);this.idle=0}
+- triggerBump(v=.45){this.trauma=Math.min(1,this.trauma+v)}
+- update(rawDt,s){const dt=Math.min(rawDt,.05);this.time+=dt;const {position,quaternion,velocity,speed=0,accelInput=0,slipAngle=0,isAirborne=false,boostActive=false,lookBack=false,obstacles=[]}=s;const fwd=new THREE.Vector3(0,0,-1).applyQuaternion(quaternion);fwd.y=0;fwd.normalize();this.vel.set(velocity?.x||0,0,velocity?.z||0);const local=velocity?.clone().applyQuaternion(quaternion.clone().invert());const reversing=!!local&&local.z>1.2;const heading=fwd.clone();/* Camera yaw follows the chassis, never the collision-deflected velocity vector. */if(!this.ready)this.heading.copy(heading);else this.heading.lerp(heading,1-Math.exp(-3.8*dt)).normalize();this.idle+=dt;if(this.idle>1.2&&speed>1.5){this.orbit*=Math.exp(-4.5*dt);this.pitch*=Math.exp(-4.5*dt)}const yaw=(lookBack?Math.PI:0)+this.orbit+(s.lookSide||0)*.72,dx=this.heading.x*Math.cos(yaw)-this.heading.z*Math.sin(yaw),dz=this.heading.x*Math.sin(yaw)+this.heading.z*Math.cos(yaw);this.right.set(-dz,0,dx).normalize();const dist=this.c.baseDistance;const height=this.c.baseHeight;const swing=0;this.pivot.set(position.x,position.y+.58,position.z);this.ideal.set(position.x-dx*dist+this.right.x*swing,position.y+height+this.pitch*1.65,position.z-dz*dist+this.right.z*swing);this.dir.subVectors(this.ideal,this.pivot);let wanted=this.dir.length();if(wanted>.1){this.dir.normalize();if(obstacles.length){this.ray.set(this.pivot,this.dir);this.ray.far=wanted;const hit=this.ray.intersectObjects(obstacles,true)[0];if(hit)wanted=Math.max(this.c.baseDistance*.82,hit.distance-.32)}}if(!this.ready)this.arm=wanted;else this.arm=THREE.MathUtils.damp(this.arm,wanted,18,dt);this.ideal.copy(this.pivot).addScaledVector(this.dir,this.arm);const target=new THREE.Vector3(position.x+dx*this.c.lookAhead*(lookBack?-1:1),position.y+.72-(isAirborne?THREE.MathUtils.clamp((velocity?.y||0)*.08,-.4,.45):0),position.z+dz*this.c.lookAhead*(lookBack?-1:1));if(!this.ready){this.pos.copy(this.ideal);this.look.copy(target);this.ready=true}else{this.pos.copy(this.ideal);this.look.lerp(target,1-Math.exp(-16*dt))}this.trauma=Math.max(0,this.trauma-dt*2.6);this.camera.position.copy(this.pos);this.camera.up.copy(this.up);this.camera.lookAt(this.look);this.camera.fov=THREE.MathUtils.damp(this.camera.fov,THREE.MathUtils.lerp(this.c.baseFov,this.c.maxSpeedFov,THREE.MathUtils.clamp(speed/55,0,1))+(boostActive?1.2:0),2,dt);this.camera.updateProjectionMatrix()}
+-}
+\ No newline at end of file
+diff --git a/src/main.js b/src/main.js
+index 16c773d..c838364 100644
+--- a/src/main.js
++++ b/src/main.js
+@@ -10,15 +10,12 @@ import { nearestRouteRecoveryPose } from './routeRecovery.js?v=nearest-route-rec
+ import { ApexModSystem } from './apexModSystem.js?v=garage-mod-39';
+ import { MAPS, MAP_WORLD_SCALE, buildTrackGeometry, buildOpenWorldGeometry, isOnTrack } from './maps.js?v=grand-map-expansion-1';
+ import { buildDestinationLandmarks, getDestinationLandmarkSpec } from './mapLandmarkSystem.js?v=destination-architecture-1';
+-import { DynamicChaseCamera } from './dynamicChaseCamera.js?v=collision-camera-2';
+-import { CockpitPOVCamera } from './cockpitPOVCamera.js?v=cockpit-1';
+-import { AdaptiveCinematicCamera } from './adaptiveCinematicCamera.js?v=collision-camera-2';
+-import { AdaptiveActionCamera } from './adaptiveActionCamera.js?v=collision-camera-2';
+ import { loadPlayerPreferences, savePlayerPreferences } from './playerPreferences.js?v=player-prefs-1';
+ import { StuntJumpController } from './stuntSystem.js?v=stunt-jump-1';
+ import { createTrackSurfaceDetails } from './trackSurfaceSystem.js?v=surface-wear-1';
+ import { buildTrackRibbon } from './trackRibbon.js?v=continuous-road-ribbon-1';
+ import { buildBridgePlan } from './roadsideInfrastructure.js?v=roadside-bridges-1';
++import { ViewCamera, VIEW_IDS, VIEW_DESCRIPTIONS } from './viewCameras.js?v=view-cameras-1';
+ 
+ const $ = id => document.getElementById(id);
+ const playerPreferences=loadPlayerPreferences();
+@@ -27,12 +24,13 @@ const WORLD_PHYSICS_BOUNDS=Object.freeze({minX:-560,maxX:560,minZ:-560,maxZ:560}
+ const capturePointer=(element,pointerId)=>{try{if(element?.isConnected&&element.setPointerCapture)element.setPointerCapture(pointerId);return true;}catch{return false;}};
+ const canvas = $('world');
+ const state = { started:false, steer:0, throttle:0, drift:false, handbrake:false, boostRequested:false, boostActive:false, brake:false, reverse:false, neutral:false, autoSequential:true, manualGear:1, launchControl:false, clutchKick:false, speed:0, yaw:0, rpm:1050, gear:1, charge:0, collisionCount:0, impactSpeed:0, sound:playerPreferences.sound, lap:1, checkpoint:0, raceTime:0, finished:false };
+-let scene, camera, renderer, car, garageDisplayRig=null, garageTurntable=null, wheels=[], windupKey, clock, chaseDirector, cockpitDirector, cinematicDirector, actionDirector, latestSim=null, cameraOccluders=[], cameraLookSide=0, cameraLookBack=false, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode=playerPreferences.steeringMode, steeringPointer=null, steeringSensitivity=playerPreferences.steeringSensitivity;
++let scene, camera, renderer, car, garageDisplayRig=null, garageTurntable=null, wheels=[], windupKey, clock, latestSim=null, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode=playerPreferences.steeringMode, steeringPointer=null, steeringSensitivity=playerPreferences.steeringSensitivity;
+ let selectedVehicleId=playerPreferences.vehicle;
+ let stuntRamp=null;
+ const stuntJumpController=new StuntJumpController();
+ let activeMapId=playerPreferences.map;
+ let raceCameraMode=playerPreferences.camera;
++const viewCamera=new ViewCamera(raceCameraMode);
+ let activeGameMode=playerPreferences.gameMode||'openWorld';
+ const HUD_OPTION_DEFAULTS=Object.freeze({raceHeader:false,trackMap:false,rearMirror:false,telemetry:false,driftCallout:false,carSwitcher:false,instructions:false,speedMeta:false,gearMode:false,reverse:false});
+ let hudOptions={...HUD_OPTION_DEFAULTS};
+@@ -1096,9 +1094,8 @@ function buildWorld() {
+   // of visual clutter and false obstacle expectations rather than useful scenery.
+   car=makeCar(selectedVehicleId);car.position.set(START_POS.x,.08,START_POS.z);car.rotation.y=startYaw;scene.add(car);
+   const display=createGarageDisplayRig();garageDisplayRig=display.rig;garageTurntable=display.turntable;
+-  camera.position.set(START_POS.x,5.4,START_POS.z+10.5);camera.lookAt(START_POS.x,.55,START_POS.z+5.5);chaseDirector=new DynamicChaseCamera(camera);cockpitDirector=new CockpitPOVCamera(camera);cinematicDirector=new AdaptiveCinematicCamera(camera);actionDirector=new AdaptiveActionCamera(camera);
++  camera.position.set(START_POS.x,5.4,START_POS.z+10.5);camera.lookAt(START_POS.x,.55,START_POS.z+5.5);
+   flushBoxBatches();
+-  cameraOccluders=[];scene.updateMatrixWorld(true);scene.traverse(object=>{if(!object.isMesh||!object.visible||!object.geometry)return;object.geometry.computeBoundingSphere?.();const sphere=object.geometry.boundingSphere;if(!sphere)return;const center=sphere.center.clone().applyMatrix4(object.matrixWorld);if(center.y>.22&&sphere.radius<38){let owner=object;let belongsToPlayerCar=false;while(owner){if(owner===car){belongsToPlayerCar=true;break;}owner=owner.parent;}if(!belongsToPlayerCar)cameraOccluders.push(object);}});
+   if(!openWorldLayout){const rivalCar=createRivalCar();scene.add(rivalCar);const rivalEngine=new MacroDriftEngine();rivalEngine.reset({x:START_POS.x+1.05,z:START_POS.z,yaw:startYaw});const rivalRoute=map.route.map(p=>({x:p[0],z:p[1]}));const pilot=createRivalPilot(rivalRoute);rivalDrivers.push({car:rivalCar,engine:rivalEngine,pilot});routeCheckpoints=map.route.slice(1).map(p=>new THREE.Vector3(p[0],0,p[1]));}else routeCheckpoints=[];
+ }
+ 
+@@ -1110,7 +1107,7 @@ function placeCarAt(x,z,yaw){
+   state.boostRequested=false;state.boostActive=false;updateHud();
+ }
+ function resetCar(){
+-  stuntJumpController.reset();placeCarAt(START_POS.x,START_POS.z,startYaw);chaseDirector?.reset();cockpitDirector?.reset();cinematicDirector?.reset();actionDirector?.reset();lastImpactCount=engine.snapshot().collisionCount;impactShake=0;impactFlash=0;$('hud')?.style.setProperty('--impact-flash','0');}
++  stuntJumpController.reset();placeCarAt(START_POS.x,START_POS.z,startYaw);viewCamera.reset();lastImpactCount=engine.snapshot().collisionCount;impactShake=0;impactFlash=0;$('hud')?.style.setProperty('--impact-flash','0');}
+ function recoverCar(){
+   if(activeGameMode==='openWorld'){resetCar();return;}
+   // Recovery is always player-triggered and uses the car's actual location,
+@@ -1307,12 +1304,12 @@ function showMenuTab(tab){
+ }
+ let garageView='hero';
+ function setRaceCameraMode(mode){
+-  if(!['chase','cockpit','cinema','action'].includes(mode))return;
++  if(!VIEW_IDS.includes(mode))return;
+   raceCameraMode=mode;persistPreferences({camera:mode});
+-  const labels={chase:'F1 · DYNAMIC THIRD-PERSON CHASE',cockpit:'F2 · COCKPIT FIRST-PERSON',cinema:'F3 · ADAPTIVE CINEMATIC DIRECTOR',action:'F4 · ADAPTIVE ACTION DIRECTOR'};
+-  chaseDirector?.reset();cockpitDirector?.reset();cinematicDirector?.reset();actionDirector?.reset();
+-  document.body.classList.toggle('cinematic-mode',mode==='cinema');
++  const labels=Object.fromEntries(VIEW_IDS.map((id,i)=>[id,'F'+(i+1)+' · '+VIEW_DESCRIPTIONS[id].label]));
++  viewCamera.setView(mode);
+   const label=$('raceCameraLabel');if(label)label.textContent=labels[mode];
++  const description=$('raceCameraDescription');if(description)description.textContent=VIEW_DESCRIPTIONS[mode].short;
+   document.querySelectorAll('[data-race-camera]').forEach(button=>{const active=button.dataset.raceCamera===mode;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});
+ }
+ function setGarageTuneTab(tab){
+@@ -1582,7 +1579,6 @@ function bind(){
+   }
+   document.querySelectorAll('[data-map]').forEach(button=>button.addEventListener('click',()=>selectMap(button.dataset.map)));
+   document.querySelectorAll('[data-race-camera]').forEach(button=>button.addEventListener('click',()=>setRaceCameraMode(button.dataset.raceCamera)));
+-  for(const [id,side,back] of [['lookLeftBtn',-1,false],['lookRightBtn',1,false],['lookBackBtn',0,true]]){const el=$(id);let pointer=null;const release=e=>{if(pointer===null||(e&&e.pointerId!==pointer))return;pointer=null;if(back)cameraLookBack=false;else if(cameraLookSide===side)cameraLookSide=0;el.classList.remove('engaged');};el.addEventListener('pointerdown',e=>{e.preventDefault();if(pointer!==null)return;pointer=e.pointerId;capturePointer(el,e.pointerId);if(back)cameraLookBack=true;else cameraLookSide=side;el.classList.add('engaged');});['pointerup','pointercancel','lostpointercapture'].forEach(type=>el.addEventListener(type,release));addEventListener('pointerup',release);addEventListener('pointercancel',release);addEventListener('blur',()=>release());}
+   $('pauseBtn').addEventListener('click',togglePause);
+   $('resumeBtn').addEventListener('click',resume);
+   $('pauseSettingsBtn').addEventListener('click',()=>{menuReturnToRace=true;clearHeldControls();$('pausePanel').classList.add('hidden');$('hud').classList.add('hidden');$('menu').classList.remove('hidden');$('garageStudio').classList.add('hidden');$('welcomePanel').classList.add('hidden');$('mapSelectionPanel').classList.remove('hidden');$('menuResumeBtn').classList.remove('hidden');showMenuTab('settings');});
+@@ -1611,9 +1607,9 @@ function bind(){
+     syncGearMode();updateHud();
+   };
+   function clearHeldControls(){
+-    cameraLookSide=0;cameraLookBack=false;keys.clear();gesturePointers.clear();leftJoystick={throttle:0,brake:0,reverse:false,steer:0};rightDriftGesture={active:false,drift:0};
++    keys.clear();gesturePointers.clear();leftJoystick={throttle:0,brake:0,reverse:false,steer:0};rightDriftGesture={active:false,drift:0};
+     for(const key of Object.keys(touchHeld))touchHeld[key]=key==='throttle'?0:false;
+-    state.throttle=0;state.brake=0;state.steer=0;state.reverse=false;state.handbrake=false;state.launchControl=false;state.clutchKick=false;state.driveStickInput={active:false,source:'—',x:0,y:0,throttle:0,reverse:false,steer:0};state.lookSide=0;state.lookBack=false;steeringPointer=null;
++    state.throttle=0;state.brake=0;state.steer=0;state.reverse=false;state.handbrake=false;state.launchControl=false;state.clutchKick=false;state.driveStickInput={active:false,source:'—',x:0,y:0,throttle:0,reverse:false,steer:0};steeringPointer=null;
+     for(const release of heldPointerReleases)release();syncInputs();
+   }
+   const syncInputs=()=>{
+@@ -1717,8 +1713,8 @@ function bind(){
+     if(['e','shift'].includes(k)){if(!keys.has(k))shiftGear(1);keys.add(k);return;}
+     if(['q','control'].includes(k)){if(!keys.has(k))shiftGear(-1);keys.add(k);return;}
+     if(k==='f'&&!keys.has(k)){state.boostRequested=true;if(state.charge<5)showToast('DRIFT TO CHARGE BOOST');}
+-    if(k==='1'||k==='2'||k==='3'||k==='4'){setRaceCameraMode(({1:'chase',2:'cockpit',3:'cinema',4:'action'})[k]);return;}
+-    if(k==='c'&&!keys.has(k)){const modes=['chase','cockpit','cinema','action'];setRaceCameraMode(modes[(modes.indexOf(raceCameraMode)+1)%modes.length]);return;}
++    if(k==='1'||k==='2'||k==='3'||k==='4'){setRaceCameraMode(({1:'action',2:'close',3:'steady',4:'fixed'})[k]);return;}
++    if(k==='c'&&!keys.has(k)){const modes=VIEW_IDS;setRaceCameraMode(modes[(modes.indexOf(raceCameraMode)+1)%modes.length]);return;}
+     keys.add(k);syncInputs();
+   });
+   addEventListener('keyup',e=>{const k=e.key.toLowerCase();keys.delete(k);if(k==='f')state.boostRequested=false;syncInputs();});
+@@ -1873,9 +1869,7 @@ function frame(){
+       impactShake=Math.max(impactShake,Math.min(.48,.045+sim.lastImpact*.035));
+       impactFlash=Math.max(impactFlash,Math.min(.62,.08+sim.lastImpact*.055));
+       playImpact(sim.lastImpact);
+-      chaseDirector?.triggerBump(Math.min(.85,.12+sim.lastImpact*.06));
+-      cockpitDirector?.triggerImpact(THREE.MathUtils.clamp(state.steer*.035,-.05,.05),-.06,.08);
+-      cinematicDirector?.triggerBump(Math.min(.8,.1+sim.lastImpact*.05));actionDirector?.triggerBump(Math.min(.8,.1+sim.lastImpact*.05));
++      viewCamera.triggerImpact(Math.min(.85,.12+sim.lastImpact*.06));
+     }
+     lastImpactCount=sim.collisionCount;
+     impactShake*=Math.exp(-10*dt);
+@@ -1906,7 +1900,7 @@ function frame(){
+     if(trackMapRefresh>=.1){drawTrackMap();drawRearMirror();trackMapRefresh%=.1;}
+     simBot.afterStep(sim);
+   }
+-  const studioOpen=!$('garageStudio').classList.contains('hidden');const garageTabOpen=!$('menu').classList.contains('hidden')&&$('menu').querySelector('[data-menu-view="garage"]')?.classList.contains('active');if(studioOpen||garageTabOpen){const offsets={hero:new THREE.Vector3(-3.6,2.2,3.9),rear:new THREE.Vector3(3.4,1.8,-3.8),engine:new THREE.Vector3(-.15,1.45,2.25),dyno:new THREE.Vector3(0,4.8,1.2),top:new THREE.Vector3(0,7.5,.01)};const heroOffset=studioOpen?(offsets[garageView]||offsets.hero):offsets.hero;camera.position.lerp(car.position.clone().add(heroOffset),1-Math.pow(.001,dt));camera.lookAt(car.position.x,.48,car.position.z);if(camera.fov!==48){camera.fov=48;camera.updateProjectionMatrix()}if(garageTurntable?.visible)garageTurntable.rotation.y+=dt*.22;if(studioOpen){garageStatsRefresh+=dt;if(garageStatsRefresh>=.2){syncGarageStats();garageStatsRefresh%=.2;}}}else{const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,state.yaw+Math.PI,0));const velocity=new THREE.Vector3(Number.isFinite(latestSim?.vx)?latestSim.vx:Math.sin(state.yaw)*state.speed,latestSim?.verticalVelocity||0,Number.isFinite(latestSim?.vz)?latestSim.vz:Math.cos(state.yaw)*state.speed);const cs={position:car.position,quaternion:q,velocity,speed:Math.abs(state.speed),steerInput:state.steer,accelInput:state.brake?-1:state.throttle,slipAngle:latestSim?.slipAngle||0,isAirborne:stuntJumpController.airborne||!!latestSim?.airborne,boostActive:state.boostActive,surfaceType:surfaceAt(engine.x,engine.z),rpmRatio:THREE.MathUtils.clamp(state.rpm/8000,0,1),lookSide:cameraLookSide,lookBack:cameraLookBack,obstacles:cameraOccluders};if(raceCameraMode==='cockpit')cockpitDirector.update(dt,cs);else if(raceCameraMode==='cinema')cinematicDirector.update(dt,cs);else if(raceCameraMode==='action')actionDirector.update(dt,cs);else chaseDirector.update(dt,cs);if(windupKey)windupKey.rotation.z+=state.boostActive?dt*9:dt*1.2}
++  const studioOpen=!$('garageStudio').classList.contains('hidden');const garageTabOpen=!$('menu').classList.contains('hidden')&&$('menu').querySelector('[data-menu-view="garage"]')?.classList.contains('active');if(studioOpen||garageTabOpen){const offsets={hero:new THREE.Vector3(-3.6,2.2,3.9),rear:new THREE.Vector3(3.4,1.8,-3.8),engine:new THREE.Vector3(-.15,1.45,2.25),dyno:new THREE.Vector3(0,4.8,1.2),top:new THREE.Vector3(0,7.5,.01)};const heroOffset=studioOpen?(offsets[garageView]||offsets.hero):offsets.hero;camera.position.lerp(car.position.clone().add(heroOffset),1-Math.pow(.001,dt));camera.lookAt(car.position.x,.48,car.position.z);if(camera.fov!==48){camera.fov=48;camera.updateProjectionMatrix()}if(garageTurntable?.visible)garageTurntable.rotation.y+=dt*.22;if(studioOpen){garageStatsRefresh+=dt;if(garageStatsRefresh>=.2){syncGarageStats();garageStatsRefresh%=.2;}}}else{const pose=viewCamera.update(dt,{x:car.position.x,y:car.position.y,z:car.position.z,yaw:state.yaw,speed:Math.abs(state.speed),boost:state.boostActive});camera.position.set(pose.position.x,pose.position.y,pose.position.z);camera.up.set(pose.up.x,pose.up.y,pose.up.z);camera.lookAt(pose.target.x,pose.target.y,pose.target.z);if(camera.fov!==pose.fov){camera.fov=pose.fov;camera.updateProjectionMatrix();}if(windupKey)windupKey.rotation.z+=state.boostActive?dt*9:dt*1.2}
+   renderer.render(scene,camera);
+ }
+ async function init(){
+diff --git a/src/playerPreferences.js b/src/playerPreferences.js
+index c2b9571..589da14 100644
+--- a/src/playerPreferences.js
++++ b/src/playerPreferences.js
+@@ -1,8 +1,8 @@
+ const KEY='macro-drift.player-preferences.v1';
+-const DEFAULTS=Object.freeze({map:'desk',vehicle:'timeAttack',camera:'chase',sound:true,gameMode:'openWorld',steeringMode:'touch',steeringSensitivity:.78});
++const DEFAULTS=Object.freeze({map:'desk',vehicle:'timeAttack',camera:'action',sound:true,gameMode:'openWorld',steeringMode:'touch',steeringSensitivity:.78});
+ const MAP_IDS=new Set(['desk','pencil','domino','watch','painter','vinyl','carpenter','scholar','mechanic','breakfast','attic']);
+ const VEHICLE_IDS=new Set(['timeAttack','outlaw','kei','jdm']);
+-const CAMERA_IDS=new Set(['chase','cockpit','cinema','action']);
++const CAMERA_IDS=new Set(['action','close','steady','fixed']);
+ function sanitize(value={}){
+   return {
+     map:MAP_IDS.has(value.map)?value.map:DEFAULTS.map,
+diff --git a/src/simBot.js b/src/simBot.js
+index 16e868f..8193ea0 100644
+--- a/src/simBot.js
++++ b/src/simBot.js
+@@ -2,7 +2,7 @@
+ import {GAME_EXPECTATIONS as E} from './qaExpectations.js';
+ import {composeGestureControls,joystickDriveInput} from './inputControls.js';
+ import {runWorldDriveQa,runVehicleStressQa,runRecoveryQa,runSurfaceGripQa} from './worldDriveQa.js';
+-const GAME_BRIEF='Macro Drift is a mobile-first miniature-world driving game that must feel like a conventional full-size car game. It has eleven themed destinations, each planned with separate Racing and larger Open World editions; four selectable cars; four camera modes (Cockpit POV, Dynamic Chase, Adaptive Cinematic Director, Adaptive Action Director); player-controlled dual-thumb input with left drive/brake/reverse/drift joystick and independent right steering; realistic drivetrain, five forward gears, reverse, clutch-kick drifting, countersteering, surface-sensitive tyres, suspension, collisions, boost, tyre smoke, sparks, skid marks, procedural engine/tyre audio and background music for free roaming. Open World cruising is primary; racing is optional. Preserve camera stability, miniature environment identity, full-size driving perspective, responsive controls, and never let QA commandeer the live player car.';
++const GAME_BRIEF='Macro Drift is a mobile-first miniature-world driving game that must feel like a conventional full-size car game. It has eleven themed destinations, each planned with separate Racing and larger Open World editions; four selectable cars; four camera views (Action, Close, Steady, Fixed); player-controlled dual-thumb input with left drive/brake/reverse/drift joystick and independent right steering; realistic drivetrain, five forward gears, reverse, clutch-kick drifting, countersteering, surface-sensitive tyres, suspension, collisions, boost, tyre smoke, sparks, skid marks, procedural engine/tyre audio and background music for free roaming. Open World cruising is primary; racing is optional. Preserve camera stability, miniature environment identity, full-size driving perspective, responsive controls, and never let QA commandeer the live player car.';
+ const KEY='macro_drift_qa_history_v3',LIMIT=180,round=n=>Number.isFinite(n)?+n.toFixed(3):n;
+ const safe=(f,d=null)=>{try{return typeof f==='function'?f():d;}catch{return d;}};
+ const slug=s=>String(s||'ERR').toUpperCase().replace(/[^A-Z0-9]+/g,'_').slice(0,30);
+@@ -30,7 +30,7 @@ export function createSimBot(a={}){
+  auditFeatureMatrix(){
+   const featureIds=['startBtn','mapSelectionPanel','startRaceBtn','openGarageStudio','garageStartBtn','modStudio','pauseBtn','resumeBtn','restartBtn','leftDriveStick','leftDriveKnob','steeringWheel','reverseBtn','handbrakeBtn','boostBtn','recoverBtn','speed','macroTelemetry','macroDriftCallout','trackMap','rearMirror','raceCountdown','finishPanel'];
+   const missing=featureIds.filter(id=>!document.getElementById(id));
+-  const cameraModes=['chase','cockpit','cinema','action'],missingCameras=cameraModes.filter(mode=>!document.querySelector('[data-race-camera="'+mode+'"]'));
++  const cameraModes=['action','close','steady','fixed'],missingCameras=cameraModes.filter(mode=>!document.querySelector('[data-race-camera="'+mode+'"]'));
+   const mapCards=document.querySelectorAll('[data-map-id],.map-card,[data-map]').length;
+   const duplicates=[...document.querySelectorAll('[id]')].map(el=>el.id).filter((id,i,a)=>a.indexOf(id)!==i);
+   const unnamed=[...document.querySelectorAll('button')].filter(el=>!el.disabled&&!el.getAttribute('aria-label')&&!el.textContent.trim()).length;
+diff --git a/style.css b/style.css
+index 5731fd3..897dd85 100644
+--- a/style.css
++++ b/style.css
+@@ -238,8 +238,8 @@
+ #hud .drive-controls>button{flex:0 0 auto!important;min-width:44px!important;min-height:42px!important;pointer-events:auto!important;touch-action:none!important}
+ @media(orientation:landscape) and (max-height:500px){#hud .drive-controls{right:max(14px,env(safe-area-inset-right))!important;bottom:max(10px,env(safe-area-inset-bottom))!important;min-height:70px!important}#hud .drive-controls>.pedal-stack{min-height:70px!important;min-width:108px!important}#hud .pedal-stack>.pedal{flex-basis:50px!important;width:50px!important;min-width:50px!important;height:68px!important;min-height:68px!important}#hud #accelerator{height:82px!important;min-height:82px!important}}
+ 
+-.camera-glance-controls{display:flex;align-items:center;gap:3px;margin-left:3px}.camera-glance-controls button{min-width:30px;min-height:28px;padding:5px 7px;border:1px solid #ffffff22;border-radius:4px;background:#ffffff0b;color:#eee;font:700 8px var(--mono);touch-action:none}.camera-glance-controls button.engaged{background:#477c9a;border-color:#a7d5e8}@media(max-width:620px){.camera-glance-controls button{min-width:27px;padding:5px 4px;font-size:7px}}
+-body.cinematic-mode::before,body.cinematic-mode::after{content:'';position:fixed;left:0;right:0;height:5.5vh;background:#050505;z-index:30;pointer-events:none}body.cinematic-mode::before{top:0}body.cinematic-mode::after{bottom:0}.race-camera-switcher button{font-size:7px;padding:6px 6px}@media(max-width:620px){.race-camera-switcher{max-width:calc(100vw - 8px);gap:2px}.race-camera-switcher button{padding:6px 4px;font-size:6px}.camera-glance-controls button{min-width:24px}}
++@media(max-width:620px){}
++.race-camera-switcher button{font-size:7px;padding:6px 6px}@media(max-width:620px){.race-camera-switcher{max-width:calc(100vw - 8px);gap:2px}.race-camera-switcher button{padding:6px 4px;font-size:6px}}
+ /* Sandbox-inspired HUD visuals only; original race controls and world remain unchanged. */
+ .macro-telemetry{position:absolute;z-index:7;top:138px;left:4vw;width:clamp(150px,19vw,205px);padding:10px 11px;border:1px solid #ffffff2b;border-radius:10px;background:rgba(14,16,18,.76);backdrop-filter:blur(10px);box-shadow:0 8px 24px #0005;pointer-events:none;text-shadow:0 1px 6px #000}
+ .macro-telemetry-head{display:flex;align-items:center;justify-content:space-between;gap:7px;font:8px var(--mono);letter-spacing:.08em;color:#c9c3b8}
+diff --git a/tests/apexModSystem.test.mjs b/tests/apexModSystem.test.mjs
+index e40ce09..7d158dd 100644
+--- a/tests/apexModSystem.test.mjs
++++ b/tests/apexModSystem.test.mjs
+@@ -95,7 +95,7 @@ test('garage studio applies validated tuning and renders selected modular parts'
+  assert.match(main,/fit\.rollCage!=='off'/);
+  assert.match(html,/id="modStudio"/);
+  for(const id of ['mod-engine','mod-frontAero','mod-rearWing','mod-tires','mod-wheels','mod-suspension','mod-wheelDiam','mod-offset','mod-rideHeight','mod-frontCamber','mod-rearCamber'])assert.ok(html.includes('id="'+id+'"'),id+' control must exist');
+- assert.match(main,/new DynamicChaseCamera\(camera\)/);
++ assert.match(main,/new ViewCamera\(raceCameraMode\)/);
+ });
+ 
+ test('live HUD car switcher exposes every garage car and preserves per-car builds',async()=>{
+diff --git a/tests/engine.test.mjs b/tests/engine.test.mjs
+index 5c18f98..c400e45 100644
+--- a/tests/engine.test.mjs
++++ b/tests/engine.test.mjs
+@@ -165,56 +165,6 @@ test('moving clutch kick delivers one bounded torque pulse that decays',()=>{
+   assert.equal(stopped.clutchKickPulse,0,'a stationary clutch tap must not trigger a torque pulse');
+ });
+ 
+-test('cockpit camera uses an analytically damped spring stable under long frames and chase obstruction avoids abrupt arm collapse',async()=>{
+- const [cockpit,chase]=await Promise.all([
+-  readFile(new URL('../src/cockpitPOVCamera.js',import.meta.url),'utf8'),
+-  readFile(new URL('../src/dynamicChaseCamera.js',import.meta.url),'utf8')
+- ]);
+- assert.match(cockpit,/const omega=8\.5,decay=Math\.exp\(-omega\*dt\)/);
+- assert.match(cockpit,/nextError=\(error\+j\*dt\)\*decay/);
+- assert.match(cockpit,/this\.velocity\[a\]=\(this\.velocity\[a\]-omega\*j\*dt\)\*decay/);
+- assert.match(cockpit,/if\(clamped!==this\.offset\[a\]\)this\.velocity\[a\]=0/);
+- assert.match(chase,/THREE\.MathUtils\.damp\(this\.arm,wanted,18,dt\)/);
+-});
+-test('adaptive action camera locks world-up and removes drift-induced camera roll',async()=>{
+- const source=await readFile(new URL('../src/adaptiveActionCamera.js',import.meta.url),'utf8');
+- assert.match(source,/this\.roll=0/);
+- assert.match(source,/this\.camera\.up\.set\(0,1,0\)/);
+- assert.doesNotMatch(source,/applyAxisAngle\(this\.viewDirection,this\.roll\)/);
+-});
+-test('adaptive action camera filters drift, boost and orbit changes to prevent camera snapping',async()=>{
+- const source=await readFile(new URL('../src/adaptiveActionCamera.js',import.meta.url),'utf8');
+- assert.match(source,/this\.actionBlend=0;this\.boostBlend=0/);
+- assert.match(source,/Math\.exp\(-\.72\*dt\)/);
+- assert.match(source,/Math\.exp\(-\.8\*dt\)/);
+- assert.match(source,/Math\.exp\(-1\.1\*dt\)/);
+- assert.match(source,/67\+action\*1\.5\+boost\*\.8/);
+-});
+-
+-test('driving camera framing uses low road-level chase and restrained cinematic perspectives',async()=>{
+- const [chase,action,cinema]=await Promise.all(['dynamicChaseCamera.js','adaptiveActionCamera.js','adaptiveCinematicCamera.js'].map(n=>readFile(new URL('../src/'+n,import.meta.url),'utf8')));
+- assert.match(chase,/baseDistance:8\.2,baseHeight:3\.25,lookAhead:10\.2/);
+- assert.match(chase,/baseFov:66,maxSpeedFov:72/);
+- assert.match(action,/cruiseDistance:7\.9,actionDistance:7\.65,cruiseHeight:3\.15,actionHeight:3\.05/);
+- assert.match(cinema,/offset:\[0,2\.95,8\.2\],fov:67/);
+- assert.match(cinema,/offset:\[0,6\.4,4\.4\],fov:70/);
+-});
+-
+-test('camera directors use damped movement, low shake and stable cinematic shot hysteresis',async()=>{
+-  const [cinematic,chase,action,cockpit]=await Promise.all([
+-    readFile(new URL('../src/adaptiveCinematicCamera.js',import.meta.url),'utf8'),
+-    readFile(new URL('../src/dynamicChaseCamera.js',import.meta.url),'utf8'),
+-    readFile(new URL('../src/adaptiveActionCamera.js',import.meta.url),'utf8'),
+-    readFile(new URL('../src/cockpitPOVCamera.js',import.meta.url),'utf8')
+-  ]);
+-  assert.match(cinematic,/cutInterval:18/);assert.match(cinematic,/transitionRate:9/);assert.match(cinematic,/Math\.exp\(-16\*dt\)/);
+-  assert.match(cinematic,/best\.weight>current\.weight\+\.8/);
+-  assert.match(cinematic,/lookBack\?-1:1/);
+-  assert.match(chase,/const dist=this\.c\.baseDistance/);assert.match(chase,/this\.pos\.copy\(this\.ideal\)/);assert.doesNotMatch(chase,/speed\*\.006/);assert.match(chase,/Math\.exp\(-16\*dt\)/);
+-  assert.match(action,/const distance=this\.c\.cruiseDistance/);assert.match(action,/this\.camera\.position\.copy\(this\.desired\)/);assert.doesNotMatch(action,/speed\*\.009/);assert.match(action,/Math\.exp\(-16\*dt\)/);
+-  assert.match(cockpit,/amp=sf\[0\]\*\.08/);
+-  for(const source of [cinematic,chase,action])assert.doesNotMatch(source,/\*\.1\*trauma|\*\.12\*trauma|\*\.14\*trauma/);
+-});
+ test('arcade steering responds more directly and drift assist still allows countersteering',()=>{
+  const car=new MacroDriftEngine();car.reset({yaw:0});
+  for(let i=0;i<90;i++)car.step(1/60,{throttle:.9,steer:.7});
+@@ -855,8 +805,7 @@ test('collision feedback reacts only to new impacts and decays without timers',a
+  assert.match(main,/playImpact\(sim\.lastImpact\)/);
+  assert.match(main,/impactShake\*=Math\.exp\(-10\*dt\)/);
+  assert.match(main,/impactFlash\*=Math\.exp\(-12\*dt\)/);
+- assert.match(main,/chaseDirector\?\.triggerBump\(/);
+- assert.match(main,/cockpitDirector\?\.triggerImpact\(/);
++assert.match(main,/viewCamera\.triggerImpact\(/);
+  assert.match(css,/\.hud::after/);
+  assert.match(css,/var\(--impact-flash,0\)/);
+ });
+@@ -869,14 +818,14 @@ test('domino obstacle chains are not spawned on playable routes',async()=>{
+  assert.ok(main.includes('function sceneryOverlapsDriveLine(x,z,w,d)'));
+ });
+ 
+-test('camera uses immersive full-scale chase framing with speed-responsive perspective',async()=>{
++test('camera uses immersive full-scale framing driven by the view camera',async()=>{
+  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+  assert.match(main,/new THREE\.PerspectiveCamera\(68,/);
+  assert.match(main,/camera\.position\.set\(START_POS\.x,5\.4,START_POS\.z\+10\.5\)/);
+- assert.match(main,/new DynamicChaseCamera\(camera\)/);
+- assert.match(main,/chaseDirector\.update\(dt,cs\)/);
++ assert.match(main,/new ViewCamera\(raceCameraMode\)/);
++ assert.match(main,/viewCamera\.update\(dt,/);
+  assert.match(main,/camera\.updateProjectionMatrix\(\)/);
+- assert.match(main,/chaseDirector\.update\(dt,cs\)/);
++ assert.match(main,/viewCamera\.update\(dt,/);
+ });
+ 
+ 
+@@ -919,7 +868,7 @@ test('obstacle impacts reduce momentum, add light damage and preserve drive-away
+  assert.ok(Number.isFinite(after.damage));
+ });
+ 
+-test('collision tuning preserves a soft rebound and does not alter the established chase camera',async()=>{
++test('collision tuning preserves a soft rebound and does not alter the race camera framing',async()=>{
+  const engine=await readFile(new URL('../src/engine.js',import.meta.url),'utf8');
+  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+  assert.match(engine,/wallRestitution:\.22, collisionFriction:\.82/);
+@@ -927,7 +876,7 @@ test('collision tuning preserves a soft rebound and does not alter the establish
+  assert.match(engine,/1-this\.damage\*\.1/);
+  assert.match(engine,/const escapeImpulse=Math\.min\(\.85,impact\*\.24\)/);
+  assert.match(engine,/this\.yaw-=escapeSign\*Math\.min\(\.22,impact\*\.075\)/);
+- assert.match(main,/new DynamicChaseCamera\(camera\)/);
++ assert.match(main,/new ViewCamera\(raceCameraMode\)/);
+ });
+ 
+ 
+@@ -942,19 +891,7 @@ test('garage exposes four selectable vehicles and the selected shell uses modula
+  for(const group of ['chassisRoot','bodywork','aero','engineBay','exhausts','windupKey'])assert.ok(main.includes("name='"+group+"'"),group+' must be a named modular child group');
+  assert.match(main,/group\.userData\.vehicleId=vehicleId/);
+  assert.match(main,/windupKey=keyRig/);
+- assert.match(main,/new DynamicChaseCamera\(camera\)/);
+-});
+-
+-test('four adaptive gameplay cameras remain selectable by number keys and C',async()=>{
+- const [main,html,css,chase,cinema,action]=await Promise.all([readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../style.css',import.meta.url),'utf8'),readFile(new URL('../src/dynamicChaseCamera.js',import.meta.url),'utf8'),readFile(new URL('../src/adaptiveCinematicCamera.js',import.meta.url),'utf8'),readFile(new URL('../src/adaptiveActionCamera.js',import.meta.url),'utf8')]);
+- for(const mode of ['chase','cockpit','cinema','action'])assert.ok(main.includes("'"+mode+"'"),mode+' camera mode must exist');
+- assert.match(main,/k==='1'\|\|k==='2'\|\|k==='3'\|\|k==='4'/);assert.match(main,/k==='c'/);
+- assert.match(main,/cockpitDirector\.update\(dt,cs\)/);assert.match(main,/obstacles:cameraOccluders/);
+- for(const mode of ['chase','cockpit','cinema','action'])assert.ok(html.includes('data-race-camera="'+mode+'"'));
+- assert.match(main,/new AdaptiveCinematicCamera\(camera\)/);assert.match(main,/new AdaptiveActionCamera\(camera\)/);
+- assert.match(main,/new DynamicChaseCamera\(camera\)/);assert.match(main,/new CockpitPOVCamera\(camera\)/);
+- assert.match(css,/\.race-camera-switcher/);assert.match(chase,/baseDistance:8\.2,baseHeight:3\.25/);
+- assert.match(cinema,/intersectObjects\(obstacles,true\)/);assert.match(action,/intersectObjects\(obstacles,true\)/);
++ assert.match(main,/new ViewCamera\(raceCameraMode\)/);
+ });
+ 
+ test('engine traction management is progressive, drift-aware and thermally responsive',async()=>{
+@@ -1047,7 +984,7 @@ test('player vehicle geometry includes opticals, panel seams, side glass, cabin
+  for(const feature of ['headlamp','tailLamp','sideWindow','quarter','steering','brakeCaliper','rotorHat','sidewall'])assert.ok(source.includes(feature),'missing '+feature+' geometry');
+  assert.match(source,/new THREE\.TorusGeometry\(vehicleId==='outlaw'\?\.255:\.23/);
+  assert.match(source,/new THREE\.CylinderGeometry\(\.205,\.205,\.035,32\)/);
+- assert.match(source,/new DynamicChaseCamera\(camera\)/);
++ assert.match(source,/new ViewCamera\(raceCameraMode\)/);
+ });
+ 
+ test('boost is tap-activated, persists after pointer release, and reports charge readiness',async()=>{
+@@ -1105,7 +1042,7 @@ test('in-race menu exposes map, garage, modifications, settings and camera choic
+  const [html,main]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../src/main.js',import.meta.url),'utf8')]);
+  assert.ok(html.includes('id="menuBtn"'));assert.ok(html.includes('id="menuResumeBtn"'));
+  for(const tab of ['maps','garage','mods','settings'])assert.ok(html.includes('data-menu-view="'+tab+'"'));
+- for(const mode of ['chase','cockpit','cinema','action'])assert.ok(html.includes('data-race-camera="'+mode+'"'));
++ for(const mode of ['action','close','steady','fixed'])assert.ok(html.includes('data-race-camera="'+mode+'"'));
+  assert.ok(main.includes("$('menuBtn').addEventListener('click'"));
+  assert.ok(main.includes("$('menuResumeBtn').addEventListener('click'"));
+  assert.ok(main.includes('if(!MAPS[id])return'));
+@@ -1262,15 +1199,15 @@ test('player preferences persist valid selections and safely reject corrupt stor
+   assert.deepEqual(saved,{map:'attic',vehicle:'jdm',camera:'action',sound:false,gameMode:'race',steeringMode:'tilt',steeringSensitivity:.92});
+   assert.deepEqual(loadPlayerPreferences(storage),saved);
+   data.set('macro-drift.player-preferences.v1','{broken');
+-  assert.deepEqual(loadPlayerPreferences(storage),{map:'desk',vehicle:'timeAttack',camera:'chase',sound:true,gameMode:'openWorld',steeringMode:'touch',steeringSensitivity:.78});
++  assert.deepEqual(loadPlayerPreferences(storage),{map:'desk',vehicle:'timeAttack',camera:'action',sound:true,gameMode:'openWorld',steeringMode:'touch',steeringSensitivity:.78});
+ });
+ 
+ test('player preferences clamp sensitivity and reject unknown map, car and camera ids',()=>{
+   const data=new Map(),storage={getItem:key=>data.get(key)||null,setItem:(key,value)=>data.set(key,value),removeItem:key=>data.delete(key)};
+   const value=savePlayerPreferences({map:'not-a-map',vehicle:'not-a-car',camera:'not-a-camera',steeringSensitivity:9},storage);
+-  assert.equal(value.map,'desk');assert.equal(value.vehicle,'timeAttack');assert.equal(value.camera,'chase');assert.equal(value.steeringSensitivity,1);
+-  assert.deepEqual(resetPlayerPreferences(storage),{map:'desk',vehicle:'timeAttack',camera:'chase',sound:true,gameMode:'openWorld',steeringMode:'touch',steeringSensitivity:.78});
+-  assert.deepEqual(loadPlayerPreferences(storage),{map:'desk',vehicle:'timeAttack',camera:'chase',sound:true,gameMode:'openWorld',steeringMode:'touch',steeringSensitivity:.78});
++  assert.equal(value.map,'desk');assert.equal(value.vehicle,'timeAttack');assert.equal(value.camera,'action');assert.equal(value.steeringSensitivity,1);
++  assert.deepEqual(resetPlayerPreferences(storage),{map:'desk',vehicle:'timeAttack',camera:'action',sound:true,gameMode:'openWorld',steeringMode:'touch',steeringSensitivity:.78});
++  assert.deepEqual(loadPlayerPreferences(storage),{map:'desk',vehicle:'timeAttack',camera:'action',sound:true,gameMode:'openWorld',steeringMode:'touch',steeringSensitivity:.78});
+ });
+ 
+ 
+@@ -1459,14 +1396,6 @@ test('reverse selection stays latched while the player applies throttle and can
+  assert.ok(e.snapshot().speed>1,'reverse gear must propel the player backwards');
+  assert.ok(e.snapshot().x>0,'reverse must move opposite the car forward heading');
+ });
+-test('camera directors receive signed live vehicle velocity and reset after recovery',async()=>{
+- const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+- assert.match(main,/Number\.isFinite\(latestSim\?\.vx\)\?latestSim\.vx/);
+- assert.match(main,/Number\.isFinite\(latestSim\?\.vz\)\?latestSim\.vz/);
+- assert.match(main,/chaseDirector\?\.reset\(\);cockpitDirector\?\.reset\(\);cinematicDirector\?\.reset\(\);actionDirector\?\.reset\(\)/);
+-});
+-
+-
+ test('non-critical radar and garage stat rendering is throttled without reducing simulation updates',async()=>{
+  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+  assert.match(main,/trackMapRefresh\+=dt/);
+@@ -1550,12 +1479,6 @@ test('dual-thumb controls include simultaneous left-stick driving and steering',
+  assert.match(bot,/hasDriveJoystick/);
+ });
+ 
+-test('camera directors reduce unwanted movement, roll, shake and automatic cuts',async()=>{
+- const [action,chase,cinema]=await Promise.all(['adaptiveActionCamera.js','dynamicChaseCamera.js','adaptiveCinematicCamera.js'].map(n=>readFile(new URL('../src/'+n,import.meta.url),'utf8')));
+- assert.match(action,/this\.roll=0/);assert.doesNotMatch(action,/Math\.sin\(this\.time\*26\)/);assert.match(chase,/this\.pos\.copy\(this\.ideal\)/);assert.match(chase,/Math\.exp\(-16\*dt\)/);assert.match(action,/this\.camera\.position\.copy\(this\.desired\)/);assert.match(action,/Math\.exp\(-16\*dt\)/);assert.match(cinema,/cutInterval:18/);assert.match(cinema,/transitionRate:9/);assert.doesNotMatch(cinema,/Math\.sin\(this\.time\*28\)/);
+-});
+-
+-
+ test('route projection follows odometer arc continuity through crossings',async()=>{
+  const source=await readFile(new URL('../src/worldDriveQa.js',import.meta.url),'utf8');
+  assert.ok(source.includes('const projectedS=seg.start+seg.length*t'));
+@@ -1570,17 +1493,6 @@ test('route projection follows odometer arc continuity through crossings',async(
+  assert.ok(source.includes('targetHeadingError/engine.config.maxSteerAngle*1.15'));
+ });
+ 
+-test('collision camera preserves a stable arm and ignores impact velocity direction',async()=>{
+- const [chase,cinema,action]=await Promise.all(['dynamicChaseCamera.js','adaptiveCinematicCamera.js','adaptiveActionCamera.js'].map(n=>readFile(new URL('../src/'+n,import.meta.url),'utf8')));
+- assert.match(chase,/this\.c\.baseDistance\*\.82/);
+- assert.match(chase,/THREE\.MathUtils\.damp\(this\.arm,wanted,18,dt\)/);
+- assert.doesNotMatch(chase,/heading\.lerp\(this\.vel\.normalize\(\)/);
+- assert.match(cinema,/transitionRate:9/);assert.match(cinema,/hit\.distance-\.48,6\.4,rayDistance/);
+- assert.match(action,/this\.c\.cruiseDistance\*\.82/);
+- assert.match(chase,/Math\.exp\(-16\*dt\)/);
+-});
+-
+-
+ test('map props no longer create hidden collision obstacles and domino chain stays off the racing line',async()=>{
+  const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+  assert.match(source,/function obstacleCirclesForMap\(\)\s*\{[\s\S]*?return \[\];/);
