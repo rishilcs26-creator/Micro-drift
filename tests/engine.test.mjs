@@ -292,12 +292,12 @@ test('circular desk obstacles resolve overlap without producing non-finite state
 });
 
 test('every selectable track keeps its starting grid clear and wires generated rails into the engine',async()=>{
-  const [main,{MAPS,buildTrackGeometry}]=await Promise.all([
+  const [main,{MAPS,buildTrackGeometry,buildOpenWorldGeometry}]=await Promise.all([
     readFile(new URL('../src/main.js',import.meta.url),'utf8'),
     import('../src/maps.js')
   ]);
   assert.match(main,/let activeMapId=playerPreferences\.map/);
-  assert.ok(main.includes('TRACK_COLLIDERS={...trackData.colliders'));
+  assert.ok(main.includes("TRACK_COLLIDERS=openWorldLayout?{segments:[],circles:[]}:{...trackData.colliders"));
   assert.match(main,/colliders:TRACK_COLLIDERS/);
   assert.match(main,/for\(const barrier of trackData\.rails\)/);
   for(const map of Object.values(MAPS)){
@@ -1612,4 +1612,15 @@ test('free-drive HUD does not show lap or checkpoint progress',async()=>{
  assert.match(main,/if\(lap\)lap\.textContent=activeGameMode==='openWorld'\?'FREE DRIVE'/);
  assert.match(main,/checkpoint\)checkpoint\.textContent=activeGameMode==='openWorld'\?'—'/);
  assert.match(main,/activeGameMode==='openWorld'\?MAPS\[activeMapId\]\.name\.toUpperCase\(\)\+'  ·  OPEN WORLD/);
+});
+
+test('open world layout is a connected six-road grid with no race barriers or collision walls',async()=>{
+ const {MAPS,buildOpenWorldGeometry}=await import('../src/maps.js');
+ for(const map of Object.values(MAPS)){
+  const world=buildOpenWorldGeometry(map);
+  assert.equal(world.roads.length,6,map.name+' should have six connected streets');
+  assert.equal(world.rails.length,0);assert.deepEqual(world.colliders,{segments:[],circles:[]});
+  assert.ok(world.roads.every(road=>road.length>=100&&road.width>=6.8));
+  assert.ok(world.start&&world.stunt);
+ }
 });
