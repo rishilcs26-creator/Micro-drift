@@ -14,7 +14,7 @@ function distanceToRoute(x,z,route){
  }
  return best;
 }
-export function runWorldDriveQa({stepsPerMap=180000,dt=1/60}={}) {
+export function runWorldDriveQa({stepsPerMap=220000,dt=1/60}={}) {
  const results=[];
  for(const map of Object.values(MAPS)) {
   const route=map.route,segments=[],lengths=[];let totalLength=0;
