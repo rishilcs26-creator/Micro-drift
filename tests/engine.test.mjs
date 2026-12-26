@@ -594,16 +594,16 @@ test('downward left joystick selects reverse through the shared input model',asy
 });
 test('gesture pointer capture and release preserve independent left and right zones',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- assert.match(main,/gesturePointers\\.set\\(e\\.pointerId,record\\)/);
+ assert.ok(main.includes('gesturePointers.set(e.pointerId,record)'));
  assert.ok(main.includes("document.addEventListener('pointerdown'")&&main.includes("closest?.('#boostBtn')"));
 });
 test('boost can be armed before charge, charges while driving, and produces a stronger boost torque multiplier',async()=>{
  const [main,engine]=await Promise.all([readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../src/engine.js',import.meta.url),'utf8')]);
- assert.match(main,/const toggleBoostRequest=\\(\\)=>\\{touchHeld\\.boostRequested=!touchHeld\\.boostRequested/);
+ assert.ok(main.includes('const toggleBoostRequest=()=>{touchHeld.boostRequested=!touchHeld.boostRequested'));
  assert.ok(main.includes("document.addEventListener('pointerdown'")&&main.includes("closest?.('#boostBtn')"));
- assert.match(main,/e\\.detail===0\\)toggleBoostRequest\\(\\)/);
- assert.match(main,/const boostJustDepleted=state\\.boostActive&&sim\\.boostCharge<=0/);
- assert.match(engine,/if\\(this\\.throttle>\\.12&&this\\.speed>2\\)this\\.boostCharge=clamp\\(this\\.boostCharge\\+c\\.boostChargeRate\\*\\.18\\*dt,0,100\\)/);
- assert.match(engine,/boostTorqueMultiplier:2\\.15/);
+ assert.ok(main.includes('e.detail===0)toggleBoostRequest()'));
+ assert.ok(main.includes('const boostJustDepleted=state.boostActive&&sim.boostCharge<=0'));
+ assert.ok(engine.includes('if(this.throttle>.12&&this.speed>2)this.boostCharge=clamp(this.boostCharge+c.boostChargeRate*.18*dt,0,100)'));
+ assert.ok(engine.includes('boostTorqueMultiplier:2.15'));
 });
 test('settings expose copyable drive-test and live repair diagnostics on both game pages',async()=>{const [index,classic,main]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../classic-race.html',import.meta.url),'utf8'),readFile(new URL('../src/main.js',import.meta.url),'utf8')]);for(const html of [index,classic]){assert.match(html,/id="copyDriveDiagnosticsBtn"/);assert.match(html,/id="copyRuntimeDiagnosticsBtn"/);}assert.match(main,/copyDriveDiagnosticsBtn.*MACRO DRIFT DRIVE TEST RESULTS/s);assert.match(main,/boostCharge:state\.charge/);});
