@@ -1,23 +1,23 @@
 test('both game entry points load the expanded-world physics-bounds repair bundle',async()=>{
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  const classic=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
- assert.ok(html.includes('src/main.js?v=district-paving-1'));
- assert.ok(classic.includes('src/main.js?v=district-paving-1'));
+ assert.ok(html.includes('src/main.js?v=material-cleanup-1'));
+ assert.ok(classic.includes('src/main.js?v=material-cleanup-1'));
 });
 test('main entry points invalidate the cached joystick capture implementation',async()=>{
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  const classic=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
- assert.ok(html.includes('src/main.js?v=district-paving-1'));
- assert.ok(classic.includes('src/main.js?v=district-paving-1'));
+ assert.ok(html.includes('src/main.js?v=material-cleanup-1'));
+ assert.ok(classic.includes('src/main.js?v=material-cleanup-1'));
 });
 test('joystick assets use a fresh cache key and iOS touch fallback is wired',async()=>{
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  const classic=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.ok(html.includes('style.css?v=camera-legacy-cleanup-2'));
- assert.ok(html.includes('src/main.js?v=district-paving-1'));
+ assert.ok(html.includes('src/main.js?v=material-cleanup-1'));
  assert.ok(classic.includes('style.css?v=camera-legacy-cleanup-2'));
- assert.ok(classic.includes('src/main.js?v=district-paving-1'));
+ assert.ok(classic.includes('src/main.js?v=material-cleanup-1'));
  assert.ok(main.includes("addEventListener('touchstart'"));
  assert.ok(main.includes("addEventListener('touchmove'"));
  assert.ok(main.includes("addEventListener('touchend'"));
