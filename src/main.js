@@ -1574,6 +1574,7 @@ function bind(){
     p.lastX=e.clientX;p.lastY=e.clientY;p.lastT=performance.now();syncInputs();
   };
   $('hud').addEventListener('pointerdown',gestureStart,{passive:false});addEventListener('pointermove',gestureMove,{passive:false});addEventListener('pointerup',releaseGesture);addEventListener('pointercancel',releaseGesture);addEventListener('blur',()=>{for(const id of [...gesturePointers.keys()])releaseGesture({pointerId:id});});
+  // leftDriftGesture removed: the right-side downward pull is the only gesture drift input.
   // Left 2D Joystick: Forward, Backward & Turning.
   const driveStick=$('leftDriveStick'),driveKnob=$('leftDriveKnob');
   if(driveStick&&driveKnob){

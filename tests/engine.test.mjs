@@ -499,7 +499,7 @@ test('left-zone gesture maps upward throttle and downward brake or reverse',asyn
   assert.deepEqual(gestureDriveInput(100,148),{throttle:1,brake:0,reverse:true});
   assert.deepEqual(gestureDriveInput(100,125),{throttle:25/34,brake:0,reverse:true});
 });
-test('mobile driving uses left speed gestures and right steering gestures without pedal controls',async()=>{
+test('mobile driving uses left joystick steering and right-side pull drift without pedal controls',async()=>{
   const [html,main,css]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../style.css',import.meta.url),'utf8')]);
   assert.match(html,/LEFT STICK · DRIVE & STEER \\| RIGHT PULL ↓ · DRIFT/);
   assert.ok(main.includes('rightDriftGesture={active:drift>.12,drift}'));
@@ -655,11 +655,13 @@ test('recovery clears pointer ownership as well as logical touch input',async()=
  assert.match(main,/for\(const release of heldPointerReleases\)release\(\)/);
  assert.match(main,/heldPointerReleases\.push\(\(\)=>up\(\)\)/);
  assert.match(main,/gesturePointers\.clear\(\)/);
- assert.match(main,/heldPointerReleases\.push\(\(\)=>releaseWheel\(\)\)/);
+ assert.match(main,/heldPointerReleases\.push\(\(\)=>releaseDriveStick\(\)\)/);
 });
-test('touch steering does not let a second finger steal the steering pointer',async()=>{
+test('joystick pointer ownership prevents a second finger from stealing drive and steering',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- assert.match(main,/wheel\.addEventListener\('pointerdown',e=>\{if\(steeringPointer!==null\)return;e\.preventDefault\(\);steeringPointer=e\.pointerId/);
+ assert.match(main,/if\(driveStickPointer!==null\|\|!state\.started\|\|state\.paused\)return/);
+ assert.match(main,/if\(e\.pointerId===driveStickPointer\)updateDriveStick\(e\.clientX,e\.clientY\)/);
+ assert.doesNotMatch(main,/wheel\.addEventListener\('pointerdown'/);
 });
 test('mobile app backgrounding clears all held driving controls',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
