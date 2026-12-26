@@ -1909,7 +1909,8 @@ test('full-map QA is never run automatically during normal game startup',async()
  assert.match(mount,/if\(q==='1'\|\|q==='loop'\)\{requestAnimationFrame\(\(\)=>requestAnimationFrame\(\(\)=>this\.start\(q==='loop'\)\)\);\}/);
 });
 
-test('race countdown never gates live player physics or joystick sampling',()=>{
+test('race countdown never gates live player physics or joystick sampling',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  const frame=main.slice(main.indexOf('function frame(){'),main.indexOf('async function init(){'));
  const countdownEnd=frame.indexOf("if(raceGoTimer>0)");
  const physics=frame.indexOf('const sim=engine.step(dt,');
