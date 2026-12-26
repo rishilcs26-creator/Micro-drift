@@ -11,6 +11,7 @@ import { ApexModSystem } from './apexModSystem.js?v=garage-mod-39';
 import { MAPS, MAP_WORLD_SCALE, buildTrackGeometry, buildOpenWorldGeometry, isOnTrack } from './maps.js?v=grand-map-expansion-1';
 import { surveyRoute, formatRouteKm } from './routeSurvey.js?v=route-survey-1';
 import { buildDestinationLandmarks, getDestinationLandmarkSpec } from './mapLandmarkSystem.js?v=destination-architecture-1';
+import { buildMapStructures } from './mapStructureSystem.js?v=world-architecture-1';
 import { ActionCameraController, CloseCameraController, SteadyCameraController, FixedCameraController, CAMERA_IDS, CAMERA_DESCRIPTIONS, blendCameraPoses } from './viewCameras.js?v=camera-legacy-cleanup-2';
 import { loadPlayerPreferences, savePlayerPreferences } from './playerPreferences.js?v=player-prefs-1';
 import { StuntJumpController } from './stuntSystem.js?v=stunt-jump-1';
@@ -841,6 +842,7 @@ function buildWorld() {
   // support frames and signature props stay car-sized across kilometre routes.
   const landmarkSpec=getDestinationLandmarkSpec(activeMapId);
   buildDestinationLandmarks({id:activeMapId,scene,addBox:addSceneryBox,mat});
+  buildMapStructures({id:activeMapId,route:map.route,laneWidth:map.laneWidth,addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(scene,w,h,d,material,x,y,z,rx,ry,rz),mat});
   // Reference-led tabletop assemblies: all pieces pass the same route-clearance filter.
   buildReferenceProps({id:activeMapId,addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addSceneryBox(scene,w,h,d,material,x,y,z,rx,ry,rz),mat});
   if(activeMapId==='desk'){
