@@ -501,3 +501,17 @@ body.cinematic-mode::before,body.cinematic-mode::after{content:'';position:fixed
 
 /* Expanded lower-left hit target for mobile browsers with offset visual viewports. */
 #hud.gesture-driving #leftDriveStick{touch-action:none!important;-webkit-tap-highlight-color:transparent}
+
+/* Build 2.17: live, player-session diagnostics; scrolls within Settings on phones. */
+.runtime-diagnostics{display:grid;gap:10px;margin:14px 0;padding:13px;border:1px solid #d8bd8e66;border-radius:10px;background:#100f0de8}
+.runtime-diagnostics-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.runtime-diagnostics-head>div{display:grid;gap:5px}
+.runtime-diagnostics-head b{font:700 11px var(--mono);letter-spacing:.12em;color:#f0c36d}
+.runtime-diagnostics-head small{font:10px/1.5 var(--mono);color:#c9bdab}
+#runtimeHealth{flex:none;padding:5px 7px;border:1px solid #ffffff33;border-radius:5px;font:9px var(--mono);letter-spacing:.08em;color:#d6c7b0}
+#runtimeHealth[data-status="pass"]{color:#7de0a3;border-color:#7de0a355}
+#runtimeHealth[data-status="warn"],#runtimeHealth[data-status="fail"]{color:#ff9b83;border-color:#ff9b8355}
+.runtime-diagnostics pre{max-height:190px;overflow:auto;margin:0;padding:10px;border:1px solid #ffffff20;border-radius:6px;background:#080807;color:#d8d0c2;font:9px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+.runtime-diagnostics-actions{display:flex;flex-wrap:wrap;gap:7px}
+.runtime-diagnostics-actions button{margin:0}
+@media(max-width:560px){.runtime-diagnostics-head{flex-direction:column}.runtime-diagnostics-actions button{font-size:8px;padding:9px 10px}}
