@@ -21,7 +21,13 @@ export function buildOpenWorldGeometry(map){
  const span=104,roads=[];
  for(const x of [-36,0,36])roads.push({x,z:0,length:span,width:x===0?8.2:6.8,yaw:0});
  for(const z of [-36,0,36])roads.push({x:0,z,length:span,width:z===0?8.2:6.8,yaw:Math.PI/2});
- return {roads,rails:[],colliders:{segments:[],circles:[]},start:{x:0,z:-43,yaw:0},stunt:{x:0,z:18,yaw:0}};
+ const districts=[
+  {id:'service-depot',name:'SERVICE DEPOT',x:-21,z:-21,kind:'garage'},
+  {id:'clocktower-plaza',name:'CLOCKTOWER PLAZA',x:21,z:-21,kind:'tower'},
+  {id:'garden-pocket',name:'GARDEN POCKET',x:-21,z:21,kind:'garden'},
+  {id:'stunt-yard',name:'STUNT YARD',x:21,z:21,kind:'stunt'}
+ ];
+ return {roads,rails:[],colliders:{segments:[],circles:[]},start:{x:0,z:-43,yaw:0},stunt:{x:0,z:18,yaw:0},districts};
 }
 export function buildTrackGeometry(map){
  const roads=[],rails=[],segments=[],count=map.route.length;

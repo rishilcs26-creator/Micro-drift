@@ -656,7 +656,7 @@ function buildWorld() {
   });
   boxBatches.clear();boxMaterialCache.clear();wheels.length=0;rivalDrivers.length=0;dynamicDominoes=[];windupKey=null;skidMarkMesh=null;skidMarkIndex=0;skidMarkClock=0;
   const map=MAPS[activeMapId],openWorldLayout=activeGameMode==='openWorld'?buildOpenWorldGeometry(map):null,trackData=openWorldLayout||buildTrackGeometry(map);
-  sceneryRoute=map.route;sceneryLaneWidth=map.laneWidth;sceneryPlacement=false;
+  sceneryRoute=openWorldLayout?[]:map.route;sceneryLaneWidth=openWorldLayout?0:map.laneWidth;sceneryPlacement=false;
   scene=new THREE.Scene();scene.background=new THREE.Color(map.surface);scene.fog=new THREE.Fog(map.fog,110,210);
   camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,320);
   if(!renderer)renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
@@ -877,6 +877,43 @@ function buildWorld() {
     addBox(scene,14,4,5,mat(0x9a6c43,.88),0,2,-38);
     addBox(scene,14,.3,4,mat(0xd5b17a,.62),0,4.2,-38);
     for(let i=0;i<6;i++)addBox(scene,4,.35,4,mat(0x9a744f,.8),-25+i*10,-.02,42);
+  }
+  // Open-world destinations: four deliberately separated POIs sit between
+  // the six connected streets. All props are visual-only and remain outside
+  // road corridors; no hidden collision bodies are added.
+  if(openWorldLayout){
+    const districtBase=mat(map.paper,.88,0),districtTrim=mat(map.accent,.46,.28);
+    const concrete=mat(0x77736b,.92,0),glass=mat(0x9bb8c1,.2,.42);
+    const addDistrictBase=(x,z)=>addBox(scene,17,.12,16,districtBase,x,-.055,z);
+    for(const district of trackData.districts){
+      const {x,z,kind}=district;addDistrictBase(x,z);
+      if(kind==='garage'){
+        const wall=mat(0x4b5558,.72,.24),door=mat(0x20272a,.38,.55);
+        addBox(scene,8,3.8,6,wall,x,.0,z);addBox(scene,5.6,2.5,.16,door,x,.65,z+3.08);
+        addBox(scene,8,.28,6.3,districtTrim,x,.2,z-3.1);
+        for(const dx of [-3.5,3.5])addBox(scene,.24,4,.24,districtTrim,x+dx,1.9,z-3.2);
+        addBox(scene,2.8,.12,.35,glass,x,3.1,z-3.3);
+      }else if(kind==='tower'){
+        addBox(scene,4.4,7.5,4.4,concrete,x,3.7,z);addBox(scene,5.2,.45,5.2,districtTrim,x,7.45,z);
+        addBox(scene,3.4,1.1,3.4,glass,x,8.1,z);
+        for(const dx of [-2.6,2.6])for(const dz of [-2.6,2.6])addBox(scene,.32,7.8,.32,districtTrim,x+dx,3.9,z+dz);
+        addBox(scene,1.1,2.4,.22,glass,x,4.8,z+2.32);
+      }else if(kind==='garden'){
+        addBox(scene,10,.08,10,mat(0x53664a,.98,0),x,-.005,z);
+        for(const [dx,dz] of [[-3,-2],[3,-2],[-2,3],[3,3]]){
+          const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.28,.42,2.4,7),mat(0x60442e,.95));trunk.position.set(x+dx,1.15,z+dz);trunk.castShadow=true;scene.add(trunk);
+          const crown=new THREE.Mesh(new THREE.SphereGeometry(1.55,9,7),mat(0x526d45,.96));crown.position.set(x+dx,2.8,z+dz);crown.scale.y=.86;crown.castShadow=true;scene.add(crown);
+        }
+        addBox(scene,5,.42,.8,districtTrim,x,.22,z+5.4);
+      }else if(kind==='stunt'){
+        addBox(scene,12,.12,10,mat(0x373a3c,.84,.18),x,-.005,z);
+        addBox(scene,7,.62,3.4,districtTrim,x,.32,z-2.4,-.2,0,0);
+        addBox(scene,7,.08,1.1,mat(0xf0d7a2,.32,.24),x,.66,z-3.5,-.2,0,0);
+        for(let i=0;i<5;i++)addBox(scene,.24,.42,.24,glass,x-4+i*2,.22,z+3.7);
+      }
+      addBox(scene,2.8,.22,.28,districtTrim,x,1.15,z-6.1);
+      addBox(scene,.18,1.8,.18,concrete,x-1.25,.9,z-6.1);addBox(scene,.18,1.8,.18,concrete,x+1.25,.9,z-6.1);
+    }
   }
   // Domino chains are removed from playable routes; they remain a source
   // of visual clutter and false obstacle expectations rather than useful scenery.

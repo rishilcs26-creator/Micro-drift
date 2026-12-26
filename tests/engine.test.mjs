@@ -1624,3 +1624,14 @@ test('open world layout is a connected six-road grid with no race barriers or co
   assert.ok(world.start&&world.stunt);
  }
 });
+
+test('open world exposes four named points of interest away from the road grid',async()=>{
+ const {MAPS,buildOpenWorldGeometry}=await import('../src/maps.js');
+ const world=buildOpenWorldGeometry(MAPS.desk);
+ assert.deepEqual(world.districts.map(d=>d.id),['service-depot','clocktower-plaza','garden-pocket','stunt-yard']);
+ assert.equal(new Set(world.districts.map(d=>d.name)).size,4);
+ for(const district of world.districts){assert.ok(Math.abs(district.x)>15&&Math.abs(district.z)>15);assert.ok(['garage','tower','garden','stunt'].includes(district.kind));}
+ const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(source,/if\(openWorldLayout\)\{\s*const districtBase/);
+ assert.match(source,/sceneryRoute=openWorldLayout\?\[\]:map\.route/);
+});
