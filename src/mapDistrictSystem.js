@@ -71,6 +71,51 @@ export function buildMapDistricts({id,route,laneWidth=7,architectureSites=[],add
     const [px,pz]=point(building.a+bolt*building.w*.28,building.b+building.d/2);
     box(.18,.14,.18,darkMat,px,.9+h*.76,pz,0,yaw,0);
    }
+   // Build 2.37: articulated miniature facades with recessed glazing and real depth.
+   const floors=Math.max(1,Math.floor(h/2.15)),bays=Math.max(2,Math.floor(building.w/2.8));
+   for(let floor=0;floor<floors;floor++)for(let bay=0;bay<bays;bay++){
+    const along=building.a-building.w*.34+bay*(building.w*.68/Math.max(1,bays-1));
+    const [wx,wz]=point(along,building.b+building.d/2+.16),wy=1.05+floor*1.72;
+    box(1.18,1.28,.16,darkMat,wx,wy,wz,0,yaw,0);
+    box(.12,1.48,.22,trimMat,wx-.67,wy,wz,0,yaw,0);box(.12,1.48,.22,trimMat,wx+.67,wy,wz,0,yaw,0);
+    box(1.42,.13,.26,trimMat,wx,wy-.72,wz,0,yaw,0);box(1.42,.13,.26,trimMat,wx,wy+.72,wz,0,yaw,0);
+    box(.09,1.22,.28,roofMat,wx,wy,wz,0,yaw,0);
+   }
+   const [doorX,doorZ]=point(building.a,building.b+building.d/2+.2);
+   box(1.18,2.25,.2,darkMat,doorX,1.76,doorZ,0,yaw,0);
+   box(1.42,.18,.32,trimMat,doorX,1.92,doorZ,0,yaw,0);
+   box(1.5,.2,1.15,roofMat,doorX,2.35,doorZ+.28,0,yaw,0);
+   const [plantX,plantZ]=point(building.a+building.w*.27,building.b);
+   box(1.65,.95,1.45,darkMat,plantX,.92+h+.86,plantZ,0,yaw,0);
+   box(1.95,.14,1.72,metalMat,plantX,.92+h+1.4,plantZ,0,yaw,0);
+   for(const side of [-1,1]){
+    const [parX,parZ]=point(building.a,building.b+side*(building.d/2-.12));
+    box(building.w,.38,.22,trimMat,parX,.92+h+.48,parZ,0,yaw,0);
+   }
+   if(index<2){
+    const [signX,signZ]=point(building.a,building.b+building.d/2+.42);
+    box(building.w*.72,.48,.22,roofMat,signX,.92+h*.72,signZ,0,yaw,0);
+    for(let awning=0;awning<3;awning++){
+     const along=building.a-building.w*.3+awning*building.w*.3,[ax,az]=point(along,building.b+building.d/2+.68);
+     box(building.w*.24,.16,1.05,trimMat,ax,1.25,az,0,yaw,0);box(.12,.42,1.08,roofMat,ax,.98,az,0,yaw,0);
+    }
+   }else{
+    const [balX,balZ]=point(building.a,building.b+building.d/2+.52);
+    box(building.w*.72,.16,1.05,metalMat,balX,2.2,balZ,0,yaw,0);
+    box(building.w*.72,.12,.12,trimMat,balX,3.05,balZ+.42,0,yaw,0);
+    for(let rail=0;rail<5;rail++){
+     const [rx,rz]=point(building.a-building.w*.32+rail*building.w*.16,building.b+building.d/2+.88);
+     box(.1,.82,.1,metalMat,rx,2.62,rz,0,yaw,0);
+    }
+   }
+  }
+  // Plaza furniture provides miniature pedestrian scale and coherent streetscape.
+  for(const side of [-1,1])for(const along of [-11,11]){
+   const [lx,lz]=point(along,side*9.8);
+   box(.34,3.8,.34,darkMat,lx,2,lz);box(1.05,.22,1.05,trimMat,lx,3.95,lz);
+   box(.7,.16,.7,glassMat,lx,3.78,lz);
+   box(1.4,.48,.72,roofMat,lx,.48,lz+1.35,0,yaw,0);
+   box(1.4,.12,.72,trimMat,lx,.78,lz+1.35,0,yaw,0);
   }
   // A distinct destination-colour wayfinding pylon identifies the five districts.
   const [sx,sz]=point(11,7);
