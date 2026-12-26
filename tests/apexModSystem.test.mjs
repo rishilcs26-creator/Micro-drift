@@ -127,7 +127,7 @@ test('race countdown is a top-level visible overlay and starts after map selecti
  assert.match(main,/if\(raceCountdown>0\)/);
  assert.match(css,/#raceCountdown\{position:fixed!important/);
  assert.match(css,/#raceCountdown:not\(\.hidden\)\{display:grid!important/);
- assert.match(main,/throttle:state\.brake\?0:state\.throttle/);
+ assert.match(main,/throttle:raceInputLocked\?0:\(state\.brake\?0:state\.throttle\)/);
 });
 
 test('pre-race menu separates maps, garage, modifications and settings into exclusive tabs',async()=>{

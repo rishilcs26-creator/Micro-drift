@@ -191,7 +191,7 @@ test('engine wheel radius matches the rendered toy-car tyres',()=>{
 test('boost request remains separate from boost activation feedback',async()=>{
   const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
   assert.match(main,/boostRequested:false, boostActive:false/);
-  assert.match(main,/boost:state\.boostRequested/);
+  assert.match(main,/boost:raceInputLocked\?false:state\.boostRequested/);
   assert.match(main,/state\.boostActive=sim\.boostActive/);
   assert.doesNotMatch(main,/state\.boost=sim\.boostActive/);
 });
@@ -1001,7 +1001,7 @@ test('boost is tap-activated, persists after pointer release, and reports charge
   readFile(new URL('../classic-race.html',import.meta.url),'utf8')
  ]);
  assert.match(main,/const toggleBoostRequest=\(\)=>\{touchHeld\.boostRequested=!touchHeld\.boostRequested/);assert.match(main,/addEventListener\('pointerdown',e=>\{e\.preventDefault\(\);toggleBoostRequest\(\);\}\)/);
- assert.match(main,/boost:state\.boostRequested/);
+ assert.match(main,/boost:raceInputLocked\?false:state\.boostRequested/);
  assert.match(main,/const boostJustDepleted=state\.boostActive&&sim\.boostCharge<=0/);assert.match(main,/const reversePass=reverseControls\.reverse&&probe\.x>1&&probe\.speed>1/);
  assert.match(main,/BOOST \$\{Math\.round\(state\.charge\)\}%/);
  assert.match(html,/id="boostFill"/);
@@ -1524,7 +1524,7 @@ test('map props no longer create hidden collision obstacles and domino chain sta
 test('stunt ramps launch a short visual jump without changing the engine control path',async()=>{
  const [source,stunt]=await Promise.all([readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../src/stuntSystem.js',import.meta.url),'utf8')]);
  assert.match(source,/new StuntJumpController\(\)/);assert.match(source,/stuntJumpController\.step\(dt/);
- assert.match(source,/throttle:state\.brake\?0:state\.throttle/);
+ assert.match(source,/throttle:raceInputLocked\?0:\(state\.brake\?0:state\.throttle\)/);
  assert.match(stunt,/Math\.abs\(speed\)>=this\.minSpeed/);assert.match(stunt,/this\.clearance\*4\*t\*\(1-t\)/);
  assert.match(stunt,/this\.cooldownDuration/);
 });
