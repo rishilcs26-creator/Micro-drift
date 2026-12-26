@@ -17,7 +17,25 @@ export function createTerrainEdgePlan({halfExtent=560,slabTop=-.2,slabBottom=-1.
   parts.push({kind:'reveal',w:halfExtent*2,h:.045,d:.12,x:side*edge,y:slabTop-.09,z:0});
   parts.push({kind:'reveal',w:.12,h:.045,d:halfExtent*2,x:0,y:slabTop-.09,z:side*edge});
  }
- // Structural underframe: paired perimeter rails carry the layered tabletop slab.\n for(const side of [-1,1]){\n  parts.push({kind:'underrail',w:halfExtent*2-18,h:.48,d:.72,x:0,y:slabBottom-.26,z:side*(halfExtent-9)});\n  parts.push({kind:'underrail',w:.72,h:.48,d:halfExtent*2-18,x:side*(halfExtent-9),y:slabBottom-.26,z:0});\n }\n // Repeated crossmembers make the platform read as a built miniature set, not a floating plane.\n for(const fraction of [-.72,-.48,-.24,0,.24,.48,.72]){\n  parts.push({kind:'crossmember',w:halfExtent*2-28,h:.32,d:.46,x:0,y:slabBottom-.24,z:fraction*halfExtent});\n }\n // Corner plates and regularly spaced exposed fasteners complete the joinery.\n for(const x of [-1,1])for(const z of [-1,1]){\n  parts.push({kind:'bracket',w:3.8,h:.16,d:3.8,x:x*(halfExtent-10),y:slabBottom+.02,z:z*(halfExtent-10)});\n }\n for(const side of [-1,1])for(let i=0;i<6;i++){\n  const offset=-halfExtent+80+i*((halfExtent*2-160)/5);\n  parts.push({kind:'bolt',w:.42,h:.12,d:.42,x:side*(halfExtent-9),y:slabBottom+.015,z:offset});\n  parts.push({kind:'bolt',w:.42,h:.12,d:.42,x:offset,y:slabBottom+.015,z:side*(halfExtent-9)});\n }\n for(const x of [-1,1])for(const z of [-1,1]){
+ // Structural underframe: paired perimeter rails carry the layered tabletop slab.
+ for(const side of [-1,1]){
+  parts.push({kind:'underrail',w:halfExtent*2-18,h:.48,d:.72,x:0,y:slabBottom-.26,z:side*(halfExtent-9)});
+  parts.push({kind:'underrail',w:.72,h:.48,d:halfExtent*2-18,x:side*(halfExtent-9),y:slabBottom-.26,z:0});
+ }
+ // Repeated crossmembers make the platform read as a built miniature set, not a floating plane.
+ for(const fraction of [-.72,-.48,-.24,0,.24,.48,.72]){
+  parts.push({kind:'crossmember',w:halfExtent*2-28,h:.32,d:.46,x:0,y:slabBottom-.24,z:fraction*halfExtent});
+ }
+ // Corner plates and regularly spaced exposed fasteners complete the joinery.
+ for(const x of [-1,1])for(const z of [-1,1]){
+  parts.push({kind:'bracket',w:3.8,h:.16,d:3.8,x:x*(halfExtent-10),y:slabBottom+.02,z:z*(halfExtent-10)});
+ }
+ for(const side of [-1,1])for(let i=0;i<6;i++){
+  const offset=-halfExtent+80+i*((halfExtent*2-160)/5);
+  parts.push({kind:'bolt',w:.42,h:.12,d:.42,x:side*(halfExtent-9),y:slabBottom+.015,z:offset});
+  parts.push({kind:'bolt',w:.42,h:.12,d:.42,x:offset,y:slabBottom+.015,z:side*(halfExtent-9)});
+ }
+ for(const x of [-1,1])for(const z of [-1,1]){
   parts.push({kind:'corner',w:5.2,h:height+.12,d:5.2,x:x*(halfExtent-2.6),y:midY,z:z*(halfExtent-2.6)});
   for(const offset of [-1,1])parts.push({kind:'fastener',w:.62,h:.16,d:.62,x:x*(halfExtent-7),y:slabTop+.035,z:z*(halfExtent-7)+offset*2.2});
  }
