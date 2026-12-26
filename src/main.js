@@ -41,10 +41,12 @@ const OPEN_WORLD_PHYSICS_BOUNDS=Object.freeze({minX:-5000,maxX:5000,minZ:-5000,m
 const capturePointer=(element,pointerId)=>{try{if(element?.isConnected&&element.setPointerCapture)element.setPointerCapture(pointerId);return true;}catch{return false;}};
 const canvas = $('world');
 const state = { started:false, steer:0, throttle:0, drift:false, handbrake:false, boostRequested:false, boostActive:false, brake:false, reverse:false, neutral:false, autoSequential:true, manualGear:1, launchControl:false, clutchKick:false, speed:0, yaw:0, rpm:1050, gear:1, charge:0, collisionCount:0, impactSpeed:0, sound:playerPreferences.sound, lap:1, checkpoint:0, raceTime:0, finished:false, driveStickInput:{active:false,source:'—',x:0,y:0,throttle:0,reverse:false,steer:0} };
+let sessionReason='menu',sessionChangedAt=performance.now();
+function setDrivingSession(active,reason){state.started=Boolean(active);sessionReason=reason;sessionChangedAt=performance.now();}
 let runtimeFrameCount=0,runtimePhysicsStepCount=0,lastInputEvent='NONE',lastInputAt=0,lastFrameAt=0,lastPhysicsStepAt=0,lastRuntimeError=null;
 addEventListener('error',event=>{lastRuntimeError=String(event.message||event.error?.message||'window error');});
 addEventListener('unhandledrejection',event=>{lastRuntimeError=String(event.reason?.message||event.reason||'unhandled rejection');});
-window.__macroDriftRuntime={snapshot:()=>({started:state.started,paused:!!state.paused,frames:runtimeFrameCount,physicsSteps:runtimePhysicsStepCount,lastFrameAt,lastPhysicsStepAt,lastRuntimeError,stick:{...state.driveStickInput},throttle:state.throttle,brake:state.brake,reverse:state.reverse,steer:state.steer,handbrake:state.handbrake,boostRequested:state.boostRequested,boostActive:state.boostActive,boostCharge:state.charge,speed:state.speed,speedKmh:state.speed*3.6,engine:{x:engine.x,z:engine.z},car:car?{x:car.position.x,z:car.position.z}:null,lastInputEvent,lastInputAt})};
+window.__macroDriftRuntime={snapshot:()=>({started:state.started,paused:!!state.paused,sessionReason,sessionChangedAt,frames:runtimeFrameCount,physicsSteps:runtimePhysicsStepCount,lastFrameAt,lastPhysicsStepAt,lastRuntimeError,stick:{...state.driveStickInput},throttle:state.throttle,brake:state.brake,reverse:state.reverse,steer:state.steer,handbrake:state.handbrake,boostRequested:state.boostRequested,boostActive:state.boostActive,boostCharge:state.charge,speed:state.speed,speedKmh:state.speed*3.6,engine:{x:engine.x,z:engine.z},car:car?{x:car.position.x,z:car.position.z}:null,lastInputEvent,lastInputAt})};
 let scene, camera, renderer, car, garageDisplayRig=null, garageTurntable=null, wheels=[], windupKey, clock, latestSim=null, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode=playerPreferences.steeringMode, steeringPointer=null, steeringSensitivity=playerPreferences.steeringSensitivity;
 let selectedVehicleId=playerPreferences.vehicle;
 let stuntRamp=null,stuntRamps=[];
@@ -1242,7 +1244,7 @@ const simBot=createSimBot({
   startGame:()=>{
     $('menu')?.classList.add('hidden');$('hud')?.classList.remove('hidden');
     $('pausePanel')?.classList.add('hidden');$('finishPanel')?.classList.add('hidden');
-    state.started=true;clock?.getDelta();
+    setDrivingSession(true,'sim-bot');clock?.getDelta();
   },
   applyInput:inp=>{
     state.throttle=inp.throttle??0;
@@ -1284,7 +1286,7 @@ function updateRace(){
   if(result.gateAdvanced)beep(620);
   if(result.lapAdvanced)beep(760);
   if(result.finished){
-    state.lap=3;state.checkpoint=3;state.finished=true;state.started=false;
+    state.lap=3;state.checkpoint=3;state.finished=true;setDrivingSession(false,'finished');
     $('finishTitle').textContent='STAGE COMPLETE';$('finishTime').textContent='TIME  '+formatTime(state.raceTime);$('finishPanel').classList.remove('hidden');
   }
 }
@@ -1468,7 +1470,7 @@ function launchSelectedGame(){
     if(!state.started)throw new Error('The game could not enter the driving session.');
     error?.classList.add('hidden');
   }catch(err){
-    state.started=false;
+    setDrivingSession(false,'launch-failed');
     console.error('Macro Drift launch failed:',err);
     if(error){error.textContent='GAME START FAILED: '+(err?.message||'Unknown startup error');error.classList.remove('hidden');}
     showToast('START FAILED · '+(err?.message||'CHECK ERROR PANEL'));
@@ -1478,7 +1480,7 @@ function startGame(){
   if(!renderer){$('error').textContent='3D ENGINE IS NOT READY — '+($('error').textContent||'Please reload the page.');$('error').classList.remove('hidden');return;}
   // Enter the race synchronously on the tap. Sensor permission is optional
   // and must never hold the player on the START ENGINE screen.
-  motionReady=false;tiltZero=null;state.started=true;
+  motionReady=false;tiltZero=null;setDrivingSession(true,'launch');
   startEngineAudio();
   $('menu').classList.add('hidden');$('garageStudio').classList.add('hidden');$('hud').classList.remove('hidden');syncGarageDisplay();
   resetCar();clock.getDelta();
@@ -1496,13 +1498,13 @@ function startGame(){
     }catch{$('motionStatus').textContent='TILT UNAVAILABLE · TOUCH WHEEL ENABLED';}
   }
 }
-function togglePause(){state.started=false;frameClearHeldControls();state.throttle=0;state.brake=false;state.reverse=false;state.handbrake=false;state.boostRequested=false;frameClearBoostRequest();
+function togglePause(){setDrivingSession(false,'paused');frameClearHeldControls();state.throttle=0;state.brake=false;state.reverse=false;state.handbrake=false;state.boostRequested=false;frameClearBoostRequest();
   const track=$('pauseTrackName');if(track)track.textContent=MAPS[activeMapId].name.toUpperCase();
   const lap=$('pauseLap');if(lap)lap.textContent=Math.min(state.lap,3)+' / 3';
   const timer=$('pauseRaceTime');if(timer)timer.textContent=formatTime(state.raceTime);
   $('pausePanel').classList.remove('hidden');
 }
-function resume(){state.started=true;$('pausePanel').classList.add('hidden');}
+function resume(){setDrivingSession(true,'resume');$('pausePanel').classList.add('hidden');}
 let audioContext;
 const drivingAudio=new DrivingAudioEngine();
 let driftSmoke=null,smokeClock=0;
@@ -1687,8 +1689,8 @@ function bind(){
       output.dataset.status=passed===4?'pass':'fail';
     }catch(error){output.textContent='TEST ERROR · '+(error?.message||'Unknown error');output.dataset.status='fail';}
   });
-  const runtimeReport=()=>{const snap=window.__macroDriftRuntime?.snapshot?.();if(!snap)throw new Error('Runtime snapshot API unavailable');const now=performance.now();return {capturedAt:new Date().toISOString(),session:{started:snap.started,paused:snap.paused,frames:snap.frames,physicsSteps:snap.physicsSteps,frameAgeMs:snap.lastFrameAt?Math.round(now-snap.lastFrameAt):null,physicsAgeMs:snap.lastPhysicsStepAt?Math.round(now-snap.lastPhysicsStepAt):null},input:{lastEvent:snap.lastInputEvent,lastInputAgeMs:snap.lastInputAt?Math.round(now-snap.lastInputAt):null,stick:snap.stick,throttle:snap.throttle,brake:snap.brake,reverse:snap.reverse,steer:snap.steer,handbrake:snap.handbrake,boostRequested:snap.boostRequested},vehicle:{speed:snap.speed,speedKmh:snap.speedKmh,boostCharge:snap.boostCharge,boostActive:snap.boostActive,engine:snap.engine,renderedCar:snap.car},error:snap.lastRuntimeError};};
-  const renderRuntimeReport=()=>{const report=runtimeReport();const output=$('runtimeDiagnosticsReport');const health=$('runtimeHealth');if(output)output.textContent=JSON.stringify(report,null,2);if(health){const active=report.session.started&&report.session.physicsAgeMs!==null&&report.session.physicsAgeMs<1000;const failed=!!report.error||(report.session.started&&!active);health.textContent=report.error?'ERROR':failed?'CHECK LOOP':active?'LIVE':'IDLE';health.dataset.status=report.error?'fail':failed?'warn':active?'pass':'idle';}return report;};
+  const runtimeReport=()=>{const snap=window.__macroDriftRuntime?.snapshot?.();if(!snap)throw new Error('Runtime snapshot API unavailable');const now=performance.now();return {capturedAt:new Date().toISOString(),session:{started:snap.started,paused:snap.paused,status:snap.started?(snap.lastPhysicsStepAt&&now-snap.lastPhysicsStepAt<1000?'LIVE':'STALLED'):'IDLE',reason:snap.sessionReason,transitionAgeMs:Math.round(now-snap.sessionChangedAt),frames:snap.frames,physicsSteps:snap.physicsSteps,frameAgeMs:snap.lastFrameAt?Math.round(now-snap.lastFrameAt):null,physicsAgeMs:snap.lastPhysicsStepAt?Math.round(now-snap.lastPhysicsStepAt):null},input:{lastEvent:snap.lastInputEvent,lastInputAgeMs:snap.lastInputAt?Math.round(now-snap.lastInputAt):null,stick:snap.stick,throttle:snap.throttle,brake:snap.brake,reverse:snap.reverse,steer:snap.steer,handbrake:snap.handbrake,boostRequested:snap.boostRequested},vehicle:{speed:snap.speed,speedKmh:snap.speedKmh,boostCharge:snap.boostCharge,boostActive:snap.boostActive,engine:snap.engine,renderedCar:snap.car},error:snap.lastRuntimeError};};
+  const renderRuntimeReport=()=>{const report=runtimeReport();const output=$('runtimeDiagnosticsReport');const health=$('runtimeHealth');if(output)output.textContent=JSON.stringify(report,null,2);if(health){const active=report.session.status==='LIVE';const stalled=report.session.status==='STALLED';health.textContent=report.error?'ERROR':stalled?'PHYSICS STALLED':active?'LIVE':'IDLE · MENU';health.dataset.status=report.error?'fail':stalled?'warn':active?'pass':'idle';}return report;};
 
   $('copyDriveDiagnosticsBtn')?.addEventListener('click',async()=>{try{const test=$('driveDiagnosticsResult')?.textContent||'NO DRIVE TEST RUN YET';const packet='MACRO DRIFT DRIVE TEST RESULTS\\n'+test+'\\n\\nLIVE SESSION\\n'+JSON.stringify(runtimeReport(),null,2);if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(packet);else{const field=document.createElement('textarea');field.value=packet;field.style.position='fixed';field.style.opacity='0';document.body.append(field);field.select();const copied=document.execCommand('copy');field.remove();if(!copied)throw new Error('Clipboard permission unavailable');}$('runtimeHealth').textContent='TEST RESULTS COPIED';}catch(error){showToast('COPY FAILED · '+(error?.message||'CLIPBOARD BLOCKED'));}});
   $('refreshRuntimeDiagnosticsBtn')?.addEventListener('click',()=>{try{renderRuntimeReport();}catch(error){$('runtimeDiagnosticsReport').textContent='SNAPSHOT ERROR · '+(error?.message||String(error));}});
@@ -1700,8 +1702,8 @@ function bind(){
   const sensitivity=$('steeringSensitivity'),sensitivityValue=$('steeringSensitivityValue');
   const syncSensitivity=()=>{if(sensitivity)sensitivity.value=String(steeringSensitivity);if(sensitivityValue)sensitivityValue.textContent=Math.round(steeringSensitivity*100)+'%';};
   sensitivity?.addEventListener('input',()=>{steeringSensitivity=THREE.MathUtils.clamp(Number(sensitivity.value)||.78,.35,1);persistPreferences({steeringSensitivity});syncSensitivity();});syncSensitivity();
-  $('menuBtn').addEventListener('click',()=>{menuReturnToRace=state.started;state.started=false;clearHeldControls();$('hud').classList.add('hidden');$('pausePanel').classList.add('hidden');$('menu').classList.remove('hidden');$('garageStudio').classList.add('hidden');$('welcomePanel').classList.add('hidden');$('mapSelectionPanel').classList.remove('hidden');$('menuResumeBtn').classList.toggle('hidden',!menuReturnToRace);showMenuTab('maps');});
-  $('menuResumeBtn').addEventListener('click',()=>{if(!menuReturnToRace)return;$('menu').classList.add('hidden');$('hud').classList.remove('hidden');$('pausePanel').classList.add('hidden');state.started=true;menuReturnToRace=false;});
+  $('menuBtn').addEventListener('click',()=>{menuReturnToRace=state.started;setDrivingSession(false,'menu');clearHeldControls();$('hud').classList.add('hidden');$('pausePanel').classList.add('hidden');$('menu').classList.remove('hidden');$('garageStudio').classList.add('hidden');$('welcomePanel').classList.add('hidden');$('mapSelectionPanel').classList.remove('hidden');$('menuResumeBtn').classList.toggle('hidden',!menuReturnToRace);showMenuTab('maps');});
+  $('menuResumeBtn').addEventListener('click',()=>{if(!menuReturnToRace)return;$('menu').classList.add('hidden');$('hud').classList.remove('hidden');$('pausePanel').classList.add('hidden');setDrivingSession(true,'menu-resume');menuReturnToRace=false;});
 
   document.querySelectorAll('[data-vehicle]').forEach(button=>button.addEventListener('click',()=>selectVehicle(button.dataset.vehicle)));
   document.querySelectorAll('[data-live-car]').forEach(button=>button.addEventListener('click',()=>selectVehicle(button.dataset.liveCar)));
@@ -1720,7 +1722,7 @@ function bind(){
   $('pauseGarageBtn').addEventListener('click',()=>{$('pausePanel').classList.add('hidden');$('menuBtn').click();});
 
   $('restartBtn').addEventListener('click',()=>{clearHeldControls();resetRaceProgress();$('finishPanel').classList.add('hidden');resetCar();resume();window.dispatchEvent(new CustomEvent('macrodrift:restart'));});
-  $('stageAgainBtn').addEventListener('click',()=>{clearHeldControls();resetRaceProgress();$('finishPanel').classList.add('hidden');resetCar();state.started=true;window.dispatchEvent(new CustomEvent('macrodrift:restart'));});
+  $('stageAgainBtn').addEventListener('click',()=>{clearHeldControls();resetRaceProgress();$('finishPanel').classList.add('hidden');resetCar();setDrivingSession(true,'restart');window.dispatchEvent(new CustomEvent('macrodrift:restart'));});
   $('soundBtn').addEventListener('click',()=>{state.sound=!state.sound;persistPreferences({sound:state.sound});$('soundBtn').textContent=state.sound?'♫':'×';syncSettingsControls();});
   $('recoverBtn').addEventListener('click',()=>{clearHeldControls();recoverCar();$('recoverBtn').textContent='RECOVERED';setTimeout(()=>{$('recoverBtn').textContent='RECOVER';},1100);});
   const keys=new Set();
