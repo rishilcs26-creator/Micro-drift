@@ -708,3 +708,23 @@ test('gear shift briefly interrupts wheel torque then restores full drive',()=>{
  const normal=make(0).step(1/60,{throttle:1,steer:0}).speed;
  assert.ok(after>0&&Number.isFinite(after)&&normal>0);
 });
+
+
+test('engine throttle response builds load quickly and releases smoothly on lift',()=>{
+ const e=new MacroDriftEngine();
+ let loaded;
+ for(let i=0;i<24;i++)loaded=e.step(1/60,{throttle:1,steer:0});
+ assert.ok(loaded.engineLoad>.35,'full throttle should create a strong loaded engine response');
+ const rpmAtLift=loaded.rpm;
+ let lifted;
+ for(let i=0;i<18;i++)lifted=e.step(1/60,{throttle:0,steer:0});
+ assert.ok(lifted.engineLoad<loaded.engineLoad,'engine load should fall when throttle is released');
+ assert.ok(Number.isFinite(lifted.rpm)&&lifted.rpm>0&&rpmAtLift>0);
+});
+
+test('engine rpm responds faster under throttle than during a shift interruption',()=>{
+ const fast=new MacroDriftEngine(),shift=new MacroDriftEngine();
+ fast.rpm=2200;shift.rpm=2200;shift.shiftTimer=.18;
+ for(let i=0;i<12;i++){fast.step(1/60,{throttle:1});shift.step(1/60,{throttle:1});}
+ assert.ok(fast.rpm>shift.rpm,'shift interruption should remain perceptible while throttle response is sharper');
+});

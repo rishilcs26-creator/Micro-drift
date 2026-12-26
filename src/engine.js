@@ -152,7 +152,7 @@ export class MacroDriftEngine {
     this.clutchSlip=clamp(1-Math.abs(longitudinal)/5,0,1);
     const freeRevRpm=c.idleRpm+this.throttle*(this.reverse?1900:2600)*this.clutchSlip;
     const targetRpm=clamp(Math.max(c.idleRpm,coupledRpm,freeRevRpm),c.idleRpm,c.redlineRpm);
-    const rpmResponse=this.shiftTimer>0?5:10;
+    const rpmResponse=this.shiftTimer>0?5:(this.throttle>0.08?15:12);
     this.rpm+=(targetRpm-this.rpm)*(1-Math.exp(-rpmResponse*dt));
     this.rpm=clamp(this.rpm,c.idleRpm,c.redlineRpm);
     const torque=this.torqueAt(this.rpm);
@@ -289,7 +289,10 @@ export class MacroDriftEngine {
     this.lateralSpeed=lateral;
     this.slipAngle=Math.atan2(lateral,Math.max(.05,Math.abs(longitudinal)));
     this.wheelRpm=this.speed/c.wheelRadius*60/(2*Math.PI);
-    this.engineLoad=this.throttle*(this.rpm/c.redlineRpm);
+    const rpmLoad=clamp((this.rpm-c.idleRpm)/(c.redlineRpm-c.idleRpm),0,1);
+    const gearLoad=this.neutral?0:clamp(ratio/Math.max(...c.gearRatios),.18,1);
+    const loadTarget=this.throttle*clamp(.38+rpmLoad*.42+gearLoad*.2,0,1);
+    this.engineLoad+=(loadTarget-this.engineLoad)*(1-Math.exp(-9*dt));
     if(this.throttle>.12&&this.speed>2)this.boostCharge=clamp(this.boostCharge+c.boostChargeRate*.18*dt,0,100);
     if((this.drifting||this.handbrake)&&Math.abs(this.steer)>.12&&this.speed>1.5)this.boostCharge=clamp(this.boostCharge+c.boostChargeRate*dt,0,100);
     if(this.boostActive){this.boostCharge=clamp(this.boostCharge-c.boostDurationDrain*dt,0,100);if(this.boostCharge<=0)this.boostActive=false;}
