@@ -1,23 +1,23 @@
 test('both game entry points load the expanded-world physics-bounds repair bundle',async()=>{
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  const classic=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
- assert.ok(html.includes('src/main.js?v=district-architecture-2'));
- assert.ok(classic.includes('src/main.js?v=district-architecture-2'));
+ assert.ok(html.includes('src/main.js?v=roadside-lighting-1'));
+ assert.ok(classic.includes('src/main.js?v=roadside-lighting-1'));
 });
 test('main entry points invalidate the cached joystick capture implementation',async()=>{
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  const classic=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
- assert.ok(html.includes('src/main.js?v=district-architecture-2'));
- assert.ok(classic.includes('src/main.js?v=district-architecture-2'));
+ assert.ok(html.includes('src/main.js?v=roadside-lighting-1'));
+ assert.ok(classic.includes('src/main.js?v=roadside-lighting-1'));
 });
 test('joystick assets use a fresh cache key and iOS touch fallback is wired',async()=>{
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  const classic=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.ok(html.includes('style.css?v=camera-legacy-cleanup-2'));
- assert.ok(html.includes('src/main.js?v=district-architecture-2'));
+ assert.ok(html.includes('src/main.js?v=roadside-lighting-1'));
  assert.ok(classic.includes('style.css?v=camera-legacy-cleanup-2'));
- assert.ok(classic.includes('src/main.js?v=district-architecture-2'));
+ assert.ok(classic.includes('src/main.js?v=roadside-lighting-1'));
  assert.ok(main.includes("addEventListener('touchstart'"));
  assert.ok(main.includes("addEventListener('touchmove'"));
  assert.ok(main.includes("addEventListener('touchend'"));
@@ -250,3 +250,21 @@ test('terrain edge plan validates dimensions and supports map-specific board siz
 test('terrain edge builder creates scenery through supplied material and box factories',async()=>{const {buildTerrainEdges}=await import('../src/mapTerrainSystem.js');const boxes=[];const count=buildTerrainEdges({id:'mechanic',addBox:(...args)=>boxes.push(args),mat:(...args)=>({args})});assert.equal(count,20);assert.equal(boxes.length,20);assert.ok(boxes.some(([w,h,d])=>w===1120&&Math.abs(h-.9)<1e-9&&d===.09));});
 
 test('Build 2.37 district architecture adds articulated windows, entrances, roof plant and plaza furniture',async()=>{const {buildMapDistricts}=await import('../src/mapDistrictSystem.js');const {createStructurePlan}=await import('../src/mapStructureSystem.js');for(const id of ['desk','pencil','domino','watch','painter','vinyl','carpenter','scholar','mechanic','breakfast','attic']){const route=Array.from({length:8},(_,i)=>[Math.cos(i*Math.PI/4)*420,Math.sin(i*Math.PI/4)*420]);const architecture=createStructurePlan(route,7);const boxes=[];const sites=buildMapDistricts({id,route,laneWidth:7,architectureSites:architecture,addBox:(...args)=>boxes.push(args),mat:(...args)=>({args})});assert.equal(sites.length,5,id);assert.ok(boxes.length>500,id+' architecture detail');assert.ok(boxes.some(([w,h,d])=>w===.12&&h===1.48&&d===.22),id+' window mullions');assert.ok(boxes.some(([w,h,d])=>w===1.18&&h===2.25&&d===.2),id+' entrance');assert.ok(boxes.some(([w,h,d])=>w===.34&&h===3.8&&d===.34),id+' plaza lighting');}});
+
+import { createRoadsideLightingPlan, buildRoadsideLighting } from '../src/roadsideLighting.js';
+test('roadside lighting plans alternate beyond both shoulders without placing track obstacles',()=>{
+ const roads=[{x:0,z:0,yaw:0,length:120,width:9},{x:0,z:150,yaw:0,length:120,width:9},{x:0,z:300,yaw:0,length:120,width:9}];
+ const plan=createRoadsideLightingPlan(roads,{maxLights:12,shoulderOffset:6.5});
+ assert.ok(plan.length>0&&plan.length<=12);
+ assert.ok(plan.every((p)=>[p.x,p.z,p.yaw,p.side,p.roadClearance].every(Number.isFinite)));
+ assert.ok(plan.every(p=>p.roadClearance>=6.4));
+ assert.ok(plan.some(p=>p.side===-1)&&plan.some(p=>p.side===1));
+});
+test('roadside lighting builds only visual lamp assemblies through supplied factories',()=>{
+ const boxes=[],materials=[];
+ const count=buildRoadsideLighting({roads:[{x:0,z:0,yaw:0,length:120,width:9},{x:0,z:150,yaw:0,length:120,width:9}],addBox:(...args)=>boxes.push(args),mat:(...args)=>{const m={args};materials.push(m);return m;}});
+ assert.equal(count,boxes.length/5);
+ assert.ok(boxes.length>=5);
+ assert.ok(boxes.some(([w,h,d])=>w===.22&&h===5.6&&d===.22));
+ assert.ok(materials.length>=3);
+});
