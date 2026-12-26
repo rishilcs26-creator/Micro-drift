@@ -531,8 +531,8 @@ test('Start Engine opens the pre-race workspace and Start Race enters gameplay s
   assert.match(main,/function startGame\(\)/);
   assert.doesNotMatch(main,/async function startGame\(\)/);
   const game=main.slice(main.indexOf('function startGame()'),main.indexOf('function togglePause()'));
-  assert.ok(game.indexOf('state.started=true')>=0);
-  assert.ok(game.indexOf('state.started=true')<game.indexOf('DeviceOrientationEvent.requestPermission'));
+  assert.ok(game.includes("setDrivingSession(true,'launch')"));
+  assert.ok(game.indexOf("setDrivingSession(true,'launch')")<game.indexOf('DeviceOrientationEvent.requestPermission'));
   assert.match(game,/menu'\)\.classList\.add\('hidden'\)/);
   assert.match(game,/hud'\)\.classList\.remove\('hidden'\)/);
   assert.match(bot,/ui_mapFlow/);

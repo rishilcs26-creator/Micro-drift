@@ -10,7 +10,7 @@ test('frame loop reaches input helpers only through module-scope hooks', () => {
   assert.ok(frame.includes('frameSyncInputs();'));
   assert.ok(main.includes('let frameSyncInputs=()=>{},frameClearHeldControls=()=>{},frameClearBoostRequest=()=>{};'));
   assert.ok(main.includes('frameSyncInputs=syncInputs;frameClearHeldControls=clearHeldControls;'));
-  assert.ok(main.includes('function togglePause(){state.started=false;frameClearHeldControls();'));
+  assert.ok(main.includes("function togglePause(){setDrivingSession(false,'paused');frameClearHeldControls();"));
 });
 
 test('helpers used by gear, boost, and load UI and phone touch are declared', () => {
