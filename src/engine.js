@@ -181,6 +181,7 @@ export class MacroDriftEngine {
     // its suspension load; the combined force is capped by the selected surface.
     const surfaceMu=c.surfaces[this.surface]??c.surfaces.rubber;
     const handbrakeMu=this.drifting?c.driftGrip:c.maxLateralGrip;
+    const lateralAcceleration=yawRate*longitudinal;
     const dynamicLoads=distributeDynamicWheelLoads(longitudinalAcceleration,lateralAcceleration,{wheelbase:c.wheelbase,trackWidth:.96,cgHeight:.34,gravity:9.81});
     for(let wi=0;wi<this.suspension.length;wi++)this.suspension[wi].dynamicLoad=dynamicLoads[wi];
     const loadGrip=calculateLoadSensitiveGrip(dynamicLoads,c.tireLoadSensitivity);
@@ -285,7 +286,6 @@ export class MacroDriftEngine {
     if(this.boostActive){this.boostCharge=clamp(this.boostCharge-c.boostDurationDrain*dt,0,100);if(this.boostCharge<=0)this.boostActive=false;}
     this.distance+=this.speed*dt;
     // 2B: four independent spring-damper units respond to pitch and lateral load transfer.
-    const lateralAcceleration=yawRate*longitudinal;
     const staticTravel=c.suspensionTravel*.42;
     let frontTravel=0,rearTravel=0,leftTravel=0,rightTravel=0;
     for(const wheel of this.suspension){
