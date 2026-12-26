@@ -72,4 +72,46 @@ export function buildDestinationLandmarks({id,scene,addBox,mat}){
   for(let i=0;i<6;i++){const x=-48+i*19;box(3,8,3,p.wood,x,4,4);box(18,.6,4,p.wood,x+7,8,4);}
   box(24,7,12,p.paper,48,3,-4);box(20,5,.25,p.darkWood,48,2.5,2.1);
  }
+ // Fine-scale construction pass: visible edge bands, fasteners, labels and
+ // repeated hardware make the large props read as assembled real objects,
+ // rather than single primitive blocks. These are scenery-only meshes.
+ const metal=mat(p.brass,.32,.72), dark=mat(p.black,.66,.18), paper=mat(p.paper,.88,0);
+ const addDetail=(x,y,z,w,h,d,m=metal,ry=0)=>box(w,h,d,m,x,y,z,0,ry,0);
+ const addFastenerRow=(x,z,count,spacing,y=.9)=>{for(let i=0;i<count;i++){addDetail(x+(i-(count-1)/2)*spacing,y,z,.22,.16,.22,dark);addDetail(x+(i-(count-1)/2)*spacing,y+.09,z,.09,.06,.09,metal);}};
+ const edgeBand=(x,z,w,d,y=.18,m=metal)=>{addDetail(x,y,z-d/2,w,.12,.16,m);addDetail(x,y,z+d/2,w,.12,.16,m);addDetail(x-w/2,y,z,.16,.12,d,m);addDetail(x+w/2,y,z,.16,.12,d,m);};
+ if(id==='desk'){
+  for(let i=0;i<6;i++){const x=-44+i*17;edgeBand(x,-35,7,4,.12,p.darkWood);addFastenerRow(x,-32.7,3,2,.55);addDetail(x,1.1,-29.5,2.4,.12,.12,paper);}
+  for(let i=0;i<12;i++)addDetail(-45+i*8,.04,46,.18,.08,3,i%2?metal:dark,(i%2)*.025);
+ }else if(id==='pencil'){
+  for(let i=0;i<9;i++){const x=-46+i*10;addDetail(x,1.28,-28,.82,.18,1.4,p.cream);addDetail(x,1.42,-28,.22,.12,.3,p.red);}
+  for(let i=0;i<8;i++)addFastenerRow(-43+i*12,39,2,1.1,.35);
+ }else if(id==='domino'){
+  for(let i=0;i<8;i++){const x=-46+i*13;addDetail(x,5.12,-36.7,.18,.34,.08,metal);addDetail(x,4.2,-36.7,.7,.12,.16,paper);}
+  for(let i=0;i<10;i++){addDetail(-45+i*10,1.05,44,.55,.18,.55,p.red);addDetail(-45+i*10,1.16,44,.2,.08,.2,paper);}
+ }else if(id==='watch'){
+  for(let i=0;i<4;i++){const x=-48+i*32;edgeBand(x,-40,14,14,.52,p.brass);for(let j=0;j<8;j++)addDetail(x+Math.cos(j*Math.PI/4)*6,.9,-40+Math.sin(j*Math.PI/4)*6,.28,.22,.28,dark);}
+  for(let i=0;i<12;i++)addDetail(-42+i*7,.18,44,.35,.22,.35,metal);
+ }else if(id==='painter'){
+  for(let i=0;i<5;i++){const x=-48+i*23;addDetail(x+6,7.1,-39.8,10,.18,.12,metal);for(let j=0;j<5;j++)addDetail(x+2+j*2,1.1,42,.7,.12,1.2,[p.red,p.blue,p.yellow,p.green,p.purple][j]);}
+  for(let i=0;i<10;i++)addDetail(-45+i*10,.18,47,.42,.18,.42,dark);
+ }else if(id==='vinyl'){
+  for(let row=0;row<3;row++)for(let i=0;i<6;i++){const x=-48+i*18,z=-42+row*9;addDetail(x,5.2,z-.9,13,.16,.12,metal);for(let j=0;j<5;j++)addDetail(x-5+j*2.5,4.7,z-.55,.16,.28,.12,paper);}
+  for(let i=0;i<16;i++)addDetail(-45+i*6,.16,46,.3,.12,.3,i%2?metal:dark);
+ }else if(id==='carpenter'){
+  for(let i=0;i<5;i++){const x=-48+i*24;addFastenerRow(x+7,-37,5,2,6.7);addDetail(x+7,6.9,-39,14,.16,.16,metal);}
+  for(let i=0;i<8;i++)addDetail(-42+i*12,.25,48,1.4,.18,.35,p.yellow);
+ }else if(id==='scholar'){
+  for(let i=0;i<5;i++){const x=-48+i*22;for(let j=0;j<4;j++)addDetail(x-4+j*2.6,3.8,-37,.16,.22,.18,paper);}
+  for(let i=0;i<7;i++){addDetail(-46+i*15,1.5,23,.18,.18,28,metal);addDetail(-46+i*15,1.62,23,.4,.1,.4,p.yellow);}
+ }else if(id==='mechanic'){
+  for(let i=0;i<6;i++){const x=-48+i*19;for(let y=1;y<5;y+=1.3){addDetail(x-4,y,-40,.45,.28,.2,p.yellow);addDetail(x+4,y,-40,.45,.28,.2,p.red);}addFastenerRow(x,-40,4,3,5.5);}
+  for(let i=0;i<12;i++)addDetail(-46+i*8,.18,46,.45,.22,.45,metal);
+ }else if(id==='breakfast'){
+  for(const [x,z] of [[-42,-38],[42,-38],[-42,38],[42,38]]){edgeBand(x,z,12,12,.76,p.brass);addDetail(x,1.05,z,2.2,.12,2.2,paper);}
+  for(let i=0;i<4;i++){const x=-48+i*25;addDetail(x,14.65,-41.2,6,.18,.16,metal);addDetail(x-2.7,8,-41.15,.35,5,.18,p.red);addDetail(x+2.7,8,-41.15,.35,5,.18,p.red);}
+  for(let i=0;i<6;i++)addDetail(-45+i*17,4.28,44,2.1,.12,.22,p.brass);
+ }else if(id==='attic'){
+  for(let i=0;i<5;i++){const x=-48+i*24;edgeBand(x,-42,14,11,.16,p.darkWood);for(let j=0;j<6;j++)addDetail(x-5+j*2,4.4,-35.7,.28,.12,.12,paper);}
+  for(let i=0;i<9;i++){const x=-48+i*12;for(let j=0;j<4;j++)addDetail(x-1.8+j*1.2,4.58,42,.22,.12,.22,metal);}
+ }
 }

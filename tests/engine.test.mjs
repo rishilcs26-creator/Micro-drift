@@ -1684,3 +1684,12 @@ test('isolated map QA controller never applies throttle and service brake togeth
  assert.match(qa,/const brake=speedError<-.35\?clamp\(\(-speedError-\.35\)\*\.42,0,\.72\):0/);
  assert.match(qa,/const lookahead=clamp\(7\+Math\.abs\(engine\.speed\)\*\.42,7,12\)/);
 });
+
+
+test('destination landmark kits include a second fine-detail construction pass for all eleven themes',async()=>{
+ const source=await readFile(new URL('../src/mapLandmarkSystem.js',import.meta.url),'utf8');
+ for(const id of ['desk','pencil','domino','watch','painter','vinyl','carpenter','scholar','mechanic','breakfast','attic'])assert.match(source,new RegExp("id==='"+id+"'"));
+ assert.match(source,/Fine-scale construction pass/);
+ assert.match(source,/addFastenerRow/);assert.match(source,/edgeBand/);
+ assert.match(source,/addDetail\(/);
+});
