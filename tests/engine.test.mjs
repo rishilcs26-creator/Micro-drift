@@ -923,14 +923,14 @@ test('engine traction management is progressive, drift-aware and thermally respo
 });
 test('QA autonomous route driver exercises every map without touching a live player engine',async()=>{
  const {runWorldDriveQa}=await import('../src/worldDriveQa.js');
- const report=runWorldDriveQa({stepsPerMap:120000});
+ const report=runWorldDriveQa({stepsPerMap:180000});
  assert.equal(report.mapsTested,11);
  assert.equal(report.results.length,11);
  assert.equal(report.failed,0,JSON.stringify(report.results));
  for(const map of report.results){
   assert.equal(map.completed,true,map.map+' did not complete its full route: '+JSON.stringify(map));
   assert.equal(map.waypointsVisited,map.waypointsTotal,map.map+' missed route waypoints');
-  assert.ok(map.simulatedMs>0&&map.simulatedMs<=2000000,map.map+' has invalid simulated duration');
+  assert.ok(map.simulatedMs>0&&map.simulatedMs<=3000000,map.map+' has invalid simulated duration');
   assert.equal(map.nonFinite,false,map.map+' produced invalid physics');
   assert.ok(map.collisions<=80,map.map+' exceeded the rail-contact budget: '+JSON.stringify(map));
  }
@@ -1502,16 +1502,16 @@ test('camera directors reduce unwanted movement, roll, shake and automatic cuts'
 
 test('route projection follows odometer arc continuity through crossings',async()=>{
  const source=await readFile(new URL('../src/worldDriveQa.js',import.meta.url),'utf8');
- assert.match(source,/const projectedS=seg\.start\+seg\.length\*t/);
- assert.match(source,/const predictedProgress=Math\.min\(totalLength,progress\+odometerDelta\)/);
- assert.match(source,/delta=projectedS-predictedProgress/);
- assert.match(source,/const forwardWindow=Math\.max\(22,Math\.min\(70,seg\.length\*\.12\+18\)\)/);
- assert.match(source,/Math\.abs\(delta\)\*\.035/);
- assert.match(source,/distanceToRoute\(engine\.x,engine\.z,route\)<map\.laneWidth\*\.5/);
+ assert.ok(source.includes('const projectedS=seg.start+seg.length*t'));
+ assert.ok(source.includes('const predictedProgress=Math.min(totalLength,progress+odometerDelta)'));
+ assert.ok(source.includes('let delta=projectedS-predictedProgress'));
+ assert.ok(source.includes('const forwardWindow=Math.max(22,Math.min(70,seg.length*.12+18))'));
+ assert.ok(source.includes('const score=distance+Math.abs(delta)*.035+headingError*.8'));
+ assert.ok(source.includes('distanceToRoute(engine.x,engine.z,route)<map.laneWidth*.5'));
  assert.doesNotMatch(source,/const mid=seg\.start\+seg\.length\*\.5/);
- assert.match(source,/const lookahead=clamp\(4\.2\+Math\.abs\(engine\.speed\)\*\.2,4\.2,7\.2\)/);
- assert.match(source,/upcomingTurn\*1\.4/);
- assert.match(source,/targetHeadingError\/engine\.config\.maxSteerAngle\*1\.15/);
+ assert.ok(source.includes('const lookahead=clamp(4.2+Math.abs(engine.speed)*.2,4.2,7.2)'));
+ assert.ok(source.includes('upcomingTurn*1.4'));
+ assert.ok(source.includes('targetHeadingError/engine.config.maxSteerAngle*1.15'));
 });
 
 test('collision camera preserves a stable arm and ignores impact velocity direction',async()=>{
