@@ -10,7 +10,7 @@ export class StuntScoringController{
   if(launched){this.active=true;this.airTime=0;this.airRotation=0;this.previousYaw=yaw;this.takeoffYaw=yaw;this.maxHeight=height;}
   if(this.active&&airborne){this.airTime+=d;this.airRotation+=wrap(yaw-this.previousYaw);this.previousYaw=yaw;this.maxHeight=Math.max(this.maxHeight,height);}
   if(this.active&&landed){
-   const spins=Math.floor(Math.abs(this.airRotation)/(Math.PI*2));
+   const spins=Math.floor((Math.abs(this.airRotation)+.08)/(Math.PI*2));
    const airtimePoints=Math.floor(this.airTime*120);
    const spinPoints=spins*500;
    const heightPoints=Math.floor(this.maxHeight*35);
