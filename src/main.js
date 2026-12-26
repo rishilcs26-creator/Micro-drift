@@ -884,6 +884,120 @@ function buildWorld() {
   // Open-world destinations: four deliberately separated POIs sit between
   // the six connected streets. All props are visual-only and remain outside
   // road corridors; no hidden collision bodies are added.
+  // Reference-led destination structures. These are scenery-only assemblies:
+  // all positions follow the kilometre-scale map layout while their dimensions
+  // stay in metres, preserving the miniature car's physical scale.
+  const addSceneryMesh=(geometry,material,x,y,z,footprint=3)=>{
+    if(sceneryOverlapsDriveLine(x*MAP_WORLD_SCALE,z*MAP_WORLD_SCALE,footprint,footprint))return null;
+    const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);return mesh;
+  };
+  if(activeMapId==='breakfast'){
+    const ceramic=new THREE.MeshStandardMaterial({color:0xe9e4d8,roughness:.24});
+    const plateGeo=new THREE.CylinderGeometry(5.4,5.4,.22,40);
+    for(let i=0;i<3;i++)addSceneryMesh(plateGeo,ceramic,50,-.02+i*.25,-42,11);
+    addSceneryMesh(new THREE.CylinderGeometry(3.4,2.6,2.8,24),ceramic,-48,1.4,-34,7);
+    addBox(scene,10,.22,7,mat(0x5d7480,.96),-48,-.03,-34);
+    addBox(scene,5,7,4,mat(0xc49a55,.84),-52,3.5,38);
+    addBox(scene,4.4,.18,3.4,mat(0xe7d9b8,.92),-52,7.1,38);
+    addBox(scene,.18,.12,5,mat(0xb8a98e,.9),-46,-.02,38,0,.1,0);
+  }else if(activeMapId==='attic'){
+    const cardboardMat=texturedMaterial(0xb78a5b,'cardboard',.92,0,{bumpScale:.025});
+    const brickMat=mat(0x3269bb,.24);
+    // A box tunnel and toy-brick trestles echo the elevated cardboard circuit reference.
+    addBox(scene,18,5.2,9,cardboardMat,50,2.6,-50);
+    addBox(scene,19,.28,9.4,mat(0x8d623d,.88),50,5.25,-50);
+    for(const x of [42,58])for(const z of [-53,-47]){
+      addBox(scene,3.2,5.2,3.2,brickMat,x,2.6,z);
+      for(let k=0;k<3;k++)addBox(scene,.62,.22,.62,mat([0xe2bd39,0x3d9a60,0xd94739][k],.25),x-0.8+k*.8,5.35,z);
+    }
+    addBox(scene,22,.24,5.5,mat(0xd2ae7c,.7),-50,.18,-50,0,.08,0);
+    addBox(scene,22,.18,5.5,cardboardMat,-50,.38,-50,0,.08,0);
+  }else if(activeMapId==='scholar'){
+    const paperStack=mat(0xe8dfca,.96),walnut=mat(0x68442f,.62);
+    for(let i=0;i<5;i++)addBox(scene,12,.34,8,paperStack,-50,.18+i*.36,-50,0,(i%2)*.015,0);
+    addBox(scene,12,.42,8,walnut,-50,2.05,-50);
+    addBox(scene,1.2,8,.8,brass,-43,4,-50,0,0,.12);
+    addBox(scene,8,.18,1.2,mat(0x9c784c,.48,.45),-43,8,-50);
+    const ink=mat(0x263b4d,.28,.35);
+    for(let i=0;i<4;i++)addBox(scene,.24,2.8,.24,ink,-54+i*1.3,.9,-40,0,0,(i-1.5)*.08);
+    addSceneryMesh(new THREE.SphereGeometry(2.1,20,16),new THREE.MeshPhysicalMaterial({color:0x4d8e9d,roughness:.22,metalness:.12}),-40,2.1,-50,5);
+  }else if(activeMapId==='mechanic'){
+    const redToolbox=mat(0x9e3029,.42,.55),steel=mat(0x70787b,.38,.82),darkRubber=mat(0x202224,.92);
+    addBox(scene,16,4.2,5.2,redToolbox,50,2.1,-50);
+    for(let i=0;i<4;i++){
+      addBox(scene,13,.12,.12,steel,50,1+i*.88,-47.35);
+      for(let j=0;j<3;j++)addBox(scene,.42,.22,.2,steel,45+j*4.5,1.05+i*.88,-47.18);
+    }
+    addBox(scene,18,7,.5,mat(0x343b3e,.7,.28),50,8,-54);
+    for(let i=0;i<12;i++)addBox(scene,.28,2.6,.18,steel,42+i*1.45,8,-53.65,0,0,(i%3-1)*.08);
+    for(let i=0;i<4;i++)addSceneryMesh(new THREE.TorusGeometry(1.2,.42,8,22),darkRubber,42+i*4,1.25,-40,3);
+  }else if(activeMapId==='carpenter'){
+    const timber=mat(0xa87945,.86),iron=mat(0x41494b,.38,.82);
+    for(let i=0;i<6;i++)addBox(scene,18,.42,2.2,timber,-50,.35,-48+i*2.8,0,.025,0);
+    addBox(scene,20,1.4,4.2,mat(0x6f4b2f,.74),-50,1.1,-58);
+    addBox(scene,2.2,5,.9,iron,-58,3.2,-58);
+    addBox(scene,2.2,5,.9,iron,-42,3.2,-58);
+    addBox(scene,19,.42,1.2,iron,-50,5.8,-58);
+    addSceneryMesh(new THREE.CylinderGeometry(3.8,3.8,.42,40),iron,-50,.25,-38,8);
+  }else if(activeMapId==='watch'){
+    const brassGear=new THREE.MeshStandardMaterial({color:0xb58b4b,roughness:.28,metalness:.78});
+    for(const [x,z,r] of [[-50,-48,7],[48,-48,5],[-50,48,4]]){
+      addSceneryMesh(new THREE.CylinderGeometry(r,r,.5,48),brassGear,x,.3,z,r*2);
+      addSceneryMesh(new THREE.CylinderGeometry(r*.18,r*.18,.7,24),mat(0x4a3b27,.3,.7),x,.6,z,r*.5);
+      for(let tooth=0;tooth<12;tooth++){
+        const a=tooth*Math.PI/6;
+        addBox(scene,1.1,.55,2.1,brassGear,x+Math.cos(a)*(r+.55),.42,z+Math.sin(a)*(r+.55),0,a,0);
+      }
+    }
+    addBox(scene,16,8,2.2,mat(0x263c32,.58),0,4,-58);
+    addBox(scene,14,.24,2.5,brassGear,0,8.1,-58);
+  }else if(activeMapId==='painter'){
+    const paintCan=mat(0x7c8d9b,.32,.42);
+    for(let i=0;i<6;i++){
+      const x=-50+i*4.2,z=-50+(i%2)*3;
+      addSceneryMesh(new THREE.CylinderGeometry(1.25,1.25,3.4,20),paintCan,x,1.7,z,3);
+      addSceneryMesh(new THREE.CylinderGeometry(1.32,1.32,.22,20),mat([0x2359b8,0xe0b52d,0xb72f47,0x2e8a67,0x7d43a8,0xe27c32][i],.28),x,3.48,z,3);
+    }
+    addBox(scene,20,.38,14,mat(0xd4c5a8,.92),50,.2,-50);
+    addBox(scene,18,.18,12,mat(0x3d3934,.72),50,.48,-50);
+    for(let i=0;i<5;i++)addBox(scene,1.2,.22,8,mat([0x2359b8,0xe0b52d,0xb72f47,0x2e8a67,0x7d43a8][i],.24),43+i*3.2,.62,-50,0,0,(i-2)*.035);
+  }else if(activeMapId==='vinyl'){
+    const speaker=mat(0x252528,.48,.2),cone=mat(0x111316,.26,.42);
+    for(const x of [-50,50]){
+      addBox(scene,12,20,8,speaker,x,10,-50);
+      for(const y of [5,14])addSceneryMesh(new THREE.CylinderGeometry(3.2,3.2,.42,32),cone,x,y,-45.7,7);
+      addSceneryMesh(new THREE.CylinderGeometry(.8,.8,.5,24),brass,x,5.1,-45.4,2);
+    }
+    for(let i=0;i<8;i++)addBox(scene,8,.45,7,mat(0x6a4938,.72),-52+i*14,.24,-28+(i%2)*4,0,(i%2)*.03,0);
+    addBox(scene,14,.28,12,mat(0x3a2925,.62),0,.2,-58);
+  }else if(activeMapId==='pencil'){
+    const pencilWood=mat(0xd2a34c,.64),graphite=mat(0x343638,.28,.28);
+    for(let i=0;i<7;i++){
+      const x=-50+i*16;
+      addBox(scene,2.4,2.4,26,pencilWood,x,1.2,-50,0,(i%2)*.08,0);
+      addBox(scene,2.5,.12,2.2,mat(0xd14c3e,.35),x,2.45,-63);
+      addSceneryMesh(new THREE.ConeGeometry(1.2,3.5,8),graphite,x,3.4,-37,2.5);
+    }
+    addBox(scene,16,3.2,10,mat(0x8a8c88,.62,.35),50,1.6,50);
+    addBox(scene,12,.5,8,mat(0xb4b6b2,.35,.52),50,3.4,50);
+  }else if(activeMapId==='domino'){
+    const ivory=mat(0xe4d8c5,.86),blackPips=mat(0x202020,.72);
+    for(let row=0;row<4;row++)for(let col=0;col<10;col++){
+      const x=-54+col*2.4,z=-50+row*3.2;
+      addBox(scene,.62,2.6,.32,ivory,x,1.3,z,0,(col%2)*.08,(row%2)*.06);
+      addBox(scene,.12,.12,.08,blackPips,x-.14,1.8,z-.18);
+      addBox(scene,.12,.12,.08,blackPips,x+.14,.8,z-.18);
+    }
+    addBox(scene,28,.42,8,mat(0xb58c62,.86),50,.2,-50);
+    addBox(scene,24,.22,6,mat(0x6a4a34,.82),50,.52,-50);
+  }else{
+    const lamp=mat(0xb18a4e,.34,.68);
+    addBox(scene,14,.55,10,book,-50,.28,-50);
+    addBox(scene,13,.24,9,edge,-50,.68,-50);
+    addBox(scene,.5,7,.5,lamp,-45,4,-50);
+    addBox(scene,8,.35,6,lamp,-42,7.5,-50);
+    addBox(scene,18,.3,10,book,50,.15,-50);
+  }
   sceneryPlacement=false;
   if(openWorldLayout){
     const districtBase=mat(map.paper,.88,0),districtTrim=mat(map.accent,.46,.28);
