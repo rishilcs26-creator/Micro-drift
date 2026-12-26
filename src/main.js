@@ -1622,10 +1622,11 @@ function bind(){
       if(driveTouchId!==null)resetDriveStick();
     };
     const beginDriveStick=(x,y,token)=>{
-      if(driveStickPointer!==null||driveTouchId!==null||!state.started||state.paused||$('hud').classList.contains('hidden'))return false;
+      if(driveStickPointer!==null||!state.started||state.paused)return;
+      if(driveTouchId!==null||$('hud').classList.contains('hidden'))return false;
       driveStickPointer=token;driveStick.classList.add('engaged');updateDriveStick(x,y);return true;
     };
-    heldPointerReleases.push(()=>{if(driveStickPointer!==null||driveTouchId!==null)resetDriveStick();});
+    heldPointerReleases.push(()=>releaseDriveStick());
     driveStick.addEventListener('pointerdown',e=>{
       if(!beginDriveStick(e.clientX,e.clientY,e.pointerId))return;
       e.preventDefault();e.stopPropagation();try{driveStick.setPointerCapture(e.pointerId);}catch{}
