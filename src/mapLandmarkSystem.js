@@ -75,7 +75,7 @@ export function buildDestinationLandmarks({id,scene,addBox,mat}){
  // Fine-scale construction pass: visible edge bands, fasteners, labels and
  // repeated hardware make the large props read as assembled real objects,
  // rather than single primitive blocks. These are scenery-only meshes.
- const metal=mat(p.brass,.32,.72), dark=mat(p.black,.66,.18), paper=mat(p.paper,.88,0);
+ const metal=p.brass, dark=p.black, paper=p.paper;
  const addDetail=(x,y,z,w,h,d,m=metal,ry=0)=>box(w,h,d,m,x,y,z,0,ry,0);
  const addFastenerRow=(x,z,count,spacing,y=.9)=>{for(let i=0;i<count;i++){addDetail(x+(i-(count-1)/2)*spacing,y,z,.22,.16,.22,dark);addDetail(x+(i-(count-1)/2)*spacing,y+.09,z,.09,.06,.09,metal);}};
  const edgeBand=(x,z,w,d,y=.18,m=metal)=>{addDetail(x,y,z-d/2,w,.12,.16,m);addDetail(x,y,z+d/2,w,.12,.16,m);addDetail(x-w/2,y,z,.16,.12,d,m);addDetail(x+w/2,y,z,.16,.12,d,m);};
