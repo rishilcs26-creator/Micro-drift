@@ -252,7 +252,7 @@ export class MacroDriftEngine {
     this.slipAngle=Math.atan2(lateral,Math.max(.05,Math.abs(longitudinal)));
     this.wheelRpm=this.speed/c.wheelRadius*60/(2*Math.PI);
     this.engineLoad=this.throttle*(this.rpm/c.redlineRpm);
-    if(this.drifting&&Math.abs(this.steer)>.2&&this.speed>2)this.boostCharge=clamp(this.boostCharge+c.boostChargeRate*dt,0,100);
+    if((this.drifting||this.handbrake)&&Math.abs(this.steer)>.12&&this.speed>2)this.boostCharge=clamp(this.boostCharge+c.boostChargeRate*dt,0,100);
     if(this.boostActive){this.boostCharge=clamp(this.boostCharge-c.boostDurationDrain*dt,0,100);if(this.boostCharge<=0)this.boostActive=false;}
     this.distance+=this.speed*dt;
     // 2B: four independent spring-damper units respond to pitch and lateral load transfer.

@@ -36,3 +36,6 @@ test('scene resource cleanup safely ignores non-disposable material values', () 
   assert.ok(main.includes('scene.traverse(disposeSceneResource)'));
   assert.ok(main.includes('oldCar.traverse(disposeSceneResource)'));
 });
+
+
+test('optional modification label is guarded so missing garage markup cannot abort gameplay startup',()=>{assert.match(main,/const node=\$\(label\);if\(node\)node\.textContent=value/);});

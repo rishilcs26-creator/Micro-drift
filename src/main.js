@@ -1343,10 +1343,10 @@ function selectVehicle(id){
   document.querySelectorAll('[data-live-car]').forEach(button=>{
     const selected=button.dataset.liveCar===id;button.classList.toggle('active',selected);button.setAttribute('aria-pressed',String(selected));
   });
-  const spec=VEHICLES[id];$('selectedVehicleName').textContent=spec.name;$('selectedVehicleDescription').textContent=spec.subtitle;$('selectedVehicleHeading').textContent=spec.name;$('modsVehicleLabel').textContent=spec.name;
+  const spec=VEHICLES[id];for(const [label,value] of [['selectedVehicleName',spec.name],['selectedVehicleDescription',spec.subtitle],['selectedVehicleHeading',spec.name],['modsVehicleLabel',spec.name]]){const node=$(label);if(node)node.textContent=value;}
   replaceLiveVehicle();
   renderModificationStudio();
-  $('modsVehicleLabel').textContent=spec.name;
+  const modsLabel=$('modsVehicleLabel');if(modsLabel)modsLabel.textContent=spec.name;
   if(state.started)showToast('Loaded: '+spec.name);
 }
 function renderSelectedMapSurvey(id){
@@ -1461,7 +1461,7 @@ function startGame(){
     }catch{$('motionStatus').textContent='TILT UNAVAILABLE · TOUCH WHEEL ENABLED';}
   }
 }
-function togglePause(){state.started=false;frameClearHeldControls();state.throttle=0;state.brake=false;state.reverse=false;state.handbrake=false;state.boostRequested=false;
+function togglePause(){state.started=false;frameClearHeldControls();state.throttle=0;state.brake=false;state.reverse=false;state.handbrake=false;state.boostRequested=false;frameClearBoostRequest();
   const track=$('pauseTrackName');if(track)track.textContent=MAPS[activeMapId].name.toUpperCase();
   const lap=$('pauseLap');if(lap)lap.textContent=Math.min(state.lap,3)+' / 3';
   const timer=$('pauseRaceTime');if(timer)timer.textContent=formatTime(state.raceTime);
@@ -1594,7 +1594,7 @@ function updateExhaustEffects(dt,sim){
 }
 let impactShake=0,impactFlash=0,lastImpactCount=0;
 // bind() owns the live input closures; publish safe module-scope hooks for frame() and pause.
-let frameSyncInputs=()=>{},frameClearHeldControls=()=>{};
+let frameSyncInputs=()=>{},frameClearHeldControls=()=>{},frameClearBoostRequest=()=>{};
 function showToast(message){
   if(typeof document==='undefined')return;
   let el=document.getElementById('gameToast');
@@ -1715,7 +1715,7 @@ function bind(){
     const controls=composeGestureControls({keys,leftJoystick:stick,rightDriftGesture,handbrakeHeld:touchHeld.handbrake,launchControl:state.launchControl,manualGear:state.manualGear,autoSequential:state.autoSequential,boostHeld:touchHeld.boostRequested});
     state.throttle=controls.throttle;state.brake=Math.max(controls.brake,touchHeld.brake?1:0);state.reverse=controls.reverse;state.neutral=controls.neutral;state.steer=controls.steer;state.handbrake=controls.handbrake;state.boostRequested=controls.boostRequested;state.clutchKick=controls.clutchKick;
   };
-  frameSyncInputs=syncInputs;frameClearHeldControls=clearHeldControls;
+  frameSyncInputs=syncInputs;frameClearHeldControls=clearHeldControls;frameClearBoostRequest=()=>{touchHeld.boostRequested=false;$('boostBtn')?.classList.remove('engaged');};
   const releaseGesture=e=>{
     if(!e||e.pointerId===undefined||!gesturePointers.has(e.pointerId))return;const pointer=gesturePointers.get(e.pointerId);if(!pointer)return;gesturePointers.delete(e.pointerId);
     rightDriftGesture={active:false,drift:0};syncInputs();updateHud();
@@ -1808,10 +1808,10 @@ function bind(){
     const down=e=>{if(activePointer!==null)return;e.preventDefault();activePointer=e.pointerId;capturePointer(el,e.pointerId);touchHeld[key]=onVal;syncInputs();el.classList.add('engaged');updateHud();};
     const up=e=>{if(activePointer===null||(e&&e.pointerId!==activePointer))return;activePointer=null;touchHeld[key]=offVal;syncInputs();el.classList.remove('engaged');updateHud();};
     el.addEventListener('pointerdown',down);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('lostpointercapture',up);
-    addEventListener('pointerup',up);addEventListener('pointercancel',up);addEventListener('blur',()=>up());heldPointerReleases.push(()=>up());
+    addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true);addEventListener('blur',()=>up());document.addEventListener('visibilitychange',()=>{if(document.hidden)up();});heldPointerReleases.push(()=>up());
   };
   hold('handbrakeBtn','handbrake',true,false);
-  $('boostBtn').addEventListener('click',()=>{if(state.charge<5){showToast('DRIFT WITH HANDBRAKE TO CHARGE BOOST');return;}state.boostRequested=true;$('boostBtn').classList.add('engaged');updateHud();});
+  $('boostBtn').addEventListener('click',()=>{if(!touchHeld.boostRequested&&state.charge<5){showToast('DRIFT WITH HANDBRAKE TO CHARGE BOOST');return;}touchHeld.boostRequested=!touchHeld.boostRequested;syncInputs();$('boostBtn').classList.toggle('engaged',touchHeld.boostRequested);updateHud();showToast(touchHeld.boostRequested?'BOOST ARMED':'BOOST OFF');});
   $('gearModeBtn').addEventListener('click',()=>{state.autoSequential=!state.autoSequential;if(state.autoSequential){state.manualGear=1;state.neutral=false;state.reverse=false;}else{state.manualGear=Math.max(1,engine.gear||1);}syncGearMode();syncInputs();showToast(state.autoSequential?'AUTO-SEQUENTIAL ON':'MANUAL · E/Q OR GEAR FLICKS');});
   const reverseButton=$('reverseBtn');
   reverseButton?.addEventListener('click',()=>{const reverse=state.manualGear!==-1;state.autoSequential=false;state.manualGear=reverse?-1:1;state.neutral=false;engine.gear=1;syncGearMode();syncInputs();reverseButton.classList.toggle('engaged',reverse);reverseButton.setAttribute('aria-pressed',String(reverse));showToast(reverse?'REVERSE SELECTED · HOLD DRIVE TO BACK UP':'FORWARD SELECTED');});
@@ -1948,7 +1948,8 @@ function frame(){
     runtimePhysicsStepCount++;lastPhysicsStepAt=performance.now();
     latestSim=sim;
     // The engine model is the single source of truth for every vehicle variable.
-    state.speed=sim.speed;
+    state.speed=sim.speed;state.charge=sim.boostCharge;state.boostActive=sim.boostActive;
+    if(state.boostRequested&&state.charge<=0){state.boostRequested=false;frameClearBoostRequest();}
     state.yaw=sim.yaw;
     state.rpm=sim.rpm;
     state.gear=sim.gear;

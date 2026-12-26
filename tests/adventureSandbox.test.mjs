@@ -1,23 +1,23 @@
 test('both game entry points load the expanded-world physics-bounds repair bundle',async()=>{
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  const classic=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
- assert.ok(html.includes('src/main.js?v=launch-flow-2'));
- assert.ok(classic.includes('src/main.js?v=launch-flow-2'));
+ assert.ok(html.includes('src/main.js?v=launch-controls-3'));
+ assert.ok(classic.includes('src/main.js?v=launch-controls-3'));
 });
 test('main entry points invalidate the cached joystick capture implementation',async()=>{
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  const classic=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
- assert.ok(html.includes('src/main.js?v=launch-flow-2'));
- assert.ok(classic.includes('src/main.js?v=launch-flow-2'));
+ assert.ok(html.includes('src/main.js?v=launch-controls-3'));
+ assert.ok(classic.includes('src/main.js?v=launch-controls-3'));
 });
 test('joystick assets use a fresh cache key and iOS touch fallback is wired',async()=>{
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  const classic=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.ok(html.includes('style.css?v=camera-legacy-cleanup-2'));
- assert.ok(html.includes('src/main.js?v=launch-flow-2'));
+ assert.ok(html.includes('src/main.js?v=launch-controls-3'));
  assert.ok(classic.includes('style.css?v=camera-legacy-cleanup-2'));
- assert.ok(classic.includes('src/main.js?v=launch-flow-2'));
+ assert.ok(classic.includes('src/main.js?v=launch-controls-3'));
  assert.ok(main.includes("addEventListener('touchstart'"));
  assert.ok(main.includes("addEventListener('touchmove'"));
  assert.ok(main.includes("addEventListener('touchend'"));
@@ -348,3 +348,7 @@ test('race and free-drive launch reuse the prepared world and report launch fail
  assert.doesNotMatch(main,/\$\('startRaceBtn'\)\.addEventListener\('click',\(\)=>\{buildWorld\(\)/);
  assert.doesNotMatch(main,/\$\('garageStartBtn'\)\.addEventListener\('click',\(\)=>\{buildWorld\(\)/);
 });
+
+
+test('vehicle switching tolerates absent optional legacy garage labels and boost is latched until toggled off',async()=>{const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(main,/const node=\$\(label\);if\(node\)node\.textContent=value/);assert.match(main,/touchHeld\.boostRequested=!touchHeld\.boostRequested/);assert.match(main,/frameClearBoostRequest=\(\)=>\{touchHeld\.boostRequested=false/);assert.match(main,/state\.charge=sim\.boostCharge/);});
+test('handbrake pointer release is handled globally and on page visibility loss',async()=>{const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(main,/addEventListener\('pointerup',up,true\)/);assert.match(main,/addEventListener\('pointercancel',up,true\)/);assert.match(main,/document\.addEventListener\('visibilitychange',\(\)=>\{if\(document\.hidden\)up\(\);\}\)/);});
