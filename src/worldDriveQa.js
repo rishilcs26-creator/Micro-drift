@@ -61,7 +61,7 @@ export function runWorldDriveQa({stepsPerMap=480000,dt=1/60}={}) {
     progress=Math.max(progress,predictedProgress);
     if(Number.isFinite(best.distance)&&best.distance<map.laneWidth+4)progress=Math.max(progress,Math.min(best.s,predictedProgress+12));
    }
-   const lookahead=clamp(4.2+Math.abs(engine.speed)*.2,4.2,7.2);
+   const lookahead=clamp(6.5+Math.abs(engine.speed)*.32,6.5,12.5);
    const target=pointAt(progress+lookahead),dx=target[0]-engine.x,dz=target[1]-engine.z;
    const lateral=dx*(-Math.cos(engine.yaw))+dz*Math.sin(engine.yaw);
    const look=Math.max(3.5,Math.hypot(dx,dz));
@@ -75,10 +75,10 @@ export function runWorldDriveQa({stepsPerMap=480000,dt=1/60}={}) {
    // holding the service brakes while asking the powertrain to pull away.
    // The corner governor slows for tight bends but retains enough crawl speed
    // to clear hairpins with the same production steering and physics model.
-   const targetSpeed=clamp(6.2/(1+Math.abs(curvature)*12+Math.abs(targetHeadingError)*1.8+upcomingTurn*1.4),1.5,6.2);
+   const targetSpeed=clamp(15.5/(1+Math.abs(curvature)*5.5+Math.abs(targetHeadingError)*.72+upcomingTurn*.55),5.2,15.5);
    const speedError=targetSpeed-engine.speed;
-   const throttle=speedError>0?clamp(speedError*.72,.24,.82):0;
-   const brake=speedError<-.35?clamp((-speedError-.35)*.42,0,.72):0;
+   const throttle=speedError>0?clamp(speedError*.58,.28,1):0;
+   const brake=speedError<-.35?clamp((-speedError-.35)*.34,0,.82):0;
    const sim=engine.step(dt,{throttle,steer,brake,handbrake:false,boost:false,surface:'rubber'},bounds);
    stuckFrames=Math.abs(sim.speed)<.22?stuckFrames+1:0;
    if(stuckFrames>180&&recoveries<3){

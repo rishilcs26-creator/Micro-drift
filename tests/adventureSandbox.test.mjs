@@ -44,3 +44,11 @@ test('all eleven destinations load their own detailed structural landmark kits a
  for(const id of ['desk','pencil','domino','watch','painter','vinyl','carpenter','scholar','mechanic','breakfast','attic'])assert.match(landmarks,new RegExp(id+':\\{name:'));
  assert.match(landmarks,/corrugated cardboard tunnels/);assert.match(landmarks,/cereal carton towers/);assert.match(landmarks,/book stacks/);
 });
+
+test('drive joystick is fixed to the lower-left safe-area corner and receives touch input',()=>{
+ assert.match(css,/#hud\.gesture-driving #leftDriveStick\{[^}]*bottom:max\(18px,calc\(env\(--safe-area-inset-bottom\) \+ 18px\)\)/);
+ assert.match(css,/#hud\.gesture-driving #leftDriveStick\{[^}]*pointer-events:auto/);
+ assert.match(main,/driveStick\.addEventListener\('pointerdown'/);
+ assert.match(main,/driveStick\.setPointerCapture\(e\.pointerId\)/);
+ assert.match(main,/readDriveStick\(clientX-centerX,clientY-centerY/);
+});

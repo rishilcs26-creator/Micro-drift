@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { MacroDriftEngine } from '../src/engine.js';
+import { readDriveStick } from '../src/inputControls.js';
 import { shouldEmitSkidMarks } from '../src/skidMarks.js';
 import { nearestRouteRecoveryPose } from '../src/routeRecovery.js';
 import { mapJoystickInput } from '../src/joystickControls.js';
@@ -1759,6 +1760,12 @@ test('grand map expansion doubles destination scale and widens all race and free
  }
 });
 
+test('2D drive stick maps all four directions, clamps travel and returns to neutral',()=>{
+ const up=readDriveStick(0,-42),down=readDriveStick(0,42),left=readDriveStick(-42,0),right=readDriveStick(42,0),diag=readDriveStick(42,-42),center=readDriveStick(0,0);
+ assert.ok(up.throttle>.9&&!up.reverse);assert.ok(down.reverse&&down.throttle>.9);
+ assert.ok(left.steer<-.9&&right.steer>.9);assert.ok(diag.throttle>.5&&diag.steer>.5);
+ assert.ok(Math.hypot(diag.x,diag.y)<=42.001);assert.deepEqual(center,{x:0,y:0,throttle:0,brake:0,reverse:false,steer:0});
+});
 test('all eleven racing routes receive continuous miter-joined road ribbons without changing driving geometry',async()=>{
  const {MAPS}=await import('../src/maps.js');
  const {buildTrackRibbon}=await import('../src/trackRibbon.js');

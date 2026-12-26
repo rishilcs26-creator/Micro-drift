@@ -4,7 +4,7 @@ import { MacroDriftEngine } from './engine.js?v=garage-collision-35';
 import { DrivingAudioEngine } from './macroDriftDrivingSystem.js?v=driving-audio-1';
 import { createRivalPilot } from './rivalAI.js?v=rival-2';
 import { createSimBot } from './simBot.js?v=simbot-23';
-import { composeGestureControls } from './inputControls.js?v=joystick-right-pull-drift-1';
+import { composeGestureControls, readDriveStick } from './inputControls.js?v=joystick-bottom-left-responsive-2';
 import { shouldEmitSkidMarks } from './skidMarks.js?v=skid-trails-1';
 import { nearestRouteRecoveryPose } from './routeRecovery.js?v=nearest-route-recovery-1';
 import { ApexModSystem } from './apexModSystem.js?v=garage-mod-39';
@@ -1600,22 +1600,22 @@ function bind(){
   // leftDriftGesture removed: the right-side downward pull is the only gesture drift input.
   // Left 2D Joystick: Forward, Backward & Turning.
   const driveStick=$('leftDriveStick'),driveKnob=$('leftDriveKnob');
+  if(driveStick){driveStick.style.touchAction='none';driveStick.style.pointerEvents='auto';}
   if(driveStick&&driveKnob){
-    const maxTravel=42,deadzone=6,activeSpan=maxTravel*.7-deadzone;
-    const axisWithDeadzone=delta=>{const abs=Math.abs(delta);if(abs<=deadzone)return 0;return Math.sign(delta)*THREE.MathUtils.clamp((abs-deadzone)/activeSpan,0,1);};
+    const maxTravel=42;
     const updateDriveStick=(clientX,clientY)=>{
-      const rect=driveStick.getBoundingClientRect(),centerX=rect.left+rect.width*.5,centerY=rect.top+rect.height*.5;let dx=clientX-centerX,dy=clientY-centerY;
-      const dist=Math.hypot(dx,dy);if(dist>maxTravel){const scale=maxTravel/dist;dx*=scale;dy*=scale;}
-      driveKnob.style.transform=`translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
-      const forwardAxis=axisWithDeadzone(-dy),steerAxis=axisWithDeadzone(dx);leftJoystick={throttle:Math.abs(forwardAxis),brake:0,reverse:forwardAxis<0,steer:steerAxis};
-      driveStick.classList.toggle('engaged-fwd',forwardAxis>0);driveStick.classList.toggle('engaged-rev',forwardAxis<0);syncInputs();updateHud();
+      const rect=driveStick.getBoundingClientRect(),centerX=rect.left+rect.width*.5,centerY=rect.top+rect.height*.5;
+      const input=readDriveStick(clientX-centerX,clientY-centerY,{maxTravel});
+      driveKnob.style.transform=`translate(calc(-50% + ${input.x}px), calc(-50% + ${input.y}px))`;
+      leftJoystick={throttle:input.throttle,brake:input.brake,reverse:input.reverse,steer:input.steer};
+      driveStick.classList.toggle('engaged-fwd',input.throttle>0&&!input.reverse);driveStick.classList.toggle('engaged-rev',input.reverse);driveStick.classList.toggle('engaged-steer',Math.abs(input.steer)>.08);syncInputs();updateHud();
     };
     const releaseDriveStick=e=>{
-      if(driveStickPointer===null||(e&&e.pointerId!==driveStickPointer))return;driveStickPointer=null;leftJoystick={throttle:0,brake:0,reverse:false,steer:0};
-      driveKnob.style.transform='translate(-50%, -50%)';driveStick.classList.remove('engaged-fwd','engaged-rev');syncInputs();updateHud();
+      if(driveStickPointer===null||(e&&e.pointerId!==driveStickPointer))return;driveStickPointer=null;driveStick.classList.remove('engaged');leftJoystick={throttle:0,brake:0,reverse:false,steer:0};
+      driveKnob.style.transform='translate(-50%, -50%)';driveStick.classList.remove('engaged-fwd','engaged-rev','engaged-steer');syncInputs();updateHud();
     };
     heldPointerReleases.push(()=>releaseDriveStick());
-    driveStick.addEventListener('pointerdown',e=>{if(driveStickPointer!==null||!state.started||state.paused)return;e.preventDefault();e.stopPropagation();driveStickPointer=e.pointerId;try{driveStick.setPointerCapture(e.pointerId);}catch{}updateDriveStick(e.clientX,e.clientY);});
+    driveStick.addEventListener('pointerdown',e=>{if(driveStickPointer!==null||!state.started||state.paused)return;e.preventDefault();e.stopPropagation();driveStickPointer=e.pointerId;driveStick.classList.add('engaged');try{driveStick.setPointerCapture(e.pointerId);}catch{}updateDriveStick(e.clientX,e.clientY);});
     addEventListener('pointermove',e=>{if(e.pointerId===driveStickPointer)updateDriveStick(e.clientX,e.clientY);},{passive:false});
     driveStick.addEventListener('pointerup',releaseDriveStick);driveStick.addEventListener('pointercancel',releaseDriveStick);driveStick.addEventListener('lostpointercapture',releaseDriveStick);
     addEventListener('pointerup',releaseDriveStick);addEventListener('pointercancel',releaseDriveStick);addEventListener('blur',()=>releaseDriveStick());

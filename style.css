@@ -366,7 +366,7 @@ body.cinematic-mode::before,body.cinematic-mode::after{content:'';position:fixed
 #garageStudio .garage-view-label{color:#e2a27f}
 
 /* Left-side 2D Drive + Steering joystick */
-#hud.gesture-driving .drive-joystick{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:max(172px,calc(env(safe-area-inset-bottom) + 172px));z-index:20;width:124px;height:124px;border-radius:50%;border:1.5px solid var(--border-cyan);background:radial-gradient(circle at center,rgba(20,38,56,.72),rgba(10,18,28,.88));backdrop-filter:blur(10px);box-shadow:0 0 20px rgba(56,217,255,.2),0 8px 20px rgba(0,0,0,.45);pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+#hud.gesture-driving .drive-joystick{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:max(18px,calc(env(safe-area-inset-bottom) + 18px));z-index:20;width:124px;height:124px;border-radius:50%;border:1.5px solid var(--border-cyan);background:radial-gradient(circle at center,rgba(20,38,56,.72),rgba(10,18,28,.88));backdrop-filter:blur(10px);box-shadow:0 0 20px rgba(56,217,255,.2),0 8px 20px rgba(0,0,0,.45);pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
 .drive-joystick-crosshair{position:absolute;inset:14px;pointer-events:none}
 .drive-joystick-crosshair::before,.drive-joystick-crosshair::after{content:"";position:absolute;background:rgba(255,255,255,.14)}
 .drive-joystick-crosshair::before{left:50%;top:0;bottom:0;width:1px;transform:translateX(-50%)}
@@ -379,7 +379,7 @@ body.cinematic-mode::before,body.cinematic-mode::after{content:'';position:fixed
 .drive-joystick-knob{position:absolute;left:50%;top:50%;width:46px;height:46px;transform:translate(-50%,-50%);border-radius:50%;border:2px solid var(--cyan);background:radial-gradient(circle at 35% 35%,#2b4e6e,#0d1a28);box-shadow:0 0 14px var(--cyan-glow);pointer-events:none;transition:border-color .12s,box-shadow .12s}
 .drive-joystick.engaged-fwd .drive-joystick-knob{border-color:#67e8f9;box-shadow:0 0 20px rgba(56,217,255,.75)}
 .drive-joystick.engaged-rev .drive-joystick-knob{border-color:var(--amber-hot);box-shadow:0 0 20px rgba(255,174,43,.75)}
-@media(orientation:landscape) and (max-height:500px){#hud.gesture-driving .drive-joystick{bottom:max(126px,calc(env(safe-area-inset-bottom) + 126px));width:104px;height:104px}.drive-joystick-knob{width:38px;height:38px}}
+@media(orientation:landscape) and (max-height:500px){#hud.gesture-driving .drive-joystick{bottom:max(14px,calc(env(safe-area-inset-bottom) + 14px));width:104px;height:104px}.drive-joystick-knob{width:38px;height:38px}}
 
 /* Race HUD: compact information blocks, rear mirror and instrument-cluster speed dial. */
 
@@ -484,3 +484,8 @@ body.cinematic-mode::before,body.cinematic-mode::after{content:'';position:fixed
 /* Right-side downward pull is drift-only; steering remains on the left joystick. */
 #hud.gesture-driving .right-drift-hint{position:absolute;right:max(28px,env(safe-area-inset-right));bottom:max(172px,calc(env(safe-area-inset-bottom) + 172px));z-index:19;pointer-events:none;text-align:center;color:#f5b85a99;font:700 9px/1.5 var(--mono);letter-spacing:.12em;text-shadow:0 0 12px #f5a62355}
 @media(orientation:landscape) and (max-height:500px){#hud.gesture-driving .right-drift-hint{bottom:max(126px,calc(env(safe-area-inset-bottom) + 126px))}}
+
+/* Primary thumbstick is anchored at the lower-left, clear of top HUD controls. */
+#hud.gesture-driving #leftDriveStick{left:max(16px,calc(env(safe-area-inset-left) + 16px))!important;right:auto!important;top:auto!important;bottom:max(18px,calc(env(safe-area-inset-bottom) + 18px))!important;z-index:40!important;touch-action:none!important;pointer-events:auto!important}
+#hud.gesture-driving #leftDriveStick.engaged{filter:brightness(1.18)}
+#hud.gesture-driving #leftDriveStick.engaged-steer .drive-joystick-knob{box-shadow:0 0 20px rgba(56,217,255,.75)}
