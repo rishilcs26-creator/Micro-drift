@@ -1505,7 +1505,8 @@ test('route projection keeps long current segments eligible by projected arc pos
  assert.match(source,/const forwardWindow=Math\.max\(240,Math\.min\(600,seg\.length\+180\)\)/);
  assert.match(source,/headingError\*\.55/);
  assert.doesNotMatch(source,/const mid=seg\.start\+seg\.length\*\.5/);
- assert.match(source,/const lookahead=clamp\(7\+Math\.abs\(engine\.speed\)\*\.42,7,12\)/);
+ assert.match(source,/const lookahead=clamp\(4\.2\+Math\.abs\(engine\.speed\)\*\.2,4\.2,7\.2\)/);
+ assert.match(source,/upcomingTurn\*1\.4/);
 });
 
 test('collision camera preserves a stable arm and ignores impact velocity direction',async()=>{
