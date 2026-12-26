@@ -8,7 +8,7 @@ import { composeGestureControls } from './inputControls.js?v=joystick-right-pull
 import { shouldEmitSkidMarks } from './skidMarks.js?v=skid-trails-1';
 import { nearestRouteRecoveryPose } from './routeRecovery.js?v=nearest-route-recovery-1';
 import { ApexModSystem } from './apexModSystem.js?v=garage-mod-39';
-import { MAPS, MAP_WORLD_SCALE, buildTrackGeometry, buildOpenWorldGeometry, isOnTrack } from './maps.js?v=maps-8';
+import { MAPS, MAP_WORLD_SCALE, buildTrackGeometry, buildOpenWorldGeometry, isOnTrack } from './maps.js?v=grand-map-expansion-1';
 import { buildDestinationLandmarks, getDestinationLandmarkSpec } from './mapLandmarkSystem.js?v=destination-architecture-1';
 import { DynamicChaseCamera } from './dynamicChaseCamera.js?v=collision-camera-2';
 import { CockpitPOVCamera } from './cockpitPOVCamera.js?v=cockpit-1';
@@ -687,16 +687,16 @@ function buildWorld() {
   createDriftSmoke();createDriftSparks();
   // Layered miniature terrain plinth: a timber substrate, inset terrain field,
   // and narrow perimeter reveal make the tabletop edge read as a built environment.
-  addBox(scene,560,.9,560,wood,0,-.65,0);
-  addBox(scene,540,.12,540,wood,0,-.13,0);
-  addBox(scene,512,.045,512,edge,0,-.055,0);
-  addBox(scene,500,.055,500,paper,0,-.16,0);
+  addBox(scene,1120,.9,1120,wood,0,-.65,0);
+  addBox(scene,1080,.12,1080,wood,0,-.13,0);
+  addBox(scene,1050,.045,1050,edge,0,-.055,0);
+  addBox(scene,1024,.055,1024,paper,0,-.16,0);
   for(const road of trackData.roads)addBox(scene,road.width,.055,road.length,track,road.x,-.06,road.z,0,road.yaw,0);
   // Continuous shoulder ribbons are laid first; the asphalt ribbon sits slightly
   // higher, leaving a visible, textured verge without narrowing the drivable lane.
   const shoulderKind=map.offroad==='cloth'?'cloth':map.offroad==='cardboard'?'cardboard':map.offroad==='metal'?'brushed':(['wood','oak','floorboard'].includes(map.offroad)?'wood':'paper');
   const shoulderMaterial=texturedMaterial(map.paper,shoulderKind,.88,map.offroad==='metal'?.16:0,{bumpScale:.012});
-  const roadPaths=openWorldLayout?openWorldLayout.ribbons.map(points=>({points,width:7.6,closed:false})):[{points:map.route,width:map.laneWidth,closed:true}];
+  const roadPaths=openWorldLayout?openWorldLayout.ribbons.map(points=>({points,width:9.2,closed:false})):[{points:map.route,width:map.laneWidth,closed:true}];
   for(let i=0;i<roadPaths.length;i++){
     const path=roadPaths[i],shoulder=buildTrackRibbon(path.points,path.width+2.4,path.closed);
     const shoulderGeometry=new THREE.BufferGeometry();
@@ -1059,35 +1059,35 @@ function buildWorld() {
   if(openWorldLayout){
     const districtBase=mat(map.paper,.88,0),districtTrim=mat(map.accent,.46,.28);
     const concrete=mat(0x77736b,.92,0),glass=mat(0x9bb8c1,.2,.42);
-    const addDistrictBase=(x,z)=>addSceneryBox(scene,17,.12,16,districtBase,x,-.055,z);
+    const addDistrictBase=(x,z)=>addBox(scene,17,.12,16,districtBase,x,-.055,z);
     for(const district of trackData.districts){
       const {x,z,kind}=district;addDistrictBase(x,z);
       if(kind==='garage'){
         const wall=mat(0x4b5558,.72,.24),door=mat(0x20272a,.38,.55);
-        addSceneryBox(scene,8,3.8,6,wall,x,.0,z);addSceneryBox(scene,5.6,2.5,.16,door,x,.65,z+3.08);
-        addSceneryBox(scene,8,.28,6.3,districtTrim,x,.2,z-3.1);
-        for(const dx of [-3.5,3.5])addSceneryBox(scene,.24,4,.24,districtTrim,x+dx,1.9,z-3.2);
-        addSceneryBox(scene,2.8,.12,.35,glass,x,3.1,z-3.3);
+        addBox(scene,8,3.8,6,wall,x,.0,z);addBox(scene,5.6,2.5,.16,door,x,.65,z+3.08);
+        addBox(scene,8,.28,6.3,districtTrim,x,.2,z-3.1);
+        for(const dx of [-3.5,3.5])addBox(scene,.24,4,.24,districtTrim,x+dx,1.9,z-3.2);
+        addBox(scene,2.8,.12,.35,glass,x,3.1,z-3.3);
       }else if(kind==='tower'){
-        addSceneryBox(scene,4.4,7.5,4.4,concrete,x,3.7,z);addSceneryBox(scene,5.2,.45,5.2,districtTrim,x,7.45,z);
-        addSceneryBox(scene,3.4,1.1,3.4,glass,x,8.1,z);
-        for(const dx of [-2.6,2.6])for(const dz of [-2.6,2.6])addSceneryBox(scene,.32,7.8,.32,districtTrim,x+dx,3.9,z+dz);
-        addSceneryBox(scene,1.1,2.4,.22,glass,x,4.8,z+2.32);
+        addBox(scene,4.4,7.5,4.4,concrete,x,3.7,z);addBox(scene,5.2,.45,5.2,districtTrim,x,7.45,z);
+        addBox(scene,3.4,1.1,3.4,glass,x,8.1,z);
+        for(const dx of [-2.6,2.6])for(const dz of [-2.6,2.6])addBox(scene,.32,7.8,.32,districtTrim,x+dx,3.9,z+dz);
+        addBox(scene,1.1,2.4,.22,glass,x,4.8,z+2.32);
       }else if(kind==='garden'){
-        addSceneryBox(scene,10,.08,10,mat(0x53664a,.98,0),x,-.005,z);
+        addBox(scene,10,.08,10,mat(0x53664a,.98,0),x,-.005,z);
         for(const [dx,dz] of [[-3,-2],[3,-2],[-2,3],[3,3]]){
           const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.28,.42,2.4,7),mat(0x60442e,.95));trunk.position.set(x+dx,1.15,z+dz);trunk.castShadow=true;scene.add(trunk);
           const crown=new THREE.Mesh(new THREE.SphereGeometry(1.55,9,7),mat(0x526d45,.96));crown.position.set(x+dx,2.8,z+dz);crown.scale.y=.86;crown.castShadow=true;scene.add(crown);
         }
-        addSceneryBox(scene,5,.42,.8,districtTrim,x,.22,z+5.4);
+        addBox(scene,5,.42,.8,districtTrim,x,.22,z+5.4);
       }else if(kind==='stunt'){
-        addSceneryBox(scene,12,.12,10,mat(0x373a3c,.84,.18),x,-.005,z);
-        addSceneryBox(scene,7,.62,3.4,districtTrim,x,.32,z-2.4,-.2,0,0);
-        addSceneryBox(scene,7,.08,1.1,mat(0xf0d7a2,.32,.24),x,.66,z-3.5,-.2,0,0);
-        for(let i=0;i<5;i++)addSceneryBox(scene,.24,.42,.24,glass,x-4+i*2,.22,z+3.7);
+        addBox(scene,12,.12,10,mat(0x373a3c,.84,.18),x,-.005,z);
+        addBox(scene,7,.62,3.4,districtTrim,x,.32,z-2.4,-.2,0,0);
+        addBox(scene,7,.08,1.1,mat(0xf0d7a2,.32,.24),x,.66,z-3.5,-.2,0,0);
+        for(let i=0;i<5;i++)addBox(scene,.24,.42,.24,glass,x-4+i*2,.22,z+3.7);
       }
-      addSceneryBox(scene,2.8,.22,.28,districtTrim,x,1.15,z-6.1);
-      addSceneryBox(scene,.18,1.8,.18,concrete,x-1.25,.9,z-6.1);addSceneryBox(scene,.18,1.8,.18,concrete,x+1.25,.9,z-6.1);
+      addBox(scene,2.8,.22,.28,districtTrim,x,1.15,z-6.1);
+      addBox(scene,.18,1.8,.18,concrete,x-1.25,.9,z-6.1);addBox(scene,.18,1.8,.18,concrete,x+1.25,.9,z-6.1);
     }
   }
   // Domino chains are removed from playable routes; they remain a source
@@ -1129,7 +1129,7 @@ const simBot=createSimBot({
   getRenderer:()=>renderer,
   getWheels:()=>wheels,
   getWindupKey:()=>windupKey,
-  getBounds:()=>({minX:-280,maxX:280,minZ:-280,maxZ:280}),
+  getBounds:()=>({minX:-560,maxX:560,minZ:-560,maxZ:560}),
   getCheckpoints:()=>routeCheckpoints,
   getStartPos:()=>({x:START_POS.x,z:START_POS.z}),
   resetCar:()=>{
