@@ -20,7 +20,8 @@ import { buildTerrainEdges } from './mapTerrainSystem.js?v=map-underframe-1';
 import { createOpenWorldTerrainPlan, openWorldSurfaceAt } from './openWorldTerrain.js?v=open-world-terrain-1';
 import { ActionCameraController, CloseCameraController, SteadyCameraController, FixedCameraController, CAMERA_IDS, CAMERA_DESCRIPTIONS, blendCameraPoses } from './viewCameras.js?v=camera-legacy-cleanup-2';
 import { loadPlayerPreferences, savePlayerPreferences } from './playerPreferences.js?v=player-prefs-1';
-import { StuntJumpController } from './stuntSystem.js?v=stunt-jump-1';
+import { StuntJumpController } from './stuntSystem.js?v=stunt-multiple-pads-1';
+import { createOpenWorldStuntPlan } from './openWorldStunts.js?v=open-world-stunts-1';
 import { createTrackSurfaceDetails } from './trackSurfaceSystem.js?v=surface-wear-1';
 import { buildTrackRibbon } from './trackRibbon.js?v=continuous-road-ribbon-1';
 import { buildBridgePlan } from './roadsideInfrastructure.js?v=roadside-bridges-1';
@@ -45,7 +46,7 @@ addEventListener('unhandledrejection',event=>{lastRuntimeError=String(event.reas
 window.__macroDriftRuntime={snapshot:()=>({started:state.started,paused:!!state.paused,frames:runtimeFrameCount,physicsSteps:runtimePhysicsStepCount,lastFrameAt,lastPhysicsStepAt,lastRuntimeError,stick:{...state.driveStickInput},throttle:state.throttle,brake:state.brake,reverse:state.reverse,steer:state.steer,handbrake:state.handbrake,boostRequested:state.boostRequested,boostActive:state.boostActive,boostCharge:state.charge,speed:state.speed,speedKmh:state.speed*3.6,engine:{x:engine.x,z:engine.z},car:car?{x:car.position.x,z:car.position.z}:null,lastInputEvent,lastInputAt})};
 let scene, camera, renderer, car, garageDisplayRig=null, garageTurntable=null, wheels=[], windupKey, clock, latestSim=null, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode=playerPreferences.steeringMode, steeringPointer=null, steeringSensitivity=playerPreferences.steeringSensitivity;
 let selectedVehicleId=playerPreferences.vehicle;
-let stuntRamp=null;
+let stuntRamp=null,stuntRamps=[];
 const stuntJumpController=new StuntJumpController();
 let activeMapId=playerPreferences.map;
 let openWorldTerrainPlan=null;
@@ -894,8 +895,19 @@ function buildWorld() {
   const rampYaw=openWorldLayout?openWorldLayout.stunt.yaw:Math.atan2(rampDx,rampDz),rampT=.56;
   stuntRamp=openWorldLayout?{...openWorldLayout.stunt,radius:2.8}:{x:rampA[0]+rampDx*rampT,z:rampA[1]+rampDz*rampT,yaw:rampYaw,radius:2.5};
   const rampMat=mat(map.accent,.42,.34);
-  addBox(scene,map.laneWidth*.76,.62,4.8,rampMat,stuntRamp.x,.24,stuntRamp.z,-.18,rampYaw,0);
-  addBox(scene,map.laneWidth*.7,.045,.42,mat(0xf2d69b,.32,.24),stuntRamp.x,.53,stuntRamp.z+.45*Math.cos(rampYaw),-.18,rampYaw,0);
+  stuntRamps=openWorldLayout?createOpenWorldStuntPlan(openWorldLayout.districts):[stuntRamp];
+  if(openWorldLayout){
+    for(const pad of stuntRamps){
+      const rampBase=mat(map.accent,.42,.34),rampTop=mat(0xf2d69b,.32,.24),trim=mat(0x26323b,.38,.62);
+      addBox(scene,pad.width+.45,.18,pad.length+.4,trim,pad.x,-.015,pad.z,0,pad.yaw,0);
+      addBox(scene,pad.width,pad.height,pad.length,rampBase,pad.x,pad.height*.43,pad.z,-.19,pad.yaw,0);
+      addBox(scene,pad.width*.82,.055,.38,rampTop,pad.x,pad.height*.82,pad.z+Math.cos(pad.yaw)*pad.length*.34, -.19,pad.yaw,0);
+      for(const side of [-1,1])addBox(scene,.12,.16,pad.length*.78,trim,pad.x+Math.cos(pad.yaw)*side*pad.width*.46,.08,pad.z-Math.sin(pad.yaw)*side*pad.width*.46,0,pad.yaw,0);
+    }
+  }else{
+    addBox(scene,map.laneWidth*.76,.62,4.8,rampMat,stuntRamp.x,.24,stuntRamp.z,-.18,rampYaw,0);
+    addBox(scene,map.laneWidth*.7,.045,.42,mat(0xf2d69b,.32,.24),stuntRamp.x,.53,stuntRamp.z+.45*Math.cos(rampYaw),-.18,rampYaw,0);
+  }
   TRACK_COLLIDERS=openWorldLayout?{segments:[],circles:[]}:{...trackData.colliders,circles:[...(trackData.colliders.circles||[]),...obstacleCirclesForMap(activeMapId)]};
   // A visible start stripe and checkpoint studs make each route legible.
   const start=map.route[0],next=map.route[1],dx=next[0]-start[0],dz=next[1]-start[1];
@@ -2020,7 +2032,7 @@ function frame(){
     impactShake*=Math.exp(-10*dt);
     impactFlash*=Math.exp(-12*dt);
     $('hud').style.setProperty('--impact-flash',impactFlash.toFixed(3));
-    const stunt=stuntJumpController.step(dt,{x:sim.x,z:sim.z,speed:Math.abs(sim.speed),yaw:sim.yaw,ramp:stuntRamp});
+    const stunt=stuntJumpController.step(dt,{x:sim.x,z:sim.z,speed:Math.abs(sim.speed),yaw:sim.yaw,ramp:stuntRamp,ramps:activeGameMode==='openWorld'?stuntRamps:null});
     car.position.set(sim.x,.08+stunt.height,sim.z);
     car.rotation.set(sim.bodyPitch+stunt.pitch,sim.yaw,sim.bodyRoll);
     const steerVisual=THREE.MathUtils.clamp(state.steer,-1,1);
