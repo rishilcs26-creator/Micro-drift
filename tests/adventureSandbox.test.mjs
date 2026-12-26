@@ -38,7 +38,7 @@ test('Open World uses a free-roam street grid rather than the race circuit',asyn
  const maps=await readFile(new URL('../src/maps.js',import.meta.url),'utf8');
  assert.match(maps,/export function buildOpenWorldGeometry\(map\)/);
  assert.match(maps,/const OPEN_WORLD_PLANS=/);assert.match(maps,/for\(let x=-240;x<=240;x\+=20\)/);assert.match(maps,/for\(let z=-240;z<=240;z\+=20\)/);
- assert.match(maps,/rails:\[\],colliders:\{segments:\[\],circles:\[\]\}/);
+ assert.match(maps,/rails:\[\],ribbons,colliders:\{segments:\[\],circles:\[\]\}/);
  assert.match(main,/activeGameMode==='openWorld'\?buildOpenWorldGeometry\(map\)/);
  assert.match(main,/else routeCheckpoints=\[\]/);
  assert.match(main,/if\(activeGameMode==='openWorld'\)\{resetCar\(\);return;\}/);
