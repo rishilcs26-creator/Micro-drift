@@ -1000,7 +1000,7 @@ test('boost is tap-activated, persists after pointer release, and reports charge
   readFile(new URL('../src/main.js',import.meta.url),'utf8'),
   readFile(new URL('../classic-race.html',import.meta.url),'utf8')
  ]);
- assert.match(main,/\$\('boostBtn'\)\.addEventListener\('click',\(\)=>\{touchHeld\.boostRequested=!touchHeld\.boostRequested/);
+ assert.match(main,/const toggleBoostRequest=\(\)=>\{touchHeld\.boostRequested=!touchHeld\.boostRequested/);assert.match(main,/addEventListener\('pointerdown',e=>\{e\.preventDefault\(\);toggleBoostRequest\(\);\}\)/);
  assert.match(main,/boost:state\.boostRequested/);
  assert.match(main,/const boostJustDepleted=state\.boostActive&&sim\.boostCharge<=0/);assert.match(main,/const reversePass=reverseControls\.reverse&&probe\.z>1&&probe\.speed>1/);
  assert.match(main,/BOOST \$\{Math\.round\(state\.charge\)\}%/);
@@ -1855,7 +1855,8 @@ test('race countdown locks player physics until the GO display finishes while st
  const physics=frame.indexOf('const sim=engine.step(dt,');
  assert.ok(countdownEnd>0&&physics>countdownEnd,'player engine step remains in the active frame loop');
  assert.match(frame,/if\(raceCountdown>0\)\{[\s\S]*?\}\s*if\(raceGoTimer>0\)/);
- assert.match(frame,/(?:frameSyncInputs|syncInputs)\(\);[\s\S]*?const liveStick=state\.driveStickInput/);\n assert.match(frame,/const raceInputLocked=activeGameMode==='race'&&\(raceCountdown>0\|\|raceGoTimer>0\)/);\n assert.match(frame,/throttle:raceInputLocked\?0:/);\n assert.match(frame,/boost:raceInputLocked\?false:state\.boostRequested/);
+ assert.match(frame,/(?:frameSyncInputs|syncInputs)\(\);[\s\S]*?const liveStick=state\.driveStickInput/);
+ assert.match(frame,/const raceInputLocked=activeGameMode==='race'&&\(raceCountdown>0\|\|raceGoTimer>0\)/);\n assert.match(frame,/throttle:raceInputLocked\?0:/);\n assert.match(frame,/boost:raceInputLocked\?false:state\.boostRequested/);
  assert.match(frame,/car\.position\.set\(sim\.x,\.08\+stunt\.height,sim\.z\)/);
 });
 
