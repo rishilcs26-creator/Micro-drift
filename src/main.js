@@ -26,6 +26,7 @@ import { buildBridgePlan } from './roadsideInfrastructure.js?v=roadside-bridges-
 import { buildRoadsideLighting } from './roadsideLighting.js?v=track-markings-1';
 import { buildRoadDelineators } from './roadDelineators.js?v=track-markings-1';
 import { createTrackMarkingPlan } from './trackMarkings.js?v=track-markings-1';
+import { createCornerKerbPlan } from './cornerKerbs.js?v=corner-kerbs-1';
 import { buildReferenceProps } from './referencePropSystem.js?v=reference-props-3';
 
 const $ = id => document.getElementById(id);
@@ -732,6 +733,18 @@ function buildWorld() {
     };
     addMarkingBatch('visual-road-centre-dashes-'+i,markingPlan.centre,0xe9b85b);
     addMarkingBatch('visual-road-edge-lines-'+i,markingPlan.edges,0xd9d9d1);
+    // Build 2.41: low alternating kerbs trace the inside of meaningful bends.
+    // Two instanced batches keep kilometre-scale maps inexpensive to render.
+    const kerbs=createCornerKerbPlan(path.points,path.width,path.closed);
+    for(const accent of [true,false]){
+      const batch=kerbs.filter(item=>item.accent===accent);if(!batch.length)continue;
+      const material=new THREE.MeshStandardMaterial({color:accent?map.accent:0xe5dfd1,roughness:.78,metalness:.025});
+      const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),material,batch.length);
+      mesh.name=(accent?'visual-apex-kerbs-accent-':'visual-apex-kerbs-light-')+i;mesh.castShadow=false;mesh.receiveShadow=true;
+      const transform=new THREE.Object3D();
+      batch.forEach((item,index)=>{transform.position.set(item.x,.015,item.z);transform.rotation.set(0,item.yaw,0);transform.scale.set(item.width,item.height,item.length);transform.updateMatrix();mesh.setMatrixAt(index,transform.matrix);});
+      mesh.instanceMatrix.needsUpdate=true;scene.add(mesh);
+    }
 
     const shoulder=buildTrackRibbon(path.points,path.width+2.4,path.closed);
     const shoulderGeometry=new THREE.BufferGeometry();

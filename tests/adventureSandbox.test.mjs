@@ -301,3 +301,18 @@ test('track marking plan rejects malformed roads and avoids centre dashes on ver
  const tiny=createTrackMarkingPlan([[0,0],[0,3]],8,false);
  assert.equal(tiny.centre.length,0);
 });
+
+import { createCornerKerbPlan } from '../src/cornerKerbs.js';
+test('corner kerbs follow the inside of left and right turns while staying on the road',()=>{
+ const right=createCornerKerbPlan([[0,0],[0,40],[40,40],[40,0]],10,true);
+ const left=createCornerKerbPlan([[0,0],[0,40],[-40,40],[-40,0]],10,true);
+ assert.ok(right.length>0&&left.length>0);
+ assert.ok(right.some(p=>p.side===1)&&left.some(p=>p.side===-1));
+ assert.ok([...right,...left].every(p=>p.width===.62&&p.height===.085&&p.length===1.38&&Number.isFinite(p.yaw)));
+});
+test('corner kerb planner caps output and rejects invalid routes or dimensions',()=>{
+ assert.throws(()=>createCornerKerbPlan([],8,true),RangeError);
+ assert.throws(()=>createCornerKerbPlan([[0,0],[0,20],[20,20]],8,true,{spacing:0}),RangeError);
+ const capped=createCornerKerbPlan([[0,0],[0,40],[40,40],[40,0]],10,true,{maxKerbs:3});
+ assert.ok(capped.length<=3);
+});
