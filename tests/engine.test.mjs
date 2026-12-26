@@ -243,7 +243,7 @@ test('gesture input preserves independent pointer capture and boolean-safe keybo
   assert.match(main,/lostpointercapture/);
   assert.doesNotMatch(main,/window\.addEventListener\('pointerup',up/);
   assert.doesNotMatch(main,/window\.addEventListener\('touchend',up/);
-  assert.match(main,/leftJoystick\.throttle/);
+  assert.match(main,/leftJoystick=\{throttle:/);
 });
 
 test('dual-zone gesture controls are the default with tilt available only as an optional fallback',async()=>{
@@ -501,7 +501,7 @@ test('left-zone gesture maps upward throttle and downward brake or reverse',asyn
 });
 test('mobile driving uses left speed gestures and right steering gestures without pedal controls',async()=>{
   const [html,main,css]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../style.css',import.meta.url),'utf8')]);
-  assert.match(html,/LEFT STICK · DRIVE \/ BRAKE \/ REVERSE \/ DRIFT \| RIGHT · STEER/);
+  assert.match(html,/LEFT STICK · DRIVE & STEER \| LEFT GESTURE · DRIFT/);
   assert.ok(main.includes('gestureSteerInput(p.startX,e.clientX)'));
   assert.match(css,/#hud\.gesture-driving \.drive-controls\{display:none!important/);
 });
