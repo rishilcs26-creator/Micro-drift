@@ -1988,7 +1988,8 @@ function frame(){
       steer:raceInputLocked?0:state.steer*steeringSensitivity,
       handbrake:raceInputLocked?false:state.handbrake,
       boost:raceInputLocked?false:state.boostRequested,
-      surface:surfaceAt(engine.x,engine.z),\n      terrainHeightAt:(x,z)=>sampleTerrainHeight(x,z,surfaceAt(x,z))
+      surface:surfaceAt(engine.x,engine.z),
+      terrainHeightAt:(x,z)=>sampleTerrainHeight(x,z,surfaceAt(x,z))
     },{...(activeGameMode==='openWorld'?OPEN_WORLD_PHYSICS_BOUNDS:WORLD_PHYSICS_BOUNDS),colliders:activeGameMode==='openWorld'?{segments:[],circles:[]}:TRACK_COLLIDERS});
 
     runtimePhysicsStepCount++;lastPhysicsStepAt=performance.now();
