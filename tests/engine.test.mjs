@@ -1002,7 +1002,7 @@ test('boost is tap-activated, persists after pointer release, and reports charge
  ]);
  assert.match(main,/const toggleBoostRequest=\(\)=>\{touchHeld\.boostRequested=!touchHeld\.boostRequested/);assert.match(main,/addEventListener\('pointerdown',e=>\{e\.preventDefault\(\);toggleBoostRequest\(\);\}\)/);
  assert.match(main,/boost:state\.boostRequested/);
- assert.match(main,/const boostJustDepleted=state\.boostActive&&sim\.boostCharge<=0/);assert.match(main,/const reversePass=reverseControls\.reverse&&probe\.z>1&&probe\.speed>1/);
+ assert.match(main,/const boostJustDepleted=state\.boostActive&&sim\.boostCharge<=0/);assert.match(main,/const reversePass=reverseControls\.reverse&&probe\.x>1&&probe\.speed>1/);
  assert.match(main,/BOOST \$\{Math\.round\(state\.charge\)\}%/);
  assert.match(html,/id="boostFill"/);
  assert.match(html,/id="boostBtn"/);

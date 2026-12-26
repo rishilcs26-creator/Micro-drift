@@ -1639,7 +1639,7 @@ function bind(){
       const reverse=readDriveStick(0,42),reverseControls=composeGestureControls({leftJoystick:reverse});
       probe.reset({x:0,z:0,yaw:-Math.PI/2});
       for(let i=0;i<120;i++)probe.step(1/60,{throttle:reverseControls.throttle,brake:reverseControls.brake,reverse:reverseControls.reverse,steer:reverseControls.steer,autoSequential:true},bounds);
-      const reversePass=reverseControls.reverse&&probe.z>1&&probe.speed>1;
+      const reversePass=reverseControls.reverse&&probe.x>1&&probe.speed>1;
       const turning=readDriveStick(-42,-42),turnControls=composeGestureControls({leftJoystick:turning});
       probe.reset({x:0,z:0,yaw:-Math.PI/2});
       for(let i=0;i<120;i++)probe.step(1/60,{throttle:turnControls.throttle,brake:turnControls.brake,reverse:turnControls.reverse,steer:turnControls.steer,autoSequential:true},bounds);
