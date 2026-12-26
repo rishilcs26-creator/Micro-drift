@@ -13,6 +13,16 @@ export const MAPS=Object.freeze({
  breakfast:{id:'breakfast',name:'The Morning Rush',tag:'GINGHAM · HONEY HAZARDS',description:'A bright breakfast-table dash across soft woven cloth, sticky honey traps and scattered cereal rings.',surface:0xb5a17e,fog:0xb5a17e,paper:0xd9d2c1,road:0x46515a,rail:0x9b9b91,accent:0xe5b54b,laneWidth:5.2,railOffset:2.82,offroad:'cloth',route:route([[0,50],[-42,50],[-54,34],[-54,-34],[-36,-50],[36,-50],[54,-34],[54,34],[34,50],[10,50],[10,24],[-20,24],[-20,-20],[24,-20],[24,4],[0,4]]),specialZones:[{x:-42,z:50,radius:11,surface:'cloth'},{x:24,z:-20,radius:9,surface:'honey'},{x:36,z:50,radius:8,surface:'honey'}]},
  attic:{id:'attic',name:'The Attic Circuit',tag:'CARDBOARD · TRAIN VIADUCT',description:'A nostalgic attic stunt park with corrugated hairpins, plastic-brick jumps and an elevated wooden rail route.',surface:0x8b6746,fog:0x8b6746,paper:0xb38a5f,road:0x755536,rail:0x4b3326,accent:0xe2ae3b,laneWidth:5.3,railOffset:2.9,offroad:'floorboard',route:route([[0,52],[-42,52],[-56,36],[-56,-34],[-38,-52],[36,-52],[56,-34],[56,36],[36,52],[12,52],[12,26],[-22,26],[-22,-22],[24,-22],[24,6],[0,6]]),specialZones:[{x:-42,z:52,radius:12,surface:'cardboard'},{x:24,z:-22,radius:10,surface:'plastic'},{x:36,z:52,radius:10,surface:'trainwood'}]}
 });
+
+// Free-drive layout: a connected street grid with no circuit rails,
+// checkpoint gates or collision walls. Players can leave the road and roam
+// across the tabletop; roads guide exploration but never constrain the car.
+export function buildOpenWorldGeometry(map){
+ const span=104,roads=[];
+ for(const x of [-36,0,36])roads.push({x,z:0,length:span,width:x===0?8.2:6.8,yaw:0});
+ for(const z of [-36,0,36])roads.push({x:0,z,length:span,width:z===0?8.2:6.8,yaw:Math.PI/2});
+ return {roads,rails:[],colliders:{segments:[],circles:[]},start:{x:0,z:-43,yaw:0},stunt:{x:0,z:18,yaw:0}};
+}
 export function buildTrackGeometry(map){
  const roads=[],rails=[],segments=[],count=map.route.length;
  // Offset rail centre-lines meet at a mitered join. The visual rail meshes keep

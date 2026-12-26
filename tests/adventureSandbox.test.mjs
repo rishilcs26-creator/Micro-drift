@@ -33,3 +33,13 @@ test('original worlds, four garage cars and original simulation are preserved',(
  for(const car of ['timeAttack','outlaw','kei','jdm'])assert.ok(html.includes('data-vehicle="'+car+'"'));
  assert.match(main,/engine\.step\(dt,/);assert.match(main,/state\.steer,/);assert.match(main,/function buildWorld/);
 });
+
+test('Open World uses a free-roam street grid rather than the race circuit',async()=>{
+ const maps=await readFile(new URL('../src/maps.js',import.meta.url),'utf8');
+ assert.match(maps,/export function buildOpenWorldGeometry\(map\)/);
+ assert.match(maps,/for\(const x of \[-36,0,36\]\)/);assert.match(maps,/for\(const z of \[-36,0,36\]\)/);
+ assert.match(maps,/rails:\[\],colliders:\{segments:\[\],circles:\[\]\}/);
+ assert.match(main,/activeGameMode==='openWorld'\?buildOpenWorldGeometry\(map\)/);
+ assert.match(main,/else routeCheckpoints=\[\]/);
+ assert.match(main,/if\(activeGameMode==='openWorld'\)\{resetCar\(\);return;\}/);
+});

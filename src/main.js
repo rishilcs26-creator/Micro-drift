@@ -8,7 +8,7 @@ import { gestureDriveInput, gestureSteerInput, joystickDriveInput, composeGestur
 import { shouldEmitSkidMarks } from './skidMarks.js?v=skid-trails-1';
 import { nearestRouteRecoveryPose } from './routeRecovery.js?v=nearest-route-recovery-1';
 import { ApexModSystem } from './apexModSystem.js?v=garage-mod-39';
-import { MAPS, buildTrackGeometry, isOnTrack } from './maps.js?v=maps-3';
+import { MAPS, buildTrackGeometry, buildOpenWorldGeometry, isOnTrack } from './maps.js?v=maps-3';
 import { DynamicChaseCamera } from './dynamicChaseCamera.js?v=collision-camera-2';
 import { CockpitPOVCamera } from './cockpitPOVCamera.js?v=cockpit-1';
 import { AdaptiveCinematicCamera } from './adaptiveCinematicCamera.js?v=collision-camera-2';
@@ -655,7 +655,7 @@ function buildWorld() {
     if(object.material){for(const material of Array.isArray(object.material)?object.material:[object.material])material.dispose();}
   });
   boxBatches.clear();boxMaterialCache.clear();wheels.length=0;rivalDrivers.length=0;dynamicDominoes=[];windupKey=null;skidMarkMesh=null;skidMarkIndex=0;skidMarkClock=0;
-  const map=MAPS[activeMapId],trackData=buildTrackGeometry(map);
+  const map=MAPS[activeMapId],openWorldLayout=activeGameMode==='openWorld'?buildOpenWorldGeometry(map):null,trackData=openWorldLayout||buildTrackGeometry(map);
   sceneryRoute=map.route;sceneryLaneWidth=map.laneWidth;sceneryPlacement=false;
   scene=new THREE.Scene();scene.background=new THREE.Color(map.surface);scene.fog=new THREE.Fog(map.fog,110,210);
   camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,320);
@@ -760,18 +760,17 @@ function buildWorld() {
   // It is a stunt surface, not a blocking obstacle; the launch is visual and
   // leaves the ground vehicle dynamics and player steering untouched.
   const rampA=map.route[0],rampB=map.route[1],rampDx=rampB[0]-rampA[0],rampDz=rampB[1]-rampA[1];
-  const rampYaw=Math.atan2(rampDx,rampDz),rampT=.56;
-  stuntRamp={x:rampA[0]+rampDx*rampT,z:rampA[1]+rampDz*rampT,yaw:rampYaw,radius:2.5};
+  const rampYaw=openWorldLayout?openWorldLayout.stunt.yaw:Math.atan2(rampDx,rampDz),rampT=.56;
+  stuntRamp=openWorldLayout?{...openWorldLayout.stunt,radius:2.8}:{x:rampA[0]+rampDx*rampT,z:rampA[1]+rampDz*rampT,yaw:rampYaw,radius:2.5};
   const rampMat=mat(map.accent,.42,.34);
   addBox(scene,map.laneWidth*.76,.62,4.8,rampMat,stuntRamp.x,.24,stuntRamp.z,-.18,rampYaw,0);
   addBox(scene,map.laneWidth*.7,.045,.42,mat(0xf2d69b,.32,.24),stuntRamp.x,.53,stuntRamp.z+.45*Math.cos(rampYaw),-.18,rampYaw,0);
-  TRACK_COLLIDERS={...trackData.colliders,circles:[...(trackData.colliders.circles||[]),...obstacleCirclesForMap(activeMapId)]};
+  TRACK_COLLIDERS=openWorldLayout?{segments:[],circles:[]}:{...trackData.colliders,circles:[...(trackData.colliders.circles||[]),...obstacleCirclesForMap(activeMapId)]};
   // A visible start stripe and checkpoint studs make each route legible.
   const start=map.route[0],next=map.route[1],dx=next[0]-start[0],dz=next[1]-start[1];
-  startYaw=Math.atan2(dx,dz);START_POS.set(start[0],0,start[1]);
-  const gateMat=mat(map.accent,.38,.3);
-  addBox(scene,map.laneWidth,.1,.14,gateMat,start[0],.08,start[1],0,startYaw,0);
-  for(let i=1;i<map.route.length;i++){const p=map.route[i];addBox(scene,.34,.035,.34,edge,p[0],-.012,p[1]);}
+  startYaw=openWorldLayout?openWorldLayout.start.yaw:Math.atan2(dx,dz);
+  if(openWorldLayout)START_POS.set(openWorldLayout.start.x,0,openWorldLayout.start.z);else START_POS.set(start[0],0,start[1]);
+  if(!openWorldLayout){const gateMat=mat(map.accent,.38,.3);addBox(scene,map.laneWidth,.1,.14,gateMat,start[0],.08,start[1],0,startYaw,0);for(let i=1;i<map.route.length;i++){const p=map.route[i];addBox(scene,.34,.035,.34,edge,p[0],-.012,p[1]);}}
   // Each map keeps its signature scenery, but landmark props are filtered
   // against the actual route corridor so no decorative object blocks the road.
   sceneryPlacement=true;
@@ -887,12 +886,7 @@ function buildWorld() {
   camera.position.set(START_POS.x,5.4,START_POS.z+10.5);camera.lookAt(START_POS.x,.55,START_POS.z+5.5);chaseDirector=new DynamicChaseCamera(camera);cockpitDirector=new CockpitPOVCamera(camera);cinematicDirector=new AdaptiveCinematicCamera(camera);actionDirector=new AdaptiveActionCamera(camera);
   flushBoxBatches();
   cameraOccluders=[];scene.updateMatrixWorld(true);scene.traverse(object=>{if(!object.isMesh||!object.visible||!object.geometry)return;object.geometry.computeBoundingSphere?.();const sphere=object.geometry.boundingSphere;if(!sphere)return;const center=sphere.center.clone().applyMatrix4(object.matrixWorld);if(center.y>.22&&sphere.radius<38){let owner=object;let belongsToPlayerCar=false;while(owner){if(owner===car){belongsToPlayerCar=true;break;}owner=owner.parent;}if(!belongsToPlayerCar)cameraOccluders.push(object);}});
-  const rivalCar=createRivalCar();scene.add(rivalCar);
-  const rivalEngine=new MacroDriftEngine();rivalEngine.reset({x:START_POS.x+1.05,z:START_POS.z,yaw:startYaw});
-  const rivalRoute=map.route.map(p=>({x:p[0],z:p[1]}));
-  const pilot=createRivalPilot(rivalRoute);
-  rivalDrivers.push({car:rivalCar,engine:rivalEngine,pilot});
-  routeCheckpoints=map.route.slice(1).map(p=>new THREE.Vector3(p[0],0,p[1]));
+  if(!openWorldLayout){const rivalCar=createRivalCar();scene.add(rivalCar);const rivalEngine=new MacroDriftEngine();rivalEngine.reset({x:START_POS.x+1.05,z:START_POS.z,yaw:startYaw});const rivalRoute=map.route.map(p=>({x:p[0],z:p[1]}));const pilot=createRivalPilot(rivalRoute);rivalDrivers.push({car:rivalCar,engine:rivalEngine,pilot});routeCheckpoints=map.route.slice(1).map(p=>new THREE.Vector3(p[0],0,p[1]));}else routeCheckpoints=[];
 }
 
 function placeCarAt(x,z,yaw){
@@ -905,6 +899,7 @@ function placeCarAt(x,z,yaw){
 function resetCar(){
   stuntJumpController.reset();placeCarAt(START_POS.x,START_POS.z,startYaw);chaseDirector?.reset();cockpitDirector?.reset();cinematicDirector?.reset();actionDirector?.reset();lastImpactCount=engine.snapshot().collisionCount;impactShake=0;impactFlash=0;$('hud')?.style.setProperty('--impact-flash','0');}
 function recoverCar(){
+  if(activeGameMode==='openWorld'){resetCar();return;}
   // Recovery is always player-triggered and uses the car's actual location,
   // not checkpoint progress, so an early obstacle collision is recoverable.
   const pose=nearestRouteRecoveryPose(MAPS[activeMapId].route,engine.x,engine.z,2.8);
