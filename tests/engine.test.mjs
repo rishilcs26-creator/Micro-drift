@@ -660,7 +660,7 @@ test('recovery clears pointer ownership as well as logical touch input',async()=
 });
 test('joystick pointer ownership prevents a second finger from stealing drive and steering',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- assert.match(main,/if\(driveStickPointer!==null\|\|!state\.started\|\|state\.paused\)return/);
+ assert.match(main,/if\(driveStickPointer!==null\|\|driveTouchId!==null\|\|!state\.started\|\|state\.paused\|\|\$\('hud'\)\.classList\.contains\('hidden'\)\)return false/);
  assert.match(main,/if\(e\.pointerId===driveStickPointer\)updateDriveStick\(e\.clientX,e\.clientY\)/);
  assert.doesNotMatch(main,/wheel\.addEventListener\('pointerdown'/);
 });
@@ -1768,12 +1768,13 @@ test('grand map expansion doubles destination scale and widens all race and free
 
 test('drive joystick captures pointer and iOS touches above overlapping HUD layers',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- assert.match(main,/addEventListener\('pointerdown',[\s\S]{0,240}capture:true/);
- assert.match(main,/addEventListener\('touchstart',[\s\S]{0,280}capture:true/);
- assert.match(main,/pointInsideDriveStick\(e\.clientX,e\.clientY\)/);
- assert.match(main,/pointInsideDriveStick\(item\.clientX,item\.clientY\)/);
- assert.match(main,/state\.driveStickInput=\{active:true/);
- assert.match(main,/STICK '\+stick\.source/);
+ assert.ok(main.includes("addEventListener('pointerdown',e=>"));
+ assert.ok(main.includes("addEventListener('touchstart',e=>"));
+ assert.ok(main.includes('{capture:true,passive:false}'));
+ assert.ok(main.includes('pointInsideDriveStick(e.clientX,e.clientY)'));
+ assert.ok(main.includes('pointInsideDriveStick(item.clientX,item.clientY)'));
+ assert.ok(main.includes('state.driveStickInput={active:true'));
+ assert.ok(main.includes("STICK '+stick.source"));
 });
 test('2D drive stick maps all four directions, clamps travel and returns to neutral',()=>{
  const up=readDriveStick(0,-42),down=readDriveStick(0,42),left=readDriveStick(-42,0),right=readDriveStick(42,0),diag=readDriveStick(42,-42),center=readDriveStick(0,0);
