@@ -726,3 +726,15 @@ test('engine rpm response is softened during a gear shift',async()=>{
  const src=await readFile(new URL('../src/engine.js',import.meta.url),'utf8');
  assert.match(src,/const rpmResponse=this\.shiftTimer>0\?5:\(this\.throttle>0\.08\?15:12\)/);
 });
+
+test('traction control estimates wheelspin from requested wheel force and surface grip',()=>{
+ const e=new MacroDriftEngine();
+ e.tractionControl=true;
+ let s;
+ for(let i=0;i<90;i++)s=e.step(1/60,{throttle:1,steer:0,surface:'paper'});
+ assert.ok(Number.isFinite(e.wheelSlipRatio)&&e.wheelSlipRatio>=0);
+ assert.ok(Number.isFinite(e.tractionControlCut)&&e.tractionControlCut>=0);
+ const disabled=new MacroDriftEngine();
+ for(let i=0;i<90;i++)disabled.step(1/60,{throttle:1,steer:0,surface:'paper',tractionControl:false});
+ assert.equal(disabled.tractionControlCut,0);
+});

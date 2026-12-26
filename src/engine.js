@@ -162,8 +162,15 @@ export class MacroDriftEngine {
     const clutchKickFactor=this.clutchKickPulse>0?1.18:1;
     const wheelForce=torque*activeRatio*c.finalDrive*c.drivetrainEfficiency*boostFactor*clutchKickFactor/c.wheelRadius;
     const driveDirection=this.reverse?-1:1;
+    const surfaceMu=c.surfaces[this.surface]??c.surfaces.rubber;
+    const requestedWheelForce=wheelForce*this.throttle*boostFactor*clutchKickFactor;
+    const availableLongitudinalGrip=Math.max(1,surfaceMu*c.mass*9.81*.92);
+    this.wheelSlipRatio=Math.max(0,requestedWheelForce/availableLongitudinalGrip-1);
     const slipForTraction=Math.max(0,Math.abs(this.slipAngle)-c.tractionControlSlipThreshold);
-    this.tractionControlCut=this.tractionControl&&!this.drifting?clamp(slipForTraction*.22*c.tractionControlStrength,0,c.tractionControlStrength):0;
+    const wheelspinCut=clamp(this.wheelSlipRatio*.28,0,c.tractionControlStrength);
+    const corneringCut=clamp(slipForTraction*.22*c.tractionControlStrength,0,c.tractionControlStrength);
+    const targetTractionCut=this.tractionControl&&!this.drifting?Math.max(wheelspinCut,corneringCut):0;
+    this.tractionControlCut+=(targetTractionCut-this.tractionControlCut)*(1-Math.exp(-18*dt));
     // A short, bounded driveline torque interruption makes each mechanical shift perceptible.
     const shiftTorqueFactor=this.shiftTimer>0?.72:1;
     const driveForce=(this.neutral||this.launchControl?0:wheelForce*this.throttle*driveDirection*shiftTorqueFactor*(1-this.damage*.1)*(1-this.tractionControlCut)*(this.airborne?.68:1));
@@ -188,7 +195,6 @@ export class MacroDriftEngine {
     this.drifting=(this.handbrake||this.clutchKick)&&speedBeforeTurn>1.2;
     // 2C: load-sensitive tyre forces. Each tyre contributes grip according to
     // its suspension load; the combined force is capped by the selected surface.
-    const surfaceMu=c.surfaces[this.surface]??c.surfaces.rubber;
     const handbrakeMu=this.drifting?c.driftGrip:c.maxLateralGrip;
     const lateralAcceleration=yawRate*longitudinal;
     const dynamicLoads=distributeDynamicWheelLoads(longitudinalAcceleration,lateralAcceleration,{wheelbase:c.wheelbase,trackWidth:.96,cgHeight:.34,gravity:9.81});
