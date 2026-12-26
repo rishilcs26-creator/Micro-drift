@@ -1,3 +1,4 @@
+import { distributeDynamicWheelLoads, calculateLoadSensitiveGrip } from './tireDynamics.js?v=weight-transfer-1';
 import {StuntScoringController} from './stuntScoring.js?v=stunt-score-1';
 import {stepVehicleVerticalPhysics} from './vehicle3dPhysics.js?v=vehicle-3d-collision-1';
 import {solveFourWheelContacts} from './wheelContactPhysics.js?v=wheel-contact-1';
@@ -180,8 +181,9 @@ export class MacroDriftEngine {
     // its suspension load; the combined force is capped by the selected surface.
     const surfaceMu=c.surfaces[this.surface]??c.surfaces.rubber;
     const handbrakeMu=this.drifting?c.driftGrip:c.maxLateralGrip;
-    const wheelLoads=this.suspension.map(w=>Math.pow(Math.max(.15,w.load),-c.tireLoadSensitivity));
-    const loadGrip=wheelLoads.reduce((sum,v)=>sum+v,0)/4;
+    const dynamicLoads=distributeDynamicWheelLoads(longitudinalAcceleration,lateralAcceleration,{wheelbase:c.wheelbase,trackWidth:.96,cgHeight:.34,gravity:9.81});
+    for(let wi=0;wi<this.suspension.length;wi++)this.suspension[wi].dynamicLoad=dynamicLoads[wi];
+    const loadGrip=calculateLoadSensitiveGrip(dynamicLoads,c.tireLoadSensitivity);
     const effectiveMu=handbrakeMu*surfaceMu*loadGrip*(this.airborne?.18:1);
     const lateralForce=clamp(-lateral*c.mass*c.tireCorneringStiffness,-effectiveMu*c.mass*9.81,effectiveMu*c.mass*9.81);
     lateral+=(lateralForce/c.mass)*dt;

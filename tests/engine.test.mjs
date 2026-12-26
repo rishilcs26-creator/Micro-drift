@@ -633,3 +633,28 @@ test('engine audio includes an independent load-responsive exhaust harmonic',asy
  assert.match(audio,/this\.exhaustOsc\.frequency\.setTargetAtTime\(72 \+ rpmNorm \* 245/);
  assert.match(audio,/this\.exhaustGain\.gain\.setTargetAtTime\(muted \? 0\.0001 : 0\.018 \+ rpmNorm \* 0\.026 \+ load \* 0\.045/);
 });
+
+
+test('dynamic tyre loads transfer rearward under acceleration and forward under braking',async()=>{
+ const {distributeDynamicWheelLoads}=await import('../src/tireDynamics.js');
+ const accel=distributeDynamicWheelLoads(7,0),brake=distributeDynamicWheelLoads(-7,0);
+ assert.ok(accel[0]+accel[2]>accel[1]+accel[3]);
+ assert.ok(brake[1]+brake[3]>brake[0]+brake[2]);
+ assert.ok(Math.abs(accel.reduce((a,b)=>a+b,0)-1)<1e-9);
+});
+
+test('cornering transfers tyre load to the outside pair and reduces load-sensitive total grip',async()=>{
+ const {distributeDynamicWheelLoads,calculateLoadSensitiveGrip}=await import('../src/tireDynamics.js');
+ const neutral=distributeDynamicWheelLoads(0,0),corner=distributeDynamicWheelLoads(0,7);
+ assert.ok(corner[0]+corner[1]>corner[2]+corner[3]);
+ assert.ok(calculateLoadSensitiveGrip(corner)<calculateLoadSensitiveGrip(neutral));
+});
+
+test('engine snapshot exposes four dynamic tyre loads while retaining player steering',async()=>{
+ const e=new MacroDriftEngine();let s;
+ for(let i=0;i<180;i++)s=e.step(1/60,{throttle:1,steer:.65});
+ assert.equal(e.suspension.length,4);
+ assert.ok(e.suspension.every(w=>Number.isFinite(w.dynamicLoad)&&w.dynamicLoad>0));
+ assert.ok(e.suspension[0].dynamicLoad+e.suspension[1].dynamicLoad>e.suspension[2].dynamicLoad+e.suspension[3].dynamicLoad||Math.abs(s.bodyRoll)>0);
+ assert.ok(s.yaw!==-Math.PI/2);
+});
