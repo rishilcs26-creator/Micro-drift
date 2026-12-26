@@ -1642,50 +1642,50 @@ function bind(){
       state.driveStickInput={active:true,source:typeof driveStickPointer==='string'?'TOUCH':'POINTER',x:input.x,y:input.y,throttle:input.throttle,reverse:input.reverse,steer:input.steer};
       driveStick.classList.toggle('engaged-fwd',input.throttle>0&&!input.reverse);driveStick.classList.toggle('engaged-rev',input.reverse);driveStick.classList.toggle('engaged-steer',Math.abs(input.steer)>.08);syncInputs();updateHud();
     };
-    let driveTouchId=null;
     const resetDriveStick=()=>{
       driveStickPointer=null;driveTouchId=null;driveStick.classList.remove('engaged');leftJoystick={throttle:0,brake:0,reverse:false,steer:0};
       state.driveStickInput={active:false,source:'—',x:0,y:0,throttle:0,reverse:false,steer:0};
       driveKnob.style.transform='translate(-50%, -50%)';driveStick.classList.remove('engaged-fwd','engaged-rev','engaged-steer');syncInputs();updateHud();
     };
-    const releaseDriveStick=e=>{
-      if(driveStickPointer!==null&&(e&&e.pointerId!==undefined&&e.pointerId!==driveStickPointer))return;
-      if(driveStickPointer!==null){resetDriveStick();return;}
-      if(driveTouchId!==null&&e&&e.changedTouches&&![...e.changedTouches].some(t=>t.identifier===driveTouchId))return;
-      if(driveTouchId!==null)resetDriveStick();
-    };
-    const pointInsideDriveStick=(x,y)=>{
-      const r=driveStick.getBoundingClientRect();
-      // Keep a forgiving lower-left touch target if Safari reports a transformed or stale visual rect.
-      const inVisualPad=x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom;
-      const inFallbackPad=x>=0&&x<=Math.max(176,r.right+24)&&y>=innerHeight-Math.max(188,r.height+56);
-      return inVisualPad||inFallbackPad;
-    };
     const beginDriveStick=(x,y,token)=>{
-      if(driveStickPointer!==null||driveTouchId!==null||!state.started||state.paused||$('hud').classList.contains('hidden'))return false;
+      if(driveStickPointer!==null||!state.started||state.paused||$('hud').classList.contains('hidden'))return false;
       driveStickPointer=token;driveStick.classList.add('engaged');updateDriveStick(x,y);return true;
     };
-    heldPointerReleases.push(()=>releaseDriveStick());
-    // Capture at window level so another HUD layer cannot intercept the stick's hit area.
-    addEventListener('pointerdown',e=>{
-      if(!pointInsideDriveStick(e.clientX,e.clientY)||!beginDriveStick(e.clientX,e.clientY,e.pointerId))return;
+    // Mouse/pen uses Pointer Events directly on the visible pad. Touch is handled
+    // separately because iOS Safari can cancel pointer capture when the page has
+    // competing window-level touch handlers.
+    driveStick.addEventListener('pointerdown',e=>{
+      if(e.pointerType==='touch'||!beginDriveStick(e.clientX,e.clientY,e.pointerId))return;
       e.preventDefault();try{driveStick.setPointerCapture(e.pointerId);}catch{}
-    },{capture:true,passive:false});
-    addEventListener('pointermove',e=>{if(e.pointerId===driveStickPointer)updateDriveStick(e.clientX,e.clientY);},{passive:false});
-    addEventListener('pointerup',releaseDriveStick);addEventListener('pointercancel',releaseDriveStick);
-    driveStick.addEventListener('lostpointercapture',releaseDriveStick);
-    // iOS touch fallback also captures globally if an overlay covers the visual pad.
-    addEventListener('touchstart',e=>{
-      if(driveStickPointer!==null||driveTouchId!==null)return;
-      const t=[...e.changedTouches].find(item=>pointInsideDriveStick(item.clientX,item.clientY));if(!t)return;
-      if(beginDriveStick(t.clientX,t.clientY,'touch:'+t.identifier)){driveTouchId=t.identifier;e.preventDefault();e.stopPropagation();}
-    },{capture:true,passive:false});
-    addEventListener('touchmove',e=>{
-      if(driveTouchId===null)return;const t=[...e.changedTouches].find(item=>item.identifier===driveTouchId);
-      if(t){e.preventDefault();updateDriveStick(t.clientX,t.clientY);}
     },{passive:false});
-    addEventListener('touchend',releaseDriveStick,{passive:true});addEventListener('touchcancel',releaseDriveStick,{passive:true});
-    addEventListener('blur',()=>{if(driveStickPointer!==null||driveTouchId!==null)resetDriveStick();});
+    addEventListener('pointermove',e=>{if(typeof driveStickPointer==='number'&&e.pointerId===driveStickPointer)updateDriveStick(e.clientX,e.clientY);},{passive:false});
+    const releaseDrivePointer=e=>{
+      if(typeof driveStickPointer!=='number'||(e&&e.pointerId!==undefined&&e.pointerId!==driveStickPointer))return;
+      resetDriveStick();
+    };
+    addEventListener('pointerup',releaseDrivePointer);addEventListener('pointercancel',releaseDrivePointer);
+    driveStick.addEventListener('lostpointercapture',releaseDrivePointer);
+    // iPhone/iPad: begin only when the actual joystick receives the touch;
+    // keep the touch identifier until that same finger is released.
+    driveStick.addEventListener('touchstart',e=>{
+      if(driveTouchId!==null||driveStickPointer!==null||!state.started||state.paused||$('hud').classList.contains('hidden'))return;
+      const touch=e.changedTouches[0];if(!touch)return;
+      driveTouchId=touch.identifier;driveStickPointer='touch:'+touch.identifier;
+      driveStick.classList.add('engaged');updateDriveStick(touch.clientX,touch.clientY);e.preventDefault();
+    },{passive:false});
+    addEventListener('touchmove',e=>{
+      if(driveTouchId===null)return;
+      const touch=[...e.changedTouches].find(item=>item.identifier===driveTouchId);
+      if(touch){e.preventDefault();updateDriveStick(touch.clientX,touch.clientY);}
+    },{capture:true,passive:false});
+    const releaseDriveTouch=e=>{
+      if(driveTouchId===null)return;
+      if(e?.changedTouches&&![...e.changedTouches].some(t=>t.identifier===driveTouchId))return;
+      resetDriveStick();
+    };
+    addEventListener('touchend',releaseDriveTouch,{passive:true});addEventListener('touchcancel',releaseDriveTouch,{passive:true});
+    addEventListener('blur',()=>{if(driveStickPointer!==null)resetDriveStick();});
+    heldPointerReleases.push(()=>{if(driveStickPointer!==null)resetDriveStick();});
   }
   const hold=(id,key,onVal,offVal)=>{
     const el=$(id);if(!el)return;let activePointer=null;

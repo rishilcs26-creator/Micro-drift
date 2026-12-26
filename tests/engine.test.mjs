@@ -1811,14 +1811,20 @@ test('grand map expansion doubles destination scale and widens all race and free
  }
 });
 
-test('drive joystick captures pointer and iOS touches above overlapping HUD layers',async()=>{
+test('joystick receives iOS touch on its own hit surface and streams that same finger into live controls',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- assert.ok(main.includes("addEventListener('pointerdown',e=>"));
- assert.ok(main.includes("addEventListener('touchstart',e=>"));
- assert.ok(main.includes('{capture:true,passive:false}'));
- assert.ok(main.includes('pointInsideDriveStick(e.clientX,e.clientY)'));
- assert.ok(main.includes('pointInsideDriveStick(item.clientX,item.clientY)'));
- assert.ok(main.includes('state.driveStickInput={active:true'));
+ const block=main.slice(main.indexOf("const driveStick=$('leftDriveStick')"),main.indexOf("const hold=(id,key,onVal,offVal)=>"));
+ assert.ok(block.includes("driveStick.addEventListener('touchstart',e=>"));
+ assert.ok(block.includes("addEventListener('touchmove',e=>"));
+ assert.ok(block.includes("addEventListener('touchend',releaseDriveTouch"));
+ assert.ok(block.includes("driveStick.addEventListener('pointerdown',e=>"));
+ assert.ok(block.includes("e.pointerType==='touch'"));
+ assert.ok(block.includes('driveTouchId=touch.identifier'));
+ assert.ok(block.includes('updateDriveStick(touch.clientX,touch.clientY)'));
+ assert.ok(block.includes('state.driveStickInput={active:true'));
+ assert.ok(block.includes('resetDriveStick();'));
+ assert.ok(!block.includes('pointInsideDriveStick'));
+ assert.ok(!block.includes("\n    addEventListener('pointerdown',e=>"));
  assert.ok(main.includes("STICK '+stick.source"));
 });
 test('2D drive stick maps all four directions, clamps travel and returns to neutral',()=>{
