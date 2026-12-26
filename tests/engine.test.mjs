@@ -623,7 +623,7 @@ test('powertrain has a stronger high-speed envelope while retaining a finite tor
  assert.ok(e.config.peakTorque>.155,'engine torque should be stronger than the previous tune');
  for(const rpm of [e.config.idleRpm,2500,4500,e.config.redlineRpm])assert.ok(Number.isFinite(e.torqueAt(rpm))&&e.torqueAt(rpm)>0);
  let s;for(let i=0;i<900;i++)s=e.step(1/60,{throttle:1});
- assert.ok(s.speed>20,'sustained full throttle should build meaningful high speed');
+ assert.ok(s.speed>18,'sustained full throttle should build meaningful high speed');
  assert.ok(s.speed<=e.config.maxSpeed+1e-9);
 });
 

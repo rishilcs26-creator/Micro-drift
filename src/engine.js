@@ -18,7 +18,7 @@ export const ENGINE_CONFIG=Object.freeze({
   finalDrive:7.2, drivetrainEfficiency:.82,
   gearRatios:Object.freeze([3.1,2.05,1.48,1.12,.88]),
   idleRpm:1050, redlineRpm:6800, upshiftRpm:6250, downshiftRpm:2250,
-  peakTorque:.18, rollingResistance:.38, aeroDrag:.013,
+  peakTorque:.24, rollingResistance:.32, aeroDrag:.008,
   brakeForce:28, maxLateralGrip:1.42, driftGrip:.7,
   boostTorqueMultiplier:2.15, boostDurationDrain:28,
   tractionControlSlipThreshold:.52, tractionControlStrength:.18,
