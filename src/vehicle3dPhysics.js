@@ -29,7 +29,9 @@ export function stepVehicleVerticalPhysics(state,dt,{ramps=[],speed=0,yaw=0,grav
   else if(state.grounded===false){
    state.verticalVelocity=Math.max(-28,(state.verticalVelocity||0)-gravity*step);
    state.height=Math.max(0,(state.height||0)+state.verticalVelocity*step);
-   if(state.height===0&&state.verticalVelocity<=0){landingImpact=Math.abs(state.verticalVelocity);state.verticalVelocity=0;state.grounded=true;landed=true;}
+   if(rampContact&&state.verticalVelocity<0&&state.height<=rampContact.surface+.06){
+    landingImpact=Math.abs(state.verticalVelocity);state.height=rampContact.surface;state.verticalVelocity=0;state.grounded=true;landed=true;
+   }else if(state.height===0&&state.verticalVelocity<=0){landingImpact=Math.abs(state.verticalVelocity);state.verticalVelocity=0;state.grounded=true;landed=true;}
   }
  }
  if(state.grounded!==false&&!rampContact)state.height=0;
