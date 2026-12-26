@@ -100,7 +100,7 @@ test('simulation remains close at 30 and 60 frames per second',()=>{
 test('rendered controls use dual-zone gestures instead of the old pedal-and-wheel layout',async()=>{
   const [html,css,main]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../style.css',import.meta.url),'utf8'),readFile(new URL('../src/main.js',import.meta.url),'utf8')]);
   assert.match(html,/class="hud hidden gesture-driving"/);assert.match(html,/id="gearModeBtn"/);
-  assert.match(main,/gesturePointers=new Map/);assert.match(main,/leftDriftGesture/);assert.match(main,/rightGesture/);
+  assert.match(main,/gesturePointers=new Map/);assert.match(main,/rightDriftGesture/);
   assert.match(css,/#hud\.gesture-driving \.drive-controls/);
   assert.doesNotMatch(main,/autoDrive|autopilot/);
 });
@@ -502,7 +502,7 @@ test('left-zone gesture maps upward throttle and downward brake or reverse',asyn
 test('mobile driving uses left speed gestures and right steering gestures without pedal controls',async()=>{
   const [html,main,css]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../style.css',import.meta.url),'utf8')]);
   assert.match(html,/LEFT STICK · DRIVE & STEER \| LEFT GESTURE · DRIFT/);
-  assert.ok(main.includes('gestureSteerInput(p.startX,e.clientX)'));
+  assert.ok(main.includes('rightDriftGesture={active:drift>.12,drift}'));
   assert.match(css,/#hud\.gesture-driving \.drive-controls\{display:none!important/);
 });
 test('Start Engine opens the pre-race workspace and Start Race enters gameplay synchronously',async()=>{
@@ -616,7 +616,7 @@ test('gesture cancellation clears only the matching left or right input pointer'
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(main,/addEventListener\('pointercancel',releaseGesture\)/);
  assert.match(main,/gesturePointers\.delete\(e\.pointerId\)/);
- assert.match(main,/if\(pointer\.side==='left'\)leftDriftGesture=\{active:false,drift:0\}/);
+ assert.match(main,/rightDriftGesture=\{active:false,drift:0\}/);
  assert.match(main,/if\(!e\|\|e\.pointerId===undefined\|\|!gesturePointers\.has\(e\.pointerId\)\)return/);
 });
 test('QA launch controls are not injected into the player top bar',async()=>{
@@ -1031,12 +1031,12 @@ test('gesture HUD keeps required compatibility IDs inert while hiding old pedal 
  assert.match(html,/id="brakePedal" class="gesture-compat-hitbox"[^>]*inert/);
  assert.match(html,/id="reverseBtn"/);
  assert.ok(css.includes('#hud.gesture-driving .drive-controls{display:none!important'));
- assert.ok(main.includes('leftDriftGesture={active:true,drift:1}'));
+ assert.ok(main.includes('rightDriftGesture={active:drift>.12,drift}'));
  assert.ok(main.includes("reverseButton?.addEventListener('click'"));
 });
 test('downward left-zone drag and R key supply reverse throttle',async()=>{
  const [main,controls]=await Promise.all([readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../src/inputControls.js',import.meta.url),'utf8')]);
- assert.ok(main.includes('leftDriftGesture={active:true,drift:1}'));
+ assert.ok(main.includes('rightDriftGesture={active:drift>.12,drift}'));
  assert.ok(controls.includes("reverseByKey=keys.has('r')"));
  assert.ok(controls.includes('reverseByStick=Boolean(leftJoystick.reverse)'));
  assert.ok(main.includes('state.reverse=controls.reverse'));
@@ -1059,7 +1059,7 @@ test('in-race menu exposes map, garage, modifications, settings and camera choic
 
 test('downward left joystick selects reverse and drives backwards',async()=>{
  const [main,engine]=await Promise.all([readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../src/engine.js',import.meta.url),'utf8')]);
- assert.ok(main.includes('leftDriftGesture={active:true,drift:1}'));
+ assert.ok(main.includes('rightDriftGesture={active:drift>.12,drift}'));
  assert.ok(main.includes('state.reverse=controls.reverse'));
  assert.ok(main.includes('state.throttle=controls.throttle'));
  assert.ok(engine.includes('const driveDirection=this.reverse?-1:1'));
@@ -1390,7 +1390,7 @@ test('player drive controls provide a left joystick and independent right-thumb 
   readFile(new URL('../src/simBot.js',import.meta.url),'utf8')
  ]);
  assert.match(html,/id="leftDriveStick"/);assert.match(html,/id="leftDriveKnob"/);
- assert.match(main,/driveStickPointer/);assert.match(main,/gestureSteerInput\(p\.startX,e\.clientX\)/);
+ assert.match(main,/driveStickPointer/);assert.match(main,/rightDriftGesture=\{active:drift>.12,drift\}/);
  assert.match(contract,/forbidJoystickUi:false/);assert.match(bot,/hasDriveJoystick/);
  assert.match(html,/id="reverseBtn"/);
 });
@@ -1491,8 +1491,8 @@ test('joystick downward travel supplies reverse throttle through the complete in
 
 test('dual-thumb controls include simultaneous left-stick driving and steering',async()=>{
  const [main,html,bot]=await Promise.all([readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../src/simBot.js',import.meta.url),'utf8')]);
- assert.match(html,/id="leftDriveStick"/);assert.match(html,/id="leftDriveKnob"/);assert.match(html,/Right thumb steering control/);
- assert.match(main,/leftJoystick=\{throttle:Math\.abs\(forwardAxis\),brake:0,reverse:forwardAxis<0,steer:steerAxis\}/);assert.match(main,/if\(e\.pointerId===driveStickPointer\)updateDriveStick\(e\.clientX,e\.clientY\)/);assert.match(main,/gestureSteerInput\(p\.startX,e\.clientX\)/);
+ assert.match(html,/id="leftDriveStick"/);assert.match(html,/id="leftDriveKnob"/);assert.match(html,/right-drift-hint/);
+ assert.match(main,/leftJoystick=\{throttle:Math\.abs\(forwardAxis\),brake:0,reverse:forwardAxis<0,steer:steerAxis\}/);assert.match(main,/if\(e\.pointerId===driveStickPointer\)updateDriveStick\(e\.clientX,e\.clientY\)/);assert.match(main,/rightDriftGesture=\{active:drift>.12,drift\}/);
  assert.match(bot,/hasDriveJoystick/);
 });
 
@@ -1764,13 +1764,13 @@ test('all eleven open worlds render continuous street surfaces through every con
  }
 });
 
-test('2D left stick drives and steers together while left-side gestures only drift',async()=>{
+test('2D left stick drives and steers together while right-side downward pulls only drift',async()=>{
  const {composeGestureControls}=await import('../src/inputControls.js');
  const stick=composeGestureControls({leftJoystick:{throttle:.82,brake:0,reverse:false,steer:-.76}});
  assert.equal(stick.throttle,.82);assert.equal(stick.steer,-.76);assert.equal(stick.handbrake,false);
- const gesture=composeGestureControls({leftDriftGesture:{active:true,drift:1}});
+ const gesture=composeGestureControls({rightDriftGesture:{active:true,drift:1}});
  assert.equal(gesture.throttle,0);assert.equal(gesture.steer,0);assert.equal(gesture.handbrake,true);assert.equal(gesture.driftRatio,1);
  const [main,index,classic]=await Promise.all([readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../classic-race.html',import.meta.url),'utf8')]);
- assert.match(main,/e\.stopPropagation\(\)/);assert.match(main,/leftDriftGesture=\{active:true,drift:1\}/);
+ assert.match(main,/e\.stopPropagation\(\)/);assert.match(main,/rightDriftGesture=\{active:drift>.12,drift\}/);
  for(const page of [index,classic]){assert.match(page,/id="leftDriveStick"/);assert.match(page,/id="leftDriveKnob"/);}
 });
