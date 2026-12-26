@@ -18,7 +18,7 @@ export function createSimBot(a={}){
  this.setCheck('phys_wheelRadius',!!live&&Math.abs(c.wheelRadius-E.physics.wheelRadius)<.005,{code:'WHEEL_RADIUS',file:'src/engine.js',expected:String(E.physics.wheelRadius),actual:String(c.wheelRadius)});
  let s;const bool=make();for(let i=0;i<60;i++)s=bool.step(1/60,{throttle:true});this.setCheck('phys_booleanThrottle',s.speed>2,{code:'BOOLEAN_THROTTLE',file:'src/engine.js',expected:'speed > 2',actual:String(round(s.speed))});
  const fast=make();let gear=1;for(let i=0;i<240;i++){s=fast.step(1/60,{throttle:1});gear=Math.max(gear,s.gear);}this.setCheck('phys_speedGears',s.speed>=E.physics.minTopSpeed&&gear>=E.physics.minGearsReached&&s.speed<=c.maxSpeed+.4,{code:'SPEED_GEARS',file:'src/engine.js',expected:`speed >= ${E.physics.minTopSpeed}; gear >= ${E.physics.minGearsReached}`,actual:`speed=${round(s.speed)} gear=${gear} cap=${c.maxSpeed}`});
- const reverseInput=joystickDriveInput(0,.82),reverseControls=composeGestureControls({leftGesture:reverseInput}),reverseCar=make();for(let i=0;i<180;i++)s=reverseCar.step(1/60,reverseControls);const reversePathOk=reverseInput.reverse&&reverseControls.reverse&&reverseControls.throttle>.7&&reverseControls.brake===0&&s.speed>1&&s.reverse;this.setCheck('player_reverse_input_path',reversePathOk,{code:'PLAYER_REVERSE_PATH',severity:'CRITICAL',file:'src/inputControls.js',title:'Joystick reverse input path failed',expected:'Downward joystick drag maps to reverse + positive throttle, then produces backward motion',actual:JSON.stringify({input:reverseInput,controls:reverseControls,speed:round(s.speed),reverse:s.reverse}),fixHint:'Trace joystick axes through joystickDriveInput, composeGestureControls and MacroDriftEngine.step; reverse must never be selected with zero throttle.'});
+ const reverseInput=joystickDriveInput(0,.82),reverseControls=composeGestureControls({leftJoystick:reverseInput}),reverseCar=make();for(let i=0;i<180;i++)s=reverseCar.step(1/60,reverseControls);const reversePathOk=reverseInput.reverse&&reverseControls.reverse&&reverseControls.throttle>.7&&reverseControls.brake===0&&s.speed>1&&s.reverse;this.setCheck('player_reverse_input_path',reversePathOk,{code:'PLAYER_REVERSE_PATH',severity:'CRITICAL',file:'src/inputControls.js',title:'Joystick reverse input path failed',expected:'Downward joystick drag maps to reverse + positive throttle, then produces backward motion',actual:JSON.stringify({input:reverseInput,controls:reverseControls,speed:round(s.speed),reverse:s.reverse}),fixHint:'Trace joystick axes through joystickDriveInput, composeGestureControls and MacroDriftEngine.step; reverse must never be selected with zero throttle.'});
  let reverse=false;for(let i=0;i<120;i++){s=fast.step(1/60,{brake:1});reverse||=s.speed<-.001;}this.setCheck('phys_braking',!reverse&&s.speed<=E.physics.stopSpeedAfterBrake,{code:'BRAKE_STOP',file:'src/engine.js',expected:'Stop cleanly without reverse',actual:`speed=${round(s.speed)} reverse=${reverse}`});
  const turn=make();let drift=false;for(let i=0;i<240;i++)drift||=turn.step(1/60,{throttle:1,steer:1}).drifting;this.setCheck('phys_steerNoDrift',!drift,{code:'STEER_DRIFT',file:'src/engine.js',expected:'Steering alone never drifts',actual:String(drift)});
  const straight=make(),slide=make();let x,y;for(let i=0;i<180;i++){x=straight.step(1/60,{throttle:1});y=slide.step(1/60,{throttle:1,steer:1,handbrake:true});}this.setCheck('phys_driftEnergy',y.speed<=x.speed+E.physics.maxDriftSpeedGain,{code:'DRIFT_ENERGY',file:'src/engine.js',expected:'No phantom drift speed',actual:`drift=${round(y.speed)} straight=${round(x.speed)}`});
@@ -28,7 +28,7 @@ export function createSimBot(a={}){
  const sus=make();for(let i=0;i<180;i++)s=sus.step(1/60,{throttle:1,steer:.5});this.setCheck('phys_suspension',s.suspension?.length===4&&s.suspension.every(w=>Number.isFinite(w.load)&&w.travel>=0&&w.travel<=c.suspensionTravel),{code:'SUSPENSION',file:'src/engine.js',expected:'Four bounded suspension units',actual:'Invalid suspension telemetry'});
 },
  auditFeatureMatrix(){
-  const featureIds=['startBtn','mapSelectionPanel','startRaceBtn','openGarageStudio','garageStartBtn','modStudio','pauseBtn','resumeBtn','restartBtn','driveJoystick','driveJoystickKnob','steeringWheel','reverseBtn','handbrakeBtn','boostBtn','recoverBtn','speed','macroTelemetry','macroDriftCallout','trackMap','rearMirror','raceCountdown','finishPanel'];
+  const featureIds=['startBtn','mapSelectionPanel','startRaceBtn','openGarageStudio','garageStartBtn','modStudio','pauseBtn','resumeBtn','restartBtn','leftDriveStick','leftDriveKnob','steeringWheel','reverseBtn','handbrakeBtn','boostBtn','recoverBtn','speed','macroTelemetry','macroDriftCallout','trackMap','rearMirror','raceCountdown','finishPanel'];
   const missing=featureIds.filter(id=>!document.getElementById(id));
   const cameraModes=['chase','cockpit','cinema','action'],missingCameras=cameraModes.filter(mode=>!document.querySelector('[data-race-camera="'+mode+'"]'));
   const mapCards=document.querySelectorAll('[data-map-id],.map-card,[data-map]').length;
@@ -50,7 +50,7 @@ export function createSimBot(a={}){
  },
  auditDom(){const missing=E.controls.requiredIds.filter(id=>!document.getElementById(id));this.setCheck('ui_requiredIds',!missing.length,{code:'HUD_IDS',severity:'CRITICAL',file:'index.html',expected:E.controls.requiredIds.join(', '),actual:missing.join(', ')});
  const el=document.getElementById('accelerator'),r=el?.getBoundingClientRect()||{width:0,height:0};this.setCheck('ui_hitbox',r.width>=20&&r.height>=20,{code:'PEDAL_HITBOX',file:'style.css',expected:'20x20px minimum',actual:`${round(r.width)}x${round(r.height)}`});
- const html=document.getElementById('game')?.innerHTML||'';const hasDriveJoystick=!!document.getElementById('driveJoystick')&&!!document.getElementById('driveJoystickKnob');this.setCheck('ui_noJoystick',hasDriveJoystick,{code:'JOYSTICK_UI',file:'index.html',expected:'Left drive joystick with a live knob',actual:hasDriveJoystick?'Drive joystick present':'Drive joystick missing'});
+ const html=document.getElementById('game')?.innerHTML||'';const hasDriveJoystick=!!document.getElementById('leftDriveStick')&&!!document.getElementById('leftDriveKnob');this.setCheck('ui_noJoystick',hasDriveJoystick,{code:'JOYSTICK_UI',file:'index.html',expected:'Left drive joystick with a live knob',actual:hasDriveJoystick?'Drive joystick present':'Drive joystick missing'});
  const start=document.getElementById('startBtn');
  if(start&&!start.dataset.qaMapFlowWatch){
   start.dataset.qaMapFlowWatch='1';
@@ -86,8 +86,8 @@ export function createSimBot(a={}){
  }
  if(!multi){
   const heldLeft={throttle:.72,brake:0,reverse:false};
-  const whileHandbrake=composeGestureControls({leftGesture:heldLeft,handbrakeHeld:true});
-  const afterHandbrakeRelease=composeGestureControls({leftGesture:heldLeft,handbrakeHeld:false});
+  const whileHandbrake=composeGestureControls({leftJoystick:heldLeft,handbrakeHeld:true});
+  const afterHandbrakeRelease=composeGestureControls({leftJoystick:heldLeft,handbrakeHeld:false});
   multi=Boolean(hb&&whileHandbrake.throttle===afterHandbrakeRelease.throttle&&afterHandbrakeRelease.throttle>0&&whileHandbrake.handbrake&&!afterHandbrakeRelease.handbrake);
  }
  this.setCheck('ctrl_multiTouch',multi,{code:'MULTITOUCH_DROPS_THROTTLE',severity:'CRITICAL',file:'src/main.js',expected:'Releasing handbrake pointer preserves held accelerator',actual:'Accelerator did not survive second pointer release'});

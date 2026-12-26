@@ -4,7 +4,7 @@ import { MacroDriftEngine } from './engine.js?v=garage-collision-35';
 import { DrivingAudioEngine } from './macroDriftDrivingSystem.js?v=driving-audio-1';
 import { createRivalPilot } from './rivalAI.js?v=rival-2';
 import { createSimBot } from './simBot.js?v=simbot-23';
-import { gestureDriveInput, gestureSteerInput, joystickDriveInput, composeGestureControls } from './inputControls.js?v=reverse-input-fix-1';
+import { gestureSteerInput, composeGestureControls } from './inputControls.js?v=2d-drive-stick-1';
 import { shouldEmitSkidMarks } from './skidMarks.js?v=skid-trails-1';
 import { nearestRouteRecoveryPose } from './routeRecovery.js?v=nearest-route-recovery-1';
 import { ApexModSystem } from './apexModSystem.js?v=garage-mod-39';
@@ -1533,7 +1533,7 @@ function bind(){
   const touchHeld={throttle:0,brake:false,handbrake:false,boostRequested:false,reverse:false};
   const heldPointerReleases=[];
   const gesturePointers=new Map();
-  let lastLeftTap=0,leftGesture={throttle:0,brake:0,reverse:false,drift:0},rightGesture={steer:0,drift:0};
+  let leftJoystick={throttle:0,brake:0,reverse:false,steer:0},leftDriftGesture={active:false,drift:0},rightGesture={steer:0},driveStickPointer=null;
   const gearPositions=[-1,0,1,2,3,4,5];
   const syncGearMode=()=>{
     const button=$('gearModeBtn');
@@ -1548,84 +1548,56 @@ function bind(){
     syncGearMode();updateHud();
   };
   function clearHeldControls(){
-    cameraLookSide=0;cameraLookBack=false;keys.clear();gesturePointers.clear();
-    for(const release of heldPointerReleases)release();
+    cameraLookSide=0;cameraLookBack=false;keys.clear();gesturePointers.clear();leftJoystick={throttle:0,brake:0,reverse:false,steer:0};leftDriftGesture={active:false,drift:0};rightGesture={steer:0};
     for(const key of Object.keys(touchHeld))touchHeld[key]=key==='throttle'?0:false;
-    leftGesture={throttle:0,brake:0,reverse:false,drift:0};rightGesture={steer:0,drift:0};
-    state.launchControl=false;state.clutchKick=false;state.steer=0;steeringPointer=null;syncInputs();
+    state.throttle=0;state.brake=0;state.steer=0;state.reverse=false;state.handbrake=false;state.launchControl=false;state.clutchKick=false;state.lookSide=0;state.lookBack=false;steeringPointer=null;
+    for(const release of heldPointerReleases)release();syncInputs();
   }
   const syncInputs=()=>{
-    const controls=composeGestureControls({leftGesture,rightGesture,keys,handbrakeHeld:touchHeld.handbrake,launchControl:state.launchControl,manualGear:state.manualGear,autoSequential:state.autoSequential,boostHeld:touchHeld.boostRequested});
-    state.throttle=controls.throttle;state.brake=Math.max(controls.brake,touchHeld.brake?1:0);state.reverse=controls.reverse;state.neutral=controls.neutral;
-    state.handbrake=controls.handbrake;state.boostRequested=controls.boostRequested;state.clutchKick=controls.clutchKick;
-    if(steeringPointer===null){
-      const left=keys.has('arrowleft')||keys.has('a'),right=keys.has('arrowright')||keys.has('d');
-      if(left||right)state.steer=(right?1:0)-(left?1:0);
-      else if(gesturePointers.size===0&&(!motionReady||steeringMode!=='tilt'))state.steer=0;
-    }
+    const wheelSteer=steeringPointer!==null?state.steer:0,tiltSteer=steeringMode==='tilt'&&motionReady&&steeringPointer===null?state.steer:0;
+    const controls=composeGestureControls({keys,leftJoystick,leftDriftGesture,rightGesture,handbrakeHeld:touchHeld.handbrake,tiltSteer,wheelSteer,steeringMode,launchControl:state.launchControl,manualGear:state.manualGear,autoSequential:state.autoSequential,boostHeld:touchHeld.boostRequested});
+    state.throttle=controls.throttle;state.brake=Math.max(controls.brake,touchHeld.brake?1:0);state.reverse=controls.reverse;state.neutral=controls.neutral;state.steer=controls.steer;state.handbrake=controls.handbrake;state.boostRequested=controls.boostRequested;state.clutchKick=controls.clutchKick;
   };
   const releaseGesture=e=>{
-    if(!e||e.pointerId===undefined||!gesturePointers.has(e.pointerId))return;
-    const pointer=e?.pointerId!==undefined?gesturePointers.get(e.pointerId):null;if(!pointer)return;
-    gesturePointers.delete(e.pointerId);
-    if(pointer.side==='left'){leftGesture={throttle:0,brake:0,reverse:false,drift:0};state.launchControl=false;}
-    else rightGesture={steer:0,drift:0};
-    syncInputs();updateHud();
+    if(!e||e.pointerId===undefined||!gesturePointers.has(e.pointerId))return;const pointer=gesturePointers.get(e.pointerId);if(!pointer)return;gesturePointers.delete(e.pointerId);
+    if(pointer.side==='left')leftDriftGesture={active:false,drift:0};else rightGesture={steer:0};syncInputs();updateHud();
   };
   const gestureStart=e=>{
-    if(e.pointerType!=='touch'||!state.started||$('hud').classList.contains('hidden'))return;
-    if(e.target.closest('button,a,input,select,textarea,[role="button"],#driveJoystick'))return;
-    const side=e.clientX<innerWidth*.5?'left':'right';
-    if([...gesturePointers.values()].some(p=>p.side===side))return;
-    e.preventDefault();const now=performance.now();
-    const record={side,startX:e.clientX,startY:e.clientY,lastX:e.clientX,lastY:e.clientY,lastT:now};
-    gesturePointers.set(e.pointerId,record);
-    try{$('hud').setPointerCapture?.(e.pointerId);}catch{}
-    if(side==='left'){
-      if(now-lastLeftTap<280&&Math.abs(state.speed)<1.5){state.launchControl=true;showToast('LAUNCH CONTROL · HOLD');}
-      lastLeftTap=now;leftGesture={throttle:0,brake:0,reverse:false,drift:0};
-    }else rightGesture={steer:0,drift:0};
-    syncInputs();updateHud();
+    if(e.pointerType!=='touch'||!state.started||state.paused||$('hud').classList.contains('hidden'))return;
+    if(e.target.closest('button,a,input,select,textarea,[role="button"],#leftDriveStick'))return;
+    const side=e.clientX<innerWidth*.5?'left':'right';if([...gesturePointers.values()].some(p=>p.side===side))return;
+    e.preventDefault();const record={side,startX:e.clientX,startY:e.clientY,lastX:e.clientX,lastY:e.clientY,lastT:performance.now()};gesturePointers.set(e.pointerId,record);try{$('hud').setPointerCapture?.(e.pointerId);}catch{}
+    if(side==='left')leftDriftGesture={active:true,drift:1};else rightGesture={steer:0};syncInputs();updateHud();
   };
   const gestureMove=e=>{
-    const p=gesturePointers.get(e.pointerId);if(!p)return;e.preventDefault();const now=performance.now();
-    if(p.side==='left'){
-      const dy=p.startY-e.clientY,dtMs=Math.max(10,now-p.lastT),swipeVel=(p.lastY-e.clientY)/dtMs;
-      if(Math.abs(swipeVel)>1.35&&Math.abs(dy)>28&&(swipeVel>0||Math.abs(state.speed)>1.15)){shiftGear(swipeVel>0?1:-1);p.startY=e.clientY;}
-      leftGesture=gestureDriveInput(p.startY,e.clientY,34);
-      if(state.launchControl)leftGesture.throttle=Math.max(leftGesture.throttle,.72);
-    }else{
-      const dx=e.clientX-p.startX,dy=e.clientY-p.startY;
-      rightGesture={steer:gestureSteerInput(p.startX,e.clientX),drift:THREE.MathUtils.clamp((dy-18)/48,0,1)};
-      state.steer=rightGesture.steer;
-    }
-    p.lastX=e.clientX;p.lastY=e.clientY;p.lastT=now;syncInputs();
+    const p=gesturePointers.get(e.pointerId);if(!p)return;e.preventDefault();
+    if(p.side==='left'){const distance=Math.hypot(e.clientX-p.startX,e.clientY-p.startY);leftDriftGesture={active:true,drift:THREE.MathUtils.clamp(.65+distance/120,.65,1)};}
+    else rightGesture={steer:gestureSteerInput(p.startX,e.clientX)};
+    p.lastX=e.clientX;p.lastY=e.clientY;p.lastT=performance.now();syncInputs();
   };
-  $('hud').addEventListener('pointerdown',gestureStart,{passive:false});
-  addEventListener('pointermove',gestureMove,{passive:false});
-  addEventListener('pointerup',releaseGesture);addEventListener('pointercancel',releaseGesture);
-  addEventListener('blur',()=>{for(const id of [...gesturePointers.keys()])releaseGesture({pointerId:id});});
-  // Left thumbstick: vertical travel drives/brakes/reverses; lateral travel engages drift.
-  const driveStick=$('driveJoystick'),driveKnob=$('driveJoystickKnob');
-  let driveStickPointer=null,driveStickOrigin={x:0,y:0};
-  const updateDriveStick=e=>{
-    if(driveStickPointer===null||e.pointerId!==driveStickPointer)return;
-    const rect=driveStick.getBoundingClientRect(),radius=Math.min(rect.width,rect.height)*.34;
-    const dx=THREE.MathUtils.clamp((e.clientX-driveStickOrigin.x)/radius,-1,1),dy=THREE.MathUtils.clamp((e.clientY-driveStickOrigin.y)/radius,-1,1);
-    const nx=Math.abs(dx)<.08?0:dx,ny=Math.abs(dy)<.08?0:dy;
-    leftGesture=joystickDriveInput(nx,ny);
-    driveKnob.style.transform='translate(calc(-50% + '+(nx*radius)+'px),calc(-50% + '+(ny*radius)+'px))';
-    driveStick.classList.toggle('drift-active',Math.abs(nx)>.42);syncInputs();updateHud();
-  };
-  const releaseDriveStick=e=>{
-    if(driveStickPointer===null||(e&&e.pointerId!==driveStickPointer))return;
-    driveStickPointer=null;leftGesture={throttle:0,brake:0,reverse:false,drift:0};
-    driveKnob.style.transform='translate(-50%,-50%)';driveStick.classList.remove('drift-active');syncInputs();updateHud();
-  };
-  driveStick.addEventListener('pointerdown',e=>{if(driveStickPointer!==null)return;e.preventDefault();driveStickPointer=e.pointerId;const r=driveStick.getBoundingClientRect();driveStickOrigin={x:r.left+r.width/2,y:r.top+r.height/2};capturePointer(driveStick,e.pointerId);updateDriveStick(e);});
-  addEventListener('pointermove',updateDriveStick,{passive:false});
-  ['pointerup','pointercancel','lostpointercapture'].forEach(type=>driveStick.addEventListener(type,releaseDriveStick));
-  addEventListener('pointerup',releaseDriveStick);addEventListener('pointercancel',releaseDriveStick);addEventListener('blur',()=>releaseDriveStick());
+  $('hud').addEventListener('pointerdown',gestureStart,{passive:false});addEventListener('pointermove',gestureMove,{passive:false});addEventListener('pointerup',releaseGesture);addEventListener('pointercancel',releaseGesture);addEventListener('blur',()=>{for(const id of [...gesturePointers.keys()])releaseGesture({pointerId:id});});
+  // Left 2D Joystick: Forward, Backward & Turning.
+  const driveStick=$('leftDriveStick'),driveKnob=$('leftDriveKnob');
+  if(driveStick&&driveKnob){
+    const maxTravel=42,deadzone=6,activeSpan=maxTravel*.7-deadzone;
+    const axisWithDeadzone=delta=>{const abs=Math.abs(delta);if(abs<=deadzone)return 0;return Math.sign(delta)*THREE.MathUtils.clamp((abs-deadzone)/activeSpan,0,1);};
+    const updateDriveStick=(clientX,clientY)=>{
+      const rect=driveStick.getBoundingClientRect(),centerX=rect.left+rect.width*.5,centerY=rect.top+rect.height*.5;let dx=clientX-centerX,dy=clientY-centerY;
+      const dist=Math.hypot(dx,dy);if(dist>maxTravel){const scale=maxTravel/dist;dx*=scale;dy*=scale;}
+      driveKnob.style.transform=`translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+      const forwardAxis=axisWithDeadzone(-dy),steerAxis=axisWithDeadzone(dx);leftJoystick={throttle:Math.abs(forwardAxis),brake:0,reverse:forwardAxis<0,steer:steerAxis};
+      driveStick.classList.toggle('engaged-fwd',forwardAxis>0);driveStick.classList.toggle('engaged-rev',forwardAxis<0);syncInputs();updateHud();
+    };
+    const releaseDriveStick=e=>{
+      if(driveStickPointer===null||(e&&e.pointerId!==driveStickPointer))return;driveStickPointer=null;leftJoystick={throttle:0,brake:0,reverse:false,steer:0};
+      driveKnob.style.transform='translate(-50%, -50%)';driveStick.classList.remove('engaged-fwd','engaged-rev');syncInputs();updateHud();
+    };
+    heldPointerReleases.push(()=>releaseDriveStick());
+    driveStick.addEventListener('pointerdown',e=>{if(driveStickPointer!==null||!state.started||state.paused)return;e.preventDefault();e.stopPropagation();driveStickPointer=e.pointerId;try{driveStick.setPointerCapture(e.pointerId);}catch{}updateDriveStick(e.clientX,e.clientY);});
+    addEventListener('pointermove',e=>{if(e.pointerId===driveStickPointer)updateDriveStick(e.clientX,e.clientY);},{passive:false});
+    driveStick.addEventListener('pointerup',releaseDriveStick);driveStick.addEventListener('pointercancel',releaseDriveStick);driveStick.addEventListener('lostpointercapture',releaseDriveStick);
+    addEventListener('pointerup',releaseDriveStick);addEventListener('pointercancel',releaseDriveStick);addEventListener('blur',()=>releaseDriveStick());
+  }
   const hold=(id,key,onVal,offVal)=>{
     const el=$(id);if(!el)return;let activePointer=null;
     const down=e=>{if(activePointer!==null)return;e.preventDefault();activePointer=e.pointerId;capturePointer(el,e.pointerId);touchHeld[key]=onVal;syncInputs();el.classList.add('engaged');updateHud();};
