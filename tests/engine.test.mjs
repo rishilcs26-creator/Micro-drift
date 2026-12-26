@@ -1751,7 +1751,7 @@ test('all eleven open worlds render continuous street surfaces through every con
  assert.match(main,/buildTrackRibbon\(openWorldLayout\.ribbons\[i\],7\.6,false\)/);
  for(const map of Object.values(MAPS)){
   const world=buildOpenWorldGeometry(map);
-  assert.equal(world.ribbons.length,world.roads.length>0?world.ribbons.length:0);
+  assert.equal(world.roads.length,world.ribbons.reduce((sum,path)=>sum+path.length-1,0),map.name+' road segments must match continuous street paths');
   assert.ok(world.ribbons.length>=4,map.name+' must expose its connected free-drive streets');
   for(const path of world.ribbons){
    const ribbon=buildTrackRibbon(path,7.6,false);
