@@ -23,7 +23,7 @@ test('expanded-world player spawn stays inside physics bounds and joystick axes 
  const {readDriveStick,composeGestureControls}=await import('../src/inputControls.js');
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.ok(main.includes('const WORLD_PHYSICS_BOUNDS=Object.freeze({minX:-560,maxX:560,minZ:-560,maxZ:560})'));
- assert.ok(main.includes('...WORLD_PHYSICS_BOUNDS,colliders:TRACK_COLLIDERS'));
+ assert.ok(main.includes("activeGameMode==='openWorld'?OPEN_WORLD_PHYSICS_BOUNDS:WORLD_PHYSICS_BOUNDS"));
  assert.ok(main.includes('const OPEN_WORLD_PHYSICS_BOUNDS=Object.freeze({minX:-5000,maxX:5000,minZ:-5000,maxZ:5000})'));
  assert.ok(main.includes("colliders:activeGameMode==='openWorld'?{segments:[],circles:[]}:TRACK_COLLIDERS"));
  assert.ok(main.includes("raceCountdown=activeGameMode==='race'?3:0;raceGoTimer=0"));
@@ -321,7 +321,7 @@ test('every selectable track keeps its starting grid clear and wires generated r
   ]);
   assert.match(main,/let activeMapId=playerPreferences\.map/);
   assert.ok(main.includes("TRACK_COLLIDERS=openWorldLayout?{segments:[],circles:[]}:{...trackData.colliders"));
-  assert.match(main,/colliders:TRACK_COLLIDERS/);
+  assert.ok(main.includes("colliders:activeGameMode==='openWorld'?{segments:[],circles:[]}:TRACK_COLLIDERS"));
   assert.match(main,/for\(const barrier of trackData\.rails\)/);
   for(const map of Object.values(MAPS)){
     const start=map.route[0],next=map.route[1],dx=next[0]-start[0],dz=next[1]-start[1],length=Math.hypot(dx,dz),yaw=Math.atan2(dx,dz);
