@@ -13,12 +13,17 @@ const distanceToSegment=(x,z,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1],l2=dx*dx+dz*
 function nearestSegment(x,z,route){let best={distance:Infinity,yaw:0};for(let i=0;i<route.length;i++){const a=route[i],b=route[(i+1)%route.length],distance=distanceToSegment(x,z,a,b);if(distance<best.distance)best={distance,yaw:Math.atan2(b[0]-a[0],b[1]-a[1])};}return best;}
 export function createStructurePlan(route,laneWidth=7){
  if(!Array.isArray(route)||route.length<3)throw new TypeError('A structure plan needs a closed route with at least three points');
+ // Derive the dressing footprint from the actual destination route. The old
+ // fixed +/-480m survey grid pushed some structures beyond smaller map bounds.
+ const xs=route.map(point=>point[0]),zs=route.map(point=>point[1]);
+ const minX=Math.min(...xs),maxX=Math.max(...xs),minZ=Math.min(...zs),maxZ=Math.max(...zs);
+ const margin=Math.max(52,laneWidth*7),step=Math.max(12,Math.min(24,laneWidth*3));
  const candidates=[];
- for(let x=-480;x<=480;x+=40)for(let z=-480;z<=480;z+=40){const nearest=nearestSegment(x,z,route);if(nearest.distance>=Math.max(30,laneWidth/2+24))candidates.push({x,z,yaw:nearest.yaw,clearance:nearest.distance});}
+ for(let x=minX-margin;x<=maxX+margin;x+=step)for(let z=minZ-margin;z<=maxZ+margin;z+=step){const nearest=nearestSegment(x,z,route);if(nearest.distance>=Math.max(30,laneWidth/2+24))candidates.push({x,z,yaw:nearest.yaw,clearance:nearest.distance});}
  candidates.sort((a,b)=>b.clearance-a.clearance);
  const sites=[];
- for(const candidate of candidates){if(sites.every(site=>Math.hypot(site.x-candidate.x,site.z-candidate.z)>=120))sites.push(candidate);if(sites.length===3)break;}
- if(sites.length!==3)throw new Error('Could not find three road-clear architecture sites');
+ for(const candidate of candidates){if(sites.every(site=>Math.hypot(site.x-candidate.x,site.z-candidate.z)>=Math.max(72,laneWidth*10)))sites.push(candidate);if(sites.length===3)break;}
+ if(sites.length!==3)throw new Error('Could not find three road-clear architecture sites inside the destination footprint');
  return Object.freeze(sites.map((site,index)=>Object.freeze({...site,type:['bridge','tunnel','gantry'][index]})));
 }
 export function buildMapStructures({id,route,laneWidth=7,addBox,mat}){
