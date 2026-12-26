@@ -36,8 +36,8 @@ export function buildMapStructures({id,route,laneWidth=7,addBox,mat}){
    for(const along of [-6,0,6]){const [px,pz]=point(along);box(6,.32,.32,trim,px,10.05,pz,0,yaw,.12);}
   }else if(site.type==='tunnel'){
    // Portal frame and recessed dark throat suggest a deep tunnel through terrain.
-   box(2.1,9,9,stone,...point(-9),4.5,0);
-   box(2.1,9,9,stone,...point(9),4.5,0);
+   {const [px,pz]=point(-9);box(2.1,9,9,stone,px,4.5,pz);}
+   {const [px,pz]=point(9);box(2.1,9,9,stone,px,4.5,pz);}
    box(20,2.1,9,paint,x,8.9,z,0,yaw,0);
    box(16,6.2,.35,dark,x,4.2,z,0,yaw,0);
    for(let i=0;i<7;i++){const [px,pz]=point(-7+i*2.3);box(.22,6.2,.28,metal,px,4.2,pz,0,yaw,0);}
