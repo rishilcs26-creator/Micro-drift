@@ -1,5 +1,6 @@
 import {StuntScoringController} from './stuntScoring.js?v=stunt-score-1';
 import {stepVehicleVerticalPhysics} from './vehicle3dPhysics.js?v=vehicle-3d-collision-1';
+import {solveFourWheelContacts} from './wheelContactPhysics.js?v=wheel-contact-1';
 // Macro Drift vehicle powertrain + chassis model.
 // Units: metres, seconds, kilograms, newtons, radians, m/s, RPM.
 // Pure JavaScript: deterministic, renderer-independent, and safe to test in Node.
@@ -92,6 +93,18 @@ export class MacroDriftEngine {
       const vertical=stepVehicleVerticalPhysics(this,dt,{ramps:this.ramps,speed:this.speed,yaw:this.yaw});
       if(vertical.landed){this.landingImpact=vertical.landingImpact;this.lastImpact=Math.max(this.lastImpact,vertical.landingImpact*.65);this.bodyPitch=clamp(this.bodyPitch+Math.min(.18,vertical.landingImpact*.012),-.2,.2);for(const wheel of this.suspension)wheel.velocity=clamp(wheel.velocity+vertical.landingImpact*.12,-3.2,3.2);}
       if(vertical.launched)this.rampLaunches++;
+      const wheelContacts=solveFourWheelContacts(this,{ramps:this.ramps||[],wheelbase:this.config.wheelbase,trackWidth:.96,wheelRadius:this.config.wheelRadius});
+      let frontLoad=0,rearLoad=0,leftLoad=0,rightLoad=0;
+      for(let wi=0;wi<this.suspension.length;wi++){
+        const wheel=this.suspension[wi],contact=wheelContacts[wi];
+        wheel.contactHeight=contact.height;wheel.contactNormal=contact.normalY;
+        wheel.load=this.grounded?contact.load:.06;
+        wheel.travel=clamp(wheel.travel+clamp(contact.compression-wheel.travel,-.025,.025),this.config.suspensionTravel*.08,this.config.suspensionTravel*.92);
+        if(wheel.front)frontLoad+=wheel.load;else rearLoad+=wheel.load;
+        if(wheel.right)rightLoad+=wheel.load;else leftLoad+=wheel.load;
+      }
+      this.contactPitch=clamp((rearLoad-frontLoad)*.018,-.12,.12);
+      this.contactRoll=clamp((leftLoad-rightLoad)*.018,-.12,.12);
       this.stuntScore=this.stuntScoring.step(dt,{airborne:vertical.airborne,yaw:this.yaw,height:this.height,launched:vertical.launched,landed:vertical.landed,landingImpact:vertical.landingImpact});
     }
     return this.snapshot();
@@ -301,9 +314,9 @@ export class MacroDriftEngine {
       wheelRpm:this.wheelRpm,clutchSlip:this.clutchSlip,engineTemperature:this.engineTemperature,
       distance:this.distance,lastShift:this.lastShift,
       collisionCount:this.collisionCount,impactSpeed:this.impactSpeed,lastImpact:this.lastImpact,damage:this.damage,
-      bodyPitch:this.bodyPitch,bodyRoll:this.bodyRoll,
+      bodyPitch:this.bodyPitch+finite(this.contactPitch),bodyRoll:this.bodyRoll+finite(this.contactRoll),
       surface:this.surface,tireGrip:(this.config.surfaces[this.surface]??this.config.surfaces.rubber)*(this.drifting?this.config.driftGrip:this.config.maxLateralGrip),
-      suspension:this.suspension.map(w=>Object.freeze({travel:w.travel,velocity:w.velocity,load:w.load,front:w.front,right:w.right}))
+      suspension:this.suspension.map(w=>Object.freeze({travel:w.travel,velocity:w.velocity,load:w.load,front:w.front,right:w.right,contactHeight:w.contactHeight||0,contactNormal:w.contactNormal||1}))
     };
     for(const [key,value] of Object.entries(values))
       if(typeof value==="number"&&!Number.isFinite(value))throw new Error("Engine produced non-finite "+key);
