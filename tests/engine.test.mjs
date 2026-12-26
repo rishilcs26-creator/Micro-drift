@@ -1670,6 +1670,14 @@ test('map scenery is positioned in kilometre-scale world metres while props reta
  assert.match(main,/buildDestinationLandmarks\(\{id:activeMapId,scene,addBox:addSceneryBox,mat\}\)/);
 });
 
+test('scenery positions are scaled exactly once before road-clearance filtering',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/const addSceneryBox=\(parent,w,h,d,material,x,y,z,...rotation\)=>addBox\(parent,w,h,d,material,Number\.isFinite\(x\)\?x\*MAP_WORLD_SCALE:x,y,Number\.isFinite\(z\)\?z\*MAP_WORLD_SCALE:z/);
+ const addBox=main.slice(main.indexOf('function addBox('),main.indexOf('function flushBoxBatches'));
+ assert.doesNotMatch(addBox,/x\*=MAP_WORLD_SCALE|z\*=MAP_WORLD_SCALE/);
+ assert.match(addBox,/sceneryOverlapsDriveLine\(x,z,w,d\)/);
+});
+
 test('isolated map QA controller never applies throttle and service brake together',async()=>{
  const qa=await readFile(new URL('../src/worldDriveQa.js',import.meta.url),'utf8');
  assert.match(qa,/const throttle=speedError>0\?clamp\(speedError\*\.72,\.24,\.82\):0/);

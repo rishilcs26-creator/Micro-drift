@@ -8,8 +8,8 @@ import { gestureDriveInput, gestureSteerInput, joystickDriveInput, composeGestur
 import { shouldEmitSkidMarks } from './skidMarks.js?v=skid-trails-1';
 import { nearestRouteRecoveryPose } from './routeRecovery.js?v=nearest-route-recovery-1';
 import { ApexModSystem } from './apexModSystem.js?v=garage-mod-39';
-import { MAPS, MAP_WORLD_SCALE, buildTrackGeometry, buildOpenWorldGeometry, isOnTrack } from './maps.js?v=maps-7';
-import { buildDestinationLandmarks, getDestinationLandmarkSpec } from './mapLandmarkSystem.js?v=destination-structures-1';
+import { MAPS, MAP_WORLD_SCALE, buildTrackGeometry, buildOpenWorldGeometry, isOnTrack } from './maps.js?v=maps-8';
+import { buildDestinationLandmarks, getDestinationLandmarkSpec } from './mapLandmarkSystem.js?v=destination-structures-2';
 import { DynamicChaseCamera } from './dynamicChaseCamera.js?v=collision-camera-2';
 import { CockpitPOVCamera } from './cockpitPOVCamera.js?v=cockpit-1';
 import { AdaptiveCinematicCamera } from './adaptiveCinematicCamera.js?v=collision-camera-2';
@@ -202,8 +202,8 @@ function sceneryOverlapsDriveLine(x,z,w,d){
 }
 const boxMaterialCache=new Map();
 function addBox(parent,w,h,d,material,x,y,z,rx=0,ry=0,rz=0){
-  // Preserve prop-to-car scale while spacing the destination over kilometre-class terrain.
-  if(sceneryPlacement&&parent===scene){x*=MAP_WORLD_SCALE;z*=MAP_WORLD_SCALE;}
+  // Coordinates are already converted by addSceneryBox; never scale here.
+  // This keeps drive-line clearance checks in the same world-space coordinate system.
   // Landmark set dressing is automatically kept outside the drivable corridor.
   if(sceneryPlacement&&parent===scene&&sceneryOverlapsDriveLine(x,z,w,d))return;
   // Canonicalise identical static-box finishes so repeated props share one batch.
