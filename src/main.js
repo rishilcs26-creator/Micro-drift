@@ -715,6 +715,7 @@ function buildWorld() {
   const shoulderMaterial=texturedMaterial(map.paper,shoulderKind,.88,map.offroad==='metal'?.16:0,{bumpScale:.012});
   const roadPaths=openWorldLayout?openWorldLayout.ribbons.map(points=>({points,width:9.2,closed:false})):[{points:map.route,width:map.laneWidth,closed:true}];
   for(let i=0;i<roadPaths.length;i++){
+    const path=roadPaths[i];
     // Build 2.40: continuous edge guides and broken centre lines, batched per road.
     const markingPlan=createTrackMarkingPlan(path.points,path.width,path.closed);
     const addMarkingBatch=(name,items,color)=>{
@@ -732,7 +733,7 @@ function buildWorld() {
     addMarkingBatch('visual-road-centre-dashes-'+i,markingPlan.centre,0xe9b85b);
     addMarkingBatch('visual-road-edge-lines-'+i,markingPlan.edges,0xd9d9d1);
 
-    const path=roadPaths[i],shoulder=buildTrackRibbon(path.points,path.width+2.4,path.closed);
+    const shoulder=buildTrackRibbon(path.points,path.width+2.4,path.closed);
     const shoulderGeometry=new THREE.BufferGeometry();
     shoulderGeometry.setAttribute('position',new THREE.Float32BufferAttribute(shoulder.positions,3));
     shoulderGeometry.setAttribute('uv',new THREE.Float32BufferAttribute(shoulder.uvs,2));
