@@ -172,14 +172,14 @@ export function buildMapDistricts({id,route,laneWidth=7,architectureSites=[],add
    const [tx,tz]=point(0,-5);box(1.8,1.65,1.8,glassMat,tx,8.36,tz);box(2,.14,2,metalMat,tx,9.25,tz);
    for(const side of [-1,1]){const [px,pz]=point(side*3.4,-5);box(.16,2.6,.16,metalMat,px,7.52,pz);}
   }else if(site.id==='landmark'){
-   for(let fin=0;fin<5;fin++){const [fx,fz]=point(-4+fin*2,-9.18);box(.16,building.h*.82,.32,trimMat,fx,.63+building.h*.5,fz,0,yaw,0);}
-   const [cx,cz]=point(0,-5);box(building.w*.72,.24,building.d*.72,metalMat,cx,.92+building.h+.7,cz,0,yaw,0);
+   for(let fin=0;fin<5;fin++){const [fx,fz]=point(-4+fin*2,-9.18);box(.16,4.8,.32,trimMat,fx,3.05,fz,0,yaw,0);}
+   const [cx,cz]=point(0,-5);box(6,.24,5,metalMat,cx,5.9,cz,0,yaw,0);
   }else if(site.id==='service'){
    const [ux,uz]=point(0,-5);box(2.2,1.15,1.5,metalMat,ux,4.99,uz);box(2.5,.12,1.8,darkMat,ux,5.65,uz);
    for(const side of [-1,1]){const [dx,dz]=point(side*4.2,-.76);box(1.8,2.5,.28,darkMat,dx,1.88,dz,0,yaw,0);box(2,.16,.38,trimMat,dx,3.18,dz,0,yaw,0);}
   }else{
-   const [lx,lz]=point(0,-5);box(building.w*.42,.34,.7,glassMat,lx,.92+building.h+.78,lz,0,yaw,0);
-   const [bx,bz]=point(building.a,building.b+building.d/2+.9);box(.16,1.25,.16,metalMat,bx,2.7,bz,0,yaw,0);
+   const [lx,lz]=point(0,-5);box(3.2,.34,.7,glassMat,lx,5.7,lz,0,yaw,0);
+   const [bx,bz]=point(0,-9.4);box(.16,1.25,.16,metalMat,bx,2.7,bz,0,yaw,0);
   }
   // A distinct destination-colour wayfinding pylon identifies the five districts.
   const [sx,sz]=point(11,7);
