@@ -1586,7 +1586,7 @@ function bind(){
   const touchHeld={throttle:0,brake:false,handbrake:false,boostRequested:false,reverse:false};
   const heldPointerReleases=[];
   const gesturePointers=new Map();
-  let leftJoystick={throttle:0,brake:0,reverse:false,steer:0},rightDriftGesture={active:false,drift:0},driveStickPointer=null;
+  let leftJoystick={throttle:0,brake:0,reverse:false,steer:0},rightDriftGesture={active:false,drift:0},driveStickPointer=null,driveTouchId=null;
   const gearPositions=[-1,0,1,2,3,4,5];
   const syncGearMode=()=>{
     const button=$('gearModeBtn');
