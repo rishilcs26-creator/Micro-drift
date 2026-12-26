@@ -1725,6 +1725,21 @@ test('destination landmark kits include a second fine-detail construction pass f
  assert.match(source,/addDetail\(/);
 });
 
+
+test('all eleven destinations receive assembled, theme-specific roadside architecture',async()=>{
+ const source=await readFile(new URL('../src/mapLandmarkSystem.js',import.meta.url),'utf8');
+ for(const id of ['desk','pencil','domino','watch','painter','vinyl','carpenter','scholar','mechanic','breakfast','attic']){
+  assert.match(source,new RegExp(id+":\\{frame:"));
+ }
+ assert.match(source,/Architectural assembly pass/);
+ assert.match(source,/buildPavilion\(-46,-40,0\)/);
+ assert.match(source,/buildPavilion\(46,40,1\)/);
+ assert.match(source,/architecture\.form==='gable'/);
+ assert.match(source,/architecture\.form==='shed'/);
+ assert.match(source,/architecture\.form==='flat'/);
+ assert.match(source,/scenery only/);
+});
+
 test('all eleven racing routes receive continuous miter-joined road ribbons without changing driving geometry',async()=>{
  const {MAPS}=await import('../src/maps.js');
  const {buildTrackRibbon}=await import('../src/trackRibbon.js');

@@ -114,4 +114,73 @@ export function buildDestinationLandmarks({id,scene,addBox,mat}){
   for(let i=0;i<5;i++){const x=-48+i*24;edgeBand(x,-42,14,11,.16,p.darkWood);for(let j=0;j<6;j++)addDetail(x-5+j*2,4.4,-35.7,.28,.12,.12,paper);}
   for(let i=0;i<9;i++){const x=-48+i*12;for(let j=0;j<4;j++)addDetail(x-1.8+j*1.2,4.58,42,.22,.12,.22,metal);}
  }
+
+ // Architectural assembly pass: two destination-styled workshop pavilions
+ // turn scattered props into coherent miniature places. Roofs, fascia,
+ // posts, glazing, sill rails and repeated roof battens are scenery only.
+ const architecture={
+  desk:{frame:p.darkWood,roof:p.wood,trim:p.brass,wall:p.paper,accent:p.blue,form:'gable'},
+  pencil:{frame:p.red,roof:p.yellow,trim:p.blue,wall:p.cream,accent:p.red,form:'flat'},
+  domino:{frame:p.darkWood,roof:p.red,trim:p.cream,wall:p.paper,accent:p.blue,form:'gable'},
+  watch:{frame:p.steel,roof:p.darkWood,trim:p.brass,wall:p.glass,accent:p.yellow,form:'gable'},
+  painter:{frame:p.wood,roof:p.purple,trim:p.yellow,wall:p.cream,accent:p.red,form:'shed'},
+  vinyl:{frame:p.black,roof:p.purple,trim:p.brass,wall:p.glass,accent:p.orange,form:'flat'},
+  carpenter:{frame:p.darkWood,roof:p.wood,trim:p.brass,wall:p.paper,accent:p.green,form:'gable'},
+  scholar:{frame:p.darkWood,roof:p.green,trim:p.brass,wall:p.paper,accent:p.blue,form:'gable'},
+  mechanic:{frame:p.steel,roof:p.black,trim:p.yellow,wall:p.glass,accent:p.red,form:'flat'},
+  breakfast:{frame:p.wood,roof:p.red,trim:p.cream,wall:p.glass,accent:p.yellow,form:'shed'},
+  attic:{frame:p.darkWood,roof:p.paper,trim:p.orange,wall:p.cream,accent:p.blue,form:'gable'}
+ }[id]||{frame:p.darkWood,roof:p.wood,trim:p.brass,wall:p.paper,accent:p.blue,form:'gable'};
+ const buildPavilion=(cx,cz,variant=0)=>{
+  const w=variant?10.5:9.2,d=variant?8.2:7.2,h=6.6;
+  const x0=cx-w/2,z0=cz-d/2;
+  box(w,.32,d,p.darkWood,cx,.16,cz);
+  box(w-.45,.12,d-.45,architecture.wall,cx,.39,cz);
+  for(const sx of [-1,1])for(const sz of [-1,1]){
+   const px=cx+sx*(w/2-.32),pz=cz+sz*(d/2-.32);
+   box(.38,h,.38,architecture.frame,px,h/2+.42,pz);
+   box(.58,.2,.58,architecture.trim,px,.62,pz);
+   box(.52,.16,.52,architecture.trim,px,h+.34,pz);
+  }
+  // Continuous perimeter beams and a deep front fascia give the structure
+  // real joinery depth instead of a single roof-shaped box.
+  box(w,.38,.42,architecture.frame,cx,h+.02,cz-d/2+.22);
+  box(w,.34,.34,architecture.frame,cx,h+.02,cz+d/2-.22);
+  box(.38,.34,d-.4,architecture.frame,cx-w/2+.2,h+.02,cz);
+  box(.38,.34,d-.4,architecture.frame,cx+w/2-.2,h+.02,cz);
+  if(architecture.form==='gable'){
+   box(w*.58,.3,d+.45,architecture.roof,cx-w*.21,h+.42,cz,0,0,-.38);
+   box(w*.58,.3,d+.45,architecture.roof,cx+w*.21,h+.42,cz,0,0,.38);
+   box(.32,.48,d+.58,architecture.trim,cx,h+.93,cz);
+  }else if(architecture.form==='shed'){
+   box(w+.35,.38,d+.55,architecture.roof,cx,h+.58,cz,0,0,-.12);
+   box(w+.5,.18,.28,architecture.trim,cx,h+.82,cz-d/2);
+  }else{
+   box(w+.4,.48,d+.45,architecture.roof,cx,h+.48,cz);
+   box(w+.55,.18,.28,architecture.trim,cx,h+.78,cz-d/2);
+   box(w+.55,.18,.28,architecture.trim,cx,h+.78,cz+d/2);
+  }
+  // Open front, glazed side bays and repeated timber/metal mullions.
+  for(const side of [-1,1]){
+   const px=cx+side*(w/2-.22);
+   box(.14,2.55,d-1.1,architecture.wall,px,2.0,cz);
+   for(let j=0;j<4;j++)box(.18,2.9,.16,architecture.trim,px,2.0,cz-d*.34+j*d*.22);
+   box(.22,.18,d-.8,architecture.trim,px,3.45,cz);
+   box(.22,.18,d-.8,architecture.trim,px,.72,cz);
+  }
+  for(let j=0;j<6;j++){
+   const bx=cx-w*.42+j*w*.168;
+   box(.09,.12,d-.8,architecture.trim,bx,h+.15,cz);
+  }
+  box(w*.72,.62,.16,architecture.accent,cx,h-.65,cz-d/2-.03);
+  box(w*.54,.12,.2,architecture.trim,cx,h-.65,cz-d/2-.13);
+  for(let j=0;j<5;j++)box(.16,.12,.18,architecture.trim,cx-w*.2+j*w*.1,h-.65,cz-d/2-.16);
+  // Small corner gussets and base rails finish the structural silhouette.
+  for(const side of [-1,1]){
+   box(1.25,.18,.22,architecture.trim,cx+side*(w/2-.7),1.05,cz-d/2+.42,0,0,side*.22);
+   box(.22,.18,1.15,architecture.trim,cx+side*(w/2-.42),1.05,cz-d/2+.8,side*.2);
+  }
+ };
+ buildPavilion(-46,-40,0);
+ buildPavilion(46,40,1);
 }
