@@ -1209,7 +1209,7 @@ function updateHud(){
   const boostButton=$('boostBtn');if(boostButton){boostButton.textContent=state.boostActive?'BOOST ACTIVE':`BOOST ${Math.round(state.charge)}%`;boostButton.setAttribute('aria-label',state.boostActive?'Boost active':'Boost charge '+Math.round(state.charge)+' percent');boostButton.setAttribute('aria-pressed',String(state.boostRequested));boostButton.classList.toggle('ready',state.charge>=5);}
   const brakeLabel=$('brakeHint');if(brakeLabel)brakeLabel.textContent=state.reverse?'REVERSE · PULL DOWN TO DRIVE BACK':state.brake?'BRAKING':state.handbrake?'HANDBRAKE':'UP · ACCELERATE | DOWN · BRAKE / REVERSE';
   const debug=$('driveDebug');
-  if(debug) debug.textContent='ENGINE '+Math.round(state.rpm)+' RPM · GEAR '+state.gear+' · INPUT '+Math.round(state.throttle*100)+'% · SPEED '+(state.speed*3.6).toFixed(1)+' KM/H';
+  if(debug){const stick=state.driveStickInput;debug.textContent=stick?.active?'STICK '+stick.source+' · FWD '+Math.round(stick.throttle*100)+'% · REV '+(stick.reverse?'ON':'OFF')+' · STEER '+(stick.steer<-.08?'L ':stick.steer>.08?'R ':'— ')+Math.round(Math.abs(stick.steer)*100)+'%':'ENGINE '+Math.round(state.rpm)+' RPM · GEAR '+state.gear+' · INPUT '+Math.round(state.throttle*100)+'% · SPEED '+(state.speed*3.6).toFixed(1)+' KM/H';}
   const race=$('raceStats');if(race)race.textContent=activeGameMode==='openWorld'?MAPS[activeMapId].name.toUpperCase()+'  ·  OPEN WORLD  ·  '+formatTime(state.raceTime):MAPS[activeMapId].name.toUpperCase()+'  ·  LAP '+Math.min(state.lap,3)+'/3  ·  '+formatTime(state.raceTime);
   const stage=$('raceStageName');if(stage)stage.textContent=MAPS[activeMapId].name.toUpperCase();
   const lap=$('raceLap');if(lap)lap.textContent=activeGameMode==='openWorld'?'FREE DRIVE':Math.min(state.lap,3)+' / 3';
@@ -1608,11 +1608,13 @@ function bind(){
       const input=readDriveStick(clientX-centerX,clientY-centerY,{maxTravel});
       driveKnob.style.transform=`translate(calc(-50% + ${input.x}px), calc(-50% + ${input.y}px))`;
       leftJoystick={throttle:input.throttle,brake:input.brake,reverse:input.reverse,steer:input.steer};
+      state.driveStickInput={active:true,source:typeof driveStickPointer==='string'?'TOUCH':'POINTER',x:input.x,y:input.y,throttle:input.throttle,reverse:input.reverse,steer:input.steer};
       driveStick.classList.toggle('engaged-fwd',input.throttle>0&&!input.reverse);driveStick.classList.toggle('engaged-rev',input.reverse);driveStick.classList.toggle('engaged-steer',Math.abs(input.steer)>.08);syncInputs();updateHud();
     };
     let driveTouchId=null;
     const resetDriveStick=()=>{
       driveStickPointer=null;driveTouchId=null;driveStick.classList.remove('engaged');leftJoystick={throttle:0,brake:0,reverse:false,steer:0};
+      state.driveStickInput={active:false,source:'—',x:0,y:0,throttle:0,reverse:false,steer:0};
       driveKnob.style.transform='translate(-50%, -50%)';driveStick.classList.remove('engaged-fwd','engaged-rev','engaged-steer');syncInputs();updateHud();
     };
     const releaseDriveStick=e=>{
@@ -1621,25 +1623,29 @@ function bind(){
       if(driveTouchId!==null&&e&&e.changedTouches&&![...e.changedTouches].some(t=>t.identifier===driveTouchId))return;
       if(driveTouchId!==null)resetDriveStick();
     };
+    const pointInsideDriveStick=(x,y)=>{
+      const r=driveStick.getBoundingClientRect();
+      return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom;
+    };
     const beginDriveStick=(x,y,token)=>{
-      if(driveStickPointer!==null||!state.started||state.paused)return;
-      if(driveTouchId!==null||$('hud').classList.contains('hidden'))return false;
+      if(driveStickPointer!==null||driveTouchId!==null||!state.started||state.paused||$('hud').classList.contains('hidden'))return false;
       driveStickPointer=token;driveStick.classList.add('engaged');updateDriveStick(x,y);return true;
     };
     heldPointerReleases.push(()=>releaseDriveStick());
-    driveStick.addEventListener('pointerdown',e=>{
-      if(!beginDriveStick(e.clientX,e.clientY,e.pointerId))return;
+    // Capture at window level so another HUD layer cannot intercept the stick's hit area.
+    addEventListener('pointerdown',e=>{
+      if(!pointInsideDriveStick(e.clientX,e.clientY)||!beginDriveStick(e.clientX,e.clientY,e.pointerId))return;
       e.preventDefault();e.stopPropagation();try{driveStick.setPointerCapture(e.pointerId);}catch{}
-    },{passive:false});
+    },{capture:true,passive:false});
     addEventListener('pointermove',e=>{if(e.pointerId===driveStickPointer)updateDriveStick(e.clientX,e.clientY);},{passive:false});
-    driveStick.addEventListener('pointerup',releaseDriveStick);driveStick.addEventListener('pointercancel',releaseDriveStick);driveStick.addEventListener('lostpointercapture',releaseDriveStick);
     addEventListener('pointerup',releaseDriveStick);addEventListener('pointercancel',releaseDriveStick);
-    // iOS touch fallback: feed the same normalized axes if Pointer Events are dropped.
-    driveStick.addEventListener('touchstart',e=>{
+    driveStick.addEventListener('lostpointercapture',releaseDriveStick);
+    // iOS touch fallback also captures globally if an overlay covers the visual pad.
+    addEventListener('touchstart',e=>{
       if(driveStickPointer!==null||driveTouchId!==null)return;
-      const t=e.changedTouches[0];if(!t)return;
+      const t=[...e.changedTouches].find(item=>pointInsideDriveStick(item.clientX,item.clientY));if(!t)return;
       if(beginDriveStick(t.clientX,t.clientY,'touch:'+t.identifier)){driveTouchId=t.identifier;e.preventDefault();e.stopPropagation();}
-    },{passive:false});
+    },{capture:true,passive:false});
     addEventListener('touchmove',e=>{
       if(driveTouchId===null)return;const t=[...e.changedTouches].find(item=>item.identifier===driveTouchId);
       if(t){e.preventDefault();updateDriveStick(t.clientX,t.clientY);}

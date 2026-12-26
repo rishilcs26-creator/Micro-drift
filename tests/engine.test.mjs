@@ -1766,6 +1766,15 @@ test('grand map expansion doubles destination scale and widens all race and free
  }
 });
 
+test('drive joystick captures pointer and iOS touches above overlapping HUD layers',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/addEventListener\('pointerdown',[\s\S]{0,240}capture:true/);
+ assert.match(main,/addEventListener\('touchstart',[\s\S]{0,280}capture:true/);
+ assert.match(main,/pointInsideDriveStick\(e\.clientX,e\.clientY\)/);
+ assert.match(main,/pointInsideDriveStick\(item\.clientX,item\.clientY\)/);
+ assert.match(main,/state\.driveStickInput=\{active:true/);
+ assert.match(main,/STICK '\+stick\.source/);
+});
 test('2D drive stick maps all four directions, clamps travel and returns to neutral',()=>{
  const up=readDriveStick(0,-42),down=readDriveStick(0,42),left=readDriveStick(-42,0),right=readDriveStick(42,0),diag=readDriveStick(42,-42),center=readDriveStick(0,0);
  assert.ok(up.throttle>.9&&!up.reverse);assert.ok(down.reverse&&down.throttle>.9);
