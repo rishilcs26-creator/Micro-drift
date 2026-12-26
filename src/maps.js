@@ -72,7 +72,8 @@ export function buildOpenWorldGeometry(map){
  if(chosen.length!==4)throw new Error(map.name+' does not have four road-clear POI pockets');
  const districts=DISTRICT_TYPES.map((item,i)=>({...item,x:chosen[i].x,z:chosen[i].z}));
  const start={x:(spawnA[0]+spawnB[0])/2,z:(spawnA[1]+spawnB[1])/2,yaw:spawnYaw};
- return {roads,rails:[],colliders:{segments:[],circles:[]},start,stunt,districts};
+ const ribbons=plan.paths.map(path=>path.map(point=>[point[0]*scale,point[1]*scale]));
+ return {roads,rails:[],ribbons,colliders:{segments:[],circles:[]},start,stunt,districts};
 }
 
 export function buildTrackGeometry(map){
