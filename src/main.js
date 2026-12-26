@@ -16,6 +16,7 @@ import { StuntJumpController } from './stuntSystem.js?v=stunt-jump-1';
 import { createTrackSurfaceDetails } from './trackSurfaceSystem.js?v=surface-wear-1';
 import { buildTrackRibbon } from './trackRibbon.js?v=continuous-road-ribbon-1';
 import { buildBridgePlan } from './roadsideInfrastructure.js?v=roadside-bridges-1';
+import { buildReferenceProps } from './referencePropSystem.js?v=reference-props-1';
 
 const $ = id => document.getElementById(id);
 const playerPreferences=loadPlayerPreferences();
@@ -839,6 +840,8 @@ function buildWorld() {
   // support frames and signature props stay car-sized across kilometre routes.
   const landmarkSpec=getDestinationLandmarkSpec(activeMapId);
   buildDestinationLandmarks({id:activeMapId,scene,addBox:addSceneryBox,mat});
+  // Reference-led tabletop assemblies: all pieces pass the same route-clearance filter.
+  buildReferenceProps({id:activeMapId,addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addSceneryBox(scene,w,h,d,material,x,y,z,rx,ry,rz),mat});
   if(activeMapId==='desk'){
     addSceneryBox(scene,4,.62,5,book,-11,-.05,-8,0,-.12,0);
     addSceneryBox(scene,4.1,.12,5.1,edge,-11,.32,-8,0,-.12,0);
