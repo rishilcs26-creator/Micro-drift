@@ -46,7 +46,7 @@ function setDrivingSession(active,reason){state.started=Boolean(active);sessionR
 let runtimeFrameCount=0,runtimePhysicsStepCount=0,lastInputEvent='NONE',lastInputAt=0,lastFrameAt=0,lastPhysicsStepAt=0,lastRuntimeError=null;
 addEventListener('error',event=>{lastRuntimeError=String(event.message||event.error?.message||'window error');});
 addEventListener('unhandledrejection',event=>{lastRuntimeError=String(event.reason?.message||event.reason||'unhandled rejection');});
-window.__macroDriftRuntime={snapshot:()=>({started:state.started,paused:!!state.paused,sessionReason,sessionChangedAt,frames:runtimeFrameCount,physicsSteps:runtimePhysicsStepCount,lastFrameAt,lastPhysicsStepAt,lastRuntimeError,stick:{...state.driveStickInput},throttle:state.throttle,brake:state.brake,reverse:state.reverse,steer:state.steer,handbrake:state.handbrake,boostRequested:state.boostRequested,boostActive:state.boostActive,boostCharge:state.charge,speed:state.speed,speedKmh:state.speed*3.6,engine:{x:engine.x,z:engine.z},car:car?{x:car.position.x,z:car.position.z}:null,lastInputEvent,lastInputAt})};
+window.__macroDriftRuntime={snapshot:()=>({started:state.started,paused:!!state.paused,sessionReason,sessionChangedAt,frames:runtimeFrameCount,physicsSteps:runtimePhysicsStepCount,lastFrameAt,lastPhysicsStepAt,lastRuntimeError,stick:{...state.driveStickInput},inputSource:state.driveStickInput?.source||'—',inputActive:!!state.driveStickInput?.active,throttle:state.throttle,brake:state.brake,reverse:state.reverse,steer:state.steer,handbrake:state.handbrake,boostRequested:state.boostRequested,boostActive:state.boostActive,boostCharge:state.charge,speed:state.speed,speedKmh:state.speed*3.6,engine:{x:engine.x,z:engine.z},car:car?{x:car.position.x,z:car.position.z}:null,lastInputEvent,lastInputAt})};
 let scene, camera, renderer, car, garageDisplayRig=null, garageTurntable=null, wheels=[], windupKey, clock, latestSim=null, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode=playerPreferences.steeringMode, steeringPointer=null, steeringSensitivity=playerPreferences.steeringSensitivity;
 let selectedVehicleId=playerPreferences.vehicle;
 let stuntRamp=null,stuntRamps=[];
@@ -1480,7 +1480,7 @@ function startGame(){
   if(!renderer){$('error').textContent='3D ENGINE IS NOT READY — '+($('error').textContent||'Please reload the page.');$('error').classList.remove('hidden');return;}
   // Enter the race synchronously on the tap. Sensor permission is optional
   // and must never hold the player on the START ENGINE screen.
-  motionReady=false;tiltZero=null;setDrivingSession(true,'launch');
+  frameClearHeldControls?.();motionReady=false;tiltZero=null;setDrivingSession(true,'launch');
   startEngineAudio();
   $('menu').classList.add('hidden');$('garageStudio').classList.add('hidden');$('hud').classList.remove('hidden');syncGarageDisplay();
   resetCar();clock.getDelta();
@@ -1840,6 +1840,8 @@ function bind(){
     };
     addEventListener('touchend',releaseDriveTouch,{passive:true});addEventListener('touchcancel',releaseDriveTouch,{passive:true});
     addEventListener('blur',()=>{if(driveStickPointer!==null)resetDriveStick();});
+    document.addEventListener('visibilitychange',()=>{if(document.hidden&&driveStickPointer!==null)resetDriveStick();});
+    addEventListener('pagehide',()=>{if(driveStickPointer!==null)resetDriveStick();});
     heldPointerReleases.push(()=>{if(driveStickPointer!==null)resetDriveStick();});
   }
   const hold=(id,key,onVal,offVal)=>{

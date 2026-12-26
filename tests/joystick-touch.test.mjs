@@ -37,3 +37,7 @@ test('global touch and pointer capture route joystick input through the actual h
  assert.match(main,/window\.__macroDriftRuntime=\{snapshot:/);
  assert.match(main,/runtimePhysicsStepCount\+\+/);
 });
+
+test('launch clears stale held controls before opening a new driving session',async()=>{const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');const start=main.slice(main.indexOf('function startGame()'),main.indexOf('function togglePause()'));assert.ok(start.indexOf('frameClearHeldControls?.()')<start.indexOf("setDrivingSession(true,'launch')"));});
+test('iOS page hide and visibility changes release a held joystick safely',async()=>{const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(main,/document\.addEventListener\('visibilitychange',\(\)=>\{if\(document\.hidden&&driveStickPointer!==null\)resetDriveStick\(\);\}\)/);assert.match(main,/addEventListener\('pagehide',\(\)=>\{if\(driveStickPointer!==null\)resetDriveStick\(\);\}\)/);});
+test('runtime packet identifies the active joystick input source and state',async()=>{const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(main,/inputSource:state\.driveStickInput\?\.source\|\|'—'/);assert.match(main,/inputActive:!!state\.driveStickInput\?\.active/);});
