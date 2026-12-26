@@ -1,6 +1,7 @@
 import {StuntScoringController} from './stuntScoring.js?v=stunt-score-1';
 import {stepVehicleVerticalPhysics} from './vehicle3dPhysics.js?v=vehicle-3d-collision-1';
-import {solveFourWheelContacts} from './wheelContactPhysics.js?v=wheel-contact-1';\nimport {sampleTerrainHeight} from './terrainContact.js?v=terrain-contact-1';
+import {solveFourWheelContacts} from './wheelContactPhysics.js?v=wheel-contact-1';
+import {sampleTerrainHeight} from './terrainContact.js?v=terrain-contact-1';
 // Macro Drift vehicle powertrain + chassis model.
 // Units: metres, seconds, kilograms, newtons, radians, m/s, RPM.
 // Pure JavaScript: deterministic, renderer-independent, and safe to test in Node.
@@ -63,7 +64,8 @@ export class MacroDriftEngine {
 
   setInputs({throttle=0,brake=0,steer=0,handbrake=false,boost=false,reverse=false,surface='rubber',gearOverride=null,autoSequential=true,neutral=false,launchControl=false,clutchKick=false,tractionControl=true,ramps=[],terrainHeightAt=null}={}) {
     this.surface=typeof surface==='string'&&this.config.surfaces[surface]!==undefined?surface:'rubber';
-    this.ramps=Array.isArray(ramps)?ramps:[];\n    this.terrainHeightAt=typeof terrainHeightAt==='function'?terrainHeightAt:(x,z)=>sampleTerrainHeight(x,z,this.surface);
+    this.ramps=Array.isArray(ramps)?ramps:[];
+    this.terrainHeightAt=typeof terrainHeightAt==='function'?terrainHeightAt:(x,z)=>sampleTerrainHeight(x,z,this.surface);
     this.airborne=!this.grounded;
     this.throttle=clamp(finite(throttle),0,1);
     this.brake=clamp(finite(brake),0,1);
