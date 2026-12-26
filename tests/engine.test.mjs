@@ -1503,8 +1503,8 @@ test('camera directors reduce unwanted movement, roll, shake and automatic cuts'
 test('route projection keeps long current segments eligible by projected arc position',async()=>{
  const source=await readFile(new URL('../src/worldDriveQa.js',import.meta.url),'utf8');
  assert.match(source,/const projectedS=seg\.start\+seg\.length\*t/);
- assert.match(source,/const forwardWindow=Math\.max\(240,Math\.min\(600,seg\.length\+180\)\)/);
- assert.match(source,/headingError\*\.55/);
+ assert.match(source,/const forwardWindow=Math.max(65,Math.min(120,seg.length*.18+45))/);
+ assert.match(source,/headingError*.8/);
  assert.doesNotMatch(source,/const mid=seg\.start\+seg\.length\*\.5/);
  assert.match(source,/const lookahead=clamp\(4\.2\+Math\.abs\(engine\.speed\)\*\.2,4\.2,7\.2\)/);
  assert.match(source,/upcomingTurn\*1\.4/);
