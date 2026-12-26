@@ -35,3 +35,15 @@ test('main and settings expose the four independent camera controllers',async()=
  assert.match(main,/cameraControllers\[raceCameraMode\]\.update/);
  assert.doesNotMatch(main,/DynamicChaseCamera|CockpitPOVCamera|AdaptiveCinematicCamera|AdaptiveActionCamera/);
 });
+
+test('legacy camera directors, glance controls and cinematic letterbox are removed',async()=>{
+ const {readFileSync,existsSync}=await import('node:fs');
+ const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
+ const css=readFileSync(new URL('../style.css',import.meta.url),'utf8');
+ const index=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ const classic=readFileSync(new URL('../classic-race.html',import.meta.url),'utf8');
+ for(const file of ['adaptiveActionCamera.js','adaptiveCinematicCamera.js','cockpitPOVCamera.js','dynamicChaseCamera.js']) assert.equal(existsSync(new URL('../src/'+file,import.meta.url)),false,file+' must be deleted');
+ for(const obsolete of ['cameraOccluders','lookLeftBtn','lookBackBtn','lookRightBtn','cinematic-mode','DynamicChaseCamera','CockpitPOVCamera','AdaptiveCinematicCamera','AdaptiveActionCamera']) assert.equal(main.includes(obsolete),false,'main must not reference '+obsolete);
+ assert.equal(css.includes('camera-glance-controls'),false); assert.equal(css.includes('cinematic-mode'),false);
+ for(const html of [index,classic]) { for(const id of ['action','close','steady','fixed']) assert.ok(html.includes('data-race-camera="'+id+'"')); assert.ok(html.includes('camera-legacy-cleanup-2')); }
+});
