@@ -33,7 +33,7 @@ export function createDistrictPlan(route,laneWidth=7,architectureSites=[]){
 }
 export function buildMapDistricts({id,route,laneWidth=7,architectureSites=[],addBox,mat}){
  const [wall,roof,trim,shadow]=PALETTES[id]||PALETTES.desk,sites=createDistrictPlan(route,laneWidth,architectureSites);
- const wallMat=mat(wall,.82,.04),roofMat=mat(roof,.7,.12),trimMat=mat(trim,.42,.48),darkMat=mat(shadow,.94,.02),glassMat=mat(0x91aeb1,.24,.52);
+ const wallMat=mat(wall,.82,.04),roofMat=mat(roof,.7,.12),trimMat=mat(trim,.42,.48),metalMat=mat(0x62696c,.38,.72),darkMat=mat(shadow,.94,.02),glassMat=mat(0x91aeb1,.24,.52);
  const box=(w,h,d,m,x,y,z,rx=0,ry=0,rz=0)=>addBox(w,h,d,m,x,y,z,rx,ry,rz);
  for(let index=0;index<sites.length;index++){
   const site=sites[index],{x,z,yaw}=site,c=Math.cos(yaw),s=Math.sin(yaw);
