@@ -30,7 +30,7 @@ export function runWorldDriveQa({stepsPerMap=120000,dt=1/60}={}) {
   };
   // Start beyond the first rail junction; a pure-pursuit lookahead rounds corners
   // instead of driving the chassis centre into the square rail-end joints.
-  let progress=5.5;
+  let progress=5.5,lastOdometer=0;
   const first=pointAt(progress),ahead=pointAt(progress+1),yaw=Math.atan2(ahead[0]-first[0],ahead[1]-first[1]);
   const engine=new MacroDriftEngine();engine.reset({x:first[0],z:first[1],yaw});
   const geometry=buildTrackGeometry(map),bounds={colliders:geometry.colliders};
@@ -40,22 +40,24 @@ export function runWorldDriveQa({stepsPerMap=120000,dt=1/60}={}) {
    // Project against the full route, but resolve crossings using both arc-length
    // continuity and vehicle heading. Distance-only projection can jump onto a
    // nearby return lane; a small heading penalty keeps the forward branch stable.
+   const odometerDelta=Math.max(0,engine.distance-lastOdometer);lastOdometer=engine.distance;
+   const predictedProgress=Math.min(totalLength,progress+odometerDelta);
    let best={distance:Infinity,score:Infinity,s:progress};
    for(const seg of segments){
     const dx=seg.b[0]-seg.a[0],dz=seg.b[1]-seg.a[1],l2=dx*dx+dz*dz;
     const t=clamp(((engine.x-seg.a[0])*dx+(engine.z-seg.a[1])*dz)/Math.max(.001,l2),0,1);
     const projectedS=seg.start+seg.length*t;
-    let delta=projectedS-progress;
+    let delta=projectedS-predictedProgress;
     if(delta< -totalLength/2)delta+=totalLength;
     else if(delta>totalLength/2)delta-=totalLength;
-    const forwardWindow=Math.max(65,Math.min(120,seg.length*.18+45));
-    if(delta< -12||delta>forwardWindow)continue;
+    const forwardWindow=Math.max(22,Math.min(70,seg.length*.12+18));
+    if(delta< -18||delta>forwardWindow)continue;
     const px=seg.a[0]+dx*t,pz=seg.a[1]+dz*t,distance=Math.hypot(engine.x-px,engine.z-pz);
     const routeYaw=Math.atan2(dx,dz),headingError=Math.abs(wrap(engine.yaw-routeYaw));
-    const score=distance+Math.max(0,delta)*.06+Math.max(0,-delta)*.45+headingError*.8;
+    const score=distance+Math.abs(delta)*.035+headingError*.8;
     if(score<best.score)best={distance,score,s:projectedS};
    }
-   if(Number.isFinite(best.distance)&&best.distance<map.laneWidth+4)progress=Math.max(progress-1,Math.max(progress,best.s));
+   if(Number.isFinite(best.distance)&&best.distance<map.laneWidth+4)progress=Math.max(progress,Math.min(best.s,predictedProgress+12));
    const lookahead=clamp(4.2+Math.abs(engine.speed)*.2,4.2,7.2);
    const target=pointAt(progress+lookahead),dx=target[0]-engine.x,dz=target[1]-engine.z;
    const lateral=dx*(-Math.cos(engine.yaw))+dz*Math.sin(engine.yaw);
