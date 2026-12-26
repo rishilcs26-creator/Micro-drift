@@ -1937,18 +1937,19 @@ function frame(){
       if(state.throttle>.04){state.neutral=false;if(!state.reverse&&!state.autoSequential&&state.manualGear<=0){state.manualGear=1;state.autoSequential=true;}}
     }
     simBot.beforeStep(dt);
+    const raceInputLocked=activeGameMode==='race'&&(raceCountdown>0||raceGoTimer>0);
     const sim=engine.step(dt,{
-      throttle:state.brake?0:state.throttle,
-      brake:state.brake?1:0,
-      reverse:state.reverse,
-      neutral:state.neutral,
-      gearOverride:state.autoSequential?null:state.manualGear,
+      throttle:raceInputLocked?0:(state.brake?0:state.throttle),
+      brake:raceInputLocked?0:(state.brake?1:0),
+      reverse:raceInputLocked?false:state.reverse,
+      neutral:raceInputLocked?false:state.neutral,
+      gearOverride:raceInputLocked?null:(state.autoSequential?null:state.manualGear),
       autoSequential:state.autoSequential,
-      launchControl:state.launchControl,
-      clutchKick:state.clutchKick,
-      steer:state.steer*steeringSensitivity,
-      handbrake:state.handbrake,
-      boost:state.boostRequested,
+      launchControl:raceInputLocked?false:state.launchControl,
+      clutchKick:raceInputLocked?false:state.clutchKick,
+      steer:raceInputLocked?0:state.steer*steeringSensitivity,
+      handbrake:raceInputLocked?false:state.handbrake,
+      boost:raceInputLocked?false:state.boostRequested,
       surface:surfaceAt(engine.x,engine.z)
     },{...WORLD_PHYSICS_BOUNDS,colliders:TRACK_COLLIDERS});
 
