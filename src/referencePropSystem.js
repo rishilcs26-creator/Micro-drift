@@ -48,7 +48,69 @@ const ATTIC=[
  ...Array.from({length:3},(_,row)=>Array.from({length:4},(_,i)=>({w:4.4,h:1.8,d:4.1,c:[0xc93b32,0xe5c23a,0x3269bb,0x3c9860][(i+row)%4],x:13+i*3.7,z:26+row*4.2,y:.9+row*1.8}))).flat(),
  ...Array.from({length:12},(_,i)=>({w:.7,h:.22,d:.7,c:[0xd94a3b,0xf0ca4a,0x477dc5,0x4da66f][i%4],x:13+(i%4)*3.7,z:26+Math.floor(i/4)*4.2,y:1.92+Math.floor(i/4)*1.8}))
 ];
-const MAP_PROPS={breakfast:BREAKFAST,attic:ATTIC};
+
+const WATCH=[
+ // Precision watchmaker's bench: stacked brass movement plates and exposed gear train.
+ {w:18,h:.65,d:16,c:0x765936,x:-34,z:-34,y:.32},
+ {w:16,h:.22,d:14,c:0xb18a4e,x:-34,z:-34,y:.77},
+ {w:11,h:.16,d:11,c:0x30383a,x:-34,z:-34,y:.94},
+ ...Array.from({length:12},(_,i)=>({w:.42,h:.42,d:.42,c:0xd5ae42,x:-34+Math.cos(i*Math.PI/6)*6,z:-34+Math.sin(i*Math.PI/6)*6,y:1.25})),
+ {w:1.0,h:.16,d:7,c:0x62696c,x:-34,z:-34,y:1.4},
+ // Drawer cabinet with brass pulls and divided precision-tool drawers.
+ {w:20,h:9,d:7,c:0x5d402b,x:34,z:-38,y:4.5},
+ ...Array.from({length:4},(_,i)=>({w:19.5,h:.18,d:.18,c:0xb18a4e,x:34,z:-41.62,y:1.6+i*2.05})),
+ ...Array.from({length:8},(_,i)=>({w:.65,h:.42,d:.2,c:0xb18a4e,x:25+i*2.55,z:-41.72,y:1.05+(i%2)*2.05})),
+ // Tool rack: calipers, screwdrivers and slim steel files on a raised rail.
+ {w:30,h:.55,d:2.8,c:0x30383a,x:-28,z:38,y:8},
+ ...Array.from({length:9},(_,i)=>({w:.28,h:6.2,d:.3,c:i%3===0?0xb18a4e:0x62696c,x:-41+i*3.25,z:38,y:4.5})),
+ ...Array.from({length:6},(_,i)=>({w:1.6,h:.32,d:1.6,c:0x292a29,x:18+i*4.2,z:34,y:.16})),
+ {w:18,h:.3,d:12,c:0x9dbac0,x:35,z:28,y:.15}
+];
+const PAINTER=[
+ // Three timber easels with framed canvas panels, stretcher bars and painted studies.
+ ...Array.from({length:3},(_,i)=>{const x=-38+i*38;return [
+  {w:.65,h:13,d:.7,c:0x98704a,x,z:-36,y:6.5},
+  {w:.65,h:13,d:.7,c:0x98704a,x:x-8,z:-36,y:6.5},
+  {w:1,h:14,d:1,c:0x98704a,x:x+8,z:-36,y:7},
+  {w:19,h:12,d:.42,c:0xe4dac5,x,z:-36,y:9},
+  {w:18,h:11,d:.18,c:[0xb94635,0x416b91,0x526e4c][i],x,z:-36.28,y:9},
+  {w:17,h:.22,d:.25,c:0xd5ae42,x,z:-36.5,y:3.2}
+ ]}).flat(),
+ // Paint tube rack: flattened tubes with colour bands and metal caps.
+ {w:38,h:.5,d:5,c:0x5d402b,x:0,z:38,y:.25},
+ ...Array.from({length:9},(_,i)=>({w:3.2,h:1.2,d:4.2,c:[0xb94635,0x416b91,0xd5ae42,0x526e4c,0x6a4c83,0xe4dac5,0xd47b35,0x252729,0x9dbac0][i],x:-16+i*4,z:38,y:1.1})),
+ ...Array.from({length:9},(_,i)=>({w:.65,h:.7,d:4.4,c:0x62696c,x:-16+i*4,z:38,y:1.1})),
+ // Mixing palette, wells and brush handles on a separate studio island.
+ {w:24,h:.5,d:17,c:0x98704a,x:36,z:28,y:.25},
+ {w:18,h:.22,d:12,c:0xe4dac5,x:36,z:28,y:.62},
+ ...Array.from({length:7},(_,i)=>({w:2.2,h:.18,d:2.2,c:[0xb94635,0x416b91,0xd5ae42,0x526e4c,0x6a4c83,0xd47b35,0x252729][i],x:29+i*2.3,z:26+(i%2)*4,y:.78})),
+ ...Array.from({length:5},(_,i)=>({w:.28,h:8,d:.28,c:0x98704a,x:-42+i*3,z:17,y:4})),
+ ...Array.from({length:5},(_,i)=>({w:.45,h:1.2,d:.45,c:0xd5ae42,x:-42+i*3,z:17,y:8.4}))
+];
+const VINYL=[
+ // Oversized LP display: concentric platter layers, centre label and spindle.
+ {w:28,h:.55,d:28,c:0x252729,x:-34,z:-32,y:.28},
+ {w:26,h:.16,d:26,c:0x111315,x:-34,z:-32,y:.64},
+ {w:18,h:.035,d:18,c:0x62696c,x:-34,z:-32,y:.75},
+ {w:10,h:.08,d:10,c:0x252729,x:-34,z:-32,y:.82},
+ {w:6,h:.12,d:6,c:0xd47b35,x:-34,z:-32,y:.91},
+ {w:.55,h:.5,d:.55,c:0xb18a4e,x:-34,z:-32,y:1.2},
+ // Cassette shelf with individual cassette shells, windows and coloured hubs.
+ {w:38,h:9,d:5,c:0x5d402b,x:30,z:-40,y:4.5},
+ ...Array.from({length:8},(_,i)=>({w:3.9,h:6.6,d:.55,c:[0xb94635,0x416b91,0x6a4c83,0x526e4c,0xd47b35,0x252729,0xd5ae42,0x62696c][i],x:12+i*5,z:-42.8,y:4.5})),
+ ...Array.from({length:16},(_,i)=>({w:.55,h:.55,d:.18,c:0xe4dac5,x:12+(i%8)*5,z:-43.15,y:3.2+Math.floor(i/8)*2.4})),
+ // Hi-fi speaker stack with layered cones, grille slats and brass control strip.
+ {w:13,h:22,d:8,c:0x252729,x:42,z:30,y:11},
+ {w:9,h:9,d:.45,c:0x30383a,x:42,z:25.7,y:14},
+ {w:6,h:6,d:.55,c:0x111315,x:42,z:25.3,y:14},
+ {w:4,h:4,d:.65,c:0xb18a4e,x:42,z:24.9,y:14},
+ {w:7,h:6,d:.55,c:0x30383a,x:42,z:25.2,y:5.5},
+ {w:3.5,h:3.5,d:.65,c:0x111315,x:42,z:24.8,y:5.5},
+ ...Array.from({length:9},(_,i)=>({w:.22,h:18,d:.2,c:0x62696c,x:36+i*1.5,z:25.7,y:11})),
+ {w:12,h:.5,d:.4,c:0xb18a4e,x:42,z:25.2,y:1.4}
+];
+
+const MAP_PROPS={breakfast:BREAKFAST,attic:ATTIC,watch:WATCH,painter:PAINTER,vinyl:VINYL};
 export function buildReferenceProps({id,addBox,mat}){
  const pieces=MAP_PROPS[id]||[];
  for(const p of pieces)addBox(p.w,p.h,p.d,mat(p.c,id==='breakfast'?.68:.84,id==='attic'?.02:0),p.x,p.y,p.z,0,0,p.rz||0);
