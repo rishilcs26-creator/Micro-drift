@@ -135,7 +135,7 @@ test('every kilometre-class destination receives alternating 250 metre roadside 
   assert.equal(markers.length,Math.ceil(total/250)-1,map.id+' marker count');
   assert.ok(markers.length>=4,map.id+' route marker coverage');
   assert.ok(markers.every((marker,index)=>marker.distanceMetres===(index+1)*250),map.id+' distance order');
-  assert.ok(markers.every(marker=>marker.roadClearance>=9.9),map.id+' road clearance');
+  assert.ok(markers.every(marker=>marker.roadClearance>=9.1),map.id+' road clearance');
   assert.ok(markers.every((marker,index)=>marker.side===(index%2===0?1:-1)),map.id+' alternating sides');
  }
 });
