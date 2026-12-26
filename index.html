@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#171512">
 <title>MACRO DRIFT — Desk Rally</title>
-<link rel="stylesheet" href="./style.css?v=joystick-direct-engine-6">
+<link rel="stylesheet" href="./style.css?v=live-runtime-diagnostics-1">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head>
 <body>
@@ -84,6 +84,11 @@
       <div><b id="driveDiagnosticsTitle">DRIVE SYSTEM DIAGNOSTICS</b><small>Isolated test of forward drive, reverse, steering and drift input. Your live car is never touched.</small></div>
       <button type="button" id="runDriveDiagnosticsBtn" class="setting-reset">RUN TEST</button>
       <output id="driveDiagnosticsResult" aria-live="polite">NOT RUN · READY</output>
+    </section>
+    <section class="runtime-diagnostics" aria-labelledby="runtimeDiagnosticsTitle">
+      <div class="runtime-diagnostics-head"><div><b id="runtimeDiagnosticsTitle">LIVE GAMEPLAY DIAGNOSTICS</b><small>Capture the actual running session: input, physics loop, vehicle movement and JavaScript errors. This does not control or move the car.</small></div><span id="runtimeHealth" data-status="idle">WAITING</span></div>
+      <pre id="runtimeDiagnosticsReport" aria-live="polite">No live snapshot captured yet. Start a session, reproduce the issue, then refresh this report.</pre>
+      <div class="runtime-diagnostics-actions"><button type="button" id="refreshRuntimeDiagnosticsBtn" class="setting-reset">REFRESH SNAPSHOT</button><button type="button" id="copyRuntimeDiagnosticsBtn" class="setting-reset">COPY REPAIR PACKET</button><button type="button" id="exportRuntimeDiagnosticsBtn" class="setting-reset">EXPORT JSON</button></div>
     </section>
     <p class="settings-note">Changes apply immediately. Your selected car and tuning are kept when you move between tabs.</p>
   </section>
@@ -165,5 +170,5 @@
 <section id="finishPanel" class="pause-panel hidden"><p class="eyebrow">DESK CIRCUIT · STAGE 01</p><h2 id="finishTitle">STAGE COMPLETE</h2><p id="finishTime">TIME  00:00.00</p><button id="stageAgainBtn" class="primary">RACE AGAIN <span>↗</span></button></section>
 <div id="error" class="error hidden"></div>
 </main>
-<script type="module" src="./src/main.js?v=frame-input-scope-fix-6"></script>
+<script type="module" src="./src/main.js?v=live-runtime-diagnostics-1"></script>
 </body></html>
