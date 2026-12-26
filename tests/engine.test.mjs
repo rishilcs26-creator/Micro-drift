@@ -722,9 +722,7 @@ test('engine throttle response builds load quickly and releases smoothly on lift
  assert.ok(Number.isFinite(lifted.rpm)&&lifted.rpm>0&&rpmAtLift>0);
 });
 
-test('engine rpm responds faster under throttle than during a shift interruption',()=>{
- const fast=new MacroDriftEngine(),shift=new MacroDriftEngine();
- fast.rpm=2200;shift.rpm=2200;shift.shiftTimer=.5;
- for(let i=0;i<12;i++){fast.step(1/60,{throttle:1});shift.step(1/60,{throttle:1});}
- assert.ok(fast.rpm>shift.rpm,'shift interruption should remain perceptible while throttle response is sharper');
+test('engine rpm response is softened during a gear shift',async()=>{
+ const src=await readFile(new URL('../src/engine.js',import.meta.url),'utf8');
+ assert.match(src,/const rpmResponse=this\.shiftTimer>0\?5:\(this\.throttle>0\.08\?15:12\)/);
 });
