@@ -1722,3 +1722,23 @@ test('destination landmark kits include a second fine-detail construction pass f
  assert.match(source,/addFastenerRow/);assert.match(source,/edgeBand/);
  assert.match(source,/addDetail\(/);
 });
+
+test('all eleven racing routes receive continuous miter-joined road ribbons without changing driving geometry',async()=>{
+ const {MAPS}=await import('../src/maps.js');
+ const {buildTrackRibbon}=await import('../src/trackRibbon.js');
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/buildTrackRibbon\(map\.route,map\.laneWidth\)/);
+ assert.match(main,/continuous-racing-road-ribbon/);
+ assert.match(main,/if\(!openWorldLayout\)/);
+ for(const map of Object.values(MAPS)){
+  const ribbon=buildTrackRibbon(map.route,map.laneWidth),count=map.route.length;
+  assert.equal(ribbon.positions.length,count*6,map.name+' ribbon must have two vertices per route point');
+  assert.equal(ribbon.uvs.length,count*4);
+  assert.equal(ribbon.indices.length,count*6);
+  assert.ok(ribbon.indices.every(index=>Number.isInteger(index)&&index>=0&&index<count*2));
+  assert.ok([...ribbon.positions,...ribbon.uvs].every(Number.isFinite),map.name+' ribbon coordinates must remain finite');
+  assert.ok(ribbon.totalLength>1000,map.name+' ribbon must cover the full kilometre-class lap');
+  assert.ok(ribbon.maxMiterOffset<=map.laneWidth*1.1+1e-8,map.name+' corner joins must have bounded miters');
+  assert.ok(ribbon.maxMiterOffset>=map.laneWidth*.5);
+ }
+});
