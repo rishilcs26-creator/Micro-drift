@@ -27,3 +27,12 @@ test('runtime snapshot reports frame, physics, input and JavaScript errors', () 
   assert.ok(main.includes('lastRuntimeError'));
   assert.ok(main.includes('lastPhysicsStepAt'));
 });
+
+
+test('scene resource cleanup safely ignores non-disposable material values', () => {
+  assert.ok(main.includes('function disposeSceneResource(object)'));
+  assert.ok(main.includes("typeof object.geometry.dispose==='function'"));
+  assert.ok(main.includes("typeof material.dispose==='function'"));
+  assert.ok(main.includes('scene.traverse(disposeSceneResource)'));
+  assert.ok(main.includes('oldCar.traverse(disposeSceneResource)'));
+});
