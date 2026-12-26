@@ -1503,11 +1503,11 @@ test('camera directors reduce unwanted movement, roll, shake and automatic cuts'
 test('route projection follows odometer arc continuity through crossings',async()=>{
  const source=await readFile(new URL('../src/worldDriveQa.js',import.meta.url),'utf8');
  assert.match(source,/const projectedS=seg\.start\+seg\.length\*t/);
- assert.match(source,/const predictedProgress=Math.min(totalLength,progress+odometerDelta)/);
+ assert.match(source,/const predictedProgress=Math\.min\(totalLength,progress\+odometerDelta\)/);
  assert.match(source,/delta=projectedS-predictedProgress/);
- assert.match(source,/const forwardWindow=Math.max(22,Math.min(70,seg.length*.12+18))/);
- assert.match(source,/Math.abs(delta)*.035/);
- assert.match(source,/headingError*.8/);
+ assert.match(source,/const forwardWindow=Math\.max\(22,Math\.min\(70,seg\.length\*\.12\+18\)\)/);
+ assert.match(source,/Math\.abs\(delta\)\*\.035/);
+ assert.match(source,/distanceToRoute\(engine\.x,engine\.z,route\)<map\.laneWidth\*\.5/);
  assert.doesNotMatch(source,/const mid=seg\.start\+seg\.length\*\.5/);
  assert.match(source,/const lookahead=clamp\(4\.2\+Math\.abs\(engine\.speed\)\*\.2,4\.2,7\.2\)/);
  assert.match(source,/upcomingTurn\*1\.4/);
