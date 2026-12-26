@@ -36,8 +36,9 @@ export function createSimBot(a={}){
   const unnamed=[...document.querySelectorAll('button')].filter(el=>!el.disabled&&!el.getAttribute('aria-label')&&!el.textContent.trim()).length;
   this.setCheck('feature_domMatrix',!missing.length&&!missingCameras.length&&mapCards>=11&&duplicates.length===0&&unnamed===0,{code:'FEATURE_MATRIX',severity:'CRITICAL',file:'index.html',title:'Game feature/interface matrix incomplete',expected:'Core gameplay, garage, modification, pause, driving, HUD, 11 map cards and four camera modes present with unique IDs and labelled buttons',actual:'missing='+missing.join(',')+' cameras='+missingCameras.join(',')+' mapCards='+mapCards+' duplicateIds='+duplicates.join(',')+' unnamedButtons='+unnamed,fixHint:'Restore missing feature entry points, unique IDs, accessible button names and map selection cards.'});
  },
- runWorldDriveAudit(){
-  const report=runWorldDriveQa({stepsPerMap:9000});
+ runWorldDriveAudit({stepsPerMap=480000}={}){
+  // Match the full-lap regression budget; short smoke runs must be requested explicitly.
+  const report=runWorldDriveQa({stepsPerMap});
   const stress=runVehicleStressQa({frames:300});
   const recovery=runRecoveryQa();
   const surfaces=runSurfaceGripQa();

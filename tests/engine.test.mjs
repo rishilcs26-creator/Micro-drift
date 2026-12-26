@@ -972,6 +972,12 @@ test('engine module uses valid line breaks and autonomous QA runs vehicle stress
  assert.ok(report.scenarios.find(s=>s.name==='handbrake_drift').driftFrames>0);
 });
 
+test('in-game world-drive audit uses the same full-lap budget as the route regression suite',async()=>{
+ const source=await readFile(new URL('../src/simBot.js',import.meta.url),'utf8');
+ assert.match(source,/runWorldDriveAudit\(\{stepsPerMap=480000\}=\{\}\)/);
+ assert.match(source,/runWorldDriveQa\(\{stepsPerMap\}\)/);
+ assert.doesNotMatch(source,/runWorldDriveQa\(\{stepsPerMap:9000\}\)/);
+});
 test('SimBot has a full game brief, feature matrix and isolated world-driving route tests',async()=>{
  const source=await readFile(new URL('../src/simBot.js',import.meta.url),'utf8');
  assert.match(source,/const GAME_BRIEF=/);
