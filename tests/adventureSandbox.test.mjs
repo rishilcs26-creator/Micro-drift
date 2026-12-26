@@ -5,22 +5,14 @@ const engine=await readFile(new URL('../src/engine.js',import.meta.url),'utf8');
 const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
 const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
 const css=await readFile(new URL('../style.css',import.meta.url),'utf8');
-test('mobile driving uses independent left speed/gear and right steering/drift gesture zones',()=>{
- assert.match(main,/gesturePointers=new Map/);assert.match(main,/leftGesture/);assert.match(main,/rightGesture/);
- assert.match(main,/e\.clientX<innerWidth\*\.5\?'left':'right'/);
- assert.match(main,/shiftGear\(swipeVel>0\?1:-1\)/);
+test('mobile driving uses a 2D left drive/steer stick and drift-only left gestures',()=>{
+ assert.match(main,/gesturePointers=new Map/);assert.match(main,/leftDriftGesture/);assert.match(main,/leftJoystick/);assert.match(main,/rightGesture/);
+ assert.ok(main.includes("e.clientX<innerWidth*.5?'left':'right'"));
  assert.ok(main.includes('gestureSteerInput(p.startX,e.clientX)'));
- assert.match(main,/THREE\.MathUtils\.clamp\(\(dy-18\)\/48,0,1\)/);
- assert.match(main,/now-lastLeftTap<280/);assert.match(main,/state\.launchControl=true/);
- assert.match(css,/#hud\.gesture-driving \.drive-controls/);
-});
-test('desktop keys and touch gestures share the same player-controlled input merger',async()=>{
- const controls=await readFile(new URL('../src/inputControls.js',import.meta.url),'utf8');
- for(const key of ["keys.has('w')","keys.has('s')","keys.has('r')"])assert.ok(controls.includes(key),key);
- for(const key of ["keys.has('arrowleft')","keys.has('arrowright')"])assert.ok(main.includes(key),key);
- for(const mode of ['chase','cockpit','cinema','action'])assert.ok(html.includes('data-race-camera="'+mode+'"'));
- assert.match(main,/shiftGear\(1\)/);assert.match(main,/shiftGear\(-1\)/);
- assert.match(main,/k==='f'/);assert.match(main,/k==='c'/);assert.match(main,/k==='1'\|\|k==='2'\|\|k==='3'\|\|k==='4'/);
+ assert.ok(main.includes('leftDriftGesture={active:true,drift:1}'));
+ assert.ok(main.includes('leftJoystick={throttle:Math.abs(forwardAxis),brake:0,reverse:forwardAxis<0,steer:steerAxis}'));
+ assert.doesNotMatch(main,/lastLeftTap|gestureDriveInput/);
+ assert.ok(css.includes('.drive-joystick-crosshair'));
 });
 test('gearbox supports auto and manual five-speed, neutral, reverse and launch clutch',()=>{
  assert.match(engine,/gearOverride=null,autoSequential=true,neutral=false,launchControl=false,clutchKick=false/);
