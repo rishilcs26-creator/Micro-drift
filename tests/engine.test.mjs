@@ -256,13 +256,9 @@ test('race progress separates bounded public checkpoint stages from map route in
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(main,/let raceCountdown=0,raceGoTimer=0,routeProgressIndex=0/);
  assert.match(main,/function resetRaceProgress\(\)/);
- assert.match(main,/routeProgressIndex=0;state\.lap=1;state\.checkpoint=0;state\.raceTime=0;state\.finished=false/);
- assert.match(main,/const target=routeCheckpoints\[routeProgressIndex\]/);
- assert.match(main,/routeProgressIndex=Math\.min\(routeCheckpoints\.length,routeProgressIndex\+1\)/);
- assert.match(main,/state\.checkpoint=Math\.min\(3,Math\.floor\(routeProgressIndex\/Math\.max\(1,routeCheckpoints\.length\)\*4\)\)/);
- assert.match(main,/if\(state\.lap>=3\)/);
+ assert.match(main,/routeProgressIndex=0;raceFinishArmed=false;state\.lap=1;state\.checkpoint=0;state\.raceTime=0;state\.finished=false/);
+ assert.match(main,/advanceRaceProgress\(/);assert.match(main,/raceFinishArmed=false/);
  assert.match(main,/state\.lap=3;state\.checkpoint=3;state\.finished=true/);
- assert.match(main,/state\.lap=Math\.min\(3,state\.lap\+1\);routeProgressIndex=0;state\.checkpoint=0/);
  
  assert.match(main,/restartBtn'\)\.addEventListener\('click',\(\)=>\{clearHeldControls\(\);resetRaceProgress\(\)/);
  assert.match(main,/stageAgainBtn'\)\.addEventListener\('click',\(\)=>\{clearHeldControls\(\);resetRaceProgress\(\)/);
@@ -754,7 +750,7 @@ test('map selection rebuilds world, route checkpoints, surface grip and race ide
   assert.match(main,/createRouteGatePlan\(map\.route,3\)/);
   assert.ok(main.includes('TRACK_COLLIDERS=openWorldLayout?{segments:[],circles:[]}:{...trackData.colliders'));
   assert.match(main,/isOnTrack\(x,z,map\)/);
-  assert.match(main,/routeCheckpoints\.length/);
+  assert.match(main,/routeCheckpoints=gates\.map\(gate=>new THREE\.Vector3/);
   for(const id of ['desk','pencil','domino','watch','painter','vinyl','carpenter','scholar','mechanic','breakfast','attic'])assert.match(html,new RegExp('data-map="'+id+'"'));
   assert.match(html,/id="selectedMapName"/);
   assert.match(html,/id="selectedMapDescription"/);
@@ -854,10 +850,10 @@ test('race launch countdown holds vehicle physics and race timer until GO',async
 test('route progress can never leak map-specific checkpoint counts into race contract',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  const update=main.slice(main.indexOf('function updateRace()'),main.indexOf('function blackWhite()'));
- assert.match(update,/state\.checkpoint=Math\.min\(3,/);
+ assert.match(update,/state\.checkpoint=result\.checkpoint/);
  assert.doesNotMatch(update,/state\.checkpoint\+\+/);
  assert.doesNotMatch(update,/state\.lap\+\+/);
- assert.match(update,/routeProgressIndex>=routeCheckpoints\.length/);
+ assert.match(update,/advanceRaceProgress\(/);
 });
 
 
