@@ -489,3 +489,7 @@ body.cinematic-mode::before,body.cinematic-mode::after{content:'';position:fixed
 #hud.gesture-driving #leftDriveStick{left:max(16px,calc(env(safe-area-inset-left) + 16px))!important;right:auto!important;top:auto!important;bottom:max(18px,calc(env(safe-area-inset-bottom) + 18px))!important;z-index:40!important;touch-action:none!important;pointer-events:auto!important}
 #hud.gesture-driving #leftDriveStick.engaged{filter:brightness(1.18)}
 #hud.gesture-driving #leftDriveStick.engaged-steer .drive-joystick-knob{box-shadow:0 0 20px rgba(56,217,255,.75)}
+
+/* iOS joystick delivery/cache repair. */
+#hud.gesture-driving #leftDriveStick{position:fixed!important;left:max(18px,env(safe-area-inset-left))!important;right:auto!important;top:auto!important;bottom:max(18px,env(safe-area-inset-bottom))!important;width:132px!important;height:132px!important;z-index:999!important;pointer-events:auto!important;touch-action:none!important;-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
+#hud.gesture-driving #leftDriveStick *{pointer-events:none!important;touch-action:none!important}

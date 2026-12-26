@@ -4,7 +4,7 @@ import { MacroDriftEngine } from './engine.js?v=garage-collision-35';
 import { DrivingAudioEngine } from './macroDriftDrivingSystem.js?v=driving-audio-1';
 import { createRivalPilot } from './rivalAI.js?v=rival-2';
 import { createSimBot } from './simBot.js?v=simbot-23';
-import { composeGestureControls, readDriveStick } from './inputControls.js?v=joystick-bottom-left-responsive-2';
+import { composeGestureControls, readDriveStick } from './inputControls.js?v=joystick-ios-touch-cachefix-3';
 import { shouldEmitSkidMarks } from './skidMarks.js?v=skid-trails-1';
 import { nearestRouteRecoveryPose } from './routeRecovery.js?v=nearest-route-recovery-1';
 import { ApexModSystem } from './apexModSystem.js?v=garage-mod-39';
@@ -1610,15 +1610,41 @@ function bind(){
       leftJoystick={throttle:input.throttle,brake:input.brake,reverse:input.reverse,steer:input.steer};
       driveStick.classList.toggle('engaged-fwd',input.throttle>0&&!input.reverse);driveStick.classList.toggle('engaged-rev',input.reverse);driveStick.classList.toggle('engaged-steer',Math.abs(input.steer)>.08);syncInputs();updateHud();
     };
-    const releaseDriveStick=e=>{
-      if(driveStickPointer===null||(e&&e.pointerId!==driveStickPointer))return;driveStickPointer=null;driveStick.classList.remove('engaged');leftJoystick={throttle:0,brake:0,reverse:false,steer:0};
+    let driveTouchId=null;
+    const resetDriveStick=()=>{
+      driveStickPointer=null;driveTouchId=null;driveStick.classList.remove('engaged');leftJoystick={throttle:0,brake:0,reverse:false,steer:0};
       driveKnob.style.transform='translate(-50%, -50%)';driveStick.classList.remove('engaged-fwd','engaged-rev','engaged-steer');syncInputs();updateHud();
     };
-    heldPointerReleases.push(()=>releaseDriveStick());
-    driveStick.addEventListener('pointerdown',e=>{if(driveStickPointer!==null||!state.started||state.paused)return;e.preventDefault();e.stopPropagation();driveStickPointer=e.pointerId;driveStick.classList.add('engaged');try{driveStick.setPointerCapture(e.pointerId);}catch{}updateDriveStick(e.clientX,e.clientY);});
+    const releaseDriveStick=e=>{
+      if(driveStickPointer!==null&&(e&&e.pointerId!==undefined&&e.pointerId!==driveStickPointer))return;
+      if(driveStickPointer!==null){resetDriveStick();return;}
+      if(driveTouchId!==null&&e&&e.changedTouches&&![...e.changedTouches].some(t=>t.identifier===driveTouchId))return;
+      if(driveTouchId!==null)resetDriveStick();
+    };
+    const beginDriveStick=(x,y,token)=>{
+      if(driveStickPointer!==null||driveTouchId!==null||!state.started||state.paused||$('hud').classList.contains('hidden'))return false;
+      driveStickPointer=token;driveStick.classList.add('engaged');updateDriveStick(x,y);return true;
+    };
+    heldPointerReleases.push(()=>{if(driveStickPointer!==null||driveTouchId!==null)resetDriveStick();});
+    driveStick.addEventListener('pointerdown',e=>{
+      if(!beginDriveStick(e.clientX,e.clientY,e.pointerId))return;
+      e.preventDefault();e.stopPropagation();try{driveStick.setPointerCapture(e.pointerId);}catch{}
+    },{passive:false});
     addEventListener('pointermove',e=>{if(e.pointerId===driveStickPointer)updateDriveStick(e.clientX,e.clientY);},{passive:false});
     driveStick.addEventListener('pointerup',releaseDriveStick);driveStick.addEventListener('pointercancel',releaseDriveStick);driveStick.addEventListener('lostpointercapture',releaseDriveStick);
-    addEventListener('pointerup',releaseDriveStick);addEventListener('pointercancel',releaseDriveStick);addEventListener('blur',()=>releaseDriveStick());
+    addEventListener('pointerup',releaseDriveStick);addEventListener('pointercancel',releaseDriveStick);
+    // iOS touch fallback: feed the same normalized axes if Pointer Events are dropped.
+    driveStick.addEventListener('touchstart',e=>{
+      if(driveStickPointer!==null||driveTouchId!==null)return;
+      const t=e.changedTouches[0];if(!t)return;
+      if(beginDriveStick(t.clientX,t.clientY,'touch:'+t.identifier)){driveTouchId=t.identifier;e.preventDefault();e.stopPropagation();}
+    },{passive:false});
+    addEventListener('touchmove',e=>{
+      if(driveTouchId===null)return;const t=[...e.changedTouches].find(item=>item.identifier===driveTouchId);
+      if(t){e.preventDefault();updateDriveStick(t.clientX,t.clientY);}
+    },{passive:false});
+    addEventListener('touchend',releaseDriveStick,{passive:true});addEventListener('touchcancel',releaseDriveStick,{passive:true});
+    addEventListener('blur',()=>{if(driveStickPointer!==null||driveTouchId!==null)resetDriveStick();});
   }
   const hold=(id,key,onVal,offVal)=>{
     const el=$(id);if(!el)return;let activePointer=null;

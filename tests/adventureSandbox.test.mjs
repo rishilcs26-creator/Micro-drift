@@ -1,3 +1,16 @@
+test('joystick assets use a fresh cache key and iOS touch fallback is wired',async()=>{
+ const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+ const classic=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(html,/style\\.css\\?v=joystick-ios-touch-cachefix-3/);
+ assert.match(html,/src\\/main\\.js\\?v=joystick-ios-touch-cachefix-3/);
+ assert.match(classic,/style\\.css\\?v=joystick-ios-touch-cachefix-3/);
+ assert.match(classic,/src\\/main\\.js\\?v=joystick-ios-touch-cachefix-3/);
+ assert.match(main,/addEventListener\\('touchstart'/);
+ assert.match(main,/addEventListener\\('touchmove'/);
+ assert.match(main,/addEventListener\\('touchend'/);
+ assert.match(main,/inputControls\\.js\\?v=joystick-ios-touch-cachefix-3/);
+});
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
