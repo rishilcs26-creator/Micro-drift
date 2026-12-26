@@ -1,0 +1,38 @@
+// Three-dimensional ground/ramp contact and ballistic vehicle motion.
+export function stepVehicleVerticalPhysics(state,dt,{ramps=[],speed=0,yaw=0,gravity=9.81}={}){
+ const step=Math.max(0,Math.min(.05,Number.isFinite(dt)?dt:0));
+ const wasGrounded=state.grounded!==false,oldHeight=Math.max(0,state.height||0);
+ let rampContact=null;
+ for(const ramp of ramps){
+  if(!ramp||![ramp.x,ramp.z,ramp.yaw,ramp.width,ramp.length,ramp.height].every(Number.isFinite))continue;
+  const dx=state.x-ramp.x,dz=state.z-ramp.z;
+  const forward=dx*Math.sin(ramp.yaw)+dz*Math.cos(ramp.yaw);
+  const lateral=dx*Math.cos(ramp.yaw)-dz*Math.sin(ramp.yaw);
+  const heading=Math.abs(Math.atan2(Math.sin(yaw-ramp.yaw),Math.cos(yaw-ramp.yaw)));
+  const along=forward+ramp.length*.5;
+  const progress=along/ramp.length;
+  if(Math.abs(lateral)>ramp.width*.5-.35||progress<0||progress>1||heading>.68)continue;
+  const surface=ramp.height*Math.max(0,Math.min(1,progress));
+  if(state.height<=surface+.16&&state.verticalVelocity<=.5&&speed>=(ramp.minSpeed||3)){
+   rampContact={ramp,progress,surface};break;
+  }
+ }
+ let launched=false,landed=false,landingImpact=0;
+ if(state.grounded!==false&&rampContact&&rampContact.progress>=.76&&speed>=(rampContact.ramp.minSpeed||3)&&!state.rampCooldown){
+  const slope=Math.atan2(rampContact.ramp.height,rampContact.ramp.length);
+  state.verticalVelocity=Math.max(3.1,speed*Math.sin(slope)+2.25);
+  state.height=Math.max(state.height||0,rampContact.surface);
+  state.grounded=false;state.rampCooldown=.8;launched=true;
+ }else{
+  state.rampCooldown=Math.max(0,(state.rampCooldown||0)-step);
+  if(state.grounded!==false&&rampContact){state.height=rampContact.surface;state.verticalVelocity=0;}
+  else if(state.grounded===false){
+   state.verticalVelocity=Math.max(-28,(state.verticalVelocity||0)-gravity*step);
+   state.height=Math.max(0,(state.height||0)+state.verticalVelocity*step);
+   if(state.height===0&&state.verticalVelocity<=0){landingImpact=Math.abs(state.verticalVelocity);state.verticalVelocity=0;state.grounded=true;landed=true;}
+  }
+ }
+ if(state.grounded!==false&&!rampContact)state.height=0;
+ state.airborne=state.grounded===false;
+ return {height:state.height,verticalVelocity:state.verticalVelocity,grounded:state.grounded,airborne:state.airborne,launched,landed,landingImpact,rampContact:!!rampContact,wasGrounded};
+}

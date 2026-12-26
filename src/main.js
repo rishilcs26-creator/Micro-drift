@@ -20,7 +20,6 @@ import { buildTerrainEdges } from './mapTerrainSystem.js?v=map-underframe-1';
 import { createOpenWorldTerrainPlan, openWorldSurfaceAt } from './openWorldTerrain.js?v=open-world-terrain-1';
 import { ActionCameraController, CloseCameraController, SteadyCameraController, FixedCameraController, CAMERA_IDS, CAMERA_DESCRIPTIONS, blendCameraPoses } from './viewCameras.js?v=camera-legacy-cleanup-2';
 import { loadPlayerPreferences, savePlayerPreferences } from './playerPreferences.js?v=player-prefs-1';
-import { StuntJumpController } from './stuntSystem.js?v=stunt-multiple-pads-1';
 import { createOpenWorldStuntPlan } from './openWorldStunts.js?v=open-world-stunts-1';
 import { createTrackSurfaceDetails } from './trackSurfaceSystem.js?v=surface-wear-1';
 import { buildTrackRibbon } from './trackRibbon.js?v=continuous-road-ribbon-1';
@@ -47,7 +46,7 @@ window.__macroDriftRuntime={snapshot:()=>({started:state.started,paused:!!state.
 let scene, camera, renderer, car, garageDisplayRig=null, garageTurntable=null, wheels=[], windupKey, clock, latestSim=null, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode=playerPreferences.steeringMode, steeringPointer=null, steeringSensitivity=playerPreferences.steeringSensitivity;
 let selectedVehicleId=playerPreferences.vehicle;
 let stuntRamp=null,stuntRamps=[];
-const stuntJumpController=new StuntJumpController();
+
 let activeMapId=playerPreferences.map;
 let openWorldTerrainPlan=null;
 let raceCameraMode=CAMERA_IDS.includes(playerPreferences.camera)?playerPreferences.camera:'action';
@@ -1208,7 +1207,7 @@ function placeCarAt(x,z,yaw){
   state.boostRequested=false;state.boostActive=false;updateHud();
 }
 function resetCar(){
-  cameraTransition=null;lastRaceCameraPose=null;stuntJumpController.reset();placeCarAt(START_POS.x,START_POS.z,startYaw);Object.values(cameraControllers).forEach(controller=>controller.reset());lastImpactCount=engine.snapshot().collisionCount;impactShake=0;impactFlash=0;$('hud')?.style.setProperty('--impact-flash','0');}
+  cameraTransition=null;lastRaceCameraPose=null;placeCarAt(START_POS.x,START_POS.z,startYaw);Object.values(cameraControllers).forEach(controller=>controller.reset());lastImpactCount=engine.snapshot().collisionCount;impactShake=0;impactFlash=0;$('hud')?.style.setProperty('--impact-flash','0');}
 function recoverCar(){
   if(activeGameMode==='openWorld'){resetCar();return;}
   // Race recovery returns to the last cleared sector, set back from its gate.
@@ -1974,9 +1973,8 @@ function frame(){
     }
     simBot.beforeStep(dt);
     const raceInputLocked=activeGameMode==='race'&&(raceCountdown>0||raceGoTimer>0);
-    const stunt=stuntJumpController.step(dt,{x:engine.x,z:engine.z,speed:Math.abs(engine.speed),yaw:engine.yaw,ramp:stuntRamp,ramps:activeGameMode==='openWorld'?stuntRamps:null});
     const sim=engine.step(dt,{
-      airborne:stunt.airborne,
+      ramps:activeGameMode==='openWorld'?stuntRamps:(stuntRamp?[stuntRamp]:[]),
       throttle:raceInputLocked?0:(state.brake?0:state.throttle),
       brake:raceInputLocked?0:(state.brake?1:0),
       reverse:raceInputLocked?false:state.reverse,
@@ -2034,9 +2032,9 @@ function frame(){
     impactShake*=Math.exp(-10*dt);
     impactFlash*=Math.exp(-12*dt);
     $('hud').style.setProperty('--impact-flash',impactFlash.toFixed(3));
-    if(stunt.landed){impactShake=Math.max(impactShake,.18+Math.min(.28,Math.abs(stunt.verticalVelocity)*.018));cameraControllers[raceCameraMode]?.triggerImpact(.22);}
-    car.position.set(sim.x,.08+stunt.height,sim.z);
-    car.rotation.set(sim.bodyPitch+stunt.pitch,sim.yaw,sim.bodyRoll);
+    if(sim.landingImpact>0){impactShake=Math.max(impactShake,.18+Math.min(.28,sim.landingImpact*.018));cameraControllers[raceCameraMode]?.triggerImpact(Math.min(.7,.22+sim.landingImpact*.025));playImpact(sim.landingImpact);}
+    car.position.set(sim.x,.08+sim.height,sim.z);
+    car.rotation.set(sim.bodyPitch,sim.yaw,sim.bodyRoll);
     const steerVisual=THREE.MathUtils.clamp(state.steer,-1,1);
 
     updateRace();

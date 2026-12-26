@@ -1,3 +1,4 @@
+import {stepVehicleVerticalPhysics} from './vehicle3dPhysics.js?v=vehicle-3d-collision-1';
 // Macro Drift vehicle powertrain + chassis model.
 // Units: metres, seconds, kilograms, newtons, radians, m/s, RPM.
 // Pure JavaScript: deterministic, renderer-independent, and safe to test in Node.
@@ -32,6 +33,7 @@ export class MacroDriftEngine {
     this.vx=0; this.vz=0; this.speed=0; this.rpm=this.config.idleRpm;
     this.gear=1; this.throttle=0; this.brake=0; this.steer=0; this.reverse=false; this.neutral=false; this.gearOverride=null; this.autoSequential=true; this.launchControl=false; this.clutchKick=false; this._clutchKickWasHeld=false; this.clutchKickPulse=0;
     this.lateralSpeed=0; this.slipAngle=0; this.drifting=false; this.airborne=false;
+    this.height=0;this.verticalVelocity=0;this.grounded=true;this.rampCooldown=0;this.landingImpact=0;this.rampLaunches=0;
     this.boostCharge=0; this.boostActive=false; this.engineLoad=0; this.tractionControlCut=0; this.tractionControl=true;
     this.wheelRpm=0; this.clutchSlip=1; this.shiftTimer=0; this.lastShift=0;
     this.engineTemperature=0; this.distance=0;
@@ -57,9 +59,10 @@ export class MacroDriftEngine {
     return c.peakTorque*rise*taper;
   }
 
-  setInputs({throttle=0,brake=0,steer=0,handbrake=false,boost=false,reverse=false,surface='rubber',gearOverride=null,autoSequential=true,neutral=false,launchControl=false,clutchKick=false,tractionControl=true,airborne=false}={}) {
+  setInputs({throttle=0,brake=0,steer=0,handbrake=false,boost=false,reverse=false,surface='rubber',gearOverride=null,autoSequential=true,neutral=false,launchControl=false,clutchKick=false,tractionControl=true,ramps=[]}={}) {
     this.surface=typeof surface==='string'&&this.config.surfaces[surface]!==undefined?surface:'rubber';
-    this.airborne=Boolean(airborne);
+    this.ramps=Array.isArray(ramps)?ramps:[];
+    this.airborne=!this.grounded;
     this.throttle=clamp(finite(throttle),0,1);
     this.brake=clamp(finite(brake),0,1);
     this.steer=clamp(finite(steer),-1,1);
@@ -83,7 +86,12 @@ export class MacroDriftEngine {
     // Fixed small substeps prevent frame-rate-dependent handling and tunnelling.
     const count=Math.max(1,Math.ceil(frame/(1/120)));
     const dt=frame/count;
-    for(let i=0;i<count;i++)this.#integrate(dt,bounds);
+    for(let i=0;i<count;i++){
+      this.#integrate(dt,bounds);
+      const vertical=stepVehicleVerticalPhysics(this,dt,{ramps:this.ramps,speed:this.speed,yaw:this.yaw});
+      if(vertical.landed){this.landingImpact=vertical.landingImpact;this.lastImpact=Math.max(this.lastImpact,vertical.landingImpact*.65);this.bodyPitch=clamp(this.bodyPitch+Math.min(.18,vertical.landingImpact*.012),-.2,.2);for(const wheel of this.suspension)wheel.velocity=clamp(wheel.velocity+vertical.landingImpact*.12,-3.2,3.2);}
+      if(vertical.launched)this.rampLaunches++;
+    }
     return this.snapshot();
   }
 
@@ -282,6 +290,7 @@ export class MacroDriftEngine {
   snapshot() {
     const values={
       x:this.x,z:this.z,yaw:this.yaw,vx:this.vx,vz:this.vz,
+      height:this.height,verticalVelocity:this.verticalVelocity,grounded:this.grounded,airborne:this.airborne,landingImpact:this.landingImpact,rampLaunches:this.rampLaunches,
       speed:this.speed,speedKmh:this.speed*3.6,rpm:this.rpm,gear:this.gear,
       throttle:this.throttle,brake:this.brake,steer:this.steer,reverse:this.reverse,
       lateralSpeed:this.lateralSpeed,slipAngle:this.slipAngle,
