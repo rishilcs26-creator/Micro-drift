@@ -1661,3 +1661,18 @@ test('all eleven race destinations are kilometre-class and preserve car-scale ro
   assert.ok(world.roads.reduce((sum,road)=>sum+road.length,0)>=1000,map.name+' open-world street network should exceed one kilometre');
  }
 });
+
+
+test('map scenery is positioned in kilometre-scale world metres while props retain car-relative dimensions',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/const addSceneryBox=\(parent,w,h,d,material,x,y,z/);
+ assert.match(main,/x\*MAP_WORLD_SCALE/);assert.match(main,/z\*MAP_WORLD_SCALE/);
+ assert.match(main,/buildDestinationLandmarks\(\{id:activeMapId,scene,addBox:addSceneryBox,mat\}\)/);
+});
+
+test('isolated map QA controller never applies throttle and service brake together',async()=>{
+ const qa=await readFile(new URL('../src/worldDriveQa.js',import.meta.url),'utf8');
+ assert.match(qa,/const throttle=speedError>0\?clamp\(speedError\*\.72,\.24,\.82\):0/);
+ assert.match(qa,/const brake=speedError< -\.35\?clamp\(\(-speedError-\.35\)\*\.42,0,\.72\):0/);
+ assert.match(qa,/const lookahead=clamp\(7\+Math\.abs\(engine\.speed\)\*\.42,7,12\)/);
+});

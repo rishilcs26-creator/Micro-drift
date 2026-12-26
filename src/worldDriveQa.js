@@ -52,16 +52,20 @@ export function runWorldDriveQa({stepsPerMap=9000,dt=1/60}={}) {
     if(distance<best.distance)best={distance,s:projectedS};
    }
    if(Number.isFinite(best.distance)&&best.distance<map.laneWidth+4)progress=Math.max(progress-1,Math.max(progress,best.s));
-   const target=pointAt(progress+clamp(6+Math.abs(engine.speed)*.45,6,10)),dx=target[0]-engine.x,dz=target[1]-engine.z;
+   const lookahead=clamp(7+Math.abs(engine.speed)*.42,7,12);
+   const target=pointAt(progress+lookahead),dx=target[0]-engine.x,dz=target[1]-engine.z;
    const lateral=dx*(-Math.cos(engine.yaw))+dz*Math.sin(engine.yaw);
-   const look=Math.max(3,Math.hypot(dx,dz));
+   const look=Math.max(4,Math.hypot(dx,dz));
    const curvature=2*lateral/(look*look);
    const steer=clamp(Math.atan(curvature*engine.config.wheelbase)/engine.config.maxSteerAngle,-1,1);
-   // A speed governor keeps the QA driver inside a predictable cornering envelope.
-   // It brakes before tight bends instead of arriving at the rail at full throttle.
-   const targetSpeed=clamp(5.2/(1+Math.abs(curvature)*30),1.35,5.2);
-   const throttle=clamp((targetSpeed-engine.speed)*.9,.06,.78);
-   const brake=clamp((engine.speed-targetSpeed-.25)*.52,0,.82);
+   // Mutually exclusive throttle/brake prevents the isolated QA driver from
+   // holding the service brakes while asking the powertrain to pull away.
+   // The corner governor slows for tight bends but retains enough crawl speed
+   // to clear hairpins with the same production steering and physics model.
+   const targetSpeed=clamp(7.2/(1+Math.abs(curvature)*17),2.2,7.2);
+   const speedError=targetSpeed-engine.speed;
+   const throttle=speedError>0?clamp(speedError*.72,.24,.82):0;
+   const brake=speedError<-.35?clamp((-speedError-.35)*.42,0,.72):0;
    const sim=engine.step(dt,{throttle,steer,brake,handbrake:false,boost:false,surface:'rubber'},bounds);
    stuckFrames=Math.abs(sim.speed)<.22?stuckFrames+1:0;
    if(stuckFrames>180&&recoveries<3){
