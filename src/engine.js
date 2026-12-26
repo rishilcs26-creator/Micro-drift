@@ -268,7 +268,7 @@ export class MacroDriftEngine {
       const springAcceleration=(target-wheel.travel)*c.suspensionSpringRate-wheel.velocity*c.suspensionDamping;
       wheel.velocity=clamp(wheel.velocity+springAcceleration*dt,-2.8,2.8);
       wheel.travel=clamp(wheel.travel+wheel.velocity*dt,c.suspensionTravel*.08,c.suspensionTravel*.92);
-      wheel.load=clamp(1+(staticTravel-wheel.travel)/Math.max(.01,staticTravel)*.42,.15,2.4);
+      wheel.load=this.airborne?.08:clamp(1+(staticTravel-wheel.travel)/Math.max(.01,staticTravel)*.42,.15,2.4);
       if(wheel.front)frontTravel+=wheel.travel;else rearTravel+=wheel.travel;
       if(wheel.right)rightTravel+=wheel.travel;else leftTravel+=wheel.travel;
     }
