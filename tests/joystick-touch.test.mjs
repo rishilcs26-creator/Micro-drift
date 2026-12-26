@@ -17,3 +17,14 @@ test('joystick touch samples update both the visible knob and player drive state
  assert.match(main,/state\.driveStickInput=\{active:true,source:typeof driveStickPointer==='string'\?'TOUCH':'POINTER'/);
  assert.match(main,/const liveStick=state\.driveStickInput/);
 });
+
+test('iOS joystick follows the active touch list even when changedTouches is empty',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/\[\.\.\.e\.touches,\.\.\.e\.changedTouches\]\.find\(item=>item\.identifier===driveTouchId\)/);
+ assert.match(main,/\},\{capture:true,passive:false\}\)/);
+});
+
+test('joystick knob uses a compositor-friendly transform for every touch sample',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/driveKnob\.style\.transform=\x60translate3d\(calc\(-50% \+ \$\{input\.x\}px\), calc\(-50% \+ \$\{input\.y\}px\), 0\)\x60/);
+});

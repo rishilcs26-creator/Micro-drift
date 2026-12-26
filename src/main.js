@@ -1637,7 +1637,7 @@ function bind(){
     const updateDriveStick=(clientX,clientY)=>{
       const rect=driveStick.getBoundingClientRect(),centerX=rect.left+rect.width*.5,centerY=rect.top+rect.height*.5;
       const input=readDriveStick(clientX-centerX,clientY-centerY,{maxTravel});
-      driveKnob.style.transform=`translate(calc(-50% + ${input.x}px), calc(-50% + ${input.y}px))`;
+      driveKnob.style.transform=`translate3d(calc(-50% + ${input.x}px), calc(-50% + ${input.y}px), 0)`;
       leftJoystick={throttle:input.throttle,brake:input.brake,reverse:input.reverse,steer:input.steer};
       state.driveStickInput={active:true,source:typeof driveStickPointer==='string'?'TOUCH':'POINTER',x:input.x,y:input.y,throttle:input.throttle,reverse:input.reverse,steer:input.steer};
       driveStick.classList.toggle('engaged-fwd',input.throttle>0&&!input.reverse);driveStick.classList.toggle('engaged-rev',input.reverse);driveStick.classList.toggle('engaged-steer',Math.abs(input.steer)>.08);syncInputs();updateHud();
@@ -1672,10 +1672,10 @@ function bind(){
       const touch=e.changedTouches[0];if(!touch)return;
       driveTouchId=touch.identifier;driveStickPointer='touch:'+touch.identifier;
       driveStick.classList.add('engaged');updateDriveStick(touch.clientX,touch.clientY);e.preventDefault();
-    },{passive:false});
+    },{capture:true,passive:false});
     addEventListener('touchmove',e=>{
       if(driveTouchId===null)return;
-      const touch=[...e.changedTouches].find(item=>item.identifier===driveTouchId);
+      const touch=[...e.touches,...e.changedTouches].find(item=>item.identifier===driveTouchId);
       if(touch){e.preventDefault();updateDriveStick(touch.clientX,touch.clientY);}
     },{capture:true,passive:false});
     const releaseDriveTouch=e=>{
