@@ -1882,7 +1882,7 @@ test('2D left stick drives and steers together while right-side downward pulls o
  const gesture=composeGestureControls({rightDriftGesture:{active:true,drift:1}});
  assert.equal(gesture.throttle,0);assert.equal(gesture.steer,0);assert.equal(gesture.handbrake,true);assert.equal(gesture.driftRatio,1);
  const [main,index,classic]=await Promise.all([readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../classic-race.html',import.meta.url),'utf8')]);
- assert.match(main,/e\.stopPropagation\(\)/);assert.match(main,/rightDriftGesture=\{active:drift>.12,drift\}/);
+ assert.match(main,/e\.preventDefault\(\)/);assert.match(main,/rightDriftGesture=\{active:drift>.12,drift\}/);
  for(const page of [index,classic]){assert.match(page,/id="leftDriveStick"/);assert.match(page,/id="leftDriveKnob"/);}
 });
 
