@@ -57,7 +57,10 @@ export function runWorldDriveQa({stepsPerMap=120000,dt=1/60}={}) {
     const score=distance+Math.abs(delta)*.035+headingError*.8;
     if(score<best.score)best={distance,score,s:projectedS};
    }
-   if(Number.isFinite(best.distance)&&best.distance<map.laneWidth+4)progress=Math.max(progress,Math.min(best.s,predictedProgress+12));
+   if(distanceToRoute(engine.x,engine.z,route)<map.laneWidth*.5){
+    progress=Math.max(progress,predictedProgress);
+    if(Number.isFinite(best.distance)&&best.distance<map.laneWidth+4)progress=Math.max(progress,Math.min(best.s,predictedProgress+12));
+   }
    const lookahead=clamp(4.2+Math.abs(engine.speed)*.2,4.2,7.2);
    const target=pointAt(progress+lookahead),dx=target[0]-engine.x,dz=target[1]-engine.z;
    const lateral=dx*(-Math.cos(engine.yaw))+dz*Math.sin(engine.yaw);
