@@ -855,8 +855,8 @@ test('collision feedback reacts only to new impacts and decays without timers',a
  assert.match(main,/playImpact\(sim\.lastImpact\)/);
  assert.match(main,/impactShake\*=Math\.exp\(-10\*dt\)/);
  assert.match(main,/impactFlash\*=Math\.exp\(-12\*dt\)/);
- assert.match(main,/chaseDirector\?\.triggerBump\(/);
- assert.match(main,/cockpitDirector\?\.triggerImpact\(/);
+ assert.match(main,/cameraControllers\[raceCameraMode\]\?\.triggerImpact\(/);
+
  assert.match(css,/\.hud::after/);
  assert.match(css,/var\(--impact-flash,0\)/);
 });
@@ -873,10 +873,9 @@ test('camera uses immersive full-scale chase framing with speed-responsive persp
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(main,/new THREE\.PerspectiveCamera\(68,/);
  assert.match(main,/camera\.position\.set\(START_POS\.x,5\.4,START_POS\.z\+10\.5\)/);
- assert.match(main,/new DynamicChaseCamera\(camera\)/);
- assert.match(main,/chaseDirector\.update\(dt,cs\)/);
+ assert.match(main,/new ActionCameraController\(\)/);
+ assert.match(main,/cameraControllers\[raceCameraMode\]\.update\(dt,/);
  assert.match(main,/camera\.updateProjectionMatrix\(\)/);
- assert.match(main,/chaseDirector\.update\(dt,cs\)/);
 });
 
 
@@ -927,7 +926,6 @@ test('collision tuning preserves a soft rebound and does not alter the establish
  assert.match(engine,/1-this\.damage\*\.1/);
  assert.match(engine,/const escapeImpulse=Math\.min\(\.85,impact\*\.24\)/);
  assert.match(engine,/this\.yaw-=escapeSign\*Math\.min\(\.22,impact\*\.075\)/);
- assert.match(main,/new DynamicChaseCamera\(camera\)/);
 });
 
 
@@ -942,20 +940,14 @@ test('garage exposes four selectable vehicles and the selected shell uses modula
  for(const group of ['chassisRoot','bodywork','aero','engineBay','exhausts','windupKey'])assert.ok(main.includes("name='"+group+"'"),group+' must be a named modular child group');
  assert.match(main,/group\.userData\.vehicleId=vehicleId/);
  assert.match(main,/windupKey=keyRig/);
- assert.match(main,/new DynamicChaseCamera\(camera\)/);
 });
 
-test('four adaptive gameplay cameras remain selectable by number keys and C',async()=>{
- const [main,html,css,chase,cinema,action]=await Promise.all([readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../style.css',import.meta.url),'utf8'),readFile(new URL('../src/dynamicChaseCamera.js',import.meta.url),'utf8'),readFile(new URL('../src/adaptiveCinematicCamera.js',import.meta.url),'utf8'),readFile(new URL('../src/adaptiveActionCamera.js',import.meta.url),'utf8')]);
- for(const mode of ['chase','cockpit','cinema','action'])assert.ok(main.includes("'"+mode+"'"),mode+' camera mode must exist');
- assert.match(main,/k==='1'\|\|k==='2'\|\|k==='3'\|\|k==='4'/);assert.match(main,/k==='c'/);
- assert.match(main,/cockpitDirector\.update\(dt,cs\)/);assert.match(main,/obstacles:cameraOccluders/);
- for(const mode of ['chase','cockpit','cinema','action'])assert.ok(html.includes('data-race-camera="'+mode+'"'));
- assert.match(main,/new AdaptiveCinematicCamera\(camera\)/);assert.match(main,/new AdaptiveActionCamera\(camera\)/);
- assert.match(main,/new DynamicChaseCamera\(camera\)/);assert.match(main,/new CockpitPOVCamera\(camera\)/);
- assert.match(css,/\.race-camera-switcher/);assert.match(chase,/baseDistance:8\.2,baseHeight:3\.25/);
- assert.match(cinema,/intersectObjects\(obstacles,true\)/);assert.match(action,/intersectObjects\(obstacles,true\)/);
-});
+test('four independent camera controllers remain selectable by number keys and C',async()=>{
+  const [main,html]=await Promise.all([readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../index.html',import.meta.url),'utf8')]);
+  for(const mode of ['action','close','steady','fixed']){assert.ok(main.includes(mode+':new'),mode+' controller exists');assert.ok(html.includes('data-race-camera="'+mode+'"'));}
+  assert.match(main,/CAMERA_IDS\[Number\(k\)-1\]/);assert.match(main,/CAMERA_IDS\[\(CAMERA_IDS\.indexOf\(raceCameraMode\)\+1\)%CAMERA_IDS\.length\]/);
+  assert.match(main,/cameraControllers\[raceCameraMode\]\.update\(dt,/);
+ });
 
 test('engine traction management is progressive, drift-aware and thermally responsive',async()=>{
  const source=await readFile(new URL('../src/engine.js',import.meta.url),'utf8');
@@ -1047,7 +1039,7 @@ test('player vehicle geometry includes opticals, panel seams, side glass, cabin 
  for(const feature of ['headlamp','tailLamp','sideWindow','quarter','steering','brakeCaliper','rotorHat','sidewall'])assert.ok(source.includes(feature),'missing '+feature+' geometry');
  assert.match(source,/new THREE\.TorusGeometry\(vehicleId==='outlaw'\?\.255:\.23/);
  assert.match(source,/new THREE\.CylinderGeometry\(\.205,\.205,\.035,32\)/);
- assert.match(source,/new DynamicChaseCamera\(camera\)/);
+
 });
 
 test('boost is tap-activated, persists after pointer release, and reports charge readiness',async()=>{
@@ -1105,7 +1097,7 @@ test('in-race menu exposes map, garage, modifications, settings and camera choic
  const [html,main]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../src/main.js',import.meta.url),'utf8')]);
  assert.ok(html.includes('id="menuBtn"'));assert.ok(html.includes('id="menuResumeBtn"'));
  for(const tab of ['maps','garage','mods','settings'])assert.ok(html.includes('data-menu-view="'+tab+'"'));
- for(const mode of ['chase','cockpit','cinema','action'])assert.ok(html.includes('data-race-camera="'+mode+'"'));
+ for(const mode of ['action','close','steady','fixed'])assert.ok(html.includes('data-race-camera="'+mode+'"'));
  assert.ok(main.includes("$('menuBtn').addEventListener('click'"));
  assert.ok(main.includes("$('menuResumeBtn').addEventListener('click'"));
  assert.ok(main.includes('if(!MAPS[id])return'));
@@ -1262,15 +1254,15 @@ test('player preferences persist valid selections and safely reject corrupt stor
   assert.deepEqual(saved,{map:'attic',vehicle:'jdm',camera:'action',sound:false,gameMode:'race',steeringMode:'tilt',steeringSensitivity:.92});
   assert.deepEqual(loadPlayerPreferences(storage),saved);
   data.set('macro-drift.player-preferences.v1','{broken');
-  assert.deepEqual(loadPlayerPreferences(storage),{map:'desk',vehicle:'timeAttack',camera:'chase',sound:true,gameMode:'openWorld',steeringMode:'touch',steeringSensitivity:.78});
+  assert.deepEqual(loadPlayerPreferences(storage),{map:'desk',vehicle:'timeAttack',camera:'action',sound:true,gameMode:'openWorld',steeringMode:'touch',steeringSensitivity:.78});
 });
 
 test('player preferences clamp sensitivity and reject unknown map, car and camera ids',()=>{
   const data=new Map(),storage={getItem:key=>data.get(key)||null,setItem:(key,value)=>data.set(key,value),removeItem:key=>data.delete(key)};
   const value=savePlayerPreferences({map:'not-a-map',vehicle:'not-a-car',camera:'not-a-camera',steeringSensitivity:9},storage);
-  assert.equal(value.map,'desk');assert.equal(value.vehicle,'timeAttack');assert.equal(value.camera,'chase');assert.equal(value.steeringSensitivity,1);
-  assert.deepEqual(resetPlayerPreferences(storage),{map:'desk',vehicle:'timeAttack',camera:'chase',sound:true,gameMode:'openWorld',steeringMode:'touch',steeringSensitivity:.78});
-  assert.deepEqual(loadPlayerPreferences(storage),{map:'desk',vehicle:'timeAttack',camera:'chase',sound:true,gameMode:'openWorld',steeringMode:'touch',steeringSensitivity:.78});
+  assert.equal(value.map,'desk');assert.equal(value.vehicle,'timeAttack');assert.equal(value.camera,'action');assert.equal(value.steeringSensitivity,1);
+  assert.deepEqual(resetPlayerPreferences(storage),{map:'desk',vehicle:'timeAttack',camera:'action',sound:true,gameMode:'openWorld',steeringMode:'touch',steeringSensitivity:.78});
+  assert.deepEqual(loadPlayerPreferences(storage),{map:'desk',vehicle:'timeAttack',camera:'action',sound:true,gameMode:'openWorld',steeringMode:'touch',steeringSensitivity:.78});
 });
 
 
@@ -1463,7 +1455,7 @@ test('camera directors receive signed live vehicle velocity and reset after reco
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(main,/Number\.isFinite\(latestSim\?\.vx\)\?latestSim\.vx/);
  assert.match(main,/Number\.isFinite\(latestSim\?\.vz\)\?latestSim\.vz/);
- assert.match(main,/chaseDirector\?\.reset\(\);cockpitDirector\?\.reset\(\);cinematicDirector\?\.reset\(\);actionDirector\?\.reset\(\)/);
+ assert.match(main,/Object\.values\(cameraControllers\)\.forEach\(controller=>controller\.reset\(\)\)/);
 });
 
 

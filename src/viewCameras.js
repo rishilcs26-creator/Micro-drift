@@ -1,0 +1,93 @@
+// Four independent race-camera controllers. Each owns its own tracking state,
+// orientation, framing and response; changing views never changes vehicle input/state.
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const damp=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-k*dt));
+const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+const finite=(v,f=0)=>Number.isFinite(Number(v))?Number(v):f;
+const basis=yaw=>({fx:Math.sin(yaw),fz:Math.cos(yaw),rx:-Math.cos(yaw),rz:Math.sin(yaw)});
+const pose=(x,y,z,tx,ty,tz,roll,fov)=>({
+ position:{x,y,z},target:{x:tx,y:ty,z:tz},
+ up:{x:Math.sin(roll),y:Math.cos(roll),z:0},roll,fov
+});
+function shake(controller,dt,amount){
+ controller.time+=dt;controller.trauma=Math.max(0,controller.trauma-dt*2.2);
+ const amp=controller.trauma*controller.trauma*amount;
+ return {x:Math.sin(controller.time*41)*amp,y:Math.sin(controller.time*33+1.7)*amp};
+}
+function impact(controller,amount=.4){controller.trauma=Math.min(1,controller.trauma+Math.max(0,finite(amount)));}
+
+// ACTION: low aggressive rear three-quarter camera with corner bank and impact response.
+export class ActionCameraController{
+ constructor(){this.reset()}
+ reset(){this.ready=false;this.heading=0;this.lastYaw=0;this.yawRate=0;this.roll=0;this.fov=66;this.time=0;this.trauma=0}
+ triggerImpact(amount=.45){impact(this,amount)}
+ update(rawDt,car={}){
+  const dt=clamp(finite(rawDt),0,.05),yaw=finite(car.yaw),x=finite(car.x),y=finite(car.y),z=finite(car.z);
+  if(!this.ready){this.heading=yaw;this.lastYaw=yaw;this.ready=true}
+  else if(dt>0){this.yawRate=wrap(yaw-this.lastYaw)/dt;this.lastYaw=yaw;this.heading=wrap(this.heading+wrap(yaw-this.heading)*(1-Math.exp(-9*dt)))}
+  const b=basis(this.heading),shakeOffset=shake(this,dt,.10);
+  this.roll=damp(this.roll,clamp(-this.yawRate*.035,-.07,.07),7,dt);
+  const speed=clamp(Math.abs(finite(car.speed))/18.5,0,1);
+  this.fov=damp(this.fov,66+speed*8+(car.boost?6:0),2,dt);
+  return pose(x-b.fx*3,y+1.35+shakeOffset.y,z-b.fz*3+b.rz*shakeOffset.x,
+    x+b.fx*10,y+1.82,z+b.fz*10,this.roll,this.fov);
+ }
+}
+
+// CLOSE: dedicated short-arm camera; its own tight tracking and larger vehicle framing.
+export class CloseCameraController{
+ constructor(){this.reset()}
+ reset(){this.ready=false;this.heading=0;this.lastYaw=0;this.roll=0;this.fov=64;this.time=0;this.trauma=0}
+ triggerImpact(amount=.35){impact(this,amount)}
+ update(rawDt,car={}){
+  const dt=clamp(finite(rawDt),0,.05),yaw=finite(car.yaw),x=finite(car.x),y=finite(car.y),z=finite(car.z);
+  if(!this.ready){this.heading=yaw;this.lastYaw=yaw;this.ready=true}
+  else if(dt>0){this.lastYaw=yaw;this.heading=wrap(this.heading+wrap(yaw-this.heading)*(1-Math.exp(-11*dt)))}
+  const b=basis(this.heading),s=shake(this,dt,.055),speed=clamp(Math.abs(finite(car.speed))/18.5,0,1);
+  this.fov=damp(this.fov,64+speed*5+(car.boost?4:0),2.4,dt);
+  return pose(x-b.fx*2.35+s.x,y+.88+s.y,z-b.fz*2.35,
+    x+b.fx*12,y+1.42,z+b.fz*12,0,this.fov);
+ }
+}
+
+// STEADY: independently damped higher follow camera, fixed horizon and almost no shake.
+export class SteadyCameraController{
+ constructor(){this.reset()}
+ reset(){this.ready=false;this.heading=0;this.lastYaw=0;this.position=null;this.fov=58;this.time=0;this.trauma=0}
+ triggerImpact(amount=.12){impact(this,amount)}
+ update(rawDt,car={}){
+  const dt=clamp(finite(rawDt),0,.05),yaw=finite(car.yaw),x=finite(car.x),y=finite(car.y),z=finite(car.z);
+  if(!this.ready){this.heading=yaw;this.lastYaw=yaw;this.ready=true;this.position={x,y:y+1.1,z}}
+  else {this.heading=wrap(this.heading+wrap(yaw-this.heading)*(1-Math.exp(-2.2*dt)));this.position.x=damp(this.position.x,x,18,dt);this.position.y=damp(this.position.y,y+1.1,18,dt);this.position.z=damp(this.position.z,z,18,dt)}
+  const b=basis(this.heading),s=shake(this,dt,.012),speed=clamp(Math.abs(finite(car.speed))/18.5,0,1);
+  this.fov=damp(this.fov,58+speed*3+(car.boost?2:0),1.8,dt);
+  return pose(this.position.x-b.fx*3+s.x,this.position.y+s.y,this.position.z-b.fz*3,
+    x+b.fx*12,y+1.7,z+b.fz*12,0,this.fov);
+ }
+}
+
+// FIXED: follows car translation but keeps its own world-locked heading/orientation.
+// The vehicle therefore turns and drifts across the frame instead of the camera
+// rotating to keep its rear permanently centred.
+export class FixedCameraController{
+ constructor(){this.reset()}
+ reset(){this.ready=false;this.anchorYaw=0;this.position=null;this.fov=62;this.time=0;this.trauma=0}
+ triggerImpact(amount=.18){impact(this,amount)}
+ update(rawDt,car={}){
+  const dt=clamp(finite(rawDt),0,.05),yaw=finite(car.yaw),x=finite(car.x),y=finite(car.y),z=finite(car.z);
+  if(!this.ready){this.anchorYaw=yaw;this.position={x,y:y+1.2,z};this.ready=true}
+  else {this.position.x=damp(this.position.x,x,18,dt);this.position.y=damp(this.position.y,y+1.2,18,dt);this.position.z=damp(this.position.z,z,18,dt)}
+  const b=basis(this.anchorYaw),s=shake(this,dt,.018),speed=clamp(Math.abs(finite(car.speed))/18.5,0,1);
+  this.fov=damp(this.fov,62+speed*4+(car.boost?3:0),1.8,dt);
+  return pose(this.position.x-b.fx*3.35+s.x,this.position.y+s.y,this.position.z-b.fz*3.35,
+    this.position.x+b.fx*12,y+1.5,this.position.z+b.fz*12,0,this.fov);
+ }
+}
+export const CAMERA_IDS=Object.freeze(['action','close','steady','fixed']);
+export const CAMERA_LABELS=Object.freeze({action:'ACTION',close:'CLOSE',steady:'STEADY',fixed:'FIXED'});
+export const CAMERA_DESCRIPTIONS=Object.freeze({
+ action:'Low aggressive rear three-quarter angle with corner bank.',
+ close:'Very close low rear angle; the car fills more of the frame.',
+ steady:'Higher stable rear-follow angle with a level horizon.',
+ fixed:'World-locked camera heading; the car moves and turns across frame.'
+});

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#171512">
 <title>MACRO DRIFT — Desk Rally</title>
-<link rel="stylesheet" href="./style.css?v=live-runtime-diagnostics-1">
+<link rel="stylesheet" href="./style.css?v=independent-camera-controllers-1">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head>
 <body>
@@ -46,12 +46,11 @@
     <button type="button" id="openGarageStudio" class="menu-launch primary">ENTER 3D GARAGE <span>↗</span></button>
   </section>
   <section class="menu-view" data-menu-view="settings" aria-label="Game settings">
-    <div class="view-heading"><div><b>GAME SETTINGS</b><small>Controls and presentation preferences.</small></div><span>PLAYER CONFIG</span></div><div class="setting-row camera-setting"><div><b>CAMERA DIRECTOR</b><small id="raceCameraLabel">F1 · DYNAMIC THIRD-PERSON CHASE</small><small>Choose one of the four live camera modes.</small></div><div class="camera-menu-options" role="group" aria-label="Gameplay camera angle">
-<button type="button" data-race-camera="chase" class="active" aria-pressed="true">DYNAMIC CHASE</button>
-<button type="button" data-race-camera="cockpit" aria-pressed="false">COCKPIT POV</button>
-<button type="button" data-race-camera="cinema" aria-pressed="false">CINEMATIC</button>
-<button type="button" data-race-camera="action" aria-pressed="false">ACTION</button>
-<span class="camera-glance-controls" aria-label="Look direction"><button type="button" id="lookLeftBtn" aria-label="Look left">◀</button><button type="button" id="lookBackBtn" aria-label="Look behind">REAR</button><button type="button" id="lookRightBtn" aria-label="Look right">▶</button></span>
+    <div class="view-heading"><div><b>GAME SETTINGS</b><small>Controls and presentation preferences.</small></div><span>PLAYER CONFIG</span></div><div class="setting-row camera-setting"><div><b>CAMERA ANGLE</b><small id="raceCameraLabel">F1 · ACTION</small><small id="raceCameraDescription">Low aggressive rear three-quarter angle with corner bank.</small></div><div class="camera-menu-options" role="group" aria-label="Choose independent camera angle">
+<button type="button" data-race-camera="action" class="active" aria-pressed="true">ACTION</button>
+<button type="button" data-race-camera="close" aria-pressed="false">CLOSE</button>
+<button type="button" data-race-camera="steady" aria-pressed="false">STEADY</button>
+<button type="button" data-race-camera="fixed" aria-pressed="false">FIXED</button>
 </div></div>
     <div class="settings-grid">
       <div class="setting-row"><div><b>GAME AUDIO</b><small>Engine, effects and feedback sounds.</small></div><button type="button" id="settingsSoundBtn" class="setting-toggle" aria-pressed="true">ON ♫</button></div>
@@ -122,5 +121,5 @@
 <section id="finishPanel" class="pause-panel hidden"><p class="eyebrow">DESK CIRCUIT · STAGE 01</p><h2 id="finishTitle">STAGE COMPLETE</h2><p id="finishTime">TIME  00:00.00</p><button id="stageAgainBtn" class="primary">RACE AGAIN <span>↗</span></button></section>
 <div id="error" class="error hidden"></div>
 </main>
-<script type="module" src="./src/main.js?v=live-runtime-diagnostics-1"></script>
+<script type="module" src="./src/main.js?v=independent-camera-controllers-1"></script>
 </body></html>

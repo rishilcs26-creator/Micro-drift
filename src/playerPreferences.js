@@ -1,8 +1,8 @@
 const KEY='macro-drift.player-preferences.v1';
-const DEFAULTS=Object.freeze({map:'desk',vehicle:'timeAttack',camera:'chase',sound:true,gameMode:'openWorld',steeringMode:'touch',steeringSensitivity:.78});
+const DEFAULTS=Object.freeze({map:'desk',vehicle:'timeAttack',camera:'action',sound:true,gameMode:'openWorld',steeringMode:'touch',steeringSensitivity:.78});
 const MAP_IDS=new Set(['desk','pencil','domino','watch','painter','vinyl','carpenter','scholar','mechanic','breakfast','attic']);
 const VEHICLE_IDS=new Set(['timeAttack','outlaw','kei','jdm']);
-const CAMERA_IDS=new Set(['chase','cockpit','cinema','action']);
+const CAMERA_IDS=new Set(['action','close','steady','fixed']);
 function sanitize(value={}){
   return {
     map:MAP_IDS.has(value.map)?value.map:DEFAULTS.map,
