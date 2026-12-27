@@ -46,9 +46,9 @@ These are original fictional design targets, not verified specifications for the
 
 ## Current runtime integration
 
-- The existing `makeCar()` procedural meshes remain the visual cars; this branch contains no imported GLB model files. Their silhouettes and garage slots are preserved.
+- The four uploaded GLBs are loaded through Three.js GLTFLoader with MeshoptDecoder. The original files are retained in `assets/vehicles/` and mapped by the existing full-scale spec `assetSlot` fields.
 - `createFullScaleVehicleRuntimeConfig()` maps mass, wheelbase, track width, wheel radius, centre-of-gravity height, torque, speed ceiling and braking into the current engine's world-unit scale.
-- The live engine now uses vehicle-specific wheel contact spacing and chassis load-transfer geometry. FWD/RWD profiles apply a driven-axle traction factor based on the provisional static axle load; AWD uses both axles. `TBD` remains explicit and uses a neutral traction factor until the drivetrain is verified.
+- The live engine uses vehicle-specific wheel contact spacing, radius, centre-of-gravity height and chassis load-transfer geometry scaled to the imported model footprint. FWD/RWD profiles apply a driven-axle traction factor based on provisional static axle load; AWD uses both axles. `TBD` remains explicit and uses a neutral traction factor until the drivetrain is verified.
 - The existing simulation is still a hybrid/legacy dynamics model, not yet a fully SI-consistent rigid-body vehicle solver. The new runtime mapping is a staged bridge, not a claim of final simulator fidelity.
 - Browser smoke exposes the active vehicle physics profile and checks that the running car receives valid chassis values.
 
