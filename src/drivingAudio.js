@@ -4,7 +4,7 @@ const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 // All envelopes are derived from the same physics snapshot used to render the car.
 export function deriveAdaptiveAudioState(sim={}){
  const clamp01=v=>clamp(Number.isFinite(Number(v))?Number(v):0,0,1);
- const speed= Math.max(0,Number(sim.speed)||0), rpm=clamp((Number(sim.rpm||0)-1050)/6950,0,1);
+ const speed= Math.max(0,Number(sim.speed)||0), rpm=clamp((Number(sim.rpm||1050)-1050)/(6800-1050),0,1);
  const throttle=clamp01(sim.throttle), brake=clamp01(sim.brake), slip=clamp(Math.abs(Number(sim.slipAngle)||0)/.62,0,1);
  const clutch=clamp01(sim.clutchSlip), grip=clamp((Number(sim.tireGrip)||1)/1.4,.35,1);
  const engineLoad=clamp01(sim.engineLoad??(throttle*(.42+rpm*.58)*(sim.neutral?.42:1)));
@@ -16,8 +16,10 @@ export function deriveAdaptiveAudioState(sim={}){
  const wheelSlip=clamp(Math.max(Number(sim.wheelSlipRatio)||0,effectiveSlip*.82),0,1.5);
  const surfaceTone=({asphalt:.72,rubber:.48,wood:.62,cardboard:.84,paper:.9,metal:.55,sandpaper:1,cloth:.7,plastic:.66,oak:.68})[sim.surface]??.72;
  return {rpm,throttle,brake,speedNorm,engineLoad,slip,drift,handbrake,reverse,effectiveSlip,wheelSlip,surfaceTone,
-  engineGain:clamp(.18+engineLoad*.34+rpm*.1,.0001,.62),
-  engineRate:clamp(.78+rpm*.62+engineLoad*.12-(reverse?.035:0),.74,1.55),
+  engineGain:clamp(.12+engineLoad*.43+rpm*.12,.0001,.68),
+  // Give the uploaded recording a much wider, RPM-led pitch sweep. Throttle
+  // adds a small loaded-engine rise so acceleration is audible before speed builds.
+  engineRate:clamp(.72+rpm*1.12+throttle*.12+engineLoad*.08-(reverse?.045:0),.70,2.02),
   roadGain:speedNorm>.025?.0001+speedNorm*(.012+surfaceTone*.018):.0001,
   tyreGain:effectiveSlip>.015?clamp(effectiveSlip*(.08+.08/grip),.0001,.24):.0001,
   brakeSquealGain:speedNorm>.04?clamp(brake*speedNorm*.045+handbrake*speedNorm*.035,.0001,.075):.0001,
