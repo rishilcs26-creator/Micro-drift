@@ -63,7 +63,7 @@ jobs:
               report.push('## car_' + i + '.glb', '', '- Bytes: ' + bytes.length, '- Nodes: ' + nodes.length, '- Meshes: ' + meshes.length, '- Materials: ' + materials.length, '- Aggregate POSITION bounds: [' + min.join(', ') + '] to [' + max.join(', ') + ']', '', '### Meshes', ...meshes.map((m,j)=>'- ' + j + ': ' + (m.name || 'unnamed') + ' (' + (m.primitives || []).length + ' primitives)'), '', '### Nodes', ...nodes.slice(0,120).map((n,j)=>'- ' + j + ': ' + (n.name || 'unnamed') + '; mesh=' + (n.mesh === undefined ? '—' : n.mesh) + '; children=' + (n.children || []).join(',')), '', '### Materials', ...materials.map((m,j)=>'- ' + j + ': ' + (m.name || 'unnamed')), '');
             }
             fs.writeFileSync('docs/IMPORTED_VEHICLE_MODEL_AUDIT.md', report.join('\\n'));
-            NODE
+          NODE
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add assets/vehicles/car_*.glb docs/IMPORTED_VEHICLE_MODEL_AUDIT.md
