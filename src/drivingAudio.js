@@ -51,7 +51,7 @@ export class DrivingAudioEngine {
     this.turboOsc = null;
     this._lastGear = 1;
     this._lastThrottle = 0;
-    this.assetBuffers = {}; this.assetLoops = {}; this._lastSpeed = 0; this._startPending = false; this._assetLoadPromise = null; this._adaptiveState=null; this._shiftPitchStart=-1; this._shiftPitchEnd=-1; this._shiftPitchFloor=.86; this._engineStartPlayed=false;
+    this.assetBuffers = {}; this.assetLoops = {}; this._lastSpeed = 0; this._startPending = false; this._assetLoadPromise = null; this._adaptiveState=null; this._shiftPitchStart=-1; this._shiftPitchEnd=-1; this._shiftPitchFloor=.86; this._engineStartPlayed=false; this._ignitionBlendStart=-1; this._ignitionBlendDuration=1.15;
   }
 
 
@@ -67,7 +67,7 @@ export class DrivingAudioEngine {
       } catch (_) {} }));
       this.startAssetLoop('engine-loop','engine');
       this.startAssetLoop('tyre-screech','tyre');
-      if(this._startPending&&this.enabled&&!this._engineStartPlayed&&this.assetBuffers['engine-start']){this._engineStartPlayed=true;this._startPending=false;this.playAsset('engine-start',.48,.96);}
+      if(this._startPending&&this.enabled&&!this._engineStartPlayed&&this.assetBuffers['engine-start']){this._engineStartPlayed=true;this._startPending=false;this.playAsset('engine-start',.36,.72); this._ignitionBlendStart=this.ctx?.currentTime??-1;}
     })();
     return this._assetLoadPromise;
   }
@@ -226,7 +226,7 @@ export class DrivingAudioEngine {
     if(!this.enabled)return;
     if(this.assetBuffers['engine-start']){
       this._engineStartPlayed=true;
-      this.playAsset('engine-start',.48,.96);
+      this.playAsset('engine-start',.36,.72); this._ignitionBlendStart=this.ctx?.currentTime??-1;
     }else{
       this._startPending=true;
     }
@@ -318,7 +318,7 @@ export class DrivingAudioEngine {
       const shiftProgress=this._shiftPitchEnd>t?clamp((t-this._shiftPitchStart)/Math.max(.001,this._shiftPitchEnd-this._shiftPitchStart),0,1):1;
       const shiftPitch=this._shiftPitchEnd>t?this._shiftPitchFloor+(1-this._shiftPitchFloor)*shiftProgress:1;
       uploadedEngine.source.playbackRate.setTargetAtTime(adaptive.engineRate*shiftPitch,t,.025);
-      uploadedEngine.gain.gain.setTargetAtTime(muted?.0001:adaptive.engineGain,t,.055);
+      const ignitionBlend=this._ignitionBlendStart<0?1:clamp((t-this._ignitionBlendStart)/this._ignitionBlendDuration,0,1);\n      uploadedEngine.gain.gain.setTargetAtTime(muted?.0001:adaptive.engineGain*(.24+.76*ignitionBlend),t,.055);
       this.engGain.gain.setTargetAtTime(.0001,t,.02);this.exhaustGain.gain.setTargetAtTime(.0001,t,.02);
     }
     if(this.assetLoops.tyre)this.assetLoops.tyre.gain.gain.setTargetAtTime(.0001,t,.035);
