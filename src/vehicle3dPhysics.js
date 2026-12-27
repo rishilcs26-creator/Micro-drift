@@ -1,9 +1,9 @@
 // Three-dimensional ground/ramp contact and ballistic vehicle motion.
 export function stepVehicleVerticalPhysics(state,dt,{ramps=[],speed=0,yaw=0,gravity=9.81}={}){
  const step=Math.max(0,Math.min(.05,Number.isFinite(dt)?dt:0));
- const wasGrounded=state.grounded!==false,oldHeight=Math.max(0,state.height||0);
+ const wasGrounded=state.grounded!==false;
  let rampContact=null;
- for(const ramp of ramps){
+ if(Number.isFinite(state.x)&&Number.isFinite(state.z)&&Number.isFinite(yaw))for(const ramp of ramps){
   if(!ramp||![ramp.x,ramp.z,ramp.yaw,ramp.width,ramp.length,ramp.height].every(Number.isFinite))continue;
   const minSpeed=ramp.minSpeed===undefined?3:ramp.minSpeed;
   if(!Number.isFinite(minSpeed)||ramp.width<=0||ramp.length<=0||ramp.height<=0||minSpeed<=0)continue;
