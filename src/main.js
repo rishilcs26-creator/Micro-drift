@@ -1418,15 +1418,19 @@ function showMenuTab(tab){
 }
 let garageView='hero';
 function setRaceCameraMode(mode){
-  if(!CAMERA_IDS.includes(mode)||mode===raceCameraMode)return;
-  cameraTransition=lastRaceCameraPose?{from:lastRaceCameraPose,elapsed:0,duration:.32}:null;
-  raceCameraMode=mode;persistPreferences({camera:mode});
-  trackGameEvent('camera_mode_selected',{camera_mode:mode});
-  // Reset only the newly selected controller. The car, engine and live input stay untouched.
-  cameraControllers[mode].reset();
+  if(!CAMERA_IDS.includes(mode))return;
+  const changed=mode!==raceCameraMode;
+  if(changed){
+    cameraTransition=lastRaceCameraPose?{from:lastRaceCameraPose,elapsed:0,duration:.32}:null;
+    raceCameraMode=mode;persistPreferences({camera:mode});
+    trackGameEvent('camera_mode_selected',{camera_mode:mode});
+    // Reset only the newly selected controller. The car, engine and live input stay untouched.
+    cameraControllers[mode].reset();
+  }
   const index=CAMERA_IDS.indexOf(mode)+1;
   const label=$('raceCameraLabel');if(label)label.textContent='F'+index+' · '+CAMERA_LABELS[mode];
   document.body.classList.toggle('cinematic-camera-active',mode==='cinematic');
+  const pill=$('raceCameraPill');if(pill)pill.textContent='F'+index+' · '+(mode==='cinematic'?'CINEMATIC':CAMERA_LABELS[mode]);
   const description=$('raceCameraDescription');if(description)description.textContent=CAMERA_DESCRIPTIONS[mode];
   document.querySelectorAll('[data-race-camera]').forEach(button=>{const active=button.dataset.raceCamera===mode;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});
 }
@@ -1688,6 +1692,7 @@ function bind(){
   }
   document.querySelectorAll('[data-map]').forEach(button=>button.addEventListener('click',()=>selectMap(button.dataset.map)));
   document.querySelectorAll('[data-race-camera]').forEach(button=>button.addEventListener('click',()=>setRaceCameraMode(button.dataset.raceCamera)));
+  $('raceCameraPill')?.addEventListener('click',()=>setRaceCameraMode(CAMERA_IDS[(CAMERA_IDS.indexOf(raceCameraMode)+1)%CAMERA_IDS.length]));
 
   $('pauseBtn').addEventListener('click',togglePause);
   $('resumeBtn').addEventListener('click',resume);

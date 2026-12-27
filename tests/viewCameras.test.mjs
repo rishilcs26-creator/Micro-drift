@@ -71,9 +71,9 @@ test('camera pose blending clamps alpha and preserves exact endpoints',()=>{
  assert.deepEqual(blendCameraPoses(a,b,NaN),a);
 });
 test('settings and runtime expose the four approved modes and F3-only letterbox',async()=>{
- const {readFileSync}=await import('node:fs');const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8'),html=readFileSync(new URL('../index.html',import.meta.url),'utf8'),css=readFileSync(new URL('../style.css',import.meta.url),'utf8');
+ const {readFileSync}=await import('node:fs');const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8'),html=readFileSync(new URL('../index.html',import.meta.url),'utf8'),css=readFileSync(new URL('../style.css',import.meta.url),'utf8'),prefs=readFileSync(new URL('../src/playerPreferences.js',import.meta.url),'utf8');
  for(const id of CAMERA_IDS){assert.match(main,new RegExp(id+':new .*'));assert.ok(html.includes('data-race-camera="'+id+'"'));}
  assert.match(main,/cameraControllers\[raceCameraMode\]\.update/);assert.match(main,/CAMERA_IDS\[Number\(k\)-1\]/);
- assert.match(main,/cinematic-camera-active/);assert.match(css,/cinematic-camera-active/);
+ assert.match(main,/cinematic-camera-active/);assert.match(css,/cinematic-camera-active/);assert.match(main,/const changed=mode!==raceCameraMode/);assert.match(main,/raceCameraPill.*addEventListener/);assert.match(html,/id="raceCameraPill"/);assert.match(prefs,/camera:'chase'/);assert.match(html,/camera-perspectives-3/);
  assert.doesNotMatch(main,/FixedCameraController|CloseCameraController|SteadyCameraController/);
 });

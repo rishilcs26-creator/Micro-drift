@@ -537,3 +537,7 @@ body.cinematic-camera-active::after{
 }
 body.cinematic-camera-active::before{top:0}
 body.cinematic-camera-active::after{bottom:0}
+
+.race-camera-pill{margin-left:clamp(10px,2vw,24px);padding:7px 10px;border:1px solid #d8bd8e66;border-radius:999px;background:#171512c9;color:#e9d5b3;font:800 8px var(--mono);letter-spacing:.07em;white-space:nowrap;pointer-events:auto;touch-action:manipulation}
+.race-camera-pill:active{background:#8f3c2d}
+@media(max-width:620px){.race-camera-pill{margin-left:7px;padding:6px 8px;font-size:7px}.topbar .location{display:none}}
