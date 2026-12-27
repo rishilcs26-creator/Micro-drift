@@ -39,12 +39,14 @@ export function stepWheelRotation({
  const unbraked=drive-tyreReaction;
  // Brake torque opposes motion; at standstill it opposes the pending net torque.
  const brakeDirection=sign(omega)||sign(unbraked);
- const appliedBrake=brakeDirection*Math.min(brakeCapacity,Math.abs(unbraked));
+ const availableAtStandstill=Math.abs(unbraked);
+ const brakeMagnitude=omega!==0?brakeCapacity:Math.min(brakeCapacity,availableAtStandstill);
+ const appliedBrake=brakeDirection*brakeMagnitude;
  const netTorqueNm=unbraked-appliedBrake;
  const angularAccelerationRadS2=netTorqueNm/inertia;
  let nextOmega=omega+angularAccelerationRadS2*dt;
  // A brake must not numerically spin a wheel backwards while clamping it.
- if(brakeCapacity>0&&omega!==0&&sign(nextOmega)!==sign(omega)&&sign(unbraked)!==sign(omega))nextOmega=0;
+ if(brakeCapacity>0&&omega!==0&&sign(nextOmega)!==sign(omega))nextOmega=0;
  if(Math.abs(nextOmega)<1e-10)nextOmega=0;
  return Object.freeze({
   angularVelocityRadS:nextOmega,
