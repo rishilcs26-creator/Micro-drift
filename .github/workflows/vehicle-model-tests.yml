@@ -1,0 +1,36 @@
+name: Validate GLB vehicle integration
+on:
+  pull_request:
+    branches: ["main"]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate JavaScript syntax
+        run: |
+          node --check src/main.js
+          node --check src/vehicleModelConfig.js
+          node --check src/apexModSystem.js
+          node --check src/qaExpectations.js
+          node --check src/simBot.js
+      - name: Run complete test suite
+        run: node --test tests/*.test.mjs
+      - name: Install browser test runtime
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+      - name: Run browser GLB integration test
+        run: node --test tests/browserSmoke.spec.mjs
+      - name: Upload vehicle model browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vehicle-model-browser-screenshots
+          path: test-results/vehicle-models/*.png
+          if-no-files-found: warn

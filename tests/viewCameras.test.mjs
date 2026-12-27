@@ -21,6 +21,14 @@ test('dynamic chase stays low and behind the car while aiming down the road',()=
  const p=new DynamicChaseCamera().update(1/60,makeCar());
  assert.ok(p.position.y<2);assert.ok(p.position.z<0);assert.ok(p.target.z>5);
 });
+test('dynamic chase frames the imported car larger with a lower road-level follow distance',()=>{
+ const camera=new DynamicChaseCamera();let p=camera.update(1/60,makeCar());
+ for(let i=0;i<180;i++)p=camera.update(1/60,makeCar());
+ assert.ok(p.position.y<1.5,'camera should stay close to road height');
+ assert.ok(Math.abs(p.position.z)<5.1,'camera should follow closer than five world units');
+ assert.ok(p.target.z>5&&p.target.z<6.5,'look target should remain ahead without excessive horizon pull');
+ assert.ok(p.fov>=58&&p.fov<=62,'default chase FOV should settle to a natural, tighter perspective');
+});
 test('dynamic chase velocity blend has a reverse guard',()=>{
  const camera=new DynamicChaseCamera();camera.update(1/60,{...makeCar(0,0,0,12),vx:0,vz:-12,reverse:true});
  let p;for(let i=0;i<120;i++)p=camera.update(1/60,{...makeCar(0,0,0,12),vx:0,vz:-12,reverse:true});

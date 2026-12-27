@@ -33,12 +33,14 @@ test('runtime snapshot reports frame, physics, input and JavaScript errors', () 
 });
 
 
-test('scene resource cleanup safely ignores non-disposable material values', () => {
-  assert.ok(main.includes('function disposeSceneResource(object)'));
-  assert.ok(main.includes("typeof object.geometry.dispose==='function'"));
-  assert.ok(main.includes("typeof material.dispose==='function'"));
-  assert.ok(main.includes('scene.traverse(disposeSceneResource)'));
-  assert.ok(main.includes('oldCar.traverse(disposeSceneResource)'));
+test('scene resource cleanup is extracted and used for scene and car disposal', () => {
+  const disposal = readFileSync(new URL('../src/sceneResourceDisposal.js', import.meta.url), 'utf8');
+  assert.ok(main.includes("import { disposeSceneResource } from './sceneResourceDisposal.js?v=gl-resource-cleanup-2'"));
+  assert.ok(disposal.includes('export function disposeSceneResource(object, sharedGeometry = null)'));
+  assert.ok(disposal.includes("typeof object.geometry.dispose === 'function'"));
+  assert.ok(disposal.includes("typeof material.dispose === 'function'"));
+  assert.ok(main.includes('scene.traverse(object=>disposeSceneResource(object,unitBoxGeometry))'));
+  assert.ok(main.includes('oldCar.traverse(object=>disposeSceneResource(object,unitBoxGeometry))'));
 });
 
 
