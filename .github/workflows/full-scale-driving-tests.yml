@@ -73,9 +73,9 @@ jobs:
       - name: Inspect source vehicle loader and physics reference
         shell: bash
         run: |
-          for file in README.md src/carAssets.js src/car.js src/carPhysics.js; do
-            echo "===== source/car-game/$file ====="
-            if [ -f "source/car-game/$file" ]; then cat "source/car-game/$file"; fi
+          for file in README.md src/carAssets.js src/car.js src/carPhysics.js tools/optimize-models.mjs tools/package.json; do
+            echo "===== /tmp/car-model-bundle/car-game/$file ====="
+            if [ -f "/tmp/car-model-bundle/car-game/$file" ]; then cat "/tmp/car-model-bundle/car-game/$file"; fi
           done
       - name: Validate JavaScript syntax
         run: |
