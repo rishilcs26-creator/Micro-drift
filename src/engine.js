@@ -44,7 +44,7 @@ export class MacroDriftEngine {
     this.engineTemperature=0; this.distance=0;
     this.collisionCount=0; this.collisionContactTimer=0; this.impactSpeed=0; this.lastImpact=0; this.damage=0; this.surface='rubber';
     // Wheel order: rear-left, front-left, rear-right, front-right.
-    this.suspension=this.#makeSuspension(); this.bodyPitch=0; this.bodyRoll=0;
+    this.suspension=this.#makeSuspension(); this.bodyPitch=0; this.bodyRoll=0; this.terrainPitch=0; this.terrainRoll=0;
     return this.snapshot();
   }
 
@@ -114,6 +114,17 @@ export class MacroDriftEngine {
       }
       this.contactPitch=clamp((rearLoad-frontLoad)*.018,-.12,.12);
       this.contactRoll=clamp((leftLoad-rightLoad)*.018,-.12,.12);
+      // Ground geometry contributes a separate, damped chassis attitude.
+      // Wheel order is rear-left, front-left, rear-right, front-right.
+      const frontHeight=(wheelContacts[1].height+wheelContacts[3].height)*.5;
+      const rearHeight=(wheelContacts[0].height+wheelContacts[2].height)*.5;
+      const leftHeight=(wheelContacts[0].height+wheelContacts[1].height)*.5;
+      const rightHeight=(wheelContacts[2].height+wheelContacts[3].height)*.5;
+      const terrainPitchTarget=this.grounded?clamp(Math.atan2(frontHeight-rearHeight,this.config.wheelbase),-.2,.2):0;
+      const terrainRollTarget=this.grounded?clamp(Math.atan2(rightHeight-leftHeight,.96),-.2,.2):0;
+      const terrainAttitudeBlend=1-Math.exp(-12*dt);
+      this.terrainPitch+=(terrainPitchTarget-this.terrainPitch)*terrainAttitudeBlend;
+      this.terrainRoll+=(terrainRollTarget-this.terrainRoll)*terrainAttitudeBlend;
       this.stuntScore=this.stuntScoring.step(dt,{airborne:vertical.airborne,yaw:this.yaw,height:this.height,launched:vertical.launched,landed:vertical.landed,landingImpact:vertical.landingImpact});
     }
     return this.snapshot();
@@ -355,7 +366,7 @@ export class MacroDriftEngine {
       wheelRpm:this.wheelRpm,wheelSlipRatio:this.wheelSlipRatio,clutchSlip:this.clutchSlip,tractionControlCut:this.tractionControlCut,shiftTimer:this.shiftTimer,gearRatio:this.neutral?0:(this.config.gearRatios[this.gear-1]||0),engineTemperature:this.engineTemperature,
       distance:this.distance,lastShift:this.lastShift,
       collisionCount:this.collisionCount,impactSpeed:this.impactSpeed,lastImpact:this.lastImpact,damage:this.damage,
-      bodyPitch:this.bodyPitch+finite(this.contactPitch),bodyRoll:this.bodyRoll+finite(this.contactRoll),
+      bodyPitch:this.bodyPitch+finite(this.contactPitch)+finite(this.terrainPitch),bodyRoll:this.bodyRoll+finite(this.contactRoll)+finite(this.terrainRoll),
       surface:this.surface,tireGrip:(this.config.surfaces[this.surface]??this.config.surfaces.rubber)*(this.drifting?this.config.driftGrip:this.config.maxLateralGrip),
       suspension:this.suspension.map(w=>Object.freeze({travel:w.travel,velocity:w.velocity,load:w.load,front:w.front,right:w.right,contactHeight:w.contactHeight||0,contactNormal:w.contactNormal||1}))
     };
