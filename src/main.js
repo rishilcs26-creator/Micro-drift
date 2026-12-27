@@ -2,6 +2,7 @@ import { StuntScoringController } from './stuntScoring.js?v=stunt-score-1';
 import { trackGameEvent } from './analytics.js?v=posthog-game-events-1';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { VEHICLE_MODEL_ASSETS, vehicleModelRotationY, vehicleModelScale } from './vehicleModelConfig.js?v=glb-vehicle-models-1';
 
 import { MacroDriftEngine } from './engine.js?v=brake-thermal-1';
@@ -346,6 +347,7 @@ function addWheelArchTrim(parent,material){
   }
 }
 const vehicleModelLoader = new GLTFLoader();
+vehicleModelLoader.setMeshoptDecoder(MeshoptDecoder);
 function loadVehicleModel(group, vehicleId) {
   const asset = VEHICLE_MODEL_ASSETS[vehicleId];
   if (!asset) return;

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { VEHICLE_MODEL_ASSETS, vehicleModelRotationY, vehicleModelScale } from '../src/vehicleModelConfig.js';
@@ -16,4 +18,21 @@ test('horizontal scaling preserves proportions and rejects invalid bounds', () =
   assert.equal(vehicleModelScale({ x: 4, z: 2 }), 2.05 / 4);
   assert.equal(vehicleModelScale({ x: 2, z: 4 }), 2.05 / 4);
   assert.throws(() => vehicleModelScale({ x: 0, z: 2 }), /positive finite/);
+});
+
+test('each uploaded GLB declares its required compression and texture extensions', () => {
+  for (let index = 0; index < 4; index++) {
+    const path = fileURLToPath(new URL(`../assets/cars/car_${index}.glb`, import.meta.url));
+    const bytes = readFileSync(path);
+    assert.equal(bytes.toString('ascii', 0, 4), 'glTF');
+    assert.equal(bytes.readUInt32LE(4), 2);
+    assert.equal(bytes.readUInt32LE(8), bytes.length);
+    const jsonLength = bytes.readUInt32LE(12);
+    assert.equal(bytes.toString('ascii', 16, 20), 'JSON');
+    const document = JSON.parse(bytes.toString('utf8', 20, 20 + jsonLength));
+    assert.ok(document.extensionsRequired.includes('EXT_meshopt_compression'));
+    assert.ok(document.extensionsRequired.includes('EXT_texture_webp'));
+    assert.ok(document.extensionsRequired.includes('KHR_mesh_quantization'));
+    assert.ok(document.bufferViews.some(view => view.extensions?.EXT_meshopt_compression));
+  }
 });
