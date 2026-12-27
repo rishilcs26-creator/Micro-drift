@@ -237,10 +237,19 @@ export class MacroDriftEngine {
     const launchAssist=!this.airborne&&!this.neutral&&!this.launchControl&&this.throttle>0&&Math.abs(longitudinal)<2.2?2.2*this.throttle*driveDirection:0;
     const drag=c.aeroDrag*longitudinal*Math.abs(longitudinal);
     const rolling=longitudinal===0?0:Math.sign(longitudinal)*c.rollingResistance;
-    for(let wi=0;wi<4;wi++)this.brakeTemperature[wi]=stepBrakeTemperature(this.brakeTemperature[wi],dt,{brake:this.brake,speed:Math.abs(longitudinal),load:this.suspension[wi]?.dynamicLoad??.25,airborne:this.airborne});
+    // Feed predicted longitudinal braking load transfer into this same substep's
+    // brake allocation; the previous substep's suspension loads alone lag a
+    // hard pedal application by one physics tick.
+    const predictedBrakeDecel=Math.min(c.brakeForce*this.brake/Math.max(c.mass,.01),Math.max(0,surfaceMu*9.81));
+    const predictedLongitudinalAcceleration=(driveForce+launchAssist-drag-rolling)/c.mass
+      -Math.sign(longitudinal)*(predictedBrakeDecel+engineBrakeForce/c.mass);
+    const brakeLoads=distributeDynamicWheelLoads(predictedLongitudinalAcceleration,yawRate*longitudinal,{
+      wheelbase:c.wheelbase,trackWidth:.96,cgHeight:.34,gravity:9.81
+    });
+    for(let wi=0;wi<4;wi++)this.brakeTemperature[wi]=stepBrakeTemperature(this.brakeTemperature[wi],dt,{brake:this.brake,speed:Math.abs(longitudinal),load:brakeLoads[wi],airborne:this.airborne});
     const brakeResult=distributeBrakeForces({
       brake:this.brake,brakeForce:c.brakeForce,frontBias:c.brakeBias,
-      loads:this.suspension.map(wheel=>wheel.dynamicLoad??.25),
+      loads:brakeLoads,
       temperatures:this.brakeTemperature,surfaceMu:this.wheelSurfaceMu,
       tireCondition:this.tireCondition,
       tireTemperatureGrip:this.tireTemperature.map(temp=>tireTemperatureGripFactor(temp,c.tireCompound)),
@@ -423,7 +432,7 @@ export class MacroDriftEngine {
       tireCondition:this.tireCondition.reduce((sum,value)=>sum+value,0)/4,tireWear:(1-this.tireCondition.reduce((sum,value)=>sum+value,0)/4)*100,
       tireTemperature:this.tireTemperature.reduce((sum,value)=>sum+value,0)/4,brakeTemperature:this.brakeTemperature.reduce((sum,value)=>sum+value,0)/4,brakeBias:clamp(Number.isFinite(this.config.brakeBias)?this.config.brakeBias:.62,.4,.8),brakeWheelForce:this.brakeWheelForce.reduce((sum,value)=>sum+value,0),brakeFade:this.brakeTemperature.reduce((sum,temp)=>sum+brakeFadeFactor(temp),0)/4,tireTemperatureGrip:this.tireTemperature.reduce((sum,value,index)=>sum+tireTemperatureGripFactor(value,this.config.tireCompound),0)/4,
       surface:this.surface,surfaceGrip:this.surfaceGripAverage,tireGrip:this.surfaceGripAverage*(this.drifting?this.config.driftGrip:this.config.maxLateralGrip),effectiveTireGrip:this.tireGripCoefficient*(this.drifting?this.config.driftGrip:this.config.maxLateralGrip),
-      suspension:this.suspension.map(w=>Object.freeze({travel:w.travel,velocity:w.velocity,load:w.load,front:w.front,right:w.right,contactHeight:w.contactHeight||0,contactNormal:w.contactNormal||1,surface:w.surface||this.surface,surfaceGrip:this.config.surfaces[w.surface||this.surface]??this.config.surfaces.rubber,tireCondition:this.tireCondition[this.suspension.indexOf(w)],tireWear:(1-this.tireCondition[this.suspension.indexOf(w)])*100,tireTemperature:this.tireTemperature[this.suspension.indexOf(w)],brakeTemperature:this.brakeTemperature[this.suspension.indexOf(w)],brakeFade:brakeFadeFactor(this.brakeTemperature[this.suspension.indexOf(w)]),brakeForce:this.brakeWheelForce[this.suspension.indexOf(w)],tireTemperatureGrip:tireTemperatureGripFactor(this.tireTemperature[this.suspension.indexOf(w)],this.config.tireCompound)}))
+      suspension:this.suspension.map(w=>Object.freeze({travel:w.travel,velocity:w.velocity,load:w.load,dynamicLoad:w.dynamicLoad??.25,front:w.front,right:w.right,contactHeight:w.contactHeight||0,contactNormal:w.contactNormal||1,surface:w.surface||this.surface,surfaceGrip:this.config.surfaces[w.surface||this.surface]??this.config.surfaces.rubber,tireCondition:this.tireCondition[this.suspension.indexOf(w)],tireWear:(1-this.tireCondition[this.suspension.indexOf(w)])*100,tireTemperature:this.tireTemperature[this.suspension.indexOf(w)],brakeTemperature:this.brakeTemperature[this.suspension.indexOf(w)],brakeFade:brakeFadeFactor(this.brakeTemperature[this.suspension.indexOf(w)]),brakeForce:this.brakeWheelForce[this.suspension.indexOf(w)],tireTemperatureGrip:tireTemperatureGripFactor(this.tireTemperature[this.suspension.indexOf(w)],this.config.tireCompound)}))
     };
     for(const [key,value] of Object.entries(values))
       if(typeof value==="number"&&!Number.isFinite(value))throw new Error("Engine produced non-finite "+key);

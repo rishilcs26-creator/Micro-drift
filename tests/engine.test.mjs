@@ -1180,6 +1180,19 @@ test('repeated hard braking heats all four brake assemblies and reduces availabl
  assert.ok(cold.snapshot().speed<hot.snapshot().speed,'overheated brakes should provide less deceleration under the same input');
  assert.ok(hot.snapshot().brakeFade<1);
 });
+test('hard braking transfers live normal load forward before per-wheel brake allocation',()=>{
+ const e=new MacroDriftEngine();
+ for(let i=0;i<240;i++)e.step(1/60,{throttle:1,tractionControl:false});
+ const before=e.snapshot();
+ assert.ok(before.speed>8,'test must begin at meaningful road speed');
+ const braking=e.step(1/60,{brake:1,throttle:0,tractionControl:false});
+ const rearLoad=(braking.suspension[0].dynamicLoad+braking.suspension[2].dynamicLoad)/2;
+ const frontLoad=(braking.suspension[1].dynamicLoad+braking.suspension[3].dynamicLoad)/2;
+ assert.ok(frontLoad>rearLoad,'braking deceleration must transfer normal load to the front axle');
+ assert.ok(braking.suspension[1].brakeForce>0&&braking.suspension[3].brakeForce>0);
+ assert.ok(braking.suspension.every(w=>Number.isFinite(w.dynamicLoad)&&w.dynamicLoad>0));
+});
+
 test('brake temperatures remain independent per wheel and survive a physics reset',()=>{
  const e=new MacroDriftEngine();e.brakeTemperature=[180,220,260,300];e.reset();
  assert.deepEqual(e.brakeTemperature,[180,220,260,300]);
