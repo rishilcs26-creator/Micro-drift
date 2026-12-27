@@ -1041,7 +1041,8 @@ test('camera follow modes visibly lag the car while fixed camera remains world-s
   const camera=new Controller();camera.update(1/60,{x:0,y:0,z:0,yaw:0,speed:0});
   const before=camera.update(1/60,{x:0,y:0,z:0,yaw:0,speed:0});
   const after=camera.update(1/60,{x:10,y:0,z:0,yaw:0,speed:20});
-  assert.notEqual(after.position.x,before.position.x,'follow camera should ease toward the car instead of rigidly locking its screen position');
+  assert.notEqual(after.position.x,before.position.x,'follow camera position should ease toward the car');
+  assert.notEqual(after.target.x,before.target.x,'follow camera aim point must also ease instead of instantly recentering the car');
  }
  const fixed=new FixedCameraController();const first=fixed.update(1/60,{x:0,y:0,z:0,yaw:0,speed:0});
  const moved=fixed.update(1/60,{x:20,y:0,z:0,yaw:0,speed:20});
