@@ -265,16 +265,20 @@ export class DrivingAudioEngine {
         this.playShiftPop(upshift);
         // Brief drivetrain torque interruption gives each gear change a
         // perceptible engine-load dip, followed by a clean return to power.
-        const shiftTime = this.ctx.currentTime;
-        const baseGain = 0.06 + (sim.throttle || 0) * 0.08 + rpmNorm * 0.06;
-        this.engGain.gain.cancelScheduledValues(shiftTime);
-        this.engGain.gain.setTargetAtTime(Math.max(0.0001, baseGain * (upshift ? 0.48 : 0.7)), shiftTime, 0.012);
-        this.engGain.gain.setTargetAtTime(baseGain, shiftTime + (upshift ? 0.075 : 0.045), 0.035);
-        const pitchDip = upshift ? 0.82 : 0.94;
-        this.engOsc.frequency.setTargetAtTime((46 + rpmNorm * 175) * pitchDip, shiftTime, 0.012);
-        this.engOsc.frequency.setTargetAtTime(46 + rpmNorm * 175, shiftTime + 0.07, 0.045);
-        this.exhaustGain.gain.setTargetAtTime(Math.max(0.0001, (0.018 + rpmNorm * 0.026) * (upshift ? 0.62 : 0.82)), shiftTime, 0.012);
-        this.exhaustGain.gain.setTargetAtTime(0.018 + rpmNorm * 0.026, shiftTime + 0.07, 0.04);
+        // Keep the uploaded engine recording authoritative: gear-shift
+        // synthesis may add a transient only when the recording is unavailable.
+        if(!uploadedEngine){
+          const shiftTime = this.ctx.currentTime;
+          const baseGain = 0.06 + (sim.throttle || 0) * 0.08 + rpmNorm * 0.06;
+          this.engGain.gain.cancelScheduledValues(shiftTime);
+          this.engGain.gain.setTargetAtTime(Math.max(0.0001, baseGain * (upshift ? 0.48 : 0.7)), shiftTime, 0.012);
+          this.engGain.gain.setTargetAtTime(baseGain, shiftTime + (upshift ? 0.075 : 0.045), 0.035);
+          const pitchDip = upshift ? 0.82 : 0.94;
+          this.engOsc.frequency.setTargetAtTime((46 + rpmNorm * 175) * pitchDip, shiftTime, 0.012);
+          this.engOsc.frequency.setTargetAtTime(46 + rpmNorm * 175, shiftTime + 0.07, 0.045);
+          this.exhaustGain.gain.setTargetAtTime(Math.max(0.0001, (0.018 + rpmNorm * 0.026) * (upshift ? 0.62 : 0.82)), shiftTime, 0.012);
+          this.exhaustGain.gain.setTargetAtTime(0.018 + rpmNorm * 0.026, shiftTime + 0.07, 0.04);
+        }
       }
       if (this._lastThrottle > 0.65 && sim.throttle < 0.15 && rpmNorm > 0.45) {
         this.playTurboBlowOff();
