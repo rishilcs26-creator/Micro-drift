@@ -57,7 +57,7 @@ test('browser boots Macro Drift and confirms player-controlled vehicle motion', 
     page.on('response', response => { if (response.url().endsWith('.glb')) glbResponses.push({url:response.url(),status:response.status()}); });
 
     await page.goto('http://127.0.0.1:' + address.port + '/', { waitUntil: 'load', timeout: 60000 });
-    await page.waitForFunction(() => typeof window.__macroDriftRuntime?.snapshot === 'function', null, { timeout: 45000 });
+    await page.waitForFunction(() => typeof window.__macroDriftRuntime?.snapshot === 'function', null, { timeout: 45000 }).catch(error=>{throw new Error(error.message+'; page errors='+JSON.stringify(pageErrors)+'; console errors='+JSON.stringify(consoleErrors)+'; console warnings='+JSON.stringify(consoleWarnings)+'; failed requests='+JSON.stringify(failedRequests));});
 
     const initial = await page.evaluate(() => window.__macroDriftRuntime.snapshot());
     assert.equal(initial.started, false, 'game should begin in the menu');
