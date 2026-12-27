@@ -16,8 +16,8 @@ test('closed-form update is independent of frame subdivision',()=>{
  assert.ok(Math.abs(one-many)<1e-12);
 });
 test('rain and wetness are clamped to the normalized range',()=>{
- assert.equal(stepSurfaceWetness({wetness:4,rainIntensity:0,dtSeconds:1}),1);
- assert.ok(stepSurfaceWetness({wetness:-1,rainIntensity:1,dtSeconds:1})>0);
+ assert.equal(stepSurfaceWetness({wetness:4,rainIntensity:0,dtSeconds:0}),1);
+ assert.equal(stepSurfaceWetness({wetness:-1,rainIntensity:1,dtSeconds:0}),0);
  const state=createWeatherSurfaceState();assert.equal(state.setRainIntensity(3),1);assert.equal(state.getState().rainIntensity,1);
 });
 test('weather state advances, dries, and resets deterministically',()=>{

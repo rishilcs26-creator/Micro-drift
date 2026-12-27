@@ -30,15 +30,15 @@ export function attachWetSurfaceEffect(material,{
   shader.uniforms.uMacroWetDarkening=uniforms.darkening;
   shader.fragmentShader=shader.fragmentShader.replace(
    '#include <common>',
-   '#include <common>\nuniform float uMacroWetness;\nuniform float uMacroWetRoughness;\nuniform float uMacroWetDarkening;'
+   '#include <common>\\nuniform float uMacroWetness;\\nuniform float uMacroWetRoughness;\\nuniform float uMacroWetDarkening;'
   );
   shader.fragmentShader=shader.fragmentShader.replace(
    roughnessMarker,
-   roughnessMarker+'\nroughnessFactor = mix(roughnessFactor, uMacroWetRoughness, uMacroWetness);'
+   roughnessMarker+'\\nroughnessFactor = mix(roughnessFactor, uMacroWetRoughness, uMacroWetness);'
   );
   shader.fragmentShader=shader.fragmentShader.replace(
    colorMarker,
-   colorMarker+'\ndiffuseColor.rgb *= 1.0 - (uMacroWetWetnessPlaceholder);'.replace('1.0 - (uMacroWetWetnessPlaceholder)','1.0 - (uMacroWetness * uMacroWetDarkening);')
+   colorMarker+'\\ndiffuseColor.rgb *= 1.0 - (uMacroWetness * uMacroWetDarkening);'
   );
   this.userData=this.userData||{};
   this.userData.wetSurfacePatchApplied=true;
