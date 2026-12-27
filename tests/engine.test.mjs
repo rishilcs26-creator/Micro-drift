@@ -794,3 +794,15 @@ test('suspension uses firmer compression damping than rebound damping',()=>{
  }
  assert.ok(Number.isFinite(state.bodyPitch)&&Number.isFinite(state.bodyRoll));
 });
+
+
+test('chassis suspension shows directional squat and dive under longitudinal load transfer',()=>{
+ const accelerate=new MacroDriftEngine(),brake=new MacroDriftEngine();
+ for(let i=0;i<100;i++)accelerate.step(1/60,{throttle:1,steer:0});
+ for(let i=0;i<100;i++)brake.step(1/60,{throttle:0,brake:1,steer:0});
+ const a=accelerate.snapshot(),b=brake.snapshot();
+ const mean=(wheels,front)=>wheels.filter(w=>w.front===front).reduce((sum,w)=>sum+w.travel,0)/2;
+ assert.ok(mean(a.suspension,false)>mean(a.suspension,true),'acceleration should compress the rear relative to the front');
+ assert.ok(mean(b.suspension,true)>mean(b.suspension,false),'braking should compress the front relative to the rear');
+ assert.ok(a.bodyPitch>0&&b.bodyPitch<0,'body pitch should follow acceleration squat and braking dive');
+});

@@ -313,8 +313,8 @@ export class MacroDriftEngine {
     const staticTravel=c.suspensionTravel*.42;
     let frontTravel=0,rearTravel=0,leftTravel=0,rightTravel=0;
     for(const wheel of this.suspension){
-      const axleTarget=this.airborne?c.suspensionTravel*.12:staticTravel-longitudinalAcceleration*(wheel.front?1:-1)*.0032;
-      const sideTarget=this.airborne?0:lateralAcceleration*(wheel.right?1:-1)*.0022;
+      const axleTarget=this.airborne?c.suspensionTravel*.12:staticTravel-longitudinalAcceleration*(wheel.front?1:-1)*.0038;
+      const sideTarget=this.airborne?0:lateralAcceleration*(wheel.right?1:-1)*.0026;
       const target=clamp(axleTarget+sideTarget,c.suspensionTravel*.12,c.suspensionTravel*.88);
       // Compression and rebound use distinct damping: impacts are absorbed
       // firmly, while the suspension extends more freely to keep the tyres planted.
@@ -327,8 +327,8 @@ export class MacroDriftEngine {
       if(wheel.right)rightTravel+=wheel.travel;else leftTravel+=wheel.travel;
     }
     frontTravel/=2;rearTravel/=2;leftTravel/=2;rightTravel/=2;
-    const pitchTarget=clamp((rearTravel-frontTravel)*.8,-.16,.16);
-    const rollTarget=clamp((leftTravel-rightTravel)*.8,-.16,.16);
+    const pitchTarget=clamp((rearTravel-frontTravel)*.9,-.18,.18);
+    const rollTarget=clamp((leftTravel-rightTravel)*.9,-.18,.18);
     this.bodyPitch+=(pitchTarget-this.bodyPitch)*(1-Math.exp(-7*dt));
     this.bodyRoll+=(rollTarget-this.bodyRoll)*(1-Math.exp(-7*dt));
     this.engineTemperature=clamp(this.engineTemperature+(this.engineLoad*.06+(this.boostActive?.025:0)-(.025+this.speed*.0018)*this.engineTemperature)*dt,0,1);
