@@ -1169,3 +1169,28 @@ test('tyre temperature rises under sustained sliding and cools after returning t
 test('tyre compounds have different operating windows and thermal grip peaks',()=>{assert.notEqual(tireCompoundSpec('slick').optimumTemp,tireCompoundSpec('drift').optimumTemp);assert.ok(tireTemperatureGripFactor(76,'street')>tireTemperatureGripFactor(22,'street'));assert.ok(tireTemperatureGripFactor(170,'street')<tireTemperatureGripFactor(76,'street'));assert.ok(tireTemperatureGripFactor(98,'slick')>tireTemperatureGripFactor(98,'street'));});
 test('engine exposes finite per-wheel tyre temperature and thermal grip telemetry',()=>{const e=new MacroDriftEngine();const s=e.snapshot();assert.equal(s.tireTemperature,22);assert.equal(s.suspension.length,4);assert.ok(s.suspension.every(w=>w.tireTemperature===22&&Number.isFinite(w.tireTemperatureGrip)));assert.ok(Number.isFinite(s.tireTemperatureGrip));e.tireTemperature=[90,95,100,105];e.reset();assert.deepEqual(e.tireTemperature,[90,95,100,105]);const serviced=e.serviceTires();assert.deepEqual(e.tireTemperature,[22,22,22,22]);assert.equal(serviced.tireTemperature,22);});
 test('garage UI shows tyre temperatures and saves them per vehicle',async()=>{const [main,index,classic]=await Promise.all([readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../classic-race.html',import.meta.url),'utf8')]);assert.match(main,/savedTireTemperatures/);assert.match(main,/garageTyreTemps/);assert.match(index,/id="garageTyreTemp"/);assert.match(classic,/id="garageTyreTemp"/);});
+
+test('repeated hard braking heats all four brake assemblies and reduces available brake force',()=>{
+ const cold=new MacroDriftEngine(),hot=new MacroDriftEngine();
+ for(let i=0;i<240;i++){cold.step(1/60,{throttle:1});hot.step(1/60,{throttle:1});}
+ hot.brakeTemperature=[820,820,820,820];
+ const coldBefore=cold.snapshot().speed,hotBefore=hot.snapshot().speed;
+ for(let i=0;i<45;i++){cold.step(1/60,{brake:1});hot.step(1/60,{brake:1});}
+ assert.ok(cold.snapshot().speed<coldBefore&&hot.snapshot().speed<hotBefore);
+ assert.ok(cold.snapshot().speed<hot.snapshot().speed,'overheated brakes should provide less deceleration under the same input');
+ assert.ok(hot.snapshot().brakeFade<1);
+});
+test('brake temperatures remain independent per wheel and survive a physics reset',()=>{
+ const e=new MacroDriftEngine();e.brakeTemperature=[180,220,260,300];e.reset();
+ assert.deepEqual(e.brakeTemperature,[180,220,260,300]);
+ const s=e.snapshot();assert.equal(s.suspension.length,4);
+ assert.deepEqual(s.suspension.map(w=>w.brakeTemperature),[180,220,260,300]);
+});
+test('brake heat and fade stay frame-rate consistent under equivalent repeated braking',()=>{
+ const a=new MacroDriftEngine(),b=new MacroDriftEngine();
+ a.brakeTemperature=[300,300,300,300];b.brakeTemperature=[300,300,300,300];
+ for(let i=0;i<120;i++)a.step(1/60,{brake:1});
+ for(let i=0;i<60;i++)b.step(1/30,{brake:1});
+ assert.ok(Math.abs(a.snapshot().brakeTemperature-b.snapshot().brakeTemperature)<1.5);
+ assert.ok(Math.abs(a.snapshot().brakeFade-b.snapshot().brakeFade)<.01);
+});
