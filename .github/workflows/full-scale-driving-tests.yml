@@ -70,6 +70,13 @@ jobs:
             git commit -m "Import four uploaded GLB vehicle models"
             git push origin HEAD:feature/full-scale-driving-specs
           fi
+      - name: Inspect source vehicle loader and physics reference
+        shell: bash
+        run: |
+          for file in README.md src/carAssets.js src/car.js src/carPhysics.js; do
+            echo "===== source/car-game/$file ====="
+            if [ -f "source/car-game/$file" ]; then cat "source/car-game/$file"; fi
+          done
       - name: Validate JavaScript syntax
         run: |
           node --check src/main.js
