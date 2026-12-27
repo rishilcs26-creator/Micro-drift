@@ -997,7 +997,10 @@ test('Web Audio graph produces responsive engine, road, screech and wheelspin la
   assert.ok(audio.assetBuffers['engine-loop']&&audio.assetBuffers['tyre-screech']&&audio.assetBuffers['turbo-whoosh']&&audio.assetBuffers['impact-thump'],'all four bundled WAV assets must decode');
   assert.ok(audio.assetBuffers['engine-start']&&audio.assetBuffers['drive-by'],'uploaded ignition and drive-by recordings must decode');
   audio.startEngine();
+  const ignitionSources=audio.ctx.sources.filter(source=>source.started).length;
+  audio.startEngine();
   assert.equal(audio._startPending,false,'decoded ignition must play immediately when engine starts');
+  assert.equal(audio.ctx.sources.filter(source=>source.started).length,ignitionSources,'ignition one-shot must never replay during the same engine session');
   assert.ok(audio.assetBuffers['engine-loop'],'uploaded engine recording must decode as the continuous engine layer');
   assert.ok(audio.assetLoops.engine?.source.started&&audio.assetLoops.tyre?.source.started,'engine and tyre WAV loops must start after decoding');
   assert.ok(audio.assetLoops.engine.gain.gain.value===.0001,'uploaded engine loop begins safely muted until live telemetry arrives');
@@ -1011,9 +1014,9 @@ test('Web Audio graph produces responsive engine, road, screech and wheelspin la
   assert.ok(audio.engGain.gain.value<=.0001&&audio.exhaustGain.gain.value<=.0001,'old synthesised engine and exhaust must be silent when uploaded engine audio is available');
   assert.ok(audio.assetLoops.engine.source.playbackRate.value>1,'uploaded engine recording playback rate must respond to RPM and throttle');
   assert.ok(audio.roadNoiseGain.gain.value>.001,'road layer must respond to speed');
-  assert.ok(audio.screechGain.gain.value>.001,'drift layer must respond to tyre slip angle');
-  assert.ok(audio.wheelspinGain.gain.value>.001,'wheelspin layer must respond to driven-wheel slip');
-  assert.ok(audio.brakeGain.gain.value<=.0001,'brake scrub must stay quiet when brakes are not applied');
+  assert.ok(audio.screechGain.gain.value<=.0001,'procedural metallic squeal must remain disabled');
+  assert.ok(audio.wheelspinGain.gain.value<=.0001,'procedural wheelspin squeal must remain disabled');
+  assert.ok(audio.brakeGain.gain.value<=.0001,'procedural brake squeal must remain disabled');
   assert.ok(audio.turboGain.gain.value>.001,'turbo layer must respond to boost and engine speed');
   audio.playImpact(2);audio.playShiftPop(true);audio.playTurboBlowOff();
   audio.enabled=false;audio.update(sim,true);

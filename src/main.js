@@ -1481,7 +1481,7 @@ function startGame(){
   // Enter the race synchronously on the tap. Sensor permission is optional
   // and must never hold the player on the START ENGINE screen.
   frameClearHeldControls?.();motionReady=false;tiltZero=null;setDrivingSession(true,'launch');
-  startEngineAudio();
+  startEngineAudio(true);
   $('menu').classList.add('hidden');$('garageStudio').classList.add('hidden');$('hud').classList.remove('hidden');syncGarageDisplay();
   resetCar();clock.getDelta();
   raceCountdown=activeGameMode==='race'?3:0;raceGoTimer=0;
@@ -1526,7 +1526,7 @@ function setSoundEnabled(enabled){
 }
 function updateEngineAudio(){
   drivingAudio.enabled=state.sound;
-  if(state.started&&state.sound&&!drivingAudio.ctx)startEngineAudio();
+  if(state.started&&state.sound&&!drivingAudio.ctx)startEngineAudio(false);
   drivingAudio.update(engine.snapshot(),state.started);
 }
 function createDriftSparks(){

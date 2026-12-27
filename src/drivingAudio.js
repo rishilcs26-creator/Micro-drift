@@ -51,7 +51,7 @@ export class DrivingAudioEngine {
     this.turboOsc = null;
     this._lastGear = 1;
     this._lastThrottle = 0;
-    this.assetBuffers = {}; this.assetLoops = {}; this._lastSpeed = 0; this._startPending = false; this._assetLoadPromise = null; this._adaptiveState=null; this._shiftPitchStart=-1; this._shiftPitchEnd=-1; this._shiftPitchFloor=.86;
+    this.assetBuffers = {}; this.assetLoops = {}; this._lastSpeed = 0; this._startPending = false; this._assetLoadPromise = null; this._adaptiveState=null; this._shiftPitchStart=-1; this._shiftPitchEnd=-1; this._shiftPitchFloor=.86; this._engineStartPlayed=false;
   }
 
 
@@ -67,7 +67,7 @@ export class DrivingAudioEngine {
       } catch (_) {} }));
       this.startAssetLoop('engine-loop','engine');
       this.startAssetLoop('tyre-screech','tyre');
-      if(this._startPending&&this.enabled){this._startPending=false;this.playAsset('engine-start',.48,.96);}
+      if(this._startPending&&this.enabled&&!this._engineStartPlayed){this._engineStartPlayed=true;this._startPending=false;this.playAsset('engine-start',.48,.96);}
     })();
     return this._assetLoadPromise;
   }
@@ -220,8 +220,10 @@ export class DrivingAudioEngine {
   }
 
   startEngine() {
-    this._startPending=true;
-    if(this.assetBuffers['engine-start']&&this.enabled){this._startPending=false;this.playAsset('engine-start',.48,.96);}
+    if(this._engineStartPlayed)return;
+    this._engineStartPlayed=true;
+    this._startPending=!(this.assetBuffers['engine-start']&&this.enabled);
+    if(this.assetBuffers['engine-start']&&this.enabled&&!this._engineStartPlayed){this._startPending=false;this._engineStartPlayed=true;this.playAsset('engine-start',.48,.96);}
   }
 
   playImpact(intensity = 1.0) {
@@ -313,15 +315,15 @@ export class DrivingAudioEngine {
       uploadedEngine.gain.gain.setTargetAtTime(muted?.0001:adaptive.engineGain,t,.055);
       this.engGain.gain.setTargetAtTime(.0001,t,.02);this.exhaustGain.gain.setTargetAtTime(.0001,t,.02);
     }
-    if(this.assetLoops.tyre)this.assetLoops.tyre.gain.gain.setTargetAtTime(muted?.0001:adaptive.tyreGain,t,.035);
+    if(this.assetLoops.tyre)this.assetLoops.tyre.gain.gain.setTargetAtTime(.0001,t,.035);
     this.screechFilter.frequency.setTargetAtTime(adaptive.tyrePitch,t,.035);
-    this.screechGain.gain.setTargetAtTime(muted?.0001:adaptive.tyreGain*.48,t,.04);
+    this.screechGain.gain.setTargetAtTime(.0001,t,.04);
     this.roadNoiseFilter.frequency.setTargetAtTime(adaptive.roadPitch,t,.07);
     this.roadNoiseGain.gain.setTargetAtTime(muted?.0001:adaptive.roadGain,t,.09);
     this.brakeFilter.frequency.setTargetAtTime(2450+adaptive.speedNorm*1100,t,.035);
-    this.brakeGain.gain.setTargetAtTime(muted?.0001:adaptive.brakeSquealGain,t,.035);
+    this.brakeGain.gain.setTargetAtTime(.0001,t,.035);
     this.wheelspinFilter.frequency.setTargetAtTime(1750+adaptive.wheelSlip*1050,t,.025);
-    this.wheelspinGain.gain.setTargetAtTime(muted?.0001:adaptive.wheelspinGain,t,.03);
+    this.wheelspinGain.gain.setTargetAtTime(.0001,t,.03);
     this.turboOsc.frequency.setTargetAtTime(880+rpmNorm*1650+(sim.boostActive?450:0),t,.045);
     this.turboGain.gain.setTargetAtTime(muted?.0001:adaptive.turboGain,t,.055);
     // Gear-change exhaust pop + throttle-lift turbo flutter
