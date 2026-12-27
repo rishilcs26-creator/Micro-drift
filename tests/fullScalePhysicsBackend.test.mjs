@@ -43,9 +43,10 @@ test('adapter enforces initialization and forwards calls to exactly one backend'
  assert.throws(()=>adapter.stepFixed(1/120),/disposed/);
 });
 
-test('adapter rejects malformed backends and invalid fixed steps',()=>{
+test('adapter rejects malformed backends and invalid fixed steps',async()=>{
  assert.throws(()=>createPhysicsBackendAdapter({}),TypeError);
  const {backend}=makeBackend();const adapter=createPhysicsBackendAdapter(backend);
+ await adapter.initializeWorld();
  assert.throws(()=>adapter.stepFixed(0),/positive and finite/);
  assert.throws(()=>adapter.stepFixed(Infinity),/positive and finite/);
 });
