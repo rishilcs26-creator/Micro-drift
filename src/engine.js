@@ -17,14 +17,14 @@ export const ENGINE_CONFIG=Object.freeze({
   suspensionCompressionDamping:6.1, suspensionReboundDamping:4.7,
   tireCorneringStiffness:6, tireLoadSensitivity:.11,
   surfaces:Object.freeze({rubber:1.08, asphalt:1, paper:.72, wood:.84, metal:.58, varnished:.66, notebook:.76, eraser:1.18, sandpaper:1.22, blueprint:.58, file:1.08, oak:.78, cloth:.82, honey:.34, floorboard:.86, cardboard:.78, plastic:.72, trainwood:1.02}),
-  finalDrive:7.2, drivetrainEfficiency:.82,
-  gearRatios:Object.freeze([3.1,2.05,1.48,1.12,.88]),
+  finalDrive:3.5, drivetrainEfficiency:.82,
+  gearRatios:Object.freeze([3.1,2.05,1.48,1.12,.78]),
   idleRpm:1050, redlineRpm:6800, upshiftRpm:6250, downshiftRpm:2250,
-  peakTorque:.24, rollingResistance:.32, aeroDrag:.008, engineBrakeForce:2.8,
+  peakTorque:.42, rollingResistance:.32, aeroDrag:.0009, engineBrakeForce:2.8,
   brakeForce:28, maxLateralGrip:1.42, driftGrip:.7,
   boostTorqueMultiplier:2.15, boostDurationDrain:28,
   tractionControlSlipThreshold:.52, tractionControlStrength:.18,
-  boostChargeRate:19, maxSpeed:25.5
+  boostChargeRate:19, maxSpeed:58
 });
 
 export class MacroDriftEngine {

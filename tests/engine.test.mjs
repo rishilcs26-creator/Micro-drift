@@ -919,3 +919,20 @@ test('live surface changes update tyre grip immediately without destabilizing pl
   assert.ok(state.speed>=0&&state.tireGrip>0,'surface changes must not create negative speed or zero grip');
  }
 });
+
+
+test('modified street-racing powertrain reaches 100 km/h quickly and sustains a 200 km/h-class top-speed envelope',()=>{
+ const e=new MacroDriftEngine();
+ assert.ok(e.config.maxSpeed>=55,'top-speed limiter should allow at least 198 km/h');
+ assert.ok(e.config.finalDrive<5,'tall final drive should keep the engine in its power band at high speed');
+ assert.ok(e.config.peakTorque>=.4,'modified engine should have a strong torque output');
+ let state,zeroToHundredFrames=null;
+ for(let i=0;i<2400;i++){
+  state=e.step(1/60,{throttle:1,tractionControl:false});
+  if(zeroToHundredFrames===null&&state.speedKmh>=100)zeroToHundredFrames=i+1;
+ }
+ assert.ok(zeroToHundredFrames!==null&&zeroToHundredFrames<=300,'full throttle should reach 100 km/h within five seconds');
+ assert.ok(state.speedKmh>185,'sustained full throttle should build street-racing speed');
+ assert.ok(state.speed<=e.config.maxSpeed+1e-9,'speed must remain within the configured limiter');
+ assert.ok(Number.isFinite(state.rpm)&&state.rpm<=e.config.redlineRpm);
+});
