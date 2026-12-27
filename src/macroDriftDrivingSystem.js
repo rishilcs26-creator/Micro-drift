@@ -1021,6 +1021,8 @@ export class DrivingAudioEngine {
     this.screechFilter = null;
     this.roadNoiseGain = null;
     this.roadNoiseFilter = null;
+    this.wheelspinGain = null;
+    this.wheelspinFilter = null;
     this.turboGain = null;
     this.turboOsc = null;
     this._lastGear = 1;
@@ -1122,6 +1124,22 @@ export class DrivingAudioEngine {
     this.roadNoiseFilter.connect(this.roadNoiseGain);
     this.roadNoiseGain.connect(ctx.destination);
     roadNoise.start();
+
+    // A distinct high-frequency tyre scrub layer reports driven-wheel slip
+    // independently of the sustained lateral-drift screech.
+    const wheelspinNoise = ctx.createBufferSource();
+    wheelspinNoise.buffer = buf;
+    wheelspinNoise.loop = true;
+    this.wheelspinFilter = ctx.createBiquadFilter();
+    this.wheelspinFilter.type = 'bandpass';
+    this.wheelspinFilter.frequency.value = 2100;
+    this.wheelspinFilter.Q.value = 2.2;
+    this.wheelspinGain = ctx.createGain();
+    this.wheelspinGain.gain.value = 0.0001;
+    wheelspinNoise.connect(this.wheelspinFilter);
+    this.wheelspinFilter.connect(this.wheelspinGain);
+    this.wheelspinGain.connect(ctx.destination);
+    wheelspinNoise.start();
   }
 
   playImpact(intensity = 1.0) {
@@ -1248,6 +1266,11 @@ export class DrivingAudioEngine {
     this.roadNoiseFilter.frequency.setTargetAtTime(240 + speedNorm * 1750 + surfaceRumble * 420, t, .08);
     const rollingVolume = speedNorm > .025 ? .004 + speedNorm * (.018 + surfaceRumble * .016) : .0001;
     this.roadNoiseGain.gain.setTargetAtTime(muted ? .0001 : rollingVolume, t, .12);
+
+    const wheelSlip = clamp(Number(sim.wheelSlipRatio) || 0, 0, 2);
+    const wheelspinVolume = wheelSlip > .035 ? Math.min(.075, .012 + wheelSlip * .045) : .0001;
+    this.wheelspinFilter.frequency.setTargetAtTime(1750 + wheelSlip * 1050, t, .035);
+    this.wheelspinGain.gain.setTargetAtTime(muted ? .0001 : wheelspinVolume, t, .045);
   }
 }
 

@@ -738,3 +738,12 @@ test('traction control estimates wheelspin from requested wheel force and surfac
  for(let i=0;i<90;i++)disabled.step(1/60,{throttle:1,steer:0,surface:'paper',tractionControl:false});
  assert.equal(disabled.tractionControlCut,0);
 });
+
+test('driving audio has a separate wheelspin layer driven by simulated driven-wheel slip',async()=>{
+ const audio=await readFile(new URL('../src/macroDriftDrivingSystem.js',import.meta.url),'utf8');
+ assert.match(audio,/this\.wheelspinGain = null/);
+ assert.match(audio,/wheelspinNoise\.connect\(this\.wheelspinFilter\)/);
+ assert.match(audio,/const wheelSlip = clamp\(Number\(sim\.wheelSlipRatio\) \|\| 0, 0, 2\)/);
+ assert.match(audio,/this\.wheelspinGain\.gain\.setTargetAtTime\(muted \? \.0001 : wheelspinVolume/);
+ assert.match(audio,/const slipVol = sim\.drifting/);
+});
