@@ -963,8 +963,9 @@ test('mobile sound unlock resumes the actual driving AudioContext from the user 
 });
 
 
-test('Web Audio graph produces responsive engine, road, screech and wheelspin layers',()=>{
+test('Web Audio graph produces responsive engine, road, screech and wheelspin layers',async()=>{
  const previousWindow=Object.getOwnPropertyDescriptor(globalThis,'window');
+ const previousFetch=Object.getOwnPropertyDescriptor(globalThis,'fetch');
  class Param{
   constructor(){this.value=0;}
   setValueAtTime(value){this.value=value;}
@@ -985,11 +986,16 @@ test('Web Audio graph produces responsive engine, road, screech and wheelspin la
   createBiquadFilter(){return new Node();}
   createBuffer(_channels,length){return {getChannelData:()=>new Float32Array(length)};}
   createBufferSource(){return new Node();}
+  decodeAudioData(){return Promise.resolve({decoded:true});}
   resume(){this.state='running';return Promise.resolve();}
  }
  try{
   Object.defineProperty(globalThis,'window',{configurable:true,writable:true,value:{AudioContext:FakeAudioContext}});
+  Object.defineProperty(globalThis,'fetch',{configurable:true,writable:true,value:async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(44)})});
   const audio=new DrivingAudioEngine();audio.enabled=true;audio.init();
+  await audio.loadAudioAssets();
+  assert.ok(audio.assetBuffers['engine-loop']&&audio.assetBuffers['tyre-screech']&&audio.assetBuffers['turbo-whoosh']&&audio.assetBuffers['impact-thump'],'all four bundled WAV assets must decode');
+  assert.ok(audio.assetLoops.engine?.source.started&&audio.assetLoops.tyre?.source.started,'engine and tyre WAV loops must start after decoding');
   assert.ok(audio.ctx instanceof FakeAudioContext,'init must create a real Web Audio context');
   assert.ok(audio.engOsc.started&&audio.subOsc.started&&audio.exhaustOsc.started,'engine and exhaust oscillators must run');
   const sim={rpm:5900,throttle:1,engineLoad:1,speed:18,gear:2,boostActive:true,drifting:true,slipAngle:.52,wheelSlipRatio:.7,surface:'asphalt'};
@@ -1003,8 +1009,11 @@ test('Web Audio graph produces responsive engine, road, screech and wheelspin la
   audio.playImpact(2);audio.playShiftPop(true);audio.playTurboBlowOff();
   audio.enabled=false;audio.update(sim,true);
   assert.ok(audio.engGain.gain.value<=.0001&&audio.screechGain.gain.value<=.0001,'muting must silence persistent audio layers');
+  assert.ok(audio.assetLoops.engine.gain.gain.value<=.0001&&audio.assetLoops.tyre.gain.gain.value<=.0001,'muting must silence decoded WAV loops too');
  }finally{
   if(previousWindow)Object.defineProperty(globalThis,'window',previousWindow);
   else delete globalThis.window;
+  if(previousFetch)Object.defineProperty(globalThis,'fetch',previousFetch);
+  else delete globalThis.fetch;
  }
 });
