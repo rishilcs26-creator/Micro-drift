@@ -1013,18 +1013,34 @@ test('Web Audio graph produces responsive engine, road, screech and wheelspin la
   assert.ok(audio.roadNoiseGain.gain.value>.001,'road layer must respond to speed');
   assert.ok(audio.screechGain.gain.value>.001,'drift layer must respond to tyre slip angle');
   assert.ok(audio.wheelspinGain.gain.value>.001,'wheelspin layer must respond to driven-wheel slip');
+  assert.ok(audio.brakeGain.gain.value<=.0001,'brake scrub must stay quiet when brakes are not applied');
   assert.ok(audio.turboGain.gain.value>.001,'turbo layer must respond to boost and engine speed');
   audio.playImpact(2);audio.playShiftPop(true);audio.playTurboBlowOff();
   audio.enabled=false;audio.update(sim,true);
   assert.ok(audio.engGain.gain.value<=.0001&&audio.screechGain.gain.value<=.0001,'muting must silence persistent audio layers');
   assert.ok(audio.masterGain.gain.value<=.0001,'master mute must fade active one-shot samples as well as persistent loops');
   assert.ok(audio.assetLoops.engine.gain.gain.value<=.0001&&audio.assetLoops.tyre.gain.gain.value<=.0001,'muting must silence decoded WAV loops too');
+  assert.ok(audio.brakeGain.gain.value<=.0001,'muting must silence brake scrub');
  }finally{
   if(previousWindow)Object.defineProperty(globalThis,'window',previousWindow);
   else delete globalThis.window;
   if(previousFetch)Object.defineProperty(globalThis,'fetch',previousFetch);
   else delete globalThis.fetch;
  }
+});
+
+test('adaptive audio distinguishes braking, handbrake slides, reverse and changing surfaces',()=>{
+ const {deriveAdaptiveAudioState}=await import('../src/drivingAudio.js');
+ const coast=deriveAdaptiveAudioState({speed:12,rpm:3100,throttle:0,brake:0,slipAngle:0,surface:'asphalt'});
+ const braking=deriveAdaptiveAudioState({speed:12,rpm:3100,throttle:0,brake:1,slipAngle:0,surface:'asphalt'});
+ const handbrake=deriveAdaptiveAudioState({speed:12,rpm:3100,throttle:0,brake:0,handbrake:true,slipAngle:0,surface:'asphalt'});
+ const reverse=deriveAdaptiveAudioState({speed:12,rpm:3100,throttle:.4,reverse:true,surface:'asphalt'});
+ const rough=deriveAdaptiveAudioState({speed:12,rpm:3100,throttle:0,brake:1,slipAngle:0,surface:'sandpaper'});
+ assert.ok(braking.brakeSquealGain>coast.brakeSquealGain,'brake scrub must rise with brake pressure and speed');
+ assert.ok(handbrake.tyreGain>coast.tyreGain&&handbrake.wheelSlip>coast.wheelSlip,'handbrake must create tyre scrub even before the drift flag latches');
+ assert.ok(reverse.reverse&&reverse.engineRate<deriveAdaptiveAudioState({speed:12,rpm:3100,throttle:.4}).engineRate,'reverse should have its own small pitch signature');
+ assert.notEqual(rough.surfaceTone,braking.surfaceTone,'surface material must alter the audio signature');
+ for(const state of [coast,braking,handbrake,reverse,rough])for(const value of Object.values(state))if(typeof value==='number')assert.ok(Number.isFinite(value),'adaptive audio outputs must remain finite under edge cases');
 });
 
 test('iOS touch joystick is not pre-empted by the Pointer Events path',async()=>{

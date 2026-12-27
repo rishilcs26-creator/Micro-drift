@@ -10,13 +10,17 @@ export function deriveAdaptiveAudioState(sim={}){
  const engineLoad=clamp01(sim.engineLoad??(throttle*(.42+rpm*.58)*(sim.neutral?.42:1)));
  const speedNorm=clamp(speed/18.5,0,1);
  const drift=sim.drifting?slip:0;
- const wheelSlip=clamp(Math.max(Number(sim.wheelSlipRatio)||0,clutch*.72,drift*.82),0,1.5);
+ const handbrake=clamp01(sim.handbrake), reverse=Boolean(sim.reverse);
+ const handbrakeSlip=handbrake*speedNorm*.72;
+ const effectiveSlip=Math.max(drift,handbrakeSlip);
+ const wheelSlip=clamp(Math.max(Number(sim.wheelSlipRatio)||0,clutch*.72,effectiveSlip*.82),0,1.5);
  const surfaceTone=({asphalt:.72,rubber:.48,wood:.62,cardboard:.84,paper:.9,metal:.55,sandpaper:1,cloth:.7,plastic:.66,oak:.68})[sim.surface]??.72;
- return {rpm,throttle,brake,speedNorm,engineLoad,slip,drift,wheelSlip,surfaceTone,
+ return {rpm,throttle,brake,speedNorm,engineLoad,slip,drift,handbrake,reverse,effectiveSlip,wheelSlip,surfaceTone,
   engineGain:clamp(.18+engineLoad*.34+rpm*.1,.0001,.62),
-  engineRate:clamp(.78+rpm*.62+engineLoad*.12,.78,1.55),
+  engineRate:clamp(.78+rpm*.62+engineLoad*.12-(reverse?.035:0),.74,1.55),
   roadGain:speedNorm>.025?.0001+speedNorm*(.012+surfaceTone*.018):.0001,
-  tyreGain:drift>0?clamp(drift*(.08+.08/grip),.0001,.24):.0001,
+  tyreGain:effectiveSlip>.015?clamp(effectiveSlip*(.08+.08/grip),.0001,.24):.0001,
+  brakeSquealGain:speedNorm>.04?clamp(brake*speedNorm*.045+handbrake*speedNorm*.035,.0001,.075):.0001,
   wheelspinGain:wheelSlip>.035?clamp(wheelSlip*.052,.0001,.085):.0001,
   turboGain:sim.boostActive?clamp(.025+rpm*.045+throttle*.025,.0001,.11):(throttle>.72&&rpm>.72?clamp((rpm-.72)*.035,.0001,.018):.0001),
   surfacePitch:900+surfaceTone*850+slip*260,
@@ -181,6 +185,21 @@ export class DrivingAudioEngine {
     this.roadNoiseGain.connect(this.masterGain);
     roadNoise.start();
 
+    // Brake scrub is distinct from lateral tyre squeal and follows brake input.
+    const brakeNoise=ctx.createBufferSource();
+    brakeNoise.buffer=buf;
+    brakeNoise.loop=true;
+    this.brakeFilter=ctx.createBiquadFilter();
+    this.brakeFilter.type='bandpass';
+    this.brakeFilter.frequency.value=2850;
+    this.brakeFilter.Q.value=3.4;
+    this.brakeGain=ctx.createGain();
+    this.brakeGain.gain.value=.0001;
+    brakeNoise.connect(this.brakeFilter);
+    this.brakeFilter.connect(this.brakeGain);
+    this.brakeGain.connect(this.masterGain);
+    brakeNoise.start();
+
     // A distinct high-frequency tyre scrub layer reports driven-wheel slip
     // independently of the sustained lateral-drift screech.
     const wheelspinNoise = ctx.createBufferSource();
@@ -295,6 +314,8 @@ export class DrivingAudioEngine {
     this.screechGain.gain.setTargetAtTime(muted?.0001:adaptive.tyreGain*.48,t,.04);
     this.roadNoiseFilter.frequency.setTargetAtTime(adaptive.roadPitch,t,.07);
     this.roadNoiseGain.gain.setTargetAtTime(muted?.0001:adaptive.roadGain,t,.09);
+    this.brakeFilter.frequency.setTargetAtTime(2450+adaptive.speedNorm*1100,t,.035);
+    this.brakeGain.gain.setTargetAtTime(muted?.0001:adaptive.brakeSquealGain,t,.035);
     this.wheelspinFilter.frequency.setTargetAtTime(1750+adaptive.wheelSlip*1050,t,.025);
     this.wheelspinGain.gain.setTargetAtTime(muted?.0001:adaptive.wheelspinGain,t,.03);
     this.turboOsc.frequency.setTargetAtTime(880+rpmNorm*1650+(sim.boostActive?450:0),t,.045);
