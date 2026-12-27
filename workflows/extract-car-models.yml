@@ -1,0 +1,35 @@
+name: Extract uploaded car models
+on:
+  push:
+    branches: ["tools/extract-car-models"]
+permissions:
+  contents: read
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout current project
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Extract four GLB assets from patch 10
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin rishilcs26-creator-patch-10
+          mkdir -p extracted-models
+          git show FETCH_HEAD:car-game.zip > /tmp/car-game.zip
+          unzip -l /tmp/car-game.zip
+          unzip -j /tmp/car-game.zip '*/car_0.glb' '*/car_1.glb' '*/car_2.glb' '*/car_3.glb' -d extracted-models
+          test "$(find extracted-models -maxdepth 1 -name 'car_*.glb' | wc -l)" -eq 4
+          for model in extracted-models/car_*.glb; do
+            test -s "$model"
+            printf '%s %s bytes\n' "$(basename "$model")" "$(stat -c%s "$model")"
+          done
+      - name: Upload extracted models
+        uses: actions/upload-artifact@v4
+        with:
+          name: macro-drift-car-models
+          path: extracted-models/*.glb
+          if-no-files-found: error
+          retention-days: 2
