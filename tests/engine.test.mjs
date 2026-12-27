@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { MacroDriftEngine } from '../src/engine.js';
-import { DrivingAudioEngine } from '../src/macroDriftDrivingSystem.js';
+import { DrivingAudioEngine } from '../src/drivingAudio.js';
 import { distributeDynamicWheelLoads, calculateLoadSensitiveGrip } from '../src/tireDynamics.js';
 import { readDriveStick } from '../src/inputControls.js';
 import { shouldEmitSkidMarks } from '../src/skidMarks.js';
