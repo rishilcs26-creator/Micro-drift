@@ -140,3 +140,17 @@ test('ramp launch waits until the vehicle reaches the final launch zone',()=>{
  assert.equal(launch.rampContact,true);
  assert.equal(launch.launched,true);
 });
+
+
+test('stale scalar speed cannot launch a ramp when world velocity is zero',()=>{
+ const stopped={x:0,z:3.2,vx:0,vz:0,height:0,verticalVelocity:0,grounded:true,rampCooldown:0};
+ const result=stepVehicleVerticalPhysics(stopped,1/60,{ramps:[ramp],speed:8,yaw:0});
+ assert.equal(result.rampContact,false);
+ assert.equal(result.launched,false);
+});
+
+test('legacy ramp states without world velocity retain scalar-speed compatibility',()=>{
+ const legacy={x:0,z:3.2,height:0,verticalVelocity:0,grounded:true,rampCooldown:0};
+ const result=stepVehicleVerticalPhysics(legacy,1/60,{ramps:[ramp],speed:8,yaw:0});
+ assert.equal(result.launched,true);
+});
