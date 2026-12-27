@@ -61,7 +61,7 @@ test('all four cameras remain finite through 40 seconds of throttle, braking, re
 test('impact shake is isolated to the selected camera and decays smoothly',()=>{
  const a=new AdaptiveActionDirector(),b=new AdaptiveActionDirector();a.triggerImpact(.8);
  const car=makeCar(),p0=a.update(1/60,car),q0=b.update(1/60,car);assert.notDeepEqual(p0.position,q0.position);
- let p=p0;for(let i=0;i<240;i++)p=a.update(1/60,car);const q=b.update(1/60,car);
+ let p=p0,q=q0;for(let i=0;i<240;i++){p=a.update(1/60,car);q=b.update(1/60,car)}
  assert.ok(Math.abs(p.position.x-q.position.x)<.02);assert.ok(Math.abs(p.position.y-q.position.y)<.02);
 });
 test('camera pose blending clamps alpha and preserves exact endpoints',()=>{

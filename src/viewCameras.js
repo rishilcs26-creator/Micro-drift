@@ -7,16 +7,16 @@ const forward=yaw=>({x:Math.sin(yaw),z:Math.cos(yaw)});
 const right=yaw=>({x:Math.cos(yaw),z:-Math.sin(yaw)});
 const mix=(a,b,t)=>a+(b-a)*t;
 const makePose=(x,y,z,tx,ty,tz,roll,fov)=>({position:{x,y,z},target:{x:tx,y:ty,z:tz},up:{x:Math.sin(roll),y:Math.cos(roll),z:0},roll,fov});
-const smoothPoint=(point,x,y,z,k,dt)=>{point.x=damp(point.x,x,k,dt);point.y=damp(point.y,y,k,dt);point.z=damp(point.z,z,k,dt)};
+const smoothPoint=(point,x,y,z,k,dt,initialize=false)=>{if(initialize){point.x=x;point.y=y;point.z=z;return}point.x=damp(point.x,x,k,dt);point.y=damp(point.y,y,k,dt);point.z=damp(point.z,z,k,dt)};
 class CameraBase{
  constructor(){this.reset()}
  reset(){this.ready=false;this.position={x:0,y:1,z:0};this.target={x:0,y:1,z:8};this.heading=0;this.lastYaw=0;this.yawRate=0;this.fov=66;this.time=0;this.trauma=0;this.roll=0}
  triggerImpact(amount=.35){this.trauma=clamp(this.trauma+Math.max(0,finite(amount)),0,1)}
  step(rawDt,car){
-  const dt=clamp(finite(rawDt),0,.05),yaw=finite(car.yaw),x=finite(car.x),y=finite(car.y),z=finite(car.z);this.time+=dt;
-  if(!this.ready){this.heading=yaw;this.lastYaw=yaw;this.ready=true}else if(dt>0){this.yawRate=wrap(yaw-this.lastYaw)/dt;this.lastYaw=yaw}
+  const dt=clamp(finite(rawDt),0,.05),yaw=finite(car.yaw),x=finite(car.x),y=finite(car.y),z=finite(car.z),initializing=!this.ready;this.time+=dt;
+  if(initializing){this.heading=yaw;this.lastYaw=yaw;this.ready=true}else if(dt>0){this.yawRate=wrap(yaw-this.lastYaw)/dt;this.lastYaw=yaw}
   this.trauma=Math.max(0,this.trauma-dt*2.4);const amp=this.trauma*this.trauma;
-  return {dt,yaw,x,y,z,shakeX:Math.sin(this.time*43)*amp*.025,shakeY:Math.sin(this.time*31+1.2)*amp*.018};
+  return {dt,yaw,x,y,z,initializing,shakeX:Math.sin(this.time*43)*amp*.025,shakeY:Math.sin(this.time*31+1.2)*amp*.018};
  }
  pose(s,roll=this.roll){return makePose(this.position.x+s.shakeX,this.position.y+s.shakeY,this.position.z,this.target.x,this.target.y,this.target.z,roll,this.fov)}
 }
@@ -31,8 +31,8 @@ export class CockpitPOVCamera extends CameraBase{
   this.seatY=damp(this.seatY,clamp(longAccel*.0008,-.035,.035),8,s.dt);
   const wantedLook=clamp(-finite(car.slipAngle)*.58-clamp(finite(car.steer),-1,1)*.2,-.61,.61);
   this.lookYaw=damp(this.lookYaw,wantedLook,4.2,s.dt);const look=forward(s.yaw+this.lookYaw);
-  smoothPoint(this.position,s.x+f.x*.34+r.x*.2+this.seatX,s.y+.82+this.seatY, s.z+f.z*.34+r.z*.2,22,s.dt);
-  smoothPoint(this.target,s.x+look.x*14,s.y+.78+finite(car.bodyPitch)*.18,s.z+look.z*14,14,s.dt);
+  smoothPoint(this.position,s.x+f.x*.34+r.x*.2+this.seatX,s.y+.82+this.seatY,s.z+f.z*.34+r.z*.2,22,s.dt,s.initializing);
+  smoothPoint(this.target,s.x+look.x*14,s.y+.78+finite(car.bodyPitch)*.18,s.z+look.z*14,14,s.dt,s.initializing);
   this.roll=clamp(finite(car.bodyRoll)*.35,-.065,.065);
   this.fov=damp(this.fov,67+clamp(speed/55,0,1)*3+(car.boost?1.2:0),2.2,s.dt);
   return this.pose(s,this.roll);
@@ -52,9 +52,9 @@ export class DynamicChaseCamera extends CameraBase{
   const height=1.48+(car.airborne?.24:0)+Math.min(.16,Math.abs(finite(car.verticalVelocity))*.012);
   this.distance=damp(this.distance,distance,3.8,s.dt);this.height=damp(this.height,height,4.2,s.dt);
   this.lateral=damp(this.lateral,clamp(-slip*1.05,-1.05,1.05),3.4,s.dt);
-  smoothPoint(this.position,s.x-f.x*this.distance+r.x*this.lateral,s.y+this.height,s.z-f.z*this.distance+r.z*this.lateral,5.4,s.dt);
+  smoothPoint(this.position,s.x-f.x*this.distance+r.x*this.lateral,s.y+this.height,s.z-f.z*this.distance+r.z*this.lateral,5.4,s.dt,s.initializing);
   const lookAhead=7.2+Math.min(2.2,speed*.055);
-  smoothPoint(this.target,s.x+f.x*lookAhead,s.y+.55,s.z+f.z*lookAhead,5.8,s.dt);
+  smoothPoint(this.target,s.x+f.x*lookAhead,s.y+.55,s.z+f.z*lookAhead,5.8,s.dt,s.initializing);
   this.roll=clamp(-this.yawRate*.006,-.032,.032);
   this.fov=damp(this.fov,64+clamp(speed/52,0,1)*7+(car.boost?2.5:0),1.8,s.dt);
   return this.pose(s,this.roll);
@@ -71,9 +71,9 @@ export class AdaptiveCinematicDirector extends CameraBase{
   if(this.shot==='jump'){distance=7.1;height=2.08}
   if(car.boost&&!car.airborne)distance+=.35;
   this.distance=damp(this.distance,distance,2.6,s.dt);this.height=damp(this.height,height,2.8,s.dt);this.side=damp(this.side,side,2.5,s.dt);
-  smoothPoint(this.position,s.x-f.x*this.distance+r.x*this.side,s.y+this.height,s.z-f.z*this.distance+r.z*this.side,3.8,s.dt);
+  smoothPoint(this.position,s.x-f.x*this.distance+r.x*this.side,s.y+this.height,s.z-f.z*this.distance+r.z*this.side,3.8,s.dt,s.initializing);
   const lead=7.8+Math.min(1.2,speed*.025);
-  smoothPoint(this.target,s.x+f.x*lead,s.y+.58,s.z+f.z*lead,4.8,s.dt);
+  smoothPoint(this.target,s.x+f.x*lead,s.y+.58,s.z+f.z*lead,4.8,s.dt,s.initializing);
   this.roll=0;this.fov=damp(this.fov,66+clamp(speed/60,0,1)*4+(car.boost?1.5:0),1.35,s.dt);
   return this.pose(s,0);
  }
@@ -88,9 +88,9 @@ export class AdaptiveActionDirector extends CameraBase{
   const height=1.5+this.actionBlend*.16+(car.airborne?.3:0),orbit=clamp(-slip*.2,-.17,.17);
   this.distance=damp(this.distance,distance,3.1,s.dt);this.height=damp(this.height,height,3.4,s.dt);this.orbit=damp(this.orbit,orbit,2.7,s.dt);
   const f=forward(s.yaw+this.orbit),r=right(s.yaw+this.orbit),swing=clamp(-slip*.42,-.52,.52);
-  smoothPoint(this.position,s.x-f.x*this.distance+r.x*swing,s.y+this.height,s.z-f.z*this.distance+r.z*swing,5.2,s.dt);
+  smoothPoint(this.position,s.x-f.x*this.distance+r.x*swing,s.y+this.height,s.z-f.z*this.distance+r.z*swing,5.2,s.dt,s.initializing);
   const lead=8.2+Math.min(1.4,speed*.035);
-  smoothPoint(this.target,s.x+f.x*lead,s.y+.58,s.z+f.z*lead,5.7,s.dt);
+  smoothPoint(this.target,s.x+f.x*lead,s.y+.58,s.z+f.z*lead,5.7,s.dt,s.initializing);
   this.roll=clamp(-this.yawRate*.009+slip*.035,-.075,.075);
   this.fov=damp(this.fov,67+clamp(speed/52,0,1)*8+(car.boost?3.5:0),1.8,s.dt);
   return this.pose(s,this.roll);
