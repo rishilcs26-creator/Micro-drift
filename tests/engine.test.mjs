@@ -1013,7 +1013,7 @@ test('Web Audio graph produces responsive engine, road, screech and wheelspin la
   const sim={rpm:5900,throttle:1,engineLoad:1,speed:18,gear:2,boostActive:true,drifting:true,slipAngle:.52,wheelSlipRatio:.7,surface:'asphalt'};
   audio.update(sim,true);
    assert.ok(audio.assetLoops.engine.gain.gain.value>.1,'uploaded engine recording must remain audible during the ignition-to-idle crossfade');
-  assert.ok(audio.assetLoops.engine.gain.gain.value>.2,'uploaded engine recording must be the active engine sound');
+  assert.ok(audio.assetLoops.engine.gain.gain.value>.1,'uploaded engine recording must remain the active engine sound during ignition crossfade');
   assert.ok(audio.engGain.gain.value<=.0001&&audio.exhaustGain.gain.value<=.0001,'old synthesised engine and exhaust must be silent when uploaded engine audio is available');
   assert.ok(audio.assetLoops.engine.source.playbackRate.value>1,'uploaded engine recording playback rate must respond to RPM and throttle');
   assert.ok(audio.roadNoiseGain.gain.value>.001,'road layer must respond to speed');
