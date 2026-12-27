@@ -1275,3 +1275,39 @@ test('per-wheel tyre pressures influence contact grip and are exposed immutably'
  assert.ok(state.tireGripCoefficient<baseState.tireGripCoefficient);
  for(let i=0;i<4;i++)assert.equal(state.suspension[i].tirePressure,state.tirePressures[i]);
 });
+
+test('per-wheel wetness reduces grip in the live physics engine and dry roads remain unchanged',()=>{
+ const dry=new MacroDriftEngine(),wet=new MacroDriftEngine();
+ dry.setInputs({surface:'asphalt'});
+ wet.setInputs({surface:'asphalt',surfaceWetnessAt:()=>1});
+ const dryState=dry.snapshot(),wetState=wet.snapshot();
+ assert.deepEqual(dryState.wheelSurfaceWetness,[0,0,0,0]);
+ assert.deepEqual(wetState.wheelSurfaceWetness,[1,1,1,1]);
+ assert.ok(wetState.surfaceGrip<dryState.surfaceGrip);
+ assert.ok(wetState.tireGripCoefficient<dryState.tireGripCoefficient);
+ assert.ok(wetState.suspension.every(w=>w.surfaceWetness===1));
+ assert.ok(wetState.suspension.every(w=>w.surfaceGrip<dryState.surfaceGrip));
+});
+test('wetness is sampled independently at each wheel contact coordinate',()=>{
+ const engine=new MacroDriftEngine();
+ engine.setInputs({surface:'asphalt',surfaceWetnessAt:(x)=>x<0?.15:.9});
+ const state=engine.snapshot();
+ assert.deepEqual(state.wheelSurfaceWetness,[.15,.15,.9,.9]);
+ assert.ok(state.wheelSurfaceGrip[0]>state.wheelSurfaceGrip[2]);
+ assert.equal(state.suspension[0].surfaceWetness,.15);
+ assert.equal(state.suspension[2].surfaceWetness,.9);
+});
+test('surface material and wetness callbacks compose at each wheel without losing dry material grip',()=>{
+ const engine=new MacroDriftEngine();
+ engine.setInputs({
+  surface:'asphalt',
+  surfaceAt:(x)=>x<0?'asphalt':'metal',
+  surfaceWetnessAt:(x,z,material)=>material==='metal'?.5:0
+ });
+ const state=engine.snapshot();
+ assert.deepEqual(state.suspension.map(w=>w.surface),['asphalt','metal','asphalt','metal']);
+ assert.equal(state.wheelSurfaceWetness[0],0);
+ assert.equal(state.wheelSurfaceWetness[1],.5);
+ assert.equal(state.wheelSurfaceGrip[0],engine.config.surfaces.asphalt);
+ assert.ok(state.wheelSurfaceGrip[1]<engine.config.surfaces.metal);
+});
