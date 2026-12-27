@@ -37,7 +37,7 @@ export class MacroDriftEngine {
     this.x=finite(x); this.z=finite(z); this.yaw=finite(yaw);
     this.vx=0; this.vz=0; this.speed=0; this.rpm=this.config.idleRpm;
     this.gear=1; this.throttle=0; this.brake=0; this.steer=0; this.reverse=false; this.neutral=false; this.gearOverride=null; this.autoSequential=true; this.launchControl=false; this.clutchKick=false; this._clutchKickWasHeld=false; this.clutchKickPulse=0;
-    this.lateralSpeed=0; this.slipAngle=0; this.drifting=false; this.airborne=false;
+    this.lateralSpeed=0; this.slipAngle=0; this.drifting=false; this.driftGripBlend=1; this.airborne=false;
     this.height=0;this.verticalVelocity=0;this.grounded=true;this.rampCooldown=0;this.landingImpact=0;this.rampLaunches=0;this.stuntScoring=new StuntScoringController();
     this.boostCharge=0; this.boostActive=false; this.engineLoad=0; this.tractionControlCut=0; this.tractionControl=true;
     this.wheelRpm=0; this.wheelSlipRatio=0; this.clutchSlip=1; this.shiftTimer=0; this.lastShift=0;
@@ -203,9 +203,13 @@ export class MacroDriftEngine {
     else longitudinal=Math.max(0,longitudinal);
     longitudinal=Math.min(longitudinal,c.maxSpeed);
     this.drifting=(this.handbrake||this.clutchKick)&&speedBeforeTurn>1.2;
+    // Release drift grip progressively so lifting the handbrake does not create
+    // an abrupt lateral-force step that snaps the chassis out of its slide.
+    if(this.drifting)this.driftGripBlend=0;
+    else this.driftGripBlend=clamp((Number.isFinite(this.driftGripBlend)?this.driftGripBlend:1)+dt/.24,0,1);
     // 2C: load-sensitive tyre forces. Each tyre contributes grip according to
     // its suspension load; the combined force is capped by the selected surface.
-    const handbrakeMu=this.drifting?c.driftGrip:c.maxLateralGrip;
+    const handbrakeMu=c.driftGrip+(c.maxLateralGrip-c.driftGrip)*this.driftGripBlend;
     const lateralAcceleration=yawRate*longitudinal;
     const dynamicLoads=distributeDynamicWheelLoads(longitudinalAcceleration,lateralAcceleration,{wheelbase:c.wheelbase,trackWidth:.96,cgHeight:.34,gravity:9.81});
     for(let wi=0;wi<this.suspension.length;wi++)this.suspension[wi].dynamicLoad=dynamicLoads[wi];
