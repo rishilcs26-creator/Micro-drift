@@ -15,6 +15,8 @@ It provides:
 
 `tests/vehicleLivery.test.mjs` covers defaults, immutability, panel/graphic rejection, duplicate IDs, transform bounds, PBR clamps and legacy/missing state.
 
+`src/vehiclePanelSlots.js` now discovers only explicitly authored mesh slots (`panel:<stable-id>` or `userData.vehiclePanelId`). Generic groups and unnamed body meshes are never accepted as decal targets. Duplicate slot IDs are excluded rather than resolved arbitrarily. The module also exposes a max-angle surface-normal filter for decal projection. `tests/vehiclePanelSlots.test.mjs` covers nested scene graphs, Three-style traversal, duplicate IDs and projection-angle boundaries.
+
 ## Important scene-graph audit result
 
 The current `makeCar()` implementation in `src/main.js` creates top-level groups named `bodywork`, `aero`, `engineBay` and `exhausts`. The main body shell and cabin are generated as broad loft meshes (`sculpted-stamped-body` and `sculpted-cabin-roof`); the windshield/glass is a separate simple box. The bodywork group does not yet expose individually authored hood, roof, door, fender and bumper panel meshes.
@@ -33,9 +35,9 @@ These are intentional safety boundaries, not missing test coverage.
 ## Next implementation gates
 
 1. Split or annotate one representative car's visible body panels with stable semantic mesh IDs while preserving the current silhouette and wheel/physics pivots.
-2. Build a capability manifest from actual mesh nodes; unsupported panels must remain unavailable.
-3. Prototype one race number and one stripe on a single panel using panel-local transforms and angle clipping.
-4. Verify the decals remain attached during vehicle replacement, body animation and showroom rotation; test disposal after repeated garage entry/exit.
+2. Add semantic panel nodes to one hero vehicle, then build its capability manifest with `buildVehiclePanelManifest`; unsupported panels must remain unavailable.
+3. Prototype one race number and one stripe on a single authored panel using panel-local transforms and the max-angle surface filter.
+4. Verify decals remain attached during vehicle replacement, body animation and showroom rotation; test disposal after repeated garage entry/exit.
 5. Add backward-compatible per-vehicle livery persistence only after the real capability manifest is available.
 6. Integrate paint controls with per-vehicle/per-panel material ownership; prove cosmetic choices cannot mutate performance stats or another vehicle's materials.
 
