@@ -13,8 +13,8 @@ test('wet surface patch preserves base compile callback and adds stable uniforms
  assert.equal(material.originalCalled,true);
  assert.equal(material.userData.wetSurfacePatchApplied,true);
  assert.match(program.fragmentShader,/uMacroWetness/);
- assert.ok(program.fragmentShader.includes('#include <common>\\nuniform float uMacroWetness;'));
- assert.doesNotMatch(program.fragmentShader,/\\\\n/,'GLSL source must contain real line breaks');
+ assert.ok(program.fragmentShader.includes('#include <common>\nuniform float uMacroWetness;'));
+ assert.doesNotMatch(program.fragmentShader,/\\n/,'GLSL source must contain real line breaks');
  assert.match(program.fragmentShader,/roughnessFactor = mix/);
  assert.match(program.fragmentShader,/diffuseColor\.rgb \*= 1\.0/);
  assert.equal(program.uniforms.uMacroWetness,effect.uniforms.wetness);
