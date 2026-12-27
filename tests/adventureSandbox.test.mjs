@@ -16,7 +16,7 @@ test('joystick assets use a fresh cache key and iOS touch fallback is wired',asy
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.ok(html.includes('style.css?v=camera-perspectives-3'));
  assert.ok(html.includes('src/main.js?v=camera-perspectives-3'));
- assert.ok(classic.includes('style.css?v=camera-legacy-cleanup-2'));
+ assert.ok(classic.includes('style.css?v=camera-perspectives-3'));
  assert.ok(classic.includes('src/main.js?v=camera-perspectives-3'));
  assert.ok(main.includes("addEventListener('touchstart'"));
  assert.ok(main.includes("addEventListener('touchmove'"));
