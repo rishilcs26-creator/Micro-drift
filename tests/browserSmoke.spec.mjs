@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { createReadStream, existsSync, statSync } from 'node:fs';
-import { resolve, extname, sep } from 'node:path';
+import { resolve, extname, sep, join } from 'node:path';
+import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
 
 const root = resolve(process.cwd());
@@ -31,6 +32,8 @@ test('browser loads every selectable GLB with finite, consistently scaled geomet
     page.on('console', message => { if (message.type() === 'error') browserDiagnostics.push('console: ' + message.text() + ' @ ' + JSON.stringify(message.location())); });
     page.on('requestfailed', request => browserDiagnostics.push('request failed: ' + request.url() + ' :: ' + request.failure()?.errorText));
     const modelResponses = new Map();
+    const screenshotDir = resolve(root, 'test-results/vehicle-models');
+    await mkdir(screenshotDir, { recursive:true });
     page.on('pageerror', error => pageErrors.push(error.message));
     page.on('response', response => {
       if (response.status() >= 400) {
@@ -60,6 +63,7 @@ test('browser loads every selectable GLB with finite, consistently scaled geomet
       assert.ok(Math.abs(Math.max(model.bounds.x, model.bounds.z) - 2.05) < 0.04, `${id} horizontal scale must target 2.05 units`);
       assert.ok(model.bounds.y > 0, `${id} must have positive height`);
       assert.equal(modelResponses.get(file), 200, `${file} must load successfully`);
+      await page.screenshot({ path:join(screenshotDir, `${id}.png`), fullPage:false });
     }
     assert.deepEqual(pageErrors, [], 'browser runtime must not throw uncaught page errors');
   } finally {
