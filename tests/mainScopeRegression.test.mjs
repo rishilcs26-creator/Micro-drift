@@ -42,3 +42,10 @@ test('optional modification label is guarded so missing garage markup cannot abo
 
 
 test('settings menu tolerates pages without the optional modification vehicle label',()=>{assert.match(main,/const modsVehicleLabel=\$\('modsVehicleLabel'\);if\(modsVehicleLabel\)modsVehicleLabel\.textContent/);});
+
+test('garage display sync never reads the frame-local sim variable',()=>{
+  const match=main.match(/function syncGarageDisplay\(\)\{([\s\S]*?)\n\}/);
+  assert.ok(match,'garage display sync function must exist');
+  assert.ok(match[1].includes('updateEngineAudio(engine.snapshot())'));
+  assert.ok(!/\bsim\b/.test(match[1]),'garage sync must not reference frame-local sim');
+});

@@ -1447,7 +1447,7 @@ function syncGarageStats(){
 }
 function syncGarageDisplay(){
   if(!garageDisplayRig)return;
-  updateEngineAudio(sim);
+  updateEngineAudio(engine.snapshot());
   const studioOpen=!$('garageStudio').classList.contains('hidden');
   const garageTabOpen=!$('menu').classList.contains('hidden')&&$('menu').querySelector('[data-menu-view="garage"]')?.classList.contains('active');
   garageDisplayRig.visible=studioOpen||garageTabOpen;
