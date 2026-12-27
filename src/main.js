@@ -1481,6 +1481,7 @@ function startGame(){
   // Enter the race synchronously on the tap. Sensor permission is optional
   // and must never hold the player on the START ENGINE screen.
   frameClearHeldControls?.();motionReady=false;tiltZero=null;setDrivingSession(true,'launch');
+  drivingAudio.armEngineStart();
   startEngineAudio(true);
   $('menu').classList.add('hidden');$('garageStudio').classList.add('hidden');$('hud').classList.remove('hidden');syncGarageDisplay();
   resetCar();clock.getDelta();
@@ -1509,11 +1510,11 @@ let audioContext;
 const drivingAudio=new DrivingAudioEngine();
 let driftSmoke=null,smokeClock=0;
 const smokePoolSize=48;
-function startEngineAudio(){
+function startEngineAudio(playIgnition=false){
   drivingAudio.enabled=state.sound;
   if(!state.sound)return;
   drivingAudio.init();
-  drivingAudio.startEngine();
+  if(playIgnition)drivingAudio.startEngine();
   // Resume the actual vehicle-audio context directly inside the player's tap.
   // The separate one-shot UI/audio context is not the engine's context.
   if(drivingAudio.ctx?.state==='suspended')drivingAudio.ctx.resume().catch(()=>{});
@@ -1522,7 +1523,7 @@ function setSoundEnabled(enabled){
   state.sound=Boolean(enabled);
   persistPreferences({sound:state.sound});
   drivingAudio.enabled=state.sound;
-  if(state.sound)startEngineAudio();
+  if(state.sound)startEngineAudio(false);
 }
 function updateEngineAudio(){
   drivingAudio.enabled=state.sound;

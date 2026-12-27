@@ -219,6 +219,8 @@ export class DrivingAudioEngine {
     wheelspinNoise.start();
   }
 
+  armEngineStart() { this._engineStartPlayed=false; this._startPending=false; }
+
   startEngine() {
     if(this._engineStartPlayed)return;
     this._engineStartPlayed=true;
