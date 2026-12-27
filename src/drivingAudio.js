@@ -13,7 +13,7 @@ export function deriveAdaptiveAudioState(sim={}){
  const handbrake=clamp01(sim.handbrake), reverse=Boolean(sim.reverse);
  const handbrakeSlip=handbrake*speedNorm*.72;
  const effectiveSlip=Math.max(drift,handbrakeSlip);
- const wheelSlip=clamp(Math.max(Number(sim.wheelSlipRatio)||0,clutch*.72,effectiveSlip*.82),0,1.5);
+ const wheelSlip=clamp(Math.max(Number(sim.wheelSlipRatio)||0,effectiveSlip*.82),0,1.5);
  const surfaceTone=({asphalt:.72,rubber:.48,wood:.62,cardboard:.84,paper:.9,metal:.55,sandpaper:1,cloth:.7,plastic:.66,oak:.68})[sim.surface]??.72;
  return {rpm,throttle,brake,speedNorm,engineLoad,slip,drift,handbrake,reverse,effectiveSlip,wheelSlip,surfaceTone,
   engineGain:clamp(.18+engineLoad*.34+rpm*.1,.0001,.62),

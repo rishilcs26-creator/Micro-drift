@@ -1041,6 +1041,8 @@ test('adaptive audio distinguishes braking, handbrake slides, reverse and changi
  assert.ok(reverse.reverse&&reverse.engineRate<deriveAdaptiveAudioState({speed:12,rpm:3100,throttle:.4}).engineRate,'reverse should have its own small pitch signature');
  assert.notEqual(rough.surfaceTone,braking.surfaceTone,'surface material must alter the audio signature');
  for(const state of [coast,braking,handbrake,reverse,rough])for(const value of Object.values(state))if(typeof value==='number')assert.ok(Number.isFinite(value),'adaptive audio outputs must remain finite under edge cases');
+ const launch=deriveAdaptiveAudioState({speed:7,rpm:3400,throttle:.85,clutchSlip:.9,wheelSlipRatio:0,slipAngle:0,drifting:false,surface:'asphalt'});
+ assert.ok(launch.wheelspinGain<=.0001&&launch.tyreGain<=.0001,'normal clutch engagement and straight-line acceleration must not create tyre squeal');
 });
 
 test('iOS touch joystick is not pre-empted by the Pointer Events path',async()=>{
@@ -1133,5 +1135,5 @@ test('adaptive audio envelopes follow actual engine load, speed, surface, drift,
  assert.ok(drift.surfacePitch>acceleration.surfacePitch,'surface and slip must alter tyre timbre');
  assert.ok(boosted.turboGain>acceleration.turboGain,'turbo layer must follow actual boost activation');
  assert.ok(braking.engineGain<acceleration.engineGain,'closed throttle and braking must reduce engine load audio');
- for(const sample of [idle,acceleration,drift,boosted,braking])for(const value of Object.values(sample))assert.ok(Number.isFinite(value),'adaptive audio output must remain finite');
+ for(const sample of [idle,acceleration,drift,boosted,braking])for(const value of Object.values(sample))if(typeof value==='number')assert.ok(Number.isFinite(value),'adaptive audio output must remain finite');
 });
