@@ -21,19 +21,19 @@ test('disposes skeleton bone texture', () => {
   assert.equal(boneTexture.calls, 1);
 });
 
-test('disposes material textures and material instances', () => {
+test('disposes material textures and material instances with shared maps only once', () => {
   const map = disposable({ isTexture: true });
   const normalMap = disposable({ isTexture: true });
   const materialA = disposable({ map, normalMap });
   const materialB = disposable({ map });
   disposeSceneResource({ material: [materialA, null, materialB] });
-  assert.equal(map.calls, 2);
+  assert.equal(map.calls, 1);
   assert.equal(normalMap.calls, 1);
   assert.equal(materialA.calls, 1);
   assert.equal(materialB.calls, 1);
 });
 
-test('disposes a texture referenced by multiple slots only once per material', () => {
+test('disposes a texture referenced by multiple slots only once across a material array', () => {
   const texture = disposable({ isTexture: true });
   const material = disposable({ map: texture, emissiveMap: texture });
   disposeSceneResource({ material });
