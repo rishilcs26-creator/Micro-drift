@@ -80,50 +80,10 @@ export class DrivingAudioEngine{
         if(this.engineLoopBuffers.idle)this.startAssetLoop('engine-idle',this.engineLoopBuffers.idle);
         if(this.engineLoopBuffers.load)this.startAssetLoop('engine-load',this.engineLoopBuffers.load);
       }
-      this.startDriftTexture();
+      // Generated tyre/friction noise removed: it was the remaining source of screech.
       if(this._startPending&&this.enabled&&this.assetBuffers['engine-start'])this.playIgnition();
     })();
     return this._assetLoadPromise;
-  }
-
-  createDriftTexture(){
-    if(!this.ctx?.createBuffer)return null;
-    const sampleRate=this.ctx.sampleRate||22050;
-    const length=sampleRate*2;
-    const buffer=this.ctx.createBuffer(2,length,sampleRate);
-    const left=buffer.getChannelData(0);
-    const right=buffer.getChannelData(1);
-    let lowLeft=0,lowRight=0;
-    for(let i=0;i<length;i++){
-      const whiteLeft=Math.random()*2-1;
-      const whiteRight=Math.random()*2-1;
-      lowLeft=lowLeft*.985+whiteLeft*.015;
-      lowRight=lowRight*.985+whiteRight*.015;
-      left[i]=lowLeft*5.5;
-      right[i]=lowRight*5.5;
-    }
-    return buffer;
-  }
-
-  startDriftTexture(){
-    if(!this.ctx||this.driftLoop)return;
-    const buffer=this.createDriftTexture();
-    if(!buffer)return;
-    const source=this.ctx.createBufferSource();
-    const gain=this.ctx.createGain();
-    source.buffer=buffer;source.loop=true;gain.gain.value=.0001;
-    source.connect(gain);
-    let output=gain;
-    if(this.ctx.createBiquadFilter){
-      const highpass=this.ctx.createBiquadFilter();highpass.type='highpass';highpass.frequency.value=58;highpass.Q.value=.5;
-      const lowpass=this.ctx.createBiquadFilter();lowpass.type='lowpass';lowpass.frequency.value=520;lowpass.Q.value=.45;
-      gain.connect(highpass);highpass.connect(lowpass);output=lowpass;
-      this._driftHighpass=highpass;this._driftFilter=lowpass;
-    }
-    let pan=null;
-    if(this.ctx.createStereoPanner){pan=this.ctx.createStereoPanner();output.connect(pan);pan.connect(this.masterGain||this.ctx.destination);}
-    else output.connect(this.masterGain||this.ctx.destination);
-    source.start();this.driftLoop={source,gain,pan,buffer};
   }
 
   createSeamlessLoop(sourceBuffer,startSeconds,durationSeconds,crossfadeSeconds=.09){
@@ -302,13 +262,7 @@ export class DrivingAudioEngine{
         this.engineBass.filter.frequency.setTargetAtTime(155+state.loadBlend*95,now,.14);
       }
     }
-    const drift=this.driftLoop;
-    if(drift){
-      const driftLevel=state.driftGain*.48;
-      drift.gain.gain.setTargetAtTime(muted?.0001:driftLevel,now,state.driftGain>0?.12:.24);
-      if(this._driftFilter)this._driftFilter.frequency.setTargetAtTime(380+state.driftGain*760,now,.16);
-      if(drift.pan)drift.pan.pan.setTargetAtTime(clamp(Math.sin(Number(sim.slipAngle)||0)*.72,-.72,.72),now,.18);
-    }
+    // Drift telemetry remains available, but no tyre-noise audio is generated.
     if(active&&this.enabled&&state.boostActive&&!this._lastBoostActive)this.playTurboWhoosh();
     if(active&&this.enabled&&sim.gear!==this._lastGear&&(Number(sim.speed)||0)>2.5){
       this._shiftStart=now;
