@@ -157,9 +157,12 @@ export class DrivingAudioEngine{
     gain.gain.value=.0001;
     source.connect(gain);
     const destination=this.masterGain||this.ctx.destination;
-    if(key.startsWith('engine-')&&this.ctx.createStereoPanner){
-      const pan=this.ctx.createStereoPanner();pan.pan.value=key==='engine-idle'?.08:-.08;
-      gain.connect(pan);pan.connect(destination);
+    if(key.startsWith('engine-')){
+      let pan=null;
+      if(this.ctx.createStereoPanner){
+        pan=this.ctx.createStereoPanner();pan.pan.value=key==='engine-idle'?.08:-.08;
+        gain.connect(pan);pan.connect(destination);
+      }else gain.connect(destination);
       source.start();this.assetLoops[key]={source,gain,pan};
       if(key==='engine-load'&&this.ctx.createBiquadFilter){
         const bassSource=this.ctx.createBufferSource();
