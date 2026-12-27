@@ -14,10 +14,10 @@ export function deriveAdaptiveAudioState(sim={}){
     idleRate:clamp(.96+rpm*.38-(reverse?.025:0),.92,1.38),
     loadRate:clamp(.92+rpm*.24+engineLoad*.08-(reverse?.02:0),.9,1.25),
     boostActive:Boolean(sim.boostActive),
-    driftGain:clamp(Math.max(
+    driftGain:(Number(sim.speed)||0)>4?clamp(Math.max(
       (Math.abs(Number(sim.slipAngle)||0)-.12)/.48,
       sim.drifting?clamp((Math.abs(Number(sim.slipAngle)||0)-.08)/.38,0,1):0
-    )*(Number(sim.speed)||0)>4?1:0,0,1)*.34
+    ),0,1)*.34:0
   };
 }
 
