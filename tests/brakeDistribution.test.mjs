@@ -34,6 +34,23 @@ test('each wheel brake force is capped by its own tyre contact capacity',()=>{
  assert.ok(result.wheelForces.every(Number.isFinite));
 });
 
+test('combined cornering demand reserves tyre friction and reduces available braking per wheel',()=>{
+ const straight=distributeBrakeForces({...base,lateralForces:[0,0,0,0]});
+ const cornering=distributeBrakeForces({...base,lateralForces:[1.5,1.5,1.5,1.5]});
+ assert.ok(cornering.totalForce<straight.totalForce,'cornering must consume part of the shared tyre friction budget');
+ assert.ok(cornering.wheelForces.every((force,i)=>force<=cornering.wheelCapacities[i]+1e-9));
+ assert.ok(cornering.wheelCapacities.every(value=>value>=0&&Number.isFinite(value)));
+ assert.ok(cornering.wheelLateralDemand.every(value=>value>=0&&Number.isFinite(value)));
+});
+test('combined-slip braking preserves full straight-line capacity and clamps extreme lateral demand',()=>{
+ const straight=distributeBrakeForces({...base});
+ const noDemand=distributeBrakeForces({...base,lateralForces:[0,0,0,0]});
+ assert.deepEqual(noDemand.wheelForces,straight.wheelForces);
+ const extreme=distributeBrakeForces({...base,lateralForces:[1e9,1e9,1e9,1e9]});
+ assert.ok(extreme.wheelForces.every(value=>value===0));
+ assert.ok(extreme.totalForce===0);
+});
+
 test('airborne wheels cannot transmit road braking force and invalid values recover safely',()=>{
  const airborne=distributeBrakeForces({...base,airborne:true});
  assert.deepEqual(airborne.wheelForces,[0,0,0,0]);

@@ -250,6 +250,7 @@ export class MacroDriftEngine {
     const brakeResult=distributeBrakeForces({
       brake:this.brake,brakeForce:c.brakeForce,frontBias:c.brakeBias,
       loads:brakeLoads,
+      lateralForces:brakeLoads.map(load=>Math.abs(yawRate*longitudinal)*c.mass*load),
       temperatures:this.brakeTemperature,surfaceMu:this.wheelSurfaceMu,
       tireCondition:this.tireCondition,
       tireTemperatureGrip:this.tireTemperature.map(temp=>tireTemperatureGripFactor(temp,c.tireCompound)),
