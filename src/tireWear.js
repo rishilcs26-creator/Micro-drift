@@ -33,3 +33,13 @@ export function stepTireWear(condition,dt,{wheelSlipRatio=0,slipAngle=0,drifting
  const wearPerSecond=abuse*.00019*abrasion*loadFactor*tireCompoundSpec(compound).wear;
  return clamp(current-wearPerSecond*dt,0,1);
 }
+
+/**
+ * Approximate tyre grip sensitivity to inflation pressure (PSI).
+ * 26 PSI is the baseline; pressure outside the usable range is sanitized.
+ */
+export function tirePressureGripFactor(pressure){
+ const psi=clamp(Number.isFinite(pressure)?pressure:26,12,45);
+ const deviation=Math.abs(psi-26);
+ return clamp(1-deviation*.008,.82,1);
+}

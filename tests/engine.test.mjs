@@ -1262,3 +1262,17 @@ test('brake cooling configuration is passed to each independent wheel thermal mo
  assert.ok(vented.snapshot().brakeTemperature<standard.snapshot().brakeTemperature,
   'configured brake ventilation should reduce average brake temperature');
 });
+
+test('per-wheel tyre pressures influence contact grip and are exposed immutably',()=>{
+ const baseline=new MacroDriftEngine();
+ const uneven=new MacroDriftEngine({tirePressures:[26,18,26,34]});
+ const baseState=baseline.snapshot(),state=uneven.snapshot();
+ assert.deepEqual(state.tirePressures,[26,18,26,34]);
+ assert.ok(Object.isFrozen(state.tirePressures));
+ assert.ok(Object.isFrozen(state.tirePressureGrip));
+ assert.equal(state.tirePressureGrip[0],1);
+ assert.ok(state.tirePressureGrip[1]<1&&state.tirePressureGrip[3]<1);
+ assert.ok(state.tirePressureGrip[1]===state.tirePressureGrip[3]);
+ assert.ok(state.tireGripCoefficient<baseState.tireGripCoefficient);
+ for(let i=0;i<4;i++)assert.equal(state.suspension[i].tirePressure,state.tirePressures[i]);
+});

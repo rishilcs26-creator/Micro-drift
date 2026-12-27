@@ -6,7 +6,7 @@ const safe=(value,fallback)=>Number.isFinite(value)?value:fallback;
 export function distributeBrakeForces({
  brake=0,brakeForce=28,frontBias=.62,loads=[.25,.25,.25,.25],
  temperatures=[22,22,22,22],surfaceMu=[1,1,1,1],lateralForces=[0,0,0,0],
- tireCondition=[1,1,1,1],tireTemperatureGrip=[1,1,1,1],mass=1.15,airborne=false
+ tireCondition=[1,1,1,1],tireTemperatureGrip=[1,1,1,1],tirePressureGrip=[1,1,1,1],mass=1.15,airborne=false
 }={}) {
  const pedal=clamp(safe(brake,0),0,1);
  const maximum=clamp(safe(brakeForce,0),0,1e5);
@@ -34,6 +34,7 @@ export function distributeBrakeForces({
    const mu=Math.max(0,safe(surfaceMu?.[index],1));
    const condition=clamp(safe(tireCondition?.[index],1),0,1);
    const thermalGrip=clamp(safe(tireTemperatureGrip?.[index],1),.2,1.1);
+   const pressureGrip=clamp(safe(tirePressureGrip?.[index],1),.82,1);
    const contactCapacity=airborne?0:mu*normalized[index]*Math.max(.1,safe(mass,1.15))*9.81*2.5*(.72+.28*condition)*thermalGrip;
    // A tyre has one shared friction budget: lateral cornering demand leaves
    // less capacity for longitudinal braking on that same contact patch.
