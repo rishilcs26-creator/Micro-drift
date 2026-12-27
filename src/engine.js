@@ -1,7 +1,7 @@
 import { distributeDynamicWheelLoads, calculateLoadSensitiveGrip } from './tireDynamics.js?v=weight-transfer-1';
 import {StuntScoringController} from './stuntScoring.js?v=stunt-score-1';
 import {stepVehicleVerticalPhysics} from './vehicle3dPhysics.js?v=vehicle-3d-collision-1';
-import {solveFourWheelContacts} from './wheelContactPhysics.js?v=wheel-contact-1';
+import {solveFourWheelContacts} from './wheelContactPhysics.js?v=wheel-contact-2';
 import {sampleTerrainHeight} from './terrainContact.js?v=terrain-contact-1';
 // Macro Drift vehicle powertrain + chassis model.
 // Units: metres, seconds, kilograms, newtons, radians, m/s, RPM.

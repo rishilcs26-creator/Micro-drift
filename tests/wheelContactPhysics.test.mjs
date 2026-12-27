@@ -15,3 +15,27 @@ test('wheel contact layout rotates with vehicle yaw',()=>{
  const c=solveFourWheelContacts({x:0,z:0,yaw:Math.PI/2,height:0});
  assert.ok(Math.abs(c[0].x-c[1].x)>1);assert.ok(Math.abs(c[0].z-c[1].z)<.01);
 });
+test('invalid vehicle pose and wheel geometry recover to finite contact patches',()=>{
+ const contacts=solveFourWheelContacts({x:NaN,z:Infinity,yaw:NaN,height:Infinity},{wheelbase:0,trackWidth:NaN,wheelRadius:-1});
+ assert.equal(contacts.length,4);
+ for(const c of contacts)for(const value of Object.values(c))assert.ok(Number.isFinite(value));
+});
+test('malformed ramp dimensions are ignored without corrupting wheel contacts',()=>{
+ const bad=[{...ramp,width:0},{...ramp,length:-1},{...ramp,height:NaN},{...ramp,width:Infinity}];
+ const actual=solveFourWheelContacts({x:0,z:0,yaw:0,height:0},{ramps:bad});
+ const baseline=solveFourWheelContacts({x:0,z:0,yaw:0,height:0},{ramps:[]});
+ assert.deepEqual(actual,baseline);
+});
+test('non-finite or throwing terrain samples fall back to a stable flat contact',()=>{
+ for(const sampler of [()=>NaN,()=>Infinity,()=>{throw new Error('terrain sample failed');}]){
+  const contacts=solveFourWheelContacts({x:2,z:3,yaw:.4,height:0},{terrainHeightAt:sampler});
+  assert.equal(contacts.length,4);
+  for(const c of contacts){assert.equal(c.height,0);assert.equal(c.normalY,1);assert.ok(Number.isFinite(c.compression));}
+ }
+});
+test('ramp normal is used only when the ramp supplies the highest contact surface',()=>{
+ const lowRamp=solveFourWheelContacts({x:0,z:0,yaw:0,height:0},{ramps:[{...ramp,height:.001}],terrainHeightAt:()=>.02});
+ assert.ok(lowRamp.every(c=>c.height===.02&&c.normalY===1));
+ const onRamp=solveFourWheelContacts({x:0,z:0,yaw:0,height:0},{ramps:[ramp]});
+ assert.ok(onRamp.every(c=>c.normalY<1));
+});
