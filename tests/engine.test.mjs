@@ -1112,7 +1112,7 @@ test('load transfer changes the contribution of each wheel material to lateral g
  const run=steer=>{
   const e=new MacroDriftEngine();
   let state;
-  for(let i=0;i<90;i++)state=e.step(1/60,{throttle:.55,steer,surface:'asphalt',tractionControl:false,surfaceAt:x=>x<0?'metal':'asphalt',terrainHeightAt:()=>0});
+  for(let i=0;i<90;i++)state=e.step(1/60,{throttle:.55,steer,surface:'asphalt',tractionControl:false,surfaceAt:(x,z)=>z>5.2?'metal':'asphalt',terrainHeightAt:()=>0});
   return state;
  };
  const left=run(-.65),right=run(.65);
