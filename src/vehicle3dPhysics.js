@@ -5,6 +5,8 @@ export function stepVehicleVerticalPhysics(state,dt,{ramps=[],speed=0,yaw=0,grav
  let rampContact=null;
  for(const ramp of ramps){
   if(!ramp||![ramp.x,ramp.z,ramp.yaw,ramp.width,ramp.length,ramp.height].every(Number.isFinite))continue;
+  const minSpeed=Number.isFinite(ramp.minSpeed)?ramp.minSpeed:3;
+  if(ramp.width<=0||ramp.length<=0||ramp.height<=0||minSpeed<=0)continue;
   const dx=state.x-ramp.x,dz=state.z-ramp.z;
   const forward=dx*Math.sin(ramp.yaw)+dz*Math.cos(ramp.yaw);
   const lateral=dx*Math.cos(ramp.yaw)-dz*Math.sin(ramp.yaw);
@@ -18,12 +20,12 @@ export function stepVehicleVerticalPhysics(state,dt,{ramps=[],speed=0,yaw=0,grav
   const progress=along/ramp.length;
   if(Math.abs(lateral)>ramp.width*.5-.35||progress<0||progress>1||heading>.68)continue;
   const surface=ramp.height*Math.max(0,Math.min(1,progress));
-  if(state.height<=surface+.16&&state.verticalVelocity<=.5&&approachSpeed>=(ramp.minSpeed||3)){
+  if(state.height<=surface+.16&&state.verticalVelocity<=.5&&approachSpeed>=minSpeed){
    rampContact={ramp,progress,surface,approachSpeed};break;
   }
  }
  let launched=false,landed=false,landingImpact=0;
- if(state.grounded!==false&&rampContact&&rampContact.progress>=.76&&rampContact.approachSpeed>=(rampContact.ramp.minSpeed||3)&&!state.rampCooldown){
+ if(state.grounded!==false&&rampContact&&rampContact.progress>=.76&&rampContact.approachSpeed>=(Number.isFinite(rampContact.ramp.minSpeed)?rampContact.ramp.minSpeed:3)&&!state.rampCooldown){
   const slope=Math.atan2(rampContact.ramp.height,rampContact.ramp.length);
   state.verticalVelocity=Math.max(3.1,rampContact.approachSpeed*Math.sin(slope)+2.25);
   state.height=Math.max(state.height||0,rampContact.surface);
@@ -32,7 +34,8 @@ export function stepVehicleVerticalPhysics(state,dt,{ramps=[],speed=0,yaw=0,grav
   state.rampCooldown=Math.max(0,(state.rampCooldown||0)-step);
   if(state.grounded!==false&&rampContact){state.height=rampContact.surface;state.verticalVelocity=0;}
   else if(state.grounded===false){
-   state.verticalVelocity=Math.max(-28,(state.verticalVelocity||0)-gravity*step);
+   const safeGravity=Number.isFinite(gravity)&&gravity>0?gravity:9.81;
+   state.verticalVelocity=Math.max(-28,(Number.isFinite(state.verticalVelocity)?state.verticalVelocity:0)-safeGravity*step);
    state.height=Math.max(0,(state.height||0)+state.verticalVelocity*step);
    if(rampContact&&state.verticalVelocity<0&&state.height<=rampContact.surface+.06){
     landingImpact=Math.abs(state.verticalVelocity);state.height=rampContact.surface;state.verticalVelocity=0;state.grounded=true;landed=true;
