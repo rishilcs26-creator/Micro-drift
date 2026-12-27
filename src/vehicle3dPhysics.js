@@ -5,8 +5,8 @@ export function stepVehicleVerticalPhysics(state,dt,{ramps=[],speed=0,yaw=0,grav
  let rampContact=null;
  for(const ramp of ramps){
   if(!ramp||![ramp.x,ramp.z,ramp.yaw,ramp.width,ramp.length,ramp.height].every(Number.isFinite))continue;
-  const minSpeed=Number.isFinite(ramp.minSpeed)?ramp.minSpeed:3;
-  if(ramp.width<=0||ramp.length<=0||ramp.height<=0||minSpeed<=0)continue;
+  const minSpeed=ramp.minSpeed===undefined?3:ramp.minSpeed;
+  if(!Number.isFinite(minSpeed)||ramp.width<=0||ramp.length<=0||ramp.height<=0||minSpeed<=0)continue;
   const dx=state.x-ramp.x,dz=state.z-ramp.z;
   const forward=dx*Math.sin(ramp.yaw)+dz*Math.cos(ramp.yaw);
   const lateral=dx*Math.cos(ramp.yaw)-dz*Math.sin(ramp.yaw);
@@ -21,11 +21,11 @@ export function stepVehicleVerticalPhysics(state,dt,{ramps=[],speed=0,yaw=0,grav
   if(Math.abs(lateral)>ramp.width*.5-.35||progress<0||progress>1||heading>.68)continue;
   const surface=ramp.height*Math.max(0,Math.min(1,progress));
   if(state.height<=surface+.16&&state.verticalVelocity<=.5&&approachSpeed>=minSpeed){
-   rampContact={ramp,progress,surface,approachSpeed};break;
+   rampContact={ramp,progress,surface,approachSpeed,minSpeed};break;
   }
  }
  let launched=false,landed=false,landingImpact=0;
- if(state.grounded!==false&&rampContact&&rampContact.progress>=.76&&rampContact.approachSpeed>=(Number.isFinite(rampContact.ramp.minSpeed)?rampContact.ramp.minSpeed:3)&&!state.rampCooldown){
+ if(state.grounded!==false&&rampContact&&rampContact.progress>=.76&&rampContact.approachSpeed>=rampContact.minSpeed&&!state.rampCooldown){
   const slope=Math.atan2(rampContact.ramp.height,rampContact.ramp.length);
   state.verticalVelocity=Math.max(3.1,rampContact.approachSpeed*Math.sin(slope)+2.25);
   state.height=Math.max(state.height||0,rampContact.surface);
