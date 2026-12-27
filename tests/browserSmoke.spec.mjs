@@ -70,6 +70,16 @@ test('browser boots Macro Drift and confirms player-controlled vehicle motion', 
     assert.ok(driven.physicsSteps > 0, 'physics loop must advance');
     assert.ok(driven.speed > 0.25, 'player input must move the vehicle');
     assert.ok(driven.physicsPosition && Number.isFinite(driven.physicsPosition.x) && Number.isFinite(driven.physicsPosition.z), 'physics position must remain finite');
+    const rainControl=page.locator('#rainIntensity');
+    assert.equal(await rainControl.count(),1,'weather settings must expose rain intensity');
+    await rainControl.evaluate(element=>{element.value='1';element.dispatchEvent(new Event('input',{bubbles:true}));});
+    await page.waitForFunction(()=>window.__macroDriftRuntime.weatherSnapshot().wetness>0.2,null,{timeout:12000});
+    const rainy=await page.evaluate(()=>window.__macroDriftRuntime.weatherSnapshot());
+    assert.equal(rainy.rainIntensity,1,'weather control must update the shared rain input');
+    assert.ok(rainy.wetness>0.2,'rain must advance the shared road wetness state');
+    assert.match(await page.locator('#weatherSurfaceReadout').textContent(),/WET/,'settings must display the changing road wetness');
+    await rainControl.evaluate(element=>{element.value='0';element.dispatchEvent(new Event('input',{bubbles:true}));});
+    assert.equal((await page.evaluate(()=>window.__macroDriftRuntime.weatherSnapshot())).rainIntensity,0,'rain can be switched off');
     assert.equal(driven.lastRuntimeError, null, 'runtime must not report an uncaught error');
     assert.deepEqual(pageErrors, [], 'browser must not throw uncaught page errors');
     assert.deepEqual(shaderErrors, [], 'WebGL shader compilation must not report errors');
