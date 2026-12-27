@@ -1,0 +1,50 @@
+name: Extract and stage uploaded car models
+on:
+  push:
+    branches: ["tools/extract-car-models-v5"]
+permissions:
+  contents: write
+jobs:
+  extract-and-stage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+      - name: Extract and validate all four GLB models
+        run: |
+          set -euo pipefail
+          git fetch origin rishilcs26-creator-patch-10
+          mkdir -p /tmp/car-models
+          git show FETCH_HEAD:car-game.zip > /tmp/car-game.zip
+          unzip -l /tmp/car-game.zip
+          unzip -j /tmp/car-game.zip '*/car_0.glb' '*/car_1.glb' '*/car_2.glb' '*/car_3.glb' -d /tmp/car-models
+          for model in car_0 car_1 car_2 car_3; do
+            test -s "/tmp/car-models/$model.glb"
+            python - "$model" "/tmp/car-models/$model.glb" <<'PY'
+          import json, struct, sys
+          name, path = sys.argv[1:]
+          data = open(path, 'rb').read()
+          magic, version, total = struct.unpack_from('<4sII', data, 0)
+          json_length, json_type = struct.unpack_from('<I4s', data, 12)
+          doc = json.loads(data[20:20 + json_length].decode('utf-8'))
+          assert magic == b'glTF' and version == 2 and total == len(data)
+          assert json_type == b'JSON' and doc.get('scenes') and doc.get('meshes')
+          assert doc.get('materials') and doc.get('buffers')
+          assert all(p.get('attributes', {}).get('POSITION') is not None for m in doc['meshes'] for p in m.get('primitives', []))
+          print(f'{name}: valid GLB 2.0, {len(data)} bytes')
+          PY
+          done
+      - name: Commit validated models to isolated staging branch
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          git checkout -B assets/car-models-staging origin/main
+          mkdir -p assets/cars
+          cp /tmp/car-models/car_0.glb /tmp/car-models/car_1.glb /tmp/car-models/car_2.glb /tmp/car-models/car_3.glb assets/cars/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/cars/car_0.glb assets/cars/car_1.glb assets/cars/car_2.glb assets/cars/car_3.glb
+          git commit -m "Add four validated GLB car models"
+          git push origin HEAD:assets/car-models-staging
