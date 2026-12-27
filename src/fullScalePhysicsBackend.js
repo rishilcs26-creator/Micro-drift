@@ -63,6 +63,10 @@ export function createFixedStepClock({
     simulationTimeSeconds+=fixedStepSeconds;
     totalSteps++;steps++;
    }
+   // The epsilon in the step condition can consume a value that is only
+   // microscopically below one step. Never expose a negative interpolation
+   // remainder to render code.
+   if(accumulator<0)accumulator=0;
    if(accumulator>=fixedStepSeconds){
     const retained=accumulator%fixedStepSeconds;
     dropped+=accumulator-retained;
