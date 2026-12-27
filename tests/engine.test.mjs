@@ -747,3 +747,12 @@ test('driving audio has a separate wheelspin layer driven by simulated driven-wh
  assert.match(audio,/this\.wheelspinGain\.gain\.setTargetAtTime\(muted \? \.0001 : wheelspinVolume/);
  assert.match(audio,/const slipVol = sim\.drifting/);
 });
+
+
+test('engine audio models coupled-throttle overrun separately from engine load',async()=>{
+ const source=await readFile(new URL('../src/macroDriftDrivingSystem.js',import.meta.url),'utf8');
+ assert.match(source,/const overrun = clamp\(\(1 - sim\.throttle\)/);
+ assert.match(source,/overrun \* 18/);
+ assert.match(source,/overrun \* 0\.012/);
+ assert.match(source,/sim\.gear > 1 \? 1 : 0\.55/);
+});

@@ -1248,7 +1248,12 @@ export class DrivingAudioEngine {
     this.engFilter.frequency.setTargetAtTime(340 + rpmNorm * 1400 + sim.throttle * 420, t, 0.04);
     this.engGain.gain.setTargetAtTime(muted ? 0.0001 : 0.06 + sim.throttle * 0.08 + rpmNorm * 0.06, t, 0.04);
     const load = clamp(sim.engineLoad ?? sim.throttle * rpmNorm, 0, 1);
-    this.exhaustGain.gain.setTargetAtTime(muted ? 0.0001 : 0.018 + rpmNorm * 0.026 + load * 0.045, t, 0.045);
+    // Closed-throttle overrun adds a restrained exhaust note while the gearbox
+    // keeps the engine coupled to the moving car; neutral and near-stop coast
+    // remain quiet rather than sounding like a loaded engine.
+    const overrun = clamp((1 - sim.throttle) * clamp((sim.speed || 0) / 8, 0, 1) * (sim.gear > 1 ? 1 : 0.55), 0, 1);
+    this.exhaustOsc.frequency.setTargetAtTime(72 + rpmNorm * 245 - overrun * 18, t, 0.035);
+    this.exhaustGain.gain.setTargetAtTime(muted ? 0.0001 : 0.018 + rpmNorm * 0.026 + load * 0.045 + overrun * 0.012, t, 0.045);
 
     // Turbo spool pitch & volume
     const boostVol = sim.throttle > 0.4 && rpmNorm > 0.3 ? (rpmNorm * 0.028 + (sim.boostActive ? 0.03 : 0)) : 0.0001;
