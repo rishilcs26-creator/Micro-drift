@@ -698,7 +698,7 @@ test('engine braking is configurable and absent in neutral',async()=>{
 });
 
 test('gear shift briefly interrupts wheel torque then restores full drive',()=>{
- const make=(shiftTimer)=>{const e=new MacroDriftEngine();e.x=0;e.z=0;e.yaw=0;e.vx=0;e.vz=8;e.gear=2;e.rpm=3600;e.autoSequential=false;e.shiftTimer=shiftTimer;return e;};
+ const make=(shiftTimer)=>{const e=new MacroDriftEngine();e.x=0;e.z=0;e.yaw=0;e.vx=0;e.vz=40;e.gear=5;e.rpm=3600;e.autoSequential=false;e.shiftTimer=shiftTimer;return e;};
  const shifting=make(.18),steady=make(0);
  const before=shifting.speed,shifted=shifting.step(1/60,{throttle:1,steer:0}).speed;
  const steadySpeed=steady.step(1/60,{throttle:1,steer:0}).speed;
@@ -924,7 +924,7 @@ test('live surface changes update tyre grip immediately without destabilizing pl
 test('modified street-racing powertrain reaches 100 km/h quickly and sustains a 200 km/h-class top-speed envelope',()=>{
  const e=new MacroDriftEngine();
  assert.ok(e.config.maxSpeed>=55,'top-speed limiter should allow at least 198 km/h');
- assert.ok(e.config.finalDrive<5,'tall final drive should keep the engine in its power band at high speed');
+ assert.ok(e.config.finalDrive>5&&e.config.finalDrive<7,'final drive should preserve useful wheel torque while keeping the upper gears within the engine power band');
  assert.ok(e.config.peakTorque>=.4,'modified engine should have a strong torque output');
  let state,zeroToHundredFrames=null;
  for(let i=0;i<2400;i++){
