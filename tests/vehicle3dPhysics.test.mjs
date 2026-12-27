@@ -80,3 +80,12 @@ test('non-finite vehicle heading cannot launch a stunt ramp',()=>{
  assert.equal(result.rampContact,false);
  assert.equal(result.launched,false);
 });
+
+
+test('non-finite airborne height and velocity recover to finite physics state',()=>{
+ const s={x:20,z:20,height:Number.POSITIVE_INFINITY,verticalVelocity:Number.NaN,grounded:false,rampCooldown:0};
+ const result=stepVehicleVerticalPhysics(s,1/60,{gravity:9.81});
+ assert.ok(Number.isFinite(result.height));
+ assert.ok(Number.isFinite(result.verticalVelocity));
+ assert.ok(result.height>=0);
+});
