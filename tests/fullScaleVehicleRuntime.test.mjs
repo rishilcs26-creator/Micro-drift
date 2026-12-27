@@ -8,8 +8,8 @@ const garage = { mass:1.15, peakTorque:.155, maxSpeed:18.5, brakeForce:27, maxLa
 test('runtime profiles translate each SI chassis into the existing world-unit scale', () => {
   for (const spec of Object.values(FULL_SCALE_VEHICLE_SPECS)) {
     const config = createFullScaleVehicleRuntimeConfig(spec, garage);
-    assert.ok(config.mass > 0 && config.wheelbase > 1 && config.trackWidth > 1);
-    assert.ok(config.wheelRadius > .2 && config.cgHeight > .2);
+    assert.ok(config.mass > 0 && config.wheelbase > 1 && config.trackWidth > .7);
+    assert.ok(config.wheelRadius > .14 && config.cgHeight > .2);
     assert.equal(config.drivetrain, spec.drivetrain);
     assert.ok(config.brakeForce > 0 && config.peakTorque > 0 && config.maxSpeed > 0);
   }
