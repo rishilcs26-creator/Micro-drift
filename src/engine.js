@@ -113,7 +113,8 @@ export class MacroDriftEngine {
         const previousTerrainCompression=Number.isFinite(wheel.terrainCompression)?wheel.terrainCompression:contact.compression;
         const terrainCompressionDelta=contact.compression-previousTerrainCompression;
         wheel.terrainCompression=contact.compression;
-        const terrainVelocityImpulse=clamp(terrainCompressionDelta/Math.max(dt,1e-4)*.22,-1,1);
+        const terrainResponseScale=terrainCompressionDelta>=0?.22:.06;
+         const terrainVelocityImpulse=clamp(terrainCompressionDelta/Math.max(dt,1e-4)*terrainResponseScale,-1,1);
         wheel.velocity=clamp(wheel.velocity+terrainVelocityImpulse,-2.8,2.8);
         wheel.load=this.grounded?contact.load:.06;
         // Preserve longitudinal/lateral tyre-load transfer when terrain contact
