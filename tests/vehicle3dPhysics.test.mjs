@@ -89,3 +89,14 @@ test('non-finite airborne height and velocity recover to finite physics state',(
  assert.ok(Number.isFinite(result.verticalVelocity));
  assert.ok(result.height>=0);
 });
+
+
+test('missing or malformed ramp collections safely behave as no ramps',()=>{
+ for(const ramps of [null,undefined,{},'not-a-ramp-list']){
+  const s={x:0,z:3.2,height:0,verticalVelocity:0,grounded:true,rampCooldown:0};
+  assert.doesNotThrow(()=>stepVehicleVerticalPhysics(s,1/60,{ramps,speed:8,yaw:0}));
+  const result=stepVehicleVerticalPhysics(s,1/60,{ramps,speed:8,yaw:0});
+  assert.equal(result.rampContact,false);
+  assert.equal(result.launched,false);
+ }
+});
