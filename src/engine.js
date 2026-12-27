@@ -313,9 +313,11 @@ export class MacroDriftEngine {
     const staticTravel=c.suspensionTravel*.42;
     let frontTravel=0,rearTravel=0,leftTravel=0,rightTravel=0;
     for(const wheel of this.suspension){
-      const axleTarget=this.airborne?c.suspensionTravel*.12:staticTravel+longitudinalAcceleration*(wheel.front?1:-1)*.0038;
-      const sideTarget=this.airborne?0:lateralAcceleration*(wheel.right?1:-1)*.0026;
-      const target=clamp(axleTarget+sideTarget,c.suspensionTravel*.12,c.suspensionTravel*.88);
+      // Use the same four-wheel normal-load solution as tyre grip: acceleration
+      // loads the rear axle, braking loads the front, and cornering loads the
+      // outside wheels. This keeps suspension travel and tyre load in agreement.
+      const wheelLoad=Number.isFinite(wheel.dynamicLoad)?wheel.dynamicLoad:.25;
+      const target=this.airborne?c.suspensionTravel*.12:clamp(staticTravel+(wheelLoad-.25)*c.suspensionTravel*3.2,c.suspensionTravel*.12,c.suspensionTravel*.88);
       // Compression and rebound use distinct damping: impacts are absorbed
       // firmly, while the suspension extends more freely to keep the tyres planted.
       const damping=wheel.velocity>0?c.suspensionCompressionDamping:c.suspensionReboundDamping;
