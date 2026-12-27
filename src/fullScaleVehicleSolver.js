@@ -64,7 +64,7 @@ export function evaluateFullScaleVehicle(spec,state={},controls={},options={}){
   ?options.wheelFriction.map(v=>Math.max(0,finite(v,1))):[1,1,1,1];
  const brakeBias=clamp(finite(options.frontBrakeBias,.62),.1,.9);
  const brakeTorque=positive(options.maxBrakeTorquePerWheelNm,1900)*brake;
- const brakeTorques=[brakeTorque*brakeBias*2,brakeTorque*brakeBias*2,brakeTorque*(1-brakeBias)*2,brakeTorque*(1-brakeBias)*2];
+ const brakeTorques=[brakeTorque*brakeBias,brakeTorque*brakeBias,brakeTorque*(1-brakeBias),brakeTorque*(1-brakeBias)];
  const wheelResults=wheelPositions.map(([x,y],i)=>{
   const wheelSteer=i<2?steerAngle:0;
   const contactVx=vx-yawRate*y;
