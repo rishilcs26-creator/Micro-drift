@@ -149,13 +149,13 @@ test('map selection no longer launches immediately; explicit start race launches
  assert.doesNotMatch(select,/startGame\(\)/);
  assert.ok(main.includes("$('startRaceBtn').addEventListener('click'"));
 });
-test('settings controls update the existing sound and steering preferences',async()=>{
+test('settings retain steering preferences without exposing removed audio controls',async()=>{
  const [main,html]=await Promise.all([
   readFile(new URL('../src/main.js',import.meta.url),'utf8'),
   readFile(new URL('../classic-race.html',import.meta.url),'utf8')
  ]);
- assert.match(html,/id="settingsSoundBtn"/);assert.match(html,/id="settingsSteeringBtn"/);
- assert.ok(main.includes("$('settingsSoundBtn').addEventListener"));
+ assert.doesNotMatch(html,/id="settingsSoundBtn"/);assert.match(html,/id="settingsSteeringBtn"/);
+ assert.ok(!main.includes("$('settingsSoundBtn').addEventListener"));
  assert.ok(main.includes("$('settingsSteeringBtn').addEventListener"));
  assert.match(main,/function syncSettingsControls\(\)/);
 });
