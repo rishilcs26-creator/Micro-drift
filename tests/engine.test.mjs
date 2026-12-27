@@ -974,7 +974,7 @@ test('Web Audio graph produces responsive engine, road, screech and wheelspin la
   cancelScheduledValues(){}
  }
  class Node{
-  constructor(){this.gain=new Param();this.frequency=new Param();this.Q=new Param();this.connections=[];this.started=false;}
+  constructor(){this.gain=new Param();this.frequency=new Param();this.playbackRate=new Param();this.Q=new Param();this.connections=[];this.started=false;}
   connect(target){this.connections.push(target);return target;}
   start(){this.started=true;}
   stop(){this.started=false;}
