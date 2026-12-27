@@ -2,7 +2,7 @@ import { StuntScoringController } from './stuntScoring.js?v=stunt-score-1';
 import * as THREE from 'three';
 
 import { MacroDriftEngine } from './engine.js?v=shift-torque-cut-1';
-import { DrivingAudioEngine } from './drivingAudio.js?v=generated-audio-assets-1';
+import { DrivingAudioEngine } from './drivingAudio.js?v=uploaded-car-audio-1';
 import { createRivalPilot } from './rivalAI.js?v=rival-2';
 import { createSimBot } from './simBot.js?v=simbot-24';
 import { composeGestureControls, readDriveStick } from './inputControls.js?v=joystick-direct-engine-6';
@@ -1513,6 +1513,7 @@ function startEngineAudio(){
   drivingAudio.enabled=state.sound;
   if(!state.sound)return;
   drivingAudio.init();
+  drivingAudio.startEngine();
   // Resume the actual vehicle-audio context directly inside the player's tap.
   // The separate one-shot UI/audio context is not the engine's context.
   if(drivingAudio.ctx?.state==='suspended')drivingAudio.ctx.resume().catch(()=>{});
