@@ -1,30 +1,22 @@
-# Macro Drift — Independent Camera Angles
+# Macro Drift — Approved Driving Camera System
 
-Macro Drift uses four independent camera controllers. They are not modes or presets inside a shared camera director. Each controller owns its own tracking state, orientation policy, framing, damping and impact response.
+The game has four selectable driving perspectives, switchable at any time with **1–4**, **C**, the top-left camera pill, or Settings. Each controller owns its own spring and response state. Switching never changes vehicle physics or player input.
 
-## ACTION
-Low, aggressive rear three-quarter chase framing. It follows the car through corners, banks slightly with yaw rate and uses a wider speed-sensitive field of view.
+## F1 — Dynamic Chase
+Low road-level trailing perspective with a stable horizon and natural speed-sensitive FOV. It blends chassis heading with actual velocity only while moving forward, guards against reversing the camera around the car, and gently counter-swings during a drift so the car and exit line remain visible. Throttle, braking, boost and airborne state produce restrained distance and height adjustments.
 
-## CLOSE
-A dedicated short-arm, low rear camera. The shorter camera arm and tighter framing make the vehicle occupy more of the screen. It has its own heading tracking and impact response.
+## F2 — Cockpit POV
+Driver-seat eye position with proportionate forward framing, steering/slip look-to-apex capped near 35 degrees, subtle spring-damped G-force seat movement, and 35% chassis roll / 65% horizon lock. Speed and boost affect FOV gently.
 
-## STEADY
-A higher rear-follow camera with independently damped position and heading, a level horizon and minimal shake.
+## F3 — Adaptive Cinematic Director
+Smooth ground-level chase and side compositions based on drift intensity. Shot changes use dwell time and spring damping rather than abrupt cuts. A 2.39:1 letterbox is enabled only in this mode; high tabletop views are excluded.
 
-## FIXED
-A world-orientation-locked camera. Its position follows the vehicle's translation with damping, but its viewing direction remains anchored to the heading captured when FIXED was selected. The car can turn and drift across the frame while the camera follows its location without rotating to face its new heading.
+## F4 — Adaptive Action Director
+Low action framing with restrained orbit, Dutch roll and isolated impact trauma. Drift, boost and jumps gradually adjust distance, height and FOV while preserving road-level perspective.
 
-## Controls
-- Settings buttons: ACTION, CLOSE, STEADY, FIXED.
-- Keyboard: 1 ACTION, 2 CLOSE, 3 STEADY, 4 FIXED.
-- C cycles through the four angles.
-
-Changing angle resets only the newly selected camera controller. It does not reset the car, engine, race, steering, throttle, brake, reverse or drift input.
-
-## Implementation and QA
-- Runtime implementation: src/viewCameras.js.
-- Regression coverage: tests/viewCameras.test.mjs and tests/engine.test.mjs.
-- Camera mode persistence is handled by src/playerPreferences.js.
-- The legacy Dynamic Chase, Cockpit POV, Adaptive Cinematic and Adaptive Action camera modules have been removed. Legacy glance buttons, camera occlusion scan wiring and cinematic letterbox styling are not part of this camera system.
-
-Automated tests verify controller separation, finite poses, fixed-orientation behaviour, independent switching and removal of the legacy implementation.
+## QA
+- Runtime: src/viewCameras.js.
+- Regression and 40-second engine simulation: tests/viewCameras.test.mjs.
+- Engine integration regression: tests/engine.test.mjs.
+- Mode persistence: src/playerPreferences.js.
+- Full suite must report zero failures and zero skipped tests before deployment.
