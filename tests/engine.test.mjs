@@ -1290,7 +1290,7 @@ test('per-wheel wetness reduces grip in the live physics engine and dry roads re
 });
 test('wetness is sampled independently at each wheel contact coordinate',()=>{
  const engine=new MacroDriftEngine();
- engine.step(1/120,{surface:'asphalt',surfaceWetnessAt:(x,z)=>z>0?.15:.9});
+ engine.step(1/120,{surface:'asphalt',surfaceWetnessAt:(x,z)=>z>5.2?.15:.9});
  const state=engine.snapshot();
  assert.deepEqual(state.wheelSurfaceWetness,[.15,.15,.9,.9]);
  assert.ok(state.wheelSurfaceGrip[0]>state.wheelSurfaceGrip[2]);
@@ -1301,7 +1301,7 @@ test('surface material and wetness callbacks compose at each wheel without losin
  const engine=new MacroDriftEngine();
  engine.step(1/120,{
   surface:'asphalt',
-  surfaceAt:(x,z)=>z>0?'asphalt':'metal',
+  surfaceAt:(x,z)=>z>5.2?'asphalt':'metal',
   surfaceWetnessAt:(x,z,material)=>material==='metal'?.5:0
  });
  const state=engine.snapshot();
