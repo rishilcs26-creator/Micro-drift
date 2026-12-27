@@ -8,7 +8,7 @@ The detailed Three.js adaptation of the four Unreal reference projects—includi
 
 The current playable project remains the recoverable baseline. Its active MacroDriftEngine is calibrated around miniature-era configuration values (for example, a default mass of 1.15 and wheelbase of 1.35 m). Those values must not be silently reinterpreted as full-size vehicle values.
 
-The migration therefore begins with a separate, data-only full-scale vehicle specification layer. It uses SI units and does not yet alter the live engine, rendering scale, save data, controls, maps or GLB loader.
+The migration began with a separate, data-only SI specification layer. A first runtime adapter is now connected to the existing four-car garage and maps those targets into the existing game's world-unit physics scale. It preserves the procedural car meshes, garage IDs, saved builds and existing controls; it does not reinterpret 1,180 kg as a raw engine mass value.
 
 ## Provisional vehicle targets
 
@@ -36,13 +36,21 @@ These are original fictional design targets, not verified specifications for the
 
 ## Migration safeguards
 
-1. Keep this specification module independent of the current engine until a full-scale dynamics model exists.
+1. Keep SI specifications separate from engine-native world-unit tuning; only the tested runtime adapter may translate between them.
 2. Do not change existing GLB model scale or wheel pivots based only on these targets.
 3. Preserve the four current garage IDs and asset filenames for save compatibility.
 4. Keep the current main branch and miniature build recoverable.
 5. Calibrate each car using measurable acceleration, braking, skidpad, slalom and speed tests.
-6. A full-scale physics rewrite must pass deterministic unit tests and browser runtime tests before it is connected to the playable scene.
+6. Expand the current adapter in stages; do not claim full SI vehicle simulation until wheel forces, axle torque, suspension and chassis dynamics are validated against physical targets.
 7. Do not deploy until the entire required test suite, browser validation and visual acceptance pass.
+
+## Current runtime integration
+
+- The existing `makeCar()` procedural meshes remain the visual cars; this branch contains no imported GLB model files. Their silhouettes and garage slots are preserved.
+- `createFullScaleVehicleRuntimeConfig()` maps mass, wheelbase, track width, wheel radius, centre-of-gravity height, torque, speed ceiling and braking into the current engine's world-unit scale.
+- The live engine now uses vehicle-specific wheel contact spacing and chassis load-transfer geometry. FWD/RWD profiles apply a driven-axle traction factor based on the provisional static axle load; AWD uses both axles. `TBD` remains explicit and uses a neutral traction factor until the drivetrain is verified.
+- The existing simulation is still a hybrid/legacy dynamics model, not yet a fully SI-consistent rigid-body vehicle solver. The new runtime mapping is a staged bridge, not a claim of final simulator fidelity.
+- Browser smoke exposes the active vehicle physics profile and checks that the running car receives valid chassis values.
 
 ## Next engineering steps
 
