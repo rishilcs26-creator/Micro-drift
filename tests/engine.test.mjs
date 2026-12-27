@@ -886,3 +886,21 @@ test('chassis suspension shows directional squat and dive under longitudinal loa
  assert.ok(mean(b.suspension,true)>mean(b.suspension,false),'braking should compress the front relative to the rear');
  assert.ok(a.bodyPitch>0&&b.bodyPitch<0,'body pitch should follow acceleration squat and braking dive');
 });
+
+
+test('mirrored sustained cornering transfers tyre load to opposite sides without losing total normal load',()=>{
+ const run=steer=>{
+  const e=new MacroDriftEngine();
+  let state;
+  for(let i=0;i<100;i++)state=e.step(1/60,{throttle:.72,steer,surface:'asphalt',tractionControl:false});
+  const loads=e.suspension.map(w=>w.dynamicLoad);
+  assert.ok(loads.every(v=>Number.isFinite(v)&&v>0&&v<=1));
+  assert.ok(Math.abs(loads.reduce((sum,v)=>sum+v,0)-1)<1e-9);
+  return {left:loads[0]+loads[1],right:loads[2]+loads[3],state};
+ };
+ const leftTurn=run(-.72),rightTurn=run(.72);
+ assert.ok(Math.abs(leftTurn.left-leftTurn.right)>.002,'one sustained turn must create measurable lateral load transfer');
+ assert.ok(Math.abs(rightTurn.left-rightTurn.right)>.002,'the mirrored turn must create measurable lateral load transfer');
+ assert.ok((leftTurn.left-leftTurn.right)*(rightTurn.left-rightTurn.right)<0,'reversing steering direction must reverse the loaded side');
+ assert.ok(Number.isFinite(leftTurn.state.speed)&&Number.isFinite(rightTurn.state.speed));
+});
