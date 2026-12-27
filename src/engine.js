@@ -1,5 +1,6 @@
 import { distributeDynamicWheelLoads, calculateLoadSensitiveGrip } from './tireDynamics.js?v=weight-transfer-1';
 import { stepBrakeTemperature, brakeFadeFactor, BRAKE_AMBIENT_TEMPERATURE } from './brakeThermals.js?v=brake-thermal-1';
+import { distributeBrakeForces } from './brakeDistribution.js?v=brake-balance-1';
 import { stepTireWear, stepTireTemperature, tireTemperatureGripFactor, tireCompoundSpec, TIRE_AMBIENT_TEMPERATURE } from './tireWear.js?v=tire-thermal-1';
 import {StuntScoringController} from './stuntScoring.js?v=stunt-score-1';
 import {stepVehicleVerticalPhysics} from './vehicle3dPhysics.js?v=vehicle-3d-collision-1';
@@ -23,7 +24,7 @@ export const ENGINE_CONFIG=Object.freeze({
   gearRatios:Object.freeze([3.1,2.05,1.48,1.12,.59]),
   idleRpm:1050, redlineRpm:6800, upshiftRpm:6250, downshiftRpm:2250,
   peakTorque:.55, rollingResistance:.32, aeroDrag:.0007, engineBrakeForce:2.8,
-  brakeForce:28, maxLateralGrip:1.42, driftGrip:.7,
+  brakeForce:28, brakeBias:.62, maxLateralGrip:1.42, driftGrip:.7,
   boostTorqueMultiplier:2.15, boostDurationDrain:28,
   tractionControlSlipThreshold:.52, tractionControlStrength:.18,
   boostChargeRate:19, maxSpeed:58
@@ -47,7 +48,7 @@ export class MacroDriftEngine {
     this.boostCharge=0; this.boostActive=false; this.engineLoad=0; this.tractionControlCut=0; this.tractionControl=true;
     this.wheelRpm=0; this.wheelSlipRatio=0; this.clutchSlip=1; this.shiftTimer=0; this.lastShift=0;
     this.engineTemperature=0; this.distance=0;
-    this.collisionCount=0; this.collisionContactTimer=0; this.impactSpeed=0; this.lastImpact=0; this.damage=0; this.surface='rubber'; this.surfaceAt=null; this.wheelSurfaceMu=[1.08,1.08,1.08,1.08]; this.surfaceGripAverage=1.08; this.tireGripCoefficient=1.08; this.tireCondition=retainedTireCondition; this.tireTemperature=retainedTireTemperature; this.brakeTemperature=retainedBrakeTemperature;
+    this.collisionCount=0; this.collisionContactTimer=0; this.impactSpeed=0; this.lastImpact=0; this.damage=0; this.surface='rubber'; this.surfaceAt=null; this.wheelSurfaceMu=[1.08,1.08,1.08,1.08]; this.surfaceGripAverage=1.08; this.tireGripCoefficient=1.08; this.tireCondition=retainedTireCondition; this.tireTemperature=retainedTireTemperature; this.brakeTemperature=retainedBrakeTemperature; this.brakeWheelForce=[0,0,0,0];
     // Wheel order: rear-left, front-left, rear-right, front-right.
     this.suspension=this.#makeSuspension(); this.bodyPitch=0; this.bodyRoll=0; this.terrainPitch=0; this.terrainRoll=0; this.landingRecovery=0;
     return this.snapshot();
@@ -237,8 +238,17 @@ export class MacroDriftEngine {
     const drag=c.aeroDrag*longitudinal*Math.abs(longitudinal);
     const rolling=longitudinal===0?0:Math.sign(longitudinal)*c.rollingResistance;
     for(let wi=0;wi<4;wi++)this.brakeTemperature[wi]=stepBrakeTemperature(this.brakeTemperature[wi],dt,{brake:this.brake,speed:Math.abs(longitudinal),load:this.suspension[wi]?.dynamicLoad??.25,airborne:this.airborne});
+    const brakeResult=distributeBrakeForces({
+      brake:this.brake,brakeForce:c.brakeForce,frontBias:c.brakeBias,
+      loads:this.suspension.map(wheel=>wheel.dynamicLoad??.25),
+      temperatures:this.brakeTemperature,surfaceMu:this.wheelSurfaceMu,
+      tireCondition:this.tireCondition,
+      tireTemperatureGrip:this.tireTemperature.map(temp=>tireTemperatureGripFactor(temp,c.tireCompound)),
+      mass:c.mass,airborne:this.airborne
+    });
+    this.brakeWheelForce=brakeResult.wheelForces;
     const brakeFade=this.brakeTemperature.reduce((sum,temp)=>sum+brakeFadeFactor(temp),0)/4;
-    const braking=Math.min(Math.abs(longitudinal)/Math.max(dt,.0001),c.brakeForce*this.brake*brakeFade);
+    const braking=Math.min(Math.abs(longitudinal)/Math.max(dt,.0001),brakeResult.totalForce);
     let acceleration=(driveForce+launchAssist-drag-rolling)/c.mass;
     if(this.brake>0)acceleration-=Math.sign(longitudinal)*braking/c.mass;
     if(engineBrakeForce>0)acceleration-=Math.sign(longitudinal)*engineBrakeForce/c.mass;
@@ -411,9 +421,9 @@ export class MacroDriftEngine {
       collisionCount:this.collisionCount,impactSpeed:this.impactSpeed,lastImpact:this.lastImpact,damage:this.damage,
       bodyPitch:this.bodyPitch+finite(this.contactPitch)+finite(this.terrainPitch),bodyRoll:this.bodyRoll+finite(this.contactRoll)+finite(this.terrainRoll),
       tireCondition:this.tireCondition.reduce((sum,value)=>sum+value,0)/4,tireWear:(1-this.tireCondition.reduce((sum,value)=>sum+value,0)/4)*100,
-      tireTemperature:this.tireTemperature.reduce((sum,value)=>sum+value,0)/4,brakeTemperature:this.brakeTemperature.reduce((sum,value)=>sum+value,0)/4,brakeFade:this.brakeTemperature.reduce((sum,temp)=>sum+brakeFadeFactor(temp),0)/4,tireTemperatureGrip:this.tireTemperature.reduce((sum,value,index)=>sum+tireTemperatureGripFactor(value,this.config.tireCompound),0)/4,
+      tireTemperature:this.tireTemperature.reduce((sum,value)=>sum+value,0)/4,brakeTemperature:this.brakeTemperature.reduce((sum,value)=>sum+value,0)/4,brakeBias:clamp(Number.isFinite(this.config.brakeBias)?this.config.brakeBias:.62,.4,.8),brakeWheelForce:this.brakeWheelForce.reduce((sum,value)=>sum+value,0),brakeFade:this.brakeTemperature.reduce((sum,temp)=>sum+brakeFadeFactor(temp),0)/4,tireTemperatureGrip:this.tireTemperature.reduce((sum,value,index)=>sum+tireTemperatureGripFactor(value,this.config.tireCompound),0)/4,
       surface:this.surface,surfaceGrip:this.surfaceGripAverage,tireGrip:this.surfaceGripAverage*(this.drifting?this.config.driftGrip:this.config.maxLateralGrip),effectiveTireGrip:this.tireGripCoefficient*(this.drifting?this.config.driftGrip:this.config.maxLateralGrip),
-      suspension:this.suspension.map(w=>Object.freeze({travel:w.travel,velocity:w.velocity,load:w.load,front:w.front,right:w.right,contactHeight:w.contactHeight||0,contactNormal:w.contactNormal||1,surface:w.surface||this.surface,surfaceGrip:this.config.surfaces[w.surface||this.surface]??this.config.surfaces.rubber,tireCondition:this.tireCondition[this.suspension.indexOf(w)],tireWear:(1-this.tireCondition[this.suspension.indexOf(w)])*100,tireTemperature:this.tireTemperature[this.suspension.indexOf(w)],brakeTemperature:this.brakeTemperature[this.suspension.indexOf(w)],brakeFade:brakeFadeFactor(this.brakeTemperature[this.suspension.indexOf(w)]),tireTemperatureGrip:tireTemperatureGripFactor(this.tireTemperature[this.suspension.indexOf(w)],this.config.tireCompound)}))
+      suspension:this.suspension.map(w=>Object.freeze({travel:w.travel,velocity:w.velocity,load:w.load,front:w.front,right:w.right,contactHeight:w.contactHeight||0,contactNormal:w.contactNormal||1,surface:w.surface||this.surface,surfaceGrip:this.config.surfaces[w.surface||this.surface]??this.config.surfaces.rubber,tireCondition:this.tireCondition[this.suspension.indexOf(w)],tireWear:(1-this.tireCondition[this.suspension.indexOf(w)])*100,tireTemperature:this.tireTemperature[this.suspension.indexOf(w)],brakeTemperature:this.brakeTemperature[this.suspension.indexOf(w)],brakeFade:brakeFadeFactor(this.brakeTemperature[this.suspension.indexOf(w)]),brakeForce:this.brakeWheelForce[this.suspension.indexOf(w)],tireTemperatureGrip:tireTemperatureGripFactor(this.tireTemperature[this.suspension.indexOf(w)],this.config.tireCompound)}))
     };
     for(const [key,value] of Object.entries(values))
       if(typeof value==="number"&&!Number.isFinite(value))throw new Error("Engine produced non-finite "+key);

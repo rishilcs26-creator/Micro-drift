@@ -1,0 +1,44 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {distributeBrakeForces} from '../src/brakeDistribution.js';
+
+const base={brake:1,brakeForce:28,loads:[.25,.25,.25,.25],temperatures:[22,22,22,22],surfaceMu:[1,1,1,1],mass:1.15};
+
+test('brake balance applies the configured front/rear bias without changing total requested force',()=>{
+ const result=distributeBrakeForces({...base,frontBias:.62});
+ assert.ok(result.wheelForces[1]+result.wheelForces[3] > result.wheelForces[0]+result.wheelForces[2]);
+ assert.ok(result.totalForce<=28&&result.totalForce>0);
+ assert.ok(Math.abs(result.frontBias-.62)<1e-9);
+});
+
+test('dynamic load transfer redistributes left/right wheel braking within each axle',()=>{
+ const even=distributeBrakeForces({...base,loads:[.25,.25,.25,.25]});
+ const transferred=distributeBrakeForces({...base,loads:[.18,.32,.18,.32]});
+ assert.ok(transferred.wheelForces[1]>even.wheelForces[1]);
+ assert.ok(transferred.wheelForces[3]>even.wheelForces[3]);
+ assert.ok(transferred.wheelForces[0]<even.wheelForces[0]);
+ assert.ok(transferred.wheelForces[2]<even.wheelForces[2]);
+});
+
+test('individual overheated brakes fade independently instead of averaging across wheels',()=>{
+ const result=distributeBrakeForces({...base,temperatures:[22,850,22,22]});
+ assert.ok(result.wheelForces[1]<result.wheelForces[3]);
+ assert.equal(result.wheelFade[0],1);
+ assert.ok(result.wheelFade[1]<result.wheelFade[3]);
+});
+
+test('each wheel brake force is capped by its own tyre contact capacity',()=>{
+ const result=distributeBrakeForces({...base,surfaceMu:[.08,1,1,1],loads:[.25,.25,.25,.25]});
+ const rearLeftCapacity=.08*.25*1.15*9.81*.92;
+ assert.ok(result.wheelForces[0]<=rearLeftCapacity+1e-9);
+ assert.ok(result.wheelForces.every(Number.isFinite));
+});
+
+test('airborne wheels cannot transmit road braking force and invalid values recover safely',()=>{
+ const airborne=distributeBrakeForces({...base,airborne:true});
+ assert.deepEqual(airborne.wheelForces,[0,0,0,0]);
+ const invalid=distributeBrakeForces({brake:NaN,brakeForce:Infinity,frontBias:NaN,loads:[NaN,Infinity,0,-1]});
+ assert.ok(invalid.wheelForces.every(value=>Number.isFinite(value)&&value>=0));
+ assert.equal(invalid.totalForce,0);
+ assert.ok(invalid.frontBias>=.4&&invalid.frontBias<=.8);
+});
