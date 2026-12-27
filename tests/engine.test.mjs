@@ -1035,7 +1035,7 @@ test('iOS touch joystick is not pre-empted by the Pointer Events path',async()=>
  assert.match(touchStart,/updateDriveStick\(touch\.clientX,touch\.clientY\)/,'touchstart must immediately publish the joystick sample');
 });
  
-test('camera follow modes visibly lag the car while fixed camera remains world-stationary',async()=>{
+test('camera follow modes lag independently while fixed camera follows position but holds its viewing direction',async()=>{
  const {ActionCameraController,CloseCameraController,SteadyCameraController,FixedCameraController}=await import('../src/viewCameras.js');
  for(const Controller of [ActionCameraController,CloseCameraController,SteadyCameraController]){
   const camera=new Controller();camera.update(1/60,{x:0,y:0,z:0,yaw:0,speed:0});
@@ -1046,7 +1046,12 @@ test('camera follow modes visibly lag the car while fixed camera remains world-s
  }
  const fixed=new FixedCameraController();const first=fixed.update(1/60,{x:0,y:0,z:0,yaw:0,speed:0});
  const moved=fixed.update(1/60,{x:20,y:0,z:0,yaw:0,speed:20});
- near(moved.position.x,first.position.x,1e-9);near(moved.position.z,first.position.z,1e-9);
+ assert.ok(moved.position.x>first.position.x,'fixed-angle camera must travel with the car instead of staying at a world point');
+ near(moved.target.x-first.target.x,moved.position.x-first.position.x,1e-6,'camera aim and position must translate together');
+ const beforeTurn=fixed.update(1/60,{x:20,y:0,z:0,yaw:0,speed:20});
+ const afterTurn=fixed.update(1/60,{x:20,y:0,z:0,yaw:Math.PI/2,speed:20});
+ near(afterTurn.target.x-beforeTurn.target.x,0,1e-6,'fixed camera viewing direction must not rotate with the car');
+ near(afterTurn.target.z-beforeTurn.target.z,0,1e-6,'fixed camera viewing direction must remain anchored');
 });
 
 test('bundled driving WAV assets are valid, non-silent recordings and uploaded engine replaces the legacy loop',async()=>{

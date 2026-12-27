@@ -75,7 +75,13 @@ export class FixedCameraController{
  triggerImpact(amount=.18){impact(this,amount)}
  update(rawDt,car={}){
   const dt=clamp(finite(rawDt),0,.05),yaw=finite(car.yaw),x=finite(car.x),y=finite(car.y),z=finite(car.z);
-  if(!this.ready){this.anchorYaw=yaw;const b=basis(yaw);this.position={x:x-b.fx*3.35,y:y+1.2,z:z-b.fz*3.35};this.target={x:x+b.fx*12,y:y+1.5,z:z+b.fz*12};this.ready=true}
+  if(!this.ready){this.anchorYaw=yaw;this.ready=true}
+  // FIXED is a fixed viewing direction, not a tripod: follow the car's world position
+  // while keeping the camera's original heading so the vehicle moves across frame on turns.
+  const b=basis(this.anchorYaw),desiredPosition={x:x-b.fx*3.35,y:y+1.2,z:z-b.fz*3.35};
+  const desiredTarget={x:x+b.fx*12,y:y+1.5,z:z+b.fz*12};
+  if(!this.position){this.position=desiredPosition;this.target=desiredTarget}
+  else if(dt>0){this.position.x=damp(this.position.x,desiredPosition.x,16,dt);this.position.y=damp(this.position.y,desiredPosition.y,16,dt);this.position.z=damp(this.position.z,desiredPosition.z,16,dt);this.target.x=damp(this.target.x,desiredTarget.x,16,dt);this.target.y=damp(this.target.y,desiredTarget.y,16,dt);this.target.z=damp(this.target.z,desiredTarget.z,16,dt)}
   const s=shake(this,dt,.018),speed=clamp(Math.abs(finite(car.speed))/25.5,0,1);
   this.fov=damp(this.fov,62+speed*7+(car.boost?4:0),1.8,dt);
   return pose(this.position.x+s.x,this.position.y+s.y,this.position.z,
@@ -88,7 +94,7 @@ export const CAMERA_DESCRIPTIONS=Object.freeze({
  action:'Low aggressive rear three-quarter angle with corner bank.',
  close:'Very close low rear angle; the car fills more of the frame.',
  steady:'Higher stable rear-follow angle with a level horizon.',
- fixed:'World-locked camera heading; the car moves and turns across frame.'
+ fixed:'Fixed viewing direction that follows the car; turns move the car across frame.'
 });
 
 /** Smoothly blends between camera poses without sharing controller tracking state. */
