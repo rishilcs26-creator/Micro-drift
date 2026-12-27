@@ -1015,6 +1015,13 @@ test('uploaded audio recordings play only in their matching driving events',asyn
   assert.equal(audio.engineLoopBuffers.idle.duration,2.5,'idle loop must use a stable excerpt, not the complete changing recording');
   assert.equal(audio.engineLoopBuffers.load.duration,2.5,'loaded loop must use a stable excerpt, not the complete changing recording');
   assert.ok(audio.assetLoops['engine-idle']?.source.started&&audio.assetLoops['engine-load']?.source.started,'idle and loaded engine excerpts must run as separate controlled loops');
+  for(const key of ['engine-idle','engine-load']){
+    const bed=audio.assetLoops[key];
+    assert.equal(bed.midNotch?.type,'notch','engine beds must notch the harsh 1.55 kHz resonance');
+    assert.equal(bed.midNotch?.frequency.value,1550);
+    assert.equal(bed.upperNotch?.type,'notch','engine beds must notch the upper squeal');
+    assert.equal(bed.upperNotch?.frequency.value,6400);
+  }
   assert.ok(audio.engineBass?.source.started,'loaded-engine recording must feed a separate filtered low-frequency body layer');
   assert.equal(audio.assetLoops.engine,undefined,'the full 34-second changing recording must never be looped');
   assert.equal(audio.ctx.oscillatorCount,0,'no tonal oscillators or metallic squeak generators may be created');

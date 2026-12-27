@@ -127,11 +127,24 @@ export class DrivingAudioEngine{
     const destination=this.masterGain||this.ctx.destination;
     if(key.startsWith('engine-')){
       let pan=null;
+      // Suppress harsh resonances measured in the supplied engine recording.
+      // This shapes the recorded engine beds only; the low-frequency body is untouched.
+      const midNotch=this.ctx.createBiquadFilter?.()||null;
+      const upperNotch=this.ctx.createBiquadFilter?.()||null;
+      let engineOutput=gain;
+      if(midNotch){
+        midNotch.type='notch';midNotch.frequency.value=1550;midNotch.Q.value=2.1;
+        gain.connect(midNotch);engineOutput=midNotch;
+      }
+      if(upperNotch){
+        upperNotch.type='notch';upperNotch.frequency.value=6400;upperNotch.Q.value=3.2;
+        engineOutput.connect(upperNotch);engineOutput=upperNotch;
+      }
       if(this.ctx.createStereoPanner){
         pan=this.ctx.createStereoPanner();pan.pan.value=key==='engine-idle'?.08:-.08;
-        gain.connect(pan);pan.connect(destination);
-      }else gain.connect(destination);
-      source.start();this.assetLoops[key]={source,gain,pan};
+        engineOutput.connect(pan);pan.connect(destination);
+      }else engineOutput.connect(destination);
+      source.start();this.assetLoops[key]={source,gain,pan,midNotch,upperNotch};
       if(key==='engine-load'&&this.ctx.createBiquadFilter){
         const bassSource=this.ctx.createBufferSource();
         const bassFilter=this.ctx.createBiquadFilter();
