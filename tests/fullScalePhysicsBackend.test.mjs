@@ -93,3 +93,13 @@ test('fixed-step clock reset clears accumulated and simulated time',()=>{
  clock.reset();
  assert.deepEqual(clock.getState(),{accumulatorSeconds:0,simulationTimeSeconds:0,totalSteps:0});
 });
+
+
+test('fixed-step clock never exposes a negative remainder near a step boundary',()=>{
+ const clock=createFixedStepClock({fixedStepSeconds:.1,maxFrameDeltaSeconds:1,maxSubsteps:10});
+ const result=clock.advance(.1-5e-13,()=>{});
+ assert.equal(result.steps,1);
+ assert.equal(clock.getState().accumulatorSeconds,0);
+ assert.equal(result.alpha,0);
+ assert.ok(result.alpha>=0&&result.alpha<1);
+});
