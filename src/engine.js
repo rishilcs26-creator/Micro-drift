@@ -40,7 +40,7 @@ export class MacroDriftEngine {
     this.lateralSpeed=0; this.slipAngle=0; this.drifting=false; this.airborne=false;
     this.height=0;this.verticalVelocity=0;this.grounded=true;this.rampCooldown=0;this.landingImpact=0;this.rampLaunches=0;this.stuntScoring=new StuntScoringController();
     this.boostCharge=0; this.boostActive=false; this.engineLoad=0; this.tractionControlCut=0; this.tractionControl=true;
-    this.wheelRpm=0; this.clutchSlip=1; this.shiftTimer=0; this.lastShift=0;
+    this.wheelRpm=0; this.wheelSlipRatio=0; this.clutchSlip=1; this.shiftTimer=0; this.lastShift=0;
     this.engineTemperature=0; this.distance=0;
     this.collisionCount=0; this.collisionContactTimer=0; this.impactSpeed=0; this.lastImpact=0; this.damage=0; this.surface='rubber';
     // Wheel order: rear-left, front-left, rear-right, front-right.
@@ -348,7 +348,7 @@ export class MacroDriftEngine {
       lateralSpeed:this.lateralSpeed,slipAngle:this.slipAngle,
       drifting:this.drifting,boostCharge:this.boostCharge,
       boostActive:this.boostActive,engineLoad:this.engineLoad,tractionControlCut:this.tractionControlCut,
-      wheelRpm:this.wheelRpm,clutchSlip:this.clutchSlip,engineTemperature:this.engineTemperature,
+      wheelRpm:this.wheelRpm,wheelSlipRatio:this.wheelSlipRatio,clutchSlip:this.clutchSlip,engineTemperature:this.engineTemperature,
       distance:this.distance,lastShift:this.lastShift,
       collisionCount:this.collisionCount,impactSpeed:this.impactSpeed,lastImpact:this.lastImpact,damage:this.damage,
       bodyPitch:this.bodyPitch+finite(this.contactPitch),bodyRoll:this.bodyRoll+finite(this.contactRoll),
