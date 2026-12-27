@@ -178,3 +178,19 @@ test('ascending airborne vehicle does not snap onto a ramp surface',()=>{
  assert.ok(s.height>surface);
  assert.ok(s.verticalVelocity>0);
 });
+
+
+test('descending airborne car lands on a ramp without forward launch speed or aligned heading',()=>{
+ const surface=ramp.height*.5;
+ for(const motion of [{vx:0,vz:0,yaw:0},{vx:-4,vz:0,yaw:Math.PI},{vx:0,vz:0,yaw:Math.PI/2}]){
+  const s={x:0,z:0,height:surface+.02,verticalVelocity:-5,grounded:false,rampCooldown:0,...motion};
+  const result=stepVehicleVerticalPhysics(s,1/60,{ramps:[ramp],speed:0,yaw:motion.yaw});
+  assert.equal(result.rampContact,true);assert.equal(result.landed,true);assert.equal(s.grounded,true);
+  assert.equal(s.height,surface);assert.equal(s.verticalVelocity,0);assert.ok(result.landingImpact>=5);
+ }
+});
+test('descending airborne vehicle does not land on a ramp outside its footprint',()=>{
+ const surface=ramp.height*.5,s={x:4,z:0,height:surface+.02,verticalVelocity:-5,grounded:false,rampCooldown:0};
+ const result=stepVehicleVerticalPhysics(s,1/60,{ramps:[ramp],gravity:9.81});
+ assert.equal(result.rampContact,false);assert.equal(result.landed,false);assert.equal(s.grounded,false);
+});

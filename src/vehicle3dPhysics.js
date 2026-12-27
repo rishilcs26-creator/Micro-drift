@@ -21,9 +21,13 @@ export function stepVehicleVerticalPhysics(state,dt,{ramps=[],speed=0,yaw=0,grav
    :speed;
   const along=forward+ramp.length*.5;
   const progress=along/ramp.length;
-  if(Math.abs(lateral)>ramp.width*.5-.35||progress<0||progress>1||heading>.68)continue;
+  if(Math.abs(lateral)>ramp.width*.5-.35||progress<0||progress>1)continue;
   const surface=ramp.height*Math.max(0,Math.min(1,progress));
-  if(state.height<=surface+.16&&state.verticalVelocity<=.5&&approachSpeed>=minSpeed){
+  // Airborne landing is geometric contact; it must not require launch speed or heading.
+  if(state.grounded===false&&state.verticalVelocity<0&&state.height>=surface-.06){
+   rampContact={ramp,progress,surface,approachSpeed,minSpeed,landing:true};break;
+  }
+  if(state.grounded!==false&&heading<=.68&&state.height<=surface+.16&&state.verticalVelocity<=.5&&approachSpeed>=minSpeed){
    rampContact={ramp,progress,surface,approachSpeed,minSpeed};break;
   }
  }
