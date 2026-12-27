@@ -1035,6 +1035,19 @@ test('iOS touch joystick is not pre-empted by the Pointer Events path',async()=>
  assert.match(touchStart,/updateDriveStick\(touch\.clientX,touch\.clientY\)/,'touchstart must immediately publish the joystick sample');
 });
  
+test('camera follow modes visibly lag the car while fixed camera remains world-stationary',async()=>{
+ const {ActionCameraController,CloseCameraController,SteadyCameraController,FixedCameraController}=await import('../src/viewCameras.js');
+ for(const Controller of [ActionCameraController,CloseCameraController,SteadyCameraController]){
+  const camera=new Controller();camera.update(1/60,{x:0,y:0,z:0,yaw:0,speed:0});
+  const before=camera.update(1/60,{x:0,y:0,z:0,yaw:0,speed:0});
+  const after=camera.update(1/60,{x:10,y:0,z:0,yaw:0,speed:20});
+  assert.notEqual(after.position.x,before.position.x,'follow camera should ease toward the car instead of rigidly locking its screen position');
+ }
+ const fixed=new FixedCameraController();const first=fixed.update(1/60,{x:0,y:0,z:0,yaw:0,speed:0});
+ const moved=fixed.update(1/60,{x:20,y:0,z:0,yaw:0,speed:20});
+ near(moved.position.x,first.position.x,1e-9);near(moved.position.z,first.position.z,1e-9);
+});
+
 test('bundled driving WAV assets are valid, non-silent recordings and uploaded engine replaces the legacy loop',async()=>{
  const names=['engine-loop-user.wav','engine-start-user.wav','drive-by-user.wav','turbo-whoosh-user.wav','impact-user.wav','tyre-screech.wav'];
  const parseWav=buffer=>{
@@ -1055,8 +1068,9 @@ test('bundled driving WAV assets are valid, non-silent recordings and uploaded e
   assert.ok(duration>=.12&&duration<=180,'recording duration must be bounded and usable for gameplay');
   let peak=0;
   if(format===1&&bits===16){for(let i=0;i<data.length;i+=2)peak=Math.max(peak,Math.abs(data.readInt16LE(i))/32768);}
+  else if(format===1&&bits===24){for(let i=0;i+2<data.length;i+=3){let value=data[i]|(data[i+1]<<8)|(data[i+2]<<16);if(value&0x800000)value-=0x1000000;peak=Math.max(peak,Math.abs(value)/8388608);}}
   else if(format===3&&bits===32){for(let i=0;i<data.length;i+=4)peak=Math.max(peak,Math.abs(data.readFloatLE(i)));}
-  else assert.fail('WAV bit depth must be 16-bit PCM or 32-bit float');
+  else assert.fail('WAV bit depth must be 16-bit PCM, 24-bit PCM or 32-bit float');
   assert.ok(peak>.015&&peak<=1.1,'recording must contain audible, bounded signal');
   return {duration,peak};
  };

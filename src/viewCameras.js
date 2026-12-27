@@ -19,17 +19,17 @@ function impact(controller,amount=.4){controller.trauma=Math.min(1,controller.tr
 // ACTION: low aggressive rear three-quarter camera with corner bank and impact response.
 export class ActionCameraController{
  constructor(){this.reset()}
- reset(){this.ready=false;this.heading=0;this.lastYaw=0;this.yawRate=0;this.roll=0;this.fov=66;this.time=0;this.trauma=0}
+ reset(){this.ready=false;this.heading=0;this.lastYaw=0;this.yawRate=0;this.position=null;this.roll=0;this.fov=66;this.time=0;this.trauma=0}
  triggerImpact(amount=.45){impact(this,amount)}
  update(rawDt,car={}){
   const dt=clamp(finite(rawDt),0,.05),yaw=finite(car.yaw),x=finite(car.x),y=finite(car.y),z=finite(car.z);
-  if(!this.ready){this.heading=yaw;this.lastYaw=yaw;this.ready=true}
-  else if(dt>0){this.yawRate=wrap(yaw-this.lastYaw)/dt;this.lastYaw=yaw;this.heading=wrap(this.heading+wrap(yaw-this.heading)*(1-Math.exp(-9*dt)))}
+  if(!this.ready){this.heading=yaw;this.lastYaw=yaw;this.position={x,y:y+1.35,z};this.ready=true}
+  else if(dt>0){this.yawRate=wrap(yaw-this.lastYaw)/dt;this.lastYaw=yaw;this.heading=wrap(this.heading+wrap(yaw-this.heading)*(1-Math.exp(-9*dt)));this.position.x=damp(this.position.x,x,5.5,dt);this.position.y=damp(this.position.y,y+1.35,7,dt);this.position.z=damp(this.position.z,z,5.5,dt)}
   const b=basis(this.heading),shakeOffset=shake(this,dt,.10);
   this.roll=damp(this.roll,clamp(-this.yawRate*.035,-.07,.07),7,dt);
   const speed=clamp(Math.abs(finite(car.speed))/25.5,0,1);
   this.fov=damp(this.fov,66+speed*12+(car.boost?7:0),2,dt);
-  return pose(x-b.fx*3,y+1.35+shakeOffset.y,z-b.fz*3+b.rz*shakeOffset.x,
+  return pose(this.position.x-b.fx*3+shakeOffset.x,this.position.y+shakeOffset.y,this.position.z-b.fz*3,
     x+b.fx*10,y+1.82,z+b.fz*10,this.roll,this.fov);
  }
 }
@@ -37,15 +37,15 @@ export class ActionCameraController{
 // CLOSE: dedicated short-arm camera; its own tight tracking and larger vehicle framing.
 export class CloseCameraController{
  constructor(){this.reset()}
- reset(){this.ready=false;this.heading=0;this.lastYaw=0;this.roll=0;this.fov=64;this.time=0;this.trauma=0}
+ reset(){this.ready=false;this.heading=0;this.lastYaw=0;this.position=null;this.roll=0;this.fov=64;this.time=0;this.trauma=0}
  triggerImpact(amount=.35){impact(this,amount)}
  update(rawDt,car={}){
   const dt=clamp(finite(rawDt),0,.05),yaw=finite(car.yaw),x=finite(car.x),y=finite(car.y),z=finite(car.z);
-  if(!this.ready){this.heading=yaw;this.lastYaw=yaw;this.ready=true}
-  else if(dt>0){this.lastYaw=yaw;this.heading=wrap(this.heading+wrap(yaw-this.heading)*(1-Math.exp(-11*dt)))}
+  if(!this.ready){this.heading=yaw;this.lastYaw=yaw;this.position={x,y:y+.88,z};this.ready=true}
+  else if(dt>0){this.lastYaw=yaw;this.heading=wrap(this.heading+wrap(yaw-this.heading)*(1-Math.exp(-11*dt)));this.position.x=damp(this.position.x,x,6.5,dt);this.position.y=damp(this.position.y,y+.88,8,dt);this.position.z=damp(this.position.z,z,6.5,dt)}
   const b=basis(this.heading),s=shake(this,dt,.055),speed=clamp(Math.abs(finite(car.speed))/25.5,0,1);
   this.fov=damp(this.fov,64+speed*9+(car.boost?5:0),2.4,dt);
-  return pose(x-b.fx*2.35+s.x,y+.88+s.y,z-b.fz*2.35,
+  return pose(this.position.x-b.fx*2.35+s.x,this.position.y+s.y,this.position.z-b.fz*2.35,
     x+b.fx*12,y+1.42,z+b.fz*12,0,this.fov);
  }
 }
@@ -71,16 +71,15 @@ export class SteadyCameraController{
 // rotating to keep its rear permanently centred.
 export class FixedCameraController{
  constructor(){this.reset()}
- reset(){this.ready=false;this.anchorYaw=0;this.position=null;this.fov=62;this.time=0;this.trauma=0}
+ reset(){this.ready=false;this.anchorYaw=0;this.position=null;this.target=null;this.fov=62;this.time=0;this.trauma=0}
  triggerImpact(amount=.18){impact(this,amount)}
  update(rawDt,car={}){
   const dt=clamp(finite(rawDt),0,.05),yaw=finite(car.yaw),x=finite(car.x),y=finite(car.y),z=finite(car.z);
-  if(!this.ready){this.anchorYaw=yaw;this.position={x,y:y+1.2,z};this.ready=true}
-  else {this.position.x=damp(this.position.x,x,18,dt);this.position.y=damp(this.position.y,y+1.2,18,dt);this.position.z=damp(this.position.z,z,18,dt)}
-  const b=basis(this.anchorYaw),s=shake(this,dt,.018),speed=clamp(Math.abs(finite(car.speed))/25.5,0,1);
+  if(!this.ready){this.anchorYaw=yaw;const b=basis(yaw);this.position={x:x-b.fx*3.35,y:y+1.2,z:z-b.fz*3.35};this.target={x:x+b.fx*12,y:y+1.5,z:z+b.fz*12};this.ready=true}
+  const s=shake(this,dt,.018),speed=clamp(Math.abs(finite(car.speed))/25.5,0,1);
   this.fov=damp(this.fov,62+speed*7+(car.boost?4:0),1.8,dt);
-  return pose(this.position.x-b.fx*3.35+s.x,this.position.y+s.y,this.position.z-b.fz*3.35,
-    this.position.x+b.fx*12,y+1.5,this.position.z+b.fz*12,0,this.fov);
+  return pose(this.position.x+s.x,this.position.y+s.y,this.position.z,
+    this.target.x,this.target.y,this.target.z,0,this.fov);
  }
 }
 export const CAMERA_IDS=Object.freeze(['action','close','steady','fixed']);
