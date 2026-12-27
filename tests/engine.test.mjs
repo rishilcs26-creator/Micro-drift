@@ -852,7 +852,7 @@ test('suspension uses firmer compression damping than rebound damping',()=>{
 
 
 test('suspension contact integration preserves acceleration, braking and cornering load-transfer direction',()=>{
- const run=(inputs,seedForward=false)=>{const e=new MacroDriftEngine();if(seedForward){e.vz=12;e.speed=12;}for(let i=0;i<90;i++)e.step(1/60,inputs(i));return e.snapshot().suspension;};
+ const run=(inputs,seedForward=false)=>{const e=new MacroDriftEngine();if(seedForward){e.vx=-12;e.speed=12;}for(let i=0;i<90;i++)e.step(1/60,inputs(i));return e.snapshot().suspension;};
  const mean=(wheels,predicate)=>wheels.filter(predicate).reduce((sum,w)=>sum+w.travel,0)/2;
  const accelerating=run(()=>({throttle:1,steer:0}));
  const braking=run(()=>({throttle:0,brake:1,steer:0}),true);
@@ -867,7 +867,7 @@ test('chassis suspension shows directional squat and dive under longitudinal loa
  // Measure the transient response before acceleration settles at top speed.
  for(let i=0;i<18;i++)accelerate.step(1/60,{throttle:1,steer:0});
  // Braking requires forward momentum; a stationary car cannot pitch forward.
- brake.vz=12;brake.speed=12;
+ brake.vx=-12;brake.speed=12;
  for(let i=0;i<18;i++)brake.step(1/60,{throttle:0,brake:1,steer:0});
  const a=accelerate.snapshot(),b=brake.snapshot();
  const mean=(wheels,front)=>wheels.filter(w=>w.front===front).reduce((sum,w)=>sum+w.travel,0)/2;
