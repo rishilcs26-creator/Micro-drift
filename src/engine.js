@@ -106,6 +106,14 @@ export class MacroDriftEngine {
       for(let wi=0;wi<this.suspension.length;wi++){
         const wheel=this.suspension[wi],contact=wheelContacts[wi];
         wheel.contactHeight=contact.height;wheel.contactNormal=contact.normalY;
+        // Convert changes in each tyre's sampled terrain compression into a
+        // bounded spring velocity impulse. A single bump therefore excites
+        // only the wheel that actually reaches it, rather than the whole axle.
+        const previousTerrainCompression=Number.isFinite(wheel.terrainCompression)?wheel.terrainCompression:contact.compression;
+        const terrainCompressionDelta=contact.compression-previousTerrainCompression;
+        wheel.terrainCompression=contact.compression;
+        const terrainVelocityImpulse=clamp(terrainCompressionDelta/Math.max(dt,1e-4)*.22,-1,1);
+        wheel.velocity=clamp(wheel.velocity+terrainVelocityImpulse,-2.8,2.8);
         wheel.load=this.grounded?contact.load:.06;
         // Preserve longitudinal/lateral tyre-load transfer when terrain contact
         // refreshes the spring's geometric compression each physics substep.

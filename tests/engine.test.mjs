@@ -1046,3 +1046,50 @@ test('repeated ramp-style landings retrigger recovery without accumulating stale
  }
  assert.ok(e.snapshot().landingRecovery<.02,'repeated landings must settle back to neutral');
 });
+
+
+test('a localized road bump excites only its contacting wheel suspension first',()=>{
+ const e=new MacroDriftEngine();
+ const bump=(x,z)=>{
+  const dx=x-.675,dz=z-5.68;
+  return .12*Math.exp(-(dx*dx+dz*dz)/.012);
+ };
+ let state;
+ for(let i=0;i<12;i++)state=e.step(1/120,{terrainHeightAt:bump});
+ const wheels=state.suspension;
+ assert.equal(wheels.length,4);
+ assert.ok(wheels.every(w=>Number.isFinite(w.velocity)&&Number.isFinite(w.travel)));
+ assert.ok(wheels[0].velocity>wheels[1].velocity+.15,'rear-left wheel should absorb the localized bump first');
+ assert.ok(wheels[0].velocity>wheels[2].velocity+.15,'bump response must not be copied to the opposite side');
+});
+
+test('isolated terrain impulses remain bounded and settle after the wheel clears a bump',()=>{
+ const e=new MacroDriftEngine();
+ const bump=(x,z)=>{
+  const dx=x-.675,dz=z-5.68;
+  return .14*Math.exp(-(dx*dx+dz*dz)/.01);
+ };
+ for(let i=0;i<10;i++)e.step(1/120,{terrainHeightAt:bump});
+ const peak=e.snapshot().suspension[0].velocity;
+ assert.ok(Math.abs(peak)<=2.8);
+ let settled;
+ for(let i=0;i<240;i++)settled=e.step(1/120,{terrainHeightAt:()=>0});
+ assert.ok(settled.suspension.every(w=>Number.isFinite(w.velocity)&&Math.abs(w.velocity)<=2.8));
+ assert.ok(Math.abs(settled.suspension[0].velocity)<.12,'wheel velocity should settle after leaving the bump');
+});
+
+test('rough-terrain wheel response remains finite at 30, 60 and 120 FPS',()=>{
+ const run=fps=>{
+  const e=new MacroDriftEngine();
+  const terrain=(x,z)=>.035*Math.sin(x*5.2)*Math.cos(z*4.1);
+  let state;
+  for(let i=0;i<fps*2;i++)state=e.step(1/fps,{terrainHeightAt:terrain,throttle:.25,steer:.1});
+  return state;
+ };
+ for(const fps of [30,60,120]){
+  const state=run(fps);
+  assert.ok(state.suspension.every(w=>Number.isFinite(w.travel)&&Number.isFinite(w.velocity)&&Number.isFinite(w.load)));
+  assert.ok(state.suspension.every(w=>Math.abs(w.velocity)<=2.8));
+  assert.ok(Number.isFinite(state.bodyPitch)&&Number.isFinite(state.bodyRoll));
+ }
+});
