@@ -65,6 +65,13 @@ test('browser loads every selectable GLB with finite, consistently scaled geomet
       assert.equal(modelResponses.get(file), 200, `${file} must load successfully`);
       await page.screenshot({ path:join(screenshotDir, `${id}.png`), fullPage:false });
     }
+    await page.locator('#startRaceBtn').click();
+    await page.waitForFunction(() => document.querySelector('#menu')?.classList.contains('hidden') || getComputedStyle(document.querySelector('#menu')).display === 'none', null, { timeout:30000 });
+    await page.waitForTimeout(1500);
+    const drivingState = await page.evaluate(() => ({ model:window.__macroDriftRuntime.snapshot().vehicleModel, canvasSize:document.querySelector('canvas') ? { width:document.querySelector('canvas').width, height:document.querySelector('canvas').height } : null }));
+    assert.ok(drivingState.model?.loaded && drivingState.model.modelId === 'jdm', 'selected GLB must remain active after entering gameplay');
+    assert.ok(drivingState.canvasSize?.width > 0 && drivingState.canvasSize?.height > 0, 'gameplay renderer must have a non-empty canvas');
+    await page.screenshot({ path:join(screenshotDir, 'jdm-driving.png'), fullPage:false });
     assert.deepEqual(pageErrors, [], 'browser runtime must not throw uncaught page errors');
   } finally {
     if (browser) await browser.close();
