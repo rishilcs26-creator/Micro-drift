@@ -959,7 +959,7 @@ test('cross-slope terrain rolls the chassis toward the measured wheel-height dif
  let leftState,rightState;
  for(let i=0;i<120;i++){
   leftState=leftHigh.step(1/60,{throttle:0,terrainHeightAt:(x,z)=>-z*.12});
-  rightState=rightHigh.step(1/60,{throttle:0,terrainHeightAt:(x,z)=>-x*.12});
+  rightState=rightHigh.step(1/60,{throttle:0,terrainHeightAt:(x,z)=>z*.12});
  }
  assert.ok(Math.abs(leftState.bodyRoll)>.04,'cross-slope should create measurable chassis roll');
  assert.ok(Math.abs(rightState.bodyRoll)>.04,'mirrored cross-slope should create measurable chassis roll');
@@ -970,7 +970,7 @@ test('cross-slope terrain rolls the chassis toward the measured wheel-height dif
 test('terrain attitude is damped and returns toward neutral after leaving uneven ground',()=>{
  const e=new MacroDriftEngine();
  let onSlope;
- for(let i=0;i<120;i++)onSlope=e.step(1/60,{terrainHeightAt:(x,z)=>z*.12});
+ for(let i=0;i<120;i++)onSlope=e.step(1/60,{terrainHeightAt:(x,z)=>-x*.12});
  assert.ok(onSlope.bodyPitch>.04);
  let returned;
  for(let i=0;i<180;i++)returned=e.step(1/60,{terrainHeightAt:()=>0});
@@ -980,10 +980,10 @@ test('terrain attitude is damped and returns toward neutral after leaving uneven
 
 test('airborne suspension does not retain terrain-driven chassis tilt',()=>{
  const e=new MacroDriftEngine();
- for(let i=0;i<120;i++)e.step(1/60,{terrainHeightAt:(x,z)=>z*.12});
+ for(let i=0;i<120;i++)e.step(1/60,{terrainHeightAt:(x,z)=>-x*.12});
  e.grounded=false;e.airborne=true;
  let state;
- for(let i=0;i<120;i++)state=e.step(1/60,{terrainHeightAt:(x,z)=>z*.12});
+ for(let i=0;i<120;i++)state=e.step(1/60,{terrainHeightAt:(x,z)=>-x*.12});
  assert.ok(Math.abs(e.terrainPitch)<.015,'airborne vehicle should release ground-following pitch');
  assert.ok(Math.abs(e.terrainRoll)<.015);
 });
