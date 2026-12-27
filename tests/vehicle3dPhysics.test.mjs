@@ -72,3 +72,11 @@ test('non-finite vehicle pose cannot create a stunt ramp contact',()=>{
   assert.equal(result.launched,false);
  }
 });
+
+
+test('non-finite vehicle heading cannot launch a stunt ramp',()=>{
+ const s={x:0,z:3.2,height:0,verticalVelocity:0,grounded:true,rampCooldown:0};
+ const result=stepVehicleVerticalPhysics(s,1/60,{ramps:[ramp],speed:8,yaw:Number.NaN});
+ assert.equal(result.rampContact,false);
+ assert.equal(result.launched,false);
+});
