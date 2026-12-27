@@ -100,3 +100,11 @@ test('missing or malformed ramp collections safely behave as no ramps',()=>{
   assert.equal(result.launched,false);
  }
 });
+
+
+test('non-finite ramp cooldown recovers and does not permanently disable a valid launch',()=>{
+ const s={x:0,z:3.2,height:0,verticalVelocity:0,grounded:true,rampCooldown:Number.POSITIVE_INFINITY};
+ const result=stepVehicleVerticalPhysics(s,1/60,{ramps:[ramp],speed:8,yaw:0});
+ assert.equal(result.launched,true);
+ assert.ok(Number.isFinite(s.rampCooldown));
+});
