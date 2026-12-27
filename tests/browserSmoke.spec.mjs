@@ -13,7 +13,7 @@ test('browser loads every selectable GLB with finite, consistently scaled geomet
     const pathname = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
     const file = resolve(root, '.' + pathname);
     if (file !== root && !file.startsWith(root + sep)) { res.writeHead(403).end(); return; }
-    if (!existsSync(file) || !statSync(file).isFile()) { res.writeHead(404).end(); return; }
+    if (!existsSync(file) || !statSync(file).isFile()) { console.error('BROWSER TEST 404:', pathname, '=>', file); res.writeHead(404).end(); return; }
     res.setHeader('content-type', mime[extname(file)] || 'application/octet-stream');
     res.setHeader('cache-control', 'no-store');
     createReadStream(file).pipe(res);
@@ -26,17 +26,25 @@ test('browser loads every selectable GLB with finite, consistently scaled geomet
     const page = await browser.newPage({ viewport:{ width:1365, height:768 } });
     const pageErrors = [];
     const browserDiagnostics = [];
-    page.on('console', message => { if (message.type() === 'error') browserDiagnostics.push('console: ' + message.text()); });
+    const missingPaths = [];
+    page.on('console', message => { if (message.type() === 'error') browserDiagnostics.push('console: ' + message.text() + ' @ ' + JSON.stringify(message.location())); });
     page.on('requestfailed', request => browserDiagnostics.push('request failed: ' + request.url() + ' :: ' + request.failure()?.errorText));
     const modelResponses = new Map();
     page.on('pageerror', error => pageErrors.push(error.message));
     page.on('response', response => {
+      if (response.status() >= 400) {
+        browserDiagnostics.push('HTTP ' + response.status() + ': ' + response.url());
+        if (response.status() === 404) missingPaths.push(response.url());
+      }
       const match = response.url().match(/assets\/cars\/(car_[0-3]\.glb)$/);
       if (match) modelResponses.set(match[1], response.status());
     });
     await page.goto(`http://127.0.0.1:${address.port}/`, { waitUntil:'load', timeout:60000 });
     try { await page.waitForFunction(() => !!window.__macroDriftRuntime?.snapshot, null, { timeout:30000 }); }
-    catch (error) { throw new Error('Runtime did not initialize. ' + error.message + '\\n' + browserDiagnostics.join('\\n') + '\\n' + pageErrors.join('\\n')); }
+    catch (error) {
+      const runtimeState = await page.evaluate(() => ({ readyState: document.readyState, moduleScripts: [...document.querySelectorAll('script[type="module"]')].map(script => script.src), loadedResources: performance.getEntriesByType('resource').map(entry => entry.name).filter(name => /main|three|GLTF|meshopt|vehicleModel/.test(name)) }));
+      throw new Error('Runtime did not initialize. ' + error.message + '\\nmissing paths: ' + JSON.stringify(missingPaths) + '\\nbrowser diagnostics: ' + browserDiagnostics.join('\\n') + '\\npage errors: ' + pageErrors.join('\\n') + '\\nstate: ' + JSON.stringify(runtimeState));
+    }
     await page.locator('#startBtn').click();
     await page.locator('[data-menu-tab="garage"]').click();
     for (const [id, file] of [['timeAttack','car_0.glb'],['outlaw','car_1.glb'],['kei','car_2.glb'],['jdm','car_3.glb']]) {
