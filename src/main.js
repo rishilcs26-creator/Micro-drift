@@ -2,7 +2,7 @@ import { StuntScoringController } from './stuntScoring.js?v=stunt-score-1';
 import * as THREE from 'three';
 
 import { MacroDriftEngine } from './engine.js?v=shift-torque-cut-1';
-import { DrivingAudioEngine } from './drivingAudio.js?v=engine-rev-response-1';
+import { DrivingAudioEngine } from './drivingAudio.js?v=audio-rebuild-event-routing-2';
 import { createRivalPilot } from './rivalAI.js?v=rival-2';
 import { createSimBot } from './simBot.js?v=simbot-24';
 import { composeGestureControls, readDriveStick } from './inputControls.js?v=joystick-direct-engine-6';
@@ -1963,7 +1963,18 @@ function frame(){
       if(raceGoTimer===0)$('raceCountdown').classList.add('hidden');
     }
     for(const rival of rivalDrivers){
-      const rivalState=rival.pilot.step(rival.engine,dt,{traffic:[engine.snapshot()]});
+      const playerAudioState=engine.snapshot();
+      const rivalState=rival.pilot.step(rival.engine,dt,{traffic:[playerAudioState]});
+      // A drive-by is a real close pass by the rival, not a player-speed trigger.
+      const passDx=rivalState.x-playerAudioState.x,passDz=rivalState.z-playerAudioState.z;
+      const passForward=passDx*Math.sin(playerAudioState.yaw)+passDz*Math.cos(playerAudioState.yaw);
+      const passLateral=passDx*(-Math.cos(playerAudioState.yaw))+passDz*Math.sin(playerAudioState.yaw);
+      const previousPassForward=rival.audioPrevForward;
+      const relativePassSpeed=Math.hypot(rival.engine.vx-engine.vx,rival.engine.vz-engine.vz);
+      if(state.started&&activeGameMode==='race'&&Number.isFinite(previousPassForward)&&previousPassForward*passForward<0&&Math.min(Math.abs(previousPassForward),Math.abs(passForward))<4&&Math.abs(passLateral)<3.2&&relativePassSpeed>7){
+        drivingAudio.playDriveBy(relativePassSpeed);
+      }
+      rival.audioPrevForward=passForward;
       rival.car.position.set(rivalState.x,.08,rivalState.z);
       rival.car.rotation.set(rivalState.bodyPitch,rivalState.yaw,rivalState.bodyRoll);
       for(const wheel of rival.car.userData.wheels){
