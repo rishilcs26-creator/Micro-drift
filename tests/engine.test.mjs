@@ -1233,3 +1233,20 @@ test('engine exposes immutable per-wheel brake force, friction capacity and late
  assert.notEqual(e.snapshot().brakeWheelForces,copy,'snapshots must not expose mutable engine arrays');
  assert.ok(e.snapshot().brakeWheelForces.every(value=>value===0),'released brakes must clear per-wheel force telemetry');
 });
+
+test('brake telemetry reports bounded per-wheel utilization and effective axle balance',()=>{
+ const e=new MacroDriftEngine();
+ for(let i=0;i<240;i++)e.step(1/60,{throttle:1,tractionControl:false});
+ const state=e.step(1/60,{brake:1,steer:.42,tractionControl:false});
+ assert.equal(state.brakeWheelUtilization.length,4);
+ assert.ok(Object.isFrozen(state.brakeWheelUtilization));
+ assert.ok(state.brakeWheelUtilization.every(value=>Number.isFinite(value)&&value>=0&&value<=1));
+ near(state.brakeFrontForce,state.brakeWheelForces[1]+state.brakeWheelForces[3],1e-9);
+ near(state.brakeRearForce,state.brakeWheelForces[0]+state.brakeWheelForces[2],1e-9);
+ near(state.brakeFrontForce+state.brakeRearForce,state.brakeWheelForce,1e-9);
+ assert.ok(state.brakeEffectiveFrontBias>=0&&state.brakeEffectiveFrontBias<=1);
+ if(state.brakeWheelForce>1e-9)near(state.brakeEffectiveFrontBias,state.brakeFrontForce/state.brakeWheelForce,1e-9);
+ const released=e.step(1/60,{brake:0});
+ assert.ok(released.brakeWheelUtilization.every(value=>value===0));
+ assert.ok(released.brakeFrontForce===0&&released.brakeRearForce===0);
+});
