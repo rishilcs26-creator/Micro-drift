@@ -1,4 +1,5 @@
 import { StuntScoringController } from './stuntScoring.js?v=stunt-score-1';
+import { trackGameEvent } from './analytics.js?v=posthog-game-events-1';
 import * as THREE from 'three';
 
 import { MacroDriftEngine } from './engine.js?v=shift-torque-cut-1';
@@ -1257,6 +1258,7 @@ const simBot=createSimBot({
 function setGameMode(mode){
   if(!['openWorld','race'].includes(mode)||mode===activeGameMode)return;
   activeGameMode=mode;persistPreferences({gameMode:mode});
+  trackGameEvent('game_mode_selected',{game_mode:mode});
   if(mode==='openWorld'){raceCountdown=0;raceGoTimer=0;const countdown=$('raceCountdown');countdown?.classList.add('hidden');if(countdown)countdown.textContent='';}
   // The selected mode owns its world layout. Rebuild once when the mode changes,
   // not again when the player presses Start.
@@ -1284,6 +1286,7 @@ function updateRace(){
   racePreviousPosition={x:car.position.x,z:car.position.z};routeProgressIndex=result.progress;raceFinishArmed=result.finishArmed;state.checkpoint=result.checkpoint;state.lap=result.lap;
   if(result.finished){
     state.lap=3;state.checkpoint=3;state.finished=true;setDrivingSession(false,'finished');
+     trackGameEvent('race_completed',{map_id:activeMapId,game_mode:activeGameMode,race_duration_seconds:Number(state.raceTime.toFixed(1)),race_laps:3,completion_type:'finished'});
     $('finishTitle').textContent='STAGE COMPLETE';$('finishTime').textContent='TIME  '+formatTime(state.raceTime);$('finishPanel').classList.remove('hidden');
   }
 }
@@ -1368,6 +1371,7 @@ function selectVehicle(id){
   if(!VEHICLES[id]||id===selectedVehicleId)return;
   savedVehicleBuilds[selectedVehicleId]={...activeBuild};
   selectedVehicleId=id;persistPreferences({vehicle:id});modSystem.setCar(id);
+  trackGameEvent('vehicle_selected',{vehicle_id:id});
   activeBuild={...savedVehicleBuilds[id]};
   modResult=modSystem.validateAndOptimise(activeBuild,true);activeBuild={...modResult.state};savedVehicleBuilds[id]={...activeBuild};
   syncVehiclePhysics();
@@ -1392,6 +1396,7 @@ function renderSelectedMapSurvey(id){
 function selectMap(id){
   if(!MAPS[id])return;
   activeMapId=id;persistPreferences({map:id});
+  trackGameEvent('map_selected',{map_id:id});
   document.querySelectorAll('[data-map]').forEach(button=>{
     const selected=button.dataset.map===id;button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));
   });
@@ -1416,6 +1421,7 @@ function setRaceCameraMode(mode){
   if(!CAMERA_IDS.includes(mode)||mode===raceCameraMode)return;
   cameraTransition=lastRaceCameraPose?{from:lastRaceCameraPose,elapsed:0,duration:.32}:null;
   raceCameraMode=mode;persistPreferences({camera:mode});
+  trackGameEvent('camera_mode_selected',{camera_mode:mode});
   // Reset only the newly selected controller. The car, engine and live input stay untouched.
   cameraControllers[mode].reset();
   const index=CAMERA_IDS.indexOf(mode)+1;
@@ -1448,7 +1454,7 @@ function syncGarageDisplay(){
   const garageTabOpen=!$('menu').classList.contains('hidden')&&$('menu').querySelector('[data-menu-view="garage"]')?.classList.contains('active');
   garageDisplayRig.visible=studioOpen||garageTabOpen;
 }
-function openGarageStudio(){ $('menu').classList.add('hidden');$('garageStudio').classList.remove('hidden');setGarageTuneTab('body');syncGarageStats();syncGarageDisplay(); }
+function openGarageStudio(){ trackGameEvent('garage_opened',{vehicle_id:selectedVehicleId});$('menu').classList.add('hidden');$('garageStudio').classList.remove('hidden');setGarageTuneTab('body');syncGarageStats();syncGarageDisplay(); }
 function closeGarageStudio(){ $('garageStudio').classList.add('hidden');$('menu').classList.remove('hidden');showMenuTab('garage');}
 function showMapSelection(){
   $('welcomePanel').classList.add('hidden');
@@ -1464,6 +1470,7 @@ function launchSelectedGame(){
     // startGame owns the single vehicle reset; avoid resetting the powertrain twice.
     startGame();
     if(!state.started)throw new Error('The game could not enter the driving session.');
+    trackGameEvent('game_started',{game_mode:activeGameMode,map_id:activeMapId,vehicle_id:selectedVehicleId});
     error?.classList.add('hidden');
   }catch(err){
     setDrivingSession(false,'launch-failed');
@@ -1676,7 +1683,7 @@ function bind(){
     $('mod-'+key)?.addEventListener('input',event=>{activeBuild[key]=Number(event.target.value);applyModificationBuild();});
   }
   for(const category of ['engine','frontAero','rearWing','exhaust','tires','wheels','suspension','brakes','finish','rollCage']){
-    $('mod-'+category)?.addEventListener('change',event=>{activeBuild[category]=event.target.value;applyModificationBuild();});
+    $('mod-'+category)?.addEventListener('change',event=>{activeBuild[category]=event.target.value;applyModificationBuild();trackGameEvent('garage_modification_changed',{vehicle_id:selectedVehicleId,modification_category:category,modification_id:event.target.value});});
   }
   document.querySelectorAll('[data-map]').forEach(button=>button.addEventListener('click',()=>selectMap(button.dataset.map)));
   document.querySelectorAll('[data-race-camera]').forEach(button=>button.addEventListener('click',()=>setRaceCameraMode(button.dataset.raceCamera)));
