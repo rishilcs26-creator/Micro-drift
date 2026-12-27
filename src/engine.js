@@ -263,9 +263,15 @@ export class MacroDriftEngine {
     if(this.brake>0)acceleration-=Math.sign(longitudinal)*braking/c.mass;
     if(engineBrakeForce>0)acceleration-=Math.sign(longitudinal)*engineBrakeForce/c.mass;
     const longitudinalAcceleration=acceleration;
+    const travelDirectionBeforeAcceleration=Math.sign(longitudinal);
     longitudinal+=acceleration*dt;
-    if(this.reverse)longitudinal=Math.max(longitudinal,-4.5);
-    else longitudinal=Math.max(0,longitudinal);
+    if(this.reverse){
+      longitudinal=clamp(longitudinal,-4.5,c.maxSpeed);
+      // Braking must not carry a reversing vehicle through zero into forward
+      // motion; changing direction still requires an explicit drive request.
+      if(travelDirectionBeforeAcceleration<0)longitudinal=Math.min(0,longitudinal);
+      else if(travelDirectionBeforeAcceleration>0)longitudinal=Math.max(0,longitudinal);
+    }else longitudinal=Math.max(0,longitudinal);
     longitudinal=Math.min(longitudinal,c.maxSpeed);
     this.drifting=(this.handbrake||this.clutchKick)&&speedBeforeTurn>1.2;
     // Release drift grip progressively so lifting the handbrake does not create
