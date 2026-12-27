@@ -1,6 +1,8 @@
 name: Validate full-scale driving foundation
 
 on:
+  push:
+    branches: ["feature/full-scale-driving-specs"]
   pull_request:
     branches: ["main"]
   workflow_dispatch:
