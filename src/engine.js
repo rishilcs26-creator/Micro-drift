@@ -104,7 +104,11 @@ export class MacroDriftEngine {
         const wheel=this.suspension[wi],contact=wheelContacts[wi];
         wheel.contactHeight=contact.height;wheel.contactNormal=contact.normalY;
         wheel.load=this.grounded?contact.load:.06;
-        wheel.travel=clamp(wheel.travel+clamp(contact.compression-wheel.travel,-.025,.025),this.config.suspensionTravel*.08,this.config.suspensionTravel*.92);
+        // Preserve longitudinal/lateral tyre-load transfer when terrain contact
+        // refreshes the spring's geometric compression each physics substep.
+        const transferredCompression=(Number.isFinite(wheel.dynamicLoad)?wheel.dynamicLoad:.25-.25)*this.config.suspensionTravel*3.2;
+        const contactTarget=contact.compression+transferredCompression;
+        wheel.travel=clamp(wheel.travel+clamp(contactTarget-wheel.travel,-.025,.025),this.config.suspensionTravel*.08,this.config.suspensionTravel*.92);
         if(wheel.front)frontLoad+=wheel.load;else rearLoad+=wheel.load;
         if(wheel.right)rightLoad+=wheel.load;else leftLoad+=wheel.load;
       }

@@ -758,6 +758,61 @@ test('engine audio models coupled-throttle overrun separately from engine load',
 });
 
 
+test('surface grip coefficients are finite, positive and ordered by material family',()=>{
+ const e=new MacroDriftEngine(),surfaces=e.config.surfaces;
+ for(const [name,mu] of Object.entries(surfaces)){
+  assert.ok(Number.isFinite(mu)&&mu>0,`${name} must have a finite positive friction coefficient`);
+ }
+ assert.ok(surfaces.asphalt>surfaces.paper,'paper must offer less grip than asphalt');
+ assert.ok(surfaces.wood>surfaces.metal,'wood must offer more grip than metal');
+ assert.ok(surfaces.sandpaper>surfaces.blueprint,'sandpaper must offer more grip than blueprint');
+ assert.ok(surfaces.honey<surfaces.paper,'honey must remain a deliberately low-grip surface');
+});
+
+test('surface changes update tyre force limits and wheelspin without stale material state',()=>{
+ const e=new MacroDriftEngine();
+ let asphalt,paper,honey;
+ for(let i=0;i<90;i++)asphalt=e.step(1/60,{throttle:1,tractionControl:false,surface:'asphalt'});
+ const asphaltSlip=e.wheelSlipRatio;
+ e.reset();
+ for(let i=0;i<90;i++)paper=e.step(1/60,{throttle:1,tractionControl:false,surface:'paper'});
+ const paperSlip=e.wheelSlipRatio;
+ e.reset();
+ for(let i=0;i<90;i++)honey=e.step(1/60,{throttle:1,tractionControl:false,surface:'honey'});
+ assert.equal(asphalt.surface,'asphalt');
+ assert.equal(paper.surface,'paper');
+ assert.equal(honey.surface,'honey');
+ assert.ok(paper.speed<asphalt.speed,'paper must transmit less chassis force than asphalt');
+ assert.ok(honey.speed<paper.speed,'honey must transmit less chassis force than paper');
+ assert.ok(paperSlip>asphaltSlip,'paper must produce more driven-wheel slip than asphalt');
+ assert.ok(Number.isFinite(e.wheelSlipRatio));
+});
+
+test('traction control reduces delivered torque on low-grip surfaces without cancelling player drift',()=>{
+ const controlled=new MacroDriftEngine(),uncontrolled=new MacroDriftEngine();
+ let a,b;
+ for(let i=0;i<150;i++){
+  a=controlled.step(1/60,{throttle:1,steer:0,surface:'honey',tractionControl:true});
+  b=uncontrolled.step(1/60,{throttle:1,steer:0,surface:'honey',tractionControl:false});
+ }
+ assert.ok(controlled.tractionControlCut>0,'low-grip wheelspin should request traction intervention');
+ assert.ok(controlled.snapshot().speed<=uncontrolled.snapshot().speed+.2,'traction control should not create extra chassis acceleration');
+ const drift=new MacroDriftEngine();
+ for(let i=0;i<180;i++)drift.step(1/60,{throttle:.9,steer:.8,handbrake:true,surface:'paper'});
+ assert.equal(drift.snapshot().drifting,true,'player-requested handbrake drift must remain available');
+ assert.ok(Number.isFinite(drift.snapshot().slipAngle));
+});
+
+test('combined acceleration and cornering preserve normalized four-wheel loads',async()=>{
+ const {distributeDynamicWheelLoads}=await import('../src/tireDynamics.js');
+ for(const [ax,ay] of [[8,0],[-8,0],[0,8],[0,-8],[6,6],[-6,6],[6,-6],[-6,-6]]){
+  const loads=distributeDynamicWheelLoads(ax,ay);
+  assert.equal(loads.length,4);
+  assert.ok(loads.every(v=>Number.isFinite(v)&&v>0&&v<=1));
+  assert.ok(Math.abs(loads.reduce((sum,v)=>sum+v,0)-1)<1e-9,'normal loads must sum to one');
+ }
+});
+
 test('driven tyres cap chassis force at surface grip when traction control is disabled',()=>{
  const asphalt=new MacroDriftEngine(),paper=new MacroDriftEngine();
  let a,p;
