@@ -251,7 +251,7 @@ export class MacroDriftEngine {
 
     if (activeThrottle > 0) {
       const gripCap = clamp(this.tireGrip, 0.55, 1.45);
-      const requestedDriveForce = (baseDrive * activeThrottle + boostForce) * Math.min(1.18, gripCap);
+      const requestedDriveForce = baseDrive * activeThrottle + boostForce;
       // A tyre can only transmit the force supported by its normal load. Excess
       // engine demand becomes driven-wheel slip rather than free chassis speed.
       const availableTraction = cfg.mass * 9.81 * gripCap * 1.05;
