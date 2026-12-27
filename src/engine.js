@@ -313,7 +313,7 @@ export class MacroDriftEngine {
     const staticTravel=c.suspensionTravel*.42;
     let frontTravel=0,rearTravel=0,leftTravel=0,rightTravel=0;
     for(const wheel of this.suspension){
-      const axleTarget=this.airborne?c.suspensionTravel*.12:staticTravel-longitudinalAcceleration*(wheel.front?1:-1)*.0038;
+      const axleTarget=this.airborne?c.suspensionTravel*.12:staticTravel+longitudinalAcceleration*(wheel.front?1:-1)*.0038;
       const sideTarget=this.airborne?0:lateralAcceleration*(wheel.right?1:-1)*.0026;
       const target=clamp(axleTarget+sideTarget,c.suspensionTravel*.12,c.suspensionTravel*.88);
       // Compression and rebound use distinct damping: impacts are absorbed
