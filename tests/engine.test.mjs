@@ -852,14 +852,14 @@ test('suspension uses firmer compression damping than rebound damping',()=>{
 
 
 test('suspension contact integration preserves acceleration, braking and cornering load-transfer direction',()=>{
- const run=(inputs)=>{const e=new MacroDriftEngine();for(let i=0;i<90;i++)e.step(1/60,inputs(i));return e.snapshot().suspension;};
+ const run=(inputs,seedForward=false)=>{const e=new MacroDriftEngine();if(seedForward){e.vz=12;e.speed=12;}for(let i=0;i<90;i++)e.step(1/60,inputs(i));return e.snapshot().suspension;};
  const mean=(wheels,predicate)=>wheels.filter(predicate).reduce((sum,w)=>sum+w.travel,0)/2;
  const accelerating=run(()=>({throttle:1,steer:0}));
- const braking=run(()=>({throttle:0,brake:1,steer:0}));
+ const braking=run(()=>({throttle:0,brake:1,steer:0}),true);
  const cornering=run(()=>({throttle:.65,steer:.9}));
  assert.ok(mean(accelerating,w=>!w.front)>mean(accelerating,w=>w.front),'rear suspension must compress under drive load');
  assert.ok(mean(braking,w=>w.front)>mean(braking,w=>!w.front),'front suspension must compress under braking load');
- assert.ok(mean(cornering,w=>w.right)<mean(cornering,w=>!w.right)||mean(cornering,w=>w.right)>mean(cornering,w=>!w.right),'cornering must create measurable left/right suspension load difference');
+ assert.ok(Math.abs(mean(cornering,w=>w.right)-mean(cornering,w=>!w.right))>.0001,'cornering must create measurable left/right suspension load difference');
 });
 
 test('chassis suspension shows directional squat and dive under longitudinal load transfer',()=>{
