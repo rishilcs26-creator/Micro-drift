@@ -1997,6 +1997,7 @@ function frame(){
       cameraControllers[raceCameraMode]?.triggerImpact(Math.min(.85,.12+sim.lastImpact*.06));
     }
     lastImpactCount=sim.collisionCount;
+    if(sim.landingImpact>0){impactShake=Math.max(impactShake,.18+Math.min(.28,sim.landingImpact*.018));cameraControllers[raceCameraMode]?.triggerImpact(Math.min(.7,.22+sim.landingImpact*.025));}
     impactShake*=Math.exp(-10*dt);
     impactFlash*=Math.exp(-12*dt);
     $('hud').style.setProperty('--impact-flash',impactFlash.toFixed(3));
