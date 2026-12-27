@@ -49,3 +49,12 @@ test('garage display sync never reads the frame-local sim variable',()=>{
   assert.ok(match[1].includes('updateEngineAudio(engine.snapshot())'));
   assert.ok(!/\bsim\b/.test(match[1]),'garage sync must not reference frame-local sim');
 });
+
+test('selected-game launch resets the vehicle exactly once through startGame',()=>{
+  const launch=main.match(/function launchSelectedGame\(\)\{([\s\S]*?)\n\}/)?.[1]||'';
+  const start=main.match(/function startGame\(\)\{([\s\S]*?)\n\}/)?.[1]||'';
+  assert.ok(launch.includes('resetRaceProgress()'));
+  assert.ok(launch.includes('startGame()'));
+  assert.ok(!/\bresetCar\(\)/.test(launch),'launch wrapper must not reset the vehicle before startGame resets it');
+  assert.equal((start.match(/\bresetCar\(\)/g)||[]).length,1,'startGame must perform one vehicle reset');
+});

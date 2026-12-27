@@ -1465,7 +1465,7 @@ function launchSelectedGame(){
   try{
     if(!scene||!renderer||!car||!clock)throw new Error('The driving world is not ready yet. Please reload and try again.');
     resetRaceProgress();
-    resetCar();
+    // startGame owns the single vehicle reset; avoid resetting the powertrain twice.
     startGame();
     if(!state.started)throw new Error('The game could not enter the driving session.');
     error?.classList.add('hidden');
