@@ -1,0 +1,86 @@
+name: Import uploaded vehicle models
+
+on:
+  push:
+    branches:
+      - feature/full-scale-driving-specs
+    paths:
+      - .github/workflows/import-vehicle-models.yml
+      - docs/IMPORTED_VEHICLE_MODEL_AUDIT.md
+
+permissions:
+  contents: write
+
+jobs:
+  extract-and-inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out full-scale feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/full-scale-driving-specs
+          path: target
+
+      - name: Check out the uploaded model archive
+        uses: actions/checkout@v4
+        with:
+          ref: rishilcs26-creator-patch-10
+          path: source
+
+      - name: Extract four uploaded GLB models
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/car-model-bundle
+          unzip -q source/car-game.zip -d /tmp/car-model-bundle
+          mkdir -p target/assets/vehicles
+          for index in 0 1 2 3; do
+            file="/tmp/car-model-bundle/car-game/models/car_\${index}.glb"
+            test -s "$file"
+            cp "$file" "target/assets/vehicles/car_\${index}.glb"
+          done
+
+      - name: Inspect GLB structure and write asset audit
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const root = 'target/assets/vehicles';
+          const report = ['# Imported vehicle model audit', '', 'Source: car-game.zip on rishilcs26-creator-patch-10.', '', 'Original GLB files are preserved byte-for-byte. Bounds below are source accessor bounds; wheel pivots and world-space orientation still require scene-level verification before final physics calibration.', ''];
+          for (let i = 0; i < 4; i++) {
+            const file = path.join(root, 'car_' + i + '.glb');
+            const bytes = fs.readFileSync(file);
+            if (bytes.toString('ascii', 0, 4) !== 'glTF') throw new Error('Invalid GLB header: ' + file);
+            const version = bytes.readUInt32LE(4);
+            const declaredLength = bytes.readUInt32LE(8);
+            if (version !== 2 || declaredLength !== bytes.length) throw new Error('Invalid GLB v2 length/header: ' + file);
+            const jsonLength = bytes.readUInt32LE(12);
+            const jsonType = bytes.readUInt32LE(16);
+            if (jsonType !== 0x4e4f534a) throw new Error('Missing GLB JSON chunk: ' + file);
+            const gltf = JSON.parse(bytes.toString('utf8', 20, 20 + jsonLength).replace(/\0+$/, '').trim());
+            const nodes = (gltf.nodes || []).map((n, index) => ({index, name:n.name || ('node_' + index), mesh:n.mesh, children:n.children || [], translation:n.translation || [0,0,0]}));
+            const meshNames = (gltf.meshes || []).map((m,index) => index + ': ' + (m.name || 'unnamed') + ' (' + (m.primitives || []).length + ' primitives)');
+            const materialNames = (gltf.materials || []).map((m,index) => index + ': ' + (m.name || 'unnamed'));
+            const positionBounds = [];
+            for (const mesh of gltf.meshes || []) for (const primitive of mesh.primitives || []) {
+              const accessor = gltf.accessors && gltf.accessors[primitive.attributes && primitive.attributes.POSITION];
+              if (accessor && accessor.min && accessor.max) positionBounds.push({min:accessor.min,max:accessor.max});
+            }
+            const min = [0,1,2].map(axis => positionBounds.length ? Math.min(...positionBounds.map(b=>b.min[axis])) : NaN);
+            const max = [0,1,2].map(axis => positionBounds.length ? Math.max(...positionBounds.map(b=>b.max[axis])) : NaN);
+            report.push('## car_' + i + '.glb', '', '- File size: ' + bytes.length.toLocaleString() + ' bytes', '- GLB version: ' + version, '- Scene nodes: ' + nodes.length, '- Meshes: ' + (gltf.meshes || []).length, '- Materials: ' + (gltf.materials || []).length, '- POSITION accessor aggregate bounds (source accessor coordinates): min [' + min.join(', ') + '], max [' + max.join(', ') + ']', '', '### Meshes', ...(meshNames.length ? meshNames.map(x=>'- ' + x) : ['- None']), '', '### Nodes (first 100)', ...nodes.slice(0,100).map(n=>'- ' + n.index + ': ' + n.name + '; mesh=' + (n.mesh === undefined ? '—' : n.mesh) + '; children=[' + n.children.join(', ') + ']; translation=[' + n.translation.join(', ') + ']'), '', '### Materials', ...(materialNames.length ? materialNames.map(x=>'- ' + x) : ['- None']), '');
+          }
+          fs.writeFileSync('target/docs/IMPORTED_VEHICLE_MODEL_AUDIT.md', report.join('\n'));
+          NODE
+
+      - name: Commit imported models to feature branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd target
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/vehicles/car_*.glb docs/IMPORTED_VEHICLE_MODEL_AUDIT.md
+          git commit -m "Import four uploaded GLB vehicle models" || exit 0
+          git push origin HEAD:feature/full-scale-driving-specs
