@@ -67,7 +67,7 @@ export class DrivingAudioEngine {
       } catch (_) {} }));
       this.startAssetLoop('engine-loop','engine');
       this.startAssetLoop('tyre-screech','tyre');
-      if(this._startPending&&this.enabled&&!this._engineStartPlayed){this._engineStartPlayed=true;this._startPending=false;this.playAsset('engine-start',.48,.96);}
+      if(this._startPending&&this.enabled&&!this._engineStartPlayed&&this.assetBuffers['engine-start']){this._engineStartPlayed=true;this._startPending=false;this.playAsset('engine-start',.48,.96);}
     })();
     return this._assetLoadPromise;
   }
@@ -222,10 +222,14 @@ export class DrivingAudioEngine {
   armEngineStart() { this._engineStartPlayed=false; this._startPending=false; }
 
   startEngine() {
-    if(this._engineStartPlayed)return;
-    this._engineStartPlayed=true;
-    this._startPending=!(this.assetBuffers['engine-start']&&this.enabled);
-    if(this.assetBuffers['engine-start']&&this.enabled&&!this._engineStartPlayed){this._startPending=false;this._engineStartPlayed=true;this.playAsset('engine-start',.48,.96);}
+    if(this._engineStartPlayed||this._startPending)return;
+    if(!this.enabled)return;
+    if(this.assetBuffers['engine-start']){
+      this._engineStartPlayed=true;
+      this.playAsset('engine-start',.48,.96);
+    }else{
+      this._startPending=true;
+    }
   }
 
   playImpact(intensity = 1.0) {
@@ -266,7 +270,7 @@ export class DrivingAudioEngine {
   }
 
   playTurboBlowOff() {
-    this.playAsset('turbo-whoosh',.28,.92);
+    if(this.assetBuffers['turbo-whoosh']){this.playAsset('turbo-whoosh',.28,.92);return;}
     if (!this.ctx || !this.enabled) return;
     try {
       const t = this.ctx.currentTime;
@@ -333,7 +337,8 @@ export class DrivingAudioEngine {
       if (sim.gear !== this._lastGear && sim.speed > 2.5) {
         const upshift = sim.gear > this._lastGear;
         if(uploadedEngine){this._shiftPitchStart=t;this._shiftPitchEnd=t+.14;this._shiftPitchFloor=upshift?.84:.94;}
-        this.playShiftPop(upshift);
+        // Keep synthetic metallic shift clicks out of the uploaded engine mix.
+        if(!uploadedEngine)this.playShiftPop(upshift);
         // Brief drivetrain torque interruption gives each gear change a
         // perceptible engine-load dip, followed by a clean return to power.
         // Keep the uploaded engine recording authoritative: gear-shift

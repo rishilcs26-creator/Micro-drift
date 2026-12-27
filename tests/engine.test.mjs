@@ -953,7 +953,7 @@ test('live gameplay frame feeds engine telemetry into the audio engine',async()=
 
 test('mobile sound unlock resumes the actual driving AudioContext from the user gesture',async()=>{
  const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- const start=source.slice(source.indexOf('function startEngineAudio()'),source.indexOf('function updateEngineAudio()'));
+ const start=source.slice(source.indexOf('function startEngineAudio(playIgnition=false)'),source.indexOf('function updateEngineAudio()'));
  assert.match(start,/drivingAudio\.ctx\?\.state==='suspended'/,'resume check must target the driving audio context');
  assert.match(start,/drivingAudio\.ctx\.resume\(\)/,'resume the same context that owns the engine and tyre sounds');
  assert.doesNotMatch(start,/audioContext\?\.state==='suspended'/,'do not resume the unrelated one-shot audio context');
@@ -996,11 +996,14 @@ test('Web Audio graph produces responsive engine, road, screech and wheelspin la
   await audio.loadAudioAssets();
   assert.ok(audio.assetBuffers['engine-loop']&&audio.assetBuffers['tyre-screech']&&audio.assetBuffers['turbo-whoosh']&&audio.assetBuffers['impact-thump'],'all four bundled WAV assets must decode');
   assert.ok(audio.assetBuffers['engine-start']&&audio.assetBuffers['drive-by'],'uploaded ignition and drive-by recordings must decode');
+  const sourcesBeforeIgnition=audio.ctx.sources.filter(source=>source.started).length;
   audio.startEngine();
   const ignitionSources=audio.ctx.sources.filter(source=>source.started).length;
+  assert.equal(ignitionSources,sourcesBeforeIgnition+1,'engine ignition must play once as a one-shot at startup');
   audio.startEngine();
   assert.equal(audio._startPending,false,'decoded ignition must play immediately when engine starts');
   assert.equal(audio.ctx.sources.filter(source=>source.started).length,ignitionSources,'ignition one-shot must never replay during the same engine session');
+  assert.equal(audio._startPending,false,'a successfully played ignition must not remain queued');
   assert.ok(audio.assetBuffers['engine-loop'],'uploaded engine recording must decode as the continuous engine layer');
   assert.ok(audio.assetLoops.engine?.source.started&&audio.assetLoops.tyre?.source.started,'engine and tyre WAV loops must start after decoding');
   assert.ok(audio.assetLoops.engine.gain.gain.value===.0001,'uploaded engine loop begins safely muted until live telemetry arrives');
