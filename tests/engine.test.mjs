@@ -779,3 +779,18 @@ test('engine torque builds through the mid-range and tapers progressively toward
  assert.ok(high>0,'the engine must retain usable torque near redline');
  for(let i=0;i<=20;i++)assert.ok(Number.isFinite(e.torqueAt(c.idleRpm+(c.redlineRpm-c.idleRpm)*i/20)));
 });
+
+
+test('suspension uses firmer compression damping than rebound damping',()=>{
+ const e=new MacroDriftEngine(),c=e.config;
+ assert.ok(c.suspensionCompressionDamping>c.suspensionReboundDamping);
+ assert.ok(c.suspensionCompressionDamping>0&&c.suspensionReboundDamping>0);
+ for(let i=0;i<180;i++)e.step(1/60,{throttle:i<90?1:0,brake:i>=90?.8:0,steer:i<90?.55:0});
+ const state=e.snapshot();
+ assert.equal(state.suspension.length,4);
+ for(const wheel of state.suspension){
+  assert.ok(Number.isFinite(wheel.travel)&&wheel.travel>=0&&wheel.travel<=c.suspensionTravel);
+  assert.ok(Number.isFinite(wheel.velocity));
+ }
+ assert.ok(Number.isFinite(state.bodyPitch)&&Number.isFinite(state.bodyRoll));
+});

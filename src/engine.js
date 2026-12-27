@@ -14,6 +14,7 @@ export const ENGINE_CONFIG=Object.freeze({
   mass:1.15, wheelRadius:.28, wheelbase:1.35, maxSteerAngle:.52,
   collisionRadius:.68, wallRestitution:.22, collisionFriction:.82,
   suspensionTravel:.16, suspensionSpringRate:42, suspensionDamping:5.2,
+  suspensionCompressionDamping:6.1, suspensionReboundDamping:4.7,
   tireCorneringStiffness:6, tireLoadSensitivity:.11,
   surfaces:Object.freeze({rubber:1.08, asphalt:1, paper:.72, wood:.84, metal:.58, varnished:.66, notebook:.76, eraser:1.18, sandpaper:1.22, blueprint:.58, file:1.08, oak:.78, cloth:.82, honey:.34, floorboard:.86, cardboard:.78, plastic:.72, trainwood:1.02}),
   finalDrive:7.2, drivetrainEfficiency:.82,
@@ -315,7 +316,10 @@ export class MacroDriftEngine {
       const axleTarget=this.airborne?c.suspensionTravel*.12:staticTravel-longitudinalAcceleration*(wheel.front?1:-1)*.0032;
       const sideTarget=this.airborne?0:lateralAcceleration*(wheel.right?1:-1)*.0022;
       const target=clamp(axleTarget+sideTarget,c.suspensionTravel*.12,c.suspensionTravel*.88);
-      const springAcceleration=(target-wheel.travel)*c.suspensionSpringRate-wheel.velocity*c.suspensionDamping;
+      // Compression and rebound use distinct damping: impacts are absorbed
+      // firmly, while the suspension extends more freely to keep the tyres planted.
+      const damping=wheel.velocity>0?c.suspensionCompressionDamping:c.suspensionReboundDamping;
+      const springAcceleration=(target-wheel.travel)*c.suspensionSpringRate-wheel.velocity*damping;
       wheel.velocity=clamp(wheel.velocity+springAcceleration*dt,-2.8,2.8);
       wheel.travel=clamp(wheel.travel+wheel.velocity*dt,c.suspensionTravel*.08,c.suspensionTravel*.92);
       wheel.load=this.airborne?.08:clamp(1+(staticTravel-wheel.travel)/Math.max(.01,staticTravel)*.42,.15,2.4);
