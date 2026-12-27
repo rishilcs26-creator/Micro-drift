@@ -62,3 +62,13 @@ test('lateral world velocity cannot substitute for forward ramp approach speed',
  assert.equal(result.rampContact,false);
  assert.equal(result.launched,false);
 });
+
+
+test('non-finite vehicle pose cannot create a stunt ramp contact',()=>{
+ for(const pose of [{x:Number.NaN,z:3.2},{x:0,z:Number.POSITIVE_INFINITY}]){
+  const s={...pose,height:0,verticalVelocity:0,grounded:true,rampCooldown:0};
+  const result=stepVehicleVerticalPhysics(s,1/60,{ramps:[ramp],speed:8,yaw:0});
+  assert.equal(result.rampContact,false);
+  assert.equal(result.launched,false);
+ }
+});
