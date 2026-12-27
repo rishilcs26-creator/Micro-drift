@@ -1276,3 +1276,16 @@ test('per-wheel tyre pressures influence contact grip and are exposed immutably'
  assert.ok(state.tireGripCoefficient<baseState.tireGripCoefficient);
  for(let i=0;i<4;i++)assert.equal(state.suspension[i].tirePressure,state.tirePressures[i]);
 });
+
+test('per-wheel tyre pressures influence contact grip and are exposed immutably',()=>{
+ const baseline=new MacroDriftEngine(),uneven=new MacroDriftEngine({tirePressures:[26,18,26,34]});
+ const baseState=baseline.step(1/60,{throttle:0}),state=uneven.step(1/60,{throttle:0});
+ assert.deepEqual(state.tirePressures,[26,18,26,34]);
+ assert.ok(Object.isFrozen(state.tirePressures));
+ assert.ok(Object.isFrozen(state.tirePressureGrip));
+ assert.equal(state.tirePressureGrip[0],1);
+ assert.ok(state.tirePressureGrip[1]<1&&state.tirePressureGrip[3]<1);
+ assert.ok(state.tirePressureGrip[1]===state.tirePressureGrip[3]);
+ assert.ok(state.tireGripCoefficient<baseState.tireGripCoefficient);
+ for(let i=0;i<4;i++)assert.equal(state.suspension[i].tirePressure,state.tirePressures[i]);
+});

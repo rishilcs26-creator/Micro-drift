@@ -35,7 +35,7 @@ export function distributeBrakeForces({
    const condition=clamp(safe(tireCondition?.[index],1),0,1);
    const thermalGrip=clamp(safe(tireTemperatureGrip?.[index],1),.2,1.1);
    const pressureGrip=clamp(safe(tirePressureGrip?.[index],1),.82,1);
-   const contactCapacity=airborne?0:mu*normalized[index]*Math.max(.1,safe(mass,1.15))*9.81*2.5*(.72+.28*condition)*thermalGrip;
+   const contactCapacity=airborne?0:mu*normalized[index]*Math.max(.1,safe(mass,1.15))*9.81*2.5*(.72+.28*condition)*thermalGrip*pressureGrip;
    // A tyre has one shared friction budget: lateral cornering demand leaves
    // less capacity for longitudinal braking on that same contact patch.
    const lateralDemand=Math.min(Math.abs(safe(lateralForces?.[index],0)),contactCapacity);

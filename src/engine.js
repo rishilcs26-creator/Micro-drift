@@ -256,6 +256,7 @@ export class MacroDriftEngine {
       tireCondition:this.tireCondition,
       tireTemperatureGrip:this.tireTemperature.map(temp=>tireTemperatureGripFactor(temp,c.tireCompound)),
       tirePressureGrip:this.tirePressure.map(pressure=>tirePressureGripFactor(pressure)),
+      tirePressureGrip:this.tirePressure.map(pressure=>tirePressureGripFactor(pressure)),
       mass:c.mass,airborne:this.airborne
     });
     this.brakeWheelForce=brakeResult.wheelForces; this.brakeWheelCapacity=brakeResult.wheelCapacities; this.brakeWheelLateralDemand=brakeResult.wheelLateralDemand;

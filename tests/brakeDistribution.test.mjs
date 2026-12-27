@@ -67,3 +67,12 @@ test('airborne wheels cannot transmit road braking force and invalid values reco
  assert.equal(invalid.totalForce,0);
  assert.ok(invalid.frontBias>=.4&&invalid.frontBias<=.8);
 });
+
+test('under- and over-inflated tyres reduce each wheel brake contact capacity independently',()=>{
+ const nominal=distributeBrakeForces({...base,tirePressureGrip:[1,1,1,1]});
+ const mixed=distributeBrakeForces({...base,tirePressureGrip:[.9,1,.9,1]});
+ assert.ok(mixed.wheelCapacities[0]<nominal.wheelCapacities[0]);
+ assert.ok(mixed.wheelCapacities[2]<nominal.wheelCapacities[2]);
+ assert.equal(mixed.wheelCapacities[1],nominal.wheelCapacities[1]);
+ assert.equal(mixed.wheelCapacities[3],nominal.wheelCapacities[3]);
+});
