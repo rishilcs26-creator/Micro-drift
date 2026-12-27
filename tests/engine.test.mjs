@@ -936,3 +936,15 @@ test('modified street-racing powertrain reaches 100 km/h quickly and sustains a 
  assert.ok(state.speed<=e.config.maxSpeed+1e-9,'speed must remain within the configured limiter');
  assert.ok(Number.isFinite(state.rpm)&&state.rpm<=e.config.redlineRpm);
 });
+
+
+test('live gameplay frame feeds engine telemetry into the audio engine',async()=>{
+ const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ const physicsStep=source.indexOf('const sim=engine.step(dt,');
+ const audioUpdate=source.indexOf('updateEngineAudio();',physicsStep);
+ const telemetryPublish=source.indexOf('latestSim=sim;',physicsStep);
+ assert.ok(physicsStep>=0,'gameplay loop must execute the physics step');
+ assert.ok(telemetryPublish>physicsStep,'gameplay loop must publish the current physics snapshot');
+ assert.ok(audioUpdate>telemetryPublish,'audio engine must receive live telemetry after every physics step');
+ assert.ok(source.includes('drivingAudio.update(engine.snapshot(),state.started);'),'audio update must pass the current engine snapshot and session state');
+});

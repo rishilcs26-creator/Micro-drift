@@ -1998,6 +1998,9 @@ function frame(){
 
     runtimePhysicsStepCount++;lastPhysicsStepAt=performance.now();
     latestSim=sim;
+    // Feed live physics telemetry to the Web Audio graph every active frame.
+    // startGame() unlocks the AudioContext from the player's tap; update() resumes it if iOS suspended it.
+    updateEngineAudio();
     // The engine model is the single source of truth for every vehicle variable.
     const boostJustDepleted=state.boostActive&&sim.boostCharge<=0;
     state.speed=sim.speed;state.charge=sim.boostCharge;state.boostActive=sim.boostActive;
