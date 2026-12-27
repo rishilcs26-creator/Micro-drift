@@ -1020,7 +1020,8 @@ test('uploaded audio recordings play only in their matching driving events',asyn
   audio.startEngine();audio.startEngine();
   assert.equal(audio.ctx.sources.length,beforeIgnition+1,'ignition must be one one-shot per engine start');
   assert.deepEqual(audio.ctx.sources.at(-1).startArgs,[0,0,3.35],'ignition must stop after its audible startup portion');
-  audio.ctx.currentTime=3;\n  audio.update({rpm:8000,idleRpm:1050,redlineRpm:8000,throttle:1,engineLoad:1,speed:30,gear:3,boostActive:false},true);
+  audio.ctx.currentTime=3;
+  audio.update({rpm:8000,idleRpm:1050,redlineRpm:8000,throttle:1,engineLoad:1,speed:30,gear:3,boostActive:false},true);
   assert.ok(audio.assetLoops['engine-load'].gain.gain.value>audio.assetLoops['engine-idle'].gain.gain.value,'high RPM and load must crossfade to the loaded-engine excerpt');
   assert.ok(audio.assetLoops['engine-load'].source.playbackRate.value>1,'loaded engine pitch must respond to RPM');
   const afterFastDrive=audio.ctx.sources.length;
