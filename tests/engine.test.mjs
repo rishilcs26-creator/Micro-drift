@@ -1029,7 +1029,7 @@ test('Web Audio graph produces responsive engine, road, screech and wheelspin la
  }
 });
 
-test('adaptive audio distinguishes braking, handbrake slides, reverse and changing surfaces',()=>{
+test('adaptive audio distinguishes braking, handbrake slides, reverse and changing surfaces',async()=>{
  const {deriveAdaptiveAudioState}=await import('../src/drivingAudio.js');
  const coast=deriveAdaptiveAudioState({speed:12,rpm:3100,throttle:0,brake:0,slipAngle:0,surface:'asphalt'});
  const braking=deriveAdaptiveAudioState({speed:12,rpm:3100,throttle:0,brake:1,slipAngle:0,surface:'asphalt'});
