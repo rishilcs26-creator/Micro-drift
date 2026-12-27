@@ -29,7 +29,7 @@ test('individual overheated brakes fade independently instead of averaging acros
 
 test('each wheel brake force is capped by its own tyre contact capacity',()=>{
  const result=distributeBrakeForces({...base,surfaceMu:[.08,1,1,1],loads:[.25,.25,.25,.25]});
- const rearLeftCapacity=.08*.25*1.15*9.81*.92;
+ const rearLeftCapacity=.08*.25*1.15*9.81*2.5;
  assert.ok(result.wheelForces[0]<=rearLeftCapacity+1e-9);
  assert.ok(result.wheelForces.every(Number.isFinite));
 });

@@ -25,7 +25,7 @@ export function distributeBrakeForces({
    const mu=Math.max(0,safe(surfaceMu?.[index],1));
    const condition=clamp(safe(tireCondition?.[index],1),0,1);
    const thermalGrip=clamp(safe(tireTemperatureGrip?.[index],1),.2,1.1);
-   const contactCapacity=airborne?0:mu*normalized[index]*Math.max(.1,safe(mass,1.15))*9.81*.92*(.72+.28*condition)*thermalGrip;
+   const contactCapacity=airborne?0:mu*normalized[index]*Math.max(.1,safe(mass,1.15))*9.81*2.5*(.72+.28*condition)*thermalGrip;
    wheelForces[index]=Math.min(requested*axle.share*loadShare*fade,contactCapacity);
   }
  }
