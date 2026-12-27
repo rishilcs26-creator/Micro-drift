@@ -1,0 +1,56 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { createReadStream, existsSync, statSync } from 'node:fs';
+import { resolve, extname, sep } from 'node:path';
+import { chromium } from 'playwright';
+
+const root = resolve(process.cwd());
+const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.mjs':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.glb':'model/gltf-binary', '.json':'application/json' };
+
+test('browser loads every selectable GLB with finite, consistently scaled geometry', { timeout: 300000 }, async () => {
+  const server = http.createServer((req, res) => {
+    const pathname = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
+    const file = resolve(root, '.' + pathname);
+    if (file !== root && !file.startsWith(root + sep)) { res.writeHead(403).end(); return; }
+    if (!existsSync(file) || !statSync(file).isFile()) { res.writeHead(404).end(); return; }
+    res.setHeader('content-type', mime[extname(file)] || 'application/octet-stream');
+    res.setHeader('cache-control', 'no-store');
+    createReadStream(file).pipe(res);
+  });
+  await new Promise(resolveListen => server.listen(0, '127.0.0.1', resolveListen));
+  const address = server.address();
+  let browser;
+  try {
+    browser = await chromium.launch({ headless:true, args:['--no-sandbox','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--disable-dev-shm-usage'] });
+    const page = await browser.newPage({ viewport:{ width:1365, height:768 } });
+    const pageErrors = [];
+    const modelResponses = new Map();
+    page.on('pageerror', error => pageErrors.push(error.message));
+    page.on('response', response => {
+      const match = response.url().match(/assets\/cars\/(car_[0-3]\.glb)$/);
+      if (match) modelResponses.set(match[1], response.status());
+    });
+    await page.goto(`http://127.0.0.1:${address.port}/`, { waitUntil:'domcontentloaded' });
+    await page.waitForFunction(() => !!window.__macroDriftRuntime?.snapshot, null, { timeout:30000 });
+    await page.locator('#startBtn').click();
+    await page.locator('[data-menu-tab="garage"]').click();
+    for (const [id, file] of [['timeAttack','car_0.glb'],['outlaw','car_1.glb'],['kei','car_2.glb'],['jdm','car_3.glb']]) {
+      await page.locator(`[data-vehicle="${id}"]`).click();
+      await page.waitForFunction(expected => {
+        const model = window.__macroDriftRuntime?.snapshot()?.vehicleModel;
+        return model?.loaded && model.modelId === expected;
+      }, id, { timeout:90000 });
+      const model = await page.evaluate(() => window.__macroDriftRuntime.snapshot().vehicleModel);
+      assert.ok(model.meshCount > 0, `${id} must contain rendered mesh geometry`);
+      assert.ok(model.bounds && Object.values(model.bounds).every(Number.isFinite), `${id} bounds must be finite`);
+      assert.ok(Math.abs(Math.max(model.bounds.x, model.bounds.z) - 2.05) < 0.04, `${id} horizontal scale must target 2.05 units`);
+      assert.ok(model.bounds.y > 0, `${id} must have positive height`);
+      assert.equal(modelResponses.get(file), 200, `${file} must load successfully`);
+    }
+    assert.deepEqual(pageErrors, [], 'browser runtime must not throw uncaught page errors');
+  } finally {
+    if (browser) await browser.close();
+    await new Promise(resolveClose => server.close(resolveClose));
+  }
+});
