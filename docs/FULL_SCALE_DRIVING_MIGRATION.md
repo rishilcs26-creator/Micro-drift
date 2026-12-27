@@ -1,5 +1,9 @@
 # Macro Drift — Full-Scale Driving Migration
 
+## Engineering reference guide
+
+The detailed Three.js adaptation of the four Unreal reference projects—including module boundaries, migration order, existing code reuse, test gates and licensing cautions—is documented in [THREE_JS_REFERENCE_ENGINEERING_PLAYBOOK.md](./THREE_JS_REFERENCE_ENGINEERING_PLAYBOOK.md). Use it as the implementation guide; do not add Unreal Engine plugins to this browser project.
+
 ## Week 1 foundation decision
 
 The current playable project remains the recoverable baseline. Its active MacroDriftEngine is calibrated around miniature-era configuration values (for example, a default mass of 1.15 and wheelbase of 1.35 m). Those values must not be silently reinterpreted as full-size vehicle values.
