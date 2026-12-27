@@ -1,121 +1,79 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {ActionCameraController,CloseCameraController,SteadyCameraController,FixedCameraController,CAMERA_IDS,blendCameraPoses} from '../src/viewCameras.js';
+import {CockpitPOVCamera,DynamicChaseCamera,AdaptiveCinematicDirector,AdaptiveActionDirector,CAMERA_IDS,CAMERA_LABELS,blendCameraPoses} from '../src/viewCameras.js';
 import {MacroDriftEngine} from '../src/engine.js';
-const makeCar=(x=0,z=0,yaw=0,speed=0)=>({x,y:0,z,yaw,speed,boost:false});
-test('four distinct camera controller classes own independent state',()=>{
- const cams=[new ActionCameraController(),new CloseCameraController(),new SteadyCameraController(),new FixedCameraController()];
- assert.deepEqual(CAMERA_IDS,['action','close','steady','fixed']);
- assert.equal(new Set(cams.map(c=>c.constructor)).size,4);
- assert.notEqual(cams[0],cams[1]);assert.notEqual(cams[1],cams[2]);assert.notEqual(cams[2],cams[3]);
- for(const c of cams){const p=c.update(1/60,makeCar());for(const n of [p.position.x,p.position.y,p.position.z,p.target.x,p.target.y,p.target.z,p.fov])assert.ok(Number.isFinite(n));}
+const makeCar=(x=0,z=0,yaw=0,speed=0)=>({x,y:.08,z,yaw,speed,vx:0,vz:speed,boost:false,airborne:false,slipAngle:0,steer:0,throttle:0,brake:0});
+const cameras=()=>[new DynamicChaseCamera(),new CockpitPOVCamera(),new AdaptiveCinematicDirector(),new AdaptiveActionDirector()];
+const values=p=>[p.position.x,p.position.y,p.position.z,p.target.x,p.target.y,p.target.z,p.up.x,p.up.y,p.up.z,p.fov];
+test('the four approved camera identities are exposed in the intended order',()=>{
+ assert.deepEqual(CAMERA_IDS,['chase','cockpit','cinematic','action']);
+ assert.equal(CAMERA_LABELS.chase,'DYNAMIC CHASE');assert.equal(CAMERA_LABELS.cockpit,'COCKPIT POV');
+ assert.match(CAMERA_LABELS.cinematic,/CINEMATIC DIRECTOR/);assert.match(CAMERA_LABELS.action,/ACTION DIRECTOR/);
+ const cams=cameras();assert.equal(new Set(cams.map(c=>c.constructor)).size,4);
+ for(const c of cams)for(const v of values(c.update(1/60,makeCar())))assert.ok(Number.isFinite(v));
 });
-test('Close frames nearer than Action; Steady and Fixed have stable level horizons',()=>{
- const a=new ActionCameraController().update(1/60,makeCar()),c=new CloseCameraController().update(1/60,makeCar());
- assert.ok(Math.hypot(c.position.x,c.position.y,c.position.z)<Math.hypot(a.position.x,a.position.y,a.position.z));
- const s=new SteadyCameraController().update(1/60,makeCar()),f=new FixedCameraController().update(1/60,makeCar());
- assert.equal(s.roll,0);assert.equal(f.roll,0);
+test('cockpit camera sits at driver-seat height ahead of vehicle origin with a near-level horizon',()=>{
+ const p=new CockpitPOVCamera().update(1/60,makeCar());
+ assert.ok(p.position.y>.65&&p.position.y<1.25);assert.ok(p.position.z>0);
+ assert.ok(Math.abs(p.roll)<.07);
 });
-test('Fixed camera retains its world heading while car rotates across the frame',()=>{
- const fixed=new FixedCameraController();fixed.update(1/60,makeCar(0,0,0));
- const first=fixed.update(1/60,makeCar(0,0,0));
- const turned=fixed.update(1/60,makeCar(0,0,Math.PI/2));
- assert.equal(turned.position.x,first.position.x);assert.equal(turned.position.z,first.position.z);
- assert.deepEqual(turned.target,first.target,'fixed view orientation stays world-locked');
+test('dynamic chase stays low and behind the car while aiming down the road',()=>{
+ const p=new DynamicChaseCamera().update(1/60,makeCar());
+ assert.ok(p.position.y<2);assert.ok(p.position.z<0);assert.ok(p.target.z>5);
 });
-test('switching controller does not mutate the player engine or controls',()=>{
- const engine=new MacroDriftEngine();engine.reset({x:0,z:0,yaw:0});const before=engine.snapshot();
- const cams={action:new ActionCameraController(),close:new CloseCameraController(),steady:new SteadyCameraController(),fixed:new FixedCameraController()};
- for(const id of CAMERA_IDS)cams[id].update(1/60,{x:engine.x,y:0,z:engine.z,yaw:engine.yaw,speed:engine.speed});
- const after=engine.snapshot();assert.equal(after.x,before.x);assert.equal(after.z,before.z);assert.equal(after.yaw,before.yaw);
+test('dynamic chase velocity blend has a reverse guard',()=>{
+ const camera=new DynamicChaseCamera();camera.update(1/60,{...makeCar(0,0,0,12),vx:0,vz:-12,reverse:true});
+ let p;for(let i=0;i<120;i++)p=camera.update(1/60,{...makeCar(0,0,0,12),vx:0,vz:-12,reverse:true});
+ assert.ok(p.position.z<0);
 });
-test('main and settings expose the four independent camera controllers',async()=>{
- const {readFileSync}=await import('node:fs');const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
- for(const id of CAMERA_IDS){assert.match(main,new RegExp(id+':new .*CameraController'));assert.match(html,new RegExp('data-race-camera="'+id+'"'));}
- assert.match(main,/cameraControllers\[raceCameraMode\]\.update/);
- assert.doesNotMatch(main,/DynamicChaseCamera|CockpitPOVCamera|AdaptiveCinematicCamera|AdaptiveActionCamera/);
+test('chase camera counter-swings gently to retain the car and drift exit line',()=>{
+ const neutral=new DynamicChaseCamera(),drifting=new DynamicChaseCamera();
+ const a=neutral.update(1/60,makeCar());drifting.update(1/60,{...makeCar(),slipAngle:.65,steer:-.7,handbrake:true});
+ let moved;for(let i=0;i<90;i++)moved=drifting.update(1/60,{...makeCar(),slipAngle:.65,steer:-.7,handbrake:true});
+ assert.ok(Math.abs(moved.position.x-a.position.x)>.15);
 });
-
-test('legacy camera directors, glance controls and cinematic letterbox are removed',async()=>{
- const {readFileSync,existsSync}=await import('node:fs');
- const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
- const css=readFileSync(new URL('../style.css',import.meta.url),'utf8');
- const index=readFileSync(new URL('../index.html',import.meta.url),'utf8');
- const classic=readFileSync(new URL('../classic-race.html',import.meta.url),'utf8');
- for(const file of ['adaptiveActionCamera.js','adaptiveCinematicCamera.js','cockpitPOVCamera.js','dynamicChaseCamera.js']) assert.equal(existsSync(new URL('../src/'+file,import.meta.url)),false,file+' must be deleted');
- for(const obsolete of ['cameraOccluders','lookLeftBtn','lookBackBtn','lookRightBtn','cinematic-mode','DynamicChaseCamera','CockpitPOVCamera','AdaptiveCinematicCamera','AdaptiveActionCamera']) assert.equal(main.includes(obsolete),false,'main must not reference '+obsolete);
- assert.equal(css.includes('camera-glance-controls'),false); assert.equal(css.includes('cinematic-mode'),false);
- for(const html of [index,classic]) { for(const id of ['action','close','steady','fixed']) assert.ok(html.includes('data-race-camera="'+id+'"')); assert.ok(html.includes('camera-legacy-cleanup-2')); }
+test('cinematic director uses restrained ground-level shots and eases between them',()=>{
+ const camera=new AdaptiveCinematicDirector();let p=camera.update(1/60,makeCar());
+ for(let i=0;i<90;i++)p=camera.update(1/60,{...makeCar(0,0,0,15),slipAngle:.6});
+ assert.ok(p.position.y<2.6);
+ let previous=p;for(let i=0;i<30;i++){p=camera.update(1/60,{...makeCar(0,0,0,15),slipAngle:0});assert.ok(Math.hypot(p.position.x-previous.position.x,p.position.y-previous.position.y,p.position.z-previous.position.z)<.5);previous=p;}
 });
-
-test('camera angle switching blends the old and new independent poses without snapping',()=>{
- const from=new ActionCameraController().update(1/60,makeCar());
- const to=new CloseCameraController().update(1/60,makeCar(2,0,Math.PI/2));
- const start=blendCameraPoses(from,to,0),middle=blendCameraPoses(from,to,.5),end=blendCameraPoses(from,to,1);
- assert.deepEqual(start,from);assert.deepEqual(end,to);
- assert.ok(middle.position.x>Math.min(from.position.x,to.position.x));
- assert.ok(middle.position.x<Math.max(from.position.x,to.position.x));
- assert.ok(middle.fov>Math.min(from.fov,to.fov)&&middle.fov<Math.max(from.fov,to.fov));
+test('adaptive action director increases action framing without excessive roll or height',()=>{
+ const camera=new AdaptiveActionDirector(),calm=camera.update(1/60,makeCar());let action;
+ for(let i=0;i<90;i++)action=camera.update(1/60,{...makeCar(0,0,0,24),slipAngle:.72,boost:true,airborne:true,verticalVelocity:4});
+ assert.ok(action.position.y-calm.position.y<.8);assert.ok(Math.abs(action.roll)<=.075);assert.ok(action.fov>=calm.fov);
 });
-test('all four cameras stay finite through live throttle, reverse, cornering, drift and boost simulation',()=>{
- const engine=new MacroDriftEngine();engine.reset({x:0,z:0,yaw:0});
- const cams=[new ActionCameraController(),new CloseCameraController(),new SteadyCameraController(),new FixedCameraController()];
- let sim;
+test('camera switching and simulation never mutate player vehicle state or controls',()=>{
+ const engine=new MacroDriftEngine();engine.reset({x:0,z:0,yaw:0});engine.step(1/60,{throttle:1,steer:.3});
+ const before=engine.snapshot();for(const c of cameras())c.update(1/60,{...before,y:before.height});
+ const after=engine.snapshot();assert.equal(after.x,before.x);assert.equal(after.z,before.z);assert.equal(after.yaw,before.yaw);assert.equal(after.vx,before.vx);assert.equal(after.vz,before.vz);
+});
+test('all four cameras remain finite through 40 seconds of throttle, braking, reverse, drift, boost and jumps',()=>{
+ const engine=new MacroDriftEngine();engine.reset({x:0,z:0,yaw:0});const cams=cameras();let sim;
  for(let i=0;i<2400;i++){
-  const phase=i%600;
-  const input=phase<150?{throttle:1}:phase<300?{throttle:1,steer:.85,handbrake:true}:phase<420?{reverse:true,throttle:.8,steer:-.5}:{throttle:1,steer:-.7,boost:true};
+  const phase=i%600,input=phase<120?{throttle:1}:phase<220?{throttle:1,steer:.85,handbrake:true}:phase<300?{brake:1,steer:-.3}:phase<420?{reverse:true,throttle:.8,steer:-.5}:{throttle:1,steer:-.7,boost:true};
   sim=engine.step(1/60,input);
-  const car={x:sim.x,y:sim.bodyHeight||0,z:sim.z,yaw:sim.yaw,speed:sim.speed,boost:sim.boostActive};
-  for(const c of cams){
-   const p=c.update(1/60,car);
-   for(const v of [p.position.x,p.position.y,p.position.z,p.target.x,p.target.y,p.target.z,p.up.x,p.up.y,p.up.z,p.fov])assert.ok(Number.isFinite(v));
-   assert.ok(p.fov>=50&&p.fov<=85);
-   assert.ok(p.position.y>=.35,'camera must stay above road level');
-  }
+  const car={...sim,y:sim.height+.08,speed:sim.speed,boost:sim.boostActive,throttle:input.throttle||0,brake:input.brake||0,reverse:!!input.reverse,steer:input.steer||0,handbrake:!!input.handbrake};
+  for(const c of cams){const p=c.update(1/60,car);for(const v of values(p))assert.ok(Number.isFinite(v));assert.ok(p.fov>=50&&p.fov<=85);assert.ok(p.position.y>=car.y+.45);}
  }
- assert.ok(Math.abs(sim.distance)>0,'simulation must exercise real player-engine motion');
+ assert.ok(Math.abs(sim.distance)>0);
 });
-test('impact shake is local to each camera and decays without unbounded displacement',()=>{
- const a=new ActionCameraController(),b=new ActionCameraController();
- a.triggerImpact(.8);
- const car=makeCar();const p0=a.update(1/60,car),q0=b.update(1/60,car);
- assert.notDeepEqual(p0.position,q0.position,'only the impacted controller receives trauma');
- let p=p0;for(let i=0;i<240;i++)p=a.update(1/60,car);
- const q=b.update(1/60,car);
- assert.ok(Math.abs(p.position.x-q.position.x)<.02);
- assert.ok(Math.abs(p.position.y-q.position.y)<.02);
+test('impact shake is isolated to the selected camera and decays smoothly',()=>{
+ const a=new AdaptiveActionDirector(),b=new AdaptiveActionDirector();a.triggerImpact(.8);
+ const car=makeCar(),p0=a.update(1/60,car),q0=b.update(1/60,car);assert.notDeepEqual(p0.position,q0.position);
+ let p=p0;for(let i=0;i<240;i++)p=a.update(1/60,car);const q=b.update(1/60,car);
+ assert.ok(Math.abs(p.position.x-q.position.x)<.02);assert.ok(Math.abs(p.position.y-q.position.y)<.02);
 });
-test('camera switching is a no-op for the active controller and pose blending clamps invalid alpha',()=>{
- const a=new ActionCameraController();const car=makeCar();
- const first=a.update(1/60,car);const same=blendCameraPoses(first,first,2);
- assert.deepEqual(same,first);
- const invalid=blendCameraPoses(first,first,NaN);
- assert.deepEqual(invalid,first);
+test('camera pose blending clamps alpha and preserves exact endpoints',()=>{
+ const a=new DynamicChaseCamera().update(1/60,makeCar()),b=new CockpitPOVCamera().update(1/60,makeCar(2,0,Math.PI/2));
+ assert.deepEqual(blendCameraPoses(a,b,0),a);assert.deepEqual(blendCameraPoses(a,b,1),b);
+ const middle=blendCameraPoses(a,b,.5);assert.ok(middle.fov>Math.min(a.fov,b.fov)&&middle.fov<Math.max(a.fov,b.fov));
+ assert.deepEqual(blendCameraPoses(a,b,NaN),a);
 });
-
-test('Fixed camera follows car translation while keeping a world-anchored viewing vector',()=>{
- const fixed=new FixedCameraController();
- const initial=fixed.update(1/60,makeCar(0,0,0));
- let moved;
- for(let i=0;i<120;i++)moved=fixed.update(1/60,makeCar(12,4,0));
- assert.ok(moved.position.x>initial.position.x+8,'camera must follow the car rather than remain at its spawn point');
- assert.ok(moved.position.z>initial.position.z+2,'camera must follow translation on both world axes');
- const direction=p=>({x:p.target.x-p.position.x,z:p.target.z-p.position.z});
- const before=direction(moved);
- let turned;
- for(let i=0;i<120;i++)turned=fixed.update(1/60,makeCar(12,4,Math.PI/2));
- const after=direction(turned);
- assert.ok(Math.abs(after.x-before.x)<1e-9,'camera world heading must not rotate with vehicle yaw');
- assert.ok(Math.abs(after.z-before.z)<1e-9,'camera world heading must not rotate with vehicle yaw');
- assert.ok(Math.abs(turned.position.x-moved.position.x)<1e-9,'vehicle turning in place must not move the camera anchor');
-});
-test('each follow camera independently damps its own position and aim point',()=>{
- for(const Controller of [ActionCameraController,CloseCameraController,SteadyCameraController]){
-  const camera=new Controller();
-  const first=camera.update(1/60,makeCar());
-  const next=camera.update(1/60,makeCar(15,8,Math.PI/2));
-  assert.notDeepEqual(next.position,first.position,'camera position must begin tracking smoothly');
-  assert.notDeepEqual(next.target,first.target,'aim point must have independent tracking state');
-  assert.ok(Math.hypot(next.target.x-first.target.x,next.target.z-first.target.z)<15,'aim point must ease rather than snap to the car');
- }
+test('settings and runtime expose the four approved modes and F3-only letterbox',async()=>{
+ const {readFileSync}=await import('node:fs');const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8'),html=readFileSync(new URL('../index.html',import.meta.url),'utf8'),css=readFileSync(new URL('../style.css',import.meta.url),'utf8');
+ for(const id of CAMERA_IDS){assert.match(main,new RegExp(id+':new .*'));assert.ok(html.includes('data-race-camera="'+id+'"'));}
+ assert.match(main,/cameraControllers\[raceCameraMode\]\.update/);assert.match(main,/CAMERA_IDS\[Number\(k\)-1\]/);
+ assert.match(main,/cinematic-camera-active/);assert.match(css,/cinematic-camera-active/);
+ assert.doesNotMatch(main,/FixedCameraController|CloseCameraController|SteadyCameraController/);
 });

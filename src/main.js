@@ -20,7 +20,7 @@ import { buildMapDistricts } from './mapDistrictSystem.js?v=district-paving-1';
 import { buildTerrainEdges } from './mapTerrainSystem.js?v=map-underframe-1';
 import { createOpenWorldTerrainPlan, openWorldSurfaceAt } from './openWorldTerrain.js?v=open-world-terrain-1';
 import { sampleTerrainHeight } from './terrainContact.js?v=terrain-contact-1';
-import { ActionCameraController, CloseCameraController, SteadyCameraController, FixedCameraController, CAMERA_IDS, CAMERA_DESCRIPTIONS, blendCameraPoses } from './viewCameras.js?v=driving-feel-1';
+import { CockpitPOVCamera, DynamicChaseCamera, AdaptiveCinematicDirector, AdaptiveActionDirector, CAMERA_IDS, CAMERA_LABELS, CAMERA_DESCRIPTIONS, blendCameraPoses } from './viewCameras.js?v=camera-perspectives-2';
 import { loadPlayerPreferences, savePlayerPreferences } from './playerPreferences.js?v=player-prefs-1';
 import { createOpenWorldStuntPlan } from './openWorldStunts.js?v=open-world-stunts-1';
 import { createTrackSurfaceDetails } from './trackSurfaceSystem.js?v=surface-wear-1';
@@ -53,9 +53,9 @@ let stuntRamp=null,stuntRamps=[];
 
 let activeMapId=playerPreferences.map;
 let openWorldTerrainPlan=null;
-let raceCameraMode=CAMERA_IDS.includes(playerPreferences.camera)?playerPreferences.camera:'action';
+let raceCameraMode=CAMERA_IDS.includes(playerPreferences.camera)?playerPreferences.camera:'chase';
 let cameraTransition=null,lastRaceCameraPose=null;
-const cameraControllers={action:new ActionCameraController(),close:new CloseCameraController(),steady:new SteadyCameraController(),fixed:new FixedCameraController()};
+const cameraControllers={chase:new DynamicChaseCamera(),cockpit:new CockpitPOVCamera(),cinematic:new AdaptiveCinematicDirector(),action:new AdaptiveActionDirector()};
 let activeGameMode=playerPreferences.gameMode||'openWorld';
 const HUD_OPTION_DEFAULTS=Object.freeze({raceHeader:false,trackMap:false,rearMirror:false,telemetry:false,driftCallout:false,carSwitcher:false,instructions:false,speedMeta:false,gearMode:false,reverse:false});
 let hudOptions={...HUD_OPTION_DEFAULTS};
@@ -1425,7 +1425,8 @@ function setRaceCameraMode(mode){
   // Reset only the newly selected controller. The car, engine and live input stay untouched.
   cameraControllers[mode].reset();
   const index=CAMERA_IDS.indexOf(mode)+1;
-  const label=$('raceCameraLabel');if(label)label.textContent='F'+index+' · '+mode.toUpperCase();
+  const label=$('raceCameraLabel');if(label)label.textContent='F'+index+' · '+CAMERA_LABELS[mode];
+  document.body.classList.toggle('cinematic-camera-active',mode==='cinematic');
   const description=$('raceCameraDescription');if(description)description.textContent=CAMERA_DESCRIPTIONS[mode];
   document.querySelectorAll('[data-race-camera]').forEach(button=>{const active=button.dataset.raceCamera===mode;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});
 }
@@ -2030,7 +2031,7 @@ function frame(){
     if(trackMapRefresh>=.1){drawTrackMap();drawRearMirror();trackMapRefresh%=.1;}
     simBot.afterStep(sim);
   }
-  const studioOpen=!$('garageStudio').classList.contains('hidden');const garageTabOpen=!$('menu').classList.contains('hidden')&&$('menu').querySelector('[data-menu-view="garage"]')?.classList.contains('active');if(studioOpen||garageTabOpen){cameraTransition=null;lastRaceCameraPose=null;const offsets={hero:new THREE.Vector3(-3.6,2.2,3.9),rear:new THREE.Vector3(3.4,1.8,-3.8),engine:new THREE.Vector3(-.15,1.45,2.25),dyno:new THREE.Vector3(0,4.8,1.2),top:new THREE.Vector3(0,7.5,.01)};const heroOffset=studioOpen?(offsets[garageView]||offsets.hero):offsets.hero;camera.position.lerp(car.position.clone().add(heroOffset),1-Math.pow(.001,dt));camera.lookAt(car.position.x,.48,car.position.z);if(camera.fov!==48){camera.fov=48;camera.updateProjectionMatrix()}if(garageTurntable?.visible)garageTurntable.rotation.y+=dt*.22;if(studioOpen){garageStatsRefresh+=dt;if(garageStatsRefresh>=.2){syncGarageStats();garageStatsRefresh%=.2;}}}else{const targetPose=cameraControllers[raceCameraMode].update(dt,{x:car.position.x,y:car.position.y,z:car.position.z,yaw:state.yaw,speed:Math.abs(state.speed),boost:state.boostActive});let pose=targetPose;if(cameraTransition){cameraTransition.elapsed+=dt;const t=THREE.MathUtils.clamp(cameraTransition.elapsed/cameraTransition.duration,0,1);pose=blendCameraPoses(cameraTransition.from,targetPose,t*t*(3-2*t));if(t>=1)cameraTransition=null;}camera.position.set(pose.position.x,pose.position.y,pose.position.z);camera.up.set(pose.up.x,pose.up.y,pose.up.z);camera.lookAt(pose.target.x,pose.target.y,pose.target.z);if(camera.fov!==pose.fov){camera.fov=pose.fov;camera.updateProjectionMatrix();}lastRaceCameraPose=pose;if(windupKey)windupKey.rotation.z+=state.boostActive?dt*9:dt*1.2}
+  const studioOpen=!$('garageStudio').classList.contains('hidden');const garageTabOpen=!$('menu').classList.contains('hidden')&&$('menu').querySelector('[data-menu-view="garage"]')?.classList.contains('active');if(studioOpen||garageTabOpen){cameraTransition=null;lastRaceCameraPose=null;const offsets={hero:new THREE.Vector3(-3.6,2.2,3.9),rear:new THREE.Vector3(3.4,1.8,-3.8),engine:new THREE.Vector3(-.15,1.45,2.25),dyno:new THREE.Vector3(0,4.8,1.2),top:new THREE.Vector3(0,7.5,.01)};const heroOffset=studioOpen?(offsets[garageView]||offsets.hero):offsets.hero;camera.position.lerp(car.position.clone().add(heroOffset),1-Math.pow(.001,dt));camera.lookAt(car.position.x,.48,car.position.z);if(camera.fov!==48){camera.fov=48;camera.updateProjectionMatrix()}if(garageTurntable?.visible)garageTurntable.rotation.y+=dt*.22;if(studioOpen){garageStatsRefresh+=dt;if(garageStatsRefresh>=.2){syncGarageStats();garageStatsRefresh%=.2;}}}else{const targetPose=cameraControllers[raceCameraMode].update(dt,{x:car.position.x,y:car.position.y,z:car.position.z,yaw:state.yaw,speed:Math.abs(state.speed),vx:latestSim?.vx??engine.vx,vz:latestSim?.vz??engine.vz,slipAngle:latestSim?.slipAngle??0,bodyRoll:latestSim?.bodyRoll??0,bodyPitch:latestSim?.bodyPitch??0,verticalVelocity:latestSim?.verticalVelocity??0,airborne:!!latestSim?.airborne,steer:state.steer,throttle:state.throttle,brake:state.brake,reverse:state.reverse,handbrake:state.handbrake,boost:state.boostActive});let pose=targetPose;if(cameraTransition){cameraTransition.elapsed+=dt;const t=THREE.MathUtils.clamp(cameraTransition.elapsed/cameraTransition.duration,0,1);pose=blendCameraPoses(cameraTransition.from,targetPose,t*t*(3-2*t));if(t>=1)cameraTransition=null;}camera.position.set(pose.position.x,pose.position.y,pose.position.z);camera.up.set(pose.up.x,pose.up.y,pose.up.z);camera.lookAt(pose.target.x,pose.target.y,pose.target.z);if(camera.fov!==pose.fov){camera.fov=pose.fov;camera.updateProjectionMatrix();}lastRaceCameraPose=pose;if(windupKey)windupKey.rotation.z+=state.boostActive?dt*9:dt*1.2}
   renderer.render(scene,camera);
 }
 async function init(){

@@ -527,3 +527,13 @@
 .stunt-score-hud.visible{opacity:1;transform:translate(-50%,0)}
 .stunt-score-hud b{font:800 20px/1 var(--mono);letter-spacing:.06em}.stunt-score-hud small{font:700 9px var(--mono);letter-spacing:.1em;color:#f5e7c8}.stunt-score-hud span{font:8px var(--mono);letter-spacing:.1em;color:#a8b6c0}
 @media(max-width:560px){.stunt-score-hud{top:82px;min-width:128px;padding:7px 10px}.stunt-score-hud b{font-size:17px}}
+
+
+/* 2.39:1 letterbox is reserved for Adaptive Cinematic Director (F3). */
+body.cinematic-camera-active::before,
+body.cinematic-camera-active::after{
+ content:"";position:fixed;left:0;right:0;height:min(12.8vh,104px);
+ background:#050505;pointer-events:none;z-index:12
+}
+body.cinematic-camera-active::before{top:0}
+body.cinematic-camera-active::after{bottom:0}

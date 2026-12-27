@@ -918,24 +918,17 @@ test('iOS touch joystick is not pre-empted by the Pointer Events path',async()=>
  assert.match(touchStart,/updateDriveStick\(touch\.clientX,touch\.clientY\)/,'touchstart must immediately publish the joystick sample');
 });
  
-test('camera follow modes lag independently while fixed camera follows position but holds its viewing direction',async()=>{
- const {ActionCameraController,CloseCameraController,SteadyCameraController,FixedCameraController}=await import('../src/viewCameras.js');
- for(const Controller of [ActionCameraController,CloseCameraController,SteadyCameraController]){
+test('approved camera controllers retain independent follow lag and driver-seat framing',async()=>{
+ const {DynamicChaseCamera,CockpitPOVCamera,AdaptiveCinematicDirector,AdaptiveActionDirector}=await import('../src/viewCameras.js');
+ for(const Controller of [DynamicChaseCamera,AdaptiveCinematicDirector,AdaptiveActionDirector]){
   const camera=new Controller();camera.update(1/60,{x:0,y:0,z:0,yaw:0,speed:0});
   const before=camera.update(1/60,{x:0,y:0,z:0,yaw:0,speed:0});
   const after=camera.update(1/60,{x:10,y:0,z:0,yaw:0,speed:20});
   assert.notEqual(after.position.x,before.position.x,'follow camera position should ease toward the car');
-  assert.notEqual(after.target.x,before.target.x,'follow camera aim point must also ease instead of instantly recentering the car');
+  assert.notEqual(after.target.x,before.target.x,'follow camera aim point should also ease');
  }
- const fixed=new FixedCameraController();const first=fixed.update(1/60,{x:0,y:0,z:0,yaw:0,speed:0});
- const moved=fixed.update(1/60,{x:20,y:0,z:0,yaw:0,speed:20});
- assert.ok(moved.position.x>first.position.x,'fixed-angle camera must travel with the car instead of staying at a world point');
- near(moved.target.x-first.target.x,moved.position.x-first.position.x,1e-6,'camera aim and position must translate together');
- let beforeTurn;
- for(let i=0;i<120;i++)beforeTurn=fixed.update(1/60,{x:20,y:0,z:0,yaw:0,speed:20});
- const afterTurn=fixed.update(1/60,{x:20,y:0,z:0,yaw:Math.PI/2,speed:20});
- near(afterTurn.target.x-beforeTurn.target.x,0,1e-6,'fixed camera viewing direction must not rotate with the car');
- near(afterTurn.target.z-beforeTurn.target.z,0,1e-6,'fixed camera viewing direction must remain anchored');
+ const cockpit=new CockpitPOVCamera(),pose=cockpit.update(1/60,{x:0,y:0,z:0,yaw:0,speed:0});
+ assert.ok(pose.position.y>.65&&pose.position.y<1.25,'cockpit eye position must remain at driver-seat height');
 });
 
 test('runtime movement diagnostics expose physics, rendered car and active camera separately',async()=>{
