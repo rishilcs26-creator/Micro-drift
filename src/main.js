@@ -32,9 +32,9 @@ import { buildRoadDelineators } from './roadDelineators.js?v=track-markings-1';
 import { createTrackMarkingPlan } from './trackMarkings.js?v=track-markings-1';
 import { createCornerKerbPlan } from './cornerKerbs.js?v=corner-kerbs-1';
 import { buildReferenceProps } from './referencePropSystem.js?v=reference-props-3';
-import { attachWetSurfaceEffect } from './wetSurfaceMaterial.js?v=wet-surface-2';
+import { registerWetSurfaceMaterial } from './wetRoadMaterialRegistry.js?v=wet-road-registry-1';
 import { attachProceduralAntiTiling } from './proceduralAntiTiling.js?v=anti-tiling-1';
-import {createWeatherSurfaceState} from './weatherSurfaceState.js';
+import {createWeatherSurfaceController} from './weatherSurfaceController.js';
 
 const $ = id => document.getElementById(id);
 const playerPreferences=loadPlayerPreferences();
@@ -54,7 +54,7 @@ window.__macroDriftRuntime={snapshot:()=>{const physics={x:engine.x,z:engine.z},
 window.__macroDriftRuntime.setRainIntensity=value=>weatherSurfaceState.setRainIntensity(value);
 window.__macroDriftRuntime.weatherSnapshot=()=>weatherSurfaceState.getState();
 let scene, camera, renderer, car, garageDisplayRig=null, garageTurntable=null, wheels=[], windupKey, clock, latestSim=null, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode=playerPreferences.steeringMode, steeringPointer=null, steeringSensitivity=playerPreferences.steeringSensitivity;
-const weatherSurfaceState=createWeatherSurfaceState();
+const weatherSurfaceState=createWeatherSurfaceController();
 let selectedVehicleId=playerPreferences.vehicle;
 let stuntRamp=null,stuntRamps=[];
 
@@ -218,7 +218,7 @@ function texturedMaterial(color,kind,roughness,metalness,options={}){
     roughness,metalness,bumpMap:map,bumpScale:options.bumpScale??.018,
     roughnessMap:kind==='paint'||kind==='rubber'?map:null,...options});
   if(kind==='asphalt'){
-    attachWetSurfaceEffect(material,{wetness:0,wetRoughness:.16,darkening:.22});
+    registerWetSurfaceMaterial(weatherSurfaceState,material,`asphalt:${material.uuid}`,{wetness:0,wetRoughness:.16,darkening:.22});
     attachProceduralAntiTiling(material,{macroScale:.22,microScale:2.8,colorStrength:.045,roughnessStrength:.075});
   }
   return material;
@@ -792,7 +792,7 @@ function buildWorld() {
     roadGeometry.setAttribute('position',new THREE.Float32BufferAttribute(asphalt.positions,3));
     roadGeometry.setAttribute('uv',new THREE.Float32BufferAttribute(asphalt.uvs,2));
     roadGeometry.setIndex(asphalt.indices);roadGeometry.computeVertexNormals();roadGeometry.computeBoundingSphere();
-    const roadMaterial=track.clone();attachWetSurfaceEffect(roadMaterial,{wetness:0,wetRoughness:.16,darkening:.22});
+    const roadMaterial=track.clone();registerWetSurfaceMaterial(weatherSurfaceState,roadMaterial,`road-ribbon:${roadMaterial.uuid}`,{wetness:0,wetRoughness:.16,darkening:.22});
     const roadMesh=new THREE.Mesh(roadGeometry,roadMaterial);roadMesh.material.side=THREE.DoubleSide;
     roadMesh.name=openWorldLayout?'continuous-open-world-street-ribbon-'+i:'continuous-racing-road-ribbon';
     roadMesh.position.y=-.026;roadMesh.receiveShadow=true;roadMesh.castShadow=false;scene.add(roadMesh);
