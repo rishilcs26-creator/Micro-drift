@@ -18,12 +18,17 @@ test('horizontal scaling preserves proportions and rejects invalid bounds', () =
   assert.equal(vehicleModelScale({ x: 4, z: 2 }), 2.05 / 4);
   assert.equal(vehicleModelScale({ x: 2, z: 4 }), 2.05 / 4);
   assert.throws(() => vehicleModelScale({ x: 0, z: 2 }), /positive finite/);
+  assert.throws(() => vehicleModelScale({ x: Infinity, z: 2 }), /positive finite/);
 });
 test('target vehicle length must be positive and finite', () => {
   for (const target of [0, -1, NaN, Infinity, -Infinity]) {
     assert.throws(() => vehicleModelScale({ x: 2, z: 4 }, target), /target length must be a positive finite number/);
   }
   assert.equal(vehicleModelScale({ x: 2, z: 4 }, 3), .75);
+});
+test('computed scale must remain positive and finite for extreme source bounds', () => {
+  assert.throws(() => vehicleModelScale({ x: Number.MIN_VALUE, z: Number.MIN_VALUE }), /scale must be a positive finite number/);
+  assert.equal(vehicleModelScale({ x: Number.MAX_VALUE, z: Number.MAX_VALUE }), 0);
 });
 test('each uploaded GLB declares its required compression and texture extensions', () => {
   for (let index = 0; index < 4; index++) {
