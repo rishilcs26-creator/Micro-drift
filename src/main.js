@@ -2,7 +2,7 @@ import { StuntScoringController } from './stuntScoring.js?v=stunt-score-1';
 import { trackGameEvent } from './analytics.js?v=posthog-game-events-1';
 import * as THREE from 'three';
 
-import { MacroDriftEngine } from './engine.js?v=shift-torque-cut-1';
+import { MacroDriftEngine } from './engine.js?v=per-wheel-surface-1';
 import { createRivalPilot } from './rivalAI.js?v=rival-2';
 import { createSimBot } from './simBot.js?v=simbot-24';
 import { composeGestureControls, readDriveStick } from './inputControls.js?v=joystick-direct-engine-6';
