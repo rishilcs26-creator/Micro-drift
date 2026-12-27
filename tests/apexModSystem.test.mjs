@@ -157,7 +157,7 @@ test('settings retain steering preferences without exposing removed audio contro
  assert.doesNotMatch(html,/id="settingsSoundBtn"/);assert.match(html,/id="settingsSteeringBtn"/);
  assert.ok(!main.includes("$('settingsSoundBtn').addEventListener"));
  assert.ok(main.includes("$('steeringModeBtn').addEventListener"));
- assert.match(main,/function syncSettingsControls\(\)/);
+ assert.ok(main.includes('steeringSensitivity'));assert.ok(main.includes('persistPreferences({steeringSensitivity}'));
 });
 
 test('Apex Garage has a dedicated full-screen workshop with grouped tuning and independent menu entry',async()=>{
