@@ -106,7 +106,7 @@ export class MacroDriftEngine {
         wheel.load=this.grounded?contact.load:.06;
         // Preserve longitudinal/lateral tyre-load transfer when terrain contact
         // refreshes the spring's geometric compression each physics substep.
-        const transferredCompression=(Number.isFinite(wheel.dynamicLoad)?wheel.dynamicLoad:.25-.25)*this.config.suspensionTravel*3.2;
+        const transferredCompression=((Number.isFinite(wheel.dynamicLoad)?wheel.dynamicLoad:.25)-.25)*this.config.suspensionTravel*3.2;
         const contactTarget=contact.compression+transferredCompression;
         wheel.travel=clamp(wheel.travel+clamp(contactTarget-wheel.travel,-.025,.025),this.config.suspensionTravel*.08,this.config.suspensionTravel*.92);
         if(wheel.front)frontLoad+=wheel.load;else rearLoad+=wheel.load;
