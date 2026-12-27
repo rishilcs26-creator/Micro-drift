@@ -1997,11 +1997,13 @@ function frame(){
       const rivalState=rival.pilot.step(rival.engine,dt,{traffic:[playerTrafficState]});
       rival.car.position.set(rivalState.x,.08,rivalState.z);
       rival.car.rotation.set(rivalState.bodyPitch,rivalState.yaw,rivalState.bodyRoll);
+      const rivalSuspension=rivalState.suspension??rival.engine.snapshot().suspension;
       for(const wheel of rival.car.userData.wheels){
         wheel.pivot.rotation.x+=rivalState.speed*dt/.27;
         wheel.pivot.rotation.y=wheel.front?Math.max(-.35,Math.min(.35,rivalState.steer*.48)):0;
-        const suspension=rivalState.suspension[wheel.front?1:0];
-        wheel.pivot.position.y=.3+(rival.engine.config.suspensionTravel*.42-suspension.travel);
+        const suspension=rivalSuspension?.[wheel.front?1:0];
+        const travel=Number.isFinite(suspension?.travel)?suspension.travel:rival.engine.config.suspensionTravel*.42;
+        wheel.pivot.position.y=.3+(rival.engine.config.suspensionTravel*.42-travel);
       }
     }
     frameSyncInputs();
