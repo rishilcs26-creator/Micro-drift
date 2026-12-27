@@ -34,6 +34,7 @@ import { createCornerKerbPlan } from './cornerKerbs.js?v=corner-kerbs-1';
 import { buildReferenceProps } from './referencePropSystem.js?v=reference-props-3';
 import { attachWetSurfaceEffect } from './wetSurfaceMaterial.js?v=wet-surface-2';
 import { attachProceduralAntiTiling } from './proceduralAntiTiling.js?v=anti-tiling-1';
+import {createWeatherSurfaceState} from './weatherSurfaceState.js';
 
 const $ = id => document.getElementById(id);
 const playerPreferences=loadPlayerPreferences();
@@ -50,7 +51,10 @@ let runtimeFrameCount=0,runtimePhysicsStepCount=0,lastInputEvent='NONE',lastInpu
 addEventListener('error',event=>{lastRuntimeError=String(event.message||event.error?.message||'window error');lastRuntimeErrorStack=String(event.error?.stack||'');});
 addEventListener('unhandledrejection',event=>{lastRuntimeError=String(event.reason?.message||event.reason||'unhandled rejection');lastRuntimeErrorStack=String(event.reason?.stack||'');});
 window.__macroDriftRuntime={snapshot:()=>{const physics={x:engine.x,z:engine.z},rendered=car?{x:car.position.x,y:car.position.y,z:car.position.z}:null,view=camera?{x:camera.position.x,y:camera.position.y,z:camera.position.z,targetX:camera.getWorldDirection(new THREE.Vector3()).x,targetY:camera.getWorldDirection(new THREE.Vector3()).y,targetZ:camera.getWorldDirection(new THREE.Vector3()).z}:null;return {started:state.started,paused:!!state.paused,sessionReason,sessionChangedAt,frames:runtimeFrameCount,physicsSteps:runtimePhysicsStepCount,lastFrameAt,lastPhysicsStepAt,lastRuntimeError,lastRuntimeErrorStack,stick:{...state.driveStickInput},inputSource:state.driveStickInput?.source||'—',inputActive:!!state.driveStickInput?.active,throttle:state.throttle,brake:state.brake,reverse:state.reverse,steer:state.steer,handbrake:state.handbrake,boostRequested:state.boostRequested,boostActive:state.boostActive,boostCharge:state.charge,speed:state.speed,speedKmh:state.speed*3.6,cameraMode:raceCameraMode,physicsPosition:physics,renderedCarPosition:rendered,physicsRenderError:rendered?Math.hypot(rendered.x-physics.x,rendered.z-physics.z):null,camera:view,lastInputEvent,lastInputAt}}};
+window.__macroDriftRuntime.setRainIntensity=value=>weatherSurfaceState.setRainIntensity(value);
+window.__macroDriftRuntime.weatherSnapshot=()=>weatherSurfaceState.getState();
 let scene, camera, renderer, car, garageDisplayRig=null, garageTurntable=null, wheels=[], windupKey, clock, latestSim=null, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode=playerPreferences.steeringMode, steeringPointer=null, steeringSensitivity=playerPreferences.steeringSensitivity;
+const weatherSurfaceState=createWeatherSurfaceState();
 let selectedVehicleId=playerPreferences.vehicle;
 let stuntRamp=null,stuntRamps=[];
 
@@ -1972,6 +1976,7 @@ function frame(){
     }
     simBot.beforeStep(dt);
     const raceInputLocked=activeGameMode==='race'&&(raceCountdown>0||raceGoTimer>0);
+    weatherSurfaceState.step(dt);
     const sim=engine.step(dt,{
       ramps:activeGameMode==='openWorld'?stuntRamps:(stuntRamp?[stuntRamp]:[]),
       throttle:raceInputLocked?0:(state.brake?0:state.throttle),
@@ -1987,6 +1992,7 @@ function frame(){
       boost:raceInputLocked?false:state.boostRequested,
       surface:surfaceAt(engine.x,engine.z),
       surfaceAt:(x,z)=>surfaceAt(x,z),
+      surfaceWetnessAt:()=>weatherSurfaceState.getState().wetness,
       terrainHeightAt:(x,z)=>sampleTerrainHeight(x,z,surfaceAt(x,z))
     },{...(activeGameMode==='openWorld'?OPEN_WORLD_PHYSICS_BOUNDS:WORLD_PHYSICS_BOUNDS),colliders:activeGameMode==='openWorld'?{segments:[],circles:[]}:TRACK_COLLIDERS});
 
