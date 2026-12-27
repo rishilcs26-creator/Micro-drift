@@ -51,6 +51,7 @@ export class MacroDriftEngine {
   #makeSuspension() {
     return Array.from({length:4},(_,i)=>({
       travel:this.config.suspensionTravel*.42, velocity:0, load:1,
+       terrainCompression:clamp(this.config.wheelRadius*.42,.02,.145),
       front:i%2===1, right:i>=2
     }));
   }

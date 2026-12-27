@@ -36,7 +36,7 @@ export function solveFourWheelContacts(state={},{
     }
    }
   }
-  const compression=clamp((height+safeRadius-vehicleHeight)*.72,.02,.145);
+  const compression=clamp((height+safeRadius-vehicleHeight)*.42,.02,.145);
   const load=clamp(1+(compression-.075)*5,.15,1.65);
   return Object.freeze({x,z,height,normalY,compression,load});
  });
