@@ -89,13 +89,17 @@ export class DrivingAudioEngine{
     if(!this.ctx?.createBuffer)return null;
     const sampleRate=this.ctx.sampleRate||22050;
     const length=sampleRate*2;
-    const buffer=this.ctx.createBuffer(1,length,sampleRate);
-    const samples=buffer.getChannelData(0);
-    let low=0;
+    const buffer=this.ctx.createBuffer(2,length,sampleRate);
+    const left=buffer.getChannelData(0);
+    const right=buffer.getChannelData(1);
+    let lowLeft=0,lowRight=0;
     for(let i=0;i<length;i++){
-      const white=Math.random()*2-1;
-      low=low*.985+white*.015;
-      samples[i]=low*5.5;
+      const whiteLeft=Math.random()*2-1;
+      const whiteRight=Math.random()*2-1;
+      lowLeft=lowLeft*.985+whiteLeft*.015;
+      lowRight=lowRight*.985+whiteRight*.015;
+      left[i]=lowLeft*5.5;
+      right[i]=lowRight*5.5;
     }
     return buffer;
   }
@@ -121,7 +125,8 @@ export class DrivingAudioEngine{
     source.start();this.driftLoop={source,gain,pan,buffer};
   }
 
-  createSeamlessLoop(sourceBuffer,startSeconds,durationSeconds,crossfadeSeconds=.09){    if(!this.ctx||!sourceBuffer?.getChannelData)return null;
+  createSeamlessLoop(sourceBuffer,startSeconds,durationSeconds,crossfadeSeconds=.09){
+    if(!this.ctx||!sourceBuffer?.getChannelData)return null;
     const sampleRate=sourceBuffer.sampleRate;
     const start=Math.max(0,Math.floor(startSeconds*sampleRate));
     const length=Math.min(Math.floor(durationSeconds*sampleRate),sourceBuffer.length-start);
@@ -259,7 +264,9 @@ export class DrivingAudioEngine{
     const state=deriveAdaptiveAudioState(sim);
     const blend=state.loadBlend;
     const ignitionAge=now-this._ignitionAt;
-    const startEnvelope=this._engineStartPlayed?clamp((ignitionAge-2.25)/.85,0,1):1;
+    const ignitionEnvelope=clamp((ignitionAge-2.25)/.85,0,1);
+    const launchEnvelope=clamp((Number(sim.speed)||0)/5,0,1);
+    const startEnvelope=this._engineStartPlayed?Math.max(ignitionEnvelope,launchEnvelope):1;
     const shiftProgress=this._shiftEnd>now?clamp((now-this._shiftStart)/Math.max(.001,this._shiftEnd-this._shiftStart),0,1):1;
     const shiftPitch=this._shiftEnd>now?this._shiftFloor+(1-this._shiftFloor)*shiftProgress:1;
     const idle=this.assetLoops['engine-idle'];
