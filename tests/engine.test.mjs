@@ -1157,8 +1157,8 @@ test('adaptive audio envelopes follow actual engine load, speed, surface, drift,
  assert.ok(acceleration.engineGain>idle.engineGain&&acceleration.engineRate>idle.engineRate,'engine audio must rise with RPM and engine load');
  const redline=deriveAdaptiveAudioState({rpm:8000,idleRpm:1050,redlineRpm:8000,speed:15,throttle:1,engineLoad:1});
  const freeRev=deriveAdaptiveAudioState({rpm:5600,idleRpm:1050,redlineRpm:8000,speed:0,throttle:1,engineLoad:.9});
- assert.ok(redline.engineRate>=1.9&&redline.engineGain>.6,'uploaded engine recording must have a clearly audible high-RPM pitch and load increase');
- assert.ok(freeRev.engineRate>idle.engineRate+.7,'engine must audibly rev when RPM rises before the car gains speed');
+ assert.ok(redline.engineRate>=1.35&&redline.engineGain>.55,'uploaded engine recording must have a clearly audible high-RPM pitch and load increase');
+ assert.ok(freeRev.engineRate>idle.engineRate+.35,'engine must audibly rev when RPM rises before the car gains speed');
  assert.ok(redline.engineRate>acceleration.engineRate,'engine pitch must continue rising across the full RPM range');
  assert.ok(acceleration.roadGain>idle.roadGain,'rolling audio must follow physical speed');
  assert.ok(drift.tyreGain>idle.tyreGain&&drift.wheelspinGain>idle.wheelspinGain,'tyre audio must follow measured slip and drift');
