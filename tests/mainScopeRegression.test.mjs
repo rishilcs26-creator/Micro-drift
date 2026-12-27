@@ -25,6 +25,10 @@ test('runtime snapshot reports frame, physics, input and JavaScript errors', () 
   assert.ok(main.includes("addEventListener('error'"));
   assert.ok(main.includes("addEventListener('unhandledrejection'"));
   assert.ok(main.includes('lastRuntimeError'));
+  assert.ok(main.includes('lastRuntimeErrorStack'));
+  assert.ok(main.includes('event.error?.stack'));
+  assert.ok(main.includes('event.reason?.stack'));
+  assert.ok(main.includes('errorStack:snap.lastRuntimeErrorStack'));
   assert.ok(main.includes('lastPhysicsStepAt'));
 });
 
