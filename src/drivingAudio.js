@@ -4,7 +4,7 @@ const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 // All envelopes are derived from the same physics snapshot used to render the car.
 export function deriveAdaptiveAudioState(sim={}){
  const clamp01=v=>clamp(Number.isFinite(Number(v))?Number(v):0,0,1);
- const speed= Math.max(0,Number(sim.speed)||0), rpm=clamp((Number(sim.rpm||1050)-1050)/(6800-1050),0,1);
+ const speed= Math.max(0,Number(sim.speed)||0), idleRpm=Number(sim.idleRpm)||1050, redlineRpm=Math.max(idleRpm+1000,Number(sim.redlineRpm)||8000), rpm=clamp(((Number(sim.rpm)||idleRpm)-idleRpm)/(redlineRpm-idleRpm),0,1);
  const throttle=clamp01(sim.throttle), brake=clamp01(sim.brake), slip=clamp(Math.abs(Number(sim.slipAngle)||0)/.62,0,1);
  const clutch=clamp01(sim.clutchSlip), grip=clamp((Number(sim.tireGrip)||1)/1.4,.35,1);
  const engineLoad=clamp01(sim.engineLoad??(throttle*(.42+rpm*.58)*(sim.neutral?.42:1)));

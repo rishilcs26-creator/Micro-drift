@@ -492,6 +492,8 @@ export class MacroDriftEngine {
       speed: this.speed,
       speedKmh: this.speedKmh,
       rpm: this.rpm,
+      idleRpm: this.config.idleRpm,
+      redlineRpm: this.config.redlineRpm,
       gear: this.gear,
       clutchSlip: this.clutchSlip,
       engineLoad: clamp(this.throttle * (0.42 + clamp((this.rpm - this.config.idleRpm) / (this.config.redlineRpm - this.config.idleRpm), 0, 1) * 0.58) * (this.neutral ? 0.42 : 1), 0, 1),

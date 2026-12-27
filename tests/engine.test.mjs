@@ -1124,14 +1124,14 @@ test('runtime movement diagnostics expose physics, rendered car and active camer
 test('adaptive audio envelopes follow actual engine load, speed, surface, drift, braking and boost physics',async()=>{
  const {deriveAdaptiveAudioState}=await import('../src/drivingAudio.js');
  const idle=deriveAdaptiveAudioState({rpm:1050,speed:0,throttle:0,brake:0,surface:'asphalt'});
- const acceleration=deriveAdaptiveAudioState({rpm:5200,speed:14,throttle:.82,engineLoad:.78,gear:4,surface:'asphalt'});
+ const acceleration=deriveAdaptiveAudioState({rpm:5200,idleRpm:1050,redlineRpm:8000,speed:14,throttle:.82,engineLoad:.78,gear:4,surface:'asphalt'});
  const drift=deriveAdaptiveAudioState({rpm:6200,speed:13,throttle:.8,engineLoad:.8,drifting:true,slipAngle:.48,wheelSlipRatio:.7,tireGrip:.8,surface:'sandpaper'});
  const boosted=deriveAdaptiveAudioState({rpm:7400,speed:17,throttle:1,engineLoad:1,boostActive:true,surface:'asphalt'});
  const braking=deriveAdaptiveAudioState({rpm:2600,speed:9,throttle:0,brake:1,engineLoad:0,surface:'wood'});
  assert.ok(idle.roadGain<=.0002&&idle.tyreGain<=.0002&&idle.wheelspinGain<=.0002,'stationary idle must not sound like rolling or drifting');
  assert.ok(acceleration.engineGain>idle.engineGain&&acceleration.engineRate>idle.engineRate,'engine audio must rise with RPM and engine load');
- const redline=deriveAdaptiveAudioState({rpm:6800,speed:15,throttle:1,engineLoad:1});
- const freeRev=deriveAdaptiveAudioState({rpm:5600,speed:0,throttle:1,engineLoad:.9});
+ const redline=deriveAdaptiveAudioState({rpm:8000,idleRpm:1050,redlineRpm:8000,speed:15,throttle:1,engineLoad:1});
+ const freeRev=deriveAdaptiveAudioState({rpm:5600,idleRpm:1050,redlineRpm:8000,speed:0,throttle:1,engineLoad:.9});
  assert.ok(redline.engineRate>=1.9&&redline.engineGain>.6,'uploaded engine recording must have a clearly audible high-RPM pitch and load increase');
  assert.ok(freeRev.engineRate>idle.engineRate+.7,'engine must audibly rev when RPM rises before the car gains speed');
  assert.ok(redline.engineRate>acceleration.engineRate,'engine pitch must continue rising across the full RPM range');
