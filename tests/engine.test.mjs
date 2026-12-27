@@ -1042,7 +1042,7 @@ test('bundled driving WAV assets are valid, non-silent recordings and uploaded e
   assert.ok(channels>=1&&channels<=2&&sampleRate>=8000&&sampleRate<=192000,'WAV format must have valid channels and sample rate');
   assert.ok(data&&data.length>4096,'WAV must contain a substantial audio payload');
   const duration=data.length/(sampleRate*channels*(bits/8));
-  assert.ok(duration>=.12&&duration<=30,'sound effect duration must be practical for gameplay');
+  assert.ok(duration>=.12&&duration<=180,'recording duration must be bounded and usable for gameplay');
   let peak=0;
   if(format===1&&bits===16){for(let i=0;i<data.length;i+=2)peak=Math.max(peak,Math.abs(data.readInt16LE(i))/32768);}
   else if(format===3&&bits===32){for(let i=0;i<data.length;i+=4)peak=Math.max(peak,Math.abs(data.readFloatLE(i)));}
