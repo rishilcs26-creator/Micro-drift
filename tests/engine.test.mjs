@@ -1044,6 +1044,39 @@ test('uploaded audio recordings play only in their matching driving events',asyn
  }
 });
 
+test('drift tyre audio responds progressively to lateral slip and stays quiet in straight driving',async()=>{
+ const {deriveAdaptiveAudioState}=await import('../src/drivingAudio.js');
+ const straight=deriveAdaptiveAudioState({speed:24,slipAngle:.02,wheelSlipRatio:.7,drifting:false});
+ const initiation=deriveAdaptiveAudioState({speed:24,slipAngle:.2,wheelSlipRatio:.3,drifting:true});
+ const sustained=deriveAdaptiveAudioState({speed:24,slipAngle:.52,wheelSlipRatio:.72,drifting:true});
+ const slow=deriveAdaptiveAudioState({speed:2,slipAngle:.6,wheelSlipRatio:.8,drifting:true});
+ assert.equal(straight.driftGain,0,'longitudinal wheelspin must not sound like a cornering drift');
+ assert.equal(slow.driftGain,0,'low-speed manoeuvres must not trigger sustained tyre audio');
+ assert.ok(initiation.driftGain>0&&sustained.driftGain>initiation.driftGain,'tyre sound must build continuously with real lateral slip');
+ assert.ok(sustained.driftGain<=.34,'drift layer must remain bounded beneath the engine mix');
+});
+
+test('engine bed fades in after ignition so the recorded starter and running engine do not collide',async()=>{
+ const previousWindow=Object.getOwnPropertyDescriptor(globalThis,'window');
+ const previousFetch=Object.getOwnPropertyDescriptor(globalThis,'fetch');
+ class Param{constructor(){this.value=0;}setValueAtTime(v){this.value=v;}setTargetAtTime(v){this.value=v;}cancelScheduledValues(){}}
+ class BufferMock{constructor(duration,sampleRate=1000,channels=2){this.duration=duration;this.sampleRate=sampleRate;this.numberOfChannels=channels;this.length=duration*sampleRate;this.channels=Array.from({length:channels},()=>new Float32Array(this.length));}getChannelData(c){return this.channels[c];}}
+ class Node{constructor(){this.gain=new Param();this.playbackRate=new Param();this.started=false;}connect(){return this;}start(){this.started=true;}stop(){this.started=false;}disconnect(){}}
+ class FakeAudioContext{constructor(){this.state='running';this.currentTime=10;this.destination=new Node();this.sources=[];this.decodeCount=0;}createGain(){return new Node();}createBuffer(c,l,r){return new BufferMock(l/r,r,c);}createBufferSource(){const s=new Node();this.sources.push(s);return s;}decodeAudioData(){return Promise.resolve(new BufferMock([34.4,4.77,4.03,9.76,3.76,1][this.decodeCount++]));}resume(){return Promise.resolve();}}
+ try{
+  Object.defineProperty(globalThis,'window',{configurable:true,writable:true,value:{AudioContext:FakeAudioContext}});
+  Object.defineProperty(globalThis,'fetch',{configurable:true,writable:true,value:async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(44)})});
+  const audio=new DrivingAudioEngine();audio.init();await audio.loadAudioAssets();audio.armEngineStart();audio.startEngine();
+  audio.ctx.currentTime=10.5;audio.update({rpm:1050,throttle:0,engineLoad:0,speed:0},true);
+  assert.ok(audio.assetLoops['engine-idle'].gain.gain.value<=.001,'idle bed must stay tucked under the ignition transient');
+  audio.ctx.currentTime=11.8;audio.update({rpm:1800,throttle:.2,engineLoad:.25,speed:2},true);
+  assert.ok(audio.assetLoops['engine-idle'].gain.gain.value>.001,'running engine must fade up after starter onset');
+ }finally{
+  if(previousWindow)Object.defineProperty(globalThis,'window',previousWindow);else delete globalThis.window;
+  if(previousFetch)Object.defineProperty(globalThis,'fetch',previousFetch);else delete globalThis.fetch;
+ }
+});
+
 test('audio telemetry controls engine layers without inventing tyre or brake squeal',async()=>{
  const {deriveAdaptiveAudioState}=await import('../src/drivingAudio.js');
  const idle=deriveAdaptiveAudioState({rpm:1050,idleRpm:1050,redlineRpm:8000,throttle:0,engineLoad:0});
