@@ -8,7 +8,12 @@ export function stepVehicleVerticalPhysics(state,dt,{ramps=[],speed=0,yaw=0,grav
   const dx=state.x-ramp.x,dz=state.z-ramp.z;
   const forward=dx*Math.sin(ramp.yaw)+dz*Math.cos(ramp.yaw);
   const lateral=dx*Math.cos(ramp.yaw)-dz*Math.sin(ramp.yaw);
-  const heading=Math.abs(Math.atan2(Math.sin(yaw-ramp.yaw),Math.cos(yaw-ramp.yaw)));\n  // `speed` is often an unsigned chassis-speed magnitude. Use velocity projected\n  // onto the ramp's forward axis whenever the engine exposes world velocity.\n  const approachSpeed=Number.isFinite(state.vx)&&Number.isFinite(state.vz)\n   ?state.vx*Math.sin(ramp.yaw)+state.vz*Math.cos(ramp.yaw)\n   :speed;
+  const heading=Math.abs(Math.atan2(Math.sin(yaw-ramp.yaw),Math.cos(yaw-ramp.yaw)));
+  // `speed` is often an unsigned chassis-speed magnitude. Use velocity projected
+  // onto the ramp's forward axis whenever the engine exposes world velocity.
+  const approachSpeed=Number.isFinite(state.vx)&&Number.isFinite(state.vz)
+   ?state.vx*Math.sin(ramp.yaw)+state.vz*Math.cos(ramp.yaw)
+   :speed;
   const along=forward+ramp.length*.5;
   const progress=along/ramp.length;
   if(Math.abs(lateral)>ramp.width*.5-.35||progress<0||progress>1||heading>.68)continue;
