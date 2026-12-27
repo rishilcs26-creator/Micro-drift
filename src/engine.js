@@ -72,7 +72,7 @@ export class MacroDriftEngine {
   setInputs({throttle=0,brake=0,steer=0,handbrake=false,boost=false,reverse=false,surface='rubber',gearOverride=null,autoSequential=true,neutral=false,launchControl=false,clutchKick=false,tractionControl=true,ramps=[],terrainHeightAt=null,surfaceAt=null}={}) {
     this.surface=typeof surface==='string'&&this.config.surfaces[surface]!==undefined?surface:'rubber';
     this.surfaceAt=typeof surfaceAt==='function'?surfaceAt:null;
-    if(!this.surfaceAt){const grip=this.config.surfaces[this.surface]??this.config.surfaces.rubber;this.wheelSurfaceMu=Array(4).fill(grip);this.surfaceGripAverage=grip;}
+    if(!this.surfaceAt){const grip=this.config.surfaces[this.surface]??this.config.surfaces.rubber;this.wheelSurfaceMu=Array(4).fill(grip);this.surfaceGripAverage=grip;this.tireGripCoefficient=grip*(.72+.28*this.tireCondition.reduce((sum,value)=>sum+value,0)/4);}
     this.ramps=Array.isArray(ramps)?ramps:[];
     this.terrainHeightAt=typeof terrainHeightAt==='function'?terrainHeightAt:(x,z)=>sampleTerrainHeight(x,z,this.surface);
     this.airborne=!this.grounded;
