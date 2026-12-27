@@ -9,6 +9,6 @@ export function stepTireWear(condition,dt,{wheelSlipRatio=0,slipAngle=0,drifting
  const loadFactor=clamp((Number.isFinite(load)?load:.25)/.25,.35,1.8);
  const abuse=spin*.9+slide*(drifting?1.25:.55)+(handbrake?.16:0);
  const abrasion=ABRASION[surface]??1;
- const wearPerSecond=.000018+abuse*.00019*abrasion*loadFactor;
+ const wearPerSecond=abuse*.00019*abrasion*loadFactor;
  return clamp(current-wearPerSecond*dt,0,1);
 }
