@@ -1,47 +1,80 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {attachWetSurfaceEffect} from '../src/wetSurfaceMaterial.js';
+import http from 'node:http';
+import { createReadStream, existsSync, statSync } from 'node:fs';
+import { resolve, extname, sep } from 'node:path';
+import { chromium } from 'playwright';
 
-function mockMaterial(){
- return {userData:{},onBeforeCompile(){this.originalCalled=true;},customProgramCacheKey(){return 'base';}};
-}
-const shader=()=>({uniforms:{},fragmentShader:'#include <common>\nvoid main(){\n#include <color_fragment>\n#include <roughnessmap_fragment>\n}'});
+const root = resolve(process.cwd());
+const mime = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json'
+};
 
-test('wet surface patch preserves base compile callback and adds stable uniforms',()=>{
- const material=mockMaterial(),effect=attachWetSurfaceEffect(material,{wetness:.5});
- const program=shader();material.onBeforeCompile(program,{});
- assert.equal(material.originalCalled,true);
- assert.equal(material.userData.wetSurfacePatchApplied,true);
- assert.match(program.fragmentShader,/uMacroWetness/);
- assert.match(program.fragmentShader,/roughnessFactor = mix/);
- assert.match(program.fragmentShader,/diffuseColor\.rgb \*= 1\.0/);
- assert.equal(program.uniforms.uMacroWetness,effect.uniforms.wetness);
- assert.equal(material.customProgramCacheKey(),'base|macro-drift-wet-surface-v1');
-});
+test('browser boots Macro Drift and confirms player-controlled vehicle motion', { timeout: 180000 }, async () => {
+  const server = http.createServer((req, res) => {
+    const requestPath = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
+    const pathname = requestPath === '/' ? '/index.html' : requestPath;
+    const file = resolve(root, '.' + pathname);
+    if (file !== root && !file.startsWith(root + sep)) {
+      res.writeHead(403).end();
+      return;
+    }
+    if (!existsSync(file) || !statSync(file).isFile()) {
+      res.writeHead(404).end();
+      return;
+    }
+    res.setHeader('content-type', mime[extname(file)] || 'application/octet-stream');
+    res.setHeader('cache-control', 'no-store');
+    createReadStream(file).pipe(res);
+  });
 
-test('wetness can be animated through uniforms without shader recompilation',()=>{
- const material=mockMaterial(),effect=attachWetSurfaceEffect(material);
- const program=shader();material.onBeforeCompile(program,{});
- assert.equal(effect.setWetness(.7),.7);
- assert.equal(program.uniforms.uMacroWetness.value,.7);
- assert.equal(effect.setWetness(3),1);
- assert.equal(effect.setWetness(-1),0);
-});
+  await new Promise(resolveListen => server.listen(0, '127.0.0.1', resolveListen));
+  const address = server.address();
+  let browser;
+  try {
+    browser = await chromium.launch({
+      headless: true,
+      args: ['--no-sandbox', '--enable-webgl', '--use-gl=angle', '--use-angle=swiftshader', '--disable-dev-shm-usage', '--ignore-certificate-errors']
+    });
+    const page = await browser.newPage({ viewport: { width: 1365, height: 768 } });
+    const pageErrors = [];
+    const shaderErrors = [];
+    page.on('console', message => {
+      if (message.type() === 'error' && /shader|program|GL_INVALID/i.test(message.text())) shaderErrors.push(message.text());
+    });
+    page.on('pageerror', error => pageErrors.push(error.message));
 
-test('wet surface defaults are neutral and preserve dry material appearance',()=>{
- const effect=attachWetSurfaceEffect(mockMaterial());
- assert.equal(effect.getWetness(),0);
- assert.equal(effect.uniforms.wetRoughness.value,.16);
- assert.equal(effect.uniforms.darkening.value,.22);
-});
+    await page.goto('http://127.0.0.1:' + address.port + '/', { waitUntil: 'load', timeout: 60000 });
+    await page.waitForFunction(() => typeof window.__macroDriftRuntime?.snapshot === 'function', null, { timeout: 45000 });
 
-test('missing shader chunks fail safely without crashing compilation',()=>{
- const material=mockMaterial();attachWetSurfaceEffect(material);
- const program={uniforms:{},fragmentShader:'void main(){gl_FragColor=vec4(1.0);}'};
- assert.doesNotThrow(()=>material.onBeforeCompile(program,{}));
- assert.equal(material.userData.wetSurfacePatchApplied,false);
-});
+    const initial = await page.evaluate(() => window.__macroDriftRuntime.snapshot());
+    assert.equal(initial.started, false, 'game should begin in the menu');
+    assert.ok(initial.frames >= 0, 'runtime frame counter should be available');
 
-test('invalid material input is rejected',()=>{
- assert.throws(()=>attachWetSurfaceEffect(null),TypeError);
+    await page.locator('#startBtn').click();
+    await page.locator('#startRaceBtn').click();
+    await page.waitForFunction(() => window.__macroDriftRuntime.snapshot().started === true, null, { timeout: 30000 });
+
+    await page.keyboard.down('w');
+    try {
+      await page.waitForFunction(() => window.__macroDriftRuntime.snapshot().speed > 0.25, null, { timeout: 15000 });
+    } finally {
+      await page.keyboard.up('w');
+    }
+
+    const driven = await page.evaluate(() => window.__macroDriftRuntime.snapshot());
+    assert.ok(driven.physicsSteps > 0, 'physics loop must advance');
+    assert.ok(driven.speed > 0.25, 'player input must move the vehicle');
+    assert.ok(driven.physicsPosition && Number.isFinite(driven.physicsPosition.x) && Number.isFinite(driven.physicsPosition.z), 'physics position must remain finite');
+    assert.equal(driven.lastRuntimeError, null, 'runtime must not report an uncaught error');
+    assert.deepEqual(pageErrors, [], 'browser must not throw uncaught page errors');
+    assert.deepEqual(shaderErrors, [], 'WebGL shader compilation must not report errors');
+  } finally {
+    if (browser) await browser.close();
+    await new Promise(resolveClose => server.close(resolveClose));
+  }
 });

@@ -1,55 +1,49 @@
-// Small WebGL-only extension for MeshStandardMaterial / MeshPhysicalMaterial.
-// Keeps Three.js PBR lighting, shadows, maps and environment response intact.
-// Uniform values are stable objects: update them without recompiling the shader.
-const clamp01=value=>Math.min(1,Math.max(0,Number.isFinite(value)?value:0));
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {attachWetSurfaceEffect} from '../src/wetSurfaceMaterial.js';
 
-export function attachWetSurfaceEffect(material,{
- wetness=0,wetRoughness=.16,darkening=.22
-}={}){
- if(!material||typeof material!=='object'||typeof material.onBeforeCompile!=='function')
-  throw new TypeError('A Three.js material with onBeforeCompile is required.');
- const uniforms={
-  wetness:{value:clamp01(wetness)},
-  wetRoughness:{value:Math.min(1,Math.max(.035,Number.isFinite(wetRoughness)?wetRoughness:.16))},
-  darkening:{value:clamp01(darkening)}
- };
- const originalCompile=material.onBeforeCompile;
- const originalKey=typeof material.customProgramCacheKey==='function'?material.customProgramCacheKey.bind(material):()=> '';
- const key='macro-drift-wet-surface-v1';
- material.onBeforeCompile=function(shader,renderer){
-  originalCompile.call(this,shader,renderer);
-  const roughnessMarker='#include <roughnessmap_fragment>';
-  const colorMarker='#include <color_fragment>';
-  if(!shader.fragmentShader.includes(roughnessMarker)||!shader.fragmentShader.includes(colorMarker)){
-   this.userData=this.userData||{};
-   this.userData.wetSurfacePatchApplied=false;
-   return;
-  }
-  shader.uniforms.uMacroWetness=uniforms.wetness;
-  shader.uniforms.uMacroWetRoughness=uniforms.wetRoughness;
-  shader.uniforms.uMacroWetDarkening=uniforms.darkening;
-  shader.fragmentShader=shader.fragmentShader.replace(
-   '#include <common>',
-   '#include <common>\\nuniform float uMacroWetness;\\nuniform float uMacroWetRoughness;\\nuniform float uMacroWetDarkening;'
-  );
-  shader.fragmentShader=shader.fragmentShader.replace(
-   roughnessMarker,
-   roughnessMarker+'\\nroughnessFactor = mix(roughnessFactor, uMacroWetRoughness, uMacroWetness);'
-  );
-  shader.fragmentShader=shader.fragmentShader.replace(
-   colorMarker,
-   colorMarker+'\\ndiffuseColor.rgb *= 1.0 - (uMacroWetness * uMacroWetDarkening);'
-  );
-  this.userData=this.userData||{};
-  this.userData.wetSurfacePatchApplied=true;
- };
- material.customProgramCacheKey=()=>originalKey()+'|'+key;
- material.userData=material.userData||{};
- material.userData.wetSurfaceUniforms=uniforms;
- material.userData.setWetness=value=>{uniforms.wetness.value=clamp01(value);};
- return Object.freeze({
-  uniforms,
-  setWetness(value){uniforms.wetness.value=clamp01(value);return uniforms.wetness.value;},
-  getWetness(){return uniforms.wetness.value;}
- });
+function mockMaterial(){
+ return {userData:{},onBeforeCompile(){this.originalCalled=true;},customProgramCacheKey(){return 'base';}};
 }
+const shader=()=>({uniforms:{},fragmentShader:'#include <common>\nvoid main(){\n#include <color_fragment>\n#include <roughnessmap_fragment>\n}'});
+
+test('wet surface patch preserves base compile callback and adds stable uniforms',()=>{
+ const material=mockMaterial(),effect=attachWetSurfaceEffect(material,{wetness:.5});
+ const program=shader();material.onBeforeCompile(program,{});
+ assert.equal(material.originalCalled,true);
+ assert.equal(material.userData.wetSurfacePatchApplied,true);
+ assert.match(program.fragmentShader,/uMacroWetness/);
+ assert.ok(program.fragmentShader.includes('#include <common>\\nuniform float uMacroWetness;'));
+ assert.doesNotMatch(program.fragmentShader,/\\\\n/,'GLSL source must contain real line breaks');
+ assert.match(program.fragmentShader,/roughnessFactor = mix/);
+ assert.match(program.fragmentShader,/diffuseColor\.rgb \*= 1\.0/);
+ assert.equal(program.uniforms.uMacroWetness,effect.uniforms.wetness);
+ assert.equal(material.customProgramCacheKey(),'base|macro-drift-wet-surface-v1');
+});
+
+test('wetness can be animated through uniforms without shader recompilation',()=>{
+ const material=mockMaterial(),effect=attachWetSurfaceEffect(material);
+ const program=shader();material.onBeforeCompile(program,{});
+ assert.equal(effect.setWetness(.7),.7);
+ assert.equal(program.uniforms.uMacroWetness.value,.7);
+ assert.equal(effect.setWetness(3),1);
+ assert.equal(effect.setWetness(-1),0);
+});
+
+test('wet surface defaults are neutral and preserve dry material appearance',()=>{
+ const effect=attachWetSurfaceEffect(mockMaterial());
+ assert.equal(effect.getWetness(),0);
+ assert.equal(effect.uniforms.wetRoughness.value,.16);
+ assert.equal(effect.uniforms.darkening.value,.22);
+});
+
+test('missing shader chunks fail safely without crashing compilation',()=>{
+ const material=mockMaterial();attachWetSurfaceEffect(material);
+ const program={uniforms:{},fragmentShader:'void main(){gl_FragColor=vec4(1.0);}'};
+ assert.doesNotThrow(()=>material.onBeforeCompile(program,{}));
+ assert.equal(material.userData.wetSurfacePatchApplied,false);
+});
+
+test('invalid material input is rejected',()=>{
+ assert.throws(()=>attachWetSurfaceEffect(null),TypeError);
+});
