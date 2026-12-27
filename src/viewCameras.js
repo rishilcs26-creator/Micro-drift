@@ -39,7 +39,7 @@ export class CockpitPOVCamera extends CameraBase{
  }
 }
 export class DynamicChaseCamera extends CameraBase{
- reset(){super.reset();this.distance=6.2;this.height=1.55;this.lateral=0}
+ reset(){super.reset();this.distance=4.7;this.height=1.28;this.lateral=0}
  update(rawDt,car={}){
   const s=this.step(rawDt,car),speed=Math.abs(finite(car.speed)),yaw=s.yaw,vx=finite(car.vx),vz=finite(car.vz),velocitySpeed=Math.hypot(vx,vz),chassis=forward(yaw);
   const movingForward=vx*chassis.x+vz*chassis.z,reverse=!!car.reverse||movingForward<-.35;
@@ -48,15 +48,15 @@ export class DynamicChaseCamera extends CameraBase{
   const desiredHeading=yaw+wrap(velocityYaw-yaw)*velocityBlend;
   this.heading=wrap(this.heading+wrap(desiredHeading-this.heading)*(1-Math.exp(-4.8*s.dt)));
   const f=forward(this.heading),r=right(this.heading),slip=finite(car.slipAngle);
-  const distance=6.15+clamp(finite(car.throttle),0,1)*.34-clamp(finite(car.brake),0,1)*.28+(car.boost?.38:0);
-  const height=1.48+(car.airborne?.24:0)+Math.min(.16,Math.abs(finite(car.verticalVelocity))*.012);
+  const distance=4.7+clamp(finite(car.throttle),0,1)*.26-clamp(finite(car.brake),0,1)*.2+(car.boost?.3:0);
+  const height=1.22+(car.airborne?.2:0)+Math.min(.14,Math.abs(finite(car.verticalVelocity))*.01);
   this.distance=damp(this.distance,distance,3.8,s.dt);this.height=damp(this.height,height,4.2,s.dt);
   this.lateral=damp(this.lateral,clamp(-slip*1.05,-1.05,1.05),3.4,s.dt);
   smoothPoint(this.position,s.x-f.x*this.distance+r.x*this.lateral,s.y+this.height,s.z-f.z*this.distance+r.z*this.lateral,5.4,s.dt,s.initializing);
-  const lookAhead=7.2+Math.min(2.2,speed*.055);
+  const lookAhead=5.4+Math.min(1.8,speed*.045);
   smoothPoint(this.target,s.x+f.x*lookAhead,s.y+.55,s.z+f.z*lookAhead,5.8,s.dt,s.initializing);
   this.roll=clamp(-this.yawRate*.006,-.032,.032);
-  this.fov=damp(this.fov,64+clamp(speed/52,0,1)*7+(car.boost?2.5:0),1.8,s.dt);
+  this.fov=damp(this.fov,60+clamp(speed/52,0,1)*6+(car.boost?2:0),1.8,s.dt);
   return this.pose(s,this.roll);
  }
 }
