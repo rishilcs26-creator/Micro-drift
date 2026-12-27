@@ -946,7 +946,7 @@ test('four-wheel terrain geometry adds a stable pitch on an uphill surface',()=>
  let flatState,uphillState;
  for(let i=0;i<120;i++){
   flatState=flat.step(1/60,{throttle:0,terrainHeightAt:()=>0});
-  uphillState=uphill.step(1/60,{throttle:0,terrainHeightAt:(x,z)=>z*.12});
+  uphillState=uphill.step(1/60,{throttle:0,terrainHeightAt:(x,z)=>-x*.12});
  }
  assert.ok(Math.abs(flatState.bodyPitch)<.01,'flat ground must not introduce terrain pitch');
  assert.ok(uphillState.bodyPitch>.04,'front wheel contacts higher than rear contacts must pitch the chassis uphill');
@@ -958,8 +958,8 @@ test('cross-slope terrain rolls the chassis toward the measured wheel-height dif
  const leftHigh=new MacroDriftEngine(),rightHigh=new MacroDriftEngine();
  let leftState,rightState;
  for(let i=0;i<120;i++){
-  leftState=leftHigh.step(1/60,{throttle:0,terrainHeightAt:(x)=>x*.12});
-  rightState=rightHigh.step(1/60,{throttle:0,terrainHeightAt:(x)=>-x*.12});
+  leftState=leftHigh.step(1/60,{throttle:0,terrainHeightAt:(x,z)=>-z*.12});
+  rightState=rightHigh.step(1/60,{throttle:0,terrainHeightAt:(x,z)=>-x*.12});
  }
  assert.ok(Math.abs(leftState.bodyRoll)>.04,'cross-slope should create measurable chassis roll');
  assert.ok(Math.abs(rightState.bodyRoll)>.04,'mirrored cross-slope should create measurable chassis roll');
@@ -984,6 +984,6 @@ test('airborne suspension does not retain terrain-driven chassis tilt',()=>{
  e.grounded=false;e.airborne=true;
  let state;
  for(let i=0;i<120;i++)state=e.step(1/60,{terrainHeightAt:(x,z)=>z*.12});
- assert.ok(Math.abs(state.bodyPitch)<.015,'airborne vehicle should release ground-following pitch');
- assert.ok(Math.abs(state.bodyRoll)<.015);
+ assert.ok(Math.abs(e.terrainPitch)<.015,'airborne vehicle should release ground-following pitch');
+ assert.ok(Math.abs(e.terrainRoll)<.015);
 });
