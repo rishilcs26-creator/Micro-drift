@@ -340,7 +340,7 @@ test('Build 2.44 gives each district a distinct inset plaza paving motif',async(
 test('race and free-drive launch reuse the prepared world and report launch failures',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(main,/function launchSelectedGame\(\)/);
- assert.match(main,/resetRaceProgress\(\);\s*resetCar\(\);\s*startGame\(\);/);
+ assert.match(main,/resetRaceProgress\(\);\s*\/\/ startGame owns the single vehicle reset; avoid resetting the powertrain twice\.\s*startGame\(\);/);
  assert.match(main,/if\(!scene\|\|!renderer\|\|!car\|\|!clock\)/);
  assert.match(main,/GAME START FAILED:/);
  assert.match(main,/\$\('garageStartBtn'\)\.addEventListener\('click',launchSelectedGame\)/);
