@@ -13,5 +13,8 @@ export function vehicleModelScale(bounds, targetLength = 2.05) {
   if (!Number.isFinite(width) || !Number.isFinite(length) || width <= 0 || length <= 0) {
     throw new TypeError('Vehicle model bounds must have positive finite x and z dimensions');
   }
+  if (!Number.isFinite(targetLength) || targetLength <= 0) {
+    throw new TypeError('Vehicle model target length must be a positive finite number');
+  }
   return targetLength / Math.max(width, length);
 }
