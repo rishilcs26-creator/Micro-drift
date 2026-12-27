@@ -1,4 +1,29 @@
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+
+// Convert authoritative vehicle telemetry into synchronized audio controls.
+// All envelopes are derived from the same physics snapshot used to render the car.
+export function deriveAdaptiveAudioState(sim={}){
+ const clamp01=v=>clamp(Number.isFinite(Number(v))?Number(v):0,0,1);
+ const speed= Math.max(0,Number(sim.speed)||0), rpm=clamp((Number(sim.rpm||0)-1050)/6950,0,1);
+ const throttle=clamp01(sim.throttle), brake=clamp01(sim.brake), slip=clamp(Math.abs(Number(sim.slipAngle)||0)/.62,0,1);
+ const clutch=clamp01(sim.clutchSlip), grip=clamp((Number(sim.tireGrip)||1)/1.4,.35,1);
+ const engineLoad=clamp01(sim.engineLoad??(throttle*(.42+rpm*.58)*(sim.neutral?.42:1)));
+ const speedNorm=clamp(speed/18.5,0,1);
+ const drift=sim.drifting?slip:0;
+ const wheelSlip=clamp(Math.max(Number(sim.wheelSlipRatio)||0,clutch*.72,drift*.82),0,1.5);
+ const surfaceTone=({asphalt:.72,rubber:.48,wood:.62,cardboard:.84,paper:.9,metal:.55,sandpaper:1,cloth:.7,plastic:.66,oak:.68})[sim.surface]??.72;
+ return {rpm,throttle,brake,speedNorm,engineLoad,slip,drift,wheelSlip,surfaceTone,
+  engineGain:clamp(.18+engineLoad*.34+rpm*.1,.0001,.62),
+  engineRate:clamp(.78+rpm*.62+engineLoad*.12,.78,1.55),
+  roadGain:speedNorm>.025?.0001+speedNorm*(.012+surfaceTone*.018):.0001,
+  tyreGain:drift>0?clamp(drift*(.08+.08/grip),.0001,.24):.0001,
+  wheelspinGain:wheelSlip>.035?clamp(wheelSlip*.052,.0001,.085):.0001,
+  turboGain:sim.boostActive?clamp(.025+rpm*.045+throttle*.025,.0001,.11):(throttle>.72&&rpm>.72?clamp((rpm-.72)*.035,.0001,.018):.0001),
+  surfacePitch:900+surfaceTone*850+slip*260,
+  roadPitch:220+speedNorm*1650+surfaceTone*400,
+  tyrePitch:1050+slip*950+surfaceTone*280
+ };
+}
 export class DrivingAudioEngine {
   constructor() {
     this.enabled = true;
@@ -19,7 +44,7 @@ export class DrivingAudioEngine {
     this.turboOsc = null;
     this._lastGear = 1;
     this._lastThrottle = 0;
-    this.assetBuffers = {}; this.assetLoops = {}; this._lastSpeed = 0; this._startPending = false; this._assetLoadPromise = null;
+    this.assetBuffers = {}; this.assetLoops = {}; this._lastSpeed = 0; this._startPending = false; this._assetLoadPromise = null; this._adaptiveState=null;
   }
 
 
@@ -248,21 +273,25 @@ export class DrivingAudioEngine {
 
     const t = this.ctx.currentTime;
     const muted = !this.enabled || !active;
-    if(active&&this.enabled&&(sim.speed||0)>20&&this._lastSpeed<=20)this.playAsset('drive-by',.22,clamp((sim.speed||20)/24,.9,1.35));
+    const adaptive=deriveAdaptiveAudioState(sim);
+    this._adaptiveState=adaptive;
+    if(active&&this.enabled&&adaptive.speedNorm>.78&&this._lastSpeed/18.5<=.78)this.playAsset('drive-by',.22,clamp((sim.speed||20)/24,.9,1.35));
     this._lastSpeed=sim.speed||0;
-    const rpmNorm = clamp((sim.rpm - 1050) / 6950, 0, 1);
-    const uploadedEngine=this.assetLoops.engine;
+    const rpmNorm=adaptive.rpm,uploadedEngine=this.assetLoops.engine;
     if(uploadedEngine){
-      const engineRate=clamp(.78+rpmNorm*.62+(sim.throttle||0)*.12,.78,1.55);
-      uploadedEngine.source.playbackRate.setTargetAtTime(engineRate,t,.09);
-      uploadedEngine.gain.gain.setTargetAtTime(muted?0.0001:(.24+(sim.throttle||0)*.2+rpmNorm*.18),t,.06);
-      // The uploaded recording is the engine voice; silence the old oscillator
-      // engine so it cannot mask or blend into the replacement sample.
-      this.engGain.gain.setTargetAtTime(0.0001,t,.025);
-      this.exhaustGain.gain.setTargetAtTime(0.0001,t,.025);
+      uploadedEngine.source.playbackRate.setTargetAtTime(adaptive.engineRate,t,.045);
+      uploadedEngine.gain.gain.setTargetAtTime(muted?.0001:adaptive.engineGain,t,.055);
+      this.engGain.gain.setTargetAtTime(.0001,t,.02);this.exhaustGain.gain.setTargetAtTime(.0001,t,.02);
     }
-    if(this.assetLoops.tyre)this.assetLoops.tyre.gain.gain.setTargetAtTime(muted?0.0001:(sim.drifting?Math.min(.22,Math.abs(sim.slipAngle)*.42):0.0001),t,.05);
-
+    if(this.assetLoops.tyre)this.assetLoops.tyre.gain.gain.setTargetAtTime(muted?.0001:adaptive.tyreGain,t,.035);
+    this.screechFilter.frequency.setTargetAtTime(adaptive.tyrePitch,t,.035);
+    this.screechGain.gain.setTargetAtTime(muted?.0001:adaptive.tyreGain*.48,t,.04);
+    this.roadNoiseFilter.frequency.setTargetAtTime(adaptive.roadPitch,t,.07);
+    this.roadNoiseGain.gain.setTargetAtTime(muted?.0001:adaptive.roadGain,t,.09);
+    this.wheelspinFilter.frequency.setTargetAtTime(1750+adaptive.wheelSlip*1050,t,.025);
+    this.wheelspinGain.gain.setTargetAtTime(muted?.0001:adaptive.wheelspinGain,t,.03);
+    this.turboOsc.frequency.setTargetAtTime(880+rpmNorm*1650+(sim.boostActive?450:0),t,.045);
+    this.turboGain.gain.setTargetAtTime(muted?.0001:adaptive.turboGain,t,.055);
     // Gear-change exhaust pop + throttle-lift turbo flutter
     if (active && this.enabled) {
       if (sim.gear !== this._lastGear && sim.speed > 2.5) {
@@ -292,41 +321,14 @@ export class DrivingAudioEngine {
     this._lastGear = sim.gear;
     this._lastThrottle = sim.throttle;
 
-    // Continuous engine pitch, filter sweep & volume
-    this.engOsc.frequency.setTargetAtTime(46 + rpmNorm * 175, t, 0.03);
-    this.subOsc.frequency.setTargetAtTime(23 + rpmNorm * 87, t, 0.03);
-    this.exhaustOsc.frequency.setTargetAtTime(72 + rpmNorm * 245, t, 0.035);
-    this.engFilter.frequency.setTargetAtTime(340 + rpmNorm * 1400 + sim.throttle * 420, t, 0.04);
-    if(!uploadedEngine)this.engGain.gain.setTargetAtTime(muted ? 0.0001 : 0.06 + sim.throttle * 0.08 + rpmNorm * 0.06, t, 0.04);
-    const load = clamp(sim.engineLoad ?? sim.throttle * rpmNorm, 0, 1);
-    // Closed-throttle overrun adds a restrained exhaust note while the gearbox
-    // keeps the engine coupled to the moving car; neutral and near-stop coast
-    // remain quiet rather than sounding like a loaded engine.
-    const overrun = clamp((1 - sim.throttle) * clamp((sim.speed || 0) / 8, 0, 1) * (sim.gear > 1 ? 1 : 0.55), 0, 1);
-    this.exhaustOsc.frequency.setTargetAtTime(72 + rpmNorm * 245 - overrun * 18, t, 0.035);
-    if(!uploadedEngine)this.exhaustGain.gain.setTargetAtTime(muted ? 0.0001 : 0.018 + rpmNorm * 0.026 + load * 0.045 + overrun * 0.012, t, 0.045);
+    // Synth fallback follows the same adaptive envelope when uploaded WAVs fail to load.
+    this.engOsc.frequency.setTargetAtTime(46+rpmNorm*175,t,.035);
+    this.subOsc.frequency.setTargetAtTime(23+rpmNorm*87,t,.035);
+    this.exhaustOsc.frequency.setTargetAtTime(72+rpmNorm*245,t,.04);
+    this.engFilter.frequency.setTargetAtTime(340+rpmNorm*1400+adaptive.engineLoad*420,t,.045);
+    if(!uploadedEngine)this.engGain.gain.setTargetAtTime(muted?.0001:adaptive.engineGain*.42,t,.055);
+    if(!uploadedEngine)this.exhaustGain.gain.setTargetAtTime(muted?.0001:(.012+adaptive.engineLoad*.04),t,.06);
 
-    // Turbo spool pitch & volume
-    const boostVol = sim.throttle > 0.4 && rpmNorm > 0.3 ? (rpmNorm * 0.028 + (sim.boostActive ? 0.03 : 0)) : 0.0001;
-    this.turboOsc.frequency.setTargetAtTime(880 + rpmNorm * 1650 + (sim.boostActive ? 450 : 0), t, 0.05);
-    this.turboGain.gain.setTargetAtTime(muted ? 0.0001 : boostVol, t, 0.05);
-
-    // Tyre screech volume & pitch linked to slip angle and surface
-    const slipVol = sim.drifting ? Math.min(0.11, Math.abs(sim.slipAngle) * 0.22) : 0.0001;
-    const surfacePitch = sim.surface === 'sandpaper' ? 1750 : (sim.surface === 'paper' ? 1200 : 1450);
-    this.screechFilter.frequency.setTargetAtTime(surfacePitch + Math.abs(sim.slipAngle) * 320, t, 0.05);
-    this.screechGain.gain.setTargetAtTime(muted ? 0.0001 : slipVol, t, 0.05);
-
-    const speedNorm = clamp((sim.speed || 0) / 25.5, 0, 1);
-    const surfaceRumble = ({asphalt:.72,rubber:.38,wood:.58,cardboard:.82,paper:.92,metal:.48,sandpaper:1,cloth:.68})[sim.surface] ?? .7;
-    this.roadNoiseFilter.frequency.setTargetAtTime(240 + speedNorm * 1750 + surfaceRumble * 420, t, .08);
-    const rollingVolume = speedNorm > .025 ? .004 + speedNorm * (.018 + surfaceRumble * .016) : .0001;
-    this.roadNoiseGain.gain.setTargetAtTime(muted ? .0001 : rollingVolume, t, .12);
-
-    const wheelSlip = clamp(Number(sim.wheelSlipRatio) || 0, 0, 2);
-    const wheelspinVolume = wheelSlip > .035 ? Math.min(.075, .012 + wheelSlip * .045) : .0001;
-    this.wheelspinFilter.frequency.setTargetAtTime(1750 + wheelSlip * 1050, t, .035);
-    this.wheelspinGain.gain.setTargetAtTime(muted ? .0001 : wheelspinVolume, t, .045);
   }
 }
 

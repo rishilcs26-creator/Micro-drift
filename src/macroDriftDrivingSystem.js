@@ -494,6 +494,8 @@ export class MacroDriftEngine {
       rpm: this.rpm,
       gear: this.gear,
       clutchSlip: this.clutchSlip,
+      engineLoad: clamp(this.throttle * (0.42 + clamp((this.rpm - this.config.idleRpm) / (this.config.redlineRpm - this.config.idleRpm), 0, 1) * 0.58) * (this.neutral ? 0.42 : 1), 0, 1),
+      wheelSlipRatio: clamp(Math.max(this.clutchSlip * 0.72, Math.abs(this.slipAngle) / 0.62 * (this.drifting ? 0.82 : 0.18)), 0, 1.5),
       steer: this.steer,
       throttle: this.throttle,
       brake: this.brake,

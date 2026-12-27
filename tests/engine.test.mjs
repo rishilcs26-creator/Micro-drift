@@ -1100,3 +1100,20 @@ test('runtime movement diagnostics expose physics, rendered car and active camer
  assert.match(main,/physicsRenderError:rendered\?Math\.hypot\(rendered\.x-physics\.x,rendered\.z-physics\.z\):null/,'runtime snapshot must quantify physics-to-render transform divergence');
  assert.match(main,/camera:view/,'runtime snapshot must expose camera position and viewing direction');
 });
+
+test('adaptive audio envelopes follow actual engine load, speed, surface, drift, braking and boost physics',async()=>{
+ const {deriveAdaptiveAudioState}=await import('../src/drivingAudio.js');
+ const idle=deriveAdaptiveAudioState({rpm:1050,speed:0,throttle:0,brake:0,surface:'asphalt'});
+ const acceleration=deriveAdaptiveAudioState({rpm:6800,speed:14,throttle:1,engineLoad:.96,gear:4,surface:'asphalt'});
+ const drift=deriveAdaptiveAudioState({rpm:6200,speed:13,throttle:.8,engineLoad:.8,drifting:true,slipAngle:.48,wheelSlipRatio:.7,tireGrip:.8,surface:'sandpaper'});
+ const boosted=deriveAdaptiveAudioState({rpm:7400,speed:17,throttle:1,engineLoad:1,boostActive:true,surface:'asphalt'});
+ const braking=deriveAdaptiveAudioState({rpm:2600,speed:9,throttle:0,brake:1,engineLoad:0,surface:'wood'});
+ assert.ok(idle.roadGain<=.0002&&idle.tyreGain<=.0002&&idle.wheelspinGain<=.0002,'stationary idle must not sound like rolling or drifting');
+ assert.ok(acceleration.engineGain>idle.engineGain&&acceleration.engineRate>idle.engineRate,'engine audio must rise with RPM and engine load');
+ assert.ok(acceleration.roadGain>idle.roadGain,'rolling audio must follow physical speed');
+ assert.ok(drift.tyreGain>idle.tyreGain&&drift.wheelspinGain>idle.wheelspinGain,'tyre audio must follow measured slip and drift');
+ assert.ok(drift.surfacePitch>acceleration.surfacePitch,'surface and slip must alter tyre timbre');
+ assert.ok(boosted.turboGain>acceleration.turboGain,'turbo layer must follow actual boost activation');
+ assert.ok(braking.engineGain<acceleration.engineGain,'closed throttle and braking must reduce engine load audio');
+ for(const sample of [idle,acceleration,drift,boosted,braking])for(const value of Object.values(sample))assert.ok(Number.isFinite(value),'adaptive audio output must remain finite');
+});
