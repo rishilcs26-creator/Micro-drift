@@ -20,6 +20,14 @@ test('dynamic load transfer redistributes left/right wheel braking within each a
  assert.ok(transferred.wheelForces[2]<even.wheelForces[2]);
 });
 
+test('dynamic pitch load transfer shifts axle brake allocation toward the loaded axle',()=>{
+ const even=distributeBrakeForces({...base,loads:[.25,.25,.25,.25]});
+ const forward=distributeBrakeForces({...base,loads:[.18,.32,.18,.32]});
+ const rear=distributeBrakeForces({...base,loads:[.32,.18,.32,.18]});
+ const frontShare=result=>((result.wheelForces[1]+result.wheelForces[3])/result.totalForce);
+ assert.ok(frontShare(forward)>frontShare(even),'forward load transfer should increase front axle share');
+ assert.ok(frontShare(rear)<frontShare(even),'rearward load transfer should increase rear axle share');
+});
 test('individual overheated brakes fade independently instead of averaging across wheels',()=>{
  const result=distributeBrakeForces({...base,temperatures:[22,850,22,22]});
  assert.ok(result.wheelForces[1]<result.wheelForces[3]);

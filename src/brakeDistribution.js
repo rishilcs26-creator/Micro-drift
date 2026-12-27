@@ -17,7 +17,15 @@ export function distributeBrakeForces({
  const requested=maximum*pedal;
  const wheelForces=[0,0,0,0];
  const wheelCapacities=[0,0,0,0],wheelLateralDemand=[0,0,0,0];
- const axleShares=[{indices:[1,3],share:bias},{indices:[0,2],share:1-bias}];
+ // Preserve the driver's base brake bias while shifting the usable axle
+ // allocation toward the axle carrying more normal load during pitch.
+ const frontLoad=normalized[1]+normalized[3];
+ const rearLoad=normalized[0]+normalized[2];
+ const weightedFront=bias*frontLoad;
+ const weightedRear=(1-bias)*rearLoad;
+ const weightedTotal=Math.max(weightedFront+weightedRear,1e-9);
+ const dynamicFrontShare=weightedFront/weightedTotal;
+ const axleShares=[{indices:[1,3],share:dynamicFrontShare},{indices:[0,2],share:1-dynamicFrontShare}];
  for(const axle of axleShares){
   const axleLoad=axle.indices.reduce((sum,index)=>sum+normalized[index],0);
   for(const index of axle.indices){
