@@ -1024,3 +1024,39 @@ test('Web Audio graph produces responsive engine, road, screech and wheelspin la
   else delete globalThis.fetch;
  }
 });
+
+test('bundled driving WAV assets are valid, non-silent recordings and uploaded engine replaces the legacy loop',async()=>{
+ const names=['engine-loop-user.wav','engine-start-user.wav','drive-by-user.wav','turbo-whoosh-user.wav','impact-user.wav','tyre-screech.wav'];
+ const parseWav=buffer=>{
+  assert.equal(buffer.toString('ascii',0,4),'RIFF','WAV must begin with RIFF');
+  assert.equal(buffer.toString('ascii',8,12),'WAVE','RIFF asset must contain WAVE form');
+  let offset=12,format=null,data=null,sampleRate=0,channels=0,bits=0;
+  while(offset+8<=buffer.length){
+   const id=buffer.toString('ascii',offset,offset+4),size=buffer.readUInt32LE(offset+4),start=offset+8;
+   if(start+size>buffer.length)break;
+   if(id==='fmt '){format=buffer.readUInt16LE(start);channels=buffer.readUInt16LE(start+2);sampleRate=buffer.readUInt32LE(start+4);bits=buffer.readUInt16LE(start+14);}
+   if(id==='data'){data=buffer.subarray(start,start+size);break;}
+   offset=start+size+(size%2);
+  }
+  assert.ok(format===1||format===3,'WAV must use PCM or IEEE float encoding');
+  assert.ok(channels>=1&&channels<=2&&sampleRate>=8000&&sampleRate<=192000,'WAV format must have valid channels and sample rate');
+  assert.ok(data&&data.length>4096,'WAV must contain a substantial audio payload');
+  const duration=data.length/(sampleRate*channels*(bits/8));
+  assert.ok(duration>=.12&&duration<=30,'sound effect duration must be practical for gameplay');
+  let peak=0;
+  if(format===1&&bits===16){for(let i=0;i<data.length;i+=2)peak=Math.max(peak,Math.abs(data.readInt16LE(i))/32768);}
+  else if(format===3&&bits===32){for(let i=0;i<data.length;i+=4)peak=Math.max(peak,Math.abs(data.readFloatLE(i)));}
+  else assert.fail('WAV bit depth must be 16-bit PCM or 32-bit float');
+  assert.ok(peak>.015&&peak<=1.1,'recording must contain audible, bounded signal');
+  return {duration,peak};
+ };
+ const results={};
+ for(const name of names){
+  const bytes=await readFile(new URL('../assets/audio/'+name,import.meta.url));
+  results[name]=parseWav(bytes);
+ }
+ const uploaded=await readFile(new URL('../assets/audio/engine-loop-user.wav',import.meta.url));
+ const legacy=await readFile(new URL('../assets/audio/engine-loop.wav',import.meta.url));
+ assert.notDeepEqual(uploaded,legacy,'uploaded engine recording must not silently fall back to the old bundled engine loop');
+ assert.ok(results['engine-loop-user.wav'].duration>=1,'uploaded engine loop must be long enough for seamless continuous playback');
+});

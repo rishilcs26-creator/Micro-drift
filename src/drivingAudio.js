@@ -19,20 +19,25 @@ export class DrivingAudioEngine {
     this.turboOsc = null;
     this._lastGear = 1;
     this._lastThrottle = 0;
-    this.assetBuffers = {}; this.assetLoops = {}; this._lastSpeed = 0; this._startPending = false;
+    this.assetBuffers = {}; this.assetLoops = {}; this._lastSpeed = 0; this._startPending = false; this._assetLoadPromise = null;
   }
 
 
   async loadAudioAssets() {
+    if(this._assetLoadPromise)return this._assetLoadPromise;
+    if(!this.ctx)return;
     const files={'engine-loop':'engine-loop-user.wav','tyre-screech':'tyre-screech.wav','turbo-whoosh':'turbo-whoosh-user.wav','impact-thump':'impact-user.wav','engine-start':'engine-start-user.wav','drive-by':'drive-by-user.wav'};
-    await Promise.all(Object.entries(files).map(async ([name,file])=>{try {
-      const response=await fetch(new URL('../assets/audio/'+file,import.meta.url));
-      if(!response.ok)throw new Error('Audio asset unavailable: '+name);
-      this.assetBuffers[name]=await this.ctx.decodeAudioData(await response.arrayBuffer());
-    } catch (_) {} }));
-    this.startAssetLoop('engine-loop','engine');
-    this.startAssetLoop('tyre-screech','tyre');
-    if(this._startPending&&this.enabled){this._startPending=false;this.playAsset('engine-start',.48,.96);}
+    this._assetLoadPromise=(async()=>{
+      await Promise.all(Object.entries(files).map(async ([name,file])=>{try {
+        const response=await fetch(new URL('../assets/audio/'+file,import.meta.url));
+        if(!response.ok)throw new Error('Audio asset unavailable: '+name);
+        this.assetBuffers[name]=await this.ctx.decodeAudioData(await response.arrayBuffer());
+      } catch (_) {} }));
+      this.startAssetLoop('engine-loop','engine');
+      this.startAssetLoop('tyre-screech','tyre');
+      if(this._startPending&&this.enabled){this._startPending=false;this.playAsset('engine-start',.48,.96);}
+    })();
+    return this._assetLoadPromise;
   }
 
   startAssetLoop(name,key) {
