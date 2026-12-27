@@ -50,7 +50,7 @@ test('settings menu tolerates pages without the optional modification vehicle la
 test('garage display sync never reads the frame-local sim variable',()=>{
   const match=main.match(/function syncGarageDisplay\(\)\{([\s\S]*?)\n\}/);
   assert.ok(match,'garage display sync function must exist');
-  assert.ok(match[1].includes('updateEngineAudio(engine.snapshot())'));
+  assert.ok(!match[1].includes('updateEngineAudio'),'garage sync must not depend on a removed audio system');
   assert.ok(!/\bsim\b/.test(match[1]),'garage sync must not reference frame-local sim');
 });
 
@@ -64,8 +64,10 @@ test('selected-game launch resets the vehicle exactly once through startGame',()
 });
 
 
-test('custom audio system and all player-facing audio controls are removed without touching vehicle simulation',()=>{
+test('custom audio system and all player-facing audio controls are removed without touching vehicle simulation',async()=>{
   assert.ok(!main.includes('DrivingAudioEngine'));
+  const [index,classic]=await Promise.all([readFileSync(new URL('../index.html', import.meta.url),'utf8'),readFileSync(new URL('../classic-race.html', import.meta.url),'utf8')]);
+  for(const html of [index,classic])assert.doesNotMatch(html,/id="(?:settingsSoundBtn|soundBtn)"/);
   assert.ok(!main.includes('AudioContext'));
   assert.ok(!main.includes('drivingAudio'));
   assert.ok(!main.includes('playImpact('));

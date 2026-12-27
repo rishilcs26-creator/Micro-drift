@@ -1913,11 +1913,8 @@ function frame(){
       if(raceGoTimer===0)$('raceCountdown').classList.add('hidden');
     }
     for(const rival of rivalDrivers){
-      const playerAudioState=engine.snapshot();
-      const rivalState=rival.pilot.step(rival.engine,dt,{traffic:[playerAudioState]});
-      // A drive-by is a real close pass by the rival, not a player-speed trigger.
-      const passDx=rivalState.x-playerAudioState.x,passDz=rivalState.z-playerAudioState.z;
-      const passForward=passDx*Math.sin(playerAudioState.yaw)+passDz*Math.cos(playerAudioState.yaw);
+      const playerTrafficState=engine.snapshot();
+      const rivalState=rival.pilot.step(rival.engine,dt,{traffic:[playerTrafficState]});
       rival.car.position.set(rivalState.x,.08,rivalState.z);
       rival.car.rotation.set(rivalState.bodyPitch,rivalState.yaw,rivalState.bodyRoll);
       for(const wheel of rival.car.userData.wheels){

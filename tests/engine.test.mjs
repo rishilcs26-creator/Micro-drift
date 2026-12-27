@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { MacroDriftEngine } from '../src/engine.js';
-import { DrivingAudioEngine } from '../src/drivingAudio.js';
 import { distributeDynamicWheelLoads, calculateLoadSensitiveGrip } from '../src/tireDynamics.js';
 import { readDriveStick } from '../src/inputControls.js';
 import { shouldEmitSkidMarks } from '../src/skidMarks.js';
@@ -440,7 +439,7 @@ test('AI rival follows its own racing line without binding to player controls',a
   assert.ok(pilot.waypointIndex>=0);
   const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
   assert.match(main,/const rivalEngine=new MacroDriftEngine\(\)/);
-  assert.ok(main.includes('rival.pilot.step(rival.engine,dt,{traffic:[playerAudioState]})'));
+  assert.ok(main.includes('rival.pilot.step(rival.engine,dt,{traffic:[playerTrafficState]})'));
   assert.match(main,/engine\.step\(dt,/);
   assert.match(main,/state\.steer,/);
 });
@@ -459,7 +458,7 @@ test('rival AI changes mode to avoid nearby traffic and recovers toward its raci
 });
 test('live rival receives player position as traffic context without changing player input ownership',async()=>{
   const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
-  assert.ok(main.includes('rival.pilot.step(rival.engine,dt,{traffic:[playerAudioState]})'),'rival traffic context must include the player snapshot');
+  assert.ok(main.includes('rival.pilot.step(rival.engine,dt,{traffic:[playerTrafficState]})'),'rival traffic context must include the player snapshot');
   assert.match(main,/engine\.step\(dt,/);
   assert.match(main,/state\.steer,/);
 });
