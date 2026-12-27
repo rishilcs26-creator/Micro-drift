@@ -1,7 +1,26 @@
 // Per-wheel tyre condition model. Condition is 1.0 for a new tyre and 0.0 when worn out.
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
-export const TIRE_COMPOUNDS=Object.freeze({street:Object.freeze({grip:1,wear:1}),semiSlick:Object.freeze({grip:1.045,wear:1.12}),slick:Object.freeze({grip:1.09,wear:1.34}),drift:Object.freeze({grip:.94,wear:.78})});
+export const TIRE_COMPOUNDS=Object.freeze({street:Object.freeze({grip:1,wear:1,optimumTemp:76,heatRise:78}),semiSlick:Object.freeze({grip:1.045,wear:1.12,optimumTemp:88,heatRise:72}),slick:Object.freeze({grip:1.09,wear:1.34,optimumTemp:98,heatRise:84}),drift:Object.freeze({grip:.94,wear:.78,optimumTemp:82,heatRise:62})});
 export function tireCompoundSpec(compound='street'){return TIRE_COMPOUNDS[compound]||TIRE_COMPOUNDS.street;}
+export const TIRE_AMBIENT_TEMPERATURE=22;
+export function stepTireTemperature(temperature,dt,{wheelSlipRatio=0,slipAngle=0,drifting=false,handbrake=false,brake=0,speed=0,load=.25,compound='street',ambient=TIRE_AMBIENT_TEMPERATURE,airborne=false}={}){
+ const current=clamp(Number.isFinite(temperature)?temperature:TIRE_AMBIENT_TEMPERATURE,15,180);
+ if(!Number.isFinite(dt)||dt<=0)return current;
+ const spec=tireCompoundSpec(compound),spin=clamp(Number.isFinite(wheelSlipRatio)?wheelSlipRatio:0,0,3)/3;
+ const slide=clamp(Math.abs(Number.isFinite(slipAngle)?slipAngle:0)/.72,0,1);
+ const braking=clamp(Number.isFinite(brake)?brake:0,0,1),loadFactor=clamp((Number.isFinite(load)?load:.25)/.25,.35,1.8);
+ const abuse=clamp(spin*.72+slide*(drifting?1.05:.48)+(handbrake?.22:0)+braking*.12,0,1.8);
+ const target=ambient+abuse*spec.heatRise*loadFactor*(airborne?.18:1);
+ const airflow=clamp(Math.abs(Number.isFinite(speed)?speed:0)/36,0,1.4);
+ const response=abuse>.025?.42+airflow*.09:.13+airflow*.2;
+ return clamp(current+(target-current)*(1-Math.exp(-response*dt)),15,180);
+}
+export function tireTemperatureGripFactor(temperature,compound='street'){
+ const spec=tireCompoundSpec(compound),temp=Number.isFinite(temperature)?temperature:TIRE_AMBIENT_TEMPERATURE;
+ const cold=clamp((temp-(spec.optimumTemp-48))/30,0,1);
+ const hot=clamp(1-(temp-(spec.optimumTemp+8))/58,0,1);
+ return clamp(.78+.26*Math.min(cold,hot),.78,1.04);
+}
 const ABRASION=Object.freeze({rubber:.8,asphalt:1,paper:.62,wood:.78,metal:.82,varnished:.72,notebook:.64,eraser:.9,sandpaper:1.9,blueprint:.7,file:.88,oak:.78,cloth:.66,honey:.42,floorboard:.8,cardboard:.74,plastic:.76,trainwood:.84});
 export function stepTireWear(condition,dt,{wheelSlipRatio=0,slipAngle=0,drifting=false,handbrake=false,surface='asphalt',load=.25,compound='street'}={}){
  const current=clamp(Number.isFinite(condition)?condition:1,0,1);

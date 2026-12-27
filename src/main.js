@@ -22,7 +22,7 @@ import { createOpenWorldTerrainPlan, openWorldSurfaceAt } from './openWorldTerra
 import { sampleTerrainHeight } from './terrainContact.js?v=terrain-contact-1';
 import { CockpitPOVCamera, DynamicChaseCamera, AdaptiveCinematicDirector, AdaptiveActionDirector, CAMERA_IDS, CAMERA_LABELS, CAMERA_DESCRIPTIONS, blendCameraPoses } from './viewCameras.js?v=camera-perspectives-2';
 import { loadPlayerPreferences, savePlayerPreferences } from './playerPreferences.js?v=player-prefs-1';
-import { loadGarageSave, saveGarageSave } from './garagePersistence.js?v=tire-compounds-persist-1';
+import { loadGarageSave, saveGarageSave } from './garagePersistence.js?v=tire-thermal-1';
 import { createOpenWorldStuntPlan } from './openWorldStunts.js?v=open-world-stunts-1';
 import { createTrackSurfaceDetails } from './trackSurfaceSystem.js?v=surface-wear-1';
 import { buildTrackRibbon } from './trackRibbon.js?v=continuous-road-ribbon-1';
@@ -275,8 +275,9 @@ const garageVehicleIds=Object.keys(VEHICLES);
 const garageSave=loadGarageSave(undefined,garageVehicleIds,Object.fromEntries(garageVehicleIds.map(id=>[id,modSystem.defaultBuild(id)])));
 const savedVehicleBuilds=Object.fromEntries(garageVehicleIds.map(id=>[id,{...garageSave[id].build}]));
 const savedTireConditions=Object.fromEntries(garageVehicleIds.map(id=>[id,[...garageSave[id].tireCondition]]));
-activeBuild={...savedVehicleBuilds[selectedVehicleId]};modResult=modSystem.validateAndOptimise(activeBuild,true);activeBuild={...modResult.state};engine.config={...engine.config,...modSystem.getEngineConfig(modResult)};engine.tireCondition=[...savedTireConditions[selectedVehicleId]];
-function saveGarageProgress(){savedVehicleBuilds[selectedVehicleId]={...activeBuild};savedTireConditions[selectedVehicleId]=engine.tireCondition.map(v=>Math.max(0,Math.min(1,Number.isFinite(v)?v:1)));const vehicles=Object.fromEntries(garageVehicleIds.map(id=>[id,{build:savedVehicleBuilds[id],tireCondition:savedTireConditions[id]}]));return saveGarageSave(vehicles,undefined,garageVehicleIds,Object.fromEntries(garageVehicleIds.map(id=>[id,modSystem.defaultBuild(id)])));}
+const savedTireTemperatures=Object.fromEntries(garageVehicleIds.map(id=>[id,[...garageSave[id].tireTemperature]]));
+activeBuild={...savedVehicleBuilds[selectedVehicleId]};modResult=modSystem.validateAndOptimise(activeBuild,true);activeBuild={...modResult.state};engine.config={...engine.config,...modSystem.getEngineConfig(modResult)};engine.tireCondition=[...savedTireConditions[selectedVehicleId]];engine.tireTemperature=[...garageSave[selectedVehicleId].tireTemperature];
+function saveGarageProgress(){savedVehicleBuilds[selectedVehicleId]={...activeBuild};savedTireConditions[selectedVehicleId]=engine.tireCondition.map(v=>Math.max(0,Math.min(1,Number.isFinite(v)?v:1)));savedTireTemperatures[selectedVehicleId]=engine.tireTemperature.map(v=>Math.max(15,Math.min(180,Number.isFinite(v)?v:22)));const vehicles=Object.fromEntries(garageVehicleIds.map(id=>[id,{build:savedVehicleBuilds[id],tireCondition:savedTireConditions[id],tireTemperature:savedTireTemperatures[id]}]));return saveGarageSave(vehicles,undefined,garageVehicleIds,Object.fromEntries(garageVehicleIds.map(id=>[id,modSystem.defaultBuild(id)])));}
 addEventListener('pagehide',saveGarageProgress);
 function metalMesh(parent,geometry,material,x,y,z,rx=0,ry=0,rz=0){
   const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.rotation.set(rx,ry,rz);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
@@ -1376,12 +1377,12 @@ function replaceLiveVehicle(){
 }
 function selectVehicle(id){
   if(!VEHICLES[id]||id===selectedVehicleId)return;
-  savedVehicleBuilds[selectedVehicleId]={...activeBuild};savedTireConditions[selectedVehicleId]=[...engine.tireCondition];saveGarageProgress();
+  savedVehicleBuilds[selectedVehicleId]={...activeBuild};savedTireConditions[selectedVehicleId]=[...engine.tireCondition];savedTireTemperatures[selectedVehicleId]=[...engine.tireTemperature];saveGarageProgress();
   selectedVehicleId=id;persistPreferences({vehicle:id});modSystem.setCar(id);
   trackGameEvent('vehicle_selected',{vehicle_id:id});
   activeBuild={...savedVehicleBuilds[id]};
   modResult=modSystem.validateAndOptimise(activeBuild,true);activeBuild={...modResult.state};savedVehicleBuilds[id]={...activeBuild};
-  engine.tireCondition=[...savedTireConditions[id]];
+  engine.tireCondition=[...savedTireConditions[id]];engine.tireTemperature=[...savedTireTemperatures[id]];
   syncVehiclePhysics();
   document.querySelectorAll('[data-vehicle]').forEach(button=>{
     const selected=button.dataset.vehicle===id;button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));
@@ -1459,6 +1460,8 @@ function syncGarageStats(){
   $('garageGrip').textContent=stats.grip.toFixed(2);
   const averageCondition=engine.tireCondition.reduce((sum,v)=>sum+v,0)/4;const tyreLife=$('garageTyreLife');if(tyreLife)tyreLife.textContent=Math.round(averageCondition*100)+'%';
   const tyreWheels=$('garageTyreWheels');if(tyreWheels)tyreWheels.textContent='RL '+Math.round(engine.tireCondition[0]*100)+'% · FL '+Math.round(engine.tireCondition[1]*100)+'% · RR '+Math.round(engine.tireCondition[2]*100)+'% · FR '+Math.round(engine.tireCondition[3]*100)+'%';
+  const tyreTemp=$('garageTyreTemp');if(tyreTemp)tyreTemp.textContent=Math.round(engine.tireTemperature.reduce((sum,v)=>sum+v,0)/4)+'°C AVG';
+  const tyreTemps=$('garageTyreTemps');if(tyreTemps)tyreTemps.textContent='RL '+Math.round(engine.tireTemperature[0])+'° · FL '+Math.round(engine.tireTemperature[1])+'° · RR '+Math.round(engine.tireTemperature[2])+'° · FR '+Math.round(engine.tireTemperature[3])+'°';
   const compound=$('garageTyreCompound');if(compound)compound.textContent=({street:'STREET',semiSlick:'SEMI-SLICK',slick:'SLICK',drift:'DRIFT'})[activeBuild.tires]||'STREET';
   $('garageValidationTitle').textContent=modResult.warnings.length?'FITMENT NEEDS ATTENTION':'BUILD CHECK PASSED';
   $('garageViewLabel').textContent='VIEW: '+garageView.toUpperCase().replace('HERO','FRONT 3/4 HERO');
@@ -1699,7 +1702,7 @@ function bind(){
     $('mod-'+key)?.addEventListener('input',event=>{activeBuild[key]=Number(event.target.value);applyModificationBuild();});
   }
   for(const category of ['engine','frontAero','rearWing','exhaust','tires','wheels','suspension','brakes','finish','rollCage']){
-    $('mod-'+category)?.addEventListener('change',event=>{const previous=activeBuild[category];activeBuild[category]=event.target.value;applyModificationBuild();if(category==='tires'&&previous!==event.target.value){engine.serviceTires();savedTireConditions[selectedVehicleId]=[...engine.tireCondition];saveGarageProgress();}trackGameEvent('garage_modification_changed',{vehicle_id:selectedVehicleId,modification_category:category,modification_id:event.target.value});});
+    $('mod-'+category)?.addEventListener('change',event=>{const previous=activeBuild[category];activeBuild[category]=event.target.value;applyModificationBuild();if(category==='tires'&&previous!==event.target.value){engine.serviceTires();savedTireConditions[selectedVehicleId]=[...engine.tireCondition];savedTireTemperatures[selectedVehicleId]=[...engine.tireTemperature];saveGarageProgress();}trackGameEvent('garage_modification_changed',{vehicle_id:selectedVehicleId,modification_category:category,modification_id:event.target.value});});
   }
   document.querySelectorAll('[data-map]').forEach(button=>button.addEventListener('click',()=>selectMap(button.dataset.map)));
   document.querySelectorAll('[data-race-camera]').forEach(button=>button.addEventListener('click',()=>setRaceCameraMode(button.dataset.raceCamera)));
@@ -1980,7 +1983,7 @@ function frame(){
     },{...(activeGameMode==='openWorld'?OPEN_WORLD_PHYSICS_BOUNDS:WORLD_PHYSICS_BOUNDS),colliders:activeGameMode==='openWorld'?{segments:[],circles:[]}:TRACK_COLLIDERS});
 
     runtimePhysicsStepCount++;lastPhysicsStepAt=performance.now();
-    latestSim=sim;savedTireConditions[selectedVehicleId]=[...engine.tireCondition];garageSaveRefresh+=dt;if(garageSaveRefresh>=2){saveGarageProgress();garageSaveRefresh%=2;}
+    latestSim=sim;savedTireConditions[selectedVehicleId]=[...engine.tireCondition];savedTireTemperatures[selectedVehicleId]=[...engine.tireTemperature];garageSaveRefresh+=dt;if(garageSaveRefresh>=2){saveGarageProgress();garageSaveRefresh%=2;}
     // The engine model is the single source of truth for every vehicle variable.
     const boostJustDepleted=state.boostActive&&sim.boostCharge<=0;
     state.speed=sim.speed;state.charge=sim.boostCharge;state.boostActive=sim.boostActive;
