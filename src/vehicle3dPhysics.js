@@ -8,7 +8,7 @@ export function stepVehicleVerticalPhysics(state,dt,{ramps=[],speed=0,yaw=0,grav
   const dx=state.x-ramp.x,dz=state.z-ramp.z;
   const forward=dx*Math.sin(ramp.yaw)+dz*Math.cos(ramp.yaw);
   const lateral=dx*Math.cos(ramp.yaw)-dz*Math.sin(ramp.yaw);
-  const heading=Math.abs(Math.atan2(Math.sin(yaw-ramp.yaw),Math.cos(yaw-ramp.yaw)));
+  const heading=Math.abs(Math.atan2(Math.sin(yaw-ramp.yaw),Math.cos(yaw-ramp.yaw)));\n  // `speed` is often an unsigned chassis-speed magnitude. Use velocity projected\n  // onto the ramp's forward axis whenever the engine exposes world velocity.\n  const approachSpeed=Number.isFinite(state.vx)&&Number.isFinite(state.vz)\n   ?state.vx*Math.sin(ramp.yaw)+state.vz*Math.cos(ramp.yaw)\n   :speed;
   const along=forward+ramp.length*.5;
   const progress=along/ramp.length;
   if(Math.abs(lateral)>ramp.width*.5-.35||progress<0||progress>1||heading>.68)continue;
@@ -18,7 +18,7 @@ export function stepVehicleVerticalPhysics(state,dt,{ramps=[],speed=0,yaw=0,grav
   }
  }
  let launched=false,landed=false,landingImpact=0;
- if(state.grounded!==false&&rampContact&&rampContact.progress>=.76&&speed>=(rampContact.ramp.minSpeed||3)&&!state.rampCooldown){
+ if(state.grounded!==false&&rampContact&&rampContact.progress>=.76&&rampContact.approachSpeed>=(rampContact.ramp.minSpeed||3)&&!state.rampCooldown){
   const slope=Math.atan2(rampContact.ramp.height,rampContact.ramp.length);
   state.verticalVelocity=Math.max(3.1,speed*Math.sin(slope)+2.25);
   state.height=Math.max(state.height||0,rampContact.surface);

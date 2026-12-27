@@ -59,3 +59,13 @@ test('a slow approach cannot launch or award stunt points',()=>{
  assert.equal(engine.snapshot().rampLaunches,0);
  assert.equal(engine.snapshot().stuntScore.totalScore,0);
 });
+
+test('engine reverse input cannot launch from a forward-facing ramp',()=>{
+ const engine=new MacroDriftEngine();
+ engine.reset({x:0,z:2.2,yaw:0});
+ engine.vz=-4;engine.speed=4;
+ const ramp={x:0,z:0,yaw:0,width:8,length:6,height:1.05,minSpeed:4.2};
+ const result=engine.step(1/120,{ramps:[ramp],reverse:true,throttle:0});
+ assert.equal(result.rampLaunches,0);
+ assert.equal(result.grounded,true);
+});

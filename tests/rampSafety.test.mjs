@@ -34,3 +34,11 @@ test('ramp cooldown prevents immediate relaunch after a landing reset',()=>{
  assert.equal(result.launched,false);
  assert.ok(state.rampCooldown>0);
 });
+
+test('reverse world velocity cannot trigger a forward-facing ramp even when speed magnitude is high',()=>{
+ const state=car({z:2.2,vx:0,vz:-8});
+ const result=stepVehicleVerticalPhysics(state,1/120,{ramps:[ramp],speed:8,yaw:0});
+ assert.equal(result.rampContact,false);
+ assert.equal(result.launched,false);
+ assert.equal(state.grounded,true);
+});
