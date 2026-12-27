@@ -1,5 +1,5 @@
 const KEY='macro-drift.player-preferences.v1';
-const DEFAULTS=Object.freeze({map:'desk',vehicle:'timeAttack',camera:'action',sound:true,gameMode:'openWorld',steeringMode:'touch',steeringSensitivity:.78});
+const DEFAULTS=Object.freeze({map:'desk',vehicle:'timeAttack',camera:'action',gameMode:'openWorld',steeringMode:'touch',steeringSensitivity:.78});
 const MAP_IDS=new Set(['desk','pencil','domino','watch','painter','vinyl','carpenter','scholar','mechanic','breakfast','attic']);
 const VEHICLE_IDS=new Set(['timeAttack','outlaw','kei','jdm']);
 const CAMERA_IDS=new Set(['action','close','steady','fixed']);
@@ -8,7 +8,6 @@ function sanitize(value={}){
     map:MAP_IDS.has(value.map)?value.map:DEFAULTS.map,
     vehicle:VEHICLE_IDS.has(value.vehicle)?value.vehicle:DEFAULTS.vehicle,
     camera:CAMERA_IDS.has(value.camera)?value.camera:DEFAULTS.camera,
-    sound:typeof value.sound==='boolean'?value.sound:DEFAULTS.sound,
     gameMode:value.gameMode==='race'?'race':'openWorld',
     steeringMode:value.steeringMode==='tilt'?'tilt':'touch',
     steeringSensitivity:Number.isFinite(Number(value.steeringSensitivity))?Math.max(.35,Math.min(1,Number(value.steeringSensitivity))):DEFAULTS.steeringSensitivity

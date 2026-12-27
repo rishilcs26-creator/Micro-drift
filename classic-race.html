@@ -13,7 +13,7 @@
 <canvas id="world"></canvas>
 <div class="shade"></div>
 <div class="rotate-prompt"><div class="rotate-icon">↻</div><strong>ROTATE YOUR DEVICE</strong><span>MACRO DRIFT PLAYS IN LANDSCAPE</span></div>
-<header class="topbar"><div class="wordmark"><b>M</b> MACRO<span>/</span>DRIFT</div><div class="location">MINIATURE DESK RALLY</div><button id="soundBtn" class="icon-btn">♫</button></header>
+<header class="topbar"><div class="wordmark"><b>M</b> MACRO<span>/</span>DRIFT</div><div class="location">MINIATURE DESK RALLY</div></header>
 <section id="menu" class="menu"><div id="welcomePanel"><p class="eyebrow">A SMALL CAR. AN ENTIRE WORLD.</p><h1>DESK<br><em>RALLY.</em></h1><p>Eleven giant tabletop worlds. One miniature machine. Big adventures.</p><button id="startBtn" class="primary">START ENGINE <span>↗</span></button></div><div id="mapSelectionPanel" class="menu-workspace hidden">
   <div class="menu-workspace-head"><div><p class="eyebrow">PRE-RACE CONTROL ROOM</p><h2>BUILD YOUR RUN</h2></div><span class="menu-status">11 WORLDS · 4 BUILDS</span><button type="button" id="menuResumeBtn" class="menu-resume hidden">RESUME RACE ↗</button></div>
   <nav class="menu-tabs" aria-label="Pre-race sections">
@@ -53,7 +53,7 @@
 <button type="button" data-race-camera="fixed" aria-pressed="false">FIXED</button>
 </div></div>
     <div class="settings-grid">
-      <div class="setting-row"><div><b>GAME AUDIO</b><small>Engine, effects and feedback sounds.</small></div><button type="button" id="settingsSoundBtn" class="setting-toggle" aria-pressed="true">ON ♫</button></div>
+      
       <div class="setting-row"><div><b>STEERING INPUT</b><small>Steer with the left 2D joystick only.</small></div><button type="button" id="settingsSteeringBtn" class="setting-toggle" disabled>JOYSTICK ONLY</button></div>
       <div class="setting-row sensitivity-setting"><div><b>STEERING SENSITIVITY</b><small>Lower values soften steering response.</small><output id="steeringSensitivityValue">58%</output></div><input id="steeringSensitivity" type="range" min="0.35" max="1" step="0.05" value="0.58" aria-label="Steering sensitivity"></div><div class="setting-row"><div><b>DRIVING ASSIST</b><small>Manual throttle, brake and drift. No auto-drive.</small></div><span class="setting-value">PLAYER CONTROL</span></div>
       <div class="setting-row"><div><b>DISPLAY</b><small>Landscape cockpit layout with adaptive controls.</small></div><span class="setting-value">AUTO FIT</span></div>
@@ -66,7 +66,7 @@
     <div class="garage-brand"><span class="garage-mark">A</span><b>APEX GARAGE</b><i>//</i><span>3D TUNING STUDIO</span></div>
     <div class="garage-view-label" id="garageViewLabel">VIEW: FRONT 3/4 HERO</div>
     <div class="garage-telemetry"><span>RPM <b id="garageRpm">1,050</b></span><span>HP <b id="garageHp">742</b></span><span>BOOST <b id="garageBoost">0.0 PSI</b></span></div>
-    <div class="garage-top-actions"><button type="button" id="garageAudioBtn">♫ AUDIO: ON</button><button type="button" id="garagePhotoBtn">▣ PHOTO MODE</button><button type="button" id="garageOptionsBtn">⚙ OPTIONS</button></div>
+    <div class="garage-top-actions"><button type="button" id="garagePhotoBtn">▣ PHOTO MODE</button><button type="button" id="garageOptionsBtn">⚙ OPTIONS</button></div>
   </header>
   <aside class="garage-tuning" id="garageTuningPanel">
     <div class="garage-panel-head"><b>COLLAPSIBLE TUNING</b><button type="button" id="garageCollapseBtn" aria-label="Collapse tuning panel">×</button></div>
@@ -121,5 +121,5 @@
 <section id="finishPanel" class="pause-panel hidden"><p class="eyebrow">DESK CIRCUIT · STAGE 01</p><h2 id="finishTitle">STAGE COMPLETE</h2><p id="finishTime">TIME  00:00.00</p><button id="stageAgainBtn" class="primary">RACE AGAIN <span>↗</span></button></section>
 <div id="error" class="error hidden"></div>
 </main>
-<script type="module" src="./src/main.js?v=sim-scope-fix-43e168f"></script>
+<script type="module" src="./src/main.js?v=audio-removed-1"></script>
 </body></html>

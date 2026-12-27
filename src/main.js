@@ -2,7 +2,6 @@ import { StuntScoringController } from './stuntScoring.js?v=stunt-score-1';
 import * as THREE from 'three';
 
 import { MacroDriftEngine } from './engine.js?v=shift-torque-cut-1';
-import { DrivingAudioEngine } from './drivingAudio.js?v=audio-start-drift-depth-1';
 import { createRivalPilot } from './rivalAI.js?v=rival-2';
 import { createSimBot } from './simBot.js?v=simbot-24';
 import { composeGestureControls, readDriveStick } from './inputControls.js?v=joystick-direct-engine-6';
@@ -40,7 +39,7 @@ const WORLD_PHYSICS_BOUNDS=Object.freeze({minX:-560,maxX:560,minZ:-560,maxZ:560}
 const OPEN_WORLD_PHYSICS_BOUNDS=Object.freeze({minX:-5000,maxX:5000,minZ:-5000,maxZ:5000});
 const capturePointer=(element,pointerId)=>{try{if(element?.isConnected&&element.setPointerCapture)element.setPointerCapture(pointerId);return true;}catch{return false;}};
 const canvas = $('world');
-const state = { started:false, steer:0, throttle:0, drift:false, handbrake:false, boostRequested:false, boostActive:false, brake:false, reverse:false, neutral:false, autoSequential:true, manualGear:1, launchControl:false, clutchKick:false, speed:0, yaw:0, rpm:1050, gear:1, charge:0, collisionCount:0, impactSpeed:0, sound:playerPreferences.sound, lap:1, checkpoint:0, raceTime:0, finished:false, driveStickInput:{active:false,source:'—',x:0,y:0,throttle:0,reverse:false,steer:0} };
+const state = { started:false, steer:0, throttle:0, drift:false, handbrake:false, boostRequested:false, boostActive:false, brake:false, reverse:false, neutral:false, autoSequential:true, manualGear:1, launchControl:false, clutchKick:false, speed:0, yaw:0, rpm:1050, gear:1, charge:0, collisionCount:0, impactSpeed:0, lap:1, checkpoint:0, raceTime:0, finished:false, driveStickInput:{active:false,source:'—',x:0,y:0,throttle:0,reverse:false,steer:0} };
 let sessionReason='menu',sessionChangedAt=performance.now();
 function setDrivingSession(active,reason){state.started=Boolean(active);sessionReason=reason;sessionChangedAt=performance.now();}
 let runtimeFrameCount=0,runtimePhysicsStepCount=0,lastInputEvent='NONE',lastInputAt=0,lastFrameAt=0,lastPhysicsStepAt=0,lastRuntimeError=null,lastRuntimeErrorStack='';
@@ -1283,8 +1282,6 @@ function updateRace(){
   if(activeGameMode!=='race'||state.finished)return;
   const result=advanceRaceProgress({gates:routeCheckpoints.map(g=>({x:g.x,z:g.z})),progress:routeProgressIndex,position:{x:car.position.x,z:car.position.z},start:{x:START_POS.x,z:START_POS.z},finishArmed:raceFinishArmed,previousPosition:racePreviousPosition,lap:state.lap,maxLaps:3,radius:2.2});
   racePreviousPosition={x:car.position.x,z:car.position.z};routeProgressIndex=result.progress;raceFinishArmed=result.finishArmed;state.checkpoint=result.checkpoint;state.lap=result.lap;
-  if(result.gateAdvanced)beep(620);
-  if(result.lapAdvanced)beep(760);
   if(result.finished){
     state.lap=3;state.checkpoint=3;state.finished=true;setDrivingSession(false,'finished');
     $('finishTitle').textContent='STAGE COMPLETE';$('finishTime').textContent='TIME  '+formatTime(state.raceTime);$('finishPanel').classList.remove('hidden');
@@ -1447,7 +1444,6 @@ function syncGarageStats(){
 }
 function syncGarageDisplay(){
   if(!garageDisplayRig)return;
-  updateEngineAudio(engine.snapshot());
   const studioOpen=!$('garageStudio').classList.contains('hidden');
   const garageTabOpen=!$('menu').classList.contains('hidden')&&$('menu').querySelector('[data-menu-view="garage"]')?.classList.contains('active');
   garageDisplayRig.visible=studioOpen||garageTabOpen;
@@ -1481,13 +1477,10 @@ function startGame(){
   // Enter the race synchronously on the tap. Sensor permission is optional
   // and must never hold the player on the START ENGINE screen.
   frameClearHeldControls?.();motionReady=false;tiltZero=null;setDrivingSession(true,'launch');
-  drivingAudio.armEngineStart();
-  startEngineAudio(true);
   $('menu').classList.add('hidden');$('garageStudio').classList.add('hidden');$('hud').classList.remove('hidden');syncGarageDisplay();
   resetCar();clock.getDelta();
   raceCountdown=activeGameMode==='race'?3:0;raceGoTimer=0;
   const countdown=$('raceCountdown');countdown?.classList.add('hidden');if(activeGameMode==='race'&&countdown){countdown.textContent='3';countdown.classList.remove('hidden');countdown.setAttribute('aria-label','Race starts in three seconds');}else if(countdown){countdown.textContent='';}
-  if(audioContext?.state==='suspended')audioContext.resume().catch(()=>{});
   $('steeringWheel').classList.remove('hidden');
   $('motionStatus').textContent=steeringMode==='tilt'?'TILT UNAVAILABLE · TOUCH WHEEL ENABLED':'TOUCH WHEEL ACTIVE';
   if(steeringMode==='tilt'&&typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){
@@ -1506,30 +1499,8 @@ function togglePause(){setDrivingSession(false,'paused');frameClearHeldControls(
   $('pausePanel').classList.remove('hidden');
 }
 function resume(){setDrivingSession(true,'resume');$('pausePanel').classList.add('hidden');}
-let audioContext;
-const drivingAudio=new DrivingAudioEngine();
 let driftSmoke=null,smokeClock=0;
 const smokePoolSize=48;
-function startEngineAudio(playIgnition=false){
-  drivingAudio.enabled=state.sound;
-  if(!state.sound)return;
-  drivingAudio.init();
-  if(playIgnition)drivingAudio.startEngine();
-  // Resume the actual vehicle-audio context directly inside the player's tap.
-  // The separate one-shot UI/audio context is not the engine's context.
-  if(drivingAudio.ctx?.state==='suspended')drivingAudio.ctx.resume().catch(()=>{});
-}
-function setSoundEnabled(enabled){
-  state.sound=Boolean(enabled);
-  persistPreferences({sound:state.sound});
-  drivingAudio.enabled=state.sound;
-  if(state.sound)startEngineAudio(false);
-}
-function updateEngineAudio(sim){
-  drivingAudio.enabled=state.sound;
-  if(state.started&&state.sound&&!drivingAudio.ctx)startEngineAudio(false);
-  drivingAudio.update(sim||engine.snapshot(),state.started);
-}
 function createDriftSparks(){
   if(!scene)return;
   const material=new THREE.MeshBasicMaterial({color:0xff8a32,transparent:true,opacity:.92,depthWrite:false,blending:THREE.AdditiveBlending});
@@ -1611,18 +1582,6 @@ function updateDriftSmoke(dt,sim){
   updateDriftSparks(dt,sim,active,slip,speed);
 }
 let exhaustShiftPulse=0,lastExhaustGear=state.gear,exhaustFxClock=0;
-function playGearShiftPop(){
-  if(!state.sound)return;
-  try{
-    audioContext??=new(window.AudioContext||window.webkitAudioContext)();
-    if(audioContext.state==='suspended')audioContext.resume().catch(()=>{});
-    const now=audioContext.currentTime,osc=audioContext.createOscillator(),gain=audioContext.createGain();
-    osc.type='square';osc.frequency.setValueAtTime(210,now);osc.frequency.exponentialRampToValueAtTime(520,now+.025);
-    osc.frequency.exponentialRampToValueAtTime(125,now+.105);
-    gain.gain.setValueAtTime(.018,now);gain.gain.exponentialRampToValueAtTime(.001,now+.12);
-    osc.connect(gain);gain.connect(audioContext.destination);osc.start(now);osc.stop(now+.13);
-  }catch{}
-}
 function updateExhaustEffects(dt,sim){
   if(state.gear!==lastExhaustGear&&state.started&&Math.abs(sim?.speed||0)>1){
     exhaustShiftPulse=.16;lastExhaustGear=state.gear;
@@ -1650,8 +1609,6 @@ function showToast(message){
   el.textContent=String(message||'');el.style.opacity='1';
   clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>{el.style.opacity='0';},1400);
 }
-function playImpact(intensity){if(!state.sound)return;drivingAudio.playImpact(intensity);}
-function beep(freq=420){if(!state.sound)return;try{audioContext??=new(window.AudioContext||window.webkitAudioContext)();const o=audioContext.createOscillator(),g=audioContext.createGain();o.frequency.value=freq;g.gain.setValueAtTime(.035,audioContext.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime+.09);o.connect(g);g.connect(audioContext.destination);o.start();o.stop(audioContext.currentTime+.1);}catch{}}
 function bind(){
   $('startBtn').addEventListener('click',showMapSelection);
   $('openGarageStudio').addEventListener('click',openGarageStudio);
@@ -1662,14 +1619,12 @@ function bind(){
   $('garageExpandBtn').addEventListener('click',()=>{$('garageTuningPanel').classList.remove('collapsed');$('garageExpandBtn').classList.add('hidden');});
   document.querySelectorAll('[data-tune-tab]').forEach(button=>button.addEventListener('click',()=>setGarageTuneTab(button.dataset.tuneTab)));
   document.querySelectorAll('[data-garage-view]').forEach(button=>button.addEventListener('click',()=>{garageView=button.dataset.garageView;syncGarageStats();document.querySelectorAll('[data-garage-view]').forEach(item=>item.classList.toggle('active',item===button));}));
-  $('garageAudioBtn').addEventListener('click',()=>{setSoundEnabled(!state.sound);$('soundBtn').textContent=state.sound?'♫':'×';$('garageAudioBtn').textContent=state.sound?'♫ AUDIO: ON':'♫ AUDIO: OFF';});
   $('garagePhotoBtn').addEventListener('click',()=>{$('garageStudio').classList.toggle('photo-mode');$('garagePhotoBtn').classList.toggle('active');});
   $('garageOptionsBtn').addEventListener('click',()=>{closeGarageStudio();showMenuTab('settings');});
 
   document.querySelectorAll('[data-menu-tab]').forEach(button=>button.addEventListener('click',()=>showMenuTab(button.dataset.menuTab)));
   document.querySelectorAll('[data-open-tab]').forEach(button=>button.addEventListener('click',()=>showMenuTab(button.dataset.openTab)));
   $('startRaceBtn').addEventListener('click',launchSelectedGame);
-  $('settingsSoundBtn').addEventListener('click',()=>{setSoundEnabled(!state.sound);$('soundBtn').textContent=state.sound?'♫':'×';syncSettingsControls();});
   document.querySelectorAll('[data-hud-option]').forEach(input=>input.addEventListener('change',()=>setHudOption(input.dataset.hudOption,input.checked)));
   $('hudResetBtn').addEventListener('click',()=>{hudOptions={...HUD_OPTION_DEFAULTS};try{localStorage.removeItem('macro-drift.hud-options.v1');}catch{}applyHudOptions();});
   $('runDriveDiagnosticsBtn')?.addEventListener('click',()=>{
@@ -1709,7 +1664,6 @@ function bind(){
   $('exportRuntimeDiagnosticsBtn')?.addEventListener('click',()=>{try{const report=renderRuntimeReport();const blob=new Blob([JSON.stringify(report,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='macro-drift-runtime-repair-packet.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(error){$('runtimeDiagnosticsReport').textContent='EXPORT ERROR · '+(error?.message||String(error));}});
   applyHudOptions();
   setGameMode(activeGameMode);
-  $('settingsSteeringBtn').addEventListener('click',()=>{$('steeringModeBtn').click();syncSettingsControls();});
   const sensitivity=$('steeringSensitivity'),sensitivityValue=$('steeringSensitivityValue');
   const syncSensitivity=()=>{if(sensitivity)sensitivity.value=String(steeringSensitivity);if(sensitivityValue)sensitivityValue.textContent=Math.round(steeringSensitivity*100)+'%';};
   sensitivity?.addEventListener('input',()=>{steeringSensitivity=THREE.MathUtils.clamp(Number(sensitivity.value)||.78,.35,1);persistPreferences({steeringSensitivity});syncSensitivity();});syncSensitivity();
@@ -1734,7 +1688,6 @@ function bind(){
 
   $('restartBtn').addEventListener('click',()=>{clearHeldControls();resetRaceProgress();$('finishPanel').classList.add('hidden');resetCar();resume();window.dispatchEvent(new CustomEvent('macrodrift:restart'));});
   $('stageAgainBtn').addEventListener('click',()=>{clearHeldControls();resetRaceProgress();$('finishPanel').classList.add('hidden');resetCar();setDrivingSession(true,'restart');window.dispatchEvent(new CustomEvent('macrodrift:restart'));});
-  $('soundBtn').addEventListener('click',()=>{setSoundEnabled(!state.sound);$('soundBtn').textContent=state.sound?'♫':'×';syncSettingsControls();});
   $('recoverBtn').addEventListener('click',()=>{clearHeldControls();recoverCar();$('recoverBtn').textContent='RECOVERED';setTimeout(()=>{$('recoverBtn').textContent='RECOVER';},1100);});
   const keys=new Set();
   const touchHeld={throttle:0,brake:false,handbrake:false,boostRequested:false,reverse:false};
@@ -1891,13 +1844,10 @@ function bind(){
     $('steeringModeBtn').textContent=steeringMode==='tilt'?'TOUCH WHEEL':'TILT STEER';
     $('motionStatus').textContent=steeringMode==='tilt'?'WAITING FOR GYROSCOPE · TOUCH WHEEL AVAILABLE':'TOUCH WHEEL ACTIVE';
   });
-  function syncSettingsControls(){$('settingsSoundBtn').textContent=state.sound?'ON ♫':'OFF ×';$('settingsSoundBtn').setAttribute('aria-pressed',String(state.sound));$('settingsSteeringBtn').textContent=steeringMode==='tilt'?'TILT':'TOUCH WHEEL';}
-  syncSettingsControls();
   setRaceCameraMode(raceCameraMode);
   document.querySelectorAll('[data-map]').forEach(button=>{const active=button.dataset.map===activeMapId;button.classList.toggle('selected',active);button.setAttribute('aria-pressed',String(active));});
   document.querySelectorAll('[data-vehicle]').forEach(button=>{const active=button.dataset.vehicle===selectedVehicleId;button.classList.toggle('selected',active);button.setAttribute('aria-pressed',String(active));});
   document.querySelectorAll('[data-live-car]').forEach(button=>{const active=button.dataset.liveCar===selectedVehicleId;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});
-  $('soundBtn').textContent=state.sound?'♫':'×';$('garageAudioBtn').textContent=state.sound?'♫ AUDIO: ON':'♫ AUDIO: OFF';
   document.addEventListener('visibilitychange',()=>{if(document.hidden)clearHeldControls();});
   addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));});
 }
@@ -1968,13 +1918,7 @@ function frame(){
       // A drive-by is a real close pass by the rival, not a player-speed trigger.
       const passDx=rivalState.x-playerAudioState.x,passDz=rivalState.z-playerAudioState.z;
       const passForward=passDx*Math.sin(playerAudioState.yaw)+passDz*Math.cos(playerAudioState.yaw);
-      const passLateral=passDx*(-Math.cos(playerAudioState.yaw))+passDz*Math.sin(playerAudioState.yaw);
-      const previousPassForward=rival.audioPrevForward;
-      const relativePassSpeed=Math.hypot(rival.engine.vx-engine.vx,rival.engine.vz-engine.vz);
-      if(state.started&&activeGameMode==='race'&&Number.isFinite(previousPassForward)&&previousPassForward*passForward<0&&Math.min(Math.abs(previousPassForward),Math.abs(passForward))<4&&Math.abs(passLateral)<3.2&&relativePassSpeed>7){
-        drivingAudio.playDriveBy(relativePassSpeed);
       }
-      rival.audioPrevForward=passForward;
       rival.car.position.set(rivalState.x,.08,rivalState.z);
       rival.car.rotation.set(rivalState.bodyPitch,rivalState.yaw,rivalState.bodyRoll);
       for(const wheel of rival.car.userData.wheels){
@@ -2016,9 +1960,6 @@ function frame(){
 
     runtimePhysicsStepCount++;lastPhysicsStepAt=performance.now();
     latestSim=sim;
-    // Feed live physics telemetry to the Web Audio graph every active frame.
-    // startGame() unlocks the AudioContext from the player's tap; update() resumes it if iOS suspended it.
-    updateEngineAudio();
     // The engine model is the single source of truth for every vehicle variable.
     const boostJustDepleted=state.boostActive&&sim.boostCharge<=0;
     state.speed=sim.speed;state.charge=sim.boostCharge;state.boostActive=sim.boostActive;
@@ -2053,7 +1994,6 @@ function frame(){
     if(newImpacts>0&&sim.lastImpact>.65){
       impactShake=Math.max(impactShake,Math.min(.48,.045+sim.lastImpact*.035));
       impactFlash=Math.max(impactFlash,Math.min(.62,.08+sim.lastImpact*.055));
-      playImpact(sim.lastImpact);
       cameraControllers[raceCameraMode]?.triggerImpact(Math.min(.85,.12+sim.lastImpact*.06));
     }
     lastImpactCount=sim.collisionCount;
@@ -2062,7 +2002,6 @@ function frame(){
     $('hud').style.setProperty('--impact-flash',impactFlash.toFixed(3));
     const stuntHud=$('stuntScoreHud'),stuntAward=$('stuntScoreAward'),stuntLabel=$('stuntScoreLabel'),stuntTotal=$('stuntScoreTotal');
     if(stuntHud&&sim.stuntScore){stuntHud.classList.toggle('visible',sim.stuntScore.popupTimer>0);if(sim.stuntScore.popupTimer>0){stuntAward.textContent='+'+sim.stuntScore.lastAward.toLocaleString();stuntLabel.textContent=sim.stuntScore.lastLabel;}stuntTotal.textContent='STUNT SCORE · '+sim.stuntScore.totalScore.toLocaleString();}
-    if(sim.landingImpact>0){impactShake=Math.max(impactShake,.18+Math.min(.28,sim.landingImpact*.018));cameraControllers[raceCameraMode]?.triggerImpact(Math.min(.7,.22+sim.landingImpact*.025));playImpact(sim.landingImpact);}
     car.position.set(sim.x,.08+sim.height,sim.z);
     car.rotation.set(sim.bodyPitch,sim.yaw,sim.bodyRoll);
     const steerVisual=THREE.MathUtils.clamp(state.steer,-1,1);

@@ -62,3 +62,15 @@ test('selected-game launch resets the vehicle exactly once through startGame',()
   assert.ok(!/\bresetCar\(\)/.test(launch),'launch wrapper must not reset the vehicle before startGame resets it');
   assert.equal((start.match(/\bresetCar\(\)/g)||[]).length,1,'startGame must perform one vehicle reset');
 });
+
+
+test('custom audio system and all player-facing audio controls are removed without touching vehicle simulation',()=>{
+  assert.ok(!main.includes('DrivingAudioEngine'));
+  assert.ok(!main.includes('AudioContext'));
+  assert.ok(!main.includes('drivingAudio'));
+  assert.ok(!main.includes('playImpact('));
+  assert.ok(!main.includes('playDriveBy('));
+  assert.ok(!main.includes('function beep('));
+  assert.ok(main.includes('engine.step(dt,'));
+  assert.ok(main.includes('updateExhaustEffects(dt,sim)'));
+});
