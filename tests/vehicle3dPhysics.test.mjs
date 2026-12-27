@@ -47,3 +47,18 @@ test('invalid gravity cannot accelerate an airborne car upward',()=>{
  assert.ok(result.verticalVelocity<0);
  assert.ok(result.height<2);
 });
+
+
+test('reverse world velocity cannot launch a forward-facing stunt ramp',()=>{
+ const s={x:0,z:3.2,vx:0,vz:-8,height:0,verticalVelocity:0,grounded:true,rampCooldown:0};
+ const result=stepVehicleVerticalPhysics(s,1/60,{ramps:[ramp],speed:8,yaw:0});
+ assert.equal(result.rampContact,false);
+ assert.equal(result.launched,false);
+});
+
+test('lateral world velocity cannot substitute for forward ramp approach speed',()=>{
+ const s={x:0,z:3.2,vx:8,vz:0,height:0,verticalVelocity:0,grounded:true,rampCooldown:0};
+ const result=stepVehicleVerticalPhysics(s,1/60,{ramps:[ramp],speed:8,yaw:0});
+ assert.equal(result.rampContact,false);
+ assert.equal(result.launched,false);
+});
