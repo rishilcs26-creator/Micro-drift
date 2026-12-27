@@ -1,6 +1,7 @@
 import { StuntScoringController } from './stuntScoring.js?v=stunt-score-1';
 import { trackGameEvent } from './analytics.js?v=posthog-game-events-1';
 import * as THREE from 'three';
+import { disposeSceneResource } from './sceneResourceDisposal.js?v=gl-resource-cleanup-2';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { VEHICLE_MODEL_ASSETS, vehicleModelRotationY, vehicleModelScale, vehicleModelIsRenderable } from './vehicleModelConfig.js?v=glb-vehicle-models-1';
@@ -355,7 +356,7 @@ function loadVehicleModel(group, vehicleId) {
     const model = gltf.scene;
     try {
       if (group !== car || group.parent !== scene) {
-        model.traverse(disposeSceneResource);
+        model.traverse(object=>disposeSceneResource(object,unitBoxGeometry));
         return;
       }
       model.name = 'uploaded-vehicle-model';
@@ -402,7 +403,7 @@ function loadVehicleModel(group, vehicleId) {
       }
     } catch (error) {
       model.removeFromParent();
-      model.traverse(disposeSceneResource);
+      model.traverse(object=>disposeSceneResource(object,unitBoxGeometry));
       group.userData.uploadedModel = null;
       group.userData.uploadedModelReady = false;
       group.userData.uploadedModelMeshCount = 0;
@@ -756,25 +757,10 @@ function createGarageDisplayRig(){
   rig.position.copy(car.position);rig.visible=false;
   scene.add(rig);return {rig,turntable};
 }
-function disposeSceneResource(object){
-  if(object.geometry&&object.geometry!==unitBoxGeometry&&typeof object.geometry.dispose==='function')object.geometry.dispose();
-  if(object.skeleton?.boneTexture&&typeof object.skeleton.boneTexture.dispose==='function')object.skeleton.boneTexture.dispose();
-  if(object.material){
-    for(const material of Array.isArray(object.material)?object.material:[object.material]){
-      if(!material)continue;
-      // GLTF materials own GPU texture allocations too; releasing only the
-      // material leaves decoded image textures resident after stale/failed loads.
-      for(const value of Object.values(material)){
-        if(value?.isTexture&&typeof value.dispose==='function')value.dispose();
-      }
-      if(typeof material.dispose==='function')material.dispose();
-    }
-  }
-}
 function buildWorld() {
   // Rebuild only the selected environment. The WebGL renderer and its canvas
   // are retained; old scene resources are released before the new map is made.
-  if(scene)scene.traverse(disposeSceneResource);
+  if(scene)scene.traverse(object=>disposeSceneResource(object,unitBoxGeometry));
   boxBatches.clear();boxMaterialCache.clear();wheels.length=0;rivalDrivers.length=0;dynamicDominoes=[];windupKey=null;skidMarkMesh=null;skidMarkIndex=0;skidMarkClock=0;
   const map=MAPS[activeMapId],openWorldLayout=activeGameMode==='openWorld'?buildOpenWorldGeometry(map):null,trackData=openWorldLayout||buildTrackGeometry(map);
   openWorldTerrainPlan=openWorldLayout?createOpenWorldTerrainPlan({halfExtent:5000,tileSize:500,baseSurface:map.offroad,seed:Object.keys(MAPS).indexOf(map.id)+1}):null;
@@ -1454,7 +1440,7 @@ function replaceLiveVehicle(){
   const oldCar=car,position=oldCar.position.clone(),rotation=oldCar.rotation.clone();
   const nextCar=makeCar(selectedVehicleId);nextCar.position.copy(position);nextCar.rotation.copy(rotation);
   scene.remove(oldCar);
-  oldCar.traverse(disposeSceneResource);
+  oldCar.traverse(object=>disposeSceneResource(object,unitBoxGeometry));
   car=nextCar;scene.add(car);
 }
 function selectVehicle(id){
