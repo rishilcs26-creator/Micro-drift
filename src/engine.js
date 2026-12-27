@@ -57,9 +57,10 @@ export class MacroDriftEngine {
   torqueAt(rpm) {
     const c=this.config;
     const t=clamp((rpm-c.idleRpm)/(c.redlineRpm-c.idleRpm),0,1);
-    // Broad naturally aspirated torque curve: rise, plateau, then taper.
-    const rise=.62+.48*Math.min(1,t*2.4);
-    const taper=1-.28*Math.max(0,(t-.72)/.28);
+    // Broad mid-range torque band: build progressively from idle, reach
+    // peak output through the working rev range, then taper toward redline.
+    const rise=.58+.62*Math.min(1,t*1.8);
+    const taper=1-.30*Math.max(0,(t-.58)/.42);
     return c.peakTorque*rise*taper;
   }
 

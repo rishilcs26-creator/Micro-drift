@@ -769,3 +769,13 @@ test('driven tyres cap chassis force at surface grip when traction control is di
  assert.ok(paper.wheelSlipRatio>=0,'excess engine force remains represented as driven-wheel slip');
  assert.ok(Number.isFinite(p.speed)&&Number.isFinite(a.speed));
 });
+
+
+test('engine torque builds through the mid-range and tapers progressively toward redline',()=>{
+ const e=new MacroDriftEngine(),c=e.config;
+ const low=e.torqueAt(c.idleRpm),mid=e.torqueAt(c.idleRpm+(c.redlineRpm-c.idleRpm)*.58),high=e.torqueAt(c.redlineRpm);
+ assert.ok(mid>low,'mid-range torque must exceed idle torque');
+ assert.ok(mid>high,'torque must taper after the mid-range peak');
+ assert.ok(high>0,'the engine must retain usable torque near redline');
+ for(let i=0;i<=20;i++)assert.ok(Number.isFinite(e.torqueAt(c.idleRpm+(c.redlineRpm-c.idleRpm)*i/20)));
+});
