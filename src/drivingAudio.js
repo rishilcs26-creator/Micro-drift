@@ -246,7 +246,16 @@ export class DrivingAudioEngine {
     if(active&&this.enabled&&(sim.speed||0)>20&&this._lastSpeed<=20)this.playAsset('drive-by',.22,clamp((sim.speed||20)/24,.9,1.35));
     this._lastSpeed=sim.speed||0;
     const rpmNorm = clamp((sim.rpm - 1050) / 6950, 0, 1);
-    if(this.assetLoops.engine)this.assetLoops.engine.gain.gain.setTargetAtTime(muted?0.0001:(.07+sim.throttle*.12+rpmNorm*.1),t,.05);
+    const uploadedEngine=this.assetLoops.engine;
+    if(uploadedEngine){
+      const engineRate=clamp(.78+rpmNorm*.62+(sim.throttle||0)*.12,.78,1.55);
+      uploadedEngine.source.playbackRate.setTargetAtTime(engineRate,t,.09);
+      uploadedEngine.gain.gain.setTargetAtTime(muted?0.0001:(.24+(sim.throttle||0)*.2+rpmNorm*.18),t,.06);
+      // The uploaded recording is the engine voice; silence the old oscillator
+      // engine so it cannot mask or blend into the replacement sample.
+      this.engGain.gain.setTargetAtTime(0.0001,t,.025);
+      this.exhaustGain.gain.setTargetAtTime(0.0001,t,.025);
+    }
     if(this.assetLoops.tyre)this.assetLoops.tyre.gain.gain.setTargetAtTime(muted?0.0001:(sim.drifting?Math.min(.22,Math.abs(sim.slipAngle)*.42):0.0001),t,.05);
 
     // Gear-change exhaust pop + throttle-lift turbo flutter
@@ -279,14 +288,14 @@ export class DrivingAudioEngine {
     this.subOsc.frequency.setTargetAtTime(23 + rpmNorm * 87, t, 0.03);
     this.exhaustOsc.frequency.setTargetAtTime(72 + rpmNorm * 245, t, 0.035);
     this.engFilter.frequency.setTargetAtTime(340 + rpmNorm * 1400 + sim.throttle * 420, t, 0.04);
-    this.engGain.gain.setTargetAtTime(muted ? 0.0001 : 0.06 + sim.throttle * 0.08 + rpmNorm * 0.06, t, 0.04);
+    if(!uploadedEngine)this.engGain.gain.setTargetAtTime(muted ? 0.0001 : 0.06 + sim.throttle * 0.08 + rpmNorm * 0.06, t, 0.04);
     const load = clamp(sim.engineLoad ?? sim.throttle * rpmNorm, 0, 1);
     // Closed-throttle overrun adds a restrained exhaust note while the gearbox
     // keeps the engine coupled to the moving car; neutral and near-stop coast
     // remain quiet rather than sounding like a loaded engine.
     const overrun = clamp((1 - sim.throttle) * clamp((sim.speed || 0) / 8, 0, 1) * (sim.gear > 1 ? 1 : 0.55), 0, 1);
     this.exhaustOsc.frequency.setTargetAtTime(72 + rpmNorm * 245 - overrun * 18, t, 0.035);
-    this.exhaustGain.gain.setTargetAtTime(muted ? 0.0001 : 0.018 + rpmNorm * 0.026 + load * 0.045 + overrun * 0.012, t, 0.045);
+    if(!uploadedEngine)this.exhaustGain.gain.setTargetAtTime(muted ? 0.0001 : 0.018 + rpmNorm * 0.026 + load * 0.045 + overrun * 0.012, t, 0.045);
 
     // Turbo spool pitch & volume
     const boostVol = sim.throttle > 0.4 && rpmNorm > 0.3 ? (rpmNorm * 0.028 + (sim.boostActive ? 0.03 : 0)) : 0.0001;
