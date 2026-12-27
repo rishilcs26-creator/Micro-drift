@@ -35,6 +35,8 @@ import { buildReferenceProps } from './referencePropSystem.js?v=reference-props-
 import { registerWetSurfaceMaterial } from './wetRoadMaterialRegistry.js?v=wet-road-registry-2';
 import { attachProceduralAntiTiling } from './proceduralAntiTiling.js?v=anti-tiling-1';
 import {createWeatherSurfaceController} from './weatherSurfaceController.js';
+import {getFullScaleVehicleSpec} from './fullScaleVehicleSpecs.js';
+import {createFullScaleVehicleRuntimeConfig} from './fullScaleVehicleRuntime.js';
 
 const $ = id => document.getElementById(id);
 const playerPreferences=loadPlayerPreferences();
@@ -87,7 +89,7 @@ function setHudOption(key,value){
 const persistPreferences=patch=>savePlayerPreferences(patch);
 const modSystem=new ApexModSystem(selectedVehicleId);
 let activeBuild=modSystem.defaultBuild(),modResult=modSystem.validateAndOptimise(activeBuild);
-engine=new MacroDriftEngine(modSystem.getEngineConfig(modResult));
+engine=new MacroDriftEngine(createFullScaleVehicleRuntimeConfig(getFullScaleVehicleSpec(selectedVehicleId),modSystem.getEngineConfig(modResult)));
 let raceCountdown=0,raceGoTimer=0,routeProgressIndex=0,raceFinishArmed=false,racePreviousPosition=null,menuReturnToRace=false,trackMapRefresh=0,garageStatsRefresh=0,garageSaveRefresh=0;
 let START_POS=new THREE.Vector3(), routeCheckpoints=[], TRACK_COLLIDERS={segments:[],circles:[]}, startYaw=-Math.PI/2;
 const rivalDrivers=[];
@@ -293,7 +295,7 @@ const garageSave=loadGarageSave(undefined,garageVehicleIds,Object.fromEntries(ga
 const savedVehicleBuilds=Object.fromEntries(garageVehicleIds.map(id=>[id,{...garageSave[id].build}]));
 const savedTireConditions=Object.fromEntries(garageVehicleIds.map(id=>[id,[...garageSave[id].tireCondition]]));
 const savedTireTemperatures=Object.fromEntries(garageVehicleIds.map(id=>[id,[...garageSave[id].tireTemperature]]));
-activeBuild={...savedVehicleBuilds[selectedVehicleId]};modResult=modSystem.validateAndOptimise(activeBuild,true);activeBuild={...modResult.state};engine.config={...engine.config,...modSystem.getEngineConfig(modResult)};engine.tireCondition=[...savedTireConditions[selectedVehicleId]];engine.tireTemperature=[...garageSave[selectedVehicleId].tireTemperature];
+activeBuild={...savedVehicleBuilds[selectedVehicleId]};modResult=modSystem.validateAndOptimise(activeBuild,true);activeBuild={...modResult.state};engine.config={...engine.config,...createFullScaleVehicleRuntimeConfig(getFullScaleVehicleSpec(selectedVehicleId),modSystem.getEngineConfig(modResult))};engine.tireCondition=[...savedTireConditions[selectedVehicleId]];engine.tireTemperature=[...garageSave[selectedVehicleId].tireTemperature];
 function saveGarageProgress(){savedVehicleBuilds[selectedVehicleId]={...activeBuild};savedTireConditions[selectedVehicleId]=engine.tireCondition.map(v=>Math.max(0,Math.min(1,Number.isFinite(v)?v:1)));savedTireTemperatures[selectedVehicleId]=engine.tireTemperature.map(v=>Math.max(15,Math.min(180,Number.isFinite(v)?v:22)));const vehicles=Object.fromEntries(garageVehicleIds.map(id=>[id,{build:savedVehicleBuilds[id],tireCondition:savedTireConditions[id],tireTemperature:savedTireTemperatures[id]}]));return saveGarageSave(vehicles,undefined,garageVehicleIds,Object.fromEntries(garageVehicleIds.map(id=>[id,modSystem.defaultBuild(id)])));}
 addEventListener('pagehide',saveGarageProgress);
 function metalMesh(parent,geometry,material,x,y,z,rx=0,ry=0,rz=0){
@@ -1373,7 +1375,7 @@ function renderModificationStudio(){
   if(fixes)fixes.textContent=result.autoFixed.length?('OPTIMISED · '+result.autoFixed.join(' · ')):'NO AUTOMATIC CHANGES REQUIRED';
 }
 function syncVehiclePhysics(){
-  const config=modSystem.getEngineConfig(modResult);
+  const config=createFullScaleVehicleRuntimeConfig(getFullScaleVehicleSpec(selectedVehicleId),modSystem.getEngineConfig(modResult));
   // Update the active powertrain in place: preserve velocity, RPM, gear,
   // boost charge, collision state and race progress during a live car swap.
   engine.config={...engine.config,...config};
