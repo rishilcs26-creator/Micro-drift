@@ -1091,3 +1091,12 @@ test('bundled driving WAV assets are valid, non-silent recordings and uploaded e
  assert.notDeepEqual(uploaded,legacy,'uploaded engine recording must not silently fall back to the old bundled engine loop');
  assert.ok(results['engine-loop-user.wav'].duration>=1,'uploaded engine loop must be long enough for seamless continuous playback');
 });
+
+test('runtime movement diagnostics expose physics, rendered car and active camera separately',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/cameraMode:raceCameraMode/,'runtime snapshot must report the active independent camera controller');
+ assert.match(main,/physicsPosition:physics/,'runtime snapshot must expose the physics world position');
+ assert.match(main,/renderedCarPosition:rendered/,'runtime snapshot must expose the rendered vehicle root position');
+ assert.match(main,/physicsRenderError:rendered\?Math\.hypot\(rendered\.x-physics\.x,rendered\.z-physics\.z\):null/,'runtime snapshot must quantify physics-to-render transform divergence');
+ assert.match(main,/camera:view/,'runtime snapshot must expose camera position and viewing direction');
+});
