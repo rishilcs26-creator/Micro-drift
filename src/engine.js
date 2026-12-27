@@ -24,7 +24,7 @@ export const ENGINE_CONFIG=Object.freeze({
   gearRatios:Object.freeze([3.1,2.05,1.48,1.12,.59]),
   idleRpm:1050, redlineRpm:6800, upshiftRpm:6250, downshiftRpm:2250,
   peakTorque:.55, rollingResistance:.32, aeroDrag:.0007, engineBrakeForce:2.8,
-  brakeForce:28, brakeBias:.62, maxLateralGrip:1.42, driftGrip:.7,
+  brakeForce:28, brakeBias:.62, brakeCooling:1, maxLateralGrip:1.42, driftGrip:.7,
   boostTorqueMultiplier:2.15, boostDurationDrain:28,
   tractionControlSlipThreshold:.52, tractionControlStrength:.18,
   boostChargeRate:19, maxSpeed:58
@@ -246,7 +246,7 @@ export class MacroDriftEngine {
     const brakeLoads=distributeDynamicWheelLoads(predictedLongitudinalAcceleration,yawRate*longitudinal,{
       wheelbase:c.wheelbase,trackWidth:.96,cgHeight:.34,gravity:9.81
     });
-    for(let wi=0;wi<4;wi++)this.brakeTemperature[wi]=stepBrakeTemperature(this.brakeTemperature[wi],dt,{brake:this.brake,speed:Math.abs(longitudinal),load:brakeLoads[wi],airborne:this.airborne});
+    for(let wi=0;wi<4;wi++)this.brakeTemperature[wi]=stepBrakeTemperature(this.brakeTemperature[wi],dt,{brake:this.brake,speed:Math.abs(longitudinal),load:brakeLoads[wi],airborne:this.airborne,cooling:this.config.brakeCooling});
     const brakeResult=distributeBrakeForces({
       brake:this.brake,brakeForce:c.brakeForce,frontBias:c.brakeBias,
       loads:brakeLoads,

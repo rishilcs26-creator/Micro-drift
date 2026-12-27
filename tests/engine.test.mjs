@@ -1250,3 +1250,15 @@ test('brake telemetry reports bounded per-wheel utilization and effective axle b
  assert.ok(released.brakeWheelUtilization.every(value=>value===0));
  assert.ok(released.brakeFrontForce===0&&released.brakeRearForce===0);
 });
+
+test('brake cooling configuration is passed to each independent wheel thermal model',()=>{
+ const standard=new MacroDriftEngine(),vented=new MacroDriftEngine({brakeCooling:2});
+ standard.brakeTemperature=[620,620,620,620];
+ vented.brakeTemperature=[620,620,620,620];
+ for(let i=0;i<240;i++){
+  standard.step(1/60,{throttle:0,brake:0});
+  vented.step(1/60,{throttle:0,brake:0});
+ }
+ assert.ok(vented.snapshot().brakeTemperature<standard.snapshot().brakeTemperature,
+  'configured brake ventilation should reduce average brake temperature');
+});

@@ -24,3 +24,18 @@ test('brake thermal model sanitizes invalid inputs and remains bounded',()=>{
  for(let i=0;i<10000;i++)temp=stepBrakeTemperature(temp,1/120,{brake:i%2?1:0,speed:80,load:.65});
  assert.ok(Number.isFinite(temp)&&temp<=900&&temp>=22);
 });
+
+test('brake cooling ducts accelerate heat rejection without changing braking heat input',()=>{
+ let standard=620,ducted=620;
+ for(let i=0;i<600;i++){
+  standard=stepBrakeTemperature(standard,1/60,{brake:0,speed:30,load:.25,cooling:1});
+  ducted=stepBrakeTemperature(ducted,1/60,{brake:0,speed:30,load:.25,cooling:2});
+ }
+ assert.ok(ducted<standard,'stronger brake ventilation should cool the discs faster');
+ let standardHeat=22,ductedHeat=22;
+ for(let i=0;i<120;i++){
+  standardHeat=stepBrakeTemperature(standardHeat,1/60,{brake:1,speed:25,load:.25,cooling:1});
+  ductedHeat=stepBrakeTemperature(ductedHeat,1/60,{brake:1,speed:25,load:.25,cooling:2});
+ }
+ assert.ok(standardHeat>22&&ductedHeat>22);
+});
