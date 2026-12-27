@@ -32,7 +32,7 @@ import { buildRoadDelineators } from './roadDelineators.js?v=track-markings-1';
 import { createTrackMarkingPlan } from './trackMarkings.js?v=track-markings-1';
 import { createCornerKerbPlan } from './cornerKerbs.js?v=corner-kerbs-1';
 import { buildReferenceProps } from './referencePropSystem.js?v=reference-props-3';
-import { registerWetSurfaceMaterial } from './wetRoadMaterialRegistry.js?v=wet-road-registry-1';
+import { registerWetSurfaceMaterial } from './wetRoadMaterialRegistry.js?v=wet-road-registry-2';
 import { attachProceduralAntiTiling } from './proceduralAntiTiling.js?v=anti-tiling-1';
 import {createWeatherSurfaceController} from './weatherSurfaceController.js';
 
