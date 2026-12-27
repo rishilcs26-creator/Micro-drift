@@ -15,7 +15,7 @@ const finite=(v,fallback=0)=>typeof v==='boolean'?(v?1:0):(Number.isFinite(v)?v:
 const expDamp=(value,rate,dt)=>value*Math.exp(-rate*dt);
 
 export const ENGINE_CONFIG=Object.freeze({
-  mass:1.15, wheelRadius:.28, wheelbase:1.35, maxSteerAngle:.52,
+  mass:1.15, wheelRadius:.28, wheelbase:1.36, trackWidth:1.27, cgHeight:.34, frontWeightFraction:.55, drivetrain:'AWD', drivenAxleGripFactor:1, maxSteerAngle:.52,
   collisionRadius:.68, wallRestitution:.22, collisionFriction:.82,
   suspensionTravel:.16, suspensionSpringRate:42, suspensionDamping:5.2,
   suspensionCompressionDamping:6.1, suspensionReboundDamping:4.7,
@@ -116,7 +116,7 @@ export class MacroDriftEngine {
       const vertical=stepVehicleVerticalPhysics(this,dt,{ramps:this.ramps,speed:this.speed,yaw:this.yaw});
       if(vertical.landed){this.landingImpact=vertical.landingImpact;this.landingRecovery=clamp(vertical.landingImpact/12,0,1);this.lastImpact=Math.max(this.lastImpact,vertical.landingImpact*.65);for(const wheel of this.suspension)wheel.velocity=clamp(wheel.velocity+vertical.landingImpact*.12,-3.2,3.2);}
       if(vertical.launched)this.rampLaunches++;
-      const wheelContacts=solveFourWheelContacts(this,{ramps:this.ramps||[],wheelbase:this.config.wheelbase,trackWidth:.96,wheelRadius:this.config.wheelRadius,terrainHeightAt:this.terrainHeightAt});
+      const wheelContacts=solveFourWheelContacts(this,{ramps:this.ramps||[],wheelbase:this.config.wheelbase,trackWidth:this.config.trackWidth,wheelRadius:this.config.wheelRadius,terrainHeightAt:this.terrainHeightAt});
       let frontLoad=0,rearLoad=0,leftLoad=0,rightLoad=0;
       for(let wi=0;wi<this.suspension.length;wi++){
         const wheel=this.suspension[wi],contact=wheelContacts[wi];
@@ -149,7 +149,7 @@ export class MacroDriftEngine {
       const leftHeight=(wheelContacts[0].height+wheelContacts[1].height)*.5;
       const rightHeight=(wheelContacts[2].height+wheelContacts[3].height)*.5;
       const terrainPitchTarget=this.grounded?clamp(Math.atan2(frontHeight-rearHeight,this.config.wheelbase),-.2,.2):0;
-      const terrainRollTarget=this.grounded?clamp(Math.atan2(rightHeight-leftHeight,.96),-.2,.2):0;
+      const terrainRollTarget=this.grounded?clamp(Math.atan2(rightHeight-leftHeight,this.config.trackWidth),-.2,.2):0;
       const terrainAttitudeBlend=1-Math.exp(-12*dt);
       this.terrainPitch+=(terrainPitchTarget-this.terrainPitch)*terrainAttitudeBlend;
       this.terrainRoll+=(terrainRollTarget-this.terrainRoll)*terrainAttitudeBlend;
@@ -208,7 +208,7 @@ export class MacroDriftEngine {
     const wheelForce=torque*activeRatio*c.finalDrive*c.drivetrainEfficiency*boostFactor*clutchKickFactor/c.wheelRadius;
     const driveDirection=this.reverse?-1:1;
     const fallbackSurfaceMu=c.surfaces[this.surface]??c.surfaces.rubber;
-    const wheelCorners=[[-c.wheelbase*.5,-.48],[c.wheelbase*.5,-.48],[-c.wheelbase*.5,.48],[c.wheelbase*.5,.48]];
+    const wheelCorners=[[-c.wheelbase*.5,-c.trackWidth*.5],[c.wheelbase*.5,-c.trackWidth*.5],[-c.wheelbase*.5,c.trackWidth*.5],[c.wheelbase*.5,c.trackWidth*.5]];
     this.wheelSurfaceWetness=Array(4).fill(0);
     this.wheelSurfaceMu=wheelCorners.map(([longitudinalOffset,lateralOffset],index)=>{
       const sx=this.x+fx*longitudinalOffset+rx*lateralOffset;
@@ -224,7 +224,7 @@ export class MacroDriftEngine {
     const surfaceMu=this.wheelSurfaceMu.reduce((sum,value)=>sum+value,0)/this.wheelSurfaceMu.length;
     this.surfaceGripAverage=surfaceMu;
     const requestedWheelForce=wheelForce*this.throttle*boostFactor*clutchKickFactor;
-    const availableLongitudinalGrip=Math.max(1,surfaceMu*c.mass*9.81*.92);
+    const availableLongitudinalGrip=Math.max(1,surfaceMu*c.mass*9.81*.92*(c.drivenAxleGripFactor??1));
     this.wheelSlipRatio=Math.max(0,requestedWheelForce/availableLongitudinalGrip-1);
     const slipForTraction=Math.max(0,Math.abs(this.slipAngle)-c.tractionControlSlipThreshold);
     const wheelspinCut=clamp(this.wheelSlipRatio*.28,0,c.tractionControlStrength);
@@ -254,7 +254,7 @@ export class MacroDriftEngine {
     const predictedLongitudinalAcceleration=(driveForce+launchAssist-drag-rolling)/c.mass
       -Math.sign(longitudinal)*(predictedBrakeDecel+engineBrakeForce/c.mass);
     const brakeLoads=distributeDynamicWheelLoads(predictedLongitudinalAcceleration,yawRate*longitudinal,{
-      wheelbase:c.wheelbase,trackWidth:.96,cgHeight:.34,gravity:9.81
+      wheelbase:c.wheelbase,trackWidth:c.trackWidth,cgHeight:c.cgHeight,gravity:9.81
     });
     for(let wi=0;wi<4;wi++)this.brakeTemperature[wi]=stepBrakeTemperature(this.brakeTemperature[wi],dt,{brake:this.brake,speed:Math.abs(longitudinal),load:brakeLoads[wi],airborne:this.airborne,cooling:this.config.brakeCooling});
     const brakeResult=distributeBrakeForces({
@@ -294,7 +294,7 @@ export class MacroDriftEngine {
     // its suspension load; the combined force is capped by the selected surface.
     const handbrakeMu=c.driftGrip+(c.maxLateralGrip-c.driftGrip)*this.driftGripBlend;
     const lateralAcceleration=yawRate*longitudinal;
-    const dynamicLoads=distributeDynamicWheelLoads(longitudinalAcceleration,lateralAcceleration,{wheelbase:c.wheelbase,trackWidth:.96,cgHeight:.34,gravity:9.81});
+    const dynamicLoads=distributeDynamicWheelLoads(longitudinalAcceleration,lateralAcceleration,{wheelbase:c.wheelbase,trackWidth:c.trackWidth,cgHeight:c.cgHeight,gravity:9.81});
     for(let wi=0;wi<this.suspension.length;wi++)this.suspension[wi].dynamicLoad=dynamicLoads[wi];
     const loadGrip=calculateLoadSensitiveGrip(dynamicLoads,c.tireLoadSensitivity);
     for(let wi=0;wi<4;wi++){
