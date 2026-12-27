@@ -1124,7 +1124,7 @@ test('runtime movement diagnostics expose physics, rendered car and active camer
 test('adaptive audio envelopes follow actual engine load, speed, surface, drift, braking and boost physics',async()=>{
  const {deriveAdaptiveAudioState}=await import('../src/drivingAudio.js');
  const idle=deriveAdaptiveAudioState({rpm:1050,speed:0,throttle:0,brake:0,surface:'asphalt'});
- const acceleration=deriveAdaptiveAudioState({rpm:6800,speed:14,throttle:1,engineLoad:.96,gear:4,surface:'asphalt'});
+ const acceleration=deriveAdaptiveAudioState({rpm:5200,speed:14,throttle:.82,engineLoad:.78,gear:4,surface:'asphalt'});
  const drift=deriveAdaptiveAudioState({rpm:6200,speed:13,throttle:.8,engineLoad:.8,drifting:true,slipAngle:.48,wheelSlipRatio:.7,tireGrip:.8,surface:'sandpaper'});
  const boosted=deriveAdaptiveAudioState({rpm:7400,speed:17,throttle:1,engineLoad:1,boostActive:true,surface:'asphalt'});
  const braking=deriveAdaptiveAudioState({rpm:2600,speed:9,throttle:0,brake:1,engineLoad:0,surface:'wood'});
