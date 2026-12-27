@@ -16,5 +16,9 @@ export function vehicleModelScale(bounds, targetLength = 2.05) {
   if (!Number.isFinite(targetLength) || targetLength <= 0) {
     throw new TypeError('Vehicle model target length must be a positive finite number');
   }
-  return targetLength / Math.max(width, length);
+  const scale = targetLength / Math.max(width, length);
+  if (!Number.isFinite(scale) || scale <= 0) {
+    throw new RangeError('Vehicle model scale must be a positive finite number');
+  }
+  return scale;
 }
