@@ -1,4 +1,5 @@
 import { distributeDynamicWheelLoads, calculateLoadSensitiveGrip } from './tireDynamics.js?v=weight-transfer-1';
+import { stepTireWear } from './tireWear.js?v=tire-wear-1';
 import {StuntScoringController} from './stuntScoring.js?v=stunt-score-1';
 import {stepVehicleVerticalPhysics} from './vehicle3dPhysics.js?v=vehicle-3d-collision-1';
 import {solveFourWheelContacts} from './wheelContactPhysics.js?v=wheel-contact-2';
@@ -42,11 +43,13 @@ export class MacroDriftEngine {
     this.boostCharge=0; this.boostActive=false; this.engineLoad=0; this.tractionControlCut=0; this.tractionControl=true;
     this.wheelRpm=0; this.wheelSlipRatio=0; this.clutchSlip=1; this.shiftTimer=0; this.lastShift=0;
     this.engineTemperature=0; this.distance=0;
-    this.collisionCount=0; this.collisionContactTimer=0; this.impactSpeed=0; this.lastImpact=0; this.damage=0; this.surface='rubber'; this.surfaceAt=null; this.wheelSurfaceMu=[1.08,1.08,1.08,1.08]; this.surfaceGripAverage=1.08;
+    this.collisionCount=0; this.collisionContactTimer=0; this.impactSpeed=0; this.lastImpact=0; this.damage=0; this.surface='rubber'; this.surfaceAt=null; this.wheelSurfaceMu=[1.08,1.08,1.08,1.08]; this.surfaceGripAverage=1.08; this.tireCondition=[1,1,1,1];
     // Wheel order: rear-left, front-left, rear-right, front-right.
     this.suspension=this.#makeSuspension(); this.bodyPitch=0; this.bodyRoll=0; this.terrainPitch=0; this.terrainRoll=0; this.landingRecovery=0;
     return this.snapshot();
   }
+
+  serviceTires(){this.tireCondition=[1,1,1,1];return this.snapshot();}
 
   #makeSuspension() {
     return Array.from({length:4},(_,i)=>({
@@ -250,7 +253,8 @@ export class MacroDriftEngine {
     const dynamicLoads=distributeDynamicWheelLoads(longitudinalAcceleration,lateralAcceleration,{wheelbase:c.wheelbase,trackWidth:.96,cgHeight:.34,gravity:9.81});
     for(let wi=0;wi<this.suspension.length;wi++)this.suspension[wi].dynamicLoad=dynamicLoads[wi];
     const loadGrip=calculateLoadSensitiveGrip(dynamicLoads,c.tireLoadSensitivity);
-    const loadWeightedSurfaceMu=this.wheelSurfaceMu.reduce((sum,value,index)=>sum+value*dynamicLoads[index],0);
+    for(let wi=0;wi<4;wi++)this.tireCondition[wi]=stepTireWear(this.tireCondition[wi],dt,{wheelSlipRatio:this.wheelSlipRatio,slipAngle:this.slipAngle,drifting:this.drifting,handbrake:this.handbrake,surface:this.suspension[wi].surface||this.surface,load:dynamicLoads[wi]});
+    const loadWeightedSurfaceMu=this.wheelSurfaceMu.reduce((sum,value,index)=>sum+value*dynamicLoads[index]*(.72+.28*this.tireCondition[index]),0);
     this.surfaceGripAverage=loadWeightedSurfaceMu;
     const effectiveMu=handbrakeMu*loadWeightedSurfaceMu*loadGrip*(this.airborne?.18:1);
     const lateralForce=clamp(-lateral*c.mass*c.tireCorneringStiffness,-effectiveMu*c.mass*9.81,effectiveMu*c.mass*9.81);
@@ -395,8 +399,9 @@ export class MacroDriftEngine {
       distance:this.distance,lastShift:this.lastShift,
       collisionCount:this.collisionCount,impactSpeed:this.impactSpeed,lastImpact:this.lastImpact,damage:this.damage,
       bodyPitch:this.bodyPitch+finite(this.contactPitch)+finite(this.terrainPitch),bodyRoll:this.bodyRoll+finite(this.contactRoll)+finite(this.terrainRoll),
+      tireCondition:this.tireCondition.reduce((sum,value)=>sum+value,0)/4,tireWear:(1-this.tireCondition.reduce((sum,value)=>sum+value,0)/4)*100,
       surface:this.surface,surfaceGrip:this.surfaceGripAverage,tireGrip:this.surfaceGripAverage*(this.drifting?this.config.driftGrip:this.config.maxLateralGrip),
-      suspension:this.suspension.map(w=>Object.freeze({travel:w.travel,velocity:w.velocity,load:w.load,front:w.front,right:w.right,contactHeight:w.contactHeight||0,contactNormal:w.contactNormal||1,surface:w.surface||this.surface,surfaceGrip:this.config.surfaces[w.surface||this.surface]??this.config.surfaces.rubber}))
+      suspension:this.suspension.map(w=>Object.freeze({travel:w.travel,velocity:w.velocity,load:w.load,front:w.front,right:w.right,contactHeight:w.contactHeight||0,contactNormal:w.contactNormal||1,surface:w.surface||this.surface,surfaceGrip:this.config.surfaces[w.surface||this.surface]??this.config.surfaces.rubber,tireCondition:this.tireCondition[this.suspension.indexOf(w)],tireWear:(1-this.tireCondition[this.suspension.indexOf(w)])*100}))
     };
     for(const [key,value] of Object.entries(values))
       if(typeof value==="number"&&!Number.isFinite(value))throw new Error("Engine produced non-finite "+key);

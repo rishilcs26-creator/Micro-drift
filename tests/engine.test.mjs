@@ -1123,3 +1123,38 @@ test('load transfer changes the contribution of each wheel material to lateral g
  function eMin(state){return Math.min(...state.suspension.map(w=>w.surfaceGrip));}
  function eMax(state){return Math.max(...state.suspension.map(w=>w.surfaceGrip));}
 });
+
+
+test('sustained wheelspin and drifting gradually wear tyres and reduce grip without abrupt loss',()=>{
+ const e=new MacroDriftEngine();
+ const initial=e.snapshot();
+ let state;
+ for(let i=0;i<60*90;i++)state=e.step(1/60,{throttle:1,steer:.75,handbrake:true,surface:'asphalt'});
+ assert.ok(state.tireWear>initial.tireWear,'sustained high-slip driving must accumulate tyre wear');
+ assert.ok(state.tireWear<20,'wear should accumulate gradually rather than destroy tyres in one short session');
+ assert.ok(state.tireCondition<1&&state.tireCondition>.8);
+ assert.ok(state.suspension.every(w=>w.tireWear>=0&&w.tireWear<20));
+ assert.ok(state.tireGrip<initial.tireGrip,'worn tyres should reduce available grip');
+});
+
+test('abrasive surfaces wear tyres faster than smooth asphalt under matched slip',()=>{
+ const run=surface=>{
+  const e=new MacroDriftEngine();let state;
+  for(let i=0;i<60*45;i++)state=e.step(1/60,{throttle:1,steer:.7,handbrake:true,surface});
+  return state.tireWear;
+ };
+ assert.ok(run('sandpaper')>run('asphalt')*1.5,'abrasive sandpaper should wear tyres faster than asphalt');
+});
+
+test('garage tyre replacement services all four tyres without resetting vehicle motion',()=>{
+ const e=new MacroDriftEngine();
+ for(let i=0;i<60*45;i++)e.step(1/60,{throttle:1,steer:.8,handbrake:true,surface:'asphalt'});
+ const before=e.snapshot();
+ assert.ok(before.tireWear>0);
+ const serviced=e.serviceTires();
+ assert.equal(serviced.tireWear,0);
+ assert.equal(serviced.tireCondition,1);
+ assert.equal(serviced.speed,before.speed);
+ assert.equal(serviced.rpm,before.rpm);
+ assert.ok(serviced.suspension.every(w=>w.tireCondition===1&&w.tireWear===0));
+});
