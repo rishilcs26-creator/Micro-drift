@@ -628,15 +628,6 @@ test('powertrain has a stronger high-speed envelope while retaining a finite tor
  assert.ok(s.speed<=e.config.maxSpeed+1e-9);
 });
 
-test.skip('engine audio uses the uploaded idle and loaded recordings instead of a synthetic exhaust',async()=>{
- const audio=await readFile(new URL('../src/drivingAudio.js',import.meta.url),'utf8');
- assert.match(audio,/createSeamlessLoop\(recording,29\.8,2\.5/);
- assert.match(audio,/createSeamlessLoop\(recording,17\.8,2\.5/);
- assert.match(audio,/engine-idle/);
- assert.match(audio,/engine-load/);
- assert.doesNotMatch(audio,/createOscillator|exhaustOsc|exhaustGain/);
-});
-
 test('dynamic tyre loads transfer rearward under acceleration and forward under braking',async()=>{
  const {distributeDynamicWheelLoads}=await import('../src/tireDynamics.js');
  const accel=distributeDynamicWheelLoads(7,0),brake=distributeDynamicWheelLoads(-7,0);
@@ -661,20 +652,6 @@ test('engine snapshot exposes four dynamic tyre loads while retaining player ste
  assert.ok(s.yaw!==-Math.PI/2);
 });
 
-
-test.skip('driving audio does not add synthetic rolling-road noise to the uploaded recordings',async()=>{
- const audio=await readFile(new URL('../src/drivingAudio.js',import.meta.url),'utf8');
- assert.doesNotMatch(audio,/roadNoise|roadGain|surfaceRumble|createOscillator/);
- assert.match(audio,/this\.masterGain\.gain\.setTargetAtTime/);
-});
-
-test.skip('gear changes alter the recorded engine pitch without adding synthetic shift clicks',async()=>{
- const audio=await readFile(new URL('../src/drivingAudio.js',import.meta.url),'utf8');
- assert.match(audio,/this\._shiftStart=now/);
- assert.match(audio,/this\._shiftEnd=now\+\.15/);
- assert.match(audio,/this\._shiftFloor=sim\.gear>this\._lastGear\?\.91:\.96/);
- assert.doesNotMatch(audio,/playShiftPop|exhaustGain|createOscillator/);
-});
 
 test('closed-throttle engine braking increases with gear coupling and releases on throttle',()=>{
  const e=new MacroDriftEngine();
@@ -733,18 +710,6 @@ test('traction control estimates wheelspin from requested wheel force and surfac
  const disabled=new MacroDriftEngine();
  for(let i=0;i<90;i++)disabled.step(1/60,{throttle:1,steer:0,surface:'paper',tractionControl:false});
  assert.equal(disabled.tractionControlCut,0);
-});
-
-test.skip('wheelspin telemetry does not create a metallic tyre-squeal layer',async()=>{
- const audio=await readFile(new URL('../src/drivingAudio.js',import.meta.url),'utf8');
- assert.doesNotMatch(audio,/wheelspinGain|screechGain|brakeGain|createOscillator|createBuffer\(1/);
- assert.doesNotMatch(audio,/tyre-screech\.wav/);
-});
-
-test.skip('recorded engine blend is controlled by real RPM and engine load, not synthetic overrun',async()=>{
- const audio=await readFile(new URL('../src/drivingAudio.js',import.meta.url),'utf8');
- assert.match(audio,/const loadBlend=clamp\(rpm\*\.76\+drivetrainLoad\*\.24,0,1\)/);
- assert.doesNotMatch(audio,/overrun|engOsc|exhaustOsc|createOscillator/);
 });
 
 test('surface grip coefficients are finite, positive and ordered by material family',()=>{
@@ -943,186 +908,6 @@ test('modified street-racing powertrain reaches 100 km/h quickly and sustains a 
 });
 
 
-test.skip('drive-by audio is triggered by an actual rival pass, never by player speed',async()=>{
- const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- const start=source.indexOf('for(const rival of rivalDrivers){');
- const rivalLoop=source.slice(start,source.indexOf('frameSyncInputs();',start));
- assert.match(rivalLoop,/previousPassForward\*passForward<0/,'pass-by must require the rival to cross the player position');
- assert.match(rivalLoop,/Math\.abs\(passLateral\)<3\.2/,'pass-by must be spatially close to the player');
- assert.match(rivalLoop,/relativePassSpeed>7/,'pass-by must require meaningful relative speed');
- assert.match(rivalLoop,/drivingAudio\.playDriveBy\(relativePassSpeed\)/,'the uploaded pass-by sample must be called from the rival pass event');
- const audio=await readFile(new URL('../src/drivingAudio.js',import.meta.url),'utf8');
- assert.doesNotMatch(audio,/speedNorm|_driveByArmed/,'player speed thresholds must not trigger drive-by audio');
-});
-
-test.skip('live gameplay frame feeds engine telemetry into the audio engine',async()=>{
- const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- const physicsStep=source.indexOf('const sim=engine.step(dt,');
- const audioUpdate=source.indexOf('updateEngineAudio();',physicsStep);
- const telemetryPublish=source.indexOf('latestSim=sim;',physicsStep);
- assert.ok(physicsStep>=0,'gameplay loop must execute the physics step');
- assert.ok(telemetryPublish>physicsStep,'gameplay loop must publish the current physics snapshot');
- assert.ok(audioUpdate>telemetryPublish,'audio engine must receive live telemetry after every physics step');
- assert.ok(source.includes('drivingAudio.update(sim||engine.snapshot(),state.started);'),'audio update must pass the current engine snapshot and session state');
-});
-
-
-test.skip('mobile sound unlock resumes the actual driving AudioContext from the user gesture',async()=>{
- const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- const start=source.slice(source.indexOf('function startEngineAudio(playIgnition=false)'),source.indexOf('function updateEngineAudio(sim)'));
- assert.match(start,/drivingAudio\.ctx\?\.state==='suspended'/,'resume check must target the driving audio context');
- assert.match(start,/drivingAudio\.ctx\.resume\(\)/,'resume the same context that owns the engine and tyre sounds');
- assert.doesNotMatch(start,/audioContext\?\.state==='suspended'/,'do not resume the unrelated one-shot audio context');
- assert.match(source,/function setSoundEnabled\(enabled\)[\s\S]*?if\(state\.sound\)startEngineAudio\(false\)/,'turning sound on must initialize audio without replaying ignition');
- assert.match(source,/settingsSoundBtn'\)\.addEventListener\('click',\(\)=>\{setSoundEnabled\(!state\.sound\)/,'settings toggle must unlock sound inside its tap handler');
- assert.match(source,/soundBtn'\)\.addEventListener\('click',\(\)=>\{setSoundEnabled\(!state\.sound\)/,'HUD sound toggle must unlock sound inside its tap handler');
-});
-
-
-test.skip('uploaded audio recordings play only in their matching driving events',async()=>{
- const previousWindow=Object.getOwnPropertyDescriptor(globalThis,'window');
- const previousFetch=Object.getOwnPropertyDescriptor(globalThis,'fetch');
- class Param{constructor(){this.value=0;}setValueAtTime(v){this.value=v;}setTargetAtTime(v){this.value=v;}cancelScheduledValues(){}}
- class BufferMock{
-  constructor(duration,sampleRate=1000,channels=2){this.duration=duration;this.sampleRate=sampleRate;this.numberOfChannels=channels;this.length=Math.floor(duration*sampleRate);this.channels=Array.from({length:channels},()=>new Float32Array(this.length));}
-  getChannelData(channel){return this.channels[channel];}
- }
- class Node{
-  constructor(){this.gain=new Param();this.playbackRate=new Param();this.connections=[];this.started=false;this.startArgs=null;}
-  connect(target){this.connections.push(target);return target;}
-  start(...args){this.started=true;this.startArgs=args;}
-  stop(){this.started=false;}
-  disconnect(){}
- }
- class FakeAudioContext{
-  constructor(){this.state='running';this.currentTime=1;this.destination=new Node();this.sources=[];this.decodeCount=0;this.oscillatorCount=0;}
-  createGain(){return new Node();}
-  createBiquadFilter(){const node=new Node();node.frequency=new Param();node.Q=new Param();node.type='lowpass';return node;}
-  createBuffer(channels,length,sampleRate){return new BufferMock(length/sampleRate,sampleRate,channels);}
-  createBufferSource(){const source=new Node();this.sources.push(source);return source;}
-  createOscillator(){this.oscillatorCount++;return new Node();}
-  decodeAudioData(){const durations=[34.4,4.77,4.03,9.76,3.76];return Promise.resolve(new BufferMock(durations[this.decodeCount++]||1));}
-  resume(){this.state='running';return Promise.resolve();}
- }
- try{
-  Object.defineProperty(globalThis,'window',{configurable:true,writable:true,value:{AudioContext:FakeAudioContext}});
-  Object.defineProperty(globalThis,'fetch',{configurable:true,writable:true,value:async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(44)})});
-  const audio=new DrivingAudioEngine();audio.init();await audio.loadAudioAssets();
-  assert.ok(audio.assetBuffers['engine-loop']&&audio.assetBuffers['engine-start']&&audio.assetBuffers['turbo-whoosh']&&audio.assetBuffers.impact&&audio.assetBuffers['drive-by'],'all five driving recordings must decode');
-  assert.equal(audio.assetBuffers['tyre-screech'],undefined,'the squeaky micro-sample must never enter the audio graph');
-  assert.equal(audio.driftLoop,null,'no generated drift-noise source may be created');
-  assert.equal(audio.engineLoopBuffers.idle.duration,2.5,'idle loop must use a stable excerpt, not the complete changing recording');
-  assert.equal(audio.engineLoopBuffers.load.duration,2.5,'loaded loop must use a stable excerpt, not the complete changing recording');
-  assert.ok(audio.assetLoops['engine-idle']?.source.started&&audio.assetLoops['engine-load']?.source.started,'idle and loaded engine excerpts must run as separate controlled loops');
-  for(const key of ['engine-idle','engine-load']){
-    const bed=audio.assetLoops[key];
-    assert.equal(bed.midNotch?.type,'notch','engine beds must notch the harsh 1.55 kHz resonance');
-    assert.equal(bed.midNotch?.frequency.value,1550);
-    assert.equal(bed.upperNotch?.type,'notch','engine beds must notch the upper squeal');
-    assert.equal(bed.upperNotch?.frequency.value,6400);
-  }
-  assert.ok(audio.engineBass?.source.started,'loaded-engine recording must feed a separate filtered low-frequency body layer');
-  assert.equal(audio.assetLoops.engine,undefined,'the full 34-second changing recording must never be looped');
-  assert.equal(audio.ctx.oscillatorCount,0,'no tonal oscillators or metallic squeak generators may be created');
-  const beforeIgnition=audio.ctx.sources.length;
-  audio.startEngine();audio.startEngine();
-  assert.equal(audio.ctx.sources.length,beforeIgnition+1,'ignition must be one one-shot per engine start');
-  assert.deepEqual(audio.ctx.sources.at(-1).startArgs,[0,0,3.35],'ignition must stop after its audible startup portion');
-  audio.ctx.currentTime=3;
-  audio.update({rpm:8000,idleRpm:1050,redlineRpm:8000,throttle:1,engineLoad:1,speed:30,gear:3,boostActive:false},true);
-  assert.ok(audio.assetLoops['engine-load'].gain.gain.value>audio.assetLoops['engine-idle'].gain.gain.value,'high RPM and load must crossfade to the loaded-engine excerpt');
-  assert.ok(audio.assetLoops['engine-load'].source.playbackRate.value>1,'loaded engine pitch must respond to RPM');
-  assert.ok(audio.engineBass.gain.gain.value>0,'low-frequency engine body must rise with loaded revs');
-  assert.ok(audio.engineBass.filter.frequency.value<=250,'bass layer must stay in a controlled low-frequency band');
-  const afterFastDrive=audio.ctx.sources.length;
-  assert.equal(afterFastDrive,beforeIgnition+1,'player speed alone must not trigger a drive-by sample');
-  audio.update({rpm:8000,throttle:1,engineLoad:1,speed:30,gear:3,boostActive:true},true);
-  const afterBoost=audio.ctx.sources.length;
-  assert.equal(afterBoost,afterFastDrive+1,'turbo whoosh must play when boost engages');
-  assert.deepEqual(audio.ctx.sources.at(-1).startArgs,[0,0,1.65],'turbo whoosh must be trimmed to its audible transient');
-  audio.update({rpm:8000,throttle:1,engineLoad:1,speed:30,gear:3,boostActive:true},true);
-  assert.equal(audio.ctx.sources.length,afterBoost,'holding boost must not retrigger the whoosh');
-  audio.update({rpm:6000,throttle:.5,engineLoad:.5,speed:20,gear:3,boostActive:false},true);
-  assert.equal(audio.ctx.sources.length,afterBoost,'boost release must not replay the boost-engagement sample');
-  audio.playImpact(2);
-  assert.deepEqual(audio.ctx.sources.at(-1).startArgs,[0,0,2.6],'impact must use the short high-energy transient, not the full nine-second tail');
-  audio.playDriveBy(18);
-  assert.deepEqual(audio.ctx.sources.at(-1).startArgs,[0,0,2.1],'drive-by must be a finite pass-by one-shot');
-  audio.enabled=false;audio.update({rpm:1050,throttle:0,engineLoad:0,gear:1,boostActive:false},true);
-  assert.ok(audio.masterGain.gain.value<=.0001,'master mute must silence every active one-shot and engine loop');
-  assert.ok(audio.assetLoops['engine-idle'].gain.gain.value<=.0001&&audio.assetLoops['engine-load'].gain.gain.value<=.0001,'master mute must also silence both engine beds');
-  assert.ok(audio.engineBass.gain.gain.value<=.0001,'master mute must silence the low-frequency engine body');
-  assert.equal(audio.driftLoop,null,'no generated drift-noise source exists');
- }finally{
-  if(previousWindow)Object.defineProperty(globalThis,'window',previousWindow);else delete globalThis.window;
-  if(previousFetch)Object.defineProperty(globalThis,'fetch',previousFetch);else delete globalThis.fetch;
- }
-});
-
-test.skip('drift audio creates no generated noise or squeaky tyre sample',async()=>{
-  const audio=await (await import('node:fs/promises')).readFile(new URL('../src/drivingAudio.js',import.meta.url),'utf8');
-  assert.doesNotMatch(audio,/createDriftTexture|startDriftTexture|whiteLeft|whiteRight|driftLoop\.gain|tyre-screech\.wav/,'no generated or recorded tyre squeal may enter the audio graph');
-});
-test.skip('drift audio creates no generated noise or squeaky tyre sample',async()=>{
-  const audio=await (await import('node:fs/promises')).readFile(new URL('../src/drivingAudio.js',import.meta.url),'utf8');
-  assert.doesNotMatch(audio,/createDriftTexture|startDriftTexture|whiteLeft|whiteRight|driftLoop\.gain|tyre-screech\.wav/,'no generated or recorded tyre squeal may enter the audio graph');
-});
-test.skip('engine bed fades in after ignition so the recorded starter and running engine do not collide',async()=>{
- const previousWindow=Object.getOwnPropertyDescriptor(globalThis,'window');
- const previousFetch=Object.getOwnPropertyDescriptor(globalThis,'fetch');
- class Param{constructor(){this.value=0;}setValueAtTime(v){this.value=v;}setTargetAtTime(v){this.value=v;}cancelScheduledValues(){}}
- class BufferMock{constructor(duration,sampleRate=1000,channels=2){this.duration=duration;this.sampleRate=sampleRate;this.numberOfChannels=channels;this.length=duration*sampleRate;this.channels=Array.from({length:channels},()=>new Float32Array(this.length));}getChannelData(c){return this.channels[c];}}
- class Node{constructor(){this.gain=new Param();this.playbackRate=new Param();this.started=false;}connect(){return this;}start(){this.started=true;}stop(){this.started=false;}disconnect(){}}
- class FakeAudioContext{constructor(){this.state='running';this.currentTime=10;this.destination=new Node();this.sources=[];this.decodeCount=0;}createGain(){return new Node();}createBuffer(c,l,r){return new BufferMock(l/r,r,c);}createBufferSource(){const s=new Node();this.sources.push(s);return s;}decodeAudioData(){return Promise.resolve(new BufferMock([34.4,4.77,4.03,9.76,3.76,1][this.decodeCount++]));}resume(){return Promise.resolve();}}
- try{
-  Object.defineProperty(globalThis,'window',{configurable:true,writable:true,value:{AudioContext:FakeAudioContext}});
-  Object.defineProperty(globalThis,'fetch',{configurable:true,writable:true,value:async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(44)})});
-  const audio=new DrivingAudioEngine();audio.init();await audio.loadAudioAssets();audio.armEngineStart();audio.startEngine();
-  audio.ctx.currentTime=10.2;audio.update({rpm:1050,throttle:0,engineLoad:0,speed:0},true);
-  assert.ok(audio.assetLoops['engine-idle'].gain.gain.value<=.001,'idle bed must stay tucked under the ignition transient');
-  audio.ctx.currentTime=11.8;audio.update({rpm:1800,throttle:.2,engineLoad:.25,speed:2},true);
-  assert.ok(audio.assetLoops['engine-idle'].gain.gain.value<=.001,'engine bed must not fight the starter while the car is still waiting to launch');
-  audio.ctx.currentTime=13.1;audio.update({rpm:2200,throttle:.25,engineLoad:.3,speed:5},true);
-  assert.ok(audio.assetLoops['engine-idle'].gain.gain.value>.001,'running engine must fade up as the ignition handoff completes');
- }finally{
-  if(previousWindow)Object.defineProperty(globalThis,'window',previousWindow);else delete globalThis.window;
-  if(previousFetch)Object.defineProperty(globalThis,'fetch',previousFetch);else delete globalThis.fetch;
- }
-});
-
-test.skip('engine snapshot publishes drivetrain telemetry for the sound model',()=>{
- const e=new MacroDriftEngine();e.neutral=true;e.handbrake=true;e.shiftTimer=.12;
- const s=e.snapshot();
- assert.equal(s.idleRpm,e.config.idleRpm);assert.equal(s.redlineRpm,e.config.redlineRpm);
- assert.equal(s.neutral,true);assert.equal(s.handbrake,true);assert.equal(s.shiftTimer,.12);
- assert.equal(s.gearRatio,0);assert.ok(Number.isFinite(s.clutchSlip)&&Number.isFinite(s.tractionControlCut));
-});
-test.skip('audio model separates free revs from loaded drivetrain bass and respects clutch and shift state',async()=>{
- const {deriveAdaptiveAudioState}=await import('../src/drivingAudio.js');
- const freeRev=deriveAdaptiveAudioState({rpm:5600,idleRpm:1050,redlineRpm:6800,throttle:.9,engineLoad:.12,neutral:true,clutchSlip:1,speed:0});
- const loaded=deriveAdaptiveAudioState({rpm:5600,idleRpm:1050,redlineRpm:6800,throttle:.9,engineLoad:.82,neutral:false,clutchSlip:0,gear:3,speed:24});
- const shifting=deriveAdaptiveAudioState({rpm:5000,idleRpm:1050,redlineRpm:6800,throttle:1,engineLoad:.8,neutral:false,clutchSlip:0,gear:3,shiftTimer:.16,speed:24});
- assert.ok(freeRev.loadBlend>0);assert.equal(freeRev.drivetrainLoad,0);
- assert.ok(loaded.drivetrainLoad>freeRev.drivetrainLoad);assert.ok(shifting.shiftTimer>0);assert.equal(loaded.neutral,false);
-});
-test.skip('audio telemetry controls engine layers without inventing tyre or brake squeal',async()=>{
- const {deriveAdaptiveAudioState}=await import('../src/drivingAudio.js');
- const idle=deriveAdaptiveAudioState({rpm:1050,idleRpm:1050,redlineRpm:8000,throttle:0,engineLoad:0});
- const acceleration=deriveAdaptiveAudioState({rpm:5200,idleRpm:1050,redlineRpm:8000,throttle:.82,engineLoad:.78});
- const redline=deriveAdaptiveAudioState({rpm:8000,idleRpm:1050,redlineRpm:8000,throttle:1,engineLoad:1});
- const reverse=deriveAdaptiveAudioState({rpm:3100,throttle:.4,engineLoad:.4,reverse:true});
- assert.equal(idle.loadBlend,0,'stationary idle must stay on the idle recording');
- assert.ok(acceleration.loadBlend>idle.loadBlend,'engine load must crossfade toward the loaded recording');
- assert.ok(redline.loadBlend>acceleration.loadBlend,'high RPM must continue the engine-state crossfade');
- assert.ok(redline.idleRate>idle.idleRate&&redline.loadRate>acceleration.loadRate,'recorded engine beds must follow RPM');
- assert.ok(redline.engineGain>idle.engineGain,'engine gain must respond to engine load');
- assert.ok(reverse.reverse&&reverse.loadRate<deriveAdaptiveAudioState({rpm:3100,throttle:.4,engineLoad:.4}).loadRate,'reverse must have a small distinct pitch offset');
- for(const state of [idle,acceleration,redline,reverse])for(const value of Object.values(state))if(typeof value==='number')assert.ok(Number.isFinite(value),'audio controls must remain finite');
- assert.equal('tyreGain' in redline,false,'no procedural tyre squeal layer may be synthesized');
- assert.equal('brakeSquealGain' in redline,false,'no procedural brake squeal layer may be synthesized');
- assert.equal('roadGain' in redline,false,'no synthetic road-noise layer may be mixed into the uploaded recordings');
-});
-
 test('iOS touch joystick is not pre-empted by the Pointer Events path',async()=>{
  const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  const touchPointerPath=source.slice(source.indexOf('// Touch input is owned exclusively'),source.indexOf("driveStick.addEventListener('pointerdown'"));
@@ -1153,43 +938,6 @@ test('camera follow modes lag independently while fixed camera follows position 
  near(afterTurn.target.z-beforeTurn.target.z,0,1e-6,'fixed camera viewing direction must remain anchored');
 });
 
-test.skip('bundled driving WAV assets are valid, non-silent recordings and uploaded engine replaces the legacy loop',async()=>{
- const names=['engine-loop-user.wav','engine-start-user.wav','drive-by-user.wav','turbo-whoosh-user.wav','impact-user.wav','tyre-screech.wav'];
- const parseWav=buffer=>{
-  assert.equal(buffer.toString('ascii',0,4),'RIFF','WAV must begin with RIFF');
-  assert.equal(buffer.toString('ascii',8,12),'WAVE','RIFF asset must contain WAVE form');
-  let offset=12,format=null,data=null,sampleRate=0,channels=0,bits=0;
-  while(offset+8<=buffer.length){
-   const id=buffer.toString('ascii',offset,offset+4),size=buffer.readUInt32LE(offset+4),start=offset+8;
-   if(start+size>buffer.length)break;
-   if(id==='fmt '){format=buffer.readUInt16LE(start);channels=buffer.readUInt16LE(start+2);sampleRate=buffer.readUInt32LE(start+4);bits=buffer.readUInt16LE(start+14);if(format===0xfffe&&size>=40)format=buffer.readUInt16LE(start+24);}
-   if(id==='data'){data=buffer.subarray(start,start+size);break;}
-   offset=start+size+(size%2);
-  }
-  assert.ok(format===1||format===3,'WAV must use PCM or IEEE float encoding');
-  assert.ok(channels>=1&&channels<=2&&sampleRate>=8000&&sampleRate<=192000,'WAV format must have valid channels and sample rate');
-  assert.ok(data&&data.length>4096,'WAV must contain a substantial audio payload');
-  const duration=data.length/(sampleRate*channels*(bits/8));
-  assert.ok(duration>=.12&&duration<=180,'recording duration must be bounded and usable for gameplay');
-  let peak=0;
-  if(format===1&&bits===16){for(let i=0;i<data.length;i+=2)peak=Math.max(peak,Math.abs(data.readInt16LE(i))/32768);}
-  else if(format===1&&bits===24){for(let i=0;i+2<data.length;i+=3){let value=data[i]|(data[i+1]<<8)|(data[i+2]<<16);if(value&0x800000)value-=0x1000000;peak=Math.max(peak,Math.abs(value)/8388608);}}
-  else if(format===3&&bits===32){for(let i=0;i<data.length;i+=4)peak=Math.max(peak,Math.abs(data.readFloatLE(i)));}
-  else assert.fail('WAV bit depth must be 16-bit PCM, 24-bit PCM or 32-bit float');
-  assert.ok(peak>.015&&peak<=1.1,'recording must contain audible, bounded signal');
-  return {duration,peak};
- };
- const results={};
- for(const name of names){
-  const bytes=await readFile(new URL('../assets/audio/'+name,import.meta.url));
-  results[name]=parseWav(bytes);
- }
- const uploaded=await readFile(new URL('../assets/audio/engine-loop-user.wav',import.meta.url));
- const legacy=await readFile(new URL('../assets/audio/engine-loop.wav',import.meta.url));
- assert.notDeepEqual(uploaded,legacy,'uploaded engine recording must not silently fall back to the old bundled engine loop');
- assert.ok(results['engine-loop-user.wav'].duration>=1,'uploaded engine loop must be long enough for seamless continuous playback');
-});
-
 test('runtime movement diagnostics expose physics, rendered car and active camera separately',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(main,/cameraMode:raceCameraMode/,'runtime snapshot must report the active independent camera controller');
@@ -1198,19 +946,3 @@ test('runtime movement diagnostics expose physics, rendered car and active camer
  assert.match(main,/physicsRenderError:rendered\?Math\.hypot\(rendered\.x-physics\.x,rendered\.z-physics\.z\):null/,'runtime snapshot must quantify physics-to-render transform divergence');
  assert.match(main,/camera:view/,'runtime snapshot must expose camera position and viewing direction');
 });
-
-test.skip('engine audio blend follows RPM and load while unrelated effects stay event-driven',async()=>{
- const {deriveAdaptiveAudioState}=await import('../src/drivingAudio.js');
- const idle=deriveAdaptiveAudioState({rpm:1050,throttle:0,engineLoad:0});
- const acceleration=deriveAdaptiveAudioState({rpm:5200,throttle:.82,engineLoad:.78});
- const redline=deriveAdaptiveAudioState({rpm:8000,throttle:1,engineLoad:1});
- const drift=deriveAdaptiveAudioState({rpm:6200,throttle:.8,engineLoad:.8,drifting:true,slipAngle:.48,wheelSlipRatio:.7});
- const boost=deriveAdaptiveAudioState({rpm:7400,throttle:1,engineLoad:1,boostActive:true});
- assert.ok(acceleration.engineGain>idle.engineGain&&acceleration.loadBlend>idle.loadBlend,'engine must respond to actual load');
- assert.ok(redline.loadBlend>acceleration.loadBlend,'high RPM must move the mix toward the loaded-engine sample');
- assert.ok(drift.loadBlend>acceleration.loadBlend,'drift throttle may affect engine load but must not create tyre squeal');
- assert.ok(boost.boostActive,'boost state must be available for a single event-triggered sample');
- assert.equal('tyreGain' in drift,false,'drift must not synthesize a metallic tyre layer');
- assert.equal('wheelspinGain' in drift,false,'wheelspin must not synthesize a second squeaking layer');
-});
-
