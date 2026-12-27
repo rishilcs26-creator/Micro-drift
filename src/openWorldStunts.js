@@ -8,7 +8,12 @@ const PROFILES=Object.freeze([
 ]);
 export function createOpenWorldStuntPlan(districts){
  if(!Array.isArray(districts)||districts.length<4)throw new TypeError('Four open-world stunt pockets are required');
- return Object.freeze(districts.slice(0,4).map((site,index)=>{
+ const sites=districts.slice(0,4);
+ if(sites.some(site=>!site||!Number.isFinite(site.x)||!Number.isFinite(site.z)))throw new TypeError('Stunt pockets require finite coordinates');
+ for(let i=0;i<sites.length;i++)for(let j=i+1;j<sites.length;j++){
+  if(Math.hypot(sites[i].x-sites[j].x,sites[i].z-sites[j].z)<1)throw new TypeError('Stunt pockets must use distinct pockets');
+ }
+ return Object.freeze(sites.map((site,index)=>{
   const yaw=Math.atan2(-site.x,-site.z);
   return Object.freeze({...PROFILES[index],x:site.x,z:site.z,yaw,approachX:site.x-Math.sin(yaw)*14,approachZ:site.z-Math.cos(yaw)*14});
  }));
