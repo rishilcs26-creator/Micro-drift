@@ -20,15 +20,17 @@ export const DEFAULT_VEHICLE_FINISH = Object.freeze({
 });
 
 export function createVehicleLiveryState(overrides = {}) {
+  const source = overrides && typeof overrides === 'object' && !Array.isArray(overrides) ? overrides : {};
+  const finish = source.finish && typeof source.finish === 'object' ? source.finish : {};
   return {
     version: 1,
     finish: {
-      bodyPaint: { ...DEFAULT_VEHICLE_FINISH.bodyPaint, ...(overrides.finish?.bodyPaint || {}) },
-      secondaryPaint: { ...DEFAULT_VEHICLE_FINISH.secondaryPaint, ...(overrides.finish?.secondaryPaint || {}) },
-      glassTint: overrides.finish?.glassTint ?? DEFAULT_VEHICLE_FINISH.glassTint,
-      wheelFinish: { ...DEFAULT_VEHICLE_FINISH.wheelFinish, ...(overrides.finish?.wheelFinish || {}) }
+      bodyPaint: { ...DEFAULT_VEHICLE_FINISH.bodyPaint, ...(finish.bodyPaint || {}) },
+      secondaryPaint: { ...DEFAULT_VEHICLE_FINISH.secondaryPaint, ...(finish.secondaryPaint || {}) },
+      glassTint: finish.glassTint ?? DEFAULT_VEHICLE_FINISH.glassTint,
+      wheelFinish: { ...DEFAULT_VEHICLE_FINISH.wheelFinish, ...(finish.wheelFinish || {}) }
     },
-    decals: Array.isArray(overrides.decals) ? overrides.decals.map(decal => ({ ...decal })) : []
+    decals: Array.isArray(source.decals) ? source.decals.filter(decal => decal && typeof decal === 'object' && !Array.isArray(decal)).map(decal => ({ ...decal })) : []
   };
 }
 
