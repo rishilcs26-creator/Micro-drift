@@ -32,7 +32,8 @@ import { buildRoadDelineators } from './roadDelineators.js?v=track-markings-1';
 import { createTrackMarkingPlan } from './trackMarkings.js?v=track-markings-1';
 import { createCornerKerbPlan } from './cornerKerbs.js?v=corner-kerbs-1';
 import { buildReferenceProps } from './referencePropSystem.js?v=reference-props-3';
-import { attachWetSurfaceEffect } from './wetSurfaceMaterial.js?v=wet-surface-1';
+import { attachWetSurfaceEffect } from './wetSurfaceMaterial.js?v=wet-surface-2';
+import { attachProceduralAntiTiling } from './proceduralAntiTiling.js?v=anti-tiling-1';
 
 const $ = id => document.getElementById(id);
 const playerPreferences=loadPlayerPreferences();
@@ -212,7 +213,10 @@ function texturedMaterial(color,kind,roughness,metalness,options={}){
   const material=new THREE.MeshStandardMaterial({color,map:(kind==='wood'?map:(kind==='cloth'||kind==='cardboard'?map:null)),
     roughness,metalness,bumpMap:map,bumpScale:options.bumpScale??.018,
     roughnessMap:kind==='paint'||kind==='rubber'?map:null,...options});
-  if(kind==='asphalt')attachWetSurfaceEffect(material,{wetness:0,wetRoughness:.16,darkening:.22});
+  if(kind==='asphalt'){
+    attachWetSurfaceEffect(material,{wetness:0,wetRoughness:.16,darkening:.22});
+    attachProceduralAntiTiling(material,{macroScale:.22,microScale:2.8,colorStrength:.045,roughnessStrength:.075});
+  }
   return material;
 }
 // Static box scenery uses one unit cube and one InstancedMesh per
