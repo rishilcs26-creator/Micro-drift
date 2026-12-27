@@ -118,3 +118,15 @@ test('ramp cooldown remains finite and non-negative across invalid and oversized
   assert.ok(s.rampCooldown>=0);
  }
 });
+
+
+test('rotated ramps use world-space forward velocity rather than speed magnitude',()=>{
+ const rotated={...ramp,x:0,z:0,yaw:Math.PI/2};
+ const forward={x:3.2,z:0,vx:8,vz:0,height:0,verticalVelocity:0,grounded:true,rampCooldown:0};
+ const launched=stepVehicleVerticalPhysics(forward,1/60,{ramps:[rotated],speed:8,yaw:Math.PI/2});
+ assert.equal(launched.launched,true);
+ const reverse={x:3.2,z:0,vx:-8,vz:0,height:0,verticalVelocity:0,grounded:true,rampCooldown:0};
+ const rejected=stepVehicleVerticalPhysics(reverse,1/60,{ramps:[rotated],speed:8,yaw:Math.PI/2});
+ assert.equal(rejected.rampContact,false);
+ assert.equal(rejected.launched,false);
+});
