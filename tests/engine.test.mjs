@@ -1008,12 +1008,14 @@ test('uploaded audio recordings play only in their matching driving events',asyn
   Object.defineProperty(globalThis,'window',{configurable:true,writable:true,value:{AudioContext:FakeAudioContext}});
   Object.defineProperty(globalThis,'fetch',{configurable:true,writable:true,value:async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(44)})});
   const audio=new DrivingAudioEngine();audio.init();await audio.loadAudioAssets();
-  assert.ok(audio.assetBuffers['engine-loop']&&audio.assetBuffers['engine-start']&&audio.assetBuffers['turbo-whoosh']&&audio.assetBuffers.impact&&audio.assetBuffers['drive-by'],'all five user recordings must decode');
+  assert.ok(audio.assetBuffers['engine-loop']&&audio.assetBuffers['engine-start']&&audio.assetBuffers['turbo-whoosh']&&audio.assetBuffers.impact&&audio.assetBuffers['drive-by'],'all five driving recordings must decode');
+  assert.equal(audio.assetBuffers['tyre-screech'],undefined,'the squeaky micro-sample must never enter the audio graph');
+  assert.ok(audio.driftLoop?.source.started,'drift texture must use its own low-frequency friction bed');
   assert.equal(audio.engineLoopBuffers.idle.duration,2.5,'idle loop must use a stable excerpt, not the complete changing recording');
   assert.equal(audio.engineLoopBuffers.load.duration,2.5,'loaded loop must use a stable excerpt, not the complete changing recording');
   assert.ok(audio.assetLoops['engine-idle']?.source.started&&audio.assetLoops['engine-load']?.source.started,'idle and loaded engine excerpts must run as separate controlled loops');
   assert.equal(audio.assetLoops.engine,undefined,'the full 34-second changing recording must never be looped');
-  assert.equal(audio.ctx.oscillatorCount,0,'no synthetic engine, metallic squeak or procedural noise oscillators may be created');
+  assert.equal(audio.ctx.oscillatorCount,0,'no tonal oscillators or metallic squeak generators may be created');
   const beforeIgnition=audio.ctx.sources.length;
   audio.startEngine();audio.startEngine();
   assert.equal(audio.ctx.sources.length,beforeIgnition+1,'ignition must be one one-shot per engine start');
@@ -1038,13 +1040,14 @@ test('uploaded audio recordings play only in their matching driving events',asyn
   audio.enabled=false;audio.update({rpm:1050,throttle:0,engineLoad:0,gear:1,boostActive:false},true);
   assert.ok(audio.masterGain.gain.value<=.0001,'master mute must silence every active one-shot and engine loop');
   assert.ok(audio.assetLoops['engine-idle'].gain.gain.value<=.0001&&audio.assetLoops['engine-load'].gain.gain.value<=.0001,'master mute must also silence both engine beds');
+  assert.ok(audio.driftLoop.gain.gain.value<=.0001,'master mute must silence the drift rumble too');
  }finally{
   if(previousWindow)Object.defineProperty(globalThis,'window',previousWindow);else delete globalThis.window;
   if(previousFetch)Object.defineProperty(globalThis,'fetch',previousFetch);else delete globalThis.fetch;
  }
 });
 
-test('drift tyre audio responds progressively to lateral slip and stays quiet in straight driving',async()=>{
+test('drift rumble responds progressively to lateral slip and stays quiet in straight driving',async()=>{
  const {deriveAdaptiveAudioState}=await import('../src/drivingAudio.js');
  const straight=deriveAdaptiveAudioState({speed:24,slipAngle:.02,wheelSlipRatio:.7,drifting:false});
  const initiation=deriveAdaptiveAudioState({speed:24,slipAngle:.2,wheelSlipRatio:.3,drifting:true});
@@ -1054,6 +1057,30 @@ test('drift tyre audio responds progressively to lateral slip and stays quiet in
  assert.equal(slow.driftGain,0,'low-speed manoeuvres must not trigger sustained tyre audio');
  assert.ok(initiation.driftGain>0&&sustained.driftGain>initiation.driftGain,'tyre sound must build continuously with real lateral slip');
  assert.ok(sustained.driftGain<=.34,'drift layer must remain bounded beneath the engine mix');
+});
+
+
+test('drift audio is a low-frequency slip bed, never the squeaky tyre sample',async()=>{
+ const previousWindow=Object.getOwnPropertyDescriptor(globalThis,'window');
+ const previousFetch=Object.getOwnPropertyDescriptor(globalThis,'fetch');
+ class Param{constructor(){this.value=0;}setValueAtTime(v){this.value=v;}setTargetAtTime(v){this.value=v;}cancelScheduledValues(){}}
+ class BufferMock{constructor(duration,sampleRate=1000,channels=2){this.duration=duration;this.sampleRate=sampleRate;this.numberOfChannels=channels;this.length=duration*sampleRate;this.channels=Array.from({length:channels},()=>new Float32Array(this.length));}getChannelData(c){return this.channels[c];}}
+ class Node{constructor(){this.gain=new Param();this.playbackRate=new Param();this.pan=new Param();this.started=false;}connect(){return this;}start(){this.started=true;}stop(){this.started=false;}disconnect(){}}
+ class FakeAudioContext{constructor(){this.state='running';this.currentTime=1;this.sampleRate=1000;this.destination=new Node();this.sources=[];this.decodeCount=0;}createGain(){return new Node();}createBuffer(c,l,r){return new BufferMock(l/r,r,c);}createBufferSource(){const s=new Node();this.sources.push(s);return s;}createBiquadFilter(){const f=new Node();f.frequency=new Param();f.Q=new Param();return f;}createStereoPanner(){return new Node();}decodeAudioData(){return Promise.resolve(new BufferMock([34.4,4.77,4.03,9.76,3.76][this.decodeCount++]));}resume(){return Promise.resolve();}}
+ try{
+  Object.defineProperty(globalThis,'window',{configurable:true,writable:true,value:{AudioContext:FakeAudioContext}});
+  Object.defineProperty(globalThis,'fetch',{configurable:true,writable:true,value:async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(44)})});
+  const audio=new DrivingAudioEngine();audio.init();await audio.loadAudioAssets();
+  audio.update({speed:24,slipAngle:.02,wheelSlipRatio:.8,drifting:false},true);
+  assert.ok(audio.driftLoop.gain.gain.value<=.0001,'straight-line wheelspin must not trigger drift friction');
+  audio.update({speed:24,slipAngle:.52,wheelSlipRatio:.72,drifting:true},true);
+  assert.ok(audio.driftLoop.gain.gain.value>.01,'sustained lateral slip must create an audible drift texture');
+  assert.ok(audio._driftFilter.frequency.value<1200,'drift texture must stay low-passed and non-squealing');
+  assert.ok(audio.driftLoop.pan.pan.value>0,'drift texture must pan with the slip direction');
+ }finally{
+  if(previousWindow)Object.defineProperty(globalThis,'window',previousWindow);else delete globalThis.window;
+  if(previousFetch)Object.defineProperty(globalThis,'fetch',previousFetch);else delete globalThis.fetch;
+ }
 });
 
 test('engine bed fades in after ignition so the recorded starter and running engine do not collide',async()=>{
@@ -1070,7 +1097,9 @@ test('engine bed fades in after ignition so the recorded starter and running eng
   audio.ctx.currentTime=10.2;audio.update({rpm:1050,throttle:0,engineLoad:0,speed:0},true);
   assert.ok(audio.assetLoops['engine-idle'].gain.gain.value<=.001,'idle bed must stay tucked under the ignition transient');
   audio.ctx.currentTime=11.8;audio.update({rpm:1800,throttle:.2,engineLoad:.25,speed:2},true);
-  assert.ok(audio.assetLoops['engine-idle'].gain.gain.value>.001,'running engine must fade up after starter onset');
+  assert.ok(audio.assetLoops['engine-idle'].gain.gain.value<=.001,'engine bed must not fight the starter while the car is still waiting to launch');
+  audio.ctx.currentTime=13.1;audio.update({rpm:2200,throttle:.25,engineLoad:.3,speed:5},true);
+  assert.ok(audio.assetLoops['engine-idle'].gain.gain.value>.001,'running engine must fade up as the ignition handoff completes');
  }finally{
   if(previousWindow)Object.defineProperty(globalThis,'window',previousWindow);else delete globalThis.window;
   if(previousFetch)Object.defineProperty(globalThis,'fetch',previousFetch);else delete globalThis.fetch;

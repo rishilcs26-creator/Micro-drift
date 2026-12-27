@@ -45,6 +45,9 @@ export class DrivingAudioEngine{
     this._engineTone=null;
     this._engineCompressor=null;
     this._tyreFilter=null;
+    this.driftLoop=null;
+    this._driftFilter=null;
+    this._driftHighpass=null;
   }
 
   async loadAudioAssets(){
@@ -56,7 +59,6 @@ export class DrivingAudioEngine{
       'turbo-whoosh':'turbo-whoosh-user.wav',
       'impact':'impact-user.wav',
       'drive-by':'drive-by-user.wav',
-      'tyre-screech':'tyre-screech.wav'
     };
     this._assetLoadPromise=(async()=>{
       await Promise.all(Object.entries(files).map(async([name,file])=>{
@@ -77,21 +79,49 @@ export class DrivingAudioEngine{
         if(this.engineLoopBuffers.idle)this.startAssetLoop('engine-idle',this.engineLoopBuffers.idle);
         if(this.engineLoopBuffers.load)this.startAssetLoop('engine-load',this.engineLoopBuffers.load);
       }
-      if(this.assetBuffers['tyre-screech']){
-        this.startAssetLoop('tyre-drift',this.assetBuffers['tyre-screech']);
-        const tyre=this.assetLoops['tyre-drift'];
-        if(tyre&&this.ctx.createBiquadFilter){
-          const filter=this.ctx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=2600;filter.Q.value=.35;
-          try{tyre.source.disconnect();tyre.source.connect(filter);filter.connect(tyre.gain);this._tyreFilter=filter;}catch(_){}
-        }
-      }
+      this.startDriftTexture();
       if(this._startPending&&this.enabled&&this.assetBuffers['engine-start'])this.playIgnition();
     })();
     return this._assetLoadPromise;
   }
 
-  createSeamlessLoop(sourceBuffer,startSeconds,durationSeconds,crossfadeSeconds=.09){
-    if(!this.ctx||!sourceBuffer?.getChannelData)return null;
+  createDriftTexture(){
+    if(!this.ctx?.createBuffer)return null;
+    const sampleRate=this.ctx.sampleRate||22050;
+    const length=sampleRate*2;
+    const buffer=this.ctx.createBuffer(1,length,sampleRate);
+    const samples=buffer.getChannelData(0);
+    let low=0;
+    for(let i=0;i<length;i++){
+      const white=Math.random()*2-1;
+      low=low*.985+white*.015;
+      samples[i]=low*5.5;
+    }
+    return buffer;
+  }
+
+  startDriftTexture(){
+    if(!this.ctx||this.driftLoop)return;
+    const buffer=this.createDriftTexture();
+    if(!buffer)return;
+    const source=this.ctx.createBufferSource();
+    const gain=this.ctx.createGain();
+    source.buffer=buffer;source.loop=true;gain.gain.value=.0001;
+    source.connect(gain);
+    let output=gain;
+    if(this.ctx.createBiquadFilter){
+      const highpass=this.ctx.createBiquadFilter();highpass.type='highpass';highpass.frequency.value=58;highpass.Q.value=.5;
+      const lowpass=this.ctx.createBiquadFilter();lowpass.type='lowpass';lowpass.frequency.value=520;lowpass.Q.value=.45;
+      gain.connect(highpass);highpass.connect(lowpass);output=lowpass;
+      this._driftHighpass=highpass;this._driftFilter=lowpass;
+    }
+    let pan=null;
+    if(this.ctx.createStereoPanner){pan=this.ctx.createStereoPanner();output.connect(pan);pan.connect(this.masterGain||this.ctx.destination);}
+    else output.connect(this.masterGain||this.ctx.destination);
+    source.start();this.driftLoop={source,gain,pan,buffer};
+  }
+
+  createSeamlessLoop(sourceBuffer,startSeconds,durationSeconds,crossfadeSeconds=.09){    if(!this.ctx||!sourceBuffer?.getChannelData)return null;
     const sampleRate=sourceBuffer.sampleRate;
     const start=Math.max(0,Math.floor(startSeconds*sampleRate));
     const length=Math.min(Math.floor(durationSeconds*sampleRate),sourceBuffer.length-start);
@@ -160,7 +190,7 @@ export class DrivingAudioEngine{
     this.masterGain.gain.value=1;
     let output=this.masterGain;
     if(this.ctx.createBiquadFilter){
-      this._engineTone=this.ctx.createBiquadFilter();this._engineTone.type='lowshelf';this._engineTone.frequency.value=105;this._engineTone.gain.value=3.2;
+      this._engineTone=this.ctx.createBiquadFilter();this._engineTone.type='lowshelf';this._engineTone.frequency.value=105;this._engineTone.gain.value=5.5;
       this.masterGain.connect(this._engineTone);output=this._engineTone;
     }
     if(this.ctx.createDynamicsCompressor){
@@ -229,7 +259,7 @@ export class DrivingAudioEngine{
     const state=deriveAdaptiveAudioState(sim);
     const blend=state.loadBlend;
     const ignitionAge=now-this._ignitionAt;
-    const startEnvelope=this._engineStartPlayed?clamp((ignitionAge-.38)/.95,0,1):1;
+    const startEnvelope=this._engineStartPlayed?clamp((ignitionAge-2.25)/.85,0,1):1;
     const shiftProgress=this._shiftEnd>now?clamp((now-this._shiftStart)/Math.max(.001,this._shiftEnd-this._shiftStart),0,1):1;
     const shiftPitch=this._shiftEnd>now?this._shiftFloor+(1-this._shiftFloor)*shiftProgress:1;
     const idle=this.assetLoops['engine-idle'];
@@ -243,11 +273,12 @@ export class DrivingAudioEngine{
       idle.source.playbackRate.setTargetAtTime(state.idleRate*shiftPitch,now,.055);
       loaded.source.playbackRate.setTargetAtTime(state.loadRate*shiftPitch,now,.055);
     }
-    const tyre=this.assetLoops['tyre-drift'];
-    if(tyre){
-      const driftLevel=state.driftGain*clamp((Number(sim.wheelSlipRatio)||0)*.9+.18,.18,1);
-      tyre.gain.gain.setTargetAtTime(muted?.0001:driftLevel,now,state.driftGain>0?.055:.18);
-      tyre.source.playbackRate.setTargetAtTime(clamp(.88+(Number(sim.speed)||0)*.004+state.driftGain*.12,.82,1.18),now,.12);
+    const drift=this.driftLoop;
+    if(drift){
+      const driftLevel=state.driftGain*.48;
+      drift.gain.gain.setTargetAtTime(muted?.0001:driftLevel,now,state.driftGain>0?.12:.24);
+      if(this._driftFilter)this._driftFilter.frequency.setTargetAtTime(380+state.driftGain*760,now,.16);
+      if(drift.pan)drift.pan.pan.setTargetAtTime(clamp(Math.sin(Number(sim.slipAngle)||0)*.72,-.72,.72),now,.18);
     }
     if(active&&this.enabled&&state.boostActive&&!this._lastBoostActive)this.playTurboWhoosh();
     if(active&&this.enabled&&sim.gear!==this._lastGear&&(Number(sim.speed)||0)>2.5){
