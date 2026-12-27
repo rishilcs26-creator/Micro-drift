@@ -22,3 +22,7 @@ export function vehicleModelScale(bounds, targetLength = 2.05) {
   }
   return scale;
 }
+export function vehicleModelIsRenderable(bounds, meshCount) {
+  return Number.isInteger(meshCount) && meshCount > 0 &&
+    ['x', 'y', 'z'].every(axis => Number.isFinite(bounds?.[axis]) && bounds[axis] > 0);
+}
