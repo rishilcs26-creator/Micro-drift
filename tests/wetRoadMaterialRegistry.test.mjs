@@ -47,3 +47,22 @@ test('duplicate IDs from distinct materials fail without leaking a registry entr
  assert.throws(()=>registerWetSurfaceMaterial(weather,b,'road:shared'),/already registered/);
  assert.equal(weather.getSurfaceCount(),1);
 });
+
+test('cloned material metadata does not block registration or reuse the source sink',()=>{
+ const weather=createWeatherSurfaceController(),source=material();
+ registerWetSurfaceMaterial(weather,source,'road:source');
+ // Three.js serializes userData while cloning, so functions disappear but
+ // plain registration metadata can survive. Model that clone behaviour.
+ const clone=material();
+ clone.userData=JSON.parse(JSON.stringify(source.userData));
+ registerWetSurfaceMaterial(weather,clone,'road:clone');
+ assert.equal(weather.getSurfaceCount(),2);
+ weather.setRainIntensity(1);
+ const state=weather.step(4);
+ assert.equal(clone.userData.wetSurfaceUniforms.wetness.value,state.wetness);
+ assert.equal(source.userData.wetSurfaceUniforms.wetness.value,state.wetness);
+ clone.dispose();
+ assert.equal(weather.getSurfaceCount(),1);
+ source.dispose();
+ assert.equal(weather.getSurfaceCount(),0);
+});
