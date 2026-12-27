@@ -34,6 +34,8 @@ export class DrivingAudioEngine{
     this._shiftStart=-1;
     this._shiftEnd=-1;
     this._shiftFloor=.92;
+    this._impactLastAt=-Infinity;
+    this._activeImpact=null;
   }
 
   async loadAudioAssets(){
@@ -60,8 +62,8 @@ export class DrivingAudioEngine{
       if(recording){
         // The 34.4 s upload contains multiple changing rev sections. Never loop
         // the entire take: use stable, measured idle and loaded-engine regions.
-        this.engineLoopBuffers.idle=this.createSeamlessLoop(recording,30.2,2.5,.09);
-        this.engineLoopBuffers.load=this.createSeamlessLoop(recording,17.6,2.5,.09);
+        this.engineLoopBuffers.idle=this.createSeamlessLoop(recording,29.8,2.5,.12);
+        this.engineLoopBuffers.load=this.createSeamlessLoop(recording,17.8,2.5,.12);
         if(this.engineLoopBuffers.idle)this.startAssetLoop('engine-idle',this.engineLoopBuffers.idle);
         if(this.engineLoopBuffers.load)this.startAssetLoop('engine-load',this.engineLoopBuffers.load);
       }
@@ -118,11 +120,11 @@ export class DrivingAudioEngine{
     const now=this.ctx.currentTime;
     gain.gain.setValueAtTime?.(.0001,now);
     gain.gain.setTargetAtTime(clamp(volume,0,1),now,.012);
-    source.onended=()=>{try{source.disconnect();gain.disconnect();}catch(_){}};
+    source.onended=()=>{if(this._activeImpact?.source===source)this._activeImpact=null;try{source.disconnect();gain.disconnect();}catch(_){}};
     const duration=durationSeconds==null?null:Math.min(durationSeconds,buffer.duration||durationSeconds);
     if(duration)source.start(0,0,duration);
     else source.start();
-    return true;
+    return {source,gain};
   }
 
   init(){
@@ -155,8 +157,21 @@ export class DrivingAudioEngine{
   }
 
   playImpact(intensity=1){
-    const volume=clamp(.13+Math.max(0,intensity)*.045,.13,.34);
-    return this.playAsset('impact',volume,1,6.8);
+    if(!this.ctx||!this.enabled)return false;
+    const now=this.ctx.currentTime;
+    if(now-this._impactLastAt<.12)return false;
+    if(this._activeImpact){
+      const previous=this._activeImpact;
+      try{
+        previous.gain.gain.cancelScheduledValues?.(now);
+        previous.gain.gain.setTargetAtTime(.0001,now,.01);
+        previous.source.stop(now+.06);
+      }catch(_){}
+    }
+    this._impactLastAt=now;
+    const volume=clamp(.14+Math.max(0,intensity)*.035,.14,.28);
+    this._activeImpact=this.playAsset('impact',volume,1,2.6);
+    return Boolean(this._activeImpact);
   }
 
   playTurboWhoosh(){

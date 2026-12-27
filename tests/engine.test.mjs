@@ -459,7 +459,7 @@ test('rival AI changes mode to avoid nearby traffic and recovers toward its raci
 });
 test('live rival receives player position as traffic context without changing player input ownership',async()=>{
   const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
-  assert.match(main,/rival\.pilot\.step\(rival\.engine,dt,\{traffic:\[playerAudioState\]\}\)/);
+  assert.ok(main.includes('rival.pilot.step(rival.engine,dt,{traffic:[playerAudioState]})'),'rival traffic context must include the player snapshot');
   assert.match(main,/engine\.step\(dt,/);
   assert.match(main,/state\.steer,/);
 });
@@ -631,8 +631,8 @@ test('powertrain has a stronger high-speed envelope while retaining a finite tor
 
 test('engine audio uses the uploaded idle and loaded recordings instead of a synthetic exhaust',async()=>{
  const audio=await readFile(new URL('../src/drivingAudio.js',import.meta.url),'utf8');
- assert.match(audio,/createSeamlessLoop\(recording,30\.2,2\.5/);
- assert.match(audio,/createSeamlessLoop\(recording,17\.6,2\.5/);
+ assert.match(audio,/createSeamlessLoop\(recording,29\.8,2\.5/);
+ assert.match(audio,/createSeamlessLoop\(recording,17\.8,2\.5/);
  assert.match(audio,/engine-idle/);
  assert.match(audio,/engine-load/);
  assert.doesNotMatch(audio,/createOscillator|exhaustOsc|exhaustGain/);
@@ -1032,7 +1032,7 @@ test('uploaded audio recordings play only in their matching driving events',asyn
   audio.update({rpm:6000,throttle:.5,engineLoad:.5,speed:20,gear:3,boostActive:false},true);
   assert.equal(audio.ctx.sources.length,afterBoost,'boost release must not replay the boost-engagement sample');
   audio.playImpact(2);
-  assert.deepEqual(audio.ctx.sources.at(-1).startArgs,[0,0,6.8],'impact must be a finite collision one-shot');
+  assert.deepEqual(audio.ctx.sources.at(-1).startArgs,[0,0,2.6],'impact must use the short high-energy transient, not the full nine-second tail');
   audio.playDriveBy(18);
   assert.deepEqual(audio.ctx.sources.at(-1).startArgs,[0,0,2.1],'drive-by must be a finite pass-by one-shot');
   audio.enabled=false;audio.update({rpm:1050,throttle:0,engineLoad:0,gear:1,boostActive:false},true);
