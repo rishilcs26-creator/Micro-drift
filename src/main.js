@@ -1,6 +1,7 @@
 import { StuntScoringController } from './stuntScoring.js?v=stunt-score-1';
 import { trackGameEvent } from './analytics.js?v=posthog-game-events-1';
 import * as THREE from 'three';
+import { loadVehicleModel } from './vehicleModelLoader.js?v=vehicle-model-loader-1';
 
 import { MacroDriftEngine } from './engine.js?v=brake-thermal-1';
 import { createRivalPilot } from './rivalAI.js?v=rival-2';
@@ -52,7 +53,7 @@ function setDrivingSession(active,reason){state.started=Boolean(active);sessionR
 let runtimeFrameCount=0,runtimePhysicsStepCount=0,lastInputEvent='NONE',lastInputAt=0,lastFrameAt=0,lastPhysicsStepAt=0,lastRuntimeError=null,lastRuntimeErrorStack='';
 addEventListener('error',event=>{lastRuntimeError=String(event.message||event.error?.message||'window error');lastRuntimeErrorStack=String(event.error?.stack||'');});
 addEventListener('unhandledrejection',event=>{lastRuntimeError=String(event.reason?.message||event.reason||'unhandled rejection');lastRuntimeErrorStack=String(event.reason?.stack||'');});
-window.__macroDriftRuntime={snapshot:()=>{const physics={x:engine.x,z:engine.z},rendered=car?{x:car.position.x,y:car.position.y,z:car.position.z}:null,view=camera?{x:camera.position.x,y:camera.position.y,z:camera.position.z,targetX:camera.getWorldDirection(new THREE.Vector3()).x,targetY:camera.getWorldDirection(new THREE.Vector3()).y,targetZ:camera.getWorldDirection(new THREE.Vector3()).z}:null;return {started:state.started,paused:!!state.paused,sessionReason,sessionChangedAt,frames:runtimeFrameCount,physicsSteps:runtimePhysicsStepCount,lastFrameAt,lastPhysicsStepAt,lastRuntimeError,lastRuntimeErrorStack,stick:{...state.driveStickInput},inputSource:state.driveStickInput?.source||'—',inputActive:!!state.driveStickInput?.active,throttle:state.throttle,brake:state.brake,reverse:state.reverse,steer:state.steer,handbrake:state.handbrake,boostRequested:state.boostRequested,boostActive:state.boostActive,boostCharge:state.charge,speed:state.speed,speedKmh:state.speed*3.6,vehiclePhysics:{id:selectedVehicleId,mass:engine.config.mass,wheelbase:engine.config.wheelbase,trackWidth:engine.config.trackWidth,wheelRadius:engine.config.wheelRadius,cgHeight:engine.config.cgHeight,drivetrain:engine.config.drivetrain,frontWeightFraction:engine.config.frontWeightFraction,drivenAxleGripFactor:engine.config.drivenAxleGripFactor},cameraMode:raceCameraMode,physicsPosition:physics,renderedCarPosition:rendered,physicsRenderError:rendered?Math.hypot(rendered.x-physics.x,rendered.z-physics.z):null,camera:view,lastInputEvent,lastInputAt}}};
+window.__macroDriftRuntime={snapshot:()=>{const physics={x:engine.x,z:engine.z},rendered=car?{x:car.position.x,y:car.position.y,z:car.position.z}:null,view=camera?{x:camera.position.x,y:camera.position.y,z:camera.position.z,targetX:camera.getWorldDirection(new THREE.Vector3()).x,targetY:camera.getWorldDirection(new THREE.Vector3()).y,targetZ:camera.getWorldDirection(new THREE.Vector3()).z}:null;return {started:state.started,paused:!!state.paused,sessionReason,sessionChangedAt,frames:runtimeFrameCount,physicsSteps:runtimePhysicsStepCount,lastFrameAt,lastPhysicsStepAt,lastRuntimeError,lastRuntimeErrorStack,stick:{...state.driveStickInput},inputSource:state.driveStickInput?.source||'—',inputActive:!!state.driveStickInput?.active,throttle:state.throttle,brake:state.brake,reverse:state.reverse,steer:state.steer,handbrake:state.handbrake,boostRequested:state.boostRequested,boostActive:state.boostActive,boostCharge:state.charge,speed:state.speed,speedKmh:state.speed*3.6,vehiclePhysics:{id:selectedVehicleId,mass:engine.config.mass,wheelbase:engine.config.wheelbase,trackWidth:engine.config.trackWidth,wheelRadius:engine.config.wheelRadius,cgHeight:engine.config.cgHeight,drivetrain:engine.config.drivetrain,frontWeightFraction:engine.config.frontWeightFraction,drivenAxleGripFactor:engine.config.drivenAxleGripFactor},vehicleModel:car?.userData?.importedModel?{id:car.userData.vehicleId,assetSlot:car.userData.modelAssetSlot,bounds:car.userData.importedModelBounds}:null,cameraMode:raceCameraMode,physicsPosition:physics,renderedCarPosition:rendered,physicsRenderError:rendered?Math.hypot(rendered.x-physics.x,rendered.z-physics.z):null,camera:view,lastInputEvent,lastInputAt}}};
 window.__macroDriftRuntime.setRainIntensity=value=>weatherSurfaceState.setRainIntensity(value);
 window.__macroDriftRuntime.weatherSnapshot=()=>weatherSurfaceState.getState();
 let scene, camera, renderer, car, garageDisplayRig=null, garageTurntable=null, wheels=[], windupKey, clock, latestSim=null, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode=playerPreferences.steeringMode, steeringPointer=null, steeringSensitivity=playerPreferences.steeringSensitivity;
@@ -519,8 +520,11 @@ function makeCar(vehicleId=selectedVehicleId) {
   metalMesh(keyRig,new THREE.CylinderGeometry(.045,.045,.48,12),brass,0,.86,-1.05,Math.PI/2);
   const key=new THREE.Mesh(new THREE.TorusGeometry(.19,.035,8,20),brass);key.position.set(0,.86,-1.31);keyRig.add(key);windupKey=keyRig;
   const wheelStyle=fit.wheels==='turbofan'?'turbofan':fit.wheels==='deepDish'?'mesh':fit.wheels==='sixSpoke'?'six-spoke':'alloy';
-  for(const x of [-.66,.66])for(const z of [-.68,.68]){
-    const wheel=new THREE.Group();wheel.name=(z>0?'front':'rear')+(x<0?'Left':'Right')+'WheelPivot';wheel.position.set(x,.31,z);chassisRoot.add(wheel);
+  const wheelTrack=engine.config.trackWidth||.86,wheelbase=engine.config.wheelbase||1.4;
+  for(const x of [-wheelTrack*.5,wheelTrack*.5])for(const z of [-wheelbase*.5,wheelbase*.5]){
+    const wheel=new THREE.Group();wheel.name=(z>0?'front':'rear')+(x<0?'Left':'Right')+'WheelPivot';
+    const baseTireRadius=vehicleId==='outlaw'?.31:.28;wheel.scale.setScalar((engine.config.wheelRadius||.168)/baseTireRadius);
+    wheel.position.set(x,(engine.config.wheelRadius||.168)+.03,z);chassisRoot.add(wheel);
     const tire=new THREE.Mesh(new THREE.CylinderGeometry(vehicleId==='outlaw'?.31:.28,vehicleId==='outlaw'?.31:.28,.2,28),rubber);tire.rotation.z=Math.PI/2;tire.castShadow=true;wheel.add(tire);
     const rotor=new THREE.Mesh(new THREE.CylinderGeometry(.205,.205,.035,32),brakeMetal);rotor.rotation.z=Math.PI/2;rotor.position.x=x<0?-.105:.105;rotor.castShadow=true;wheel.add(rotor);
     const rotorHat=new THREE.Mesh(new THREE.CylinderGeometry(.095,.095,.042,20),brass);rotorHat.rotation.z=Math.PI/2;rotorHat.position.x=x<0?-.128:.128;wheel.add(rotorHat);
@@ -605,6 +609,7 @@ function makeCar(vehicleId=selectedVehicleId) {
     exhaustFlames.push({flame,core,phase:Math.random()*Math.PI*2});
   }
   group.userData.vehicleId=vehicleId;group.userData.chassisRoot=chassisRoot;group.userData.exhaustFlames=exhaustFlames;group.userData.tailLampMaterial=tailLamp;
+  attachImportedVehicleModel(group,vehicleId);
   return group;
 }
 function createRivalCar(){
@@ -705,8 +710,30 @@ function createGarageDisplayRig(){
   scene.add(rig);return {rig,turntable};
 }
 function disposeSceneResource(object){
+  if(object.userData?.modelLoadToken!==undefined){object.userData.modelDisposed=true;object.userData.modelLoadToken=null;}
   if(object.geometry&&object.geometry!==unitBoxGeometry&&typeof object.geometry.dispose==='function')object.geometry.dispose();
   if(object.material){for(const material of Array.isArray(object.material)?object.material:[object.material])if(material&&typeof material.dispose==='function')material.dispose();}
+}
+let importedVehicleModelSequence=0;
+function attachImportedVehicleModel(targetCar,vehicleId){
+  const token=++importedVehicleModelSequence;
+  targetCar.userData.modelLoadToken=token;
+  loadVehicleModel(vehicleId).then(({root,bounds,assetSlot})=>{
+    if(targetCar.userData.modelLoadToken!==token||targetCar.userData.modelDisposed){
+      root.traverse(disposeSceneResource);
+      return;
+    }
+    const chassis=targetCar.userData.chassisRoot;
+    for(const child of chassis.children)child.visible=false;
+    root.position.y=0;
+    chassis.add(root);
+    targetCar.userData.importedModel=root;
+    targetCar.userData.importedModelBounds=bounds;
+    targetCar.userData.modelAssetSlot=assetSlot;
+  }).catch(error=>{
+    targetCar.userData.modelLoadError=String(error?.message||error);
+    console.warn('Imported vehicle model failed; retaining procedural fallback:',vehicleId,error);
+  });
 }
 function buildWorld() {
   // Rebuild only the selected environment. The WebGL renderer and its canvas
@@ -1392,7 +1419,7 @@ function replaceLiveVehicle(){
   const oldCar=car,position=oldCar.position.clone(),rotation=oldCar.rotation.clone();
   const nextCar=makeCar(selectedVehicleId);nextCar.position.copy(position);nextCar.rotation.copy(rotation);
   scene.remove(oldCar);
-  oldCar.traverse(disposeSceneResource);
+  oldCar.userData.modelDisposed=true;oldCar.userData.modelLoadToken=null;oldCar.traverse(disposeSceneResource);
   car=nextCar;scene.add(car);
 }
 function selectVehicle(id){
@@ -1629,6 +1656,7 @@ function updateDriftSmoke(dt,sim){
 }
 let exhaustShiftPulse=0,lastExhaustGear=state.gear,exhaustFxClock=0;
 function updateExhaustEffects(dt,sim){
+  if(car?.userData?.importedModel)return;
   if(state.gear!==lastExhaustGear&&state.started&&Math.abs(sim?.speed||0)>1){
     exhaustShiftPulse=.16;lastExhaustGear=state.gear;
   }
@@ -2064,10 +2092,10 @@ function frame(){
     state.raceTime+=dt;
     wheels.forEach((entry,i)=>{
       if(car.userData.tailLampMaterial)car.userData.tailLampMaterial.emissiveIntensity=state.brake?2.1:state.handbrake?1.45:.28;
-      entry.mesh.rotation.x+=sim.speed*dt/.28;
+      entry.mesh.rotation.x+=sim.speed*dt/Math.max(.05,engine.config.wheelRadius||.168);
       entry.mesh.rotation.y=entry.front?steerVisual*.48:0;
       const suspension=sim.suspension[i];
-      entry.mesh.position.y=.31+(engine.config.suspensionTravel*.42-suspension.travel);
+      entry.mesh.position.y=(engine.config.wheelRadius||.168)+.03+(engine.config.suspensionTravel*.42-suspension.travel);
       const braking=state.brake||(state.handbrake&&!entry.front);
       const brakeLoad=braking?THREE.MathUtils.clamp(Math.abs(sim.speed)/24,0,1):0;
       entry.brakeHeat=THREE.MathUtils.clamp(entry.brakeHeat+(brakeLoad*.72-(braking?0:.16))*dt,0,1);
