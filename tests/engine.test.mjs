@@ -1134,7 +1134,7 @@ test('sustained wheelspin and drifting gradually wear tyres and reduce grip with
  assert.ok(state.tireWear<20,'wear should accumulate gradually rather than destroy tyres in one short session');
  assert.ok(state.tireCondition<1&&state.tireCondition>.8);
  assert.ok(state.suspension.every(w=>w.tireWear>=0&&w.tireWear<20));
- assert.ok(state.tireGrip<initial.tireGrip,'worn tyres should reduce available grip');
+ assert.ok(state.effectiveTireGrip<initial.effectiveTireGrip,'worn tyres should reduce effective grip available to the chassis');
 });
 
 test('abrasive surfaces wear tyres faster than smooth asphalt under matched slip',()=>{
