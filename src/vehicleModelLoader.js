@@ -7,11 +7,38 @@ const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
 
 function upgradeAutomotiveMaterial(source) {
-  const material = new THREE.MeshPhysicalMaterial().copy(source);
-  material.roughness = THREE.MathUtils.clamp(Number.isFinite(source.roughness) ? source.roughness : .5, .28, .72);
-  material.metalness = THREE.MathUtils.clamp(Number.isFinite(source.metalness) ? source.metalness : .18, .04, .62);
-  material.clearcoat = .62;
-  material.clearcoatRoughness = .2;
+  const material = new THREE.MeshPhysicalMaterial({
+    name:source.name||'Imported vehicle finish',
+    color:source.color?.clone()||new THREE.Color(0xffffff),
+    map:source.map||null,
+    lightMap:source.lightMap||null,
+    aoMap:source.aoMap||null,
+    emissive:source.emissive?.clone()||new THREE.Color(0x000000),
+    emissiveMap:source.emissiveMap||null,
+    emissiveIntensity:Number.isFinite(source.emissiveIntensity)?source.emissiveIntensity:1,
+    bumpMap:source.bumpMap||null,
+    bumpScale:Number.isFinite(source.bumpScale)?source.bumpScale:1,
+    normalMap:source.normalMap||null,
+    normalMapType:source.normalMapType??THREE.TangentSpaceNormalMap,
+    normalScale:source.normalScale?.clone()||new THREE.Vector2(1,1),
+    displacementMap:source.displacementMap||null,
+    displacementScale:Number.isFinite(source.displacementScale)?source.displacementScale:1,
+    displacementBias:Number.isFinite(source.displacementBias)?source.displacementBias:0,
+    roughnessMap:source.roughnessMap||null,
+    roughness:THREE.MathUtils.clamp(Number.isFinite(source.roughness)?source.roughness:.5,.28,.72),
+    metalnessMap:source.metalnessMap||null,
+    metalness:THREE.MathUtils.clamp(Number.isFinite(source.metalness)?source.metalness:.18,.04,.62),
+    alphaMap:source.alphaMap||null,
+    alphaTest:Number.isFinite(source.alphaTest)?source.alphaTest:0,
+    opacity:Number.isFinite(source.opacity)?source.opacity:1,
+    transparent:!!source.transparent,
+    side:Number.isFinite(source.side)?source.side:THREE.FrontSide,
+    vertexColors:!!source.vertexColors,
+    depthWrite:source.depthWrite!==false,
+    depthTest:source.depthTest!==false
+  });
+  material.clearcoat=.62;
+  material.clearcoatRoughness=.2;
   source.dispose();
   return material;
 }
