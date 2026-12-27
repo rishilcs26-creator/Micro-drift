@@ -57,21 +57,33 @@ test('browser loads every selectable GLB with finite, consistently scaled geomet
         const model = window.__macroDriftRuntime?.snapshot()?.vehicleModel;
         return model?.loaded && model.modelId === expected;
       }, id, { timeout:90000 });
-      const model = await page.evaluate(() => window.__macroDriftRuntime.snapshot().vehicleModel);
-      assert.ok(model.meshCount > 0, `${id} must contain rendered mesh geometry`);
-      assert.ok(model.bounds && Object.values(model.bounds).every(Number.isFinite), `${id} bounds must be finite`);
-      assert.ok(Math.abs(Math.max(model.bounds.x, model.bounds.z) - 2.05) < 0.04, `${id} horizontal scale must target 2.05 units`);
-      assert.ok(model.bounds.y > 0, `${id} must have positive height`);
+      const garageModel = await page.evaluate(() => window.__macroDriftRuntime.snapshot().vehicleModel);
+      assert.ok(garageModel.meshCount > 0, `${id} must contain rendered mesh geometry`);
+      assert.ok(garageModel.bounds && Object.values(garageModel.bounds).every(Number.isFinite), `${id} bounds must be finite`);
+      assert.ok(Math.abs(Math.max(garageModel.bounds.x, garageModel.bounds.z) - 2.05) < 0.04, `${id} horizontal scale must target 2.05 units`);
+      assert.ok(garageModel.bounds.y > 0, `${id} must have positive height`);
       assert.equal(modelResponses.get(file), 200, `${file} must load successfully`);
-      await page.screenshot({ path:join(screenshotDir, `${id}.png`), fullPage:false });
+
+      // The garage panel obscures the rendered vehicle. Capture each model only
+      // after entering the actual driving scene so the artifact proves appearance
+      // and runtime selection, not merely that the menu was visible.
+      await page.locator('#startRaceBtn').click();
+      await page.waitForFunction(() => document.querySelector('#menu')?.classList.contains('hidden') || getComputedStyle(document.querySelector('#menu')).display === 'none', null, { timeout:30000 });
+      await page.waitForTimeout(1500);
+      const drivingState = await page.evaluate(() => ({
+        model:window.__macroDriftRuntime.snapshot().vehicleModel,
+        canvasSize:document.querySelector('canvas') ? { width:document.querySelector('canvas').width, height:document.querySelector('canvas').height } : null
+      }));
+      assert.ok(drivingState.model?.loaded && drivingState.model.modelId === id, `${id} GLB must remain active after entering gameplay`);
+      assert.ok(drivingState.canvasSize?.width > 0 && drivingState.canvasSize?.height > 0, `${id} gameplay renderer must have a non-empty canvas`);
+      await page.screenshot({ path:join(screenshotDir, `${id}-driving.png`), fullPage:false });
+
+      if (id !== 'jdm') {
+        await page.locator('#menuBtn').click();
+        await page.waitForFunction(() => !document.querySelector('#menu')?.classList.contains('hidden') && getComputedStyle(document.querySelector('#menu')).display !== 'none', null, { timeout:30000 });
+        await page.locator('[data-menu-tab="garage"]').click();
+      }
     }
-    await page.locator('#startRaceBtn').click();
-    await page.waitForFunction(() => document.querySelector('#menu')?.classList.contains('hidden') || getComputedStyle(document.querySelector('#menu')).display === 'none', null, { timeout:30000 });
-    await page.waitForTimeout(1500);
-    const drivingState = await page.evaluate(() => ({ model:window.__macroDriftRuntime.snapshot().vehicleModel, canvasSize:document.querySelector('canvas') ? { width:document.querySelector('canvas').width, height:document.querySelector('canvas').height } : null }));
-    assert.ok(drivingState.model?.loaded && drivingState.model.modelId === 'jdm', 'selected GLB must remain active after entering gameplay');
-    assert.ok(drivingState.canvasSize?.width > 0 && drivingState.canvasSize?.height > 0, 'gameplay renderer must have a non-empty canvas');
-    await page.screenshot({ path:join(screenshotDir, 'jdm-driving.png'), fullPage:false });
     assert.deepEqual(pageErrors, [], 'browser runtime must not throw uncaught page errors');
   } finally {
     if (browser) await browser.close();
