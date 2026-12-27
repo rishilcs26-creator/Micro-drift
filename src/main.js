@@ -32,6 +32,7 @@ import { buildRoadDelineators } from './roadDelineators.js?v=track-markings-1';
 import { createTrackMarkingPlan } from './trackMarkings.js?v=track-markings-1';
 import { createCornerKerbPlan } from './cornerKerbs.js?v=corner-kerbs-1';
 import { buildReferenceProps } from './referencePropSystem.js?v=reference-props-3';
+import { attachWetSurfaceEffect } from './wetSurfaceMaterial.js?v=wet-surface-1';
 
 const $ = id => document.getElementById(id);
 const playerPreferences=loadPlayerPreferences();
@@ -208,9 +209,11 @@ function getSurfaceMaps(){
 }
 function texturedMaterial(color,kind,roughness,metalness,options={}){
   const maps=getSurfaceMaps(),map=maps[kind];
-  return new THREE.MeshStandardMaterial({color,map:(kind==='wood'?map:(kind==='cloth'||kind==='cardboard'?map:null)),
+  const material=new THREE.MeshStandardMaterial({color,map:(kind==='wood'?map:(kind==='cloth'||kind==='cardboard'?map:null)),
     roughness,metalness,bumpMap:map,bumpScale:options.bumpScale??.018,
     roughnessMap:kind==='paint'||kind==='rubber'?map:null,...options});
+  if(kind==='asphalt')attachWetSurfaceEffect(material,{wetness:0,wetRoughness:.16,darkening:.22});
+  return material;
 }
 // Static box scenery uses one unit cube and one InstancedMesh per
 // parent/material pair. Per-instance transforms preserve each box's size,
@@ -781,7 +784,8 @@ function buildWorld() {
     roadGeometry.setAttribute('position',new THREE.Float32BufferAttribute(asphalt.positions,3));
     roadGeometry.setAttribute('uv',new THREE.Float32BufferAttribute(asphalt.uvs,2));
     roadGeometry.setIndex(asphalt.indices);roadGeometry.computeVertexNormals();roadGeometry.computeBoundingSphere();
-    const roadMesh=new THREE.Mesh(roadGeometry,track.clone());roadMesh.material.side=THREE.DoubleSide;
+    const roadMaterial=track.clone();attachWetSurfaceEffect(roadMaterial,{wetness:0,wetRoughness:.16,darkening:.22});
+    const roadMesh=new THREE.Mesh(roadGeometry,roadMaterial);roadMesh.material.side=THREE.DoubleSide;
     roadMesh.name=openWorldLayout?'continuous-open-world-street-ribbon-'+i:'continuous-racing-road-ribbon';
     roadMesh.position.y=-.026;roadMesh.receiveShadow=true;roadMesh.castShadow=false;scene.add(roadMesh);
   }
