@@ -459,7 +459,7 @@ test('rival AI changes mode to avoid nearby traffic and recovers toward its raci
 });
 test('live rival receives player position as traffic context without changing player input ownership',async()=>{
   const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
-  assert.match(main,/rival\\.pilot\\.step\\(rival\\.engine,dt,\\{traffic:\\[playerAudioState\\]\\}\\)/);
+  assert.match(main,/rival\.pilot\.step\(rival\.engine,dt,\{traffic:\[playerAudioState\]\}\)/);
   assert.match(main,/engine\.step\(dt,/);
   assert.match(main,/state\.steer,/);
 });
