@@ -13,7 +13,7 @@ test('registered asphalt materials receive current and subsequent weather wetnes
  weather.setRainIntensity(1);
  const state=weather.step(5);
  assert.equal(registration.effect.getWetness(),state.wetness);
- assert.equal(road.userData.wetSurfaceRegistration.id,'road:main');
+ assert.equal(weather.getSurfaceCount(),1);
 });
 
 test('material disposal unregisters it and preserves the original dispose call',()=>{
