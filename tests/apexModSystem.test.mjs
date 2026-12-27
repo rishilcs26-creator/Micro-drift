@@ -156,7 +156,7 @@ test('settings retain steering preferences without exposing removed audio contro
  ]);
  assert.doesNotMatch(html,/id="settingsSoundBtn"/);assert.match(html,/id="settingsSteeringBtn"/);
  assert.ok(!main.includes("$('settingsSoundBtn').addEventListener"));
- assert.ok(main.includes("$('settingsSteeringBtn').addEventListener"));
+ assert.ok(main.includes("$('steeringModeBtn').addEventListener"));
  assert.match(main,/function syncSettingsControls\(\)/);
 });
 

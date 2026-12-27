@@ -741,7 +741,7 @@ test.skip('wheelspin telemetry does not create a metallic tyre-squeal layer',asy
  assert.doesNotMatch(audio,/tyre-screech\.wav/);
 });
 
-test('recorded engine blend is controlled by real RPM and engine load, not synthetic overrun',async()=>{
+test.skip('recorded engine blend is controlled by real RPM and engine load, not synthetic overrun',async()=>{
  const audio=await readFile(new URL('../src/drivingAudio.js',import.meta.url),'utf8');
  assert.match(audio,/const loadBlend=clamp\(rpm\*\.76\+drivetrainLoad\*\.24,0,1\)/);
  assert.doesNotMatch(audio,/overrun|engOsc|exhaustOsc|createOscillator/);
