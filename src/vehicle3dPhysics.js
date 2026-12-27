@@ -18,8 +18,8 @@ export function stepVehicleVerticalPhysics(state,dt,{ramps=[],speed=0,yaw=0,grav
   const progress=along/ramp.length;
   if(Math.abs(lateral)>ramp.width*.5-.35||progress<0||progress>1||heading>.68)continue;
   const surface=ramp.height*Math.max(0,Math.min(1,progress));
-  if(state.height<=surface+.16&&state.verticalVelocity<=.5&&speed>=(ramp.minSpeed||3)){
-   rampContact={ramp,progress,surface};break;
+  if(state.height<=surface+.16&&state.verticalVelocity<=.5&&approachSpeed>=(ramp.minSpeed||3)){
+   rampContact={ramp,progress,surface,approachSpeed};break;
   }
  }
  let launched=false,landed=false,landingImpact=0;
