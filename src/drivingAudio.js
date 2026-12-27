@@ -318,7 +318,8 @@ export class DrivingAudioEngine {
       const shiftProgress=this._shiftPitchEnd>t?clamp((t-this._shiftPitchStart)/Math.max(.001,this._shiftPitchEnd-this._shiftPitchStart),0,1):1;
       const shiftPitch=this._shiftPitchEnd>t?this._shiftPitchFloor+(1-this._shiftPitchFloor)*shiftProgress:1;
       uploadedEngine.source.playbackRate.setTargetAtTime(adaptive.engineRate*shiftPitch,t,.025);
-      const ignitionBlend=this._ignitionBlendStart<0?1:clamp((t-this._ignitionBlendStart)/this._ignitionBlendDuration,0,1);\n      uploadedEngine.gain.gain.setTargetAtTime(muted?.0001:adaptive.engineGain*(.24+.76*ignitionBlend),t,.055);
+      const ignitionBlend=this._ignitionBlendStart<0?1:clamp((t-this._ignitionBlendStart)/this._ignitionBlendDuration,0,1);
+      uploadedEngine.gain.gain.setTargetAtTime(muted?.0001:adaptive.engineGain*(.24+.76*ignitionBlend),t,.055);
       this.engGain.gain.setTargetAtTime(.0001,t,.02);this.exhaustGain.gain.setTargetAtTime(.0001,t,.02);
     }
     if(this.assetLoops.tyre)this.assetLoops.tyre.gain.gain.setTargetAtTime(.0001,t,.035);
