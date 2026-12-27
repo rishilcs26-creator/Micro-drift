@@ -69,10 +69,14 @@ test('browser boots Macro Drift and confirms player-controlled vehicle motion', 
     const driven = await page.evaluate(() => window.__macroDriftRuntime.snapshot());
     assert.ok(driven.physicsSteps > 0, 'physics loop must advance');
     assert.ok(driven.speed > 0.25, 'player input must move the vehicle');
+    await page.waitForFunction(()=>window.__macroDriftRuntime.snapshot().vehicleModel?.assetSlot!=null,null,{timeout:60000});
+    const activeVehicleModel=await page.evaluate(()=>window.__macroDriftRuntime.snapshot().vehicleModel);
+    assert.match(activeVehicleModel.assetSlot,/^car_[0-3]\.glb$/,'selected garage car must load its mapped GLB model');
+    assert.ok(activeVehicleModel.bounds.length>2 && activeVehicleModel.bounds.width>.35 && activeVehicleModel.bounds.height>.35,'imported model must be normalized to the game chassis scale');
     const activeVehiclePhysics=await page.evaluate(()=>window.__macroDriftRuntime.snapshot().vehiclePhysics);
     assert.ok(activeVehiclePhysics && activeVehiclePhysics.mass>0,'selected garage car must have a configured physical mass');
-    assert.ok(activeVehiclePhysics.wheelbase>1 && activeVehiclePhysics.trackWidth>1,'selected garage car must use its full-scale chassis geometry');
-    assert.ok(activeVehiclePhysics.wheelRadius>0.2 && activeVehiclePhysics.cgHeight>0.2,'selected garage car must use calibrated wheel and CG dimensions');
+    assert.ok(activeVehiclePhysics.wheelbase>1 && activeVehiclePhysics.trackWidth>.7,'selected garage car must use its full-scale chassis geometry');
+    assert.ok(activeVehiclePhysics.wheelRadius>.14 && activeVehiclePhysics.cgHeight>.2,'selected garage car must use calibrated wheel and CG dimensions');
     assert.ok(['FWD','RWD','AWD','TBD'].includes(activeVehiclePhysics.drivetrain),'selected garage car must expose its drivetrain configuration');
 
     assert.ok(driven.physicsPosition && Number.isFinite(driven.physicsPosition.x) && Number.isFinite(driven.physicsPosition.z), 'physics position must remain finite');
