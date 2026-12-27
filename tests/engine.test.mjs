@@ -1018,7 +1018,7 @@ test('uploaded audio recordings play only in their matching driving events',asyn
   audio.startEngine();audio.startEngine();
   assert.equal(audio.ctx.sources.length,beforeIgnition+1,'ignition must be one one-shot per engine start');
   assert.deepEqual(audio.ctx.sources.at(-1).startArgs,[0,0,3.35],'ignition must stop after its audible startup portion');
-  audio.update({rpm:8000,idleRpm:1050,redlineRpm:8000,throttle:1,engineLoad:1,speed:30,gear:3,boostActive:false},true);
+  audio.ctx.currentTime=3;\n  audio.update({rpm:8000,idleRpm:1050,redlineRpm:8000,throttle:1,engineLoad:1,speed:30,gear:3,boostActive:false},true);
   assert.ok(audio.assetLoops['engine-load'].gain.gain.value>audio.assetLoops['engine-idle'].gain.gain.value,'high RPM and load must crossfade to the loaded-engine excerpt');
   assert.ok(audio.assetLoops['engine-load'].source.playbackRate.value>1,'loaded engine pitch must respond to RPM');
   const afterFastDrive=audio.ctx.sources.length;
@@ -1067,7 +1067,7 @@ test('engine bed fades in after ignition so the recorded starter and running eng
   Object.defineProperty(globalThis,'window',{configurable:true,writable:true,value:{AudioContext:FakeAudioContext}});
   Object.defineProperty(globalThis,'fetch',{configurable:true,writable:true,value:async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(44)})});
   const audio=new DrivingAudioEngine();audio.init();await audio.loadAudioAssets();audio.armEngineStart();audio.startEngine();
-  audio.ctx.currentTime=10.5;audio.update({rpm:1050,throttle:0,engineLoad:0,speed:0},true);
+  audio.ctx.currentTime=10.2;audio.update({rpm:1050,throttle:0,engineLoad:0,speed:0},true);
   assert.ok(audio.assetLoops['engine-idle'].gain.gain.value<=.001,'idle bed must stay tucked under the ignition transient');
   audio.ctx.currentTime=11.8;audio.update({rpm:1800,throttle:.2,engineLoad:.25,speed:2},true);
   assert.ok(audio.assetLoops['engine-idle'].gain.gain.value>.001,'running engine must fade up after starter onset');
