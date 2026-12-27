@@ -28,7 +28,8 @@ test('target vehicle length must be positive and finite', () => {
 });
 test('computed scale must remain positive and finite for extreme source bounds', () => {
   assert.throws(() => vehicleModelScale({ x: Number.MIN_VALUE, z: Number.MIN_VALUE }), /scale must be a positive finite number/);
-  assert.throws(() => vehicleModelScale({ x: Number.MAX_VALUE, z: Number.MAX_VALUE }), /scale must be a positive finite number/);
+  const tinyScale = vehicleModelScale({ x: Number.MAX_VALUE, z: Number.MAX_VALUE });
+  assert.ok(Number.isFinite(tinyScale) && tinyScale > 0);
 });
 test('each uploaded GLB declares its required compression and texture extensions', () => {
   for (let index = 0; index < 4; index++) {
