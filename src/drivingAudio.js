@@ -2,17 +2,25 @@ const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 
 export function deriveAdaptiveAudioState(sim={}){
   const idleRpm=Number(sim.idleRpm)||1050;
-  const redlineRpm=Math.max(idleRpm+1000,Number(sim.redlineRpm)||8000);
-  const rpm=clamp(((Number(sim.rpm)||idleRpm)-idleRpm)/(redlineRpm-idleRpm),0,1);
+  const redlineRpm=Math.max(idleRpm+1000,Number(sim.redlineRpm)||6800);
+  const rawRpm=Number(sim.rpm)||idleRpm;
+  const rpm=clamp((rawRpm-idleRpm)/(redlineRpm-idleRpm),0,1);
   const throttle=clamp(Number(sim.throttle)||0,0,1);
   const engineLoad=clamp(Number(sim.engineLoad??(throttle*(.42+rpm*.58)))||0,0,1);
-  const reverse=Boolean(sim.reverse);
-  const loadBlend=clamp(Math.max(engineLoad*.9,rpm*.86),0,1);
+  const reverse=Boolean(sim.reverse),neutral=Boolean(sim.neutral);
+  const clutchSlip=clamp(Number(sim.clutchSlip)||0,0,1);
+  const tractionCut=clamp(Number(sim.tractionControlCut)||0,0,1);
+  const gear=Number(sim.gear)||1,shiftTimer=Math.max(0,Number(sim.shiftTimer)||0);
+  const coupling=neutral?0:clamp(1-clutchSlip*.58,.28,1);
+  const drivetrainLoad=clamp(engineLoad*coupling*(1-tractionCut*.32),0,1);
+  const loadBlend=clamp(rpm*.76+drivetrainLoad*.24,0,1);
+  const engineBrake=clamp((1-throttle)*clamp((Number(sim.speed)||0)/8,0,1)*(neutral?0:1),0,1);
   return {
-    rpm,throttle,engineLoad,loadBlend,reverse,
-    engineGain:clamp(.48+engineLoad*.18,.42,.66),
+    rpm,throttle,engineLoad,drivetrainLoad,loadBlend,reverse,neutral,gear,
+    clutchSlip,tractionCut,shiftTimer,engineBrake,
+    engineGain:clamp(.43+rpm*.055+throttle*.045+drivetrainLoad*.13,.4,.66),
     idleRate:clamp(.96+rpm*.38-(reverse?.025:0),.92,1.38),
-    loadRate:clamp(.92+rpm*.24+engineLoad*.08-(reverse?.02:0),.9,1.25),
+    loadRate:clamp(.92+rpm*.24+drivetrainLoad*.08-(reverse?.02:0),.9,1.25),
     boostActive:Boolean(sim.boostActive),
     driftGain:(Number(sim.speed)||0)>4?clamp(Math.max(
       (Math.abs(Number(sim.slipAngle)||0)-.12)/.48,
@@ -250,13 +258,14 @@ export class DrivingAudioEngine{
     if(idle&&loaded){
       const idleLevel=state.engineGain*Math.cos(blend*Math.PI*.5)*startEnvelope;
       // The loaded section measures about 2.8x the idle section's RMS level.
-      const loadLevel=state.engineGain*.36*Math.sin(blend*Math.PI*.5)*startEnvelope;
+      const shiftCut=state.shiftTimer>0?.72:1;
+      const loadLevel=state.engineGain*.36*Math.sin(blend*Math.PI*.5)*startEnvelope*shiftCut;
       idle.gain.gain.setTargetAtTime(muted?.0001:idleLevel,now,.075);
       loaded.gain.gain.setTargetAtTime(muted?.0001:loadLevel,now,.075);
       idle.source.playbackRate.setTargetAtTime(state.idleRate*shiftPitch,now,.055);
       loaded.source.playbackRate.setTargetAtTime(state.loadRate*shiftPitch,now,.055);
       if(this.engineBass){
-        const bassLevel=loadLevel*.22;
+        const bassLevel=loadLevel*(.10+state.drivetrainLoad*.24+state.engineBrake*.035);
         this.engineBass.gain.gain.setTargetAtTime(muted?.0001:bassLevel,now,.11);
         this.engineBass.source.playbackRate.setTargetAtTime(state.loadRate*.5*shiftPitch,now,.08);
         this.engineBass.filter.frequency.setTargetAtTime(155+state.loadBlend*95,now,.14);

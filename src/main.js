@@ -1447,7 +1447,7 @@ function syncGarageStats(){
 }
 function syncGarageDisplay(){
   if(!garageDisplayRig)return;
-  updateEngineAudio();
+  updateEngineAudio(sim);
   const studioOpen=!$('garageStudio').classList.contains('hidden');
   const garageTabOpen=!$('menu').classList.contains('hidden')&&$('menu').querySelector('[data-menu-view="garage"]')?.classList.contains('active');
   garageDisplayRig.visible=studioOpen||garageTabOpen;
@@ -1525,10 +1525,10 @@ function setSoundEnabled(enabled){
   drivingAudio.enabled=state.sound;
   if(state.sound)startEngineAudio(false);
 }
-function updateEngineAudio(){
+function updateEngineAudio(sim){
   drivingAudio.enabled=state.sound;
   if(state.started&&state.sound&&!drivingAudio.ctx)startEngineAudio(false);
-  drivingAudio.update(engine.snapshot(),state.started);
+  drivingAudio.update(sim||engine.snapshot(),state.started);
 }
 function createDriftSparks(){
   if(!scene)return;

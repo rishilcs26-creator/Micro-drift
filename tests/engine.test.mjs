@@ -744,7 +744,7 @@ test('wheelspin telemetry does not create a metallic tyre-squeal layer',async()=
 
 test('recorded engine blend is controlled by real RPM and engine load, not synthetic overrun',async()=>{
  const audio=await readFile(new URL('../src/drivingAudio.js',import.meta.url),'utf8');
- assert.match(audio,/const loadBlend=clamp\(Math\.max\(engineLoad\*\.9,rpm\*\.86\),0,1\)/);
+ assert.match(audio,/const loadBlend=clamp\(rpm\*\.76\+drivetrainLoad\*\.24,0,1\)/);
  assert.doesNotMatch(audio,/overrun|engOsc|exhaustOsc|createOscillator/);
 });
 
@@ -964,13 +964,13 @@ test('live gameplay frame feeds engine telemetry into the audio engine',async()=
  assert.ok(physicsStep>=0,'gameplay loop must execute the physics step');
  assert.ok(telemetryPublish>physicsStep,'gameplay loop must publish the current physics snapshot');
  assert.ok(audioUpdate>telemetryPublish,'audio engine must receive live telemetry after every physics step');
- assert.ok(source.includes('drivingAudio.update(engine.snapshot(),state.started);'),'audio update must pass the current engine snapshot and session state');
+ assert.ok(source.includes('drivingAudio.update(sim||engine.snapshot(),state.started);'),'audio update must pass the current engine snapshot and session state');
 });
 
 
 test('mobile sound unlock resumes the actual driving AudioContext from the user gesture',async()=>{
  const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- const start=source.slice(source.indexOf('function startEngineAudio(playIgnition=false)'),source.indexOf('function updateEngineAudio()'));
+ const start=source.slice(source.indexOf('function startEngineAudio(playIgnition=false)'),source.indexOf('function updateEngineAudio(sim)'));
  assert.match(start,/drivingAudio\.ctx\?\.state==='suspended'/,'resume check must target the driving audio context');
  assert.match(start,/drivingAudio\.ctx\.resume\(\)/,'resume the same context that owns the engine and tyre sounds');
  assert.doesNotMatch(start,/audioContext\?\.state==='suspended'/,'do not resume the unrelated one-shot audio context');
@@ -1084,6 +1084,21 @@ test('engine bed fades in after ignition so the recorded starter and running eng
  }
 });
 
+test('engine snapshot publishes drivetrain telemetry for the sound model',()=>{
+ const e=new MacroDriftEngine();e.neutral=true;e.handbrake=true;e.shiftTimer=.12;
+ const s=e.snapshot();
+ assert.equal(s.idleRpm,e.config.idleRpm);assert.equal(s.redlineRpm,e.config.redlineRpm);
+ assert.equal(s.neutral,true);assert.equal(s.handbrake,true);assert.equal(s.shiftTimer,.12);
+ assert.equal(s.gearRatio,0);assert.ok(Number.isFinite(s.clutchSlip)&&Number.isFinite(s.tractionControlCut));
+});
+test('audio model separates free revs from loaded drivetrain bass and respects clutch and shift state',async()=>{
+ const {deriveAdaptiveAudioState}=await import('../src/drivingAudio.js');
+ const freeRev=deriveAdaptiveAudioState({rpm:5600,idleRpm:1050,redlineRpm:6800,throttle:.9,engineLoad:.12,neutral:true,clutchSlip:1,speed:0});
+ const loaded=deriveAdaptiveAudioState({rpm:5600,idleRpm:1050,redlineRpm:6800,throttle:.9,engineLoad:.82,neutral:false,clutchSlip:0,gear:3,speed:24});
+ const shifting=deriveAdaptiveAudioState({rpm:5000,idleRpm:1050,redlineRpm:6800,throttle:1,engineLoad:.8,neutral:false,clutchSlip:0,gear:3,shiftTimer:.16,speed:24});
+ assert.ok(freeRev.loadBlend>0);assert.equal(freeRev.drivetrainLoad,0);
+ assert.ok(loaded.drivetrainLoad>freeRev.drivetrainLoad);assert.ok(shifting.shiftTimer>0);assert.equal(loaded.neutral,false);
+});
 test('audio telemetry controls engine layers without inventing tyre or brake squeal',async()=>{
  const {deriveAdaptiveAudioState}=await import('../src/drivingAudio.js');
  const idle=deriveAdaptiveAudioState({rpm:1050,idleRpm:1050,redlineRpm:8000,throttle:0,engineLoad:0});
