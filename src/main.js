@@ -55,6 +55,12 @@ window.__macroDriftRuntime.setRainIntensity=value=>weatherSurfaceState.setRainIn
 window.__macroDriftRuntime.weatherSnapshot=()=>weatherSurfaceState.getState();
 let scene, camera, renderer, car, garageDisplayRig=null, garageTurntable=null, wheels=[], windupKey, clock, latestSim=null, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode=playerPreferences.steeringMode, steeringPointer=null, steeringSensitivity=playerPreferences.steeringSensitivity;
 const weatherSurfaceState=createWeatherSurfaceController();
+function updateWeatherReadout(){
+ const weather=weatherSurfaceState.getState(),rainPercent=Math.round(weather.rainIntensity*100),wetPercent=Math.round(weather.wetness*100);
+ const rainValue=$('rainIntensityValue'),surfaceReadout=$('weatherSurfaceReadout');
+ if(rainValue)rainValue.textContent=rainPercent+'%';
+ if(surfaceReadout)surfaceReadout.textContent=(wetPercent>2?'WET':'DRY')+' · '+wetPercent+'% SURFACE WETNESS';
+}
 let selectedVehicleId=playerPreferences.vehicle;
 let stuntRamp=null,stuntRamps=[];
 
@@ -1663,17 +1669,12 @@ function bind(){
   document.querySelectorAll('[data-menu-tab]').forEach(button=>button.addEventListener('click',()=>showMenuTab(button.dataset.menuTab)));
   document.querySelectorAll('[data-open-tab]').forEach(button=>button.addEventListener('click',()=>showMenuTab(button.dataset.openTab)));
   $('startRaceBtn').addEventListener('click',launchSelectedGame);
-  const rainControl=$('rainIntensity'),rainValue=$('rainIntensityValue'),surfaceReadout=$('weatherSurfaceReadout');
-  const updateRainControl=()=>{
-    const weather=weatherSurfaceState.getState(),rainPercent=Math.round(weather.rainIntensity*100),wetPercent=Math.round(weather.wetness*100);
-    if(rainValue)rainValue.textContent=rainPercent+'%';
-    if(surfaceReadout)surfaceReadout.textContent=(wetPercent>2?'WET':'DRY')+' · '+wetPercent+'% SURFACE WETNESS';
-  };
+  const rainControl=$('rainIntensity');
   rainControl?.addEventListener('input',()=>{
     weatherSurfaceState.setRainIntensity(Number(rainControl.value));
-    updateRainControl();
+    updateWeatherReadout();
   });
-  updateRainControl();
+  updateWeatherReadout();
   document.querySelectorAll('[data-hud-option]').forEach(input=>input.addEventListener('change',()=>setHudOption(input.dataset.hudOption,input.checked)));
   $('hudResetBtn').addEventListener('click',()=>{hudOptions={...HUD_OPTION_DEFAULTS};try{localStorage.removeItem('macro-drift.hud-options.v1');}catch{}applyHudOptions();});
   $('runDriveDiagnosticsBtn')?.addEventListener('click',()=>{
@@ -1988,6 +1989,7 @@ function frame(){
     simBot.beforeStep(dt);
     const raceInputLocked=activeGameMode==='race'&&(raceCountdown>0||raceGoTimer>0);
     weatherSurfaceState.step(dt);
+    updateWeatherReadout();
     const sim=engine.step(dt,{
       ramps:activeGameMode==='openWorld'?stuntRamps:(stuntRamp?[stuntRamp]:[]),
       throttle:raceInputLocked?0:(state.brake?0:state.throttle),
