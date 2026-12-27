@@ -1048,7 +1048,8 @@ test('camera follow modes lag independently while fixed camera follows position 
  const moved=fixed.update(1/60,{x:20,y:0,z:0,yaw:0,speed:20});
  assert.ok(moved.position.x>first.position.x,'fixed-angle camera must travel with the car instead of staying at a world point');
  near(moved.target.x-first.target.x,moved.position.x-first.position.x,1e-6,'camera aim and position must translate together');
- const beforeTurn=fixed.update(1/60,{x:20,y:0,z:0,yaw:0,speed:20});
+ let beforeTurn;
+ for(let i=0;i<120;i++)beforeTurn=fixed.update(1/60,{x:20,y:0,z:0,yaw:0,speed:20});
  const afterTurn=fixed.update(1/60,{x:20,y:0,z:0,yaw:Math.PI/2,speed:20});
  near(afterTurn.target.x-beforeTurn.target.x,0,1e-6,'fixed camera viewing direction must not rotate with the car');
  near(afterTurn.target.z-beforeTurn.target.z,0,1e-6,'fixed camera viewing direction must remain anchored');
