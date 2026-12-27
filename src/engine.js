@@ -42,7 +42,7 @@ export class MacroDriftEngine {
     this.boostCharge=0; this.boostActive=false; this.engineLoad=0; this.tractionControlCut=0; this.tractionControl=true;
     this.wheelRpm=0; this.wheelSlipRatio=0; this.clutchSlip=1; this.shiftTimer=0; this.lastShift=0;
     this.engineTemperature=0; this.distance=0;
-    this.collisionCount=0; this.collisionContactTimer=0; this.impactSpeed=0; this.lastImpact=0; this.damage=0; this.surface='rubber';
+    this.collisionCount=0; this.collisionContactTimer=0; this.impactSpeed=0; this.lastImpact=0; this.damage=0; this.surface='rubber'; this.surfaceAt=null; this.wheelSurfaceMu=[1.08,1.08,1.08,1.08]; this.surfaceGripAverage=1.08;
     // Wheel order: rear-left, front-left, rear-right, front-right.
     this.suspension=this.#makeSuspension(); this.bodyPitch=0; this.bodyRoll=0; this.terrainPitch=0; this.terrainRoll=0; this.landingRecovery=0;
     return this.snapshot();
@@ -66,8 +66,9 @@ export class MacroDriftEngine {
     return c.peakTorque*rise*taper;
   }
 
-  setInputs({throttle=0,brake=0,steer=0,handbrake=false,boost=false,reverse=false,surface='rubber',gearOverride=null,autoSequential=true,neutral=false,launchControl=false,clutchKick=false,tractionControl=true,ramps=[],terrainHeightAt=null}={}) {
+  setInputs({throttle=0,brake=0,steer=0,handbrake=false,boost=false,reverse=false,surface='rubber',gearOverride=null,autoSequential=true,neutral=false,launchControl=false,clutchKick=false,tractionControl=true,ramps=[],terrainHeightAt=null,surfaceAt=null}={}) {
     this.surface=typeof surface==='string'&&this.config.surfaces[surface]!==undefined?surface:'rubber';
+    this.surfaceAt=typeof surfaceAt==='function'?surfaceAt:null;
     this.ramps=Array.isArray(ramps)?ramps:[];
     this.terrainHeightAt=typeof terrainHeightAt==='function'?terrainHeightAt:(x,z)=>sampleTerrainHeight(x,z,this.surface);
     this.airborne=!this.grounded;
@@ -107,6 +108,7 @@ export class MacroDriftEngine {
       for(let wi=0;wi<this.suspension.length;wi++){
         const wheel=this.suspension[wi],contact=wheelContacts[wi];
         wheel.contactHeight=contact.height;wheel.contactNormal=contact.normalY;
+        try{wheel.surface=this.surfaceAt?.(contact.x,contact.z)||this.surface;}catch{wheel.surface=this.surface;}
         // Convert changes in each tyre's sampled terrain compression into a
         // bounded spring velocity impulse. A single bump therefore excites
         // only the wheel that actually reaches it, rather than the whole axle.
@@ -192,7 +194,16 @@ export class MacroDriftEngine {
     const clutchKickFactor=this.clutchKickPulse>0?1.18:1;
     const wheelForce=torque*activeRatio*c.finalDrive*c.drivetrainEfficiency*boostFactor*clutchKickFactor/c.wheelRadius;
     const driveDirection=this.reverse?-1:1;
-    const surfaceMu=c.surfaces[this.surface]??c.surfaces.rubber;
+    const fallbackSurfaceMu=c.surfaces[this.surface]??c.surfaces.rubber;
+    const wheelCorners=[[-c.wheelbase*.5,-.48],[c.wheelbase*.5,-.48],[-c.wheelbase*.5,.48],[c.wheelbase*.5,.48]];
+    this.wheelSurfaceMu=wheelCorners.map(([longitudinalOffset,lateralOffset])=>{
+      if(!this.surfaceAt)return fallbackSurfaceMu;
+      const sx=this.x+fx*longitudinalOffset+rx*lateralOffset;
+      const sz=this.z+fz*longitudinalOffset+rz*lateralOffset;
+      try{const material=this.surfaceAt(sx,sz);return c.surfaces[material]??fallbackSurfaceMu;}catch{return fallbackSurfaceMu;}
+    });
+    const surfaceMu=this.wheelSurfaceMu.reduce((sum,value)=>sum+value,0)/this.wheelSurfaceMu.length;
+    this.surfaceGripAverage=surfaceMu;
     const requestedWheelForce=wheelForce*this.throttle*boostFactor*clutchKickFactor;
     const availableLongitudinalGrip=Math.max(1,surfaceMu*c.mass*9.81*.92);
     this.wheelSlipRatio=Math.max(0,requestedWheelForce/availableLongitudinalGrip-1);
@@ -238,7 +249,9 @@ export class MacroDriftEngine {
     const dynamicLoads=distributeDynamicWheelLoads(longitudinalAcceleration,lateralAcceleration,{wheelbase:c.wheelbase,trackWidth:.96,cgHeight:.34,gravity:9.81});
     for(let wi=0;wi<this.suspension.length;wi++)this.suspension[wi].dynamicLoad=dynamicLoads[wi];
     const loadGrip=calculateLoadSensitiveGrip(dynamicLoads,c.tireLoadSensitivity);
-    const effectiveMu=handbrakeMu*surfaceMu*loadGrip*(this.airborne?.18:1);
+    const loadWeightedSurfaceMu=this.wheelSurfaceMu.reduce((sum,value,index)=>sum+value*dynamicLoads[index],0);
+    this.surfaceGripAverage=loadWeightedSurfaceMu;
+    const effectiveMu=handbrakeMu*loadWeightedSurfaceMu*loadGrip*(this.airborne?.18:1);
     const lateralForce=clamp(-lateral*c.mass*c.tireCorneringStiffness,-effectiveMu*c.mass*9.81,effectiveMu*c.mass*9.81);
     lateral+=(lateralForce/c.mass)*dt;
     this.vx=fx*longitudinal+rx*lateral;
@@ -381,8 +394,8 @@ export class MacroDriftEngine {
       distance:this.distance,lastShift:this.lastShift,
       collisionCount:this.collisionCount,impactSpeed:this.impactSpeed,lastImpact:this.lastImpact,damage:this.damage,
       bodyPitch:this.bodyPitch+finite(this.contactPitch)+finite(this.terrainPitch),bodyRoll:this.bodyRoll+finite(this.contactRoll)+finite(this.terrainRoll),
-      surface:this.surface,tireGrip:(this.config.surfaces[this.surface]??this.config.surfaces.rubber)*(this.drifting?this.config.driftGrip:this.config.maxLateralGrip),
-      suspension:this.suspension.map(w=>Object.freeze({travel:w.travel,velocity:w.velocity,load:w.load,front:w.front,right:w.right,contactHeight:w.contactHeight||0,contactNormal:w.contactNormal||1}))
+      surface:this.surface,surfaceGrip:this.surfaceGripAverage,tireGrip:this.surfaceGripAverage*(this.drifting?this.config.driftGrip:this.config.maxLateralGrip),
+      suspension:this.suspension.map(w=>Object.freeze({travel:w.travel,velocity:w.velocity,load:w.load,front:w.front,right:w.right,contactHeight:w.contactHeight||0,contactNormal:w.contactNormal||1,surface:w.surface||this.surface,surfaceGrip:this.config.surfaces[w.surface||this.surface]??this.config.surfaces.rubber}))
     };
     for(const [key,value] of Object.entries(values))
       if(typeof value==="number"&&!Number.isFinite(value))throw new Error("Engine produced non-finite "+key);

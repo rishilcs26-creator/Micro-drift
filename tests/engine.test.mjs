@@ -1096,3 +1096,30 @@ test('rough-terrain wheel response remains finite at 30, 60 and 120 FPS',()=>{
   assert.ok(Number.isFinite(state.bodyPitch)&&Number.isFinite(state.bodyRoll));
  }
 });
+
+
+test('each tyre samples its own material when straddling a surface boundary',()=>{
+ const e=new MacroDriftEngine();
+ const materialAt=(x)=>x<0?'metal':'asphalt';
+ const state=e.step(1/120,{throttle:.35,steer:0,surface:'asphalt',surfaceAt:(x)=>materialAt(x),terrainHeightAt:()=>0});
+ assert.deepEqual(state.suspension.map(w=>w.surface),['asphalt','metal','asphalt','metal']);
+ assert.ok(state.suspension[0].surfaceGrip>state.suspension[1].surfaceGrip);
+ assert.ok(state.surfaceGrip>e.config.surfaces.metal&&state.surfaceGrip<e.config.surfaces.asphalt);
+ assert.ok(Number.isFinite(state.tireGrip));
+});
+
+test('load transfer changes the contribution of each wheel material to lateral grip',()=>{
+ const run=steer=>{
+  const e=new MacroDriftEngine();
+  let state;
+  for(let i=0;i<90;i++)state=e.step(1/60,{throttle:.55,steer,surface:'asphalt',tractionControl:false,surfaceAt:x=>x<0?'metal':'asphalt',terrainHeightAt:()=>0});
+  return state;
+ };
+ const left=run(-.65),right=run(.65);
+ assert.ok(Number.isFinite(left.surfaceGrip)&&Number.isFinite(right.surfaceGrip));
+ assert.ok(left.surfaceGrip>=eMin(left)&&left.surfaceGrip<=eMax(left));
+ assert.ok(right.surfaceGrip>=eMin(right)&&right.surfaceGrip<=eMax(right));
+ assert.notEqual(left.surfaceGrip,right.surfaceGrip,'mirrored cornering should redistribute tyre load across the mixed-material boundary');
+ function eMin(state){return Math.min(...state.suspension.map(w=>w.surfaceGrip));}
+ function eMax(state){return Math.max(...state.suspension.map(w=>w.surfaceGrip));}
+});
