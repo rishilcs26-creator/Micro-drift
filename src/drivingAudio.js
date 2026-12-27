@@ -43,6 +43,7 @@ export class DrivingAudioEngine{
     this._ignitionAt=-Infinity;
     this._lastDriftActive=false;
     this._engineTone=null;
+    this.engineBass=null;
     this._engineCompressor=null;
     this._tyreFilter=null;
     this.driftLoop=null;
@@ -158,8 +159,20 @@ export class DrivingAudioEngine{
     const destination=this.masterGain||this.ctx.destination;
     if(key.startsWith('engine-')&&this.ctx.createStereoPanner){
       const pan=this.ctx.createStereoPanner();pan.pan.value=key==='engine-idle'?.08:-.08;
-      source.connect(gain);gain.connect(pan);pan.connect(destination);
-      source.start();this.assetLoops[key]={source,gain,pan};return;
+      gain.connect(pan);pan.connect(destination);
+      source.start();this.assetLoops[key]={source,gain,pan};
+      if(key==='engine-load'&&this.ctx.createBiquadFilter){
+        const bassSource=this.ctx.createBufferSource();
+        const bassFilter=this.ctx.createBiquadFilter();
+        const bassGain=this.ctx.createGain();
+        bassSource.buffer=buffer;bassSource.loop=true;bassSource.playbackRate.value=.5;
+        bassFilter.type='lowpass';bassFilter.frequency.value=190;bassFilter.Q.value=.55;
+        bassGain.gain.value=.0001;
+        bassSource.connect(bassFilter);bassFilter.connect(bassGain);bassGain.connect(destination);
+        bassSource.start();
+        this.engineBass={source:bassSource,filter:bassFilter,gain:bassGain};
+      }
+      return;
     }
     gain.connect(destination);
     source.start();
@@ -279,6 +292,12 @@ export class DrivingAudioEngine{
       loaded.gain.gain.setTargetAtTime(muted?.0001:loadLevel,now,.075);
       idle.source.playbackRate.setTargetAtTime(state.idleRate*shiftPitch,now,.055);
       loaded.source.playbackRate.setTargetAtTime(state.loadRate*shiftPitch,now,.055);
+      if(this.engineBass){
+        const bassLevel=loadLevel*.22;
+        this.engineBass.gain.gain.setTargetAtTime(muted?.0001:bassLevel,now,.11);
+        this.engineBass.source.playbackRate.setTargetAtTime(state.loadRate*.5*shiftPitch,now,.08);
+        this.engineBass.filter.frequency.setTargetAtTime(155+state.loadBlend*95,now,.14);
+      }
     }
     const drift=this.driftLoop;
     if(drift){

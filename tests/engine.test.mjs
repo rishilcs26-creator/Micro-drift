@@ -998,6 +998,7 @@ test('uploaded audio recordings play only in their matching driving events',asyn
  class FakeAudioContext{
   constructor(){this.state='running';this.currentTime=1;this.destination=new Node();this.sources=[];this.decodeCount=0;this.oscillatorCount=0;}
   createGain(){return new Node();}
+  createBiquadFilter(){const node=new Node();node.frequency=new Param();node.Q=new Param();node.type='lowpass';return node;}
   createBuffer(channels,length,sampleRate){return new BufferMock(length/sampleRate,sampleRate,channels);}
   createBufferSource(){const source=new Node();this.sources.push(source);return source;}
   createOscillator(){this.oscillatorCount++;return new Node();}
@@ -1014,6 +1015,7 @@ test('uploaded audio recordings play only in their matching driving events',asyn
   assert.equal(audio.engineLoopBuffers.idle.duration,2.5,'idle loop must use a stable excerpt, not the complete changing recording');
   assert.equal(audio.engineLoopBuffers.load.duration,2.5,'loaded loop must use a stable excerpt, not the complete changing recording');
   assert.ok(audio.assetLoops['engine-idle']?.source.started&&audio.assetLoops['engine-load']?.source.started,'idle and loaded engine excerpts must run as separate controlled loops');
+  assert.ok(audio.engineBass?.source.started,'loaded-engine recording must feed a separate filtered low-frequency body layer');
   assert.equal(audio.assetLoops.engine,undefined,'the full 34-second changing recording must never be looped');
   assert.equal(audio.ctx.oscillatorCount,0,'no tonal oscillators or metallic squeak generators may be created');
   const beforeIgnition=audio.ctx.sources.length;
@@ -1024,6 +1026,8 @@ test('uploaded audio recordings play only in their matching driving events',asyn
   audio.update({rpm:8000,idleRpm:1050,redlineRpm:8000,throttle:1,engineLoad:1,speed:30,gear:3,boostActive:false},true);
   assert.ok(audio.assetLoops['engine-load'].gain.gain.value>audio.assetLoops['engine-idle'].gain.gain.value,'high RPM and load must crossfade to the loaded-engine excerpt');
   assert.ok(audio.assetLoops['engine-load'].source.playbackRate.value>1,'loaded engine pitch must respond to RPM');
+  assert.ok(audio.engineBass.gain.gain.value>0,'low-frequency engine body must rise with loaded revs');
+  assert.ok(audio.engineBass.filter.frequency.value<=250,'bass layer must stay in a controlled low-frequency band');
   const afterFastDrive=audio.ctx.sources.length;
   assert.equal(afterFastDrive,beforeIgnition+1,'player speed alone must not trigger a drive-by sample');
   audio.update({rpm:8000,throttle:1,engineLoad:1,speed:30,gear:3,boostActive:true},true);
@@ -1041,6 +1045,7 @@ test('uploaded audio recordings play only in their matching driving events',asyn
   audio.enabled=false;audio.update({rpm:1050,throttle:0,engineLoad:0,gear:1,boostActive:false},true);
   assert.ok(audio.masterGain.gain.value<=.0001,'master mute must silence every active one-shot and engine loop');
   assert.ok(audio.assetLoops['engine-idle'].gain.gain.value<=.0001&&audio.assetLoops['engine-load'].gain.gain.value<=.0001,'master mute must also silence both engine beds');
+  assert.ok(audio.engineBass.gain.gain.value<=.0001,'master mute must silence the low-frequency engine body');
   assert.ok(audio.driftLoop.gain.gain.value<=.0001,'master mute must silence the drift rumble too');
  }finally{
   if(previousWindow)Object.defineProperty(globalThis,'window',previousWindow);else delete globalThis.window;
