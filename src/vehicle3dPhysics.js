@@ -3,6 +3,7 @@ export function stepVehicleVerticalPhysics(state,dt,{ramps=[],speed=0,yaw=0,grav
  const step=Math.max(0,Math.min(.05,Number.isFinite(dt)?dt:0));
  state.height=Number.isFinite(state.height)?Math.max(0,state.height):0;
  state.verticalVelocity=Number.isFinite(state.verticalVelocity)?state.verticalVelocity:0;
+ state.rampCooldown=Number.isFinite(state.rampCooldown)?Math.max(0,state.rampCooldown):0;
  const wasGrounded=state.grounded!==false;
  let rampContact=null;
  if(Number.isFinite(state.x)&&Number.isFinite(state.z)&&Number.isFinite(yaw))for(const ramp of (Array.isArray(ramps)?ramps:[])){
