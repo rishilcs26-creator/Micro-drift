@@ -90,7 +90,7 @@ export class DrivingAudioEngine {
     this.ctx = ctx;
     this.masterGain = ctx.createGain();
     this.masterGain.gain.value = 1;
-    this.masterGain.connect(this.masterGain);
+    this.masterGain.connect(ctx.destination);
     this.loadAudioAssets();
 
     // Dual-oscillator engine synth (sawtooth main + triangle sub-harmonic)
