@@ -3,7 +3,7 @@ import { trackGameEvent } from './analytics.js?v=posthog-game-events-1';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { VEHICLE_MODEL_ASSETS, vehicleModelRotationY, vehicleModelScale } from './vehicleModelConfig.js?v=glb-vehicle-models-1';
+import { VEHICLE_MODEL_ASSETS, vehicleModelRotationY, vehicleModelScale, vehicleModelIsRenderable } from './vehicleModelConfig.js?v=glb-vehicle-models-1';
 
 import { MacroDriftEngine } from './engine.js?v=brake-thermal-1';
 import { createRivalPilot } from './rivalAI.js?v=rival-2';
@@ -352,44 +352,62 @@ function loadVehicleModel(group, vehicleId) {
   const asset = VEHICLE_MODEL_ASSETS[vehicleId];
   if (!asset) return;
   vehicleModelLoader.load(asset.url, gltf => {
-    if (group !== car || group.parent !== scene) {
-      gltf.scene.traverse(disposeSceneResource);
-      return;
-    }
     const model = gltf.scene;
-    model.name = 'uploaded-vehicle-model';
-    model.rotation.y = vehicleModelRotationY(vehicleId);
-    model.updateMatrixWorld(true);
-    let bounds = new THREE.Box3().setFromObject(model);
-    const size = bounds.getSize(new THREE.Vector3());
-    const scale = vehicleModelScale({ x: size.x, z: size.z });
-    model.scale.multiplyScalar(scale);
-    model.updateMatrixWorld(true);
-    bounds = new THREE.Box3().setFromObject(model);
-    const center = bounds.getCenter(new THREE.Vector3());
-    model.position.x -= center.x;
-    model.position.y += .02 - bounds.min.y;
-    model.position.z -= center.z;
-    model.traverse(object => {
-      if (!object.isMesh) return;
-      object.castShadow = true;
-      object.receiveShadow = true;
-      if (object.material) {
-        for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
-          if (material && 'envMapIntensity' in material) material.envMapIntensity = 1.15;
-        }
+    try {
+      if (group !== car || group.parent !== scene) {
+        model.traverse(disposeSceneResource);
+        return;
       }
-    });
-    group.userData.uploadedModel = model;
-    group.userData.uploadedModelReady = true;
-    group.userData.bodyModelId = vehicleId;
-    group.userData.uploadedModelMeshCount = 0;
-    model.traverse(object => { if (object.isMesh) group.userData.uploadedModelMeshCount += 1; });
-    group.userData.uploadedModelBounds = { x: bounds.max.x - bounds.min.x, y: bounds.max.y - bounds.min.y, z: bounds.max.z - bounds.min.z };
-    group.userData.chassisRoot.add(model);
-    for (const name of ['bodywork', 'aero', 'engineBay']) {
-      const part = group.userData.chassisRoot.getObjectByName(name);
-      if (part) part.visible = false;
+      model.name = 'uploaded-vehicle-model';
+      model.rotation.y = vehicleModelRotationY(vehicleId);
+      model.updateMatrixWorld(true);
+      let bounds = new THREE.Box3().setFromObject(model);
+      const size = bounds.getSize(new THREE.Vector3());
+      let meshCount = 0;
+      model.traverse(object => { if (object.isMesh) meshCount += 1; });
+      if (!vehicleModelIsRenderable(size, meshCount)) {
+        throw new RangeError('Imported vehicle must contain meshes with positive finite 3D bounds');
+      }
+      const scale = vehicleModelScale({ x: size.x, z: size.z });
+      model.scale.multiplyScalar(scale);
+      model.updateMatrixWorld(true);
+      bounds = new THREE.Box3().setFromObject(model);
+      const scaledSize = bounds.getSize(new THREE.Vector3());
+      if (!vehicleModelIsRenderable(scaledSize, meshCount)) {
+        throw new RangeError('Scaled imported vehicle has invalid 3D bounds');
+      }
+      const center = bounds.getCenter(new THREE.Vector3());
+      model.position.x -= center.x;
+      model.position.y += .02 - bounds.min.y;
+      model.position.z -= center.z;
+      model.traverse(object => {
+        if (!object.isMesh) return;
+        object.castShadow = true;
+        object.receiveShadow = true;
+        if (object.material) {
+          for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
+            if (material && 'envMapIntensity' in material) material.envMapIntensity = 1.15;
+          }
+        }
+      });
+      group.userData.chassisRoot.add(model);
+      group.userData.uploadedModel = model;
+      group.userData.uploadedModelReady = true;
+      group.userData.bodyModelId = vehicleId;
+      group.userData.uploadedModelMeshCount = meshCount;
+      group.userData.uploadedModelBounds = { x: scaledSize.x, y: scaledSize.y, z: scaledSize.z };
+      for (const name of ['bodywork', 'aero', 'engineBay']) {
+        const part = group.userData.chassisRoot.getObjectByName(name);
+        if (part) part.visible = false;
+      }
+    } catch (error) {
+      model.removeFromParent();
+      model.traverse(disposeSceneResource);
+      group.userData.uploadedModel = null;
+      group.userData.uploadedModelReady = false;
+      group.userData.uploadedModelMeshCount = 0;
+      group.userData.uploadedModelBounds = null;
+      console.warn('Uploaded vehicle model rejected; keeping procedural fallback:', vehicleId, error);
     }
   }, undefined, error => {
     console.warn('Uploaded vehicle model failed to load; keeping procedural fallback:', vehicleId, error);
