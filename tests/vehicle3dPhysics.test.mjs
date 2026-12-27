@@ -108,3 +108,13 @@ test('non-finite ramp cooldown recovers and does not permanently disable a valid
  assert.equal(result.launched,true);
  assert.ok(Number.isFinite(s.rampCooldown));
 });
+
+
+test('ramp cooldown remains finite and non-negative across invalid and oversized time steps',()=>{
+ const s={x:20,z:20,height:1,verticalVelocity:0,grounded:false,rampCooldown:.02};
+ for(const dt of [Number.NaN,-1,.1,.05,0]){
+  stepVehicleVerticalPhysics(s,dt,{gravity:9.81});
+  assert.ok(Number.isFinite(s.rampCooldown));
+  assert.ok(s.rampCooldown>=0);
+ }
+});
