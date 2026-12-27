@@ -19,7 +19,12 @@ test('horizontal scaling preserves proportions and rejects invalid bounds', () =
   assert.equal(vehicleModelScale({ x: 2, z: 4 }), 2.05 / 4);
   assert.throws(() => vehicleModelScale({ x: 0, z: 2 }), /positive finite/);
 });
-
+test('target vehicle length must be positive and finite', () => {
+  for (const target of [0, -1, NaN, Infinity, -Infinity]) {
+    assert.throws(() => vehicleModelScale({ x: 2, z: 4 }, target), /target length must be a positive finite number/);
+  }
+  assert.equal(vehicleModelScale({ x: 2, z: 4 }, 3), .75);
+});
 test('each uploaded GLB declares its required compression and texture extensions', () => {
   for (let index = 0; index < 4; index++) {
     const path = fileURLToPath(new URL(`../assets/cars/car_${index}.glb`, import.meta.url));
