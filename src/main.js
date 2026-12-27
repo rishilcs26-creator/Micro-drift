@@ -2088,12 +2088,14 @@ function frame(){
 
     updateRace();
     state.raceTime+=dt;
+    const playerSuspension=sim.suspension??engine.snapshot().suspension;
     wheels.forEach((entry,i)=>{
       if(car.userData.tailLampMaterial)car.userData.tailLampMaterial.emissiveIntensity=state.brake?2.1:state.handbrake?1.45:.28;
       entry.mesh.rotation.x+=sim.speed*dt/.28;
       entry.mesh.rotation.y=entry.front?steerVisual*.48:0;
-      const suspension=sim.suspension[i];
-      entry.mesh.position.y=.31+(engine.config.suspensionTravel*.42-suspension.travel);
+      const suspension=playerSuspension?.[i];
+      const travel=Number.isFinite(suspension?.travel)?suspension.travel:engine.config.suspensionTravel*.42;
+      entry.mesh.position.y=.31+(engine.config.suspensionTravel*.42-travel);
       const braking=state.brake||(state.handbrake&&!entry.front);
       const brakeLoad=braking?THREE.MathUtils.clamp(Math.abs(sim.speed)/24,0,1):0;
       entry.brakeHeat=THREE.MathUtils.clamp(entry.brakeHeat+(brakeLoad*.72-(braking?0:.16))*dt,0,1);
