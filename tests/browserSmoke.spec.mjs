@@ -10,7 +10,8 @@ const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; chars
 
 test('browser loads every selectable GLB with finite, consistently scaled geometry', { timeout: 300000 }, async () => {
   const server = http.createServer((req, res) => {
-    const pathname = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
+    const requestPath = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
+    const pathname = requestPath === '/' ? '/index.html' : requestPath;
     const file = resolve(root, '.' + pathname);
     if (file !== root && !file.startsWith(root + sep)) { res.writeHead(403).end(); return; }
     if (!existsSync(file) || !statSync(file).isFile()) { console.error('BROWSER TEST 404:', pathname, '=>', file); res.writeHead(404).end(); return; }
