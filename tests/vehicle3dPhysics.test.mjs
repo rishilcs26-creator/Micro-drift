@@ -23,3 +23,27 @@ test('engine owns real vertical position, landing and ramp collision state',()=>
  for(let i=0;i<100;i++)s=e.step(1/60,{throttle:.4,ramps:[ramp]});
  assert.ok(s.height>=0);assert.ok(s.grounded);assert.ok(s.rampLaunches>=1);
 });
+
+
+test('invalid ramp dimensions and thresholds are ignored safely',()=>{
+ const invalid=[
+  {...ramp,width:0},
+  {...ramp,length:-8},
+  {...ramp,height:0},
+  {...ramp,minSpeed:-2},
+  {...ramp,minSpeed:Number.NaN}
+ ];
+ for(const badRamp of invalid){
+  const s={x:0,z:3.2,height:0,verticalVelocity:0,grounded:true,rampCooldown:0};
+  const result=stepVehicleVerticalPhysics(s,1/60,{ramps:[badRamp],speed:8,yaw:0});
+  assert.equal(result.launched,false);
+  assert.equal(result.rampContact,false);
+ }
+});
+
+test('invalid gravity cannot accelerate an airborne car upward',()=>{
+ const s={x:20,z:20,height:2,verticalVelocity:0,grounded:false,rampCooldown:0};
+ const result=stepVehicleVerticalPhysics(s,1/60,{gravity:-100});
+ assert.ok(result.verticalVelocity<0);
+ assert.ok(result.height<2);
+});
