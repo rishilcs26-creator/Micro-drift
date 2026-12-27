@@ -265,7 +265,7 @@ export class DrivingAudioEngine{
     const blend=state.loadBlend;
     const ignitionAge=now-this._ignitionAt;
     const ignitionEnvelope=clamp((ignitionAge-2.25)/.85,0,1);
-    const launchEnvelope=clamp((Number(sim.speed)||0)/5,0,1);
+    const launchEnvelope=clamp(((Number(sim.speed)||0)-2.5)/2.5,0,1);
     const startEnvelope=this._engineStartPlayed?Math.max(ignitionEnvelope,launchEnvelope):1;
     const shiftProgress=this._shiftEnd>now?clamp((now-this._shiftStart)/Math.max(.001,this._shiftEnd-this._shiftStart),0,1):1;
     const shiftPitch=this._shiftEnd>now?this._shiftFloor+(1-this._shiftFloor)*shiftProgress:1;
