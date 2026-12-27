@@ -92,3 +92,30 @@ test('camera switching is a no-op for the active controller and pose blending cl
  const invalid=blendCameraPoses(first,first,NaN);
  assert.deepEqual(invalid,first);
 });
+
+test('Fixed camera follows car translation while keeping a world-anchored viewing vector',()=>{
+ const fixed=new FixedCameraController();
+ const initial=fixed.update(1/60,makeCar(0,0,0));
+ let moved;
+ for(let i=0;i<120;i++)moved=fixed.update(1/60,makeCar(12,4,0));
+ assert.ok(moved.position.x>initial.position.x+8,'camera must follow the car rather than remain at its spawn point');
+ assert.ok(moved.position.z>initial.position.z+2,'camera must follow translation on both world axes');
+ const direction=p=>({x:p.target.x-p.position.x,z:p.target.z-p.position.z});
+ const before=direction(moved);
+ let turned;
+ for(let i=0;i<120;i++)turned=fixed.update(1/60,makeCar(12,4,Math.PI/2));
+ const after=direction(turned);
+ assert.ok(Math.abs(after.x-before.x)<1e-9,'camera world heading must not rotate with vehicle yaw');
+ assert.ok(Math.abs(after.z-before.z)<1e-9,'camera world heading must not rotate with vehicle yaw');
+ assert.ok(Math.abs(turned.position.x-moved.position.x)<1e-9,'vehicle turning in place must not move the camera anchor');
+});
+test('each follow camera independently damps its own position and aim point',()=>{
+ for(const Controller of [ActionCameraController,CloseCameraController,SteadyCameraController]){
+  const camera=new Controller();
+  const first=camera.update(1/60,makeCar());
+  const next=camera.update(1/60,makeCar(15,8,Math.PI/2));
+  assert.notDeepEqual(next.position,first.position,'camera position must begin tracking smoothly');
+  assert.notDeepEqual(next.target,first.target,'aim point must have independent tracking state');
+  assert.ok(Math.hypot(next.target.x-first.target.x,next.target.z-first.target.z)<15,'aim point must ease rather than snap to the car');
+ }
+});

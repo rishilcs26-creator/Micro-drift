@@ -12,7 +12,7 @@ A dedicated short-arm, low rear camera. The shorter camera arm and tighter frami
 A higher rear-follow camera with independently damped position and heading, a level horizon and minimal shake.
 
 ## FIXED
-A world-orientation-locked camera. It follows the vehicle's translation but does not rotate its heading to follow the vehicle's yaw. The car can turn and drift across the frame while the camera orientation remains fixed.
+A world-orientation-locked camera. Its position follows the vehicle's translation with damping, but its viewing direction remains anchored to the heading captured when FIXED was selected. The car can turn and drift across the frame while the camera follows its location without rotating to face its new heading.
 
 ## Controls
 - Settings buttons: ACTION, CLOSE, STEADY, FIXED.
@@ -23,7 +23,7 @@ Changing angle resets only the newly selected camera controller. It does not res
 
 ## Implementation and QA
 - Runtime implementation: src/viewCameras.js.
-- Regression coverage: tests/viewCameras.test.mjs.
+- Regression coverage: tests/viewCameras.test.mjs and tests/engine.test.mjs.
 - Camera mode persistence is handled by src/playerPreferences.js.
 - The legacy Dynamic Chase, Cockpit POV, Adaptive Cinematic and Adaptive Action camera modules have been removed. Legacy glance buttons, camera occlusion scan wiring and cinematic letterbox styling are not part of this camera system.
 
