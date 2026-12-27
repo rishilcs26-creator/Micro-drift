@@ -69,6 +69,12 @@ test('browser boots Macro Drift and confirms player-controlled vehicle motion', 
     const driven = await page.evaluate(() => window.__macroDriftRuntime.snapshot());
     assert.ok(driven.physicsSteps > 0, 'physics loop must advance');
     assert.ok(driven.speed > 0.25, 'player input must move the vehicle');
+    const activeVehiclePhysics=await page.evaluate(()=>window.__macroDriftRuntime.snapshot().vehiclePhysics);
+    assert.ok(activeVehiclePhysics && activeVehiclePhysics.mass>0,'selected garage car must have a configured physical mass');
+    assert.ok(activeVehiclePhysics.wheelbase>1 && activeVehiclePhysics.trackWidth>1,'selected garage car must use its full-scale chassis geometry');
+    assert.ok(activeVehiclePhysics.wheelRadius>0.2 && activeVehiclePhysics.cgHeight>0.2,'selected garage car must use calibrated wheel and CG dimensions');
+    assert.ok(['FWD','RWD','AWD','TBD'].includes(activeVehiclePhysics.drivetrain),'selected garage car must expose its drivetrain configuration');
+
     assert.ok(driven.physicsPosition && Number.isFinite(driven.physicsPosition.x) && Number.isFinite(driven.physicsPosition.z), 'physics position must remain finite');
     const rainControl=page.locator('#rainIntensity');
     assert.equal(await rainControl.count(),1,'weather settings must expose rain intensity');
