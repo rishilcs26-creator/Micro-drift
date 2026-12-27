@@ -1,6 +1,8 @@
 import { StuntScoringController } from './stuntScoring.js?v=stunt-score-1';
 import { trackGameEvent } from './analytics.js?v=posthog-game-events-1';
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { VEHICLE_MODEL_ASSETS, vehicleModelRotationY, vehicleModelScale } from './vehicleModelConfig.js?v=glb-vehicle-models-1';
 
 import { MacroDriftEngine } from './engine.js?v=brake-thermal-1';
 import { createRivalPilot } from './rivalAI.js?v=rival-2';
@@ -343,6 +345,51 @@ function addWheelArchTrim(parent,material){
     arch.name='formed-wheel-arch-lip';arch.castShadow=true;arch.receiveShadow=true;parent.add(arch);
   }
 }
+const vehicleModelLoader = new GLTFLoader();
+function loadVehicleModel(group, vehicleId) {
+  const asset = VEHICLE_MODEL_ASSETS[vehicleId];
+  if (!asset) return;
+  vehicleModelLoader.load(asset.url, gltf => {
+    if (group !== car || group.parent !== scene) {
+      gltf.scene.traverse(disposeSceneResource);
+      return;
+    }
+    const model = gltf.scene;
+    model.name = 'uploaded-vehicle-model';
+    model.rotation.y = vehicleModelRotationY(vehicleId);
+    model.updateMatrixWorld(true);
+    let bounds = new THREE.Box3().setFromObject(model);
+    const size = bounds.getSize(new THREE.Vector3());
+    const scale = vehicleModelScale({ x: size.x, z: size.z });
+    model.scale.multiplyScalar(scale);
+    model.updateMatrixWorld(true);
+    bounds = new THREE.Box3().setFromObject(model);
+    const center = bounds.getCenter(new THREE.Vector3());
+    model.position.x -= center.x;
+    model.position.y += .02 - bounds.min.y;
+    model.position.z -= center.z;
+    model.traverse(object => {
+      if (!object.isMesh) return;
+      object.castShadow = true;
+      object.receiveShadow = true;
+      if (object.material) {
+        for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
+          if (material && 'envMapIntensity' in material) material.envMapIntensity = 1.15;
+        }
+      }
+    });
+    group.userData.uploadedModel = model;
+    group.userData.uploadedModelReady = true;
+    group.userData.bodyModelId = vehicleId;
+    group.userData.chassisRoot.add(model);
+    for (const name of ['bodywork', 'aero', 'engineBay']) {
+      const part = group.userData.chassisRoot.getObjectByName(name);
+      if (part) part.visible = false;
+    }
+  }, undefined, error => {
+    console.warn('Uploaded vehicle model failed to load; keeping procedural fallback:', vehicleId, error);
+  });
+}
 function makeCar(vehicleId=selectedVehicleId) {
   const spec=VEHICLES[vehicleId]||VEHICLES.timeAttack;
   const group=new THREE.Group();group.name='playerVehicle';
@@ -586,6 +633,7 @@ function makeCar(vehicleId=selectedVehicleId) {
     exhaustFlames.push({flame,core,phase:Math.random()*Math.PI*2});
   }
   group.userData.vehicleId=vehicleId;group.userData.chassisRoot=chassisRoot;group.userData.exhaustFlames=exhaustFlames;group.userData.tailLampMaterial=tailLamp;
+  loadVehicleModel(group, vehicleId);
   return group;
 }
 function createRivalCar(){
