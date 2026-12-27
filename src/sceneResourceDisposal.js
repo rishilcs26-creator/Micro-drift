@@ -14,9 +14,9 @@ export function disposeSceneResource(object, sharedGeometry = null) {
 
   if (!object.material) return;
   const materials = Array.isArray(object.material) ? object.material : [object.material];
+  const disposedTextures = new Set();
   for (const material of materials) {
     if (!material) continue;
-    const disposedTextures = new Set();
     for (const value of Object.values(material)) {
       if (value?.isTexture && typeof value.dispose === 'function' && !disposedTextures.has(value)) {
         disposedTextures.add(value);
