@@ -8,7 +8,7 @@ The detailed Three.js adaptation of the four Unreal reference projects—includi
 
 The current playable project remains the recoverable baseline. Its active MacroDriftEngine is calibrated around miniature-era configuration values (for example, a default mass of 1.15 and wheelbase of 1.35 m). Those values must not be silently reinterpreted as full-size vehicle values.
 
-The migration began with a separate, data-only SI specification layer. A first runtime adapter is now connected to the existing four-car garage and maps those targets into the existing game's world-unit physics scale. It preserves the procedural car meshes, garage IDs, saved builds and existing controls; it does not reinterpret 1,180 kg as a raw engine mass value.
+The migration began with a separate, data-only SI specification layer. A runtime adapter now maps those targets into the existing engine's world-unit scale. The four uploaded GLBs are now the selected garage cars; procedural cars remain available as an asynchronous-load fallback. Garage IDs, saved builds and controls are preserved; SI masses are never passed directly as legacy engine mass values.
 
 ## Provisional vehicle targets
 
@@ -37,7 +37,7 @@ These are original fictional design targets, not verified specifications for the
 ## Migration safeguards
 
 1. Keep SI specifications separate from engine-native world-unit tuning; only the tested runtime adapter may translate between them.
-2. Do not change existing GLB model scale or wheel pivots based only on these targets.
+2. Preserve the original GLB files; perform orientation, centring and 2.2-world-unit length normalization at runtime. Do not invent wheel pivots that are absent from the source meshes.
 3. Preserve the four current garage IDs and asset filenames for save compatibility.
 4. Keep the current main branch and miniature build recoverable.
 5. Calibrate each car using measurable acceleration, braking, skidpad, slalom and speed tests.
@@ -50,12 +50,13 @@ These are original fictional design targets, not verified specifications for the
 - `createFullScaleVehicleRuntimeConfig()` maps mass, wheelbase, track width, wheel radius, centre-of-gravity height, torque, speed ceiling and braking into the current engine's world-unit scale.
 - The live engine uses vehicle-specific wheel contact spacing, radius, centre-of-gravity height and chassis load-transfer geometry scaled to the imported model footprint. FWD/RWD profiles apply a driven-axle traction factor based on provisional static axle load; AWD uses both axles. `TBD` remains explicit and uses a neutral traction factor until the drivetrain is verified.
 - The existing simulation is still a hybrid/legacy dynamics model, not yet a fully SI-consistent rigid-body vehicle solver. The new runtime mapping is a staged bridge, not a claim of final simulator fidelity.
-- Browser smoke exposes the active vehicle physics profile and checks that the running car receives valid chassis values.
+- Browser smoke exposes the active vehicle physics profile and verifies that the selected GLB loads with normalized bounds. The four source meshes are monolithic, so wheel spin/steer is not visually articulated yet.
 
 ## Next engineering steps
 
-- Audit the actual four GLB bounds and wheel/axle locations.
-- Establish the full-scale coordinate convention and ground plane.
-- Create a renderer-independent SI vehicle dynamics core.
-- Add a fixed-step test harness with repeatable scenarios.
-- Only then build a controlled adapter between the new simulation and Three.js presentation.
+- Visually compare all four imported models against the existing garage silhouettes and verify front/rear orientation in the running scene.
+- Build reduced LODs for lower-power devices while retaining the full-detail PC assets.
+- Split or re-author wheel geometry with independent steering/spin pivots; keep physical contact points authoritative.
+- Add semantic body-panel and accessory slots so paint and customisation affect the imported models.
+- Continue per-car acceleration, braking, skidpad and slalom calibration; drivetrain and physical targets remain provisional.
+- Finish browser validation, including the outstanding rain/wetness smoke-test failure, before any merge or deployment.
