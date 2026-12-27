@@ -1,0 +1,49 @@
+# Macro Drift — Full-Scale Driving Migration
+
+## Week 1 foundation decision
+
+The current playable project remains the recoverable baseline. Its active MacroDriftEngine is calibrated around miniature-era configuration values (for example, a default mass of 1.15 and wheelbase of 1.35 m). Those values must not be silently reinterpreted as full-size vehicle values.
+
+The migration therefore begins with a separate, data-only full-scale vehicle specification layer. It uses SI units and does not yet alter the live engine, rendering scale, save data, controls, maps or GLB loader.
+
+## Provisional vehicle targets
+
+| Existing garage ID | Concept | Mass | Wheelbase | Power | Torque | Drivetrain |
+|---|---|---:|---:|---:|---:|---|
+| kei | Kestrel K | 1,180 kg | 2.45 m | 125 kW | 210 Nm | FWD |
+| jdm | Vanta R | 1,420 kg | 2.62 m | 245 kW | 380 Nm | RWD |
+| outlaw | Outlaw GT | 1,680 kg | 2.82 m | 330 kW | 610 Nm | RWD |
+| timeAttack | APEX TCR | 1,280 kg | 2.68 m | 265 kW | 420 Nm | TBD |
+
+These are original fictional design targets, not verified specifications for the uploaded GLB models. The APEX drivetrain is intentionally undecided. All four specifications are provisional until GLB geometry, proportions, axle placement, wheelbase, track width and cockpit suitability are inspected.
+
+## Unit policy
+
+- Distance: metres (m)
+- Time: seconds (s)
+- Mass: kilograms (kg)
+- Force: newtons (N)
+- Torque: newton-metres (Nm)
+- Power: kilowatts (kW)
+- Speed: metres per second internally; kilometres per hour for presentation
+- Angles: radians internally
+- Gravity: metres per second squared (m/s²)
+- Tyre pressure: one explicitly selected unit system per API; never mix PSI and kPa
+
+## Migration safeguards
+
+1. Keep this specification module independent of the current engine until a full-scale dynamics model exists.
+2. Do not change existing GLB model scale or wheel pivots based only on these targets.
+3. Preserve the four current garage IDs and asset filenames for save compatibility.
+4. Keep the current main branch and miniature build recoverable.
+5. Calibrate each car using measurable acceleration, braking, skidpad, slalom and speed tests.
+6. A full-scale physics rewrite must pass deterministic unit tests and browser runtime tests before it is connected to the playable scene.
+7. Do not deploy until the entire required test suite, browser validation and visual acceptance pass.
+
+## Next engineering steps
+
+- Audit the actual four GLB bounds and wheel/axle locations.
+- Establish the full-scale coordinate convention and ground plane.
+- Create a renderer-independent SI vehicle dynamics core.
+- Add a fixed-step test harness with repeatable scenarios.
+- Only then build a controlled adapter between the new simulation and Three.js presentation.
