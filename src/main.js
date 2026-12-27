@@ -1809,13 +1809,9 @@ function bind(){
     // Mouse/pen uses Pointer Events directly on the visible pad. Touch is handled
     // separately because iOS Safari can cancel pointer capture when the page has
     // competing window-level touch handlers.
-    addEventListener('pointerdown',e=>{
-      if(e.pointerType!=='touch')return;
-      const rect=driveStick.getBoundingClientRect();
-      const hit=driveStick.contains(e.target)||(e.clientX>=rect.left&&e.clientX<=rect.right&&e.clientY>=rect.top&&e.clientY<=rect.bottom);
-      if(!hit||!beginDriveStick(e.clientX,e.clientY,e.pointerId))return;
-      e.preventDefault();try{driveStick.setPointerCapture(e.pointerId);}catch{}
-    },{capture:true,passive:false});
+    // Touch input is owned exclusively by touchstart/touchmove below. Do not
+    // claim a touch in pointerdown: on iOS that prevents touchstart from saving
+    // its identifier, so subsequent touchmove samples never reach the throttle.
     driveStick.addEventListener('pointerdown',e=>{
       if(e.pointerType==='touch'||!beginDriveStick(e.clientX,e.clientY,e.pointerId))return;
       e.preventDefault();try{driveStick.setPointerCapture(e.pointerId);}catch{}

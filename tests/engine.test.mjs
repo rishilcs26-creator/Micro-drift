@@ -1025,6 +1025,16 @@ test('Web Audio graph produces responsive engine, road, screech and wheelspin la
  }
 });
 
+test('iOS touch joystick is not pre-empted by the Pointer Events path',async()=>{
+ const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ const touchPointerPath=source.slice(source.indexOf('// Touch input is owned exclusively'),source.indexOf("driveStick.addEventListener('pointerdown'"));
+ assert.match(touchPointerPath,/Touch input is owned exclusively by touchstart\/touchmove/);
+ assert.doesNotMatch(touchPointerPath,/beginDriveStick\(|setPointerCapture/,'touch pointerdown must not claim the touch before touchstart records its identifier');
+ const touchStart=source.slice(source.indexOf("addEventListener('touchstart',e=>"),source.indexOf("addEventListener('touchmove',e=>"));
+ assert.match(touchStart,/driveTouchId=touch\.identifier/,'touchstart must retain the active finger identifier');
+ assert.match(touchStart,/updateDriveStick\(touch\.clientX,touch\.clientY\)/,'touchstart must immediately publish the joystick sample');
+});
+ 
 test('bundled driving WAV assets are valid, non-silent recordings and uploaded engine replaces the legacy loop',async()=>{
  const names=['engine-loop-user.wav','engine-start-user.wav','drive-by-user.wav','turbo-whoosh-user.wav','impact-user.wav','tyre-screech.wav'];
  const parseWav=buffer=>{
@@ -1034,7 +1044,7 @@ test('bundled driving WAV assets are valid, non-silent recordings and uploaded e
   while(offset+8<=buffer.length){
    const id=buffer.toString('ascii',offset,offset+4),size=buffer.readUInt32LE(offset+4),start=offset+8;
    if(start+size>buffer.length)break;
-   if(id==='fmt '){format=buffer.readUInt16LE(start);channels=buffer.readUInt16LE(start+2);sampleRate=buffer.readUInt32LE(start+4);bits=buffer.readUInt16LE(start+14);}
+   if(id==='fmt '){format=buffer.readUInt16LE(start);channels=buffer.readUInt16LE(start+2);sampleRate=buffer.readUInt32LE(start+4);bits=buffer.readUInt16LE(start+14);if(format===0xfffe&&size>=40)format=buffer.readUInt16LE(start+24);}
    if(id==='data'){data=buffer.subarray(start,start+size);break;}
    offset=start+size+(size%2);
   }
