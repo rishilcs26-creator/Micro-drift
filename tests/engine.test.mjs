@@ -1011,7 +1011,8 @@ test('Web Audio graph produces responsive engine, road, screech and wheelspin la
   Object.defineProperty(globalThis,'fetch',{configurable:true,writable:true,value:async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(44)})});
   const audio=new DrivingAudioEngine();audio.enabled=true;audio.init();
   await audio.loadAudioAssets();
-  assert.ok(audio.assetBuffers['engine-loop']&&audio.assetBuffers['tyre-screech']&&audio.assetBuffers['turbo-whoosh']&&audio.assetBuffers['impact-thump'],'all four bundled WAV assets must decode');
+  assert.ok(audio.assetBuffers['engine-loop']&&audio.assetBuffers['turbo-whoosh']&&audio.assetBuffers['impact-thump'],'uploaded engine, turbo and impact recordings must decode');
+  assert.equal(audio.assetBuffers['tyre-screech'],undefined,'the legacy 7 KB squeak sample must not be routed into gameplay');
   assert.ok(audio.assetBuffers['engine-start']&&audio.assetBuffers['drive-by'],'uploaded ignition and drive-by recordings must decode');
   const sourcesBeforeIgnition=audio.ctx.sources.filter(source=>source.started).length;
   audio.startEngine();
@@ -1022,7 +1023,8 @@ test('Web Audio graph produces responsive engine, road, screech and wheelspin la
   assert.equal(audio.ctx.sources.filter(source=>source.started).length,ignitionSources,'ignition one-shot must never replay during the same engine session');
   assert.equal(audio._startPending,false,'a successfully played ignition must not remain queued');
   assert.ok(audio.assetBuffers['engine-loop'],'uploaded engine recording must decode as the continuous engine layer');
-  assert.ok(audio.assetLoops.engine?.source.started&&audio.assetLoops.tyre?.source.started,'engine and tyre WAV loops must start after decoding');
+  assert.ok(audio.assetLoops.engine?.source.started,'only the uploaded engine recording should run as a continuous vehicle loop');
+  assert.equal(audio.assetLoops.tyre,undefined,'tyre squeak must not run as an always-on loop');
   assert.ok(audio.assetLoops.engine.gain.gain.value===.0001,'uploaded engine loop begins safely muted until live telemetry arrives');
   assert.ok(audio.ctx instanceof FakeAudioContext,'init must create a real Web Audio context');
   assert.ok(audio.masterGain.connections.includes(audio.ctx.destination),'all sound layers must route through the shared master gain');
@@ -1037,12 +1039,12 @@ test('Web Audio graph produces responsive engine, road, screech and wheelspin la
   assert.ok(audio.screechGain.gain.value<=.0001,'procedural metallic squeal must remain disabled');
   assert.ok(audio.wheelspinGain.gain.value<=.0001,'procedural wheelspin squeal must remain disabled');
   assert.ok(audio.brakeGain.gain.value<=.0001,'procedural brake squeal must remain disabled');
-  assert.ok(audio.turboGain.gain.value>.001,'turbo layer must respond to boost and engine speed');
+  assert.ok(audio.turboGain.gain.value<=.0001,'synthetic turbo whine must stay out of the uploaded sound palette');
   audio.playImpact(2);audio.playShiftPop(true);audio.playTurboBlowOff();
   audio.enabled=false;audio.update(sim,true);
   assert.ok(audio.engGain.gain.value<=.0001&&audio.screechGain.gain.value<=.0001,'muting must silence persistent audio layers');
   assert.ok(audio.masterGain.gain.value<=.0001,'master mute must fade active one-shot samples as well as persistent loops');
-  assert.ok(audio.assetLoops.engine.gain.gain.value<=.0001&&audio.assetLoops.tyre.gain.gain.value<=.0001,'muting must silence decoded WAV loops too');
+  assert.ok(audio.assetLoops.engine.gain.gain.value<=.0001,'muting must silence the decoded engine loop');
   assert.ok(audio.brakeGain.gain.value<=.0001,'muting must silence brake scrub');
  }finally{
   if(previousWindow)Object.defineProperty(globalThis,'window',previousWindow);
