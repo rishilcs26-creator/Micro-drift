@@ -1207,3 +1207,29 @@ test('brake heat and fade stay frame-rate consistent under equivalent repeated b
  assert.ok(Math.abs(a.snapshot().brakeTemperature-b.snapshot().brakeTemperature)<1.5);
  assert.ok(Math.abs(a.snapshot().brakeFade-b.snapshot().brakeFade)<.01);
 });
+
+test('engine exposes immutable per-wheel brake force, friction capacity and lateral demand telemetry',()=>{
+ const e=new MacroDriftEngine();
+ for(let i=0;i<240;i++)e.step(1/60,{throttle:1,tractionControl:false});
+ const state=e.step(1/60,{brake:1,steer:.35,tractionControl:false});
+ assert.equal(state.brakeWheelForces.length,4);
+ assert.equal(state.brakeWheelCapacities.length,4);
+ assert.equal(state.brakeWheelLateralDemand.length,4);
+ assert.ok(Object.isFrozen(state.brakeWheelForces));
+ assert.ok(Object.isFrozen(state.brakeWheelCapacities));
+ assert.ok(Object.isFrozen(state.brakeWheelLateralDemand));
+ near(state.brakeWheelForces.reduce((sum,value)=>sum+value,0),state.brakeWheelForce,1e-9);
+ for(let i=0;i<4;i++){
+  assert.ok(Number.isFinite(state.brakeWheelForces[i])&&state.brakeWheelForces[i]>=0);
+  assert.ok(Number.isFinite(state.brakeWheelCapacities[i])&&state.brakeWheelCapacities[i]>=0);
+  assert.ok(Number.isFinite(state.brakeWheelLateralDemand[i])&&state.brakeWheelLateralDemand[i]>=0);
+  assert.ok(state.brakeWheelForces[i]<=state.brakeWheelCapacities[i]+1e-9);
+  assert.equal(state.suspension[i].brakeForce,state.brakeWheelForces[i]);
+  assert.equal(state.suspension[i].brakeCapacity,state.brakeWheelCapacities[i]);
+  assert.equal(state.suspension[i].brakeLateralDemand,state.brakeWheelLateralDemand[i]);
+ }
+ const copy=state.brakeWheelForces;
+ e.step(1/60,{brake:0});
+ assert.notEqual(e.snapshot().brakeWheelForces,copy,'snapshots must not expose mutable engine arrays');
+ assert.ok(e.snapshot().brakeWheelForces.every(value=>value===0),'released brakes must clear per-wheel force telemetry');
+});
