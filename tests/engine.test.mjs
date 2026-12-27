@@ -904,3 +904,18 @@ test('mirrored sustained cornering transfers tyre load to opposite sides without
  assert.ok((leftTurn.left-leftTurn.right)*(rightTurn.left-rightTurn.right)<0,'reversing steering direction must reverse the loaded side');
  assert.ok(Number.isFinite(leftTurn.state.speed)&&Number.isFinite(rightTurn.state.speed));
 });
+
+
+test('live surface changes update tyre grip immediately without destabilizing player-controlled motion',()=>{
+ const e=new MacroDriftEngine();
+ const sequence=['asphalt','paper','metal','sandpaper','honey','wood','asphalt'];
+ for(let i=0;i<sequence.length;i++){
+  const surface=sequence[i];
+  const state=e.step(1/60,{throttle:.8,steer:i%2?.42:-.42,handbrake:i===3,surface,tractionControl:false});
+  const expected=e.config.surfaces[surface]*(e.drifting?e.config.driftGrip:e.config.maxLateralGrip);
+  assert.equal(state.surface,surface,'the active road material must switch on the same physics step');
+  assert.ok(Math.abs(state.tireGrip-expected)<1e-9,'tyre grip must use the newly selected surface coefficient');
+  assert.ok(Number.isFinite(state.speed)&&Number.isFinite(state.yaw)&&Number.isFinite(state.tireGrip));
+  assert.ok(state.speed>=0&&state.tireGrip>0,'surface changes must not create negative speed or zero grip');
+ }
+});
