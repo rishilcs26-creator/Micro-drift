@@ -1002,6 +1002,7 @@ test('Web Audio graph produces responsive engine, road, screech and wheelspin la
   assert.ok(audio.assetLoops.engine?.source.started&&audio.assetLoops.tyre?.source.started,'engine and tyre WAV loops must start after decoding');
   assert.ok(audio.assetLoops.engine.gain.gain.value===.0001,'uploaded engine loop begins safely muted until live telemetry arrives');
   assert.ok(audio.ctx instanceof FakeAudioContext,'init must create a real Web Audio context');
+  assert.ok(audio.masterGain.connections.includes(audio.ctx.destination),'all sound layers must route through the shared master gain');
   assert.ok(audio.engOsc.started&&audio.subOsc.started&&audio.exhaustOsc.started,'engine and exhaust oscillators must run');
   const sim={rpm:5900,throttle:1,engineLoad:1,speed:18,gear:2,boostActive:true,drifting:true,slipAngle:.52,wheelSlipRatio:.7,surface:'asphalt'};
   audio.update(sim,true);
@@ -1016,6 +1017,7 @@ test('Web Audio graph produces responsive engine, road, screech and wheelspin la
   audio.playImpact(2);audio.playShiftPop(true);audio.playTurboBlowOff();
   audio.enabled=false;audio.update(sim,true);
   assert.ok(audio.engGain.gain.value<=.0001&&audio.screechGain.gain.value<=.0001,'muting must silence persistent audio layers');
+  assert.ok(audio.masterGain.gain.value<=.0001,'master mute must fade active one-shot samples as well as persistent loops');
   assert.ok(audio.assetLoops.engine.gain.gain.value<=.0001&&audio.assetLoops.tyre.gain.gain.value<=.0001,'muting must silence decoded WAV loops too');
  }finally{
   if(previousWindow)Object.defineProperty(globalThis,'window',previousWindow);

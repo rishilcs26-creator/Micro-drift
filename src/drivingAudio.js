@@ -28,6 +28,7 @@ export class DrivingAudioEngine {
   constructor() {
     this.enabled = true;
     this.ctx = null;
+    this.masterGain = null;
     this.engOsc = null;
     this.subOsc = null;
     this.exhaustOsc = null;
@@ -69,7 +70,7 @@ export class DrivingAudioEngine {
     if(!this.ctx||!this.assetBuffers[name]||this.assetLoops[key])return;
     const source=this.ctx.createBufferSource(),gain=this.ctx.createGain();
     source.buffer=this.assetBuffers[name];source.loop=true;gain.gain.value=.0001;
-    source.connect(gain);gain.connect(this.ctx.destination);source.start();
+    source.connect(gain);gain.connect(this.masterGain || this.ctx.destination);source.start();
     this.assetLoops[key]={source,gain};
   }
 
@@ -77,7 +78,7 @@ export class DrivingAudioEngine {
     if(!this.ctx||!this.enabled||!this.assetBuffers[name])return;
     const source=this.ctx.createBufferSource(),gain=this.ctx.createGain();
     source.buffer=this.assetBuffers[name];source.playbackRate.value=rate;gain.gain.value=volume;
-    source.connect(gain);gain.connect(this.ctx.destination);source.start();
+    source.connect(gain);gain.connect(this.masterGain || this.ctx.destination);source.start();
   }
 
   init() {
@@ -87,6 +88,9 @@ export class DrivingAudioEngine {
 
     const ctx = new Ctx();
     this.ctx = ctx;
+    this.masterGain = ctx.createGain();
+    this.masterGain.gain.value = 1;
+    this.masterGain.connect(this.masterGain);
     this.loadAudioAssets();
 
     // Dual-oscillator engine synth (sawtooth main + triangle sub-harmonic)
@@ -109,7 +113,7 @@ export class DrivingAudioEngine {
     this.engOsc.connect(this.engFilter);
     this.subOsc.connect(this.engFilter);
     this.engFilter.connect(this.engGain);
-    this.engGain.connect(ctx.destination);
+    this.engGain.connect(this.masterGain);
     this.engOsc.start();
     this.subOsc.start();
 
@@ -125,7 +129,7 @@ export class DrivingAudioEngine {
     this.exhaustGain.gain.value = 0.0001;
     this.exhaustOsc.connect(exhaustFilter);
     exhaustFilter.connect(this.exhaustGain);
-    this.exhaustGain.connect(ctx.destination);
+    this.exhaustGain.connect(this.masterGain);
     this.exhaustOsc.start();
 
     // Subtle high-pitched turbo spool whine
@@ -135,7 +139,7 @@ export class DrivingAudioEngine {
     this.turboGain = ctx.createGain();
     this.turboGain.gain.value = 0.0001;
     this.turboOsc.connect(this.turboGain);
-    this.turboGain.connect(ctx.destination);
+    this.turboGain.connect(this.masterGain);
     this.turboOsc.start();
 
     // Looped white noise -> resonant bandpass filter for tyre drift screech
@@ -158,7 +162,7 @@ export class DrivingAudioEngine {
 
     noiseSrc.connect(this.screechFilter);
     this.screechFilter.connect(this.screechGain);
-    this.screechGain.connect(ctx.destination);
+    this.screechGain.connect(this.masterGain);
     noiseSrc.start();
 
     // Continuous tyre/road texture: filtered rolling noise changes with
@@ -174,7 +178,7 @@ export class DrivingAudioEngine {
     this.roadNoiseGain.gain.value = .0001;
     roadNoise.connect(this.roadNoiseFilter);
     this.roadNoiseFilter.connect(this.roadNoiseGain);
-    this.roadNoiseGain.connect(ctx.destination);
+    this.roadNoiseGain.connect(this.masterGain);
     roadNoise.start();
 
     // A distinct high-frequency tyre scrub layer reports driven-wheel slip
@@ -190,7 +194,7 @@ export class DrivingAudioEngine {
     this.wheelspinGain.gain.value = 0.0001;
     wheelspinNoise.connect(this.wheelspinFilter);
     this.wheelspinFilter.connect(this.wheelspinGain);
-    this.wheelspinGain.connect(ctx.destination);
+    this.wheelspinGain.connect(this.masterGain);
     wheelspinNoise.start();
   }
 
@@ -212,7 +216,7 @@ export class DrivingAudioEngine {
       gain.gain.setValueAtTime(Math.min(0.28, intensity * 0.08), t);
       gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
       osc.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(this.masterGain || this.ctx.destination);
       osc.start(t);
       osc.stop(t + 0.15);
     } catch (_) {}
@@ -230,7 +234,7 @@ export class DrivingAudioEngine {
       gain.gain.setValueAtTime(0.09, t);
       gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
       osc.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(this.masterGain || this.ctx.destination);
       osc.start(t);
       osc.stop(t + 0.1);
     } catch (_) {}
@@ -260,7 +264,7 @@ export class DrivingAudioEngine {
 
       src.connect(flt);
       flt.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(this.masterGain || this.ctx.destination);
       src.start(t);
     } catch (_) {}
   }
@@ -273,6 +277,9 @@ export class DrivingAudioEngine {
 
     const t = this.ctx.currentTime;
     const muted = !this.enabled || !active;
+    // A single master envelope also fades one-shot samples already playing,
+    // not just the persistent engine/road/tyre loops.
+    this.masterGain?.gain.setTargetAtTime(muted ? 0.0001 : 1, t, 0.012);
     const adaptive=deriveAdaptiveAudioState(sim);
     this._adaptiveState=adaptive;
     if(active&&this.enabled&&adaptive.speedNorm>.78&&this._lastSpeed/18.5<=.78)this.playAsset('drive-by',.22,clamp((sim.speed||20)/24,.9,1.35));
