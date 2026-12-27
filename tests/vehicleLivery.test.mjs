@@ -108,3 +108,9 @@ test('legacy or missing livery data loads as a safe default', () => {
   assert.deepEqual(state.decals, []);
   assert.deepEqual(warnings, []);
 });
+
+test('livery state factory tolerates null, arrays and malformed decal entries', () => {
+  assert.deepEqual(createVehicleLiveryState(null).decals, []);
+  assert.deepEqual(createVehicleLiveryState([]).decals, []);
+  assert.deepEqual(createVehicleLiveryState({ decals: [null, 'bad', decal()] }).decals, [decal()]);
+});
