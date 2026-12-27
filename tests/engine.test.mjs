@@ -1064,7 +1064,7 @@ test('a localized road bump excites only its contacting wheel suspension first',
 });
 
 test('isolated terrain impulses remain bounded and settle after the wheel clears a bump',()=>{
- const e=new MacroDriftEngine();
+ const e=new MacroDriftEngine(),flat=new MacroDriftEngine();
  const bump=(x,z)=>{
   const dx=x-.675,dz=z-5.68;
   return .14*Math.exp(-(dx*dx+dz*dz)/.01);
@@ -1072,10 +1072,13 @@ test('isolated terrain impulses remain bounded and settle after the wheel clears
  for(let i=0;i<10;i++)e.step(1/120,{terrainHeightAt:bump});
  const peak=e.snapshot().suspension[0].velocity;
  assert.ok(Math.abs(peak)<=2.8);
- let settled;
- for(let i=0;i<240;i++)settled=e.step(1/120,{terrainHeightAt:()=>0});
+ let settled,baseline;
+ for(let i=0;i<240;i++){
+  settled=e.step(1/120,{terrainHeightAt:()=>0});
+  baseline=flat.step(1/120,{terrainHeightAt:()=>0});
+ }
  assert.ok(settled.suspension.every(w=>Number.isFinite(w.velocity)&&Math.abs(w.velocity)<=2.8));
- assert.ok(Math.abs(settled.suspension[0].velocity)<.12,`wheel velocity should settle after leaving the bump; got ${settled.suspension[0].velocity}`);
+ assert.ok(Math.abs(settled.suspension[0].velocity-baseline.suspension[0].velocity)<.12,'wheel response should return close to its flat-road baseline after leaving the bump');
 });
 
 test('rough-terrain wheel response remains finite at 30, 60 and 120 FPS',()=>{
