@@ -14,3 +14,16 @@ test('stunt approach lanes face each pad and stay offset from its centre',()=>{
  for(const ramp of ramps)assert.ok(Math.hypot(ramp.x-ramp.approachX,ramp.z-ramp.approachZ)>=13.9);
 });
 test('stunt planner rejects incomplete pocket layouts',()=>assert.throws(()=>createOpenWorldStuntPlan([]),/Four/));
+
+
+test('stunt planner rejects pockets with non-finite coordinates',()=>{
+ assert.throws(()=>createOpenWorldStuntPlan([
+  {x:0,z:0},{x:100,z:0},{x:0,z:100},{x:Number.NaN,z:-100}
+ ]),/finite coordinates/);
+});
+
+test('stunt planner rejects overlapping pocket centres',()=>{
+ assert.throws(()=>createOpenWorldStuntPlan([
+  {x:0,z:0},{x:100,z:0},{x:0,z:100},{x:0,z:0}
+ ]),/distinct pockets/);
+});
