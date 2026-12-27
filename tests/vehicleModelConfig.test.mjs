@@ -1,12 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { VEHICLE_MODEL_ASSETS, vehicleModelRotationY, vehicleModelScale } from '../src/vehicleModelConfig.js';
-
 test('each selectable vehicle maps to its uploaded GLB', () => {
   assert.deepEqual(Object.keys(VEHICLE_MODEL_ASSETS), ['timeAttack', 'outlaw', 'kei', 'jdm']);
-  assert.deepEqual(Object.values(VEHICLE_MODEL_ASSETS).map(model => model.url), [
-    './assets/cars/car_0.glb', './assets/cars/car_1.glb', './assets/cars/car_2.glb', './assets/cars/car_3.glb'
-  ]);
+  assert.deepEqual(Object.values(VEHICLE_MODEL_ASSETS).map(model => model.url), ['./assets/cars/car_0.glb', './assets/cars/car_1.glb', './assets/cars/car_2.glb', './assets/cars/car_3.glb']);
 });
 test('X-longitudinal assets rotate into the game Z axis', () => {
   assert.equal(vehicleModelRotationY('timeAttack'), Math.PI / 2);
