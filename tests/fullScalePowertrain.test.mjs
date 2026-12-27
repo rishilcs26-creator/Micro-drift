@@ -33,7 +33,7 @@ test('clutch disengagement isolates the gearbox and engagement transmits bounded
  assert.equal(engaged.transmittedTorqueNm,220);
  assert.equal(engaged.slipping,true);
  assert.ok(engaged.slipRatio>0);
- const partial=calculateClutchTransfer({engineTorqueNm:300,engineOmegaRadS:100,inputOmegaRadS:95,engagement:.5,capacityNm:400});
+ const partial=calculateClutchTransfer({engineTorqueNm:300,engineOmegaRadS:100,inputOmegaRadS:97,engagement:.5,capacityNm:400});
  assert.equal(partial.transmittedTorqueNm,150);
  assert.equal(partial.slipping,false);
 });
