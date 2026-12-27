@@ -169,3 +169,17 @@ Do not merge or deploy until the complete existing Node test suite, all new full
 ## Free-tooling policy
 
 Use the existing Node test runner, GitHub Actions, browser automation already used by the project, and Three.js. Do not introduce paid physics plugins or asset dependencies. If a library is considered later, check its licence, browser compatibility, bundle cost, maintenance status and whether it can be tested independently before adopting it.
+
+
+## Integrated force solver — current prototype boundary
+
+`src/fullScaleVehicleSolver.js` composes the current powertrain, four-wheel load estimator and combined-slip tyre model into one deterministic force evaluation. It reports wheel-level forces, chassis force sums, yaw moment, translational acceleration and yaw acceleration. It is deliberately not yet wired into the live `MacroDriftEngine`.
+
+Current limitations that must be addressed before gameplay integration:
+- This is a quasi-static wheel-force evaluator. It does not yet integrate wheel angular inertia, wheel spin-up, engine inertia, clutch energy/heat, suspension spring-damper motion or full 6-DOF chassis dynamics.
+- Longitudinal tyre slip is currently derived from requested wheel torque/brake force and tyre stiffness. A later wheel rotational state must replace this demand-derived slip with measured contact-patch slip.
+- The load-transfer estimator preserves total normal load and distributes lateral transfer proportionally between axles. It is a first-order approximation, not a complete roll-stiffness/anti-roll-bar model.
+- The engine torque envelope and provisional vehicle data are design placeholders. Asset measurements and repeatable acceleration, braking and cornering calibration are still required.
+- The APEX TCR drivetrain remains TBD; the solver intentionally rejects it rather than silently choosing a layout.
+
+Do not interpret a passing unit test as proof of real-world handling fidelity. The tests verify deterministic contracts, force direction, torque routing, load conservation and friction bounds. Next work is wheel rotational dynamics, suspension forces, then fixed-step vehicle-state integration and scenario calibration.
