@@ -1051,7 +1051,7 @@ test('repeated ramp-style landings retrigger recovery without accumulating stale
 test('a localized road bump excites only its contacting wheel suspension first',()=>{
  const e=new MacroDriftEngine();
  const bump=(x,z)=>{
-  const dx=x-.675,dz=z-5.68;
+  const dx=x-.675,dz=z-5.835;
   return .12*Math.exp(-(dx*dx+dz*dz)/.012);
  };
  let state;
@@ -1066,7 +1066,7 @@ test('a localized road bump excites only its contacting wheel suspension first',
 test('isolated terrain impulses remain bounded and settle after the wheel clears a bump',()=>{
  const e=new MacroDriftEngine(),flat=new MacroDriftEngine();
  const bump=(x,z)=>{
-  const dx=x-.675,dz=z-5.68;
+  const dx=x-.675,dz=z-5.835;
   return .14*Math.exp(-(dx*dx+dz*dz)/.01);
  };
  for(let i=0;i<10;i++)e.step(1/120,{terrainHeightAt:bump});
