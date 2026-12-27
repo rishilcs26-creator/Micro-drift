@@ -1009,7 +1009,6 @@ test('Web Audio graph produces responsive engine, road, screech and wheelspin la
   assert.ok(audio.assetLoops.engine.gain.gain.value>.2,'uploaded engine recording must be the active engine sound');
   assert.ok(audio.engGain.gain.value<=.0001&&audio.exhaustGain.gain.value<=.0001,'old synthesised engine and exhaust must be silent when uploaded engine audio is available');
   assert.ok(audio.assetLoops.engine.source.playbackRate.value>1,'uploaded engine recording playback rate must respond to RPM and throttle');
-  assert.ok(audio.exhaustGain.gain.value>.001,'exhaust layer must respond to engine load');
   assert.ok(audio.roadNoiseGain.gain.value>.001,'road layer must respond to speed');
   assert.ok(audio.screechGain.gain.value>.001,'drift layer must respond to tyre slip angle');
   assert.ok(audio.wheelspinGain.gain.value>.001,'wheelspin layer must respond to driven-wheel slip');
