@@ -957,7 +957,7 @@ test('mobile sound unlock resumes the actual driving AudioContext from the user 
  assert.match(start,/drivingAudio\.ctx\?\.state==='suspended'/,'resume check must target the driving audio context');
  assert.match(start,/drivingAudio\.ctx\.resume\(\)/,'resume the same context that owns the engine and tyre sounds');
  assert.doesNotMatch(start,/audioContext\?\.state==='suspended'/,'do not resume the unrelated one-shot audio context');
- assert.match(source,/function setSoundEnabled\(enabled\)[\s\S]*?if\(state\.sound\)startEngineAudio\(\)/,'turning sound on must initialize and unlock audio immediately');
+ assert.match(source,/function setSoundEnabled\(enabled\)[\s\S]*?if\(state\.sound\)startEngineAudio\(false\)/,'turning sound on must initialize audio without replaying ignition');
  assert.match(source,/settingsSoundBtn'\)\.addEventListener\('click',\(\)=>\{setSoundEnabled\(!state\.sound\)/,'settings toggle must unlock sound inside its tap handler');
  assert.match(source,/soundBtn'\)\.addEventListener\('click',\(\)=>\{setSoundEnabled\(!state\.sound\)/,'HUD sound toggle must unlock sound inside its tap handler');
 });
