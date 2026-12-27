@@ -130,3 +130,13 @@ test('rotated ramps use world-space forward velocity rather than speed magnitude
  assert.equal(rejected.rampContact,false);
  assert.equal(rejected.launched,false);
 });
+
+test('ramp launch waits until the vehicle reaches the final launch zone',()=>{
+ const approach=(progress)=>({x:0,z:progress*ramp.length-ramp.length*.5,vx:0,vz:8,height:0,verticalVelocity:0,grounded:true,rampCooldown:0});
+ const before=stepVehicleVerticalPhysics(approach(.74),1/60,{ramps:[ramp],speed:8,yaw:0});
+ assert.equal(before.rampContact,true);
+ assert.equal(before.launched,false);
+ const launch=stepVehicleVerticalPhysics(approach(.77),1/60,{ramps:[ramp],speed:8,yaw:0});
+ assert.equal(launch.rampContact,true);
+ assert.equal(launch.launched,true);
+});
