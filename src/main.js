@@ -758,7 +758,18 @@ function createGarageDisplayRig(){
 }
 function disposeSceneResource(object){
   if(object.geometry&&object.geometry!==unitBoxGeometry&&typeof object.geometry.dispose==='function')object.geometry.dispose();
-  if(object.material){for(const material of Array.isArray(object.material)?object.material:[object.material])if(material&&typeof material.dispose==='function')material.dispose();}
+  if(object.skeleton?.boneTexture&&typeof object.skeleton.boneTexture.dispose==='function')object.skeleton.boneTexture.dispose();
+  if(object.material){
+    for(const material of Array.isArray(object.material)?object.material:[object.material]){
+      if(!material)continue;
+      // GLTF materials own GPU texture allocations too; releasing only the
+      // material leaves decoded image textures resident after stale/failed loads.
+      for(const value of Object.values(material)){
+        if(value?.isTexture&&typeof value.dispose==='function')value.dispose();
+      }
+      if(typeof material.dispose==='function')material.dispose();
+    }
+  }
 }
 function buildWorld() {
   // Rebuild only the selected environment. The WebGL renderer and its canvas
