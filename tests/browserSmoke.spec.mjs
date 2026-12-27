@@ -43,10 +43,18 @@ test('browser boots Macro Drift and confirms player-controlled vehicle motion', 
     const page = await browser.newPage({ viewport: { width: 1365, height: 768 } });
     const pageErrors = [];
     const shaderErrors = [];
+    const consoleErrors = [];
+    const consoleWarnings = [];
+    const failedRequests = [];
+    const glbResponses = [];
     page.on('console', message => {
+      if (message.type() === 'error') consoleErrors.push(message.text());
+      if (message.type() === 'warning') consoleWarnings.push(message.text());
       if (message.type() === 'error' && /shader|program|GL_INVALID/i.test(message.text())) shaderErrors.push(message.text());
     });
     page.on('pageerror', error => pageErrors.push(error.message));
+    page.on('requestfailed', request => failedRequests.push({url:request.url(),failure:request.failure()?.errorText}));
+    page.on('response', response => { if (response.url().endsWith('.glb')) glbResponses.push({url:response.url(),status:response.status()}); });
 
     await page.goto('http://127.0.0.1:' + address.port + '/', { waitUntil: 'load', timeout: 60000 });
     await page.waitForFunction(() => typeof window.__macroDriftRuntime?.snapshot === 'function', null, { timeout: 45000 });
@@ -69,8 +77,10 @@ test('browser boots Macro Drift and confirms player-controlled vehicle motion', 
     const driven = await page.evaluate(() => window.__macroDriftRuntime.snapshot());
     assert.ok(driven.physicsSteps > 0, 'physics loop must advance');
     assert.ok(driven.speed > 0.25, 'player input must move the vehicle');
-    await page.waitForFunction(()=>window.__macroDriftRuntime.snapshot().vehicleModel?.assetSlot!=null,null,{timeout:60000});
-    const activeVehicleModel=await page.evaluate(()=>window.__macroDriftRuntime.snapshot().vehicleModel);
+    await page.waitForFunction(()=>{const s=window.__macroDriftRuntime.snapshot();return s.vehicleModel?.assetSlot!=null||s.vehicleModelError!=null;},null,{timeout:30000}).catch(error=>{throw new Error(error.message+'; model load did not settle; GLB responses='+JSON.stringify(glbResponses)+'; failed requests='+JSON.stringify(failedRequests)+'; console warnings='+JSON.stringify(consoleWarnings)+'; console errors='+JSON.stringify(consoleErrors)+'; page errors='+JSON.stringify(pageErrors));});
+    const modelState=await page.evaluate(()=>{const s=window.__macroDriftRuntime.snapshot();return {model:s.vehicleModel,error:s.vehicleModelError};});
+    assert.ok(modelState.model,'selected GLB must load successfully: '+String(modelState.error||'unknown loader error')+'; GLB responses='+JSON.stringify(glbResponses)+'; console warnings='+JSON.stringify(consoleWarnings));
+    const activeVehicleModel=modelState.model;
     assert.match(activeVehicleModel.assetSlot,/^car_[0-3]\.glb$/,'selected garage car must load its mapped GLB model');
     assert.ok(activeVehicleModel.bounds.length>2 && activeVehicleModel.bounds.width>.35 && activeVehicleModel.bounds.height>.35,'imported model must be normalized to the game chassis scale');
     const activeVehiclePhysics=await page.evaluate(()=>window.__macroDriftRuntime.snapshot().vehiclePhysics);
