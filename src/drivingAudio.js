@@ -13,7 +13,11 @@ export function deriveAdaptiveAudioState(sim={}){
     engineGain:clamp(.48+engineLoad*.18,.42,.66),
     idleRate:clamp(.96+rpm*.38-(reverse?.025:0),.92,1.38),
     loadRate:clamp(.92+rpm*.24+engineLoad*.08-(reverse?.02:0),.9,1.25),
-    boostActive:Boolean(sim.boostActive)
+    boostActive:Boolean(sim.boostActive),
+    driftGain:clamp(Math.max(
+      (Math.abs(Number(sim.slipAngle)||0)-.12)/.48,
+      sim.drifting?clamp((Math.abs(Number(sim.slipAngle)||0)-.08)/.38,0,1):0
+    )*(Number(sim.speed)||0)>4?1:0,0,1)*.34
   };
 }
 
@@ -36,6 +40,11 @@ export class DrivingAudioEngine{
     this._shiftFloor=.92;
     this._impactLastAt=-Infinity;
     this._activeImpact=null;
+    this._ignitionAt=-Infinity;
+    this._lastDriftActive=false;
+    this._engineTone=null;
+    this._engineCompressor=null;
+    this._tyreFilter=null;
   }
 
   async loadAudioAssets(){
@@ -46,7 +55,8 @@ export class DrivingAudioEngine{
       'engine-start':'engine-start-user.wav',
       'turbo-whoosh':'turbo-whoosh-user.wav',
       'impact':'impact-user.wav',
-      'drive-by':'drive-by-user.wav'
+      'drive-by':'drive-by-user.wav',
+      'tyre-screech':'tyre-screech.wav'
     };
     this._assetLoadPromise=(async()=>{
       await Promise.all(Object.entries(files).map(async([name,file])=>{
@@ -66,6 +76,14 @@ export class DrivingAudioEngine{
         this.engineLoopBuffers.load=this.createSeamlessLoop(recording,17.8,2.5,.12);
         if(this.engineLoopBuffers.idle)this.startAssetLoop('engine-idle',this.engineLoopBuffers.idle);
         if(this.engineLoopBuffers.load)this.startAssetLoop('engine-load',this.engineLoopBuffers.load);
+      }
+      if(this.assetBuffers['tyre-screech']){
+        this.startAssetLoop('tyre-drift',this.assetBuffers['tyre-screech']);
+        const tyre=this.assetLoops['tyre-drift'];
+        if(tyre&&this.ctx.createBiquadFilter){
+          const filter=this.ctx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=2600;filter.Q.value=.35;
+          try{tyre.source.disconnect();tyre.source.connect(filter);filter.connect(tyre.gain);this._tyreFilter=filter;}catch(_){}
+        }
       }
       if(this._startPending&&this.enabled&&this.assetBuffers['engine-start'])this.playIgnition();
     })();
@@ -102,7 +120,13 @@ export class DrivingAudioEngine{
     source.loop=true;
     gain.gain.value=.0001;
     source.connect(gain);
-    gain.connect(this.masterGain||this.ctx.destination);
+    const destination=this.masterGain||this.ctx.destination;
+    if(key.startsWith('engine-')&&this.ctx.createStereoPanner){
+      const pan=this.ctx.createStereoPanner();pan.pan.value=key==='engine-idle'?.08:-.08;
+      source.connect(gain);gain.connect(pan);pan.connect(destination);
+      source.start();this.assetLoops[key]={source,gain,pan};return;
+    }
+    gain.connect(destination);
     source.start();
     this.assetLoops[key]={source,gain};
   }
@@ -134,7 +158,18 @@ export class DrivingAudioEngine{
     this.ctx=new AudioContextClass();
     this.masterGain=this.ctx.createGain();
     this.masterGain.gain.value=1;
-    this.masterGain.connect(this.ctx.destination);
+    let output=this.masterGain;
+    if(this.ctx.createBiquadFilter){
+      this._engineTone=this.ctx.createBiquadFilter();this._engineTone.type='lowshelf';this._engineTone.frequency.value=105;this._engineTone.gain.value=3.2;
+      this.masterGain.connect(this._engineTone);output=this._engineTone;
+    }
+    if(this.ctx.createDynamicsCompressor){
+      this._engineCompressor=this.ctx.createDynamicsCompressor();
+      this._engineCompressor.threshold.value=-18;this._engineCompressor.knee.value=18;this._engineCompressor.ratio.value=2.6;
+      this._engineCompressor.attack.value=.012;this._engineCompressor.release.value=.22;
+      output.connect(this._engineCompressor);output=this._engineCompressor;
+    }
+    output.connect(this.ctx.destination);
     this.loadAudioAssets();
   }
 
@@ -147,6 +182,7 @@ export class DrivingAudioEngine{
     if(this._engineStartPlayed||!this.enabled||!this.assetBuffers['engine-start'])return false;
     this._engineStartPlayed=true;
     this._startPending=false;
+    this._ignitionAt=this.ctx?.currentTime??0;
     return this.playAsset('engine-start',.42,.98,3.35);
   }
 
@@ -192,18 +228,26 @@ export class DrivingAudioEngine{
     this.masterGain.gain.setTargetAtTime(muted?.0001:1,now,.018);
     const state=deriveAdaptiveAudioState(sim);
     const blend=state.loadBlend;
+    const ignitionAge=now-this._ignitionAt;
+    const startEnvelope=this._engineStartPlayed?clamp((ignitionAge-.38)/.95,0,1):1;
     const shiftProgress=this._shiftEnd>now?clamp((now-this._shiftStart)/Math.max(.001,this._shiftEnd-this._shiftStart),0,1):1;
     const shiftPitch=this._shiftEnd>now?this._shiftFloor+(1-this._shiftFloor)*shiftProgress:1;
     const idle=this.assetLoops['engine-idle'];
     const loaded=this.assetLoops['engine-load'];
     if(idle&&loaded){
-      const idleLevel=state.engineGain*Math.cos(blend*Math.PI*.5);
+      const idleLevel=state.engineGain*Math.cos(blend*Math.PI*.5)*startEnvelope;
       // The loaded section measures about 2.8x the idle section's RMS level.
-      const loadLevel=state.engineGain*.36*Math.sin(blend*Math.PI*.5);
+      const loadLevel=state.engineGain*.36*Math.sin(blend*Math.PI*.5)*startEnvelope;
       idle.gain.gain.setTargetAtTime(muted?.0001:idleLevel,now,.075);
       loaded.gain.gain.setTargetAtTime(muted?.0001:loadLevel,now,.075);
       idle.source.playbackRate.setTargetAtTime(state.idleRate*shiftPitch,now,.055);
       loaded.source.playbackRate.setTargetAtTime(state.loadRate*shiftPitch,now,.055);
+    }
+    const tyre=this.assetLoops['tyre-drift'];
+    if(tyre){
+      const driftLevel=state.driftGain*clamp((Number(sim.wheelSlipRatio)||0)*.9+.18,.18,1);
+      tyre.gain.gain.setTargetAtTime(muted?.0001:driftLevel,now,state.driftGain>0?.055:.18);
+      tyre.source.playbackRate.setTargetAtTime(clamp(.88+(Number(sim.speed)||0)*.004+state.driftGain*.12,.82,1.18),now,.12);
     }
     if(active&&this.enabled&&state.boostActive&&!this._lastBoostActive)this.playTurboWhoosh();
     if(active&&this.enabled&&sim.gear!==this._lastGear&&(Number(sim.speed)||0)>2.5){
@@ -213,5 +257,6 @@ export class DrivingAudioEngine{
     }
     this._lastGear=sim.gear??this._lastGear;
     this._lastBoostActive=state.boostActive;
+    this._lastDriftActive=state.driftGain>.02;
   }
 }
