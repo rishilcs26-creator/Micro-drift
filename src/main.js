@@ -1663,6 +1663,17 @@ function bind(){
   document.querySelectorAll('[data-menu-tab]').forEach(button=>button.addEventListener('click',()=>showMenuTab(button.dataset.menuTab)));
   document.querySelectorAll('[data-open-tab]').forEach(button=>button.addEventListener('click',()=>showMenuTab(button.dataset.openTab)));
   $('startRaceBtn').addEventListener('click',launchSelectedGame);
+  const rainControl=$('rainIntensity'),rainValue=$('rainIntensityValue'),surfaceReadout=$('weatherSurfaceReadout');
+  const updateRainControl=()=>{
+    const weather=weatherSurfaceState.getState(),rainPercent=Math.round(weather.rainIntensity*100),wetPercent=Math.round(weather.wetness*100);
+    if(rainValue)rainValue.textContent=rainPercent+'%';
+    if(surfaceReadout)surfaceReadout.textContent=(wetPercent>2?'WET':'DRY')+' · '+wetPercent+'% SURFACE WETNESS';
+  };
+  rainControl?.addEventListener('input',()=>{
+    weatherSurfaceState.setRainIntensity(Number(rainControl.value));
+    updateRainControl();
+  });
+  updateRainControl();
   document.querySelectorAll('[data-hud-option]').forEach(input=>input.addEventListener('change',()=>setHudOption(input.dataset.hudOption,input.checked)));
   $('hudResetBtn').addEventListener('click',()=>{hudOptions={...HUD_OPTION_DEFAULTS};try{localStorage.removeItem('macro-drift.hud-options.v1');}catch{}applyHudOptions();});
   $('runDriveDiagnosticsBtn')?.addEventListener('click',()=>{
