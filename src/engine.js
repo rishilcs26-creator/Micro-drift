@@ -173,7 +173,11 @@ export class MacroDriftEngine {
     this.tractionControlCut+=(targetTractionCut-this.tractionControlCut)*(1-Math.exp(-18*dt));
     // A short, bounded driveline torque interruption makes each mechanical shift perceptible.
     const shiftTorqueFactor=this.shiftTimer>0?.72:1;
-    const driveForce=(this.neutral||this.launchControl?0:wheelForce*this.throttle*driveDirection*shiftTorqueFactor*(1-this.damage*.1)*(1-this.tractionControlCut)*(this.airborne?.68:1));
+    const requestedDriveForce=(this.neutral||this.launchControl?0:wheelForce*this.throttle*driveDirection*shiftTorqueFactor*(1-this.damage*.1)*(1-this.tractionControlCut)*(this.airborne?.68:1));
+    // Tyres cannot transmit unlimited engine torque: excess wheel force becomes
+    // wheelspin, while the chassis only receives the longitudinal force the
+    // current surface can support. Traction control reduces the request first.
+    const driveForce=Math.sign(requestedDriveForce)*Math.min(Math.abs(requestedDriveForce),availableLongitudinalGrip);
     // Engine-braking: a closed throttle couples the engine's rotational drag
     // back through the selected gear, slowing the car progressively in gear.
     const throttleLift=1-clamp(this.throttle,0,1);

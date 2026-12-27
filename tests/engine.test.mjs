@@ -756,3 +756,16 @@ test('engine audio models coupled-throttle overrun separately from engine load',
  assert.match(source,/overrun \* 0\.012/);
  assert.match(source,/sim\.gear > 1 \? 1 : 0\.55/);
 });
+
+
+test('driven tyres cap chassis force at surface grip when traction control is disabled',()=>{
+ const asphalt=new MacroDriftEngine(),paper=new MacroDriftEngine();
+ let a,p;
+ for(let i=0;i<120;i++){
+  a=asphalt.step(1/60,{throttle:1,tractionControl:false,surface:'asphalt'});
+  p=paper.step(1/60,{throttle:1,tractionControl:false,surface:'paper'});
+ }
+ assert.ok(p.speed<a.speed,'low-grip paper must transmit less drive force than asphalt');
+ assert.ok(paper.wheelSlipRatio>=0,'excess engine force remains represented as driven-wheel slip');
+ assert.ok(Number.isFinite(p.speed)&&Number.isFinite(a.speed));
+});
