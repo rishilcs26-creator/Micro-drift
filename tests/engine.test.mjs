@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { MacroDriftEngine } from '../src/engine.js';
+import { distributeDynamicWheelLoads, calculateLoadSensitiveGrip } from '../src/tireDynamics.js';
 import { readDriveStick } from '../src/inputControls.js';
 import { shouldEmitSkidMarks } from '../src/skidMarks.js';
 import { nearestRouteRecoveryPose } from '../src/routeRecovery.js';
@@ -850,6 +851,16 @@ test('suspension uses firmer compression damping than rebound damping',()=>{
  assert.ok(Number.isFinite(state.bodyPitch)&&Number.isFinite(state.bodyRoll));
 });
 
+
+test('tyre load and grip calculations remain finite with invalid vehicle geometry and load samples',()=>{
+ const loads=distributeDynamicWheelLoads(Number.NaN,Number.POSITIVE_INFINITY,{wheelbase:0,trackWidth:Number.NaN,cgHeight:Number.NaN,gravity:0});
+ assert.equal(loads.length,4);
+ assert.ok(loads.every(Number.isFinite));
+ assert.ok(Math.abs(loads.reduce((sum,value)=>sum+value,0)-1)<1e-12);
+ assert.equal(calculateLoadSensitiveGrip([Number.NaN,-1,0,0]),1);
+ assert.equal(calculateLoadSensitiveGrip([.1,.2,.3,.4]),calculateLoadSensitiveGrip([1,2,3,4]));
+ assert.ok(Number.isFinite(calculateLoadSensitiveGrip([.1,Number.POSITIVE_INFINITY,.3,.4],Number.NaN)));
+});
 
 test('suspension contact integration preserves acceleration, braking and cornering load-transfer direction',()=>{
  const run=(inputs,{seedForward=false,frames=90}={})=>{const e=new MacroDriftEngine();if(seedForward){e.vx=-12;e.speed=12;}for(let i=0;i<frames;i++)e.step(1/60,inputs(i));return e.snapshot().suspension;};
