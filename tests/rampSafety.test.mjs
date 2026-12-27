@@ -42,3 +42,10 @@ test('reverse world velocity cannot trigger a forward-facing ramp even when spee
  assert.equal(result.launched,false);
  assert.equal(state.grounded,true);
 });
+
+test('ramp launch impulse uses forward approach speed, not lateral chassis speed',()=>{
+ const state=car({vx:20,vz:4.5});
+ const result=stepVehicleVerticalPhysics(state,1/120,{ramps:[ramp],speed:Math.hypot(20,4.5),yaw:0});
+ assert.equal(result.launched,true);
+ assert.ok(state.verticalVelocity<3.2,'large lateral speed must not inflate the ramp launch');
+});

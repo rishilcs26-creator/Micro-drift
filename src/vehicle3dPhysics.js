@@ -25,7 +25,7 @@ export function stepVehicleVerticalPhysics(state,dt,{ramps=[],speed=0,yaw=0,grav
  let launched=false,landed=false,landingImpact=0;
  if(state.grounded!==false&&rampContact&&rampContact.progress>=.76&&rampContact.approachSpeed>=(rampContact.ramp.minSpeed||3)&&!state.rampCooldown){
   const slope=Math.atan2(rampContact.ramp.height,rampContact.ramp.length);
-  state.verticalVelocity=Math.max(3.1,speed*Math.sin(slope)+2.25);
+  state.verticalVelocity=Math.max(3.1,rampContact.approachSpeed*Math.sin(slope)+2.25);
   state.height=Math.max(state.height||0,rampContact.surface);
   state.grounded=false;state.rampCooldown=.8;launched=true;
  }else{
