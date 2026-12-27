@@ -22,6 +22,33 @@ export class DrivingAudioEngine {
     this.assetBuffers = {}; this.assetLoops = {};
   }
 
+
+  async loadAudioAssets() {
+    const names=['engine-loop','tyre-screech','turbo-whoosh','impact-thump'];
+    await Promise.all(names.map(async name=>{try {
+      const response=await fetch(new URL('../assets/audio/'+name+'.wav',import.meta.url));
+      if(!response.ok)throw new Error('Audio asset unavailable: '+name);
+      this.assetBuffers[name]=await this.ctx.decodeAudioData(await response.arrayBuffer());
+    } catch (_) {} }));
+    this.startAssetLoop('engine-loop','engine');
+    this.startAssetLoop('tyre-screech','tyre');
+  }
+
+  startAssetLoop(name,key) {
+    if(!this.ctx||!this.assetBuffers[name]||this.assetLoops[key])return;
+    const source=this.ctx.createBufferSource(),gain=this.ctx.createGain();
+    source.buffer=this.assetBuffers[name];source.loop=true;gain.gain.value=.0001;
+    source.connect(gain);gain.connect(this.ctx.destination);source.start();
+    this.assetLoops[key]={source,gain};
+  }
+
+  playAsset(name,volume=.35,rate=1) {
+    if(!this.ctx||!this.enabled||!this.assetBuffers[name])return;
+    const source=this.ctx.createBufferSource(),gain=this.ctx.createGain();
+    source.buffer=this.assetBuffers[name];source.playbackRate.value=rate;gain.gain.value=volume;
+    source.connect(gain);gain.connect(this.ctx.destination);source.start();
+  }
+
   init() {
     if (this.ctx || typeof window === 'undefined') return;
     const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -210,9 +237,9 @@ export class DrivingAudioEngine {
 
     const t = this.ctx.currentTime;
     const muted = !this.enabled || !active;
+    const rpmNorm = clamp((sim.rpm - 1050) / 6950, 0, 1);
     if(this.assetLoops.engine)this.assetLoops.engine.gain.gain.setTargetAtTime(muted?0.0001:(.07+sim.throttle*.12+rpmNorm*.1),t,.05);
     if(this.assetLoops.tyre)this.assetLoops.tyre.gain.gain.setTargetAtTime(muted?0.0001:(sim.drifting?Math.min(.22,Math.abs(sim.slipAngle)*.42):0.0001),t,.05);
-    const rpmNorm = clamp((sim.rpm - 1050) / 6950, 0, 1);
 
     // Gear-change exhaust pop + throttle-lift turbo flutter
     if (active && this.enabled) {
