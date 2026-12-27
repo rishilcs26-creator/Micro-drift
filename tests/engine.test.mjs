@@ -805,6 +805,23 @@ test('traction control reduces delivered torque on low-grip surfaces without can
  assert.ok(Number.isFinite(drift.snapshot().slipAngle));
 });
 
+test('straight-line driven-wheel slip follows available traction without confusing clutch engagement',()=>{
+ const asphalt=new MacroDriftEngine(),lowGrip=new MacroDriftEngine();
+ let a,b;
+ for(let i=0;i<90;i++){
+  a=asphalt.step(1/60,{throttle:1,steer:0,surface:'asphalt',tractionControl:false});
+  b=lowGrip.step(1/60,{throttle:1,steer:0,surface:'honey',tractionControl:false});
+ }
+ assert.ok(b.wheelSlipRatio>a.wheelSlipRatio,'low-grip launch must report more longitudinal wheelspin');
+ assert.ok(b.wheelSlipRatio>0,'excess drive torque must reach tyre audio telemetry');
+ const launch=new MacroDriftEngine();
+ launch.step(1/60,{throttle:1,steer:0,tractionControl:false});
+ assert.ok(launch.snapshot().wheelSlipRatio>=0&&Number.isFinite(launch.snapshot().wheelSlipRatio));
+ const coasting=new MacroDriftEngine();
+ for(let i=0;i<60;i++)coasting.step(1/60,{throttle:0,steer:0});
+ assert.equal(coasting.snapshot().wheelSlipRatio,0,'clutch and coasting alone must not create wheelspin');
+});
+
 test('combined acceleration and cornering preserve normalized four-wheel loads',async()=>{
  const {distributeDynamicWheelLoads}=await import('../src/tireDynamics.js');
  for(const [ax,ay] of [[8,0],[-8,0],[0,8],[0,-8],[6,6],[-6,6],[6,-6],[-6,-6]]){

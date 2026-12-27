@@ -98,6 +98,7 @@ export class MacroDriftEngine {
     this.gear = 1;
     this.rpm = this.config.idleRpm;
     this.clutchSlip = 0;
+    this.longitudinalSlipRatio = 0;
     this.throttle = 0;
     this.brake = 0;
     this.steer = 0;
@@ -250,8 +251,17 @@ export class MacroDriftEngine {
 
     if (activeThrottle > 0) {
       const gripCap = clamp(this.tireGrip, 0.55, 1.45);
-      const accel = ((baseDrive * activeThrottle + boostForce) * Math.min(1.18, gripCap)) / cfg.mass;
-      vFwd += driveDirection * accel * dt;
+      const requestedDriveForce = (baseDrive * activeThrottle + boostForce) * Math.min(1.18, gripCap);
+      // A tyre can only transmit the force supported by its normal load. Excess
+      // engine demand becomes driven-wheel slip rather than free chassis speed.
+      const availableTraction = cfg.mass * 9.81 * gripCap * 1.05;
+      const tractionUse = requestedDriveForce / Math.max(availableTraction, 0.01);
+      const slipTarget = clamp((tractionUse - 0.84) * 1.35, 0, 1.25);
+      this.longitudinalSlipRatio += (slipTarget - this.longitudinalSlipRatio) * clamp((slipTarget > this.longitudinalSlipRatio ? 13 : 7) * dt, 0, 1);
+      const deliveredDriveForce = Math.min(requestedDriveForce, availableTraction);
+      vFwd += driveDirection * (deliveredDriveForce / cfg.mass) * dt;
+    } else {
+      this.longitudinalSlipRatio += (0 - this.longitudinalSlipRatio) * clamp(8 * dt, 0, 1);
     }
 
     // Progressive braking (halts without reversing)
@@ -497,7 +507,7 @@ export class MacroDriftEngine {
       gear: this.gear,
       clutchSlip: this.clutchSlip,
       engineLoad: clamp(this.throttle * (0.42 + clamp((this.rpm - this.config.idleRpm) / (this.config.redlineRpm - this.config.idleRpm), 0, 1) * 0.58) * (this.neutral ? 0.42 : 1), 0, 1),
-      wheelSlipRatio: clamp(Math.abs(this.slipAngle) / 0.62 * (this.drifting ? 0.82 : 0.08), 0, 1.5),
+      wheelSlipRatio: clamp(Math.max(Math.abs(this.slipAngle) / 0.62 * (this.drifting ? 0.82 : 0.08), this.longitudinalSlipRatio), 0, 1.5),
       steer: this.steer,
       throttle: this.throttle,
       brake: this.brake,
