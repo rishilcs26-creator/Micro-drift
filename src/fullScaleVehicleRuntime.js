@@ -4,7 +4,7 @@
 const BASELINE = Object.freeze({
   massKg: 1280, wheelbaseM: 2.68, trackWidthM: 1.64, wheelRadiusM: 0.321,
   centreOfGravityHeightM: 0.47, powerKw: 265, torqueNm: 420, maxSpeedKmh: 262,
-  worldWheelbase: 1.36, worldTrackWidth: 1.27, worldWheelRadius: 0.28, worldCgHeight: 0.34
+  worldWheelbase: 1.404, worldTrackWidth: 0.859, worldWheelRadius: 0.168, worldCgHeight: 0.246
 });
 const finitePositive = (value, label) => {
   if (!Number.isFinite(value) || value <= 0) throw new RangeError(label + ' must be a finite positive number.');
