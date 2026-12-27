@@ -22,17 +22,21 @@ test('browser loads every selectable GLB with finite, consistently scaled geomet
   const address = server.address();
   let browser;
   try {
-    browser = await chromium.launch({ headless:true, args:['--no-sandbox','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--disable-dev-shm-usage'] });
+    browser = await chromium.launch({ headless:true, args:['--no-sandbox','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--disable-dev-shm-usage','--ignore-certificate-errors'] });
     const page = await browser.newPage({ viewport:{ width:1365, height:768 } });
     const pageErrors = [];
+    const browserDiagnostics = [];
+    page.on('console', message => { if (message.type() === 'error') browserDiagnostics.push('console: ' + message.text()); });
+    page.on('requestfailed', request => browserDiagnostics.push('request failed: ' + request.url() + ' :: ' + request.failure()?.errorText));
     const modelResponses = new Map();
     page.on('pageerror', error => pageErrors.push(error.message));
     page.on('response', response => {
       const match = response.url().match(/assets\/cars\/(car_[0-3]\.glb)$/);
       if (match) modelResponses.set(match[1], response.status());
     });
-    await page.goto(`http://127.0.0.1:${address.port}/`, { waitUntil:'domcontentloaded' });
-    await page.waitForFunction(() => !!window.__macroDriftRuntime?.snapshot, null, { timeout:30000 });
+    await page.goto(`http://127.0.0.1:${address.port}/`, { waitUntil:'load', timeout:60000 });
+    try { await page.waitForFunction(() => !!window.__macroDriftRuntime?.snapshot, null, { timeout:30000 }); }
+    catch (error) { throw new Error('Runtime did not initialize. ' + error.message + '\\n' + browserDiagnostics.join('\\n') + '\\n' + pageErrors.join('\\n')); }
     await page.locator('#startBtn').click();
     await page.locator('[data-menu-tab="garage"]').click();
     for (const [id, file] of [['timeAttack','car_0.glb'],['outlaw','car_1.glb'],['kei','car_2.glb'],['jdm','car_3.glb']]) {
