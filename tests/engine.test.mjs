@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { MacroDriftEngine } from '../src/engine.js';
+import { DrivingAudioEngine } from '../src/macroDriftDrivingSystem.js';
 import { distributeDynamicWheelLoads, calculateLoadSensitiveGrip } from '../src/tireDynamics.js';
 import { readDriveStick } from '../src/inputControls.js';
 import { shouldEmitSkidMarks } from '../src/skidMarks.js';
@@ -959,4 +960,51 @@ test('mobile sound unlock resumes the actual driving AudioContext from the user 
  assert.match(source,/function setSoundEnabled\(enabled\)[\s\S]*?if\(state\.sound\)startEngineAudio\(\)/,'turning sound on must initialize and unlock audio immediately');
  assert.match(source,/settingsSoundBtn'\)\.addEventListener\('click',\(\)=>\{setSoundEnabled\(!state\.sound\)/,'settings toggle must unlock sound inside its tap handler');
  assert.match(source,/soundBtn'\)\.addEventListener\('click',\(\)=>\{setSoundEnabled\(!state\.sound\)/,'HUD sound toggle must unlock sound inside its tap handler');
+});
+
+
+test('Web Audio graph produces responsive engine, road, screech and wheelspin layers',()=>{
+ const previousWindow=Object.getOwnPropertyDescriptor(globalThis,'window');
+ class Param{
+  constructor(){this.value=0;}
+  setValueAtTime(value){this.value=value;}
+  setTargetAtTime(value){this.value=value;}
+  exponentialRampToValueAtTime(value){this.value=value;}
+  cancelScheduledValues(){}
+ }
+ class Node{
+  constructor(){this.gain=new Param();this.frequency=new Param();this.Q=new Param();this.connections=[];this.started=false;}
+  connect(target){this.connections.push(target);return target;}
+  start(){this.started=true;}
+  stop(){this.started=false;}
+ }
+ class FakeAudioContext{
+  constructor(){this.state='running';this.currentTime=1;this.sampleRate=8000;this.destination=new Node();}
+  createGain(){return new Node();}
+  createOscillator(){return new Node();}
+  createBiquadFilter(){return new Node();}
+  createBuffer(_channels,length){return {getChannelData:()=>new Float32Array(length)};}
+  createBufferSource(){return new Node();}
+  resume(){this.state='running';return Promise.resolve();}
+ }
+ try{
+  Object.defineProperty(globalThis,'window',{configurable:true,writable:true,value:{AudioContext:FakeAudioContext}});
+  const audio=new DrivingAudioEngine();audio.enabled=true;audio.init();
+  assert.ok(audio.ctx instanceof FakeAudioContext,'init must create a real Web Audio context');
+  assert.ok(audio.engOsc.started&&audio.subOsc.started&&audio.exhaustOsc.started,'engine and exhaust oscillators must run');
+  const sim={rpm:5900,throttle:1,engineLoad:1,speed:18,gear:2,boostActive:true,drifting:true,slipAngle:.52,wheelSlipRatio:.7,surface:'asphalt'};
+  audio.update(sim,true);
+  assert.ok(audio.engGain.gain.value>.001,'engine layer must become audible under throttle');
+  assert.ok(audio.exhaustGain.gain.value>.001,'exhaust layer must respond to engine load');
+  assert.ok(audio.roadNoiseGain.gain.value>.001,'road layer must respond to speed');
+  assert.ok(audio.screechGain.gain.value>.001,'drift layer must respond to tyre slip angle');
+  assert.ok(audio.wheelspinGain.gain.value>.001,'wheelspin layer must respond to driven-wheel slip');
+  assert.ok(audio.turboGain.gain.value>.001,'turbo layer must respond to boost and engine speed');
+  audio.playImpact(2);audio.playShiftPop(true);audio.playTurboBlowOff();
+  audio.enabled=false;audio.update(sim,true);
+  assert.ok(audio.engGain.gain.value<=.0001&&audio.screechGain.gain.value<=.0001,'muting must silence persistent audio layers');
+ }finally{
+  if(previousWindow)Object.defineProperty(globalThis,'window',previousWindow);
+  else delete globalThis.window;
+ }
 });
