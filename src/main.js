@@ -1511,8 +1511,17 @@ let driftSmoke=null,smokeClock=0;
 const smokePoolSize=48;
 function startEngineAudio(){
   drivingAudio.enabled=state.sound;
+  if(!state.sound)return;
   drivingAudio.init();
-  if(audioContext?.state==='suspended')audioContext.resume().catch(()=>{});
+  // Resume the actual vehicle-audio context directly inside the player's tap.
+  // The separate one-shot UI/audio context is not the engine's context.
+  if(drivingAudio.ctx?.state==='suspended')drivingAudio.ctx.resume().catch(()=>{});
+}
+function setSoundEnabled(enabled){
+  state.sound=Boolean(enabled);
+  persistPreferences({sound:state.sound});
+  drivingAudio.enabled=state.sound;
+  if(state.sound)startEngineAudio();
 }
 function updateEngineAudio(){
   drivingAudio.enabled=state.sound;
@@ -1651,14 +1660,14 @@ function bind(){
   $('garageExpandBtn').addEventListener('click',()=>{$('garageTuningPanel').classList.remove('collapsed');$('garageExpandBtn').classList.add('hidden');});
   document.querySelectorAll('[data-tune-tab]').forEach(button=>button.addEventListener('click',()=>setGarageTuneTab(button.dataset.tuneTab)));
   document.querySelectorAll('[data-garage-view]').forEach(button=>button.addEventListener('click',()=>{garageView=button.dataset.garageView;syncGarageStats();document.querySelectorAll('[data-garage-view]').forEach(item=>item.classList.toggle('active',item===button));}));
-  $('garageAudioBtn').addEventListener('click',()=>{state.sound=!state.sound;persistPreferences({sound:state.sound});$('soundBtn').textContent=state.sound?'♫':'×';$('garageAudioBtn').textContent=state.sound?'♫ AUDIO: ON':'♫ AUDIO: OFF';});
+  $('garageAudioBtn').addEventListener('click',()=>{setSoundEnabled(!state.sound);$('soundBtn').textContent=state.sound?'♫':'×';$('garageAudioBtn').textContent=state.sound?'♫ AUDIO: ON':'♫ AUDIO: OFF';});
   $('garagePhotoBtn').addEventListener('click',()=>{$('garageStudio').classList.toggle('photo-mode');$('garagePhotoBtn').classList.toggle('active');});
   $('garageOptionsBtn').addEventListener('click',()=>{closeGarageStudio();showMenuTab('settings');});
 
   document.querySelectorAll('[data-menu-tab]').forEach(button=>button.addEventListener('click',()=>showMenuTab(button.dataset.menuTab)));
   document.querySelectorAll('[data-open-tab]').forEach(button=>button.addEventListener('click',()=>showMenuTab(button.dataset.openTab)));
   $('startRaceBtn').addEventListener('click',launchSelectedGame);
-  $('settingsSoundBtn').addEventListener('click',()=>{state.sound=!state.sound;persistPreferences({sound:state.sound});$('soundBtn').textContent=state.sound?'♫':'×';syncSettingsControls();});
+  $('settingsSoundBtn').addEventListener('click',()=>{setSoundEnabled(!state.sound);$('soundBtn').textContent=state.sound?'♫':'×';syncSettingsControls();});
   document.querySelectorAll('[data-hud-option]').forEach(input=>input.addEventListener('change',()=>setHudOption(input.dataset.hudOption,input.checked)));
   $('hudResetBtn').addEventListener('click',()=>{hudOptions={...HUD_OPTION_DEFAULTS};try{localStorage.removeItem('macro-drift.hud-options.v1');}catch{}applyHudOptions();});
   $('runDriveDiagnosticsBtn')?.addEventListener('click',()=>{
@@ -1723,7 +1732,7 @@ function bind(){
 
   $('restartBtn').addEventListener('click',()=>{clearHeldControls();resetRaceProgress();$('finishPanel').classList.add('hidden');resetCar();resume();window.dispatchEvent(new CustomEvent('macrodrift:restart'));});
   $('stageAgainBtn').addEventListener('click',()=>{clearHeldControls();resetRaceProgress();$('finishPanel').classList.add('hidden');resetCar();setDrivingSession(true,'restart');window.dispatchEvent(new CustomEvent('macrodrift:restart'));});
-  $('soundBtn').addEventListener('click',()=>{state.sound=!state.sound;persistPreferences({sound:state.sound});$('soundBtn').textContent=state.sound?'♫':'×';syncSettingsControls();});
+  $('soundBtn').addEventListener('click',()=>{setSoundEnabled(!state.sound);$('soundBtn').textContent=state.sound?'♫':'×';syncSettingsControls();});
   $('recoverBtn').addEventListener('click',()=>{clearHeldControls();recoverCar();$('recoverBtn').textContent='RECOVERED';setTimeout(()=>{$('recoverBtn').textContent='RECOVER';},1100);});
   const keys=new Set();
   const touchHeld={throttle:0,brake:false,handbrake:false,boostRequested:false,reverse:false};

@@ -948,3 +948,15 @@ test('live gameplay frame feeds engine telemetry into the audio engine',async()=
  assert.ok(audioUpdate>telemetryPublish,'audio engine must receive live telemetry after every physics step');
  assert.ok(source.includes('drivingAudio.update(engine.snapshot(),state.started);'),'audio update must pass the current engine snapshot and session state');
 });
+
+
+test('mobile sound unlock resumes the actual driving AudioContext from the user gesture',async()=>{
+ const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ const start=source.slice(source.indexOf('function startEngineAudio()'),source.indexOf('function updateEngineAudio()'));
+ assert.match(start,/drivingAudio\.ctx\?\.state==='suspended'/,'resume check must target the driving audio context');
+ assert.match(start,/drivingAudio\.ctx\.resume\(\)/,'resume the same context that owns the engine and tyre sounds');
+ assert.doesNotMatch(start,/audioContext\?\.state==='suspended'/,'do not resume the unrelated one-shot audio context');
+ assert.match(source,/function setSoundEnabled\(enabled\)[\s\S]*?if\(state\.sound\)startEngineAudio\(\)/,'turning sound on must initialize and unlock audio immediately');
+ assert.match(source,/settingsSoundBtn'\)\.addEventListener\('click',\(\)=>\{setSoundEnabled\(!state\.sound\)/,'settings toggle must unlock sound inside its tap handler');
+ assert.match(source,/soundBtn'\)\.addEventListener\('click',\(\)=>\{setSoundEnabled\(!state\.sound\)/,'HUD sound toggle must unlock sound inside its tap handler');
+});
