@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { VEHICLE_MODEL_ASSETS, vehicleModelRotationY, vehicleModelScale } from '../src/vehicleModelConfig.js';
+import { VEHICLE_MODEL_ASSETS, vehicleModelRotationY, vehicleModelScale, vehicleModelIsRenderable } from '../src/vehicleModelConfig.js';
 test('each selectable vehicle maps to its uploaded GLB', () => {
   assert.deepEqual(Object.keys(VEHICLE_MODEL_ASSETS), ['timeAttack', 'outlaw', 'kei', 'jdm']);
   assert.deepEqual(Object.values(VEHICLE_MODEL_ASSETS).map(model => model.url), ['./assets/cars/car_0.glb', './assets/cars/car_1.glb', './assets/cars/car_2.glb', './assets/cars/car_3.glb']);
@@ -46,4 +46,13 @@ test('each uploaded GLB declares its required compression and texture extensions
     assert.ok(document.extensionsRequired.includes('KHR_mesh_quantization'));
     assert.ok(document.bufferViews.some(view => view.extensions?.EXT_meshopt_compression));
   }
+});
+
+test('imported vehicle bounds require a mesh and positive finite dimensions on all axes', () => {
+  assert.equal(vehicleModelIsRenderable({ x: 2, y: 1, z: 4 }, 1), true);
+  assert.equal(vehicleModelIsRenderable({ x: 2, y: 0, z: 4 }, 1), false);
+  assert.equal(vehicleModelIsRenderable({ x: 2, y: NaN, z: 4 }, 1), false);
+  assert.equal(vehicleModelIsRenderable({ x: 2, y: Infinity, z: 4 }, 1), false);
+  assert.equal(vehicleModelIsRenderable({ x: 2, y: 1, z: 4 }, 0), false);
+  assert.equal(vehicleModelIsRenderable({ x: 2, y: 1, z: 4 }, 1.5), false);
 });
