@@ -19,19 +19,20 @@ export class DrivingAudioEngine {
     this.turboOsc = null;
     this._lastGear = 1;
     this._lastThrottle = 0;
-    this.assetBuffers = {}; this.assetLoops = {};
+    this.assetBuffers = {}; this.assetLoops = {}; this._lastSpeed = 0; this._startPending = false;
   }
 
 
   async loadAudioAssets() {
-    const names=['engine-loop','tyre-screech','turbo-whoosh','impact-thump'];
-    await Promise.all(names.map(async name=>{try {
-      const response=await fetch(new URL('../assets/audio/'+name+'.wav',import.meta.url));
+    const files={'engine-loop':'engine-loop-user.wav','tyre-screech':'tyre-screech.wav','turbo-whoosh':'turbo-whoosh-user.wav','impact-thump':'impact-user.wav','engine-start':'engine-start-user.wav','drive-by':'drive-by-user.wav'};
+    await Promise.all(Object.entries(files).map(async ([name,file])=>{try {
+      const response=await fetch(new URL('../assets/audio/'+file,import.meta.url));
       if(!response.ok)throw new Error('Audio asset unavailable: '+name);
       this.assetBuffers[name]=await this.ctx.decodeAudioData(await response.arrayBuffer());
     } catch (_) {} }));
     this.startAssetLoop('engine-loop','engine');
     this.startAssetLoop('tyre-screech','tyre');
+    if(this._startPending&&this.enabled){this._startPending=false;this.playAsset('engine-start',.48,.96);}
   }
 
   startAssetLoop(name,key) {
@@ -163,8 +164,13 @@ export class DrivingAudioEngine {
     wheelspinNoise.start();
   }
 
+  startEngine() {
+    this._startPending=true;
+    if(this.assetBuffers['engine-start']&&this.enabled){this._startPending=false;this.playAsset('engine-start',.48,.96);}
+  }
+
   playImpact(intensity = 1.0) {
-    this.playAsset('impact-thump',Math.min(.65,intensity*.15),.9);
+    this.playAsset('impact-thump',Math.min(.3,intensity*.075),.92);
     if (!this.ctx || !this.enabled) return;
     try {
       const t = this.ctx.currentTime;
@@ -201,7 +207,7 @@ export class DrivingAudioEngine {
   }
 
   playTurboBlowOff() {
-    this.playAsset('turbo-whoosh',.32,.9);
+    this.playAsset('turbo-whoosh',.28,.92);
     if (!this.ctx || !this.enabled) return;
     try {
       const t = this.ctx.currentTime;
@@ -237,6 +243,8 @@ export class DrivingAudioEngine {
 
     const t = this.ctx.currentTime;
     const muted = !this.enabled || !active;
+    if(active&&this.enabled&&(sim.speed||0)>20&&this._lastSpeed<=20)this.playAsset('drive-by',.22,clamp((sim.speed||20)/24,.9,1.35));
+    this._lastSpeed=sim.speed||0;
     const rpmNorm = clamp((sim.rpm - 1050) / 6950, 0, 1);
     if(this.assetLoops.engine)this.assetLoops.engine.gain.gain.setTargetAtTime(muted?0.0001:(.07+sim.throttle*.12+rpmNorm*.1),t,.05);
     if(this.assetLoops.tyre)this.assetLoops.tyre.gain.gain.setTargetAtTime(muted?0.0001:(sim.drifting?Math.min(.22,Math.abs(sim.slipAngle)*.42):0.0001),t,.05);

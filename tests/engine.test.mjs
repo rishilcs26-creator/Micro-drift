@@ -995,6 +995,10 @@ test('Web Audio graph produces responsive engine, road, screech and wheelspin la
   const audio=new DrivingAudioEngine();audio.enabled=true;audio.init();
   await audio.loadAudioAssets();
   assert.ok(audio.assetBuffers['engine-loop']&&audio.assetBuffers['tyre-screech']&&audio.assetBuffers['turbo-whoosh']&&audio.assetBuffers['impact-thump'],'all four bundled WAV assets must decode');
+  assert.ok(audio.assetBuffers['engine-start']&&audio.assetBuffers['drive-by'],'uploaded ignition and drive-by recordings must decode');
+  audio.startEngine();
+  assert.equal(audio._startPending,false,'decoded ignition must play immediately when engine starts');
+  assert.ok(audio.assetBuffers['engine-loop'],'uploaded engine recording must decode as the continuous engine layer');
   assert.ok(audio.assetLoops.engine?.source.started&&audio.assetLoops.tyre?.source.started,'engine and tyre WAV loops must start after decoding');
   assert.ok(audio.ctx instanceof FakeAudioContext,'init must create a real Web Audio context');
   assert.ok(audio.engOsc.started&&audio.subOsc.started&&audio.exhaustOsc.started,'engine and exhaust oscillators must run');
