@@ -980,12 +980,12 @@ test('Web Audio graph produces responsive engine, road, screech and wheelspin la
   stop(){this.started=false;}
  }
  class FakeAudioContext{
-  constructor(){this.state='running';this.currentTime=1;this.sampleRate=8000;this.destination=new Node();}
+  constructor(){this.state='running';this.currentTime=1;this.sampleRate=8000;this.destination=new Node();this.sources=[];}
   createGain(){return new Node();}
   createOscillator(){return new Node();}
   createBiquadFilter(){return new Node();}
   createBuffer(_channels,length){return {getChannelData:()=>new Float32Array(length)};}
-  createBufferSource(){return new Node();}
+  createBufferSource(){const source=new Node();this.sources.push(source);return source;}
   decodeAudioData(){return Promise.resolve({decoded:true});}
   resume(){this.state='running';return Promise.resolve();}
  }
