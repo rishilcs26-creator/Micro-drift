@@ -988,3 +988,61 @@ test('airborne suspension does not retain terrain-driven chassis tilt',()=>{
  assert.ok(Math.abs(e.terrainPitch)<.015,'airborne vehicle should release ground-following pitch');
  assert.ok(Math.abs(e.terrainRoll)<.015);
 });
+
+
+test('landing creates a transient four-wheel compression response without a permanent pitch kick',()=>{
+ const e=new MacroDriftEngine();
+ e.height=.03;e.verticalVelocity=-5;e.grounded=false;e.airborne=true;
+ const landed=e.step(1/120,{});
+ assert.equal(landed.grounded,true);
+ assert.ok(landed.landingImpact>=5,'landing impact must be reported on contact');
+ assert.ok(landed.landingRecovery>0&&landed.landingRecovery<=1,'landing recovery envelope must activate');
+ assert.ok(e.suspension.every(w=>w.velocity>0),'landing impulse must load all four suspension units');
+ const pitchAfterLanding=e.bodyPitch;
+ let settled;
+ for(let i=0;i<180;i++)settled=e.step(1/60,{});
+ assert.ok(settled.landingImpact<landed.landingImpact*.02,'landing impact telemetry must decay instead of staying latched');
+ assert.ok(settled.landingRecovery<.02,'additional landing damping must release after recovery');
+ assert.ok(Math.abs(e.bodyPitch-pitchAfterLanding)<.08,'flat landing must not leave a permanent nose-up pitch kick');
+ assert.ok(settled.suspension.every(w=>Number.isFinite(w.travel)&&Number.isFinite(w.velocity)));
+});
+
+test('landing recovery remains consistent at 30, 60 and 120 frames per second',()=>{
+ const run=fps=>{
+  const e=new MacroDriftEngine();
+  e.height=.8;e.verticalVelocity=-2;e.grounded=false;e.airborne=true;
+  let state;
+  for(let i=0;i<fps*2;i++)state=e.step(1/fps,{});
+  return state;
+ };
+ const at30=run(30),at60=run(60),at120=run(120);
+ near(at30.landingImpact,at60.landingImpact,.025);
+ near(at60.landingImpact,at120.landingImpact,.025);
+ near(at30.landingRecovery,at60.landingRecovery,.015);
+ near(at60.landingRecovery,at120.landingRecovery,.015);
+ for(const state of [at30,at60,at120]){
+  assert.equal(state.grounded,true);
+  assert.ok(state.landingRecovery>=0&&state.landingRecovery<.02);
+  assert.ok(state.suspension.every(w=>Number.isFinite(w.travel)&&Number.isFinite(w.velocity)));
+ }
+});
+
+test('repeated ramp-style landings retrigger recovery without accumulating stale impact state',()=>{
+ const e=new MacroDriftEngine();
+ const land=()=>{
+  e.height=.025;e.verticalVelocity=-4.5;e.grounded=false;e.airborne=true;
+  return e.step(1/120,{});
+ };
+ const first=land();
+ assert.ok(first.landingRecovery>0);
+ for(let i=0;i<30;i++)e.step(1/60,{});
+ const beforeSecond=e.snapshot().landingRecovery;
+ const second=land();
+ assert.ok(second.landingRecovery>beforeSecond,'a new landing must refresh the recovery envelope');
+ assert.ok(second.landingImpact>0);
+ for(let i=0;i<240;i++){
+  const state=e.step(1/60,{});
+  for(const value of [state.landingImpact,state.landingRecovery,state.bodyPitch,state.bodyRoll])assert.ok(Number.isFinite(value));
+ }
+ assert.ok(e.snapshot().landingRecovery<.02,'repeated landings must settle back to neutral');
+});

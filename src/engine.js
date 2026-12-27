@@ -44,7 +44,7 @@ export class MacroDriftEngine {
     this.engineTemperature=0; this.distance=0;
     this.collisionCount=0; this.collisionContactTimer=0; this.impactSpeed=0; this.lastImpact=0; this.damage=0; this.surface='rubber';
     // Wheel order: rear-left, front-left, rear-right, front-right.
-    this.suspension=this.#makeSuspension(); this.bodyPitch=0; this.bodyRoll=0; this.terrainPitch=0; this.terrainRoll=0;
+    this.suspension=this.#makeSuspension(); this.bodyPitch=0; this.bodyRoll=0; this.terrainPitch=0; this.terrainRoll=0; this.landingRecovery=0;
     return this.snapshot();
   }
 
@@ -94,9 +94,12 @@ export class MacroDriftEngine {
     const count=Math.max(1,Math.ceil(frame/(1/120)));
     const dt=frame/count;
     for(let i=0;i<count;i++){
+      // Landing telemetry and extra compression damping are transient, not latched.
+      this.landingImpact=expDamp(this.landingImpact,6.5,dt);
+      this.landingRecovery=expDamp(this.landingRecovery,4.2,dt);
       this.#integrate(dt,bounds);
       const vertical=stepVehicleVerticalPhysics(this,dt,{ramps:this.ramps,speed:this.speed,yaw:this.yaw});
-      if(vertical.landed){this.landingImpact=vertical.landingImpact;this.lastImpact=Math.max(this.lastImpact,vertical.landingImpact*.65);this.bodyPitch=clamp(this.bodyPitch+Math.min(.18,vertical.landingImpact*.012),-.2,.2);for(const wheel of this.suspension)wheel.velocity=clamp(wheel.velocity+vertical.landingImpact*.12,-3.2,3.2);}
+      if(vertical.landed){this.landingImpact=vertical.landingImpact;this.landingRecovery=clamp(vertical.landingImpact/12,0,1);this.lastImpact=Math.max(this.lastImpact,vertical.landingImpact*.65);for(const wheel of this.suspension)wheel.velocity=clamp(wheel.velocity+vertical.landingImpact*.12,-3.2,3.2);}
       if(vertical.launched)this.rampLaunches++;
       const wheelContacts=solveFourWheelContacts(this,{ramps:this.ramps||[],wheelbase:this.config.wheelbase,trackWidth:.96,wheelRadius:this.config.wheelRadius,terrainHeightAt:this.terrainHeightAt});
       let frontLoad=0,rearLoad=0,leftLoad=0,rightLoad=0;
@@ -339,7 +342,8 @@ export class MacroDriftEngine {
       const target=this.airborne?c.suspensionTravel*.12:clamp(staticTravel+(wheelLoad-.25)*c.suspensionTravel*3.2,c.suspensionTravel*.12,c.suspensionTravel*.88);
       // Compression and rebound use distinct damping: impacts are absorbed
       // firmly, while the suspension extends more freely to keep the tyres planted.
-      const damping=wheel.velocity>0?c.suspensionCompressionDamping:c.suspensionReboundDamping;
+      const landingDamping=Number.isFinite(this.landingRecovery)?this.landingRecovery:0;
+      const damping=wheel.velocity>0?c.suspensionCompressionDamping*(1+.45*landingDamping):c.suspensionReboundDamping*(1+.12*landingDamping);
       const springAcceleration=(target-wheel.travel)*c.suspensionSpringRate-wheel.velocity*damping;
       wheel.velocity=clamp(wheel.velocity+springAcceleration*dt,-2.8,2.8);
       wheel.travel=clamp(wheel.travel+wheel.velocity*dt,c.suspensionTravel*.08,c.suspensionTravel*.92);
@@ -357,7 +361,7 @@ export class MacroDriftEngine {
   snapshot() {
     const values={
       x:this.x,z:this.z,yaw:this.yaw,vx:this.vx,vz:this.vz,
-      height:this.height,verticalVelocity:this.verticalVelocity,grounded:this.grounded,airborne:this.airborne,landingImpact:this.landingImpact,rampLaunches:this.rampLaunches,stuntScore:this.stuntScoring.snapshot(),
+      height:this.height,verticalVelocity:this.verticalVelocity,grounded:this.grounded,airborne:this.airborne,landingImpact:this.landingImpact,landingRecovery:this.landingRecovery,rampLaunches:this.rampLaunches,stuntScore:this.stuntScoring.snapshot(),
       speed:this.speed,speedKmh:this.speed*3.6,rpm:this.rpm,idleRpm:this.config.idleRpm,redlineRpm:this.config.redlineRpm,gear:this.gear,
       throttle:this.throttle,brake:this.brake,steer:this.steer,reverse:this.reverse,neutral:this.neutral,handbrake:this.handbrake,
       lateralSpeed:this.lateralSpeed,slipAngle:this.slipAngle,
