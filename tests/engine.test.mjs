@@ -1075,7 +1075,7 @@ test('isolated terrain impulses remain bounded and settle after the wheel clears
  let settled;
  for(let i=0;i<240;i++)settled=e.step(1/120,{terrainHeightAt:()=>0});
  assert.ok(settled.suspension.every(w=>Number.isFinite(w.velocity)&&Math.abs(w.velocity)<=2.8));
- assert.ok(Math.abs(settled.suspension[0].velocity)<.12,'wheel velocity should settle after leaving the bump');
+ assert.ok(Math.abs(settled.suspension[0].velocity)<.12,`wheel velocity should settle after leaving the bump; got ${settled.suspension[0].velocity}`);
 });
 
 test('rough-terrain wheel response remains finite at 30, 60 and 120 FPS',()=>{
