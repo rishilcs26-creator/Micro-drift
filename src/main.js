@@ -42,6 +42,7 @@ import { createRoadReflectorPlan } from './openWorldRoadReflectors.js?v=full-sca
 import { createOpenWorldRoadMarkingPlan } from './openWorldRoadMarkings.js?v=full-scale-road-markings-1';
 import { createRoadShoulderRumblePlan } from './openWorldRoadShoulders.js?v=full-scale-road-shoulders-1';
 import { createEmergencyShoulderPlan } from './openWorldEmergencyShoulders.js?v=full-scale-emergency-shoulders-1';
+import { createRoadDirectionGantryPlan } from './openWorldDirectionGantries.js?v=full-scale-direction-gantries-1';
 import { createTrackMarkingPlan } from './trackMarkings.js?v=track-markings-1';
 import { createCornerKerbPlan } from './cornerKerbs.js?v=corner-kerbs-1';
 import { buildReferenceProps } from './referencePropSystem.js?v=reference-props-3';
@@ -746,6 +747,31 @@ function buildWorld() {
     const addMarkingBatch=(items,name,color)=>{if(!items.length)return;const geometry=new THREE.BoxGeometry(1,.025,1);const material=mat(color,.82,0);const batch=new THREE.InstancedMesh(geometry,material,items.length);const pose=new THREE.Object3D();items.forEach((mark,index)=>{pose.position.set(mark.x,.012,mark.z);pose.rotation.y=mark.yaw;pose.scale.set(mark.width,1,mark.length);pose.updateMatrix();batch.setMatrixAt(index,pose.matrix);});batch.instanceMatrix.needsUpdate=true;batch.name=name;batch.castShadow=false;batch.receiveShadow=false;scene.add(batch);};
     addMarkingBatch(roadMarkings.centre,'full-scale-dashed-road-centre-lines',0xd6c9a8);
     addMarkingBatch(roadMarkings.edges,'full-scale-road-edge-lines',0xbfc5c1);
+    // Overhead direction gantries add full-size road infrastructure and a strong scale cue.
+    // Each component is instanced; supports stand beyond the paved emergency shoulders.
+    const gantries=createRoadDirectionGantryPlan(trackData.roads,{maxGantries:3,minLength:90,minSpacing:180,shoulderExtra:6.4,supportClearance:1.6,beamHeight:6.4,seed:Object.keys(MAPS).indexOf(map.id)+701});
+    if(gantries.length){
+      const postGeometry=new THREE.BoxGeometry(1,1,1),beamGeometry=new THREE.BoxGeometry(1,1,1),boardGeometry=new THREE.BoxGeometry(1,1,1);
+      const postMaterial=mat(0x747b7c,.48,.62),beamMaterial=mat(0x42494b,.42,.68),boardMaterial=mat(map.id==='watch'?0x254a43:0x263d4c,.34,.32),edgeMaterial=mat(0xc3a46d,.38,.62);
+      const posts=new THREE.InstancedMesh(postGeometry,postMaterial,gantries.length*2),beams=new THREE.InstancedMesh(beamGeometry,beamMaterial,gantries.length),boards=new THREE.InstancedMesh(boardGeometry,boardMaterial,gantries.length*2),frames=new THREE.InstancedMesh(boardGeometry,edgeMaterial,gantries.length*2);
+      const pose=new THREE.Object3D();let postIndex=0,boardIndex=0;
+      for(const gantry of gantries){
+        const c=Math.cos(gantry.yaw),s=Math.sin(gantry.yaw);
+        for(const side of [-1,1]){
+          const x=gantry.x+c*gantry.supportOffset*side,z=gantry.z-s*gantry.supportOffset*side;
+          pose.position.set(x,gantry.beamHeight*.5,z);pose.rotation.set(0,gantry.yaw,0);pose.scale.set(.48,gantry.beamHeight,.62);pose.updateMatrix();posts.setMatrixAt(postIndex++,pose.matrix);
+        }
+        pose.position.set(gantry.x,gantry.beamHeight,gantry.z);pose.rotation.set(0,gantry.yaw,0);pose.scale.set(gantry.span,.52,.72);pose.updateMatrix();beams.setMatrixAt(gantries.indexOf(gantry),pose.matrix);
+        for(const side of [-1,1]){
+          const x=gantry.x+c*side*gantry.width*.2,z=gantry.z-s*side*gantry.width*.2;
+          pose.position.set(x,gantry.beamHeight-.92,z);pose.rotation.set(0,gantry.yaw,0);pose.scale.set(gantry.boardWidth,gantry.boardHeight,.18);pose.updateMatrix();boards.setMatrixAt(boardIndex,pose.matrix);
+          pose.position.set(x,gantry.beamHeight-.92,z);pose.scale.set(gantry.boardWidth+.12,gantry.boardHeight+.12,.12);pose.updateMatrix();frames.setMatrixAt(boardIndex,pose.matrix);boardIndex++;
+        }
+      }
+      posts.instanceMatrix.needsUpdate=true;beams.instanceMatrix.needsUpdate=true;boards.instanceMatrix.needsUpdate=true;frames.instanceMatrix.needsUpdate=true;
+      posts.name='full-scale-direction-gantry-supports';beams.name='full-scale-direction-gantry-crossbeams';boards.name='full-scale-overhead-direction-panels';frames.name='full-scale-direction-panel-trim';
+      for(const mesh of [posts,beams,boards,frames]){mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);}
+    }
     // Tactile shoulder rumble strips add a subtle full-scale road safety detail.
     const rumbleBars=createRoadShoulderRumblePlan(trackData.roads,{maxRoads:6,minLength:65,spacing:4.5,barLength:.72,barWidth:.42,edgeOffset:.52,maxBars:360});
     if(rumbleBars.length){
