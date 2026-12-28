@@ -1437,17 +1437,20 @@ function buildWorld() {
     if(trafficPlan.length){
       const count=trafficPlan.length,pose=new THREE.Object3D();
       const bodyGeometry=new THREE.BoxGeometry(1.9,.68,4.1),cabinGeometry=new THREE.BoxGeometry(1.52,.68,2.05);
+      const wheelGeometry=new THREE.CylinderGeometry(.34,.34,.22,12);wheelGeometry.rotateZ(Math.PI/2);
       const bodyMaterial=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.52,metalness:.28});
       const cabinMaterial=new THREE.MeshStandardMaterial({color:0x25343b,roughness:.3,metalness:.42});
+      const wheelMaterial=new THREE.MeshStandardMaterial({color:0x171b20,roughness:.88,metalness:.08});
       const lampMaterial=new THREE.MeshStandardMaterial({color:0xffedc9,emissive:0xffd38c,emissiveIntensity:.2,transparent:true,opacity:.15,roughness:.25});
       const tailMaterial=new THREE.MeshStandardMaterial({color:0xb61f20,emissive:0x8d1014,emissiveIntensity:.55,transparent:true,opacity:.8,roughness:.35});
       const body=new THREE.InstancedMesh(bodyGeometry,bodyMaterial,count),cabin=new THREE.InstancedMesh(cabinGeometry,cabinMaterial,count);
+      const wheels=new THREE.InstancedMesh(wheelGeometry,wheelMaterial,count*4);
       const headlights=new THREE.InstancedMesh(new THREE.BoxGeometry(.28,.16,.12),lampMaterial,count*2),taillights=new THREE.InstancedMesh(new THREE.BoxGeometry(.28,.16,.12),tailMaterial,count*2);
       const palette=[0x9d3430,0xc5c8c2,0x263b4b,0xb18b55,0x34383b];
       trafficPlan.forEach((vehicle,index)=>{body.setColorAt(index,new THREE.Color(palette[vehicle.paint%palette.length]));});
       if(body.instanceColor)body.instanceColor.needsUpdate=true;
-      for(const batch of [body,cabin,headlights,taillights]){batch.castShadow=false;batch.receiveShadow=false;scene.add(batch);}
-      ambientTraffic={plan:trafficPlan,body,cabin,headlights,taillights,headlightMaterial:lampMaterial};
+      for(const batch of [body,cabin,wheels,headlights,taillights]){batch.castShadow=false;batch.receiveShadow=false;scene.add(batch);}
+      ambientTraffic={plan:trafficPlan,body,cabin,wheels,headlights,taillights,headlightMaterial:lampMaterial};
     }
     const windowPlan=createDestinationWindowGlowPlan(architecturePlan.buildings,{maxWindows:240,seed:Object.keys(MAPS).indexOf(map.id)+1701});
     if(windowPlan.length){
@@ -2809,16 +2812,25 @@ function updateOpenWorldWeather(dt){
   }
   if(ambientTraffic){
     const samples=sampleOpenWorldTraffic(ambientTraffic.plan,weatherClock),pose=new THREE.Object3D();
+    const bodyScales=[[1,1,1],[1.04,1.02,1.12],[1.08,1.16,1.04]],cabinScales=[[1,1,1],[1.02,1.08,1.04],[1.12,1.16,1.12]];
     samples.forEach((vehicle,index)=>{
-      pose.position.set(vehicle.x,.72,vehicle.z);pose.rotation.set(0,vehicle.yaw,0);pose.scale.set(1,1,1);pose.updateMatrix();ambientTraffic.body.setMatrixAt(index,pose.matrix);
-      pose.position.y=1.28;pose.position.z=vehicle.z-Math.cos(vehicle.yaw)*.18;pose.position.x=vehicle.x-Math.sin(vehicle.yaw)*.18;pose.scale.set(.98,1,1);pose.updateMatrix();ambientTraffic.cabin.setMatrixAt(index,pose.matrix);
+      const style=vehicle.bodyStyle||0,bodyScale=bodyScales[style],cabinScale=cabinScales[style];
+      pose.position.set(vehicle.x,.72,vehicle.z);pose.rotation.set(0,vehicle.yaw,0);pose.scale.set(...bodyScale);pose.updateMatrix();ambientTraffic.body.setMatrixAt(index,pose.matrix);
+      pose.position.y=1.28+(style===2 ? 0.08 : 0);pose.position.z=vehicle.z-Math.cos(vehicle.yaw)*.18;pose.position.x=vehicle.x-Math.sin(vehicle.yaw)*.18;pose.scale.set(...cabinScale);pose.updateMatrix();ambientTraffic.cabin.setMatrixAt(index,pose.matrix);
+      for(let wheel=0;wheel<4;wheel++){
+        const localX=wheel%2===0?-.82:.82,localZ=wheel<2?1.22:-1.22;
+        pose.position.set(vehicle.x+Math.cos(vehicle.yaw)*localX+Math.sin(vehicle.yaw)*localZ,.42,vehicle.z-Math.sin(vehicle.yaw)*localX+Math.cos(vehicle.yaw)*localZ);
+        pose.rotation.set(0,vehicle.yaw,0);pose.rotateX(vehicle.wheelRotation||0);pose.scale.setScalar(style===2 ? 0.96 : 1);pose.updateMatrix();ambientTraffic.wheels.setMatrixAt(index*4+wheel,pose.matrix);
+      }
       for(let side=0;side<2;side++){
         const localX=side===0?-.62:.62;
-        pose.position.set(vehicle.x+Math.cos(vehicle.yaw)*localX+Math.sin(vehicle.yaw)*1.94,.76,vehicle.z-Math.sin(vehicle.yaw)*localX+Math.cos(vehicle.yaw)*1.94);pose.scale.set(1,1,1);pose.updateMatrix();ambientTraffic.headlights.setMatrixAt(index*2+side,pose.matrix);
+        pose.position.set(vehicle.x+Math.cos(vehicle.yaw)*localX+Math.sin(vehicle.yaw)*1.94,.76,vehicle.z-Math.sin(vehicle.yaw)*localX+Math.cos(vehicle.yaw)*1.94);pose.rotation.set(0,vehicle.yaw,0);pose.scale.set(1,1,1);pose.updateMatrix();ambientTraffic.headlights.setMatrixAt(index*2+side,pose.matrix);
         pose.position.set(vehicle.x+Math.cos(vehicle.yaw)*localX-Math.sin(vehicle.yaw)*1.94,.76,vehicle.z-Math.sin(vehicle.yaw)*localX-Math.cos(vehicle.yaw)*1.94);pose.updateMatrix();ambientTraffic.taillights.setMatrixAt(index*2+side,pose.matrix);
+        ambientTraffic.taillights.setColorAt(index*2+side,new THREE.Color(vehicle.turnaround?0xff4540:0x76151b));
       }
     });
-    for(const batch of [ambientTraffic.body,ambientTraffic.cabin,ambientTraffic.headlights,ambientTraffic.taillights])batch.instanceMatrix.needsUpdate=true;
+    for(const batch of [ambientTraffic.body,ambientTraffic.cabin,ambientTraffic.wheels,ambientTraffic.headlights,ambientTraffic.taillights])batch.instanceMatrix.needsUpdate=true;
+    if(ambientTraffic.taillights.instanceColor)ambientTraffic.taillights.instanceColor.needsUpdate=true;
   }
   const wetness=weather.wetness;
   const groundMoisture=sampleOpenWorldGroundMoisture(weather);
