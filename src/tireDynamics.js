@@ -2,7 +2,9 @@
 // Wheel order: rear-left, front-left, rear-right, front-right.
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const positiveOr=(value,fallback)=>Number.isFinite(value)&&value>0?value:fallback;
-export function distributeDynamicWheelLoads(longitudinalAcceleration,lateralAcceleration,{wheelbase=1.35,trackWidth=.96,cgHeight=.34,gravity=9.81}={}){
+export function distributeDynamicWheelLoads(longitudinalAcceleration,lateralAcceleration,options={}){
+ const settings=options&&typeof options==='object'?options:{};
+ const {wheelbase=1.35,trackWidth=.96,cgHeight=.34,gravity=9.81}=settings;
  const ax=Number.isFinite(longitudinalAcceleration)?longitudinalAcceleration:0;
  const ay=Number.isFinite(lateralAcceleration)?lateralAcceleration:0;
  const safeWheelbase=positiveOr(wheelbase,1.35),safeTrack=positiveOr(trackWidth,.96),g=positiveOr(gravity,9.81);
