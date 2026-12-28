@@ -754,7 +754,8 @@ function buildWorld() {
       const postGeometry=new THREE.BoxGeometry(1,1,1),beamGeometry=new THREE.BoxGeometry(1,1,1),boardGeometry=new THREE.BoxGeometry(1,1,1);
       const postMaterial=mat(0x747b7c,.48,.62),beamMaterial=mat(0x42494b,.42,.68),boardMaterial=mat(map.id==='watch'?0x254a43:0x263d4c,.34,.32),edgeMaterial=mat(0xc3a46d,.38,.62);
       const posts=new THREE.InstancedMesh(postGeometry,postMaterial,gantries.length*2),beams=new THREE.InstancedMesh(beamGeometry,beamMaterial,gantries.length),boards=new THREE.InstancedMesh(boardGeometry,boardMaterial,gantries.length*2),frames=new THREE.InstancedMesh(boardGeometry,edgeMaterial,gantries.length*2);
-      const pose=new THREE.Object3D();let postIndex=0,boardIndex=0;
+      const arrowMaterial=mat(0xf0eadb,.48,.08),arrowStems=new THREE.InstancedMesh(boardGeometry,arrowMaterial,gantries.length*2),arrowHeads=new THREE.InstancedMesh(boardGeometry,arrowMaterial,gantries.length*4);
+      const pose=new THREE.Object3D();let postIndex=0,boardIndex=0,arrowHeadIndex=0;
       for(const gantry of gantries){
         const c=Math.cos(gantry.yaw),s=Math.sin(gantry.yaw);
         for(const side of [-1,1]){
@@ -765,12 +766,19 @@ function buildWorld() {
         for(const side of [-1,1]){
           const x=gantry.x+c*side*gantry.width*.2,z=gantry.z-s*side*gantry.width*.2;
           pose.position.set(x,gantry.beamHeight-.92,z);pose.rotation.set(0,gantry.yaw,0);pose.scale.set(gantry.boardWidth,gantry.boardHeight,.18);pose.updateMatrix();boards.setMatrixAt(boardIndex,pose.matrix);
-          pose.position.set(x,gantry.beamHeight-.92,z);pose.scale.set(gantry.boardWidth+.12,gantry.boardHeight+.12,.12);pose.updateMatrix();frames.setMatrixAt(boardIndex,pose.matrix);boardIndex++;
+          pose.position.set(x,gantry.beamHeight-.92,z);pose.scale.set(gantry.boardWidth+.12,gantry.boardHeight+.12,.12);pose.updateMatrix();frames.setMatrixAt(boardIndex,pose.matrix);
+          // A clear straight-ahead arrow keeps the gantry readable without tiny text.
+          const frontX=x+s*.12,frontZ=z+c*.12;
+          pose.position.set(frontX,gantry.beamHeight-.96,frontZ);pose.rotation.set(0,gantry.yaw,0);pose.scale.set(.13,.58,.045);pose.updateMatrix();arrowStems.setMatrixAt(boardIndex,pose.matrix);
+          for(const angle of [-Math.PI/4,Math.PI/4]){
+            pose.position.set(frontX,gantry.beamHeight-.68,frontZ);pose.rotation.set(0,gantry.yaw,angle);pose.scale.set(.13,.38,.045);pose.updateMatrix();arrowHeads.setMatrixAt(arrowHeadIndex++,pose.matrix);
+          }
+          boardIndex++;
         }
       }
-      posts.instanceMatrix.needsUpdate=true;beams.instanceMatrix.needsUpdate=true;boards.instanceMatrix.needsUpdate=true;frames.instanceMatrix.needsUpdate=true;
-      posts.name='full-scale-direction-gantry-supports';beams.name='full-scale-direction-gantry-crossbeams';boards.name='full-scale-overhead-direction-panels';frames.name='full-scale-direction-panel-trim';
-      for(const mesh of [posts,beams,boards,frames]){mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);}
+      posts.instanceMatrix.needsUpdate=true;beams.instanceMatrix.needsUpdate=true;boards.instanceMatrix.needsUpdate=true;frames.instanceMatrix.needsUpdate=true;arrowStems.instanceMatrix.needsUpdate=true;arrowHeads.instanceMatrix.needsUpdate=true;
+      posts.name='full-scale-direction-gantry-supports';beams.name='full-scale-direction-gantry-crossbeams';boards.name='full-scale-overhead-direction-panels';frames.name='full-scale-direction-panel-trim';arrowStems.name='full-scale-gantry-direction-arrow-stems';arrowHeads.name='full-scale-gantry-direction-arrow-heads';
+      for(const mesh of [posts,beams,boards,frames,arrowStems,arrowHeads]){mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);}
     }
     // Tactile shoulder rumble strips add a subtle full-scale road safety detail.
     const rumbleBars=createRoadShoulderRumblePlan(trackData.roads,{maxRoads:6,minLength:65,spacing:4.5,barLength:.72,barWidth:.42,edgeOffset:.52,maxBars:360});
