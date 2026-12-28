@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createOpenWorldGeologyPlan} from '../src/openWorldGeology.js';
+import {distanceToRoadEnvelope} from '../src/openWorldRoadSafety.js';
 
 const roads=[{x:0,z:0,length:280,width:9.2,yaw:0},{x:140,z:150,length:240,width:8.5,yaw:Math.PI/2}];
 const districts=[{x:220,z:220,radius:34}];
@@ -15,10 +16,7 @@ test('outcrops remain outside road corridors and district footprints',()=>{
  const plan=createOpenWorldGeologyPlan({roads,districts,seed:19,maxCount:120});
  for(const rock of plan.rocks){
   for(const road of roads){
-   const dx=Math.sin(road.yaw)*road.length/2,dz=Math.cos(road.yaw)*road.length/2;
-   const ax=road.x-dx,az=road.z-dz,vx=dx*2,vz=dz*2;
-   const t=Math.max(0,Math.min(1,((rock.x-ax)*vx+(rock.z-az)*vz)/(vx*vx+vz*vz)));
-   assert.ok(Math.hypot(rock.x-ax-vx*t,rock.z-az-vz*t)>=road.width/2+6.5-1e-8);
+   assert.ok(distanceToRoadEnvelope(rock.x,rock.z,road)>=Math.hypot(rock.scaleX,rock.scaleZ)+8-1e-8);
   }
   assert.ok(Math.hypot(rock.x-districts[0].x,rock.z-districts[0].z)>=50-1e-8);
  }
