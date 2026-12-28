@@ -44,6 +44,7 @@ import { createRoadShoulderRumblePlan } from './openWorldRoadShoulders.js?v=full
 import { createEmergencyShoulderPlan } from './openWorldEmergencyShoulders.js?v=full-scale-emergency-shoulders-1';
 import { createRoadDirectionGantryPlan } from './openWorldDirectionGantries.js?v=full-scale-direction-gantries-1';
 import { createRoadRetainingWallPlan } from './openWorldRetainingWalls.js?v=full-scale-retaining-walls-1';
+import { createLandscapeApronPlan } from './openWorldLandscapeApron.js?v=full-scale-landscape-apron-1';
 import { createTrackMarkingPlan } from './trackMarkings.js?v=track-markings-1';
 import { createCornerKerbPlan } from './cornerKerbs.js?v=corner-kerbs-1';
 import { buildReferenceProps } from './referencePropSystem.js?v=reference-props-3';
@@ -818,6 +819,14 @@ function buildWorld() {
     reliefGeometry.setIndex(relief.indices);reliefGeometry.computeVertexNormals();reliefGeometry.computeBoundingSphere();
     const reliefMesh=new THREE.Mesh(reliefGeometry,naturalGround);
     reliefMesh.name='full-scale-rolling-natural-terrain';reliefMesh.receiveShadow=true;reliefMesh.castShadow=false;scene.add(reliefMesh);
+    // Extend the terrain into a broad, kilometre-scale landscape beyond the
+    // roadside relief. Road corridors remain level; the outer edge fades cleanly.
+    const apron=createLandscapeApronPlan({roads:trackData.roads,extent:1600,segments:96,seed:Object.keys(MAPS).indexOf(map.id)+211,roadClearance:34,maxRelief:72,edgeFade:190});
+    const apronGeometry=new THREE.BufferGeometry();
+    apronGeometry.setAttribute('position',new THREE.Float32BufferAttribute(apron.positions,3));
+    apronGeometry.setIndex(apron.indices);apronGeometry.computeVertexNormals();apronGeometry.computeBoundingSphere();
+    const apronMesh=new THREE.Mesh(apronGeometry,naturalGround);
+    apronMesh.name='full-scale-kilometre-landscape-apron';apronMesh.receiveShadow=true;apronMesh.castShadow=false;scene.add(apronMesh);
     // Broad roadside cut banks add full-scale terrain transitions beyond the
     // clear driving corridor. One shared ground material keeps this visual pass light.
     const cuttings=createOpenWorldRoadCuttingPlan(trackData.roads,{maxRoads:8,minLength:54,innerOffset:7,crestOffset:18,outerOffset:27,segmentsPerRoad:12,seed:Object.keys(MAPS).indexOf(map.id)+101,maxHeight:5.2});
