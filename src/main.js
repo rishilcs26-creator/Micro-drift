@@ -19,6 +19,7 @@ import { buildMapStructures, createStructurePlan } from './mapStructureSystem.js
 import { buildMapDistricts } from './mapDistrictSystem.js?v=district-paving-1';
 import { buildTerrainEdges } from './mapTerrainSystem.js?v=map-underframe-1';
 import { createOpenWorldTerrainPlan, openWorldSurfaceAt } from './openWorldTerrain.js?v=open-world-terrain-1';
+import { createOpenWorldTerrainBlendPlan } from './openWorldTerrainBlend.js?v=blended-ground-surfaces-1';
 import { createOpenWorldLandscapePlan } from './openWorldLandscape.js?v=full-scale-landscape-1';
 import { createOpenWorldWeatherProfile, sampleOpenWorldWeather } from './openWorldWeather.js?v=open-world-weather-1';
 import { sampleOpenWorldFoliageWind } from './openWorldFoliage.js?v=wind-responsive-foliage-1';
@@ -1576,15 +1577,18 @@ function buildWorld() {
     floorboard:[0x795638,.8,0],cardboard:[0x9a6d42,.88,0],plastic:[0xd64a32,.2,0],trainwood:[0xd5b17a,.62,0]
   };
   if(openWorldTerrainPlan&&!openWorldLayout){
-    const terrainMaterials=new Map();
-    for(const tile of openWorldTerrainPlan.tiles){
-      if(!terrainMaterials.has(tile.surface)){
-        const palette=surfaceLooks[tile.surface]||surfaceLooks[map.offroad]||[map.paper,.88,0];
-        const family=['grass','dirt','gravel','rock','sand','mud','snow','ice','asphalt','wetAsphalt','concrete'].includes(tile.surface)?'natural':['metal','brushed','file'].includes(tile.surface)?'brushed':['cloth'].includes(tile.surface)?'cloth':['cardboard'].includes(tile.surface)?'cardboard':['wood','oak','varnished','floorboard','trainwood'].includes(tile.surface)?'wood':'paper';
-        terrainMaterials.set(tile.surface,texturedMaterial(palette[0],family,palette[1],palette[2],{bumpScale:.018}));
-      }
-      addBox(scene,tile.width-.8,.025,tile.depth-.8,terrainMaterials.get(tile.surface),tile.x,-.115,tile.z);
-    }
+    const blendPlan=createOpenWorldTerrainBlendPlan({terrainPlan:openWorldTerrainPlan,palettes:Object.fromEntries(Object.entries(surfaceLooks).map(([key,value])=>[key,value[0]])),subdivisionsPerTile:8,blendWidth:72});
+    const groundGeometry=new THREE.BufferGeometry();
+    groundGeometry.setAttribute('position',new THREE.Float32BufferAttribute(blendPlan.positions,3));
+    groundGeometry.setAttribute('color',new THREE.Float32BufferAttribute(blendPlan.colors,3));
+    groundGeometry.setIndex(blendPlan.indices);
+    groundGeometry.computeVertexNormals();
+    const groundMaterial=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.97,metalness:0});
+    const blendedGround=new THREE.Mesh(groundGeometry,groundMaterial);
+    blendedGround.name='open-world-blended-natural-ground';
+    blendedGround.receiveShadow=false;blendedGround.castShadow=false;
+    blendedGround.userData.surfaceBlendWidth=blendPlan.blendWidth;
+    scene.add(blendedGround);
   }
   for(const zone of (openWorldLayout?[]:(map.specialZones||[]))){
     const look=surfaceLooks[zone.surface];if(!look)continue;
