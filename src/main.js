@@ -240,7 +240,7 @@ function makeSurfaceMap(kind){
 }
 let surfaceMaps=null;
 function getSurfaceMaps(){
-  if(!surfaceMaps)surfaceMaps=Object.fromEntries(['carbon','rubber','brushed','wood','asphalt','paper','cloth','cardboard','plastic','paint'].map(kind=>[kind,makeSurfaceMap(kind)]));
+  if(!surfaceMaps)surfaceMaps=Object.fromEntries(['carbon','rubber','brushed','wood','asphalt','grass','dirt','paper','cloth','cardboard','plastic','paint'].map(kind=>[kind,makeSurfaceMap(kind)]));
   return surfaceMaps;
 }
 function texturedMaterial(color,kind,roughness,metalness,options={}){
