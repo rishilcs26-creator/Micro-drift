@@ -23,6 +23,7 @@ import { createOpenWorldLandscapePlan } from './openWorldLandscape.js?v=full-sca
 import { createOpenWorldWeatherProfile, sampleOpenWorldWeather } from './openWorldWeather.js?v=open-world-weather-1';
 import { sampleOpenWorldFoliageWind } from './openWorldFoliage.js?v=wind-responsive-foliage-1';
 import { createOpenWorldGrassPlan } from './openWorldGrass.js?v=wind-swept-roadside-grass-1';
+import { createOpenWorldWildflowerPlan } from './openWorldWildflowers.js?v=destination-wildflower-meadows-1';
 import { createOpenWorldArchitecturePlan, buildOpenWorldArchitecture } from './openWorldArchitecture.js?v=full-scale-destination-architecture-1';
 import { sampleTerrainHeight } from './terrainContact.js?v=terrain-contact-1';
 import { CockpitPOVCamera, DynamicChaseCamera, AdaptiveCinematicDirector, AdaptiveActionDirector, CAMERA_IDS, CAMERA_LABELS, CAMERA_DESCRIPTIONS, blendCameraPoses } from './viewCameras.js?v=camera-perspectives-4';
@@ -1020,6 +1021,68 @@ function buildWorld() {
       grassMesh.instanceMatrix.needsUpdate=true;
       if(grassMesh.instanceColor)grassMesh.instanceColor.needsUpdate=true;
       grassMesh.computeBoundingSphere();scene.add(grassMesh);
+    }
+    // Destination-specific wildflower pockets soften the roadside without
+    // obscuring the road edge. All flower parts are instanced and scenery-only.
+    const wildflowerPlan=createOpenWorldWildflowerPlan({grass:grassPlan.grass,destinationId:map.id,maxCount:84});
+    if(wildflowerPlan.flowers.length){
+      const stemMaterial=mat(0x526b3c,.98,0);
+      const petalMaterial=mat(0xe7d8bd,.82,0);
+      const centerMaterial=mat(0xc59b48,.82,0);
+      const configureFlowerWind=material=>{
+        material.onBeforeCompile=shader=>{
+          shader.uniforms.uFoliageTime={value:0};
+          shader.uniforms.uFoliageWind={value:new THREE.Vector2(0,0)};
+          shader.uniforms.uFoliageSway={value:0};
+          shader.vertexShader=shader.vertexShader.replace(
+            '#include <common>',
+            '#include <common>\nuniform float uFoliageTime;\nuniform vec2 uFoliageWind;\nuniform float uFoliageSway;'
+          ).replace(
+            '#include <begin_vertex>',
+            `#include <begin_vertex>
+            float flowerWave=sin(uFoliageTime*.9+instanceMatrix[3].x*.16+instanceMatrix[3].z*.13);
+            float flowerBend=(.025+flowerWave*.012)*uFoliageSway*max(position.y+.2,0.0);
+            transformed.x+=uFoliageWind.x*flowerBend+flowerWave*.008*uFoliageSway*max(position.y+.2,0.0);
+            transformed.z+=uFoliageWind.y*flowerBend;
+            `
+          );
+          material.userData.foliageWindShader=shader;
+        };
+        material.customProgramCacheKey=()=>'macro-drift-wildflower-wind-v1';
+        foliageWindMaterials.push(material);
+      };
+      configureFlowerWind(stemMaterial);configureFlowerWind(petalMaterial);
+      const stems=new THREE.InstancedMesh(new THREE.CylinderGeometry(.012,.018,.38,4),stemMaterial,wildflowerPlan.flowers.length);
+      const petals=new THREE.InstancedMesh(new THREE.SphereGeometry(1,5,4),petalMaterial,wildflowerPlan.flowers.length*4);
+      const centers=new THREE.InstancedMesh(new THREE.SphereGeometry(1,6,5),centerMaterial,wildflowerPlan.flowers.length);
+      stems.name='open-world-wildflower-stems';petals.name='open-world-wildflower-petals';centers.name='open-world-wildflower-centers';
+      for(const mesh of [stems,petals,centers]){mesh.castShadow=false;mesh.receiveShadow=false;}
+      const petalColor=new THREE.Color(),centerColor=new THREE.Color();
+      let petalIndex=0;
+      wildflowerPlan.flowers.forEach((flower,index)=>{
+        const ground=sampleTerrainHeight(flower.x,flower.z,openWorldSurfaceAt(flower.x,flower.z,openWorldTerrainPlan));
+        const height=.38*flower.scale;
+        treeTransform.position.set(flower.x,ground+height*.5,flower.z);
+        treeTransform.rotation.set(0,flower.rotation,flower.lean);
+        treeTransform.scale.set(1,flower.scale,1);treeTransform.updateMatrix();stems.setMatrixAt(index,treeTransform.matrix);
+        for(let petal=0;petal<4;petal++){
+          const angle=flower.rotation+petal*Math.PI*.5;
+          treeTransform.position.set(flower.x+Math.cos(angle)*.075*flower.scale,ground+height*.91,flower.z+Math.sin(angle)*.075*flower.scale);
+          treeTransform.rotation.set(0,-angle,flower.lean);
+          treeTransform.scale.set(.075*flower.scale,.038*flower.scale,.052*flower.scale);
+          treeTransform.updateMatrix();petals.setMatrixAt(petalIndex,treeTransform.matrix);
+          petalColor.setHex(flower.palette[petal%flower.palette.length]);petals.setColorAt(petalIndex,petalColor);petalIndex++;
+        }
+        treeTransform.position.set(flower.x,ground+height*.91,flower.z);
+        treeTransform.rotation.set(0,0,0);treeTransform.scale.setScalar(.047*flower.scale);
+        treeTransform.updateMatrix();centers.setMatrixAt(index,treeTransform.matrix);
+        centerColor.setHex(flower.center);centers.setColorAt(index,centerColor);
+      });
+      for(const mesh of [stems,petals,centers]){
+        mesh.instanceMatrix.needsUpdate=true;
+        if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
+        mesh.computeBoundingSphere();scene.add(mesh);
+      }
     }
     const ridgeMaterial=mat(map.id==='watch'?0x263c35:0x465b43,.98,0);
     const ridgeMesh=new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,7),ridgeMaterial,landscape.ridges.length);
