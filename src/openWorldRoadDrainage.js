@@ -1,7 +1,7 @@
 // Full-scale roadside drainage culverts placed within selected earthwork banks.
 export function createRoadDrainagePlan(roads,{maxCulverts=8,minLength=68,bankInnerOffset=7,bankOuterOffset=27,pipeRadius=.82,pipeLength=18,seed=1}={}){
  if(!Array.isArray(roads)||!Number.isInteger(maxCulverts)||maxCulverts<0||!Number.isFinite(minLength)||minLength<0||![bankInnerOffset,bankOuterOffset,pipeRadius,pipeLength].every(Number.isFinite)||bankInnerOffset<0||bankOuterOffset<=bankInnerOffset||pipeRadius<=0||pipeLength<=0)throw new RangeError('Road drainage settings are invalid');
- const candidates=roads.filter(road=>road&&[road.x,road.z,road.yaw,road.length,road.width].every(Number.isFinite)&&road.length>=minLength&&road.width>0).slice().sort((a,b)=>b.length-a.length).slice(0,Math.ceil(maxCulverts/2));
+ const candidates=roads.filter(road=>road&&[road.x,road.z,road.yaw,road.length,road.width].every(Number.isFinite)&&road.length>=minLength&&road.width>0).slice().sort((a,b)=>b.length-a.length).slice(0,maxCulverts);
  const culverts=[];
  for(let index=0;index<candidates.length&&culverts.length<maxCulverts;index++){
   const road=candidates[index],side=(index+seed)%2===0?1:-1,offset=road.width*.5+(bankInnerOffset+bankOuterOffset)*.5;
