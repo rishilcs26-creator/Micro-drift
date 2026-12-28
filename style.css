@@ -541,3 +541,14 @@ body.cinematic-camera-active::after{bottom:0}
 .race-camera-pill{margin-left:clamp(10px,2vw,24px);padding:7px 10px;border:1px solid #d8bd8e66;border-radius:999px;background:#171512c9;color:#e9d5b3;font:800 8px var(--mono);letter-spacing:.07em;white-space:nowrap;pointer-events:auto;touch-action:manipulation}
 .race-camera-pill:active{background:#8f3c2d}
 @media(max-width:620px){.race-camera-pill{margin-left:7px;padding:6px 8px;font-size:7px}.topbar .location{display:none}}
+
+
+/* Build 2.60: restrained speed sensation, driven by live vehicle velocity. */
+#world{filter:blur(var(--speed-blur,0px));transform:scale(1.001);will-change:filter}
+#speedBlur{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .12s linear;
+ background:
+  linear-gradient(90deg,rgba(190,224,239,.22),transparent 13%,transparent 87%,rgba(190,224,239,.22)),
+  repeating-linear-gradient(176deg,transparent 0 34px,rgba(220,238,245,.10) 35px,transparent 37px,transparent 68px),
+  radial-gradient(ellipse at 50% 52%,transparent 43%,rgba(7,13,19,.30) 100%);
+ mix-blend-mode:screen;mask-image:linear-gradient(90deg,#000 0%,transparent 29%,transparent 71%,#000 100%)}
+@media(prefers-reduced-motion:reduce){#world{filter:none!important}#speedBlur{display:none!important}}
