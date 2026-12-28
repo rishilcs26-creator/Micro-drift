@@ -1,0 +1,44 @@
+// Lightweight ambient traffic for open-world roads. Vehicles are scenery-only.
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const freezePath=points=>Object.freeze(points.map(p=>Object.freeze({x:p.x,z:p.z,length:p.length,start:p.start,yaw:p.yaw})));
+export function createOpenWorldTrafficPlan(ribbons=[],{maxVehicles=8,laneOffset=2.15,seed=1}={}){
+ const cap=Math.floor(clamp(Number.isFinite(maxVehicles)?maxVehicles:8,0,10));
+ const offset=clamp(Number.isFinite(laneOffset)?laneOffset:2.15,1.4,3.1);
+ if(!Array.isArray(ribbons)||!cap)return Object.freeze([]);
+ const paths=[];
+ for(const ribbon of ribbons){
+  if(!Array.isArray(ribbon)||ribbon.length<2)continue;
+  const segments=[];let total=0;
+  for(let i=0;i<ribbon.length-1;i++){
+   const a=ribbon[i],b=ribbon[i+1];
+   if(!Array.isArray(a)||!Array.isArray(b)||![a[0],a[1],b[0],b[1]].every(Number.isFinite))continue;
+   const dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
+   if(length<8)continue;
+   segments.push({x:a[0],z:a[1],length,start:total,yaw:Math.atan2(dx,dz)});total+=length;
+  }
+  if(total>=150&&segments.length)paths.push({segments,total});
+ }
+ if(!paths.length)return Object.freeze([]);
+ let state=(Number.isFinite(seed)?Math.floor(seed):1)>>>0;
+ const rand=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
+ const result=[],count=Math.min(cap,paths.length);
+ for(let i=0;i<count;i++){
+  const pathIndex=Math.floor(i*paths.length/count),path=paths[pathIndex];
+  result.push(Object.freeze({path:freezePath(path.segments),length:path.total,speed:6.5+rand()*5.5,phase:rand()*path.total*2,laneOffset:offset,direction:i%2===0?1:-1,paint:Math.floor(rand()*5)}));
+ }
+ return Object.freeze(result);
+}
+export function sampleOpenWorldTraffic(plan=[],elapsedSeconds=0){
+ const time=Number.isFinite(elapsedSeconds)?Math.max(0,elapsedSeconds):0;
+ return Object.freeze((Array.isArray(plan)?plan:[]).map(vehicle=>{
+  if(!vehicle||!Array.isArray(vehicle.path)||vehicle.path.length===0||!Number.isFinite(vehicle.length)||vehicle.length<=0)return null;
+  const cycle=vehicle.length*2,raw=((vehicle.phase+time*vehicle.speed)%cycle+cycle)%cycle;
+  const reverse=raw>vehicle.length,distance=reverse?cycle-raw:raw;
+  let segment=vehicle.path[vehicle.path.length-1];
+  for(const candidate of vehicle.path)if(distance<=candidate.start+candidate.length){segment=candidate;break;}
+  const t=clamp((distance-segment.start)/segment.length,0,1),yaw=segment.yaw+(reverse?Math.PI:0);
+  const x=segment.x+Math.sin(segment.yaw)*segment.length*t+Math.cos(yaw)*vehicle.laneOffset;
+  const z=segment.z+Math.cos(segment.yaw)*segment.length*t-Math.sin(yaw)*vehicle.laneOffset;
+  return Object.freeze({x,z,yaw,height:0.72,paint:vehicle.paint,brake:reverse});
+ }).filter(Boolean));
+}
