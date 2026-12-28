@@ -7,7 +7,7 @@ export function createRoadsideLuminairePlan(roads=[],{maxLights=6,minRoadLength=
  if(!candidates.length||!cap)return Object.freeze([]);
  let state=(Number.isFinite(seed)?Math.floor(seed):1)>>>0;
  const rand=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
- const ordered=[...candidates].sort((a,b)=>a.length-b.length);
+ const ordered=candidates;
  const result=[];
  for(let i=0;i<cap&&i<ordered.length*2;i++){
   const roadIndex=(i+Math.floor(rand()*ordered.length))%ordered.length;
