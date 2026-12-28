@@ -47,6 +47,7 @@ import { createRoadRetainingWallPlan } from './openWorldRetainingWalls.js?v=full
 import { createLandscapeApronPlan } from './openWorldLandscapeApron.js?v=full-scale-landscape-apron-1';
 import { createDistantMountainRangePlan } from './openWorldDistantMountains.js?v=full-scale-distant-mountains-1';
 import { createContinuousMountainBeltPlan } from './openWorldMountainBelt.js?v=mountain-geology-1';
+import { createFoothillTransitionPlan } from './openWorldFoothillTransition.js?v=foothill-transition-1';
 import { createTrackMarkingPlan } from './trackMarkings.js?v=track-markings-1';
 import { createCornerKerbPlan } from './cornerKerbs.js?v=corner-kerbs-1';
 import { buildReferenceProps } from './referencePropSystem.js?v=reference-props-3';
@@ -939,6 +940,13 @@ function buildWorld() {
     const mountainMaterial=mat(map.id==='watch'?0x46584e:0x71806a,.98,0);
     const mountainMesh=new THREE.Mesh(mountainGeometry,mountainMaterial);
     mountainMesh.name='open-world-continuous-mountain-belt';mountainMesh.castShadow=false;mountainMesh.receiveShadow=true;scene.add(mountainMesh);
+    // Grade the drivable landscape into the distant mountain belt with broad road-aware foothills.
+    const foothills=createFoothillTransitionPlan({roads:trackData.roads,innerRadius:620,outerRadius:1510,angularSegments:160,radialSegments:18,seed:Object.keys(MAPS).indexOf(map.id)+613,maxHeight:48,roadClearance:42});
+    const foothillGeometry=new THREE.BufferGeometry();
+    foothillGeometry.setAttribute('position',new THREE.Float32BufferAttribute(foothills.positions,3));
+    foothillGeometry.setIndex(foothills.indices);foothillGeometry.computeVertexNormals();foothillGeometry.computeBoundingSphere();
+    const foothillMesh=new THREE.Mesh(foothillGeometry,naturalGround);
+    foothillMesh.name='open-world-full-scale-foothill-transition';foothillMesh.castShadow=false;foothillMesh.receiveShadow=true;scene.add(foothillMesh);
     // Full-scale destination buildings replace the former tiny plaza-style scenery.
     // Each building is planned clear of every drivable road and rendered through
     // the shared static-box batcher to keep draw calls bounded on mobile GPUs.
