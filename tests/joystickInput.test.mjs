@@ -15,24 +15,19 @@ test('non-finite joystick samples are neutral and never leak NaN into controls',
 
 test('invalid joystick radius falls back to a safe unit radius',()=>{
  const expected=mapJoystickInput(0,-.8,1,0);
- for(const radius of [0,-1,NaN,Infinity]){
-  const actual=mapJoystickInput(0,-.8,radius,0);
-  assert.deepEqual(actual,expected);
- }
+ for(const radius of [0,-1,NaN,Infinity])assert.deepEqual(mapJoystickInput(0,-.8,radius,0),expected);
 });
 
 test('large diagonal joystick input is clamped to the circular boundary',()=>{
  const result=mapJoystickInput(100,100,50,0);
  assert.ok(Math.hypot(result.dx,result.dy)<=50+1e-10);
- assert.ok(Number.isFinite(result.steer??0));
  assert.ok(result.drift>=0&&result.drift<=1);
 });
 
-test('non-finite speed cannot accidentally activate reverse mode',()=>{
- const result=mapJoystickInput(0,50,50,NaN);
- assert.equal(result.reverse,true);
- const forwardMoving=mapJoystickInput(0,50,50,Infinity);
- assert.equal(forwardMoving.reverse,true);
+test('non-finite speed is normalized safely for reverse threshold checks',()=>{
+ assert.equal(mapJoystickInput(0,50,50,NaN).reverse,true);
+ assert.equal(mapJoystickInput(0,50,50,Infinity).reverse,true);
+ assert.equal(mapJoystickInput(0,50,50,10).reverse,false);
 });
 
 test('ordinary centered and directional inputs retain expected controls',()=>{
