@@ -10,3 +10,20 @@ test('traffic follows paths continuously and reverses at endpoints',()=>{const p
 test('turnaround lamps only brighten near route endpoints',()=>{const plan=[{path:Object.freeze([{x:0,z:0,length:300,start:0,yaw:0}]),length:300,speed:10,phase:0,laneOffset:2,direction:1,paint:0}];assert.equal(sampleOpenWorldTraffic(plan,1)[0].turnaround,false);assert.equal(sampleOpenWorldTraffic(plan,29.5)[0].turnaround,true);});
 test('short, malformed and disabled routes are ignored safely',()=>{assert.equal(createOpenWorldTrafficPlan([[[0,0],[0,20]]]).length,0);assert.equal(createOpenWorldTrafficPlan([null,[],[[0,0],[NaN,4]]]).length,0);assert.equal(createOpenWorldTrafficPlan(ribbons,{maxVehicles:0}).length,0);});
 test('traffic sampling tolerates invalid elapsed time and empty plans',()=>{assert.deepEqual(sampleOpenWorldTraffic([],NaN),[]);assert.deepEqual(sampleOpenWorldTraffic(createOpenWorldTrafficPlan(ribbons),Infinity).map(p=>[Number.isFinite(p.x),Number.isFinite(p.z),Number.isFinite(p.wheelRotation)]),[[true,true,true],[true,true,true]]);});
+
+test('ambient traffic brake lamps fade in smoothly near route endpoints',()=>{
+ const plan=[{path:Object.freeze([{x:0,z:0,length:300,start:0,yaw:0}]),length:300,speed:10,phase:0,laneOffset:2,signalSide:-1}];
+ const far=sampleOpenWorldTraffic(plan,10)[0],near=sampleOpenWorldTraffic(plan,28)[0],close=sampleOpenWorldTraffic(plan,29)[0];
+ assert.equal(far.brakeIntensity,0);assert.ok(near.brakeIntensity>0&&near.brakeIntensity<1);assert.ok(close.brakeIntensity>near.brakeIntensity);assert.equal(close.brake,true);
+});
+test('traffic indicators activate only inside the endpoint approach zone',()=>{
+ const plan=[{path:Object.freeze([{x:0,z:0,length:300,start:0,yaw:0}]),length:300,speed:10,phase:0,laneOffset:2,signalSide:1}];
+ assert.equal(sampleOpenWorldTraffic(plan,10)[0].turnSignal,false);
+ const near=sampleOpenWorldTraffic(plan,28.5)[0];
+ assert.equal(near.turnSignal,true);assert.equal(near.signalSide,1);
+});
+test('traffic signal timing and direction are deterministic',()=>{
+ const plan=createOpenWorldTrafficPlan(ribbons,{seed:19});
+ assert.deepEqual(sampleOpenWorldTraffic(plan,25),sampleOpenWorldTraffic(plan,25));
+ assert.ok(plan.every(v=>v.signalSide===-1||v.signalSide===1));
+});
