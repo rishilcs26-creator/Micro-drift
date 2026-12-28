@@ -1,5 +1,4 @@
 // Add natural banks, rounded stream stones and small cascade sheets around mountain streams.
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const hash=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return(x-Math.floor(x))*2-1;};
 const unit=n=>hash(n)*.5+.5;
 export function createMountainStreamDetailPlan({paths=[],seed=1,bankWidth=1.8,rockCount=64,fallThreshold=4.5,maxFalls=12}={}){
@@ -20,7 +19,7 @@ export function createMountainStreamDetailPlan({paths=[],seed=1,bankWidth=1.8,ro
   }
  }
  for(let i=0;i<rockCount;i++){
-  if(!valid.length)break;const path=valid[i%valid.length],index=2+Math.floor(unit(seed*19+i*13)*(path.points.length-4)),p=path.points[index],before=path.points[index-1],after=path.points[index+1],dx=after.x-before.x,dz=after.z-before.z,len=Math.hypot(dx,dz)||1,nx=-dz/len,nz=dx/len,side=unit(seed*23+i*17)>.5?1:-1,offset=path.width*.5+1.2+unit(seed*29+i*31)*bankWidth*1.7;
+  if(!valid.length)break;const path=valid[i%valid.length],index=1+Math.floor(unit(seed*19+i*13)*(path.points.length-2)),p=path.points[index],before=path.points[index-1],after=path.points[index+1],dx=after.x-before.x,dz=after.z-before.z,len=Math.hypot(dx,dz)||1,nx=-dz/len,nz=dx/len,side=unit(seed*23+i*17)>.5?1:-1,offset=path.width*.5+1.2+unit(seed*29+i*31)*bankWidth*1.7;
   stones.push(Object.freeze({x:p.x+nx*offset*side,y:p.y-.08,z:p.z+nz*offset*side,scale:.45+unit(seed*37+i*41)*1.65,rotation:unit(seed*43+i*47)*Math.PI*2}));
  }
  return Object.freeze({bankPositions:Object.freeze(banks),bankIndices:Object.freeze(bankIndices),fallPositions:Object.freeze(falls),fallIndices:Object.freeze(fallIndices),stones:Object.freeze(stones),bankVertexCount:banks.length/3,fallCount:falls.length/12,rockCount:stones.length});
