@@ -55,7 +55,7 @@ export function buildOpenWorldArchitecture({plan,addBox,mat}){
   addBox(w+1.8,.7,d+1.8,stone,x,.35,z,0,yaw,0);
   addBox(w,h,d,wall,x,.7+h/2,z,0,yaw,0);
   addBox(w+2,.48,d+2,roof,x,.7+h+.24,z,0,yaw,0);
-  addBox(w*.72,h*.48,.18,glass,...point(0,d/2+.1),.7+h*.52,0,yaw,0);
+  {const [fx,fz]=point(0,d/2+.1);addBox(w*.72,h*.48,.18,glass,fx,.7+h*.52,fz,0,yaw,0);}
   // Deep vertical piers and a continuous canopy create a readable full-size facade.
   for(const side of [-1,1]){
    const [px,pz]=point(side*(w*.43),d/2+.2);
@@ -64,9 +64,9 @@ export function buildOpenWorldArchitecture({plan,addBox,mat}){
   const [canopyX,canopyZ]=point(0,d/2+1.2);
   addBox(w*.82,.32,2.6,warm,canopyX,3.2,canopyZ,0,yaw,0);
   // A restrained roof plant room and service stack break the skyline.
-  addBox(w*.34,1.8,d*.3,dark,...point(-w*.22,0),.7+h+1.14,0,yaw,0);
+  {const [rx,rz]=point(-w*.22,0);addBox(w*.34,1.8,d*.3,dark,rx,.7+h+1.14,rz,0,yaw,0);}
   if(b.kind==='tower'){
-   addBox(2.2,5,2.2,warm,...point(w*.28,0),.7+h+3.1,0,yaw,0);
+   {const [tx,tz]=point(w*.28,0);addBox(2.2,5,2.2,warm,tx,.7+h+3.1,tz,0,yaw,0);}
   }
  }
  return plan.buildings.length;
