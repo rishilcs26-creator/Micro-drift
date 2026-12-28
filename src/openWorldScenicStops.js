@@ -1,6 +1,5 @@
 // Optional roadside scenic bays for full-scale free drive.
 // Pads sit beside the road, avoid destination districts and add no physics colliders.
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const hash=(n,seed)=>{let x=Math.imul((n|0)^seed,0x45d9f3b);x=Math.imul(x^(x>>>16),0x45d9f3b);return (x^(x>>>16))>>>0;};
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export function createScenicStopPlan({roads=[],districts=[],seed=1,count=3,length=28,width=12}={}){
