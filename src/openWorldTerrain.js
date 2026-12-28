@@ -23,6 +23,6 @@ export function createOpenWorldTerrainPlan({halfExtent=5000,tileSize=500,baseSur
 export function openWorldSurfaceAt(x,z,plan){
  if(!plan||!Number.isFinite(x)||!Number.isFinite(z))return 'grass';
  const ix=Math.floor((x+plan.halfExtent)/plan.tileSize),iz=Math.floor((z+plan.halfExtent)/plan.tileSize);
- if(ix<0||iz<0||ix>=plan.count||iz>=plan.count)return 'paper';
+ if(ix<0||iz<0||ix>=plan.count||iz>=plan.count)return 'grass';
  return plan.tiles[ix*plan.count+iz]?.surface||'grass';
 }
