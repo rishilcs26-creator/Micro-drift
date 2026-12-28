@@ -40,6 +40,7 @@ import { createRoadDrainagePlan } from './openWorldRoadDrainage.js?v=full-scale-
 import { createRoadRunoffPlan } from './openWorldRunoffChannels.js?v=full-scale-runoff-channels-1';
 import { createRoadReflectorPlan } from './openWorldRoadReflectors.js?v=full-scale-road-reflectors-1';
 import { createOpenWorldRoadMarkingPlan } from './openWorldRoadMarkings.js?v=full-scale-road-markings-1';
+import { createRoadShoulderRumblePlan } from './openWorldRoadShoulders.js?v=full-scale-road-shoulders-1';
 import { createTrackMarkingPlan } from './trackMarkings.js?v=track-markings-1';
 import { createCornerKerbPlan } from './cornerKerbs.js?v=corner-kerbs-1';
 import { buildReferenceProps } from './referencePropSystem.js?v=reference-props-3';
@@ -744,6 +745,16 @@ function buildWorld() {
     const addMarkingBatch=(items,name,color)=>{if(!items.length)return;const geometry=new THREE.BoxGeometry(1,.025,1);const material=mat(color,.82,0);const batch=new THREE.InstancedMesh(geometry,material,items.length);const pose=new THREE.Object3D();items.forEach((mark,index)=>{pose.position.set(mark.x,.012,mark.z);pose.rotation.y=mark.yaw;pose.scale.set(mark.width,1,mark.length);pose.updateMatrix();batch.setMatrixAt(index,pose.matrix);});batch.instanceMatrix.needsUpdate=true;batch.name=name;batch.castShadow=false;batch.receiveShadow=false;scene.add(batch);};
     addMarkingBatch(roadMarkings.centre,'full-scale-dashed-road-centre-lines',0xd6c9a8);
     addMarkingBatch(roadMarkings.edges,'full-scale-road-edge-lines',0xbfc5c1);
+    // Tactile shoulder rumble strips add a subtle full-scale road safety detail.
+    const rumbleBars=createRoadShoulderRumblePlan(trackData.roads,{maxRoads:6,minLength:65,spacing:4.5,barLength:.72,barWidth:.42,edgeOffset:.52,maxBars:360});
+    if(rumbleBars.length){
+      const rumbleGeometry=new THREE.BoxGeometry(1,.025,1);
+      const rumbleMaterial=mat(0x777b79,.92,0);
+      const rumbleBatch=new THREE.InstancedMesh(rumbleGeometry,rumbleMaterial,rumbleBars.length);
+      const rumblePose=new THREE.Object3D();
+      rumbleBars.forEach((bar,index)=>{rumblePose.position.set(bar.x,.006,bar.z);rumblePose.rotation.y=bar.yaw;rumblePose.scale.set(bar.width,1,bar.length);rumblePose.updateMatrix();rumbleBatch.setMatrixAt(index,rumblePose.matrix);});
+      rumbleBatch.instanceMatrix.needsUpdate=true;rumbleBatch.name='full-scale-paved-shoulder-rumble-strips';rumbleBatch.castShadow=false;rumbleBatch.receiveShadow=false;scene.add(rumbleBatch);
+    }
     // Rolling natural terrain rises gradually away from roads; the drive corridor
     // remains level so this visual landscape pass cannot alter vehicle handling.
     const relief=createOpenWorldTerrainReliefPlan({roads:trackData.roads,extent:520,segments:64,seed:Object.keys(MAPS).indexOf(map.id)+73,roadClearance:22,maxRelief:13});
