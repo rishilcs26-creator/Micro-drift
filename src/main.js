@@ -20,6 +20,7 @@ import { buildMapDistricts } from './mapDistrictSystem.js?v=district-paving-1';
 import { buildTerrainEdges } from './mapTerrainSystem.js?v=map-underframe-1';
 import { createOpenWorldTerrainPlan, openWorldSurfaceAt } from './openWorldTerrain.js?v=open-world-terrain-1';
 import { createOpenWorldLandscapePlan } from './openWorldLandscape.js?v=full-scale-landscape-1';
+import { createOpenWorldArchitecturePlan, buildOpenWorldArchitecture } from './openWorldArchitecture.js?v=full-scale-destination-architecture-1';
 import { sampleTerrainHeight } from './terrainContact.js?v=terrain-contact-1';
 import { CockpitPOVCamera, DynamicChaseCamera, AdaptiveCinematicDirector, AdaptiveActionDirector, CAMERA_IDS, CAMERA_LABELS, CAMERA_DESCRIPTIONS, blendCameraPoses } from './viewCameras.js?v=camera-perspectives-3';
 import { loadPlayerPreferences, savePlayerPreferences } from './playerPreferences.js?v=player-prefs-1';
@@ -760,6 +761,18 @@ function buildWorld() {
       treeTransform.scale.set(ridge.width,ridge.height,ridge.width*1.8);treeTransform.updateMatrix();ridgeMesh.setMatrixAt(index,treeTransform.matrix);
     });
     ridgeMesh.instanceMatrix.needsUpdate=true;scene.add(ridgeMesh);
+    // Full-scale destination buildings replace the former tiny plaza-style scenery.
+    // Each building is planned clear of every drivable road and rendered through
+    // the shared static-box batcher to keep draw calls bounded on mobile GPUs.
+    const architecturePlan=createOpenWorldArchitecturePlan({
+      roads:trackData.roads,districts:openWorldLayout.districts,
+      seed:Object.keys(MAPS).indexOf(map.id)+41
+    });
+    buildOpenWorldArchitecture({
+      plan:architecturePlan,
+      addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(scene,w,h,d,material,x,y,z,rx,ry,rz),
+      mat
+    });
   }
   for(const road of trackData.roads)addBox(scene,road.width,.055,road.length,track,road.x,-.06,road.z,0,road.yaw,0);
   // Continuous shoulder ribbons are laid first; the asphalt ribbon sits slightly
