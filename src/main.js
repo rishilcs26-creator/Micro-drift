@@ -53,6 +53,7 @@ import { createRoadDrainagePlan } from './openWorldRoadDrainage.js?v=full-scale-
 import { createRoadRunoffPlan } from './openWorldRunoffChannels.js?v=full-scale-runoff-channels-1';
 import { createRoadReflectorPlan } from './openWorldRoadReflectors.js?v=full-scale-road-reflectors-1';
 import { createOpenWorldRoadMarkingPlan } from './openWorldRoadMarkings.js?v=full-scale-road-markings-1';
+import { sampleOpenWorldRoadMarkingResponse } from './openWorldRoadMarkingResponse.js?v=weather-responsive-road-markings-1';
 import { createNightRoadMarkerPlan, sampleNightRoadMarkerGlow } from './nightRoadMarkers.js?v=night-road-markers-1';
 import { createRoadsideLuminairePlan, sampleRoadsideLuminaireState } from './openWorldLuminaires.js?v=cinematic-roadside-lighting-1';
 import { createDestinationWindowGlowPlan, sampleDestinationWindowGlow } from './destinationWindowGlow.js?v=destination-window-glow-1';
@@ -99,6 +100,7 @@ window.__macroDriftRuntime={snapshot:()=>{const physics={x:engine.x,z:engine.z},
 let scene, camera, renderer, car, garageDisplayRig=null, garageTurntable=null, wheels=[], windupKey, clock, latestSim=null, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode=playerPreferences.steeringMode, steeringPointer=null, steeringSensitivity=playerPreferences.steeringSensitivity;
 let lastSpeedBlurIntensity=-1;
 let weatherProfile=null,weatherRain=null,weatherClock=0,weatherMaterials=[],weatherBaseFog=null,weatherBaseBackground=null,groundDetailMaterial=null,dayNightLighting=null,nightSky=null,nightRoadMarkers=null,roadsideLuminaires=null,destinationWindowGlow=null,ambientTraffic=null;
+const roadMarkingMaterials=[];
 const foliageWindMaterials=[];
 const waterfallFlowMaterials=[];
 const poolRippleMaterials=[];
@@ -760,6 +762,7 @@ function disposeSceneResource(object){
 }
 function buildWorld() {
   foliageWindMaterials.length=0;
+  roadMarkingMaterials.length=0;
   waterfallFlowMaterials.length=0;
   poolRippleMaterials.length=0;
   mountainStreamFlowMaterials.length=0;
@@ -804,7 +807,7 @@ function buildWorld() {
     addBox(scene,10000,.18,10000,naturalGround,0,-.22,0);
     // Full-scale lane paint gives the wide open-world asphalt a readable road hierarchy.
     const roadMarkings=createOpenWorldRoadMarkingPlan(trackData.roads,{maxRoads:8,minLength:45,dashLength:5,dashGap:13,edgeInset:.62,edgeSegmentLength:22,maxMarks:720});
-    const addMarkingBatch=(items,name,color)=>{if(!items.length)return;const geometry=new THREE.BoxGeometry(1,.025,1);const material=mat(color,.82,0);const batch=new THREE.InstancedMesh(geometry,material,items.length);const pose=new THREE.Object3D();items.forEach((mark,index)=>{pose.position.set(mark.x,.012,mark.z);pose.rotation.y=mark.yaw;pose.scale.set(mark.width,1,mark.length);pose.updateMatrix();batch.setMatrixAt(index,pose.matrix);});batch.instanceMatrix.needsUpdate=true;batch.name=name;batch.castShadow=false;batch.receiveShadow=false;scene.add(batch);};
+    const addMarkingBatch=(items,name,color)=>{if(!items.length)return;const geometry=new THREE.BoxGeometry(1,.025,1);const baseColor=new THREE.Color(color);const material=new THREE.MeshStandardMaterial({color:baseColor,emissive:baseColor,emissiveIntensity:.015,roughness:.82,metalness:.02});roadMarkingMaterials.push({material,baseColor:baseColor.clone()});const batch=new THREE.InstancedMesh(geometry,material,items.length);const pose=new THREE.Object3D();items.forEach((mark,index)=>{pose.position.set(mark.x,.012,mark.z);pose.rotation.y=mark.yaw;pose.scale.set(mark.width,1,mark.length);pose.updateMatrix();batch.setMatrixAt(index,pose.matrix);});batch.instanceMatrix.needsUpdate=true;batch.name=name;batch.castShadow=false;batch.receiveShadow=false;scene.add(batch);};
     addMarkingBatch(roadMarkings.centre,'full-scale-dashed-road-centre-lines',0xd6c9a8);
     addMarkingBatch(roadMarkings.edges,'full-scale-road-edge-lines',0xbfc5c1);
     const markerPlan=createNightRoadMarkerPlan(trackData.roads,{spacing:34,maxMarkers:520,shoulderOffset:3.4});
@@ -2771,8 +2774,10 @@ function updateOpenWorldWeather(dt){
     for(const spot of rig.spots){spot.intensity=lamps.spotIntensity;spot.distance=lamps.range;spot.visible=lamps.enabled;}
     for(const beam of rig.beams){beam.visible=lamps.enabled;beam.material.opacity=lamps.beamOpacity;}
   }
+  let roadMarkingNightBlend=0;
   if(dayNightLighting){
     const light=sampleOpenWorldLighting(dayNightLighting.profile,weatherClock);
+    roadMarkingNightBlend=light.nightBlend;
     if(nightSky){const sky=sampleOpenWorldNightSky(light.nightBlend,weatherClock);nightSky.group.position.copy(camera?.position||car?.position||new THREE.Vector3());nightSky.group.rotation.y=sky.rotation;nightSky.stars.material.opacity=sky.opacity;nightSky.moon.material.opacity=sky.moonOpacity;nightSky.stars.visible=sky.visible;nightSky.moon.visible=sky.visible;}
     dayNightLighting.sun.intensity=light.sunIntensity;
     dayNightLighting.sun.color.setHex(light.sunColor);
@@ -2844,6 +2849,11 @@ function updateOpenWorldWeather(dt){
   for(const entry of weatherMaterials){
     entry.material.color.copy(entry.baseColor).lerp(wetTint,wetness*.16);
     entry.material.roughness=entry.baseRoughness+(0.38-entry.baseRoughness)*wetness;
+  }
+  if(roadMarkingMaterials.length){
+    const response=sampleOpenWorldRoadMarkingResponse({nightBlend:roadMarkingNightBlend,wetness:weather.wetness,rainIntensity:weather.rainIntensity});
+    const wetTint=new THREE.Color(0x8299a6);
+    for(const entry of roadMarkingMaterials){entry.material.color.copy(entry.baseColor).lerp(wetTint,response.wetTint);entry.material.emissive.copy(entry.baseColor);entry.material.emissiveIntensity=response.emissiveIntensity;entry.material.roughness=response.roughness;}
   }
   if(scene.fog&&weatherBaseFog){
     scene.fog.near=weatherBaseFog.near*(1-weather.mistIntensity*.1);
