@@ -36,6 +36,7 @@ import { createRoadEarthworkPlan } from './openWorldRoadEarthworks.js?v=full-sca
 import { createOpenWorldTerrainReliefPlan } from './openWorldTerrainRelief.js?v=full-scale-terrain-relief-1';
 import { createOpenWorldRoadCuttingPlan } from './openWorldRoadCuttings.js?v=full-scale-road-cuttings-1';
 import { createRoadCutGeologyPlan } from './roadCutGeology.js?v=road-cut-geology-1';
+import { createRoadDrainagePlan } from './openWorldRoadDrainage.js?v=full-scale-road-drainage-1';
 import { createTrackMarkingPlan } from './trackMarkings.js?v=track-markings-1';
 import { createCornerKerbPlan } from './cornerKerbs.js?v=corner-kerbs-1';
 import { buildReferenceProps } from './referencePropSystem.js?v=reference-props-3';
@@ -762,6 +763,26 @@ function buildWorld() {
         const geologyMaterial=mat(map.id==='watch'||map.id==='mechanic'?0x514b43:0x6a5845,.96,0);
         const geologyMesh=new THREE.Mesh(geologyGeometry,geologyMaterial);
         geologyMesh.name='full-scale-road-cut-exposed-geological-strata';geologyMesh.receiveShadow=true;geologyMesh.castShadow=false;scene.add(geologyMesh);
+      // Concrete headwalls and recessed pipe sleeves add drainage infrastructure
+      // to selected cut banks; one instanced pipe batch limits draw calls.
+      const drainage=createRoadDrainagePlan(trackData.roads,{maxCulverts:8,minLength:68,bankInnerOffset:7,bankOuterOffset:27,pipeRadius:.82,pipeLength:18,seed:Object.keys(MAPS).indexOf(map.id)+307});
+      if(drainage.count){
+        const pipeGeometry=new THREE.CylinderGeometry(.82,.82,18,10,1,true);pipeGeometry.rotateZ(Math.PI/2);
+        const pipeMaterial=mat(0x34383a,.94,.12);
+        const pipes=new THREE.InstancedMesh(pipeGeometry,pipeMaterial,drainage.count);
+        const pipeTransform=new THREE.Object3D();
+        const wallMaterial=mat(0x77766f,.94,0);
+        drainage.culverts.forEach((culvert,index)=>{
+          pipeTransform.position.set(culvert.x,-.04,culvert.z);pipeTransform.rotation.set(0,culvert.yaw,0);pipeTransform.updateMatrix();pipes.setMatrixAt(index,pipeTransform.matrix);
+          const lateral=culvert.side*(culvert.pipeLength*.5);
+          for(const end of [-1,1]){
+            const offset=culvert.width?culvert.width*.5:culvert.pipeLength*.5;
+            const x=culvert.x+Math.cos(culvert.yaw)*lateral*end,z=culvert.z-Math.sin(culvert.yaw)*lateral*end;
+            addBox(scene,.72,culvert.wallHeight,culvert.wallWidth,wallMaterial,x,.35,z,0,culvert.yaw,0);
+          }
+        });
+        pipes.instanceMatrix.needsUpdate=true;pipes.name='full-scale-road-drainage-pipe-sleeves';pipes.castShadow=false;pipes.receiveShadow=true;scene.add(pipes);
+      }
       }
     }
   }else{
