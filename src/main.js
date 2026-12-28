@@ -49,6 +49,7 @@ import { createDistantMountainRangePlan } from './openWorldDistantMountains.js?v
 import { createContinuousMountainBeltPlan } from './openWorldMountainBelt.js?v=foothill-transition-1';
 import { createMountainRockStrataPlan } from './openWorldMountainRockStrata.js?v=mountain-rock-strata-1';
 import { createMountainCliffTransitionPlan } from './openWorldMountainCliffTransitions.js?v=mountain-cliff-transitions-1';
+import { createMountainVegetationPlan } from './openWorldMountainVegetation.js?v=mountain-vegetation-belts-1';
 import { createTrackMarkingPlan } from './trackMarkings.js?v=track-markings-1';
 import { createCornerKerbPlan } from './cornerKerbs.js?v=corner-kerbs-1';
 import { buildReferenceProps } from './referencePropSystem.js?v=reference-props-3';
@@ -960,6 +961,30 @@ function buildWorld() {
     const cliffMaterial=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.98,metalness:0});
     const cliffMesh=new THREE.Mesh(cliffGeometry,cliffMaterial);
     cliffMesh.name='open-world-mountain-cliff-and-scree-transitions';cliffMesh.castShadow=false;cliffMesh.receiveShadow=true;scene.add(cliffMesh);
+    // Alpine groves and low shrubs sample the actual mountain-belt mesh, avoiding floating foliage.
+    // Three instanced batches keep vegetation draw calls bounded and disable expensive shadows.
+    const vegetationPlan=createMountainVegetationPlan({terrain:mountainBelt.positions,innerRadius:1350,outerRadius:3650,angularSegments:192,radialSegments:20,seed:Object.keys(MAPS).indexOf(map.id)+1801,treeCount:150,shrubCount:210,minTreeHeight:20,maxTreeHeight:138,maxSlope:34});
+    const vegetationTransform=new THREE.Object3D();
+    const alpineTrunkMaterial=mat(map.id==='watch'?0x463c2e:0x554331,.98,0);
+    const alpineCanopyMaterial=mat(map.id==='watch'?0x263e32:0x36543a,.96,0);
+    const alpineShrubMaterial=mat(map.id==='watch'?0x344b36:0x4b633d,.98,0);
+    if(vegetationPlan.treeCount){
+      const alpineTrunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.22,.38,4.8,5),alpineTrunkMaterial,vegetationPlan.treeCount);
+      const alpineCanopies=new THREE.InstancedMesh(new THREE.ConeGeometry(2.8,8.2,6),alpineCanopyMaterial,vegetationPlan.treeCount);
+      alpineTrunks.name='open-world-alpine-tree-trunks';alpineCanopies.name='open-world-alpine-tree-canopies';
+      alpineTrunks.castShadow=false;alpineTrunks.receiveShadow=false;alpineCanopies.castShadow=false;alpineCanopies.receiveShadow=false;
+      vegetationPlan.trees.forEach((tree,index)=>{
+        vegetationTransform.position.set(tree.x,tree.y+2.4*tree.scale,tree.z);vegetationTransform.rotation.set(0,tree.rotation,0);vegetationTransform.scale.setScalar(tree.scale);vegetationTransform.updateMatrix();alpineTrunks.setMatrixAt(index,vegetationTransform.matrix);
+        vegetationTransform.position.set(tree.x,tree.y+6.3*tree.scale,tree.z);vegetationTransform.updateMatrix();alpineCanopies.setMatrixAt(index,vegetationTransform.matrix);
+      });
+      alpineTrunks.instanceMatrix.needsUpdate=true;alpineCanopies.instanceMatrix.needsUpdate=true;scene.add(alpineTrunks,alpineCanopies);
+    }
+    if(vegetationPlan.shrubCount){
+      const alpineShrubs=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),alpineShrubMaterial,vegetationPlan.shrubCount);
+      alpineShrubs.name='open-world-alpine-shrub-belts';alpineShrubs.castShadow=false;alpineShrubs.receiveShadow=false;
+      vegetationPlan.shrubs.forEach((shrub,index)=>{vegetationTransform.position.set(shrub.x,shrub.y+.8*shrub.scale,shrub.z);vegetationTransform.rotation.set(0,shrub.rotation,0);vegetationTransform.scale.set(2.2*shrub.scale,1.25*shrub.scale,1.8*shrub.scale);vegetationTransform.updateMatrix();alpineShrubs.setMatrixAt(index,vegetationTransform.matrix);});
+      alpineShrubs.instanceMatrix.needsUpdate=true;scene.add(alpineShrubs);
+    }
     // Full-scale destination buildings replace the former tiny plaza-style scenery.
     // Each building is planned clear of every drivable road and rendered through
     // the shared static-box batcher to keep draw calls bounded on mobile GPUs.
