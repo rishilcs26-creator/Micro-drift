@@ -28,5 +28,5 @@ export function createMountainRockStrataPlan({peaks=[],seed=1,strataPerSlope=3,s
    }
   }
  }
- return Object.freeze({positions:Object.freeze(positions),indices:Object.freeze(indices),materials:Object.freeze(materials),vertexCount:positions.length/3,triangleCount:indices.length/3,strataCount:materials.length});
+ return Object.freeze({positions:Object.freeze(positions),indices:Object.freeze(indices),materials:Object.freeze(materials),vertexCount:positions.length/3,triangleCount:indices.length/3,strataCount:valid.length*strataPerSlope});
 }
