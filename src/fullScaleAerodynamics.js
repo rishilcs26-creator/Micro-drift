@@ -31,7 +31,8 @@ export function evaluateVehicleAerodynamics({
   const dynamicPressure=.5*density*airSpeedSquared;
   const airSpeed=Math.sqrt(airSpeedSquared);
   const dragMagnitude=dynamicPressure*dragArea;
-  const dragForceN=dragMagnitude===0?0:-Math.sign(longitudinalAirSpeed)*dragMagnitude;
+  // Avoid IEEE-754 negative zero when a disabled/invalid area produces no drag.
+  const dragForceN=dragMagnitude<=0?0:-Math.sign(longitudinalAirSpeed)*dragMagnitude;
   const rawRideHeight=nonNegative(rideHeightM,.12);
   const referenceHeight=Number.isFinite(referenceRideHeightM)&&referenceRideHeightM>0?referenceRideHeightM:.12;
   const strength=clamp(finite(groundEffectStrength,0),0,1);
