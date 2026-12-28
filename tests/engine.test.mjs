@@ -1275,3 +1275,34 @@ test('per-wheel tyre pressures influence contact grip and are exposed immutably'
  assert.ok(state.tireGripCoefficient<baseState.tireGripCoefficient);
  for(let i=0;i<4;i++)assert.equal(state.suspension[i].tirePressure,state.tirePressures[i]);
 });
+
+test('each tyre transitions smoothly onto a lower-grip surface',()=>{
+ const e=new MacroDriftEngine();
+ const target=e.config.surfaces.snow;
+ e.step(1/60,{throttle:0,surface:'asphalt',surfaceAt:()=> 'asphalt',terrainHeightAt:()=>0});
+ const before=e.wheelSurfaceMu.slice();
+ e.step(1/60,{throttle:0,surface:'asphalt',surfaceAt:()=> 'snow',terrainHeightAt:()=>0});
+ const first=e.wheelSurfaceMu.slice();
+ assert.equal(first.length,4);
+ for(let i=0;i<4;i++){assert.ok(first[i]<before[i]);assert.ok(first[i]>target,'grip must not snap directly to snow');}
+ for(let i=0;i<60;i++)e.step(1/60,{throttle:0,surface:'asphalt',surfaceAt:()=> 'snow',terrainHeightAt:()=>0});
+ assert.ok(e.wheelSurfaceMu.every(value=>Math.abs(value-target)<.001));
+});
+test('mixed-material wheel grip transitions remain independent and bounded',()=>{
+ const e=new MacroDriftEngine();
+ const surfaceAt=(x)=>x<0?'snow':'asphalt';
+ e.step(1/60,{throttle:0,surface:'asphalt',surfaceAt:()=> 'asphalt',terrainHeightAt:()=>0});
+ e.step(1/60,{throttle:0,surface:'asphalt',surfaceAt,terrainHeightAt:()=>0});
+ const values=e.wheelSurfaceMu;
+ assert.ok(values.every(value=>value>=e.config.surfaces.snow&&value<=e.config.surfaces.asphalt));
+ assert.ok(new Set(values.map(value=>value.toFixed(5))).size>1,'left and right tyres should retain separate surface response');
+});
+test('surface grip response rate is configurable and safely bounded',()=>{
+ const slow=new MacroDriftEngine({surfaceGripResponseRate:4});
+ const fast=new MacroDriftEngine({surfaceGripResponseRate:40});
+ for(const e of [slow,fast]){
+  e.step(1/60,{surface:'asphalt',surfaceAt:()=> 'asphalt',terrainHeightAt:()=>0});
+  e.step(1/60,{surface:'asphalt',surfaceAt:()=> 'snow',terrainHeightAt:()=>0});
+ }
+ assert.ok(slow.wheelSurfaceMu[0]>fast.wheelSurfaceMu[0]);
+});
