@@ -20,6 +20,8 @@ export function evaluateBrakeEffectiveness(temperatureC,{
  * Advances one brake assembly by one fixed simulation step.
  * brakeTorqueNm is the magnitude of torque actually applied at the wheel;
  * wheel angular speed is signed, while dissipated power is always non-negative.
+ * Constant heat input and linear cooling are integrated analytically, avoiding
+ * explicit-Euler overshoot when cooling rates or timesteps become large.
  */
 export function stepBrakeThermalState({
  temperatureC=20,
@@ -47,11 +49,20 @@ export function stepBrakeThermalState({
  const speed=Math.abs(finite(vehicleSpeedMps,0));
  const frictionPowerW=torque*Math.abs(omega);
  const heatInputW=frictionPowerW*clamp(finite(heatTransferFraction,.9),0,1);
- const coolingRate= Math.max(0,finite(coolingCoefficientWPerC,8))+
+ const coolingRate=Math.max(0,finite(coolingCoefficientWPerC,8))+
    Math.max(0,finite(airflowCoolingWPerCPerMps,1.2))*speed;
  const coolingPowerW=coolingRate*(initial-ambient);
- const netHeatJ=(heatInputW-coolingPowerW)*dt;
- const nextTemperatureC=initial+netHeatJ/capacity;
+ let nextTemperatureC;
+ if(coolingRate>0){
+  const decay=Math.exp(-coolingRate*dt/capacity);
+  const equilibriumTemperatureC=ambient+heatInputW/coolingRate;
+  nextTemperatureC=equilibriumTemperatureC+(initial-equilibriumTemperatureC)*decay;
+ }else{
+  nextTemperatureC=initial+heatInputW*dt/capacity;
+ }
+ // Round-off protection: with no heat input, passive cooling cannot cross ambient.
+ if(heatInputW===0&&initial>=ambient)nextTemperatureC=Math.max(ambient,nextTemperatureC);
+ const netHeatJ=(nextTemperatureC-initial)*capacity;
  return Object.freeze({
   temperatureC:nextTemperatureC,
   heatInputW,
