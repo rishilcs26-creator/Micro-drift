@@ -37,6 +37,7 @@ import { createOpenWorldTerrainReliefPlan } from './openWorldTerrainRelief.js?v=
 import { createOpenWorldRoadCuttingPlan } from './openWorldRoadCuttings.js?v=full-scale-road-cuttings-1';
 import { createRoadCutGeologyPlan } from './roadCutGeology.js?v=road-cut-geology-1';
 import { createRoadDrainagePlan } from './openWorldRoadDrainage.js?v=full-scale-road-drainage-1';
+import { createRoadRunoffPlan } from './openWorldRunoffChannels.js?v=full-scale-runoff-channels-1';
 import { createTrackMarkingPlan } from './trackMarkings.js?v=track-markings-1';
 import { createCornerKerbPlan } from './cornerKerbs.js?v=corner-kerbs-1';
 import { buildReferenceProps } from './referencePropSystem.js?v=reference-props-3';
@@ -753,6 +754,16 @@ function buildWorld() {
       cuttingGeometry.setIndex(cuttings.indices);cuttingGeometry.computeVertexNormals();cuttingGeometry.computeBoundingSphere();
       const cuttingMesh=new THREE.Mesh(cuttingGeometry,naturalGround);
       cuttingMesh.name='full-scale-roadside-cut-bank-earthworks';cuttingMesh.receiveShadow=true;cuttingMesh.castShadow=false;scene.add(cuttingMesh);
+      // Shallow swales collect runoff beyond the shoulder without intruding on the driving corridor.
+      const runoff=createRoadRunoffPlan(trackData.roads,{maxRoads:6,minLength:58,innerOffset:2.5,outerOffset:6.5,segmentsPerRoad:16,depth:.42,seed:Object.keys(MAPS).indexOf(map.id)+401});
+      if(runoff.indices.length){
+        const runoffGeometry=new THREE.BufferGeometry();
+        runoffGeometry.setAttribute('position',new THREE.Float32BufferAttribute(runoff.positions,3));
+        runoffGeometry.setIndex(runoff.indices);runoffGeometry.computeVertexNormals();runoffGeometry.computeBoundingSphere();
+        const runoffMaterial=mat(map.id==='watch'?0x3b4940:0x4b5145,.98,0);
+        const runoffMesh=new THREE.Mesh(runoffGeometry,runoffMaterial);
+        runoffMesh.name='full-scale-roadside-runoff-swales';runoffMesh.receiveShadow=true;runoffMesh.castShadow=false;scene.add(runoffMesh);
+      }
       // Layered exposed rock seams make steep earthworks read as cut geology,
       // not uniformly grass-covered miniature ramps.
       const geology=createRoadCutGeologyPlan(trackData.roads,{maxRoads:6,minLength:62,innerOffset:18,outerOffset:27,segmentsPerRoad:18,seed:Object.keys(MAPS).indexOf(map.id)+211,maxHeight:5.2,layers:3});
