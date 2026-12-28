@@ -5,7 +5,7 @@ const peaks=Array.from({length:24},(_,i)=>{const a=i/24*Math.PI*2,r=1700+(i%3)*5
 test('creates one bounded continuous annular terrain mesh',()=>{
  const p=createContinuousMountainBeltPlan({peaks,angularSegments:96,radialSegments:10});
  assert.equal(p.vertexCount,11*97);assert.equal(p.triangleCount,96*10*2);
- assert.equal(p.positions.length,p.vertexCount*3);assert.equal(p.indices.length,p.triangleCount*3);
+ assert.equal(p.positions.length,p.vertexCount*3);assert.equal(p.indices.length,p.triangleCount*3);const [a,b,c]=p.indices.slice(0,3);const v=i=>p.positions.slice(i*3,i*3+3);const A=v(a),B=v(b),C=v(c);const crossY=(B[2]-A[2])*(C[0]-A[0])-(B[0]-A[0])*(C[2]-A[2]);assert.ok(crossY>0,'terrain faces point upward');
 });
 test('terrain connects foothills and peak zones without exceeding height bounds',()=>{
  const p=createContinuousMountainBeltPlan({peaks,angularSegments:120,radialSegments:12});
