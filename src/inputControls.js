@@ -14,9 +14,14 @@ export function gestureSteerInput(startX,clientX,travel=34){const dx=Number(clie
 
 /** Normalize a 2D thumbstick displacement into safe drive and steering axes. */
 export function readDriveStick(dx,dy,{maxTravel=42,deadzone=6}={}){
- const distance=Math.hypot(dx,dy);
- if(distance>maxTravel){const scale=maxTravel/distance;dx*=scale;dy*=scale;}
- const axis=value=>{const magnitude=Math.abs(value);if(magnitude<=deadzone)return 0;return Math.sign(value)*clamp((magnitude-deadzone)/(maxTravel*.7-deadzone),0,1);};
- const forward=axis(-dy);
- return {x:dx,y:dy,throttle:Math.abs(forward),brake:0,reverse:forward<0,steer:axis(dx)};
+ const rawX=Number(dx),rawY=Number(dy);
+ let x=Number.isFinite(rawX)?rawX:0,y=Number.isFinite(rawY)?rawY:0;
+ const requestedTravel=Number(maxTravel),travel=Number.isFinite(requestedTravel)&&requestedTravel>0?requestedTravel:42;
+ const requestedDeadzone=Number(deadzone),safeDeadzone=Number.isFinite(requestedDeadzone)?clamp(requestedDeadzone,0,travel*.9):6;
+ const distance=Math.hypot(x,y);
+ if(distance>travel){const scale=travel/distance;x*=scale;y*=scale;}
+ const saturation=Math.max(safeDeadzone+1,travel*.7),span=saturation-safeDeadzone;
+ const axis=value=>{const magnitude=Math.abs(value);if(magnitude<=safeDeadzone)return 0;return Math.sign(value)*clamp((magnitude-safeDeadzone)/span,0,1);};
+ const forward=axis(-y);
+ return {x,y,throttle:Math.abs(forward),brake:0,reverse:forward<0,steer:axis(x)};
 }
