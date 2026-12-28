@@ -22,3 +22,11 @@ test('wayfinding remains scenery-only and validates unsafe planner inputs',()=>{
  assert.throws(()=>createOpenWorldWayfindingPlan(map,layout,{count:0}),/settings are invalid/);
  assert.throws(()=>createOpenWorldWayfindingPlan(map,layout,{roadOffset:-1}),/settings are invalid/);
 });
+
+import { readFile } from 'node:fs/promises';
+test('free-roam signboards render their destination labels as readable textures',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/signCanvas.width=512;signCanvas.height=256/);
+ assert.match(main,/signContext.fillText(sign.label/);
+ assert.match(main,/new THREE.CanvasTexture(signCanvas)/);
+});
