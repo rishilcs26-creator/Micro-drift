@@ -956,7 +956,6 @@ function buildWorld() {
       new THREE.ConeGeometry(3.8,10.5,6),
       new THREE.IcosahedronGeometry(4.6,1)
     ];
-    const canopyMeshes=[];
     treeSpecies.groups.forEach((group,variant)=>{
       if(!group.length)return;
       const canopyMaterial=mat(group[0].color,.94,0);
@@ -989,9 +988,8 @@ function buildWorld() {
         treeTransform.scale.setScalar(tree.scale);
         treeTransform.updateMatrix();mesh.setMatrixAt(index,treeTransform.matrix);
       });
-      mesh.instanceMatrix.needsUpdate=true;scene.add(mesh);canopyMeshes.push(mesh);
+      mesh.instanceMatrix.needsUpdate=true;scene.add(mesh);
     });
-    canopyGeometries.forEach(geometry=>geometry.dispose());
     // A single instanced roadside grass field adds close-range ground detail.
     // It stays outside road clearances and district footprints, and shares the
     // destination wind uniforms with the distant tree canopy animation.
