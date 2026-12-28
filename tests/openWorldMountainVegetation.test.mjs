@@ -1,0 +1,9 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createMountainVegetationPlan} from '../src/openWorldMountainVegetation.js';
+const angularSegments=48,radialSegments=8,innerRadius=1000,outerRadius=2600;
+const terrain=Array.from({length:(radialSegments+1)*(angularSegments+1)},(_,i)=>{const r=Math.floor(i/(angularSegments+1)),a=i%(angularSegments+1);const radius=innerRadius+(outerRadius-innerRadius)*r/radialSegments,angle=a/angularSegments*Math.PI*2;return[Math.cos(angle)*radius,28+Math.sin(angle*3)*18,Math.sin(angle)*radius];}).flat();
+test('places bounded trees and shrubs on the supplied terrain grid',()=>{const p=createMountainVegetationPlan({terrain,angularSegments,radialSegments,innerRadius,outerRadius,treeCount:40,shrubCount:60});assert.ok(p.treeCount<=40);assert.ok(p.shrubCount<=60);for(const item of [...p.trees,...p.shrubs])assert.ok(Number.isFinite(item.x)&&Number.isFinite(item.y)&&Number.isFinite(item.z)&&item.scale>0);});
+test('placement is deterministic for a fixed seed',()=>assert.deepEqual(createMountainVegetationPlan({terrain,angularSegments,radialSegments,innerRadius,outerRadius,seed:9}),createMountainVegetationPlan({terrain,angularSegments,radialSegments,innerRadius,outerRadius,seed:9})));
+test('different seeds vary placement while respecting caps',()=>{const a=createMountainVegetationPlan({terrain,angularSegments,radialSegments,innerRadius,outerRadius,seed:1,treeCount:30}),b=createMountainVegetationPlan({terrain,angularSegments,radialSegments,innerRadius,outerRadius,seed:2,treeCount:30});assert.notDeepEqual(a.trees,b.trees);assert.ok(a.treeCount<=30&&b.treeCount<=30);});
+test('rejects malformed grids and excessive counts',()=>{assert.throws(()=>createMountainVegetationPlan({terrain:[]}),RangeError);assert.throws(()=>createMountainVegetationPlan({terrain,angularSegments,radialSegments,innerRadius,outerRadius,treeCount:999}),RangeError);});
