@@ -41,6 +41,7 @@ import { createRoadRunoffPlan } from './openWorldRunoffChannels.js?v=full-scale-
 import { createRoadReflectorPlan } from './openWorldRoadReflectors.js?v=full-scale-road-reflectors-1';
 import { createOpenWorldRoadMarkingPlan } from './openWorldRoadMarkings.js?v=full-scale-road-markings-1';
 import { createRoadShoulderRumblePlan } from './openWorldRoadShoulders.js?v=full-scale-road-shoulders-1';
+import { createEmergencyShoulderPlan } from './openWorldEmergencyShoulders.js?v=full-scale-emergency-shoulders-1';
 import { createTrackMarkingPlan } from './trackMarkings.js?v=track-markings-1';
 import { createCornerKerbPlan } from './cornerKerbs.js?v=corner-kerbs-1';
 import { buildReferenceProps } from './referencePropSystem.js?v=reference-props-3';
@@ -926,6 +927,20 @@ function buildWorld() {
         outerGeometry.setIndex(outer.indices);outerGeometry.computeVertexNormals();outerGeometry.computeBoundingSphere();
         const earth= new THREE.Mesh(outerGeometry,earthworkMaterial);
         earth.name='full-scale-road-earthwork-verge-'+i;earth.position.y=-.052;earth.receiveShadow=true;earth.castShadow=false;scene.add(earth);
+      }
+    }
+    // Wide paved emergency shoulders give the full-scale routes a believable roadside recovery zone.
+    if(openWorldLayout){
+      const emergency=createEmergencyShoulderPlan([{points:path.points,width:path.width,closed:path.closed}],{extraWidth:6.4,minRoadWidth:6,maxRoads:1})[0];
+      if(emergency){
+        const paved=buildTrackRibbon(emergency.points,emergency.shoulderWidth,emergency.closed);
+        const pavedGeometry=new THREE.BufferGeometry();
+        pavedGeometry.setAttribute('position',new THREE.Float32BufferAttribute(paved.positions,3));
+        pavedGeometry.setAttribute('uv',new THREE.Float32BufferAttribute(paved.uvs,2));
+        pavedGeometry.setIndex(paved.indices);pavedGeometry.computeVertexNormals();pavedGeometry.computeBoundingSphere();
+        const hardShoulderMaterial=texturedMaterial(0x777a76,'concrete',.94,0,{bumpScale:.018});
+        const hardShoulder=new THREE.Mesh(pavedGeometry,hardShoulderMaterial);
+        hardShoulder.name='full-scale-paved-emergency-shoulder-'+i;hardShoulder.position.y=-.039;hardShoulder.receiveShadow=true;hardShoulder.castShadow=false;scene.add(hardShoulder);
       }
     }
     const shoulder=buildTrackRibbon(path.points,path.width+2.4,path.closed);
