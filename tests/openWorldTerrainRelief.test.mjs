@@ -11,7 +11,7 @@ test('terrain relief creates a bounded indexed landscape mesh',()=>{
 
 test('terrain stays flat inside the road clearance corridor',()=>{
  const plan=createOpenWorldTerrainReliefPlan({roads:[{x:0,z:0,width:10,length:160,yaw:0}],extent:100,segments:40,roadClearance:20});
- for(let i=0;i<plan.positions.length;i+=3){const x=plan.positions[i],y=plan.positions[i+1],z=plan.positions[i+2];if(Math.abs(x)<=20&&Math.abs(z)<=100)assert.equal(y,-.13);}
+ for(let i=0;i<plan.positions.length;i+=3){const x=plan.positions[i],y=plan.positions[i+1],z=plan.positions[i+2];if(Math.abs(x)<=80&&Math.abs(z)<=24)assert.equal(y,-.13);}
 });
 
 test('terrain relief is deterministic and respects maximum height',()=>{
