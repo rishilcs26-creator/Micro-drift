@@ -47,6 +47,7 @@ import { createRoadRetainingWallPlan } from './openWorldRetainingWalls.js?v=full
 import { createLandscapeApronPlan } from './openWorldLandscapeApron.js?v=full-scale-landscape-apron-1';
 import { createDistantMountainRangePlan } from './openWorldDistantMountains.js?v=full-scale-distant-mountains-1';
 import { createContinuousMountainBeltPlan } from './openWorldMountainBelt.js?v=foothill-transition-1';
+import { createMountainRockStrataPlan } from './openWorldMountainRockStrata.js?v=mountain-rock-strata-1';
 import { createTrackMarkingPlan } from './trackMarkings.js?v=track-markings-1';
 import { createCornerKerbPlan } from './cornerKerbs.js?v=corner-kerbs-1';
 import { buildReferenceProps } from './referencePropSystem.js?v=reference-props-3';
@@ -939,6 +940,15 @@ function buildWorld() {
     const mountainMaterial=mat(map.id==='watch'?0x46584e:0x71806a,.98,0);
     const mountainMesh=new THREE.Mesh(mountainGeometry,mountainMaterial);
     mountainMesh.name='open-world-continuous-mountain-belt';mountainMesh.castShadow=false;mountainMesh.receiveShadow=true;scene.add(mountainMesh);
+    // Exposed rock bands add geological structure to selected mountain-facing slopes.
+    // A single mesh/material batch keeps this visual detail inexpensive on mobile GPUs.
+    const rockStrata=createMountainRockStrataPlan({peaks:mountainPlan.peaks,seed:Object.keys(MAPS).indexOf(map.id)+911,strataPerSlope:3,segmentsPerSlope:18,minHeight:12,maxHeight:260,radialSpread:310,angularSpread:1.15,bandWidth:34,relief:5.5});
+    const rockGeometry=new THREE.BufferGeometry();
+    rockGeometry.setAttribute('position',new THREE.Float32BufferAttribute(rockStrata.positions,3));
+    rockGeometry.setIndex(rockStrata.indices);rockGeometry.computeVertexNormals();rockGeometry.computeBoundingSphere();
+    const rockMaterial=mat(map.id==='watch'?0x555b56:0x77736b,.98,0);
+    const rockMesh=new THREE.Mesh(rockGeometry,rockMaterial);
+    rockMesh.name='open-world-mountain-exposed-rock-strata';rockMesh.castShadow=false;rockMesh.receiveShadow=true;scene.add(rockMesh);
     // Full-scale destination buildings replace the former tiny plaza-style scenery.
     // Each building is planned clear of every drivable road and rendered through
     // the shared static-box batcher to keep draw calls bounded on mobile GPUs.
