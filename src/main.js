@@ -19,6 +19,7 @@ import { buildMapStructures, createStructurePlan } from './mapStructureSystem.js
 import { buildMapDistricts } from './mapDistrictSystem.js?v=district-paving-1';
 import { buildTerrainEdges } from './mapTerrainSystem.js?v=map-underframe-1';
 import { createOpenWorldTerrainPlan, openWorldSurfaceAt } from './openWorldTerrain.js?v=open-world-terrain-1';
+import { createOpenWorldLandscapePlan } from './openWorldLandscape.js?v=full-scale-landscape-1';
 import { sampleTerrainHeight } from './terrainContact.js?v=terrain-contact-1';
 import { CockpitPOVCamera, DynamicChaseCamera, AdaptiveCinematicDirector, AdaptiveActionDirector, CAMERA_IDS, CAMERA_LABELS, CAMERA_DESCRIPTIONS, blendCameraPoses } from './viewCameras.js?v=camera-perspectives-3';
 import { loadPlayerPreferences, savePlayerPreferences } from './playerPreferences.js?v=player-prefs-1';
@@ -734,6 +735,31 @@ function buildWorld() {
     addBox(scene,1050,.045,1050,edge,0,-.055,0);
     addBox(scene,1024,.055,1024,paper,0,-.16,0);
     buildTerrainEdges({id:map.id,addBox:(...args)=>addBox(scene,...args),mat});
+  }
+  if(openWorldLayout){
+    // One batched landscape dressing pass: natural tree lines and a distant,
+    // broken ridgeline add real-world depth without adding road colliders.
+    const landscape=createOpenWorldLandscapePlan({roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(MAPS).indexOf(map.id)+17,treeCount:180,extent:520});
+    const treeTransform=new THREE.Object3D();
+    const trunkMaterial=mat(0x51402f,.96,0),canopyMaterial=mat(0x38543a,.94,0);
+    const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.32,.52,5.2,5),trunkMaterial,landscape.treeCount);
+    const canopies=new THREE.InstancedMesh(new THREE.ConeGeometry(3.8,10.5,6),canopyMaterial,landscape.treeCount);
+    trunks.name='open-world-tree-trunks';canopies.name='open-world-tree-canopies';
+    trunks.castShadow=false;trunks.receiveShadow=false;canopies.castShadow=false;canopies.receiveShadow=false;
+    landscape.trees.forEach((tree,index)=>{
+      treeTransform.position.set(tree.x,2.6*tree.scale,tree.z);treeTransform.rotation.set(0,tree.rotation,0);treeTransform.scale.setScalar(tree.scale);treeTransform.updateMatrix();trunks.setMatrixAt(index,treeTransform.matrix);
+      treeTransform.position.set(tree.x,8.1*tree.scale,tree.z);treeTransform.scale.setScalar(tree.scale);treeTransform.updateMatrix();canopies.setMatrixAt(index,treeTransform.matrix);
+    });
+    trunks.instanceMatrix.needsUpdate=true;canopies.instanceMatrix.needsUpdate=true;scene.add(trunks,canopies);
+    const ridgeMaterial=mat(map.id==='watch'?0x263c35:0x465b43,.98,0);
+    const ridgeMesh=new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,7),ridgeMaterial,landscape.ridges.length);
+    ridgeMesh.name='open-world-distant-ridgeline';ridgeMesh.castShadow=false;ridgeMesh.receiveShadow=false;
+    landscape.ridges.forEach((ridge,index)=>{
+      const x=Math.cos(ridge.angle)*ridge.radius,z=Math.sin(ridge.angle)*ridge.radius;
+      treeTransform.position.set(x,ridge.height*.46-1,z);treeTransform.rotation.set(0,ridge.angle,0);
+      treeTransform.scale.set(ridge.width,ridge.height,ridge.width*1.8);treeTransform.updateMatrix();ridgeMesh.setMatrixAt(index,treeTransform.matrix);
+    });
+    ridgeMesh.instanceMatrix.needsUpdate=true;scene.add(ridgeMesh);
   }
   for(const road of trackData.roads)addBox(scene,road.width,.055,road.length,track,road.x,-.06,road.z,0,road.yaw,0);
   // Continuous shoulder ribbons are laid first; the asphalt ribbon sits slightly
