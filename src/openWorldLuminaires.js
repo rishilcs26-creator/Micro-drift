@@ -10,10 +10,11 @@ export function createRoadsideLuminairePlan(roads=[],{maxLights=6,minRoadLength=
  const ordered=[...candidates].sort((a,b)=>a.length-b.length);
  const result=[];
  for(let i=0;i<cap&&i<ordered.length*2;i++){
-  const road=ordered[(i+Math.floor(rand()*ordered.length))%ordered.length];
+  const roadIndex=(i+Math.floor(rand()*ordered.length))%ordered.length;
+  const road=ordered[roadIndex];
   const along=(rand()-.5)*Math.max(0,road.length-36);
   const side=rand()<.5?-1:1,c=Math.cos(road.yaw),s=Math.sin(road.yaw);
-  result.push(Object.freeze({x:road.x+s*along+c*side*(road.width*.5+offset),z:road.z+c*along-s*side*(road.width*.5+offset),yaw:road.yaw,side,height:7.2,range:42}));
+  result.push(Object.freeze({x:road.x+s*along+c*side*(road.width*.5+offset),z:road.z+c*along-s*side*(road.width*.5+offset),yaw:road.yaw,side,roadIndex,height:7.2,range:42}));
  }
  return Object.freeze(result);
 }
