@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createOpenWorldTerrainReliefPlan } from '../src/openWorldTerrainRelief.js';
+import { distanceToRoadEnvelope } from '../src/openWorldRoadSafety.js';
 
 test('terrain relief creates a bounded indexed landscape mesh',()=>{
  const plan=createOpenWorldTerrainReliefPlan({extent:100,segments:16});
@@ -11,7 +12,8 @@ test('terrain relief creates a bounded indexed landscape mesh',()=>{
 
 test('terrain stays flat inside the road clearance corridor',()=>{
  const plan=createOpenWorldTerrainReliefPlan({roads:[{x:0,z:0,width:10,length:160,yaw:0}],extent:100,segments:40,roadClearance:20});
- for(let i=0;i<plan.positions.length;i+=3){const x=plan.positions[i],y=plan.positions[i+1],z=plan.positions[i+2];if(Math.abs(x)<=80&&Math.abs(z)<=24)assert.equal(y,-.13);}
+ const road={x:0,z:0,width:10,length:160,yaw:0};
+ for(let i=0;i<plan.positions.length;i+=3){const x=plan.positions[i],y=plan.positions[i+1],z=plan.positions[i+2];if(distanceToRoadEnvelope(x,z,road)<=20)assert.equal(y,-.13);}
 });
 
 test('terrain relief is deterministic and respects maximum height',()=>{
