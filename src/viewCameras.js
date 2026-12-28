@@ -39,7 +39,7 @@ export class CockpitPOVCamera extends CameraBase{
  }
 }
 export class DynamicChaseCamera extends CameraBase{
- reset(){super.reset();this.distance=8.8;this.height=2.05;this.lateral=0}
+ reset(){super.reset();this.distance=8.8;this.height=1.85;this.lateral=0}
  update(rawDt,car={}){
   const s=this.step(rawDt,car),speed=Math.abs(finite(car.speed)),yaw=s.yaw,vx=finite(car.vx),vz=finite(car.vz),velocitySpeed=Math.hypot(vx,vz),chassis=forward(yaw);
   const movingForward=vx*chassis.x+vz*chassis.z,reverse=!!car.reverse||movingForward<-.35;
@@ -49,7 +49,7 @@ export class DynamicChaseCamera extends CameraBase{
   this.heading=wrap(this.heading+wrap(desiredHeading-this.heading)*(1-Math.exp(-4.8*s.dt)));
   const f=forward(this.heading),r=right(this.heading),slip=finite(car.slipAngle);
   const distance=8.8+clamp(finite(car.throttle),0,1)*.34-clamp(finite(car.brake),0,1)*.28+(car.boost?.38:0);
-  const height=2.05+(car.airborne?.24:0)+Math.min(.16,Math.abs(finite(car.verticalVelocity))*.012);
+  const height=1.85+(car.airborne?.24:0)+Math.min(.16,Math.abs(finite(car.verticalVelocity))*.012);
   this.distance=damp(this.distance,distance,3.8,s.dt);this.height=damp(this.height,height,4.2,s.dt);
   this.lateral=damp(this.lateral,clamp(-slip*1.05,-1.05,1.05),3.4,s.dt);
   smoothPoint(this.position,s.x-f.x*this.distance+r.x*this.lateral,s.y+this.height,s.z-f.z*this.distance+r.z*this.lateral,5.4,s.dt,s.initializing);
