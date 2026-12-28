@@ -2816,11 +2816,11 @@ function updateOpenWorldWeather(dt){
     samples.forEach((vehicle,index)=>{
       const style=vehicle.bodyStyle||0,bodyScale=bodyScales[style],cabinScale=cabinScales[style];
       pose.position.set(vehicle.x,.72,vehicle.z);pose.rotation.set(0,vehicle.yaw,0);pose.scale.set(...bodyScale);pose.updateMatrix();ambientTraffic.body.setMatrixAt(index,pose.matrix);
-      pose.position.y=1.28+(style===2?.08:0);pose.position.z=vehicle.z-Math.cos(vehicle.yaw)*.18;pose.position.x=vehicle.x-Math.sin(vehicle.yaw)*.18;pose.scale.set(...cabinScale);pose.updateMatrix();ambientTraffic.cabin.setMatrixAt(index,pose.matrix);
+      pose.position.y=1.28+(style===2 ? 0.08 : 0);pose.position.z=vehicle.z-Math.cos(vehicle.yaw)*.18;pose.position.x=vehicle.x-Math.sin(vehicle.yaw)*.18;pose.scale.set(...cabinScale);pose.updateMatrix();ambientTraffic.cabin.setMatrixAt(index,pose.matrix);
       for(let wheel=0;wheel<4;wheel++){
         const localX=wheel%2===0?-.82:.82,localZ=wheel<2?1.22:-1.22;
         pose.position.set(vehicle.x+Math.cos(vehicle.yaw)*localX+Math.sin(vehicle.yaw)*localZ,.42,vehicle.z-Math.sin(vehicle.yaw)*localX+Math.cos(vehicle.yaw)*localZ);
-        pose.rotation.set(0,vehicle.yaw,0);pose.rotateX(vehicle.wheelRotation||0);pose.scale.setScalar(style===2?.96:1);pose.updateMatrix();ambientTraffic.wheels.setMatrixAt(index*4+wheel,pose.matrix);
+        pose.rotation.set(0,vehicle.yaw,0);pose.rotateX(vehicle.wheelRotation||0);pose.scale.setScalar(style===2 ? 0.96 : 1);pose.updateMatrix();ambientTraffic.wheels.setMatrixAt(index*4+wheel,pose.matrix);
       }
       for(let side=0;side<2;side++){
         const localX=side===0?-.62:.62;
