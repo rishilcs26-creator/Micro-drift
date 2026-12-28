@@ -1,7 +1,7 @@
 // SI-unit aerodynamic load model for the full-scale vehicle simulation path.
 // Positive downforce is defined as additional downward tyre load.
 const finite=(value,fallback=0)=>Number.isFinite(value)?value:fallback;
-const nonNegative=(value,fallback=0)=>Number.isFinite(value)&&value>=0?value:fallback;
+const nonNegative=(value,fallback=0)=>Number.isFinite(value)?Math.max(0,value):fallback;
 const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
 
 export function evaluateVehicleAerodynamics({
