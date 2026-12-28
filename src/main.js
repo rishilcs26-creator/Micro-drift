@@ -20,6 +20,8 @@ import { buildMapDistricts } from './mapDistrictSystem.js?v=district-paving-1';
 import { buildTerrainEdges } from './mapTerrainSystem.js?v=map-underframe-1';
 import { createOpenWorldTerrainPlan, openWorldSurfaceAt } from './openWorldTerrain.js?v=open-world-terrain-1';
 import { createOpenWorldTerrainBlendPlan } from './openWorldTerrainBlend.js?v=blended-ground-surfaces-1';
+import { createOpenWorldGroundDetailConfig } from './openWorldGroundDetail.js?v=procedural-ground-detail-1';
+import { sampleOpenWorldGroundMoisture } from './openWorldGroundMoisture.js?v=weather-responsive-ground-moisture-1';
 import { createOpenWorldLandscapePlan } from './openWorldLandscape.js?v=full-scale-landscape-1';
 import { createOpenWorldWeatherProfile, sampleOpenWorldWeather } from './openWorldWeather.js?v=open-world-weather-1';
 import { sampleOpenWorldFoliageWind } from './openWorldFoliage.js?v=wind-responsive-foliage-1';
@@ -89,7 +91,7 @@ addEventListener('unhandledrejection',event=>{lastRuntimeError=String(event.reas
 window.__macroDriftRuntime={snapshot:()=>{const physics={x:engine.x,z:engine.z},rendered=car?{x:car.position.x,y:car.position.y,z:car.position.z}:null,view=camera?{x:camera.position.x,y:camera.position.y,z:camera.position.z,targetX:camera.getWorldDirection(new THREE.Vector3()).x,targetY:camera.getWorldDirection(new THREE.Vector3()).y,targetZ:camera.getWorldDirection(new THREE.Vector3()).z}:null;return {started:state.started,paused:!!state.paused,sessionReason,sessionChangedAt,frames:runtimeFrameCount,physicsSteps:runtimePhysicsStepCount,lastFrameAt,lastPhysicsStepAt,lastRuntimeError,lastRuntimeErrorStack,stick:{...state.driveStickInput},inputSource:state.driveStickInput?.source||'—',inputActive:!!state.driveStickInput?.active,throttle:state.throttle,brake:state.brake,reverse:state.reverse,steer:state.steer,handbrake:state.handbrake,boostRequested:state.boostRequested,boostActive:state.boostActive,boostCharge:state.charge,speed:state.speed,speedKmh:state.speed*3.6,cameraMode:raceCameraMode,physicsPosition:physics,renderedCarPosition:rendered,physicsRenderError:rendered?Math.hypot(rendered.x-physics.x,rendered.z-physics.z):null,camera:view,lastInputEvent,lastInputAt}}};
 let scene, camera, renderer, car, garageDisplayRig=null, garageTurntable=null, wheels=[], windupKey, clock, latestSim=null, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode=playerPreferences.steeringMode, steeringPointer=null, steeringSensitivity=playerPreferences.steeringSensitivity;
 let lastSpeedBlurIntensity=-1;
-let weatherProfile=null,weatherRain=null,weatherClock=0,weatherMaterials=[],weatherBaseFog=null,weatherBaseBackground=null;
+let weatherProfile=null,weatherRain=null,weatherClock=0,weatherMaterials=[],weatherBaseFog=null,weatherBaseBackground=null,groundDetailMaterial=null;
 const foliageWindMaterials=[];
 const waterfallFlowMaterials=[];
 const poolRippleMaterials=[];
@@ -750,7 +752,7 @@ function buildWorld() {
   openWorldTerrainPlan=openWorldLayout?createOpenWorldTerrainPlan({halfExtent:5000,tileSize:500,baseSurface:map.offroad,seed:Object.keys(MAPS).indexOf(map.id)+1}):null;
   sceneryRoute=openWorldLayout?[]:map.route.map(([x,z])=>[x*MAP_WORLD_SCALE,z*MAP_WORLD_SCALE]);sceneryLaneWidth=openWorldLayout?0:map.laneWidth;sceneryPlacement=false;
   scene=new THREE.Scene();scene.background=new THREE.Color(map.surface);scene.fog=openWorldLayout?new THREE.Fog(map.fog,1050,3900):new THREE.Fog(map.fog,650,1180);
-  weatherProfile=openWorldLayout?createOpenWorldWeatherProfile(map.id):null;weatherRain=null;weatherClock=0;weatherMaterials=[];weatherBaseFog=scene.fog?{near:scene.fog.near,far:scene.fog.far,color:scene.fog.color.clone()}:null;weatherBaseBackground=scene.background?.isColor?scene.background.clone():null;
+  weatherProfile=openWorldLayout?createOpenWorldWeatherProfile(map.id):null;groundDetailMaterial=null;weatherRain=null;weatherClock=0;weatherMaterials=[];weatherBaseFog=scene.fog?{near:scene.fog.near,far:scene.fog.far,color:scene.fog.color.clone()}:null;weatherBaseBackground=scene.background?.isColor?scene.background.clone():null;
   const nativeSceneAdd=scene.add.bind(scene);scene.add=(...objects)=>{if(sceneryPlacement)for(const object of objects){if(object?.position){object.position.x*=MAP_WORLD_SCALE;object.position.z*=MAP_WORLD_SCALE;}}return nativeSceneAdd(...objects);};
   camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,openWorldLayout?4200:1800);
   if(!renderer)renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
@@ -1585,18 +1587,23 @@ function buildWorld() {
     groundGeometry.computeVertexNormals();
     const groundDetail=createOpenWorldGroundDetailConfig();
     const groundMaterial=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.97,metalness:0});
+    groundDetailMaterial=groundMaterial;
     groundMaterial.onBeforeCompile=shader=>{
      shader.uniforms.uGroundMacroScale={value:groundDetail.macroScale};
      shader.uniforms.uGroundMesoScale={value:groundDetail.mesoScale};
      shader.uniforms.uGroundMicroScale={value:groundDetail.microScale};
+     shader.uniforms.uGroundWetness={value:0};
+     shader.uniforms.uGroundPuddleIntensity={value:0};
+     shader.uniforms.uGroundSheen={value:0};
+     groundMaterial.userData.groundDetailShader=shader;
      shader.vertexShader='varying vec3 vMacroGroundWorld;\n'+shader.vertexShader;
      shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvec4 macroGroundWorldPosition = modelMatrix * vec4(transformed, 1.0);\nvMacroGroundWorld = macroGroundWorldPosition.xyz;');
-     shader.fragmentShader='varying vec3 vMacroGroundWorld;\nuniform float uGroundMacroScale;\nuniform float uGroundMesoScale;\nuniform float uGroundMicroScale;\n'+shader.fragmentShader;
+     shader.fragmentShader='varying vec3 vMacroGroundWorld;\nuniform float uGroundMacroScale;\nuniform float uGroundMesoScale;\nuniform float uGroundMicroScale;\nuniform float uGroundWetness;\nuniform float uGroundPuddleIntensity;\nuniform float uGroundSheen;\n'+shader.fragmentShader;
      shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nfloat macroGroundHash(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}\nfloat macroGroundNoise(vec3 p){\n vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);\n float n000=macroGroundHash(i),n100=macroGroundHash(i+vec3(1.0,0.0,0.0));\n float n010=macroGroundHash(i+vec3(0.0,1.0,0.0)),n110=macroGroundHash(i+vec3(1.0,1.0,0.0));\n float n001=macroGroundHash(i+vec3(0.0,0.0,1.0)),n101=macroGroundHash(i+vec3(1.0,0.0,1.0));\n float n011=macroGroundHash(i+vec3(0.0,1.0,1.0)),n111=macroGroundHash(i+vec3(1.0,1.0,1.0));\n return mix(mix(mix(n000,n100,f.x),mix(n010,n110,f.x),f.y),mix(mix(n001,n101,f.x),mix(n011,n111,f.x),f.y),f.z);\n}');
-     shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat groundMacro = macroGroundNoise(vMacroGroundWorld * uGroundMacroScale);\nfloat groundMeso = macroGroundNoise(vMacroGroundWorld * uGroundMesoScale);\nfloat groundMicro = macroGroundNoise(vMacroGroundWorld * uGroundMicroScale);\nfloat groundGrain = macroGroundNoise(vMacroGroundWorld * 3.7);\nfloat groundTone = 1.0 + (groundMacro - 0.5) * 0.18 + (groundMeso - 0.5) * 0.09 + (groundMicro - 0.5) * 0.035 + (groundGrain - 0.5) * 0.018;\ndiffuseColor.rgb *= groundTone;');
-     shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + (groundMeso - 0.5) * 0.07 + (groundMicro - 0.5) * 0.045, 0.78, 1.0);');
+     shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + (groundMeso - 0.5) * 0.07 + (groundMicro - 0.5) * 0.045 - uGroundSheen * (0.2 + puddleMask * 0.34), 0.32, 1.0);');
+     shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat groundMacro = macroGroundNoise(vMacroGroundWorld * uGroundMacroScale);\nfloat groundMeso = macroGroundNoise(vMacroGroundWorld * uGroundMesoScale);\nfloat groundMicro = macroGroundNoise(vMacroGroundWorld * uGroundMicroScale);\nfloat groundGrain = macroGroundNoise(vMacroGroundWorld * 3.7);\nfloat groundTone = 1.0 + (groundMacro - 0.5) * 0.18 + (groundMeso - 0.5) * 0.09 + (groundMicro - 0.5) * 0.035 + (groundGrain - 0.5) * 0.018;\nfloat puddleNoise = macroGroundNoise(vMacroGroundWorld * vec3(0.055,0.018,0.055) + vec3(13.7,0.0,4.2));\nfloat puddleMask = smoothstep(0.58,0.76,puddleNoise) * uGroundPuddleIntensity;\ndiffuseColor.rgb *= groundTone;\nfloat groundDampTint = clamp(uGroundWetness * 0.12 + puddleMask * 0.18, 0.0, 0.28);\ndiffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.82,0.90,0.96), groundDampTint);');
     };
-    groundMaterial.customProgramCacheKey=()=> 'macro-drift-ground-detail-1';
+    groundMaterial.customProgramCacheKey=()=> 'macro-drift-ground-detail-moisture-1';
     const blendedGround=new THREE.Mesh(groundGeometry,groundMaterial);
     blendedGround.name='open-world-blended-natural-ground';
     blendedGround.receiveShadow=false;blendedGround.castShadow=false;
@@ -2685,6 +2692,13 @@ function updateOpenWorldWeather(dt){
     lines.visible=weather.rainIntensity>.025;lines.material.opacity=.12+weather.rainIntensity*.28;
   }
   const wetness=weather.wetness;
+  const groundMoisture=sampleOpenWorldGroundMoisture(weather);
+  const groundShader=groundDetailMaterial?.userData.groundDetailShader;
+  if(groundShader){
+    groundShader.uniforms.uGroundWetness.value=groundMoisture.wetness;
+    groundShader.uniforms.uGroundPuddleIntensity.value=groundMoisture.puddleIntensity;
+    groundShader.uniforms.uGroundSheen.value=groundMoisture.sheen;
+  }
   const wetTint=new THREE.Color(0x8299a6);
   for(const entry of weatherMaterials){
     entry.material.color.copy(entry.baseColor).lerp(wetTint,wetness*.16);
