@@ -934,6 +934,9 @@ function buildWorld() {
   // Map-authored scenery positions are in local layout units. Convert only
   // their X/Z placement into world metres; leave prop dimensions car-relative.
   const addSceneryBox=(parent,w,h,d,material,x,y,z,...rotation)=>addBox(parent,w,h,d,material,Number.isFinite(x)?x*MAP_WORLD_SCALE:x,y,Number.isFinite(z)?z*MAP_WORLD_SCALE:z,...rotation);
+  // Open-world destinations use full-size civic architecture, not oversized desk objects.
+  // Keep the original themed prop assemblies only in the legacy tabletop circuit mode.
+  if(!openWorldLayout){
   // Destination-authentic structural dressing: layered furniture, shelves,
   // support frames and signature props stay car-sized across kilometre routes.
   const landmarkSpec=getDestinationLandmarkSpec(activeMapId);
@@ -1164,6 +1167,7 @@ function buildWorld() {
     addSceneryBox(scene,.5,7,.5,lamp,-45,4,-50);
     addSceneryBox(scene,8,.35,6,lamp,-42,7.5,-50);
     addSceneryBox(scene,18,.3,10,book,50,.15,-50);
+  }
   }
   sceneryPlacement=false;
   if(openWorldLayout){
