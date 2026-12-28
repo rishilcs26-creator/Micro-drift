@@ -23,7 +23,7 @@ export function createLandscapeApronPlan({roads=[],extent=1600,segments=96,seed=
   const basin=(Math.sin(x*.00072+seed)*Math.cos(z*.00081-seed*.4)+1)*.5;
   const roadFade=smooth((nearest-roadClearance)/76);
   const outerFade=smooth((extent-Math.max(Math.abs(x),Math.abs(z)))/edgeFade);
-  const height=Math.max(0,(.48+broad+secondary+basin*.18)*maxRelief*roadFade*outerFade);
+  const height=clamp((.48+broad+secondary+basin*.18)*maxRelief*roadFade*outerFade,0,maxRelief);
   positions.push(x,-.13+height,z);
   if(ix<segments&&iz<segments){const a=iz*(segments+1)+ix,b=a+1,c=a+segments+1,d=c+1;indices.push(a,c,b,b,c,d);}
  }
