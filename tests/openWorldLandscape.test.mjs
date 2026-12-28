@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createOpenWorldLandscapePlan } from '../src/openWorldLandscape.js';
+import { distanceToRoadEnvelope } from '../src/openWorldRoadSafety.js';
 
 const roads=[{x:0,z:0,length:220,width:9.2,yaw:0},{x:80,z:100,length:180,width:9.2,yaw:Math.PI/2}];
 const districts=[{x:180,z:180,radius:38}];
@@ -14,10 +15,7 @@ test('tree placements remain outside the road safety buffer and POI clearances',
  const plan=createOpenWorldLandscapePlan({roads,districts,seed:12,treeCount:120});
  for(const tree of plan.trees){
   for(const road of roads){
-   const dx=Math.sin(road.yaw)*road.length/2,dz=Math.cos(road.yaw)*road.length/2;
-   const ax=road.x-dx,az=road.z-dz,bx=road.x+dx,bz=road.z+dz;
-   const vx=bx-ax,vz=bz-az,t=Math.max(0,Math.min(1,((tree.x-ax)*vx+(tree.z-az)*vz)/(vx*vx+vz*vz)));
-   assert.ok(Math.hypot(tree.x-ax-vx*t,tree.z-az-vz*t)>=road.width/2+12-1e-8);
+   assert.ok(distanceToRoadEnvelope(tree.x,tree.z,road)>=12-1e-8);
   }
   assert.ok(Math.hypot(tree.x-districts[0].x,tree.z-districts[0].z)>=38);
  }

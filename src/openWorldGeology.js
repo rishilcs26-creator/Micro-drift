@@ -1,5 +1,5 @@
 // Deterministic low roadside geology for full-scale open-world destinations.
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+import { minimumRoadEnvelopeDistance } from './openWorldRoadSafety.js?v=roadside-safety-envelope-1';
 const hash=(x,z,seed)=>{let n=(Math.imul(x+seed,374761393)+Math.imul(z-seed,668265263))|0;n=Math.imul(n^(n>>>13),1274126177);return (n^(n>>>16))>>>0;};
 const unit=n=>((n>>>0)%1000003)/1000003;
 const PALETTES=Object.freeze({
@@ -15,17 +15,6 @@ const PALETTES=Object.freeze({
  breakfast:[0x9b8c70,0xb0a080,0x796c58],
  attic:[0x77716d,0x938780,0x615d5b]
 });
-const roadDistance=(x,z,roads)=>{
- let best=Infinity;
- for(const road of roads){
-  if(!road||![road.x,road.z,road.length,road.width,road.yaw].every(Number.isFinite))continue;
-  const dx=Math.sin(road.yaw)*road.length/2,dz=Math.cos(road.yaw)*road.length/2;
-  const ax=road.x-dx,az=road.z-dz,vx=dx*2,vz=dz*2,l2=vx*vx+vz*vz;
-  const t=l2?clamp(((x-ax)*vx+(z-az)*vz)/l2,0,1):0;
-  best=Math.min(best,Math.hypot(x-ax-vx*t,z-az-vz*t)-road.width/2);
- }
- return best;
-};
 export function createOpenWorldGeologyPlan({roads=[],districts=[],seed=1,destinationId='desk',maxCount=144,extent=520,minSpacing=8.8}={}){
  if(!Array.isArray(roads)||!Array.isArray(districts))throw new TypeError('Geology roads and districts must be arrays');
  if(!Number.isInteger(seed)||!Number.isInteger(maxCount)||maxCount<0||maxCount>320)throw new RangeError('Geology seed or count is invalid');
@@ -42,7 +31,7 @@ export function createOpenWorldGeologyPlan({roads=[],districts=[],seed=1,destina
    if(Math.hypot(x,z)<54||Math.abs(x)>extent||Math.abs(z)>extent)continue;
    const scaleX=1.8+unit(h^0x85ebca6b)*3.6,scaleZ=1.5+unit(h^0x27d4eb2d)*3.1;
    const footprint=Math.hypot(scaleX,scaleZ);
-   if(roadDistance(x,z,roads)<footprint+8)continue;
+   if(minimumRoadEnvelopeDistance(x,z,roads)<footprint+8)continue;
    if(districts.some(d=>d&&Number.isFinite(d.x)&&Number.isFinite(d.z)&&Math.hypot(x-d.x,z-d.z)<Math.max(24,Number(d.radius)||0)+16))continue;
    candidates.push({x,z,rank:h,scaleX,scaleY:.75+unit(h^0xc2b2ae35)*1.5,scaleZ,rotation:unit(h^0x165667b1)*Math.PI*2,tiltX:(unit(h^0x51ed270b)-.5)*.22,tiltZ:(unit(h^0x68bc21eb)-.5)*.2,color:palette[h%palette.length]});
   }
