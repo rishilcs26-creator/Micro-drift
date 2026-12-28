@@ -5,7 +5,6 @@ export function createOpenWorldTerrainReliefPlan({roads=[],extent=520,segments=6
  if(!Array.isArray(roads)||!Number.isFinite(extent)||extent<=0||!Number.isInteger(segments)||segments<8||segments>256||!Number.isFinite(roadClearance)||roadClearance<0||!Number.isFinite(maxRelief)||maxRelief<0)throw new RangeError('Terrain relief settings are invalid');
  const validRoads=roads.filter(r=>r&&[r.x,r.z,r.width,r.length,r.yaw].every(Number.isFinite)&&r.width>0&&r.length>0);
  const positions=[],indices=[],step=extent*2/segments;
- const hash=(x,z)=>{let n=(Math.imul(x+seed,374761393)+Math.imul(z-seed,668265263))|0;n=Math.imul(n^(n>>>13),1274126177);return (n^(n>>>16))>>>0;};
  for(let iz=0;iz<=segments;iz++)for(let ix=0;ix<=segments;ix++){
   const x=-extent+ix*step,z=-extent+iz*step;
   let roadDistance=Infinity;
@@ -14,7 +13,7 @@ export function createOpenWorldTerrainReliefPlan({roads=[],extent=520,segments=6
   const detail=(Math.sin(x*.018+seed*2)*Math.cos(z*.015-seed)*.18);
   const fade=smooth((roadDistance-roadClearance)/58);
   const edgeFade=smooth((extent-Math.max(Math.abs(x),Math.abs(z)))/48);
-  const height=Math.max(0,(broad*.72+detail+.35)*maxRelief*fade*edgeFade);
+  const height=clamp((broad*.72+detail+.35)*maxRelief*fade*edgeFade,0,maxRelief);
   positions.push(x,-.13+height,z);
   if(ix<segments&&iz<segments){const a=iz*(segments+1)+ix,b=a+1,c=a+segments+1,d=c+1;indices.push(a,c,b,b,c,d);}
  }
