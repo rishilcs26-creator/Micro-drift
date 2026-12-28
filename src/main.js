@@ -93,7 +93,8 @@ function makeSurfaceMap(kind){
   const palettes={
     carbon:['#151719','#292d30'],rubber:['#191a1b','#303234'],
     brushed:['#777d80','#9ba0a2'],wood:['#68482f','#98704a'],
-    asphalt:['#454647','#555758'],paper:['#d8d1bf','#f0e9d8'],
+    asphalt:['#343638','#555758'],grass:['#344a2e','#526b3e'],
+    dirt:['#514334','#786044'],paper:['#d8d1bf','#f0e9d8'],
     cloth:['#dce0d8','#f2eee3'],cardboard:['#ad8052','#d0ad7d'],
     plastic:['#b7b9b6','#d7d8d4'],paint:['#b8b8b8','#d0d0d0']
   };
@@ -194,6 +195,8 @@ function makeSurfaceMap(kind){
     }
   }else{
     for(let i=0;i<2600;i++){const v=rand();ctx.fillStyle=v>.5?'rgba(255,255,255,.09)':'rgba(0,0,0,.07)';ctx.fillRect(rand()*256,rand()*256,1+rand()*2,1+rand()*2);}
+    if(kind==='grass')for(let i=0;i<1800;i++){const x=rand()*256,y=rand()*256;ctx.strokeStyle=rand()>.5?'rgba(142,164,91,.32)':'rgba(17,35,18,.30)';ctx.lineWidth=.55+rand()*.8;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(rand()-.5)*3,y-2-rand()*5);ctx.stroke();}
+    if(kind==='dirt')for(let i=0;i<900;i++){ctx.fillStyle=rand()>.5?'rgba(191,155,104,.12)':'rgba(25,18,12,.16)';ctx.beginPath();ctx.arc(rand()*256,rand()*256,.35+rand()*1.3,0,Math.PI*2);ctx.fill();}
     if(kind==='asphalt')for(let i=0;i<120;i++){ctx.fillStyle='rgba(20,20,20,.16)';ctx.beginPath();ctx.arc(rand()*256,rand()*256,rand()*1.6,0,Math.PI*2);ctx.fill();}
     if(kind==='paper')for(let y=20;y<256;y+=32){ctx.strokeStyle='rgba(90,120,150,.12)';ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(256,y);ctx.stroke();}
   }
@@ -720,11 +723,11 @@ function buildWorld() {
   skidMarkMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   skidMarkMesh.frustumCulled=false;skidMarkMesh.renderOrder=2;scene.add(skidMarkMesh);
   createDriftSmoke();createDriftSparks();
-  // Layered miniature terrain plinth: a timber substrate, inset terrain field,
-  // and narrow perimeter reveal make the tabletop edge read as a built environment.
+  // Free-roam uses continuous natural ground; tabletop materials are reserved for the legacy circuit mode.
   if(openWorldLayout){
-    // Free roam has a continuous 10 km terrain field, not a small tabletop slab.
-    addBox(scene,10000,.18,10000,wood,0,-.22,0);
+    const naturalGround=texturedMaterial(0x526544,'grass',.98,0,{bumpScale:.045});
+    naturalGround.map.repeat.set(180,180);naturalGround.bumpMap.repeat.set(180,180);
+    addBox(scene,10000,.18,10000,naturalGround,0,-.22,0);
   }else{
     addBox(scene,1120,.9,1120,wood,0,-.65,0);
     addBox(scene,1080,.12,1080,wood,0,-.13,0);
@@ -735,7 +738,7 @@ function buildWorld() {
   for(const road of trackData.roads)addBox(scene,road.width,.055,road.length,track,road.x,-.06,road.z,0,road.yaw,0);
   // Continuous shoulder ribbons are laid first; the asphalt ribbon sits slightly
   // higher, leaving a visible, textured verge without narrowing the drivable lane.
-  const shoulderKind=map.offroad==='cloth'?'cloth':map.offroad==='cardboard'?'cardboard':map.offroad==='metal'?'brushed':(['wood','oak','floorboard'].includes(map.offroad)?'wood':'paper');
+  const shoulderKind=openWorldLayout?'grass':map.offroad==='cloth'?'cloth':map.offroad==='cardboard'?'cardboard':map.offroad==='metal'?'brushed':(['wood','oak','floorboard'].includes(map.offroad)?'wood':'paper');
   const shoulderMaterial=texturedMaterial(map.paper,shoulderKind,.88,map.offroad==='metal'?.16:0,{bumpScale:.012});
   const roadPaths=openWorldLayout?openWorldLayout.ribbons.map(points=>({points,width:9.2,closed:false})):[{points:map.route,width:map.laneWidth,closed:true}];
   for(let i=0;i<roadPaths.length;i++){
@@ -883,7 +886,7 @@ function buildWorld() {
     oak:[0x66513c,.56,0],cloth:[0x536d80,.94,0],honey:[0xc98a20,.03,0],
     floorboard:[0x795638,.8,0],cardboard:[0x9a6d42,.88,0],plastic:[0xd64a32,.2,0],trainwood:[0xd5b17a,.62,0]
   };
-  if(openWorldTerrainPlan){
+  if(openWorldTerrainPlan&&!openWorldLayout){
     const terrainMaterials=new Map();
     for(const tile of openWorldTerrainPlan.tiles){
       if(!terrainMaterials.has(tile.surface)){
