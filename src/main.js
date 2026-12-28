@@ -45,6 +45,7 @@ import { createEmergencyShoulderPlan } from './openWorldEmergencyShoulders.js?v=
 import { createRoadDirectionGantryPlan } from './openWorldDirectionGantries.js?v=full-scale-direction-gantries-1';
 import { createRoadRetainingWallPlan } from './openWorldRetainingWalls.js?v=full-scale-retaining-walls-1';
 import { createLandscapeApronPlan } from './openWorldLandscapeApron.js?v=full-scale-landscape-apron-1';
+import { createDistantMountainRangePlan } from './openWorldDistantMountains.js?v=full-scale-distant-mountains-1';
 import { createTrackMarkingPlan } from './trackMarkings.js?v=track-markings-1';
 import { createCornerKerbPlan } from './cornerKerbs.js?v=corner-kerbs-1';
 import { buildReferenceProps } from './referencePropSystem.js?v=reference-props-3';
@@ -716,9 +717,9 @@ function buildWorld() {
   const map=MAPS[activeMapId],openWorldLayout=activeGameMode==='openWorld'?buildOpenWorldGeometry(map):null,trackData=openWorldLayout||buildTrackGeometry(map);
   openWorldTerrainPlan=openWorldLayout?createOpenWorldTerrainPlan({halfExtent:5000,tileSize:500,baseSurface:map.offroad,seed:Object.keys(MAPS).indexOf(map.id)+1}):null;
   sceneryRoute=openWorldLayout?[]:map.route.map(([x,z])=>[x*MAP_WORLD_SCALE,z*MAP_WORLD_SCALE]);sceneryLaneWidth=openWorldLayout?0:map.laneWidth;sceneryPlacement=false;
-  scene=new THREE.Scene();scene.background=new THREE.Color(map.surface);scene.fog=new THREE.Fog(map.fog,650,1180);
+  scene=new THREE.Scene();scene.background=new THREE.Color(map.surface);scene.fog=openWorldLayout?new THREE.Fog(map.fog,1050,3900):new THREE.Fog(map.fog,650,1180);
   const nativeSceneAdd=scene.add.bind(scene);scene.add=(...objects)=>{if(sceneryPlacement)for(const object of objects){if(object?.position){object.position.x*=MAP_WORLD_SCALE;object.position.z*=MAP_WORLD_SCALE;}}return nativeSceneAdd(...objects);};
-  camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,1800);
+  camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,openWorldLayout?4200:1800);
   if(!renderer)renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -927,6 +928,22 @@ function buildWorld() {
       treeTransform.scale.set(ridge.width,ridge.height,ridge.width*1.8);treeTransform.updateMatrix();ridgeMesh.setMatrixAt(index,treeTransform.matrix);
     });
     ridgeMesh.instanceMatrix.needsUpdate=true;scene.add(ridgeMesh);
+    // Three distant mountain bands establish a continuous kilometre-scale horizon.
+    // Instanced peaks add silhouette depth without shadows, colliders or per-peak draw calls.
+    const mountainPlan=createDistantMountainRangePlan({seed:Object.keys(MAPS).indexOf(map.id)+307,layers:3,peaksPerLayer:36,innerRadius:1650,layerSpacing:520,minHeight:145,maxHeight:360});
+    const mountainMaterials=[mat(map.id==='watch'?0x273b36:0x4b5d4c,.99,0),mat(map.id==='watch'?0x30443e:0x596957,.99,0),mat(map.id==='watch'?0x3a4d47:0x687766,.99,0)];
+    for(let layer=0;layer<3;layer++){
+      const peaks=mountainPlan.peaks.filter(peak=>peak.layer===layer);
+      const mountainMesh=new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,8),mountainMaterials[layer],peaks.length);
+      mountainMesh.name='open-world-distant-mountain-layer-'+(layer+1);mountainMesh.castShadow=false;mountainMesh.receiveShadow=false;
+      peaks.forEach((peak,index)=>{
+        treeTransform.position.set(peak.x,peak.height*.5-.13,peak.z);
+        treeTransform.rotation.set(0,peak.rotation,0);
+        treeTransform.scale.set(peak.width,peak.height,peak.depth);
+        treeTransform.updateMatrix();mountainMesh.setMatrixAt(index,treeTransform.matrix);
+      });
+      mountainMesh.instanceMatrix.needsUpdate=true;scene.add(mountainMesh);
+    }
     // Full-scale destination buildings replace the former tiny plaza-style scenery.
     // Each building is planned clear of every drivable road and rendered through
     // the shared static-box batcher to keep draw calls bounded on mobile GPUs.
