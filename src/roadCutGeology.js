@@ -17,7 +17,7 @@ export function createRoadCutGeologyPlan(roads,{maxRoads=6,minLength=62,innerOff
     const height=maxHeight*(.56+.44*wave)*taper;
     for(const edge of [-1,1]){
      const fraction=clamp(centre+edge*bandWidth/(2*(outerOffset-innerOffset)),0,1);
-     const offset=innerOffset+(outerOffset-innerOffset)*fraction;
+     const offset=half+innerOffset+(outerOffset-innerOffset)*fraction;
      const slopeLevel=1-.28*fraction;
      const seam=.055*Math.sin(t*road.length*.19+layer*1.7+seed);
      const lateral=side*offset,x=road.x+Math.sin(road.yaw)*along+Math.cos(road.yaw)*lateral,z=road.z+Math.cos(road.yaw)*along-Math.sin(road.yaw)*lateral;
