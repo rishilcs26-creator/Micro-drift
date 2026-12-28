@@ -29,13 +29,13 @@ posthog.init('phc_n9u5WrtZSQCoEpJVPrdFjJBXaSZkuCoxsWCVPwiMoyd2',{api_host:'https
   </nav>
   <button type="button" id="startRaceBtn" class="primary menu-launch menu-global-launch">START RACE <span>↗</span></button>
   <section class="menu-view active" data-menu-view="maps" aria-label="Choose race map">
-    <div class="view-heading"><div><b>SELECT A WORLD</b><small>Choose a world to explore or race.</small></div><span id="selectedMapName">Desk Circuit</span></div>
+    <div class="view-heading"><div><b>SELECT A WORLD</b><small>Choose a world to explore or race.</small></div><span id="selectedMapName">Alpine Valley</span></div>
     <div class="mode-picker" role="group" aria-label="Choose driving mode">
       <button type="button" class="mode-card selected" data-game-mode="openWorld" aria-pressed="true"><span class="mode-card-kicker">01 · PRIMARY</span><b>OPEN WORLD</b><small>Roam connected streets · no barriers · no laps</small></button>
       <button type="button" class="mode-card" data-game-mode="race" aria-pressed="false"><span class="mode-card-kicker">02 · CHALLENGE</span><b>RACING</b><small>Three laps · checkpoints · timed finish</small></button>
     </div>
 
-    <div class="map-picker" aria-label="Select race map"><button class="map-card selected" data-map="desk" aria-pressed="true"><b>01</b><strong>ALPINE VALLEY</strong><small>GRAND PRIX</small></button><button class="map-card" data-map="pencil" aria-pressed="false"><b>02</b><strong>COASTAL EXPRESSWAY</strong><small>HIGH SPEED</small></button><button class="map-card" data-map="domino" aria-pressed="false"><b>03</b><strong>CANYON SWITCHBACKS</strong><small>TECHNICAL</small></button><button class="map-card" data-map="watch" aria-pressed="false"><b>04</b><strong>MIDNIGHT FOREST</strong><small>CLOCKWORK NIGHT</small></button><button class="map-card" data-map="painter" aria-pressed="false"><b>05</b><strong>LAKESIDE HIGHLANDS</strong><small>WET PAINT</small></button><button class="map-card" data-map="vinyl" aria-pressed="false"><b>06</b><strong>SUNSET COAST</strong><small>SUNSET HI-FI</small></button><button class="map-card" data-map="carpenter" aria-pressed="false"><b>07</b><strong>REDWOOD PASS</strong><small>SAWDUST RALLY</small></button><button class="map-card" data-map="scholar" aria-pressed="false"><b>08</b><strong>OLD TOWN DISTRICT</strong><small>WALNUT DESK</small></button><button class="map-card" data-map="mechanic" aria-pressed="false"><b>09</b><strong>INDUSTRIAL PORT</strong><small>GARAGE GRIP</small></button><button class="map-card" data-map="breakfast" aria-pressed="false"><b>10</b><strong>GOLDEN PLAINS</strong><small>BREAKFAST TABLE</small></button><button class="map-card" data-map="attic" aria-pressed="false"><b>11</b><strong>MOUNTAIN FRONTIER</strong><small>PLAYROOM STUNTS</small></button></div>
+    <div class="map-picker" aria-label="Select race map"><button class="map-card selected" data-map="desk" aria-pressed="true"><b>01</b><strong>ALPINE VALLEY</strong><small>GRAND PRIX</small></button><button class="map-card" data-map="pencil" aria-pressed="false"><b>02</b><strong>COASTAL EXPRESSWAY</strong><small>HIGH SPEED</small></button><button class="map-card" data-map="domino" aria-pressed="false"><b>03</b><strong>CANYON SWITCHBACKS</strong><small>TECHNICAL</small></button><button class="map-card" data-map="watch" aria-pressed="false"><b>04</b><strong>MIDNIGHT FOREST</strong><small>CLOCKWORK NIGHT</small></button><button class="map-card" data-map="painter" aria-pressed="false"><b>05</b><strong>LAKESIDE HIGHLANDS</strong><small>WET PAINT</small></button><button class="map-card" data-map="vinyl" aria-pressed="false"><b>06</b><strong>SUNSET COAST</strong><small>SUNSET HI-FI</small></button><button class="map-card" data-map="carpenter" aria-pressed="false"><b>07</b><strong>REDWOOD PASS</strong><small>SAWDUST RALLY</small></button><button class="map-card" data-map="scholar" aria-pressed="false"><b>08</b><strong>OLD TOWN DISTRICT</strong><small>HERITAGE STREETS</small></button><button class="map-card" data-map="mechanic" aria-pressed="false"><b>09</b><strong>INDUSTRIAL PORT</strong><small>GARAGE GRIP</small></button><button class="map-card" data-map="breakfast" aria-pressed="false"><b>10</b><strong>GOLDEN PLAINS</strong><small>BREAKFAST TABLE</small></button><button class="map-card" data-map="attic" aria-pressed="false"><b>11</b><strong>MOUNTAIN FRONTIER</strong><small>PLAYROOM STUNTS</small></button></div>
     <p class="selected-map"><strong id="selectedMapDescription">A broad alpine valley with winding roads, open terrain and distant mountain horizons.</strong></p><div id="selectedMapStats" class="selected-map-stats" aria-live="polite" aria-label="Route distance information"><div><b>—</b><small>ONE LAP</small></div><div><b>—</b><small>3-LAP DISTANCE</small></div><div><b>—</b><small>ROUTE SECTIONS</small></div></div>
     
   </section>
@@ -147,7 +147,7 @@ posthog.init('phc_n9u5WrtZSQCoEpJVPrdFjJBXaSZkuCoxsWCVPwiMoyd2',{api_host:'https
 </div>
 
 <div class="race-header" aria-label="Live race information">
-  <div class="race-header-stage"><small>MACRO DRIFT</small><b id="raceStageName">DESK CIRCUIT</b></div>
+  <div class="race-header-stage"><small>MACRO DRIFT</small><b id="raceStageName">ALPINE VALLEY</b></div>
   <div class="race-header-stat"><small id="raceLapLabel">LAP</small><b id="raceLap">1 / 3</b></div>
   <div class="race-header-stat race-header-time"><small>TIME</small><b id="raceTimer">00:00.00</b></div>
   <div class="race-header-stat"><small id="raceCheckpointLabel">CHECKPOINT</small><b id="raceCheckpoint">0 / 3</b></div>
@@ -166,13 +166,13 @@ posthog.init('phc_n9u5WrtZSQCoEpJVPrdFjJBXaSZkuCoxsWCVPwiMoyd2',{api_host:'https
  <div id="raceCountdown" class="race-countdown hidden" role="status" aria-live="assertive">3</div>
 <section id="pausePanel" class="pause-panel hidden" aria-label="Race paused">
   <p class="eyebrow">MACRO DRIFT // RACE CONTROL</p><h2>PAUSED</h2>
-  <div class="pause-readout"><span><small>TRACK</small><b id="pauseTrackName">DESK CIRCUIT</b></span><span><small>LAP</small><b id="pauseLap">1 / 3</b></span><span><small>TIME</small><b id="pauseRaceTime">00:00.00</b></span></div>
+  <div class="pause-readout"><span><small>TRACK</small><b id="pauseTrackName">ALPINE VALLEY</b></span><span><small>LAP</small><b id="pauseLap">1 / 3</b></span><span><small>TIME</small><b id="pauseRaceTime">00:00.00</b></span></div>
   <button id="resumeBtn" class="primary">RESUME RACE <span>↗</span></button>
   <button id="pauseSettingsBtn" class="secondary">SETTINGS</button>
   <button id="restartBtn" class="secondary">RESTART RACE ↻</button>
   <button id="pauseGarageBtn" class="pause-exit">RETURN TO GARAGE ↗</button>
 </section>
-<section id="finishPanel" class="pause-panel hidden"><p class="eyebrow">DESK CIRCUIT · STAGE 01</p><h2 id="finishTitle">STAGE COMPLETE</h2><p id="finishTime">TIME  00:00.00</p><button id="stageAgainBtn" class="primary">RACE AGAIN <span>↗</span></button></section>
+<section id="finishPanel" class="pause-panel hidden"><p class="eyebrow">ALPINE VALLEY · STAGE 01</p><h2 id="finishTitle">STAGE COMPLETE</h2><p id="finishTime">TIME  00:00.00</p><button id="stageAgainBtn" class="primary">RACE AGAIN <span>↗</span></button></section>
 <div id="error" class="error hidden"></div>
 </main>
 <script type="module" src="./src/main.js?v=brake-thermal-1"></script>
