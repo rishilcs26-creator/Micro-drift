@@ -18,8 +18,8 @@ test('keeps the road corridor clear and banks outside each road edge',()=>{
  const plan=createOpenWorldRoadCuttingPlan([roads[0]],{segmentsPerRoad:4,innerOffset:7});
  for(let i=0;i<plan.positions.length;i+=3){
   const x=plan.positions[i],z=plan.positions[i+2];
-  assert.ok(Math.abs(z)>=roads[0].width/2+7-1e-6);
-  assert.ok(Math.abs(x)<=roads[0].length/2+1e-6);
+  assert.ok(Math.abs(x)>=roads[0].width/2+7-1e-6);
+  assert.ok(Math.abs(z)<=roads[0].length/2+1e-6);
  }
 });
 
