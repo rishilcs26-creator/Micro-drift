@@ -137,7 +137,7 @@ function makeSurfaceMap(kind){
   const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
   if(kind==='cloth'){
     // Fine woven gingham: alternating muted blue-grey and warm ivory checks,
-    // with thread-level warp/weft detail so the tabletop reads as real fabric.
+    // with thread-level warp/weft detail so fabric reads naturally at road scale.
     const cell=32;
     for(let y=0;y<256;y+=cell)for(let x=0;x<256;x+=cell){
       ctx.fillStyle=((x/cell+y/cell)%2===0?'#718c98':'#e8e2d5');
@@ -389,7 +389,7 @@ function makeCar(vehicleId=selectedVehicleId) {
   const exhausts=new THREE.Group();exhausts.name='exhausts';chassisRoot.add(exhausts);
   const brass=texturedMaterial(0xb58b4d,'brushed',.28,.82,{bumpScale:.006}),carbon=texturedMaterial(0x777777,'carbon',.31,.62,{bumpScale:.012}),rubber=texturedMaterial(spec.tire,'rubber',activeBuild.tires==='slick'?.68:activeBuild.tires==='semiSlick'?.78:.9,.02,{bumpScale:.045});
   // Vehicle-specific automotive finishes: metallic flake response and clearcoat
-  // vary by chassis, while the shared paint texture keeps the miniature scale.
+  // vary by chassis, while the shared paint texture keeps the vehicle scale.
   const paint=new THREE.MeshPhysicalMaterial({color:spec.body,map:getSurfaceMaps().paint,
     roughness:spec.roughness,metalness:spec.metalness,roughnessMap:getSurfaceMaps().paint,
     bumpMap:getSurfaceMaps().paint,bumpScale:.0035,clearcoat:spec.clearcoat,
@@ -520,7 +520,7 @@ function makeCar(vehicleId=selectedVehicleId) {
     }
     const quarter=new THREE.Mesh(new THREE.BoxGeometry(.014,.17,.24),glass);quarter.position.set(side*.445,.85,-.48);bodywork.add(quarter);
   }
-  // A restrained miniature cabin: bucket seats, headrests, dashboard and steering wheel.
+  // A restrained vehicle cabin: bucket seats, headrests, dashboard and steering wheel.
   const seatMat=mat(0x17191b,.88,.02),seatAccent=mat(spec.accent,.58,.12);
   for(const x of [-.22,.22]){
     addBox(bodywork,.19,.26,.22,seatMat,x,.76,-.23,0,0,x<0?-.05:.05);
@@ -759,7 +759,7 @@ function buildWorld() {
   skidMarkMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   skidMarkMesh.frustumCulled=false;skidMarkMesh.renderOrder=2;scene.add(skidMarkMesh);
   createDriftSmoke();createDriftSparks();
-  // Free-roam uses continuous natural ground; tabletop materials are reserved for the legacy circuit mode.
+  // Free-roam uses continuous natural ground; legacy circuit mode retains its original themed surface materials.
   if(openWorldLayout){
     const naturalGround=texturedMaterial(0x526544,'grass',.98,0,{bumpScale:.045});
     naturalGround.map.repeat.set(180,180);naturalGround.bumpMap.repeat.set(180,180);
@@ -885,7 +885,7 @@ function buildWorld() {
         postBatch.castShadow=false;reflectorBatch.castShadow=false;scene.add(postBatch,reflectorBatch);
       }
       // Layered exposed rock seams make steep earthworks read as cut geology,
-      // not uniformly grass-covered miniature ramps.
+      // not uniformly grass-covered road ramps.
       const geology=createRoadCutGeologyPlan(trackData.roads,{maxRoads:6,minLength:62,innerOffset:18,outerOffset:27,segmentsPerRoad:18,seed:Object.keys(MAPS).indexOf(map.id)+211,maxHeight:5.2,layers:3});
       if(geology.indices.length){
         const geologyGeometry=new THREE.BufferGeometry();
@@ -1170,7 +1170,7 @@ function buildWorld() {
     }
 
     // A second, wider natural verge grades the road into the surrounding landscape.
-    // It is a continuous low-profile ribbon, not a raised platform or tabletop edge.
+    // It is a continuous low-profile ribbon, not a raised platform or artificial track edge.
     if(openWorldLayout){
       const earthwork=createRoadEarthworkPlan([{points:path.points,width:path.width,closed:path.closed}])[0];
       if(earthwork){
@@ -1216,7 +1216,7 @@ function buildWorld() {
   // sense of built infrastructure. Their piers sit beyond the shoulder and
   // the 5.2 m opening clears every car; these are scenery, never colliders.
   const bridgePlan=buildBridgePlan(trackData.roads,{maxStructures:2,minLength:24,minSpacing:34,shoulder:1.35,clearance:5.2});
-  // Build 2.38: route-relative miniature lighting, set well beyond the shoulder.
+  // Build 2.38: route-relative road-level lighting, set well beyond the shoulder.
   // Lamps are visual scenery only; no collision bodies or driving obstacles are added.
   buildRoadsideLighting({roads:trackData.roads,addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(scene,w,h,d,material,x,y,z,rx,ry,rz),mat});
   // Build 2.39: reflective route-edge delineators improve corner/road readability.
@@ -1249,7 +1249,7 @@ function buildWorld() {
       addBox(scene,.12,.52,.12,bridgeAccent,x,5.02,z,0,yaw,0);
     }
   }
-  // Stage 4: miniature track surfacing. Raised edge rumble strips, broken
+  // Stage 4: legacy circuit surfacing. Raised edge rumble strips, broken
   // centre dashes and inset reflector studs clarify the racing line at speed.
   // These are visual-only static batches; they do not alter collision or grip.
   const stripeMat=mat(map.id==='mechanic'?0xe6c34b:0xe8dfc7,.72,.08);
@@ -1370,7 +1370,7 @@ function buildWorld() {
   // their X/Z placement into world metres; leave prop dimensions car-relative.
   const addSceneryBox=(parent,w,h,d,material,x,y,z,...rotation)=>addBox(parent,w,h,d,material,Number.isFinite(x)?x*MAP_WORLD_SCALE:x,y,Number.isFinite(z)?z*MAP_WORLD_SCALE:z,...rotation);
   // Open-world destinations use full-size civic architecture, not oversized desk objects.
-  // Keep the original themed prop assemblies only in the legacy tabletop circuit mode.
+  // Keep the legacy themed prop assemblies isolated from open-world free drive.
   if(!openWorldLayout){
   // Destination-authentic structural dressing: layered furniture, shelves,
   // support frames and signature props stay car-sized across kilometre routes.
@@ -1380,7 +1380,7 @@ function buildWorld() {
   // Five coherent destination districts add street-scale architecture around the route.
   // Build 2.42 adds street furniture, tactile crossings, paving joints and drainage detail per district.
   buildMapDistricts({id:activeMapId,route:map.route,laneWidth:map.laneWidth,architectureSites:createStructurePlan(map.route,map.laneWidth),addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(scene,w,h,d,material,x,y,z,rx,ry,rz),mat});
-  // Reference-led tabletop assemblies: all pieces pass the same route-clearance filter.
+  // Reference-led circuit landmark assemblies: all pieces pass the same route-clearance filter.
   buildReferenceProps({id:activeMapId,addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addSceneryBox(scene,w,h,d,material,x,y,z,rx,ry,rz),mat});
   if(activeMapId==='desk'){
     addSceneryBox(scene,4,.62,5,book,-11,-.05,-8,0,-.12,0);
@@ -1397,7 +1397,7 @@ function buildWorld() {
     addSceneryBox(scene,3,.42,2.5,book,12,.08,-7.5,-.12,.1,0);
     addSceneryBox(scene,2.8,.08,.16,brass,12,.34,-7.5);
   }
-  // Large signature landmarks scale each course into a full tabletop world.
+  // Large signature landmarks scale each course into a full-scale circuit environment.
   if(activeMapId==='watch'){
     for(let i=0;i<3;i++){const x=-28+i*28,z=-18+(i%2)*36;addSceneryBox(scene,13,.55,13,brass,x,-.02,z);for(let j=0;j<12;j++)addSceneryBox(scene,1.3,.38,.55,edge,x+Math.cos(j*Math.PI/6)*5.5,.38,z+Math.sin(j*Math.PI/6)*5.5,0,j*Math.PI/6,0);}
     addSceneryBox(scene,2,.8,32,rail,0,.4,0,0,.35,0);
@@ -1430,7 +1430,7 @@ function buildWorld() {
     addSceneryBox(scene,1.2,.35,18,mat(0x555b5e,.45,.88),36,.8,24,0,0,-.18);
     for(let i=0;i<8;i++){const bolt=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.34,6),mat(0x747b7d,.35,.9));bolt.position.set(-38+i*10,.2,-32+(i%2)*3);bolt.rotation.x=Math.PI/2;scene.add(bolt);}
     const pipe=new THREE.Mesh(new THREE.CylinderGeometry(1.3,1.3,16,20,1,true),mat(0x956447,.4,.82));pipe.rotation.z=Math.PI/2;pipe.position.set(0,2.3,-40);scene.add(pipe);
-    // Stage 3: miniature performance workshop set dressing.
+    // Stage 3: performance workshop set dressing.
     // Instanced props add a readable garage environment without multiplying draw calls.
     const cabinetMat=texturedMaterial(0x34393c,'brushed',.48,.72,{bumpScale:.004});
     const panelMat=mat(0x202528,.72,.18),lightMat=new THREE.MeshBasicMaterial({color:0xffedcf});
@@ -1491,7 +1491,7 @@ function buildWorld() {
   // road corridors; no hidden collision bodies are added.
   // Reference-led destination structures. These are scenery-only assemblies:
   // all positions follow the kilometre-scale map layout while their dimensions
-  // stay in metres, preserving the miniature car's physical scale.
+  // stay in metres, preserving the full-size vehicle scale.
   const addSceneryMesh=(geometry,material,x,y,z,footprint=3)=>{
     if(sceneryOverlapsDriveLine(x*MAP_WORLD_SCALE,z*MAP_WORLD_SCALE,footprint,footprint))return null;
     const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);return mesh;
