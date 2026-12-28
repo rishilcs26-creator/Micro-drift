@@ -6,14 +6,15 @@ test('drive stick clamps diagonal displacement to the configured radial travel',
  const input=readDriveStick(42,42,{maxTravel:42});
  assert.ok(Math.hypot(input.x,input.y)<=42.000001);
  assert.ok(input.steer>0);
- assert.equal(input.reverse,false);
+ assert.ok(input.reverse);
 });
 
 test('drive stick ignores non-finite pointer samples instead of emitting NaN',()=>{
  for(const input of [readDriveStick(NaN,Infinity),readDriveStick(-Infinity,NaN)]){
-  for(const value of Object.values(input))assert.ok(Number.isFinite(value),JSON.stringify(input));
+  for(const key of ['x','y','throttle','brake','steer'])assert.ok(Number.isFinite(input[key]),JSON.stringify(input));
   assert.equal(input.throttle,0);
   assert.equal(input.steer,0);
+  assert.equal(input.reverse,false);
  }
 });
 
