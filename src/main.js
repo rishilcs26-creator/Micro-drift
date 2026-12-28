@@ -883,6 +883,7 @@ function buildWorld() {
   const shoulderKind=openWorldLayout?'grass':map.offroad==='cloth'?'cloth':map.offroad==='cardboard'?'cardboard':map.offroad==='metal'?'brushed':(['wood','oak','floorboard'].includes(map.offroad)?'wood':'paper');
   const shoulderMaterial=texturedMaterial(map.paper,shoulderKind,.88,map.offroad==='metal'?.16:0,{bumpScale:.012});
   const earthworkMaterial=texturedMaterial(openWorldLayout?0x526044:map.paper,openWorldLayout?'grass':shoulderKind,.96,0,{bumpScale:.024});
+  const hardShoulderMaterial=openWorldLayout?texturedMaterial(0x777a76,'concrete',.94,0,{bumpScale:.018}):null;
   const roadPaths=openWorldLayout?openWorldLayout.ribbons.map(points=>({points,width:9.2,closed:false})):[{points:map.route,width:map.laneWidth,closed:true}];
   for(let i=0;i<roadPaths.length;i++){
     const path=roadPaths[i];
@@ -938,7 +939,6 @@ function buildWorld() {
         pavedGeometry.setAttribute('position',new THREE.Float32BufferAttribute(paved.positions,3));
         pavedGeometry.setAttribute('uv',new THREE.Float32BufferAttribute(paved.uvs,2));
         pavedGeometry.setIndex(paved.indices);pavedGeometry.computeVertexNormals();pavedGeometry.computeBoundingSphere();
-        const hardShoulderMaterial=texturedMaterial(0x777a76,'concrete',.94,0,{bumpScale:.018});
         const hardShoulder=new THREE.Mesh(pavedGeometry,hardShoulderMaterial);
         hardShoulder.name='full-scale-paved-emergency-shoulder-'+i;hardShoulder.position.y=-.039;hardShoulder.receiveShadow=true;hardShoulder.castShadow=false;scene.add(hardShoulder);
       }
