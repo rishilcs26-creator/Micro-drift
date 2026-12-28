@@ -57,6 +57,7 @@ import { createMountainStreamPoolPlan } from './openWorldMountainStreamPools.js?
 import { createMountainPoolWetRockPlan } from './openWorldMountainWetRocks.js?v=mountain-wet-rocks-1';
 import { createMountainWaterfallSprayPlan } from './openWorldWaterfallSpray.js?v=waterfall-spray-1';
 import { createWaterfallFlowConfig } from './openWorldWaterfallFlow.js?v=waterfall-flow-1';
+import { createMountainPoolRippleConfig } from './openWorldPoolRipples.js?v=mountain-pool-ripples-1';
 import { createTrackMarkingPlan } from './trackMarkings.js?v=track-markings-1';
 import { createCornerKerbPlan } from './cornerKerbs.js?v=corner-kerbs-1';
 import { buildReferenceProps } from './referencePropSystem.js?v=reference-props-3';
@@ -78,6 +79,7 @@ addEventListener('unhandledrejection',event=>{lastRuntimeError=String(event.reas
 window.__macroDriftRuntime={snapshot:()=>{const physics={x:engine.x,z:engine.z},rendered=car?{x:car.position.x,y:car.position.y,z:car.position.z}:null,view=camera?{x:camera.position.x,y:camera.position.y,z:camera.position.z,targetX:camera.getWorldDirection(new THREE.Vector3()).x,targetY:camera.getWorldDirection(new THREE.Vector3()).y,targetZ:camera.getWorldDirection(new THREE.Vector3()).z}:null;return {started:state.started,paused:!!state.paused,sessionReason,sessionChangedAt,frames:runtimeFrameCount,physicsSteps:runtimePhysicsStepCount,lastFrameAt,lastPhysicsStepAt,lastRuntimeError,lastRuntimeErrorStack,stick:{...state.driveStickInput},inputSource:state.driveStickInput?.source||'—',inputActive:!!state.driveStickInput?.active,throttle:state.throttle,brake:state.brake,reverse:state.reverse,steer:state.steer,handbrake:state.handbrake,boostRequested:state.boostRequested,boostActive:state.boostActive,boostCharge:state.charge,speed:state.speed,speedKmh:state.speed*3.6,cameraMode:raceCameraMode,physicsPosition:physics,renderedCarPosition:rendered,physicsRenderError:rendered?Math.hypot(rendered.x-physics.x,rendered.z-physics.z):null,camera:view,lastInputEvent,lastInputAt}}};
 let scene, camera, renderer, car, garageDisplayRig=null, garageTurntable=null, wheels=[], windupKey, clock, latestSim=null, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode=playerPreferences.steeringMode, steeringPointer=null, steeringSensitivity=playerPreferences.steeringSensitivity;
 const waterfallFlowMaterials=[];
+const poolRippleMaterials=[];
 let selectedVehicleId=playerPreferences.vehicle;
 let stuntRamp=null,stuntRamps=[];
 
@@ -723,6 +725,7 @@ function disposeSceneResource(object){
 }
 function buildWorld() {
   waterfallFlowMaterials.length=0;
+  poolRippleMaterials.length=0;
   // Rebuild only the selected environment. The WebGL renderer and its canvas
   // are retained; old scene resources are released before the new map is made.
   if(scene)scene.traverse(disposeSceneResource);
@@ -1027,7 +1030,21 @@ function buildWorld() {
     const poolWaterGeometry=new THREE.BufferGeometry();
     poolWaterGeometry.setAttribute('position',new THREE.Float32BufferAttribute(poolPlan.waterPositions,3));
     poolWaterGeometry.setIndex(poolPlan.waterIndices);poolWaterGeometry.computeVertexNormals();poolWaterGeometry.computeBoundingSphere();
-    const poolWater=new THREE.Mesh(poolWaterGeometry,new THREE.MeshStandardMaterial({color:0x739da2,roughness:.2,metalness:.06,transparent:true,opacity:.88,depthWrite:false,side:THREE.DoubleSide}));
+    const rippleConfig=createMountainPoolRippleConfig({speed:1.05,intensity:.11,scale:.34});
+    const rippleUniforms={time:{value:0},intensity:{value:rippleConfig.intensity},scale:{value:rippleConfig.scale}};
+    const poolWaterMaterial=new THREE.MeshStandardMaterial({color:0x739da2,roughness:.2,metalness:.06,transparent:true,opacity:.88,depthWrite:false,side:THREE.DoubleSide});
+    poolWaterMaterial.onBeforeCompile=shader=>{
+      shader.uniforms.uPoolTime=rippleUniforms.time;
+      shader.uniforms.uPoolIntensity=rippleUniforms.intensity;
+      shader.uniforms.uPoolScale=rippleUniforms.scale;
+      shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vPoolWorldPosition;');
+      shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvPoolWorldPosition=(modelMatrix*vec4(transformed,1.0)).xyz;');
+      shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vPoolWorldPosition;\nuniform float uPoolTime;\nuniform float uPoolIntensity;\nuniform float uPoolScale;');
+      shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat poolRippleA=sin((vPoolWorldPosition.x+vPoolWorldPosition.z*0.63)*uPoolScale-uPoolTime*1.35);\nfloat poolRippleB=sin((vPoolWorldPosition.z-vPoolWorldPosition.x*0.41)*uPoolScale*0.72-uPoolTime*0.82);\nfloat poolGlint=smoothstep(0.55,1.35,poolRippleA+poolRippleB);\ndiffuseColor.rgb*=1.0+poolGlint*uPoolIntensity;');
+    };
+    poolWaterMaterial.customProgramCacheKey=()=> 'mountain-pool-ripples-v1';
+    poolRippleMaterials.push({uniforms:rippleUniforms,speed:rippleConfig.speed});
+    const poolWater=new THREE.Mesh(poolWaterGeometry,poolWaterMaterial);
     poolWater.name='open-world-mountain-stream-natural-pools';poolWater.castShadow=false;poolWater.receiveShadow=false;scene.add(poolWater);
     const poolShoreGeometry=new THREE.BufferGeometry();
     poolShoreGeometry.setAttribute('position',new THREE.Float32BufferAttribute(poolPlan.shorePositions,3));
@@ -2334,6 +2351,7 @@ function frame(){
   runtimeFrameCount++;lastFrameAt=performance.now();
   const dt=Math.min(clock.getDelta(),.05);
   for(const flow of waterfallFlowMaterials)flow.uniforms.time.value=(flow.uniforms.time.value+dt*flow.speed)%10000;
+  for(const ripple of poolRippleMaterials)ripple.uniforms.time.value=(ripple.uniforms.time.value+dt*ripple.speed)%10000;
   if(state.started){
     // Countdown is presentation only: never gate the player physics/input loop.
     // The player can drive immediately, including during the 3-2-1 display.
