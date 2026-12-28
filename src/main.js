@@ -52,6 +52,7 @@ import { createMountainCliffTransitionPlan } from './openWorldMountainCliffTrans
 import { createMountainEcologyPlan } from './openWorldMountainEcology.js?v=mountain-ecology-1';
 import { createMountainMeadowPlan } from './openWorldMountainMeadows.js?v=mountain-meadows-1';
 import { createMountainStreamPlan } from './openWorldMountainStreams.js?v=mountain-streams-1';
+import { createMountainStreamDetailPlan } from './openWorldMountainStreamDetails.js?v=mountain-stream-details-1';
 import { createTrackMarkingPlan } from './trackMarkings.js?v=track-markings-1';
 import { createCornerKerbPlan } from './cornerKerbs.js?v=corner-kerbs-1';
 import { buildReferenceProps } from './referencePropSystem.js?v=reference-props-3';
@@ -1002,6 +1003,26 @@ function buildWorld() {
     const streamMaterial=new THREE.MeshStandardMaterial({color:0x6d9ba5,roughness:.24,metalness:.08,transparent:true,opacity:.84,depthWrite:false});
     const mountainStreams=new THREE.Mesh(streamGeometry,streamMaterial);
     mountainStreams.name='open-world-mountain-valley-streams';mountainStreams.castShadow=false;mountainStreams.receiveShadow=false;scene.add(mountainStreams);
+    // Rounded stones, shallow banks and occasional cascade sheets finish the stream edges.
+    // All stream details are batched into one bank mesh, one stone instance set and one cascade mesh.
+    const streamDetail=createMountainStreamDetailPlan({paths:streamPlan.paths,seed:Object.keys(MAPS).indexOf(map.id)+5513,bankWidth:1.8,rockCount:64,fallThreshold:4.5,maxFalls:12});
+    const streamBankGeometry=new THREE.BufferGeometry();
+    streamBankGeometry.setAttribute('position',new THREE.Float32BufferAttribute(streamDetail.bankPositions,3));
+    streamBankGeometry.setIndex(streamDetail.bankIndices);streamBankGeometry.computeVertexNormals();streamBankGeometry.computeBoundingSphere();
+    const streamBankMesh=new THREE.Mesh(streamBankGeometry,mat(map.id==='watch'?0x625f55:0x827d6c,.99,0));
+    streamBankMesh.name='open-world-mountain-stream-natural-banks';streamBankMesh.castShadow=false;streamBankMesh.receiveShadow=true;scene.add(streamBankMesh);
+    const streamStones=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),mat(0x77766f,.96,0),streamDetail.rockCount);
+    const streamStoneTransform=new THREE.Object3D();
+    streamDetail.stones.forEach((stone,index)=>{streamStoneTransform.position.set(stone.x,stone.y+stone.scale*.28,stone.z);streamStoneTransform.rotation.set(.12,stone.rotation,.08);streamStoneTransform.scale.set(stone.scale*1.15,stone.scale*.62,stone.scale*.88);streamStoneTransform.updateMatrix();streamStones.setMatrixAt(index,streamStoneTransform.matrix);});
+    streamStones.instanceMatrix.needsUpdate=true;streamStones.name='open-world-mountain-stream-rounded-stones';streamStones.castShadow=false;streamStones.receiveShadow=false;scene.add(streamStones);
+    if(streamDetail.fallCount){
+      const cascadeGeometry=new THREE.BufferGeometry();
+      cascadeGeometry.setAttribute('position',new THREE.Float32BufferAttribute(streamDetail.fallPositions,3));
+      cascadeGeometry.setIndex(streamDetail.fallIndices);cascadeGeometry.computeVertexNormals();cascadeGeometry.computeBoundingSphere();
+      const cascadeMesh=new THREE.Mesh(cascadeGeometry,new THREE.MeshStandardMaterial({color:0xa8c9ce,roughness:.2,metalness:.04,transparent:true,opacity:.78,side:THREE.DoubleSide,depthWrite:false}));
+      cascadeMesh.name='open-world-mountain-stream-small-waterfalls';cascadeMesh.castShadow=false;cascadeMesh.receiveShadow=false;scene.add(cascadeMesh);
+    }
+
 
 
     // Full-scale destination buildings replace the former tiny plaza-style scenery.
