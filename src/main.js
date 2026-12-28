@@ -43,6 +43,7 @@ import { createOpenWorldRoadMarkingPlan } from './openWorldRoadMarkings.js?v=ful
 import { createRoadShoulderRumblePlan } from './openWorldRoadShoulders.js?v=full-scale-road-shoulders-1';
 import { createEmergencyShoulderPlan } from './openWorldEmergencyShoulders.js?v=full-scale-emergency-shoulders-1';
 import { createRoadDirectionGantryPlan } from './openWorldDirectionGantries.js?v=full-scale-direction-gantries-1';
+import { createRoadRetainingWallPlan } from './openWorldRetainingWalls.js?v=full-scale-retaining-walls-1';
 import { createTrackMarkingPlan } from './trackMarkings.js?v=track-markings-1';
 import { createCornerKerbPlan } from './cornerKerbs.js?v=corner-kerbs-1';
 import { buildReferenceProps } from './referencePropSystem.js?v=reference-props-3';
@@ -779,6 +780,25 @@ function buildWorld() {
       posts.instanceMatrix.needsUpdate=true;beams.instanceMatrix.needsUpdate=true;boards.instanceMatrix.needsUpdate=true;frames.instanceMatrix.needsUpdate=true;arrowStems.instanceMatrix.needsUpdate=true;arrowHeads.instanceMatrix.needsUpdate=true;
       posts.name='full-scale-direction-gantry-supports';beams.name='full-scale-direction-gantry-crossbeams';boards.name='full-scale-overhead-direction-panels';frames.name='full-scale-direction-panel-trim';arrowStems.name='full-scale-gantry-direction-arrow-stems';arrowHeads.name='full-scale-gantry-direction-arrow-heads';
       for(const mesh of [posts,beams,boards,frames,arrowStems,arrowHeads]){mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);}
+    }
+    // Long concrete retaining/acoustic walls give selected road corridors a stronger full-scale architectural frame.
+    // Panels and their support piers are instanced; all geometry stays beyond the emergency shoulder.
+    const retaining=createRoadRetainingWallPlan(trackData.roads,{maxRoads:2,minLength:110,offset:7.2,segmentLength:14,maxSegments:48,minHeight:3.2,maxHeight:5.4,seed:Object.keys(MAPS).indexOf(map.id)+809});
+    if(retaining.segmentCount){
+      const panelMaterial=mat(map.id==='watch'?0x626d6a:0x777875,.88,.08),pierMaterial=mat(0x4b5152,.62,.28);
+      const panels=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),panelMaterial,retaining.segmentCount);
+      const piers=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),pierMaterial,retaining.segmentCount*2);
+      const pose=new THREE.Object3D();let pierIndex=0;
+      retaining.walls.forEach((wall,index)=>{
+        pose.position.set(wall.x,wall.height*.5,wall.z);pose.rotation.set(0,wall.yaw,0);pose.scale.set(wall.width,wall.height,.34);pose.updateMatrix();panels.setMatrixAt(index,pose.matrix);
+        for(const end of [-1,1]){
+          const x=wall.x+Math.sin(wall.yaw)*end*wall.width*.5,z=wall.z+Math.cos(wall.yaw)*end*wall.width*.5;
+          pose.position.set(x,wall.height*.5,z);pose.scale.set(.48,wall.height+.22,.62);pose.updateMatrix();piers.setMatrixAt(pierIndex++,pose.matrix);
+        }
+      });
+      panels.instanceMatrix.needsUpdate=true;piers.instanceMatrix.needsUpdate=true;
+      panels.name='full-scale-roadside-retaining-wall-panels';piers.name='full-scale-retaining-wall-structural-piers';
+      panels.castShadow=true;panels.receiveShadow=true;piers.castShadow=true;piers.receiveShadow=true;scene.add(panels,piers);
     }
     // Tactile shoulder rumble strips add a subtle full-scale road safety detail.
     const rumbleBars=createRoadShoulderRumblePlan(trackData.roads,{maxRoads:6,minLength:65,spacing:4.5,barLength:.72,barWidth:.42,edgeOffset:.52,maxBars:360});
