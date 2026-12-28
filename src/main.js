@@ -967,18 +967,19 @@ function buildWorld() {
     const ecologyTransform=new THREE.Object3D();
     const coniferTrunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.22,.38,4.8,5),mat(0x51402f,.98,0),ecologyPlan.coniferCount);
     const coniferCanopies=new THREE.InstancedMesh(new THREE.ConeGeometry(2.9,9.2,6),mat(0x294633,.97,0),ecologyPlan.coniferCount);
+    const broadleafTrunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.28,.46,4.2,5),mat(0x594331,.98,0),ecologyPlan.broadleafCount);
     const broadleafCanopies=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),mat(0x4d6845,.98,0),ecologyPlan.broadleafCount);
     const alpineScrub=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),mat(0x69734a,.98,0),ecologyPlan.scrubCount);
-    for(const mesh of [coniferTrunks,coniferCanopies,broadleafCanopies,alpineScrub]){mesh.castShadow=false;mesh.receiveShadow=false;}
-    coniferTrunks.name='open-world-ecology-conifer-trunks';coniferCanopies.name='open-world-ecology-conifer-crowns';broadleafCanopies.name='open-world-ecology-broadleaf-groves';alpineScrub.name='open-world-ecology-alpine-scrub';
+    for(const mesh of [coniferTrunks,coniferCanopies,broadleafTrunks,broadleafCanopies,alpineScrub]){mesh.castShadow=false;mesh.receiveShadow=false;}
+    coniferTrunks.name='open-world-ecology-conifer-trunks';coniferCanopies.name='open-world-ecology-conifer-crowns';broadleafTrunks.name='open-world-ecology-broadleaf-trunks';broadleafCanopies.name='open-world-ecology-broadleaf-groves';alpineScrub.name='open-world-ecology-alpine-scrub';
     ecologyPlan.conifers.forEach((tree,index)=>{
       ecologyTransform.position.set(tree.x,tree.y+2.4*tree.scale,tree.z);ecologyTransform.rotation.set(0,tree.rotation,0);ecologyTransform.scale.setScalar(tree.scale);ecologyTransform.updateMatrix();coniferTrunks.setMatrixAt(index,ecologyTransform.matrix);
       ecologyTransform.position.set(tree.x,tree.y+7.2*tree.scale,tree.z);ecologyTransform.updateMatrix();coniferCanopies.setMatrixAt(index,ecologyTransform.matrix);
     });
-    ecologyPlan.broadleaf.forEach((tree,index)=>{ecologyTransform.position.set(tree.x,tree.y+4.2*tree.scale,tree.z);ecologyTransform.rotation.set(0,tree.rotation,0);ecologyTransform.scale.set(4.2*tree.scale,4.7*tree.scale,4.0*tree.scale);ecologyTransform.updateMatrix();broadleafCanopies.setMatrixAt(index,ecologyTransform.matrix);});
+    ecologyPlan.broadleaf.forEach((tree,index)=>{ecologyTransform.position.set(tree.x,tree.y+2.1*tree.scale,tree.z);ecologyTransform.rotation.set(0,tree.rotation,0);ecologyTransform.scale.setScalar(tree.scale);ecologyTransform.updateMatrix();broadleafTrunks.setMatrixAt(index,ecologyTransform.matrix);ecologyTransform.position.set(tree.x,tree.y+5.4*tree.scale,tree.z);ecologyTransform.scale.set(4.2*tree.scale,4.7*tree.scale,4.0*tree.scale);ecologyTransform.updateMatrix();broadleafCanopies.setMatrixAt(index,ecologyTransform.matrix);});
     ecologyPlan.scrub.forEach((plant,index)=>{ecologyTransform.position.set(plant.x,plant.y+.75*plant.scale,plant.z);ecologyTransform.rotation.set(0,plant.rotation,0);ecologyTransform.scale.set(2.1*plant.scale,1.2*plant.scale,1.8*plant.scale);ecologyTransform.updateMatrix();alpineScrub.setMatrixAt(index,ecologyTransform.matrix);});
-    for(const mesh of [coniferTrunks,coniferCanopies,broadleafCanopies,alpineScrub])mesh.instanceMatrix.needsUpdate=true;
-    scene.add(coniferTrunks,coniferCanopies,broadleafCanopies,alpineScrub);
+    for(const mesh of [coniferTrunks,coniferCanopies,broadleafTrunks,broadleafCanopies,alpineScrub])mesh.instanceMatrix.needsUpdate=true;
+    scene.add(coniferTrunks,coniferCanopies,broadleafTrunks,broadleafCanopies,alpineScrub);
     // Full-scale destination buildings replace the former tiny plaza-style scenery.
     // Each building is planned clear of every drivable road and rendered through
     // the shared static-box batcher to keep draw calls bounded on mobile GPUs.
