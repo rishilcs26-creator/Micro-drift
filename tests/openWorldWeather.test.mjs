@@ -1,0 +1,26 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createOpenWorldWeatherProfile,sampleOpenWorldWeather} from '../src/openWorldWeather.js';
+
+test('all eleven open-world destinations receive a deliberate weather profile',()=>{
+ const ids=['desk','pencil','domino','watch','painter','vinyl','carpenter','scholar','mechanic','breakfast','attic'];
+ for(const id of ids){const profile=createOpenWorldWeatherProfile(id);assert.equal(profile.mapId,id);assert.ok(['clear','mist','rain'].includes(profile.type));}
+ assert.equal(createOpenWorldWeatherProfile('pencil').type,'rain');
+ assert.equal(createOpenWorldWeatherProfile('watch').type,'mist');
+});
+test('weather sampling stays bounded, deterministic and gently varies over time',()=>{
+ const profile=createOpenWorldWeatherProfile('pencil'),a=sampleOpenWorldWeather(profile,35),b=sampleOpenWorldWeather(profile,35),later=sampleOpenWorldWeather(profile,150);
+ assert.deepEqual(a,b);
+ for(const sample of [a,later])for(const key of ['rainIntensity','mistIntensity','wetness'])assert.ok(sample[key]>=0&&sample[key]<=1);
+ assert.notEqual(a.rainIntensity,later.rainIntensity);
+});
+test('clear destinations remain dry and mist destinations do not spawn rain',()=>{
+ const clear=sampleOpenWorldWeather(createOpenWorldWeatherProfile('vinyl'),60);
+ const mist=sampleOpenWorldWeather(createOpenWorldWeatherProfile('watch'),60);
+ assert.equal(clear.rainIntensity,0);assert.equal(clear.wetness,0.02);
+ assert.equal(mist.rainIntensity,0);assert.ok(mist.mistIntensity>0);
+});
+test('invalid elapsed time and unknown destinations safely fall back to clear weather',()=>{
+ const profile=createOpenWorldWeatherProfile('not-a-destination'),sample=sampleOpenWorldWeather(profile,NaN);
+ assert.equal(profile.type,'clear');assert.equal(sample.rainIntensity,0);assert.equal(sample.mistIntensity,0);
+});
