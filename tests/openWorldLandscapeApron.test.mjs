@@ -1,0 +1,29 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createLandscapeApronPlan } from '../src/openWorldLandscapeApron.js';
+
+const roads=[{x:0,z:0,yaw:0,length:420,width:36},{x:260,z:180,yaw:Math.PI/2,length:300,width:34}];
+test('apron creates bounded kilometre-scale indexed terrain',()=>{
+ const plan=createLandscapeApronPlan({roads,extent:900,segments:48});
+ assert.equal(plan.vertexCount,49*49);assert.equal(plan.triangleCount,48*48*2);
+ assert.equal(plan.positions.length,plan.vertexCount*3);assert.equal(plan.indices.length,plan.triangleCount*3);
+ assert.ok(Math.max(...plan.positions.filter((_,i)=>i%3===1))<=72);
+});
+test('terrain remains flat across road corridors',()=>{
+ const plan=createLandscapeApronPlan({roads,extent:900,segments:90,roadClearance:34});
+ const stride=91,at=(ix,iz)=>plan.positions[(iz*stride+ix)*3+1];
+ assert.equal(at(45,45),-.13);
+ assert.equal(at(45,54),-.13);
+});
+test('plan is deterministic for a fixed seed and changes with another seed',()=>{
+ const a=createLandscapeApronPlan({roads,extent:900,segments:32,seed:8});
+ const b=createLandscapeApronPlan({roads,extent:900,segments:32,seed:8});
+ const c=createLandscapeApronPlan({roads,extent:900,segments:32,seed:9});
+ assert.deepEqual(a.positions,b.positions);assert.notDeepEqual(a.positions,c.positions);
+});
+test('rejects malformed bounds and ignores malformed roads',()=>{
+ assert.throws(()=>createLandscapeApronPlan({extent:400}),RangeError);
+ assert.throws(()=>createLandscapeApronPlan({segments:12}),RangeError);
+ const plan=createLandscapeApronPlan({roads:[null,{x:NaN,z:0,yaw:0,length:20,width:8}],extent:900,segments:24});
+ assert.equal(plan.vertexCount,625);
+});
