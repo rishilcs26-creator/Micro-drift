@@ -1,0 +1,24 @@
+// Ecological zoning creates clustered forest pockets, alpine scrub and natural clearings.
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const hash=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return(x-Math.floor(x))*2-1;};
+const unit=n=>hash(n)*.5+.5;
+export function createMountainEcologyPlan({terrain=[],innerRadius=1350,outerRadius=3650,angularSegments=192,radialSegments=20,seed=1,coniferCount=120,broadleafCount=70,scrubCount=190,minSlope=0,maxSlope=34}={}){
+ if(!Array.isArray(terrain)||!terrain.length||!Number.isFinite(innerRadius)||!Number.isFinite(outerRadius)||outerRadius<=innerRadius||!Number.isInteger(angularSegments)||angularSegments<8||!Number.isInteger(radialSegments)||radialSegments<2||!Number.isFinite(seed)||![coniferCount,broadleafCount,scrubCount].every(Number.isInteger)||coniferCount<0||broadleafCount<0||scrubCount<0||coniferCount>180||broadleafCount>120||scrubCount>260||![minSlope,maxSlope].every(Number.isFinite)||minSlope<0||maxSlope<=minSlope||maxSlope>90)throw new RangeError('Mountain ecology settings are invalid');
+ const stride=angularSegments+1,expected=(radialSegments+1)*stride*3;
+ if(terrain.length!==expected||!terrain.every(Number.isFinite))throw new RangeError('Mountain ecology terrain grid is invalid');
+ const heightAt=(r,a)=>{const rr=clamp((r-innerRadius)/(outerRadius-innerRadius)*radialSegments,0,radialSegments),aa=((a%(Math.PI*2))+Math.PI*2)%(Math.PI*2)/(Math.PI*2)*angularSegments,ri=Math.min(radialSegments-1,Math.floor(rr)),ai=Math.min(angularSegments-1,Math.floor(aa)),u=rr-ri,v=aa-ai,h=(i,j)=>terrain[(i*stride+j)*3+1];return h(ri,ai)*(1-u)*(1-v)*(1-v)+h(ri+1,ai)*u*(1-v)+h(ri,ai+1)*(1-u)*v+h(ri+1,ai+1)*u*v;};
+ const groves=Array.from({length:11},(_,i)=>{const a=unit(seed*71+i*19)*Math.PI*2,r=innerRadius+300+unit(seed*97+i*23)*(outerRadius-innerRadius-600);return{x:Math.cos(a)*r,z:Math.sin(a)*r,radius:250+unit(seed*131+i*29)*260};});
+ const slopeAt=(r,a)=>{const step=14,dr=(heightAt(Math.min(outerRadius,r+step),a)-heightAt(Math.max(innerRadius,r-step),a))/(2*step),da=(heightAt(r,a+.008)-heightAt(r,a-.008))/(2*Math.max(1,r*.008));return Math.atan(Math.hypot(dr,da))*180/Math.PI;};
+ const sample=(count,offset,kind)=>{const out=[];for(let i=0;i<count*45&&out.length<count;i++){const r=innerRadius+210+unit(seed*31+i*17+offset)*(outerRadius-innerRadius-420),a=unit(seed*43+i*13+offset)*Math.PI*2,x=Math.cos(a)*r,z=Math.sin(a)*r,y=heightAt(r,a),slope=slopeAt(r,a);if(slope<minSlope||slope>maxSlope)continue;
+  let grove=0,edge=0;for(const g of groves){const d=Math.hypot(x-g.x,z-g.z)/g.radius;grove=Math.max(grove,Math.exp(-d*d*1.7));edge=Math.max(edge,Math.exp(-Math.pow((d-1.05)*2.2,2)));}
+  const clearing=unit(seed*811+i*37+offset)>.88?0.12:1;
+  let probability=kind==='scrub'?.18+.42*edge+.12*(1-grove):.12+.78*grove;
+  if(kind==='conifer'&&(y<48||y>190))continue;
+  if(kind==='broadleaf'&&(y<18||y>112))continue;
+  if(kind==='scrub'&&(y<30||y>245))continue;
+  if(unit(seed*1009+i*7+offset)>probability*clearing)continue;
+  out.push(Object.freeze({x,y,z,scale:kind==='conifer'?.72+unit(seed+i*11)*.65:kind==='broadleaf'?.72+unit(seed+i*13)*.58:.55+unit(seed+i*19)*.72,rotation:unit(seed+i*23)*Math.PI*2,kind}));
+ }return Object.freeze(out);};
+ const conifers=sample(coniferCount,101,'conifer'),broadleaf=sample(broadleafCount,307,'broadleaf'),scrub=sample(scrubCount,509,'scrub');
+ return Object.freeze({conifers,broadleaf,scrub,coniferCount:conifers.length,broadleafCount:broadleaf.length,scrubCount:scrub.length,groveCount:groves.length});
+}
