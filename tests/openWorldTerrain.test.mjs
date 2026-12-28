@@ -15,6 +15,6 @@ test('open-world surface lookup returns the matching material region and handles
 });
 test('every generated off-road surface is supported by the vehicle engine',()=>{
  const plan=createOpenWorldTerrainPlan({baseSurface:'asphalt',seed:12});
- const supported=new Set(['grass','wood','cardboard','cloth','metal','oak','varnished','brushed','honey','plastic','trainwood','floorboard']);
+ const supported=new Set(['grass','dirt','gravel','rock','sand','mud','snow','asphalt','wetAsphalt','concrete']);
  for(const tile of plan.tiles)assert.ok(supported.has(tile.surface),tile.surface);
 });
