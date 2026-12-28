@@ -34,6 +34,7 @@ import { buildRoadDelineators } from './roadDelineators.js?v=track-markings-1';
 import { buildRoadBarriers } from './openWorldRoadInfrastructure.js?v=full-scale-road-infrastructure-1';
 import { createRoadEarthworkPlan } from './openWorldRoadEarthworks.js?v=full-scale-road-earthworks-1';
 import { createOpenWorldTerrainReliefPlan } from './openWorldTerrainRelief.js?v=full-scale-terrain-relief-1';
+import { createOpenWorldRoadCuttingPlan } from './openWorldRoadCuttings.js?v=full-scale-road-cuttings-1';
 import { createTrackMarkingPlan } from './trackMarkings.js?v=track-markings-1';
 import { createCornerKerbPlan } from './cornerKerbs.js?v=corner-kerbs-1';
 import { buildReferenceProps } from './referencePropSystem.js?v=reference-props-3';
@@ -741,6 +742,16 @@ function buildWorld() {
     reliefGeometry.setIndex(relief.indices);reliefGeometry.computeVertexNormals();reliefGeometry.computeBoundingSphere();
     const reliefMesh=new THREE.Mesh(reliefGeometry,naturalGround);
     reliefMesh.name='full-scale-rolling-natural-terrain';reliefMesh.receiveShadow=true;reliefMesh.castShadow=false;scene.add(reliefMesh);
+    // Broad roadside cut banks add full-scale terrain transitions beyond the
+    // clear driving corridor. One shared ground material keeps this visual pass light.
+    const cuttings=createOpenWorldRoadCuttingPlan(trackData.roads,{maxRoads:8,minLength:54,innerOffset:7,crestOffset:18,outerOffset:27,segmentsPerRoad:12,seed:Object.keys(MAPS).indexOf(map.id)+101,maxHeight:5.2});
+    if(cuttings.indices.length){
+      const cuttingGeometry=new THREE.BufferGeometry();
+      cuttingGeometry.setAttribute('position',new THREE.Float32BufferAttribute(cuttings.positions,3));
+      cuttingGeometry.setIndex(cuttings.indices);cuttingGeometry.computeVertexNormals();cuttingGeometry.computeBoundingSphere();
+      const cuttingMesh=new THREE.Mesh(cuttingGeometry,naturalGround);
+      cuttingMesh.name='full-scale-roadside-cut-bank-earthworks';cuttingMesh.receiveShadow=true;cuttingMesh.castShadow=false;scene.add(cuttingMesh);
+    }
   }else{
     addBox(scene,1120,.9,1120,wood,0,-.65,0);
     addBox(scene,1080,.12,1080,wood,0,-.13,0);
