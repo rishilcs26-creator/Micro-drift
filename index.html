@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#080d12">
 <title>MACRO DRIFT — Open World Motorsport</title>
-<link rel="stylesheet" href="./style.css?v=camera-perspectives-3">
+<link rel="stylesheet" href="./style.css?v=speed-blur-1">
 <link rel="stylesheet" href="./hybrid-interface.css?v=hybrid-cockpit-2">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script>
@@ -16,6 +16,7 @@ posthog.init('phc_n9u5WrtZSQCoEpJVPrdFjJBXaSZkuCoxsWCVPwiMoyd2',{api_host:'https
 <body>
 <main id="game">
 <canvas id="world"></canvas>
+<div id="speedBlur" aria-hidden="true"></div>
 <div class="shade"></div>
 <div class="rotate-prompt"><div class="rotate-icon">↻</div><strong>ROTATE YOUR DEVICE</strong><span>MACRO DRIFT PLAYS IN LANDSCAPE</span></div>
 <header class="topbar"><div class="wordmark"><b>M</b> MACRO<span>/</span>DRIFT</div><button type="button" id="raceCameraPill" class="race-camera-pill" aria-label="Switch driving camera">F1 · DYNAMIC CHASE</button><div class="location">OPEN WORLD MOTORSPORT</div></header>
