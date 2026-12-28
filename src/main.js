@@ -965,7 +965,7 @@ function buildWorld() {
         shader.uniforms.uFoliageSway={value:0};
         shader.vertexShader=shader.vertexShader.replace(
           '#include <common>',
-          '#include <common>\\nuniform float uFoliageTime;\\nuniform vec2 uFoliageWind;\\nuniform float uFoliageSway;'
+          '#include <common>\nuniform float uFoliageTime;\nuniform vec2 uFoliageWind;\nuniform float uFoliageSway;'
         ).replace(
           '#include <begin_vertex>',
           `#include <begin_vertex>
