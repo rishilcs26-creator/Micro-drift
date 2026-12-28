@@ -46,7 +46,7 @@ import { createRoadDirectionGantryPlan } from './openWorldDirectionGantries.js?v
 import { createRoadRetainingWallPlan } from './openWorldRetainingWalls.js?v=full-scale-retaining-walls-1';
 import { createLandscapeApronPlan } from './openWorldLandscapeApron.js?v=full-scale-landscape-apron-1';
 import { createDistantMountainRangePlan } from './openWorldDistantMountains.js?v=full-scale-distant-mountains-1';
-import { createContinuousMountainBeltPlan } from './openWorldMountainBelt.js?v=continuous-mountain-belt-1';
+import { createContinuousMountainBeltPlan } from './openWorldMountainBelt.js?v=mountain-geology-1';
 import { createTrackMarkingPlan } from './trackMarkings.js?v=track-markings-1';
 import { createCornerKerbPlan } from './cornerKerbs.js?v=corner-kerbs-1';
 import { buildReferenceProps } from './referencePropSystem.js?v=reference-props-3';
