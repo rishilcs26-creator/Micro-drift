@@ -4,8 +4,14 @@ const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
 const toLinear=v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;};
 function axisWeights(value,halfExtent,tileSize,count,blendWidth){
  const scaled=(value+halfExtent)/tileSize,index=Math.floor(scaled),local=(scaled-index)*tileSize;
- if(index<=0)return [{index:0,weight:1}];
- if(index>=count)return [{index:count-1,weight:1}];
+ if(index<=0){
+  if(count>1&&local>tileSize-blendWidth){const t=smooth((local-(tileSize-blendWidth))/(blendWidth*2));return [{index:0,weight:1-t},{index:1,weight:t}];}
+  return [{index:0,weight:1}];
+ }
+ if(index>=count-1){
+  if(count>1&&local<blendWidth){const t=smooth((local+blendWidth)/(blendWidth*2));return [{index:count-2,weight:1-t},{index:count-1,weight:t}];}
+  return [{index:count-1,weight:1}];
+ }
  if(local<blendWidth){
   const t=smooth((local+blendWidth)/(blendWidth*2));
   return [{index:index-1,weight:1-t},{index,weight:t}];
