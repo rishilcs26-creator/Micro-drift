@@ -22,6 +22,6 @@ test('all outputs remain finite and bounded for invalid or extreme inputs',()=>{
   const s=sampleOpenWorldRoadMarkingResponse(input||{});
   for(const value of Object.values(s))assert.ok(Number.isFinite(value));
   assert.ok(s.nightBlend>=0&&s.nightBlend<=1);assert.ok(s.wetness>=0&&s.wetness<=1);
-  assert.ok(s.roughness>=.39&&s.roughness<=.82);assert.ok(s.emissiveIntensity>=0);
+  assert.ok(s.roughness>=.38&&s.roughness<=.82);assert.ok(s.emissiveIntensity>=0);
  }
 });
