@@ -33,6 +33,7 @@ import { buildRoadsideLighting } from './roadsideLighting.js?v=track-markings-1'
 import { buildRoadDelineators } from './roadDelineators.js?v=track-markings-1';
 import { buildRoadBarriers } from './openWorldRoadInfrastructure.js?v=full-scale-road-infrastructure-1';
 import { createRoadEarthworkPlan } from './openWorldRoadEarthworks.js?v=full-scale-road-earthworks-1';
+import { createOpenWorldTerrainReliefPlan } from './openWorldTerrainRelief.js?v=full-scale-terrain-relief-1';
 import { createTrackMarkingPlan } from './trackMarkings.js?v=track-markings-1';
 import { createCornerKerbPlan } from './cornerKerbs.js?v=corner-kerbs-1';
 import { buildReferenceProps } from './referencePropSystem.js?v=reference-props-3';
@@ -732,6 +733,14 @@ function buildWorld() {
     const naturalGround=texturedMaterial(0x526544,'grass',.98,0,{bumpScale:.045});
     naturalGround.map.repeat.set(180,180);naturalGround.bumpMap.repeat.set(180,180);
     addBox(scene,10000,.18,10000,naturalGround,0,-.22,0);
+    // Rolling natural terrain rises gradually away from roads; the drive corridor
+    // remains level so this visual landscape pass cannot alter vehicle handling.
+    const relief=createOpenWorldTerrainReliefPlan({roads:trackData.roads,extent:520,segments:64,seed:Object.keys(MAPS).indexOf(map.id)+73,roadClearance:22,maxRelief:13});
+    const reliefGeometry=new THREE.BufferGeometry();
+    reliefGeometry.setAttribute('position',new THREE.Float32BufferAttribute(relief.positions,3));
+    reliefGeometry.setIndex(relief.indices);reliefGeometry.computeVertexNormals();reliefGeometry.computeBoundingSphere();
+    const reliefMesh=new THREE.Mesh(reliefGeometry,naturalGround);
+    reliefMesh.name='full-scale-rolling-natural-terrain';reliefMesh.receiveShadow=true;reliefMesh.castShadow=false;scene.add(reliefMesh);
   }else{
     addBox(scene,1120,.9,1120,wood,0,-.65,0);
     addBox(scene,1080,.12,1080,wood,0,-.13,0);
