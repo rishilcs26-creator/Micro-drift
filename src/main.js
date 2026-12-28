@@ -58,6 +58,7 @@ import { createMountainPoolWetRockPlan } from './openWorldMountainWetRocks.js?v=
 import { createMountainWaterfallSprayPlan } from './openWorldWaterfallSpray.js?v=waterfall-spray-1';
 import { createWaterfallFlowConfig } from './openWorldWaterfallFlow.js?v=waterfall-flow-1';
 import { createMountainPoolRippleConfig } from './openWorldPoolRipples.js?v=mountain-pool-ripples-1';
+import { createMountainStreamFlowConfig } from './openWorldStreamFlow.js?v=mountain-stream-flow-1';
 import { createTrackMarkingPlan } from './trackMarkings.js?v=track-markings-1';
 import { createCornerKerbPlan } from './cornerKerbs.js?v=corner-kerbs-1';
 import { buildReferenceProps } from './referencePropSystem.js?v=reference-props-3';
@@ -80,6 +81,7 @@ window.__macroDriftRuntime={snapshot:()=>{const physics={x:engine.x,z:engine.z},
 let scene, camera, renderer, car, garageDisplayRig=null, garageTurntable=null, wheels=[], windupKey, clock, latestSim=null, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode=playerPreferences.steeringMode, steeringPointer=null, steeringSensitivity=playerPreferences.steeringSensitivity;
 const waterfallFlowMaterials=[];
 const poolRippleMaterials=[];
+const mountainStreamFlowMaterials=[];
 let selectedVehicleId=playerPreferences.vehicle;
 let stuntRamp=null,stuntRamps=[];
 
@@ -726,6 +728,7 @@ function disposeSceneResource(object){
 function buildWorld() {
   waterfallFlowMaterials.length=0;
   poolRippleMaterials.length=0;
+  mountainStreamFlowMaterials.length=0;
   // Rebuild only the selected environment. The WebGL renderer and its canvas
   // are retained; old scene resources are released before the new map is made.
   if(scene)scene.traverse(disposeSceneResource);
@@ -1009,7 +1012,20 @@ function buildWorld() {
     const streamGeometry=new THREE.BufferGeometry();
     streamGeometry.setAttribute('position',new THREE.Float32BufferAttribute(streamPlan.positions,3));
     streamGeometry.setIndex(streamPlan.indices);streamGeometry.computeVertexNormals();streamGeometry.computeBoundingSphere();
+    const streamFlow=createMountainStreamFlowConfig({speed:1.2,intensity:.12,scale:.42});
+    const streamFlowUniforms={time:{value:0},intensity:{value:streamFlow.intensity},scale:{value:streamFlow.scale}};
     const streamMaterial=new THREE.MeshStandardMaterial({color:0x6d9ba5,roughness:.24,metalness:.08,transparent:true,opacity:.84,depthWrite:false});
+    streamMaterial.onBeforeCompile=shader=>{
+      shader.uniforms.uStreamTime=streamFlowUniforms.time;
+      shader.uniforms.uStreamIntensity=streamFlowUniforms.intensity;
+      shader.uniforms.uStreamScale=streamFlowUniforms.scale;
+      shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vMountainStreamWorldPosition;');
+      shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvMountainStreamWorldPosition=(modelMatrix*vec4(transformed,1.0)).xyz;');
+      shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vMountainStreamWorldPosition;\nuniform float uStreamTime;\nuniform float uStreamIntensity;\nuniform float uStreamScale;');
+      shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat streamCurrentA=sin((vMountainStreamWorldPosition.x+vMountainStreamWorldPosition.z*.58)*uStreamScale-uStreamTime*1.7);\nfloat streamCurrentB=sin((vMountainStreamWorldPosition.z-vMountainStreamWorldPosition.x*.32)*uStreamScale*.63-uStreamTime*1.1);\nfloat streamGlint=smoothstep(.72,1.55,streamCurrentA+streamCurrentB);\ndiffuseColor.rgb*=1.0+streamGlint*uStreamIntensity;');
+    };
+    streamMaterial.customProgramCacheKey=()=> 'mountain-stream-currents-v1';
+    mountainStreamFlowMaterials.push({uniforms:streamFlowUniforms,speed:streamFlow.speed});
     const mountainStreams=new THREE.Mesh(streamGeometry,streamMaterial);
     mountainStreams.name='open-world-mountain-valley-streams';mountainStreams.castShadow=false;mountainStreams.receiveShadow=false;scene.add(mountainStreams);
     // Rounded stones, shallow banks and occasional cascade sheets finish the stream edges.
@@ -2352,6 +2368,7 @@ function frame(){
   const dt=Math.min(clock.getDelta(),.05);
   for(const flow of waterfallFlowMaterials)flow.uniforms.time.value=(flow.uniforms.time.value+dt*flow.speed)%10000;
   for(const ripple of poolRippleMaterials)ripple.uniforms.time.value=(ripple.uniforms.time.value+dt*ripple.speed)%10000;
+  for(const current of mountainStreamFlowMaterials)current.uniforms.time.value=(current.uniforms.time.value+dt*current.speed)%10000;
   if(state.started){
     // Countdown is presentation only: never gate the player physics/input loop.
     // The player can drive immediately, including during the 3-2-1 display.
