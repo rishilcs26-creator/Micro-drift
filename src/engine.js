@@ -19,7 +19,7 @@ export const ENGINE_CONFIG=Object.freeze({
   suspensionTravel:.16, suspensionSpringRate:42, suspensionDamping:5.2,
   suspensionCompressionDamping:6.1, suspensionReboundDamping:4.7,
   tireCorneringStiffness:6, tireLoadSensitivity:.11,
-  surfaces:Object.freeze({rubber:1.08, asphalt:1, paper:.72, wood:.84, metal:.58, varnished:.66, notebook:.76, eraser:1.18, sandpaper:1.22, blueprint:.58, file:1.08, oak:.78, cloth:.82, honey:.34, floorboard:.86, cardboard:.78, plastic:.72, trainwood:1.02}),
+  surfaces:Object.freeze({rubber:1.08, asphalt:1, wetAsphalt:.82, concrete:.95, grass:.72, dirt:.78, gravel:.68, rock:.83, sand:.55, mud:.48, snow:.4, ice:.22, paper:.72, wood:.84, metal:.58, varnished:.66, notebook:.76, eraser:1.18, sandpaper:1.22, blueprint:.58, file:1.08, oak:.78, cloth:.82, honey:.34, floorboard:.86, cardboard:.78, plastic:.72, trainwood:1.02}),
   finalDrive:5.8, drivetrainEfficiency:.82,
   gearRatios:Object.freeze([3.1,2.05,1.48,1.12,.59]),
   idleRpm:1050, redlineRpm:6800, upshiftRpm:6250, downshiftRpm:2250,
