@@ -245,7 +245,7 @@ function getSurfaceMaps(){
 }
 function texturedMaterial(color,kind,roughness,metalness,options={}){
   const maps=getSurfaceMaps(),map=maps[kind];
-  return new THREE.MeshStandardMaterial({color,map:(kind==='wood'?map:(kind==='cloth'||kind==='cardboard'?map:null)),
+  return new THREE.MeshStandardMaterial({color,map:(kind==='wood'||kind==='grass'?map:(kind==='cloth'||kind==='cardboard'?map:null)),
     roughness,metalness,bumpMap:map,bumpScale:options.bumpScale??.018,
     roughnessMap:kind==='paint'||kind==='rubber'?map:null,...options});
 }
@@ -948,27 +948,33 @@ function buildWorld() {
       treeTransform.scale.set(ridge.width,ridge.height,ridge.width*1.8);treeTransform.updateMatrix();ridgeMesh.setMatrixAt(index,treeTransform.matrix);
     });
     ridgeMesh.instanceMatrix.needsUpdate=true;scene.add(ridgeMesh);
-    // Roadside scenic pull-offs offer optional places to pause and look across the landscape.
-    // They are scenery-only, stay clear of the live road surface and add no physics colliders.
-    const scenicStops=createScenicStopPlan({roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(MAPS).indexOf(map.id)+901,count:3});
-    const stopDeckMaterial=mat(0x77766f,.92,0),stopEdgeMaterial=mat(0xb0a28a,.84,0);
-    const stopTimberMaterial=mat(0x59432f,.9,0),stopMetalMaterial=mat(0x30383b,.55,.58);
-    for(const stop of scenicStops.stops){
-      addBox(scene,stop.length,.22,stop.width,stopDeckMaterial,stop.x,.02,stop.z,0,stop.yaw,0);
-      addBox(scene,stop.length-.6,.08,.32,stopEdgeMaterial,stop.x,.17,stop.z+Math.cos(stop.yaw)*(stop.width*.5-.35),0,stop.yaw,0);
-      for(const side of [-1,1]){
-        const railZ=stop.z+Math.cos(stop.yaw)*side*(stop.width*.5+.55);
-        const railX=stop.x-Math.sin(stop.yaw)*side*(stop.width*.5+.55);
-        addBox(scene,stop.length-.8,.16,.16,stopTimberMaterial,railX,.92,railZ,0,stop.yaw,0);
-        for(const along of [-.42,0,.42]){
-          const px=railX+Math.sin(stop.yaw)*stop.length*along,pz=railZ+Math.cos(stop.yaw)*stop.length*along;
-          addBox(scene,.16,1.05,.16,stopMetalMaterial,px,.48,pz);
+    // Scenic stops are optional dressing: invalid or unavailable stop data must
+    // never prevent the core 3D driving world from starting.
+    try{
+      if(Array.isArray(trackData.roads)&&Array.isArray(openWorldLayout.districts)){
+        const scenicStops=createScenicStopPlan({roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(MAPS).indexOf(map.id)+901,count:3});
+        const stopDeckMaterial=mat(0x77766f,.92,0),stopEdgeMaterial=mat(0xb0a28a,.84,0);
+        const stopTimberMaterial=mat(0x59432f,.9,0),stopMetalMaterial=mat(0x30383b,.55,.58);
+        for(const stop of scenicStops.stops){
+          addBox(scene,stop.length,.22,stop.width,stopDeckMaterial,stop.x,.02,stop.z,0,stop.yaw,0);
+          addBox(scene,stop.length-.6,.08,.32,stopEdgeMaterial,stop.x,.17,stop.z+Math.cos(stop.yaw)*(stop.width*.5-.35),0,stop.yaw,0);
+          for(const side of [-1,1]){
+            const railZ=stop.z+Math.cos(stop.yaw)*side*(stop.width*.5+.55);
+            const railX=stop.x-Math.sin(stop.yaw)*side*(stop.width*.5+.55);
+            addBox(scene,stop.length-.8,.16,.16,stopTimberMaterial,railX,.92,railZ,0,stop.yaw,0);
+            for(const along of [-.42,0,.42]){
+              const px=railX+Math.sin(stop.yaw)*stop.length*along,pz=railZ+Math.cos(stop.yaw)*stop.length*along;
+              addBox(scene,.16,1.05,.16,stopMetalMaterial,px,.48,pz);
+            }
+          }
+          const signX=stop.x+Math.sin(stop.yaw)*(stop.length*.34),signZ=stop.z+Math.cos(stop.yaw)*(stop.length*.34);
+          addBox(scene,.14,1.65,.14,stopMetalMaterial,signX,.82,signZ);
+          addBox(scene,1.35,.72,.12,stopEdgeMaterial,signX,.95,signZ);
+          addBox(scene,.72,.08,.12,stopMetalMaterial,signX,.96,signZ-.01);
         }
       }
-      const signX=stop.x+Math.sin(stop.yaw)*(stop.length*.34),signZ=stop.z+Math.cos(stop.yaw)*(stop.length*.34);
-      addBox(scene,.14,1.65,.14,stopMetalMaterial,signX,.82,signZ);
-      addBox(scene,1.35,.72,.12,stopEdgeMaterial,signX,.95,signZ);
-      addBox(scene,.72,.08,.12,stopMetalMaterial,signX,.96,signZ-.01);
+    }catch(scenicError){
+      console.warn('Optional scenic pull-offs skipped; continuing 3D world startup.',scenicError);
     }
     // Three distant mountain bands establish a continuous kilometre-scale horizon.
     // Instanced peaks add silhouette depth without shadows, colliders or per-peak draw calls.
