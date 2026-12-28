@@ -38,6 +38,7 @@ import { createOpenWorldRoadCuttingPlan } from './openWorldRoadCuttings.js?v=ful
 import { createRoadCutGeologyPlan } from './roadCutGeology.js?v=road-cut-geology-1';
 import { createRoadDrainagePlan } from './openWorldRoadDrainage.js?v=full-scale-road-drainage-1';
 import { createRoadRunoffPlan } from './openWorldRunoffChannels.js?v=full-scale-runoff-channels-1';
+import { createRoadReflectorPlan } from './openWorldRoadReflectors.js?v=full-scale-road-reflectors-1';
 import { createTrackMarkingPlan } from './trackMarkings.js?v=track-markings-1';
 import { createCornerKerbPlan } from './cornerKerbs.js?v=corner-kerbs-1';
 import { buildReferenceProps } from './referencePropSystem.js?v=reference-props-3';
@@ -763,6 +764,24 @@ function buildWorld() {
         const runoffMaterial=mat(map.id==='watch'?0x3b4940:0x4b5145,.98,0);
         const runoffMesh=new THREE.Mesh(runoffGeometry,runoffMaterial);
         runoffMesh.name='full-scale-roadside-runoff-swales';runoffMesh.receiveShadow=true;runoffMesh.castShadow=false;scene.add(runoffMesh);
+      }
+      // Full-scale reflective delineators improve road-edge readability at speed.
+      const reflectors=createRoadReflectorPlan(trackData.roads,{maxRoads:8,minLength:70,spacing:24,edgeOffset:3.2,maxPosts:120,seed:Object.keys(MAPS).indexOf(map.id)+503});
+      if(reflectors.count){
+        const postGeometry=new THREE.CylinderGeometry(.075,.095,1.05,7);
+        const postMaterial=mat(0xe0ded4,.72,.08);
+        const postBatch=new THREE.InstancedMesh(postGeometry,postMaterial,reflectors.count);
+        const reflectorGeometry=new THREE.BoxGeometry(.19,.24,.055);
+        const reflectorMaterial=mat(0xd7d3bd,.32,.12);
+        const reflectorBatch=new THREE.InstancedMesh(reflectorGeometry,reflectorMaterial,reflectors.count);
+        const postPose=new THREE.Object3D(),reflectorPose=new THREE.Object3D();
+        reflectors.posts.forEach((post,index)=>{
+          postPose.position.set(post.x,.525,post.z);postPose.rotation.y=post.yaw;postPose.updateMatrix();postBatch.setMatrixAt(index,postPose.matrix);
+          reflectorPose.position.set(post.x,.79,post.z);reflectorPose.rotation.y=post.yaw+(post.side>0?Math.PI:0);reflectorPose.updateMatrix();reflectorBatch.setMatrixAt(index,reflectorPose.matrix);
+        });
+        postBatch.instanceMatrix.needsUpdate=true;reflectorBatch.instanceMatrix.needsUpdate=true;
+        postBatch.name='full-scale-roadside-delineator-posts';reflectorBatch.name='roadside-reflective-delineator-faces';
+        postBatch.castShadow=false;reflectorBatch.castShadow=false;scene.add(postBatch,reflectorBatch);
       }
       // Layered exposed rock seams make steep earthworks read as cut geology,
       // not uniformly grass-covered miniature ramps.
