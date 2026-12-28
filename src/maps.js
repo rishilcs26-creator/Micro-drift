@@ -17,7 +17,7 @@ export const MAPS=Object.freeze({
 
 // Free-drive road networks are authored per destination. Each plan is a connected
 // spine with optional cross streets; unlike Racing, these streets have no rails,
-// checkpoints or collision walls. Coordinates are metres in the miniature world.
+// checkpoints or collision walls. Coordinates are metres in the full-scale world.
 const OPEN_WORLD_PLANS={
  desk:{paths:[[[0,54],[-28,42],[-46,16],[-34,-18],[-4,-48],[34,-42],[50,-12],[30,22],[0,34],[-18,10]],[[0,34],[8,4],[0,-18],[-4,-48]], [[-34,-18],[-8,-8],[30,22]], [[-28,42],[8,4],[50,-12]]],start:0,stunt:5},
  pencil:{paths:[[[ -54,42],[-18,42],[18,42],[54,42],[54,12],[54,-20],[54,-48]],[[ -18,42],[-18,8],[-18,-24],[-18,-50]],[[18,42],[18,8],[18,-20],[18,-50]], [[-54,12],[-30,0],[0,0],[30,0],[54,12]], [[-18,-24],[0,-38],[18,-20]]],start:0,stunt:7},
