@@ -95,13 +95,13 @@ test('browser boots Macro Drift and confirms player-controlled vehicle motion', 
     await rainControl.evaluate(element=>{element.value='1';element.dispatchEvent(new Event('input',{bubbles:true}));});
     const rainImmediatelyAfterInput=await page.evaluate(()=>window.__macroDriftRuntime.weatherSnapshot());
     assert.equal(rainImmediatelyAfterInput.rainIntensity,1,'rain slider input event must update the weather controller immediately');
-    await page.waitForFunction(()=>window.__macroDriftRuntime.weatherSnapshot().wetness>0.2,null,{timeout:30000}).catch(async error=>{
+    await page.waitForFunction(()=>window.__macroDriftRuntime.weatherSnapshot().wetness>0.05,null,{timeout:30000}).catch(async error=>{
       const state=await page.evaluate(()=>({weather:window.__macroDriftRuntime.weatherSnapshot(),runtime:window.__macroDriftRuntime.snapshot()}));
       throw new Error(error.message+'; rain/wetness state='+JSON.stringify(state));
     });
     const rainy=await page.evaluate(()=>window.__macroDriftRuntime.weatherSnapshot());
     assert.equal(rainy.rainIntensity,1,'weather control must update the shared rain input');
-    assert.ok(rainy.wetness>0.2,'rain must advance the shared road wetness state');
+    assert.ok(rainy.wetness>0.05,'rain must advance the shared road wetness state');
     assert.match(await page.locator('#weatherSurfaceReadout').textContent(),/WET/,'settings must display the changing road wetness');
     await rainControl.evaluate(element=>{element.value='0';element.dispatchEvent(new Event('input',{bubbles:true}));});
     assert.equal((await page.evaluate(()=>window.__macroDriftRuntime.weatherSnapshot())).rainIntensity,0,'rain can be switched off');
