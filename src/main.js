@@ -245,7 +245,7 @@ function getSurfaceMaps(){
 }
 function texturedMaterial(color,kind,roughness,metalness,options={}){
   const maps=getSurfaceMaps(),map=maps[kind];
-  return new THREE.MeshStandardMaterial({color,map:(kind==='wood'?map:(kind==='cloth'||kind==='cardboard'?map:null)),
+  return new THREE.MeshStandardMaterial({color,map:(kind==='wood'||kind==='grass'?map:(kind==='cloth'||kind==='cardboard'?map:null)),
     roughness,metalness,bumpMap:map,bumpScale:options.bumpScale??.018,
     roughnessMap:kind==='paint'||kind==='rubber'?map:null,...options});
 }
