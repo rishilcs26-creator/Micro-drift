@@ -31,6 +31,7 @@ import { buildTrackRibbon } from './trackRibbon.js?v=continuous-road-ribbon-1';
 import { buildBridgePlan } from './roadsideInfrastructure.js?v=roadside-bridges-1';
 import { buildRoadsideLighting } from './roadsideLighting.js?v=track-markings-1';
 import { buildRoadDelineators } from './roadDelineators.js?v=track-markings-1';
+import { buildRoadBarriers } from './openWorldRoadInfrastructure.js?v=full-scale-road-infrastructure-1';
 import { createTrackMarkingPlan } from './trackMarkings.js?v=track-markings-1';
 import { createCornerKerbPlan } from './cornerKerbs.js?v=corner-kerbs-1';
 import { buildReferenceProps } from './referencePropSystem.js?v=reference-props-3';
@@ -837,7 +838,15 @@ function buildWorld() {
   // Build 2.39: reflective route-edge delineators improve corner/road readability.
   // Posts are placed outside the shoulder and remain scenery-only (no colliders).
   buildRoadDelineators({roads:trackData.roads,accent:map.accent,addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(scene,w,h,d,material,x,y,z,rx,ry,rz),mat});
-
+  // Full-scale free-drive roads receive restrained steel safety barriers on
+  // selected longer stretches. They remain outside the road and add no colliders.
+  if(openWorldLayout){
+    buildRoadBarriers({
+      roads:trackData.roads,accent:map.accent,maxSegments:120,segmentLength:14,offset:1.8,
+      addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(scene,w,h,d,material,x,y,z,rx,ry,rz),
+      mat
+    });
+  }
 
   const bridgeMetal=mat(map.id==='watch'||map.id==='mechanic'||map.id==='vinyl'?0x77736b:map.id==='attic'||map.id==='domino'?0x8a6442:0x6c6255,.52,.48);
   const bridgeAccent=mat(map.accent,.4,.32);
