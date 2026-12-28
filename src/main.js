@@ -46,6 +46,7 @@ import { createRoadDirectionGantryPlan } from './openWorldDirectionGantries.js?v
 import { createRoadRetainingWallPlan } from './openWorldRetainingWalls.js?v=full-scale-retaining-walls-1';
 import { createLandscapeApronPlan } from './openWorldLandscapeApron.js?v=full-scale-landscape-apron-1';
 import { createDistantMountainRangePlan } from './openWorldDistantMountains.js?v=full-scale-distant-mountains-1';
+import { createContinuousMountainBeltPlan } from './openWorldMountainBelt.js?v=continuous-mountain-belt-1';
 import { createTrackMarkingPlan } from './trackMarkings.js?v=track-markings-1';
 import { createCornerKerbPlan } from './cornerKerbs.js?v=corner-kerbs-1';
 import { buildReferenceProps } from './referencePropSystem.js?v=reference-props-3';
@@ -931,19 +932,13 @@ function buildWorld() {
     // Three distant mountain bands establish a continuous kilometre-scale horizon.
     // Instanced peaks add silhouette depth without shadows, colliders or per-peak draw calls.
     const mountainPlan=createDistantMountainRangePlan({seed:Object.keys(MAPS).indexOf(map.id)+307,layers:3,peaksPerLayer:36,innerRadius:1650,layerSpacing:520,minHeight:145,maxHeight:360});
-    const mountainMaterials=[mat(map.id==='watch'?0x273b36:0x4b5d4c,.99,0),mat(map.id==='watch'?0x30443e:0x596957,.99,0),mat(map.id==='watch'?0x3a4d47:0x687766,.99,0)];
-    for(let layer=0;layer<3;layer++){
-      const peaks=mountainPlan.peaks.filter(peak=>peak.layer===layer);
-      const mountainMesh=new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,8),mountainMaterials[layer],peaks.length);
-      mountainMesh.name='open-world-distant-mountain-layer-'+(layer+1);mountainMesh.castShadow=false;mountainMesh.receiveShadow=false;
-      peaks.forEach((peak,index)=>{
-        treeTransform.position.set(peak.x,peak.height*.5-.13,peak.z);
-        treeTransform.rotation.set(0,peak.rotation,0);
-        treeTransform.scale.set(peak.width,peak.height,peak.depth);
-        treeTransform.updateMatrix();mountainMesh.setMatrixAt(index,treeTransform.matrix);
-      });
-      mountainMesh.instanceMatrix.needsUpdate=true;scene.add(mountainMesh);
-    }
+    const mountainBelt=createContinuousMountainBeltPlan({peaks:mountainPlan.peaks,innerRadius:1350,outerRadius:3650,angularSegments:144,radialSegments:14,baseHeight:18,radialSpread:310,angularSpread:1.15});
+    const mountainGeometry=new THREE.BufferGeometry();
+    mountainGeometry.setAttribute('position',new THREE.Float32BufferAttribute(mountainBelt.positions,3));
+    mountainGeometry.setIndex(mountainBelt.indices);mountainGeometry.computeVertexNormals();mountainGeometry.computeBoundingSphere();
+    const mountainMaterial=mat(map.id==='watch'?0x46584e:0x71806a,.98,0);
+    const mountainMesh=new THREE.Mesh(mountainGeometry,mountainMaterial);
+    mountainMesh.name='open-world-continuous-mountain-belt';mountainMesh.castShadow=false;mountainMesh.receiveShadow=true;scene.add(mountainMesh);
     // Full-scale destination buildings replace the former tiny plaza-style scenery.
     // Each building is planned clear of every drivable road and rendered through
     // the shared static-box batcher to keep draw calls bounded on mobile GPUs.
