@@ -4,8 +4,8 @@ const horizontal={x:0,z:0,yaw:0,length:100,width:10};
 test('oriented road rectangle reports zero inside asphalt and exact shoulder clearance',()=>{
  assert.equal(distanceToRoadEnvelope(0,0,horizontal),0);
  assert.equal(distanceToRoadEnvelope(0,7,horizontal),2);
- assert.equal(distanceToRoadEnvelope(56,0,horizontal),6);
- assert.ok(Math.abs(distanceToRoadEnvelope(56,8,horizontal)-Math.hypot(6,3))<1e-9);
+ assert.equal(distanceToRoadEnvelope(0,56,horizontal),6);
+ assert.ok(Math.abs(distanceToRoadEnvelope(8,56,horizontal)-Math.hypot(6,3))<1e-9);
 });
 test('rotated road envelopes preserve local longitudinal and lateral axes',()=>{
  const diagonal={x:20,z:-15,yaw:Math.PI/4,length:80,width:12};
