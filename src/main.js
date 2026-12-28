@@ -23,6 +23,7 @@ import { createOpenWorldTerrainBlendPlan } from './openWorldTerrainBlend.js?v=bl
 import { createOpenWorldGroundDetailConfig } from './openWorldGroundDetail.js?v=procedural-ground-detail-1';
 import { sampleOpenWorldGroundMoisture } from './openWorldGroundMoisture.js?v=weather-responsive-ground-moisture-1';
 import { createOpenWorldLightingProfile, sampleOpenWorldLighting } from './openWorldLighting.js?v=living-day-night-1';
+import { sampleOpenWorldHeadlights } from './openWorldHeadlights.js?v=adaptive-night-headlights-1';
 import { createOpenWorldLandscapePlan } from './openWorldLandscape.js?v=full-scale-landscape-1';
 import { createOpenWorldWeatherProfile, sampleOpenWorldWeather } from './openWorldWeather.js?v=open-world-weather-1';
 import { sampleOpenWorldFoliageWind } from './openWorldFoliage.js?v=wind-responsive-foliage-1';
@@ -627,6 +628,18 @@ function makeCar(vehicleId=selectedVehicleId) {
     brakeGlow.rotation.y=Math.PI/2;brakeGlow.position.x=outerSide*.137;brakeGlow.name='heat-responsive-brake-ring';brakeGlow.visible=false;wheel.add(brakeGlow);
     wheels.push({mesh:wheel,front:z>0,brakeGlow,brakeHeat:0});
   }
+  // Adaptive low-beam projectors and soft optical cones are parented to the chassis,
+  // so they follow steering, suspension and every live vehicle swap without extra scene searches.
+  const headlightSpots=[],headlightBeams=[];
+  for(const x of [-.34,.34]){
+    const target=new THREE.Object3D();target.position.set(x*.9,.04,42);group.add(target);
+    const spot=new THREE.SpotLight(0xffe8c8,0,82,.42,.62,2);
+    spot.position.set(x,.61,1.105);spot.target=target;spot.castShadow=false;spot.name='adaptive-low-beam';group.add(spot);
+    const beamMaterial=new THREE.MeshBasicMaterial({color:0xffe7c2,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending});
+    const beam=new THREE.Mesh(new THREE.ConeGeometry(4.4,42,18,1,true),beamMaterial);
+    beam.position.set(x*1.15,.42,22.1);beam.rotation.x=-Math.PI/2;beam.frustumCulled=false;beam.renderOrder=3;beam.name='low-beam-atmospheric-cone';group.add(beam);
+    headlightSpots.push(spot);headlightBeams.push(beam);
+  }
   const exhaustFlames=[];
   for(const x of [-.36,.36]){
     const flameMaterial=new THREE.MeshBasicMaterial({color:0xff8a32,transparent:true,opacity:.88,blending:THREE.AdditiveBlending,depthWrite:false});
@@ -636,7 +649,7 @@ function makeCar(vehicleId=selectedVehicleId) {
     core.rotation.x=-Math.PI/2;core.position.set(x,.37,-1.3);core.visible=false;core.name='exhaust-flame-core';chassisRoot.add(core);
     exhaustFlames.push({flame,core,phase:Math.random()*Math.PI*2});
   }
-  group.userData.vehicleId=vehicleId;group.userData.chassisRoot=chassisRoot;group.userData.exhaustFlames=exhaustFlames;group.userData.tailLampMaterial=tailLamp;
+  group.userData.vehicleId=vehicleId;group.userData.chassisRoot=chassisRoot;group.userData.exhaustFlames=exhaustFlames;group.userData.tailLampMaterial=tailLamp;group.userData.headlights={spots:headlightSpots,beams:headlightBeams,material:headlamp};
   return group;
 }
 function createRivalCar(){
@@ -2671,6 +2684,13 @@ function updateOpenWorldWeather(dt){
   if(!weatherProfile||!scene)return;
   weatherClock+=Math.max(0,Math.min(.05,dt||0));
   const weather=sampleOpenWorldWeather(weatherProfile,weatherClock);
+  if(dayNightLighting&&car?.userData?.headlights){
+    const lamps=sampleOpenWorldHeadlights(sampleOpenWorldLighting(dayNightLighting.profile,weatherClock).nightBlend,weather.rainIntensity,weather.mistIntensity);
+    const rig=car.userData.headlights;
+    rig.material.emissiveIntensity=lamps.emissiveIntensity;
+    for(const spot of rig.spots){spot.intensity=lamps.spotIntensity;spot.distance=lamps.range;spot.visible=lamps.enabled;}
+    for(const beam of rig.beams){beam.visible=lamps.enabled;beam.material.opacity=lamps.beamOpacity;}
+  }
   if(dayNightLighting){
     const light=sampleOpenWorldLighting(dayNightLighting.profile,weatherClock);
     dayNightLighting.sun.intensity=light.sunIntensity;
