@@ -19,6 +19,7 @@ import { buildMapStructures, createStructurePlan } from './mapStructureSystem.js
 import { buildMapDistricts } from './mapDistrictSystem.js?v=district-paving-1';
 import { buildTerrainEdges } from './mapTerrainSystem.js?v=map-underframe-1';
 import { createOpenWorldTerrainPlan, openWorldSurfaceAt } from './openWorldTerrain.js?v=open-world-terrain-1';
+import { createOpenWorldWayfindingPlan } from './openWorldWayfinding.js?v=open-world-wayfinding-1';
 import { sampleTerrainHeight } from './terrainContact.js?v=terrain-contact-1';
 import { CockpitPOVCamera, DynamicChaseCamera, AdaptiveCinematicDirector, AdaptiveActionDirector, CAMERA_IDS, CAMERA_LABELS, CAMERA_DESCRIPTIONS, blendCameraPoses } from './viewCameras.js?v=camera-perspectives-2';
 import { loadPlayerPreferences, savePlayerPreferences } from './playerPreferences.js?v=player-prefs-1';
@@ -935,6 +936,19 @@ function buildWorld() {
   // support frames and signature props stay car-sized across kilometre routes.
   const landmarkSpec=getDestinationLandmarkSpec(activeMapId);
   buildDestinationLandmarks({id:activeMapId,scene,addBox:addSceneryBox,mat});
+  // Open-world wayfinding is visual-only: roadside signposts help players orient
+  // themselves without adding colliders or changing the free-roam road network.
+  if(openWorldLayout){
+    const signPlan=createOpenWorldWayfindingPlan(map,openWorldLayout);
+    const postMat=mat(0x30343a,.48,.58),faceMat=mat(map.accent,.38,.3),edgeMat=mat(0xe8d7b6,.52,.18);
+    for(const sign of signPlan){
+      addBox(scene,.2,2.15,.2,postMat,sign.x,1.075,sign.z,0,sign.yaw,0);
+      addBox(scene,2.45,1.05,.18,faceMat,sign.x,2.05,sign.z,0,sign.yaw,0);
+      addBox(scene,2.15,.075,.2,edgeMat,sign.x,2.57,sign.z,0,sign.yaw,0);
+      addBox(scene,.16,.16,.24,edgeMat,sign.x,2.05,sign.z,0,sign.yaw,0);
+      addBox(scene,2.55,.12,.24,postMat,sign.x,1.48,sign.z,0,sign.yaw,0);
+    }
+  }
   buildMapStructures({id:activeMapId,route:map.route,laneWidth:map.laneWidth,addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(scene,w,h,d,material,x,y,z,rx,ry,rz),mat});
   // Five coherent destination districts add street-scale architecture around the route.
   // Build 2.42 adds street furniture, tactile crossings, paving joints and drainage detail per district.
