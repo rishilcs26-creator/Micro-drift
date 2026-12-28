@@ -975,7 +975,7 @@ function buildWorld() {
       group.forEach((tree,index)=>{
         treeTransform.position.set(tree.x,variant===0?7.1*tree.scale:8.1*tree.scale,tree.z);
         treeTransform.rotation.set(0,tree.rotation,0);
-        treeTransform.scale.set(variant===0?1.12:1,variant===0?1.05:1,variant===0?1.12:1);
+        treeTransform.scale.set((variant===0?1.12:1)*tree.scale,(variant===0?1.05:1)*tree.scale,(variant===0?1.12:1)*tree.scale);
         treeTransform.updateMatrix();mesh.setMatrixAt(index,treeTransform.matrix);
         mesh.setColorAt(index,new THREE.Color(tree.color));
       });
