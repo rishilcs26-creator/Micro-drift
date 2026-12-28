@@ -50,6 +50,7 @@ import { createContinuousMountainBeltPlan } from './openWorldMountainBelt.js?v=f
 import { createMountainRockStrataPlan } from './openWorldMountainRockStrata.js?v=mountain-rock-strata-1';
 import { createMountainCliffTransitionPlan } from './openWorldMountainCliffTransitions.js?v=mountain-cliff-transitions-1';
 import { createMountainEcologyPlan } from './openWorldMountainEcology.js?v=mountain-ecology-1';
+import { createMountainMeadowPlan } from './openWorldMountainMeadows.js?v=mountain-meadows-1';
 import { createTrackMarkingPlan } from './trackMarkings.js?v=track-markings-1';
 import { createCornerKerbPlan } from './cornerKerbs.js?v=corner-kerbs-1';
 import { buildReferenceProps } from './referencePropSystem.js?v=reference-props-3';
@@ -980,6 +981,18 @@ function buildWorld() {
     ecologyPlan.scrub.forEach((plant,index)=>{ecologyTransform.position.set(plant.x,plant.y+.75*plant.scale,plant.z);ecologyTransform.rotation.set(0,plant.rotation,0);ecologyTransform.scale.set(2.1*plant.scale,1.2*plant.scale,1.8*plant.scale);ecologyTransform.updateMatrix();alpineScrub.setMatrixAt(index,ecologyTransform.matrix);});
     for(const mesh of [coniferTrunks,coniferCanopies,broadleafTrunks,broadleafCanopies,alpineScrub])mesh.instanceMatrix.needsUpdate=true;
     scene.add(coniferTrunks,coniferCanopies,broadleafTrunks,broadleafCanopies,alpineScrub);
+    // Meadow groundcover fills open foothill and alpine clearings, while respecting exposed rock.
+    // Grass and wildflowers each render in a single shadow-free instanced batch.
+    const meadowPlan=createMountainMeadowPlan({terrain:mountainBelt.positions,peaks:mountainPlan.peaks,innerRadius:1350,outerRadius:3650,angularSegments:192,radialSegments:20,seed:Object.keys(MAPS).indexOf(map.id)+3301,grassCount:520,flowerCount:150,minSlope:0,maxSlope:27,rockClearance:78});
+    const meadowTransform=new THREE.Object3D();
+    const meadowGrass=new THREE.InstancedMesh(new THREE.ConeGeometry(.16,.78,3),mat(map.id==='watch'?0x68764a:0x82905a,.99,0),meadowPlan.grassCount);
+    const meadowFlowers=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.16,0),mat(0xd1b77b,.9,0),meadowPlan.flowerCount);
+    meadowGrass.name='open-world-mountain-meadow-grass';meadowFlowers.name='open-world-mountain-wildflowers';
+    for(const mesh of [meadowGrass,meadowFlowers]){mesh.castShadow=false;mesh.receiveShadow=false;}
+    meadowPlan.grass.forEach((plant,index)=>{meadowTransform.position.set(plant.x,plant.y+.38*plant.scale,plant.z);meadowTransform.rotation.set(0,plant.rotation,0);meadowTransform.scale.set(plant.scale,plant.scale,plant.scale);meadowTransform.updateMatrix();meadowGrass.setMatrixAt(index,meadowTransform.matrix);});
+    meadowPlan.flowers.forEach((plant,index)=>{meadowTransform.position.set(plant.x,plant.y+.24*plant.scale,plant.z);meadowTransform.rotation.set(0,plant.rotation,0);meadowTransform.scale.set(plant.scale,plant.scale*.8,plant.scale);meadowTransform.updateMatrix();meadowFlowers.setMatrixAt(index,meadowTransform.matrix);});
+    meadowGrass.instanceMatrix.needsUpdate=true;meadowFlowers.instanceMatrix.needsUpdate=true;scene.add(meadowGrass,meadowFlowers);
+
     // Full-scale destination buildings replace the former tiny plaza-style scenery.
     // Each building is planned clear of every drivable road and rendered through
     // the shared static-box batcher to keep draw calls bounded on mobile GPUs.
