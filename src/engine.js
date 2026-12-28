@@ -26,7 +26,7 @@ export const ENGINE_CONFIG=Object.freeze({
   peakTorque:.55, rollingResistance:.32, aeroDrag:.0007, engineBrakeForce:2.8,
   brakeForce:28, brakeBias:.62, brakeCooling:1, maxLateralGrip:1.42, driftGrip:.7,
   boostTorqueMultiplier:2.15, boostDurationDrain:28,
-  tractionControlSlipThreshold:.52, tractionControlStrength:.18,
+  tractionControlSlipThreshold:.52, tractionControlStrength:.18, surfaceGripResponseRate:18,
   boostChargeRate:19, maxSpeed:58
 });
 
@@ -206,11 +206,20 @@ export class MacroDriftEngine {
     const driveDirection=this.reverse?-1:1;
     const fallbackSurfaceMu=c.surfaces[this.surface]??c.surfaces.rubber;
     const wheelCorners=[[-c.wheelbase*.5,-.48],[c.wheelbase*.5,-.48],[-c.wheelbase*.5,.48],[c.wheelbase*.5,.48]];
-    this.wheelSurfaceMu=wheelCorners.map(([longitudinalOffset,lateralOffset])=>{
+    this.wheelSurfaceMu=wheelCorners.map(([longitudinalOffset,lateralOffset],wheelIndex)=>{
       if(!this.surfaceAt)return fallbackSurfaceMu;
       const sx=this.x+fx*longitudinalOffset+rx*lateralOffset;
       const sz=this.z+fz*longitudinalOffset+rz*lateralOffset;
-      try{const material=this.surfaceAt(sx,sz);return c.surfaces[material]??fallbackSurfaceMu;}catch{return fallbackSurfaceMu;}
+      let targetMu=fallbackSurfaceMu;
+      try{const material=this.surfaceAt(sx,sz);targetMu=c.surfaces[material]??fallbackSurfaceMu;}catch{}
+      // A tyre's contact patch crosses material boundaries over a short,
+      // finite interval. Smooth each wheel independently to avoid a sudden
+      // whole-car grip step while retaining distinct mixed-surface contacts.
+      const previousMu=this.wheelSurfaceMu[wheelIndex];
+      if(!Number.isFinite(previousMu))return targetMu;
+      const responseRate=Number.isFinite(c.surfaceGripResponseRate)?clamp(c.surfaceGripResponseRate,1,60):18;
+      const blend=1-Math.exp(-responseRate*dt);
+      return previousMu+(targetMu-previousMu)*blend;
     });
     const surfaceMu=this.wheelSurfaceMu.reduce((sum,value)=>sum+value,0)/this.wheelSurfaceMu.length;
     this.surfaceGripAverage=surfaceMu;
