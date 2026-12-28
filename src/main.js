@@ -847,7 +847,7 @@ function buildWorld() {
     }
     // Rolling natural terrain rises gradually away from roads; the drive corridor
     // remains level so this visual landscape pass cannot alter vehicle handling.
-    const relief=createOpenWorldTerrainReliefPlan({roads:trackData.roads,extent:520,segments:64,seed:Object.keys(MAPS).indexOf(map.id)+73,roadClearance:22,maxRelief:13});
+    const relief=createOpenWorldTerrainReliefPlan({roads:trackData.roads,extent:520,segments:96,seed:Object.keys(MAPS).indexOf(map.id)+73,roadClearance:32,maxRelief:13});
     const reliefGeometry=new THREE.BufferGeometry();
     reliefGeometry.setAttribute('position',new THREE.Float32BufferAttribute(relief.positions,3));
     reliefGeometry.setIndex(relief.indices);reliefGeometry.computeVertexNormals();reliefGeometry.computeBoundingSphere();
@@ -855,7 +855,7 @@ function buildWorld() {
     reliefMesh.name='full-scale-rolling-natural-terrain';reliefMesh.receiveShadow=true;reliefMesh.castShadow=false;scene.add(reliefMesh);
     // Extend the terrain into a broad, kilometre-scale landscape beyond the
     // roadside relief. Road corridors remain level; the outer edge fades cleanly.
-    const apron=createLandscapeApronPlan({roads:trackData.roads,extent:1600,segments:96,seed:Object.keys(MAPS).indexOf(map.id)+211,roadClearance:34,maxRelief:72,edgeFade:190});
+    const apron=createLandscapeApronPlan({roads:trackData.roads,extent:1600,segments:160,seed:Object.keys(MAPS).indexOf(map.id)+211,roadClearance:42,maxRelief:56,edgeFade:190});
     const apronGeometry=new THREE.BufferGeometry();
     apronGeometry.setAttribute('position',new THREE.Float32BufferAttribute(apron.positions,3));
     apronGeometry.setIndex(apron.indices);apronGeometry.computeVertexNormals();apronGeometry.computeBoundingSphere();

@@ -40,9 +40,11 @@ export function createOpenWorldGeologyPlan({roads=[],districts=[],seed=1,destina
    const x=road.x+Math.sin(road.yaw)*along+Math.cos(road.yaw)*side*offset;
    const z=road.z+Math.cos(road.yaw)*along-Math.sin(road.yaw)*side*offset;
    if(Math.hypot(x,z)<54||Math.abs(x)>extent||Math.abs(z)>extent)continue;
-   if(roadDistance(x,z,roads)<6.5)continue;
+   const scaleX=1.8+unit(h^0x85ebca6b)*3.6,scaleZ=1.5+unit(h^0x27d4eb2d)*3.1;
+   const footprint=Math.hypot(scaleX,scaleZ);
+   if(roadDistance(x,z,roads)<footprint+8)continue;
    if(districts.some(d=>d&&Number.isFinite(d.x)&&Number.isFinite(d.z)&&Math.hypot(x-d.x,z-d.z)<Math.max(24,Number(d.radius)||0)+16))continue;
-   candidates.push({x,z,rank:h,scaleX:1.8+unit(h^0x85ebca6b)*3.6,scaleY:.75+unit(h^0xc2b2ae35)*1.5,scaleZ:1.5+unit(h^0x27d4eb2d)*3.1,rotation:unit(h^0x165667b1)*Math.PI*2,tiltX:(unit(h^0x51ed270b)-.5)*.22,tiltZ:(unit(h^0x68bc21eb)-.5)*.2,color:palette[h%palette.length]});
+   candidates.push({x,z,rank:h,scaleX,scaleY:.75+unit(h^0xc2b2ae35)*1.5,scaleZ,rotation:unit(h^0x165667b1)*Math.PI*2,tiltX:(unit(h^0x51ed270b)-.5)*.22,tiltZ:(unit(h^0x68bc21eb)-.5)*.2,color:palette[h%palette.length]});
   }
  });
  candidates.sort((a,b)=>a.rank-b.rank);

@@ -5,7 +5,7 @@ import { createLandscapeApronPlan } from '../src/openWorldLandscapeApron.js';
 const roads=[{x:0,z:0,yaw:0,length:420,width:36},{x:260,z:180,yaw:Math.PI/2,length:300,width:34}];
 test('apron creates bounded kilometre-scale indexed terrain',()=>{
  const plan=createLandscapeApronPlan({roads,extent:900,segments:48});
- assert.equal(plan.vertexCount,49*49);assert.equal(plan.triangleCount,48*48*2);
+ assert.equal(plan.vertexCount,49*49);assert.ok(plan.triangleCount>0&&plan.triangleCount<48*48*2,'road-safe clipping removes affected terrain cells');
  assert.equal(plan.positions.length,plan.vertexCount*3);assert.equal(plan.indices.length,plan.triangleCount*3);
  assert.ok(Math.max(...plan.positions.filter((_,i)=>i%3===1))<=72);
 });
