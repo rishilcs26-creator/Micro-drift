@@ -25,6 +25,7 @@ import { sampleOpenWorldFoliageWind } from './openWorldFoliage.js?v=wind-respons
 import { createOpenWorldGrassPlan } from './openWorldGrass.js?v=wind-swept-roadside-grass-1';
 import { createOpenWorldWildflowerPlan } from './openWorldWildflowers.js?v=destination-wildflower-meadows-1';
 import { createOpenWorldGeologyPlan } from './openWorldGeology.js?v=roadside-geology-outcrops-1';
+import { createOpenWorldShrubPlan } from './openWorldShrubs.js?v=destination-roadside-shrubbery-1';
 import { createOpenWorldArchitecturePlan, buildOpenWorldArchitecture } from './openWorldArchitecture.js?v=full-scale-destination-architecture-1';
 import { sampleTerrainHeight } from './terrainContact.js?v=terrain-contact-1';
 import { CockpitPOVCamera, DynamicChaseCamera, AdaptiveCinematicDirector, AdaptiveActionDirector, CAMERA_IDS, CAMERA_LABELS, CAMERA_DESCRIPTIONS, blendCameraPoses } from './viewCameras.js?v=camera-perspectives-4';
@@ -1022,6 +1023,45 @@ function buildWorld() {
       grassMesh.instanceMatrix.needsUpdate=true;
       if(grassMesh.instanceColor)grassMesh.instanceColor.needsUpdate=true;
       grassMesh.computeBoundingSphere();scene.add(grassMesh);
+    }
+    // Destination-specific low shrubs add layered roadside ecology with one instanced draw.
+    const shrubPlan=createOpenWorldShrubPlan({grass:grassPlan.grass,destinationId:map.id,seed:Object.keys(MAPS).indexOf(map.id)+2201,maxCount:108,minSpacing:9.5});
+    if(shrubPlan.shrubs.length){
+      const shrubMaterial=mat(0x536b43,.98,0);
+      shrubMaterial.onBeforeCompile=shader=>{
+        shader.uniforms.uFoliageTime={value:0};
+        shader.uniforms.uFoliageWind={value:new THREE.Vector2(0,0)};
+        shader.uniforms.uFoliageSway={value:0};
+        shader.vertexShader=shader.vertexShader.replace(
+          '#include <common>',
+          '#include <common>\nuniform float uFoliageTime;\nuniform vec2 uFoliageWind;\nuniform float uFoliageSway;'
+        ).replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+          float shrubWave=sin(uFoliageTime*.62+instanceMatrix[3].x*.11+instanceMatrix[3].z*.09);
+          float shrubBend=(.012+shrubWave*.008)*uFoliageSway*max(position.y+.25,0.0);
+          transformed.x+=uFoliageWind.x*shrubBend;
+          transformed.z+=uFoliageWind.y*shrubBend+shrubWave*.006*uFoliageSway*max(position.y+.25,0.0);
+          `
+        );
+        shrubMaterial.userData.foliageWindShader=shader;
+      };
+      shrubMaterial.customProgramCacheKey=()=>'macro-drift-roadside-shrub-wind-v1';
+      foliageWindMaterials.push(shrubMaterial);
+      const shrubs=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),shrubMaterial,shrubPlan.shrubs.length);
+      shrubs.name='open-world-destination-roadside-shrubs';shrubs.castShadow=false;shrubs.receiveShadow=false;
+      const shrubColor=new THREE.Color();
+      shrubPlan.shrubs.forEach((shrub,index)=>{
+        const ground=sampleTerrainHeight(shrub.x,shrub.z,openWorldSurfaceAt(shrub.x,shrub.z,openWorldTerrainPlan));
+        treeTransform.position.set(shrub.x,ground+shrub.scale*.55,shrub.z);
+        treeTransform.rotation.set(0,shrub.rotation,0);
+        treeTransform.scale.set(shrub.scale*1.35,shrub.scale*.82,shrub.scale*1.15);
+        treeTransform.updateMatrix();shrubs.setMatrixAt(index,treeTransform.matrix);
+        shrubColor.setHex(shrub.color);shrubs.setColorAt(index,shrubColor);
+      });
+      shrubs.instanceMatrix.needsUpdate=true;
+      if(shrubs.instanceColor)shrubs.instanceColor.needsUpdate=true;
+      shrubs.computeBoundingSphere();scene.add(shrubs);
     }
     // Destination-specific wildflower pockets soften the roadside without
     // obscuring the road edge. All flower parts are instanced and scenery-only.
