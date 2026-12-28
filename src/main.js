@@ -49,7 +49,7 @@ import { createDistantMountainRangePlan } from './openWorldDistantMountains.js?v
 import { createContinuousMountainBeltPlan } from './openWorldMountainBelt.js?v=foothill-transition-1';
 import { createMountainRockStrataPlan } from './openWorldMountainRockStrata.js?v=mountain-rock-strata-1';
 import { createMountainCliffTransitionPlan } from './openWorldMountainCliffTransitions.js?v=mountain-cliff-transitions-1';
-import { createMountainVegetationPlan } from './openWorldMountainVegetation.js?v=mountain-vegetation-belts-1';
+import { createMountainEcologyPlan } from './openWorldMountainEcology.js?v=mountain-ecology-1';
 import { createTrackMarkingPlan } from './trackMarkings.js?v=track-markings-1';
 import { createCornerKerbPlan } from './cornerKerbs.js?v=corner-kerbs-1';
 import { buildReferenceProps } from './referencePropSystem.js?v=reference-props-3';
@@ -961,30 +961,24 @@ function buildWorld() {
     const cliffMaterial=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.98,metalness:0});
     const cliffMesh=new THREE.Mesh(cliffGeometry,cliffMaterial);
     cliffMesh.name='open-world-mountain-cliff-and-scree-transitions';cliffMesh.castShadow=false;cliffMesh.receiveShadow=true;scene.add(cliffMesh);
-    // Alpine groves and low shrubs sample the actual mountain-belt mesh, avoiding floating foliage.
-    // Three instanced batches keep vegetation draw calls bounded and disable expensive shadows.
-    const vegetationPlan=createMountainVegetationPlan({terrain:mountainBelt.positions,innerRadius:1350,outerRadius:3650,angularSegments:192,radialSegments:20,seed:Object.keys(MAPS).indexOf(map.id)+1801,treeCount:150,shrubCount:210,minTreeHeight:20,maxTreeHeight:138,maxSlope:34});
-    const vegetationTransform=new THREE.Object3D();
-    const alpineTrunkMaterial=mat(map.id==='watch'?0x463c2e:0x554331,.98,0);
-    const alpineCanopyMaterial=mat(map.id==='watch'?0x263e32:0x36543a,.96,0);
-    const alpineShrubMaterial=mat(map.id==='watch'?0x344b36:0x4b633d,.98,0);
-    if(vegetationPlan.treeCount){
-      const alpineTrunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.22,.38,4.8,5),alpineTrunkMaterial,vegetationPlan.treeCount);
-      const alpineCanopies=new THREE.InstancedMesh(new THREE.ConeGeometry(2.8,8.2,6),alpineCanopyMaterial,vegetationPlan.treeCount);
-      alpineTrunks.name='open-world-alpine-tree-trunks';alpineCanopies.name='open-world-alpine-tree-canopies';
-      alpineTrunks.castShadow=false;alpineTrunks.receiveShadow=false;alpineCanopies.castShadow=false;alpineCanopies.receiveShadow=false;
-      vegetationPlan.trees.forEach((tree,index)=>{
-        vegetationTransform.position.set(tree.x,tree.y+2.4*tree.scale,tree.z);vegetationTransform.rotation.set(0,tree.rotation,0);vegetationTransform.scale.setScalar(tree.scale);vegetationTransform.updateMatrix();alpineTrunks.setMatrixAt(index,vegetationTransform.matrix);
-        vegetationTransform.position.set(tree.x,tree.y+6.3*tree.scale,tree.z);vegetationTransform.updateMatrix();alpineCanopies.setMatrixAt(index,vegetationTransform.matrix);
-      });
-      alpineTrunks.instanceMatrix.needsUpdate=true;alpineCanopies.instanceMatrix.needsUpdate=true;scene.add(alpineTrunks,alpineCanopies);
-    }
-    if(vegetationPlan.shrubCount){
-      const alpineShrubs=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),alpineShrubMaterial,vegetationPlan.shrubCount);
-      alpineShrubs.name='open-world-alpine-shrub-belts';alpineShrubs.castShadow=false;alpineShrubs.receiveShadow=false;
-      vegetationPlan.shrubs.forEach((shrub,index)=>{vegetationTransform.position.set(shrub.x,shrub.y+.8*shrub.scale,shrub.z);vegetationTransform.rotation.set(0,shrub.rotation,0);vegetationTransform.scale.set(2.2*shrub.scale,1.25*shrub.scale,1.8*shrub.scale);vegetationTransform.updateMatrix();alpineShrubs.setMatrixAt(index,vegetationTransform.matrix);});
-      alpineShrubs.instanceMatrix.needsUpdate=true;scene.add(alpineShrubs);
-    }
+    // Ecological zoning creates clustered forests, open clearings and higher alpine scrub.
+    // Each vegetation family uses one instanced batch; all foliage remains shadow-free on mobile.
+    const ecologyPlan=createMountainEcologyPlan({terrain:mountainBelt.positions,innerRadius:1350,outerRadius:3650,angularSegments:192,radialSegments:20,seed:Object.keys(MAPS).indexOf(map.id)+2401,coniferCount:120,broadleafCount:70,scrubCount:190,minSlope:0,maxSlope:34});
+    const ecologyTransform=new THREE.Object3D();
+    const coniferTrunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.22,.38,4.8,5),mat(0x51402f,.98,0),ecologyPlan.coniferCount);
+    const coniferCanopies=new THREE.InstancedMesh(new THREE.ConeGeometry(2.9,9.2,6),mat(0x294633,.97,0),ecologyPlan.coniferCount);
+    const broadleafCanopies=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),mat(0x4d6845,.98,0),ecologyPlan.broadleafCount);
+    const alpineScrub=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),mat(0x69734a,.98,0),ecologyPlan.scrubCount);
+    for(const mesh of [coniferTrunks,coniferCanopies,broadleafCanopies,alpineScrub]){mesh.castShadow=false;mesh.receiveShadow=false;}
+    coniferTrunks.name='open-world-ecology-conifer-trunks';coniferCanopies.name='open-world-ecology-conifer-crowns';broadleafCanopies.name='open-world-ecology-broadleaf-groves';alpineScrub.name='open-world-ecology-alpine-scrub';
+    ecologyPlan.conifers.forEach((tree,index)=>{
+      ecologyTransform.position.set(tree.x,tree.y+2.4*tree.scale,tree.z);ecologyTransform.rotation.set(0,tree.rotation,0);ecologyTransform.scale.setScalar(tree.scale);ecologyTransform.updateMatrix();coniferTrunks.setMatrixAt(index,ecologyTransform.matrix);
+      ecologyTransform.position.set(tree.x,tree.y+7.2*tree.scale,tree.z);ecologyTransform.updateMatrix();coniferCanopies.setMatrixAt(index,ecologyTransform.matrix);
+    });
+    ecologyPlan.broadleaf.forEach((tree,index)=>{ecologyTransform.position.set(tree.x,tree.y+4.2*tree.scale,tree.z);ecologyTransform.rotation.set(0,tree.rotation,0);ecologyTransform.scale.set(4.2*tree.scale,4.7*tree.scale,4.0*tree.scale);ecologyTransform.updateMatrix();broadleafCanopies.setMatrixAt(index,ecologyTransform.matrix);});
+    ecologyPlan.scrub.forEach((plant,index)=>{ecologyTransform.position.set(plant.x,plant.y+.75*plant.scale,plant.z);ecologyTransform.rotation.set(0,plant.rotation,0);ecologyTransform.scale.set(2.1*plant.scale,1.2*plant.scale,1.8*plant.scale);ecologyTransform.updateMatrix();alpineScrub.setMatrixAt(index,ecologyTransform.matrix);});
+    for(const mesh of [coniferTrunks,coniferCanopies,broadleafCanopies,alpineScrub])mesh.instanceMatrix.needsUpdate=true;
+    scene.add(coniferTrunks,coniferCanopies,broadleafCanopies,alpineScrub);
     // Full-scale destination buildings replace the former tiny plaza-style scenery.
     // Each building is planned clear of every drivable road and rendered through
     // the shared static-box batcher to keep draw calls bounded on mobile GPUs.
