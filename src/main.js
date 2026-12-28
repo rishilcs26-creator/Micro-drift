@@ -1313,6 +1313,9 @@ function buildWorld() {
   // Material discs are both visible PBR surface patches and share the same
   // surfaceType tags consumed by the unified vehicle friction table.
   const surfaceLooks={
+    grass:[0x54734b,.96,0],dirt:[0x76583e,.98,0],gravel:[0x77766e,.92,0],rock:[0x686b69,.94,0],
+    sand:[0xb49a6a,.98,0],mud:[0x554638,.99,0],snow:[0xe1e8eb,.96,0],ice:[0x9ebec9,.22,.08],
+    asphalt:[0x343a3d,.9,0],wetAsphalt:[0x26343a,.28,.06],concrete:[0x92928a,.92,0],
     varnished:[0x68452d,.24,0],notebook:[0xe8e0c9,.94,0],eraser:[0xc77f91,.96,0],
     sandpaper:[0x242424,.95,.12],blueprint:[0x174d82,.78,0],file:[0x555b5e,.45,.88],
     oak:[0x66513c,.56,0],cloth:[0x536d80,.94,0],honey:[0xc98a20,.03,0],
@@ -1323,7 +1326,7 @@ function buildWorld() {
     for(const tile of openWorldTerrainPlan.tiles){
       if(!terrainMaterials.has(tile.surface)){
         const palette=surfaceLooks[tile.surface]||surfaceLooks[map.offroad]||[map.paper,.88,0];
-        const family=['metal','brushed','file'].includes(tile.surface)?'brushed':['cloth'].includes(tile.surface)?'cloth':['cardboard'].includes(tile.surface)?'cardboard':['wood','oak','varnished','floorboard','trainwood'].includes(tile.surface)?'wood':'paper';
+        const family=['grass','dirt','gravel','rock','sand','mud','snow','ice','asphalt','wetAsphalt','concrete'].includes(tile.surface)?'natural':['metal','brushed','file'].includes(tile.surface)?'brushed':['cloth'].includes(tile.surface)?'cloth':['cardboard'].includes(tile.surface)?'cardboard':['wood','oak','varnished','floorboard','trainwood'].includes(tile.surface)?'wood':'paper';
         terrainMaterials.set(tile.surface,texturedMaterial(palette[0],family,palette[1],palette[2],{bumpScale:.018}));
       }
       addBox(scene,tile.width-.8,.025,tile.depth-.8,terrainMaterials.get(tile.surface),tile.x,-.115,tile.z);
