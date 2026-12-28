@@ -45,6 +45,20 @@ test('thermal state approaches ambient without crossing it during cooling',()=>{
  assert.ok(result.temperatureC<21);
 });
 
+test('extreme cooling rates remain stable and do not overshoot ambient',()=>{
+ const result=stepBrakeThermalState({temperatureC:900,ambientTemperatureC:20,coolingCoefficientWPerC:1e12,airflowCoolingWPerCPerMps:0,thermalCapacityJPerC:100,dtSeconds:.05});
+ assert.equal(result.temperatureC,20);
+ assert.ok(Number.isFinite(result.netHeatJ));
+});
+
+test('continuous heat input and cooling approach the analytic equilibrium',()=>{
+ const result=stepBrakeThermalState({temperatureC:20,ambientTemperatureC:20,brakeTorqueNm:100,wheelOmegaRadS:10,heatTransferFraction:1,coolingCoefficientWPerC:100,airflowCoolingWPerCPerMps:0,thermalCapacityJPerC:1000,dtSeconds:.05});
+ const equilibrium=20+1000/100;
+ assert.ok(result.temperatureC>20&&result.temperatureC<equilibrium);
+ const expected=equilibrium+(20-equilibrium)*Math.exp(-100*.05/1000);
+ assert.ok(Math.abs(result.temperatureC-expected)<1e-12);
+});
+
 test('invalid timestep and thermal capacity fail clearly',()=>{
  assert.throws(()=>stepBrakeThermalState({dtSeconds:0}),RangeError);
  assert.throws(()=>stepBrakeThermalState({thermalCapacityJPerC:0}),TypeError);
