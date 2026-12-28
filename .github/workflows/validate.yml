@@ -1,0 +1,27 @@
+name: Validate game code
+
+on:
+  push:
+    branches: ["build/**"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check core JavaScript syntax
+        run: |
+          node --check src/main.js
+          node --check src/maps.js
+      - name: Run regression suite
+        run: node --test tests/*.test.mjs

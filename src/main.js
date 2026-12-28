@@ -19,8 +19,10 @@ import { buildMapStructures, createStructurePlan } from './mapStructureSystem.js
 import { buildMapDistricts } from './mapDistrictSystem.js?v=district-paving-1';
 import { buildTerrainEdges } from './mapTerrainSystem.js?v=map-underframe-1';
 import { createOpenWorldTerrainPlan, openWorldSurfaceAt } from './openWorldTerrain.js?v=open-world-terrain-1';
+import { createOpenWorldLandscapePlan } from './openWorldLandscape.js?v=full-scale-landscape-1';
+import { createOpenWorldArchitecturePlan, buildOpenWorldArchitecture } from './openWorldArchitecture.js?v=full-scale-destination-architecture-1';
 import { sampleTerrainHeight } from './terrainContact.js?v=terrain-contact-1';
-import { CockpitPOVCamera, DynamicChaseCamera, AdaptiveCinematicDirector, AdaptiveActionDirector, CAMERA_IDS, CAMERA_LABELS, CAMERA_DESCRIPTIONS, blendCameraPoses } from './viewCameras.js?v=camera-perspectives-2';
+import { CockpitPOVCamera, DynamicChaseCamera, AdaptiveCinematicDirector, AdaptiveActionDirector, CAMERA_IDS, CAMERA_LABELS, CAMERA_DESCRIPTIONS, blendCameraPoses } from './viewCameras.js?v=camera-perspectives-3';
 import { loadPlayerPreferences, savePlayerPreferences } from './playerPreferences.js?v=player-prefs-1';
 import { loadGarageSave, saveGarageSave } from './garagePersistence.js?v=tire-thermal-1';
 import { createOpenWorldStuntPlan } from './openWorldStunts.js?v=open-world-stunts-1';
@@ -29,6 +31,34 @@ import { buildTrackRibbon } from './trackRibbon.js?v=continuous-road-ribbon-1';
 import { buildBridgePlan } from './roadsideInfrastructure.js?v=roadside-bridges-1';
 import { buildRoadsideLighting } from './roadsideLighting.js?v=track-markings-1';
 import { buildRoadDelineators } from './roadDelineators.js?v=track-markings-1';
+import { buildRoadBarriers } from './openWorldRoadInfrastructure.js?v=full-scale-road-infrastructure-1';
+import { createRoadEarthworkPlan } from './openWorldRoadEarthworks.js?v=full-scale-road-earthworks-1';
+import { createOpenWorldTerrainReliefPlan } from './openWorldTerrainRelief.js?v=full-scale-terrain-relief-1';
+import { createOpenWorldRoadCuttingPlan } from './openWorldRoadCuttings.js?v=full-scale-road-cuttings-1';
+import { createRoadCutGeologyPlan } from './roadCutGeology.js?v=road-cut-geology-1';
+import { createRoadDrainagePlan } from './openWorldRoadDrainage.js?v=full-scale-road-drainage-1';
+import { createRoadRunoffPlan } from './openWorldRunoffChannels.js?v=full-scale-runoff-channels-1';
+import { createRoadReflectorPlan } from './openWorldRoadReflectors.js?v=full-scale-road-reflectors-1';
+import { createOpenWorldRoadMarkingPlan } from './openWorldRoadMarkings.js?v=full-scale-road-markings-1';
+import { createRoadShoulderRumblePlan } from './openWorldRoadShoulders.js?v=full-scale-road-shoulders-1';
+import { createEmergencyShoulderPlan } from './openWorldEmergencyShoulders.js?v=full-scale-emergency-shoulders-1';
+import { createRoadDirectionGantryPlan } from './openWorldDirectionGantries.js?v=full-scale-direction-gantries-1';
+import { createRoadRetainingWallPlan } from './openWorldRetainingWalls.js?v=full-scale-retaining-walls-1';
+import { createLandscapeApronPlan } from './openWorldLandscapeApron.js?v=full-scale-landscape-apron-1';
+import { createDistantMountainRangePlan } from './openWorldDistantMountains.js?v=full-scale-distant-mountains-1';
+import { createContinuousMountainBeltPlan } from './openWorldMountainBelt.js?v=foothill-transition-1';
+import { createMountainRockStrataPlan } from './openWorldMountainRockStrata.js?v=mountain-rock-strata-1';
+import { createMountainCliffTransitionPlan } from './openWorldMountainCliffTransitions.js?v=mountain-cliff-transitions-1';
+import { createMountainEcologyPlan } from './openWorldMountainEcology.js?v=mountain-ecology-1';
+import { createMountainMeadowPlan } from './openWorldMountainMeadows.js?v=mountain-meadows-1';
+import { createMountainStreamPlan } from './openWorldMountainStreams.js?v=mountain-streams-1';
+import { createMountainStreamDetailPlan } from './openWorldMountainStreamDetails.js?v=mountain-stream-details-1';
+import { createMountainStreamPoolPlan } from './openWorldMountainStreamPools.js?v=mountain-stream-pools-1';
+import { createMountainPoolWetRockPlan } from './openWorldMountainWetRocks.js?v=mountain-wet-rocks-1';
+import { createMountainWaterfallSprayPlan } from './openWorldWaterfallSpray.js?v=waterfall-spray-1';
+import { createWaterfallFlowConfig } from './openWorldWaterfallFlow.js?v=waterfall-flow-1';
+import { createMountainPoolRippleConfig } from './openWorldPoolRipples.js?v=mountain-pool-ripples-1';
+import { createMountainStreamFlowConfig } from './openWorldStreamFlow.js?v=mountain-stream-flow-1';
 import { createTrackMarkingPlan } from './trackMarkings.js?v=track-markings-1';
 import { createCornerKerbPlan } from './cornerKerbs.js?v=corner-kerbs-1';
 import { buildReferenceProps } from './referencePropSystem.js?v=reference-props-3';
@@ -49,6 +79,9 @@ addEventListener('error',event=>{lastRuntimeError=String(event.message||event.er
 addEventListener('unhandledrejection',event=>{lastRuntimeError=String(event.reason?.message||event.reason||'unhandled rejection');lastRuntimeErrorStack=String(event.reason?.stack||'');});
 window.__macroDriftRuntime={snapshot:()=>{const physics={x:engine.x,z:engine.z},rendered=car?{x:car.position.x,y:car.position.y,z:car.position.z}:null,view=camera?{x:camera.position.x,y:camera.position.y,z:camera.position.z,targetX:camera.getWorldDirection(new THREE.Vector3()).x,targetY:camera.getWorldDirection(new THREE.Vector3()).y,targetZ:camera.getWorldDirection(new THREE.Vector3()).z}:null;return {started:state.started,paused:!!state.paused,sessionReason,sessionChangedAt,frames:runtimeFrameCount,physicsSteps:runtimePhysicsStepCount,lastFrameAt,lastPhysicsStepAt,lastRuntimeError,lastRuntimeErrorStack,stick:{...state.driveStickInput},inputSource:state.driveStickInput?.source||'—',inputActive:!!state.driveStickInput?.active,throttle:state.throttle,brake:state.brake,reverse:state.reverse,steer:state.steer,handbrake:state.handbrake,boostRequested:state.boostRequested,boostActive:state.boostActive,boostCharge:state.charge,speed:state.speed,speedKmh:state.speed*3.6,cameraMode:raceCameraMode,physicsPosition:physics,renderedCarPosition:rendered,physicsRenderError:rendered?Math.hypot(rendered.x-physics.x,rendered.z-physics.z):null,camera:view,lastInputEvent,lastInputAt}}};
 let scene, camera, renderer, car, garageDisplayRig=null, garageTurntable=null, wheels=[], windupKey, clock, latestSim=null, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode=playerPreferences.steeringMode, steeringPointer=null, steeringSensitivity=playerPreferences.steeringSensitivity;
+const waterfallFlowMaterials=[];
+const poolRippleMaterials=[];
+const mountainStreamFlowMaterials=[];
 let selectedVehicleId=playerPreferences.vehicle;
 let stuntRamp=null,stuntRamps=[];
 
@@ -93,7 +126,8 @@ function makeSurfaceMap(kind){
   const palettes={
     carbon:['#151719','#292d30'],rubber:['#191a1b','#303234'],
     brushed:['#777d80','#9ba0a2'],wood:['#68482f','#98704a'],
-    asphalt:['#454647','#555758'],paper:['#d8d1bf','#f0e9d8'],
+    asphalt:['#343638','#555758'],grass:['#344a2e','#526b3e'],
+    dirt:['#514334','#786044'],paper:['#d8d1bf','#f0e9d8'],
     cloth:['#dce0d8','#f2eee3'],cardboard:['#ad8052','#d0ad7d'],
     plastic:['#b7b9b6','#d7d8d4'],paint:['#b8b8b8','#d0d0d0']
   };
@@ -194,6 +228,8 @@ function makeSurfaceMap(kind){
     }
   }else{
     for(let i=0;i<2600;i++){const v=rand();ctx.fillStyle=v>.5?'rgba(255,255,255,.09)':'rgba(0,0,0,.07)';ctx.fillRect(rand()*256,rand()*256,1+rand()*2,1+rand()*2);}
+    if(kind==='grass')for(let i=0;i<1800;i++){const x=rand()*256,y=rand()*256;ctx.strokeStyle=rand()>.5?'rgba(142,164,91,.32)':'rgba(17,35,18,.30)';ctx.lineWidth=.55+rand()*.8;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(rand()-.5)*3,y-2-rand()*5);ctx.stroke();}
+    if(kind==='dirt')for(let i=0;i<900;i++){ctx.fillStyle=rand()>.5?'rgba(191,155,104,.12)':'rgba(25,18,12,.16)';ctx.beginPath();ctx.arc(rand()*256,rand()*256,.35+rand()*1.3,0,Math.PI*2);ctx.fill();}
     if(kind==='asphalt')for(let i=0;i<120;i++){ctx.fillStyle='rgba(20,20,20,.16)';ctx.beginPath();ctx.arc(rand()*256,rand()*256,rand()*1.6,0,Math.PI*2);ctx.fill();}
     if(kind==='paper')for(let y=20;y<256;y+=32){ctx.strokeStyle='rgba(90,120,150,.12)';ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(256,y);ctx.stroke();}
   }
@@ -690,6 +726,9 @@ function disposeSceneResource(object){
   if(object.material){for(const material of Array.isArray(object.material)?object.material:[object.material])if(material&&typeof material.dispose==='function')material.dispose();}
 }
 function buildWorld() {
+  waterfallFlowMaterials.length=0;
+  poolRippleMaterials.length=0;
+  mountainStreamFlowMaterials.length=0;
   // Rebuild only the selected environment. The WebGL renderer and its canvas
   // are retained; old scene resources are released before the new map is made.
   if(scene)scene.traverse(disposeSceneResource);
@@ -697,9 +736,9 @@ function buildWorld() {
   const map=MAPS[activeMapId],openWorldLayout=activeGameMode==='openWorld'?buildOpenWorldGeometry(map):null,trackData=openWorldLayout||buildTrackGeometry(map);
   openWorldTerrainPlan=openWorldLayout?createOpenWorldTerrainPlan({halfExtent:5000,tileSize:500,baseSurface:map.offroad,seed:Object.keys(MAPS).indexOf(map.id)+1}):null;
   sceneryRoute=openWorldLayout?[]:map.route.map(([x,z])=>[x*MAP_WORLD_SCALE,z*MAP_WORLD_SCALE]);sceneryLaneWidth=openWorldLayout?0:map.laneWidth;sceneryPlacement=false;
-  scene=new THREE.Scene();scene.background=new THREE.Color(map.surface);scene.fog=new THREE.Fog(map.fog,650,1180);
+  scene=new THREE.Scene();scene.background=new THREE.Color(map.surface);scene.fog=openWorldLayout?new THREE.Fog(map.fog,1050,3900):new THREE.Fog(map.fog,650,1180);
   const nativeSceneAdd=scene.add.bind(scene);scene.add=(...objects)=>{if(sceneryPlacement)for(const object of objects){if(object?.position){object.position.x*=MAP_WORLD_SCALE;object.position.z*=MAP_WORLD_SCALE;}}return nativeSceneAdd(...objects);};
-  camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,1800);
+  camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,openWorldLayout?4200:1800);
   if(!renderer)renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -720,11 +759,163 @@ function buildWorld() {
   skidMarkMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   skidMarkMesh.frustumCulled=false;skidMarkMesh.renderOrder=2;scene.add(skidMarkMesh);
   createDriftSmoke();createDriftSparks();
-  // Layered miniature terrain plinth: a timber substrate, inset terrain field,
-  // and narrow perimeter reveal make the tabletop edge read as a built environment.
+  // Free-roam uses continuous natural ground; tabletop materials are reserved for the legacy circuit mode.
   if(openWorldLayout){
-    // Free roam has a continuous 10 km terrain field, not a small tabletop slab.
-    addBox(scene,10000,.18,10000,wood,0,-.22,0);
+    const naturalGround=texturedMaterial(0x526544,'grass',.98,0,{bumpScale:.045});
+    naturalGround.map.repeat.set(180,180);naturalGround.bumpMap.repeat.set(180,180);
+    addBox(scene,10000,.18,10000,naturalGround,0,-.22,0);
+    // Full-scale lane paint gives the wide open-world asphalt a readable road hierarchy.
+    const roadMarkings=createOpenWorldRoadMarkingPlan(trackData.roads,{maxRoads:8,minLength:45,dashLength:5,dashGap:13,edgeInset:.62,edgeSegmentLength:22,maxMarks:720});
+    const addMarkingBatch=(items,name,color)=>{if(!items.length)return;const geometry=new THREE.BoxGeometry(1,.025,1);const material=mat(color,.82,0);const batch=new THREE.InstancedMesh(geometry,material,items.length);const pose=new THREE.Object3D();items.forEach((mark,index)=>{pose.position.set(mark.x,.012,mark.z);pose.rotation.y=mark.yaw;pose.scale.set(mark.width,1,mark.length);pose.updateMatrix();batch.setMatrixAt(index,pose.matrix);});batch.instanceMatrix.needsUpdate=true;batch.name=name;batch.castShadow=false;batch.receiveShadow=false;scene.add(batch);};
+    addMarkingBatch(roadMarkings.centre,'full-scale-dashed-road-centre-lines',0xd6c9a8);
+    addMarkingBatch(roadMarkings.edges,'full-scale-road-edge-lines',0xbfc5c1);
+    // Overhead direction gantries add full-size road infrastructure and a strong scale cue.
+    // Each component is instanced; supports stand beyond the paved emergency shoulders.
+    const gantries=createRoadDirectionGantryPlan(trackData.roads,{maxGantries:3,minLength:90,minSpacing:180,shoulderExtra:6.4,supportClearance:1.6,beamHeight:6.4,seed:Object.keys(MAPS).indexOf(map.id)+701});
+    if(gantries.length){
+      const postGeometry=new THREE.BoxGeometry(1,1,1),beamGeometry=new THREE.BoxGeometry(1,1,1),boardGeometry=new THREE.BoxGeometry(1,1,1);
+      const postMaterial=mat(0x747b7c,.48,.62),beamMaterial=mat(0x42494b,.42,.68),boardMaterial=mat(map.id==='watch'?0x254a43:0x263d4c,.34,.32),edgeMaterial=mat(0xc3a46d,.38,.62);
+      const posts=new THREE.InstancedMesh(postGeometry,postMaterial,gantries.length*2),beams=new THREE.InstancedMesh(beamGeometry,beamMaterial,gantries.length),boards=new THREE.InstancedMesh(boardGeometry,boardMaterial,gantries.length*2),frames=new THREE.InstancedMesh(boardGeometry,edgeMaterial,gantries.length*2);
+      const arrowMaterial=mat(0xf0eadb,.48,.08),arrowStems=new THREE.InstancedMesh(boardGeometry,arrowMaterial,gantries.length*2),arrowHeads=new THREE.InstancedMesh(boardGeometry,arrowMaterial,gantries.length*4);
+      const pose=new THREE.Object3D();let postIndex=0,boardIndex=0,arrowHeadIndex=0;
+      for(const gantry of gantries){
+        const c=Math.cos(gantry.yaw),s=Math.sin(gantry.yaw);
+        for(const side of [-1,1]){
+          const x=gantry.x+c*gantry.supportOffset*side,z=gantry.z-s*gantry.supportOffset*side;
+          pose.position.set(x,gantry.beamHeight*.5,z);pose.rotation.set(0,gantry.yaw,0);pose.scale.set(.48,gantry.beamHeight,.62);pose.updateMatrix();posts.setMatrixAt(postIndex++,pose.matrix);
+        }
+        pose.position.set(gantry.x,gantry.beamHeight,gantry.z);pose.rotation.set(0,gantry.yaw,0);pose.scale.set(gantry.span,.52,.72);pose.updateMatrix();beams.setMatrixAt(gantries.indexOf(gantry),pose.matrix);
+        for(const side of [-1,1]){
+          const x=gantry.x+c*side*gantry.width*.2,z=gantry.z-s*side*gantry.width*.2;
+          pose.position.set(x,gantry.beamHeight-.92,z);pose.rotation.set(0,gantry.yaw,0);pose.scale.set(gantry.boardWidth,gantry.boardHeight,.18);pose.updateMatrix();boards.setMatrixAt(boardIndex,pose.matrix);
+          pose.position.set(x,gantry.beamHeight-.92,z);pose.scale.set(gantry.boardWidth+.12,gantry.boardHeight+.12,.12);pose.updateMatrix();frames.setMatrixAt(boardIndex,pose.matrix);
+          // A clear straight-ahead arrow keeps the gantry readable without tiny text.
+          const frontX=x+s*.12,frontZ=z+c*.12;
+          pose.position.set(frontX,gantry.beamHeight-.96,frontZ);pose.rotation.set(0,gantry.yaw,0);pose.scale.set(.13,.58,.045);pose.updateMatrix();arrowStems.setMatrixAt(boardIndex,pose.matrix);
+          for(const angle of [-Math.PI/4,Math.PI/4]){
+            pose.position.set(frontX,gantry.beamHeight-.68,frontZ);pose.rotation.set(0,gantry.yaw,angle);pose.scale.set(.13,.38,.045);pose.updateMatrix();arrowHeads.setMatrixAt(arrowHeadIndex++,pose.matrix);
+          }
+          boardIndex++;
+        }
+      }
+      posts.instanceMatrix.needsUpdate=true;beams.instanceMatrix.needsUpdate=true;boards.instanceMatrix.needsUpdate=true;frames.instanceMatrix.needsUpdate=true;arrowStems.instanceMatrix.needsUpdate=true;arrowHeads.instanceMatrix.needsUpdate=true;
+      posts.name='full-scale-direction-gantry-supports';beams.name='full-scale-direction-gantry-crossbeams';boards.name='full-scale-overhead-direction-panels';frames.name='full-scale-direction-panel-trim';arrowStems.name='full-scale-gantry-direction-arrow-stems';arrowHeads.name='full-scale-gantry-direction-arrow-heads';
+      for(const mesh of [posts,beams,boards,frames,arrowStems,arrowHeads]){mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);}
+    }
+    // Long concrete retaining/acoustic walls give selected road corridors a stronger full-scale architectural frame.
+    // Panels and their support piers are instanced; all geometry stays beyond the emergency shoulder.
+    const retaining=createRoadRetainingWallPlan(trackData.roads,{maxRoads:2,minLength:110,offset:7.2,segmentLength:14,maxSegments:48,minHeight:3.2,maxHeight:5.4,seed:Object.keys(MAPS).indexOf(map.id)+809});
+    if(retaining.segmentCount){
+      const panelMaterial=mat(map.id==='watch'?0x626d6a:0x777875,.88,.08),pierMaterial=mat(0x4b5152,.62,.28);
+      const panels=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),panelMaterial,retaining.segmentCount);
+      const piers=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),pierMaterial,retaining.segmentCount*2);
+      const pose=new THREE.Object3D();let pierIndex=0;
+      retaining.walls.forEach((wall,index)=>{
+        pose.position.set(wall.x,wall.height*.5,wall.z);pose.rotation.set(0,wall.yaw,0);pose.scale.set(wall.width,wall.height,.34);pose.updateMatrix();panels.setMatrixAt(index,pose.matrix);
+        for(const end of [-1,1]){
+          const x=wall.x+Math.sin(wall.yaw)*end*wall.width*.5,z=wall.z+Math.cos(wall.yaw)*end*wall.width*.5;
+          pose.position.set(x,wall.height*.5,z);pose.scale.set(.48,wall.height+.22,.62);pose.updateMatrix();piers.setMatrixAt(pierIndex++,pose.matrix);
+        }
+      });
+      panels.instanceMatrix.needsUpdate=true;piers.instanceMatrix.needsUpdate=true;
+      panels.name='full-scale-roadside-retaining-wall-panels';piers.name='full-scale-retaining-wall-structural-piers';
+      panels.castShadow=true;panels.receiveShadow=true;piers.castShadow=true;piers.receiveShadow=true;scene.add(panels,piers);
+    }
+    // Tactile shoulder rumble strips add a subtle full-scale road safety detail.
+    const rumbleBars=createRoadShoulderRumblePlan(trackData.roads,{maxRoads:6,minLength:65,spacing:4.5,barLength:.72,barWidth:.42,edgeOffset:.52,maxBars:360});
+    if(rumbleBars.length){
+      const rumbleGeometry=new THREE.BoxGeometry(1,.025,1);
+      const rumbleMaterial=mat(0x777b79,.92,0);
+      const rumbleBatch=new THREE.InstancedMesh(rumbleGeometry,rumbleMaterial,rumbleBars.length);
+      const rumblePose=new THREE.Object3D();
+      rumbleBars.forEach((bar,index)=>{rumblePose.position.set(bar.x,.006,bar.z);rumblePose.rotation.y=bar.yaw;rumblePose.scale.set(bar.width,1,bar.length);rumblePose.updateMatrix();rumbleBatch.setMatrixAt(index,rumblePose.matrix);});
+      rumbleBatch.instanceMatrix.needsUpdate=true;rumbleBatch.name='full-scale-paved-shoulder-rumble-strips';rumbleBatch.castShadow=false;rumbleBatch.receiveShadow=false;scene.add(rumbleBatch);
+    }
+    // Rolling natural terrain rises gradually away from roads; the drive corridor
+    // remains level so this visual landscape pass cannot alter vehicle handling.
+    const relief=createOpenWorldTerrainReliefPlan({roads:trackData.roads,extent:520,segments:64,seed:Object.keys(MAPS).indexOf(map.id)+73,roadClearance:22,maxRelief:13});
+    const reliefGeometry=new THREE.BufferGeometry();
+    reliefGeometry.setAttribute('position',new THREE.Float32BufferAttribute(relief.positions,3));
+    reliefGeometry.setIndex(relief.indices);reliefGeometry.computeVertexNormals();reliefGeometry.computeBoundingSphere();
+    const reliefMesh=new THREE.Mesh(reliefGeometry,naturalGround);
+    reliefMesh.name='full-scale-rolling-natural-terrain';reliefMesh.receiveShadow=true;reliefMesh.castShadow=false;scene.add(reliefMesh);
+    // Extend the terrain into a broad, kilometre-scale landscape beyond the
+    // roadside relief. Road corridors remain level; the outer edge fades cleanly.
+    const apron=createLandscapeApronPlan({roads:trackData.roads,extent:1600,segments:96,seed:Object.keys(MAPS).indexOf(map.id)+211,roadClearance:34,maxRelief:72,edgeFade:190});
+    const apronGeometry=new THREE.BufferGeometry();
+    apronGeometry.setAttribute('position',new THREE.Float32BufferAttribute(apron.positions,3));
+    apronGeometry.setIndex(apron.indices);apronGeometry.computeVertexNormals();apronGeometry.computeBoundingSphere();
+    const apronMesh=new THREE.Mesh(apronGeometry,naturalGround);
+    apronMesh.name='full-scale-kilometre-landscape-apron';apronMesh.receiveShadow=true;apronMesh.castShadow=false;scene.add(apronMesh);
+    // Broad roadside cut banks add full-scale terrain transitions beyond the
+    // clear driving corridor. One shared ground material keeps this visual pass light.
+    const cuttings=createOpenWorldRoadCuttingPlan(trackData.roads,{maxRoads:8,minLength:54,innerOffset:7,crestOffset:18,outerOffset:27,segmentsPerRoad:12,seed:Object.keys(MAPS).indexOf(map.id)+101,maxHeight:5.2});
+    if(cuttings.indices.length){
+      const cuttingGeometry=new THREE.BufferGeometry();
+      cuttingGeometry.setAttribute('position',new THREE.Float32BufferAttribute(cuttings.positions,3));
+      cuttingGeometry.setIndex(cuttings.indices);cuttingGeometry.computeVertexNormals();cuttingGeometry.computeBoundingSphere();
+      const cuttingMesh=new THREE.Mesh(cuttingGeometry,naturalGround);
+      cuttingMesh.name='full-scale-roadside-cut-bank-earthworks';cuttingMesh.receiveShadow=true;cuttingMesh.castShadow=false;scene.add(cuttingMesh);
+      // Shallow swales collect runoff beyond the shoulder without intruding on the driving corridor.
+      const runoff=createRoadRunoffPlan(trackData.roads,{maxRoads:6,minLength:58,innerOffset:2.5,outerOffset:6.5,segmentsPerRoad:16,depth:.42,seed:Object.keys(MAPS).indexOf(map.id)+401});
+      if(runoff.indices.length){
+        const runoffGeometry=new THREE.BufferGeometry();
+        runoffGeometry.setAttribute('position',new THREE.Float32BufferAttribute(runoff.positions,3));
+        runoffGeometry.setIndex(runoff.indices);runoffGeometry.computeVertexNormals();runoffGeometry.computeBoundingSphere();
+        const runoffMaterial=mat(map.id==='watch'?0x3b4940:0x4b5145,.98,0);
+        const runoffMesh=new THREE.Mesh(runoffGeometry,runoffMaterial);
+        runoffMesh.name='full-scale-roadside-runoff-swales';runoffMesh.receiveShadow=true;runoffMesh.castShadow=false;scene.add(runoffMesh);
+      }
+      // Full-scale reflective delineators improve road-edge readability at speed.
+      const reflectors=createRoadReflectorPlan(trackData.roads,{maxRoads:8,minLength:70,spacing:24,edgeOffset:3.2,maxPosts:120,seed:Object.keys(MAPS).indexOf(map.id)+503});
+      if(reflectors.count){
+        const postGeometry=new THREE.CylinderGeometry(.075,.095,1.05,7);
+        const postMaterial=mat(0xe0ded4,.72,.08);
+        const postBatch=new THREE.InstancedMesh(postGeometry,postMaterial,reflectors.count);
+        const reflectorGeometry=new THREE.BoxGeometry(.19,.24,.055);
+        const reflectorMaterial=mat(0xd7d3bd,.32,.12);
+        const reflectorBatch=new THREE.InstancedMesh(reflectorGeometry,reflectorMaterial,reflectors.count);
+        const postPose=new THREE.Object3D(),reflectorPose=new THREE.Object3D();
+        reflectors.posts.forEach((post,index)=>{
+          postPose.position.set(post.x,.525,post.z);postPose.rotation.y=post.yaw;postPose.updateMatrix();postBatch.setMatrixAt(index,postPose.matrix);
+          reflectorPose.position.set(post.x,.79,post.z);reflectorPose.rotation.y=post.yaw+(post.side>0?Math.PI:0);reflectorPose.updateMatrix();reflectorBatch.setMatrixAt(index,reflectorPose.matrix);
+        });
+        postBatch.instanceMatrix.needsUpdate=true;reflectorBatch.instanceMatrix.needsUpdate=true;
+        postBatch.name='full-scale-roadside-delineator-posts';reflectorBatch.name='roadside-reflective-delineator-faces';
+        postBatch.castShadow=false;reflectorBatch.castShadow=false;scene.add(postBatch,reflectorBatch);
+      }
+      // Layered exposed rock seams make steep earthworks read as cut geology,
+      // not uniformly grass-covered miniature ramps.
+      const geology=createRoadCutGeologyPlan(trackData.roads,{maxRoads:6,minLength:62,innerOffset:18,outerOffset:27,segmentsPerRoad:18,seed:Object.keys(MAPS).indexOf(map.id)+211,maxHeight:5.2,layers:3});
+      if(geology.indices.length){
+        const geologyGeometry=new THREE.BufferGeometry();
+        geologyGeometry.setAttribute('position',new THREE.Float32BufferAttribute(geology.positions,3));
+        geologyGeometry.setIndex(geology.indices);geologyGeometry.computeVertexNormals();geologyGeometry.computeBoundingSphere();
+        const geologyMaterial=mat(map.id==='watch'||map.id==='mechanic'?0x514b43:0x6a5845,.96,0);
+        const geologyMesh=new THREE.Mesh(geologyGeometry,geologyMaterial);
+        geologyMesh.name='full-scale-road-cut-exposed-geological-strata';geologyMesh.receiveShadow=true;geologyMesh.castShadow=false;scene.add(geologyMesh);
+      // Concrete headwalls and recessed pipe sleeves add drainage infrastructure
+      // to selected cut banks; one instanced pipe batch limits draw calls.
+      const drainage=createRoadDrainagePlan(trackData.roads,{maxCulverts:8,minLength:68,bankInnerOffset:7,bankOuterOffset:27,pipeRadius:.82,pipeLength:18,seed:Object.keys(MAPS).indexOf(map.id)+307});
+      if(drainage.count){
+        const pipeGeometry=new THREE.CylinderGeometry(.82,.82,18,10,1,true);pipeGeometry.rotateZ(Math.PI/2);
+        const pipeMaterial=mat(0x34383a,.94,.12);
+        const pipes=new THREE.InstancedMesh(pipeGeometry,pipeMaterial,drainage.count);
+        const pipeTransform=new THREE.Object3D();
+        const wallMaterial=mat(0x77766f,.94,0);
+        drainage.culverts.forEach((culvert,index)=>{
+          pipeTransform.position.set(culvert.x,-.04,culvert.z);pipeTransform.rotation.set(0,culvert.yaw,0);pipeTransform.updateMatrix();pipes.setMatrixAt(index,pipeTransform.matrix);
+          const lateral=culvert.side*(culvert.pipeLength*.5);
+          for(const end of [-1,1]){
+            const offset=culvert.width?culvert.width*.5:culvert.pipeLength*.5;
+            const x=culvert.x+Math.cos(culvert.yaw)*lateral*end,z=culvert.z-Math.sin(culvert.yaw)*lateral*end;
+            addBox(scene,.72,culvert.wallHeight,culvert.wallWidth,wallMaterial,x,.35,z,0,culvert.yaw,0);
+          }
+        });
+        pipes.instanceMatrix.needsUpdate=true;pipes.name='full-scale-road-drainage-pipe-sleeves';pipes.castShadow=false;pipes.receiveShadow=true;scene.add(pipes);
+      }
+      }
+    }
   }else{
     addBox(scene,1120,.9,1120,wood,0,-.65,0);
     addBox(scene,1080,.12,1080,wood,0,-.13,0);
@@ -732,11 +923,220 @@ function buildWorld() {
     addBox(scene,1024,.055,1024,paper,0,-.16,0);
     buildTerrainEdges({id:map.id,addBox:(...args)=>addBox(scene,...args),mat});
   }
+  if(openWorldLayout){
+    // One batched landscape dressing pass: natural tree lines and a distant,
+    // broken ridgeline add real-world depth without adding road colliders.
+    const landscape=createOpenWorldLandscapePlan({roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(MAPS).indexOf(map.id)+17,treeCount:180,extent:520});
+    const treeTransform=new THREE.Object3D();
+    const trunkMaterial=mat(0x51402f,.96,0),canopyMaterial=mat(0x38543a,.94,0);
+    const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.32,.52,5.2,5),trunkMaterial,landscape.treeCount);
+    const canopies=new THREE.InstancedMesh(new THREE.ConeGeometry(3.8,10.5,6),canopyMaterial,landscape.treeCount);
+    trunks.name='open-world-tree-trunks';canopies.name='open-world-tree-canopies';
+    trunks.castShadow=false;trunks.receiveShadow=false;canopies.castShadow=false;canopies.receiveShadow=false;
+    landscape.trees.forEach((tree,index)=>{
+      treeTransform.position.set(tree.x,2.6*tree.scale,tree.z);treeTransform.rotation.set(0,tree.rotation,0);treeTransform.scale.setScalar(tree.scale);treeTransform.updateMatrix();trunks.setMatrixAt(index,treeTransform.matrix);
+      treeTransform.position.set(tree.x,8.1*tree.scale,tree.z);treeTransform.scale.setScalar(tree.scale);treeTransform.updateMatrix();canopies.setMatrixAt(index,treeTransform.matrix);
+    });
+    trunks.instanceMatrix.needsUpdate=true;canopies.instanceMatrix.needsUpdate=true;scene.add(trunks,canopies);
+    const ridgeMaterial=mat(map.id==='watch'?0x263c35:0x465b43,.98,0);
+    const ridgeMesh=new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,7),ridgeMaterial,landscape.ridges.length);
+    ridgeMesh.name='open-world-distant-ridgeline';ridgeMesh.castShadow=false;ridgeMesh.receiveShadow=false;
+    landscape.ridges.forEach((ridge,index)=>{
+      const x=Math.cos(ridge.angle)*ridge.radius,z=Math.sin(ridge.angle)*ridge.radius;
+      treeTransform.position.set(x,ridge.height*.46-1,z);treeTransform.rotation.set(0,ridge.angle,0);
+      treeTransform.scale.set(ridge.width,ridge.height,ridge.width*1.8);treeTransform.updateMatrix();ridgeMesh.setMatrixAt(index,treeTransform.matrix);
+    });
+    ridgeMesh.instanceMatrix.needsUpdate=true;scene.add(ridgeMesh);
+    // Three distant mountain bands establish a continuous kilometre-scale horizon.
+    // Instanced peaks add silhouette depth without shadows, colliders or per-peak draw calls.
+    const mountainPlan=createDistantMountainRangePlan({seed:Object.keys(MAPS).indexOf(map.id)+307,layers:3,peaksPerLayer:36,innerRadius:1650,layerSpacing:520,minHeight:145,maxHeight:360});
+    const mountainBelt=createContinuousMountainBeltPlan({peaks:mountainPlan.peaks,innerRadius:1350,outerRadius:3650,angularSegments:192,radialSegments:20,baseHeight:18,radialSpread:310,angularSpread:1.15,geologyAmplitude:9,foothillLift:34,foothillStart:.025,foothillEnd:.56,valleyDepth:11});
+    const mountainGeometry=new THREE.BufferGeometry();
+    mountainGeometry.setAttribute('position',new THREE.Float32BufferAttribute(mountainBelt.positions,3));
+    mountainGeometry.setIndex(mountainBelt.indices);mountainGeometry.computeVertexNormals();mountainGeometry.computeBoundingSphere();
+    const mountainMaterial=mat(map.id==='watch'?0x46584e:0x71806a,.98,0);
+    const mountainMesh=new THREE.Mesh(mountainGeometry,mountainMaterial);
+    mountainMesh.name='open-world-continuous-mountain-belt';mountainMesh.castShadow=false;mountainMesh.receiveShadow=true;scene.add(mountainMesh);
+    // Exposed rock bands add geological structure to selected mountain-facing slopes.
+    // A single mesh/material batch keeps this visual detail inexpensive on mobile GPUs.
+    const rockStrata=createMountainRockStrataPlan({peaks:mountainPlan.peaks,seed:Object.keys(MAPS).indexOf(map.id)+911,strataPerSlope:3,segmentsPerSlope:18,minHeight:12,maxHeight:260,radialSpread:310,angularSpread:1.15,bandWidth:34,relief:5.5});
+    const rockGeometry=new THREE.BufferGeometry();
+    rockGeometry.setAttribute('position',new THREE.Float32BufferAttribute(rockStrata.positions,3));
+    rockGeometry.setIndex(rockStrata.indices);rockGeometry.computeVertexNormals();rockGeometry.computeBoundingSphere();
+    const rockMaterial=mat(map.id==='watch'?0x555b56:0x77736b,.98,0);
+    const rockMesh=new THREE.Mesh(rockGeometry,rockMaterial);
+    rockMesh.name='open-world-mountain-exposed-rock-strata';rockMesh.castShadow=false;rockMesh.receiveShadow=true;scene.add(rockMesh);
+    // Faceted cliff faces and broad scree fans create a natural rock-to-vegetation transition.
+    // One vertex-coloured mesh keeps the additional mountain detail to a single draw call.
+    const cliffPlan=createMountainCliffTransitionPlan({peaks:mountainPlan.peaks,seed:Object.keys(MAPS).indexOf(map.id)+1207,facetsPerPeak:5,baseOffset:42,faceDepth:34,faceWidthScale:.82,baseHeight:16,minCliffHeight:24,maxCliffHeight:310,talusDepth:74,relief:8,maxPeaks:36});
+    const cliffGeometry=new THREE.BufferGeometry();
+    cliffGeometry.setAttribute('position',new THREE.Float32BufferAttribute(cliffPlan.positions,3));
+    cliffGeometry.setAttribute('color',new THREE.Float32BufferAttribute(cliffPlan.colors,3));
+    cliffGeometry.setIndex(cliffPlan.indices);cliffGeometry.computeVertexNormals();cliffGeometry.computeBoundingSphere();
+    const cliffMaterial=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.98,metalness:0});
+    const cliffMesh=new THREE.Mesh(cliffGeometry,cliffMaterial);
+    cliffMesh.name='open-world-mountain-cliff-and-scree-transitions';cliffMesh.castShadow=false;cliffMesh.receiveShadow=true;scene.add(cliffMesh);
+    // Ecological zoning creates clustered forests, open clearings and higher alpine scrub.
+    // Each vegetation family uses one instanced batch; all foliage remains shadow-free on mobile.
+    const ecologyPlan=createMountainEcologyPlan({terrain:mountainBelt.positions,innerRadius:1350,outerRadius:3650,angularSegments:192,radialSegments:20,seed:Object.keys(MAPS).indexOf(map.id)+2401,coniferCount:120,broadleafCount:70,scrubCount:190,minSlope:0,maxSlope:34});
+    const ecologyTransform=new THREE.Object3D();
+    const coniferTrunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.22,.38,4.8,5),mat(0x51402f,.98,0),ecologyPlan.coniferCount);
+    const coniferCanopies=new THREE.InstancedMesh(new THREE.ConeGeometry(2.9,9.2,6),mat(0x294633,.97,0),ecologyPlan.coniferCount);
+    const broadleafTrunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.28,.46,4.2,5),mat(0x594331,.98,0),ecologyPlan.broadleafCount);
+    const broadleafCanopies=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),mat(0x4d6845,.98,0),ecologyPlan.broadleafCount);
+    const alpineScrub=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),mat(0x69734a,.98,0),ecologyPlan.scrubCount);
+    for(const mesh of [coniferTrunks,coniferCanopies,broadleafTrunks,broadleafCanopies,alpineScrub]){mesh.castShadow=false;mesh.receiveShadow=false;}
+    coniferTrunks.name='open-world-ecology-conifer-trunks';coniferCanopies.name='open-world-ecology-conifer-crowns';broadleafTrunks.name='open-world-ecology-broadleaf-trunks';broadleafCanopies.name='open-world-ecology-broadleaf-groves';alpineScrub.name='open-world-ecology-alpine-scrub';
+    ecologyPlan.conifers.forEach((tree,index)=>{
+      ecologyTransform.position.set(tree.x,tree.y+2.4*tree.scale,tree.z);ecologyTransform.rotation.set(0,tree.rotation,0);ecologyTransform.scale.setScalar(tree.scale);ecologyTransform.updateMatrix();coniferTrunks.setMatrixAt(index,ecologyTransform.matrix);
+      ecologyTransform.position.set(tree.x,tree.y+7.2*tree.scale,tree.z);ecologyTransform.updateMatrix();coniferCanopies.setMatrixAt(index,ecologyTransform.matrix);
+    });
+    ecologyPlan.broadleaf.forEach((tree,index)=>{ecologyTransform.position.set(tree.x,tree.y+2.1*tree.scale,tree.z);ecologyTransform.rotation.set(0,tree.rotation,0);ecologyTransform.scale.setScalar(tree.scale);ecologyTransform.updateMatrix();broadleafTrunks.setMatrixAt(index,ecologyTransform.matrix);ecologyTransform.position.set(tree.x,tree.y+5.4*tree.scale,tree.z);ecologyTransform.scale.set(4.2*tree.scale,4.7*tree.scale,4.0*tree.scale);ecologyTransform.updateMatrix();broadleafCanopies.setMatrixAt(index,ecologyTransform.matrix);});
+    ecologyPlan.scrub.forEach((plant,index)=>{ecologyTransform.position.set(plant.x,plant.y+.75*plant.scale,plant.z);ecologyTransform.rotation.set(0,plant.rotation,0);ecologyTransform.scale.set(2.1*plant.scale,1.2*plant.scale,1.8*plant.scale);ecologyTransform.updateMatrix();alpineScrub.setMatrixAt(index,ecologyTransform.matrix);});
+    for(const mesh of [coniferTrunks,coniferCanopies,broadleafTrunks,broadleafCanopies,alpineScrub])mesh.instanceMatrix.needsUpdate=true;
+    scene.add(coniferTrunks,coniferCanopies,broadleafTrunks,broadleafCanopies,alpineScrub);
+    // Meadow groundcover fills open foothill and alpine clearings, while respecting exposed rock.
+    // Grass and wildflowers each render in a single shadow-free instanced batch.
+    const meadowPlan=createMountainMeadowPlan({terrain:mountainBelt.positions,peaks:mountainPlan.peaks,innerRadius:1350,outerRadius:3650,angularSegments:192,radialSegments:20,seed:Object.keys(MAPS).indexOf(map.id)+3301,grassCount:520,flowerCount:150,minSlope:0,maxSlope:27,rockClearance:78});
+    const meadowTransform=new THREE.Object3D();
+    const meadowGrass=new THREE.InstancedMesh(new THREE.ConeGeometry(.16,.78,3),mat(map.id==='watch'?0x68764a:0x82905a,.99,0),meadowPlan.grassCount);
+    const meadowFlowers=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.16,0),mat(0xd1b77b,.9,0),meadowPlan.flowerCount);
+    meadowGrass.name='open-world-mountain-meadow-grass';meadowFlowers.name='open-world-mountain-wildflowers';
+    for(const mesh of [meadowGrass,meadowFlowers]){mesh.castShadow=false;mesh.receiveShadow=false;}
+    meadowPlan.grass.forEach((plant,index)=>{meadowTransform.position.set(plant.x,plant.y+.38*plant.scale,plant.z);meadowTransform.rotation.set(0,plant.rotation,0);meadowTransform.scale.set(plant.scale,plant.scale,plant.scale);meadowTransform.updateMatrix();meadowGrass.setMatrixAt(index,meadowTransform.matrix);});
+    meadowPlan.flowers.forEach((plant,index)=>{meadowTransform.position.set(plant.x,plant.y+.24*plant.scale,plant.z);meadowTransform.rotation.set(0,plant.rotation,0);meadowTransform.scale.set(plant.scale,plant.scale*.8,plant.scale);meadowTransform.updateMatrix();meadowFlowers.setMatrixAt(index,meadowTransform.matrix);});
+    meadowGrass.instanceMatrix.needsUpdate=true;meadowFlowers.instanceMatrix.needsUpdate=true;scene.add(meadowGrass,meadowFlowers);
+    // Four narrow watercourses trace low corridors through the mountain terrain.
+    // A single translucent ribbon mesh keeps the stream network inexpensive to render.
+    const streamPlan=createMountainStreamPlan({terrain:mountainBelt.positions,innerRadius:1350,outerRadius:3650,angularSegments:192,radialSegments:20,streamCount:4,width:5.2,waterLift:.32,seed:Object.keys(MAPS).indexOf(map.id)+4409});
+    const streamGeometry=new THREE.BufferGeometry();
+    streamGeometry.setAttribute('position',new THREE.Float32BufferAttribute(streamPlan.positions,3));
+    streamGeometry.setIndex(streamPlan.indices);streamGeometry.computeVertexNormals();streamGeometry.computeBoundingSphere();
+    const streamFlow=createMountainStreamFlowConfig({speed:1.2,intensity:.12,scale:.42});
+    const streamFlowUniforms={time:{value:0},intensity:{value:streamFlow.intensity},scale:{value:streamFlow.scale}};
+    const streamMaterial=new THREE.MeshStandardMaterial({color:0x6d9ba5,roughness:.24,metalness:.08,transparent:true,opacity:.84,depthWrite:false});
+    streamMaterial.onBeforeCompile=shader=>{
+      shader.uniforms.uStreamTime=streamFlowUniforms.time;
+      shader.uniforms.uStreamIntensity=streamFlowUniforms.intensity;
+      shader.uniforms.uStreamScale=streamFlowUniforms.scale;
+      shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vMountainStreamWorldPosition;');
+      shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvMountainStreamWorldPosition=(modelMatrix*vec4(transformed,1.0)).xyz;');
+      shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vMountainStreamWorldPosition;\nuniform float uStreamTime;\nuniform float uStreamIntensity;\nuniform float uStreamScale;');
+      shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat streamCurrentA=sin((vMountainStreamWorldPosition.x+vMountainStreamWorldPosition.z*.58)*uStreamScale-uStreamTime*1.7);\nfloat streamCurrentB=sin((vMountainStreamWorldPosition.z-vMountainStreamWorldPosition.x*.32)*uStreamScale*.63-uStreamTime*1.1);\nfloat streamGlint=smoothstep(.72,1.55,streamCurrentA+streamCurrentB);\ndiffuseColor.rgb*=1.0+streamGlint*uStreamIntensity;');
+    };
+    streamMaterial.customProgramCacheKey=()=> 'mountain-stream-currents-v1';
+    mountainStreamFlowMaterials.push({uniforms:streamFlowUniforms,speed:streamFlow.speed});
+    const mountainStreams=new THREE.Mesh(streamGeometry,streamMaterial);
+    mountainStreams.name='open-world-mountain-valley-streams';mountainStreams.castShadow=false;mountainStreams.receiveShadow=false;scene.add(mountainStreams);
+    // Rounded stones, shallow banks and occasional cascade sheets finish the stream edges.
+    // All stream details are batched into one bank mesh, one stone instance set and one cascade mesh.
+    const streamDetail=createMountainStreamDetailPlan({paths:streamPlan.paths,seed:Object.keys(MAPS).indexOf(map.id)+5513,bankWidth:1.8,rockCount:64,fallThreshold:4.5,maxFalls:12});
+    const streamBankGeometry=new THREE.BufferGeometry();
+    streamBankGeometry.setAttribute('position',new THREE.Float32BufferAttribute(streamDetail.bankPositions,3));
+    streamBankGeometry.setIndex(streamDetail.bankIndices);streamBankGeometry.computeVertexNormals();streamBankGeometry.computeBoundingSphere();
+    const streamBankMesh=new THREE.Mesh(streamBankGeometry,mat(map.id==='watch'?0x625f55:0x827d6c,.99,0));
+    streamBankMesh.name='open-world-mountain-stream-natural-banks';streamBankMesh.castShadow=false;streamBankMesh.receiveShadow=true;scene.add(streamBankMesh);
+    const streamStones=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),mat(0x77766f,.96,0),streamDetail.rockCount);
+    const streamStoneTransform=new THREE.Object3D();
+    streamDetail.stones.forEach((stone,index)=>{streamStoneTransform.position.set(stone.x,stone.y+stone.scale*.28,stone.z);streamStoneTransform.rotation.set(.12,stone.rotation,.08);streamStoneTransform.scale.set(stone.scale*1.15,stone.scale*.62,stone.scale*.88);streamStoneTransform.updateMatrix();streamStones.setMatrixAt(index,streamStoneTransform.matrix);});
+    streamStones.instanceMatrix.needsUpdate=true;streamStones.name='open-world-mountain-stream-rounded-stones';streamStones.castShadow=false;streamStones.receiveShadow=false;scene.add(streamStones);
+    // Natural pools widen the quiet low points of each mountain stream.
+    // Pool water and shore shelves are each combined into one lightweight mesh.
+    const poolPlan=createMountainStreamPoolPlan({paths:streamPlan.paths,seed:Object.keys(MAPS).indexOf(map.id)+6629,maxPools:4,minRadius:11,maxRadius:24,shoreWidth:3.5,segments:20});
+    const poolWaterGeometry=new THREE.BufferGeometry();
+    poolWaterGeometry.setAttribute('position',new THREE.Float32BufferAttribute(poolPlan.waterPositions,3));
+    poolWaterGeometry.setIndex(poolPlan.waterIndices);poolWaterGeometry.computeVertexNormals();poolWaterGeometry.computeBoundingSphere();
+    const rippleConfig=createMountainPoolRippleConfig({speed:1.05,intensity:.11,scale:.34});
+    const rippleUniforms={time:{value:0},intensity:{value:rippleConfig.intensity},scale:{value:rippleConfig.scale}};
+    const poolWaterMaterial=new THREE.MeshStandardMaterial({color:0x739da2,roughness:.2,metalness:.06,transparent:true,opacity:.88,depthWrite:false,side:THREE.DoubleSide});
+    poolWaterMaterial.onBeforeCompile=shader=>{
+      shader.uniforms.uPoolTime=rippleUniforms.time;
+      shader.uniforms.uPoolIntensity=rippleUniforms.intensity;
+      shader.uniforms.uPoolScale=rippleUniforms.scale;
+      shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vPoolWorldPosition;');
+      shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvPoolWorldPosition=(modelMatrix*vec4(transformed,1.0)).xyz;');
+      shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vPoolWorldPosition;\nuniform float uPoolTime;\nuniform float uPoolIntensity;\nuniform float uPoolScale;');
+      shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat poolRippleA=sin((vPoolWorldPosition.x+vPoolWorldPosition.z*0.63)*uPoolScale-uPoolTime*1.35);\nfloat poolRippleB=sin((vPoolWorldPosition.z-vPoolWorldPosition.x*0.41)*uPoolScale*0.72-uPoolTime*0.82);\nfloat poolGlint=smoothstep(0.55,1.35,poolRippleA+poolRippleB);\ndiffuseColor.rgb*=1.0+poolGlint*uPoolIntensity;');
+    };
+    poolWaterMaterial.customProgramCacheKey=()=> 'mountain-pool-ripples-v1';
+    poolRippleMaterials.push({uniforms:rippleUniforms,speed:rippleConfig.speed});
+    const poolWater=new THREE.Mesh(poolWaterGeometry,poolWaterMaterial);
+    poolWater.name='open-world-mountain-stream-natural-pools';poolWater.castShadow=false;poolWater.receiveShadow=false;scene.add(poolWater);
+    const poolShoreGeometry=new THREE.BufferGeometry();
+    poolShoreGeometry.setAttribute('position',new THREE.Float32BufferAttribute(poolPlan.shorePositions,3));
+    poolShoreGeometry.setIndex(poolPlan.shoreIndices);poolShoreGeometry.computeVertexNormals();poolShoreGeometry.computeBoundingSphere();
+    const poolShore=new THREE.Mesh(poolShoreGeometry,mat(map.id==='watch'?0x5c5c50:0x827d6c,.98,0));
+    poolShore.name='open-world-mountain-pool-shore-shelves';poolShore.castShadow=false;poolShore.receiveShadow=true;scene.add(poolShore);
+    // Dark waterline rock ribbons and small foam crescents soften the pool-to-bank transition.
+    const wetRockPlan=createMountainPoolWetRockPlan({pools:poolPlan.pools,seed:Object.keys(MAPS).indexOf(map.id)+7731,maxPatches:4,segments:24,foam:true});
+    const wetRockGeometry=new THREE.BufferGeometry();
+    wetRockGeometry.setAttribute('position',new THREE.Float32BufferAttribute(wetRockPlan.wetPositions,3));
+    wetRockGeometry.setIndex(wetRockPlan.wetIndices);wetRockGeometry.computeVertexNormals();wetRockGeometry.computeBoundingSphere();
+    if(wetRockPlan.patchCount){
+      const wetRockMesh=new THREE.Mesh(wetRockGeometry,new THREE.MeshStandardMaterial({color:0x4c5552,roughness:.94,metalness:0}));
+      wetRockMesh.name='open-world-mountain-pool-wet-rock-waterlines';wetRockMesh.castShadow=false;wetRockMesh.receiveShadow=true;scene.add(wetRockMesh);
+    }
+    if(wetRockPlan.foamIndices.length){
+      const foamGeometry=new THREE.BufferGeometry();
+      foamGeometry.setAttribute('position',new THREE.Float32BufferAttribute(wetRockPlan.foamPositions,3));
+      foamGeometry.setIndex(wetRockPlan.foamIndices);foamGeometry.computeVertexNormals();foamGeometry.computeBoundingSphere();
+      const foamMesh=new THREE.Mesh(foamGeometry,new THREE.MeshStandardMaterial({color:0xc0d6d4,roughness:.32,metalness:0,transparent:true,opacity:.56,side:THREE.DoubleSide,depthWrite:false}));
+      foamMesh.name='open-world-mountain-pool-edge-foam';foamMesh.castShadow=false;foamMesh.receiveShadow=false;scene.add(foamMesh);
+    }
+
+    if(streamDetail.fallCount){
+      const cascadeGeometry=new THREE.BufferGeometry();
+      cascadeGeometry.setAttribute('position',new THREE.Float32BufferAttribute(streamDetail.fallPositions,3));
+      cascadeGeometry.setIndex(streamDetail.fallIndices);cascadeGeometry.computeVertexNormals();cascadeGeometry.computeBoundingSphere();
+      const flowConfig=createWaterfallFlowConfig({speed:1.15,intensity:.14});
+      const flowUniforms={time:{value:0},intensity:{value:flowConfig.intensity}};
+      const cascadeMaterial=new THREE.MeshStandardMaterial({color:0xa8c9ce,roughness:.2,metalness:.04,transparent:true,opacity:.78,side:THREE.DoubleSide,depthWrite:false});
+      cascadeMaterial.onBeforeCompile=shader=>{
+        shader.uniforms.uWaterfallTime=flowUniforms.time;
+        shader.uniforms.uWaterfallIntensity=flowUniforms.intensity;
+        shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWaterfallWorldPosition;');
+        shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvWaterfallWorldPosition=(modelMatrix*vec4(transformed,1.0)).xyz;');
+        shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWaterfallWorldPosition;\nuniform float uWaterfallTime;\nuniform float uWaterfallIntensity;');
+        shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat waterfallWave=sin(vWaterfallWorldPosition.y*2.6-uWaterfallTime*2.4+vWaterfallWorldPosition.x*0.42+vWaterfallWorldPosition.z*0.31);\nfloat waterfallGlint=smoothstep(0.35,0.98,waterfallWave);\ndiffuseColor.rgb*=1.0+waterfallGlint*uWaterfallIntensity;\ndiffuseColor.a*=0.94+waterfallGlint*0.06;');
+      };
+      cascadeMaterial.customProgramCacheKey=()=> 'mountain-waterfall-flow-v1';
+      waterfallFlowMaterials.push({uniforms:flowUniforms,speed:flowConfig.speed});
+      const cascadeMesh=new THREE.Mesh(cascadeGeometry,cascadeMaterial);
+      cascadeMesh.name='open-world-mountain-stream-small-waterfalls';cascadeMesh.castShadow=false;cascadeMesh.receiveShadow=false;scene.add(cascadeMesh);
+      const sprayPlan=createMountainWaterfallSprayPlan({fallPositions:streamDetail.fallPositions,seed:Object.keys(MAPS).indexOf(map.id)+8849,maxDroplets:144,spread:3.4,minHeight:.7,maxHeight:5.2});
+      if(sprayPlan.dropletCount){
+        const sprayGeometry=new THREE.BufferGeometry();
+        sprayGeometry.setAttribute('position',new THREE.Float32BufferAttribute(sprayPlan.positions,3));
+        sprayGeometry.setAttribute('size',new THREE.Float32BufferAttribute(sprayPlan.sizes,1));
+        sprayGeometry.computeBoundingSphere();
+        const sprayMaterial=new THREE.PointsMaterial({color:0xc4d9dc,size:.72,sizeAttenuation:true,transparent:true,opacity:.48,depthWrite:false});
+        const spray=new THREE.Points(sprayGeometry,sprayMaterial);
+        spray.name='open-world-mountain-waterfall-mist-and-spray';spray.frustumCulled=true;scene.add(spray);
+      }
+    }
+
+
+
+    // Full-scale destination buildings replace the former tiny plaza-style scenery.
+    // Each building is planned clear of every drivable road and rendered through
+    // the shared static-box batcher to keep draw calls bounded on mobile GPUs.
+    const architecturePlan=createOpenWorldArchitecturePlan({
+      roads:trackData.roads,districts:openWorldLayout.districts,
+      seed:Object.keys(MAPS).indexOf(map.id)+41
+    });
+    buildOpenWorldArchitecture({
+      plan:architecturePlan,
+      addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(scene,w,h,d,material,x,y,z,rx,ry,rz),
+      mat
+    });
+  }
   for(const road of trackData.roads)addBox(scene,road.width,.055,road.length,track,road.x,-.06,road.z,0,road.yaw,0);
   // Continuous shoulder ribbons are laid first; the asphalt ribbon sits slightly
   // higher, leaving a visible, textured verge without narrowing the drivable lane.
-  const shoulderKind=map.offroad==='cloth'?'cloth':map.offroad==='cardboard'?'cardboard':map.offroad==='metal'?'brushed':(['wood','oak','floorboard'].includes(map.offroad)?'wood':'paper');
+  const shoulderKind=openWorldLayout?'grass':map.offroad==='cloth'?'cloth':map.offroad==='cardboard'?'cardboard':map.offroad==='metal'?'brushed':(['wood','oak','floorboard'].includes(map.offroad)?'wood':'paper');
   const shoulderMaterial=texturedMaterial(map.paper,shoulderKind,.88,map.offroad==='metal'?.16:0,{bumpScale:.012});
+  const earthworkMaterial=texturedMaterial(openWorldLayout?0x526044:map.paper,openWorldLayout?'grass':shoulderKind,.96,0,{bumpScale:.024});
+  const hardShoulderMaterial=openWorldLayout?texturedMaterial(0x777a76,'concrete',.94,0,{bumpScale:.018}):null;
   const roadPaths=openWorldLayout?openWorldLayout.ribbons.map(points=>({points,width:9.2,closed:false})):[{points:map.route,width:map.laneWidth,closed:true}];
   for(let i=0;i<roadPaths.length;i++){
     const path=roadPaths[i];
@@ -769,6 +1169,33 @@ function buildWorld() {
       mesh.instanceMatrix.needsUpdate=true;scene.add(mesh);
     }
 
+    // A second, wider natural verge grades the road into the surrounding landscape.
+    // It is a continuous low-profile ribbon, not a raised platform or tabletop edge.
+    if(openWorldLayout){
+      const earthwork=createRoadEarthworkPlan([{points:path.points,width:path.width,closed:path.closed}])[0];
+      if(earthwork){
+        const outer=buildTrackRibbon(path.points,earthwork.outerWidth,path.closed);
+        const outerGeometry=new THREE.BufferGeometry();
+        outerGeometry.setAttribute('position',new THREE.Float32BufferAttribute(outer.positions,3));
+        outerGeometry.setAttribute('uv',new THREE.Float32BufferAttribute(outer.uvs,2));
+        outerGeometry.setIndex(outer.indices);outerGeometry.computeVertexNormals();outerGeometry.computeBoundingSphere();
+        const earth= new THREE.Mesh(outerGeometry,earthworkMaterial);
+        earth.name='full-scale-road-earthwork-verge-'+i;earth.position.y=-.052;earth.receiveShadow=true;earth.castShadow=false;scene.add(earth);
+      }
+    }
+    // Wide paved emergency shoulders give the full-scale routes a believable roadside recovery zone.
+    if(openWorldLayout){
+      const emergency=createEmergencyShoulderPlan([{points:path.points,width:path.width,closed:path.closed}],{extraWidth:6.4,minRoadWidth:6,maxRoads:1})[0];
+      if(emergency){
+        const paved=buildTrackRibbon(emergency.points,emergency.shoulderWidth,emergency.closed);
+        const pavedGeometry=new THREE.BufferGeometry();
+        pavedGeometry.setAttribute('position',new THREE.Float32BufferAttribute(paved.positions,3));
+        pavedGeometry.setAttribute('uv',new THREE.Float32BufferAttribute(paved.uvs,2));
+        pavedGeometry.setIndex(paved.indices);pavedGeometry.computeVertexNormals();pavedGeometry.computeBoundingSphere();
+        const hardShoulder=new THREE.Mesh(pavedGeometry,hardShoulderMaterial);
+        hardShoulder.name='full-scale-paved-emergency-shoulder-'+i;hardShoulder.position.y=-.039;hardShoulder.receiveShadow=true;hardShoulder.castShadow=false;scene.add(hardShoulder);
+      }
+    }
     const shoulder=buildTrackRibbon(path.points,path.width+2.4,path.closed);
     const shoulderGeometry=new THREE.BufferGeometry();
     shoulderGeometry.setAttribute('position',new THREE.Float32BufferAttribute(shoulder.positions,3));
@@ -795,7 +1222,15 @@ function buildWorld() {
   // Build 2.39: reflective route-edge delineators improve corner/road readability.
   // Posts are placed outside the shoulder and remain scenery-only (no colliders).
   buildRoadDelineators({roads:trackData.roads,accent:map.accent,addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(scene,w,h,d,material,x,y,z,rx,ry,rz),mat});
-
+  // Full-scale free-drive roads receive restrained steel safety barriers on
+  // selected longer stretches. They remain outside the road and add no colliders.
+  if(openWorldLayout){
+    buildRoadBarriers({
+      roads:trackData.roads,accent:map.accent,maxSegments:120,segmentLength:14,offset:1.8,
+      addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(scene,w,h,d,material,x,y,z,rx,ry,rz),
+      mat
+    });
+  }
 
   const bridgeMetal=mat(map.id==='watch'||map.id==='mechanic'||map.id==='vinyl'?0x77736b:map.id==='attic'||map.id==='domino'?0x8a6442:0x6c6255,.52,.48);
   const bridgeAccent=mat(map.accent,.4,.32);
@@ -883,7 +1318,7 @@ function buildWorld() {
     oak:[0x66513c,.56,0],cloth:[0x536d80,.94,0],honey:[0xc98a20,.03,0],
     floorboard:[0x795638,.8,0],cardboard:[0x9a6d42,.88,0],plastic:[0xd64a32,.2,0],trainwood:[0xd5b17a,.62,0]
   };
-  if(openWorldTerrainPlan){
+  if(openWorldTerrainPlan&&!openWorldLayout){
     const terrainMaterials=new Map();
     for(const tile of openWorldTerrainPlan.tiles){
       if(!terrainMaterials.has(tile.surface)){
@@ -931,6 +1366,9 @@ function buildWorld() {
   // Map-authored scenery positions are in local layout units. Convert only
   // their X/Z placement into world metres; leave prop dimensions car-relative.
   const addSceneryBox=(parent,w,h,d,material,x,y,z,...rotation)=>addBox(parent,w,h,d,material,Number.isFinite(x)?x*MAP_WORLD_SCALE:x,y,Number.isFinite(z)?z*MAP_WORLD_SCALE:z,...rotation);
+  // Open-world destinations use full-size civic architecture, not oversized desk objects.
+  // Keep the original themed prop assemblies only in the legacy tabletop circuit mode.
+  if(!openWorldLayout){
   // Destination-authentic structural dressing: layered furniture, shelves,
   // support frames and signature props stay car-sized across kilometre routes.
   const landmarkSpec=getDestinationLandmarkSpec(activeMapId);
@@ -1161,6 +1599,7 @@ function buildWorld() {
     addSceneryBox(scene,.5,7,.5,lamp,-45,4,-50);
     addSceneryBox(scene,8,.35,6,lamp,-42,7.5,-50);
     addSceneryBox(scene,18,.3,10,book,50,.15,-50);
+  }
   }
   sceneryPlacement=false;
   if(openWorldLayout){
@@ -1927,6 +2366,9 @@ function frame(){
   requestAnimationFrame(frame);
   runtimeFrameCount++;lastFrameAt=performance.now();
   const dt=Math.min(clock.getDelta(),.05);
+  for(const flow of waterfallFlowMaterials)flow.uniforms.time.value=(flow.uniforms.time.value+dt*flow.speed)%10000;
+  for(const ripple of poolRippleMaterials)ripple.uniforms.time.value=(ripple.uniforms.time.value+dt*ripple.speed)%10000;
+  for(const current of mountainStreamFlowMaterials)current.uniforms.time.value=(current.uniforms.time.value+dt*current.speed)%10000;
   if(state.started){
     // Countdown is presentation only: never gate the player physics/input loop.
     // The player can drive immediately, including during the 3-2-1 display.

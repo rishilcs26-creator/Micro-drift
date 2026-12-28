@@ -1,0 +1,146 @@
+/* MACRO DRIFT — Hybrid interface system
+   Cinematic motorsport + luxury automotive + performance technology.
+   Presentation only: existing gameplay controls, IDs and state wiring are preserved. */
+:root{
+  color-scheme:dark;
+  --ui-ink:#080d12;
+  --ui-panel:rgba(10,16,22,.84);
+  --ui-panel-strong:rgba(9,14,19,.94);
+  --ui-line:rgba(196,211,221,.19);
+  --ui-line-hot:rgba(95,211,229,.48);
+  --ui-red:#e45149;
+  --ui-cyan:#72dce8;
+  --ui-gold:#d9bd8c;
+  --ui-ivory:#f0eee7;
+  --ui-muted:#9aa8b0;
+  --ui-display:'Barlow Condensed',sans-serif;
+  --ui-mono:'DM Mono',monospace;
+}
+#game{background:#080d12;color:var(--ui-ivory)}
+.shade{background:linear-gradient(180deg,rgba(3,8,13,.74),transparent 20%,transparent 70%,rgba(3,8,13,.58))}
+.topbar{height:58px;padding-inline:clamp(16px,3.4vw,54px);border-bottom:1px solid var(--ui-line);background:linear-gradient(180deg,rgba(5,10,15,.74),rgba(5,10,15,.16));backdrop-filter:blur(13px)}
+.wordmark{font-size:20px;letter-spacing:.16em;color:#f4f2ec}
+.wordmark b{background:linear-gradient(145deg,var(--ui-red),#a92e31);border-radius:4px;box-shadow:0 5px 18px #e4514938}
+.wordmark span{color:var(--ui-cyan)}
+.location{font-size:9px;color:var(--ui-cyan);letter-spacing:.2em}
+.race-camera-pill{border:1px solid var(--ui-line);border-radius:999px;background:#101b24b8;color:#d9e7eb;padding:9px 14px;font:9px var(--ui-mono);letter-spacing:.08em}
+.menu{left:clamp(18px,5.5vw,92px);max-width:min(720px,88vw);max-height:calc(100dvh - 92px);overflow:auto;overscroll-behavior:contain;padding:clamp(14px,2vw,26px);border:1px solid var(--ui-line);border-radius:18px;background:linear-gradient(145deg,rgba(14,22,29,.91),rgba(7,12,17,.79));box-shadow:0 24px 80px #0008,inset 0 1px #ffffff0b;backdrop-filter:blur(18px)}
+.menu:has(#welcomePanel:not(.hidden)){max-width:560px;background:linear-gradient(125deg,rgba(10,17,24,.72),rgba(8,13,18,.35));border-color:#d8e7ed20}
+.eyebrow{color:var(--ui-cyan);font-size:9px;letter-spacing:.22em}
+#welcomePanel h1{font-size:clamp(64px,10vw,116px);line-height:.8;letter-spacing:-.035em;color:#f1f0eb;margin:18px 0}
+#welcomePanel h1 em{color:var(--ui-red);text-shadow:0 0 34px #e4514938}
+#welcomePanel>p:not(.eyebrow){max-width:380px;color:#c3cbd0;font-size:13px}
+.primary,.menu-launch{min-height:48px;min-width:220px;padding:14px 18px;border:1px solid #f47a70;background:linear-gradient(110deg,#b93436,#e45149 58%,#a92c32);border-radius:7px;color:white;box-shadow:0 10px 28px #b9343630;font:700 11px var(--ui-mono);letter-spacing:.12em}
+.primary span{color:#fff}
+.menu-workspace{gap:12px}
+.menu-workspace-head{align-items:center;border-bottom:1px solid var(--ui-line);padding-bottom:9px}
+.menu-workspace-head h2{margin:2px 0 0;font:800 clamp(24px,4vw,36px)/.95 var(--ui-display);letter-spacing:.04em;color:#f5f3ed}
+.menu-status{color:var(--ui-cyan);font:9px var(--ui-mono);letter-spacing:.1em}
+.menu-tabs{display:flex;gap:6px;padding:5px;border:1px solid var(--ui-line);border-radius:9px;background:#050a0f9c}
+.menu-tab{flex:1;min-height:37px;border:1px solid transparent;border-radius:6px;background:transparent;color:#9eabb3;font:9px var(--ui-mono);letter-spacing:.08em}
+.menu-tab.active,.menu-tab[aria-selected=true]{border-color:#72dce855;background:linear-gradient(135deg,#17313c,#14212b);color:#e9fbff;box-shadow:inset 0 0 20px #72dce80c}
+.view-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 8px}
+.view-heading>div>b{font:700 12px var(--ui-mono);letter-spacing:.13em;color:#e9e8e2}
+.view-heading small{margin-top:4px;color:var(--ui-muted);font-size:9px;letter-spacing:.03em}
+.view-heading>span{color:var(--ui-gold);font:9px var(--ui-mono);letter-spacing:.08em;text-align:right}
+.mode-picker{gap:8px}
+.mode-card,.map-card,.vehicle-card{border:1px solid var(--ui-line);border-radius:9px;background:linear-gradient(145deg,#15212aeb,#0b1219ed);box-shadow:inset 0 1px #ffffff08;transition:border-color .18s ease,background .18s ease,transform .18s ease}
+.mode-card{padding:11px 12px;min-height:70px}
+.mode-card b{font:800 15px var(--ui-display);letter-spacing:.08em;color:#f0eee7}
+.mode-card small{font:8px var(--ui-mono);color:#aab7bd;line-height:1.5}
+.mode-card.selected,.mode-card[aria-pressed=true],.map-card.selected,.vehicle-card.selected{border-color:var(--ui-cyan);background:linear-gradient(135deg,#17333d,#101b24);box-shadow:inset 0 0 0 1px #72dce81c,0 0 22px #72dce810}
+.mode-card-kicker,.map-card>b,.vehicle-card>b{color:var(--ui-gold)!important;font:8px var(--ui-mono)!important;letter-spacing:.12em}
+.map-picker{gap:7px;max-height:190px}
+.map-card{min-height:57px;padding:8px 9px}
+.map-card strong{font:800 12px var(--ui-display);letter-spacing:.04em;color:#f0eee7}
+.map-card small{color:#9aa8b0;font:7px var(--ui-mono);letter-spacing:.06em}
+.map-card.selected strong{color:white}
+.selected-map strong{color:var(--ui-gold)}
+.selected-map-stats{border:1px solid var(--ui-line);border-radius:8px;background:#080e14a8}
+.selected-map-stats b{color:var(--ui-cyan)}
+.garage-picker{border:1px solid var(--ui-line);border-radius:10px;background:#080e14b8}
+.garage-heading{color:var(--ui-gold)!important}
+.vehicle-card{min-height:72px;padding:9px}
+.vehicle-card strong{font:800 12px var(--ui-display);color:#f1f0eb}
+.vehicle-card small{color:#aab7bd;font:7px var(--ui-mono)}
+.vehicle-card-swatch{border:1px solid #ffffff25;border-radius:4px}
+.selected-vehicle strong{color:var(--ui-cyan)}
+.menu-next,.setting-reset,.menu-resume{border:1px solid var(--ui-line-hot);border-radius:6px;background:#10232b;color:#dffaff;font:9px var(--ui-mono);letter-spacing:.1em}
+.menu-next{min-height:42px;padding:10px 14px}
+.setting-row,.cockpit-options,.drive-diagnostics,.runtime-diagnostics{border-color:var(--ui-line)!important;background:linear-gradient(145deg,#111c25c9,#091118c9)!important;border-radius:8px}
+.setting-row{padding:10px 12px}
+.setting-row b,.cockpit-options-head b,.drive-diagnostics b,.runtime-diagnostics b{color:#e7ecec;font:700 9px var(--ui-mono);letter-spacing:.1em}
+.setting-row small,.settings-note{color:#9baab2!important}
+.camera-menu-options button,.setting-toggle{border:1px solid var(--ui-line);border-radius:6px;background:#0a1219;color:#b9c5ca}
+.camera-menu-options button.active,.setting-toggle.active{border-color:var(--ui-cyan);color:#e4fbff;background:#12303a}
+.cockpit-option{border:1px solid var(--ui-line)!important;border-radius:6px;background:#0b141c!important}
+.cockpit-option b{color:#dce5e8}
+.cockpit-option small{color:#8e9da5}
+input[type=range]{accent-color:var(--ui-cyan)}
+input[type=checkbox]{accent-color:var(--ui-cyan)}
+.settings-note{font-size:8px!important;line-height:1.5}
+#garageStudio{background:radial-gradient(ellipse at 55% 48%,#27313a 0,#111a22 48%,#070c11 100%)}
+.garage-topbar{border-bottom:1px solid var(--ui-line);background:#070d13c9;backdrop-filter:blur(14px)}
+.garage-brand b{color:#f0eee7;letter-spacing:.12em}
+.garage-mark{background:var(--ui-red);border-radius:4px}
+.garage-brand i,.garage-view-label{color:var(--ui-cyan)}
+.garage-telemetry{color:#9caab1}
+.garage-telemetry b{color:var(--ui-gold)}
+.garage-top-actions button,.garage-bottom-left button,.garage-bottom-right button,.garage-tune-tabs button{border:1px solid var(--ui-line);border-radius:6px;background:#0c151d;color:#dce5e8}
+.garage-tuning,.garage-spec-card{border:1px solid var(--ui-line);border-radius:12px;background:linear-gradient(155deg,rgba(12,20,27,.94),rgba(7,12,17,.88));box-shadow:0 18px 48px #0006;backdrop-filter:blur(16px)}
+.garage-panel-head b,.garage-spec-title{color:var(--ui-gold)}
+.garage-tune-tabs button.active,.garage-bottom-left button.active{border-color:var(--ui-cyan);background:#14303a;color:#effcff}
+.garage-tune-content select{border:1px solid var(--ui-line);border-radius:5px;background:#0a1219;color:#e9eff0}
+.mod-studio{border-color:var(--ui-line);background:#0a1119}
+.mod-studio summary{color:var(--ui-cyan)}
+.mod-stats div{border-color:var(--ui-line);background:#ffffff08}
+.mod-stats small{color:#94a4ad}
+.mod-stats b{color:var(--ui-gold)}
+.garage-spec-card>div:not(.garage-spec-title){border-bottom:1px solid #ffffff12}
+.garage-spec-card span,.garage-tyre-wheels{color:#96a5ad}
+.garage-spec-card b{color:#e9eff0}
+.garage-bottom-right #garageStartBtn{border-color:#e45149;background:linear-gradient(110deg,#a92e32,#e45149);color:white}
+.hud .speed,.hud .boost,.hud .macro-telemetry,.hud .race-header,.hud .rear-mirror,.hud .stunt-score-hud,.hud .macro-drift-callout{filter:drop-shadow(0 5px 14px #0008)}
+.speed-dial-face{border-color:#d9bd8c!important;background:radial-gradient(circle,#17232bde,#070d13e8)!important;box-shadow:0 8px 26px #0008,inset 0 0 18px #72dce80a}
+.speed-dial-face strong{color:#f4f3ed}
+.dial-label{color:var(--ui-cyan)!important}
+.boost div{background:#ffffff20}
+.boost div span{background:linear-gradient(90deg,var(--ui-cyan),var(--ui-red))}
+.macro-telemetry,.race-header,.rear-mirror,.stunt-score-hud,.macro-drift-callout{border:1px solid var(--ui-line)!important;border-radius:8px!important;background:var(--ui-panel)!important;backdrop-filter:blur(12px)}
+.macro-telemetry-head span,.macro-boost-row span,.race-header small,.mirror-label,.stunt-score-hud small{color:#a8b7be!important}
+.macro-telemetry b,.race-header b,.macro-drift-callout b{color:#f0eee7!important}
+.macro-rpm-track,.macro-boost-track{background:#ffffff1c!important}
+.macro-rpm-track span{background:var(--ui-red)!important}
+.macro-boost-track span{background:var(--ui-cyan)!important}
+.pause,.menu-button,.gear-mode-btn,.reverse-control,.recover-control,.handbrake-control,.boost-control{border:1px solid #c5d5dc4a!important;border-radius:8px!important;background:rgba(8,15,21,.86)!important;color:#e8eff0!important;backdrop-filter:blur(10px)}
+.pause{border-radius:50%!important}
+.handbrake-control,.boost-control,.reverse-control,.recover-control{min-height:42px}
+.boost-control{color:var(--ui-cyan)!important}
+.steering-wheel,.drive-joystick{filter:drop-shadow(0 7px 16px #0008)}
+.drive-joystick{border-color:#d9bd8c88!important;background:radial-gradient(circle,#1d3039b8,#071018b8)!important}
+.drive-joystick-knob{border-color:#72dce8!important;background:linear-gradient(145deg,#e8e5dc,#9aaeb5)!important;box-shadow:0 4px 16px #0009}
+.rotate-prompt{background:radial-gradient(ellipse at 50% 40%,#1a3039,#070c11 70%)}
+.rotate-icon{color:var(--ui-cyan)}
+.error{border:1px solid #e45149;border-radius:8px;background:#351519}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--ui-cyan)!important;outline-offset:3px}
+button{transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease}
+@media(hover:hover){.map-card:hover,.vehicle-card:hover,.mode-card:hover{transform:translateY(-2px);border-color:#d9bd8c88}}
+@media(max-width:760px){
+ .topbar{height:48px;padding-inline:13px}.wordmark{font-size:16px}.location{font-size:7px;letter-spacing:.1em}.race-camera-pill{padding:7px 9px;font-size:7px}
+ .menu{left:3vw;right:3vw;max-width:none;max-height:calc(100dvh - 64px);top:50%;padding:12px;border-radius:13px}
+ .menu-workspace-head h2{font-size:26px}.menu-status{font-size:7px}
+ .menu-tabs{gap:3px}.menu-tab{min-height:34px;font-size:8px;padding-inline:3px}
+ .map-picker{grid-template-columns:repeat(4,minmax(0,1fr));max-height:148px;gap:5px}
+ .map-card{min-height:47px;padding:5px}.map-card strong{font-size:9px}.map-card small{font-size:6px}
+ .vehicle-grid{gap:5px}.vehicle-card{min-height:58px;padding:6px}.vehicle-card strong{font-size:10px}
+ .primary,.menu-launch{min-height:42px;padding:11px 14px}
+}
+@media(orientation:landscape) and (max-height:500px){
+ .menu{max-height:calc(100dvh - 56px);padding:10px 13px}
+ .menu-workspace{gap:7px}.menu-workspace-head{padding-bottom:5px}
+ .menu-workspace-head h2{font-size:23px}.menu-tabs{padding:3px}.menu-tab{min-height:30px}
+ .mode-card{min-height:52px;padding:7px 9px}.map-picker{max-height:112px}.map-card{min-height:39px;padding:4px 6px}
+ .garage-tuning{max-height:calc(100dvh - 68px);overflow:auto}
+ .garage-topbar{min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){button{transition:none!important}}

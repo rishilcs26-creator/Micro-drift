@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRoadCutGeologyPlan } from '../src/roadCutGeology.js';
+const roads=[{x:0,z:0,yaw:0,length:120,width:9.2},{x:240,z:20,yaw:Math.PI/2,length:80,width:9.2}];
+
+test('builds layered geology on both sides of selected long roads',()=>{
+ const plan=createRoadCutGeologyPlan(roads,{maxRoads:2,segmentsPerRoad:12,layers:3});
+ assert.equal(plan.roadCount,2);
+ assert.equal(plan.bands.length,12);
+ assert.equal(plan.vertexCount,12*13*2);
+ assert.equal(plan.triangleCount,12*12*2);
+ assert.ok(plan.positions.every(Number.isFinite));
+ assert.ok(plan.indices.every(index=>index>=0&&index<plan.vertexCount));
+});
+
+test('keeps every rock seam outside the road and shoulder clearance',()=>{
+ const plan=createRoadCutGeologyPlan([roads[0]],{innerOffset:18,outerOffset:27});
+ for(let i=0;i<plan.positions.length;i+=3){
+  assert.ok(Math.abs(plan.positions[i])>=roads[0].width/2+18-1e-6);
+  assert.ok(Math.abs(plan.positions[i+2])<=roads[0].length/2+1e-6);
+ }
+});
+
+test('produces repeatable seeded strata and changes with seed',()=>{
+ const a=createRoadCutGeologyPlan(roads,{seed:12}),b=createRoadCutGeologyPlan(roads,{seed:12}),c=createRoadCutGeologyPlan(roads,{seed:13});
+ assert.deepEqual(a,b);
+ assert.notDeepEqual(a.positions,c.positions);
+});
+
+test('rejects invalid geological settings and skips short roads',()=>{
+ assert.throws(()=>createRoadCutGeologyPlan(roads,{layers:0}),/invalid/);
+ assert.throws(()=>createRoadCutGeologyPlan(roads,{outerOffset:10}),/invalid/);
+ const empty=createRoadCutGeologyPlan([{...roads[0],length:20}],{minLength:62});
+ assert.equal(empty.roadCount,0);
+ assert.equal(empty.vertexCount,0);
+});
