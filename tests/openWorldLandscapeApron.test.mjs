@@ -12,8 +12,9 @@ test('apron creates bounded kilometre-scale indexed terrain',()=>{
 test('terrain remains flat across road corridors',()=>{
  const plan=createLandscapeApronPlan({roads,extent:900,segments:90,roadClearance:34});
  const stride=91,at=(ix,iz)=>plan.positions[(iz*stride+ix)*3+1];
+ // yaw 0 runs along +Z; yaw PI/2 runs along +X (Three.js box orientation).
  assert.equal(at(45,45),-.13);
- assert.equal(at(54,45),-.13);
+ assert.equal(at(58,54),-.13);
 });
 test('plan is deterministic for a fixed seed and changes with another seed',()=>{
  const a=createLandscapeApronPlan({roads,extent:900,segments:32,seed:8});
