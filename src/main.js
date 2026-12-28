@@ -1583,7 +1583,20 @@ function buildWorld() {
     groundGeometry.setAttribute('color',new THREE.Float32BufferAttribute(blendPlan.colors,3));
     groundGeometry.setIndex(blendPlan.indices);
     groundGeometry.computeVertexNormals();
+    const groundDetail=createOpenWorldGroundDetailConfig();
     const groundMaterial=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.97,metalness:0});
+    groundMaterial.onBeforeCompile=shader=>{
+     shader.uniforms.uGroundMacroScale={value:groundDetail.macroScale};
+     shader.uniforms.uGroundMesoScale={value:groundDetail.mesoScale};
+     shader.uniforms.uGroundMicroScale={value:groundDetail.microScale};
+     shader.vertexShader='varying vec3 vMacroGroundWorld;\n'+shader.vertexShader;
+     shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvec4 macroGroundWorldPosition = modelMatrix * vec4(transformed, 1.0);\nvMacroGroundWorld = macroGroundWorldPosition.xyz;');
+     shader.fragmentShader='varying vec3 vMacroGroundWorld;\nuniform float uGroundMacroScale;\nuniform float uGroundMesoScale;\nuniform float uGroundMicroScale;\n'+shader.fragmentShader;
+     shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nfloat macroGroundHash(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}\nfloat macroGroundNoise(vec3 p){\n vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);\n float n000=macroGroundHash(i),n100=macroGroundHash(i+vec3(1.0,0.0,0.0));\n float n010=macroGroundHash(i+vec3(0.0,1.0,0.0)),n110=macroGroundHash(i+vec3(1.0,1.0,0.0));\n float n001=macroGroundHash(i+vec3(0.0,0.0,1.0)),n101=macroGroundHash(i+vec3(1.0,0.0,1.0));\n float n011=macroGroundHash(i+vec3(0.0,1.0,1.0)),n111=macroGroundHash(i+vec3(1.0,1.0,1.0));\n return mix(mix(mix(n000,n100,f.x),mix(n010,n110,f.x),f.y),mix(mix(n001,n101,f.x),mix(n011,n111,f.x),f.y),f.z);\n}');
+     shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat groundMacro = macroGroundNoise(vMacroGroundWorld * uGroundMacroScale);\nfloat groundMeso = macroGroundNoise(vMacroGroundWorld * uGroundMesoScale);\nfloat groundMicro = macroGroundNoise(vMacroGroundWorld * uGroundMicroScale);\nfloat groundGrain = macroGroundNoise(vMacroGroundWorld * 3.7);\nfloat groundTone = 1.0 + (groundMacro - 0.5) * 0.18 + (groundMeso - 0.5) * 0.09 + (groundMicro - 0.5) * 0.035 + (groundGrain - 0.5) * 0.018;\ndiffuseColor.rgb *= groundTone;');
+     shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + (groundMeso - 0.5) * 0.07 + (groundMicro - 0.5) * 0.045, 0.78, 1.0);');
+    };
+    groundMaterial.customProgramCacheKey=()=> 'macro-drift-ground-detail-1';
     const blendedGround=new THREE.Mesh(groundGeometry,groundMaterial);
     blendedGround.name='open-world-blended-natural-ground';
     blendedGround.receiveShadow=false;blendedGround.castShadow=false;
