@@ -943,7 +943,15 @@ function buildWorld() {
     const postMat=mat(0x30343a,.48,.58),faceMat=mat(map.accent,.38,.3),edgeMat=mat(0xe8d7b6,.52,.18);
     for(const sign of signPlan){
       addBox(scene,.2,2.15,.2,postMat,sign.x,1.075,sign.z,0,sign.yaw,0);
-      addBox(scene,2.45,1.05,.18,faceMat,sign.x,2.05,sign.z,0,sign.yaw,0);
+      const signCanvas=document.createElement('canvas');signCanvas.width=512;signCanvas.height=256;
+      const signContext=signCanvas.getContext('2d');
+      signContext.fillStyle='#f2e6ce';signContext.fillRect(0,0,512,256);
+      signContext.strokeStyle='#302a22';signContext.lineWidth=12;signContext.strokeRect(10,10,492,236);
+      signContext.fillStyle='#272522';signContext.textAlign='center';signContext.textBaseline='middle';
+      signContext.font='bold 42px monospace';signContext.fillText(sign.label,256,132,450);
+      const signTexture=new THREE.CanvasTexture(signCanvas);signTexture.colorSpace=THREE.SRGBColorSpace;
+      const signFace=new THREE.MeshStandardMaterial({color:0xffffff,map:signTexture,roughness:.72,metalness:.04});
+      addBox(scene,2.45,1.05,.18,signFace,sign.x,2.05,sign.z,0,sign.yaw,0);
       addBox(scene,2.15,.075,.2,edgeMat,sign.x,2.57,sign.z,0,sign.yaw,0);
       addBox(scene,.16,.16,.24,edgeMat,sign.x,2.05,sign.z,0,sign.yaw,0);
       addBox(scene,2.55,.12,.24,postMat,sign.x,1.48,sign.z,0,sign.yaw,0);
