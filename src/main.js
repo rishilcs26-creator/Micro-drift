@@ -1,6 +1,7 @@
 import { StuntScoringController } from './stuntScoring.js?v=stunt-score-1';
 import { trackGameEvent } from './analytics.js?v=posthog-game-events-1';
 import * as THREE from 'three';
+import { loadVehicleModel } from './vehicleModelLoader.js?v=vehicle-model-loader-2';
 
 import { MacroDriftEngine } from './engine.js?v=brake-thermal-1';
 import { createRivalPilot } from './rivalAI.js?v=rival-2';
@@ -32,6 +33,11 @@ import { buildRoadDelineators } from './roadDelineators.js?v=track-markings-1';
 import { createTrackMarkingPlan } from './trackMarkings.js?v=track-markings-1';
 import { createCornerKerbPlan } from './cornerKerbs.js?v=corner-kerbs-1';
 import { buildReferenceProps } from './referencePropSystem.js?v=reference-props-3';
+import { registerWetSurfaceMaterial } from './wetRoadMaterialRegistry.js?v=wet-road-registry-2';
+import { attachProceduralAntiTiling } from './proceduralAntiTiling.js?v=anti-tiling-1';
+import {createWeatherSurfaceController} from './weatherSurfaceController.js';
+import {getFullScaleVehicleSpec} from './fullScaleVehicleSpecs.js?v=full-scale-runtime-1';
+import {createFullScaleVehicleRuntimeConfig} from './fullScaleVehicleRuntime.js?v=full-scale-runtime-1';
 
 const $ = id => document.getElementById(id);
 const playerPreferences=loadPlayerPreferences();
@@ -47,8 +53,17 @@ function setDrivingSession(active,reason){state.started=Boolean(active);sessionR
 let runtimeFrameCount=0,runtimePhysicsStepCount=0,lastInputEvent='NONE',lastInputAt=0,lastFrameAt=0,lastPhysicsStepAt=0,lastRuntimeError=null,lastRuntimeErrorStack='';
 addEventListener('error',event=>{lastRuntimeError=String(event.message||event.error?.message||'window error');lastRuntimeErrorStack=String(event.error?.stack||'');});
 addEventListener('unhandledrejection',event=>{lastRuntimeError=String(event.reason?.message||event.reason||'unhandled rejection');lastRuntimeErrorStack=String(event.reason?.stack||'');});
-window.__macroDriftRuntime={snapshot:()=>{const physics={x:engine.x,z:engine.z},rendered=car?{x:car.position.x,y:car.position.y,z:car.position.z}:null,view=camera?{x:camera.position.x,y:camera.position.y,z:camera.position.z,targetX:camera.getWorldDirection(new THREE.Vector3()).x,targetY:camera.getWorldDirection(new THREE.Vector3()).y,targetZ:camera.getWorldDirection(new THREE.Vector3()).z}:null;return {started:state.started,paused:!!state.paused,sessionReason,sessionChangedAt,frames:runtimeFrameCount,physicsSteps:runtimePhysicsStepCount,lastFrameAt,lastPhysicsStepAt,lastRuntimeError,lastRuntimeErrorStack,stick:{...state.driveStickInput},inputSource:state.driveStickInput?.source||'—',inputActive:!!state.driveStickInput?.active,throttle:state.throttle,brake:state.brake,reverse:state.reverse,steer:state.steer,handbrake:state.handbrake,boostRequested:state.boostRequested,boostActive:state.boostActive,boostCharge:state.charge,speed:state.speed,speedKmh:state.speed*3.6,cameraMode:raceCameraMode,physicsPosition:physics,renderedCarPosition:rendered,physicsRenderError:rendered?Math.hypot(rendered.x-physics.x,rendered.z-physics.z):null,camera:view,lastInputEvent,lastInputAt}}};
+window.__macroDriftRuntime={snapshot:()=>{const physics={x:engine.x,z:engine.z},rendered=car?{x:car.position.x,y:car.position.y,z:car.position.z}:null,view=camera?{x:camera.position.x,y:camera.position.y,z:camera.position.z,targetX:camera.getWorldDirection(new THREE.Vector3()).x,targetY:camera.getWorldDirection(new THREE.Vector3()).y,targetZ:camera.getWorldDirection(new THREE.Vector3()).z}:null;return {started:state.started,paused:!!state.paused,sessionReason,sessionChangedAt,frames:runtimeFrameCount,physicsSteps:runtimePhysicsStepCount,lastFrameAt,lastPhysicsStepAt,lastRuntimeError,lastRuntimeErrorStack,stick:{...state.driveStickInput},inputSource:state.driveStickInput?.source||'—',inputActive:!!state.driveStickInput?.active,throttle:state.throttle,brake:state.brake,reverse:state.reverse,steer:state.steer,handbrake:state.handbrake,boostRequested:state.boostRequested,boostActive:state.boostActive,boostCharge:state.charge,speed:state.speed,speedKmh:state.speed*3.6,vehiclePhysics:{id:selectedVehicleId,mass:engine.config.mass,wheelbase:engine.config.wheelbase,trackWidth:engine.config.trackWidth,wheelRadius:engine.config.wheelRadius,cgHeight:engine.config.cgHeight,drivetrain:engine.config.drivetrain,frontWeightFraction:engine.config.frontWeightFraction,drivenAxleGripFactor:engine.config.drivenAxleGripFactor},vehicleModel:car?.userData?.importedModel?{id:car.userData.vehicleId,assetSlot:car.userData.modelAssetSlot,bounds:car.userData.importedModelBounds}:null,vehicleModelError:car?.userData?.modelLoadError||null,cameraMode:raceCameraMode,physicsPosition:physics,renderedCarPosition:rendered,physicsRenderError:rendered?Math.hypot(rendered.x-physics.x,rendered.z-physics.z):null,camera:view,lastInputEvent,lastInputAt}}};
+window.__macroDriftRuntime.setRainIntensity=value=>weatherSurfaceState.setRainIntensity(value);
+window.__macroDriftRuntime.weatherSnapshot=()=>weatherSurfaceState.getState();
 let scene, camera, renderer, car, garageDisplayRig=null, garageTurntable=null, wheels=[], windupKey, clock, latestSim=null, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode=playerPreferences.steeringMode, steeringPointer=null, steeringSensitivity=playerPreferences.steeringSensitivity;
+const weatherSurfaceState=createWeatherSurfaceController();
+function updateWeatherReadout(){
+ const weather=weatherSurfaceState.getState(),rainPercent=Math.round(weather.rainIntensity*100),wetPercent=Math.round(weather.wetness*100);
+ const rainValue=$('rainIntensityValue'),surfaceReadout=$('weatherSurfaceReadout');
+ if(rainValue)rainValue.textContent=rainPercent+'%';
+ if(surfaceReadout)surfaceReadout.textContent=(wetPercent>2?'WET':'DRY')+' · '+wetPercent+'% SURFACE WETNESS';
+}
 let selectedVehicleId=playerPreferences.vehicle;
 let stuntRamp=null,stuntRamps=[];
 
@@ -75,7 +90,7 @@ function setHudOption(key,value){
 const persistPreferences=patch=>savePlayerPreferences(patch);
 const modSystem=new ApexModSystem(selectedVehicleId);
 let activeBuild=modSystem.defaultBuild(),modResult=modSystem.validateAndOptimise(activeBuild);
-engine=new MacroDriftEngine(modSystem.getEngineConfig(modResult));
+engine=new MacroDriftEngine(createFullScaleVehicleRuntimeConfig(getFullScaleVehicleSpec(selectedVehicleId),modSystem.getEngineConfig(modResult)));
 let raceCountdown=0,raceGoTimer=0,routeProgressIndex=0,raceFinishArmed=false,racePreviousPosition=null,menuReturnToRace=false,trackMapRefresh=0,garageStatsRefresh=0,garageSaveRefresh=0;
 let START_POS=new THREE.Vector3(), routeCheckpoints=[], TRACK_COLLIDERS={segments:[],circles:[]}, startYaw=-Math.PI/2;
 const rivalDrivers=[];
@@ -208,9 +223,14 @@ function getSurfaceMaps(){
 }
 function texturedMaterial(color,kind,roughness,metalness,options={}){
   const maps=getSurfaceMaps(),map=maps[kind];
-  return new THREE.MeshStandardMaterial({color,map:(kind==='wood'?map:(kind==='cloth'||kind==='cardboard'?map:null)),
+  const material=new THREE.MeshStandardMaterial({color,map:(kind==='wood'?map:(kind==='cloth'||kind==='cardboard'?map:null)),
     roughness,metalness,bumpMap:map,bumpScale:options.bumpScale??.018,
     roughnessMap:kind==='paint'||kind==='rubber'?map:null,...options});
+  if(kind==='asphalt'){
+    registerWetSurfaceMaterial(weatherSurfaceState,material,`asphalt:${material.uuid}`,{wetness:0,wetRoughness:.16,darkening:.22});
+    attachProceduralAntiTiling(material,{macroScale:.22,microScale:2.8,colorStrength:.045,roughnessStrength:.075});
+  }
+  return material;
 }
 // Static box scenery uses one unit cube and one InstancedMesh per
 // parent/material pair. Per-instance transforms preserve each box's size,
@@ -276,7 +296,7 @@ const garageSave=loadGarageSave(undefined,garageVehicleIds,Object.fromEntries(ga
 const savedVehicleBuilds=Object.fromEntries(garageVehicleIds.map(id=>[id,{...garageSave[id].build}]));
 const savedTireConditions=Object.fromEntries(garageVehicleIds.map(id=>[id,[...garageSave[id].tireCondition]]));
 const savedTireTemperatures=Object.fromEntries(garageVehicleIds.map(id=>[id,[...garageSave[id].tireTemperature]]));
-activeBuild={...savedVehicleBuilds[selectedVehicleId]};modResult=modSystem.validateAndOptimise(activeBuild,true);activeBuild={...modResult.state};engine.config={...engine.config,...modSystem.getEngineConfig(modResult)};engine.tireCondition=[...savedTireConditions[selectedVehicleId]];engine.tireTemperature=[...garageSave[selectedVehicleId].tireTemperature];
+activeBuild={...savedVehicleBuilds[selectedVehicleId]};modResult=modSystem.validateAndOptimise(activeBuild,true);activeBuild={...modResult.state};engine.config={...engine.config,...createFullScaleVehicleRuntimeConfig(getFullScaleVehicleSpec(selectedVehicleId),modSystem.getEngineConfig(modResult))};engine.tireCondition=[...savedTireConditions[selectedVehicleId]];engine.tireTemperature=[...garageSave[selectedVehicleId].tireTemperature];
 function saveGarageProgress(){savedVehicleBuilds[selectedVehicleId]={...activeBuild};savedTireConditions[selectedVehicleId]=engine.tireCondition.map(v=>Math.max(0,Math.min(1,Number.isFinite(v)?v:1)));savedTireTemperatures[selectedVehicleId]=engine.tireTemperature.map(v=>Math.max(15,Math.min(180,Number.isFinite(v)?v:22)));const vehicles=Object.fromEntries(garageVehicleIds.map(id=>[id,{build:savedVehicleBuilds[id],tireCondition:savedTireConditions[id],tireTemperature:savedTireTemperatures[id]}]));return saveGarageSave(vehicles,undefined,garageVehicleIds,Object.fromEntries(garageVehicleIds.map(id=>[id,modSystem.defaultBuild(id)])));}
 addEventListener('pagehide',saveGarageProgress);
 function metalMesh(parent,geometry,material,x,y,z,rx=0,ry=0,rz=0){
@@ -500,8 +520,11 @@ function makeCar(vehicleId=selectedVehicleId) {
   metalMesh(keyRig,new THREE.CylinderGeometry(.045,.045,.48,12),brass,0,.86,-1.05,Math.PI/2);
   const key=new THREE.Mesh(new THREE.TorusGeometry(.19,.035,8,20),brass);key.position.set(0,.86,-1.31);keyRig.add(key);windupKey=keyRig;
   const wheelStyle=fit.wheels==='turbofan'?'turbofan':fit.wheels==='deepDish'?'mesh':fit.wheels==='sixSpoke'?'six-spoke':'alloy';
-  for(const x of [-.66,.66])for(const z of [-.68,.68]){
-    const wheel=new THREE.Group();wheel.name=(z>0?'front':'rear')+(x<0?'Left':'Right')+'WheelPivot';wheel.position.set(x,.31,z);chassisRoot.add(wheel);
+  const wheelTrack=engine.config.trackWidth||.86,wheelbase=engine.config.wheelbase||1.4;
+  for(const x of [-wheelTrack*.5,wheelTrack*.5])for(const z of [-wheelbase*.5,wheelbase*.5]){
+    const wheel=new THREE.Group();wheel.name=(z>0?'front':'rear')+(x<0?'Left':'Right')+'WheelPivot';
+    const baseTireRadius=vehicleId==='outlaw'?.31:.28;wheel.scale.setScalar((engine.config.wheelRadius||.168)/baseTireRadius);
+    wheel.position.set(x,(engine.config.wheelRadius||.168)+.03,z);chassisRoot.add(wheel);
     const tire=new THREE.Mesh(new THREE.CylinderGeometry(vehicleId==='outlaw'?.31:.28,vehicleId==='outlaw'?.31:.28,.2,28),rubber);tire.rotation.z=Math.PI/2;tire.castShadow=true;wheel.add(tire);
     const rotor=new THREE.Mesh(new THREE.CylinderGeometry(.205,.205,.035,32),brakeMetal);rotor.rotation.z=Math.PI/2;rotor.position.x=x<0?-.105:.105;rotor.castShadow=true;wheel.add(rotor);
     const rotorHat=new THREE.Mesh(new THREE.CylinderGeometry(.095,.095,.042,20),brass);rotorHat.rotation.z=Math.PI/2;rotorHat.position.x=x<0?-.128:.128;wheel.add(rotorHat);
@@ -586,6 +609,7 @@ function makeCar(vehicleId=selectedVehicleId) {
     exhaustFlames.push({flame,core,phase:Math.random()*Math.PI*2});
   }
   group.userData.vehicleId=vehicleId;group.userData.chassisRoot=chassisRoot;group.userData.exhaustFlames=exhaustFlames;group.userData.tailLampMaterial=tailLamp;
+  attachImportedVehicleModel(group,vehicleId);
   return group;
 }
 function createRivalCar(){
@@ -686,8 +710,30 @@ function createGarageDisplayRig(){
   scene.add(rig);return {rig,turntable};
 }
 function disposeSceneResource(object){
+  if(object.userData?.modelLoadToken!==undefined){object.userData.modelDisposed=true;object.userData.modelLoadToken=null;}
   if(object.geometry&&object.geometry!==unitBoxGeometry&&typeof object.geometry.dispose==='function')object.geometry.dispose();
   if(object.material){for(const material of Array.isArray(object.material)?object.material:[object.material])if(material&&typeof material.dispose==='function')material.dispose();}
+}
+let importedVehicleModelSequence=0;
+function attachImportedVehicleModel(targetCar,vehicleId){
+  const token=++importedVehicleModelSequence;
+  targetCar.userData.modelLoadToken=token;
+  loadVehicleModel(vehicleId).then(({root,bounds,assetSlot})=>{
+    if(targetCar.userData.modelLoadToken!==token||targetCar.userData.modelDisposed){
+      root.traverse(disposeSceneResource);
+      return;
+    }
+    const chassis=targetCar.userData.chassisRoot;
+    for(const child of chassis.children)child.visible=false;
+    root.position.y=0;
+    chassis.add(root);
+    targetCar.userData.importedModel=root;
+    targetCar.userData.importedModelBounds=bounds;
+    targetCar.userData.modelAssetSlot=assetSlot;
+  }).catch(error=>{
+    targetCar.userData.modelLoadError=String(error?.message||error);
+    console.warn('Imported vehicle model failed; retaining procedural fallback:',vehicleId,error);
+  });
 }
 function buildWorld() {
   // Rebuild only the selected environment. The WebGL renderer and its canvas
@@ -781,7 +827,8 @@ function buildWorld() {
     roadGeometry.setAttribute('position',new THREE.Float32BufferAttribute(asphalt.positions,3));
     roadGeometry.setAttribute('uv',new THREE.Float32BufferAttribute(asphalt.uvs,2));
     roadGeometry.setIndex(asphalt.indices);roadGeometry.computeVertexNormals();roadGeometry.computeBoundingSphere();
-    const roadMesh=new THREE.Mesh(roadGeometry,track.clone());roadMesh.material.side=THREE.DoubleSide;
+    const roadMaterial=track.clone();registerWetSurfaceMaterial(weatherSurfaceState,roadMaterial,`road-ribbon:${roadMaterial.uuid}`,{wetness:0,wetRoughness:.16,darkening:.22});
+    const roadMesh=new THREE.Mesh(roadGeometry,roadMaterial);roadMesh.material.side=THREE.DoubleSide;
     roadMesh.name=openWorldLayout?'continuous-open-world-street-ribbon-'+i:'continuous-racing-road-ribbon';
     roadMesh.position.y=-.026;roadMesh.receiveShadow=true;roadMesh.castShadow=false;scene.add(roadMesh);
   }
@@ -1355,7 +1402,7 @@ function renderModificationStudio(){
   if(fixes)fixes.textContent=result.autoFixed.length?('OPTIMISED · '+result.autoFixed.join(' · ')):'NO AUTOMATIC CHANGES REQUIRED';
 }
 function syncVehiclePhysics(){
-  const config=modSystem.getEngineConfig(modResult);
+  const config=createFullScaleVehicleRuntimeConfig(getFullScaleVehicleSpec(selectedVehicleId),modSystem.getEngineConfig(modResult));
   // Update the active powertrain in place: preserve velocity, RPM, gear,
   // boost charge, collision state and race progress during a live car swap.
   engine.config={...engine.config,...config};
@@ -1372,7 +1419,7 @@ function replaceLiveVehicle(){
   const oldCar=car,position=oldCar.position.clone(),rotation=oldCar.rotation.clone();
   const nextCar=makeCar(selectedVehicleId);nextCar.position.copy(position);nextCar.rotation.copy(rotation);
   scene.remove(oldCar);
-  oldCar.traverse(disposeSceneResource);
+  oldCar.userData.modelDisposed=true;oldCar.userData.modelLoadToken=null;oldCar.traverse(disposeSceneResource);
   car=nextCar;scene.add(car);
 }
 function selectVehicle(id){
@@ -1609,6 +1656,7 @@ function updateDriftSmoke(dt,sim){
 }
 let exhaustShiftPulse=0,lastExhaustGear=state.gear,exhaustFxClock=0;
 function updateExhaustEffects(dt,sim){
+  if(car?.userData?.importedModel)return;
   if(state.gear!==lastExhaustGear&&state.started&&Math.abs(sim?.speed||0)>1){
     exhaustShiftPulse=.16;lastExhaustGear=state.gear;
   }
@@ -1651,6 +1699,12 @@ function bind(){
   document.querySelectorAll('[data-menu-tab]').forEach(button=>button.addEventListener('click',()=>showMenuTab(button.dataset.menuTab)));
   document.querySelectorAll('[data-open-tab]').forEach(button=>button.addEventListener('click',()=>showMenuTab(button.dataset.openTab)));
   $('startRaceBtn').addEventListener('click',launchSelectedGame);
+  const rainControl=$('rainIntensity');
+  rainControl?.addEventListener('input',()=>{
+    weatherSurfaceState.setRainIntensity(Number(rainControl.value));
+    updateWeatherReadout();
+  });
+  updateWeatherReadout();
   document.querySelectorAll('[data-hud-option]').forEach(input=>input.addEventListener('change',()=>setHudOption(input.dataset.hudOption,input.checked)));
   $('hudResetBtn').addEventListener('click',()=>{hudOptions={...HUD_OPTION_DEFAULTS};try{localStorage.removeItem('macro-drift.hud-options.v1');}catch{}applyHudOptions();});
   $('runDriveDiagnosticsBtn')?.addEventListener('click',()=>{
@@ -1964,6 +2018,8 @@ function frame(){
     }
     simBot.beforeStep(dt);
     const raceInputLocked=activeGameMode==='race'&&(raceCountdown>0||raceGoTimer>0);
+    weatherSurfaceState.step(dt);
+    updateWeatherReadout();
     const sim=engine.step(dt,{
       ramps:activeGameMode==='openWorld'?stuntRamps:(stuntRamp?[stuntRamp]:[]),
       throttle:raceInputLocked?0:(state.brake?0:state.throttle),
@@ -1979,6 +2035,7 @@ function frame(){
       boost:raceInputLocked?false:state.boostRequested,
       surface:surfaceAt(engine.x,engine.z),
       surfaceAt:(x,z)=>surfaceAt(x,z),
+      surfaceWetnessAt:()=>weatherSurfaceState.getState().wetness,
       terrainHeightAt:(x,z)=>sampleTerrainHeight(x,z,surfaceAt(x,z))
     },{...(activeGameMode==='openWorld'?OPEN_WORLD_PHYSICS_BOUNDS:WORLD_PHYSICS_BOUNDS),colliders:activeGameMode==='openWorld'?{segments:[],circles:[]}:TRACK_COLLIDERS});
 
@@ -2035,10 +2092,10 @@ function frame(){
     state.raceTime+=dt;
     wheels.forEach((entry,i)=>{
       if(car.userData.tailLampMaterial)car.userData.tailLampMaterial.emissiveIntensity=state.brake?2.1:state.handbrake?1.45:.28;
-      entry.mesh.rotation.x+=sim.speed*dt/.28;
+      entry.mesh.rotation.x+=sim.speed*dt/Math.max(.05,engine.config.wheelRadius||.168);
       entry.mesh.rotation.y=entry.front?steerVisual*.48:0;
       const suspension=sim.suspension[i];
-      entry.mesh.position.y=.31+(engine.config.suspensionTravel*.42-suspension.travel);
+      entry.mesh.position.y=(engine.config.wheelRadius||.168)+.03+(engine.config.suspensionTravel*.42-suspension.travel);
       const braking=state.brake||(state.handbrake&&!entry.front);
       const brakeLoad=braking?THREE.MathUtils.clamp(Math.abs(sim.speed)/24,0,1):0;
       entry.brakeHeat=THREE.MathUtils.clamp(entry.brakeHeat+(brakeLoad*.72-(braking?0:.16))*dt,0,1);

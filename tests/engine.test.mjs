@@ -1051,7 +1051,7 @@ test('repeated ramp-style landings retrigger recovery without accumulating stale
 test('a localized road bump excites only its contacting wheel suspension first',()=>{
  const e=new MacroDriftEngine();
  const bump=(x,z)=>{
-  const dx=x-.675,dz=z-5.68;
+  const dx=x-.675,dz=z-5.835;
   return .12*Math.exp(-(dx*dx+dz*dz)/.012);
  };
  let state;
@@ -1066,7 +1066,7 @@ test('a localized road bump excites only its contacting wheel suspension first',
 test('isolated terrain impulses remain bounded and settle after the wheel clears a bump',()=>{
  const e=new MacroDriftEngine(),flat=new MacroDriftEngine();
  const bump=(x,z)=>{
-  const dx=x-.675,dz=z-5.68;
+  const dx=x-.675,dz=z-5.835;
   return .14*Math.exp(-(dx*dx+dz*dz)/.01);
  };
  for(let i=0;i<10;i++)e.step(1/120,{terrainHeightAt:bump});
@@ -1274,4 +1274,40 @@ test('per-wheel tyre pressures influence contact grip and are exposed immutably'
  assert.equal(state.tirePressureGrip[1],state.tirePressureGrip[3]);
  assert.ok(state.tireGripCoefficient<baseState.tireGripCoefficient);
  for(let i=0;i<4;i++)assert.equal(state.suspension[i].tirePressure,state.tirePressures[i]);
+});
+
+test('per-wheel wetness reduces grip in the live physics engine and dry roads remain unchanged',()=>{
+ const dry=new MacroDriftEngine(),wet=new MacroDriftEngine();
+ const dryInput={surface:'asphalt'},wetInput={surface:'asphalt',surfaceWetnessAt:()=>1};
+ dry.step(1/120,dryInput);wet.step(1/120,wetInput);
+ const dryState=dry.snapshot(),wetState=wet.snapshot();
+ assert.deepEqual(dryState.wheelSurfaceWetness,[0,0,0,0]);
+ assert.deepEqual(wetState.wheelSurfaceWetness,[1,1,1,1]);
+ assert.ok(wetState.surfaceGrip<dryState.surfaceGrip);
+ assert.ok(wetState.tireGripCoefficient<dryState.tireGripCoefficient);
+ assert.ok(wetState.suspension.every(w=>w.surfaceWetness===1));
+ assert.ok(wetState.suspension.every(w=>w.surfaceGrip<dryState.surfaceGrip));
+});
+test('wetness is sampled independently at each wheel contact coordinate',()=>{
+ const engine=new MacroDriftEngine();
+ engine.step(1/120,{surface:'asphalt',surfaceWetnessAt:(x,z)=>z>5.2?.15:.9});
+ const state=engine.snapshot();
+ assert.deepEqual(state.wheelSurfaceWetness,[.15,.15,.9,.9]);
+ assert.ok(state.wheelSurfaceGrip[0]>state.wheelSurfaceGrip[2]);
+ assert.equal(state.suspension[0].surfaceWetness,.15);
+ assert.equal(state.suspension[2].surfaceWetness,.9);
+});
+test('surface material and wetness callbacks compose at each wheel without losing dry material grip',()=>{
+ const engine=new MacroDriftEngine();
+ engine.step(1/120,{
+  surface:'asphalt',
+  surfaceAt:(x,z)=>z>5.2?'asphalt':'metal',
+  surfaceWetnessAt:(x,z,material)=>material==='metal'?.5:0
+ });
+ const state=engine.snapshot();
+ assert.deepEqual(state.suspension.map(w=>w.surface),['asphalt','asphalt','metal','metal']);
+ assert.equal(state.wheelSurfaceWetness[0],0);
+ assert.equal(state.wheelSurfaceWetness[2],.5);
+ assert.equal(state.wheelSurfaceGrip[0],engine.config.surfaces.asphalt);
+ assert.ok(state.wheelSurfaceGrip[2]<engine.config.surfaces.metal);
 });
