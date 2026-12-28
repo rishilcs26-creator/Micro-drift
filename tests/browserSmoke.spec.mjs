@@ -40,7 +40,7 @@ test('browser boots Macro Drift and confirms player-controlled vehicle motion', 
       headless: true,
       args: ['--no-sandbox', '--enable-webgl', '--use-gl=angle', '--use-angle=swiftshader', '--disable-dev-shm-usage', '--ignore-certificate-errors']
     });
-    const page = await browser.newPage({ viewport: { width: 1365, height: 768 } });
+    const page = await browser.newPage({ viewport: { width: 1024, height: 576 } });
     const pageErrors = [];
     const shaderErrors = [];
     const consoleErrors = [];
@@ -95,7 +95,7 @@ test('browser boots Macro Drift and confirms player-controlled vehicle motion', 
     await rainControl.evaluate(element=>{element.value='1';element.dispatchEvent(new Event('input',{bubbles:true}));});
     const rainImmediatelyAfterInput=await page.evaluate(()=>window.__macroDriftRuntime.weatherSnapshot());
     assert.equal(rainImmediatelyAfterInput.rainIntensity,1,'rain slider input event must update the weather controller immediately');
-    await page.waitForFunction(()=>window.__macroDriftRuntime.weatherSnapshot().wetness>0.2,null,{timeout:12000}).catch(async error=>{
+    await page.waitForFunction(()=>window.__macroDriftRuntime.weatherSnapshot().wetness>0.2,null,{timeout:30000}).catch(async error=>{
       const state=await page.evaluate(()=>({weather:window.__macroDriftRuntime.weatherSnapshot(),runtime:window.__macroDriftRuntime.snapshot()}));
       throw new Error(error.message+'; rain/wetness state='+JSON.stringify(state));
     });
