@@ -19,7 +19,7 @@ test('ambient traffic brake lamps fade in smoothly near route endpoints',()=>{
 test('traffic indicators activate only inside the endpoint approach zone',()=>{
  const plan=[{path:Object.freeze([{x:0,z:0,length:300,start:0,yaw:0}]),length:300,speed:10,phase:0,laneOffset:2,signalSide:1}];
  assert.equal(sampleOpenWorldTraffic(plan,10)[0].turnSignal,false);
- const near=sampleOpenWorldTraffic(plan,28.5)[0];
+ const near=sampleOpenWorldTraffic(plan,28.4)[0];
  assert.equal(near.turnSignal,true);assert.equal(near.signalSide,1);
 });
 test('traffic signal timing and direction are deterministic',()=>{
