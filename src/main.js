@@ -26,6 +26,7 @@ import { createOpenWorldGrassPlan } from './openWorldGrass.js?v=wind-swept-roads
 import { createOpenWorldWildflowerPlan } from './openWorldWildflowers.js?v=destination-wildflower-meadows-1';
 import { createOpenWorldGeologyPlan } from './openWorldGeology.js?v=roadside-geology-outcrops-1';
 import { createOpenWorldShrubPlan } from './openWorldShrubs.js?v=destination-roadside-shrubbery-1';
+import { createOpenWorldTreeSpeciesPlan } from './openWorldTreeSpecies.js?v=destination-tree-species-1';
 import { createOpenWorldArchitecturePlan, buildOpenWorldArchitecture } from './openWorldArchitecture.js?v=full-scale-destination-architecture-1';
 import { sampleTerrainHeight } from './terrainContact.js?v=terrain-contact-1';
 import { CockpitPOVCamera, DynamicChaseCamera, AdaptiveCinematicDirector, AdaptiveActionDirector, CAMERA_IDS, CAMERA_LABELS, CAMERA_DESCRIPTIONS, blendCameraPoses } from './viewCameras.js?v=camera-perspectives-4';
@@ -942,36 +943,55 @@ function buildWorld() {
     // broken ridgeline add real-world depth without adding road colliders.
     const landscape=createOpenWorldLandscapePlan({roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(MAPS).indexOf(map.id)+17,treeCount:180,extent:520});
     const treeTransform=new THREE.Object3D();
-    const trunkMaterial=mat(0x51402f,.96,0),canopyMaterial=mat(0x38543a,.94,0);
-    canopyMaterial.onBeforeCompile=shader=>{
-      shader.uniforms.uFoliageTime={value:0};
-      shader.uniforms.uFoliageWind={value:new THREE.Vector2(0,0)};
-      shader.uniforms.uFoliageSway={value:0};
-      shader.vertexShader=shader.vertexShader.replace(
-        '#include <common>',
-        '#include <common>\nuniform float uFoliageTime;\nuniform vec2 uFoliageWind;\nuniform float uFoliageSway;'
-      ).replace(
-        '#include <begin_vertex>',
-        `#include <begin_vertex>
-        float macroWindWave=sin(uFoliageTime*0.85+instanceMatrix[3].x*0.013+instanceMatrix[3].z*0.017);
-        float macroWindBend=(0.035+macroWindWave*0.018)*uFoliageSway*max(position.y,0.0);
-        transformed.x+=uFoliageWind.x*macroWindBend+macroWindWave*0.012*uFoliageSway*max(position.y,0.0);
-        transformed.z+=uFoliageWind.y*macroWindBend;
-        `
-      );
-      canopyMaterial.userData.foliageWindShader=shader;
-    };
-    canopyMaterial.customProgramCacheKey=()=>'macro-drift-foliage-wind-v1';
-    foliageWindMaterials.push(canopyMaterial);
+    const treeSpecies=createOpenWorldTreeSpeciesPlan({trees:landscape.trees,destinationId:map.id});
+    const trunkMaterial=mat(0x51402f,.96,0);
     const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.32,.52,5.2,5),trunkMaterial,landscape.treeCount);
-    const canopies=new THREE.InstancedMesh(new THREE.ConeGeometry(3.8,10.5,6),canopyMaterial,landscape.treeCount);
-    trunks.name='open-world-tree-trunks';canopies.name='open-world-tree-canopies';
-    trunks.castShadow=false;trunks.receiveShadow=false;canopies.castShadow=false;canopies.receiveShadow=false;
+    trunks.name='open-world-tree-trunks';trunks.castShadow=false;trunks.receiveShadow=false;
     landscape.trees.forEach((tree,index)=>{
       treeTransform.position.set(tree.x,2.6*tree.scale,tree.z);treeTransform.rotation.set(0,tree.rotation,0);treeTransform.scale.setScalar(tree.scale);treeTransform.updateMatrix();trunks.setMatrixAt(index,treeTransform.matrix);
-      treeTransform.position.set(tree.x,8.1*tree.scale,tree.z);treeTransform.scale.setScalar(tree.scale);treeTransform.updateMatrix();canopies.setMatrixAt(index,treeTransform.matrix);
     });
-    trunks.instanceMatrix.needsUpdate=true;canopies.instanceMatrix.needsUpdate=true;scene.add(trunks,canopies);
+    trunks.instanceMatrix.needsUpdate=true;scene.add(trunks);
+    const canopyGeometries=[
+      new THREE.SphereGeometry(4.35,7,5),
+      new THREE.ConeGeometry(3.8,10.5,6),
+      new THREE.IcosahedronGeometry(4.6,1)
+    ];
+    const canopyMeshes=[];
+    treeSpecies.groups.forEach((group,variant)=>{
+      if(!group.length)return;
+      const canopyMaterial=mat(group[0].color,.94,0);
+      canopyMaterial.onBeforeCompile=shader=>{
+        shader.uniforms.uFoliageTime={value:0};
+        shader.uniforms.uFoliageWind={value:new THREE.Vector2(0,0)};
+        shader.uniforms.uFoliageSway={value:0};
+        shader.vertexShader=shader.vertexShader.replace(
+          '#include <common>',
+          '#include <common>\\nuniform float uFoliageTime;\\nuniform vec2 uFoliageWind;\\nuniform float uFoliageSway;'
+        ).replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+          float macroWindWave=sin(uFoliageTime*0.85+instanceMatrix[3].x*0.013+instanceMatrix[3].z*0.017);
+          float macroWindBend=(0.035+macroWindWave*0.018)*uFoliageSway*max(position.y,0.0);
+          transformed.x+=uFoliageWind.x*macroWindBend+macroWindWave*0.012*uFoliageSway*max(position.y,0.0);
+          transformed.z+=uFoliageWind.y*macroWindBend;
+          `
+        );
+        canopyMaterial.userData.foliageWindShader=shader;
+      };
+      canopyMaterial.customProgramCacheKey=()=>`macro-drift-foliage-wind-species-${variant}-v1`;
+      foliageWindMaterials.push(canopyMaterial);
+      const mesh=new THREE.InstancedMesh(canopyGeometries[variant],canopyMaterial,group.length);
+      mesh.name=['open-world-broadleaf-canopies','open-world-conifer-canopies','open-world-irregular-canopies'][variant];
+      mesh.castShadow=false;mesh.receiveShadow=false;
+      group.forEach((tree,index)=>{
+        treeTransform.position.set(tree.x,(variant===0?7.1:variant===1?8.1:7.6)*tree.scale,tree.z);
+        treeTransform.rotation.set(0,tree.rotation,0);
+        treeTransform.scale.setScalar(tree.scale);
+        treeTransform.updateMatrix();mesh.setMatrixAt(index,treeTransform.matrix);
+      });
+      mesh.instanceMatrix.needsUpdate=true;scene.add(mesh);canopyMeshes.push(mesh);
+    });
+    canopyGeometries.forEach(geometry=>geometry.dispose());
     // A single instanced roadside grass field adds close-range ground detail.
     // It stays outside road clearances and district footprints, and shares the
     // destination wind uniforms with the distant tree canopy animation.
