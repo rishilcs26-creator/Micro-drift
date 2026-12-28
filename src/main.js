@@ -35,6 +35,7 @@ import { buildRoadBarriers } from './openWorldRoadInfrastructure.js?v=full-scale
 import { createRoadEarthworkPlan } from './openWorldRoadEarthworks.js?v=full-scale-road-earthworks-1';
 import { createOpenWorldTerrainReliefPlan } from './openWorldTerrainRelief.js?v=full-scale-terrain-relief-1';
 import { createOpenWorldRoadCuttingPlan } from './openWorldRoadCuttings.js?v=full-scale-road-cuttings-1';
+import { createRoadCutGeologyPlan } from './roadCutGeology.js?v=road-cut-geology-1';
 import { createTrackMarkingPlan } from './trackMarkings.js?v=track-markings-1';
 import { createCornerKerbPlan } from './cornerKerbs.js?v=corner-kerbs-1';
 import { buildReferenceProps } from './referencePropSystem.js?v=reference-props-3';
@@ -751,6 +752,17 @@ function buildWorld() {
       cuttingGeometry.setIndex(cuttings.indices);cuttingGeometry.computeVertexNormals();cuttingGeometry.computeBoundingSphere();
       const cuttingMesh=new THREE.Mesh(cuttingGeometry,naturalGround);
       cuttingMesh.name='full-scale-roadside-cut-bank-earthworks';cuttingMesh.receiveShadow=true;cuttingMesh.castShadow=false;scene.add(cuttingMesh);
+      // Layered exposed rock seams make steep earthworks read as cut geology,
+      // not uniformly grass-covered miniature ramps.
+      const geology=createRoadCutGeologyPlan(trackData.roads,{maxRoads:6,minLength:62,innerOffset:18,outerOffset:27,segmentsPerRoad:18,seed:Object.keys(MAPS).indexOf(map.id)+211,maxHeight:5.2,layers:3});
+      if(geology.indices.length){
+        const geologyGeometry=new THREE.BufferGeometry();
+        geologyGeometry.setAttribute('position',new THREE.Float32BufferAttribute(geology.positions,3));
+        geologyGeometry.setIndex(geology.indices);geologyGeometry.computeVertexNormals();geologyGeometry.computeBoundingSphere();
+        const geologyMaterial=mat(map.id==='watch'||map.id==='mechanic'?0x514b43:0x6a5845,.96,0);
+        const geologyMesh=new THREE.Mesh(geologyGeometry,geologyMaterial);
+        geologyMesh.name='full-scale-road-cut-exposed-geological-strata';geologyMesh.receiveShadow=true;geologyMesh.castShadow=false;scene.add(geologyMesh);
+      }
     }
   }else{
     addBox(scene,1120,.9,1120,wood,0,-.65,0);
