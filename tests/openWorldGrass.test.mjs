@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createOpenWorldGrassPlan} from '../src/openWorldGrass.js';
+import {distanceToRoadEnvelope} from '../src/openWorldRoadSafety.js';
 
 const roads=[{x:0,z:0,length:260,width:9.2,yaw:0},{x:100,z:120,length:220,width:8.5,yaw:Math.PI/2}];
 const districts=[{x:185,z:190,radius:36}];
@@ -15,10 +16,7 @@ test('grass stays clear of roads and destination districts',()=>{
  const plan=createOpenWorldGrassPlan({roads,districts,seed:21,maxCount:200});
  for(const tuft of plan.grass){
   for(const road of roads){
-   const dx=Math.sin(road.yaw)*road.length/2,dz=Math.cos(road.yaw)*road.length/2;
-   const ax=road.x-dx,az=road.z-dz,bx=road.x+dx,bz=road.z+dz,vx=bx-ax,vz=bz-az;
-   const t=Math.max(0,Math.min(1,((tuft.x-ax)*vx+(tuft.z-az)*vz)/(vx*vx+vz*vz)));
-   assert.ok(Math.hypot(tuft.x-ax-vx*t,tuft.z-az-vz*t)>=road.width/2+1.25-1e-8);
+   assert.ok(distanceToRoadEnvelope(tuft.x,tuft.z,road)>=1.25-1e-8);
   }
   assert.ok(Math.hypot(tuft.x-districts[0].x,tuft.z-districts[0].z)>=44-1e-8);
  }
