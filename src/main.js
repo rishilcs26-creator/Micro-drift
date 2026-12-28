@@ -24,6 +24,7 @@ import { createOpenWorldWeatherProfile, sampleOpenWorldWeather } from './openWor
 import { sampleOpenWorldFoliageWind } from './openWorldFoliage.js?v=wind-responsive-foliage-1';
 import { createOpenWorldGrassPlan } from './openWorldGrass.js?v=wind-swept-roadside-grass-1';
 import { createOpenWorldWildflowerPlan } from './openWorldWildflowers.js?v=destination-wildflower-meadows-1';
+import { createOpenWorldGeologyPlan } from './openWorldGeology.js?v=roadside-geology-outcrops-1';
 import { createOpenWorldArchitecturePlan, buildOpenWorldArchitecture } from './openWorldArchitecture.js?v=full-scale-destination-architecture-1';
 import { sampleTerrainHeight } from './terrainContact.js?v=terrain-contact-1';
 import { CockpitPOVCamera, DynamicChaseCamera, AdaptiveCinematicDirector, AdaptiveActionDirector, CAMERA_IDS, CAMERA_LABELS, CAMERA_DESCRIPTIONS, blendCameraPoses } from './viewCameras.js?v=camera-perspectives-4';
@@ -1083,6 +1084,27 @@ function buildWorld() {
         if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
         mesh.computeBoundingSphere();scene.add(mesh);
       }
+    }
+    // Low roadside outcrops add destination-specific geology beyond the
+    // shoulder while remaining scenery-only and outside the drivable corridor.
+    const geologyPlan=createOpenWorldGeologyPlan({roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(MAPS).indexOf(map.id)+1201,destinationId:map.id,maxCount:144,extent:520});
+    if(geologyPlan.rocks.length){
+      const geologyMaterial=mat(0x77736a,.96,.02);
+      const boulders=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),geologyMaterial,geologyPlan.rocks.length);
+      boulders.name='open-world-roadside-geology-outcrops';
+      boulders.castShadow=false;boulders.receiveShadow=false;
+      const rockColor=new THREE.Color();
+      geologyPlan.rocks.forEach((rock,index)=>{
+        const ground=sampleTerrainHeight(rock.x,rock.z,openWorldSurfaceAt(rock.x,rock.z,openWorldTerrainPlan));
+        treeTransform.position.set(rock.x,ground+rock.scaleY*.72,rock.z);
+        treeTransform.rotation.set(rock.tiltX,rock.rotation,rock.tiltZ);
+        treeTransform.scale.set(rock.scaleX,rock.scaleY,rock.scaleZ);
+        treeTransform.updateMatrix();boulders.setMatrixAt(index,treeTransform.matrix);
+        rockColor.setHex(rock.color);boulders.setColorAt(index,rockColor);
+      });
+      boulders.instanceMatrix.needsUpdate=true;
+      if(boulders.instanceColor)boulders.instanceColor.needsUpdate=true;
+      boulders.computeBoundingSphere();scene.add(boulders);
     }
     const ridgeMaterial=mat(map.id==='watch'?0x263c35:0x465b43,.98,0);
     const ridgeMesh=new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,7),ridgeMaterial,landscape.ridges.length);
