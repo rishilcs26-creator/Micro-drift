@@ -4,7 +4,7 @@ A landscape-first, full-scale driving game built for mobile. Explore expansive d
 
 ## Game direction
 
-- **Scale:** full-size roads, buildings, bridges, terrain and distant horizons; no miniature tabletop presentation.
+- **Free drive:** full-size roads, buildings, bridges, terrain and distant horizons. The optional circuit mode is being aligned with the same world-scale art direction.
 - **Driving:** player-controlled acceleration, braking, reverse, steering, handbrake drifting, boost and recovery.
 - **Camera:** road-level third-person chase framing, with additional cockpit and cinematic camera modes.
 - **Worlds:** eleven destinations, including Alpine Valley, Coastal Expressway, Canyon Switchbacks, Midnight Forest and Mountain Frontier.
