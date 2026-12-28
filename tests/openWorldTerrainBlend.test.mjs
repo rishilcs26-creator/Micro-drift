@@ -14,7 +14,7 @@ test('surface colors blend smoothly across a tile boundary',()=>{
  ]};
  const p=createOpenWorldTerrainBlendPlan({terrainPlan:terrain,palettes,subdivisionsPerTile:20,blendWidth:60});
  const row=20*2,at=x=>{const ix=Math.round((x+200)/10);return p.colors.slice((row*41+ix)*3,(row*41+ix)*3+3);};
- const left=at(-5),right=at(5),center=at(0);assert.ok(left.every((v,i)=>Math.abs((v+right[i])*.5-center[i])<.02));
+ const left=at(-10),right=at(10),center=at(0);assert.ok(left.every((v,i)=>Math.abs((v+right[i])*.5-center[i])<.02));
  assert.ok(at(-60)[0]<at(0)[0]||at(-60)[1]>at(0)[1]);
 });
 test('invalid terrain and blend settings are rejected',()=>{
