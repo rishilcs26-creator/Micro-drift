@@ -51,6 +51,7 @@ import { createMountainRockStrataPlan } from './openWorldMountainRockStrata.js?v
 import { createMountainCliffTransitionPlan } from './openWorldMountainCliffTransitions.js?v=mountain-cliff-transitions-1';
 import { createMountainEcologyPlan } from './openWorldMountainEcology.js?v=mountain-ecology-1';
 import { createMountainMeadowPlan } from './openWorldMountainMeadows.js?v=mountain-meadows-1';
+import { createMountainStreamPlan } from './openWorldMountainStreams.js?v=mountain-streams-1';
 import { createTrackMarkingPlan } from './trackMarkings.js?v=track-markings-1';
 import { createCornerKerbPlan } from './cornerKerbs.js?v=corner-kerbs-1';
 import { buildReferenceProps } from './referencePropSystem.js?v=reference-props-3';
@@ -992,6 +993,16 @@ function buildWorld() {
     meadowPlan.grass.forEach((plant,index)=>{meadowTransform.position.set(plant.x,plant.y+.38*plant.scale,plant.z);meadowTransform.rotation.set(0,plant.rotation,0);meadowTransform.scale.set(plant.scale,plant.scale,plant.scale);meadowTransform.updateMatrix();meadowGrass.setMatrixAt(index,meadowTransform.matrix);});
     meadowPlan.flowers.forEach((plant,index)=>{meadowTransform.position.set(plant.x,plant.y+.24*plant.scale,plant.z);meadowTransform.rotation.set(0,plant.rotation,0);meadowTransform.scale.set(plant.scale,plant.scale*.8,plant.scale);meadowTransform.updateMatrix();meadowFlowers.setMatrixAt(index,meadowTransform.matrix);});
     meadowGrass.instanceMatrix.needsUpdate=true;meadowFlowers.instanceMatrix.needsUpdate=true;scene.add(meadowGrass,meadowFlowers);
+    // Four narrow watercourses trace low corridors through the mountain terrain.
+    // A single translucent ribbon mesh keeps the stream network inexpensive to render.
+    const streamPlan=createMountainStreamPlan({terrain:mountainBelt.positions,innerRadius:1350,outerRadius:3650,angularSegments:192,radialSegments:20,streamCount:4,width:5.2,waterLift:.32,seed:Object.keys(MAPS).indexOf(map.id)+4409});
+    const streamGeometry=new THREE.BufferGeometry();
+    streamGeometry.setAttribute('position',new THREE.Float32BufferAttribute(streamPlan.positions,3));
+    streamGeometry.setIndex(streamPlan.indices);streamGeometry.computeVertexNormals();streamGeometry.computeBoundingSphere();
+    const streamMaterial=new THREE.MeshStandardMaterial({color:0x6d9ba5,roughness:.24,metalness:.08,transparent:true,opacity:.84,depthWrite:false});
+    const mountainStreams=new THREE.Mesh(streamGeometry,streamMaterial);
+    mountainStreams.name='open-world-mountain-valley-streams';mountainStreams.castShadow=false;mountainStreams.receiveShadow=false;scene.add(mountainStreams);
+
 
     // Full-scale destination buildings replace the former tiny plaza-style scenery.
     // Each building is planned clear of every drivable road and rendered through
