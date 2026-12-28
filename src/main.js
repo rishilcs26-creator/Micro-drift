@@ -32,6 +32,7 @@ import { buildBridgePlan } from './roadsideInfrastructure.js?v=roadside-bridges-
 import { buildRoadsideLighting } from './roadsideLighting.js?v=track-markings-1';
 import { buildRoadDelineators } from './roadDelineators.js?v=track-markings-1';
 import { buildRoadBarriers } from './openWorldRoadInfrastructure.js?v=full-scale-road-infrastructure-1';
+import { createRoadEarthworkPlan } from './openWorldRoadEarthworks.js?v=full-scale-road-earthworks-1';
 import { createTrackMarkingPlan } from './trackMarkings.js?v=track-markings-1';
 import { createCornerKerbPlan } from './cornerKerbs.js?v=corner-kerbs-1';
 import { buildReferenceProps } from './referencePropSystem.js?v=reference-props-3';
@@ -780,6 +781,7 @@ function buildWorld() {
   // higher, leaving a visible, textured verge without narrowing the drivable lane.
   const shoulderKind=openWorldLayout?'grass':map.offroad==='cloth'?'cloth':map.offroad==='cardboard'?'cardboard':map.offroad==='metal'?'brushed':(['wood','oak','floorboard'].includes(map.offroad)?'wood':'paper');
   const shoulderMaterial=texturedMaterial(map.paper,shoulderKind,.88,map.offroad==='metal'?.16:0,{bumpScale:.012});
+  const earthworkMaterial=texturedMaterial(openWorldLayout?0x526044:map.paper,openWorldLayout?'grass':shoulderKind,.96,0,{bumpScale:.024});
   const roadPaths=openWorldLayout?openWorldLayout.ribbons.map(points=>({points,width:9.2,closed:false})):[{points:map.route,width:map.laneWidth,closed:true}];
   for(let i=0;i<roadPaths.length;i++){
     const path=roadPaths[i];
@@ -812,6 +814,20 @@ function buildWorld() {
       mesh.instanceMatrix.needsUpdate=true;scene.add(mesh);
     }
 
+    // A second, wider natural verge grades the road into the surrounding landscape.
+    // It is a continuous low-profile ribbon, not a raised platform or tabletop edge.
+    if(openWorldLayout){
+      const earthwork=createRoadEarthworkPlan([{points:path.points,width:path.width,closed:path.closed}])[0];
+      if(earthwork){
+        const outer=buildTrackRibbon(path.points,earthwork.outerWidth,path.closed);
+        const outerGeometry=new THREE.BufferGeometry();
+        outerGeometry.setAttribute('position',new THREE.Float32BufferAttribute(outer.positions,3));
+        outerGeometry.setAttribute('uv',new THREE.Float32BufferAttribute(outer.uvs,2));
+        outerGeometry.setIndex(outer.indices);outerGeometry.computeVertexNormals();outerGeometry.computeBoundingSphere();
+        const earth= new THREE.Mesh(outerGeometry,earthworkMaterial);
+        earth.name='full-scale-road-earthwork-verge-'+i;earth.position.y=-.052;earth.receiveShadow=true;earth.castShadow=false;scene.add(earth);
+      }
+    }
     const shoulder=buildTrackRibbon(path.points,path.width+2.4,path.closed);
     const shoulderGeometry=new THREE.BufferGeometry();
     shoulderGeometry.setAttribute('position',new THREE.Float32BufferAttribute(shoulder.positions,3));
