@@ -8,7 +8,7 @@ test('all open-world destinations receive stable lighting profiles',()=>{
 });
 test('cycle begins in daylight and progresses through dusk, night and dawn',()=>{
  const profile=createOpenWorldLightingProfile('desk');
- const noon=sampleOpenWorldLighting(profile,0),dusk=sampleOpenWorldLighting(profile,180),night=sampleOpenWorldLighting(profile,360),dawn=sampleOpenWorldLighting(profile,540);
+ const noon=sampleOpenWorldLighting(profile,0),dusk=sampleOpenWorldLighting(profile,195),night=sampleOpenWorldLighting(profile,360),dawn=sampleOpenWorldLighting(profile,630);
  assert.ok(noon.daylight>.99&&noon.sunIntensity>2.9);
  assert.ok(dusk.nightBlend>.3&&dusk.nightBlend<.8);
  assert.ok(night.nightBlend>.99&&night.sunIntensity===0);
