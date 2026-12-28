@@ -22,6 +22,7 @@ import { createOpenWorldTerrainPlan, openWorldSurfaceAt } from './openWorldTerra
 import { createOpenWorldLandscapePlan } from './openWorldLandscape.js?v=full-scale-landscape-1';
 import { createOpenWorldWeatherProfile, sampleOpenWorldWeather } from './openWorldWeather.js?v=open-world-weather-1';
 import { sampleOpenWorldFoliageWind } from './openWorldFoliage.js?v=wind-responsive-foliage-1';
+import { createOpenWorldGrassPlan } from './openWorldGrass.js?v=wind-swept-roadside-grass-1';
 import { createOpenWorldArchitecturePlan, buildOpenWorldArchitecture } from './openWorldArchitecture.js?v=full-scale-destination-architecture-1';
 import { sampleTerrainHeight } from './terrainContact.js?v=terrain-contact-1';
 import { CockpitPOVCamera, DynamicChaseCamera, AdaptiveCinematicDirector, AdaptiveActionDirector, CAMERA_IDS, CAMERA_LABELS, CAMERA_DESCRIPTIONS, blendCameraPoses } from './viewCameras.js?v=camera-perspectives-4';
@@ -968,6 +969,58 @@ function buildWorld() {
       treeTransform.position.set(tree.x,8.1*tree.scale,tree.z);treeTransform.scale.setScalar(tree.scale);treeTransform.updateMatrix();canopies.setMatrixAt(index,treeTransform.matrix);
     });
     trunks.instanceMatrix.needsUpdate=true;canopies.instanceMatrix.needsUpdate=true;scene.add(trunks,canopies);
+    // A single instanced roadside grass field adds close-range ground detail.
+    // It stays outside road clearances and district footprints, and shares the
+    // destination wind uniforms with the distant tree canopy animation.
+    const grassPlan=createOpenWorldGrassPlan({roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(MAPS).indexOf(map.id)+311,maxCount:720,extent:540});
+    if(grassPlan.grass.length){
+      const grassMaterial=mat(0x53683b,.98,0);
+      grassMaterial.onBeforeCompile=shader=>{
+        shader.uniforms.uFoliageTime={value:0};
+        shader.uniforms.uFoliageWind={value:new THREE.Vector2(0,0)};
+        shader.uniforms.uFoliageSway={value:0};
+        shader.vertexShader=shader.vertexShader.replace(
+          '#include <common>',
+          '#include <common>\\nuniform float uFoliageTime;\\nuniform vec2 uFoliageWind;\\nuniform float uFoliageSway;'
+        ).replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+          float grassWave=sin(uFoliageTime*1.05+instanceMatrix[3].x*.21+instanceMatrix[3].z*.17);
+          float grassHeight=max(position.y+.36,0.0);
+          float grassBend=(.11+grassWave*.035)*uFoliageSway*grassHeight*grassHeight;
+          transformed.x+=uFoliageWind.x*grassBend+grassWave*.035*uFoliageSway*grassHeight*grassHeight;
+          transformed.z+=uFoliageWind.y*grassBend;
+          `
+        );
+        grassMaterial.userData.foliageWindShader=shader;
+      };
+      grassMaterial.customProgramCacheKey=()=>'macro-drift-roadside-grass-wind-v1';
+      foliageWindMaterials.push(grassMaterial);
+      const grassMesh=new THREE.InstancedMesh(new THREE.ConeGeometry(.105,.72,3,1),grassMaterial,grassPlan.grass.length*2);
+      grassMesh.name='open-world-wind-swept-roadside-grass';
+      grassMesh.castShadow=false;grassMesh.receiveShadow=false;
+      const grassColor=new THREE.Color();
+      let bladeIndex=0;
+      for(const tuft of grassPlan.grass){
+        for(let blade=0;blade<2;blade++){
+          const angle=tuft.rotation+blade*Math.PI*.72;
+          const offset=blade===0?-.12:.12;
+          const x=tuft.x+Math.cos(angle)*offset,z=tuft.z+Math.sin(angle)*offset;
+          const ground=sampleTerrainHeight(x,z,openWorldSurfaceAt(x,z,openWorldTerrainPlan));
+          treeTransform.position.set(x,ground+.36*tuft.scale,z);
+          treeTransform.rotation.set(0,angle,0);
+          treeTransform.scale.set(1,tuft.scale*(blade===0?1:.82),1);
+          treeTransform.updateMatrix();grassMesh.setMatrixAt(bladeIndex,treeTransform.matrix);
+          grassColor.setHex(tuft.variant===0?0x81945a:tuft.variant===1?0x657d45:0x9a9b60);
+          grassColor.offsetHSL(0,(blade===0?-.018:.018),blade===0?-.025:.025);
+          grassMesh.setColorAt(bladeIndex,grassColor);
+          bladeIndex++;
+        }
+      }
+      grassMesh.instanceMatrix.needsUpdate=true;
+      if(grassMesh.instanceColor)grassMesh.instanceColor.needsUpdate=true;
+      grassMesh.computeBoundingSphere();scene.add(grassMesh);
+    }
     const ridgeMaterial=mat(map.id==='watch'?0x263c35:0x465b43,.98,0);
     const ridgeMesh=new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,7),ridgeMaterial,landscape.ridges.length);
     ridgeMesh.name='open-world-distant-ridgeline';ridgeMesh.castShadow=false;ridgeMesh.receiveShadow=false;
