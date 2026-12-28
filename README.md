@@ -1,15 +1,30 @@
-# MACRO DRIFT // Desk Rally
+# MACRO DRIFT — Open World Motorsport
 
-The original mobile-first miniature desk racing game: eleven selectable worlds, four garage builds, a 3D modification studio, player-controlled drifting, race progression and four adaptive camera modes.
+A landscape-first, full-scale driving game built for mobile. Explore expansive destinations, drive connected roads, discover natural landscapes, and take performance cars through a cinematic third-person world. Optional racing challenges sit alongside free driving rather than replacing it.
+
+## Game direction
+
+- **Free drive:** full-size roads, buildings, bridges, terrain and distant horizons. The optional circuit mode is being aligned with the same world-scale art direction.
+- **Driving:** player-controlled acceleration, braking, reverse, steering, handbrake drifting, boost and recovery.
+- **Camera:** road-level third-person chase framing, with additional cockpit and cinematic camera modes.
+- **Worlds:** eleven destinations, including Alpine Valley, Coastal Expressway, Canyon Switchbacks, Midnight Forest and Mountain Frontier.
+- **Garage:** four performance builds, vehicle tuning and a 3D workshop.
+- **Presentation:** cinematic motorsport, luxury automotive and performance-technology interface styling.
+- **Mobile:** landscape-first layout with touch controls designed to preserve the driving view.
 
 ## Controls
 
-- **Mobile:** left thumbstick = throttle, brake/reverse and drift. Push up to accelerate, down to brake (hold down at low speed for reverse), and sideways to add drift/handbrake. Right thumb steering wheel = steering. Both thumbs work simultaneously.
-- **Desktop:** W/S for speed, A/D or left/right arrows to steer, Space for drift/clutch-kick, E/Q or Shift/Ctrl for manual shifts, F for wind-up boost, and 1–4 or C for cameras.
-- **Gearbox:** five forward gears, neutral and reverse; Auto-Sequential is the default and can be toggled to Manual with the on-screen gearbox control. Drift gear hold remains active in Auto-Sequential.
-- **Other:** pause, recover, boost, car selection, eleven worlds, four cars and all four camera directors remain available.
+- **Mobile:** landscape orientation. Use the left on-screen joystick for driving and steering; use the right-side drift control, handbrake, boost, reverse and recovery controls as shown in the HUD.
+- **Desktop:** W/S for speed, A/D or arrow keys to steer, Space for drift, E/Q or Shift/Ctrl for shifting, F for boost, and 1–4 or C for camera modes.
 
-The sandbox upload supplies the control scheme and HUD inspiration only. The original Macro Drift world, maps, garage, vehicles, race simulation and camera system remain the game.
+## Development and validation
 
-Each of the four garage cars now has a distinct lofted body and cabin profile, plus formed wheel-arch lips. Track segments also receive centre dashes, raised edge markers and small reflectors as visual-only static geometry. Sustained player-controlled slides leave paired rear-tyre marks in a bounded instanced pool; the trails do not alter collision, grip or steering. The RECOVER control now finds the nearest route segment from the car's live position and resets it just behind that point, so getting stuck before the first checkpoint is recoverable. Recovery remains manual. The shared wheel pivots, fitment options and physics dimensions remain unchanged. This is a procedural modelling milestone, not yet a claim of exact reference-image fidelity or a substitute for bespoke imported production models.\n\n## Development
-Run regression tests with `node --test tests/*.test.mjs`. GitHub Actions runs tests before Pages deployment.
+Run the automated regression suite with:
+
+```sh
+node --test tests/*.test.mjs
+```
+
+The GitHub Actions validation workflow runs syntax checks and the Node test suite without deploying. GitHub Pages is the production preview host and deploys from `main`; Netlify is not part of this workflow.
+
+The current environment and vehicle systems are under active development. Browser shader compilation, GPU profiling and iPhone performance need device-level validation before any 60 FPS or final-quality claim is made.

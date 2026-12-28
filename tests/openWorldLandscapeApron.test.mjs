@@ -13,7 +13,7 @@ test('terrain remains flat across road corridors',()=>{
  const plan=createLandscapeApronPlan({roads,extent:900,segments:90,roadClearance:34});
  const stride=91,at=(ix,iz)=>plan.positions[(iz*stride+ix)*3+1];
  assert.equal(at(45,45),-.13);
- assert.equal(at(45,54),-.13);
+ assert.equal(at(54,45),-.13);
 });
 test('plan is deterministic for a fixed seed and changes with another seed',()=>{
  const a=createLandscapeApronPlan({roads,extent:900,segments:32,seed:8});
