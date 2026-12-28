@@ -54,6 +54,7 @@ import { createRoadRunoffPlan } from './openWorldRunoffChannels.js?v=full-scale-
 import { createRoadReflectorPlan } from './openWorldRoadReflectors.js?v=full-scale-road-reflectors-1';
 import { createOpenWorldRoadMarkingPlan } from './openWorldRoadMarkings.js?v=full-scale-road-markings-1';
 import { sampleOpenWorldRoadMarkingResponse } from './openWorldRoadMarkingResponse.js?v=weather-responsive-road-markings-1';
+import { sampleOpenWorldDriftFx } from './openWorldDriftFx.js?v=surface-aware-drift-effects-1';
 import { createNightRoadMarkerPlan, sampleNightRoadMarkerGlow } from './nightRoadMarkers.js?v=night-road-markers-1';
 import { createRoadsideLuminairePlan, sampleRoadsideLuminaireState } from './openWorldLuminaires.js?v=cinematic-roadside-lighting-1';
 import { createDestinationWindowGlowPlan, sampleDestinationWindowGlow } from './destinationWindowGlow.js?v=destination-window-glow-1';
@@ -2372,38 +2373,43 @@ function createDriftSmoke(){
   geometry.setAttribute('color',new THREE.BufferAttribute(colors,3).setUsage(THREE.DynamicDrawUsage));
   const material=new THREE.PointsMaterial({size:.34,sizeAttenuation:true,vertexColors:true,transparent:true,opacity:.38,depthWrite:false,blending:THREE.NormalBlending});
   const points=new THREE.Points(geometry,material);points.name='pooled-drift-tyre-smoke';points.frustumCulled=false;scene.add(points);
-  driftSmoke={geometry,points,positions,colors,particles:Array.from({length:smokePoolSize},()=>({life:0,x:0,y:0,z:0,vx:0,vy:0,vz:0}))};
+  driftSmoke={geometry,points,positions,colors,particles:Array.from({length:smokePoolSize},()=>({life:0,maxLife:1.25,x:0,y:0,z:0,vx:0,vy:0,vz:0,r:.34,g:.36,b:.38}))};
   smokeClock=0;
 }
-function emitDriftSmoke(x,z,yaw,side,speed){
+function emitDriftSmoke(x,z,yaw,side,speed,wetness=0){
   if(!driftSmoke)return;
   const p=driftSmoke.particles[emitDriftSmoke.index++%smokePoolSize];
   const c=Math.cos(yaw),sn=Math.sin(yaw),localX=side*.56,localZ=-.7;
   p.x=x+c*localX+sn*localZ;p.y=.12;p.z=z-sn*localX+c*localZ;
-  p.vx=-sn*(.25+speed*.035)+(Math.random()-.5)*.22;
-  p.vz=-c*(.25+speed*.035)+(Math.random()-.5)*.22;
-  p.vy=.35+Math.random()*.42;p.life=.001;
+  const fx=sampleOpenWorldDriftFx(surfaceAt(p.x,p.z),{wetness});
+  p.r=fx.color[0];p.g=fx.color[1];p.b=fx.color[2];p.maxLife=fx.lifetime;
+  p.vx=-sn*(.25+speed*.035)+(Math.random()-.5)*fx.spread;
+  p.vz=-c*(.25+speed*.035)+(Math.random()-.5)*fx.spread;
+  p.vy=fx.lift+Math.random()*.24;p.life=.001;
 }
 emitDriftSmoke.index=0;
 function updateDriftSmoke(dt,sim){
   if(!driftSmoke)return;
   const slip=Math.abs(sim?.slipAngle||0),speed=Math.abs(sim?.speed||0);
   const active=state.started&&speed>3&&slip>.16&&(!!sim?.drifting||state.handbrake||state.clutchKick||slip>.28);
+  const wetness=weatherProfile?sampleOpenWorldWeather(weatherProfile,weatherClock).wetness:0;
+  const driftSurfaceFx=sampleOpenWorldDriftFx(surfaceAt(sim?.x||0,sim?.z||0),{wetness});
   if(active){
     smokeClock+=dt;
-    const interval=THREE.MathUtils.lerp(.09,.035,THREE.MathUtils.clamp((slip-.16)/.65,0,1));
-    while(smokeClock>=interval){smokeClock-=interval;emitDriftSmoke(sim.x,sim.z,sim.yaw,-1,speed);emitDriftSmoke(sim.x,sim.z,sim.yaw,1,speed);}
+    const interval=THREE.MathUtils.lerp(.09,.035,THREE.MathUtils.clamp((slip-.16)/.65,0,1))*driftSurfaceFx.emissionInterval;
+    while(smokeClock>=interval){smokeClock-=interval;emitDriftSmoke(sim.x,sim.z,sim.yaw,-1,speed,wetness);emitDriftSmoke(sim.x,sim.z,sim.yaw,1,speed,wetness);}
   }else smokeClock=0;
   const pos=driftSmoke.positions,col=driftSmoke.colors;
   driftSmoke.particles.forEach((p,i)=>{
     if(p.life>0){
       p.life+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;
       p.vx*=Math.exp(-1.5*dt);p.vz*=Math.exp(-1.5*dt);p.vy+=.18*dt;
-      if(p.life>1.25)p.life=0;
+      if(p.life>p.maxLife)p.life=0;
     }
-    const fade=p.life>0?Math.min(1,p.life*5)*(1-p.life/1.25):0;
+    const fade=p.life>0?Math.min(1,p.life*5)*(1-p.life/p.maxLife):0;
     pos[i*3]=p.life>0?p.x:0;pos[i*3+1]=p.life>0?p.y:-100;pos[i*3+2]=p.life>0?p.z:0;
-    const grey=.23+fade*.34;col[i*3]=grey;col[i*3+1]=grey;col[i*3+2]=grey;
+    const intensity=.55+fade*.45;
+    col[i*3]=p.r*intensity;col[i*3+1]=p.g*intensity;col[i*3+2]=p.b*intensity;
   });
   driftSmoke.geometry.attributes.position.needsUpdate=true;
   driftSmoke.geometry.attributes.color.needsUpdate=true;
