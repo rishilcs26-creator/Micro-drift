@@ -2837,7 +2837,9 @@ function updateOpenWorldWeather(dt){
         const localX=side===0?-.62:.62;
         pose.position.set(vehicle.x+Math.cos(vehicle.yaw)*localX+Math.sin(vehicle.yaw)*1.94,.76,vehicle.z-Math.sin(vehicle.yaw)*localX+Math.cos(vehicle.yaw)*1.94);pose.rotation.set(0,vehicle.yaw,0);pose.scale.set(1,1,1);pose.updateMatrix();ambientTraffic.headlights.setMatrixAt(index*2+side,pose.matrix);
         pose.position.set(vehicle.x+Math.cos(vehicle.yaw)*localX-Math.sin(vehicle.yaw)*1.94,.76,vehicle.z-Math.sin(vehicle.yaw)*localX-Math.cos(vehicle.yaw)*1.94);pose.updateMatrix();ambientTraffic.taillights.setMatrixAt(index*2+side,pose.matrix);
-        ambientTraffic.taillights.setColorAt(index*2+side,new THREE.Color(vehicle.turnaround?0xff4540:0x76151b));
+        const indicatorActive=vehicle.turnSignal&&((side===0?-1:1)===vehicle.signalSide);
+        const tailColor=indicatorActive?0xffa52f:(vehicle.brake?0xff3438:0x76151b);
+        ambientTraffic.taillights.setColorAt(index*2+side,new THREE.Color(tailColor));
       }
     });
     for(const batch of [ambientTraffic.body,ambientTraffic.cabin,ambientTraffic.wheels,ambientTraffic.headlights,ambientTraffic.taillights])batch.instanceMatrix.needsUpdate=true;
