@@ -1,21 +1,8 @@
 // Full-scale open-world landscape dressing. All placements are deterministic,
 // scenery-only, and kept clear of the drivable road network and destination POIs.
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+import { minimumRoadEnvelopeDistance } from './openWorldRoadSafety.js?v=roadside-safety-envelope-1';
 const hash=(x,z,seed)=>{let n=(Math.imul(x+seed,374761393)+Math.imul(z-seed,668265263))|0;n=Math.imul(n^(n>>>13),1274126177);return (n^(n>>>16))>>>0;};
 const unit=(n)=>((n>>>0)%1000003)/1000003;
-const pointSegmentDistance=(x,z,a,b)=>{
- const dx=b.x-a.x,dz=b.z-a.z,l2=dx*dx+dz*dz;
- const t=l2?clamp(((x-a.x)*dx+(z-a.z)*dz)/l2,0,1):0;
- return Math.hypot(x-a.x-dx*t,z-a.z-dz*t);
-};
-function roadDistance(x,z,roads){
- let best=Infinity;
- for(const road of roads){
-  const dx=Math.sin(road.yaw)*road.length/2,dz=Math.cos(road.yaw)*road.length/2;
-  best=Math.min(best,pointSegmentDistance(x,z,{x:road.x-dx,z:road.z-dz},{x:road.x+dx,z:road.z+dz})-road.width/2);
- }
- return best;
-}
 export function createOpenWorldLandscapePlan({roads=[],districts=[],seed=1,treeCount=180,extent=520}={}){
  if(!Array.isArray(roads)||!Array.isArray(districts))throw new TypeError('Landscape roads and districts must be arrays');
  if(!Number.isInteger(treeCount)||treeCount<0||treeCount>600)throw new RangeError('Landscape tree count must be between 0 and 600');
@@ -26,7 +13,7 @@ export function createOpenWorldLandscapePlan({roads=[],districts=[],seed=1,treeC
   const h=hash(gx,gz,seed),jitterX=(unit(h)-.5)*13,jitterZ=(unit(h^0x9e3779b9)-.5)*13;
   const x=gx*gridStep+jitterX,z=gz*gridStep+jitterZ;
   if(Math.hypot(x,z)<42||Math.abs(x)>extent||Math.abs(z)>extent)continue;
-  if(roadDistance(x,z,roads)<12)continue;
+  if(minimumRoadEnvelopeDistance(x,z,roads)<12)continue;
   if(occupied.some(p=>Math.hypot(x-p.x,z-p.z)<p.radius))continue;
   const scale=.78+unit(h^0x85ebca6b)*.72;
   trees.push(Object.freeze({x,z,scale,variant:h%3,rotation:unit(h^0xc2b2ae35)*Math.PI*2}));
