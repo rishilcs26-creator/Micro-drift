@@ -171,7 +171,7 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   catch(error){
    if(!mobileOptimized||modelSrc===entry.src)throw error;
    // Local previews or incomplete deploy artifacts can still use the original GLB.
-   source=await getModel(entry.src);modelSrc=entry.src;mobileLodActive=false;
+   source=await getModel(entry.src);modelSrc=entry.src;mobileLodActive=false;mobileGeometryOptimized=false;
   }
   if(car.userData.referenceModelToken!==token||!car.parent)return {loaded:false,reason:'stale'};
   const diagnostics=inspectVehicleAsset(source,{THREE:THREE_NS});
