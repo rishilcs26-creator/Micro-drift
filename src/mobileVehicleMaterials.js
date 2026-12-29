@@ -78,7 +78,7 @@ export function applyMobileMetallicFlakes(root,qualityTier=0){
   if(!object?.isMesh)return;
   const materials=Array.isArray(object.material)?object.material:(object.material?[object.material]:[]);
   for(const material of materials){
-   if(!material?.isMeshPhysicalMaterial)continue;
+   if(!material?.isMeshPhysicalMaterial&&!material?.isMeshStandardMaterial)continue;
    if((Number(material.metalness)||0)>.12&&(Number(material.roughness)||0)<.9&&configureMobileMetallicFlakes(material,profile))count++;
   }
  });
