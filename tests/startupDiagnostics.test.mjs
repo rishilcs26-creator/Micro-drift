@@ -40,7 +40,7 @@ test('menu launch path records ordered stages with a bounded event history',()=>
 import {createSessionDiagnostics} from '../src/sessionDiagnostics.js';
 test('session diagnostics retain the last twelve transitions and caller context',()=>{
  let now=10;const trace=createSessionDiagnostics(()=>now,12);
- trace.record(true,'launch','Error\\n at startGame (main.js:1)');now=20;trace.record(false,'menu','Error\\n at menuBtn (main.js:2)');
+ trace.record(true,'launch','Error\n at startGame (main.js:1)');now=20;trace.record(false,'menu','Error\n at menuBtn (main.js:2)');
  assert.deepEqual(trace.snapshot().map(item=>[item.started,item.reason,item.at]),[[true,'launch',10],[false,'menu',20]]);
  assert.match(trace.snapshot()[1].caller,/menuBtn/);
  for(let i=0;i<14;i++){now++;trace.record(i%2===0,'transition-'+i);}
