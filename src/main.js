@@ -39,6 +39,7 @@ import { sampleOpenWorldFoliageWind } from './openWorldFoliage.js?v=wind-respons
 import { sampleOpenWorldWindDynamics } from './openWorldWindDynamics.js?v=dynamic-wind-gusts-1';
 import { createOpenWorldMistPlan, sampleOpenWorldMistField, sampleOpenWorldMistOpacity } from './openWorldMist.js?v=low-lying-mist-1';
 import { sampleOpenWorldRoadWetnessResponse } from './openWorldRoadWetness.js?v=wet-road-reflections-1';
+import { getPbrSurfaceProfile } from './pbrSurfaceProfiles.js?v=layered-pbr-surface-foundation-1';
 import { createOpenWorldTireSprayState, stepOpenWorldTireSpray } from './openWorldTireSpray.js?v=weather-driven-tire-spray-1';
 import { createOpenWorldRoadRippleState, stepOpenWorldRoadRipples } from './openWorldRoadRipples.js?v=tire-water-displacement-1';
 import { SOFT_GROUND_RUT_VISUAL_CAPACITY } from './softGroundRutVisuals.js?v=visible-soft-ground-tire-tracks-1';
@@ -218,8 +219,8 @@ function makeSurfaceMap(kind){
   const palettes={
     carbon:['#151719','#292d30'],rubber:['#191a1b','#303234'],
     brushed:['#777d80','#9ba0a2'],wood:['#68482f','#98704a'],
-    asphalt:['#343638','#555758'],grass:['#344a2e','#526b3e'],
-    dirt:['#514334','#786044'],paper:['#d8d1bf','#f0e9d8'],
+    asphalt:['#b8babb','#d0d1d1'],grass:['#b8c6aa','#d2ddc3'],
+    dirt:['#b9a58b','#d5c1a2'],gravel:['#aeb0aa','#d0cfc6'],rock:['#a6a7a3','#c9c7bf'],sand:['#c5b18a','#e2d0a8'],mud:['#958a7b','#b6aa98'],snow:['#d9e0e1','#f0f3f2'],concrete:['#b6b8b5','#d0d1ce'],paper:['#d8d1bf','#f0e9d8'],
     cloth:['#dce0d8','#f2eee3'],cardboard:['#ad8052','#d0ad7d'],
     plastic:['#b7b9b6','#d7d8d4'],paint:['#b8b8b8','#d0d0d0']
   };
@@ -329,16 +330,52 @@ function makeSurfaceMap(kind){
   texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=Math.min(renderer?.capabilities?.getMaxAnisotropy?.()||4,8);
   return texture;
 }
-let surfaceMaps=null;
+let surfaceMaps=null,surfaceDetailMaps=null;
+const SURFACE_TEXTURE_KINDS=['carbon','rubber','brushed','wood','asphalt','grass','dirt','gravel','rock','sand','mud','snow','concrete','paper','cloth','cardboard','plastic','paint'];
 function getSurfaceMaps(){
-  if(!surfaceMaps)surfaceMaps=Object.fromEntries(['carbon','rubber','brushed','wood','asphalt','grass','dirt','paper','cloth','cardboard','plastic','paint'].map(kind=>[kind,makeSurfaceMap(kind)]));
+  if(!surfaceMaps)surfaceMaps=Object.fromEntries(SURFACE_TEXTURE_KINDS.map(kind=>[kind,makeSurfaceMap(kind)]));
   return surfaceMaps;
 }
+function createSurfaceDetailMaps(kind){
+  if(!surfaceDetailMaps)surfaceDetailMaps={};
+  if(surfaceDetailMaps[kind])return surfaceDetailMaps[kind];
+  const profile=getPbrSurfaceProfile(kind),source=getSurfaceMaps()[kind]?.image;
+  if(!source)return {normalMap:null,roughnessMap:null};
+  const size=256,sourceCanvas=document.createElement('canvas');sourceCanvas.width=sourceCanvas.height=size;
+  const sourceContext=sourceCanvas.getContext('2d',{willReadFrequently:true});sourceContext.drawImage(source,0,0,size,size);
+  const pixels=sourceContext.getImageData(0,0,size,size).data;
+  const luminance=(x,y)=>{const i=((y+size)%size*size+(x+size)%size)*4;return (pixels[i]*.2126+pixels[i+1]*.7152+pixels[i+2]*.0722)/255;};
+  const normalCanvas=document.createElement('canvas');normalCanvas.width=normalCanvas.height=size;
+  const normalContext=normalCanvas.getContext('2d'),normalImage=normalContext.createImageData(size,size);
+  const roughCanvas=document.createElement('canvas');roughCanvas.width=roughCanvas.height=size;
+  const roughContext=roughCanvas.getContext('2d'),roughImage=roughContext.createImageData(size,size);
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+    const index=(y*size+x)*4,dx=(luminance(x+1,y)-luminance(x-1,y))*profile.normalStrength*2.4,dy=(luminance(x,y+1)-luminance(x,y-1))*profile.normalStrength*2.4;
+    const inv=1/Math.hypot(dx,dy,1);
+    normalImage.data[index]=Math.round((-.5*dx*inv+.5)*255);
+    normalImage.data[index+1]=Math.round((-.5*dy*inv+.5)*255);
+    normalImage.data[index+2]=Math.round((inv+.5)*255);
+    normalImage.data[index+3]=255;
+    const value=Math.max(0,Math.min(1,profile.roughness+(luminance(x,y)-.5)*profile.roughnessVariation));
+    const channel=Math.round(value*255);roughImage.data[index]=roughImage.data[index+1]=roughImage.data[index+2]=channel;roughImage.data[index+3]=255;
+  }
+  normalContext.putImageData(normalImage,0,0);roughContext.putImageData(roughImage,0,0);
+  const textureFromCanvas=(canvas,colorSpace)=>{const texture=new THREE.CanvasTexture(canvas);texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.colorSpace=colorSpace;texture.anisotropy=Math.min(renderer?.capabilities?.getMaxAnisotropy?.()||4,8);return texture;};
+  surfaceDetailMaps[kind]={normalMap:textureFromCanvas(normalCanvas,THREE.NoColorSpace),roughnessMap:textureFromCanvas(roughCanvas,THREE.NoColorSpace)};
+  return surfaceDetailMaps[kind];
+}
+function setSurfaceRepeat(kind,x,y=x){
+  const map=getSurfaceMaps()[kind],detail=createSurfaceDetailMaps(kind);
+  if(map)map.repeat.set(x,y);
+  detail.normalMap?.repeat.set(x,y);detail.roughnessMap?.repeat.set(x,y);
+}
 function texturedMaterial(color,kind,roughness,metalness,options={}){
-  const maps=getSurfaceMaps(),map=maps[kind];
-  return new THREE.MeshStandardMaterial({color,map:(kind==='wood'||kind==='grass'?map:(kind==='cloth'||kind==='cardboard'?map:null)),
-    roughness,metalness,bumpMap:map,bumpScale:options.bumpScale??.018,
-    roughnessMap:kind==='paint'||kind==='rubber'?map:null,...options});
+  const maps=getSurfaceMaps(),map=maps[kind],profile=getPbrSurfaceProfile(kind),detail=createSurfaceDetailMaps(kind);
+  const albedoKinds=new Set(['carbon','rubber','brushed','wood','asphalt','grass','dirt','gravel','rock','sand','mud','snow','concrete','cloth','cardboard','paint']);
+  const material=new THREE.MeshStandardMaterial({color,map:albedoKinds.has(kind)?map:null,
+    roughness,metalness,normalMap:detail.normalMap,normalScale:new THREE.Vector2(profile.normalStrength,profile.normalStrength),
+    roughnessMap:detail.roughnessMap,...options});
+  return material;
 }
 // Static box scenery uses one unit cube and one InstancedMesh per
 // parent/material pair. Per-instance transforms preserve each box's size,
@@ -482,16 +519,17 @@ function makeCar(vehicleId=selectedVehicleId) {
   const brass=texturedMaterial(0xb58b4d,'brushed',.28,.82,{bumpScale:.006}),carbon=texturedMaterial(0x777777,'carbon',.31,.62,{bumpScale:.012}),rubber=texturedMaterial(spec.tire,'rubber',activeBuild.tires==='slick'?.68:activeBuild.tires==='semiSlick'?.78:.9,.02,{bumpScale:.045});
   // Vehicle-specific automotive finishes: metallic flake response and clearcoat
   // vary by chassis, while the shared paint texture keeps the vehicle scale.
+  const paintDetails=createSurfaceDetailMaps('paint');
   const paint=new THREE.MeshPhysicalMaterial({color:spec.body,map:getSurfaceMaps().paint,
-    roughness:spec.roughness,metalness:spec.metalness,roughnessMap:getSurfaceMaps().paint,
-    bumpMap:getSurfaceMaps().paint,bumpScale:.0035,clearcoat:spec.clearcoat,
+    roughness:spec.roughness,metalness:spec.metalness,roughnessMap:paintDetails.roughnessMap,
+    normalMap:paintDetails.normalMap,normalScale:new THREE.Vector2(.12,.12),clearcoat:spec.clearcoat,
     clearcoatRoughness:spec.coatRoughness,envMapIntensity:1.15});
   const trim=new THREE.MeshPhysicalMaterial({color:spec.accent,map:getSurfaceMaps().paint,
-    roughness:.34,metalness:.62,roughnessMap:getSurfaceMaps().paint,bumpMap:getSurfaceMaps().paint,
-    bumpScale:.0025,clearcoat:.9,clearcoatRoughness:.16});
+    roughness:.34,metalness:.62,roughnessMap:paintDetails.roughnessMap,normalMap:paintDetails.normalMap,
+    normalScale:new THREE.Vector2(.1,.1),clearcoat:.9,clearcoatRoughness:.16});
   const roof=new THREE.MeshPhysicalMaterial({color:spec.roof,map:getSurfaceMaps().paint,
-    roughness:.42,metalness:.48,roughnessMap:getSurfaceMaps().paint,bumpMap:getSurfaceMaps().paint,
-    bumpScale:.003,clearcoat:.76,clearcoatRoughness:.2});
+    roughness:.42,metalness:.48,roughnessMap:paintDetails.roughnessMap,normalMap:paintDetails.normalMap,
+    normalScale:new THREE.Vector2(.08,.08),clearcoat:.76,clearcoatRoughness:.2});
   const titanium=texturedMaterial(0x625f60,'brushed',.3,.88,{bumpScale:.008}),copper=mat(0xb56c43,.26,.94);
   const glass=new THREE.MeshPhysicalMaterial({color:0x18252b,roughness:.09,metalness:.16,
     clearcoat:1,clearcoatRoughness:.025,ior:1.48,transparent:true,opacity:.91,
@@ -873,7 +911,7 @@ function buildWorld() {
   const paperKind=map.id==='breakfast'?'cloth':map.id==='attic'?'cardboard':'paper';
   const wood=texturedMaterial(0xffffff,'wood',.76,0,{bumpScale:.038}),paper=texturedMaterial(paperKind==='cloth'||paperKind==='cardboard'?0xffffff:map.paper,paperKind,.94,0,{bumpScale:paperKind==='cloth'?.018:.012}),track=texturedMaterial(map.road,'asphalt',map.id==='scholar'?.3:map.id==='mechanic'?.78:map.id==='breakfast'?.9:.94,0,{bumpScale:.028}),rail=texturedMaterial(map.rail,'brushed',.58,.24,{bumpScale:.008});
   if(weatherProfile)registerWeatherMaterial(track);
-  getSurfaceMaps().wood.repeat.set(9,9);getSurfaceMaps().paper.repeat.set(5,5);getSurfaceMaps().cloth.repeat.set(7,7);getSurfaceMaps().cardboard.repeat.set(5,5);getSurfaceMaps().asphalt.repeat.set(7,7);
+  setSurfaceRepeat('wood',9);setSurfaceRepeat('paper',5);setSurfaceRepeat('cloth',7);setSurfaceRepeat('cardboard',5);setSurfaceRepeat('asphalt',7);setSurfaceRepeat('grass',180);
   const edge=mat(map.accent,.55,.2),book=mat(activeMapId==='pencil'?0x536a70:activeMapId==='domino'?0x693b31:0x743126,.55),brass=mat(0xb18a4e,.28,.7);
   // A bounded instanced pool keeps drift trails visual-only and inexpensive.
   const skidRubber=mat(0x171819,.98,0);
@@ -885,7 +923,7 @@ function buildWorld() {
   // Free-roam uses continuous natural ground; legacy circuit mode retains its original themed surface materials.
   if(openWorldLayout){
     const naturalGround=texturedMaterial(0x526544,'grass',.98,0,{bumpScale:.045});
-    naturalGround.map.repeat.set(180,180);naturalGround.bumpMap.repeat.set(180,180);
+    setSurfaceRepeat('grass',180);
     addBox(scene,10000,.18,10000,naturalGround,0,-.22,0);
     // Full-scale lane paint gives the wide open-world asphalt a readable road hierarchy.
     const roadMarkings=createOpenWorldRoadMarkingPlan(trackData.roads,{maxRoads:8,minLength:45,dashLength:5,dashGap:13,edgeInset:.62,edgeSegmentLength:22,maxMarks:720});
@@ -1751,15 +1789,18 @@ function buildWorld() {
     oak:[0x66513c,.56,0],cloth:[0x536d80,.94,0],honey:[0xc98a20,.03,0],
     floorboard:[0x795638,.8,0],cardboard:[0x9a6d42,.88,0],plastic:[0xd64a32,.2,0],trainwood:[0xd5b17a,.62,0]
   };
-  if(openWorldTerrainPlan&&!openWorldLayout){
-    const blendPlan=createOpenWorldTerrainBlendPlan({terrainPlan:openWorldTerrainPlan,palettes:Object.fromEntries(Object.entries(surfaceLooks).map(([key,value])=>[key,value[0]])),subdivisionsPerTile:8,blendWidth:72});
+  if(openWorldTerrainPlan){
+    const blendPlan=createOpenWorldTerrainBlendPlan({terrainPlan:openWorldTerrainPlan,palettes:Object.fromEntries(Object.entries(surfaceLooks).map(([key,value])=>[key,value[0]])),subdivisionsPerTile:openWorldLayout?4:8,blendWidth:72});
     const groundGeometry=new THREE.BufferGeometry();
     groundGeometry.setAttribute('position',new THREE.Float32BufferAttribute(blendPlan.positions,3));
     groundGeometry.setAttribute('color',new THREE.Float32BufferAttribute(blendPlan.colors,3));
+    const groundUvs=new Float32Array(blendPlan.positions.length/3*2);
+    for(let vertex=0;vertex<blendPlan.positions.length/3;vertex++){groundUvs[vertex*2]=blendPlan.positions[vertex*3]/55;groundUvs[vertex*2+1]=blendPlan.positions[vertex*3+2]/55;}
+    groundGeometry.setAttribute('uv',new THREE.BufferAttribute(groundUvs,2));
     groundGeometry.setIndex(blendPlan.indices);
     groundGeometry.computeVertexNormals();
-    const groundDetail=createOpenWorldGroundDetailConfig();
-    const groundMaterial=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.97,metalness:0});
+    const groundDetail=createOpenWorldGroundDetailConfig(),groundMaps=createSurfaceDetailMaps('dirt');
+    const groundMaterial=new THREE.MeshStandardMaterial({color:0xffffff,map:getSurfaceMaps().dirt,normalMap:groundMaps.normalMap,normalScale:new THREE.Vector2(.48,.48),roughnessMap:groundMaps.roughnessMap,vertexColors:true,roughness:.97,metalness:0});
     groundDetailMaterial=groundMaterial;
     groundMaterial.onBeforeCompile=shader=>{
      shader.uniforms.uGroundMacroScale={value:groundDetail.macroScale};
@@ -1776,7 +1817,7 @@ function buildWorld() {
      shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + (groundMeso - 0.5) * 0.07 + (groundMicro - 0.5) * 0.045 - uGroundSheen * (0.2 + puddleMask * 0.34), 0.32, 1.0);');
      shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat groundMacro = macroGroundNoise(vMacroGroundWorld * uGroundMacroScale);\nfloat groundMeso = macroGroundNoise(vMacroGroundWorld * uGroundMesoScale);\nfloat groundMicro = macroGroundNoise(vMacroGroundWorld * uGroundMicroScale);\nfloat groundGrain = macroGroundNoise(vMacroGroundWorld * 3.7);\nfloat groundTone = 1.0 + (groundMacro - 0.5) * 0.18 + (groundMeso - 0.5) * 0.09 + (groundMicro - 0.5) * 0.035 + (groundGrain - 0.5) * 0.018;\nfloat puddleNoise = macroGroundNoise(vMacroGroundWorld * vec3(0.055,0.018,0.055) + vec3(13.7,0.0,4.2));\nfloat puddleMask = smoothstep(0.58,0.76,puddleNoise) * uGroundPuddleIntensity;\ndiffuseColor.rgb *= groundTone;\nfloat groundDampTint = clamp(uGroundWetness * 0.12 + puddleMask * 0.18, 0.0, 0.28);\ndiffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.82,0.90,0.96), groundDampTint);');
     };
-    groundMaterial.customProgramCacheKey=()=> 'macro-drift-ground-detail-moisture-1';
+    groundMaterial.customProgramCacheKey=()=> 'macro-drift-ground-detail-moisture-pbr-2';
     const blendedGround=new THREE.Mesh(groundGeometry,groundMaterial);
     blendedGround.name='open-world-blended-natural-ground';
     blendedGround.receiveShadow=false;blendedGround.castShadow=false;
