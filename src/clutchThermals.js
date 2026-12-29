@@ -1,9 +1,9 @@
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 export function stepClutchThermalState(previous,dt,{slip=0,load=0,shifting=false,ambientTemperature=22,coolingEfficiency=1,thermalCapacity=1,wearRate=1}={}){
- const h=clamp(Number.isFinite(previous)?previous:ambientTemperature,ambientTemperature,320);
+ const ambient=clamp(Number.isFinite(ambientTemperature)?ambientTemperature:22,-10,55);
+ const h=clamp(Number.isFinite(previous)?previous:ambient,ambient,320);
  const step=clamp(Number.isFinite(dt)?dt:0,0,.1);
  const s=clamp(Number.isFinite(slip)?slip:0,0,1),l=clamp(Number.isFinite(load)?load:0,0,1);
- const ambient=clamp(Number.isFinite(ambientTemperature)?ambientTemperature:22,-10,55);
  const capacity=clamp(Number.isFinite(thermalCapacity)?thermalCapacity:1,.25,4);
  const cooling=clamp(Number.isFinite(coolingEfficiency)?coolingEfficiency:1,.1,3);
  const shift=shifting?1:0;
