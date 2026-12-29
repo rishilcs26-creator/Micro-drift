@@ -7,7 +7,7 @@ export function distributeBrakeForces({
  brake=0,brakeForce=28,frontBias=.62,loads=[.25,.25,.25,.25],
  temperatures=[22,22,22,22],surfaceMu=[1,1,1,1],lateralForces=[0,0,0,0],
  tireCondition=[1,1,1,1],tireTemperatureGrip=[1,1,1,1],tirePressureGrip=[1,1,1,1],
- pressureScales=[1,1,1,1],mass=1.15,airborne=false
+ pressureScales=[1,1,1,1],mass=1.15,airborne=false,thermalBiasStrength=.18
 }={}) {
  const pedal=clamp(safe(brake,0),0,1),maximum=clamp(safe(brakeForce,0),0,1e5);
  const bias=clamp(safe(frontBias,.62),.4,.8);
@@ -17,7 +17,12 @@ export function distributeBrakeForces({
  const requested=maximum*pedal,wheelForces=[0,0,0,0],wheelDemand=[0,0,0,0];
  const wheelCapacities=[0,0,0,0],wheelLateralDemand=[0,0,0,0];
  const frontLoad=normalized[1]+normalized[3],rearLoad=normalized[0]+normalized[2];
- const weightedFront=bias*frontLoad,weightedRear=(1-bias)*rearLoad;
+ const fadeAt=index=>clamp(1-Math.max(0,safe(temperatures?.[index],22)-360)/540*.42,.58,1);
+ const frontAxleFade=(fadeAt(1)+fadeAt(3))*.5,rearAxleFade=(fadeAt(0)+fadeAt(2))*.5;
+ const compensation=clamp(safe(thermalBiasStrength,.18),0,.35);
+ const thermalBiasAdjustment=clamp((frontAxleFade-rearAxleFade)*compensation,-.12,.12);
+ const effectiveFrontBias=clamp(bias+thermalBiasAdjustment,.4,.8);
+ const weightedFront=effectiveFrontBias*frontLoad,weightedRear=(1-effectiveFrontBias)*rearLoad;
  const weightedTotal=Math.max(weightedFront+weightedRear,1e-9);
  const dynamicFrontShare=weightedFront/weightedTotal;
  const axleShares=[{indices:[1,3],share:dynamicFrontShare},{indices:[0,2],share:1-dynamicFrontShare}];
@@ -39,7 +44,7 @@ export function distributeBrakeForces({
   }
  }
  return Object.freeze({
-  frontBias:bias,totalForce:wheelForces.reduce((sum,value)=>sum+value,0),
+  frontBias:bias,effectiveFrontBias,thermalBiasAdjustment,frontAxleFade,rearAxleFade,totalForce:wheelForces.reduce((sum,value)=>sum+value,0),
   wheelForces:Object.freeze(wheelForces),wheelDemand:Object.freeze(wheelDemand),
   wheelCapacities:Object.freeze(wheelCapacities),wheelLateralDemand:Object.freeze(wheelLateralDemand),
   wheelFade:Object.freeze(temperatures.map(temp=>clamp(1-Math.max(0,safe(temp,22)-360)/540*.42,.58,1)))

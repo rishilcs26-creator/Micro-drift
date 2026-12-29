@@ -76,3 +76,20 @@ test('under- and over-inflated tyres reduce each wheel brake contact capacity in
  assert.equal(mixed.wheelCapacities[1],nominal.wheelCapacities[1]);
  assert.equal(mixed.wheelCapacities[3],nominal.wheelCapacities[3]);
 });
+
+test('thermal brake balance shifts demand away from the hotter axle',()=>{
+ const frontHot=distributeBrakeForces({...base,temperatures:[22,820,22,820]});
+ const rearHot=distributeBrakeForces({...base,temperatures:[820,22,820,22]});
+ assert.ok(frontHot.effectiveFrontBias<frontHot.frontBias,'hot front brakes should move bias rearward');
+ assert.ok(rearHot.effectiveFrontBias>rearHot.frontBias,'hot rear brakes should move bias forward');
+ assert.ok(frontHot.thermalBiasAdjustment<0&&rearHot.thermalBiasAdjustment>0);
+});
+test('thermal brake balance is symmetric, bounded and can be disabled',()=>{
+ const frontHot=distributeBrakeForces({...base,temperatures:[22,900,22,900]});
+ const rearHot=distributeBrakeForces({...base,temperatures:[900,22,900,22]});
+ assert.ok(Math.abs(frontHot.thermalBiasAdjustment+rearHot.thermalBiasAdjustment)<1e-9);
+ assert.ok(frontHot.effectiveFrontBias>=.4&&frontHot.effectiveFrontBias<=.8);
+ const disabled=distributeBrakeForces({...base,temperatures:[22,900,22,900],thermalBiasStrength:0});
+ assert.equal(disabled.effectiveFrontBias,disabled.frontBias);
+ assert.ok(Math.abs(disabled.thermalBiasAdjustment)<1e-12);
+});
