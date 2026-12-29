@@ -9,6 +9,8 @@ const TIERS=Object.freeze([
 /** Adaptive atmospheric grade for the mobile forward renderer; no post-processing pass. */
 export function sampleMobileAtmosphereGrade({baseFogColor=0x74828a,baseBackgroundColor=0x344b5c,near=650,far=1180,sunHeight=0,nightBlend=0,rainIntensity=0,mistIntensity=0,qualityTier=0}={}){
  const tier=TIERS[clamp(Math.round(qualityTier),0,2)];
+ const baseNear=Number.isFinite(near)?Math.max(.1,near):650;
+ const baseFar=Number.isFinite(far)?Math.max(baseNear+.1,far):Math.max(baseNear+.1,1180);
  const rain=clamp(rainIntensity),mist=clamp(mistIntensity),night=clamp(nightBlend);
  const sun=clamp((sunHeight+1)*.5);
  const daylight=clamp((sun-.28)/.42);
@@ -22,8 +24,8 @@ export function sampleMobileAtmosphereGrade({baseFogColor=0x74828a,baseBackgroun
  const backgroundColor=mixHex(mixHex(baseBackgroundColor,0x9eabb5,mist*.12),0x17283b,night*.58);
  const exposure=clamp(tier.exposure+daylight*.12+golden*.018-weatherVeil*.09,.84,1.16);
  return Object.freeze({
-  near:Math.max(.1,near*nearScale/Math.sqrt(densityScale)),
-  far:Math.max(near+.1,far*farScale/densityScale),
+  near:Math.max(.1,baseNear*nearScale/Math.sqrt(densityScale)),
+  far:Math.max(baseNear+.1,baseFar*farScale/densityScale),
   fogColor:warmFog,backgroundColor,
   exposure,weatherVeil,contrast:1+tier.contrast*daylight-weatherVeil*.035
  });
