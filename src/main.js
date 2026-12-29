@@ -4,8 +4,12 @@ import {createV8EngineAudio} from './v8EngineAudio.js?v=surface-aware-tyre-audio
 import {createGameSfx} from './gameSfx.js?v=user-sfx-pack-1';
 import * as THREE from 'three';
 import {createMobilePerformanceState,stepMobilePerformanceBudget} from './mobilePerformance.js?v=mobile-adaptive-shadow-quality-1';
+import {normalizePCGraphicsMode,getPCGraphicsProfile,applyPCGraphicsProfile} from './pcGraphicsControl.js?v=pc-graphics-control-1';
 
-const mobileGraphics=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||innerWidth<900;
+const mobileGraphics=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+const pcGraphicsDevice=!/iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent);
+let pcGraphicsMode='auto';try{pcGraphicsMode=normalizePCGraphicsMode(localStorage.getItem('macro-drift.pc-graphics.v1'));}catch{}
+let pcGraphicsProfile=getPCGraphicsProfile(pcGraphicsMode,{hardwareConcurrency:navigator.hardwareConcurrency,deviceMemory:navigator.deviceMemory});
 const mobilePerformanceState=createMobilePerformanceState({basePixelRatio:Math.min(devicePixelRatio||1,mobileGraphics?1.25:1.5),mobile:mobileGraphics});
 
 import { MacroDriftEngine } from './engine.js?v=progressive-brake-pressure-1&adaptive-wheel-torque-1&adaptive-abs-hysteresis-1&progressive-suspension-stops-1&progressive-tire-thermal-grip-1&tyre-pressure-thermal-1&per-wheel-tyre-service-telemetry-1&progressive-anti-roll-1&speed-sensitive-aero-downforce-1&adaptive-high-speed-steering-1&progressive-lateral-tire-force-1&combined-slip-friction-circle-1&power-matched-drift-handling-1&adaptive-brake-cooling-1&adaptive-engine-thermal-1&adaptive-transmission-thermal-1&transmission-overheat-protection-1&thermal-adaptive-shift-1&progressive-shift-torque-1&clutch-thermal-wear-1&rear-axle-torque-vectoring-1&power-close-camera-1&performance-gearing-1&launch-control-rpm-1&thermal-brake-bias-1&soft-ground-tire-ruts-1&adaptive-offroad-tread-1&garage-tread-setups-1&live-tire-diagnostics-1&garage-tire-service-1&adaptive-drift-recovery-1';
@@ -160,7 +164,7 @@ let runtimeFrameCount=0,runtimePhysicsStepCount=0,lastInputEvent='NONE',lastInpu
 addEventListener('error',event=>{lastRuntimeError=String(event.message||event.error?.message||'window error');lastRuntimeErrorStack=String(event.error?.stack||'');});
 addEventListener('unhandledrejection',event=>{lastRuntimeError=String(event.reason?.message||event.reason||'unhandled rejection');lastRuntimeErrorStack=String(event.reason?.stack||'');});
 window.__macroDriftRuntime={snapshot:()=>{const physics={x:engine.x,z:engine.z},rendered=car?{x:car.position.x,y:car.position.y,z:car.position.z}:null,view=camera?{x:camera.position.x,y:camera.position.y,z:camera.position.z,targetX:camera.getWorldDirection(new THREE.Vector3()).x,targetY:camera.getWorldDirection(new THREE.Vector3()).y,targetZ:camera.getWorldDirection(new THREE.Vector3()).z}:null;return {mobileQuality:{tier:mobilePerformanceState.qualityTier,renderScale:mobilePerformanceState.scale,averageFrameMs:Number(mobilePerformanceState.averageFrameMs.toFixed(1))},started:state.started,paused:!!state.paused,sessionReason,sessionChangedAt,frames:runtimeFrameCount,physicsSteps:runtimePhysicsStepCount,lastFrameAt,lastPhysicsStepAt,lastRuntimeError,lastRuntimeErrorStack,stick:{...state.driveStickInput},inputSource:state.driveStickInput?.source||'—',inputActive:!!state.driveStickInput?.active,throttle:state.throttle,brake:state.brake,reverse:state.reverse,steer:state.steer,handbrake:state.handbrake,boostRequested:state.boostRequested,boostActive:state.boostActive,boostCharge:state.charge,speed:state.speed,speedKmh:state.speed*3.6,cameraMode:raceCameraMode,physicsPosition:physics,renderedCarPosition:rendered,physicsRenderError:rendered?Math.hypot(rendered.x-physics.x,rendered.z-physics.z):null,camera:view,lastInputEvent,lastInputAt}}};
-let mobileShadowLight=null;
+let mobileShadowLight=null,pcGraphicsLight=null;
 let scene, camera, renderer, car, garageDisplayRig=null, garageTurntable=null, wheels=[], windupKey, clock, latestSim=null, softGroundRutVisuals=null, softGroundRutVisualClock=0, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode=playerPreferences.steeringMode, steeringPointer=null, steeringSensitivity=playerPreferences.steeringSensitivity;
 let lastSpeedBlurIntensity=-1;
 let weatherProfile=null,weatherRain=null,weatherMist=null,weatherClock=0,weatherMaterials=[],roadWetnessMaterials=[],weatherBaseFog=null,weatherBaseBackground=null,groundDetailMaterial=null,dayNightLighting=null,nightSky=null,nightRoadMarkers=null,roadsideLuminaires=null,destinationWindowGlow=null,ambientTraffic=null;
@@ -908,16 +912,16 @@ function buildWorld() {
   const nativeSceneAdd=scene.add.bind(scene);scene.add=(...objects)=>{if(sceneryPlacement)for(const object of objects){if(object?.position){object.position.x*=MAP_WORLD_SCALE;object.position.z*=MAP_WORLD_SCALE;}}return nativeSceneAdd(...objects);};
   camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,openWorldLayout?4200:1800);
   if(!renderer)renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
-  renderer.setPixelRatio(mobilePerformanceState.basePixelRatio*mobilePerformanceState.scale);renderer.setSize(innerWidth,innerHeight);
+  renderer.setPixelRatio(pcGraphicsDevice?Math.min(devicePixelRatio||1,pcGraphicsProfile.maxPixelRatio):mobilePerformanceState.basePixelRatio*mobilePerformanceState.scale);renderer.setSize(innerWidth,innerHeight);
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=mobileGraphics?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;
   renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
   createOpenWorldWeatherVisuals();
   const hemisphereLight=new THREE.HemisphereLight(map.id==='mechanic'?0xc8e0d6:map.id==='breakfast'?0xfff1d2:0xffe8c8,0x51402f,map.id==='mechanic'?1.8:2.1);scene.add(hemisphereLight);
   const sun=new THREE.DirectionalLight(map.id==='mechanic'?0xd6e4eb:map.id==='breakfast'?0xffedc9:0xffdfad,3.4);sun.position.set(-380,520,300);sun.castShadow=true;
-  mobileShadowLight=mobileGraphics?sun:null;
-  const initialShadowSize=mobileGraphics?mobileShadowMapSize(mobilePerformanceState.qualityTier):2048;
+  mobileShadowLight=mobileGraphics?sun:null;pcGraphicsLight=pcGraphicsDevice?sun:null;
+  const initialShadowSize=mobileGraphics?mobileShadowMapSize(mobilePerformanceState.qualityTier):pcGraphicsProfile.shadowMapSize;
   sun.shadow.mapSize.set(initialShadowSize,initialShadowSize);sun.shadow.camera.left=-300;sun.shadow.camera.right=300;sun.shadow.camera.top=300;sun.shadow.camera.bottom=-300;
-  sun.shadow.camera.near=1;sun.shadow.camera.far=1200;sun.shadow.bias=-.0005;scene.add(sun);
+  sun.shadow.camera.near=1;sun.shadow.camera.far=1200;sun.shadow.bias=-.0005;if(pcGraphicsDevice)applyPCGraphicsProfile(renderer,sun,pcGraphicsProfile,devicePixelRatio||1);scene.add(sun);
   const fill=new THREE.DirectionalLight(0xb9d0e3,1.2);fill.position.set(10,8,-12);scene.add(fill);
   if(openWorldLayout){dayNightLighting={profile:createOpenWorldLightingProfile(map.id),hemisphere:hemisphereLight,sun,fill};createOpenWorldNightSkyVisuals();}
   const paperKind=map.id==='breakfast'?'cloth':map.id==='attic'?'cardboard':'paper';
@@ -2682,7 +2686,16 @@ function showToast(message){
   el.textContent=String(message||'');el.style.opacity='1';
   clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>{el.style.opacity='0';},1400);
 }
+function setPCGraphicsMode(mode){
+  pcGraphicsMode=normalizePCGraphicsMode(mode);
+  pcGraphicsProfile=getPCGraphicsProfile(pcGraphicsMode,{hardwareConcurrency:navigator.hardwareConcurrency,deviceMemory:navigator.deviceMemory});
+  try{localStorage.setItem('macro-drift.pc-graphics.v1',pcGraphicsMode);}catch{}
+  const control=$('pcGraphicsMode');if(control)control.value=pcGraphicsMode;
+  if(pcGraphicsDevice&&renderer)applyPCGraphicsProfile(renderer,pcGraphicsLight,pcGraphicsProfile,devicePixelRatio||1);
+  showToast('PC GRAPHICS · '+pcGraphicsProfile.label.toUpperCase());
+}
 function bind(){
+  if($('pcGraphicsMode')){$('pcGraphicsMode').closest('.setting-row').hidden=!pcGraphicsDevice;$('pcGraphicsMode').value=pcGraphicsMode;$('pcGraphicsMode').addEventListener('change',event=>setPCGraphicsMode(event.currentTarget.value));}
   $('startBtn').addEventListener('click',showMapSelection);
   $('openGarageStudio').addEventListener('click',openGarageStudio);
   $('garageBackBtn').addEventListener('click',closeGarageStudio);
