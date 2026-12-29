@@ -33,7 +33,7 @@ test('shader hooks preserve prior callbacks and safely reject absent materials',
  assert.equal(configureHeightFog(material),true);
  assert.equal(configureSlopeTerrainBlend(material),true);
  assert.ok(material.customProgramCacheKey().includes('existing'));
- const shader={uniforms:{},vertexShader:'#include <common>\\n#include <begin_vertex>\\n#include <defaultnormal_vertex>',fragmentShader:'#include <common>\\n#include <map_fragment>\\n#include <fog_fragment>'};
+ const shader={uniforms:{},vertexShader:'#include <common>\n#include <begin_vertex>\n#include <defaultnormal_vertex>',fragmentShader:'#include <common>\n#include <map_fragment>\n#include <fog_fragment>'};
  material.onBeforeCompile(shader,{});
  assert.equal(called,1);
  assert.ok(shader.vertexShader.includes('vEnvFogWorldPosition'));
@@ -49,7 +49,7 @@ test('invalid atmosphere input remains finite',()=>{
 test('height fog updates compiled uniforms without requesting recompilation',()=>{
  const material={userData:{},needsUpdate:false};
  configureHeightFog(material);
- const shader={uniforms:{},vertexShader:'#include <common>\\n#include <begin_vertex>',fragmentShader:'#include <common>\\n#include <fog_fragment>'};
+ const shader={uniforms:{},vertexShader:'#include <common>\n#include <begin_vertex>',fragmentShader:'#include <common>\n#include <fog_fragment>'};
  material.onBeforeCompile(shader,{});
  const before=material.needsUpdate;
  assert.equal(updateHeightFog(material,{strength:.31,start:80,end:640,color:0x778899}),true);
