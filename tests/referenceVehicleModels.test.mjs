@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {REFERENCE_VEHICLE_MODELS,partitionWheelTriangleIndices} from '../src/referenceVehicleModels.js';
+import {REFERENCE_VEHICLE_MODELS,findWheelComponentFaceIndices} from '../src/referenceVehicleModels.js';
 
 test('four supplied GLB references are mapped to the correct garage vehicles',()=>{
  assert.deepEqual(Object.keys(REFERENCE_VEHICLE_MODELS),['timeAttack','outlaw','kei','jdm']);
@@ -27,18 +27,19 @@ test('each inspected reference vehicle has a four-corner wheel calibration',()=>
  }
 });
 
-test('combined mesh partition keeps body triangles and separates four wheel regions',()=>{
- const positions=new Float32Array([
-  0,0,0, 0,.05,0, 0,0,.05,
-  .1,0,.1, .1,.05,.1, .1,0,.15,
-  .5,0,.5, .5,.05,.5, .5,0,.55
- ]);
- const indices=new Uint16Array([0,1,2,3,4,5,6,7,8]);
- const layout={axis:0,radius:.1,halfWidth:.01,centres:[[0,0,0],[.1,0,.1],[.2,0,.2],[.3,0,.3]]};
- const result=partitionWheelTriangleIndices(positions,indices,layout);
- assert.equal(result.wheelIndices[0].length,3);
- assert.equal(result.wheelIndices[1].length,3);
- assert.equal(result.wheelIndices[2].length,0);
- assert.equal(result.wheelIndices[3].length,0);
- assert.equal(result.bodyIndices.length,3);
+
+test('combined GLB wheel component extraction selects a circular connected wheel and excludes distant bodywork',()=>{
+ const positions=[],indices=[],segments=12;
+ for(let i=0;i<segments;i++){
+  const a=i*Math.PI*2/segments,b=(i+1)*Math.PI*2/segments;
+  for(const x of [-.03,.03])for(const angle of [a,b])positions.push(x,Math.cos(angle)*.08,Math.sin(angle)*.08);
+  const base=i*4;
+  indices.push(base,base+1,base+3,base,base+3,base+2);
+ }
+ const bodyBase=positions.length/3;
+ positions.push(.5,0,0,.5,.02,0,.5,0,.02);
+ indices.push(bodyBase,bodyBase+1,bodyBase+2);
+ const faces=findWheelComponentFaceIndices(new Float32Array(positions),new Uint32Array(indices),[0,0,0],0);
+ assert.equal(faces.length,segments*2);
+ assert.ok(!Array.from(faces).includes(segments*2));
 });
