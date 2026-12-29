@@ -136,3 +136,17 @@ test('live wheel recovery can attach only the four validated wheel seeds',()=>{
   assert.equal(assignments.size,4);
   assert.deepEqual([...assignments.keys()].sort((a,b)=>a-b),[1,2,3,4]);
 });
+
+
+test('triangle-level wheel envelope keeps welded fender triangles on the chassis', async()=>{
+  const {isTriangleInsideWheelEnvelope}=await import('../src/vehicleWheelSegmentation.js');
+  const values=new Float32Array([
+    0.00,0.00,0.00, 0.04,0.00,0.00, 0.00,0.04,0.00,
+    0.18,0.00,0.00, 0.22,0.00,0.00, 0.18,0.04,0.00
+  ]);
+  const position={getX:i=>values[i*3],getY:i=>values[i*3+1],getZ:i=>values[i*3+2]};
+  const indices=new Uint32Array([0,1,2,3,4,5]);
+  const center=[0,0,0];
+  assert.equal(isTriangleInsideWheelEnvelope(position,indices,0,center,0,2,0.14,0.08),true);
+  assert.equal(isTriangleInsideWheelEnvelope(position,indices,3,center,0,2,0.14,0.08),false);
+});

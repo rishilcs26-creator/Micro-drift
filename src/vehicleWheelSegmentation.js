@@ -87,6 +87,28 @@ function componentExtent(data, root) {
   ];
 }
 
+/**
+ * Split a selected connected wheel island at triangle level. GLB exporters can
+ * weld a small fender/duct/trim section into the tyre's vertex component, so
+ * component-level isolation alone is not sufficient. Keep only triangles
+ * fully contained by the seed's wheel-plane cylinder; rejected triangles stay
+ * on the chassis instead of following the wheel pivot.
+ */
+export function isTriangleInsideWheelEnvelope(position, indices, offset, center, longitudinalAxis, lateralAxis, radius, halfWidth) {
+  const radiusSquared = radius * radius;
+  for (let corner = 0; corner < 3; corner++) {
+    const vertex = indices[offset + corner];
+    const x = position.getX(vertex), y = position.getY(vertex), z = position.getZ(vertex);
+    const point = [x, y, z];
+    const longitudinal = point[longitudinalAxis] - center[longitudinalAxis];
+    const vertical = y - center[1];
+    const lateral = point[lateralAxis] - center[lateralAxis];
+    if (longitudinal * longitudinal + vertical * vertical > radiusSquared ||
+        Math.abs(lateral) > halfWidth) return false;
+  }
+  return true;
+}
+
 function findWheelAnchors(data, rotationY, wheelCenters) {
   if (wheelCenters && WHEEL_QUADRANTS.some(({ name }) => {
     const center = wheelCenters[name];
@@ -312,37 +334,57 @@ export function segmentReferenceWheelNodes(model, chassis, { THREE, rotationY = 
   const anchors = findWheelAnchors(data, rotationY, wheelCenters);
   if (!anchors) return { loaded: false, reason: 'four-wheel-corners-not-confidently-detected' };
 
-  // Only independently validated wheel-shaped islands may enter a wheel rig.
-  // The former proximity sweep also captured nearby fender/bumper/body islands,
-  // making entire front or rear sections rotate with the wheel pivot.
+  // First isolate only the four validated seed components. Then split
+  // each seed at triangle level: exporters sometimes weld fender/duct/trim
+  // triangles into the same connected island as a tyre.
   const assignments = new Int8Array(data.vertexCount);
   assignments.fill(-1);
-  // Only the four independently validated wheel seeds may rotate. Nearby
-  // fender, bumper, brake-duct and underbody islands remain on the chassis.
-  // Expanding the seed envelopes is unsafe for these authored single-mesh GLBs.
-  for (const [root, quadrant] of assignWheelComponentRootsToAnchors(anchors.candidates, anchors.best, { includeNearbyComponents: false })) {
-    assignments[root] = quadrant;
+  const seedAssignments = assignWheelComponentRootsToAnchors(
+    anchors.candidates, anchors.best, { includeNearbyComponents: false });
+  for (const [root, quadrant] of seedAssignments) assignments[root] = quadrant;
+
+  const wheelEnvelopes = new Map();
+  for (const [root, quadrant] of seedAssignments) {
+    const name = WHEEL_QUADRANTS[quadrant].name;
+    const center = componentCenter(data, root);
+    const extent = componentExtent(data, root);
+    const radius = Math.max(extent[anchors.longitudinalAxis], extent[1]) * 0.5 + 0.006;
+    const halfWidth = extent[anchors.lateralAxis] * 0.5 + 0.004;
+    wheelEnvelopes.set(root, { name, center, radius, halfWidth });
   }
 
+  const faceGroups = new Int8Array(data.indices.length / 3);
+  faceGroups.fill(-1);
   const indexCounts = new Uint32Array(5);
-  for (let i = 0; i < data.indices.length; i += 3) {
-    const group = assignments[findRoot(data.parent, data.indices[i])];
-    indexCounts[group < 0 ? 0 : group + 1] += 3;
+  for (let face = 0; face < faceGroups.length; face++) {
+    const offset = face * 3;
+    const root = findRoot(data.parent, data.indices[offset]);
+    const quadrant = assignments[root];
+    let group = 0;
+    if (quadrant >= 0) {
+      const envelope = wheelEnvelopes.get(root);
+      if (isTriangleInsideWheelEnvelope(
+        node.geometry.getAttribute('position'), data.indices, offset,
+        envelope.center, anchors.longitudinalAxis, anchors.lateralAxis,
+        envelope.radius, envelope.halfWidth)) group = quadrant + 1;
+    }
+    faceGroups[face] = group;
+    indexCounts[group] += 3;
   }
   if (Array.from(indexCounts).slice(1).some(count => count < 36)) {
-    return { loaded: false, reason: 'wheel-component-triangles-incomplete' };
+    return { loaded: false, reason: 'wheel-component-triangles-incomplete-after-envelope-clipping' };
   }
 
   const groupedIndices = Array.from({ length: 5 }, (_, group) =>
     new Uint32Array(indexCounts[group]));
   const cursors = new Uint32Array(5);
-  for (let i = 0; i < data.indices.length; i += 3) {
-    const groupIndex = assignments[findRoot(data.parent, data.indices[i])];
-    const group = groupIndex < 0 ? 0 : groupIndex + 1;
+  for (let face = 0; face < faceGroups.length; face++) {
+    const group = faceGroups[face];
+    const offset = face * 3;
     const cursor = cursors[group];
-    groupedIndices[group][cursor] = data.indices[i];
-    groupedIndices[group][cursor + 1] = data.indices[i + 1];
-    groupedIndices[group][cursor + 2] = data.indices[i + 2];
+    groupedIndices[group][cursor] = data.indices[offset];
+    groupedIndices[group][cursor + 1] = data.indices[offset + 1];
+    groupedIndices[group][cursor + 2] = data.indices[offset + 2];
     cursors[group] += 3;
   }
 
