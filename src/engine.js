@@ -17,6 +17,7 @@ import {solveFourWheelContacts} from './wheelContactPhysics.js?v=wheel-contact-2
 import {sampleTerrainHeight} from './terrainContact.js?v=terrain-contact-1';
 import {sampleAdaptiveSuspensionDamping} from './suspensionDamping.js?v=adaptive-suspension-damping-1';
 import {sampleProgressiveSuspensionStops} from './suspensionStops.js?v=progressive-suspension-stops-1';
+import {stepTireThermalGrip} from './tireThermalGrip.js?v=progressive-tire-thermal-grip-1';
 // Macro Drift vehicle powertrain + chassis model.
 // Units: metres, seconds, kilograms, newtons, radians, m/s, RPM.
 // Pure JavaScript: deterministic, renderer-independent, and safe to test in Node.
@@ -60,7 +61,7 @@ export class MacroDriftEngine {
     this.boostCharge=0; this.boostActive=false; this.engineLoad=0; this.tractionControlCut=0; this.tractionControl=true;
     this.wheelRpm=0; this.wheelSlipRatio=0; this.driveWheelForce=[0,0,0,0]; this.differentialLock=0; this.clutchSlip=1; this.shiftTimer=0; this.lastShift=0;
     this.engineTemperature=0; this.engineCoolingFactor=1; this.engineCoolingFan=false; this.transmissionTemperature=0; this.transmissionCoolingFactor=1; this.transmissionOverheat=false; this.transmissionTorqueFactor=1; this.transmissionProtectionActive=false; this.clutchTemperature=22; this.clutchWear=0; this.clutchTorqueFactor=1; this.clutchThermalSeverity=0; this.clutchOverheat=false; this.thermalShiftSeverity=0; this.ambientTemperature=Number.isFinite(this.config.ambientTemperature)?this.config.ambientTemperature:22; this.distance=0;
-    this.collisionCount=0; this.collisionContactTimer=0; this.impactSpeed=0; this.lastImpact=0; this.damage=0; this.surface='rubber'; this.surfaceAt=null; this.wheelSurfaceMu=[1.08,1.08,1.08,1.08]; this.surfaceGripAverage=1.08; this.tireCondition=retainedTireCondition; this.tireTemperature=retainedTireTemperature; this.tirePressure=retainedTirePressure; this.tireGripCoefficient=this.surfaceGripAverage*tireCompoundSpec(this.config.tireCompound).grip*this.tirePressure.reduce((sum,pressure)=>sum+tirePressureGripFactor(pressure),0)/4; this.brakeTemperature=retainedBrakeTemperature; this.brakeWheelForce=[0,0,0,0]; this.brakeWheelCapacity=[0,0,0,0]; this.brakeWheelLateralDemand=[0,0,0,0]; this.brakeThermalBiasAdjustment=0; this.brakeEffectiveBias=clamp(Number.isFinite(this.config.brakeBias)?this.config.brakeBias:.62,.4,.8); this.absPressureScale=[1,1,1,1]; this.brakeCoolingFactors=[1,1,1,1];
+    this.collisionCount=0; this.collisionContactTimer=0; this.impactSpeed=0; this.lastImpact=0; this.damage=0; this.surface='rubber'; this.surfaceAt=null; this.wheelSurfaceMu=[1.08,1.08,1.08,1.08]; this.surfaceGripAverage=1.08; this.tireCondition=retainedTireCondition; this.tireTemperature=retainedTireTemperature; this.tireThermalGrip=[1,1,1,1]; this.tirePressure=retainedTirePressure; this.tireGripCoefficient=this.surfaceGripAverage*tireCompoundSpec(this.config.tireCompound).grip*this.tirePressure.reduce((sum,pressure)=>sum+tirePressureGripFactor(pressure),0)/4; this.brakeTemperature=retainedBrakeTemperature; this.brakeWheelForce=[0,0,0,0]; this.brakeWheelCapacity=[0,0,0,0]; this.brakeWheelLateralDemand=[0,0,0,0]; this.brakeThermalBiasAdjustment=0; this.brakeEffectiveBias=clamp(Number.isFinite(this.config.brakeBias)?this.config.brakeBias:.62,.4,.8); this.absPressureScale=[1,1,1,1]; this.brakeCoolingFactors=[1,1,1,1];
     // Wheel order: rear-left, front-left, rear-right, front-right.
     this.suspension=this.#makeSuspension(); this.bodyPitch=0; this.bodyRoll=0; this.terrainPitch=0; this.terrainRoll=0; this.landingRecovery=0;
     return this.snapshot();
@@ -312,7 +313,7 @@ export class MacroDriftEngine {
       lateralForces:brakeLoads.map(load=>Math.abs(yawRate*longitudinal)*c.mass*load),
       temperatures:this.brakeTemperature,surfaceMu:this.wheelSurfaceMu,
       tireCondition:this.tireCondition,
-      tireTemperatureGrip:this.tireTemperature.map(temp=>tireTemperatureGripFactor(temp,c.tireCompound)),
+      tireTemperatureGrip:this.tireThermalGrip,
       tirePressureGrip:this.tirePressure.map(pressure=>tirePressureGripFactor(pressure)),
       mass:c.mass,airborne:this.airborne,thermalBiasStrength:c.brakeThermalBiasStrength??.18
     };
@@ -356,10 +357,11 @@ export class MacroDriftEngine {
       const wheelOptions={wheelSlipRatio:this.wheelSlipRatio,slipAngle:this.slipAngle,drifting:this.drifting,handbrake:this.handbrake,brake:this.brake,speed:longitudinal,load:dynamicLoads[wi],compound:c.tireCompound,airborne:this.airborne};
       this.tireCondition[wi]=stepTireWear(this.tireCondition[wi],dt,{...wheelOptions,surface:this.suspension[wi].surface||this.surface});
       this.tireTemperature[wi]=stepTireTemperature(this.tireTemperature[wi],dt,wheelOptions);
+      this.tireThermalGrip[wi]=stepTireThermalGrip(this.tireThermalGrip[wi],this.tireTemperature[wi],dt,{compound:c.tireCompound});
     }
     const loadWeightedSurfaceMu=this.wheelSurfaceMu.reduce((sum,value,index)=>sum+value*dynamicLoads[index],0);
     this.surfaceGripAverage=loadWeightedSurfaceMu;
-    this.tireGripCoefficient=this.wheelSurfaceMu.reduce((sum,value,index)=>sum+value*dynamicLoads[index]*(.72+.28*this.tireCondition[index])*tireTemperatureGripFactor(this.tireTemperature[index],c.tireCompound)*tirePressureGripFactor(this.tirePressure[index]),0)*tireCompoundSpec(c.tireCompound).grip;
+    this.tireGripCoefficient=this.wheelSurfaceMu.reduce((sum,value,index)=>sum+value*dynamicLoads[index]*(.72+.28*this.tireCondition[index])*this.tireThermalGrip[index]*tirePressureGripFactor(this.tirePressure[index]),0)*tireCompoundSpec(c.tireCompound).grip;
     const effectiveMu=handbrakeMu*this.tireGripCoefficient*loadGrip*(this.airborne?.18:1);
     const lateralForce=clamp(-lateral*c.mass*c.tireCorneringStiffness,-effectiveMu*c.mass*9.81,effectiveMu*c.mass*9.81);
     lateral+=(lateralForce/c.mass)*dt;
