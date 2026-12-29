@@ -52,6 +52,7 @@ export function createPCCascadedShadowState({THREE,CSM,scene,camera,sun,profile}
  }
  function setProfile(nextProfile){
   const tuning=getPCCascadeShadowTuning(nextProfile),size=tuning.size;
+  activeRadius=tuning.radius;
   csm.shadowMapSize=size;csm.shadowBias=tuning.bias;
   for(const light of csm.lights||[]){
    light.shadow.mapSize.set(size,size);light.shadow.bias=tuning.bias;light.shadow.normalBias=tuning.normalBias;light.shadow.radius=tuning.radius;
@@ -61,12 +62,15 @@ export function createPCCascadedShadowState({THREE,CSM,scene,camera,sun,profile}
   csm.updateFrustums();
   return size;
  }
- function update(){
+ let activeRadius=getPCCascadeShadowTuning(profile).radius;
+ function update({shadowSoftness=1}={}){
+  const softness=Number.isFinite(shadowSoftness)?Math.min(1.5,Math.max(.65,shadowSoftness)):1;
   const direction=directionFromSun(THREE,sun);
   csm.lightDirection.copy(direction);
   for(const light of csm.lights||[]){
    light.color.copy(sun.color);
    light.intensity=Math.max(0,Number(sun.intensity)||0);
+   light.shadow.radius=activeRadius*softness;
   }
   camera.updateMatrixWorld?.();
   csm.update();
