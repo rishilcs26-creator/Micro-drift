@@ -98,3 +98,24 @@ test('unchanged gear is silent and malformed shift telemetry remains bounded',()
  for(const value of Object.values(invalid))if(typeof value==='number')assert.ok(Number.isFinite(value));
  assert.ok(invalid.gain<=.09);
 });
+
+test('rain progressively adds wet-road hiss and softens rolling texture',()=>{
+ const dry=sampleV8AudioParameters({speed:32,surface:'asphalt',rainIntensity:0,active:true});
+ const rain=sampleV8AudioParameters({speed:32,surface:'asphalt',rainIntensity:.8,active:true});
+ const heavy=sampleV8AudioParameters({speed:32,surface:'asphalt',rainIntensity:1,active:true});
+ assert.ok(rain.roadNoiseLevel>dry.roadNoiseLevel);
+ assert.ok(heavy.roadNoiseLevel>rain.roadNoiseLevel);
+ assert.ok(rain.roadNoiseCutoff<dry.roadNoiseCutoff);
+ assert.equal(rain.rainIntensity,.8);
+});
+
+test('rain audio response is bounded and silent while paused or stationary',()=>{
+ const wet=sampleV8AudioParameters({speed:55,surface:'gravel',rainIntensity:8,active:true});
+ const stopped=sampleV8AudioParameters({speed:0,surface:'gravel',rainIntensity:1,active:true});
+ const paused=sampleV8AudioParameters({speed:55,surface:'gravel',rainIntensity:1,active:false});
+ assert.ok(wet.roadNoiseLevel<=.08);
+ assert.ok(wet.roadNoiseCutoff>=280);
+ assert.equal(wet.rainIntensity,1);
+ assert.equal(stopped.roadNoiseLevel,0);
+ assert.equal(paused.roadNoiseLevel,0);
+});

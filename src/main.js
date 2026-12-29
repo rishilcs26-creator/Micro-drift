@@ -1,6 +1,6 @@
 import { StuntScoringController } from './stuntScoring.js?v=stunt-score-1';
 import { trackGameEvent } from './analytics.js?v=posthog-game-events-1';
-import {createV8EngineAudio} from './v8EngineAudio.js?v=surface-aware-tyre-audio-2';
+import {createV8EngineAudio} from './v8EngineAudio.js?v=weather-responsive-road-audio-1';
 import {createGameSfx} from './gameSfx.js?v=adaptive-sfx-2';
 import {sampleAdaptiveSoundMix} from './adaptiveSound.js?v=contextual-audio-mix-1';
 import * as THREE from 'three';
@@ -3312,10 +3312,11 @@ function frame(){
     }
     lastSpeedBlurIntensity=blurIntensity;
   }
-  v8EngineAudio.update({active:state.started,rpm:engine?.rpm??900,throttle:state.started?state.throttle:0,speed:state.speed,gear:engine?.gear??1,boost:state.boostActive,slipAngle:latestSim?.slipAngle??engine?.slipAngle??0,wheelSlipRatio:engine?.wheelSlipRatio??0,surface:engine?.surface??'asphalt'});
+  const audioWeather=weatherProfile?sampleOpenWorldWeather(weatherProfile,weatherClock):{rainIntensity:0,windX:0,windZ:0};
+  v8EngineAudio.update({active:state.started,rpm:engine?.rpm??900,throttle:state.started?state.throttle:0,speed:state.speed,gear:engine?.gear??1,boost:state.boostActive,slipAngle:latestSim?.slipAngle??engine?.slipAngle??0,wheelSlipRatio:engine?.wheelSlipRatio??0,surface:engine?.surface??'asphalt',rainIntensity:audioWeather.rainIntensity??0});
   const drifting=Boolean(latestSim?.drifting??state.drift);
   const impacts=latestSim?.collisionCount??state.collisionCount??0;
-  const audioWeather=weatherProfile?sampleOpenWorldWeather(weatherProfile,weatherClock):{rainIntensity:0,windX:0,windZ:0};
+
   const adaptiveMix=sampleAdaptiveSoundMix({
     speed:state.speed,throttle:state.throttle,brake:state.brake?1:0,handbrake:state.handbrake,
     boost:state.boostActive,slipAngle:latestSim?.slipAngle??engine?.slipAngle??0,

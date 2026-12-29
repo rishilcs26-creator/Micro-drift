@@ -1,20 +1,21 @@
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 const finite=(value,fallback)=>Number.isFinite(value)?value:fallback;
 
-export function sampleV8AudioParameters({rpm=900,throttle=0,speed=0,boost=false,slipAngle=0,wheelSlipRatio=0,surface='asphalt',active=true}={}){
+export function sampleV8AudioParameters({rpm=900,throttle=0,speed=0,boost=false,slipAngle=0,wheelSlipRatio=0,surface='asphalt',rainIntensity=0,active=true}={}){
  const engineRpm=clamp(finite(rpm,900),900,7200);
  const pedal=clamp(finite(throttle,0),0,1);
  const velocity=clamp(Math.abs(finite(speed,0))/55,0,1);
  const load=active?clamp(pedal*(.68+.32*velocity)+(boost ? .12 : 0),0,1):0;
+ const rain=clamp(finite(rainIntensity,0),0,1);
  const limiterBlend=active?clamp((engineRpm-6650)/550,0,1):0;
  const overrunLevel=active?clamp((engineRpm-2200)/4200,0,1)*clamp((.34-pedal)/.34,0,1):0;
  const squeal=active?clamp((Math.abs(finite(slipAngle,0))-.2)*.12+Math.max(0,finite(wheelSlipRatio,0))*.025,0,.085):0;
  return Object.freeze({
   rpm:engineRpm,crankHz:engineRpm/60,firingHz:engineRpm/15,secondOrderHz:engineRpm/30,upperOrderHz:engineRpm/7.5,
   engineLevel:active ? .018+.105*load : 0,intakeLevel:active ? .001+.025*pedal : 0,tireSquealLevel:squeal,
-  roadNoiseLevel:active?velocity*(.004+({asphalt:.009,wetAsphalt:.014,concrete:.012,grass:.020,dirt:.024,gravel:.032,rock:.026,sand:.018,mud:.016,snow:.012,ice:.008}[surface]??.012))*(1+Math.min(.8,Math.max(0,finite(wheelSlipRatio,0))*.35)):0,
+  roadNoiseLevel:active?velocity*(.004+({asphalt:.009,wetAsphalt:.014,concrete:.012,grass:.020,dirt:.024,gravel:.032,rock:.026,sand:.018,mud:.016,snow:.012,ice:.008}[surface]??.012))*(1+Math.min(.8,Math.max(0,finite(wheelSlipRatio,0))*.35)+rain*.42):0,
   limiterBlend,overrunLevel,
-  roadNoiseCutoff:({asphalt:1050,wetAsphalt:780,concrete:1350,grass:620,dirt:720,gravel:1750,rock:1450,sand:560,mud:480,snow:390,ice:920}[surface]??1050),load,throttle:pedal
+  roadNoiseCutoff:clamp((({asphalt:1050,wetAsphalt:780,concrete:1350,grass:620,dirt:720,gravel:1750,rock:1450,sand:560,mud:480,snow:390,ice:920}[surface]??1050))*(1-rain*.24),280,1900),rainIntensity:rain,load,throttle:pedal
  });
 }
 
