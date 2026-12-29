@@ -1,12 +1,8 @@
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 const AUDIO_FILES=Object.freeze({
  start:'macro_drift_game_sfx/engine/engine_start_mixkit_1566.mp3',
- gear:'macro_drift_game_sfx/drivetrain/drivetrain_gear_engage_01.mp3',
- handbrake:'macro_drift_game_sfx/drivetrain/drivetrain_handbrake_engage.mp3',
  drift:'macro_drift_game_sfx/tyres/tyre_drift_slide_zapsplat.mp3',
  wheelspin:'macro_drift_game_sfx/tyres/tyre_wheelspin_launch_zapsplat.mp3',
- turbo:'macro_drift_game_sfx/mechanics/mechanic_turbo_flutter_pack.mp3',
- scrape:'macro_drift_game_sfx/impacts/impact_car_scrape_pack.mp3',
  landing:'macro_drift_game_sfx/impacts/impact_suspension_landing_soft.mp3',
  pothole:'macro_drift_game_sfx/impacts/impact_pothole_bp.mp3',
  wind:'macro_drift_game_sfx/environment/env_wind_open_road_loop.mp3',
