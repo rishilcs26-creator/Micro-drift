@@ -23,6 +23,13 @@ test('limited-slip response progressively equalises axle torque without exceedin
  assert.ok(locked.wheelForces[0]<=locked.wheelCapacities[0]+1e-9);
  assert.ok(locked.wheelForces[2]<=locked.wheelCapacities[2]+1e-9);
 });
+test('high-grip tyres increase driven-axle capacity without exceeding each tyre limit',()=>{
+ const standard=distributeDriveTorque({...base,requestedForce:100,tireGrip:[1,1,1,1]});
+ const performance=distributeDriveTorque({...base,requestedForce:100,tireGrip:[1.15,1,1.15,1]});
+ assert.ok(performance.totalForce>standard.totalForce);
+ assert.ok(performance.wheelForces[0]<=performance.wheelCapacities[0]+1e-9);
+ assert.ok(performance.wheelForces[2]<=performance.wheelCapacities[2]+1e-9);
+});
 test('wheel load, tyre condition and grip alter individual torque capacity',()=>{
  const r=distributeDriveTorque({...base,loads:[.15,.35,.35,.15],surfaceMu:[.6,1,.9,1],tireCondition:[.5,1,1,1]});
  assert.ok(r.wheelCapacities[2]>r.wheelCapacities[0]);
