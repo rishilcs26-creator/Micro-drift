@@ -2,8 +2,9 @@ import { StuntScoringController } from './stuntScoring.js?v=stunt-score-1';
 import { trackGameEvent } from './analytics.js?v=posthog-game-events-1';
 import * as THREE from 'three';
 
-import { MacroDriftEngine } from './engine.js?v=progressive-brake-pressure-1&adaptive-wheel-torque-1&adaptive-abs-hysteresis-1&progressive-suspension-stops-1&progressive-tire-thermal-grip-1&tyre-pressure-thermal-1&per-wheel-tyre-service-telemetry-1&progressive-anti-roll-1&speed-sensitive-aero-downforce-1&adaptive-high-speed-steering-1&progressive-lateral-tire-force-1&combined-slip-friction-circle-1&adaptive-brake-cooling-1&adaptive-engine-thermal-1&adaptive-transmission-thermal-1&transmission-overheat-protection-1&thermal-adaptive-shift-1&progressive-shift-torque-1&clutch-thermal-wear-1&rear-axle-torque-vectoring-1&power-close-camera-1&performance-gearing-1&launch-control-rpm-1&thermal-brake-bias-1&soft-ground-tire-ruts-1&adaptive-offroad-tread-1&garage-tread-setups-1&live-tire-diagnostics-1';
+import { MacroDriftEngine } from './engine.js?v=progressive-brake-pressure-1&adaptive-wheel-torque-1&adaptive-abs-hysteresis-1&progressive-suspension-stops-1&progressive-tire-thermal-grip-1&tyre-pressure-thermal-1&per-wheel-tyre-service-telemetry-1&progressive-anti-roll-1&speed-sensitive-aero-downforce-1&adaptive-high-speed-steering-1&progressive-lateral-tire-force-1&combined-slip-friction-circle-1&adaptive-brake-cooling-1&adaptive-engine-thermal-1&adaptive-transmission-thermal-1&transmission-overheat-protection-1&thermal-adaptive-shift-1&progressive-shift-torque-1&clutch-thermal-wear-1&rear-axle-torque-vectoring-1&power-close-camera-1&performance-gearing-1&launch-control-rpm-1&thermal-brake-bias-1&soft-ground-tire-ruts-1&adaptive-offroad-tread-1&garage-tread-setups-1&live-tire-diagnostics-1&garage-tire-service-1';
 import {normalizeTirePressureSetup,sampleGarageTireDiagnostics} from './tirePressureSetup.js?v=garage-tire-pressure-setup-1';
+import {rotateTireWearState,replaceTireWearState} from './tireService.js?v=garage-tire-service-1';
 import { createRivalPilot } from './rivalAI.js?v=rival-2';
 import { createSimBot } from './simBot.js?v=simbot-24';
 import { composeGestureControls, readDriveStick } from './inputControls.js?v=joystick-direct-engine-6';
@@ -2329,6 +2330,16 @@ function setTirePressureSetup(axle,value){
  try{localStorage.setItem('macro-drift.tire-pressure-setup.v1',JSON.stringify({front:selectedTirePressureSetup.front,rear:selectedTirePressureSetup.rear}));}catch{}
  syncGarageStats();
 }
+function serviceTires(action){
+ const current={condition:engine.tireCondition,temperature:engine.tireTemperature};
+ const next=action==='rotate'?rotateTireWearState(current):replaceTireWearState(current,action);
+ if(!['rotate','front','rear','all'].includes(action))return;
+ engine.tireCondition=[...next.condition];engine.tireTemperature=[...next.temperature];
+ trackGameEvent('tire_service_performed',{service:action});
+ syncGarageStats();
+ const labels={rotate:'TYRES ROTATED',front:'FRONT PAIR REPLACED',rear:'REAR PAIR REPLACED',all:'FULL TYRE SET REPLACED'};
+ showToast(labels[action]);
+}
 function setTireTreadPattern(pattern){
   if(!TIRE_TREAD_PATTERN_IDS.includes(pattern)||pattern===selectedTireTreadPattern)return;
   selectedTireTreadPattern=pattern;
@@ -2600,6 +2611,7 @@ function bind(){
   document.querySelectorAll('[data-tread-pattern]').forEach(button=>button.addEventListener('click',()=>setTireTreadPattern(button.dataset.treadPattern)));
   $('garageFrontPressure')?.addEventListener('input',event=>setTirePressureSetup('front',event.currentTarget.value));
   $('garageRearPressure')?.addEventListener('input',event=>setTirePressureSetup('rear',event.currentTarget.value));
+  document.querySelectorAll('[data-tire-service]').forEach(button=>button.addEventListener('click',()=>serviceTires(button.dataset.tireService)));
   document.querySelectorAll('[data-garage-view]').forEach(button=>button.addEventListener('click',()=>{garageView=button.dataset.garageView;syncGarageStats();document.querySelectorAll('[data-garage-view]').forEach(item=>item.classList.toggle('active',item===button));}));
   $('garagePhotoBtn').addEventListener('click',()=>{$('garageStudio').classList.toggle('photo-mode');$('garagePhotoBtn').classList.toggle('active');});
   $('garageOptionsBtn').addEventListener('click',()=>{closeGarageStudio();showMenuTab('settings');});
