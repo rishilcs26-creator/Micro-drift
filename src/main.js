@@ -21,7 +21,7 @@ import {createPCCascadedShadowState} from './pcCascadedShadows.js?v=pc-cascaded-
 import {createGpuFrameTimer} from './pcGpuFrameTimer.js?v=pc-gpu-frame-timer-1';
 import {createPCResolutionState,stepPCResolutionBudget,resetPCResolutionState} from './pcAdaptiveResolution.js?v=pc-adaptive-resolution-1';
 import {createPCVehicleReflectionState,getPCVehicleReflectionProfile,configurePCVehicleReflections,bindPCVehicleReflectionMaterials,stepPCVehicleReflections,disposePCVehicleReflections} from './pcVehicleReflections.js?v=pc-reflection-lifecycle-rotation-2';
-import {loadReferenceVehicleModel,resetVehicleWheelEntries} from './referenceVehicleModels.js?v=reference-glb-asset-path-fix-4';
+import {loadReferenceVehicleModel,resetVehicleWheelEntries} from './referenceVehicleModels.js?v=reference-glb-full-resolution-1';
 
 const ipadOSDesktopMode=navigator.maxTouchPoints>1&&(navigator.platform==='MacIntel'||/Macintosh/.test(navigator.userAgent));
 // iPadOS Safari can request the desktop site and identify itself as a Mac.
@@ -2276,7 +2276,7 @@ function buildWorld() {
   }
   // Domino chains are removed from playable routes; they remain a source
   // of visual clutter and false obstacle expectations rather than useful scenery.
-  car=makeCar(selectedVehicleId);car.position.set(START_POS.x,.08,START_POS.z);car.rotation.y=startYaw;scene.add(car);void loadReferenceVehicleModel(car,selectedVehicleId,{enableWheelSegmentation:pcGraphicsDevice||mobileGraphics,mobileOptimized:mobileGraphics});
+  car=makeCar(selectedVehicleId);car.position.set(START_POS.x,.08,START_POS.z);car.rotation.y=startYaw;scene.add(car);void loadReferenceVehicleModel(car,selectedVehicleId,{enableWheelSegmentation:pcGraphicsDevice||mobileGraphics,mobileOptimized:false});
   if(pcGraphicsDevice)applyPCMetallicFlakes(car,pcGraphicsProfile);
   if(pcGraphicsDevice)applyPCTextureFiltering(renderer,scene,pcGraphicsProfile);
   if(pcGraphicsDevice)configurePCVehicleReflections(pcVehicleReflectionState,{THREE,renderer,scene,car,profile:pcVehicleReflectionProfile});
