@@ -19,6 +19,8 @@ test('mobile paint configuration fails closed for unsupported materials',()=>{
  const gltfPaint={isMeshStandardMaterial:true,userData:{}};
  assert.equal(configureMobileMetallicFlakes(gltfPaint),true);
  assert.equal(gltfPaint.userData.mobileMetallicFlakesPatched,true);
+ const root={traverse(fn){fn({isMesh:true,material:gltfPaint});}};
+ assert.equal(applyMobileMetallicFlakes(root,1),1);
  assert.equal(applyMobileMetallicFlakes(null,0),0);
 });
 test('mobile paint profile clamps invalid and high quality tiers safely',()=>{
