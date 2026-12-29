@@ -17,6 +17,7 @@ import {solveFourWheelContacts} from './wheelContactPhysics.js?v=wheel-contact-2
 import {sampleTerrainHeight} from './terrainContact.js?v=terrain-contact-1';
 import {sampleAdaptiveSuspensionDamping} from './suspensionDamping.js?v=adaptive-suspension-damping-1';
 import {sampleProgressiveSuspensionStops} from './suspensionStops.js?v=progressive-suspension-stops-1';
+import {sampleAntiRollBar} from './antiRollBar.js?v=progressive-anti-roll-1';
 import {stepTireThermalGrip} from './tireThermalGrip.js?v=progressive-tire-thermal-grip-1';
 import {tirePressureAtTemperature} from './tirePressureThermal.js?v=tyre-pressure-thermal-1';
 // Macro Drift vehicle powertrain + chassis model.
@@ -29,7 +30,7 @@ const expDamp=(value,rate,dt)=>value*Math.exp(-rate*dt);
 export const ENGINE_CONFIG=Object.freeze({
   mass:1.15, wheelRadius:.28, wheelbase:1.35, maxSteerAngle:.52,
   collisionRadius:.68, wallRestitution:.22, collisionFriction:.82,
-  suspensionTravel:.16, suspensionSpringRate:42, suspensionDamping:5.2,
+  suspensionTravel:.16, suspensionSpringRate:42, suspensionDamping:5.2, suspensionFrontAntiRollStrength:8, suspensionRearAntiRollStrength:6,
   suspensionCompressionDamping:6.1, suspensionReboundDamping:4.7,
   tireCorneringStiffness:6, tireLoadSensitivity:.11,
   surfaces:Object.freeze({rubber:1.08, asphalt:1, wetAsphalt:.82, concrete:.95, grass:.72, dirt:.78, gravel:.68, rock:.83, sand:.55, mud:.48, snow:.4, ice:.22, paper:.72, wood:.84, metal:.58, varnished:.66, notebook:.76, eraser:1.18, sandpaper:1.22, blueprint:.58, file:1.08, oak:.78, cloth:.82, honey:.34, floorboard:.86, cardboard:.78, plastic:.72, trainwood:1.02}),
@@ -469,7 +470,12 @@ export class MacroDriftEngine {
     // 2B: four independent spring-damper units respond to pitch and lateral load transfer.
     const staticTravel=c.suspensionTravel*.42;
     let frontTravel=0,rearTravel=0,leftTravel=0,rightTravel=0;
-    for(const wheel of this.suspension){
+    const frontAntiRoll=sampleAntiRollBar(this.suspension[1]?.travel,this.suspension[3]?.travel,c.suspensionFrontAntiRollStrength??8);
+    const rearAntiRoll=sampleAntiRollBar(this.suspension[0]?.travel,this.suspension[2]?.travel,c.suspensionRearAntiRollStrength??6);
+    for(let wheelIndex=0;wheelIndex<this.suspension.length;wheelIndex++){
+      const wheel=this.suspension[wheelIndex];
+      const antiRoll=wheel.front?frontAntiRoll:rearAntiRoll;
+      wheel.antiRollAcceleration=wheel.right?antiRoll.rightAcceleration:antiRoll.leftAcceleration;
       // Use the same four-wheel normal-load solution as tyre grip: acceleration
       // loads the rear axle, braking loads the front, and cornering loads the
       // outside wheels. This keeps suspension travel and tyre load in agreement.
@@ -483,7 +489,7 @@ export class MacroDriftEngine {
       wheel.upperStopEngagement=stopState.upperEngagement;wheel.lowerStopEngagement=stopState.lowerEngagement;
       const stopDamping=wheel.velocity>0?1+stopState.upperEngagement*stopState.compressionStrength:1+stopState.lowerEngagement*stopState.reboundStrength;
       const damping=(wheel.velocity>0?c.suspensionCompressionDamping*dampingResponse.compressionScale*(1+.45*landingDamping):c.suspensionReboundDamping*dampingResponse.reboundScale*(1+.12*landingDamping))*stopDamping;
-      const springAcceleration=(target-wheel.travel)*c.suspensionSpringRate-wheel.velocity*damping;
+      const springAcceleration=(target-wheel.travel)*c.suspensionSpringRate-wheel.velocity*damping+(wheel.antiRollAcceleration??0);
       wheel.velocity=clamp(wheel.velocity+springAcceleration*dt,-2.8,2.8);
       wheel.travel=clamp(wheel.travel+wheel.velocity*dt,c.suspensionTravel*.08,c.suspensionTravel*.92);
       wheel.load=this.airborne?.08:clamp(1+(staticTravel-wheel.travel)/Math.max(.01,staticTravel)*.42,.15,2.4);
@@ -518,7 +524,7 @@ export class MacroDriftEngine {
       tireCondition:this.tireCondition.reduce((sum,value)=>sum+value,0)/4,tireWear:(1-this.tireCondition.reduce((sum,value)=>sum+value,0)/4)*100,
       tireTemperature:this.tireTemperature.reduce((sum,value)=>sum+value,0)/4,tirePressures:Object.freeze(this.tirePressure.map((pressure,index)=>tirePressureAtTemperature(pressure,this.tireTemperature[index]))),tirePressureGrip:Object.freeze(this.tirePressure.map((pressure,index)=>tirePressureGripFactor(tirePressureAtTemperature(pressure,this.tireTemperature[index])))),brakeTemperature:this.brakeTemperature.reduce((sum,value)=>sum+value,0)/4,brakeBias:clamp(Number.isFinite(this.config.brakeBias)?this.config.brakeBias:.62,.4,.8),brakeEffectiveBias:this.brakeEffectiveBias??clamp(Number.isFinite(this.config.brakeBias)?this.config.brakeBias:.62,.4,.8),brakeThermalBiasAdjustment:this.brakeThermalBiasAdjustment??0,brakeWheelForce:this.brakeWheelForce.reduce((sum,value)=>sum+value,0),brakeWheelForces:Object.freeze([...this.brakeWheelForce]),brakeWheelCapacities:Object.freeze([...this.brakeWheelCapacity]),brakeWheelLateralDemand:Object.freeze([...this.brakeWheelLateralDemand]),brakeWheelUtilization:Object.freeze(this.brakeWheelCapacity.map((capacity,index)=>capacity>1e-9?clamp(this.brakeWheelForce[index]/capacity,0,1):0)),absPressureScale:Object.freeze([...this.absPressureScale]),brakeCoolingFactors:Object.freeze([...(this.brakeCoolingFactors||[1,1,1,1])]),brakeFrontForce:this.brakeWheelForce[1]+this.brakeWheelForce[3],brakeRearForce:this.brakeWheelForce[0]+this.brakeWheelForce[2],brakeEffectiveFrontBias:(this.brakeWheelForce.reduce((sum,value)=>sum+value,0)>1e-9?(this.brakeWheelForce[1]+this.brakeWheelForce[3])/this.brakeWheelForce.reduce((sum,value)=>sum+value,0):clamp(Number.isFinite(this.config.brakeBias)?this.config.brakeBias:.62,.4,.8)),brakeFade:this.brakeTemperature.reduce((sum,temp)=>sum+brakeFadeFactor(temp),0)/4,tireTemperatureGrip:this.tireTemperature.reduce((sum,value,index)=>sum+tireTemperatureGripFactor(value,this.config.tireCompound),0)/4,
       surface:this.surface,surfaceGrip:this.surfaceGripAverage,tireGripCoefficient:this.tireGripCoefficient,tireGrip:this.surfaceGripAverage*(this.drifting?this.config.driftGrip:this.config.maxLateralGrip),effectiveTireGrip:this.tireGripCoefficient*(this.drifting?this.config.driftGrip:this.config.maxLateralGrip),
-      suspension:this.suspension.map(w=>Object.freeze({travel:w.travel,velocity:w.velocity,upperStopEngagement:w.upperStopEngagement??0,lowerStopEngagement:w.lowerStopEngagement??0,load:w.load,dynamicLoad:w.dynamicLoad??.25,front:w.front,right:w.right,contactHeight:w.contactHeight||0,contactNormal:w.contactNormal||1,surface:w.surface||this.surface,surfaceGrip:this.config.surfaces[w.surface||this.surface]??this.config.surfaces.rubber,tireCondition:this.tireCondition[this.suspension.indexOf(w)],tireWear:(1-this.tireCondition[this.suspension.indexOf(w)])*100,tireTemperature:this.tireTemperature[this.suspension.indexOf(w)],brakeTemperature:this.brakeTemperature[this.suspension.indexOf(w)],brakeFade:brakeFadeFactor(this.brakeTemperature[this.suspension.indexOf(w)]),brakeForce:this.brakeWheelForce[this.suspension.indexOf(w)],brakeCapacity:this.brakeWheelCapacity[this.suspension.indexOf(w)],brakeLateralDemand:this.brakeWheelLateralDemand[this.suspension.indexOf(w)],tireTemperatureGrip:this.tireThermalGrip[this.suspension.indexOf(w)],tireThermalGrip:this.tireThermalGrip[this.suspension.indexOf(w)],tirePressureCold:this.tirePressure[this.suspension.indexOf(w)],tirePressure:tirePressureAtTemperature(this.tirePressure[this.suspension.indexOf(w)],this.tireTemperature[this.suspension.indexOf(w)]),tirePressureGrip:tirePressureGripFactor(tirePressureAtTemperature(this.tirePressure[this.suspension.indexOf(w)],this.tireTemperature[this.suspension.indexOf(w)]))}))
+      suspension:this.suspension.map(w=>Object.freeze({travel:w.travel,velocity:w.velocity,upperStopEngagement:w.upperStopEngagement??0,lowerStopEngagement:w.lowerStopEngagement??0,antiRollAcceleration:w.antiRollAcceleration??0,load:w.load,dynamicLoad:w.dynamicLoad??.25,front:w.front,right:w.right,contactHeight:w.contactHeight||0,contactNormal:w.contactNormal||1,surface:w.surface||this.surface,surfaceGrip:this.config.surfaces[w.surface||this.surface]??this.config.surfaces.rubber,tireCondition:this.tireCondition[this.suspension.indexOf(w)],tireWear:(1-this.tireCondition[this.suspension.indexOf(w)])*100,tireTemperature:this.tireTemperature[this.suspension.indexOf(w)],brakeTemperature:this.brakeTemperature[this.suspension.indexOf(w)],brakeFade:brakeFadeFactor(this.brakeTemperature[this.suspension.indexOf(w)]),brakeForce:this.brakeWheelForce[this.suspension.indexOf(w)],brakeCapacity:this.brakeWheelCapacity[this.suspension.indexOf(w)],brakeLateralDemand:this.brakeWheelLateralDemand[this.suspension.indexOf(w)],tireTemperatureGrip:this.tireThermalGrip[this.suspension.indexOf(w)],tireThermalGrip:this.tireThermalGrip[this.suspension.indexOf(w)],tirePressureCold:this.tirePressure[this.suspension.indexOf(w)],tirePressure:tirePressureAtTemperature(this.tirePressure[this.suspension.indexOf(w)],this.tireTemperature[this.suspension.indexOf(w)]),tirePressureGrip:tirePressureGripFactor(tirePressureAtTemperature(this.tirePressure[this.suspension.indexOf(w)],this.tireTemperature[this.suspension.indexOf(w)]))}))
     };
     for(const [key,value] of Object.entries(values))
       if(typeof value==="number"&&!Number.isFinite(value))throw new Error("Engine produced non-finite "+key);
