@@ -538,7 +538,6 @@ function vehicleShellProfile(vehicleId){
       body:[[-1.15,.28,.43,.1],[-.95,.48,.46,.15],[-.6,.56,.49,.18],[0,.58,.49,.18],[.6,.56,.48,.17],[.95,.48,.45,.14],[1.15,.28,.42,.09]],
       cabin:[[-.5,.3,.76,.07],[-.3,.34,.82,.11],[.05,.34,.84,.12],[.4,.32,.82,.1],[.65,.25,.76,.05]]
     }
-    }
   };
   const profile=profiles[vehicleId]||profiles.timeAttack;
   return {body:profile.body.map(([z,width,centerY,height])=>({z,width,centerY,height})),
