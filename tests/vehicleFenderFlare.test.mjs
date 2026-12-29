@@ -34,3 +34,16 @@ test('fender flare builder rejects invalid geometry settings',()=>{
  assert.throws(()=>buildVehicleFenderFlareData({innerRadius:.5,outerRadius:.4}),TypeError);
  assert.throws(()=>buildVehicleFenderFlareData({segments:4}),TypeError);
 });
+
+test('fender arch face winding points outward on both vehicle sides',()=>{
+ for(const side of [-1,1]){
+  const data=buildVehicleFenderFlareData({side});
+  const [a,b,c]=[data.indices[0],data.indices[1],data.indices[2]];
+  const p=data.positions;
+  const ax=p[a*3],ay=p[a*3+1],az=p[a*3+2];
+  const abx=p[b*3]-ax,aby=p[b*3+1]-ay,abz=p[b*3+2]-az;
+  const acx=p[c*3]-ax,acy=p[c*3+1]-ay,acz=p[c*3+2]-az;
+  const normalX=aby*acz-abz*acy;
+  assert.equal(Math.sign(normalX),side);
+ }
+});
