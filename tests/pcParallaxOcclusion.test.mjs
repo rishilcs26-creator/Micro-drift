@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {applyPCParallaxOcclusion,configurePCParallaxOcclusion,createPCParallaxFragmentPatch,getPCParallaxProfile} from '../src/pcParallaxOcclusion.js';
+import {applyPCParallaxOcclusion,configurePCParallaxOcclusion,createPCParallaxFragmentPatch,createPCParallaxUniformPatch,getPCParallaxProfile} from '../src/pcParallaxOcclusion.js';
 function material(){
  return {isMeshStandardMaterial:true,map:{},userData:{},needsUpdate:false,onBeforeCompile:null};
 }
@@ -13,7 +13,7 @@ test('POM shader performs bounded view-dependent height traversal and UV interpo
  assert.match(patch,/pcPomIndex < 32/);
  assert.match(patch,/pcPomViewTS/);
  assert.match(patch,/pcPomBlend/);
- assert.match(patch,/#define vNormalMapUv pcPomUv/);
+ assert.match(patch,/#define vNormalMapUv pcPomUv/);\n assert.match(createPCParallaxUniformPatch(),/uniform float pcPomScale/);
 });
 test('only mapped standard and physical materials receive POM',()=>{
  const road=material(),unmapped={isMeshStandardMaterial:true,userData:{}},root={traverse(fn){fn({material:road});fn({material:unmapped});}};
@@ -33,7 +33,7 @@ test('shader patch preserves earlier callbacks and injects POM UVs and uniforms'
 });
 test('graphics profile changes update live POM uniforms without recompilation',()=>{
  const road=material();configurePCParallaxOcclusion(road);
- const shader={uniforms:{},fragmentShader:'#include <uv_pars_fragment>'};
+ const shader={uniforms:{},fragmentShader:'#include <uv_pars_fragment>\\nvoid main(){\\n#include <map_fragment>\\n}'};
  road.onBeforeCompile(shader,{});
  const ultra=getPCParallaxProfile('ultra');configurePCParallaxOcclusion(road,ultra);
  assert.equal(shader.uniforms.pcPomSteps.value,ultra.steps);
