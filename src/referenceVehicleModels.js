@@ -1,4 +1,5 @@
 import {inspectVehicleAsset} from './vehicleAssetDiagnostics.js';
+import {validateReferenceVehicleRuntime} from './vehicleRuntimeQuality.js';
 import {createVehiclePBRDetailMaps} from './vehiclePBRDetailMaps.js';
 import {applyValidatedVehiclePBRTextures} from './vehiclePBRMaterialBinding.js';
 import {applyReferenceVehiclePBRFinishes} from './vehiclePBRFinishes.js';
@@ -155,6 +156,9 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   model.name='supplied-reference-vehicle-model';
   if(entry.rotationY)model.rotation.y=entry.rotationY;
   const fit=fitModel(model,THREE_NS);
+  const runtimeQuality=validateReferenceVehicleRuntime(diagnostics,fit.dimensions);
+  diagnostics.runtimeQuality=runtimeQuality;
+  if(!runtimeQuality.valid)throw new Error('Imported vehicle failed runtime quality gate: '+runtimeQuality.errors.join(', '));
   chassis.add(model);
   chassis.updateMatrixWorld(true);
   const generatedPBRDetailMapCount=preparePhysicalMaterials(model,THREE_NS);
@@ -169,6 +173,7 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   }
   const pbrFinish=applyReferenceVehiclePBRFinishes(model,chassis,wheelRecovery.wheelNodeNames,vehicleId);
   diagnostics.pbrFinish=pbrFinish;
+  diagnostics.runtimeQuality=runtimeQuality;
   diagnostics.generatedPBRDetailMaps=generatedPBRDetailMapCount;
   diagnostics.generatedPBRDetailMapSource='derived-from-embedded-base-colour';
   diagnostics.authoredPBRPackage=pbrTextureResult;
