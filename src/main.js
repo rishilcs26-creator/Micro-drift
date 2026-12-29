@@ -2390,16 +2390,36 @@ function showMapSelection(){
   $('error').classList.add('hidden');
   showMenuTab('maps');
 }
+let launchInFlight=false;
 async function launchSelectedGame(){
+  // A GLB preparation can take several seconds. Ignore duplicate taps while
+  // the same launch is awaiting that single preparation promise.
+  if(launchInFlight)return;
+  launchInFlight=true;
   startupDiagnostics.record('launch-button-clicked',{gameMode:activeGameMode,mapId:activeMapId});
   const error=$('error');
   startupDiagnostics.attempt();
   try{
     if(!scene||!renderer||!car||!clock)throw new Error('The driving world is not ready yet. Please reload and try again.');
-    const vehicleLoad=car.userData.referenceModelPromise;
-    if(!vehicleLoad)throw new Error('The selected original GLB vehicle has not started loading.');
-    const vehicleResult=await vehicleLoad;
-    if(!vehicleResult?.loaded||!car.userData.referenceModelLoaded)throw new Error('The selected GLB could not be prepared as the player vehicle: '+(vehicleResult?.error||vehicleResult?.reason||'unknown loading failure'));
+    let launchCar=car;
+    let vehicleResult=null;
+    for(let attempt=0;attempt<2;attempt++){
+      // A world rebuild can detach the current player root while an asset
+      // request is pending. Reattach only the still-selected player root.
+      if(launchCar!==car)launchCar=car;
+      if(!launchCar.parent)scene.add(launchCar);
+      let vehicleLoad=launchCar.userData.referenceModelPromise;
+      if(!vehicleLoad)throw new Error('The selected original GLB vehicle has not started loading.');
+      vehicleResult=await vehicleLoad;
+      if(vehicleResult?.loaded&&launchCar.userData.referenceModelLoaded)break;
+      if(vehicleResult?.reason==='stale'&&attempt===0&&launchCar===car){
+        launchCar.userData.referenceModelPromise=loadReferenceVehicleModel(launchCar,selectedVehicleId,{THREE,enableWheelSegmentation:true,mobileOptimized:false});
+        continue;
+      }
+      break;
+    }
+    if(launchCar!==car)throw new Error('The selected vehicle changed during startup. Please launch again.');
+    if(!vehicleResult?.loaded||!launchCar.userData.referenceModelLoaded)throw new Error('The selected GLB could not be prepared as the player vehicle: '+(vehicleResult?.error||vehicleResult?.reason||'unknown loading failure'));
     resetRaceProgress();
     // startGame owns the single vehicle reset; avoid resetting the powertrain twice.
     startGame();
@@ -2413,6 +2433,8 @@ async function launchSelectedGame(){
     console.error('Macro Drift launch failed:',err);
     if(error){lastRuntimeError=String(err?.message||'Unknown startup error');lastRuntimeErrorStack=String(err?.stack||'');error.textContent='GAME START FAILED: '+lastRuntimeError;error.classList.remove('hidden');}
     showToast('START FAILED · '+(err?.message||'CHECK ERROR PANEL'));
+  }finally{
+    launchInFlight=false;
   }
 }
 function startGame(){
