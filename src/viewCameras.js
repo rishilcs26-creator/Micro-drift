@@ -116,3 +116,11 @@ export function blendCameraPoses(from,to,alpha){
  const point=(a,b)=>({x:mix(finite(a?.x),finite(b?.x),t),y:mix(finite(a?.y),finite(b?.y),t),z:mix(finite(a?.z),finite(b?.z),t)});
  return {position:point(from?.position,to?.position),target:point(from?.target,to?.target),up:point(from?.up,to?.up),roll:mix(finite(from?.roll),finite(to?.roll),t),fov:mix(finite(from?.fov),finite(to?.fov),t)};
 }
+
+
+// Re-anchor third-person transitions to the live car position so blending
+// old and new camera poses never makes the vehicle drift off screen.
+export function anchorThirdPersonCameraPose(pose,vehicle,mode='chase'){
+ if(!pose||!vehicle||mode==='cockpit')return pose;
+ return {...pose,target:{x:finite(vehicle.x),y:finite(vehicle.y)+.62,z:finite(vehicle.z)}};
+}
