@@ -214,7 +214,8 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   const runtimeQuality=validateReferenceVehicleRuntime(diagnostics,fit.dimensions);
   diagnostics.runtimeQuality=runtimeQuality;
   if(!runtimeQuality.valid)throw new Error('Imported vehicle failed runtime quality gate: '+runtimeQuality.errors.join(', '));
-  chassis.add(model);
+  const modelHost=chassis.getObjectByName?.('bodywork')||chassis;
+  modelHost.add(model);
   chassis.updateMatrixWorld(true);
   const generatedPBRDetailMapCount=preparePhysicalMaterials(model,THREE_NS);
   const pbrTextureResult=pbrTexturePackage?applyValidatedVehiclePBRTextures(model,{...pbrTexturePackage,vehicleId,THREE:THREE_NS}):{applied:false,reason:'no-verified-package'};
@@ -252,7 +253,7 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
     }
    }
   }
-  for(const name of ['bodywork','aero','engineBay','exhausts']){
+  for(const name of ['aero','engineBay','exhausts']){
    const fallback=chassis.getObjectByName(name);
    if(fallback){fallbackVisibility[name]=fallback.visible;fallback.visible=false;}
   }
