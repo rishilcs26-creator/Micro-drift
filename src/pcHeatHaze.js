@@ -35,6 +35,7 @@ uniform float uOpacity;
 uniform vec2 uCarUv;
 uniform vec2 uMotionUv;
 uniform float uMotionAmount;
+uniform float uMotionScale;
 uniform float uCarRadius;
 varying vec2 vUv;
 float heatField(vec2 uv,vec2 centre,vec2 radius){
@@ -59,7 +60,7 @@ void main(){
  softened+=vec3(0.018,0.012,0.006)*haze;
  vec2 carDelta=(vUv-uCarUv)/vec2(max(uCarRadius,0.001)*aspect.x,max(uCarRadius,0.001));
  float carMask=exp(-dot(carDelta,carDelta)*2.4);
- vec2 blurStep=clamp(uMotionUv,vec2(-0.012),vec2(0.012))*uMotionAmount*carMask;
+ vec2 blurStep=clamp(uMotionUv,vec2(-0.012),vec2(0.012))*uMotionAmount*uMotionScale*carMask;
  vec3 motion=texture2D(tDiffuse,clamp(vUv-blurStep,vec2(0.001),vec2(0.999))).rgb*0.12;
  motion+=texture2D(tDiffuse,clamp(vUv-blurStep*0.5,vec2(0.001),vec2(0.999))).rgb*0.22;
  motion+=original.rgb*0.32;
@@ -82,7 +83,7 @@ export function createPCHeatHazeState(THREE,renderer){
   tDiffuse:{value:target.texture},uResolution:{value:new THREE.Vector2(Math.max(1,size.x),Math.max(1,size.y))},
   uEngineUv:{value:new THREE.Vector2(.5,.5)},uExhaustUv:{value:new THREE.Vector2(.5,.5)},
   uTime:{value:0},uIntensity:{value:0},uStrength:{value:2.7},uRadius:{value:1},uOpacity:{value:.68},
-  uCarUv:{value:new THREE.Vector2(.5,.5)},uMotionUv:{value:new THREE.Vector2(0,0)},uMotionAmount:{value:0},uCarRadius:{value:.12}
+  uCarUv:{value:new THREE.Vector2(.5,.5)},uMotionUv:{value:new THREE.Vector2(0,0)},uMotionAmount:{value:0},uMotionScale:{value:1},uCarRadius:{value:.12}
  },vertexShader:sources.vertex,fragmentShader:sources.fragment,depthTest:false,depthWrite:false,toneMapped:true});
  const postScene=new THREE.Scene(),postCamera=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
  const quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),material);quad.frustumCulled=false;postScene.add(quad);
@@ -119,7 +120,7 @@ export function renderPCHeatHaze(state,{renderer,scene,camera,car,time=0,intensi
   const motionAmount=Math.max(0,Math.min(1,Number(motionIntensity)||0));
   uniforms.tDiffuse.value=state.target.texture;
   uniforms.uEngineUv.value.copy(engineUv);uniforms.uExhaustUv.value.copy(exhaustUv);
-  uniforms.uCarUv.value.copy(carUv);uniforms.uMotionUv.value.copy(motionUv);uniforms.uMotionAmount.value=motionAmount;uniforms.uCarRadius.value=profile.carRadius||.13;
+  uniforms.uCarUv.value.copy(carUv);uniforms.uMotionUv.value.copy(motionUv);uniforms.uMotionAmount.value=motionAmount;uniforms.uMotionScale.value=profile.blurPixels||1;uniforms.uCarRadius.value=profile.carRadius||.13;
   uniforms.uTime.value=Number(time)||0;uniforms.uIntensity.value=Math.max(0,Math.min(1,Number(intensity)||0));
   uniforms.uStrength.value=profile.strength;uniforms.uRadius.value=profile.radius;uniforms.uOpacity.value=profile.opacity;
   renderer.setRenderTarget(state.target);renderer.render(scene,camera);
