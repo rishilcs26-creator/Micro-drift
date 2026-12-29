@@ -163,6 +163,22 @@ function buildCompactWheelGeometry(source, faceIndices, transform, THREE) {
   return geometry;
 }
 
+export function analyzeReferenceWheelGeometry(geometry, { rotationY = 0 } = {}) {
+  const data = componentData(geometry);
+  if (!data) return { loaded: false, reason: 'indexed-triangle-geometry-required' };
+  const anchors = findWheelAnchors(data, rotationY);
+  if (!anchors) return { loaded: false, reason: 'four-wheel-corners-not-confidently-detected' };
+  return {
+    loaded: true,
+    componentCount: data.faceCounts.reduce((count, faces) => count + (faces > 0 ? 1 : 0), 0),
+    wheelAnchors: WHEEL_QUADRANTS.map(quadrant => ({
+      name: quadrant.name,
+      center: anchors.best.get(quadrant.name).center,
+      seedTriangles: anchors.best.get(quadrant.name).score
+    }))
+  };
+}
+
 /**
  * Recovers four actual wheel assemblies from the disconnected islands inside
  * each supplied single-primitive GLB. Wheel meshes are compacted and attached
