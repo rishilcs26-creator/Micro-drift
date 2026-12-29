@@ -32,6 +32,6 @@ export function updateMobileVehicleLightGlow(state,{camera,headlightIntensity=0,
 export function disposeMobileVehicleLightGlow(state){
  if(!state||state.disposed)return false;
  state.disposed=true;
- for(const {mesh} of state.lights){mesh.parent?.remove(mesh);mesh.geometry.dispose();mesh.material.dispose();}
+ for(const {mesh} of state.lights){mesh.parent?.remove?.(mesh);mesh.geometry.dispose();mesh.material.dispose();}
  state.lights.length=0;return true;
 }
