@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createPCCascadedShadowState,getPCCascadeShadowMapSize} from '../src/pcCascadedShadows.js';
+import {createPCCascadedShadowState,getPCCascadeShadowMapSize,getPCCascadeShadowTuning} from '../src/pcCascadedShadows.js';
 class Vector3{
  constructor(x=0,y=0,z=0){this.set(x,y,z);}
  set(x,y,z){this.x=x;this.y=y;this.z=z;return this;}
@@ -88,4 +88,9 @@ test('invalid or coincident sun transforms use a finite fallback cascade directi
  const f=fixture();f.sun.position.set(0,0,0);f.sun.target.position.set(0,0,0);
  const state=createPCCascadedShadowState({THREE,CSM:FakeCSM,...f,profile});
  assert.equal(state.csm.options.lightDirection.y,-1);
+});
+
+test('cascade bias and filter radius are tuned per PC graphics tier',()=>{
+ const ultra=getPCCascadeShadowTuning({id:'ultra',shadowMapSize:4096}),standard=getPCCascadeShadowTuning({id:'standard',shadowMapSize:2048});
+ assert.ok(Math.abs(ultra.bias)<Math.abs(standard.bias));assert.ok(ultra.normalBias<standard.normalBias);assert.ok(ultra.radius<standard.radius);
 });
