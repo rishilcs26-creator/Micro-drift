@@ -1,4 +1,5 @@
 import {inspectVehicleAsset} from './vehicleAssetDiagnostics.js';
+import {createVehiclePBRDetailMaps} from './vehiclePBRDetailMaps.js';
 import {segmentReferenceWheelNodes} from './vehicleWheelSegmentation.js';
 let loaderPromise=null;
 
@@ -20,7 +21,10 @@ function disposeModelTree(root){
  root.traverse(node=>{
   node.geometry?.dispose?.();
   const materials=Array.isArray(node.material)?node.material:[node.material];
-  for(const material of materials)material?.dispose?.();
+  for(const material of materials){
+   for(const texture of material?.userData?.generatedDetailTextures||[])texture?.dispose?.();
+   material?.dispose?.();
+  }
  });
 }
 
@@ -69,6 +73,7 @@ async function getModel(src){
  return cache.get(src);
 }
 function preparePhysicalMaterials(root,THREE){
+ let generatedDetailMapCount=0;
  root.traverse(node=>{
   if(!node.isMesh)return;
   node.castShadow=true;node.receiveShadow=true;
@@ -81,12 +86,25 @@ function preparePhysicalMaterials(root,THREE){
    upgraded.clearcoat=Math.max(Number(upgraded.clearcoat)||0,.55);
    upgraded.clearcoatRoughness=Math.min(Number(upgraded.clearcoatRoughness)||.22,.24);
    if('envMapIntensity' in upgraded)upgraded.envMapIntensity=Math.max(Number(upgraded.envMapIntensity)||0,1.15);
+   if(upgraded.map&&!upgraded.normalMap&&!upgraded.roughnessMap){
+    let detailMaps=null;
+    try{detailMaps=createVehiclePBRDetailMaps(upgraded.map,THREE);}catch{}
+    if(detailMaps){
+     upgraded.normalMap=detailMaps.normalMap;
+     upgraded.roughnessMap=detailMaps.roughnessMap;
+     upgraded.normalScale?.set?.(.16,.16);
+     upgraded.userData.generatedDetailTextures=[detailMaps.normalMap,detailMaps.roughnessMap];
+     generatedDetailMapCount+=2;
+     upgraded.roughness=Math.min(Math.max(Number(upgraded.roughness)||.34,.24),.46);
+    }
+   }
    upgraded.needsUpdate=true;
    return upgraded;
   });
   node.material=Array.isArray(node.material)?materials:materials[0];
   if(node.geometry&&!node.geometry.attributes.normal)node.geometry.computeVertexNormals();
  });
+ return generatedDetailMapCount;
 }
 function fitModel(root,THREE){
  root.updateMatrixWorld(true);
@@ -126,13 +144,15 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   const fit=fitModel(model,THREE_NS);
   chassis.add(model);
   chassis.updateMatrixWorld(true);
-  preparePhysicalMaterials(model,THREE_NS);
+  const generatedPBRDetailMapCount=preparePhysicalMaterials(model,THREE_NS);
   const wheelRecovery=segmentReferenceWheelNodes(model,chassis,{THREE:THREE_NS,rotationY:entry.rotationY||0,wheelCenters:entry.wheelCenters});
   if(!wheelRecovery.loaded){
    chassis.remove(model);
    disposeModelTree(model);
    return {loaded:false,reason:'wheel-segmentation-failed',detail:wheelRecovery.reason,src:entry.src};
   }
+  diagnostics.generatedPBRDetailMaps=generatedPBRDetailMapCount;
+  diagnostics.generatedPBRDetailMapSource='derived-from-embedded-base-colour';
   diagnostics.wheelNodeNames=wheelRecovery.wheelNodeNames;
   diagnostics.warnings=diagnostics.warnings.filter(warning=>!warning.startsWith('Wheel geometry is not independently addressable')&&!warning.startsWith('Single combined mesh limits per-part'));
   diagnostics.wheelSegmentation='connected-component-recovery';
