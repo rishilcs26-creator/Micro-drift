@@ -73,6 +73,7 @@ import { createOpenWorldLightingProfile, sampleOpenWorldLighting } from './openW
 import { createOpenWorldNightSkyPlan, sampleOpenWorldNightSky } from './openWorldNightSky.js?v=moonlit-night-sky-1';
 import { sampleOpenWorldHeadlights } from './openWorldHeadlights.js?v=adaptive-night-headlights-1';
 import {getMobileWeatherParticleBudget} from './mobileWeatherBudget.js?v=mobile-weather-particle-budget-1';
+import {getNightSkyStarCount} from './mobileNightSky.js?v=mobile-night-sky-detail-1';
 import {createMobileVehicleLightGlow,updateMobileVehicleLightGlow,disposeMobileVehicleLightGlow} from './mobileVehicleLightGlow.js?v=mobile-vehicle-lamp-glow-1';
 import { createOpenWorldLandscapePlan } from './openWorldLandscape.js?v=full-scale-landscape-1';
 import { createOpenWorldWeatherProfile, sampleOpenWorldWeather } from './openWorldWeather.js?v=open-world-weather-1';
@@ -3045,7 +3046,7 @@ function createOpenWorldWeatherVisuals(){
 }
 function createOpenWorldNightSkyVisuals(){
   if(!dayNightLighting||!scene)return;
-  const plan=createOpenWorldNightSkyPlan({count:220,radius:1900,seed:Object.keys(MAPS).indexOf(activeMapId)+1});
+  const plan=createOpenWorldNightSkyPlan({count:getNightSkyStarCount({mobile:mobileGraphics,qualityTier:mobilePerformanceState.qualityTier,desktopCount:220}),radius:1900,seed:Object.keys(MAPS).indexOf(activeMapId)+1});
   const positions=new Float32Array(plan.stars.length*3);
   plan.stars.forEach((star,index)=>{const offset=index*3;positions[offset]=star.x;positions[offset+1]=star.y;positions[offset+2]=star.z;});
   const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));
