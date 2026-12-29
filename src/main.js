@@ -32,6 +32,7 @@ import { sampleOpenWorldWindDynamics } from './openWorldWindDynamics.js?v=dynami
 import { createOpenWorldMistPlan, sampleOpenWorldMistField, sampleOpenWorldMistOpacity } from './openWorldMist.js?v=low-lying-mist-1';
 import { sampleOpenWorldRoadWetnessResponse } from './openWorldRoadWetness.js?v=wet-road-reflections-1';
 import { createOpenWorldTireSprayState, stepOpenWorldTireSpray } from './openWorldTireSpray.js?v=weather-driven-tire-spray-1';
+import { createOpenWorldRoadRippleState, stepOpenWorldRoadRipples } from './openWorldRoadRipples.js?v=tire-water-displacement-1';
 import { createOpenWorldGrassPlan } from './openWorldGrass.js?v=wind-swept-roadside-grass-1';
 import { createOpenWorldWildflowerPlan } from './openWorldWildflowers.js?v=destination-wildflower-meadows-1';
 import { createOpenWorldGeologyPlan } from './openWorldGeology.js?v=roadside-geology-outcrops-1';
@@ -2382,7 +2383,7 @@ function togglePause(){setDrivingSession(false,'paused');frameClearHeldControls(
   $('pausePanel').classList.remove('hidden');
 }
 function resume(){setDrivingSession(true,'resume');$('pausePanel').classList.add('hidden');}
-let driftSmoke=null,smokeClock=0,tireSpray=null;
+let driftSmoke=null,smokeClock=0,tireSpray=null,roadRippleState=null;
 const smokePoolSize=48;
 function createDriftSparks(){
   if(!scene)return;
@@ -2441,6 +2442,19 @@ function updateOpenWorldTireSpray(dt,sim){
   colors[offset]=.58*fade;colors[offset+1]=.72*fade;colors[offset+2]=.8*fade;
  }
  geometry.attributes.position.needsUpdate=true;geometry.attributes.color.needsUpdate=true;
+}
+function updateOpenWorldRoadRipples(dt,sim){
+ if(!roadRippleState)roadRippleState=createOpenWorldRoadRippleState({capacity:8});
+ const weather=weatherProfile?sampleOpenWorldWeather(weatherProfile,weatherClock):{wetness:0,rainIntensity:0};
+ stepOpenWorldRoadRipples(roadRippleState,dt,{x:sim?.x,z:sim?.z,yaw:sim?.yaw,speed:Math.abs(sim?.speed||0),wetness:weather.wetness,rainIntensity:weather.rainIntensity});
+ for(const material of roadWetnessMaterials){
+  const events=material.userData.roadWetnessUniforms?.uRoadRippleEvents?.value;
+  if(!events)continue;
+  for(let i=0;i<events.length;i++){
+   const event=roadRippleState.events[i],vector=events[i];
+   vector.set(event.x,event.z,event.age,event.intensity);
+  }
+ }
 }
 function createDriftSmoke(){
   if(!scene)return;
@@ -2815,22 +2829,34 @@ function registerWeatherMaterial(material){
 }
 function registerOpenWorldRoadWetnessMaterial(material){
   if(!material||!material.isMeshStandardMaterial)return;
-  const uniforms={uRoadWetness:{value:0},uRoadRoughness:{value:.86},uRoadReflection:{value:0},uRoadPuddleContrast:{value:0},uRoadNight:{value:0}};
+  const uniforms={uRoadWetness:{value:0},uRoadRoughness:{value:.86},uRoadReflection:{value:0},uRoadPuddleContrast:{value:0},uRoadNight:{value:0},uRoadRippleEvents:{value:Array.from({length:8},()=>new THREE.Vector4())}};
   const previousCompile=material.onBeforeCompile;
   material.onBeforeCompile=shader=>{
     if(typeof previousCompile==='function')previousCompile(shader);
     Object.assign(shader.uniforms,uniforms);
     shader.vertexShader='varying vec3 vMacroRoadWorld;\n'+shader.vertexShader;
     shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvec4 macroRoadWorldPosition = modelMatrix * vec4(transformed, 1.0);\nvMacroRoadWorld = macroRoadWorldPosition.xyz;');
-    shader.fragmentShader='varying vec3 vMacroRoadWorld;\nuniform float uRoadWetness;\nuniform float uRoadRoughness;\nuniform float uRoadReflection;\nuniform float uRoadPuddleContrast;\nuniform float uRoadNight;\n'+shader.fragmentShader;
+    shader.fragmentShader='varying vec3 vMacroRoadWorld;\nuniform float uRoadWetness;\nuniform float uRoadRoughness;\nuniform float uRoadReflection;\nuniform float uRoadPuddleContrast;\nuniform float uRoadNight;\nuniform vec4 uRoadRippleEvents[8];\n'+shader.fragmentShader;
     shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
 float macroRoadPattern = 0.5 + 0.5 * sin(vMacroRoadWorld.x * 0.19 + sin(vMacroRoadWorld.z * 0.13) * 1.7) * cos(vMacroRoadWorld.z * 0.23);
 float macroRoadPuddle = smoothstep(0.42, 0.86, macroRoadPattern) * uRoadPuddleContrast;
 float macroRoadWetMask = clamp(uRoadWetness * (0.76 + macroRoadPuddle * 0.24), 0.0, 1.0);
-roughnessFactor = mix(roughnessFactor, uRoadRoughness - macroRoadPuddle * 0.08, macroRoadWetMask);`);
+float macroRoadRipple = 0.0;
+for (int rippleIndex = 0; rippleIndex < 8; rippleIndex++) {
+ vec4 rippleEvent = uRoadRippleEvents[rippleIndex];
+ float rippleAge = rippleEvent.z;
+ float rippleRadius = rippleAge * 3.4;
+ float rippleWidth = 0.12 + rippleAge * 0.10;
+ float rippleDistance = length(vMacroRoadWorld.xz - rippleEvent.xy);
+ float rippleRing = 1.0 - smoothstep(rippleWidth, rippleWidth + 0.18, abs(rippleDistance - rippleRadius));
+ float rippleEnvelope = exp(-rippleAge * 1.8) * rippleEvent.w * step(0.0, 1.45 - rippleAge);
+ macroRoadRipple = max(macroRoadRipple, rippleRing * rippleEnvelope);
+}
+roughnessFactor = mix(roughnessFactor, uRoadRoughness - macroRoadPuddle * 0.08 - macroRoadRipple * 0.12, macroRoadWetMask);
     shader.fragmentShader=shader.fragmentShader.replace('#include <output_fragment>',`float macroRoadFresnel = pow(1.0 - max(dot(normalize(normal), normalize(vViewPosition)), 0.0), 2.0);
 vec3 macroRoadReflectTint = mix(vec3(0.32, 0.42, 0.49), vec3(0.52, 0.43, 0.31), uRoadNight);
 outgoingLight += macroRoadReflectTint * uRoadReflection * (0.22 + macroRoadFresnel * 0.62 + macroRoadPuddle * 0.16);
+outgoingLight += macroRoadReflectTint * macroRoadRipple * macroRoadWetMask * (0.12 + macroRoadFresnel * 0.34);
 #include <output_fragment>`);
   };
   const previousKey=material.customProgramCacheKey?.bind(material);
@@ -3101,6 +3127,7 @@ function frame(){
     state.impactSpeed=sim.impactSpeed;
     updateDriftSmoke(dt,sim);
     updateOpenWorldTireSpray(dt,sim);
+    updateOpenWorldRoadRipples(dt,sim);
     updateDominoChain(dt,sim.x,sim.z,sim.speed);
     skidMarkClock+=dt;
     if(shouldEmitSkidMarks(sim,skidMarkClock)&&skidMarkMesh){
