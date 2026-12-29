@@ -1433,3 +1433,6 @@ test('axle tyre pressure settings survive engine reset',()=>{
 });
 
 test('session transition diagnostics are instantiated and wired to every session change',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(source,/const sessionDiagnostics=createSessionDiagnostics\(\)/);assert.match(source,/sessionDiagnostics\.record\(state\.started,reason,new Error\(\)\.stack\)/);assert.match(source,/sessionTransitions:sessionDiagnostics\.snapshot\(\)/);});
+
+
+test('diagnostics copy falls back to a visible selectable field when clipboard is blocked',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(source,/const copyDiagnosticsPacket=async\(packet\)/);assert.match(source,/SELECT TEXT BELOW · PRESS AND HOLD TO COPY/);assert.match(source,/field\.setSelectionRange\(0,field\.value\.length\)/);assert.match(source,/navigator\.clipboard\?\.writeText/);});
