@@ -64,14 +64,27 @@ export function resetVehicleWheelEntries(wheels){
 }
 
 export function hideProceduralVehiclePartsBehindReferenceModel(chassis, model) {
- const fallbackVisibility = {};
- for (const child of chassis?.children || []) {
-  if (child === model || /flame|WheelPivot/.test(child.name || '')) continue;
-  if (child.name && !(child.name in fallbackVisibility)) {
-   fallbackVisibility[child.name] = child.visible;
+ const fallbackVisibility = [];
+ const isModelAncestor = node => {
+  for (let current = model; current; current = current.parent) if (current === node) return true;
+  return false;
+ };
+ const isModelDescendant = node => {
+  for (let current = node; current; current = current.parent) if (current === model) return true;
+  return false;
+ };
+ const visit = node => {
+  if (!node || isModelDescendant(node) || /flame|WheelPivot/i.test(node.name || '')) return;
+  // The GLB is mounted inside the procedural bodywork group. Never hide an
+  // ancestor of the imported model; descend and hide only its procedural siblings.
+  if (isModelAncestor(node)) {
+   for (const child of node.children || []) visit(child);
+   return;
   }
-  child.visible = false;
- }
+  fallbackVisibility.push({ node, visible: node.visible });
+  node.visible = false;
+ };
+ for (const child of chassis?.children || []) visit(child);
  return fallbackVisibility;
 }
 
@@ -107,7 +120,10 @@ export function disposeReferenceVehicleModel(car){
   disposeModelTree(model);
  }
  const fallbackVisibility=car.userData.referenceFallbackVisibility;
- if(fallbackVisibility){
+ if(Array.isArray(fallbackVisibility)){
+  for(const entry of fallbackVisibility)if(entry?.node)entry.node.visible=entry.visible;
+ }else if(fallbackVisibility){
+  // Compatibility with pre-Build 235 saved cleanup state.
   for(const [name,visible] of Object.entries(fallbackVisibility)){
    const fallback=chassis.getObjectByName?.(name);
    if(fallback)fallback.visible=visible;
@@ -303,7 +319,6 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   diagnostics.wheelTriangleCounts=wheelRecovery.wheelTriangleCounts;
   diagnostics.wheelAnchorCenters=wheelRecovery.wheelAnchorCenters;
   diagnostics.bodyTriangleCount=wheelRecovery.bodyTriangleCount;
-  const fallbackVisibility={};
   const fallbackWheelVisuals=[];
   if(!loadMode.startsWith('articulated-')){
    for(const name of ['frontLeftWheelPivot','frontRightWheelPivot','rearLeftWheelPivot','rearRightWheelPivot']){
@@ -314,7 +329,7 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
     }
    }
   }
-  Object.assign(fallbackVisibility,hideProceduralVehiclePartsBehindReferenceModel(chassis,model));
+  const fallbackVisibility=hideProceduralVehiclePartsBehindReferenceModel(chassis,model);
   car.userData.referenceModel=model;
   car.userData.referenceModelLoaded=true;
   car.userData.referenceModelStatus={state:'loaded',vehicleId,src:modelSrc,dimensions:fit.dimensions,fit:fitDiagnostics,mobileGeometryOptimized:mobileLodActive?mobileGeometryOptimized:null,wheelCount:loadMode.startsWith('articulated-')?wheelRecovery.wheelNodeNames.length:4,wheelAnimation:loadMode.startsWith('articulated-')?'recovered':'static-preview'};
