@@ -546,7 +546,8 @@ test('Start Engine opens the pre-race workspace and Start Race enters gameplay s
   assert.match(main,/function showMapSelection\(\)/);
   assert.match(main,/\$\('welcomePanel'\)\.classList\.add\('hidden'\)/);
   assert.match(main,/\$\('mapSelectionPanel'\)\.classList\.remove\('hidden'\)/);
-  assert.match(main,/function bindCriticalWorldEntry\(\)[\s\S]*?button\.addEventListener\('click'/);\n  assert.ok(main.indexOf('bindCriticalWorldEntry();',main.indexOf('async function init(){'))<main.indexOf('try{bind();',main.indexOf('async function init(){')));
+  assert.match(main,/function bindCriticalWorldEntry\(\)[\s\S]*?button\.addEventListener\('click'/);
+  assert.ok(main.indexOf('bindCriticalWorldEntry();',main.indexOf('async function init(){'))<main.indexOf('try{bind();',main.indexOf('async function init(){')));
   assert.match(main,/document\.querySelectorAll\('\[data-map\]'\)/);
   const select=main.slice(main.indexOf('function selectMap('),main.indexOf('function showMenuTab('));
   assert.match(select,/buildWorld\(\)/);
@@ -1445,3 +1446,6 @@ test('main module cache key refreshes after session diagnostics wiring',async()=
 
 
 test('critical Enter the World binding is installed before optional UI initialization',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');const init=source.indexOf('async function init(){');const bind=source.indexOf('bindCriticalWorldEntry();',init);const optional=source.indexOf('try{bind();',init);assert.ok(bind>init&&optional>bind);assert.match(source,/function bindCriticalWorldEntry\(\)[\s\S]*?button\.addEventListener\('click'/);assert.match(source,/button\.dataset\.worldEntryBound==='true'/);assert.doesNotMatch(source,/\$\('startBtn'\)\.addEventListener\('click'/);});
+
+
+test('coarse-pointer driving hides the direct menu exit to prevent accidental touch exits',async()=>{const css=await readFile(new URL('../style.css',import.meta.url),'utf8');assert.match(css,/@media\s*\(pointer:\s*coarse\)[\s\S]*?#hud\.gesture-driving\s+#menuBtn\s*\{[^}]*display:\s*none\s*!important/s);});
