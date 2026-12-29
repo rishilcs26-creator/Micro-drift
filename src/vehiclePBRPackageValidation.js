@@ -1,4 +1,4 @@
-const REQUIRED_MAPS=['albedo','normal','roughness','ao','metallic','height'];
+const REQUIRED_MAPS=['albedo','normal','roughness','ambient_occlusion','metallic','height'];
 const NORMAL_CONVENTIONS=new Set(['opengl','directx']);
 /**
  * Validate a generated PBR package before binding it to a vehicle GLB.
