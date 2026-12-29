@@ -23,6 +23,7 @@ import {sampleAntiRollBar} from './antiRollBar.js?v=progressive-anti-roll-1';
 import {applyAerodynamicDownforce} from './aerodynamicDownforce.js?v=speed-sensitive-aero-downforce-1';
 import {sampleAdaptiveSteering} from './steeringDynamics.js?v=adaptive-high-speed-steering-1';
 import {calculateProgressiveLateralForce} from './lateralTireForces.js?v=progressive-lateral-tire-force-1';
+import {calculateCombinedSlipCapacity} from './combinedSlip.js?v=combined-slip-friction-circle-1';
 // Macro Drift vehicle powertrain + chassis model.
 // Units: metres, seconds, kilograms, newtons, radians, m/s, RPM.
 // Pure JavaScript: deterministic, renderer-independent, and safe to test in Node.
@@ -270,7 +271,7 @@ export class MacroDriftEngine {
     });
     const surfaceMu=this.wheelSurfaceMu.reduce((sum,value)=>sum+value,0)/this.wheelSurfaceMu.length;
     this.surfaceGripAverage=surfaceMu;
-    const requestedWheelForce=wheelForce*this.throttle*boostFactor*clutchKickFactor;
+    const requestedWheelForce=wheelForce*this.throttle;
     const availableLongitudinalGrip=Math.max(1,surfaceMu*c.mass*9.81*.92);
     this.wheelSlipRatio=Math.max(0,requestedWheelForce/availableLongitudinalGrip-1);
     const slipForTraction=Math.max(0,Math.abs(this.slipAngle)-c.tractionControlSlipThreshold);
@@ -378,7 +379,11 @@ export class MacroDriftEngine {
     this.surfaceGripAverage=loadWeightedSurfaceMu;
     this.tireGripCoefficient=this.wheelSurfaceMu.reduce((sum,value,index)=>sum+value*dynamicLoads[index]*(.72+.28*this.tireCondition[index])*this.tireThermalGrip[index]*tirePressureGripFactor(tirePressureAtTemperature(this.tirePressure[index],this.tireTemperature[index])),0)*tireCompoundSpec(c.tireCompound).grip;
     const effectiveMu=handbrakeMu*this.tireGripCoefficient*loadGrip*(this.airborne?.18:1);
-    const lateralTireResult=calculateProgressiveLateralForce(lateral,{mass:c.mass,corneringStiffness:c.tireCorneringStiffness,effectiveMu,gravity:9.81});
+    const combinedSlip=calculateCombinedSlipCapacity({loads:dynamicLoads,longitudinalForces:this.driveWheelForce.map((force,index)=>(force-(this.brakeWheelForce[index]??0))/2.5),frictionCoefficient:effectiveMu,mass:c.mass,gravity:9.81});
+    const combinedLateralMu=combinedSlip.lateralCapacity/(Math.max(.01,c.mass)*9.81);
+    this.combinedSlipUtilization=combinedSlip.longitudinalUtilization;
+    this.combinedSlipLateralCapacity=combinedSlip.lateralCapacity;
+    const lateralTireResult=calculateProgressiveLateralForce(lateral,{mass:c.mass,corneringStiffness:c.tireCorneringStiffness,effectiveMu:combinedLateralMu,gravity:9.81});
     const lateralForce=lateralTireResult.force;
     this.lateralGripUtilization=lateralTireResult.utilization;
     this.lateralTireForce=lateralForce;
@@ -527,7 +532,7 @@ export class MacroDriftEngine {
     const values={
       x:this.x,z:this.z,yaw:this.yaw,vx:this.vx,vz:this.vz,
       height:this.height,verticalVelocity:this.verticalVelocity,grounded:this.grounded,airborne:this.airborne,landingImpact:this.landingImpact,landingRecovery:this.landingRecovery,rampLaunches:this.rampLaunches,stuntScore:this.stuntScoring.snapshot(),
-      speed:this.speed,speedKmh:this.speed*3.6,aerodynamicDownforceLoad:this.aerodynamicDownforceLoad??0,steeringSpeedScale:this.steeringSpeedScale??1,countersteerAssist:this.countersteerAssist??1,lateralGripUtilization:this.lateralGripUtilization??0,lateralTireForce:this.lateralTireForce??0,rpm:this.rpm,idleRpm:this.config.idleRpm,redlineRpm:this.config.redlineRpm,gear:this.gear,
+      speed:this.speed,speedKmh:this.speed*3.6,aerodynamicDownforceLoad:this.aerodynamicDownforceLoad??0,steeringSpeedScale:this.steeringSpeedScale??1,countersteerAssist:this.countersteerAssist??1,lateralGripUtilization:this.lateralGripUtilization??0,lateralTireForce:this.lateralTireForce??0,combinedSlipUtilization:this.combinedSlipUtilization??0,combinedSlipLateralCapacity:this.combinedSlipLateralCapacity??0,rpm:this.rpm,idleRpm:this.config.idleRpm,redlineRpm:this.config.redlineRpm,gear:this.gear,
       throttle:this.throttle,brake:this.brake,steer:this.steer,reverse:this.reverse,neutral:this.neutral,handbrake:this.handbrake,
       lateralSpeed:this.lateralSpeed,slipAngle:this.slipAngle,
       drifting:this.drifting,boostCharge:this.boostCharge,
