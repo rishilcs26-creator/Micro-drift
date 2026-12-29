@@ -13,7 +13,8 @@ function rotateByQuaternion(v,q){
 }
 function setVector(target,value){if(target?.set)target.set(value.x,value.y,value.z);else Object.assign(target,value);}
 export function createPCShadowFitState(interval=.12){
- return {interval:Math.max(.04,Number.isFinite(interval)?interval:.12),elapsed:Math.max(.04,Number.isFinite(interval)?interval:.12),updates:0,lastBounds:null};
+ const safeInterval=finiteRange(interval,.12,.04,1);
+ return {interval:safeInterval,elapsed:safeInterval,updates:0,lastBounds:null};
 }
 export function fitPCShadowToCamera({camera,light,profile,padding=18,nearDistance=8,farDistance=1100}){
  if(!camera?.position||!camera?.quaternion||!light?.position||!light?.target?.position||!light?.shadow?.camera)throw new TypeError('Camera, directional light and shadow camera are required');
@@ -76,7 +77,12 @@ export function fitPCShadowToCamera({camera,light,profile,padding=18,nearDistanc
   bounds:{left:shadowCamera.left,right:shadowCamera.right,bottom:shadowCamera.bottom,top:shadowCamera.top}};
 }
 export function stepPCShadowFit(state,options){
- const dt=clamp(Number(options?.dt)||0,0,.1);
+ if(!state||typeof state!=='object')return false;
+ const interval=finiteRange(state.interval,.12,.04,1);
+ state.interval=interval;
+ state.elapsed=Number.isFinite(state.elapsed)?clamp(state.elapsed,0,interval):0;
+ const rawDt=Number(options?.dt);
+ const dt=Number.isFinite(rawDt)?clamp(rawDt,0,.1):0;
  state.elapsed+=dt;
  if(state.elapsed+1e-8<state.interval)return false;
  state.elapsed%=state.interval;
