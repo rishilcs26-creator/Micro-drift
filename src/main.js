@@ -31,6 +31,7 @@ import { sampleOpenWorldFoliageWind } from './openWorldFoliage.js?v=wind-respons
 import { sampleOpenWorldWindDynamics } from './openWorldWindDynamics.js?v=dynamic-wind-gusts-1';
 import { createOpenWorldMistPlan, sampleOpenWorldMistField, sampleOpenWorldMistOpacity } from './openWorldMist.js?v=low-lying-mist-1';
 import { sampleOpenWorldRoadWetnessResponse } from './openWorldRoadWetness.js?v=wet-road-reflections-1';
+import { createOpenWorldTireSprayState, stepOpenWorldTireSpray } from './openWorldTireSpray.js?v=weather-driven-tire-spray-1';
 import { createOpenWorldGrassPlan } from './openWorldGrass.js?v=wind-swept-roadside-grass-1';
 import { createOpenWorldWildflowerPlan } from './openWorldWildflowers.js?v=destination-wildflower-meadows-1';
 import { createOpenWorldGeologyPlan } from './openWorldGeology.js?v=roadside-geology-outcrops-1';
@@ -843,7 +844,7 @@ function buildWorld() {
   skidMarkMesh.name='player-tyre-skid-trails';skidMarkMesh.count=0;
   skidMarkMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   skidMarkMesh.frustumCulled=false;skidMarkMesh.renderOrder=2;scene.add(skidMarkMesh);
-  createDriftSmoke();createDriftSparks();
+  createDriftSmoke();createDriftSparks();createOpenWorldTireSpray();
   // Free-roam uses continuous natural ground; legacy circuit mode retains its original themed surface materials.
   if(openWorldLayout){
     const naturalGround=texturedMaterial(0x526544,'grass',.98,0,{bumpScale:.045});
@@ -2381,7 +2382,7 @@ function togglePause(){setDrivingSession(false,'paused');frameClearHeldControls(
   $('pausePanel').classList.remove('hidden');
 }
 function resume(){setDrivingSession(true,'resume');$('pausePanel').classList.add('hidden');}
-let driftSmoke=null,smokeClock=0;
+let driftSmoke=null,smokeClock=0,tireSpray=null;
 const smokePoolSize=48;
 function createDriftSparks(){
   if(!scene)return;
@@ -2417,6 +2418,29 @@ function updateDriftSparks(dt,sim,active,slip,speed){
     sparkTransform.updateMatrix();driftSparks.mesh.setMatrixAt(i,sparkTransform.matrix);
   });
   driftSparks.mesh.instanceMatrix.needsUpdate=true;
+}
+function createOpenWorldTireSpray(){
+ if(!scene)return;
+ const state=createOpenWorldTireSprayState({capacity:64,seed:Object.keys(MAPS).indexOf(activeMapId)+2701});
+ const positions=new Float32Array(state.capacity*3),colors=new Float32Array(state.capacity*3);
+ const geometry=new THREE.BufferGeometry();
+ geometry.setAttribute('position',new THREE.BufferAttribute(positions,3).setUsage(THREE.DynamicDrawUsage));
+ geometry.setAttribute('color',new THREE.BufferAttribute(colors,3).setUsage(THREE.DynamicDrawUsage));
+ const material=new THREE.PointsMaterial({color:0xffffff,size:.24,sizeAttenuation:true,vertexColors:true,transparent:true,opacity:.56,depthWrite:false});
+ const points=new THREE.Points(geometry,material);points.name='pooled-weather-driven-four-wheel-tire-spray';points.frustumCulled=false;points.renderOrder=3;scene.add(points);
+ tireSpray={state,positions,colors,geometry,points};
+}
+function updateOpenWorldTireSpray(dt,sim){
+ if(!tireSpray)return;
+ const weather=weatherProfile?sampleOpenWorldWeather(weatherProfile,weatherClock):{wetness:0,rainIntensity:0,windX:0,windZ:0};
+ stepOpenWorldTireSpray(tireSpray.state,dt,{x:sim?.x,z:sim?.z,yaw:sim?.yaw,speed:Math.abs(sim?.speed||0),wetness:weather.wetness,rainIntensity:weather.rainIntensity,windX:weather.windX,windZ:weather.windZ});
+ const {positions,colors,geometry,state:pool}=tireSpray;
+ for(let i=0;i<pool.capacity;i++){
+  const particle=pool.particles[i],offset=i*3,fade=particle.fade;
+  positions[offset]=fade>0?particle.x:0;positions[offset+1]=fade>0?particle.y:-100;positions[offset+2]=fade>0?particle.z:0;
+  colors[offset]=.58*fade;colors[offset+1]=.72*fade;colors[offset+2]=.8*fade;
+ }
+ geometry.attributes.position.needsUpdate=true;geometry.attributes.color.needsUpdate=true;
 }
 function createDriftSmoke(){
   if(!scene)return;
@@ -3076,6 +3100,7 @@ function frame(){
     state.collisionCount=sim.collisionCount;
     state.impactSpeed=sim.impactSpeed;
     updateDriftSmoke(dt,sim);
+    updateOpenWorldTireSpray(dt,sim);
     updateDominoChain(dt,sim.x,sim.z,sim.speed);
     skidMarkClock+=dt;
     if(shouldEmitSkidMarks(sim,skidMarkClock)&&skidMarkMesh){
