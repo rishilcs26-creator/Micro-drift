@@ -33,7 +33,7 @@ const cache=new Map();
 
 export function getReferenceVehicleAssetSource(vehicleId,mobileOptimized=false){const entry=REFERENCE_VEHICLE_MODELS[vehicleId];return entry?(mobileOptimized?entry.mobileSrc:entry.src):null;}
 
-export function getReferenceVehicleLoadMode(enableWheelSegmentation=true,mobileOptimized=false){if(mobileOptimized)return enableWheelSegmentation?'articulated-mobile-lod':'static-mobile-lod';return enableWheelSegmentation?'articulated-pc':'static-complete-glb-preview';}
+export function getReferenceVehicleLoadMode(enableWheelSegmentation=true,mobileOptimized=false,wheelIsolationVerified=false){const allowArticulation=enableWheelSegmentation&&wheelIsolationVerified;if(mobileOptimized)return allowArticulation?'articulated-mobile-lod':'static-mobile-lod';return allowArticulation?'articulated-pc':'static-complete-glb-preview';}
 export function preserveCompleteVehicleOnWheelRecoveryFailure(loadMode,wheelRecovery,bodyTriangleCount=0){
  if(wheelRecovery?.loaded)return {loadMode,wheelRecovery,fallbackReason:null};
  const mobile=String(loadMode).includes('mobile');
@@ -225,7 +225,7 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   modelHost.add(model);
   chassis.updateMatrixWorld(true);
   const materialSource=prepareOriginalGLBMeshes(model);
-  const requestedLoadMode=getReferenceVehicleLoadMode(enableWheelSegmentation&&(!mobileOptimized||mobileGeometryOptimized),mobileLodActive);
+  const requestedLoadMode=getReferenceVehicleLoadMode(enableWheelSegmentation&&(!mobileOptimized||mobileGeometryOptimized),mobileLodActive,entry.wheelIsolationVerified===true);
   let attemptedWheelRecovery;
   if(requestedLoadMode.startsWith('articulated-')){
    try{
