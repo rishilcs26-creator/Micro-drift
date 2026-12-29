@@ -128,7 +128,7 @@ async function getModel(src){
  }
  return cache.get(src);
 }
-function preparePhysicalMaterials(root,THREE){
+export function preparePhysicalMaterials(root,THREE){
  let generatedDetailMapCount=0;
  root.traverse(node=>{
   if(!node.isMesh)return;
