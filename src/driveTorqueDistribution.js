@@ -1,3 +1,4 @@
+import { adaptiveDifferentialLockTarget } from './differentialLockMap.js?v=adaptive-differential-lock-map-1';
 // Rear-axle limited-slip differential torque allocation.
 // Wheel order: rear-left, front-left, rear-right, front-right.
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
@@ -7,7 +8,7 @@ export function distributeDriveTorque({
  requestedForce=0,loads=[.25,.25,.25,.25],surfaceMu=[1,1,1,1],
  tireCondition=[1,1,1,1],tireGrip=[1,1,1,1],mass=1.15,
  throttle=0,slipAngle=0,drifting=false,airborne=false,differentialStrength=.72,
- previousLock=0,dt=1/60,lockResponseRate=18
+ previousLock=0,dt=1/60,lockResponseRate=18,speed=0,steer=0,differentialMap={}
 }={}){
  const request=safe(requestedForce,0);
  const cleanLoads=Array.from({length:4},(_,i)=>Math.max(.001,safe(loads?.[i],.25)));
@@ -17,7 +18,8 @@ export function distributeDriveTorque({
   *(.72+.28*clamp(safe(tireCondition?.[i],1),0,1))*clamp(safe(tireGrip?.[i],1),.2,1.1));
  const totalCapacity=capacities[0]+capacities[1];
  const delivered=Math.min(Math.abs(request),totalCapacity);
- const lockTarget=clamp(safe(differentialStrength,.72)*(.18+.52*clamp(safe(throttle,0),0,1)+.22*clamp(Math.abs(safe(slipAngle,0)),0,1)+(drifting?.22:0)),0,.9);
+ const lockMap=adaptiveDifferentialLockTarget({throttle,slipAngle,drifting,differentialStrength,speed,steer},differentialMap);
+ const lockTarget=lockMap.target;
  // The LSD clutch pack cannot change lock instantly. A bounded first-order
  // actuator response avoids abrupt axle-balance changes during throttle lifts.
  const step=clamp(safe(dt,0),0,.1);
@@ -35,5 +37,5 @@ export function distributeDriveTorque({
  const rearShares=total>1e-9?forces.map(v=>v/total):[.5,.5];
  const wheelForces=[Math.sign(request)*forces[0],0,Math.sign(request)*forces[1],0];
  return Object.freeze({wheelForces:Object.freeze(wheelForces),wheelCapacities:Object.freeze([capacities[0],0,capacities[1],0]),
-  rearShares:Object.freeze(rearShares),totalForce:total,differentialLock:lock,differentialLockTarget:lockTarget});
+  rearShares:Object.freeze(rearShares),totalForce:total,differentialLock:lock,differentialLockTarget:lockTarget,differentialLockSpeedFactor:lockMap.speedFactor});
 }

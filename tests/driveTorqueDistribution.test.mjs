@@ -33,6 +33,13 @@ test('drift and throttle produce bounded progressive differential lock',()=>{
  assert.ok(drift.differentialLock>calm.differentialLock);
  assert.ok(calm.differentialLock>=0&&drift.differentialLock<=.9);
 });
+test('speed and steering adapt differential target while actuator remains progressive',()=>{
+ const slow=distributeDriveTorque({...base,throttle:1,speed:3,steer:0});
+ const fast=distributeDriveTorque({...base,throttle:1,speed:30,steer:.8});
+ assert.ok(slow.differentialLockTarget>fast.differentialLockTarget);
+ assert.ok(fast.differentialLockSpeedFactor<1);
+});
+
 test('airborne and invalid inputs remain finite and cannot create drive force',()=>{
  const airborne=distributeDriveTorque({...base,airborne:true});
  assert.equal(airborne.totalForce,0);assert.deepEqual(airborne.wheelForces,[0,0,0,0]);

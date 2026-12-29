@@ -1,0 +1,8 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {adaptiveDifferentialLockTarget} from '../src/differentialLockMap.js';
+test('low-speed acceleration requests stronger lock than high-speed acceleration',()=>{const low=adaptiveDifferentialLockTarget({throttle:.9,speed:4,differentialStrength:.8});const fast=adaptiveDifferentialLockTarget({throttle:.9,speed:32,differentialStrength:.8});assert.ok(low.target>fast.target);assert.equal(low.speedFactor,1);assert.ok(fast.speedFactor>=.38);});
+test('high-speed lock remains bounded instead of collapsing to zero',()=>{const r=adaptiveDifferentialLockTarget({throttle:1,speed:200,slipAngle:1,drifting:true});assert.ok(r.target>0&&r.target<=.9);assert.equal(r.speedFactor,.38);});
+test('steering demand progressively relaxes lock to preserve cornering freedom',()=>{const straight=adaptiveDifferentialLockTarget({throttle:.8,speed:15,steer:0});const turning=adaptiveDifferentialLockTarget({throttle:.8,speed:15,steer:1});assert.ok(turning.target<straight.target);});
+test('drift and slip still contribute lock request within the speed map',()=>{const calm=adaptiveDifferentialLockTarget({throttle:.2,speed:8});const drift=adaptiveDifferentialLockTarget({throttle:.8,slipAngle:.7,drifting:true,speed:8});assert.ok(drift.target>calm.target);});
+test('invalid telemetry and configuration return finite bounded values',()=>{const r=adaptiveDifferentialLockTarget({throttle:NaN,speed:Infinity,steer:NaN,differentialStrength:NaN},{speedStart:NaN,speedFade:Infinity,highSpeedFloor:NaN});for(const v of Object.values(r))assert.ok(Number.isFinite(v));assert.ok(r.target>=0&&r.target<=.9);});
