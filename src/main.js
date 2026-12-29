@@ -2830,7 +2830,6 @@ function setPCGraphicsMode(mode){
 }
 function bind(){
   if($('pcGraphicsMode')){$('pcGraphicsMode').closest('.setting-row').hidden=!pcGraphicsDevice;$('pcGraphicsMode').value=pcGraphicsMode;$('pcGraphicsMode').addEventListener('change',event=>setPCGraphicsMode(event.currentTarget.value));}
-  $('startBtn').addEventListener('click',()=>{startupDiagnostics.record('enter-world-clicked');showMapSelection();});
   $('openGarageStudio').addEventListener('click',openGarageStudio);
   $('garageBackBtn').addEventListener('click',closeGarageStudio);
   $('garageStartBtn').addEventListener('click',launchSelectedGame);
@@ -3551,7 +3550,24 @@ function frame(){
   }else renderer.render(scene,camera);
   if(pcGraphicsDevice&&pcGpuFrameTimer?.supported)pcGpuFrameTimer.end();
 }
+function bindCriticalWorldEntry(){
+  const button=$('startBtn');
+  if(!button||button.dataset.worldEntryBound==='true')return;
+  button.dataset.worldEntryBound='true';
+  button.addEventListener('click',()=>{
+    try{
+      startupDiagnostics.record('enter-world-clicked');
+      showMapSelection();
+    }catch(err){
+      console.error('Macro Drift world entry failed:',err);
+      const error=$('error');
+      if(error){error.textContent='WORLD ENTRY FAILED: '+(err?.message||'Unable to open destination selection.');error.classList.remove('hidden');}
+      showToast('WORLD ENTRY FAILED · CHECK ERROR PANEL');
+    }
+  });
+}
 async function init(){
+  bindCriticalWorldEntry();
   try{bind();renderModificationStudio();buildWorld();clock=new THREE.Clock();$('selectedMapName').textContent=MAPS[activeMapId].name;$('selectedMapDescription').textContent=MAPS[activeMapId].description;$('selectedVehicleName').textContent=VEHICLES[selectedVehicleId].name;$('selectedVehicleDescription').textContent=VEHICLES[selectedVehicleId].subtitle;simBot.mountUi();window.__macroBooted=true;updateHud();frame();}
   catch(err){console.error(err);$('error').textContent='3D START ERROR: '+(err?.message||'Unknown error');$('error').classList.remove('hidden');}
 }
