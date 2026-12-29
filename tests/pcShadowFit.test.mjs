@@ -28,7 +28,7 @@ test('shadow fitting snaps the camera centre to shadow texels',()=>{
  assert.ok(a.texelX>0&&a.texelY>0);
 });
 test('PC shadow fit updates are throttled and can be forced by elapsed time',()=>{
- const f=fixture(),state=createPCShadowFitState(.12);
+ const f=fixture(),state=createPCShadowFitState(.12);state.elapsed=0;
  assert.equal(stepPCShadowFit(state,{...f,dt:.04}),false);
  assert.equal(state.updates,0);
  assert.equal(stepPCShadowFit(state,{...f,dt:.08}),true);
