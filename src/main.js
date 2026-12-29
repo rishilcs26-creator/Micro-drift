@@ -71,7 +71,7 @@ import { sampleOpenWorldDriftFx } from './openWorldDriftFx.js?v=surface-aware-dr
 import { createNightRoadMarkerPlan, sampleNightRoadMarkerGlow } from './nightRoadMarkers.js?v=night-road-markers-1';
 import { createRoadsideLuminairePlan, sampleRoadsideLuminaireState } from './openWorldLuminaires.js?v=cinematic-roadside-lighting-1';
 import { createDestinationWindowGlowPlan, sampleDestinationWindowGlow } from './destinationWindowGlow.js?v=destination-window-glow-1';
-import { createOpenWorldTrafficPlan, sampleOpenWorldTraffic } from './openWorldTraffic.js?v=ambient-open-world-traffic-2';
+import { createOpenWorldTrafficPlan, sampleOpenWorldTraffic } from './openWorldTraffic.js?v=player-aware-traffic-1';
 import { createRoadShoulderRumblePlan } from './openWorldRoadShoulders.js?v=full-scale-road-shoulders-1';
 import { createEmergencyShoulderPlan } from './openWorldEmergencyShoulders.js?v=full-scale-emergency-shoulders-1';
 import { createRoadDirectionGantryPlan } from './openWorldDirectionGantries.js?v=full-scale-direction-gantries-1';
@@ -3061,7 +3061,7 @@ function updateOpenWorldWeather(dt){
     lines.visible=weather.rainIntensity>.025;lines.material.opacity=.12+weather.rainIntensity*.28;
   }
   if(ambientTraffic){
-    const samples=sampleOpenWorldTraffic(ambientTraffic.plan,weatherClock),pose=new THREE.Object3D();
+    const samples=sampleOpenWorldTraffic(ambientTraffic.plan,weatherClock,{x:car.position.x,z:car.position.z,yaw:state.yaw,speed:Math.abs(state.speed)}),pose=new THREE.Object3D();
     const bodyScales=[[1,1,1],[1.04,1.02,1.12],[1.08,1.16,1.04]],cabinScales=[[1,1,1],[1.02,1.08,1.04],[1.12,1.16,1.12]];
     samples.forEach((vehicle,index)=>{
       const style=vehicle.bodyStyle||0,bodyScale=bodyScales[style],cabinScale=cabinScales[style];
