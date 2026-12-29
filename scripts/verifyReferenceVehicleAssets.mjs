@@ -27,10 +27,10 @@ export function verifyReferenceVehicleAssets(publicDirectory=resolve(process.cwd
   try{
    const buffer=readFileSync(path);
    const inspection=inspectGLBBuffer(buffer);
-   if(!inspection.valid)return {...asset,path,present:true,valid:false,...inspection};
-   if(buffer.length<asset.minimumBytes)return {...asset,path,present:true,valid:false,reason:'unexpectedly-small',...inspection};
+   if(!inspection.valid)return {...asset,path,present:true,...inspection,valid:false};
+   if(buffer.length<asset.minimumBytes)return {...asset,path,present:true,...inspection,valid:false,reason:'unexpectedly-small'};
    const sha256=createHash('sha256').update(buffer).digest('hex');
-   if(asset.sha256&&sha256!==asset.sha256)return {...asset,path,present:true,valid:false,reason:'checksum-mismatch',sha256,...inspection};
+   if(asset.sha256&&sha256!==asset.sha256)return {...asset,path,present:true,...inspection,valid:false,reason:'checksum-mismatch',sha256};
    return {...asset,path,present:true,sha256,...inspection};
   }catch(error){
    return {...asset,path,present:false,valid:false,reason:error?.code==='ENOENT'?'missing':'read-error'};
