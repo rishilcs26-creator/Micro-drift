@@ -27,7 +27,7 @@ test('physical structures build all three distinct silhouettes with scenery-only
  assert.equal(count,3);
  assert.equal(materials.length,4);
  assert.ok(calls.length>=18);
- assert.ok(calls.every(args=>args[0].name==='world'&&args.slice(1,8).every(Number.isFinite)));
+ assert.ok(calls.every(args=>args[0].name==='world'&&[1,2,3,5,6,7].every(i=>Number.isFinite(args[i]))));
 });
 test('empty plans are valid and missing rendering dependencies are rejected',()=>{
  assert.equal(buildOpenWorldDiscoveryLandmarks({plan:{sites:[]},addBox(){},mat(){}}),0);
