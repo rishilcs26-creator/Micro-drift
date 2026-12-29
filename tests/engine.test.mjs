@@ -1375,3 +1375,13 @@ test('performance gearing increases low and middle gear torque multiplication wi
  for(let i=0;i<4;i++)assert.ok(e.config.gearRatios[i]*e.config.finalDrive>baselineRatios[i]*baselineFinalDrive,`gear ${i+1} should deliver more wheel torque`);
  assert.ok(e.config.maxSpeed>=55);
 });
+
+test('garage tread setup changes the live four-wheel engine configuration',()=>{
+ const e=new MacroDriftEngine({tireTreadPattern:'allTerrain'});
+ assert.equal(e.config.tireTreadPattern,'allTerrain');
+ e.config.tireTreadPattern='mudTerrain';
+ e.step(1/60,{throttle:.2,surface:'mud',surfaceAt:()=> 'mud',terrainHeightAt:()=>0});
+ assert.equal(e.tireTreadResponses.length,4);
+ assert.ok(e.tireTreadResponses.every(response=>response.pattern==='mudTerrain'));
+ assert.ok(e.tireTreadResponses.every(response=>response.surface==='mud'));
+});
