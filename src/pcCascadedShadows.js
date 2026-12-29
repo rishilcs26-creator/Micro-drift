@@ -1,0 +1,77 @@
+function directionFromSun(THREE,sun){
+ const direction=new THREE.Vector3().subVectors(sun.target.position,sun.position);
+ if(direction.lengthSq()<1e-8)direction.set(0,-1,0);
+ return direction.normalize();
+}
+export function getPCCascadeShadowMapSize(profile){
+ return Math.max(1024,Math.round((Number(profile?.shadowMapSize)||2048)*.5));
+}
+export function createPCCascadedShadowState({THREE,CSM,scene,camera,sun,profile}){
+ if(!THREE?.Group||!THREE?.Vector3||!CSM||!scene?.add||!camera||!sun)throw new TypeError('Three.js, CSM, scene, camera and sun are required');
+ const root=new THREE.Group();root.name='pc-cascaded-sun-shadows';scene.add(root);
+ const csm=new CSM({camera,parent:root,cascades:3,maxFar:Math.min(Number(camera.far)||1400,1600),mode:'practical',
+  shadowMapSize:getPCCascadeShadowMapSize(profile),shadowBias:-.00018,lightDirection:directionFromSun(THREE,sun),
+  lightIntensity:Number(sun.intensity)||1,lightNear:1,lightFar:1800,lightMargin:180});
+ csm.fade=true;
+ const originalSunVisible=sun.visible,originalSunCastShadow=sun.castShadow;
+ sun.visible=false;sun.castShadow=false;
+ const attached=new WeakSet(),originalCallbacks=new Map();
+ function setupMaterial(material){
+  if(!material||attached.has(material)||!(material.isMeshStandardMaterial||material.isMeshPhysicalMaterial))return false;
+  const previousCompile=material.onBeforeCompile,previousKey=material.customProgramCacheKey;
+  csm.setupMaterial(material);
+  const cascadeCompile=material.onBeforeCompile;
+  material.onBeforeCompile=function(shader,renderer){
+   previousCompile?.call(this,shader,renderer);
+   cascadeCompile?.call(this,shader,renderer);
+  };
+  material.customProgramCacheKey=function(){
+   return String(previousKey?.call(this)||'')+'|pc-csm-cascades-3-v1';
+  };
+  material.needsUpdate=true;
+  attached.add(material);originalCallbacks.set(material,{onBeforeCompile:previousCompile,customProgramCacheKey:previousKey});
+  return true;
+ }
+ function setupObject(object){
+  if(!object?.traverse)return 0;
+  let count=0;
+  object.traverse(child=>{
+   const materials=Array.isArray(child.material)?child.material:(child.material?[child.material]:[]);
+   for(const material of materials)if(setupMaterial(material))count++;
+  });
+  return count;
+ }
+ function setProfile(nextProfile){
+  const size=getPCCascadeShadowMapSize(nextProfile);
+  csm.shadowMapSize=size;
+  for(const light of csm.lights||[]){
+   light.shadow.mapSize.set(size,size);
+   light.shadow.map?.dispose?.();light.shadow.map=null;light.shadow.needsUpdate=true;
+  }
+  csm.updateFrustums();
+  return size;
+ }
+ function update(){
+  const direction=directionFromSun(THREE,sun);
+  csm.lightDirection.copy(direction);
+  for(const light of csm.lights||[]){
+   light.color.copy(sun.color);
+   light.intensity=Math.max(0,Number(sun.intensity)||0);
+  }
+  csm.update();
+ }
+ function resize(){csm.updateFrustums();}
+ function dispose(){
+  csm.dispose();csm.remove();
+  for(const [material,callbacks] of originalCallbacks){
+   material.onBeforeCompile=callbacks.onBeforeCompile;
+   if(callbacks.customProgramCacheKey)material.customProgramCacheKey=callbacks.customProgramCacheKey;
+   else delete material.customProgramCacheKey;
+   material.needsUpdate=true;
+  }
+  originalCallbacks.clear();root.parent?.remove(root);
+  sun.visible=originalSunVisible;sun.castShadow=originalSunCastShadow;
+ }
+ setProfile(profile);update();
+ return {csm,root,setupObject,setupMaterial,setProfile,update,resize,dispose};
+}
