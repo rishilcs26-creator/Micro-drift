@@ -33,9 +33,9 @@ export const ENGINE_CONFIG=Object.freeze({
   finalDrive:5.8, drivetrainEfficiency:.82,
   gearRatios:Object.freeze([3.1,2.05,1.48,1.12,.59]),
   idleRpm:1050, redlineRpm:6800, upshiftRpm:6250, downshiftRpm:2250,
-  peakTorque:.55, rollingResistance:.32, aeroDrag:.0007, engineBrakeForce:2.8,
+  peakTorque:.72, rollingResistance:.32, aeroDrag:.0007, engineBrakeForce:2.8,
   brakeForce:28, brakeBias:.62, brakeCooling:1, maxLateralGrip:1.42, driftGrip:.7,
-  boostTorqueMultiplier:2.15, boostDurationDrain:28,
+  boostTorqueMultiplier:2.35, boostDurationDrain:28,
   tractionControlSlipThreshold:.52, tractionControlStrength:.18, surfaceGripResponseRate:18, steeringResponseRate:24, brakePressureResponseRate:28, absEnabled:true,
   boostChargeRate:19, radiatorEfficiency:1, coolingFanThreshold:.68, maxSpeed:58
 });

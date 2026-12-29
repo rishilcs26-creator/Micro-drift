@@ -613,7 +613,7 @@ test('boost can be armed before charge, charges while driving, and produces a st
  assert.ok(main.includes('const boostJustDepleted=state.boostActive&&sim.boostCharge<=0'));
  assert.ok(engine.includes('if(this.throttle>.12&&this.speed>2)this.boostCharge=clamp(this.boostCharge+c.boostChargeRate*.18*dt,0,100)'));
  assert.ok(main.includes('state.boostRequested?`ARMED ${Math.round(state.charge)}%`'));
- assert.ok(engine.includes('boostTorqueMultiplier:2.15'));
+ assert.ok(engine.includes('boostTorqueMultiplier:2.35'));
 });
 test('settings expose copyable drive-test and live repair diagnostics on both game pages',async()=>{const [index,classic,main]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../classic-race.html',import.meta.url),'utf8'),readFile(new URL('../src/main.js',import.meta.url),'utf8')]);for(const html of [index,classic]){assert.match(html,/id="copyDriveDiagnosticsBtn"/);assert.match(html,/id="copyRuntimeDiagnosticsBtn"/);}assert.match(main,/copyDriveDiagnosticsBtn.*MACRO DRIFT DRIVE TEST RESULTS/s);assert.match(main,/boostCharge:state\.charge/);});
 
@@ -1359,4 +1359,9 @@ test('brake pressure releases progressively and response rate is configurable',(
  const bounded=new MacroDriftEngine({brakePressureResponseRate:999});
  bounded.step(1/60,{brake:1});
  assert.ok(bounded.brake>0&&bounded.brake<1);
+});
+
+test('default engine delivers a stronger torque curve than the previous baseline',()=>{
+ const upgraded=new MacroDriftEngine(),baseline=new MacroDriftEngine({peakTorque:.55});
+ assert.ok(upgraded.torqueAt(4000)>baseline.torqueAt(4000)*1.3);
 });
