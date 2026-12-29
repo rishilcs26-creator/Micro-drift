@@ -48,3 +48,29 @@ for(const [label,rotationY] of [['standard-axis',0],['rotated-longitudinal-axis'
     assert.equal(new Set(centers.map(center=>center.map(value=>value.toFixed(3)).join(','))).size,4);
   });
 }
+
+
+test('asset-specific calibration preserves front/rear identity when the GLB longitudinal axis is rotated',()=>{
+  const wheelCenters={
+    frontLeft:[-.32,-.1,-.2],frontRight:[-.32,-.1,.2],
+    rearLeft:[.32,-.1,-.2],rearRight:[.32,-.1,.2]
+  };
+  const positions=[],indices=[];
+  appendBox(positions,indices,[0,.3,0],[.9,.36,1.45]);
+  for(const center of Object.values(wheelCenters))appendBox(positions,indices,center,[.1,.11,.09]);
+  const values=new Float32Array(positions);
+  const attribute={count:values.length/3,getX:i=>values[i*3],getY:i=>values[i*3+1],getZ:i=>values[i*3+2]};
+  const geometry={getAttribute:name=>name==='position'?attribute:null,index:{array:new Uint32Array(indices),count:indices.length}};
+  const result=analyzeReferenceWheelGeometry(geometry,{rotationY:Math.PI/2,wheelCenters});
+  assert.equal(result.loaded,true,result.reason);
+  assert.deepEqual(result.wheelAnchors.map(anchor=>anchor.name),['rearLeft','rearRight','frontLeft','frontRight']);
+  assert.ok(Math.abs(result.wheelAnchors.find(anchor=>anchor.name==='frontLeft').center[0]+.32)<.01);
+  assert.ok(Math.abs(result.wheelAnchors.find(anchor=>anchor.name==='rearLeft').center[0]-.32)<.01);
+});
+
+test('calibrated wheel centres require four distinct anchors and reject incomplete layouts',()=>{
+  const wheelCenters={frontLeft:[-.32,-.1,-.2],frontRight:[-.32,-.1,.2],rearLeft:[.32,-.1,-.2],rearRight:[.32,-.1,.2]};
+  const incomplete={frontLeft:wheelCenters.frontLeft,frontRight:wheelCenters.frontRight,rearLeft:wheelCenters.rearLeft};
+  const result=analyzeReferenceWheelGeometry(combinedGeometry(Math.PI/2),{rotationY:Math.PI/2,wheelCenters:incomplete});
+  assert.equal(result.loaded,false);
+});
