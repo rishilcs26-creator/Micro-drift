@@ -9,7 +9,7 @@ import { transmissionTorqueProtection } from './transmissionProtection.js?v=tran
 import { adaptiveTransmissionShiftThresholds } from './transmissionShiftStrategy.js?v=thermal-adaptive-shift-1';
 import { transmissionShiftTorqueFactor } from './transmissionShiftTorque.js?v=progressive-shift-torque-1';
 import { stepClutchThermalState } from './clutchThermals.js?v=clutch-thermal-wear-1';
-import { distributeDriveTorque } from './driveTorqueDistribution.js?v=adaptive-differential-actuator-2';
+import { distributeDriveTorque } from './driveTorqueDistribution.js?v=rear-axle-torque-vectoring-1';
 import { stepTireWear, stepTireTemperature, tireTemperatureGripFactor, tirePressureGripFactor, tireCompoundSpec, TIRE_AMBIENT_TEMPERATURE } from './tireWear.js?v=tire-thermal-1';
 import {StuntScoringController} from './stuntScoring.js?v=stunt-score-1';
 import {stepVehicleVerticalPhysics} from './vehicle3dPhysics.js?v=vehicle-3d-collision-1';
@@ -273,11 +273,11 @@ export class MacroDriftEngine {
       surfaceMu:this.wheelSurfaceMu,tireCondition:this.tireCondition,
       tireGrip:this.tireTemperature.map((temp,i)=>tireTemperatureGripFactor(temp,c.tireCompound)*tirePressureGripFactor(this.tirePressure[i])),
       mass:c.mass,throttle:this.throttle,slipAngle:this.slipAngle,drifting:this.drifting,
-      airborne:false,previousLock:this.differentialLock,dt,lockResponseRate:c.differentialLockResponseRate??18,speed:Math.abs(longitudinal),steer:this.steer,differentialMap:c.differentialLockMap??{},
+      airborne:false,previousLock:this.differentialLock,dt,lockResponseRate:c.differentialLockResponseRate??18,speed:Math.abs(longitudinal),steer:this.steer,differentialMap:c.differentialLockMap??{},torqueVectoringStrength:c.torqueVectoringStrength??.22,
       differentialStrength:c.differentialStrength??.72
     });
     this.driveWheelForce=driveResult.wheelForces;
-    this.differentialLock=driveResult.differentialLock;this.differentialLockTarget=driveResult.differentialLockTarget;this.differentialLockSpeedFactor=driveResult.differentialLockSpeedFactor;
+    this.differentialLock=driveResult.differentialLock;this.differentialLockTarget=driveResult.differentialLockTarget;this.differentialLockSpeedFactor=driveResult.differentialLockSpeedFactor;this.differentialVectoringBias=driveResult.torqueVectoringBias;
     const driveForce=driveResult.totalForce*Math.sign(requestedDriveForce);
     // Engine-braking: a closed throttle couples the engine's rotational drag
     // back through the selected gear, slowing the car progressively in gear.
@@ -496,7 +496,7 @@ export class MacroDriftEngine {
       lateralSpeed:this.lateralSpeed,slipAngle:this.slipAngle,
       drifting:this.drifting,boostCharge:this.boostCharge,
       boostActive:this.boostActive,engineLoad:this.engineLoad,tractionControlCut:this.tractionControlCut,
-      wheelRpm:this.wheelRpm,wheelSlipRatio:this.wheelSlipRatio,driveWheelForce:this.driveWheelForce,differentialLock:this.differentialLock,clutchSlip:this.clutchSlip,tractionControlCut:this.tractionControlCut,shiftTimer:this.shiftTimer,gearRatio:this.neutral?0:(this.config.gearRatios[this.gear-1]||0),engineTemperature:this.engineTemperature,engineCoolingFactor:this.engineCoolingFactor??1,engineCoolingFan:Boolean(this.engineCoolingFan),transmissionTemperature:this.transmissionTemperature,transmissionCoolingFactor:this.transmissionCoolingFactor??1,transmissionOverheat:Boolean(this.transmissionOverheat),transmissionTorqueFactor:this.transmissionTorqueFactor??1,transmissionProtectionActive:Boolean(this.transmissionProtectionActive),thermalShiftSeverity:this.thermalShiftSeverity??0,shiftTorqueFactor:this.shiftTorqueFactor??1,clutchTemperature:this.clutchTemperature,clutchWear:this.clutchWear,clutchTorqueFactor:this.clutchTorqueFactor??1,clutchThermalSeverity:this.clutchThermalSeverity??0,clutchOverheat:Boolean(this.clutchOverheat),ambientTemperature:this.ambientTemperature,
+      wheelRpm:this.wheelRpm,wheelSlipRatio:this.wheelSlipRatio,driveWheelForce:this.driveWheelForce,differentialLock:this.differentialLock,differentialLockTarget:this.differentialLockTarget??0,differentialLockSpeedFactor:this.differentialLockSpeedFactor??1,differentialVectoringBias:this.differentialVectoringBias??0,clutchSlip:this.clutchSlip,tractionControlCut:this.tractionControlCut,shiftTimer:this.shiftTimer,gearRatio:this.neutral?0:(this.config.gearRatios[this.gear-1]||0),engineTemperature:this.engineTemperature,engineCoolingFactor:this.engineCoolingFactor??1,engineCoolingFan:Boolean(this.engineCoolingFan),transmissionTemperature:this.transmissionTemperature,transmissionCoolingFactor:this.transmissionCoolingFactor??1,transmissionOverheat:Boolean(this.transmissionOverheat),transmissionTorqueFactor:this.transmissionTorqueFactor??1,transmissionProtectionActive:Boolean(this.transmissionProtectionActive),thermalShiftSeverity:this.thermalShiftSeverity??0,shiftTorqueFactor:this.shiftTorqueFactor??1,clutchTemperature:this.clutchTemperature,clutchWear:this.clutchWear,clutchTorqueFactor:this.clutchTorqueFactor??1,clutchThermalSeverity:this.clutchThermalSeverity??0,clutchOverheat:Boolean(this.clutchOverheat),ambientTemperature:this.ambientTemperature,
       distance:this.distance,lastShift:this.lastShift,
       collisionCount:this.collisionCount,impactSpeed:this.impactSpeed,lastImpact:this.lastImpact,damage:this.damage,
       bodyPitch:this.bodyPitch+finite(this.contactPitch)+finite(this.terrainPitch),bodyRoll:this.bodyRoll+finite(this.contactRoll)+finite(this.terrainRoll),
