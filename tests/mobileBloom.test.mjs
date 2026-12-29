@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {getMobileBloomProfile} from '../src/mobileBloom.js';
+import {getMobileBloomProfile} from '../src/mobileBloomQuality.js';
 
 test('mobile bloom tiers progressively reduce intensity and disable on lowest tier',()=>{
  const a=getMobileBloomProfile(0),b=getMobileBloomProfile(1),c=getMobileBloomProfile(2);
