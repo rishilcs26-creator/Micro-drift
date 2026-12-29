@@ -21,10 +21,13 @@ export function createOpenWorldTrafficPlan(ribbons=[],{maxVehicles=8,laneOffset=
  if(!paths.length)return Object.freeze([]);
  let state=(Number.isFinite(seed)?Math.floor(seed):1)>>>0;
  const rand=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
- const result=[],count=Math.min(cap,paths.length);
- for(let i=0;i<count;i++){
-  const pathIndex=Math.floor(i*paths.length/count),path=paths[pathIndex];
-  result.push(Object.freeze({path:freezePath(path.segments),length:path.total,speed:6.5+rand()*5.5,phase:rand()*path.total*2,laneOffset:offset,direction:i%2===0?1:-1,paint:Math.floor(rand()*5),bodyStyle:Math.floor(rand()*3),signalSide:i%2===0?-1:1}));
+ const result=[],routeCounts=paths.map((_,routeIndex)=>Math.floor((cap-1-routeIndex)/paths.length)+1);
+ const routeSlots=paths.map(()=>0);
+ for(let i=0;i<cap;i++){
+  const pathIndex=i%paths.length,path=paths[pathIndex],routeSlot=routeSlots[pathIndex]++,routeCount=routeCounts[pathIndex];
+  const spacing=path.total*2/routeCount;
+  const phase=(routeSlot+.5)*spacing+(rand()-.5)*Math.min(3,spacing*.035);
+  result.push(Object.freeze({path:freezePath(path.segments),length:path.total,speed:6.5+rand()*5.5,phase,laneOffset:offset,direction:routeSlot%2===0?1:-1,routeIndex:pathIndex,routeSlot,routeCount,spacing,paint:Math.floor(rand()*5),bodyStyle:Math.floor(rand()*3),signalSide:routeSlot%2===0?-1:1}));
  }
  return Object.freeze(result);
 }

@@ -66,7 +66,7 @@ import { sampleOpenWorldDriftFx } from './openWorldDriftFx.js?v=surface-aware-dr
 import { createNightRoadMarkerPlan, sampleNightRoadMarkerGlow } from './nightRoadMarkers.js?v=night-road-markers-1';
 import { createRoadsideLuminairePlan, sampleRoadsideLuminaireState } from './openWorldLuminaires.js?v=cinematic-roadside-lighting-1';
 import { createDestinationWindowGlowPlan, sampleDestinationWindowGlow } from './destinationWindowGlow.js?v=destination-window-glow-1';
-import { createOpenWorldTrafficPlan, sampleOpenWorldTraffic } from './openWorldTraffic.js?v=ambient-open-world-traffic-1';
+import { createOpenWorldTrafficPlan, sampleOpenWorldTraffic } from './openWorldTraffic.js?v=ambient-open-world-traffic-2';
 import { createRoadShoulderRumblePlan } from './openWorldRoadShoulders.js?v=full-scale-road-shoulders-1';
 import { createEmergencyShoulderPlan } from './openWorldEmergencyShoulders.js?v=full-scale-emergency-shoulders-1';
 import { createRoadDirectionGantryPlan } from './openWorldDirectionGantries.js?v=full-scale-direction-gantries-1';
@@ -1509,7 +1509,7 @@ function buildWorld() {
       addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(scene,w,h,d,material,x,y,z,rx,ry,rz),
       mat
     });
-    const trafficPlan=createOpenWorldTrafficPlan(openWorldLayout.ribbons,{maxVehicles:6,laneOffset:2.15,seed:Object.keys(MAPS).indexOf(map.id)+2101});
+    const trafficPlan=createOpenWorldTrafficPlan(openWorldLayout.ribbons,{maxVehicles:8,laneOffset:2.15,seed:Object.keys(MAPS).indexOf(map.id)+2101});
     if(trafficPlan.length){
       const count=trafficPlan.length,pose=new THREE.Object3D();
       const bodyGeometry=new THREE.BoxGeometry(1.9,.68,4.1),cabinGeometry=new THREE.BoxGeometry(1.52,.68,2.05);
