@@ -918,7 +918,7 @@ function buildWorld() {
   mobileShadowLight=mobileGraphics?sun:null;pcShadowLight=mobileGraphics?null:sun;
   const initialShadowSize=mobileGraphics?mobileShadowMapSize(mobilePerformanceState.qualityTier):2048;
   sun.shadow.mapSize.set(initialShadowSize,initialShadowSize);sun.shadow.camera.left=-300;sun.shadow.camera.right=300;sun.shadow.camera.top=300;sun.shadow.camera.bottom=-300;
-  sun.shadow.camera.near=1;sun.shadow.camera.far=1200;sun.shadow.bias=-.0005;scene.add(sun);
+  sun.shadow.camera.near=1;sun.shadow.camera.far=1200;sun.shadow.bias=-.0005;scene.add(sun,sun.target);
   const fill=new THREE.DirectionalLight(0xb9d0e3,1.2);fill.position.set(10,8,-12);scene.add(fill);
   if(openWorldLayout){dayNightLighting={profile:createOpenWorldLightingProfile(map.id),hemisphere:hemisphereLight,sun,fill};createOpenWorldNightSkyVisuals();}
   const paperKind=map.id==='breakfast'?'cloth':map.id==='attic'?'cardboard':'paper';
