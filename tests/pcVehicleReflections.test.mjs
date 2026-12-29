@@ -28,10 +28,10 @@ test('probe configuration binds reflections only to reflective physical material
 });
 test('reflection captures are throttled and restore car visibility',()=>{
  const f=fixture(),state=createPCVehicleReflectionState();
- configurePCVehicleReflections(state,{...f,profile:{...getPCVehicleReflectionProfile('standard'),interval:.5}});
+ configurePCVehicleReflections(state,{...f,profile:{...getPCVehicleReflectionProfile('standard'),interval:.2}});
  state.elapsed=0;
- assert.equal(stepPCVehicleReflections(state,{dt:.2,renderer:f.renderer,car:f.car}),false);
- assert.equal(stepPCVehicleReflections(state,{dt:.3,renderer:f.renderer,car:f.car}),true);
+ assert.equal(stepPCVehicleReflections(state,{dt:.1,renderer:f.renderer,car:f.car}),false);
+ assert.equal(stepPCVehicleReflections(state,{dt:.1,renderer:f.renderer,car:f.car}),true);
  assert.equal(f.updates,1);assert.equal(f.car.visible,true);assert.equal(f.renderer.shadowMap.autoUpdate,true);
 });
 test('probe disposal removes camera and releases cube target',()=>{
