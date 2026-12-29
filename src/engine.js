@@ -52,7 +52,7 @@ export const ENGINE_CONFIG=Object.freeze({
   gearRatios:Object.freeze([3.05,2.12,1.52,1.12,.68]),
   idleRpm:900, redlineRpm:7200, upshiftRpm:6600, downshiftRpm:2350,
   peakTorque:.76, rollingResistance:.32, aeroDrag:.0007, engineBrakeForce:2.8,
-  brakeForce:28, brakeBias:.62, brakeCooling:1, maxLateralGrip:1.42, driftGrip:.7,
+  brakeForce:32, brakeBias:.62, brakeCooling:1, maxLateralGrip:1.42, driftGrip:.7,
   boostTorqueMultiplier:2.35, boostDurationDrain:28, launchControlRpm:4200, launchTorqueRampDuration:.42, launchTorqueInitialFactor:.58,
   tractionControlSlipThreshold:.52, tractionControlStrength:.92, surfaceGripResponseRate:18, steeringResponseRate:24, brakePressureResponseRate:28, absEnabled:true,
   boostChargeRate:19, radiatorEfficiency:1, coolingFanThreshold:.68, maxSpeed:58
