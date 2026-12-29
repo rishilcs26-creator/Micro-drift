@@ -22,6 +22,7 @@ import {createGpuFrameTimer} from './pcGpuFrameTimer.js?v=pc-gpu-frame-timer-1';
 import {createPCResolutionState,stepPCResolutionBudget,resetPCResolutionState} from './pcAdaptiveResolution.js?v=pc-adaptive-resolution-1';
 import {createPCVehicleReflectionState,getPCVehicleReflectionProfile,configurePCVehicleReflections,bindPCVehicleReflectionMaterials,stepPCVehicleReflections,disposePCVehicleReflections} from './pcVehicleReflections.js?v=pc-reflection-lifecycle-rotation-2';
 import {loadReferenceVehicleModel,resetVehicleWheelEntries} from './referenceVehicleModels.js?v=build-233-kei-forward-axis-1';
+import {sampleVehicleVisualGroundOffset} from './vehicleGrounding.js?v=terrain-grounded-vehicle-offset-1';
 
 const ipadOSDesktopMode=navigator.maxTouchPoints>1&&(navigator.platform==='MacIntel'||/Macintosh/.test(navigator.userAgent));
 // iPadOS Safari can request the desktop site and identify itself as a Mac.
@@ -3290,7 +3291,7 @@ function frame(){
     $('hud').style.setProperty('--impact-flash',impactFlash.toFixed(3));
     const stuntHud=$('stuntScoreHud'),stuntAward=$('stuntScoreAward'),stuntLabel=$('stuntScoreLabel'),stuntTotal=$('stuntScoreTotal');
     if(stuntHud&&sim.stuntScore){stuntHud.classList.toggle('visible',sim.stuntScore.popupTimer>0);if(sim.stuntScore.popupTimer>0){stuntAward.textContent='+'+sim.stuntScore.lastAward.toLocaleString();stuntLabel.textContent=sim.stuntScore.lastLabel;}stuntTotal.textContent='STUNT SCORE · '+sim.stuntScore.totalScore.toLocaleString();}
-    car.position.set(sim.x,.08+sim.height,sim.z);
+    car.position.set(sim.x,.08+sim.height+sampleVehicleVisualGroundOffset(sim),sim.z);
     car.rotation.set(sim.bodyPitch,sim.yaw,sim.bodyRoll);
     const steerVisual=THREE.MathUtils.clamp(state.steer,-1,1);
 
