@@ -53,13 +53,15 @@ export function stepPCVehicleReflections(state,{dt,renderer,car}={}){
  if(state.elapsed+1e-8<state.profile.interval)return false;
  state.elapsed%=state.profile.interval;
  state.camera.position.copy(car.position);state.camera.position.y+=.85;
- const wasVisible=car.visible;
+ const wasVisible=car.visible,shadowMap=renderer.shadowMap,wasShadowAutoUpdate=shadowMap?.autoUpdate;
  try{
   car.visible=false;
+  if(shadowMap)shadowMap.autoUpdate=false;
   state.camera.update(renderer,state.scene);
   state.updates++;
  }finally{
   car.visible=wasVisible;
+  if(shadowMap)shadowMap.autoUpdate=wasShadowAutoUpdate;
  }
  return true;
 }
