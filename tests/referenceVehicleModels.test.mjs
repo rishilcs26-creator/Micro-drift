@@ -29,3 +29,14 @@ test('vehicle swaps clear stale wheel animation entries before rebuilding a car'
  assert.equal(resetVehicleWheelEntries(wheels),wheels);
  assert.equal(wheels.length,0);
 });
+
+
+test('each supplied GLB has four asset-specific measured wheel centres',()=>{
+ for(const entry of Object.values(REFERENCE_VEHICLE_MODELS)){
+  assert.deepEqual(Object.keys(entry.wheelCenters).sort(),['frontLeft','frontRight','rearLeft','rearRight']);
+  for(const centre of Object.values(entry.wheelCenters)){
+   assert.equal(centre.length,3);
+   assert.ok(centre.every(Number.isFinite));
+  }
+ }
+});
