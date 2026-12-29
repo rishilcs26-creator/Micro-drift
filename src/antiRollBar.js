@@ -8,5 +8,6 @@ export function sampleAntiRollBar(leftTravel=0,rightTravel=0,strength=8){
  const stiffness=clamp(finite(strength,8),0,24);
  const rawCorrection=clamp(-delta*stiffness,-8,8);
  const correction=rawCorrection===0?0:rawCorrection;
- return Object.freeze({leftAcceleration:correction,rightAcceleration:-correction});
+ const opposite=correction===0?0:-correction;
+ return Object.freeze({leftAcceleration:correction,rightAcceleration:opposite});
 }
