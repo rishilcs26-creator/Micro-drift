@@ -17,6 +17,7 @@ import {applyPCTextureFiltering} from './pcTextureFiltering.js?v=pc-anisotropic-
 import {configurePCParallaxOcclusion,applyPCParallaxOcclusion} from './pcParallaxOcclusion.js?v=pc-explicit-height-map-pom-2';
 import {createFoliageTranslucencyShaderPatch,getLeafTranslucencyProfile,getLeafSunTransmissionIntensity} from './foliageTranslucency.js?v=species-aware-leaf-translucency-1';
 import {getMobileFoliageQualityProfile,scaleMobileFoliageMotion,scaleMobileLeafTransmission} from './mobileFoliageQuality.js?v=mobile-foliage-quality-1';
+import {getMobileRoadSurfaceProfile,applyMobileRoadSurfaceProfile} from './mobileRoadSurfaceQuality.js?v=mobile-road-surface-quality-1';
 import {configurePCVolumetricSmoke,updatePCVolumetricSmoke} from './pcVolumetricSmoke.js?v=pc-volumetric-drift-smoke-2';
 import {configureMobileVolumetricSmoke,updateMobileVolumetricSmoke} from './mobileVolumetricSmoke.js?v=mobile-drift-smoke-1';
 import {getPCHeatHazeProfile,getPCHeatHazeIntensity} from './pcHeatHaze.js?v=pc-thermal-heat-haze-motion-blur-2';
@@ -2972,20 +2973,21 @@ function registerWeatherMaterial(material){
 }
 function registerOpenWorldRoadWetnessMaterial(material){
   if(!material||!material.isMeshStandardMaterial)return;
-  const uniforms={uRoadWetness:{value:0},uRoadRoughness:{value:.86},uRoadReflection:{value:0},uRoadPuddleContrast:{value:0},uRoadNight:{value:0},uRoadRippleEvents:{value:Array.from({length:8},()=>new THREE.Vector4())}};
+  const uniforms={uRoadWetness:{value:0},uRoadRoughness:{value:.86},uRoadReflection:{value:0},uRoadPuddleContrast:{value:0},uRoadNight:{value:0},uRoadRippleCount:{value:8},uRoadDetailScale:{value:1},uRoadRippleEvents:{value:Array.from({length:8},()=>new THREE.Vector4())}};
+  if(mobileGraphics)applyMobileRoadSurfaceProfile(uniforms,mobilePerformanceState.qualityTier);
   const previousCompile=material.onBeforeCompile;
   material.onBeforeCompile=shader=>{
     if(typeof previousCompile==='function')previousCompile(shader);
     Object.assign(shader.uniforms,uniforms);
     shader.vertexShader='varying vec3 vMacroRoadWorld;\n'+shader.vertexShader;
     shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvec4 macroRoadWorldPosition = modelMatrix * vec4(transformed, 1.0);\nvMacroRoadWorld = macroRoadWorldPosition.xyz;');
-    shader.fragmentShader='varying vec3 vMacroRoadWorld;\nuniform float uRoadWetness;\nuniform float uRoadRoughness;\nuniform float uRoadReflection;\nuniform float uRoadPuddleContrast;\nuniform float uRoadNight;\nuniform vec4 uRoadRippleEvents[8];\n'+shader.fragmentShader;
+    shader.fragmentShader='varying vec3 vMacroRoadWorld;\nuniform float uRoadWetness;\nuniform float uRoadRoughness;\nuniform float uRoadReflection;\nuniform float uRoadPuddleContrast;\nuniform float uRoadNight;\nuniform int uRoadRippleCount;\nuniform float uRoadDetailScale;\nuniform vec4 uRoadRippleEvents[8];\n'+shader.fragmentShader;
     shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
 float macroRoadPattern = 0.5 + 0.5 * sin(vMacroRoadWorld.x * 0.19 + sin(vMacroRoadWorld.z * 0.13) * 1.7) * cos(vMacroRoadWorld.z * 0.23);
-float macroRoadPuddle = smoothstep(0.42, 0.86, macroRoadPattern) * uRoadPuddleContrast;
+float macroRoadPuddle = smoothstep(0.42, 0.86, macroRoadPattern) * uRoadPuddleContrast * uRoadDetailScale;
 float macroRoadWetMask = clamp(uRoadWetness * (0.76 + macroRoadPuddle * 0.24), 0.0, 1.0);
 float macroRoadRipple = 0.0;
-for (int rippleIndex = 0; rippleIndex < 8; rippleIndex++) {
+for (int rippleIndex = 0; rippleIndex < 8; rippleIndex++) {\n if (rippleIndex >= uRoadRippleCount) continue;
  vec4 rippleEvent = uRoadRippleEvents[rippleIndex];
  float rippleAge = rippleEvent.z;
  float rippleRadius = rippleAge * 3.4;
@@ -2993,7 +2995,7 @@ for (int rippleIndex = 0; rippleIndex < 8; rippleIndex++) {
  float rippleDistance = length(vMacroRoadWorld.xz - rippleEvent.xy);
  float rippleRing = 1.0 - smoothstep(rippleWidth, rippleWidth + 0.18, abs(rippleDistance - rippleRadius));
  float rippleEnvelope = exp(-rippleAge * 1.8) * rippleEvent.w * step(0.0, 1.45 - rippleAge);
- macroRoadRipple = max(macroRoadRipple, rippleRing * rippleEnvelope);
+ macroRoadRipple = max(macroRoadRipple, rippleRing * rippleEnvelope * uRoadDetailScale);
 }
 roughnessFactor = mix(roughnessFactor, uRoadRoughness - macroRoadPuddle * 0.08 - macroRoadRipple * 0.12, macroRoadWetMask);
 `);
@@ -3193,6 +3195,7 @@ function updateOpenWorldWeather(dt){
     uniforms.uRoadReflection.value=roadResponse.reflectionStrength;
     uniforms.uRoadPuddleContrast.value=roadResponse.puddleContrast;
     uniforms.uRoadNight.value=roadResponse.nightBlend;
+    if(mobileGraphics)applyMobileRoadSurfaceProfile(uniforms,mobilePerformanceState.qualityTier);
   }
   if(roadMarkingMaterials.length){
     const response=sampleOpenWorldRoadMarkingResponse({nightBlend:roadMarkingNightBlend,wetness:weather.wetness,rainIntensity:weather.rainIntensity});
