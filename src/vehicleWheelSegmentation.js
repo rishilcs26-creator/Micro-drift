@@ -1,0 +1,296 @@
+const WHEEL_QUADRANTS = Object.freeze([
+  { long: -1, lateral: -1, name: 'rearLeft' },
+  { long: -1, lateral: 1, name: 'rearRight' },
+  { long: 1, lateral: -1, name: 'frontLeft' },
+  { long: 1, lateral: 1, name: 'frontRight' }
+]);
+
+function findRoot(parent, value) {
+  let root = value;
+  while (parent[root] !== root) {
+    parent[root] = parent[parent[root]];
+    root = parent[root];
+  }
+  return root;
+}
+
+function joinRoots(parent, size, left, right) {
+  let a = findRoot(parent, left);
+  let b = findRoot(parent, right);
+  if (a === b) return;
+  if (size[a] < size[b]) [a, b] = [b, a];
+  parent[b] = a;
+  size[a] += size[b];
+}
+
+function componentData(geometry) {
+  const position = geometry.getAttribute('position');
+  const index = geometry.index;
+  if (!position || !index || index.count < 36 || index.count % 3 !== 0) return null;
+
+  const vertexCount = position.count;
+  const parent = new Int32Array(vertexCount);
+  const size = new Uint32Array(vertexCount);
+  for (let i = 0; i < vertexCount; i++) {
+    parent[i] = i;
+    size[i] = 1;
+  }
+
+  const indices = index.array;
+  for (let i = 0; i < indices.length; i += 3) {
+    const a = indices[i], b = indices[i + 1], c = indices[i + 2];
+    joinRoots(parent, size, a, b);
+    joinRoots(parent, size, a, c);
+  }
+
+  const min = new Float32Array(vertexCount * 3);
+  const max = new Float32Array(vertexCount * 3);
+  const vertexCounts = new Uint32Array(vertexCount);
+  min.fill(Infinity);
+  max.fill(-Infinity);
+  for (let i = 0; i < vertexCount; i++) {
+    const root = findRoot(parent, i);
+    const offset = root * 3;
+    const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
+    if (x < min[offset]) min[offset] = x;
+    if (y < min[offset + 1]) min[offset + 1] = y;
+    if (z < min[offset + 2]) min[offset + 2] = z;
+    if (x > max[offset]) max[offset] = x;
+    if (y > max[offset + 1]) max[offset + 1] = y;
+    if (z > max[offset + 2]) max[offset + 2] = z;
+    vertexCounts[root]++;
+  }
+
+  const faceCounts = new Uint32Array(vertexCount);
+  for (let i = 0; i < indices.length; i += 3) {
+    faceCounts[findRoot(parent, indices[i])]++;
+  }
+
+  return { parent, min, max, vertexCounts, faceCounts, indices, vertexCount };
+}
+
+function componentCenter(data, root) {
+  const offset = root * 3;
+  return [
+    (data.min[offset] + data.max[offset]) * 0.5,
+    (data.min[offset + 1] + data.max[offset + 1]) * 0.5,
+    (data.min[offset + 2] + data.max[offset + 2]) * 0.5
+  ];
+}
+
+function componentExtent(data, root) {
+  const offset = root * 3;
+  return [
+    data.max[offset] - data.min[offset],
+    data.max[offset + 1] - data.min[offset + 1],
+    data.max[offset + 2] - data.min[offset + 2]
+  ];
+}
+
+function findWheelAnchors(data, rotationY) {
+  const longitudinalAxis = Math.abs(rotationY) > 0.1 ? 0 : 2;
+  const lateralAxis = longitudinalAxis === 0 ? 2 : 0;
+  const best = new Map();
+
+  for (let root = 0; root < data.vertexCount; root++) {
+    const faces = data.faceCounts[root];
+    if (!faces) continue;
+    const center = componentCenter(data, root);
+    const extent = componentExtent(data, root);
+    const planeLong = extent[longitudinalAxis];
+    const planeVertical = extent[1];
+    const axleThickness = extent[lateralAxis];
+    const planeRatio = Math.min(planeLong, planeVertical) / Math.max(planeLong, planeVertical, 1e-6);
+    const maxExtent = Math.max(...extent);
+
+    // A wheel part is a compact, approximately round component low on the
+    // chassis, near both the longitudinal and lateral outer edges.
+    if (faces < 12 || center[1] > 0.035 || Math.abs(center[longitudinalAxis]) < 0.12 ||
+        Math.abs(center[lateralAxis]) < 0.06 || planeRatio < 0.48 ||
+        planeLong < 0.035 || planeVertical < 0.035 || maxExtent > 0.27 ||
+        axleThickness > 0.22) continue;
+
+    const quadrant = WHEEL_QUADRANTS.find(item =>
+      Math.sign(center[longitudinalAxis]) === item.long &&
+      Math.sign(center[lateralAxis]) === item.lateral);
+    if (!quadrant) continue;
+
+    const score = faces * planeRatio * (1 + Math.min(0.5, Math.max(0, -center[1])));
+    const previous = best.get(quadrant.name);
+    if (!previous || score > previous.score) best.set(quadrant.name, { root, center, score });
+  }
+
+  if (best.size !== 4) return null;
+  return { best, longitudinalAxis, lateralAxis };
+}
+
+function buildCompactWheelGeometry(source, faceIndices, transform, THREE) {
+  const vertexCount = source.getAttribute('position').count;
+  const remap = new Int32Array(vertexCount);
+  remap.fill(-1);
+  const oldVertices = [];
+  const compactIndices = new Uint32Array(faceIndices.length);
+
+  for (let i = 0; i < faceIndices.length; i++) {
+    const oldIndex = faceIndices[i];
+    let mapped = remap[oldIndex];
+    if (mapped < 0) {
+      mapped = oldVertices.length;
+      remap[oldIndex] = mapped;
+      oldVertices.push(oldIndex);
+    }
+    compactIndices[i] = mapped;
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  for (const [name, attribute] of Object.entries(source.attributes)) {
+    if (attribute.isInterleavedBufferAttribute) return null;
+    const itemSize = attribute.itemSize;
+    const ArrayType = attribute.array.constructor;
+    const values = new ArrayType(oldVertices.length * itemSize);
+    for (let i = 0; i < oldVertices.length; i++) {
+      const from = oldVertices[i] * itemSize;
+      const to = i * itemSize;
+      values.set(attribute.array.subarray(from, from + itemSize), to);
+    }
+    geometry.setAttribute(name, new THREE.BufferAttribute(values, itemSize, attribute.normalized));
+  }
+  const IndexType = oldVertices.length > 65535 ? Uint32Array : Uint16Array;
+  geometry.setIndex(new THREE.BufferAttribute(new IndexType(compactIndices), 1));
+  geometry.applyMatrix4(transform);
+  geometry.computeBoundingBox();
+  geometry.computeBoundingSphere();
+  return geometry;
+}
+
+/**
+ * Recovers four actual wheel assemblies from the disconnected islands inside
+ * each supplied single-primitive GLB. Wheel meshes are compacted and attached
+ * to the game's existing steer/spin/suspension pivots; the remaining triangles
+ * stay on the imported body mesh.
+ */
+export function segmentReferenceWheelNodes(model, chassis, { THREE, rotationY = 0 } = {}) {
+  if (!THREE?.Matrix4 || !model?.traverse || !chassis?.getObjectByName) {
+    return { loaded: false, reason: 'invalid-scene' };
+  }
+
+  model.updateMatrixWorld(true);
+  chassis.updateMatrixWorld(true);
+  const meshes = [];
+  model.traverse(node => {
+    if (node.isMesh && node.geometry) meshes.push(node);
+  });
+  if (meshes.length !== 1) {
+    return { loaded: false, reason: 'expected-one-combined-mesh', meshCount: meshes.length };
+  }
+
+  const node = meshes[0];
+  const originalGeometry = node.geometry;
+  const data = componentData(originalGeometry);
+  if (!data) return { loaded: false, reason: 'indexed-triangle-geometry-required' };
+  const anchors = findWheelAnchors(data, rotationY);
+  if (!anchors) return { loaded: false, reason: 'four-wheel-corners-not-confidently-detected' };
+
+  const assignments = new Int8Array(data.vertexCount);
+  assignments.fill(-1);
+  const anchorByQuadrant = new Map();
+  for (let q = 0; q < WHEEL_QUADRANTS.length; q++) {
+    const quadrant = WHEEL_QUADRANTS[q];
+    const seed = anchors.best.get(quadrant.name);
+    anchorByQuadrant.set(quadrant.name, seed.center);
+    assignments[seed.root] = q;
+  }
+
+  for (let root = 0; root < data.vertexCount; root++) {
+    if (!data.faceCounts[root] || assignments[root] !== -1) continue;
+    const center = componentCenter(data, root);
+    const extent = componentExtent(data, root);
+    if (center[1] > 0.055 || Math.max(...extent) > 0.28 || data.faceCounts[root] < 6) continue;
+    const quadrant = WHEEL_QUADRANTS.find(item =>
+      Math.sign(center[anchors.longitudinalAxis]) === item.long &&
+      Math.sign(center[anchors.lateralAxis]) === item.lateral);
+    if (!quadrant) continue;
+    const anchor = anchorByQuadrant.get(quadrant.name);
+    const dx = center[anchors.longitudinalAxis] - anchor[anchors.longitudinalAxis];
+    const dy = center[1] - anchor[1];
+    const dz = center[anchors.lateralAxis] - anchor[anchors.lateralAxis];
+    if (Math.hypot(dx, dz) <= 0.17 && Math.abs(dy) <= 0.16) {
+      assignments[root] = WHEEL_QUADRANTS.findIndex(item => item.name === quadrant.name);
+    }
+  }
+
+  const indexCounts = new Uint32Array(5);
+  for (let i = 0; i < data.indices.length; i += 3) {
+    const group = assignments[findRoot(data.parent, data.indices[i])];
+    indexCounts[group < 0 ? 0 : group + 1] += 3;
+  }
+  if (Array.from(indexCounts).slice(1).some(count => count < 36)) {
+    return { loaded: false, reason: 'wheel-component-triangles-incomplete' };
+  }
+
+  const groupedIndices = Array.from({ length: 5 }, (_, group) =>
+    new Uint32Array(indexCounts[group]));
+  const cursors = new Uint32Array(5);
+  for (let i = 0; i < data.indices.length; i += 3) {
+    const groupIndex = assignments[findRoot(data.parent, data.indices[i])];
+    const group = groupIndex < 0 ? 0 : groupIndex + 1;
+    const cursor = cursors[group];
+    groupedIndices[group][cursor] = data.indices[i];
+    groupedIndices[group][cursor + 1] = data.indices[i + 1];
+    groupedIndices[group][cursor + 2] = data.indices[i + 2];
+    cursors[group] += 3;
+  }
+
+  const wheelBuilds = [];
+  for (let q = 0; q < WHEEL_QUADRANTS.length; q++) {
+    const quadrant = WHEEL_QUADRANTS[q];
+    const seed = anchors.best.get(quadrant.name);
+    const localCenter = new THREE.Vector3(...seed.center);
+    const worldCenter = node.localToWorld(localCenter.clone());
+    const chassisCenter = chassis.worldToLocal(worldCenter.clone());
+    const pivotName = (chassisCenter.z > 0 ? 'front' : 'rear') +
+      (chassisCenter.x < 0 ? 'Left' : 'Right') + 'WheelPivot';
+    const pivot = chassis.getObjectByName(pivotName);
+    if (!pivot) return { loaded: false, reason: 'wheel-physics-pivot-missing', pivotName };
+
+    pivot.position.copy(chassisCenter);
+    pivot.userData.referenceBaseY = chassisCenter.y;
+    chassis.updateMatrixWorld(true);
+    const transform = new THREE.Matrix4().copy(pivot.matrixWorld).invert().multiply(node.matrixWorld);
+    const geometry = buildCompactWheelGeometry(originalGeometry, groupedIndices[q + 1], transform, THREE);
+    if (!geometry) return { loaded: false, reason: 'unsupported-interleaved-attributes' };
+    wheelBuilds.push({ quadrant, pivot, geometry, pivotName });
+  }
+
+  const bodyGeometry = new THREE.BufferGeometry();
+  for (const [name, attribute] of Object.entries(originalGeometry.attributes)) {
+    bodyGeometry.setAttribute(name, attribute);
+  }
+  bodyGeometry.setIndex(new THREE.BufferAttribute(
+    new (data.vertexCount > 65535 ? Uint32Array : Uint16Array)(groupedIndices[0]), 1));
+  bodyGeometry.computeBoundingBox();
+  bodyGeometry.computeBoundingSphere();
+
+  for (const build of wheelBuilds) {
+    for (const child of build.pivot.children) {
+      if (child.name !== 'heat-responsive-brake-ring') child.visible = false;
+    }
+    const wheelNode = new THREE.Mesh(build.geometry, node.material);
+    wheelNode.name = build.pivotName.replace('WheelPivot', 'WheelNode');
+    wheelNode.castShadow = true;
+    wheelNode.receiveShadow = true;
+    wheelNode.userData.recoveredFromCombinedGLB = true;
+    build.pivot.add(wheelNode);
+  }
+  node.geometry = bodyGeometry;
+
+  const wheelNodeNames = wheelBuilds.map(build =>
+    build.pivotName.replace('WheelPivot', 'WheelNode'));
+  return {
+    loaded: true,
+    wheelNodeNames,
+    componentCount: data.faceCounts.reduce((count, faces) => count + (faces > 0 ? 1 : 0), 0),
+    wheelTriangleCounts: wheelBuilds.map(build => build.geometry.index.count / 3),
+    bodyTriangleCount: bodyGeometry.index.count / 3
+  };
+}
