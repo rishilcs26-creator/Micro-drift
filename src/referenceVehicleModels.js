@@ -1,3 +1,4 @@
+import {inspectVehicleAsset} from './vehicleAssetDiagnostics.js';
 let loaderPromise=null;
 
 export const REFERENCE_VEHICLE_MODELS=Object.freeze({
@@ -65,6 +66,7 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE}={}){
   const THREE_NS=THREE||await import('three');
   const source=await getModel(entry.src);
   if(car.userData.referenceModelToken!==token||!car.parent)return {loaded:false,reason:'stale'};
+  const diagnostics=inspectVehicleAsset(source,{THREE:THREE_NS});
   const model=source.clone(true);
   model.name='supplied-reference-vehicle-model';
   const chassis=car.userData.chassisRoot||car;
@@ -78,7 +80,8 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE}={}){
   car.userData.referenceModel=model;
   car.userData.referenceModelLoaded=true;
   car.userData.referenceModelDimensions=fit.dimensions;
-  return {loaded:true,vehicleId,src:entry.src,dimensions:fit.dimensions};
+  car.userData.referenceModelDiagnostics=diagnostics;
+  return {loaded:true,vehicleId,src:entry.src,dimensions:fit.dimensions,diagnostics};
  }catch(error){
   if(car.userData.referenceModelToken===token)car.userData.referenceModelError=String(error?.message||error);
   return {loaded:false,reason:'unavailable',src:entry.src,error:String(error?.message||error)};
