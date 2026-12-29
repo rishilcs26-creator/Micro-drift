@@ -19,7 +19,7 @@ export function tireTemperatureGripFactor(temperature,compound='street'){
  const spec=tireCompoundSpec(compound),temp=Number.isFinite(temperature)?temperature:TIRE_AMBIENT_TEMPERATURE;
  const cold=clamp((temp-(spec.optimumTemp-48))/30,0,1);
  const hot=clamp(1-(temp-(spec.optimumTemp+8))/58,0,1);
- return clamp(.78+.26*Math.min(cold,hot),.78,1.04);
+ return clamp(.88+.16*Math.min(cold,hot),.88,1.04);
 }
 const ABRASION=Object.freeze({rubber:.8,asphalt:1,paper:.62,wood:.78,metal:.82,varnished:.72,notebook:.64,eraser:.9,sandpaper:1.9,blueprint:.7,file:.88,oak:.78,cloth:.66,honey:.42,floorboard:.8,cardboard:.74,plastic:.76,trainwood:.84});
 export function stepTireWear(condition,dt,{wheelSlipRatio=0,slipAngle=0,drifting=false,handbrake=false,surface='asphalt',load=.25,compound='street'}={}){
