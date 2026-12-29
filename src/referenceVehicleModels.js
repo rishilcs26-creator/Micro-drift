@@ -4,7 +4,7 @@ import {createVehicleFitDiagnostics} from './vehicleFitDiagnostics.js';
 import {createVehiclePBRDetailMaps} from './vehiclePBRDetailMaps.js';
 import {applyValidatedVehiclePBRTextures} from './vehiclePBRMaterialBinding.js';
 import {applyReferenceVehiclePBRFinishes} from './vehiclePBRFinishes.js';
-import {segmentReferenceWheelNodes} from './vehicleWheelSegmentation.js';
+import {segmentReferenceWheelNodes} from './vehicleWheelSegmentation.js?v=wheel-island-isolation-232';
 let loaderPromise=null;
 let mobileManifestPromise=null;
 export function resolveReferenceVehicleAssetUrl(vehicleId,mobileOptimized=false,moduleUrl=import.meta.url){
