@@ -271,6 +271,7 @@ export class MacroDriftEngine {
       try{if(this.surfaceAt)material=this.surfaceAt(sx,sz)||material;targetMu=c.surfaces[material]??fallbackSurfaceMu;}catch{}
       const treadResponse=sampleTireTreadResponse({pattern:c.tireTreadPattern||'allTerrain',surface:material,load:this.suspension[wheelIndex]?.dynamicLoad??this.suspension[wheelIndex]?.load,patchArea:this.tireContactPatches[wheelIndex]?.area,slipRatio:this.wheelSlipRatio,slipAngle:this.slipAngle,speed:longitudinal,airborne:this.airborne});
       this.tireTreadResponses[wheelIndex]=treadResponse;
+      const wheel=this.suspension[wheelIndex]||{};
       const alignment=this.config.suspensionAlignment||{};
       const alignmentResponse=sampleSuspensionAlignment({camber:wheelIndex%2===1?(alignment.frontCamber??-1.2):(alignment.rearCamber??-.8),toe:wheelIndex%2===1?(alignment.frontToe??.04):(alignment.rearToe??.02),dynamicCamber:(wheel.right?1:-1)*this.bodyRoll*(alignment.camberGain??1.1)*180/Math.PI,corneringLoad:(wheel.right?1:-1)*this.slipAngle,slipAngle:this.slipAngle,speed:longitudinal});
       this.suspensionAlignmentResponses[wheelIndex]=alignmentResponse;
