@@ -215,7 +215,7 @@ const mat = (color, roughness=.7, metalness=0) => new THREE.MeshStandardMaterial
 // Lightweight procedural PBR maps: generated locally, no external downloads.
 // The same texture families are shared across meshes to keep draw calls and GPU memory bounded.
 function makeSurfaceMap(kind){
-  const size=selectPCSurfaceTextureResolution({kind,hardwareConcurrency:navigator.hardwareConcurrency||4,deviceMemory:navigator.deviceMemory||0});
+  const size=selectPCSurfaceTextureResolution({kind,hardwareConcurrency:navigator.hardwareConcurrency||4,deviceMemory:navigator.deviceMemory||0}).resolution;
   const canvas=document.createElement('canvas');canvas.width=size;canvas.height=size;
   const ctx=canvas.getContext('2d');
   const palettes={
