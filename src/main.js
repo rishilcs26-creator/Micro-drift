@@ -83,6 +83,7 @@ import { createOpenWorldDiscoveryPlan, findNearbyOpenWorldDiscovery, countOpenWo
 import { createOpenWorldDiscoveryLandmarkPlan, buildOpenWorldDiscoveryLandmarks } from './openWorldDiscoveryLandmarks.js?v=physical-discovery-landmarks-1';
 import { createDiscoveryLandscapeTransitionPlan, buildDiscoveryLandscapeTransitions } from './openWorldDiscoveryLandscape.js?v=discovery-landscape-transitions-1';
 import { createDiscoveryEcologyPlan, buildDiscoveryEcology } from './openWorldDiscoveryEcology.js?v=destination-discovery-ecology-1';
+import { createDiscoveryWildlifePlan, buildDiscoveryWildlife } from './openWorldDiscoveryWildlife.js?v=scenic-discovery-wildlife-1';
 import { createTrackMarkingPlan } from './trackMarkings.js?v=track-markings-1';
 import { createCornerKerbPlan } from './cornerKerbs.js?v=corner-kerbs-1';
 import { buildReferenceProps } from './referencePropSystem.js?v=reference-props-3';
@@ -99,6 +100,7 @@ const OPEN_WORLD_DISCOVERY_KEY='macro-drift.open-world-discoveries.v1';
 const discoveredOpenWorldIds=new Set();
 try{const saved=JSON.parse(localStorage.getItem(OPEN_WORLD_DISCOVERY_KEY)||'[]');if(Array.isArray(saved))for(const id of saved)if(typeof id==='string')discoveredOpenWorldIds.add(id);}catch{}
 let activeOpenWorldDiscoveries=[],discoveryScanClock=0,discoveryToastTimer=0;
+let discoveryWildlife=null,discoveryWildlifeClock=0,discoveryWildlifeTime=0;
 function renderOpenWorldDiscoveryJournal(){
  const entries=$('discoveryJournalEntries'),count=$('discoveryJournalCount');
  if(!entries||!count)return;
@@ -798,6 +800,7 @@ function disposeSceneResource(object){
   if(object.material){for(const material of Array.isArray(object.material)?object.material:[object.material])if(material&&typeof material.dispose==='function')material.dispose();}
 }
 function buildWorld() {
+  discoveryWildlife=null;discoveryWildlifeClock=0;discoveryWildlifeTime=0;
   foliageWindMaterials.length=0;
   roadMarkingMaterials.length=0;
   waterfallFlowMaterials.length=0;
@@ -1276,6 +1279,8 @@ function buildWorld() {
         buildDiscoveryLandscapeTransitions({plan:landscapeTransitionPlan,THREE,scene,addBox,mat});
         const discoveryEcologyPlan=createDiscoveryEcologyPlan({stops:scenicStops.stops,landmarkPlan:discoveryLandmarkPlan,destinationId:map.id});
         buildDiscoveryEcology({plan:discoveryEcologyPlan,THREE,scene,mat,groundY:(x,z)=>sampleTerrainHeight(x,z,openWorldSurfaceAt(x,z,openWorldTerrainPlan))});
+        const discoveryWildlifePlan=createDiscoveryWildlifePlan({stops:scenicStops.stops,landmarkPlan:discoveryLandmarkPlan,destinationId:map.id});
+        discoveryWildlife=buildDiscoveryWildlife({plan:discoveryWildlifePlan,THREE,scene,mat});discoveryWildlifeClock=0;discoveryWildlifeTime=0;
         const stopDeckMaterial=mat(0x77766f,.92,0),stopEdgeMaterial=mat(0xb0a28a,.84,0);
         const stopTimberMaterial=mat(0x59432f,.9,0),stopMetalMaterial=mat(0x30383b,.55,.58);
         for(const stop of scenicStops.stops){
@@ -2987,6 +2992,10 @@ function frame(){
 
     runtimePhysicsStepCount++;lastPhysicsStepAt=performance.now();
     latestSim=sim;
+    if(activeGameMode==='openWorld'&&discoveryWildlife?.birdCount){
+      discoveryWildlifeTime+=dt;discoveryWildlifeClock+=dt;
+      if(discoveryWildlifeClock>=.1){discoveryWildlifeClock%=.1;discoveryWildlife.update(discoveryWildlifeTime);}
+    }
     if(activeGameMode==='openWorld'&&activeOpenWorldDiscoveries.length){
       discoveryScanClock+=dt;
       if(discoveryScanClock>=.35){
