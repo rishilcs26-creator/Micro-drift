@@ -3,6 +3,7 @@ import { trackGameEvent } from './analytics.js?v=posthog-game-events-1';
 import {createV8EngineAudio} from './v8EngineAudio.js?v=surface-aware-tyre-audio-2';
 import {createGameSfx} from './gameSfx.js?v=user-sfx-pack-1';
 import * as THREE from 'three';
+import { applyAutomotiveClearcoatFlakes } from './automotiveClearcoatFlakes.js?v=automotive-clearcoat-flakes-1';
 import {createMobilePerformanceState,stepMobilePerformanceBudget} from './mobilePerformance.js?v=mobile-adaptive-shadow-quality-1';
 
 const mobileGraphics=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||innerWidth<900;
@@ -536,6 +537,7 @@ function makeCar(vehicleId=selectedVehicleId) {
     roughness:spec.roughness,metalness:spec.metalness,roughnessMap:paintDetails.roughnessMap,
     normalMap:paintDetails.normalMap,normalScale:new THREE.Vector2(.12,.12),clearcoat:spec.clearcoat,
     clearcoatRoughness:spec.coatRoughness,envMapIntensity:1.15});
+  applyAutomotiveClearcoatFlakes(paint,{density:145,intensity:.34});
   const trim=new THREE.MeshPhysicalMaterial({color:spec.accent,map:getSurfaceMaps().paint,
     roughness:.34,metalness:.62,roughnessMap:paintDetails.roughnessMap,normalMap:paintDetails.normalMap,
     normalScale:new THREE.Vector2(.1,.1),clearcoat:.9,clearcoatRoughness:.16});
