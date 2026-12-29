@@ -40,6 +40,7 @@ import { sampleOpenWorldWindDynamics } from './openWorldWindDynamics.js?v=dynami
 import { createOpenWorldMistPlan, sampleOpenWorldMistField, sampleOpenWorldMistOpacity } from './openWorldMist.js?v=low-lying-mist-1';
 import { sampleOpenWorldRoadWetnessResponse } from './openWorldRoadWetness.js?v=wet-road-reflections-1';
 import { getPbrSurfaceProfile } from './pbrSurfaceProfiles.js?v=layered-pbr-surface-foundation-1';
+import { applyRoadAggregateMicrodetail } from './roadAggregateMicrodetail.js?v=road-aggregate-microdetail-1';
 import { createOpenWorldTireSprayState, stepOpenWorldTireSpray } from './openWorldTireSpray.js?v=weather-driven-tire-spray-1';
 import { createOpenWorldRoadRippleState, stepOpenWorldRoadRipples } from './openWorldRoadRipples.js?v=tire-water-displacement-1';
 import { SOFT_GROUND_RUT_VISUAL_CAPACITY } from './softGroundRutVisuals.js?v=visible-soft-ground-tire-tracks-1';
@@ -923,6 +924,7 @@ function buildWorld() {
   const paperKind=map.id==='breakfast'?'cloth':map.id==='attic'?'cardboard':'paper';
   const wood=texturedMaterial(0xffffff,'wood',.76,0,{bumpScale:.038}),paper=texturedMaterial(paperKind==='cloth'||paperKind==='cardboard'?0xffffff:map.paper,paperKind,.94,0,{bumpScale:paperKind==='cloth'?.018:.012}),track=texturedMaterial(map.road,'asphalt',map.id==='scholar'?.3:map.id==='mechanic'?.78:map.id==='breakfast'?.9:.94,0,{bumpScale:.028}),rail=texturedMaterial(map.rail,'brushed',.58,.24,{bumpScale:.008});
   if(weatherProfile)registerWeatherMaterial(track);
+  applyRoadAggregateMicrodetail(track,{strength:.22,scale:185});
   setSurfaceRepeat('wood',9);setSurfaceRepeat('paper',5);setSurfaceRepeat('cloth',7);setSurfaceRepeat('cardboard',5);setSurfaceRepeat('asphalt',7);setSurfaceRepeat('grass',180);
   const edge=mat(map.accent,.55,.2),book=mat(activeMapId==='pencil'?0x536a70:activeMapId==='domino'?0x693b31:0x743126,.55),brass=mat(0xb18a4e,.28,.7);
   // A bounded instanced pool keeps drift trails visual-only and inexpensive.
