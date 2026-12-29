@@ -1464,6 +1464,6 @@ test('synthetic menu clicks are blocked before ending a driving session',async()
 test('global driving shortcuts ignore editable settings and tuning fields',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(source,/target\?\.isContentEditable\|\|target\?\.closest\?\.\('input,textarea,select,\[contenteditable="true"\],\[role="textbox"\]'\)\)return/);});
 
 
-test('pause requests are idempotent after the driving session has already paused',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(source,/function togglePause\(\)\{if\(!state\.started\)return;setDrivingSession\(false,'paused'\)/);});
+test('pause requests are idempotent after the driving session has already paused',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(source,/function togglePause\(trigger=\{source:'unknown'\}\)\{if\(!state\.started\)return;lastPauseAction=\{/);assert.match(source,/pauseAction:lastPauseAction,renderDiagnostics:snap\.renderDiagnostics\|\|null/);assert.match(source,/source:'pause-button'/);assert.match(source,/source:'escape-key'/);});
 
 test('runtime repair snapshot exposes WebGL context and canvas diagnostics',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(source,/webglContextLost:!!renderer\?\.getContext\?\.\(\)\?\.isContextLost\?\.\(\)/);assert.match(source,/canvasClientWidth:canvas\?\.clientWidth/);});
