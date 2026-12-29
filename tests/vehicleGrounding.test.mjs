@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {sampleVehicleVisualGroundOffset} from '../src/vehicleGrounding.js';
 
 test('grounded vehicle follows the mean of independent terrain contact heights',()=>{
@@ -17,4 +18,10 @@ test('grounding offset clamps malformed or extreme contact samples and needs at 
  assert.equal(sampleVehicleVisualGroundOffset({grounded:true,height:0,suspension:[{contactHeight:-2},{contactHeight:-2},{contactHeight:-2},{contactHeight:-2}]}),-.35);
  assert.equal(sampleVehicleVisualGroundOffset({grounded:true,height:0,suspension:[{contactHeight:.2},{contactHeight:NaN}]}),0);
  assert.equal(sampleVehicleVisualGroundOffset(null),0);
+});
+
+test('player vehicle render applies terrain grounding offset without replacing the supplied GLB',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/car\.position\.set\(sim\.x,\.08\+sim\.height\+sampleVehicleVisualGroundOffset\(sim\),sim\.z\)/);
+ assert.match(main,/loadReferenceVehicleModel\(car,selectedVehicleId/);
 });
