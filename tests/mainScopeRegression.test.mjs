@@ -76,3 +76,8 @@ test('custom audio system and all player-facing audio controls are removed witho
   assert.ok(main.includes('engine.step(dt,'));
   assert.ok(main.includes('updateExhaustEffects(dt,sim)'));
 });
+
+test('mobile 3D startup imports the shadow-map tier helper it invokes',()=>{
+  assert.match(main,/import \{[^}]*mobileShadowMapSize[^}]*\} from '\.\/mobilePerformance\.js/);
+  assert.ok(main.includes('mobileShadowMapSize(mobilePerformanceState.qualityTier)'));
+});
