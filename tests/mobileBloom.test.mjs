@@ -26,3 +26,10 @@ test('mobile SSAO is enabled only on tiers with a bounded low-resolution budget'
  assert.ok(a.ssaoIntensity>b.ssaoIntensity&&b.ssaoIntensity>c.ssaoIntensity);
  assert.ok(a.ssaoResolutionScale>b.ssaoResolutionScale&&b.ssaoResolutionScale>c.ssaoResolutionScale);
 });
+
+test('mobile SMAA remains enabled on usable tiers and is disabled at minimum quality',()=>{
+ const a=getMobileBloomProfile(0),b=getMobileBloomProfile(1),c=getMobileBloomProfile(2);
+ assert.equal(a.smaaEnabled,true);
+ assert.equal(b.smaaEnabled,true);
+ assert.equal(c.smaaEnabled,false);
+});
