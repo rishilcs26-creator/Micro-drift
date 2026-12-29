@@ -236,22 +236,29 @@ test('HTML entry point invalidates the cached main module after vehicle loader f
 });
 
 
-test('real GLB hides procedural cage and wind-up parts while preserving wheel pivots and flame effects',()=>{
- const model={name:'supplied-glb',visible:true};
- const bodywork={name:'bodywork',visible:true};
- const aero={name:'aero',visible:true};
- const engineBay={name:'engineBay',visible:true};
- const exhausts={name:'exhausts',visible:true};
- const windupKey={name:'windupKey',visible:true};
- const wheelPivot={name:'frontLeftWheelPivot',visible:true};
- const flame={name:'exhaust-flame-effect',visible:true};
- const chassis={children:[model,bodywork,aero,engineBay,exhausts,windupKey,wheelPivot,flame]};
+test('real GLB remains visible inside bodywork while procedural siblings hide and restore',()=>{
+ const model={name:'supplied-glb',visible:true,children:[]};
+ const aero={name:'aero',visible:true,children:[]};
+ const cage={name:'roll-cage',visible:true,children:[]};
+ const bodywork={name:'bodywork',visible:true,children:[model,aero,cage]};
+ model.parent=bodywork;aero.parent=bodywork;cage.parent=bodywork;
+ const windupKey={name:'windupKey',visible:true,children:[]};
+ const wheelPivot={name:'frontLeftWheelPivot',visible:true,children:[]};
+ const flame={name:'exhaust-flame-effect',visible:true,children:[]};
+ const chassis={children:[bodywork,windupKey,wheelPivot,flame]};
+ for(const child of chassis.children)child.parent=chassis;
  const visibility=hideProceduralVehiclePartsBehindReferenceModel(chassis,model);
- assert.deepEqual(visibility,{bodywork:true,aero:true,engineBay:true,exhausts:true,windupKey:true});
+ assert.equal(bodywork.visible,true,'model host must remain visible');
  assert.equal(model.visible,true);
- for(const part of [bodywork,aero,engineBay,exhausts,windupKey])assert.equal(part.visible,false);
+ assert.equal(aero.visible,false);
+ assert.equal(cage.visible,false);
+ assert.equal(windupKey.visible,false);
  assert.equal(wheelPivot.visible,true);
  assert.equal(flame.visible,true);
- for(const child of chassis.children)if(child.name in visibility)child.visible=visibility[child.name];
- for(const part of [bodywork,aero,engineBay,exhausts,windupKey])assert.equal(part.visible,true);
+ assert.deepEqual(visibility.map(entry=>entry.node.name),['aero','roll-cage','windupKey']);
+ for(const entry of visibility)entry.node.visible=entry.visible;
+ assert.equal(aero.visible,true);
+ assert.equal(cage.visible,true);
+ assert.equal(windupKey.visible,true);
+ assert.equal(bodywork.visible,true);
 });
