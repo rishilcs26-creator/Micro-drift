@@ -1,5 +1,3 @@
-import * as THREE from 'three';
-
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const makeKey=(x,z)=>x+','+z;
 
@@ -9,6 +7,8 @@ const makeKey=(x,z)=>x+','+z;
  */
 export function createTerrainStreamer({scene,atmosphere,lighting,buildChunkGeometry,opts={}}={}){
  if(!scene?.add||!scene?.remove||typeof buildChunkGeometry!=='function')throw new TypeError('Terrain streamer requires a scene and chunk geometry builder');
+ const THREE=opts.THREE;
+ if(!THREE?.Group||!THREE?.LOD||!THREE?.Mesh||!THREE?.MeshStandardMaterial)throw new TypeError('Terrain streamer requires the active Three.js namespace in opts.THREE');
  const chunkSize=Math.max(64,Number(opts.chunkSize)||1000);
  const viewRadiusChunks=clamp(Math.floor(Number(opts.viewRadiusChunks)||2),1,6);
  const lodDistances=Array.isArray(opts.lodDistances)&&opts.lodDistances.length>=2?opts.lodDistances:[0,950,1900];
