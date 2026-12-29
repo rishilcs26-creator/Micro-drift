@@ -91,7 +91,7 @@ export function configureSlopeTerrainBlend(material,{rockColor=0x5c5852,threshol
    shader.uniforms.uEnvSlopeThreshold={value:.68};
    shader.uniforms.uEnvSlopeBlend={value:.75};
    shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\\nvarying vec3 vEnvTerrainNormal;');
-   shader.vertexShader=shader.vertexShader.replace('#include <defaultnormal_vertex>','#include <defaultnormal_vertex>\\nvEnvTerrainNormal=normalize(transformedNormal);');
+   shader.vertexShader=shader.vertexShader.replace('#include <defaultnormal_vertex>','#include <defaultnormal_vertex>\\nvEnvTerrainNormal=normalize(mat3(modelMatrix)*objectNormal);');
    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\\nuniform vec3 uEnvRockColor;\\nuniform float uEnvSlopeThreshold;\\nuniform float uEnvSlopeBlend;\\nvarying vec3 vEnvTerrainNormal;');
    const anchor='#include <map_fragment>';
    if(!shader.fragmentShader.includes(anchor))throw new Error('Three.js map_fragment shader chunk is unavailable');
