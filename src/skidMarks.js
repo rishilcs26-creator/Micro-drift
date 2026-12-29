@@ -1,3 +1,4 @@
+export function shouldEmitSkidMarks(sim,elapsed,interval=.095){return Boolean(sim?.drifting&&Number.isFinite(sim.speed)&&sim.speed>3.4&&Number.isFinite(sim.slipAngle)&&Math.abs(sim.slipAngle)>.12&&elapsed>=interval);}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,Number.isFinite(v)?v:a));
 export function getSkidSurfaceTint(s='asphalt'){if(s==='wet'||s==='water')return [.11,.13,.16,.38];if(['gravel','dirt','sand','mud'].includes(s))return [.34,.27,.19,.31];return [.045,.045,.052,.7];}
 export function getSkidAlpha(slip=0,surface='asphalt'){return clamp(getSkidSurfaceTint(surface)[3]*clamp(Number(slip)||0,0,1.35),0,.92);}
