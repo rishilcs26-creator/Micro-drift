@@ -8,10 +8,11 @@ const uniformsByMaterial=new WeakMap();
 export function getPCParallaxProfile(tier='standard'){
  return PROFILES[tier]||PROFILES.standard;
 }
+export function createPCParallaxUniformPatch(){
+ return `#ifdef USE_MAP\nuniform float pcPomScale;\nuniform int pcPomSteps;\n#endif`;
+}
 export function createPCParallaxFragmentPatch(){
  return `#ifdef USE_MAP
-uniform float pcPomScale;
-uniform int pcPomSteps;
 vec2 pcPomUv = vMapUv;
 vec3 pcPomDp1 = dFdx(vViewPosition);
 vec3 pcPomDp2 = dFdy(vViewPosition);
