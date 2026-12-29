@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 const clamp=(value,min,max)=>Math.min(max,Math.max(min,Number.isFinite(value)?value:min));
 const mix=(a,b,t)=>Math.round(a*(1-t)+b*t);
 const mixHex=(a,b,t)=>{const channel=shift=>mix((a>>shift)&255,(b>>shift)&255,t);return(channel(16)<<16)|(channel(8)<<8)|channel(0);};
@@ -35,7 +36,7 @@ export function configureHeightFog(material,{baseY=0,height=42,color=0x9ab3c9,st
    previousCompile?.call(this,shader,renderer);
    shader.uniforms.uEnvFogBaseY={value:0};
    shader.uniforms.uEnvFogHeight={value:42};
-   shader.uniforms.uEnvFogColor={value:{r:0x9a/255,g:0xb3/255,b:0xc9/255}};
+   shader.uniforms.uEnvFogColor={value:new THREE.Color(0x9ab3c9)};
    shader.uniforms.uEnvFogStrength={value:.42};
    shader.uniforms.uEnvFogStart={value:30};
    shader.uniforms.uEnvFogEnd={value:320};
@@ -57,7 +58,7 @@ export function configureHeightFog(material,{baseY=0,height=42,color=0x9ab3c9,st
  if(uniforms){
   uniforms.uEnvFogBaseY.value=Number.isFinite(baseY)?baseY:0;
   uniforms.uEnvFogHeight.value=Math.max(.01,Number.isFinite(height)?height:42);
-  uniforms.uEnvFogColor.value.setRGB(((color>>16)&255)/255,((color>>8)&255)/255,(color&255)/255);
+  uniforms.uEnvFogColor.value.setHex(color);
   uniforms.uEnvFogStrength.value=clamp(strength,0,.9);
   uniforms.uEnvFogStart.value=Math.max(0,Number.isFinite(start)?start:30);
   uniforms.uEnvFogEnd.value=Math.max((uniforms.uEnvFogStart.value||0)+.01,Number.isFinite(end)?end:320);
@@ -86,7 +87,7 @@ export function configureSlopeTerrainBlend(material,{rockColor=0x5c5852,threshol
   const previousCompile=material.onBeforeCompile;
   material.onBeforeCompile=function(shader,renderer){
    previousCompile?.call(this,shader,renderer);
-   shader.uniforms.uEnvRockColor={value:{r:0x5c/255,g:0x58/255,b:0x52/255}};
+   shader.uniforms.uEnvRockColor={value:new THREE.Color(0x5c5852)};
    shader.uniforms.uEnvSlopeThreshold={value:.68};
    shader.uniforms.uEnvSlopeBlend={value:.75};
    shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\\nvarying vec3 vEnvTerrainNormal;');
@@ -104,7 +105,7 @@ export function configureSlopeTerrainBlend(material,{rockColor=0x5c5852,threshol
  }
  const uniforms=slopeUniforms.get(material);
  if(uniforms){
-  uniforms.uEnvRockColor.value.setRGB(((rockColor>>16)&255)/255,((rockColor>>8)&255)/255,(rockColor&255)/255);
+  uniforms.uEnvRockColor.value.setHex(rockColor);
   uniforms.uEnvSlopeThreshold.value=clamp(threshold,.05,.98);
   uniforms.uEnvSlopeBlend.value=clamp(blend,0,1);
  }
