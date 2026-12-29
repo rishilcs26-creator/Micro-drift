@@ -111,7 +111,7 @@ test('garage studio applies validated tuning and renders selected modular parts'
  assert.match(main,/bodywork\.scale\.x=archScale/);
  assert.match(main,/const wheelStyle=fit\.wheels/);
  assert.match(main,/fit\.frontAero==='splitter'\|\|fit\.frontAero==='fmic'/);
- assert.match(main,/fit\.rollCage!=='off'/);
+ assert.match(main,/fit\.rollCage!=='off'/);\n  assert.match(main,/cageRoot\.rotation\.y=vehicleId==='kei'\?-Math\.PI\/2/);
  assert.match(html,/id="modStudio"/);
  for(const id of ['mod-engine','mod-frontAero','mod-rearWing','mod-tires','mod-wheels','mod-suspension','mod-wheelDiam','mod-offset','mod-rideHeight','mod-frontCamber','mod-rearCamber'])assert.ok(html.includes('id="'+id+'"'),id+' control must exist');
 });
