@@ -25,10 +25,11 @@ jobs:
         run: |
           set -euo pipefail
           tag="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)"
-          mkdir -p "$RUNNER_TEMP/vehicle-package" "$RUNNER_TEMP/vehicle-source"
+          mkdir -p "$RUNNER_TEMP/vehicle-package" "$RUNNER_TEMP/vehicle-source" "$RUNNER_TEMP/vehicle-public"
           gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "macro-drift-vehicle-models.zip" --dir "$RUNNER_TEMP/vehicle-package"
           unzip -q "$RUNNER_TEMP/vehicle-package/macro-drift-vehicle-models.zip" -d "$RUNNER_TEMP/vehicle-source"
-          node scripts/verifyReferenceVehicleAssets.mjs "$RUNNER_TEMP/vehicle-source"
+          node scripts/installReferenceVehicleAssets.mjs "$RUNNER_TEMP/vehicle-source" "$RUNNER_TEMP/vehicle-public"
+          node scripts/verifyReferenceVehicleAssets.mjs "$RUNNER_TEMP/vehicle-public"
       - name: Generate per-car wheel geometry candidate report
         run: |
           mkdir -p artifacts
