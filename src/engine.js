@@ -7,6 +7,7 @@ import { stepEngineThermalState } from './engineCooling.js?v=adaptive-engine-the
 import { stepTransmissionThermalState } from './transmissionCooling.js?v=adaptive-transmission-thermal-1';
 import { transmissionTorqueProtection } from './transmissionProtection.js?v=transmission-overheat-protection-1';
 import { adaptiveTransmissionShiftThresholds } from './transmissionShiftStrategy.js?v=thermal-adaptive-shift-1';
+import { transmissionShiftTorqueFactor } from './transmissionShiftTorque.js?v=progressive-shift-torque-1';
 import { distributeDriveTorque } from './driveTorqueDistribution.js?v=adaptive-wheel-torque-1';
 import { stepTireWear, stepTireTemperature, tireTemperatureGripFactor, tirePressureGripFactor, tireCompoundSpec, TIRE_AMBIENT_TEMPERATURE } from './tireWear.js?v=tire-thermal-1';
 import {StuntScoringController} from './stuntScoring.js?v=stunt-score-1';
@@ -259,7 +260,8 @@ export class MacroDriftEngine {
     const targetTractionCut=this.tractionControl&&!this.drifting?Math.max(wheelspinCut,corneringCut):0;
     this.tractionControlCut+=(targetTractionCut-this.tractionControlCut)*(1-Math.exp(-18*dt));
     // A short, bounded driveline torque interruption makes each mechanical shift perceptible.
-    const shiftTorqueFactor=this.shiftTimer>0?.72:1;
+    const shiftTorqueFactor=transmissionShiftTorqueFactor(this.shiftTimer,this.lastShift>0?.18:this.lastShift<0?.2:.18,c.shiftTorqueTransfer??{});
+    this.shiftTorqueFactor=shiftTorqueFactor;
     const requestedDriveForce=(this.neutral||this.launchControl?0:wheelForce*this.throttle*driveDirection*shiftTorqueFactor*(1-this.damage*.1)*(1-this.tractionControlCut)*(this.airborne?.68:1));
     // Tyres cannot transmit unlimited engine torque: excess wheel force becomes
     // wheelspin, while the chassis only receives the longitudinal force the
@@ -490,7 +492,7 @@ export class MacroDriftEngine {
       lateralSpeed:this.lateralSpeed,slipAngle:this.slipAngle,
       drifting:this.drifting,boostCharge:this.boostCharge,
       boostActive:this.boostActive,engineLoad:this.engineLoad,tractionControlCut:this.tractionControlCut,
-      wheelRpm:this.wheelRpm,wheelSlipRatio:this.wheelSlipRatio,driveWheelForce:this.driveWheelForce,differentialLock:this.differentialLock,clutchSlip:this.clutchSlip,tractionControlCut:this.tractionControlCut,shiftTimer:this.shiftTimer,gearRatio:this.neutral?0:(this.config.gearRatios[this.gear-1]||0),engineTemperature:this.engineTemperature,engineCoolingFactor:this.engineCoolingFactor??1,engineCoolingFan:Boolean(this.engineCoolingFan),transmissionTemperature:this.transmissionTemperature,transmissionCoolingFactor:this.transmissionCoolingFactor??1,transmissionOverheat:Boolean(this.transmissionOverheat),transmissionTorqueFactor:this.transmissionTorqueFactor??1,transmissionProtectionActive:Boolean(this.transmissionProtectionActive),thermalShiftSeverity:this.thermalShiftSeverity??0,ambientTemperature:this.ambientTemperature,
+      wheelRpm:this.wheelRpm,wheelSlipRatio:this.wheelSlipRatio,driveWheelForce:this.driveWheelForce,differentialLock:this.differentialLock,clutchSlip:this.clutchSlip,tractionControlCut:this.tractionControlCut,shiftTimer:this.shiftTimer,gearRatio:this.neutral?0:(this.config.gearRatios[this.gear-1]||0),engineTemperature:this.engineTemperature,engineCoolingFactor:this.engineCoolingFactor??1,engineCoolingFan:Boolean(this.engineCoolingFan),transmissionTemperature:this.transmissionTemperature,transmissionCoolingFactor:this.transmissionCoolingFactor??1,transmissionOverheat:Boolean(this.transmissionOverheat),transmissionTorqueFactor:this.transmissionTorqueFactor??1,transmissionProtectionActive:Boolean(this.transmissionProtectionActive),thermalShiftSeverity:this.thermalShiftSeverity??0,shiftTorqueFactor:this.shiftTorqueFactor??1,ambientTemperature:this.ambientTemperature,
       distance:this.distance,lastShift:this.lastShift,
       collisionCount:this.collisionCount,impactSpeed:this.impactSpeed,lastImpact:this.lastImpact,damage:this.damage,
       bodyPitch:this.bodyPitch+finite(this.contactPitch)+finite(this.terrainPitch),bodyRoll:this.bodyRoll+finite(this.contactRoll)+finite(this.terrainRoll),
