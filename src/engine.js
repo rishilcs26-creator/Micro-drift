@@ -1,3 +1,4 @@
+import { sampleDriftRecoveryDamping } from './driftRecovery.js?v=adaptive-drift-recovery-1';
 import { distributeDynamicWheelLoads, calculateLoadSensitiveGrip } from './tireDynamics.js?v=weight-transfer-1';
 import { stepBrakeTemperature, brakeFadeFactor, BRAKE_AMBIENT_TEMPERATURE } from './brakeThermals.js?v=brake-thermal-1';
 import { distributeBrakeForces } from './brakeDistribution.js?v=brake-balance-2';
@@ -418,6 +419,9 @@ export class MacroDriftEngine {
     const lateralForce=lateralTireResult.force;
     this.lateralGripUtilization=lateralTireResult.utilization;
     this.lateralTireForce=lateralForce;
+    const recovery=sampleDriftRecoveryDamping({steer:this.steer,slipAngle:Math.atan2(lateral,Math.max(.05,Math.abs(longitudinal))),speed:speedBeforeTurn,drifting:this.drifting,dt});
+    this.driftRecoveryDamping=recovery.damping;
+    lateral*=recovery.damping;
     lateral+=(lateralForce/c.mass)*dt;
     this.vx=fx*longitudinal+rx*lateral;
     this.vz=fz*longitudinal+rz*lateral;
