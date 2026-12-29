@@ -173,9 +173,10 @@ function fitModel(root,THREE){
  * visible until the asset is fully loaded and validated, so a missing or broken
  * upload never leaves the player without a vehicle.
  */
-export async function loadReferenceVehicleModel(car,vehicleId,{THREE,wheels}={}){
+export async function loadReferenceVehicleModel(car,vehicleId,{THREE,wheels,enableWheelSegmentation=true}={}){
  const entry=REFERENCE_VEHICLE_MODELS[vehicleId];
  if(!entry||!car)return {loaded:false,reason:'unmapped'};
+ if(!enableWheelSegmentation)return {loaded:false,reason:'segmentation-disabled-for-mobile'};
  const token=Symbol(vehicleId);car.userData.referenceModelToken=token;
  try{
   const THREE_NS=THREE||await import('three');
