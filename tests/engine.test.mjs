@@ -239,6 +239,17 @@ test('gearbox returns to first gear at a full stop',()=>{
   assert.equal(e.snapshot().gear,1);
 });
 
+test('powered drift sheds forward speed and rotates more readily than a straight handbrake pull',()=>{
+ const turning=new MacroDriftEngine(),straight=new MacroDriftEngine();
+ let turningState,straightState;
+ for(let i=0;i<210;i++){
+  turningState=turning.step(1/60,{throttle:1,steer:.8,handbrake:true});
+  straightState=straight.step(1/60,{throttle:1,steer:0,handbrake:true});
+ }
+ assert.ok(turningState.speed<straightState.speed-.5,'steered drift should scrub more forward speed');
+ assert.ok(Math.abs(turningState.yaw)>Math.abs(straightState.yaw)+.2,'drift steering should generate stronger rotation');
+ assert.ok(Number.isFinite(turningState.speed)&&Number.isFinite(turningState.yaw));
+});
 test('drifting does not create phantom speed beyond straight-line acceleration',()=>{
   const straight=new MacroDriftEngine(),drifter=new MacroDriftEngine();
   for(let i=0;i<180;i++){

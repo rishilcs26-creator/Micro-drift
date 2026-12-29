@@ -225,7 +225,7 @@ export class MacroDriftEngine {
     this.countersteerAssist=steeringResponse.countersteerAssist;
     // Arcade drift response adds rotation authority without changing steering sign:
     // countersteering therefore remains a direct, predictable opposing input.
-    const driftYawAssist=(this.handbrake||this.clutchKick)&&speedBeforeTurn>2.5?1.06:1;
+    const driftYawAssist=(this.handbrake||this.clutchKick)&&speedBeforeTurn>2.5?1.18:1;
     const yawRate=speedBeforeTurn>.08?-(oldLong/c.wheelbase)*Math.tan(steerAngle)*driftYawAssist*(this.airborne?.42:1):0;
     this.yaw+=yawRate*dt;
     const fx=Math.sin(this.yaw), fz=Math.cos(this.yaw);
@@ -378,6 +378,14 @@ export class MacroDriftEngine {
     }else longitudinal=Math.max(0,longitudinal);
     longitudinal=Math.min(longitudinal,c.maxSpeed);
     this.drifting=(this.handbrake||this.clutchKick)&&speedBeforeTurn>1.2;
+    // A powered drift scrubs forward speed as lateral tyre slip and steering load rise.
+    // Keep the loss progressive so the V8 can still pull through a long slide.
+    if(this.drifting){
+      const driftSteer=clamp(Math.abs(this.steer),0,1);
+      const driftSpeedFactor=clamp(speedBeforeTurn/18,.35,1.6);
+      const driftScrub=(.55+2.15*driftSteer)*driftSpeedFactor;
+      longitudinal=Math.max(0,longitudinal-driftScrub*dt);
+    }
     // Release drift grip progressively so lifting the handbrake does not create
     // an abrupt lateral-force step that snaps the chassis out of its slide.
     if(this.drifting)this.driftGripBlend=0;
