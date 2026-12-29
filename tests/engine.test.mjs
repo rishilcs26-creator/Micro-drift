@@ -1452,3 +1452,6 @@ test('coarse-pointer driving hides the direct menu exit to prevent accidental to
 
 
 test('menu exit diagnostics capture trusted input source and appear in repair packets',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(source,/lastMenuExitAction=\{at:performance\.now\(\),trusted:Boolean\(event\.isTrusted\),detail:Number\(event\.detail\)\|\|0,pointerType:lastMenuPointerType/);assert.match(source,/lastMenuExitAction,lastMenuPointerType/);assert.match(source,/menuExit:snap\.lastMenuExitAction/);});
+
+test('synthetic menu clicks are blocked before ending a driving session',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(source,/if\(!event\.isTrusted\)\{event\.preventDefault\(\);event\.stopImmediatePropagation\(\)/);assert.match(source,/blocked:true/);});
+
