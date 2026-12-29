@@ -170,10 +170,12 @@ posthog.init('phc_n9u5WrtZSQCoEpJVPrdFjJBXaSZkuCoxsWCVPwiMoyd2',{api_host:'https
   <p class="eyebrow">MACRO DRIFT // RACE CONTROL</p><h2>PAUSED</h2>
   <div class="pause-readout"><span><small>TRACK</small><b id="pauseTrackName">ALPINE VALLEY</b></span><span><small>LAP</small><b id="pauseLap">1 / 3</b></span><span><small>TIME</small><b id="pauseRaceTime">00:00.00</b></span></div>
   <button id="resumeBtn" class="primary">RESUME RACE <span>↗</span></button>
+  <button id="pauseDiscoveriesBtn" class="secondary">LANDMARK JOURNAL ↗</button>
   <button id="pauseSettingsBtn" class="secondary">SETTINGS</button>
   <button id="restartBtn" class="secondary">RESTART RACE ↻</button>
   <button id="pauseGarageBtn" class="pause-exit">RETURN TO GARAGE ↗</button>
 </section>
+<section id="discoveryJournalPanel" class="discovery-journal-panel hidden" aria-label="Landmark journal" aria-live="polite"><div class="discovery-journal-head"><div><p class="eyebrow">OPEN WORLD // FIELD NOTES</p><h2>LANDMARK JOURNAL</h2><p id="discoveryJournalCount" class="discovery-journal-count"></p></div><button id="closeDiscoveryJournalBtn" class="secondary">CLOSE ×</button></div><div id="discoveryJournalEntries" class="discovery-journal-entries"></div><p class="discovery-journal-foot">Explore at your own pace. There are no objectives or deadlines.</p></section>
 <section id="finishPanel" class="pause-panel hidden"><p class="eyebrow">ALPINE VALLEY · STAGE 01</p><h2 id="finishTitle">STAGE COMPLETE</h2><p id="finishTime">TIME  00:00.00</p><button id="stageAgainBtn" class="primary">RACE AGAIN <span>↗</span></button></section>
 <div id="error" class="error hidden"></div>
 </main>
