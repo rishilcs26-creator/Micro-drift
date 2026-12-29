@@ -10,6 +10,7 @@ import {applyPCMetallicFlakes} from './pcMetallicFlakes.js?v=pc-metallic-clearco
 import {applyPCTextureFiltering} from './pcTextureFiltering.js?v=pc-anisotropic-texture-filtering-1';
 import {configurePCParallaxOcclusion,applyPCParallaxOcclusion} from './pcParallaxOcclusion.js?v=pc-parallax-occlusion-1';
 import {createFoliageTranslucencyShaderPatch,getLeafTranslucencyProfile,getLeafSunTransmissionIntensity} from './foliageTranslucency.js?v=species-aware-leaf-translucency-1';
+import {configurePCVolumetricSmoke,updatePCVolumetricSmoke} from './pcVolumetricSmoke.js?v=pc-volumetric-drift-smoke-1';
 import {CSM} from 'three/addons/csm/CSM.js';
 import {createPCCascadedShadowState} from './pcCascadedShadows.js?v=pc-cascaded-shadows-1';
 import {createPCVehicleReflectionState,getPCVehicleReflectionProfile,configurePCVehicleReflections,bindPCVehicleReflectionMaterials,stepPCVehicleReflections,disposePCVehicleReflections} from './pcVehicleReflections.js?v=pc-dynamic-vehicle-reflections-1';
@@ -2709,11 +2710,16 @@ function createDriftSmoke(){
   if(!scene)return;
   const geometry=new THREE.BufferGeometry();
   const positions=new Float32Array(smokePoolSize*3),colors=new Float32Array(smokePoolSize*3);
+  const ages=new Float32Array(smokePoolSize),seeds=new Float32Array(smokePoolSize),scales=new Float32Array(smokePoolSize);
   geometry.setAttribute('position',new THREE.BufferAttribute(positions,3).setUsage(THREE.DynamicDrawUsage));
   geometry.setAttribute('color',new THREE.BufferAttribute(colors,3).setUsage(THREE.DynamicDrawUsage));
+  geometry.setAttribute('aSmokeAge',new THREE.BufferAttribute(ages,1).setUsage(THREE.DynamicDrawUsage));
+  geometry.setAttribute('aSmokeSeed',new THREE.BufferAttribute(seeds,1).setUsage(THREE.DynamicDrawUsage));
+  geometry.setAttribute('aSmokeScale',new THREE.BufferAttribute(scales,1).setUsage(THREE.DynamicDrawUsage));
   const material=new THREE.PointsMaterial({size:.34,sizeAttenuation:true,vertexColors:true,transparent:true,opacity:.38,depthWrite:false,blending:THREE.NormalBlending});
+  if(pcGraphicsDevice)configurePCVolumetricSmoke(material,pcGraphicsProfile);
   const points=new THREE.Points(geometry,material);points.name='pooled-drift-tyre-smoke';points.frustumCulled=false;scene.add(points);
-  driftSmoke={geometry,points,positions,colors,particles:Array.from({length:smokePoolSize},()=>({life:0,maxLife:1.25,x:0,y:0,z:0,vx:0,vy:0,vz:0,r:.34,g:.36,b:.38}))};
+  driftSmoke={geometry,points,material,positions,colors,ages,seeds,scales,particles:Array.from({length:smokePoolSize},()=>({life:0,maxLife:1.25,x:0,y:0,z:0,vx:0,vy:0,vz:0,r:.34,g:.36,b:.38,seed:Math.random(),size:1}))};
   smokeClock=0;
 }
 function emitDriftSmoke(x,z,yaw,side,speed,wetness=0){
@@ -2723,6 +2729,7 @@ function emitDriftSmoke(x,z,yaw,side,speed,wetness=0){
   p.x=x+c*localX+sn*localZ;p.y=.12;p.z=z-sn*localX+c*localZ;
   const fx=sampleOpenWorldDriftFx(surfaceAt(p.x,p.z),{wetness});
   p.r=fx.color[0];p.g=fx.color[1];p.b=fx.color[2];p.maxLife=fx.lifetime;
+  p.seed=Math.random();p.size=THREE.MathUtils.clamp(.9+speed*.008+fx.spread*.2,.9,2.1);
   p.vx=-sn*(.25+speed*.035)+(Math.random()-.5)*fx.spread;
   p.vz=-c*(.25+speed*.035)+(Math.random()-.5)*fx.spread;
   p.vy=fx.lift+Math.random()*.24;p.life=.001;
@@ -2739,7 +2746,7 @@ function updateDriftSmoke(dt,sim){
     const interval=THREE.MathUtils.lerp(.09,.035,THREE.MathUtils.clamp((slip-.16)/.65,0,1))*driftSurfaceFx.emissionInterval;
     while(smokeClock>=interval){smokeClock-=interval;emitDriftSmoke(sim.x,sim.z,sim.yaw,-1,speed,wetness);emitDriftSmoke(sim.x,sim.z,sim.yaw,1,speed,wetness);}
   }else smokeClock=0;
-  const pos=driftSmoke.positions,col=driftSmoke.colors;
+  const pos=driftSmoke.positions,col=driftSmoke.colors,age=driftSmoke.ages,seed=driftSmoke.seeds,size=driftSmoke.scales;
   driftSmoke.particles.forEach((p,i)=>{
     if(p.life>0){
       p.life+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;
@@ -2747,12 +2754,18 @@ function updateDriftSmoke(dt,sim){
       if(p.life>p.maxLife)p.life=0;
     }
     const fade=p.life>0?Math.min(1,p.life*5)*(1-p.life/p.maxLife):0;
+    const normalizedAge=p.life>0?THREE.MathUtils.clamp(p.life/p.maxLife,0,1):1;
     pos[i*3]=p.life>0?p.x:0;pos[i*3+1]=p.life>0?p.y:-100;pos[i*3+2]=p.life>0?p.z:0;
+    age[i]=normalizedAge;seed[i]=p.seed;size[i]=p.life>0?p.size*(.85+normalizedAge*1.45):0;
     const intensity=.55+fade*.45;
     col[i*3]=p.r*intensity;col[i*3+1]=p.g*intensity;col[i*3+2]=p.b*intensity;
   });
   driftSmoke.geometry.attributes.position.needsUpdate=true;
   driftSmoke.geometry.attributes.color.needsUpdate=true;
+  driftSmoke.geometry.attributes.aSmokeAge.needsUpdate=true;
+  driftSmoke.geometry.attributes.aSmokeSeed.needsUpdate=true;
+  driftSmoke.geometry.attributes.aSmokeScale.needsUpdate=true;
+  if(pcGraphicsDevice)updatePCVolumetricSmoke(driftSmoke.material,{profile:pcGraphicsProfile,lightDirection:foliageSunDirection,lightIntensity:getLeafSunTransmissionIntensity(dayNightLighting?.sun?.intensity??3.4)});
   updateDriftSparks(dt,sim,active,slip,speed);
 }
 let exhaustShiftPulse=0,lastExhaustGear=state.gear,exhaustFxClock=0;
@@ -2792,6 +2805,7 @@ function setPCGraphicsMode(mode){
   if(pcGraphicsDevice&&car)applyPCMetallicFlakes(car,pcGraphicsProfile);
   if(pcGraphicsDevice&&scene)applyPCTextureFiltering(renderer,scene,pcGraphicsProfile);
   if(pcGraphicsDevice&&scene)applyPCParallaxOcclusion(scene,pcGraphicsProfile);
+  if(pcGraphicsDevice&&driftSmoke?.material)updatePCVolumetricSmoke(driftSmoke.material,{profile:pcGraphicsProfile,lightDirection:foliageSunDirection,lightIntensity:getLeafSunTransmissionIntensity(dayNightLighting?.sun?.intensity??3.4)});
   showToast('PC GRAPHICS · '+pcGraphicsProfile.label.toUpperCase());
 }
 function bind(){
