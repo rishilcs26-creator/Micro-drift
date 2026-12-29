@@ -21,7 +21,7 @@ import {createPCCascadedShadowState} from './pcCascadedShadows.js?v=pc-cascaded-
 import {createGpuFrameTimer} from './pcGpuFrameTimer.js?v=pc-gpu-frame-timer-1';
 import {createPCResolutionState,stepPCResolutionBudget,resetPCResolutionState} from './pcAdaptiveResolution.js?v=pc-adaptive-resolution-1';
 import {createPCVehicleReflectionState,getPCVehicleReflectionProfile,configurePCVehicleReflections,bindPCVehicleReflectionMaterials,stepPCVehicleReflections,disposePCVehicleReflections} from './pcVehicleReflections.js?v=pc-reflection-lifecycle-rotation-2';
-import {loadReferenceVehicleModel,resetVehicleWheelEntries} from './referenceVehicleModels.js?v=build-230-glb-material-safety-1';
+import {loadReferenceVehicleModel,resetVehicleWheelEntries} from './referenceVehicleModels.js?v=build-232-wheel-island-isolation-1';
 
 const ipadOSDesktopMode=navigator.maxTouchPoints>1&&(navigator.platform==='MacIntel'||/Macintosh/.test(navigator.userAgent));
 // iPadOS Safari can request the desktop site and identify itself as a Mac.
@@ -129,6 +129,7 @@ import { createCornerKerbPlan } from './cornerKerbs.js?v=corner-kerbs-1';
 import { buildReferenceProps } from './referencePropSystem.js?v=reference-props-3';
 
 const $ = id => document.getElementById(id);
+const getGameViewportSize=()=>{const rect=$('game')?.getBoundingClientRect();return {width:Math.max(1,Math.round(rect?.width||document.documentElement.clientWidth||innerWidth)),height:Math.max(1,Math.round(rect?.height||document.documentElement.clientHeight||innerHeight))};};
 const v8EngineAudio=createV8EngineAudio();
 const gameSfx=createGameSfx();
 let lastSfxGear=1,lastSfxHandbrake=false,lastSfxBoost=false,lastSfxDrifting=false,lastSfxImpactCount=0;
@@ -780,7 +781,7 @@ function buildWorld() {
     scene.add(softGroundRutVisuals);
   }
   const nativeSceneAdd=scene.add.bind(scene);scene.add=(...objects)=>{if(sceneryPlacement)for(const object of objects){if(object?.position){object.position.x*=MAP_WORLD_SCALE;object.position.z*=MAP_WORLD_SCALE;}}const result=nativeSceneAdd(...objects);if(pcCascadedShadowState)for(const object of objects)pcCascadedShadowState.setupObject(object);return result;};
-  camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,openWorldLayout?4200:1800);
+  const viewport=getGameViewportSize();camera=new THREE.PerspectiveCamera(68,viewport.width/viewport.height,.1,openWorldLayout?4200:1800);
   if(!renderer)renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
   // iPad Safari can lose a WebGL context under memory pressure; preserve a clear diagnostic and re-size on restoration.
   if(canvas.dataset.webglDiagnosticsBound!=='true'){
@@ -789,7 +790,7 @@ function buildWorld() {
     canvas.addEventListener('webglcontextrestored',()=>{try{renderer?.setPixelRatio(mobilePerformanceState.basePixelRatio*mobilePerformanceState.scale);renderer?.setSize(innerWidth,innerHeight);lastRuntimeError=null;lastRuntimeErrorStack='';}catch(error){lastRuntimeError='WebGL restore failed: '+String(error?.message||error);lastRuntimeErrorStack=String(error?.stack||'');}});
   }
   if(pcGraphicsDevice&&!pcGpuFrameTimer){pcGpuFrameTimer=createGpuFrameTimer(renderer.getContext());pcResolutionState=createPCResolutionState({basePixelRatio:Math.min(devicePixelRatio||1,pcGraphicsProfile.maxPixelRatio),targetFrameMs:16.67,minScale:.68,maxScale:1});pcAppliedResolutionScale=1;}
-  renderer.setPixelRatio(pcGraphicsDevice?Math.min(devicePixelRatio||1,pcGraphicsProfile.maxPixelRatio):mobilePerformanceState.basePixelRatio*mobilePerformanceState.scale);renderer.setSize(innerWidth,innerHeight);
+  renderer.setPixelRatio(pcGraphicsDevice?Math.min(devicePixelRatio||1,pcGraphicsProfile.maxPixelRatio):mobilePerformanceState.basePixelRatio*mobilePerformanceState.scale);{const viewport=getGameViewportSize();renderer.setSize(viewport.width,viewport.height);}
   if(pcGraphicsDevice&&!pcHeatHazeState)pcHeatHazeState=createPCHeatHazeState(THREE,renderer);
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=mobileGraphics?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;
   renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
@@ -2870,7 +2871,7 @@ function bind(){
   addEventListener('pageshow',()=>clearHeldControls());
   // Window blur can occur without a visibilitychange (for example, switching desktop windows).
   addEventListener('blur',()=>clearHeldControls());
-  addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();pcCascadedShadowState?.resize();renderer.setPixelRatio(pcGraphicsDevice?Math.min(devicePixelRatio||1,pcGraphicsProfile.maxPixelRatio):mobilePerformanceState.basePixelRatio*mobilePerformanceState.scale);renderer.setSize(innerWidth,innerHeight);});
+  const resizeGameViewport=()=>{const viewport=getGameViewportSize();camera.aspect=viewport.width/viewport.height;camera.updateProjectionMatrix();pcCascadedShadowState?.resize();renderer.setPixelRatio(pcGraphicsDevice?Math.min(devicePixelRatio||1,pcGraphicsProfile.maxPixelRatio):mobilePerformanceState.basePixelRatio*mobilePerformanceState.scale);renderer.setSize(viewport.width,viewport.height);};addEventListener('resize',resizeGameViewport);if(window.visualViewport){visualViewport.addEventListener('resize',resizeGameViewport);visualViewport.addEventListener('scroll',resizeGameViewport);}if(typeof ResizeObserver!=='undefined'){const viewportObserver=new ResizeObserver(resizeGameViewport);viewportObserver.observe($('game'));}
 }
 function drawRearMirror(){
   const canvas=$('rearMirror');if(!canvas||!car||!rivalDrivers.length)return;

@@ -179,7 +179,7 @@ function findWheelAnchors(data, rotationY, wheelCenters) {
   }
 
   if (best.size !== 4) return null;
-  return { best, longitudinalAxis, lateralAxis };
+  return { best, candidates, longitudinalAxis, lateralAxis };
 }
 
 function buildCompactWheelGeometry(source, faceIndices, transform, THREE) {
@@ -219,6 +219,24 @@ function buildCompactWheelGeometry(source, faceIndices, transform, THREE) {
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
   return geometry;
+}
+
+export function assignWheelComponentRootsToAnchors(candidates, best) {
+  const assignments = new Map();
+  for (let q = 0; q < WHEEL_QUADRANTS.length; q++) {
+    const name = WHEEL_QUADRANTS[q].name;
+    const anchor = best.get(name)?.center;
+    const seed = best.get(name)?.root;
+    if (!anchor || !Number.isInteger(seed)) continue;
+    for (const candidate of candidates) {
+      const dx = candidate.center[0] - anchor[0];
+      const dz = candidate.center[2] - anchor[2];
+      const dy = candidate.center[1] - anchor[1];
+      if (Math.hypot(dx, dz) <= 0.12 && Math.abs(dy) <= 0.12) assignments.set(candidate.root, q);
+    }
+    assignments.set(seed, q);
+  }
+  return assignments;
 }
 
 export function analyzeReferenceWheelGeometry(geometry, { rotationY = 0, wheelCenters } = {}) {
@@ -265,36 +283,13 @@ export function segmentReferenceWheelNodes(model, chassis, { THREE, rotationY = 
   const anchors = findWheelAnchors(data, rotationY, wheelCenters);
   if (!anchors) return { loaded: false, reason: 'four-wheel-corners-not-confidently-detected' };
 
+  // Only independently validated wheel-shaped islands may enter a wheel rig.
+  // The former proximity sweep also captured nearby fender/bumper/body islands,
+  // making entire front or rear sections rotate with the wheel pivot.
   const assignments = new Int8Array(data.vertexCount);
   assignments.fill(-1);
-  const anchorByQuadrant = new Map();
-  for (let q = 0; q < WHEEL_QUADRANTS.length; q++) {
-    const quadrant = WHEEL_QUADRANTS[q];
-    const seed = anchors.best.get(quadrant.name);
-    anchorByQuadrant.set(quadrant.name, seed.center);
-    assignments[seed.root] = q;
-  }
-
-  for (let root = 0; root < data.vertexCount; root++) {
-    if (!data.faceCounts[root] || assignments[root] !== -1) continue;
-    const center = componentCenter(data, root);
-    const extent = componentExtent(data, root);
-    if (center[1] > 0.055 || Math.max(...extent) > 0.28 || data.faceCounts[root] < 6) continue;
-    let nearestQuadrant = -1;
-    let nearestDistance = Infinity;
-    for (let q = 0; q < WHEEL_QUADRANTS.length; q++) {
-      const anchor = anchorByQuadrant.get(WHEEL_QUADRANTS[q].name);
-      const dx = center[0] - anchor[0], dz = center[2] - anchor[2], dy = center[1] - anchor[1];
-      const horizontalDistance = Math.hypot(dx, dz);
-      if (horizontalDistance <= 0.17 && Math.abs(dy) <= 0.16) {
-        const distance = horizontalDistance + Math.abs(dy) * 0.65;
-        if (distance < nearestDistance) {
-          nearestDistance = distance;
-          nearestQuadrant = q;
-        }
-      }
-    }
-    if (nearestQuadrant >= 0) assignments[root] = nearestQuadrant;
+  for (const [root, quadrant] of assignWheelComponentRootsToAnchors(anchors.candidates, anchors.best)) {
+    assignments[root] = quadrant;
   }
 
   const indexCounts = new Uint32Array(5);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {analyzeReferenceWheelGeometry} from '../src/vehicleWheelSegmentation.js';
+import {analyzeReferenceWheelGeometry,assignWheelComponentRootsToAnchors} from '../src/vehicleWheelSegmentation.js';
 
 function appendBox(positions, indices, center, extent) {
   const [x,y,z]=center, [sx,sy,sz]=extent;
@@ -73,4 +73,24 @@ test('calibrated wheel centres require four distinct anchors and reject incomple
   const incomplete={frontLeft:wheelCenters.frontLeft,frontRight:wheelCenters.frontRight,rearLeft:wheelCenters.rearLeft};
   const result=analyzeReferenceWheelGeometry(combinedGeometry(Math.PI/2),{rotationY:Math.PI/2,wheelCenters:incomplete});
   assert.equal(result.loaded,false);
+});
+
+test('wheel rig assignment rejects nearby body islands outside the wheel assembly envelope',()=>{
+  const best=new Map([
+    ['rearLeft',{root:1,center:[-.32,-.1,-.2]}],
+    ['rearRight',{root:2,center:[-.32,-.1,.2]}],
+    ['frontLeft',{root:3,center:[.32,-.1,-.2]}],
+    ['frontRight',{root:4,center:[.32,-.1,.2]}]
+  ]);
+  const candidates=[
+    {root:1,center:[-.32,-.1,-.2]},
+    {root:2,center:[-.32,-.1,.2]},
+    {root:3,center:[.32,-.1,-.2]},
+    {root:4,center:[.32,-.1,.2]},
+    // A nearby body/fender island that the old 0.17 m proximity sweep captured.
+    {root:9,center:[.47,-.08,-.2]}
+  ];
+  const assignments=assignWheelComponentRootsToAnchors(candidates,best);
+  assert.equal(assignments.size,4);
+  assert.equal(assignments.has(9),false);
 });
