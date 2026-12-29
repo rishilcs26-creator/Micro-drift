@@ -2261,7 +2261,7 @@ function buildWorld() {
   }
   // Domino chains are removed from playable routes; they remain a source
   // of visual clutter and false obstacle expectations rather than useful scenery.
-  car=makeCar(selectedVehicleId);car.position.set(START_POS.x,.08,START_POS.z);car.rotation.y=startYaw;scene.add(car);void loadReferenceVehicleModel(car,selectedVehicleId);
+  car=makeCar(selectedVehicleId);car.position.set(START_POS.x,.08,START_POS.z);car.rotation.y=startYaw;scene.add(car);void loadReferenceVehicleModel(car,selectedVehicleId,{THREE,wheels});
   if(pcGraphicsDevice)applyPCMetallicFlakes(car,pcGraphicsProfile);
   if(pcGraphicsDevice)applyPCTextureFiltering(renderer,scene,pcGraphicsProfile);
   if(pcGraphicsDevice)configurePCVehicleReflections(pcVehicleReflectionState,{THREE,renderer,scene,car,profile:pcVehicleReflectionProfile});
@@ -3485,7 +3485,7 @@ function frame(){
       entry.mesh.rotation.x+=sim.speed*dt/.28;
       entry.mesh.rotation.y=entry.front?steerVisual*.48:0;
       const suspension=sim.suspension[i];
-      entry.mesh.position.y=.31+(engine.config.suspensionTravel*.42-suspension.travel);
+      entry.mesh.position.y=(Number.isFinite(entry.baseY)?entry.baseY:.31)+(engine.config.suspensionTravel*.42-suspension.travel);
       const braking=state.brake||(state.handbrake&&!entry.front);
       const brakeLoad=braking?THREE.MathUtils.clamp(Math.abs(sim.speed)/24,0,1):0;
       entry.brakeHeat=THREE.MathUtils.clamp(entry.brakeHeat+(brakeLoad*.72-(braking?0:.16))*dt,0,1);
