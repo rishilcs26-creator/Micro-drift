@@ -1117,11 +1117,11 @@ test('load transfer changes the contribution of each wheel material to lateral g
  };
  const left=run(-.65),right=run(.65);
  assert.ok(Number.isFinite(left.surfaceGrip)&&Number.isFinite(right.surfaceGrip));
- assert.ok(left.surfaceGrip>=eMin(left)&&left.surfaceGrip<=eMax(left));
- assert.ok(right.surfaceGrip>=eMin(right)&&right.surfaceGrip<=eMax(right));
+ const gripBounds=Object.values(new MacroDriftEngine().config.surfaces);
+ const minGrip=Math.min(...gripBounds),maxGrip=Math.max(...gripBounds);
+ assert.ok(left.surfaceGrip>=minGrip&&left.surfaceGrip<=maxGrip);
+ assert.ok(right.surfaceGrip>=minGrip&&right.surfaceGrip<=maxGrip);
  assert.notEqual(left.surfaceGrip,right.surfaceGrip,'mirrored cornering should redistribute tyre load across the mixed-material boundary');
- function eMin(state){return Math.min(...state.suspension.map(w=>w.surfaceGrip));}
- function eMax(state){return Math.max(...state.suspension.map(w=>w.surfaceGrip));}
 });
 
 
@@ -1274,4 +1274,42 @@ test('per-wheel tyre pressures influence contact grip and are exposed immutably'
  assert.equal(state.tirePressureGrip[1],state.tirePressureGrip[3]);
  assert.ok(state.tireGripCoefficient<baseState.tireGripCoefficient);
  for(let i=0;i<4;i++)assert.equal(state.suspension[i].tirePressure,state.tirePressures[i]);
+});
+
+test('each tyre transitions smoothly onto a lower-grip surface',()=>{
+ const e=new MacroDriftEngine();
+ const target=e.config.surfaces.snow;
+ e.step(1/60,{throttle:0,surface:'asphalt',surfaceAt:()=> 'asphalt',terrainHeightAt:()=>0});
+ const before=e.wheelSurfaceMu.slice();
+ e.step(1/60,{throttle:0,surface:'asphalt',surfaceAt:()=> 'snow',terrainHeightAt:()=>0});
+ const first=e.wheelSurfaceMu.slice();
+ assert.equal(first.length,4);
+ for(let i=0;i<4;i++){assert.ok(first[i]<before[i]);assert.ok(first[i]>target,'grip must not snap directly to snow');}
+ for(let i=0;i<60;i++)e.step(1/60,{throttle:0,surface:'asphalt',surfaceAt:()=> 'snow',terrainHeightAt:()=>0});
+ assert.ok(e.wheelSurfaceMu.every(value=>Math.abs(value-target)<.001));
+});
+test('mixed-material wheel grip transitions remain independent and bounded',()=>{
+ const e=new MacroDriftEngine();
+ const surfaceAt=(x)=>x<0?'snow':'asphalt';
+ e.step(1/60,{throttle:0,surface:'asphalt',surfaceAt:()=> 'asphalt',terrainHeightAt:()=>0});
+ e.step(1/60,{throttle:0,surface:'asphalt',surfaceAt,terrainHeightAt:()=>0});
+ const values=e.wheelSurfaceMu;
+ assert.ok(values.every(value=>value>=e.config.surfaces.snow&&value<=e.config.surfaces.asphalt));
+ assert.ok(new Set(values.map(value=>value.toFixed(5))).size>1,'left and right tyres should retain separate surface response');
+});
+test('surface grip response rate is configurable and safely bounded',()=>{
+ const slow=new MacroDriftEngine({surfaceGripResponseRate:4});
+ const fast=new MacroDriftEngine({surfaceGripResponseRate:40});
+ for(const e of [slow,fast]){
+  e.step(1/60,{surface:'asphalt',surfaceAt:()=> 'asphalt',terrainHeightAt:()=>0});
+  e.step(1/60,{surface:'asphalt',surfaceAt:()=> 'snow',terrainHeightAt:()=>0});
+ }
+ assert.ok(slow.wheelSurfaceMu[0]>fast.wheelSurfaceMu[0]);
+});
+
+
+test('first spatial surface sample seeds progressive grip from the selected base material',()=>{
+ const e=new MacroDriftEngine();
+ e.step(1/60,{surface:'asphalt',surfaceAt:()=> 'snow',terrainHeightAt:()=>0});
+ assert.ok(e.wheelSurfaceMu.every(value=>value<e.config.surfaces.asphalt&&value>e.config.surfaces.snow));
 });
