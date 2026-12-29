@@ -370,9 +370,13 @@ export function segmentReferenceWheelNodes(model, chassis, { THREE, rotationY = 
   }
   chassis.updateMatrixWorld(true);
 
+  const hiddenWheelVisuals = [];
   for (const build of wheelBuilds) {
     for (const child of build.pivot.children) {
-      if (child.name !== 'heat-responsive-brake-ring') child.visible = false;
+      if (child.name !== 'heat-responsive-brake-ring') {
+        hiddenWheelVisuals.push({ node: child, visible: child.visible });
+        child.visible = false;
+      }
     }
     const wheelNode = new THREE.Mesh(build.geometry, node.material);
     wheelNode.name = build.pivotName.replace('WheelPivot', 'WheelNode');
@@ -388,6 +392,7 @@ export function segmentReferenceWheelNodes(model, chassis, { THREE, rotationY = 
   return {
     loaded: true,
     wheelNodeNames,
+    hiddenWheelVisuals,
     componentCount: data.faceCounts.reduce((count, faces) => count + (faces > 0 ? 1 : 0), 0),
     wheelTriangleCounts: wheelBuilds.map(build => build.geometry.index.count / 3),
     wheelAnchorCenters: WHEEL_QUADRANTS.map(quadrant => ({ name: quadrant.name, center: anchors.best.get(quadrant.name).center })),
