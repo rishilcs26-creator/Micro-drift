@@ -43,7 +43,7 @@ export function createMacroDriftComposer(THREE,renderer,scene,camera,opts={}){
   bias:.025,
   minRadiusScale:.35,
   fade:.05,
-  resolutionScale:highQuality?.75:.5
+  resolutionScale:highQuality ? 0.75 : 0.5
  });
  const selection=new Selection();
  const bloomEffect=new SelectiveBloomEffect(scene,camera,{
