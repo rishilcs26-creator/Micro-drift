@@ -90,7 +90,7 @@ function componentExtent(data, root) {
 function findWheelAnchors(data, rotationY) {
   const longitudinalAxis = Math.abs(rotationY) > 0.1 ? 0 : 2;
   const lateralAxis = longitudinalAxis === 0 ? 2 : 0;
-  const best = new Map();
+  const candidates = [];
 
   for (let root = 0; root < data.vertexCount; root++) {
     const faces = data.faceCounts[root];
@@ -103,8 +103,6 @@ function findWheelAnchors(data, rotationY) {
     const planeRatio = Math.min(planeLong, planeVertical) / Math.max(planeLong, planeVertical, 1e-6);
     const maxExtent = Math.max(...extent);
 
-    // A wheel part is a compact, approximately round component low on the
-    // chassis, near both the longitudinal and lateral outer edges.
     if (faces < 12 || center[1] > 0.035 || Math.abs(center[longitudinalAxis]) < 0.12 ||
         Math.abs(center[lateralAxis]) < 0.06 || planeRatio < 0.48 ||
         planeLong < 0.035 || planeVertical < 0.035 || maxExtent > 0.27 ||
@@ -113,11 +111,43 @@ function findWheelAnchors(data, rotationY) {
     const quadrant = WHEEL_QUADRANTS.find(item =>
       Math.sign(center[longitudinalAxis]) === item.long &&
       Math.sign(center[lateralAxis]) === item.lateral);
-    if (!quadrant) continue;
+    if (quadrant) candidates.push({ root, center, faces, planeRatio, quadrant });
+  }
 
-    const score = faces * planeRatio * (1 + Math.min(0.5, Math.max(0, -center[1])));
-    const previous = best.get(quadrant.name);
-    if (!previous || score > previous.score) best.set(quadrant.name, { root, center, score });
+  const best = new Map();
+  for (const quadrant of WHEEL_QUADRANTS) {
+    const group = candidates.filter(candidate => candidate.quadrant.name === quadrant.name);
+    let selected = null;
+    for (const candidate of group) {
+      const support = group.reduce((count, other) => {
+        const dx = candidate.center[longitudinalAxis] - other.center[longitudinalAxis];
+        const dy = candidate.center[1] - other.center[1];
+        const dz = candidate.center[lateralAxis] - other.center[lateralAxis];
+        return count + (Math.hypot(dx, dz) <= 0.12 && Math.abs(dy) <= 0.12 ? 1 : 0);
+      }, 0);
+      // Dense clusters of separate tyre, rim, hub and brake islands are a
+      // stronger wheel signal than one large fender/underbody island.
+      const score = support * support * Math.sqrt(candidate.faces) * candidate.planeRatio *
+        (1 + Math.min(0.5, Math.max(0, -candidate.center[1])));
+      if (!selected || score > selected.score) selected = { ...candidate, score, support };
+    }
+    if (!selected) return null;
+
+    const cluster = group.filter(candidate => {
+      const dx = candidate.center[longitudinalAxis] - selected.center[longitudinalAxis];
+      const dy = candidate.center[1] - selected.center[1];
+      const dz = candidate.center[lateralAxis] - selected.center[lateralAxis];
+      return Math.hypot(dx, dz) <= 0.12 && Math.abs(dy) <= 0.12;
+    });
+    let totalWeight = 0;
+    const center = [0, 0, 0];
+    for (const candidate of cluster) {
+      const weight = Math.sqrt(candidate.faces) * candidate.planeRatio;
+      totalWeight += weight;
+      for (let axis = 0; axis < 3; axis++) center[axis] += candidate.center[axis] * weight;
+    }
+    for (let axis = 0; axis < 3; axis++) center[axis] /= Math.max(totalWeight, 1e-6);
+    best.set(quadrant.name, { root: selected.root, center, score: selected.score });
   }
 
   if (best.size !== 4) return null;
