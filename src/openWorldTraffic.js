@@ -75,6 +75,8 @@ export function sampleOpenWorldTraffic(plan=[],elapsedSeconds=0,player=null){
   }
   const combinedBrake=Math.max(brakeIntensity,courtesyBrake);
   const brakeLightIntensity=.45+clamp(combinedBrake,0,1)*1.55;
-  return Object.freeze({x,z,yaw,height:0.72,speed:vehicle.speed,speedLimit:vehicle.speedLimit??vehicle.speed,cornerDemand:vehicle.cornerDemand??0,paint:vehicle.paint,bodyStyle:Number.isInteger(vehicle.bodyStyle)?clamp(vehicle.bodyStyle,0,2):0,brake:combinedBrake>.08,brakeIntensity:combinedBrake,brakeLightIntensity,courtesyBrake,playerGap,reverse,turnaround:endpointDistance<8,turnSignal,signalSide:vehicle.signalSide===1?1:-1,wheelRotation:time*vehicle.speed/.36,distance});
+  // Both rear indicators flash together during a sustained emergency-braking cue.
+  const hazardLights=combinedBrake>.72&&(time%0.46)<0.23;
+  return Object.freeze({x,z,yaw,height:0.72,speed:vehicle.speed,speedLimit:vehicle.speedLimit??vehicle.speed,cornerDemand:vehicle.cornerDemand??0,paint:vehicle.paint,bodyStyle:Number.isInteger(vehicle.bodyStyle)?clamp(vehicle.bodyStyle,0,2):0,brake:combinedBrake>.08,brakeIntensity:combinedBrake,brakeLightIntensity,courtesyBrake,playerGap,reverse,turnaround:endpointDistance<8,turnSignal,hazardLights,signalSide:vehicle.signalSide===1?1:-1,wheelRotation:time*vehicle.speed/.36,distance});
  }).filter(Boolean));
 }

@@ -72,7 +72,7 @@ import { sampleOpenWorldDriftFx } from './openWorldDriftFx.js?v=surface-aware-dr
 import { createNightRoadMarkerPlan, sampleNightRoadMarkerGlow } from './nightRoadMarkers.js?v=night-road-markers-1';
 import { createRoadsideLuminairePlan, sampleRoadsideLuminaireState } from './openWorldLuminaires.js?v=cinematic-roadside-lighting-1';
 import { createDestinationWindowGlowPlan, sampleDestinationWindowGlow } from './destinationWindowGlow.js?v=destination-window-glow-1';
-import { createOpenWorldTrafficPlan, sampleOpenWorldTraffic } from './openWorldTraffic.js?v=progressive-brake-lamps-1';
+import { createOpenWorldTrafficPlan, sampleOpenWorldTraffic } from './openWorldTraffic.js?v=emergency-hazard-lamps-1';
 import { sampleTrafficHeadlightResponse } from './openWorldTrafficLighting.js?v=weather-responsive-traffic-headlights-1';
 import { createRoadShoulderRumblePlan } from './openWorldRoadShoulders.js?v=full-scale-road-shoulders-1';
 import { createEmergencyShoulderPlan } from './openWorldEmergencyShoulders.js?v=full-scale-emergency-shoulders-1';
@@ -3081,7 +3081,7 @@ function updateOpenWorldWeather(dt){
         const localX=side===0?-.62:.62;
         pose.position.set(vehicle.x+Math.cos(vehicle.yaw)*localX+Math.sin(vehicle.yaw)*1.94,.76,vehicle.z-Math.sin(vehicle.yaw)*localX+Math.cos(vehicle.yaw)*1.94);pose.rotation.set(0,vehicle.yaw,0);pose.scale.set(1,1,1);pose.updateMatrix();ambientTraffic.headlights.setMatrixAt(index*2+side,pose.matrix);
         pose.position.set(vehicle.x+Math.cos(vehicle.yaw)*localX-Math.sin(vehicle.yaw)*1.94,.76,vehicle.z-Math.sin(vehicle.yaw)*localX-Math.cos(vehicle.yaw)*1.94);pose.updateMatrix();ambientTraffic.taillights.setMatrixAt(index*2+side,pose.matrix);
-        const indicatorActive=vehicle.turnSignal&&((side===0?-1:1)===vehicle.signalSide);
+        const indicatorActive=Boolean(vehicle.hazardLights)||(vehicle.turnSignal&&((side===0?-1:1)===vehicle.signalSide));
         const tailColor=indicatorActive?0xffa52f:(vehicle.brake?0xff3438:0x76151b);
         const tailTint=new THREE.Color(tailColor);if(!indicatorActive)tailTint.multiplyScalar(vehicle.brakeLightIntensity??.45);ambientTraffic.taillights.setColorAt(index*2+side,tailTint);
       }

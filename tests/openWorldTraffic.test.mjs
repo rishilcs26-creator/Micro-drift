@@ -109,3 +109,18 @@ test('traffic curvature speed data stays finite and reaches live samples',()=>{
  assert.ok(plan.every(vehicle=>Number.isFinite(vehicle.cornerDemand)&&Number.isFinite(vehicle.speedLimit)));
  assert.ok(samples.every(vehicle=>Number.isFinite(vehicle.speed)&&Number.isFinite(vehicle.speedLimit)&&vehicle.speed<=vehicle.speedLimit));
 });
+
+test('emergency traffic braking flashes both hazard lamps in sync',()=>{
+ const vehicle={path:Object.freeze([{x:0,z:0,length:300,start:0,yaw:0}]),length:300,speed:10,phase:0,laneOffset:2,signalSide:-1};
+ const braking=sampleOpenWorldTraffic([vehicle],30.01)[0];
+ const offPhase=sampleOpenWorldTraffic([vehicle],30.3)[0];
+ assert.ok(braking.brakeIntensity>.72);
+ assert.equal(braking.hazardLights,true);
+ assert.equal(offPhase.hazardLights,false);
+});
+test('ordinary traffic braking does not override a single turn indicator with hazards',()=>{
+ const vehicle={path:Object.freeze([{x:0,z:0,length:300,start:0,yaw:0}]),length:300,speed:10,phase:0,laneOffset:2,signalSide:1};
+ const sample=sampleOpenWorldTraffic([vehicle],10)[0];
+ assert.equal(sample.hazardLights,false);
+ assert.equal(sample.turnSignal,false);
+});
