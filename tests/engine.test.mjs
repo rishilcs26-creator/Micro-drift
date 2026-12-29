@@ -1455,5 +1455,7 @@ test('menu exit diagnostics capture trusted input source and appear in repair pa
 
 test('page lifecycle edges clear held controls to prevent stale input after back-forward restore',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(source,/addEventListener\('pagehide',\(\)=>clearHeldControls\(\)\)/);assert.match(source,/addEventListener\('pageshow',\(\)=>clearHeldControls\(\)\)/);assert.match(source,/document\.addEventListener\('visibilitychange',\(\)=>\{if\(document\.hidden\)clearHeldControls\(\);\}\)/);});
 
+test('window blur clears held controls even without a visibility change',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(source,/addEventListener\('blur',\(\)=>clearHeldControls\(\)\)/);});
+
 test('synthetic menu clicks are blocked before ending a driving session',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(source,/if\(!event\.isTrusted\)\{event\.preventDefault\(\);event\.stopImmediatePropagation\(\)/);assert.match(source,/blocked:true/);});
 
