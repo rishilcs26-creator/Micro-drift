@@ -87,7 +87,7 @@ function componentExtent(data, root) {
   ];
 }
 
-function findWheelAnchors(data, rotationY) {
+function findWheelAnchors(data, rotationY, wheelCenters) {
   const longitudinalAxis = Math.abs(rotationY) > 0.1 ? 0 : 2;
   const lateralAxis = longitudinalAxis === 0 ? 2 : 0;
   const candidates = [];
@@ -103,20 +103,27 @@ function findWheelAnchors(data, rotationY) {
     const planeRatio = Math.min(planeLong, planeVertical) / Math.max(planeLong, planeVertical, 1e-6);
     const maxExtent = Math.max(...extent);
 
-    if (faces < 12 || center[1] > 0.035 || Math.abs(center[longitudinalAxis]) < 0.12 ||
-        Math.abs(center[lateralAxis]) < 0.06 || planeRatio < 0.48 ||
+    const nearCalibratedWheel = !wheelCenters || Object.values(wheelCenters).some(expected =>
+      Math.hypot(center[0] - expected[0], center[2] - expected[2]) <= 0.16 &&
+      Math.abs(center[1] - expected[1]) <= 0.16);
+    if (faces < 12 || center[1] > 0.035 || !nearCalibratedWheel ||
+        (!wheelCenters && (Math.abs(center[longitudinalAxis]) < 0.12 || Math.abs(center[lateralAxis]) < 0.06)) || planeRatio < 0.48 ||
         planeLong < 0.035 || planeVertical < 0.035 || maxExtent > 0.27 ||
         axleThickness > 0.22) continue;
 
     const quadrant = WHEEL_QUADRANTS.find(item =>
       Math.sign(center[longitudinalAxis]) === item.long &&
       Math.sign(center[lateralAxis]) === item.lateral);
-    if (quadrant) candidates.push({ root, center, faces, planeRatio, quadrant });
+    if (wheelCenters || quadrant) candidates.push({ root, center, faces, planeRatio, quadrant });
   }
 
   const best = new Map();
   for (const quadrant of WHEEL_QUADRANTS) {
-    const group = candidates.filter(candidate => candidate.quadrant.name === quadrant.name);
+    const expected = wheelCenters?.[quadrant.name];
+    const group = candidates.filter(candidate => expected
+      ? Math.hypot(candidate.center[0] - expected[0], candidate.center[2] - expected[2]) <= 0.12 &&
+        Math.abs(candidate.center[1] - expected[1]) <= 0.12
+      : candidate.quadrant?.name === quadrant.name);
     let selected = null;
     for (const candidate of group) {
       const support = group.reduce((count, other) => {
@@ -193,10 +200,10 @@ function buildCompactWheelGeometry(source, faceIndices, transform, THREE) {
   return geometry;
 }
 
-export function analyzeReferenceWheelGeometry(geometry, { rotationY = 0 } = {}) {
+export function analyzeReferenceWheelGeometry(geometry, { rotationY = 0, wheelCenters } = {}) {
   const data = componentData(geometry);
   if (!data) return { loaded: false, reason: 'indexed-triangle-geometry-required' };
-  const anchors = findWheelAnchors(data, rotationY);
+  const anchors = findWheelAnchors(data, rotationY, wheelCenters);
   if (!anchors) return { loaded: false, reason: 'four-wheel-corners-not-confidently-detected' };
   return {
     loaded: true,
@@ -215,7 +222,7 @@ export function analyzeReferenceWheelGeometry(geometry, { rotationY = 0 } = {}) 
  * to the game's existing steer/spin/suspension pivots; the remaining triangles
  * stay on the imported body mesh.
  */
-export function segmentReferenceWheelNodes(model, chassis, { THREE, rotationY = 0 } = {}) {
+export function segmentReferenceWheelNodes(model, chassis, { THREE, rotationY = 0, wheelCenters } = {}) {
   if (!THREE?.Matrix4 || !model?.traverse || !chassis?.getObjectByName) {
     return { loaded: false, reason: 'invalid-scene' };
   }
@@ -234,7 +241,7 @@ export function segmentReferenceWheelNodes(model, chassis, { THREE, rotationY = 
   const originalGeometry = node.geometry;
   const data = componentData(originalGeometry);
   if (!data) return { loaded: false, reason: 'indexed-triangle-geometry-required' };
-  const anchors = findWheelAnchors(data, rotationY);
+  const anchors = findWheelAnchors(data, rotationY, wheelCenters);
   if (!anchors) return { loaded: false, reason: 'four-wheel-corners-not-confidently-detected' };
 
   const assignments = new Int8Array(data.vertexCount);
@@ -252,17 +259,21 @@ export function segmentReferenceWheelNodes(model, chassis, { THREE, rotationY = 
     const center = componentCenter(data, root);
     const extent = componentExtent(data, root);
     if (center[1] > 0.055 || Math.max(...extent) > 0.28 || data.faceCounts[root] < 6) continue;
-    const quadrant = WHEEL_QUADRANTS.find(item =>
-      Math.sign(center[anchors.longitudinalAxis]) === item.long &&
-      Math.sign(center[anchors.lateralAxis]) === item.lateral);
-    if (!quadrant) continue;
-    const anchor = anchorByQuadrant.get(quadrant.name);
-    const dx = center[anchors.longitudinalAxis] - anchor[anchors.longitudinalAxis];
-    const dy = center[1] - anchor[1];
-    const dz = center[anchors.lateralAxis] - anchor[anchors.lateralAxis];
-    if (Math.hypot(dx, dz) <= 0.17 && Math.abs(dy) <= 0.16) {
-      assignments[root] = WHEEL_QUADRANTS.findIndex(item => item.name === quadrant.name);
+    let nearestQuadrant = -1;
+    let nearestDistance = Infinity;
+    for (let q = 0; q < WHEEL_QUADRANTS.length; q++) {
+      const anchor = anchorByQuadrant.get(WHEEL_QUADRANTS[q].name);
+      const dx = center[0] - anchor[0], dz = center[2] - anchor[2], dy = center[1] - anchor[1];
+      const horizontalDistance = Math.hypot(dx, dz);
+      if (horizontalDistance <= 0.17 && Math.abs(dy) <= 0.16) {
+        const distance = horizontalDistance + Math.abs(dy) * 0.65;
+        if (distance < nearestDistance) {
+          nearestDistance = distance;
+          nearestQuadrant = q;
+        }
+      }
     }
+    if (nearestQuadrant >= 0) assignments[root] = nearestQuadrant;
   }
 
   const indexCounts = new Uint32Array(5);
