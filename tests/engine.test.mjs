@@ -1385,3 +1385,8 @@ test('garage tread setup changes the live four-wheel engine configuration',()=>{
  assert.ok(e.tireTreadResponses.every(response=>response.pattern==='mudTerrain'));
  assert.ok(e.tireTreadResponses.every(response=>response.surface==='mud'));
 });
+
+test('axle tyre pressure settings survive engine reset',()=>{
+ const e=new MacroDriftEngine({tirePressures:[24,31,24,31]});
+ assert.deepEqual(e.tirePressure,[24,31,24,31]);e.reset();assert.deepEqual(e.tirePressure,[24,31,24,31]);
+});
