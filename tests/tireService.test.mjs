@@ -20,5 +20,5 @@ test('invalid service selection leaves tyre state unchanged',()=>{
 });
 test('rotation sanitizes missing and out-of-range tyre telemetry',()=>{
  const result=rotateTireWearState({condition:[NaN,1.5],temperature:[Infinity,5]});
- assert.deepEqual(result.condition,[1,1]);assert.deepEqual(result.temperature,[22,180]);
+ assert.deepEqual(result.condition,[1,1]);assert.deepEqual(result.temperature,[15,22]);
 });
