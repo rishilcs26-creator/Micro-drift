@@ -11,7 +11,7 @@ function fixture(){
  const renderer={shadowMap:{autoUpdate:true}};
  const paint={isMeshPhysicalMaterial:true,metalness:.8,clearcoat:.9,envMapIntensity:1.15,userData:{},needsUpdate:false};
  const rubber={isMeshPhysicalMaterial:true,metalness:0,clearcoat:0,envMapIntensity:1,userData:{}};
- const car={position:new Vector(3,0,5),visible:true,materials:[paint,rubber],traverse(fn){fn({material:paint});fn({material:rubber});}};
+ const car={position:new Vector(3,0,5),quaternion:{x:0,y:0,z:0,w:1},visible:true,materials:[paint,rubber],traverse(fn){fn({material:paint});fn({material:rubber});}};
  return {THREE,scene,renderer,car,paint,rubber,get disposed(){return disposed;},get updates(){return updates;}};
 }
 test('PC reflection tiers scale resolution and refresh cost',()=>{
@@ -68,4 +68,36 @@ test('moving the car beyond the capture threshold refreshes reflections at the n
  assert.equal(stepPCVehicleReflections(state,{dt:.1,renderer:fixtureState.renderer,car:fixtureState.car}),true);
  assert.equal(fixtureState.updates,2);
  assert.equal(state.lastCapturePosition.x,fixtureState.car.position.x);
+});
+
+test('probe disposal restores original material environment maps and intensities',()=>{
+ const f=fixture(),state=createPCVehicleReflectionState(),originalEnv={id:'artist-authored-env'};
+ f.paint.envMap=originalEnv;
+ configurePCVehicleReflections(state,{...f,profile:getPCVehicleReflectionProfile('high')});
+ assert.equal(f.paint.envMap,state.target.texture);
+ disposePCVehicleReflections(state);
+ assert.equal(f.paint.envMap,originalEnv);
+ assert.equal(f.paint.envMapIntensity,1.15);
+ assert.equal(f.paint.needsUpdate,true);
+});
+test('probe disposal restores materials bound after a vehicle swap too',()=>{
+ const f=fixture(),state=createPCVehicleReflectionState(),secondMaterial={isMeshPhysicalMaterial:true,metalness:.7,clearcoat:.8,envMapIntensity:.65,envMap:{id:'second-original'},userData:{}};
+ configurePCVehicleReflections(state,{...f,profile:getPCVehicleReflectionProfile('standard')});
+ const secondCar={traverse(fn){fn({material:secondMaterial});}};
+ bindPCVehicleReflectionMaterials(state,secondCar);
+ const probeTexture=state.target.texture;
+ assert.equal(secondMaterial.envMap,probeTexture);
+ disposePCVehicleReflections(state);
+ assert.equal(secondMaterial.envMap.id,'second-original');
+ assert.equal(secondMaterial.envMapIntensity,.65);
+});
+test('rotation-only vehicle movement refreshes the reflection probe',()=>{
+ const f=fixture(),state=createPCVehicleReflectionState();
+ const profile={...getPCVehicleReflectionProfile('high'),interval:.1,idleRefreshInterval:9,rotationThreshold:.08};
+ configurePCVehicleReflections(state,{...f,profile});
+ assert.equal(stepPCVehicleReflections(state,{dt:.1,renderer:f.renderer,car:f.car}),true);
+ f.car.quaternion.y=Math.sin(.12/2);f.car.quaternion.w=Math.cos(.12/2);
+ assert.equal(stepPCVehicleReflections(state,{dt:.1,renderer:f.renderer,car:f.car}),true);
+ assert.equal(f.updates,2);
+ assert.ok(state.lastCaptureQuaternion.y>0);
 });
