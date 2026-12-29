@@ -195,7 +195,7 @@ addEventListener('error',event=>{lastRuntimeError=String(event.message||event.er
 addEventListener('unhandledrejection',event=>{lastRuntimeError=String(event.reason?.message||event.reason||'unhandled rejection');lastRuntimeErrorStack=String(event.reason?.stack||'');});
 window.__macroDriftRuntime={snapshot:()=>{const physics={x:engine.x,z:engine.z},rendered=car?{x:car.position.x,y:car.position.y,z:car.position.z}:null,view=camera?{x:camera.position.x,y:camera.position.y,z:camera.position.z,targetX:camera.getWorldDirection(new THREE.Vector3()).x,targetY:camera.getWorldDirection(new THREE.Vector3()).y,targetZ:camera.getWorldDirection(new THREE.Vector3()).z}:null;return {deviceClass:{platform:navigator.platform,mobileGraphics,pcGraphicsDevice,maxTouchPoints:navigator.maxTouchPoints},mobileQuality:{tier:mobilePerformanceState.qualityTier,renderScale:mobilePerformanceState.scale,averageFrameMs:Number(mobilePerformanceState.averageFrameMs.toFixed(1))},renderDiagnostics:{webglContextLost:!!renderer?.getContext?.()?.isContextLost?.(),canvasWidth:canvas?.width??0,canvasHeight:canvas?.height??0,canvasClientWidth:canvas?.clientWidth??0,canvasClientHeight:canvas?.clientHeight??0,rendererPixelRatio:renderer?.getPixelRatio?.()??0,rendererInfo:renderer?.info?{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures}:null},started:state.started,paused:!!state.paused,sessionReason,sessionChangedAt,frames:runtimeFrameCount,physicsSteps:runtimePhysicsStepCount,lastFrameAt,lastPhysicsStepAt,lastRuntimeError,lastRuntimeErrorStack,lastMenuExitAction,lastMenuPointerType,startup:startupDiagnostics.snapshot(),sessionTransitions:sessionDiagnostics.snapshot(),stick:{...state.driveStickInput},inputSource:state.driveStickInput?.source||'—',inputActive:!!state.driveStickInput?.active,throttle:state.throttle,brake:state.brake,reverse:state.reverse,steer:state.steer,handbrake:state.handbrake,boostRequested:state.boostRequested,boostActive:state.boostActive,boostCharge:state.charge,speed:state.speed,speedKmh:state.speed*3.6,cameraMode:raceCameraMode,physicsPosition:physics,renderedCarPosition:rendered,physicsRenderError:rendered?Math.hypot(rendered.x-physics.x,rendered.z-physics.z):null,camera:view,lastInputEvent,lastInputAt}}};
 let mobileShadowLight=null,pcGraphicsLight=null;
-let pcCascadedShadowState=null,pcTyreContactShadowState=null;
+let pcCascadedShadowState=null,pcTyreContactShadowState=null,pcCinematicShadowSoftness=1;
 let pcGpuFrameTimer=null,pcResolutionState=createPCResolutionState({basePixelRatio:Math.min(devicePixelRatio||1,pcGraphicsProfile.maxPixelRatio)}),pcAppliedResolutionScale=1;
 let pcShadowFitState=createPCShadowFitState();
 let pcVehicleReflectionState=createPCVehicleReflectionState();
@@ -3082,6 +3082,7 @@ function updateOpenWorldWeather(dt){
     if(pcGraphicsDevice&&renderer){
       const atmosphere=samplePCAtmosphereGrade({sunHeight:light.sunHeight,rainIntensity:weather.rainIntensity,mistIntensity:weather.mistIntensity});
       const cinematic=samplePCCinematicLighting({profile:pcGraphicsProfile.id,sunHeight:light.sunHeight,rainIntensity:weather.rainIntensity,mistIntensity:weather.mistIntensity,sunColor:light.sunColor,fillColor:light.fillColor});
+      pcCinematicShadowSoftness=cinematic.shadowSoftness;
       dayNightLighting.sun.intensity=light.sunIntensity*cinematic.keyScale;
       dayNightLighting.sun.color.setHex(cinematic.sunColor);
       dayNightLighting.hemisphere.intensity=light.ambientIntensity*cinematic.ambientScale;
@@ -3388,7 +3389,7 @@ function frame(){
     if((latestSim?.landingImpact??0)>.1)gameSfx.play('landing',{gain:.45,cooldown:1.2});
     lastSfxGear=gear;lastSfxHandbrake=Boolean(state.handbrake);lastSfxBoost=Boolean(state.boostActive);lastSfxDrifting=drifting;lastSfxImpactCount=impacts;
   }else{lastSfxHandbrake=false;lastSfxBoost=false;lastSfxDrifting=false;lastSfxImpactCount=latestSim?.collisionCount??state.collisionCount??0;}
-  if(pcGraphicsDevice&&pcCascadedShadowState)pcCascadedShadowState.update();
+  if(pcGraphicsDevice&&pcCascadedShadowState)pcCascadedShadowState.update({shadowSoftness:pcCinematicShadowSoftness});
   if(pcGraphicsDevice&&pcGraphicsLight&&camera)stepPCShadowFit(pcShadowFitState,{camera,light:pcGraphicsLight,profile:pcGraphicsProfile,dt});
   if(pcGraphicsDevice)stepPCVehicleReflections(pcVehicleReflectionState,{dt,renderer,car});
   if(pcGraphicsDevice&&pcGpuFrameTimer?.supported)pcGpuFrameTimer.begin();
