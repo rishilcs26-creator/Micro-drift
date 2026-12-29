@@ -35,7 +35,7 @@ for (int pcPomIndex = 0; pcPomIndex < 32; pcPomIndex++) {
  if (pcPomIndex >= pcPomSteps || pcPomCurrentLayer >= pcPomSampleHeight) break;
  pcPomUv -= pcPomDelta;
  pcPomCurrentLayer += pcPomLayerDepth;
- pcPomSampleHeight = 1.0 - texture2D(map, pcPomUv).r;
+ pcPomSampleHeight = 1.0 - texture2D(pcPomHeightMap, pcPomUv).r;
 }
 vec2 pcPomPreviousUv = pcPomUv + pcPomDelta;
 float pcPomAfterDepth = pcPomSampleHeight - pcPomCurrentLayer;
@@ -86,6 +86,7 @@ export function configurePCParallaxOcclusion(material,profile=getPCParallaxProfi
  material.userData.pcParallaxProfile=profile;
  const uniforms=uniformsByMaterial.get(material);
  if(uniforms){
+  uniforms.pcPomHeightMap.value=material.userData.pcHeightMap;
   uniforms.pcPomScale.value=profile.scale;
   uniforms.pcPomSteps.value=profile.steps;
  }
