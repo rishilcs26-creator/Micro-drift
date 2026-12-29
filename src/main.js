@@ -2934,7 +2934,8 @@ function bind(){
     for(const release of heldPointerReleases)release();syncInputs();
   }
   const syncInputs=()=>{
-    const stick=state.driveStickInput?.active?state.driveStickInput:leftJoystick;
+    const liveStick=state.driveStickInput;
+    const stick=liveStick?.active&&(liveStick.throttle>.01||liveStick.reverse||Math.abs(liveStick.steer)>.01)?liveStick:leftJoystick;
     const controls=composeGestureControls({keys,leftJoystick:stick,rightDriftGesture,handbrakeHeld:touchHeld.handbrake,launchControl:state.launchControl,manualGear:state.manualGear,autoSequential:state.autoSequential,boostHeld:touchHeld.boostRequested});
     state.throttle=controls.throttle;state.brake=Math.max(controls.brake,touchHeld.brake?1:0);state.reverse=controls.reverse;state.neutral=controls.neutral;state.steer=controls.steer;state.handbrake=controls.handbrake;state.boostRequested=controls.boostRequested;state.clutchKick=controls.clutchKick;
   };
@@ -3392,7 +3393,7 @@ function frame(){
     // The live physics step consumes the exact active thumbstick sample, not only the UI's composed state.
     // This prevents a stale control snapshot or neutral/manual gearbox state from swallowing player throttle.
     const liveStick=state.driveStickInput;
-    if(liveStick?.active){
+    if(liveStick?.active&&(liveStick.throttle>.01||liveStick.reverse||Math.abs(liveStick.steer)>.01)){
       state.throttle=THREE.MathUtils.clamp(Number(liveStick.throttle)||0,0,1);
       state.reverse=Boolean(liveStick.reverse);
       state.steer=THREE.MathUtils.clamp(Number(liveStick.steer)||0,-1,1);
