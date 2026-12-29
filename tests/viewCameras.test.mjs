@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {CockpitPOVCamera,DynamicChaseCamera,AdaptiveCinematicDirector,AdaptiveActionDirector,CAMERA_IDS,CAMERA_LABELS,blendCameraPoses} from '../src/viewCameras.js';
+import {CockpitPOVCamera,DynamicChaseCamera,AdaptiveCinematicDirector,AdaptiveActionDirector,CAMERA_IDS,CAMERA_LABELS,blendCameraPoses,anchorThirdPersonCameraPose} from '../src/viewCameras.js';
 import {MacroDriftEngine} from '../src/engine.js';
 const makeCar=(x=0,z=0,yaw=0,speed=0)=>({x,y:.08,z,yaw,speed,vx:0,vz:speed,boost:false,airborne:false,slipAngle:0,steer:0,throttle:0,brake:0});
 const cameras=()=>[new DynamicChaseCamera(),new CockpitPOVCamera(),new AdaptiveCinematicDirector(),new AdaptiveActionDirector()];
@@ -106,4 +106,16 @@ test('cinematic and action third-person modes keep their target on the car throu
   assert.ok(Math.abs(pose.target.z+11.92)<.02);
   assert.ok(Math.abs(pose.target.y-.97)<.02);
  }
+});
+
+
+test('third-person camera transitions re-anchor the blended target to the live vehicle centre',()=>{
+ const stale={position:{x:0,y:4,z:-5},target:{x:-8,y:1,z:14},up:{x:0,y:1,z:0},roll:0,fov:66};
+ const vehicle={x:23.5,y:.42,z:-17.25};
+ for(const mode of ['chase','cinematic','action']){
+  const anchored=anchorThirdPersonCameraPose(stale,vehicle,mode);
+  assert.deepEqual(anchored.target,{x:23.5,y:1.04,z:-17.25});
+  assert.notEqual(anchored,stale);
+ }
+ assert.equal(anchorThirdPersonCameraPose(stale,vehicle,'cockpit'),stale);
 });
