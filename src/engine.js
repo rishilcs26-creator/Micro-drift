@@ -77,7 +77,15 @@ export class MacroDriftEngine {
 
   setInputs({throttle=0,brake=0,steer=0,handbrake=false,boost=false,reverse=false,surface='rubber',gearOverride=null,autoSequential=true,neutral=false,launchControl=false,clutchKick=false,tractionControl=true,ramps=[],terrainHeightAt=null,surfaceAt=null}={}) {
     this.surface=typeof surface==='string'&&this.config.surfaces[surface]!==undefined?surface:'rubber';
+    const hadSurfaceSampler=typeof this.surfaceAt==='function';
     this.surfaceAt=typeof surfaceAt==='function'?surfaceAt:null;
+    // Seed newly enabled spatial sampling from the selected fallback surface,
+    // then preserve each wheel's independent eased grip history.
+    if(this.surfaceAt&&!hadSurfaceSampler){
+      const initialGrip=this.config.surfaces[this.surface]??this.config.surfaces.rubber;
+      this.wheelSurfaceMu=Array(4).fill(initialGrip);
+      this.surfaceGripAverage=initialGrip;
+    }
     if(!this.surfaceAt){const grip=this.config.surfaces[this.surface]??this.config.surfaces.rubber;this.wheelSurfaceMu=Array(4).fill(grip);this.surfaceGripAverage=grip;this.tireGripCoefficient=grip*tireCompoundSpec(this.config.tireCompound).grip*(.72+.28*this.tireCondition.reduce((sum,value)=>sum+value,0)/4);}
     this.ramps=Array.isArray(ramps)?ramps:[];
     this.terrainHeightAt=typeof terrainHeightAt==='function'?terrainHeightAt:(x,z)=>sampleTerrainHeight(x,z,this.surface);
