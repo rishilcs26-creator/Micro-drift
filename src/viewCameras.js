@@ -53,8 +53,9 @@ export class DynamicChaseCamera extends CameraBase{
   this.distance=damp(this.distance,distance,3.8,s.dt);this.height=damp(this.height,height,4.2,s.dt);
   this.lateral=damp(this.lateral,clamp(-slip*1.05,-1.05,1.05),3.4,s.dt);
   smoothPoint(this.position,s.x-f.x*this.distance+r.x*this.lateral,s.y+this.height,s.z-f.z*this.distance+r.z*this.lateral,5.4,s.dt,s.initializing);
-  const lookAhead=6.1+Math.min(1.8,speed*.045);
-  smoothPoint(this.target,s.x+f.x*lookAhead,s.y+.55,s.z+f.z*lookAhead,5.8,s.dt,s.initializing);
+  // Keep the vehicle's visual centre on the optical axis; road anticipation
+  // comes from the trailing camera position, not by aiming beyond the car.
+  smoothPoint(this.target,s.x,s.y+.62,s.z,24,s.dt,s.initializing);
   this.roll=clamp(-this.yawRate*.006,-.032,.032);
   this.fov=damp(this.fov,64+clamp(speed/52,0,1)*7+(car.boost?2.5:0),1.8,s.dt);
   return this.pose(s,this.roll);
@@ -72,8 +73,8 @@ export class AdaptiveCinematicDirector extends CameraBase{
   if(car.boost&&!car.airborne)distance+=.35;
   this.distance=damp(this.distance,distance,2.6,s.dt);this.height=damp(this.height,height,2.8,s.dt);this.side=damp(this.side,side,2.5,s.dt);
   smoothPoint(this.position,s.x-f.x*this.distance+r.x*this.side,s.y+this.height,s.z-f.z*this.distance+r.z*this.side,3.8,s.dt,s.initializing);
-  const lead=10.5+Math.min(2,speed*.035);
-  smoothPoint(this.target,s.x+f.x*lead,s.y+.58,s.z+f.z*lead,4.8,s.dt,s.initializing);
+  // Side/chase shot transitions retain a vehicle-centred composition.
+  smoothPoint(this.target,s.x,s.y+.62,s.z,24,s.dt,s.initializing);
   this.roll=0;this.fov=damp(this.fov,66+clamp(speed/60,0,1)*4+(car.boost?1.5:0),1.35,s.dt);
   return this.pose(s,0);
  }
@@ -89,8 +90,8 @@ export class AdaptiveActionDirector extends CameraBase{
   this.distance=damp(this.distance,distance,3.1,s.dt);this.height=damp(this.height,height,3.4,s.dt);this.orbit=damp(this.orbit,orbit,2.7,s.dt);
   const f=forward(s.yaw+this.orbit),r=right(s.yaw+this.orbit),swing=clamp(-slip*.42,-.52,.52);
   smoothPoint(this.position,s.x-f.x*this.distance+r.x*swing,s.y+this.height,s.z-f.z*this.distance+r.z*swing,5.2,s.dt,s.initializing);
-  const lead=10.8+Math.min(2.1,speed*.04);
-  smoothPoint(this.target,s.x+f.x*lead,s.y+.58,s.z+f.z*lead,5.7,s.dt,s.initializing);
+  // Action framing may orbit the car, but never deliberately aims past it.
+  smoothPoint(this.target,s.x,s.y+.62,s.z,24,s.dt,s.initializing);
   this.roll=clamp(-this.yawRate*.009+slip*.035,-.075,.075);
   this.fov=damp(this.fov,67+clamp(speed/52,0,1)*8+(car.boost?3.5:0),1.8,s.dt);
   return this.pose(s,this.roll);
