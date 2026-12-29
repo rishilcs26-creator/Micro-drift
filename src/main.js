@@ -2,7 +2,7 @@ import { StuntScoringController } from './stuntScoring.js?v=stunt-score-1';
 import { trackGameEvent } from './analytics.js?v=posthog-game-events-1';
 import * as THREE from 'three';
 
-import { MacroDriftEngine } from './engine.js?v=progressive-brake-pressure-1&adaptive-wheel-torque-1&adaptive-abs-hysteresis-1&progressive-suspension-stops-1&adaptive-brake-cooling-1&adaptive-engine-thermal-1&adaptive-transmission-thermal-1&transmission-overheat-protection-1&thermal-adaptive-shift-1&progressive-shift-torque-1&clutch-thermal-wear-1&rear-axle-torque-vectoring-1&power-close-camera-1&performance-gearing-1&launch-control-rpm-1&thermal-brake-bias-1';
+import { MacroDriftEngine } from './engine.js?v=progressive-brake-pressure-1&adaptive-wheel-torque-1&adaptive-abs-hysteresis-1&progressive-suspension-stops-1&progressive-tire-thermal-grip-1&adaptive-brake-cooling-1&adaptive-engine-thermal-1&adaptive-transmission-thermal-1&transmission-overheat-protection-1&thermal-adaptive-shift-1&progressive-shift-torque-1&clutch-thermal-wear-1&rear-axle-torque-vectoring-1&power-close-camera-1&performance-gearing-1&launch-control-rpm-1&thermal-brake-bias-1';
 import { createRivalPilot } from './rivalAI.js?v=rival-2';
 import { createSimBot } from './simBot.js?v=simbot-24';
 import { composeGestureControls, readDriveStick } from './inputControls.js?v=joystick-direct-engine-6';
