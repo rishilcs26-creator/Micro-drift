@@ -1,4 +1,5 @@
 import {inspectVehicleAsset} from './vehicleAssetDiagnostics.js';
+import {createVehiclePBRDetailMaps} from './vehiclePBRDetailMaps.js';
 import {segmentReferenceWheelNodes} from './vehicleWheelSegmentation.js';
 let loaderPromise=null;
 
@@ -20,7 +21,10 @@ function disposeModelTree(root){
  root.traverse(node=>{
   node.geometry?.dispose?.();
   const materials=Array.isArray(node.material)?node.material:[node.material];
-  for(const material of materials)material?.dispose?.();
+  for(const material of materials){
+   for(const texture of material?.userData?.generatedDetailTextures||[])texture?.dispose?.();
+   material?.dispose?.();
+  }
  });
 }
 
@@ -81,6 +85,16 @@ function preparePhysicalMaterials(root,THREE){
    upgraded.clearcoat=Math.max(Number(upgraded.clearcoat)||0,.55);
    upgraded.clearcoatRoughness=Math.min(Number(upgraded.clearcoatRoughness)||.22,.24);
    if('envMapIntensity' in upgraded)upgraded.envMapIntensity=Math.max(Number(upgraded.envMapIntensity)||0,1.15);
+   if(upgraded.map&&!upgraded.normalMap&&!upgraded.roughnessMap){
+    const detailMaps=createVehiclePBRDetailMaps(upgraded.map,THREE);
+    if(detailMaps){
+     upgraded.normalMap=detailMaps.normalMap;
+     upgraded.roughnessMap=detailMaps.roughnessMap;
+     upgraded.normalScale?.set?.(.16,.16);
+     upgraded.userData.generatedDetailTextures=[detailMaps.normalMap,detailMaps.roughnessMap];
+     upgraded.roughness=Math.min(Math.max(Number(upgraded.roughness)||.34,.24),.46);
+    }
+   }
    upgraded.needsUpdate=true;
    return upgraded;
   });
