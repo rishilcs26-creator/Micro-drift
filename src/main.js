@@ -3081,6 +3081,10 @@ function bind(){
   document.querySelectorAll('[data-vehicle]').forEach(button=>{const active=button.dataset.vehicle===selectedVehicleId;button.classList.toggle('selected',active);button.setAttribute('aria-pressed',String(active));});
   document.querySelectorAll('[data-live-car]').forEach(button=>{const active=button.dataset.liveCar===selectedVehicleId;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)clearHeldControls();});
+  // Back-forward cache restores can resume a page with stale pointer/key state.
+  // Reset controls on both lifecycle edges; this never changes the driving session.
+  addEventListener('pagehide',()=>clearHeldControls());
+  addEventListener('pageshow',()=>clearHeldControls());
   addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();pcCascadedShadowState?.resize();renderer.setPixelRatio(pcGraphicsDevice?Math.min(devicePixelRatio||1,pcGraphicsProfile.maxPixelRatio):mobilePerformanceState.basePixelRatio*mobilePerformanceState.scale);renderer.setSize(innerWidth,innerHeight);});
 }
 function drawRearMirror(){

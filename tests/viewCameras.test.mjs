@@ -80,7 +80,7 @@ test('settings and runtime expose the four approved modes and F3-only letterbox'
  const {readFileSync}=await import('node:fs');const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8'),html=readFileSync(new URL('../index.html',import.meta.url),'utf8'),css=readFileSync(new URL('../style.css',import.meta.url),'utf8'),prefs=readFileSync(new URL('../src/playerPreferences.js',import.meta.url),'utf8');
  for(const id of CAMERA_IDS){assert.match(main,new RegExp(id+':new .*'));assert.ok(html.includes('data-race-camera="'+id+'"'));}
  assert.match(main,/cameraControllers\[raceCameraMode\]\.update/);assert.match(main,/CAMERA_IDS\[Number\(k\)-1\]/);
- assert.ok(html.includes('src="./src/main.js?v=')&&html.includes('&mobile-adaptive-shadow-quality-2&mobile-shadow-import-hotfix-2&surface-aware-tyre-audio-2&build-179-foliage-import-cache-2&build-184-session-diagnostics-cache-refresh-1&build-186-menu-exit-diagnostics-cache-1&build-187-menu-input-guard-1"'));
+ assert.ok(html.includes('src="./src/main.js?v=')&&html.includes('build-188-page-lifecycle-input-reset-1'));
  assert.doesNotMatch(main,/FixedCameraController|CloseCameraController|SteadyCameraController/);
 });
 
