@@ -13,6 +13,11 @@ test('all garage vehicles have complete, independently valid default builds',()=
   assert.ok(system.getEngineConfig(result).peakTorque>0);
  }
 });
+test('Kei Truck factory setup does not spawn an external half-cage through the cab',()=>{
+ const system=new ApexModSystem('kei');
+ assert.equal(system.defaultBuild().rollCage,'off');
+ assert.equal(system.validateAndOptimise(system.defaultBuild()).state.rollCage,'off');
+});
 test('every stock garage vehicle is configured for at least 180 km/h with highway gearing',()=>{
  for(const id of Object.keys(GARAGE_CARS)){
   const system=new ApexModSystem(id),result=system.validateAndOptimise(system.defaultBuild());
