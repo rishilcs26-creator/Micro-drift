@@ -6,7 +6,7 @@ const PROFILES=Object.freeze([
  Object.freeze({fogStrength:1,windScale:1,transmission:1,terrainDetail:1}),
  Object.freeze({fogStrength:1.08,windScale:1.12,transmission:1.12,terrainDetail:1.12})
 ]);
-const makeColor=(hex=0x9ab3c9)=>({r:((hex>>16)&255)/255,g:((hex>>8)&255)/255,b:(hex&255)/255,isColor:true,setHex(value){this.r=((value>>16)&255)/255;this.g=((value>>8)&255)/255;this.b=(value&255)/255;return this;},setRGB(r,g,b){this.r=r;this.g=g;this.b=b;return this;},copy(value){this.r=value.r;this.g=value.g;this.b=value.b;return this;}});
+const makeColor=(hex=0x9ab3c9)=>({r:((hex>>16)&255)/255,g:((hex>>8)&255)/255,b:(hex&255)/255,isColor:true,setHex(value){this.r=((value>>16)&255)/255;this.g=((value>>8)&255)/255;this.b=(value&255)/255;return this;},setRGB(r,g,b){this.r=r;this.g=g;this.b=b;return this;},copy(value){this.r=value.r;this.g=value.g;this.b=value.b;return this;},getHex(){return(Math.round(this.r*255)<<16)|(Math.round(this.g*255)<<8)|Math.round(this.b*255);}});
 const fogUniforms=new WeakMap();
 const slopeUniforms=new WeakMap();
 
