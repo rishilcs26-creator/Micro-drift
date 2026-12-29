@@ -68,6 +68,13 @@ jobs:
           node scripts/installReferenceVehicleAssets.mjs "$RUNNER_TEMP/vehicle-models" public
           node scripts/verifyReferenceVehicleAssets.mjs public
 
+      # Generate reduced-geometry GLBs for touch devices; keep the pinned originals untouched.
+      - name: Generate mobile vehicle LODs
+        run: |
+          set -euo pipefail
+          npm install --global @gltf-transform/cli@4.5.1
+          node scripts/createMobileVehicleAssets.mjs public/models public/models/mobile
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
