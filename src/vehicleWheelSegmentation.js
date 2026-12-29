@@ -288,6 +288,7 @@ export function segmentReferenceWheelNodes(model, chassis, { THREE, rotationY = 
   }
 
   const wheelBuilds = [];
+  const usedPivotNames = new Set();
   for (let q = 0; q < WHEEL_QUADRANTS.length; q++) {
     const quadrant = WHEEL_QUADRANTS[q];
     const seed = anchors.best.get(quadrant.name);
@@ -298,14 +299,16 @@ export function segmentReferenceWheelNodes(model, chassis, { THREE, rotationY = 
       (chassisCenter.x < 0 ? 'Left' : 'Right') + 'WheelPivot';
     const pivot = chassis.getObjectByName(pivotName);
     if (!pivot) return { loaded: false, reason: 'wheel-physics-pivot-missing', pivotName };
+    if (usedPivotNames.has(pivotName)) return { loaded: false, reason: 'wheel-corners-collapsed', pivotName };
+    usedPivotNames.add(pivotName);
 
-    pivot.position.copy(chassisCenter);
-    pivot.userData.referenceBaseY = chassisCenter.y;
-    chassis.updateMatrixWorld(true);
-    const transform = new THREE.Matrix4().copy(pivot.matrixWorld).invert().multiply(node.matrixWorld);
+    pivot.updateMatrix();
+    const desiredPivotMatrix = pivot.matrix.clone().setPosition(chassisCenter);
+    const pivotWorld = new THREE.Matrix4().copy(chassis.matrixWorld).multiply(desiredPivotMatrix);
+    const transform = new THREE.Matrix4().copy(pivotWorld).invert().multiply(node.matrixWorld);
     const geometry = buildCompactWheelGeometry(originalGeometry, groupedIndices[q + 1], transform, THREE);
     if (!geometry) return { loaded: false, reason: 'unsupported-interleaved-attributes' };
-    wheelBuilds.push({ quadrant, pivot, geometry, pivotName });
+    wheelBuilds.push({ quadrant, pivot, geometry, pivotName, chassisCenter });
   }
 
   const bodyGeometry = new THREE.BufferGeometry();
@@ -316,6 +319,12 @@ export function segmentReferenceWheelNodes(model, chassis, { THREE, rotationY = 
     new (data.vertexCount > 65535 ? Uint32Array : Uint16Array)(groupedIndices[0]), 1));
   bodyGeometry.computeBoundingBox();
   bodyGeometry.computeBoundingSphere();
+
+  for (const build of wheelBuilds) {
+    build.pivot.position.copy(build.chassisCenter);
+    build.pivot.userData.referenceBaseY = build.chassisCenter.y;
+  }
+  chassis.updateMatrixWorld(true);
 
   for (const build of wheelBuilds) {
     for (const child of build.pivot.children) {
