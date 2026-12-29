@@ -179,7 +179,7 @@ let selectedTireTreadPattern='allTerrain';
 try{const saved=localStorage.getItem('macro-drift.tire-tread-pattern.v1');if(TIRE_TREAD_PATTERN_IDS.includes(saved))selectedTireTreadPattern=saved;}catch{}
 const modSystem=new ApexModSystem(selectedVehicleId);
 let activeBuild=modSystem.defaultBuild(),modResult=modSystem.validateAndOptimise(activeBuild);
-engine=new MacroDriftEngine({...modSystem.getEngineConfig(modResult),tireTreadPattern:selectedTireTreadPattern});
+engine=new MacroDriftEngine(modSystem.getEngineConfig(modResult));engine.config.tireTreadPattern=selectedTireTreadPattern;
 let raceCountdown=0,raceGoTimer=0,routeProgressIndex=0,raceFinishArmed=false,racePreviousPosition=null,menuReturnToRace=false,trackMapRefresh=0,garageStatsRefresh=0,garageSaveRefresh=0;
 let START_POS=new THREE.Vector3(), routeCheckpoints=[], TRACK_COLLIDERS={segments:[],circles:[]}, startYaw=-Math.PI/2;
 const rivalDrivers=[];
