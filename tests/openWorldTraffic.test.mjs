@@ -74,3 +74,23 @@ test('traffic courtesy braking stays finite with malformed player telemetry',()=
  assert.equal(response.courtesyBrake,0);
  assert.ok(Number.isFinite(response.brakeIntensity));
 });
+
+
+test('traffic brake lamps brighten progressively with endpoint braking',()=>{
+ const vehicle={path:Object.freeze([{x:0,z:0,length:300,start:0,yaw:0}]),length:300,speed:10,phase:0,laneOffset:2,signalSide:-1};
+ const far=sampleOpenWorldTraffic([vehicle],10)[0];
+ const near=sampleOpenWorldTraffic([vehicle],28)[0];
+ const close=sampleOpenWorldTraffic([vehicle],29)[0];
+ assert.ok(far.brakeLightIntensity>=.45&&far.brakeLightIntensity<.46);
+ assert.ok(near.brakeLightIntensity>far.brakeLightIntensity);
+ assert.ok(close.brakeLightIntensity>near.brakeLightIntensity);
+ assert.ok(close.brakeLightIntensity<=2);
+});
+
+test('traffic brake lamp intensity follows player closing cues within its visual bound',()=>{
+ const vehicle={path:Object.freeze([{x:0,z:0,length:300,start:0,yaw:0}]),length:300,speed:10,phase:0,laneOffset:2,signalSide:-1};
+ const sample=sampleOpenWorldTraffic([vehicle],10)[0];
+ const response=sampleOpenWorldTraffic([vehicle],10,{x:sample.x,z:sample.z-20,yaw:0,speed:24})[0];
+ assert.ok(response.brakeLightIntensity>sample.brakeLightIntensity);
+ assert.ok(response.brakeLightIntensity<=2);
+});
