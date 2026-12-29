@@ -33,6 +33,7 @@ import {sampleMobileAtmosphereGrade} from './mobileAtmosphere.js?v=mobile-atmosp
 import {configureHeightFog,configureSlopeTerrainBlend,updateHeightFog} from './environmentalRealism.js?v=environmental-realism-phase3-1';
 import {createTerrainStreamer} from './terrainStreamer.js?v=terrain-streaming-lod-1';
 import {createDriftSmokeSystem,getDriftEmissionProfile} from './driftEffects.js?v=drift-effects-phase4-1';
+import {createSkidMarkSystem} from './skidMarks.js?v=continuous-skidmarks-1';
 import {samplePCCinematicLighting} from './pcCinematicLighting.js?v=pc-cinematic-lighting-grade-1';
 import {applyPCAtmosphereFogRange} from './pcAtmosphereFog.js?v=pc-atmospheric-depth-1';
 import {createGpuFrameTimer} from './pcGpuFrameTimer.js?v=pc-gpu-frame-timer-1';
@@ -218,6 +219,7 @@ let pcHeatHazeState=null,pcComposerState=null,pcBloomSelectionCar=null;
 let mobileHeatHazeState=null,mobileContactShadowState=null,mobileVehicleLightGlowState=null;
 let pcVehicleReflectionProfile=getPCVehicleReflectionProfile(pcGraphicsProfile.id);
 let scene, camera, renderer, car, garageDisplayRig=null, garageTurntable=null, wheels=[], windupKey, clock, latestSim=null, softGroundRutVisuals=null, softGroundRutVisualClock=0, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode=playerPreferences.steeringMode, steeringPointer=null, steeringSensitivity=playerPreferences.steeringSensitivity;
+const skidContactScratch=new THREE.Vector3(),skidForwardScratch=new THREE.Vector3(0,0,1),skidVelocityScratch={x:0,z:0};
 let lastSpeedBlurIntensity=-1;
 let weatherProfile=null,weatherRain=null,weatherMist=null,weatherClock=0,weatherMaterials=[],roadWetnessMaterials=[],weatherBaseFog=null,weatherBaseBackground=null,groundDetailMaterial=null,dayNightLighting=null,nightSky=null,nightRoadMarkers=null,roadsideLuminaires=null,destinationWindowGlow=null,ambientTraffic=null;
 const roadMarkingMaterials=[];
@@ -233,7 +235,7 @@ let stuntRamp=null,stuntRamps=[];
 
 let activeMapId=playerPreferences.map;
 let openWorldTerrainPlan=null;
-let terrainStreamer=null,driftSmokeSystem=null;
+let terrainStreamer=null,driftSmokeSystem=null,skidMarkSystem=null;
 let raceCameraMode=CAMERA_IDS.includes(playerPreferences.camera)?playerPreferences.camera:'chase';
 let cameraTransition=null,lastRaceCameraPose=null;
 const cameraControllers={chase:new DynamicChaseCamera(),cockpit:new CockpitPOVCamera(),cinematic:new AdaptiveCinematicDirector(),action:new AdaptiveActionDirector()};
@@ -799,13 +801,13 @@ function buildWorld() {
   environmentalFogMaterials.length=0;
   // Rebuild only the selected environment. The WebGL renderer and its canvas
   // are retained; old scene resources are released before the new map is made.
-  terrainStreamer?.dispose();terrainStreamer=null;driftSmokeSystem?.dispose();driftSmokeSystem=null;
+  terrainStreamer?.dispose();terrainStreamer=null;driftSmokeSystem?.dispose();driftSmokeSystem=null;skidMarkSystem?.dispose();skidMarkSystem=null;
   if(scene)scene.traverse(disposeSceneResource);
   boxBatches.clear();boxMaterialCache.clear();wheels.length=0;rivalDrivers.length=0;dynamicDominoes=[];windupKey=null;skidMarkMesh=null;skidMarkIndex=0;skidMarkClock=0;
   const map=MAPS[activeMapId],openWorldLayout=activeGameMode==='openWorld'?buildOpenWorldGeometry(map):null,trackData=openWorldLayout||buildTrackGeometry(map);
   openWorldTerrainPlan=openWorldLayout?createOpenWorldTerrainPlan({halfExtent:5000,tileSize:500,baseSurface:map.offroad,seed:Object.keys(MAPS).indexOf(map.id)+1}):null;
   sceneryRoute=openWorldLayout?[]:map.route.map(([x,z])=>[x*MAP_WORLD_SCALE,z*MAP_WORLD_SCALE]);sceneryLaneWidth=openWorldLayout?0:map.laneWidth;sceneryPlacement=false;
-  scene=new THREE.Scene();if(pcGraphicsDevice)driftSmokeSystem=createDriftSmokeSystem(scene,{THREE,maxParticles:1400,opacity:.52,cameraNear:camera?.near??.1,cameraFar:camera?.far??4000});softGroundRutVisuals=null;softGroundRutVisualClock=0;scene.background=new THREE.Color(map.surface);scene.fog=openWorldLayout?new THREE.Fog(map.fog,1050,3900):new THREE.Fog(map.fog,650,1180);
+  scene=new THREE.Scene();if(pcGraphicsDevice){driftSmokeSystem=createDriftSmokeSystem(scene,{THREE,maxParticles:1400,opacity:.52,cameraNear:camera?.near??.1,cameraFar:camera?.far??4000});skidMarkSystem=createSkidMarkSystem(scene,{THREE,maxSegments:3072,maxAge:20,yOffset:.028,maxGap:2.2});}softGroundRutVisuals=null;softGroundRutVisualClock=0;scene.background=new THREE.Color(map.surface);scene.fog=openWorldLayout?new THREE.Fog(map.fog,1050,3900):new THREE.Fog(map.fog,650,1180);
   activeOpenWorldDiscoveries=[];discoveryScanClock=0;$('openWorldDiscoveryToast')?.classList.remove('visible');
   weatherProfile=openWorldLayout?createOpenWorldWeatherProfile(map.id):null;dayNightLighting=null;nightSky=null;nightRoadMarkers=null;roadsideLuminaires=null;destinationWindowGlow=null;ambientTraffic=null;groundDetailMaterial=null;weatherRain=null;weatherMist=null;weatherClock=0;weatherMaterials=[];roadWetnessMaterials=[];weatherBaseFog=scene.fog?{near:scene.fog.near,far:scene.fog.far,color:scene.fog.color.clone()}:null;weatherBaseBackground=scene.background?.isColor?scene.background.clone():null;
   if(openWorldLayout){
@@ -3480,17 +3482,23 @@ function frame(){
   if(pcGraphicsDevice)stepPCVehicleReflections(pcVehicleReflectionState,{dt,renderer,car});
   if(pcGraphicsDevice&&pcGpuFrameTimer?.supported)pcGpuFrameTimer.begin();
   if(terrainStreamer&&car)terrainStreamer.update(car.position,camera,dt);
-  if(driftSmokeSystem){
+  if(driftSmokeSystem||skidMarkSystem){
     const slip=Math.max(0,Number(engine?.wheelSlipRatio??latestSim?.wheelSlipRatio??0));
-    if(state.started&&!state.paused&&slip>.2&&car?.localToWorld){
-      const surface=surfaceAt(car.position.x,car.position.z);
-      const velocity={x:Number(latestSim?.vx??engine?.vx??0),z:Number(latestSim?.vz??engine?.vz??0)};
-      const rearLeft=car.localToWorld(new THREE.Vector3(-.82,.2,-1.42));
-      const rearRight=car.localToWorld(new THREE.Vector3(.82,.2,-1.42));
-      driftSmokeSystem.emit(rearLeft,velocity,slip,surface);
-      if(getDriftEmissionProfile(slip,surface).count>1)driftSmokeSystem.emit(rearRight,velocity,slip,surface);
-    }
-    driftSmokeSystem.update(dt);
+    const driving=Boolean(state.started&&!state.paused);
+    const forward=car?skidForwardScratch.set(0,0,1).applyQuaternion(car.quaternion):null;
+    skidVelocityScratch.x=Number(latestSim?.vx??engine?.vx??0);skidVelocityScratch.z=Number(latestSim?.vz??engine?.vz??0);
+    if(car&&driving&&!latestSim?.airborne&&slip>.12){
+      for(let i=0;i<wheels.length;i++){
+        const entry=wheels[i],contact=skidContactScratch;
+        entry.mesh.getWorldPosition(contact);
+        const surface=surfaceAt(contact.x,contact.z);
+        contact.y=sampleTerrainHeight(contact.x,contact.z,surface);
+        skidMarkSystem?.addSegment(entry.mesh.name,contact,forward,slip,.28,surface);
+        if(driftSmokeSystem&&!entry.front&&slip>.2)driftSmokeSystem.emit(contact,skidVelocityScratch,slip,surface);
+      }
+    }else if(skidMarkSystem){for(const entry of wheels)skidMarkSystem.breakContinuity(entry.mesh.name);}
+    skidMarkSystem?.update(dt);
+    driftSmokeSystem?.update(dt);
   }
   if(pcGraphicsDevice&&pcComposerState){
     const heatIntensity=getPCHeatHazeIntensity({active:state.started&&!state.paused,speed:state.speed,throttle:state.throttle,boost:state.boostActive,studio:studioOpen||garageTabOpen});
