@@ -14,6 +14,8 @@ export const REFERENCE_VEHICLE_MODELS=Object.freeze({
 });
 const cache=new Map();
 
+export function getReferenceVehicleLoadMode(enableWheelSegmentation=true){return enableWheelSegmentation?'articulated-pc':'static-complete-glb-preview';}
+
 export function resetVehicleWheelEntries(wheels){
  if(Array.isArray(wheels))wheels.length=0;
  return wheels;
@@ -140,7 +142,6 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
  const entry=REFERENCE_VEHICLE_MODELS[vehicleId];
  if(!car)return {loaded:false,reason:'unmapped'};
  if(!entry){car.userData.referenceModelStatus={state:'failed',vehicleId,reason:'unmapped'};return {loaded:false,reason:'unmapped'};}
- if(!enableWheelSegmentation){car.userData.referenceModelStatus={state:'skipped',vehicleId,reason:'pc-only-wheel-recovery'};return {loaded:false,reason:'pc-only-wheel-recovery'};}
  const chassis=car.userData.chassisRoot||car;
  car.userData.referenceModelToken=Symbol('superseded');
  disposeReferenceVehicleModel(car);
@@ -163,7 +164,10 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   chassis.updateMatrixWorld(true);
   const generatedPBRDetailMapCount=preparePhysicalMaterials(model,THREE_NS);
   const pbrTextureResult=pbrTexturePackage?applyValidatedVehiclePBRTextures(model,{...pbrTexturePackage,vehicleId,THREE:THREE_NS}):{applied:false,reason:'no-verified-package'};
-  const wheelRecovery=segmentReferenceWheelNodes(model,chassis,{THREE:THREE_NS,rotationY:entry.rotationY||0,wheelCenters:entry.wheelCenters});
+  const loadMode=getReferenceVehicleLoadMode(enableWheelSegmentation);
+  const wheelRecovery=loadMode==='articulated-pc'
+   ?segmentReferenceWheelNodes(model,chassis,{THREE:THREE_NS,rotationY:entry.rotationY||0,wheelCenters:entry.wheelCenters})
+   :{loaded:true,mode:'static-complete-glb',wheelNodeNames:[],hiddenWheelVisuals:[],componentCount:0,wheelTriangleCounts:[],wheelAnchorCenters:[],bodyTriangleCount:diagnostics.triangleCount};
   if(!wheelRecovery.loaded){
    chassis.remove(model);
    disposeModelTree(model);
@@ -179,24 +183,34 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   diagnostics.authoredPBRPackage=pbrTextureResult;
   diagnostics.wheelNodeNames=wheelRecovery.wheelNodeNames;
   diagnostics.warnings=diagnostics.warnings.filter(warning=>!warning.startsWith('Wheel geometry is not independently addressable')&&!warning.startsWith('Single combined mesh limits per-part'));
-  diagnostics.wheelSegmentation='connected-component-recovery';
+  diagnostics.wheelSegmentation=loadMode==='articulated-pc'?'connected-component-recovery':'static-complete-glb-preview';
   diagnostics.recoveredWheelComponents=wheelRecovery.componentCount;
   diagnostics.wheelTriangleCounts=wheelRecovery.wheelTriangleCounts;
   diagnostics.wheelAnchorCenters=wheelRecovery.wheelAnchorCenters;
-  diagnostics.wheelCalibration='asset-specific-measured-centres';
+  diagnostics.wheelCalibration=loadMode==='articulated-pc'?'asset-specific-measured-centres':'not-required-for-static-preview';
   diagnostics.bodyTriangleCount=wheelRecovery.bodyTriangleCount;
   const fallbackVisibility={};
+  const fallbackWheelVisuals=[];
+  if(!enableWheelSegmentation){
+   for(const name of ['frontLeftWheelPivot','frontRightWheelPivot','rearLeftWheelPivot','rearRightWheelPivot']){
+    const pivot=chassis.getObjectByName(name);
+    for(const child of pivot?.children||[]){
+     if(child.name==='heat-responsive-brake-ring')continue;
+     fallbackWheelVisuals.push({node:child,visible:child.visible});child.visible=false;
+    }
+   }
+  }
   for(const name of ['bodywork','aero','engineBay','exhausts']){
    const fallback=chassis.getObjectByName(name);
    if(fallback){fallbackVisibility[name]=fallback.visible;fallback.visible=false;}
   }
   car.userData.referenceModel=model;
   car.userData.referenceModelLoaded=true;
-  car.userData.referenceModelStatus={state:'loaded',vehicleId,src:entry.src,dimensions:fit.dimensions,wheelCount:wheelRecovery.wheelNodeNames.length};
+  car.userData.referenceModelStatus={state:'loaded',vehicleId,src:entry.src,dimensions:fit.dimensions,wheelCount:enableWheelSegmentation?wheelRecovery.wheelNodeNames.length:4,wheelAnimation:loadMode==='articulated-pc'?'recovered':'static-preview'};
   car.userData.referenceModelDimensions=fit.dimensions;
   car.userData.referenceModelDiagnostics=diagnostics;
   car.userData.referenceWheelNodes=wheelRecovery.wheelNodeNames;
-  car.userData.referenceHiddenWheelVisuals=wheelRecovery.hiddenWheelVisuals||[];
+  car.userData.referenceHiddenWheelVisuals=[...(wheelRecovery.hiddenWheelVisuals||[]),...fallbackWheelVisuals];
   car.userData.referenceFallbackVisibility=fallbackVisibility;
   return {loaded:true,vehicleId,src:entry.src,dimensions:fit.dimensions,diagnostics,wheelRecovery};
  }catch(error){
