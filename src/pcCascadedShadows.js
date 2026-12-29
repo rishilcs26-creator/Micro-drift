@@ -1,10 +1,13 @@
 function directionFromSun(THREE,sun){
  const direction=new THREE.Vector3().subVectors(sun.target.position,sun.position);
- if(direction.lengthSq()<1e-8)direction.set(0,-1,0);
+ const finite=[direction.x,direction.y,direction.z].every(Number.isFinite);
+ if(!finite||direction.lengthSq()<1e-8)direction.set(0,-1,0);
  return direction.normalize();
 }
 export function getPCCascadeShadowMapSize(profile){
- return Math.max(1024,Math.round((Number(profile?.shadowMapSize)||2048)*.5));
+ const requested=Number(profile?.shadowMapSize);
+ const base=Number.isFinite(requested)&&requested>0?requested:2048;
+ return Math.round(Math.min(8192,Math.max(1024,base*.5)));
 }
 export function createPCCascadedShadowState({THREE,CSM,scene,camera,sun,profile}){
  if(!THREE?.Group||!THREE?.Vector3||!CSM||!scene?.add||!camera||!sun)throw new TypeError('Three.js, CSM, scene, camera and sun are required');
