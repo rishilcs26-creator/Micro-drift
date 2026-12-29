@@ -1284,7 +1284,7 @@ test('per-wheel tyre pressures influence contact grip and are exposed immutably'
 
 test('each tyre transitions smoothly onto a lower-grip surface',()=>{
  const e=new MacroDriftEngine();
- const target=e.config.surfaces.snow*sampleTireTreadResponse({pattern:e.config.tireTreadPattern,surface:'snow',load:1,patchArea:.014,speed:0}).tractionFactor;
+ const target=e.config.surfaces.snow*sampleTireTreadResponse({pattern:e.config.tireTreadPattern,surface:'snow',load:.25,patchArea:.014,speed:0}).tractionFactor;
  e.step(1/60,{throttle:0,surface:'asphalt',surfaceAt:()=> 'asphalt',terrainHeightAt:()=>0});
  const before=e.wheelSurfaceMu.slice();
  e.step(1/60,{throttle:0,surface:'asphalt',surfaceAt:()=> 'snow',terrainHeightAt:()=>0});
