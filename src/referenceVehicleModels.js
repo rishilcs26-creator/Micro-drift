@@ -1,4 +1,4 @@
-import {inspectVehicleAsset} from './vehicleAssetDiagnostics.js';
+import {inspectVehicleAsset,measureReferenceVehicleBounds} from './vehicleAssetDiagnostics.js';
 import {validateReferenceVehicleRuntime} from './vehicleRuntimeQuality.js';
 import {createVehicleFitDiagnostics} from './vehicleFitDiagnostics.js';
 import {createVehiclePBRDetailMaps} from './vehiclePBRDetailMaps.js';
@@ -164,15 +164,17 @@ function preparePhysicalMaterials(root,THREE){
 }
 function fitModel(root,THREE){
  root.updateMatrixWorld(true);
- const bounds=new THREE.Box3().setFromObject(root);
- const size=new THREE.Vector3();bounds.getSize(size);
- if(!Number.isFinite(size.x+size.y+size.z)||size.x<.001||size.y<.001||size.z<.001)throw new Error('Vehicle GLB has invalid or empty geometry');
- const scale=Math.min(BODY_TARGET.width/size.x,BODY_TARGET.height/size.y,BODY_TARGET.length/size.z);
+ const bounds=measureReferenceVehicleBounds(root);
+ const size=bounds?.size;
+ if(!size||!size.every(value=>Number.isFinite(value)&&value>=.001))throw new Error('Vehicle GLB has invalid or empty geometry');
+ const scale=Math.min(BODY_TARGET.width/size[0],BODY_TARGET.height/size[1],BODY_TARGET.length/size[2]);
  root.scale.setScalar(scale);root.updateMatrixWorld(true);
- const fitted=new THREE.Box3().setFromObject(root),centre=new THREE.Vector3();fitted.getCenter(centre);
- root.position.x-=centre.x;root.position.z-=centre.z;root.position.y-=fitted.min.y;
+ const fitted=measureReferenceVehicleBounds(root);
+ if(!fitted)throw new Error('Vehicle GLB bounds became unavailable after fitting');
+ const centre=[(fitted.min[0]+fitted.max[0])*.5,(fitted.min[1]+fitted.max[1])*.5,(fitted.min[2]+fitted.max[2])*.5];
+ root.position.x-=centre[0];root.position.z-=centre[2];root.position.y-=fitted.min[1];
  root.updateMatrixWorld(true);
- return {scale,sourceDimensions:{width:size.x,height:size.y,length:size.z},dimensions:{width:size.x*scale,height:size.y*scale,length:size.z*scale}};
+ return {scale,sourceDimensions:{width:size[0],height:size[1],length:size[2]},dimensions:{width:size[0]*scale,height:size[1]*scale,length:size[2]*scale}};
 }
 
 /**
