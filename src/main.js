@@ -28,6 +28,7 @@ import { sampleOpenWorldHeadlights } from './openWorldHeadlights.js?v=adaptive-n
 import { createOpenWorldLandscapePlan } from './openWorldLandscape.js?v=full-scale-landscape-1';
 import { createOpenWorldWeatherProfile, sampleOpenWorldWeather } from './openWorldWeather.js?v=open-world-weather-1';
 import { sampleOpenWorldFoliageWind } from './openWorldFoliage.js?v=wind-responsive-foliage-1';
+import { sampleOpenWorldWindDynamics } from './openWorldWindDynamics.js?v=dynamic-wind-gusts-1';
 import { createOpenWorldGrassPlan } from './openWorldGrass.js?v=wind-swept-roadside-grass-1';
 import { createOpenWorldWildflowerPlan } from './openWorldWildflowers.js?v=destination-wildflower-meadows-1';
 import { createOpenWorldGeologyPlan } from './openWorldGeology.js?v=roadside-geology-outcrops-1';
@@ -2851,7 +2852,7 @@ function updateOpenWorldWeather(dt){
     if(destinationWindowGlow){const glow=sampleDestinationWindowGlow(light.nightBlend);destinationWindowGlow.material.opacity=glow.opacity;destinationWindowGlow.material.emissiveIntensity=glow.emissiveIntensity;destinationWindowGlow.mesh.visible=glow.visible;}
     if(ambientTraffic){ambientTraffic.headlightMaterial.opacity=.12+light.nightBlend*.86;ambientTraffic.headlightMaterial.emissiveIntensity=.2+light.nightBlend*2.2;}
   }
-  const foliageWind=sampleOpenWorldFoliageWind(weatherProfile,weatherClock);
+  const foliageWind=sampleOpenWorldWindDynamics(weatherProfile,weatherClock);
   for(const material of foliageWindMaterials){
     const shader=material.userData.foliageWindShader;
     if(!shader)continue;
