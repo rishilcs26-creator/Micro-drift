@@ -1211,7 +1211,8 @@ test('brake heat and fade stay frame-rate consistent under equivalent repeated b
 test('engine exposes immutable per-wheel brake force, friction capacity and lateral demand telemetry',()=>{
  const e=new MacroDriftEngine();
  for(let i=0;i<240;i++)e.step(1/60,{throttle:1,tractionControl:false});
- const state=e.step(1/60,{brake:1,steer:.35,tractionControl:false});
+ let state;
+ for(let i=0;i<12;i++)state=e.step(1/60,{brake:1,steer:.35,tractionControl:false});
  assert.equal(state.brakeWheelForces.length,4);
  assert.equal(state.brakeWheelCapacities.length,4);
  assert.equal(state.brakeWheelLateralDemand.length,4);
@@ -1229,15 +1230,18 @@ test('engine exposes immutable per-wheel brake force, friction capacity and late
   assert.equal(state.suspension[i].brakeLateralDemand,state.brakeWheelLateralDemand[i]);
  }
  const copy=state.brakeWheelForces;
- e.step(1/60,{brake:0});
- assert.notEqual(e.snapshot().brakeWheelForces,copy,'snapshots must not expose mutable engine arrays');
- assert.ok(e.snapshot().brakeWheelForces.every(value=>value===0),'released brakes must clear per-wheel force telemetry');
+ const pressureBeforeRelease=e.brake;
+ const released=e.step(1/60,{brake:0});
+ assert.notEqual(released.brakeWheelForces,copy,'snapshots must not expose mutable engine arrays');
+ assert.ok(e.brake<pressureBeforeRelease,'brake pressure should release progressively');
+ assert.ok(released.brakeWheelForce<state.brakeWheelForce,'per-wheel brake force should fall as pressure releases');
 });
 
 test('brake telemetry reports bounded per-wheel utilization and effective axle balance',()=>{
  const e=new MacroDriftEngine();
  for(let i=0;i<240;i++)e.step(1/60,{throttle:1,tractionControl:false});
- const state=e.step(1/60,{brake:1,steer:.42,tractionControl:false});
+ let state;
+ for(let i=0;i<12;i++)state=e.step(1/60,{brake:1,steer:.42,tractionControl:false});
  assert.equal(state.brakeWheelUtilization.length,4);
  assert.ok(Object.isFrozen(state.brakeWheelUtilization));
  assert.ok(state.brakeWheelUtilization.every(value=>Number.isFinite(value)&&value>=0&&value<=1));
@@ -1246,9 +1250,11 @@ test('brake telemetry reports bounded per-wheel utilization and effective axle b
  near(state.brakeFrontForce+state.brakeRearForce,state.brakeWheelForce,1e-9);
  assert.ok(state.brakeEffectiveFrontBias>=0&&state.brakeEffectiveFrontBias<=1);
  if(state.brakeWheelForce>1e-9)near(state.brakeEffectiveFrontBias,state.brakeFrontForce/state.brakeWheelForce,1e-9);
+ const pressureBeforeRelease=e.brake;
  const released=e.step(1/60,{brake:0});
- assert.ok(released.brakeWheelUtilization.every(value=>value===0));
- assert.ok(released.brakeFrontForce===0&&released.brakeRearForce===0);
+ assert.ok(e.brake<pressureBeforeRelease);
+ assert.ok(released.brakeWheelUtilization.every(value=>value>=0&&value<=1));
+ assert.ok(released.brakeFrontForce<state.brakeFrontForce&&released.brakeRearForce<state.brakeRearForce);
 });
 
 test('brake cooling configuration is passed to each independent wheel thermal model',()=>{
