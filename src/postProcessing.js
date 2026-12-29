@@ -26,7 +26,7 @@ export function createMacroDriftComposer(THREE,renderer,scene,camera,opts={}){
  renderer.outputColorSpace=THREE.SRGBColorSpace;
  const composer=new EffectComposer(renderer,{
   frameBufferType:THREE.HalfFloatType,
-  multisampling:highQuality?4:0
+  multisampling:opts.multisampling??(highQuality?4:0)
  });
  const renderPass=new RenderPass(scene,camera);
  const normalPass=new NormalPass(scene,camera);
@@ -34,7 +34,7 @@ export function createMacroDriftComposer(THREE,renderer,scene,camera,opts={}){
  composer.addPass(normalPass);
  const ssaoEffect=new SSAOEffect(camera,normalPass.texture,{
   blendFunction:BlendFunction.MULTIPLY,
-  samples:highQuality?16:8,
+  samples:opts.ssaoSamples??(highQuality?16:8),
   rings:4,
   distanceScaling:true,
   depthAwareUpsampling:true,
@@ -43,9 +43,8 @@ export function createMacroDriftComposer(THREE,renderer,scene,camera,opts={}){
   bias:.025,
   minRadiusScale:.35,
   fade:.05,
-  resolutionScale:highQuality ? 0.75 : 0.5
+  resolutionScale:opts.ssaoResolutionScale??(highQuality ? 0.75 : 0.5)
  });
- const selection=new Selection();
  const bloomEffect=new SelectiveBloomEffect(scene,camera,{
   blendFunction:BlendFunction.ADD,
   mipmapBlur:true,
@@ -54,12 +53,13 @@ export function createMacroDriftComposer(THREE,renderer,scene,camera,opts={}){
   intensity:opts.bloomIntensity??.9,
   radius:.65
  });
- bloomEffect.selection=selection;
+ const selection=bloomEffect.selection;
  bloomEffect.inverted=false;
  bloomEffect.ignoreBackground=true;
  const smaaEffect=new SMAAEffect({preset:SMAAPreset.MEDIUM});
  const toneMappingEffect=new ToneMappingEffect({mode:ToneMappingMode.ACES_FILMIC});
- composer.addPass(new EffectPass(camera,ssaoEffect,bloomEffect));
+ const heatHazeEffect=opts.heatHazeEffect||null;
+ composer.addPass(new EffectPass(camera,ssaoEffect,bloomEffect,...(heatHazeEffect?[heatHazeEffect]:[])));
  composer.addPass(new EffectPass(camera,smaaEffect,toneMappingEffect));
  let disposed=false;
  function setBloomMeshes(meshes=[]){
@@ -84,5 +84,5 @@ export function createMacroDriftComposer(THREE,renderer,scene,camera,opts={}){
   renderer.outputColorSpace=previousOutputColorSpace;
   return true;
  }
- return {composer,renderPass,normalPass,ssaoEffect,selection,bloomEffect,smaaEffect,toneMappingEffect,setBloomMeshes,addBloomObject,resize,render,dispose};
+ return {composer,renderPass,normalPass,ssaoEffect,selection,bloomEffect,heatHazeEffect,smaaEffect,toneMappingEffect,setBloomMeshes,addBloomObject,resize,render,dispose};
 }
