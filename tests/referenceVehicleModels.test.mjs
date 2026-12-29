@@ -1,7 +1,7 @@
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
-import {REFERENCE_VEHICLE_MODELS,getReferenceVehicleAssetSource,resolveReferenceVehicleAssetUrl,resolveMobileVehicleManifestUrl,getReferenceVehicleLoadMode,getReferenceVehicleWheelDiagnostics,preserveCompleteVehicleOnWheelRecoveryFailure,loadReferenceVehicleModel,resetVehicleWheelEntries,hideProceduralVehiclePartsBehindReferenceModel,disposeReferenceVehicleModel,preparePhysicalMaterials} from '../src/referenceVehicleModels.js';
+import {REFERENCE_VEHICLE_MODELS,getReferenceVehicleAssetSource,resolveReferenceVehicleAssetUrl,resolveMobileVehicleManifestUrl,getReferenceVehicleLoadMode,getReferenceVehicleWheelDiagnostics,preserveCompleteVehicleOnWheelRecoveryFailure,loadReferenceVehicleModel,resetVehicleWheelEntries,hideProceduralVehiclePartsBehindReferenceModel,disposeReferenceVehicleModel,prepareOriginalGLBMeshes} from '../src/referenceVehicleModels.js';
 
 test('four supplied GLB references are mapped to the correct garage vehicles',()=>{
  assert.deepEqual(Object.keys(REFERENCE_VEHICLE_MODELS),['timeAttack','outlaw','kei','jdm']);
@@ -177,81 +177,63 @@ test('successful wheel recovery retains articulated rig mode',()=>{
 });
 
 
-test('GLB material preparation safely upgrades Basic, Lambert and Phong materials without copy()',()=>{
- class MockColor{
-  constructor(r=1,g=1,b=1){this.isColor=true;this.r=r;this.g=g;this.b=b;}
-  copy(value){this.r=value.r;this.g=value.g;this.b=value.b;return this;}
- }
- class MockVector{
-  constructor(x=1,y=1){this.x=x;this.y=y;}
-  set(x,y){this.x=x;this.y=y;return this;}
- }
- class MockPhysicalMaterial{
-  constructor(){
-   this.color=new MockColor();this.emissive=new MockColor(0,0,0);
-   this.sheenColor=new MockColor();this.attenuationColor=new MockColor();
-   this.specularColor=new MockColor();this.normalScale=new MockVector();
-   this.clearcoatNormalScale=new MockVector();this.userData={};
-   this.roughness=.5;this.metalness=0;this.clearcoat=0;
-   this.clearcoatRoughness=.2;
-  }
- }
- const texture={isTexture:true,name:'embedded-normal'};
- const sourceMaterials=['MeshBasicMaterial','MeshLambertMaterial','MeshPhongMaterial'].map((type,index)=>({
-  type,name:type,opacity:.7+index*.1,transparent:index===0,
-  color:new MockColor(.2+index*.1,.3,.4),normalMap:texture,
-  copy(){throw new Error('Unsafe source material copy must never run');}
- }));
- const geometry={attributes:{normal:{}},clone(){return this;}};
- const mesh={isMesh:true,geometry,material:sourceMaterials,castShadow:false,receiveShadow:false};
+test('original GLB material objects and embedded maps are preserved without external PBR overlays',()=>{
+ const embeddedBase={isTexture:true,name:'embedded-base-colour'};
+ const embeddedNormal={isTexture:true,name:'embedded-normal'};
+ const material={name:'authored-glb-material',map:embeddedBase,normalMap:embeddedNormal,roughness:.37,metalness:.42,clearcoat:.1};
+ const geometry={clone(){return {cloned:true};}};
+ const mesh={isMesh:true,geometry,material,castShadow:false,receiveShadow:false};
  const root={traverse(callback){callback(mesh);}};
- const generated=preparePhysicalMaterials(root,{MeshPhysicalMaterial:MockPhysicalMaterial});
- assert.equal(generated,0);
- assert.equal(mesh.castShadow,true);assert.equal(mesh.receiveShadow,true);
- assert.equal(mesh.material.length,3);
- for(let i=0;i<3;i++){
-  const upgraded=mesh.material[i];
-  assert.ok(upgraded instanceof MockPhysicalMaterial);
-  assert.equal(upgraded.name,sourceMaterials[i].name);
-  assert.equal(upgraded.opacity,sourceMaterials[i].opacity);
-  assert.equal(upgraded.transparent,sourceMaterials[i].transparent);
-  assert.equal(upgraded.normalMap,texture);
-  assert.equal(upgraded.color.r,sourceMaterials[i].color.r);
-  assert.ok(upgraded.normalScale.x===1&&upgraded.normalScale.y===1);
-  assert.ok(upgraded.clearcoat>=.55);
- }
+ const result=prepareOriginalGLBMeshes(root);
+ assert.equal(result.materialSource,'original-glb');
+ assert.equal(result.externalPBRMapsApplied,false);
+ assert.equal(mesh.material,material,'must retain exact GLB material object');
+ assert.equal(mesh.material.map,embeddedBase);
+ assert.equal(mesh.material.normalMap,embeddedNormal);
+ assert.equal(mesh.material.roughness,.37);
+ assert.equal(mesh.material.metalness,.42);
+ assert.deepEqual(mesh.geometry,{cloned:true});
+ assert.equal(mesh.castShadow,true);
+ assert.equal(mesh.receiveShadow,true);
 });
 
 test('player vehicle loader import uses the Build 234 cache-busting URL',()=>{
  const source=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
- assert.ok(source.includes("referenceVehicleModels.js?v=build-234-deterministic-wheel-assignment-1"));
+ assert.ok(source.includes("referenceVehicleModels.js?v=build-236-original-glb-materials-only"));
  assert.ok(!source.includes("referenceVehicleModels.js?v=build-224-original-glb-cache-bust-1"));
 });
 
 
 test('HTML entry point invalidates the cached main module after vehicle loader fixes',()=>{
  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
- assert.ok(html.includes('build-234-deterministic-wheel-assignment-1'));
+ assert.ok(html.includes('build-236-original-glb-materials-only'));
  assert.ok(!html.includes('build-233-kei-truck-orientation-1'));
 });
 
 
-test('real GLB hides procedural cage and wind-up parts while preserving wheel pivots and flame effects',()=>{
- const model={name:'supplied-glb',visible:true};
- const bodywork={name:'bodywork',visible:true};
- const aero={name:'aero',visible:true};
- const engineBay={name:'engineBay',visible:true};
- const exhausts={name:'exhausts',visible:true};
- const windupKey={name:'windupKey',visible:true};
- const wheelPivot={name:'frontLeftWheelPivot',visible:true};
- const flame={name:'exhaust-flame-effect',visible:true};
- const chassis={children:[model,bodywork,aero,engineBay,exhausts,windupKey,wheelPivot,flame]};
+test('real GLB remains visible inside bodywork while procedural siblings hide and restore',()=>{
+ const model={name:'supplied-glb',visible:true,children:[]};
+ const aero={name:'aero',visible:true,children:[]};
+ const cage={name:'roll-cage',visible:true,children:[]};
+ const bodywork={name:'bodywork',visible:true,children:[model,aero,cage]};
+ model.parent=bodywork;aero.parent=bodywork;cage.parent=bodywork;
+ const windupKey={name:'windupKey',visible:true,children:[]};
+ const wheelPivot={name:'frontLeftWheelPivot',visible:true,children:[]};
+ const flame={name:'exhaust-flame-effect',visible:true,children:[]};
+ const chassis={children:[bodywork,windupKey,wheelPivot,flame]};
+ for(const child of chassis.children)child.parent=chassis;
  const visibility=hideProceduralVehiclePartsBehindReferenceModel(chassis,model);
- assert.deepEqual(visibility,{bodywork:true,aero:true,engineBay:true,exhausts:true,windupKey:true});
+ assert.equal(bodywork.visible,true,'model host must remain visible');
  assert.equal(model.visible,true);
- for(const part of [bodywork,aero,engineBay,exhausts,windupKey])assert.equal(part.visible,false);
+ assert.equal(aero.visible,false);
+ assert.equal(cage.visible,false);
+ assert.equal(windupKey.visible,false);
  assert.equal(wheelPivot.visible,true);
  assert.equal(flame.visible,true);
- for(const child of chassis.children)if(child.name in visibility)child.visible=visibility[child.name];
- for(const part of [bodywork,aero,engineBay,exhausts,windupKey])assert.equal(part.visible,true);
+ assert.deepEqual(visibility.map(entry=>entry.node.name),['aero','roll-cage','windupKey']);
+ for(const entry of visibility)entry.node.visible=entry.visible;
+ assert.equal(aero.visible,true);
+ assert.equal(cage.visible,true);
+ assert.equal(windupKey.visible,true);
+ assert.equal(bodywork.visible,true);
 });

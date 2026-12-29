@@ -115,3 +115,24 @@ test('overlapping wheel envelopes assign a component only to its nearest wheel a
   assert.equal(assignments.has(11),false);
   assert.equal(new Set(assignments.values()).size,4);
 });
+
+
+test('live wheel recovery can attach only the four validated wheel seeds',()=>{
+  const best=new Map([
+    ['rearLeft',{root:1,center:[-.32,-.1,-.2]}],
+    ['rearRight',{root:2,center:[-.32,-.1,.2]}],
+    ['frontLeft',{root:3,center:[.32,-.1,-.2]}],
+    ['frontRight',{root:4,center:[.32,-.1,.2]}]
+  ]);
+  const candidates=[
+    {root:1,center:[-.32,-.1,-.2]},
+    {root:2,center:[-.32,-.1,.2]},
+    {root:3,center:[.32,-.1,-.2]},
+    {root:4,center:[.32,-.1,.2]},
+    {root:12,center:[.34,-.1,-.2]},
+    {root:13,center:[.37,-.1,-.2]}
+  ];
+  const assignments=assignWheelComponentRootsToAnchors(candidates,best,{includeNearbyComponents:false});
+  assert.equal(assignments.size,4);
+  assert.deepEqual([...assignments.keys()].sort((a,b)=>a-b),[1,2,3,4]);
+});

@@ -221,7 +221,7 @@ function buildCompactWheelGeometry(source, faceIndices, transform, THREE) {
   return geometry;
 }
 
-export function assignWheelComponentRootsToAnchors(candidates, best) {
+export function assignWheelComponentRootsToAnchors(candidates, best, { includeNearbyComponents = true } = {}) {
   const assignments = new Map();
   const anchors = WHEEL_QUADRANTS.map((quadrant, index) => ({
     index,
@@ -237,7 +237,7 @@ export function assignWheelComponentRootsToAnchors(candidates, best) {
     }
   }
 
-  for (const candidate of candidates) {
+  for (const candidate of includeNearbyComponents ? candidates : []) {
     if (!Number.isInteger(candidate?.root) || assignments.has(candidate.root)) continue;
     const center = candidate.center;
     if (!Array.isArray(center) || center.length !== 3 || !center.every(Number.isFinite)) continue;
@@ -317,7 +317,10 @@ export function segmentReferenceWheelNodes(model, chassis, { THREE, rotationY = 
   // making entire front or rear sections rotate with the wheel pivot.
   const assignments = new Int8Array(data.vertexCount);
   assignments.fill(-1);
-  for (const [root, quadrant] of assignWheelComponentRootsToAnchors(anchors.candidates, anchors.best)) {
+  // Only the four independently validated wheel seeds may rotate. Nearby
+  // fender, bumper, brake-duct and underbody islands remain on the chassis.
+  // Expanding the seed envelopes is unsafe for these authored single-mesh GLBs.
+  for (const [root, quadrant] of assignWheelComponentRootsToAnchors(anchors.candidates, anchors.best, { includeNearbyComponents: false })) {
     assignments[root] = quadrant;
   }
 
