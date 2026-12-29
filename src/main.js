@@ -3433,7 +3433,7 @@ function frame(){
       pcComposerState.setBloomMeshes(emissive);pcBloomSelectionCar=car;
     }
     pcComposerState.render(dt);
-  }else{if(mobileGraphics&&mobileHeatHazeState){const heatIntensity=getMobileHeatHazeIntensity({active:state.started&&!state.paused,speed:state.speed,throttle:state.throttle,boost:state.boostActive,studio:studioOpen||garageTabOpen});updateMobileHeatHaze(mobileHeatHazeState,{camera,car,time:performance.now()*.001,intensity:heatIntensity,qualityTier:mobilePerformanceState.qualityTier});}if(mobileGraphics&&mobileContactShadowState&&car){updateMobileContactShadow(mobileContactShadowState,{car,airborne:!!latestSim?.airborne,height:Math.max(0,(car.position.y??.08)-.08),suspension:latestSim?.suspension??0,qualityTier:mobilePerformanceState.qualityTier});}renderer.render(scene,camera);}renderer.render(scene,camera);}
+  }else{if(mobileGraphics&&mobileHeatHazeState){const heatIntensity=getMobileHeatHazeIntensity({active:state.started&&!state.paused,speed:state.speed,throttle:state.throttle,boost:state.boostActive,studio:studioOpen||garageTabOpen});updateMobileHeatHaze(mobileHeatHazeState,{camera,car,time:performance.now()*.001,intensity:heatIntensity,qualityTier:mobilePerformanceState.qualityTier});}if(mobileGraphics&&mobileContactShadowState&&car){updateMobileContactShadow(mobileContactShadowState,{car,airborne:!!latestSim?.airborne,height:Math.max(0,(car.position.y??.08)-.08),suspension:latestSim?.suspension??0,qualityTier:mobilePerformanceState.qualityTier});}renderer.render(scene,camera);}
   if(pcGraphicsDevice&&pcGpuFrameTimer?.supported)pcGpuFrameTimer.end();
 }
 function bindCriticalWorldEntry(){
