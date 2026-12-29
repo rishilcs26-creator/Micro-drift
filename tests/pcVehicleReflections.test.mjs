@@ -47,3 +47,25 @@ test('failed cube capture restores vehicle visibility',()=>{
  assert.throws(()=>stepPCVehicleReflections(state,{dt:.1,renderer:f.renderer,car:f.car}),/gpu failure/);
  assert.equal(f.car.visible,true);
 });
+
+test('stationary vehicles skip redundant captures until the idle refresh interval',()=>{
+ const fixtureState=fixture(),state=createPCVehicleReflectionState();
+ const profile={...getPCVehicleReflectionProfile('standard'),interval:.1,idleRefreshInterval:.3,movementThreshold:.5};
+ configurePCVehicleReflections(state,{...fixtureState,profile});
+ assert.equal(stepPCVehicleReflections(state,{dt:.1,renderer:fixtureState.renderer,car:fixtureState.car}),true);
+ assert.equal(fixtureState.updates,1);
+ for(let i=0;i<2;i++)assert.equal(stepPCVehicleReflections(state,{dt:.1,renderer:fixtureState.renderer,car:fixtureState.car}),false);
+ assert.equal(fixtureState.updates,1);
+ assert.equal(stepPCVehicleReflections(state,{dt:.1,renderer:fixtureState.renderer,car:fixtureState.car}),true);
+ assert.equal(fixtureState.updates,2);
+});
+test('moving the car beyond the capture threshold refreshes reflections at the next interval',()=>{
+ const fixtureState=fixture(),state=createPCVehicleReflectionState();
+ const profile={...getPCVehicleReflectionProfile('high'),interval:.1,idleRefreshInterval:9,movementThreshold:.4};
+ configurePCVehicleReflections(state,{...fixtureState,profile});
+ assert.equal(stepPCVehicleReflections(state,{dt:.1,renderer:fixtureState.renderer,car:fixtureState.car}),true);
+ fixtureState.car.position.x+=.5;
+ assert.equal(stepPCVehicleReflections(state,{dt:.1,renderer:fixtureState.renderer,car:fixtureState.car}),true);
+ assert.equal(fixtureState.updates,2);
+ assert.equal(state.lastCapturePosition.x,fixtureState.car.position.x);
+});
