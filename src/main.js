@@ -2863,6 +2863,7 @@ for (int rippleIndex = 0; rippleIndex < 8; rippleIndex++) {
  macroRoadRipple = max(macroRoadRipple, rippleRing * rippleEnvelope);
 }
 roughnessFactor = mix(roughnessFactor, uRoadRoughness - macroRoadPuddle * 0.08 - macroRoadRipple * 0.12, macroRoadWetMask);
+`);
     shader.fragmentShader=shader.fragmentShader.replace('#include <output_fragment>',`float macroRoadFresnel = pow(1.0 - max(dot(normalize(normal), normalize(vViewPosition)), 0.0), 2.0);
 vec3 macroRoadReflectTint = mix(vec3(0.32, 0.42, 0.49), vec3(0.52, 0.43, 0.31), uRoadNight);
 outgoingLight += macroRoadReflectTint * uRoadReflection * (0.22 + macroRoadFresnel * 0.62 + macroRoadPuddle * 0.16);
