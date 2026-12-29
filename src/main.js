@@ -1,5 +1,6 @@
 import { StuntScoringController } from './stuntScoring.js?v=stunt-score-1';
 import { trackGameEvent } from './analytics.js?v=posthog-game-events-1';
+import {createV8EngineAudio} from './v8EngineAudio.js?v=v8-engine-audio-1';
 import * as THREE from 'three';
 import {createMobilePerformanceState,stepMobilePerformanceBudget} from './mobilePerformance.js?v=adaptive-mobile-resolution-1';
 
@@ -101,6 +102,12 @@ import { createCornerKerbPlan } from './cornerKerbs.js?v=corner-kerbs-1';
 import { buildReferenceProps } from './referencePropSystem.js?v=reference-props-3';
 
 const $ = id => document.getElementById(id);
+const v8EngineAudio=createV8EngineAudio();
+let engineAudioEnabled=true,engineAudioVolume=.65;
+try{const saved=JSON.parse(localStorage.getItem('macro-drift.engine-audio.v1')||'null');if(saved&&typeof saved==='object'){if(typeof saved.enabled==='boolean')engineAudioEnabled=saved.enabled;if(Number.isFinite(saved.volume))engineAudioVolume=THREE.MathUtils.clamp(saved.volume,0,1);}}catch{}
+v8EngineAudio.setEnabled(engineAudioEnabled);v8EngineAudio.setVolume(engineAudioVolume);
+function syncEngineAudioControls(){const toggle=$('engineAudioToggle'),slider=$('engineAudioVolume'),output=$('engineAudioVolumeValue');if(toggle){toggle.textContent=engineAudioEnabled?'ON':'OFF';toggle.setAttribute('aria-pressed',String(engineAudioEnabled));}if(slider)slider.value=String(engineAudioVolume);if(output)output.textContent=Math.round(engineAudioVolume*100)+'%';}
+function saveEngineAudioPreferences(){try{localStorage.setItem('macro-drift.engine-audio.v1',JSON.stringify({enabled:engineAudioEnabled,volume:engineAudioVolume}));}catch{}v8EngineAudio.setEnabled(engineAudioEnabled);v8EngineAudio.setVolume(engineAudioVolume);syncEngineAudioControls();}
 const playerPreferences=loadPlayerPreferences();
 // Expanded racing and open-world layouts are kilometre-class; physics bounds must match their world coordinates.
 const WORLD_PHYSICS_BOUNDS=Object.freeze({minX:-560,maxX:560,minZ:-560,maxZ:560});
@@ -2426,6 +2433,7 @@ function launchSelectedGame(){
   }
 }
 function startGame(){
+  v8EngineAudio.unlock();
   if(!renderer){$('error').textContent='3D ENGINE IS NOT READY — '+($('error').textContent||'Please reload the page.');$('error').classList.remove('hidden');return;}
   // Enter the race synchronously on the tap. Sensor permission is optional
   // and must never hold the player on the START ENGINE screen.
@@ -2452,7 +2460,7 @@ function togglePause(){setDrivingSession(false,'paused');frameClearHeldControls(
   $('pauseDiscoveriesBtn')?.classList.toggle('hidden',activeGameMode!=='openWorld');
   $('pausePanel').classList.remove('hidden');
 }
-function resume(){setDrivingSession(true,'resume');$('pausePanel').classList.add('hidden');}
+function resume(){v8EngineAudio.unlock();setDrivingSession(true,'resume');$('pausePanel').classList.add('hidden');}
 let driftSmoke=null,smokeClock=0,tireSpray=null,roadRippleState=null;
 const smokePoolSize=48;
 function createDriftSparks(){
@@ -2624,6 +2632,9 @@ function bind(){
   document.querySelectorAll('[data-menu-tab]').forEach(button=>button.addEventListener('click',()=>showMenuTab(button.dataset.menuTab)));
   document.querySelectorAll('[data-open-tab]').forEach(button=>button.addEventListener('click',()=>showMenuTab(button.dataset.openTab)));
   $('startRaceBtn').addEventListener('click',launchSelectedGame);
+  $('engineAudioToggle')?.addEventListener('click',()=>{engineAudioEnabled=!engineAudioEnabled;saveEngineAudioPreferences();});
+  $('engineAudioVolume')?.addEventListener('input',event=>{engineAudioVolume=THREE.MathUtils.clamp(Number(event.currentTarget.value)||0,0,1);saveEngineAudioPreferences();});
+  syncEngineAudioControls();
   document.querySelectorAll('[data-hud-option]').forEach(input=>input.addEventListener('change',()=>setHudOption(input.dataset.hudOption,input.checked)));
   $('hudResetBtn').addEventListener('click',()=>{hudOptions={...HUD_OPTION_DEFAULTS};try{localStorage.removeItem('macro-drift.hud-options.v1');}catch{}applyHudOptions();});
   $('runDriveDiagnosticsBtn')?.addEventListener('click',()=>{
@@ -3292,6 +3303,7 @@ function frame(){
     }
     lastSpeedBlurIntensity=blurIntensity;
   }
+  v8EngineAudio.update({active:state.started,rpm:engine?.rpm??900,throttle:state.started?state.throttle:0,speed:state.speed,gear:engine?.gear??1,boost:state.boostActive,slipAngle:latestSim?.slipAngle??engine?.slipAngle??0,wheelSlipRatio:engine?.wheelSlipRatio??0});
   renderer.render(scene,camera);
 }
 async function init(){
