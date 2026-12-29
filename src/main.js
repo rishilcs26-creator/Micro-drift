@@ -3,6 +3,7 @@ import { trackGameEvent } from './analytics.js?v=posthog-game-events-1';
 import {createV8EngineAudio} from './v8EngineAudio.js?v=surface-aware-tyre-audio-2';
 import {createGameSfx} from './gameSfx.js?v=user-sfx-pack-1';
 import * as THREE from 'three';
+import {runNonCriticalFrameTask} from './frameTaskGuard.js?v=weather-frame-fault-isolation-1';
 import {createMobilePerformanceState,stepMobilePerformanceBudget,mobileShadowMapSize} from './mobilePerformance.js?v=mobile-adaptive-shadow-quality-2';
 import {normalizePCGraphicsMode,getPCGraphicsProfile,applyPCGraphicsProfile} from './pcGraphicsControl.js?v=pc-graphics-control-1';
 import {createPCShadowFitState,stepPCShadowFit} from './pcShadowFit.js?v=pc-camera-fitted-shadow-1';
@@ -3356,7 +3357,10 @@ function frame(){
   const dt=Math.min(clock.getDelta(),.05);
   if(pcGraphicsDevice&&pcGpuFrameTimer?.supported){const gpuMs=pcGpuFrameTimer.poll();if(Number.isFinite(gpuMs)){stepPCResolutionBudget(pcResolutionState,gpuMs);if(Math.abs(pcResolutionState.scale-pcAppliedResolutionScale)>=.01){renderer.setPixelRatio(pcResolutionState.basePixelRatio*pcResolutionState.scale);pcAppliedResolutionScale=pcResolutionState.scale;}}}
   if(mobileGraphics){const previousScale=mobilePerformanceState.scale,previousTier=mobilePerformanceState.qualityTier;stepMobilePerformanceBudget(mobilePerformanceState,dt);if(mobilePerformanceState.scale!==previousScale)renderer.setPixelRatio(mobilePerformanceState.basePixelRatio*mobilePerformanceState.scale);if(mobilePerformanceState.qualityTier!==previousTier&&mobileShadowLight){const size=mobileShadowMapSize(mobilePerformanceState.qualityTier);mobileShadowLight.shadow.map?.dispose();mobileShadowLight.shadow.map=null;mobileShadowLight.shadow.mapSize.set(size,size);renderer.shadowMap.needsUpdate=true;}}
-  updateOpenWorldWeather(dt);
+  runNonCriticalFrameTask(()=>updateOpenWorldWeather(dt),error=>{
+    lastRuntimeError='Non-critical weather update: '+String(error?.message||error);
+    lastRuntimeErrorStack=String(error?.stack||'');
+  });
   for(const flow of waterfallFlowMaterials)flow.uniforms.time.value=(flow.uniforms.time.value+dt*flow.speed)%10000;
   for(const ripple of poolRippleMaterials)ripple.uniforms.time.value=(ripple.uniforms.time.value+dt*ripple.speed)%10000;
   for(const current of mountainStreamFlowMaterials)current.uniforms.time.value=(current.uniforms.time.value+dt*current.speed)%10000;
