@@ -217,3 +217,10 @@ test('player vehicle loader import uses the Build 230 cache-busting URL',()=>{
  assert.ok(source.includes("referenceVehicleModels.js?v=build-230-glb-material-safety-1"));
  assert.ok(!source.includes("referenceVehicleModels.js?v=build-224-original-glb-cache-bust-1"));
 });
+
+
+test('HTML entry point invalidates the cached main module after vehicle loader fixes',()=>{
+ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ assert.ok(html.includes('build-231-entry-module-cache-invalidation-1'));
+ assert.ok(!html.includes('build-224-original-glb-cache-bust-1'));
+});
