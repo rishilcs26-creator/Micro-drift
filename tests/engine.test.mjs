@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { MacroDriftEngine } from '../src/engine.js';
+import { sampleDriftRecoveryDamping } from '../src/driftRecovery.js';
 import {V8_POWERTRAIN,sampleV8TorqueCurve} from '../src/v8Powertrain.js';
 import {sampleTireTreadResponse} from '../src/tireTreadDynamics.js';
 import { distributeDynamicWheelLoads, calculateLoadSensitiveGrip } from '../src/tireDynamics.js';
@@ -240,7 +241,6 @@ test('gearbox returns to first gear at a full stop',()=>{
 });
 
 test('countersteering progressively damps lateral drift velocity without affecting non-drift driving',()=>{
- const {sampleDriftRecoveryDamping}=await import('../src/driftRecovery.js');
  const recovering=sampleDriftRecoveryDamping({steer:-.8,slipAngle:.55,speed:32,drifting:true,dt:1/60});
  const coasting=sampleDriftRecoveryDamping({steer:.8,slipAngle:.55,speed:32,drifting:true,dt:1/60});
  const normal=sampleDriftRecoveryDamping({steer:-.8,slipAngle:.55,speed:32,drifting:false,dt:1/60});
