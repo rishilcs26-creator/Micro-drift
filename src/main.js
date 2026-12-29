@@ -1152,10 +1152,10 @@ function buildWorld() {
         shader.uniforms.uLeafTranslucency={value:.32};
         shader.fragmentShader=shader.fragmentShader.replace(
           '#include <common>',
-          '#include <common>\\nuniform vec3 uLeafSunDirection;\\nuniform float uLeafTranslucency;'
+          '#include <common>\nuniform vec3 uLeafSunDirection;\\nuniform float uLeafTranslucency;'
         ).replace(
           '#include <lights_fragment_end>',
-          '#include <lights_fragment_end>\\nfloat macroLeafBacklight=pow(max(dot(-normalize(normal),normalize(uLeafSunDirection)),0.0),2.0);\\noutgoingLight+=diffuseColor.rgb*macroLeafBacklight*uLeafTranslucency;'
+          '#include <lights_fragment_end>\nfloat macroLeafBacklight=pow(max(dot(-normalize(normal),normalize(uLeafSunDirection)),0.0),2.0);\\noutgoingLight+=diffuseColor.rgb*macroLeafBacklight*uLeafTranslucency;'
         );
         shader.vertexShader=shader.vertexShader.replace(
           '#include <common>',
