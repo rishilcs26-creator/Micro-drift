@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { MacroDriftEngine } from '../src/engine.js';
+import {V8_POWERTRAIN,sampleV8TorqueCurve} from '../src/v8Powertrain.js';
 import {sampleTireTreadResponse} from '../src/tireTreadDynamics.js';
 import { distributeDynamicWheelLoads, calculateLoadSensitiveGrip } from '../src/tireDynamics.js';
 import { readDriveStick } from '../src/inputControls.js';
@@ -797,6 +798,24 @@ test('driven tyres cap chassis force at surface grip when traction control is di
  assert.ok(Number.isFinite(p.speed)&&Number.isFinite(a.speed));
 });
 
+
+test('V8 powertrain has eight cylinders, a broad low-mid torque plateau and a road-speed fifth gear',()=>{
+ assert.equal(V8_POWERTRAIN.engineLayout,'V8');assert.equal(V8_POWERTRAIN.engineCylinders,8);
+ assert.equal(V8_POWERTRAIN.idleRpm,900);assert.equal(V8_POWERTRAIN.redlineRpm,7200);
+ const idle=sampleV8TorqueCurve(900),mid=sampleV8TorqueCurve(3600),high=sampleV8TorqueCurve(7200);
+ assert.ok(mid>idle*1.25,'V8 torque must build strongly from idle');
+ assert.ok(mid>high,'torque must taper gently at redline');
+ assert.ok(V8_POWERTRAIN.gearRatios[4]*V8_POWERTRAIN.finalDrive*7200>=7200*.68,'fifth gear remains a usable highway ratio');
+});
+
+test('traction control trims V8 output against actual rear axle grip rather than a whole-car estimate',()=>{
+ const e=new MacroDriftEngine({...V8_POWERTRAIN,tireCompound:'semiSlick'});
+ for(let i=0;i<120;i++)e.step(1/60,{throttle:1,tractionControl:true,surface:'asphalt'});
+ assert.ok(e.tractionControlCut>.35,'large low-gear V8 torque request should receive a meaningful grip-matched cut');
+ assert.ok(e.wheelSlipRatio>0,'small controlled slip remains measurable');
+ assert.ok(e.driveWheelForce[0]+e.driveWheelForce[2]>0,'rear tyres must receive positive engine force');
+ assert.ok(e.driveWheelForce[0]+e.driveWheelForce[2]<=e.config.peakTorque*1.2*e.config.gearRatios[0]*e.config.finalDrive*e.config.drivetrainEfficiency/e.config.wheelRadius,'delivered wheel force remains below raw first-gear engine output');
+});
 
 test('engine torque builds through the mid-range and tapers progressively toward redline',()=>{
  const e=new MacroDriftEngine(),c=e.config;
