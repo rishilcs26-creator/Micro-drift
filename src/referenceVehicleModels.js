@@ -26,6 +26,8 @@ export const REFERENCE_VEHICLE_MODELS=Object.freeze({
 });
 const cache=new Map();
 
+export function getReferenceVehicleAssetSource(vehicleId,mobileOptimized=false){const entry=REFERENCE_VEHICLE_MODELS[vehicleId];return entry?(mobileOptimized?entry.mobileSrc:entry.src):null;}
+
 export function getReferenceVehicleLoadMode(enableWheelSegmentation=true,mobileOptimized=false){if(mobileOptimized)return enableWheelSegmentation?'articulated-mobile-lod':'static-mobile-lod';return enableWheelSegmentation?'articulated-pc':'static-complete-glb-preview';}
 export function getReferenceVehicleWheelDiagnostics(loadMode,{mobileGeometryOptimized=false,fallbackReason=null}={}) {
  const articulated=loadMode.startsWith('articulated-');
@@ -165,7 +167,7 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
  if(!car)return {loaded:false,reason:'unmapped'};
  if(!entry){car.userData.referenceModelStatus={state:'failed',vehicleId,reason:'unmapped'};return {loaded:false,reason:'unmapped'};}
  const chassis=car.userData.chassisRoot||car;
- let modelSrc=mobileOptimized?(entry.mobileSrc||entry.src):entry.src;
+ let modelSrc=getReferenceVehicleAssetSource(vehicleId,mobileOptimized)||entry.src;
  let mobileLodActive=mobileOptimized;
  let mobileGeometryOptimized=false;
  car.userData.referenceModelToken=Symbol('superseded');
