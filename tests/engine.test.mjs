@@ -1360,3 +1360,5 @@ test('brake pressure releases progressively and response rate is configurable',(
  bounded.step(1/60,{brake:1});
  assert.ok(bounded.brake>0&&bounded.brake<1);
 });
+
+test('default engine delivers a stronger torque curve than the previous baseline',()=>{\n const upgraded=new MacroDriftEngine(),baseline=new MacroDriftEngine({peakTorque:.55});\n assert.ok(upgraded.torqueAt(4000)>baseline.torqueAt(4000)*1.3);\n assert.ok(upgraded.torqueAt(4000)>baseline.torqueAt(4000));\n});\n
