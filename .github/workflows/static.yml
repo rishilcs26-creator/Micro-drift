@@ -65,16 +65,16 @@ jobs:
           mkdir -p "$RUNNER_TEMP/vehicle-model-package" "$RUNNER_TEMP/vehicle-models"
           gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "macro-drift-vehicle-models.zip" --dir "$RUNNER_TEMP/vehicle-model-package"
           unzip -q "$RUNNER_TEMP/vehicle-model-package/macro-drift-vehicle-models.zip" -d "$RUNNER_TEMP/vehicle-models"
-          node scripts/installReferenceVehicleAssets.mjs "$RUNNER_TEMP/vehicle-models" public
-          node scripts/verifyReferenceVehicleAssets.mjs public
+          node scripts/installReferenceVehicleAssets.mjs "$RUNNER_TEMP/vehicle-models" .
+          node scripts/verifyReferenceVehicleAssets.mjs .
 
       # Generate reduced-geometry GLBs for touch devices; keep the pinned originals untouched.
       - name: Generate mobile vehicle LODs
         run: |
           set -euo pipefail
-          if [ -d public/models ] && [ "$(find public/models -maxdepth 1 -name '*.glb' | wc -l)" -eq 4 ]; then
+          if [ -d models ] && [ "$(find models -maxdepth 1 -name '*.glb' | wc -l)" -eq 4 ]; then
             npm install --global @gltf-transform/cli@4.5.1
-            node scripts/createMobileVehicleAssets.mjs public/models public/models/mobile
+            node scripts/createMobileVehicleAssets.mjs models models/mobile
           else
             echo "::notice::Four source GLBs are not installed; mobile LOD generation skipped."
           fi
