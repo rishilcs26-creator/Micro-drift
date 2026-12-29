@@ -2441,7 +2441,7 @@ function launchSelectedGame(){
 }
 function startGame(){
   v8EngineAudio.unlock();
-  gameSfx.unlock().then(ready=>{if(ready)gameSfx.play('start',{gain:.7});});
+  gameSfx.unlock().then(ready=>{if(ready){gameSfx.play('start',{gain:.7});gameSfx.play('wind',{gain:.08,loop:true});}});
   if(!renderer){$('error').textContent='3D ENGINE IS NOT READY — '+($('error').textContent||'Please reload the page.');$('error').classList.remove('hidden');return;}
   // Enter the race synchronously on the tap. Sensor permission is optional
   // and must never hold the player on the START ENGINE screen.
@@ -3314,13 +3314,11 @@ function frame(){
   v8EngineAudio.update({active:state.started,rpm:engine?.rpm??900,throttle:state.started?state.throttle:0,speed:state.speed,gear:engine?.gear??1,boost:state.boostActive,slipAngle:latestSim?.slipAngle??engine?.slipAngle??0,wheelSlipRatio:engine?.wheelSlipRatio??0,surface:engine?.surface??'asphalt'});
   if(state.started){
     const gear=Math.round(engine?.gear??state.gear??1);
-    if(gear!==lastSfxGear)gameSfx.play('gear',{gain:.48,rate:gear>lastSfxGear?1.08:.9,cooldown:.12});
-    if(state.handbrake&&!lastSfxHandbrake)gameSfx.play('handbrake',{gain:.65,cooldown:.2});
     if(state.boostActive&&!lastSfxBoost)gameSfx.play('wheelspin',{gain:.22,rate:1.12,cooldown:.8});
     const drifting=Boolean(latestSim?.drifting??state.drift);
     if(drifting&&!lastSfxDrifting)gameSfx.play('drift',{gain:.25,rate:.92,cooldown:1.1});
     const impacts=latestSim?.collisionCount??state.collisionCount??0;
-    if(impacts>lastSfxImpactCount&&latestSim?.lastImpact>.65)gameSfx.play('scrape',{gain:.7,cooldown:.15});
+    if(impacts>lastSfxImpactCount&&latestSim?.lastImpact>.65)gameSfx.play('pothole',{gain:.32,cooldown:.45});
     if((latestSim?.landingImpact??0)>.1)gameSfx.play('landing',{gain:.45,cooldown:1.2});
     lastSfxGear=gear;lastSfxHandbrake=Boolean(state.handbrake);lastSfxBoost=Boolean(state.boostActive);lastSfxDrifting=drifting;lastSfxImpactCount=impacts;
   }else{lastSfxHandbrake=false;lastSfxBoost=false;lastSfxDrifting=false;lastSfxImpactCount=latestSim?.collisionCount??state.collisionCount??0;}
