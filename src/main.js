@@ -1,7 +1,8 @@
 import { StuntScoringController } from './stuntScoring.js?v=stunt-score-1';
 import { trackGameEvent } from './analytics.js?v=posthog-game-events-1';
 import {createV8EngineAudio} from './v8EngineAudio.js?v=surface-aware-tyre-audio-2';
-import {createGameSfx} from './gameSfx.js?v=user-sfx-pack-1';
+import {createGameSfx} from './gameSfx.js?v=adaptive-sfx-2';
+import {sampleAdaptiveSoundMix} from './adaptiveSound.js?v=contextual-audio-mix-1';
 import * as THREE from 'three';
 import {createMobilePerformanceState,stepMobilePerformanceBudget} from './mobilePerformance.js?v=mobile-adaptive-shadow-quality-1';
 
@@ -3312,16 +3313,33 @@ function frame(){
     lastSpeedBlurIntensity=blurIntensity;
   }
   v8EngineAudio.update({active:state.started,rpm:engine?.rpm??900,throttle:state.started?state.throttle:0,speed:state.speed,gear:engine?.gear??1,boost:state.boostActive,slipAngle:latestSim?.slipAngle??engine?.slipAngle??0,wheelSlipRatio:engine?.wheelSlipRatio??0,surface:engine?.surface??'asphalt'});
+  const drifting=Boolean(latestSim?.drifting??state.drift);
+  const impacts=latestSim?.collisionCount??state.collisionCount??0;
+  const audioWeather=weatherProfile?sampleOpenWorldWeather(weatherProfile,weatherClock):{rainIntensity:0,windX:0,windZ:0};
+  const adaptiveMix=sampleAdaptiveSoundMix({
+    speed:state.speed,throttle:state.throttle,brake:state.brake?1:0,handbrake:state.handbrake,
+    boost:state.boostActive,slipAngle:latestSim?.slipAngle??engine?.slipAngle??0,
+    wheelSlipRatio:engine?.wheelSlipRatio??0,surface:engine?.surface??'asphalt',
+    airborne:Boolean(latestSim?.airborne),windSpeed:Math.hypot(audioWeather.windX??0,audioWeather.windZ??0),
+    rainIntensity:audioWeather.rainIntensity??0
+  });
   if(state.started){
-    const gear=Math.round(engine?.gear??state.gear??1);
-    if(state.boostActive&&!lastSfxBoost)gameSfx.play('wheelspin',{gain:.22,rate:1.12,cooldown:.8});
-    const drifting=Boolean(latestSim?.drifting??state.drift);
-    if(drifting&&!lastSfxDrifting)gameSfx.play('drift',{gain:.25,rate:.92,cooldown:1.1});
-    const impacts=latestSim?.collisionCount??state.collisionCount??0;
-    if(impacts>lastSfxImpactCount&&latestSim?.lastImpact>.65)gameSfx.play('pothole',{gain:.32,cooldown:.45});
-    if((latestSim?.landingImpact??0)>.1)gameSfx.play('landing',{gain:.45,cooldown:1.2});
-    lastSfxGear=gear;lastSfxHandbrake=Boolean(state.handbrake);lastSfxBoost=Boolean(state.boostActive);lastSfxDrifting=drifting;lastSfxImpactCount=impacts;
-  }else{lastSfxHandbrake=false;lastSfxBoost=false;lastSfxDrifting=false;lastSfxImpactCount=latestSim?.collisionCount??state.collisionCount??0;}
+    gameSfx.setLoop('wind',{gain:adaptiveMix.windGain,rate:adaptiveMix.windRate});
+    if(state.boostActive&&!lastSfxBoost&&adaptiveMix.wheelspinGain>.035)
+      gameSfx.play('wheelspin',{gain:adaptiveMix.wheelspinGain,rate:adaptiveMix.wheelspinRate,cooldown:.8});
+    if(drifting&&!lastSfxDrifting&&adaptiveMix.driftGain>.025)
+      gameSfx.play('drift',{gain:adaptiveMix.driftGain,rate:adaptiveMix.driftRate,cooldown:1.1});
+    if(impacts>lastSfxImpactCount&&(latestSim?.lastImpact??0)>.65)
+      gameSfx.play('pothole',{gain:THREE.MathUtils.clamp(.18+(latestSim.lastImpact*.025),.18,.42),rate:THREE.MathUtils.clamp(.92+(latestSim.lastImpact*.012),.8,1.25),cooldown:.45});
+    if((latestSim?.landingImpact??0)>.1)
+      gameSfx.play('landing',{gain:THREE.MathUtils.clamp(.2+(latestSim.landingImpact*.012),.2,.55),rate:1,cooldown:1.2});
+    lastSfxGear=Math.round(engine?.gear??state.gear??1);
+    lastSfxHandbrake=Boolean(state.handbrake);lastSfxBoost=Boolean(state.boostActive);
+    lastSfxDrifting=drifting;lastSfxImpactCount=impacts;
+  }else{
+    lastSfxHandbrake=false;lastSfxBoost=false;lastSfxDrifting=false;
+    lastSfxImpactCount=impacts;
+  }
   renderer.render(scene,camera);
 }
 async function init(){
