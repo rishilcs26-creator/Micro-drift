@@ -20,7 +20,7 @@ test('trails and natural clusters extend outward on the correct roadside shoulde
   const stop=stops[i],site=plan.sites[i];
   const outward=site.stones.map(p=>(p.x-stop.x)*Math.cos(stop.yaw)-(p.z-stop.z)*Math.sin(stop.yaw));
   assert.ok(outward.every((v,j)=>Math.sign(v)===Math.sign(stop.side)));
-  assert.ok(outward[4]>outward[0]);
+  assert.ok(Math.abs(outward[4])>Math.abs(outward[0]));
   assert.ok(site.rocks.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.z)&&p.scale>0));
  }
 });
