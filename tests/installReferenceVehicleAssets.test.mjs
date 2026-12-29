@@ -71,3 +71,14 @@ test('installer rejects missing and malformed GLB source files',()=>{
   assert.throws(()=>installReferenceVehicleAssets(env.source,env.publicDir,assets),/Invalid source GLB/);
  }finally{rmSync(env.root,{recursive:true,force:true});}
 });
+
+test('installer preflights the full set before copying any vehicle',()=>{
+ const env=setup(),first=fixtureAssets()[0],secondBuffer=glb(16);
+ const assets=[first,{id:'second-car',file:'second-car.glb',minimumBytes:secondBuffer.length,sha256:'0'.repeat(64)}];
+ try{
+  writeFileSync(join(env.source,first.file),glb());
+  writeFileSync(join(env.source,assets[1].file),secondBuffer);
+  assert.throws(()=>installReferenceVehicleAssets(env.source,env.publicDir,assets),/SHA-256 mismatch/);
+  assert.equal(existsSync(join(env.publicDir,'models',first.file)),false);
+ }finally{rmSync(env.root,{recursive:true,force:true});}
+});
