@@ -220,9 +220,18 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   const generatedPBRDetailMapCount=preparePhysicalMaterials(model,THREE_NS);
   const pbrTextureResult=pbrTexturePackage?applyValidatedVehiclePBRTextures(model,{...pbrTexturePackage,vehicleId,THREE:THREE_NS}):{applied:false,reason:'no-verified-package'};
   const requestedLoadMode=getReferenceVehicleLoadMode(enableWheelSegmentation&&(!mobileOptimized||mobileGeometryOptimized),mobileLodActive);
-  const attemptedWheelRecovery=requestedLoadMode.startsWith('articulated-')
-   ?segmentReferenceWheelNodes(model,chassis,{THREE:THREE_NS,rotationY:entry.rotationY||0,wheelCenters:entry.wheelCenters})
-   :{loaded:true,mode:'static-complete-glb',wheelNodeNames:[],hiddenWheelVisuals:[],componentCount:0,wheelTriangleCounts:[],wheelAnchorCenters:[],bodyTriangleCount:diagnostics.triangleCount};
+  let attemptedWheelRecovery;
+  if(requestedLoadMode.startsWith('articulated-')){
+   try{
+    attemptedWheelRecovery=segmentReferenceWheelNodes(model,chassis,{THREE:THREE_NS,rotationY:entry.rotationY||0,wheelCenters:entry.wheelCenters});
+   }catch(error){
+    // Wheel articulation is optional. A segmentation fault must never prevent
+    // an otherwise valid, fully textured GLB from becoming the player vehicle.
+    attemptedWheelRecovery={loaded:false,reason:'wheel-recovery-exception',detail:String(error?.stack||error?.message||error)};
+   }
+  }else{
+   attemptedWheelRecovery={loaded:true,mode:'static-complete-glb',wheelNodeNames:[],hiddenWheelVisuals:[],componentCount:0,wheelTriangleCounts:[],wheelAnchorCenters:[],bodyTriangleCount:diagnostics.triangleCount};
+  }
   // A wheel-rig failure must never discard a valid imported chassis. Keep the
   // complete GLB visible with its own static wheels and report why articulation failed.
   const preserved=preserveCompleteVehicleOnWheelRecoveryFailure(requestedLoadMode,attemptedWheelRecovery,diagnostics.triangleCount);
@@ -238,6 +247,7 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   diagnostics.wheelNodeNames=wheelRecovery.wheelNodeNames;
   diagnostics.warnings=diagnostics.warnings.filter(warning=>!warning.startsWith('Wheel geometry is not independently addressable')&&!warning.startsWith('Single combined mesh limits per-part'));
   Object.assign(diagnostics,getReferenceVehicleWheelDiagnostics(loadMode,{mobileGeometryOptimized,fallbackReason:wheelRecoveryFailureReason}));
+  diagnostics.wheelRecoveryError=attemptedWheelRecovery?.detail||null;
   diagnostics.recoveredWheelComponents=wheelRecovery.componentCount;
   diagnostics.wheelTriangleCounts=wheelRecovery.wheelTriangleCounts;
   diagnostics.wheelAnchorCenters=wheelRecovery.wheelAnchorCenters;
@@ -270,10 +280,10 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   if(model?.parent===chassis)chassis.remove(model);
   if(model)disposeModelTree(model);
   if(car.userData.referenceModelToken===token){
-   car.userData.referenceModelError=String(error?.message||error);
+   car.userData.referenceModelError=String(error?.stack||error?.message||error);
    car.userData.referenceModelStatus={state:'failed',vehicleId,src:modelSrc,reason:'unavailable',detail:car.userData.referenceModelError};
   }
-  return {loaded:false,reason:'unavailable',src:modelSrc,error:String(error?.message||error)};
+  return {loaded:false,reason:'unavailable',src:modelSrc,error:String(error?.stack||error?.message||error)};
  }
 }
 export function clearReferenceVehicleModelCache(){cache.clear();loaderPromise=null;}
