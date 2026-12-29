@@ -74,6 +74,7 @@ import { createOpenWorldNightSkyPlan, sampleOpenWorldNightSky } from './openWorl
 import { sampleOpenWorldHeadlights } from './openWorldHeadlights.js?v=adaptive-night-headlights-1';
 import {getMobileWeatherParticleBudget} from './mobileWeatherBudget.js?v=mobile-weather-particle-budget-1';
 import {getNightSkyStarCount} from './mobileNightSky.js?v=mobile-night-sky-detail-1';
+import {getMistParticleCount,getMobileMistProfile} from './mobileMistQuality.js?v=mobile-mist-quality-1';
 import {createMobileVehicleLightGlow,updateMobileVehicleLightGlow,disposeMobileVehicleLightGlow} from './mobileVehicleLightGlow.js?v=mobile-vehicle-lamp-glow-1';
 import { createOpenWorldLandscapePlan } from './openWorldLandscape.js?v=full-scale-landscape-1';
 import { createOpenWorldWeatherProfile, sampleOpenWorldWeather } from './openWorldWeather.js?v=open-world-weather-1';
@@ -3016,14 +3017,14 @@ outgoingLight += macroRoadReflectTint * macroRoadRipple * macroRoadWetMask * (0.
 }
 function createOpenWorldWeatherVisuals(){
   if(!weatherProfile||!scene)return;
-  const mistPlan=createOpenWorldMistPlan({count:48,seed:Object.keys(MAPS).indexOf(activeMapId)+1});
+  const mistProfile=mobileGraphics?getMobileMistProfile(mobilePerformanceState.qualityTier):{size:48,opacity:1};const mistPlan=createOpenWorldMistPlan({count:getMistParticleCount({mobile:mobileGraphics,qualityTier:mobilePerformanceState.qualityTier,desktopCount:48}),seed:Object.keys(MAPS).indexOf(activeMapId)+1});
   const mistPositions=new Float32Array(mistPlan.count*3);
   const mistGeometry=new THREE.BufferGeometry();mistGeometry.setAttribute('position',new THREE.BufferAttribute(mistPositions,3).setUsage(THREE.DynamicDrawUsage));mistGeometry.setDrawRange(0,0);
   const mistCanvas=document.createElement('canvas');mistCanvas.width=mistCanvas.height=64;
   const mistContext=mistCanvas.getContext('2d');const mistGradient=mistContext.createRadialGradient(32,32,2,32,32,31);
   mistGradient.addColorStop(0,'rgba(255,255,255,.42)');mistGradient.addColorStop(.42,'rgba(255,255,255,.2)');mistGradient.addColorStop(1,'rgba(255,255,255,0)');mistContext.fillStyle=mistGradient;mistContext.fillRect(0,0,64,64);
   const mistTexture=new THREE.CanvasTexture(mistCanvas);mistTexture.colorSpace=THREE.SRGBColorSpace;
-  const mistMaterial=new THREE.PointsMaterial({color:0xdce6ec,map:mistTexture,size:48,transparent:true,opacity:0,depthWrite:false,alphaTest:.005,sizeAttenuation:true});
+  const mistMaterial=new THREE.PointsMaterial({color:0xdce6ec,map:mistTexture,size:mistProfile.size,transparent:true,opacity:0,depthWrite:false,alphaTest:.005,sizeAttenuation:true});
   const mistPoints=new THREE.Points(mistGeometry,mistMaterial);mistPoints.name='open-world-low-lying-mist';mistPoints.frustumCulled=false;mistPoints.renderOrder=2;scene.add(mistPoints);
   weatherMist={plan:mistPlan,positions:mistPositions,geometry:mistGeometry,points:mistPoints,material:mistMaterial,texture:mistTexture};
   if(weatherProfile.rain<=.02)return;
