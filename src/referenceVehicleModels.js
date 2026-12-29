@@ -1,0 +1,87 @@
+let loaderPromise=null;
+
+export const REFERENCE_VEHICLE_MODELS=Object.freeze({
+ timeAttack:Object.freeze({src:'./public/models/16d1b78d2c3e85729a66d387da247ff0.glb',label:'Time-Attack Hot Hatch'}),
+ outlaw:Object.freeze({src:'./public/models/5c17883cf70517e0ec16e0fef96c1622.glb',label:'Twin-Turbo Outlaw'}),
+ kei:Object.freeze({src:'./public/models/3d286c81-54f0-488d-9c09-c9168e8a3a47_0.glb',label:'Kei Drift Truck'}),
+ jdm:Object.freeze({src:'./public/models/7b8515936074d45929f7c5eb3c9fba41.glb',label:'90s JDM Drift Coupe'})
+});
+const cache=new Map();
+const WHEEL_NODE=/(^|[ _-])(wheel|wheels|tire|tyre|rim|rims)([ _-]|$)/i;
+const BODY_TARGET=Object.freeze({width:1.62,height:1.34,length:2.24});
+
+async function getModel(src){
+ if(!cache.has(src))cache.set(src,(async()=>{
+  if(!loaderPromise)loaderPromise=import('three/addons/loaders/GLTFLoader.js').then(({GLTFLoader})=>new GLTFLoader());
+  const loader=await loaderPromise;
+  return new Promise((resolve,reject)=>loader.load(src,gltf=>resolve(gltf.scene),undefined,reject));
+ })());
+ return cache.get(src);
+}
+function preparePhysicalMaterials(root,THREE){
+ root.traverse(node=>{
+  if(!node.isMesh)return;
+  node.castShadow=true;node.receiveShadow=true;
+  if(node.geometry)node.geometry=node.geometry.clone();
+  if(WHEEL_NODE.test(node.name||'')){node.visible=false;return;}
+  const source=Array.isArray(node.material)?node.material:[node.material];
+  const materials=source.map(material=>{
+   if(!material)return material;
+   const upgraded=new THREE.MeshPhysicalMaterial();
+   upgraded.copy(material);
+   upgraded.clearcoat=Math.max(Number(upgraded.clearcoat)||0,.55);
+   upgraded.clearcoatRoughness=Math.min(Number(upgraded.clearcoatRoughness)||.22,.24);
+   if('envMapIntensity' in upgraded)upgraded.envMapIntensity=Math.max(Number(upgraded.envMapIntensity)||0,1.15);
+   upgraded.needsUpdate=true;
+   return upgraded;
+  });
+  node.material=Array.isArray(node.material)?materials:materials[0];
+  if(node.geometry&&!node.geometry.attributes.normal)node.geometry.computeVertexNormals();
+ });
+}
+function fitModel(root,THREE){
+ root.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(root);
+ const size=new THREE.Vector3();bounds.getSize(size);
+ if(!Number.isFinite(size.x+size.y+size.z)||size.x<.001||size.y<.001||size.z<.001)throw new Error('Vehicle GLB has invalid or empty geometry');
+ const scale=Math.min(BODY_TARGET.width/size.x,BODY_TARGET.height/size.y,BODY_TARGET.length/size.z);
+ root.scale.setScalar(scale);root.updateMatrixWorld(true);
+ const fitted=new THREE.Box3().setFromObject(root),centre=new THREE.Vector3();fitted.getCenter(centre);
+ root.position.x-=centre.x;root.position.z-=centre.z;root.position.y-=fitted.min.y;
+ root.updateMatrixWorld(true);
+ return {scale,dimensions:{width:size.x*scale,height:size.y*scale,length:size.z*scale}};
+}
+
+/**
+ * Loads the player's supplied GLB asynchronously. The procedural body remains
+ * visible until the asset is fully loaded and validated, so a missing or broken
+ * upload never leaves the player without a vehicle.
+ */
+export async function loadReferenceVehicleModel(car,vehicleId,{THREE}={}){
+ const entry=REFERENCE_VEHICLE_MODELS[vehicleId];
+ if(!entry||!car)return {loaded:false,reason:'unmapped'};
+ const token=Symbol(vehicleId);car.userData.referenceModelToken=token;
+ try{
+  const THREE_NS=THREE||await import('three');
+  const source=await getModel(entry.src);
+  if(car.userData.referenceModelToken!==token||!car.parent)return {loaded:false,reason:'stale'};
+  const model=source.clone(true);
+  model.name='supplied-reference-vehicle-model';
+  const chassis=car.userData.chassisRoot||car;
+  const fit=fitModel(model,THREE_NS);
+  preparePhysicalMaterials(model,THREE_NS);
+  chassis.add(model);
+  for(const name of ['bodywork','aero','engineBay','exhausts']){
+   const fallback=chassis.getObjectByName(name);
+   if(fallback)fallback.visible=false;
+  }
+  car.userData.referenceModel=model;
+  car.userData.referenceModelLoaded=true;
+  car.userData.referenceModelDimensions=fit.dimensions;
+  return {loaded:true,vehicleId,src:entry.src,dimensions:fit.dimensions};
+ }catch(error){
+  if(car.userData.referenceModelToken===token)car.userData.referenceModelError=String(error?.message||error);
+  return {loaded:false,reason:'unavailable',src:entry.src,error:String(error?.message||error)};
+ }
+}
+export function clearReferenceVehicleModelCache(){cache.clear();}
