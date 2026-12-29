@@ -72,8 +72,12 @@ jobs:
       - name: Generate mobile vehicle LODs
         run: |
           set -euo pipefail
-          npm install --global @gltf-transform/cli@4.5.1
-          node scripts/createMobileVehicleAssets.mjs public/models public/models/mobile
+          if [ -d public/models ] && [ "$(find public/models -maxdepth 1 -name '*.glb' | wc -l)" -eq 4 ]; then
+            npm install --global @gltf-transform/cli@4.5.1
+            node scripts/createMobileVehicleAssets.mjs public/models public/models/mobile
+          else
+            echo "::notice::Four source GLBs are not installed; mobile LOD generation skipped."
+          fi
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
