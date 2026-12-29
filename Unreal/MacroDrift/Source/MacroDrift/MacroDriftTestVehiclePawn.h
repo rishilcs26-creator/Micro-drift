@@ -23,6 +23,7 @@ private:
     void SetHandbrakePressed();
     void SetHandbrakeReleased();
     void ApplyBoostPressed();
+    void ApplyBoostReleased();
     UPROPERTY(VisibleAnywhere, Category="Vehicle") TObjectPtr<UStaticMeshComponent> VehicleBody;
     UPROPERTY(VisibleAnywhere, Category="Camera") TObjectPtr<USpringArmComponent> ChaseArm;
     UPROPERTY(VisibleAnywhere, Category="Camera") TObjectPtr<UCameraComponent> ChaseCamera;
