@@ -94,3 +94,24 @@ test('wheel rig assignment rejects nearby body islands outside the wheel assembl
   assert.equal(assignments.size,4);
   assert.equal(assignments.has(9),false);
 });
+
+test('overlapping wheel envelopes assign a component only to its nearest wheel anchor',()=>{
+  const best=new Map([
+    ['rearLeft',{root:1,center:[.42,-.1,-.2]}],
+    ['rearRight',{root:2,center:[.42,-.1,.2]}],
+    ['frontLeft',{root:3,center:[.32,-.1,-.2]}],
+    ['frontRight',{root:4,center:[.32,-.1,.2]}]
+  ]);
+  const candidates=[
+    {root:1,center:[.42,-.1,-.2]},
+    {root:2,center:[.42,-.1,.2]},
+    {root:3,center:[.32,-.1,-.2]},
+    {root:4,center:[.32,-.1,.2]},
+    {root:10,center:[.34,-.1,-.2]},
+    {root:11,center:[.37,-.1,-.2]}
+  ];
+  const assignments=assignWheelComponentRootsToAnchors(candidates,best);
+  assert.equal(assignments.get(10),2);
+  assert.equal(assignments.has(11),false);
+  assert.equal(new Set(assignments.values()).size,4);
+});

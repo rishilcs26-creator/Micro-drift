@@ -144,3 +144,11 @@ button{transition:background-color .16s ease,border-color .16s ease,box-shadow .
  .garage-topbar{min-height:44px}
 }
 @media(prefers-reduced-motion:reduce){button{transition:none!important}}
+
+
+/* Short landscape phones: let menus scroll as a whole instead of squeezing content. */
+@media (max-height:520px){
+ #menu,#pausePanel{overflow-y:auto!important;touch-action:pan-y;align-items:safe center;justify-content:safe center}
+ #menu .menu-workspace{height:auto!important;max-height:none!important;overflow:visible!important}
+ #menu .menu-view{flex:none!important;max-height:none!important;overflow:visible!important}
+}

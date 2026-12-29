@@ -223,18 +223,47 @@ function buildCompactWheelGeometry(source, faceIndices, transform, THREE) {
 
 export function assignWheelComponentRootsToAnchors(candidates, best) {
   const assignments = new Map();
-  for (let q = 0; q < WHEEL_QUADRANTS.length; q++) {
-    const name = WHEEL_QUADRANTS[q].name;
-    const anchor = best.get(name)?.center;
-    const seed = best.get(name)?.root;
-    if (!anchor || !Number.isInteger(seed)) continue;
-    for (const candidate of candidates) {
-      const dx = candidate.center[0] - anchor[0];
-      const dz = candidate.center[2] - anchor[2];
-      const dy = candidate.center[1] - anchor[1];
-      if (Math.hypot(dx, dz) <= 0.12 && Math.abs(dy) <= 0.12) assignments.set(candidate.root, q);
+  const anchors = WHEEL_QUADRANTS.map((quadrant, index) => ({
+    index,
+    center: best.get(quadrant.name)?.center,
+    seed: best.get(quadrant.name)?.root
+  }));
+
+  // Reserve the four independently selected wheel seeds before considering
+  // neighbouring geometry, so overlapping envelopes cannot steal a seed.
+  for (const anchor of anchors) {
+    if (anchor.center?.length === 3 && Number.isInteger(anchor.seed)) {
+      assignments.set(anchor.seed, anchor.index);
     }
-    assignments.set(seed, q);
+  }
+
+  for (const candidate of candidates) {
+    if (!Number.isInteger(candidate?.root) || assignments.has(candidate.root)) continue;
+    const center = candidate.center;
+    if (!Array.isArray(center) || center.length !== 3 || !center.every(Number.isFinite)) continue;
+
+    let nearestIndex = -1;
+    let nearestDistance = Infinity;
+    let ambiguous = false;
+    for (const anchor of anchors) {
+      if (!anchor.center?.every(Number.isFinite)) continue;
+      const dx = center[0] - anchor.center[0];
+      const dz = center[2] - anchor.center[2];
+      const dy = center[1] - anchor.center[1];
+      const horizontalDistance = Math.hypot(dx, dz);
+      if (horizontalDistance > 0.12 || Math.abs(dy) > 0.12) continue;
+      const distance = horizontalDistance + Math.abs(dy) * 0.65;
+      if (distance < nearestDistance - 1e-6) {
+        nearestDistance = distance;
+        nearestIndex = anchor.index;
+        ambiguous = false;
+      } else if (Math.abs(distance - nearestDistance) <= 1e-6) {
+        ambiguous = true;
+      }
+    }
+    // A component equidistant from two wheel anchors is safer left on the
+    // chassis than arbitrarily attached to one rotating wheel.
+    if (nearestIndex >= 0 && !ambiguous) assignments.set(candidate.root, nearestIndex);
   }
   return assignments;
 }

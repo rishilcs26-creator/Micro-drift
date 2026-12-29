@@ -4,7 +4,7 @@ import {createVehicleFitDiagnostics} from './vehicleFitDiagnostics.js';
 import {createVehiclePBRDetailMaps} from './vehiclePBRDetailMaps.js';
 import {applyValidatedVehiclePBRTextures} from './vehiclePBRMaterialBinding.js';
 import {applyReferenceVehiclePBRFinishes} from './vehiclePBRFinishes.js';
-import {segmentReferenceWheelNodes} from './vehicleWheelSegmentation.js?v=wheel-island-isolation-232';
+import {segmentReferenceWheelNodes} from './vehicleWheelSegmentation.js?v=nearest-wheel-anchor-234';
 let loaderPromise=null;
 let mobileManifestPromise=null;
 export function resolveReferenceVehicleAssetUrl(vehicleId,mobileOptimized=false,moduleUrl=import.meta.url){
@@ -61,6 +61,18 @@ export function getReferenceVehicleWheelDiagnostics(loadMode,{mobileGeometryOpti
 export function resetVehicleWheelEntries(wheels){
  if(Array.isArray(wheels))wheels.length=0;
  return wheels;
+}
+
+export function hideProceduralVehiclePartsBehindReferenceModel(chassis, model) {
+ const fallbackVisibility = {};
+ for (const child of chassis?.children || []) {
+  if (child === model || /flame|WheelPivot/.test(child.name || '')) continue;
+  if (child.name && !(child.name in fallbackVisibility)) {
+   fallbackVisibility[child.name] = child.visible;
+  }
+  child.visible = false;
+ }
+ return fallbackVisibility;
 }
 
 function disposeModelTree(root){
@@ -302,10 +314,7 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
     }
    }
   }
-  for(const name of ['aero','engineBay','exhausts']){
-   const fallback=chassis.getObjectByName(name);
-   if(fallback){fallbackVisibility[name]=fallback.visible;fallback.visible=false;}
-  }
+  Object.assign(fallbackVisibility,hideProceduralVehiclePartsBehindReferenceModel(chassis,model));
   car.userData.referenceModel=model;
   car.userData.referenceModelLoaded=true;
   car.userData.referenceModelStatus={state:'loaded',vehicleId,src:modelSrc,dimensions:fit.dimensions,fit:fitDiagnostics,mobileGeometryOptimized:mobileLodActive?mobileGeometryOptimized:null,wheelCount:loadMode.startsWith('articulated-')?wheelRecovery.wheelNodeNames.length:4,wheelAnimation:loadMode.startsWith('articulated-')?'recovered':'static-preview'};
