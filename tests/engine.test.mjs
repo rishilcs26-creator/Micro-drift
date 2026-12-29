@@ -1442,10 +1442,13 @@ test('diagnostics copy falls back to a visible selectable field when clipboard i
 test('diagnostics copy packet headings use real line breaks',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(source,/const packet='MACRO DRIFT LIVE REPAIR PACKET\\n/);assert.match(source,/const packet='MACRO DRIFT DRIVE TEST RESULTS\\n/);assert.doesNotMatch(source,/MACRO DRIFT LIVE REPAIR PACKET\\\\n/);assert.doesNotMatch(source,/MACRO DRIFT DRIVE TEST RESULTS\\\\n/);});
 
 
-test('main module cache key refreshes after session diagnostics wiring',async()=>{const html=await readFile(new URL('../index.html',import.meta.url),'utf8');assert.match(html,/build-184-session-diagnostics-cache-refresh-1/);const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(source,/const sessionDiagnostics=createSessionDiagnostics\(\)/);assert.match(source,/sessionTransitions:sessionDiagnostics\.snapshot\(\)/);});
+test('main module cache key refreshes after session diagnostics wiring',async()=>{const html=await readFile(new URL('../index.html',import.meta.url),'utf8');assert.match(html,/build-186-menu-exit-diagnostics-cache-1/);const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(source,/const sessionDiagnostics=createSessionDiagnostics\(\)/);assert.match(source,/sessionTransitions:sessionDiagnostics\.snapshot\(\)/);});
 
 
 test('critical Enter the World binding is installed before optional UI initialization',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');const init=source.indexOf('async function init(){');const bind=source.indexOf('bindCriticalWorldEntry();',init);const optional=source.indexOf('try{bind();',init);assert.ok(bind>init&&optional>bind);assert.match(source,/function bindCriticalWorldEntry\(\)[\s\S]*?button\.addEventListener\('click'/);assert.match(source,/button\.dataset\.worldEntryBound==='true'/);assert.doesNotMatch(source,/\$\('startBtn'\)\.addEventListener\('click'/);});
 
 
 test('coarse-pointer driving hides the direct menu exit to prevent accidental touch exits',async()=>{const css=await readFile(new URL('../style.css',import.meta.url),'utf8');assert.match(css,/@media\s*\(pointer:\s*coarse\)[\s\S]*?#hud\.gesture-driving\s+#menuBtn\s*\{[^}]*display:\s*none\s*!important/s);});
+
+
+test('menu exit diagnostics capture trusted input source and appear in repair packets',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(source,/lastMenuExitAction=\{at:performance\.now\(\),trusted:Boolean\(event\.isTrusted\),detail:Number\(event\.detail\)\|\|0,pointerType:lastMenuPointerType/);assert.match(source,/lastMenuExitAction,lastMenuPointerType/);assert.match(source,/menuExit:snap\.lastMenuExitAction/);});
