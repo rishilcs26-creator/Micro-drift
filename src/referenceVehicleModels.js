@@ -1,5 +1,6 @@
 import {inspectVehicleAsset} from './vehicleAssetDiagnostics.js';
 import {validateReferenceVehicleRuntime} from './vehicleRuntimeQuality.js';
+import {createVehicleFitDiagnostics} from './vehicleFitDiagnostics.js';
 import {createVehiclePBRDetailMaps} from './vehiclePBRDetailMaps.js';
 import {applyValidatedVehiclePBRTextures} from './vehiclePBRMaterialBinding.js';
 import {applyReferenceVehiclePBRFinishes} from './vehiclePBRFinishes.js';
@@ -130,7 +131,7 @@ function fitModel(root,THREE){
  const fitted=new THREE.Box3().setFromObject(root),centre=new THREE.Vector3();fitted.getCenter(centre);
  root.position.x-=centre.x;root.position.z-=centre.z;root.position.y-=fitted.min.y;
  root.updateMatrixWorld(true);
- return {scale,dimensions:{width:size.x*scale,height:size.y*scale,length:size.z*scale}};
+ return {scale,sourceDimensions:{width:size.x,height:size.y,length:size.z},dimensions:{width:size.x*scale,height:size.y*scale,length:size.z*scale}};
 }
 
 /**
@@ -157,6 +158,8 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   model.name='supplied-reference-vehicle-model';
   if(entry.rotationY)model.rotation.y=entry.rotationY;
   const fit=fitModel(model,THREE_NS);
+  const fitDiagnostics=createVehicleFitDiagnostics({sourceDimensions:fit.sourceDimensions,scale:fit.scale,fittedDimensions:fit.dimensions,rotationY:entry.rotationY||0,targetDimensions:BODY_TARGET});
+  diagnostics.fit=fitDiagnostics;
   const runtimeQuality=validateReferenceVehicleRuntime(diagnostics,fit.dimensions);
   diagnostics.runtimeQuality=runtimeQuality;
   if(!runtimeQuality.valid)throw new Error('Imported vehicle failed runtime quality gate: '+runtimeQuality.errors.join(', '));
@@ -206,7 +209,7 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   }
   car.userData.referenceModel=model;
   car.userData.referenceModelLoaded=true;
-  car.userData.referenceModelStatus={state:'loaded',vehicleId,src:entry.src,dimensions:fit.dimensions,wheelCount:enableWheelSegmentation?wheelRecovery.wheelNodeNames.length:4,wheelAnimation:loadMode==='articulated-pc'?'recovered':'static-preview'};
+  car.userData.referenceModelStatus={state:'loaded',vehicleId,src:entry.src,dimensions:fit.dimensions,fit:fitDiagnostics,wheelCount:enableWheelSegmentation?wheelRecovery.wheelNodeNames.length:4,wheelAnimation:loadMode==='articulated-pc'?'recovered':'static-preview'};
   car.userData.referenceModelDimensions=fit.dimensions;
   car.userData.referenceModelDiagnostics=diagnostics;
   car.userData.referenceWheelNodes=wheelRecovery.wheelNodeNames;
