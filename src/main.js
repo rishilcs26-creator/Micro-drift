@@ -323,7 +323,18 @@ function makeSurfaceMap(kind){
     for(let i=0;i<2600;i++){const v=rand();ctx.fillStyle=v>.5?'rgba(255,255,255,.09)':'rgba(0,0,0,.07)';ctx.fillRect(rand()*256,rand()*256,1+rand()*2,1+rand()*2);}
     if(kind==='grass')for(let i=0;i<1800;i++){const x=rand()*256,y=rand()*256;ctx.strokeStyle=rand()>.5?'rgba(142,164,91,.32)':'rgba(17,35,18,.30)';ctx.lineWidth=.55+rand()*.8;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(rand()-.5)*3,y-2-rand()*5);ctx.stroke();}
     if(kind==='dirt')for(let i=0;i<900;i++){ctx.fillStyle=rand()>.5?'rgba(191,155,104,.12)':'rgba(25,18,12,.16)';ctx.beginPath();ctx.arc(rand()*256,rand()*256,.35+rand()*1.3,0,Math.PI*2);ctx.fill();}
-    if(kind==='asphalt')for(let i=0;i<120;i++){ctx.fillStyle='rgba(20,20,20,.16)';ctx.beginPath();ctx.arc(rand()*256,rand()*256,rand()*1.6,0,Math.PI*2);ctx.fill();}
+    if(kind==='asphalt'){
+      for(let i=0;i<120;i++){ctx.fillStyle='rgba(20,20,20,.16)';ctx.beginPath();ctx.arc(rand()*256,rand()*256,rand()*1.6,0,Math.PI*2);ctx.fill();}
+      for(let i=0;i<34;i++){const x=rand()*256,y=rand()*256;ctx.strokeStyle='rgba(255,255,255,.09)';ctx.lineWidth=.45;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+2+rand()*7,y+(rand()-.5)*2);ctx.stroke();}
+    }
+    if(kind==='gravel'||kind==='rock'){
+      for(let i=0;i<(kind==='gravel'?520:260);i++){const x=rand()*256,y=rand()*256,rx=.6+rand()*(kind==='gravel'?2.8:5.8),ry=rx*(.55+rand()*.65);ctx.fillStyle=rand()>.5?'rgba(255,255,255,.17)':'rgba(25,25,23,.16)';ctx.beginPath();ctx.ellipse(x,y,rx,ry,rand()*Math.PI,0,Math.PI*2);ctx.fill();}
+      if(kind==='rock')for(let i=0;i<38;i++){const x=rand()*256,y=rand()*256;ctx.strokeStyle='rgba(35,34,31,.18)';ctx.lineWidth=.6;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(rand()-.5)*20,y+3+rand()*18);ctx.stroke();}
+    }
+    if(kind==='sand')for(let i=0;i<48;i++){const y=rand()*256;ctx.strokeStyle=rand()>.5?'rgba(255,255,255,.14)':'rgba(75,58,35,.08)';ctx.lineWidth=.5+rand()*.8;ctx.beginPath();ctx.moveTo(0,y);ctx.bezierCurveTo(72,y-3,172,y+4,256,y+(rand()-.5)*5);ctx.stroke();}
+    if(kind==='mud')for(let i=0;i<180;i++){const x=rand()*256,y=rand()*256;ctx.fillStyle=rand()>.5?'rgba(255,255,255,.12)':'rgba(25,17,12,.13)';ctx.beginPath();ctx.ellipse(x,y,1+rand()*5,.6+rand()*2,rand()*Math.PI,0,Math.PI*2);ctx.fill();}
+    if(kind==='snow')for(let i=0;i<420;i++){const x=rand()*256,y=rand()*256;ctx.fillStyle=rand()>.5?'rgba(255,255,255,.18)':'rgba(105,120,128,.09)';ctx.beginPath();ctx.arc(x,y,.25+rand()*.9,0,Math.PI*2);ctx.fill();}
+    if(kind==='concrete')for(let i=0;i<700;i++){ctx.fillStyle=rand()>.5?'rgba(255,255,255,.12)':'rgba(35,38,39,.1)';ctx.fillRect(rand()*256,rand()*256,.5+rand()*1.5,.5+rand()*1.5);}
     if(kind==='paper')for(let y=20;y<256;y+=32){ctx.strokeStyle='rgba(90,120,150,.12)';ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(256,y);ctx.stroke();}
   }
   const texture=new THREE.CanvasTexture(canvas);texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
@@ -331,6 +342,7 @@ function makeSurfaceMap(kind){
   return texture;
 }
 let surfaceMaps=null,surfaceDetailMaps=null;
+const PBR_ALBEDO_KINDS=new Set(['carbon','rubber','brushed','wood','asphalt','grass','dirt','gravel','rock','sand','mud','snow','concrete','cloth','cardboard','paint']);
 const SURFACE_TEXTURE_KINDS=['carbon','rubber','brushed','wood','asphalt','grass','dirt','gravel','rock','sand','mud','snow','concrete','paper','cloth','cardboard','plastic','paint'];
 function getSurfaceMaps(){
   if(!surfaceMaps)surfaceMaps=Object.fromEntries(SURFACE_TEXTURE_KINDS.map(kind=>[kind,makeSurfaceMap(kind)]));
@@ -371,9 +383,8 @@ function setSurfaceRepeat(kind,x,y=x){
 }
 function texturedMaterial(color,kind,roughness,metalness,options={}){
   const maps=getSurfaceMaps(),map=maps[kind],profile=getPbrSurfaceProfile(kind),detail=createSurfaceDetailMaps(kind);
-  const albedoKinds=new Set(['carbon','rubber','brushed','wood','asphalt','grass','dirt','gravel','rock','sand','mud','snow','concrete','cloth','cardboard','paint']);
-  const material=new THREE.MeshStandardMaterial({color,map:albedoKinds.has(kind)?map:null,
-    roughness,metalness,normalMap:detail.normalMap,normalScale:new THREE.Vector2(profile.normalStrength,profile.normalStrength),
+  const material=new THREE.MeshStandardMaterial({color,map:PBR_ALBEDO_KINDS.has(kind)?map:null,
+    roughness,metalness,normalMap:detail.normalMap,normalScale:new THREE.Vector2(1,1),
     roughnessMap:detail.roughnessMap,...options});
   return material;
 }
