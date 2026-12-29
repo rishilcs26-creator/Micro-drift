@@ -9,7 +9,7 @@ import { transmissionTorqueProtection } from './transmissionProtection.js?v=tran
 import { adaptiveTransmissionShiftThresholds } from './transmissionShiftStrategy.js?v=thermal-adaptive-shift-1';
 import { transmissionShiftTorqueFactor } from './transmissionShiftTorque.js?v=progressive-shift-torque-1';
 import { stepClutchThermalState } from './clutchThermals.js?v=clutch-thermal-wear-1';
-import { distributeDriveTorque } from './driveTorqueDistribution.js?v=adaptive-wheel-torque-1';
+import { distributeDriveTorque } from './driveTorqueDistribution.js?v=adaptive-differential-actuator-2';
 import { stepTireWear, stepTireTemperature, tireTemperatureGripFactor, tirePressureGripFactor, tireCompoundSpec, TIRE_AMBIENT_TEMPERATURE } from './tireWear.js?v=tire-thermal-1';
 import {StuntScoringController} from './stuntScoring.js?v=stunt-score-1';
 import {stepVehicleVerticalPhysics} from './vehicle3dPhysics.js?v=vehicle-3d-collision-1';
@@ -273,7 +273,8 @@ export class MacroDriftEngine {
       surfaceMu:this.wheelSurfaceMu,tireCondition:this.tireCondition,
       tireGrip:this.tireTemperature.map((temp,i)=>tireTemperatureGripFactor(temp,c.tireCompound)*tirePressureGripFactor(this.tirePressure[i])),
       mass:c.mass,throttle:this.throttle,slipAngle:this.slipAngle,drifting:this.drifting,
-      airborne:false
+      airborne:false,previousLock:this.differentialLock,dt,lockResponseRate:c.differentialLockResponseRate??18,
+      differentialStrength:c.differentialStrength??.72
     });
     this.driveWheelForce=driveResult.wheelForces;
     this.differentialLock=driveResult.differentialLock;
