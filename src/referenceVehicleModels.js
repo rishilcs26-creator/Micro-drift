@@ -1,4 +1,5 @@
 import {inspectVehicleAsset} from './vehicleAssetDiagnostics.js';
+import {segmentReferenceWheelNodes} from './vehicleWheelSegmentation.js';
 let loaderPromise=null;
 
 export const REFERENCE_VEHICLE_MODELS=Object.freeze({
@@ -8,7 +9,6 @@ export const REFERENCE_VEHICLE_MODELS=Object.freeze({
  jdm:Object.freeze({src:'./public/models/7b8515936074d45929f7c5eb3c9fba41.glb',label:'90s JDM Drift Coupe'})
 });
 const cache=new Map();
-const WHEEL_NODE=/(^|[ _-])(wheel|wheels|tire|tyre|rim|rims)([ _-]|$)/i;
 const BODY_TARGET=Object.freeze({width:1.62,height:1.34,length:2.24});
 
 async function getModel(src){
@@ -24,7 +24,6 @@ function preparePhysicalMaterials(root,THREE){
   if(!node.isMesh)return;
   node.castShadow=true;node.receiveShadow=true;
   if(node.geometry)node.geometry=node.geometry.clone();
-  if(WHEEL_NODE.test(node.name||'')){node.visible=false;return;}
   const source=Array.isArray(node.material)?node.material:[node.material];
   const materials=source.map(material=>{
    if(!material)return material;
@@ -67,13 +66,24 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE}={}){
   const source=await getModel(entry.src);
   if(car.userData.referenceModelToken!==token||!car.parent)return {loaded:false,reason:'stale'};
   const diagnostics=inspectVehicleAsset(source,{THREE:THREE_NS});
-  const model=source.clone(true);
+  model=source.clone(true);
   model.name='supplied-reference-vehicle-model';
-  const chassis=car.userData.chassisRoot||car;
   if(entry.rotationY)model.rotation.y=entry.rotationY;
   const fit=fitModel(model,THREE_NS);
-  preparePhysicalMaterials(model,THREE_NS);
   chassis.add(model);
+  chassis.updateMatrixWorld(true);
+  preparePhysicalMaterials(model,THREE_NS);
+  const wheelRecovery=segmentReferenceWheelNodes(model,chassis,{THREE:THREE_NS,rotationY:entry.rotationY||0});
+  if(!wheelRecovery.loaded){
+   chassis.remove(model);
+   return {loaded:false,reason:'wheel-segmentation-failed',detail:wheelRecovery.reason,src:entry.src};
+  }
+  diagnostics.wheelNodeNames=wheelRecovery.wheelNodeNames;
+  diagnostics.warnings=diagnostics.warnings.filter(warning=>!warning.startsWith('Wheel geometry is not independently addressable')&&!warning.startsWith('Single combined mesh limits per-part'));
+  diagnostics.wheelSegmentation='connected-component-recovery';
+  diagnostics.recoveredWheelComponents=wheelRecovery.componentCount;
+  diagnostics.wheelTriangleCounts=wheelRecovery.wheelTriangleCounts;
+  diagnostics.bodyTriangleCount=wheelRecovery.bodyTriangleCount;
   for(const name of ['bodywork','aero','engineBay','exhausts']){
    const fallback=chassis.getObjectByName(name);
    if(fallback)fallback.visible=false;
@@ -82,8 +92,10 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE}={}){
   car.userData.referenceModelLoaded=true;
   car.userData.referenceModelDimensions=fit.dimensions;
   car.userData.referenceModelDiagnostics=diagnostics;
-  return {loaded:true,vehicleId,src:entry.src,dimensions:fit.dimensions,diagnostics};
+  car.userData.referenceWheelNodes=wheelRecovery.wheelNodeNames;
+  return {loaded:true,vehicleId,src:entry.src,dimensions:fit.dimensions,diagnostics,wheelRecovery};
  }catch(error){
+  if(model?.parent===chassis)chassis.remove(model);
   if(car.userData.referenceModelToken===token)car.userData.referenceModelError=String(error?.message||error);
   return {loaded:false,reason:'unavailable',src:entry.src,error:String(error?.message||error)};
  }

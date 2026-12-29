@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {analyzeReferenceWheelGeometry} from '../src/vehicleWheelSegmentation.js';
+
+function appendBox(positions, indices, center, extent) {
+  const [x,y,z]=center, [sx,sy,sz]=extent;
+  const base=positions.length/3;
+  for(const dx of [-sx/2,sx/2])for(const dy of [-sy/2,sy/2])for(const dz of [-sz/2,sz/2]){
+    positions.push(x+dx,y+dy,z+dz);
+  }
+  const faces=[
+    [0,2,3],[0,3,1],[4,5,7],[4,7,6],
+    [0,1,5],[0,5,4],[2,6,7],[2,7,3],
+    [0,4,6],[0,6,2],[1,3,7],[1,7,5]
+  ];
+  for(const face of faces)indices.push(base+face[0],base+face[1],base+face[2]);
+}
+
+function combinedGeometry(rotationY=0) {
+  const positions=[],indices=[];
+  appendBox(positions,indices,[0,.3,0],[.9,.36,1.45]);
+  const longAxisIsX=Math.abs(rotationY)>.1;
+  for(const longitudinal of [-.32,.32])for(const lateral of [-.2,.2]){
+    const center=longAxisIsX?[longitudinal,-.1,lateral]:[lateral,-.1,longitudinal];
+    appendBox(positions,indices,center,[.1,.11,.09]);
+  }
+  const values=new Float32Array(positions);
+  const attribute={
+    count:values.length/3,
+    getX:i=>values[i*3],
+    getY:i=>values[i*3+1],
+    getZ:i=>values[i*3+2]
+  };
+  return {getAttribute:name=>name==='position'?attribute:null,index:{array:new Uint32Array(indices),count:indices.length}};
+}
+
+for(const [label,rotationY] of [['standard-axis',0],['rotated-longitudinal-axis',Math.PI/2]]){
+  test('detects four spatial wheel assemblies in '+label+' combined geometry',()=>{
+    const result=analyzeReferenceWheelGeometry(combinedGeometry(rotationY),{rotationY});
+    assert.equal(result.loaded,true,result.reason);
+    assert.equal(result.componentCount,5);
+    assert.deepEqual(result.wheelAnchors.map(anchor=>anchor.name),[
+      'rearLeft','rearRight','frontLeft','frontRight'
+    ]);
+    assert.ok(result.wheelAnchors.every(anchor=>anchor.seedTriangles>0));
+    const centers=result.wheelAnchors.map(anchor=>anchor.center);
+    assert.ok(centers.every(center=>center[1]<0));
+    assert.equal(new Set(centers.map(center=>center.map(value=>value.toFixed(3)).join(','))).size,4);
+  });
+}
