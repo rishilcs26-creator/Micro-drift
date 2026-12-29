@@ -3246,11 +3246,11 @@ function updateOpenWorldWeather(dt){
   for(const material of foliageWindMaterials){
     const shader=material.userData.foliageWindShader;
     if(!shader)continue;
-    shader.uniforms.uFoliageTime.value=weatherClock;
-    shader.uniforms.uFoliageWind.value.set(foliageWind.x,foliageWind.z);
-    shader.uniforms.uFoliageSway.value=foliageWind.sway;
-    shader.uniforms.uLeafSunDirection.value.copy(foliageSunDirection);
-    shader.uniforms.uLeafSunIntensity.value=getLeafSunTransmissionIntensity(dayNightLighting?.sun?.intensity??3.4);
+    updateFoliageWindShader(shader,{
+      time:weatherClock,windX:foliageWind.x,windZ:foliageWind.z,sway:foliageWind.sway,
+      sunDirection:foliageSunDirection,
+      sunIntensity:getLeafSunTransmissionIntensity(dayNightLighting?.sun?.intensity??3.4)
+    });
   }
   if(weatherRain){
     const anchor=car?.position||camera?.position;
