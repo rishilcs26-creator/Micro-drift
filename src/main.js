@@ -4,9 +4,11 @@ import {createV8EngineAudio} from './v8EngineAudio.js?v=surface-aware-tyre-audio
 import {createGameSfx} from './gameSfx.js?v=user-sfx-pack-1';
 import * as THREE from 'three';
 import {createMobilePerformanceState,stepMobilePerformanceBudget} from './mobilePerformance.js?v=mobile-adaptive-shadow-quality-1';
+import {selectPCGraphicsProfile} from './pcGraphicsQuality.js?v=pc-graphics-quality-profiles-2';
 
-const mobileGraphics=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||innerWidth<900;
-const mobilePerformanceState=createMobilePerformanceState({basePixelRatio:Math.min(devicePixelRatio||1,mobileGraphics?1.25:1.5),mobile:mobileGraphics});
+const mobileGraphics=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+const pcGraphicsProfile=selectPCGraphicsProfile({hardwareConcurrency:navigator.hardwareConcurrency,deviceMemory:navigator.deviceMemory,devicePixelRatio:devicePixelRatio||1});
+const mobilePerformanceState=createMobilePerformanceState({basePixelRatio:Math.min(devicePixelRatio||1,mobileGraphics?1.25:pcGraphicsProfile.maxPixelRatio),mobile:mobileGraphics});
 
 import { MacroDriftEngine } from './engine.js?v=progressive-brake-pressure-1&adaptive-wheel-torque-1&adaptive-abs-hysteresis-1&progressive-suspension-stops-1&progressive-tire-thermal-grip-1&tyre-pressure-thermal-1&per-wheel-tyre-service-telemetry-1&progressive-anti-roll-1&speed-sensitive-aero-downforce-1&adaptive-high-speed-steering-1&progressive-lateral-tire-force-1&combined-slip-friction-circle-1&adaptive-brake-cooling-1&adaptive-engine-thermal-1&adaptive-transmission-thermal-1&transmission-overheat-protection-1&thermal-adaptive-shift-1&progressive-shift-torque-1&clutch-thermal-wear-1&rear-axle-torque-vectoring-1&power-close-camera-1&performance-gearing-1&launch-control-rpm-1&thermal-brake-bias-1&soft-ground-tire-ruts-1&adaptive-offroad-tread-1&garage-tread-setups-1&live-tire-diagnostics-1&garage-tire-service-1';
 import {normalizeTirePressureSetup,sampleGarageTireDiagnostics} from './tirePressureSetup.js?v=garage-tire-pressure-setup-1';
@@ -921,7 +923,7 @@ function buildWorld() {
   const hemisphereLight=new THREE.HemisphereLight(map.id==='mechanic'?0xc8e0d6:map.id==='breakfast'?0xfff1d2:0xffe8c8,0x51402f,map.id==='mechanic'?1.8:2.1);scene.add(hemisphereLight);
   const sun=new THREE.DirectionalLight(map.id==='mechanic'?0xd6e4eb:map.id==='breakfast'?0xffedc9:0xffdfad,3.4);sun.position.set(-380,520,300);sun.castShadow=true;
   mobileShadowLight=mobileGraphics?sun:null;
-  const initialShadowSize=mobileGraphics?mobileShadowMapSize(mobilePerformanceState.qualityTier):2048;
+  const initialShadowSize=mobileGraphics?mobileShadowMapSize(mobilePerformanceState.qualityTier):pcGraphicsProfile.shadowMapSize;
   sun.shadow.mapSize.set(initialShadowSize,initialShadowSize);sun.shadow.camera.left=-300;sun.shadow.camera.right=300;sun.shadow.camera.top=300;sun.shadow.camera.bottom=-300;
   sun.shadow.camera.near=1;sun.shadow.camera.far=1200;sun.shadow.bias=-.0005;scene.add(sun);
   const fill=new THREE.DirectionalLight(0xb9d0e3,1.2);fill.position.set(10,8,-12);scene.add(fill);
