@@ -12,7 +12,7 @@ test('four supplied GLB references are mapped to the correct garage vehicles',()
 
 test('all reference GLBs are served from the repository vehicle asset directory',()=>{
  for(const entry of Object.values(REFERENCE_VEHICLE_MODELS)){
-  assert.ok(entry.src.startsWith('./public/models/'));
+  assert.ok(entry.src.startsWith('/models/'));
   assert.ok(entry.src.endsWith('.glb'));
   assert.ok(entry.label.length>5);
  }
