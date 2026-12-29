@@ -1,7 +1,7 @@
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
-import {REFERENCE_VEHICLE_MODELS,getReferenceVehicleAssetSource,resolveReferenceVehicleAssetUrl,resolveMobileVehicleManifestUrl,getReferenceVehicleLoadMode,getReferenceVehicleWheelDiagnostics,preserveCompleteVehicleOnWheelRecoveryFailure,loadReferenceVehicleModel,resetVehicleWheelEntries,disposeReferenceVehicleModel,preparePhysicalMaterials} from '../src/referenceVehicleModels.js';
+import {REFERENCE_VEHICLE_MODELS,getReferenceVehicleAssetSource,resolveReferenceVehicleAssetUrl,resolveMobileVehicleManifestUrl,getReferenceVehicleLoadMode,getReferenceVehicleWheelDiagnostics,preserveCompleteVehicleOnWheelRecoveryFailure,loadReferenceVehicleModel,resetVehicleWheelEntries,hideProceduralVehiclePartsBehindReferenceModel,disposeReferenceVehicleModel,preparePhysicalMaterials} from '../src/referenceVehicleModels.js';
 
 test('four supplied GLB references are mapped to the correct garage vehicles',()=>{
  assert.deepEqual(Object.keys(REFERENCE_VEHICLE_MODELS),['timeAttack','outlaw','kei','jdm']);
@@ -233,4 +233,25 @@ test('HTML entry point invalidates the cached main module after vehicle loader f
  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
  assert.ok(html.includes('build-234-deterministic-wheel-assignment-1'));
  assert.ok(!html.includes('build-233-kei-truck-orientation-1'));
+});
+
+
+test('real GLB hides procedural cage and wind-up parts while preserving wheel pivots and flame effects',()=>{
+ const model={name:'supplied-glb',visible:true};
+ const bodywork={name:'bodywork',visible:true};
+ const aero={name:'aero',visible:true};
+ const engineBay={name:'engineBay',visible:true};
+ const exhausts={name:'exhausts',visible:true};
+ const windupKey={name:'windupKey',visible:true};
+ const wheelPivot={name:'frontLeftWheelPivot',visible:true};
+ const flame={name:'exhaust-flame-effect',visible:true};
+ const chassis={children:[model,bodywork,aero,engineBay,exhausts,windupKey,wheelPivot,flame]};
+ const visibility=hideProceduralVehiclePartsBehindReferenceModel(chassis,model);
+ assert.deepEqual(visibility,{bodywork:true,aero:true,engineBay:true,exhausts:true,windupKey:true});
+ assert.equal(model.visible,true);
+ for(const part of [bodywork,aero,engineBay,exhausts,windupKey])assert.equal(part.visible,false);
+ assert.equal(wheelPivot.visible,true);
+ assert.equal(flame.visible,true);
+ for(const child of chassis.children)if(child.name in visibility)child.visible=visibility[child.name];
+ for(const part of [bodywork,aero,engineBay,exhausts,windupKey])assert.equal(part.visible,true);
 });
