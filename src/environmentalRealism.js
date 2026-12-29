@@ -13,17 +13,17 @@ const slopeUniforms=new WeakMap();
 /** Stable, allocation-light atmosphere grade for the existing open-world weather clock. */
 export function sampleEnvironmentalAtmosphere({baseFogColor=0x8999a5,baseSkyColor=0x344b5c,near=1050,far=3900,sunElevation=22,azimuth=135,rain=0,mist=0,qualityTier=0}={}){
  const tier=PROFILES[Math.round(clamp(qualityTier,0,2))];
- const elevation=clamp((sunElevation+12)/78,0,1);
+ const safeSunElevation=clamp(sunElevation,-8,85);\n const elevation=clamp((safeSunElevation+12)/78,0,1);
  const rainLevel=clamp(rain,0,1),mistLevel=clamp(mist,0,1);
  const haze=clamp((rainLevel*.2+mistLevel*.48)*tier.fogStrength,0,.72);
- const golden=clamp(1-Math.abs(sunElevation-7)/24,0,1);
+ const golden=clamp(1-Math.abs(safeSunElevation-7)/24,0,1);
  const night=1-elevation;
  const fogColor=mixHex(mixHex(baseFogColor,0xc4b6a0,golden*.16),0x17283b,night*.48);
  const skyColor=mixHex(mixHex(baseSkyColor,0xe5a879,golden*.24),0x101b30,night*.62);
  const safeNear=Math.max(.1,Number.isFinite(near)?near:1050);
  const safeFar=Math.max(safeNear+1,Number.isFinite(far)?far:3900);
  const farScale=clamp(1-haze*.38,.55,1);
- return Object.freeze({fogColor,skyColor,near:safeNear,far:Math.max(safeNear+1,safeFar*farScale),haze,sunElevation:clamp(sunElevation,-8,85),azimuth:((Number.isFinite(azimuth)?azimuth:135)%360+360)%360,windScale:tier.windScale,transmissionScale:tier.transmission,terrainDetailScale:tier.terrainDetail});
+ return Object.freeze({fogColor,skyColor,near:safeNear,far:Math.max(safeNear+1,safeFar*farScale),haze,sunElevation:safeSunElevation,azimuth:((Number.isFinite(azimuth)?azimuth:135)%360+360)%360,windScale:tier.windScale,transmissionScale:tier.transmission,terrainDetailScale:tier.terrainDetail});
 }
 
 /** Apply a height-aware distance veil to a material without discarding its existing shader hooks. */
