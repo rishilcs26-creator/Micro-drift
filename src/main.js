@@ -2261,7 +2261,7 @@ function buildWorld() {
   }
   // Domino chains are removed from playable routes; they remain a source
   // of visual clutter and false obstacle expectations rather than useful scenery.
-  car=makeCar(selectedVehicleId);car.position.set(START_POS.x,.08,START_POS.z);car.rotation.y=startYaw;scene.add(car);void loadReferenceVehicleModel(car,selectedVehicleId,{THREE,wheels});
+  car=makeCar(selectedVehicleId);car.position.set(START_POS.x,.08,START_POS.z);car.rotation.y=startYaw;scene.add(car);void loadReferenceVehicleModel(car,selectedVehicleId,{THREE,wheels,enableWheelSegmentation:pcGraphicsDevice});
   if(pcGraphicsDevice)applyPCMetallicFlakes(car,pcGraphicsProfile);
   if(pcGraphicsDevice)applyPCTextureFiltering(renderer,scene,pcGraphicsProfile);
   if(pcGraphicsDevice)configurePCVehicleReflections(pcVehicleReflectionState,{THREE,renderer,scene,car,profile:pcVehicleReflectionProfile});
@@ -2438,7 +2438,7 @@ function replaceLiveVehicle(){
   const nextCar=makeCar(selectedVehicleId);nextCar.position.copy(position);nextCar.rotation.copy(rotation);
   scene.remove(oldCar);
   oldCar.traverse(disposeSceneResource);
-  car=nextCar;scene.add(car);void loadReferenceVehicleModel(car,selectedVehicleId,{THREE,wheels});if(pcGraphicsDevice)applyPCMetallicFlakes(car,pcGraphicsProfile);if(pcGraphicsDevice)applyPCTextureFiltering(renderer,car,pcGraphicsProfile);if(pcGraphicsDevice)bindPCVehicleReflectionMaterials(pcVehicleReflectionState,car);
+  car=nextCar;scene.add(car);void loadReferenceVehicleModel(car,selectedVehicleId,{THREE,wheels,enableWheelSegmentation:pcGraphicsDevice});if(pcGraphicsDevice)applyPCMetallicFlakes(car,pcGraphicsProfile);if(pcGraphicsDevice)applyPCTextureFiltering(renderer,car,pcGraphicsProfile);if(pcGraphicsDevice)bindPCVehicleReflectionMaterials(pcVehicleReflectionState,car);
 }
 function selectVehicle(id){
   if(!VEHICLES[id]||id===selectedVehicleId)return;
