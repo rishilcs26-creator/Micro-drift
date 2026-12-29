@@ -91,7 +91,7 @@ export function renderPCHeatHaze(state,{renderer,scene,camera,car,time=0,intensi
  const THREE=state.THREE,uniforms=state.material.uniforms;
  try{
   updateTargetSize(state,renderer);
-  car.updateMatrixWorld?.(true);
+  car.updateMatrixWorld?.(true);camera.updateMatrixWorld?.(true);
   const engineUv=projectLocalPoint(THREE,car,camera,0,.48,-.12);
   const exhaustUv=projectLocalPoint(THREE,car,camera,0,.34,1.35);
   uniforms.tDiffuse.value=state.target.texture;
