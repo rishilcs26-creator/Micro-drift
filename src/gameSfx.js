@@ -33,7 +33,7 @@ async function extractZipEntry(bytes,entry){
 }
 export function createGameSfx({AudioContextClass=globalThis.AudioContext??globalThis.webkitAudioContext,fetchImpl=globalThis.fetch,archiveUrl=new URL('../macro_drift_game_sfx.zip',import.meta.url)}={}){
  let context=null,master=null,loading=null,loaded=false,enabled=true,volume=.55;
- const buffers=new Map(),lastPlayed=new Map();let voices=0;
+ const buffers=new Map(),lastPlayed=new Map(),loops=new Map();let voices=0;
  const build=()=>{if(context)return true;if(typeof AudioContextClass!=='function')return false;try{context=new AudioContextClass();master=context.createGain();master.gain.value=volume;master.connect(context.destination);return true;}catch{context=null;master=null;return false;}};
  const load=()=>{
   if(loading)return loading;
@@ -55,8 +55,20 @@ export function createGameSfx({AudioContextClass=globalThis.AudioContext??global
   const now=context.currentTime;if(now-(lastPlayed.get(name)??-Infinity)<cooldown)return false;lastPlayed.set(name,now);
   try{const source=context.createBufferSource(),level=context.createGain();source.buffer=buffer;source.playbackRate.value=clamp(rate,.65,1.5);source.loop=loop;level.gain.value=clamp(gain,0,1);source.connect(level);level.connect(master);voices++;source.onended=()=>{voices=Math.max(0,voices-1);source.disconnect();level.disconnect();};source.start();return true;}catch{return false;}
  };
+ const setLoop=(name,{gain=0,rate=1}={})=>{
+  if(!enabled||!context||!master||!loaded)return false;
+  const buffer=buffers.get(name);if(!buffer)return false;
+  const levelValue=clamp(gain,0,.35),rateValue=clamp(rate,.65,1.5);
+  let loop=loops.get(name);
+  try{
+   if(!loop){const source=context.createBufferSource(),level=context.createGain();source.buffer=buffer;source.loop=true;level.gain.value=0;source.connect(level);level.connect(master);source.start();loop={source,level};loops.set(name,loop);}
+   loop.level.gain.setTargetAtTime(levelValue,context.currentTime,.12);
+   loop.source.playbackRate.setTargetAtTime(rateValue,context.currentTime,.18);
+   return true;
+  }catch{return false;}
+ };
  const setEnabled=value=>{enabled=Boolean(value);if(master)master.gain.setTargetAtTime(enabled?volume:0,context.currentTime,.04);};
  const setVolume=value=>{volume=clamp(Number.isFinite(Number(value))?Number(value):volume,0,1);if(master)master.gain.setTargetAtTime(enabled?volume:0,context.currentTime,.04);return volume;};
- const dispose=()=>{try{context?.close();}catch{}context=null;master=null;buffers.clear();loaded=false;loading=null;};
- return Object.freeze({unlock,load,play,setEnabled,setVolume,dispose,get loaded(){return loaded;},get enabled(){return enabled;},get volume(){return volume;}});
+ const dispose=()=>{try{for(const loop of loops.values())loop.source.stop();context?.close();}catch{}loops.clear();context=null;master=null;buffers.clear();loaded=false;loading=null;};
+ return Object.freeze({unlock,load,play,setLoop,setEnabled,setVolume,get loaded(){return loaded;},get enabled(){return enabled;},get volume(){return volume;}});
 }
