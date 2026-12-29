@@ -1,0 +1,49 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {bindPCVehicleReflectionMaterials,configurePCVehicleReflections,createPCVehicleReflectionState,disposePCVehicleReflections,getPCVehicleReflectionProfile,stepPCVehicleReflections} from '../src/pcVehicleReflections.js';
+class Vector{constructor(x=0,y=0,z=0){this.x=x;this.y=y;this.z=z;}copy(v){this.x=v.x;this.y=v.y;this.z=v.z;return this;}}
+function fixture(){
+ let disposed=0,updates=0;
+ class Target{constructor(size,options){this.size=size;this.options=options;this.texture={};}dispose(){disposed++;}}
+ class CubeCamera{constructor(near,far,target){this.near=near;this.far=far;this.target=target;this.position=new Vector();this.parent=null;}update(renderer,scene){updates++;this.updatedScene=scene;}}
+ const THREE={WebGLCubeRenderTarget:Target,CubeCamera,HalfFloatType:1,LinearMipmapLinearFilter:2,SRGBColorSpace:'srgb'};
+ const scene={children:[],add(o){this.children.push(o);o.parent=this;},remove(o){this.children=this.children.filter(x=>x!==o);o.parent=null;}};
+ const renderer={};
+ const paint={isMeshPhysicalMaterial:true,metalness:.8,clearcoat:.9,envMapIntensity:1.15,userData:{},needsUpdate:false};
+ const rubber={isMeshPhysicalMaterial:true,metalness:0,clearcoat:0,envMapIntensity:1,userData:{}};
+ const car={position:new Vector(3,0,5),visible:true,materials:[paint,rubber],traverse(fn){fn({material:paint});fn({material:rubber});}};
+ return {THREE,scene,renderer,car,paint,rubber,get disposed(){return disposed;},get updates(){return updates;}};
+}
+test('PC reflection tiers scale resolution and refresh cost',()=>{
+ assert.ok(getPCVehicleReflectionProfile('ultra').resolution>getPCVehicleReflectionProfile('high').resolution);
+ assert.ok(getPCVehicleReflectionProfile('high').resolution>getPCVehicleReflectionProfile('standard').resolution);
+ assert.ok(getPCVehicleReflectionProfile('ultra').interval<getPCVehicleReflectionProfile('standard').interval);
+});
+test('probe configuration binds reflections only to reflective physical materials',()=>{
+ const f=fixture(),state=createPCVehicleReflectionState();
+ configurePCVehicleReflections(state,{...f,profile:getPCVehicleReflectionProfile('high')});
+ assert.equal(state.target.size,128);assert.equal(f.paint.envMap,state.target.texture);
+ assert.equal(f.rubber.envMap,undefined);assert.equal(f.paint.envMapIntensity,1.15*.88);
+ assert.equal(state.camera.position.y,.85);assert.equal(state.active,true);
+});
+test('reflection captures are throttled and restore car visibility',()=>{
+ const f=fixture(),state=createPCVehicleReflectionState();
+ configurePCVehicleReflections(state,{...f,profile:{...getPCVehicleReflectionProfile('standard'),interval:.5}});
+ state.elapsed=0;
+ assert.equal(stepPCVehicleReflections(state,{dt:.2,renderer:f.renderer,car:f.car}),false);
+ assert.equal(stepPCVehicleReflections(state,{dt:.3,renderer:f.renderer,car:f.car}),true);
+ assert.equal(f.updates,1);assert.equal(f.car.visible,true);
+});
+test('probe disposal removes camera and releases cube target',()=>{
+ const f=fixture(),state=createPCVehicleReflectionState();
+ configurePCVehicleReflections(state,{...f,profile:getPCVehicleReflectionProfile('standard')});
+ disposePCVehicleReflections(state);
+ assert.equal(state.active,false);assert.equal(state.camera,null);assert.equal(f.scene.children.length,0);assert.equal(f.disposed,1);
+});
+test('failed cube capture restores vehicle visibility',()=>{
+ const f=fixture(),state=createPCVehicleReflectionState();
+ configurePCVehicleReflections(state,{...f,profile:{...getPCVehicleReflectionProfile('standard'),interval:.1}});
+ state.camera.update=()=>{throw new Error('gpu failure');};
+ assert.throws(()=>stepPCVehicleReflections(state,{dt:.1,renderer:f.renderer,car:f.car}),/gpu failure/);
+ assert.equal(f.car.visible,true);
+});
