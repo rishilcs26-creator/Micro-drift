@@ -1,4 +1,4 @@
-# Simple workflow for deploying static content to GitHub Pages
+# Simple workflow for deploying static content to Pages
 name: Deploy static content to Pages
 
 on:
@@ -6,23 +6,24 @@ on:
   push:
     branches: ["main"]
 
-  # Allows you to run this workflow manually from the Actions tab
+  # Rebuild the live game as soon as the vehicle-model release is published.
+  release:
+    types: [published]
+
+  # Allows a manual deployment from the Actions tab
   workflow_dispatch:
 
-# Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
+# Sets permissions for GitHub Pages and reading the published vehicle release.
 permissions:
   contents: read
   pages: write
   id-token: write
 
-# Allow only one concurrent deployment, skipping runs queued between the run in-progress and latest queued.
-# However, do NOT cancel in-progress runs as we want to allow these production deployments to complete.
 concurrency:
   group: "pages"
   cancel-in-progress: false
 
 jobs:
-  # Single deploy job since we're just deploying
   deploy:
     environment:
       name: github-pages
@@ -31,23 +32,56 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Validate JavaScript syntax
         run: |
           node --check src/main.js
           node --check src/apexModSystem.js
+
       - name: Validate QA contract syntax
         run: node --check src/qaExpectations.js
+
       - name: Validate SimBot syntax
         run: node --check src/simBot.js
+
       - name: Test vehicle engine model
         run: node --test tests/*.test.mjs
+
+      # The original GLBs are too large for the GitHub Contents API. Store one
+      # verified ZIP as a GitHub Release asset, then install the exact originals
+      # into the Pages artifact at deploy time. No Netlify workflow is involved.
+      - name: Install original vehicle models from latest GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName 2>/dev/null || true)"
+          if [ -z "$tag" ]; then
+            echo "::notice::No published vehicle-model release yet; procedural fallback remains available."
+            exit 0
+          fi
+
+          has_asset="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name] | index("macro-drift-vehicle-models.zip") // empty')"
+          if [ -z "$has_asset" ]; then
+            echo "::notice::Latest release has no macro-drift-vehicle-models.zip; skipping original model installation."
+            exit 0
+          fi
+
+          mkdir -p "$RUNNER_TEMP/vehicle-model-package" "$RUNNER_TEMP/vehicle-models"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "macro-drift-vehicle-models.zip" --dir "$RUNNER_TEMP/vehicle-model-package"
+          unzip -q "$RUNNER_TEMP/vehicle-model-package/macro-drift-vehicle-models.zip" -d "$RUNNER_TEMP/vehicle-models"
+          node scripts/installReferenceVehicleAssets.mjs "$RUNNER_TEMP/vehicle-models" public
+          node scripts/verifyReferenceVehicleAssets.mjs public
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          # Upload entire repository
           path: '.'
+
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
