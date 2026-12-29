@@ -19,9 +19,11 @@ test('all reference GLBs are served from the repository vehicle asset directory'
 });
 
 test('mobile fallback skips the expensive supplied-GLB wheel recovery before loading assets',async()=>{
- const result=await loadReferenceVehicleModel({userData:{}},'timeAttack',{enableWheelSegmentation:false});
+ const car={userData:{}};
+ const result=await loadReferenceVehicleModel(car,'timeAttack',{enableWheelSegmentation:false});
  assert.equal(result.loaded,false);
  assert.equal(result.reason,'pc-only-wheel-recovery');
+ assert.deepEqual(car.userData.referenceModelStatus,{state:'skipped',vehicleId:'timeAttack',reason:'pc-only-wheel-recovery'});
 });
 
 test('vehicle swaps clear stale wheel animation entries before rebuilding a car',()=>{
@@ -63,4 +65,19 @@ test('reference vehicle retry cleanup removes recovered wheels and restores proc
  assert.equal(fallback.visible,true);
  assert.equal(car.userData.referenceModel,undefined);
  assert.equal(car.userData.referenceModelLoaded,undefined);
+});
+
+
+test('reference vehicle cleanup clears stale load status before a retry',()=>{
+ const car={userData:{referenceModelStatus:{state:'failed',reason:'unavailable'}}};
+ assert.equal(disposeReferenceVehicleModel(car),false);
+ assert.equal(car.userData.referenceModelStatus,undefined);
+});
+
+test('unmapped vehicle requests expose a structured failure state',async()=>{
+ const car={userData:{}};
+ const result=await loadReferenceVehicleModel(car,'unknown-vehicle');
+ assert.equal(result.loaded,false);
+ assert.equal(result.reason,'unmapped');
+ assert.deepEqual(car.userData.referenceModelStatus,{state:'failed',vehicleId:'unknown-vehicle',reason:'unmapped'});
 });
