@@ -22,6 +22,7 @@ function preparePhysicalMaterials(root,THREE){
  root.traverse(node=>{
   if(!node.isMesh)return;
   node.castShadow=true;node.receiveShadow=true;
+  if(node.geometry)node.geometry=node.geometry.clone();
   if(WHEEL_NODE.test(node.name||'')){node.visible=false;return;}
   const source=Array.isArray(node.material)?node.material:[node.material];
   const materials=source.map(material=>{
