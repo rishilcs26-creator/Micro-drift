@@ -79,7 +79,7 @@
 input[type=range]{accent-color:var(--ui-cyan)}
 input[type=checkbox]{accent-color:var(--ui-cyan)}
 .settings-note{font-size:8px!important;line-height:1.5}
-#garageStudio{background:radial-gradient(ellipse at 55% 48%,#27313a 0,#111a22 48%,#070c11 100%)}
+
 .garage-topbar{border-bottom:1px solid var(--ui-line);background:#070d13c9;backdrop-filter:blur(14px)}
 .garage-brand b{color:#f0eee7;letter-spacing:.12em}
 .garage-mark{background:var(--ui-red);border-radius:4px}
@@ -144,3 +144,10 @@ button{transition:background-color .16s ease,border-color .16s ease,box-shadow .
  .garage-topbar{min-height:44px}
 }
 @media(prefers-reduced-motion:reduce){button{transition:none!important}}
+
+/* Short landscape phones: let menus scroll as a whole instead of squeezing content. */
+@media (max-height:520px){
+ #menu,#pausePanel{overflow-y:auto!important;touch-action:pan-y;align-items:safe center;justify-content:safe center}
+ #menu .menu-workspace{height:auto!important;max-height:none!important;overflow:visible!important}
+ #menu .menu-view{flex:none!important;max-height:none!important;overflow:visible!important}
+}
