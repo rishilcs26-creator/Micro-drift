@@ -1,21 +1,22 @@
 // Apex Garage modification and compatibility engine.
 // Independent of Three.js and the garage UI so it can be tested in Node.
+import {V8_POWERTRAIN} from './v8Powertrain.js?v=v8-powertrain-wheel-torque-1';
 const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
 const finite=(value,fallback)=>Number.isFinite(Number(value))?Number(value):fallback;
 const clone=value=>JSON.parse(JSON.stringify(value));
 
 export const GARAGE_CARS=Object.freeze({
-  timeAttack:{id:'timeAttack',name:'Time-Attack Hot Hatch',mass:1.15,power:1.00,torque:1.00,grip:1.02,topSpeed:1.02,archLimitMm:16,minRideHeightMm:4,baseAero:1.04,engineFamily:'turbo'},
-  outlaw:{id:'outlaw',name:'Twin-Turbo Outlaw Muscle Coupe',mass:1.22,power:1.12,torque:1.16,grip:.98,topSpeed:1.08,archLimitMm:20,minRideHeightMm:5,baseAero:1.08,engineFamily:'twinTurbo'},
-  kei:{id:'kei',name:'Kei Drift Truck',mass:1.08,power:.88,torque:.94,grip:1.08,topSpeed:.92,archLimitMm:18,minRideHeightMm:3,baseAero:.96,engineFamily:'compact'},
-  jdm:{id:'jdm',name:'90s JDM Drift Coupe',mass:1.16,power:1.02,torque:1.04,grip:1.10,topSpeed:1.00,archLimitMm:18,minRideHeightMm:4,baseAero:1.06,engineFamily:'turbo'}
+  timeAttack:{id:'timeAttack',name:'Time-Attack Hot Hatch',mass:1.15,power:1.00,torque:1.00,grip:1.02,topSpeed:1.02,archLimitMm:16,minRideHeightMm:4,baseAero:1.04,engineFamily:'V8',engineDisplacementLitres:5.0},
+  outlaw:{id:'outlaw',name:'Twin-Turbo Outlaw Muscle Coupe',mass:1.22,power:1.12,torque:1.16,grip:.98,topSpeed:1.08,archLimitMm:20,minRideHeightMm:5,baseAero:1.08,engineFamily:'V8',engineDisplacementLitres:5.7},
+  kei:{id:'kei',name:'Kei Drift Truck',mass:1.08,power:.88,torque:.94,grip:1.08,topSpeed:.92,archLimitMm:18,minRideHeightMm:3,baseAero:.96,engineFamily:'V8',engineDisplacementLitres:4.0},
+  jdm:{id:'jdm',name:'90s JDM Drift Coupe',mass:1.16,power:1.02,torque:1.04,grip:1.10,topSpeed:1.00,archLimitMm:18,minRideHeightMm:4,baseAero:1.06,engineFamily:'V8',engineDisplacementLitres:5.0}
 });
 
 export const PART_CATALOG=Object.freeze({
   bodyKit:{stock:{label:'Factory body',mass:0,aero:0,arch:0},overfender:{label:'Riveted overfenders',mass:.025,aero:.025,arch:12},widebody:{label:'Widebody conversion',mass:.04,aero:.055,arch:22}},
   frontAero:{oem:{label:'OEM bumper',mass:0,aero:0,power:0},lip:{label:'Front lip',mass:.006,aero:.035,power:0},splitter:{label:'Track splitter',mass:.012,aero:.09,power:0},fmic:{label:'Front-mount intercooler',mass:.014,aero:.065,power:.055}},
   rearWing:{none:{label:'No wing',mass:0,aero:0},ducktail:{label:'Ducktail',mass:.008,aero:.045},street:{label:'Street wing',mass:.014,aero:.09},gt:{label:'GT wing',mass:.024,aero:.16}},
-  engine:{stock:{label:'Factory engine',mass:0,power:0,torque:0,boosted:false},streetTurbo:{label:'Street turbo tune',mass:.018,power:.12,torque:.14,boosted:true},builtTwinTurbo:{label:'Built twin-turbo',mass:.035,power:.24,torque:.22,boosted:true},highRevNA:{label:'High-rev NA tune',mass:-.006,power:.09,torque:.045,boosted:false},trackV8:{label:'Compact V8 conversion',mass:.055,power:.20,torque:.24,boosted:false}},
+  engine:{stock:{label:'Factory V8',mass:0,power:0,torque:0,boosted:false},streetTurbo:{label:'Turbocharged V8 tune',mass:.018,power:.12,torque:.14,boosted:true},builtTwinTurbo:{label:'Twin-turbo V8 build',mass:.035,power:.24,torque:.22,boosted:true},highRevNA:{label:'High-rev naturally aspirated V8',mass:-.006,power:.09,torque:.045,boosted:false},trackV8:{label:'Race-prepped V8',mass:.055,power:.20,torque:.24,boosted:false}},
   exhaust:{oem:{label:'Factory exhaust',mass:0,power:0,torque:0},titanium:{label:'Burnt titanium',mass:-.008,power:.025,torque:.02},quad:{label:'Quad performance',mass:-.004,power:.035,torque:.025},sideExit:{label:'Side-exit system',mass:-.006,power:.045,torque:.035}},
   tires:{street:{label:'Street compound',mass:0,grip:0,speed:0},semiSlick:{label:'Semi-slick',mass:.008,grip:.10,speed:-.015},slick:{label:'Track slick',mass:.012,grip:.17,speed:-.025},drift:{label:'Drift compound',mass:.004,grip:.055,speed:0}},
   wheels:{turbofan:{label:'Aero turbofan',mass:.002,grip:.015},deepDish:{label:'Deep-dish mesh',mass:.006,grip:.01},sixSpoke:{label:'Forged six-spoke',mass:-.004,grip:.02},alloy:{label:'Lightweight alloy',mass:-.006,grip:.012}},
@@ -77,7 +78,6 @@ export class ApexModSystem{
     if(state.frontCamber< -6||state.rearCamber< -6){warnings.push('Extreme camber reduces braking and usable contact patch.');fix('frontCamber',Math.max(-6,state.frontCamber),'Limited front camber to a usable range');fix('rearCamber',Math.max(-6,state.rearCamber),'Limited rear camber to a usable range');}
     const engine=PART_CATALOG.engine[state.engine]||PART_CATALOG.engine.stock;
     if(state.frontAero==='fmic'&&!engine.boosted){warnings.push('The front-mount intercooler needs a turbocharged engine.');fix('frontAero','splitter','Replaced the intercooler with a compatible splitter');}
-    if(state.engine==='trackV8'&&this.car.id==='kei'){warnings.push('The V8 conversion exceeds the Kei chassis packaging envelope.');fix('engine','streetTurbo','Selected a compact turbo package for the Kei chassis');}
     if(engine.power>=.2&&state.rearWing==='none'){warnings.push('High-output builds need rear aero balance.');fix('rearWing','ducktail','Added a ducktail for rear stability');}
     if(state.suspension==='low'&&state.tires==='slick'){warnings.push('Low stance and slick tyres need extra bump clearance.');fix('rideHeight',Math.max(state.rideHeight,minHeight+3),'Added bump clearance for low slick setup');}
     const parts=Object.fromEntries(Object.keys(CATEGORY_DEFAULTS).map(k=>[k,PART_CATALOG[k][state[k]]||PART_CATALOG[k][CATEGORY_DEFAULTS[k]]]));
@@ -100,7 +100,7 @@ export class ApexModSystem{
     if(!result)result=this.validateAndOptimise(this.defaultBuild());
     const {stats}=result;
     const suspensionTravel=result.state.suspension==='rally'?.195:result.state.suspension==='low'?.125:result.state.suspension==='track'?.15:.16;
-    return {tireCompound:result.state.tires,mass:clamp(stats.massKg,.82,1.35),peakTorque:.42*stats.torqueIndex,maxSpeed:55*stats.topSpeedFactor,maxLateralGrip:1.35*clamp(stats.grip+(stats.aeroIndex-1)*.025,.72,1.42),brakeForce:27*stats.brake,aeroDrag:.0007*clamp(1+(stats.aeroIndex-1)*.16,.9,1.12),suspensionTravel};
+    return {...V8_POWERTRAIN,engineDisplacementLitres:this.car.engineDisplacementLitres,tireCompound:result.state.tires,mass:clamp(stats.massKg,.82,1.35),peakTorque:.76*stats.torqueIndex,maxSpeed:55*stats.topSpeedFactor,maxLateralGrip:1.35*clamp(stats.grip+(stats.aeroIndex-1)*.025,.72,1.42),brakeForce:32*stats.brake,aeroDrag:.0007*clamp(1+(stats.aeroIndex-1)*.16,.9,1.12),suspensionTravel};
   }
   getPartOptions(category){
     if(!PART_CATALOG[category])return [];

@@ -14,8 +14,8 @@ export function distributeDriveTorque({
  const cleanLoads=Array.from({length:4},(_,i)=>Math.max(.001,safe(loads?.[i],.25)));
  const loadTotal=cleanLoads.reduce((a,b)=>a+b,0);
  const load=cleanLoads.map(v=>v/loadTotal);
- const capacities=[0,2].map(i=>airborne?0:Math.max(0,safe(surfaceMu?.[i],1))*load[i]*Math.max(.1,safe(mass,1.15))*9.81*2.5
-  *(.72+.28*clamp(safe(tireCondition?.[i],1),0,1))*clamp(safe(tireGrip?.[i],1),.2,1.1));
+ const capacities=[0,2].map(i=>airborne?0:Math.max(0,safe(surfaceMu?.[i],1))*load[i]*Math.max(.1,safe(mass,1.15))*9.81*2.7
+  *(.72+.28*clamp(safe(tireCondition?.[i],1),0,1))*clamp(safe(tireGrip?.[i],1),.2,1.2));
  const totalCapacity=capacities[0]+capacities[1];
  const delivered=Math.min(Math.abs(request),totalCapacity);
  const lockMap=adaptiveDifferentialLockTarget({throttle,slipAngle,drifting,differentialStrength,speed,steer},differentialMap);

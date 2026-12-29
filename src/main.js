@@ -15,7 +15,7 @@ import { composeGestureControls, readDriveStick } from './inputControls.js?v=joy
 import { shouldEmitSkidMarks } from './skidMarks.js?v=skid-trails-1';
 import { nearestRouteRecoveryPose } from './routeRecovery.js?v=nearest-route-recovery-1';
 import { checkpointRecoveryPose } from './checkpointRecovery.js?v=checkpoint-recovery-1';
-import { ApexModSystem } from './apexModSystem.js?v=garage-mod-39';
+import { ApexModSystem } from './apexModSystem.js?v=garage-mod-40';
 import { MAPS, MAP_WORLD_SCALE, buildTrackGeometry, buildOpenWorldGeometry, isOnTrack } from './maps.js?v=grand-map-expansion-1';
 import { surveyRoute, formatRouteKm } from './routeSurvey.js?v=route-survey-1';
 import { createRouteGatePlan } from './routeGateSystem.js?v=checkpoint-recovery-1';
@@ -2358,10 +2358,11 @@ function syncGarageStats(){
   $('garageRpm').textContent=Math.round(state.rpm).toLocaleString();
   $('garageHp').textContent=Math.round(742*stats.powerIndex);
   $('garageBoost').textContent=(state.boostActive?1.2:0).toFixed(1)+' PSI';
+  const engineLayout=$('garageEngineLayout');if(engineLayout)engineLayout.textContent=modSystem.car.engineDisplacementLitres.toFixed(1)+'L V8';
   $('garageWeight').textContent=(stats.massKg*2.20462).toFixed(0)+' lbs';
   $('garageTopSpeed').textContent=Math.round(188*stats.powerIndex)+' mph';
   $('garagePower').textContent=Math.round(742*stats.powerIndex)+' hp';
-  $('garageTorque').textContent=Math.round(615*stats.powerIndex)+' lb-ft';
+  $('garageTorque').textContent=Math.round(615*stats.torqueIndex)+' lb-ft';
   $('garageGrip').textContent=stats.grip.toFixed(2);
   const averageCondition=engine.tireCondition.reduce((sum,v)=>sum+v,0)/4;const tyreLife=$('garageTyreLife');if(tyreLife)tyreLife.textContent=Math.round(averageCondition*100)+'%';
   const tyreWheels=$('garageTyreWheels');if(tyreWheels)tyreWheels.textContent='RL '+Math.round(engine.tireCondition[0]*100)+'% · FL '+Math.round(engine.tireCondition[1]*100)+'% · RR '+Math.round(engine.tireCondition[2]*100)+'% · FR '+Math.round(engine.tireCondition[3]*100)+'%';

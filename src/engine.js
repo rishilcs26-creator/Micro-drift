@@ -29,6 +29,7 @@ import {applyAerodynamicDownforce} from './aerodynamicDownforce.js?v=speed-sensi
 import {sampleAdaptiveSteering} from './steeringDynamics.js?v=adaptive-high-speed-steering-1';
 import {calculateProgressiveLateralForce} from './lateralTireForces.js?v=progressive-lateral-tire-force-1';
 import {calculateCombinedSlipCapacity} from './combinedSlip.js?v=combined-slip-friction-circle-1';
+import {V8_POWERTRAIN,sampleV8TorqueCurve} from './v8Powertrain.js?v=v8-powertrain-wheel-torque-1';
 // Macro Drift vehicle powertrain + chassis model.
 // Units: metres, seconds, kilograms, newtons, radians, m/s, RPM.
 // Pure JavaScript: deterministic, renderer-independent, and safe to test in Node.
@@ -37,6 +38,7 @@ const finite=(v,fallback=0)=>typeof v==='boolean'?(v?1:0):(Number.isFinite(v)?v:
 const expDamp=(value,rate,dt)=>value*Math.exp(-rate*dt);
 
 export const ENGINE_CONFIG=Object.freeze({
+  ...V8_POWERTRAIN,
   mass:1.15, wheelRadius:.28, wheelbase:1.35, maxSteerAngle:.52,
   collisionRadius:.68, wallRestitution:.22, collisionFriction:.82,
   suspensionTravel:.16, suspensionSpringRate:42, suspensionDamping:5.2,
@@ -46,13 +48,13 @@ export const ENGINE_CONFIG=Object.freeze({
   suspensionAlignment:Object.freeze({frontCamber:-1.2,rearCamber:-.8,frontToe:.04,rearToe:.02,camberGain:1.1}),
   suspensionRideHeight:Object.freeze({front:0,rear:0,highSpeedLowering:.012,offRoadLift:.022}),
   surfaces:Object.freeze({rubber:1.08, asphalt:1, wetAsphalt:.82, concrete:.95, grass:.72, dirt:.78, gravel:.68, rock:.83, sand:.55, mud:.48, snow:.4, ice:.22, paper:.72, wood:.84, metal:.58, varnished:.66, notebook:.76, eraser:1.18, sandpaper:1.22, blueprint:.58, file:1.08, oak:.78, cloth:.82, honey:.34, floorboard:.86, cardboard:.78, plastic:.72, trainwood:1.02}),
-  finalDrive:6.2, drivetrainEfficiency:.82,
-  gearRatios:Object.freeze([3.35,2.25,1.62,1.18,.59]),
-  idleRpm:1050, redlineRpm:6800, upshiftRpm:6250, downshiftRpm:2250,
-  peakTorque:.72, rollingResistance:.32, aeroDrag:.0007, engineBrakeForce:2.8,
-  brakeForce:28, brakeBias:.62, brakeCooling:1, maxLateralGrip:1.42, driftGrip:.7,
+  finalDrive:5.4, drivetrainEfficiency:.88,
+  gearRatios:Object.freeze([3.05,2.12,1.52,1.12,.68]),
+  idleRpm:900, redlineRpm:7200, upshiftRpm:6600, downshiftRpm:2350,
+  peakTorque:.76, rollingResistance:.32, aeroDrag:.0007, engineBrakeForce:2.8,
+  brakeForce:32, brakeBias:.62, brakeCooling:1, maxLateralGrip:1.42, driftGrip:.7,
   boostTorqueMultiplier:2.35, boostDurationDrain:28, launchControlRpm:4200, launchTorqueRampDuration:.42, launchTorqueInitialFactor:.58,
-  tractionControlSlipThreshold:.52, tractionControlStrength:.18, surfaceGripResponseRate:18, steeringResponseRate:24, brakePressureResponseRate:28, absEnabled:true,
+  tractionControlSlipThreshold:.52, tractionControlStrength:.92, surfaceGripResponseRate:18, steeringResponseRate:24, brakePressureResponseRate:28, absEnabled:true,
   boostChargeRate:19, radiatorEfficiency:1, coolingFanThreshold:.68, maxSpeed:58
 });
 
@@ -93,6 +95,7 @@ export class MacroDriftEngine {
 
   torqueAt(rpm) {
     const c=this.config;
+    if(c.engineLayout==='V8')return sampleV8TorqueCurve(rpm,c);
     const t=clamp((rpm-c.idleRpm)/(c.redlineRpm-c.idleRpm),0,1);
     // Broad mid-range torque band: build progressively from idle, reach
     // peak output through the working rev range, then taper toward redline.
@@ -290,33 +293,34 @@ export class MacroDriftEngine {
     });
     const surfaceMu=this.wheelSurfaceMu.reduce((sum,value)=>sum+value,0)/this.wheelSurfaceMu.length;
     this.surfaceGripAverage=surfaceMu;
-    const requestedWheelForce=wheelForce*this.throttle;
-    const availableLongitudinalGrip=Math.max(1,surfaceMu*c.mass*9.81*.92);
-    this.wheelSlipRatio=Math.max(0,requestedWheelForce/availableLongitudinalGrip-1);
     const slipForTraction=Math.max(0,Math.abs(this.slipAngle)-c.tractionControlSlipThreshold);
-    const wheelspinCut=clamp(this.wheelSlipRatio*.28,0,c.tractionControlStrength);
-    const corneringCut=clamp(slipForTraction*.22*c.tractionControlStrength,0,c.tractionControlStrength);
-    const targetTractionCut=this.tractionControl&&!this.drifting?Math.max(wheelspinCut,corneringCut):0;
-    this.tractionControlCut+=(targetTractionCut-this.tractionControlCut)*(1-Math.exp(-18*dt));
-    // A short, bounded driveline torque interruption makes each mechanical shift perceptible.
+    // Calculate the real rear-axle grip budget before deciding how much V8 torque
+    // to trim. This avoids the old whole-car grip estimate under-reading RWD slip.
     const shiftTorqueFactor=transmissionShiftTorqueFactor(this.shiftTimer,this.lastShift>0?.18:this.lastShift<0?.2:.18,c.shiftTorqueTransfer??{});
     this.shiftTorqueFactor=shiftTorqueFactor;
     const rampDuration=clamp(Number.isFinite(c.launchTorqueRampDuration)?c.launchTorqueRampDuration:.42,.12,1);
     const initialLaunchFactor=clamp(Number.isFinite(c.launchTorqueInitialFactor)?c.launchTorqueInitialFactor:.58,.25,.9);
     this.launchControlTorqueFactor=this.launchControl?0:(this.launchControlReleaseTimer>0?1-(1-initialLaunchFactor)*(this.launchControlReleaseTimer/rampDuration):1);
-    const requestedDriveForce=(this.neutral||this.launchControl?0:wheelForce*this.throttle*driveDirection*shiftTorqueFactor*(1-this.damage*.1)*(1-this.tractionControlCut)*(this.airborne?.68:1)*this.launchControlTorqueFactor);
-    // Tyres cannot transmit unlimited engine torque: excess wheel force becomes
-    // wheelspin, while the chassis only receives the longitudinal force the
-    // current surface can support. Traction control reduces the request first.
-    const driveResult=distributeDriveTorque({
-      requestedForce:requestedDriveForce,
+    const rawRequestedDriveForce=(this.neutral||this.launchControl?0:wheelForce*this.throttle*driveDirection*shiftTorqueFactor*(1-this.damage*.1)*(this.airborne?.68:1)*this.launchControlTorqueFactor);
+    const driveInputs={
       loads:this.suspension.map(wheel=>Number.isFinite(wheel.dynamicLoad)?wheel.dynamicLoad:(Number.isFinite(wheel.load)?wheel.load:.25)),
       surfaceMu:this.wheelSurfaceMu,tireCondition:this.tireCondition,
-      tireGrip:this.tireTemperature.map((temp,i)=>tireTemperatureGripFactor(temp,c.tireCompound)*tirePressureGripFactor(tirePressureAtTemperature(this.tirePressure[i],this.tireTemperature[i]))*(this.tireContactPatches[i]?.gripFactor??1)*(this.suspensionAlignmentResponses[i]?.gripFactor??1)),
+      tireGrip:this.tireTemperature.map((temp,i)=>tireCompoundSpec(c.tireCompound).grip*tireTemperatureGripFactor(temp,c.tireCompound)*tirePressureGripFactor(tirePressureAtTemperature(this.tirePressure[i],this.tireTemperature[i]))*(this.tireContactPatches[i]?.gripFactor??1)*(this.suspensionAlignmentResponses[i]?.gripFactor??1)),
       mass:c.mass,throttle:this.throttle,slipAngle:this.slipAngle,drifting:this.drifting,
       airborne:false,previousLock:this.differentialLock,dt,lockResponseRate:c.differentialLockResponseRate??18,speed:Math.abs(longitudinal),steer:this.steer,differentialMap:c.differentialLockMap??{},torqueVectoringStrength:c.torqueVectoringStrength??.22,
       differentialStrength:c.differentialStrength??.72
-    });
+    };
+    const gripPreview=distributeDriveTorque({...driveInputs,requestedForce:rawRequestedDriveForce});
+    const requestedMagnitude=Math.abs(rawRequestedDriveForce);
+    const availableDrivenGrip=gripPreview.totalForce;
+    this.wheelSlipRatio=requestedMagnitude>0?Math.max(0,requestedMagnitude/Math.max(availableDrivenGrip,1)-1):0;
+    const wheelspinCut=requestedMagnitude>0?clamp(1-(availableDrivenGrip*1.06)/requestedMagnitude,0,c.tractionControlStrength):0;
+    const corneringCut=clamp(slipForTraction*.22*c.tractionControlStrength,0,c.tractionControlStrength);
+    const targetTractionCut=this.tractionControl&&!this.drifting?Math.max(wheelspinCut,corneringCut):0;
+    this.tractionControlCut+=(targetTractionCut-this.tractionControlCut)*(1-Math.exp(-18*dt));
+    const requestedDriveForce=rawRequestedDriveForce*(1-this.tractionControlCut);
+    // Re-run the same rear-axle allocation with the grip-matched engine request.
+    const driveResult=distributeDriveTorque({...driveInputs,requestedForce:requestedDriveForce});
     this.driveWheelForce=driveResult.wheelForces;
     this.differentialLock=driveResult.differentialLock;this.differentialLockTarget=driveResult.differentialLockTarget;this.differentialLockSpeedFactor=driveResult.differentialLockSpeedFactor;this.differentialVectoringBias=driveResult.torqueVectoringBias;
     const driveForce=driveResult.totalForce*Math.sign(requestedDriveForce);

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { MacroDriftEngine } from '../src/engine.js';
+import {V8_POWERTRAIN,sampleV8TorqueCurve} from '../src/v8Powertrain.js';
 import {sampleTireTreadResponse} from '../src/tireTreadDynamics.js';
 import { distributeDynamicWheelLoads, calculateLoadSensitiveGrip } from '../src/tireDynamics.js';
 import { readDriveStick } from '../src/inputControls.js';
@@ -17,7 +18,7 @@ test('starts at a stable idle with finite telemetry',()=>{
   const s=e.snapshot();
   assert.equal(s.speed,0);
   assert.equal(s.gear,1);
-  assert.equal(s.rpm,1050);
+  assert.equal(s.rpm,900);
   for(const value of Object.values(s))if(typeof value==='number')assert.ok(Number.isFinite(value));
 });
 
@@ -798,6 +799,25 @@ test('driven tyres cap chassis force at surface grip when traction control is di
 });
 
 
+test('V8 powertrain has eight cylinders, a broad low-mid torque plateau and a road-speed fifth gear',()=>{
+ assert.equal(V8_POWERTRAIN.engineLayout,'V8');assert.equal(V8_POWERTRAIN.engineCylinders,8);
+ assert.equal(V8_POWERTRAIN.idleRpm,900);assert.equal(V8_POWERTRAIN.redlineRpm,7200);
+ const idle=sampleV8TorqueCurve(900),mid=sampleV8TorqueCurve(3600),high=sampleV8TorqueCurve(7200);
+ assert.ok(mid>idle*1.25,'V8 torque must build strongly from idle');
+ assert.ok(mid>high,'torque must taper gently at redline');
+ const wheelRpmAt198=55/.28*60/(2*Math.PI);
+ assert.ok(wheelRpmAt198*V8_POWERTRAIN.gearRatios[4]*V8_POWERTRAIN.finalDrive<=V8_POWERTRAIN.redlineRpm,'fifth gear must allow the 198 km/h envelope below redline');
+});
+
+test('traction control trims V8 output against actual rear axle grip rather than a whole-car estimate',()=>{
+ const e=new MacroDriftEngine({...V8_POWERTRAIN,tireCompound:'semiSlick'});let maxCut=0,maxSlip=0;
+ for(let i=0;i<120;i++){e.step(1/60,{throttle:1,tractionControl:true,surface:'asphalt'});maxCut=Math.max(maxCut,e.tractionControlCut);maxSlip=Math.max(maxSlip,e.wheelSlipRatio);}
+ assert.ok(maxCut>.35,'launch torque should receive a meaningful grip-matched cut');
+ assert.ok(maxSlip>0,'launch wheel slip remains measurable');
+ assert.ok(e.driveWheelForce[0]+e.driveWheelForce[2]>0,'rear tyres must receive positive engine force');
+ assert.ok(e.driveWheelForce[0]+e.driveWheelForce[2]<=e.config.peakTorque*1.2*e.config.gearRatios[0]*e.config.finalDrive*e.config.drivetrainEfficiency/e.config.wheelRadius,'delivered wheel force remains below raw first-gear engine output');
+});
+
 test('engine torque builds through the mid-range and tapers progressively toward redline',()=>{
  const e=new MacroDriftEngine(),c=e.config;
  const low=e.torqueAt(c.idleRpm),mid=e.torqueAt(c.idleRpm+(c.redlineRpm-c.idleRpm)*.58),high=e.torqueAt(c.redlineRpm);
@@ -1369,9 +1389,9 @@ test('default engine delivers a stronger torque curve than the previous baseline
 
 test('performance gearing increases low and middle gear torque multiplication without sacrificing the high-speed envelope',()=>{
  const e=new MacroDriftEngine();
- assert.equal(e.config.finalDrive,6.2);
- assert.deepEqual(e.config.gearRatios,[3.35,2.25,1.62,1.18,.59]);
- const baselineFinalDrive=5.8,baselineRatios=[3.1,2.05,1.48,1.12,.59];
+ assert.equal(e.config.finalDrive,5.4);
+ assert.deepEqual(e.config.gearRatios,[3.05,2.12,1.52,1.12,.68]);
+ const baselineFinalDrive=5.8,baselineRatios=[2.8,1.9,1.4,1.0,.68];
  for(let i=0;i<4;i++)assert.ok(e.config.gearRatios[i]*e.config.finalDrive>baselineRatios[i]*baselineFinalDrive,`gear ${i+1} should deliver more wheel torque`);
  assert.ok(e.config.maxSpeed>=55);
 });
