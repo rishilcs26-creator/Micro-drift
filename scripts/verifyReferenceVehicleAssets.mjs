@@ -39,7 +39,8 @@ export function verifyReferenceVehicleAssets(publicDirectory=resolve(process.cwd
 }
 
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
- const results=verifyReferenceVehicleAssets();
+ const publicDirectory=process.argv[2]||resolve(process.cwd(),'public');
+ const results=verifyReferenceVehicleAssets(publicDirectory);
  for(const item of results)console.log(`${item.valid?'OK':'MISSING/INVALID'} ${item.id}: ${item.file}${item.bytes?` (${item.bytes} bytes)`:''}${item.reason?` — ${item.reason}`:''}`);
  const ready=results.every(item=>item.valid);
  console.log(ready?'All four supplied vehicle assets match their GLB structure, size and SHA-256 manifest.':'Vehicle asset package is incomplete or does not match the supplied originals; procedural fallback remains necessary.');
