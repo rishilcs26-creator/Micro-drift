@@ -24,3 +24,10 @@ test('missing shader or uniform collection is a safe no-op',()=>{
  assert.equal(updateFoliageWindShader({}),false);
  assert.equal(updateFoliageWindShader({uniforms:{}}),true);
 });
+
+test('sun direction is safe when the leaf uniform or its copy target is absent',()=>{
+ const direction={x:1,y:2,z:3};
+ assert.doesNotThrow(()=>updateFoliageWindShader({uniforms:{}},{sunDirection:direction}));
+ assert.doesNotThrow(()=>updateFoliageWindShader({uniforms:{uLeafSunDirection:{value:null}}},{sunDirection:direction}));
+ assert.doesNotThrow(()=>updateFoliageWindShader({uniforms:{uLeafSunDirection:{value:{}}}},{sunDirection:direction}));
+});
