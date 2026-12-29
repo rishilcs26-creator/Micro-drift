@@ -1,6 +1,7 @@
 import { StuntScoringController } from './stuntScoring.js?v=stunt-score-1';
 import { trackGameEvent } from './analytics.js?v=posthog-game-events-1';
 import {createV8EngineAudio} from './v8EngineAudio.js?v=surface-aware-tyre-audio-2';
+import {createGameSfx} from './gameSfx.js?v=user-sfx-pack-1';
 import * as THREE from 'three';
 import {createMobilePerformanceState,stepMobilePerformanceBudget} from './mobilePerformance.js?v=mobile-adaptive-shadow-quality-1';
 
@@ -104,6 +105,8 @@ import { buildReferenceProps } from './referencePropSystem.js?v=reference-props-
 
 const $ = id => document.getElementById(id);
 const v8EngineAudio=createV8EngineAudio();
+const gameSfx=createGameSfx();
+let lastSfxGear=1,lastSfxHandbrake=false,lastSfxBoost=false,lastSfxDrifting=false,lastSfxImpactCount=0;
 let engineAudioEnabled=true,engineAudioVolume=.65;
 try{const saved=JSON.parse(localStorage.getItem('macro-drift.engine-audio.v1')||'null');if(saved&&typeof saved==='object'){if(typeof saved.enabled==='boolean')engineAudioEnabled=saved.enabled;if(Number.isFinite(saved.volume))engineAudioVolume=THREE.MathUtils.clamp(saved.volume,0,1);}}catch{}
 v8EngineAudio.setEnabled(engineAudioEnabled);v8EngineAudio.setVolume(engineAudioVolume);
@@ -2438,6 +2441,7 @@ function launchSelectedGame(){
 }
 function startGame(){
   v8EngineAudio.unlock();
+  gameSfx.unlock().then(ready=>{if(ready){gameSfx.play('start',{gain:.7});gameSfx.play('wind',{gain:.08,loop:true});}});
   if(!renderer){$('error').textContent='3D ENGINE IS NOT READY — '+($('error').textContent||'Please reload the page.');$('error').classList.remove('hidden');return;}
   // Enter the race synchronously on the tap. Sensor permission is optional
   // and must never hold the player on the START ENGINE screen.
@@ -2464,7 +2468,7 @@ function togglePause(){setDrivingSession(false,'paused');frameClearHeldControls(
   $('pauseDiscoveriesBtn')?.classList.toggle('hidden',activeGameMode!=='openWorld');
   $('pausePanel').classList.remove('hidden');
 }
-function resume(){v8EngineAudio.unlock();setDrivingSession(true,'resume');$('pausePanel').classList.add('hidden');}
+function resume(){v8EngineAudio.unlock();gameSfx.unlock();setDrivingSession(true,'resume');$('pausePanel').classList.add('hidden');}
 let driftSmoke=null,smokeClock=0,tireSpray=null,roadRippleState=null;
 const smokePoolSize=48;
 function createDriftSparks(){
@@ -3308,6 +3312,16 @@ function frame(){
     lastSpeedBlurIntensity=blurIntensity;
   }
   v8EngineAudio.update({active:state.started,rpm:engine?.rpm??900,throttle:state.started?state.throttle:0,speed:state.speed,gear:engine?.gear??1,boost:state.boostActive,slipAngle:latestSim?.slipAngle??engine?.slipAngle??0,wheelSlipRatio:engine?.wheelSlipRatio??0,surface:engine?.surface??'asphalt'});
+  if(state.started){
+    const gear=Math.round(engine?.gear??state.gear??1);
+    if(state.boostActive&&!lastSfxBoost)gameSfx.play('wheelspin',{gain:.22,rate:1.12,cooldown:.8});
+    const drifting=Boolean(latestSim?.drifting??state.drift);
+    if(drifting&&!lastSfxDrifting)gameSfx.play('drift',{gain:.25,rate:.92,cooldown:1.1});
+    const impacts=latestSim?.collisionCount??state.collisionCount??0;
+    if(impacts>lastSfxImpactCount&&latestSim?.lastImpact>.65)gameSfx.play('pothole',{gain:.32,cooldown:.45});
+    if((latestSim?.landingImpact??0)>.1)gameSfx.play('landing',{gain:.45,cooldown:1.2});
+    lastSfxGear=gear;lastSfxHandbrake=Boolean(state.handbrake);lastSfxBoost=Boolean(state.boostActive);lastSfxDrifting=drifting;lastSfxImpactCount=impacts;
+  }else{lastSfxHandbrake=false;lastSfxBoost=false;lastSfxDrifting=false;lastSfxImpactCount=latestSim?.collisionCount??state.collisionCount??0;}
   renderer.render(scene,camera);
 }
 async function init(){
