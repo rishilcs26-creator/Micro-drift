@@ -1,0 +1,77 @@
+const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
+const add=(a,b)=>({x:a.x+b.x,y:a.y+b.y,z:a.z+b.z});
+const sub=(a,b)=>({x:a.x-b.x,y:a.y-b.y,z:a.z-b.z});
+const scale=(v,s)=>({x:v.x*s,y:v.y*s,z:v.z*s});
+const dot=(a,b)=>a.x*b.x+a.y*b.y+a.z*b.z;
+const cross=(a,b)=>({x:a.y*b.z-a.z*b.y,y:a.z*b.x-a.x*b.z,z:a.x*b.y-a.y*b.x});
+const length=v=>Math.hypot(v.x,v.y,v.z);
+const normalize=v=>{const n=length(v);return n>1e-8?scale(v,1/n):{x:0,y:0,z:0};};
+function rotateByQuaternion(v,q){
+ const u={x:q.x,y:q.y,z:q.z},uv=cross(u,v),uuv=cross(u,uv);
+ return add(v,add(scale(uv,2*q.w),scale(uuv,2)));
+}
+function setVector(target,value){if(target?.set)target.set(value.x,value.y,value.z);else Object.assign(target,value);}
+export function createPCShadowFitState(interval=.12){
+ return {interval:Math.max(.04,Number.isFinite(interval)?interval:.12),elapsed:Math.max(.04,Number.isFinite(interval)?interval:.12),updates:0,lastBounds:null};
+}
+export function fitPCShadowToCamera({camera,light,profile,padding=18,nearDistance=8,farDistance=1100}){
+ if(!camera?.position||!camera?.quaternion||!light?.position||!light?.target?.position||!light?.shadow?.camera)throw new TypeError('Camera, directional light and shadow camera are required');
+ const fov=clamp(Number(camera.fov)||60,10,150)*Math.PI/180,aspect=Math.max(.1,Number(camera.aspect)||1);
+ const near=Math.max(.1,Number(nearDistance)||8),far=Math.max(near+1,Number(farDistance)||1100);
+ camera.updateMatrixWorld?.();
+ const corners=[];
+ for(const distance of [near,far]){
+  const halfHeight=Math.tan(fov*.5)*distance,halfWidth=halfHeight*aspect;
+  for(const x of [-halfWidth,halfWidth])for(const y of [-halfHeight,halfHeight]){
+   const local={x,y,z:-distance};
+   corners.push(add(camera.position,rotateByQuaternion(local,camera.quaternion)));
+  }
+ }
+ const center=corners.reduce((sum,p)=>add(sum,p),{x:0,y:0,z:0});
+ center.x/=corners.length;center.y/=corners.length;center.z/=corners.length;
+ const sunDirection=normalize(light.userData?.pcShadowDirection||sub(light.position,light.target.position));
+ if(length(sunDirection)<.5)throw new TypeError('Directional light has no valid direction');
+ const forward=scale(sunDirection,-1),worldUp={x:0,y:1,z:0};
+ let right=normalize(cross(forward,worldUp));
+ if(length(right)<.1)right=normalize(cross(forward,{x:0,y:0,z:1}));
+ const up=normalize(cross(right,forward));
+ const project=(axis,origin,p)=>dot(sub(p,origin),axis);
+ let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity,minDepth=Infinity,maxDepth=-Infinity;
+ for(const point of corners){
+  const x=project(right,center,point),y=project(up,center,point),depth=project(sunDirection,center,point);
+  minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);
+  minDepth=Math.min(minDepth,depth);maxDepth=Math.max(maxDepth,depth);
+ }
+ const mapSize=Math.max(256,Number(profile?.shadowMapSize)||2048);
+ const spanX=maxX-minX+padding*2,spanY=maxY-minY+padding*2;
+ const texelX=spanX/mapSize,texelY=spanY/mapSize;
+ const centerX=dot(center,right),centerY=dot(center,up);
+ center.x+=right.x*(Math.round(centerX/texelX)*texelX-centerX)+up.x*(Math.round(centerY/texelY)*texelY-centerY);
+ center.y+=right.y*(Math.round(centerX/texelX)*texelX-centerX)+up.y*(Math.round(centerY/texelY)*texelY-centerY);
+ center.z+=right.z*(Math.round(centerX/texelX)*texelX-centerX)+up.z*(Math.round(centerY/texelY)*texelY-centerY);
+ minX=Infinity;maxX=-Infinity;minY=Infinity;maxY=-Infinity;
+ for(const point of corners){
+  const x=project(right,center,point),y=project(up,center,point);
+  minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);
+ }
+ const depthRange=Math.max(1,maxDepth-minDepth),lightDistance=maxDepth+padding+2;
+ const shadowCamera=light.shadow.camera;
+ setVector(light.target.position,center);
+ setVector(light.position,add(center,scale(sunDirection,lightDistance)));
+ shadowCamera.left=minX-padding;shadowCamera.right=maxX+padding;
+ shadowCamera.bottom=minY-padding;shadowCamera.top=maxY+padding;
+ shadowCamera.near=Math.max(.1,padding*.2);shadowCamera.far=Math.max(shadowCamera.near+1,depthRange+padding*2+4);
+ shadowCamera.updateProjectionMatrix?.();
+ light.target.updateMatrixWorld?.();light.updateMatrixWorld?.();
+ light.shadow.needsUpdate=true;
+ return {center,texelX,texelY,shadowNear:shadowCamera.near,shadowFar:shadowCamera.far,
+  bounds:{left:shadowCamera.left,right:shadowCamera.right,bottom:shadowCamera.bottom,top:shadowCamera.top}};
+}
+export function stepPCShadowFit(state,options){
+ const dt=clamp(Number(options?.dt)||0,0,.1);
+ state.elapsed+=dt;
+ if(state.elapsed+1e-8<state.interval)return false;
+ state.elapsed%=state.interval;
+ state.lastBounds=fitPCShadowToCamera(options);state.updates++;
+ return true;
+}
