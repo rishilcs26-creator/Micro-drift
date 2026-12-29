@@ -8,7 +8,7 @@ export function distributeDriveTorque({
  requestedForce=0,loads=[.25,.25,.25,.25],surfaceMu=[1,1,1,1],
  tireCondition=[1,1,1,1],tireGrip=[1,1,1,1],mass=1.15,
  throttle=0,slipAngle=0,drifting=false,airborne=false,differentialStrength=.72,
- previousLock=0,dt=1/60,lockResponseRate=18,speed=0,steer=0,differentialMap={}
+ previousLock=0,dt=1/60,lockResponseRate=18,speed=0,steer=0,differentialMap={},torqueVectoringStrength=.22
 }={}){
  const request=safe(requestedForce,0);
  const cleanLoads=Array.from({length:4},(_,i)=>Math.max(.001,safe(loads?.[i],.25)));
@@ -28,6 +28,11 @@ export function distributeDriveTorque({
  const lock=clamp(safe(previousLock,0)+(lockTarget-safe(previousLock,0))*blend,0,.9);
  const base=totalCapacity>1e-9?capacities.map(v=>v/totalCapacity):[.5,.5];
  const shares=base.map(v=>v*(1-lock)+.5*lock);
+ // Steering-linked rear torque vectoring biases the outside tyre to help the
+ // chassis rotate into a corner, while preserving a bounded total axle request.
+ const vectoringBias=clamp(safe(steer,0)*clamp(safe(throttle,0),0,1)*clamp(safe(torqueVectoringStrength,.22),0,.5),-.18,.18);
+ shares[0]=Math.max(0,shares[0]-vectoringBias);shares[1]=Math.max(0,shares[1]+vectoringBias);
+ const shareTotal=shares[0]+shares[1];if(shareTotal>1e-9){shares[0]/=shareTotal;shares[1]/=shareTotal;}
  const forces=shares.map(v=>delivered*v);
  for(let i=0;i<2;i++)if(forces[i]>capacities[i]){
   const excess=forces[i]-capacities[i];forces[i]=capacities[i];
@@ -37,5 +42,5 @@ export function distributeDriveTorque({
  const rearShares=total>1e-9?forces.map(v=>v/total):[.5,.5];
  const wheelForces=[Math.sign(request)*forces[0],0,Math.sign(request)*forces[1],0];
  return Object.freeze({wheelForces:Object.freeze(wheelForces),wheelCapacities:Object.freeze([capacities[0],0,capacities[1],0]),
-  rearShares:Object.freeze(rearShares),totalForce:total,differentialLock:lock,differentialLockTarget:lockTarget,differentialLockSpeedFactor:lockMap.speedFactor});
+  rearShares:Object.freeze(rearShares),totalForce:total,differentialLock:lock,differentialLockTarget:lockTarget,differentialLockSpeedFactor:lockMap.speedFactor,torqueVectoringBias:vectoringBias});
 }
