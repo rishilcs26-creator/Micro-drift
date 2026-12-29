@@ -361,6 +361,7 @@ export function segmentReferenceWheelNodes(model, chassis, { THREE, rotationY = 
     wheelNodeNames,
     componentCount: data.faceCounts.reduce((count, faces) => count + (faces > 0 ? 1 : 0), 0),
     wheelTriangleCounts: wheelBuilds.map(build => build.geometry.index.count / 3),
+    wheelAnchorCenters: WHEEL_QUADRANTS.map(quadrant => ({ name: quadrant.name, center: anchors.best.get(quadrant.name).center })),
     bodyTriangleCount: bodyGeometry.index.count / 3
   };
 }
