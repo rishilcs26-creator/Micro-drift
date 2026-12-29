@@ -37,10 +37,10 @@ test('PC cascade state creates three cascades and hides the legacy single sun sh
  assert.equal(state.csm.options.cascades,3);
  assert.equal(f.sun.visible,false);assert.equal(f.sun.castShadow,false);
  assert.equal(state.csm.lights[0].shadow.mapSize.width,2048);
- assert.equal(state.setupObject(f.object),0);
+ assert.equal(state.setupObject(f.object),1);
 });
 test('CSM shader setup composes with existing material shader callbacks',()=>{
- const f=fixture(),state=createPCCascadedShadowState({THREE,CSM:FakeCSM,...f,profile});
+ const f=fixture(),state=createPCCascadedShadowState({THREE,CSM:FakeCSM,...f,profile});state.setupObject(f.scene);
  const shader={};f.material.onBeforeCompile(shader,{});
  assert.equal(shader.original,true);assert.equal(shader.csm,true);
  assert.match(f.material.customProgramCacheKey(),/paint-key\|pc-csm-cascades-3-v1/);
@@ -54,13 +54,13 @@ test('sun direction and lighting are synchronized before cascade updates',()=>{
  assert.equal(state.csm.updated,2);
 });
 test('profile and camera changes refresh all cascade shadow maps and frustums',()=>{
- const f=fixture(),state=createPCCascadedShadowState({THREE,CSM:FakeCSM,...f,profile});
+ const f=fixture(),state=createPCCascadedShadowState({THREE,CSM:FakeCSM,...f,profile});state.setupObject(f.scene);
  assert.equal(state.setProfile({shadowMapSize:3072}),1536);
  assert.equal(state.csm.lights[2].shadow.mapSize.width,1536);
  const before=state.csm.frustumUpdates;state.resize();assert.equal(state.csm.frustumUpdates,before+1);
 });
 test('new scene objects receive CSM setup and disposal restores callbacks',()=>{
- const f=fixture(),state=createPCCascadedShadowState({THREE,CSM:FakeCSM,...f,profile});
+ const f=fixture(),state=createPCCascadedShadowState({THREE,CSM:FakeCSM,...f,profile});state.setupObject(f.scene);
  const added={isMeshStandardMaterial:true,onBeforeCompile:null},obj={traverse(fn){fn({material:added});}};
  assert.equal(state.setupObject(obj),1);
  assert.equal(added.defines.USE_CSM,1);
