@@ -88,6 +88,10 @@ function componentExtent(data, root) {
 }
 
 function findWheelAnchors(data, rotationY, wheelCenters) {
+  if (wheelCenters && WHEEL_QUADRANTS.some(({ name }) => {
+    const center = wheelCenters[name];
+    return !Array.isArray(center) || center.length !== 3 || !center.every(Number.isFinite);
+  })) return null;
   const longitudinalAxis = Math.abs(rotationY) > 0.1 ? 0 : 2;
   const lateralAxis = longitudinalAxis === 0 ? 2 : 0;
   const candidates = [];
