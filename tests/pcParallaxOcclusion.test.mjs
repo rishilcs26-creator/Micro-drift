@@ -14,8 +14,8 @@ test('POM uses a dedicated height texture and bounded ray traversal',()=>{
  assert.match(patch,/pcPomIndex < 32/);
  assert.match(patch,/pcPomViewTS/);
  assert.match(patch,/pcPomBlend/);
- assert.match(patch,/texture2D\\(pcPomHeightMap/);
- assert.doesNotMatch(patch,/texture2D\\(map,/);
+ assert.match(patch,/texture2D\(pcPomHeightMap/);
+ assert.doesNotMatch(patch,/texture2D\(map,/);
  assert.match(createPCParallaxUniformPatch(),/uniform sampler2D pcPomHeightMap/);
 });
 test('POM is skipped unless both a colour map and explicit height map exist',()=>{
