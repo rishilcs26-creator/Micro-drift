@@ -26,7 +26,7 @@ export const ENGINE_CONFIG=Object.freeze({
   peakTorque:.55, rollingResistance:.32, aeroDrag:.0007, engineBrakeForce:2.8,
   brakeForce:28, brakeBias:.62, brakeCooling:1, maxLateralGrip:1.42, driftGrip:.7,
   boostTorqueMultiplier:2.15, boostDurationDrain:28,
-  tractionControlSlipThreshold:.52, tractionControlStrength:.18, surfaceGripResponseRate:18, steeringResponseRate:24,
+  tractionControlSlipThreshold:.52, tractionControlStrength:.18, surfaceGripResponseRate:18, steeringResponseRate:24, brakePressureResponseRate:28,
   boostChargeRate:19, maxSpeed:58
 });
 
@@ -43,7 +43,7 @@ export class MacroDriftEngine {
     const retainedBrakeTemperature=Array.isArray(this.brakeTemperature)?this.brakeTemperature.map(v=>clamp(Number.isFinite(v)?v:BRAKE_AMBIENT_TEMPERATURE,BRAKE_AMBIENT_TEMPERATURE,900)):[BRAKE_AMBIENT_TEMPERATURE,BRAKE_AMBIENT_TEMPERATURE,BRAKE_AMBIENT_TEMPERATURE,BRAKE_AMBIENT_TEMPERATURE];
     this.x=finite(x); this.z=finite(z); this.yaw=finite(yaw);
     this.vx=0; this.vz=0; this.speed=0; this.rpm=this.config.idleRpm;
-    this.gear=1; this.throttle=0; this.brake=0; this.steer=0; this.steerTarget=0; this.reverse=false; this.neutral=false; this.gearOverride=null; this.autoSequential=true; this.launchControl=false; this.clutchKick=false; this._clutchKickWasHeld=false; this.clutchKickPulse=0;
+    this.gear=1; this.throttle=0; this.brake=0; this.brakeTarget=0; this.steer=0; this.steerTarget=0; this.reverse=false; this.neutral=false; this.gearOverride=null; this.autoSequential=true; this.launchControl=false; this.clutchKick=false; this._clutchKickWasHeld=false; this.clutchKickPulse=0;
     this.lateralSpeed=0; this.slipAngle=0; this.drifting=false; this.driftGripBlend=1; this.airborne=false;
     this.height=0;this.verticalVelocity=0;this.grounded=true;this.rampCooldown=0;this.landingImpact=0;this.rampLaunches=0;this.stuntScoring=new StuntScoringController();
     this.boostCharge=0; this.boostActive=false; this.engineLoad=0; this.tractionControlCut=0; this.tractionControl=true;
@@ -91,7 +91,7 @@ export class MacroDriftEngine {
     this.terrainHeightAt=typeof terrainHeightAt==='function'?terrainHeightAt:(x,z)=>sampleTerrainHeight(x,z,this.surface);
     this.airborne=!this.grounded;
     this.throttle=clamp(finite(throttle),0,1);
-    this.brake=clamp(finite(brake),0,1);
+    this.brakeTarget=clamp(finite(brake),0,1);
     this.steerTarget=clamp(finite(steer),-1,1);
     this.handbrake=Boolean(handbrake);
     this.reverse=Boolean(reverse);
@@ -166,6 +166,9 @@ export class MacroDriftEngine {
   #integrate(dt,bounds) {
     this.clutchKickPulse=Math.max(0,this.clutchKickPulse-dt);
     const c=this.config;
+    const brakeRate=Number.isFinite(c.brakePressureResponseRate)?clamp(c.brakePressureResponseRate,2,80):28;
+    this.brake+=(this.brakeTarget-this.brake)*(1-Math.exp(-brakeRate*dt));
+    this.brake=clamp(this.brake,0,1);
     const oldFx=Math.sin(this.yaw), oldFz=Math.cos(this.yaw);
     const oldRx=-Math.cos(this.yaw), oldRz=Math.sin(this.yaw);
     let oldLong=this.vx*oldFx+this.vz*oldFz;
