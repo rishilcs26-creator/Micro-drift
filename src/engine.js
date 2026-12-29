@@ -15,6 +15,7 @@ import {StuntScoringController} from './stuntScoring.js?v=stunt-score-1';
 import {stepVehicleVerticalPhysics} from './vehicle3dPhysics.js?v=vehicle-3d-collision-1';
 import {solveFourWheelContacts} from './wheelContactPhysics.js?v=wheel-contact-2';
 import {sampleTireContactPatch} from './tireContactPatch.js?v=adaptive-tire-contact-patch-1';
+import {sampleTireTreadResponse} from './tireTreadDynamics.js?v=adaptive-offroad-tread-1';
 import {createSoftGroundRutState,sampleSoftGroundRutHeight,stepSoftGroundRuts} from './softGroundRuts.js?v=soft-ground-tire-ruts-1';
 import {sampleTerrainHeight} from './terrainContact.js?v=terrain-contact-1';
 import {sampleAdaptiveSuspensionDamping} from './suspensionDamping.js?v=adaptive-suspension-damping-1';
@@ -39,6 +40,7 @@ export const ENGINE_CONFIG=Object.freeze({
   suspensionTravel:.16, suspensionSpringRate:42, suspensionDamping:5.2,
   suspensionCompressionDamping:6.1, suspensionReboundDamping:4.7, suspensionFrontAntiRollStrength:8, suspensionRearAntiRollStrength:6,
   tireCorneringStiffness:6, tireLoadSensitivity:.11,
+  tireTreadPattern:'allTerrain',
   surfaces:Object.freeze({rubber:1.08, asphalt:1, wetAsphalt:.82, concrete:.95, grass:.72, dirt:.78, gravel:.68, rock:.83, sand:.55, mud:.48, snow:.4, ice:.22, paper:.72, wood:.84, metal:.58, varnished:.66, notebook:.76, eraser:1.18, sandpaper:1.22, blueprint:.58, file:1.08, oak:.78, cloth:.82, honey:.34, floorboard:.86, cardboard:.78, plastic:.72, trainwood:1.02}),
   finalDrive:6.2, drivetrainEfficiency:.82,
   gearRatios:Object.freeze([3.35,2.25,1.62,1.18,.59]),
@@ -69,7 +71,7 @@ export class MacroDriftEngine {
     this.boostCharge=0; this.boostActive=false; this.engineLoad=0; this.tractionControlCut=0; this.tractionControl=true;
     this.wheelRpm=0; this.wheelSlipRatio=0; this.driveWheelForce=[0,0,0,0]; this.differentialLock=0; this.clutchSlip=1; this.shiftTimer=0; this.lastShift=0;
     this.engineTemperature=0; this.engineCoolingFactor=1; this.engineCoolingFan=false; this.transmissionTemperature=0; this.transmissionCoolingFactor=1; this.transmissionOverheat=false; this.transmissionTorqueFactor=1; this.transmissionProtectionActive=false; this.clutchTemperature=22; this.clutchWear=0; this.clutchTorqueFactor=1; this.clutchThermalSeverity=0; this.clutchOverheat=false; this.thermalShiftSeverity=0; this.ambientTemperature=Number.isFinite(this.config.ambientTemperature)?this.config.ambientTemperature:22; this.distance=0;
-    this.collisionCount=0; this.collisionContactTimer=0; this.impactSpeed=0; this.lastImpact=0; this.damage=0; this.surface='rubber'; this.surfaceAt=null; this.wheelSurfaceMu=[1.08,1.08,1.08,1.08]; this.tireContactPatches=Array(4).fill(null).map(()=>sampleTireContactPatch()); this.softGroundRutState=createSoftGroundRutState(); this.surfaceGripAverage=1.08; this.tireCondition=retainedTireCondition; this.tireTemperature=retainedTireTemperature; this.tireThermalGrip=[1,1,1,1]; this.tirePressure=retainedTirePressure; this.tireGripCoefficient=this.surfaceGripAverage*tireCompoundSpec(this.config.tireCompound).grip*this.tirePressure.reduce((sum,pressure)=>sum+tirePressureGripFactor(pressure),0)/4; this.brakeTemperature=retainedBrakeTemperature; this.brakeWheelForce=[0,0,0,0]; this.brakeWheelCapacity=[0,0,0,0]; this.brakeWheelLateralDemand=[0,0,0,0]; this.brakeThermalBiasAdjustment=0; this.brakeEffectiveBias=clamp(Number.isFinite(this.config.brakeBias)?this.config.brakeBias:.62,.4,.8); this.absPressureScale=[1,1,1,1]; this.brakeCoolingFactors=[1,1,1,1];
+    this.collisionCount=0; this.collisionContactTimer=0; this.impactSpeed=0; this.lastImpact=0; this.damage=0; this.surface='rubber'; this.surfaceAt=null; this.wheelSurfaceMu=[1.08,1.08,1.08,1.08]; this.tireContactPatches=Array(4).fill(null).map(()=>sampleTireContactPatch()); this.tireTreadResponses=Array(4).fill(null).map(()=>sampleTireTreadResponse({pattern:this.config.tireTreadPattern})); this.softGroundRutState=createSoftGroundRutState(); this.surfaceGripAverage=1.08; this.tireCondition=retainedTireCondition; this.tireTemperature=retainedTireTemperature; this.tireThermalGrip=[1,1,1,1]; this.tirePressure=retainedTirePressure; this.tireGripCoefficient=this.surfaceGripAverage*tireCompoundSpec(this.config.tireCompound).grip*this.tirePressure.reduce((sum,pressure)=>sum+tirePressureGripFactor(pressure),0)/4; this.brakeTemperature=retainedBrakeTemperature; this.brakeWheelForce=[0,0,0,0]; this.brakeWheelCapacity=[0,0,0,0]; this.brakeWheelLateralDemand=[0,0,0,0]; this.brakeThermalBiasAdjustment=0; this.brakeEffectiveBias=clamp(Number.isFinite(this.config.brakeBias)?this.config.brakeBias:.62,.4,.8); this.absPressureScale=[1,1,1,1]; this.brakeCoolingFactors=[1,1,1,1];
     // Wheel order: rear-left, front-left, rear-right, front-right.
     this.suspension=this.#makeSuspension(); this.bodyPitch=0; this.bodyRoll=0; this.terrainPitch=0; this.terrainRoll=0; this.landingRecovery=0;
     return this.snapshot();
@@ -263,8 +265,11 @@ export class MacroDriftEngine {
       if(!this.surfaceAt)return fallbackSurfaceMu;
       const sx=this.x+fx*longitudinalOffset+rx*lateralOffset;
       const sz=this.z+fz*longitudinalOffset+rz*lateralOffset;
-      let targetMu=fallbackSurfaceMu;
-      try{const material=this.surfaceAt(sx,sz);targetMu=c.surfaces[material]??fallbackSurfaceMu;}catch{}
+      let material=this.suspension[wheelIndex]?.surface||this.surface,targetMu=fallbackSurfaceMu;
+      try{if(this.surfaceAt)material=this.surfaceAt(sx,sz)||material;targetMu=c.surfaces[material]??fallbackSurfaceMu;}catch{}
+      const treadResponse=sampleTireTreadResponse({pattern:c.tireTreadPattern||'allTerrain',surface:material,load:this.suspension[wheelIndex]?.dynamicLoad??this.suspension[wheelIndex]?.load,patchArea:this.tireContactPatches[wheelIndex]?.area,slipRatio:this.wheelSlipRatio,slipAngle:this.slipAngle,speed:longitudinal,airborne:this.airborne});
+      this.tireTreadResponses[wheelIndex]=treadResponse;
+      targetMu*=treadResponse.tractionFactor;
       // A tyre's contact patch crosses material boundaries over a short,
       // finite interval. Smooth each wheel independently to avoid a sudden
       // whole-car grip step while retaining distinct mixed-surface contacts.

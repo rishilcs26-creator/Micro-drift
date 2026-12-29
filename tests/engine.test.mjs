@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { MacroDriftEngine } from '../src/engine.js';
+import {sampleTireTreadResponse} from '../src/tireTreadDynamics.js';
 import { distributeDynamicWheelLoads, calculateLoadSensitiveGrip } from '../src/tireDynamics.js';
 import { readDriveStick } from '../src/inputControls.js';
 import { shouldEmitSkidMarks } from '../src/skidMarks.js';
@@ -1283,7 +1284,7 @@ test('per-wheel tyre pressures influence contact grip and are exposed immutably'
 
 test('each tyre transitions smoothly onto a lower-grip surface',()=>{
  const e=new MacroDriftEngine();
- const target=e.config.surfaces.snow;
+ const target=e.config.surfaces.snow*sampleTireTreadResponse({pattern:e.config.tireTreadPattern,surface:'snow',load:.25,patchArea:.014,speed:0}).tractionFactor;
  e.step(1/60,{throttle:0,surface:'asphalt',surfaceAt:()=> 'asphalt',terrainHeightAt:()=>0});
  const before=e.wheelSurfaceMu.slice();
  e.step(1/60,{throttle:0,surface:'asphalt',surfaceAt:()=> 'snow',terrainHeightAt:()=>0});
