@@ -1334,3 +1334,24 @@ test('steering response rate is configurable and bounded',()=>{
  bounded.step(1/60,{steer:1});
  assert.ok(bounded.steer>0&&bounded.steer<1);
 });
+
+
+test('brake pressure builds progressively instead of applying full force instantly',()=>{
+ const e=new MacroDriftEngine({brakePressureResponseRate:20});
+ e.step(1/60,{brake:1});
+ assert.ok(e.brake>0&&e.brake<1,'brake pressure should ramp toward full pedal demand');
+ const first=e.brake;
+ e.step(1/60,{brake:1});
+ assert.ok(e.brake>first&&e.brake<1,'brake pressure should continue building smoothly');
+});
+test('brake pressure releases progressively and response rate is configurable',()=>{
+ const slow=new MacroDriftEngine({brakePressureResponseRate:5});
+ const fast=new MacroDriftEngine({brakePressureResponseRate:60});
+ for(const e of [slow,fast])for(let i=0;i<30;i++)e.step(1/60,{brake:1});
+ slow.step(1/60,{brake:0}); fast.step(1/60,{brake:0});
+ assert.ok(slow.brake>fast.brake,'faster hydraulic release should reduce pressure sooner');
+ assert.ok(fast.brake>0,'release should remain progressive rather than snap to zero');
+ const bounded=new MacroDriftEngine({brakePressureResponseRate:999});
+ bounded.step(1/60,{brake:1});
+ assert.ok(bounded.brake>0&&bounded.brake<1);
+});
