@@ -13,6 +13,15 @@ test('all four garage vehicles have complete, independently valid default builds
   assert.ok(system.getEngineConfig(result).peakTorque>0);
  }
 });
+test('every stock garage vehicle is configured for at least 180 km/h with highway gearing',()=>{
+ for(const id of Object.keys(GARAGE_CARS)){
+  const system=new ApexModSystem(id),result=system.validateAndOptimise(system.defaultBuild());
+  const config=system.getEngineConfig(result);
+  assert.ok(config.maxSpeed*3.6>=180,id+' minimum top speed must exceed 180 km/h');
+  assert.ok(config.peakTorque>=.38,id+' must have enough torque for highway acceleration');
+  assert.ok(config.aeroDrag<=.001,id+' drag must not choke the top end');
+ }
+});
 test('unknown vehicle and invalid part identifiers are handled safely',()=>{
  assert.throws(()=>new ApexModSystem('missing'),RangeError);
  const system=new ApexModSystem('timeAttack');
