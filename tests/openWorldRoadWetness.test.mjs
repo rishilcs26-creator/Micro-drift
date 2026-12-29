@@ -22,3 +22,5 @@ test('malformed weather values safely produce dry asphalt response',()=>{
  const response=sampleOpenWorldRoadWetnessResponse({wetness:NaN,rainIntensity:Infinity,nightBlend:NaN});
  assert.equal(response.wetness,0);assert.equal(response.reflectionStrength,0);
 });
+
+test('world rebuild releases prior road wetness material registrations',async()=>{\n const {readFileSync}=await import('node:fs');\n const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');\n assert.match(main,/weatherMaterials=\[\];roadWetnessMaterials=\[\];weatherBaseFog=/);\n});\n
