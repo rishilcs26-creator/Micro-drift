@@ -166,6 +166,7 @@ let lastSpeedBlurIntensity=-1;
 let weatherProfile=null,weatherRain=null,weatherMist=null,weatherClock=0,weatherMaterials=[],roadWetnessMaterials=[],weatherBaseFog=null,weatherBaseBackground=null,groundDetailMaterial=null,dayNightLighting=null,nightSky=null,nightRoadMarkers=null,roadsideLuminaires=null,destinationWindowGlow=null,ambientTraffic=null;
 const roadMarkingMaterials=[];
 const foliageWindMaterials=[];
+const foliageSunDirection=new THREE.Vector3();
 const waterfallFlowMaterials=[];
 const poolRippleMaterials=[];
 const mountainStreamFlowMaterials=[];
@@ -1147,6 +1148,15 @@ function buildWorld() {
         shader.uniforms.uFoliageTime={value:0};
         shader.uniforms.uFoliageWind={value:new THREE.Vector2(0,0)};
         shader.uniforms.uFoliageSway={value:0};
+        shader.uniforms.uLeafSunDirection={value:new THREE.Vector3(0,1,0)};
+        shader.uniforms.uLeafTranslucency={value:.32};
+        shader.fragmentShader=shader.fragmentShader.replace(
+          '#include <common>',
+          '#include <common>\\nuniform vec3 uLeafSunDirection;\\nuniform float uLeafTranslucency;'
+        ).replace(
+          '#include <lights_fragment_end>',
+          '#include <lights_fragment_end>\\nfloat macroLeafBacklight=pow(max(dot(-normalize(normal),normalize(uLeafSunDirection)),0.0),2.0);\\noutgoingLight+=diffuseColor.rgb*macroLeafBacklight*uLeafTranslucency;'
+        );
         shader.vertexShader=shader.vertexShader.replace(
           '#include <common>',
           '#include <common>\nuniform float uFoliageTime;\nuniform vec2 uFoliageWind;\nuniform float uFoliageSway;'
@@ -1161,7 +1171,7 @@ function buildWorld() {
         );
         canopyMaterial.userData.foliageWindShader=shader;
       };
-      canopyMaterial.customProgramCacheKey=()=>`macro-drift-foliage-wind-species-${variant}-v1`;
+      canopyMaterial.customProgramCacheKey=()=>`macro-drift-foliage-wind-leaf-translucency-species-${variant}-v1`;
       foliageWindMaterials.push(canopyMaterial);
       const mesh=new THREE.InstancedMesh(canopyGeometries[variant],canopyMaterial,group.length);
       mesh.name=['open-world-broadleaf-canopies','open-world-conifer-canopies','open-world-irregular-canopies'][variant];
@@ -3096,12 +3106,14 @@ function updateOpenWorldWeather(dt){
     if(destinationWindowGlow){const glow=sampleDestinationWindowGlow(light.nightBlend);destinationWindowGlow.material.opacity=glow.opacity;destinationWindowGlow.material.emissiveIntensity=glow.emissiveIntensity;destinationWindowGlow.mesh.visible=glow.visible;}
     if(ambientTraffic){const response=sampleTrafficHeadlightResponse({nightBlend:light.nightBlend,rainIntensity:weather.rainIntensity,mistIntensity:weather.mistIntensity});ambientTraffic.headlightMaterial.opacity=response.opacity;ambientTraffic.headlightMaterial.emissiveIntensity=response.emissiveIntensity;}
   }
+  if(dayNightLighting?.sun&&camera){camera.updateMatrixWorld();dayNightLighting.sun.getWorldDirection(foliageSunDirection).negate();foliageSunDirection.transformDirection(camera.matrixWorldInverse);}
   for(const material of foliageWindMaterials){
     const shader=material.userData.foliageWindShader;
     if(!shader)continue;
     shader.uniforms.uFoliageTime.value=weatherClock;
     shader.uniforms.uFoliageWind.value.set(foliageWind.x,foliageWind.z);
     shader.uniforms.uFoliageSway.value=foliageWind.sway;
+    shader.uniforms.uLeafSunDirection.value.copy(foliageSunDirection);
   }
   if(weatherRain){
     const anchor=car?.position||camera?.position;
