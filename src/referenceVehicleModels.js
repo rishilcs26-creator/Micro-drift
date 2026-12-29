@@ -1,5 +1,6 @@
 import {inspectVehicleAsset} from './vehicleAssetDiagnostics.js';
 import {createVehiclePBRDetailMaps} from './vehiclePBRDetailMaps.js';
+import {applyValidatedVehiclePBRTextures} from './vehiclePBRMaterialBinding.js';
 import {segmentReferenceWheelNodes} from './vehicleWheelSegmentation.js';
 let loaderPromise=null;
 
@@ -124,7 +125,7 @@ function fitModel(root,THREE){
  * visible until the asset is fully loaded and validated, so a missing or broken
  * upload never leaves the player without a vehicle.
  */
-export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheelSegmentation=true}={}){
+export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheelSegmentation=true,pbrTexturePackage=null}={}){
  const entry=REFERENCE_VEHICLE_MODELS[vehicleId];
  if(!entry||!car)return {loaded:false,reason:'unmapped'};
  if(!enableWheelSegmentation)return {loaded:false,reason:'pc-only-wheel-recovery'};
@@ -145,6 +146,7 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   chassis.add(model);
   chassis.updateMatrixWorld(true);
   const generatedPBRDetailMapCount=preparePhysicalMaterials(model,THREE_NS);
+  const pbrTextureResult=pbrTexturePackage?applyValidatedVehiclePBRTextures(model,{...pbrTexturePackage,vehicleId,THREE:THREE_NS}):{applied:false,reason:'no-verified-package'};
   const wheelRecovery=segmentReferenceWheelNodes(model,chassis,{THREE:THREE_NS,rotationY:entry.rotationY||0,wheelCenters:entry.wheelCenters});
   if(!wheelRecovery.loaded){
    chassis.remove(model);
@@ -153,6 +155,7 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   }
   diagnostics.generatedPBRDetailMaps=generatedPBRDetailMapCount;
   diagnostics.generatedPBRDetailMapSource='derived-from-embedded-base-colour';
+  diagnostics.authoredPBRPackage=pbrTextureResult;
   diagnostics.wheelNodeNames=wheelRecovery.wheelNodeNames;
   diagnostics.warnings=diagnostics.warnings.filter(warning=>!warning.startsWith('Wheel geometry is not independently addressable')&&!warning.startsWith('Single combined mesh limits per-part'));
   diagnostics.wheelSegmentation='connected-component-recovery';
