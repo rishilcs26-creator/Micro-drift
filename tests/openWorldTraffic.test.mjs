@@ -44,3 +44,33 @@ test('traffic route distribution remains deterministic and respects low caps',()
  assert.deepEqual(a.map(v=>v.routeIndex),[0,1,0,1,0]);
  assert.equal(createOpenWorldTrafficPlan(ribbons,{maxVehicles:1}).length,1);
 });
+
+
+test('traffic ahead adds a progressive courtesy brake cue for a closing player in the same lane',()=>{
+ const vehicle={path:Object.freeze([{x:0,z:0,length:300,start:0,yaw:0}]),length:300,speed:10,phase:0,laneOffset:2,signalSide:-1};
+ const sample=sampleOpenWorldTraffic([vehicle],10)[0];
+ const player={x:sample.x,z:sample.z-20,yaw:0,speed:24};
+ const response=sampleOpenWorldTraffic([vehicle],10,player)[0];
+ assert.ok(response.courtesyBrake>0&&response.courtesyBrake<.72);
+ assert.equal(response.brake,true);
+ assert.ok(response.playerGap>0);
+});
+
+test('traffic courtesy braking ignores vehicles behind, beside, receding from or outside the lane',()=>{
+ const vehicle={path:Object.freeze([{x:0,z:0,length:300,start:0,yaw:0}]),length:300,speed:10,phase:0,laneOffset:2,signalSide:-1};
+ const sample=sampleOpenWorldTraffic([vehicle],10)[0];
+ const cases=[
+  {x:sample.x,z:sample.z+20,yaw:0,speed:24},
+  {x:sample.x+9,z:sample.z-20,yaw:0,speed:24},
+  {x:sample.x,z:sample.z-20,yaw:Math.PI,speed:24},
+  {x:sample.x,z:sample.z-20,yaw:0,speed:5}
+ ];
+ for(const player of cases)assert.equal(sampleOpenWorldTraffic([vehicle],10,player)[0].courtesyBrake,0);
+});
+
+test('traffic courtesy braking stays finite with malformed player telemetry',()=>{
+ const vehicle={path:Object.freeze([{x:0,z:0,length:300,start:0,yaw:0}]),length:300,speed:10,phase:0,laneOffset:2,signalSide:-1};
+ const response=sampleOpenWorldTraffic([vehicle],10,{x:NaN,z:Infinity,yaw:NaN,speed:Infinity})[0];
+ assert.equal(response.courtesyBrake,0);
+ assert.ok(Number.isFinite(response.brakeIntensity));
+});
