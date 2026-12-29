@@ -5,7 +5,6 @@ export function createGpuFrameTimer(gl){
  const MAX_PENDING=6;
  function poll(){
   if(disposed)return null;
-  if(gl.getParameter(gl.getParameter(ext.GPU_DISJOINT_EXT)===undefined?0:ext.GPU_DISJOINT_EXT)){}
   const disjoint=gl.getParameter(ext.GPU_DISJOINT_EXT);
   if(disjoint){for(const q of pending)gl.deleteQuery(q);pending.length=0;if(active){gl.deleteQuery(active);active=null;}lastFrameMs=null;return null;}
   for(let i=pending.length-1;i>=0;i--){
