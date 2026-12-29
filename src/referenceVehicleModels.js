@@ -1,9 +1,6 @@
 import {inspectVehicleAsset,measureReferenceVehicleBounds} from './vehicleAssetDiagnostics.js';
 import {validateReferenceVehicleRuntime} from './vehicleRuntimeQuality.js';
 import {createVehicleFitDiagnostics} from './vehicleFitDiagnostics.js';
-import {createVehiclePBRDetailMaps} from './vehiclePBRDetailMaps.js';
-import {applyValidatedVehiclePBRTextures} from './vehiclePBRMaterialBinding.js';
-import {applyReferenceVehiclePBRFinishes} from './vehiclePBRFinishes.js';
 import {segmentReferenceWheelNodes} from './vehicleWheelSegmentation.js?v=build-235-wheel-seed-isolation';
 let loaderPromise=null;
 let mobileManifestPromise=null;
@@ -156,77 +153,20 @@ async function getModel(src){
  }
  return cache.get(src);
 }
-export function preparePhysicalMaterials(root,THREE){
- let generatedDetailMapCount=0;
+/**
+ * Preserve the GLB's authored materials and embedded texture assignments.
+ * Only clone mesh geometry for safe wheel recovery and enable scene shadows.
+ */
+export function prepareOriginalGLBMeshes(root){
  root.traverse(node=>{
   if(!node.isMesh)return;
-  node.castShadow=true;node.receiveShadow=true;
+  node.castShadow=true;
+  node.receiveShadow=true;
   if(node.geometry)node.geometry=node.geometry.clone();
-  const source=Array.isArray(node.material)?node.material:[node.material];
-  const materials=source.map(material=>{
-   if(!material)return material;
-   // Avoid MeshPhysicalMaterial.copy() on arbitrary GLTF materials.
-   // Three r160 assumes MeshStandard/Physical vector fields exist on the source;
-   // Basic/Lambert/Phong materials omit some of them and Vector.copy(undefined)
-   // throws the Safari "undefined is not an object (v.x)" error.
-   const upgraded=new THREE.MeshPhysicalMaterial();
-   const scalarProperties=[
-    'name','opacity','transparent','alphaTest','side','vertexColors','visible',
-    'depthTest','depthWrite','colorWrite','blending','blendSrc','blendDst',
-    'blendEquation','blendSrcAlpha','blendDstAlpha','blendEquationAlpha','blendAlpha',
-    'roughness','metalness','emissiveIntensity','aoMapIntensity','lightMapIntensity',
-    'bumpScale','displacementScale','displacementBias','normalMapType','envMapIntensity',
-    'wireframe','wireframeLinewidth','flatShading','fog','toneMapped','polygonOffset',
-    'polygonOffsetFactor','polygonOffsetUnits','dithering','alphaToCoverage',
-    'clearcoat','clearcoatRoughness','ior','iridescence','iridescenceIOR','sheen',
-    'sheenRoughness','transmission','thickness','attenuationDistance',
-    'specularIntensity','anisotropy','anisotropyRotation'
-   ];
-   for(const key of scalarProperties)if(material[key]!==undefined)upgraded[key]=material[key];
-   const textureProperties=[
-    'map','alphaMap','aoMap','lightMap','emissiveMap','bumpMap','normalMap',
-    'displacementMap','roughnessMap','metalnessMap','envMap','clearcoatMap',
-    'clearcoatRoughnessMap','clearcoatNormalMap','iridescenceMap',
-    'iridescenceThicknessMap','sheenColorMap','sheenRoughnessMap',
-    'transmissionMap','thicknessMap','specularIntensityMap','specularColorMap',
-    'anisotropyMap'
-   ];
-   for(const key of textureProperties)if(material[key]!==undefined)upgraded[key]=material[key];
-   for(const key of ['color','emissive','sheenColor','attenuationColor','specularColor']){
-    const sourceColor=material[key],targetColor=upgraded[key];
-    if(sourceColor?.isColor&&targetColor?.copy)targetColor.copy(sourceColor);
-   }
-   for(const key of ['normalScale','clearcoatNormalScale']){
-    const sourceVector=material[key],targetVector=upgraded[key];
-    if(targetVector?.set)targetVector.set(
-     Number.isFinite(sourceVector?.x)?sourceVector.x:1,
-     Number.isFinite(sourceVector?.y)?sourceVector.y:1
-    );
-   }
-   if(Array.isArray(material.iridescenceThicknessRange))upgraded.iridescenceThicknessRange=[...material.iridescenceThicknessRange];
-   upgraded.clearcoat=Math.max(Number(upgraded.clearcoat)||0,.55);
-   upgraded.clearcoatRoughness=Math.min(Number(upgraded.clearcoatRoughness)||.22,.24);
-   if('envMapIntensity' in upgraded)upgraded.envMapIntensity=Math.max(Number(upgraded.envMapIntensity)||0,1.15);
-   if(upgraded.map&&!upgraded.normalMap&&!upgraded.roughnessMap){
-    let detailMaps=null;
-    try{detailMaps=createVehiclePBRDetailMaps(upgraded.map,THREE);}catch{}
-    if(detailMaps){
-     upgraded.normalMap=detailMaps.normalMap;
-     upgraded.roughnessMap=detailMaps.roughnessMap;
-     upgraded.normalScale?.set?.(.16,.16);
-     upgraded.userData.generatedDetailTextures=[detailMaps.normalMap,detailMaps.roughnessMap];
-     generatedDetailMapCount+=2;
-     upgraded.roughness=Math.min(Math.max(Number(upgraded.roughness)||.34,.24),.46);
-    }
-   }
-   upgraded.needsUpdate=true;
-   return upgraded;
-  });
-  node.material=Array.isArray(node.material)?materials:materials[0];
-  if(node.geometry&&!node.geometry.attributes.normal)node.geometry.computeVertexNormals();
  });
- return generatedDetailMapCount;
+ return {materialSource:'original-glb',externalPBRMapsApplied:false};
 }
+
 function fitModel(root,THREE){
  root.updateMatrixWorld(true);
  const bounds=measureReferenceVehicleBounds(root);
@@ -247,7 +187,7 @@ function fitModel(root,THREE){
  * visible until the asset is fully loaded and validated, so a missing or broken
  * upload never leaves the player without a vehicle.
  */
-export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheelSegmentation=true,mobileOptimized=false,pbrTexturePackage=null}={}){
+export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheelSegmentation=true,mobileOptimized=false}={}){
  const entry=REFERENCE_VEHICLE_MODELS[vehicleId];
  if(!car)return {loaded:false,reason:'unmapped'};
  if(!entry){car.userData.referenceModelStatus={state:'failed',vehicleId,reason:'unmapped'};return {loaded:false,reason:'unmapped'};}
@@ -284,8 +224,7 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   const modelHost=chassis.getObjectByName?.('bodywork')||chassis;
   modelHost.add(model);
   chassis.updateMatrixWorld(true);
-  const generatedPBRDetailMapCount=preparePhysicalMaterials(model,THREE_NS);
-  const pbrTextureResult=pbrTexturePackage?applyValidatedVehiclePBRTextures(model,{...pbrTexturePackage,vehicleId,THREE:THREE_NS}):{applied:false,reason:'no-verified-package'};
+  const materialSource=prepareOriginalGLBMeshes(model);
   const requestedLoadMode=getReferenceVehicleLoadMode(enableWheelSegmentation&&(!mobileOptimized||mobileGeometryOptimized),mobileLodActive);
   let attemptedWheelRecovery;
   if(requestedLoadMode.startsWith('articulated-')){
@@ -305,12 +244,9 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   const loadMode=preserved.loadMode;
   const wheelRecovery=preserved.wheelRecovery;
   const wheelRecoveryFailureReason=preserved.fallbackReason;
-  const pbrFinish=applyReferenceVehiclePBRFinishes(model,chassis,wheelRecovery.wheelNodeNames,vehicleId);
-  diagnostics.pbrFinish=pbrFinish;
+  diagnostics.materialSource=materialSource.materialSource;
+  diagnostics.externalPBRMapsApplied=materialSource.externalPBRMapsApplied;
   diagnostics.runtimeQuality=runtimeQuality;
-  diagnostics.generatedPBRDetailMaps=generatedPBRDetailMapCount;
-  diagnostics.generatedPBRDetailMapSource='derived-from-embedded-base-colour';
-  diagnostics.authoredPBRPackage=pbrTextureResult;
   diagnostics.wheelNodeNames=wheelRecovery.wheelNodeNames;
   diagnostics.warnings=diagnostics.warnings.filter(warning=>!warning.startsWith('Wheel geometry is not independently addressable')&&!warning.startsWith('Single combined mesh limits per-part'));
   Object.assign(diagnostics,getReferenceVehicleWheelDiagnostics(loadMode,{mobileGeometryOptimized,fallbackReason:wheelRecoveryFailureReason}));
