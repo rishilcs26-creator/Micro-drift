@@ -546,7 +546,7 @@ test('Start Engine opens the pre-race workspace and Start Race enters gameplay s
   assert.match(main,/function showMapSelection\(\)/);
   assert.match(main,/\$\('welcomePanel'\)\.classList\.add\('hidden'\)/);
   assert.match(main,/\$\('mapSelectionPanel'\)\.classList\.remove\('hidden'\)/);
-  assert.match(main,/\$\('startBtn'\)\.addEventListener\('click',\(\)=>\{startupDiagnostics\.record\('enter-world-clicked'\);showMapSelection\(\);\}\)/);
+  assert.match(main,/function bindCriticalWorldEntry\(\)[\s\S]*?button\.addEventListener\('click'/);\n  assert.ok(main.indexOf('bindCriticalWorldEntry();',main.indexOf('async function init(){'))<main.indexOf('try{bind();',main.indexOf('async function init(){')));
   assert.match(main,/document\.querySelectorAll\('\[data-map\]'\)/);
   const select=main.slice(main.indexOf('function selectMap('),main.indexOf('function showMenuTab('));
   assert.match(select,/buildWorld\(\)/);
