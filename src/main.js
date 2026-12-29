@@ -202,7 +202,8 @@ const foliageSunDirection=new THREE.Vector3();
 const waterfallFlowMaterials=[];
 const poolRippleMaterials=[];
 const mountainStreamFlowMaterials=[];
-let selectedVehicleId=playerPreferences.vehicle;
+const ORIGINAL_VEHICLE_IDS=Object.freeze(['timeAttack','outlaw','kei','jdm']);
+let selectedVehicleId=ORIGINAL_VEHICLE_IDS.includes(playerPreferences.vehicle)?playerPreferences.vehicle:'timeAttack';
 let stuntRamp=null,stuntRamps=[];
 
 let activeMapId=playerPreferences.map;
@@ -478,12 +479,7 @@ const VEHICLES=Object.freeze({
   timeAttack:{name:'TIME-ATTACK HOT HATCH',subtitle:'GUNMETAL / CARBON / ORANGE',body:0x45494c,accent:0xe66a32,roof:0x282c30,roughness:.38,metalness:.82,clearcoat:1,coatRoughness:.14,tire:0x101112,wheel:0x202428,style:'turbofan'},
   outlaw:{name:'TWIN-TURBO OUTLAW',subtitle:'SATIN OLIVE / BURNT TITANIUM',body:0x62654a,accent:0x8f9670,roof:0x383a2d,roughness:.7,metalness:.28,clearcoat:.28,coatRoughness:.42,tire:0x0b0c0c,wheel:0x242522,style:'slick'},
   kei:{name:'KEI DRIFT TRUCK',subtitle:'VERMILION / CREAM / COPPER',body:0xb9362b,accent:0xe7d9bd,roof:0xe7d9bd,roughness:.32,metalness:.38,clearcoat:.94,coatRoughness:.17,tire:0x101010,wheel:0x272522,style:'mesh'},
-  jdm:{name:'90s JDM DRIFT COUPE',subtitle:'MIDNIGHT PURPLE / GOLD',body:0x30213e,accent:0xb48a43,roof:0x1b1a20,roughness:.3,metalness:.76,clearcoat:1,coatRoughness:.12,tire:0x0c0c0e,wheel:0xb18a43,style:'six-spoke'},
-  classicMuscle:{name:'CLASSIC WIDEBODY MUSCLE',subtitle:'SATIN GUNMETAL / BRONZE / TWIN TURBO',body:0x33383d,accent:0x765c49,roof:0x20252a,roughness:.42,metalness:.78,clearcoat:.96,coatRoughness:.17,tire:0x101112,wheel:0x8b5a38,style:'deepDish'},
-  trackHatch:{name:'WIDEBODY TRACK HATCH',subtitle:'SILVER / EXPOSED CARBON / BLUE CAGE',body:0xc1c5c7,accent:0x2874bd,roof:0x24292d,roughness:.3,metalness:.68,clearcoat:1,coatRoughness:.12,tire:0x101112,wheel:0x34383b,style:'mesh'},
-  retroCoupe:{name:'RETRO DRIFT COUPE',subtitle:'OLIVE / CARBON / LIME ACCENTS',body:0x555943,accent:0xb4d34a,roof:0x30332a,roughness:.48,metalness:.42,clearcoat:.78,coatRoughness:.22,tire:0x101112,wheel:0x393b35,style:'six-spoke'},
-  classicGT:{name:'CHAMPAGNE CLASSIC GT',subtitle:'CHAMPAGNE / CARBON / BRONZE',body:0xbba77f,accent:0xd8aa26,roof:0xc7b58f,roughness:.34,metalness:.52,clearcoat:1,coatRoughness:.16,tire:0x101112,wheel:0x80572f,style:'deepDish'},
-  openBuggy:{name:'OPEN-FRAME TRACK BUGGY',subtitle:'EXPOSED CHASSIS / YELLOW CAGE / TURBO',body:0xb7a36e,accent:0xe1b52b,roof:0x34302a,roughness:.55,metalness:.35,clearcoat:.55,coatRoughness:.3,tire:0x101112,wheel:0x79552f,style:'deepDish'}
+  jdm:{name:'90s JDM DRIFT COUPE',subtitle:'MIDNIGHT PURPLE / GOLD',body:0x30213e,accent:0xb48a43,roof:0x1b1a20,roughness:.3,metalness:.76,clearcoat:1,coatRoughness:.12,tire:0x0c0c0e,wheel:0xb18a43,style:'six-spoke'}
 });
 const garageVehicleIds=Object.keys(VEHICLES);
 const garageSave=loadGarageSave(undefined,garageVehicleIds,Object.fromEntries(garageVehicleIds.map(id=>[id,modSystem.defaultBuild(id)])));
