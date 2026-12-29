@@ -2327,7 +2327,7 @@ function setTirePressureSetup(axle,value){
  selectedTirePressureSetup=normalizeTirePressureSetup({...selectedTirePressureSetup,[axle]:Number(value)});
  engine.config.tirePressures=[...selectedTirePressureSetup.wheelPressures];engine.tirePressure=[...selectedTirePressureSetup.wheelPressures];
  try{localStorage.setItem('macro-drift.tire-pressure-setup.v1',JSON.stringify({front:selectedTirePressureSetup.front,rear:selectedTirePressureSetup.rear}));}catch{}
- syncGarageStats();trackGameEvent('tire_pressure_setup_changed',{axle,pressure:selectedTirePressureSetup[axle]});
+ syncGarageStats();
 }
 function setTireTreadPattern(pattern){
   if(!TIRE_TREAD_PATTERN_IDS.includes(pattern)||pattern===selectedTireTreadPattern)return;
