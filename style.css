@@ -652,3 +652,7 @@ body.cinematic-camera-active::after{bottom:0}
 .swatch-retroCoupe{background:linear-gradient(135deg,#555943 0%,#34382e 60%,#b4d34a 61%,#6a704f 100%);border-color:#b4d34a}
 .swatch-classicGT{background:linear-gradient(135deg,#d7c49b 0%,#9b8968 52%,#282b2d 53%,#c8b58d 100%);border-color:#b28b4c}
 .swatch-openBuggy{background:linear-gradient(135deg,#c5ae75 0%,#36332c 48%,#d5a51f 49%,#77603a 100%);border-color:#d5a51f}
+
+
+/* On touch-first driving surfaces, keep the direct menu exit out of the active playfield. */
+@media (pointer:coarse){#hud.gesture-driving #menuBtn{display:none!important;pointer-events:none!important}}
