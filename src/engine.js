@@ -21,6 +21,7 @@ import {stepTireThermalGrip} from './tireThermalGrip.js?v=progressive-tire-therm
 import {tirePressureAtTemperature} from './tirePressureThermal.js?v=tyre-pressure-thermal-1';
 import {sampleAntiRollBar} from './antiRollBar.js?v=progressive-anti-roll-1';
 import {applyAerodynamicDownforce} from './aerodynamicDownforce.js?v=speed-sensitive-aero-downforce-1';
+import {sampleAdaptiveSteering} from './steeringDynamics.js?v=adaptive-high-speed-steering-1';
 // Macro Drift vehicle powertrain + chassis model.
 // Units: metres, seconds, kilograms, newtons, radians, m/s, RPM.
 // Pure JavaScript: deterministic, renderer-independent, and safe to test in Node.
@@ -196,8 +197,15 @@ export class MacroDriftEngine {
     const speedBeforeTurn=Math.hypot(oldLong,oldLat);
     const steeringRate=Number.isFinite(c.steeringResponseRate)?clamp(c.steeringResponseRate,2,40):14;
     this.steer+=(this.steerTarget-this.steer)*(1-Math.exp(-steeringRate*dt));
-    const speedSteerScale=1/(1+Math.abs(oldLong)*.045);
-    const steerAngle=this.steer*c.maxSteerAngle*speedSteerScale;
+    const steeringResponse=sampleAdaptiveSteering(this.steer,oldLong,this.slipAngle,{
+      maxSteerAngle:c.maxSteerAngle,referenceSpeed:c.steeringReferenceSpeed??28,
+      speedStrength:c.steeringSpeedStrength??1.35,minimumScale:c.steeringMinimumScale??.3,
+      countersteerStrength:c.countersteerStrength??.22,maxCountersteerAssist:c.maxCountersteerAssist??.18,
+      drifting:this.drifting,handbrake:this.handbrake
+    });
+    const steerAngle=steeringResponse.angle;
+    this.steeringSpeedScale=steeringResponse.speedScale;
+    this.countersteerAssist=steeringResponse.countersteerAssist;
     // Arcade drift response adds rotation authority without changing steering sign:
     // countersteering therefore remains a direct, predictable opposing input.
     const driftYawAssist=(this.handbrake||this.clutchKick)&&speedBeforeTurn>2.5?1.06:1;
@@ -515,7 +523,7 @@ export class MacroDriftEngine {
     const values={
       x:this.x,z:this.z,yaw:this.yaw,vx:this.vx,vz:this.vz,
       height:this.height,verticalVelocity:this.verticalVelocity,grounded:this.grounded,airborne:this.airborne,landingImpact:this.landingImpact,landingRecovery:this.landingRecovery,rampLaunches:this.rampLaunches,stuntScore:this.stuntScoring.snapshot(),
-      speed:this.speed,speedKmh:this.speed*3.6,aerodynamicDownforceLoad:this.aerodynamicDownforceLoad??0,rpm:this.rpm,idleRpm:this.config.idleRpm,redlineRpm:this.config.redlineRpm,gear:this.gear,
+      speed:this.speed,speedKmh:this.speed*3.6,aerodynamicDownforceLoad:this.aerodynamicDownforceLoad??0,steeringSpeedScale:this.steeringSpeedScale??1,countersteerAssist:this.countersteerAssist??1,rpm:this.rpm,idleRpm:this.config.idleRpm,redlineRpm:this.config.redlineRpm,gear:this.gear,
       throttle:this.throttle,brake:this.brake,steer:this.steer,reverse:this.reverse,neutral:this.neutral,handbrake:this.handbrake,
       lateralSpeed:this.lateralSpeed,slipAngle:this.slipAngle,
       drifting:this.drifting,boostCharge:this.boostCharge,
