@@ -46,7 +46,7 @@ void AMacroDriftTestVehiclePawn::SetupPlayerInputComponent(UInputComponent* Play
     PlayerInputComponent->BindAction(TEXT("Handbrake"), IE_Pressed, this, &AMacroDriftTestVehiclePawn::SetHandbrakePressed);
     PlayerInputComponent->BindAction(TEXT("Handbrake"), IE_Released, this, &AMacroDriftTestVehiclePawn::SetHandbrakeReleased);
     PlayerInputComponent->BindAction(TEXT("Boost"), IE_Pressed, this, &AMacroDriftTestVehiclePawn::ApplyBoostPressed);
-    PlayerInputComponent->BindAction(TEXT("Boost"), IE_Released, this, &AMacroDriftTestVehiclePawn::ApplyBoostPressed);
+    PlayerInputComponent->BindAction(TEXT("Boost"), IE_Released, this, &AMacroDriftTestVehiclePawn::ApplyBoostReleased);
 }
 void AMacroDriftTestVehiclePawn::ApplyThrottle(float Value)
 {
@@ -66,7 +66,5 @@ void AMacroDriftTestVehiclePawn::SetHandbrakeReleased()
 {
     if (VehicleBody) VehicleBody->SetAngularDamping(1.8f);
 }
-void AMacroDriftTestVehiclePawn::ApplyBoostPressed()
-{
-    bBoostRequested = !bBoostRequested;
-}
+void AMacroDriftTestVehiclePawn::ApplyBoostPressed() { bBoostRequested = true; }
+void AMacroDriftTestVehiclePawn::ApplyBoostReleased() { bBoostRequested = false; }
