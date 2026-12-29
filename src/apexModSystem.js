@@ -10,7 +10,7 @@ export const GARAGE_CARS=Object.freeze({
   outlaw:{id:'outlaw',name:'Twin-Turbo Outlaw Muscle Coupe',mass:1.22,power:1.12,torque:1.16,grip:.98,topSpeed:1.08,archLimitMm:20,minRideHeightMm:5,baseAero:1.08,engineFamily:'V8',engineDisplacementLitres:5.7},
   kei:{id:'kei',name:'Kei Drift Truck',mass:1.08,power:.88,torque:.94,grip:1.08,topSpeed:.92,archLimitMm:18,minRideHeightMm:3,baseAero:.96,engineFamily:'V8',engineDisplacementLitres:4.0},
   jdm:{id:'jdm',name:'90s JDM Drift Coupe',mass:1.16,power:1.02,torque:1.04,grip:1.10,topSpeed:1.00,archLimitMm:18,minRideHeightMm:4,baseAero:1.06,engineFamily:'V8',engineDisplacementLitres:5.0},
-  classicMuscle:{id:'classicMuscle',name:'Classic Widebody Muscle',mass:1.24,power:1.14,torque:1.18,grip:.98,topSpeed:1.08,archLimitMm:22,minRideHeightMm:5,baseAero:1.1,engineFamily:'V8',engineDisplacementLitres:6.2},
+  classicMuscle:{id:'classicMuscle',name:'Classic Widebody Muscle',mass:1.24,power:1.14,torque:1.18,grip:.98,topSpeed:1.08,archLimitMm:22,minRideHeightMm:5,baseAero:1.1,engineFamily:'V8',engineDisplacementLitres:5.7},
   trackHatch:{id:'trackHatch',name:'Widebody Track Hatch',mass:1.1,power:1.03,torque:1.02,grip:1.13,topSpeed:.99,archLimitMm:20,minRideHeightMm:3,baseAero:1.12,engineFamily:'V8',engineDisplacementLitres:4.8},
   retroCoupe:{id:'retroCoupe',name:'Retro Drift Coupe',mass:1.15,power:1.04,torque:1.06,grip:1.08,topSpeed:1.01,archLimitMm:21,minRideHeightMm:4,baseAero:1.08,engineFamily:'V8',engineDisplacementLitres:5.2},
   classicGT:{id:'classicGT',name:'Champagne Classic GT',mass:1.18,power:1.08,torque:1.1,grip:1.04,topSpeed:1.05,archLimitMm:21,minRideHeightMm:4,baseAero:1.1,engineFamily:'V8',engineDisplacementLitres:5.6},
