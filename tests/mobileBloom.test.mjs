@@ -17,3 +17,12 @@ test('mobile bloom profiles remain bounded for invalid quality tiers',()=>{
  assert.deepEqual(getMobileBloomProfile(-1),getMobileBloomProfile(0));
  assert.deepEqual(getMobileBloomProfile(99),getMobileBloomProfile(2));
 });
+
+test('mobile SSAO is enabled only on tiers with a bounded low-resolution budget',()=>{
+ const a=getMobileBloomProfile(0),b=getMobileBloomProfile(1),c=getMobileBloomProfile(2);
+ assert.equal(a.ssaoEnabled,true);
+ assert.equal(b.ssaoEnabled,true);
+ assert.equal(c.ssaoEnabled,false);
+ assert.ok(a.ssaoIntensity>b.ssaoIntensity&&b.ssaoIntensity>c.ssaoIntensity);
+ assert.ok(a.ssaoResolutionScale>b.ssaoResolutionScale&&b.ssaoResolutionScale>c.ssaoResolutionScale);
+});
