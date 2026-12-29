@@ -27,3 +27,20 @@ test('traffic signal timing and direction are deterministic',()=>{
  assert.deepEqual(sampleOpenWorldTraffic(plan,25),sampleOpenWorldTraffic(plan,25));
  assert.ok(plan.every(v=>v.signalSide===-1||v.signalSide===1));
 });
+
+test('traffic fills the mobile vehicle budget across available routes with even cyclic spacing',()=>{
+ const plan=createOpenWorldTrafficPlan(ribbons,{maxVehicles:8,seed:73});
+ assert.equal(plan.length,8);
+ for(let route=0;route<2;route++){
+  const vehicles=plan.filter(vehicle=>vehicle.routeIndex===route).sort((a,b)=>a.routeSlot-b.routeSlot);
+  assert.equal(vehicles.length,4);
+  assert.ok(vehicles.every(vehicle=>vehicle.routeCount===4&&vehicle.spacing===vehicle.length*2/4));
+  for(let i=1;i<vehicles.length;i++)assert.ok(Math.abs((vehicles[i].phase-vehicles[i-1].phase)-vehicles[i].spacing)<vehicles[i].spacing*.08);
+ }
+});
+test('traffic route distribution remains deterministic and respects low caps',()=>{
+ const a=createOpenWorldTrafficPlan(ribbons,{maxVehicles:5,seed:91}),b=createOpenWorldTrafficPlan(ribbons,{maxVehicles:5,seed:91});
+ assert.deepEqual(a,b);assert.equal(a.length,5);
+ assert.deepEqual(a.map(v=>v.routeIndex),[0,1,0,1,0]);
+ assert.equal(createOpenWorldTrafficPlan(ribbons,{maxVehicles:1}).length,1);
+});
