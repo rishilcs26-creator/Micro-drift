@@ -6,7 +6,7 @@ const PROFILES=Object.freeze([
  Object.freeze({fogStrength:1,windScale:1,transmission:1,terrainDetail:1}),
  Object.freeze({fogStrength:1.08,windScale:1.12,transmission:1.12,terrainDetail:1.12})
 ]);
-const makeColor=(hex=0x9ab3c9)=>({r:((hex>>16)&255)/255,g:((hex>>8)&255)/255,b:(hex&255)/255,isColor:true,setHex(value){this.r=((value>>16)&255)/255;this.g=((value>>8)&255)/255;this.b=(value&255)/255;return this;},setRGB(r,g,b){this.r=r;this.g=g;this.b=b;return this;},copy(value){this.r=value.r;this.g=value.g;this.b=value.b;return this;}});
+const makeColor=(hex=0x9ab3c9)=>({r:((hex>>16)&255)/255,g:((hex>>8)&255)/255,b:(hex&255)/255,isColor:true,setHex(value){this.r=((value>>16)&255)/255;this.g=((value>>8)&255)/255;this.b=(value&255)/255;return this;},setRGB(r,g,b){this.r=r;this.g=g;this.b=b;return this;},copy(value){this.r=value.r;this.g=value.g;this.b=value.b;return this;},getHex(){return(Math.round(this.r*255)<<16)|(Math.round(this.g*255)<<8)|Math.round(this.b*255);}});
 const fogUniforms=new WeakMap();
 const slopeUniforms=new WeakMap();
 
@@ -41,13 +41,13 @@ export function configureHeightFog(material,{baseY=0,height=42,color=0x9ab3c9,st
    shader.uniforms.uEnvFogStrength={value:.42};
    shader.uniforms.uEnvFogStart={value:30};
    shader.uniforms.uEnvFogEnd={value:320};
-   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\\nvarying vec3 vEnvFogWorldPosition;');
-   shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\\nvEnvFogWorldPosition=(modelMatrix*vec4(transformed,1.0)).xyz;');
-   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\\nuniform float uEnvFogBaseY;\\nuniform float uEnvFogHeight;\\nuniform vec3 uEnvFogColor;\\nuniform float uEnvFogStrength;\\nuniform float uEnvFogStart;\\nuniform float uEnvFogEnd;\\nvarying vec3 vEnvFogWorldPosition;');
+   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vEnvFogWorldPosition;');
+   shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvEnvFogWorldPosition=(modelMatrix*vec4(transformed,1.0)).xyz;');
+   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uEnvFogBaseY;\nuniform float uEnvFogHeight;\nuniform vec3 uEnvFogColor;\nuniform float uEnvFogStrength;\nuniform float uEnvFogStart;\nuniform float uEnvFogEnd;\nvarying vec3 vEnvFogWorldPosition;');
    shader.fragmentShader=shader.fragmentShader.replace('#include <fog_fragment','#include <fog_fragment');
    const anchor='#include <fog_fragment>';
    if(!shader.fragmentShader.includes(anchor))throw new Error('Three.js fog_fragment shader chunk is unavailable');
-   shader.fragmentShader=shader.fragmentShader.replace(anchor,anchor+'\\nfloat envHeightMask=1.0-smoothstep(uEnvFogBaseY,uEnvFogBaseY+max(uEnvFogHeight,.01),vEnvFogWorldPosition.y);\\nfloat envDistanceMask=smoothstep(uEnvFogStart,max(uEnvFogStart+.01,uEnvFogEnd),length(vEnvFogWorldPosition-cameraPosition));\\nfloat envFogAmount=clamp(envHeightMask*envDistanceMask*uEnvFogStrength,0.0,.9);\\ngl_FragColor.rgb=mix(gl_FragColor.rgb,uEnvFogColor,envFogAmount);');
+   shader.fragmentShader=shader.fragmentShader.replace(anchor,anchor+'\nfloat envHeightMask=1.0-smoothstep(uEnvFogBaseY,uEnvFogBaseY+max(uEnvFogHeight,.01),vEnvFogWorldPosition.y);\nfloat envDistanceMask=smoothstep(uEnvFogStart,max(uEnvFogStart+.01,uEnvFogEnd),length(vEnvFogWorldPosition-cameraPosition));\nfloat envFogAmount=clamp(envHeightMask*envDistanceMask*uEnvFogStrength,0.0,.9);\ngl_FragColor.rgb=mix(gl_FragColor.rgb,uEnvFogColor,envFogAmount);');
    fogUniforms.set(this,shader.uniforms);
   };
   const priorKey=material.customProgramCacheKey?.bind(material);
@@ -91,12 +91,12 @@ export function configureSlopeTerrainBlend(material,{rockColor=0x5c5852,threshol
    shader.uniforms.uEnvRockColor={value:makeColor(0x5c5852)};
    shader.uniforms.uEnvSlopeThreshold={value:.68};
    shader.uniforms.uEnvSlopeBlend={value:.75};
-   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\\nvarying vec3 vEnvTerrainNormal;');
-   shader.vertexShader=shader.vertexShader.replace('#include <defaultnormal_vertex>','#include <defaultnormal_vertex>\\nvEnvTerrainNormal=normalize(mat3(modelMatrix)*objectNormal);');
-   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\\nuniform vec3 uEnvRockColor;\\nuniform float uEnvSlopeThreshold;\\nuniform float uEnvSlopeBlend;\\nvarying vec3 vEnvTerrainNormal;');
+   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vEnvTerrainNormal;');
+   shader.vertexShader=shader.vertexShader.replace('#include <defaultnormal_vertex>','#include <defaultnormal_vertex>\nvEnvTerrainNormal=normalize(mat3(modelMatrix)*objectNormal);');
+   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uEnvRockColor;\nuniform float uEnvSlopeThreshold;\nuniform float uEnvSlopeBlend;\nvarying vec3 vEnvTerrainNormal;');
    const anchor='#include <map_fragment>';
    if(!shader.fragmentShader.includes(anchor))throw new Error('Three.js map_fragment shader chunk is unavailable');
-   shader.fragmentShader=shader.fragmentShader.replace(anchor,anchor+'\\nfloat envCliffMask=1.0-smoothstep(uEnvSlopeThreshold-.15,uEnvSlopeThreshold+.1,abs(normalize(vEnvTerrainNormal).y));\\ndiffuseColor.rgb=mix(diffuseColor.rgb,uEnvRockColor,envCliffMask*uEnvSlopeBlend);');
+   shader.fragmentShader=shader.fragmentShader.replace(anchor,anchor+'\nfloat envCliffMask=1.0-smoothstep(uEnvSlopeThreshold-.15,uEnvSlopeThreshold+.1,abs(normalize(vEnvTerrainNormal).y));\ndiffuseColor.rgb=mix(diffuseColor.rgb,uEnvRockColor,envCliffMask*uEnvSlopeBlend);');
    slopeUniforms.set(this,shader.uniforms);
   };
   const priorKey=material.customProgramCacheKey?.bind(material);
