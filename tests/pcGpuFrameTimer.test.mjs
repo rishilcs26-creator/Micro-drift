@@ -1,7 +1,16 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {createGpuFrameTimer} from '../src/pcGpuFrameTimer.js';
-function fakeGL({available=true,disjoint=false,result=12_500_000}={}){const calls=[],ext={TIME_ELAPSED_EXT:1,GPU_DISJOINT_EXT:2};return {QUERY_RESULT_AVAILABLE:3,QUERY_RESULT:4,createQuery:()=>({id:calls.length}),beginQuery:(...a)=>calls.push(['begin',...a]),endQuery:(...a)=>calls.push(['end',...a]),getParameter:()=>disjoint,getQueryParameter:(_q,p)=>p===3?available:result,deleteQuery:q=>calls.push(['delete',q]),getExtension:()=>ext,calls};}
+function fakeGL({available=true,disjoint=false,result=12_500_000,fail={}}={}){
+ const calls=[],ext={TIME_ELAPSED_EXT:1,GPU_DISJOINT_EXT:2};
+ const maybeFail=name=>{if(fail[name])throw new Error(name+' failed');};
+ return {QUERY_RESULT_AVAILABLE:3,QUERY_RESULT:4,createQuery:()=>{maybeFail('createQuery');return {id:calls.length};},beginQuery:(...a)=>{maybeFail('beginQuery');calls.push(['begin',...a]);},endQuery:(...a)=>{maybeFail('endQuery');calls.push(['end',...a]);},getParameter:()=>{maybeFail('getParameter');return disjoint;},getQueryParameter:(_q,p)=>{maybeFail('getQueryParameter');return p===3?available:result;},deleteQuery:q=>{maybeFail('deleteQuery');calls.push(['delete',q]);},getExtension:()=>{maybeFail('getExtension');return ext;},calls};
+}
 test('GPU timer reports asynchronous elapsed time in milliseconds',()=>{const gl=fakeGL(),t=createGpuFrameTimer(gl);t.begin();t.end();assert.equal(t.poll(),12.5);assert.equal(t.supported,true);});
 test('timer safely disables itself when the extension is unavailable',()=>{const t=createGpuFrameTimer({getExtension:()=>null});assert.equal(t.supported,false);t.begin();t.end();assert.equal(t.poll(),null);});
 test('disjoint GPU samples are discarded',()=>{const gl=fakeGL({disjoint:true}),t=createGpuFrameTimer(gl);t.begin();t.end();assert.equal(t.poll(),null);});
-test('dispose releases active and queued query resources',()=>{const gl=fakeGL({available:false}),t=createGpuFrameTimer(gl);t.begin();t.end();t.dispose();assert.ok(gl.calls.some(c=>c[0]==='delete'));});
+test('dispose releases active and queued query resources',()=>{const gl=fakeGL({available:false}),t=createGpuFrameTimer(gl);t.begin();t.end();t.dispose();assert.ok(gl.calls.some(c=>c[0]==='delete'));assert.equal(t.supported,false);});
+test('query creation and begin failures disable the optional timer without throwing',()=>{for(const fail of [{createQuery:true},{beginQuery:true}]){const t=createGpuFrameTimer(fakeGL({fail}));assert.doesNotThrow(()=>t.begin());assert.equal(t.supported,false);assert.equal(t.poll(),null);}});
+test('end-query failures release the active query and disable timing',()=>{const gl=fakeGL({fail:{endQuery:true}}),t=createGpuFrameTimer(gl);t.begin();assert.doesNotThrow(()=>t.end());assert.equal(t.supported,false);assert.ok(gl.calls.some(c=>c[0]==='delete'));});
+test('poll failures fail closed and release queued queries',()=>{const gl=fakeGL({fail:{getQueryParameter:true}}),t=createGpuFrameTimer(gl);t.begin();t.end();assert.doesNotThrow(()=>t.poll());assert.equal(t.supported,false);assert.ok(gl.calls.some(c=>c[0]==='delete'));});
+test('extension discovery failures disable timing without affecting startup',()=>{assert.doesNotThrow(()=>{const t=createGpuFrameTimer({getExtension(){throw new Error('blocked');}});assert.equal(t.supported,false);});});
+test('dispose is idempotent and methods remain inert afterwards',()=>{const t=createGpuFrameTimer(fakeGL());t.begin();t.end();t.dispose();t.dispose();assert.doesNotThrow(()=>{t.begin();t.end();t.poll();});assert.equal(t.supported,false);});
