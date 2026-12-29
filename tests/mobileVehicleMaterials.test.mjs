@@ -15,7 +15,10 @@ test('mobile paint shader uses a single cell hash rather than the PC neighbourho
  assert.match(patch.fragmentBody,/cameraPosition/);
 });
 test('mobile paint configuration fails closed for unsupported materials',()=>{
- assert.equal(configureMobileMetallicFlakes({isMeshStandardMaterial:true}),false);
+ assert.equal(configureMobileMetallicFlakes({isMeshBasicMaterial:true}),false);
+ const gltfPaint={isMeshStandardMaterial:true,userData:{}};
+ assert.equal(configureMobileMetallicFlakes(gltfPaint),true);
+ assert.equal(gltfPaint.userData.mobileMetallicFlakesPatched,true);
  assert.equal(applyMobileMetallicFlakes(null,0),0);
 });
 test('mobile paint profile clamps invalid and high quality tiers safely',()=>{
