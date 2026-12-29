@@ -258,7 +258,7 @@ export class MacroDriftEngine {
       surfaceMu:this.wheelSurfaceMu,tireCondition:this.tireCondition,
       tireGrip:this.tireTemperature.map((temp,i)=>tireTemperatureGripFactor(temp,c.tireCompound)*tirePressureGripFactor(this.tirePressure[i])),
       mass:c.mass,throttle:this.throttle,slipAngle:this.slipAngle,drifting:this.drifting,
-      airborne:this.airborne
+      airborne:false
     });
     this.driveWheelForce=driveResult.wheelForces;
     this.differentialLock=driveResult.differentialLock;
