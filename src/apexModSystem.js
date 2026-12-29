@@ -100,7 +100,7 @@ export class ApexModSystem{
     if(!result)result=this.validateAndOptimise(this.defaultBuild());
     const {stats}=result;
     const suspensionTravel=result.state.suspension==='rally'?.195:result.state.suspension==='low'?.125:result.state.suspension==='track'?.15:.16;
-    return {...V8_POWERTRAIN,engineDisplacementLitres:this.car.engineDisplacementLitres,tireCompound:result.state.tires,mass:clamp(stats.massKg,.82,1.35),peakTorque:.76*stats.torqueIndex,maxSpeed:55*stats.topSpeedFactor,maxLateralGrip:1.35*clamp(stats.grip+(stats.aeroIndex-1)*.025,.72,1.42),brakeForce:27*stats.brake,aeroDrag:.0007*clamp(1+(stats.aeroIndex-1)*.16,.9,1.12),suspensionTravel};
+    return {...V8_POWERTRAIN,engineDisplacementLitres:this.car.engineDisplacementLitres,tireCompound:result.state.tires,mass:clamp(stats.massKg,.82,1.35),peakTorque:.76*stats.torqueIndex,maxSpeed:55*stats.topSpeedFactor,maxLateralGrip:1.35*clamp(stats.grip+(stats.aeroIndex-1)*.025,.72,1.42),brakeForce:32*stats.brake,aeroDrag:.0007*clamp(1+(stats.aeroIndex-1)*.16,.9,1.12),suspensionTravel};
   }
   getPartOptions(category){
     if(!PART_CATALOG[category])return [];
