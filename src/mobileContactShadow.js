@@ -36,7 +36,7 @@ export function updateMobileContactShadow(state,{car,airborne=false,height=0,sus
  if(!state||state.disposed||!car)return false;
  const profile=getMobileContactShadowProfile(qualityTier);
  const response=sampleMobileContactShadow({airborne,height,suspension,qualityTier});
- state.mesh.position.x=car.position.x;state.mesh.position.z=car.position.z;state.mesh.rotation.z=-car.rotation.y;
+ state.mesh.position.x=car.position.x;state.mesh.position.z=car.position.z;
  state.mesh.scale.set(profile.width*response.scale,profile.length*response.scale,1);
  state.material.uniforms.uOpacity.value=response.opacity;
  state.material.uniforms.uSoftness.value=response.softness;
