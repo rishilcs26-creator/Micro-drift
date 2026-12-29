@@ -1,0 +1,19 @@
+const WHEEL_OFFSETS=Object.freeze([[-.66,.68],[.66,.68],[-.66,-.68],[.66,-.68]]);
+export function getPCTyreContactShadowOpacity({airborne=false,suspensionTravel=0,profile='high',baseOpacity=.34}={}){
+ const strength=profile==='ultra'?1:profile==='high'?.88:profile==='standard'?.72:0;
+ if(airborne||strength<=0)return 0;
+ const travel=Number.isFinite(suspensionTravel)?Math.max(0,Math.min(1,Math.abs(suspensionTravel))):0;
+ return Math.max(0,Math.min(.48,baseOpacity*strength*(1-travel*.32)));
+}
+export function createPCTyreContactShadows({THREE,scene,profile='high'}){
+ if(!THREE?.Mesh||!THREE?.CircleGeometry||!THREE?.ShaderMaterial||!scene?.add)throw new TypeError('Three.js and scene are required');
+ const geometry=new THREE.CircleGeometry(1,32);
+ const material=new THREE.ShaderMaterial({transparent:true,depthWrite:false,depthTest:true,toneMapped:false,uniforms:{uOpacity:{value:.3}},vertexShader:'varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'varying vec2 vUv;uniform float uOpacity;void main(){vec2 p=(vUv-.5)*2.0;float r=dot(p,p);float alpha=exp(-r*4.6)*smoothstep(1.0,.18,r)*uOpacity;gl_FragColor=vec4(0.012,0.016,0.02,alpha);}'});
+ const spots=WHEEL_OFFSETS.map(()=>{const mesh=new THREE.Mesh(geometry,material);mesh.name='pc-tyre-ground-contact-shadow';mesh.rotation.x=-Math.PI/2;mesh.position.y=-.092;mesh.scale.set(.46,.23,1);mesh.renderOrder=2;scene.add(mesh);return mesh;});
+ function update({x=0,z=0,yaw=0,airborne=false,suspension=[],profile:nextProfile=profile}={}){
+  const c=Math.cos(yaw),s=Math.sin(yaw);
+  for(let i=0;i<spots.length;i++){const [lx,lz]=WHEEL_OFFSETS[i],mesh=spots[i],travel=suspension[i]?.travel??0;mesh.position.x=x+c*lx+s*lz;mesh.position.z=z-s*lx+c*lz;material.uniforms.uOpacity.value=getPCTyreContactShadowOpacity({airborne,suspensionTravel:travel,profile:nextProfile});}
+ }
+ function dispose(){for(const mesh of spots)scene.remove(mesh);geometry.dispose();material.dispose();}
+ update({profile});return {spots,material,update,dispose};
+}
