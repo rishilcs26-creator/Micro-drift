@@ -607,10 +607,10 @@ function makeCar(vehicleId=selectedVehicleId) {
     cageRoot.rotation.y=vehicleId==='kei'?-Math.PI/2:vehicleId==='timeAttack'?Math.PI/2:0;
     bodywork.add(cageRoot);
     const compactTruck=vehicleId==='kei';
-    const postHeight=compactTruck?.34:.48;
-    const postCentreY=compactTruck?.78:.99;
-    const crossbarY=compactTruck?.96:1.22;
-    const rearZ=compactTruck?-.34:-.48,frontZ=compactTruck?.22:.28;
+    const postHeight=compactTruck ? .34 : .48;
+    const postCentreY=compactTruck ? .78 : .99;
+    const crossbarY=compactTruck ? .96 : 1.22;
+    const rearZ=compactTruck ? -.34 : -.48,frontZ=compactTruck ? .22 : .28;
     for(const x of [-.34,.34])for(const z of [rearZ,frontZ])addBox(cageRoot,.035,postHeight,.035,cageMat,x,postCentreY,z,0,0,(z<0?-.08:.08));
     addBox(cageRoot,.72,.035,.035,cageMat,0,crossbarY,-.1);
     if(fit.rollCage==='full')addBox(cageRoot,.035,postHeight,.035,cageMat,0,postCentreY,rearZ);
