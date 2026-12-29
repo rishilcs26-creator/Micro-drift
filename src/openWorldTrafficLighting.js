@@ -8,5 +8,5 @@ export function sampleTrafficHeadlightResponse({nightBlend=0,rainIntensity=0,mis
  const mist=clamp(Number.isFinite(mistIntensity)?mistIntensity:0,0,1);
  const adverseVisibility=clamp(rain*.48+mist*.62,0,.82);
  const demand=clamp(night*.82+adverseVisibility*(.38+night*.18),0,1);
- return Object.freeze({opacity:.12+demand*.86,emissiveIntensity:.2+demand*2.2,visibilityDemand:demand});
+ return Object.freeze({opacity:.12+demand*.86,emissiveIntensity:Math.min(2.4,.2+demand*2.2),visibilityDemand:demand});
 }
