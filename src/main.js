@@ -18,6 +18,7 @@ import {createGpuFrameTimer} from './pcGpuFrameTimer.js?v=pc-gpu-frame-timer-1';
 import {createPCResolutionState,stepPCResolutionBudget,resetPCResolutionState} from './pcAdaptiveResolution.js?v=pc-adaptive-resolution-1';
 import {createPCVehicleReflectionState,getPCVehicleReflectionProfile,configurePCVehicleReflections,bindPCVehicleReflectionMaterials,stepPCVehicleReflections,disposePCVehicleReflections} from './pcVehicleReflections.js?v=pc-reflection-lifecycle-rotation-2';
 import {loadReferenceVehicleModel,resetVehicleWheelEntries} from './referenceVehicleModels.js?v=reference-glb-wheel-node-recovery-3';
+import {buildVehicleFenderFlareData} from './vehicleFenderFlare.js?v=curved-widebody-fender-arches-1';
 
 const mobileGraphics=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
 const pcGraphicsDevice=!/iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent);
@@ -695,10 +696,17 @@ function makeCar(vehicleId=selectedVehicleId) {
   const archScale=fit.bodyKit==='widebody'?1.085:fit.bodyKit==='overfender'?1.045:1;
   bodywork.scale.x=archScale;
   if(fit.bodyKit!=='stock'){
-    const flareMat=paint;
-    for(const x of [-.69,.69])for(const z of [-.66,.66]){
-      const flare=metalMesh(bodywork,new THREE.BoxGeometry(.12,.42,.5),flareMat,x,.54,z);
-      flare.position.x=x;
+    const flareMat=paint.clone();flareMat.side=THREE.DoubleSide;
+    flareMat.roughness=Math.min(flareMat.roughness??.35,.32);
+    for(const side of [-1,1])for(const wheelZ of [-.68,.68]){
+      const data=buildVehicleFenderFlareData({side,wheelZ});
+      const geometry=new THREE.BufferGeometry();
+      geometry.setAttribute('position',new THREE.BufferAttribute(data.positions,3));
+      geometry.setIndex(new THREE.BufferAttribute(data.indices,1));
+      geometry.computeVertexNormals();geometry.computeBoundingSphere();
+      const flare=new THREE.Mesh(geometry,flareMat);
+      flare.name='sculpted-widebody-fender-arch';
+      flare.castShadow=true;flare.receiveShadow=true;bodywork.add(flare);
     }
   }
   if(fit.frontAero==='splitter'||fit.frontAero==='fmic'){
