@@ -42,3 +42,12 @@ test('malformed samples never return invalid terrain offsets',()=>{
  stepSoftGroundRuts(state,NaN,[{x:NaN,z:Infinity,surface:'mud'}]);
  assert.equal(sampleSoftGroundRutHeight(state,0,0),0);
 });
+
+test('each visible rut retains its travel heading and source surface',()=>{
+ const state=createSoftGroundRutState();
+ stepSoftGroundRuts(state,.1,[wheel(0,'mud'),wheel(0,'mud'),wheel(0,'mud'),wheel(0,'mud')]);
+ stepSoftGroundRuts(state,.1,[wheel(.7,'mud'),wheel(.7,'mud'),wheel(.7,'mud'),wheel(.7,'mud')]);
+ const rut=state.events.find(item=>Number.isFinite(item.age));
+ assert.equal(rut.surface,'mud');
+ assert.ok(Math.abs(rut.heading-Math.PI/2)<1e-9);
+});

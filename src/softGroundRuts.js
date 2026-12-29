@@ -11,7 +11,7 @@ const SOFT_SURFACES=Object.freeze({
 });
 export function createSoftGroundRutState({capacity=96}={}){
  const count=Math.round(clamp(finite(capacity,96),16,160));
- return {capacity:count,cursor:0,events:Array.from({length:count},()=>({x:0,z:0,age:Infinity,depth:0,radius:.3,life:1})),wheels:Array.from({length:4},()=>({x:0,z:0,elapsed:0,initialized:false}))};
+ return {capacity:count,cursor:0,events:Array.from({length:count},()=>({x:0,z:0,heading:0,surface:'grass',age:Infinity,depth:0,radius:.3,life:1})),wheels:Array.from({length:4},()=>({x:0,z:0,elapsed:0,initialized:false}))};
 }
 export function sampleSoftGroundRutHeight(state,x,z){
  if(!state||!Array.isArray(state.events)||!Number.isFinite(x)||!Number.isFinite(z))return 0;
@@ -41,7 +41,7 @@ export function stepSoftGroundRuts(state,dt,wheels=[]){
     const load=clamp(finite(wheel.load,.25),.12,1.65);
     const patchScale=clamp(finite(wheel.patchArea,.014)/.014,.55,1.8);
     const rut=state.events[state.cursor++%state.capacity];
-    rut.x=x;rut.z=z;rut.age=0;rut.life=material.life;
+    rut.x=x;rut.z=z;rut.heading=Math.atan2(x-track.x,z-track.z);rut.surface=wheel.surface;rut.age=0;rut.life=material.life;
     rut.radius=material.radius*clamp(Math.sqrt(patchScale),.8,1.25);
     rut.depth=clamp(material.depth*(.45+.55*load/.65)*clamp(patchScale,.7,1.3),.004,.06);
     track.elapsed=0;
