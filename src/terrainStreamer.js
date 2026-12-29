@@ -22,6 +22,26 @@ export function createTerrainStreamer({scene,atmosphere,lighting,buildChunkGeome
  };
  const sharedMaterials=new Map();
  function materialForTier(tier){
+  if(opts.material){
+   const material=opts.material;
+   if(!material.userData)material.userData={};
+   if(!material.userData.streamSharedAtmosphere){
+    const previous=material.onBeforeCompile;
+    material.onBeforeCompile=function(shader,renderer){
+     previous?.call(this,shader,renderer);
+     Object.assign(shader.uniforms,{uStreamTime:envUniforms.uTime,uStreamFogBaseY:envUniforms.uFogBaseY,uStreamFogHeight:envUniforms.uFogHeight,uStreamFogColor:envUniforms.uHeightFogColor,uStreamSunDir:envUniforms.uSunDir});
+     shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\\nvarying vec3 vStreamWorldPos;');
+     shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\\nvStreamWorldPos=(modelMatrix*vec4(transformed,1.0)).xyz;');
+     shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\\nuniform float uStreamFogBaseY;\\nuniform float uStreamFogHeight;\\nuniform vec3 uStreamFogColor;\\nuniform vec3 uStreamSunDir;\\nvarying vec3 vStreamWorldPos;');
+     const anchor='#include <fog_fragment>';
+     if(shader.fragmentShader.includes(anchor))shader.fragmentShader=shader.fragmentShader.replace(anchor,anchor+'\\nfloat streamHeight=1.0-smoothstep(uStreamFogBaseY,uStreamFogBaseY+max(uStreamFogHeight,.01),vStreamWorldPos.y);\\nfloat streamDistance=smoothstep(40.0,320.0,length(vStreamWorldPos-cameraPosition));\\ngl_FragColor.rgb=mix(gl_FragColor.rgb,uStreamFogColor,streamHeight*streamDistance*.24);');
+    };
+    const previousKey=material.customProgramCacheKey?.bind(material);
+    material.customProgramCacheKey=()=>String(previousKey?.()||'')+'|macro-drift-stream-shared-atmosphere-v1';
+    material.userData.streamSharedAtmosphere=true;material.needsUpdate=true;
+   }
+   return material;
+  }
   const key='terrain-tier-'+tier;if(sharedMaterials.has(key))return sharedMaterials.get(key);
   const material=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:tier===0?.88:.94,metalness:0});
   const previous=material.onBeforeCompile;
