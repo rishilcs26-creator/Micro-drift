@@ -81,3 +81,11 @@ test('mobile 3D startup imports the shadow-map tier helper it invokes',()=>{
   assert.match(main,/import \{[^}]*mobileShadowMapSize[^}]*\} from '\.\/mobilePerformance\.js/);
   assert.ok(main.includes('mobileShadowMapSize(mobilePerformanceState.qualityTier)'));
 });
+
+
+test('iPadOS desktop-site Safari is classified as mobile graphics, not a PC GPU',()=>{
+  assert.ok(main.includes("const ipadOSDesktopMode=navigator.maxTouchPoints>1&&(navigator.platform==='MacIntel'||/Macintosh/.test(navigator.userAgent));"));
+  assert.ok(main.includes("const mobileGraphics=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||ipadOSDesktopMode;"));
+  assert.ok(main.includes("const pcGraphicsDevice=!mobileGraphics&&!/iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent);"));
+  assert.ok(main.includes('deviceClass:{platform:navigator.platform,mobileGraphics,pcGraphicsDevice,maxTouchPoints:navigator.maxTouchPoints}'));
+});
