@@ -119,3 +119,15 @@ test('third-person camera transitions re-anchor the blended target to the live v
  }
  assert.equal(anchorThirdPersonCameraPose(stale,vehicle,'cockpit'),stale);
 });
+
+
+test('third-person camera position follows the vehicle in world space without positional lag',()=>{
+ for(const Camera of [DynamicChaseCamera,AdaptiveCinematicDirector,AdaptiveActionDirector]){
+  const camera=new Camera();
+  const first=camera.update(1/60,{...makeCar(0,0,0,18),y:.4});
+  const second=camera.update(1/60,{...makeCar(100,0,0,18),y:.4});
+  assert.ok(Math.abs((second.position.x-first.position.x)-100)<.02,Camera.name+' camera position must translate with vehicle');
+  assert.ok(Math.abs(second.target.x-100)<.02,Camera.name+' target must remain on vehicle');
+  assert.ok(Math.abs(second.target.z)<.02);
+ }
+});
