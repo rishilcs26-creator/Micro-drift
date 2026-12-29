@@ -25,7 +25,6 @@ export function configureMobileVehicleReflection(material,qualityTier=0){
    previousCompile?.call(this,shader,renderer);
    const patch=createMobileReflectionShaderPatch();
    if(!shader.fragmentShader.includes('#include <emissivemap_fragment>'))throw new Error('Three.js emissive shader chunk missing');
-   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uMobileReflectionIntensity;\nuniform float uMobileReflectionExponent;\nuniform vec3 uMobileReflectionSky;\nuniform vec3 uMobileReflectionGround;');
    shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n'+patch);
    const p=this.userData.mobileReflectionProfile;
    shader.uniforms.uMobileReflectionIntensity={value:p.intensity};
