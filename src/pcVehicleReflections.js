@@ -1,13 +1,13 @@
 const PROFILES=Object.freeze({
- standard:Object.freeze({id:'standard',resolution:96,interval:1.1,far:190,intensity:.72}),
- high:Object.freeze({id:'high',resolution:128,interval:.82,far:280,intensity:.88}),
- ultra:Object.freeze({id:'ultra',resolution:192,interval:.62,far:380,intensity:1})
+ standard:Object.freeze({id:'standard',resolution:96,interval:1.1,far:190,intensity:.72,movementThreshold:.55,idleRefreshInterval:3.6}),
+ high:Object.freeze({id:'high',resolution:128,interval:.82,far:280,intensity:.88,movementThreshold:.4,idleRefreshInterval:2.8}),
+ ultra:Object.freeze({id:'ultra',resolution:192,interval:.62,far:380,intensity:1,movementThreshold:.28,idleRefreshInterval:2.1})
 });
 export function getPCVehicleReflectionProfile(tier='standard'){
  return PROFILES[tier]||PROFILES.standard;
 }
 export function createPCVehicleReflectionState(){
- return {scene:null,renderer:null,camera:null,target:null,car:null,profile:null,elapsed:0,updates:0,active:false};
+ return {scene:null,renderer:null,camera:null,target:null,car:null,profile:null,elapsed:0,idleElapsed:0,updates:0,active:false,lastCapturePosition:null};
 }
 export function bindPCVehicleReflectionMaterials(state,car){
  if(!state?.target?.texture||!car?.traverse)return 0;
@@ -31,7 +31,7 @@ export function disposePCVehicleReflections(state){
  if(state.camera?.parent)state.camera.parent.remove(state.camera);
  state.target?.dispose?.();
  state.scene=null;state.renderer=null;state.camera=null;state.target=null;state.car=null;state.profile=null;
- state.elapsed=0;state.active=false;
+ state.elapsed=0;state.idleElapsed=0;state.active=false;state.lastCapturePosition=null;
 }
 export function configurePCVehicleReflections(state,{THREE,renderer,scene,car,profile}){
  if(!state||!THREE?.WebGLCubeRenderTarget||!THREE?.CubeCamera||!renderer||!scene||!car)throw new TypeError('PC reflection probe dependencies are required');
@@ -43,15 +43,24 @@ export function configurePCVehicleReflections(state,{THREE,renderer,scene,car,pr
  camera.position.copy(car.position);camera.position.y+=.85;
  scene.add(camera);
  state.scene=scene;state.renderer=renderer;state.camera=camera;state.target=target;state.car=car;state.profile=profile;
- state.elapsed=profile.interval;state.updates=0;state.active=true;
+ state.elapsed=profile.interval;state.idleElapsed=0;state.updates=0;state.active=true;state.lastCapturePosition=null;
  bindPCVehicleReflectionMaterials(state,car);
  return state;
 }
+function movedSinceCapture(state,car){
+ const last=state.lastCapturePosition;
+ if(!last)return true;
+ const dx=car.position.x-last.x,dy=car.position.y-last.y,dz=car.position.z-last.z;
+ return dx*dx+dy*dy+dz*dz>=state.profile.movementThreshold*state.profile.movementThreshold;
+}
 export function stepPCVehicleReflections(state,{dt,renderer,car}={}){
  if(!state?.active||!state.camera||!state.target||!renderer||!car)return false;
- state.elapsed+=Math.max(0,Math.min(.1,Number(dt)||0));
+ const delta=Math.max(0,Math.min(.1,Number(dt)||0));
+ state.elapsed+=delta;state.idleElapsed+=delta;
  if(state.elapsed+1e-8<state.profile.interval)return false;
- state.elapsed%=state.profile.interval;
+ const shouldRefresh=movedSinceCapture(state,car)||state.idleElapsed>=state.profile.idleRefreshInterval;
+ state.elapsed=0;
+ if(!shouldRefresh)return false;
  state.camera.position.copy(car.position);state.camera.position.y+=.85;
  const wasVisible=car.visible,shadowMap=renderer.shadowMap,wasShadowAutoUpdate=shadowMap?.autoUpdate;
  try{
@@ -59,6 +68,8 @@ export function stepPCVehicleReflections(state,{dt,renderer,car}={}){
   if(shadowMap)shadowMap.autoUpdate=false;
   state.camera.update(renderer,state.scene);
   state.updates++;
+  state.lastCapturePosition={x:car.position.x,y:car.position.y,z:car.position.z};
+  state.idleElapsed=0;
  }finally{
   car.visible=wasVisible;
   if(shadowMap)shadowMap.autoUpdate=wasShadowAutoUpdate;
