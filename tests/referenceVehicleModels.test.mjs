@@ -5,15 +5,15 @@ import {REFERENCE_VEHICLE_MODELS,getReferenceVehicleLoadMode,getReferenceVehicle
 test('four supplied GLB references are mapped to the correct garage vehicles',()=>{
  assert.deepEqual(Object.keys(REFERENCE_VEHICLE_MODELS),['timeAttack','outlaw','kei','jdm']);
  assert.match(REFERENCE_VEHICLE_MODELS.timeAttack.src,/16d1b78d2c3e85729a66d387da247ff0\.glb$/);
- assert.match(REFERENCE_VEHICLE_MODELS.timeAttack.mobileSrc,/^\.\/models\/mobile\//);
+ assert.match(REFERENCE_VEHICLE_MODELS.timeAttack.mobileSrc,/^\.\.\/models\/mobile\//);
  assert.match(REFERENCE_VEHICLE_MODELS.outlaw.src,/5c17883cf70517e0ec16e0fef96c1622\.glb$/);
  assert.match(REFERENCE_VEHICLE_MODELS.kei.src,/3d286c81-54f0-488d-9c09-c9168e8a3a47_0\.glb$/);
  assert.match(REFERENCE_VEHICLE_MODELS.jdm.src,/7b8515936074d45929f7c5eb3c9fba41\.glb$/);
 });
 
-test('all reference GLBs are served from the repository vehicle asset directory',()=>{
+test('all reference GLB URLs resolve from the src module to the deployed root vehicle asset directory',()=>{
  for(const entry of Object.values(REFERENCE_VEHICLE_MODELS)){
-  assert.ok(entry.src.startsWith('./models/'));
+  assert.ok(entry.src.startsWith('../models/'));
   assert.ok(entry.src.endsWith('.glb'));
   assert.ok(entry.label.length>5);
  }
@@ -24,7 +24,7 @@ test('mobile preview loads the complete supplied GLB without expensive wheel ext
  assert.equal(getReferenceVehicleLoadMode(true),'articulated-pc');
  assert.equal(getReferenceVehicleLoadMode(true,true),'articulated-mobile-lod');
  assert.equal(getReferenceVehicleLoadMode(false,true),'static-mobile-lod');
- for(const entry of Object.values(REFERENCE_VEHICLE_MODELS))assert.ok(entry.mobileSrc.startsWith('./models/mobile/'));
+ for(const entry of Object.values(REFERENCE_VEHICLE_MODELS))assert.ok(entry.mobileSrc.startsWith('../models/mobile/'));
 });
 
 test('vehicle swaps clear stale wheel animation entries before rebuilding a car',()=>{
@@ -105,4 +105,13 @@ test('wheel diagnostics distinguish recovered mobile rigs from safe static fallb
  const desktop=getReferenceVehicleWheelDiagnostics('articulated-pc');
  assert.equal(desktop.mobileGeometryOptimized,null);
  assert.equal(desktop.wheelSegmentation,'connected-component-recovery');
+});
+
+
+test('reference GLB and mobile manifest URLs resolve to deployed root models directory',()=>{
+ const moduleUrl='https://example.test/src/referenceVehicleModels.js';
+ for(const entry of Object.values(REFERENCE_VEHICLE_MODELS)){
+  assert.ok(new URL(entry.src,moduleUrl).pathname.startsWith('/models/'));
+  assert.ok(new URL(entry.mobileSrc,moduleUrl).pathname.startsWith('/models/mobile/'));
+ }
 });
