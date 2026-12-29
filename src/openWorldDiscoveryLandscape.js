@@ -27,7 +27,7 @@ export function buildDiscoveryLandscapeTransitions({plan,THREE,scene,addBox,mat}
   if(!items.length)return null;
   const mesh=new THREE.InstancedMesh(geometry,material,items.length),transform=new THREE.Object3D();
   items.forEach((item,index)=>{
-   transform.position.set(item.x,item.y,item.z);transform.rotation.set(0,item.rotation,0);
+   transform.position.set(item.x,kind==='shrub'?.69*item.scale:item.y,item.z);transform.rotation.set(0,item.rotation,0);
    transform.scale.set(item.scale,item.scale*(kind==='rock'?.72:1),item.scale*(kind==='rock'?.9:1));transform.updateMatrix();mesh.setMatrixAt(index,transform.matrix);
    if(typeof mesh.setColorAt==='function')mesh.setColorAt(index,new THREE.Color(colors[item.variant%colors.length]));
   });
