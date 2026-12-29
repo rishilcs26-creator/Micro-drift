@@ -32,7 +32,6 @@ export function createMobileBloomComposer(THREE,renderer,scene,camera,{qualityTi
   if(disposed)return false;
   const next=getMobileBloomProfile(tier);
   bloomEffect.intensity=next.intensity;
-  bloomEffect.luminanceMaterial.threshold=next.threshold;
   bloomEffect.radius=next.radius;
   bloomEffect.enabled=next.enabled;
   return true;
