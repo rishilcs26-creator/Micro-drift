@@ -1788,7 +1788,7 @@ function buildWorld() {
         const positions=[],colors=[],indices=[],side=segments/stride+1;
         for(let iz=0;iz<=segments;iz+=stride)for(let ix=0;ix<=segments;ix+=stride){
           const sourceX=Math.max(0,Math.min(sourceSegments,startX+ix)),sourceZ=Math.max(0,Math.min(sourceSegments,startZ+iz)),source=sourceZ*sourceSide+sourceX;
-          positions.push(ix*gridStep,sourcePositions[source*3+1],iz*gridStep);
+          positions.push(ix*gridStep-chunkSize*.5,sourcePositions[source*3+1],iz*gridStep-chunkSize*.5);
           colors.push(sourceColors[source*3],sourceColors[source*3+1],sourceColors[source*3+2]);
         }
         for(let iz=0;iz<side-1;iz++)for(let ix=0;ix<side-1;ix++){
