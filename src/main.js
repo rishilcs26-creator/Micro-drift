@@ -3090,6 +3090,17 @@ function updateOpenWorldWeather(dt){
       dayNightLighting.fill.color.setHex(cinematic.fillColor);
       renderer.toneMappingExposure=atmosphere.exposure;
       if(scene.fog?.color)scene.fog.color.setHex(atmosphere.fogColor);
+    }else if(mobileGraphics&&renderer){
+      // Mobile gets the same cinematic lighting behaviour at its adaptive quality tier,
+      // while retaining the lightweight forward renderer and existing mobile shadow path.
+      const mobileProfile=mobilePerformanceState.qualityTier>=2?'standard':mobilePerformanceState.qualityTier===1?'high':'ultra';
+      const cinematic=samplePCCinematicLighting({profile:mobileProfile,sunHeight:light.sunHeight,rainIntensity:weather.rainIntensity,mistIntensity:weather.mistIntensity,sunColor:light.sunColor,fillColor:light.fillColor});
+      dayNightLighting.sun.intensity=light.sunIntensity*cinematic.keyScale;
+      dayNightLighting.sun.color.setHex(cinematic.sunColor);
+      dayNightLighting.hemisphere.intensity=light.ambientIntensity*cinematic.ambientScale;
+      dayNightLighting.fill.intensity=light.fillIntensity*cinematic.fillScale;
+      dayNightLighting.fill.color.setHex(cinematic.fillColor);
+      if(mobileShadowLight)mobileShadowLight.shadow.radius=cinematic.shadowSoftness;
     }
     if(nightRoadMarkers){const glow=sampleNightRoadMarkerGlow(light.nightBlend,weather.rainIntensity);nightRoadMarkers.material.opacity=glow.opacity;nightRoadMarkers.material.emissiveIntensity=glow.emissiveIntensity;nightRoadMarkers.mesh.visible=glow.opacity>.005;}
     if(roadsideLuminaires){const state=sampleRoadsideLuminaireState(light.nightBlend,weather.rainIntensity);roadsideLuminaires.material.opacity=state.opacity;roadsideLuminaires.material.emissiveIntensity=state.emissiveIntensity;for(const lamp of roadsideLuminaires.lights)lamp.intensity=state.lightIntensity;}
