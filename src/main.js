@@ -66,6 +66,7 @@ import { createRoadCutGeologyPlan } from './roadCutGeology.js?v=road-cut-geology
 import { createRoadDrainagePlan } from './openWorldRoadDrainage.js?v=full-scale-road-drainage-1';
 import { createRoadRunoffPlan } from './openWorldRunoffChannels.js?v=full-scale-runoff-channels-1';
 import { createRoadReflectorPlan } from './openWorldRoadReflectors.js?v=full-scale-road-reflectors-1';
+import { sampleOpenWorldRoadReflectorResponse } from './openWorldRoadReflectorResponse.js?v=weather-responsive-road-delineators-1';
 import { createOpenWorldRoadMarkingPlan } from './openWorldRoadMarkings.js?v=full-scale-road-markings-1';
 import { sampleOpenWorldRoadMarkingResponse } from './openWorldRoadMarkingResponse.js?v=weather-responsive-road-markings-1';
 import { sampleOpenWorldDriftFx } from './openWorldDriftFx.js?v=surface-aware-drift-effects-1';
@@ -162,7 +163,7 @@ window.__macroDriftRuntime={snapshot:()=>{const physics={x:engine.x,z:engine.z},
 let mobileShadowLight=null;
 let scene, camera, renderer, car, garageDisplayRig=null, garageTurntable=null, wheels=[], windupKey, clock, latestSim=null, softGroundRutVisuals=null, softGroundRutVisualClock=0, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode=playerPreferences.steeringMode, steeringPointer=null, steeringSensitivity=playerPreferences.steeringSensitivity;
 let lastSpeedBlurIntensity=-1;
-let weatherProfile=null,weatherRain=null,weatherMist=null,weatherClock=0,weatherMaterials=[],roadWetnessMaterials=[],weatherBaseFog=null,weatherBaseBackground=null,groundDetailMaterial=null,dayNightLighting=null,nightSky=null,nightRoadMarkers=null,roadsideLuminaires=null,destinationWindowGlow=null,ambientTraffic=null;
+let weatherProfile=null,weatherRain=null,weatherMist=null,weatherClock=0,weatherMaterials=[],roadWetnessMaterials=[],weatherBaseFog=null,weatherBaseBackground=null,groundDetailMaterial=null,dayNightLighting=null,nightSky=null,nightRoadMarkers=null,roadsideLuminaires=null,destinationWindowGlow=null,ambientTraffic=null,roadReflectorMaterial=null;
 const roadMarkingMaterials=[];
 const foliageWindMaterials=[];
 const waterfallFlowMaterials=[];
@@ -833,6 +834,7 @@ function buildWorld() {
   discoveryWildlife=null;discoveryWildlifeClock=0;discoveryWildlifeTime=0;
   foliageWindMaterials.length=0;
   roadMarkingMaterials.length=0;
+  roadReflectorMaterial=null;
   waterfallFlowMaterials.length=0;
   poolRippleMaterials.length=0;
   mountainStreamFlowMaterials.length=0;
@@ -1024,6 +1026,7 @@ function buildWorld() {
         const postBatch=new THREE.InstancedMesh(postGeometry,postMaterial,reflectors.count);
         const reflectorGeometry=new THREE.BoxGeometry(.19,.24,.055);
         const reflectorMaterial=mat(0xd7d3bd,.32,.12);
+        roadReflectorMaterial=reflectorMaterial;
         const reflectorBatch=new THREE.InstancedMesh(reflectorGeometry,reflectorMaterial,reflectors.count);
         const postPose=new THREE.Object3D(),reflectorPose=new THREE.Object3D();
         reflectors.posts.forEach((post,index)=>{
@@ -3043,6 +3046,7 @@ function updateOpenWorldWeather(dt){
     if(roadsideLuminaires){const state=sampleRoadsideLuminaireState(light.nightBlend,weather.rainIntensity);roadsideLuminaires.material.opacity=state.opacity;roadsideLuminaires.material.emissiveIntensity=state.emissiveIntensity;for(const lamp of roadsideLuminaires.lights)lamp.intensity=state.lightIntensity;}
     if(destinationWindowGlow){const glow=sampleDestinationWindowGlow(light.nightBlend);destinationWindowGlow.material.opacity=glow.opacity;destinationWindowGlow.material.emissiveIntensity=glow.emissiveIntensity;destinationWindowGlow.mesh.visible=glow.visible;}
     if(ambientTraffic){const response=sampleTrafficHeadlightResponse({nightBlend:light.nightBlend,rainIntensity:weather.rainIntensity,mistIntensity:weather.mistIntensity});ambientTraffic.headlightMaterial.opacity=response.opacity;ambientTraffic.headlightMaterial.emissiveIntensity=response.emissiveIntensity;}
+    if(roadReflectorMaterial){const response=sampleOpenWorldRoadReflectorResponse({nightBlend:light.nightBlend,rainIntensity:weather.rainIntensity,mistIntensity:weather.mistIntensity,wetness:weather.wetness});roadReflectorMaterial.emissiveIntensity=response.emissiveIntensity;roadReflectorMaterial.roughness=response.roughness;roadReflectorMaterial.color.setHex(response.tint);}
   }
   for(const material of foliageWindMaterials){
     const shader=material.userData.foliageWindShader;
