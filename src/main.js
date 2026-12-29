@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import {createMobilePerformanceState,stepMobilePerformanceBudget} from './mobilePerformance.js?v=mobile-adaptive-shadow-quality-1';
 import {normalizePCGraphicsMode,getPCGraphicsProfile,applyPCGraphicsProfile} from './pcGraphicsControl.js?v=pc-graphics-control-1';
 import {createPCShadowFitState,stepPCShadowFit} from './pcShadowFit.js?v=pc-camera-fitted-shadow-1';
+import {createPCVehicleReflectionState,getPCVehicleReflectionProfile,configurePCVehicleReflections,bindPCVehicleReflectionMaterials,stepPCVehicleReflections,disposePCVehicleReflections} from './pcVehicleReflections.js?v=pc-dynamic-vehicle-reflections-1';
 
 const mobileGraphics=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
 const pcGraphicsDevice=!/iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent);
@@ -167,6 +168,8 @@ addEventListener('unhandledrejection',event=>{lastRuntimeError=String(event.reas
 window.__macroDriftRuntime={snapshot:()=>{const physics={x:engine.x,z:engine.z},rendered=car?{x:car.position.x,y:car.position.y,z:car.position.z}:null,view=camera?{x:camera.position.x,y:camera.position.y,z:camera.position.z,targetX:camera.getWorldDirection(new THREE.Vector3()).x,targetY:camera.getWorldDirection(new THREE.Vector3()).y,targetZ:camera.getWorldDirection(new THREE.Vector3()).z}:null;return {mobileQuality:{tier:mobilePerformanceState.qualityTier,renderScale:mobilePerformanceState.scale,averageFrameMs:Number(mobilePerformanceState.averageFrameMs.toFixed(1))},started:state.started,paused:!!state.paused,sessionReason,sessionChangedAt,frames:runtimeFrameCount,physicsSteps:runtimePhysicsStepCount,lastFrameAt,lastPhysicsStepAt,lastRuntimeError,lastRuntimeErrorStack,stick:{...state.driveStickInput},inputSource:state.driveStickInput?.source||'—',inputActive:!!state.driveStickInput?.active,throttle:state.throttle,brake:state.brake,reverse:state.reverse,steer:state.steer,handbrake:state.handbrake,boostRequested:state.boostRequested,boostActive:state.boostActive,boostCharge:state.charge,speed:state.speed,speedKmh:state.speed*3.6,cameraMode:raceCameraMode,physicsPosition:physics,renderedCarPosition:rendered,physicsRenderError:rendered?Math.hypot(rendered.x-physics.x,rendered.z-physics.z):null,camera:view,lastInputEvent,lastInputAt}}};
 let mobileShadowLight=null,pcGraphicsLight=null;
 let pcShadowFitState=createPCShadowFitState();
+let pcVehicleReflectionState=createPCVehicleReflectionState();
+let pcVehicleReflectionProfile=getPCVehicleReflectionProfile(pcGraphicsProfile.id);
 let scene, camera, renderer, car, garageDisplayRig=null, garageTurntable=null, wheels=[], windupKey, clock, latestSim=null, softGroundRutVisuals=null, softGroundRutVisualClock=0, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode=playerPreferences.steeringMode, steeringPointer=null, steeringSensitivity=playerPreferences.steeringSensitivity;
 let lastSpeedBlurIntensity=-1;
 let weatherProfile=null,weatherRain=null,weatherMist=null,weatherClock=0,weatherMaterials=[],roadWetnessMaterials=[],weatherBaseFog=null,weatherBaseBackground=null,groundDetailMaterial=null,dayNightLighting=null,nightSky=null,nightRoadMarkers=null,roadsideLuminaires=null,destinationWindowGlow=null,ambientTraffic=null;
@@ -886,6 +889,8 @@ function disposeSceneResource(object){
   if(object.material){for(const material of Array.isArray(object.material)?object.material:[object.material])if(material&&typeof material.dispose==='function')material.dispose();}
 }
 function buildWorld() {
+  disposePCVehicleReflections(pcVehicleReflectionState);
+  pcVehicleReflectionState=createPCVehicleReflectionState();
   discoveryWildlife=null;discoveryWildlifeClock=0;discoveryWildlifeTime=0;
   foliageWindMaterials.length=0;
   roadMarkingMaterials.length=0;
@@ -2161,6 +2166,7 @@ function buildWorld() {
   // Domino chains are removed from playable routes; they remain a source
   // of visual clutter and false obstacle expectations rather than useful scenery.
   car=makeCar(selectedVehicleId);car.position.set(START_POS.x,.08,START_POS.z);car.rotation.y=startYaw;scene.add(car);
+  if(pcGraphicsDevice)configurePCVehicleReflections(pcVehicleReflectionState,{THREE,renderer,scene,car,profile:pcVehicleReflectionProfile});
   const display=createGarageDisplayRig();garageDisplayRig=display.rig;garageTurntable=display.turntable;
   camera.position.set(START_POS.x,5.4,START_POS.z+10.5);camera.lookAt(START_POS.x,.55,START_POS.z+5.5);
   Object.values(cameraControllers).forEach(controller=>controller.reset());
@@ -2334,7 +2340,7 @@ function replaceLiveVehicle(){
   const nextCar=makeCar(selectedVehicleId);nextCar.position.copy(position);nextCar.rotation.copy(rotation);
   scene.remove(oldCar);
   oldCar.traverse(disposeSceneResource);
-  car=nextCar;scene.add(car);
+  car=nextCar;scene.add(car);if(pcGraphicsDevice)bindPCVehicleReflectionMaterials(pcVehicleReflectionState,car);
 }
 function selectVehicle(id){
   if(!VEHICLES[id]||id===selectedVehicleId)return;
@@ -2693,7 +2699,7 @@ function setPCGraphicsMode(mode){
   pcGraphicsProfile=getPCGraphicsProfile(pcGraphicsMode,{hardwareConcurrency:navigator.hardwareConcurrency,deviceMemory:navigator.deviceMemory});
   try{localStorage.setItem('macro-drift.pc-graphics.v1',pcGraphicsMode);}catch{}
   const control=$('pcGraphicsMode');if(control)control.value=pcGraphicsMode;
-  if(pcGraphicsDevice&&renderer)applyPCGraphicsProfile(renderer,pcGraphicsLight,pcGraphicsProfile,devicePixelRatio||1);if(pcGraphicsDevice)pcShadowFitState.elapsed=pcShadowFitState.interval;
+  if(pcGraphicsDevice&&renderer)applyPCGraphicsProfile(renderer,pcGraphicsLight,pcGraphicsProfile,devicePixelRatio||1);if(pcGraphicsDevice)pcShadowFitState.elapsed=pcShadowFitState.interval;if(pcGraphicsDevice){pcVehicleReflectionProfile=getPCVehicleReflectionProfile(pcGraphicsProfile.id);if(pcVehicleReflectionState.scene)configurePCVehicleReflections(pcVehicleReflectionState,{THREE,renderer,scene,car,profile:pcVehicleReflectionProfile});}
   showToast('PC GRAPHICS · '+pcGraphicsProfile.label.toUpperCase());
 }
 function bind(){
@@ -3402,6 +3408,7 @@ function frame(){
     lastSfxGear=gear;lastSfxHandbrake=Boolean(state.handbrake);lastSfxBoost=Boolean(state.boostActive);lastSfxDrifting=drifting;lastSfxImpactCount=impacts;
   }else{lastSfxHandbrake=false;lastSfxBoost=false;lastSfxDrifting=false;lastSfxImpactCount=latestSim?.collisionCount??state.collisionCount??0;}
   if(pcGraphicsDevice&&pcGraphicsLight&&camera)stepPCShadowFit(pcShadowFitState,{camera,light:pcGraphicsLight,profile:pcGraphicsProfile,dt});
+  if(pcGraphicsDevice)stepPCVehicleReflections(pcVehicleReflectionState,{dt,renderer,car});
   renderer.render(scene,camera);
 }
 async function init(){
