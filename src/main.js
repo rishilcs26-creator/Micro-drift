@@ -36,6 +36,7 @@ import { sampleOpenWorldHeadlights } from './openWorldHeadlights.js?v=adaptive-n
 import { createOpenWorldLandscapePlan } from './openWorldLandscape.js?v=full-scale-landscape-1';
 import { createOpenWorldWeatherProfile, sampleOpenWorldWeather } from './openWorldWeather.js?v=open-world-weather-1';
 import { sampleOpenWorldFoliageWind } from './openWorldFoliage.js?v=wind-responsive-foliage-1';
+import {sampleLeafTransmission} from './leafTranslucency.js?v=weather-responsive-leaf-transmission-1';
 import { sampleOpenWorldWindDynamics } from './openWorldWindDynamics.js?v=dynamic-wind-gusts-1';
 import { createOpenWorldMistPlan, sampleOpenWorldMistField, sampleOpenWorldMistOpacity } from './openWorldMist.js?v=low-lying-mist-1';
 import { sampleOpenWorldRoadWetnessResponse } from './openWorldRoadWetness.js?v=wet-road-reflections-1';
@@ -3087,10 +3088,10 @@ function updateOpenWorldWeather(dt){
     for(const spot of rig.spots){spot.intensity=lamps.spotIntensity;spot.distance=lamps.range;spot.visible=lamps.enabled;}
     for(const beam of rig.beams){beam.visible=lamps.enabled;beam.material.opacity=lamps.beamOpacity;}
   }
-  let roadMarkingNightBlend=0;
+  let roadMarkingNightBlend=0,leafLighting=null;
   if(dayNightLighting){
     const light=sampleOpenWorldLighting(dayNightLighting.profile,weatherClock);
-    roadMarkingNightBlend=light.nightBlend;
+    roadMarkingNightBlend=light.nightBlend;leafLighting=light;
     if(nightSky){const sky=sampleOpenWorldNightSky(light.nightBlend,weatherClock);nightSky.group.position.copy(camera?.position||car?.position||new THREE.Vector3());nightSky.group.rotation.y=sky.rotation;nightSky.stars.material.opacity=sky.opacity;nightSky.moon.material.opacity=sky.moonOpacity;nightSky.stars.visible=sky.visible;nightSky.moon.visible=sky.visible;}
     dayNightLighting.sun.intensity=light.sunIntensity;
     dayNightLighting.sun.color.setHex(light.sunColor);
@@ -3114,6 +3115,7 @@ function updateOpenWorldWeather(dt){
     shader.uniforms.uFoliageWind.value.set(foliageWind.x,foliageWind.z);
     shader.uniforms.uFoliageSway.value=foliageWind.sway;
     shader.uniforms.uLeafSunDirection.value.copy(foliageSunDirection);
+    if(shader.uniforms.uLeafTranslucency){const transmission=sampleLeafTransmission({sunIntensity:leafLighting?.sunIntensity??0,nightBlend:leafLighting?.nightBlend??1,rainIntensity:weather.rainIntensity,mistIntensity:weather.mistIntensity});shader.uniforms.uLeafTranslucency.value=transmission;}
   }
   if(weatherRain){
     const anchor=car?.position||camera?.position;

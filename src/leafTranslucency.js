@@ -1,6 +1,9 @@
-// Bounded backlighting response for thin foliage surfaces.
-export function sampleLeafTranslucency({normalDotSun=0,strength=1}={}){
- const facing=Number.isFinite(normalDotSun)?Math.max(0,Math.min(1,-normalDotSun)):0;
- const amount=Number.isFinite(strength)?Math.max(0,Math.min(1,strength)):0;
- return Math.min(.32,Math.pow(facing,2)*amount*.32);
+// Bounded thin-leaf backlighting response from daylight and atmospheric attenuation.
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+export function sampleLeafTransmission({sunIntensity=0,nightBlend=1,rainIntensity=0,mistIntensity=0}={}){
+ const sun=clamp(Number.isFinite(sunIntensity)?sunIntensity/3.4:0,0,1);
+ const night=clamp(Number.isFinite(nightBlend)?nightBlend:1,0,1);
+ const rain=clamp(Number.isFinite(rainIntensity)?rainIntensity:0,0,1);
+ const mist=clamp(Number.isFinite(mistIntensity)?mistIntensity:0,0,1);
+ return clamp(.08+sun*(1-night)*.43*(1-rain*.48-mist*.28),.08,.51);
 }
