@@ -21,7 +21,13 @@ test('dynamic chase stays low and behind the car while aiming down the road',()=
  const p=new DynamicChaseCamera().update(1/60,makeCar());
  assert.ok(p.position.y<2);assert.ok(p.position.z<0);assert.ok(p.target.z>5);
 });
-test('dynamic chase keeps a close road-level composition around the vehicle',()=>{\n const p=new DynamicChaseCamera().update(1/60,makeCar());\n assert.ok(Math.abs(p.position.z+4.7)<.02,'default chase distance should be about 4.7 metres');\n assert.ok(p.position.y<1.4,'camera should stay low behind the car');\n assert.ok(p.target.z>5.5&&p.target.z<7,'look target should remain close enough to frame the vehicle');\n});\ntest('dynamic chase velocity blend has a reverse guard',()=>{
+test('dynamic chase keeps a close road-level composition around the vehicle',()=>{
+ const p=new DynamicChaseCamera().update(1/60,makeCar());
+ assert.ok(Math.abs(p.position.z+4.7)<.02,'default chase distance should be about 4.7 metres');
+ assert.ok(p.position.y<1.4,'camera should stay low behind the car');
+ assert.ok(p.target.z>5.5&&p.target.z<7,'look target should remain close enough to frame the vehicle');
+});
+test('dynamic chase velocity blend has a reverse guard',()=>{
  const camera=new DynamicChaseCamera();camera.update(1/60,{...makeCar(0,0,0,12),vx:0,vz:-12,reverse:true});
  let p;for(let i=0;i<120;i++)p=camera.update(1/60,{...makeCar(0,0,0,12),vx:0,vz:-12,reverse:true});
  assert.ok(p.position.z<0);
