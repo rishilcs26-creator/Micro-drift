@@ -51,11 +51,12 @@ export function createPCCascadedShadowState({THREE,CSM,scene,camera,sun,profile}
   return count;
  }
  function setProfile(nextProfile){
-  const size=getPCCascadeShadowMapSize(nextProfile);
-  csm.shadowMapSize=size;
+  const tuning=getPCCascadeShadowTuning(nextProfile),size=tuning.size;
+  csm.shadowMapSize=size;csm.shadowBias=tuning.bias;
   for(const light of csm.lights||[]){
-   light.shadow.mapSize.set(size,size);
+   light.shadow.mapSize.set(size,size);light.shadow.bias=tuning.bias;light.shadow.normalBias=tuning.normalBias;light.shadow.radius=tuning.radius;
    light.shadow.map?.dispose?.();light.shadow.map=null;light.shadow.needsUpdate=true;
+   light.shadow.camera?.updateProjectionMatrix?.();
   }
   csm.updateFrustums();
   return size;
