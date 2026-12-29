@@ -219,6 +219,7 @@ let pcHeatHazeState=null,pcComposerState=null,pcBloomSelectionCar=null;
 let mobileHeatHazeState=null,mobileContactShadowState=null,mobileVehicleLightGlowState=null;
 let pcVehicleReflectionProfile=getPCVehicleReflectionProfile(pcGraphicsProfile.id);
 let scene, camera, renderer, car, garageDisplayRig=null, garageTurntable=null, wheels=[], windupKey, clock, latestSim=null, softGroundRutVisuals=null, softGroundRutVisualClock=0, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode=playerPreferences.steeringMode, steeringPointer=null, steeringSensitivity=playerPreferences.steeringSensitivity;
+const skidContactScratch=new THREE.Vector3(),skidForwardScratch=new THREE.Vector3(0,0,1);
 let lastSpeedBlurIntensity=-1;
 let weatherProfile=null,weatherRain=null,weatherMist=null,weatherClock=0,weatherMaterials=[],roadWetnessMaterials=[],weatherBaseFog=null,weatherBaseBackground=null,groundDetailMaterial=null,dayNightLighting=null,nightSky=null,nightRoadMarkers=null,roadsideLuminaires=null,destinationWindowGlow=null,ambientTraffic=null;
 const roadMarkingMaterials=[];
@@ -3484,11 +3485,11 @@ function frame(){
   if(driftSmokeSystem||skidMarkSystem){
     const slip=Math.max(0,Number(engine?.wheelSlipRatio??latestSim?.wheelSlipRatio??0));
     const driving=Boolean(state.started&&!state.paused&&!studioOpen&&!garageTabOpen);
-    const forward=car?new THREE.Vector3(0,0,1).applyQuaternion(car.quaternion):null;
+    const forward=car?skidForwardScratch.set(0,0,1).applyQuaternion(car.quaternion):null;
     const velocity={x:Number(latestSim?.vx??engine?.vx??0),z:Number(latestSim?.vz??engine?.vz??0)};
     if(car&&driving&&!latestSim?.airborne&&slip>.12){
       for(let i=0;i<wheels.length;i++){
-        const entry=wheels[i],contact=new THREE.Vector3();
+        const entry=wheels[i],contact=skidContactScratch;
         entry.mesh.getWorldPosition(contact);
         const surface=surfaceAt(contact.x,contact.z);
         contact.y=sampleTerrainHeight(contact.x,contact.z,surface);
