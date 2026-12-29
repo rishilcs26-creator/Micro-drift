@@ -574,296 +574,38 @@ function addWheelArchTrim(parent,material){
   }
 }
 function makeCar(vehicleId=selectedVehicleId) {
-  const spec=VEHICLES[vehicleId]||VEHICLES.timeAttack;
+  // Player vehicles are now built around the supplied GLB itself. This function
+  // creates only the non-rendering physics/animation rig; it creates no substitute
+  // body, cabin, tyres, rims or aero meshes.
   const group=new THREE.Group();group.name='playerVehicle';
   const chassisRoot=new THREE.Group();chassisRoot.name='chassisRoot';group.add(chassisRoot);
-  const bodywork=new THREE.Group();bodywork.name='bodywork';chassisRoot.add(bodywork);
-  const aero=new THREE.Group();aero.name='aero';chassisRoot.add(aero);
-  const engineBay=new THREE.Group();engineBay.name='engineBay';chassisRoot.add(engineBay);
-  const exhausts=new THREE.Group();exhausts.name='exhausts';chassisRoot.add(exhausts);
-  const brass=texturedMaterial(0xb58b4d,'brushed',.28,.82,{bumpScale:.006}),carbon=texturedMaterial(0x777777,'carbon',.31,.62,{bumpScale:.012}),rubber=texturedMaterial(spec.tire,'rubber',activeBuild.tires==='slick'?.68:activeBuild.tires==='semiSlick'?.78:.9,.02,{bumpScale:.045});
-  // Vehicle-specific automotive finishes: metallic flake response and clearcoat
-  // vary by chassis, while the shared paint texture keeps the vehicle scale.
-  const paintDetails=createSurfaceDetailMaps('paint');
-  const paint=new THREE.MeshPhysicalMaterial({color:spec.body,map:getSurfaceMaps().paint,
-    roughness:spec.roughness,metalness:spec.metalness,roughnessMap:paintDetails.roughnessMap,
-    normalMap:paintDetails.normalMap,normalScale:new THREE.Vector2(.12,.12),clearcoat:spec.clearcoat,
-    clearcoatRoughness:spec.coatRoughness,envMapIntensity:1.15});
-  const trim=new THREE.MeshPhysicalMaterial({color:spec.accent,map:getSurfaceMaps().paint,
-    roughness:.34,metalness:.62,roughnessMap:paintDetails.roughnessMap,normalMap:paintDetails.normalMap,
-    normalScale:new THREE.Vector2(.1,.1),clearcoat:.9,clearcoatRoughness:.16});
-  const roof=new THREE.MeshPhysicalMaterial({color:spec.roof,map:getSurfaceMaps().paint,
-    roughness:.42,metalness:.48,roughnessMap:paintDetails.roughnessMap,normalMap:paintDetails.normalMap,
-    normalScale:new THREE.Vector2(.08,.08),clearcoat:.76,clearcoatRoughness:.2});
-  const titanium=texturedMaterial(0x625f60,'brushed',.3,.88,{bumpScale:.008}),copper=mat(0xb56c43,.26,.94);
-  const glass=new THREE.MeshPhysicalMaterial({color:0x18252b,roughness:.09,metalness:.16,
-    clearcoat:1,clearcoatRoughness:.025,ior:1.48,transparent:true,opacity:.91,
-    side:THREE.DoubleSide});
-  // Vehicle-specific lofts give each selectable build its own roofline,
-  // bonnet height, shoulder width and rear taper while preserving physics pivots.
-  const shellProfile=vehicleShellProfile(vehicleId);
-  addLoftedShell(bodywork,shellProfile.body,paint,'sculpted-stamped-body');
-  addLoftedShell(bodywork,shellProfile.cabin,roof,'sculpted-cabin-roof');
-  addBox(bodywork,.70,.018,.76,glass,0,.985,-.08);
-  // Distinct shell and aero kits.
-  if(vehicleId==='timeAttack'){
-    addBox(bodywork,.2,.34,.92,trim,-.63,.55,0);addBox(bodywork,.2,.34,.92,trim,.63,.55,0);
-    addBox(aero,1.48,.09,.38,carbon,0,.27,1.12);
-    addBox(aero,1.32,.13,.34,carbon,0,.37,-1.02);
-    for(const x of [-.42,-.14,.14,.42])addBox(engineBay,.07,.08,.58,carbon,x,.7,.36);
-    const stack=metalMesh(engineBay,new THREE.CylinderGeometry(.09,.13,.22,16),titanium,0,.78,.38);
-    stack.rotation.x=Math.PI/2;
-  }else if(vehicleId==='outlaw'){
-    addBox(aero,1.42,.12,.3,carbon,0,.92,-1.08);
-    for(const x of [-.34,.34]){
-      metalMesh(engineBay,new THREE.CylinderGeometry(.19,.19,.3,20),titanium,x,.83,-.32,Math.PI/2);
-      metalMesh(engineBay,new THREE.TorusGeometry(.14,.035,8,20),brass,x,.83,-.49,Math.PI/2);
-      metalMesh(exhausts,new THREE.CylinderGeometry(.075,.095,.58,12),titanium,x*1.65,.37,.18,Math.PI/2,0,Math.PI/2);
-    }
-  }else if(vehicleId==='kei'){
-    addBox(bodywork,1.02,.18,.76,paint,0,.67,-.76);
-    addBox(bodywork,1.12,.1,.18,carbon,0,.76,-1.1);
-    for(const x of [-.34,.34]){
-      metalMesh(engineBay,new THREE.CylinderGeometry(.12,.12,.34,16),titanium,x,.88,-.65,Math.PI/2);
-      metalMesh(engineBay,new THREE.TorusGeometry(.12,.025,8,16),copper,x,.88,-.83,Math.PI/2);
-      metalMesh(exhausts,new THREE.CylinderGeometry(.035,.05,.72,10),copper,x*1.2,.62,-.38,Math.PI/2,0,.12);
-    }
-    addBox(aero,1.28,.08,.34,carbon,0,.29,1.1);
-  }else if(vehicleId==='jdm'){
-    addBox(aero,1.48,.11,.36,carbon,0,.28,1.08);
-    addBox(aero,1.55,.1,.28,carbon,0,1.12,-1.02);
-    for(const x of [-.62,.62])addBox(aero,.09,.82,.1,carbon,x,.72,-1.02);
-    addBox(engineBay,.88,.28,.12,mat(0x70787b,.35,.82),0,.56,1.03);
-    for(let i=0;i<7;i++)addBox(engineBay,.06,.24,.08,carbon,-.36+i*.12,.56,1.12);
-    metalMesh(exhausts,new THREE.CylinderGeometry(.09,.12,.5,12),titanium,.46,.38,-1.05,Math.PI/2,0,Math.PI/2);
-}else if(vehicleId==='classicMuscle'){
-    addBox(bodywork,.18,.34,1.02,trim,-.66,.54,0);addBox(bodywork,.18,.34,1.02,trim,.66,.54,0);
-    addBox(aero,1.62,.1,.42,carbon,0,.24,1.16);addBox(aero,1.52,.1,.3,carbon,0,.38,-1.08);
-    for(const x of [-.35,.35]){
-      metalMesh(engineBay,new THREE.CylinderGeometry(.16,.18,.32,18),titanium,x,.75,.45,Math.PI/2);
-      metalMesh(engineBay,new THREE.TorusGeometry(.13,.028,8,18),brass,x,.75,.28,Math.PI/2);
-      metalMesh(exhausts,new THREE.CylinderGeometry(.065,.09,.5,12),copper,x*1.5,.34,-.15,Math.PI/2,0,Math.PI/2);
-    }
-  }else if(vehicleId==='trackHatch'){
-    addBox(bodywork,.76,.035,.72,carbon,0,.67,.45);addBox(aero,1.58,.09,.36,carbon,0,.28,1.12);
-    addBox(aero,1.42,.1,.3,carbon,0,1.12,-1.05);
-    for(const x of [-.5,.5])addBox(aero,.075,.76,.09,carbon,x,.72,-1.04);
-    const cageBlue=mat(0x2377c4,.32,.72);
-    for(const x of [-.32,.32]){addBox(bodywork,.035,.48,.035,cageBlue,x,1.02,-.32);addBox(bodywork,.035,.48,.035,cageBlue,x,1.02,.25);}
-    addBox(bodywork,.66,.035,.035,cageBlue,0,1.25,-.05);
-    addBox(engineBay,.78,.24,.1,mat(0x879094,.38,.8),0,.48,1.03);
-  }else if(vehicleId==='retroCoupe'){
-    addBox(aero,1.5,.09,.34,carbon,0,.26,1.12);addBox(aero,1.52,.1,.3,carbon,0,1.1,-1.04);
-    for(const x of [-.62,.62])addBox(bodywork,.12,.38,.52,carbon,x,.54,0);
-    const lime=mat(0xb4d34a,.3,.72);
-    addBox(aero,1.08,.075,.08,lime,0,.47,1.14);
-    for(const x of [-.48,.48])addBox(aero,.075,.24,.08,lime,x,.36,1.14);
-    for(const x of [-.32,.32])metalMesh(engineBay,new THREE.CylinderGeometry(.12,.14,.28,16),titanium,x,.7,-.55,Math.PI/2);
-  }else if(vehicleId==='classicGT'){
-    addBox(bodywork,.72,.035,.66,carbon,0,.67,.46);
-    addBox(aero,1.5,.09,.34,carbon,0,.27,1.12);addBox(aero,1.42,.1,.28,carbon,0,1.1,-1.04);
-    for(const x of [-.62,.62])addBox(bodywork,.11,.38,.5,carbon,x,.54,0);
-    const yellow=mat(0xd4a51f,.34,.72);
-    for(const x of [-.32,.32]){addBox(bodywork,.035,.48,.035,yellow,x,1.0,-.3);addBox(bodywork,.035,.48,.035,yellow,x,1.0,.24);}
-    addBox(bodywork,.66,.035,.035,yellow,0,1.23,-.04);
-    for(const x of [-.3,.3])metalMesh(exhausts,new THREE.CylinderGeometry(.055,.08,.32,12),titanium,x,.38,-1.14,Math.PI/2,0,Math.PI/2);
-  }else if(vehicleId==='openBuggy'){
-    const cageYellow=mat(0xd5a51f,.32,.78);
-    for(const x of [-.42,.42])for(const z of [-.52,.42])metalMesh(bodywork,new THREE.CylinderGeometry(.025,.025,.92,10),cageYellow,x,.88,z,0,0,x<0?-.18:.18);
-    for(const z of [-.52,.42])addBox(bodywork,.88,.035,.035,cageYellow,0,1.32,z);
-    addBox(bodywork,.78,.035,.62,carbon,0,.63,.48);
-    addBox(bodywork,.74,.07,.28,carbon,0,.42,1.04);
-    addBox(aero,1.48,.1,.34,carbon,0,1.34,-1.08);
-    for(const x of [-.5,.5])addBox(aero,.07,.45,.08,carbon,x,1.08,-1.02);
-    for(const x of [-.3,.3])metalMesh(engineBay,new THREE.CylinderGeometry(.14,.16,.3,16),titanium,x,.73,-.5,Math.PI/2);
-  }else{
-    addBox(aero,1.48,.11,.36,carbon,0,.28,1.08);
-    addBox(aero,1.55,.1,.28,carbon,0,1.12,-1.02);
-    for(const x of [-.62,.62]){
-      addBox(aero,.09,.82,.1,carbon,x,.72,-1.02);
-    }
-    addBox(engineBay,.88,.28,.12,mat(0x70787b,.35,.82),0,.56,1.03);
-    for(let i=0;i<7;i++)addBox(engineBay,.06,.24,.08,carbon,-.36+i*.12,.56,1.12);
-    metalMesh(exhausts,new THREE.CylinderGeometry(.09,.12,.5,12),titanium,.46,.38,-1.05,Math.PI/2,0,Math.PI/2);
+  for(const name of ['bodywork','aero','engineBay','exhausts']){
+    const anchor=new THREE.Group();anchor.name=name;chassisRoot.add(anchor);
   }
-  if(activeBuild.exhaust!=='oem'){
-    const count=activeBuild.exhaust==='quad'?4:activeBuild.exhaust==='sideExit'?2:1;
-    for(let i=0;i<count;i++){
-      const x=count===4?-.42+(i%2)*.84:(i-(count-1)/2)*.42;
-      const z=activeBuild.exhaust==='sideExit'?.12:-1.12;
-      const tipMat=activeBuild.exhaust==='titanium'?titanium:activeBuild.exhaust==='sideExit'?copper:brass;
-      metalMesh(exhausts,new THREE.CylinderGeometry(.055,.075,.2,12),tipMat,x,.36,z,Math.PI/2,0,Math.PI/2);
-    }
-  }
-  // Fitment and aero parts are generated from the validated garage build.
-  const fit=activeBuild||{};
-  const archScale=fit.bodyKit==='widebody'?1.085:fit.bodyKit==='overfender'?1.045:1;
-  bodywork.scale.x=archScale;
-  if(fit.bodyKit!=='stock'){
-    const flareMat=paint;
-    for(const x of [-.69,.69])for(const z of [-.66,.66]){
-      const flare=metalMesh(bodywork,new THREE.BoxGeometry(.12,.42,.5),flareMat,x,.54,z);
-      flare.position.x=x;
-    }
-  }
-  if(fit.frontAero==='splitter'||fit.frontAero==='fmic'){
-    addBox(aero,1.52,.055,.42,carbon,0,.25,1.13);
-    if(fit.frontAero==='fmic')addBox(engineBay,.82,.22,.12,mat(0x7d8587,.38,.82),0,.52,1.02);
-  }else if(fit.frontAero==='lip')addBox(aero,1.38,.045,.24,carbon,0,.27,1.08);
-  if(fit.rearWing==='ducktail')addBox(aero,1.12,.09,.2,carbon,0,.91,-1.06);
-  if(fit.rearWing==='street'||fit.rearWing==='gt'){
-    const wingWidth=fit.rearWing==='gt'?1.58:1.28;
-    addBox(aero,wingWidth,.07,.2,carbon,0,fit.rearWing==='gt'?1.16:1.02,-1.08);
-    for(const x of [-.48,.48])addBox(aero,.07,.34,.08,carbon,x,.84,-1.03);
-  }
-  if(fit.finish==='carbon')addBox(bodywork,.72,.035,.68,carbon,0,.68,.48);
-  if(fit.rollCage!=='off'){
-    const cageMat=mat(0x777a78,.38,.82);
-    for(const x of [-.34,.34])for(const z of [-.48,.28])addBox(bodywork,.035,.48,.035,cageMat,x,.99,z,0,0,(z<0?-.08:.08));
-    addBox(bodywork,.72,.035,.035,cageMat,0,1.22,-.1);
-    if(fit.rollCage==='full')addBox(bodywork,.035,.48,.035,cageMat,0,.99,-.48);
-  }
-  const rideBaseline=modSystem.defaultBuild(vehicleId).rideHeight;
-  chassisRoot.position.y+=(rideBaseline-(fit.rideHeight??rideBaseline))*.003;
-  // Stage 2 geometry pass: layered opticals, panel breaks, cabin furniture and brake hardware.
-  // These are real meshes attached to the live vehicle, not flat UI overlays.
-  const lampHousing=mat(0x111719,.34,.48),headlamp=new THREE.MeshPhysicalMaterial({color:0xdde8ed,roughness:.16,metalness:.08,clearcoat:1,emissive:0x8ca8b5,emissiveIntensity:.12});
-  const tailLamp=new THREE.MeshPhysicalMaterial({color:0x9c1e19,roughness:.2,metalness:.12,clearcoat:1,emissive:0x7d0804,emissiveIntensity:.28});
-  const rubberTrim=mat(0x111314,.82,.04),seam=mat(0x17191b,.72,.12),brakeMetal=texturedMaterial(0x777b7d,'brushed',.42,.78,{bumpScale:.004}),caliper=mat(vehicleId==='kei'?0xd8b35c:0xb64032,.38,.42);
-  addWheelArchTrim(bodywork,trim);
-  // Recessed headlamp housings and separate LED/projector elements.
-  for(const x of [-.43,.43]){
-    addBox(bodywork,.34,.105,.035,lampHousing,x,.59,1.055);
-    addBox(bodywork,.255,.052,.018,headlamp,x,.598,1.078);
-    const projector=metalMesh(bodywork,new THREE.CylinderGeometry(.045,.045,.012,20),brass,x,.598,1.091,Math.PI/2,0,Math.PI/2);
-    projector.scale.set(.8,.8,1);
-    addBox(bodywork,.31,.055,.022,tailLamp,x,.56,-1.055);
-    addBox(bodywork,.24,.018,.012,mat(0xf0c17c,.28,.3),x,.535,-1.07);
-    // Mirror stalk and aerodynamic mirror shell.
-    metalMesh(bodywork,new THREE.CylinderGeometry(.018,.022,.17,8),rubberTrim,x*1.48,.79,.27,0,0,x<0?-.22:.22);
-    const mirror=metalMesh(bodywork,new THREE.SphereGeometry(.105,14,10),paint,x*1.62,.84,.25);mirror.scale.set(1,.72,.68);
-    addBox(bodywork,.075,.025,.018,brass,x*1.62,.84,.319);
-    // Door shut-line, handle and sill highlight.
-    addBox(bodywork,.012,.22,.012,seam,x*1.01,.59,-.04);
-    addBox(bodywork,.09,.022,.018,titanium,x*1.02,.69,-.02);
-    addBox(bodywork,.055,.025,.018,rubberTrim,x*1.01,.43,.05);
-    addBox(bodywork,.035,.025,.95,carbon,x*1.05,.31,-.02);
-  }
-  // Hood shut lines, subtle stamped channels and front grille mesh.
-  for(const x of [-.39,.39])addBox(bodywork,.012,.009,.62,seam,x,.655,.69,0,x*.05,0);
-  addBox(bodywork,.56,.13,.025,lampHousing,0,.405,1.075);
-  for(let i=0;i<9;i++)addBox(bodywork,.018,.105,.012,brakeMetal,-.22+i*.055,.405,1.092);
-  // Separate windscreen side glass, rear quarter glass and A/B pillars.
-  for(const side of [-1,1]){
-    const sideWindow=new THREE.Mesh(new THREE.BoxGeometry(.018,.235,.63),glass);
-    sideWindow.position.set(side*.438,.855,-.105);sideWindow.rotation.x=-.08;bodywork.add(sideWindow);
-    for(const z of [-.43,.22]){
-      metalMesh(bodywork,new THREE.CylinderGeometry(.018,.024,.43,8),rubberTrim,side*.445,.85,z,0,0,side*.1);
-    }
-    const quarter=new THREE.Mesh(new THREE.BoxGeometry(.014,.17,.24),glass);quarter.position.set(side*.445,.85,-.48);bodywork.add(quarter);
-  }
-  // A restrained vehicle cabin: bucket seats, headrests, dashboard and steering wheel.
-  const seatMat=mat(0x17191b,.88,.02),seatAccent=mat(spec.accent,.58,.12);
-  for(const x of [-.22,.22]){
-    addBox(bodywork,.19,.26,.22,seatMat,x,.76,-.23,0,0,x<0?-.05:.05);
-    addBox(bodywork,.17,.09,.035,seatAccent,x,.82,-.115);
-    addBox(bodywork,.16,.105,.055,seatMat,x,.94,-.31);
-  }
-  addBox(bodywork,.72,.065,.12,rubberTrim,0,.75,.38);
-  const steering=metalMesh(bodywork,new THREE.TorusGeometry(.105,.012,6,20),brakeMetal,-.19,.83,.31,Math.PI/2,0,0);
-  // Brake rotors and red/gold calipers sit behind each detailed wheel face.
-  // Keep the existing wheel pivots and physics wheel dimensions unchanged.
-  // A shared wind-up brass key keeps the existing animation hook stable on every body.
-  const keyRig=new THREE.Group();keyRig.name='windupKey';chassisRoot.add(keyRig);
-  metalMesh(keyRig,new THREE.CylinderGeometry(.045,.045,.48,12),brass,0,.86,-1.05,Math.PI/2);
-  const key=new THREE.Mesh(new THREE.TorusGeometry(.19,.035,8,20),brass);key.position.set(0,.86,-1.31);keyRig.add(key);windupKey=keyRig;
-  const wheelStyle=fit.wheels==='turbofan'?'turbofan':fit.wheels==='deepDish'?'mesh':fit.wheels==='sixSpoke'?'six-spoke':'alloy';
-  for(const x of [-.66,.66])for(const z of [-.68,.68]){
-    const wheel=new THREE.Group();wheel.name=(z>0?'front':'rear')+(x<0?'Left':'Right')+'WheelPivot';wheel.position.set(x,.31,z);chassisRoot.add(wheel);
-    const tire=new THREE.Mesh(new THREE.CylinderGeometry(vehicleId==='outlaw'?.31:.28,vehicleId==='outlaw'?.31:.28,.2,28),rubber);tire.rotation.z=Math.PI/2;tire.castShadow=true;wheel.add(tire);
-    const rotor=new THREE.Mesh(new THREE.CylinderGeometry(.205,.205,.035,32),brakeMetal);rotor.rotation.z=Math.PI/2;rotor.position.x=x<0?-.105:.105;rotor.castShadow=true;wheel.add(rotor);
-    const rotorHat=new THREE.Mesh(new THREE.CylinderGeometry(.095,.095,.042,20),brass);rotorHat.rotation.z=Math.PI/2;rotorHat.position.x=x<0?-.128:.128;wheel.add(rotorHat);
-    const brakeCaliper=new THREE.Mesh(new THREE.BoxGeometry(.075,.16,.12),caliper);brakeCaliper.position.set(x<0?-.13:.13,.12,.035);brakeCaliper.castShadow=true;wheel.add(brakeCaliper);
-    // Raised sidewall ring and five moulded tread blocks add visible tyre depth.
-    const sidewall=new THREE.Mesh(new THREE.TorusGeometry(vehicleId==='outlaw'?.255:.23,.012,5,32),rubber);sidewall.rotation.y=Math.PI/2;sidewall.position.x=x<0?-.108:.108;wheel.add(sidewall);
-    // One instanced tread batch per wheel: raised diagonal blocks catch studio
-    // highlights without creating dozens of separate draw calls.
-    const treadBlocks=new THREE.InstancedMesh(new THREE.BoxGeometry(.112,.018,.038),rubber,32);
-    const treadPose=new THREE.Object3D();
-    for(let tread=0;tread<32;tread++){
-      const angle=tread*Math.PI*2/32;
-      treadPose.position.set(0,Math.cos(angle)*(vehicleId==='outlaw'?.321:.291),Math.sin(angle)*(vehicleId==='outlaw'?.321:.291));
-      treadPose.rotation.set(angle,0,0);treadPose.updateMatrix();treadBlocks.setMatrixAt(tread,treadPose.matrix);
-    }
-    treadBlocks.name='moulded-tyre-tread';treadBlocks.instanceMatrix.needsUpdate=true;wheel.add(treadBlocks);
-    const outerSide=x<0?-1:1;
-    // Six small hex fasteners and drilled rotor vents are instanced on the
-    // outboard face, keeping brake detail crisp but inexpensive.
-    const lugNuts=new THREE.InstancedMesh(new THREE.CylinderGeometry(.012,.012,.012,6),brass,6);
-    for(let lug=0;lug<6;lug++){
-      const angle=lug*Math.PI/3;
-      treadPose.position.set(outerSide*.116,Math.cos(angle)*.072,Math.sin(angle)*.072);
-      treadPose.rotation.set(0,0,outerSide*Math.PI/2);treadPose.updateMatrix();lugNuts.setMatrixAt(lug,treadPose.matrix);
-    }
-    lugNuts.name='six-wheel-lug-nuts';lugNuts.instanceMatrix.needsUpdate=true;wheel.add(lugNuts);
-    const rotorVents=new THREE.InstancedMesh(new THREE.CylinderGeometry(.009,.009,.006,8),rubberTrim,10);
-    for(let vent=0;vent<10;vent++){
-      const angle=vent*Math.PI/5;
-      treadPose.position.set(outerSide*.126,Math.cos(angle)*.16,Math.sin(angle)*.16);
-      treadPose.rotation.set(0,0,outerSide*Math.PI/2);treadPose.updateMatrix();rotorVents.setMatrixAt(vent,treadPose.matrix);
-    }
-    rotorVents.name='drilled-brake-rotor-vents';rotorVents.instanceMatrix.needsUpdate=true;wheel.add(rotorVents);
-
-    const wheelMetal=new THREE.MeshPhysicalMaterial({color:spec.wheel,roughness:.26,metalness:.9,clearcoat:.48,clearcoatRoughness:.2});
-    // A stepped polished rim lip frames the spokes and gives the wheel face
-    // a machined edge; it follows the existing steering/spin pivot.
-    const rimLip=new THREE.Mesh(new THREE.TorusGeometry(.198,.009,6,40),wheelMetal);
-    rimLip.rotation.y=Math.PI/2;rimLip.position.x=outerSide*.132;rimLip.name='machined-rim-lip';wheel.add(rimLip);
-    // A recessed centre cap and fine retaining ring finish the hub face.
-    // Both are mounted to the wheel pivot, so they rotate with the wheel.
-    const hubCap=new THREE.Mesh(new THREE.CylinderGeometry(.049,.049,.018,24),wheelMetal);
-    hubCap.rotation.z=Math.PI/2;hubCap.position.x=outerSide*.148;hubCap.name='alloy-centre-cap';wheel.add(hubCap);
-    const hubRetainingRing=new THREE.Mesh(new THREE.TorusGeometry(.048,.0035,6,32),wheelMetal);
-    hubRetainingRing.rotation.y=Math.PI/2;hubRetainingRing.position.x=outerSide*.159;hubRetainingRing.name='hub-retaining-ring';wheel.add(hubRetainingRing);
-    const hubBadge=new THREE.Mesh(new THREE.SphereGeometry(.012,12,8),brass);
-    hubBadge.position.x=outerSide*.16;hubBadge.name='hub-centre-badge';wheel.add(hubBadge);
-    if(wheelStyle==='turbofan'){
-      metalMesh(wheel,new THREE.CylinderGeometry(.14,.14,.22,24),wheelMetal,0,0,0,0,0,Math.PI/2);
-      const bladeBatch=new THREE.InstancedMesh(new THREE.BoxGeometry(.035,.12,.12),wheelMetal,12);
-      const spokePose=new THREE.Object3D();
-      for(let i=0;i<12;i++){
-        spokePose.position.set(0,Math.cos(i*Math.PI/6)*.105,Math.sin(i*Math.PI/6)*.105);
-        spokePose.rotation.set(i*Math.PI/6,0,0);spokePose.updateMatrix();bladeBatch.setMatrixAt(i,spokePose.matrix);
-      }
-      bladeBatch.name='instanced-turbofan-blades';bladeBatch.instanceMatrix.needsUpdate=true;wheel.add(bladeBatch);
-    }else{
-      metalMesh(wheel,new THREE.CylinderGeometry(.13,.13,.22,20),wheelMetal,0,0,0,0,0,Math.PI/2);
-      const spokes=wheelStyle==='six-spoke'?6:wheelStyle==='mesh'?16:5;
-      const spokeBatch=new THREE.InstancedMesh(new THREE.BoxGeometry(.035,.2,.045),wheelMetal,spokes);
-      const spokePose=new THREE.Object3D();
-      for(let i=0;i<spokes;i++){
-        const angle=i*Math.PI*2/spokes;
-        spokePose.position.set(0,Math.cos(angle)*.105,Math.sin(angle)*.105);
-        spokePose.rotation.set(angle,0,0);spokePose.updateMatrix();spokeBatch.setMatrixAt(i,spokePose.matrix);
-      }
-      spokeBatch.name='instanced-alloy-spokes';spokeBatch.instanceMatrix.needsUpdate=true;wheel.add(spokeBatch);
-    }
-    if(vehicleId==='outlaw')metalMesh(wheel,new THREE.TorusGeometry(.265,.018,6,28),mat(0xe4e0d2,.8),0,0,0,0,0,Math.PI/2);
+  const keyRig=new THREE.Group();keyRig.name='windupKey';chassisRoot.add(keyRig);windupKey=keyRig;
+  const wheelAnchors={
+    timeAttack:{x:.31,z:.17},outlaw:{x:.17,z:.32},kei:{x:.24,z:.18},jdm:{x:.17,z:.31}
+  };
+  const anchor=wheelAnchors[vehicleId]||wheelAnchors.timeAttack;
+  for(const side of [-1,1])for(const axle of [-1,1]){
+    const front=axle>0;
+    const wheel=new THREE.Group();
+    wheel.name=(front?'front':'rear')+(side<0?'Left':'Right')+'WheelPivot';
+    wheel.position.set(side*anchor.x,.09,axle*anchor.z);
+    chassisRoot.add(wheel);
     const brakeGlowMaterial=new THREE.MeshStandardMaterial({color:0x6d1d08,emissive:0xff3b08,emissiveIntensity:0,roughness:.32,metalness:.35,transparent:true,opacity:.92});
-    const brakeGlow=new THREE.Mesh(new THREE.TorusGeometry(.178,.0055,5,40),brakeGlowMaterial);
-    brakeGlow.rotation.y=Math.PI/2;brakeGlow.position.x=outerSide*.137;brakeGlow.name='heat-responsive-brake-ring';brakeGlow.visible=false;wheel.add(brakeGlow);
-    wheels.push({mesh:wheel,front:z>0,brakeGlow,brakeHeat:0});
+    const brakeGlow=new THREE.Mesh(new THREE.TorusGeometry(.12,.004,5,24),brakeGlowMaterial);
+    brakeGlow.rotation.y=Math.PI/2;brakeGlow.name='heat-responsive-brake-ring';brakeGlow.visible=false;wheel.add(brakeGlow);
+    wheels.push({mesh:wheel,front,brakeGlow,brakeHeat:0});
   }
-  // Adaptive low-beam projectors and soft optical cones are parented to the chassis,
-  // so they follow steering, suspension and every live vehicle swap without extra scene searches.
   const headlightSpots=[],headlightBeams=[];
   for(const x of [-.34,.34]){
-    const target=new THREE.Object3D();target.position.set(x*.9,.04,42);group.add(target);
+    const target=new THREE.Object3D();target.position.set(x,.04,42);group.add(target);
     const spot=new THREE.SpotLight(0xffe8c8,0,82,.42,.62,2);
     spot.position.set(x,.61,1.105);spot.target=target;spot.castShadow=false;spot.name='adaptive-low-beam';group.add(spot);
     const beamMaterial=new THREE.MeshBasicMaterial({color:0xffe7c2,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending});
     const beam=new THREE.Mesh(new THREE.ConeGeometry(4.4,42,18,1,true),beamMaterial);
-    beam.position.set(x*1.15,.42,22.1);beam.rotation.x=-Math.PI/2;beam.frustumCulled=false;beam.renderOrder=3;beam.name='low-beam-atmospheric-cone';group.add(beam);
+    beam.position.set(x,.42,22.1);beam.rotation.x=-Math.PI/2;beam.frustumCulled=false;beam.renderOrder=3;beam.name='low-beam-atmospheric-cone';group.add(beam);
     headlightSpots.push(spot);headlightBeams.push(beam);
   }
   const exhaustFlames=[];
@@ -875,7 +617,13 @@ function makeCar(vehicleId=selectedVehicleId) {
     core.rotation.x=-Math.PI/2;core.position.set(x,.37,-1.3);core.visible=false;core.name='exhaust-flame-core';chassisRoot.add(core);
     exhaustFlames.push({flame,core,phase:Math.random()*Math.PI*2});
   }
-  group.userData.vehicleId=vehicleId;group.userData.chassisRoot=chassisRoot;group.userData.exhaustFlames=exhaustFlames;group.userData.tailLampMaterial=tailLamp;group.userData.headlights={spots:headlightSpots,beams:headlightBeams,material:headlamp};
+  const tailLampMaterial=new THREE.MeshStandardMaterial({color:0x9c1e19,emissive:0x7d0804,emissiveIntensity:.28});
+  const headlampMaterial=new THREE.MeshStandardMaterial({color:0xdde8ed,emissive:0x8ca8b5,emissiveIntensity:.12});
+  group.userData.vehicleId=vehicleId;
+  group.userData.chassisRoot=chassisRoot;
+  group.userData.exhaustFlames=exhaustFlames;
+  group.userData.tailLampMaterial=tailLampMaterial;
+  group.userData.headlights={spots:headlightSpots,beams:headlightBeams,material:headlampMaterial};
   return group;
 }
 function createRivalCar(){
@@ -2272,7 +2020,7 @@ function buildWorld() {
   }
   // Domino chains are removed from playable routes; they remain a source
   // of visual clutter and false obstacle expectations rather than useful scenery.
-  car=makeCar(selectedVehicleId);car.position.set(START_POS.x,.08,START_POS.z);car.rotation.y=startYaw;scene.add(car);void loadReferenceVehicleModel(car,selectedVehicleId,{enableWheelSegmentation:pcGraphicsDevice||mobileGraphics,mobileOptimized:false});
+  car=makeCar(selectedVehicleId);car.position.set(START_POS.x,.08,START_POS.z);car.rotation.y=startYaw;scene.add(car);car.userData.referenceModelPromise=loadReferenceVehicleModel(car,selectedVehicleId,{THREE,enableWheelSegmentation:true,mobileOptimized:false});
   if(pcGraphicsDevice)applyPCMetallicFlakes(car,pcGraphicsProfile);
   if(pcGraphicsDevice)applyPCTextureFiltering(renderer,scene,pcGraphicsProfile);
   if(pcGraphicsDevice)configurePCVehicleReflections(pcVehicleReflectionState,{THREE,renderer,scene,car,profile:pcVehicleReflectionProfile});
@@ -2450,7 +2198,7 @@ function replaceLiveVehicle(){
   const nextCar=makeCar(selectedVehicleId);nextCar.position.copy(position);nextCar.rotation.copy(rotation);
   scene.remove(oldCar);
   oldCar.traverse(disposeSceneResource);
-  car=nextCar;scene.add(car);void loadReferenceVehicleModel(car,selectedVehicleId,{enableWheelSegmentation:pcGraphicsDevice||mobileGraphics,mobileOptimized:false});if(pcGraphicsDevice)applyPCMetallicFlakes(car,pcGraphicsProfile);if(pcGraphicsDevice)applyPCTextureFiltering(renderer,car,pcGraphicsProfile);if(pcGraphicsDevice)bindPCVehicleReflectionMaterials(pcVehicleReflectionState,car);
+  car=nextCar;scene.add(car);car.userData.referenceModelPromise=loadReferenceVehicleModel(car,selectedVehicleId,{THREE,enableWheelSegmentation:true,mobileOptimized:false});if(pcGraphicsDevice)applyPCMetallicFlakes(car,pcGraphicsProfile);if(pcGraphicsDevice)applyPCTextureFiltering(renderer,car,pcGraphicsProfile);if(pcGraphicsDevice)bindPCVehicleReflectionMaterials(pcVehicleReflectionState,car);
 }
 function selectVehicle(id){
   if(!VEHICLES[id]||id===selectedVehicleId)return;
@@ -2607,12 +2355,16 @@ function showMapSelection(){
   $('error').classList.add('hidden');
   showMenuTab('maps');
 }
-function launchSelectedGame(){
+async function launchSelectedGame(){
   startupDiagnostics.record('launch-button-clicked',{gameMode:activeGameMode,mapId:activeMapId});
   const error=$('error');
   startupDiagnostics.attempt();
   try{
     if(!scene||!renderer||!car||!clock)throw new Error('The driving world is not ready yet. Please reload and try again.');
+    const vehicleLoad=car.userData.referenceModelPromise;
+    if(!vehicleLoad)throw new Error('The selected original GLB vehicle has not started loading.');
+    const vehicleResult=await vehicleLoad;
+    if(!vehicleResult?.loaded||!car.userData.referenceModelLoaded)throw new Error('The selected GLB could not be prepared as the player vehicle: '+(vehicleResult?.error||vehicleResult?.reason||'unknown loading failure'));
     resetRaceProgress();
     // startGame owns the single vehicle reset; avoid resetting the powertrain twice.
     startGame();
