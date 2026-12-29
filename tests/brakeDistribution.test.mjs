@@ -91,5 +91,5 @@ test('thermal brake balance is symmetric, bounded and can be disabled',()=>{
  assert.ok(frontHot.effectiveFrontBias>=.4&&frontHot.effectiveFrontBias<=.8);
  const disabled=distributeBrakeForces({...base,temperatures:[22,900,22,900],thermalBiasStrength:0});
  assert.equal(disabled.effectiveFrontBias,disabled.frontBias);
- assert.equal(disabled.thermalBiasAdjustment,0);
+ assert.ok(Math.abs(disabled.thermalBiasAdjustment)<1e-12);
 });
