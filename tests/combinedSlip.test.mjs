@@ -22,7 +22,7 @@ test('a tyre at its longitudinal limit has no remaining lateral capacity',()=>{
 });
 test('wheel load distribution, mass and grip scale the friction budget',()=>{
  const a=calculateCombinedSlipCapacity();
- const b=calculateCombinedSlipCapacity({mass:2,frictionCoefficient:2});
+ const b=calculateCombinedSlipCapacity({mass:2.3,frictionCoefficient:2});
  assert.ok(Math.abs(b.baseCapacity/a.baseCapacity-4)<1e-9);
  const c=calculateCombinedSlipCapacity({loads:[.7,.1,.1,.1]});
  assert.ok(c.wheelLateralCapacities[0]>c.wheelLateralCapacities[1]);
