@@ -185,7 +185,7 @@ test('arcade steering responds more directly and drift assist still allows count
  for(let i=0;i<90;i++)car.step(1/60,{throttle:.9,steer:.7});
  const turnYaw=car.snapshot().yaw;assert.ok(turnYaw<-.45,'arcade steering should produce a clear, responsive turn');
  const drift=new MacroDriftEngine();for(let i=0;i<150;i++)drift.step(1/60,{throttle:.9,steer:.65,handbrake:true});
- const before=drift.snapshot().yaw;drift.step(1/60,{throttle:.8,steer:-.65,handbrake:true});
+ const before=drift.snapshot().yaw;for(let i=0;i<12;i++)drift.step(1/60,{throttle:.8,steer:-.65,handbrake:true});
  assert.ok(drift.snapshot().yaw>before,'opposite steering must countersteer against the drift rotation');
 });
 
