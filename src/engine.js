@@ -275,7 +275,7 @@ export class MacroDriftEngine {
       const alignment=this.config.suspensionAlignment||{};
       const alignmentResponse=sampleSuspensionAlignment({camber:wheelIndex%2===1?(alignment.frontCamber??-1.2):(alignment.rearCamber??-.8),toe:wheelIndex%2===1?(alignment.frontToe??.04):(alignment.rearToe??.02),dynamicCamber:(wheel.right?1:-1)*this.bodyRoll*(alignment.camberGain??1.1)*180/Math.PI,corneringLoad:(wheel.right?1:-1)*this.slipAngle,slipAngle:this.slipAngle,speed:longitudinal});
       this.suspensionAlignmentResponses[wheelIndex]=alignmentResponse;
-      targetMu*=treadResponse.tractionFactor*alignmentResponse.gripFactor;
+      targetMu*=treadResponse.tractionFactor;
       // A tyre's contact patch crosses material boundaries over a short,
       // finite interval. Smooth each wheel independently to avoid a sudden
       // whole-car grip step while retaining distinct mixed-surface contacts.
