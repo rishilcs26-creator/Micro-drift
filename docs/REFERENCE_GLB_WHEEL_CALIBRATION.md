@@ -56,3 +56,34 @@ Coordinates are ordered `[x, y, z]`, measured before the importer's uniform fit 
 ## Validation boundary
 
 The asset fingerprints, accessor counts and anchor centres above were measured from the four uploaded GLBs. Automated tests use synthetic geometry to exercise the calibrated-axis logic. Browser visual verification and target-PC GPU/CPU benchmarking are still required before claiming in-game appearance or performance.
+
+
+## Build 167 — precision wheel pivots and component boundaries
+
+Build 167 corrects two issues found during an offline replay of the supplied binary geometry:
+
+- The pivot was previously placed at the weighted centroid of detected wheel-related islands. That centroid can sit below the true axle centre because the tyre, brake and hub islands are not vertically symmetric. The pivot now uses the measured asset-specific wheel centre; the detected cluster centroid remains available separately for diagnostics.
+- The previous 0.17 model-unit assignment radius could pull nearby fender and lower-body islands into the rotating wheel mesh. Calibrated assets now use a 0.10 horizontal radius and 0.12 vertical tolerance. Uncalibrated legacy assets retain the wider fallback radius.
+
+### Offline topology replay using the four uploaded binaries
+
+The same connected-component criteria were replayed against the uploaded GLB accessors using the calibrated centres and the Build 167 assignment envelope. Counts below are triangles assigned to each recovered wheel, not total vehicle triangles.
+
+| Vehicle | Front-left | Front-right | Rear-left | Rear-right | Total wheel triangles |
+|---|---:|---:|---:|---:|---:|
+| Time-Attack Hot Hatch | 46,373 | 49,917 | 69,511 | 65,923 | 231,724 |
+| Twin-Turbo Outlaw | 116,729 | 133,307 | 102,479 | 120,245 | 472,760 |
+| Kei Drift Truck | 50,202 | 49,306 | 47,137 | 48,968 | 195,613 |
+| 90s JDM Drift Coupe | 60,935 | 59,290 | 58,630 | 50,982 | 229,837 |
+
+This is an offline geometry/topology replay, not a browser-rendered confirmation. It indicates the calibrated extraction has substantial, separate wheel geometry in all four uploads. The new CLI inspector can reproduce the analysis when the binaries are available locally:
+
+```sh
+node scripts/inspectReferenceGlbWheelRecovery.mjs \
+  timeAttack=/path/to/timeAttack.glb \
+  outlaw=/path/to/outlaw.glb \
+  kei=/path/to/kei.glb \
+  jdm=/path/to/jdm.glb
+```
+
+The importer still needs the actual GLB binaries under `public/models/` before the hosted game can load them. Browser visual alignment, wheel spin/steer/suspension review and target-PC profiling remain outstanding.

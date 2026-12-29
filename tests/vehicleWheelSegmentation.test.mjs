@@ -74,3 +74,33 @@ test('calibrated wheel centres require four distinct anchors and reject incomple
   const result=analyzeReferenceWheelGeometry(combinedGeometry(Math.PI/2),{rotationY:Math.PI/2,wheelCenters:incomplete});
   assert.equal(result.loaded,false);
 });
+
+
+test('calibrated centres place pivots at measured wheel centres, not component centroids',()=>{
+  const wheelCenters={
+    frontLeft:[-.32,-.1,-.2],frontRight:[-.32,-.1,.2],
+    rearLeft:[.32,-.1,-.2],rearRight:[.32,-.1,.2]
+  };
+  const positions=[],indices=[];
+  appendBox(positions,indices,[0,.3,0],[.9,.36,1.45]);
+  for(const center of Object.values(wheelCenters))appendBox(positions,indices,center,[.1,.11,.09]);
+  // A small fender/trim island sits 14 cm from the front-left wheel centre.
+  // It is close enough to fool the old 17 cm radius, but must stay on the body.
+  appendBox(positions,indices,[-.18,-.1,-.2],[.08,.08,.08]);
+  const values=new Float32Array(positions);
+  const attribute={
+    count:values.length/3,
+    getX:i=>values[i*3],
+    getY:i=>values[i*3+1],
+    getZ:i=>values[i*3+2]
+  };
+  const geometry={getAttribute:name=>name==='position'?attribute:null,index:{array:new Uint32Array(indices),count:indices.length}};
+  const result=analyzeReferenceWheelGeometry(geometry,{rotationY:Math.PI/2,wheelCenters});
+  assert.equal(result.loaded,true,result.reason);
+  for(const [name,center] of Object.entries(wheelCenters)){
+    const anchor=result.wheelAnchors.find(item=>item.name===name);
+    assert.deepEqual(anchor.center,center);
+    assert.ok(anchor.detectedClusterCenter);
+    assert.equal(result.wheelTriangleCounts[['rearLeft','rearRight','frontLeft','frontRight'].indexOf(name)],12);
+  }
+});

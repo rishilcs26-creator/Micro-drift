@@ -204,19 +204,76 @@ function buildCompactWheelGeometry(source, faceIndices, transform, THREE) {
   return geometry;
 }
 
+function assignWheelComponents(data, anchors, wheelCenters) {
+  const assignments = new Int8Array(data.vertexCount);
+  assignments.fill(-1);
+  const anchorByQuadrant = new Map();
+  for (let q = 0; q < WHEEL_QUADRANTS.length; q++) {
+    const quadrant = WHEEL_QUADRANTS[q];
+    const seed = anchors.best.get(quadrant.name);
+    const center = wheelCenters?.[quadrant.name] || seed.center;
+    anchorByQuadrant.set(quadrant.name, center);
+    assignments[seed.root] = q;
+  }
+
+  // Measured wheel centres keep fender/side-skirt islands out of the wheel
+  // nodes. The wider legacy radius remains only for uncalibrated assets.
+  const horizontalRadius = wheelCenters ? 0.10 : 0.17;
+  const verticalRadius = wheelCenters ? 0.12 : 0.16;
+  for (let root = 0; root < data.vertexCount; root++) {
+    if (!data.faceCounts[root] || assignments[root] !== -1) continue;
+    const center = componentCenter(data, root);
+    const extent = componentExtent(data, root);
+    if (center[1] > 0.055 || Math.max(...extent) > 0.28 || data.faceCounts[root] < 6) continue;
+    let nearestQuadrant = -1;
+    let nearestDistance = Infinity;
+    for (let q = 0; q < WHEEL_QUADRANTS.length; q++) {
+      const anchor = anchorByQuadrant.get(WHEEL_QUADRANTS[q].name);
+      const dx = center[0] - anchor[0], dz = center[2] - anchor[2], dy = center[1] - anchor[1];
+      const horizontalDistance = Math.hypot(dx, dz);
+      if (horizontalDistance <= horizontalRadius && Math.abs(dy) <= verticalRadius) {
+        const distance = horizontalDistance + Math.abs(dy) * 0.65;
+        if (distance < nearestDistance) {
+          nearestDistance = distance;
+          nearestQuadrant = q;
+        }
+      }
+    }
+    if (nearestQuadrant >= 0) assignments[root] = nearestQuadrant;
+  }
+  return assignments;
+}
+
+function wheelAssignmentStats(data, assignments) {
+  const triangleCounts = new Array(WHEEL_QUADRANTS.length).fill(0);
+  const componentCounts = new Array(WHEEL_QUADRANTS.length).fill(0);
+  for (let root = 0; root < data.vertexCount; root++) {
+    const group = assignments[root];
+    if (group < 0 || !data.faceCounts[root]) continue;
+    triangleCounts[group] += data.faceCounts[root];
+    componentCounts[group]++;
+  }
+  return { triangleCounts, componentCounts };
+}
+
 export function analyzeReferenceWheelGeometry(geometry, { rotationY = 0, wheelCenters } = {}) {
   const data = componentData(geometry);
   if (!data) return { loaded: false, reason: 'indexed-triangle-geometry-required' };
   const anchors = findWheelAnchors(data, rotationY, wheelCenters);
   if (!anchors) return { loaded: false, reason: 'four-wheel-corners-not-confidently-detected' };
+  const assignments = assignWheelComponents(data, anchors, wheelCenters);
+  const stats = wheelAssignmentStats(data, assignments);
   return {
     loaded: true,
     componentCount: data.faceCounts.reduce((count, faces) => count + (faces > 0 ? 1 : 0), 0),
     wheelAnchors: WHEEL_QUADRANTS.map(quadrant => ({
       name: quadrant.name,
-      center: anchors.best.get(quadrant.name).center,
+      center: wheelCenters?.[quadrant.name] || anchors.best.get(quadrant.name).center,
+      detectedClusterCenter: anchors.best.get(quadrant.name).center,
       seedTriangles: anchors.best.get(quadrant.name).score
-    }))
+    })),
+    wheelTriangleCounts: stats.triangleCounts,
+    wheelComponentCounts: stats.componentCounts
   };
 }
 
@@ -248,37 +305,7 @@ export function segmentReferenceWheelNodes(model, chassis, { THREE, rotationY = 
   const anchors = findWheelAnchors(data, rotationY, wheelCenters);
   if (!anchors) return { loaded: false, reason: 'four-wheel-corners-not-confidently-detected' };
 
-  const assignments = new Int8Array(data.vertexCount);
-  assignments.fill(-1);
-  const anchorByQuadrant = new Map();
-  for (let q = 0; q < WHEEL_QUADRANTS.length; q++) {
-    const quadrant = WHEEL_QUADRANTS[q];
-    const seed = anchors.best.get(quadrant.name);
-    anchorByQuadrant.set(quadrant.name, seed.center);
-    assignments[seed.root] = q;
-  }
-
-  for (let root = 0; root < data.vertexCount; root++) {
-    if (!data.faceCounts[root] || assignments[root] !== -1) continue;
-    const center = componentCenter(data, root);
-    const extent = componentExtent(data, root);
-    if (center[1] > 0.055 || Math.max(...extent) > 0.28 || data.faceCounts[root] < 6) continue;
-    let nearestQuadrant = -1;
-    let nearestDistance = Infinity;
-    for (let q = 0; q < WHEEL_QUADRANTS.length; q++) {
-      const anchor = anchorByQuadrant.get(WHEEL_QUADRANTS[q].name);
-      const dx = center[0] - anchor[0], dz = center[2] - anchor[2], dy = center[1] - anchor[1];
-      const horizontalDistance = Math.hypot(dx, dz);
-      if (horizontalDistance <= 0.17 && Math.abs(dy) <= 0.16) {
-        const distance = horizontalDistance + Math.abs(dy) * 0.65;
-        if (distance < nearestDistance) {
-          nearestDistance = distance;
-          nearestQuadrant = q;
-        }
-      }
-    }
-    if (nearestQuadrant >= 0) assignments[root] = nearestQuadrant;
-  }
+  const assignments = assignWheelComponents(data, anchors, wheelCenters);
 
   const indexCounts = new Uint32Array(5);
   for (let i = 0; i < data.indices.length; i += 3) {
@@ -307,7 +334,7 @@ export function segmentReferenceWheelNodes(model, chassis, { THREE, rotationY = 
   for (let q = 0; q < WHEEL_QUADRANTS.length; q++) {
     const quadrant = WHEEL_QUADRANTS[q];
     const seed = anchors.best.get(quadrant.name);
-    const localCenter = new THREE.Vector3(...seed.center);
+    const localCenter = new THREE.Vector3(...(wheelCenters?.[quadrant.name] || seed.center));
     const worldCenter = node.localToWorld(localCenter.clone());
     const chassisCenter = chassis.worldToLocal(worldCenter.clone());
     const pivotName = (chassisCenter.z > 0 ? 'front' : 'rear') +
@@ -361,7 +388,7 @@ export function segmentReferenceWheelNodes(model, chassis, { THREE, rotationY = 
     wheelNodeNames,
     componentCount: data.faceCounts.reduce((count, faces) => count + (faces > 0 ? 1 : 0), 0),
     wheelTriangleCounts: wheelBuilds.map(build => build.geometry.index.count / 3),
-    wheelAnchorCenters: WHEEL_QUADRANTS.map(quadrant => ({ name: quadrant.name, center: anchors.best.get(quadrant.name).center })),
+    wheelAnchorCenters: WHEEL_QUADRANTS.map(quadrant => ({ name: quadrant.name, center: wheelCenters?.[quadrant.name] || anchors.best.get(quadrant.name).center, detectedClusterCenter: anchors.best.get(quadrant.name).center })),
     bodyTriangleCount: bodyGeometry.index.count / 3
   };
 }
