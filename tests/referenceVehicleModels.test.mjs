@@ -22,7 +22,6 @@ test('each inspected reference vehicle has a four-corner wheel calibration',()=>
  for(const id of ['timeAttack','outlaw','kei','jdm']){
   const layout=REFERENCE_VEHICLE_MODELS[id].wheelLayout;
   assert.equal(layout.centres.length,4);
-  assert.equal(layout.centres.length,4);
   assert.ok([0,2].includes(layout.axis));
  }
 });
