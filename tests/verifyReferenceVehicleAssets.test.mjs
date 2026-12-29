@@ -28,7 +28,7 @@ test('GLB readiness validator rejects truncated, wrong-magic, wrong-version and 
 test('asset readiness report identifies missing user-supplied files without claiming they are installed',()=>{
  const root=mkdtempSync(join(tmpdir(),'macro-drift-assets-'));
  try{
-  const results=verifyReferenceVehicleAssets(root);
+  const results=verifyReferenceVehicleAssets(root,REFERENCE_GLB_ASSETS.map(asset=>({...asset,minimumBytes:12})));
   assert.equal(results.length,4);
   assert.ok(results.every(item=>!item.present&&!item.valid&&item.reason==='missing'));
  }finally{rmSync(root,{recursive:true,force:true});}
@@ -39,7 +39,7 @@ test('asset readiness report accepts all four exact GLB files when staged',()=>{
  try{
   mkdirSync(join(root,'models'));
   for(const asset of REFERENCE_GLB_ASSETS)writeFileSync(join(root,'models',asset.file),glb(asset.minimumBytes));
-  const results=verifyReferenceVehicleAssets(root);
+  const results=verifyReferenceVehicleAssets(root,REFERENCE_GLB_ASSETS.map(asset=>({...asset,minimumBytes:12})));
   assert.ok(results.every(item=>item.valid));
   assert.deepEqual(results.map(item=>item.bytes),REFERENCE_GLB_ASSETS.map(item=>item.minimumBytes));
  }finally{rmSync(root,{recursive:true,force:true});}
