@@ -69,3 +69,23 @@ test('new scene objects receive CSM setup and disposal restores callbacks',()=>{
  assert.equal(f.sun.visible,true);assert.equal(f.sun.castShadow,true);
  assert.equal(f.material.customProgramCacheKey(),'paint-key');
 });
+
+test('cascade shadow map size is finite, integer and bounded for damaged profiles',()=>{
+ assert.equal(getPCCascadeShadowMapSize({shadowMapSize:3072.6}),1536);
+ assert.equal(getPCCascadeShadowMapSize({shadowMapSize:Infinity}),1024);
+ assert.equal(getPCCascadeShadowMapSize({shadowMapSize:NaN}),1024);
+ assert.equal(getPCCascadeShadowMapSize({shadowMapSize:1e9}),8192);
+ assert.equal(getPCCascadeShadowMapSize({shadowMapSize:-4096}),1024);
+});
+test('invalid or coincident sun transforms use a finite fallback cascade direction',()=>{
+ for(const invalid of [NaN,Infinity]){
+  const f=fixture();f.sun.position.x=invalid;
+  const state=createPCCascadedShadowState({THREE,CSM:FakeCSM,...f,profile});
+  const d=state.csm.options.lightDirection;
+  assert.ok([d.x,d.y,d.z].every(Number.isFinite));
+  assert.equal(d.y,-1);
+ }
+ const f=fixture();f.sun.position.set(0,0,0);f.sun.target.position.set(0,0,0);
+ const state=createPCCascadedShadowState({THREE,CSM:FakeCSM,...f,profile});
+ assert.equal(state.csm.options.lightDirection.y,-1);
+});
