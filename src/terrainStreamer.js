@@ -83,7 +83,8 @@ export function createTerrainStreamer({scene,atmosphere,lighting,buildChunkGeome
   while(queue.length&&built<maxBuildsPerFrame){const next=queue.shift();queued.delete(next.key);if(needed.has(next.key)&&!chunks.has(next.key)){chunks.set(next.key,makeChunk(next.cx,next.cz));built++;}}
   for(const entry of chunks.values())entry.lod.update(camera);
   if(envUniforms.uTime)envUniforms.uTime.value+=clamp(Number(dt)||0,0,.05);
-  if(atmosphere?.fog?.color?.isColor&&envUniforms.uHeightFogColor?.value?.copy)envUniforms.uHeightFogColor.value.copy(atmosphere.fog.color);\n  if(lighting?.csm?.lightDirection&&envUniforms.uSunDir?.value?.copy)envUniforms.uSunDir.value.copy(lighting.csm.lightDirection).negate().normalize();
+  if(atmosphere?.fog?.color?.isColor&&envUniforms.uHeightFogColor?.value?.copy)envUniforms.uHeightFogColor.value.copy(atmosphere.fog.color);
+  if(lighting?.csm?.lightDirection&&envUniforms.uSunDir?.value?.copy)envUniforms.uSunDir.value.copy(lighting.csm.lightDirection).negate().normalize();
   return {active:chunks.size,queued:queue.length,built};
  }
  function dispose(){for(const entry of chunks.values())disposeChunk(entry);chunks.clear();queue.length=0;queued.clear();for(const material of sharedMaterials.values())material.dispose();sharedMaterials.clear();scene.remove(root);}
