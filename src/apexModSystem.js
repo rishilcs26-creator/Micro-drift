@@ -78,7 +78,6 @@ export class ApexModSystem{
     if(state.frontCamber< -6||state.rearCamber< -6){warnings.push('Extreme camber reduces braking and usable contact patch.');fix('frontCamber',Math.max(-6,state.frontCamber),'Limited front camber to a usable range');fix('rearCamber',Math.max(-6,state.rearCamber),'Limited rear camber to a usable range');}
     const engine=PART_CATALOG.engine[state.engine]||PART_CATALOG.engine.stock;
     if(state.frontAero==='fmic'&&!engine.boosted){warnings.push('The front-mount intercooler needs a turbocharged engine.');fix('frontAero','splitter','Replaced the intercooler with a compatible splitter');}
-    if(state.engine==='trackV8'&&this.car.id==='kei')warnings.push('The compact 4.0L V8 uses a reinforced engine mount package.');
     if(engine.power>=.2&&state.rearWing==='none'){warnings.push('High-output builds need rear aero balance.');fix('rearWing','ducktail','Added a ducktail for rear stability');}
     if(state.suspension==='low'&&state.tires==='slick'){warnings.push('Low stance and slick tyres need extra bump clearance.');fix('rideHeight',Math.max(state.rideHeight,minHeight+3),'Added bump clearance for low slick setup');}
     const parts=Object.fromEntries(Object.keys(CATEGORY_DEFAULTS).map(k=>[k,PART_CATALOG[k][state[k]]||PART_CATALOG[k][CATEGORY_DEFAULTS[k]]]));
