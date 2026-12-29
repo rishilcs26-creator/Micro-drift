@@ -21,7 +21,7 @@ import {createPCCascadedShadowState} from './pcCascadedShadows.js?v=pc-cascaded-
 import {createGpuFrameTimer} from './pcGpuFrameTimer.js?v=pc-gpu-frame-timer-1';
 import {createPCResolutionState,stepPCResolutionBudget,resetPCResolutionState} from './pcAdaptiveResolution.js?v=pc-adaptive-resolution-1';
 import {createPCVehicleReflectionState,getPCVehicleReflectionProfile,configurePCVehicleReflections,bindPCVehicleReflectionMaterials,stepPCVehicleReflections,disposePCVehicleReflections} from './pcVehicleReflections.js?v=pc-reflection-lifecycle-rotation-2';
-import {loadReferenceVehicleModel,resetVehicleWheelEntries} from './referenceVehicleModels.js?v=reference-glb-full-resolution-1';
+import {loadReferenceVehicleModel,resetVehicleWheelEntries} from './referenceVehicleModels.js?v=reference-glb-wheel-fallback-1';
 
 const ipadOSDesktopMode=navigator.maxTouchPoints>1&&(navigator.platform==='MacIntel'||/Macintosh/.test(navigator.userAgent));
 // iPadOS Safari can request the desktop site and identify itself as a Mac.

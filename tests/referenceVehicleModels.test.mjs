@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {REFERENCE_VEHICLE_MODELS,getReferenceVehicleAssetSource,getReferenceVehicleLoadMode,getReferenceVehicleWheelDiagnostics,loadReferenceVehicleModel,resetVehicleWheelEntries,disposeReferenceVehicleModel} from '../src/referenceVehicleModels.js';
+import {REFERENCE_VEHICLE_MODELS,getReferenceVehicleAssetSource,getReferenceVehicleLoadMode,getReferenceVehicleWheelDiagnostics,preserveCompleteVehicleOnWheelRecoveryFailure,loadReferenceVehicleModel,resetVehicleWheelEntries,disposeReferenceVehicleModel} from '../src/referenceVehicleModels.js';
 
 test('four supplied GLB references are mapped to the correct garage vehicles',()=>{
  assert.deepEqual(Object.keys(REFERENCE_VEHICLE_MODELS),['timeAttack','outlaw','kei','jdm']);
@@ -122,4 +122,29 @@ test('full-resolution original GLBs are selected when mobile optimization is dis
   assert.equal(getReferenceVehicleAssetSource(id,false),entry.src);
   assert.equal(getReferenceVehicleAssetSource(id,true),entry.mobileSrc);
  }
+});
+
+
+test('wheel segmentation failure preserves the complete full-resolution GLB instead of hiding the car',()=>{
+ const fallback=preserveCompleteVehicleOnWheelRecoveryFailure('articulated-pc',{loaded:false,reason:'four-wheel-corners-not-confidently-detected'},123456);
+ assert.equal(fallback.loadMode,'static-complete-glb-preview');
+ assert.equal(fallback.wheelRecovery.loaded,true);
+ assert.deepEqual(fallback.wheelRecovery.wheelNodeNames,[]);
+ assert.equal(fallback.wheelRecovery.bodyTriangleCount,123456);
+ assert.equal(fallback.fallbackReason,'four-wheel-corners-not-confidently-detected');
+});
+
+test('mobile full-resolution GLB remains visible when wheel extraction fails',()=>{
+ const fallback=preserveCompleteVehicleOnWheelRecoveryFailure('articulated-pc',{loaded:false,reason:'wheel-component-triangles-incomplete'},654321);
+ assert.equal(fallback.loadMode,'static-complete-glb-preview');
+ assert.equal(fallback.wheelRecovery.loaded,true);
+ assert.equal(fallback.wheelRecovery.bodyTriangleCount,654321);
+});
+
+test('successful wheel recovery retains articulated rig mode',()=>{
+ const recovery={loaded:true,wheelNodeNames:['frontLeftWheelNode']};
+ const result=preserveCompleteVehicleOnWheelRecoveryFailure('articulated-pc',recovery,10);
+ assert.equal(result.loadMode,'articulated-pc');
+ assert.equal(result.wheelRecovery,recovery);
+ assert.equal(result.fallbackReason,null);
 });

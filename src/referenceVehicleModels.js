@@ -29,6 +29,16 @@ const cache=new Map();
 export function getReferenceVehicleAssetSource(vehicleId,mobileOptimized=false){const entry=REFERENCE_VEHICLE_MODELS[vehicleId];return entry?(mobileOptimized?entry.mobileSrc:entry.src):null;}
 
 export function getReferenceVehicleLoadMode(enableWheelSegmentation=true,mobileOptimized=false){if(mobileOptimized)return enableWheelSegmentation?'articulated-mobile-lod':'static-mobile-lod';return enableWheelSegmentation?'articulated-pc':'static-complete-glb-preview';}
+export function preserveCompleteVehicleOnWheelRecoveryFailure(loadMode,wheelRecovery,bodyTriangleCount=0){
+ if(wheelRecovery?.loaded)return {loadMode,wheelRecovery,fallbackReason:null};
+ const mobile=String(loadMode).includes('mobile');
+ return {
+  loadMode:mobile?'static-mobile-lod':'static-complete-glb-preview',
+  wheelRecovery:{loaded:true,mode:mobile?'static-mobile-lod':'static-complete-glb-preview',wheelNodeNames:[],hiddenWheelVisuals:[],componentCount:0,wheelTriangleCounts:[],wheelAnchorCenters:[],bodyTriangleCount},
+  fallbackReason:wheelRecovery?.reason||'wheel-recovery-failed'
+ };
+}
+
 export function getReferenceVehicleWheelDiagnostics(loadMode,{mobileGeometryOptimized=false,fallbackReason=null}={}) {
  const articulated=loadMode.startsWith('articulated-');
  const mobile=loadMode.includes('mobile');
@@ -200,24 +210,16 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   chassis.updateMatrixWorld(true);
   const generatedPBRDetailMapCount=preparePhysicalMaterials(model,THREE_NS);
   const pbrTextureResult=pbrTexturePackage?applyValidatedVehiclePBRTextures(model,{...pbrTexturePackage,vehicleId,THREE:THREE_NS}):{applied:false,reason:'no-verified-package'};
-  let loadMode=getReferenceVehicleLoadMode(enableWheelSegmentation&&(!mobileOptimized||mobileGeometryOptimized),mobileLodActive);
-  let wheelRecovery=loadMode.startsWith('articulated-')
+  const requestedLoadMode=getReferenceVehicleLoadMode(enableWheelSegmentation&&(!mobileOptimized||mobileGeometryOptimized),mobileLodActive);
+  const attemptedWheelRecovery=requestedLoadMode.startsWith('articulated-')
    ?segmentReferenceWheelNodes(model,chassis,{THREE:THREE_NS,rotationY:entry.rotationY||0,wheelCenters:entry.wheelCenters})
    :{loaded:true,mode:'static-complete-glb',wheelNodeNames:[],hiddenWheelVisuals:[],componentCount:0,wheelTriangleCounts:[],wheelAnchorCenters:[],bodyTriangleCount:diagnostics.triangleCount};
-  const wheelRecoveryFailureReason=wheelRecovery.loaded?null:wheelRecovery.reason;
-  // If a mobile LOD's wheel islands cannot be recovered confidently, keep the
-  // complete imported car visible with static GLB wheels rather than failing to load it.
-  if(!wheelRecovery.loaded&&mobileOptimized){
-   loadMode='static-mobile-lod';
-   wheelRecovery={loaded:true,mode:'static-mobile-lod',wheelNodeNames:[],hiddenWheelVisuals:[],componentCount:0,wheelTriangleCounts:[],wheelAnchorCenters:[],bodyTriangleCount:diagnostics.triangleCount};
-  }
-  if(!wheelRecovery.loaded){
-   chassis.remove(model);
-   disposeModelTree(model);
-   const failure={loaded:false,reason:'wheel-segmentation-failed',detail:wheelRecovery.reason,src:modelSrc};
-   car.userData.referenceModelStatus={state:'failed',vehicleId,src:modelSrc,reason:failure.reason,detail:failure.detail};
-   return failure;
-  }
+  // A wheel-rig failure must never discard a valid imported chassis. Keep the
+  // complete GLB visible with its own static wheels and report why articulation failed.
+  const preserved=preserveCompleteVehicleOnWheelRecoveryFailure(requestedLoadMode,attemptedWheelRecovery,diagnostics.triangleCount);
+  const loadMode=preserved.loadMode;
+  const wheelRecovery=preserved.wheelRecovery;
+  const wheelRecoveryFailureReason=preserved.fallbackReason;
   const pbrFinish=applyReferenceVehiclePBRFinishes(model,chassis,wheelRecovery.wheelNodeNames,vehicleId);
   diagnostics.pbrFinish=pbrFinish;
   diagnostics.runtimeQuality=runtimeQuality;
