@@ -27,8 +27,11 @@ test('hard straight-line braking decelerates monotonically without changing trav
 test('corner braking consumes lateral tyre capacity while preserving finite steering response',()=>{
   const straight=seedCar({speed:16});
   const corner=seedCar({speed:16});
-  const straightState=straight.step(1/60,{brake:1,steer:0});
-  const cornerState=corner.step(1/60,{brake:1,steer:.72});
+  let straightState,cornerState;
+  for(let i=0;i<12;i++){
+    straightState=straight.step(1/60,{brake:1,steer:0});
+    cornerState=corner.step(1/60,{brake:1,steer:.72});
+  }
   assert.ok(cornerState.brakeWheelForce<straightState.brakeWheelForce,
     'cornering demand must reserve tyre friction instead of allowing full straight-line braking');
   assert.notEqual(cornerState.yaw,straightState.yaw,'steering must remain active while braking');
