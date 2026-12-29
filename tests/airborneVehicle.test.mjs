@@ -11,5 +11,5 @@ test('airborne engine keeps player throttle and steering inputs live',()=>{
  const engine=new MacroDriftEngine();engine.reset({x:0,z:0,yaw:0});
  engine.height=1;engine.verticalVelocity=2;engine.grounded=false;
  const s=engine.step(1/60,{throttle:1,steer:.5});
- assert.equal(s.airborne,true);assert.ok(s.speed>0);assert.equal(s.steer,.5);
+ assert.equal(s.airborne,true);assert.ok(s.speed>0);assert.ok(s.steer>0&&s.steer<.5,'airborne steering should respond progressively without snapping');
 });
