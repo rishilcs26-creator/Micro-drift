@@ -15,5 +15,5 @@ test('open-world canopy shader receives live view-space sun direction',()=>{
  assert.match(source,/uLeafSunDirection/);
  assert.match(source,/getWorldDirection\(foliageSunDirection\)\.negate\(\)/);
  assert.match(source,/lights_fragment_end/);
- assert.match(source,/outgoingLight\+=diffuseColor\.rgb\*macroLeafBacklight/);
+ assert.match(source,/outgoingLight\s*\+=\s*macroLeafTint\s*\*\s*macroLeafScatter/);
 });
