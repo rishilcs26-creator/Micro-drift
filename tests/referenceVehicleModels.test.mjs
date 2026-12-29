@@ -22,3 +22,63 @@ test('mobile preview loads the complete supplied GLB without expensive wheel ext
  assert.equal(getReferenceVehicleLoadMode(false),'static-complete-glb-preview');
  assert.equal(getReferenceVehicleLoadMode(true),'articulated-pc');
 });
+
+test('vehicle swaps clear stale wheel animation entries before rebuilding a car',()=>{
+ const wheels=[{id:1},{id:2},{id:3},{id:4}];
+ assert.equal(resetVehicleWheelEntries(wheels),wheels);
+ assert.equal(wheels.length,0);
+});
+
+
+test('each supplied GLB has four asset-specific measured wheel centres',()=>{
+ for(const entry of Object.values(REFERENCE_VEHICLE_MODELS)){
+  assert.deepEqual(Object.keys(entry.wheelCenters).sort(),['frontLeft','frontRight','rearLeft','rearRight']);
+  for(const centre of Object.values(entry.wheelCenters)){
+   assert.equal(centre.length,3);
+   assert.ok(centre.every(Number.isFinite));
+  }
+ }
+});
+
+
+test('reference vehicle retry cleanup removes recovered wheels and restores procedural bodywork',()=>{
+ const disposed={geometry:0,material:0,wheelGeometry:0,wheelMaterial:0};
+ const makeTree=(name,geometryKey,materialKey)=>({
+  name,
+  geometry:{dispose(){disposed[geometryKey]++;}},
+  material:{dispose(){disposed[materialKey]++;}},
+  userData:{recoveredFromCombinedGLB:name==='frontWheelNode'},
+  traverse(callback){callback(this);}
+ });
+ const wheel=makeTree('frontWheelNode','wheelGeometry','wheelMaterial');
+ wheel.parent={remove(node){assert.equal(node,wheel);}};
+ const imported=makeTree('supplied-reference-vehicle-model','geometry','material');
+ imported.parent={remove(node){assert.equal(node,imported);}};
+ const fallback={visible:false};
+ const legacyWheelVisual={visible:false};
+ const chassis={getObjectByName(name){if(name==='frontWheelNode')return wheel;if(name==='bodywork')return fallback;return null;}};
+ const car={userData:{chassisRoot:chassis,referenceModel:imported,referenceWheelNodes:['frontWheelNode'],referenceHiddenWheelVisuals:[{node:legacyWheelVisual,visible:true}],referenceFallbackVisibility:{bodywork:false},referenceModelLoaded:true}};
+ assert.equal(disposeReferenceVehicleModel(car),true);
+ assert.deepEqual(disposed,{geometry:1,material:1,wheelGeometry:1,wheelMaterial:1});
+ assert.equal(fallback.visible,false);
+ assert.equal(legacyWheelVisual.visible,true);
+ assert.equal(car.userData.referenceHiddenWheelVisuals,undefined);
+ assert.equal(car.userData.referenceFallbackVisibility,undefined);
+ assert.equal(car.userData.referenceModel,undefined);
+ assert.equal(car.userData.referenceModelLoaded,undefined);
+});
+
+
+test('reference vehicle cleanup clears stale load status before a retry',()=>{
+ const car={userData:{referenceModelStatus:{state:'failed',reason:'unavailable'}}};
+ assert.equal(disposeReferenceVehicleModel(car),false);
+ assert.equal(car.userData.referenceModelStatus,undefined);
+});
+
+test('unmapped vehicle requests expose a structured failure state',async()=>{
+ const car={userData:{}};
+ const result=await loadReferenceVehicleModel(car,'unknown-vehicle');
+ assert.equal(result.loaded,false);
+ assert.equal(result.reason,'unmapped');
+ assert.deepEqual(car.userData.referenceModelStatus,{state:'failed',vehicleId:'unknown-vehicle',reason:'unmapped'});
+});
