@@ -271,7 +271,7 @@ export class MacroDriftEngine {
     });
     const surfaceMu=this.wheelSurfaceMu.reduce((sum,value)=>sum+value,0)/this.wheelSurfaceMu.length;
     this.surfaceGripAverage=surfaceMu;
-    const requestedWheelForce=wheelForce*this.throttle*boostFactor*clutchKickFactor;
+    const requestedWheelForce=wheelForce*this.throttle;
     const availableLongitudinalGrip=Math.max(1,surfaceMu*c.mass*9.81*.92);
     this.wheelSlipRatio=Math.max(0,requestedWheelForce/availableLongitudinalGrip-1);
     const slipForTraction=Math.max(0,Math.abs(this.slipAngle)-c.tractionControlSlipThreshold);
