@@ -1313,3 +1313,24 @@ test('first spatial surface sample seeds progressive grip from the selected base
  e.step(1/60,{surface:'asphalt',surfaceAt:()=> 'snow',terrainHeightAt:()=>0});
  assert.ok(e.wheelSurfaceMu.every(value=>value<e.config.surfaces.asphalt&&value>e.config.surfaces.snow));
 });
+
+
+test('steering input eases progressively instead of snapping the steering rack',()=>{
+ const e=new MacroDriftEngine({steeringResponseRate:10});
+ e.step(1/60,{steer:1});
+ assert.ok(e.steer>0&&e.steer<1,'steering should move toward the requested angle over time');
+ const first=e.steer;
+ e.step(1/60,{steer:1});
+ assert.ok(e.steer>first&&e.steer<1,'steering should continue converging without overshoot');
+ e.step(1/60,{steer:-1});
+ assert.ok(e.steer> -1&&e.steer<first,'countersteer should reverse smoothly');
+});
+test('steering response rate is configurable and bounded',()=>{
+ const slow=new MacroDriftEngine({steeringResponseRate:2});
+ const fast=new MacroDriftEngine({steeringResponseRate:40});
+ slow.step(1/60,{steer:1}); fast.step(1/60,{steer:1});
+ assert.ok(fast.steer>slow.steer);
+ const bounded=new MacroDriftEngine({steeringResponseRate:999});
+ bounded.step(1/60,{steer:1});
+ assert.ok(bounded.steer>0&&bounded.steer<1);
+});
