@@ -5,11 +5,11 @@ export function sampleV8AudioParameters({rpm=900,throttle=0,speed=0,boost=false,
  const engineRpm=clamp(finite(rpm,900),900,7200);
  const pedal=clamp(finite(throttle,0),0,1);
  const velocity=clamp(Math.abs(finite(speed,0))/55,0,1);
- const load=active?clamp(pedal*(.68+.32*velocity)+(boost?.12:0),0,1):0;
+ const load=active?clamp(pedal*(.68+.32*velocity)+(boost ? .12 : 0),0,1):0;
  const squeal=active?clamp((Math.abs(finite(slipAngle,0))-.2)*.12+Math.max(0,finite(wheelSlipRatio,0))*.025,0,.085):0;
  return Object.freeze({
   rpm:engineRpm,crankHz:engineRpm/60,firingHz:engineRpm/15,secondOrderHz:engineRpm/30,upperOrderHz:engineRpm/7.5,
-  engineLevel:active?.018+.105*load:0,intakeLevel:active?.001+.025*pedal:0,tireSquealLevel:squeal,load,throttle:pedal
+  engineLevel:active ? .018+.105*load : 0,intakeLevel:active ? .001+.025*pedal : 0,tireSquealLevel:squeal,load,throttle:pedal
  });
 }
 
