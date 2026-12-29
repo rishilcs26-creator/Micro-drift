@@ -55,7 +55,9 @@ export class DynamicChaseCamera extends CameraBase{
   smoothPoint(this.position,s.x-f.x*this.distance+r.x*this.lateral,s.y+this.height,s.z-f.z*this.distance+r.z*this.lateral,5.4,s.dt,s.initializing);
   // Keep the vehicle's visual centre on the optical axis; road anticipation
   // comes from the trailing camera position, not by aiming beyond the car.
-  smoothPoint(this.target,s.x,s.y+.62,s.z,24,s.dt,s.initializing);
+  // The target is the live vehicle centre, not a damped look-ahead point.
+  // Damping this point introduces visible framing lag while the car changes direction.
+  this.target.x=s.x;this.target.y=s.y+.62;this.target.z=s.z;
   this.roll=clamp(-this.yawRate*.006,-.032,.032);
   this.fov=damp(this.fov,64+clamp(speed/52,0,1)*7+(car.boost?2.5:0),1.8,s.dt);
   return this.pose(s,this.roll);
@@ -74,7 +76,9 @@ export class AdaptiveCinematicDirector extends CameraBase{
   this.distance=damp(this.distance,distance,2.6,s.dt);this.height=damp(this.height,height,2.8,s.dt);this.side=damp(this.side,side,2.5,s.dt);
   smoothPoint(this.position,s.x-f.x*this.distance+r.x*this.side,s.y+this.height,s.z-f.z*this.distance+r.z*this.side,3.8,s.dt,s.initializing);
   // Side/chase shot transitions retain a vehicle-centred composition.
-  smoothPoint(this.target,s.x,s.y+.62,s.z,24,s.dt,s.initializing);
+  // The target is the live vehicle centre, not a damped look-ahead point.
+  // Damping this point introduces visible framing lag while the car changes direction.
+  this.target.x=s.x;this.target.y=s.y+.62;this.target.z=s.z;
   this.roll=0;this.fov=damp(this.fov,66+clamp(speed/60,0,1)*4+(car.boost?1.5:0),1.35,s.dt);
   return this.pose(s,0);
  }
@@ -91,7 +95,9 @@ export class AdaptiveActionDirector extends CameraBase{
   const f=forward(s.yaw+this.orbit),r=right(s.yaw+this.orbit),swing=clamp(-slip*.42,-.52,.52);
   smoothPoint(this.position,s.x-f.x*this.distance+r.x*swing,s.y+this.height,s.z-f.z*this.distance+r.z*swing,5.2,s.dt,s.initializing);
   // Action framing may orbit the car, but never deliberately aims past it.
-  smoothPoint(this.target,s.x,s.y+.62,s.z,24,s.dt,s.initializing);
+  // The target is the live vehicle centre, not a damped look-ahead point.
+  // Damping this point introduces visible framing lag while the car changes direction.
+  this.target.x=s.x;this.target.y=s.y+.62;this.target.z=s.z;
   this.roll=clamp(-this.yawRate*.009+slip*.035,-.075,.075);
   this.fov=damp(this.fov,67+clamp(speed/52,0,1)*8+(car.boost?3.5:0),1.8,s.dt);
   return this.pose(s,this.roll);
