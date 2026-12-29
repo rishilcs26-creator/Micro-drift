@@ -22,11 +22,21 @@ test('post-process shader refracts the rendered scene only around engine and exh
 test('heat haze shader uses bounded sampling and a stable version key',()=>{
  const source=createPCHeatHazeShaderSources();
  assert.match(source.fragment,/clamp\(vUv\+offset,vec2\(0\.001\),vec2\(0\.999\)\)/);
- assert.equal(PC_HEAT_HAZE_VERSION,'pc-thermal-heat-haze-v1');
+ assert.equal(PC_HEAT_HAZE_VERSION,'pc-thermal-heat-haze-motion-blur-v2');
 });
 test('post-process disposal is idempotent',()=>{
  const disposed={disposed:false,target:{dispose(){disposed.targetDone=true;}},material:{dispose(){disposed.materialDone=true;}},quad:{geometry:{dispose(){disposed.geometryDone=true;}}},postScene:{clear(){disposed.sceneDone=true;}}};
  assert.equal(disposePCHeatHazeState(disposed),true);
  assert.equal(disposePCHeatHazeState(disposed),false);
  assert.ok(disposed.targetDone&&disposed.materialDone&&disposed.geometryDone&&disposed.sceneDone);
+});
+
+test('localized vehicle blur is bounded to the projected car mask and quality profile',()=>{
+ const source=createPCHeatHazeShaderSources();
+ assert.match(source.fragment,/uniform vec2 uCarUv/);
+ assert.match(source.fragment,/uniform vec2 uMotionUv/);
+ assert.match(source.fragment,/float carMask=exp/);
+ assert.match(source.fragment,/clamp\(carMask\*uMotionAmount\*0\.58,0\.0,0\.58\)/);
+ assert.ok(getPCHeatHazeProfile('ultra').blurPixels>getPCHeatHazeProfile('high').blurPixels);
+ assert.ok(getPCHeatHazeProfile('high').blurPixels>getPCHeatHazeProfile('standard').blurPixels);
 });
