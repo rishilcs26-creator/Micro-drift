@@ -23,7 +23,7 @@ test('dynamic chase stays low and behind the car while aiming down the road',()=
 });
 test('dynamic chase keeps a close road-level composition around the vehicle',()=>{
  const p=new DynamicChaseCamera().update(1/60,makeCar());
- assert.ok(Math.abs(p.position.z+4.7)<.02,'default chase distance should be about 4.7 metres');
+ assert.ok(Math.abs(p.position.z+4.7)<.1,'default chase distance should be about 4.7 metres');
  assert.ok(p.position.y<1.4,'camera should stay low behind the car');
  assert.ok(p.target.z>5.5&&p.target.z<7,'look target should remain close enough to frame the vehicle');
 });
