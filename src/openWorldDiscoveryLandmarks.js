@@ -35,8 +35,8 @@ export function buildOpenWorldDiscoveryLandmarks({plan,destinationId='desk',scen
    // Alpine/canyon-style standing waymarker with a distinct tapered-looking crown.
    box(1.45,2.7,1.25,stone,x,1.8,z,yaw);
    box(1.85,.32,1.62,accent,x,3.28,z,yaw);
-   box(.24,1.8,.12,light,x,1.95,z+.67,yaw);
-   box(1.08,.2,.16,dark,x,2.7,z+.69,yaw);
+   const face=point(site,0,.69);box(.24,1.8,.12,light,face.x,1.95,face.z,yaw);
+   box(1.08,.2,.16,dark,face.x,2.7,face.z,yaw);
   }else if(style===1){
    // Open portal frame: a strong silhouette that can be read from the approach.
    for(const side of [-1,1]){
@@ -44,7 +44,7 @@ export function buildOpenWorldDiscoveryLandmarks({plan,destinationId='desk',scen
     const cap=point(site,0,side*1.42);box(.78,.22,.82,accent,cap.x,3.62,cap.z,yaw);
    }
    box(3.35,.48,.72,accent,x,3.58,z,yaw);
-   box(1.85,.72,.16,dark,x,2.55,z+.4,yaw);
+   const plaque=point(site,0,.4);box(1.85,.72,.16,dark,plaque.x,2.55,plaque.z,yaw);
   }else{
    // Compact lookout shelter with a floating roof and warm seating.
    for(const along of [-1.28,1.28])for(const side of [-1.15,1.15]){
