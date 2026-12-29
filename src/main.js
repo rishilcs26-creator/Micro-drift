@@ -5,6 +5,7 @@ import {createGameSfx} from './gameSfx.js?v=user-sfx-pack-1';
 import * as THREE from 'three';
 import {createMobilePerformanceState,stepMobilePerformanceBudget} from './mobilePerformance.js?v=mobile-adaptive-shadow-quality-1';
 import {selectPCGraphicsProfile} from './pcGraphicsQuality.js?v=pc-graphics-quality-profiles-2';
+import {createDynamicReflectionSchedule,shouldUpdateDynamicReflection} from './dynamicVehicleReflections.js?v=dynamic-vehicle-reflections-1';
 
 const mobileGraphics=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
 const pcGraphicsProfile=selectPCGraphicsProfile({hardwareConcurrency:navigator.hardwareConcurrency,deviceMemory:navigator.deviceMemory,devicePixelRatio:devicePixelRatio||1});
@@ -162,7 +163,7 @@ let runtimeFrameCount=0,runtimePhysicsStepCount=0,lastInputEvent='NONE',lastInpu
 addEventListener('error',event=>{lastRuntimeError=String(event.message||event.error?.message||'window error');lastRuntimeErrorStack=String(event.error?.stack||'');});
 addEventListener('unhandledrejection',event=>{lastRuntimeError=String(event.reason?.message||event.reason||'unhandled rejection');lastRuntimeErrorStack=String(event.reason?.stack||'');});
 window.__macroDriftRuntime={snapshot:()=>{const physics={x:engine.x,z:engine.z},rendered=car?{x:car.position.x,y:car.position.y,z:car.position.z}:null,view=camera?{x:camera.position.x,y:camera.position.y,z:camera.position.z,targetX:camera.getWorldDirection(new THREE.Vector3()).x,targetY:camera.getWorldDirection(new THREE.Vector3()).y,targetZ:camera.getWorldDirection(new THREE.Vector3()).z}:null;return {mobileQuality:{tier:mobilePerformanceState.qualityTier,renderScale:mobilePerformanceState.scale,averageFrameMs:Number(mobilePerformanceState.averageFrameMs.toFixed(1))},started:state.started,paused:!!state.paused,sessionReason,sessionChangedAt,frames:runtimeFrameCount,physicsSteps:runtimePhysicsStepCount,lastFrameAt,lastPhysicsStepAt,lastRuntimeError,lastRuntimeErrorStack,stick:{...state.driveStickInput},inputSource:state.driveStickInput?.source||'—',inputActive:!!state.driveStickInput?.active,throttle:state.throttle,brake:state.brake,reverse:state.reverse,steer:state.steer,handbrake:state.handbrake,boostRequested:state.boostRequested,boostActive:state.boostActive,boostCharge:state.charge,speed:state.speed,speedKmh:state.speed*3.6,cameraMode:raceCameraMode,physicsPosition:physics,renderedCarPosition:rendered,physicsRenderError:rendered?Math.hypot(rendered.x-physics.x,rendered.z-physics.z):null,camera:view,lastInputEvent,lastInputAt}}};
-let mobileShadowLight=null;
+let mobileShadowLight=null,dynamicReflectionCamera=null,dynamicReflectionTarget=null,dynamicReflectionSchedule=null,vehicleReflectionMaterials=[];
 let scene, camera, renderer, car, garageDisplayRig=null, garageTurntable=null, wheels=[], windupKey, clock, latestSim=null, softGroundRutVisuals=null, softGroundRutVisualClock=0, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode=playerPreferences.steeringMode, steeringPointer=null, steeringSensitivity=playerPreferences.steeringSensitivity;
 let lastSpeedBlurIntensity=-1;
 let weatherProfile=null,weatherRain=null,weatherMist=null,weatherClock=0,weatherMaterials=[],roadWetnessMaterials=[],weatherBaseFog=null,weatherBaseBackground=null,groundDetailMaterial=null,dayNightLighting=null,nightSky=null,nightRoadMarkers=null,roadsideLuminaires=null,destinationWindowGlow=null,ambientTraffic=null;
@@ -554,6 +555,8 @@ function makeCar(vehicleId=selectedVehicleId) {
   const glass=new THREE.MeshPhysicalMaterial({color:0x18252b,roughness:.09,metalness:.16,
     clearcoat:1,clearcoatRoughness:.025,ior:1.48,transparent:true,opacity:.91,
     side:THREE.DoubleSide});
+  vehicleReflectionMaterials.push(paint,trim,roof,glass);
+  if(dynamicReflectionTarget)for(const material of vehicleReflectionMaterials){material.envMap=dynamicReflectionTarget.texture;material.needsUpdate=true;}
   // Vehicle-specific lofts give each selectable build its own roofline,
   // bonnet height, shoulder width and rear taper while preserving physics pivots.
   const shellProfile=vehicleShellProfile(vehicleId);
@@ -890,6 +893,9 @@ function disposeSceneResource(object){
 function buildWorld() {
   discoveryWildlife=null;discoveryWildlifeClock=0;discoveryWildlifeTime=0;
   foliageWindMaterials.length=0;
+  vehicleReflectionMaterials.length=0;
+  if(dynamicReflectionTarget){dynamicReflectionTarget.dispose();dynamicReflectionTarget=null;}
+  dynamicReflectionCamera=null;dynamicReflectionSchedule=null;
   roadMarkingMaterials.length=0;
   waterfallFlowMaterials.length=0;
   poolRippleMaterials.length=0;
@@ -919,6 +925,7 @@ function buildWorld() {
   renderer.setPixelRatio(mobilePerformanceState.basePixelRatio*mobilePerformanceState.scale);renderer.setSize(innerWidth,innerHeight);
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=mobileGraphics?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;
   renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+  if(!mobileGraphics){dynamicReflectionTarget=new THREE.WebGLCubeRenderTarget(pcGraphicsProfile.reflectionSize,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});dynamicReflectionCamera=new THREE.CubeCamera(.1,900,dynamicReflectionTarget);dynamicReflectionSchedule=createDynamicReflectionSchedule(pcGraphicsProfile.id);}
   createOpenWorldWeatherVisuals();
   const hemisphereLight=new THREE.HemisphereLight(map.id==='mechanic'?0xc8e0d6:map.id==='breakfast'?0xfff1d2:0xffe8c8,0x51402f,map.id==='mechanic'?1.8:2.1);scene.add(hemisphereLight);
   const sun=new THREE.DirectionalLight(map.id==='mechanic'?0xd6e4eb:map.id==='breakfast'?0xffedc9:0xffdfad,3.4);sun.position.set(-380,520,300);sun.castShadow=true;
@@ -2158,6 +2165,7 @@ function buildWorld() {
   camera.position.set(START_POS.x,5.4,START_POS.z+10.5);camera.lookAt(START_POS.x,.55,START_POS.z+5.5);
   Object.values(cameraControllers).forEach(controller=>controller.reset());
   flushBoxBatches();
+  updateDynamicVehicleReflections(true);
   if(!openWorldLayout){const rivalCar=createRivalCar();scene.add(rivalCar);const rivalEngine=new MacroDriftEngine();rivalEngine.reset({x:START_POS.x+1.05,z:START_POS.z,yaw:startYaw});const rivalRoute=map.route.map(p=>({x:p[0],z:p[1]}));const pilot=createRivalPilot(rivalRoute);rivalDrivers.push({car:rivalCar,engine:rivalEngine,pilot});
     const gates=createRouteGatePlan(map.route,3);routeCheckpoints=gates.map(gate=>new THREE.Vector3(gate.x,0,gate.z));
     const gateMaterial=mat(map.accent,.34,.42),gateTrim=mat(0xe9d8b4,.38,.24);
@@ -2324,6 +2332,7 @@ function applyModificationBuild(){
 function replaceLiveVehicle(){
   if(!scene||!car||car.parent!==scene)return;
   const oldCar=car,position=oldCar.position.clone(),rotation=oldCar.rotation.clone();
+  vehicleReflectionMaterials.length=0;
   const nextCar=makeCar(selectedVehicleId);nextCar.position.copy(position);nextCar.rotation.copy(rotation);
   scene.remove(oldCar);
   oldCar.traverse(disposeSceneResource);
@@ -3210,6 +3219,15 @@ function updateSoftGroundRutVisuals(){
   if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
 }
 function surfaceAt(x,z){const map=MAPS[activeMapId];if(activeGameMode==='openWorld'&&openWorldTerrainPlan)return openWorldSurfaceAt(x,z,openWorldTerrainPlan);const zone=map.specialZones?.find(item=>Math.hypot(x-item.x,z-item.z)<=item.radius);return zone?.surface||(isOnTrack(x,z,map)?'asphalt':map.offroad||'paper');}
+function updateDynamicVehicleReflections(force=false){
+ if(mobileGraphics||!dynamicReflectionCamera||!dynamicReflectionTarget||!car||!scene||!renderer)return;
+ if(!force&&!shouldUpdateDynamicReflection(dynamicReflectionSchedule))return;
+ const wasVisible=car.visible;
+ car.visible=false;
+ dynamicReflectionCamera.position.set(car.position.x,car.position.y+1.15,car.position.z);
+ try{dynamicReflectionCamera.update(renderer,scene);}
+ finally{car.visible=wasVisible;}
+}
 function frame(){
   requestAnimationFrame(frame);
   runtimeFrameCount++;lastFrameAt=performance.now();
@@ -3383,6 +3401,7 @@ function frame(){
     if((latestSim?.landingImpact??0)>.1)gameSfx.play('landing',{gain:.45,cooldown:1.2});
     lastSfxGear=gear;lastSfxHandbrake=Boolean(state.handbrake);lastSfxBoost=Boolean(state.boostActive);lastSfxDrifting=drifting;lastSfxImpactCount=impacts;
   }else{lastSfxHandbrake=false;lastSfxBoost=false;lastSfxDrifting=false;lastSfxImpactCount=latestSim?.collisionCount??state.collisionCount??0;}
+  updateDynamicVehicleReflections();
   renderer.render(scene,camera);
 }
 async function init(){
