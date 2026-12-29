@@ -70,5 +70,5 @@ export function createGameSfx({AudioContextClass=globalThis.AudioContext??global
  const setEnabled=value=>{enabled=Boolean(value);if(master)master.gain.setTargetAtTime(enabled?volume:0,context.currentTime,.04);};
  const setVolume=value=>{volume=clamp(Number.isFinite(Number(value))?Number(value):volume,0,1);if(master)master.gain.setTargetAtTime(enabled?volume:0,context.currentTime,.04);return volume;};
  const dispose=()=>{try{for(const loop of loops.values())loop.source.stop();context?.close();}catch{}loops.clear();context=null;master=null;buffers.clear();loaded=false;loading=null;};
- return Object.freeze({unlock,load,play,setLoop,setEnabled,setVolume,get loaded(){return loaded;},get enabled(){return enabled;},get volume(){return volume;}});
+ return Object.freeze({unlock,load,play,setLoop,setEnabled,setVolume,dispose,get loaded(){return loaded;},get enabled(){return enabled;},get volume(){return volume;}});
 }
