@@ -2719,6 +2719,7 @@ function bind(){
   document.querySelectorAll('[data-menu-tab]').forEach(button=>button.addEventListener('click',()=>showMenuTab(button.dataset.menuTab)));
   document.querySelectorAll('[data-open-tab]').forEach(button=>button.addEventListener('click',()=>showMenuTab(button.dataset.openTab)));
   $('startRaceBtn').addEventListener('click',launchSelectedGame);
+  if($('phoneGraphicsMode'))$('phoneGraphicsMode').value=phoneGraphicsMode;
   $('phoneGraphicsMode')?.addEventListener('change',event=>setPhoneGraphicsMode(event.currentTarget.value));
   $('engineAudioToggle')?.addEventListener('click',()=>{engineAudioEnabled=!engineAudioEnabled;saveEngineAudioPreferences();});
   $('engineAudioVolume')?.addEventListener('input',event=>{engineAudioVolume=THREE.MathUtils.clamp(Number(event.currentTarget.value)||0,0,1);saveEngineAudioPreferences();});
