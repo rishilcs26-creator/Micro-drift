@@ -3313,10 +3313,10 @@ function frame(){
     lastSpeedBlurIntensity=blurIntensity;
   }
   const audioWeather=weatherProfile?sampleOpenWorldWeather(weatherProfile,weatherClock):{rainIntensity:0,windX:0,windZ:0};
-   v8EngineAudio.update({active:state.started,rpm:engine?.rpm??900,throttle:state.started?state.throttle:0,speed:state.speed,gear:engine?.gear??1,boost:state.boostActive,slipAngle:latestSim?.slipAngle??engine?.slipAngle??0,wheelSlipRatio:engine?.wheelSlipRatio??0,surface:engine?.surface??'asphalt',rainIntensity:audioWeather.rainIntensity??0});
+  v8EngineAudio.update({active:state.started,rpm:engine?.rpm??900,throttle:state.started?state.throttle:0,speed:state.speed,gear:engine?.gear??1,boost:state.boostActive,slipAngle:latestSim?.slipAngle??engine?.slipAngle??0,wheelSlipRatio:engine?.wheelSlipRatio??0,surface:engine?.surface??'asphalt',rainIntensity:audioWeather.rainIntensity??0});
   const drifting=Boolean(latestSim?.drifting??state.drift);
   const impacts=latestSim?.collisionCount??state.collisionCount??0;
-  const audioWeather=weatherProfile?sampleOpenWorldWeather(weatherProfile,weatherClock):{rainIntensity:0,windX:0,windZ:0};
+
   const adaptiveMix=sampleAdaptiveSoundMix({
     speed:state.speed,throttle:state.throttle,brake:state.brake?1:0,handbrake:state.handbrake,
     boost:state.boostActive,slipAngle:latestSim?.slipAngle??engine?.slipAngle??0,
