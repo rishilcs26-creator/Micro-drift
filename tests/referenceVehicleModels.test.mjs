@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {REFERENCE_VEHICLE_MODELS,getReferenceVehicleLoadMode,loadReferenceVehicleModel,resetVehicleWheelEntries,disposeReferenceVehicleModel} from '../src/referenceVehicleModels.js';
+import {REFERENCE_VEHICLE_MODELS,getReferenceVehicleLoadMode,getReferenceVehicleWheelDiagnostics,loadReferenceVehicleModel,resetVehicleWheelEntries,disposeReferenceVehicleModel} from '../src/referenceVehicleModels.js';
 
 test('four supplied GLB references are mapped to the correct garage vehicles',()=>{
  assert.deepEqual(Object.keys(REFERENCE_VEHICLE_MODELS),['timeAttack','outlaw','kei','jdm']);
@@ -85,4 +85,24 @@ test('unmapped vehicle requests expose a structured failure state',async()=>{
  assert.equal(result.loaded,false);
  assert.equal(result.reason,'unmapped');
  assert.deepEqual(car.userData.referenceModelStatus,{state:'failed',vehicleId:'unknown-vehicle',reason:'unmapped'});
+});
+
+test('wheel diagnostics distinguish recovered mobile rigs from safe static fallbacks',()=>{
+ const recovered=getReferenceVehicleWheelDiagnostics('articulated-mobile-lod',{mobileGeometryOptimized:true});
+ assert.deepEqual(recovered,{
+  wheelSegmentation:'connected-component-recovery',
+  wheelCalibration:'asset-specific-measured-centres',
+  wheelRecoveryFallbackReason:null,
+  mobileGeometryOptimized:true
+ });
+ const fallback=getReferenceVehicleWheelDiagnostics('static-mobile-lod',{mobileGeometryOptimized:false,fallbackReason:'four-wheel-corners-not-confidently-detected'});
+ assert.deepEqual(fallback,{
+  wheelSegmentation:'static-mobile-glb',
+  wheelCalibration:'not-required-for-static-preview',
+  wheelRecoveryFallbackReason:'four-wheel-corners-not-confidently-detected',
+  mobileGeometryOptimized:false
+ });
+ const desktop=getReferenceVehicleWheelDiagnostics('articulated-pc');
+ assert.equal(desktop.mobileGeometryOptimized,null);
+ assert.equal(desktop.wheelSegmentation,'connected-component-recovery');
 });
