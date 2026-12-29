@@ -1783,7 +1783,7 @@ function buildWorld() {
       const sourcePositions=blendPlan.positions,sourceColors=blendPlan.colors;
       const chunkSize=1000,gridStep=blendPlan.positions.length?openWorldTerrainPlan.tileSize/4:125;
       const halfExtent=openWorldTerrainPlan.halfExtent;
-      terrainStreamer=createTerrainStreamer({scene,atmosphere:{fog:scene.fog},lighting:pcCascadedShadowState,opts:{chunkSize,viewRadiusChunks:2,maxBuildsPerFrame:2,lodDistances:[0,950,1900],material:groundMaterial},buildChunkGeometry(cx,cz,tier){
+      terrainStreamer=createTerrainStreamer({scene,atmosphere:{fog:scene.fog},lighting:pcCascadedShadowState,opts:{THREE,chunkSize,viewRadiusChunks:2,maxBuildsPerFrame:2,lodDistances:[0,950,1900],material:groundMaterial},buildChunkGeometry(cx,cz,tier){
         const stride=1<<Math.min(2,tier),startX=Math.round((cx*chunkSize+halfExtent)/gridStep),startZ=Math.round((cz*chunkSize+halfExtent)/gridStep),segments=chunkSize/gridStep;
         const positions=[],colors=[],indices=[],side=segments/stride+1;
         for(let iz=0;iz<=segments;iz+=stride)for(let ix=0;ix<=segments;ix+=stride){
