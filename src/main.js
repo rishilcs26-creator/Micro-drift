@@ -21,7 +21,7 @@ import {createPCCascadedShadowState} from './pcCascadedShadows.js?v=pc-cascaded-
 import {createGpuFrameTimer} from './pcGpuFrameTimer.js?v=pc-gpu-frame-timer-1';
 import {createPCResolutionState,stepPCResolutionBudget,resetPCResolutionState} from './pcAdaptiveResolution.js?v=pc-adaptive-resolution-1';
 import {createPCVehicleReflectionState,getPCVehicleReflectionProfile,configurePCVehicleReflections,bindPCVehicleReflectionMaterials,stepPCVehicleReflections,disposePCVehicleReflections} from './pcVehicleReflections.js?v=pc-reflection-lifecycle-rotation-2';
-import {loadReferenceVehicleModel,resetVehicleWheelEntries} from './referenceVehicleModels.js?v=build-232-wheel-island-isolation-1';
+import {loadReferenceVehicleModel,resetVehicleWheelEntries} from './referenceVehicleModels.js?v=build-233-kei-forward-axis-1';
 
 const ipadOSDesktopMode=navigator.maxTouchPoints>1&&(navigator.platform==='MacIntel'||/Macintosh/.test(navigator.userAgent));
 // iPadOS Safari can request the desktop site and identify itself as a Mac.
@@ -41,7 +41,7 @@ import { composeGestureControls, readDriveStick } from './inputControls.js?v=joy
 import { shouldEmitSkidMarks } from './skidMarks.js?v=skid-trails-1';
 import { nearestRouteRecoveryPose } from './routeRecovery.js?v=nearest-route-recovery-1';
 import { checkpointRecoveryPose } from './checkpointRecovery.js?v=checkpoint-recovery-1';
-import { ApexModSystem } from './apexModSystem.js?v=garage-mod-40';
+import { ApexModSystem } from './apexModSystem.js?v=garage-mod-41-kei-roll-cage-default-1';
 import { MAPS, MAP_WORLD_SCALE, buildTrackGeometry, buildOpenWorldGeometry, isOnTrack } from './maps.js?v=grand-map-expansion-1';
 import { surveyRoute, formatRouteKm } from './routeSurvey.js?v=route-survey-1';
 import { createRouteGatePlan } from './routeGateSystem.js?v=checkpoint-recovery-1';
@@ -602,9 +602,18 @@ function makeCar(vehicleId=selectedVehicleId) {
   }
   if(fit.rollCage!=='off'){
     const cageMat=new THREE.MeshStandardMaterial({color:0x777a78,metalness:.55,roughness:.38});
-    for(const x of [-.34,.34])for(const z of [-.48,.28])addBox(bodywork,.035,.48,.035,cageMat,x,.99,z,0,0,(z<0?-.08:.08));
-    addBox(bodywork,.72,.035,.035,cageMat,0,1.22,-.1);
-    if(fit.rollCage==='full')addBox(bodywork,.035,.48,.035,cageMat,0,.99,-.48);
+    const cageRoot=new THREE.Group();cageRoot.name='vehicleRollCage';
+    // Keep bolt-on parts aligned with the imported GLB's source forward axis.
+    cageRoot.rotation.y=vehicleId==='kei'?-Math.PI/2:vehicleId==='timeAttack'?Math.PI/2:0;
+    bodywork.add(cageRoot);
+    const compactTruck=vehicleId==='kei';
+    const postHeight=compactTruck?.34:.48;
+    const postCentreY=compactTruck?.78:.99;
+    const crossbarY=compactTruck?.96:1.22;
+    const rearZ=compactTruck?-.34:-.48,frontZ=compactTruck?.22:.28;
+    for(const x of [-.34,.34])for(const z of [rearZ,frontZ])addBox(cageRoot,.035,postHeight,.035,cageMat,x,postCentreY,z,0,0,(z<0?-.08:.08));
+    addBox(cageRoot,.72,.035,.035,cageMat,0,crossbarY,-.1);
+    if(fit.rollCage==='full')addBox(cageRoot,.035,postHeight,.035,cageMat,0,postCentreY,rearZ);
   }
   const keyRig=new THREE.Group();keyRig.name='windupKey';chassisRoot.add(keyRig);windupKey=keyRig;
   const wheelAnchors={
