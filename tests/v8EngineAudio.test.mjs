@@ -33,3 +33,21 @@ test('invalid telemetry remains finite and bounded for sound synthesis',()=>{
  for(const value of Object.values(p))if(typeof value==='number')assert.ok(Number.isFinite(value));
  assert.equal(p.rpm,900);assert.equal(p.firingHz,60);assert.equal(p.tireSquealLevel,0);
 });
+
+test('rolling tyre texture follows road speed and destination surface',()=>{
+ const asphalt=sampleV8AudioParameters({speed:24,surface:'asphalt',active:true});
+ const gravel=sampleV8AudioParameters({speed:24,surface:'gravel',active:true});
+ const stopped=sampleV8AudioParameters({speed:0,surface:'gravel',active:true});
+ const paused=sampleV8AudioParameters({speed:24,surface:'gravel',active:false});
+ assert.ok(gravel.roadNoiseLevel>asphalt.roadNoiseLevel);
+ assert.ok(gravel.roadNoiseCutoff>asphalt.roadNoiseCutoff);
+ assert.equal(stopped.roadNoiseLevel,0);
+ assert.equal(paused.roadNoiseLevel,0);
+});
+
+test('rolling tyre texture remains finite for unknown surfaces and malformed telemetry',()=>{
+ const p=sampleV8AudioParameters({speed:Infinity,surface:'unknown',wheelSlipRatio:NaN});
+ assert.ok(Number.isFinite(p.roadNoiseLevel));
+ assert.ok(Number.isFinite(p.roadNoiseCutoff));
+ assert.equal(p.roadNoiseLevel,0);
+});
