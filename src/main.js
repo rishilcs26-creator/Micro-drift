@@ -3023,7 +3023,8 @@ function updateOpenWorldWeather(dt){
   for(const material of roadWetnessMaterials){
     const uniforms=material.userData.roadWetnessUniforms;
     if(!uniforms)continue;
-    uniforms.uRoadWetness.value=roadResponse.wetness;\n    uniforms.uRoadRoughness.value=roadResponse.roughness;
+    uniforms.uRoadWetness.value=roadResponse.wetness;
+    uniforms.uRoadRoughness.value=roadResponse.roughness;
     uniforms.uRoadReflection.value=roadResponse.reflectionStrength;
     uniforms.uRoadPuddleContrast.value=roadResponse.puddleContrast;
     uniforms.uRoadNight.value=roadResponse.nightBlend;
