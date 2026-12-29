@@ -3,6 +3,7 @@ import { trackGameEvent } from './analytics.js?v=posthog-game-events-1';
 import {createV8EngineAudio} from './v8EngineAudio.js?v=surface-aware-tyre-audio-2';
 import {createGameSfx} from './gameSfx.js?v=user-sfx-pack-1';
 import * as THREE from 'three';
+import {createGpuFrameTimer} from './pcGpuFrameTimer.js?v=pc-gpu-frame-timer-1';
 import {createMobilePerformanceState,stepMobilePerformanceBudget} from './mobilePerformance.js?v=mobile-adaptive-shadow-quality-1';
 
 const mobileGraphics=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||innerWidth<900;
@@ -161,6 +162,7 @@ addEventListener('error',event=>{lastRuntimeError=String(event.message||event.er
 addEventListener('unhandledrejection',event=>{lastRuntimeError=String(event.reason?.message||event.reason||'unhandled rejection');lastRuntimeErrorStack=String(event.reason?.stack||'');});
 window.__macroDriftRuntime={snapshot:()=>{const physics={x:engine.x,z:engine.z},rendered=car?{x:car.position.x,y:car.position.y,z:car.position.z}:null,view=camera?{x:camera.position.x,y:camera.position.y,z:camera.position.z,targetX:camera.getWorldDirection(new THREE.Vector3()).x,targetY:camera.getWorldDirection(new THREE.Vector3()).y,targetZ:camera.getWorldDirection(new THREE.Vector3()).z}:null;return {mobileQuality:{tier:mobilePerformanceState.qualityTier,renderScale:mobilePerformanceState.scale,averageFrameMs:Number(mobilePerformanceState.averageFrameMs.toFixed(1))},started:state.started,paused:!!state.paused,sessionReason,sessionChangedAt,frames:runtimeFrameCount,physicsSteps:runtimePhysicsStepCount,lastFrameAt,lastPhysicsStepAt,lastRuntimeError,lastRuntimeErrorStack,stick:{...state.driveStickInput},inputSource:state.driveStickInput?.source||'—',inputActive:!!state.driveStickInput?.active,throttle:state.throttle,brake:state.brake,reverse:state.reverse,steer:state.steer,handbrake:state.handbrake,boostRequested:state.boostRequested,boostActive:state.boostActive,boostCharge:state.charge,speed:state.speed,speedKmh:state.speed*3.6,cameraMode:raceCameraMode,physicsPosition:physics,renderedCarPosition:rendered,physicsRenderError:rendered?Math.hypot(rendered.x-physics.x,rendered.z-physics.z):null,camera:view,lastInputEvent,lastInputAt}}};
 let mobileShadowLight=null;
+let pcGpuFrameTimer=null;
 let scene, camera, renderer, car, garageDisplayRig=null, garageTurntable=null, wheels=[], windupKey, clock, latestSim=null, softGroundRutVisuals=null, softGroundRutVisualClock=0, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode=playerPreferences.steeringMode, steeringPointer=null, steeringSensitivity=playerPreferences.steeringSensitivity;
 let lastSpeedBlurIntensity=-1;
 let weatherProfile=null,weatherRain=null,weatherMist=null,weatherClock=0,weatherMaterials=[],roadWetnessMaterials=[],weatherBaseFog=null,weatherBaseBackground=null,groundDetailMaterial=null,dayNightLighting=null,nightSky=null,nightRoadMarkers=null,roadsideLuminaires=null,destinationWindowGlow=null,ambientTraffic=null;
@@ -908,6 +910,7 @@ function buildWorld() {
   const nativeSceneAdd=scene.add.bind(scene);scene.add=(...objects)=>{if(sceneryPlacement)for(const object of objects){if(object?.position){object.position.x*=MAP_WORLD_SCALE;object.position.z*=MAP_WORLD_SCALE;}}return nativeSceneAdd(...objects);};
   camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,openWorldLayout?4200:1800);
   if(!renderer)renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+  if(!mobileGraphics&&!pcGpuFrameTimer)pcGpuFrameTimer=createGpuFrameTimer(renderer.getContext());
   renderer.setPixelRatio(mobilePerformanceState.basePixelRatio*mobilePerformanceState.scale);renderer.setSize(innerWidth,innerHeight);
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=mobileGraphics?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;
   renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
@@ -3386,7 +3389,10 @@ function frame(){
     if((latestSim?.landingImpact??0)>.1)gameSfx.play('landing',{gain:.45,cooldown:1.2});
     lastSfxGear=gear;lastSfxHandbrake=Boolean(state.handbrake);lastSfxBoost=Boolean(state.boostActive);lastSfxDrifting=drifting;lastSfxImpactCount=impacts;
   }else{lastSfxHandbrake=false;lastSfxBoost=false;lastSfxDrifting=false;lastSfxImpactCount=latestSim?.collisionCount??state.collisionCount??0;}
+  pcGpuFrameTimer?.begin();
   renderer.render(scene,camera);
+  pcGpuFrameTimer?.end();
+  pcGpuFrameTimer?.poll();
 }
 async function init(){
   try{bind();renderModificationStudio();buildWorld();clock=new THREE.Clock();$('selectedMapName').textContent=MAPS[activeMapId].name;$('selectedMapDescription').textContent=MAPS[activeMapId].description;$('selectedVehicleName').textContent=VEHICLES[selectedVehicleId].name;$('selectedVehicleDescription').textContent=VEHICLES[selectedVehicleId].subtitle;simBot.mountUi();window.__macroBooted=true;updateHud();frame();}
