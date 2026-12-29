@@ -18,7 +18,8 @@ import {configurePCVolumetricSmoke,updatePCVolumetricSmoke} from './pcVolumetric
 import {createPCHeatHazeState,renderPCHeatHaze,getPCHeatHazeProfile,getPCHeatHazeIntensity} from './pcHeatHaze.js?v=pc-thermal-heat-haze-motion-blur-2';
 import {CSM} from 'three/addons/csm/CSM.js';
 import {createPCCascadedShadowState} from './pcCascadedShadows.js?v=pc-cascaded-shadows-1';
-import {samplePCAtmosphereGrade} from './pcAtmosphereGrade.js?v=pc-atmosphere-grade-1';
+import {samplePCAtmosphereGrade} from './pcAtmosphereGrade.js?v=pc-atmosphere-grade-2';
+import {applyPCAtmosphereFogRange} from './pcAtmosphereFog.js?v=pc-atmospheric-depth-1';
 import {createGpuFrameTimer} from './pcGpuFrameTimer.js?v=pc-gpu-frame-timer-1';
 import {createPCResolutionState,stepPCResolutionBudget,resetPCResolutionState} from './pcAdaptiveResolution.js?v=pc-adaptive-resolution-1';
 import {createPCVehicleReflectionState,getPCVehicleReflectionProfile,configurePCVehicleReflections,bindPCVehicleReflectionMaterials,stepPCVehicleReflections,disposePCVehicleReflections} from './pcVehicleReflections.js?v=pc-reflection-lifecycle-rotation-2';
@@ -3160,10 +3161,17 @@ function updateOpenWorldWeather(dt){
     for(const entry of roadMarkingMaterials){entry.material.color.copy(entry.baseColor).lerp(wetTint,response.wetTint);entry.material.emissive.copy(entry.baseColor);entry.material.emissiveIntensity=response.emissiveIntensity;entry.material.roughness=response.roughness;}
   }
   if(scene.fog&&weatherBaseFog){
-    scene.fog.near=weatherBaseFog.near*(1-weather.mistIntensity*.1);
-    scene.fog.far=weatherBaseFog.far*(1-weather.mistIntensity*.22);
-    scene.fog.color.copy(weatherBaseFog.color).lerp(new THREE.Color(0x9eabb5),weather.mistIntensity*.2);
-    if(dayNightLighting){const light=sampleOpenWorldLighting(dayNightLighting.profile,weatherClock);scene.fog.color.lerp(new THREE.Color(light.fogColor),light.nightBlend*.78);scene.fog.near*=1+light.nightBlend*.08;scene.fog.far*=1+light.nightBlend*.12;}
+    let nightBlend=0;
+    if(dayNightLighting){const light=sampleOpenWorldLighting(dayNightLighting.profile,weatherClock);nightBlend=light.nightBlend;scene.fog.color.copy(weatherBaseFog.color).lerp(new THREE.Color(0x9eabb5),weather.mistIntensity*.2).lerp(new THREE.Color(light.fogColor),nightBlend*.78);}
+    else scene.fog.color.copy(weatherBaseFog.color).lerp(new THREE.Color(0x9eabb5),weather.mistIntensity*.2);
+    if(pcGraphicsDevice){
+      const atmosphere=samplePCAtmosphereGrade({sunHeight:dayNightLighting?sampleOpenWorldLighting(dayNightLighting.profile,weatherClock).sunHeight:0,rainIntensity:weather.rainIntensity,mistIntensity:weather.mistIntensity});
+      const range=applyPCAtmosphereFogRange({near:weatherBaseFog.near,far:weatherBaseFog.far,mistIntensity:weather.mistIntensity,nightBlend,fogDensityScale:atmosphere.fogDensityScale});
+      scene.fog.near=range.near;scene.fog.far=range.far;
+    }else{
+      scene.fog.near=weatherBaseFog.near*(1-weather.mistIntensity*.1)*(1+nightBlend*.08);
+      scene.fog.far=weatherBaseFog.far*(1-weather.mistIntensity*.22)*(1+nightBlend*.12);
+    }
   }
   if(weatherBaseBackground&&scene.background?.isColor){
     scene.background.copy(weatherBaseBackground).lerp(new THREE.Color(0x9eabb5),weather.mistIntensity*.12);
