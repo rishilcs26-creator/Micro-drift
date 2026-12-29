@@ -26,7 +26,7 @@ export const ENGINE_CONFIG=Object.freeze({
   peakTorque:.55, rollingResistance:.32, aeroDrag:.0007, engineBrakeForce:2.8,
   brakeForce:28, brakeBias:.62, brakeCooling:1, maxLateralGrip:1.42, driftGrip:.7,
   boostTorqueMultiplier:2.15, boostDurationDrain:28,
-  tractionControlSlipThreshold:.52, tractionControlStrength:.18, surfaceGripResponseRate:18, steeringResponseRate:14,
+  tractionControlSlipThreshold:.52, tractionControlStrength:.18, surfaceGripResponseRate:18, steeringResponseRate:24,
   boostChargeRate:19, maxSpeed:58
 });
 
