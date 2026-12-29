@@ -144,7 +144,8 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
  if(!car)return {loaded:false,reason:'unmapped'};
  if(!entry){car.userData.referenceModelStatus={state:'failed',vehicleId,reason:'unmapped'};return {loaded:false,reason:'unmapped'};}
  const chassis=car.userData.chassisRoot||car;
- const modelSrc=mobileOptimized?(entry.mobileSrc||entry.src):entry.src;
+ let modelSrc=mobileOptimized?(entry.mobileSrc||entry.src):entry.src;
+ let mobileLodActive=mobileOptimized;
  car.userData.referenceModelToken=Symbol('superseded');
  disposeReferenceVehicleModel(car);
  let model=null;
@@ -152,7 +153,13 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
  car.userData.referenceModelStatus={state:'loading',vehicleId,src:modelSrc};
  try{
   const THREE_NS=THREE||await import('three');
-  const source=await getModel(modelSrc);
+  let source;
+  try{source=await getModel(modelSrc);}
+  catch(error){
+   if(!mobileOptimized||modelSrc===entry.src)throw error;
+   // Local previews or incomplete deploy artifacts can still use the original GLB.
+   source=await getModel(entry.src);modelSrc=entry.src;mobileLodActive=false;
+  }
   if(car.userData.referenceModelToken!==token||!car.parent)return {loaded:false,reason:'stale'};
   const diagnostics=inspectVehicleAsset(source,{THREE:THREE_NS});
   model=source.clone(true);
@@ -168,7 +175,7 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   chassis.updateMatrixWorld(true);
   const generatedPBRDetailMapCount=preparePhysicalMaterials(model,THREE_NS);
   const pbrTextureResult=pbrTexturePackage?applyValidatedVehiclePBRTextures(model,{...pbrTexturePackage,vehicleId,THREE:THREE_NS}):{applied:false,reason:'no-verified-package'};
-  let loadMode=getReferenceVehicleLoadMode(enableWheelSegmentation,mobileOptimized);
+  let loadMode=getReferenceVehicleLoadMode(enableWheelSegmentation&&(!mobileOptimized||mobileLodActive),mobileLodActive);
   let wheelRecovery=loadMode.startsWith('articulated-')
    ?segmentReferenceWheelNodes(model,chassis,{THREE:THREE_NS,rotationY:entry.rotationY||0,wheelCenters:entry.wheelCenters})
    :{loaded:true,mode:'static-complete-glb',wheelNodeNames:[],hiddenWheelVisuals:[],componentCount:0,wheelTriangleCounts:[],wheelAnchorCenters:[],bodyTriangleCount:diagnostics.triangleCount};
