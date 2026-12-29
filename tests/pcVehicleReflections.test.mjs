@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {bindPCVehicleReflectionMaterials,configurePCVehicleReflections,createPCVehicleReflectionState,disposePCVehicleReflections,getPCVehicleReflectionProfile,stepPCVehicleReflections} from '../src/pcVehicleReflections.js';
+import {bindPCVehicleReflectionMaterials,configurePCVehicleReflections,createPCVehicleReflectionState,disposePCVehicleReflections,getPCVehicleReflectionProfile,normalizePCVehicleReflectionProfile,stepPCVehicleReflections} from '../src/pcVehicleReflections.js';
 class Vector{constructor(x=0,y=0,z=0){this.x=x;this.y=y;this.z=z;}copy(v){this.x=v.x;this.y=v.y;this.z=v.z;return this;}}
 function fixture(){
  let disposed=0,updates=0;
@@ -19,12 +19,25 @@ test('PC reflection tiers scale resolution and refresh cost',()=>{
  assert.ok(getPCVehicleReflectionProfile('high').resolution>getPCVehicleReflectionProfile('standard').resolution);
  assert.ok(getPCVehicleReflectionProfile('ultra').interval<getPCVehicleReflectionProfile('standard').interval);
 });
+test('reflection profiles clamp malformed and extreme inputs to finite safe values',()=>{
+ const p=normalizePCVehicleReflectionProfile({resolution:Infinity,interval:NaN,far:-1,intensity:8,movementThreshold:Infinity,rotationThreshold:-2,idleRefreshInterval:1e9});
+ assert.deepEqual(p,{id:'standard',resolution:96,interval:1.1,far:20,intensity:2,movementThreshold:.55,rotationThreshold:.01,idleRefreshInterval:30});
+ assert.equal(normalizePCVehicleReflectionProfile(null).resolution,96);
+ assert.equal(normalizePCVehicleReflectionProfile({resolution:10000,interval:-3}).resolution,512);
+ assert.equal(normalizePCVehicleReflectionProfile({resolution:10000,interval:-3}).interval,.1);
+});
 test('probe configuration binds reflections only to reflective physical materials',()=>{
  const f=fixture(),state=createPCVehicleReflectionState();
  configurePCVehicleReflections(state,{...f,profile:getPCVehicleReflectionProfile('high')});
  assert.equal(state.target.size,128);assert.equal(f.paint.envMap,state.target.texture);
  assert.equal(f.rubber.envMap,undefined);assert.equal(f.paint.envMapIntensity,1.15*.88);
  assert.equal(state.camera.position.y,.85);assert.equal(state.active,true);
+});
+test('invalid profile data cannot create invalid cube target dimensions or clipping range',()=>{
+ const f=fixture(),state=createPCVehicleReflectionState();
+ configurePCVehicleReflections(state,{...f,profile:{resolution:NaN,far:Infinity,interval:NaN,intensity:NaN}});
+ assert.equal(state.target.size,96);assert.equal(state.camera.far,190);
+ assert.equal(state.profile.interval,1.1);assert.equal(f.paint.envMapIntensity,1.15*.72);
 });
 test('reflection captures are throttled and restore car visibility',()=>{
  const f=fixture(),state=createPCVehicleReflectionState();
@@ -33,6 +46,15 @@ test('reflection captures are throttled and restore car visibility',()=>{
  assert.equal(stepPCVehicleReflections(state,{dt:.1,renderer:f.renderer,car:f.car}),false);
  assert.equal(stepPCVehicleReflections(state,{dt:.1,renderer:f.renderer,car:f.car}),true);
  assert.equal(f.updates,1);assert.equal(f.car.visible,true);assert.equal(f.renderer.shadowMap.autoUpdate,true);
+});
+test('non-finite frame deltas are ignored rather than treated as a full frame',()=>{
+ const f=fixture(),state=createPCVehicleReflectionState();
+ configurePCVehicleReflections(state,{...f,profile:{...getPCVehicleReflectionProfile('standard'),interval:.2}});
+ state.elapsed=0;
+ assert.equal(stepPCVehicleReflections(state,{dt:Infinity,renderer:f.renderer,car:f.car}),false);
+ assert.equal(state.elapsed,0);
+ assert.equal(stepPCVehicleReflections(state,{dt:NaN,renderer:f.renderer,car:f.car}),false);
+ assert.equal(state.elapsed,0);
 });
 test('probe disposal removes camera and releases cube target',()=>{
  const f=fixture(),state=createPCVehicleReflectionState();
@@ -47,7 +69,6 @@ test('failed cube capture restores vehicle visibility',()=>{
  assert.throws(()=>stepPCVehicleReflections(state,{dt:.1,renderer:f.renderer,car:f.car}),/gpu failure/);
  assert.equal(f.car.visible,true);
 });
-
 test('stationary vehicles skip redundant captures until the idle refresh interval',()=>{
  const fixtureState=fixture(),state=createPCVehicleReflectionState();
  const profile={...getPCVehicleReflectionProfile('standard'),interval:.1,idleRefreshInterval:.3,movementThreshold:.5};
@@ -69,7 +90,6 @@ test('moving the car beyond the capture threshold refreshes reflections at the n
  assert.equal(fixtureState.updates,2);
  assert.equal(state.lastCapturePosition.x,fixtureState.car.position.x);
 });
-
 test('probe disposal restores original material environment maps and intensities',()=>{
  const f=fixture(),state=createPCVehicleReflectionState(),originalEnv={id:'artist-authored-env'};
  f.paint.envMap=originalEnv;
