@@ -80,6 +80,7 @@ import { createMountainPoolRippleConfig } from './openWorldPoolRipples.js?v=moun
 import { createMountainStreamFlowConfig } from './openWorldStreamFlow.js?v=mountain-stream-flow-1';
 import { createScenicStopPlan } from './openWorldScenicStops.js?v=scenic-stops-1';
 import { createOpenWorldDiscoveryPlan, findNearbyOpenWorldDiscovery, countOpenWorldDiscoveries } from './openWorldDiscoveries.js?v=quiet-open-world-discoveries-1';
+import { createOpenWorldDiscoveryLandmarkPlan, buildOpenWorldDiscoveryLandmarks } from './openWorldDiscoveryLandmarks.js?v=physical-discovery-landmarks-1';
 import { createTrackMarkingPlan } from './trackMarkings.js?v=track-markings-1';
 import { createCornerKerbPlan } from './cornerKerbs.js?v=corner-kerbs-1';
 import { buildReferenceProps } from './referencePropSystem.js?v=reference-props-3';
@@ -1267,6 +1268,8 @@ function buildWorld() {
       if(Array.isArray(trackData.roads)&&Array.isArray(openWorldLayout.districts)){
         const scenicStops=createScenicStopPlan({roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(MAPS).indexOf(map.id)+901,count:3});
         activeOpenWorldDiscoveries=createOpenWorldDiscoveryPlan({stops:scenicStops.stops,destinationId:map.id}).discoveries;
+        const discoveryLandmarkPlan=createOpenWorldDiscoveryLandmarkPlan({stops:scenicStops.stops,discoveries:activeOpenWorldDiscoveries});
+        buildOpenWorldDiscoveryLandmarks({plan:discoveryLandmarkPlan,destinationId:map.id,scene,addBox,mat});
         const stopDeckMaterial=mat(0x77766f,.92,0),stopEdgeMaterial=mat(0xb0a28a,.84,0);
         const stopTimberMaterial=mat(0x59432f,.9,0),stopMetalMaterial=mat(0x30383b,.55,.58);
         for(const stop of scenicStops.stops){
