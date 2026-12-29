@@ -3057,6 +3057,9 @@ function bind(){
   reverseButton?.addEventListener('click',()=>{const reverse=state.manualGear!==-1;state.autoSequential=false;state.manualGear=reverse?-1:1;state.neutral=false;engine.gear=1;syncGearMode();syncInputs();reverseButton.classList.toggle('engaged',reverse);reverseButton.setAttribute('aria-pressed',String(reverse));showToast(reverse?'REVERSE SELECTED · HOLD DRIVE TO BACK UP':'FORWARD SELECTED');});
   addEventListener('keydown',e=>{
     const k=e.key.toLowerCase();
+    // Keep global driving shortcuts out of text, numeric, and accessibility editor fields.
+    const target=e.target;
+    if(target?.isContentEditable||target?.closest?.('input,textarea,select,[contenteditable="true"],[role="textbox"]'))return;
     if(k==='escape'&&!state.finished){if(state.started)togglePause();else if(!$('menu').classList.contains('hidden'))return;else resume();return;}
     if(['arrowleft','arrowright',' '].includes(k))e.preventDefault();
     if(['e','shift'].includes(k)){if(!keys.has(k))shiftGear(1);keys.add(k);return;}
