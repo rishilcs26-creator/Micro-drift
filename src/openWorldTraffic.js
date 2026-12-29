@@ -16,7 +16,16 @@ export function createOpenWorldTrafficPlan(ribbons=[],{maxVehicles=8,laneOffset=
    if(length<8)continue;
    segments.push({x:a[0],z:a[1],length,start:total,yaw:Math.atan2(dx,dz)});total+=length;
   }
-  if(total>=150&&segments.length)paths.push({segments,total});
+  if(total>=150&&segments.length){
+   let cornerDemand=0;
+   for(let i=1;i<segments.length;i++){
+    const previous=segments[i-1],current=segments[i];
+    const delta=Math.atan2(Math.sin(current.yaw-previous.yaw),Math.cos(current.yaw-previous.yaw));
+    cornerDemand=Math.max(cornerDemand,Math.abs(delta)/Math.max(24,(previous.length+current.length)*.5));
+   }
+   const speedLimit=clamp(12.5-cornerDemand*120,7,12.5);
+   paths.push({segments,total,speedLimit,cornerDemand});
+  }
  }
  if(!paths.length)return Object.freeze([]);
  let state=(Number.isFinite(seed)?Math.floor(seed):1)>>>0;
@@ -27,7 +36,8 @@ export function createOpenWorldTrafficPlan(ribbons=[],{maxVehicles=8,laneOffset=
   const pathIndex=i%paths.length,path=paths[pathIndex],routeSlot=routeSlots[pathIndex]++,routeCount=routeCounts[pathIndex];
   const spacing=path.total*2/routeCount;
   const phase=(routeSlot+.5)*spacing+(rand()-.5)*Math.min(3,spacing*.035);
-  result.push(Object.freeze({path:freezePath(path.segments),length:path.total,speed:6.5+rand()*5.5,phase,laneOffset:offset,direction:routeSlot%2===0?1:-1,routeIndex:pathIndex,routeSlot,routeCount,spacing,paint:Math.floor(rand()*5),bodyStyle:Math.floor(rand()*3),signalSide:routeSlot%2===0?-1:1}));
+  const speed=path.speedLimit*(.72+rand()*.28);
+  result.push(Object.freeze({path:freezePath(path.segments),length:path.total,speed,speedLimit:path.speedLimit,cornerDemand:path.cornerDemand,phase,laneOffset:offset,direction:routeSlot%2===0?1:-1,routeIndex:pathIndex,routeSlot,routeCount,spacing,paint:Math.floor(rand()*5),bodyStyle:Math.floor(rand()*3),signalSide:routeSlot%2===0?-1:1}));
  }
  return Object.freeze(result);
 }
@@ -65,6 +75,6 @@ export function sampleOpenWorldTraffic(plan=[],elapsedSeconds=0,player=null){
   }
   const combinedBrake=Math.max(brakeIntensity,courtesyBrake);
   const brakeLightIntensity=.45+clamp(combinedBrake,0,1)*1.55;
-  return Object.freeze({x,z,yaw,height:0.72,paint:vehicle.paint,bodyStyle:Number.isInteger(vehicle.bodyStyle)?clamp(vehicle.bodyStyle,0,2):0,brake:combinedBrake>.08,brakeIntensity:combinedBrake,brakeLightIntensity,courtesyBrake,playerGap,reverse,turnaround:endpointDistance<8,turnSignal,signalSide:vehicle.signalSide===1?1:-1,wheelRotation:time*vehicle.speed/.36,distance});
+  return Object.freeze({x,z,yaw,height:0.72,speed:vehicle.speed,speedLimit:vehicle.speedLimit??vehicle.speed,cornerDemand:vehicle.cornerDemand??0,paint:vehicle.paint,bodyStyle:Number.isInteger(vehicle.bodyStyle)?clamp(vehicle.bodyStyle,0,2):0,brake:combinedBrake>.08,brakeIntensity:combinedBrake,brakeLightIntensity,courtesyBrake,playerGap,reverse,turnaround:endpointDistance<8,turnSignal,signalSide:vehicle.signalSide===1?1:-1,wheelRotation:time*vehicle.speed/.36,distance});
  }).filter(Boolean));
 }
