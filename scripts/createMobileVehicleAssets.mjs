@@ -34,7 +34,7 @@ export function createMobileVehicleAssets(sourceDirectory,outputDirectory,{run=s
   results.push({id:asset.id,file:asset.file,sourceBytes:original.length,mobileBytes:outputBuffer.length,geometryReduced:usedSimplified,warning});
  }
  const manifest=Object.fromEntries(results.map(item=>[item.id,{file:item.file,geometryReduced:item.geometryReduced,sourceBytes:item.sourceBytes,mobileBytes:item.mobileBytes}]));
- writeFileSync(join(output,'manifest.json'),JSON.stringify({version:1,vehicles:manifest},null,2)+'\\n');
+ writeFileSync(join(output,'manifest.json'),JSON.stringify({version:1,vehicles:manifest},null,2)+'\n');
  return results;
 }
 
