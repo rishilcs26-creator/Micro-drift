@@ -56,3 +56,20 @@ test('non-finite sun direction is rejected rather than contaminating shadow boun
  const f=fixture();f.light.position.x=Infinity;
  assert.throws(()=>fitPCShadowToCamera(f),/direction/);
 });
+
+test('invalid timestep samples cannot poison shadow-fit scheduling state',()=>{
+ const f=fixture(),state=createPCShadowFitState(.12);state.elapsed=0;
+ assert.equal(stepPCShadowFit(state,{...f,dt:NaN}),false);
+ assert.equal(state.elapsed,0);
+ assert.equal(stepPCShadowFit(state,{...f,dt:Infinity}),false);
+ assert.equal(state.elapsed,.1);
+ assert.equal(stepPCShadowFit(state,{...f,dt:.04}),true);
+ assert.equal(state.updates,1);
+});
+test('corrupt scheduler state is recovered to a bounded finite interval',()=>{
+ const f=fixture(),state=createPCShadowFitState(NaN);state.interval=Infinity;state.elapsed=NaN;
+ assert.equal(stepPCShadowFit(state,{...f,dt:.1}),false);
+ assert.equal(state.interval,1);
+ assert.equal(state.elapsed,.1);
+ assert.equal(stepPCShadowFit(null,{...f,dt:.1}),false);
+});
