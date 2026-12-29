@@ -31,6 +31,7 @@ import {createPCTyreContactShadows} from './pcTyreContactShadows.js?v=pc-tyre-co
 import {samplePCAtmosphereGrade} from './pcAtmosphereGrade.js?v=pc-atmosphere-grade-2';
 import {sampleMobileAtmosphereGrade} from './mobileAtmosphere.js?v=mobile-atmosphere-grade-1';
 import {configureHeightFog,configureSlopeTerrainBlend,updateHeightFog} from './environmentalRealism.js?v=environmental-realism-phase3-1';
+import {createTerrainStreamer} from './terrainStreamer.js?v=terrain-streaming-lod-1';
 import {samplePCCinematicLighting} from './pcCinematicLighting.js?v=pc-cinematic-lighting-grade-1';
 import {applyPCAtmosphereFogRange} from './pcAtmosphereFog.js?v=pc-atmospheric-depth-1';
 import {createGpuFrameTimer} from './pcGpuFrameTimer.js?v=pc-gpu-frame-timer-1';
@@ -231,6 +232,7 @@ let stuntRamp=null,stuntRamps=[];
 
 let activeMapId=playerPreferences.map;
 let openWorldTerrainPlan=null;
+let terrainStreamer=null;
 let raceCameraMode=CAMERA_IDS.includes(playerPreferences.camera)?playerPreferences.camera:'chase';
 let cameraTransition=null,lastRaceCameraPose=null;
 const cameraControllers={chase:new DynamicChaseCamera(),cockpit:new CockpitPOVCamera(),cinematic:new AdaptiveCinematicDirector(),action:new AdaptiveActionDirector()};
@@ -796,6 +798,7 @@ function buildWorld() {
   environmentalFogMaterials.length=0;
   // Rebuild only the selected environment. The WebGL renderer and its canvas
   // are retained; old scene resources are released before the new map is made.
+  terrainStreamer?.dispose();terrainStreamer=null;
   if(scene)scene.traverse(disposeSceneResource);
   boxBatches.clear();boxMaterialCache.clear();wheels.length=0;rivalDrivers.length=0;dynamicDominoes=[];windupKey=null;skidMarkMesh=null;skidMarkIndex=0;skidMarkClock=0;
   const map=MAPS[activeMapId],openWorldLayout=activeGameMode==='openWorld'?buildOpenWorldGeometry(map):null,trackData=openWorldLayout||buildTrackGeometry(map);
@@ -1773,7 +1776,32 @@ function buildWorld() {
     blendedGround.name='open-world-blended-natural-ground';
     blendedGround.receiveShadow=false;blendedGround.castShadow=false;
     blendedGround.userData.surfaceBlendWidth=blendPlan.blendWidth;
-    scene.add(blendedGround);
+    if(openWorldLayout){
+      // Visual-only terrain chunks sample the existing blend plan. The physics
+      // height/surface API continues to use openWorldTerrainPlan unchanged.
+      const sourceSegments=blendPlan.segments,sourceSide=sourceSegments+1;
+      const sourcePositions=blendPlan.positions,sourceColors=blendPlan.colors;
+      const chunkSize=1000,gridStep=blendPlan.positions.length?openWorldTerrainPlan.tileSize/4:125;
+      const halfExtent=openWorldTerrainPlan.halfExtent;
+      terrainStreamer=createTerrainStreamer({scene,atmosphere:{fog:scene.fog},lighting:pcCascadedShadowState,opts:{chunkSize,viewRadiusChunks:2,maxBuildsPerFrame:2,lodDistances:[0,950,1900],material:groundMaterial},buildChunkGeometry(cx,cz,tier){
+        const stride=1<<Math.min(2,tier),startX=Math.round((cx*chunkSize+halfExtent)/gridStep),startZ=Math.round((cz*chunkSize+halfExtent)/gridStep),segments=chunkSize/gridStep;
+        const positions=[],colors=[],indices=[],side=segments/stride+1;
+        for(let iz=0;iz<=segments;iz+=stride)for(let ix=0;ix<=segments;ix+=stride){
+          const source=(startZ+iz)*sourceSide+(startX+ix);
+          positions.push(ix*gridStep,sourcePositions[source*3+1],iz*gridStep);
+          colors.push(sourceColors[source*3],sourceColors[source*3+1],sourceColors[source*3+2]);
+        }
+        for(let iz=0;iz<side-1;iz++)for(let ix=0;ix<side-1;ix++){
+          const a=iz*side+ix,b=a+1,c=a+side,d=c+1;indices.push(a,c,b,b,c,d);
+        }
+        const geometry=new THREE.BufferGeometry();
+        geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+        geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+        geometry.setIndex(indices);geometry.computeVertexNormals();geometry.computeBoundingSphere();
+        return geometry;
+      }});
+      // The streamer owns all visual ground chunks; no gameplay query is redirected.
+    }else scene.add(blendedGround);
   }
   for(const zone of (openWorldLayout?[]:(map.specialZones||[]))){
     const look=surfaceLooks[zone.surface];if(!look)continue;
@@ -3462,6 +3490,7 @@ function frame(){
     }
     pcComposerState.render(dt);
   }else{if(mobileGraphics&&mobileHeatHazeState){const heatIntensity=getMobileHeatHazeIntensity({active:state.started&&!state.paused,speed:state.speed,throttle:state.throttle,boost:state.boostActive,studio:studioOpen||garageTabOpen});updateMobileHeatHaze(mobileHeatHazeState,{camera,car,time:performance.now()*.001,intensity:heatIntensity,qualityTier:mobilePerformanceState.qualityTier});}if(mobileGraphics&&mobileContactShadowState&&car){updateMobileContactShadow(mobileContactShadowState,{car,airborne:!!latestSim?.airborne,height:Math.max(0,(car.position.y??.08)-.08),suspension:latestSim?.suspension??0,qualityTier:mobilePerformanceState.qualityTier});}renderer.render(scene,camera);}
+  if(terrainStreamer&&car)terrainStreamer.update(car.position,camera,dt);
   if(pcGraphicsDevice&&pcGpuFrameTimer?.supported)pcGpuFrameTimer.end();
 }
 function bindCriticalWorldEntry(){
