@@ -1,19 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {sampleLeafTranslucency} from '../src/leafTranslucency.js';
-import {readFileSync} from 'node:fs';
-const source=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
-test('leaf translucency is directional and bounded',()=>{
- assert.equal(sampleLeafTranslucency({normalDotSun:1}),0);
- assert.equal(sampleLeafTranslucency({normalDotSun:0}),0);
- assert.ok(sampleLeafTranslucency({normalDotSun:-1})<=.32);
- assert.ok(sampleLeafTranslucency({normalDotSun:-.5})>0);
- assert.equal(sampleLeafTranslucency({normalDotSun:-1,strength:0}),0);
- assert.equal(sampleLeafTranslucency({normalDotSun:NaN,strength:1}),0);
+import {sampleLeafTransmission} from '../src/leafTranslucency.js';
+test('clear daylight produces stronger leaf transmission than night',()=>{
+ assert.ok(sampleLeafTransmission({sunIntensity:3.4,nightBlend:0})>sampleLeafTransmission({sunIntensity:0,nightBlend:1}));
 });
-test('open-world canopy shader receives live view-space sun direction',()=>{
- assert.match(source,/uLeafSunDirection/);
- assert.match(source,/getWorldDirection\(foliageSunDirection\)\.negate\(\)/);
- assert.match(source,/lights_fragment_end/);
- assert.match(source,/outgoingLight\+=diffuseColor\.rgb\*macroLeafBacklight/);
+test('rain and mist attenuate transmitted light',()=>{
+ const clear=sampleLeafTransmission({sunIntensity:3.4,nightBlend:0});
+ assert.ok(sampleLeafTransmission({sunIntensity:3.4,nightBlend:0,rainIntensity:.8,mistIntensity:.6})<clear);
+});
+test('transmission remains bounded for extreme or invalid weather',()=>{
+ for(const input of [{sunIntensity:100,nightBlend:-2,rainIntensity:-4,mistIntensity:9},{sunIntensity:NaN,nightBlend:Infinity}]){
+  const value=sampleLeafTransmission(input);assert.ok(value>=.08&&value<=.51);
+ }
 });
