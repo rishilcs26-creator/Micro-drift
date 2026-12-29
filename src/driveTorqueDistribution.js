@@ -27,7 +27,12 @@ export function distributeDriveTorque({
  const blend=1-Math.exp(-response*step);
  const lock=clamp(safe(previousLock,0)+(lockTarget-safe(previousLock,0))*blend,0,.9);
  const base=totalCapacity>1e-9?capacities.map(v=>v/totalCapacity):[.5,.5];
- const shares=base.map(v=>v*(1-lock)+.5*lock);\n // Steering-linked rear torque vectoring biases the outside tyre to help the\n // chassis rotate into a corner, while preserving a bounded total axle request.\n const vectoringBias=clamp(safe(steer,0)*clamp(safe(throttle,0),0,1)*clamp(safe(torqueVectoringStrength,.22),0,.5),-.18,.18);\n shares[0]=Math.max(0,shares[0]-vectoringBias);shares[1]=Math.max(0,shares[1]+vectoringBias);\n const shareTotal=shares[0]+shares[1];if(shareTotal>1e-9){shares[0]/=shareTotal;shares[1]/=shareTotal;}
+ const shares=base.map(v=>v*(1-lock)+.5*lock);
+ // Steering-linked rear torque vectoring biases the outside tyre to help the
+ // chassis rotate into a corner, while preserving a bounded total axle request.
+ const vectoringBias=clamp(safe(steer,0)*clamp(safe(throttle,0),0,1)*clamp(safe(torqueVectoringStrength,.22),0,.5),-.18,.18);
+ shares[0]=Math.max(0,shares[0]-vectoringBias);shares[1]=Math.max(0,shares[1]+vectoringBias);
+ const shareTotal=shares[0]+shares[1];if(shareTotal>1e-9){shares[0]/=shareTotal;shares[1]/=shareTotal;}
  const forces=shares.map(v=>delivered*v);
  for(let i=0;i<2;i++)if(forces[i]>capacities[i]){
   const excess=forces[i]-capacities[i];forces[i]=capacities[i];
