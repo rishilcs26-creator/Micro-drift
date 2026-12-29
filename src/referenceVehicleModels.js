@@ -1,7 +1,7 @@
 import {inspectVehicleAsset,measureReferenceVehicleBounds} from './vehicleAssetDiagnostics.js';
 import {validateReferenceVehicleRuntime} from './vehicleRuntimeQuality.js';
 import {createVehicleFitDiagnostics} from './vehicleFitDiagnostics.js';
-import {segmentReferenceWheelNodes} from './vehicleWheelSegmentation.js?v=build-235-wheel-seed-isolation';
+import {segmentReferenceWheelNodes} from './vehicleWheelSegmentation.js?v=build-238-calibrated-wheel-envelopes';
 let loaderPromise=null;
 let mobileManifestPromise=null;
 export function resolveReferenceVehicleAssetUrl(vehicleId,mobileOptimized=false,moduleUrl=import.meta.url){
@@ -24,10 +24,10 @@ async function getMobileVehicleLodInfo(vehicleId){
 }
 
 export const REFERENCE_VEHICLE_MODELS=Object.freeze({
- timeAttack:Object.freeze({src:'../models/16d1b78d2c3e85729a66d387da247ff0.glb',mobileSrc:'../models/mobile/16d1b78d2c3e85729a66d387da247ff0.glb',label:'Time-Attack Hot Hatch',rotationY:Math.PI/2,wheelCenters:{frontLeft:[-.323,-.0597,-.1669],frontRight:[-.2733,-.0585,.1773],rearLeft:[.3172,-.0433,-.1421],rearRight:[.2997,-.0525,.1534]}}),
- outlaw:Object.freeze({src:'../models/5c17883cf70517e0ec16e0fef96c1622.glb',mobileSrc:'../models/mobile/5c17883cf70517e0ec16e0fef96c1622.glb',label:'Twin-Turbo Outlaw',wheelCenters:{rearLeft:[-.1558,-.0443,-.2161],rearRight:[.1534,-.0425,-.2212],frontLeft:[-.174,-.0587,.3152],frontRight:[.1589,-.0599,.32]}}),
- kei:Object.freeze({src:'../models/3d286c81-54f0-488d-9c09-c9168e8a3a47_0.glb',mobileSrc:'../models/mobile/3d286c81-54f0-488d-9c09-c9168e8a3a47_0.glb',label:'Kei Drift Truck',rotationY:-Math.PI/2,wheelCenters:{frontLeft:[.2669,-.0763,.1791],frontRight:[.2627,-.0656,-.183],rearLeft:[-.2347,-.0614,.1864],rearRight:[-.2352,-.0667,-.1851]}}),
- jdm:Object.freeze({src:'../models/7b8515936074d45929f7c5eb3c9fba41.glb',mobileSrc:'../models/mobile/7b8515936074d45929f7c5eb3c9fba41.glb',label:'90s JDM Drift Coupe',wheelCenters:{rearLeft:[-.1744,-.0629,-.3204],rearRight:[.1792,-.0574,-.3046],frontLeft:[-.1736,-.0749,.3013],frontRight:[.1691,-.0699,.3009]}})
+ timeAttack:Object.freeze({src:'../models/16d1b78d2c3e85729a66d387da247ff0.glb',mobileSrc:'../models/mobile/16d1b78d2c3e85729a66d387da247ff0.glb',label:'Time-Attack Hot Hatch',rotationY:-Math.PI/2,wheelCenters:{frontLeft:[.2997,-.0525,.1534],frontRight:[.3172,-.0433,-.1421],rearLeft:[-.2733,-.0585,.1773],rearRight:[-.323,-.0597,-.1669]},wheelEnvelope:{radius:.135,halfWidth:.075}}),
+ outlaw:Object.freeze({src:'../models/5c17883cf70517e0ec16e0fef96c1622.glb',mobileSrc:'../models/mobile/5c17883cf70517e0ec16e0fef96c1622.glb',label:'Twin-Turbo Outlaw',wheelCenters:{rearLeft:[-.1558,-.0443,-.2161],rearRight:[.1534,-.0425,-.2212],frontLeft:[-.174,-.0587,.3152],frontRight:[.1589,-.0599,.32]},wheelEnvelope:{radius:.145,halfWidth:.085}}),
+ kei:Object.freeze({src:'../models/3d286c81-54f0-488d-9c09-c9168e8a3a47_0.glb',mobileSrc:'../models/mobile/3d286c81-54f0-488d-9c09-c9168e8a3a47_0.glb',label:'Kei Drift Truck',rotationY:-Math.PI/2,wheelCenters:{frontLeft:[.2669,-.0763,.1791],frontRight:[.2627,-.0656,-.183],rearLeft:[-.2347,-.0614,.1864],rearRight:[-.2352,-.0667,-.1851]},wheelEnvelope:{radius:.135,halfWidth:.075}}),
+ jdm:Object.freeze({src:'../models/7b8515936074d45929f7c5eb3c9fba41.glb',mobileSrc:'../models/mobile/7b8515936074d45929f7c5eb3c9fba41.glb',label:'90s JDM Drift Coupe',wheelCenters:{rearLeft:[-.1744,-.0629,-.3204],rearRight:[.1792,-.0574,-.3046],frontLeft:[-.1736,-.0749,.3013],frontRight:[.1691,-.0699,.3009]},wheelEnvelope:{radius:.14,halfWidth:.08}})
 });
 const cache=new Map();
 
@@ -229,7 +229,7 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   let attemptedWheelRecovery;
   if(requestedLoadMode.startsWith('articulated-')){
    try{
-    attemptedWheelRecovery=segmentReferenceWheelNodes(model,chassis,{THREE:THREE_NS,rotationY:entry.rotationY||0,wheelCenters:entry.wheelCenters});
+    attemptedWheelRecovery=segmentReferenceWheelNodes(model,chassis,{THREE:THREE_NS,rotationY:entry.rotationY||0,wheelCenters:entry.wheelCenters,wheelEnvelope:entry.wheelEnvelope});
    }catch(error){
     // Wheel articulation is optional. A segmentation fault must never prevent
     // an otherwise valid, fully textured GLB from becoming the player vehicle.

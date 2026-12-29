@@ -12,6 +12,15 @@ test('four supplied GLB references are mapped to the correct garage vehicles',()
  assert.match(REFERENCE_VEHICLE_MODELS.jdm.src,/7b8515936074d45929f7c5eb3c9fba41\.glb$/);
 });
 
+test('Hot Attack forward axis and wheel corner calibration match its nose-forward driving orientation',()=>{
+ const hot=REFERENCE_VEHICLE_MODELS.timeAttack;
+ assert.equal(hot.rotationY,-Math.PI/2);
+ assert.ok(hot.wheelCenters.frontLeft[0]>0&&hot.wheelCenters.frontRight[0]>0);
+ assert.ok(hot.wheelCenters.rearLeft[0]<0&&hot.wheelCenters.rearRight[0]<0);
+ assert.ok(hot.wheelCenters.frontLeft[2]>0&&hot.wheelCenters.rearLeft[2]>0);
+ assert.ok(hot.wheelCenters.frontRight[2]<0&&hot.wheelCenters.rearRight[2]<0);
+});
+
 test('Kei Truck forward axis and wheel corner calibration match its nose-forward driving orientation',()=>{
  const kei=REFERENCE_VEHICLE_MODELS.kei;
  assert.equal(kei.rotationY,-Math.PI/2);
@@ -64,6 +73,8 @@ test('vehicle swaps clear stale wheel animation entries before rebuilding a car'
 test('each supplied GLB has four asset-specific measured wheel centres',()=>{
  for(const entry of Object.values(REFERENCE_VEHICLE_MODELS)){
   assert.deepEqual(Object.keys(entry.wheelCenters).sort(),['frontLeft','frontRight','rearLeft','rearRight']);
+  assert.ok(entry.wheelEnvelope.radius>0&&entry.wheelEnvelope.radius<=.2);
+  assert.ok(entry.wheelEnvelope.halfWidth>0&&entry.wheelEnvelope.halfWidth<=.12);
   for(const centre of Object.values(entry.wheelCenters)){
    assert.equal(centre.length,3);
    assert.ok(centre.every(Number.isFinite));
@@ -199,14 +210,14 @@ test('original GLB material objects and embedded maps are preserved without exte
 
 test('player vehicle loader import uses the Build 234 cache-busting URL',()=>{
  const source=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
- assert.ok(source.includes("referenceVehicleModels.js?v=build-236-original-glb-materials-only"));
+ assert.ok(source.includes("referenceVehicleModels.js?v=build-238-calibrated-wheel-envelopes"));
  assert.ok(!source.includes("referenceVehicleModels.js?v=build-224-original-glb-cache-bust-1"));
 });
 
 
 test('HTML entry point invalidates the cached main module after vehicle loader fixes',()=>{
  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
- assert.ok(html.includes('build-236-original-glb-materials-only'));
+ assert.ok(html.includes('build-238-calibrated-wheel-envelopes'));
  assert.ok(!html.includes('build-233-kei-truck-orientation-1'));
 });
 

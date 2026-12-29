@@ -196,6 +196,9 @@ function findWheelAnchors(data, rotationY, wheelCenters) {
       for (let axis = 0; axis < 3; axis++) center[axis] += candidate.center[axis] * weight;
     }
     for (let axis = 0; axis < 3; axis++) center[axis] /= Math.max(totalWeight, 1e-6);
+    // Asset calibration is the pivot authority. Never let a welded fender or
+    // trim island shift the wheel pivot away from the measured tyre centre.
+    if (expected) for (let axis = 0; axis < 3; axis++) center[axis] = expected[axis];
     usedSeedRoots.add(selected.root);
     best.set(quadrant.name, { root: selected.root, center, score: selected.score });
   }
@@ -312,7 +315,7 @@ export function analyzeReferenceWheelGeometry(geometry, { rotationY = 0, wheelCe
  * to the game's existing steer/spin/suspension pivots; the remaining triangles
  * stay on the imported body mesh.
  */
-export function segmentReferenceWheelNodes(model, chassis, { THREE, rotationY = 0, wheelCenters } = {}) {
+export function segmentReferenceWheelNodes(model, chassis, { THREE, rotationY = 0, wheelCenters, wheelEnvelope = { radius: 0.135, halfWidth: 0.075 } } = {}) {
   if (!THREE?.Matrix4 || !model?.traverse || !chassis?.getObjectByName) {
     return { loaded: false, reason: 'invalid-scene' };
   }
@@ -334,9 +337,10 @@ export function segmentReferenceWheelNodes(model, chassis, { THREE, rotationY = 
   const anchors = findWheelAnchors(data, rotationY, wheelCenters);
   if (!anchors) return { loaded: false, reason: 'four-wheel-corners-not-confidently-detected' };
 
-  // First isolate only the four validated seed components. Then split
-  // each seed at triangle level: exporters sometimes weld fender/duct/trim
-  // triangles into the same connected island as a tyre.
+  // First isolate only the four calibrated wheel seed components. Then split
+  // each seed using a fixed, per-vehicle tyre cylinder centred on the authored
+  // wheel calibration. Never derive the cylinder from the whole connected
+  // island: a welded fender would inflate that bound and rotate with the tyre.
   const assignments = new Int8Array(data.vertexCount);
   assignments.fill(-1);
   const seedAssignments = assignWheelComponentRootsToAnchors(
@@ -346,10 +350,12 @@ export function segmentReferenceWheelNodes(model, chassis, { THREE, rotationY = 
   const wheelEnvelopes = new Map();
   for (const [root, quadrant] of seedAssignments) {
     const name = WHEEL_QUADRANTS[quadrant].name;
-    const center = componentCenter(data, root);
-    const extent = componentExtent(data, root);
-    const radius = Math.max(extent[anchors.longitudinalAxis], extent[1]) * 0.5 + 0.006;
-    const halfWidth = extent[anchors.lateralAxis] * 0.5 + 0.004;
+    const center = wheelCenters?.[name]?.slice?.() || componentCenter(data, root);
+    const radius = Number(wheelEnvelope?.radius);
+    const halfWidth = Number(wheelEnvelope?.halfWidth);
+    if (!(radius > 0 && radius <= 0.2 && halfWidth > 0 && halfWidth <= 0.12)) {
+      return { loaded: false, reason: 'invalid-asset-wheel-envelope', wheel: name };
+    }
     wheelEnvelopes.set(root, { name, center, radius, halfWidth });
   }
 
