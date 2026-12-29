@@ -611,7 +611,14 @@ function makeCar(vehicleId=selectedVehicleId) {
       metalMesh(exhausts,new THREE.CylinderGeometry(.035,.05,.72,10),copper,x*1.2,.62,-.38,Math.PI/2,0,.12);
     }
     addBox(aero,1.28,.08,.34,carbon,0,.29,1.1);
-  }else if(vehicleId==='classicMuscle'){
+  }else if(vehicleId==='jdm'){
+    addBox(aero,1.48,.11,.36,carbon,0,.28,1.08);
+    addBox(aero,1.55,.1,.28,carbon,0,1.12,-1.02);
+    for(const x of [-.62,.62])addBox(aero,.09,.82,.1,carbon,x,.72,-1.02);
+    addBox(engineBay,.88,.28,.12,mat(0x70787b,.35,.82),0,.56,1.03);
+    for(let i=0;i<7;i++)addBox(engineBay,.06,.24,.08,carbon,-.36+i*.12,.56,1.12);
+    metalMesh(exhausts,new THREE.CylinderGeometry(.09,.12,.5,12),titanium,.46,.38,-1.05,Math.PI/2,0,Math.PI/2);
+}else if(vehicleId==='classicMuscle'){
     addBox(bodywork,.18,.34,1.02,trim,-.66,.54,0);addBox(bodywork,.18,.34,1.02,trim,.66,.54,0);
     addBox(aero,1.62,.1,.42,carbon,0,.24,1.16);addBox(aero,1.52,.1,.3,carbon,0,.38,-1.08);
     for(const x of [-.35,.35]){
