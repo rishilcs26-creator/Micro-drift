@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080d12">
+<title>MACRO DRIFT — Vehicle Model Preview</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<style>
+:root{color-scheme:dark;--bg:#080d12;--panel:#111a22;--line:#263541;--muted:#9aabb8;--accent:#e34d48}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#243440 0,var(--bg) 58%);color:#edf3f6;font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+header{padding:24px clamp(16px,4vw,56px) 18px;border-bottom:1px solid var(--line)}.eyebrow{color:#e56b62;font-size:11px;font-weight:800;letter-spacing:.2em}h1{font-size:clamp(26px,5vw,48px);line-height:1;margin:8px 0}header p{color:var(--muted);max-width:720px;margin:10px 0 0}
+main{max-width:1200px;margin:auto;padding:24px clamp(12px,3vw,36px) 60px}.selector{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.selector button{border:1px solid var(--line);background:#111a22;color:#cbd5dc;border-radius:8px;padding:11px 14px;font-weight:750;cursor:pointer}.selector button[aria-pressed=true]{border-color:#e56b62;color:white;background:#492522}.viewer{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:linear-gradient(150deg,#17232c,#070b10);min-height:340px;height:min(65vh,660px)}canvas{display:block;width:100%;height:100%;touch-action:none}.overlay{position:absolute;inset:16px 16px auto;display:flex;justify-content:space-between;gap:12px;pointer-events:none}.tag{background:#071018d9;border:1px solid #52616c;border-radius:6px;padding:7px 10px;font-size:11px;letter-spacing:.12em;font-weight:800}.status{position:absolute;left:16px;right:16px;bottom:14px;background:#071018d9;border:1px solid #354652;border-radius:8px;padding:10px 12px;color:#c5d0d8;font-size:13px}.details{display:flex;justify-content:space-between;align-items:start;gap:18px;margin:18px 2px}.details h2{margin:0;font-size:clamp(19px,3vw,27px)}.details p{color:var(--muted);margin:5px 0 0}.hint{color:var(--muted);font-size:12px;text-align:right;max-width:260px}.asset-list{margin-top:22px;border-top:1px solid var(--line);padding-top:16px;color:var(--muted);font-size:12px}.asset-list code{color:#d7e1e8;overflow-wrap:anywhere}@media(max-width:600px){.viewer{height:56vh;min-height:300px}.details{display:block}.hint{text-align:left;margin-top:10px}}
+</style>
+</head>
+<body>
+<header><div class="eyebrow">MACRO DRIFT / ASSET INSPECTION</div><h1>VEHICLE MODEL PREVIEW</h1><p>Inspect the original supplied GLB vehicles in a real-time 3D viewer. Select a model, drag to orbit, and pinch or scroll to zoom. Only one full-resolution model is loaded at a time.</p></header>
+<main>
+<nav class="selector" aria-label="Choose vehicle model">
+<button type="button" data-model="timeAttack" aria-pressed="true">01 · HOT HATCH</button>
+<button type="button" data-model="outlaw" aria-pressed="false">02 · OUTLAW</button>
+<button type="button" data-model="kei" aria-pressed="false">03 · KEI TRUCK</button>
+<button type="button" data-model="jdm" aria-pressed="false">04 · JDM COUPE</button>
+</nav>
+<section class="viewer" aria-label="Interactive 3D vehicle preview">
+<canvas id="preview"></canvas>
+<div class="overlay"><span class="tag">ORIGINAL GLB · FULL RESOLUTION</span><span class="tag" id="modelIndex">01 / 04</span></div>
+<div class="status" id="status" role="status" aria-live="polite">Preparing 3D viewer…</div>
+</section>
+<div class="details"><div><h2 id="modelName">TIME-ATTACK HOT HATCH</h2><p id="modelFile"></p></div><div class="hint">Drag to rotate · Pinch/scroll to zoom · Two-finger drag to pan</div></div>
+<div class="asset-list">SOURCE ASSETS<br><code>models/16d1b78d2c3e85729a66d387da247ff0.glb</code><br><code>models/5c17883cf70517e0ec16e0fef96c1622.glb</code><br><code>models/3d286c81-54f0-488d-9c09-c9168e8a3a47_0.glb</code><br><code>models/7b8515936074d45929f7c5eb3c9fba41.glb</code></div>
+</main>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const entries=[
+ {id:'timeAttack',name:'TIME-ATTACK HOT HATCH',file:'16d1b78d2c3e85729a66d387da247ff0.glb',rotation:Math.PI/2},
+ {id:'outlaw',name:'TWIN-TURBO OUTLAW',file:'5c17883cf70517e0ec16e0fef96c1622.glb',rotation:0},
+ {id:'kei',name:'KEI DRIFT TRUCK',file:'3d286c81-54f0-488d-9c09-c9168e8a3a47_0.glb',rotation:Math.PI/2},
+ {id:'jdm',name:'90s JDM DRIFT COUPE',file:'7b8515936074d45929f7c5eb3c9fba41.glb',rotation:0}
+];
+const canvas=document.querySelector('#preview'),status=document.querySelector('#status');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b1117);
+const camera=new THREE.PerspectiveCamera(38,1,.01,500);camera.position.set(4,2.3,5);
+scene.add(new THREE.HemisphereLight(0xc9e4ff,0x25202a,2.0));
+const key=new THREE.DirectionalLight(0xffe2c2,3.2);key.position.set(4,8,5);scene.add(key);
+const rim=new THREE.DirectionalLight(0x7baeff,2.5);rim.position.set(-5,3,-4);scene.add(rim);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x111a21,metalness:.32,roughness:.58}));floor.rotation.x=-Math.PI/2;floor.position.y=-.015;scene.add(floor);
+const grid=new THREE.GridHelper(40,80,0x334653,0x1c2a34);grid.position.y=-.008;scene.add(grid);
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.06;controls.target.set(0,.65,0);controls.minDistance=1.5;controls.maxDistance=18;controls.maxPolarAngle=Math.PI*.49;
+const loader=new GLTFLoader();let active=null,loadToken=0,frame=0;
+function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+new ResizeObserver(resize).observe(canvas);resize();
+function disposeTree(root){root.traverse(n=>{n.geometry?.dispose?.();for(const m of(Array.isArray(n.material)?n.material:[n.material])){if(!m)continue;for(const v of Object.values(m))if(v?.isTexture)v.dispose();m.dispose?.();}});}
+function clearActive(){if(active){scene.remove(active);disposeTree(active);active=null;}}
+async function showModel(index){const item=entries[index],token=++loadToken;document.querySelectorAll('[data-model]').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));document.querySelector('#modelIndex').textContent=String(index+1).padStart(2,'0')+' / 04';document.querySelector('#modelName').textContent=item.name;document.querySelector('#modelFile').textContent=item.file;clearActive();status.textContent='Loading original GLB… '+item.file;
+try{const gltf=await loader.loadAsync('./models/'+item.file,undefined,p=>{if(token===loadToken&&p.total)status.textContent='Downloading model… '+Math.round(p.loaded/p.total*100)+'%';});if(token!==loadToken){disposeTree(gltf.scene);return;}active=gltf.scene;active.rotation.y=item.rotation;active.updateMatrixWorld(true);let bounds=new THREE.Box3().setFromObject(active);const size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());active.position.sub(center);active.position.y+=size.y/2;active.updateMatrixWorld(true);bounds.setFromObject(active);const span=Math.max(size.x,size.y,size.z);camera.position.set(span*1.65,span*.8,span*1.9);camera.near=Math.max(.01,span/1000);camera.far=span*100;camera.updateProjectionMatrix();controls.target.set(0,size.y*.35,0);controls.minDistance=span*.75;controls.maxDistance=span*8;controls.update();scene.add(active);status.textContent='Model loaded · '+(gltf.parser.json.meshes?.length||0)+' mesh definitions · drag to inspect.';}catch(e){if(token===loadToken)status.textContent='Could not load this GLB: '+(e?.message||String(e))+'. Check that the vehicle asset deployment has completed.';}}
+document.querySelectorAll('[data-model]').forEach((b,i)=>b.addEventListener('click',()=>showModel(i)));
+function animate(){frame=requestAnimationFrame(animate);if(active&&!controls.enabled)active.rotation.y+=.001;controls.update();renderer.render(scene,camera);}animate();showModel(0);
+window.addEventListener('pagehide',()=>{cancelAnimationFrame(frame);clearActive();renderer.dispose();});
+</script>
+</body></html>
