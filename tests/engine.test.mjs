@@ -1459,3 +1459,6 @@ test('window blur clears held controls even without a visibility change',async()
 
 test('synthetic menu clicks are blocked before ending a driving session',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(source,/if\(!event\.isTrusted\)\{event\.preventDefault\(\);event\.stopImmediatePropagation\(\)/);assert.match(source,/blocked:true/);});
 
+
+
+test('global driving shortcuts ignore editable settings and tuning fields',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(source,/target\?\.isContentEditable\|\|target\?\.closest\?\.\('input,textarea,select,\[contenteditable="true"\],\[role="textbox"\]'\)\)return/);});
