@@ -137,8 +137,45 @@ function preparePhysicalMaterials(root,THREE){
   const source=Array.isArray(node.material)?node.material:[node.material];
   const materials=source.map(material=>{
    if(!material)return material;
+   // Avoid MeshPhysicalMaterial.copy() on arbitrary GLTF materials.
+   // Three r160 assumes MeshStandard/Physical vector fields exist on the source;
+   // Basic/Lambert/Phong materials omit some of them and Vector.copy(undefined)
+   // throws the Safari "undefined is not an object (v.x)" error.
    const upgraded=new THREE.MeshPhysicalMaterial();
-   upgraded.copy(material);
+   const scalarProperties=[
+    'name','opacity','transparent','alphaTest','side','vertexColors','visible',
+    'depthTest','depthWrite','colorWrite','blending','blendSrc','blendDst',
+    'blendEquation','blendSrcAlpha','blendDstAlpha','blendEquationAlpha','blendAlpha',
+    'roughness','metalness','emissiveIntensity','aoMapIntensity','lightMapIntensity',
+    'bumpScale','displacementScale','displacementBias','normalMapType','envMapIntensity',
+    'wireframe','wireframeLinewidth','flatShading','fog','toneMapped','polygonOffset',
+    'polygonOffsetFactor','polygonOffsetUnits','dithering','alphaToCoverage',
+    'clearcoat','clearcoatRoughness','ior','iridescence','iridescenceIOR','sheen',
+    'sheenRoughness','transmission','thickness','attenuationDistance',
+    'specularIntensity','anisotropy','anisotropyRotation'
+   ];
+   for(const key of scalarProperties)if(material[key]!==undefined)upgraded[key]=material[key];
+   const textureProperties=[
+    'map','alphaMap','aoMap','lightMap','emissiveMap','bumpMap','normalMap',
+    'displacementMap','roughnessMap','metalnessMap','envMap','clearcoatMap',
+    'clearcoatRoughnessMap','clearcoatNormalMap','iridescenceMap',
+    'iridescenceThicknessMap','sheenColorMap','sheenRoughnessMap',
+    'transmissionMap','thicknessMap','specularIntensityMap','specularColorMap',
+    'anisotropyMap'
+   ];
+   for(const key of textureProperties)if(material[key]!==undefined)upgraded[key]=material[key];
+   for(const key of ['color','emissive','sheenColor','attenuationColor','specularColor']){
+    const sourceColor=material[key],targetColor=upgraded[key];
+    if(sourceColor?.isColor&&targetColor?.copy)targetColor.copy(sourceColor);
+   }
+   for(const key of ['normalScale','clearcoatNormalScale']){
+    const sourceVector=material[key],targetVector=upgraded[key];
+    if(targetVector?.set)targetVector.set(
+     Number.isFinite(sourceVector?.x)?sourceVector.x:1,
+     Number.isFinite(sourceVector?.y)?sourceVector.y:1
+    );
+   }
+   if(Array.isArray(material.iridescenceThicknessRange))upgraded.iridescenceThicknessRange=[...material.iridescenceThicknessRange];
    upgraded.clearcoat=Math.max(Number(upgraded.clearcoat)||0,.55);
    upgraded.clearcoatRoughness=Math.min(Number(upgraded.clearcoatRoughness)||.22,.24);
    if('envMapIntensity' in upgraded)upgraded.envMapIntensity=Math.max(Number(upgraded.envMapIntensity)||0,1.15);
