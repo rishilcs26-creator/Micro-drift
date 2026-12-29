@@ -27,7 +27,7 @@ function readAccessor(gltf,binary,index){
 function parseGLB(buffer){
  const valid=inspectGLBBuffer(buffer);if(!valid.valid)throw new Error(valid.reason);
  let offset=12,json=null,binary=null;
- while(offset<buffer.length){const length=buffer.readUInt32LE(offset),kind=buffer.toString('ascii',offset+4,offset+8),start=offset+8,end=start+length;if(end>buffer.length)throw new Error('GLB chunk exceeds file length');if(kind==='JSON')json=JSON.parse(buffer.toString('utf8',start,end).replace(/\\0+$/g,''));else if(kind==='BIN\\0')binary=buffer.subarray(start,end);offset=end;}
+ while(offset<buffer.length){const length=buffer.readUInt32LE(offset),kind=buffer.toString('ascii',offset+4,offset+8),start=offset+8,end=start+length;if(end>buffer.length)throw new Error('GLB chunk exceeds file length');if(kind==='JSON')json=JSON.parse(buffer.toString('utf8',start,end).replace(/\0+$/g,''));else if(kind==='BIN\0')binary=buffer.subarray(start,end);offset=end;}
  if(!json||!binary)throw new Error('GLB requires JSON and BIN chunks');
  return {json,binary};
 }
@@ -70,7 +70,7 @@ function analyseVehicle(file,id){
 export function createWheelGeometryDiagnostic(sourceDirectory,outputFile){
  const reports=REFERENCE_GLB_ASSETS.map(asset=>analyseVehicle(join(resolve(sourceDirectory),asset.file),asset.id));
  const report={schemaVersion:1,generatedAt:new Date().toISOString(),purpose:'candidate discovery only; no wheel triangles are approved for runtime articulation',classification:'UNVERIFIED',vehicles:reports};
- mkdirSync(resolve(outputFile,'..'),{recursive:true});writeFileSync(outputFile,JSON.stringify(report,null,2)+'\\n');
+ mkdirSync(resolve(outputFile,'..'),{recursive:true});writeFileSync(outputFile,JSON.stringify(report,null,2)+'\n');
  return report;
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
