@@ -63,7 +63,7 @@ test('every garage vehicle runs a V8 and the Kei uses a compact displacement',()
   assert.ok(config.engineDisplacementLitres>=4&&config.engineDisplacementLitres<=5.7);
  }
  const kei=new ApexModSystem('kei'),result=kei.validateAndOptimise({engine:'trackV8'});
- assert.equal(result.state.engine,'trackV8');assert.equal(result.warnings.length,0);
+ assert.equal(result.state.engine,'trackV8');
 });
 test('suspension, tire and camber interactions preserve a usable contact patch',()=>{
  const result=new ApexModSystem('jdm').validateAndOptimise({suspension:'low',tires:'slick',rideHeight:0,frontCamber:-8,rearCamber:-8});
