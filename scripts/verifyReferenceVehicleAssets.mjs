@@ -1,12 +1,13 @@
+import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 export const REFERENCE_GLB_ASSETS=Object.freeze([
- {id:'timeAttack',file:'16d1b78d2c3e85729a66d387da247ff0.glb',minimumBytes:21993264},
- {id:'outlaw',file:'5c17883cf70517e0ec16e0fef96c1622.glb',minimumBytes:43857800},
- {id:'kei',file:'3d286c81-54f0-488d-9c09-c9168e8a3a47_0.glb',minimumBytes:20634072},
- {id:'jdm',file:'7b8515936074d45929f7c5eb3c9fba41.glb',minimumBytes:23296660}
+ {id:'timeAttack',file:'16d1b78d2c3e85729a66d387da247ff0.glb',minimumBytes:21993264,sha256:'f1cc33c02710eec3a7f88262441466f9c2cc212f3c2fffa117bf50ca0351477a'},
+ {id:'outlaw',file:'5c17883cf70517e0ec16e0fef96c1622.glb',minimumBytes:43857800,sha256:'a7f291d36d4aa2ce550901c737418c89fecb1970a725e3f61d6cd44aa646d0e6'},
+ {id:'kei',file:'3d286c81-54f0-488d-9c09-c9168e8a3a47_0.glb',minimumBytes:20634072,sha256:'5940ac20aa42a2c078c5ecaa8deebd69eb14f0d1c4e7d3d92134adefd42fab02'},
+ {id:'jdm',file:'7b8515936074d45929f7c5eb3c9fba41.glb',minimumBytes:23296660,sha256:'89ed7668ee600592ca25a152ad1c5459631218dee1618921142213f5fac4415a'}
 ]);
 
 export function inspectGLBBuffer(buffer){
@@ -26,9 +27,11 @@ export function verifyReferenceVehicleAssets(publicDirectory=resolve(process.cwd
   try{
    const buffer=readFileSync(path);
    const inspection=inspectGLBBuffer(buffer);
-   if(!inspection.valid)return {...asset,path,present:true,valid:false,...inspection};
-   if(buffer.length<asset.minimumBytes)return {...asset,path,present:true,valid:false,reason:'unexpectedly-small',...inspection};
-   return {...asset,path,present:true,...inspection};
+   if(!inspection.valid)return {...asset,path,present:true,...inspection,valid:false};
+   if(buffer.length<asset.minimumBytes)return {...asset,path,present:true,...inspection,valid:false,reason:'unexpectedly-small'};
+   const sha256=createHash('sha256').update(buffer).digest('hex');
+   if(asset.sha256&&sha256!==asset.sha256)return {...asset,path,present:true,...inspection,valid:false,reason:'checksum-mismatch',sha256};
+   return {...asset,path,present:true,sha256,...inspection};
   }catch(error){
    return {...asset,path,present:false,valid:false,reason:error?.code==='ENOENT'?'missing':'read-error'};
   }
@@ -39,6 +42,6 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const results=verifyReferenceVehicleAssets();
  for(const item of results)console.log(`${item.valid?'OK':'MISSING/INVALID'} ${item.id}: ${item.file}${item.bytes?` (${item.bytes} bytes)`:''}${item.reason?` — ${item.reason}`:''}`);
  const ready=results.every(item=>item.valid);
- console.log(ready?'All four supplied vehicle assets are present and structurally valid.':'Vehicle asset package is incomplete; procedural fallback remains necessary.');
+ console.log(ready?'All four supplied vehicle assets match their GLB structure, size and SHA-256 manifest.':'Vehicle asset package is incomplete or does not match the supplied originals; procedural fallback remains necessary.');
  if(!ready)process.exitCode=1;
 }
