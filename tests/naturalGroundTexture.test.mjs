@@ -20,5 +20,5 @@ test('natural ground materials receive registered PBR maps and synchronized repe
   assert.match(material[1], /normalMap:detail\.normalMap/);
   assert.match(material[1], /roughnessMap:detail\.roughnessMap/);
   assert.match(main, /function setSurfaceRepeat\(kind,x,y=x\)/);
-  assert.match(main, /setSurfaceRepeat\('dirt'/);
+  assert.match(main, /setSurfaceRepeat\('grass'/);
 });
