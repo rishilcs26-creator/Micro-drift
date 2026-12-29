@@ -27,6 +27,16 @@ export const REFERENCE_VEHICLE_MODELS=Object.freeze({
 const cache=new Map();
 
 export function getReferenceVehicleLoadMode(enableWheelSegmentation=true,mobileOptimized=false){if(mobileOptimized)return enableWheelSegmentation?'articulated-mobile-lod':'static-mobile-lod';return enableWheelSegmentation?'articulated-pc':'static-complete-glb-preview';}
+export function getReferenceVehicleWheelDiagnostics(loadMode,{mobileGeometryOptimized=false,fallbackReason=null}={}) {
+ const articulated=loadMode.startsWith('articulated-');
+ const mobile=loadMode.includes('mobile');
+ return {
+  wheelSegmentation:articulated?'connected-component-recovery':(mobile?'static-mobile-glb':'static-complete-glb-preview'),
+  wheelCalibration:articulated?'asset-specific-measured-centres':'not-required-for-static-preview',
+  wheelRecoveryFallbackReason:fallbackReason,
+  mobileGeometryOptimized:mobile?Boolean(mobileGeometryOptimized):null
+ };
+}
 
 export function resetVehicleWheelEntries(wheels){
  if(Array.isArray(wheels))wheels.length=0;
@@ -192,6 +202,7 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   let wheelRecovery=loadMode.startsWith('articulated-')
    ?segmentReferenceWheelNodes(model,chassis,{THREE:THREE_NS,rotationY:entry.rotationY||0,wheelCenters:entry.wheelCenters})
    :{loaded:true,mode:'static-complete-glb',wheelNodeNames:[],hiddenWheelVisuals:[],componentCount:0,wheelTriangleCounts:[],wheelAnchorCenters:[],bodyTriangleCount:diagnostics.triangleCount};
+  const wheelRecoveryFailureReason=wheelRecovery.loaded?null:wheelRecovery.reason;
   // If a mobile LOD's wheel islands cannot be recovered confidently, keep the
   // complete imported car visible with static GLB wheels rather than failing to load it.
   if(!wheelRecovery.loaded&&mobileOptimized){
@@ -213,11 +224,10 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   diagnostics.authoredPBRPackage=pbrTextureResult;
   diagnostics.wheelNodeNames=wheelRecovery.wheelNodeNames;
   diagnostics.warnings=diagnostics.warnings.filter(warning=>!warning.startsWith('Wheel geometry is not independently addressable')&&!warning.startsWith('Single combined mesh limits per-part'));
-  diagnostics.wheelSegmentation=loadMode==='articulated-pc'?'connected-component-recovery':'static-complete-glb-preview';
+  Object.assign(diagnostics,getReferenceVehicleWheelDiagnostics(loadMode,{mobileGeometryOptimized,fallbackReason:wheelRecoveryFailureReason}));
   diagnostics.recoveredWheelComponents=wheelRecovery.componentCount;
   diagnostics.wheelTriangleCounts=wheelRecovery.wheelTriangleCounts;
   diagnostics.wheelAnchorCenters=wheelRecovery.wheelAnchorCenters;
-  diagnostics.wheelCalibration=loadMode==='articulated-pc'?'asset-specific-measured-centres':'not-required-for-static-preview';
   diagnostics.bodyTriangleCount=wheelRecovery.bodyTriangleCount;
   const fallbackVisibility={};
   const fallbackWheelVisuals=[];
