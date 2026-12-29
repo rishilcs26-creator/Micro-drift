@@ -22,6 +22,7 @@ import {CSM} from 'three/addons/csm/CSM.js';
 import {createPCCascadedShadowState} from './pcCascadedShadows.js?v=pc-cascaded-shadows-1';
 import {createPCTyreContactShadows} from './pcTyreContactShadows.js?v=pc-tyre-contact-grounding-1';
 import {samplePCAtmosphereGrade} from './pcAtmosphereGrade.js?v=pc-atmosphere-grade-2';
+import {samplePCCinematicLighting} from './pcCinematicLighting.js?v=pc-cinematic-lighting-grade-1';
 import {applyPCAtmosphereFogRange} from './pcAtmosphereFog.js?v=pc-atmospheric-depth-1';
 import {createGpuFrameTimer} from './pcGpuFrameTimer.js?v=pc-gpu-frame-timer-1';
 import {createPCResolutionState,stepPCResolutionBudget,resetPCResolutionState} from './pcAdaptiveResolution.js?v=pc-adaptive-resolution-1';
@@ -3080,6 +3081,12 @@ function updateOpenWorldWeather(dt){
     dayNightLighting.fill.position.set(-light.sunX*.55,Math.max(5,light.sunHeight*180),-light.sunZ*.55);
     if(pcGraphicsDevice&&renderer){
       const atmosphere=samplePCAtmosphereGrade({sunHeight:light.sunHeight,rainIntensity:weather.rainIntensity,mistIntensity:weather.mistIntensity});
+      const cinematic=samplePCCinematicLighting({profile:pcGraphicsProfile.id,sunHeight:light.sunHeight,rainIntensity:weather.rainIntensity,mistIntensity:weather.mistIntensity,sunColor:light.sunColor,fillColor:light.fillColor});
+      dayNightLighting.sun.intensity=light.sunIntensity*cinematic.keyScale;
+      dayNightLighting.sun.color.setHex(cinematic.sunColor);
+      dayNightLighting.hemisphere.intensity=light.ambientIntensity*cinematic.ambientScale;
+      dayNightLighting.fill.intensity=light.fillIntensity*cinematic.fillScale;
+      dayNightLighting.fill.color.setHex(cinematic.fillColor);
       renderer.toneMappingExposure=atmosphere.exposure;
       if(scene.fog?.color)scene.fog.color.setHex(atmosphere.fogColor);
     }
