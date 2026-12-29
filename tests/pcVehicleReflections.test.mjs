@@ -8,7 +8,7 @@ function fixture(){
  class CubeCamera{constructor(near,far,target){this.near=near;this.far=far;this.target=target;this.position=new Vector();this.parent=null;}update(renderer,scene){updates++;this.updatedScene=scene;}}
  const THREE={WebGLCubeRenderTarget:Target,CubeCamera,HalfFloatType:1,LinearMipmapLinearFilter:2,SRGBColorSpace:'srgb'};
  const scene={children:[],add(o){this.children.push(o);o.parent=this;},remove(o){this.children=this.children.filter(x=>x!==o);o.parent=null;}};
- const renderer={};
+ const renderer={shadowMap:{autoUpdate:true}};
  const paint={isMeshPhysicalMaterial:true,metalness:.8,clearcoat:.9,envMapIntensity:1.15,userData:{},needsUpdate:false};
  const rubber={isMeshPhysicalMaterial:true,metalness:0,clearcoat:0,envMapIntensity:1,userData:{}};
  const car={position:new Vector(3,0,5),visible:true,materials:[paint,rubber],traverse(fn){fn({material:paint});fn({material:rubber});}};
@@ -32,7 +32,7 @@ test('reflection captures are throttled and restore car visibility',()=>{
  state.elapsed=0;
  assert.equal(stepPCVehicleReflections(state,{dt:.2,renderer:f.renderer,car:f.car}),false);
  assert.equal(stepPCVehicleReflections(state,{dt:.3,renderer:f.renderer,car:f.car}),true);
- assert.equal(f.updates,1);assert.equal(f.car.visible,true);
+ assert.equal(f.updates,1);assert.equal(f.car.visible,true);assert.equal(f.renderer.shadowMap.autoUpdate,true);
 });
 test('probe disposal removes camera and releases cube target',()=>{
  const f=fixture(),state=createPCVehicleReflectionState();
@@ -43,7 +43,7 @@ test('probe disposal removes camera and releases cube target',()=>{
 test('failed cube capture restores vehicle visibility',()=>{
  const f=fixture(),state=createPCVehicleReflectionState();
  configurePCVehicleReflections(state,{...f,profile:{...getPCVehicleReflectionProfile('standard'),interval:.1}});
- state.camera.update=()=>{throw new Error('gpu failure');};
+ state.camera.update=()=>{assert.equal(f.renderer.shadowMap.autoUpdate,false);throw new Error('gpu failure');};
  assert.throws(()=>stepPCVehicleReflections(state,{dt:.1,renderer:f.renderer,car:f.car}),/gpu failure/);
  assert.equal(f.car.visible,true);
 });
