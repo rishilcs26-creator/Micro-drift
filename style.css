@@ -642,3 +642,5 @@ body.cinematic-camera-active::after{bottom:0}
 .garage-tire-service-actions button:last-child{border-color:#d8795680;background:#4b302a55}
 .garage-tire-service-actions b{font:800 10px var(--mono);letter-spacing:.04em}
 .garage-tire-service-actions small{color:#b8c0c0;font:9px Arial,sans-serif}
+
+.engine-audio-controls{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;min-width:0}.engine-audio-controls input{width:clamp(72px,18vw,132px);accent-color:#d18a67;touch-action:pan-y}.engine-audio-controls output{min-width:34px;color:#f0d09c;font:700 10px var(--mono);text-align:right}.engine-audio-controls .setting-toggle{min-width:44px}
