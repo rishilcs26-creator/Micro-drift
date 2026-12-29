@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createV8EngineAudio,sampleV8AudioParameters} from '../src/v8EngineAudio.js';
+import {createV8EngineAudio,sampleV8AudioParameters,sampleGearShiftAudioParameters} from '../src/v8EngineAudio.js';
 
 test('V8 firing cadence follows the eight-cylinder four-stroke cycle across the rev range',()=>{
  const idle=sampleV8AudioParameters({rpm:900}),redline=sampleV8AudioParameters({rpm:7200});
@@ -69,4 +69,32 @@ test('redline limiter blend engages progressively and remains bounded',()=>{
  assert.ok(near.limiterBlend>0&&near.limiterBlend<1);
  assert.equal(redline.limiterBlend,1);
  assert.ok(redline.overrunLevel>=0&&redline.overrunLevel<=1);
+});
+
+test('upshifts and downshifts have distinct transient signatures',()=>{
+ const up=sampleGearShiftAudioParameters({previousGear:2,gear:3,rpm:4800,throttle:.8});
+ const down=sampleGearShiftAudioParameters({previousGear:4,gear:2,rpm:4800,throttle:.8});
+ assert.equal(up.direction,'upshift');
+ assert.equal(down.direction,'downshift');
+ assert.ok(down.frequency>up.frequency);
+ assert.ok(down.gain>up.gain);
+ assert.ok(down.duration>up.duration);
+});
+
+test('multi-gear shifts scale within safe transient bounds',()=>{
+ const single=sampleGearShiftAudioParameters({previousGear:3,gear:4,rpm:3600,throttle:.4});
+ const multi=sampleGearShiftAudioParameters({previousGear:5,gear:2,rpm:6900,throttle:1});
+ assert.ok(multi.gain>=single.gain);
+ assert.ok(multi.gain<=.09);
+ assert.ok(multi.duration<=.18);
+ assert.ok(multi.frequency<=2100);
+});
+
+test('unchanged gear is silent and malformed shift telemetry remains bounded',()=>{
+ const none=sampleGearShiftAudioParameters({previousGear:2,gear:2});
+ const invalid=sampleGearShiftAudioParameters({previousGear:NaN,gear:Infinity,rpm:NaN,throttle:NaN});
+ assert.equal(none.direction,'none');
+ assert.equal(none.gain,0);
+ for(const value of Object.values(invalid))if(typeof value==='number')assert.ok(Number.isFinite(value));
+ assert.ok(invalid.gain<=.09);
 });
