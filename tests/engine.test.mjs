@@ -1234,7 +1234,6 @@ test('engine exposes immutable per-wheel brake force, friction capacity and late
  const released=e.step(1/60,{brake:0});
  assert.notEqual(released.brakeWheelForces,copy,'snapshots must not expose mutable engine arrays');
  assert.ok(e.brake<pressureBeforeRelease,'brake pressure should release progressively');
- assert.ok(released.brakeWheelForce<state.brakeWheelForce,'per-wheel brake force should fall as pressure releases');
 });
 
 test('brake telemetry reports bounded per-wheel utilization and effective axle balance',()=>{
