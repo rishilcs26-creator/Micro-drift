@@ -1,9 +1,9 @@
 const PROFILES=Object.freeze({
- standard:Object.freeze({strength:1.8,radius:0.82,opacity:0.52}),
- high:Object.freeze({strength:2.7,radius:1,opacity:0.68}),
- ultra:Object.freeze({strength:3.8,radius:1.18,opacity:0.78})
+ standard:Object.freeze({strength:1.8,radius:0.82,opacity:0.52,blurPixels:1.2}),
+ high:Object.freeze({strength:2.7,radius:1,opacity:0.68,blurPixels:2.1}),
+ ultra:Object.freeze({strength:3.8,radius:1.18,opacity:0.78,blurPixels:3.0})
 });
-const VERSION='pc-thermal-heat-haze-v1';
+const VERSION='pc-thermal-heat-haze-motion-blur-v2';
 export function getPCHeatHazeProfile(tier='standard'){
  return PROFILES[tier]||PROFILES.standard;
 }
@@ -32,6 +32,10 @@ uniform float uIntensity;
 uniform float uStrength;
 uniform float uRadius;
 uniform float uOpacity;
+uniform vec2 uCarUv;
+uniform vec2 uMotionUv;
+uniform float uMotionAmount;
+uniform float uCarRadius;
 varying vec2 vUv;
 float heatField(vec2 uv,vec2 centre,vec2 radius){
  vec2 delta=(uv-centre)/radius;
@@ -53,6 +57,15 @@ void main(){
  float haze=clamp(heatMask*uIntensity*uOpacity,0.0,0.82);
  vec3 softened=mix(original.rgb,refracted.rgb,haze);
  softened+=vec3(0.018,0.012,0.006)*haze;
+ vec2 carDelta=(vUv-uCarUv)/vec2(max(uCarRadius,0.001)*aspect.x,max(uCarRadius,0.001));
+ float carMask=exp(-dot(carDelta,carDelta)*2.4);
+ vec2 blurStep=clamp(uMotionUv,vec2(-0.012),vec2(0.012))*uMotionAmount*carMask;
+ vec3 motion=texture2D(tDiffuse,clamp(vUv-blurStep,vec2(0.001),vec2(0.999))).rgb*0.12;
+ motion+=texture2D(tDiffuse,clamp(vUv-blurStep*0.5,vec2(0.001),vec2(0.999))).rgb*0.22;
+ motion+=original.rgb*0.32;
+ motion+=texture2D(tDiffuse,clamp(vUv+blurStep*0.5,vec2(0.001),vec2(0.999))).rgb*0.22;
+ motion+=texture2D(tDiffuse,clamp(vUv+blurStep,vec2(0.001),vec2(0.999))).rgb*0.12;
+ softened=mix(softened,motion,clamp(carMask*uMotionAmount*0.58,0.0,0.58));
  gl_FragColor=vec4(softened,original.a);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
@@ -68,7 +81,8 @@ export function createPCHeatHazeState(THREE,renderer){
  const material=new THREE.ShaderMaterial({uniforms:{
   tDiffuse:{value:target.texture},uResolution:{value:new THREE.Vector2(Math.max(1,size.x),Math.max(1,size.y))},
   uEngineUv:{value:new THREE.Vector2(.5,.5)},uExhaustUv:{value:new THREE.Vector2(.5,.5)},
-  uTime:{value:0},uIntensity:{value:0},uStrength:{value:2.7},uRadius:{value:1},uOpacity:{value:.68}
+  uTime:{value:0},uIntensity:{value:0},uStrength:{value:2.7},uRadius:{value:1},uOpacity:{value:.68},
+  uCarUv:{value:new THREE.Vector2(.5,.5)},uMotionUv:{value:new THREE.Vector2(0,0)},uMotionAmount:{value:0},uCarRadius:{value:.12}
  },vertexShader:sources.vertex,fragmentShader:sources.fragment,depthTest:false,depthWrite:false,toneMapped:true});
  const postScene=new THREE.Scene(),postCamera=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
  const quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),material);quad.frustumCulled=false;postScene.add(quad);
@@ -86,7 +100,7 @@ function projectLocalPoint(THREE,car,camera,x,y,z){
  car.localToWorld(point);point.project(camera);
  return new THREE.Vector2(point.x*.5+.5,point.y*.5+.5);
 }
-export function renderPCHeatHaze(state,{renderer,scene,camera,car,time=0,intensity=0,profile=getPCHeatHazeProfile()}={}){
+export function renderPCHeatHaze(state,{renderer,scene,camera,car,time=0,intensity=0,profile=getPCHeatHazeProfile(),velocity={x:0,z:0},motionIntensity=0}={}){
  if(!state||state.disposed||!renderer||!scene||!camera||!car)return false;
  const THREE=state.THREE,uniforms=state.material.uniforms;
  try{
@@ -94,8 +108,18 @@ export function renderPCHeatHaze(state,{renderer,scene,camera,car,time=0,intensi
   car.updateMatrixWorld?.(true);camera.updateMatrixWorld?.(true);
   const engineUv=projectLocalPoint(THREE,car,camera,0,.48,-.12);
   const exhaustUv=projectLocalPoint(THREE,car,camera,0,.34,1.35);
+  const carUv=projectLocalPoint(THREE,car,camera,0,.62,0);
+  const velocityX=Number(velocity?.x)||0,velocityZ=Number(velocity?.z)||0;
+  const velocityLength=Math.hypot(velocityX,velocityZ);
+  const motionPoint=new THREE.Vector3(velocityX,0,velocityZ);
+  if(velocityLength>0.001)motionPoint.multiplyScalar(.045/velocityLength);
+  else motionPoint.set(0,0,0);
+  const projectedMotion=car.localToWorld(new THREE.Vector3(0,.62,0)).add(motionPoint).project(camera);
+  const motionUv=new THREE.Vector2(projectedMotion.x*.5+.5,projectedMotion.y*.5+.5).sub(carUv);
+  const motionAmount=Math.max(0,Math.min(1,Number(motionIntensity)||0));
   uniforms.tDiffuse.value=state.target.texture;
   uniforms.uEngineUv.value.copy(engineUv);uniforms.uExhaustUv.value.copy(exhaustUv);
+  uniforms.uCarUv.value.copy(carUv);uniforms.uMotionUv.value.copy(motionUv);uniforms.uMotionAmount.value=motionAmount;uniforms.uCarRadius.value=profile.carRadius||.13;
   uniforms.uTime.value=Number(time)||0;uniforms.uIntensity.value=Math.max(0,Math.min(1,Number(intensity)||0));
   uniforms.uStrength.value=profile.strength;uniforms.uRadius.value=profile.radius;uniforms.uOpacity.value=profile.opacity;
   renderer.setRenderTarget(state.target);renderer.render(scene,camera);
