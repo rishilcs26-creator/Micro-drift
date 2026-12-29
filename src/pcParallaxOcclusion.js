@@ -71,8 +71,9 @@ export function configurePCParallaxOcclusion(material,profile=getPCParallaxProfi
   const previousCompile=material.onBeforeCompile;
   material.onBeforeCompile=function(shader,renderer){
    previousCompile?.call(this,shader,renderer);
-   if(!shader.fragmentShader.includes('#include <uv_pars_fragment>'))throw new Error('Three.js UV shader chunk missing for parallax occlusion mapping');
-   shader.fragmentShader=shader.fragmentShader.replace('#include <uv_pars_fragment>','#include <uv_pars_fragment>\n'+createPCParallaxFragmentPatch());
+   if(!shader.fragmentShader.includes('#include <uv_pars_fragment>')||!shader.fragmentShader.includes('#include <map_fragment>'))throw new Error('Three.js UV or map shader chunk missing for parallax occlusion mapping');
+   shader.fragmentShader=shader.fragmentShader.replace('#include <uv_pars_fragment>','#include <uv_pars_fragment>\n'+createPCParallaxUniformPatch());
+   shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',createPCParallaxFragmentPatch()+'\n#include <map_fragment>');
    shader.uniforms.pcPomScale={value:this.userData.pcParallaxProfile.scale};
    shader.uniforms.pcPomSteps={value:this.userData.pcParallaxProfile.steps};
    uniformsByMaterial.set(this,shader.uniforms);
