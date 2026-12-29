@@ -1,6 +1,6 @@
 import { StuntScoringController } from './stuntScoring.js?v=stunt-score-1';
 import { trackGameEvent } from './analytics.js?v=posthog-game-events-1';
-import {createV8EngineAudio} from './v8EngineAudio.js?v=v8-engine-audio-1';
+import {createV8EngineAudio} from './v8EngineAudio.js?v=surface-aware-tire-audio-2';
 import * as THREE from 'three';
 import {createMobilePerformanceState,stepMobilePerformanceBudget} from './mobilePerformance.js?v=mobile-adaptive-shadow-quality-1';
 
@@ -3306,7 +3306,7 @@ function frame(){
     }
     lastSpeedBlurIntensity=blurIntensity;
   }
-  v8EngineAudio.update({active:state.started,rpm:engine?.rpm??900,throttle:state.started?state.throttle:0,speed:state.speed,gear:engine?.gear??1,boost:state.boostActive,slipAngle:latestSim?.slipAngle??engine?.slipAngle??0,wheelSlipRatio:engine?.wheelSlipRatio??0});
+  v8EngineAudio.update({active:state.started,rpm:engine?.rpm??900,throttle:state.started?state.throttle:0,speed:state.speed,gear:engine?.gear??1,boost:state.boostActive,slipAngle:latestSim?.slipAngle??engine?.slipAngle??0,wheelSlipRatio:engine?.wheelSlipRatio??0,surface:engine?.surface??'asphalt'});
   renderer.render(scene,camera);
 }
 async function init(){
