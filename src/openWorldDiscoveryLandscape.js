@@ -34,8 +34,8 @@ export function buildDiscoveryLandscapeTransitions({plan,THREE,scene,addBox,mat}
   mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
   mesh.name=name;mesh.castShadow=false;mesh.receiveShadow=true;scene.add(mesh);return mesh;
  };
- const rockMaterial=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.98,metalness:0});
- const shrubMaterial=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.98,metalness:0});
+ const rockMaterial=mat(0xffffff,.98,0);
+ const shrubMaterial=mat(0xffffff,.98,0);
  const rockMesh=makeBatch('discovery-landscape-rounded-rocks',rocks,new THREE.IcosahedronGeometry(1,1),rockMaterial,[0x696a65,0x817b70,0x555d5c],'rock');
  const shrubMesh=makeBatch('discovery-landscape-low-shrubs',shrubs,new THREE.ConeGeometry(.55,1.35,5),shrubMaterial,[0x435d42,0x65734a,0x77764b],'shrub');
  return Object.freeze({stoneCount:plan.stoneCount,rockCount:rocks.length,shrubCount:shrubs.length,rockMesh,shrubMesh});
