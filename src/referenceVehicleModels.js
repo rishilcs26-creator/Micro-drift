@@ -3,10 +3,10 @@ import {segmentReferenceWheelNodes} from './vehicleWheelSegmentation.js';
 let loaderPromise=null;
 
 export const REFERENCE_VEHICLE_MODELS=Object.freeze({
- timeAttack:Object.freeze({src:'./public/models/16d1b78d2c3e85729a66d387da247ff0.glb',label:'Time-Attack Hot Hatch',rotationY:Math.PI/2}),
- outlaw:Object.freeze({src:'./public/models/5c17883cf70517e0ec16e0fef96c1622.glb',label:'Twin-Turbo Outlaw'}),
- kei:Object.freeze({src:'./public/models/3d286c81-54f0-488d-9c09-c9168e8a3a47_0.glb',label:'Kei Drift Truck',rotationY:Math.PI/2}),
- jdm:Object.freeze({src:'./public/models/7b8515936074d45929f7c5eb3c9fba41.glb',label:'90s JDM Drift Coupe'})
+ timeAttack:Object.freeze({src:'./public/models/16d1b78d2c3e85729a66d387da247ff0.glb',label:'Time-Attack Hot Hatch',rotationY:Math.PI/2,wheelCenters:{frontLeft:[-.323,-.0597,-.1669],frontRight:[-.2733,-.0585,.1773],rearLeft:[.3172,-.0433,-.1421],rearRight:[.2997,-.0525,.1534]}}),
+ outlaw:Object.freeze({src:'./public/models/5c17883cf70517e0ec16e0fef96c1622.glb',label:'Twin-Turbo Outlaw',wheelCenters:{rearLeft:[-.1558,-.0443,-.2161],rearRight:[.1534,-.0425,-.2212],frontLeft:[-.174,-.0587,.3152],frontRight:[.1589,-.0599,.32]}}),
+ kei:Object.freeze({src:'./public/models/3d286c81-54f0-488d-9c09-c9168e8a3a47_0.glb',label:'Kei Drift Truck',rotationY:Math.PI/2,wheelCenters:{frontLeft:[-.2352,-.0667,-.1851],frontRight:[-.2347,-.0614,.1864],rearLeft:[.2627,-.0656,-.183],rearRight:[.2669,-.0763,.1791]}}),
+ jdm:Object.freeze({src:'./public/models/7b8515936074d45929f7c5eb3c9fba41.glb',label:'90s JDM Drift Coupe',wheelCenters:{rearLeft:[-.1744,-.0629,-.3204],rearRight:[.1792,-.0574,-.3046],frontLeft:[-.1736,-.0749,.3013],frontRight:[.1691,-.0699,.3009]}})
 });
 const cache=new Map();
 
@@ -81,7 +81,7 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   chassis.add(model);
   chassis.updateMatrixWorld(true);
   preparePhysicalMaterials(model,THREE_NS);
-  const wheelRecovery=segmentReferenceWheelNodes(model,chassis,{THREE:THREE_NS,rotationY:entry.rotationY||0});
+  const wheelRecovery=segmentReferenceWheelNodes(model,chassis,{THREE:THREE_NS,rotationY:entry.rotationY||0,wheelCenters:entry.wheelCenters});
   if(!wheelRecovery.loaded){
    chassis.remove(model);
    return {loaded:false,reason:'wheel-segmentation-failed',detail:wheelRecovery.reason,src:entry.src};
@@ -91,6 +91,8 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   diagnostics.wheelSegmentation='connected-component-recovery';
   diagnostics.recoveredWheelComponents=wheelRecovery.componentCount;
   diagnostics.wheelTriangleCounts=wheelRecovery.wheelTriangleCounts;
+  diagnostics.wheelAnchorCenters=wheelRecovery.wheelAnchorCenters;
+  diagnostics.wheelCalibration='asset-specific-measured-centres';
   diagnostics.bodyTriangleCount=wheelRecovery.bodyTriangleCount;
   for(const name of ['bodywork','aero','engineBay','exhausts']){
    const fallback=chassis.getObjectByName(name);
