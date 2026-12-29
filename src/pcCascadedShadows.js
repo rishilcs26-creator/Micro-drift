@@ -9,11 +9,17 @@ export function getPCCascadeShadowMapSize(profile){
  const base=Number.isFinite(requested)&&requested>0?requested:2048;
  return Math.round(Math.min(8192,Math.max(1024,base*.5)));
 }
+export function getPCCascadeShadowTuning(profile){
+ const id=profile?.id||'high';
+ const size=getPCCascadeShadowMapSize(profile);
+ const tuning=id==='ultra'?{bias:-.00012,normalBias:.012,radius:.7}:id==='standard'?{bias:-.00028,normalBias:.026,radius:1.45}:{bias:-.00018,normalBias:.018,radius:1.05};
+ return {size,...tuning};
+}
 export function createPCCascadedShadowState({THREE,CSM,scene,camera,sun,profile}){
  if(!THREE?.Group||!THREE?.Vector3||!CSM||!scene?.add||!camera||!sun)throw new TypeError('Three.js, CSM, scene, camera and sun are required');
  const root=new THREE.Group();root.name='pc-cascaded-sun-shadows';scene.add(root);
  const csm=new CSM({camera,parent:root,cascades:3,maxFar:Math.min(Number(camera.far)||1400,1600),mode:'practical',
-  shadowMapSize:getPCCascadeShadowMapSize(profile),shadowBias:-.00018,lightDirection:directionFromSun(THREE,sun),
+  shadowMapSize:getPCCascadeShadowTuning(profile).size,shadowBias:getPCCascadeShadowTuning(profile).bias,lightDirection:directionFromSun(THREE,sun),
   lightIntensity:Number(sun.intensity)||1,lightNear:1,lightFar:1800,lightMargin:180});
  csm.fade=true;
  const originalSunVisible=sun.visible,originalSunCastShadow=sun.castShadow;
