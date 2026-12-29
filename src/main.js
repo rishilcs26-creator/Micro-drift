@@ -579,8 +579,31 @@ function makeCar(vehicleId=selectedVehicleId) {
   // body, cabin, tyres, rims or aero meshes.
   const group=new THREE.Group();group.name='playerVehicle';
   const chassisRoot=new THREE.Group();chassisRoot.name='chassisRoot';group.add(chassisRoot);
-  for(const name of ['bodywork','aero','engineBay','exhausts']){
-    const anchor=new THREE.Group();anchor.name=name;chassisRoot.add(anchor);
+  const bodywork=new THREE.Group();bodywork.name='bodywork';chassisRoot.add(bodywork);
+  const aero=new THREE.Group();aero.name='aero';chassisRoot.add(aero);
+  const engineBay=new THREE.Group();engineBay.name='engineBay';chassisRoot.add(engineBay);
+  const exhausts=new THREE.Group();exhausts.name='exhausts';chassisRoot.add(exhausts);
+  const fit=activeBuild||{};
+  const archScale=fit.bodyKit==='widebody'?1.085:fit.bodyKit==='overfender'?1.045:1;
+  bodywork.scale.x=archScale;
+  const wheelStyle=fit.wheels==='turbofan'?'turbofan':fit.wheels==='deepDish'?'mesh':fit.wheels==='sixSpoke'?'six-spoke':'alloy';
+  group.userData.wheelStyle=wheelStyle;
+  const carbon=new THREE.MeshPhysicalMaterial({color:0x24282b,roughness:.34,metalness:.72,clearcoat:.8});
+  if(fit.frontAero==='splitter'||fit.frontAero==='fmic'){
+    addBox(aero,1.52,.055,.42,carbon,0,.25,1.13);
+    if(fit.frontAero==='fmic')addBox(engineBay,.82,.22,.12,new THREE.MeshStandardMaterial({color:0x7d8587,metalness:.65,roughness:.38}),0,.52,1.02);
+  }
+  if(fit.rearWing==='ducktail')addBox(aero,1.12,.09,.2,carbon,0,.91,-1.06);
+  if(fit.rearWing==='street'||fit.rearWing==='gt'){
+    const wingWidth=fit.rearWing==='gt'?1.58:1.28;
+    addBox(aero,wingWidth,.07,.2,carbon,0,fit.rearWing==='gt'?1.16:1.02,-1.08);
+    for(const x of [-.48,.48])addBox(aero,.07,.34,.08,carbon,x,.84,-1.03);
+  }
+  if(fit.rollCage!=='off'){
+    const cageMat=new THREE.MeshStandardMaterial({color:0x777a78,metalness:.55,roughness:.38});
+    for(const x of [-.34,.34])for(const z of [-.48,.28])addBox(bodywork,.035,.48,.035,cageMat,x,.99,z,0,0,(z<0?-.08:.08));
+    addBox(bodywork,.72,.035,.035,cageMat,0,1.22,-.1);
+    if(fit.rollCage==='full')addBox(bodywork,.035,.48,.035,cageMat,0,.99,-.48);
   }
   const keyRig=new THREE.Group();keyRig.name='windupKey';chassisRoot.add(keyRig);windupKey=keyRig;
   const wheelAnchors={
