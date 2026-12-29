@@ -1,4 +1,4 @@
-import {readFileSync,statSync} from 'node:fs';
+import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
@@ -20,8 +20,8 @@ export function inspectGLBBuffer(buffer){
  return {valid:true,version,bytes:buffer.length};
 }
 
-export function verifyReferenceVehicleAssets(publicDirectory=resolve(process.cwd(),'public')){
- return REFERENCE_GLB_ASSETS.map(asset=>{
+export function verifyReferenceVehicleAssets(publicDirectory=resolve(process.cwd(),'public'),assets=REFERENCE_GLB_ASSETS){
+ return assets.map(asset=>{
   const path=resolve(publicDirectory,'models',asset.file);
   try{
    const buffer=readFileSync(path);
