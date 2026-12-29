@@ -2791,7 +2791,7 @@ function registerWeatherMaterial(material){
 }
 function registerOpenWorldRoadWetnessMaterial(material){
   if(!material||!material.isMeshStandardMaterial)return;
-  const uniforms={uRoadWetness:{value:0},uRoadReflection:{value:0},uRoadPuddleContrast:{value:0},uRoadNight:{value:0}};
+  const uniforms={uRoadWetness:{value:0},uRoadRoughness:{value:.86},uRoadReflection:{value:0},uRoadPuddleContrast:{value:0},uRoadNight:{value:0}};
   const previousCompile=material.onBeforeCompile;
   material.onBeforeCompile=shader=>{
     if(typeof previousCompile==='function')previousCompile(shader);
@@ -2803,7 +2803,7 @@ function registerOpenWorldRoadWetnessMaterial(material){
 float macroRoadPattern = 0.5 + 0.5 * sin(vMacroRoadWorld.x * 0.19 + sin(vMacroRoadWorld.z * 0.13) * 1.7) * cos(vMacroRoadWorld.z * 0.23);
 float macroRoadPuddle = smoothstep(0.42, 0.86, macroRoadPattern) * uRoadPuddleContrast;
 float macroRoadWetMask = clamp(uRoadWetness * (0.76 + macroRoadPuddle * 0.24), 0.0, 1.0);
-roughnessFactor = mix(roughnessFactor, mix(0.19, 0.11, macroRoadPuddle), macroRoadWetMask);`);
+roughnessFactor = mix(roughnessFactor, uRoadRoughness - macroRoadPuddle * 0.08, macroRoadWetMask);`);
     shader.fragmentShader=shader.fragmentShader.replace('#include <output_fragment>',`float macroRoadFresnel = pow(1.0 - max(dot(normalize(normal), normalize(vViewPosition)), 0.0), 2.0);
 vec3 macroRoadReflectTint = mix(vec3(0.32, 0.42, 0.49), vec3(0.52, 0.43, 0.31), uRoadNight);
 outgoingLight += macroRoadReflectTint * uRoadReflection * (0.22 + macroRoadFresnel * 0.62 + macroRoadPuddle * 0.16);
@@ -2962,7 +2962,7 @@ function updateOpenWorldWeather(dt){
   for(const material of roadWetnessMaterials){
     const uniforms=material.userData.roadWetnessUniforms;
     if(!uniforms)continue;
-    uniforms.uRoadWetness.value=roadResponse.wetness;
+    uniforms.uRoadWetness.value=roadResponse.wetness;\n    uniforms.uRoadRoughness.value=roadResponse.roughness;
     uniforms.uRoadReflection.value=roadResponse.reflectionStrength;
     uniforms.uRoadPuddleContrast.value=roadResponse.puddleContrast;
     uniforms.uRoadNight.value=roadResponse.nightBlend;
