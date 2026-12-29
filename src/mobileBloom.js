@@ -1,4 +1,4 @@
-import {BlendFunction,EffectComposer,EffectPass,NormalPass,RenderPass,SelectiveBloomEffect,SSAOEffect} from 'postprocessing';
+import {BlendFunction,EffectComposer,EffectPass,NormalPass,RenderPass,SelectiveBloomEffect,SSAOEffect,SMAAEffect,SMAAPreset} from 'postprocessing';
 
 import {getMobileBloomProfile} from './mobileBloomQuality.js?v=mobile-bloom-quality-1';
 
@@ -10,6 +10,7 @@ export function createMobileBloomComposer(THREE,renderer,scene,camera,{qualityTi
  const normalPass=new NormalPass(scene,camera);
  const ssaoEffect=new SSAOEffect(camera,normalPass.texture,{blendFunction:BlendFunction.MULTIPLY,samples:6,rings:3,distanceScaling:true,depthAwareUpsampling:true,intensity:profile.ssaoIntensity,radius:profile.ssaoRadius,bias:.025,minRadiusScale:.3,fade:.05,resolutionScale:profile.ssaoResolutionScale});
  ssaoEffect.enabled=profile.ssaoEnabled;normalPass.enabled=profile.ssaoEnabled;
+ const smaaEffect=new SMAAEffect({preset:SMAAPreset.LOW});smaaEffect.enabled=profile.smaaEnabled;
  const bloomEffect=new SelectiveBloomEffect(scene,camera,{
   blendFunction:BlendFunction.ADD,mipmapBlur:true,
   luminanceThreshold:profile.threshold,luminanceSmoothing:.22,
@@ -20,6 +21,7 @@ export function createMobileBloomComposer(THREE,renderer,scene,camera,{qualityTi
  composer.addPass(renderPass);
  composer.addPass(normalPass);
  composer.addPass(new EffectPass(camera,ssaoEffect,bloomEffect));
+ composer.addPass(new EffectPass(camera,smaaEffect));
  let disposed=false;
  function setBloomMeshes(meshes=[]){
   selection.clear();
@@ -36,10 +38,11 @@ export function createMobileBloomComposer(THREE,renderer,scene,camera,{qualityTi
   ssaoEffect.radius=next.ssaoRadius;
   ssaoEffect.enabled=next.ssaoEnabled;
   normalPass.enabled=next.ssaoEnabled;
+  smaaEffect.enabled=next.smaaEnabled;
   return true;
  }
  function resize(width,height){if(disposed)return false;composer.setSize(Math.max(1,width|0),Math.max(1,height|0));return true;}
  function render(deltaTime){if(disposed)return false;composer.render(deltaTime);return true;}
  function dispose(){if(disposed)return false;disposed=true;composer.dispose();selection.clear();return true;}
- return {composer,renderPass,normalPass,ssaoEffect,bloomEffect,selection,setBloomMeshes,setQualityTier,resize,render,dispose};
+ return {composer,renderPass,normalPass,ssaoEffect,bloomEffect,smaaEffect,selection,setBloomMeshes,setQualityTier,resize,render,dispose};
 }
