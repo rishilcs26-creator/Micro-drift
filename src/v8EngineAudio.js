@@ -36,7 +36,8 @@ export function createV8EngineAudio({AudioContextClass=globalThis.AudioContext??
    const firing=tone('sawtooth','bandpass',720,.18);firing.filter.Q.value=.8;
    const second=tone('triangle','lowpass',175,.24);
    const upper=tone('square','bandpass',1450,.035);upper.filter.Q.value=.7;
-   const squeal=tone('triangle','bandpass',1500,.0001);squeal.filter.Q.value=1.2;\n   const exhaust=tone('sawtooth','lowpass',240,.0001);exhaust.filter.Q.value=.65;
+   const squeal=tone('triangle','bandpass',1500,.0001);squeal.filter.Q.value=1.2;
+   const exhaust=tone('sawtooth','lowpass',240,.0001);exhaust.filter.Q.value=.65;
    const buffer=context.createBuffer(1,Math.max(1,Math.floor(context.sampleRate*.35)),context.sampleRate);
    const data=buffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*.65;
    noiseBuffer=buffer;
@@ -65,24 +66,36 @@ export function createV8EngineAudio({AudioContextClass=globalThis.AudioContext??
   smooth(nodes.firing.oscillator.frequency,p.firingHz);
   smooth(nodes.second.oscillator.frequency,p.secondOrderHz);
   smooth(nodes.upper.oscillator.frequency,p.upperOrderHz);
-  smooth(nodes.crank.gain.gain,p.engineLevel*.42);
-  smooth(nodes.firing.gain.gain,p.engineLevel*.72);
-  smooth(nodes.second.gain.gain,p.engineLevel*.56);
-  smooth(nodes.upper.gain.gain,p.engineLevel*.16);
+  const limiterGate=p.limiterBlend>.7&&Math.sin(context.currentTime*2*Math.PI*13)>0?.22:1;
+  const limiterAttenuation=1-p.limiterBlend*.38;
+  smooth(nodes.crank.gain.gain,p.engineLevel*.42*limiterGate*limiterAttenuation);
+  smooth(nodes.firing.gain.gain,p.engineLevel*.72*limiterGate*limiterAttenuation);
+  smooth(nodes.second.gain.gain,p.engineLevel*.56*limiterGate*limiterAttenuation);
+  smooth(nodes.upper.gain.gain,p.engineLevel*.16*limiterGate*limiterAttenuation);
+  smooth(nodes.exhaust.oscillator.frequency,95+Math.min(1,p.overrunLevel)*105);
+  smooth(nodes.exhaust.gain.gain,p.overrunLevel*.018);
   smooth(nodes.intakeFilter.frequency,760+p.throttle*1150,.08);
   smooth(nodes.intakeGain.gain,p.intakeLevel);
   smooth(nodes.squeal.oscillator.frequency,520+p.tireSquealLevel*520);
   smooth(nodes.squeal.gain.gain,p.tireSquealLevel);
   smooth(nodes.roadFilter.frequency,p.roadNoiseCutoff,.12);
   smooth(nodes.roadGain.gain,p.roadNoiseLevel,.1);
-  if(state?.active&&lastThrottle-finite(state?.throttle,0)>.34&&p.rpm>2500&&context.currentTime-lastOverrunAt>.18&&noiseBuffer){\n   try{\n    const burst=context.createBufferSource(),filter=context.createBiquadFilter(),gain=context.createGain(),now=context.currentTime;\n    burst.buffer=noiseBuffer;filter.type='bandpass';filter.frequency.value=1250+p.overrunLevel*850;filter.Q.value=.8;\n    gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(.025+p.overrunLevel*.035,now+.008);gain.gain.exponentialRampToValueAtTime(.0001,now+.105);\n    burst.connect(filter);filter.connect(gain);gain.connect(master);burst.start(now);burst.stop(now+.11);lastOverrunAt=now;\n   }catch{}\n  }\n  if(state?.active&&lastGear!==null&&gear!==lastGear&&noiseBuffer){
+  if(state?.active&&lastThrottle-finite(state?.throttle,0)>.34&&p.rpm>2500&&context.currentTime-lastOverrunAt>.18&&noiseBuffer){
+   try{
+    const burst=context.createBufferSource(),filter=context.createBiquadFilter(),gain=context.createGain(),now=context.currentTime;
+    burst.buffer=noiseBuffer;filter.type='bandpass';filter.frequency.value=1250+p.overrunLevel*850;filter.Q.value=.8;
+    gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(.025+p.overrunLevel*.035,now+.008);gain.gain.exponentialRampToValueAtTime(.0001,now+.105);
+    burst.connect(filter);filter.connect(gain);gain.connect(master);burst.start(now);burst.stop(now+.11);lastOverrunAt=now;
+   }catch{}
+  }
+  if(state?.active&&lastGear!==null&&gear!==lastGear&&noiseBuffer){
    try{
     const burst=context.createBufferSource(),filter=context.createBiquadFilter(),gain=context.createGain(),now=context.currentTime;
     burst.buffer=noiseBuffer;filter.type='lowpass';filter.frequency.value=1900;gain.gain.setValueAtTime(.045,now);gain.gain.exponentialRampToValueAtTime(.001,now+.085);
     burst.connect(filter);filter.connect(gain);gain.connect(master);burst.start(now);burst.stop(now+.09);
    }catch{}
   }
-  lastGear=gear;
+  lastGear=gear;lastThrottle=p.throttle;
  };
  const dispose=()=>{if(!context)return;try{context.close();}catch{}context=null;master=null;nodes=null;noiseBuffer=null;lastGear=null;lastThrottle=0;lastOverrunAt=-Infinity;};
  return Object.freeze({unlock,update,setEnabled,setVolume,dispose,get enabled(){return enabled;},get volume(){return volume;},get available(){return typeof AudioContextClass==='function';}});
