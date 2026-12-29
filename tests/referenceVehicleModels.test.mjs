@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {REFERENCE_VEHICLE_MODELS,getReferenceVehicleLoadMode,getReferenceVehicleWheelDiagnostics,loadReferenceVehicleModel,resetVehicleWheelEntries,disposeReferenceVehicleModel} from '../src/referenceVehicleModels.js';
+import {REFERENCE_VEHICLE_MODELS,getReferenceVehicleAssetSource,getReferenceVehicleLoadMode,getReferenceVehicleWheelDiagnostics,loadReferenceVehicleModel,resetVehicleWheelEntries,disposeReferenceVehicleModel} from '../src/referenceVehicleModels.js';
 
 test('four supplied GLB references are mapped to the correct garage vehicles',()=>{
  assert.deepEqual(Object.keys(REFERENCE_VEHICLE_MODELS),['timeAttack','outlaw','kei','jdm']);
@@ -113,5 +113,13 @@ test('reference GLB and mobile manifest URLs resolve to deployed root models dir
  for(const entry of Object.values(REFERENCE_VEHICLE_MODELS)){
   assert.ok(new URL(entry.src,moduleUrl).pathname.startsWith('/models/'));
   assert.ok(new URL(entry.mobileSrc,moduleUrl).pathname.startsWith('/models/mobile/'));
+ }
+});
+
+
+test('full-resolution original GLBs are selected when mobile optimization is disabled',()=>{
+ for(const [id,entry] of Object.entries(REFERENCE_VEHICLE_MODELS)){
+  assert.equal(getReferenceVehicleAssetSource(id,false),entry.src);
+  assert.equal(getReferenceVehicleAssetSource(id,true),entry.mobileSrc);
  }
 });
