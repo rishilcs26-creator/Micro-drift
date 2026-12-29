@@ -75,7 +75,8 @@ export function configurePCParallaxOcclusion(material,profile=getPCParallaxProfi
    shader.fragmentShader=shader.fragmentShader.replace('#include <uv_pars_fragment>','#include <uv_pars_fragment>\n'+createPCParallaxUniformPatch());
    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',createPCParallaxFragmentPatch()+'\n#include <map_fragment>');
    shader.uniforms.pcPomScale={value:this.userData.pcParallaxProfile.scale};
-   shader.uniforms.pcPomSteps={value:this.userData.pcParallaxProfile.steps};\n   shader.uniforms.pcPomHeightMap={value:this.userData.pcHeightMap};
+   shader.uniforms.pcPomSteps={value:this.userData.pcParallaxProfile.steps};
+   shader.uniforms.pcPomHeightMap={value:this.userData.pcHeightMap};
    uniformsByMaterial.set(this,shader.uniforms);
   };
   const previousKey=material.customProgramCacheKey?.bind(material);
