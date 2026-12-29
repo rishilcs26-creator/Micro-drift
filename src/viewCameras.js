@@ -10,7 +10,11 @@ const makePose=(x,y,z,tx,ty,tz,roll,fov)=>({position:{x,y,z},target:{x:tx,y:ty,z
 const smoothPoint=(point,x,y,z,k,dt,initialize=false)=>{if(initialize){point.x=x;point.y=y;point.z=z;return}point.x=damp(point.x,x,k,dt);point.y=damp(point.y,y,k,dt);point.z=damp(point.z,z,k,dt)};
 class CameraBase{
  constructor(){this.reset()}
- reset(){this.ready=false;this.position={x:0,y:1,z:0};this.target={x:0,y:1,z:8};this.heading=0;this.lastYaw=0;this.yawRate=0;this.fov=66;this.time=0;this.trauma=0;this.roll=0}
+ reset(){this.ready=false;this.position={x:0,y:1,z:0};this.target={x:0,y:1,z:8};this.heading=0;this.lastYaw=0;this.yawRate=0;this.fov=66;this.time=0;this.trauma=0;this.roll=0;this.followOffset={x:0,y:0,z:0}}
+ follow(s,offset,stiffness){
+  smoothPoint(this.followOffset,offset.x,offset.y,offset.z,stiffness,s.dt,s.initializing);
+  this.position.x=s.x+this.followOffset.x;this.position.y=s.y+this.followOffset.y;this.position.z=s.z+this.followOffset.z;
+ }
  triggerImpact(amount=.35){this.trauma=clamp(this.trauma+Math.max(0,finite(amount)),0,1)}
  step(rawDt,car){
   const dt=clamp(finite(rawDt),0,.05),yaw=finite(car.yaw),x=finite(car.x),y=finite(car.y),z=finite(car.z),initializing=!this.ready;this.time+=dt;
@@ -52,7 +56,7 @@ export class DynamicChaseCamera extends CameraBase{
   const height=1.27+(car.airborne?.22:0)+Math.min(.16,Math.abs(finite(car.verticalVelocity))*.012);
   this.distance=damp(this.distance,distance,3.8,s.dt);this.height=damp(this.height,height,4.2,s.dt);
   this.lateral=damp(this.lateral,clamp(-slip*1.05,-1.05,1.05),3.4,s.dt);
-  smoothPoint(this.position,s.x-f.x*this.distance+r.x*this.lateral,s.y+this.height,s.z-f.z*this.distance+r.z*this.lateral,5.4,s.dt,s.initializing);
+  this.follow(s,{x:-f.x*this.distance+r.x*this.lateral,y:this.height,z:-f.z*this.distance+r.z*this.lateral},5.4);
   // Keep the vehicle's visual centre on the optical axis; road anticipation
   // comes from the trailing camera position, not by aiming beyond the car.
   // The target is the live vehicle centre, not a damped look-ahead point.
@@ -74,7 +78,7 @@ export class AdaptiveCinematicDirector extends CameraBase{
   if(this.shot==='jump'){distance=5.65;height=1.88}
   if(car.boost&&!car.airborne)distance+=.35;
   this.distance=damp(this.distance,distance,2.6,s.dt);this.height=damp(this.height,height,2.8,s.dt);this.side=damp(this.side,side,2.5,s.dt);
-  smoothPoint(this.position,s.x-f.x*this.distance+r.x*this.side,s.y+this.height,s.z-f.z*this.distance+r.z*this.side,3.8,s.dt,s.initializing);
+  this.follow(s,{x:-f.x*this.distance+r.x*this.side,y:this.height,z:-f.z*this.distance+r.z*this.side},3.8);
   // Side/chase shot transitions retain a vehicle-centred composition.
   // The target is the live vehicle centre, not a damped look-ahead point.
   // Damping this point introduces visible framing lag while the car changes direction.
@@ -93,7 +97,7 @@ export class AdaptiveActionDirector extends CameraBase{
   const height=1.32+this.actionBlend*.14+(car.airborne?.26:0),orbit=clamp(-slip*.2,-.17,.17);
   this.distance=damp(this.distance,distance,3.1,s.dt);this.height=damp(this.height,height,3.4,s.dt);this.orbit=damp(this.orbit,orbit,2.7,s.dt);
   const f=forward(s.yaw+this.orbit),r=right(s.yaw+this.orbit),swing=clamp(-slip*.42,-.52,.52);
-  smoothPoint(this.position,s.x-f.x*this.distance+r.x*swing,s.y+this.height,s.z-f.z*this.distance+r.z*swing,5.2,s.dt,s.initializing);
+  this.follow(s,{x:-f.x*this.distance+r.x*swing,y:this.height,z:-f.z*this.distance+r.z*swing},5.2);
   // Action framing may orbit the car, but never deliberately aims past it.
   // The target is the live vehicle centre, not a damped look-ahead point.
   // Damping this point introduces visible framing lag while the car changes direction.
