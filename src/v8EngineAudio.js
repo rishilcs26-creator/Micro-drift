@@ -18,6 +18,24 @@ export function sampleV8AudioParameters({rpm=900,throttle=0,speed=0,boost=false,
  });
 }
 
+export function sampleGearShiftAudioParameters({previousGear=1,gear=1,rpm=3000,throttle=0}={}){
+ const from=Math.max(1,Math.round(finite(previousGear,1)));
+ const to=Math.max(1,Math.round(finite(gear,from)));
+ const delta=to-from;
+ const direction=delta>0?'upshift':delta<0?'downshift':'none';
+ const pedal=clamp(finite(throttle,0),0,1);
+ const revs=clamp(finite(rpm,3000),900,7200);
+ const magnitude=Math.min(3,Math.abs(delta));
+ if(!delta)return Object.freeze({direction,frequency:0,gain:0,duration:0});
+ const down=delta<0;
+ return Object.freeze({
+  direction,
+  frequency:clamp((down?1550:920)+(revs/7200)*420+(down?magnitude*95:0),650,2100),
+  gain:clamp((down?.055:.036)+pedal*.018+(magnitude-1)*.008,.02,.09),
+  duration:clamp((down?.125:.082)+(magnitude-1)*.018,.06,.18)
+ });
+}
+
 export function createV8EngineAudio({AudioContextClass=globalThis.AudioContext??globalThis.webkitAudioContext}={}){
  let context=null,master=null,noiseBuffer=null,nodes=null,enabled=true,volume=.65,lastGear=null,lastThrottle=0,lastOverrunAt=-Infinity;
  const smooth=(param,value,time=.045)=>{if(!context||!param)return;try{param.setTargetAtTime(value,context.currentTime,time);}catch{}};
@@ -90,9 +108,12 @@ export function createV8EngineAudio({AudioContextClass=globalThis.AudioContext??
   }
   if(state?.active&&lastGear!==null&&gear!==lastGear&&noiseBuffer){
    try{
+    const shift=sampleGearShiftAudioParameters({previousGear:lastGear,gear,rpm:p.rpm,throttle:p.throttle});
     const burst=context.createBufferSource(),filter=context.createBiquadFilter(),gain=context.createGain(),now=context.currentTime;
-    burst.buffer=noiseBuffer;filter.type='lowpass';filter.frequency.value=1900;gain.gain.setValueAtTime(.045,now);gain.gain.exponentialRampToValueAtTime(.001,now+.085);
-    burst.connect(filter);filter.connect(gain);gain.connect(master);burst.start(now);burst.stop(now+.09);
+    burst.buffer=noiseBuffer;filter.type='bandpass';filter.frequency.value=shift.frequency;filter.Q.value=shift.direction==='downshift'?1.05:.72;
+    gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(shift.gain,now+.009);
+    gain.gain.exponentialRampToValueAtTime(.0001,now+shift.duration);
+    burst.connect(filter);filter.connect(gain);gain.connect(master);burst.start(now);burst.stop(now+shift.duration+.01);
    }catch{}
   }
   lastGear=gear;lastThrottle=p.throttle;
