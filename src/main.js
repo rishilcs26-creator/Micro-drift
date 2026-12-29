@@ -3,10 +3,14 @@ import { trackGameEvent } from './analytics.js?v=posthog-game-events-1';
 import {createV8EngineAudio} from './v8EngineAudio.js?v=surface-aware-tyre-audio-2';
 import {createGameSfx} from './gameSfx.js?v=user-sfx-pack-1';
 import * as THREE from 'three';
-import {createMobilePerformanceState,stepMobilePerformanceBudget} from './mobilePerformance.js?v=mobile-adaptive-shadow-quality-1';
+import {createMobilePerformanceState,stepMobilePerformanceBudget,mobileShadowMapSize} from './mobilePerformance.js?v=mobile-adaptive-shadow-quality-2';
+import {normalizePhoneGraphicsMode,getPhoneGraphicsProfile} from './phoneGraphicsSettings.js?v=phone-reduced-graphics-1';
 
 const mobileGraphics=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||innerWidth<900;
+let phoneGraphicsMode='auto';
+try{phoneGraphicsMode=normalizePhoneGraphicsMode(localStorage.getItem('macro-drift.phone-graphics.v1'));}catch{}
 const mobilePerformanceState=createMobilePerformanceState({basePixelRatio:Math.min(devicePixelRatio||1,mobileGraphics?1.25:1.5),mobile:mobileGraphics});
+if(mobileGraphics&&phoneGraphicsMode==='reduced'){const profile=getPhoneGraphicsProfile('reduced',devicePixelRatio||1);mobilePerformanceState.basePixelRatio=profile.pixelRatio;mobilePerformanceState.scale=profile.renderScale;mobilePerformanceState.qualityTier=profile.shadowTier;}
 
 import { MacroDriftEngine } from './engine.js?v=progressive-brake-pressure-1&adaptive-wheel-torque-1&adaptive-abs-hysteresis-1&progressive-suspension-stops-1&progressive-tire-thermal-grip-1&tyre-pressure-thermal-1&per-wheel-tyre-service-telemetry-1&progressive-anti-roll-1&speed-sensitive-aero-downforce-1&adaptive-high-speed-steering-1&progressive-lateral-tire-force-1&combined-slip-friction-circle-1&power-matched-drift-handling-1&adaptive-brake-cooling-1&adaptive-engine-thermal-1&adaptive-transmission-thermal-1&transmission-overheat-protection-1&thermal-adaptive-shift-1&progressive-shift-torque-1&clutch-thermal-wear-1&rear-axle-torque-vectoring-1&power-close-camera-1&performance-gearing-1&launch-control-rpm-1&thermal-brake-bias-1&soft-ground-tire-ruts-1&adaptive-offroad-tread-1&garage-tread-setups-1&live-tire-diagnostics-1&garage-tire-service-1&adaptive-drift-recovery-1';
 import {normalizeTirePressureSetup,sampleGarageTireDiagnostics} from './tirePressureSetup.js?v=garage-tire-pressure-setup-1';
@@ -2682,6 +2686,19 @@ function showToast(message){
   el.textContent=String(message||'');el.style.opacity='1';
   clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>{el.style.opacity='0';},1400);
 }
+function setPhoneGraphicsMode(mode){
+  phoneGraphicsMode=normalizePhoneGraphicsMode(mode);
+  try{localStorage.setItem('macro-drift.phone-graphics.v1',phoneGraphicsMode);}catch{}
+  const control=$('phoneGraphicsMode');if(control)control.value=phoneGraphicsMode;
+  if(!mobileGraphics){showToast('PHONE GRAPHICS SETTINGS APPLY ON PHONE');return;}
+  const profile=getPhoneGraphicsProfile(phoneGraphicsMode,devicePixelRatio||1);
+  mobilePerformanceState.basePixelRatio=profile.pixelRatio;
+  mobilePerformanceState.scale=profile.renderScale;
+  mobilePerformanceState.qualityTier=profile.shadowTier;
+  mobilePerformanceState.averageFrameMs=16.7;mobilePerformanceState.sampleFrames=0;
+  if(renderer){renderer.setPixelRatio(profile.pixelRatio*profile.renderScale);renderer.shadowMap.type=THREE.PCFShadowMap;if(mobileShadowLight){const size=mobileShadowMapSize(profile.shadowTier);mobileShadowLight.shadow.map?.dispose();mobileShadowLight.shadow.map=null;mobileShadowLight.shadow.mapSize.set(size,size);renderer.shadowMap.needsUpdate=true;}}
+  showToast(phoneGraphicsMode==='reduced'?'PHONE GRAPHICS REDUCED':'PHONE GRAPHICS AUTO');
+}
 function bind(){
   $('startBtn').addEventListener('click',showMapSelection);
   $('openGarageStudio').addEventListener('click',openGarageStudio);
@@ -2702,6 +2719,7 @@ function bind(){
   document.querySelectorAll('[data-menu-tab]').forEach(button=>button.addEventListener('click',()=>showMenuTab(button.dataset.menuTab)));
   document.querySelectorAll('[data-open-tab]').forEach(button=>button.addEventListener('click',()=>showMenuTab(button.dataset.openTab)));
   $('startRaceBtn').addEventListener('click',launchSelectedGame);
+  $('phoneGraphicsMode')?.addEventListener('change',event=>setPhoneGraphicsMode(event.currentTarget.value));
   $('engineAudioToggle')?.addEventListener('click',()=>{engineAudioEnabled=!engineAudioEnabled;saveEngineAudioPreferences();});
   $('engineAudioVolume')?.addEventListener('input',event=>{engineAudioVolume=THREE.MathUtils.clamp(Number(event.currentTarget.value)||0,0,1);saveEngineAudioPreferences();});
   syncEngineAudioControls();
