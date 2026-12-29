@@ -7,14 +7,12 @@ import {inspectGLBBuffer,REFERENCE_GLB_ASSETS} from './verifyReferenceVehicleAss
 function digest(buffer){return createHash('sha256').update(buffer).digest('hex');}
 
 /**
- * Copy the exact supplied GLBs into public/models after checking GLB 2.0,
- * exact byte size and pinned SHA-256. Existing matching files are idempotent;
- * conflicting files are never silently overwritten.
+ * Validate the complete source set and every existing destination before writing.
+ * Newly copied files are rolled back if a later filesystem operation fails.
  */
 export function installReferenceVehicleAssets(sourceDirectory,publicDirectory,assets=REFERENCE_GLB_ASSETS){
  const source=resolve(sourceDirectory),destination=resolve(publicDirectory,'models');
- mkdirSync(destination,{recursive:true});
- const results=[];
+ const plan=[];
  for(const asset of assets){
   const sourcePath=join(source,asset.file);
   if(!existsSync(sourcePath))throw new Error(`Missing source asset: ${asset.file}`);
@@ -25,22 +23,30 @@ export function installReferenceVehicleAssets(sourceDirectory,publicDirectory,as
   const sha256=digest(buffer);
   if(asset.sha256&&sha256!==asset.sha256)throw new Error(`SHA-256 mismatch for source asset ${asset.file}`);
   const targetPath=join(destination,basename(asset.file));
-  if(existsSync(targetPath)){
-   const existing=readFileSync(targetPath);
-   if(digest(existing)!==sha256)throw new Error(`Refusing to overwrite different installed asset: ${asset.file}`);
-   results.push({id:asset.id,file:asset.file,installed:false,alreadyPresent:true,bytes:buffer.length,sha256});
-   continue;
-  }
-  const temporaryPath=join(destination,`.${asset.file}.installing`);
-  try{
-   copyFileSync(sourcePath,temporaryPath);
-   renameSync(temporaryPath,targetPath);
-  }finally{
-   rmSync(temporaryPath,{force:true});
-  }
-  results.push({id:asset.id,file:asset.file,installed:true,alreadyPresent:false,bytes:buffer.length,sha256});
+  const alreadyPresent=existsSync(targetPath);
+  if(alreadyPresent&&digest(readFileSync(targetPath))!==sha256)
+   throw new Error(`Refusing to overwrite different installed asset: ${asset.file}`);
+  plan.push({asset,sourcePath,targetPath,bytes:buffer.length,sha256,alreadyPresent});
  }
- return results;
+ mkdirSync(destination,{recursive:true});
+ const installed=[];
+ try{
+  for(const item of plan){
+   if(item.alreadyPresent)continue;
+   const temporaryPath=join(destination,`.${item.asset.file}.installing`);
+   try{
+    copyFileSync(item.sourcePath,temporaryPath);
+    renameSync(temporaryPath,item.targetPath);
+    installed.push(item.targetPath);
+   }finally{rmSync(temporaryPath,{force:true});}
+  }
+ }catch(error){
+  for(const path of installed)rmSync(path,{force:true});
+  throw error;
+ }
+ return plan.map(({asset,bytes,sha256,alreadyPresent})=>({
+  id:asset.id,file:asset.file,installed:!alreadyPresent,alreadyPresent,bytes,sha256
+ }));
 }
 
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
@@ -51,9 +57,8 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   process.exitCode=2;
  }else{
   try{
-   for(const result of installReferenceVehicleAssets(source,destination)){
+   for(const result of installReferenceVehicleAssets(source,destination))
     console.log(`${result.installed?'INSTALLED':'VERIFIED'} ${result.id}: ${result.file} (${result.bytes} bytes)`);
-   }
    console.log('All four supplied vehicle GLBs are installed or already match the pinned originals.');
   }catch(error){
    console.error(error.message);
