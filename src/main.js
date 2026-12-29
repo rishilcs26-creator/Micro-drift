@@ -30,7 +30,7 @@ import {createPCCascadedShadowState} from './pcCascadedShadows.js?v=pc-cascaded-
 import {createPCTyreContactShadows} from './pcTyreContactShadows.js?v=pc-tyre-contact-grounding-1';
 import {samplePCAtmosphereGrade} from './pcAtmosphereGrade.js?v=pc-atmosphere-grade-2';
 import {sampleMobileAtmosphereGrade} from './mobileAtmosphere.js?v=mobile-atmosphere-grade-1';
-import {configureHeightFog,configureSlopeTerrainBlend} from './environmentalRealism.js?v=environmental-realism-phase3-1';
+import {configureHeightFog,configureSlopeTerrainBlend,updateHeightFog} from './environmentalRealism.js?v=environmental-realism-phase3-1';
 import {samplePCCinematicLighting} from './pcCinematicLighting.js?v=pc-cinematic-lighting-grade-1';
 import {applyPCAtmosphereFogRange} from './pcAtmosphereFog.js?v=pc-atmospheric-depth-1';
 import {createGpuFrameTimer} from './pcGpuFrameTimer.js?v=pc-gpu-frame-timer-1';
@@ -220,6 +220,7 @@ let lastSpeedBlurIntensity=-1;
 let weatherProfile=null,weatherRain=null,weatherMist=null,weatherClock=0,weatherMaterials=[],roadWetnessMaterials=[],weatherBaseFog=null,weatherBaseBackground=null,groundDetailMaterial=null,dayNightLighting=null,nightSky=null,nightRoadMarkers=null,roadsideLuminaires=null,destinationWindowGlow=null,ambientTraffic=null;
 const roadMarkingMaterials=[];
 const foliageWindMaterials=[];
+const environmentalFogMaterials=[];
 const foliageSunDirection=new THREE.Vector3();
 const waterfallFlowMaterials=[];
 const poolRippleMaterials=[];
@@ -792,6 +793,7 @@ function buildWorld() {
   waterfallFlowMaterials.length=0;
   poolRippleMaterials.length=0;
   mountainStreamFlowMaterials.length=0;
+  environmentalFogMaterials.length=0;
   // Rebuild only the selected environment. The WebGL renderer and its canvas
   // are retained; old scene resources are released before the new map is made.
   if(scene)scene.traverse(disposeSceneResource);
@@ -1354,6 +1356,7 @@ function buildWorld() {
     cliffGeometry.setIndex(cliffPlan.indices);cliffGeometry.computeVertexNormals();cliffGeometry.computeBoundingSphere();
     const cliffMaterial=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.98,metalness:0});
     configureSlopeTerrainBlend(cliffMaterial,{rockColor:0x5c5852,threshold:.68,blend:.78});
+    environmentalFogMaterials.push(cliffMaterial);
     configureHeightFog(cliffMaterial,{baseY:18,height:125,color:map.fog,strength:.46,start:140,end:1800});
     const cliffMesh=new THREE.Mesh(cliffGeometry,cliffMaterial);
     cliffMesh.name='open-world-mountain-cliff-and-scree-transitions';cliffMesh.castShadow=false;cliffMesh.receiveShadow=true;scene.add(cliffMesh);
@@ -1764,6 +1767,7 @@ function buildWorld() {
     };
     groundMaterial.customProgramCacheKey=()=> 'macro-drift-ground-detail-moisture-pbr-2';
     configureSlopeTerrainBlend(groundMaterial,{rockColor:0x5c5852,threshold:.68,blend:.24});
+    environmentalFogMaterials.push(groundMaterial);
     configureHeightFog(groundMaterial,{baseY:0,height:48,color:map.fog,strength:.24,start:90,end:520});
     const blendedGround=new THREE.Mesh(groundGeometry,groundMaterial);
     blendedGround.name='open-world-blended-natural-ground';
@@ -3070,6 +3074,9 @@ function updateOpenWorldWeather(dt){
   if(!weatherProfile||!scene)return;
   weatherClock+=Math.max(0,Math.min(.05,dt||0));
   const weather=sampleOpenWorldWeather(weatherProfile,weatherClock);
+  const environmentalFogColor=weatherBaseFog?.color?.getHex?.()??0x9ab3c9;
+  const environmentalFogEnd=Math.max(400,(weatherBaseFog?.far??3900)*.65);
+  for(const material of environmentalFogMaterials)updateHeightFog(material,{baseY:0,height:64,color:environmentalFogColor,strength:.2+weather.mistIntensity*.34+weather.rainIntensity*.1,start:70,end:environmentalFogEnd});
   const foliageWind=sampleOpenWorldWindDynamics(weatherProfile,weatherClock);
   if(weatherMist){
     const mistState=sampleOpenWorldMistOpacity(weather.mistIntensity);
