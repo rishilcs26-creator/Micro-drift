@@ -63,6 +63,18 @@ export function resetVehicleWheelEntries(wheels){
  return wheels;
 }
 
+export function hideProceduralVehiclePartsBehindReferenceModel(chassis, model) {
+ const fallbackVisibility = {};
+ for (const child of chassis?.children || []) {
+  if (child === model || /flame|WheelPivot/.test(child.name || '')) continue;
+  if (child.name && !(child.name in fallbackVisibility)) {
+   fallbackVisibility[child.name] = child.visible;
+  }
+  child.visible = false;
+ }
+ return fallbackVisibility;
+}
+
 function disposeModelTree(root){
  if(!root?.traverse)return;
  root.traverse(node=>{
@@ -302,10 +314,7 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
     }
    }
   }
-  for(const name of ['aero','engineBay','exhausts']){
-   const fallback=chassis.getObjectByName(name);
-   if(fallback){fallbackVisibility[name]=fallback.visible;fallback.visible=false;}
-  }
+  Object.assign(fallbackVisibility,hideProceduralVehiclePartsBehindReferenceModel(chassis,model));
   car.userData.referenceModel=model;
   car.userData.referenceModelLoaded=true;
   car.userData.referenceModelStatus={state:'loaded',vehicleId,src:modelSrc,dimensions:fit.dimensions,fit:fitDiagnostics,mobileGeometryOptimized:mobileLodActive?mobileGeometryOptimized:null,wheelCount:loadMode.startsWith('articulated-')?wheelRecovery.wheelNodeNames.length:4,wheelAnimation:loadMode.startsWith('articulated-')?'recovered':'static-preview'};
