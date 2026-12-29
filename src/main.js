@@ -3484,7 +3484,7 @@ function frame(){
   if(terrainStreamer&&car)terrainStreamer.update(car.position,camera,dt);
   if(driftSmokeSystem||skidMarkSystem){
     const slip=Math.max(0,Number(engine?.wheelSlipRatio??latestSim?.wheelSlipRatio??0));
-    const driving=Boolean(state.started&&!state.paused&&!studioOpen&&!garageTabOpen);
+    const driving=Boolean(state.started&&!state.paused);
     const forward=car?skidForwardScratch.set(0,0,1).applyQuaternion(car.quaternion):null;
     const velocity={x:Number(latestSim?.vx??engine?.vx??0),z:Number(latestSim?.vz??engine?.vz??0)};
     if(car&&driving&&!latestSim?.airborne&&slip>.12){
