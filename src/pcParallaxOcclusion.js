@@ -9,7 +9,7 @@ export function getPCParallaxProfile(tier='standard'){
  return PROFILES[tier]||PROFILES.standard;
 }
 export function createPCParallaxUniformPatch(){
- return `#ifdef USE_MAP\nuniform float pcPomScale;\nuniform int pcPomSteps;\n#endif`;
+ return `#ifdef USE_MAP\nuniform float pcPomScale;\nuniform int pcPomSteps;\nuniform sampler2D pcPomHeightMap;\n#endif`;
 }
 export function createPCParallaxFragmentPatch(){
  return `#ifdef USE_MAP
@@ -30,7 +30,7 @@ float pcPomLayerCount = mix(float(pcPomSteps), 8.0, clamp(abs(pcPomViewTS.z), 0.
 float pcPomLayerDepth = 1.0 / pcPomLayerCount;
 vec2 pcPomDelta = (pcPomViewTS.xy / max(abs(pcPomViewTS.z), 0.12)) * pcPomScale / pcPomLayerCount;
 float pcPomCurrentLayer = 0.0;
-float pcPomSampleHeight = 1.0 - texture2D(map, pcPomUv).r;
+float pcPomSampleHeight = 1.0 - texture2D(pcPomHeightMap, pcPomUv).r;
 for (int pcPomIndex = 0; pcPomIndex < 32; pcPomIndex++) {
  if (pcPomIndex >= pcPomSteps || pcPomCurrentLayer >= pcPomSampleHeight) break;
  pcPomUv -= pcPomDelta;
@@ -39,7 +39,7 @@ for (int pcPomIndex = 0; pcPomIndex < 32; pcPomIndex++) {
 }
 vec2 pcPomPreviousUv = pcPomUv + pcPomDelta;
 float pcPomAfterDepth = pcPomSampleHeight - pcPomCurrentLayer;
-float pcPomBeforeDepth = (1.0 - texture2D(map, pcPomPreviousUv).r) - (pcPomCurrentLayer - pcPomLayerDepth);
+float pcPomBeforeDepth = (1.0 - texture2D(pcPomHeightMap, pcPomPreviousUv).r) - (pcPomCurrentLayer - pcPomLayerDepth);
 float pcPomDepthDifference = pcPomAfterDepth - pcPomBeforeDepth;
 float pcPomBlend = abs(pcPomDepthDifference) > 0.00001 ? clamp(pcPomAfterDepth / pcPomDepthDifference, 0.0, 1.0) : 0.0;
 pcPomUv = mix(pcPomUv, pcPomPreviousUv, pcPomBlend);
@@ -65,7 +65,7 @@ pcPomUv = mix(pcPomUv, pcPomPreviousUv, pcPomBlend);
 }
 export function configurePCParallaxOcclusion(material,profile=getPCParallaxProfile()){
  if(!material?.isMeshStandardMaterial&&!material?.isMeshPhysicalMaterial)return false;
- if(!material.map)return false;
+ if(!material.map||!material.userData?.pcHeightMap)return false;
  if(!material.userData)material.userData={};
  if(!material.userData.pcParallaxOcclusionPatched){
   const previousCompile=material.onBeforeCompile;
@@ -75,7 +75,7 @@ export function configurePCParallaxOcclusion(material,profile=getPCParallaxProfi
    shader.fragmentShader=shader.fragmentShader.replace('#include <uv_pars_fragment>','#include <uv_pars_fragment>\n'+createPCParallaxUniformPatch());
    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',createPCParallaxFragmentPatch()+'\n#include <map_fragment>');
    shader.uniforms.pcPomScale={value:this.userData.pcParallaxProfile.scale};
-   shader.uniforms.pcPomSteps={value:this.userData.pcParallaxProfile.steps};
+   shader.uniforms.pcPomSteps={value:this.userData.pcParallaxProfile.steps};\n   shader.uniforms.pcPomHeightMap={value:this.userData.pcHeightMap};
    uniformsByMaterial.set(this,shader.uniforms);
   };
   const previousKey=material.customProgramCacheKey?.bind(material);
