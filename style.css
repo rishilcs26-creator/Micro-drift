@@ -597,3 +597,21 @@ body.cinematic-camera-active::after{bottom:0}
 .discovery-journal-foot,.discovery-journal-empty{margin:16px 0 0;color:#aab2b4;font:500 9px var(--mono);line-height:1.6}
 @media(max-width:620px){.discovery-journal-panel{max-height:72vh}.discovery-journal-head h2{font-size:19px}.discovery-journal-entry{min-height:56px;padding:9px 10px}}
 @media(prefers-reduced-motion:reduce){.discovery-journal-panel{scroll-behavior:auto}}
+
+/* Build 105 — touch-first tread setup selector in the garage studio. */
+.garage-tread-setup{display:none;padding:8px 2px 18px;color:#f2eee6}
+.garage-tread-setup:not(.tune-hidden){display:block}
+.garage-tread-kicker{margin:2px 0 8px;color:#82c5ce;font:800 9px var(--mono);letter-spacing:.14em}
+.garage-tread-setup h3{margin:0 0 7px;color:#f2d4ac;font:800 18px var(--mono);letter-spacing:.04em}
+.garage-tread-intro,.garage-tread-note{color:#c0c3c3;font:11px/1.55 Arial,sans-serif}
+.garage-tread-options{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+.garage-tread-options button{display:flex;min-height:94px;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;padding:12px;border:1px solid #ffffff28;border-radius:7px;background:linear-gradient(145deg,#252a2d,#141719);color:#eee;text-align:left}
+.garage-tread-options button b{color:#82c5ce;font:700 9px var(--mono)}
+.garage-tread-options button strong{font:800 12px var(--mono);letter-spacing:.04em}
+.garage-tread-options button small{color:#b5b9b9;font:10px Arial,sans-serif}
+.garage-tread-options button.active{border-color:#d87956;background:linear-gradient(145deg,#503329,#202326);box-shadow:inset 3px 0 #d87956}
+.garage-tread-readout{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:12px 0;padding:10px;border:1px solid #ffffff20;border-radius:7px;background:#ffffff09}
+.garage-tread-readout>div{display:flex;flex-direction:column;gap:5px;min-width:0}
+.garage-tread-readout small{color:#aeb9bc;font:8px var(--mono);letter-spacing:.08em}
+.garage-tread-readout b{color:#f2d4ac;font:700 12px var(--mono);overflow-wrap:anywhere}
+@media(max-width:760px){.garage-tread-options button{min-height:84px;padding:10px}.garage-tread-setup h3{font-size:16px}}

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#171512">
 <title>MACRO DRIFT — Desk Rally</title>
-<link rel="stylesheet" href="./style.css?v=camera-perspectives-3">
+<link rel="stylesheet" href="./style.css?v=camera-perspectives-3&garage-tread-setups-1">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script>
 !function(t,e){var o,n,p,r;e.__SV||(window.posthog&&window.posthog.__loaded)||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}p||((p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",p.onerror=function(){p=null},(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r));var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],Object.defineProperty(u,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e}}),Object.defineProperty(u.people,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(){return u.toString(1)+".people (stub)"}}),o="init capture register register_once register_for_session unregister unregister_for_session getFeatureFlag getFeatureFlagResult isFeatureEnabled reloadFeatureFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSessionId getSurveys getActiveMatchingSurveys renderSurvey canRenderSurvey getNextSurveyStep identify setPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags reset get_distinct_id getGroups get_session_id get_session_replay_url set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException loadToolbar get_property getSessionProperty createPersonProfile opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing clear_opt_in_out_capturing debug".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
@@ -79,8 +79,19 @@ posthog.init('phc_n9u5WrtZSQCoEpJVPrdFjJBXaSZkuCoxsWCVPwiMoyd2',{api_host:'https
       <button type="button" data-tune-tab="body" class="active" aria-pressed="true">BODY & AERO</button>
       <button type="button" data-tune-tab="stance">WHEELS & STANCE</button>
       <button type="button" data-tune-tab="engine">ENGINE & DYNO</button>
+      <button type="button" data-tune-tab="tread">TYRE SETUP</button>
     </nav>
-    <div class="garage-tune-content"><details class="mod-studio" id="modStudio" open>
+    <div class="garage-tune-content"><details class="mod-studio" id="modStudio" open><section class="garage-tread-setup tune-hidden" data-tune-group="tread" aria-label="Tyre tread setup">
+  <p class="garage-tread-kicker">CONTACT PATCH / TERRAIN RESPONSE</p><h3>CHOOSE YOUR TREAD</h3>
+  <p class="garage-tread-intro">Choose a setup for different surfaces. Your selection is saved automatically.</p>
+  <div class="garage-tread-options" role="group" aria-label="Tyre tread pattern">
+    <button type="button" data-tread-pattern="road" aria-pressed="false"><b>01</b><strong>ROAD</strong><small>Asphalt · concrete</small></button>
+    <button type="button" data-tread-pattern="allTerrain" class="active" aria-pressed="true"><b>02</b><strong>ALL-TERRAIN</strong><small>Mixed surfaces</small></button>
+    <button type="button" data-tread-pattern="mudTerrain" aria-pressed="false"><b>03</b><strong>MUD</strong><small>Mud · dirt · grass</small></button>
+    <button type="button" data-tread-pattern="snowTerrain" aria-pressed="false"><b>04</b><strong>SNOW</strong><small>Snow · icy roads</small></button>
+  </div>
+  <div class="garage-tread-readout"><div><small>SELECTED SETUP</small><b id="garageTreadSetup">ALL-TERRAIN</b></div><div><small>LIVE GRIP RESPONSE</small><b id="garageTreadGrip">1.00×</b></div><div><small>CONTACT SURFACE</small><b id="garageTreadSurface">ASPHALT</b></div></div>
+</section>
 <div class="mod-controls">
 <label data-tune-group="engine">ENGINE<select id="mod-engine"></select></label><label data-tune-group="body">FRONT SPLITTER<select id="mod-frontAero"></select></label>
 <label data-tune-group="body">GT WING<select id="mod-rearWing"></select></label><label data-tune-group="engine">EXHAUST<select id="mod-exhaust"></select></label>

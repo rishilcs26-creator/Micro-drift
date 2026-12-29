@@ -2,7 +2,7 @@ import { StuntScoringController } from './stuntScoring.js?v=stunt-score-1';
 import { trackGameEvent } from './analytics.js?v=posthog-game-events-1';
 import * as THREE from 'three';
 
-import { MacroDriftEngine } from './engine.js?v=progressive-brake-pressure-1&adaptive-wheel-torque-1&adaptive-abs-hysteresis-1&progressive-suspension-stops-1&progressive-tire-thermal-grip-1&tyre-pressure-thermal-1&per-wheel-tyre-service-telemetry-1&progressive-anti-roll-1&speed-sensitive-aero-downforce-1&adaptive-high-speed-steering-1&progressive-lateral-tire-force-1&combined-slip-friction-circle-1&adaptive-brake-cooling-1&adaptive-engine-thermal-1&adaptive-transmission-thermal-1&transmission-overheat-protection-1&thermal-adaptive-shift-1&progressive-shift-torque-1&clutch-thermal-wear-1&rear-axle-torque-vectoring-1&power-close-camera-1&performance-gearing-1&launch-control-rpm-1&thermal-brake-bias-1&soft-ground-tire-ruts-1&adaptive-offroad-tread-1';
+import { MacroDriftEngine } from './engine.js?v=progressive-brake-pressure-1&adaptive-wheel-torque-1&adaptive-abs-hysteresis-1&progressive-suspension-stops-1&progressive-tire-thermal-grip-1&tyre-pressure-thermal-1&per-wheel-tyre-service-telemetry-1&progressive-anti-roll-1&speed-sensitive-aero-downforce-1&adaptive-high-speed-steering-1&progressive-lateral-tire-force-1&combined-slip-friction-circle-1&adaptive-brake-cooling-1&adaptive-engine-thermal-1&adaptive-transmission-thermal-1&transmission-overheat-protection-1&thermal-adaptive-shift-1&progressive-shift-torque-1&clutch-thermal-wear-1&rear-axle-torque-vectoring-1&power-close-camera-1&performance-gearing-1&launch-control-rpm-1&thermal-brake-bias-1&soft-ground-tire-ruts-1&adaptive-offroad-tread-1&garage-tread-setups-1';
 import { createRivalPilot } from './rivalAI.js?v=rival-2';
 import { createSimBot } from './simBot.js?v=simbot-24';
 import { composeGestureControls, readDriveStick } from './inputControls.js?v=joystick-direct-engine-6';
@@ -174,9 +174,12 @@ function setHudOption(key,value){
  applyHudOptions();
 }
 const persistPreferences=patch=>savePlayerPreferences(patch);
+const TIRE_TREAD_PATTERN_IDS=Object.freeze(['road','allTerrain','mudTerrain','snowTerrain']);
+let selectedTireTreadPattern='allTerrain';
+try{const saved=localStorage.getItem('macro-drift.tire-tread-pattern.v1');if(TIRE_TREAD_PATTERN_IDS.includes(saved))selectedTireTreadPattern=saved;}catch{}
 const modSystem=new ApexModSystem(selectedVehicleId);
 let activeBuild=modSystem.defaultBuild(),modResult=modSystem.validateAndOptimise(activeBuild);
-engine=new MacroDriftEngine(modSystem.getEngineConfig(modResult));
+engine=new MacroDriftEngine(modSystem.getEngineConfig(modResult));engine.config.tireTreadPattern=selectedTireTreadPattern;
 let raceCountdown=0,raceGoTimer=0,routeProgressIndex=0,raceFinishArmed=false,racePreviousPosition=null,menuReturnToRace=false,trackMapRefresh=0,garageStatsRefresh=0,garageSaveRefresh=0;
 let START_POS=new THREE.Vector3(), routeCheckpoints=[], TRACK_COLLIDERS={segments:[],circles:[]}, startYaw=-Math.PI/2;
 const rivalDrivers=[];
@@ -2311,9 +2314,18 @@ function setRaceCameraMode(mode){
   document.querySelectorAll('[data-race-camera]').forEach(button=>{const active=button.dataset.raceCamera===mode;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});
 }
 function setGarageTuneTab(tab){
-  if(!['paint','body','stance','engine'].includes(tab))return;
+  if(!['paint','body','stance','engine','tread'].includes(tab))return;
   document.querySelectorAll('[data-tune-tab]').forEach(button=>{const active=button.dataset.tuneTab===tab;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});
   document.querySelectorAll('[data-tune-group]').forEach(control=>control.classList.toggle('tune-hidden',control.dataset.tuneGroup!==tab));
+}
+function setTireTreadPattern(pattern){
+  if(!TIRE_TREAD_PATTERN_IDS.includes(pattern)||pattern===selectedTireTreadPattern)return;
+  selectedTireTreadPattern=pattern;
+  engine.config.tireTreadPattern=pattern;
+  try{localStorage.setItem('macro-drift.tire-tread-pattern.v1',pattern);}catch{}
+  trackGameEvent('tire_tread_pattern_selected',{pattern});
+  syncGarageStats();
+  showToast('TYRE SETUP · '+pattern.replace(/([A-Z])/g,' $1').toUpperCase());
 }
 function syncGarageStats(){
   const stats=modResult.stats,spec=VEHICLES[selectedVehicleId];
@@ -2330,6 +2342,15 @@ function syncGarageStats(){
   const tyreTemp=$('garageTyreTemp');if(tyreTemp)tyreTemp.textContent=Math.round(engine.tireTemperature.reduce((sum,v)=>sum+v,0)/4)+'°C AVG';
   const tyreTemps=$('garageTyreTemps');if(tyreTemps)tyreTemps.textContent='RL '+Math.round(engine.tireTemperature[0])+'° · FL '+Math.round(engine.tireTemperature[1])+'° · RR '+Math.round(engine.tireTemperature[2])+'° · FR '+Math.round(engine.tireTemperature[3])+'°';
   const compound=$('garageTyreCompound');if(compound)compound.textContent=({street:'STREET',semiSlick:'SEMI-SLICK',slick:'SLICK',drift:'DRIFT'})[activeBuild.tires]||'STREET';
+  const treadLabels={road:'ROAD',allTerrain:'ALL-TERRAIN',mudTerrain:'MUD-TERRAIN',snowTerrain:'SNOW'};
+  const treadName=treadLabels[selectedTireTreadPattern]||'ALL-TERRAIN';
+  const treadLabel=$('garageTreadSetup');if(treadLabel)treadLabel.textContent=treadName;
+  const treadResponses=Array.isArray(engine.tireTreadResponses)?engine.tireTreadResponses:[];
+  const averageTread=treadResponses.length?treadResponses.reduce((sum,item)=>sum+(Number.isFinite(item?.tractionFactor)?item.tractionFactor:1),0)/treadResponses.length:1;
+  const treadGrip=$('garageTreadGrip');if(treadGrip)treadGrip.textContent=averageTread.toFixed(2)+'×';
+  const treadSurface=$('garageTreadSurface');if(treadSurface)treadSurface.textContent=treadResponses[0]?.surface||'ASPHALT';
+  document.querySelectorAll('[data-tread-pattern]').forEach(button=>{const active=button.dataset.treadPattern===selectedTireTreadPattern;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});
+
   $('garageValidationTitle').textContent=modResult.warnings.length?'FITMENT NEEDS ATTENTION':'BUILD CHECK PASSED';
   $('garageViewLabel').textContent='VIEW: '+garageView.toUpperCase().replace('HERO','FRONT 3/4 HERO');
   const title=$('garageSpecTitle');if(title)title.textContent=spec.name;
@@ -2553,6 +2574,7 @@ function bind(){
   $('garageCollapseBtn').addEventListener('click',()=>{$('garageTuningPanel').classList.add('collapsed');$('garageExpandBtn').classList.remove('hidden');});
   $('garageExpandBtn').addEventListener('click',()=>{$('garageTuningPanel').classList.remove('collapsed');$('garageExpandBtn').classList.add('hidden');});
   document.querySelectorAll('[data-tune-tab]').forEach(button=>button.addEventListener('click',()=>setGarageTuneTab(button.dataset.tuneTab)));
+  document.querySelectorAll('[data-tread-pattern]').forEach(button=>button.addEventListener('click',()=>setTireTreadPattern(button.dataset.treadPattern)));
   document.querySelectorAll('[data-garage-view]').forEach(button=>button.addEventListener('click',()=>{garageView=button.dataset.garageView;syncGarageStats();document.querySelectorAll('[data-garage-view]').forEach(item=>item.classList.toggle('active',item===button));}));
   $('garagePhotoBtn').addEventListener('click',()=>{$('garageStudio').classList.toggle('photo-mode');$('garagePhotoBtn').classList.toggle('active');});
   $('garageOptionsBtn').addEventListener('click',()=>{closeGarageStudio();showMenuTab('settings');});
