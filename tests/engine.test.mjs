@@ -1439,3 +1439,6 @@ test('diagnostics copy falls back to a visible selectable field when clipboard i
 
 
 test('diagnostics copy packet headings use real line breaks',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(source,/const packet='MACRO DRIFT LIVE REPAIR PACKET\\n/);assert.match(source,/const packet='MACRO DRIFT DRIVE TEST RESULTS\\n/);assert.doesNotMatch(source,/MACRO DRIFT LIVE REPAIR PACKET\\\\n/);assert.doesNotMatch(source,/MACRO DRIFT DRIVE TEST RESULTS\\\\n/);});
+
+
+test('main module cache key refreshes after session diagnostics wiring',async()=>{const html=await readFile(new URL('../index.html',import.meta.url),'utf8');assert.match(html,/build-184-session-diagnostics-cache-refresh-1/);const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(source,/const sessionDiagnostics=createSessionDiagnostics\(\)/);assert.match(source,/sessionTransitions:sessionDiagnostics\.snapshot\(\)/);});
