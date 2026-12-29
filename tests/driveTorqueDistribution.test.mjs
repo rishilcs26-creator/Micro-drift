@@ -40,7 +40,23 @@ test('speed and steering adapt differential target while actuator remains progre
  assert.ok(fast.differentialLockSpeedFactor<1);
 });
 
-test('steering-linked torque vectoring biases the outside rear wheel progressively',()=>{\n const neutral=distributeDriveTorque({...base,steer:0,throttle:1,torqueVectoringStrength:.3});\n const left=distributeDriveTorque({...base,steer:1,throttle:1,torqueVectoringStrength:.3});\n const right=distributeDriveTorque({...base,steer:-1,throttle:1,torqueVectoringStrength:.3});\n assert.ok(left.rearShares[1]>left.rearShares[0]);\n assert.ok(right.rearShares[0]>right.rearShares[1]);\n assert.ok(Math.abs(neutral.torqueVectoringBias)<1e-9);\n assert.ok(left.torqueVectoringBias<=.18&&right.torqueVectoringBias>=-.18);\n});\n\ntest('torque vectoring never exceeds either rear tyre capacity',()=>{\n const r=distributeDriveTorque({...base,requestedForce:100,steer:1,throttle:1,torqueVectoringStrength:.5,surfaceMu:[.2,1,1,1]});\n assert.ok(r.wheelForces[0]<=r.wheelCapacities[0]+1e-9);\n assert.ok(r.wheelForces[2]<=r.wheelCapacities[2]+1e-9);\n});\n\ntest('airborne and invalid inputs remain finite and cannot create drive force',()=>{
+test('steering-linked torque vectoring biases the outside rear wheel progressively',()=>{
+ const neutral=distributeDriveTorque({...base,steer:0,throttle:1,torqueVectoringStrength:.3});
+ const left=distributeDriveTorque({...base,steer:1,throttle:1,torqueVectoringStrength:.3});
+ const right=distributeDriveTorque({...base,steer:-1,throttle:1,torqueVectoringStrength:.3});
+ assert.ok(left.rearShares[1]>left.rearShares[0]);
+ assert.ok(right.rearShares[0]>right.rearShares[1]);
+ assert.ok(Math.abs(neutral.torqueVectoringBias)<1e-9);
+ assert.ok(left.torqueVectoringBias<=.18&&right.torqueVectoringBias>=-.18);
+});
+
+test('torque vectoring never exceeds either rear tyre capacity',()=>{
+ const r=distributeDriveTorque({...base,requestedForce:100,steer:1,throttle:1,torqueVectoringStrength:.5,surfaceMu:[.2,1,1,1]});
+ assert.ok(r.wheelForces[0]<=r.wheelCapacities[0]+1e-9);
+ assert.ok(r.wheelForces[2]<=r.wheelCapacities[2]+1e-9);
+});
+
+test('airborne and invalid inputs remain finite and cannot create drive force',()=>{
  const airborne=distributeDriveTorque({...base,airborne:true});
  assert.equal(airborne.totalForce,0);assert.deepEqual(airborne.wheelForces,[0,0,0,0]);
  const invalid=distributeDriveTorque({requestedForce:NaN,loads:[NaN,Infinity,0,-1],surfaceMu:[NaN,Infinity]});
