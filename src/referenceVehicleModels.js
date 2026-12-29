@@ -208,7 +208,7 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   diagnostics.bodyTriangleCount=wheelRecovery.bodyTriangleCount;
   const fallbackVisibility={};
   const fallbackWheelVisuals=[];
-  if(!enableWheelSegmentation){
+  if(!loadMode.startsWith('articulated-')){
    for(const name of ['frontLeftWheelPivot','frontRightWheelPivot','rearLeftWheelPivot','rearRightWheelPivot']){
     const pivot=chassis.getObjectByName(name);
     for(const child of pivot?.children||[]){
