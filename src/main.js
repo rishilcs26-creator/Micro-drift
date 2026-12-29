@@ -535,6 +535,14 @@ function makeCar(vehicleId=selectedVehicleId) {
     roughness:spec.roughness,metalness:spec.metalness,roughnessMap:paintDetails.roughnessMap,
     normalMap:paintDetails.normalMap,normalScale:new THREE.Vector2(.12,.12),clearcoat:spec.clearcoat,
     clearcoatRoughness:spec.coatRoughness,envMapIntensity:1.15});
+  paint.onBeforeCompile=shader=>{
+    shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\\nvarying vec3 vMacroFlakeWorld;');
+    shader.vertexShader=shader.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\\nvMacroFlakeWorld = worldPosition.xyz;');
+    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\\nvarying vec3 vMacroFlakeWorld;\\nfloat macroFlakeHash(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}');
+    shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment', '#include <color_fragment');
+    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>','#include <opaque_fragment>\\nfloat flakeCell = macroFlakeHash(floor(vMacroFlakeWorld * 185.0));\\nfloat flakeFacing = pow(max(dot(normalize(normal),normalize(vViewPosition)),0.0),18.0);\\nfloat flakeSparkle = smoothstep(0.965,0.998,flakeCell) * flakeFacing * 0.22;\\ngl_FragColor.rgb += diffuseColor.rgb * flakeSparkle;');
+  };
+  paint.customProgramCacheKey=()=> 'macro-drift-clearcoat-metallic-flakes-1';
   const trim=new THREE.MeshPhysicalMaterial({color:spec.accent,map:getSurfaceMaps().paint,
     roughness:.34,metalness:.62,roughnessMap:paintDetails.roughnessMap,normalMap:paintDetails.normalMap,
     normalScale:new THREE.Vector2(.1,.1),clearcoat:.9,clearcoatRoughness:.16});
