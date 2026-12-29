@@ -94,3 +94,18 @@ test('traffic brake lamp intensity follows player closing cues within its visual
  assert.ok(response.brakeLightIntensity>sample.brakeLightIntensity);
  assert.ok(response.brakeLightIntensity<=2);
 });
+
+test('ambient traffic applies lower speed limits to tighter road bends',()=>{
+ const straight=[[[0,0],[0,180],[0,360]]];
+ const tight=[[[0,0],[0,180],[55,180],[55,360]]];
+ const straightPlan=createOpenWorldTrafficPlan(straight,{maxVehicles:4,seed:12});
+ const tightPlan=createOpenWorldTrafficPlan(tight,{maxVehicles:4,seed:12});
+ assert.ok(tightPlan[0].speedLimit<straightPlan[0].speedLimit);
+ assert.ok(tightPlan.every(vehicle=>vehicle.speed<=vehicle.speedLimit&&vehicle.speed>=vehicle.speedLimit*.72));
+});
+test('traffic curvature speed data stays finite and reaches live samples',()=>{
+ const plan=createOpenWorldTrafficPlan([[[0,0],[0,180],[55,180],[55,360]]],{maxVehicles:4});
+ const samples=sampleOpenWorldTraffic(plan,5);
+ assert.ok(plan.every(vehicle=>Number.isFinite(vehicle.cornerDemand)&&Number.isFinite(vehicle.speedLimit)));
+ assert.ok(samples.every(vehicle=>Number.isFinite(vehicle.speed)&&Number.isFinite(vehicle.speedLimit)&&vehicle.speed<=vehicle.speedLimit));
+});
