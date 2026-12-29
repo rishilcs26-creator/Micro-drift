@@ -17,7 +17,7 @@ import {createPCCascadedShadowState} from './pcCascadedShadows.js?v=pc-cascaded-
 import {createGpuFrameTimer} from './pcGpuFrameTimer.js?v=pc-gpu-frame-timer-1';
 import {createPCResolutionState,stepPCResolutionBudget,resetPCResolutionState} from './pcAdaptiveResolution.js?v=pc-adaptive-resolution-1';
 import {createPCVehicleReflectionState,getPCVehicleReflectionProfile,configurePCVehicleReflections,bindPCVehicleReflectionMaterials,stepPCVehicleReflections,disposePCVehicleReflections} from './pcVehicleReflections.js?v=pc-dynamic-vehicle-reflections-1';
-import {loadReferenceVehicleModel} from './referenceVehicleModels.js?v=reference-glb-vehicle-pipeline-1';
+import {loadReferenceVehicleModel} from './referenceVehicleModels.js?v=calibrated-imported-wheel-nodes-1';
 
 const mobileGraphics=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
 const pcGraphicsDevice=!/iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent);
@@ -2438,7 +2438,7 @@ function replaceLiveVehicle(){
   const nextCar=makeCar(selectedVehicleId);nextCar.position.copy(position);nextCar.rotation.copy(rotation);
   scene.remove(oldCar);
   oldCar.traverse(disposeSceneResource);
-  car=nextCar;scene.add(car);void loadReferenceVehicleModel(car,selectedVehicleId);if(pcGraphicsDevice)applyPCMetallicFlakes(car,pcGraphicsProfile);if(pcGraphicsDevice)applyPCTextureFiltering(renderer,car,pcGraphicsProfile);if(pcGraphicsDevice)bindPCVehicleReflectionMaterials(pcVehicleReflectionState,car);
+  car=nextCar;scene.add(car);void loadReferenceVehicleModel(car,selectedVehicleId,{THREE,wheels});if(pcGraphicsDevice)applyPCMetallicFlakes(car,pcGraphicsProfile);if(pcGraphicsDevice)applyPCTextureFiltering(renderer,car,pcGraphicsProfile);if(pcGraphicsDevice)bindPCVehicleReflectionMaterials(pcVehicleReflectionState,car);
 }
 function selectVehicle(id){
   if(!VEHICLES[id]||id===selectedVehicleId)return;
