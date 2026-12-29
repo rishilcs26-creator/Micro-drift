@@ -87,7 +87,8 @@ function preparePhysicalMaterials(root,THREE){
    upgraded.clearcoatRoughness=Math.min(Number(upgraded.clearcoatRoughness)||.22,.24);
    if('envMapIntensity' in upgraded)upgraded.envMapIntensity=Math.max(Number(upgraded.envMapIntensity)||0,1.15);
    if(upgraded.map&&!upgraded.normalMap&&!upgraded.roughnessMap){
-    const detailMaps=createVehiclePBRDetailMaps(upgraded.map,THREE);
+    let detailMaps=null;
+    try{detailMaps=createVehiclePBRDetailMaps(upgraded.map,THREE);}catch{}
     if(detailMaps){
      upgraded.normalMap=detailMaps.normalMap;
      upgraded.roughnessMap=detailMaps.roughnessMap;
