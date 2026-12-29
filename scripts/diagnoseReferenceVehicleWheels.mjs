@@ -19,8 +19,9 @@ function readAccessor(gltf,binary,index){
  const types={5120:[1,'getInt8'],5121:[1,'getUint8'],5122:[2,'getInt16'],5123:[2,'getUint16'],5125:[4,'getUint32'],5126:[4,'getFloat32']};
  const info=types[a.componentType];if(!components||!info)throw new Error('Unsupported accessor layout '+index);
  const [bytes,method]=info,stride=view.byteStride||components*bytes;
+ const data=new DataView(binary.buffer,binary.byteOffset,binary.byteLength);
  const start=(view.byteOffset||0)+(a.byteOffset||0),out=new Array(a.count);
- for(let i=0;i<a.count;i++){const row=[];for(let c=0;c<components;c++)row.push(binary[method](start+i*stride+c*bytes,true));out[i]=row;}
+ for(let i=0;i<a.count;i++){const row=[];for(let c=0;c<components;c++){const at=start+i*stride+c*bytes;if(at+bytes>binary.length)throw new Error('Accessor exceeds BIN chunk: '+index);row.push(data[method](at,true));}out[i]=row;}
  return out;
 }
 function parseGLB(buffer){
