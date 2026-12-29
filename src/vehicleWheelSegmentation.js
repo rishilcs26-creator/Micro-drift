@@ -121,7 +121,17 @@ function findWheelAnchors(data, rotationY, wheelCenters) {
     if (wheelCenters || quadrant) candidates.push({ root, center, faces, planeRatio, quadrant });
   }
 
+  if (wheelCenters) {
+    const points = WHEEL_QUADRANTS.map(({ name }) => wheelCenters[name]);
+    for (let i = 0; i < points.length; i++) {
+      for (let j = i + 1; j < points.length; j++) {
+        if (Math.hypot(points[i][0] - points[j][0], points[i][2] - points[j][2]) < 0.12) return null;
+      }
+    }
+  }
+
   const best = new Map();
+  const usedSeedRoots = new Set();
   for (const quadrant of WHEEL_QUADRANTS) {
     const expected = wheelCenters?.[quadrant.name];
     const group = candidates.filter(candidate => expected
@@ -130,6 +140,7 @@ function findWheelAnchors(data, rotationY, wheelCenters) {
       : candidate.quadrant?.name === quadrant.name);
     let selected = null;
     for (const candidate of group) {
+      if (usedSeedRoots.has(candidate.root)) continue;
       const support = group.reduce((count, other) => {
         const dx = candidate.center[longitudinalAxis] - other.center[longitudinalAxis];
         const dy = candidate.center[1] - other.center[1];
@@ -138,8 +149,13 @@ function findWheelAnchors(data, rotationY, wheelCenters) {
       }, 0);
       // Dense clusters of separate tyre, rim, hub and brake islands are a
       // stronger wheel signal than one large fender/underbody island.
+      const calibrationDistance = expected
+        ? Math.hypot(candidate.center[0] - expected[0], candidate.center[2] - expected[2]) +
+          Math.abs(candidate.center[1] - expected[1]) * 0.65
+        : 0;
       const score = support * support * Math.sqrt(candidate.faces) * candidate.planeRatio *
-        (1 + Math.min(0.5, Math.max(0, -candidate.center[1])));
+        (1 + Math.min(0.5, Math.max(0, -candidate.center[1]))) /
+        (1 + calibrationDistance * 4);
       if (!selected || score > selected.score) selected = { ...candidate, score, support };
     }
     if (!selected) return null;
@@ -158,6 +174,7 @@ function findWheelAnchors(data, rotationY, wheelCenters) {
       for (let axis = 0; axis < 3; axis++) center[axis] += candidate.center[axis] * weight;
     }
     for (let axis = 0; axis < 3; axis++) center[axis] /= Math.max(totalWeight, 1e-6);
+    usedSeedRoots.add(selected.root);
     best.set(quadrant.name, { root: selected.root, center, score: selected.score });
   }
 
@@ -166,6 +183,7 @@ function findWheelAnchors(data, rotationY, wheelCenters) {
 }
 
 function buildCompactWheelGeometry(source, faceIndices, transform, THREE) {
+  if (Object.values(source.attributes).some(attribute => attribute.isInterleavedBufferAttribute)) return null;
   const vertexCount = source.getAttribute('position').count;
   const remap = new Int32Array(vertexCount);
   remap.fill(-1);
@@ -185,7 +203,6 @@ function buildCompactWheelGeometry(source, faceIndices, transform, THREE) {
 
   const geometry = new THREE.BufferGeometry();
   for (const [name, attribute] of Object.entries(source.attributes)) {
-    if (attribute.isInterleavedBufferAttribute) return null;
     const itemSize = attribute.itemSize;
     const ArrayType = attribute.array.constructor;
     const values = new ArrayType(oldVertices.length * itemSize);
@@ -303,6 +320,9 @@ export function segmentReferenceWheelNodes(model, chassis, { THREE, rotationY = 
   }
 
   const wheelBuilds = [];
+  const disposePendingWheelGeometry = () => {
+    for (const build of wheelBuilds) build.geometry?.dispose?.();
+  };
   const usedPivotNames = new Set();
   for (let q = 0; q < WHEEL_QUADRANTS.length; q++) {
     const quadrant = WHEEL_QUADRANTS[q];
@@ -313,8 +333,14 @@ export function segmentReferenceWheelNodes(model, chassis, { THREE, rotationY = 
     const pivotName = (chassisCenter.z > 0 ? 'front' : 'rear') +
       (chassisCenter.x < 0 ? 'Left' : 'Right') + 'WheelPivot';
     const pivot = chassis.getObjectByName(pivotName);
-    if (!pivot) return { loaded: false, reason: 'wheel-physics-pivot-missing', pivotName };
-    if (usedPivotNames.has(pivotName)) return { loaded: false, reason: 'wheel-corners-collapsed', pivotName };
+    if (!pivot) {
+      disposePendingWheelGeometry();
+      return { loaded: false, reason: 'wheel-physics-pivot-missing', pivotName };
+    }
+    if (usedPivotNames.has(pivotName)) {
+      disposePendingWheelGeometry();
+      return { loaded: false, reason: 'wheel-corners-collapsed', pivotName };
+    }
     usedPivotNames.add(pivotName);
 
     pivot.updateMatrix();
@@ -322,7 +348,10 @@ export function segmentReferenceWheelNodes(model, chassis, { THREE, rotationY = 
     const pivotWorld = new THREE.Matrix4().copy(chassis.matrixWorld).multiply(desiredPivotMatrix);
     const transform = new THREE.Matrix4().copy(pivotWorld).invert().multiply(node.matrixWorld);
     const geometry = buildCompactWheelGeometry(originalGeometry, groupedIndices[q + 1], transform, THREE);
-    if (!geometry) return { loaded: false, reason: 'unsupported-interleaved-attributes' };
+    if (!geometry) {
+      disposePendingWheelGeometry();
+      return { loaded: false, reason: 'unsupported-interleaved-attributes' };
+    }
     wheelBuilds.push({ quadrant, pivot, geometry, pivotName, chassisCenter });
   }
 

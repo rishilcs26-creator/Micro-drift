@@ -14,14 +14,58 @@ export function resetVehicleWheelEntries(wheels){
  if(Array.isArray(wheels))wheels.length=0;
  return wheels;
 }
+
+function disposeModelTree(root){
+ if(!root?.traverse)return;
+ root.traverse(node=>{
+  node.geometry?.dispose?.();
+  const materials=Array.isArray(node.material)?node.material:[node.material];
+  for(const material of materials)material?.dispose?.();
+ });
+}
+
+/** Remove a previously imported model and its recovered wheels before retrying. */
+export function disposeReferenceVehicleModel(car){
+ if(!car?.userData)return false;
+ const chassis=car.userData.chassisRoot||car;
+ for(const name of car.userData.referenceWheelNodes||[]){
+  const wheel=chassis.getObjectByName?.(name);
+  if(wheel?.userData?.recoveredFromCombinedGLB){
+   wheel.parent?.remove(wheel);
+   disposeModelTree(wheel);
+  }
+ }
+ const model=car.userData.referenceModel;
+ if(model){
+  model.parent?.remove(model);
+  disposeModelTree(model);
+ }
+ for(const name of ['bodywork','aero','engineBay','exhausts']){
+  const fallback=chassis.getObjectByName?.(name);
+  if(fallback)fallback.visible=true;
+ }
+ delete car.userData.referenceModel;
+ delete car.userData.referenceModelLoaded;
+ delete car.userData.referenceModelDimensions;
+ delete car.userData.referenceModelDiagnostics;
+ delete car.userData.referenceWheelNodes;
+ delete car.userData.referenceModelError;
+ return Boolean(model);
+}
 const BODY_TARGET=Object.freeze({width:1.62,height:1.34,length:2.24});
 
 async function getModel(src){
- if(!cache.has(src))cache.set(src,(async()=>{
-  if(!loaderPromise)loaderPromise=import('three/addons/loaders/GLTFLoader.js').then(({GLTFLoader})=>new GLTFLoader());
-  const loader=await loaderPromise;
-  return new Promise((resolve,reject)=>loader.load(src,gltf=>resolve(gltf.scene),undefined,reject));
- })());
+ if(!cache.has(src)){
+  const pending=(async()=>{
+   if(!loaderPromise)loaderPromise=import('three/addons/loaders/GLTFLoader.js').then(({GLTFLoader})=>new GLTFLoader());
+   const loader=await loaderPromise;
+   return new Promise((resolve,reject)=>loader.load(src,gltf=>resolve(gltf.scene),undefined,reject));
+  })();
+  cache.set(src,pending);
+  pending.catch(()=>{
+   if(cache.get(src)===pending)cache.delete(src);
+  });
+ }
  return cache.get(src);
 }
 function preparePhysicalMaterials(root,THREE){
@@ -67,6 +111,8 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
  if(!entry||!car)return {loaded:false,reason:'unmapped'};
  if(!enableWheelSegmentation)return {loaded:false,reason:'pc-only-wheel-recovery'};
  const chassis=car.userData.chassisRoot||car;
+ car.userData.referenceModelToken=Symbol('superseded');
+ disposeReferenceVehicleModel(car);
  let model=null;
  const token=Symbol(vehicleId);car.userData.referenceModelToken=token;
  try{
@@ -84,6 +130,7 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   const wheelRecovery=segmentReferenceWheelNodes(model,chassis,{THREE:THREE_NS,rotationY:entry.rotationY||0,wheelCenters:entry.wheelCenters});
   if(!wheelRecovery.loaded){
    chassis.remove(model);
+   disposeModelTree(model);
    return {loaded:false,reason:'wheel-segmentation-failed',detail:wheelRecovery.reason,src:entry.src};
   }
   diagnostics.wheelNodeNames=wheelRecovery.wheelNodeNames;
@@ -106,8 +153,9 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   return {loaded:true,vehicleId,src:entry.src,dimensions:fit.dimensions,diagnostics,wheelRecovery};
  }catch(error){
   if(model?.parent===chassis)chassis.remove(model);
+  if(model)disposeModelTree(model);
   if(car.userData.referenceModelToken===token)car.userData.referenceModelError=String(error?.message||error);
   return {loaded:false,reason:'unavailable',src:entry.src,error:String(error?.message||error)};
  }
 }
-export function clearReferenceVehicleModelCache(){cache.clear();}
+export function clearReferenceVehicleModelCache(){cache.clear();loaderPromise=null;}
