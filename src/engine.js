@@ -1,6 +1,7 @@
 import { distributeDynamicWheelLoads, calculateLoadSensitiveGrip } from './tireDynamics.js?v=weight-transfer-1';
 import { stepBrakeTemperature, brakeFadeFactor, BRAKE_AMBIENT_TEMPERATURE } from './brakeThermals.js?v=brake-thermal-1';
 import { distributeBrakeForces } from './brakeDistribution.js?v=brake-balance-1';
+import { distributeDriveTorque } from './driveTorqueDistribution.js?v=adaptive-wheel-torque-1';
 import { stepTireWear, stepTireTemperature, tireTemperatureGripFactor, tirePressureGripFactor, tireCompoundSpec, TIRE_AMBIENT_TEMPERATURE } from './tireWear.js?v=tire-thermal-1';
 import {StuntScoringController} from './stuntScoring.js?v=stunt-score-1';
 import {stepVehicleVerticalPhysics} from './vehicle3dPhysics.js?v=vehicle-3d-collision-1';
@@ -48,7 +49,7 @@ export class MacroDriftEngine {
     this.lateralSpeed=0; this.slipAngle=0; this.drifting=false; this.driftGripBlend=1; this.airborne=false;
     this.height=0;this.verticalVelocity=0;this.grounded=true;this.rampCooldown=0;this.landingImpact=0;this.rampLaunches=0;this.stuntScoring=new StuntScoringController();
     this.boostCharge=0; this.boostActive=false; this.engineLoad=0; this.tractionControlCut=0; this.tractionControl=true;
-    this.wheelRpm=0; this.wheelSlipRatio=0; this.clutchSlip=1; this.shiftTimer=0; this.lastShift=0;
+    this.wheelRpm=0; this.wheelSlipRatio=0; this.driveWheelForce=[0,0,0,0]; this.differentialLock=0; this.clutchSlip=1; this.shiftTimer=0; this.lastShift=0;
     this.engineTemperature=0; this.distance=0;
     this.collisionCount=0; this.collisionContactTimer=0; this.impactSpeed=0; this.lastImpact=0; this.damage=0; this.surface='rubber'; this.surfaceAt=null; this.wheelSurfaceMu=[1.08,1.08,1.08,1.08]; this.surfaceGripAverage=1.08; this.tireCondition=retainedTireCondition; this.tireTemperature=retainedTireTemperature; this.tirePressure=retainedTirePressure; this.tireGripCoefficient=this.surfaceGripAverage*tireCompoundSpec(this.config.tireCompound).grip*this.tirePressure.reduce((sum,pressure)=>sum+tirePressureGripFactor(pressure),0)/4; this.brakeTemperature=retainedBrakeTemperature; this.brakeWheelForce=[0,0,0,0]; this.brakeWheelCapacity=[0,0,0,0]; this.brakeWheelLateralDemand=[0,0,0,0];
     // Wheel order: rear-left, front-left, rear-right, front-right.
@@ -251,7 +252,17 @@ export class MacroDriftEngine {
     // Tyres cannot transmit unlimited engine torque: excess wheel force becomes
     // wheelspin, while the chassis only receives the longitudinal force the
     // current surface can support. Traction control reduces the request first.
-    const driveForce=Math.sign(requestedDriveForce)*Math.min(Math.abs(requestedDriveForce),availableLongitudinalGrip);
+    const driveResult=distributeDriveTorque({
+      requestedForce:requestedDriveForce,
+      loads:this.suspension.map(wheel=>Number.isFinite(wheel.dynamicLoad)?wheel.dynamicLoad:(Number.isFinite(wheel.load)?wheel.load:.25)),
+      surfaceMu:this.wheelSurfaceMu,tireCondition:this.tireCondition,
+      tireGrip:this.tireTemperature.map((temp,i)=>tireTemperatureGripFactor(temp,c.tireCompound)*tirePressureGripFactor(this.tirePressure[i])),
+      mass:c.mass,throttle:this.throttle,slipAngle:this.slipAngle,drifting:this.drifting,
+      airborne:false
+    });
+    this.driveWheelForce=driveResult.wheelForces;
+    this.differentialLock=driveResult.differentialLock;
+    const driveForce=driveResult.totalForce*Math.sign(requestedDriveForce);
     // Engine-braking: a closed throttle couples the engine's rotational drag
     // back through the selected gear, slowing the car progressively in gear.
     const throttleLift=1-clamp(this.throttle,0,1);
@@ -459,7 +470,7 @@ export class MacroDriftEngine {
       lateralSpeed:this.lateralSpeed,slipAngle:this.slipAngle,
       drifting:this.drifting,boostCharge:this.boostCharge,
       boostActive:this.boostActive,engineLoad:this.engineLoad,tractionControlCut:this.tractionControlCut,
-      wheelRpm:this.wheelRpm,wheelSlipRatio:this.wheelSlipRatio,clutchSlip:this.clutchSlip,tractionControlCut:this.tractionControlCut,shiftTimer:this.shiftTimer,gearRatio:this.neutral?0:(this.config.gearRatios[this.gear-1]||0),engineTemperature:this.engineTemperature,
+      wheelRpm:this.wheelRpm,wheelSlipRatio:this.wheelSlipRatio,driveWheelForce:this.driveWheelForce,differentialLock:this.differentialLock,clutchSlip:this.clutchSlip,tractionControlCut:this.tractionControlCut,shiftTimer:this.shiftTimer,gearRatio:this.neutral?0:(this.config.gearRatios[this.gear-1]||0),engineTemperature:this.engineTemperature,
       distance:this.distance,lastShift:this.lastShift,
       collisionCount:this.collisionCount,impactSpeed:this.impactSpeed,lastImpact:this.lastImpact,damage:this.damage,
       bodyPitch:this.bodyPitch+finite(this.contactPitch)+finite(this.terrainPitch),bodyRoll:this.bodyRoll+finite(this.contactRoll)+finite(this.terrainRoll),
