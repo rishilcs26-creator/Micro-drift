@@ -45,3 +45,17 @@ test('invalid atmosphere input remains finite',()=>{
  const grade=sampleEnvironmentalAtmosphere({sunElevation:NaN,azimuth:Infinity,near:NaN,far:NaN,rain:NaN,mist:NaN,qualityTier:99});
  for(const value of Object.values(grade))assert.ok(Number.isFinite(value));
 });
+
+test('height fog updates compiled uniforms without requesting recompilation',()=>{
+ const material={userData:{},needsUpdate:false};
+ configureHeightFog(material);
+ const shader={uniforms:{},vertexShader:'#include <common>\\n#include <begin_vertex>',fragmentShader:'#include <common>\\n#include <fog_fragment>'};
+ material.onBeforeCompile(shader,{});
+ const before=material.needsUpdate;
+ assert.equal(updateHeightFog(material,{strength:.31,start:80,end:640,color:0x778899}),true);
+ assert.equal(shader.uniforms.uEnvFogStrength.value,.31);
+ assert.equal(shader.uniforms.uEnvFogStart.value,80);
+ assert.equal(shader.uniforms.uEnvFogEnd.value,640);
+ assert.equal(shader.uniforms.uEnvFogColor.value.getHex(),0x778899);
+ assert.equal(material.needsUpdate,before);
+});
