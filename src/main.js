@@ -40,6 +40,7 @@ import { sampleOpenWorldWindDynamics } from './openWorldWindDynamics.js?v=dynami
 import { createOpenWorldMistPlan, sampleOpenWorldMistField, sampleOpenWorldMistOpacity } from './openWorldMist.js?v=low-lying-mist-1';
 import { sampleOpenWorldRoadWetnessResponse } from './openWorldRoadWetness.js?v=wet-road-reflections-1';
 import { getPbrSurfaceProfile } from './pbrSurfaceProfiles.js?v=layered-pbr-surface-foundation-1';
+import {selectPCTextureFiltering} from './pcTextureFiltering.js?v=adaptive-pc-texture-filtering-1';
 import { createOpenWorldTireSprayState, stepOpenWorldTireSpray } from './openWorldTireSpray.js?v=weather-driven-tire-spray-1';
 import { createOpenWorldRoadRippleState, stepOpenWorldRoadRipples } from './openWorldRoadRipples.js?v=tire-water-displacement-1';
 import { SOFT_GROUND_RUT_VISUAL_CAPACITY } from './softGroundRutVisuals.js?v=visible-soft-ground-tire-tracks-1';
@@ -339,10 +340,10 @@ function makeSurfaceMap(kind){
     if(kind==='paper')for(let y=20;y<256;y+=32){ctx.strokeStyle='rgba(90,120,150,.12)';ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(256,y);ctx.stroke();}
   }
   const texture=new THREE.CanvasTexture(canvas);texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
-  texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=Math.min(renderer?.capabilities?.getMaxAnisotropy?.()||4,8);
+  texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=Math.min(renderer?.capabilities?.getMaxAnisotropy?.()||4,pcTextureAnisotropy);texture.generateMipmaps=true;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;
   return texture;
 }
-let surfaceMaps=null,surfaceDetailMaps=null;
+let surfaceMaps=null,surfaceDetailMaps=null,pcTextureAnisotropy=8;
 const PBR_ALBEDO_KINDS=new Set(['carbon','rubber','brushed','wood','asphalt','grass','dirt','gravel','rock','sand','mud','snow','concrete','cloth','cardboard','paint']);
 const SURFACE_TEXTURE_KINDS=['carbon','rubber','brushed','wood','asphalt','grass','dirt','gravel','rock','sand','mud','snow','concrete','paper','cloth','cardboard','plastic','paint'];
 function getSurfaceMaps(){
@@ -911,6 +912,7 @@ function buildWorld() {
   renderer.setPixelRatio(mobilePerformanceState.basePixelRatio*mobilePerformanceState.scale);renderer.setSize(innerWidth,innerHeight);
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=mobileGraphics?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;
   renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+  pcTextureAnisotropy=selectPCTextureFiltering({hardwareConcurrency:navigator.hardwareConcurrency||4,deviceMemory:navigator.deviceMemory||0,maxAnisotropy:renderer.capabilities.getMaxAnisotropy()}).anisotropy;
   createOpenWorldWeatherVisuals();
   const hemisphereLight=new THREE.HemisphereLight(map.id==='mechanic'?0xc8e0d6:map.id==='breakfast'?0xfff1d2:0xffe8c8,0x51402f,map.id==='mechanic'?1.8:2.1);scene.add(hemisphereLight);
   const sun=new THREE.DirectionalLight(map.id==='mechanic'?0xd6e4eb:map.id==='breakfast'?0xffedc9:0xffdfad,3.4);sun.position.set(-380,520,300);sun.castShadow=true;
