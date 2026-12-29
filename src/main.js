@@ -2987,7 +2987,8 @@ float macroRoadPattern = 0.5 + 0.5 * sin(vMacroRoadWorld.x * 0.19 + sin(vMacroRo
 float macroRoadPuddle = smoothstep(0.42, 0.86, macroRoadPattern) * uRoadPuddleContrast * uRoadDetailScale;
 float macroRoadWetMask = clamp(uRoadWetness * (0.76 + macroRoadPuddle * 0.24), 0.0, 1.0);
 float macroRoadRipple = 0.0;
-for (int rippleIndex = 0; rippleIndex < 8; rippleIndex++) {\n if (rippleIndex >= uRoadRippleCount) continue;
+for (int rippleIndex = 0; rippleIndex < 8; rippleIndex++) {
+ if (rippleIndex >= uRoadRippleCount) continue;
  vec4 rippleEvent = uRoadRippleEvents[rippleIndex];
  float rippleAge = rippleEvent.z;
  float rippleRadius = rippleAge * 3.4;
