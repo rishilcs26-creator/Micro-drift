@@ -25,7 +25,7 @@ test('dynamic chase keeps a close road-level composition around the vehicle',()=
  const p=new DynamicChaseCamera().update(1/60,makeCar());
  assert.ok(Math.abs(p.position.z+4.7)<.1,'default chase distance should be about 4.7 metres');
  assert.ok(p.position.y<1.4,'camera should stay low behind the car');
- assert.ok(p.target.z>5.5&&p.target.z<7,'look target should remain close enough to frame the vehicle');
+ assert.ok(Math.abs(p.target.x)<.01&&Math.abs(p.target.z)<.01,'look target should remain on the vehicle centre');
 });
 test('dynamic chase velocity blend has a reverse guard',()=>{
  const camera=new DynamicChaseCamera();camera.update(1/60,{...makeCar(0,0,0,12),vx:0,vz:-12,reverse:true});
@@ -82,4 +82,28 @@ test('settings and runtime expose the four approved modes and F3-only letterbox'
  assert.match(main,/cameraControllers\[raceCameraMode\]\.update/);assert.match(main,/CAMERA_IDS\[Number\(k\)-1\]/);
  assert.match(main,/cinematic-camera-active/);assert.match(css,/cinematic-camera-active/);assert.match(main,/const changed=mode!==raceCameraMode/);assert.match(main,/raceCameraPill.*addEventListener/);assert.match(html,/id="raceCameraPill"/);assert.match(main,/raceCameraPill.*addEventListener/);assert.match(prefs,/camera:'chase'/);assert.ok(html.includes('style.css?v=camera-perspectives-3&speed-blur-1')&&html.includes('garage-tire-service-1&v8-engine-audio-1\"'));assert.ok(html.includes('src="./src/main.js?v=adaptive-suspension-damping-1&progressive-brake-pressure-1&day-night-cycle-1&moonlit-night-sky-1&destination-window-glow-1&ambient-open-world-traffic-2&ambient-traffic-signals-1&traffic-vehicle-detail-1&weather-responsive-road-markings-1&surface-aware-drift-effects-1&adaptive-suspension-damping-1&adaptive-wheel-torque-1&adaptive-abs-1&adaptive-brake-cooling-1&adaptive-engine-thermal-1&adaptive-transmission-thermal-1&transmission-overheat-protection-1&thermal-adaptive-shift-1&progressive-shift-torque-1&clutch-thermal-wear-1&rear-axle-torque-vectoring-1&power-close-camera-1&performance-gearing-1&launch-control-rpm-1&quiet-open-world-discoveries-1&open-world-discovery-journal-1&physical-discovery-landmarks-1&discovery-landscape-transitions-1&destination-discovery-ecology-1&scenic-discovery-wildlife-1&dynamic-wind-gusts-1&low-lying-mist-1&wet-road-reflections-1&weather-driven-tire-spray-1&tire-water-displacement-1&adaptive-tire-contact-patch-1&soft-ground-tire-ruts-1&visible-soft-ground-tire-tracks-1&adaptive-offroad-tread-1&garage-tread-setups-1&live-tire-diagnostics-1&garage-tire-service-1&per-wheel-alignment-1&adaptive-suspension-geometry-1&highway-speed-mobile-performance-1&v8-powertrain-wheel-torque-1&v8-engine-audio-1&mobile-adaptive-shadow-quality-1"'));
  assert.doesNotMatch(main,/FixedCameraController|CloseCameraController|SteadyCameraController/);
+});
+
+test('third-person chase camera keeps the vehicle centre on the camera optical axis',()=>{
+ const camera=new DynamicChaseCamera();let pose;
+ for(let i=0;i<180;i++){
+  const x=18*Math.sin(i/37),z=i*.22,yaw=.35*Math.sin(i/29);
+  pose=camera.update(1/60,makeCar(x,z,yaw,28));
+ }
+ assert.ok(Math.abs(pose.target.x-18*Math.sin(179/37))<.015);
+ assert.ok(Math.abs(pose.target.z-179*.22)<.015);
+ assert.ok(Math.abs(pose.target.y-.70)<.02);
+});
+
+test('cinematic and action third-person modes keep their target on the car through drift and jumps',()=>{
+ for(const Camera of [AdaptiveCinematicDirector,AdaptiveActionDirector]){
+  const camera=new Camera();let pose;
+  for(let i=0;i<150;i++){
+   const car={...makeCar(i*.12,-i*.08,.4,32),y:.35,slipAngle:.72,airborne:i>90,boost:i%3===0};
+   pose=camera.update(1/60,car);
+  }
+  assert.ok(Math.abs(pose.target.x-17.88)<.02);
+  assert.ok(Math.abs(pose.target.z+11.92)<.02);
+  assert.ok(Math.abs(pose.target.y-.97)<.02);
+ }
 });
