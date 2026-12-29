@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {sampleVehicleVisualGroundOffset} from '../src/vehicleGrounding.js';
+
+test('grounded vehicle follows the mean of independent terrain contact heights',()=>{
+ const sim={grounded:true,height:0,suspension:[{contactHeight:.12},{contactHeight:.14},{contactHeight:.1},{contactHeight:.12}]};
+ assert.ok(Math.abs(sampleVehicleVisualGroundOffset(sim)-.12)<1e-9);
+});
+
+test('grounding offset ignores airborne height and ramp elevation already represented by ballistic height',()=>{
+ assert.equal(sampleVehicleVisualGroundOffset({grounded:false,height:2,suspension:[{contactHeight:2},{contactHeight:2},{contactHeight:2},{contactHeight:2}]}),0);
+ assert.equal(sampleVehicleVisualGroundOffset({grounded:true,height:.4,suspension:[{contactHeight:.4},{contactHeight:.4},{contactHeight:.4},{contactHeight:.4}]}),0);
+});
+
+test('grounding offset clamps malformed or extreme contact samples and needs at least three wheels',()=>{
+ assert.equal(sampleVehicleVisualGroundOffset({grounded:true,height:0,suspension:[{contactHeight:2},{contactHeight:2},{contactHeight:2},{contactHeight:2}]}),.35);
+ assert.equal(sampleVehicleVisualGroundOffset({grounded:true,height:0,suspension:[{contactHeight:-2},{contactHeight:-2},{contactHeight:-2},{contactHeight:-2}]}),-.35);
+ assert.equal(sampleVehicleVisualGroundOffset({grounded:true,height:0,suspension:[{contactHeight:.2},{contactHeight:NaN}]}),0);
+ assert.equal(sampleVehicleVisualGroundOffset(null),0);
+});
