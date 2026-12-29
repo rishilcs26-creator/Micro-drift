@@ -1,7 +1,7 @@
 const MODES=Object.freeze(['auto','standard','high','ultra']);
 const PROFILES=Object.freeze({
- standard:Object.freeze({id:'standard',label:'Standard',maxPixelRatio:1.5,shadowMapSize:2048,halfExtent:260,near:1,far:1050,bias:-0.00045,normalBias:0.018}),
- high:Object.freeze({id:'high',label:'High',maxPixelRatio:1.75,shadowMapSize:3072,halfExtent:220,near:1,far:900,bias:-0.00035,normalBias:0.014}),
+ standard:Object.freeze({id:'standard',label:'Standard',maxPixelRatio:1.5,shadowMapSize:2048,halfExtent:260,near:1,far:1050,bias:-0.00045,normalBias:0.01,maxAnisotropy:168,maxAnisotropy:4}),
+ high:Object.freeze({id:'high',label:'High',maxPixelRatio:1.75,shadowMapSize:3072,halfExtent:220,near:1,far:900,bias:-0.00035,normalBias:0.014,maxAnisotropy:8}),
  ultra:Object.freeze({id:'ultra',label:'Ultra',maxPixelRatio:2,shadowMapSize:4096,halfExtent:185,near:1,far:760,bias:-0.00025,normalBias:0.01})
 });
 export function normalizePCGraphicsMode(value){return MODES.includes(value)?value:'auto';}
