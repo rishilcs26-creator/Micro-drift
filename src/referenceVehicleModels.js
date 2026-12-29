@@ -14,6 +14,8 @@ export const REFERENCE_VEHICLE_MODELS=Object.freeze({
 });
 const cache=new Map();
 
+export function getReferenceVehicleLoadMode(enableWheelSegmentation=true){return enableWheelSegmentation?'articulated-pc':'static-complete-glb-preview';}
+
 export function resetVehicleWheelEntries(wheels){
  if(Array.isArray(wheels))wheels.length=0;
  return wheels;
@@ -162,7 +164,8 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   chassis.updateMatrixWorld(true);
   const generatedPBRDetailMapCount=preparePhysicalMaterials(model,THREE_NS);
   const pbrTextureResult=pbrTexturePackage?applyValidatedVehiclePBRTextures(model,{...pbrTexturePackage,vehicleId,THREE:THREE_NS}):{applied:false,reason:'no-verified-package'};
-  const wheelRecovery=enableWheelSegmentation
+  const loadMode=getReferenceVehicleLoadMode(enableWheelSegmentation);
+  const wheelRecovery=loadMode==='articulated-pc'
    ?segmentReferenceWheelNodes(model,chassis,{THREE:THREE_NS,rotationY:entry.rotationY||0,wheelCenters:entry.wheelCenters})
    :{loaded:true,mode:'static-complete-glb',wheelNodeNames:[],hiddenWheelVisuals:[],componentCount:0,wheelTriangleCounts:[],wheelAnchorCenters:[],bodyTriangleCount:diagnostics.triangleCount};
   if(!wheelRecovery.loaded){
@@ -180,11 +183,11 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   diagnostics.authoredPBRPackage=pbrTextureResult;
   diagnostics.wheelNodeNames=wheelRecovery.wheelNodeNames;
   diagnostics.warnings=diagnostics.warnings.filter(warning=>!warning.startsWith('Wheel geometry is not independently addressable')&&!warning.startsWith('Single combined mesh limits per-part'));
-  diagnostics.wheelSegmentation=enableWheelSegmentation?'connected-component-recovery':'static-complete-glb-preview';
+  diagnostics.wheelSegmentation=loadMode==='articulated-pc'?'connected-component-recovery':'static-complete-glb-preview';
   diagnostics.recoveredWheelComponents=wheelRecovery.componentCount;
   diagnostics.wheelTriangleCounts=wheelRecovery.wheelTriangleCounts;
   diagnostics.wheelAnchorCenters=wheelRecovery.wheelAnchorCenters;
-  diagnostics.wheelCalibration=enableWheelSegmentation?'asset-specific-measured-centres':'not-required-for-static-preview';
+  diagnostics.wheelCalibration=loadMode==='articulated-pc'?'asset-specific-measured-centres':'not-required-for-static-preview';
   diagnostics.bodyTriangleCount=wheelRecovery.bodyTriangleCount;
   const fallbackVisibility={};
   const fallbackWheelVisuals=[];
@@ -203,7 +206,7 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   }
   car.userData.referenceModel=model;
   car.userData.referenceModelLoaded=true;
-  car.userData.referenceModelStatus={state:'loaded',vehicleId,src:entry.src,dimensions:fit.dimensions,wheelCount:enableWheelSegmentation?wheelRecovery.wheelNodeNames.length:4,wheelAnimation:enableWheelSegmentation?'recovered':'static-preview'};
+  car.userData.referenceModelStatus={state:'loaded',vehicleId,src:entry.src,dimensions:fit.dimensions,wheelCount:enableWheelSegmentation?wheelRecovery.wheelNodeNames.length:4,wheelAnimation:loadMode==='articulated-pc'?'recovered':'static-preview'};
   car.userData.referenceModelDimensions=fit.dimensions;
   car.userData.referenceModelDiagnostics=diagnostics;
   car.userData.referenceWheelNodes=wheelRecovery.wheelNodeNames;
