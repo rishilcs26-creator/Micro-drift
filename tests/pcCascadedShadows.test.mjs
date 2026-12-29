@@ -9,7 +9,7 @@ class Vector3{
  normalize(){const n=Math.sqrt(this.lengthSq())||1;this.x/=n;this.y/=n;this.z/=n;return this;}
  copy(v){return this.set(v.x,v.y,v.z);}
 }
-class Group{constructor(){this.children=[];this.parent=null;}add(x){this.children.push(x);x.parent=this;}remove(x){this.children=this.children.filter(y=>y!==x);x.parent=null;}}
+class Group{constructor(){this.children=[];this.parent=null;}add(x){this.children.push(x);x.parent=this;}remove(x){this.children=this.children.filter(y=>y!==x);x.parent=null;}traverse(fn){fn(this);for(const child of this.children){if(child.traverse)child.traverse(fn);else fn(child);}}}
 class FakeCSM{
  constructor(options){this.options=options;this.lights=[0,1,2].map(()=>({color:{copy(v){this.value=v.value;}},intensity:options.lightIntensity,shadow:{mapSize:{set(w,h){this.width=w;this.height=h;}},map:null,needsUpdate:false}}));this.lightDirection=options.lightDirection;this.shaders=new Map();this.updated=0;this.frustumUpdates=0;this.disposed=false;this.removed=false;}
  setupMaterial(material){material.defines={...(material.defines||{}),USE_CSM:1,CSM_CASCADES:3};material.onBeforeCompile=shader=>{shader.csm=true;};}
