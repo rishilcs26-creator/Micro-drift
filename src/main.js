@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {runNonCriticalFrameTask} from './frameTaskGuard.js?v=weather-frame-fault-isolation-1';
 import {updateFoliageWindShader} from './foliageWindUniforms.js?v=foliage-wind-uniform-guard-1';
 import {createStartupDiagnostics} from './startupDiagnostics.js?v=startup-event-diagnostics-2';
-import {createSessionDiagnostics} from './sessionDiagnostics.js?v=session-stop-trace-1';
+import {createSessionDiagnostics} from './sessionDiagnostics.js?v=session-stop-trace-2';
 import {createMobilePerformanceState,stepMobilePerformanceBudget,mobileShadowMapSize} from './mobilePerformance.js?v=mobile-adaptive-shadow-quality-2';
 import {normalizePCGraphicsMode,getPCGraphicsProfile,applyPCGraphicsProfile} from './pcGraphicsControl.js?v=pc-graphics-control-1';
 import {createPCShadowFitState,stepPCShadowFit} from './pcShadowFit.js?v=pc-camera-fitted-shadow-1';
@@ -176,7 +176,8 @@ function announceOpenWorldDiscovery(point){
 }
 const state = { started:false, steer:0, throttle:0, drift:false, handbrake:false, boostRequested:false, boostActive:false, brake:false, reverse:false, neutral:false, autoSequential:true, manualGear:1, launchControl:false, clutchKick:false, speed:0, yaw:0, rpm:1050, gear:1, charge:0, collisionCount:0, impactSpeed:0, lap:1, checkpoint:0, raceTime:0, finished:false, driveStickInput:{active:false,source:'—',x:0,y:0,throttle:0,reverse:false,steer:0} };
 let sessionReason='menu',sessionChangedAt=performance.now();
-function setDrivingSession(active,reason){state.started=Boolean(active);sessionReason=reason;sessionChangedAt=performance.now();}
+const sessionDiagnostics=createSessionDiagnostics();
+function setDrivingSession(active,reason){state.started=Boolean(active);sessionReason=reason;sessionChangedAt=performance.now();sessionDiagnostics.record(state.started,reason,new Error().stack);}
 let runtimeFrameCount=0,runtimePhysicsStepCount=0,lastInputEvent='NONE',lastInputAt=0,lastFrameAt=0,lastPhysicsStepAt=0,lastRuntimeError=null,lastRuntimeErrorStack='';
 const startupDiagnostics=createStartupDiagnostics();
 addEventListener('error',event=>{lastRuntimeError=String(event.message||event.error?.message||'window error');lastRuntimeErrorStack=String(event.error?.stack||'');});
