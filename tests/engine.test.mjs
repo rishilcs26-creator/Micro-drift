@@ -1365,3 +1365,12 @@ test('default engine delivers a stronger torque curve than the previous baseline
  const upgraded=new MacroDriftEngine(),baseline=new MacroDriftEngine({peakTorque:.55});
  assert.ok(upgraded.torqueAt(4000)>baseline.torqueAt(4000)*1.3);
 });
+
+test('performance gearing increases low and middle gear torque multiplication without sacrificing the high-speed envelope',()=>{
+ const e=new MacroDriftEngine();
+ assert.equal(e.config.finalDrive,6.2);
+ assert.deepEqual(e.config.gearRatios,[3.35,2.25,1.62,1.18,.59]);
+ const baselineFinalDrive=5.8,baselineRatios=[3.1,2.05,1.48,1.12,.59];
+ for(let i=0;i<4;i++)assert.ok(e.config.gearRatios[i]*e.config.finalDrive>baselineRatios[i]*baselineFinalDrive,`gear ${i+1} should deliver more wheel torque`);
+ assert.ok(e.config.maxSpeed>=55);
+});
