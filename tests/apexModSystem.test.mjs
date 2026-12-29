@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {ApexModSystem,GARAGE_CARS,PART_CATALOG,DEFAULT_BUILDS} from '../src/apexModSystem.js';
 
-test('all four garage vehicles have complete, independently valid default builds',()=>{
+test('all garage vehicles have complete, independently valid default builds',()=>{
  for(const id of Object.keys(GARAGE_CARS)){
   const system=new ApexModSystem(id),result=system.validateAndOptimise(system.defaultBuild());
   assert.equal(result.warnings.length,0,id+' default build should be clean');
