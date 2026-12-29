@@ -1,4 +1,4 @@
-export function buildVehicleFenderFlareData({side=1,wheelZ=0,innerRadius=.34,outerRadius=.455,innerX=.625,outerX=.715,centerY=.30,segments=28}={}) {
+export function buildVehicleFenderFlareData({side=1,wheelZ=0,innerRadius=.33,outerRadius=.415,innerX=.625,outerX=.70,centerY=.30,segments=28}={}) {
  if(![-1,1].includes(side)||!Number.isFinite(wheelZ)||!(outerRadius>innerRadius)||!(outerX>innerX)||!Number.isInteger(segments)||segments<8) {
   throw new TypeError('Invalid vehicle fender flare parameters');
  }
