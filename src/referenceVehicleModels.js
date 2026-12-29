@@ -18,7 +18,7 @@ async function getModel(src){
  })());
  return cache.get(src);
 }
-function preparePhysicalMaterials(root){
+function preparePhysicalMaterials(root,THREE){
  root.traverse(node=>{
   if(!node.isMesh)return;
   node.castShadow=true;node.receiveShadow=true;
@@ -26,7 +26,7 @@ function preparePhysicalMaterials(root){
   const source=Array.isArray(node.material)?node.material:[node.material];
   const materials=source.map(material=>{
    if(!material)return material;
-   const upgraded=new (material.isMeshPhysicalMaterial?material.constructor:material.constructor)();
+   const upgraded=new THREE.MeshPhysicalMaterial();
    upgraded.copy(material);
    upgraded.clearcoat=Math.max(Number(upgraded.clearcoat)||0,.55);
    upgraded.clearcoatRoughness=Math.min(Number(upgraded.clearcoatRoughness)||.22,.24);
@@ -68,7 +68,7 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE}={}){
   model.name='supplied-reference-vehicle-model';
   const chassis=car.userData.chassisRoot||car;
   const fit=fitModel(model,THREE_NS);
-  preparePhysicalMaterials(model);
+  preparePhysicalMaterials(model,THREE_NS);
   chassis.add(model);
   for(const name of ['bodywork','aero','engineBay','exhausts']){
    const fallback=chassis.getObjectByName(name);
