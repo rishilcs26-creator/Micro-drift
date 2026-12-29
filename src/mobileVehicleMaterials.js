@@ -35,7 +35,7 @@ function inject(source,anchor,addition){
  return source.replace(anchor,anchor+'\n'+addition);
 }
 export function configureMobileMetallicFlakes(material,profile=getMobilePaintProfile()){
- if(!material?.isMeshPhysicalMaterial)return false;
+ if(!material?.isMeshPhysicalMaterial&&!material?.isMeshStandardMaterial)return false;
  material.userData??={};
  if(!material.userData.mobileMetallicFlakesPatched){
   const previousCompile=material.onBeforeCompile;
@@ -79,7 +79,7 @@ export function applyMobileMetallicFlakes(root,qualityTier=0){
   const materials=Array.isArray(object.material)?object.material:(object.material?[object.material]:[]);
   for(const material of materials){
    if(!material?.isMeshPhysicalMaterial)continue;
-   if((Number(material.metalness)||0)>.12&&(Number(material.clearcoat)||0)>.2&&configureMobileMetallicFlakes(material,profile))count++;
+   if((Number(material.metalness)||0)>.12&&(Number(material.roughness)||0)<.9&&configureMobileMetallicFlakes(material,profile))count++;
   }
  });
  return count;
