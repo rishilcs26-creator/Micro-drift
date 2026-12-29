@@ -18,6 +18,7 @@ import {configurePCVolumetricSmoke,updatePCVolumetricSmoke} from './pcVolumetric
 import {createPCHeatHazeState,renderPCHeatHaze,getPCHeatHazeProfile,getPCHeatHazeIntensity} from './pcHeatHaze.js?v=pc-thermal-heat-haze-motion-blur-2';
 import {CSM} from 'three/addons/csm/CSM.js';
 import {createPCCascadedShadowState} from './pcCascadedShadows.js?v=pc-cascaded-shadows-1';
+import {createPCTyreContactShadows} from './pcTyreContactShadows.js?v=pc-tyre-contact-grounding-1';
 import {samplePCAtmosphereGrade} from './pcAtmosphereGrade.js?v=pc-atmosphere-grade-2';
 import {applyPCAtmosphereFogRange} from './pcAtmosphereFog.js?v=pc-atmospheric-depth-1';
 import {createGpuFrameTimer} from './pcGpuFrameTimer.js?v=pc-gpu-frame-timer-1';
@@ -191,7 +192,7 @@ addEventListener('error',event=>{lastRuntimeError=String(event.message||event.er
 addEventListener('unhandledrejection',event=>{lastRuntimeError=String(event.reason?.message||event.reason||'unhandled rejection');lastRuntimeErrorStack=String(event.reason?.stack||'');});
 window.__macroDriftRuntime={snapshot:()=>{const physics={x:engine.x,z:engine.z},rendered=car?{x:car.position.x,y:car.position.y,z:car.position.z}:null,view=camera?{x:camera.position.x,y:camera.position.y,z:camera.position.z,targetX:camera.getWorldDirection(new THREE.Vector3()).x,targetY:camera.getWorldDirection(new THREE.Vector3()).y,targetZ:camera.getWorldDirection(new THREE.Vector3()).z}:null;return {deviceClass:{platform:navigator.platform,mobileGraphics,pcGraphicsDevice,maxTouchPoints:navigator.maxTouchPoints},mobileQuality:{tier:mobilePerformanceState.qualityTier,renderScale:mobilePerformanceState.scale,averageFrameMs:Number(mobilePerformanceState.averageFrameMs.toFixed(1))},renderDiagnostics:{webglContextLost:!!renderer?.getContext?.()?.isContextLost?.(),canvasWidth:canvas?.width??0,canvasHeight:canvas?.height??0,canvasClientWidth:canvas?.clientWidth??0,canvasClientHeight:canvas?.clientHeight??0,rendererPixelRatio:renderer?.getPixelRatio?.()??0,rendererInfo:renderer?.info?{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures}:null},started:state.started,paused:!!state.paused,sessionReason,sessionChangedAt,frames:runtimeFrameCount,physicsSteps:runtimePhysicsStepCount,lastFrameAt,lastPhysicsStepAt,lastRuntimeError,lastRuntimeErrorStack,lastMenuExitAction,lastMenuPointerType,startup:startupDiagnostics.snapshot(),sessionTransitions:sessionDiagnostics.snapshot(),stick:{...state.driveStickInput},inputSource:state.driveStickInput?.source||'—',inputActive:!!state.driveStickInput?.active,throttle:state.throttle,brake:state.brake,reverse:state.reverse,steer:state.steer,handbrake:state.handbrake,boostRequested:state.boostRequested,boostActive:state.boostActive,boostCharge:state.charge,speed:state.speed,speedKmh:state.speed*3.6,cameraMode:raceCameraMode,physicsPosition:physics,renderedCarPosition:rendered,physicsRenderError:rendered?Math.hypot(rendered.x-physics.x,rendered.z-physics.z):null,camera:view,lastInputEvent,lastInputAt}}};
 let mobileShadowLight=null,pcGraphicsLight=null;
-let pcCascadedShadowState=null;
+let pcCascadedShadowState=null,pcTyreContactShadowState=null;
 let pcGpuFrameTimer=null,pcResolutionState=createPCResolutionState({basePixelRatio:Math.min(devicePixelRatio||1,pcGraphicsProfile.maxPixelRatio)}),pcAppliedResolutionScale=1;
 let pcShadowFitState=createPCShadowFitState();
 let pcVehicleReflectionState=createPCVehicleReflectionState();
@@ -764,7 +765,7 @@ function disposeSceneResource(object){
   if(object.material){for(const material of Array.isArray(object.material)?object.material:[object.material])if(material&&typeof material.dispose==='function')material.dispose();}
 }
 function buildWorld() {
-  pcCascadedShadowState?.dispose();pcCascadedShadowState=null;
+  pcCascadedShadowState?.dispose();pcCascadedShadowState=null;pcTyreContactShadowState?.dispose();pcTyreContactShadowState=null;
   disposePCVehicleReflections(pcVehicleReflectionState);
   pcVehicleReflectionState=createPCVehicleReflectionState();
   discoveryWildlife=null;discoveryWildlifeClock=0;discoveryWildlifeTime=0;
@@ -2056,7 +2057,7 @@ function buildWorld() {
   }
   // Domino chains are removed from playable routes; they remain a source
   // of visual clutter and false obstacle expectations rather than useful scenery.
-  car=makeCar(selectedVehicleId);car.position.set(START_POS.x,.08,START_POS.z);car.rotation.y=startYaw;scene.add(car);car.userData.referenceModelPromise=loadReferenceVehicleModel(car,selectedVehicleId,{THREE,enableWheelSegmentation:true,mobileOptimized:false});
+  car=makeCar(selectedVehicleId);car.position.set(START_POS.x,.08,START_POS.z);car.rotation.y=startYaw;scene.add(car);if(pcGraphicsDevice)pcTyreContactShadowState=createPCTyreContactShadows({THREE,scene,profile:pcGraphicsProfile.id});car.userData.referenceModelPromise=loadReferenceVehicleModel(car,selectedVehicleId,{THREE,enableWheelSegmentation:true,mobileOptimized:false});
   if(pcGraphicsDevice)applyPCMetallicFlakes(car,pcGraphicsProfile);
   if(pcGraphicsDevice)applyPCTextureFiltering(renderer,scene,pcGraphicsProfile);
   if(pcGraphicsDevice)configurePCVehicleReflections(pcVehicleReflectionState,{THREE,renderer,scene,car,profile:pcVehicleReflectionProfile});
@@ -3329,6 +3330,7 @@ function frame(){
     if(stuntHud&&sim.stuntScore){stuntHud.classList.toggle('visible',sim.stuntScore.popupTimer>0);if(sim.stuntScore.popupTimer>0){stuntAward.textContent='+'+sim.stuntScore.lastAward.toLocaleString();stuntLabel.textContent=sim.stuntScore.lastLabel;}stuntTotal.textContent='STUNT SCORE · '+sim.stuntScore.totalScore.toLocaleString();}
     car.position.set(sim.x,.08+sim.height+sampleVehicleVisualGroundOffset(sim),sim.z);
     car.rotation.set(sim.bodyPitch,sim.yaw,sim.bodyRoll);
+    if(pcGraphicsDevice&&pcTyreContactShadowState)pcTyreContactShadowState.update({x:sim.x,z:sim.z,yaw:sim.yaw,airborne:!!sim.airborne,suspension:sim.suspension,profile:pcGraphicsProfile.id});
     const steerVisual=THREE.MathUtils.clamp(state.steer,-1,1);
 
     updateRace();
