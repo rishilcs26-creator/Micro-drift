@@ -1265,10 +1265,10 @@ function buildWorld() {
         shader.uniforms.uLeafSunIntensity={value:1};
         shader.fragmentShader=shader.fragmentShader.replace(
           '#include <common>',
-          '#include <common>\\n'+leafPatch.fragmentHeader
+          '#include <common>\n'+leafPatch.fragmentHeader
         ).replace(
           '#include <lights_fragment_end>',
-          '#include <lights_fragment_end>\\n'+leafPatch.fragmentBody
+          '#include <lights_fragment_end>\n'+leafPatch.fragmentBody
         );
         shader.vertexShader=shader.vertexShader.replace(
           '#include <common>',
@@ -2886,9 +2886,9 @@ function bind(){
   const renderRuntimeReport=()=>{const report=runtimeReport();const output=$('runtimeDiagnosticsReport');const health=$('runtimeHealth');if(output)output.textContent=JSON.stringify(report,null,2);if(health){const active=report.session.status==='LIVE';const stalled=report.session.status==='STALLED';health.textContent=report.error?'ERROR':stalled?'PHYSICS STALLED':active?'LIVE':'IDLE · MENU';health.dataset.status=report.error?'fail':stalled?'warn':active?'pass':'idle';}return report;};
 
   const copyDiagnosticsPacket=async(packet)=>{const output=$('runtimeDiagnosticsReport');try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(packet);$('diagnosticsManualCopy')?.remove();return true;}}catch{}let field=$('diagnosticsManualCopy');if(!field){field=document.createElement('textarea');field.id='diagnosticsManualCopy';field.readOnly=true;field.setAttribute('aria-label','Diagnostics report for manual copying');field.style.cssText='display:block;box-sizing:border-box;width:100%;min-height:220px;margin-top:12px;padding:12px;border:1px solid #d18b45;border-radius:8px;background:#111;color:#fff;font:12px/1.45 monospace;white-space:pre;user-select:text;-webkit-user-select:text;';(output?.parentElement||$('runtimeHealth')?.parentElement||document.body).append(field);}field.value=packet;field.focus();field.select();field.setSelectionRange(0,field.value.length);try{if(document.execCommand('copy')){field.remove();return true;}}catch{}field.focus();field.setSelectionRange(0,field.value.length);return false;};
-  $('copyDriveDiagnosticsBtn')?.addEventListener('click',async()=>{try{const test=$('driveDiagnosticsResult')?.textContent||'NO DRIVE TEST RUN YET';const packet='MACRO DRIFT DRIVE TEST RESULTS\\n'+test+'\\n\\nLIVE SESSION\\n'+JSON.stringify(runtimeReport(),null,2);const copied=await copyDiagnosticsPacket(packet);$('runtimeHealth').textContent=copied?'TEST RESULTS COPIED':'SELECT TEXT BELOW · PRESS AND HOLD TO COPY';}catch(error){showToast('COPY FAILED · '+(error?.message||'DIAGNOSTICS UNAVAILABLE'));}});
+  $('copyDriveDiagnosticsBtn')?.addEventListener('click',async()=>{try{const test=$('driveDiagnosticsResult')?.textContent||'NO DRIVE TEST RUN YET';const packet='MACRO DRIFT DRIVE TEST RESULTS\n'+test+'\n\nLIVE SESSION\n'+JSON.stringify(runtimeReport(),null,2);const copied=await copyDiagnosticsPacket(packet);$('runtimeHealth').textContent=copied?'TEST RESULTS COPIED':'SELECT TEXT BELOW · PRESS AND HOLD TO COPY';}catch(error){showToast('COPY FAILED · '+(error?.message||'DIAGNOSTICS UNAVAILABLE'));}});
   $('refreshRuntimeDiagnosticsBtn')?.addEventListener('click',()=>{try{renderRuntimeReport();}catch(error){$('runtimeDiagnosticsReport').textContent='SNAPSHOT ERROR · '+(error?.message||String(error));}});
-  $('copyRuntimeDiagnosticsBtn')?.addEventListener('click',async()=>{try{const report=renderRuntimeReport();const packet='MACRO DRIFT LIVE REPAIR PACKET\\n'+JSON.stringify(report,null,2);const copied=await copyDiagnosticsPacket(packet);$('runtimeHealth').textContent=copied?'COPIED':'SELECT TEXT BELOW · PRESS AND HOLD TO COPY';}catch(error){$('runtimeHealth').textContent='REPORT ERROR · '+(error?.message||String(error));}});
+  $('copyRuntimeDiagnosticsBtn')?.addEventListener('click',async()=>{try{const report=renderRuntimeReport();const packet='MACRO DRIFT LIVE REPAIR PACKET\n'+JSON.stringify(report,null,2);const copied=await copyDiagnosticsPacket(packet);$('runtimeHealth').textContent=copied?'COPIED':'SELECT TEXT BELOW · PRESS AND HOLD TO COPY';}catch(error){$('runtimeHealth').textContent='REPORT ERROR · '+(error?.message||String(error));}});
   $('exportRuntimeDiagnosticsBtn')?.addEventListener('click',()=>{try{const report=renderRuntimeReport();const blob=new Blob([JSON.stringify(report,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='macro-drift-runtime-repair-packet.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(error){$('runtimeDiagnosticsReport').textContent='EXPORT ERROR · '+(error?.message||String(error));}});
   applyHudOptions();
   setGameMode(activeGameMode);
