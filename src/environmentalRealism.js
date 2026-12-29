@@ -1,4 +1,3 @@
-import * as THREE from 'three';
 const clamp=(value,min,max)=>Math.min(max,Math.max(min,Number.isFinite(value)?value:min));
 const mix=(a,b,t)=>Math.round(a*(1-t)+b*t);
 const mixHex=(a,b,t)=>{const channel=shift=>mix((a>>shift)&255,(b>>shift)&255,t);return(channel(16)<<16)|(channel(8)<<8)|channel(0);};
@@ -7,6 +6,7 @@ const PROFILES=Object.freeze([
  Object.freeze({fogStrength:1,windScale:1,transmission:1,terrainDetail:1}),
  Object.freeze({fogStrength:1.08,windScale:1.12,transmission:1.12,terrainDetail:1.12})
 ]);
+const makeColor=(hex=0x9ab3c9)=>({r:((hex>>16)&255)/255,g:((hex>>8)&255)/255,b:(hex&255)/255,isColor:true,setHex(value){this.r=((value>>16)&255)/255;this.g=((value>>8)&255)/255;this.b=(value&255)/255;return this;},setRGB(r,g,b){this.r=r;this.g=g;this.b=b;return this;},copy(value){this.r=value.r;this.g=value.g;this.b=value.b;return this;}});
 const fogUniforms=new WeakMap();
 const slopeUniforms=new WeakMap();
 
@@ -37,7 +37,7 @@ export function configureHeightFog(material,{baseY=0,height=42,color=0x9ab3c9,st
    previousCompile?.call(this,shader,renderer);
    shader.uniforms.uEnvFogBaseY={value:0};
    shader.uniforms.uEnvFogHeight={value:42};
-   shader.uniforms.uEnvFogColor={value:new THREE.Color(0x9ab3c9)};
+   shader.uniforms.uEnvFogColor={value:makeColor(0x9ab3c9)};
    shader.uniforms.uEnvFogStrength={value:.42};
    shader.uniforms.uEnvFogStart={value:30};
    shader.uniforms.uEnvFogEnd={value:320};
@@ -88,7 +88,7 @@ export function configureSlopeTerrainBlend(material,{rockColor=0x5c5852,threshol
   const previousCompile=material.onBeforeCompile;
   material.onBeforeCompile=function(shader,renderer){
    previousCompile?.call(this,shader,renderer);
-   shader.uniforms.uEnvRockColor={value:new THREE.Color(0x5c5852)};
+   shader.uniforms.uEnvRockColor={value:makeColor(0x5c5852)};
    shader.uniforms.uEnvSlopeThreshold={value:.68};
    shader.uniforms.uEnvSlopeBlend={value:.75};
    shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\\nvarying vec3 vEnvTerrainNormal;');
@@ -123,6 +123,6 @@ export function syncEnvironmentalSun({sun,sunDirection,csm,azimuth=135,elevation
  const target=sunDirection?.set?sunDirection.set(direction.x,direction.y,direction.z):direction;
  sun.position.set(-direction.x*520,-direction.y*520,-direction.z*520);
  sun.target?.position?.set?.(0,0,0);
- if(csm?.lightDirection?.copy&&target?.clone)csm.lightDirection.copy(target).negate().normalize();
+ if(csm?.lightDirection?.copy)csm.lightDirection.copy(target).negate().normalize();
  return Object.freeze(direction);
 }
