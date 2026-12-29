@@ -88,7 +88,7 @@ test('garage studio applies validated tuning and renders selected modular parts'
   readFile(new URL('../classic-race.html',import.meta.url),'utf8')
  ]);
  assert.match(main,/const modSystem=new ApexModSystem\(selectedVehicleId\)/);
- assert.match(main,/new MacroDriftEngine\(modSystem\.getEngineConfig\(modResult\)\)/);
+ assert.match(main,/new MacroDriftEngine\\(modSystem\\.getEngineConfig\\(modResult\\)\\)/);
  assert.match(main,/bodywork\.scale\.x=archScale/);
  assert.match(main,/const wheelStyle=fit\.wheels/);
  assert.match(main,/fit\.frontAero==='splitter'\|\|fit\.frontAero==='fmic'/);
