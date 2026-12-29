@@ -17,8 +17,8 @@ test('open differential favours the rear tyre with greater contact capacity',()=
  assert.ok(r.wheelForces[2]<=r.wheelCapacities[2]+1e-9);
 });
 test('limited-slip response progressively equalises axle torque without exceeding grip',()=>{
- const open=distributeDriveTorque({...base,surfaceMu:[.3,1,1,1],differentialStrength:.2});
- const locked=distributeDriveTorque({...base,surfaceMu:[.3,1,1,1],differentialStrength:1});
+ const open=distributeDriveTorque({...base,requestedForce:5,surfaceMu:[.3,1,1,1],differentialStrength:.2});
+ const locked=distributeDriveTorque({...base,requestedForce:5,surfaceMu:[.3,1,1,1],differentialStrength:1});
  assert.ok(Math.abs(locked.rearShares[0]-locked.rearShares[1])<Math.abs(open.rearShares[0]-open.rearShares[1]));
  assert.ok(locked.wheelForces[0]<=locked.wheelCapacities[0]+1e-9);
  assert.ok(locked.wheelForces[2]<=locked.wheelCapacities[2]+1e-9);
