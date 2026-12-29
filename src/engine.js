@@ -476,7 +476,7 @@ export class MacroDriftEngine {
       // firmly, while the suspension extends more freely to keep the tyres planted.
       const landingDamping=Number.isFinite(this.landingRecovery)?this.landingRecovery:0;
       const dampingResponse=sampleAdaptiveSuspensionDamping({velocity:wheel.velocity,load:wheelLoad,surface:wheel.surface||this.surface,landingRecovery:landingDamping});
-      const stopState=sampleProgressiveSuspensionStops({travel:wheel.travel,velocity:wheel.velocity,minTravel:c.suspensionTravel*.08,maxTravel:c.suspensionTravel*.92,zoneFraction:c.suspensionStopZoneFraction??.2,compressionStrength:c.suspensionBumpStopStrength??3.2,reboundStrength:c.suspensionDroopStopStrength??2.1});
+      const stopState=sampleProgressiveSuspensionStops({travel:wheel.travel,velocity:wheel.velocity,minTravel:c.suspensionTravel*.08,maxTravel:c.suspensionTravel*.92,zoneFraction:c.suspensionStopZoneFraction??.1,compressionStrength:c.suspensionBumpStopStrength??1.4,reboundStrength:c.suspensionDroopStopStrength??1});
       wheel.upperStopEngagement=stopState.upperEngagement;wheel.lowerStopEngagement=stopState.lowerEngagement;
       const stopDamping=wheel.velocity>0?1+stopState.upperEngagement*stopState.compressionStrength:1+stopState.lowerEngagement*stopState.reboundStrength;
       const damping=(wheel.velocity>0?c.suspensionCompressionDamping*dampingResponse.compressionScale*(1+.45*landingDamping):c.suspensionReboundDamping*dampingResponse.reboundScale*(1+.12*landingDamping))*stopDamping;
