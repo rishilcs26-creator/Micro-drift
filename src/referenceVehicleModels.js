@@ -1,6 +1,7 @@
 import {inspectVehicleAsset} from './vehicleAssetDiagnostics.js';
 import {createVehiclePBRDetailMaps} from './vehiclePBRDetailMaps.js';
 import {applyValidatedVehiclePBRTextures} from './vehiclePBRMaterialBinding.js';
+import {applyReferenceVehiclePBRFinishes} from './vehiclePBRFinishes.js';
 import {segmentReferenceWheelNodes} from './vehicleWheelSegmentation.js';
 let loaderPromise=null;
 
@@ -158,6 +159,8 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
    car.userData.referenceModelStatus={state:'failed',vehicleId,src:entry.src,reason:failure.reason,detail:failure.detail};
    return failure;
   }
+  const pbrFinish=applyReferenceVehiclePBRFinishes(model,chassis,wheelRecovery.wheelNodeNames,vehicleId);
+  diagnostics.pbrFinish=pbrFinish;
   diagnostics.generatedPBRDetailMaps=generatedPBRDetailMapCount;
   diagnostics.generatedPBRDetailMapSource='derived-from-embedded-base-colour';
   diagnostics.authoredPBRPackage=pbrTextureResult;
