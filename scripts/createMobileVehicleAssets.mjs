@@ -1,4 +1,4 @@
-import {copyFileSync,mkdirSync,readFileSync} from 'node:fs';
+import {copyFileSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {basename,join,resolve} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
@@ -33,6 +33,8 @@ export function createMobileVehicleAssets(sourceDirectory,outputDirectory,{run=s
   if(!outputCheck.valid)throw new Error('Mobile fallback GLB invalid for '+asset.id);
   results.push({id:asset.id,file:asset.file,sourceBytes:original.length,mobileBytes:outputBuffer.length,geometryReduced:usedSimplified,warning});
  }
+ const manifest=Object.fromEntries(results.map(item=>[item.id,{file:item.file,geometryReduced:item.geometryReduced,sourceBytes:item.sourceBytes,mobileBytes:item.mobileBytes}]));
+ writeFileSync(join(output,'manifest.json'),JSON.stringify({version:1,vehicles:manifest},null,2)+'\\n');
  return results;
 }
 
