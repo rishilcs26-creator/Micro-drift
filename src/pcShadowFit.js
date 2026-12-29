@@ -51,7 +51,7 @@ export function fitPCShadowToCamera({camera,light,profile,padding=18,nearDistanc
   minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);
   minDepth=Math.min(minDepth,depth);maxDepth=Math.max(maxDepth,depth);
  }
- const mapSize=finiteRange(Number(profile?.shadowMapSize),2048,256,16384);
+ const mapSize=Math.round(finiteRange(Number(profile?.shadowMapSize),2048,256,16384));
  const spanX=maxX-minX+safePadding*2,spanY=maxY-minY+safePadding*2;
  const texelX=spanX/mapSize,texelY=spanY/mapSize;
  const centerX=dot(center,right),centerY=dot(center,up);
@@ -73,7 +73,7 @@ export function fitPCShadowToCamera({camera,light,profile,padding=18,nearDistanc
  shadowCamera.updateProjectionMatrix?.();
  light.target.updateMatrixWorld?.();light.updateMatrixWorld?.();
  light.shadow.needsUpdate=true;
- return {center,texelX,texelY,shadowNear:shadowCamera.near,shadowFar:shadowCamera.far,
+ return {center,texelX,texelY,mapSize,shadowNear:shadowCamera.near,shadowFar:shadowCamera.far,
   bounds:{left:shadowCamera.left,right:shadowCamera.right,bottom:shadowCamera.bottom,top:shadowCamera.top}};
 }
 export function stepPCShadowFit(state,options){

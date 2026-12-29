@@ -75,3 +75,14 @@ test('corrupt scheduler state is recovered to a bounded finite interval',()=>{
  assert.equal(state.elapsed,.1);
  assert.equal(stepPCShadowFit(null,{...f,dt:.1}),false);
 });
+
+test('shadow map resolution is normalized to an integer within hardware-safe bounds',()=>{
+ const f=fixture();
+ const fractional=fitPCShadowToCamera({...f,profile:{shadowMapSize:4096.6}});
+ assert.equal(fractional.mapSize,4097);
+ assert.ok(Math.abs(fractional.texelX-(fractional.bounds.right-fractional.bounds.left)/4097)<1e-8);
+ const invalid=fitPCShadowToCamera({...f,profile:{shadowMapSize:Infinity}});
+ assert.equal(invalid.mapSize,2048);
+ const oversized=fitPCShadowToCamera({...f,profile:{shadowMapSize:1e9}});
+ assert.equal(oversized.mapSize,16384);
+});
