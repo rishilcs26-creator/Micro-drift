@@ -28,11 +28,9 @@ export function sampleDiscoveryWildlife(plan,timeSeconds=0){
  const time=Number.isFinite(timeSeconds)?timeSeconds:0,samples=[];
  for(const site of plan.sites){
   const angle=site.phase+time*site.speed;
-  const centerX=site.x+Math.cos(angle)*site.birds[0].radius;
-  const centerZ=site.z+Math.sin(angle)*site.birds[0].radius;
   for(const bird of site.birds){
-   const x=centerX-Math.sin(angle)*bird.offset;
-   const z=centerZ+Math.cos(angle)*bird.offset;
+   const x=site.x+Math.cos(angle)*bird.radius-Math.sin(angle)*bird.offset;
+   const z=site.z+Math.sin(angle)*bird.radius+Math.cos(angle)*bird.offset;
    samples.push(Object.freeze({x,y:bird.height+Math.sin(time*.72+bird.bobPhase)*.62,z,yaw:Math.atan2(-Math.sin(angle),Math.cos(angle)),scale:bird.scale}));
   }
  }
@@ -50,7 +48,7 @@ export function buildDiscoveryWildlife({plan,THREE,scene,mat}={}){
  const update=timeSeconds=>{
   const samples=sampleDiscoveryWildlife(plan,timeSeconds);
   samples.forEach((bird,index)=>{
-   pose.position.set(bird.x,bird.y,bird.z);pose.rotation.set(0,bird.yaw,1.08);pose.scale.set(bird.scale,bird.scale*.13,bird.scale*.24);pose.updateMatrix();left.setMatrixAt(index,pose.matrix);
+   pose.position.set(bird.x,bird.y,bird.z);pose.rotation.set(0,bird.yaw,1.08);pose.scale.set(bird.scale*.14,bird.scale*.75,bird.scale*.12);pose.updateMatrix();left.setMatrixAt(index,pose.matrix);
    pose.rotation.set(0,bird.yaw,-1.08);pose.updateMatrix();right.setMatrixAt(index,pose.matrix);
   });
   left.instanceMatrix.needsUpdate=true;right.instanceMatrix.needsUpdate=true;
