@@ -66,9 +66,8 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE}={}){
   const source=await getModel(entry.src);
   if(car.userData.referenceModelToken!==token||!car.parent)return {loaded:false,reason:'stale'};
   const diagnostics=inspectVehicleAsset(source,{THREE:THREE_NS});
-  const model=source.clone(true);
+  model=source.clone(true);
   model.name='supplied-reference-vehicle-model';
-  const chassis=car.userData.chassisRoot||car;
   if(entry.rotationY)model.rotation.y=entry.rotationY;
   const fit=fitModel(model,THREE_NS);
   chassis.add(model);
@@ -80,6 +79,8 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE}={}){
    return {loaded:false,reason:'wheel-segmentation-failed',detail:wheelRecovery.reason,src:entry.src};
   }
   diagnostics.wheelNodeNames=wheelRecovery.wheelNodeNames;
+  diagnostics.warnings=diagnostics.warnings.filter(warning=>!warning.startsWith('Wheel geometry is not independently addressable')&&!warning.startsWith('Single combined mesh limits per-part'));
+  diagnostics.wheelSegmentation='connected-component-recovery';
   diagnostics.recoveredWheelComponents=wheelRecovery.componentCount;
   diagnostics.wheelTriangleCounts=wheelRecovery.wheelTriangleCounts;
   diagnostics.bodyTriangleCount=wheelRecovery.bodyTriangleCount;
@@ -94,6 +95,7 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE}={}){
   car.userData.referenceWheelNodes=wheelRecovery.wheelNodeNames;
   return {loaded:true,vehicleId,src:entry.src,dimensions:fit.dimensions,diagnostics,wheelRecovery};
  }catch(error){
+  if(model?.parent===chassis)chassis.remove(model);
   if(car.userData.referenceModelToken===token)car.userData.referenceModelError=String(error?.message||error);
   return {loaded:false,reason:'unavailable',src:entry.src,error:String(error?.message||error)};
  }
