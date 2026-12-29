@@ -38,6 +38,7 @@ export function fitPCShadowToCamera({camera,light,profile,padding=18,nearDistanc
  center.x/=corners.length;center.y/=corners.length;center.z/=corners.length;
  const sunDirection=normalize(light.userData?.pcShadowDirection||sub(light.position,light.target.position));
  if(length(sunDirection)<.5)throw new TypeError('Directional light has no valid direction');
+ if(![sunDirection.x,sunDirection.y,sunDirection.z].every(Number.isFinite)||length(sunDirection)<.5)throw new TypeError('Directional light has no valid direction');
  const forward=scale(sunDirection,-1),worldUp={x:0,y:1,z:0};
  let right=normalize(cross(forward,worldUp));
  if(length(right)<.1)right=normalize(cross(forward,{x:0,y:0,z:1}));
@@ -65,8 +66,8 @@ export function fitPCShadowToCamera({camera,light,profile,padding=18,nearDistanc
  const shadowCamera=light.shadow.camera;
  setVector(light.target.position,center);
  setVector(light.position,add(center,scale(sunDirection,lightDistance)));
- shadowCamera.left=minX-padding;shadowCamera.right=maxX+padding;
- shadowCamera.bottom=minY-padding;shadowCamera.top=maxY+padding;
+ shadowCamera.left=minX-safePadding;shadowCamera.right=maxX+safePadding;
+ shadowCamera.bottom=minY-safePadding;shadowCamera.top=maxY+safePadding;
  shadowCamera.near=Math.max(.1,safePadding*.2);shadowCamera.far=Math.max(shadowCamera.near+1,depthRange+safePadding*2+4);
  shadowCamera.updateProjectionMatrix?.();
  light.target.updateMatrixWorld?.();light.updateMatrixWorld?.();
