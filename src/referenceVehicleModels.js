@@ -55,11 +55,17 @@ export function disposeReferenceVehicleModel(car){
 const BODY_TARGET=Object.freeze({width:1.62,height:1.34,length:2.24});
 
 async function getModel(src){
- if(!cache.has(src))cache.set(src,(async()=>{
-  if(!loaderPromise)loaderPromise=import('three/addons/loaders/GLTFLoader.js').then(({GLTFLoader})=>new GLTFLoader());
-  const loader=await loaderPromise;
-  return new Promise((resolve,reject)=>loader.load(src,gltf=>resolve(gltf.scene),undefined,reject));
- })());
+ if(!cache.has(src)){
+  const pending=(async()=>{
+   if(!loaderPromise)loaderPromise=import('three/addons/loaders/GLTFLoader.js').then(({GLTFLoader})=>new GLTFLoader());
+   const loader=await loaderPromise;
+   return new Promise((resolve,reject)=>loader.load(src,gltf=>resolve(gltf.scene),undefined,reject));
+  })();
+  cache.set(src,pending);
+  pending.catch(()=>{
+   if(cache.get(src)===pending)cache.delete(src);
+  });
+ }
  return cache.get(src);
 }
 function preparePhysicalMaterials(root,THREE){
