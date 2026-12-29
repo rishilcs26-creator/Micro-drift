@@ -91,6 +91,8 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   diagnostics.wheelSegmentation='connected-component-recovery';
   diagnostics.recoveredWheelComponents=wheelRecovery.componentCount;
   diagnostics.wheelTriangleCounts=wheelRecovery.wheelTriangleCounts;
+  diagnostics.wheelAnchorCenters=wheelRecovery.wheelAnchorCenters;
+  diagnostics.wheelCalibration='asset-specific-measured-centres';
   diagnostics.bodyTriangleCount=wheelRecovery.bodyTriangleCount;
   for(const name of ['bodywork','aero','engineBay','exhausts']){
    const fallback=chassis.getObjectByName(name);
