@@ -1,30 +1,46 @@
-# MACRO DRIFT — Open World Motorsport
+# MACRO DRIFT — Open-World Motorsport
 
-A landscape-first, full-scale driving game built for mobile. Explore expansive destinations, drive connected roads, discover natural landscapes, and take performance cars through a cinematic third-person world. Optional racing challenges sit alongside free driving rather than replacing it.
+A full-scale open-world driving game with a dual-track development workflow.
+
+## Platform strategy
+
+- Primary target: Windows PC. Unreal Engine 5 is the production path for the downloadable game, high-fidelity rendering, physics and packaged builds.
+- Rapid preview: Three.js. The existing browser game remains available for quick gameplay iteration, input checks and regression testing while systems are ported to Unreal.
+- The Three.js preview is not the final PC graphics or performance benchmark. Unreal packaging, target-hardware profiling and visual validation are separate release gates.
 
 ## Game direction
 
-- **Free drive:** full-size roads, buildings, bridges, terrain and distant horizons. The optional circuit mode is being aligned with the same world-scale art direction.
-- **Driving:** player-controlled acceleration, braking, reverse, steering, handbrake drifting, boost and recovery.
-- **Camera:** road-level third-person chase framing, with additional cockpit and cinematic camera modes.
-- **Worlds:** eleven destinations, including Alpine Valley, Coastal Expressway, Canyon Switchbacks, Midnight Forest and Mountain Frontier.
-- **Garage:** four performance builds, vehicle tuning and a 3D workshop.
-- **Presentation:** cinematic motorsport, luxury automotive and performance-technology interface styling.
-- **Mobile:** landscape-first layout with touch controls designed to preserve the driving view.
+- Free drive: full-size roads, buildings, bridges, terrain and distant horizons. Optional challenges support free exploration rather than dominate it.
+- Driving: acceleration, braking, reverse, steering, handbrake drifting, boost and recovery.
+- Camera: road-level third-person chase framing, with additional cockpit and cinematic camera modes.
+- Worlds: expansive destinations with natural landscapes and connected roads.
+- Garage: performance builds, vehicle tuning and a 3D workshop.
+- Presentation: cinematic motorsport, luxury automotive and performance-technology styling.
 
-## Controls
+## Three.js browser preview
 
-- **Mobile:** landscape orientation. Use the left on-screen joystick for driving and steering; use the right-side drift control, handbrake, boost, reverse and recovery controls as shown in the HUD.
-- **Desktop:** W/S for speed, A/D or arrow keys to steer, Space for drift, E/Q or Shift/Ctrl for shifting, F for boost, and 1–4 or C for camera modes.
+Open the current GitHub Pages preview: https://rishilcs26-creator.github.io/Micro-drift/
+
+Run the browser regression suite:
+
+~~~sh
+node --test tests/*.test.mjs
+~~~
+
+## Unreal Engine PC project
+
+Open Unreal/MacroDrift/MacroDrift.uproject in Unreal Engine 5.6 or compatible later UE5. The initial C++ project is a foundation for the first PC vertical slice, with a temporary physics/camera test pawn and PC rendering defaults.
+
+See docs/UNREAL_PC_VERTICAL_SLICE.md for setup, vehicle import, Chaos Vehicle migration, packaging and benchmark gates.
+
+The Unreal scaffold has not yet been compiled or packaged in this repository automation environment. Do not interpret its presence as a tested downloadable Windows build.
 
 ## Development and validation
 
 Run the automated regression suite with:
 
-```sh
+~~~sh
 node --test tests/*.test.mjs
-```
+~~~
 
-The GitHub Actions validation workflow runs syntax checks and the Node test suite without deploying. GitHub Pages is the production preview host and deploys from `main`; Netlify is not part of this workflow.
-
-The current environment and vehicle systems are under active development. Browser shader compilation, GPU profiling and iPhone performance need device-level validation before any 60 FPS or final-quality claim is made.
+GitHub Actions validation runs syntax checks and the Node test suite. GitHub Pages remains the browser preview host. Netlify is not part of this workflow.
