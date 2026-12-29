@@ -6,6 +6,17 @@ import {applyValidatedVehiclePBRTextures} from './vehiclePBRMaterialBinding.js';
 import {applyReferenceVehiclePBRFinishes} from './vehiclePBRFinishes.js';
 import {segmentReferenceWheelNodes} from './vehicleWheelSegmentation.js';
 let loaderPromise=null;
+let mobileManifestPromise=null;
+async function getMobileVehicleLodInfo(vehicleId){
+ if(!mobileManifestPromise){
+  mobileManifestPromise=fetch('/models/mobile/manifest.json').then(response=>{
+   if(!response.ok)throw new Error('Mobile vehicle LOD manifest unavailable');
+   return response.json();
+  }).then(manifest=>manifest?.vehicles||{}).catch(()=>({}));
+ }
+ const manifest=await mobileManifestPromise;
+ return manifest[vehicleId]||null;
+}
 
 export const REFERENCE_VEHICLE_MODELS=Object.freeze({
  timeAttack:Object.freeze({src:'/models/16d1b78d2c3e85729a66d387da247ff0.glb',mobileSrc:'/models/mobile/16d1b78d2c3e85729a66d387da247ff0.glb',label:'Time-Attack Hot Hatch',rotationY:Math.PI/2,wheelCenters:{frontLeft:[-.323,-.0597,-.1669],frontRight:[-.2733,-.0585,.1773],rearLeft:[.3172,-.0433,-.1421],rearRight:[.2997,-.0525,.1534]}}),
@@ -146,12 +157,14 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
  const chassis=car.userData.chassisRoot||car;
  let modelSrc=mobileOptimized?(entry.mobileSrc||entry.src):entry.src;
  let mobileLodActive=mobileOptimized;
+ let mobileGeometryOptimized=false;
  car.userData.referenceModelToken=Symbol('superseded');
  disposeReferenceVehicleModel(car);
  let model=null;
  const token=Symbol(vehicleId);car.userData.referenceModelToken=token;
  car.userData.referenceModelStatus={state:'loading',vehicleId,src:modelSrc};
  try{
+  if(mobileOptimized){const lodInfo=await getMobileVehicleLodInfo(vehicleId);mobileGeometryOptimized=lodInfo?.geometryReduced===true;}
   const THREE_NS=THREE||await import('three');
   let source;
   try{source=await getModel(modelSrc);}
@@ -175,7 +188,7 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   chassis.updateMatrixWorld(true);
   const generatedPBRDetailMapCount=preparePhysicalMaterials(model,THREE_NS);
   const pbrTextureResult=pbrTexturePackage?applyValidatedVehiclePBRTextures(model,{...pbrTexturePackage,vehicleId,THREE:THREE_NS}):{applied:false,reason:'no-verified-package'};
-  let loadMode=getReferenceVehicleLoadMode(enableWheelSegmentation&&(!mobileOptimized||mobileLodActive),mobileLodActive);
+  let loadMode=getReferenceVehicleLoadMode(enableWheelSegmentation&&(!mobileOptimized||mobileGeometryOptimized),mobileLodActive);
   let wheelRecovery=loadMode.startsWith('articulated-')
    ?segmentReferenceWheelNodes(model,chassis,{THREE:THREE_NS,rotationY:entry.rotationY||0,wheelCenters:entry.wheelCenters})
    :{loaded:true,mode:'static-complete-glb',wheelNodeNames:[],hiddenWheelVisuals:[],componentCount:0,wheelTriangleCounts:[],wheelAnchorCenters:[],bodyTriangleCount:diagnostics.triangleCount};
@@ -223,7 +236,7 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   }
   car.userData.referenceModel=model;
   car.userData.referenceModelLoaded=true;
-  car.userData.referenceModelStatus={state:'loaded',vehicleId,src:modelSrc,dimensions:fit.dimensions,fit:fitDiagnostics,wheelCount:loadMode.startsWith('articulated-')?wheelRecovery.wheelNodeNames.length:4,wheelAnimation:loadMode.startsWith('articulated-')?'recovered':'static-preview'};
+  car.userData.referenceModelStatus={state:'loaded',vehicleId,src:modelSrc,dimensions:fit.dimensions,fit:fitDiagnostics,mobileGeometryOptimized:mobileLodActive?mobileGeometryOptimized:null,wheelCount:loadMode.startsWith('articulated-')?wheelRecovery.wheelNodeNames.length:4,wheelAnimation:loadMode.startsWith('articulated-')?'recovered':'static-preview'};
   car.userData.referenceModelDimensions=fit.dimensions;
   car.userData.referenceModelDiagnostics=diagnostics;
   car.userData.referenceWheelNodes=wheelRecovery.wheelNodeNames;
