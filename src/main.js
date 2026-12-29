@@ -17,7 +17,7 @@ import {createPCCascadedShadowState} from './pcCascadedShadows.js?v=pc-cascaded-
 import {createGpuFrameTimer} from './pcGpuFrameTimer.js?v=pc-gpu-frame-timer-1';
 import {createPCResolutionState,stepPCResolutionBudget,resetPCResolutionState} from './pcAdaptiveResolution.js?v=pc-adaptive-resolution-1';
 import {createPCVehicleReflectionState,getPCVehicleReflectionProfile,configurePCVehicleReflections,bindPCVehicleReflectionMaterials,stepPCVehicleReflections,disposePCVehicleReflections} from './pcVehicleReflections.js?v=pc-dynamic-vehicle-reflections-1';
-import {loadReferenceVehicleModel} from './referenceVehicleModels.js?v=reference-glb-vehicle-pipeline-1';
+import {loadReferenceVehicleModel} from './referenceVehicleModels.js?v=reference-glb-wheel-node-recovery-1';
 
 const mobileGraphics=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
 const pcGraphicsDevice=!/iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent);
@@ -3485,7 +3485,7 @@ function frame(){
       entry.mesh.rotation.x+=sim.speed*dt/.28;
       entry.mesh.rotation.y=entry.front?steerVisual*.48:0;
       const suspension=sim.suspension[i];
-      entry.mesh.position.y=.31+(engine.config.suspensionTravel*.42-suspension.travel);
+      entry.mesh.position.y=(entry.mesh.userData.referenceBaseY??.31)+(engine.config.suspensionTravel*.42-suspension.travel);
       const braking=state.brake||(state.handbrake&&!entry.front);
       const brakeLoad=braking?THREE.MathUtils.clamp(Math.abs(sim.speed)/24,0,1):0;
       entry.brakeHeat=THREE.MathUtils.clamp(entry.brakeHeat+(brakeLoad*.72-(braking?0:.16))*dt,0,1);
