@@ -20,7 +20,10 @@ void main(){
  vUv=uv;
  gl_Position=vec4(position.xy,0.0,1.0);
 }`,
-  fragment:`uniform sampler2D tDiffuse;
+  fragment:`#include <common>
+#include <tonemapping_pars_fragment>
+#include <colorspace_pars_fragment>
+uniform sampler2D tDiffuse;
 uniform vec2 uResolution;
 uniform vec2 uEngineUv;
 uniform vec2 uExhaustUv;
