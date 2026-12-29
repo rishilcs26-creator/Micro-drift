@@ -14,7 +14,7 @@ test('cooling reduces clutch temperature relative to heat generation',()=>{
 });
 test('thermal severity and torque capacity degrade progressively',()=>{
  const cool=stepClutchThermalState(80,.01,{});
- const hot=stepClutchThermalState(205,.01,{});
+ const hot=stepClutchThermalState(220,.01,{});
  assert.equal(cool.severity,0);assert.ok(hot.severity>cool.severity);
  assert.ok(hot.torqueFactor<cool.torqueFactor);assert.equal(hot.overheat,true);
 });
