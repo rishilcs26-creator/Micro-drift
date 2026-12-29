@@ -4,6 +4,7 @@ import { distributeBrakeForces } from './brakeDistribution.js?v=brake-balance-2'
 import { stepAbsPressureScales } from './absController.js?v=adaptive-abs-1';
 import { sampleFourWheelBrakeCooling } from './brakeCooling.js?v=adaptive-brake-cooling-1';
 import { stepEngineThermalState } from './engineCooling.js?v=adaptive-engine-thermal-1';
+import { stepTransmissionThermalState } from './transmissionCooling.js?v=adaptive-transmission-thermal-1';
 import { distributeDriveTorque } from './driveTorqueDistribution.js?v=adaptive-wheel-torque-1';
 import { stepTireWear, stepTireTemperature, tireTemperatureGripFactor, tirePressureGripFactor, tireCompoundSpec, TIRE_AMBIENT_TEMPERATURE } from './tireWear.js?v=tire-thermal-1';
 import {StuntScoringController} from './stuntScoring.js?v=stunt-score-1';
@@ -53,7 +54,7 @@ export class MacroDriftEngine {
     this.height=0;this.verticalVelocity=0;this.grounded=true;this.rampCooldown=0;this.landingImpact=0;this.rampLaunches=0;this.stuntScoring=new StuntScoringController();
     this.boostCharge=0; this.boostActive=false; this.engineLoad=0; this.tractionControlCut=0; this.tractionControl=true;
     this.wheelRpm=0; this.wheelSlipRatio=0; this.driveWheelForce=[0,0,0,0]; this.differentialLock=0; this.clutchSlip=1; this.shiftTimer=0; this.lastShift=0;
-    this.engineTemperature=0; this.engineCoolingFactor=1; this.engineCoolingFan=false; this.ambientTemperature=Number.isFinite(this.config.ambientTemperature)?this.config.ambientTemperature:22; this.distance=0;
+    this.engineTemperature=0; this.engineCoolingFactor=1; this.engineCoolingFan=false; this.transmissionTemperature=0; this.transmissionCoolingFactor=1; this.transmissionOverheat=false; this.ambientTemperature=Number.isFinite(this.config.ambientTemperature)?this.config.ambientTemperature:22; this.distance=0;
     this.collisionCount=0; this.collisionContactTimer=0; this.impactSpeed=0; this.lastImpact=0; this.damage=0; this.surface='rubber'; this.surfaceAt=null; this.wheelSurfaceMu=[1.08,1.08,1.08,1.08]; this.surfaceGripAverage=1.08; this.tireCondition=retainedTireCondition; this.tireTemperature=retainedTireTemperature; this.tirePressure=retainedTirePressure; this.tireGripCoefficient=this.surfaceGripAverage*tireCompoundSpec(this.config.tireCompound).grip*this.tirePressure.reduce((sum,pressure)=>sum+tirePressureGripFactor(pressure),0)/4; this.brakeTemperature=retainedBrakeTemperature; this.brakeWheelForce=[0,0,0,0]; this.brakeWheelCapacity=[0,0,0,0]; this.brakeWheelLateralDemand=[0,0,0,0]; this.absPressureScale=[1,1,1,1]; this.brakeCoolingFactors=[1,1,1,1];
     // Wheel order: rear-left, front-left, rear-right, front-right.
     this.suspension=this.#makeSuspension(); this.bodyPitch=0; this.bodyRoll=0; this.terrainPitch=0; this.terrainRoll=0; this.landingRecovery=0;
@@ -468,8 +469,10 @@ export class MacroDriftEngine {
     const rollTarget=clamp((leftTravel-rightTravel)*.9,-.18,.18);
     this.bodyPitch+=(pitchTarget-this.bodyPitch)*(1-Math.exp(-7*dt));
     this.bodyRoll+=(rollTarget-this.bodyRoll)*(1-Math.exp(-7*dt));
-    const engineThermal=stepEngineThermalState(this.engineTemperature,dt,{load:this.engineLoad,speed:this.speed,boost:this.boostActive,ambientTemperature:this.ambientTemperature,radiatorEfficiency:c.radiatorEfficiency,fanThreshold:c.coolingFanThreshold});
+    const engineThermal=stepEngineThermalState(this.engineTemperature,dt,{load:this.engineLoad,speed:this.speed,boost:this.boostActive,ambientTemperature:this.ambientTemperature,transmissionTemperature:this.transmissionTemperature,transmissionCoolingFactor:this.transmissionCoolingFactor??1,transmissionOverheat:Boolean(this.transmissionOverheat),radiatorEfficiency:c.radiatorEfficiency,fanThreshold:c.coolingFanThreshold});
     this.engineTemperature=engineThermal.temperature; this.engineCoolingFactor=engineThermal.coolingFactor; this.engineCoolingFan=engineThermal.fanActive;
+    const transmissionThermal=stepTransmissionThermalState(this.transmissionTemperature,dt,{load:this.engineLoad,clutchSlip:this.clutchSlip,speed:this.speed,shifting:this.shiftTimer>0,ambientTemperature:this.ambientTemperature,coolingEfficiency:c.transmissionCoolingEfficiency??1});
+    this.transmissionTemperature=transmissionThermal.temperature; this.transmissionCoolingFactor=transmissionThermal.coolingFactor; this.transmissionOverheat=transmissionThermal.overheat;
   }
   snapshot() {
     const values={
