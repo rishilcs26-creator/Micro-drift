@@ -2334,7 +2334,7 @@ const simBot=createSimBot({
 
 function setGameMode(mode){
   if(!['openWorld','race'].includes(mode)||mode===activeGameMode)return;
-  activeGameMode=mode;persistPreferences({gameMode:mode});
+  activeGameMode=mode;startupDiagnostics.record('game-mode-selected',{gameMode:mode});persistPreferences({gameMode:mode});
   trackGameEvent('game_mode_selected',{game_mode:mode});
   if(mode==='openWorld'){raceCountdown=0;raceGoTimer=0;const countdown=$('raceCountdown');countdown?.classList.add('hidden');if(countdown)countdown.textContent='';}
   // The selected mode owns its world layout. Rebuild once when the mode changes,
@@ -2474,7 +2474,7 @@ function renderSelectedMapSurvey(id){
 }
 function selectMap(id){
   if(!MAPS[id])return;
-  activeMapId=id;persistPreferences({map:id});
+  activeMapId=id;startupDiagnostics.record('map-selected',{mapId:id});persistPreferences({map:id});
   trackGameEvent('map_selected',{map_id:id});
   document.querySelectorAll('[data-map]').forEach(button=>{
     const selected=button.dataset.map===id;button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));
@@ -2594,12 +2594,14 @@ function syncGarageDisplay(){
 function openGarageStudio(){ trackGameEvent('garage_opened',{vehicle_id:selectedVehicleId});$('menu').classList.add('hidden');$('garageStudio').classList.remove('hidden');setGarageTuneTab('body');syncGarageStats();syncGarageDisplay(); }
 function closeGarageStudio(){ $('garageStudio').classList.add('hidden');$('menu').classList.remove('hidden');showMenuTab('garage');}
 function showMapSelection(){
+  startupDiagnostics.record('map-selection-shown');
   $('welcomePanel').classList.add('hidden');
   $('mapSelectionPanel').classList.remove('hidden');
   $('error').classList.add('hidden');
   showMenuTab('maps');
 }
 function launchSelectedGame(){
+  startupDiagnostics.record('launch-button-clicked',{gameMode:activeGameMode,mapId:activeMapId});
   const error=$('error');
   startupDiagnostics.attempt();
   try{
@@ -2826,7 +2828,7 @@ function setPCGraphicsMode(mode){
 }
 function bind(){
   if($('pcGraphicsMode')){$('pcGraphicsMode').closest('.setting-row').hidden=!pcGraphicsDevice;$('pcGraphicsMode').value=pcGraphicsMode;$('pcGraphicsMode').addEventListener('change',event=>setPCGraphicsMode(event.currentTarget.value));}
-  $('startBtn').addEventListener('click',showMapSelection);
+  $('startBtn').addEventListener('click',()=>{startupDiagnostics.record('enter-world-clicked');showMapSelection();});
   $('openGarageStudio').addEventListener('click',openGarageStudio);
   $('garageBackBtn').addEventListener('click',closeGarageStudio);
   $('garageStartBtn').addEventListener('click',launchSelectedGame);
