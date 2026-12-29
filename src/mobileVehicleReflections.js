@@ -43,8 +43,8 @@ export function configureMobileVehicleReflection(material,qualityTier=0){
  if(uniforms){
   uniforms.uMobileReflectionIntensity.value=profile.intensity;
   uniforms.uMobileReflectionExponent.value=profile.exponent;
-  uniforms.uMobileReflectionSky.value.setRGB?.(((profile.sky>>16)&255)/255,((profile.sky>>8)&255)/255,(profile.sky&255)/255);
-  uniforms.uMobileReflectionGround.value.setRGB?.(((profile.ground>>16)&255)/255,((profile.ground>>8)&255)/255,(profile.ground&255)/255);
+  Object.assign(uniforms.uMobileReflectionSky.value,{r:((profile.sky>>16)&255)/255,g:((profile.sky>>8)&255)/255,b:(profile.sky&255)/255});
+  Object.assign(uniforms.uMobileReflectionGround.value,{r:((profile.ground>>16)&255)/255,g:((profile.ground>>8)&255)/255,b:(profile.ground&255)/255});
  }
  return true;
 }
