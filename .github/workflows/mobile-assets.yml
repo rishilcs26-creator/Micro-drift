@@ -32,3 +32,4 @@ jobs:
           npm install --global @gltf-transform/cli@4.5.1
           node scripts/createMobileVehicleAssets.mjs "$RUNNER_TEMP/vehicle-public/models" "$RUNNER_TEMP/vehicle-public/models/mobile"
           test "$(find "$RUNNER_TEMP/vehicle-public/models/mobile" -maxdepth 1 -name '*.glb' | wc -l)" -eq 4
+          node -e "const m=require(process.env.RUNNER_TEMP+'/vehicle-public/models/mobile/manifest.json'); if(Object.keys(m.vehicles||{}).length!==4) process.exit(1)"
