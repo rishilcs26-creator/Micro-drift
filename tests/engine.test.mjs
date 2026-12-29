@@ -1436,3 +1436,6 @@ test('session transition diagnostics are instantiated and wired to every session
 
 
 test('diagnostics copy falls back to a visible selectable field when clipboard is blocked',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(source,/const copyDiagnosticsPacket=async\(packet\)/);assert.match(source,/SELECT TEXT BELOW · PRESS AND HOLD TO COPY/);assert.match(source,/field\.setSelectionRange\(0,field\.value\.length\)/);assert.match(source,/navigator\.clipboard\?\.writeText/);});
+
+
+test('diagnostics copy packet headings use real line breaks',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(source,/const packet='MACRO DRIFT LIVE REPAIR PACKET\\n/);assert.match(source,/const packet='MACRO DRIFT DRIVE TEST RESULTS\\n/);assert.doesNotMatch(source,/MACRO DRIFT LIVE REPAIR PACKET\\\\n/);assert.doesNotMatch(source,/MACRO DRIFT DRIVE TEST RESULTS\\\\n/);});
