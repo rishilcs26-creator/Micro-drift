@@ -35,7 +35,7 @@ export const ENGINE_CONFIG=Object.freeze({
   idleRpm:1050, redlineRpm:6800, upshiftRpm:6250, downshiftRpm:2250,
   peakTorque:.72, rollingResistance:.32, aeroDrag:.0007, engineBrakeForce:2.8,
   brakeForce:28, brakeBias:.62, brakeCooling:1, maxLateralGrip:1.42, driftGrip:.7,
-  boostTorqueMultiplier:2.35, boostDurationDrain:28,
+  boostTorqueMultiplier:2.35, boostDurationDrain:28, launchControlRpm:4200, launchTorqueRampDuration:.42, launchTorqueInitialFactor:.58,
   tractionControlSlipThreshold:.52, tractionControlStrength:.18, surfaceGripResponseRate:18, steeringResponseRate:24, brakePressureResponseRate:28, absEnabled:true,
   boostChargeRate:19, radiatorEfficiency:1, coolingFanThreshold:.68, maxSpeed:58
 });
@@ -53,7 +53,7 @@ export class MacroDriftEngine {
     const retainedBrakeTemperature=Array.isArray(this.brakeTemperature)?this.brakeTemperature.map(v=>clamp(Number.isFinite(v)?v:BRAKE_AMBIENT_TEMPERATURE,BRAKE_AMBIENT_TEMPERATURE,900)):[BRAKE_AMBIENT_TEMPERATURE,BRAKE_AMBIENT_TEMPERATURE,BRAKE_AMBIENT_TEMPERATURE,BRAKE_AMBIENT_TEMPERATURE];
     this.x=finite(x); this.z=finite(z); this.yaw=finite(yaw);
     this.vx=0; this.vz=0; this.speed=0; this.rpm=this.config.idleRpm;
-    this.gear=1; this.throttle=0; this.brake=0; this.brakeTarget=0; this.steer=0; this.steerTarget=0; this.reverse=false; this.neutral=false; this.gearOverride=null; this.autoSequential=true; this.launchControl=false; this.clutchKick=false; this._clutchKickWasHeld=false; this.clutchKickPulse=0;
+    this.gear=1; this.throttle=0; this.brake=0; this.brakeTarget=0; this.steer=0; this.steerTarget=0; this.reverse=false; this.neutral=false; this.gearOverride=null; this.autoSequential=true; this.launchControl=false; this._launchControlWasActive=false; this.launchControlReleaseTimer=0; this.launchControlTorqueFactor=1; this.clutchKick=false; this._clutchKickWasHeld=false; this.clutchKickPulse=0;
     this.lateralSpeed=0; this.slipAngle=0; this.drifting=false; this.driftGripBlend=1; this.airborne=false;
     this.height=0;this.verticalVelocity=0;this.grounded=true;this.rampCooldown=0;this.landingImpact=0;this.rampLaunches=0;this.stuntScoring=new StuntScoringController();
     this.boostCharge=0; this.boostActive=false; this.engineLoad=0; this.tractionControlCut=0; this.tractionControl=true;
@@ -110,6 +110,8 @@ export class MacroDriftEngine {
     this.gearOverride=gearOverride===null?null:Math.round(clamp(finite(gearOverride,1),1,this.config.gearRatios.length));
     this.autoSequential=Boolean(autoSequential);
     this.launchControl=Boolean(launchControl);
+    if(this._launchControlWasActive&&!this.launchControl&&this.throttle>.15&&Math.abs(this.speed)<3)this.launchControlReleaseTimer=clamp(Number.isFinite(this.config.launchTorqueRampDuration)?this.config.launchTorqueRampDuration:.42,.12,1);
+    this._launchControlWasActive=this.launchControl;
     this.clutchKick=Boolean(clutchKick);
     this.tractionControl=Boolean(tractionControl);
     if(this.clutchKick&&!this._clutchKickWasHeld){this.rpm=Math.min(this.config.redlineRpm,this.rpm+1050);this.lastShift=1;if(this.speed>2.5)this.clutchKickPulse=.18;}
@@ -176,6 +178,7 @@ export class MacroDriftEngine {
 
   #integrate(dt,bounds) {
     this.clutchKickPulse=Math.max(0,this.clutchKickPulse-dt);
+    this.launchControlReleaseTimer=Math.max(0,this.launchControlReleaseTimer-dt);
     const c=this.config;
     const brakeRate=Number.isFinite(c.brakePressureResponseRate)?clamp(c.brakePressureResponseRate,2,80):28;
     this.brake+=(this.brakeTarget-this.brake)*(1-Math.exp(-brakeRate*dt));
@@ -219,7 +222,8 @@ export class MacroDriftEngine {
     const activeRatio=this.neutral?0:c.gearRatios[this.gear-1];
     this.clutchSlip=clamp(1-Math.abs(longitudinal)/5,0,1);
     const freeRevRpm=c.idleRpm+this.throttle*(this.reverse?1900:2600)*this.clutchSlip;
-    const targetRpm=clamp(Math.max(c.idleRpm,coupledRpm,freeRevRpm),c.idleRpm,c.redlineRpm);
+    const launchRpm=clamp(Number.isFinite(c.launchControlRpm)?c.launchControlRpm:4200,c.idleRpm,c.redlineRpm);
+    const targetRpm=clamp(this.launchControl&&Math.abs(longitudinal)<3&&this.throttle>.08?launchRpm:Math.max(c.idleRpm,coupledRpm,freeRevRpm),c.idleRpm,c.redlineRpm);
     const rpmResponse=this.shiftTimer>0?5:(this.throttle>0.08?15:12);
     this.rpm+=(targetRpm-this.rpm)*(1-Math.exp(-rpmResponse*dt));
     this.rpm=clamp(this.rpm,c.idleRpm,c.redlineRpm);
@@ -263,7 +267,10 @@ export class MacroDriftEngine {
     // A short, bounded driveline torque interruption makes each mechanical shift perceptible.
     const shiftTorqueFactor=transmissionShiftTorqueFactor(this.shiftTimer,this.lastShift>0?.18:this.lastShift<0?.2:.18,c.shiftTorqueTransfer??{});
     this.shiftTorqueFactor=shiftTorqueFactor;
-    const requestedDriveForce=(this.neutral||this.launchControl?0:wheelForce*this.throttle*driveDirection*shiftTorqueFactor*(1-this.damage*.1)*(1-this.tractionControlCut)*(this.airborne?.68:1));
+    const rampDuration=clamp(Number.isFinite(c.launchTorqueRampDuration)?c.launchTorqueRampDuration:.42,.12,1);
+    const initialLaunchFactor=clamp(Number.isFinite(c.launchTorqueInitialFactor)?c.launchTorqueInitialFactor:.58,.25,.9);
+    this.launchControlTorqueFactor=this.launchControl?0:(this.launchControlReleaseTimer>0?1-(1-initialLaunchFactor)*(this.launchControlReleaseTimer/rampDuration):1);
+    const requestedDriveForce=(this.neutral||this.launchControl?0:wheelForce*this.throttle*driveDirection*shiftTorqueFactor*(1-this.damage*.1)*(1-this.tractionControlCut)*(this.airborne?.68:1)*this.launchControlTorqueFactor);
     // Tyres cannot transmit unlimited engine torque: excess wheel force becomes
     // wheelspin, while the chassis only receives the longitudinal force the
     // current surface can support. Traction control reduces the request first.
@@ -496,7 +503,7 @@ export class MacroDriftEngine {
       lateralSpeed:this.lateralSpeed,slipAngle:this.slipAngle,
       drifting:this.drifting,boostCharge:this.boostCharge,
       boostActive:this.boostActive,engineLoad:this.engineLoad,tractionControlCut:this.tractionControlCut,
-      wheelRpm:this.wheelRpm,wheelSlipRatio:this.wheelSlipRatio,driveWheelForce:this.driveWheelForce,differentialLock:this.differentialLock,differentialLockTarget:this.differentialLockTarget??0,differentialLockSpeedFactor:this.differentialLockSpeedFactor??1,differentialVectoringBias:this.differentialVectoringBias??0,clutchSlip:this.clutchSlip,tractionControlCut:this.tractionControlCut,shiftTimer:this.shiftTimer,gearRatio:this.neutral?0:(this.config.gearRatios[this.gear-1]||0),engineTemperature:this.engineTemperature,engineCoolingFactor:this.engineCoolingFactor??1,engineCoolingFan:Boolean(this.engineCoolingFan),transmissionTemperature:this.transmissionTemperature,transmissionCoolingFactor:this.transmissionCoolingFactor??1,transmissionOverheat:Boolean(this.transmissionOverheat),transmissionTorqueFactor:this.transmissionTorqueFactor??1,transmissionProtectionActive:Boolean(this.transmissionProtectionActive),thermalShiftSeverity:this.thermalShiftSeverity??0,shiftTorqueFactor:this.shiftTorqueFactor??1,clutchTemperature:this.clutchTemperature,clutchWear:this.clutchWear,clutchTorqueFactor:this.clutchTorqueFactor??1,clutchThermalSeverity:this.clutchThermalSeverity??0,clutchOverheat:Boolean(this.clutchOverheat),ambientTemperature:this.ambientTemperature,
+      wheelRpm:this.wheelRpm,wheelSlipRatio:this.wheelSlipRatio,driveWheelForce:this.driveWheelForce,launchControlTorqueFactor:this.launchControlTorqueFactor??1,launchControlReleaseTimer:this.launchControlReleaseTimer??0,differentialLock:this.differentialLock,differentialLockTarget:this.differentialLockTarget??0,differentialLockSpeedFactor:this.differentialLockSpeedFactor??1,differentialVectoringBias:this.differentialVectoringBias??0,clutchSlip:this.clutchSlip,tractionControlCut:this.tractionControlCut,shiftTimer:this.shiftTimer,gearRatio:this.neutral?0:(this.config.gearRatios[this.gear-1]||0),engineTemperature:this.engineTemperature,engineCoolingFactor:this.engineCoolingFactor??1,engineCoolingFan:Boolean(this.engineCoolingFan),transmissionTemperature:this.transmissionTemperature,transmissionCoolingFactor:this.transmissionCoolingFactor??1,transmissionOverheat:Boolean(this.transmissionOverheat),transmissionTorqueFactor:this.transmissionTorqueFactor??1,transmissionProtectionActive:Boolean(this.transmissionProtectionActive),thermalShiftSeverity:this.thermalShiftSeverity??0,shiftTorqueFactor:this.shiftTorqueFactor??1,clutchTemperature:this.clutchTemperature,clutchWear:this.clutchWear,clutchTorqueFactor:this.clutchTorqueFactor??1,clutchThermalSeverity:this.clutchThermalSeverity??0,clutchOverheat:Boolean(this.clutchOverheat),ambientTemperature:this.ambientTemperature,
       distance:this.distance,lastShift:this.lastShift,
       collisionCount:this.collisionCount,impactSpeed:this.impactSpeed,lastImpact:this.lastImpact,damage:this.damage,
       bodyPitch:this.bodyPitch+finite(this.contactPitch)+finite(this.terrainPitch),bodyRoll:this.bodyRoll+finite(this.contactRoll)+finite(this.terrainRoll),
