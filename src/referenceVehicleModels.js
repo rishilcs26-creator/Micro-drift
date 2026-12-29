@@ -9,7 +9,7 @@ let loaderPromise=null;
 let mobileManifestPromise=null;
 async function getMobileVehicleLodInfo(vehicleId){
  if(!mobileManifestPromise){
-  mobileManifestPromise=fetch('/models/mobile/manifest.json').then(response=>{
+  mobileManifestPromise=fetch('./models/mobile/manifest.json').then(response=>{
    if(!response.ok)throw new Error('Mobile vehicle LOD manifest unavailable');
    return response.json();
   }).then(manifest=>manifest?.vehicles||{}).catch(()=>({}));
@@ -19,10 +19,10 @@ async function getMobileVehicleLodInfo(vehicleId){
 }
 
 export const REFERENCE_VEHICLE_MODELS=Object.freeze({
- timeAttack:Object.freeze({src:'/models/16d1b78d2c3e85729a66d387da247ff0.glb',mobileSrc:'/models/mobile/16d1b78d2c3e85729a66d387da247ff0.glb',label:'Time-Attack Hot Hatch',rotationY:Math.PI/2,wheelCenters:{frontLeft:[-.323,-.0597,-.1669],frontRight:[-.2733,-.0585,.1773],rearLeft:[.3172,-.0433,-.1421],rearRight:[.2997,-.0525,.1534]}}),
- outlaw:Object.freeze({src:'/models/5c17883cf70517e0ec16e0fef96c1622.glb',mobileSrc:'/models/mobile/5c17883cf70517e0ec16e0fef96c1622.glb',label:'Twin-Turbo Outlaw',wheelCenters:{rearLeft:[-.1558,-.0443,-.2161],rearRight:[.1534,-.0425,-.2212],frontLeft:[-.174,-.0587,.3152],frontRight:[.1589,-.0599,.32]}}),
- kei:Object.freeze({src:'/models/3d286c81-54f0-488d-9c09-c9168e8a3a47_0.glb',mobileSrc:'/models/mobile/3d286c81-54f0-488d-9c09-c9168e8a3a47_0.glb',label:'Kei Drift Truck',rotationY:Math.PI/2,wheelCenters:{frontLeft:[-.2352,-.0667,-.1851],frontRight:[-.2347,-.0614,.1864],rearLeft:[.2627,-.0656,-.183],rearRight:[.2669,-.0763,.1791]}}),
- jdm:Object.freeze({src:'/models/7b8515936074d45929f7c5eb3c9fba41.glb',mobileSrc:'/models/mobile/7b8515936074d45929f7c5eb3c9fba41.glb',label:'90s JDM Drift Coupe',wheelCenters:{rearLeft:[-.1744,-.0629,-.3204],rearRight:[.1792,-.0574,-.3046],frontLeft:[-.1736,-.0749,.3013],frontRight:[.1691,-.0699,.3009]}})
+ timeAttack:Object.freeze({src:'./models/16d1b78d2c3e85729a66d387da247ff0.glb',mobileSrc:'./models/mobile/16d1b78d2c3e85729a66d387da247ff0.glb',label:'Time-Attack Hot Hatch',rotationY:Math.PI/2,wheelCenters:{frontLeft:[-.323,-.0597,-.1669],frontRight:[-.2733,-.0585,.1773],rearLeft:[.3172,-.0433,-.1421],rearRight:[.2997,-.0525,.1534]}}),
+ outlaw:Object.freeze({src:'./models/5c17883cf70517e0ec16e0fef96c1622.glb',mobileSrc:'./models/mobile/5c17883cf70517e0ec16e0fef96c1622.glb',label:'Twin-Turbo Outlaw',wheelCenters:{rearLeft:[-.1558,-.0443,-.2161],rearRight:[.1534,-.0425,-.2212],frontLeft:[-.174,-.0587,.3152],frontRight:[.1589,-.0599,.32]}}),
+ kei:Object.freeze({src:'./models/3d286c81-54f0-488d-9c09-c9168e8a3a47_0.glb',mobileSrc:'./models/mobile/3d286c81-54f0-488d-9c09-c9168e8a3a47_0.glb',label:'Kei Drift Truck',rotationY:Math.PI/2,wheelCenters:{frontLeft:[-.2352,-.0667,-.1851],frontRight:[-.2347,-.0614,.1864],rearLeft:[.2627,-.0656,-.183],rearRight:[.2669,-.0763,.1791]}}),
+ jdm:Object.freeze({src:'./models/7b8515936074d45929f7c5eb3c9fba41.glb',mobileSrc:'./models/mobile/7b8515936074d45929f7c5eb3c9fba41.glb',label:'90s JDM Drift Coupe',wheelCenters:{rearLeft:[-.1744,-.0629,-.3204],rearRight:[.1792,-.0574,-.3046],frontLeft:[-.1736,-.0749,.3013],frontRight:[.1691,-.0699,.3009]}})
 });
 const cache=new Map();
 
