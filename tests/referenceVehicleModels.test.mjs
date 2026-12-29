@@ -224,14 +224,14 @@ test('GLB material preparation safely upgrades Basic, Lambert and Phong material
 
 test('player vehicle loader import uses the Build 234 cache-busting URL',()=>{
  const source=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
- assert.ok(source.includes("referenceVehicleModels.js?v=build-234-deterministic-wheel-assignment-1"));
+ assert.ok(source.includes("referenceVehicleModels.js?v=build-235-reference-model-wheel-isolation"));
  assert.ok(!source.includes("referenceVehicleModels.js?v=build-224-original-glb-cache-bust-1"));
 });
 
 
 test('HTML entry point invalidates the cached main module after vehicle loader fixes',()=>{
  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
- assert.ok(html.includes('build-234-deterministic-wheel-assignment-1'));
+ assert.ok(html.includes('build-235-reference-model-wheel-isolation'));
  assert.ok(!html.includes('build-233-kei-truck-orientation-1'));
 });
 
