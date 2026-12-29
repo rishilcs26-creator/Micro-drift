@@ -31,7 +31,7 @@ export function createOpenWorldTrafficPlan(ribbons=[],{maxVehicles=8,laneOffset=
  }
  return Object.freeze(result);
 }
-export function sampleOpenWorldTraffic(plan=[],elapsedSeconds=0){
+export function sampleOpenWorldTraffic(plan=[],elapsedSeconds=0,player=null){
  const time=Number.isFinite(elapsedSeconds)?Math.max(0,elapsedSeconds):0;
  return Object.freeze((Array.isArray(plan)?plan:[]).map(vehicle=>{
   if(!vehicle||!Array.isArray(vehicle.path)||vehicle.path.length===0||!Number.isFinite(vehicle.length)||vehicle.length<=0)return null;
@@ -46,6 +46,24 @@ export function sampleOpenWorldTraffic(plan=[],elapsedSeconds=0){
   const brakeBlend=clamp((24-endpointDistance)/16,0,1);
   const brakeIntensity=brakeBlend*brakeBlend*(3-2*brakeBlend);
   const turnSignal=endpointDistance<34&&((time+(vehicle.phase||0)*.017)%0.9)<.52;
-  return Object.freeze({x,z,yaw,height:0.72,paint:vehicle.paint,bodyStyle:Number.isInteger(vehicle.bodyStyle)?clamp(vehicle.bodyStyle,0,2):0,brake:brakeIntensity>.08,brakeIntensity,reverse,turnaround:endpointDistance<8,turnSignal,signalSide:vehicle.signalSide===1?1:-1,wheelRotation:time*vehicle.speed/.36,distance});
+  // Traffic ahead of the player gives a visible brake response when the player
+  // closes quickly in the same lane. This remains a lightweight visual cue.
+  let courtesyBrake=0,playerGap=Infinity;
+  if(player&&Number.isFinite(player.x)&&Number.isFinite(player.z)){
+   const dx=player.x-x,dz=player.z-z,forwardX=Math.sin(yaw),forwardZ=Math.cos(yaw);
+   const longitudinal=dx*forwardX+dz*forwardZ,lateral=dx*Math.cos(yaw)-dz*Math.sin(yaw);
+   playerGap=Math.hypot(dx,dz);
+   const playerYaw=Number.isFinite(player.yaw)?player.yaw:yaw;
+   const alignment=Math.cos(playerYaw-yaw);
+   const playerSpeed=Number.isFinite(player.speed)?Math.max(0,player.speed):0;
+   const closingSpeed=playerSpeed*alignment-vehicle.speed;
+   if(longitudinal<0&&Math.abs(lateral)<4.6&&closingSpeed>1.5){
+    const distanceBlend=clamp((36+longitudinal)/27,0,1);
+    const closingBlend=clamp((closingSpeed-1.5)/8,0,1);
+    courtesyBrake=.72*distanceBlend*distanceBlend*(3-2*distanceBlend)*closingBlend;
+   }
+  }
+  const combinedBrake=Math.max(brakeIntensity,courtesyBrake);
+  return Object.freeze({x,z,yaw,height:0.72,paint:vehicle.paint,bodyStyle:Number.isInteger(vehicle.bodyStyle)?clamp(vehicle.bodyStyle,0,2):0,brake:combinedBrake>.08,brakeIntensity:combinedBrake,courtesyBrake,playerGap,reverse,turnaround:endpointDistance<8,turnSignal,signalSide:vehicle.signalSide===1?1:-1,wheelRotation:time*vehicle.speed/.36,distance});
  }).filter(Boolean));
 }
