@@ -1,7 +1,7 @@
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 const finite=(value,fallback)=>Number.isFinite(value)?value:fallback;
 
-export function sampleV8AudioParameters({rpm=900,throttle=0,speed=0,boost=false,slipAngle=0,wheelSlipRatio=0,active=true}={}){
+export function sampleV8AudioParameters({rpm=900,throttle=0,speed=0,boost=false,slipAngle=0,wheelSlipRatio=0,surface='asphalt',active=true}={}){
  const engineRpm=clamp(finite(rpm,900),900,7200);
  const pedal=clamp(finite(throttle,0),0,1);
  const velocity=clamp(Math.abs(finite(speed,0))/55,0,1);
@@ -9,7 +9,9 @@ export function sampleV8AudioParameters({rpm=900,throttle=0,speed=0,boost=false,
  const squeal=active?clamp((Math.abs(finite(slipAngle,0))-.2)*.12+Math.max(0,finite(wheelSlipRatio,0))*.025,0,.085):0;
  return Object.freeze({
   rpm:engineRpm,crankHz:engineRpm/60,firingHz:engineRpm/15,secondOrderHz:engineRpm/30,upperOrderHz:engineRpm/7.5,
-  engineLevel:active ? .018+.105*load : 0,intakeLevel:active ? .001+.025*pedal : 0,tireSquealLevel:squeal,load,throttle:pedal
+  engineLevel:active ? .018+.105*load : 0,intakeLevel:active ? .001+.025*pedal : 0,tireSquealLevel:squeal,
+  roadNoiseLevel:active?velocity*(.004+({asphalt:.009,wetAsphalt:.014,concrete:.012,grass:.020,dirt:.024,gravel:.032,rock:.026,sand:.018,mud:.016,snow:.012,ice:.008}[surface]??.012))*(1+Math.min(.8,Math.max(0,finite(wheelSlipRatio,0))*.35)):0,
+  roadNoiseCutoff:({asphalt:1050,wetAsphalt:780,concrete:1350,grass:620,dirt:720,gravel:1750,rock:1450,sand:560,mud:480,snow:390,ice:920}[surface]??1050),load,throttle:pedal
  });
 }
 
@@ -38,7 +40,9 @@ export function createV8EngineAudio({AudioContextClass=globalThis.AudioContext??
    const intakeSource=context.createBufferSource(),intakeFilter=context.createBiquadFilter(),intakeGain=context.createGain();
    intakeSource.buffer=buffer;intakeSource.loop=true;intakeFilter.type='lowpass';intakeFilter.frequency.value=900;intakeGain.gain.value=0;
    intakeSource.connect(intakeFilter);intakeFilter.connect(intakeGain);intakeGain.connect(master);intakeSource.start();
-   nodes={crank,firing,second,upper,squeal,intakeSource,intakeFilter,intakeGain};
+   const roadSource=context.createBufferSource(),roadFilter=context.createBiquadFilter(),roadGain=context.createGain();
+   roadSource.buffer=buffer;roadSource.loop=true;roadFilter.type='bandpass';roadFilter.frequency.value=1050;roadFilter.Q.value=.48;roadGain.gain.value=0;roadSource.connect(roadFilter);roadFilter.connect(roadGain);roadGain.connect(master);roadSource.start();
+   nodes={crank,firing,second,upper,squeal,intakeSource,intakeFilter,intakeGain,roadSource,roadFilter,roadGain};
    return true;
   }catch{context=null;master=null;nodes=null;noiseBuffer=null;return false;}
  };
@@ -66,6 +70,8 @@ export function createV8EngineAudio({AudioContextClass=globalThis.AudioContext??
   smooth(nodes.intakeGain.gain,p.intakeLevel);
   smooth(nodes.squeal.oscillator.frequency,520+p.tireSquealLevel*520);
   smooth(nodes.squeal.gain.gain,p.tireSquealLevel);
+  smooth(nodes.roadFilter.frequency,p.roadNoiseCutoff,.12);
+  smooth(nodes.roadGain.gain,p.roadNoiseLevel,.1);
   if(state?.active&&lastGear!==null&&gear!==lastGear&&noiseBuffer){
    try{
     const burst=context.createBufferSource(),filter=context.createBiquadFilter(),gain=context.createGain(),now=context.currentTime;
