@@ -317,7 +317,10 @@ export function segmentReferenceWheelNodes(model, chassis, { THREE, rotationY = 
   // making entire front or rear sections rotate with the wheel pivot.
   const assignments = new Int8Array(data.vertexCount);
   assignments.fill(-1);
-  for (const [root, quadrant] of assignWheelComponentRootsToAnchors(anchors.candidates, anchors.best)) {
+  // Only the four independently validated wheel seeds may rotate. Nearby
+  // fender, bumper, brake-duct and underbody islands remain on the chassis.
+  // Expanding the seed envelopes is unsafe for these authored single-mesh GLBs.
+  for (const [root, quadrant] of assignWheelComponentRootsToAnchors([], anchors.best)) {
     assignments[root] = quadrant;
   }
 
