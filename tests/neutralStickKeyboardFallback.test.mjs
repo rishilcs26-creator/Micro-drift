@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {composeGestureControls} from '../src/gestureControls.js';
+import {composeGestureControls} from '../src/inputControls.js';
 
 test('keyboard throttle remains available while a touch stick is active but centred',()=>{
  const keys=new Set(['w']);
