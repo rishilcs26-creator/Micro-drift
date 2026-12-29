@@ -15,7 +15,7 @@ function readGlb(path) {
     const start = offset + 8, end = start + length;
     if (end > bytes.length) throw new Error(path + ': truncated GLB chunk');
     if (type === 'JSON') document = JSON.parse(bytes.toString('utf8', start, end).trim());
-    if (type === 'BIN\\0') binary = bytes.subarray(start, end);
+    if (type === 'BIN\0') binary = bytes.subarray(start, end);
     offset = end;
   }
   if (!document || !binary) throw new Error(path + ': missing JSON or BIN chunk');
@@ -60,7 +60,7 @@ function readGlb(path) {
 
 const inputs = process.argv.slice(2);
 if (!inputs.length) {
-  process.stderr.write('Usage: node scripts/inspectReferenceGlbWheelRecovery.mjs vehicleId=/path/to/model.glb ...\\n');
+  process.stderr.write('Usage: node scripts/inspectReferenceGlbWheelRecovery.mjs vehicleId=/path/to/model.glb ...\n');
   process.exitCode = 2;
 } else {
   const results = [];
@@ -87,6 +87,6 @@ if (!inputs.length) {
       wheelComponentCounts: recovery.wheelComponentCounts || []
     });
   }
-  process.stdout.write(JSON.stringify(results, null, 2) + '\\n');
+  process.stdout.write(JSON.stringify(results, null, 2) + '\n');
   if (results.some(result => !result.loaded)) process.exitCode = 1;
 }
