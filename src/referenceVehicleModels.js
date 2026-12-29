@@ -6,16 +6,27 @@ import {applyValidatedVehiclePBRTextures} from './vehiclePBRMaterialBinding.js';
 import {applyReferenceVehiclePBRFinishes} from './vehiclePBRFinishes.js';
 import {segmentReferenceWheelNodes} from './vehicleWheelSegmentation.js';
 let loaderPromise=null;
+let mobileManifestPromise=null;
+async function getMobileVehicleLodInfo(vehicleId){
+ if(!mobileManifestPromise){
+  mobileManifestPromise=fetch('./models/mobile/manifest.json').then(response=>{
+   if(!response.ok)throw new Error('Mobile vehicle LOD manifest unavailable');
+   return response.json();
+  }).then(manifest=>manifest?.vehicles||{}).catch(()=>({}));
+ }
+ const manifest=await mobileManifestPromise;
+ return manifest[vehicleId]||null;
+}
 
 export const REFERENCE_VEHICLE_MODELS=Object.freeze({
- timeAttack:Object.freeze({src:'/models/16d1b78d2c3e85729a66d387da247ff0.glb',label:'Time-Attack Hot Hatch',rotationY:Math.PI/2,wheelCenters:{frontLeft:[-.323,-.0597,-.1669],frontRight:[-.2733,-.0585,.1773],rearLeft:[.3172,-.0433,-.1421],rearRight:[.2997,-.0525,.1534]}}),
- outlaw:Object.freeze({src:'/models/5c17883cf70517e0ec16e0fef96c1622.glb',label:'Twin-Turbo Outlaw',wheelCenters:{rearLeft:[-.1558,-.0443,-.2161],rearRight:[.1534,-.0425,-.2212],frontLeft:[-.174,-.0587,.3152],frontRight:[.1589,-.0599,.32]}}),
- kei:Object.freeze({src:'/models/3d286c81-54f0-488d-9c09-c9168e8a3a47_0.glb',label:'Kei Drift Truck',rotationY:Math.PI/2,wheelCenters:{frontLeft:[-.2352,-.0667,-.1851],frontRight:[-.2347,-.0614,.1864],rearLeft:[.2627,-.0656,-.183],rearRight:[.2669,-.0763,.1791]}}),
- jdm:Object.freeze({src:'/models/7b8515936074d45929f7c5eb3c9fba41.glb',label:'90s JDM Drift Coupe',wheelCenters:{rearLeft:[-.1744,-.0629,-.3204],rearRight:[.1792,-.0574,-.3046],frontLeft:[-.1736,-.0749,.3013],frontRight:[.1691,-.0699,.3009]}})
+ timeAttack:Object.freeze({src:'./models/16d1b78d2c3e85729a66d387da247ff0.glb',mobileSrc:'./models/mobile/16d1b78d2c3e85729a66d387da247ff0.glb',label:'Time-Attack Hot Hatch',rotationY:Math.PI/2,wheelCenters:{frontLeft:[-.323,-.0597,-.1669],frontRight:[-.2733,-.0585,.1773],rearLeft:[.3172,-.0433,-.1421],rearRight:[.2997,-.0525,.1534]}}),
+ outlaw:Object.freeze({src:'./models/5c17883cf70517e0ec16e0fef96c1622.glb',mobileSrc:'./models/mobile/5c17883cf70517e0ec16e0fef96c1622.glb',label:'Twin-Turbo Outlaw',wheelCenters:{rearLeft:[-.1558,-.0443,-.2161],rearRight:[.1534,-.0425,-.2212],frontLeft:[-.174,-.0587,.3152],frontRight:[.1589,-.0599,.32]}}),
+ kei:Object.freeze({src:'./models/3d286c81-54f0-488d-9c09-c9168e8a3a47_0.glb',mobileSrc:'./models/mobile/3d286c81-54f0-488d-9c09-c9168e8a3a47_0.glb',label:'Kei Drift Truck',rotationY:Math.PI/2,wheelCenters:{frontLeft:[-.2352,-.0667,-.1851],frontRight:[-.2347,-.0614,.1864],rearLeft:[.2627,-.0656,-.183],rearRight:[.2669,-.0763,.1791]}}),
+ jdm:Object.freeze({src:'./models/7b8515936074d45929f7c5eb3c9fba41.glb',mobileSrc:'./models/mobile/7b8515936074d45929f7c5eb3c9fba41.glb',label:'90s JDM Drift Coupe',wheelCenters:{rearLeft:[-.1744,-.0629,-.3204],rearRight:[.1792,-.0574,-.3046],frontLeft:[-.1736,-.0749,.3013],frontRight:[.1691,-.0699,.3009]}})
 });
 const cache=new Map();
 
-export function getReferenceVehicleLoadMode(enableWheelSegmentation=true){return enableWheelSegmentation?'articulated-pc':'static-complete-glb-preview';}
+export function getReferenceVehicleLoadMode(enableWheelSegmentation=true,mobileOptimized=false){if(mobileOptimized)return enableWheelSegmentation?'articulated-mobile-lod':'static-mobile-lod';return enableWheelSegmentation?'articulated-pc':'static-complete-glb-preview';}
 
 export function resetVehicleWheelEntries(wheels){
  if(Array.isArray(wheels))wheels.length=0;
@@ -139,19 +150,29 @@ function fitModel(root,THREE){
  * visible until the asset is fully loaded and validated, so a missing or broken
  * upload never leaves the player without a vehicle.
  */
-export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheelSegmentation=true,pbrTexturePackage=null}={}){
+export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheelSegmentation=true,mobileOptimized=false,pbrTexturePackage=null}={}){
  const entry=REFERENCE_VEHICLE_MODELS[vehicleId];
  if(!car)return {loaded:false,reason:'unmapped'};
  if(!entry){car.userData.referenceModelStatus={state:'failed',vehicleId,reason:'unmapped'};return {loaded:false,reason:'unmapped'};}
  const chassis=car.userData.chassisRoot||car;
+ let modelSrc=mobileOptimized?(entry.mobileSrc||entry.src):entry.src;
+ let mobileLodActive=mobileOptimized;
+ let mobileGeometryOptimized=false;
  car.userData.referenceModelToken=Symbol('superseded');
  disposeReferenceVehicleModel(car);
  let model=null;
  const token=Symbol(vehicleId);car.userData.referenceModelToken=token;
- car.userData.referenceModelStatus={state:'loading',vehicleId,src:entry.src};
+ car.userData.referenceModelStatus={state:'loading',vehicleId,src:modelSrc};
  try{
+  if(mobileOptimized){const lodInfo=await getMobileVehicleLodInfo(vehicleId);mobileGeometryOptimized=lodInfo?.geometryReduced===true;}
   const THREE_NS=THREE||await import('three');
-  const source=await getModel(entry.src);
+  let source;
+  try{source=await getModel(modelSrc);}
+  catch(error){
+   if(!mobileOptimized||modelSrc===entry.src)throw error;
+   // Local previews or incomplete deploy artifacts can still use the original GLB.
+   source=await getModel(entry.src);modelSrc=entry.src;mobileLodActive=false;mobileGeometryOptimized=false;
+  }
   if(car.userData.referenceModelToken!==token||!car.parent)return {loaded:false,reason:'stale'};
   const diagnostics=inspectVehicleAsset(source,{THREE:THREE_NS});
   model=source.clone(true);
@@ -167,15 +188,21 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   chassis.updateMatrixWorld(true);
   const generatedPBRDetailMapCount=preparePhysicalMaterials(model,THREE_NS);
   const pbrTextureResult=pbrTexturePackage?applyValidatedVehiclePBRTextures(model,{...pbrTexturePackage,vehicleId,THREE:THREE_NS}):{applied:false,reason:'no-verified-package'};
-  const loadMode=getReferenceVehicleLoadMode(enableWheelSegmentation);
-  const wheelRecovery=loadMode==='articulated-pc'
+  let loadMode=getReferenceVehicleLoadMode(enableWheelSegmentation&&(!mobileOptimized||mobileGeometryOptimized),mobileLodActive);
+  let wheelRecovery=loadMode.startsWith('articulated-')
    ?segmentReferenceWheelNodes(model,chassis,{THREE:THREE_NS,rotationY:entry.rotationY||0,wheelCenters:entry.wheelCenters})
    :{loaded:true,mode:'static-complete-glb',wheelNodeNames:[],hiddenWheelVisuals:[],componentCount:0,wheelTriangleCounts:[],wheelAnchorCenters:[],bodyTriangleCount:diagnostics.triangleCount};
+  // If a mobile LOD's wheel islands cannot be recovered confidently, keep the
+  // complete imported car visible with static GLB wheels rather than failing to load it.
+  if(!wheelRecovery.loaded&&mobileOptimized){
+   loadMode='static-mobile-lod';
+   wheelRecovery={loaded:true,mode:'static-mobile-lod',wheelNodeNames:[],hiddenWheelVisuals:[],componentCount:0,wheelTriangleCounts:[],wheelAnchorCenters:[],bodyTriangleCount:diagnostics.triangleCount};
+  }
   if(!wheelRecovery.loaded){
    chassis.remove(model);
    disposeModelTree(model);
-   const failure={loaded:false,reason:'wheel-segmentation-failed',detail:wheelRecovery.reason,src:entry.src};
-   car.userData.referenceModelStatus={state:'failed',vehicleId,src:entry.src,reason:failure.reason,detail:failure.detail};
+   const failure={loaded:false,reason:'wheel-segmentation-failed',detail:wheelRecovery.reason,src:modelSrc};
+   car.userData.referenceModelStatus={state:'failed',vehicleId,src:modelSrc,reason:failure.reason,detail:failure.detail};
    return failure;
   }
   const pbrFinish=applyReferenceVehiclePBRFinishes(model,chassis,wheelRecovery.wheelNodeNames,vehicleId);
@@ -194,7 +221,7 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   diagnostics.bodyTriangleCount=wheelRecovery.bodyTriangleCount;
   const fallbackVisibility={};
   const fallbackWheelVisuals=[];
-  if(!enableWheelSegmentation){
+  if(!loadMode.startsWith('articulated-')){
    for(const name of ['frontLeftWheelPivot','frontRightWheelPivot','rearLeftWheelPivot','rearRightWheelPivot']){
     const pivot=chassis.getObjectByName(name);
     for(const child of pivot?.children||[]){
@@ -209,21 +236,21 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   }
   car.userData.referenceModel=model;
   car.userData.referenceModelLoaded=true;
-  car.userData.referenceModelStatus={state:'loaded',vehicleId,src:entry.src,dimensions:fit.dimensions,fit:fitDiagnostics,wheelCount:enableWheelSegmentation?wheelRecovery.wheelNodeNames.length:4,wheelAnimation:loadMode==='articulated-pc'?'recovered':'static-preview'};
+  car.userData.referenceModelStatus={state:'loaded',vehicleId,src:modelSrc,dimensions:fit.dimensions,fit:fitDiagnostics,mobileGeometryOptimized:mobileLodActive?mobileGeometryOptimized:null,wheelCount:loadMode.startsWith('articulated-')?wheelRecovery.wheelNodeNames.length:4,wheelAnimation:loadMode.startsWith('articulated-')?'recovered':'static-preview'};
   car.userData.referenceModelDimensions=fit.dimensions;
   car.userData.referenceModelDiagnostics=diagnostics;
   car.userData.referenceWheelNodes=wheelRecovery.wheelNodeNames;
   car.userData.referenceHiddenWheelVisuals=[...(wheelRecovery.hiddenWheelVisuals||[]),...fallbackWheelVisuals];
   car.userData.referenceFallbackVisibility=fallbackVisibility;
-  return {loaded:true,vehicleId,src:entry.src,dimensions:fit.dimensions,diagnostics,wheelRecovery};
+  return {loaded:true,vehicleId,src:modelSrc,dimensions:fit.dimensions,diagnostics,wheelRecovery};
  }catch(error){
   if(model?.parent===chassis)chassis.remove(model);
   if(model)disposeModelTree(model);
   if(car.userData.referenceModelToken===token){
    car.userData.referenceModelError=String(error?.message||error);
-   car.userData.referenceModelStatus={state:'failed',vehicleId,src:entry.src,reason:'unavailable',detail:car.userData.referenceModelError};
+   car.userData.referenceModelStatus={state:'failed',vehicleId,src:modelSrc,reason:'unavailable',detail:car.userData.referenceModelError};
   }
-  return {loaded:false,reason:'unavailable',src:entry.src,error:String(error?.message||error)};
+  return {loaded:false,reason:'unavailable',src:modelSrc,error:String(error?.message||error)};
  }
 }
 export function clearReferenceVehicleModelCache(){cache.clear();loaderPromise=null;}
