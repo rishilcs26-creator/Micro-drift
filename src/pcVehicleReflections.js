@@ -3,8 +3,25 @@ const PROFILES=Object.freeze({
  high:Object.freeze({id:'high',resolution:128,interval:.82,far:280,intensity:.88,movementThreshold:.4,rotationThreshold:.085,idleRefreshInterval:2.8}),
  ultra:Object.freeze({id:'ultra',resolution:192,interval:.62,far:380,intensity:1,movementThreshold:.28,rotationThreshold:.06,idleRefreshInterval:2.1})
 });
+function finiteRange(value,fallback,min,max){
+ const number=Number(value);
+ return Number.isFinite(number)?Math.min(max,Math.max(min,number)):fallback;
+}
 export function getPCVehicleReflectionProfile(tier='standard'){
  return PROFILES[tier]||PROFILES.standard;
+}
+export function normalizePCVehicleReflectionProfile(profile){
+ const fallback=PROFILES.standard,source=profile&&typeof profile==='object'?profile:fallback;
+ return {
+  id:typeof source.id==='string'?source.id:fallback.id,
+  resolution:Math.round(finiteRange(source.resolution,fallback.resolution,32,512)),
+  interval:finiteRange(source.interval,fallback.interval,.1,5),
+  far:finiteRange(source.far,fallback.far,20,2000),
+  intensity:finiteRange(source.intensity,fallback.intensity,0,2),
+  movementThreshold:finiteRange(source.movementThreshold,fallback.movementThreshold,.05,10),
+  rotationThreshold:finiteRange(source.rotationThreshold,fallback.rotationThreshold,.01,Math.PI),
+  idleRefreshInterval:finiteRange(source.idleRefreshInterval,fallback.idleRefreshInterval,.2,30)
+ };
 }
 export function createPCVehicleReflectionState(){
  return {scene:null,renderer:null,camera:null,target:null,car:null,profile:null,elapsed:0,idleElapsed:0,updates:0,active:false,lastCapturePosition:null,lastCaptureQuaternion:null,materialBindings:new Map()};
@@ -40,17 +57,18 @@ export function disposePCVehicleReflections(state){
  state.scene=null;state.renderer=null;state.camera=null;state.target=null;state.car=null;state.profile=null;
  state.elapsed=0;state.idleElapsed=0;state.active=false;state.lastCapturePosition=null;state.lastCaptureQuaternion=null;
 }
-export function configurePCVehicleReflections(state,{THREE,renderer,scene,car,profile}){
+export function configurePCVehicleReflections(state,{THREE,renderer,scene,car,profile}) {
  if(!state||!THREE?.WebGLCubeRenderTarget||!THREE?.CubeCamera||!renderer||!scene||!car)throw new TypeError('PC reflection probe dependencies are required');
  disposePCVehicleReflections(state);
- const target=new THREE.WebGLCubeRenderTarget(profile.resolution,{type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});
+ const safeProfile=normalizePCVehicleReflectionProfile(profile);
+ const target=new THREE.WebGLCubeRenderTarget(safeProfile.resolution,{type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});
  target.texture.colorSpace=THREE.SRGBColorSpace;
- const camera=new THREE.CubeCamera(.2,profile.far,target);
+ const camera=new THREE.CubeCamera(.2,safeProfile.far,target);
  camera.name='pc-dynamic-vehicle-reflection-probe';
  camera.position.copy(car.position);camera.position.y+=.85;
  scene.add(camera);
- state.scene=scene;state.renderer=renderer;state.camera=camera;state.target=target;state.car=car;state.profile=profile;
- state.elapsed=profile.interval;state.idleElapsed=0;state.updates=0;state.active=true;state.lastCapturePosition=null;state.lastCaptureQuaternion=null;
+ state.scene=scene;state.renderer=renderer;state.camera=camera;state.target=target;state.car=car;state.profile=safeProfile;
+ state.elapsed=safeProfile.interval;state.idleElapsed=0;state.updates=0;state.active=true;state.lastCapturePosition=null;state.lastCaptureQuaternion=null;
  bindPCVehicleReflectionMaterials(state,car);
  return state;
 }
@@ -69,7 +87,7 @@ function movedSinceCapture(state,car){
 }
 export function stepPCVehicleReflections(state,{dt,renderer,car}={}){
  if(!state?.active||!state.camera||!state.target||!renderer||!car)return false;
- const delta=Math.max(0,Math.min(.1,Number(dt)||0));
+ const delta=finiteRange(dt,0,0,.1);
  state.elapsed+=delta;state.idleElapsed+=delta;
  if(state.elapsed+1e-8<state.profile.interval)return false;
  const shouldRefresh=movedSinceCapture(state,car)||state.idleElapsed>=state.profile.idleRefreshInterval;
