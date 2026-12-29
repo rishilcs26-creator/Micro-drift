@@ -52,3 +52,21 @@ test('rolling tyre texture remains finite for unknown surfaces and malformed tel
  assert.ok(Number.isFinite(p.roadNoiseCutoff));
  assert.equal(p.roadNoiseLevel,0);
 });
+
+test('high-rpm throttle lift produces an overrun signature while loaded acceleration does not',()=>{
+ const lift=sampleV8AudioParameters({rpm:5200,throttle:.02,active:true});
+ const loaded=sampleV8AudioParameters({rpm:5200,throttle:.85,active:true});
+ const paused=sampleV8AudioParameters({rpm:5200,throttle:0,active:false});
+ assert.ok(lift.overrunLevel>loaded.overrunLevel);
+ assert.equal(paused.overrunLevel,0);
+});
+
+test('redline limiter blend engages progressively and remains bounded',()=>{
+ const below=sampleV8AudioParameters({rpm:6400,throttle:1,active:true});
+ const near=sampleV8AudioParameters({rpm:6900,throttle:1,active:true});
+ const redline=sampleV8AudioParameters({rpm:7200,throttle:1,active:true});
+ assert.equal(below.limiterBlend,0);
+ assert.ok(near.limiterBlend>0&&near.limiterBlend<1);
+ assert.equal(redline.limiterBlend,1);
+ assert.ok(redline.overrunLevel>=0&&redline.overrunLevel<=1);
+});
