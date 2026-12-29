@@ -273,11 +273,11 @@ export class MacroDriftEngine {
       surfaceMu:this.wheelSurfaceMu,tireCondition:this.tireCondition,
       tireGrip:this.tireTemperature.map((temp,i)=>tireTemperatureGripFactor(temp,c.tireCompound)*tirePressureGripFactor(this.tirePressure[i])),
       mass:c.mass,throttle:this.throttle,slipAngle:this.slipAngle,drifting:this.drifting,
-      airborne:false,previousLock:this.differentialLock,dt,lockResponseRate:c.differentialLockResponseRate??18,
+      airborne:false,previousLock:this.differentialLock,dt,lockResponseRate:c.differentialLockResponseRate??18,speed:Math.abs(longitudinal),steer:this.steer,differentialMap:c.differentialLockMap??{},
       differentialStrength:c.differentialStrength??.72
     });
     this.driveWheelForce=driveResult.wheelForces;
-    this.differentialLock=driveResult.differentialLock;
+    this.differentialLock=driveResult.differentialLock;this.differentialLockTarget=driveResult.differentialLockTarget;this.differentialLockSpeedFactor=driveResult.differentialLockSpeedFactor;
     const driveForce=driveResult.totalForce*Math.sign(requestedDriveForce);
     // Engine-braking: a closed throttle couples the engine's rotational drag
     // back through the selected gear, slowing the car progressively in gear.
