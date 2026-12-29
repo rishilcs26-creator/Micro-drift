@@ -37,7 +37,7 @@ export function stepSoftGroundRuts(state,dt,wheels=[]){
   if(track.initialized){
    const moved=Math.hypot(x-track.x,z-track.z);
    track.elapsed+=delta;
-   if(material&&moved>=.58&&track.elapsed>=.08){
+   if(material&&moved>=.58&&track.elapsed>=.04){
     const load=clamp(finite(wheel.load,.25),.12,1.65);
     const patchScale=clamp(finite(wheel.patchArea,.014)/.014,.55,1.8);
     const rut=state.events[state.cursor++%state.capacity];
