@@ -2435,6 +2435,7 @@ function applyModificationBuild(){
 function replaceLiveVehicle(){
   if(!scene||!car||car.parent!==scene)return;
   const oldCar=car,position=oldCar.position.clone(),rotation=oldCar.rotation.clone();
+  wheels.length=0;
   const nextCar=makeCar(selectedVehicleId);nextCar.position.copy(position);nextCar.rotation.copy(rotation);
   scene.remove(oldCar);
   oldCar.traverse(disposeSceneResource);
