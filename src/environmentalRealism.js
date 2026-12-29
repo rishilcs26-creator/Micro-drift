@@ -13,7 +13,8 @@ const slopeUniforms=new WeakMap();
 /** Stable, allocation-light atmosphere grade for the existing open-world weather clock. */
 export function sampleEnvironmentalAtmosphere({baseFogColor=0x8999a5,baseSkyColor=0x344b5c,near=1050,far=3900,sunElevation=22,azimuth=135,rain=0,mist=0,qualityTier=0}={}){
  const tier=PROFILES[Math.round(clamp(qualityTier,0,2))];
- const safeSunElevation=clamp(sunElevation,-8,85);\n const elevation=clamp((safeSunElevation+12)/78,0,1);
+ const safeSunElevation=clamp(sunElevation,-8,85);
+ const elevation=clamp((safeSunElevation+12)/78,0,1);
  const rainLevel=clamp(rain,0,1),mistLevel=clamp(mist,0,1);
  const haze=clamp((rainLevel*.2+mistLevel*.48)*tier.fogStrength,0,.72);
  const golden=clamp(1-Math.abs(safeSunElevation-7)/24,0,1);
