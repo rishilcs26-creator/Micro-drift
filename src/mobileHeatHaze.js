@@ -44,8 +44,10 @@ export function createMobileHeatHazeState(THREE,scene){
  return {THREE,scene,engine:makeMesh(),exhaust:makeMesh(),disposed:false};
 }
 export function updateMobileHeatHaze(state,{camera,car,time=0,intensity=0,qualityTier=0}={}){
- if(!state||state.disposed||!camera||!car)return false;
- const profile=getMobileHeatHazeProfile(qualityTier),THREE=state.THREE;
+ if(!state||state.disposed)return false;
+ if(!camera||!car){state.engine.visible=false;state.exhaust.visible=false;return false;}
+ car.updateWorldMatrix?.(true,false);
+ const profile=getMobileHeatHazeProfile(qualityTier);
  const points=[[state.engine,0,.48,-.12],[state.exhaust,0,.34,1.35]];
  for(const [mesh,x,y,z] of points){
   const u=mesh.material.uniforms;
