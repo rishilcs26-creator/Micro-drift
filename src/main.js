@@ -16,6 +16,7 @@ import {applyMobileVehicleReflectionGrade} from './mobileVehicleReflections.js?v
 import {applyPCTextureFiltering} from './pcTextureFiltering.js?v=pc-anisotropic-texture-filtering-1';
 import {configurePCParallaxOcclusion,applyPCParallaxOcclusion} from './pcParallaxOcclusion.js?v=pc-explicit-height-map-pom-2';
 import {createFoliageTranslucencyShaderPatch,getLeafTranslucencyProfile,getLeafSunTransmissionIntensity} from './foliageTranslucency.js?v=species-aware-leaf-translucency-1';
+import {getMobileFoliageQualityProfile,scaleMobileFoliageMotion,scaleMobileLeafTransmission} from './mobileFoliageQuality.js?v=mobile-foliage-quality-1';
 import {configurePCVolumetricSmoke,updatePCVolumetricSmoke} from './pcVolumetricSmoke.js?v=pc-volumetric-drift-smoke-2';
 import {configureMobileVolumetricSmoke,updateMobileVolumetricSmoke} from './mobileVolumetricSmoke.js?v=mobile-drift-smoke-1';
 import {getPCHeatHazeProfile,getPCHeatHazeIntensity} from './pcHeatHaze.js?v=pc-thermal-heat-haze-motion-blur-2';
@@ -1057,6 +1058,7 @@ function buildWorld() {
         shader.uniforms.uFoliageWind={value:new THREE.Vector2(0,0)};
         shader.uniforms.uFoliageSway={value:0};
         const leafProfile=getLeafTranslucencyProfile(variant);
+        canopyMaterial.userData.mobileLeafTranslucency=leafProfile.transmission;
         const leafPatch=createFoliageTranslucencyShaderPatch();
         shader.uniforms.uLeafSunDirection={value:new THREE.Vector3(0,1,0)};
         shader.uniforms.uLeafTranslucency={value:leafProfile.transmission};
@@ -3116,14 +3118,20 @@ function updateOpenWorldWeather(dt){
     if(ambientTraffic){const response=sampleTrafficHeadlightResponse({nightBlend:light.nightBlend,rainIntensity:weather.rainIntensity,mistIntensity:weather.mistIntensity});ambientTraffic.headlightMaterial.opacity=response.opacity;ambientTraffic.headlightMaterial.emissiveIntensity=response.emissiveIntensity;}
   }
   if(dayNightLighting?.sun&&camera){camera.updateMatrixWorld();dayNightLighting.sun.getWorldDirection(foliageSunDirection).negate();foliageSunDirection.transformDirection(camera.matrixWorldInverse);}
+  const mobileFoliageProfile=mobileGraphics?getMobileFoliageQualityProfile(mobilePerformanceState.qualityTier):null;
+  const baseLeafSunIntensity=getLeafSunTransmissionIntensity(dayNightLighting?.sun?.intensity??3.4);
   for(const material of foliageWindMaterials){
     const shader=material.userData.foliageWindShader;
     if(!shader)continue;
+    const motion=mobileFoliageProfile?scaleMobileFoliageMotion({windX:foliageWind.x,windZ:foliageWind.z,sway:foliageWind.sway,qualityTier:mobilePerformanceState.qualityTier}):{windX:foliageWind.x,windZ:foliageWind.z,sway:foliageWind.sway};
     updateFoliageWindShader(shader,{
-      time:weatherClock,windX:foliageWind.x,windZ:foliageWind.z,sway:foliageWind.sway,
+      time:weatherClock,windX:motion.windX,windZ:motion.windZ,sway:motion.sway,
       sunDirection:foliageSunDirection,
-      sunIntensity:getLeafSunTransmissionIntensity(dayNightLighting?.sun?.intensity??3.4)
+      sunIntensity:baseLeafSunIntensity*(mobileFoliageProfile?.sunlightScale??1)
     });
+    if(mobileFoliageProfile&&shader.uniforms.uLeafTranslucency&&Number.isFinite(material.userData.mobileLeafTranslucency)){
+      shader.uniforms.uLeafTranslucency.value=scaleMobileLeafTransmission(material.userData.mobileLeafTranslucency,1,mobilePerformanceState.qualityTier);
+    }
   }
   if(weatherRain){
     const anchor=car?.position||camera?.position;
