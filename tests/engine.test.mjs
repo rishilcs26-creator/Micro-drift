@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { MacroDriftEngine } from '../src/engine.js';
+import { sampleDriftRecoveryDamping } from '../src/driftRecovery.js';
 import {V8_POWERTRAIN,sampleV8TorqueCurve} from '../src/v8Powertrain.js';
 import {sampleTireTreadResponse} from '../src/tireTreadDynamics.js';
 import { distributeDynamicWheelLoads, calculateLoadSensitiveGrip } from '../src/tireDynamics.js';
@@ -239,6 +240,14 @@ test('gearbox returns to first gear at a full stop',()=>{
   assert.equal(e.snapshot().gear,1);
 });
 
+test('countersteering progressively damps lateral drift velocity without affecting non-drift driving',()=>{
+ const recovering=sampleDriftRecoveryDamping({steer:-.8,slipAngle:.55,speed:32,drifting:true,dt:1/60});
+ const coasting=sampleDriftRecoveryDamping({steer:.8,slipAngle:.55,speed:32,drifting:true,dt:1/60});
+ const normal=sampleDriftRecoveryDamping({steer:-.8,slipAngle:.55,speed:32,drifting:false,dt:1/60});
+ assert.ok(recovering.damping<coasting.damping);
+ assert.equal(normal.damping,1);
+ assert.ok(recovering.damping>.8&&recovering.damping<1);
+});
 test('drifting does not create phantom speed beyond straight-line acceleration',()=>{
   const straight=new MacroDriftEngine(),drifter=new MacroDriftEngine();
   for(let i=0;i<180;i++){
