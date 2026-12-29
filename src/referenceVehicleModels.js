@@ -7,9 +7,17 @@ import {applyReferenceVehiclePBRFinishes} from './vehiclePBRFinishes.js';
 import {segmentReferenceWheelNodes} from './vehicleWheelSegmentation.js';
 let loaderPromise=null;
 let mobileManifestPromise=null;
+export function resolveReferenceVehicleAssetUrl(vehicleId,mobileOptimized=false,moduleUrl=import.meta.url){
+ const source=getReferenceVehicleAssetSource(vehicleId,mobileOptimized);
+ return source?new URL(source,moduleUrl).href:null;
+}
+export function resolveMobileVehicleManifestUrl(moduleUrl=import.meta.url){
+ return new URL('../models/mobile/manifest.json',moduleUrl).href;
+}
+
 async function getMobileVehicleLodInfo(vehicleId){
  if(!mobileManifestPromise){
-  mobileManifestPromise=fetch('../models/mobile/manifest.json').then(response=>{
+  mobileManifestPromise=fetch(resolveMobileVehicleManifestUrl()).then(response=>{
    if(!response.ok)throw new Error('Mobile vehicle LOD manifest unavailable');
    return response.json();
   }).then(manifest=>manifest?.vehicles||{}).catch(()=>({}));
@@ -177,7 +185,7 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
  if(!car)return {loaded:false,reason:'unmapped'};
  if(!entry){car.userData.referenceModelStatus={state:'failed',vehicleId,reason:'unmapped'};return {loaded:false,reason:'unmapped'};}
  const chassis=car.userData.chassisRoot||car;
- let modelSrc=getReferenceVehicleAssetSource(vehicleId,mobileOptimized)||entry.src;
+ let modelSrc=resolveReferenceVehicleAssetUrl(vehicleId,mobileOptimized)||resolveReferenceVehicleAssetUrl(vehicleId,false);
  let mobileLodActive=mobileOptimized;
  let mobileGeometryOptimized=false;
  car.userData.referenceModelToken=Symbol('superseded');
@@ -193,7 +201,7 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   catch(error){
    if(!mobileOptimized||modelSrc===entry.src)throw error;
    // Local previews or incomplete deploy artifacts can still use the original GLB.
-   source=await getModel(entry.src);modelSrc=entry.src;mobileLodActive=false;mobileGeometryOptimized=false;
+   source=await getModel(resolveReferenceVehicleAssetUrl(vehicleId,false));modelSrc=resolveReferenceVehicleAssetUrl(vehicleId,false);mobileLodActive=false;mobileGeometryOptimized=false;
   }
   if(car.userData.referenceModelToken!==token||!car.parent)return {loaded:false,reason:'stale'};
   const diagnostics=inspectVehicleAsset(source,{THREE:THREE_NS});

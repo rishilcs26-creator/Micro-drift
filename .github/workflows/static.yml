@@ -52,14 +52,14 @@ jobs:
           set -euo pipefail
           tag="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName 2>/dev/null || true)"
           if [ -z "$tag" ]; then
-            echo "::notice::No published vehicle-model release yet; procedural fallback remains available."
-            exit 0
+            echo "::error::The pinned original vehicle-model release is missing; refusing to publish a procedural-only preview."
+            exit 1
           fi
 
           has_asset="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name] | index("macro-drift-vehicle-models.zip") // empty')"
           if [ -z "$has_asset" ]; then
-            echo "::notice::Latest release has no macro-drift-vehicle-models.zip; skipping original model installation."
-            exit 0
+            echo "::error::The latest vehicle-model release has no macro-drift-vehicle-models.zip; refusing to publish without the four original cars."
+            exit 1
           fi
 
           mkdir -p "$RUNNER_TEMP/vehicle-model-package" "$RUNNER_TEMP/vehicle-models"

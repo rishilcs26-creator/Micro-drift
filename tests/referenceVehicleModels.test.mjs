@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {REFERENCE_VEHICLE_MODELS,getReferenceVehicleAssetSource,getReferenceVehicleLoadMode,getReferenceVehicleWheelDiagnostics,preserveCompleteVehicleOnWheelRecoveryFailure,loadReferenceVehicleModel,resetVehicleWheelEntries,disposeReferenceVehicleModel} from '../src/referenceVehicleModels.js';
+import {REFERENCE_VEHICLE_MODELS,getReferenceVehicleAssetSource,resolveReferenceVehicleAssetUrl,resolveMobileVehicleManifestUrl,getReferenceVehicleLoadMode,getReferenceVehicleWheelDiagnostics,preserveCompleteVehicleOnWheelRecoveryFailure,loadReferenceVehicleModel,resetVehicleWheelEntries,disposeReferenceVehicleModel} from '../src/referenceVehicleModels.js';
 
 test('four supplied GLB references are mapped to the correct garage vehicles',()=>{
  assert.deepEqual(Object.keys(REFERENCE_VEHICLE_MODELS),['timeAttack','outlaw','kei','jdm']);
@@ -25,6 +25,22 @@ test('mobile preview loads the complete supplied GLB without expensive wheel ext
  assert.equal(getReferenceVehicleLoadMode(true,true),'articulated-mobile-lod');
  assert.equal(getReferenceVehicleLoadMode(false,true),'static-mobile-lod');
  for(const entry of Object.values(REFERENCE_VEHICLE_MODELS))assert.ok(entry.mobileSrc.startsWith('../models/mobile/'));
+});
+
+
+test('original GLB and mobile manifest URLs resolve under the GitHub Pages repository path',()=>{
+ const moduleUrl='https://rishilcs26-creator.github.io/Micro-drift/src/referenceVehicleModels.js';
+ const expected={
+  timeAttack:'/Micro-drift/models/16d1b78d2c3e85729a66d387da247ff0.glb',
+  outlaw:'/Micro-drift/models/5c17883cf70517e0ec16e0fef96c1622.glb',
+  kei:'/Micro-drift/models/3d286c81-54f0-488d-9c09-c9168e8a3a47_0.glb',
+  jdm:'/Micro-drift/models/7b8515936074d45929f7c5eb3c9fba41.glb'
+ };
+ for(const [id,path] of Object.entries(expected)){
+  assert.equal(new URL(resolveReferenceVehicleAssetUrl(id,false,moduleUrl)).pathname,path);
+ }
+ assert.equal(new URL(resolveMobileVehicleManifestUrl(moduleUrl)).pathname,'/Micro-drift/models/mobile/manifest.json');
+ assert.equal(resolveReferenceVehicleAssetUrl('unknown',false,moduleUrl),null);
 });
 
 test('vehicle swaps clear stale wheel animation entries before rebuilding a car',()=>{
