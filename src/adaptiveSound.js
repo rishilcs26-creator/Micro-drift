@@ -9,7 +9,7 @@ export function sampleAdaptiveSoundMix({speed=0,throttle=0,brake=0,handbrake=fal
  const weatherWind=clamp(finite(windSpeed)/30,0,1),rain=clamp(finite(rainIntensity),0,1);
  const surfaceTone=SURFACE_TONE[surface]??1;
  const drift=airborne?0:slip*velocity;
- const launch=boost?Math.max(wheelspin,pedal*.28):wheelspin*pedal;
+ const launch=wheelspin*(boost?1:pedal);
  return Object.freeze({
   windGain:airborne?velocity*.09:clamp(.018+velocity*.19+weatherWind*.045,0,.25),
   windRate:clamp(.82+velocity*.55+weatherWind*.12,.75,1.5),
