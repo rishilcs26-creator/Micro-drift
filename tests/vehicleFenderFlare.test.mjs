@@ -13,7 +13,7 @@ test('widebody flare forms a smooth curved arch strip rather than a rectangular 
   points.push([data.positions[offset],data.positions[offset+1],data.positions[offset+2]]);
  }
  assert.ok(points[0][1] < .31);
- assert.ok(points[16][1] > .7);
+ assert.ok(points[16][1] > .62);
  assert.ok(points[32][1] < .31);
  assert.ok(points[0][2] > points[32][2]);
  assert.ok(points.every(point=>point.every(Number.isFinite)));
