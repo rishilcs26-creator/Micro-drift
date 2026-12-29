@@ -35,3 +35,24 @@ test('PC shadow fit updates are throttled and can be forced by elapsed time',()=
  assert.equal(state.updates,1);
 });
 test('invalid camera or directional light fails safely',()=>assert.throws(()=>fitPCShadowToCamera({camera:{},light:{},profile:{}}),/required/));
+
+test('non-finite camera projection and shadow settings fall back to bounded values',()=>{
+ const f=fixture();f.camera.fov=Infinity;f.camera.aspect=NaN;
+ const result=fitPCShadowToCamera({...f,padding:Infinity,nearDistance:NaN,farDistance:Infinity});
+ assert.ok(Number.isFinite(result.texelX)&&Number.isFinite(result.texelY));
+ assert.ok(Number.isFinite(result.bounds.left)&&Number.isFinite(result.bounds.right));
+ assert.ok(result.bounds.left<result.bounds.right&&result.bounds.bottom<result.bounds.top);
+ assert.ok(Number.isFinite(result.shadowFar));
+});
+test('camera quaternion is normalized and invalid camera transforms are rejected',()=>{
+ const f=fixture();f.camera.quaternion={x:0,y:0,z:0,w:2};
+ const result=fitPCShadowToCamera(f);assert.ok(Number.isFinite(result.center.z));
+ f.camera.quaternion={x:NaN,y:0,z:0,w:1};
+ assert.throws(()=>fitPCShadowToCamera(f),/quaternion/);
+ f.camera.quaternion={x:0,y:0,z:0,w:1};f.camera.position.x=Infinity;
+ assert.throws(()=>fitPCShadowToCamera(f),/position/);
+});
+test('non-finite sun direction is rejected rather than contaminating shadow bounds',()=>{
+ const f=fixture();f.light.position.x=Infinity;
+ assert.throws(()=>fitPCShadowToCamera(f),/direction/);
+});
