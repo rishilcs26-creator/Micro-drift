@@ -34,6 +34,9 @@ function disposeModelTree(root){
 export function disposeReferenceVehicleModel(car){
  if(!car?.userData)return false;
  const chassis=car.userData.chassisRoot||car;
+ for(const entry of car.userData.referenceHiddenWheelVisuals||[]){
+  if(entry?.node)entry.node.visible=entry.visible;
+ }
  for(const name of car.userData.referenceWheelNodes||[]){
   const wheel=chassis.getObjectByName?.(name);
   if(wheel?.userData?.recoveredFromCombinedGLB){
@@ -46,15 +49,20 @@ export function disposeReferenceVehicleModel(car){
   model.parent?.remove(model);
   disposeModelTree(model);
  }
- for(const name of ['bodywork','aero','engineBay','exhausts']){
-  const fallback=chassis.getObjectByName?.(name);
-  if(fallback)fallback.visible=true;
+ const fallbackVisibility=car.userData.referenceFallbackVisibility;
+ if(fallbackVisibility){
+  for(const [name,visible] of Object.entries(fallbackVisibility)){
+   const fallback=chassis.getObjectByName?.(name);
+   if(fallback)fallback.visible=visible;
+  }
  }
  delete car.userData.referenceModel;
  delete car.userData.referenceModelLoaded;
  delete car.userData.referenceModelDimensions;
  delete car.userData.referenceModelDiagnostics;
  delete car.userData.referenceWheelNodes;
+ delete car.userData.referenceHiddenWheelVisuals;
+ delete car.userData.referenceFallbackVisibility;
  delete car.userData.referenceModelError;
  delete car.userData.referenceModelStatus;
  return Boolean(model);
@@ -172,9 +180,10 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   diagnostics.wheelAnchorCenters=wheelRecovery.wheelAnchorCenters;
   diagnostics.wheelCalibration='asset-specific-measured-centres';
   diagnostics.bodyTriangleCount=wheelRecovery.bodyTriangleCount;
+  const fallbackVisibility={};
   for(const name of ['bodywork','aero','engineBay','exhausts']){
    const fallback=chassis.getObjectByName(name);
-   if(fallback)fallback.visible=false;
+   if(fallback){fallbackVisibility[name]=fallback.visible;fallback.visible=false;}
   }
   car.userData.referenceModel=model;
   car.userData.referenceModelLoaded=true;
@@ -182,6 +191,8 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   car.userData.referenceModelDimensions=fit.dimensions;
   car.userData.referenceModelDiagnostics=diagnostics;
   car.userData.referenceWheelNodes=wheelRecovery.wheelNodeNames;
+  car.userData.referenceHiddenWheelVisuals=wheelRecovery.hiddenWheelVisuals||[];
+  car.userData.referenceFallbackVisibility=fallbackVisibility;
   return {loaded:true,vehicleId,src:entry.src,dimensions:fit.dimensions,diagnostics,wheelRecovery};
  }catch(error){
   if(model?.parent===chassis)chassis.remove(model);

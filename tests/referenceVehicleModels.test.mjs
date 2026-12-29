@@ -58,11 +58,15 @@ test('reference vehicle retry cleanup removes recovered wheels and restores proc
  const imported=makeTree('supplied-reference-vehicle-model','geometry','material');
  imported.parent={remove(node){assert.equal(node,imported);}};
  const fallback={visible:false};
+ const legacyWheelVisual={visible:false};
  const chassis={getObjectByName(name){if(name==='frontWheelNode')return wheel;if(name==='bodywork')return fallback;return null;}};
- const car={userData:{chassisRoot:chassis,referenceModel:imported,referenceWheelNodes:['frontWheelNode'],referenceModelLoaded:true}};
+ const car={userData:{chassisRoot:chassis,referenceModel:imported,referenceWheelNodes:['frontWheelNode'],referenceHiddenWheelVisuals:[{node:legacyWheelVisual,visible:true}],referenceFallbackVisibility:{bodywork:false},referenceModelLoaded:true}};
  assert.equal(disposeReferenceVehicleModel(car),true);
  assert.deepEqual(disposed,{geometry:1,material:1,wheelGeometry:1,wheelMaterial:1});
- assert.equal(fallback.visible,true);
+ assert.equal(fallback.visible,false);
+ assert.equal(legacyWheelVisual.visible,true);
+ assert.equal(car.userData.referenceHiddenWheelVisuals,undefined);
+ assert.equal(car.userData.referenceFallbackVisibility,undefined);
  assert.equal(car.userData.referenceModel,undefined);
  assert.equal(car.userData.referenceModelLoaded,undefined);
 });
