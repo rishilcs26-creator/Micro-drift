@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createPCShadowFitState,fitPCShadowToCamera,stepPCShadowFit} from '../src/pcShadowFit.js';
+class Vec3{
+ constructor(x=0,y=0,z=0){this.x=x;this.y=y;this.z=z;}
+ set(x,y,z){this.x=x;this.y=y;this.z=z;return this;}
+}
+function fixture(){
+ const camera={position:new Vec3(0,4,10),quaternion:{x:0,y:0,z:0,w:1},fov:68,aspect:16/9,updateMatrixWorld(){}};
+ const shadowCamera={updateProjectionMatrix(){this.updated=true;}};
+ const light={position:new Vec3(-380,520,300),target:{position:new Vec3(0,0,0),updateMatrixWorld(){}},shadow:{camera:shadowCamera,needsUpdate:false},updateMatrixWorld(){}};
+ return {camera,light,profile:{shadowMapSize:4096}};
+}
+test('PC shadow fitting encloses the camera near and far frustum slices',()=>{
+ const f=fixture(),result=fitPCShadowToCamera(f);
+ assert.ok(result.bounds.left<result.bounds.right);
+ assert.ok(result.bounds.bottom<result.bounds.top);
+ assert.ok(result.shadowFar>result.shadowNear);
+ assert.equal(f.light.shadow.camera.updated,true);
+ assert.equal(f.light.shadow.needsUpdate,true);
+ assert.ok(Number.isFinite(f.light.position.x)&&Number.isFinite(f.light.position.y)&&Number.isFinite(f.light.position.z));
+});
+test('shadow fitting snaps the camera centre to shadow texels',()=>{
+ const f=fixture(),a=fitPCShadowToCamera(f),b=fitPCShadowToCamera(f);
+ assert.ok(Math.abs(a.center.x-b.center.x)<1e-8);
+ assert.ok(Math.abs(a.center.y-b.center.y)<1e-8);
+ assert.ok(Math.abs(a.center.z-b.center.z)<1e-8);
+ assert.ok(a.texelX>0&&a.texelY>0);
+});
+test('PC shadow fit updates are throttled and can be forced by elapsed time',()=>{
+ const f=fixture(),state=createPCShadowFitState(.12);
+ assert.equal(stepPCShadowFit(state,{...f,dt:.04}),false);
+ assert.equal(state.updates,0);
+ assert.equal(stepPCShadowFit(state,{...f,dt:.08}),true);
+ assert.equal(state.updates,1);
+});
+test('invalid camera or directional light fails safely',()=>assert.throws(()=>fitPCShadowToCamera({camera:{},light:{},profile:{}}),/required/));
