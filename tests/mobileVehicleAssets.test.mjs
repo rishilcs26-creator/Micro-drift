@@ -23,6 +23,9 @@ test('mobile LOD generation preserves originals and accepts valid smaller GLBs',
   assert.equal(results.length,4);
   assert.ok(results.every(item=>item.geometryReduced&&item.mobileBytes===2048));
   assert.equal(readFileSync(join(source,REFERENCE_GLB_ASSETS[0].file)).length,4096);
+  const manifest=JSON.parse(readFileSync(join(output,'manifest.json'),'utf8'));
+  assert.equal(Object.keys(manifest.vehicles).length,4);
+  assert.ok(Object.values(manifest.vehicles).every(item=>item.geometryReduced===true));
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 
@@ -35,5 +38,7 @@ test('failed or non-reducing simplification falls back to the intact source GLB'
   assert.equal(results.length,4);
   assert.ok(results.every(item=>!item.geometryReduced&&item.mobileBytes===4096));
   assert.deepEqual(readFileSync(join(output,REFERENCE_GLB_ASSETS[0].file)),glb(4096));
+  const manifest=JSON.parse(readFileSync(join(output,'manifest.json'),'utf8'));
+  assert.ok(Object.values(manifest.vehicles).every(item=>item.geometryReduced===false));
  }finally{rmSync(root,{recursive:true,force:true});}
 });
