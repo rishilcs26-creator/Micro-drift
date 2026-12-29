@@ -1,6 +1,7 @@
 import test from 'node:test';
+import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
-import {REFERENCE_VEHICLE_MODELS,getReferenceVehicleAssetSource,resolveReferenceVehicleAssetUrl,resolveMobileVehicleManifestUrl,getReferenceVehicleLoadMode,getReferenceVehicleWheelDiagnostics,preserveCompleteVehicleOnWheelRecoveryFailure,loadReferenceVehicleModel,resetVehicleWheelEntries,disposeReferenceVehicleModel} from '../src/referenceVehicleModels.js';
+import {REFERENCE_VEHICLE_MODELS,getReferenceVehicleAssetSource,resolveReferenceVehicleAssetUrl,resolveMobileVehicleManifestUrl,getReferenceVehicleLoadMode,getReferenceVehicleWheelDiagnostics,preserveCompleteVehicleOnWheelRecoveryFailure,loadReferenceVehicleModel,resetVehicleWheelEntries,disposeReferenceVehicleModel,preparePhysicalMaterials} from '../src/referenceVehicleModels.js';
 
 test('four supplied GLB references are mapped to the correct garage vehicles',()=>{
  assert.deepEqual(Object.keys(REFERENCE_VEHICLE_MODELS),['timeAttack','outlaw','kei','jdm']);
@@ -163,4 +164,56 @@ test('successful wheel recovery retains articulated rig mode',()=>{
  assert.equal(result.loadMode,'articulated-pc');
  assert.equal(result.wheelRecovery,recovery);
  assert.equal(result.fallbackReason,null);
+});
+
+
+test('GLB material preparation safely upgrades Basic, Lambert and Phong materials without copy()',()=>{
+ class MockColor{
+  constructor(r=1,g=1,b=1){this.isColor=true;this.r=r;this.g=g;this.b=b;}
+  copy(value){this.r=value.r;this.g=value.g;this.b=value.b;return this;}
+ }
+ class MockVector{
+  constructor(x=1,y=1){this.x=x;this.y=y;}
+  set(x,y){this.x=x;this.y=y;return this;}
+ }
+ class MockPhysicalMaterial{
+  constructor(){
+   this.color=new MockColor();this.emissive=new MockColor(0,0,0);
+   this.sheenColor=new MockColor();this.attenuationColor=new MockColor();
+   this.specularColor=new MockColor();this.normalScale=new MockVector();
+   this.clearcoatNormalScale=new MockVector();this.userData={};
+   this.roughness=.5;this.metalness=0;this.clearcoat=0;
+   this.clearcoatRoughness=.2;
+  }
+ }
+ const texture={isTexture:true,name:'embedded-normal'};
+ const sourceMaterials=['MeshBasicMaterial','MeshLambertMaterial','MeshPhongMaterial'].map((type,index)=>({
+  type,name:type,opacity:.7+index*.1,transparent:index===0,
+  color:new MockColor(.2+index*.1,.3,.4),normalMap:texture,
+  copy(){throw new Error('Unsafe source material copy must never run');}
+ }));
+ const geometry={attributes:{normal:{}},clone(){return this;}};
+ const mesh={isMesh:true,geometry,material:sourceMaterials,castShadow:false,receiveShadow:false};
+ const root={traverse(callback){callback(mesh);}};
+ const generated=preparePhysicalMaterials(root,{MeshPhysicalMaterial:MockPhysicalMaterial});
+ assert.equal(generated,0);
+ assert.equal(mesh.castShadow,true);assert.equal(mesh.receiveShadow,true);
+ assert.equal(mesh.material.length,3);
+ for(let i=0;i<3;i++){
+  const upgraded=mesh.material[i];
+  assert.ok(upgraded instanceof MockPhysicalMaterial);
+  assert.equal(upgraded.name,sourceMaterials[i].name);
+  assert.equal(upgraded.opacity,sourceMaterials[i].opacity);
+  assert.equal(upgraded.transparent,sourceMaterials[i].transparent);
+  assert.equal(upgraded.normalMap,texture);
+  assert.equal(upgraded.color.r,sourceMaterials[i].color.r);
+  assert.ok(upgraded.normalScale.x===1&&upgraded.normalScale.y===1);
+  assert.ok(upgraded.clearcoat>=.55);
+ }
+});
+
+test('player vehicle loader import uses the Build 230 cache-busting URL',()=>{
+ const source=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.ok(source.includes("referenceVehicleModels.js?v=build-230-glb-material-safety-1"));
+ assert.ok(!source.includes("referenceVehicleModels.js?v=build-224-original-glb-cache-bust-1"));
 });
