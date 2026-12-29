@@ -26,7 +26,7 @@ export function createMacroDriftComposer(THREE,renderer,scene,camera,opts={}){
  renderer.outputColorSpace=THREE.SRGBColorSpace;
  const composer=new EffectComposer(renderer,{
   frameBufferType:THREE.HalfFloatType,
-  multisampling:highQuality?4:0
+  multisampling:opts.multisampling??(highQuality?4:0)
  });
  const renderPass=new RenderPass(scene,camera);
  const normalPass=new NormalPass(scene,camera);
@@ -34,7 +34,7 @@ export function createMacroDriftComposer(THREE,renderer,scene,camera,opts={}){
  composer.addPass(normalPass);
  const ssaoEffect=new SSAOEffect(camera,normalPass.texture,{
   blendFunction:BlendFunction.MULTIPLY,
-  samples:highQuality?16:8,
+  samples:opts.ssaoSamples??(highQuality?16:8),
   rings:4,
   distanceScaling:true,
   depthAwareUpsampling:true,
@@ -43,7 +43,7 @@ export function createMacroDriftComposer(THREE,renderer,scene,camera,opts={}){
   bias:.025,
   minRadiusScale:.35,
   fade:.05,
-  resolutionScale:highQuality ? 0.75 : 0.5
+  resolutionScale:opts.ssaoResolutionScale??(highQuality ? 0.75 : 0.5)
  });
  const bloomEffect=new SelectiveBloomEffect(scene,camera,{
   blendFunction:BlendFunction.ADD,
