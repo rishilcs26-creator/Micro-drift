@@ -1,7 +1,7 @@
 const PROFILES=Object.freeze({
- standard:Object.freeze({steps:6,density:1.05,scatter:.28}),
- high:Object.freeze({steps:8,density:1.28,scatter:.42}),
- ultra:Object.freeze({steps:12,density:1.52,scatter:.58})
+ standard:Object.freeze({steps:6,density:1.05,scatter:.28,turbulence:.38}),
+ high:Object.freeze({steps:8,density:1.28,scatter:.42,turbulence:.56}),
+ ultra:Object.freeze({steps:12,density:1.52,scatter:.58,turbulence:.74})
 });
 const PATCH_VERSION='pc-volumetric-smoke-v1';
 const uniformsByMaterial=new WeakMap();
@@ -24,6 +24,7 @@ uniform vec3 uSmokeLightDirection;
 uniform float uSmokeLightIntensity;
 uniform float uSmokeDensity;
 uniform float uSmokeScatter;
+uniform float uSmokeTurbulence;
 uniform int uSmokeRaySteps;`,
   fragmentBody:`vec2 smokeCoord = gl_PointCoord * 2.0 - 1.0;
 float smokeRadiusSquared = dot(smokeCoord, smokeCoord);
@@ -39,9 +40,12 @@ for (int smokeStep = 0; smokeStep < 12; smokeStep++) {
  vec3 smokeSamplePosition = vec3(smokeCoord, smokeZ);
  float smokeNoiseA = sin(dot(smokeSamplePosition, vec3(17.1, 31.7, 13.7)) + vSmokeSeed * 19.0);
  float smokeNoiseB = cos(dot(smokeSamplePosition, vec3(9.2, 23.4, 41.3)) - vSmokeSeed * 11.0);
- float smokeTurbulence = 0.72 + 0.18 * smokeNoiseA + 0.10 * smokeNoiseB;
+ float smokeNoiseC = sin(dot(smokeSamplePosition * 2.07, vec3(5.3, 14.9, 27.1)) + vSmokeSeed * 7.0);
+ float smokeFineNoise = 0.58 * smokeNoiseA + 0.29 * smokeNoiseB + 0.13 * smokeNoiseC;
+ float smokeTurbulence = 1.0 + smokeFineNoise * uSmokeTurbulence;
  float smokeRadialDensity = exp(-smokeRadiusSquared * 2.15);
- float smokeDensity = max(0.04, smokeRadialDensity * smokeTurbulence * uSmokeDensity);
+ float smokeVerticalDensity = 1.0 - 0.16 * abs(smokeCoord.y);
+ float smokeDensity = max(0.04, smokeRadialDensity * smokeVerticalDensity * smokeTurbulence * uSmokeDensity);
  float smokePhase = 0.35 + 0.65 * pow(max(dot(normalize(vec3(smokeCoord * 0.25, 1.0)), smokeLightDirection), 0.0), 2.0);
  smokeOpticalDepth += smokeDensity * smokeSegment;
  smokeLightIntegral += smokeDensity * smokePhase * smokeSegment;
@@ -82,6 +86,7 @@ export function configurePCVolumetricSmoke(material,profile=getPCVolumetricSmoke
    shader.uniforms.uSmokeLightIntensity={value:1};
    shader.uniforms.uSmokeDensity={value:this.userData.pcVolumetricSmokeProfile.density};
    shader.uniforms.uSmokeScatter={value:this.userData.pcVolumetricSmokeProfile.scatter};
+   shader.uniforms.uSmokeTurbulence={value:this.userData.pcVolumetricSmokeProfile.turbulence};
    shader.uniforms.uSmokeRaySteps={value:this.userData.pcVolumetricSmokeProfile.steps};
    uniformsByMaterial.set(this,shader.uniforms);
   };
@@ -95,6 +100,7 @@ export function configurePCVolumetricSmoke(material,profile=getPCVolumetricSmoke
  if(uniforms){
   uniforms.uSmokeDensity.value=profile.density;
   uniforms.uSmokeScatter.value=profile.scatter;
+  uniforms.uSmokeTurbulence.value=profile.turbulence;
   uniforms.uSmokeRaySteps.value=profile.steps;
  }
  return true;
