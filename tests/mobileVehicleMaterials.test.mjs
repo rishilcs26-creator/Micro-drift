@@ -16,7 +16,7 @@ test('mobile paint shader uses a single cell hash rather than the PC neighbourho
 });
 test('mobile paint configuration fails closed for unsupported materials',()=>{
  assert.equal(configureMobileMetallicFlakes({isMeshBasicMaterial:true}),false);
- const gltfPaint={isMeshStandardMaterial:true,userData:{}};
+ const gltfPaint={isMeshStandardMaterial:true,userData:{},metalness:.7,roughness:.3};
  assert.equal(configureMobileMetallicFlakes(gltfPaint),true);
  assert.equal(gltfPaint.userData.mobileMetallicFlakesPatched,true);
  const root={traverse(fn){fn({isMesh:true,material:gltfPaint});}};
