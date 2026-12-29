@@ -72,6 +72,7 @@ import { sampleOpenWorldGroundMoisture } from './openWorldGroundMoisture.js?v=we
 import { createOpenWorldLightingProfile, sampleOpenWorldLighting } from './openWorldLighting.js?v=living-day-night-1';
 import { createOpenWorldNightSkyPlan, sampleOpenWorldNightSky } from './openWorldNightSky.js?v=moonlit-night-sky-1';
 import { sampleOpenWorldHeadlights } from './openWorldHeadlights.js?v=adaptive-night-headlights-1';
+import {getMobileWeatherParticleBudget} from './mobileWeatherBudget.js?v=mobile-weather-particle-budget-1';
 import {createMobileVehicleLightGlow,updateMobileVehicleLightGlow,disposeMobileVehicleLightGlow} from './mobileVehicleLightGlow.js?v=mobile-vehicle-lamp-glow-1';
 import { createOpenWorldLandscapePlan } from './openWorldLandscape.js?v=full-scale-landscape-1';
 import { createOpenWorldWeatherProfile, sampleOpenWorldWeather } from './openWorldWeather.js?v=open-world-weather-1';
@@ -2524,12 +2525,12 @@ function updateDriftSparks(dt,sim,active,slip,speed){
 }
 function createOpenWorldTireSpray(){
  if(!scene)return;
- const state=createOpenWorldTireSprayState({capacity:64,seed:Object.keys(MAPS).indexOf(activeMapId)+2701});
+ const mobileBudget=mobileGraphics?getMobileWeatherParticleBudget(mobilePerformanceState.qualityTier):null;const state=createOpenWorldTireSprayState({capacity:mobileBudget?.sprayCapacity??64,seed:Object.keys(MAPS).indexOf(activeMapId)+2701});
  const positions=new Float32Array(state.capacity*3),colors=new Float32Array(state.capacity*3);
  const geometry=new THREE.BufferGeometry();
  geometry.setAttribute('position',new THREE.BufferAttribute(positions,3).setUsage(THREE.DynamicDrawUsage));
  geometry.setAttribute('color',new THREE.BufferAttribute(colors,3).setUsage(THREE.DynamicDrawUsage));
- const material=new THREE.PointsMaterial({color:0xffffff,size:.24,sizeAttenuation:true,vertexColors:true,transparent:true,opacity:.56,depthWrite:false});
+ const material=new THREE.PointsMaterial({color:0xffffff,size:mobileBudget?.spraySize??.24,sizeAttenuation:true,vertexColors:true,transparent:true,opacity:mobileBudget?.sprayOpacity??.56,depthWrite:false});
  const points=new THREE.Points(geometry,material);points.name='pooled-weather-driven-four-wheel-tire-spray';points.frustumCulled=false;points.renderOrder=3;scene.add(points);
  tireSpray={state,positions,colors,geometry,points};
 }
@@ -3025,7 +3026,7 @@ function createOpenWorldWeatherVisuals(){
   const mistPoints=new THREE.Points(mistGeometry,mistMaterial);mistPoints.name='open-world-low-lying-mist';mistPoints.frustumCulled=false;mistPoints.renderOrder=2;scene.add(mistPoints);
   weatherMist={plan:mistPlan,positions:mistPositions,geometry:mistGeometry,points:mistPoints,material:mistMaterial,texture:mistTexture};
   if(weatherProfile.rain<=.02)return;
-  const count=420,positions=new Float32Array(count*6),particles=[];
+  const count=mobileGraphics?getMobileWeatherParticleBudget(mobilePerformanceState.qualityTier).rainCount:420,positions=new Float32Array(count*6),particles=[];
   let seed=(Object.keys(MAPS).indexOf(activeMapId)+1)*7919;
   const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
   for(let i=0;i<count;i++){
