@@ -1442,3 +1442,6 @@ test('diagnostics copy packet headings use real line breaks',async()=>{const sou
 
 
 test('main module cache key refreshes after session diagnostics wiring',async()=>{const html=await readFile(new URL('../index.html',import.meta.url),'utf8');assert.match(html,/build-184-session-diagnostics-cache-refresh-1/);const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(source,/const sessionDiagnostics=createSessionDiagnostics\(\)/);assert.match(source,/sessionTransitions:sessionDiagnostics\.snapshot\(\)/);});
+
+
+test('critical Enter the World binding is installed before optional UI initialization',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');const init=source.indexOf('async function init(){');const bind=source.indexOf('bindCriticalWorldEntry();',init);const optional=source.indexOf('try{bind();',init);assert.ok(bind>init&&optional>bind);assert.match(source,/function bindCriticalWorldEntry\(\)[\s\S]*?button\.addEventListener\('click'/);assert.match(source,/button\.dataset\.worldEntryBound==='true'/);assert.doesNotMatch(source,/\$\('startBtn'\)\.addEventListener\('click'/);});
