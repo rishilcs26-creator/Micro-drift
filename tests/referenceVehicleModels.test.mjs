@@ -222,9 +222,9 @@ test('GLB material preparation safely upgrades Basic, Lambert and Phong material
  }
 });
 
-test('player vehicle loader import uses the Build 230 cache-busting URL',()=>{
+test('player vehicle loader import uses the Build 233 cache-busting URL',()=>{
  const source=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
- assert.ok(source.includes("referenceVehicleModels.js?v=build-232-wheel-island-isolation-1"));
+ assert.ok(source.includes("referenceVehicleModels.js?v=build-233-kei-forward-axis-1"));
  assert.ok(!source.includes("referenceVehicleModels.js?v=build-224-original-glb-cache-bust-1"));
 });
 
