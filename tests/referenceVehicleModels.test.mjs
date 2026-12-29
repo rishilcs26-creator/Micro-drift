@@ -1,0 +1,19 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {REFERENCE_VEHICLE_MODELS} from '../src/referenceVehicleModels.js';
+
+test('four supplied GLB references are mapped to the correct garage vehicles',()=>{
+ assert.deepEqual(Object.keys(REFERENCE_VEHICLE_MODELS),['timeAttack','outlaw','kei','jdm']);
+ assert.match(REFERENCE_VEHICLE_MODELS.timeAttack.src,/16d1b78d2c3e85729a66d387da247ff0\.glb$/);
+ assert.match(REFERENCE_VEHICLE_MODELS.outlaw.src,/5c17883cf70517e0ec16e0fef96c1622\.glb$/);
+ assert.match(REFERENCE_VEHICLE_MODELS.kei.src,/3d286c81-54f0-488d-9c09-c9168e8a3a47_0\.glb$/);
+ assert.match(REFERENCE_VEHICLE_MODELS.jdm.src,/7b8515936074d45929f7c5eb3c9fba41\.glb$/);
+});
+
+test('all reference GLBs are served from the repository vehicle asset directory',()=>{
+ for(const entry of Object.values(REFERENCE_VEHICLE_MODELS)){
+  assert.ok(entry.src.startsWith('./models/'));
+  assert.ok(entry.src.endsWith('.glb'));
+  assert.ok(entry.label.length>5);
+ }
+});
