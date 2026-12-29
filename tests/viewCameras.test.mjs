@@ -17,9 +17,9 @@ test('cockpit camera sits at driver-seat height ahead of vehicle origin with a n
  assert.ok(p.position.y>.65&&p.position.y<1.25);assert.ok(p.position.z>0);
  assert.ok(Math.abs(p.roll)<.07);
 });
-test('dynamic chase stays low and behind the car while aiming down the road',()=>{
+test('dynamic chase stays low and behind the car while aiming at its centre',()=>{
  const p=new DynamicChaseCamera().update(1/60,makeCar());
- assert.ok(p.position.y<2);assert.ok(p.position.z<0);assert.ok(p.target.z>5);
+ assert.ok(p.position.y<2);assert.ok(p.position.z<0);assert.ok(Math.abs(p.target.z)<.01);
 });
 test('dynamic chase keeps a close road-level composition around the vehicle',()=>{
  const p=new DynamicChaseCamera().update(1/60,makeCar());
