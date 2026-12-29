@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {REFERENCE_VEHICLE_MODELS} from '../src/referenceVehicleModels.js';
+import {REFERENCE_VEHICLE_MODELS,loadReferenceVehicleModel,resetVehicleWheelEntries} from '../src/referenceVehicleModels.js';
 
 test('four supplied GLB references are mapped to the correct garage vehicles',()=>{
  assert.deepEqual(Object.keys(REFERENCE_VEHICLE_MODELS),['timeAttack','outlaw','kei','jdm']);
@@ -16,4 +16,16 @@ test('all reference GLBs are served from the repository vehicle asset directory'
   assert.ok(entry.src.endsWith('.glb'));
   assert.ok(entry.label.length>5);
  }
+});
+
+test('mobile fallback skips the expensive supplied-GLB wheel recovery before loading assets',async()=>{
+ const result=await loadReferenceVehicleModel({userData:{}},'timeAttack',{enableWheelSegmentation:false});
+ assert.equal(result.loaded,false);
+ assert.equal(result.reason,'pc-only-wheel-recovery');
+});
+
+test('vehicle swaps clear stale wheel animation entries before rebuilding a car',()=>{
+ const wheels=[{id:1},{id:2},{id:3},{id:4}];
+ assert.equal(resetVehicleWheelEntries(wheels),wheels);
+ assert.equal(wheels.length,0);
 });

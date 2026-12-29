@@ -9,6 +9,11 @@ export const REFERENCE_VEHICLE_MODELS=Object.freeze({
  jdm:Object.freeze({src:'./public/models/7b8515936074d45929f7c5eb3c9fba41.glb',label:'90s JDM Drift Coupe'})
 });
 const cache=new Map();
+
+export function resetVehicleWheelEntries(wheels){
+ if(Array.isArray(wheels))wheels.length=0;
+ return wheels;
+}
 const BODY_TARGET=Object.freeze({width:1.62,height:1.34,length:2.24});
 
 async function getModel(src){
@@ -57,9 +62,12 @@ function fitModel(root,THREE){
  * visible until the asset is fully loaded and validated, so a missing or broken
  * upload never leaves the player without a vehicle.
  */
-export async function loadReferenceVehicleModel(car,vehicleId,{THREE}={}){
+export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheelSegmentation=true}={}){
  const entry=REFERENCE_VEHICLE_MODELS[vehicleId];
  if(!entry||!car)return {loaded:false,reason:'unmapped'};
+ if(!enableWheelSegmentation)return {loaded:false,reason:'pc-only-wheel-recovery'};
+ const chassis=car.userData.chassisRoot||car;
+ let model=null;
  const token=Symbol(vehicleId);car.userData.referenceModelToken=token;
  try{
   const THREE_NS=THREE||await import('three');
