@@ -28,3 +28,10 @@ test('assist is disabled outside drift and invalid inputs remain finite',()=>{
  assert.ok(Number.isFinite(invalid.angle));
  assert.ok(Number.isFinite(invalid.speedScale));
 });
+
+test('high-speed drifting preserves more steering authority than normal driving',()=>{
+ const normal=sampleAdaptiveSteering(1,48,.35,{drifting:false});
+ const drift=sampleAdaptiveSteering(1,48,.35,{drifting:true});
+ assert.ok(drift.speedScale>normal.speedScale);
+ assert.ok(drift.angle>normal.angle);
+});
