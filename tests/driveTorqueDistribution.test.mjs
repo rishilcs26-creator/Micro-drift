@@ -43,3 +43,19 @@ test('reverse requests preserve signed per-wheel torque',()=>{
  const r=distributeDriveTorque({...base,requestedForce:-12});
  assert.ok(r.wheelForces[0]<0&&r.wheelForces[2]<0);
 });
+
+test('differential lock engages progressively instead of stepping instantly',()=>{
+ const first=distributeDriveTorque({...base,throttle:1,previousLock:0,dt:1/120,lockResponseRate:18});
+ const later=distributeDriveTorque({...base,throttle:1,previousLock:first.differentialLock,dt:1/30,lockResponseRate:18});
+ assert.ok(first.differentialLock>0);
+ assert.ok(later.differentialLock>first.differentialLock);
+ assert.ok(first.differentialLock<first.differentialLockTarget);
+ assert.ok(later.differentialLock<=later.differentialLockTarget);
+});
+test('differential lock releases smoothly and remains bounded with invalid timing',()=>{
+ const released=distributeDriveTorque({...base,throttle:0,previousLock:.8,dt:.01,differentialStrength:.1});
+ const invalid=distributeDriveTorque({...base,previousLock:NaN,dt:NaN,lockResponseRate:Infinity});
+ assert.ok(released.differentialLock<.8&&released.differentialLock>0);
+ assert.ok(Number.isFinite(invalid.differentialLock));
+ assert.ok(invalid.differentialLock>=0&&invalid.differentialLock<=.9);
+});
