@@ -62,6 +62,8 @@ test('invalid timestep samples cannot poison shadow-fit scheduling state',()=>{
  assert.equal(stepPCShadowFit(state,{...f,dt:NaN}),false);
  assert.equal(state.elapsed,0);
  assert.equal(stepPCShadowFit(state,{...f,dt:Infinity}),false);
+ assert.equal(state.elapsed,0);
+ assert.equal(stepPCShadowFit(state,{...f,dt:.1}),false);
  assert.equal(state.elapsed,.1);
  assert.equal(stepPCShadowFit(state,{...f,dt:.04}),true);
  assert.equal(state.updates,1);
@@ -69,7 +71,7 @@ test('invalid timestep samples cannot poison shadow-fit scheduling state',()=>{
 test('corrupt scheduler state is recovered to a bounded finite interval',()=>{
  const f=fixture(),state=createPCShadowFitState(NaN);state.interval=Infinity;state.elapsed=NaN;
  assert.equal(stepPCShadowFit(state,{...f,dt:.1}),false);
- assert.equal(state.interval,1);
+ assert.equal(state.interval,.12);
  assert.equal(state.elapsed,.1);
  assert.equal(stepPCShadowFit(null,{...f,dt:.1}),false);
 });
