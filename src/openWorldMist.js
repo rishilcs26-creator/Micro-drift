@@ -2,7 +2,7 @@
 const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
 const randomFor=(seed,index)=>{
  let value=(Math.imul((seed^0x9e3779b9)>>>0,1664525)+Math.imul(index+1,1013904223))>>>0;
- value^=value>>>16;value=Math.imul(value,2246822519)>>>0;value^=value>>>13;
+ value^=value>>>16;value=Math.imul(value,2246822519)>>>0;value=(value^(value>>>13))>>>0;
  return value/4294967296;
 };
 export function createOpenWorldMistPlan({count=48,seed=1}={}){
@@ -23,9 +23,9 @@ export function sampleOpenWorldMistField(plan,elapsedSeconds=0,wind={x:0,z:0}){
  return plan.particles.map((p,index)=>{
   const drift=time*p.speed;
   return Object.freeze({
-   x:((p.x+Math.sin(time*.11+p.phase)*5+wx*drift*1.4+66+132)%132)-66,
+   x:(((p.x+Math.sin(time*.11+p.phase)*5+wx*drift*1.4+66)%132)+132)%132-66,
    y:p.y+Math.sin(time*.22+p.phase)*.34,
-   z:((p.z+Math.cos(time*.09+p.phase)*7+wz*drift*1.4+77+154)%154)-77
+   z:(((p.z+Math.cos(time*.09+p.phase)*7+wz*drift*1.4+77)%154)+154)%154-77
   });
  });
 }
