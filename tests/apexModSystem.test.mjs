@@ -55,10 +55,15 @@ test('turbo, intercooler, engine bay and rear aero dependencies are resolved',()
  assert.equal(highPower.state.rearWing,'ducktail');
  assert.ok(result.autoFixed.length>=1&&highPower.autoFixed.length>=1);
 });
-test('Kei chassis rejects an incompatible V8 and selects a compact alternative',()=>{
- const result=new ApexModSystem('kei').validateAndOptimise({engine:'trackV8'});
- assert.equal(result.state.engine,'streetTurbo');
- assert.ok(result.warnings.some(w=>w.includes('Kei chassis')));
+test('every garage vehicle runs a V8 and the Kei uses a compact displacement',()=>{
+ for(const id of Object.keys(GARAGE_CARS)){
+  const system=new ApexModSystem(id),result=system.validateAndOptimise(system.defaultBuild());
+  const config=system.getEngineConfig(result);
+  assert.equal(config.engineLayout,'V8');assert.equal(config.engineCylinders,8);
+  assert.ok(config.engineDisplacementLitres>=4&&config.engineDisplacementLitres<=5.7);
+ }
+ const kei=new ApexModSystem('kei'),result=kei.validateAndOptimise({engine:'trackV8'});
+ assert.equal(result.state.engine,'trackV8');assert.equal(result.warnings.length,0);
 });
 test('suspension, tire and camber interactions preserve a usable contact patch',()=>{
  const result=new ApexModSystem('jdm').validateAndOptimise({suspension:'low',tires:'slick',rideHeight:0,frontCamber:-8,rearCamber:-8});
