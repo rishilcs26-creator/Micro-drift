@@ -55,6 +55,7 @@ export function disposeReferenceVehicleModel(car){
  delete car.userData.referenceModelDiagnostics;
  delete car.userData.referenceWheelNodes;
  delete car.userData.referenceModelError;
+ delete car.userData.referenceModelStatus;
  return Boolean(model);
 }
 const BODY_TARGET=Object.freeze({width:1.62,height:1.34,length:2.24});
@@ -127,13 +128,15 @@ function fitModel(root,THREE){
  */
 export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheelSegmentation=true,pbrTexturePackage=null}={}){
  const entry=REFERENCE_VEHICLE_MODELS[vehicleId];
- if(!entry||!car)return {loaded:false,reason:'unmapped'};
- if(!enableWheelSegmentation)return {loaded:false,reason:'pc-only-wheel-recovery'};
+ if(!car)return {loaded:false,reason:'unmapped'};
+ if(!entry){car.userData.referenceModelStatus={state:'failed',vehicleId,reason:'unmapped'};return {loaded:false,reason:'unmapped'};}
+ if(!enableWheelSegmentation){car.userData.referenceModelStatus={state:'skipped',vehicleId,reason:'pc-only-wheel-recovery'};return {loaded:false,reason:'pc-only-wheel-recovery'};}
  const chassis=car.userData.chassisRoot||car;
  car.userData.referenceModelToken=Symbol('superseded');
  disposeReferenceVehicleModel(car);
  let model=null;
  const token=Symbol(vehicleId);car.userData.referenceModelToken=token;
+ car.userData.referenceModelStatus={state:'loading',vehicleId,src:entry.src};
  try{
   const THREE_NS=THREE||await import('three');
   const source=await getModel(entry.src);
@@ -151,7 +154,9 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   if(!wheelRecovery.loaded){
    chassis.remove(model);
    disposeModelTree(model);
-   return {loaded:false,reason:'wheel-segmentation-failed',detail:wheelRecovery.reason,src:entry.src};
+   const failure={loaded:false,reason:'wheel-segmentation-failed',detail:wheelRecovery.reason,src:entry.src};
+   car.userData.referenceModelStatus={state:'failed',vehicleId,src:entry.src,reason:failure.reason,detail:failure.detail};
+   return failure;
   }
   diagnostics.generatedPBRDetailMaps=generatedPBRDetailMapCount;
   diagnostics.generatedPBRDetailMapSource='derived-from-embedded-base-colour';
@@ -170,6 +175,7 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   }
   car.userData.referenceModel=model;
   car.userData.referenceModelLoaded=true;
+  car.userData.referenceModelStatus={state:'loaded',vehicleId,src:entry.src,dimensions:fit.dimensions,wheelCount:wheelRecovery.wheelNodeNames.length};
   car.userData.referenceModelDimensions=fit.dimensions;
   car.userData.referenceModelDiagnostics=diagnostics;
   car.userData.referenceWheelNodes=wheelRecovery.wheelNodeNames;
@@ -177,7 +183,10 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
  }catch(error){
   if(model?.parent===chassis)chassis.remove(model);
   if(model)disposeModelTree(model);
-  if(car.userData.referenceModelToken===token)car.userData.referenceModelError=String(error?.message||error);
+  if(car.userData.referenceModelToken===token){
+   car.userData.referenceModelError=String(error?.message||error);
+   car.userData.referenceModelStatus={state:'failed',vehicleId,src:entry.src,reason:'unavailable',detail:car.userData.referenceModelError};
+  }
   return {loaded:false,reason:'unavailable',src:entry.src,error:String(error?.message||error)};
  }
 }
