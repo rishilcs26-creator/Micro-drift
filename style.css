@@ -631,3 +631,14 @@ body.cinematic-camera-active::after{bottom:0}
 .garage-wheel-grid article>small{color:#9faeb0;font:8px var(--mono);letter-spacing:.06em}
 .garage-wheel-grid article>strong{color:#f1eee6;font:700 10px var(--mono);overflow-wrap:anywhere}
 @media(max-width:760px){.garage-wheel-grid{gap:6px}.garage-wheel-grid article{padding:8px}.garage-wheel-grid article>strong{font-size:9px}}
+
+/* Build 107 — integrated tyre rotation and axle replacement controls. */
+.garage-tire-service{display:grid;grid-template-columns:1fr;gap:12px;margin:16px 0;padding:13px;border:1px solid #ffffff24;border-radius:8px;background:linear-gradient(145deg,#252a2d,#15191b)}
+.garage-tire-service h3{margin:0 0 7px;color:#f2d4ac;font:800 16px var(--mono)}
+.garage-tire-service>div>p:last-child{margin:0;color:#b7bfc0;font:10px/1.55 Arial,sans-serif}
+.garage-tire-service-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.garage-tire-service-actions button{display:flex;min-height:58px;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;padding:9px;border:1px solid #ffffff28;border-radius:6px;background:#ffffff08;color:#eee;text-align:left}
+.garage-tire-service-actions button:first-child{border-color:#82c5ce55}
+.garage-tire-service-actions button:last-child{border-color:#d8795680;background:#4b302a55}
+.garage-tire-service-actions b{font:800 10px var(--mono);letter-spacing:.04em}
+.garage-tire-service-actions small{color:#b8c0c0;font:9px Arial,sans-serif}
