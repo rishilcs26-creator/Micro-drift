@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import {createMobilePerformanceState,stepMobilePerformanceBudget} from './mobilePerformance.js?v=mobile-adaptive-shadow-quality-1';
 import {normalizePCGraphicsMode,getPCGraphicsProfile,applyPCGraphicsProfile} from './pcGraphicsControl.js?v=pc-graphics-control-1';
 import {createPCShadowFitState,stepPCShadowFit} from './pcShadowFit.js?v=pc-camera-fitted-shadow-1';
+import {applyPCTextureFiltering} from './pcTextureFiltering.js?v=pc-anisotropic-texture-filtering-1';
 
 const mobileGraphics=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
 const pcGraphicsDevice=!/iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent);
@@ -2170,6 +2171,7 @@ function buildWorld() {
     const gateMaterial=mat(map.accent,.34,.42),gateTrim=mat(0xe9d8b4,.38,.24);
     for(const gate of gates){const c=Math.cos(gate.yaw),s=Math.sin(gate.yaw),half=map.laneWidth*.48;for(const side of [-1,1]){const x=gate.x+side*half*c,z=gate.z-side*half*s;addBox(scene,.42,3.2,.42,gateMaterial,x,1.6,z);}addBox(scene,map.laneWidth*.98,.34,.42,gateTrim,gate.x,3.15,gate.z,0,gate.yaw,0);addBox(scene,.18,.12,.46,gateTrim,gate.x,2.65,gate.z,0,gate.yaw,0);}
   }else routeCheckpoints=[];
+  if(pcGraphicsDevice)applyPCTextureFiltering(renderer,scene,pcGraphicsProfile);
 }
 
 function placeCarAt(x,z,yaw){
@@ -2334,7 +2336,7 @@ function replaceLiveVehicle(){
   const nextCar=makeCar(selectedVehicleId);nextCar.position.copy(position);nextCar.rotation.copy(rotation);
   scene.remove(oldCar);
   oldCar.traverse(disposeSceneResource);
-  car=nextCar;scene.add(car);
+  car=nextCar;scene.add(car);if(pcGraphicsDevice)applyPCTextureFiltering(renderer,car,pcGraphicsProfile);
 }
 function selectVehicle(id){
   if(!VEHICLES[id]||id===selectedVehicleId)return;
@@ -2694,6 +2696,7 @@ function setPCGraphicsMode(mode){
   try{localStorage.setItem('macro-drift.pc-graphics.v1',pcGraphicsMode);}catch{}
   const control=$('pcGraphicsMode');if(control)control.value=pcGraphicsMode;
   if(pcGraphicsDevice&&renderer)applyPCGraphicsProfile(renderer,pcGraphicsLight,pcGraphicsProfile,devicePixelRatio||1);if(pcGraphicsDevice)pcShadowFitState.elapsed=pcShadowFitState.interval;
+  if(pcGraphicsDevice&&scene)applyPCTextureFiltering(renderer,scene,pcGraphicsProfile);
   showToast('PC GRAPHICS · '+pcGraphicsProfile.label.toUpperCase());
 }
 function bind(){
