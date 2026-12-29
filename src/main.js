@@ -79,6 +79,7 @@ import { createWaterfallFlowConfig } from './openWorldWaterfallFlow.js?v=waterfa
 import { createMountainPoolRippleConfig } from './openWorldPoolRipples.js?v=mountain-pool-ripples-1';
 import { createMountainStreamFlowConfig } from './openWorldStreamFlow.js?v=mountain-stream-flow-1';
 import { createScenicStopPlan } from './openWorldScenicStops.js?v=scenic-stops-1';
+import { createOpenWorldDiscoveryPlan, findNearbyOpenWorldDiscovery, countOpenWorldDiscoveries } from './openWorldDiscoveries.js?v=quiet-open-world-discoveries-1';
 import { createTrackMarkingPlan } from './trackMarkings.js?v=track-markings-1';
 import { createCornerKerbPlan } from './cornerKerbs.js?v=corner-kerbs-1';
 import { buildReferenceProps } from './referencePropSystem.js?v=reference-props-3';
@@ -91,6 +92,20 @@ const WORLD_PHYSICS_BOUNDS=Object.freeze({minX:-560,maxX:560,minZ:-560,maxZ:560}
 const OPEN_WORLD_PHYSICS_BOUNDS=Object.freeze({minX:-5000,maxX:5000,minZ:-5000,maxZ:5000});
 const capturePointer=(element,pointerId)=>{try{if(element?.isConnected&&element.setPointerCapture)element.setPointerCapture(pointerId);return true;}catch{return false;}};
 const canvas = $('world');
+const OPEN_WORLD_DISCOVERY_KEY='macro-drift.open-world-discoveries.v1';
+const discoveredOpenWorldIds=new Set();
+try{const saved=JSON.parse(localStorage.getItem(OPEN_WORLD_DISCOVERY_KEY)||'[]');if(Array.isArray(saved))for(const id of saved)if(typeof id==='string')discoveredOpenWorldIds.add(id);}catch{}
+let activeOpenWorldDiscoveries=[],discoveryScanClock=0,discoveryToastTimer=0;
+function announceOpenWorldDiscovery(point){
+ const toast=$('openWorldDiscoveryToast');if(!toast||!point)return;
+ const count=countOpenWorldDiscoveries(activeOpenWorldDiscoveries,[...discoveredOpenWorldIds]);
+ const total=activeOpenWorldDiscoveries.length;
+ $('openWorldDiscoveryEyebrow').textContent='LANDMARK DISCOVERED · '+count+' / '+total;
+ $('openWorldDiscoveryTitle').textContent=point.title;
+ $('openWorldDiscoveryCaption').textContent=point.caption;
+ toast.classList.add('visible');
+ clearTimeout(discoveryToastTimer);discoveryToastTimer=setTimeout(()=>toast.classList.remove('visible'),6200);
+}
 const state = { started:false, steer:0, throttle:0, drift:false, handbrake:false, boostRequested:false, boostActive:false, brake:false, reverse:false, neutral:false, autoSequential:true, manualGear:1, launchControl:false, clutchKick:false, speed:0, yaw:0, rpm:1050, gear:1, charge:0, collisionCount:0, impactSpeed:0, lap:1, checkpoint:0, raceTime:0, finished:false, driveStickInput:{active:false,source:'—',x:0,y:0,throttle:0,reverse:false,steer:0} };
 let sessionReason='menu',sessionChangedAt=performance.now();
 function setDrivingSession(active,reason){state.started=Boolean(active);sessionReason=reason;sessionChangedAt=performance.now();}
@@ -775,6 +790,7 @@ function buildWorld() {
   openWorldTerrainPlan=openWorldLayout?createOpenWorldTerrainPlan({halfExtent:5000,tileSize:500,baseSurface:map.offroad,seed:Object.keys(MAPS).indexOf(map.id)+1}):null;
   sceneryRoute=openWorldLayout?[]:map.route.map(([x,z])=>[x*MAP_WORLD_SCALE,z*MAP_WORLD_SCALE]);sceneryLaneWidth=openWorldLayout?0:map.laneWidth;sceneryPlacement=false;
   scene=new THREE.Scene();scene.background=new THREE.Color(map.surface);scene.fog=openWorldLayout?new THREE.Fog(map.fog,1050,3900):new THREE.Fog(map.fog,650,1180);
+  activeOpenWorldDiscoveries=[];discoveryScanClock=0;$('openWorldDiscoveryToast')?.classList.remove('visible');
   weatherProfile=openWorldLayout?createOpenWorldWeatherProfile(map.id):null;dayNightLighting=null;nightSky=null;nightRoadMarkers=null;roadsideLuminaires=null;destinationWindowGlow=null;ambientTraffic=null;groundDetailMaterial=null;weatherRain=null;weatherClock=0;weatherMaterials=[];weatherBaseFog=scene.fog?{near:scene.fog.near,far:scene.fog.far,color:scene.fog.color.clone()}:null;weatherBaseBackground=scene.background?.isColor?scene.background.clone():null;
   const nativeSceneAdd=scene.add.bind(scene);scene.add=(...objects)=>{if(sceneryPlacement)for(const object of objects){if(object?.position){object.position.x*=MAP_WORLD_SCALE;object.position.z*=MAP_WORLD_SCALE;}}return nativeSceneAdd(...objects);};
   camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,openWorldLayout?4200:1800);
@@ -1232,6 +1248,7 @@ function buildWorld() {
     try{
       if(Array.isArray(trackData.roads)&&Array.isArray(openWorldLayout.districts)){
         const scenicStops=createScenicStopPlan({roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(MAPS).indexOf(map.id)+901,count:3});
+        activeOpenWorldDiscoveries=createOpenWorldDiscoveryPlan({stops:scenicStops.stops,destinationId:map.id}).discoveries;
         const stopDeckMaterial=mat(0x77766f,.92,0),stopEdgeMaterial=mat(0xb0a28a,.84,0);
         const stopTimberMaterial=mat(0x59432f,.9,0),stopMetalMaterial=mat(0x30383b,.55,.58);
         for(const stop of scenicStops.stops){
@@ -2939,7 +2956,15 @@ function frame(){
     },{...(activeGameMode==='openWorld'?OPEN_WORLD_PHYSICS_BOUNDS:WORLD_PHYSICS_BOUNDS),colliders:activeGameMode==='openWorld'?{segments:[],circles:[]}:TRACK_COLLIDERS});
 
     runtimePhysicsStepCount++;lastPhysicsStepAt=performance.now();
-    latestSim=sim;savedTireConditions[selectedVehicleId]=[...engine.tireCondition];savedTireTemperatures[selectedVehicleId]=[...engine.tireTemperature];garageSaveRefresh+=dt;if(garageSaveRefresh>=2){saveGarageProgress();garageSaveRefresh%=2;}
+    latestSim=sim;
+    if(activeGameMode==='openWorld'&&activeOpenWorldDiscoveries.length){
+      discoveryScanClock+=dt;
+      if(discoveryScanClock>=.35){
+        discoveryScanClock=0;
+        const nearby=findNearbyOpenWorldDiscovery({discoveries:activeOpenWorldDiscoveries,position:{x:sim.x,z:sim.z},discoveredIds:[...discoveredOpenWorldIds],radius:52});
+        if(nearby){discoveredOpenWorldIds.add(nearby.discovery.id);try{localStorage.setItem(OPEN_WORLD_DISCOVERY_KEY,JSON.stringify([...discoveredOpenWorldIds]));}catch{}announceOpenWorldDiscovery(nearby.discovery);}
+      }
+    }savedTireConditions[selectedVehicleId]=[...engine.tireCondition];savedTireTemperatures[selectedVehicleId]=[...engine.tireTemperature];garageSaveRefresh+=dt;if(garageSaveRefresh>=2){saveGarageProgress();garageSaveRefresh%=2;}
     // The engine model is the single source of truth for every vehicle variable.
     const boostJustDepleted=state.boostActive&&sim.boostCharge<=0;
     state.speed=sim.speed;state.charge=sim.boostCharge;state.boostActive=sim.boostActive;

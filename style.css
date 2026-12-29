@@ -552,3 +552,22 @@ body.cinematic-camera-active::after{bottom:0}
   radial-gradient(ellipse at 50% 52%,transparent 43%,rgba(7,13,19,.30) 100%);
  mix-blend-mode:screen;mask-image:linear-gradient(90deg,#000 0%,transparent 29%,transparent 71%,#000 100%)}
 @media(prefers-reduced-motion:reduce){#world{filter:none!important}#speedBlur{display:none!important}}
+
+/* Build 90: optional, low-pressure open-world landmark discovery. */
+.open-world-discovery-toast{
+ position:absolute;top:clamp(68px,13vh,118px);left:50%;z-index:24;
+ width:min(340px,calc(100vw - 36px));padding:13px 18px 14px;
+ display:flex;flex-direction:column;gap:5px;text-align:center;
+ border:1px solid rgba(211,174,112,.48);border-radius:12px;
+ background:linear-gradient(135deg,rgba(17,23,28,.94),rgba(29,28,24,.9));
+ box-shadow:0 12px 36px rgba(0,0,0,.32),inset 0 1px rgba(255,255,255,.07);
+ backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+ opacity:0;transform:translate(-50%,-9px);pointer-events:none;
+ transition:opacity .35s ease,transform .35s ease;
+}
+.open-world-discovery-toast.visible{opacity:1;transform:translate(-50%,0)}
+.open-world-discovery-toast small{color:#d9b77f;font:800 8px var(--mono);letter-spacing:.18em}
+.open-world-discovery-toast b{color:#f3eadb;font:700 16px var(--display);letter-spacing:.035em}
+.open-world-discovery-toast span{color:#b8c0c2;font:500 10px var(--mono);letter-spacing:.025em}
+@media(max-width:620px){.open-world-discovery-toast{top:clamp(58px,11vh,86px);padding:10px 14px}.open-world-discovery-toast b{font-size:14px}}
+@media(prefers-reduced-motion:reduce){.open-world-discovery-toast{transition:none}}
