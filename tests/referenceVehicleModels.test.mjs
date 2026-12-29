@@ -41,9 +41,12 @@ test('all reference GLB URLs resolve from the src module to the deployed root ve
 
 test('mobile preview loads the complete supplied GLB without expensive wheel extraction',()=>{
  assert.equal(getReferenceVehicleLoadMode(false),'static-complete-glb-preview');
- assert.equal(getReferenceVehicleLoadMode(true),'articulated-pc');
- assert.equal(getReferenceVehicleLoadMode(true,true),'articulated-mobile-lod');
+ assert.equal(getReferenceVehicleLoadMode(true),'static-complete-glb-preview','articulation must stay disabled until this exact asset has a verified wheel-component whitelist');
+ assert.equal(getReferenceVehicleLoadMode(true,true),'static-mobile-lod');
  assert.equal(getReferenceVehicleLoadMode(false,true),'static-mobile-lod');
+ assert.equal(getReferenceVehicleLoadMode(true,false,true),'articulated-pc','explicitly verified assets may opt in');
+ assert.equal(getReferenceVehicleLoadMode(true,true,true),'articulated-mobile-lod');
+ for(const entry of Object.values(REFERENCE_VEHICLE_MODELS))assert.notEqual(entry.wheelIsolationVerified,true);
  for(const entry of Object.values(REFERENCE_VEHICLE_MODELS))assert.ok(entry.mobileSrc.startsWith('../models/mobile/'));
 });
 
@@ -210,14 +213,14 @@ test('original GLB material objects and embedded maps are preserved without exte
 
 test('player vehicle loader import uses the Build 234 cache-busting URL',()=>{
  const source=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
- assert.ok(source.includes("referenceVehicleModels.js?v=build-238-calibrated-wheel-envelopes"));
+ assert.ok(source.includes("referenceVehicleModels.js?v=build-239-fail-closed-wheel-articulation"));
  assert.ok(!source.includes("referenceVehicleModels.js?v=build-224-original-glb-cache-bust-1"));
 });
 
 
 test('HTML entry point invalidates the cached main module after vehicle loader fixes',()=>{
  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
- assert.ok(html.includes('build-238-calibrated-wheel-envelopes'));
+ assert.ok(html.includes('build-239-fail-closed-wheel-articulation'));
  assert.ok(!html.includes('build-233-kei-truck-orientation-1'));
 });
 
