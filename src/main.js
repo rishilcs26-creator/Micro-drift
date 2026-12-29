@@ -1,6 +1,6 @@
 import { StuntScoringController } from './stuntScoring.js?v=stunt-score-1';
 import { trackGameEvent } from './analytics.js?v=posthog-game-events-1';
-import {createV8EngineAudio} from './v8EngineAudio.js?v=surface-aware-tyre-audio-2';
+import {createV8EngineAudio} from './v8EngineAudio.js?v=weather-responsive-road-audio-1';
 import {createGameSfx} from './gameSfx.js?v=adaptive-sfx-2';
 import {sampleAdaptiveSoundMix} from './adaptiveSound.js?v=contextual-audio-mix-1';
 import * as THREE from 'three';
