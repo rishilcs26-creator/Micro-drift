@@ -12,6 +12,16 @@ test('four supplied GLB references are mapped to the correct garage vehicles',()
  assert.match(REFERENCE_VEHICLE_MODELS.jdm.src,/7b8515936074d45929f7c5eb3c9fba41\.glb$/);
 });
 
+test('Kei Truck forward axis and wheel corner calibration match its nose-forward driving orientation',()=>{
+ const kei=REFERENCE_VEHICLE_MODELS.kei;
+ assert.equal(kei.rotationY,-Math.PI/2);
+ // Under -90 degrees, original +X is vehicle-forward (+Z); left is negative X.
+ assert.ok(kei.wheelCenters.frontLeft[0]>0&&kei.wheelCenters.frontRight[0]>0);
+ assert.ok(kei.wheelCenters.rearLeft[0]<0&&kei.wheelCenters.rearRight[0]<0);
+ assert.ok(kei.wheelCenters.frontLeft[2]>0&&kei.wheelCenters.rearLeft[2]>0);
+ assert.ok(kei.wheelCenters.frontRight[2]<0&&kei.wheelCenters.rearRight[2]<0);
+});
+
 test('all reference GLB URLs resolve from the src module to the deployed root vehicle asset directory',()=>{
  for(const entry of Object.values(REFERENCE_VEHICLE_MODELS)){
   assert.ok(entry.src.startsWith('../models/'));
