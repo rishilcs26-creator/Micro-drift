@@ -18,10 +18,10 @@ test('POM shader performs bounded view-dependent height traversal and UV interpo
  assert.match(createPCParallaxUniformPatch(),/uniform float pcPomScale/);
 });
 test('only mapped standard and physical materials receive POM',()=>{
- const road=material(),unmapped={isMeshStandardMaterial:true,userData:{}},root={traverse(fn){fn({material:road});fn({material:unmapped});}};
+ const road=material({isTexture:true}),unmapped={isMeshStandardMaterial:true,map:{},userData:{}},root={traverse(fn){fn({material:road});fn({material:unmapped});}};
  assert.equal(applyPCParallaxOcclusion(root),0);
  assert.equal(configurePCParallaxOcclusion(road),true);
- assert.equal(configurePCParallaxOcclusion(unmapped),false);
+ assert.equal(configurePCParallaxOcclusion(unmapped),false);\n assert.equal(configurePCParallaxOcclusion(material()),false);
 });
 test('shader patch preserves earlier callbacks and injects POM UVs and uniforms',()=>{
  const road=material();road.onBeforeCompile=shader=>{shader.original=true;};
@@ -30,7 +30,7 @@ test('shader patch preserves earlier callbacks and injects POM UVs and uniforms'
  assert.equal(shader.original,true);
  assert.match(shader.fragmentShader,/pcPomIndex/);
  assert.ok(shader.fragmentShader.indexOf('pcPomIndex')<shader.fragmentShader.indexOf('#include <map_fragment>'));
- assert.equal(shader.uniforms.pcPomSteps.value,20);
+ assert.equal(shader.uniforms.pcPomSteps.value,20);\n assert.equal(shader.uniforms.pcPomHeightMap.value,road.userData.pcHeightMap);
  assert.match(road.customProgramCacheKey(),/pc-parallax-occlusion-v1/);
 });
 test('graphics profile changes update live POM uniforms without recompilation',()=>{
@@ -38,7 +38,7 @@ test('graphics profile changes update live POM uniforms without recompilation',(
  const shader=shaderFixture();road.onBeforeCompile(shader,{});
  const ultra=getPCParallaxProfile('ultra');configurePCParallaxOcclusion(road,ultra);
  assert.equal(shader.uniforms.pcPomSteps.value,ultra.steps);
- assert.equal(shader.uniforms.pcPomScale.value,ultra.scale);
+ assert.equal(shader.uniforms.pcPomScale.value,ultra.scale);\n assert.equal(shader.uniforms.pcPomHeightMap.value,road.userData.pcHeightMap);
 });
 test('POM is safely skipped for missing scene roots',()=>{
  assert.equal(applyPCParallaxOcclusion(null),0);
