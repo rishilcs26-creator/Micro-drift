@@ -150,3 +150,17 @@ test('triangle-level wheel envelope keeps welded fender triangles on the chassis
   assert.equal(isTriangleInsideWheelEnvelope(position,indices,0,center,0,2,0.14,0.08),true);
   assert.equal(isTriangleInsideWheelEnvelope(position,indices,3,center,0,2,0.14,0.08),false);
 });
+
+
+test('fixed calibrated wheel cylinder rejects welded arch geometry outside the tyre radius', async()=>{
+ const {isTriangleInsideWheelEnvelope}=await import('../src/vehicleWheelSegmentation.js');
+ const values=new Float32Array([
+  .02,0,0, .04,.02,0, .00,.02,.02,
+  .16,0,0, .18,.02,0, .14,.02,.02
+ ]);
+ const position={getX:i=>values[i*3],getY:i=>values[i*3+1],getZ:i=>values[i*3+2]};
+ const indices=new Uint32Array([0,1,2,3,4,5]);
+ const calibratedTyreCenter=[0,0,0];
+ assert.equal(isTriangleInsideWheelEnvelope(position,indices,0,calibratedTyreCenter,0,2,.14,.08),true);
+ assert.equal(isTriangleInsideWheelEnvelope(position,indices,3,calibratedTyreCenter,0,2,.14,.08),false);
+});
