@@ -2,9 +2,9 @@ import {inspectVehicleAsset} from './vehicleAssetDiagnostics.js';
 let loaderPromise=null;
 
 export const REFERENCE_VEHICLE_MODELS=Object.freeze({
- timeAttack:Object.freeze({src:'./public/models/16d1b78d2c3e85729a66d387da247ff0.glb',label:'Time-Attack Hot Hatch'}),
+ timeAttack:Object.freeze({src:'./public/models/16d1b78d2c3e85729a66d387da247ff0.glb',label:'Time-Attack Hot Hatch',rotationY:Math.PI/2}),
  outlaw:Object.freeze({src:'./public/models/5c17883cf70517e0ec16e0fef96c1622.glb',label:'Twin-Turbo Outlaw'}),
- kei:Object.freeze({src:'./public/models/3d286c81-54f0-488d-9c09-c9168e8a3a47_0.glb',label:'Kei Drift Truck'}),
+ kei:Object.freeze({src:'./public/models/3d286c81-54f0-488d-9c09-c9168e8a3a47_0.glb',label:'Kei Drift Truck',rotationY:Math.PI/2}),
  jdm:Object.freeze({src:'./public/models/7b8515936074d45929f7c5eb3c9fba41.glb',label:'90s JDM Drift Coupe'})
 });
 const cache=new Map();
@@ -70,6 +70,7 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE}={}){
   const model=source.clone(true);
   model.name='supplied-reference-vehicle-model';
   const chassis=car.userData.chassisRoot||car;
+  if(entry.rotationY)model.rotation.y=entry.rotationY;
   const fit=fitModel(model,THREE_NS);
   preparePhysicalMaterials(model,THREE_NS);
   chassis.add(model);
