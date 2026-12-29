@@ -58,10 +58,12 @@ export function createPCCascadedShadowState({THREE,CSM,scene,camera,sun,profile}
    light.color.copy(sun.color);
    light.intensity=Math.max(0,Number(sun.intensity)||0);
   }
+  camera.updateMatrixWorld?.();
   csm.update();
  }
  function resize(){csm.updateFrustums();}
  function dispose(){
+  for(const light of csm.lights||[]){light.shadow.map?.dispose?.();light.shadow.map=null;}
   csm.dispose();csm.remove();
   for(const [material,callbacks] of originalCallbacks){
    material.onBeforeCompile=callbacks.onBeforeCompile;
