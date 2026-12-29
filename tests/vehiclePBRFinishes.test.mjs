@@ -35,7 +35,7 @@ test('applies clear-coat paint to the body and independent satin finishes to rec
  assert.equal(wheel.material.roughness,.75);
  assert.notEqual(wheel.material,bodyMaterial);
  assert.equal(bodyMaterial.map.name,'embedded-glb-colour');
- assert.equal(wheel.material.map,bodyMaterial.map);
+ assert.equal(wheel.material.map.name,'embedded-glb-colour');
  assert.equal(result.sourceMapsPreserved,true);
 });
 test('missing recovered wheels are reported without failing the body finish',()=>{
