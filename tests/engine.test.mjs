@@ -1306,3 +1306,10 @@ test('surface grip response rate is configurable and safely bounded',()=>{
  }
  assert.ok(slow.wheelSurfaceMu[0]>fast.wheelSurfaceMu[0]);
 });
+
+
+test('first spatial surface sample seeds progressive grip from the selected base material',()=>{
+ const e=new MacroDriftEngine();
+ e.step(1/60,{surface:'asphalt',surfaceAt:()=> 'snow',terrainHeightAt:()=>0});
+ assert.ok(e.wheelSurfaceMu.every(value=>value<e.config.surfaces.asphalt&&value>e.config.surfaces.snow));
+});
