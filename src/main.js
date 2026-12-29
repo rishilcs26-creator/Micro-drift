@@ -96,6 +96,24 @@ const OPEN_WORLD_DISCOVERY_KEY='macro-drift.open-world-discoveries.v1';
 const discoveredOpenWorldIds=new Set();
 try{const saved=JSON.parse(localStorage.getItem(OPEN_WORLD_DISCOVERY_KEY)||'[]');if(Array.isArray(saved))for(const id of saved)if(typeof id==='string')discoveredOpenWorldIds.add(id);}catch{}
 let activeOpenWorldDiscoveries=[],discoveryScanClock=0,discoveryToastTimer=0;
+function renderOpenWorldDiscoveryJournal(){
+ const entries=$('discoveryJournalEntries'),count=$('discoveryJournalCount');
+ if(!entries||!count)return;
+ const total=activeOpenWorldDiscoveries.length;
+ const found=countOpenWorldDiscoveries(activeOpenWorldDiscoveries,[...discoveredOpenWorldIds]);
+ count.textContent=found+' OF '+total+' LANDMARKS FOUND · '+(MAPS[activeMapId]?.name||'OPEN WORLD').toUpperCase();
+ entries.replaceChildren();
+ for(const point of activeOpenWorldDiscoveries){
+  const unlocked=discoveredOpenWorldIds.has(point.id);
+  const card=document.createElement('article');card.className='discovery-journal-entry'+(unlocked?' discovered':' undiscovered');
+  const marker=document.createElement('span');marker.className='discovery-journal-marker';marker.textContent=unlocked?'✦':'—';
+  const copy=document.createElement('div');copy.className='discovery-journal-copy';
+  const title=document.createElement('b');title.textContent=unlocked?point.title:'Uncharted landmark';
+  const caption=document.createElement('span');caption.textContent=unlocked?point.caption:'Keep exploring. This place has not been found yet.';
+  copy.append(title,caption);card.append(marker,copy);entries.append(card);
+ }
+ if(!total){const empty=document.createElement('p');empty.className='discovery-journal-empty';empty.textContent='Choose an open-world destination to begin collecting quiet roadside discoveries.';entries.append(empty);}
+}
 function announceOpenWorldDiscovery(point){
  const toast=$('openWorldDiscoveryToast');if(!toast||!point)return;
  const count=countOpenWorldDiscoveries(activeOpenWorldDiscoveries,[...discoveredOpenWorldIds]);
@@ -2342,6 +2360,7 @@ function togglePause(){setDrivingSession(false,'paused');frameClearHeldControls(
   const track=$('pauseTrackName');if(track)track.textContent=MAPS[activeMapId].name.toUpperCase();
   const lap=$('pauseLap');if(lap)lap.textContent=Math.min(state.lap,3)+' / 3';
   const timer=$('pauseRaceTime');if(timer)timer.textContent=formatTime(state.raceTime);
+  $('pauseDiscoveriesBtn')?.classList.toggle('hidden',activeGameMode!=='openWorld');
   $('pausePanel').classList.remove('hidden');
 }
 function resume(){setDrivingSession(true,'resume');$('pausePanel').classList.add('hidden');}
@@ -2534,6 +2553,8 @@ function bind(){
   $('raceCameraPill')?.addEventListener('click',()=>setRaceCameraMode(CAMERA_IDS[(CAMERA_IDS.indexOf(raceCameraMode)+1)%CAMERA_IDS.length]));
 
   $('pauseBtn').addEventListener('click',togglePause);
+  $('pauseDiscoveriesBtn')?.addEventListener('click',()=>{renderOpenWorldDiscoveryJournal();$('pausePanel').classList.add('hidden');$('discoveryJournalPanel').classList.remove('hidden');});
+  $('closeDiscoveryJournalBtn')?.addEventListener('click',()=>{$('discoveryJournalPanel').classList.add('hidden');$('pausePanel').classList.remove('hidden');});
   $('resumeBtn').addEventListener('click',resume);
   $('pauseSettingsBtn').addEventListener('click',()=>{menuReturnToRace=true;clearHeldControls();$('pausePanel').classList.add('hidden');$('hud').classList.add('hidden');$('menu').classList.remove('hidden');$('garageStudio').classList.add('hidden');$('welcomePanel').classList.add('hidden');$('mapSelectionPanel').classList.remove('hidden');$('menuResumeBtn').classList.remove('hidden');showMenuTab('settings');});
   $('pauseGarageBtn').addEventListener('click',()=>{$('pausePanel').classList.add('hidden');$('menuBtn').click();});

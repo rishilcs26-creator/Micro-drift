@@ -571,3 +571,29 @@ body.cinematic-camera-active::after{bottom:0}
 .open-world-discovery-toast span{color:#b8c0c2;font:500 10px var(--mono);letter-spacing:.025em}
 @media(max-width:620px){.open-world-discovery-toast{top:clamp(58px,11vh,86px);padding:10px 14px}.open-world-discovery-toast b{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.open-world-discovery-toast{transition:none}}
+
+/* Build 91: optional, pause-accessible field journal for discovered landmarks. */
+.discovery-journal-panel{
+ position:absolute;inset:50% auto auto 50%;z-index:40;
+ width:min(540px,calc(100vw - 28px));max-height:min(76vh,620px);overflow:auto;
+ transform:translate(-50%,-50%);padding:clamp(18px,4vw,30px);
+ border:1px solid rgba(211,174,112,.48);border-radius:15px;
+ background:linear-gradient(145deg,rgba(13,19,24,.98),rgba(29,27,23,.97));
+ box-shadow:0 24px 80px rgba(0,0,0,.52),inset 0 1px rgba(255,255,255,.06);
+ color:#f1e8d9;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+}
+.discovery-journal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:18px}
+.discovery-journal-head h2{margin:5px 0 3px;font:700 clamp(20px,4vw,28px) var(--display);letter-spacing:.04em}
+.discovery-journal-count{margin:0;color:#d9b77f;font:800 9px var(--mono);letter-spacing:.12em}
+.discovery-journal-head .secondary{flex:0 0 auto;padding:8px 11px;font-size:9px}
+.discovery-journal-entries{display:grid;gap:8px}
+.discovery-journal-entry{display:flex;align-items:center;gap:13px;min-height:62px;padding:11px 13px;border:1px solid rgba(213,196,167,.13);border-radius:9px;background:rgba(255,255,255,.035)}
+.discovery-journal-entry.discovered{border-color:rgba(211,174,112,.34);background:linear-gradient(100deg,rgba(211,174,112,.11),rgba(255,255,255,.025))}
+.discovery-journal-marker{display:grid;place-items:center;width:28px;height:28px;flex:0 0 28px;border-radius:50%;border:1px solid rgba(211,174,112,.42);color:#d9b77f;font-size:15px}
+.discovery-journal-entry.undiscovered .discovery-journal-marker{border-color:rgba(213,196,167,.16);color:#687176}
+.discovery-journal-copy{display:flex;flex-direction:column;gap:4px;min-width:0}
+.discovery-journal-copy b{font:700 13px var(--display);letter-spacing:.025em}
+.discovery-journal-copy span{color:#aab2b4;font:500 9px var(--mono);line-height:1.5}
+.discovery-journal-foot,.discovery-journal-empty{margin:16px 0 0;color:#aab2b4;font:500 9px var(--mono);line-height:1.6}
+@media(max-width:620px){.discovery-journal-panel{max-height:72vh}.discovery-journal-head h2{font-size:19px}.discovery-journal-entry{min-height:56px;padding:9px 10px}}
+@media(prefers-reduced-motion:reduce){.discovery-journal-panel{scroll-behavior:auto}}

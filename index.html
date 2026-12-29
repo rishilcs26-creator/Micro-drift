@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#080d12">
 <title>MACRO DRIFT — Open World Motorsport</title>
-<link rel="stylesheet" href="./style.css?v=camera-perspectives-3&speed-blur-1&weather-1&foliage-wind-1&roadside-grass-1&wildflowers-1&roadside-geology-1&roadside-shrubs-1&road-heading-clearance-3&roadside-safety-envelope-1&tree-canopy-variety-1&blended-ground-1&ground-detail-1&ground-moisture-1&day-night-cycle-1&adaptive-headlights-1&moonlit-night-sky-1&cinematic-roadside-lighting-1&destination-window-glow-1&night-road-markers-1&quiet-open-world-discoveries-1">
+<link rel="stylesheet" href="./style.css?v=camera-perspectives-3&speed-blur-1&weather-1&foliage-wind-1&roadside-grass-1&wildflowers-1&roadside-geology-1&roadside-shrubs-1&road-heading-clearance-3&roadside-safety-envelope-1&tree-canopy-variety-1&blended-ground-1&ground-detail-1&ground-moisture-1&day-night-cycle-1&adaptive-headlights-1&moonlit-night-sky-1&cinematic-roadside-lighting-1&destination-window-glow-1&night-road-markers-1&quiet-open-world-discoveries-1&open-world-discovery-journal-1">
 <link rel="stylesheet" href="./hybrid-interface.css?v=hybrid-cockpit-2">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script>
@@ -170,12 +170,14 @@ posthog.init('phc_n9u5WrtZSQCoEpJVPrdFjJBXaSZkuCoxsWCVPwiMoyd2',{api_host:'https
   <p class="eyebrow">MACRO DRIFT // RACE CONTROL</p><h2>PAUSED</h2>
   <div class="pause-readout"><span><small>TRACK</small><b id="pauseTrackName">ALPINE VALLEY</b></span><span><small>LAP</small><b id="pauseLap">1 / 3</b></span><span><small>TIME</small><b id="pauseRaceTime">00:00.00</b></span></div>
   <button id="resumeBtn" class="primary">RESUME RACE <span>↗</span></button>
+  <button id="pauseDiscoveriesBtn" class="secondary">LANDMARK JOURNAL ↗</button>
   <button id="pauseSettingsBtn" class="secondary">SETTINGS</button>
   <button id="restartBtn" class="secondary">RESTART RACE ↻</button>
   <button id="pauseGarageBtn" class="pause-exit">RETURN TO GARAGE ↗</button>
 </section>
+<section id="discoveryJournalPanel" class="discovery-journal-panel hidden" aria-label="Landmark journal" aria-live="polite"><div class="discovery-journal-head"><div><p class="eyebrow">OPEN WORLD // FIELD NOTES</p><h2>LANDMARK JOURNAL</h2><p id="discoveryJournalCount" class="discovery-journal-count"></p></div><button id="closeDiscoveryJournalBtn" class="secondary">CLOSE ×</button></div><div id="discoveryJournalEntries" class="discovery-journal-entries"></div><p class="discovery-journal-foot">Explore at your own pace. There are no objectives or deadlines.</p></section>
 <section id="finishPanel" class="pause-panel hidden"><p class="eyebrow">ALPINE VALLEY · STAGE 01</p><h2 id="finishTitle">STAGE COMPLETE</h2><p id="finishTime">TIME  00:00.00</p><button id="stageAgainBtn" class="primary">RACE AGAIN <span>↗</span></button></section>
 <div id="error" class="error hidden"></div>
 </main>
-<script type="module" src="./src/main.js?v=adaptive-suspension-damping-1&progressive-brake-pressure-1&day-night-cycle-1&moonlit-night-sky-1&destination-window-glow-1&ambient-open-world-traffic-1&ambient-traffic-signals-1&traffic-vehicle-detail-1&weather-responsive-road-markings-1&surface-aware-drift-effects-1&adaptive-suspension-damping-1&adaptive-wheel-torque-1&adaptive-abs-1&adaptive-brake-cooling-1&adaptive-engine-thermal-1&adaptive-transmission-thermal-1&transmission-overheat-protection-1&thermal-adaptive-shift-1&progressive-shift-torque-1&clutch-thermal-wear-1&rear-axle-torque-vectoring-1&power-close-camera-1&performance-gearing-1&launch-control-rpm-1&quiet-open-world-discoveries-1"></script>
+<script type="module" src="./src/main.js?v=adaptive-suspension-damping-1&progressive-brake-pressure-1&day-night-cycle-1&moonlit-night-sky-1&destination-window-glow-1&ambient-open-world-traffic-1&ambient-traffic-signals-1&traffic-vehicle-detail-1&weather-responsive-road-markings-1&surface-aware-drift-effects-1&adaptive-suspension-damping-1&adaptive-wheel-torque-1&adaptive-abs-1&adaptive-brake-cooling-1&adaptive-engine-thermal-1&adaptive-transmission-thermal-1&transmission-overheat-protection-1&thermal-adaptive-shift-1&progressive-shift-torque-1&clutch-thermal-wear-1&rear-axle-torque-vectoring-1&power-close-camera-1&performance-gearing-1&launch-control-rpm-1&quiet-open-world-discoveries-1&open-world-discovery-journal-1"></script>
 </body></html>
