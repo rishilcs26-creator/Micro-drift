@@ -30,6 +30,7 @@ import { createOpenWorldWeatherProfile, sampleOpenWorldWeather } from './openWor
 import { sampleOpenWorldFoliageWind } from './openWorldFoliage.js?v=wind-responsive-foliage-1';
 import { sampleOpenWorldWindDynamics } from './openWorldWindDynamics.js?v=dynamic-wind-gusts-1';
 import { createOpenWorldMistPlan, sampleOpenWorldMistField, sampleOpenWorldMistOpacity } from './openWorldMist.js?v=low-lying-mist-1';
+import { sampleOpenWorldRoadWetnessResponse } from './openWorldRoadWetness.js?v=wet-road-reflections-1';
 import { createOpenWorldGrassPlan } from './openWorldGrass.js?v=wind-swept-roadside-grass-1';
 import { createOpenWorldWildflowerPlan } from './openWorldWildflowers.js?v=destination-wildflower-meadows-1';
 import { createOpenWorldGeologyPlan } from './openWorldGeology.js?v=roadside-geology-outcrops-1';
@@ -140,7 +141,7 @@ addEventListener('unhandledrejection',event=>{lastRuntimeError=String(event.reas
 window.__macroDriftRuntime={snapshot:()=>{const physics={x:engine.x,z:engine.z},rendered=car?{x:car.position.x,y:car.position.y,z:car.position.z}:null,view=camera?{x:camera.position.x,y:camera.position.y,z:camera.position.z,targetX:camera.getWorldDirection(new THREE.Vector3()).x,targetY:camera.getWorldDirection(new THREE.Vector3()).y,targetZ:camera.getWorldDirection(new THREE.Vector3()).z}:null;return {started:state.started,paused:!!state.paused,sessionReason,sessionChangedAt,frames:runtimeFrameCount,physicsSteps:runtimePhysicsStepCount,lastFrameAt,lastPhysicsStepAt,lastRuntimeError,lastRuntimeErrorStack,stick:{...state.driveStickInput},inputSource:state.driveStickInput?.source||'—',inputActive:!!state.driveStickInput?.active,throttle:state.throttle,brake:state.brake,reverse:state.reverse,steer:state.steer,handbrake:state.handbrake,boostRequested:state.boostRequested,boostActive:state.boostActive,boostCharge:state.charge,speed:state.speed,speedKmh:state.speed*3.6,cameraMode:raceCameraMode,physicsPosition:physics,renderedCarPosition:rendered,physicsRenderError:rendered?Math.hypot(rendered.x-physics.x,rendered.z-physics.z):null,camera:view,lastInputEvent,lastInputAt}}};
 let scene, camera, renderer, car, garageDisplayRig=null, garageTurntable=null, wheels=[], windupKey, clock, latestSim=null, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode=playerPreferences.steeringMode, steeringPointer=null, steeringSensitivity=playerPreferences.steeringSensitivity;
 let lastSpeedBlurIntensity=-1;
-let weatherProfile=null,weatherRain=null,weatherMist=null,weatherClock=0,weatherMaterials=[],weatherBaseFog=null,weatherBaseBackground=null,groundDetailMaterial=null,dayNightLighting=null,nightSky=null,nightRoadMarkers=null,roadsideLuminaires=null,destinationWindowGlow=null,ambientTraffic=null;
+let weatherProfile=null,weatherRain=null,weatherMist=null,weatherClock=0,weatherMaterials=[],roadWetnessMaterials=[],weatherBaseFog=null,weatherBaseBackground=null,groundDetailMaterial=null,dayNightLighting=null,nightSky=null,nightRoadMarkers=null,roadsideLuminaires=null,destinationWindowGlow=null,ambientTraffic=null;
 const roadMarkingMaterials=[];
 const foliageWindMaterials=[];
 const waterfallFlowMaterials=[];
@@ -817,7 +818,7 @@ function buildWorld() {
   sceneryRoute=openWorldLayout?[]:map.route.map(([x,z])=>[x*MAP_WORLD_SCALE,z*MAP_WORLD_SCALE]);sceneryLaneWidth=openWorldLayout?0:map.laneWidth;sceneryPlacement=false;
   scene=new THREE.Scene();scene.background=new THREE.Color(map.surface);scene.fog=openWorldLayout?new THREE.Fog(map.fog,1050,3900):new THREE.Fog(map.fog,650,1180);
   activeOpenWorldDiscoveries=[];discoveryScanClock=0;$('openWorldDiscoveryToast')?.classList.remove('visible');
-  weatherProfile=openWorldLayout?createOpenWorldWeatherProfile(map.id):null;dayNightLighting=null;nightSky=null;nightRoadMarkers=null;roadsideLuminaires=null;destinationWindowGlow=null;ambientTraffic=null;groundDetailMaterial=null;weatherRain=null;weatherMist=null;weatherClock=0;weatherMaterials=[];weatherBaseFog=scene.fog?{near:scene.fog.near,far:scene.fog.far,color:scene.fog.color.clone()}:null;weatherBaseBackground=scene.background?.isColor?scene.background.clone():null;
+  weatherProfile=openWorldLayout?createOpenWorldWeatherProfile(map.id):null;dayNightLighting=null;nightSky=null;nightRoadMarkers=null;roadsideLuminaires=null;destinationWindowGlow=null;ambientTraffic=null;groundDetailMaterial=null;weatherRain=null;weatherMist=null;weatherClock=0;weatherMaterials=[];roadWetnessMaterials=[];weatherBaseFog=scene.fog?{near:scene.fog.near,far:scene.fog.far,color:scene.fog.color.clone()}:null;weatherBaseBackground=scene.background?.isColor?scene.background.clone():null;
   const nativeSceneAdd=scene.add.bind(scene);scene.add=(...objects)=>{if(sceneryPlacement)for(const object of objects){if(object?.position){object.position.x*=MAP_WORLD_SCALE;object.position.z*=MAP_WORLD_SCALE;}}return nativeSceneAdd(...objects);};
   camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,openWorldLayout?4200:1800);
   if(!renderer)renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
@@ -1599,7 +1600,7 @@ function buildWorld() {
     roadGeometry.setAttribute('position',new THREE.Float32BufferAttribute(asphalt.positions,3));
     roadGeometry.setAttribute('uv',new THREE.Float32BufferAttribute(asphalt.uvs,2));
     roadGeometry.setIndex(asphalt.indices);roadGeometry.computeVertexNormals();roadGeometry.computeBoundingSphere();
-    const roadMaterial=track.clone();roadMaterial.side=THREE.DoubleSide;if(weatherProfile)registerWeatherMaterial(roadMaterial);const roadMesh=new THREE.Mesh(roadGeometry,roadMaterial);
+    const roadMaterial=track.clone();roadMaterial.side=THREE.DoubleSide;if(weatherProfile){registerWeatherMaterial(roadMaterial);registerOpenWorldRoadWetnessMaterial(roadMaterial);}const roadMesh=new THREE.Mesh(roadGeometry,roadMaterial);
     roadMesh.name=openWorldLayout?'continuous-open-world-street-ribbon-'+i:'continuous-racing-road-ribbon';
     roadMesh.position.y=-.026;roadMesh.receiveShadow=true;roadMesh.castShadow=false;scene.add(roadMesh);
   }
@@ -2544,9 +2545,9 @@ function bind(){
   const runtimeReport=()=>{const snap=window.__macroDriftRuntime?.snapshot?.();if(!snap)throw new Error('Runtime snapshot API unavailable');const now=performance.now();return {capturedAt:new Date().toISOString(),session:{started:snap.started,paused:snap.paused,status:snap.started?(snap.lastPhysicsStepAt&&now-snap.lastPhysicsStepAt<1000?'LIVE':'STALLED'):'IDLE',reason:snap.sessionReason,transitionAgeMs:Math.round(now-snap.sessionChangedAt),frames:snap.frames,physicsSteps:snap.physicsSteps,frameAgeMs:snap.lastFrameAt?Math.round(now-snap.lastFrameAt):null,physicsAgeMs:snap.lastPhysicsStepAt?Math.round(now-snap.lastPhysicsStepAt):null},input:{lastEvent:snap.lastInputEvent,lastInputAgeMs:snap.lastInputAt?Math.round(now-snap.lastInputAt):null,stick:snap.stick,throttle:snap.throttle,brake:snap.brake,reverse:snap.reverse,steer:snap.steer,handbrake:snap.handbrake,boostRequested:snap.boostRequested},vehicle:{speed:snap.speed,speedKmh:snap.speedKmh,boostCharge:snap.boostCharge,boostActive:snap.boostActive,engine:snap.engine,renderedCar:snap.car},error:snap.lastRuntimeError,errorStack:snap.lastRuntimeErrorStack};};
   const renderRuntimeReport=()=>{const report=runtimeReport();const output=$('runtimeDiagnosticsReport');const health=$('runtimeHealth');if(output)output.textContent=JSON.stringify(report,null,2);if(health){const active=report.session.status==='LIVE';const stalled=report.session.status==='STALLED';health.textContent=report.error?'ERROR':stalled?'PHYSICS STALLED':active?'LIVE':'IDLE · MENU';health.dataset.status=report.error?'fail':stalled?'warn':active?'pass':'idle';}return report;};
 
-  $('copyDriveDiagnosticsBtn')?.addEventListener('click',async()=>{try{const test=$('driveDiagnosticsResult')?.textContent||'NO DRIVE TEST RUN YET';const packet='MACRO DRIFT DRIVE TEST RESULTS\\n'+test+'\\n\\nLIVE SESSION\\n'+JSON.stringify(runtimeReport(),null,2);if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(packet);else{const field=document.createElement('textarea');field.value=packet;field.style.position='fixed';field.style.opacity='0';document.body.append(field);field.select();const copied=document.execCommand('copy');field.remove();if(!copied)throw new Error('Clipboard permission unavailable');}$('runtimeHealth').textContent='TEST RESULTS COPIED';}catch(error){showToast('COPY FAILED · '+(error?.message||'CLIPBOARD BLOCKED'));}});
+  $('copyDriveDiagnosticsBtn')?.addEventListener('click',async()=>{try{const test=$('driveDiagnosticsResult')?.textContent||'NO DRIVE TEST RUN YET';const packet='MACRO DRIFT DRIVE TEST RESULTS\n'+test+'\n\nLIVE SESSION\n'+JSON.stringify(runtimeReport(),null,2);if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(packet);else{const field=document.createElement('textarea');field.value=packet;field.style.position='fixed';field.style.opacity='0';document.body.append(field);field.select();const copied=document.execCommand('copy');field.remove();if(!copied)throw new Error('Clipboard permission unavailable');}$('runtimeHealth').textContent='TEST RESULTS COPIED';}catch(error){showToast('COPY FAILED · '+(error?.message||'CLIPBOARD BLOCKED'));}});
   $('refreshRuntimeDiagnosticsBtn')?.addEventListener('click',()=>{try{renderRuntimeReport();}catch(error){$('runtimeDiagnosticsReport').textContent='SNAPSHOT ERROR · '+(error?.message||String(error));}});
-  $('copyRuntimeDiagnosticsBtn')?.addEventListener('click',async()=>{try{const report=renderRuntimeReport();const packet='MACRO DRIFT LIVE REPAIR PACKET\\n'+JSON.stringify(report,null,2);if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(packet);}else{const field=document.createElement('textarea');field.value=packet;field.style.position='fixed';field.style.opacity='0';document.body.append(field);field.select();const copied=document.execCommand('copy');field.remove();if(!copied)throw new Error('Clipboard permission unavailable');}$('runtimeHealth').textContent='COPIED';}catch(error){$('runtimeHealth').textContent='COPY BLOCKED';$('runtimeDiagnosticsReport').textContent+='\\n\\nCOPY ERROR · '+(error?.message||String(error));}});
+  $('copyRuntimeDiagnosticsBtn')?.addEventListener('click',async()=>{try{const report=renderRuntimeReport();const packet='MACRO DRIFT LIVE REPAIR PACKET\n'+JSON.stringify(report,null,2);if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(packet);}else{const field=document.createElement('textarea');field.value=packet;field.style.position='fixed';field.style.opacity='0';document.body.append(field);field.select();const copied=document.execCommand('copy');field.remove();if(!copied)throw new Error('Clipboard permission unavailable');}$('runtimeHealth').textContent='COPIED';}catch(error){$('runtimeHealth').textContent='COPY BLOCKED';$('runtimeDiagnosticsReport').textContent+='\n\nCOPY ERROR · '+(error?.message||String(error));}});
   $('exportRuntimeDiagnosticsBtn')?.addEventListener('click',()=>{try{const report=renderRuntimeReport();const blob=new Blob([JSON.stringify(report,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='macro-drift-runtime-repair-packet.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(error){$('runtimeDiagnosticsReport').textContent='EXPORT ERROR · '+(error?.message||String(error));}});
   applyHudOptions();
   setGameMode(activeGameMode);
@@ -2788,6 +2789,31 @@ function registerWeatherMaterial(material){
   if(!material||!material.color)return;
   weatherMaterials.push({material,baseColor:material.color.clone(),baseRoughness:Number.isFinite(material.roughness)?material.roughness:.9});
 }
+function registerOpenWorldRoadWetnessMaterial(material){
+  if(!material||!material.isMeshStandardMaterial)return;
+  const uniforms={uRoadWetness:{value:0},uRoadRoughness:{value:.86},uRoadReflection:{value:0},uRoadPuddleContrast:{value:0},uRoadNight:{value:0}};
+  const previousCompile=material.onBeforeCompile;
+  material.onBeforeCompile=shader=>{
+    if(typeof previousCompile==='function')previousCompile(shader);
+    Object.assign(shader.uniforms,uniforms);
+    shader.vertexShader='varying vec3 vMacroRoadWorld;\n'+shader.vertexShader;
+    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvec4 macroRoadWorldPosition = modelMatrix * vec4(transformed, 1.0);\nvMacroRoadWorld = macroRoadWorldPosition.xyz;');
+    shader.fragmentShader='varying vec3 vMacroRoadWorld;\nuniform float uRoadWetness;\nuniform float uRoadRoughness;\nuniform float uRoadReflection;\nuniform float uRoadPuddleContrast;\nuniform float uRoadNight;\n'+shader.fragmentShader;
+    shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+float macroRoadPattern = 0.5 + 0.5 * sin(vMacroRoadWorld.x * 0.19 + sin(vMacroRoadWorld.z * 0.13) * 1.7) * cos(vMacroRoadWorld.z * 0.23);
+float macroRoadPuddle = smoothstep(0.42, 0.86, macroRoadPattern) * uRoadPuddleContrast;
+float macroRoadWetMask = clamp(uRoadWetness * (0.76 + macroRoadPuddle * 0.24), 0.0, 1.0);
+roughnessFactor = mix(roughnessFactor, uRoadRoughness - macroRoadPuddle * 0.08, macroRoadWetMask);`);
+    shader.fragmentShader=shader.fragmentShader.replace('#include <output_fragment>',`float macroRoadFresnel = pow(1.0 - max(dot(normalize(normal), normalize(vViewPosition)), 0.0), 2.0);
+vec3 macroRoadReflectTint = mix(vec3(0.32, 0.42, 0.49), vec3(0.52, 0.43, 0.31), uRoadNight);
+outgoingLight += macroRoadReflectTint * uRoadReflection * (0.22 + macroRoadFresnel * 0.62 + macroRoadPuddle * 0.16);
+#include <output_fragment>`);
+  };
+  const previousKey=material.customProgramCacheKey?.bind(material);
+  material.customProgramCacheKey=()=>((previousKey?previousKey():'')+'|macro-open-world-wet-road-reflections-1');
+  material.userData.roadWetnessUniforms=uniforms;
+  roadWetnessMaterials.push(material);
+}
 function createOpenWorldWeatherVisuals(){
   if(!weatherProfile||!scene)return;
   const mistPlan=createOpenWorldMistPlan({count:48,seed:Object.keys(MAPS).indexOf(activeMapId)+1});
@@ -2931,6 +2957,15 @@ function updateOpenWorldWeather(dt){
   for(const entry of weatherMaterials){
     entry.material.color.copy(entry.baseColor).lerp(wetTint,wetness*.16);
     entry.material.roughness=entry.baseRoughness+(0.38-entry.baseRoughness)*wetness;
+  }
+  const roadResponse=sampleOpenWorldRoadWetnessResponse({wetness:weather.wetness,rainIntensity:weather.rainIntensity,nightBlend:roadMarkingNightBlend});
+  for(const material of roadWetnessMaterials){
+    const uniforms=material.userData.roadWetnessUniforms;
+    if(!uniforms)continue;
+    uniforms.uRoadWetness.value=roadResponse.wetness;\n    uniforms.uRoadRoughness.value=roadResponse.roughness;
+    uniforms.uRoadReflection.value=roadResponse.reflectionStrength;
+    uniforms.uRoadPuddleContrast.value=roadResponse.puddleContrast;
+    uniforms.uRoadNight.value=roadResponse.nightBlend;
   }
   if(roadMarkingMaterials.length){
     const response=sampleOpenWorldRoadMarkingResponse({nightBlend:roadMarkingNightBlend,wetness:weather.wetness,rainIntensity:weather.rainIntensity});
