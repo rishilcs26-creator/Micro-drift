@@ -456,7 +456,12 @@ const VEHICLES=Object.freeze({
   timeAttack:{name:'TIME-ATTACK HOT HATCH',subtitle:'GUNMETAL / CARBON / ORANGE',body:0x45494c,accent:0xe66a32,roof:0x282c30,roughness:.38,metalness:.82,clearcoat:1,coatRoughness:.14,tire:0x101112,wheel:0x202428,style:'turbofan'},
   outlaw:{name:'TWIN-TURBO OUTLAW',subtitle:'SATIN OLIVE / BURNT TITANIUM',body:0x62654a,accent:0x8f9670,roof:0x383a2d,roughness:.7,metalness:.28,clearcoat:.28,coatRoughness:.42,tire:0x0b0c0c,wheel:0x242522,style:'slick'},
   kei:{name:'KEI DRIFT TRUCK',subtitle:'VERMILION / CREAM / COPPER',body:0xb9362b,accent:0xe7d9bd,roof:0xe7d9bd,roughness:.32,metalness:.38,clearcoat:.94,coatRoughness:.17,tire:0x101010,wheel:0x272522,style:'mesh'},
-  jdm:{name:'90s JDM DRIFT COUPE',subtitle:'MIDNIGHT PURPLE / GOLD',body:0x30213e,accent:0xb48a43,roof:0x1b1a20,roughness:.3,metalness:.76,clearcoat:1,coatRoughness:.12,tire:0x0c0c0e,wheel:0xb18a43,style:'six-spoke'}
+  jdm:{name:'90s JDM DRIFT COUPE',subtitle:'MIDNIGHT PURPLE / GOLD',body:0x30213e,accent:0xb48a43,roof:0x1b1a20,roughness:.3,metalness:.76,clearcoat:1,coatRoughness:.12,tire:0x0c0c0e,wheel:0xb18a43,style:'six-spoke'},
+  classicMuscle:{name:'CLASSIC WIDEBODY MUSCLE',subtitle:'SATIN GUNMETAL / BRONZE / TWIN TURBO',body:0x33383d,accent:0x765c49,roof:0x20252a,roughness:.42,metalness:.78,clearcoat:.96,coatRoughness:.17,tire:0x101112,wheel:0x8b5a38,style:'deepDish'},
+  trackHatch:{name:'WIDEBODY TRACK HATCH',subtitle:'SILVER / EXPOSED CARBON / BLUE CAGE',body:0xc1c5c7,accent:0x2874bd,roof:0x24292d,roughness:.3,metalness:.68,clearcoat:1,coatRoughness:.12,tire:0x101112,wheel:0x34383b,style:'mesh'},
+  retroCoupe:{name:'RETRO DRIFT COUPE',subtitle:'OLIVE / CARBON / LIME ACCENTS',body:0x555943,accent:0xb4d34a,roof:0x30332a,roughness:.48,metalness:.42,clearcoat:.78,coatRoughness:.22,tire:0x101112,wheel:0x393b35,style:'six-spoke'},
+  classicGT:{name:'CHAMPAGNE CLASSIC GT',subtitle:'CHAMPAGNE / CARBON / BRONZE',body:0xbba77f,accent:0xd8aa26,roof:0xc7b58f,roughness:.34,metalness:.52,clearcoat:1,coatRoughness:.16,tire:0x101112,wheel:0x80572f,style:'deepDish'},
+  openBuggy:{name:'OPEN-FRAME TRACK BUGGY',subtitle:'EXPOSED CHASSIS / YELLOW CAGE / TURBO',body:0xb7a36e,accent:0xe1b52b,roof:0x34302a,roughness:.55,metalness:.35,clearcoat:.55,coatRoughness:.3,tire:0x101112,wheel:0x79552f,style:'deepDish'}
 });
 const garageVehicleIds=Object.keys(VEHICLES);
 const garageSave=loadGarageSave(undefined,garageVehicleIds,Object.fromEntries(garageVehicleIds.map(id=>[id,modSystem.defaultBuild(id)])));
@@ -512,6 +517,27 @@ function vehicleShellProfile(vehicleId){
     jdm:{
       body:[[-1.18,.31,.46,.12],[-1.02,.49,.47,.18],[-.66,.59,.48,.22],[0,.62,.48,.23],[.62,.59,.47,.21],[1.0,.48,.46,.15],[1.16,.29,.45,.09]],
       cabin:[[-.78,.28,.74,.08],[-.56,.37,.81,.15],[-.25,.40,.84,.17],[.17,.38,.83,.16],[.45,.29,.78,.11],[.58,.20,.74,.05]]
+    },
+    classicMuscle:{
+      body:[[-1.2,.32,.47,.14],[-1.04,.52,.49,.21],[-.68,.64,.51,.27],[0,.66,.51,.28],[.66,.64,.50,.26],[1.04,.55,.49,.22],[1.2,.34,.47,.13]],
+      cabin:[[-.72,.29,.78,.09],[-.5,.39,.87,.17],[-.2,.41,.91,.2],[.24,.39,.9,.19],[.55,.31,.84,.13],[.7,.21,.78,.06]]
+    },
+    trackHatch:{
+      body:[[-1.16,.33,.48,.15],[-1.0,.53,.5,.22],[-.64,.62,.51,.26],[0,.63,.51,.27],[.62,.62,.5,.26],[1.0,.54,.49,.23],[1.17,.38,.48,.17]],
+      cabin:[[-.5,.34,.83,.12],[-.32,.42,.94,.21],[.02,.43,.98,.23],[.42,.41,.97,.22],[.72,.34,.91,.16],[.88,.25,.84,.09]]
+    },
+    retroCoupe:{
+      body:[[-1.2,.3,.46,.12],[-1.04,.49,.48,.19],[-.67,.6,.5,.24],[0,.63,.5,.25],[.63,.6,.49,.23],[1.02,.5,.48,.18],[1.18,.31,.46,.11]],
+      cabin:[[-.78,.28,.75,.08],[-.56,.37,.83,.16],[-.25,.4,.86,.18],[.16,.38,.85,.17],[.46,.3,.8,.12],[.62,.2,.75,.06]]
+    },
+    classicGT:{
+      body:[[-1.2,.31,.46,.12],[-1.02,.5,.48,.19],[-.65,.6,.49,.23],[0,.62,.49,.24],[.65,.6,.48,.22],[1.03,.5,.47,.18],[1.2,.32,.46,.11]],
+      cabin:[[-.76,.28,.75,.08],[-.55,.37,.82,.15],[-.22,.4,.85,.17],[.2,.38,.84,.16],[.5,.29,.79,.11],[.66,.2,.74,.05]]
+    },
+    openBuggy:{
+      body:[[-1.15,.28,.43,.1],[-.95,.48,.46,.15],[-.6,.56,.49,.18],[0,.58,.49,.18],[.6,.56,.48,.17],[.95,.48,.45,.14],[1.15,.28,.42,.09]],
+      cabin:[[-.5,.3,.76,.07],[-.3,.34,.82,.11],[.05,.34,.84,.12],[.4,.32,.82,.1],[.65,.25,.76,.05]]
+    }
     }
   };
   const profile=profiles[vehicleId]||profiles.timeAttack;
@@ -586,6 +612,46 @@ function makeCar(vehicleId=selectedVehicleId) {
       metalMesh(exhausts,new THREE.CylinderGeometry(.035,.05,.72,10),copper,x*1.2,.62,-.38,Math.PI/2,0,.12);
     }
     addBox(aero,1.28,.08,.34,carbon,0,.29,1.1);
+  }else if(vehicleId==='classicMuscle'){
+    addBox(bodywork,.18,.34,1.02,trim,-.66,.54,0);addBox(bodywork,.18,.34,1.02,trim,.66,.54,0);
+    addBox(aero,1.62,.1,.42,carbon,0,.24,1.16);addBox(aero,1.52,.1,.3,carbon,0,.38,-1.08);
+    for(const x of [-.35,.35]){
+      metalMesh(engineBay,new THREE.CylinderGeometry(.16,.18,.32,18),titanium,x,.75,.45,Math.PI/2);
+      metalMesh(engineBay,new THREE.TorusGeometry(.13,.028,8,18),brass,x,.75,.28,Math.PI/2);
+      metalMesh(exhausts,new THREE.CylinderGeometry(.065,.09,.5,12),copper,x*1.5,.34,-.15,Math.PI/2,0,Math.PI/2);
+    }
+  }else if(vehicleId==='trackHatch'){
+    addBox(bodywork,.76,.035,.72,carbon,0,.67,.45);addBox(aero,1.58,.09,.36,carbon,0,.28,1.12);
+    addBox(aero,1.42,.1,.3,carbon,0,1.12,-1.05);
+    for(const x of [-.5,.5])addBox(aero,.075,.76,.09,carbon,x,.72,-1.04);
+    const cageBlue=mat(0x2377c4,.32,.72);
+    for(const x of [-.32,.32]){addBox(bodywork,.035,.48,.035,cageBlue,x,1.02,-.32);addBox(bodywork,.035,.48,.035,cageBlue,x,1.02,.25);}
+    addBox(bodywork,.66,.035,.035,cageBlue,0,1.25,-.05);
+    addBox(engineBay,.78,.24,.1,mat(0x879094,.38,.8),0,.48,1.03);
+  }else if(vehicleId==='retroCoupe'){
+    addBox(aero,1.5,.09,.34,carbon,0,.26,1.12);addBox(aero,1.52,.1,.3,carbon,0,1.1,-1.04);
+    for(const x of [-.62,.62])addBox(bodywork,.12,.38,.52,carbon,x,.54,0);
+    const lime=mat(0xb4d34a,.3,.72);
+    addBox(aero,1.08,.075,.08,lime,0,.47,1.14);
+    for(const x of [-.48,.48])addBox(aero,.075,.24,.08,lime,x,.36,1.14);
+    for(const x of [-.32,.32])metalMesh(engineBay,new THREE.CylinderGeometry(.12,.14,.28,16),titanium,x,.7,-.55,Math.PI/2);
+  }else if(vehicleId==='classicGT'){
+    addBox(bodywork,.72,.035,.66,carbon,0,.67,.46);
+    addBox(aero,1.5,.09,.34,carbon,0,.27,1.12);addBox(aero,1.42,.1,.28,carbon,0,1.1,-1.04);
+    for(const x of [-.62,.62])addBox(bodywork,.11,.38,.5,carbon,x,.54,0);
+    const yellow=mat(0xd4a51f,.34,.72);
+    for(const x of [-.32,.32]){addBox(bodywork,.035,.48,.035,yellow,x,1.0,-.3);addBox(bodywork,.035,.48,.035,yellow,x,1.0,.24);}
+    addBox(bodywork,.66,.035,.035,yellow,0,1.23,-.04);
+    for(const x of [-.3,.3])metalMesh(exhausts,new THREE.CylinderGeometry(.055,.08,.32,12),titanium,x,.38,-1.14,Math.PI/2,0,Math.PI/2);
+  }else if(vehicleId==='openBuggy'){
+    const cageYellow=mat(0xd5a51f,.32,.78);
+    for(const x of [-.42,.42])for(const z of [-.52,.42])metalMesh(bodywork,new THREE.CylinderGeometry(.025,.025,.92,10),cageYellow,x,.88,z,0,0,x<0?-.18:.18);
+    for(const z of [-.52,.42])addBox(bodywork,.88,.035,.035,cageYellow,0,1.32,z);
+    addBox(bodywork,.78,.035,.62,carbon,0,.63,.48);
+    addBox(bodywork,.74,.07,.28,carbon,0,.42,1.04);
+    addBox(aero,1.48,.1,.34,carbon,0,1.34,-1.08);
+    for(const x of [-.5,.5])addBox(aero,.07,.45,.08,carbon,x,1.08,-1.02);
+    for(const x of [-.3,.3])metalMesh(engineBay,new THREE.CylinderGeometry(.14,.16,.3,16),titanium,x,.73,-.5,Math.PI/2);
   }else{
     addBox(aero,1.48,.11,.36,carbon,0,.28,1.08);
     addBox(aero,1.55,.1,.28,carbon,0,1.12,-1.02);
