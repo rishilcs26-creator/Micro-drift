@@ -6,6 +6,7 @@ import {StuntScoringController} from './stuntScoring.js?v=stunt-score-1';
 import {stepVehicleVerticalPhysics} from './vehicle3dPhysics.js?v=vehicle-3d-collision-1';
 import {solveFourWheelContacts} from './wheelContactPhysics.js?v=wheel-contact-2';
 import {sampleTerrainHeight} from './terrainContact.js?v=terrain-contact-1';
+import {sampleAdaptiveSuspensionDamping} from './suspensionDamping.js?v=adaptive-suspension-damping-1';
 // Macro Drift vehicle powertrain + chassis model.
 // Units: metres, seconds, kilograms, newtons, radians, m/s, RPM.
 // Pure JavaScript: deterministic, renderer-independent, and safe to test in Node.
@@ -433,7 +434,8 @@ export class MacroDriftEngine {
       // Compression and rebound use distinct damping: impacts are absorbed
       // firmly, while the suspension extends more freely to keep the tyres planted.
       const landingDamping=Number.isFinite(this.landingRecovery)?this.landingRecovery:0;
-      const damping=wheel.velocity>0?c.suspensionCompressionDamping*(1+.45*landingDamping):c.suspensionReboundDamping*(1+.12*landingDamping);
+      const dampingResponse=sampleAdaptiveSuspensionDamping({velocity:wheel.velocity,load:wheelLoad,surface:wheel.surface||this.surface,landingRecovery:landingDamping});
+      const damping=wheel.velocity>0?c.suspensionCompressionDamping*dampingResponse.compressionScale*(1+.45*landingDamping):c.suspensionReboundDamping*dampingResponse.reboundScale*(1+.12*landingDamping);
       const springAcceleration=(target-wheel.travel)*c.suspensionSpringRate-wheel.velocity*damping;
       wheel.velocity=clamp(wheel.velocity+springAcceleration*dt,-2.8,2.8);
       wheel.travel=clamp(wheel.travel+wheel.velocity*dt,c.suspensionTravel*.08,c.suspensionTravel*.92);
