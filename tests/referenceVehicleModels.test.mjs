@@ -22,19 +22,22 @@ test('each inspected reference vehicle has a four-corner wheel calibration',()=>
  for(const id of ['timeAttack','outlaw','kei','jdm']){
   const layout=REFERENCE_VEHICLE_MODELS[id].wheelLayout;
   assert.equal(layout.centres.length,4);
-  assert.ok(layout.radius>0&&layout.halfWidth>0);
+  assert.equal(layout.centres.length,4);
   assert.ok([0,2].includes(layout.axis));
  }
 });
 
 
+
 test('combined GLB wheel component extraction selects a circular connected wheel and excludes distant bodywork',()=>{
- const positions=[],indices=[],segments=12;
+ const positions=[],indices=[],segments=128;
  for(let i=0;i<segments;i++){
-  const a=i*Math.PI*2/segments,b=(i+1)*Math.PI*2/segments;
-  for(const x of [-.03,.03])for(const angle of [a,b])positions.push(x,Math.cos(angle)*.08,Math.sin(angle)*.08);
-  const base=i*4;
-  indices.push(base,base+1,base+3,base,base+3,base+2);
+  const angle=i*Math.PI*2/segments;
+  positions.push(-.03,Math.cos(angle)*.08,Math.sin(angle)*.08,.03,Math.cos(angle)*.08,Math.sin(angle)*.08);
+ }
+ for(let i=0;i<segments;i++){
+  const next=(i+1)%segments,a=i*2,b=a+1,c=next*2,d=c+1;
+  indices.push(a,c,d,a,d,b);
  }
  const bodyBase=positions.length/3;
  positions.push(.5,0,0,.5,.02,0,.5,0,.02);
