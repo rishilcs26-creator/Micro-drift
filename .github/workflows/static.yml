@@ -6,10 +6,6 @@ on:
   push:
     branches: ["main"]
 
-  # Rebuild the live game as soon as the vehicle-model release is published.
-  release:
-    types: [published]
-
   # Allows a manual deployment from the Actions tab
   workflow_dispatch:
 
@@ -47,9 +43,7 @@ jobs:
       - name: Test vehicle engine model
         run: node --test tests/*.test.mjs
 
-      # The original GLBs are too large for the GitHub Contents API. Store one
-      # verified ZIP as a GitHub Release asset, then install the exact originals
-      # into the Pages artifact at deploy time. No Netlify workflow is involved.
+      # Download the published release asset and install the exact originals.
       - name: Install original vehicle models from latest GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
