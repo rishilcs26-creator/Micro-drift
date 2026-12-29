@@ -221,6 +221,24 @@ function buildCompactWheelGeometry(source, faceIndices, transform, THREE) {
   return geometry;
 }
 
+export function assignWheelComponentRootsToAnchors(candidates, best) {
+  const assignments = new Map();
+  for (let q = 0; q < WHEEL_QUADRANTS.length; q++) {
+    const name = WHEEL_QUADRANTS[q].name;
+    const anchor = best.get(name)?.center;
+    const seed = best.get(name)?.root;
+    if (!anchor || !Number.isInteger(seed)) continue;
+    for (const candidate of candidates) {
+      const dx = candidate.center[0] - anchor[0];
+      const dz = candidate.center[2] - anchor[2];
+      const dy = candidate.center[1] - anchor[1];
+      if (Math.hypot(dx, dz) <= 0.12 && Math.abs(dy) <= 0.12) assignments.set(candidate.root, q);
+    }
+    assignments.set(seed, q);
+  }
+  return assignments;
+}
+
 export function analyzeReferenceWheelGeometry(geometry, { rotationY = 0, wheelCenters } = {}) {
   const data = componentData(geometry);
   if (!data) return { loaded: false, reason: 'indexed-triangle-geometry-required' };
@@ -270,18 +288,8 @@ export function segmentReferenceWheelNodes(model, chassis, { THREE, rotationY = 
   // making entire front or rear sections rotate with the wheel pivot.
   const assignments = new Int8Array(data.vertexCount);
   assignments.fill(-1);
-  for (let q = 0; q < WHEEL_QUADRANTS.length; q++) {
-    const quadrant = WHEEL_QUADRANTS[q];
-    const anchor = anchors.best.get(quadrant.name).center;
-    for (const candidate of anchors.candidates) {
-      const dx = candidate.center[0] - anchor[0];
-      const dz = candidate.center[2] - anchor[2];
-      const dy = candidate.center[1] - anchor[1];
-      if (Math.hypot(dx, dz) <= 0.12 && Math.abs(dy) <= 0.12) {
-        assignments[candidate.root] = q;
-      }
-    }
-    assignments[anchors.best.get(quadrant.name).root] = q;
+  for (const [root, quadrant] of assignWheelComponentRootsToAnchors(anchors.candidates, anchors.best)) {
+    assignments[root] = quadrant;
   }
 
   const indexCounts = new Uint32Array(5);
