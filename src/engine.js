@@ -26,7 +26,7 @@ export const ENGINE_CONFIG=Object.freeze({
   peakTorque:.55, rollingResistance:.32, aeroDrag:.0007, engineBrakeForce:2.8,
   brakeForce:28, brakeBias:.62, brakeCooling:1, maxLateralGrip:1.42, driftGrip:.7,
   boostTorqueMultiplier:2.15, boostDurationDrain:28,
-  tractionControlSlipThreshold:.52, tractionControlStrength:.18, surfaceGripResponseRate:18,
+  tractionControlSlipThreshold:.52, tractionControlStrength:.18, surfaceGripResponseRate:18, steeringResponseRate:24,
   boostChargeRate:19, maxSpeed:58
 });
 
@@ -43,7 +43,7 @@ export class MacroDriftEngine {
     const retainedBrakeTemperature=Array.isArray(this.brakeTemperature)?this.brakeTemperature.map(v=>clamp(Number.isFinite(v)?v:BRAKE_AMBIENT_TEMPERATURE,BRAKE_AMBIENT_TEMPERATURE,900)):[BRAKE_AMBIENT_TEMPERATURE,BRAKE_AMBIENT_TEMPERATURE,BRAKE_AMBIENT_TEMPERATURE,BRAKE_AMBIENT_TEMPERATURE];
     this.x=finite(x); this.z=finite(z); this.yaw=finite(yaw);
     this.vx=0; this.vz=0; this.speed=0; this.rpm=this.config.idleRpm;
-    this.gear=1; this.throttle=0; this.brake=0; this.steer=0; this.reverse=false; this.neutral=false; this.gearOverride=null; this.autoSequential=true; this.launchControl=false; this.clutchKick=false; this._clutchKickWasHeld=false; this.clutchKickPulse=0;
+    this.gear=1; this.throttle=0; this.brake=0; this.steer=0; this.steerTarget=0; this.reverse=false; this.neutral=false; this.gearOverride=null; this.autoSequential=true; this.launchControl=false; this.clutchKick=false; this._clutchKickWasHeld=false; this.clutchKickPulse=0;
     this.lateralSpeed=0; this.slipAngle=0; this.drifting=false; this.driftGripBlend=1; this.airborne=false;
     this.height=0;this.verticalVelocity=0;this.grounded=true;this.rampCooldown=0;this.landingImpact=0;this.rampLaunches=0;this.stuntScoring=new StuntScoringController();
     this.boostCharge=0; this.boostActive=false; this.engineLoad=0; this.tractionControlCut=0; this.tractionControl=true;
@@ -92,7 +92,7 @@ export class MacroDriftEngine {
     this.airborne=!this.grounded;
     this.throttle=clamp(finite(throttle),0,1);
     this.brake=clamp(finite(brake),0,1);
-    this.steer=clamp(finite(steer),-1,1);
+    this.steerTarget=clamp(finite(steer),-1,1);
     this.handbrake=Boolean(handbrake);
     this.reverse=Boolean(reverse);
     this.neutral=Boolean(neutral);
@@ -172,6 +172,8 @@ export class MacroDriftEngine {
     let oldLat=this.vx*oldRx+this.vz*oldRz;
     if(!Number.isFinite(oldLong)||!Number.isFinite(oldLat)){oldLong=0;oldLat=0;this.vx=0;this.vz=0;}
     const speedBeforeTurn=Math.hypot(oldLong,oldLat);
+    const steeringRate=Number.isFinite(c.steeringResponseRate)?clamp(c.steeringResponseRate,2,40):14;
+    this.steer+=(this.steerTarget-this.steer)*(1-Math.exp(-steeringRate*dt));
     const speedSteerScale=1/(1+Math.abs(oldLong)*.045);
     const steerAngle=this.steer*c.maxSteerAngle*speedSteerScale;
     // Arcade drift response adds rotation authority without changing steering sign:

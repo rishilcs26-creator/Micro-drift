@@ -185,7 +185,7 @@ test('arcade steering responds more directly and drift assist still allows count
  for(let i=0;i<90;i++)car.step(1/60,{throttle:.9,steer:.7});
  const turnYaw=car.snapshot().yaw;assert.ok(turnYaw<-.45,'arcade steering should produce a clear, responsive turn');
  const drift=new MacroDriftEngine();for(let i=0;i<150;i++)drift.step(1/60,{throttle:.9,steer:.65,handbrake:true});
- const before=drift.snapshot().yaw;drift.step(1/60,{throttle:.8,steer:-.65,handbrake:true});
+ const before=drift.snapshot().yaw;for(let i=0;i<12;i++)drift.step(1/60,{throttle:.8,steer:-.65,handbrake:true});
  assert.ok(drift.snapshot().yaw>before,'opposite steering must countersteer against the drift rotation');
 });
 
@@ -1312,4 +1312,25 @@ test('first spatial surface sample seeds progressive grip from the selected base
  const e=new MacroDriftEngine();
  e.step(1/60,{surface:'asphalt',surfaceAt:()=> 'snow',terrainHeightAt:()=>0});
  assert.ok(e.wheelSurfaceMu.every(value=>value<e.config.surfaces.asphalt&&value>e.config.surfaces.snow));
+});
+
+
+test('steering input eases progressively instead of snapping the steering rack',()=>{
+ const e=new MacroDriftEngine({steeringResponseRate:10});
+ e.step(1/60,{steer:1});
+ assert.ok(e.steer>0&&e.steer<1,'steering should move toward the requested angle over time');
+ const first=e.steer;
+ e.step(1/60,{steer:1});
+ assert.ok(e.steer>first&&e.steer<1,'steering should continue converging without overshoot');
+ e.step(1/60,{steer:-1});
+ assert.ok(e.steer> -1&&e.steer<first,'countersteer should reverse smoothly');
+});
+test('steering response rate is configurable and bounded',()=>{
+ const slow=new MacroDriftEngine({steeringResponseRate:2});
+ const fast=new MacroDriftEngine({steeringResponseRate:40});
+ slow.step(1/60,{steer:1}); fast.step(1/60,{steer:1});
+ assert.ok(fast.steer>slow.steer);
+ const bounded=new MacroDriftEngine({steeringResponseRate:999});
+ bounded.step(1/60,{steer:1});
+ assert.ok(bounded.steer>0&&bounded.steer<1);
 });
