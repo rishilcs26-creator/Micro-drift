@@ -192,6 +192,7 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   let wheelRecovery=loadMode.startsWith('articulated-')
    ?segmentReferenceWheelNodes(model,chassis,{THREE:THREE_NS,rotationY:entry.rotationY||0,wheelCenters:entry.wheelCenters})
    :{loaded:true,mode:'static-complete-glb',wheelNodeNames:[],hiddenWheelVisuals:[],componentCount:0,wheelTriangleCounts:[],wheelAnchorCenters:[],bodyTriangleCount:diagnostics.triangleCount};
+  const wheelRecoveryFailureReason=wheelRecovery.loaded?null:wheelRecovery.reason;
   // If a mobile LOD's wheel islands cannot be recovered confidently, keep the
   // complete imported car visible with static GLB wheels rather than failing to load it.
   if(!wheelRecovery.loaded&&mobileOptimized){
@@ -213,11 +214,13 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   diagnostics.authoredPBRPackage=pbrTextureResult;
   diagnostics.wheelNodeNames=wheelRecovery.wheelNodeNames;
   diagnostics.warnings=diagnostics.warnings.filter(warning=>!warning.startsWith('Wheel geometry is not independently addressable')&&!warning.startsWith('Single combined mesh limits per-part'));
-  diagnostics.wheelSegmentation=loadMode==='articulated-pc'?'connected-component-recovery':'static-complete-glb-preview';
+  diagnostics.wheelSegmentation=loadMode.startsWith('articulated-')?'connected-component-recovery':(mobileOptimized?'static-mobile-glb':'static-complete-glb-preview');
+  diagnostics.wheelRecoveryFallbackReason=wheelRecoveryFailureReason;
+  diagnostics.mobileGeometryOptimized=mobileOptimized?mobileGeometryOptimized:null;
   diagnostics.recoveredWheelComponents=wheelRecovery.componentCount;
   diagnostics.wheelTriangleCounts=wheelRecovery.wheelTriangleCounts;
   diagnostics.wheelAnchorCenters=wheelRecovery.wheelAnchorCenters;
-  diagnostics.wheelCalibration=loadMode==='articulated-pc'?'asset-specific-measured-centres':'not-required-for-static-preview';
+  diagnostics.wheelCalibration=loadMode.startsWith('articulated-')?'asset-specific-measured-centres':'not-required-for-static-preview';
   diagnostics.bodyTriangleCount=wheelRecovery.bodyTriangleCount;
   const fallbackVisibility={};
   const fallbackWheelVisuals=[];
