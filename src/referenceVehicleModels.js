@@ -1,7 +1,7 @@
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+let loaderPromise=null;
 
 export const REFERENCE_VEHICLE_MODELS=Object.freeze({
- timeAttack:Object.freeze({src:'./models/16d1b78d2c3e85729a66d387da247ff0.glb',label:'Time-Attack Hot Hatch'}),
+ timeAttack:Object.freeze({src:'./public/models/16d1b78d2c3e85729a66d387da247ff0.glb',label:'Time-Attack Hot Hatch'}),
  outlaw:Object.freeze({src:'./models/5c17883cf70517e0ec16e0fef96c1622.glb',label:'Twin-Turbo Outlaw'}),
  kei:Object.freeze({src:'./models/3d286c81-54f0-488d-9c09-c9168e8a3a47_0.glb',label:'Kei Drift Truck'}),
  jdm:Object.freeze({src:'./models/7b8515936074d45929f7c5eb3c9fba41.glb',label:'90s JDM Drift Coupe'})
@@ -11,8 +11,12 @@ const cache=new Map();
 const WHEEL_NODE=/(^|[ _-])(wheel|wheels|tire|tyre|rim|rims)([ _-]|$)/i;
 const BODY_TARGET=Object.freeze({width:1.62,height:1.34,length:2.24});
 
-function getModel(src){
- if(!cache.has(src))cache.set(src,new Promise((resolve,reject)=>loader.load(src,gltf=>resolve(gltf.scene),undefined,reject)));
+async function getModel(src){
+ if(!cache.has(src))cache.set(src,(async()=>{
+  if(!loaderPromise)loaderPromise=import('three/addons/loaders/GLTFLoader.js').then(({GLTFLoader})=>new GLTFLoader());
+  const loader=await loaderPromise;
+  return new Promise((resolve,reject)=>loader.load(src,gltf=>resolve(gltf.scene),undefined,reject));
+ })());
  return cache.get(src);
 }
 function preparePhysicalMaterials(root){
