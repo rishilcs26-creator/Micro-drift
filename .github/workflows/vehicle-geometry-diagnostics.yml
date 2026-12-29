@@ -1,0 +1,43 @@
+name: Reference vehicle geometry diagnostics
+
+on:
+  pull_request:
+    branches: ["main"]
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-original-glbs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Download and verify pinned original GLBs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)"
+          mkdir -p "$RUNNER_TEMP/vehicle-package" "$RUNNER_TEMP/vehicle-source" "$RUNNER_TEMP/vehicle-public"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "macro-drift-vehicle-models.zip" --dir "$RUNNER_TEMP/vehicle-package"
+          unzip -q "$RUNNER_TEMP/vehicle-package/macro-drift-vehicle-models.zip" -d "$RUNNER_TEMP/vehicle-source"
+          node scripts/installReferenceVehicleAssets.mjs "$RUNNER_TEMP/vehicle-source" "$RUNNER_TEMP/vehicle-public"
+          node scripts/verifyReferenceVehicleAssets.mjs "$RUNNER_TEMP/vehicle-public"
+      - name: Generate per-car wheel geometry candidate report
+        run: |
+          mkdir -p artifacts
+          node scripts/diagnoseReferenceVehicleWheels.mjs "$RUNNER_TEMP/vehicle-source" artifacts/reference-vehicle-wheel-candidates.json
+      - name: Upload diagnostic report
+        uses: actions/upload-artifact@v4
+        with:
+          name: reference-vehicle-wheel-candidates-${{ github.sha }}
+          path: artifacts/reference-vehicle-wheel-candidates.json
+          if-no-files-found: error
+          retention-days: 30
