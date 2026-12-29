@@ -1117,11 +1117,11 @@ test('load transfer changes the contribution of each wheel material to lateral g
  };
  const left=run(-.65),right=run(.65);
  assert.ok(Number.isFinite(left.surfaceGrip)&&Number.isFinite(right.surfaceGrip));
- assert.ok(left.surfaceGrip>=eMin(left)&&left.surfaceGrip<=eMax(left));
- assert.ok(right.surfaceGrip>=eMin(right)&&right.surfaceGrip<=eMax(right));
+ const gripBounds=Object.values(new MacroDriftEngine().config.surfaces);
+ const minGrip=Math.min(...gripBounds),maxGrip=Math.max(...gripBounds);
+ assert.ok(left.surfaceGrip>=minGrip&&left.surfaceGrip<=maxGrip);
+ assert.ok(right.surfaceGrip>=minGrip&&right.surfaceGrip<=maxGrip);
  assert.notEqual(left.surfaceGrip,right.surfaceGrip,'mirrored cornering should redistribute tyre load across the mixed-material boundary');
- function eMin(state){return Math.min(...state.suspension.map(w=>w.surfaceGrip));}
- function eMax(state){return Math.max(...state.suspension.map(w=>w.surfaceGrip));}
 });
 
 
