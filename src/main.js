@@ -9,6 +9,7 @@ import {createPCShadowFitState,stepPCShadowFit} from './pcShadowFit.js?v=pc-came
 import {applyPCMetallicFlakes} from './pcMetallicFlakes.js?v=pc-metallic-clearcoat-flakes-1';
 import {applyPCTextureFiltering} from './pcTextureFiltering.js?v=pc-anisotropic-texture-filtering-1';
 import {configurePCParallaxOcclusion,applyPCParallaxOcclusion} from './pcParallaxOcclusion.js?v=pc-parallax-occlusion-1';
+import {createFoliageTranslucencyShaderPatch,getLeafTranslucencyProfile,getLeafSunTransmissionIntensity} from './foliageTranslucency.js?v=species-aware-leaf-translucency-1';
 import {CSM} from 'three/addons/csm/CSM.js';
 import {createPCCascadedShadowState} from './pcCascadedShadows.js?v=pc-cascaded-shadows-1';
 import {createPCVehicleReflectionState,getPCVehicleReflectionProfile,configurePCVehicleReflections,bindPCVehicleReflectionMaterials,stepPCVehicleReflections,disposePCVehicleReflections} from './pcVehicleReflections.js?v=pc-dynamic-vehicle-reflections-1';
@@ -1239,14 +1240,20 @@ function buildWorld() {
         shader.uniforms.uFoliageTime={value:0};
         shader.uniforms.uFoliageWind={value:new THREE.Vector2(0,0)};
         shader.uniforms.uFoliageSway={value:0};
+        const leafProfile=getLeafTranslucencyProfile(variant);
+        const leafPatch=createFoliageTranslucencyShaderPatch();
         shader.uniforms.uLeafSunDirection={value:new THREE.Vector3(0,1,0)};
-        shader.uniforms.uLeafTranslucency={value:.32};
+        shader.uniforms.uLeafTranslucency={value:leafProfile.transmission};
+        shader.uniforms.uLeafTransmissionColor={value:new THREE.Color(leafProfile.tint)};
+        shader.uniforms.uLeafThickness={value:leafProfile.thickness};
+        shader.uniforms.uLeafWrap={value:leafProfile.wrap};
+        shader.uniforms.uLeafSunIntensity={value:1};
         shader.fragmentShader=shader.fragmentShader.replace(
           '#include <common>',
-          '#include <common>\\nuniform vec3 uLeafSunDirection;\\nuniform float uLeafTranslucency;'
+          '#include <common>\\n'+leafPatch.fragmentHeader
         ).replace(
           '#include <lights_fragment_end>',
-          '#include <lights_fragment_end>\\nfloat macroLeafBacklight=pow(max(dot(-normalize(normal),normalize(uLeafSunDirection)),0.0),2.0);\\noutgoingLight+=diffuseColor.rgb*macroLeafBacklight*uLeafTranslucency;'
+          '#include <lights_fragment_end>\\n'+leafPatch.fragmentBody
         );
         shader.vertexShader=shader.vertexShader.replace(
           '#include <common>',
@@ -3220,6 +3227,7 @@ function updateOpenWorldWeather(dt){
     shader.uniforms.uFoliageWind.value.set(foliageWind.x,foliageWind.z);
     shader.uniforms.uFoliageSway.value=foliageWind.sway;
     shader.uniforms.uLeafSunDirection.value.copy(foliageSunDirection);
+    shader.uniforms.uLeafSunIntensity.value=getLeafSunTransmissionIntensity(dayNightLighting?.sun?.intensity??3.4);
   }
   if(weatherRain){
     const anchor=car?.position||camera?.position;
