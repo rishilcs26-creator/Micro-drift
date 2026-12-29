@@ -23,6 +23,7 @@ import {CSM} from 'three/addons/csm/CSM.js';
 import {createPCCascadedShadowState} from './pcCascadedShadows.js?v=pc-cascaded-shadows-1';
 import {createPCTyreContactShadows} from './pcTyreContactShadows.js?v=pc-tyre-contact-grounding-1';
 import {samplePCAtmosphereGrade} from './pcAtmosphereGrade.js?v=pc-atmosphere-grade-2';
+import {sampleMobileAtmosphereGrade} from './mobileAtmosphere.js?v=mobile-atmosphere-grade-1';
 import {samplePCCinematicLighting} from './pcCinematicLighting.js?v=pc-cinematic-lighting-grade-1';
 import {applyPCAtmosphereFogRange} from './pcAtmosphereFog.js?v=pc-atmospheric-depth-1';
 import {createGpuFrameTimer} from './pcGpuFrameTimer.js?v=pc-gpu-frame-timer-1';
@@ -3193,14 +3194,24 @@ function updateOpenWorldWeather(dt){
       const atmosphere=samplePCAtmosphereGrade({sunHeight:dayNightLighting?sampleOpenWorldLighting(dayNightLighting.profile,weatherClock).sunHeight:0,rainIntensity:weather.rainIntensity,mistIntensity:weather.mistIntensity});
       const range=applyPCAtmosphereFogRange({near:weatherBaseFog.near,far:weatherBaseFog.far,mistIntensity:weather.mistIntensity,nightBlend,fogDensityScale:atmosphere.fogDensityScale});
       scene.fog.near=range.near;scene.fog.far=range.far;
+    }else if(mobileGraphics){
+      const mobileAtmosphere=sampleMobileAtmosphereGrade({baseFogColor:weatherBaseFog.color.getHex(),baseBackgroundColor:weatherBaseBackground?.getHex?.()??0x344b5c,near:weatherBaseFog.near,far:weatherBaseFog.far,sunHeight:dayNightLighting?sampleOpenWorldLighting(dayNightLighting.profile,weatherClock).sunHeight:0,nightBlend,rainIntensity:weather.rainIntensity,mistIntensity:weather.mistIntensity,qualityTier:mobilePerformanceState.qualityTier});
+      scene.fog.near=mobileAtmosphere.near;scene.fog.far=mobileAtmosphere.far;scene.fog.color.setHex(mobileAtmosphere.fogColor);
+      renderer.toneMappingExposure=mobileAtmosphere.exposure;
     }else{
       scene.fog.near=weatherBaseFog.near*(1-weather.mistIntensity*.1)*(1+nightBlend*.08);
       scene.fog.far=weatherBaseFog.far*(1-weather.mistIntensity*.22)*(1+nightBlend*.12);
     }
   }
   if(weatherBaseBackground&&scene.background?.isColor){
-    scene.background.copy(weatherBaseBackground).lerp(new THREE.Color(0x9eabb5),weather.mistIntensity*.12);
-    if(dayNightLighting){const light=sampleOpenWorldLighting(dayNightLighting.profile,weatherClock);scene.background.lerp(new THREE.Color(light.backgroundColor),light.nightBlend*.88);}
+    if(mobileGraphics){
+      const light=dayNightLighting?sampleOpenWorldLighting(dayNightLighting.profile,weatherClock):{sunHeight:0,nightBlend:0};
+      const mobileAtmosphere=sampleMobileAtmosphereGrade({baseFogColor:weatherBaseFog?.color?.getHex?.()??0x74828a,baseBackgroundColor:weatherBaseBackground.getHex(),near:weatherBaseFog?.near??650,far:weatherBaseFog?.far??1180,sunHeight:light.sunHeight,nightBlend:light.nightBlend,rainIntensity:weather.rainIntensity,mistIntensity:weather.mistIntensity,qualityTier:mobilePerformanceState.qualityTier});
+      scene.background.setHex(mobileAtmosphere.backgroundColor);
+    }else{
+      scene.background.copy(weatherBaseBackground).lerp(new THREE.Color(0x9eabb5),weather.mistIntensity*.12);
+      if(dayNightLighting){const light=sampleOpenWorldLighting(dayNightLighting.profile,weatherClock);scene.background.lerp(new THREE.Color(light.backgroundColor),light.nightBlend*.88);}
+    }
   }
 }
 const SOFT_RUT_COLORS=Object.freeze({grass:0x374a2d,dirt:0x493526,gravel:0x444541,sand:0x756044,mud:0x30281e,snow:0x9aa8ad});
