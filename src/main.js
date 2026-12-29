@@ -3085,6 +3085,8 @@ function bind(){
   // Reset controls on both lifecycle edges; this never changes the driving session.
   addEventListener('pagehide',()=>clearHeldControls());
   addEventListener('pageshow',()=>clearHeldControls());
+  // Window blur can occur without a visibilitychange (for example, switching desktop windows).
+  addEventListener('blur',()=>clearHeldControls());
   addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();pcCascadedShadowState?.resize();renderer.setPixelRatio(pcGraphicsDevice?Math.min(devicePixelRatio||1,pcGraphicsProfile.maxPixelRatio):mobilePerformanceState.basePixelRatio*mobilePerformanceState.scale);renderer.setSize(innerWidth,innerHeight);});
 }
 function drawRearMirror(){
