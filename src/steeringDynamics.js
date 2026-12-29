@@ -15,7 +15,8 @@ export function sampleAdaptiveSteering(steer,speed,slipAngle,{
  const strength=clamp(finite(speedStrength,1.35),0,8);
  const minimum=clamp(finite(minimumScale,.3),.1,1);
  const speedRatio=velocity/reference;
- const speedScale=clamp(1/(1+Math.pow(speedRatio,1.25)*strength),minimum,1);
+ const driftMinimum=drifting?Math.max(minimum,.42):minimum;
+ const speedScale=clamp(1/(1+Math.pow(speedRatio,1.25)*strength),driftMinimum,1);
  const isCountersteering=(drifting||handbrake)&&input*slip<0&&velocity>2.5;
  const assist=isCountersteering
   ?1+clamp(Math.abs(slip)*finite(countersteerStrength,.22),0,clamp(finite(maxCountersteerAssist,.18),0,.35))
