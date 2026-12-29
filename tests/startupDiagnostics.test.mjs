@@ -6,7 +6,7 @@ test('startup diagnostics distinguish no launch attempt from a pending launch',(
  let now=100;const diagnostics=createStartupDiagnostics(()=>now);
  assert.equal(diagnostics.snapshot().lastResult,'not-attempted');
  now=125;diagnostics.attempt();
- assert.deepEqual(diagnostics.snapshot(),{attempts:1,lastAttemptAt:125,lastResult:'starting',lastError:null,lastErrorStack:null});
+ assert.deepEqual(diagnostics.snapshot(),{attempts:1,lastAttemptAt:125,lastResult:'starting',lastError:null,lastErrorStack:null,stage:'boot',events:[]});
 });
 
 test('startup diagnostics record a successful launch',()=>{
