@@ -32,7 +32,7 @@ totalEmissiveRadiance+=vec3(1.0,0.9,0.76)*mobilePaintGlint*mobilePaintFade*(0.22
 }
 function inject(source,anchor,addition){
  if(!source.includes(anchor))throw new Error('Expected Three.js shader chunk missing: '+anchor);
- return source.replace(anchor,anchor+'\\n'+addition);
+ return source.replace(anchor,anchor+'\n'+addition);
 }
 export function configureMobileMetallicFlakes(material,profile=getMobilePaintProfile()){
  if(!material?.isMeshPhysicalMaterial)return false;
