@@ -3,6 +3,7 @@ import { trackGameEvent } from './analytics.js?v=posthog-game-events-1';
 import {createV8EngineAudio} from './v8EngineAudio.js?v=surface-aware-tyre-audio-2';
 import {createGameSfx} from './gameSfx.js?v=user-sfx-pack-1';
 import * as THREE from 'three';
+import { sampleVehicleClearcoatWeather } from './vehicleClearcoatWeather.js?v=weather-responsive-vehicle-clearcoat-1';
 import {createMobilePerformanceState,stepMobilePerformanceBudget} from './mobilePerformance.js?v=mobile-adaptive-shadow-quality-1';
 
 const mobileGraphics=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||innerWidth<900;
@@ -542,6 +543,7 @@ function makeCar(vehicleId=selectedVehicleId) {
   const roof=new THREE.MeshPhysicalMaterial({color:spec.roof,map:getSurfaceMaps().paint,
     roughness:.42,metalness:.48,roughnessMap:paintDetails.roughnessMap,normalMap:paintDetails.normalMap,
     normalScale:new THREE.Vector2(.08,.08),clearcoat:.76,clearcoatRoughness:.2});
+  group.userData.automotivePaintMaterials=[paint,trim,roof].map(material=>({material,baseClearcoat:material.clearcoat,baseClearcoatRoughness:material.clearcoatRoughness,baseEnvMapIntensity:material.envMapIntensity??1}));
   const titanium=texturedMaterial(0x625f60,'brushed',.3,.88,{bumpScale:.008}),copper=mat(0xb56c43,.26,.94);
   const glass=new THREE.MeshPhysicalMaterial({color:0x18252b,roughness:.09,metalness:.16,
     clearcoat:1,clearcoatRoughness:.025,ior:1.48,transparent:true,opacity:.91,
@@ -3154,6 +3156,11 @@ function updateOpenWorldWeather(dt){
     if(ambientTraffic.taillights.instanceColor)ambientTraffic.taillights.instanceColor.needsUpdate=true;
   }
   const wetness=weather.wetness;
+  const vehicleCoat=sampleVehicleClearcoatWeather({wetness:weather.wetness,rainIntensity:weather.rainIntensity});
+  for(const entry of car?.userData?.automotivePaintMaterials||[]){
+    const response=sampleVehicleClearcoatWeather({wetness:vehicleCoat.wetness,rainIntensity:vehicleCoat.rainIntensity,baseClearcoat:entry.baseClearcoat,baseRoughness:entry.baseClearcoatRoughness,baseEnvMapIntensity:entry.baseEnvMapIntensity});
+    entry.material.clearcoat=response.clearcoat;entry.material.clearcoatRoughness=response.clearcoatRoughness;entry.material.envMapIntensity=response.envMapIntensity;
+  }
   const groundMoisture=sampleOpenWorldGroundMoisture(weather);
   const groundShader=groundDetailMaterial?.userData.groundDetailShader;
   if(groundShader){
