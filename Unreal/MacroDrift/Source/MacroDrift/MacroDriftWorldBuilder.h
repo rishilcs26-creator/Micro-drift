@@ -36,6 +36,12 @@ protected:
     UPROPERTY(VisibleAnywhere, Category="World")
     TObjectPtr<UProceduralMeshComponent> Road;
 
+    UPROPERTY(Transient)
+    TArray<TObjectPtr<UProceduralMeshComponent>> RoadPuddles;
+
+    UPROPERTY(Transient)
+    TArray<TObjectPtr<UMaterialInstanceDynamic>> PuddleMaterials;
+
     UPROPERTY(VisibleAnywhere, Category="Lighting")
     TObjectPtr<UDirectionalLightComponent> Sun;
 
@@ -67,6 +73,7 @@ private:
     float CurrentRoadWetness = 0.0f;
     void BuildTerrain();
     void BuildRoad();
+    void BuildRoadPuddles();
     float SampleTerrainHeight(float X, float Y) const;
     FVector SampleRoadCenter(float T) const;
     void ConfigureLighting();
