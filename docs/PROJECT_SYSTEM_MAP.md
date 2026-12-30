@@ -184,6 +184,13 @@ Repository inventory at the time this map was authored: **209 JavaScript source 
 - Current traffic samples generate bounded oriented collision proxies that are included in the player vehicle collision set. This is gameplay traffic, not test-car simulation.
 - Traffic logic and collision geometry have Node regression coverage; visible scale, collision feel and CPU/GPU cost still require browser inspection and representative target-PC profiling.
 
+## Expanded roadside collision coverage
+
+- Night road marker posts use bounded circle proxies derived from the exact marker plan, capped at 520 per destination.
+- Mountain-stream stones use scale-derived circle proxies, capped at 256 per destination, and are generated from the same stream-detail plan as visible rocks.
+- Both collider sets reset on map rebuild and enter only the open-world player collision set. Tests cover geometry alignment, malformed records, caps, reset and runtime wiring.
+- Building foundations, barriers, bridge supports, retaining walls, road-cut banks, drainage headwalls, delineators, lamps, scenic-stop rails and discovery plinths are also covered by plan-derived collision proxies. Full terrain, water-boundary and all-prop collision continuity remain audit items.
+
 
 ## Current scale and world-density audit
 
