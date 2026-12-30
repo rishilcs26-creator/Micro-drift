@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createLandscapeApronPlan } from '../src/openWorldLandscapeApron.js';
+import { createLandscapeApronPlan, sampleLandscapeApronFade } from '../src/openWorldLandscapeApron.js';
 import { MAPS, buildOpenWorldGeometry } from '../src/maps.js';
 import { getOpenWorldBiomeProfile } from '../src/openWorldBiomeProfiles.js';
 
@@ -100,4 +100,18 @@ test('all eleven destinations keep their complete road networks on the shared re
    assert.ok(Math.abs(terrain.heightAt(road.x,road.z))<1e-5,id+' road centre must share the flat road datum at '+road.x+','+road.z);
   }
  }
+});
+
+test('quintic terrain fades have flat endpoints and smooth monotonic transitions',()=>{
+ assert.equal(sampleLandscapeApronFade(-1,0,10),0);
+ assert.equal(sampleLandscapeApronFade(0,0,10),0);
+ assert.equal(sampleLandscapeApronFade(10,0,10),1);
+ assert.equal(sampleLandscapeApronFade(11,0,10),1);
+ let previous=0;
+ for(let i=1;i<=100;i++){const value=sampleLandscapeApronFade(i/10,0,10);assert.ok(value>=previous&&value<=1);previous=value;}
+ const epsilon=1e-4;
+ const startSlope=(sampleLandscapeApronFade(epsilon,0,10)-sampleLandscapeApronFade(0,0,10))/epsilon;
+ const endSlope=(sampleLandscapeApronFade(10,0,10)-sampleLandscapeApronFade(10-epsilon,0,10))/epsilon;
+ assert.ok(startSlope<1e-5);assert.ok(endSlope<1e-5);
+ assert.throws(()=>sampleLandscapeApronFade(1,2,2),RangeError);
 });
