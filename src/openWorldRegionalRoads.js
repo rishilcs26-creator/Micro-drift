@@ -13,7 +13,7 @@ const point=(x,z)=>Object.freeze({x,z});
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const sampleQuadratic=(a,c,b,segments)=>{
  const points=[];
- for(let i=0;i<=segments;i{
+ for(let i=0;i<=segments;i++){
   const t=i/segments,u=1-t;
   points.push(point(u*u*a.x+2*u*t*c.x+t*t*b.x,u*u*a.z+2*u*t*c.z+t*t*b.z));
  }
