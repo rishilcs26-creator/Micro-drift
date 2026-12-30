@@ -181,6 +181,8 @@ Repository inventory at the time this map was authored: **197 JavaScript source 
 - **Avoidance:** local spatial hash broadphase and bounded neighbour queries.
 - **Recovery:** controlled reverse first, then static-collider and terrain/surface-cost checked local route rejoin. No route-clock teleport shortcut.
 - **Intel:** bounded samples/incidents, per-agent metrics, performance timings and map-specific history.
+- **Report handoff:** the Settings diagnostics panel previews, copies and downloads a versioned JSON packet containing active fleet telemetry, persisted per-map history and road audits.
+- **ChatGPT summary:** a separate copy action creates a readable per-map summary of measured coverage, incidents, recovery, fleet timing and available road-audit findings; missing values are labelled rather than fabricated.
 - **Storage boundary:** reports persist in browser localStorage and can be exported. They are not automatically uploaded to ChatGPT or a remote server.
 
 ## Current scale and world-density audit
