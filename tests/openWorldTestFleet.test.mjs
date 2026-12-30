@@ -60,7 +60,7 @@ test('all eleven open-world destinations receive 200 map-wide off-road coverage 
   assert.ok(Math.min(...plan.flatMap(v=>v.path.map(s=>s.x)))<=-4970);
   assert.ok(Math.max(...plan.flatMap(v=>v.path.map(s=>s.x)))>=4970);
  }
- const fleet=createOpenWorldTestFleet(createOpenWorldCoveragePlan({agentCount:200}),{mapId:'full-map-test',maxAgents:200,batchSize:4});
+ const fleet=createOpenWorldTestFleet(createOpenWorldCoveragePlan({agentCount:200}),{mapId:'full-map-test',maxAgents:200,batchSize:4,gridColumns:50,gridRows:50});
  assert.equal(fleet.getReport().agentCount,200);
  assert.equal(fleet.getVehicles().length,200);
  assert.equal(fleet.getReport().coverage.totalCells,2500);
