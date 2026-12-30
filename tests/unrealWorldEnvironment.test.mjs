@@ -795,3 +795,14 @@ test('road puddles still follow wetness when optional road dynamic material is u
  assert.ok(method.indexOf('if (RoadDynamicMaterial)') < method.indexOf('const float PuddleScale'));
  assert.match(method,/SetVisibility\(CurrentRoadWetness > 0\.015f, true\)/);
 });
+
+
+test('high-end PC terrain geometry defaults to a denser grid with an explicit scalability ceiling',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/ClampMin="64", ClampMax="320"/);
+ assert.match(header,/int32 TerrainResolution = 241/);
+ assert.match(source,/FMath::Clamp\(TerrainResolution, 64, 320\)/);
+ assert.match(source,/Vertices\.Reserve\(N \* N\)/);
+ assert.match(source,/Triangles\.Reserve\(\(N - 1\) \* \(N - 1\) \* 6\)/);
+});

@@ -167,8 +167,8 @@ protected:
     UPROPERTY(EditAnywhere, Category="World|Scale", meta=(ClampMin="8000.0"))
     float WorldExtent = 18000.0f;
 
-    UPROPERTY(EditAnywhere, Category="World|Scale", meta=(ClampMin="64"))
-    int32 TerrainResolution = 121;
+    UPROPERTY(EditAnywhere, Category="World|Scale", meta=(ClampMin="64", ClampMax="320"))
+    int32 TerrainResolution = 241;
 
     UPROPERTY(EditAnywhere, Category="World|Road", meta=(ClampMin="600.0"))
     float RoadWidth = 1250.0f;
