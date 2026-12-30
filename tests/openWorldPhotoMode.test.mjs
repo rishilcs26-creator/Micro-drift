@@ -12,7 +12,7 @@ test('photo mode is restricted to an active open-world session',()=>{
 });
 
 test('photo camera has independent look and six-axis movement controls',()=>{
- for(const key of ['w','a','s','d','q','e'])assert.ok(main.includes(`photoMoveKeys.has('\${key}')`));
+ for(const key of ['w','a','s','d','q','e'])assert.ok(main.includes("photoMoveKeys.has('"+key+"')"));
  assert.match(main,/photoYaw-=dx\*\.004/);
  assert.match(main,/photoPitch=THREE\.MathUtils\.clamp/);
  assert.match(main,/photoSpeed=THREE\.MathUtils\.clamp/);
@@ -21,7 +21,7 @@ test('photo camera has independent look and six-axis movement controls',()=>{
 test('photo mode exposes desktop and touch controls without replacing the driving HUD permanently',()=>{
  assert.match(html,/id="photoModeBtn"/);
  assert.match(html,/id="photoModePanel"/);
- for(const key of ['w','a','s','d','q','e'])assert.ok(html.includes(`data-photo-key="${key}"`));
+ for(const key of ['w','a','s','d','q','e'])assert.ok(html.includes('data-photo-key="'+key+'"'));
  assert.match(css,/\.hud\.photo-mode/);
- assert.match(main,/photoMode\?\{updatePhotoCamera\(dt\)\}/);
+ assert.match(main,/if\(photoMode\)\{updatePhotoCamera\(dt\)\}/);
 });
