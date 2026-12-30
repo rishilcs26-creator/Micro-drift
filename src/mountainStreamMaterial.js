@@ -26,20 +26,20 @@ export function registerMountainStreamMaterial(material, uniforms) {
     let vertex = shader.vertexShader;
     let fragment = shader.fragmentShader;
     vertex = vertex.replace(anchors.vertexCommon,
-      anchors.vertexCommon + '\nvarying vec3 vMountainStreamWorldPosition;');
+      anchors.vertexCommon + '\nattribute float streamFlowDistance;\nvarying float vMountainStreamFlowDistance;\nvarying vec3 vMountainStreamWorldPosition;');
     vertex = vertex.replace(anchors.vertexBegin,
-      anchors.vertexBegin + '\nvMountainStreamWorldPosition=(modelMatrix*vec4(transformed,1.0)).xyz;');
+      anchors.vertexBegin + '\nvMountainStreamFlowDistance=streamFlowDistance;\nvMountainStreamWorldPosition=(modelMatrix*vec4(transformed,1.0)).xyz;');
     fragment = fragment.replace(anchors.fragmentCommon,
-      anchors.fragmentCommon + '\nvarying vec3 vMountainStreamWorldPosition;\nuniform float uStreamTime;\nuniform float uStreamIntensity;\nuniform float uStreamScale;');
+      anchors.fragmentCommon + '\nvarying float vMountainStreamFlowDistance;\nvarying vec3 vMountainStreamWorldPosition;\nuniform float uStreamTime;\nuniform float uStreamIntensity;\nuniform float uStreamScale;');
     fragment = fragment.replace(anchors.fragmentColor,
-      anchors.fragmentColor + '\nfloat streamCurrentA=sin((vMountainStreamWorldPosition.x+vMountainStreamWorldPosition.z*.58)*uStreamScale-uStreamTime*1.7);\nfloat streamCurrentB=sin((vMountainStreamWorldPosition.z-vMountainStreamWorldPosition.x*.32)*uStreamScale*.63-uStreamTime*1.1);\nfloat streamGlint=smoothstep(.72,1.55,streamCurrentA+streamCurrentB);\ndiffuseColor.rgb*=1.0+streamGlint*uStreamIntensity;');
+      anchors.fragmentColor + '\nfloat streamCurrentA=sin(vMountainStreamFlowDistance*uStreamScale-uStreamTime*1.7);\nfloat streamCurrentB=sin(vMountainStreamFlowDistance*uStreamScale*.63-uStreamTime*1.1+vMountainStreamWorldPosition.z*.035);\nfloat streamGlint=smoothstep(.72,1.55,streamCurrentA+streamCurrentB);\ndiffuseColor.rgb*=1.0+streamGlint*uStreamIntensity;');
     shader.uniforms.uStreamTime = uniforms.time;
     shader.uniforms.uStreamIntensity = uniforms.intensity;
     shader.uniforms.uStreamScale = uniforms.scale;
     shader.vertexShader = vertex;
     shader.fragmentShader = fragment;
   };
-  material.customProgramCacheKey = () => 'mountain-stream-currents-v2';
+  material.customProgramCacheKey = () => 'mountain-stream-currents-v3-channel-flow';
   material.needsUpdate = true;
   return material;
 }
