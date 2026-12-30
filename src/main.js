@@ -1814,7 +1814,9 @@ function buildWorld() {
     const mapIndex=Object.keys(MAPS).indexOf(map.id);
     openWorldTestFleet=createOpenWorldTestFleetWorker({
       plan:ambientTraffic.plan,
-      options:{mapId:map.id,maxAgents:200,batchSize:mobileGraphics?20:40,initialBatchSize:mobileGraphics?8:16,frameBudgetMs:mobileGraphics?2.5:4.5,workerFrameBudgetMs:mobileGraphics?6:8,targetFrameMs:mobileGraphics?33:16.7,sampleInterval:1,sampleCapacity:480,halfExtent:5000,gridColumns:50,gridRows:50},
+      options:{mapId:map.id,maxAgents:200,batchSize:mobileGraphics?20:40,initialBatchSize:mobileGraphics?8:16,frameBudgetMs:mobileGraphics?2.5:4.5,targetFrameMs:mobileGraphics?33:16.7,sampleInterval:1,sampleCapacity:480,halfExtent:5000,gridColumns:50,gridRows:50},
+      // Worker computation is isolated from the render thread; fallback retains the conservative budget above.
+      workerFrameBudgetMs:mobileGraphics?6:8,
       environment:{
         terrain:{roads:trackData.roads,extent:5000,segments:512,seed:mapIndex+211,roadClearance:34,maxRelief:biome.relief,edgeFade:620,detailExtent:520,detailSeed:mapIndex+73,detailRoadClearance:34,detailMaxRelief:13},
         surface:{halfExtent:5000,tileSize:500,baseSurface:map.offroad,seed:mapIndex+1}
