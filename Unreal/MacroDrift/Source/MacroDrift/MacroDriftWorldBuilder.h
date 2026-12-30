@@ -352,6 +352,14 @@ private:
     UPROPERTY(Transient)
     TObjectPtr<UMaterialInstanceDynamic> RoadsideRunoffDynamicMaterial;
 
+    UPROPERTY(Transient)
+    TObjectPtr<UMaterialInstanceDynamic> WaterfallMistDynamicMaterial;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UMaterialInstanceDynamic> WaterfallDropletDynamicMaterial;
+
+    float CurrentWaterfallSprayResponse = -1.0f;
+
     float CurrentRoadWetness = 0.0f;
     float CurrentWeatherIntensity = 0.0f;
     float TargetWeatherIntensity = 0.0f;
