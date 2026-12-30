@@ -28,9 +28,15 @@ test('malformed samples are skipped and invalid collision settings are rejected'
  const result=createOpenWorldTrafficColliders([{x:NaN,z:0,yaw:0},{x:0,z:0,yaw:Infinity}]);
  assert.equal(result.segments.length,0);
 });
-test('autonomous QA fleet stays isolated from player collision physics',()=>{
- assert.match(main,/OPEN_WORLD_TRAFFIC_COLLIDERS=\{segments:\[\],circles:\[\]\}/);
- assert.doesNotMatch(main,/OPEN_WORLD_TRAFFIC_COLLIDERS=createOpenWorldTrafficColliders/);
+test('ambient traffic is wired as bounded gameplay scenery with player collision proxies, not QA fleet simulation',()=>{
+ assert.match(main,/createOpenWorldTrafficPlan\(openWorldLayout\.ribbons\.map\(ribbon=>ribbon\.points\)/);
+ assert.match(main,/ambientTraffic=\{plan:trafficPlan,body,cabin,wheels,headlights,taillights/);
+ assert.match(main,/sampleOpenWorldTraffic\(ambientTraffic\.plan,weatherClock,player\)/);
+ assert.match(main,/OPEN_WORLD_TRAFFIC_COLLIDERS=createOpenWorldTrafficColliders\(samples\)/);
+ assert.match(main,/sampleTrafficHeadlightResponse\(\{nightBlend:light\.nightBlend/);
  assert.match(main,/\.\.\.OPEN_WORLD_TRAFFIC_COLLIDERS\.segments/);
- assert.match(html,/build-487-ambient-traffic-collisions-1/);
+ assert.match(main,/if\(ambientTraffic\)\{/);
+ assert.match(main,/OPEN_WORLD_TRAFFIC_COLLIDERS=\{segments:\[\],circles:\[\]\}/);
+ assert.doesNotMatch(main,/createOpenWorldTestFleet|openWorldTestFleetWorker/);
+ assert.match(html,/ambient-road-traffic-integration-1/);
 });
