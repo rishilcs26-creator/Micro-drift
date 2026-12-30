@@ -1,15 +1,20 @@
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
 import { distanceToRoadEnvelope } from './openWorldRoadSafety.js?v=roadside-safety-envelope-1';
-export function createLandscapeApronPlan({roads=[],extent=1600,segments=160,seed=1,roadClearance=42,maxRelief=56,edgeFade=190}={}){
- if(!Array.isArray(roads)||!Number.isFinite(extent)||extent<600||!Number.isInteger(segments)||segments<24||segments>256||!Number.isInteger(seed)||!Number.isFinite(roadClearance)||roadClearance<0||!Number.isFinite(maxRelief)||maxRelief<0||!Number.isFinite(edgeFade)||edgeFade<=0||edgeFade>=extent)throw new RangeError('Landscape apron settings are invalid');
+export function createLandscapeApronPlan({roads=[],extent=1600,segments=160,seed=1,roadClearance=42,maxRelief=56,edgeFade=190,detailExtent=520,detailSeed=seed,detailRoadClearance=32,detailMaxRelief=13}={}){
+ if(!Array.isArray(roads)||!Number.isFinite(extent)||extent<600||!Number.isInteger(segments)||segments<24||segments>256||!Number.isInteger(seed)||!Number.isFinite(roadClearance)||roadClearance<0||!Number.isFinite(maxRelief)||maxRelief<0||!Number.isFinite(edgeFade)||edgeFade<=0||edgeFade>=extent||!Number.isFinite(detailExtent)||detailExtent<0||!Number.isInteger(detailSeed)||!Number.isFinite(detailRoadClearance)||detailRoadClearance<0||!Number.isFinite(detailMaxRelief)||detailMaxRelief<0)throw new RangeError('Landscape apron settings are invalid');
  const valid=roads.filter(r=>r&&[r.x,r.z,r.yaw,r.length,r.width].every(Number.isFinite)&&r.length>0&&r.width>0),positions=[],indices=[],step=extent*2/segments,side=segments+1,heights=new Float32Array(side*side),cellRadius=step*Math.SQRT1_2;
  for(let iz=0;iz<=segments;iz++)for(let ix=0;ix<=segments;ix++){
   const x=-extent+ix*step,z=-extent+iz*step;let nearest=Infinity;
   for(const road of valid)nearest=Math.min(nearest,distanceToRoadEnvelope(x,z,road));
   const broad=Math.sin(x*.0019+seed*.71)*.42+Math.cos(z*.0023-seed*.43)*.36+Math.sin((x-z)*.00135+seed)*.22,secondary=Math.sin(x*.0051+seed*1.7)*Math.cos(z*.0044-seed*.9)*.18,basin=(Math.sin(x*.00072+seed)*Math.cos(z*.00081-seed*.4)+1)*.5;
   const roadFade=smooth((nearest-roadClearance)/76),outerFade=smooth((extent-Math.max(Math.abs(x),Math.abs(z)))/edgeFade);
-  const height=clamp((.48+broad+secondary+basin*.18)*maxRelief*roadFade*outerFade,0,maxRelief);
+  const apronHeight=clamp((.48+broad+secondary+basin*.18)*maxRelief*roadFade*outerFade,0,maxRelief);
+  const detailBroad=(Math.sin(x*.0041+detailSeed)*.5+Math.cos(z*.0034-detailSeed*.7)*.5+Math.sin((x+z)*.0021)*.32)/1.32;
+  const detailNoise=Math.sin(x*.018+detailSeed*2)*Math.cos(z*.015-detailSeed)*.18;
+  const detailFade=smooth((nearest-detailRoadClearance)/58),detailEdge=smooth((detailExtent-Math.max(Math.abs(x),Math.abs(z)))/48);
+  const detailHeight=detailExtent>0?clamp((detailBroad*.72+detailNoise+.35)*detailMaxRelief*detailFade*detailEdge,0,detailMaxRelief):0;
+  const height=Math.max(apronHeight,detailHeight);
   heights[iz*side+ix]=height;positions.push(x,-.13+height,z);
  }
  for(let iz=0;iz<segments;iz++)for(let ix=0;ix<segments;ix++){
@@ -25,5 +30,5 @@ export function createLandscapeApronPlan({roads=[],extent=1600,segments=160,seed
   // sample the same piecewise-planar surface that the GPU renders.
   return tx+tz<=1?a*(1-tx-tz)+b*tx+c*tz:b*(1-tz)+c*(1-tx)+d*(tx+tz-1);
  };
- return Object.freeze({positions:Object.freeze(positions),indices:Object.freeze(indices),segments,extent,vertexCount:(segments+1)**2,triangleCount:indices.length/3,heightAt});
+ return Object.freeze({positions:Object.freeze(positions),indices:Object.freeze(indices),segments,extent,vertexCount:(segments+1)**2,triangleCount:indices.length/3,heightAt,detailExtent,detailMaxRelief});
 }
