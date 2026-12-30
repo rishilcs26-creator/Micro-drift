@@ -5,8 +5,8 @@
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/SkyLightComponent.h"
 #include "ProceduralMeshComponent.h"
-#include "Engine/CollisionProfile.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "KismetProceduralMeshLibrary.h"
 #include "UObject/ConstructorHelpers.h"
 
 AMacroDriftWorldBuilder::AMacroDriftWorldBuilder()
@@ -15,7 +15,6 @@ AMacroDriftWorldBuilder::AMacroDriftWorldBuilder()
     Terrain = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("GeneratedTerrain"));
     SetRootComponent(Terrain);
     Terrain->bUseAsyncCooking = true;
-
     Road = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("GeneratedRoad"));
     Road->SetupAttachment(Terrain);
     Road->bUseAsyncCooking = true;
@@ -23,17 +22,13 @@ AMacroDriftWorldBuilder::AMacroDriftWorldBuilder()
     Sun = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Sun"));
     Sun->SetupAttachment(RootComponent);
     Sun->SetMobility(EComponentMobility::Movable);
-
     SkyLight = CreateDefaultSubobject<USkyLightComponent>(TEXT("SkyLight"));
     SkyLight->SetupAttachment(RootComponent);
     SkyLight->SetMobility(EComponentMobility::Movable);
-
     SkyAtmosphere = CreateDefaultSubobject<USkyAtmosphereComponent>(TEXT("SkyAtmosphere"));
     SkyAtmosphere->SetupAttachment(RootComponent);
-
     HeightFog = CreateDefaultSubobject<UExponentialHeightFogComponent>(TEXT("AtmosphericFog"));
     HeightFog->SetupAttachment(RootComponent);
-
     PostProcess = CreateDefaultSubobject<UPostProcessComponent>(TEXT("CinematicPostProcess"));
     PostProcess->SetupAttachment(RootComponent);
     PostProcess->bUnbound = true;
@@ -71,9 +66,8 @@ void AMacroDriftWorldBuilder::BuildTerrain()
     if (!Terrain) return;
     const int32 N = FMath::Clamp(TerrainResolution, 64, 220);
     const float Step = (WorldExtent * 2.0f) / float(N - 1);
-    TArray<FVector> Vertices;
+    TArray<FVector> Vertices, Normals;
     TArray<int32> Triangles;
-    TArray<FVector> Normals;
     TArray<FVector2D> UVs;
     TArray<FLinearColor> Colours;
     TArray<FProcMeshTangent> Tangents;
@@ -102,14 +96,12 @@ void AMacroDriftWorldBuilder::BuildTerrain()
     {
         for (int32 X = 0; X < N - 1; ++X)
         {
-            const int32 A = Y * N + X;
-            const int32 B = A + 1;
-            const int32 C = A + N;
-            const int32 D = C + 1;
-            Triangles.Append({A, C, B, B, C, D});
+            const int32 A = Y * N + X, B = A + 1, C = A + N, D = C + 1;
+            Triangles.Add(A); Triangles.Add(C); Triangles.Add(B);
+            Triangles.Add(B); Triangles.Add(C); Triangles.Add(D);
         }
     }
-    UKismetProceduralMeshLibrary::Calculate tangents // placeholder
+    UKismetProceduralMeshLibrary::CalculateTangentsForMesh(Vertices, Triangles, UVs, Normals, Tangents);
     Terrain->CreateMeshSection_LinearColor(0, Vertices, Triangles, Normals, UVs, Colours, Tangents, true);
     ApplySurfaceMaterial(Terrain, FLinearColor(0.20f, 0.28f, 0.16f), 0.92f);
 }
@@ -118,9 +110,8 @@ void AMacroDriftWorldBuilder::BuildRoad()
 {
     if (!Road) return;
     constexpr int32 Samples = 240;
-    TArray<FVector> Vertices;
+    TArray<FVector> Vertices, Normals;
     TArray<int32> Triangles;
-    TArray<FVector> Normals;
     TArray<FVector2D> UVs;
     TArray<FLinearColor> Colours;
     TArray<FProcMeshTangent> Tangents;
@@ -134,11 +125,9 @@ void AMacroDriftWorldBuilder::BuildRoad()
         const FVector Center = SampleRoadCenter(T);
         const FVector Before = SampleRoadCenter(FMath::Max(0.0f, T - 0.001f));
         const FVector After = SampleRoadCenter(FMath::Min(1.0f, T + 0.001f));
-        FVector Side = (After - Before).GetSafeNormal2D().RotateAngleAxis(90.0f, FVector::UpVector);
-        const FVector Left = Center - Side * RoadWidth * 0.5f;
-        const FVector Right = Center + Side * RoadWidth * 0.5f;
-        Vertices.Add(Left);
-        Vertices.Add(Right);
+        const FVector Side = (After - Before).GetSafeNormal2D().RotateAngleAxis(90.0f, FVector::UpVector);
+        Vertices.Add(Center - Side * RoadWidth * 0.5f);
+        Vertices.Add(Center + Side * RoadWidth * 0.5f);
         UVs.Add(FVector2D(0.0f, T * 48.0f));
         UVs.Add(FVector2D(1.0f, T * 48.0f));
         Colours.Add(FLinearColor(0.10f, 0.105f, 0.11f, 1.0f));
@@ -147,12 +136,11 @@ void AMacroDriftWorldBuilder::BuildRoad()
 
     for (int32 I = 0; I < Samples - 1; ++I)
     {
-        const int32 A = I * 2;
-        const int32 B = A + 1;
-        const int32 C = A + 2;
-        const int32 D = A + 3;
-        Triangles.Append({A, B, C, B, D, C});
+        const int32 A = I * 2, B = A + 1, C = A + 2, D = A + 3;
+        Triangles.Add(A); Triangles.Add(B); Triangles.Add(C);
+        Triangles.Add(B); Triangles.Add(D); Triangles.Add(C);
     }
+    UKismetProceduralMeshLibrary::CalculateTangentsForMesh(Vertices, Triangles, UVs, Normals, Tangents);
     Road->CreateMeshSection_LinearColor(0, Vertices, Triangles, Normals, UVs, Colours, Tangents, true);
     ApplySurfaceMaterial(Road, FLinearColor(0.045f, 0.05f, 0.055f), 0.78f);
 }
@@ -160,10 +148,12 @@ void AMacroDriftWorldBuilder::BuildRoad()
 void AMacroDriftWorldBuilder::ApplySurfaceMaterial(UProceduralMeshComponent* Mesh, const FLinearColor& Tint, float Roughness)
 {
     if (!Mesh) return;
-    UMaterialInterface* Base = UMaterial::GetDefaultMaterial(MD_Surface);
+    UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    if (!Base) Base = UMaterial::GetDefaultMaterial(MD_Surface);
     UMaterialInstanceDynamic* Dynamic = UMaterialInstanceDynamic::Create(Base, this);
     if (Dynamic)
     {
+        Dynamic->SetVectorParameterValue(TEXT("Color"), Tint);
         Dynamic->SetVectorParameterValue(TEXT("BaseColor"), Tint);
         Dynamic->SetScalarParameterValue(TEXT("Roughness"), Roughness);
         Mesh->SetMaterial(0, Dynamic);
