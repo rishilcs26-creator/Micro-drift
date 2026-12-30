@@ -44,8 +44,8 @@ test('mobile preview loads the complete supplied GLB without expensive wheel ext
  assert.equal(getReferenceVehicleLoadMode(true),'static-complete-glb-preview','articulation must stay disabled until this exact asset has a verified wheel-component whitelist');
  assert.equal(getReferenceVehicleLoadMode(true,true),'static-mobile-lod');
  assert.equal(getReferenceVehicleLoadMode(false,true),'static-mobile-lod');
+ assert.equal(getReferenceVehicleLoadMode(true,true,true),'static-mobile-lod','mobile LOD must never activate wheel articulation');
  assert.equal(getReferenceVehicleLoadMode(true,false,true),'articulated-pc','explicitly verified assets may opt in');
- assert.equal(getReferenceVehicleLoadMode(true,true,true),'articulated-mobile-lod');
  for(const entry of Object.values(REFERENCE_VEHICLE_MODELS))assert.equal(entry.wheelIsolationVerified,true);
  for(const entry of Object.values(REFERENCE_VEHICLE_MODELS))assert.ok(entry.mobileSrc.startsWith('../models/mobile/'));
 });
