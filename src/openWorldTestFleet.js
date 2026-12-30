@@ -70,13 +70,13 @@ function vehicleSample(agent){
 
 export function createOpenWorldTestFleet(plan=[],{
  mapId='unknown',maxAgents=200,batchSize=12,initialBatchSize=Math.min(8,batchSize),frameBudgetMs=4.5,sampleInterval=1,sampleCapacity=480,
- offRouteThreshold=18,stuckThreshold=3,halfExtent=5000,gridColumns=14,gridRows=14
+ offRouteThreshold=18,stuckThreshold=3,halfExtent=5000,gridColumns=14,gridRows=14,clock=clockNow
 }={}){
  if(!Array.isArray(plan))throw new TypeError('Test fleet plan must be an array');
  if(!Number.isInteger(maxAgents)||maxAgents<0||maxAgents>200)throw new RangeError('Test fleet agent limit must be between 0 and 200');
  if(!Number.isInteger(batchSize)||batchSize<1||batchSize>40||!Number.isInteger(initialBatchSize)||initialBatchSize<1||initialBatchSize>batchSize||!Number.isFinite(frameBudgetMs)||frameBudgetMs<1||frameBudgetMs>20)throw new RangeError('Test fleet batch or frame budget is invalid');
  if(!Number.isFinite(sampleInterval)||sampleInterval<=0||!Number.isInteger(sampleCapacity)||sampleCapacity<1)throw new RangeError('Test fleet telemetry settings are invalid');
- if(!Number.isFinite(halfExtent)||halfExtent<=100||!Number.isInteger(gridColumns)||gridColumns<1||!Number.isInteger(gridRows)||gridRows<1)throw new RangeError('Test fleet coverage grid is invalid');
+ if(typeof clock!=='function'||!Number.isFinite(halfExtent)||halfExtent<=100||!Number.isInteger(gridColumns)||gridColumns<1||!Number.isInteger(gridRows)||gridRows<1)throw new RangeError('Test fleet coverage grid is invalid');
  const agents=plan.slice(0,maxAgents).filter(v=>v&&Array.isArray(v.path)&&v.path.length&&Number.isFinite(v.length)&&v.length>0).map((vehicle,index)=>{
   const engine=new MacroDriftEngine(),start=sampleOpenWorldTraffic([vehicle],0)[0];
   engine.reset({x:start.x,z:start.z,yaw:start.yaw});
@@ -105,7 +105,7 @@ export function createOpenWorldTestFleet(plan=[],{
  return {
   mapId,agents,
   step(dt,{bounds=null,surfaceAt=null,terrainHeightAt=null}={}){
-   const frameStartedAt=clockNow(),frame=clamp(Number.isFinite(dt)?dt:0,0,.05);if(frame<=0||!agents.length)return this.getVehicles();
+   const frameStartedAt=clock(),frame=clamp(Number.isFinite(dt)?dt:0,0,.05);if(frame<=0||!agents.length)return this.getVehicles();
    elapsed+=frame;
    if(bounds?.colliders!==staticColliderSource){staticColliderSource=bounds?.colliders||null;staticColliderIndex=createStaticColliderIndex(staticColliderSource);}
    for(const agent of agents)agent.accumulator=Math.min(.25,agent.accumulator+frame);
@@ -184,7 +184,7 @@ export function createOpenWorldTestFleet(plan=[],{
      const spawn=sampleOpenWorldTraffic([agent.plan],0)[0];agent.engine.reset({x:spawn.x,z:spawn.z,yaw:spawn.yaw});agent.latest=agent.engine.snapshot();agent.accumulator=0;agent.yawRate=0;agent.stuckFor=0;agent.offRouteFor=0;
     }
    }
-   lastFrameUpdateMs=Math.max(0,clockNow()-frameStartedAt);totalFrameUpdateMs+=lastFrameUpdateMs;maxFrameUpdateMs=Math.max(maxFrameUpdateMs,lastFrameUpdateMs);frameCount++;
+   lastFrameUpdateMs=Math.max(0,clock()-frameStartedAt);totalFrameUpdateMs+=lastFrameUpdateMs;maxFrameUpdateMs=Math.max(maxFrameUpdateMs,lastFrameUpdateMs);frameCount++;
    if(lastFrameUpdateMs>frameBudgetMs)adaptiveBatchSize=Math.max(2,Math.floor(adaptiveBatchSize*.75));
    else if(lastFrameUpdateMs<frameBudgetMs*.45)adaptiveBatchSize=Math.min(batchSize,adaptiveBatchSize+1);
    return this.getVehicles();
