@@ -184,6 +184,13 @@ Repository inventory at the time this map was authored: **209 JavaScript source 
 - Moving ambient traffic remains in a separate small dynamic layer updated with the sampled vehicle poses. Race-track collisions retain their original array path.
 - The broadphase is covered by unit and runtime-wiring tests. Actual CPU savings and target-PC frame-time impact still require profiling.
 
+## Expanded roadside collision coverage
+
+- Night road marker posts use bounded circle proxies derived from the exact marker plan, capped at 520 per destination.
+- Mountain-stream stones use scale-derived circle proxies, capped at 256 per destination, and are generated from the same stream-detail plan as visible rocks.
+- Both collider sets reset on map rebuild and enter only the open-world static collision grid. Tests cover geometry alignment, malformed records, caps, reset and runtime wiring.
+- Building foundations, barriers, bridge supports, retaining walls, road-cut banks, drainage headwalls, delineators, lamps, scenic-stop rails and discovery plinths are also covered by plan-derived collision proxies. Full terrain, water-boundary and all-prop collision continuity remain audit items.
+
 ## Ambient road traffic
 
 - Each destination derives deterministic traffic paths from its authored regional road ribbons, with at most eight instanced vehicles on PC and four on mobile. Lane offsets, spacing, route direction and curvature-aware speed limits are deterministic.
