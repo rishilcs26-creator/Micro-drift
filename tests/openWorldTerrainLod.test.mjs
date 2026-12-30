@@ -59,3 +59,20 @@ test('regional chunk LOD preserves the shared height sampler at exact mesh verti
   }
  }
 });
+
+test('terrain LOD hysteresis prevents repeated rebuilds near distance thresholds',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:2000,chunkSize:500,segments:[32,16,8,4],thresholds:[600,1200,1800],hysteresis:100});
+ const target=plan.chunks.find(c=>c.cx===4&&c.cz===4);
+ const level=(x)=>{plan.update(x,250);return plan.chunks.find(c=>c.id===target.id).lod;};
+ assert.equal(level(250),0);
+ assert.equal(level(-401),0,'do not demote inside the outer hysteresis band');
+ assert.equal(level(-451),1,'demote only beyond the outer band');
+ assert.equal(level(-401),1,'do not promote inside the inner hysteresis band');
+ assert.equal(level(-249),0,'promote only inside the inner band');
+ assert.equal(plan.hysteresis,100);
+});
+
+test('negative or non-finite terrain LOD hysteresis is rejected',()=>{
+ assert.throws(()=>createRegionalTerrainLodPlan({heightAt,hysteresis:-1}),RangeError);
+ assert.throws(()=>createRegionalTerrainLodPlan({heightAt,hysteresis:Infinity}),RangeError);
+});
