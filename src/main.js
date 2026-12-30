@@ -136,7 +136,7 @@ import { auditOpenWorldRoadCorridors } from './openWorldRoadCorridorAudit.js?v=r
 import { auditOpenWorldRoadNetwork } from './openWorldRoadNetworkAudit.js?v=regional-road-network-topology-audit-1';
 import { createRegionalTerrainLodPlan } from './openWorldTerrainLod.js?v=budgeted-regional-terrain-streaming-1';
 import { createDistantMountainRangePlan } from './openWorldDistantMountains.js?v=full-scale-distant-mountains-1';
-import { createContinuousMountainBeltPlan } from './openWorldMountainBelt.js?v=foothill-transition-1';
+import { createContinuousMountainBeltPlan, sampleContinuousMountainBeltHeight } from './openWorldMountainBelt.js?v=foothill-transition-1';
 import { createMountainRockStrataPlan } from './openWorldMountainRockStrata.js?v=mountain-rock-strata-1';
 import { createMountainCliffTransitionPlan } from './openWorldMountainCliffTransitions.js?v=mountain-cliff-transitions-1';
 import { createOpenWorldMountainCliffColliders } from './openWorldMountainCliffCollision.js?v=build-480-mountain-cliff-collision-1';
@@ -844,6 +844,7 @@ function disposeSceneResource(object){
   if(object.material){for(const material of Array.isArray(object.material)?object.material:[object.material])if(material&&typeof material.dispose==='function')material.dispose();}
 }
 function buildWorld() {
+  let mountainPlan=null,mountainBelt=null;
   persistOpenWorldMapAudits();openWorldAuditMapId=null;openWorldTerrainHeightSampler=null;openWorldTerrainLod=null;openWorldTerrainLodMeshes=new Map();openWorldTerrainLodApply=null;openWorldRoadGradeReport=null;openWorldRoadNetworkReport=null;openWorldRoadCorridorReport=null;openWorldWaterNetworkReport=null;
   OPEN_WORLD_ROADSIDE_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_RETAINING_WALL_COLLIDERS={segments:[],circles:[]};
@@ -1034,6 +1035,11 @@ function buildWorld() {
     // step down in powers of two so adjacent chunk borders retain matching samples.
     const apron=createLandscapeApronPlan({roads:trackData.roads,extent:5000,segments:512,seed:Object.keys(MAPS).indexOf(map.id)+211,roadClearance:34,maxRelief:biome.relief,edgeFade:620,detailExtent:520,detailSeed:Object.keys(MAPS).indexOf(map.id)+73,detailRoadClearance:34,detailMaxRelief:13});
     openWorldTerrainHeightSampler=apron.heightAt;
+    // Build the detailed mountain heightfield before terrain consumers and ecology.
+    mountainPlan=createDistantMountainRangePlan({seed:Object.keys(MAPS).indexOf(map.id)+307,layers:3,peaksPerLayer:36,innerRadius:1650,layerSpacing:520,minHeight:145,maxHeight:360});
+    mountainBelt=createContinuousMountainBeltPlan({peaks:mountainPlan.peaks,innerRadius:1350,outerRadius:3650,angularSegments:384,radialSegments:64,baseHeight:18,radialSpread:310,angularSpread:1.15,geologyAmplitude:9,foothillLift:34,foothillStart:.025,foothillEnd:.56,valleyDepth:11,roads:trackData.roads,roadClearance:34,roadBlend:76});
+    const apronHeightAt=openWorldTerrainHeightSampler;
+    openWorldTerrainHeightSampler=(x,z)=>Math.max(apronHeightAt?.(x,z)??0,sampleContinuousMountainBeltHeight(mountainBelt,x,z));
     // Audit centreline and both wheel-path edges against the exact same terrain
     // surface used by player and QA wheel contacts before terrain LOD is built.
     openWorldRoadGradeReport=auditOpenWorldRoadGrades(trackData.roads,apron.heightAt,{sampleSpacing:20,roadElevation:0,maxLongitudinalGrade:.12,maxCrossfall:.16});
@@ -1132,7 +1138,7 @@ function buildWorld() {
   if(openWorldLayout){
     // One batched landscape dressing pass: natural tree lines and a distant,
     // broken ridgeline add real-world depth without adding road colliders.
-    const landscape=createOpenWorldLandscapePlan({roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(MAPS).indexOf(map.id)+17,treeCount:biome.trees,extent:4300});
+    const landscape=createOpenWorldLandscapePlan({roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(MAPS).indexOf(map.id)+17,treeCount:7000,extent:4300});
     OPEN_WORLD_SCENERY_COLLIDERS=createOpenWorldSceneryColliders({trees:landscape.trees});
     const treeTransform=new THREE.Object3D();
     const treeSpecies=createOpenWorldTreeSpeciesPlan({trees:landscape.trees,destinationId:map.id});
@@ -1143,7 +1149,8 @@ function buildWorld() {
       const trunks=new THREE.InstancedMesh(trunkGeometry,trunkMaterial,cell.items.length);
       trunks.name='open-world-tree-trunks-'+cell.key;trunks.castShadow=false;trunks.receiveShadow=false;
       cell.items.forEach((tree,index)=>{
-        treeTransform.position.set(tree.x,2.6*tree.scale,tree.z);treeTransform.rotation.set(0,tree.rotation,0);treeTransform.scale.setScalar(tree.scale);treeTransform.updateMatrix();trunks.setMatrixAt(index,treeTransform.matrix);
+        const ground=sampleOpenWorldGroundHeight(tree.x,tree.z);
+        treeTransform.position.set(tree.x,ground+2.6*tree.scale,tree.z);treeTransform.rotation.set(0,tree.rotation,0);treeTransform.scale.setScalar(tree.scale);treeTransform.updateMatrix();trunks.setMatrixAt(index,treeTransform.matrix);
       });
       trunks.instanceMatrix.needsUpdate=true;trunks.computeBoundingSphere();addOpenWorldVegetationBatch(trunks,cell,{enterDistance:5600});
     });
@@ -1196,7 +1203,8 @@ function buildWorld() {
         mesh.name=['open-world-broadleaf-canopies','open-world-conifer-canopies','open-world-irregular-canopies'][variant]+'-'+cell.key;
         mesh.castShadow=false;mesh.receiveShadow=false;
         cell.items.forEach((tree,index)=>{
-          treeTransform.position.set(tree.x,(variant===0?7.1:variant===1?8.1:7.6)*tree.scale,tree.z);
+          const ground=sampleOpenWorldGroundHeight(tree.x,tree.z);
+        treeTransform.position.set(tree.x,ground+(variant===0?7.1:variant===1?8.1:7.6)*tree.scale,tree.z);
           treeTransform.rotation.set(0,tree.rotation,0);
           treeTransform.scale.setScalar(tree.scale);
           treeTransform.updateMatrix();mesh.setMatrixAt(index,treeTransform.matrix);
@@ -1247,7 +1255,7 @@ function buildWorld() {
             const radial=grassBladeCount>3?groundCoverProfile.radius*(blade%2===0?.58:1):.12;
             const offset=radial*(blade%2===0?1:-1);
             const x=tuft.x+Math.cos(angle)*offset,z=tuft.z+Math.sin(angle)*offset;
-            const ground=sampleTerrainHeight(x,z,openWorldSurfaceAt(x,z,openWorldTerrainPlan));
+            const ground=sampleOpenWorldGroundHeight(x,z);
             treeTransform.position.set(x,ground+.36*groundCoverProfile.height*tuft.scale,z);
             treeTransform.rotation.set(0,angle,0);
             treeTransform.scale.set(1,tuft.scale*(blade%2===0?1:.82),1);
@@ -1294,7 +1302,7 @@ function buildWorld() {
         shrubs.name='open-world-destination-roadside-shrubs-'+cell.key;
         shrubs.castShadow=false;shrubs.receiveShadow=false;
         cell.items.forEach((shrub,index)=>{
-          const ground=sampleTerrainHeight(shrub.x,shrub.z,openWorldSurfaceAt(shrub.x,shrub.z,openWorldTerrainPlan));
+          const ground=sampleOpenWorldGroundHeight(shrub.x,shrub.z);
           treeTransform.position.set(shrub.x,ground+shrub.scale*.55,shrub.z);
           treeTransform.rotation.set(0,shrub.rotation,0);
           treeTransform.scale.set(shrub.scale*1.35,shrub.scale*.82,shrub.scale*1.15);
@@ -1351,7 +1359,7 @@ function buildWorld() {
         for(const mesh of [stems,petals,centers]){mesh.castShadow=false;mesh.receiveShadow=false;}
         let petalIndex=0;
         cell.items.forEach((flower,index)=>{
-          const ground=sampleTerrainHeight(flower.x,flower.z,openWorldSurfaceAt(flower.x,flower.z,openWorldTerrainPlan));
+          const ground=sampleOpenWorldGroundHeight(flower.x,flower.z);
           const height=.38*flower.scale;
           treeTransform.position.set(flower.x,ground+height*.5,flower.z);
           treeTransform.rotation.set(0,flower.rotation,flower.lean);
@@ -1391,7 +1399,7 @@ function buildWorld() {
         boulders.name='open-world-roadside-geology-outcrops-'+cell.key;
         boulders.castShadow=false;boulders.receiveShadow=false;
         cell.items.forEach((rock,index)=>{
-          const ground=sampleTerrainHeight(rock.x,rock.z,openWorldSurfaceAt(rock.x,rock.z,openWorldTerrainPlan));
+          const ground=sampleOpenWorldGroundHeight(rock.x,rock.z);
           treeTransform.position.set(rock.x,ground+rock.scaleY*.72,rock.z);
           treeTransform.rotation.set(rock.tiltX,rock.rotation,rock.tiltZ);
           treeTransform.scale.set(rock.scaleX,rock.scaleY,rock.scaleZ);
@@ -1428,7 +1436,7 @@ function buildWorld() {
         const landscapeTransitionPlan=createDiscoveryLandscapeTransitionPlan({stops:scenicStops.stops,landmarkPlan:discoveryLandmarkPlan});
         buildDiscoveryLandscapeTransitions({plan:landscapeTransitionPlan,THREE,scene,addBox,mat});
         const discoveryEcologyPlan=createDiscoveryEcologyPlan({stops:scenicStops.stops,landmarkPlan:discoveryLandmarkPlan,destinationId:map.id});
-        buildDiscoveryEcology({plan:discoveryEcologyPlan,THREE,scene,mat,groundY:(x,z)=>sampleTerrainHeight(x,z,openWorldSurfaceAt(x,z,openWorldTerrainPlan))});
+        buildDiscoveryEcology({plan:discoveryEcologyPlan,THREE,scene,mat,groundY:(x,z)=>sampleOpenWorldGroundHeight(x,z)});
         const discoveryWildlifePlan=createDiscoveryWildlifePlan({stops:scenicStops.stops,landmarkPlan:discoveryLandmarkPlan,destinationId:map.id});
         discoveryWildlife=buildDiscoveryWildlife({plan:discoveryWildlifePlan,THREE,scene,mat});discoveryWildlifeClock=0;discoveryWildlifeTime=0;
         const stopDeckMaterial=mat(0x77766f,.92,0),stopEdgeMaterial=mat(0xb0a28a,.84,0);
@@ -1456,8 +1464,6 @@ function buildWorld() {
     }
     // Three distant mountain bands establish a continuous kilometre-scale horizon.
     // Instanced peaks add silhouette depth without shadows, colliders or per-peak draw calls.
-    const mountainPlan=createDistantMountainRangePlan({seed:Object.keys(MAPS).indexOf(map.id)+307,layers:3,peaksPerLayer:36,innerRadius:1650,layerSpacing:520,minHeight:145,maxHeight:360});
-    const mountainBelt=createContinuousMountainBeltPlan({peaks:mountainPlan.peaks,innerRadius:1350,outerRadius:3650,angularSegments:192,radialSegments:20,baseHeight:18,radialSpread:310,angularSpread:1.15,geologyAmplitude:9,foothillLift:34,foothillStart:.025,foothillEnd:.56,valleyDepth:11});
     const mountainGeometry=new THREE.BufferGeometry();
     mountainGeometry.setAttribute('position',new THREE.Float32BufferAttribute(mountainBelt.positions,3));
     mountainGeometry.setIndex(mountainBelt.indices);mountainGeometry.computeVertexNormals();mountainGeometry.computeBoundingSphere();
@@ -1486,7 +1492,7 @@ function buildWorld() {
     cliffMesh.name='open-world-mountain-cliff-and-scree-transitions';cliffMesh.castShadow=false;cliffMesh.receiveShadow=true;scene.add(cliffMesh);
     // Ecological zoning creates clustered forests, open clearings and higher alpine scrub.
     // Each vegetation family uses one instanced batch; all foliage remains shadow-free on mobile.
-    const ecologyPlan=createMountainEcologyPlan({terrain:mountainBelt.positions,innerRadius:1350,outerRadius:3650,angularSegments:192,radialSegments:20,seed:Object.keys(MAPS).indexOf(map.id)+2401,coniferCount:120,broadleafCount:70,scrubCount:190,minSlope:0,maxSlope:34});
+    const ecologyPlan=createMountainEcologyPlan({terrain:mountainBelt.positions,innerRadius:1350,outerRadius:3650,angularSegments:384,radialSegments:64,seed:Object.keys(MAPS).indexOf(map.id)+2401,coniferCount:120,broadleafCount:70,scrubCount:190,minSlope:0,maxSlope:34});
     const ecologyTransform=new THREE.Object3D();
     const ecologyGeometries={
       coniferTrunk:new THREE.CylinderGeometry(.22,.38,4.8,5),coniferCanopy:new THREE.ConeGeometry(2.9,9.2,6),
@@ -1527,7 +1533,7 @@ function buildWorld() {
       for(const mesh of meshes){mesh.instanceMatrix.needsUpdate=true;if(mesh.count){mesh.computeBoundingSphere();addOpenWorldVegetationBatch(mesh,cell,{enterDistance:5200});}}
     }
     // Meadow groundcover is also split into camera-cullable regional cells.
-    const meadowPlan=createMountainMeadowPlan({terrain:mountainBelt.positions,peaks:mountainPlan.peaks,innerRadius:1350,outerRadius:3650,angularSegments:192,radialSegments:20,seed:Object.keys(MAPS).indexOf(map.id)+3301,grassCount:520,flowerCount:150,minSlope:0,maxSlope:27,rockClearance:78});
+    const meadowPlan=createMountainMeadowPlan({terrain:mountainBelt.positions,peaks:mountainPlan.peaks,innerRadius:1350,outerRadius:3650,angularSegments:384,radialSegments:64,seed:Object.keys(MAPS).indexOf(map.id)+3301,grassCount:520,flowerCount:150,minSlope:0,maxSlope:27,rockClearance:78});
     const meadowTransform=new THREE.Object3D();
     const meadowGrassGeometry=new THREE.ConeGeometry(.16,.78,3),meadowFlowerGeometry=new THREE.IcosahedronGeometry(.16,0);
     const meadowGrassMaterial=mat(map.id==='watch'?0x68764a:0x82905a,.99,0),meadowFlowerMaterial=mat(0xd1b77b,.9,0);
@@ -1544,7 +1550,7 @@ function buildWorld() {
     });
     // Four narrow watercourses trace low corridors through the mountain terrain.
     // A single translucent ribbon mesh keeps the stream network inexpensive to render.
-    const streamPlan=createMountainStreamPlan({terrain:mountainBelt.positions,innerRadius:1350,outerRadius:3650,angularSegments:192,radialSegments:20,streamCount:4,width:5.2,waterLift:.32,seed:Object.keys(MAPS).indexOf(map.id)+4409});
+    const streamPlan=createMountainStreamPlan({terrain:mountainBelt.positions,innerRadius:1350,outerRadius:3650,angularSegments:384,radialSegments:64,streamCount:4,width:5.2,waterLift:.32,seed:Object.keys(MAPS).indexOf(map.id)+4409});
     const streamGeometry=new THREE.BufferGeometry();
     streamGeometry.setAttribute('position',new THREE.Float32BufferAttribute(streamPlan.positions,3));
     streamGeometry.setAttribute('aMountainStreamFlowDirection',new THREE.Float32BufferAttribute(streamPlan.flowDirections,2));
@@ -3503,7 +3509,8 @@ function frame(){
       boost:raceInputLocked?false:state.boostRequested,
       surface:surfaceAt(engine.x,engine.z),
       surfaceAt:(x,z)=>surfaceAt(x,z),
-      terrainHeightAt:sampleOpenWorldGroundHeight
+      terrainHeightAt:sampleOpenWorldGroundHeight,
+      terrainGradeAt:activeGameMode==='openWorld'?openWorldTerrainHeightSampler:null
     },{...(activeGameMode==='openWorld'?OPEN_WORLD_PHYSICS_BOUNDS:WORLD_PHYSICS_BOUNDS),colliders:activeGameMode==='openWorld'?{segments:[...OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.segments,...OPEN_WORLD_SCENERY_COLLIDERS.segments,...OPEN_WORLD_ROADSIDE_COLLIDERS.segments,...OPEN_WORLD_RETAINING_WALL_COLLIDERS.segments,...OPEN_WORLD_ROAD_CUT_COLLIDERS.segments,...OPEN_WORLD_DRAINAGE_HEADWALL_COLLIDERS.segments,...OPEN_WORLD_SCENIC_STOP_COLLIDERS.segments,...OPEN_WORLD_TRAFFIC_COLLIDERS.segments,...OPEN_WORLD_DISCOVERY_LANDMARK_COLLIDERS.segments],circles:[...OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.circles,...OPEN_WORLD_SCENERY_COLLIDERS.circles,...OPEN_WORLD_ROADSIDE_COLLIDERS.circles,...OPEN_WORLD_RETAINING_WALL_COLLIDERS.circles,...OPEN_WORLD_ROAD_REFLECTOR_COLLIDERS.circles,...OPEN_WORLD_SCENIC_STOP_COLLIDERS.circles,...OPEN_WORLD_ROADSIDE_LAMP_COLLIDERS.circles]}:TRACK_COLLIDERS});
 
     runtimePhysicsStepCount++;lastPhysicsStepAt=performance.now();
