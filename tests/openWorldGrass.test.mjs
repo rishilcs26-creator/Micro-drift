@@ -36,6 +36,6 @@ test('grass positions are bounded, spaced and use finite transforms',()=>{
 test('empty and invalid requests behave safely',()=>{
  assert.deepEqual(createOpenWorldGrassPlan({roads:[],maxCount:0}),{grass:[],count:0});
  assert.throws(()=>createOpenWorldGrassPlan({roads:null}),TypeError);
- assert.throws(()=>createOpenWorldGrassPlan({maxCount:1601}),RangeError);
+ assert.throws(()=>createOpenWorldGrassPlan({maxCount:8001}),RangeError);
  assert.throws(()=>createOpenWorldGrassPlan({extent:20}),RangeError);
 });
