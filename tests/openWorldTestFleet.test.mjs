@@ -229,7 +229,7 @@ test('every open-world map runs invisible background QA physics and saves teleme
   readFile(new URL('../src/openWorldTestFleet.js',import.meta.url),'utf8')
  ]);
  assert.match(main,/createOpenWorldCoveragePlan\(\{halfExtent:5000,agentCount:200/);
- assert.match(main,/createOpenWorldTestFleet\(ambientTraffic\.plan/);
+ assert.match(main,/createOpenWorldTestFleetWorker\(\{/);
  const qaBuildStart=main.indexOf('const trafficPlan=createOpenWorldCoveragePlan');
  const qaBuildEnd=main.indexOf('const windowPlan=',qaBuildStart);
  assert.ok(qaBuildStart>=0&&qaBuildEnd>qaBuildStart,'coverage plan must be built in every open-world map');
@@ -246,7 +246,7 @@ test('every open-world map runs invisible background QA physics and saves teleme
  assert.match(fleetSource,/avoidanceEvents/);
  assert.match(fleetSource,/effectiveThrottle=throttle\*\(avoidance\.speedScale/);
  assert.match(fleetSource,/effectiveBrake=Math\.max\(brake/);
- assert.match(main,/openWorldTestFleet\.step\(dt/);
+ assert.match(main,/openWorldTestFleet\.step\(dt/);\n assert.match(main,/worker-backed-autonomous-qa-fleet-1/);\n assert.match(main,/openWorldTestFleet\?\.dispose\?\.\(\)/);
  assert.match(main,/OPEN_WORLD_TRAFFIC_COLLIDERS=\{segments:\[\],circles:\[\]\}/);
  assert.doesNotMatch(main,/player:\{x:engine\.x,z:engine\.z/);
  assert.match(main,/persistOpenWorldFleetReport\(\)/);

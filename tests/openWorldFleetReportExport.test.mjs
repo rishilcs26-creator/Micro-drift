@@ -54,3 +54,9 @@ test('lossless compact QA packet rejects invalid envelopes and timestamps',()=>{
  assert.throws(()=>createOpenWorldFleetCompactPacket({}, {generatedAt:'bad'}),/timestamp/);
  assert.throws(()=>expandOpenWorldFleetCompactPacket({format:'wrong',version:1,keys:[],data:{}}),/Unsupported/);
 });
+
+test('fleet report summary exposes worker execution mode and dropped backlog warnings',()=>{
+ const summary=formatOpenWorldFleetSummary({current:{mapId:'worker-map',agentCount:200,elapsedSeconds:3,totalSamples:10,coverage:{percent:1,visitedCells:1,totalCells:100},performance:{maxFrameUpdateMs:9,budgetMs:4.5,lastFrameTimeMs:16.7},execution:{mode:'worker',pendingSeconds:.2,droppedSeconds:.1}},history:{}});
+ assert.match(summary,/Execution: worker \| pending 0\.2 s \| dropped 0\.1 s/);
+ assert.match(summary,/worker frame backlog exceeded its queue limit/);
+});
