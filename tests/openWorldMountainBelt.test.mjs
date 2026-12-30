@@ -8,7 +8,7 @@ test('geology detail stays bounded and deterministic',()=>{const a=createContinu
 test('rejects invalid ranges, geology and empty peak data',()=>{assert.throws(()=>createContinuousMountainBeltPlan({peaks:[]}),RangeError);assert.throws(()=>createContinuousMountainBeltPlan({peaks,outerRadius:1000}),RangeError);assert.throws(()=>createContinuousMountainBeltPlan({peaks,geologyAmplitude:99}),RangeError);assert.throws(()=>createContinuousMountainBeltPlan({peaks,blendPower:0}),RangeError);});
 
 test('mapped roads carve a level corridor through the mountain terrain mesh',()=>{
- const road={x:15,z:1500,length:500,width:10,yaw:Math.PI/2};
+ const road={x:0,z:1515,length:500,width:10,yaw:Math.PI/2};
  const plan=createContinuousMountainBeltPlan({
   peaks:[{x:1500,z:0,height:280,width:210}],
   innerRadius:1000,outerRadius:2000,angularSegments:384,radialSegments:40,
