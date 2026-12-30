@@ -147,7 +147,7 @@ export function createOpenWorldTestFleet(plan=[],{
    const predictedEntries=agents.map((otherAgent,index)=>{const state=otherAgent.latest,prediction=clamp(otherAgent.accumulator,0,.22),x=state.x+state.vx*prediction,z=state.z+state.vz*prediction,sample={x,z,yaw:wrap(state.yaw+(otherAgent.yawRate||0)*prediction),vx:state.vx,vz:state.vz};return {index,x,z,sample};});
    const dynamicAgentIndex=buildAgentSpatialHash(predictedEntries,30);
    const requiredBatch=Math.ceil(agents.length*frame/.095);lastRequestedBatch=requiredBatch;
-   const count=Math.min(agents.length,Math.max(1,Math.min(adaptiveBatchSize,requiredBatch)));lastFrameAgentSteps=count;
+   const count=Math.min(agents.length,Math.max(adaptiveBatchSize,requiredBatch));lastFrameAgentSteps=count;
    for(let n=0;n<count;n++){
     const activeIndex=cursor,agent=agents[activeIndex];cursor=(cursor+1)%agents.length;
     const stepDt=Math.min(agent.accumulator,.1);if(stepDt<.004)continue;
