@@ -70,6 +70,10 @@ import { createOpenWorldLightingProfile, sampleOpenWorldLighting } from './openW
 import { createOpenWorldNightSkyPlan, sampleOpenWorldNightSky } from './openWorldNightSky.js?v=moonlit-night-sky-1';
 import { sampleOpenWorldHeadlights } from './openWorldHeadlights.js?v=adaptive-night-headlights-1';
 import { createOpenWorldLandscapePlan } from './openWorldLandscape.js?v=full-scale-landscape-1';
+import { getOpenWorldBiomeProfile } from './openWorldBiomeProfiles.js?v=destination-biome-density-1';
+
+import { getOpenWorldBiomeProfile } from './openWorldBiomeProfiles.js?v=destination-biome-density-1';
+
 import { createOpenWorldSceneryColliders } from './openWorldSceneryCollision.js?v=build-491-scenery-collision-integration-1&build-490-foundation-clearance-1';
 import { createOpenWorldWeatherProfile, sampleOpenWorldWeather } from './openWorldWeather.js?v=open-world-weather-1';
 import { sampleOpenWorldFoliageWind } from './openWorldFoliage.js?v=wind-responsive-foliage-1';
@@ -1074,7 +1078,8 @@ function buildWorld() {
   if(openWorldLayout){
     // One batched landscape dressing pass: natural tree lines and a distant,
     // broken ridgeline add real-world depth without adding road colliders.
-    const landscape=createOpenWorldLandscapePlan({roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(MAPS).indexOf(map.id)+17,treeCount:7000,extent:4300});
+    const biome=getOpenWorldBiomeProfile(map.id);
+    const landscape=createOpenWorldLandscapePlan({roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(MAPS).indexOf(map.id)+17,treeCount:biome.trees,extent:4300});
     OPEN_WORLD_SCENERY_COLLIDERS=createOpenWorldSceneryColliders({trees:landscape.trees});
     const treeTransform=new THREE.Object3D();
     const treeSpecies=createOpenWorldTreeSpeciesPlan({trees:landscape.trees,destinationId:map.id});
@@ -1142,7 +1147,7 @@ function buildWorld() {
     // A single instanced roadside grass field adds close-range ground detail.
     // It stays outside road clearances and district footprints, and shares the
     // destination wind uniforms with the distant tree canopy animation.
-    const grassPlan=createOpenWorldGrassPlan({roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(MAPS).indexOf(map.id)+311,maxCount:6000,extent:4300});
+    const grassPlan=createOpenWorldGrassPlan({roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(MAPS).indexOf(map.id)+311,maxCount:biome.grass,extent:4300});
     if(grassPlan.grass.length){
       const grassMaterial=mat(0x53683b,.98,0);
       grassMaterial.onBeforeCompile=shader=>{
@@ -1192,7 +1197,7 @@ function buildWorld() {
       grassMesh.computeBoundingSphere();scene.add(grassMesh);
     }
     // Destination-specific low shrubs add layered roadside ecology with one instanced draw.
-    const shrubPlan=createOpenWorldShrubPlan({grass:grassPlan.grass,destinationId:map.id,seed:Object.keys(MAPS).indexOf(map.id)+2201,maxCount:600,minSpacing:9.5});
+    const shrubPlan=createOpenWorldShrubPlan({grass:grassPlan.grass,destinationId:map.id,seed:Object.keys(MAPS).indexOf(map.id)+2201,maxCount:biome.shrubs,minSpacing:9.5});
     if(shrubPlan.shrubs.length){
       const shrubMaterial=mat(0x536b43,.98,0);
       shrubMaterial.onBeforeCompile=shader=>{
@@ -1232,7 +1237,7 @@ function buildWorld() {
     }
     // Destination-specific wildflower pockets soften the roadside without
     // obscuring the road edge. All flower parts are instanced and scenery-only.
-    const wildflowerPlan=createOpenWorldWildflowerPlan({grass:grassPlan.grass,destinationId:map.id,maxCount:240});
+    const wildflowerPlan=createOpenWorldWildflowerPlan({grass:grassPlan.grass,destinationId:map.id,maxCount:biome.flowers});
     if(wildflowerPlan.flowers.length){
       const stemMaterial=mat(0x526b3c,.98,0);
       const petalMaterial=mat(0xe7d8bd,.82,0);
@@ -1294,7 +1299,7 @@ function buildWorld() {
     }
     // Low roadside outcrops add destination-specific geology beyond the
     // shoulder while remaining scenery-only and outside the drivable corridor.
-    const geologyPlan=createOpenWorldGeologyPlan({roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(MAPS).indexOf(map.id)+1201,destinationId:map.id,maxCount:800,extent:4300});
+    const geologyPlan=createOpenWorldGeologyPlan({roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(MAPS).indexOf(map.id)+1201,destinationId:map.id,maxCount:biome.rocks,extent:4300});
     const geologyColliders=createOpenWorldSceneryColliders({rocks:geologyPlan.rocks});
     OPEN_WORLD_SCENERY_COLLIDERS={segments:OPEN_WORLD_SCENERY_COLLIDERS.segments,circles:[...OPEN_WORLD_SCENERY_COLLIDERS.circles,...geologyColliders.circles]};
     if(geologyPlan.rocks.length){
