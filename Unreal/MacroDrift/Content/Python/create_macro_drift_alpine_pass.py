@@ -68,6 +68,16 @@ road_detail = unreal.EditorLevelLibrary.spawn_actor_from_class(
 if not road_detail:
     raise RuntimeError("Failed to place the road detail builder.")
 
+road_safety_class = unreal.load_class(None, "/Script/MacroDrift.MacroDriftRoadSafety")
+if not road_safety_class:
+    raise RuntimeError("Compile MacroDriftRoadSafety before generating road safety infrastructure.")
+
+road_safety = unreal.EditorLevelLibrary.spawn_actor_from_class(
+    road_safety_class, unreal.Vector(0.0, 0.0, 0.0), unreal.Rotator(0.0, 0.0, 0.0)
+)
+if not road_safety:
+    raise RuntimeError("Failed to place the road safety builder.")
+
 if not unreal.EditorLevelLibrary.save_current_level():
     raise RuntimeError("Could not save the map with biome dressing.")
-unreal.log("Created MACRO DRIFT Alpine Pass with native terrain, road, lighting, biome and markings: " + LEVEL_PATH)
+unreal.log("Created MACRO DRIFT Alpine Pass with native terrain, road, lighting, biome, markings and safety barriers: " + LEVEL_PATH)
