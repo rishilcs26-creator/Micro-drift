@@ -1399,3 +1399,16 @@ test('guardrail post and beam materials track rain-driven surface wetness',()=>{
  assert.match(wet,/FMath::Lerp\(0\.68f, 0\.34f, BarrierWetness\)/);
  assert.match(wet,/FMath::Lerp\(0\.08f, 0\.22f, BarrierWetness\)/);
 });
+
+ 
+test('roadside runoff visibility uses a dead band around its wetness threshold',()=>{
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ const start=source.indexOf('void AMacroDriftWorldBuilder::SetRoadWetness(float');
+ const end=source.indexOf('void AMacroDriftWorldBuilder::SetAlpineWeatherIntensity',start);
+ const wet=source.slice(start,end);
+ assert.match(wet,/RunoffActivationThreshold = 0\.055f/);
+ assert.match(wet,/RunoffVisibilityHysteresis = 0\.012f/);
+ assert.match(wet,/bRunoffCurrentlyVisible \? CurrentRoadWetness > RunoffActivationThreshold - RunoffVisibilityHysteresis/);
+ assert.match(wet,/CurrentRoadWetness > RunoffActivationThreshold \+ RunoffVisibilityHysteresis/);
+ assert.match(wet,/if \(bRunoffShouldBeVisible != bRunoffCurrentlyVisible\)/);
+});
