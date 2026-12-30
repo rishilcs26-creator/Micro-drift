@@ -26,20 +26,20 @@ export function registerMountainStreamMaterial(material, uniforms) {
     let vertex = shader.vertexShader;
     let fragment = shader.fragmentShader;
     vertex = vertex.replace(anchors.vertexCommon,
-      anchors.vertexCommon + '\nattribute float streamFlowDistance;\nattribute float streamSideCoordinate;\nvarying float vMountainStreamFlowDistance;\nvarying float vMountainStreamSide;\nvarying vec3 vMountainStreamWorldPosition;');
+      anchors.vertexCommon + '\nattribute float streamFlowDistance;\nattribute float streamSideCoordinate;\nattribute float streamFlowEnergy;\nvarying float vMountainStreamEnergy;\nvarying float vMountainStreamFlowDistance;\nvarying float vMountainStreamSide;\nvarying float vMountainStreamEnergy;\nvarying vec3 vMountainStreamWorldPosition;');
     vertex = vertex.replace(anchors.vertexBegin,
-      anchors.vertexBegin + '\nvMountainStreamFlowDistance=streamFlowDistance;\nvMountainStreamSide=streamSideCoordinate;\nvMountainStreamWorldPosition=(modelMatrix*vec4(transformed,1.0)).xyz;');
+      anchors.vertexBegin + '\nvMountainStreamFlowDistance=streamFlowDistance;\nvMountainStreamSide=streamSideCoordinate;\nvMountainStreamEnergy=streamFlowEnergy;\nvMountainStreamWorldPosition=(modelMatrix*vec4(transformed,1.0)).xyz;');
     fragment = fragment.replace(anchors.fragmentCommon,
       anchors.fragmentCommon + '\nvarying float vMountainStreamFlowDistance;\nvarying float vMountainStreamSide;\nvarying vec3 vMountainStreamWorldPosition;\nuniform float uStreamTime;\nuniform float uStreamIntensity;\nuniform float uStreamScale;');
     fragment = fragment.replace(anchors.fragmentColor,
-      anchors.fragmentColor + '\nfloat streamCurrentA=sin(vMountainStreamFlowDistance*uStreamScale-uStreamTime*1.7);\nfloat streamCurrentB=sin(vMountainStreamFlowDistance*uStreamScale*.63-uStreamTime*1.1+vMountainStreamWorldPosition.z*.035);\nfloat streamGlint=smoothstep(.72,1.55,streamCurrentA+streamCurrentB);\nfloat streamBankEdge=smoothstep(.68,.96,abs(vMountainStreamSide));\nfloat streamFoamPulse=.5+.5*sin(vMountainStreamFlowDistance*.78-uStreamTime*2.35+vMountainStreamWorldPosition.x*.11);\nfloat streamBankFoam=streamBankEdge*smoothstep(.28,.82,streamFoamPulse);\ndiffuseColor.rgb*=1.0+streamGlint*uStreamIntensity+streamBankFoam*uStreamIntensity*.72;');
+      anchors.fragmentColor + '\nfloat streamCurrentA=sin(vMountainStreamFlowDistance*uStreamScale-uStreamTime*1.7);\nfloat streamCurrentB=sin(vMountainStreamFlowDistance*uStreamScale*.63-uStreamTime*1.1+vMountainStreamWorldPosition.z*.035);\nfloat streamGlint=smoothstep(.72,1.55,streamCurrentA+streamCurrentB)*(0.72+vMountainStreamEnergy*0.55);\nfloat streamBankEdge=smoothstep(.68,.96,abs(vMountainStreamSide));\nfloat streamFoamPulse=.5+.5*sin(vMountainStreamFlowDistance*.78-uStreamTime*2.35+vMountainStreamWorldPosition.x*.11);\nfloat streamBankFoam=streamBankEdge*smoothstep(.28,.82,streamFoamPulse);\ndiffuseColor.rgb*=1.0+streamGlint*uStreamIntensity+streamBankFoam*uStreamIntensity*.72;');
     shader.uniforms.uStreamTime = uniforms.time;
     shader.uniforms.uStreamIntensity = uniforms.intensity;
     shader.uniforms.uStreamScale = uniforms.scale;
     shader.vertexShader = vertex;
     shader.fragmentShader = fragment;
   };
-  material.customProgramCacheKey = () => 'mountain-stream-currents-v4-channel-bank-foam';
+  material.customProgramCacheKey = () => 'mountain-stream-currents-v5-slope-energy';
   material.needsUpdate = true;
   return material;
 }

@@ -29,3 +29,12 @@ test('provides signed paired side coordinates for bank-aware shading',()=>{
  assert.equal(p.sideCoordinates.length,p.vertexCount);
  for(let i=0;i<p.sideCoordinates.length;i+=2){assert.equal(p.sideCoordinates[i],-1);assert.equal(p.sideCoordinates[i+1],1);}
 });
+
+test('encodes bounded slope-driven flow energy on paired stream vertices',()=>{
+ const p=createMountainStreamPlan(args);
+ assert.equal(p.flowEnergy.length,p.vertexCount);
+ for(let i=0;i<p.flowEnergy.length;i+=2){
+  assert.equal(p.flowEnergy[i],p.flowEnergy[i+1]);
+  assert.ok(p.flowEnergy[i]>=.22&&p.flowEnergy[i]<=1);
+ }
+});
