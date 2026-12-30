@@ -36,6 +36,6 @@ test('project map renderer explicitly documents that inventories are not proof o
   const markdown=renderProjectSystemMap(collectProjectMap(root));
   assert.match(markdown,/does not claim that every feature is complete/);
   assert.match(markdown,/Node tests do not compile WebGL shaders/);
-  assert.match(markdown,/not automatically uploaded to ChatGPT/);
+  assert.match(markdown,/no test cars are created or stepped during gameplay/i);
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });

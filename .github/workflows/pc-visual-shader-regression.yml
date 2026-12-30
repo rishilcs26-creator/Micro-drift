@@ -6,7 +6,6 @@ on:
       - 'src/pcVolumetricClouds.js'
       - 'src/pcHeightFog.js'
       - 'tests/pcHeightFog.test.mjs'
-      - 'src/main.js'
       - 'tests/pcVolumetricClouds.browser.html'
       - 'scripts/verifyPCVolumetricCloudBrowser.mjs'
       - '.github/workflows/pc-visual-shader-regression.yml'
@@ -14,7 +13,8 @@ on:
     branches: [main]
     paths:
       - 'src/pcVolumetricClouds.js'
-      - 'src/main.js'
+      - 'src/pcHeightFog.js'
+      - 'tests/pcHeightFog.test.mjs'
       - 'tests/pcVolumetricClouds.browser.html'
       - 'scripts/verifyPCVolumetricCloudBrowser.mjs'
       - '.github/workflows/pc-visual-shader-regression.yml'

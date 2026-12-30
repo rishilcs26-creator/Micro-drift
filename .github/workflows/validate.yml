@@ -1,10 +1,9 @@
 name: Validate game code
 
 on:
-  push:
-    branches: ["build/**"]
   pull_request:
     branches: ["main"]
+  workflow_dispatch:
 
 concurrency:
   group: validate-${{ github.ref }}
