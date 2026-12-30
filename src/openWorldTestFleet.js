@@ -22,16 +22,18 @@ export function buildAgentSpatialHash(entries,cellSize=30){
 }
 export function queryAgentSpatialHash(index,x,z,{radius=30,excludeIndex=-1,maxResults=8}={}){
  if(!index?.buckets||![x,z,radius].every(Number.isFinite)||radius<0)return [];
- const {cellSize,buckets}=index,cx=Math.floor(x/cellSize),cz=Math.floor(z/cellSize),reach=Math.ceil(radius/cellSize),radiusSq=radius*radius,nearby=[];
+ const {cellSize,buckets}=index,cx=Math.floor(x/cellSize),cz=Math.floor(z/cellSize),reach=Math.ceil(radius/cellSize),radiusSq=radius*radius,nearby=[];let candidatesChecked=0;
  for(let gx=cx-reach;gx<=cx+reach;gx++)for(let gz=cz-reach;gz<=cz+reach;gz++){
   const bucket=buckets.get(gx+','+gz);if(!bucket)continue;
   for(const entry of bucket){
+   candidatesChecked++;
    if(entry.index===excludeIndex)continue;
    const dx=entry.x-x,dz=entry.z-z,distanceSq=dx*dx+dz*dz;if(distanceSq>radiusSq)continue;
    let insert=nearby.length;while(insert>0&&nearby[insert-1].distanceSq>distanceSq)insert--;
    nearby.splice(insert,0,{...entry,distanceSq});if(nearby.length>maxResults)nearby.pop();
   }
  }
+ nearby.candidatesChecked=candidatesChecked;
  return nearby;
 }
 
@@ -156,7 +158,7 @@ export function createOpenWorldTestFleet(plan=[],{
     const brake=speedError<-.7?clamp((-speedError-.7)*.26,0,.65):0;
     const steer=clamp(-headingError/Math.max(.1,engine.config.maxSteerAngle)*1.12,-1,1);
     const nearby=queryAgentSpatialHash(dynamicAgentIndex,engine.x,engine.z,{radius:30,excludeIndex:activeIndex,maxResults:8});
-    dynamicBroadphaseCandidates+=nearby.length;
+    dynamicBroadphaseCandidates+=nearby.candidatesChecked||0;
     const neighbours=nearby.map(item=>item.sample);
     // QA probes collide with one another and the world, never the player vehicle.
     const dynamic=createOpenWorldTrafficColliders(neighbours,{maxVehicles:Math.min(16,neighbours.length)});
