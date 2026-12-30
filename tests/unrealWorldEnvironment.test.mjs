@@ -44,8 +44,8 @@ test('road wetness is clamped and drives a runtime material response',()=>{
  const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
  assert.match(header,/SetRoadWetness/);
  assert.match(source,/FMath::Clamp\(Wetness, 0\.0f, 1\.0f\)/);
- assert.match(source,/FMath::Lerp\(0\.78f, 0\.24f, CurrentRoadWetness\)/);
- assert.match(source,/SetScalarParameterValue\(TEXT\("Roughness"\)/);
+ assert.match(source,/FMath::Lerp\(0\.78f, 0\.19f, CurrentRoadWetness\)/);
+ assert.match(source,/SetScalarParameterValue\(TEXT\("Wetness"\), CurrentRoadWetness\)/);\n assert.match(source,/SetScalarParameterValue\(TEXT\("WetRoughness"\), Roughness\)/);
 });
 
 
@@ -123,4 +123,15 @@ test('Unreal Editor material authoring script creates parameterized road water g
  assert.match(script,/MP_ROUGHNESS/);
  assert.match(script,/recompile_material/);
  assert.match(script,/save_loaded_asset/);
+});
+
+
+test('Unreal Editor material validation checks generated assets and required parameter graphs',()=>{
+ const script=read('../Unreal/MacroDrift/Content/Python/validate_macro_drift_materials.py');
+ for(const name of ['M_Road_Asphalt','M_AlpineGround','M_WaterSurface','M_Concrete','M_BridgeSteel']) assert.ok(script.includes(name),name);
+ assert.match(script,/get_editor_property\("expressions"\)/);
+ assert.match(script,/required_parameters/);
+ assert.match(script,/missing_assets/);
+ assert.match(script,/material_validation_report\.json/);
+ assert.match(script,/raise RuntimeError/);
 });
