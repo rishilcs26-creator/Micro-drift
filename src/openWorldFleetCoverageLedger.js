@@ -47,10 +47,10 @@ export function getOpenWorldMapCompletion(report,ledger){
  const recoveryFailures=Number(report.recoveryFailureEvents)||0,unreachable=Number(report.unreachableAgents)||0;
  gates.push({id:'recovery',label:'Stuck recovery and reachability',status:steps===0?'not-run':recoveryFailures===0&&unreachable===0?'pass':'fail',detail:recoveryFailures+' failed recoveries, '+unreachable+' unreachable agents'});
  const audits=report.mapAudits?.[report.mapId]||{};
- const auditGate=(id,label,audit,read)=>{const value=read(audit);gates.push({id,label,status:!audit?'not-run':value===0?'pass':'fail',detail:!audit?'No recorded audit':value+' outstanding findings'});};
- auditGate('road-grade','Road grade audit',audits.roadGradeAudit,a=>Number(a.violationCount??a.violations?.length??0));
- auditGate('road-corridor','Road corridor audit',audits.roadCorridorAudit,a=>Number(a.steepTransitionCount??a.steepTransitions??0));
- auditGate('water-flow','Water flow audit',audits.waterNetworkAudit,a=>Number(a.violationCount??0)+Number(a.uphillSegmentCount??0)+Number(a.unroutedCount??0));
+ const auditGate=(id,label,audit,read)=>{const value=audit?read(audit):null,known=Number.isFinite(value);gates.push({id,label,status:!known?'not-run':value===0?'pass':'fail',detail:!known?'No complete audit evidence':value+' outstanding findings'});};
+ auditGate('road-grade','Road grade audit',audits.roadGradeAudit,a=>Number.isFinite(a.violationCount)?a.violationCount:Array.isArray(a.violations)?a.violations.length:null);
+ auditGate('road-corridor','Road corridor audit',audits.roadCorridorAudit,a=>Number.isFinite(a.steepTransitionCount)?a.steepTransitionCount:Number.isFinite(a.steepTransitions)?a.steepTransitions:null);
+ auditGate('water-flow','Water flow audit',audits.waterNetworkAudit,a=>Number.isFinite(a.violationCount)&&Number.isFinite(a.uphillSegmentCount)&&Number.isFinite(a.unroutedCount)?a.violationCount+a.uphillSegmentCount+a.unroutedCount:null);
  const passed=gates.filter(g=>g.status==='pass').length,required=gates.length,complete=passed===required;
  return {mapId:report.mapId,run:{visitedCells:runVisited,totalCells:total,percent:runPercent},cumulative:{visitedCells:cumulativeVisited,totalCells:total,percent:cumulativePercent,remainingCells:Math.max(0,total-cumulativeVisited),sessions:saved?.sessions??1,firstObservedAt:saved?.firstObservedAt??null,lastObservedAt:saved?.lastObservedAt??null},validation:{passed,required,percent:Number((passed/required*100).toFixed(2)),complete,status:complete?'fully-validated':gates.some(g=>g.status==='fail')?'issues-found':'incomplete',gates}};
 }
