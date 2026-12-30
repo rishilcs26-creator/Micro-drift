@@ -8,8 +8,8 @@ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 test('two headwall collision segments match the generated culvert support positions',()=>{
  const result=createOpenWorldDrainageHeadwallColliders([{x:10,z:20,yaw:0,side:1,pipeLength:18,wallWidth:11.16}]);
  assert.equal(result.segments.length,2);
- assert.deepEqual(result.segments.map(s=>[(s.x1+s.x2)*.5,(s.z1+s.z2)*.5]),[[19,20],[1,20]]);
- assert.deepEqual([result.segments[0].x1,result.segments[0].z1,result.segments[0].x2,result.segments[0].z2],[19,14.42,19,25.58]);
+ assert.deepEqual(result.segments.map(s=>[(s.x1+s.x2)*.5,(s.z1+s.z2)*.5]),[[1,20],[19,20]]);
+ assert.deepEqual([result.segments[0].x1,result.segments[0].z1,result.segments[0].x2,result.segments[0].z2],[1,14.42,1,25.58]);
  assert.ok(result.segments.every(s=>s.radius===.36&&s.kind==='drainage-headwall'));
 });
 test('generated culvert plans receive exactly two headwall colliders each',()=>{
