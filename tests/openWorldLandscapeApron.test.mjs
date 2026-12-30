@@ -63,3 +63,17 @@ test('road spatial index preserves safe terrain clipping while reducing candidat
  const bruteForceChecks=(49*49+48*48)*manyRoads.length;
  assert.ok(plan.roadCandidateChecks<bruteForceChecks*.35,plan.roadCandidateChecks+' indexed checks vs '+bruteForceChecks+' brute-force checks');
 });
+
+test('regional apron spans the complete ten-kilometre open-world envelope with distant relief',()=>{
+ const plan=createLandscapeApronPlan({roads,extent:5000,segments:256,seed:219,roadClearance:34,maxRelief:110,edgeFade:620,detailExtent:520,detailSeed:81,detailRoadClearance:34,detailMaxRelief:13});
+ assert.equal(plan.extent,5000);
+ assert.equal(plan.vertexCount,257*257);
+ assert.ok(Math.max(...plan.positions.filter((_,i)=>i%3===1))<=109.87);
+ assert.equal(plan.heightAt(-5000,0),0);
+ assert.equal(plan.heightAt(5000,0),0);
+ let distantRelief=0;
+ for(let x=-4200;x<=4200;x+=350)for(let z=-4200;z<=4200;z+=350){
+  if(Math.max(Math.abs(x),Math.abs(z))>1800&&plan.heightAt(x,z)>1)distantRelief++;
+ }
+ assert.ok(distantRelief>20,'regional terrain must continue beyond the old 1.6 km apron');
+});
