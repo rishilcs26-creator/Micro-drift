@@ -10,9 +10,9 @@ test('building footprint follows rendered foundation dimensions and orientation'
  assert.equal(result.segments.length,4);
  const xs=result.segments.map(s=>[s.x1,s.x2].sort((a,b)=>a-b));
  const zs=result.segments.map(s=>[s.z1,s.z2].sort((a,b)=>a-b));
- assert.ok(xs.some(v=>v[0]===90&&v[1]===90));
- assert.ok(xs.some(v=>v[0]===110&&v[1]===110));
- assert.ok(zs.some(v=>v[0]===188.1&&v[1]===211.9));
+ assert.ok(xs.some(v=>v[0]===90.1&&v[1]===109.9));
+ assert.ok(zs.some(v=>v[0]===188.1&&v[1]===188.1));
+ assert.ok(zs.some(v=>v[0]===211.9&&v[1]===211.9));
  assert.ok(result.segments.every(s=>s.radius===.22&&s.kind==='destination-building-foundation'));
 });
 test('generated destination architecture receives four foundation edges per building',()=>{
