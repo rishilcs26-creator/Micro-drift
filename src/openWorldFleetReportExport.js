@@ -25,7 +25,7 @@ export function formatOpenWorldFleetSummary(fleetReport){
   rows.push('  Recovery: '+metric(report.recoveryEvents)+' actions, '+metric(report.recoverySuccessEvents)+' successful rejoins, '+metric(report.recoveryFailureEvents)+' failures, '+metric(report.unreachableAgents)+' unreachable agents');
   rows.push('  Driving: mean speed '+metric(report.meanSpeed)+' m/s, max slip '+metric(slip)+'°, max deviation '+metric(report.maxDeviation)+' m');
   if(Number.isFinite(report.processedPhysicsSteps))rows.push('  Coverage activity: '+metric(report.processedPhysicsSteps)+' physics steps; peak cell visits '+metric((c.visitCounts||[]).reduce((m,v)=>Number.isFinite(v)?Math.max(m,v):m,0)));
-  rows.push('  Fleet cost: mean update '+metric(p.meanFrameUpdateMs,' ms')+', peak update '+metric(p.maxFrameUpdateMs,' ms')+' (budget '+metric(p.budgetMs,' ms'), last frame '+metric(p.lastFrameTimeMs,' ms')+' (target '+metric(p.targetFrameMs,' ms')+')');
+  rows.push('  Fleet cost: mean update '+metric(p.meanFrameUpdateMs,' ms')+', peak update '+metric(p.maxFrameUpdateMs,' ms')+' (budget '+metric(p.budgetMs,' ms')+'), last frame '+metric(p.lastFrameTimeMs,' ms')+' (target '+metric(p.targetFrameMs,' ms')+')');
   const phases=p.phaseTimings||{};
   if(Object.keys(phases).length||Number.isFinite(p.snapshotMs))rows.push('  Cost breakdown: scheduler '+metric(phases.scheduler?.lastMs,' ms')+', car physics '+metric(phases.physics?.lastMs,' ms')+', vehicle snapshot '+metric(phases.vehicleSnapshot?.lastMs,' ms')+', report snapshot '+metric(p.snapshotMs,' ms'));
   const surfaces=Array.isArray(report.surfaceStats)?[...report.surfaceStats].sort((a,b)=>(b.maxSlipAngleDegrees??b.maxSlipAngle??0)-(a.maxSlipAngleDegrees??a.maxSlipAngle??0)).slice(0,3):[];
