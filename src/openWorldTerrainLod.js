@@ -75,7 +75,7 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
   if(!Number.isFinite(x)||!Number.isFinite(z))return [];
   const candidates=collectDesired(x,z),changed=[];
   for(const candidate of candidates){
-   current.set(candidate.id,candidate.lod);
+   current.set(candidate.id,candidate.lod);desired.set(candidate.id,candidate.lod);
    changed.push(buildChunk(candidate.id,candidate.cx,candidate.cz,candidate.lod));
   }
   return changed;
