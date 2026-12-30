@@ -7,7 +7,7 @@ export function getPCTyreContactShadowOpacity({airborne=false,suspensionTravel=0
 }
 export function createPCTyreContactShadows({THREE,scene,profile='high'}){
  if(!THREE?.Mesh||!THREE?.CircleGeometry||!THREE?.ShaderMaterial||!scene?.add)throw new TypeError('Three.js and scene are required');
- const geometry=new THREE.CircleGeometry(1,32),worldPosition=new THREE.Vector3();
+ const geometry=new THREE.CircleGeometry(1,32),worldPosition=THREE.Vector3?new THREE.Vector3():{x:0,y:0,z:0};
  const spots=WHEEL_OFFSETS.map(()=>{const material=new THREE.ShaderMaterial({transparent:true,depthWrite:false,depthTest:true,toneMapped:false,uniforms:{uOpacity:{value:.3}},vertexShader:'varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'varying vec2 vUv;uniform float uOpacity;void main(){vec2 p=(vUv-.5)*2.0;float r=dot(p,p);float alpha=exp(-r*4.6)*(1.0-smoothstep(.18,1.0,r))*uOpacity;gl_FragColor=vec4(0.012,0.016,0.02,alpha);}'});const mesh=new THREE.Mesh(geometry,material);mesh.name='pc-tyre-ground-contact-shadow';mesh.rotation.x=-Math.PI/2;mesh.position.y=-.092;mesh.scale.set(.46,.23,1);mesh.renderOrder=2;scene.add(mesh);return mesh;});
  function update({x=0,z=0,yaw=0,airborne=false,suspension=[],wheelEntries=null,profile:nextProfile=profile}={}){
   const c=Math.cos(yaw),s=Math.sin(yaw);

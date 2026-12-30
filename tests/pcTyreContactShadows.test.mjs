@@ -1,23 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createPCTyreContactShadows,getPCTyreContactShadowOpacity} from '../src/pcTyreContactShadows.js';
+test('contact shadows fade while airborne and scale with PC quality',()=>{assert.equal(getPCTyreContactShadowOpacity({airborne:true,profile:'ultra'}),0);assert.ok(getPCTyreContactShadowOpacity({profile:'ultra'})>getPCTyreContactShadowOpacity({profile:'high'}));assert.equal(getPCTyreContactShadowOpacity({profile:'mobile'}),0);});
+test('suspension extension reduces tyre grounding opacity without invalid values',()=>{const a=getPCTyreContactShadowOpacity({profile:'ultra'}),b=getPCTyreContactShadowOpacity({profile:'ultra',suspensionTravel:1});assert.ok(a>b&&b>=0&&a<=.48);assert.equal(getPCTyreContactShadowOpacity({profile:'ultra',suspensionTravel:NaN}),a);});
+test('four contact patches follow vehicle translation and yaw',()=>{class CircleGeometry{dispose(){this.disposed=true;}}class ShaderMaterial{constructor(o){Object.assign(this,o);}dispose(){this.disposed=true;}}class Mesh{constructor(g,m){this.geometry=g;this.material=m;this.position={x:0,y:0,z:0};this.scale={set:(x,y,z)=>{this.s=[x,y,z];}};this.rotation={x:0};}}const scene={items:[],add(x){this.items.push(x);},remove(x){this.items=this.items.filter(y=>y!==x);}};const state=createPCTyreContactShadows({THREE:{CircleGeometry,ShaderMaterial,Mesh},scene,profile:'ultra'});assert.equal(state.spots.length,4);state.update({x:10,z:20,yaw:0,profile:'ultra'});assert.equal(state.spots[0].position.x,9.34);assert.equal(state.spots[0].position.z,20.68);state.update({x:10,z:20,yaw:Math.PI/2,profile:'ultra'});assert.ok(Math.abs(state.spots[0].position.x-10.68)<1e-9);assert.ok(Math.abs(state.spots[0].position.z-20.66)<1e-9);state.dispose();assert.equal(scene.items.length,0);assert.equal(state.spots[0].material.disposed,true);});
 
 class Vector3{constructor(x=0,y=0,z=0){Object.assign(this,{x,y,z});}}
-class CircleGeometry{constructor(radius,segments){this.radius=radius;this.segments=segments;this.disposed=false;}dispose(){this.disposed=true;}}
-class ShaderMaterial{constructor(options){this.uniforms=options.uniforms;this.disposed=false;}dispose(){this.disposed=true;}}
-class Mesh{constructor(geometry,material){this.geometry=geometry;this.material=material;this.position={x:0,y:0,z:0};this.scale={set(){}};this.rotation={x:0};} }
-const THREE={Mesh,CircleGeometry,ShaderMaterial,Vector3};
-
-test('contact shadow opacity is bounded and responds to airborne state and suspension travel',()=>{
- assert.equal(getPCTyreContactShadowOpacity({airborne:true}),0);
- assert.equal(getPCTyreContactShadowOpacity({profile:'off'}),0);
- assert.ok(getPCTyreContactShadowOpacity({profile:'ultra'})<=.48);
- assert.ok(getPCTyreContactShadowOpacity({suspensionTravel:1})<getPCTyreContactShadowOpacity({suspensionTravel:0}));
-});
-
 test('contact shadows follow actual wheel world positions for different vehicle layouts',()=>{
  const added=[],removed=[];const scene={add(mesh){added.push(mesh);},remove(mesh){removed.push(mesh);}};
- const shadows=createPCTyreContactShadows({THREE,scene,profile:'high'});
+ const shadows=createPCTyreContactShadows({THREE:{Mesh,CircleGeometry,ShaderMaterial,Vector3},scene,profile:'high'});
  const positions=[[-1.1,0,1.35],[1.1,0,1.35],[-1.1,0,-1.35],[1.1,0,-1.35]];
  const entries=positions.map(([x,y,z])=>({mesh:{getWorldPosition(target){target.x=x;target.y=y;target.z=z;return target;}}}));
  shadows.update({wheelEntries:entries,suspension:[{travel:0},{travel:.2},{travel:.4},{travel:.6}]});
