@@ -387,3 +387,14 @@ test('alpine instance families receive deterministic per-instance material varia
  assert.match(material,/data_index", 0/);
  assert.match(material,/MP_BASE_COLOR/);
 });
+
+
+test('wind-reactive canopy batches instance transform changes into one render-state refresh',()=>{
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ const start=source.indexOf('void AMacroDriftWorldBuilder::UpdateAlpineFoliageWind');
+ const end=source.indexOf('void AMacroDriftWorldBuilder::BuildAlpineUnderstory',start);
+ const wind=source.slice(start,end);
+ assert.match(wind,/UpdateInstanceTransform\\(Index, Animated, true, false, true\\)/);
+ assert.match(wind,/MarkRenderStateDirty\\(\\)/);
+ assert.ok(wind.indexOf('MarkRenderStateDirty()')>wind.indexOf('UpdateInstanceTransform'));
+});
