@@ -10,5 +10,6 @@ export function sampleTerrainSlopeAcceleration({pitch=0,roll=0,grounded=true,gra
  if(!grounded)return Object.freeze({longitudinal:0,lateral:0});
  const p=clamp(Number.isFinite(pitch)?pitch:0,-limit,limit);
  const r=clamp(Number.isFinite(roll)?roll:0,-limit,limit);
- return Object.freeze({longitudinal:-g*Math.sin(p),lateral:-g*Math.sin(r)});
+ const longitudinal=-g*Math.sin(p),lateral=-g*Math.sin(r);
+ return Object.freeze({longitudinal:longitudinal===0?0:longitudinal,lateral:lateral===0?0:lateral});
 }
