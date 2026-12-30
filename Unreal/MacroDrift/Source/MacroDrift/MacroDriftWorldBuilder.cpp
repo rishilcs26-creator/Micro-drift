@@ -460,7 +460,12 @@ void AMacroDriftWorldBuilder::BuildHighAlpineSnowdrifts()
     HighAlpineSnowdrifts->SetCullDistances(16000, 42000);
     HighAlpineSnowdrifts->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     UMaterialInterface* SnowBase = LoadObject<UMaterialInterface>(nullptr,
-        TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+        TEXT("/Game/MacroDrift/Materials/M_HighAlpineSnowdrift.M_HighAlpineSnowdrift"));
+    if (!SnowBase)
+    {
+        SnowBase = LoadObject<UMaterialInterface>(nullptr,
+            TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    }
     if (SnowBase)
     {
         UMaterialInstanceDynamic* SnowMaterial = UMaterialInstanceDynamic::Create(SnowBase, this);
@@ -692,7 +697,12 @@ void AMacroDriftWorldBuilder::BuildAlpineTalusScree()
     AlpineTalusScree->SetCullDistances(14500, 38000);
     AlpineTalusScree->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     UMaterialInterface* ScreeBase = LoadObject<UMaterialInterface>(nullptr,
-        TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+        TEXT("/Game/MacroDrift/Materials/M_AlpineTalusScree.M_AlpineTalusScree"));
+    if (!ScreeBase)
+    {
+        ScreeBase = LoadObject<UMaterialInterface>(nullptr,
+            TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    }
     if (ScreeBase)
     {
         UMaterialInstanceDynamic* ScreeMaterial = UMaterialInstanceDynamic::Create(ScreeBase, this);
