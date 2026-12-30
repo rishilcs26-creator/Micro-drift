@@ -151,7 +151,7 @@ test('budgeted visibility uses the latest player position for every slice',()=>{
  ];
  const first=updateOpenWorldVisibilityBatchesBudgeted(batches,0,0,{maxUpdates:1,cursor:0});
  assert.equal(near.visible,true);
- const second=updateOpenWorldVisibilityBatchesBudgeted(batches,1000,0,{maxUpdates:1,cursor:first.nextCursor});
+ const second=updateOpenWorldVisibilityBatchesBudgeted(batches,2000,0,{maxUpdates:1,cursor:first.nextCursor});
  assert.equal(far.visible,false);
 });
 
