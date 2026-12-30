@@ -69,7 +69,7 @@ function vehicleSample(agent){
 }
 
 export function createOpenWorldTestFleet(plan=[],{
- mapId='unknown',maxAgents=200,batchSize=12,initialBatchSize=8,frameBudgetMs=4.5,sampleInterval=1,sampleCapacity=480,
+ mapId='unknown',maxAgents=200,batchSize=12,initialBatchSize=Math.min(8,batchSize),frameBudgetMs=4.5,sampleInterval=1,sampleCapacity=480,
  offRouteThreshold=18,stuckThreshold=3,halfExtent=5000,gridColumns=14,gridRows=14
 }={}){
  if(!Array.isArray(plan))throw new TypeError('Test fleet plan must be an array');
