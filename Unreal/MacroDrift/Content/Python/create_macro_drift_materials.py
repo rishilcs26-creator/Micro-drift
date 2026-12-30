@@ -154,6 +154,30 @@ def layered_noise_surface(name, color_a, color_b, roughness_value, noise_scale):
     )
     connect(scaled_position, "", noise, "Position")
     noise.set_editor_property("quality", 2)
+
+    # A second, broader world-space noise layer adds geological scale separation:
+    # broad mineral clouds sit beneath the finer grain instead of one uniform octave.
+    macro_scale = scalar_parameter(
+        material, "MacroPatternScale", noise_scale * 0.000024, -900, 300
+    )
+    macro_position = MATERIAL_LIBRARY.create_material_expression(
+        material, unreal.MaterialExpressionMultiply, -650, 260
+    )
+    connect(world_position, "", macro_position, "A")
+    connect(macro_scale, "", macro_position, "B")
+    macro_noise = MATERIAL_LIBRARY.create_material_expression(
+        material, unreal.MaterialExpressionNoise, -420, 260
+    )
+    connect(macro_position, "", macro_noise, "Position")
+    macro_noise.set_editor_property("quality", 1)
+    macro_blend = scalar_parameter(material, "MacroLayerBlend", 0.32, -420, 440)
+    blended_noise = MATERIAL_LIBRARY.create_material_expression(
+        material, unreal.MaterialExpressionLinearInterpolate, -100, 40
+    )
+    connect(noise, "", blended_noise, "A")
+    connect(macro_noise, "", blended_noise, "B")
+    connect(macro_blend, "", blended_noise, "Alpha")
+
     low = vector_parameter(material, "LayerColorA", color_a, -420, -360)
     high = vector_parameter(material, "LayerColorB", color_b, -420, -560)
     layered_color = MATERIAL_LIBRARY.create_material_expression(
@@ -161,7 +185,7 @@ def layered_noise_surface(name, color_a, color_b, roughness_value, noise_scale):
     )
     connect(low, "", layered_color, "A")
     connect(high, "", layered_color, "B")
-    connect(noise, "", layered_color, "Alpha")
+    connect(blended_noise, "", layered_color, "Alpha")
     MATERIAL_LIBRARY.connect_material_property(
         layered_color, "", unreal.MaterialProperty.MP_BASE_COLOR
     )
