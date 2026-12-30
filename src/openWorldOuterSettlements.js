@@ -18,7 +18,7 @@ export function createOpenWorldOuterSettlementPlan({
  if(!Array.isArray(angularOffsets)||!angularOffsets.length||angularOffsets.some(v=>!finite(v)||v<=0||v>.25))throw new RangeError('Outer settlement angular offsets are invalid');
  if(!roads.length||roads.some(r=>!r||![r.x,r.z,r.yaw,r.length,r.width].every(finite)||r.length<=0||r.width<=0))throw new TypeError('Outer settlement roads must be finite road segments');
  if(outerNodes.some(p=>!p||!finite(p.x)||!finite(p.z)))throw new TypeError('Outer settlement nodes must have finite coordinates');
- if(districtTypes.some(d=>!d||typeof d.kind!=='string'||typeof d.id!=='string'))throw new TypeError('Outer settlement district types are invalid');
+ if(districtTypes.some(d=>!d||typeof d.kind!=='string'||typeof d.id!=='string'||typeof d.name!=='string'))throw new TypeError('Outer settlement district types are invalid');
  const settlements=[];
  for(let i=0;i<outerNodes.length;i++){
   const node=outerNodes[i],angle=Math.atan2(node.z,node.x),seedPhase=(((seed*17+i*7)%11)-5)*.0015,side=(seed+i)%2===0?1:-1,candidates=[];
