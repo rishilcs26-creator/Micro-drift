@@ -48,4 +48,16 @@ if not builder:
 
 if not unreal.EditorLevelLibrary.save_current_level():
     raise RuntimeError("Could not save generated level.")
-unreal.log("Created MACRO DRIFT Alpine Pass: " + LEVEL_PATH)
+biome_class = unreal.load_class(None, "/Script/MacroDrift.MacroDriftBiomeBuilder")
+if not biome_class:
+    raise RuntimeError("Compile MacroDriftBiomeBuilder before generating the biome.")
+
+biome = unreal.EditorLevelLibrary.spawn_actor_from_class(
+    biome_class, unreal.Vector(0.0, 0.0, 0.0), unreal.Rotator(0.0, 0.0, 0.0)
+)
+if not biome:
+    raise RuntimeError("Failed to place the alpine biome builder.")
+
+if not unreal.EditorLevelLibrary.save_current_level():
+    raise RuntimeError("Could not save the map with biome dressing.")
+unreal.log("Created MACRO DRIFT Alpine Pass with native terrain, road, lighting and biome: " + LEVEL_PATH)
