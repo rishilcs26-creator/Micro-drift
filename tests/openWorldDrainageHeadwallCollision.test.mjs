@@ -29,4 +29,6 @@ test('headwall collision state is reset and wired into open-world physics only',
  assert.match(main,/\.\.\.OPEN_WORLD_DRAINAGE_HEADWALL_COLLIDERS\.segments/);
  assert.match(main,/OPEN_WORLD_DRAINAGE_HEADWALL_COLLIDERS=\{segments:\[\],circles:\[\]\}/);
  assert.match(html,/build-484-drainage-headwall-collisions-1/);
+ assert.equal((main.match(/import \\{ createOpenWorldDrainageHeadwallColliders \\}/g)||[]).length,1);
+ assert.equal((html.match(/build-484-drainage-headwall-collisions-1/g)||[]).length,1);
 });
