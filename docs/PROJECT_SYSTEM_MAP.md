@@ -711,9 +711,9 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - It is intended to reveal abrupt flat-apron boundaries and shoulder tie-in risks before implementing terrain grading. Bridge decks and tunnels require separate authored classification and are not inferred from height samples alone.
 
 
-## C2 regional terrain transitions
+## Terrain-conforming roadside cut banks
 
-- The landscape apron uses quintic smootherstep blending for road-clearance relief fades, local detail fades and the regional outer edge.
-- The fade has zero first and second derivatives at both endpoints, reducing abrupt grade and curvature changes where terrain rises from the flat road datum or fades at the regional boundary.
-- The same generated heights continue to feed the indexed terrain mesh and exact piecewise-planar `heightAt` sampler; player and QA terrain contact remain aligned with rendered geometry.
-- This improves blend continuity but does not replace authored bridge/tunnel classification, engineered cut-and-fill geometry or runtime visual inspection.
+- The roadside cut-bank geometry now samples the authoritative regional apron height at every inner toe, crest and outer berm vertex.
+- This prevents the visual cut-bank mesh from using a fixed world-space base while the surrounding terrain changes elevation.
+- The mesh remains outside the paved road corridor; the shared height sampler is identical to the player and QA terrain-contact surface.
+- Road-cut collision generation remains driven by the same generated cut-bank plan. Non-finite terrain samples fall back to the prior zero-height datum for robustness.
