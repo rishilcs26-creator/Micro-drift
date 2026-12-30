@@ -992,6 +992,12 @@ function buildWorld() {
     apronGeometry.setIndex(apron.indices);apronGeometry.computeVertexNormals();apronGeometry.computeBoundingSphere();
     const apronMesh=new THREE.Mesh(apronGeometry,naturalGround);
     apronMesh.name='full-scale-regional-landscape-apron';apronMesh.receiveShadow=true;apronMesh.castShadow=false;scene.add(apronMesh);
+    // Three distant mountain bands establish a continuous kilometre-scale horizon.
+    // Instanced peaks add silhouette depth without shadows, colliders or per-peak draw calls.
+    const mountainPlan=createDistantMountainRangePlan({seed:Object.keys(MAPS).indexOf(map.id)+307,layers:3,peaksPerLayer:36,innerRadius:1650,layerSpacing:520,minHeight:145,maxHeight:360});
+    const mountainBelt=createContinuousMountainBeltPlan({peaks:mountainPlan.peaks,innerRadius:1350,outerRadius:3650,angularSegments:384,radialSegments:64,baseHeight:18,radialSpread:310,angularSpread:1.15,geologyAmplitude:9,foothillLift:34,foothillStart:.025,foothillEnd:.56,valleyDepth:11,roads:trackData.roads,roadClearance:34,roadBlend:76});
+    const apronHeightAt=openWorldTerrainHeightSampler;
+    openWorldTerrainHeightSampler=(x,z)=>Math.max(apronHeightAt?.(x,z)??0,sampleContinuousMountainBeltHeight(mountainBelt,x,z));
     // Broad roadside cut banks add full-scale terrain transitions beyond the
     // clear driving corridor. One shared ground material keeps this visual pass light.
     const cuttings=createOpenWorldRoadCuttingPlan(trackData.roads,{maxRoads:8,minLength:54,innerOffset:7,crestOffset:18,outerOffset:27,segmentsPerRoad:12,seed:Object.keys(MAPS).indexOf(map.id)+101,maxHeight:5.2});
@@ -1082,7 +1088,8 @@ function buildWorld() {
     const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.32,.52,5.2,5),trunkMaterial,landscape.treeCount);
     trunks.name='open-world-tree-trunks';trunks.castShadow=false;trunks.receiveShadow=false;
     landscape.trees.forEach((tree,index)=>{
-      treeTransform.position.set(tree.x,2.6*tree.scale,tree.z);treeTransform.rotation.set(0,tree.rotation,0);treeTransform.scale.setScalar(tree.scale);treeTransform.updateMatrix();trunks.setMatrixAt(index,treeTransform.matrix);
+      const ground=sampleOpenWorldGroundHeight(tree.x,tree.z);
+      treeTransform.position.set(tree.x,ground+2.6*tree.scale,tree.z);treeTransform.rotation.set(0,tree.rotation,0);treeTransform.scale.setScalar(tree.scale);treeTransform.updateMatrix();trunks.setMatrixAt(index,treeTransform.matrix);
     });
     trunks.instanceMatrix.needsUpdate=true;scene.add(trunks);
     const canopyGeometries=[
@@ -1132,7 +1139,8 @@ function buildWorld() {
       mesh.name=['open-world-broadleaf-canopies','open-world-conifer-canopies','open-world-irregular-canopies'][variant];
       mesh.castShadow=false;mesh.receiveShadow=false;
       group.forEach((tree,index)=>{
-        treeTransform.position.set(tree.x,(variant===0?7.1:variant===1?8.1:7.6)*tree.scale,tree.z);
+        const ground=sampleOpenWorldGroundHeight(tree.x,tree.z);
+        treeTransform.position.set(tree.x,ground+(variant===0?7.1:variant===1?8.1:7.6)*tree.scale,tree.z);
         treeTransform.rotation.set(0,tree.rotation,0);
         treeTransform.scale.setScalar(tree.scale);
         treeTransform.updateMatrix();mesh.setMatrixAt(index,treeTransform.matrix);
@@ -1176,7 +1184,7 @@ function buildWorld() {
           const angle=tuft.rotation+blade*Math.PI*.72;
           const offset=blade===0?-.12:.12;
           const x=tuft.x+Math.cos(angle)*offset,z=tuft.z+Math.sin(angle)*offset;
-          const ground=sampleTerrainHeight(x,z,openWorldSurfaceAt(x,z,openWorldTerrainPlan));
+          const ground=sampleOpenWorldGroundHeight(x,z);
           treeTransform.position.set(x,ground+.36*tuft.scale,z);
           treeTransform.rotation.set(0,angle,0);
           treeTransform.scale.set(1,tuft.scale*(blade===0?1:.82),1);
@@ -1219,7 +1227,7 @@ function buildWorld() {
       shrubs.name='open-world-destination-roadside-shrubs';shrubs.castShadow=false;shrubs.receiveShadow=false;
       const shrubColor=new THREE.Color();
       shrubPlan.shrubs.forEach((shrub,index)=>{
-        const ground=sampleTerrainHeight(shrub.x,shrub.z,openWorldSurfaceAt(shrub.x,shrub.z,openWorldTerrainPlan));
+        const ground=sampleOpenWorldGroundHeight(shrub.x,shrub.z);
         treeTransform.position.set(shrub.x,ground+shrub.scale*.55,shrub.z);
         treeTransform.rotation.set(0,shrub.rotation,0);
         treeTransform.scale.set(shrub.scale*1.35,shrub.scale*.82,shrub.scale*1.15);
@@ -1268,7 +1276,7 @@ function buildWorld() {
       const petalColor=new THREE.Color(),centerColor=new THREE.Color();
       let petalIndex=0;
       wildflowerPlan.flowers.forEach((flower,index)=>{
-        const ground=sampleTerrainHeight(flower.x,flower.z,openWorldSurfaceAt(flower.x,flower.z,openWorldTerrainPlan));
+        const ground=sampleOpenWorldGroundHeight(flower.x,flower.z);
         const height=.38*flower.scale;
         treeTransform.position.set(flower.x,ground+height*.5,flower.z);
         treeTransform.rotation.set(0,flower.rotation,flower.lean);
@@ -1304,7 +1312,7 @@ function buildWorld() {
       boulders.castShadow=false;boulders.receiveShadow=false;
       const rockColor=new THREE.Color();
       geologyPlan.rocks.forEach((rock,index)=>{
-        const ground=sampleTerrainHeight(rock.x,rock.z,openWorldSurfaceAt(rock.x,rock.z,openWorldTerrainPlan));
+        const ground=sampleOpenWorldGroundHeight(rock.x,rock.z);
         treeTransform.position.set(rock.x,ground+rock.scaleY*.72,rock.z);
         treeTransform.rotation.set(rock.tiltX,rock.rotation,rock.tiltZ);
         treeTransform.scale.set(rock.scaleX,rock.scaleY,rock.scaleZ);
@@ -1363,12 +1371,6 @@ function buildWorld() {
     }catch(scenicError){
       console.warn('Optional scenic pull-offs skipped; continuing 3D world startup.',scenicError);
     }
-    // Three distant mountain bands establish a continuous kilometre-scale horizon.
-    // Instanced peaks add silhouette depth without shadows, colliders or per-peak draw calls.
-    const mountainPlan=createDistantMountainRangePlan({seed:Object.keys(MAPS).indexOf(map.id)+307,layers:3,peaksPerLayer:36,innerRadius:1650,layerSpacing:520,minHeight:145,maxHeight:360});
-    const mountainBelt=createContinuousMountainBeltPlan({peaks:mountainPlan.peaks,innerRadius:1350,outerRadius:3650,angularSegments:384,radialSegments:64,baseHeight:18,radialSpread:310,angularSpread:1.15,geologyAmplitude:9,foothillLift:34,foothillStart:.025,foothillEnd:.56,valleyDepth:11,roads:trackData.roads,roadClearance:34,roadBlend:76});
-    const apronHeightAt=openWorldTerrainHeightSampler;
-    openWorldTerrainHeightSampler=(x,z)=>Math.max(apronHeightAt?.(x,z)??0,sampleContinuousMountainBeltHeight(mountainBelt,x,z));
     const mountainGeometry=new THREE.BufferGeometry();
     mountainGeometry.setAttribute('position',new THREE.Float32BufferAttribute(mountainBelt.positions,3));
     mountainGeometry.setIndex(mountainBelt.indices);mountainGeometry.computeVertexNormals();mountainGeometry.computeBoundingSphere();
