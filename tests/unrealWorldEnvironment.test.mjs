@@ -580,3 +580,17 @@ test('waterfall impact effects anchor to sampled terrain fall height',()=>{
  const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
  assert.match(source,/const FVector Impact\(Top\.X, Top\.Y, TopZ - DropHeight\)/);
 });
+
+
+test('waterfall pool rims receive terrain-seated instanced stone clusters',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/TObjectPtr<UInstancedStaticMeshComponent> WaterfallPoolRimStones/);
+ assert.match(header,/void BuildWaterfallPoolRimStones\(\)/);
+ assert.match(source,/BuildWaterfallPoolRimStones\(\);/);
+ assert.match(source,/constexpr int32 StonesPerPool = 34/);
+ assert.match(source,/WaterfallPoolRimStones->SetCullDistances\(9500, 26000\)/);
+ assert.match(source,/WaterfallPoolRimStones->SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
+ assert.match(source,/const float TerrainZ = SampleTerrainHeight\(Position\.X, Position\.Y\)/);
+ assert.match(source,/WaterfallPoolRimStones->AddInstanceWorldSpace\(Transform\)/);
+});
