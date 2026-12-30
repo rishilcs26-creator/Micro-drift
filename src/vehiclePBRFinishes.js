@@ -9,15 +9,24 @@ const RESPONSE_VERSION='macro-drift-asset-native-surface-v1';
 const uniformsByMaterial=new WeakMap();
 const clamp=(v,min=0,max=1)=>Math.min(max,Math.max(min,Number.isFinite(v)?v:min));
 function materialList(node){return Array.isArray(node?.material)?node.material:(node?.material?[node.material]:[]);}
-function installSurfaceResponse(material){
+function localYBounds(geometry){
+ const position=geometry?.attributes?.position;
+ if(!position?.count)return {minY:0,height:1};
+ let minY=Infinity,maxY=-Infinity;
+ for(let i=0;i<position.count;i++){const y=position.getY?.(i)??position.array?.[i*position.itemSize+1];if(Number.isFinite(y)){minY=Math.min(minY,y);maxY=Math.max(maxY,y);}}
+ return Number.isFinite(minY)&&Number.isFinite(maxY)&&maxY-minY>1e-5?{minY,height:maxY-minY}:{minY:0,height:1};
+}
+function installSurfaceResponse(material,bounds){
  if(!material||material.userData?.macroDriftSurfaceResponse)return false;
  const previousCompile=material.onBeforeCompile;
  const previousKey=material.customProgramCacheKey;
- const uniforms={wetness:{value:0},dust:{value:0}};
+ const uniforms={wetness:{value:0},dust:{value:0},minY:{value:bounds.minY},height:{value:bounds.height}};
  const compile=function(shader,...args){
   previousCompile?.call(this,shader,...args);
   shader.uniforms.uMacroVehicleWetness=uniforms.wetness;
   shader.uniforms.uMacroVehicleDust=uniforms.dust;
+  shader.uniforms.uMacroVehicleMinY=uniforms.minY;
+  shader.uniforms.uMacroVehicleHeight=uniforms.height;
   shader.vertexShader=shader.vertexShader
    .replace('#include <common>','#include <common>\nvarying vec3 vMacroVehicleLocalPosition;\nvarying vec3 vMacroVehicleLocalNormal;')
    .replace('#include <begin_vertex>','#include <begin_vertex>\nvMacroVehicleLocalPosition=transformed;\nvMacroVehicleLocalNormal=normalize(objectNormal);');
@@ -25,9 +34,11 @@ function installSurfaceResponse(material){
    .replace('#include <common>',`#include <common>
 uniform float uMacroVehicleWetness;
 uniform float uMacroVehicleDust;
+uniform float uMacroVehicleMinY;
+uniform float uMacroVehicleHeight;
 varying vec3 vMacroVehicleLocalPosition;
 varying vec3 vMacroVehicleLocalNormal;
-float macroVehicleLowerMask(){return 1.0-smoothstep(0.10,0.42,vMacroVehicleLocalPosition.y);}
+float macroVehicleLowerMask(){float y01=clamp((vMacroVehicleLocalPosition.y-uMacroVehicleMinY)/max(uMacroVehicleHeight,0.0001),0.0,1.0);return 1.0-smoothstep(0.06,0.32,y01);}
 float macroVehicleDustMask(){
  float lower=macroVehicleLowerMask();
  float upward=smoothstep(0.18,0.82,normalize(vMacroVehicleLocalNormal).y);
@@ -73,7 +84,7 @@ export function prepareReferenceVehicleMaterials(root,{THREE,vehicleId}={}){
    material.clearcoatRoughness=clamp(Number.isFinite(material.clearcoatRoughness)?Math.min(material.clearcoatRoughness,finish.clearcoatRoughness):finish.clearcoatRoughness,.12,.4);
    material.envMapIntensity=Math.max(Number(material.envMapIntensity)||0,finish.envMapIntensity);
    material.userData={...(material.userData||{}),macroDriftVehicleFinish:vehicleId||'jdm',macroDriftSourceMaterial:original.name||'unnamed-atlas'};
-   if(installSurfaceResponse(material))patchedCount++;
+   if(installSurfaceResponse(material,localYBounds(node.geometry)))patchedCount++;
    material.needsUpdate=true;
    materialCount++;
    return material;
