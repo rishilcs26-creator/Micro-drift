@@ -1,3 +1,4 @@
+import {getOpenWorldMapCompletion} from './openWorldFleetCoverageLedger.js?v=continuous-map-completion-ledger-1';
 const cloneJson=(value,label)=>{try{return JSON.parse(JSON.stringify(value));}catch{throw new TypeError(label+' must contain JSON-serializable data');}};
 export function createOpenWorldFleetExportPacket(fleetReport,{generatedAt=new Date().toISOString()}={}){
  if(!fleetReport||typeof fleetReport!=='object'||Array.isArray(fleetReport))throw new TypeError('Fleet report must be an object');
@@ -20,7 +21,11 @@ export function formatOpenWorldFleetSummary(fleetReport){
   const c=report.coverage||{},p=report.performance||{},slip=Number.isFinite(report.maxSlipAngleDegrees)?report.maxSlipAngleDegrees:Number.isFinite(report.maxSlipAngle)?Number((report.maxSlipAngle*180/Math.PI).toFixed(2)):undefined;
   rows.push(label+' — '+(report.mapId||'unknown map'));
   rows.push('  Agents: '+metric(report.agentCount)+' | Runtime: '+metric(report.elapsedSeconds,' s')+' | Samples: '+metric(report.totalSamples??report.sampleCount));
-  rows.push('  Coverage: '+metric(c.percent,'%')+' ('+metric(c.visitedCells)+' / '+metric(c.totalCells)+' cells visited)');
+  const completion=getOpenWorldMapCompletion({...report,mapAudits},fleetReport.coverageLedger);
+  rows.push('  Coverage this run: '+metric(completion.run.percent,'%')+' ('+metric(completion.run.visitedCells)+' / '+metric(completion.run.totalCells)+' cells)');
+  rows.push('  Cumulative observed coverage: '+metric(completion.cumulative.percent,'%')+' ('+metric(completion.cumulative.visitedCells)+' / '+metric(completion.cumulative.totalCells)+' unique cells; '+metric(completion.cumulative.remainingCells)+' remaining across '+metric(completion.cumulative.sessions)+' sessions)');
+  rows.push('  Validation completion: '+completion.validation.passed+' / '+completion.validation.required+' gates ('+completion.validation.percent+'%) — '+completion.validation.status);
+  rows.push('  Validation gates: '+completion.validation.gates.map(g=>g.label+': '+g.status+(g.status==='pass'?'':' ('+g.detail+')')).join('; '));
   rows.push('  Incidents: collisions '+metric(report.collisionEvents)+', impacts '+metric(report.impactEvents)+', stuck '+metric(report.stuckEvents)+', off-route '+metric(report.offRouteEvents));
   rows.push('  Recovery: '+metric(report.recoveryEvents)+' actions, '+metric(report.recoverySuccessEvents)+' successful rejoins, '+metric(report.recoveryFailureEvents)+' failures, '+metric(report.unreachableAgents)+' unreachable agents');
   rows.push('  Driving: mean speed '+metric(report.meanSpeed)+' m/s, max slip '+metric(slip)+'°, max deviation '+metric(report.maxDeviation)+' m');
@@ -34,7 +39,8 @@ export function formatOpenWorldFleetSummary(fleetReport){
   if(trouble.length)rows.push('  Trouble spots: '+trouble.map(a=>{const e=(report.incidents||[]).filter(v=>v.vehicleId===a.id).at(-1),pos=e&&Number.isFinite(e.x)&&Number.isFinite(e.z)?'; last ('+e.x.toFixed(1)+', '+e.z.toFixed(1)+')'+(e.surface?' '+e.surface:''):'';return a.id+' ('+(a.collisionEvents||0)+' collisions, '+(a.stuckEvents||0)+' stuck, '+(a.offRouteEvents||0)+' off-route, '+(a.recoveryFailures||0)+' failed recoveries'+pos+')';}).join('; '));
   if(report.execution){const rtt=report.execution.workerRoundTripMs||{};rows.push('  Execution: '+(report.execution.mode||'unknown')+' | pending '+metric(report.execution.pendingSeconds,' s')+' | dropped '+metric(report.execution.droppedSeconds,' s')+' | worker RTT last/mean/max '+metric(rtt.lastMs,' ms')+'/'+metric(rtt.meanMs,' ms')+'/'+metric(rtt.maxMs,' ms')+' ('+metric(rtt.samples)+' samples)');}
   const flags=[];
-  if(Number.isFinite(c.percent)&&c.percent<100)flags.push('coverage incomplete');
+  if(completion.cumulative.percent<100)flags.push('cumulative sampled map coverage incomplete');
+  if(!completion.validation.complete)flags.push('map validation incomplete; 100% sampled coverage alone does not certify every test gate');
   if((report.engineErrors||0)>0)flags.push('engine errors present');
   if((report.nonFiniteFrames||0)>0)flags.push('non-finite physics frames present');
   if((report.recoveryFailureEvents||0)>0)flags.push('recovery failures need review');
