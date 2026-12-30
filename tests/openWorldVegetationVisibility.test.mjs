@@ -65,7 +65,7 @@ test('dense regional grid never hides the cell containing the player',()=>{
 test('cell-edge distance keeps adjacent batches visible while their bounds remain within budget',()=>{
  const mesh={visible:true};
  const batch=createOpenWorldVisibilityBatch(mesh,{x:1,z:0},{cellSize:500,enterDistance:300,exitDistance:350});
- assert.equal(updateOpenWorldVisibilityBatches([batch],500,250),0);
+ assert.equal(updateOpenWorldVisibilityBatches([batch],1000,250),0);
  assert.equal(mesh.visible,true);
  assert.equal(updateOpenWorldVisibilityBatches([batch],501,250),0);
  assert.equal(mesh.visible,true);
@@ -100,9 +100,9 @@ test('far-density proxy replaces detailed instances beyond a hysteresis band and
  const mesh={visible:true},proxyMesh={visible:false};
  const batch=createOpenWorldVisibilityBatch(mesh,{x:0,z:0},{cellSize:500,enterDistance:2000,exitDistance:2200,proxyMesh,detailDistance:600,detailExitDistance:700});
  assert.equal(mesh.visible,true);assert.equal(proxyMesh.visible,false);
- assert.equal(updateOpenWorldVisibilityBatches([batch],1100,250),1);
+ assert.equal(updateOpenWorldVisibilityBatches([batch],1250,250),1);
  assert.equal(mesh.visible,false);assert.equal(proxyMesh.visible,true);
- assert.equal(updateOpenWorldVisibilityBatches([batch],900,250),0,'keep far proxy inside the detail hysteresis band');
+ assert.equal(updateOpenWorldVisibilityBatches([batch],1150,250),0,'keep far proxy inside the detail hysteresis band');
  assert.equal(updateOpenWorldVisibilityBatches([batch],500,250),1);
  assert.equal(mesh.visible,true);assert.equal(proxyMesh.visible,false);
  assert.equal(updateOpenWorldVisibilityBatches([batch],3000,250),1);
