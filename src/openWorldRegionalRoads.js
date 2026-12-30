@@ -68,13 +68,13 @@ function uniqueCoreEndpoints(paths){
  * and terrain integration milestone.
  */
 export function createOpenWorldRegionalRoadPlan({
- mapId='desk',seed=1,innerRadius=38,outerRadius=132,radialCount=8,
+ mapId='desk',seed=1,innerRadius=38,outerRadius=540,radialCount=8,
  ringSegments=32,radialSegments=12,hubRadius=9,hubSegments=8,
  existingPaths=[],maxCoreConnectorDistance=58
 }={}){
  if(typeof mapId!=='string'||!mapId.trim()||!Number.isInteger(seed)||
   ![innerRadius,outerRadius,hubRadius,maxCoreConnectorDistance].every(Number.isFinite)||
-  innerRadius<18||outerRadius<=innerRadius+30||outerRadius>220||hubRadius<4||hubRadius>18||
+  innerRadius<18||outerRadius<=innerRadius+30||outerRadius>600||hubRadius<4||hubRadius>18||
   maxCoreConnectorDistance<0||!Number.isInteger(radialCount)||radialCount<4||radialCount>12||
   !Number.isInteger(ringSegments)||ringSegments<radialCount*2||ringSegments>96||ringSegments%radialCount!==0||
   !Number.isInteger(radialSegments)||radialSegments<4||radialSegments>32||
