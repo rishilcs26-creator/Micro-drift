@@ -2,6 +2,7 @@
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
 const wrapAngle=a=>Math.atan2(Math.sin(a),Math.cos(a));
+import { distanceToRoadEnvelope } from './openWorldRoadSafety.js?v=roadside-safety-envelope-1';
 export function createContinuousMountainBeltPlan({peaks=[],innerRadius=1350,outerRadius=3650,angularSegments=192,radialSegments=20,baseHeight=18,radialSpread=310,angularSpread=1.15,geologyAmplitude=9,blendPower=3.2,foothillLift=34,foothillStart=.025,foothillEnd=.56,valleyDepth=11,roads=[],roadClearance=34,roadBlend=76}={}){
  if(!Array.isArray(peaks)||!peaks.length||!Number.isFinite(innerRadius)||!Number.isFinite(outerRadius)||innerRadius<500||outerRadius<=innerRadius||
  !Number.isInteger(angularSegments)||angularSegments<48||angularSegments>512||!Number.isInteger(radialSegments)||radialSegments<6||radialSegments>96||
