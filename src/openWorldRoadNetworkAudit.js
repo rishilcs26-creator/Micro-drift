@@ -24,6 +24,7 @@ export function auditOpenWorldRoadNetwork(roads,{endpointTolerance=1.5}={}){
    if(dx*dx+dz*dz<=tol2){match=candidate.edge;break;}
   }
   if(match>=0)unite(i,match);
+  const endpointBucket=key(point.x,point.z);let endpointList=buckets.get(endpointBucket);if(!endpointList){endpointList=[];buckets.set(endpointBucket,endpointList);}endpointList.push({x:point.x,z:point.z,edge:i});
   let cluster=null;
   for(let x=cx-1;x<=cx+1&&!cluster;x++)for(let z=cz-1;z<=cz+1&&!cluster;z++)for(const candidate of clusterBuckets.get(x+','+z)||[]){const dx=point.x-candidate.x,dz=point.z-candidate.z;if(dx*dx+dz*dz<=tol2){cluster=candidate;break;}}
   if(!cluster){cluster={x:point.x,z:point.z,edges:new Set()};clusters.push(cluster);const bucketKey=key(point.x,point.z);let bucket=clusterBuckets.get(bucketKey);if(!bucket){bucket=[];clusterBuckets.set(bucketKey,bucket);}bucket.push(cluster);}
