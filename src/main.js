@@ -1570,9 +1570,7 @@ function buildWorld() {
       trafficPlan.forEach((vehicle,index)=>{body.setColorAt(index,new THREE.Color(palette[vehicle.paint%palette.length]));});
       if(body.instanceColor)body.instanceColor.needsUpdate=true;
       for(const batch of [body,cabin,wheels,headlights,taillights]){batch.castShadow=false;batch.receiveShadow=false;scene.add(batch);}
-      openWorldFleetStaticColliders={segments:[...OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.segments,...OPEN_WORLD_SCENERY_COLLIDERS.segments,...OPEN_WORLD_ROADSIDE_COLLIDERS.segments,...OPEN_WORLD_RETAINING_WALL_COLLIDERS.segments,...OPEN_WORLD_ROAD_CUT_COLLIDERS.segments,...OPEN_WORLD_DRAINAGE_HEADWALL_COLLIDERS.segments,...OPEN_WORLD_SCENIC_STOP_COLLIDERS.segments,...OPEN_WORLD_DISCOVERY_LANDMARK_COLLIDERS.segments],circles:[...OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.circles,...OPEN_WORLD_SCENERY_COLLIDERS.circles,...OPEN_WORLD_ROADSIDE_COLLIDERS.circles,...OPEN_WORLD_RETAINING_WALL_COLLIDERS.circles,...OPEN_WORLD_ROAD_REFLECTOR_COLLIDERS.circles,...OPEN_WORLD_SCENIC_STOP_COLLIDERS.circles,...OPEN_WORLD_ROADSIDE_LAMP_COLLIDERS.circles]};
-      openWorldTestFleet=createOpenWorldTestFleet(trafficPlan,{mapId:map.id,maxAgents:trafficPlan.length,sampleInterval:1,sampleCapacity:240});
-      ambientTraffic={plan:trafficPlan,fleet:openWorldTestFleet,body,cabin,wheels,headlights,taillights,headlightMaterial:lampMaterial};
+      ambientTraffic={plan:trafficPlan,body,cabin,wheels,headlights,taillights,headlightMaterial:lampMaterial};
     }
     const windowPlan=createDestinationWindowGlowPlan(architecturePlan.buildings,{maxWindows:240,seed:Object.keys(MAPS).indexOf(map.id)+1701});
     if(windowPlan.length){
@@ -1679,6 +1677,11 @@ function buildWorld() {
   const roadsideLampPlan=createRoadsideLightingPlan(trackData.roads);
   OPEN_WORLD_ROADSIDE_LAMP_COLLIDERS=createOpenWorldRoadsideLampColliders(roadsideLampPlan);
   buildRoadsideLighting({roads:trackData.roads,plan:roadsideLampPlan,addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(scene,w,h,d,material,x,y,z,rx,ry,rz),mat});
+  if(ambientTraffic?.plan?.length){
+    openWorldFleetStaticColliders={segments:[...OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.segments,...OPEN_WORLD_SCENERY_COLLIDERS.segments,...OPEN_WORLD_ROADSIDE_COLLIDERS.segments,...OPEN_WORLD_RETAINING_WALL_COLLIDERS.segments,...OPEN_WORLD_ROAD_CUT_COLLIDERS.segments,...OPEN_WORLD_DRAINAGE_HEADWALL_COLLIDERS.segments,...OPEN_WORLD_SCENIC_STOP_COLLIDERS.segments,...OPEN_WORLD_DISCOVERY_LANDMARK_COLLIDERS.segments],circles:[...OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.circles,...OPEN_WORLD_SCENERY_COLLIDERS.circles,...OPEN_WORLD_ROADSIDE_COLLIDERS.circles,...OPEN_WORLD_RETAINING_WALL_COLLIDERS.circles,...OPEN_WORLD_ROAD_REFLECTOR_COLLIDERS.circles,...OPEN_WORLD_SCENIC_STOP_COLLIDERS.circles,...OPEN_WORLD_ROADSIDE_LAMP_COLLIDERS.circles]};
+    openWorldTestFleet=createOpenWorldTestFleet(ambientTraffic.plan,{mapId:map.id,maxAgents:ambientTraffic.plan.length,sampleInterval:1,sampleCapacity:240});
+    ambientTraffic.fleet=openWorldTestFleet;
+  }
   // Build 2.39: reflective route-edge delineators improve corner/road readability.
   // Posts are placed outside the shoulder and remain scenery-only (no colliders).
   buildRoadDelineators({roads:trackData.roads,accent:map.accent,addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(scene,w,h,d,material,x,y,z,rx,ry,rz),mat});
