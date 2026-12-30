@@ -873,3 +873,5 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The evolving wind field drives rain and tire-spray transport, mist drift, and wind-responsive tree canopies, grass, shrubs and wildflowers.
 - Mountain stream, pool and waterfall surface glints respond to the same wind direction and turbulence while preserving authored downhill current vectors.
 - Wind remains a presentation/weather transport signal and does not inject unvalidated forces into player vehicle physics.
+
+- PC volumetric cloud drift consumes the same physical wind-speed sample as rain and foliage, converted to a bounded world-space UV velocity. Cloud layers no longer treat a unit direction vector as metres-per-second drift.
