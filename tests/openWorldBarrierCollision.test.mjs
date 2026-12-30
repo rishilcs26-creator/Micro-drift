@@ -29,4 +29,4 @@ test('barrier colliders reset and are merged only into open-world physics',()=>{
  assert.match(main,/roads:trackData\.roads,plan:barrierPlan/);
  assert.match(main,/OPEN_WORLD_BARRIER_COLLIDERS=\{segments:\[\],circles:\[\]\}/);
  assert.match(main,/\.\.\.OPEN_WORLD_BARRIER_COLLIDERS\.segments/);
-});;
+});
