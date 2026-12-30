@@ -3,12 +3,13 @@ import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {basename,join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {REFERENCE_GLB_ASSETS,inspectGLBBuffer} from './verifyReferenceVehicleAssets.mjs';
+import {analyzeReferenceWheelGeometry} from '../src/vehicleWheelSegmentation.js';
 
 export const WHEEL_DIAGNOSTIC_PROFILES=Object.freeze({
- timeAttack:{axis:2,centres:{frontLeft:[.2997,-.0525,.1534],frontRight:[.3172,-.0433,-.1421],rearLeft:[-.2733,-.0585,.1773],rearRight:[-.323,-.0597,-.1669]},radius:.135,halfWidth:.075},
- outlaw:{axis:0,centres:{frontLeft:[-.174,-.0587,.3152],frontRight:[.1589,-.0599,.32],rearLeft:[-.1558,-.0443,-.2161],rearRight:[.1534,-.0425,-.2212]},radius:.145,halfWidth:.085},
- kei:{axis:2,centres:{frontLeft:[.2669,-.0763,.1791],frontRight:[.2627,-.0656,-.183],rearLeft:[-.2347,-.0614,.1864],rearRight:[-.2352,-.0667,-.1851]},radius:.135,halfWidth:.075},
- jdm:{axis:0,centres:{frontLeft:[-.1736,-.0749,.3013],frontRight:[.1691,-.0699,.3009],rearLeft:[-.1744,-.0629,-.3204],rearRight:[.1792,-.0574,-.3046]},radius:.14,halfWidth:.08}
+ timeAttack:{axis:2,rotationY:-Math.PI/2,centres:{frontLeft:[.2997,-.0525,.1534],frontRight:[.3172,-.0433,-.1421],rearLeft:[-.2733,-.0585,.1773],rearRight:[-.323,-.0597,-.1669]},radius:.135,halfWidth:.075},
+ outlaw:{axis:0,rotationY:0,centres:{frontLeft:[-.174,-.0587,.3152],frontRight:[.1589,-.0599,.32],rearLeft:[-.1558,-.0443,-.2161],rearRight:[.1534,-.0425,-.2212]},radius:.145,halfWidth:.085},
+ kei:{axis:2,rotationY:-Math.PI/2,centres:{frontLeft:[.2669,-.0763,.1791],frontRight:[.2627,-.0656,-.183],rearLeft:[-.2347,-.0614,.1864],rearRight:[-.2352,-.0667,-.1851]},radius:.135,halfWidth:.075},
+ jdm:{axis:0,rotationY:0,centres:{frontLeft:[-.1736,-.0749,.3013],frontRight:[.1691,-.0699,.3009],rearLeft:[-.1744,-.0629,-.3204],rearRight:[.1792,-.0574,-.3046]},radius:.14,halfWidth:.08}
 });
 
 function readAccessor(gltf,binary,index){
@@ -60,6 +61,17 @@ function analyseVehicle(file,id){
    }
    summaries[corner]={candidateTriangleCount:candidate.length,meanRadialError:mean(radialErrors),meanAxialOffset:mean(axialOffsets),candidateArea:areas.reduce((a,b)=>a+b,0),sampleTriangleIds:candidate.slice(0,64)};
   }
+  if(primitives.length===1){
+   const packedPositions=new Float32Array(positions.length*3);
+   for(let i=0;i<positions.length;i++){packedPositions[i*3]=positions[i][0];packedPositions[i*3+1]=positions[i][1];packedPositions[i*3+2]=positions[i][2];}
+   const packedIndices=Uint32Array.from(indices);
+   const positionAttribute={count:positions.length,getX:i=>packedPositions[i*3],getY:i=>packedPositions[i*3+1],getZ:i=>packedPositions[i*3+2]};
+   const geometry={getAttribute:name=>name==='position'?positionAttribute:null,index:{array:packedIndices,count:packedIndices.length}};
+   result.wheelIsolation=analyzeReferenceWheelGeometry(geometry,{
+    rotationY:profile.rotationY,wheelCenters:profile.centres,
+    wheelEnvelope:{radius:profile.radius,halfWidth:profile.halfWidth}
+   });
+  }
   result.primitives.push({primitiveIndex:p,mode:primitive.mode??4,material:primitive.material??null,vertexCount:positions.length,indexCount:indices.length,triangleCount:triangles,attributes:Object.keys(primitive.attributes||{}),indexComponentType:primitive.indices===undefined?'implicit':json.accessors[primitive.indices]?.componentType});
   result.wheelCandidates=Object.fromEntries(Object.entries(summaries).map(([corner,summary])=>[corner,{...(result.wheelCandidates[corner]||{}),...summary,primitiveIndex:p}]));
  }
@@ -69,11 +81,11 @@ function analyseVehicle(file,id){
 }
 export function createWheelGeometryDiagnostic(sourceDirectory,outputFile){
  const reports=REFERENCE_GLB_ASSETS.map(asset=>analyseVehicle(join(resolve(sourceDirectory),asset.file),asset.id));
- const report={schemaVersion:1,generatedAt:new Date().toISOString(),purpose:'candidate discovery only; no wheel triangles are approved for runtime articulation',classification:'UNVERIFIED',vehicles:reports};
+ const report={schemaVersion:2,generatedAt:new Date().toISOString(),purpose:'geometry-isolation verification only; runtime wheel articulation remains disabled until browser validation',classification:'UNVERIFIED',geometryIsolationClassification:reports.every(vehicle=>vehicle.wheelIsolation?.geometryIsolation?.valid===true)?'PASS':'FAIL',vehicles:reports};
  mkdirSync(resolve(outputFile,'..'),{recursive:true});writeFileSync(outputFile,JSON.stringify(report,null,2)+'\n');
  return report;
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const [source,output]=process.argv.slice(2);if(!source||!output){console.error('Usage: node scripts/diagnoseReferenceVehicleWheels.mjs <source-model-dir> <output-json>');process.exitCode=2;}
- else try{const report=createWheelGeometryDiagnostic(source,output);for(const v of report.vehicles)console.log(v.id+': '+v.totalTriangles+' triangles; '+Object.entries(v.wheelCandidates).map(([k,x])=>k+'='+x.candidateTriangleCount).join(', '));console.log('Candidate report written. Classification remains UNVERIFIED; no wheel segmentation is enabled.');}catch(error){console.error(error.stack||error);process.exitCode=1;}
+ else try{const report=createWheelGeometryDiagnostic(source,output);for(const v of report.vehicles){const isolation=v.wheelIsolation?.geometryIsolation;console.log(v.id+': '+v.totalTriangles+' triangles; geometry isolation '+(isolation?.valid?'PASS':'FAIL')+'; wheel triangles '+(v.wheelIsolation?.wheelTriangleCounts||[]).map(x=>x.name+'='+x.triangles).join(', '));}console.log('Geometry isolation classification: '+report.geometryIsolationClassification+'. Runtime articulation remains UNVERIFIED and disabled until browser validation.');}catch(error){console.error(error.stack||error);process.exitCode=1;}
 }
