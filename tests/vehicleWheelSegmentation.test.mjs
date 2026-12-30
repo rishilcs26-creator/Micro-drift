@@ -164,3 +164,27 @@ test('fixed calibrated wheel cylinder rejects welded arch geometry outside the t
  assert.equal(isTriangleInsideWheelEnvelope(position,indices,0,calibratedTyreCenter,0,2,.14,.08),true);
  assert.equal(isTriangleInsideWheelEnvelope(position,indices,3,calibratedTyreCenter,0,2,.14,.08),false);
 });
+
+test('geometry isolation report counts only triangles that survive the live calibrated tyre cylinder',()=>{
+  const result=analyzeReferenceWheelGeometry(combinedGeometry(),{
+    rotationY:0,
+    wheelEnvelope:{radius:.135,halfWidth:.075}
+  });
+  assert.equal(result.loaded,true,result.reason);
+  assert.equal(result.geometryIsolation.valid,true);
+  assert.deepEqual(result.wheelTriangleCounts.map(item=>item.triangles),[12,12,12,12]);
+  assert.equal(result.isolatedTriangleCount,48);
+  assert.equal(result.bodyTriangleCount,12);
+});
+
+test('geometry isolation report fails closed when calibrated tyre envelopes clip away a wheel',()=>{
+  const result=analyzeReferenceWheelGeometry(combinedGeometry(),{
+    rotationY:0,
+    wheelEnvelope:{radius:.02,halfWidth:.01}
+  });
+  assert.equal(result.loaded,true,result.reason);
+  assert.equal(result.geometryIsolation.valid,false);
+  assert.deepEqual(result.geometryIsolation.failedWheels,['rearLeft','rearRight','frontLeft','frontRight']);
+  assert.equal(result.isolatedTriangleCount,0);
+  assert.equal(result.bodyTriangleCount,60);
+});
