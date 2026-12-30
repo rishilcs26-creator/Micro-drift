@@ -39,7 +39,7 @@ mindmap
       Near-player prioritized terrain rebuild queue
       Maximum two chunk geometry rebuilds per physics tick
       500 m spatial vegetation batches
-      Distance and hysteresis visibility budgets
+      Distance and hysteresis visibility budgets\n      Round-robin visibility scheduler: max 128 batches per physics tick
       Far-field vegetation density LOD proxies
       500 m cell-based building detail and silhouette LOD
       Deterministic representative instance sampling
@@ -204,6 +204,14 @@ Repository inventory at the time this map was authored: **209 JavaScript source 
 - Each cell has a full-detail architecture group and a far proxy group. Far proxies use the existing shared static-box batcher and one simplified silhouette per building; they do not create a separate high-poly asset or duplicate collision geometry.
 - The existing visibility scheduler applies independent detail and outer-cell hysteresis. Visual transitions, skyline fidelity, window-light behaviour, and memory/CPU/GPU impact still need browser inspection and target-PC profiling.
 - Building collision generation remains based on the complete original architecture plan before any render-only LOD grouping.
+
+## Frame-budgeted scenery visibility scheduling
+
+- `updateOpenWorldVisibilityBatchesBudgeted` processes at most 128 visibility batches per physics tick using a persistent round-robin cursor.
+- Cell-distance and detail-distance hysteresis remain intact, including far-density proxy swaps. Mesh visibility is only written when the state changes.
+- A complete sweep takes `ceil(batchCount / 128)` physics ticks. This is a hard work bound per tick, not a measured CPU-performance claim.
+- The cursor resets on world rebuild so batches from a previous destination cannot leak into the new schedule.
+- The original non-budgeted helper remains available for deterministic tests and small callers; production uses the bounded scheduler.
 
 ## Biome-specific vegetation streaming profiles
 
