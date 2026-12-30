@@ -133,6 +133,8 @@ test('every open-world map wires coverage agents into physics, traffic rendering
  assert.match(main,/batchSize:mobileGraphics\?20:40/);
  assert.match(fleetSource,/sampleFleetAvoidance\(/);
  assert.match(fleetSource,/avoidanceEvents/);
+ assert.match(fleetSource,/effectiveThrottle=throttle\*\(avoidance\.speedScale/);
+ assert.match(fleetSource,/effectiveBrake=Math\.max\(brake/);
  assert.match(main,/openWorldTestFleet\.step\(dt/);
  assert.match(main,/OPEN_WORLD_TRAFFIC_COLLIDERS=\{segments:\[\],circles:\[\]\}/);
  assert.doesNotMatch(main,/player:\{x:engine\.x,z:engine\.z/);
