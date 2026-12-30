@@ -3435,7 +3435,6 @@ function frame(){
     if(stuntHud&&sim.stuntScore){stuntHud.classList.toggle('visible',sim.stuntScore.popupTimer>0);if(sim.stuntScore.popupTimer>0){stuntAward.textContent='+'+sim.stuntScore.lastAward.toLocaleString();stuntLabel.textContent=sim.stuntScore.lastLabel;}stuntTotal.textContent='STUNT SCORE · '+sim.stuntScore.totalScore.toLocaleString();}
     car.position.set(sim.x,.08+sim.height+sampleVehicleVisualGroundOffset(sim),sim.z);
     car.rotation.set(sim.bodyPitch,sim.yaw,sim.bodyRoll);
-    if(pcGraphicsDevice&&pcTyreContactShadowState)pcTyreContactShadowState.update({x:sim.x,z:sim.z,yaw:sim.yaw,airborne:!!sim.airborne,suspension:sim.suspension,profile:pcGraphicsProfile.id});
     const steerVisual=THREE.MathUtils.clamp(state.steer,-1,1);
 
     updateRace();
@@ -3453,6 +3452,7 @@ function frame(){
       entry.brakeGlow.material.emissiveIntensity=entry.brakeHeat*2.6;
       entry.brakeGlow.material.opacity=.35+entry.brakeHeat*.57;
     });
+    if(pcGraphicsDevice&&pcTyreContactShadowState)pcTyreContactShadowState.update({x:sim.x,z:sim.z,yaw:sim.yaw,airborne:!!sim.airborne,suspension:sim.suspension,wheelEntries:wheels,profile:pcGraphicsProfile.id});
     updateHud();
     trackMapRefresh+=dt;
     if(trackMapRefresh>=.1){drawTrackMap();drawRearMirror();trackMapRefresh%=.1;}
