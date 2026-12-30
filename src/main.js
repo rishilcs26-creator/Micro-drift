@@ -25,6 +25,7 @@ import {createMobileHeatHazeState,updateMobileHeatHaze,disposeMobileHeatHazeStat
 import {createMobileContactShadowState,updateMobileContactShadow,disposeMobileContactShadowState} from './mobileContactShadow.js?v=mobile-contact-shadow-1';
 import {createMacroDriftComposer} from './postProcessing.js?v=pc-hdr-postprocessing-1';
 import {attachCinematicLensPass} from './cinematicLens.js?v=phase5b-cinematic-lens-1';
+import {applyRoadPuddlesShader} from './phase5Water.js?v=phase5a-road-puddles-1';
 import {PCHeatHazeEffect,updatePCHeatHazeEffect} from './pcHeatHazeEffect.js?v=pc-heat-haze-composer-effect-1';
 import {CSM} from 'three/addons/csm/CSM.js';
 import {createPCCascadedShadowState} from './pcCascadedShadows.js?v=pc-cascaded-shadows-1';
@@ -222,7 +223,7 @@ let pcVehicleReflectionProfile=getPCVehicleReflectionProfile(pcGraphicsProfile.i
 let scene, camera, renderer, car, garageDisplayRig=null, garageTurntable=null, wheels=[], windupKey, clock, latestSim=null, softGroundRutVisuals=null, softGroundRutVisualClock=0, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode=playerPreferences.steeringMode, steeringPointer=null, steeringSensitivity=playerPreferences.steeringSensitivity;
 const skidContactScratch=new THREE.Vector3(),skidForwardScratch=new THREE.Vector3(0,0,1),skidVelocityScratch={x:0,z:0};
 let lastSpeedBlurIntensity=-1;
-let weatherProfile=null,weatherRain=null,weatherMist=null,weatherClock=0,weatherMaterials=[],roadWetnessMaterials=[],weatherBaseFog=null,weatherBaseBackground=null,groundDetailMaterial=null,dayNightLighting=null,nightSky=null,nightRoadMarkers=null,roadsideLuminaires=null,destinationWindowGlow=null,ambientTraffic=null;
+let weatherProfile=null,weatherRain=null,weatherMist=null,weatherClock=0,weatherMaterials=[],roadWetnessMaterials=[],roadPuddleEffects=[],weatherBaseFog=null,weatherBaseBackground=null,groundDetailMaterial=null,dayNightLighting=null,nightSky=null,nightRoadMarkers=null,roadsideLuminaires=null,destinationWindowGlow=null,ambientTraffic=null;
 const roadMarkingMaterials=[];
 const foliageWindMaterials=[];
 const environmentalFogMaterials=[];
@@ -796,6 +797,7 @@ function buildWorld() {
   discoveryWildlife=null;discoveryWildlifeClock=0;discoveryWildlifeTime=0;
   foliageWindMaterials.length=0;
   roadMarkingMaterials.length=0;
+  roadPuddleEffects.length=0;
   waterfallFlowMaterials.length=0;
   poolRippleMaterials.length=0;
   mountainStreamFlowMaterials.length=0;
@@ -1631,7 +1633,7 @@ function buildWorld() {
     roadGeometry.setAttribute('position',new THREE.Float32BufferAttribute(asphalt.positions,3));
     roadGeometry.setAttribute('uv',new THREE.Float32BufferAttribute(asphalt.uvs,2));
     roadGeometry.setIndex(asphalt.indices);roadGeometry.computeVertexNormals();roadGeometry.computeBoundingSphere();
-    const roadMaterial=track.clone();roadMaterial.side=THREE.DoubleSide;if(weatherProfile){registerWeatherMaterial(roadMaterial);registerOpenWorldRoadWetnessMaterial(roadMaterial);}const roadMesh=new THREE.Mesh(roadGeometry,roadMaterial);
+    const roadMaterial=track.clone();roadMaterial.side=THREE.DoubleSide;if(weatherProfile){registerWeatherMaterial(roadMaterial);registerOpenWorldRoadWetnessMaterial(roadMaterial);roadPuddleEffects.push(applyRoadPuddlesShader(roadMaterial,{THREE,wetness:0,puddleScale:.045}));}const roadMesh=new THREE.Mesh(roadGeometry,roadMaterial);
     roadMesh.name=openWorldLayout?'continuous-open-world-street-ribbon-'+i:'continuous-racing-road-ribbon';
     roadMesh.position.y=-.026;roadMesh.receiveShadow=true;roadMesh.castShadow=false;scene.add(roadMesh);
   }
@@ -3235,6 +3237,7 @@ function updateOpenWorldWeather(dt){
     entry.material.color.copy(entry.baseColor).lerp(wetTint,wetness*.16);
     entry.material.roughness=entry.baseRoughness+(0.38-entry.baseRoughness)*wetness;
   }
+  for(const puddle of roadPuddleEffects){puddle.setWetness(weather.wetness);puddle.update(dt);}
   const roadResponse=sampleOpenWorldRoadWetnessResponse({wetness:weather.wetness,rainIntensity:weather.rainIntensity,nightBlend:roadMarkingNightBlend});
   for(const material of roadWetnessMaterials){
     const uniforms=material.userData.roadWetnessUniforms;
