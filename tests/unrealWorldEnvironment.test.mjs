@@ -1315,3 +1315,15 @@ test('storm weather grades exposure, bloom and vignette through cinematic contro
  assert.match(weather,/bOverride_VignetteIntensity = true/);
  assert.match(weather,/VignetteIntensity = FMath::Clamp\(Weather/);
 });
+
+ 
+test('storm weather broadens the directional sun source for softer shadows',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/float StormSunSourceAngleDegrees = 1\.65f/);
+ const start=source.indexOf('void AMacroDriftWorldBuilder::UpdateAlpineWeather(float');
+ const end=source.indexOf('void AMacroDriftWorldBuilder::ConfigureLighting()',start);
+ const weather=source.slice(start,end);
+ assert.match(weather,/Sun->SetSourceAngle\(FMath::Lerp\(0\.72f/);
+ assert.match(weather,/StormSunSourceAngleDegrees/);
+});
