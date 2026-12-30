@@ -9,7 +9,7 @@ export function registerMountainFoliageWindMaterial(material, sway = 1) {
   }
   material.onBeforeCompile = shader => {
     shader.uniforms.uFoliageTime = { value: 0 };
-    shader.uniforms.uFoliageWind = { value: { x: 0, y: 0 } };
+    shader.uniforms.uFoliageWind = { value: { x: 0, y: 0, set(x, y) { this.x = x; this.y = y; return this; } } };
     shader.uniforms.uFoliageSway = { value: sway };
     shader.vertexShader = shader.vertexShader.replace(
       '#include <common>',
@@ -27,6 +27,7 @@ transformed.z += (uFoliageWind.y * 0.075 + mountainWindWave * 0.014) * mountainW
     );
     material.userData = material.userData || {};
     material.userData.foliageWindShader = shader;
+    material.userData.foliageWindSwayScale = sway;
   };
   material.customProgramCacheKey = () => 'macro-drift-mountain-foliage-wind-v1';
   material.needsUpdate = true;
