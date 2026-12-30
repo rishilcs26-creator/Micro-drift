@@ -820,3 +820,13 @@ test('alpine terrain gains altitude-masked multi-scale rock microrelief without 
  assert.match(sampler,/return BaseHeight \+ RockRelief/);
  assert.match(sampler,/DrainageCut = FMath::Max\(DrainageCut, Incision\)/);
 });
+
+
+test('layered alpine materials use continuous world-space noise coordinates rather than local UV islands',()=>{
+ const script=read('../Unreal/MacroDrift/Content/Python/create_macro_drift_materials.py');
+ assert.match(script,/MaterialExpressionWorldPosition/);
+ assert.match(script,/scaled_position/);
+ assert.match(script,/connect\(world_position, "", scaled_position, "A"\)/);
+ assert.match(script,/connect\(scaled_position, "", noise, "Position"\)/);
+ assert.doesNotMatch(script,/connect\(uv, "", scaled_uv, "A"\)/);
+});
