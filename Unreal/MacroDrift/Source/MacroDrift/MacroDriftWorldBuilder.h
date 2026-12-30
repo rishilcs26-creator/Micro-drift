@@ -49,6 +49,9 @@ protected:
     TArray<TObjectPtr<UProceduralMeshComponent>> AlpineStreams;
 
     UPROPERTY(Transient)
+    TArray<TObjectPtr<UProceduralMeshComponent>> AlpineStreamWetMargins;
+
+    UPROPERTY(Transient)
     TArray<TObjectPtr<UProceduralMeshComponent>> AlpineWaterfalls;
 
     UPROPERTY(Transient)
@@ -149,6 +152,7 @@ private:
     void BuildFallenTimber();
     void BuildRoadPuddles();
     void BuildAlpineStreams();
+    void BuildAlpineStreamWetMargins();
     void BuildAlpineStreamBanks();
     void BuildRiparianReeds();
     void BuildAlpineWaterfalls();
