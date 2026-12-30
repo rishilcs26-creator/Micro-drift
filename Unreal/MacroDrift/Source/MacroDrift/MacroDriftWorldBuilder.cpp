@@ -57,6 +57,7 @@ void AMacroDriftWorldBuilder::OnConstruction(const FTransform& Transform)
     BuildRoadPuddles();
     BuildAlpineStreams();
     BuildAlpineStreamWetMargins();
+    BuildAlpineStreamRiffles();
     BuildAlpineStreamBanks();
     BuildRiparianReeds();
     BuildAlpineWaterfalls();
@@ -768,6 +769,74 @@ void AMacroDriftWorldBuilder::BuildAlpineStreamWetMargins()
             Margin->SetMaterial(0, Dynamic);
         }
         AlpineStreamWetMargins.Add(Margin);
+    }
+}
+
+
+void AMacroDriftWorldBuilder::BuildAlpineStreamRiffles()
+{
+    if (AlpineStreamRiffles)
+    {
+        AlpineStreamRiffles->DestroyComponent();
+        AlpineStreamRiffles = nullptr;
+    }
+    UStaticMesh* FoamMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+    if (!FoamMesh) return;
+    AlpineStreamRiffles = NewObject<UInstancedStaticMeshComponent>(this);
+    if (!AlpineStreamRiffles) return;
+    AlpineStreamRiffles->SetupAttachment(RootComponent);
+    AlpineStreamRiffles->SetStaticMesh(FoamMesh);
+    AlpineStreamRiffles->SetMobility(EComponentMobility::Static);
+    AlpineStreamRiffles->SetNumCustomDataFloats(1);
+    AlpineStreamRiffles->SetCullDistances(6500, 18000);
+    AlpineStreamRiffles->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    UMaterialInterface* FoamBase = LoadObject<UMaterialInterface>(nullptr,
+        TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    if (FoamBase)
+    {
+        UMaterialInstanceDynamic* FoamMaterial = UMaterialInstanceDynamic::Create(FoamBase, this);
+        if (FoamMaterial)
+        {
+            const FLinearColor FoamTint(0.56f, 0.78f, 0.79f, 1.0f);
+            FoamMaterial->SetVectorParameterValue(TEXT("Color"), FoamTint);
+            FoamMaterial->SetVectorParameterValue(TEXT("BaseColor"), FoamTint);
+            FoamMaterial->SetScalarParameterValue(TEXT("Roughness"), 0.34f);
+            AlpineStreamRiffles->SetMaterial(0, FoamMaterial);
+        }
+    }
+    AlpineStreamRiffles->RegisterComponent();
+
+    constexpr int32 RiffleStations = 36;
+    for (int32 StreamIndex = 0; StreamIndex < 3; ++StreamIndex)
+    {
+        const float BranchOffset = (float(StreamIndex) - 1.0f) * 390.0f;
+        for (int32 Station = 0; Station < RiffleStations; ++Station)
+        {
+            const float T = (float(Station) + 0.37f * float(StreamIndex + 1))
+                / float(RiffleStations);
+            const float X = FMath::Lerp(-WorldExtent * 0.88f, WorldExtent * 0.88f, T);
+            const float Y = FMath::Sin(X * 0.00042f) * 1150.0f + BranchOffset
+                + FMath::Sin(T * 18.0f + float(StreamIndex) * 1.7f) * (95.0f + StreamIndex * 24.0f);
+            const float Width = 82.0f + 24.0f * FMath::Sin(T * 31.0f + float(StreamIndex));
+            const float Phase = float(Station) * 2.173f + float(StreamIndex) * 1.91f;
+            const float Lateral = FMath::Sin(Phase) * Width * 0.42f;
+            const FVector Before(X - 45.0f, Y - FMath::Cos(X * 0.00042f) * 0.8505f, 0.0f);
+            const FVector After(X + 45.0f, Y + FMath::Cos(X * 0.00042f) * 0.8505f, 0.0f);
+            const FVector Forward = (After - Before).GetSafeNormal2D();
+            const FVector Side = Forward.RotateAngleAxis(90.0f, FVector::UpVector);
+            const FVector Point = FVector(X, Y, 0.0f) + Side * Lateral;
+            const float Z = SampleTerrainHeight(Point.X, Point.Y) + 17.0f
+                + 2.0f * FMath::Sin(Phase * 1.37f);
+            const float Length = 0.18f + (FMath::Sin(Phase * 0.73f) + 1.0f) * 0.11f;
+            const float WidthScale = 0.035f + (FMath::Cos(Phase * 0.91f) + 1.0f) * 0.018f;
+            const FTransform RiffleTransform(
+                FRotator(0.0f, Forward.Rotation().Yaw + FMath::Sin(Phase) * 24.0f, 0.0f),
+                FVector(Point.X, Point.Y, Z),
+                FVector(Length, WidthScale, 0.012f));
+            const int32 Instance = AlpineStreamRiffles->AddInstanceWorldSpace(RiffleTransform);
+            AlpineStreamRiffles->SetCustomDataValue(Instance, 0,
+                0.72f + (FMath::Sin(Phase * 0.57f) + 1.0f) * 0.13f, false);
+        }
     }
 }
 
