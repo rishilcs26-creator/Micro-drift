@@ -841,3 +841,16 @@ test('alpine rock relief intensity and elevation threshold are exposed as bounde
  assert.match(source,/FMath::Clamp\(AlpineRockReliefElevationStart, 0\.0f, 3000\.0f\)/);
  assert.match(source,/FMath::Clamp\(AlpineRockReliefStrength, 0\.0f, 2\.0f\)/);
 });
+
+
+test('layered alpine PBR materials derive bounded roughness variation from world-space noise',()=>{
+ const script=read('../Unreal/MacroDrift/Content/Python/create_macro_drift_materials.py');
+ assert.match(script,/RoughnessVariation/);
+ assert.match(script,/RoughnessNoiseCenter/);
+ assert.match(script,/MaterialExpressionSubtract/);
+ assert.match(script,/MaterialExpressionMultiply/);
+ assert.match(script,/MaterialExpressionAdd/);
+ assert.match(script,/MaterialExpressionSaturate/);
+ assert.match(script,/connect\(centered_noise, "", rough_delta, "A"\)/);
+ assert.match(script,/connect\(bounded_roughness, "", unreal\.MaterialProperty\.MP_ROUGHNESS\)/);
+});
