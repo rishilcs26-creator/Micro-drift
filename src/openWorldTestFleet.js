@@ -21,11 +21,35 @@ function laneDeviation(x,z,vehicle){
  }
  return best;
 }
-function nearbyStaticColliders(x,z,source,range=32){
- const colliders=source||{segments:[],circles:[]};
- const segments=(colliders.segments||[]).filter(w=>Math.max(w.x1,w.x2)+(w.radius||0)>=x-range&&Math.min(w.x1,w.x2)-(w.radius||0)<=x+range&&Math.max(w.z1,w.z2)+(w.radius||0)>=z-range&&Math.min(w.z1,w.z2)-(w.radius||0)<=z+range);
- const circles=(colliders.circles||[]).filter(o=>Math.hypot(o.x-x,o.z-z)<=range+(o.radius||0));
- return {segments,circles};
+function createStaticColliderIndex(source,cellSize=96){
+ const buckets=new Map(),oversizedSegments=[],oversizedCircles=[];
+ const segments=source?.segments||[],circles=source?.circles||[];
+ const insert=(item,type,minX,maxX,minZ,maxZ)=>{
+  if(![minX,maxX,minZ,maxZ].every(Number.isFinite))return;
+  const x0=Math.floor(minX/cellSize),x1=Math.floor(maxX/cellSize),z0=Math.floor(minZ/cellSize),z1=Math.floor(maxZ/cellSize);
+  if((x1-x0+1)*(z1-z0+1)>64){(type==='segment'?oversizedSegments:oversizedCircles).push(item);return;}
+  for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){
+   const key=x+','+z;let bucket=buckets.get(key);if(!bucket)buckets.set(key,bucket={segments:[],circles:[]});
+   bucket[type==='segment'?'segments':'circles'].push(item);
+  }
+ };
+ for(const segment of segments)insert(segment,'segment',Math.min(segment.x1,segment.x2)-(segment.radius||0),Math.max(segment.x1,segment.x2)+(segment.radius||0),Math.min(segment.z1,segment.z2)-(segment.radius||0),Math.max(segment.z1,segment.z2)+(segment.radius||0));
+ for(const circle of circles)insert(circle,'circle',circle.x-(circle.radius||0),circle.x+(circle.radius||0),circle.z-(circle.radius||0),circle.z+(circle.radius||0));
+ return {cellSize,buckets,oversizedSegments,oversizedCircles};
+}
+function nearbyStaticColliders(x,z,index,range=32){
+ if(!index?.buckets)return {segments:[],circles:[]};
+ const {cellSize,buckets}=index,x0=Math.floor((x-range)/cellSize),x1=Math.floor((x+range)/cellSize),z0=Math.floor((z-range)/cellSize),z1=Math.floor((z+range)/cellSize);
+ const segments=new Set(index.oversizedSegments),circles=new Set(index.oversizedCircles);
+ for(let cx=x0;cx<=x1;cx++)for(let cz=z0;cz<=z1;cz++){
+  const bucket=buckets.get(cx+','+cz);if(!bucket)continue;
+  for(const item of bucket.segments)segments.add(item);
+  for(const item of bucket.circles)circles.add(item);
+ }
+ return {
+  segments:[...segments].filter(w=>Math.max(w.x1,w.x2)+(w.radius||0)>=x-range&&Math.min(w.x1,w.x2)-(w.radius||0)<=x+range&&Math.max(w.z1,w.z2)+(w.radius||0)>=z-range&&Math.min(w.z1,w.z2)-(w.radius||0)<=z+range),
+  circles:[...circles].filter(o=>Math.hypot(o.x-x,o.z-z)<=range+(o.radius||0))
+ };
 }
 function vehicleSample(agent){
  const s=agent.latest||agent.engine.snapshot(),prediction=clamp(agent.accumulator,0,.22),x=s.x+s.vx*prediction,z=s.z+s.vz*prediction,yaw=wrap(s.yaw+(agent.yawRate||0)*prediction);
@@ -58,7 +82,7 @@ export function createOpenWorldTestFleet(plan=[],{
   return {id:vehicle.id||'test-'+index,plan:vehicle,engine,latest:engine.snapshot(),elapsed:0,accumulator:0,yawRate:0,stuckFor:0,offRouteFor:0,sampleClock:0,lastImpact:0,collisionEvents:0,impactEvents:0,stuckEvents:0,offRouteEvents:0,engineErrors:0,boundaryEvents:0,recoveryEvents:0,maxDeviation:0,maxSlip:0,maxSpeed:0,speedTotal:0,speedSamples:0,finite:true,events:[]};
  });
  const samples=[],events=[],visitedCells=new Set();
- let elapsed=0,cursor=0,totalSamples=0,collisionEvents=0,impactEvents=0,stuckEvents=0,offRouteEvents=0,nonFiniteFrames=0,engineErrors=0,boundaryEvents=0,recoveryEvents=0,processedSteps=0;
+ let elapsed=0,cursor=0,totalSamples=0,collisionEvents=0,impactEvents=0,stuckEvents=0,offRouteEvents=0,nonFiniteFrames=0,engineErrors=0,boundaryEvents=0,recoveryEvents=0,processedSteps=0,staticBroadphaseCandidates=0,staticColliderSource=null,staticColliderIndex=null;
  const pushEvent=(agent,type,detail={})=>{
   const event={time:round(elapsed),mapId,vehicleId:agent.id,type,...detail};
   events.push(event);agent.events.push(event);
@@ -82,6 +106,7 @@ export function createOpenWorldTestFleet(plan=[],{
   step(dt,{bounds=null,surfaceAt=null,terrainHeightAt=null}={}){
    const frame=clamp(Number.isFinite(dt)?dt:0,0,.05);if(frame<=0||!agents.length)return this.getVehicles();
    elapsed+=frame;
+   if(bounds?.colliders!==staticColliderSource){staticColliderSource=bounds?.colliders||null;staticColliderIndex=createStaticColliderIndex(staticColliderSource);}
    for(const agent of agents)agent.accumulator=Math.min(.25,agent.accumulator+frame);
    // Keep every agent's physics clock close to wall time. The engine clamps one
    // call to 100 ms, so increase the time-slice batch when frame time rises.
@@ -111,7 +136,7 @@ export function createOpenWorldTestFleet(plan=[],{
     const neighbours=nearby.map(item=>item.sample);
     // QA probes collide with one another and the world, never the player vehicle.
     const dynamic=createOpenWorldTrafficColliders(neighbours,{maxVehicles:Math.min(16,neighbours.length)});
-    const staticColliders=nearbyStaticColliders(engine.x,engine.z,bounds?.colliders);
+    const staticColliders=nearbyStaticColliders(engine.x,engine.z,staticColliderIndex);staticBroadphaseCandidates+=staticColliders.segments.length+staticColliders.circles.length;
     const physicsBounds=bounds?{...bounds,colliders:{
      segments:[...staticColliders.segments,...dynamic.segments],
      circles:[...staticColliders.circles,...dynamic.circles]
@@ -162,7 +187,7 @@ export function createOpenWorldTestFleet(plan=[],{
   getVehicles(){return agents.map(vehicleSample);},
   getReport(){
    const speedSamples=agents.reduce((sum,a)=>sum+a.speedSamples,0),speedTotal=agents.reduce((sum,a)=>sum+a.speedTotal,0),totalCells=gridColumns*gridRows;
-   return {mapId,agentCount:agents.length,elapsedSeconds:round(elapsed),processedPhysicsSteps:processedSteps,sampleCount:samples.length,totalSamples,
+   return {mapId,agentCount:agents.length,elapsedSeconds:round(elapsed),processedPhysicsSteps:processedSteps,staticBroadphaseCandidates,sampleCount:samples.length,totalSamples,
     coverage:{visitedCells:visitedCells.size,totalCells,remainingCells:Math.max(0,totalCells-visitedCells.size),percent:round(visitedCells.size/totalCells*100),gridColumns,gridRows,halfExtent,visitedCellIds:[...visitedCells].sort((a,b)=>a-b)},
     collisionEvents,impactEvents,stuckEvents,offRouteEvents,recoveryEvents,nonFiniteFrames,engineErrors,boundaryEvents,
     meanSpeed:speedSamples?round(speedTotal/speedSamples):0,
