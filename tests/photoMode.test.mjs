@@ -16,3 +16,11 @@ test('Photo Mode keyboard state is module-scoped and available to setPhotoMode',
   const photoModeBody=main.slice(photoModeStart,main.indexOf('function updatePhotoCamera',photoModeStart));
   assert.match(photoModeBody,/keys\.clear\(\)/,'Photo Mode must clear held driving keys on entry and exit');
 });
+
+import {readFileSync as readHtml} from 'node:fs';
+const html=readHtml(new URL('../index.html',import.meta.url),'utf8');
+test('the published entry point invalidates the JavaScript module cache for the Photo Mode fix',()=>{
+  const moduleScript=html.match(/<script type="module" src="\.\/src\/main\.js\?([^"]+)"/);
+  assert.ok(moduleScript,'main module script URL must exist');
+  assert.match(moduleScript[1],/photo-mode-key-scope-fix-1/,'main module URL must carry the current Photo Mode cache version');
+});
