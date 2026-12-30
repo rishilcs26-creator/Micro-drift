@@ -109,6 +109,43 @@ export function isTriangleInsideWheelEnvelope(position, indices, offset, center,
   return true;
 }
 
+/**
+ * Measures whether retained wheel-surface normals point away from the calibrated
+ * axle centre in the wheel plane. This is diagnostic evidence only: brake faces,
+ * tread blocks and sidewalls make a single hard threshold unsafe for real assets.
+ */
+export function measureWheelRadialNormalEvidence(position, normal, indices, center, longitudinalAxis, lateralAxis, radius, halfWidth) {
+  if (!position || !normal || !indices || !Array.isArray(center) || center.length !== 3) {
+    return { available: false, sampleCount: 0, median: null, p10: null };
+  }
+  const scores = [];
+  for (let offset = 0; offset + 2 < indices.length; offset += 3) {
+    for (let corner = 0; corner < 3; corner++) {
+      const vertex = indices[offset + corner];
+      const longitudinal = position.getX(vertex) - center[longitudinalAxis];
+      const vertical = position.getY(vertex) - center[1];
+      const lateralDelta = (lateralAxis === 0 ? position.getX(vertex) : position.getZ(vertex)) - center[lateralAxis];
+      const radialLength = Math.hypot(longitudinal, vertical);
+      if (radialLength < 1e-5 || radialLength > radius || Math.abs(lateralDelta) > halfWidth) continue;
+      const nx = normal.getX(vertex), ny = normal.getY(vertex), nz = normal.getZ(vertex);
+      const normalLongitudinal = longitudinalAxis === 0 ? nx : nz;
+      const projectedLength = Math.hypot(normalLongitudinal, ny);
+      if (projectedLength < 1e-5) continue;
+      const score = Math.abs((normalLongitudinal * longitudinal + ny * vertical) /
+        (projectedLength * radialLength));
+      if (Number.isFinite(score)) scores.push(Math.max(0, Math.min(1, score)));
+    }
+  }
+  if (!scores.length) return { available: true, sampleCount: 0, median: null, p10: null };
+  scores.sort((a, b) => a - b);
+  const percentile = p => scores[Math.min(scores.length - 1, Math.floor((scores.length - 1) * p))];
+  const middle = Math.floor(scores.length / 2);
+  const median = scores.length % 2
+    ? scores[middle]
+    : (scores[middle - 1] + scores[middle]) * 0.5;
+  return { available: true, sampleCount: scores.length, median, p10: percentile(0.1) };
+}
+
 function findWheelAnchors(data, rotationY, wheelCenters) {
   if (wheelCenters && WHEEL_QUADRANTS.some(({ name }) => {
     const center = wheelCenters[name];
@@ -395,6 +432,7 @@ export function segmentReferenceWheelNodes(model, chassis, { THREE, rotationY = 
   }
 
   const wheelBuilds = [];
+  const wheelSurfaceDiagnostics = [];
   const disposePendingWheelGeometry = () => {
     for (const build of wheelBuilds) build.geometry?.dispose?.();
   };
@@ -427,6 +465,24 @@ export function segmentReferenceWheelNodes(model, chassis, { THREE, rotationY = 
       disposePendingWheelGeometry();
       return { loaded: false, reason: 'unsupported-interleaved-attributes' };
     }
+    const normalEvidence = measureWheelRadialNormalEvidence(
+      originalGeometry.getAttribute('position'),
+      originalGeometry.getAttribute('normal'),
+      groupedIndices[q + 1],
+      seed.center,
+      anchors.longitudinalAxis,
+      anchors.lateralAxis,
+      wheelEnvelope.radius,
+      wheelEnvelope.halfWidth
+    );
+    wheelSurfaceDiagnostics.push({
+      name: quadrant.name,
+      retainedTriangles: geometry.index.count / 3,
+      radialNormalMedian: normalEvidence.median,
+      radialNormalP10: normalEvidence.p10,
+      normalSampleCount: normalEvidence.sampleCount,
+      normalEvidenceAvailable: normalEvidence.available
+    });
     wheelBuilds.push({ quadrant, pivot, geometry, pivotName, chassisCenter });
   }
 
@@ -470,6 +526,7 @@ export function segmentReferenceWheelNodes(model, chassis, { THREE, rotationY = 
     hiddenWheelVisuals,
     componentCount: data.faceCounts.reduce((count, faces) => count + (faces > 0 ? 1 : 0), 0),
     wheelTriangleCounts: wheelBuilds.map(build => build.geometry.index.count / 3),
+    wheelSurfaceDiagnostics,
     wheelAnchorCenters: WHEEL_QUADRANTS.map(quadrant => ({ name: quadrant.name, center: anchors.best.get(quadrant.name).center })),
     bodyTriangleCount: bodyGeometry.index.count / 3
   };
