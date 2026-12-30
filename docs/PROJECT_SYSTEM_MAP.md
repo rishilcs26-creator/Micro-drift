@@ -183,6 +183,7 @@ Repository inventory at the time this map was authored: **197 JavaScript source 
 - **Intel:** bounded samples/incidents, per-agent metrics, performance timings and map-specific history.
 - **Report handoff:** the Settings diagnostics panel previews, copies and downloads a versioned JSON packet containing active fleet telemetry, persisted per-map history and road audits.
 - **ChatGPT summary:** a separate copy action creates a readable per-map summary of measured coverage, incidents, recovery, fleet timing and available road-audit findings; missing values are labelled rather than fabricated.
+- **Lossless compact report:** the Settings panel can copy a compact key-dictionary packet with run-length encoding for repeated arrays. It preserves every original report field and value, including per-agent records, recent samples, incidents and coverage arrays; the packet includes its key legend for interpretation.
 - **Storage boundary:** reports persist in browser localStorage and can be exported. They are not automatically uploaded to ChatGPT or a remote server.
 
 ## Current scale and world-density audit

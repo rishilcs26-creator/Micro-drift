@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createOpenWorldFleetExportPacket,serializeOpenWorldFleetExportPacket,formatOpenWorldFleetSummary} from '../src/openWorldFleetReportExport.js';
+import {createOpenWorldFleetExportPacket,serializeOpenWorldFleetExportPacket,formatOpenWorldFleetSummary,createOpenWorldFleetCompactPacket,serializeOpenWorldFleetCompactPacket,expandOpenWorldFleetCompactPacket} from '../src/openWorldFleetReportExport.js';
 
 test('fleet export packet includes live report, persisted map history and audit fields',()=>{
  const fleet={current:{mapId:'desk',agentCount:200,totalSamples:42},history:{pencil:{mapId:'pencil',totalSamples:12}},roadGradeAudit:{violations:2},roadNetworkAudit:{components:1},roadCorridorAudit:{steepTransitions:4}};
@@ -39,4 +39,18 @@ test('ChatGPT-ready summary reports coverage, incidents, performance and audit w
 test('ChatGPT-ready summary handles an empty report honestly',()=>{
  const summary=formatOpenWorldFleetSummary({});
  assert.match(summary,/No fleet telemetry has been recorded yet/);
+});
+
+test('lossless compact QA packet round-trips every fleet field and compresses repeated coverage arrays',()=>{
+ const fleet={current:{mapId:'desk',agents:[{id:'a',finite:true},{id:'b',finite:false}],coverage:{visitCounts:[0,0,0,4,4,4,4,0,0,0],firstVisitSeconds:[null,null,1,1,1,1,1,null,null,null]},recentSamples:[{time:1,speed:2},{time:2,speed:3}]},history:{mapA:{incidents:[{kind:'impact',x:4}] }},roadGradeAudit:{violations:2}};
+ const packet=createOpenWorldFleetCompactPacket(fleet,{generatedAt:'2026-12-30T12:00:00.000Z'});
+ assert.deepEqual(expandOpenWorldFleetCompactPacket(packet),fleet);
+ const compact=serializeOpenWorldFleetCompactPacket(packet);
+ assert.ok(compact.length<JSON.stringify(fleet,null,2).length);
+ assert.match(compact,/"macro-drift-qa-compact"/);
+});
+test('lossless compact QA packet rejects invalid envelopes and timestamps',()=>{
+ assert.throws(()=>createOpenWorldFleetCompactPacket(null),/object/);
+ assert.throws(()=>createOpenWorldFleetCompactPacket({}, {generatedAt:'bad'}),/timestamp/);
+ assert.throws(()=>expandOpenWorldFleetCompactPacket({format:'wrong',version:1,keys:[],data:{}}),/Unsupported/);
 });
