@@ -114,7 +114,7 @@ export function createOpenWorldTestFleet(plan=[],{
   return {id:vehicle.id||'test-'+index,plan:vehicle,engine,latest:engine.snapshot(),elapsed:0,accumulator:0,yawRate:0,stuckFor:0,offRouteFor:0,recoveryStage:0,recoveryElapsed:0,recoveryAttempts:0,recoveryStartX:start.x,recoveryStartZ:start.z,recoveryTarget:null,recoveryFailures:0,unreachable:false,sampleClock:0,lastImpact:0,collisionEvents:0,impactEvents:0,stuckEvents:0,offRouteEvents:0,engineErrors:0,boundaryEvents:0,recoveryEvents:0,avoidanceEvents:0,lastAvoidanceAt:-1e9,maxDeviation:0,maxSlip:0,maxSpeed:0,speedTotal:0,speedSamples:0,finite:true,events:[]};
  });
  const samples=[],events=[],visitedCells=new Set();
- let elapsed=0,cursor=0,totalSamples=0,collisionEvents=0,impactEvents=0,stuckEvents=0,offRouteEvents=0,avoidanceEvents=0,nonFiniteFrames=0,engineErrors=0,boundaryEvents=0,recoveryEvents=0,recoveryFailureEvents=0,unreachableAgents=0,processedSteps=0,staticBroadphaseCandidates=0,dynamicBroadphaseCandidates=0,staticColliderSource=null,staticColliderIndex=null,lastFrameUpdateMs=0,totalFrameUpdateMs=0,maxFrameUpdateMs=0,frameCount=0,lastFrameAgentSteps=0,lastFrameTimeMs=0,adaptiveBatchSize=Math.min(batchSize,initialBatchSize),lastRequestedBatch=0;
+ let elapsed=0,cursor=0,totalSamples=0,collisionEvents=0,impactEvents=0,stuckEvents=0,offRouteEvents=0,avoidanceEvents=0,nonFiniteFrames=0,engineErrors=0,boundaryEvents=0,recoveryEvents=0,recoveryFailureEvents=0,processedSteps=0,staticBroadphaseCandidates=0,dynamicBroadphaseCandidates=0,staticColliderSource=null,staticColliderIndex=null,lastFrameUpdateMs=0,totalFrameUpdateMs=0,maxFrameUpdateMs=0,frameCount=0,lastFrameAgentSteps=0,lastFrameTimeMs=0,adaptiveBatchSize=Math.min(batchSize,initialBatchSize),lastRequestedBatch=0;
  const pushEvent=(agent,type,detail={})=>{
   const event={time:round(elapsed),mapId,vehicleId:agent.id,type,...detail};
   events.push(event);agent.events.push(event);
@@ -128,7 +128,6 @@ export function createOpenWorldTestFleet(plan=[],{
   if(type==='boundary-exit')boundaryEvents++;
   if(type==='recovery'||type==='recovery-start'||type==='recovery-reverse'||type==='recovery-replan')recoveryEvents++;
   if(type==='recovery-failed')recoveryFailureEvents++;
-  if(type==='unreachable')unreachableAgents++;
  };
  const updateCoverage=(x,z)=>{
   if(x< -halfExtent||x>halfExtent||z< -halfExtent||z>halfExtent)return null;
@@ -251,7 +250,7 @@ export function createOpenWorldTestFleet(plan=[],{
    const speedSamples=agents.reduce((sum,a)=>sum+a.speedSamples,0),speedTotal=agents.reduce((sum,a)=>sum+a.speedTotal,0),totalCells=gridColumns*gridRows;
    return {mapId,agentCount:agents.length,elapsedSeconds:round(elapsed),processedPhysicsSteps:processedSteps,staticBroadphaseCandidates,dynamicBroadphaseCandidates,sampleCount:samples.length,totalSamples,performance:{lastFrameUpdateMs:round(lastFrameUpdateMs),meanFrameUpdateMs:round(frameCount?totalFrameUpdateMs/frameCount:0),maxFrameUpdateMs:round(maxFrameUpdateMs),lastFrameTimeMs:round(lastFrameTimeMs),targetFrameMs,budgetMs:frameBudgetMs,lastFrameAgentSteps,batchBudget:adaptiveBatchSize,maxBatchSize:batchSize,requestedBatch:lastRequestedBatch,frameBudgetMs,staticCandidatesPerPhysicsStep:round(processedSteps?staticBroadphaseCandidates/processedSteps:0)},
     coverage:{visitedCells:visitedCells.size,totalCells,remainingCells:Math.max(0,totalCells-visitedCells.size),percent:round(visitedCells.size/totalCells*100),gridColumns,gridRows,halfExtent,visitedCellIds:[...visitedCells].sort((a,b)=>a-b)},
-    collisionEvents,impactEvents,stuckEvents,offRouteEvents,avoidanceEvents,recoveryEvents,recoveryFailureEvents,unreachableAgents,nonFiniteFrames,engineErrors,boundaryEvents,
+    collisionEvents,impactEvents,stuckEvents,offRouteEvents,avoidanceEvents,recoveryEvents,recoveryFailureEvents,unreachableAgents:agents.filter(a=>a.unreachable).length,nonFiniteFrames,engineErrors,boundaryEvents,
     meanSpeed:speedSamples?round(speedTotal/speedSamples):0,
     maxDeviation:round(Math.max(0,...agents.map(a=>a.maxDeviation))),
     maxSlipAngle:round(Math.max(0,...agents.map(a=>a.maxSlip))),
