@@ -125,6 +125,7 @@ import { createMountainMeadowPlan } from './openWorldMountainMeadows.js?v=mounta
 import { registerMountainFoliageWindMaterial } from './mountainFoliageWind.js?v=mountain-foliage-wind-1';
 import { createMountainStreamPlan } from './openWorldMountainStreams.js?v=mountain-streams-1';
 import { registerMountainStreamMaterial } from './mountainStreamMaterial.js?v=mountain-stream-material-2';
+import { getRainDrivenWaterfallIntensity } from './mountainWaterWeather.js?v=rain-driven-waterfall-intensity-1';
 import { registerMountainPlungeFoamMaterial } from './mountainPlungeFoamMaterial.js?v=plunge-foam-flow-1';
 import { createMountainStreamDetailPlan } from './openWorldMountainStreamDetails.js?v=mountain-stream-details-1';
 import { createMountainStreamPoolPlan } from './openWorldMountainStreamPools.js?v=mountain-stream-pools-1';
@@ -1483,7 +1484,7 @@ function buildWorld() {
         shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat waterfallWave=sin(vWaterfallWorldPosition.y*2.6-uWaterfallTime*2.4+vWaterfallWorldPosition.x*0.42+vWaterfallWorldPosition.z*0.31);\nfloat waterfallGlint=smoothstep(0.35,0.98,waterfallWave);\ndiffuseColor.rgb*=1.0+waterfallGlint*uWaterfallIntensity;\ndiffuseColor.a*=0.94+waterfallGlint*0.06;');
       };
       cascadeMaterial.customProgramCacheKey=()=> 'mountain-waterfall-flow-v1';
-      waterfallFlowMaterials.push({uniforms:flowUniforms,speed:flowConfig.speed});
+      waterfallFlowMaterials.push({uniforms:flowUniforms,speed:flowConfig.speed,baseIntensity:flowConfig.intensity,rainResponse:.85});
       const cascadeMesh=new THREE.Mesh(cascadeGeometry,cascadeMaterial);
       cascadeMesh.name='open-world-mountain-stream-small-waterfalls';cascadeMesh.castShadow=false;cascadeMesh.receiveShadow=false;scene.add(cascadeMesh);
       if(streamDetail.plungeFoamVertexCount){
@@ -3106,6 +3107,7 @@ function updateOpenWorldWeather(dt){
   if(!weatherProfile||!scene)return;
   weatherClock+=Math.max(0,Math.min(.05,dt||0));
   const weather=sampleOpenWorldWeather(weatherProfile,weatherClock);
+  for(const flow of waterfallFlowMaterials){if(flow.uniforms.intensity&&Number.isFinite(flow.baseIntensity))flow.uniforms.intensity.value=getRainDrivenWaterfallIntensity(flow.baseIntensity,weather.rainIntensity,flow.rainResponse);}
   const foliageWind=sampleOpenWorldWindDynamics(weatherProfile,weatherClock);
   if(weatherMist){
     const mistState=sampleOpenWorldMistOpacity(weather.mistIntensity);

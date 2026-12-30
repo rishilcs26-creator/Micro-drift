@@ -1,0 +1,17 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {getRainDrivenWaterfallIntensity} from '../src/mountainWaterWeather.js';
+
+test('preserves dry-weather cascade intensity',()=>{
+ assert.equal(getRainDrivenWaterfallIntensity(.14,0),.14);
+});
+
+test('scales waterfall turbulence smoothly with rain intensity',()=>{
+ assert.equal(getRainDrivenWaterfallIntensity(.14,1),.259);
+ assert.ok(getRainDrivenWaterfallIntensity(.14,.5)>.14);
+ assert.ok(getRainDrivenWaterfallIntensity(.14,.5)<.259);
+});
+
+test('rejects invalid weather response inputs',()=>{
+ for(const args of [[-1,0],[.14,1.1],[.14,0,-.1],[.14,0,2.1],[NaN,0]])assert.throws(()=>getRainDrivenWaterfallIntensity(...args),RangeError);
+});
