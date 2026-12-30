@@ -90,10 +90,10 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
   }
   return changed;
  }
- function getPendingCount(){
+ function getCurrentLod(id){return current.get(id);}\n function getPendingCount(){
   let pending=0;
   for(const [id,lod] of desired)if(current.get(id)!==lod)pending++;
   return pending;
  }
- return Object.freeze({extent,chunkSize,columns,hysteresis,chunks:Object.freeze(chunks),segments:Object.freeze(levels),thresholds:Object.freeze(limits),update,updateBudgeted,getPendingCount,buildChunk});
+ return Object.freeze({extent,chunkSize,columns,hysteresis,chunks:Object.freeze(chunks),segments:Object.freeze(levels),thresholds:Object.freeze(limits),update,updateBudgeted,getPendingCount,getCurrentLod,buildChunk});
 }
