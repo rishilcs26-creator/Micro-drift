@@ -735,3 +735,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The optional sampler preserves the legacy zero elevation for existing callers; non-finite samples fall back safely.
 - Pipe and headwall elevation share one sampled value, while deterministic culvert selection and lateral bank placement remain unchanged.
 - This is vertical placement alignment only; it does not claim hydraulic flow, engineered invert gradients or water simulation.
+
+
+## Autonomous QA fleet frame-budget governor
+
+- The scheduler estimates marginal production-physics cost from measured update duration and the number of probes actually stepped in that frame.
+- Adaptive batches can fall to one probe instead of forcing a two-probe minimum, which previously made small mobile budgets impossible to meet after a spike.
+- Reports expose the estimated per-probe cost and `singleStepOverBudget`, distinguishing an irreducible single-step cost from an oversized batch.
+- This governor controls probe count, not the duration of one synchronous physics step. A single step can still exceed budget; worker offload or deeper engine profiling would be needed to remove that floor.
+- Coverage remains measured from actual visited cells. A short run is expected to be incomplete; do not interpret allocated routes as visited coverage.

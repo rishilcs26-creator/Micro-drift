@@ -141,14 +141,26 @@ test('200-agent scheduler scales its batch to keep each physics interval below t
  assert.ok(fleet.agents.every(agent=>agent.accumulator<=.1));
 });
 
-test('adaptive fleet scheduler reduces its batch when measured update cost exceeds budget',()=>{
+test('adaptive fleet scheduler estimates marginal probe cost and can reduce to one physics step',()=>{
  let now=0;const clock=()=>{now+=5;return now;};
  const fleet=createOpenWorldTestFleet(makePlan(4),{maxAgents:4,batchSize:4,initialBatchSize:4,frameBudgetMs:2,clock});
  fleet.step(.05,{bounds,surfaceAt:()=> 'asphalt',terrainHeightAt:()=>0,frameTimeMs:10});
  assert.equal(fleet.getReport().performance.lastFrameUpdateMs,5);
- assert.equal(fleet.getReport().performance.batchBudget,3);
+ assert.equal(fleet.getReport().performance.estimatedAgentStepMs,1.667);
+ assert.equal(fleet.getReport().performance.batchBudget,1);
  fleet.step(.05,{bounds,surfaceAt:()=> 'asphalt',terrainHeightAt:()=>0,frameTimeMs:10});
- assert.equal(fleet.getReport().performance.batchBudget,2);
+ assert.equal(fleet.getReport().performance.batchBudget,1);
+});
+
+test('a single over-budget probe is reported honestly instead of forcing a second probe',()=>{
+ let now=0;const clock=()=>{const value=now;now+=19;return value;};
+ const fleet=createOpenWorldTestFleet(makePlan(4),{maxAgents:4,batchSize:8,initialBatchSize:1,frameBudgetMs:2.5,clock});
+ fleet.step(.05,{bounds,surfaceAt:()=> 'asphalt',terrainHeightAt:()=>0,frameTimeMs:16.7});
+ const performance=fleet.getReport().performance;
+ assert.equal(performance.lastFrameAgentSteps,1);
+ assert.equal(performance.batchBudget,1);
+ assert.equal(performance.singleStepOverBudget,true);
+ assert.equal(performance.lastFrameUpdateMs,19);
 });
 
 test('adaptive fleet scheduler reduces work when total game frame time exceeds target',()=>{
