@@ -54,6 +54,9 @@ protected:
     UPROPERTY(VisibleAnywhere, Category="World")
     TObjectPtr<UProceduralMeshComponent> RoadGuardrails;
 
+    UPROPERTY(VisibleAnywhere, Category="World")
+    TObjectPtr<UProceduralMeshComponent> RoadRumbleStrips;
+
     UPROPERTY(Transient)
     TArray<TObjectPtr<UProceduralMeshComponent>> RoadPuddles;
 
