@@ -3,6 +3,8 @@ name: Mobile vehicle asset pipeline
 on:
   pull_request:
     branches: ["main"]
+  push:
+    branches: ["build/**"]
 
 permissions:
   contents: read
