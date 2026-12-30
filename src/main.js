@@ -2917,7 +2917,6 @@ function bind(){
     if(photoMode){if(k==='escape'||k==='p'){e.preventDefault();setPhotoMode(false);return;}if(['w','a','s','d','q','e','shift'].includes(k)){e.preventDefault();photoMoveKeys.add(k);}return;}
     if(k==='p'&&!target?.isContentEditable&&!target?.closest?.('input,textarea,select,[contenteditable="true"],[role="textbox"]')){setPhotoMode(true);return;}
     // Keep global driving shortcuts out of text, numeric, and accessibility editor fields.
-    const target=e.target;
     if(target?.isContentEditable||target?.closest?.('input,textarea,select,[contenteditable="true"],[role="textbox"]'))return;
     if(k==='escape'&&!state.finished){if(state.started)togglePause({source:'escape-key',trusted:event.isTrusted,key:e.key,targetId:e.target?.id||'',targetTag:e.target?.tagName||''});else if(!$('menu').classList.contains('hidden'))return;else resume();return;}
     if(['arrowleft','arrowright',' '].includes(k))e.preventDefault();
