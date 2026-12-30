@@ -1030,3 +1030,17 @@ test('road banking follows signed curvature with bounded editor controls',()=>{
  assert.match(source,/FMath::Clamp\(SignedCurvature \* FMath::Clamp\(RoadBankingStrength, 0\.0f, 3\.0f\), -MaxBankRadians, MaxBankRadians\)/);
  assert.match(source,/FMath::Tan\(BankAngle\)/);
 });
+
+
+test('road shoulders are terrain-following, bank-matched and independently drivable',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/TObjectPtr<UProceduralMeshComponent> RoadShoulders/);
+ assert.match(header,/RoadShoulderWidth = 220\.0f/);
+ assert.match(source,/GeneratedRoadShoulders/);
+ assert.match(source,/RoadShoulders->bUseAsyncCooking = true/);
+ assert.match(source,/const float ShoulderWidth = FMath::Clamp\(RoadShoulderWidth, 50\.0f, 600\.0f\)/);
+ assert.match(source,/SampleTerrainHeight\(P\.X, P\.Y\) \+ 24\.0f \+ BankOffsets\[Point\]/);
+ assert.match(source,/RoadShoulders->CreateMeshSection_LinearColor\(0, ShoulderVertices, ShoulderTriangles/);
+ assert.match(source,/ShoulderTangents, true\)/);
+});
