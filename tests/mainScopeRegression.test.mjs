@@ -99,3 +99,10 @@ test('waterfall spray shader injects real GLSL line breaks rather than literal b
   assert.ok(main.includes("gl_PointSize = size*aSpraySize"));
   assert.ok(main.includes("diffuseColor.a*=vSprayFade"));
 });
+
+
+test('waterfall mist particles use a soft circular alpha falloff instead of square point sprites',()=>{
+  assert.ok(main.includes('float sprayDisc=length(gl_PointCoord-vec2(0.5));'));
+  assert.ok(main.includes('diffuseColor.a*=1.0-smoothstep(0.24,0.5,sprayDisc);'));
+  assert.ok(main.includes("'animated-waterfall-mist-v2'"));
+});
