@@ -133,7 +133,7 @@ flowchart TD
 
 ## Repository size and code families
 
-Repository inventory at the time this map was authored: **209 JavaScript source modules** and **210 Node regression test files**. The generator maintains exact counts and a full file-level inventory.
+Repository inventory at the time this map was authored: **216 JavaScript source modules** and **218 Node regression test files**. The generator maintains exact counts and a full file-level inventory.
 
 | System family | Main entry points / representative modules | Responsibility |
 |---|---|---|
@@ -208,10 +208,18 @@ Repository inventory at the time this map was authored: **209 JavaScript source 
 - Destination buildings are partitioned into 500 m cells. Within 1.8 km, full facade detail is shown; beyond the 2.1 km exit hysteresis, a single simplified silhouette box per building replaces the detail group, and cells outside the 5.7/6.3 km visibility hysteresis are hidden. Full building collider plans are built before visual partitioning and remain unchanged.
 - Every open-world destination receives a deterministic connected regional road hierarchy: an inner distributor loop, eight radial arterials, an outer regional loop, eight local access loops and feeder links into authored destination streets. The outer loop reaches approximately 4.32 km from the centre (8.64 km across), with about 18–22 km of connected roads depending on the map seed.
 - Roads retain a common level datum. The mountain heightfield is flattened across road envelopes so the mountain mesh cannot bury roads; off-road player physics now receives downhill gravity from the same sampled mountain surface.
-- The 10 km × 10 km terrain envelope now includes a 1.35–3.65 km annular mountain belt and denser region-scale ecology, but outer settlements, detailed destinations, water boundaries and all-area collision coverage remain unfinished.
+- The 10 km × 10 km terrain envelope includes a 1.35–3.65 km annular mountain belt, denser region-scale ecology and eight additional road-clear outer settlement pockets per destination. These outer districts feed the existing architecture, vegetation, grass, geology and discovery-planning systems; detailed local landmarks, water boundaries and all-area collision coverage still need further completion.
 - The production runtime no longer allocates test vehicles or a fleet heatmap; map traversability is validated through authored geometry checks and explicit, on-demand diagnostics.
 - Destination buildings now use four oriented foundation-edge collision segments per valid structure. Road safety barriers use oriented capsules and bridge portals use two support-pier circles per structure. All are derived from the same plans as visible geometry, bounded, reset on map rebuild and merged only into open-world vehicle physics.
-- Next world milestone: extend authored settlements, secondary road branches, landmarks and traversable off-road geography into the outer 10 km envelope before adding isolated cosmetic props.
+- Next world milestone: populate the eight outer settlement pockets with distinctive local landmarks, connect finer secondary road branches, improve traversable off-road geography and complete water-boundary collision continuity before adding isolated cosmetic props.
+
+## Outer-ring settlement generation
+
+- `src/openWorldOuterSettlements.js` deterministically places one district near each of the eight regional-loop junctions, offset inward and laterally from the arterial/outer-loop intersection.
+- Candidate sites are checked against all road envelopes, require at least 120 m road clearance and maintain at least 450 m separation. A deterministic seed phase gives each destination a distinct layout.
+- Four inner points of interest plus eight outer settlement pockets create twelve district centres per destination. Existing architecture, vegetation, grass, geology and discovery planners consume the expanded list.
+- The new pockets sit around the 3.6–4.3 km ring, outside the main mountain belt and within the 5 km world boundary. Visual density and performance still require browser inspection and target-PC profiling.
+
 
 ## Streaming design and research basis
 
@@ -289,7 +297,7 @@ The suite currently contains 210 `.test.mjs` files. Important test families incl
 
 ## Known gaps and next milestones
 
-1. **World geography and density:** extend the connected 8.64 km regional road network into authored outer settlements, secondary road branches, landmarks and discoverable destinations across the 10 km × 10 km envelope.
+1. **World geography and density:** populate the eight generated outer settlements with distinctive landmarks, secondary access roads and discoverable destinations; extend traversable off-road geography across the 10 km × 10 km envelope.
 2. **Terrain traversability:** the player now samples the 10 km apron plus a road-flattened 384 × 64 mountain belt, with grounded downhill gravity. Continue validating mountain wheel contact, water boundaries, cliff/roadside collision continuity and off-road routes across the full envelope.
 3. **Vehicle runtime:** inspect all four original GLBs in the actual browser; validate scale, ground contact, wheel pivots/axes, suspension travel and articulation before enabling wheel animation.
 4. **Driving quality:** test braking, acceleration, drift initiation/release, surface changes, jumps, collisions, recovery and long sessions with repeatable telemetry.
