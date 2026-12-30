@@ -4,6 +4,8 @@
 #include "Components/PostProcessComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/SkyLightComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "ProceduralMeshComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Engine/Scene.h"
@@ -42,6 +44,7 @@ void AMacroDriftWorldBuilder::OnConstruction(const FTransform& Transform)
     BuildRoad();
     BuildRoadPuddles();
     BuildAlpineStreams();
+    BuildRoadBridge();
     ConfigureLighting();
 }
 
@@ -342,6 +345,93 @@ void AMacroDriftWorldBuilder::BuildAlpineStreams()
             Stream->SetMaterial(0, Dynamic);
         }
         AlpineStreams.Add(Stream);
+    }
+}
+
+
+void AMacroDriftWorldBuilder::BuildRoadBridge()
+{
+    if (BridgeDeck) BridgeDeck->DestroyComponent();
+    BridgeDeck = NewObject<UProceduralMeshComponent>(this);
+    if (!BridgeDeck) return;
+    BridgeDeck->SetupAttachment(RootComponent);
+    BridgeDeck->SetMobility(EComponentMobility::Static);
+    BridgeDeck->RegisterComponent();
+
+    constexpr int32 Samples = 72;
+    constexpr float StartT = 0.405f;
+    constexpr float EndT = 0.595f;
+    constexpr float SpanRise = 235.0f;
+    const float DeckWidth = RoadWidth + 180.0f;
+    TArray<FVector> Vertices;
+    TArray<int32> Triangles;
+    TArray<FVector2D> UVs;
+    TArray<FVector> Normals;
+    TArray<FProcMeshTangent> Tangents;
+    TArray<FLinearColor> Colours;
+    Vertices.Reserve(Samples * 2);
+    UVs.Reserve(Samples * 2);
+    Colours.Reserve(Samples * 2);
+
+    for (int32 Sample = 0; Sample < Samples; ++Sample)
+    {
+        const float Alpha = float(Sample) / float(Samples - 1);
+        const float T = FMath::Lerp(StartT, EndT, Alpha);
+        const FVector Center = SampleRoadCenter(T);
+        const FVector Before = SampleRoadCenter(FMath::Max(0.0f, T - 0.001f));
+        const FVector After = SampleRoadCenter(FMath::Min(1.0f, T + 0.001f));
+        const FVector Side = (After - Before).GetSafeNormal2D().RotateAngleAxis(90.0f, FVector::UpVector);
+        const float Arch = FMath::Sin(Alpha * PI) * SpanRise;
+        for (int32 Edge = 0; Edge < 2; ++Edge)
+        {
+            const float Sign = Edge == 0 ? -1.0f : 1.0f;
+            const FVector Point = Center + Side * (DeckWidth * 0.5f * Sign);
+            Vertices.Add(FVector(Point.X, Point.Y, SampleTerrainHeight(Point.X, Point.Y) + 34.0f + Arch));
+            UVs.Add(FVector2D(float(Edge), Alpha * 18.0f));
+            Colours.Add(FLinearColor(0.27f, 0.29f, 0.30f, 1.0f));
+        }
+    }
+    for (int32 Sample = 0; Sample < Samples - 1; ++Sample)
+    {
+        const int32 A = Sample * 2;
+        Triangles.Add(A); Triangles.Add(A + 2); Triangles.Add(A + 1);
+        Triangles.Add(A + 2); Triangles.Add(A + 3); Triangles.Add(A + 1);
+    }
+    UKismetProceduralMeshLibrary::CalculateTangentsForMesh(Vertices, Triangles, UVs, Normals, Tangents);
+    BridgeDeck->CreateMeshSection_LinearColor(0, Vertices, Triangles, Normals, UVs, Colours, Tangents, true);
+    UMaterialInterface* Concrete = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    if (!Concrete) Concrete = UMaterial::GetDefaultMaterial(MD_Surface);
+    BridgeDeck->SetMaterial(0, Concrete);
+    BridgeDeck->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+
+    for (UStaticMeshComponent* Existing : BridgePiers)
+    {
+        if (Existing) Existing->DestroyComponent();
+    }
+    BridgePiers.Reset();
+    UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+    if (!Cube) return;
+
+    constexpr int32 PierCount = 5;
+    for (int32 PierIndex = 0; PierIndex < PierCount; ++PierIndex)
+    {
+        const float Alpha = float(PierIndex + 1) / float(PierCount + 1);
+        const float T = FMath::Lerp(StartT, EndT, Alpha);
+        const FVector Center = SampleRoadCenter(T);
+        const float Arch = FMath::Sin(Alpha * PI) * SpanRise;
+        const float DeckZ = Center.Z + 34.0f + Arch;
+        const float GroundZ = SampleTerrainHeight(Center.X, Center.Y);
+        const float Height = FMath::Max(180.0f, DeckZ - GroundZ);
+        UStaticMeshComponent* Pier = NewObject<UStaticMeshComponent>(this);
+        if (!Pier) continue;
+        Pier->SetupAttachment(RootComponent);
+        Pier->SetStaticMesh(Cube);
+        Pier->SetRelativeLocation(FVector(Center.X, Center.Y, GroundZ + Height * 0.5f));
+        Pier->SetRelativeScale3D(FVector(2.2f, 2.2f, Height / 100.0f));
+        Pier->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+        Pier->SetMobility(EComponentMobility::Static);
+        Pier->RegisterComponent();
+        BridgePiers.Add(Pier);
     }
 }
 
