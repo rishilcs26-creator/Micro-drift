@@ -803,6 +803,7 @@ function disposeSceneResource(object){
   if(object.material){for(const material of Array.isArray(object.material)?object.material:[object.material])if(material&&typeof material.dispose==='function')material.dispose();}
 }
 function buildWorld() {
+  let mountainPlan=null,mountainBelt=null;
   persistOpenWorldFleetReport();openWorldTestFleet=null;openWorldFleetStaticColliders=null;openWorldFleetPersistClock=0;openWorldTerrainHeightSampler=null;
   OPEN_WORLD_ROADSIDE_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_RETAINING_WALL_COLLIDERS={segments:[],circles:[]};
@@ -994,8 +995,8 @@ function buildWorld() {
     apronMesh.name='full-scale-regional-landscape-apron';apronMesh.receiveShadow=true;apronMesh.castShadow=false;scene.add(apronMesh);
     // Three distant mountain bands establish a continuous kilometre-scale horizon.
     // Instanced peaks add silhouette depth without shadows, colliders or per-peak draw calls.
-    const mountainPlan=createDistantMountainRangePlan({seed:Object.keys(MAPS).indexOf(map.id)+307,layers:3,peaksPerLayer:36,innerRadius:1650,layerSpacing:520,minHeight:145,maxHeight:360});
-    const mountainBelt=createContinuousMountainBeltPlan({peaks:mountainPlan.peaks,innerRadius:1350,outerRadius:3650,angularSegments:384,radialSegments:64,baseHeight:18,radialSpread:310,angularSpread:1.15,geologyAmplitude:9,foothillLift:34,foothillStart:.025,foothillEnd:.56,valleyDepth:11,roads:trackData.roads,roadClearance:34,roadBlend:76});
+    mountainPlan=createDistantMountainRangePlan({seed:Object.keys(MAPS).indexOf(map.id)+307,layers:3,peaksPerLayer:36,innerRadius:1650,layerSpacing:520,minHeight:145,maxHeight:360});
+    mountainBelt=createContinuousMountainBeltPlan({peaks:mountainPlan.peaks,innerRadius:1350,outerRadius:3650,angularSegments:384,radialSegments:64,baseHeight:18,radialSpread:310,angularSpread:1.15,geologyAmplitude:9,foothillLift:34,foothillStart:.025,foothillEnd:.56,valleyDepth:11,roads:trackData.roads,roadClearance:34,roadBlend:76});
     const apronHeightAt=openWorldTerrainHeightSampler;
     openWorldTerrainHeightSampler=(x,z)=>Math.max(apronHeightAt?.(x,z)??0,sampleContinuousMountainBeltHeight(mountainBelt,x,z));
     // Broad roadside cut banks add full-scale terrain transitions beyond the
