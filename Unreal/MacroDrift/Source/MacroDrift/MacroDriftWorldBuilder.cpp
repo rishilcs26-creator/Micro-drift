@@ -40,6 +40,7 @@ void AMacroDriftWorldBuilder::OnConstruction(const FTransform& Transform)
     Super::OnConstruction(Transform);
     BuildTerrain();
     BuildRoad();
+    BuildRoadPuddles();
     ConfigureLighting();
 }
 
@@ -175,6 +176,94 @@ void AMacroDriftWorldBuilder::SetRoadWetness(float Wetness)
     RoadDynamicMaterial->SetScalarParameterValue(TEXT("Metallic"), FMath::Lerp(0.0f, 0.08f, CurrentRoadWetness));
     RoadDynamicMaterial->SetVectorParameterValue(TEXT("Color"), WetTint);
     RoadDynamicMaterial->SetVectorParameterValue(TEXT("BaseColor"), WetTint);
+    const float PuddleScale = FMath::Lerp(0.12f, 1.0f, CurrentRoadWetness);
+    for (int32 Index = 0; Index < RoadPuddles.Num(); ++Index)
+    {
+        if (RoadPuddles[Index])
+        {
+            RoadPuddles[Index]->SetVisibility(CurrentRoadWetness > 0.015f, true);
+            RoadPuddles[Index]->SetRelativeScale3D(FVector(PuddleScale, PuddleScale, 1.0f));
+        }
+    }
+}
+
+void AMacroDriftWorldBuilder::BuildRoadPuddles()
+{
+    for (UProceduralMeshComponent* Existing : RoadPuddles)
+    {
+        if (Existing) Existing->DestroyComponent();
+    }
+    RoadPuddles.Reset();
+    PuddleMaterials.Reset();
+
+    UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    if (!Base) Base = UMaterial::GetDefaultMaterial(MD_Surface);
+
+    constexpr int32 PuddleCount = 28;
+    constexpr int32 RingSegments = 12;
+    for (int32 Index = 0; Index < PuddleCount; ++Index)
+    {
+        const float T = 0.055f + float(Index) * 0.032f;
+        const FVector Center = SampleRoadCenter(T);
+        const FVector Before = SampleRoadCenter(FMath::Max(0.0f, T - 0.001f));
+        const FVector After = SampleRoadCenter(FMath::Min(1.0f, T + 0.001f));
+        const FVector Forward = (After - Before).GetSafeNormal2D();
+        const FVector Side = Forward.RotateAngleAxis(90.0f, FVector::UpVector);
+        const float LateralOffset = (Index % 2 == 0 ? -1.0f : 1.0f) * (110.0f + float(Index % 4) * 95.0f);
+        const float HalfLength = 105.0f + float((Index * 37) % 145);
+        const float HalfWidth = 42.0f + float((Index * 19) % 58);
+        const FVector PuddleCenter = Center + Side * LateralOffset;
+
+        TArray<FVector> Vertices;
+        TArray<int32> Triangles;
+        TArray<FVector2D> UVs;
+        TArray<FVector> Normals;
+        TArray<FProcMeshTangent> Tangents;
+        TArray<FLinearColor> Colours;
+        Vertices.Reserve(RingSegments + 1);
+        UVs.Reserve(RingSegments + 1);
+        Colours.Reserve(RingSegments + 1);
+        Vertices.Add(FVector(PuddleCenter.X, PuddleCenter.Y, SampleTerrainHeight(PuddleCenter.X, PuddleCenter.Y) + 29.0f));
+        UVs.Add(FVector2D(0.5f, 0.5f));
+        Colours.Add(FLinearColor(0.025f, 0.04f, 0.05f, 1.0f));
+        for (int32 Segment = 0; Segment < RingSegments; ++Segment)
+        {
+            const float Angle = 2.0f * PI * float(Segment) / float(RingSegments);
+            const float Shape = 0.86f + 0.14f * FMath::Sin(float(Index * 7 + Segment * 3));
+            const FVector Point = PuddleCenter + Forward * (FMath::Cos(Angle) * HalfLength * Shape)
+                                + Side * (FMath::Sin(Angle) * HalfWidth * Shape);
+            Vertices.Add(FVector(Point.X, Point.Y, SampleTerrainHeight(Point.X, Point.Y) + 29.0f));
+            UVs.Add(FVector2D(0.5f + 0.5f * FMath::Cos(Angle), 0.5f + 0.5f * FMath::Sin(Angle)));
+            Colours.Add(FLinearColor(0.018f, 0.032f, 0.043f, 1.0f));
+        }
+        for (int32 Segment = 0; Segment < RingSegments; ++Segment)
+        {
+            Triangles.Add(0);
+            Triangles.Add(Segment + 1);
+            Triangles.Add(((Segment + 1) % RingSegments) + 1);
+        }
+
+        UProceduralMeshComponent* Puddle = NewObject<UProceduralMeshComponent>(this);
+        if (!Puddle) continue;
+        Puddle->SetupAttachment(RootComponent);
+        Puddle->SetMobility(EComponentMobility::Movable);
+        Puddle->bUseAsyncCooking = true;
+        Puddle->RegisterComponent();
+        Puddle->CreateMeshSection_LinearColor(0, Vertices, Triangles, Normals, UVs, Colours, Tangents, false);
+        UMaterialInstanceDynamic* Dynamic = UMaterialInstanceDynamic::Create(Base, this);
+        if (Dynamic)
+        {
+            Dynamic->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.018f, 0.032f, 0.043f));
+            Dynamic->SetVectorParameterValue(TEXT("BaseColor"), FLinearColor(0.018f, 0.032f, 0.043f));
+            Dynamic->SetScalarParameterValue(TEXT("Roughness"), 0.12f);
+            Dynamic->SetScalarParameterValue(TEXT("Metallic"), 0.08f);
+            Puddle->SetMaterial(0, Dynamic);
+            PuddleMaterials.Add(Dynamic);
+        }
+        Puddle->SetVisibility(CurrentRoadWetness > 0.015f, true);
+        Puddle->SetRelativeScale3D(FVector(FMath::Lerp(0.12f, 1.0f, CurrentRoadWetness)));
+        RoadPuddles.Add(Puddle);
+    }
 }
 
 void AMacroDriftWorldBuilder::ConfigureLighting()
