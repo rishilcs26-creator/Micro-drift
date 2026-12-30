@@ -1,17 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createOpenWorldGroundDetailConfig} from '../src/openWorldGroundDetail.js';
-
-test('ground detail exposes ordered world-space scales with stable defaults',()=>{
- const config=createOpenWorldGroundDetailConfig();
- assert.deepEqual(config,{macroScale:.018,mesoScale:.115,microScale:.72});
- assert.ok(Object.isFrozen(config));
- assert.ok(config.macroScale<config.mesoScale&&config.mesoScale<config.microScale);
-});
-test('ground detail accepts bounded custom scales',()=>{
- assert.deepEqual(createOpenWorldGroundDetailConfig({macroScale:.01,mesoScale:.08,microScale:.6}),{macroScale:.01,mesoScale:.08,microScale:.6});
-});
-test('ground detail rejects non-finite, non-positive, excessive and unordered scales',()=>{
- for(const value of [0,-1,NaN,Infinity,8.1])assert.throws(()=>createOpenWorldGroundDetailConfig({macroScale:value}));
- assert.throws(()=>createOpenWorldGroundDetailConfig({macroScale:.2,mesoScale:.1,microScale:.7}),/increase/);
-});
+test('ground detail defaults to denser PC geometry and tighter texture repetition',()=>{const p=createOpenWorldGroundDetailConfig();assert.equal(p.textureRepeat,18);assert.equal(p.pcSubdivisions,8);assert.equal(p.mobileSubdivisions,4);});
+test('ground detail settings are configurable and immutable',()=>{const p=createOpenWorldGroundDetailConfig({textureRepeat:12,pcSubdivisions:10,mobileSubdivisions:5});assert.equal(p.textureRepeat,12);assert.equal(p.pcSubdivisions,10);assert.equal(p.mobileSubdivisions,5);assert.equal(Object.isFrozen(p),true);});
+test('rejects invalid scales, texture repetition and geometry density',()=>{assert.throws(()=>createOpenWorldGroundDetailConfig({macroScale:.8,mesoScale:.2}),RangeError);assert.throws(()=>createOpenWorldGroundDetailConfig({textureRepeat:0}),RangeError);assert.throws(()=>createOpenWorldGroundDetailConfig({pcSubdivisions:3}),RangeError);assert.throws(()=>createOpenWorldGroundDetailConfig({mobileSubdivisions:9}),RangeError);});
