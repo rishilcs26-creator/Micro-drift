@@ -699,3 +699,18 @@ test('high alpine blue ice exposures are stratified by elevation and slope',()=>
  assert.match(source,/HighAlpineBlueIce->SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
  assert.match(source,/HighAlpineBlueIce->AddInstanceWorldSpace/);
 });
+
+
+test('authored alpine rock, blue ice and wind-scoured snow materials are wired to world components',()=>{
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ const materialScript=read('../Unreal/MacroDrift/Content/Python/create_macro_drift_materials.py');
+ assert.match(source,/M_AlpineRockStrata\.M_AlpineRockStrata/);
+ assert.match(source,/M_HighAlpineBlueIce\.M_HighAlpineBlueIce/);
+ assert.match(source,/M_WindScouredSnow\.M_WindScouredSnow/);
+ assert.match(materialScript,/def layered_noise_surface\(/);
+ assert.match(materialScript,/unreal\.MaterialExpressionNoise/);
+ assert.match(materialScript,/layered_noise_surface\(\s*"M_AlpineRockStrata"/);
+ assert.match(materialScript,/layered_noise_surface\(\s*"M_HighAlpineBlueIce"/);
+ assert.match(materialScript,/layered_noise_surface\(\s*"M_WindScouredSnow"/);
+ assert.match(materialScript,/MaterialExpressionLinearInterpolate/);
+});
