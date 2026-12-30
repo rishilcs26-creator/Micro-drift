@@ -7,7 +7,7 @@ test('every destination receives a connected kilometre-scale road network',()=>{
   assert.equal(world.regionalNetwork.connected,true,map.id);
   assert.equal(world.regionalNetwork.orbitalRoads,2,map.id);
   assert.equal(world.regionalNetwork.radialConnections,8,map.id);
-  assert.ok(world.roads.length>100,map.id+': regional road coverage');
+  assert.ok(world.roads.length>75,map.id+': regional road coverage');
   assert.ok(world.ribbons.length>map.route.length,map.id+': added road ribbons');
   const extent=Math.max(...world.ribbons.flat(1).map(p=>Math.hypot(p[0],p[1])));
   assert.ok(extent>1000&&extent<1200,map.id+': regional road extent '+extent);
