@@ -21,10 +21,10 @@ export function createOpenWorldOuterSettlementPlan({
  if(districtTypes.some(d=>!d||typeof d.kind!=='string'||typeof d.id!=='string'))throw new TypeError('Outer settlement district types are invalid');
  const settlements=[];
  for(let i=0;i<outerNodes.length;i++){
-  const node=outerNodes[i],angle=Math.atan2(node.z,node.x),side=(seed+i)%2===0?1:-1,candidates=[];
+  const node=outerNodes[i],angle=Math.atan2(node.z,node.x),seedPhase=(((seed*17+i*7)%11)-5)*.0015,side=(seed+i)%2===0?1:-1,candidates=[];
   for(const inset of radialInsets)for(let j=0;j<angularOffsets.length;j++)for(const sign of [side,-side]){
    const offset=angularOffsets[j]*sign,radius=outerRadius*worldScale-inset,a=angle+offset;
-   const x=Math.cos(a)*radius,z=Math.sin(a)*radius;
+   const x=Math.cos(a+seedPhase)*radius,z=Math.sin(a+seedPhase)*radius;
    const clearance=roads.reduce((best,road)=>Math.min(best,distanceToRoadEnvelope(x,z,road)),Infinity);
    const separation=settlements.length?Math.min(...settlements.map(other=>Math.hypot(other.x-x,other.z-z))):Infinity;
    if(clearance>=minimumRoadClearance&&separation>=minimumSeparation)candidates.push({x,z,clearance,separation,inset,offset:Math.abs(offset)});
