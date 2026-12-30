@@ -128,7 +128,7 @@ Repository inventory at the time this map was authored: **198 JavaScript source 
 | Game orchestration | `src/main.js` | Scene construction, selected-map lifecycle, input/state wiring, simulation tick, rendering, UI and integration. |
 | Map definitions | `src/maps.js` | Eleven destination identities, route data, free-drive road spines, map/world scale. |
 | World geometry | `src/mapTerrainSystem.js`, `src/mapDistrictSystem.js`, `src/mapStructureSystem.js`, `src/mapLandmarkSystem.js` | Terrain boundaries, districts, destination structures and landmarks. |
-| Open-world terrain | `src/openWorldTerrain.js`, `src/openWorldTerrainBlend.js`, `src/openWorldTerrainRelief.js`, `src/terrainContact.js` | Surface regions, blended materials, elevation and tyre-ground contact. |
+| Open-world terrain | `src/openWorldTerrain.js`, `src/openWorldTerrainBlend.js`, `src/openWorldTerrainRelief.js`, `src/terrainContact.js`, `src/terrainSlopeForces.js` | Surface regions, blended materials, elevation and tyre-ground contact. |
 | Roads and infrastructure | `src/openWorldRoad*.js`, `src/openWorldRetainingWalls.js`, `src/roadsideInfrastructure.js`, `src/roadsideLighting.js` | Road geometry, shoulders, barriers, markings, cuttings, drainage, reflectors, lamps and bridges. |
 | World collisions | `src/openWorld*Collision.js` | Static collision proxies for scenery, cliffs, buildings, roadside assets and other world structures. |
 | Mountains and ecology | `src/openWorldMountain*.js`, `src/openWorldGeology.js`, `src/openWorldTreeSpecies.js`, `src/openWorldGrass.js`, `src/openWorldShrubs.js`, `src/openWorldWildflowers.js` | Mountain belts, cliffs, strata, meadows, streams, forest and ground vegetation. |
@@ -395,6 +395,7 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - `src/suspensionGeometry.js`
 - `src/suspensionStops.js`
 - `src/terrainContact.js`
+- `src/terrainSlopeForces.js`
 - `src/tireContactPatch.js`
 - `src/tireDynamics.js`
 - `src/tirePressureSetup.js`
@@ -588,6 +589,7 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - `tests/suspensionDamping.test.mjs`
 - `tests/suspensionGeometry.test.mjs`
 - `tests/terrainContact.test.mjs`
+- `tests/terrainSlopeForces.test.mjs`
 - `tests/tireContactPatch.test.mjs`
 - `tests/tirePressureSetup.test.mjs`
 - `tests/tirePressureThermal.test.mjs`
