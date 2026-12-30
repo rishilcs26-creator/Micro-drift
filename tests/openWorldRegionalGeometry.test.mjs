@@ -12,6 +12,9 @@ test('every destination receives a full regional road network, four inner POIs a
   assert.equal(layout.innerDistricts.length,4,map.name+' inner POI count');
   assert.equal(layout.outerSettlements.length,8,map.name+' outer settlement count');
   assert.equal(layout.districts.length,12,map.name+' total district count');
+  assert.equal(layout.settlementAccessRoads.length,8,map.name+' settlement access road count');
+  assert.equal(layout.ribbons.filter(ribbon=>ribbon.kind==='settlement-access').length,8,map.name+' settlement access ribbons');
+  assert.ok(layout.regionalRoads.settlementAccessLength>0,map.name+' settlement access length');
   assert.ok(layout.innerDistricts.every(d=>Math.abs(d.x)<=1400&&Math.abs(d.z)<=1400));
   assert.ok(layout.outerSettlements.every(d=>Math.hypot(d.x,d.z)>=3600&&Math.hypot(d.x,d.z)<=4300));
   assert.ok(layout.outerSettlements.every(d=>d.clearance>=120),map.name+' outer settlement road clearance');
