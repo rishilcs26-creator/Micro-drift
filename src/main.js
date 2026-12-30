@@ -1369,7 +1369,7 @@ function buildWorld() {
     cliffMesh.name='open-world-mountain-cliff-and-scree-transitions';cliffMesh.castShadow=false;cliffMesh.receiveShadow=true;scene.add(cliffMesh);
     // Ecological zoning creates clustered forests, open clearings and higher alpine scrub.
     // Each vegetation family uses one instanced batch; all foliage remains shadow-free on mobile.
-    const ecologyPlan=createMountainEcologyPlan({terrain:mountainBelt.positions,innerRadius:1350,outerRadius:3650,angularSegments:mountainAngularSegments,radialSegments:mountainRadialSegments,seed:Object.keys(MAPS).indexOf(map.id)+2401,coniferCount:120,broadleafCount:70,scrubCount:190,minSlope:0,maxSlope:34});
+    const ecologyPlan=createMountainEcologyPlan({terrain:mountainBelt.positions,roads:trackData.roads,roadClearance:16,innerRadius:1350,outerRadius:3650,angularSegments:mountainAngularSegments,radialSegments:mountainRadialSegments,seed:Object.keys(MAPS).indexOf(map.id)+2401,coniferCount:120,broadleafCount:70,scrubCount:190,minSlope:0,maxSlope:34});
     const ecologyTransform=new THREE.Object3D();
     const coniferTrunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.22,.38,4.8,5),mat(0x51402f,.98,0),ecologyPlan.coniferCount);
     const coniferCanopies=new THREE.InstancedMesh(new THREE.ConeGeometry(2.9,9.2,6),mat(0x294633,.97,0),ecologyPlan.coniferCount);
@@ -1388,7 +1388,7 @@ function buildWorld() {
     scene.add(coniferTrunks,coniferCanopies,broadleafTrunks,broadleafCanopies,alpineScrub);
     // Meadow groundcover fills open foothill and alpine clearings, while respecting exposed rock.
     // Grass and wildflowers each render in a single shadow-free instanced batch.
-    const meadowPlan=createMountainMeadowPlan({terrain:mountainBelt.positions,peaks:mountainPlan.peaks,innerRadius:1350,outerRadius:3650,angularSegments:mountainAngularSegments,radialSegments:mountainRadialSegments,seed:Object.keys(MAPS).indexOf(map.id)+3301,grassCount:520,flowerCount:150,minSlope:0,maxSlope:27,rockClearance:78});
+    const meadowPlan=createMountainMeadowPlan({terrain:mountainBelt.positions,peaks:mountainPlan.peaks,roads:trackData.roads,roadClearance:6,innerRadius:1350,outerRadius:3650,angularSegments:mountainAngularSegments,radialSegments:mountainRadialSegments,seed:Object.keys(MAPS).indexOf(map.id)+3301,grassCount:520,flowerCount:150,minSlope:0,maxSlope:27,rockClearance:78});
     const meadowTransform=new THREE.Object3D();
     const meadowGrass=new THREE.InstancedMesh(new THREE.ConeGeometry(.16,.78,3),mat(map.id==='watch'?0x68764a:0x82905a,.99,0),meadowPlan.grassCount);
     const meadowFlowers=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.16,0),mat(0xd1b77b,.9,0),meadowPlan.flowerCount);
