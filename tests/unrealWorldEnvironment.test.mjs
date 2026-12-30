@@ -425,18 +425,23 @@ test('wind-reactive canopy batches instance transform changes into one render-st
 
 test('alpine terrain vertex colours stratify exposed rock and high-altitude snow by slope',()=>{
  const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
- assert.match(source,/const float GradientX = \(SampleTerrainHeight\(WX \+ Step, WY\) - SampleTerrainHeight\(WX - Step, WY\)\) \/ \(2\.0f \* Step\)/);
- assert.match(source,/const float GradientY = \(SampleTerrainHeight\(WX, WY \+ Step\) - SampleTerrainHeight\(WX, WY - Step\)\) \/ \(2\.0f \* Step\)/);
+ assert.match(source,/const float HeightEast = SampleTerrainHeight\(WX \+ Step, WY\)/);
+ assert.match(source,/const float HeightWest = SampleTerrainHeight\(WX - Step, WY\)/);
+ assert.match(source,/const float GradientX = \(HeightEast - HeightWest\) \/ \(2\.0f \* Step\)/);
+ assert.match(source,/const float GradientY = \(HeightNorth - HeightSouth\) \/ \(2\.0f \* Step\)/);
+ assert.match(source,/const float TerrainCurvature =/);
+ assert.match(source,/const float RidgeExposure = FMath::SmoothStep/);
+ assert.match(source,/const float RockExposure = FMath::Max\(SlopeBlend, RidgeExposure \* 0\.28f\)/);
  assert.match(source,/FMath::SmoothStep\(0\.24f, 0\.92f/);
  assert.match(source,/const FLinearColor ExposedRock/);
- assert.match(source,/const float SnowBlend = FMath::SmoothStep\(0\.76f, 0\.98f, AltitudeBlend\)/);
+ assert.match(source,/const float SnowBlend = FMath::SmoothStep\(0\.76f, 0\.98f, AltitudeBlend\)/);\n assert.match(source,/1\.0f - RockExposure \* 0\.48f/);\n assert.match(source,/1\.0f - RidgeExposure \* 0\.18f/);
  assert.match(source,/FMath::Lerp\(Stratified, FLinearColor\(0\.72f, 0\.78f, 0\.82f, 1\.0f\), SnowBlend\)/);
  assert.match(source,/const float MineralGrain = FMath::Sin/);
  assert.match(source,/const float FineGrain = FMath::Sin/);
  assert.match(source,/const float MineralStrength = 1\.0f \+ MineralGrain \* 0\.045f \+ FineGrain \* 0\.018f/);
  assert.match(source,/const FLinearColor Mottled = Stratified \* MineralStrength/);
  assert.match(source,/FMath::Lerp\(Mottled, FLinearColor/);
- assert.match(source,/const float GroundRoughness = FMath::Lerp\(0\.96f, 0\.82f, SlopeBlend\)/);
+ assert.match(source,/const float GroundRoughness = FMath::Lerp\(0\.96f, 0\.82f, RockExposure\)/);
  assert.match(source,/TerrainColour\.A = FMath::Lerp\(GroundRoughness, 0\.68f, SnowBlend\)/);
  assert.match(source,/Colours\.Add\(TerrainColour\)/);
 });
