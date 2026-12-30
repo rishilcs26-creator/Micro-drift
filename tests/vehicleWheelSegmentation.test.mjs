@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {analyzeReferenceWheelGeometry,assignWheelComponentRootsToAnchors} from '../src/vehicleWheelSegmentation.js';
+import {analyzeReferenceWheelGeometry,assignWheelComponentRootsToAnchors,validateWheelIsolationMetrics} from '../src/vehicleWheelSegmentation.js';
 
 function appendBox(positions, indices, center, extent) {
   const [x,y,z]=center, [sx,sy,sz]=extent;
@@ -163,4 +163,30 @@ test('fixed calibrated wheel cylinder rejects welded arch geometry outside the t
  const calibratedTyreCenter=[0,0,0];
  assert.equal(isTriangleInsideWheelEnvelope(position,indices,0,calibratedTyreCenter,0,2,.14,.08),true);
  assert.equal(isTriangleInsideWheelEnvelope(position,indices,3,calibratedTyreCenter,0,2,.14,.08),false);
+});
+
+
+test('wheel isolation rejects four tiny fragments that could be brake or trim pieces',()=>{
+  const result=validateWheelIsolationMetrics([18,22,16,20]);
+  assert.equal(result.valid,false);
+  assert.equal(result.reason,'wheel-isolation-triangle-count-too-low');
+});
+
+test('wheel isolation rejects severely imbalanced corner geometry',()=>{
+  const result=validateWheelIsolationMetrics([1800,1600,1500,120]);
+  assert.equal(result.valid,false);
+  assert.equal(result.reason,'wheel-isolation-corner-geometry-imbalanced');
+});
+
+test('wheel isolation accepts four substantial, reasonably balanced tyre groups',()=>{
+  const result=validateWheelIsolationMetrics([1800,1600,1500,1320]);
+  assert.equal(result.valid,true);
+  assert.equal(result.reason,null);
+  assert.ok(result.cornerRatio<2);
+});
+
+test('wheel isolation metrics reject missing, malformed, or negative corner counts',()=>{
+  assert.equal(validateWheelIsolationMetrics([100,100,100]).valid,false);
+  assert.equal(validateWheelIsolationMetrics([100,100,100,NaN]).valid,false);
+  assert.equal(validateWheelIsolationMetrics([100,100,100,-1]).valid,false);
 });
