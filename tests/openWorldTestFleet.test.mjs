@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createOpenWorldTrafficPlan} from '../src/openWorldTraffic.js';
-import {MAPS,buildOpenWorldGeometry} from '../src/maps.js';
+import {createOpenWorldCoveragePlan} from '../src/openWorldCoveragePlan.js';
+import {MAPS} from '../src/maps.js';
 import {createOpenWorldTestFleet} from '../src/openWorldTestFleet.js';
 import {readFile} from 'node:fs/promises';
 
@@ -9,7 +10,7 @@ const ribbons=[[[0,0],[0,180],[180,180],[180,0],[0,0]]];
 const makePlan=(maxVehicles=4)=>createOpenWorldTrafficPlan(ribbons,{maxVehicles,laneOffset:2.15,seed:41});
 const bounds={minX:-30,maxX:220,minZ:-30,maxZ:220,colliders:{segments:[],circles:[]}};
 
-test('test fleet creates independent physics engines for each planned traffic vehicle',()=>{
+test('test fleet creates independent physics engines for each planned vehicle',()=>{
  const plan=makePlan(6),fleet=createOpenWorldTestFleet(plan,{mapId:'test-map',maxAgents:6});
  assert.equal(fleet.agents.length,6);
  assert.equal(fleet.getReport().mapId,'test-map');
@@ -17,7 +18,7 @@ test('test fleet creates independent physics engines for each planned traffic ve
  assert.notEqual(fleet.agents[0].engine,fleet.agents[1].engine);
 });
 
-test('autonomous cars move on the generated road ribbon and emit bounded finite telemetry',()=>{
+test('autonomous cars move and emit bounded finite telemetry',()=>{
  const fleet=createOpenWorldTestFleet(makePlan(),{mapId:'telemetry-map',sampleInterval:.25,sampleCapacity:5});
  const initial=fleet.getVehicles().map(v=>({x:v.x,z:v.z}));
  for(let i=0;i<600;i++)fleet.step(1/60,{bounds,surfaceAt:()=> 'asphalt',terrainHeightAt:()=>0});
@@ -25,9 +26,17 @@ test('autonomous cars move on the generated road ribbon and emit bounded finite 
  assert.equal(vehicles.length,4);
  assert.ok(vehicles.some((v,i)=>Math.hypot(v.x-initial[i].x,v.z-initial[i].z)>4),'at least one autonomous car should travel');
  assert.ok(report.sampleCount<=5,'telemetry buffer must stay bounded');
- assert.ok(report.sampleCount>0);
+ assert.ok(report.totalSamples>0);
  assert.ok(report.agents.every(a=>a.finite));
  assert.ok(vehicles.every(v=>[v.x,v.z,v.yaw,v.speed,v.routeDeviation].every(Number.isFinite)));
+});
+
+test('time-sliced scheduler advances only its configured batch per frame',()=>{
+ const plan=makePlan(4),fleet=createOpenWorldTestFleet(plan,{maxAgents:4,batchSize:1,sampleInterval:.05});
+ fleet.step(.05,{bounds,surfaceAt:()=> 'asphalt',terrainHeightAt:()=>0});
+ assert.equal(fleet.getReport().processedPhysicsSteps,1);
+ fleet.step(.05,{bounds,surfaceAt:()=> 'asphalt',terrainHeightAt:()=>0});
+ assert.equal(fleet.getReport().processedPhysicsSteps,2);
 });
 
 test('test cars exercise real static collision geometry and report impacts',()=>{
@@ -40,40 +49,46 @@ test('test cars exercise real static collision geometry and report impacts',()=>
  assert.ok(report.incidents.some(e=>e.type==='collision'));
 });
 
-test('all eleven open-world destinations receive eight autonomous physics test cars',()=>{
+test('all eleven open-world destinations receive 200 map-wide off-road coverage routes',()=>{
  const mapEntries=Object.values(MAPS);
  assert.equal(mapEntries.length,11);
  for(const [index,map] of mapEntries.entries()){
-  const layout=buildOpenWorldGeometry(map);
-  const plan=createOpenWorldTrafficPlan(layout.ribbons,{maxVehicles:8,laneOffset:2.15,seed:index+2101});
-  assert.equal(plan.length,8,map.id+' should receive eight test cars');
-  const fleet=createOpenWorldTestFleet(plan,{mapId:map.id,maxAgents:8});
-  assert.equal(fleet.getReport().agentCount,8,map.id+' fleet count');
-  const vehicles=fleet.step(1/60,{bounds,surfaceAt:()=> 'asphalt',terrainHeightAt:()=>0});
-  assert.equal(vehicles.length,8,map.id+' live physics vehicles');
-  assert.ok(vehicles.every(v=>[v.x,v.z,v.yaw,v.speed].every(Number.isFinite)),map.id+' finite starting state');
+  const plan=createOpenWorldCoveragePlan({halfExtent:5000,agentCount:200,gridColumns:14,lanesPerCell:8,seed:index+2101});
+  assert.equal(plan.length,200,map.id+' should receive 200 test agents');
+  assert.equal(new Set(plan.slice(0,196).map(v=>v.cellId)).size,196,map.id+' should cover every map grid cell');
+  assert.ok(plan.every(v=>v.path.length===15&&v.coverage&&v.laneOffset===0),map.id+' off-road sweep routes');
+  assert.ok(Math.min(...plan.flatMap(v=>v.path.map(s=>s.x)))<=-4970);
+  assert.ok(Math.max(...plan.flatMap(v=>v.path.map(s=>s.x)))>=4970);
  }
+ const fleet=createOpenWorldTestFleet(createOpenWorldCoveragePlan({agentCount:200}),{mapId:'full-map-test',maxAgents:200,batchSize:4});
+ assert.equal(fleet.getReport().agentCount,200);
+ assert.equal(fleet.getVehicles().length,200);
+ assert.equal(fleet.getReport().coverage.totalCells,196);
 });
 
 test('test fleet rejects invalid settings and safely handles empty routes',()=>{
- assert.throws(()=>createOpenWorldTestFleet([], {maxAgents:11}),/agent limit/);
+ assert.throws(()=>createOpenWorldTestFleet([], {maxAgents:201}),/agent limit/);
  const empty=createOpenWorldTestFleet([],{mapId:'empty'});
  assert.equal(empty.step(1/60).length,0);
  assert.equal(empty.getReport().agentCount,0);
 });
 
-test('every open-world map wires the autonomous fleet into real physics, traffic rendering and saved QA telemetry',async()=>{
- const [main,bot]=await Promise.all([
+test('every open-world map wires coverage agents into physics, traffic rendering and saved QA telemetry',async()=>{
+ const [main,bot,html]=await Promise.all([
   readFile(new URL('../src/main.js',import.meta.url),'utf8'),
-  readFile(new URL('../src/simBot.js',import.meta.url),'utf8')
+  readFile(new URL('../src/simBot.js',import.meta.url),'utf8'),
+  readFile(new URL('../index.html',import.meta.url),'utf8')
  ]);
+ assert.match(main,/createOpenWorldCoveragePlan\(\{halfExtent:5000,agentCount:200/);
  assert.match(main,/createOpenWorldTestFleet\(ambientTraffic\.plan/);
+ assert.match(main,/batchSize:mobileGraphics\?4:16/);
  assert.match(main,/openWorldTestFleet\.step\(dt/);
- assert.match(main,/OPEN_WORLD_TRAFFIC_COLLIDERS=createOpenWorldTrafficColliders\(samples\)/);
+ assert.match(main,/createOpenWorldTrafficColliders\(nearby/);
  assert.match(main,/persistOpenWorldFleetReport\(\)/);
  assert.match(main,/macro-drift\.open-world-fleet-history\.v1/);
  assert.match(main,/getFleetReport:\(\)=>/);
  assert.match(bot,/mapFleet:safe\(getFleetReport,null\)/);
  assert.match(bot,/q==='fleet'/);
- assert.match(bot,/MAP TEST FLEET TELEMETRY/);
+ assert.match(bot,/map coverage/);
+ assert.match(html,/coverage-grid-200-agent-2/);
 });
