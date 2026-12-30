@@ -46,6 +46,7 @@ void AMacroDriftWorldBuilder::OnConstruction(const FTransform& Transform)
     BuildAlpineStreams();
     BuildAlpineWaterfalls();
     BuildWaterfallPools();
+    BuildWaterfallFoam();
     BuildRoadBridge();
     ConfigureLighting();
 }
@@ -523,6 +524,87 @@ void AMacroDriftWorldBuilder::BuildWaterfallPools()
             Pool->SetMaterial(0, Dynamic);
         }
         WaterfallPools.Add(Pool);
+    }
+}
+
+
+void AMacroDriftWorldBuilder::BuildWaterfallFoam()
+{
+    for (UProceduralMeshComponent* Existing : WaterfallFoam)
+    {
+        if (Existing) Existing->DestroyComponent();
+    }
+    WaterfallFoam.Reset();
+
+    UMaterialInterface* FoamBase = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/MacroDrift/Materials/M_WaterSurface.M_WaterSurface"));
+    if (!FoamBase) FoamBase = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    if (!FoamBase) FoamBase = UMaterial::GetDefaultMaterial(MD_Surface);
+
+    constexpr int32 FoamCount = 3;
+    constexpr int32 Segments = 36;
+    for (int32 FoamIndex = 0; FoamIndex < FoamCount; ++FoamIndex)
+    {
+        const float T = 0.19f + float(FoamIndex) * 0.285f;
+        const FVector Center = SampleRoadCenter(T);
+        const FVector Before = SampleRoadCenter(FMath::Max(0.0f, T - 0.002f));
+        const FVector After = SampleRoadCenter(FMath::Min(1.0f, T + 0.002f));
+        const FVector Side = (After - Before).GetSafeNormal2D().RotateAngleAxis(90.0f, FVector::UpVector);
+        const FVector FoamCenter = Center + Side * (1450.0f + float(FoamIndex) * 95.0f);
+        const float RadiusX = 255.0f + float(FoamIndex) * 35.0f;
+        const float RadiusY = 180.0f + float(FoamIndex) * 25.0f;
+
+        TArray<FVector> Vertices, Normals;
+        TArray<int32> Triangles;
+        TArray<FVector2D> UVs;
+        TArray<FProcMeshTangent> Tangents;
+        TArray<FLinearColor> Colours;
+        Vertices.Reserve(Segments * 2);
+        UVs.Reserve(Segments * 2);
+        Colours.Reserve(Segments * 2);
+
+        for (int32 Segment = 0; Segment < Segments; ++Segment)
+        {
+            const float Angle = 2.0f * PI * float(Segment) / float(Segments);
+            const float Lobe = 1.0f + 0.075f * FMath::Sin(Angle * 7.0f + float(FoamIndex) * 1.7f);
+            for (int32 Ring = 0; Ring < 2; ++Ring)
+            {
+                const float Radius = Ring == 0 ? 0.78f : 1.18f;
+                const float X = FMath::Cos(Angle) * RadiusX * Radius * Lobe;
+                const float Y = FMath::Sin(Angle) * RadiusY * Radius * Lobe;
+                const FVector Point = FoamCenter + FVector(X, Y, 0.0f);
+                Vertices.Add(FVector(Point.X, Point.Y, SampleTerrainHeight(Point.X, Point.Y) + 25.0f));
+                UVs.Add(FVector2D(0.5f + X / (RadiusX * 2.5f), 0.5f + Y / (RadiusY * 2.5f)));
+                const float Opacity = Ring == 0 ? 0.42f : 0.78f;
+                Colours.Add(FLinearColor(0.82f, 0.91f, 0.92f, Opacity));
+            }
+        }
+
+        for (int32 Segment = 0; Segment < Segments; ++Segment)
+        {
+            const int32 A = Segment * 2;
+            const int32 B = ((Segment + 1) % Segments) * 2;
+            Triangles.Add(A); Triangles.Add(B); Triangles.Add(A + 1);
+            Triangles.Add(A + 1); Triangles.Add(B); Triangles.Add(B + 1);
+            Triangles.Add(A + 1); Triangles.Add(B); Triangles.Add(A);
+            Triangles.Add(B + 1); Triangles.Add(B); Triangles.Add(A + 1);
+        }
+
+        UProceduralMeshComponent* Foam = NewObject<UProceduralMeshComponent>(this);
+        if (!Foam) continue;
+        Foam->SetupAttachment(RootComponent);
+        Foam->SetMobility(EComponentMobility::Static);
+        Foam->RegisterComponent();
+        UKismetProceduralMeshLibrary::CalculateTangentsForMesh(Vertices, Triangles, UVs, Normals, Tangents);
+        Foam->CreateMeshSection_LinearColor(0, Vertices, Triangles, Normals, UVs, Colours, Tangents, false);
+        UMaterialInstanceDynamic* Dynamic = UMaterialInstanceDynamic::Create(FoamBase, this);
+        if (Dynamic)
+        {
+            Dynamic->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.78f, 0.9f, 0.92f, 1.0f));
+            Dynamic->SetScalarParameterValue(TEXT("Roughness"), 0.32f);
+            Dynamic->SetScalarParameterValue(TEXT("Metallic"), 0.0f);
+            Foam->SetMaterial(0, Dynamic);
+        }
+        WaterfallFoam.Add(Foam);
     }
 }
 
