@@ -185,6 +185,15 @@ protected:
     UPROPERTY(EditAnywhere, Category="World|Atmosphere", meta=(ClampMin="0.0", ClampMax="2.0"))
     float CinematicBloomIntensity = 0.24f;
 
+    UPROPERTY(EditAnywhere, Category="World|Atmosphere", meta=(ClampMin="0.0", ClampMax="0.03"))
+    float StormFogDensityBoost = 0.0115f;
+
+    UPROPERTY(EditAnywhere, Category="World|Atmosphere", meta=(ClampMin="0.05", ClampMax="1.0"))
+    float StormFogStartDistanceScale = 0.2f;
+
+    UPROPERTY(EditAnywhere, Category="World|Atmosphere", meta=(ClampMin="0.0", ClampMax="4.0"))
+    float StormFogExtinctionScale = 1.65f;
+
     UPROPERTY(EditAnywhere, Category="World|Terrain", meta=(ClampMin="0.0", ClampMax="2.0", UIMin="0.0", UIMax="2.0"))
     float AlpineRockReliefStrength = 1.0f;
 
