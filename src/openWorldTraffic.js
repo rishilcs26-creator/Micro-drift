@@ -30,10 +30,13 @@ export function createOpenWorldTrafficPlan(ribbons=[],{maxVehicles=8,laneOffset=
  if(!paths.length)return Object.freeze([]);
  let state=(Number.isFinite(seed)?Math.floor(seed):1)>>>0;
  const rand=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
- const result=[],routeCounts=paths.map((_,routeIndex)=>Math.floor((cap-1-routeIndex)/paths.length)+1);
- const routeSlots=paths.map(()=>0);
+ const result=[];
+ const routeOffset=paths.length>cap?(Math.floor(Number.isFinite(seed)?seed:1)>>>0)%paths.length:0;
+ const selectedPathIndices=Array.from({length:cap},(_,i)=>paths.length<=cap?i%paths.length:(Math.floor((i+.5)*paths.length/cap)+routeOffset)%paths.length);
+ const routeCounts=paths.map(()=>0),routeSlots=paths.map(()=>0);
+ for(const pathIndex of selectedPathIndices)routeCounts[pathIndex]++;
  for(let i=0;i<cap;i++){
-  const pathIndex=i%paths.length,path=paths[pathIndex],routeSlot=routeSlots[pathIndex]++,routeCount=routeCounts[pathIndex];
+  const pathIndex=selectedPathIndices[i],path=paths[pathIndex],routeSlot=routeSlots[pathIndex]++,routeCount=routeCounts[pathIndex];
   const spacing=path.total*2/routeCount;
   const phase=(routeSlot+.5)*spacing+(rand()-.5)*Math.min(3,spacing*.035);
   const speed=path.speedLimit*(.72+rand()*.28);
