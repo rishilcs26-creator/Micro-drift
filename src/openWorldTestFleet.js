@@ -85,7 +85,7 @@ export function createOpenWorldTestFleet(plan=[],{
    const playerSample=player&&[player.x,player.z].every(Number.isFinite)?{x:player.x,z:player.z,yaw:Number.isFinite(player.yaw)?player.yaw:0}:null;
    const count=Math.min(batchSize,agents.length);
    for(let n=0;n<count;n++){
-    const agent=agents[cursor];cursor=(cursor+1)%agents.length;
+    const activeIndex=cursor,agent=agents[activeIndex];cursor=(cursor+1)%agents.length;
     const stepDt=Math.min(agent.accumulator,.1);if(stepDt<.004)continue;
     agent.accumulator-=stepDt;agent.elapsed+=stepDt;
     const engine=agent.engine,current=agent.latest;
@@ -98,7 +98,7 @@ export function createOpenWorldTestFleet(plan=[],{
     const brake=speedError<-.7?clamp((-speedError-.7)*.26,0,.65):0;
     const steer=clamp(-headingError/Math.max(.1,engine.config.maxSteerAngle)*1.12,-1,1);
     const neighbours=agents.map((other,index)=>({other,index,distance:Math.hypot(other.latest.x-engine.x,other.latest.z-engine.z)}))
-     .filter(item=>item.index!==agents.indexOf(agent)&&item.distance<30)
+     .filter(item=>item.index!==activeIndex&&item.distance<30)
      .sort((a,b)=>a.distance-b.distance).slice(0,8).map(item=>item.other.latest);
     if(playerSample&&Math.hypot(playerSample.x-engine.x,playerSample.z-engine.z)<32)neighbours.push(playerSample);
     const dynamic=createOpenWorldTrafficColliders(neighbours,{maxVehicles:Math.min(16,neighbours.length)});
