@@ -54,3 +54,13 @@ test('rain streaks support bounded directional wind and time-varying gust drift'
  assert.match(source,/WindDrift=RainWindDirection/);
  assert.match(source,/FMath::Abs\(Location\.X\)>2100\.0f/);
 });
+
+test('rain smoothly drives the generated road wetness and dry presets restore it',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWeatherController.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWeatherController.cpp');
+ assert.match(header,/TargetRoadWetness/);
+ assert.match(source,/TargetRoadWetness = bRainActive \? 1\.0f : 0\.0f/);
+ assert.match(source,/CurrentRoadWetness = FMath::FInterpTo/);
+ assert.match(source,/WorldBuilder->SetRoadWetness\(CurrentRoadWetness\)/);
+ assert.match(source,/TActorIterator<AMacroDriftWorldBuilder>/);
+});
