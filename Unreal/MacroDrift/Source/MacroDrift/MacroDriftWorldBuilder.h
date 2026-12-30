@@ -52,6 +52,9 @@ protected:
     UPROPERTY(Transient)
     TArray<TObjectPtr<UStaticMeshComponent>> BridgePiers;
 
+    UPROPERTY(Transient)
+    TArray<TObjectPtr<UProceduralMeshComponent>> BridgeRailings;
+
     UPROPERTY(VisibleAnywhere, Category="Lighting")
     TObjectPtr<UDirectionalLightComponent> Sun;
 
