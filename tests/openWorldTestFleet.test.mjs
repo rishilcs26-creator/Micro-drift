@@ -72,11 +72,15 @@ test('time-sliced scheduler advances only its configured batch per frame',()=>{
 });
 
 
-test('200-agent scheduler scales its batch to keep each physics interval below the engine 100 ms clamp',()=>{
+test('200-agent scheduler computes catch-up demand while respecting its adaptive frame budget',()=>{
  const plan=makePlan(4).concat(createOpenWorldCoveragePlan({agentCount:196}));
  const fleet=createOpenWorldTestFleet(plan,{maxAgents:200,batchSize:4,sampleInterval:1});
  fleet.step(.05,{bounds,surfaceAt:()=> 'asphalt',terrainHeightAt:()=>0});
- assert.equal(fleet.getReport().processedPhysicsSteps,106);
+ const report=fleet.getReport();
+ assert.equal(report.performance.requestedBatch,106,'the scheduler should calculate the slots needed to keep physics steps below 100 ms');
+ assert.equal(report.performance.batchBudget,4,'the adaptive frame budget must cap work on this frame');
+ assert.equal(report.performance.lastFrameAgentSteps,4);
+ assert.equal(report.processedPhysicsSteps,4);
  assert.ok(fleet.agents.every(agent=>agent.accumulator<=.1));
 });
 
