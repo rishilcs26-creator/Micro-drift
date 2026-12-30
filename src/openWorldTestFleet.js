@@ -215,7 +215,7 @@ export function createOpenWorldTestFleet(plan=[],{
      if(impactEvent){agent.impactEvents++;pushEvent(agent,'impact',{energy:round(impact),speed:round(sim.speed),x:round(sim.x),z:round(sim.z)});}
      const surfaceKey=typeof sim.surface==='string'&&sim.surface.trim()?sim.surface.trim().slice(0,32):'unknown';
      let surfaceStat=surfaceStats.get(surfaceKey);if(!surfaceStat){surfaceStat={samples:0,speedTotal:0,slipTotal:0,maxSlipAngle:0,wheelSlipTotal:0,maxWheelSlipRatio:0,collisionEvents:0,impactEvents:0,damageTotal:0,maxDamage:0};surfaceStats.set(surfaceKey,surfaceStat);}
-     const slipAbs=Math.abs(sim.slipAngle||0),wheelSlipAbs=Math.abs(sim.wheelSlipRatio||0),damageValue=Math.max(0,sim.damage||0);
+     const slipAbs=Math.abs(sim.slipAngle||0)*180/Math.PI,wheelSlipAbs=Math.abs(sim.wheelSlipRatio||0),damageValue=Math.max(0,sim.damage||0);
      surfaceStat.samples++;surfaceStat.speedTotal+=Math.abs(sim.speed||0);surfaceStat.slipTotal+=slipAbs;surfaceStat.maxSlipAngle=Math.max(surfaceStat.maxSlipAngle,slipAbs);surfaceStat.wheelSlipTotal+=wheelSlipAbs;surfaceStat.maxWheelSlipRatio=Math.max(surfaceStat.maxWheelSlipRatio,wheelSlipAbs);surfaceStat.collisionEvents+=collisions;if(impactEvent)surfaceStat.impactEvents++;surfaceStat.damageTotal+=damageValue;surfaceStat.maxDamage=Math.max(surfaceStat.maxDamage,damageValue);
      agent.lastImpact=impact;
      const deviation=laneDeviation(sim.x,sim.z,agent.plan);
