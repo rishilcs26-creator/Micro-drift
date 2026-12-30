@@ -249,7 +249,7 @@ The suite currently contains 207 `.test.mjs` files. Important test families incl
 ## Known gaps and next milestones
 
 1. **World geography and density:** extend the new regional road hierarchy into authored terrain-following routes, meaningful settlements and discoverable destinations across more of the full map envelope. The current regional network is about 2.1 km across and is not yet terrain-height graded.
-2. **Terrain traversability:** the regional landscape now uses one high-resolution terrain mesh that combines central relief and the broad apron; its triangle-consistent height sampler feeds the player vehicle and invisible QA fleet. Mountain-belt height collision, full-map heightfield continuity, water boundaries, and a unified static-world collision system still need to be integrated.
+2. **Terrain traversability:** the regional landscape now uses one high-resolution terrain mesh that combines central relief and the broad apron; its triangle-consistent height sampler feeds the player vehicle only. Mountain-belt height collision, full-map heightfield continuity, water boundaries, and a unified static-world collision system still need to be integrated.
 3. **Vehicle runtime:** inspect all four original GLBs in the actual browser; validate scale, ground contact, wheel pivots/axes, suspension travel and articulation before enabling wheel animation.
 4. **Driving quality:** test braking, acceleration, drift initiation/release, surface changes, jumps, collisions, recovery and long sessions with repeatable telemetry.
 5. **Visual world finish:** create distinctive art direction per destination, high-density but coherent vegetation/architecture, cinematic lighting, PBR surfaces, water, weather and atmosphere.
@@ -680,7 +680,7 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 
 - Every open-world road segment is converted to a graph edge from its authored centre and heading. Segment endpoints are clustered with a configurable 1.5 m tolerance using a spatial hash.
 - The audit reports valid and malformed segment counts, endpoint clusters, connected components, largest component size, isolated segments, junctions and terminal endpoints.
-- The report is attached to the existing SimBot fleet export as `roadNetworkAudit`; it is diagnostic only and never changes road geometry, collision or vehicle physics.
+- The report remains available to explicit diagnostics; it never changes road geometry, collision or vehicle physics.
 - A connected graph is not proof of drivable junction geometry: visual intersections, grade separation, lane continuity and collision alignment still require runtime validation.
 
 
