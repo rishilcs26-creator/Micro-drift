@@ -3619,6 +3619,9 @@ void AMacroDriftWorldBuilder::UpdateAlpineWeather(float DeltaSeconds)
             FLinearColor(1.0f, 0.91f, 0.79f),
             FLinearColor(0.67f, 0.75f, 0.86f), Weather));
         Sun->SetVolumetricScatteringIntensity(FMath::Lerp(1.05f, 0.62f, Weather));
+        // Broaden the directional source in storms for softer, overcast-style shadows.
+        Sun->SetSourceAngle(FMath::Lerp(0.72f,
+            FMath::Clamp(StormSunSourceAngleDegrees, 0.5f, 5.0f), Weather));
     }
     if (SkyLight)
     {
