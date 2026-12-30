@@ -53,7 +53,7 @@ export function formatOpenWorldFleetSummary(fleetReport){
  };
  rows.push('MACRO DRIFT — AUTONOMOUS QA FLEET SUMMARY','Snapshot: '+new Date().toISOString(),'This is a summary of recorded browser telemetry, not proof of unvisited areas or a target-PC benchmark.','');
  const runtime=fleetReport.runtime;
- if(runtime){rows.push('FLEET EXECUTION: '+(runtime.status||'unknown').toUpperCase()+' | page visibility '+(runtime.visibility||'unknown')+' | last step '+metric(runtime.lastStepAgeMs,' ms ago')+' | last save '+metric(runtime.lastPersistAt));if(runtime.persistError)rows.push('  Persistence warning: '+runtime.persistError);if(runtime.executionBoundary)rows.push('  Execution boundary: '+runtime.executionBoundary);rows.push('');}
+ if(runtime){rows.push('FLEET EXECUTION: '+(runtime.status||'unknown').toUpperCase()+' | page visibility '+(runtime.visibility||'unknown')+' | last step '+metric(runtime.lastStepAgeMs,' ms ago')+' | last save '+(runtime.lastPersistAt||'not recorded'));if(runtime.persistError)rows.push('  Persistence warning: '+runtime.persistError);if(runtime.executionBoundary)rows.push('  Execution boundary: '+runtime.executionBoundary);rows.push('');}
  if(current)formatMap(current,'ACTIVE MAP');
  const currentId=current?.mapId;
  for(const [id,report] of Object.entries(history).filter(([id,r])=>id!==currentId&&r&&typeof r==='object').sort(([a],[b])=>a.localeCompare(b)))formatMap(report,'SAVED MAP');
