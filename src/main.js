@@ -2981,6 +2981,7 @@ function registerOpenWorldRoadWetnessMaterial(material){
     shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
 float macroRoadPattern = 0.5 + 0.5 * sin(vMacroRoadWorld.x * 0.19 + sin(vMacroRoadWorld.z * 0.13) * 1.7) * cos(vMacroRoadWorld.z * 0.23);
 float macroRoadPuddle = smoothstep(0.42, 0.86, macroRoadPattern) * uRoadPuddleContrast;
+float macroRoadPuddleBoundary = (1.0 - smoothstep(0.015, 0.12, abs(macroRoadPattern - 0.64))) * uRoadPuddleContrast;
 float macroRoadWetMask = clamp(uRoadWetness * (0.76 + macroRoadPuddle * 0.24), 0.0, 1.0);
 float macroRoadRipple = 0.0;
 for (int rippleIndex = 0; rippleIndex < 8; rippleIndex++) {
@@ -3002,11 +3003,11 @@ float macroRoadGrainB = sin(vMacroRoadWorld.x * 8.7 + vMacroRoadWorld.z * 6.4) *
 float macroRoadMicrofacetBreakup = macroRoadGrainA * 0.68 + macroRoadGrainB * 0.32;
 float macroRoadStreakMask = macroRoadWetMask * (1.0 - macroRoadPuddle * 0.72) * uRoadMicrofacetStrength;
 roughnessFactor = clamp(roughnessFactor + macroRoadMicrofacetBreakup * 0.032 * macroRoadStreakMask, 0.04, 1.0);
-roughnessFactor = mix(roughnessFactor, uRoadRoughness - macroRoadPuddle * 0.08 - macroRoadRipple * 0.12, macroRoadWetMask);
+roughnessFactor = mix(roughnessFactor, uRoadRoughness - macroRoadPuddle * 0.08 - macroRoadRipple * 0.12, macroRoadWetMask);\nroughnessFactor = clamp(roughnessFactor - macroRoadPuddleBoundary * 0.035 * macroRoadWetMask, 0.04, 1.0);
 `);
     shader.fragmentShader=shader.fragmentShader.replace('#include <output_fragment>',`// A thin water film darkens exposed asphalt; deeper puddle patches receive
 // a restrained additional absorption before their reflection is added.
-outgoingLight *= 1.0 - macroRoadWetMask * 0.085 - macroRoadPuddle * 0.045;
+outgoingLight *= 1.0 - macroRoadWetMask * 0.085 - macroRoadPuddle * 0.045 - macroRoadPuddleBoundary * 0.018 * macroRoadWetMask;
 float macroRoadFresnel = pow(1.0 - max(dot(normalize(normal), normalize(vViewPosition)), 0.0), 2.0);
 vec3 macroRoadReflectTint = mix(vec3(0.32, 0.42, 0.49), vec3(0.52, 0.43, 0.31), uRoadNight);
 outgoingLight += macroRoadReflectTint * uRoadReflection * (0.22 + macroRoadFresnel * 0.62 + macroRoadPuddle * 0.16);
@@ -3014,7 +3015,7 @@ outgoingLight += macroRoadReflectTint * macroRoadRipple * macroRoadWetMask * (0.
 #include <output_fragment>`);
   };
   const previousKey=material.customProgramCacheKey?.bind(material);
-  material.customProgramCacheKey=()=>((previousKey?previousKey():'')+'|macro-open-world-wet-road-reflections-1|pc-wet-road-microfacet-breakup-1|wet-asphalt-film-darkening-1');
+  material.customProgramCacheKey=()=>((previousKey?previousKey():'')+'|macro-open-world-wet-road-reflections-1|pc-wet-road-microfacet-breakup-1|wet-asphalt-film-darkening-1|puddle-boundary-wet-rims-1');
   material.userData.roadWetnessUniforms=uniforms;
   roadWetnessMaterials.push(material);
 }
