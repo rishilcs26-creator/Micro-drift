@@ -29,7 +29,7 @@ test('malformed samples are skipped and invalid collision settings are rejected'
  assert.equal(result.segments.length,0);
 });
 test('dynamic traffic colliders update per frame and enter open-world physics only',()=>{
- assert.match(main,/createOpenWorldTrafficColliders\(samples\)/);
+ assert.match(main,/createOpenWorldTrafficColliders\(nearby/);
  assert.match(main,/OPEN_WORLD_TRAFFIC_COLLIDERS=\{segments:\[\],circles:\[\]\}/);
  assert.match(main,/\.\.\.OPEN_WORLD_TRAFFIC_COLLIDERS\.segments/);
  assert.match(html,/build-487-ambient-traffic-collisions-1/);
