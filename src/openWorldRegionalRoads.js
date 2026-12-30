@@ -13,7 +13,7 @@ const point=(x,z)=>Object.freeze({x,z});
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const sampleQuadratic=(a,c,b,segments)=>{
  const points=[];
- for(let i=0;i<=segments;i++){
+ for(let i=0;i<segments;i++){
   const t=i/segments,u=1-t;
   points.push(point(u*u*a.x+2*u*t*c.x+t*t*b.x,u*u*a.z+2*u*t*c.z+t*t*b.z));
  }
@@ -32,7 +32,6 @@ function closedRing(nodes,segmentsPerEdge){
    points.push(point(a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t));
   }
  }
- points.push(points[0]);
  return points;
 }
 function roundedHub(node,angle,radius,segments){
@@ -86,18 +85,18 @@ export function createOpenWorldRegionalRoadPlan({
  const inner=Array.from({length:radialCount},(_,i)=>ringPoint(rotation+i/radialCount*TAU,innerRadius,identity,.2));
  const outer=Array.from({length:radialCount},(_,i)=>ringPoint(rotation+i/radialCount*TAU,outerRadius,identity,1.1));
  const paths=[];
- const add=(points,width,kind)=>{
+ const add=(points,width,kind,closed=false)=>{
   if(!Array.isArray(points)||points.length<2||points.some(p=>!Number.isFinite(p.x)||!Number.isFinite(p.z)))return;
-  paths.push(Object.freeze({points:Object.freeze(points),width,kind}));
+  paths.push(Object.freeze({points:Object.freeze(points),width,kind,closed}));
  };
- add(closedRing(inner,ringSegments/radialCount),10.8,'distributor');
- add(closedRing(outer,ringSegments/radialCount),13.2,'regional-loop');
+ add(closedRing(inner,ringSegments/radialCount),10.8,'distributor',true);
+ add(closedRing(outer,ringSegments/radialCount),13.2,'regional-loop',true);
  for(let i=0;i<radialCount;i++){
   const angle=rotation+i/radialCount*TAU,a=inner[i],b=outer[i];
   const lateral=(unit(hash(i,identity))-.5)*14;
   const mid=point((a.x+b.x)*.5-Math.sin(angle)*lateral,(a.z+b.z)*.5+Math.cos(angle)*lateral);
   add(sampleQuadratic(a,mid,b,radialSegments),12.4,'arterial');
-  add(roundedHub(b,angle,hubRadius,hubSegments),8.4,'local-access');
+  add(roundedHub(b,angle,hubRadius,hubSegments),8.4,'local-access',true);
  }
  // Snap the existing destination street network into the regional distributor.
  const endpoints=uniqueCoreEndpoints(existingPaths),used=new Set();
