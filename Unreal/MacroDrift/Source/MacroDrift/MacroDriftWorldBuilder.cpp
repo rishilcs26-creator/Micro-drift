@@ -156,30 +156,46 @@ void AMacroDriftWorldBuilder::BuildRoad()
 void AMacroDriftWorldBuilder::ApplySurfaceMaterial(UProceduralMeshComponent* Mesh, const FLinearColor& Tint, float Roughness)
 {
     if (!Mesh) return;
-    UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    const bool bRoadSurface = Mesh == Road;
+    const TCHAR* MaterialPath = bRoadSurface
+        ? TEXT("/Game/MacroDrift/Materials/M_Road_Asphalt.M_Road_Asphalt")
+        : TEXT("/Game/MacroDrift/Materials/M_AlpineGround.M_AlpineGround");
+    UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, MaterialPath);
+    if (!Base) Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
     if (!Base) Base = UMaterial::GetDefaultMaterial(MD_Surface);
     UMaterialInstanceDynamic* Dynamic = UMaterialInstanceDynamic::Create(Base, this);
     if (Dynamic)
     {
-        Dynamic->SetVectorParameterValue(TEXT("Color"), Tint);
-        Dynamic->SetVectorParameterValue(TEXT("BaseColor"), Tint);
-        Dynamic->SetScalarParameterValue(TEXT("Roughness"), Roughness);
+        if (bRoadSurface)
+        {
+            Dynamic->SetVectorParameterValue(TEXT("DryColor"), Tint);
+            Dynamic->SetVectorParameterValue(TEXT("WetColor"), FLinearColor(0.018f, 0.024f, 0.031f, 1.0f));
+            Dynamic->SetScalarParameterValue(TEXT("Wetness"), CurrentRoadWetness);
+            Dynamic->SetScalarParameterValue(TEXT("DryRoughness"), Roughness);
+            Dynamic->SetScalarParameterValue(TEXT("WetRoughness"), 0.19f);
+            Dynamic->SetScalarParameterValue(TEXT("Metallic"), 0.06f);
+        }
+        else
+        {
+            Dynamic->SetVectorParameterValue(TEXT("Color"), Tint);
+            Dynamic->SetScalarParameterValue(TEXT("Roughness"), Roughness);
+            Dynamic->SetScalarParameterValue(TEXT("Metallic"), 0.0f);
+        }
         Mesh->SetMaterial(0, Dynamic);
         if (Mesh == Road) RoadDynamicMaterial = Dynamic;
     }
 }
-
 void AMacroDriftWorldBuilder::SetRoadWetness(float Wetness)
 {
     CurrentRoadWetness = FMath::Clamp(Wetness, 0.0f, 1.0f);
     if (!RoadDynamicMaterial) return;
-    const float Roughness = FMath::Lerp(0.78f, 0.24f, CurrentRoadWetness);
+    RoadDynamicMaterial->SetScalarParameterValue(TEXT("Wetness"), CurrentRoadWetness);
+    const float Roughness = FMath::Lerp(0.78f, 0.19f, CurrentRoadWetness);
     const FLinearColor DryTint(0.045f, 0.05f, 0.055f, 1.0f);
     const FLinearColor WetTint = DryTint * FMath::Lerp(1.0f, 0.68f, CurrentRoadWetness);
-    RoadDynamicMaterial->SetScalarParameterValue(TEXT("Roughness"), Roughness);
+    RoadDynamicMaterial->SetScalarParameterValue(TEXT("WetRoughness"), Roughness);
     RoadDynamicMaterial->SetScalarParameterValue(TEXT("Metallic"), FMath::Lerp(0.0f, 0.08f, CurrentRoadWetness));
-    RoadDynamicMaterial->SetVectorParameterValue(TEXT("Color"), WetTint);
-    RoadDynamicMaterial->SetVectorParameterValue(TEXT("BaseColor"), WetTint);
+    RoadDynamicMaterial->SetVectorParameterValue(TEXT("WetColor"), WetTint);
     const float PuddleScale = FMath::Lerp(0.12f, 1.0f, CurrentRoadWetness);
     for (int32 Index = 0; Index < RoadPuddles.Num(); ++Index)
     {
@@ -200,7 +216,8 @@ void AMacroDriftWorldBuilder::BuildRoadPuddles()
     RoadPuddles.Reset();
     PuddleMaterials.Reset();
 
-    UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/MacroDrift/Materials/M_WaterSurface.M_WaterSurface"));
+    if (!Base) Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
     if (!Base) Base = UMaterial::GetDefaultMaterial(MD_Surface);
 
     constexpr int32 PuddleCount = 28;
@@ -399,7 +416,8 @@ void AMacroDriftWorldBuilder::BuildRoadBridge()
     }
     UKismetProceduralMeshLibrary::CalculateTangentsForMesh(Vertices, Triangles, UVs, Normals, Tangents);
     BridgeDeck->CreateMeshSection_LinearColor(0, Vertices, Triangles, Normals, UVs, Colours, Tangents, true);
-    UMaterialInterface* Concrete = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    UMaterialInterface* Concrete = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/MacroDrift/Materials/M_Concrete.M_Concrete"));
+    if (!Concrete) Concrete = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
     if (!Concrete) Concrete = UMaterial::GetDefaultMaterial(MD_Surface);
     BridgeDeck->SetMaterial(0, Concrete);
     BridgeDeck->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
@@ -410,7 +428,9 @@ void AMacroDriftWorldBuilder::BuildRoadBridge()
         if (Existing) Existing->DestroyComponent();
     }
     BridgeRailings.Reset();
-    UMaterialInstanceDynamic* RailMaterial = UMaterialInstanceDynamic::Create(Concrete, this);
+    UMaterialInterface* SteelBase = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/MacroDrift/Materials/M_BridgeSteel.M_BridgeSteel"));
+    if (!SteelBase) SteelBase = Concrete;
+    UMaterialInstanceDynamic* RailMaterial = UMaterialInstanceDynamic::Create(SteelBase, this);
     if (RailMaterial)
     {
         RailMaterial->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.075f, 0.09f, 0.105f));
