@@ -245,3 +245,20 @@ test('wheel candidate confidence audit fails closed when any corner lacks a sele
   assert.equal(report.wheels.length,4);
   assert.equal(report.wheels[3].selectedRoot,null);
 });
+
+
+test('wheel candidate confidence audit rejects malformed and duplicate component records', async () => {
+  const {createWheelCandidateConfidenceReport}=await import('../src/vehicleWheelSegmentation.js');
+  const best=new Map();
+  const malformed=createWheelCandidateConfidenceReport([
+    {root:1,center:[0,NaN,0],faces:20}
+  ],best,null);
+  assert.equal(malformed.valid,false);
+  assert.equal(malformed.reason,'wheel-candidate-audit-input-invalid');
+  const duplicate=createWheelCandidateConfidenceReport([
+    {root:1,center:[0,0,0],faces:20},
+    {root:1,center:[1,0,0],faces:20}
+  ],best,null);
+  assert.equal(duplicate.valid,false);
+  assert.equal(duplicate.reason,'wheel-candidate-audit-input-invalid');
+});
