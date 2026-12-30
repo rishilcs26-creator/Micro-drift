@@ -6,6 +6,7 @@
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/SkyLightComponent.h"
 #include "Components/VolumetricCloudComponent.h"
+#include "Components/WindDirectionalSourceComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -32,6 +33,12 @@ AMacroDriftWeatherController::AMacroDriftWeatherController()
     PostProcess=CreateDefaultSubobject<UPostProcessComponent>(TEXT("WeatherPostProcess"));
     PostProcess->SetupAttachment(SceneRoot);
     PostProcess->bUnbound=true;
+    EnvironmentWind=CreateDefaultSubobject<UWindDirectionalSourceComponent>(TEXT("EnvironmentWind"));
+    EnvironmentWind->SetupAttachment(SceneRoot);
+    EnvironmentWind->SetStrength(CurrentWindStrength);
+    EnvironmentWind->SetSpeed(CurrentWindSpeed);
+    EnvironmentWind->SetMinimumGustAmount(TargetMinGust);
+    EnvironmentWind->SetMaximumGustAmount(TargetMaxGust);
     VolumetricClouds=CreateDefaultSubobject<UVolumetricCloudComponent>(TEXT("VolumetricClouds"));
     VolumetricClouds->SetupAttachment(SceneRoot);
     VolumetricClouds->SetLayerBottomAltitude(2.4f);
@@ -101,8 +108,10 @@ void AMacroDriftWeatherController::SetWeatherPreset(EMacroDriftWeather Preset,fl
 void AMacroDriftWeatherController::SetRainWind(FVector Direction,float SpeedCmPerSecond,float GustStrength)
 {
     RainWindDirection=Direction.GetSafeNormal2D();
+    if (EnvironmentWind) EnvironmentWind->SetWorldRotation(RainWindDirection.Rotation());
     RainWindSpeed=FMath::Clamp(SpeedCmPerSecond,0.0f,1800.0f);
     RainGustStrength=FMath::Clamp(GustStrength,0.0f,600.0f);
+    if (EnvironmentWind) EnvironmentWind->SetMaximumGustAmount(FMath::Clamp(GustStrength / 600.0f, 0.0f, 1.0f));
 }
 
 void AMacroDriftWeatherController::ApplyPresetTargets(EMacroDriftWeather Preset)
@@ -113,27 +122,27 @@ void AMacroDriftWeatherController::ApplyPresetTargets(EMacroDriftWeather Preset)
             TargetSunIntensity=100000.0f; TargetSkyIntensity=1.15f; TargetFogDensity=0.0065f;
             TargetFogFalloff=0.18f; TargetBloom=0.28f;
             TargetSunColor=FLinearColor(1.0f,0.91f,0.79f); TargetFogColor=FLinearColor(0.53f,0.63f,0.72f);
-            TargetSunRotation=FRotator(-32.0f,-38.0f,0.0f); TargetCloudCoverage=0.08f; break;
+            TargetSunRotation=FRotator(-32.0f,-38.0f,0.0f); TargetCloudCoverage=0.08f; TargetWindStrength=0.22f; TargetWindSpeed=0.18f; TargetMinGust=0.02f; TargetMaxGust=0.12f; break;
         case EMacroDriftWeather::Overcast:
             TargetSunIntensity=42000.0f; TargetSkyIntensity=0.82f; TargetFogDensity=0.012f;
             TargetFogFalloff=0.12f; TargetBloom=0.18f;
             TargetSunColor=FLinearColor(0.78f,0.83f,0.91f); TargetFogColor=FLinearColor(0.47f,0.53f,0.60f);
-            TargetSunRotation=FRotator(-48.0f,-28.0f,0.0f); TargetCloudCoverage=0.82f; break;
+            TargetSunRotation=FRotator(-48.0f,-28.0f,0.0f); TargetCloudCoverage=0.82f; TargetWindStrength=0.52f; TargetWindSpeed=0.34f; TargetMinGust=0.08f; TargetMaxGust=0.26f; break;
         case EMacroDriftWeather::MountainMist:
             TargetSunIntensity=52000.0f; TargetSkyIntensity=0.72f; TargetFogDensity=0.026f;
             TargetFogFalloff=0.075f; TargetBloom=0.20f;
             TargetSunColor=FLinearColor(0.72f,0.79f,0.86f); TargetFogColor=FLinearColor(0.57f,0.65f,0.70f);
-            TargetSunRotation=FRotator(-24.0f,-42.0f,0.0f); TargetCloudCoverage=0.42f; break;
+            TargetSunRotation=FRotator(-24.0f,-42.0f,0.0f); TargetCloudCoverage=0.42f; TargetWindStrength=0.38f; TargetWindSpeed=0.25f; TargetMinGust=0.04f; TargetMaxGust=0.20f; break;
         case EMacroDriftWeather::Rain:
             TargetSunIntensity=26000.0f; TargetSkyIntensity=0.58f; TargetFogDensity=0.018f;
             TargetFogFalloff=0.11f; TargetBloom=0.22f;
             TargetSunColor=FLinearColor(0.66f,0.72f,0.80f); TargetFogColor=FLinearColor(0.38f,0.45f,0.52f);
-            TargetSunRotation=FRotator(-58.0f,-20.0f,0.0f); TargetCloudCoverage=0.96f; break;
+            TargetSunRotation=FRotator(-58.0f,-20.0f,0.0f); TargetCloudCoverage=0.96f; TargetWindStrength=0.78f; TargetWindSpeed=0.52f; TargetMinGust=0.16f; TargetMaxGust=0.42f; break;
         case EMacroDriftWeather::GoldenHour:
             TargetSunIntensity=82000.0f; TargetSkyIntensity=0.92f; TargetFogDensity=0.009f;
             TargetFogFalloff=0.15f; TargetBloom=0.34f;
             TargetSunColor=FLinearColor(1.0f,0.69f,0.42f); TargetFogColor=FLinearColor(0.66f,0.48f,0.36f);
-            TargetSunRotation=FRotator(-8.0f,-72.0f,0.0f); TargetCloudCoverage=0.24f; break;
+            TargetSunRotation=FRotator(-8.0f,-72.0f,0.0f); TargetCloudCoverage=0.24f; TargetWindStrength=0.28f; TargetWindSpeed=0.22f; TargetMinGust=0.03f; TargetMaxGust=0.16f; break;
     }
 }
 
@@ -232,6 +241,16 @@ void AMacroDriftWeatherController::Tick(float DeltaSeconds)
     Super::Tick(DeltaSeconds);
     UpdateRain(DeltaSeconds);
     UpdateClouds(DeltaSeconds);
+    if (EnvironmentWind)
+    {
+        CurrentWindStrength = FMath::FInterpTo(CurrentWindStrength, TargetWindStrength, DeltaSeconds, TransitionSpeed);
+        CurrentWindSpeed = FMath::FInterpTo(CurrentWindSpeed, TargetWindSpeed, DeltaSeconds, TransitionSpeed);
+        EnvironmentWind->SetStrength(CurrentWindStrength);
+        EnvironmentWind->SetSpeed(CurrentWindSpeed);
+        EnvironmentWind->SetMinimumGustAmount(TargetMinGust);
+        EnvironmentWind->SetMaximumGustAmount(TargetMaxGust);
+        EnvironmentWind->SetWorldRotation(RainWindDirection.Rotation());
+    }
     CurrentRoadWetness = FMath::FInterpTo(CurrentRoadWetness, TargetRoadWetness, DeltaSeconds, TransitionSpeed);
     if (WorldBuilder.IsValid()) WorldBuilder->SetRoadWetness(CurrentRoadWetness);
     const float Alpha=FMath::Clamp(DeltaSeconds*TransitionSpeed,0.0f,1.0f);
