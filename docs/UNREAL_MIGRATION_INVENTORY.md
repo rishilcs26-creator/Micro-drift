@@ -4,6 +4,10 @@
 
 The browser implementation is the behaviour and feature reference, not Unreal source code. JavaScript/Three.js modules cannot be copied into a UE project and called integrated. Each system must be reimplemented in native C++/Blueprints or replaced by a suitable Unreal subsystem, then checked against the browser reference.
 
+## Complete source-module register
+
+The machine-readable `Unreal/MacroDrift/Config/migration_inventory.json` enumerates all 198 JavaScript source modules currently under `src/`, grouped by domain and marked `reference_only` until a native Unreal implementation and validation exist. This prevents any subsystem from being silently omitted or falsely marked ported.
+
 ## Existing systems to migrate
 
 | Domain | Existing source modules | Unreal destination |
