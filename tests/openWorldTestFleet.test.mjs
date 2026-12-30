@@ -33,10 +33,19 @@ test('autonomous cars move and emit bounded finite telemetry',()=>{
 
 test('time-sliced scheduler advances only its configured batch per frame',()=>{
  const plan=makePlan(4),fleet=createOpenWorldTestFleet(plan,{maxAgents:4,batchSize:1,sampleInterval:.05});
- fleet.step(.05,{bounds,surfaceAt:()=> 'asphalt',terrainHeightAt:()=>0});
+ fleet.step(.005,{bounds,surfaceAt:()=> 'asphalt',terrainHeightAt:()=>0});
  assert.equal(fleet.getReport().processedPhysicsSteps,1);
- fleet.step(.05,{bounds,surfaceAt:()=> 'asphalt',terrainHeightAt:()=>0});
+ fleet.step(.005,{bounds,surfaceAt:()=> 'asphalt',terrainHeightAt:()=>0});
  assert.equal(fleet.getReport().processedPhysicsSteps,2);
+});
+
+
+test('200-agent scheduler scales its batch to keep each physics interval below the engine 100 ms clamp',()=>{
+ const plan=makePlan(4).concat(createOpenWorldCoveragePlan({agentCount:196}));
+ const fleet=createOpenWorldTestFleet(plan,{maxAgents:200,batchSize:4,sampleInterval:1});
+ fleet.step(.05,{bounds,surfaceAt:()=> 'asphalt',terrainHeightAt:()=>0});
+ assert.equal(fleet.getReport().processedPhysicsSteps,106);
+ assert.ok(fleet.agents.every(agent=>agent.accumulator<=.1));
 });
 
 test('test cars exercise real static collision geometry and report impacts',()=>{
