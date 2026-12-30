@@ -63,7 +63,7 @@ test('all eleven open-world destinations receive 200 map-wide off-road coverage 
  const fleet=createOpenWorldTestFleet(createOpenWorldCoveragePlan({agentCount:200}),{mapId:'full-map-test',maxAgents:200,batchSize:4});
  assert.equal(fleet.getReport().agentCount,200);
  assert.equal(fleet.getVehicles().length,200);
- assert.equal(fleet.getReport().coverage.totalCells,196);
+ assert.equal(fleet.getReport().coverage.totalCells,2500);
 });
 
 test('test fleet rejects invalid settings and safely handles empty routes',()=>{
