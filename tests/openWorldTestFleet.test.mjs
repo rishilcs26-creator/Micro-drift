@@ -116,4 +116,7 @@ test('every open-world map wires coverage agents into physics, traffic rendering
  assert.match(bot,/q==='fleet'/);
  assert.match(bot,/map coverage/);
  assert.match(html,/coverage-grid-200-agent-2/);
+ assert.match(html,/fleet-avoidance-1/);
+ assert.match(main,/sampleFleetAvoidance/);
+ assert.match(bot,/avoidance \$\{current\.avoidanceEvents\}/);
 });
