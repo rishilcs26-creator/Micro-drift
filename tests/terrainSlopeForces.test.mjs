@@ -31,19 +31,24 @@ test('slope acceleration remains finite and bounded for malformed or extreme ang
 
 test('production vehicle integration applies terrain slope gravity only while grounded',async()=>{
  const engine=await readFile(new URL('../src/engine.js',import.meta.url),'utf8');
- assert.match(engine,/sampleTerrainSlopeAcceleration\(\{pitch:this\.terrainPitch,roll:this\.terrainRoll,grounded:this\.grounded/);
+ assert.match(engine,/this\.terrainGradeAt=typeof terrainGradeAt==='function'\?terrainGradeAt:null/);
+ assert.match(engine,/gradePitch=Math\.atan2\(front-rear,c\.wheelbase\)/);
+ assert.match(engine,/sampleTerrainSlopeAcceleration\(\{pitch:gradePitch,roll:gradeRoll,grounded:this\.grounded/);
  assert.match(engine,/this\.vx\+=\(oldFx\*slopeAcceleration\.longitudinal\+oldRx\*slopeAcceleration\.lateral\)\*dt/);
  assert.match(engine,/this\.vz\+=\(oldFz\*slopeAcceleration\.longitudinal\+oldRz\*slopeAcceleration\.lateral\)\*dt/);
 });
 
 test('production vehicle rolls downhill under gravity with no throttle or brake input',()=>{
- const downhill=new MacroDriftEngine();downhill.grounded=true;downhill.terrainPitch=-.3;
- downhill.step(1/60,{},null);
+ const downhill=new MacroDriftEngine();downhill.grounded=true;
+ downhill.step(1/60,{terrainGradeAt:(x,z)=>-z*.1},null);
  assert.ok(downhill.vz>0,'nose-down grade accelerates forward downhill');
- const uphill=new MacroDriftEngine();uphill.grounded=true;uphill.terrainPitch=.3;
- uphill.step(1/60,{},null);
+ const uphill=new MacroDriftEngine();uphill.grounded=true;
+ uphill.step(1/60,{terrainGradeAt:(x,z)=>z*.1},null);
  assert.ok(uphill.vz<0,'nose-up grade accelerates backward downhill');
- const crossSlope=new MacroDriftEngine();crossSlope.grounded=true;crossSlope.terrainRoll=.3;
- crossSlope.step(1/60,{},null);
+ const crossSlope=new MacroDriftEngine();crossSlope.grounded=true;
+ crossSlope.step(1/60,{terrainGradeAt:(x,z)=>-x*.1},null);
  assert.ok(crossSlope.vx>0,'right-high bank accelerates toward the lower left side');
+ const textureOnly=new MacroDriftEngine();textureOnly.grounded=true;textureOnly.terrainPitch=.3;
+ textureOnly.step(1/60,{},null);
+ assert.ok(Math.abs(textureOnly.vx)+Math.abs(textureOnly.vz)<1e-9,'micro tyre texture must not create macro slope gravity');
 });
