@@ -24,9 +24,9 @@ export function createRoadsideLightingPlan(roads,{maxLights=28,spacing=72,should
  }
  return Object.freeze(chosen);
 }
-export function buildRoadsideLighting({roads,addBox,mat,maxLights=28,spacing=72,shoulderOffset=6.5}){
+export function buildRoadsideLighting({roads,plan:providedPlan,addBox,mat,maxLights=28,spacing=72,shoulderOffset=6.5}){
  if(typeof addBox!=='function'||typeof mat!=='function')throw new TypeError('Roadside lighting requires box and material factories');
- const plan=createRoadsideLightingPlan(roads,{maxLights,spacing,shoulderOffset});
+ const plan=Array.isArray(providedPlan)?providedPlan:createRoadsideLightingPlan(roads,{maxLights,spacing,shoulderOffset});
  const dark=mat(0x252a2d,.56,.62),metal=mat(0x68777c,.38,.72),housing=mat(0x30373a,.42,.58),lens=mat(0xf2dba1,.22,.12);
  for(const lamp of plan){
   const {x,z,yaw,side}=lamp,c=Math.cos(yaw),s=Math.sin(yaw);
