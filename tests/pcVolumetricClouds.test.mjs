@@ -92,6 +92,7 @@ test('cloud shader has a real browser WebGL compile-and-render regression gate',
  assert.match(workflow,/playwright/);
  assert.match(workflow,/verifyPCVolumetricCloudBrowser\.mjs/);
  assert.match(browserScript,/--use-angle=swiftshader/);
- assert.match(browserScript,/gl\.getError\(\)/);
+ assert.match(browserScript,/result\.glError!==0/);
+ assert.match(fixture,/gl\.getError\(\)/);
  assert.match(fixture,/createPCVolumetricClouds/);
 });
