@@ -1226,3 +1226,14 @@ test('road asphalt uses a three-row crowned cross-section with matching shoulder
  assert.match(source,/const float CrossfallDrop = FMath::Abs/);
  assert.match(source,/const float CrownDrop = \(RoadWidth \* 0\.5f - FMath::Abs\(Offset\)\) \* 0\.015f/);
 });
+
+ 
+test('road crossfall is editor-art-directable and consistently applied to asphalt shoulders and markings',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/float RoadCrossfallPercent = 1\.5f/);
+ assert.match(source,/const float Crossfall = FMath::Clamp\(RoadCrossfallPercent, 0\.5f, 3\.0f\) \* 0\.01f/);
+ assert.match(source,/const float CrownDrop = HalfRoad \* Crossfall/);
+ assert.match(source,/const float CrossfallDrop = FMath::Abs\(Point % 2 == 0 \? HalfRoad : HalfRoad \+ ShoulderWidth\) \* Crossfall/);
+ assert.match(source,/const float CrownDrop = \(RoadWidth \* 0\.5f - FMath::Abs\(Offset\)\) \* Crossfall/);
+});

@@ -1008,6 +1008,7 @@ void AMacroDriftWorldBuilder::BuildRoad()
 {
     if (!Road) return;
     const int32 Samples = FMath::Clamp(RoadSurfaceResolution, 240, 2048);
+    const float Crossfall = FMath::Clamp(RoadCrossfallPercent, 0.5f, 3.0f) * 0.01f;
     TArray<FVector> Vertices, Normals;
     TArray<int32> Triangles;
     TArray<FVector2D> UVs;
@@ -1034,8 +1035,8 @@ void AMacroDriftWorldBuilder::BuildRoad()
         const FVector Right = Center + Side * HalfRoad;
         const float LeftBankOffset = -HalfRoad * FMath::Tan(BankAngle);
         const float RightBankOffset = HalfRoad * FMath::Tan(BankAngle);
-        // A subtle 1.5% crown sheds water from the centreline toward both edges.
-        const float CrownDrop = HalfRoad * 0.015f;
+        // An editable crown sheds water from the centreline toward both edges.
+        const float CrownDrop = HalfRoad * Crossfall;
         Vertices.Add(FVector(Left.X, Left.Y, SampleTerrainHeight(Left.X, Left.Y) + 24.0f + LeftBankOffset - CrownDrop));
         Vertices.Add(FVector(Center.X, Center.Y, SampleTerrainHeight(Center.X, Center.Y) + 24.0f));
         Vertices.Add(FVector(Right.X, Right.Y, SampleTerrainHeight(Right.X, Right.Y) + 24.0f + RightBankOffset - CrownDrop));
@@ -1102,7 +1103,7 @@ void AMacroDriftWorldBuilder::BuildRoad()
             for (int32 Point = 0; Point < 4; ++Point)
             {
                 const FVector& P = Points[Point];
-                const float CrossfallDrop = FMath::Abs(Point % 2 == 0 ? HalfRoad : HalfRoad + ShoulderWidth) * 0.015f;
+                const float CrossfallDrop = FMath::Abs(Point % 2 == 0 ? HalfRoad : HalfRoad + ShoulderWidth) * Crossfall;
                 ShoulderVertices.Add(FVector(P.X, P.Y, SampleTerrainHeight(P.X, P.Y) + 24.0f + BankOffsets[Point] - CrossfallDrop));
                 ShoulderUVs.Add(FVector2D(float(Point % 2), T * 48.0f));
                 ShoulderColours.Add(FLinearColor(0.34f, 0.31f, 0.25f, 1.0f));
@@ -1158,7 +1159,7 @@ void AMacroDriftWorldBuilder::BuildRoad()
                     const float Offset = Lateral + (SideIndex == 0 ? -MarkWidth * 0.5f : MarkWidth * 0.5f);
                     const FVector P = Center + Side * Offset;
                     const float BankOffset = Offset * FMath::Tan(BankAngle);
-                    const float CrownDrop = (RoadWidth * 0.5f - FMath::Abs(Offset)) * 0.015f;
+                    const float CrownDrop = FMath::Abs(Offset) * Crossfall;
                     MarkVertices.Add(FVector(P.X, P.Y, SampleTerrainHeight(P.X, P.Y) + 26.0f + BankOffset - CrownDrop));
                     MarkUVs.Add(FVector2D(float(SideIndex), T * 48.0f));
                     MarkColours.Add(FLinearColor::White);
