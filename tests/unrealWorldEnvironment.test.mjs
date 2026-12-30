@@ -1327,3 +1327,16 @@ test('storm weather broadens the directional sun source for softer shadows',()=>
  assert.match(weather,/Sun->SetSourceAngle\(FMath::Lerp\(0\.72f/);
  assert.match(weather,/StormSunSourceAngleDegrees/);
 });
+
+ 
+test('standing-water pools remain static render-only components',()=>{
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ const start=source.indexOf('void AMacroDriftWorldBuilder::BuildRoadPuddles()');
+ const end=source.indexOf('void AMacroDriftWorldBuilder::BuildAlpineStreams()',start);
+ const puddles=source.slice(start,end);
+ assert.match(puddles,/Puddle->SetMobility\(EComponentMobility::Static\)/);
+ assert.match(puddles,/Puddle->SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
+ assert.match(puddles,/Puddle->SetCanEverAffectNavigation\(false\)/);
+ assert.match(puddles,/Puddle->SetCastShadow\(false\)/);
+ assert.doesNotMatch(puddles,/SetMobility\(EComponentMobility::Movable\)/);
+});
