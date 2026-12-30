@@ -191,8 +191,8 @@ export class MacroDriftEngine {
       const rearHeight=(wheelContacts[0].height+wheelContacts[2].height)*.5;
       const leftHeight=(wheelContacts[0].height+wheelContacts[1].height)*.5;
       const rightHeight=(wheelContacts[2].height+wheelContacts[3].height)*.5;
-      const terrainPitchTarget=this.grounded?clamp(Math.atan2(frontHeight-rearHeight,this.config.wheelbase),-.2,.2):0;
-      const terrainRollTarget=this.grounded?clamp(Math.atan2(rightHeight-leftHeight,.96),-.2,.2):0;
+      const terrainPitchTarget=this.grounded?clamp(Math.atan2(frontHeight-rearHeight,this.config.wheelbase),-.45,.45):0;
+      const terrainRollTarget=this.grounded?clamp(Math.atan2(rightHeight-leftHeight,.96),-.45,.45):0;
       const terrainAttitudeBlend=1-Math.exp(-12*dt);
       this.terrainPitch+=(terrainPitchTarget-this.terrainPitch)*terrainAttitudeBlend;
       this.terrainRoll+=(terrainRollTarget-this.terrainRoll)*terrainAttitudeBlend;
@@ -213,7 +213,7 @@ export class MacroDriftEngine {
     let oldLong=this.vx*oldFx+this.vz*oldFz;
     let oldLat=this.vx*oldRx+this.vz*oldRz;
     if(!Number.isFinite(oldLong)||!Number.isFinite(oldLat)){oldLong=0;oldLat=0;this.vx=0;this.vz=0;}
-    const slopeAcceleration=sampleTerrainSlopeAcceleration({pitch:this.terrainPitch,roll:this.terrainRoll,grounded:this.grounded,gravity:c.gravity??9.81});
+    const slopeAcceleration=sampleTerrainSlopeAcceleration({pitch:this.terrainPitch,roll:this.terrainRoll,grounded:this.grounded,gravity:c.gravity??9.81,maxSlopeAngle:.45});
     this.vx+=(oldFx*slopeAcceleration.longitudinal+oldRx*slopeAcceleration.lateral)*dt;
     this.vz+=(oldFz*slopeAcceleration.longitudinal+oldRz*slopeAcceleration.lateral)*dt;
     oldLong=this.vx*oldFx+this.vz*oldFz;oldLat=this.vx*oldRx+this.vz*oldRz;
