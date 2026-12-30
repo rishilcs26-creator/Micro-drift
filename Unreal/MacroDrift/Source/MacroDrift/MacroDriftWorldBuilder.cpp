@@ -1582,7 +1582,7 @@ void AMacroDriftWorldBuilder::BuildRoadDrainageGrates()
                 const FVector Position = Center + Side * ChannelCenter + Forward * Along;
                 const float Z = SampleTerrainHeight(Position.X, Position.Y) + 24.0f
                     + ChannelCenter * FMath::Tan(Bank) - ChannelDepth + 8.0f;
-                const FRotator Rotation = Forward.Rotation() + FRotator(0.0f, 90.0f, 0.0f);
+                const FRotator Rotation = Forward.Rotation();
                 const FTransform BarTransform(Rotation, FVector(Position.X, Position.Y, Z),
                     FVector(0.035f, ChannelWidth * 0.0048f, 0.035f));
                 RoadDrainageGrates->AddInstanceWorldSpace(BarTransform);
