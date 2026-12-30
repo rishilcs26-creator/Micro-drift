@@ -236,6 +236,8 @@ let activeMapId=playerPreferences.map;
 let openWorldTerrainPlan=null;
 let raceCameraMode=CAMERA_IDS.includes(playerPreferences.camera)?playerPreferences.camera:'chase';
 let cameraTransition=null,lastRaceCameraPose=null;
+let photoMode=false,photoYaw=0,photoPitch=0,photoSpeed=28,photoDrag=null;
+const photoMoveKeys=new Set();
 const cameraControllers={chase:new DynamicChaseCamera(),cockpit:new CockpitPOVCamera(),cinematic:new AdaptiveCinematicDirector(),action:new AdaptiveActionDirector()};
 let activeGameMode=playerPreferences.gameMode||'openWorld';
 const HUD_OPTION_DEFAULTS=Object.freeze({raceHeader:false,trackMap:false,rearMirror:false,telemetry:false,driftCallout:false,carSwitcher:false,instructions:false,speedMeta:false,gearMode:false,reverse:false});
@@ -2514,6 +2516,27 @@ function placeCarAt(x,z,yaw){
   state.brake=false;state.handbrake=false;state.reverse=false;state.drift=false;
   state.boostRequested=false;state.boostActive=false;updateHud();
 }
+function setPhotoMode(enabled){
+ if(enabled&&(!state.started||activeGameMode!=='openWorld')){showToast('PHOTO MODE · ENTER AN OPEN-WORLD MAP FIRST');return;}
+ photoMode=Boolean(enabled);photoMoveKeys.clear();keys.clear();
+ const panel=$('photoModePanel'),button=$('photoModeBtn');
+ if(photoMode){const direction=camera.getWorldDirection(new THREE.Vector3()).normalize();photoYaw=Math.atan2(direction.x,direction.z);photoPitch=Math.asin(THREE.MathUtils.clamp(direction.y,-.98,.98));photoDrag=null;$('hud').classList.add('photo-mode');panel?.classList.remove('hidden');button?.classList.add('active');button?.setAttribute('aria-pressed','true');if(button)button.textContent='EXIT PHOTO';showToast('PHOTO MODE · FREE CAMERA · DRIVING PHYSICS PAUSED');}
+ else{$('hud').classList.remove('photo-mode');panel?.classList.add('hidden');button?.classList.remove('active');button?.setAttribute('aria-pressed','false');if(button)button.textContent='PHOTO MODE';cameraTransition=null;lastRaceCameraPose=null;Object.values(cameraControllers).forEach(controller=>controller.reset());showToast('PHOTO MODE OFF · RESUMING DRIVE');}
+}
+function updatePhotoCamera(dt){
+ const forward=new THREE.Vector3(Math.sin(photoYaw)*Math.cos(photoPitch),Math.sin(photoPitch),Math.cos(photoYaw)*Math.cos(photoPitch)),right=new THREE.Vector3(Math.cos(photoYaw),0,-Math.sin(photoYaw)),movement=new THREE.Vector3();
+ if(photoMoveKeys.has('w'))movement.add(forward);if(photoMoveKeys.has('s'))movement.sub(forward);if(photoMoveKeys.has('d'))movement.add(right);if(photoMoveKeys.has('a'))movement.sub(right);if(photoMoveKeys.has('e'))movement.y+=1;if(photoMoveKeys.has('q'))movement.y-=1;
+ if(movement.lengthSq()>0)camera.position.addScaledVector(movement.normalize(),photoSpeed*(photoMoveKeys.has('shift')?3:1)*dt);
+ camera.lookAt(camera.position.clone().add(forward));if(camera.fov!==58){camera.fov=58;camera.updateProjectionMatrix();}
+}
+function bindPhotoMode(){
+ $('photoModeBtn')?.addEventListener('click',()=>setPhotoMode(!photoMode));const canvas=$('world');
+ canvas?.addEventListener('pointerdown',e=>{if(!photoMode||e.button!==0)return;photoDrag={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture?.(e.pointerId);e.preventDefault();});
+ canvas?.addEventListener('pointermove',e=>{if(!photoMode||!photoDrag||photoDrag.id!==e.pointerId)return;const dx=e.clientX-photoDrag.x,dy=e.clientY-photoDrag.y;photoDrag.x=e.clientX;photoDrag.y=e.clientY;photoYaw-=dx*.004;photoPitch=THREE.MathUtils.clamp(photoPitch-dy*.004,-1.48,1.48);e.preventDefault();});
+ const release=e=>{if(photoDrag&&(!e||e.pointerId===photoDrag.id))photoDrag=null;};canvas?.addEventListener('pointerup',release);canvas?.addEventListener('pointercancel',release);canvas?.addEventListener('lostpointercapture',release);
+ canvas?.addEventListener('wheel',e=>{if(!photoMode)return;photoSpeed=THREE.MathUtils.clamp(photoSpeed*(e.deltaY>0?.88:1.14),3,180);e.preventDefault();},{passive:false});
+ document.querySelectorAll('[data-photo-key]').forEach(button=>{const key=button.dataset.photoKey,down=e=>{if(!photoMode)return;e.preventDefault();photoMoveKeys.add(key);button.classList.add('engaged');},up=()=>{photoMoveKeys.delete(key);button.classList.remove('engaged');};button.addEventListener('pointerdown',down);button.addEventListener('pointerup',up);button.addEventListener('pointercancel',up);button.addEventListener('lostpointercapture',up);addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true);});
+}
 function resetCar(){
   cameraTransition=null;lastRaceCameraPose=null;placeCarAt(START_POS.x,START_POS.z,startYaw);Object.values(cameraControllers).forEach(controller=>controller.reset());lastImpactCount=engine.snapshot().collisionCount;impactShake=0;impactFlash=0;$('hud')?.style.setProperty('--impact-flash','0');}
 function recoverCar(){
@@ -3320,7 +3343,7 @@ function bind(){
     if(k==='c'&&!keys.has(k)){setRaceCameraMode(CAMERA_IDS[(CAMERA_IDS.indexOf(raceCameraMode)+1)%CAMERA_IDS.length]);return;}
     keys.add(k);syncInputs();
   });
-  addEventListener('keyup',e=>{const k=e.key.toLowerCase();keys.delete(k);if(k==='f')state.boostRequested=false;syncInputs();});
+  addEventListener('keyup',e=>{const k=e.key.toLowerCase();photoMoveKeys.delete(k);keys.delete(k);if(k==='f')state.boostRequested=false;syncInputs();});
   addEventListener('blur',()=>{keys.clear();syncInputs();state.steer=0;steeringPointer=null;});
   syncGearMode();
   $('steeringModeBtn').addEventListener('click',async()=>{
@@ -3851,7 +3874,7 @@ function frame(){
     if(trackMapRefresh>=.1){drawTrackMap();drawRearMirror();trackMapRefresh%=.1;}
     simBot.afterStep(sim);
   }
-  const studioOpen=!$('garageStudio').classList.contains('hidden');const garageTabOpen=!$('menu').classList.contains('hidden')&&$('menu').querySelector('[data-menu-view="garage"]')?.classList.contains('active');if(studioOpen||garageTabOpen){cameraTransition=null;lastRaceCameraPose=null;const offsets={hero:new THREE.Vector3(-3.6,2.2,3.9),rear:new THREE.Vector3(3.4,1.8,-3.8),engine:new THREE.Vector3(-.15,1.45,2.25),dyno:new THREE.Vector3(0,4.8,1.2),top:new THREE.Vector3(0,7.5,.01)};const heroOffset=studioOpen?(offsets[garageView]||offsets.hero):offsets.hero;camera.position.lerp(car.position.clone().add(heroOffset),1-Math.pow(.001,dt));camera.lookAt(car.position.x,.48,car.position.z);if(camera.fov!==48){camera.fov=48;camera.updateProjectionMatrix()}if(garageTurntable?.visible)garageTurntable.rotation.y+=dt*.22;if(studioOpen){garageStatsRefresh+=dt;if(garageStatsRefresh>=.2){syncGarageStats();garageStatsRefresh%=.2;}}}else{const targetPose=cameraControllers[raceCameraMode].update(dt,{x:car.position.x,y:car.position.y,z:car.position.z,yaw:state.yaw,speed:Math.abs(state.speed),vx:latestSim?.vx??engine.vx,vz:latestSim?.vz??engine.vz,slipAngle:latestSim?.slipAngle??0,bodyRoll:latestSim?.bodyRoll??0,bodyPitch:latestSim?.bodyPitch??0,verticalVelocity:latestSim?.verticalVelocity??0,airborne:!!latestSim?.airborne,steer:state.steer,throttle:state.throttle,brake:state.brake,reverse:state.reverse,handbrake:state.handbrake,boost:state.boostActive});let pose=targetPose;if(cameraTransition){cameraTransition.elapsed+=dt;const t=THREE.MathUtils.clamp(cameraTransition.elapsed/cameraTransition.duration,0,1);pose=blendCameraPoses(cameraTransition.from,targetPose,t*t*(3-2*t));if(t>=1)cameraTransition=null;}pose=anchorThirdPersonCameraPose(pose,car.position,raceCameraMode);camera.position.set(pose.position.x,pose.position.y,pose.position.z);camera.up.set(pose.up.x,pose.up.y,pose.up.z);camera.lookAt(pose.target.x,pose.target.y,pose.target.z);if(camera.fov!==pose.fov){camera.fov=pose.fov;camera.updateProjectionMatrix();}lastRaceCameraPose=pose;if(windupKey)windupKey.rotation.z+=state.boostActive?dt*9:dt*1.2}
+  const studioOpen=!$('garageStudio').classList.contains('hidden');const garageTabOpen=!$('menu').classList.contains('hidden')&&$('menu').querySelector('[data-menu-view="garage"]')?.classList.contains('active');if(photoMode){updatePhotoCamera(dt);}else if(studioOpen||garageTabOpen){cameraTransition=null;lastRaceCameraPose=null;const offsets={hero:new THREE.Vector3(-3.6,2.2,3.9),rear:new THREE.Vector3(3.4,1.8,-3.8),engine:new THREE.Vector3(-.15,1.45,2.25),dyno:new THREE.Vector3(0,4.8,1.2),top:new THREE.Vector3(0,7.5,.01)};const heroOffset=studioOpen?(offsets[garageView]||offsets.hero):offsets.hero;camera.position.lerp(car.position.clone().add(heroOffset),1-Math.pow(.001,dt));camera.lookAt(car.position.x,.48,car.position.z);if(camera.fov!==48){camera.fov=48;camera.updateProjectionMatrix()}if(garageTurntable?.visible)garageTurntable.rotation.y+=dt*.22;if(studioOpen){garageStatsRefresh+=dt;if(garageStatsRefresh>=.2){syncGarageStats();garageStatsRefresh%=.2;}}}else{const targetPose=cameraControllers[raceCameraMode].update(dt,{x:car.position.x,y:car.position.y,z:car.position.z,yaw:state.yaw,speed:Math.abs(state.speed),vx:latestSim?.vx??engine.vx,vz:latestSim?.vz??engine.vz,slipAngle:latestSim?.slipAngle??0,bodyRoll:latestSim?.bodyRoll??0,bodyPitch:latestSim?.bodyPitch??0,verticalVelocity:latestSim?.verticalVelocity??0,airborne:!!latestSim?.airborne,steer:state.steer,throttle:state.throttle,brake:state.brake,reverse:state.reverse,handbrake:state.handbrake,boost:state.boostActive});let pose=targetPose;if(cameraTransition){cameraTransition.elapsed+=dt;const t=THREE.MathUtils.clamp(cameraTransition.elapsed/cameraTransition.duration,0,1);pose=blendCameraPoses(cameraTransition.from,targetPose,t*t*(3-2*t));if(t>=1)cameraTransition=null;}pose=anchorThirdPersonCameraPose(pose,car.position,raceCameraMode);camera.position.set(pose.position.x,pose.position.y,pose.position.z);camera.up.set(pose.up.x,pose.up.y,pose.up.z);camera.lookAt(pose.target.x,pose.target.y,pose.target.z);if(camera.fov!==pose.fov){camera.fov=pose.fov;camera.updateProjectionMatrix();}lastRaceCameraPose=pose;if(windupKey)windupKey.rotation.z+=state.boostActive?dt*9:dt*1.2}
   // Lightweight speed-reactive screen-space blur: restrained at cruising speed,
   // stronger during high-speed runs and boost, and disabled in menus/garage.
   const speedRatio=THREE.MathUtils.clamp(Math.abs(state.speed)/48,0,1);
@@ -3865,7 +3888,7 @@ function frame(){
     }
     lastSpeedBlurIntensity=blurIntensity;
   }
-  v8EngineAudio.update({active:state.started,rpm:engine?.rpm??900,throttle:state.started?state.throttle:0,speed:state.speed,gear:engine?.gear??1,boost:state.boostActive,slipAngle:latestSim?.slipAngle??engine?.slipAngle??0,wheelSlipRatio:engine?.wheelSlipRatio??0,surface:engine?.surface??'asphalt'});
+  v8EngineAudio.update({active:state.started&&!photoMode,rpm:engine?.rpm??900,throttle:state.started?state.throttle:0,speed:state.speed,gear:engine?.gear??1,boost:state.boostActive,slipAngle:latestSim?.slipAngle??engine?.slipAngle??0,wheelSlipRatio:engine?.wheelSlipRatio??0,surface:engine?.surface??'asphalt'});
   if(state.started){
     const gear=Math.round(engine?.gear??state.gear??1);
     if(state.boostActive&&!lastSfxBoost)gameSfx.play('wheelspin',{gain:.22,rate:1.12,cooldown:.8});
