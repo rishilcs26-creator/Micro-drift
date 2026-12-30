@@ -73,6 +73,7 @@ void AMacroDriftWorldBuilder::OnConstruction(const FTransform& Transform)
     BuildAlpineTalusScree();
     BuildAlpineRockStrata();
     BuildRoad();
+    BuildRoadSafetyBarriers();
     BuildAlpineRockOutcrops();
     BuildAlpineConifers();
     BuildAlpineUnderstory();
@@ -1150,6 +1151,115 @@ void AMacroDriftWorldBuilder::BuildRoad()
         RoadEdgeMarkings->CreateMeshSection_LinearColor(0, MarkVertices, MarkTriangles,
             MarkNormals, MarkUVs, MarkColours, MarkTangents, false);
         ApplySurfaceMaterial(RoadEdgeMarkings, FLinearColor(0.82f, 0.84f, 0.80f), 0.62f);
+    }
+}
+
+
+void AMacroDriftWorldBuilder::BuildRoadSafetyBarriers()
+{
+    if (RoadBarrierPosts)
+    {
+        RoadBarrierPosts->DestroyComponent();
+        RoadBarrierPosts = nullptr;
+    }
+    if (RoadBarrierBeams)
+    {
+        RoadBarrierBeams->DestroyComponent();
+        RoadBarrierBeams = nullptr;
+    }
+
+    UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+    if (!Cube) return;
+
+    RoadBarrierPosts = NewObject<UInstancedStaticMeshComponent>(this);
+    RoadBarrierBeams = NewObject<UInstancedStaticMeshComponent>(this);
+    if (!RoadBarrierPosts || !RoadBarrierBeams) return;
+
+    const auto ConfigureBarrierComponent = [this, Cube](UInstancedStaticMeshComponent* Component)
+    {
+        Component->SetupAttachment(RootComponent);
+        Component->SetStaticMesh(Cube);
+        Component->SetMobility(EComponentMobility::Static);
+        Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Component->SetCastShadow(true);
+        Component->SetCullDistances(18000, 52000);
+        Component->RegisterComponent();
+        UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr,
+            TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+        if (Base)
+        {
+            UMaterialInstanceDynamic* Material = UMaterialInstanceDynamic::Create(Base, this);
+            if (Material)
+            {
+                const FLinearColor Steel(0.42f, 0.46f, 0.49f, 1.0f);
+                Material->SetVectorParameterValue(TEXT("Color"), Steel);
+                Material->SetVectorParameterValue(TEXT("BaseColor"), Steel);
+                Material->SetScalarParameterValue(TEXT("Roughness"), 0.68f);
+                Component->SetMaterial(0, Material);
+            }
+        }
+    };
+    ConfigureBarrierComponent(RoadBarrierPosts);
+    ConfigureBarrierComponent(RoadBarrierBeams);
+
+    const float Coverage = FMath::Clamp(RoadBarrierCoverage, 0.0f, 1.0f);
+    if (Coverage <= KINDA_SMALL_NUMBER) return;
+    const int32 Samples = FMath::Clamp(RoadSurfaceResolution, 240, 2048);
+    const int32 SampleStride = FMath::Max(2, FMath::RoundToInt(
+        FMath::Clamp(RoadBarrierSpacing, 200.0f, 800.0f)
+        / (WorldExtent * 0.86f * 2.0f / float(Samples - 1))));
+    const float HalfRoad = RoadWidth * 0.5f;
+    const float ShoulderWidth = FMath::Clamp(RoadShoulderWidth, 50.0f, 600.0f);
+
+    for (int32 I = 0; I < Samples - 1; I += SampleStride)
+    {
+        const float T0 = float(I) / float(Samples - 1);
+        const float T1 = float(FMath::Min(I + SampleStride, Samples - 1)) / float(Samples - 1);
+        const float MidT = (T0 + T1) * 0.5f;
+        // Deterministic gaps preserve scenic openings and prevent a continuous
+        // wall from enclosing every section of the mountain pass.
+        const float SegmentHash = FMath::Frac(float(I * 37 + 19) * 0.6180339f);
+        if (SegmentHash > Coverage) continue;
+
+        const FVector Center0 = SampleRoadCenter(T0);
+        const FVector Center1 = SampleRoadCenter(T1);
+        const FVector MidCenter = SampleRoadCenter(MidT);
+        const FVector Before = SampleRoadCenter(FMath::Max(0.0f, MidT - 0.001f));
+        const FVector After = SampleRoadCenter(FMath::Min(1.0f, MidT + 0.001f));
+        const FVector Tangent = (After - Before).GetSafeNormal2D();
+        const FVector Side = Tangent.RotateAngleAxis(90.0f, FVector::UpVector);
+        const float Curvature = (MidCenter - Before).GetSafeNormal2D().X * (After - MidCenter).GetSafeNormal2D().Y
+            - (MidCenter - Before).GetSafeNormal2D().Y * (After - MidCenter).GetSafeNormal2D().X;
+        const float MaxBank = FMath::DegreesToRadians(FMath::Clamp(RoadMaximumBankAngleDegrees, 0.0f, 15.0f));
+        const float Bank = FMath::Clamp(Curvature * FMath::Clamp(RoadBankingStrength, 0.0f, 3.0f), -MaxBank, MaxBank);
+        const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(Tangent.Y, Tangent.X));
+        const FVector SegmentDelta = Center1 - Center0;
+        const float BeamLength = FVector::Dist2D(Center0, Center1);
+        if (BeamLength < 1.0f) continue;
+
+        for (int32 Edge = 0; Edge < 2; ++Edge)
+        {
+            const float Sign = Edge == 0 ? -1.0f : 1.0f;
+            const float Lateral = Sign * (HalfRoad + ShoulderWidth - 18.0f);
+            const FVector P0 = Center0 + Side * Lateral;
+            const FVector P1 = Center1 + Side * Lateral;
+            const float BankOffset = Lateral * FMath::Tan(Bank);
+            const float Ground0 = SampleTerrainHeight(P0.X, P0.Y) + 24.0f + BankOffset;
+            const float Ground1 = SampleTerrainHeight(P1.X, P1.Y) + 24.0f + BankOffset;
+            const float RailBaseZ = (Ground0 + Ground1) * 0.5f;
+            const FVector MidPoint = (P0 + P1) * 0.5f;
+            const FRotator Rotation(0.0f, Yaw, 0.0f);
+
+            RoadBarrierPosts->AddInstanceWorldSpace(FTransform(
+                Rotation, FVector(P0.X, P0.Y, Ground0 + 48.0f), FVector(0.12f, 0.12f, 0.96f)));
+            for (int32 Rail = 0; Rail < 2; ++Rail)
+            {
+                const float Height = Rail == 0 ? 91.0f : 53.0f;
+                RoadBarrierBeams->AddInstanceWorldSpace(FTransform(
+                    Rotation, FVector(MidPoint.X, MidPoint.Y, RailBaseZ + Height),
+                    FVector(BeamLength / 100.0f, 0.11f, 0.11f)));
+            }
+        }
     }
 }
 

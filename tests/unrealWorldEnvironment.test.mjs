@@ -1058,3 +1058,23 @@ test('road edge markings follow road banking with mirrored winding and no collis
  assert.match(source,/RoadEdgeMarkings->CreateMeshSection_LinearColor\(0, MarkVertices, MarkTriangles/);
  assert.match(source,/ApplySurfaceMaterial\(RoadEdgeMarkings, FLinearColor\(0\.82f, 0\.84f, 0\.80f\), 0\.62f\)/);
 });
+
+
+test('alpine roadside barriers are bank-aware, art-directable, instanced and non-blocking',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/TObjectPtr<UInstancedStaticMeshComponent> RoadBarrierPosts/);
+ assert.match(header,/TObjectPtr<UInstancedStaticMeshComponent> RoadBarrierBeams/);
+ assert.match(header,/RoadBarrierSpacing = 420\.0f/);
+ assert.match(header,/RoadBarrierCoverage = 0\.72f/);
+ assert.match(source,/BuildRoadSafetyBarriers\(\);/);
+ assert.match(source,/RoadBarrierPosts->DestroyComponent\(\)/);
+ assert.match(source,/RoadBarrierBeams->DestroyComponent\(\)/);
+ assert.match(source,/FMath::Clamp\(RoadBarrierSpacing, 200\.0f, 800\.0f\)/);
+ assert.match(source,/FMath::Clamp\(RoadBarrierCoverage, 0\.0f, 1\.0f\)/);
+ assert.match(source,/const float BankOffset = Lateral \* FMath::Tan\(Bank\)/);
+ assert.match(source,/RoadBarrierPosts->AddInstanceWorldSpace/);
+ assert.match(source,/RoadBarrierBeams->AddInstanceWorldSpace/);
+ assert.match(source,/Component->SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
+ assert.match(source,/Component->SetCullDistances\(18000, 52000\)/);
+});
