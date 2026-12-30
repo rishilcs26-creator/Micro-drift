@@ -2969,14 +2969,15 @@ function registerWeatherMaterial(material){
 }
 function registerOpenWorldRoadWetnessMaterial(material){
   if(!material||!material.isMeshStandardMaterial)return;
-  const uniforms={uRoadWetness:{value:0},uRoadRoughness:{value:.86},uRoadReflection:{value:0},uRoadPuddleContrast:{value:0},uRoadNight:{value:0},uRoadRippleEvents:{value:Array.from({length:8},()=>new THREE.Vector4())}};
+  const roadMicrofacetStrength=!pcGraphicsDevice?0:(pcGraphicsProfile.id==='ultra'?1:pcGraphicsProfile.id==='high'?.78:.48);
+  const uniforms={uRoadWetness:{value:0},uRoadRoughness:{value:.86},uRoadReflection:{value:0},uRoadPuddleContrast:{value:0},uRoadNight:{value:0},uRoadMicrofacetStrength:{value:roadMicrofacetStrength},uRoadRippleEvents:{value:Array.from({length:8},()=>new THREE.Vector4())}};
   const previousCompile=material.onBeforeCompile;
   material.onBeforeCompile=shader=>{
     if(typeof previousCompile==='function')previousCompile(shader);
     Object.assign(shader.uniforms,uniforms);
     shader.vertexShader='varying vec3 vMacroRoadWorld;\n'+shader.vertexShader;
     shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvec4 macroRoadWorldPosition = modelMatrix * vec4(transformed, 1.0);\nvMacroRoadWorld = macroRoadWorldPosition.xyz;');
-    shader.fragmentShader='varying vec3 vMacroRoadWorld;\nuniform float uRoadWetness;\nuniform float uRoadRoughness;\nuniform float uRoadReflection;\nuniform float uRoadPuddleContrast;\nuniform float uRoadNight;\nuniform vec4 uRoadRippleEvents[8];\n'+shader.fragmentShader;
+    shader.fragmentShader='varying vec3 vMacroRoadWorld;\nuniform float uRoadWetness;\nuniform float uRoadRoughness;\nuniform float uRoadReflection;\nuniform float uRoadPuddleContrast;\nuniform float uRoadNight;\nuniform float uRoadMicrofacetStrength;\nuniform vec4 uRoadRippleEvents[8];\n'+shader.fragmentShader;
     shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
 float macroRoadPattern = 0.5 + 0.5 * sin(vMacroRoadWorld.x * 0.19 + sin(vMacroRoadWorld.z * 0.13) * 1.7) * cos(vMacroRoadWorld.z * 0.23);
 float macroRoadPuddle = smoothstep(0.42, 0.86, macroRoadPattern) * uRoadPuddleContrast;
@@ -2999,7 +3000,7 @@ float macroRoadGrainA = sin(vMacroRoadWorld.x * 3.1 + sin(vMacroRoadWorld.z * 0.
 float macroRoadGrainB = sin(vMacroRoadWorld.x * 8.7 + vMacroRoadWorld.z * 6.4) *
                         cos(vMacroRoadWorld.z * 7.9 - vMacroRoadWorld.x * 5.8);
 float macroRoadMicrofacetBreakup = macroRoadGrainA * 0.68 + macroRoadGrainB * 0.32;
-float macroRoadStreakMask = macroRoadWetMask * (1.0 - macroRoadPuddle * 0.72);
+float macroRoadStreakMask = macroRoadWetMask * (1.0 - macroRoadPuddle * 0.72) * uRoadMicrofacetStrength;
 roughnessFactor = clamp(roughnessFactor + macroRoadMicrofacetBreakup * 0.032 * macroRoadStreakMask, 0.04, 1.0);
 roughnessFactor = mix(roughnessFactor, uRoadRoughness - macroRoadPuddle * 0.08 - macroRoadRipple * 0.12, macroRoadWetMask);
 `);
