@@ -35,7 +35,7 @@ export function auditMountainStreamFlow(paths,{maxUphillGrade=.08,minNetDrop=.01
   for(let i=0;i<points.length-1;i++){const a=points[i],b=points[i+1],run=Math.hypot(b.x-a.x,b.z-a.z);if(run<1e-6)continue;
    const alongDrop=(a.y-b.y)*flowDirection,grade=alongDrop<0?-alongDrop/run:0;length+=run;segmentCount++;
    if(alongDrop<-.001){uphill++;uphillSegmentCount++;if(grade>maxGrade){maxGrade=grade;worst={segmentIndex:i,grade,from:{x:a.x,y:a.y,z:a.z},to:{x:b.x,y:b.y,z:b.z}};}}else downhill++;
-   if(Math.abs(b.y-a.y)>=fallThreshold)falls++;
+   if(alongDrop>=fallThreshold)falls++;
   }
   const netDrop=(points[0].y-points.at(-1).y)*flowDirection,hasDownhillOutlet=netDrop>=minNetDrop;
   if(!hasDownhillOutlet||maxGrade>maxUphillGrade)violationCount++;
