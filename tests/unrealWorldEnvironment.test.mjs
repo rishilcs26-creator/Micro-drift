@@ -88,3 +88,15 @@ test('Unreal alpine road bridge builds a collision-enabled arched deck and five 
  assert.match(source,/Pier->SetCollisionEnabled\(ECollisionEnabled::QueryAndPhysics\)/);
  assert.match(source,/TEXT\("\/Engine\/BasicShapes\/Cube\.Cube"\)/);
 });
+
+
+test('alpine bridge has two continuous collision-enabled steel railings',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/BridgeRailings/);
+ assert.match(source,/for \(int32 RailSide = 0; RailSide < 2; \+\+RailSide\)/);
+ assert.match(source,/const FVector Up = FVector::UpVector \* 72\.0f/);
+ assert.match(source,/Rail->CreateMeshSection_LinearColor/);
+ assert.match(source,/Rail->SetCollisionEnabled\(ECollisionEnabled::QueryAndPhysics\)/);
+ assert.match(source,/SetScalarParameterValue\(TEXT\("Metallic"\), 0\.62f\)/);
+});
