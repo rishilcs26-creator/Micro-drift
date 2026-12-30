@@ -24,11 +24,12 @@ export function createRoadBarrierPlan(roads,{maxSegments=180,segmentLength=12,of
  candidates.sort((a,b)=>b.length-a.length||a.source-b.source||a.side-b.side);
  return Object.freeze(candidates.slice(0,maxSegments));
 }
-export function buildRoadBarriers({roads,accent=0xd2d5d4,addBox,mat,maxSegments=180,segmentLength=12,offset=1.65}){
+export function buildRoadBarriers({roads,plan=null,accent=0xd2d5d4,addBox,mat,maxSegments=180,segmentLength=12,offset=1.65}){
  if(typeof addBox!=='function'||typeof mat!=='function')throw new TypeError('Road barriers require box and material factories');
- const plan=createRoadBarrierPlan(roads,{maxSegments,segmentLength,offset});
+ const barrierPlan=plan??createRoadBarrierPlan(roads,{maxSegments,segmentLength,offset});
+ if(!Array.isArray(barrierPlan))throw new TypeError('Road barrier render plan must be an array');
  const steel=mat(0x596268,.42,.72),cap=mat(accent,.32,.48),base=mat(0x242a2e,.78,.28);
- for(const item of plan){
+ for(const item of barrierPlan){
   const {x,z,yaw,length}=item;
   addBox(.34,.16,length,base,x,.08,z,0,yaw,0);
   addBox(.2,.48,length,steel,x,.68,z,0,yaw,0);
@@ -39,5 +40,5 @@ export function buildRoadBarriers({roads,accent=0xd2d5d4,addBox,mat,maxSegments=
    addBox(.18,.82,.2,steel,px,.5,pz,0,yaw,0);
   }
  }
- return plan.length;
+ return barrierPlan.length;
 }

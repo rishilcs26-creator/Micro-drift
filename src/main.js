@@ -1859,9 +1859,10 @@ function buildWorld() {
   // selected longer stretches; their steel rails are physical roadside boundaries.
   if(openWorldLayout){
     const barrierOptions={maxSegments:120,segmentLength:14,offset:1.8};
-    OPEN_WORLD_BARRIER_COLLIDERS=createOpenWorldBarrierColliders(createRoadBarrierPlan(trackData.roads,barrierOptions));
+    const barrierPlan=createRoadBarrierPlan(trackData.roads,barrierOptions);
+    OPEN_WORLD_BARRIER_COLLIDERS=createOpenWorldBarrierColliders(barrierPlan);
     buildRoadBarriers({
-      roads:trackData.roads,accent:map.accent,...barrierOptions,
+      roads:trackData.roads,plan:barrierPlan,accent:map.accent,...barrierOptions,
       addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(scene,w,h,d,material,x,y,z,rx,ry,rz),
       mat
     });
