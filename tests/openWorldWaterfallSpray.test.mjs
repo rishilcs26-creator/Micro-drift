@@ -6,3 +6,17 @@ test('builds bounded spray around waterfall foot positions',()=>{const p=createM
 test('is deterministic and seed-sensitive',()=>{const a=createMountainWaterfallSprayPlan({fallPositions:falls,seed:4});const b=createMountainWaterfallSprayPlan({fallPositions:falls,seed:4});const c=createMountainWaterfallSprayPlan({fallPositions:falls,seed:5});assert.deepEqual(a,b);assert.notDeepEqual(a.positions,c.positions);assert.notDeepEqual(a.phases,c.phases);assert.notDeepEqual(a.velocities,c.velocities);});
 test('handles absent waterfalls and zero budget',()=>{const empty=createMountainWaterfallSprayPlan({});assert.equal(empty.dropletCount,0);assert.equal(empty.phases.length,0);assert.equal(empty.velocities.length,0);assert.equal(createMountainWaterfallSprayPlan({fallPositions:falls,maxDroplets:0}).dropletCount,0);});
 test('rejects malformed geometry and unsafe settings',()=>{assert.throws(()=>createMountainWaterfallSprayPlan({fallPositions:[1,2]}),RangeError);assert.throws(()=>createMountainWaterfallSprayPlan({fallPositions:[...falls,NaN]}),RangeError);assert.throws(()=>createMountainWaterfallSprayPlan({fallPositions:falls,maxDroplets:241}),RangeError);});
+
+
+test('waterfall spray density scales with PC graphics tier and mobile budget',()=>{
+  const {getMountainWaterfallSprayBudget}=await import('../src/openWorldWaterfallSpray.js');
+  assert.equal(getMountainWaterfallSprayBudget({mobile:true,pcTier:'ultra'}),96);
+  assert.equal(getMountainWaterfallSprayBudget({mobile:false,pcTier:'standard'}),144);
+  assert.equal(getMountainWaterfallSprayBudget({mobile:false,pcTier:'high'}),192);
+  assert.equal(getMountainWaterfallSprayBudget({mobile:false,pcTier:'ultra'}),240);
+});
+
+test('waterfall spray density rejects unsupported quality tiers',async()=>{
+  const {getMountainWaterfallSprayBudget}=await import('../src/openWorldWaterfallSpray.js');
+  assert.throws(()=>getMountainWaterfallSprayBudget({pcTier:'extreme'}),RangeError);
+});
