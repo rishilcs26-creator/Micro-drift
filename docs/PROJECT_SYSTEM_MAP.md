@@ -57,6 +57,9 @@ mindmap
       Streams pools waterfalls
       Discoveries and wildlife
       Weather day night and fog
+      Coherent wind gust fronts and directional shear
+      Rain and mist driven foliage turbulence
+      Wind-coupled stream pool and waterfall surface glints
     Vehicle simulation
       Powertrain and torque distribution
       Transmission and clutch
@@ -76,7 +79,7 @@ mindmap
       Drift smoke heat haze and skid marks
     Autonomous QA
       200 agents per map
-      14 by 14 sweep allocation
+      15 by 14 distinct-sector allocation
       50 by 50 measured heatmap
       Spatial-hash neighbour queries
       Collision avoidance
@@ -121,7 +124,7 @@ flowchart TD
   SCENE --> RENDER[PC graphics profile, shadows, reflections and post FX]
   ENGINE --> RENDER
   MAIN --> FLEET[200-car map QA fleet]
-  MAPS --> COVERAGE[14x14 off-road sweep route planner]
+  MAPS --> COVERAGE[15x14 off-road sweep route planner]
   HEIGHT --> PLAYER[Player rendered ground elevation]
   HEIGHT --> FLEET
   TERRAIN --> FLEET
@@ -175,7 +178,7 @@ Repository inventory at the time this map was authored: **197 JavaScript source 
 ## Autonomous map QA contract
 
 - **Fleet size:** 200 independent production-physics probes for each selected open-world map.
-- **Route allocation:** deterministic 14 × 14 grid with serpentine off-road sweeps. This describes planned routes, not measured coverage.
+- **Route allocation:** deterministic 15 × 14 grid with serpentine off-road sweeps. This describes planned routes, not measured coverage.
 - **Coverage measurement:** separate 50 × 50 visited-cell grid with visit counts and first/last visit times.
 - **Scheduling:** adaptive, time-sliced work budget. QA engines are independent of the player vehicle.\n- **Visibility isolation:** 200 QA agents remain simulation-only; vegetation visibility budgets affect scenery render batches, not player/QA terrain sampling or collision proxies.
 - **Avoidance:** local spatial hash broadphase and bounded neighbour queries.
@@ -859,3 +862,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - If segmentation or live validation fails, the loader removes recovered wheel nodes, restores original body geometry, pivot positions and hidden child visibility, and loads the complete original GLB with static wheels. The vehicle remains usable; no unverified partial wheel rig is allowed to animate.
 - Mobile LOD wheels remain static regardless of the full-resolution asset verification flag until the reduced meshes receive their own runtime gate.
 - The pinned-asset runtime workflow calls the same validator used by the browser loader, so the offline test and live gate share one implementation. Browser visual review remains a separate final check for wheel placement, orientation and suspension appearance.
+
+## Dynamic weather and wind-front integration
+
+- Destination weather samples deterministic slow gust fronts, faster gust pulses, subtle directional shear and bounded turbulence.
+- The evolving wind field drives rain, tire-spray and mist transport, plus wind-responsive tree canopies, grass, shrubs and wildflowers.
+- Mountain stream, pool and waterfall surface glints respond to the same wind direction and turbulence while preserving the authored downhill water-current vectors.
+- Wind remains a presentation/weather transport signal and does not inject unvalidated forces into player vehicle physics.
