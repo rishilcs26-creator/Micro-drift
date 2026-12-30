@@ -200,6 +200,15 @@ protected:
     UPROPERTY(EditAnywhere, Category="World|Terrain", meta=(ClampMin="0.0", ClampMax="3000.0"))
     float AlpineRockReliefElevationStart = 260.0f;
 
+    UPROPERTY(EditAnywhere, Category="World|Terrain|Snow", meta=(ClampMin="0.0", ClampMax="5000.0"))
+    float AlpineSnowlineElevation = 1380.0f;
+
+    UPROPERTY(EditAnywhere, Category="World|Terrain|Snow", meta=(ClampMin="100.0", ClampMax="3000.0"))
+    float AlpineSnowlineBlendWidth = 375.0f;
+
+    UPROPERTY(EditAnywhere, Category="World|Terrain|Snow", meta=(ClampMin="0.0", ClampMax="1.0"))
+    float AlpineSnowSlopeReduction = 0.48f;
+
     UPROPERTY(EditAnywhere, Category="World|Weather|Wind", meta=(ClampMin="0.0", ClampMax="2.0"))
     float StormGustStrength = 0.28f;
 
