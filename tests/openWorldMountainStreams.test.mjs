@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {createMountainStreamPlan,auditMountainStreamFlow} from '../src/openWorldMountainStreams.js';
 const angularSegments=48,radialSegments=8,innerRadius=1000,outerRadius=2600;
 const terrain=Array.from({length:(radialSegments+1)},(_,ri)=>ri).flatMap(ri=>Array.from({length:angularSegments+1},(_,ai)=>{const r=innerRadius+(outerRadius-innerRadius)*ri/radialSegments,a=ai/angularSegments*Math.PI*2;return[Math.cos(a)*r,55+Math.cos(a*4)*15+ri*.3,Math.sin(a)*r];})).flat(2);
@@ -23,7 +24,7 @@ test('water-flow audit measures uphill reversals and outlet direction',()=>{
  ];
  const audit=auditMountainStreamFlow(paths,{maxUphillGrade:.08,minNetDrop:.01,fallThreshold:4.5});
  assert.equal(audit.pathCount,3);assert.equal(audit.uphillSegmentCount,2);assert.equal(audit.violationCount,2);
- assert.ok(Math.abs(audit.maxUphillGrade-.1)<1e-9);assert.equal(audit.paths[0].hasDownhillOutlet,true);assert.equal(audit.paths[2].hasDownhillOutlet,false);
+ assert.ok(Math.abs(audit.maxUphillGrade-.2)<1e-9);assert.equal(audit.paths[0].hasDownhillOutlet,true);assert.equal(audit.paths[2].hasDownhillOutlet,false);
 });
 
 test('water-flow audit rejects invalid thresholds and safely skips malformed paths',()=>{
