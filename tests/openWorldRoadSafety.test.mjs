@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {distanceToRoadEnvelope,minimumRoadEnvelopeDistance,isOutsideRoadEnvelopes} from '../src/openWorldRoadSafety.js';
+import {distanceToRoadEnvelope,minimumRoadEnvelopeDistance,isOutsideRoadEnvelopes,createRoadEnvelopeIndex} from '../src/openWorldRoadSafety.js';
 const horizontal={x:0,z:0,yaw:0,length:100,width:10};
 test('oriented road rectangle reports zero inside asphalt and exact shoulder clearance',()=>{
  assert.equal(distanceToRoadEnvelope(0,0,horizontal),0);
@@ -19,4 +19,15 @@ test('junctions use the nearest complete road envelope and invalid roads are ign
  assert.equal(isOutsideRoadEnvelopes(7,0,[horizontal],1),true);
  assert.equal(isOutsideRoadEnvelopes(7,0,[horizontal],3),false);
  assert.throws(()=>isOutsideRoadEnvelopes(0,0,[horizontal],-1),RangeError);
+});
+
+test('spatial road index matches brute-force clearance decisions across cells and junctions',()=>{
+ const roads=[horizontal,{x:130,z:75,yaw:Math.PI/3,length:180,width:14},{x:-240,z:-160,yaw:-.4,length:320,width:9}];
+ const index=createRoadEnvelopeIndex(roads,{cellSize:64,margin:64});
+ for(let x=-320;x<=320;x+=17)for(let z=-240;z<=240;z+=19){
+  const exact=minimumRoadEnvelopeDistance(x,z,roads);
+  for(const clearance of [1.25,12,32,64])assert.equal(index.isClear(x,z,clearance),exact>=clearance);
+  if(exact<=64)assert.ok(Math.abs(index.distanceAt(x,z)-exact)<1e-9);
+ }
+ assert.throws(()=>index.isClear(0,0,65),RangeError);
 });
