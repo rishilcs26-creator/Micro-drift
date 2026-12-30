@@ -12,6 +12,7 @@ class UExponentialHeightFogComponent;
 class UPostProcessComponent;
 class UMaterialInstanceDynamic;
 class UStaticMeshComponent;
+class UInstancedStaticMeshComponent;
 
 /**
  * First native Unreal environment slice. Builds a full-scale mountain-pass
