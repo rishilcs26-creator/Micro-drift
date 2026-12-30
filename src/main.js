@@ -125,6 +125,7 @@ import { sampleOpenWorldTraffic } from './openWorldTraffic.js?v=progressive-brak
 import { createOpenWorldTestFleetWorker } from './openWorldTestFleetWorkerBridge.js?v=qa-fleet-phase-cost-telemetry-1&qa-worker-startup-watchdog-2&qa-worker-throughput-rtt-3';
 import { createOpenWorldFleetExportPacket, serializeOpenWorldFleetExportPacket, formatOpenWorldFleetSummary, createOpenWorldFleetCompactPacket, serializeOpenWorldFleetCompactPacket } from './openWorldFleetReportExport.js?v=qa-fleet-report-export-4-water-audit';
 import { createOpenWorldCoveragePlan } from './openWorldCoveragePlan.js?v=qa-unique-coverage-sectors-1';
+import {createOpenWorldCoverageLedger,recordOpenWorldCoverageLedger} from './openWorldFleetCoverageLedger.js?v=continuous-map-completion-ledger-1';
 import { sampleTrafficHeadlightResponse } from './openWorldTrafficLighting.js?v=weather-responsive-traffic-headlights-1';
 import { createRoadShoulderRumblePlan } from './openWorldRoadShoulders.js?v=full-scale-road-shoulders-1';
 import { createEmergencyShoulderPlan } from './openWorldEmergencyShoulders.js?v=full-scale-emergency-shoulders-1';
@@ -236,10 +237,14 @@ let pcVehicleReflectionProfile=getPCVehicleReflectionProfile(pcGraphicsProfile.i
 let scene, camera, renderer, car, garageDisplayRig=null, garageTurntable=null, wheels=[], windupKey, clock, latestSim=null, softGroundRutVisuals=null, softGroundRutVisualClock=0, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode=playerPreferences.steeringMode, steeringPointer=null, steeringSensitivity=playerPreferences.steeringSensitivity;
 let lastSpeedBlurIntensity=-1;
 let weatherProfile=null,weatherRain=null,weatherMist=null,weatherClock=0,weatherMaterials=[],roadWetnessMaterials=[],weatherBaseFog=null,weatherBaseBackground=null,groundDetailMaterial=null,dayNightLighting=null,nightSky=null,nightRoadMarkers=null,roadsideLuminaires=null,destinationWindowGlow=null,ambientTraffic=null,openWorldTestFleet=null,openWorldFleetStaticColliders=null,openWorldFleetPersistClock=0;
+const OPEN_WORLD_FLEET_COVERAGE_LEDGER_KEY='macro-drift.open-world-fleet-coverage-ledger.v1';
+let openWorldFleetCoverageLedger=createOpenWorldCoverageLedger(),openWorldFleetLastStepAt=0,openWorldFleetLastPersistAt=null,openWorldFleetPersistError=null;
+const openWorldFleetSessionId='qa-session-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
 const OPEN_WORLD_FLEET_HISTORY_KEY='macro-drift.open-world-fleet-history.v1';
 let openWorldFleetHistory={};
 try{const saved=JSON.parse(localStorage.getItem(OPEN_WORLD_FLEET_HISTORY_KEY)||'{}');if(saved&&typeof saved==='object'&&!Array.isArray(saved))openWorldFleetHistory=saved;}catch{}
-function persistOpenWorldFleetReport(){if(!openWorldTestFleet)return;try{const report=openWorldTestFleet.getReport();if(!report)return;openWorldFleetHistory={...openWorldFleetHistory,[report.mapId||activeMapId]:report};localStorage.setItem(OPEN_WORLD_FLEET_HISTORY_KEY,JSON.stringify(openWorldFleetHistory));}catch{}}
+try{const saved=JSON.parse(localStorage.getItem(OPEN_WORLD_FLEET_COVERAGE_LEDGER_KEY)||'null');if(saved?.format==='macro-drift-coverage-ledger'&&saved.version===1)openWorldFleetCoverageLedger=saved;}catch{}
+function persistOpenWorldFleetReport(){if(!openWorldTestFleet)return;try{const report=openWorldTestFleet.getReport();if(!report)return;const recordedAt=new Date().toISOString();openWorldFleetCoverageLedger=recordOpenWorldCoverageLedger(openWorldFleetCoverageLedger,report,{sessionId:openWorldFleetSessionId,recordedAt});openWorldFleetHistory={...openWorldFleetHistory,[report.mapId||activeMapId]:report};localStorage.setItem(OPEN_WORLD_FLEET_HISTORY_KEY,JSON.stringify(openWorldFleetHistory));localStorage.setItem(OPEN_WORLD_FLEET_COVERAGE_LEDGER_KEY,JSON.stringify(openWorldFleetCoverageLedger));openWorldFleetLastPersistAt=recordedAt;openWorldFleetPersistError=null;}catch(error){openWorldFleetPersistError=String(error?.message||error).slice(0,180);}}
 window.addEventListener('pagehide',persistOpenWorldFleetReport);
 const roadMarkingMaterials=[];
 const foliageWindMaterials=[];
@@ -2354,7 +2359,7 @@ const simBot=createSimBot({
   getRenderer:()=>renderer,
   getWheels:()=>wheels,
   getWindupKey:()=>windupKey,
-  getFleetReport:()=>({current:openWorldTestFleet?.getReport?.()||null,history:openWorldFleetHistory,mapAudits:openWorldMapAuditHistory,roadGradeAudit:openWorldRoadGradeReport,roadNetworkAudit:openWorldRoadNetworkReport,roadCorridorAudit:openWorldRoadCorridorReport,waterNetworkAudit:openWorldWaterNetworkReport}),
+  getFleetReport:()=>({current:openWorldTestFleet?.getReport?.()||null,history:openWorldFleetHistory,coverageLedger:openWorldFleetCoverageLedger,runtime:{sessionId:openWorldFleetSessionId,status:openWorldTestFleet&&activeGameMode==='openWorld'&&openWorldFleetLastStepAt&&performance.now()-openWorldFleetLastStepAt<2000?'running':'idle',lastStepAgeMs:openWorldFleetLastStepAt?Math.max(0,Math.round(performance.now()-openWorldFleetLastStepAt)):null,visibility:document.visibilityState||'unknown',lastPersistAt:openWorldFleetLastPersistAt,persistError:openWorldFleetPersistError,executionBoundary:'Runs while the open-world game loop is active. Browsers may throttle hidden tabs; closing the page stops the fleet. Browser-local telemetry resumes from the saved coverage ledger on the next visit.'},mapAudits:openWorldMapAuditHistory,roadGradeAudit:openWorldRoadGradeReport,roadNetworkAudit:openWorldRoadNetworkReport,roadCorridorAudit:openWorldRoadCorridorReport,waterNetworkAudit:openWorldWaterNetworkReport}),
   getBounds:()=>({minX:-560,maxX:560,minZ:-560,maxZ:560}),
   getCheckpoints:()=>routeCheckpoints,
   getStartPos:()=>({x:START_POS.x,z:START_POS.z}),
@@ -3304,6 +3309,7 @@ function createOpenWorldNightSkyVisuals(){
 function updateOpenWorldTestFleet(dt,frameTimeMs=dt*1000){
   if(!openWorldTestFleet||!ambientTraffic||activeGameMode!=='openWorld')return;
   openWorldTestFleet.step(dt,{bounds:{...OPEN_WORLD_PHYSICS_BOUNDS,colliders:openWorldFleetStaticColliders||{segments:[],circles:[]}},surfaceAt,terrainHeightAt:sampleOpenWorldGroundHeight,frameTimeMs});
+  openWorldFleetLastStepAt=performance.now();
   // Autonomous QA vehicles are isolated from player collision physics.
   OPEN_WORLD_TRAFFIC_COLLIDERS={segments:[],circles:[]};
   openWorldFleetPersistClock+=dt;if(openWorldFleetPersistClock>=30){openWorldFleetPersistClock=0;persistOpenWorldFleetReport();}
