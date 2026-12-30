@@ -42,5 +42,5 @@ export function createLandscapeApronPlan({roads=[],extent=1600,segments=160,seed
   // sample the same piecewise-planar surface that the GPU renders.
   return tx+tz<=1?a*(1-tx-tz)+b*tx+c*tz:b*(1-tz)+c*(1-tx)+d*(tx+tz-1);
  };
- return Object.freeze({positions:Object.freeze(positions),indices:Object.freeze(indices),segments,extent,vertexCount:(segments+1)**2,triangleCount:indices.length/3,heightAt,detailExtent,detailMaxRelief,roadCandidateChecks});
+ return Object.freeze({positions:Object.freeze(positions),indices:Object.freeze(indices),segments,extent,vertexCount:(segments+1)**2,triangleCount:indices.length/3,heightAt,detailExtent,detailMaxRelief,maxRelief,roadCandidateChecks});
 }

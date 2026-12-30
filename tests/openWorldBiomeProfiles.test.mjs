@@ -8,6 +8,7 @@ test('every open-world destination has an explicit ecology density profile',()=>
  assert.deepEqual(OPEN_WORLD_BIOME_IDS,Object.keys(MAPS));
  for(const id of OPEN_WORLD_BIOME_IDS){
   const p=getOpenWorldBiomeProfile(id);
+  assert.ok(p.relief>=10&&p.relief<=140,id+' regional relief');
   assert.ok(p.trees>=0&&p.trees<=10000,id+' tree budget');
   assert.ok(p.grass>=0&&p.grass<=8000,id+' grass budget');
   assert.ok(p.shrubs>=0&&p.shrubs<=1200,id+' shrub budget');
@@ -25,6 +26,7 @@ test('forest, open-coast, urban and rocky destinations have distinct ecology',()
  assert.ok(forest.trees>coast.trees*3);
  assert.ok(forest.trees>urban.trees*5);
  assert.ok(canyon.rocks>forest.rocks*2);
+ assert.ok(getOpenWorldBiomeProfile('attic').relief>getOpenWorldBiomeProfile('pencil').relief*3);
  assert.ok(plains.grass>urban.grass*3);
  assert.notDeepEqual(forest,coast);
  assert.notDeepEqual(coast,urban);

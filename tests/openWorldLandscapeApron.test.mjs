@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createLandscapeApronPlan } from '../src/openWorldLandscapeApron.js';
 import { MAPS, buildOpenWorldGeometry } from '../src/maps.js';
+import { getOpenWorldBiomeProfile } from '../src/openWorldBiomeProfiles.js';
 
 const roads=[{x:0,z:0,yaw:0,length:420,width:36},{x:260,z:180,yaw:Math.PI/2,length:300,width:34}];
 test('apron creates bounded kilometre-scale indexed terrain',()=>{
@@ -85,8 +86,9 @@ test('all eleven destinations keep their complete road networks on the shared re
  assert.equal(ids.length,11);
  for(const id of ids){
   const layout=buildOpenWorldGeometry(MAPS[id]);
-  const terrain=createLandscapeApronPlan({roads:layout.roads,extent:5000,segments:512,seed:ids.indexOf(id)+211,roadClearance:34,maxRelief:110,edgeFade:620,detailExtent:520,detailSeed:ids.indexOf(id)+73,detailRoadClearance:34,detailMaxRelief:13});
+  const terrain=createLandscapeApronPlan({roads:layout.roads,extent:5000,segments:512,seed:ids.indexOf(id)+211,roadClearance:34,maxRelief:getOpenWorldBiomeProfile(id).relief,edgeFade:620,detailExtent:520,detailSeed:ids.indexOf(id)+73,detailRoadClearance:34,detailMaxRelief:13});
   assert.equal(terrain.extent,5000,id+' terrain extent');
+  assert.equal(terrain.maxRelief,getOpenWorldBiomeProfile(id).relief,id+' regional relief');
   assert.ok(layout.roads.length>30,id+' road graph must be represented');
   assert.ok(layout.regionalRoads.outerRadius>=4300,id+' regional loop should reach the outer region');
   const bounds=layout.roads.reduce((b,road)=>({minX:Math.min(b.minX,road.x),maxX:Math.max(b.maxX,road.x),minZ:Math.min(b.minZ,road.z),maxZ:Math.max(b.maxZ,road.z)}),{minX:Infinity,maxX:-Infinity,minZ:Infinity,maxZ:-Infinity});
