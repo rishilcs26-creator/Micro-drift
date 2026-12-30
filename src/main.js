@@ -122,7 +122,7 @@ import { createNightRoadMarkerPlan, sampleNightRoadMarkerGlow } from './nightRoa
 import { createRoadsideLuminairePlan, sampleRoadsideLuminaireState } from './openWorldLuminaires.js?v=cinematic-roadside-lighting-1';
 import { createDestinationWindowGlowPlan, sampleDestinationWindowGlow } from './destinationWindowGlow.js?v=destination-window-glow-1';
 import { sampleOpenWorldTraffic } from './openWorldTraffic.js?v=progressive-brake-lamps-1';
-import { createOpenWorldTestFleetWorker } from './openWorldTestFleetWorkerBridge.js?v=qa-fleet-phase-cost-telemetry-1&qa-worker-startup-watchdog-2';
+import { createOpenWorldTestFleetWorker } from './openWorldTestFleetWorkerBridge.js?v=qa-fleet-phase-cost-telemetry-1&qa-worker-startup-watchdog-2&qa-worker-throughput-rtt-3';
 import { createOpenWorldFleetExportPacket, serializeOpenWorldFleetExportPacket, formatOpenWorldFleetSummary, createOpenWorldFleetCompactPacket, serializeOpenWorldFleetCompactPacket } from './openWorldFleetReportExport.js?v=qa-fleet-report-export-4-water-audit';
 import { createOpenWorldCoveragePlan } from './openWorldCoveragePlan.js?v=qa-unique-coverage-sectors-1';
 import { sampleTrafficHeadlightResponse } from './openWorldTrafficLighting.js?v=weather-responsive-traffic-headlights-1';
@@ -1814,7 +1814,7 @@ function buildWorld() {
     const mapIndex=Object.keys(MAPS).indexOf(map.id);
     openWorldTestFleet=createOpenWorldTestFleetWorker({
       plan:ambientTraffic.plan,
-      options:{mapId:map.id,maxAgents:200,batchSize:mobileGraphics?20:40,initialBatchSize:mobileGraphics?8:16,frameBudgetMs:mobileGraphics?2.5:4.5,targetFrameMs:mobileGraphics?33:16.7,sampleInterval:1,sampleCapacity:480,halfExtent:5000,gridColumns:50,gridRows:50},
+      options:{mapId:map.id,maxAgents:200,batchSize:mobileGraphics?20:40,initialBatchSize:mobileGraphics?8:16,frameBudgetMs:mobileGraphics?2.5:4.5,workerFrameBudgetMs:mobileGraphics?6:8,targetFrameMs:mobileGraphics?33:16.7,sampleInterval:1,sampleCapacity:480,halfExtent:5000,gridColumns:50,gridRows:50},
       environment:{
         terrain:{roads:trackData.roads,extent:5000,segments:512,seed:mapIndex+211,roadClearance:34,maxRelief:biome.relief,edgeFade:620,detailExtent:520,detailSeed:mapIndex+73,detailRoadClearance:34,detailMaxRelief:13},
         surface:{halfExtent:5000,tileSize:500,baseSurface:map.offroad,seed:mapIndex+1}
