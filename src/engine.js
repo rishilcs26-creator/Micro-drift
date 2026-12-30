@@ -314,6 +314,7 @@ export class MacroDriftEngine {
     const gripPreview=distributeDriveTorque({...driveInputs,requestedForce:rawRequestedDriveForce});
     const requestedMagnitude=Math.abs(rawRequestedDriveForce);
     const availableDrivenGrip=gripPreview.totalForce;
+    // This is a drive-force demand / available-grip deficit proxy, not kinematic tire slip ratio: wheel angular speed is not independently integrated here.
     this.wheelSlipRatio=requestedMagnitude>0?Math.max(0,requestedMagnitude/Math.max(availableDrivenGrip,1)-1):0;
     const wheelspinCut=requestedMagnitude>0?clamp(1-(availableDrivenGrip*1.06)/requestedMagnitude,0,c.tractionControlStrength):0;
     const corneringCut=clamp(slipForTraction*.22*c.tractionControlStrength,0,c.tractionControlStrength);
