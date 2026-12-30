@@ -123,7 +123,7 @@ import { createRoadsideLuminairePlan, sampleRoadsideLuminaireState } from './ope
 import { createDestinationWindowGlowPlan, sampleDestinationWindowGlow } from './destinationWindowGlow.js?v=destination-window-glow-1';
 import { sampleOpenWorldTraffic } from './openWorldTraffic.js?v=progressive-brake-lamps-1';
 import { createOpenWorldTestFleetWorker } from './openWorldTestFleetWorkerBridge.js?v=worker-backed-autonomous-qa-fleet-1';
-import { createOpenWorldFleetExportPacket, serializeOpenWorldFleetExportPacket, formatOpenWorldFleetSummary, createOpenWorldFleetCompactPacket, serializeOpenWorldFleetCompactPacket } from './openWorldFleetReportExport.js?v=qa-fleet-report-export-3';
+import { createOpenWorldFleetExportPacket, serializeOpenWorldFleetExportPacket, formatOpenWorldFleetSummary, createOpenWorldFleetCompactPacket, serializeOpenWorldFleetCompactPacket } from './openWorldFleetReportExport.js?v=qa-fleet-report-export-4-water-audit';
 import { createOpenWorldCoveragePlan } from './openWorldCoveragePlan.js?v=full-map-offroad-coverage-1';
 import { sampleTrafficHeadlightResponse } from './openWorldTrafficLighting.js?v=weather-responsive-traffic-headlights-1';
 import { createRoadShoulderRumblePlan } from './openWorldRoadShoulders.js?v=full-scale-road-shoulders-1';
@@ -147,7 +147,7 @@ import { createOpenWorldRoadsideColliders } from './openWorldRoadsideCollision.j
 import { createMountainEcologyPlan } from './openWorldMountainEcology.js?v=mountain-ecology-1';
 import { createMountainMeadowPlan } from './openWorldMountainMeadows.js?v=mountain-meadows-1';
 import { createMountainStreamPlan, auditMountainStreamFlow } from './openWorldMountainStreams.js?v=downhill-directed-stream-currents-2';
-import { createMountainStreamDetailPlan } from './openWorldMountainStreamDetails.js?v=mountain-stream-details-1';
+import { createMountainStreamDetailPlan } from './openWorldMountainStreamDetails.js?v=downhill-waterfall-direction-2';
 import { createMountainStreamPoolPlan } from './openWorldMountainStreamPools.js?v=mountain-stream-pools-1';
 import { createMountainPoolWetRockPlan } from './openWorldMountainWetRocks.js?v=mountain-wet-rocks-1';
 import { createMountainWaterfallSprayPlan } from './openWorldWaterfallSpray.js?v=waterfall-spray-1';
