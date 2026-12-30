@@ -694,3 +694,6 @@ body.cinematic-camera-active::after{bottom:0}
 .photo-mode-panel{z-index:34}
 .photo-mode-toggle{z-index:37}
 .photo-touch-controls button{min-width:48px;min-height:42px;touch-action:none;user-select:none;-webkit-user-select:none}
+
+/* Route Photo Mode drag gestures through the document even over non-interactive HUD layers. */
+.hud.photo-mode{touch-action:none}
