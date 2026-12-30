@@ -1,14 +1,19 @@
 // World-space procedural breakup for the blended open-world ground material.
-// These scales are uniforms: the shader adds detail without extra textures or draw calls.
 export function createOpenWorldGroundDetailConfig({
   macroScale=0.018,
   mesoScale=0.115,
-  microScale=0.72
+  microScale=0.72,
+  textureRepeat=18,
+  pcSubdivisions=8,
+  mobileSubdivisions=4
 }={}){
-  const values={macroScale,mesoScale,microScale};
+  const values={macroScale,mesoScale,microScale,textureRepeat};
   for(const [name,value] of Object.entries(values)){
-    if(!Number.isFinite(value)||value<=0||value>8)throw new RangeError(`Ground detail ${name} must be in (0, 8].`);
+    if(!Number.isFinite(value)||value<=0||value>80)throw new RangeError(`Ground detail ${name} must be in (0, 80].`);
   }
   if(!(macroScale<mesoScale&&mesoScale<microScale))throw new RangeError('Ground detail scales must increase from macro to micro.');
-  return Object.freeze({...values});
+  if(!Number.isInteger(pcSubdivisions)||pcSubdivisions<4||pcSubdivisions>16||
+     !Number.isInteger(mobileSubdivisions)||mobileSubdivisions<2||mobileSubdivisions>8)
+    throw new RangeError('Ground subdivision counts are invalid.');
+  return Object.freeze({...values,pcSubdivisions,mobileSubdivisions});
 }
