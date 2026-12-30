@@ -213,14 +213,14 @@ test('original GLB material objects and embedded maps are preserved without exte
 
 test('player vehicle loader import uses the Build 234 cache-busting URL',()=>{
  const source=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
- assert.ok(source.includes("referenceVehicleModels.js?v=build-239-fail-closed-wheel-articulation"));
+ assert.ok(source.includes("referenceVehicleModels.js?v=build-240-geometry-centered-wheel-pivots"));
  assert.ok(!source.includes("referenceVehicleModels.js?v=build-224-original-glb-cache-bust-1"));
 });
 
 
 test('HTML entry point invalidates the cached main module after vehicle loader fixes',()=>{
  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
- assert.ok(html.includes('build-239-fail-closed-wheel-articulation'));
+ assert.ok(html.includes('build-240-geometry-centered-wheel-pivots'));
  assert.ok(!html.includes('build-233-kei-truck-orientation-1'));
 });
 
