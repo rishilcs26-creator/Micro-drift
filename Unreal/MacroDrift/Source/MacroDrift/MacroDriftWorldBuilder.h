@@ -61,6 +61,9 @@ protected:
     TObjectPtr<UInstancedStaticMeshComponent> RoadDrainageGrates;
 
     UPROPERTY(Transient)
+    TObjectPtr<UInstancedStaticMeshComponent> AlpineRockfallFences;
+
+    UPROPERTY(Transient)
     TObjectPtr<UInstancedStaticMeshComponent> RoadBarrierPosts;
 
     UPROPERTY(Transient)
@@ -315,6 +318,7 @@ private:
     void BuildRoadsideDrainage();
     void BuildRoadsideRunoff();
     void BuildRoadDrainageGrates();
+    void BuildAlpineRockfallFences();
     void BuildAlpineRockOutcrops();
     void BuildAlpineConifers();
     void BuildAlpineUnderstory();
