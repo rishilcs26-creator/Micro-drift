@@ -980,7 +980,7 @@ test('terrain visuals and driving collision use separate mesh resolutions',()=>{
  assert.match(source,/GeneratedTerrainCollision/);
  assert.match(source,/Terrain->SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
  assert.match(source,/TerrainCollision->SetCollisionProfileName\(TEXT\("BlockAll"\)\)/);
- assert.match(source,/const int32 CollisionN = FMath::Clamp\(N \/ 3, 64, 128\)/);
+ assert.match(source,/const int32 CollisionN = FMath::Clamp\([\s\S]*?FMath::RoundToInt\(float\(N\) \* CollisionScale\), 64, 192\)/);
  assert.match(source,/Terrain->CreateMeshSection_LinearColor\(0, Vertices, Triangles, Normals, UVs, Colours, Tangents, false\)/);
  assert.match(source,/TerrainCollision->CreateMeshSection\(0, CollisionVertices, CollisionTriangles/);
  assert.match(source,/CollisionTangents, true\)/);
@@ -994,4 +994,18 @@ test('terrain collision density is editor-tunable and safely bounded',()=>{
  assert.match(source,/FMath::Clamp\(TerrainCollisionResolutionScale, 0\.25f, 1\.0f\)/);
  assert.match(source,/FMath::RoundToInt\(float\(N\) \* CollisionScale\)/);
  assert.match(source,/FMath::Clamp\([\s\S]{0,120}64, 192\)/);
+});
+
+
+test('collision grid spans the full terrain bounds with consistent triangle winding',()=>{
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ const start=source.indexOf('if (TerrainCollision)');
+ const end=source.indexOf('\nvoid AMacroDriftWorldBuilder::BuildAlpineRockOutcrops',start);
+ const collision=source.slice(start,end);
+ assert.match(collision,/const float CollisionStep = \(WorldExtent \* 2\.0f\) \/ float\(CollisionN - 1\)/);
+ assert.match(collision,/const float WX = -WorldExtent \+ X \* CollisionStep/);
+ assert.match(collision,/const float WY = -WorldExtent \+ Y \* CollisionStep/);
+ assert.match(collision,/CollisionTriangles\.Add\(A\); CollisionTriangles\.Add\(B\); CollisionTriangles\.Add\(C\)/);
+ assert.match(collision,/CollisionTriangles\.Add\(B\); CollisionTriangles\.Add\(D\); CollisionTriangles\.Add\(C\)/);
+ assert.match(collision,/TerrainCollision->ClearAllMeshSections\(\)/);
 });
