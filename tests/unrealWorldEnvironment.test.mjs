@@ -1009,3 +1009,13 @@ test('collision grid spans the full terrain bounds with consistent triangle wind
  assert.match(collision,/CollisionTriangles\.Add\(B\); CollisionTriangles\.Add\(D\); CollisionTriangles\.Add\(C\)/);
  assert.match(collision,/TerrainCollision->ClearAllMeshSections\(\)/);
 });
+
+
+test('road surface sampling is editor-configurable and uses a high-fidelity default',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/RoadSurfaceResolution = 720/);
+ assert.match(source,/const int32 Samples = FMath::Clamp\(RoadSurfaceResolution, 240, 2048\)/);
+ assert.match(source,/Vertices\.Reserve\(Samples \* 2\)/);
+ assert.match(source,/Road->CreateMeshSection_LinearColor\(0, Vertices, Triangles, Normals, UVs, Colours, Tangents, true\)/);
+});
