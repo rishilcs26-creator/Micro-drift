@@ -79,12 +79,14 @@ export function createOpenWorldTestFleet(plan=[],{
  };
  return {
   mapId,agents,
-  step(dt,{bounds=null,surfaceAt=null,terrainHeightAt=null,player=null}={}){
+  step(dt,{bounds=null,surfaceAt=null,terrainHeightAt=null}={}){
    const frame=clamp(Number.isFinite(dt)?dt:0,0,.05);if(frame<=0||!agents.length)return this.getVehicles();
    elapsed+=frame;
    for(const agent of agents)agent.accumulator=Math.min(.25,agent.accumulator+frame);
-   const playerSample=player&&[player.x,player.z].every(Number.isFinite)?{x:player.x,z:player.z,yaw:Number.isFinite(player.yaw)?player.yaw:0}:null;
-   const count=Math.min(batchSize,agents.length);
+   // Keep every agent's physics clock close to wall time. The engine clamps one
+   // call to 100 ms, so increase the time-slice batch when frame time rises.
+   const requiredBatch=Math.ceil(agents.length*frame/.095);
+   const count=Math.min(agents.length,Math.max(batchSize,requiredBatch));
    for(let n=0;n<count;n++){
     const activeIndex=cursor,agent=agents[activeIndex];cursor=(cursor+1)%agents.length;
     const stepDt=Math.min(agent.accumulator,.1);if(stepDt<.004)continue;
@@ -107,7 +109,7 @@ export function createOpenWorldTestFleet(plan=[],{
      nearby.splice(insert,0,{sample:other,distanceSq});if(nearby.length>8)nearby.pop();
     }
     const neighbours=nearby.map(item=>item.sample);
-    if(playerSample){const dx=playerSample.x-engine.x,dz=playerSample.z-engine.z;if(dx*dx+dz*dz<1024)neighbours.push(playerSample);}
+    // QA probes collide with one another and the world, never the player vehicle.
     const dynamic=createOpenWorldTrafficColliders(neighbours,{maxVehicles:Math.min(16,neighbours.length)});
     const staticColliders=nearbyStaticColliders(engine.x,engine.z,bounds?.colliders);
     const physicsBounds=bounds?{...bounds,colliders:{
