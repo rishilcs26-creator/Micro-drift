@@ -772,3 +772,14 @@ test('alpine terrain height includes four soft meandering tributary erosion chan
  assert.match(source,/FMath::Exp\(-FMath::Square\(Distance \/ 92\.0f\)\)/);
  assert.match(source,/return Broad \+ Ridge \+ Detail \+ ValleyCut \* 1450\.0f - DrainageCut/);
 });
+
+
+test('alpine stream materials respond to weather intensity with throttled water tint and roughness updates',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/AlpineStreamMaterials/);
+ assert.match(source,/AlpineStreamMaterials\.Add\(Dynamic\)/);
+ assert.match(source,/CurrentStreamStormResponse - Weather\) > 0\.012f/);
+ assert.match(source,/const FLinearColor StormWater/);
+ assert.match(source,/SetScalarParameterValue\(TEXT\("Roughness"\),\s*FMath::Lerp\(0\.18f, 0\.32f, Weather\)\)/);
+});
