@@ -66,7 +66,7 @@ const packCompactValue=(value,keyIds)=>{
   if(packed.length>=8){
    const runs=[];
    for(const item of packed){const previous=runs[runs.length-1];if(previous&&JSON.stringify(previous[0])===JSON.stringify(item))previous[1]++;else runs.push([item,1]);}
-   const encoded={ '@':'rle',v:runs };
+   const encoded=['$RLE',runs];
    if(JSON.stringify(encoded).length<JSON.stringify(packed).length)return encoded;
   }
   return packed;
@@ -79,9 +79,8 @@ const packCompactValue=(value,keyIds)=>{
  return value;
 };
 const unpackCompactValue=(value,keys)=>{
- if(Array.isArray(value))return value.map(item=>unpackCompactValue(item,keys));
+ if(Array.isArray(value)){if(value[0]==='$RLE'&&Array.isArray(value[1]))return value[1].flatMap(([item,count])=>Array.from({length:count},()=>unpackCompactValue(item,keys)));return value.map(item=>unpackCompactValue(item,keys));}
  if(value&&typeof value==='object'){
-  if(value['@']==='rle'&&Array.isArray(value.v))return value.v.flatMap(([item,count])=>Array.from({length:count},()=>unpackCompactValue(item,keys)));
   const result={};
   for(const [key,item] of Object.entries(value)){if(!/^\\d+$/.test(key))throw new TypeError('Invalid compact QA key index');const name=keys[Number(key)];if(name===undefined)throw new TypeError('Unknown compact QA key index');result[name]=unpackCompactValue(item,keys);}
   return result;
