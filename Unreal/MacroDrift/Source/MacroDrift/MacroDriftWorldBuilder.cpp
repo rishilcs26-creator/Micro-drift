@@ -43,6 +43,7 @@ void AMacroDriftWorldBuilder::OnConstruction(const FTransform& Transform)
     Super::OnConstruction(Transform);
     BuildTerrain();
     BuildRoad();
+    BuildAlpineRockOutcrops();
     BuildRoadPuddles();
     BuildAlpineStreams();
     BuildAlpineWaterfalls();
@@ -114,6 +115,64 @@ void AMacroDriftWorldBuilder::BuildTerrain()
     UKismetProceduralMeshLibrary::CalculateTangentsForMesh(Vertices, Triangles, UVs, Normals, Tangents);
     Terrain->CreateMeshSection_LinearColor(0, Vertices, Triangles, Normals, UVs, Colours, Tangents, true);
     ApplySurfaceMaterial(Terrain, FLinearColor(0.20f, 0.28f, 0.16f), 0.92f);
+}
+
+void AMacroDriftWorldBuilder::BuildAlpineRockOutcrops()
+{
+    if (AlpineRockOutcrops)
+    {
+        AlpineRockOutcrops->DestroyComponent();
+        AlpineRockOutcrops = nullptr;
+    }
+
+    UStaticMesh* RockMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+    if (!RockMesh) return;
+
+    AlpineRockOutcrops = NewObject<UInstancedStaticMeshComponent>(this);
+    if (!AlpineRockOutcrops) return;
+    AlpineRockOutcrops->SetupAttachment(RootComponent);
+    AlpineRockOutcrops->SetStaticMesh(RockMesh);
+    AlpineRockOutcrops->SetMobility(EComponentMobility::Static);
+    AlpineRockOutcrops->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+    UMaterialInterface* RockBase = LoadObject<UMaterialInterface>(nullptr,
+        TEXT("/Game/MacroDrift/Materials/M_AlpineGround.M_AlpineGround"));
+    if (!RockBase)
+    {
+        RockBase = LoadObject<UMaterialInterface>(nullptr,
+            TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    }
+    if (RockBase) AlpineRockOutcrops->SetMaterial(0, RockBase);
+    AlpineRockOutcrops->RegisterComponent();
+
+    // Paired shoulder outcrops follow the road corridor but remain clear of its verge.
+    constexpr int32 RockStations = 48;
+    for (int32 Station = 0; Station < RockStations; ++Station)
+    {
+        const float Alpha = (float(Station) + 0.37f) / float(RockStations);
+        const FVector Center = SampleRoadCenter(Alpha);
+        const FVector Before = SampleRoadCenter(FMath::Max(0.0f, Alpha - 0.001f));
+        const FVector After = SampleRoadCenter(FMath::Min(1.0f, Alpha + 0.001f));
+        const FVector Forward = (After - Before).GetSafeNormal2D();
+        const FVector Side = Forward.RotateAngleAxis(90.0f, FVector::UpVector);
+        for (int32 SideIndex = 0; SideIndex < 2; ++SideIndex)
+        {
+            const float SideSign = SideIndex == 0 ? -1.0f : 1.0f;
+            const float Wave = FMath::Sin(float(Station) * 2.173f + float(SideIndex) * 1.41f);
+            const float Secondary = FMath::Cos(float(Station) * 0.917f + float(SideIndex));
+            const float Lateral = RoadWidth * 0.5f + 420.0f + (Wave + 1.0f) * 190.0f;
+            const FVector Point = Center + Side * Lateral * SideSign
+                + Forward * (Secondary * 210.0f);
+            const float ScaleX = 0.65f + (Wave + 1.0f) * 0.42f;
+            const float ScaleY = 0.58f + (Secondary + 1.0f) * 0.48f;
+            const float ScaleZ = 0.52f + (FMath::Sin(float(Station) * 1.37f) + 1.0f) * 0.5f;
+            const float GroundZ = SampleTerrainHeight(Point.X, Point.Y);
+            const FVector Scale(ScaleX, ScaleY, ScaleZ);
+            const FRotator Rotation(Secondary * 13.0f, Wave * 85.0f, Wave * 9.0f);
+            const FTransform RockTransform(Rotation,
+                FVector(Point.X, Point.Y, GroundZ + ScaleZ * 42.0f), Scale);
+            AlpineRockOutcrops->AddInstanceWorldSpace(RockTransform);
+        }
+    }
 }
 
 void AMacroDriftWorldBuilder::BuildRoad()
