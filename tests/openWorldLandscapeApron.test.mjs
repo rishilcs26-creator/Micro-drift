@@ -28,3 +28,12 @@ test('rejects malformed bounds and ignores malformed roads',()=>{
  const plan=createLandscapeApronPlan({roads:[null,{x:NaN,z:0,yaw:0,length:20,width:8}],extent:900,segments:24});
  assert.equal(plan.vertexCount,625);
 });
+
+test('shared terrain sampler matches the rendered apron vertices and stays flat on roads',()=>{
+ const plan=createLandscapeApronPlan({roads,extent:900,segments:48});
+ const side=49,vertex=(ix,iz)=>plan.positions[(iz*side+ix)*3+1]+.13;
+ assert.ok(Math.abs(plan.heightAt(-900,-900)-vertex(0,0))<1e-6);
+ assert.ok(Math.abs(plan.heightAt(0,0))<1e-6,'road corridor keeps the shared ground datum');
+ assert.equal(plan.heightAt(901,0),0);
+ assert.equal(plan.heightAt(NaN,0),0);
+});
