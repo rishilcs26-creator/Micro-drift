@@ -1058,3 +1058,19 @@ test('road edge markings follow road banking with mirrored winding and no collis
  assert.match(source,/RoadEdgeMarkings->CreateMeshSection_LinearColor\(0, MarkVertices, MarkTriangles/);
  assert.match(source,/ApplySurfaceMaterial\(RoadEdgeMarkings, FLinearColor\(0\.82f, 0\.84f, 0\.80f\), 0\.62f\)/);
 });
+
+
+test('alpine guardrails use continuous bank-aligned beams and terrain-anchored support posts',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/TObjectPtr<UProceduralMeshComponent> RoadGuardrails/);
+ assert.match(header,/RoadGuardrailHeight = 92\.0f/);
+ assert.match(header,/RoadGuardrailPostInterval = 10/);
+ assert.match(source,/GeneratedRoadGuardrails/);
+ assert.match(source,/const float RailOffset = RoadWidth \* 0\.5f \+ FMath::Clamp\(RoadShoulderWidth, 50\.0f, 600\.0f\) - 42\.0f/);
+ assert.match(source,/const FVector CrossSectionEdges\[24\]/);
+ assert.match(source,/BarrierTriangles\.Add\(A \+ V0\); BarrierTriangles\.Add\(A \+ V1\); BarrierTriangles\.Add\(B \+ V1\)/);
+ assert.match(source,/if \(I % PostInterval == 0 \|\| I == Samples - 1\)/);
+ assert.match(source,/const FVector F = Forward \* PostDepth \* 0\.5f/);
+ assert.match(source,/RoadGuardrails->CreateMeshSection_LinearColor\(0, BarrierVertices, BarrierTriangles/);
+});
