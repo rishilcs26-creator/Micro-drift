@@ -36,6 +36,8 @@ mindmap
       500 m terrain planning tiles
       Player-centred four-level terrain chunk LOD
       Hysteresis-stabilized LOD transitions
+      Near-player prioritized terrain rebuild queue
+      Maximum two chunk geometry rebuilds per physics tick
       500 m spatial vegetation batches
       Distance and hysteresis visibility budgets
       Connected regional road graph
@@ -95,7 +97,9 @@ flowchart TD
   MAIN --> MAPS[src/maps.js: map definitions and road layouts]
   MAIN --> WORLD[buildWorld: selected-map lifecycle]
   WORLD --> TERRAIN[Terrain plan, height and surface samplers]
-  TERRAIN --> HEIGHT[Shared rendered terrain height sampler]\n  TERRAIN --> TERRAINLOD[100 regional terrain chunks: four LOD levels with transition hysteresis]\n  NATURE --> SCENERYLOD[500 m spatial batches and distance-aware visibility budgets]\n  TERRAINLOD --> SCENE\n  SCENERYLOD --> SCENE
+  TERRAIN --> HEIGHT[Shared rendered terrain height sampler]
+  TERRAINLOD --> STREAM[Near-player prioritized terrain rebuild queue: max two chunk builds per physics tick]
+  STREAM --> SCENE\n  TERRAIN --> TERRAINLOD[100 regional terrain chunks: four LOD levels with transition hysteresis]\n  NATURE --> SCENERYLOD[500 m spatial batches and distance-aware visibility budgets]\n  TERRAINLOD --> SCENE\n  SCENERYLOD --> SCENE
   WORLD --> ROADS[Roads, bridges, shoulders, structures and colliders]
   WORLD --> NATURE[Mountains, geology, vegetation, water and wildlife]
   WORLD --> WEATHER[Weather, day/night, wind, fog and wetness]
@@ -174,12 +178,19 @@ Repository inventory at the time this map was authored: **197 JavaScript source 
 
 ## Current scale and world-density audit
 
-- Open-world terrain is planned over a **10 km × 10 km** envelope in **500 m** planning tiles (20 × 20 tiles).\n- Terrain rendering uses 100 player-centred 1 km chunks with four power-of-two detail levels (32/16/8/4 subdivisions) and 32 m edge skirts. LOD transitions now use configurable 150 m hysteresis; all levels sample the same authoritative height field.\n- Vegetation and ecology are spatially instanced into 500 m batches (distant ridgelines use 1 km batches) with family-specific distance visibility budgets and hysteresis. This is a rendering policy, not a change to physical collision or terrain sampling.
+- Open-world terrain is planned over a **10 km × 10 km** envelope in **500 m** planning tiles (20 × 20 tiles).\n- Terrain rendering uses 100 player-centred 1 km chunks with four power-of-two detail levels (32/16/8/4 subdivisions) and 32 m edge skirts. LOD transitions use configurable 150 m hysteresis; all levels sample the same authoritative height field. Runtime changes are prioritized by player distance and capped at two chunk geometry rebuilds per physics tick; pending changes converge over subsequent ticks.\n- Vegetation and ecology are spatially instanced into 500 m batches (distant ridgelines use 1 km batches) with family-specific distance visibility budgets and hysteresis. This is a rendering policy, not a change to physical collision or terrain sampling.
 - Every open-world destination now receives a deterministic regional road hierarchy: an inner distributor loop, eight radial arterials, an outer regional loop, eight local access loops and feeder links to its authored destination streets. The network reaches roughly 1.05 km from the centre and adds about 18–22 km of connected road length depending on the map seed.
 - Regional road geometry currently uses the established common road datum. It is not yet height-graded to the mountain/terrain mesh; full terrain-height road grading and matching vehicle physics/collision are a required next milestone.
 - The regional network materially improves the central valley, but it does not mean the entire 10 km × 10 km terrain envelope is fully authored or traversable.
 - The QA fleet is deliberately spread over the full 10 km envelope. Its heatmap must therefore be interpreted alongside actual terrain mesh, slope, obstacle and playable-boundary data. A visited grid cell is not proof that all subregions or routes in that cell are traversable.
 - Next world milestone: audit each map's actual road/terrain extents, identify under-populated regions, and build connected geography and meaningful destinations across the available space before adding another layer of small cosmetic props.
+
+## Streaming design and research basis
+
+- Terrain LOD geometry generation is staged: nearest pending chunks are rebuilt first, with a hard maximum of two rebuilt chunk geometries per physics tick. Player movement retargets pending work rather than building a stale queue.
+- Terrain height sampling, collision data and QA fleet sampling remain authoritative and independent of visual LOD. The queue only budgets render-geometry replacement.
+- This adapts cell-streaming and HLOD principles documented by Epic for large worlds to the current Three.js architecture; it does not claim Unreal World Partition or Nanite functionality.
+- Research references: [Epic World Partition](https://dev.epicgames.com/documentation/unreal-engine/world-partition-in-unreal-engine), [Epic HLOD](https://dev.epicgames.com/documentation/unreal-engine/world-partition-hierarchical-level-of-detail-in-unreal-engine), [Epic streaming and HLODs](https://dev.epicgames.com/documentation/en-us/fortnite/streaming-and-hlods-in-unreal-editor-for-fortnite).
 
 ## Test and evidence map
 

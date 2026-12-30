@@ -130,7 +130,7 @@ import { createOpenWorldRetainingWallColliders } from './openWorldRetainingWallC
 import { createOpenWorldRoadCutBankColliders } from './openWorldRoadCutBankCollision.js?v=build-483-road-cut-bank-collisions-1';
 import { createOpenWorldDrainageHeadwallColliders } from './openWorldDrainageHeadwallCollision.js?v=build-484-drainage-headwall-collisions-1';
 import { createLandscapeApronPlan } from './openWorldLandscapeApron.js?v=full-scale-landscape-apron-1';
-import { createRegionalTerrainLodPlan } from './openWorldTerrainLod.js?v=regional-terrain-chunk-lod-hysteresis-2';
+import { createRegionalTerrainLodPlan } from './openWorldTerrainLod.js?v=budgeted-regional-terrain-streaming-1';
 import { createDistantMountainRangePlan } from './openWorldDistantMountains.js?v=full-scale-distant-mountains-1';
 import { createContinuousMountainBeltPlan } from './openWorldMountainBelt.js?v=foothill-transition-1';
 import { createMountainRockStrataPlan } from './openWorldMountainRockStrata.js?v=mountain-rock-strata-1';
@@ -3491,7 +3491,7 @@ function frame(){
 
     runtimePhysicsStepCount++;lastPhysicsStepAt=performance.now();
     latestSim=sim;
-    if(activeGameMode==='openWorld'&&openWorldTerrainLod&&openWorldTerrainLodApply){const changedTerrainChunks=openWorldTerrainLod.update(sim.x,sim.z);for(const chunk of changedTerrainChunks)openWorldTerrainLodApply(chunk);}
+    if(activeGameMode==='openWorld'&&openWorldTerrainLod&&openWorldTerrainLodApply){const changedTerrainChunks=openWorldTerrainLod.updateBudgeted(sim.x,sim.z,{maxBuilds:2});for(const chunk of changedTerrainChunks)openWorldTerrainLodApply(chunk);}
     if(activeGameMode==='openWorld'&&openWorldVegetationVisibilityBatches.length){openWorldVegetationVisibilityClock+=dt;if(openWorldVegetationVisibilityClock>=.2){openWorldVegetationVisibilityClock%=.2;updateOpenWorldVisibilityBatches(openWorldVegetationVisibilityBatches,sim.x,sim.z);}}
     if(activeGameMode==='openWorld'&&softGroundRutVisuals){softGroundRutVisualClock+=dt;if(softGroundRutVisualClock>=.12){softGroundRutVisualClock%=.12;updateSoftGroundRutVisuals();}}
     if(activeGameMode==='openWorld'&&discoveryWildlife?.birdCount){

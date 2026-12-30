@@ -77,3 +77,42 @@ test('negative or non-finite terrain LOD hysteresis is rejected',()=>{
  assert.throws(()=>createRegionalTerrainLodPlan({heightAt,hysteresis:-1}),RangeError);
  assert.throws(()=>createRegionalTerrainLodPlan({heightAt,hysteresis:Infinity}),RangeError);
 });
+
+test('budgeted terrain rebuilds prioritize nearby chunks and converge without exceeding the frame budget',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:2000,chunkSize:500,segments:[32,16,8,4],thresholds:[600,1200,1800]});
+ const first=plan.updateBudgeted(1750,0,{maxBuilds:1});
+ assert.equal(first.length,1);
+ assert.ok(plan.getPendingCount()>0);
+ let total=first.length,guard=0;
+ while(plan.getPendingCount()>0&&guard++<100){
+  const batch=plan.updateBudgeted(1750,0,{maxBuilds:2});
+  assert.ok(batch.length<=2,'each update must respect its geometry-build budget');
+  total+=batch.length;
+ }
+ assert.equal(plan.getPendingCount(),0);
+ assert.ok(total>1&&total<=plan.chunks.length);
+ const near=plan.chunks.find(c=>c.cx===7&&c.cz===4);
+ assert.equal(plan.getCurrentLod(near.id),0,'the nearest region should converge to the highest terrain detail');
+ assert.deepEqual(plan.updateBudgeted(1750,0,{maxBuilds:2}),[],'stable positions must not rebuild chunks');
+});
+
+test('budgeted terrain rebuilds retarget cleanly when the player reverses direction mid-stream',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:2000,chunkSize:500,segments:[32,16,8,4],thresholds:[600,1200,1800]});
+ plan.updateBudgeted(1750,0,{maxBuilds:1});
+ const reversed=plan.updateBudgeted(-1750,0,{maxBuilds:1});
+ assert.equal(reversed.length,1);
+ let guard=0;
+ while(plan.getPendingCount()>0&&guard++<100)plan.updateBudgeted(-1750,0,{maxBuilds:3});
+ assert.equal(plan.getPendingCount(),0);
+ const west=plan.chunks.find(c=>c.cx===0&&c.cz===4);
+ assert.equal(plan.getCurrentLod(west.id),0,'the new player region must receive highest detail');
+ assert.deepEqual(plan.updateBudgeted(-1750,0,{maxBuilds:3}),[]);
+});
+
+test('budgeted terrain update rejects invalid build budgets',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:1000,chunkSize:500});
+ assert.throws(()=>plan.updateBudgeted(0,0,{maxBuilds:0}),RangeError);
+ assert.throws(()=>plan.updateBudgeted(0,0,{maxBuilds:1.5}),RangeError);
+ assert.throws(()=>plan.updateBudgeted(0,0,{maxBuilds:101}),RangeError);
+ assert.equal(plan.updateBudgeted(Number.NaN,0).length,0);
+});
