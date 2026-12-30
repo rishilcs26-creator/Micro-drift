@@ -120,15 +120,8 @@ flowchart TD
   PLAYER --> ENGINE
   SCENE --> RENDER[PC graphics profile, shadows, reflections and post FX]
   ENGINE --> RENDER
-  MAIN --> FLEET[200-car map QA fleet]
   MAPS --> COVERAGE[14x14 off-road sweep route planner]
   HEIGHT --> PLAYER[Player rendered ground elevation]
-  HEIGHT --> FLEET
-  TERRAIN --> FLEET
-  ROADS --> FLEET
-  FLEET --> HEAT[50x50 actual-visited-cell heatmap]
-  FLEET --> RECOVERY[Spatial hash, avoidance and physical recovery]
-  FLEET --> INTEL[Incidents, samples, per-agent metrics and export]
   TESTS[190 Node test files] --> CI[GitHub Actions]
   CI --> MERGE[Validated merge to main]
   MERGE --> PAGES[GitHub Pages deployment]
@@ -155,7 +148,7 @@ Repository inventory at the time this map was authored: **197 JavaScript source 
 | Vehicle assets | `src/referenceVehicleModels.js`, `src/vehicleWheelSegmentation.js`, `src/vehicleGrounding.js`, `src/vehiclePBR*.js`, `scripts/*Vehicle*.mjs` | Original GLB loading, wheel diagnostics, fit/grounding, PBR finish and mobile LOD pipeline. |
 | PC visual quality | `src/pc*.js`, `src/postProcessing.js` | PC graphics profiles, adaptive resolution, GPU timing, cascaded shadows, reflections, fog, heat haze and volumetric smoke. |
 | Player/gameplay | `src/inputControls.js`, `src/viewCameras.js`, `src/rivalAI.js`, `src/raceProgression.js`, `src/route*.js`, `src/stunt*.js` | Driving input, camera modes, rival drivers, race flow, routes, recovery and stunts. |
-| QA and diagnostics | `src/simBot.js`, `src/worldDriveQa.js`, `src/sessionDiagnostics.js`, `src/startupDiagnostics.js`, `src/openWorldTestFleet.js` | Runtime checks, telemetry, automated driving, fleet reports and failure diagnostics. |
+| QA and diagnostics | `src/simBot.js`, `src/worldDriveQa.js`, `src/sessionDiagnostics.js`, `src/startupDiagnostics.js` | On-demand browser diagnostics and offline regression checks; no background test-car fleet in production gameplay. |
 | Build and validation | `scripts/*.mjs`, `tests/*.test.mjs`, `.github/workflows/*.yml` | Asset intake, code checks, regression tests, vehicle diagnostics and deployment. |
 
 ## Destination roster
@@ -172,19 +165,11 @@ Repository inventory at the time this map was authored: **197 JavaScript source 
 - Golden Plains — `breakfast`
 - Mountain Frontier — `attic`
 
-## Autonomous map QA contract
+## QA execution policy
 
-- **Fleet size:** 200 independent production-physics probes for each selected open-world map.
-- **Route allocation:** deterministic 14 × 14 grid with serpentine off-road sweeps. This describes planned routes, not measured coverage.
-- **Coverage measurement:** separate 50 × 50 visited-cell grid with visit counts and first/last visit times.
-- **Scheduling:** adaptive, time-sliced work budget. QA engines are independent of the player vehicle.\n- **Visibility isolation:** 200 QA agents remain simulation-only; vegetation visibility budgets affect scenery render batches, not player/QA terrain sampling or collision proxies.
-- **Avoidance:** local spatial hash broadphase and bounded neighbour queries.
-- **Recovery:** controlled reverse first, then static-collider and terrain/surface-cost checked local route rejoin. No route-clock teleport shortcut.
-- **Intel:** bounded samples/incidents, per-agent metrics, performance timings and map-specific history.
-- **Report handoff:** the Settings diagnostics panel previews, copies and downloads a versioned JSON packet containing active fleet telemetry, persisted per-map history and road audits.
-- **ChatGPT summary:** a separate copy action creates a readable per-map summary of measured coverage, incidents, recovery, fleet timing and available road-audit findings; missing values are labelled rather than fabricated.
-- **Lossless compact report:** the Settings panel can copy a compact key-dictionary packet with run-length encoding for repeated arrays. It preserves every original report field and value, including per-agent records, recent samples, incidents and coverage arrays; the packet includes its key legend for interpretation.
-- **Storage boundary:** reports persist in browser localStorage and can be exported. They are not automatically uploaded to ChatGPT or a remote server.
+- The 200-agent autonomous QA fleet has been removed from the production runtime. No background test-car physics, worker, coverage scheduler or fleet telemetry is started when a player loads an open-world map.
+- Validation uses the offline Node regression suite and explicit, on-demand diagnostics. These checks must not spawn a persistent fleet or compete with the player's simulation.
+- The player's vehicle remains the sole continuously simulated vehicle in the production driving loop; target-PC performance should be measured with the real renderer and world workload.
 
 ## Current scale and world-density audit
 
@@ -710,7 +695,7 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 
 - Each valid road is sampled at regular stations on both sides of its carriageway, from the road edge through a configurable lateral offset profile.
 - The audit measures maximum lateral terrain grade, maximum shoulder relief and steep transition counts against the authoritative landscape-apron height sampler.\n- Each road and the full map report retain the worst measured transition with road index, left/right side, station, lateral interval and exact sampled world coordinates. The ChatGPT-ready fleet summary includes the global hotspot when present.
-- Results are included in the existing QA fleet export as `roadCorridorAudit`. This is a read-only diagnostic; it does not deform terrain or alter road collision and vehicle physics.
+- Results remain available to read-only diagnostics; they do not deform terrain or alter road collision and vehicle physics.
 - It is intended to reveal abrupt flat-apron boundaries and shoulder tie-in risks before implementing terrain grading. Bridge decks and tunnels require separate authored classification and are not inferred from height samples alone.
 
 
@@ -737,60 +722,13 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - This is vertical placement alignment only; it does not claim hydraulic flow, engineered invert gradients or water simulation.
 
 
-## Autonomous QA fleet frame-budget governor
-
-- The scheduler estimates marginal production-physics cost from measured update duration and the number of probes actually stepped in that frame.
-- Adaptive batches can fall to one probe instead of forcing a two-probe minimum, which previously made small mobile budgets impossible to meet after a spike.
-- Reports expose the estimated per-probe cost and `singleStepOverBudget`, distinguishing an irreducible single-step cost from an oversized batch.
-- This governor controls probe count, not the duration of one synchronous physics step. A single step can still exceed budget; worker offload or deeper engine profiling would be needed to remove that floor.
-- Coverage remains measured from actual visited cells. A short run is expected to be incomplete; do not interpret allocated routes as visited coverage.
-
-
-## Worker-backed autonomous QA fleet
-
-- The 200-agent production-physics fleet is initialized and stepped in a dedicated ES-module Web Worker, isolating its synchronous physics work from the rendering/input main thread.
-- The worker reconstructs the same deterministic 512-segment regional apron height field and 500 m biome surface tiles from the active map's road, relief and surface seeds. It also receives the exact static-collider set used by the main-thread fleet before this change.
-- Main-to-worker frame deltas are coalesced into a single in-flight message and bounded to 0.75 s of pending simulation time. Excess time is counted as dropped rather than silently hidden; report execution metadata exposes worker/fallback mode and backlog.
-- The worker returns a complete report and vehicle snapshot at initialization and at one-second simulation intervals. The existing 30-second localStorage persistence cadence and manual Settings exports continue to use the latest received snapshot.
-- Browsers without module Worker support, or where worker creation fails, dynamically load the original fleet on the main thread as an explicit compatibility fallback. This fallback preserves function but does not provide main-thread isolation.
-- Worker isolation improves main-thread responsiveness; it does not guarantee faster total fleet throughput. CPU contention, backlog, full-map coverage duration and target-PC performance still require browser/runtime measurements.
-
 ## Downhill-directed mountain stream currents and hydrology audit
 
 - Each mountain stream path selects a downstream direction from its endpoint elevations and stores a per-vertex tangent vector oriented toward the lower outlet.
 - Water-current shader highlights now travel along each stream's local downstream direction rather than using two unrelated global world-axis waves.
 - `auditMountainStreamFlow` measures path length, net outlet drop, uphill segment count, maximum reverse grade and waterfall candidates. It flags missing downhill outlets and reverse grades above the configured limit.
-- The audit is included with the map's existing road audits in the QA report and ChatGPT-ready summary. It is diagnostic; it does not claim a full hydrodynamic solver or reshape the mountain channel bed.
+- The audit remains available to explicit diagnostics. It is diagnostic; it does not claim a full hydrodynamic solver or reshape the mountain channel bed.
 - Local uphill reversals remain visible as review flags rather than being hidden by the endpoint direction choice.
-
-
-## Telemetry-driven QA recovery and report corrections
-
-- The supplied domino report recorded two agents repeatedly trapped by avoidance: coverage-117 on sand near (-1408, 1121), and coverage-75 on dirt near (-1402, -1089). Reverse progress was being treated as the end of recovery, so neither agent was required to reach a safe local route waypoint.
-- Recovery now uses reverse as an escape phase only. After sufficient reverse progress it selects a collision-checked, terrain-aware local rejoin waypoint and enters the route-rejoin phase. A successful recovery is counted only after the vehicle reaches that target; failed waypoint selection and unreachable outcomes remain explicit.
-- Fleet telemetry adds recoverySuccessEvents and per-agent recoverySuccesses, separating recovery actions from completed rejoins.
-- The legacy fleet-wide maxSlipAngle remains radians for compatibility; maxSlipAngleDegrees is now exported explicitly. Per-surface slip fields are degrees and now include explicit degree aliases.
-- The ChatGPT summary reports mean and peak worker update costs separately, labels the most recent frame as last frame, includes high-slip surfaces and the top three incident agents with last recorded coordinates. This avoids treating a single peak as the typical update cost and makes hotspots actionable.
-- In the supplied snapshot, mean worker update was 1.941 ms, peak 30 ms against a 2.5 ms budget, and last frame 17 ms against a 33 ms target. This is a mobile-profile browser observation, not a target-PC benchmark.
-- The supplied snapshot contained 16,802 physics steps but only 256/2,500 measured coverage cells visited (10.24%). Route allocation is not counted as visited coverage; long-running sweeps are still needed to assess eventual completion.
-
-
-## QA fleet worker snapshot budget
-
-- The domino fleet telemetry showed a 30 ms peak update against a 2.5 ms mobile-profile budget. Inspection found the worker called `getReport()` on every physics message merely to read elapsed time. That rebuilt the full report (including per-agent records, coverage arrays, incident history and audit-facing metrics) many times per second, even though snapshots were sent only once per second. The main-thread fallback also rebuilt the report and mapped every vehicle after every 50 ms step.
-- The worker now maintains its own elapsed-time accumulator from accepted physics deltas and only creates the full report/vehicle snapshot at the one-second publication cadence or on an explicit report request.
-- Fleet `step()` supports `returnVehicles:false` for worker/fallback use, avoiding an unused 200-vehicle array allocation on every physics message while preserving the existing default return behaviour for other callers.
-- The fallback path now uses the same one-second snapshot cadence and explicitly refreshes on report requests.
-- Regression coverage checks one-second snapshot publication and the no-return-allocation path. This removes repeated report construction; it does not guarantee a hard 2.5 ms ceiling for a single physics probe or replace target-device profiling.
-
-
-## Autonomous QA fleet phase-cost telemetry
-
-- Fleet update time is now split into scheduler preparation (collider-index refresh, agent prediction and dynamic spatial-hash construction), production car-physics work, and any returned vehicle-array snapshot.
-- Worker and main-thread fallback report snapshots are measured separately, including full report construction and the 200-agent vehicle-state copy. Snapshot timings are published in the report's performance block as last, mean, peak and count.
-- Phase measurements use an independent profiling clock. They do not alter the physics clock, scheduler clock, agent time accumulation or player simulation.
-- The ChatGPT-ready Settings summary includes a compact cost breakdown when the new fields are available; older saved reports remain readable and show missing phase values honestly.
-- This instrumentation diagnoses where time is spent. It does not by itself reduce physics cost or guarantee the 2.5 ms budget; optimization should target the measured dominant phase and be verified with fresh browser telemetry plus target-PC profiling.
 
 
 ## Downhill mountain-water routing and per-map audit history
@@ -798,42 +736,9 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Mountain streams no longer trace from the inner radial boundary all the way to the outer boundary. Both boundaries are faded to the same low datum, so that construction produced zero net outlet drop and could reverse uphill within a path.
 - Each stream now selects a high interior source in its own angular sector, searches descending terrain-grid neighbours, and terminates at the first reachable inner or outer boundary. Route order is source-to-outlet; the water shader direction follows that route. The generator does not silently label an uphill boundary-to-boundary ribbon as a valid stream.
 - The flow audit now includes source and outlet coordinates for each path. Uphill reversals and missing downhill outlets remain hard violations; waterfall candidates remain separately reported as physical steep-drop observations rather than being hidden by changing the threshold.
-- Road-grade, road-network, road-corridor and water-network audit snapshots are persisted by destination ID in browser local storage and included in fleet exports. Switching maps no longer overwrites the only copy of the previous map's audit evidence.
+- Road-grade, road-network, road-corridor and water-network audit snapshots remain available to explicit diagnostics; they are not coupled to a background vehicle fleet.
 - These checks are deterministic geometry-level tests. Visual stream-bank fit, hydrology, erosion, discharge and water-volume simulation remain separate future validation work.
 
-
-## QA worker watchdogs, detector fidelity and hydrology audit
-
-- Worker startup is bounded by a five-second watchdog. A silent module worker is terminated and replaced by the explicit main-thread fallback. Fallback initialization has its own timeout and reports `failed` with a reason rather than leaving the fleet indefinitely in `starting`.
-- Mountain-stream search failures no longer render a guessed two-point route to a boundary. Failed routes are omitted from geometry, counted as unrouted paths and retained as audit violations. The all-map regression still requires four valid downhill outlets per destination.
-- The per-map road and water audit ledger is surfaced in the readable ChatGPT summary and included in the export packet's map index, so cross-map audits are not collapsed into whichever map was last built.
-- Stuck detection uses low speed and commanded throttle intent before avoidance scaling. Avoidance telemetry records requested obstacle risk separately from residual risk after steering selection. Surface slip records explicitly labeled degrees and radians while retaining legacy degree aliases.
-- Automated checks do not replace a fresh browser run, visual water inspection or target-PC profiling.
-
-## QA fleet export, watchdog cache boundaries and hydrology regression gate
-
-- The browser-local QA report has two explicit export forms: a readable JSON packet with a map index and a lossless compact packet using a key dictionary plus run-length encoding for repeated telemetry arrays. Compact expansion reconstructs the original report fields; it is not lossy sampling.
-- The ChatGPT-ready fleet summary reports current and historical map coverage, incidents, recovery outcomes, worker/fallback mode, dropped backlog, per-phase costs, surface slip extremes and persisted per-map road/water audit results. Missing measurements remain labelled as unrecorded.
-- Cache invalidation is intentionally layered: the main entry's worker-bridge import carries both the phase-cost-telemetry and startup-watchdog tokens; worker/runtime imports carry the phase-cost token. Preserve both tokens when changing the bridge or worker startup lifecycle.
-- The worker watchdog keeps startup bounded and switches to the explicit fallback when the module worker fails to become ready. Fallback initialization is also bounded and reports a failure reason instead of remaining indefinitely in a starting state.
-- Mountain stream generation omits geometry for unroutable paths rather than inventing an outlet. Each of the eleven destination maps is regression-checked for four downhill outlets, zero uphill reversals and zero water-flow violations; flat-terrain negative coverage requires four unrouted paths and no rendered water geometry.
-- Source-level regression, vehicle checks, original-GLB inspection and mobile asset generation passed for the merged QA export/cache integration. Automated checks do not replace live browser inspection of stream-bank fit, actual 200-agent coverage progress or target-PC performance.
-
-## Distinct-sector autonomous QA coverage
-
-- The 200-agent map sweep uses a rectangular 15 × 14 route-allocation grid, assigning each agent one distinct sector instead of repeating four sectors in the former 14 × 14 layout.
-- The route planner accepts independent row and column counts; its default remains square for existing callers. The actual measured coverage grid remains a separate 50 × 50 structure and is populated only by observed agent visits, never by assigned routes.
-- The player simulation remains isolated from the background fleet. The coverage planner cache key and entry HTML cache token are advanced together so clients do not retain the previous 14 × 14 route allocation.
-- Regression coverage checks 200 unique sector IDs across all eleven destinations, deterministic plans, bounded path geometry, and the existing 50 × 50 observed-coverage contract.
-- Allocation invariant: for the configured 15 × 14 plan, `cellId` is unique for every agent and each cell's X/Z bounds use their own axis resolution; the final route endpoints remain inside the assigned sector and within the 10 km world bounds.
-
-
-## Worker throughput budget and round-trip telemetry
-
-- The QA worker receives a separate compute budget from the main-thread fallback: 6 ms for mobile-class worker execution and 8 ms for PC worker execution. The existing conservative 2.5/4.5 ms budget remains in place for the main-thread fallback, so worker-only headroom is not applied to a render-thread simulation.
-- The worker echoes the main-thread send timestamp with each completed step. The bridge records last, mean, peak and sample count for round-trip latency and includes it in the execution section of the compact ChatGPT summary.
-- This is a bounded increase in worker-side scheduling capacity, not a guaranteed throughput improvement. It is intended to let the adaptive scheduler process more than one probe step per frame when measured per-step cost permits. A step that individually exceeds the budget still remains a single-step overrun and must be optimized separately.
-- Structured-clone messaging copies ordinary objects between worker and page contexts; large snapshots therefore remain on the existing one-second/requested cadence rather than being sent on every physics tick. See MDN's [structured clone algorithm](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Structured_clone_algorithm) and [transferable objects](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Transferable_objects) guidance.
 
 ## Original vehicle wheel isolation and PC articulation verification
 
