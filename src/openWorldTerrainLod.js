@@ -12,7 +12,8 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
  const columns=Math.round(extent*2/chunkSize),levels=segments.slice(),limits=thresholds.slice(),chunks=[];
  function levelAt(x,z){const d=Math.hypot(x,z);return d<limits[0]?0:d<limits[1]?1:d<limits[2]?2:3;}
  function buildChunk(id,cx,cz,lod){
-  const count=levels[lod],step=chunkSize/count,x0=-extent+cx*chunkSize,z0=-extent+cz*chunkSize,positions=new Float32Array((count+1)*(count+1)*3),indices=new Uint32Array(count*count*6);
+  const count=levels[lod],step=chunkSize/count,x0=-extent+cx*chunkSize,z0=-extent+cz*chunkSize,baseVertexCount=(count+1)*(count+1),skirtDepth=32;
+  const positions=new Float32Array((baseVertexCount+4*(count+1))*3),indices=new Uint32Array(count*count*6+4*count*6);
   let p=0;
   for(let iz=0;iz<=count;iz++)for(let ix=0;ix<=count;ix++){
    const x=x0+ix*step,z=z0+iz*step;
@@ -24,7 +25,29 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
    indices[k++]=a;indices[k++]=c;indices[k++]=b;
    indices[k++]=b;indices[k++]=c;indices[k++]=d;
   }
-  return Object.freeze({id,cx,cz,lod,segments:count,x0,z0,positions,indices,vertexCount:positions.length/3,triangleCount:indices.length/3});
+  // Deep perimeter skirts conceal T-junctions where adjacent chunks use
+  // different power-of-two LODs, without changing the authoritative surface.
+  const edges=[
+   Array.from({length:count+1},(_,i)=>i),
+   Array.from({length:count+1},(_,i)=>i*stride+count),
+   Array.from({length:count+1},(_,i)=>count*stride+count-i),
+   Array.from({length:count+1},(_,i)=>(count-i)*stride)
+  ];
+  let skirtVertex=baseVertexCount;
+  for(const edge of edges){
+   const bottoms=[];
+   for(const top of edge){
+    const offset=top*3,x=positions[offset],y=positions[offset+1],z=positions[offset+2];
+    positions[skirtVertex*3]=x;positions[skirtVertex*3+1]=y-skirtDepth;positions[skirtVertex*3+2]=z;
+    bottoms.push(skirtVertex++);
+   }
+   for(let i=0;i<count;i++){
+    const a=edge[i],b=edge[i+1],c=bottoms[i],d=bottoms[i+1];
+    indices[k++]=a;indices[k++]=b;indices[k++]=c;
+    indices[k++]=b;indices[k++]=d;indices[k++]=c;
+   }
+  }
+  return Object.freeze({id,cx,cz,lod,segments:count,x0,z0,positions,indices,surfaceVertexCount:baseVertexCount,vertexCount:positions.length/3,triangleCount:indices.length/3,skirtDepth});
  }
  for(let cz=0;cz<columns;cz++)for(let cx=0;cx<columns;cx++){
   const centerX=-extent+(cx+.5)*chunkSize,centerZ=-extent+(cz+.5)*chunkSize,lod=levelAt(centerX,centerZ);
