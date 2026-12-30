@@ -3,8 +3,16 @@ name: Reference vehicle geometry diagnostics
 on:
   pull_request:
     branches: ["main"]
-  push:
-    branches: ["main"]
+    paths:
+      - 'src/referenceVehicleModels.js'
+      - 'src/vehicleRuntimeQuality.js'
+      - 'scripts/diagnoseReferenceVehicleWheels.mjs'
+      - 'scripts/verifyReferenceVehicleWheelRuntime.mjs'
+      - 'scripts/installReferenceVehicleAssets.mjs'
+      - 'scripts/verifyReferenceVehicleAssets.mjs'
+      - 'models/**'
+      - 'tests/vehicleWheelRuntimeValidation.test.mjs'
+      - '.github/workflows/vehicle-geometry-diagnostics.yml'
   workflow_dispatch:
 
 permissions:
