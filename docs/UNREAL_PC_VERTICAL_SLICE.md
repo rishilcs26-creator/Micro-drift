@@ -29,7 +29,7 @@ The project config enables DX12 / SM6, Lumen GI and reflections, Nanite support,
 
 ## Vehicle physics migration
 
-The temporary pawn is not a substitute for vehicle dynamics. The production vehicle must use Chaos Vehicles with four independently validated wheel contacts, suspension travel, tyre friction curves, steering geometry, differential behaviour, mass distribution, handbrake response and drift tuning. Validate each original car's pivots and wheel meshes before enabling articulation; body panels, axles and brake assemblies must not rotate as wheels.
+The temporary pawn is not a substitute for vehicle dynamics. The production vehicle must use Chaos Vehicles with four independently validated wheel contacts, suspension travel, tyre friction curves, steering geometry, differential behaviour, mass distribution, handbrake response and drift tuning. Verify scale, forward axis, wheel pivots, wheel meshes and ground clearance for each original car before enabling articulation; body panels, axles and brake assemblies must not rotate as wheels.
 
 ## Vertical-slice sequence
 
