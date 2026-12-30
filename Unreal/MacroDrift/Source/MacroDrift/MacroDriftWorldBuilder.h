@@ -11,6 +11,7 @@ class USkyAtmosphereComponent;
 class UExponentialHeightFogComponent;
 class UPostProcessComponent;
 class UMaterialInstanceDynamic;
+class UStaticMeshComponent;
 
 /**
  * First native Unreal environment slice. Builds a full-scale mountain-pass
@@ -45,6 +46,12 @@ protected:
     UPROPERTY(Transient)
     TArray<TObjectPtr<UProceduralMeshComponent>> AlpineStreams;
 
+    UPROPERTY(Transient)
+    TObjectPtr<UProceduralMeshComponent> BridgeDeck;
+
+    UPROPERTY(Transient)
+    TArray<TObjectPtr<UStaticMeshComponent>> BridgePiers;
+
     UPROPERTY(VisibleAnywhere, Category="Lighting")
     TObjectPtr<UDirectionalLightComponent> Sun;
 
@@ -78,6 +85,7 @@ private:
     void BuildRoad();
     void BuildRoadPuddles();
     void BuildAlpineStreams();
+    void BuildRoadBridge();
     float SampleTerrainHeight(float X, float Y) const;
     FVector SampleRoadCenter(float T) const;
     void ConfigureLighting();
