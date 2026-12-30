@@ -47,6 +47,18 @@ test('recovery waypoint planner rejoins the coverage sweep without crossing bloc
  assert.equal(chooseFleetRecoveryWaypoint({x:0,z:0,plan:{path:[]}}),null);
 });
 
+test('recovery planner prefers a flatter local rejoin over a steep terrain shortcut',()=>{
+ const plan={path:[{x:0,z:0,yaw:0,length:100,start:0}]};
+ const waypoint=chooseFleetRecoveryWaypoint({
+  x:0,z:0,plan,colliders:{segments:[],circles:[{x:0,z:10,radius:3}]},
+  terrainHeightAt:(x)=>x>2?10:0,surfaceAt:()=> 'grass'
+ });
+ assert.ok(waypoint,'planner should find a traversable alternate');
+ assert.ok(waypoint.offset<0,'the steep eastern slope should be rejected in favour of the flatter western side');
+ assert.ok(waypoint.terrainGrade<=1.1);
+ assert.ok(Number.isFinite(waypoint.surfacePenalty));
+});
+
 test('recovery waypoint planner refuses targets when the local region is fully blocked',()=>{
  const plan={path:[{x:0,z:0,yaw:0,length:100,start:0}]};
  const waypoint=chooseFleetRecoveryWaypoint({x:0,z:0,plan,colliders:{segments:[],circles:[{x:0,z:10,radius:100}]},attempt:0});
@@ -214,6 +226,7 @@ test('every open-world map wires coverage agents into physics, traffic rendering
  assert.match(bot,/Math\.log1p/);
  assert.match(html,/coverage-grid-200-agent-2/);
  assert.match(html,/qa-fleet-physical-recovery-1/);
+ assert.match(html,/qa-fleet-terrain-cost-1/);
  assert.match(bot,/failed recoveries/);
  assert.match(html,/adaptive-fleet-budget-1/);
 });
