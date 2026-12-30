@@ -1621,7 +1621,7 @@ function buildWorld() {
   }
   // Two lightweight overhead bridge portals per destination create a readable
   // sense of built infrastructure. Their piers sit beyond the shoulder and
-  // the 5.2 m opening clears every car; these are scenery, never colliders.
+  // the 5.2 m opening clears every car; only the visible support piers collide.
   const bridgePlan=buildBridgePlan(trackData.roads,{maxStructures:2,minLength:24,minSpacing:34,shoulder:1.35,clearance:5.2});
   OPEN_WORLD_BRIDGE_COLLIDERS=openWorldLayout?createOpenWorldBridgeColliders(bridgePlan):{segments:[],circles:[]};
   // Build 2.38: route-relative road-level lighting, set well beyond the shoulder.
