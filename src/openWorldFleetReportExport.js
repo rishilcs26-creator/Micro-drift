@@ -13,3 +13,44 @@ export function serializeOpenWorldFleetExportPacket(packet){
  if(!packet||packet.format!=='macro-drift-autonomous-qa-fleet'||packet.schemaVersion!==1)throw new TypeError('Unsupported QA fleet export packet');
  return JSON.stringify(packet,null,2);
 }
+
+const displayMetric=(value,suffix='')=>Number.isFinite(value)?value+suffix:'not recorded';
+export function formatOpenWorldFleetSummary(fleetReport){
+ if(!fleetReport||typeof fleetReport!=='object'||Array.isArray(fleetReport))throw new TypeError('Fleet report must be an object');
+ const rows=[],current=fleetReport.current||null,history=fleetReport.history&&typeof fleetReport.history==='object'&&!Array.isArray(fleetReport.history)?fleetReport.history:{};
+ const formatMap=(report,label)=>{
+  if(!report||typeof report!=='object')return;
+  const coverage=report.coverage||{},performance=report.performance||{};
+  rows.push(label+' — '+(report.mapId||'unknown map'));
+  rows.push('  Agents: '+displayMetric(report.agentCount)+' | Runtime: '+displayMetric(report.elapsedSeconds,' s')+' | Samples: '+displayMetric(report.totalSamples??report.sampleCount));
+  rows.push('  Coverage: '+displayMetric(coverage.percent,'%')+' ('+displayMetric(coverage.visitedCells)+' / '+displayMetric(coverage.totalCells)+' cells visited)');
+  rows.push('  Incidents: collisions '+displayMetric(report.collisionEvents)+', impacts '+displayMetric(report.impactEvents)+', stuck '+displayMetric(report.stuckEvents)+', off-route '+displayMetric(report.offRouteEvents));
+  rows.push('  Recovery: '+displayMetric(report.recoveryEvents)+' events, '+displayMetric(report.recoveryFailureEvents)+' failures, '+displayMetric(report.unreachableAgents)+' unreachable agents');
+  rows.push('  Driving: mean speed '+displayMetric(report.meanSpeed)+' m/s, max slip '+displayMetric(report.maxSlipAngle)+'°, max deviation '+displayMetric(report.maxDeviation)+' m');
+  rows.push('  Fleet cost: max update '+displayMetric(performance.maxFrameUpdateMs,' ms')+' (budget '+displayMetric(performance.budgetMs,' ms')+'), max frame '+displayMetric(performance.lastFrameTimeMs,' ms'));
+  const warnings=[];
+  if(Number.isFinite(coverage.percent)&&coverage.percent<100)warnings.push('coverage incomplete');
+  if((report.engineErrors||0)>0)warnings.push('engine errors present');
+  if((report.nonFiniteFrames||0)>0)warnings.push('non-finite physics frames present');
+  if((report.recoveryFailureEvents||0)>0)warnings.push('recovery failures need review');
+  if((report.unreachableAgents||0)>0)warnings.push('unreachable agents need review');
+  if(Number.isFinite(performance.maxFrameUpdateMs)&&Number.isFinite(performance.budgetMs)&&performance.maxFrameUpdateMs>performance.budgetMs)warnings.push('fleet update exceeded its time budget');
+  rows.push('  Review flags: '+(warnings.length?warnings.join('; '):'none detected in recorded metrics'));
+  rows.push('');
+ };
+ rows.push('MACRO DRIFT — AUTONOMOUS QA FLEET SUMMARY');
+ rows.push('Snapshot: '+new Date().toISOString());
+ rows.push('This is a summary of recorded browser telemetry, not proof of unvisited areas or a target-PC benchmark.');
+ rows.push('');
+ if(current)formatMap(current,'ACTIVE MAP');
+ const currentId=current?.mapId;
+ const historyEntries=Object.entries(history).filter(([id,report])=>id!==currentId&&report&&typeof report==='object').sort(([a],[b])=>a.localeCompare(b));
+ for(const [id,report] of historyEntries)formatMap(report,'SAVED MAP');
+ if(!current&&!historyEntries.length)rows.push('No fleet telemetry has been recorded yet. Run an open-world map and allow the invisible QA fleet to collect samples.');
+ const audits=[['Road grade audit',fleetReport.roadGradeAudit,report=> 'roads '+displayMetric(report.roadCount)+', violations '+displayMetric(report.violationCount)+', max longitudinal grade '+displayMetric(report.maximumLongitudinalGrade)],['Road network audit',fleetReport.roadNetworkAudit,report=>JSON.stringify(report)],['Road corridor audit',fleetReport.roadCorridorAudit,report=>'roads '+displayMetric(report.roadCount)+', steep transitions '+displayMetric(report.steepTransitionCount)+', max lateral grade '+displayMetric(report.maxLateralGrade)]];
+ const available=audits.filter(([,report])=>report&&typeof report==='object');
+ if(available.length){rows.push('WORLD ROAD AUDITS');for(const [label,report,describe] of available)rows.push('  '+label+': '+describe(report));}
+ rows.push('');
+ rows.push('To investigate, share this summary together with the full JSON fleet report. Telemetry remains on this device until exported.');
+ return rows.join('\\n');
+}
