@@ -38,3 +38,14 @@ test('encodes bounded slope-driven flow energy on paired stream vertices',()=>{
   assert.ok(p.flowEnergy[i]>=.22&&p.flowEnergy[i]<=1);
  }
 });
+
+test('stream water mesh opens a culvert gap where a mapped road crosses a channel',()=>{
+ const baseline=createMountainStreamPlan(args);
+ const points=baseline.paths[0].points;
+ const a=points[3],b=points[4],dx=b.x-a.x,dz=b.z-a.z,length=Math.hypot(dx,dz);
+ const road={x:(a.x+b.x)*.5,z:(a.z+b.z)*.5,yaw:Math.atan2(dx,dz),length:length+24,width:28};
+ const carved=createMountainStreamPlan({...args,roads:[road],roadClearance:12});
+ assert.deepEqual(carved.paths,baseline.paths,'road clearance should not perturb the deterministic channel path');
+ assert.ok(carved.triangleCount<baseline.triangleCount,'water triangles crossing the road envelope must be omitted');
+});
+test('rejects malformed stream road descriptors',()=>assert.throws(()=>createMountainStreamPlan({...args,roads:[{x:0,z:0}]}),RangeError));
