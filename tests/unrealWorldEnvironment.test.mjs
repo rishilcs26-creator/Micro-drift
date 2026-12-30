@@ -1383,3 +1383,19 @@ test('road delineator lenses receive a retained weather-responsive surface mater
  assert.match(wet,/FMath::Lerp\(0\.28f, 0\.42f, ReflectorWetness\)/);
  assert.match(wet,/RoadDelineatorReflectorMaterial->SetVectorParameterValue\(TEXT\("BaseColor"\), LensTint\)/);
 });
+
+ 
+test('guardrail post and beam materials track rain-driven surface wetness',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/TObjectPtr<UMaterialInstanceDynamic> RoadBarrierPostMaterial/);
+ assert.match(header,/TObjectPtr<UMaterialInstanceDynamic> RoadBarrierBeamMaterial/);
+ assert.match(source,/if \(Component == RoadBarrierPosts\) RoadBarrierPostMaterial = Material/);
+ assert.match(source,/if \(Component == RoadBarrierBeams\) RoadBarrierBeamMaterial = Material/);
+ const start=source.indexOf('void AMacroDriftWorldBuilder::SetRoadWetness(float');
+ const end=source.indexOf('void AMacroDriftWorldBuilder::SetAlpineWeatherIntensity',start);
+ const wet=source.slice(start,end);
+ assert.match(wet,/const float BarrierWetness = FMath::SmoothStep/);
+ assert.match(wet,/FMath::Lerp\(0\.68f, 0\.34f, BarrierWetness\)/);
+ assert.match(wet,/FMath::Lerp\(0\.08f, 0\.22f, BarrierWetness\)/);
+});
