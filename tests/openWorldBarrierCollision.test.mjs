@@ -27,5 +27,5 @@ test('open-world barrier colliders are wired into the vehicle physics handoff an
  assert.match(main,/createOpenWorldBarrierColliders\(roadBarrierPlan\)/);
  assert.ok(main.includes('OPEN_WORLD_BARRIER_COLLIDERS.segments'));
  assert.match(main,/OPEN_WORLD_BARRIER_COLLIDERS=Object\.freeze\(\{segments:Object\.freeze\(\[\]\),circles:Object\.freeze\(\[\]\)\}\);/);
- assert.match(html,/build-478-open-world-road-barrier-collision-1/);
+ assert.match(html,/build-478-road-barrier-collision-2/);
 });
