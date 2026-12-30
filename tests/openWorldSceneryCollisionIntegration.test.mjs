@@ -10,5 +10,5 @@ test('open-world scenery collision is connected to vehicle physics',()=>{
  assert.match(main,/geologyColliders\.circles/);
  assert.match(main,/colliders:activeGameMode==='openWorld'\?OPEN_WORLD_SCENERY_COLLIDERS:TRACK_COLLIDERS/);
  assert.match(main,/OPEN_WORLD_SCENERY_COLLIDERS=\{segments:\[\],circles:\[\]\};/);
- assert.match(html,/build-476-open-world-scenery-collision-1/);
+ assert.match(html,/build-476-open-world-scenery-collision-2/);
 });
