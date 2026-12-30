@@ -1802,8 +1802,12 @@ function buildWorld() {
      shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat groundTone = 1.0 + (groundMacro - 0.5) * 0.18 + (groundMeso - 0.5) * 0.09 + (groundMicro - 0.5) * 0.035 * groundDetailFade + (groundGrain - 0.5) * 0.018 * groundDetailFade;\ndiffuseColor.rgb *= groundTone;\nfloat groundDampTint = clamp(uGroundWetness * 0.12 + puddleMask * 0.18, 0.0, 0.28);\ndiffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.82,0.90,0.96), groundDampTint);
 float groundWarpA=macroGroundNoise(vMacroGroundWorld*0.011+vec3(groundMacro*3.1,0.0,groundMeso*2.7));
 float groundWarpB=macroGroundNoise(vMacroGroundWorld*0.027+vec3(groundMeso*4.0,groundMacro*1.7,0.0));
-float groundFine=macroGroundNoise(vMacroGroundWorld*2.35+vec3(groundWarpA*1.8,groundWarpB*1.4,groundWarpA));
-float groundMineral=macroGroundNoise(vMacroGroundWorld*5.8+vec3(groundWarpB*2.0,groundWarpA,groundWarpB));
+float groundFine=0.5;
+float groundMineral=0.5;
+if(groundDetailFade>0.001){
+ groundFine=macroGroundNoise(vMacroGroundWorld*2.35+vec3(groundWarpA*1.8,groundWarpB*1.4,groundWarpA));
+ groundMineral=macroGroundNoise(vMacroGroundWorld*5.8+vec3(groundWarpB*2.0,groundWarpA,groundWarpB));
+}
 float groundPatch=macroGroundNoise(vMacroGroundWorld*0.0065+vec3(groundWarpA*5.0,0.0,groundWarpB*5.0));
 float groundPatchMask=smoothstep(0.36,0.68,groundPatch);
 float groundFineFade=groundDetailFade;
