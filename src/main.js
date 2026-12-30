@@ -17,7 +17,7 @@ import {applyPCTextureFiltering} from './pcTextureFiltering.js?v=pc-anisotropic-
 import {configurePCParallaxOcclusion,applyPCParallaxOcclusion} from './pcParallaxOcclusion.js?v=pc-explicit-height-map-pom-2';
 import {createFoliageTranslucencyShaderPatch,getLeafTranslucencyProfile,getLeafSunTransmissionIntensity} from './foliageTranslucency.js?v=species-aware-leaf-translucency-1';
 import {configurePCVolumetricSmoke,updatePCVolumetricSmoke} from './pcVolumetricSmoke.js?v=pc-volumetric-drift-smoke-2';
-import {createPCVolumetricClouds,updatePCVolumetricClouds,disposePCVolumetricClouds} from './pcVolumetricClouds.js?v=pc-volumetric-clouds-1';
+import {createPCVolumetricClouds,updatePCVolumetricClouds,disposePCVolumetricClouds} from './pcVolumetricClouds.js?v=pc-volumetric-clouds-2';
 import {configureMobileVolumetricSmoke,updateMobileVolumetricSmoke} from './mobileVolumetricSmoke.js?v=mobile-drift-smoke-1';
 import {getPCHeatHazeProfile,getPCHeatHazeIntensity} from './pcHeatHaze.js?v=pc-thermal-heat-haze-motion-blur-2';
 import {createMobileHeatHazeState,updateMobileHeatHaze,disposeMobileHeatHazeState,getMobileHeatHazeIntensity} from './mobileHeatHaze.js?v=mobile-thermal-shimmer-1';
@@ -3389,7 +3389,7 @@ function updateOpenWorldWeather(dt){
     if(ambientTraffic?.headlightMaterial){const response=sampleTrafficHeadlightResponse({nightBlend:light.nightBlend,rainIntensity:weather.rainIntensity,mistIntensity:weather.mistIntensity});ambientTraffic.headlightMaterial.opacity=response.opacity;ambientTraffic.headlightMaterial.emissiveIntensity=response.emissiveIntensity;}
   }
   if(pcGraphicsDevice&&pcCloudState)updatePCVolumetricClouds(pcCloudState,{
-    dt,weather,wind:foliageWind,elapsedSeconds:weatherClock,
+    dt,weather,wind:{x:weather.windX,z:weather.windZ},elapsedSeconds:weatherClock,
     sunDirection:dayNightLighting?.sun?.position,
     sunColor:dayNightLighting?.sun?.color,
     ambientColor:dayNightLighting?.hemisphere?.color,
