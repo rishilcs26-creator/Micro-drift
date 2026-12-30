@@ -943,3 +943,19 @@ test('alpine snow distribution uses editable elevation, transition width and slo
  assert.match(terrain,/FMath::Clamp\(AlpineSnowSlopeReduction, 0\.0f, 1\.0f\)/);
  assert.match(terrain,/const float SnowBlend = SnowElevationBlend \* SnowSlopeRetention/);
 });
+
+
+test('terrain generation caches a one-cell height halo and reuses it for central-difference gradients',()=>{
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ const start=source.indexOf('void AMacroDriftWorldBuilder::BuildTerrain');
+ const end=source.indexOf('\nvoid AMacroDriftWorldBuilder::BuildAlpineRockOutcrops',start);
+ const terrain=source.slice(start,end);
+ assert.match(terrain,/const int32 SampleStride = N \+ 2/);
+ assert.match(terrain,/HeightSamples\.SetNumUninitialized\(SampleStride \* SampleStride\)/);
+ assert.match(terrain,/SampleY = -1; SampleY <= N/);
+ assert.match(terrain,/SampleX = -1; SampleX <= N/);
+ assert.match(terrain,/const float H = HeightSamples\[SampleIndex\]/);
+ assert.match(terrain,/HeightSamples\[SampleIndex \+ 1\] - HeightSamples\[SampleIndex - 1\]/);
+ assert.match(terrain,/HeightSamples\[SampleIndex \+ SampleStride\] - HeightSamples\[SampleIndex - SampleStride\]/);
+ assert.doesNotMatch(terrain,/SampleTerrainHeight\(WX [+-] Step/);
+});
