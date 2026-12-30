@@ -106,17 +106,29 @@ void AMacroDriftWorldBuilder::BuildTerrain()
             Vertices.Add(FVector(WX, WY, H));
             UVs.Add(FVector2D(float(X) / 8.0f, float(Y) / 8.0f));
             const float AltitudeBlend = FMath::Clamp((H + 100.0f) / 1700.0f, 0.0f, 1.0f);
-            const float GradientX = (SampleTerrainHeight(WX + Step, WY) - SampleTerrainHeight(WX - Step, WY)) / (2.0f * Step);
-            const float GradientY = (SampleTerrainHeight(WX, WY + Step) - SampleTerrainHeight(WX, WY - Step)) / (2.0f * Step);
-            const float SlopeBlend = FMath::SmoothStep(0.24f, 0.92f, FMath::Sqrt(GradientX * GradientX + GradientY * GradientY));
+            const float HeightEast = SampleTerrainHeight(WX + Step, WY);
+            const float HeightWest = SampleTerrainHeight(WX - Step, WY);
+            const float HeightNorth = SampleTerrainHeight(WX, WY + Step);
+            const float HeightSouth = SampleTerrainHeight(WX, WY - Step);
+            const float GradientX = (HeightEast - HeightWest) / (2.0f * Step);
+            const float GradientY = (HeightNorth - HeightSouth) / (2.0f * Step);
+            const float SlopeMagnitude = FMath::Sqrt(GradientX * GradientX + GradientY * GradientY);
+            const float SlopeBlend = FMath::SmoothStep(0.24f, 0.92f, SlopeMagnitude);
+            // Negative height-field curvature marks convex ridgelines. Reuse the
+            // four finite-difference samples above to avoid additional terrain queries.
+            const float TerrainCurvature = (HeightEast + HeightWest + HeightNorth + HeightSouth - 4.0f * H)
+                                         / (Step * Step);
+            const float RidgeExposure = FMath::SmoothStep(-0.0008f, 0.0008f, -TerrainCurvature);
+            const float RockExposure = FMath::Max(SlopeBlend, RidgeExposure * 0.28f);
             const FLinearColor Meadow(0.16f + AltitudeBlend * 0.12f,
                                       0.22f + AltitudeBlend * 0.10f,
                                       0.12f + AltitudeBlend * 0.12f, 1.0f);
             const FLinearColor ExposedRock(0.29f + AltitudeBlend * 0.08f,
                                            0.30f + AltitudeBlend * 0.08f,
                                            0.31f + AltitudeBlend * 0.09f, 1.0f);
-            const float SnowBlend = FMath::SmoothStep(0.76f, 0.98f, AltitudeBlend) * (1.0f - SlopeBlend * 0.48f);
-            const FLinearColor Stratified = FMath::Lerp(Meadow, ExposedRock, SlopeBlend);
+            const float SnowBlend = FMath::SmoothStep(0.76f, 0.98f, AltitudeBlend)
+                                   * (1.0f - RockExposure * 0.48f) * (1.0f - RidgeExposure * 0.18f);
+            const FLinearColor Stratified = FMath::Lerp(Meadow, ExposedRock, RockExposure);
             // Low-amplitude world-space mineral mottling breaks up broad biome bands
             // without adding texture samples, mesh sections, or per-frame work.
             const float MineralGrain = FMath::Sin(WX * 0.00173f + FMath::Sin(WY * 0.00211f) * 1.7f)
@@ -129,7 +141,7 @@ void AMacroDriftWorldBuilder::BuildTerrain()
                 Mottled, FLinearColor(0.72f, 0.78f, 0.82f, 1.0f), SnowBlend);
             // Vertex alpha carries a biome/slope-specific roughness multiplier:
             // meadow stays rough, exposed rock is slightly smoother, snow smoother still.
-            const float GroundRoughness = FMath::Lerp(0.96f, 0.82f, SlopeBlend);
+            const float GroundRoughness = FMath::Lerp(0.96f, 0.82f, RockExposure);
             TerrainColour.A = FMath::Lerp(GroundRoughness, 0.68f, SnowBlend);
             Colours.Add(TerrainColour);
         }
