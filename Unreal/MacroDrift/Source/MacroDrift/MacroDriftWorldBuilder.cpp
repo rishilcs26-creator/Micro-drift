@@ -75,6 +75,7 @@ void AMacroDriftWorldBuilder::OnConstruction(const FTransform& Transform)
     BuildRoad();
     BuildRoadSafetyBarriers();
     BuildRoadDelineators();
+    BuildRoadsideDrainage();
     BuildAlpineRockOutcrops();
     BuildAlpineConifers();
     BuildAlpineUnderstory();
@@ -1344,6 +1345,90 @@ void AMacroDriftWorldBuilder::BuildRoadDelineators()
                 Rotation, FVector(P.X, P.Y, GroundZ + 67.0f), FVector(0.105f, 0.115f, 0.12f)));
         }
     }
+}
+
+
+void AMacroDriftWorldBuilder::BuildRoadsideDrainage()
+{
+    if (!RoadsideDrainage) return;
+    const int32 Samples = FMath::Clamp(RoadSurfaceResolution, 240, 2048);
+    const float Width = FMath::Clamp(RoadDrainageWidth, 80.0f, 360.0f);
+    const float Depth = FMath::Clamp(RoadDrainageDepth, 4.0f, 45.0f);
+    TArray<FVector> Vertices, Normals;
+    TArray<int32> Triangles;
+    TArray<FVector2D> UVs;
+    TArray<FLinearColor> Colours;
+    TArray<FProcMeshTangent> Tangents;
+    Vertices.Reserve(Samples * 6);
+    UVs.Reserve(Samples * 6);
+    Colours.Reserve(Samples * 6);
+    Triangles.Reserve((Samples - 1) * 24);
+
+    for (int32 I = 0; I < Samples; ++I)
+    {
+        const float T = float(I) / float(Samples - 1);
+        const FVector Center = SampleRoadCenter(T);
+        const FVector Before = SampleRoadCenter(FMath::Max(0.0f, T - 0.001f));
+        const FVector After = SampleRoadCenter(FMath::Min(1.0f, T + 0.001f));
+        const FVector Side = (After - Before).GetSafeNormal2D().RotateAngleAxis(90.0f, FVector::UpVector);
+        const float Curvature = (Center - Before).GetSafeNormal2D().X * (After - Center).GetSafeNormal2D().Y
+            - (Center - Before).GetSafeNormal2D().Y * (After - Center).GetSafeNormal2D().X;
+        const float MaxBank = FMath::DegreesToRadians(FMath::Clamp(RoadMaximumBankAngleDegrees, 0.0f, 15.0f));
+        const float Bank = FMath::Clamp(Curvature * FMath::Clamp(RoadBankingStrength, 0.0f, 3.0f), -MaxBank, MaxBank);
+        const float BaseLateral = RoadWidth * 0.5f + FMath::Clamp(RoadShoulderWidth, 50.0f, 600.0f) + 12.0f;
+        for (int32 Edge = 0; Edge < 2; ++Edge)
+        {
+            const float Sign = Edge == 0 ? -1.0f : 1.0f;
+            const float Offsets[3] = {
+                Sign * BaseLateral,
+                Sign * (BaseLateral + Width * 0.5f),
+                Sign * (BaseLateral + Width)
+            };
+            for (int32 Point = 0; Point < 3; ++Point)
+            {
+                const FVector P = Center + Side * Offsets[Point];
+                const float ChannelProfile = Point == 1 ? -Depth : 0.0f;
+                const float Z = SampleTerrainHeight(P.X, P.Y) + 24.0f
+                    + Offsets[Point] * FMath::Tan(Bank) + ChannelProfile;
+                Vertices.Add(FVector(P.X, P.Y, Z));
+                UVs.Add(FVector2D(float(Point) * 0.5f, T * 36.0f));
+                const float WetEdge = Point == 1 ? 0.18f : 0.0f;
+                Colours.Add(FLinearColor(0.22f + WetEdge, 0.20f + WetEdge, 0.16f + WetEdge, 1.0f));
+            }
+        }
+    }
+
+    for (int32 I = 0; I < Samples - 1; ++I)
+    {
+        for (int32 Edge = 0; Edge < 2; ++Edge)
+        {
+            const int32 A = I * 6 + Edge * 3;
+            const int32 B = A + 3;
+            if (Edge == 0)
+            {
+                Triangles.Add(A); Triangles.Add(B); Triangles.Add(A + 1);
+                Triangles.Add(B); Triangles.Add(B + 1); Triangles.Add(A + 1);
+                Triangles.Add(A + 1); Triangles.Add(B + 1); Triangles.Add(A + 2);
+                Triangles.Add(B + 1); Triangles.Add(B + 2); Triangles.Add(A + 2);
+            }
+            else
+            {
+                Triangles.Add(A); Triangles.Add(A + 1); Triangles.Add(B);
+                Triangles.Add(B); Triangles.Add(A + 1); Triangles.Add(B + 1);
+                Triangles.Add(A + 1); Triangles.Add(A + 2); Triangles.Add(B + 1);
+                Triangles.Add(B + 1); Triangles.Add(A + 2); Triangles.Add(B + 2);
+            }
+        }
+    }
+
+    UKismetProceduralMeshLibrary::CalculateTangentsForMesh(
+        Vertices, Triangles, UVs, Normals, Tangents);
+    RoadsideDrainage->ClearAllMeshSections();
+    RoadsideDrainage->CreateMeshSection_LinearColor(0, Vertices, Triangles,
+        Normals, UVs, Colours, Tangents, false);
+    RoadsideDrainage->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    RoadsideDrainage->SetCastShadow(false);
+    ApplySurfaceMaterial(RoadsideDrainage, FLinearColor(0.17f, 0.16f, 0.13f), 0.96f);
 }
 
 void AMacroDriftWorldBuilder::ApplySurfaceMaterial(UProceduralMeshComponent* Mesh, const FLinearColor& Tint, float Roughness)

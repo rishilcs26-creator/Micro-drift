@@ -1094,3 +1094,20 @@ test('reflective roadside delineators follow the banked road and use culled inst
  assert.match(source,/Component->SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
  assert.match(source,/Component->SetCullDistances\(12000, 42000\)/);
 });
+
+
+test('roadside drainage swales follow the road bank with bounded terrain-conforming profiles',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/TObjectPtr<UProceduralMeshComponent> RoadsideDrainage/);
+ assert.match(header,/RoadDrainageWidth = 180\.0f/);
+ assert.match(header,/RoadDrainageDepth = 18\.0f/);
+ assert.match(source,/BuildRoadsideDrainage\(\);/);
+ assert.match(source,/FMath::Clamp\(RoadDrainageWidth, 80\.0f, 360\.0f\)/);
+ assert.match(source,/FMath::Clamp\(RoadDrainageDepth, 4\.0f, 45\.0f\)/);
+ assert.match(source,/const float ChannelProfile = Point == 1 \? -Depth : 0\.0f/);
+ assert.match(source,/Offsets\[Point\] \* FMath::Tan\(Bank\)/);
+ assert.match(source,/RoadsideDrainage->CreateMeshSection_LinearColor\(0, Vertices, Triangles/);
+ assert.match(source,/RoadsideDrainage->SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
+ assert.match(source,/RoadsideDrainage->SetCastShadow\(false\)/);
+});

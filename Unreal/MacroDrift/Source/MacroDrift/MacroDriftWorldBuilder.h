@@ -51,6 +51,9 @@ protected:
     UPROPERTY(VisibleAnywhere, Category="World")
     TObjectPtr<UProceduralMeshComponent> RoadEdgeMarkings;
 
+    UPROPERTY(VisibleAnywhere, Category="World|Road")
+    TObjectPtr<UProceduralMeshComponent> RoadsideDrainage;
+
     UPROPERTY(Transient)
     TObjectPtr<UInstancedStaticMeshComponent> RoadBarrierPosts;
 
@@ -221,6 +224,12 @@ protected:
     UPROPERTY(EditAnywhere, Category="World|Road|Safety", meta=(ClampMin="300.0", ClampMax="1200.0"))
     float RoadDelineatorSpacing = 680.0f;
 
+    UPROPERTY(EditAnywhere, Category="World|Road|Drainage", meta=(ClampMin="80.0", ClampMax="360.0"))
+    float RoadDrainageWidth = 180.0f;
+
+    UPROPERTY(EditAnywhere, Category="World|Road|Drainage", meta=(ClampMin="4.0", ClampMax="45.0"))
+    float RoadDrainageDepth = 18.0f;
+
     UPROPERTY(EditAnywhere, Category="World|Atmosphere", meta=(ClampMin="0.0", ClampMax="0.03"))
     float AlpineFogDensity = 0.0065f;
 
@@ -291,6 +300,7 @@ private:
     void BuildRoad();
     void BuildRoadSafetyBarriers();
     void BuildRoadDelineators();
+    void BuildRoadsideDrainage();
     void BuildAlpineRockOutcrops();
     void BuildAlpineConifers();
     void BuildAlpineUnderstory();
