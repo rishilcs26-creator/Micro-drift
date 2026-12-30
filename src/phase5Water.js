@@ -18,7 +18,7 @@ export function createStylizedWaterSurface(scene,opts={}){
  return {mesh,setRainIntensity(v){if(!disposed)mat.uniforms.uRainIntensity.value=THREE.MathUtils.clamp(Number(v)||0,0,1);},setSunDir(v){if(!disposed&&v?.isVector3)mat.uniforms.uSunDir.value.copy(v).normalize();},update(dt){if(!disposed)mat.uniforms.uTime.value+=THREE.MathUtils.clamp(Number(dt)||0,0,.05);},dispose(){if(disposed)return;disposed=true;scene.remove(mesh);geo.dispose();mat.dispose();}};
 }
 export function applyRoadPuddlesShader(roadMaterial,opts={}){
- const THREE=requireThree(opts.THREE);if(!roadMaterial)throw new TypeError('A road material is required');
+ const THREE=opts.THREE;if(!THREE?.MathUtils?.clamp)throw new TypeError('Pass the active Three.js namespace as opts.THREE');if(!roadMaterial)throw new TypeError('A road material is required');
  const uniforms={uMacroPuddleWetness:{value:THREE.MathUtils.clamp(Number(opts.wetness??.35),0,1)},uMacroPuddleTime:{value:0},uMacroPuddleScale:{value:THREE.MathUtils.clamp(Number(opts.puddleScale??.045),.001,.5)}};
  const previous=roadMaterial.onBeforeCompile,previousKey=roadMaterial.customProgramCacheKey?.bind(roadMaterial);
  roadMaterial.onBeforeCompile=function(shader,...args){previous?.call(this,shader,...args);shader.uniforms.uMacroPuddleWetness=uniforms.uMacroPuddleWetness;shader.uniforms.uMacroPuddleTime=uniforms.uMacroPuddleTime;shader.uniforms.uMacroPuddleScale=uniforms.uMacroPuddleScale;
