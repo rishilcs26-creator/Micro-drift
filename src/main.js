@@ -86,6 +86,7 @@ import { createOpenWorldGeologyPlan } from './openWorldGeology.js?v=roadside-geo
 import { createOpenWorldShrubPlan } from './openWorldShrubs.js?v=destination-roadside-shrubbery-1';
 import { createOpenWorldTreeSpeciesPlan } from './openWorldTreeSpecies.js?v=destination-tree-species-1';
 import { createOpenWorldArchitecturePlan, buildOpenWorldArchitecture } from './openWorldArchitecture.js?v=full-scale-destination-architecture-1';
+import { createOpenWorldObstacleColliders } from './openWorldCollision.js?v=solid-open-world-obstacles-1';
 import { sampleTerrainHeight } from './terrainContact.js?v=terrain-contact-1';
 import { CockpitPOVCamera, DynamicChaseCamera, AdaptiveCinematicDirector, AdaptiveActionDirector, CAMERA_IDS, CAMERA_LABELS, CAMERA_DESCRIPTIONS, blendCameraPoses, anchorThirdPersonCameraPose } from './viewCameras.js?v=world-space-centre-lock-camera-follow-1';
 import { loadPlayerPreferences, savePlayerPreferences } from './playerPreferences.js?v=player-prefs-1';
@@ -218,6 +219,8 @@ let scene, camera, renderer, car, garageDisplayRig=null, garageTurntable=null, w
 let lastSpeedBlurIntensity=-1;
 let weatherProfile=null,weatherRain=null,weatherMist=null,weatherClock=0,weatherMaterials=[],roadWetnessMaterials=[],weatherBaseFog=null,weatherBaseBackground=null,groundDetailMaterial=null,dayNightLighting=null,nightSky=null,nightRoadMarkers=null,roadsideLuminaires=null,destinationWindowGlow=null,ambientTraffic=null;
 let openWorldSkyDome=null;
+  openWorldObstaclePlans={trees:[],buildings:[],rocks:[],ridges:[]};
+let openWorldObstaclePlans={trees:[],buildings:[],rocks:[],ridges:[]};
 const roadMarkingMaterials=[];
 const foliageWindMaterials=[];
 const foliageSunDirection=new THREE.Vector3();
@@ -1045,6 +1048,8 @@ function buildWorld() {
     // One batched landscape dressing pass: natural tree lines and a distant,
     // broken ridgeline add real-world depth without adding road colliders.
     const landscape=createOpenWorldLandscapePlan({roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(MAPS).indexOf(map.id)+17,treeCount:180,extent:520});
+    openWorldObstaclePlans.trees=landscape.trees;
+    openWorldObstaclePlans.ridges=landscape.ridges;
     const treeTransform=new THREE.Object3D();
     const treeSpecies=createOpenWorldTreeSpeciesPlan({trees:landscape.trees,destinationId:map.id});
     const trunkMaterial=mat(0x51402f,.96,0);
@@ -1265,6 +1270,7 @@ function buildWorld() {
     // Low roadside outcrops add destination-specific geology beyond the
     // shoulder while remaining scenery-only and outside the drivable corridor.
     const geologyPlan=createOpenWorldGeologyPlan({roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(MAPS).indexOf(map.id)+1201,destinationId:map.id,maxCount:144,extent:520});
+    openWorldObstaclePlans.rocks=geologyPlan.rocks;
     if(geologyPlan.rocks.length){
       const geologyMaterial=mat(0x77736a,.96,.02);
       const boulders=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),geologyMaterial,geologyPlan.rocks.length);
@@ -1543,6 +1549,7 @@ function buildWorld() {
       roads:trackData.roads,districts:openWorldLayout.districts,
       seed:Object.keys(MAPS).indexOf(map.id)+41
     });
+    openWorldObstaclePlans.buildings=architecturePlan.buildings;
     buildOpenWorldArchitecture({
       plan:architecturePlan,
       addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(scene,w,h,d,material,x,y,z,rx,ry,rz),
@@ -2197,7 +2204,7 @@ roughnessFactor=clamp(roughnessFactor+(groundFine-0.5)*0.035*groundFineFade+(gro
     addBox(scene,map.laneWidth*.76,.62,4.8,rampMat,stuntRamp.x,.24,stuntRamp.z,-.18,rampYaw,0);
     addBox(scene,map.laneWidth*.7,.045,.42,mat(0xf2d69b,.32,.24),stuntRamp.x,.53,stuntRamp.z+.45*Math.cos(rampYaw),-.18,rampYaw,0);
   }
-  TRACK_COLLIDERS=openWorldLayout?{segments:[],circles:[]}:{...trackData.colliders,circles:[...(trackData.colliders.circles||[]),...obstacleCirclesForMap(activeMapId)]};
+  TRACK_COLLIDERS=openWorldLayout?createOpenWorldObstacleColliders(openWorldObstaclePlans):{...trackData.colliders,circles:[...(trackData.colliders.circles||[]),...obstacleCirclesForMap(activeMapId)]};
   // A visible start stripe and checkpoint studs make each route legible.
   const start=map.route[0],next=map.route[1],dx=next[0]-start[0],dz=next[1]-start[1];
   startYaw=openWorldLayout?openWorldLayout.start.yaw:Math.atan2(dx,dz);
@@ -3754,7 +3761,7 @@ function frame(){
       surface:surfaceAt(engine.x,engine.z),
       surfaceAt:(x,z)=>surfaceAt(x,z),
       terrainHeightAt:(x,z)=>sampleTerrainHeight(x,z,surfaceAt(x,z))
-    },{...(activeGameMode==='openWorld'?OPEN_WORLD_PHYSICS_BOUNDS:WORLD_PHYSICS_BOUNDS),colliders:activeGameMode==='openWorld'?{segments:[],circles:[]}:TRACK_COLLIDERS});
+    },{...(activeGameMode==='openWorld'?OPEN_WORLD_PHYSICS_BOUNDS:WORLD_PHYSICS_BOUNDS),colliders:TRACK_COLLIDERS});
 
     runtimePhysicsStepCount++;lastPhysicsStepAt=performance.now();
     latestSim=sim;
