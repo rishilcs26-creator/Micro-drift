@@ -105,7 +105,11 @@ def simple_surface(name, color, roughness, metallic_value):
     )
     connect(rough, "", varied_roughness, "A")
     connect(instance_variation, "", varied_roughness, "B")
-    MATERIAL_LIBRARY.connect_material_property(varied_roughness, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    bounded_roughness = MATERIAL_LIBRARY.create_material_expression(
+        material, unreal.MaterialExpressionSaturate, 180, 200
+    )
+    connect(varied_roughness, "", bounded_roughness, "Input")
+    MATERIAL_LIBRARY.connect_material_property(bounded_roughness, "", unreal.MaterialProperty.MP_ROUGHNESS)
     MATERIAL_LIBRARY.connect_material_property(metal, "", unreal.MaterialProperty.MP_METALLIC)
     finish(material)
 
