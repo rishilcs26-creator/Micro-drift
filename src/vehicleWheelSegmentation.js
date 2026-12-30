@@ -334,6 +334,8 @@ export function createWheelCandidateConfidenceReport(candidates, best, wheelCent
       new Set(candidates.map(candidate => candidate.root)).size !== candidates.length ||
       [...best.values()].some(selected => !selected || !Number.isInteger(selected.root) ||
         (selected.score !== undefined && !Number.isFinite(selected.score))) ||
+      new Set([...best.values()].map(selected => selected.root)).size !== best.size ||
+      [...best.values()].some(selected => !candidates.some(candidate => candidate.root === selected.root)) ||
       (wheelCenters != null && WHEEL_QUADRANTS.some(({ name }) =>
         !Array.isArray(wheelCenters[name]) || wheelCenters[name].length !== 3 ||
         !wheelCenters[name].every(Number.isFinite)))) {
