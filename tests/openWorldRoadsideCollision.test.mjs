@@ -35,6 +35,6 @@ test('roadside collision proxies are merged only into open-world vehicle physics
  assert.match(main,/createOpenWorldRoadsideColliders\(\{luminaires:luminairePlan,gantries\}\)/);
  assert.match(main,/OPEN_WORLD_ROADSIDE_COLLIDERS=\{segments:\[\],circles:\[\]\}/);
  assert.match(main,/\.\.\.OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS\.circles,\.\.\.OPEN_WORLD_SCENERY_COLLIDERS\.circles,\.\.\.OPEN_WORLD_ROADSIDE_COLLIDERS\.circles/);
- assert.match(main,/build-481-roadside-infrastructure-collisions-1/);
- assert.match(html,/build-481-roadside-infrastructure-collisions-1/);
+ assert.match(main,/build-481-roadside-infrastructure-collisions-2/);
+ assert.match(html,/build-481-roadside-infrastructure-collisions-2/);
 });
