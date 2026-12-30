@@ -72,7 +72,7 @@ import { sampleOpenWorldHeadlights } from './openWorldHeadlights.js?v=adaptive-n
 import { createOpenWorldLandscapePlan } from './openWorldLandscape.js?v=full-scale-landscape-1';
 import { getOpenWorldBiomeProfile } from './openWorldBiomeProfiles.js?v=destination-biome-density-1';
 
-import { getOpenWorldBiomeProfile } from './openWorldBiomeProfiles.js?v=destination-biome-density-1';
+
 
 import { createOpenWorldSceneryColliders } from './openWorldSceneryCollision.js?v=build-491-scenery-collision-integration-1&build-490-foundation-clearance-1';
 import { createOpenWorldWeatherProfile, sampleOpenWorldWeather } from './openWorldWeather.js?v=open-world-weather-1';
