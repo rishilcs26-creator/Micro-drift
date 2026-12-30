@@ -2207,7 +2207,7 @@ roughnessFactor=clamp(roughnessFactor+(groundFine-0.5)*0.035*groundFineFade+(gro
     addBox(scene,map.laneWidth*.76,.62,4.8,rampMat,stuntRamp.x,.24,stuntRamp.z,-.18,rampYaw,0);
     addBox(scene,map.laneWidth*.7,.045,.42,mat(0xf2d69b,.32,.24),stuntRamp.x,.53,stuntRamp.z+.45*Math.cos(rampYaw),-.18,rampYaw,0);
   }
-  TRACK_COLLIDERS=openWorldLayout?createOpenWorldObstacleColliders({...openWorldObstaclePlans,roads:trackData.roads}):{...trackData.colliders,circles:[...(trackData.colliders.circles||[]),...obstacleCirclesForMap(activeMapId)]};
+  TRACK_COLLIDERS=openWorldLayout?createOpenWorldObstacleColliders({...openWorldObstaclePlans,roads:trackData.roads,mountainSegments:384,mountainGateClearance:64}):{...trackData.colliders,circles:[...(trackData.colliders.circles||[]),...obstacleCirclesForMap(activeMapId)]};
   // A visible start stripe and checkpoint studs make each route legible.
   const start=map.route[0],next=map.route[1],dx=next[0]-start[0],dz=next[1]-start[1];
   startYaw=openWorldLayout?openWorldLayout.start.yaw:Math.atan2(dx,dz);
