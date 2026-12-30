@@ -7,6 +7,7 @@ test('preserves the route-following command when no obstacles are predicted',()=
  assert.equal(result.steer,.18);
  assert.equal(result.active,false);
  assert.equal(result.risk,0);
+ assert.equal(result.speedScale,1);
 });
 
 test('samples alternate steering trajectories around a static wall before contact',()=>{
@@ -21,6 +22,13 @@ test('predicts moving-neighbour occupancy and chooses a collision-free steering 
  const result=sampleFleetAvoidance({x:0,z:0,yaw:0,speed:10,desiredSteer:0,neighbors:[{x:0,z:6,vx:0,vz:0}]});
  assert.ok(result.active);
  assert.ok(Math.abs(result.steer)>.2);
+});
+
+
+test('reduces QA throttle when every sampled trajectory remains obstructed',()=>{
+ const result=sampleFleetAvoidance({x:0,z:0,yaw:0,speed:10,desiredSteer:0,staticColliders:{segments:[],circles:[{x:0,z:6,radius:30}]}});
+ assert.ok(result.risk>0);
+ assert.ok(result.speedScale>=.25&&result.speedScale<1);
 });
 
 test('handles circles, reverse direction and malformed optional obstacles safely',()=>{
