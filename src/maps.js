@@ -1,3 +1,4 @@
+import { createRegionalRoadExpansion } from './openWorldRegionalRoads.js?v=regional-map-network-1';
 // Eleven full-scale driving destinations. Route coordinates are authored in metres.
 export const MAP_WORLD_SCALE=8; // 1 world unit = 1 metre; layouts are expanded to kilometre-class routes.
 const route=p=>Object.freeze(p.map(point=>Object.freeze(point.map(value=>value*MAP_WORLD_SCALE))));
@@ -73,6 +74,10 @@ export function buildOpenWorldGeometry(map){
  const districts=DISTRICT_TYPES.map((item,i)=>({...item,x:chosen[i].x,z:chosen[i].z}));
  const start={x:(spawnA[0]+spawnB[0])/2,z:(spawnA[1]+spawnB[1])/2,yaw:spawnYaw};
  const ribbons=plan.paths.map(path=>path.map(point=>[point[0]*scale,point[1]*scale]));
+ const regional=createRegionalRoadExpansion({roads,seed:Object.keys(MAPS).indexOf(map.id)+401,spokeCount:8,innerRadius:460,outerRadius:1080,roadWidth:streetWidth});
+ roads.push(...regional.roads);
+ ribbons.push(...regional.paths);
+ districts.push(...regional.districts);
  return {roads,rails:[],ribbons,colliders:{segments:[],circles:[]},start,stunt,districts};
 }
 
