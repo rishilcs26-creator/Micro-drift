@@ -23,7 +23,8 @@ test('mountain stream shader injects world-space current response and shared uni
  material.onBeforeCompile(shader);
  assert.equal(shader.uniforms.uStreamTime,uniforms.time);
  assert.equal(shader.uniforms.uStreamIntensity,uniforms.intensity);
- assert.equal(shader.uniforms.uStreamScale,uniforms.scale);\n assert.equal(shader.uniforms.uStreamWeather,uniforms.weather);
+ assert.equal(shader.uniforms.uStreamScale,uniforms.scale);
+ assert.equal(shader.uniforms.uStreamWeather,uniforms.weather);
  assert.match(shader.vertexShader,/vMountainStreamWorldPosition=\(modelMatrix\*vec4\(transformed,1\.0\)\)\.xyz;/);
  assert.match(shader.vertexShader,/attribute float streamFlowDistance/);
  assert.match(shader.vertexShader,/attribute float streamSideCoordinate/);
@@ -31,7 +32,8 @@ test('mountain stream shader injects world-space current response and shared uni
  assert.match(shader.vertexShader,/vMountainStreamEnergy=streamFlowEnergy/);
  assert.match(shader.vertexShader,/vMountainStreamSide=streamSideCoordinate/);
  assert.match(shader.vertexShader,/vMountainStreamFlowDistance=streamFlowDistance/);
- assert.match(shader.fragmentShader,/streamCurrentA/);\n assert.match(shader.fragmentShader,/uStreamWeather/);
+ assert.match(shader.fragmentShader,/streamCurrentA/);
+ assert.match(shader.fragmentShader,/uStreamWeather/);
  assert.match(shader.fragmentShader,/vMountainStreamFlowDistance\*uStreamScale/);
  assert.match(shader.fragmentShader,/streamGlint/);
  assert.match(shader.fragmentShader,/vMountainStreamEnergy\*0\.55/);
