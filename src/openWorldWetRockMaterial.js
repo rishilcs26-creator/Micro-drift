@@ -9,7 +9,7 @@ function hasExactlyOneChunk(source, chunk) {
 }
 
 function replaceChunk(source, chunk, injection) {
- return source.replace(chunk, chunk + '\\n' + injection);
+ return source.replace(chunk, chunk + '\n' + injection);
 }
 
 export function registerMountainWetRockMaterial(material){
@@ -29,12 +29,12 @@ export function registerMountainWetRockMaterial(material){
   vertexShader=replaceChunk(vertexShader,'#include <begin_vertex>','vMountainWetRockWorldPosition=(modelMatrix*vec4(transformed,1.0)).xyz;');
   fragmentShader=replaceChunk(fragmentShader,'#include <common>','varying vec3 vMountainWetRockWorldPosition;');
   fragmentShader=replaceChunk(fragmentShader,'#include <roughnessmap_fragment>',
-   'float wetRockGrain=sin(vMountainWetRockWorldPosition.x*1.73+sin(vMountainWetRockWorldPosition.z*0.91)*1.7)*sin(vMountainWetRockWorldPosition.z*2.11-vMountainWetRockWorldPosition.x*0.37);\\n'+
-   'float wetRockFine=sin(vMountainWetRockWorldPosition.x*8.7+vMountainWetRockWorldPosition.z*6.3);\\n'+
-   'float wetRockDampness=clamp(0.72+wetRockGrain*0.12+wetRockFine*0.035,0.48,0.9);\\n'+
+   'float wetRockGrain=sin(vMountainWetRockWorldPosition.x*1.73+sin(vMountainWetRockWorldPosition.z*0.91)*1.7)*sin(vMountainWetRockWorldPosition.z*2.11-vMountainWetRockWorldPosition.x*0.37);\n'+
+   'float wetRockFine=sin(vMountainWetRockWorldPosition.x*8.7+vMountainWetRockWorldPosition.z*6.3);\n'+
+   'float wetRockDampness=clamp(0.72+wetRockGrain*0.12+wetRockFine*0.035,0.48,0.9);\n'+
    'roughnessFactor=clamp(roughnessFactor-wetRockDampness*0.48+abs(wetRockFine)*0.055,0.2,1.0);');
   fragmentShader=replaceChunk(fragmentShader,'#include <color_fragment>',
-   'diffuseColor.rgb*=1.0-wetRockDampness*0.19;\\n'+
+   'diffuseColor.rgb*=1.0-wetRockDampness*0.19;\n'+
    'diffuseColor.rgb*=0.975+wetRockGrain*0.025+wetRockFine*0.012;');
   shader.vertexShader=vertexShader;
   shader.fragmentShader=fragmentShader;
