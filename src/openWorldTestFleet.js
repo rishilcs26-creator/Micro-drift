@@ -138,8 +138,8 @@ export function createOpenWorldTestFleet(plan=[],{
  };
  return {
   mapId,agents,
-  step(dt,{bounds=null,surfaceAt=null,terrainHeightAt=null,frameTimeMs=null}={}){
-   const frameStartedAt=clock(),frame=clamp(Number.isFinite(dt)?dt:0,0,.05);if(frame<=0||!agents.length)return this.getVehicles();
+  step(dt,{bounds=null,surfaceAt=null,terrainHeightAt=null,frameTimeMs=null,returnVehicles=true}={}){
+   const frameStartedAt=clock(),frame=clamp(Number.isFinite(dt)?dt:0,0,.05);if(frame<=0||!agents.length)return returnVehicles?this.getVehicles():undefined;
    elapsed+=frame;lastFrameTimeMs=Number.isFinite(frameTimeMs)?Math.max(0,frameTimeMs):frame*1000;
    if(bounds?.colliders!==staticColliderSource){staticColliderSource=bounds?.colliders||null;staticColliderIndex=createStaticColliderIndex(staticColliderSource);}
    for(const agent of agents)agent.accumulator=Math.min(.25,agent.accumulator+frame);
@@ -268,7 +268,7 @@ export function createOpenWorldTestFleet(plan=[],{
    const budgetBatch=Math.max(1,Math.min(batchSize,Math.floor(frameBudgetMs/Math.max(.05,estimatedAgentStepMs))));
    if(lastFrameUpdateMs>frameBudgetMs||lastFrameTimeMs>targetFrameMs*1.15)adaptiveBatchSize=Math.max(1,Math.min(Math.floor(adaptiveBatchSize*.75),budgetBatch));
    else if(lastFrameUpdateMs<frameBudgetMs*.45&&lastFrameTimeMs<targetFrameMs*.85)adaptiveBatchSize=Math.min(batchSize,adaptiveBatchSize+1,budgetBatch);
-   return this.getVehicles();
+   return returnVehicles?this.getVehicles():undefined;
   },
   getVehicles(){return agents.map(vehicleSample);},
   getReport(){

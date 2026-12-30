@@ -4,15 +4,17 @@ const round=value=>Number.isFinite(value)?Number(value.toFixed(3)):0;
 export function createOpenWorldTestFleetWorker(config){
  if(!config||!Array.isArray(config.plan))throw new TypeError('Worker fleet configuration requires a route plan');
  let worker=null,ready=false,busy=false,pendingSeconds=0,droppedSeconds=0,lastFrameTimeMs=0;
- let report=null,vehicles=[],fallback=null,fallbackEnvironment=null,fallbackReady=false,fallbackPromise=null,fallbackReason=null;
+ let report=null,vehicles=[],fallback=null,fallbackEnvironment=null,fallbackReady=false,fallbackPromise=null,fallbackReason=null,fallbackElapsedSeconds=0,lastFallbackSnapshotSeconds=0;
  const pendingLimit=.75;
  const decorate=source=>source?{...source,execution:{mode:fallback?'main-thread-fallback':worker?'worker':'starting',pendingSeconds:round(pendingSeconds),droppedSeconds:round(droppedSeconds),fallbackReason}}:null;
  const snapshot=data=>{if(data?.report)report=data.report;if(Array.isArray(data?.vehicles))vehicles=data.vehicles;};
+ const refreshFallbackSnapshot=()=>{if(!fallbackReady||!fallback)return;report=fallback.getReport();vehicles=fallback.getVehicles();lastFallbackSnapshotSeconds=fallbackElapsedSeconds;};
  const flushFallback=()=>{
   if(!fallbackReady||!fallback||pendingSeconds<=.001)return;
   const dt=Math.min(.05,pendingSeconds);pendingSeconds-=dt;
-  fallback.step(dt,{bounds:{...(config.bounds||{}),colliders:config.staticColliders||{segments:[],circles:[]}},surfaceAt:fallbackEnvironment.surfaceAt,terrainHeightAt:fallbackEnvironment.terrainHeightAt,frameTimeMs:lastFrameTimeMs});
-  report=fallback.getReport();vehicles=fallback.getVehicles();
+  fallback.step(dt,{bounds:{...(config.bounds||{}),colliders:config.staticColliders||{segments:[],circles:[]}},surfaceAt:fallbackEnvironment.surfaceAt,terrainHeightAt:fallbackEnvironment.terrainHeightAt,frameTimeMs:lastFrameTimeMs,returnVehicles:false});
+  fallbackElapsedSeconds+=dt;
+  if(fallbackElapsedSeconds-lastFallbackSnapshotSeconds>=1)refreshFallbackSnapshot();
  };
  const startFallback=reason=>{
   if(fallbackPromise)return fallbackPromise;
@@ -20,7 +22,7 @@ export function createOpenWorldTestFleetWorker(config){
   fallbackPromise=Promise.all([import('./openWorldTestFleet.js'),import('./openWorldFleetEnvironment.js')]).then(([fleetModule,environmentModule])=>{
    fallbackEnvironment=environmentModule.createOpenWorldFleetEnvironment(config.environment);
    fallback=fleetModule.createOpenWorldTestFleet(config.plan,config.options);
-   fallbackReady=true;report=fallback.getReport();vehicles=fallback.getVehicles();flushFallback();
+   fallbackReady=true;fallbackElapsedSeconds=0;lastFallbackSnapshotSeconds=0;refreshFallbackSnapshot();flushFallback();
   }).catch(error=>{fallbackReason=(fallbackReason+'; fallback failed: '+String(error?.message||error)).slice(0,240);});
   return fallbackPromise;
  };
@@ -55,7 +57,7 @@ export function createOpenWorldTestFleetWorker(config){
   },
   getVehicles(){return vehicles;},
   getReport(){if(fallbackReady&&fallback)report=fallback.getReport();return decorate(report);},
-  requestReport(){if(worker)worker.postMessage({type:'report'});else if(fallbackReady&&fallback){report=fallback.getReport();vehicles=fallback.getVehicles();}return this.getReport();},
+  requestReport(){if(worker)worker.postMessage({type:'report'});else if(fallbackReady&&fallback)refreshFallbackSnapshot();return this.getReport();},
   dispose(){worker?.terminate();worker=null;ready=false;},
  };
 }

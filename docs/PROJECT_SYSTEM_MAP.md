@@ -773,3 +773,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The ChatGPT summary reports mean and peak worker update costs separately, labels the most recent frame as last frame, includes high-slip surfaces and the top three incident agents with last recorded coordinates. This avoids treating a single peak as the typical update cost and makes hotspots actionable.
 - In the supplied snapshot, mean worker update was 1.941 ms, peak 30 ms against a 2.5 ms budget, and last frame 17 ms against a 33 ms target. This is a mobile-profile browser observation, not a target-PC benchmark.
 - The supplied snapshot contained 16,802 physics steps but only 256/2,500 measured coverage cells visited (10.24%). Route allocation is not counted as visited coverage; long-running sweeps are still needed to assess eventual completion.
+
+
+## QA fleet worker snapshot budget
+
+- The domino fleet telemetry showed a 30 ms peak update against a 2.5 ms mobile-profile budget. Inspection found the worker called `getReport()` on every physics message merely to read elapsed time. That rebuilt the full report (including per-agent records, coverage arrays, incident history and audit-facing metrics) many times per second, even though snapshots were sent only once per second. The main-thread fallback also rebuilt the report and mapped every vehicle after every 50 ms step.
+- The worker now maintains its own elapsed-time accumulator from accepted physics deltas and only creates the full report/vehicle snapshot at the one-second publication cadence or on an explicit report request.
+- Fleet `step()` supports `returnVehicles:false` for worker/fallback use, avoiding an unused 200-vehicle array allocation on every physics message while preserving the existing default return behaviour for other callers.
+- The fallback path now uses the same one-second snapshot cadence and explicitly refreshes on report requests.
+- Regression coverage checks one-second snapshot publication and the no-return-allocation path. This removes repeated report construction; it does not guarantee a hard 2.5 ms ceiling for a single physics probe or replace target-device profiling.
