@@ -33,7 +33,12 @@ export function createLandscapeApronPlan({roads=[],extent=1600,segments=160,seed
   const detailNoise=Math.sin(x*.018+detailSeed*2)*Math.cos(z*.015-detailSeed)*.18;
   const detailFade=smooth((nearest-flatRoadClearance)/58),detailEdge=smooth((detailExtent-Math.max(Math.abs(x),Math.abs(z)))/48);
   const detailHeight=detailExtent>0?clamp((detailBroad*.72+detailNoise+.35)*detailMaxRelief*detailFade*detailEdge,0,detailMaxRelief):0;
-  const naturalHeight=Math.max(apronHeight,detailHeight);\n  // Bound the roadside rise from the flat road datum. This turns the apron fade\n  // into a deterministic cut/fill tie-in instead of allowing procedural relief\n  // to form an abrupt bank immediately beyond the road-clearance strip.\n  const gradeLimitedHeight=Math.min(naturalHeight,Math.max(0,nearest-flatRoadClearance)*maxRoadsideGrade);\n  const height=Number.isFinite(gradeLimitedHeight)?gradeLimitedHeight:naturalHeight;
+  const naturalHeight=Math.max(apronHeight,detailHeight);
+  // Bound the roadside rise from the flat road datum. This turns the apron fade
+  // into a deterministic cut/fill tie-in instead of allowing procedural relief
+  // to form an abrupt bank immediately beyond the road-clearance strip.
+  const gradeLimitedHeight=Math.min(naturalHeight,Math.max(0,nearest-flatRoadClearance)*maxRoadsideGrade);
+  const height=Number.isFinite(gradeLimitedHeight)?gradeLimitedHeight:naturalHeight;
   heights[iz*side+ix]=height;positions.push(x,-.13+height,z);
  }
  for(let iz=0;iz<segments;iz++)for(let ix=0;ix<segments;ix++){
