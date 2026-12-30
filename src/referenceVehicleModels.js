@@ -1,4 +1,4 @@
-import {prepareReferenceVehicleMaterials} from './vehiclePBRFinishes.js';
+import {prepareReferenceVehicleMaterials} from './vehiclePBRFinishes.js?v=build-284-asset-native-surface-realism';
 import {inspectVehicleAsset,measureReferenceVehicleBounds} from './vehicleAssetDiagnostics.js';
 import {validateReferenceVehicleRuntime} from './vehicleRuntimeQuality.js';
 import {createVehicleFitDiagnostics} from './vehicleFitDiagnostics.js';
