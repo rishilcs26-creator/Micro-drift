@@ -58,6 +58,12 @@ protected:
     TObjectPtr<UInstancedStaticMeshComponent> RoadBarrierBeams;
 
     UPROPERTY(Transient)
+    TObjectPtr<UInstancedStaticMeshComponent> RoadDelineatorPosts;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UInstancedStaticMeshComponent> RoadDelineatorReflectors;
+
+    UPROPERTY(Transient)
     TArray<TObjectPtr<UProceduralMeshComponent>> RoadPuddles;
 
     UPROPERTY(Transient)
@@ -212,6 +218,9 @@ protected:
     UPROPERTY(EditAnywhere, Category="World|Road|Safety", meta=(ClampMin="0.0", ClampMax="1.0"))
     float RoadBarrierCoverage = 0.72f;
 
+    UPROPERTY(EditAnywhere, Category="World|Road|Safety", meta=(ClampMin="300.0", ClampMax="1200.0"))
+    float RoadDelineatorSpacing = 680.0f;
+
     UPROPERTY(EditAnywhere, Category="World|Atmosphere", meta=(ClampMin="0.0", ClampMax="0.03"))
     float AlpineFogDensity = 0.0065f;
 
@@ -281,6 +290,7 @@ private:
     void BuildAlpineRockStrata();
     void BuildRoad();
     void BuildRoadSafetyBarriers();
+    void BuildRoadDelineators();
     void BuildAlpineRockOutcrops();
     void BuildAlpineConifers();
     void BuildAlpineUnderstory();
