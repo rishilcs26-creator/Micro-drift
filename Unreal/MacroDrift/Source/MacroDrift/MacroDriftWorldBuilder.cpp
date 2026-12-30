@@ -40,6 +40,10 @@ AMacroDriftWorldBuilder::AMacroDriftWorldBuilder()
     RoadEdgeMarkings->SetupAttachment(Terrain);
     RoadEdgeMarkings->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     RoadEdgeMarkings->SetCastShadow(false);
+    RoadsideDrainage = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("GeneratedRoadsideDrainage"));
+    RoadsideDrainage->SetupAttachment(Terrain);
+    RoadsideDrainage->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    RoadsideDrainage->SetCastShadow(false);
 
     Sun = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Sun"));
     Sun->SetupAttachment(RootComponent);
@@ -1434,7 +1438,7 @@ void AMacroDriftWorldBuilder::BuildRoadsideDrainage()
 void AMacroDriftWorldBuilder::ApplySurfaceMaterial(UProceduralMeshComponent* Mesh, const FLinearColor& Tint, float Roughness)
 {
     if (!Mesh) return;
-    const bool bRoadSurface = Mesh == Road || Mesh == RoadEdgeMarkings;
+    const bool bRoadSurface = Mesh == Road || Mesh == RoadEdgeMarkings || Mesh == RoadsideDrainage;
     const TCHAR* MaterialPath = bRoadSurface
         ? TEXT("/Game/MacroDrift/Materials/M_Road_Asphalt.M_Road_Asphalt")
         : TEXT("/Game/MacroDrift/Materials/M_AlpineGround.M_AlpineGround");
@@ -1461,6 +1465,7 @@ void AMacroDriftWorldBuilder::ApplySurfaceMaterial(UProceduralMeshComponent* Mes
         }
         Mesh->SetMaterial(0, Dynamic);
         if (Mesh == Road) RoadDynamicMaterial = Dynamic;
+        if (Mesh == RoadsideDrainage) RoadDrainageDynamicMaterial = Dynamic;
     }
 }
 void AMacroDriftWorldBuilder::SetRoadWetness(float Wetness)
@@ -1475,6 +1480,15 @@ void AMacroDriftWorldBuilder::SetRoadWetness(float Wetness)
         RoadDynamicMaterial->SetScalarParameterValue(TEXT("WetRoughness"), Roughness);
         RoadDynamicMaterial->SetScalarParameterValue(TEXT("Metallic"), FMath::Lerp(0.0f, 0.08f, CurrentRoadWetness));
         RoadDynamicMaterial->SetVectorParameterValue(TEXT("WetColor"), WetTint);
+    }
+
+    if (RoadDrainageDynamicMaterial)
+    {
+        const float DrainageWetness = FMath::SmoothStep(0.04f, 0.72f, CurrentRoadWetness);
+        RoadDrainageDynamicMaterial->SetScalarParameterValue(TEXT("Wetness"), DrainageWetness);
+        RoadDrainageDynamicMaterial->SetScalarParameterValue(TEXT("WetRoughness"), FMath::Lerp(0.72f, 0.24f, DrainageWetness));
+        RoadDrainageDynamicMaterial->SetScalarParameterValue(TEXT("Metallic"), 0.0f);
+        RoadDrainageDynamicMaterial->SetVectorParameterValue(TEXT("WetColor"), FLinearColor(0.035f, 0.052f, 0.058f, 1.0f));
     }
 
     // Puddle visibility and scale must still track weather if the road's optional
