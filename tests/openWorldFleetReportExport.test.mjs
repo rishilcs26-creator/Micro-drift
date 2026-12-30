@@ -49,6 +49,8 @@ test('ChatGPT-ready summary reports coverage, incidents, performance and audit w
 });
 test('summary lists map-specific road and water audits independently',()=>{const summary=formatOpenWorldFleetSummary({mapAudits:{domino:{roadNetworkAudit:{roadCount:275,componentCount:1},roadGradeAudit:{violationCount:0},roadCorridorAudit:{steepTransitionCount:0},waterNetworkAudit:{pathCount:4,violationCount:4,uphillSegmentCount:21,waterfallCandidates:52,unroutedCount:4}},attic:{roadNetworkAudit:{roadCount:281,componentCount:1},roadGradeAudit:{violationCount:0},roadCorridorAudit:{steepTransitionCount:0},waterNetworkAudit:{pathCount:4,violationCount:0,uphillSegmentCount:0,waterfallCandidates:0,unroutedCount:0}}}});assert.match(summary,/WORLD AUDITS BY MAP/);assert.match(summary,/domino: roads 275/);assert.match(summary,/attic: roads 281/);assert.match(summary,/4 violations, 21 uphill segments/);});
 
+test('ChatGPT-ready summary includes worker round-trip latency',()=>{const summary=formatOpenWorldFleetSummary({current:{mapId:'worker-rtt',agentCount:1,elapsedSeconds:1,totalSamples:0,execution:{mode:'worker',pendingSeconds:0,droppedSeconds:0,workerRoundTripMs:{lastMs:2,meanMs:1,maxMs:3,samples:4}}}});assert.match(summary,/worker RTT last\/mean\/max 2 ms\/1 ms\/3 ms \(4 samples\)/);});
+
 test('ChatGPT-ready summary handles an empty report honestly',()=>{
  const summary=formatOpenWorldFleetSummary({});
  assert.match(summary,/No fleet telemetry has been recorded yet/);
