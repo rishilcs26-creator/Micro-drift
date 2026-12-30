@@ -1836,7 +1836,7 @@ void AMacroDriftWorldBuilder::BuildRoadDrainageGrates()
 void AMacroDriftWorldBuilder::ApplySurfaceMaterial(UProceduralMeshComponent* Mesh, const FLinearColor& Tint, float Roughness)
 {
     if (!Mesh) return;
-    const bool bRoadSurface = Mesh == Road || Mesh == RoadEdgeMarkings || Mesh == RoadsideDrainage;
+    const bool bRoadSurface = Mesh == Road || Mesh == RoadShoulders || Mesh == RoadEdgeMarkings || Mesh == RoadsideDrainage;
     const TCHAR* MaterialPath = bRoadSurface
         ? TEXT("/Game/MacroDrift/Materials/M_Road_Asphalt.M_Road_Asphalt")
         : TEXT("/Game/MacroDrift/Materials/M_AlpineGround.M_AlpineGround");
@@ -1863,6 +1863,7 @@ void AMacroDriftWorldBuilder::ApplySurfaceMaterial(UProceduralMeshComponent* Mes
         }
         Mesh->SetMaterial(0, Dynamic);
         if (Mesh == Road) RoadDynamicMaterial = Dynamic;
+        if (Mesh == RoadShoulders) RoadShoulderDynamicMaterial = Dynamic;
         if (Mesh == RoadsideDrainage) RoadDrainageDynamicMaterial = Dynamic;
     }
 }
@@ -1878,6 +1879,15 @@ void AMacroDriftWorldBuilder::SetRoadWetness(float Wetness)
         RoadDynamicMaterial->SetScalarParameterValue(TEXT("WetRoughness"), Roughness);
         RoadDynamicMaterial->SetScalarParameterValue(TEXT("Metallic"), FMath::Lerp(0.0f, 0.08f, CurrentRoadWetness));
         RoadDynamicMaterial->SetVectorParameterValue(TEXT("WetColor"), WetTint);
+    }
+
+    if (RoadShoulderDynamicMaterial)
+    {
+        const float ShoulderWetness = FMath::SmoothStep(0.08f, 0.82f, CurrentRoadWetness);
+        RoadShoulderDynamicMaterial->SetScalarParameterValue(TEXT("Wetness"), ShoulderWetness * 0.72f);
+        RoadShoulderDynamicMaterial->SetScalarParameterValue(TEXT("WetRoughness"), FMath::Lerp(0.86f, 0.32f, ShoulderWetness));
+        RoadShoulderDynamicMaterial->SetScalarParameterValue(TEXT("Metallic"), 0.015f);
+        RoadShoulderDynamicMaterial->SetVectorParameterValue(TEXT("WetColor"), FLinearColor(0.065f, 0.075f, 0.078f, 1.0f));
     }
 
     if (RoadDrainageDynamicMaterial)
