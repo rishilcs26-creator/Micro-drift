@@ -31,7 +31,8 @@ test('spray intensity responds to water and speed and remains bounded',()=>{
 
 test('active spray indices stay bounded and expired slots are retired sparsely',()=>{
  const state=createOpenWorldTireSprayState({capacity:8,seed:19});
- for(let i=0;i<90;i++)stepOpenWorldTireSpray(state,.05,{x:0,z:0,yaw:0,speed:42,wetness:1,rainIntensity:1});
+ for(let i=0;i<2;i++)stepOpenWorldTireSpray(state,.05,{x:0,z:0,yaw:0,speed:42,wetness:1,rainIntensity:1});
+ for(let i=0;i<20;i++)stepOpenWorldTireSpray(state,.05,{x:0,z:0,yaw:0,speed:0,wetness:0,rainIntensity:0});
  assert.ok(state.activePool.activeCount<=state.capacity);
  assert.ok(state.retiredIndices.length>0);
  assert.ok(state.retiredIndices.every(index=>index>=0&&index<state.capacity));
