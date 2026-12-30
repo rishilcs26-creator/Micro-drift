@@ -3635,6 +3635,18 @@ void AMacroDriftWorldBuilder::UpdateAlpineWeather(float DeltaSeconds)
         PostProcess->Settings.ColorContrast = FMath::Lerp(
             FVector4(1.06f, 1.06f, 1.08f, 1.0f),
             FVector4(1.12f, 1.12f, 1.16f, 1.0f), Weather);
+
+        // Preserve highlight detail and deepen the storm grade without crushing
+        // the road or darkening the vehicle silhouette excessively.
+        PostProcess->Settings.bOverride_AutoExposureBias = true;
+        PostProcess->Settings.AutoExposureBias = FMath::Lerp(
+            0.0f, FMath::Clamp(StormExposureBias, -2.0f, 1.0f), Weather);
+        PostProcess->Settings.bOverride_BloomIntensity = true;
+        PostProcess->Settings.BloomIntensity = FMath::Clamp(CinematicBloomIntensity, 0.0f, 2.0f)
+            * FMath::Lerp(1.0f, FMath::Clamp(StormBloomScale, 0.0f, 2.0f), Weather);
+        PostProcess->Settings.bOverride_VignetteIntensity = true;
+        PostProcess->Settings.VignetteIntensity = FMath::Clamp(Weather
+            * FMath::Clamp(StormVignetteBoost, 0.0f, 1.0f), 0.0f, 1.0f);
     }
 }
 
