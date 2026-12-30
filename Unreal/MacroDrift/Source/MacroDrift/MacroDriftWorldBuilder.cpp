@@ -708,7 +708,10 @@ void AMacroDriftWorldBuilder::BuildRoadBridge()
             JointUVs.Add(FVector2D(Point.X * 0.002f, Point.Y * 0.002f));
             JointColours.Add(FLinearColor(0.035f, 0.042f, 0.05f, 1.0f));
         }
-        JointTriangles.Add(0); JointTriangles.Add(2); JointTriangles.Add(1);\n        JointTriangles.Add(1); JointTriangles.Add(2); JointTriangles.Add(3);\n        JointTriangles.Add(1); JointTriangles.Add(2); JointTriangles.Add(0);\n        JointTriangles.Add(3); JointTriangles.Add(2); JointTriangles.Add(1);
+        JointTriangles.Add(0); JointTriangles.Add(2); JointTriangles.Add(1);
+        JointTriangles.Add(1); JointTriangles.Add(2); JointTriangles.Add(3);
+        JointTriangles.Add(1); JointTriangles.Add(2); JointTriangles.Add(0);
+        JointTriangles.Add(3); JointTriangles.Add(2); JointTriangles.Add(1);
         UProceduralMeshComponent* Joint = NewObject<UProceduralMeshComponent>(this);
         if (!Joint) continue;
         Joint->SetupAttachment(RootComponent);
@@ -877,6 +880,52 @@ void AMacroDriftWorldBuilder::BuildRoadBridge()
                 if (JointMaterial) Brace->SetMaterial(0, JointMaterial);
                 BridgeCrossBraces.Add(Brace);
             }
+        }
+    }
+
+
+    // Four longitudinal steel girders tie the arched deck into the pier line.
+    for (UStaticMeshComponent* Existing : BridgeGirders)
+    {
+        if (Existing) Existing->DestroyComponent();
+    }
+    BridgeGirders.Reset();
+    constexpr int32 GirderBays = 18;
+    constexpr int32 GirderCount = 4;
+    for (int32 GirderIndex = 0; GirderIndex < GirderCount; ++GirderIndex)
+    {
+        const float Across = FMath::Lerp(-0.34f, 0.34f, float(GirderIndex) / float(GirderCount - 1));
+        for (int32 Bay = 0; Bay < GirderBays; ++Bay)
+        {
+            const float AlphaA = float(Bay) / float(GirderBays);
+            const float AlphaB = float(Bay + 1) / float(GirderBays);
+            const float TA = FMath::Lerp(StartT, EndT, AlphaA);
+            const float TB = FMath::Lerp(StartT, EndT, AlphaB);
+            const FVector CA = SampleRoadCenter(TA);
+            const FVector CB = SampleRoadCenter(TB);
+            const FVector Forward = (CB - CA).GetSafeNormal2D();
+            const FVector Side = Forward.RotateAngleAxis(90.0f, FVector::UpVector);
+            const float ArchA = FMath::Sin(AlphaA * PI) * SpanRise;
+            const float ArchB = FMath::Sin(AlphaB * PI) * SpanRise;
+            const FVector PA = CA + Side * (DeckWidth * Across);
+            const FVector PB = CB + Side * (DeckWidth * Across);
+            const FVector A(PA.X, PA.Y, SampleTerrainHeight(PA.X, PA.Y) + 34.0f + ArchA - 78.0f);
+            const FVector B(PB.X, PB.Y, SampleTerrainHeight(PB.X, PB.Y) + 34.0f + ArchB - 78.0f);
+            const FVector Delta = B - A;
+            const float Length = Delta.Size();
+            if (Length < KINDA_SMALL_NUMBER) continue;
+            UStaticMeshComponent* Girder = NewObject<UStaticMeshComponent>(this);
+            if (!Girder) continue;
+            Girder->SetupAttachment(RootComponent);
+            Girder->SetStaticMesh(Cube);
+            Girder->SetWorldLocation((A + B) * 0.5f);
+            Girder->SetWorldRotation(Delta.Rotation());
+            Girder->SetWorldScale3D(FVector(Length / 100.0f, 0.18f, 0.18f));
+            Girder->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+            Girder->SetMobility(EComponentMobility::Static);
+            Girder->RegisterComponent();
+            if (JointMaterial) Girder->SetMaterial(0, JointMaterial);
+            BridgeGirders.Add(Girder);
         }
     }
 

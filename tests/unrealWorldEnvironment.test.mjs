@@ -174,7 +174,7 @@ test('bridge receives eight transverse expansion joint strips with metallic mate
  assert.match(source,/constexpr int32 JointCount = 8/);
  assert.match(source,/BridgeExpansionJoints\.Reset\(\)/);
  assert.match(source,/JointMaterial->SetScalarParameterValue\(TEXT\("Metallic"\), 0\.72f\)/);
- assert.match(source,/JointTriangles\.Append/);
+ assert.match(source,/JointTriangles\.Add\(0\)/);
  assert.match(source,/BridgeExpansionJoints\.Add\(Joint\)/);
 });
 
@@ -200,4 +200,15 @@ test('arched bridge receives diagonal cross-bracing on both sides',()=>{
  assert.match(source,/const FVector Endpoints\[2\]\[2\]/);
  assert.match(source,/Brace->SetWorldRotation\(Delta\.Rotation\(\)\)/);
  assert.match(source,/BridgeCrossBraces\.Add\(Brace\)/);
+});
+
+
+test('bridge expansion-joint source has valid line breaks and deck has segmented steel girders',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/BridgeGirders/);
+ assert.match(source,/constexpr int32 GirderBays = 18/);
+ assert.match(source,/constexpr int32 GirderCount = 4/);
+ assert.match(source,/BridgeGirders\.Add\(Girder\)/);
+ assert.equal(source.includes('\\n'),false,'C++ source must not contain escaped newline text');
 });
