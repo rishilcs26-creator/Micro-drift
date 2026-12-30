@@ -1,6 +1,6 @@
 // Deterministic endpoint-topology audit for regional road segment plans.
-// Road segments are treated as graph edges; nearby endpoints are clustered with
-// a spatial hash so long regional networks do not require all-pairs comparisons.
+// Endpoint clustering and road-component analysis both use spatial hashing,
+// keeping the work close to linear for large regional road networks.
 export function auditOpenWorldRoadNetwork(roads,{endpointTolerance=1.5}={}){
  if(!Array.isArray(roads))throw new TypeError('Road segments must be an array');
  if(!Number.isFinite(endpointTolerance)||endpointTolerance<=0||endpointTolerance>20)throw new RangeError('Endpoint tolerance must be between 0 and 20 metres');
@@ -11,34 +11,38 @@ export function auditOpenWorldRoadNetwork(roads,{endpointTolerance=1.5}={}){
   const dx=Math.sin(road.yaw)*road.length*.5,dz=Math.cos(road.yaw)*road.length*.5;
   valid.push({index,a:{x:road.x-dx,z:road.z-dz},b:{x:road.x+dx,z:road.z+dz}});
  }
- const parent=valid.map((_,i)=>i),rank=valid.map(()=>0),degree=new Map(),buckets=new Map(),tol2=endpointTolerance*endpointTolerance;
- const find=x=>{while(parent[x]!==x){parent[x]=parent[parent[x]];x=parent[x];}return x;};
- const unite=(a,b)=>{a=find(a);b=find(b);if(a===b)return;if(rank[a]<rank[b])[a,b]=[b,a];parent[b]=a;if(rank[a]===rank[b])rank[a]++;};
- const key=(x,z)=>Math.floor(x/endpointTolerance)+','+Math.floor(z/endpointTolerance);
- const clusters=[],clusterBuckets=new Map();
- for(let i=0;i<valid.length;i++)for(const side of ['a','b']){
-  const point=valid[i][side],cx=Math.floor(point.x/endpointTolerance),cz=Math.floor(point.z/endpointTolerance);
-  let match=-1;
-  for(let x=cx-1;x<=cx+1;x++)for(let z=cz-1;z<=cz+1;z++)for(const candidate of buckets.get(x+','+z)||[]){
-   const dx=point.x-candidate.x,dz=point.z-candidate.z;
-   if(dx*dx+dz*dz<=tol2){match=candidate.edge;break;}
+ const endpointParent=[],endpointRank=[],endpoints=[],buckets=new Map(),tol2=endpointTolerance*endpointTolerance;
+ const endpointFind=x=>{while(endpointParent[x]!==x){endpointParent[x]=endpointParent[endpointParent[x]];x=endpointParent[x];}return x;};
+ const endpointUnion=(a,b)=>{a=endpointFind(a);b=endpointFind(b);if(a===b)return;if(endpointRank[a]<endpointRank[b])[a,b]=[b,a];endpointParent[b]=a;if(endpointRank[a]===endpointRank[b])endpointRank[a]++;};
+ const cellKey=(x,z)=>Math.floor(x/endpointTolerance)+','+Math.floor(z/endpointTolerance);
+ for(let edge=0;edge<valid.length;edge++)for(const side of ['a','b']){
+  const point=valid[edge][side],id=endpoints.length,cx=Math.floor(point.x/endpointTolerance),cz=Math.floor(point.z/endpointTolerance);
+  endpoints.push({x:point.x,z:point.z,edge});endpointParent.push(id);endpointRank.push(0);
+  for(let x=cx-1;x<=cx+1;x++)for(let z=cz-1;z<=cz+1;z++)for(const other of buckets.get(x+','+z)||[]){
+   const dx=point.x-other.x,dz=point.z-other.z;
+   if(dx*dx+dz*dz<=tol2)endpointUnion(id,other.id);
   }
-  if(match>=0)unite(i,match);
-  const endpointBucket=key(point.x,point.z);let endpointList=buckets.get(endpointBucket);if(!endpointList){endpointList=[];buckets.set(endpointBucket,endpointList);}endpointList.push({x:point.x,z:point.z,edge:i});
-  let cluster=null;
-  for(let x=cx-1;x<=cx+1&&!cluster;x++)for(let z=cz-1;z<=cz+1&&!cluster;z++)for(const candidate of clusterBuckets.get(x+','+z)||[]){const dx=point.x-candidate.x,dz=point.z-candidate.z;if(dx*dx+dz*dz<=tol2){cluster=candidate;break;}}
-  if(!cluster){cluster={x:point.x,z:point.z,edges:new Set()};clusters.push(cluster);const bucketKey=key(point.x,point.z);let bucket=clusterBuckets.get(bucketKey);if(!bucket){bucket=[];clusterBuckets.set(bucketKey,bucket);}bucket.push(cluster);}
-  cluster.edges.add(i);
+  const key=cellKey(point.x,point.z);let bucket=buckets.get(key);if(!bucket){bucket=[];buckets.set(key,bucket);}bucket.push({id,x:point.x,z:point.z});
  }
- const sizes=new Map();for(let i=0;i<valid.length;i++){const root=find(i);sizes.set(root,(sizes.get(root)||0)+1);}
- const componentSizes=[...sizes.values()].sort((a,b)=>b-a);
- const junctions=clusters.filter(cluster=>cluster.edges.size>=3).length;
- const terminals=clusters.filter(cluster=>cluster.edges.size===1).length;
+ const junctionEdges=new Map();
+ for(let id=0;id<endpoints.length;id++){
+  const root=endpointFind(id);let edges=junctionEdges.get(root);
+  if(!edges){edges=new Set();junctionEdges.set(root,edges);}
+  edges.add(endpoints[id].edge);
+ }
+ const roadParent=valid.map((_,i)=>i),roadRank=valid.map(()=>0);
+ const roadFind=x=>{while(roadParent[x]!==x){roadParent[x]=roadParent[roadParent[x]];x=roadParent[x];}return x;};
+ const roadUnion=(a,b)=>{a=roadFind(a);b=roadFind(b);if(a===b)return;if(roadRank[a]<roadRank[b])[a,b]=[b,a];roadParent[b]=a;if(roadRank[a]===roadRank[b])roadRank[a]++;};
+ for(const edges of junctionEdges.values()){const list=[...edges];for(let i=1;i<list.length;i++)roadUnion(list[0],list[i]);}
+ const componentSizes=new Map();
+ for(let i=0;i<valid.length;i++){const root=roadFind(i);componentSizes.set(root,(componentSizes.get(root)||0)+1);}
+ const sizes=[...componentSizes.values()].sort((a,b)=>b-a);
+ const junctionCount=[...junctionEdges.values()].filter(edges=>edges.size>=3).length;
+ const terminalCount=[...junctionEdges.values()].filter(edges=>edges.size===1).length;
  return Object.freeze({
-  roadCount:valid.length,invalidRoadCount:roads.length-valid.length,endpointCount:clusters.length,
-  componentCount:componentSizes.length,largestComponentRoads:componentSizes[0]||0,
-  isolatedRoadCount:componentSizes.filter(size=>size===1).length,
-  junctionCount:junctions,terminalCount:terminals,
-  connected:componentSizes.length<=1
+  roadCount:valid.length,invalidRoadCount:roads.length-valid.length,endpointCount:junctionEdges.size,
+  componentCount:sizes.length,largestComponentRoads:sizes[0]||0,
+  isolatedRoadCount:sizes.filter(size=>size===1).length,
+  junctionCount,terminalCount,connected:sizes.length<=1
  });
 }
