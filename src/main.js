@@ -1779,7 +1779,7 @@ function buildWorld() {
     groundGeometry.setAttribute('position',new THREE.Float32BufferAttribute(blendPlan.positions,3));
     groundGeometry.setAttribute('color',new THREE.Float32BufferAttribute(blendPlan.colors,3));
     const groundUvs=new Float32Array(blendPlan.positions.length/3*2);
-    for(let vertex=0;vertex<blendPlan.positions.length/3;vertex++){groundUvs[vertex*2]=blendPlan.positions[vertex*3]/groundDetail.textureRepeat;groundUvs[vertex*2+1]=blendPlan.positions[vertex*3+2]/55;}
+    for(let vertex=0;vertex<blendPlan.positions.length/3;vertex++){groundUvs[vertex*2]=blendPlan.positions[vertex*3]/groundDetail.textureRepeat;groundUvs[vertex*2+1]=blendPlan.positions[vertex*3+2]/groundDetail.textureRepeat;}
     groundGeometry.setAttribute('uv',new THREE.BufferAttribute(groundUvs,2));
     groundGeometry.setIndex(blendPlan.indices);
     groundGeometry.computeVertexNormals();
