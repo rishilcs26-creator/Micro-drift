@@ -1530,10 +1530,14 @@ function buildWorld() {
     streamBankGeometry.setIndex(streamDetail.bankIndices);streamBankGeometry.computeVertexNormals();streamBankGeometry.computeBoundingSphere();
     const streamBankMesh=new THREE.Mesh(streamBankGeometry,mat(map.id==='watch'?0x625f55:0x827d6c,.99,0));
     streamBankMesh.name='open-world-mountain-stream-natural-banks';streamBankMesh.castShadow=false;streamBankMesh.receiveShadow=true;scene.add(streamBankMesh);
-    const streamStones=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),mat(0x77766f,.96,0),streamDetail.rockCount);
+    const streamStoneGeometry=new THREE.IcosahedronGeometry(1,1),streamStoneMaterial=mat(0x77766f,.96,0);
     const streamStoneTransform=new THREE.Object3D();
-    streamDetail.stones.forEach((stone,index)=>{streamStoneTransform.position.set(stone.x,stone.y+stone.scale*.28,stone.z);streamStoneTransform.rotation.set(.12,stone.rotation,.08);streamStoneTransform.scale.set(stone.scale*1.15,stone.scale*.62,stone.scale*.88);streamStoneTransform.updateMatrix();streamStones.setMatrixAt(index,streamStoneTransform.matrix);});
-    streamStones.instanceMatrix.needsUpdate=true;streamStones.name='open-world-mountain-stream-rounded-stones';streamStones.castShadow=false;streamStones.receiveShadow=false;scene.add(streamStones);
+    partitionOpenWorldInstances(streamDetail.stones,{cellSize:500}).forEach(cell=>{
+      const streamStones=new THREE.InstancedMesh(streamStoneGeometry,streamStoneMaterial,cell.items.length);
+      streamStones.name='open-world-mountain-stream-rounded-stones-'+cell.key;streamStones.castShadow=false;streamStones.receiveShadow=false;
+      cell.items.forEach((stone,index)=>{streamStoneTransform.position.set(stone.x,stone.y+stone.scale*.28,stone.z);streamStoneTransform.rotation.set(.12,stone.rotation,.08);streamStoneTransform.scale.set(stone.scale*1.15,stone.scale*.62,stone.scale*.88);streamStoneTransform.updateMatrix();streamStones.setMatrixAt(index,streamStoneTransform.matrix);});
+      streamStones.instanceMatrix.needsUpdate=true;streamStones.computeBoundingSphere();scene.add(streamStones);
+    });
     // Natural pools widen the quiet low points of each mountain stream.
     // Pool water and shore shelves are each combined into one lightweight mesh.
     const poolPlan=createMountainStreamPoolPlan({paths:streamPlan.paths,seed:Object.keys(MAPS).indexOf(map.id)+6629,maxPools:4,minRadius:11,maxRadius:24,shoreWidth:3.5,segments:20});
