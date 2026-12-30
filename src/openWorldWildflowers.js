@@ -17,7 +17,7 @@ const PALETTES=Object.freeze({
 });
 export function createOpenWorldWildflowerPlan({grass=[],destinationId='desk',maxCount=84,minSpacing=5.2}={}){
  if(!Array.isArray(grass))throw new TypeError('Wildflower grass candidates must be an array');
- if(!Number.isInteger(maxCount)||maxCount<0||maxCount>240)throw new RangeError('Wildflower count must be between 0 and 240');
+ if(!Number.isInteger(maxCount)||maxCount<0||maxCount>1200)throw new RangeError('Wildflower count must be between 0 and 240');
  if(!Number.isFinite(minSpacing)||minSpacing<2)throw new RangeError('Wildflower spacing must be at least 2 metres');
  const palette=PALETTES[destinationId]||PALETTES.desk;
  const candidates=grass.filter(g=>g&&Number.isFinite(g.x)&&Number.isFinite(g.z)).map((g,index)=>{
