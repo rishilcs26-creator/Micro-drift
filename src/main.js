@@ -1102,7 +1102,7 @@ function buildWorld() {
         geologyMesh.name='full-scale-road-cut-exposed-geological-strata';geologyMesh.receiveShadow=true;geologyMesh.castShadow=false;scene.add(geologyMesh);
       // Concrete headwalls and recessed pipe sleeves add drainage infrastructure
       // to selected cut banks; one instanced pipe batch limits draw calls.
-      const drainage=createRoadDrainagePlan(trackData.roads,{maxCulverts:8,minLength:68,bankInnerOffset:7,bankOuterOffset:27,pipeRadius:.82,pipeLength:18,seed:Object.keys(MAPS).indexOf(map.id)+307});
+      const drainage=createRoadDrainagePlan(trackData.roads,{maxCulverts:8,minLength:68,bankInnerOffset:7,bankOuterOffset:27,pipeRadius:.82,pipeLength:18,seed:Object.keys(MAPS).indexOf(map.id)+307,terrainHeightAt:openWorldTerrainHeightSampler});
       OPEN_WORLD_DRAINAGE_HEADWALL_COLLIDERS=createOpenWorldDrainageHeadwallColliders(drainage.culverts);
       if(drainage.count){
         const pipeGeometry=new THREE.CylinderGeometry(.82,.82,18,10,1,true);pipeGeometry.rotateZ(Math.PI/2);
@@ -1111,12 +1111,12 @@ function buildWorld() {
         const pipeTransform=new THREE.Object3D();
         const wallMaterial=mat(0x77766f,.94,0);
         drainage.culverts.forEach((culvert,index)=>{
-          pipeTransform.position.set(culvert.x,-.04,culvert.z);pipeTransform.rotation.set(0,culvert.yaw,0);pipeTransform.updateMatrix();pipes.setMatrixAt(index,pipeTransform.matrix);
+          pipeTransform.position.set(culvert.x,culvert.elevation-.04,culvert.z);pipeTransform.rotation.set(0,culvert.yaw,0);pipeTransform.updateMatrix();pipes.setMatrixAt(index,pipeTransform.matrix);
           const lateral=culvert.side*(culvert.pipeLength*.5);
           for(const end of [-1,1]){
             const offset=culvert.width?culvert.width*.5:culvert.pipeLength*.5;
             const x=culvert.x+Math.cos(culvert.yaw)*lateral*end,z=culvert.z-Math.sin(culvert.yaw)*lateral*end;
-            addBox(scene,.72,culvert.wallHeight,culvert.wallWidth,wallMaterial,x,.35,z,0,culvert.yaw,0);
+            addBox(scene,.72,culvert.wallHeight,culvert.wallWidth,wallMaterial,x,culvert.elevation+.35,z,0,culvert.yaw,0);
           }
         });
         pipes.instanceMatrix.needsUpdate=true;pipes.name='full-scale-road-drainage-pipe-sleeves';pipes.castShadow=false;pipes.receiveShadow=true;scene.add(pipes);
