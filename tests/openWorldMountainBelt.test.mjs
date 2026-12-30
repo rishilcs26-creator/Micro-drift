@@ -35,3 +35,15 @@ test('mountain heightfield supports dense PC terrain tessellation without changi
  assert.equal(plan.innerRadius,1350);
  assert.equal(plan.outerRadius,3650);
 });
+
+test('mountain belt is flattened along regional road corridors without flattening remote slopes',()=>{
+ const road={x:2500,z:0,yaw:0,length:300,width:12};
+ const settings={peaks,angularSegments:96,radialSegments:20};
+ const natural=createContinuousMountainBeltPlan(settings);
+ const roadCut=createContinuousMountainBeltPlan({...settings,roads:[road],roadClearance:34,roadBlend:76});
+ assert.equal(sampleContinuousMountainBeltHeight(roadCut,2500,0),0);
+ assert.equal(sampleContinuousMountainBeltHeight(roadCut,2550,0),0);
+ assert.ok(sampleContinuousMountainBeltHeight(roadCut,2750,0)>0);
+ assert.ok(Math.abs(sampleContinuousMountainBeltHeight(roadCut,2750,0)-sampleContinuousMountainBeltHeight(natural,2750,0))<1e-4);
+ assert.ok(roadCut.roadCandidateChecks<roadCut.vertexCount);
+});
