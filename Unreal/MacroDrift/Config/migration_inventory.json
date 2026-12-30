@@ -1,0 +1,1200 @@
+{
+  "project": "MACRO DRIFT",
+  "generated_from": "src/*.js on Build 293 branch",
+  "source_module_count": 198,
+  "port_policy": "No JavaScript file is considered integrated merely by copying it into Unreal. Each module requires a native implementation and matching validation.",
+  "implemented_in_build_293": [
+    "Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp",
+    "Unreal/MacroDrift/Content/Python/create_macro_drift_alpine_pass.py"
+  ],
+  "modules": [
+    {
+      "source": "src/absController.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/activeParticlePool.js",
+      "domain": "rendering_and_effects",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/aerodynamicDownforce.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/analytics.js",
+      "domain": "progression_persistence_ui",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/antiRollBar.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/apexModSystem.js",
+      "domain": "core_game_and_shared",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/brakeCooling.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/brakeDistribution.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/brakeThermals.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/checkpointRecovery.js",
+      "domain": "progression_persistence_ui",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/cinematicLens.js",
+      "domain": "rendering_and_effects",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/clutchThermals.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/combinedSlip.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/cornerKerbs.js",
+      "domain": "core_game_and_shared",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/destinationWindowGlow.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/differentialLockMap.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/driftEffects.js",
+      "domain": "drift_gameplay",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/driftRecovery.js",
+      "domain": "drift_gameplay",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/driveTorqueDistribution.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/engine.js",
+      "domain": "core_game_and_shared",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/engineCooling.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/environmentalRealism.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/foliageTranslucency.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/foliageWindUniforms.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/frameTaskGuard.js",
+      "domain": "rendering_and_effects",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/gameSfx.js",
+      "domain": "input_camera_audio",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/garagePersistence.js",
+      "domain": "progression_persistence_ui",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/grassTuftGeometry.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/inputControls.js",
+      "domain": "input_camera_audio",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/joystickControls.js",
+      "domain": "input_camera_audio",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/lateralTireForces.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/leafTranslucency.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/macroDriftDrivingSystem.js",
+      "domain": "drift_gameplay",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/main.js",
+      "domain": "core_game_and_shared",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/mapDistrictSystem.js",
+      "domain": "ai_traffic_and_navigation",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/mapLandmarkSystem.js",
+      "domain": "ai_traffic_and_navigation",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/mapStructureSystem.js",
+      "domain": "ai_traffic_and_navigation",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/mapTerrainSystem.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/maps.js",
+      "domain": "ai_traffic_and_navigation",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/mobileAtmosphere.js",
+      "domain": "rendering_and_effects",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/mobileContactShadow.js",
+      "domain": "rendering_and_effects",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/mobileFoliageQuality.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/mobileHeatHaze.js",
+      "domain": "rendering_and_effects",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/mobileMistQuality.js",
+      "domain": "rendering_and_effects",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/mobileNightSky.js",
+      "domain": "rendering_and_effects",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/mobilePerformance.js",
+      "domain": "rendering_and_effects",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/mobileRoadSurfaceQuality.js",
+      "domain": "rendering_and_effects",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/mobileVehicleLightGlow.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/mobileVehicleMaterials.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/mobileVehicleReflections.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/mobileVolumetricSmoke.js",
+      "domain": "rendering_and_effects",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/mobileWeatherBudget.js",
+      "domain": "rendering_and_effects",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/nightRoadMarkers.js",
+      "domain": "core_game_and_shared",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldArchitecture.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldDirectionGantries.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldDiscoveries.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldDiscoveryEcology.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldDiscoveryLandmarks.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldDiscoveryLandscape.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldDiscoveryWildlife.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldDistantMountains.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldDriftFx.js",
+      "domain": "drift_gameplay",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldEmergencyShoulders.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldFoliage.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldGeology.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldGrass.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldGroundDetail.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldGroundMoisture.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldHeadlights.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldLandscape.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldLandscapeApron.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldLighting.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldLuminaires.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldMist.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldMountainBelt.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldMountainCliffTransitions.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldMountainEcology.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldMountainMeadows.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldMountainRockStrata.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldMountainStreamDetails.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldMountainStreamPools.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldMountainStreams.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldMountainVegetation.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldMountainWetRocks.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldNightSky.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldPoolRipples.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldRetainingWalls.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldRoadCuttings.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldRoadDrainage.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldRoadEarthworks.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldRoadInfrastructure.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldRoadMarkingResponse.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldRoadMarkings.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldRoadReflectors.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldRoadRipples.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldRoadSafety.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldRoadShoulders.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldRoadWetness.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldRunoffChannels.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldScenicStops.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldShrubs.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldStreamFlow.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldStunts.js",
+      "domain": "drift_gameplay",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldTerrain.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldTerrainBlend.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldTerrainRelief.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldTireSpray.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldTraffic.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldTrafficLighting.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldTreeSpecies.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldWaterfallFlow.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldWaterfallSpray.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldWeather.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldWildflowers.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/openWorldWindDynamics.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/organicTreeCanopies.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/pbrSurfaceProfiles.js",
+      "domain": "rendering_and_effects",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/pcAdaptiveResolution.js",
+      "domain": "rendering_and_effects",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/pcAtmosphereFog.js",
+      "domain": "rendering_and_effects",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/pcAtmosphereGrade.js",
+      "domain": "rendering_and_effects",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/pcCascadedShadows.js",
+      "domain": "rendering_and_effects",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/pcCinematicLighting.js",
+      "domain": "rendering_and_effects",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/pcGpuFrameTimer.js",
+      "domain": "rendering_and_effects",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/pcGraphicsControl.js",
+      "domain": "rendering_and_effects",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/pcHeatHaze.js",
+      "domain": "rendering_and_effects",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/pcHeatHazeEffect.js",
+      "domain": "rendering_and_effects",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/pcMetallicFlakes.js",
+      "domain": "rendering_and_effects",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/pcOptimization.js",
+      "domain": "rendering_and_effects",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/pcParallaxOcclusion.js",
+      "domain": "rendering_and_effects",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/pcPostProcessingConfig.js",
+      "domain": "rendering_and_effects",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/pcShadowFit.js",
+      "domain": "rendering_and_effects",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/pcTextureFiltering.js",
+      "domain": "rendering_and_effects",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/pcTyreContactShadows.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/pcVehicleReflections.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/pcVolumetricSmoke.js",
+      "domain": "rendering_and_effects",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/phase5Water.js",
+      "domain": "core_game_and_shared",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/playerPreferences.js",
+      "domain": "progression_persistence_ui",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/postProcessing.js",
+      "domain": "rendering_and_effects",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/qaExpectations.js",
+      "domain": "progression_persistence_ui",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/raceProgression.js",
+      "domain": "drift_gameplay",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/referencePropSystem.js",
+      "domain": "ai_traffic_and_navigation",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/referenceVehicleModels.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/rivalAI.js",
+      "domain": "ai_traffic_and_navigation",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/roadCutGeology.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/roadDelineators.js",
+      "domain": "core_game_and_shared",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/roadParallaxOcclusion.js",
+      "domain": "core_game_and_shared",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/roadsideInfrastructure.js",
+      "domain": "core_game_and_shared",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/roadsideLighting.js",
+      "domain": "core_game_and_shared",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/routeGateSystem.js",
+      "domain": "drift_gameplay",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/routeRecovery.js",
+      "domain": "drift_gameplay",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/routeSurvey.js",
+      "domain": "ai_traffic_and_navigation",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/sessionDiagnostics.js",
+      "domain": "progression_persistence_ui",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/simBot.js",
+      "domain": "ai_traffic_and_navigation",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/skidMarks.js",
+      "domain": "rendering_and_effects",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/softGroundRutVisuals.js",
+      "domain": "core_game_and_shared",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/softGroundRuts.js",
+      "domain": "core_game_and_shared",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/startupDiagnostics.js",
+      "domain": "progression_persistence_ui",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/steeringDynamics.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/stuntScoring.js",
+      "domain": "drift_gameplay",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/stuntSystem.js",
+      "domain": "drift_gameplay",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/surfaceTextureQuality.js",
+      "domain": "rendering_and_effects",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/suspensionAlignment.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/suspensionDamping.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/suspensionGeometry.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/suspensionStops.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/terrainContact.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/terrainStreamer.js",
+      "domain": "world_environment",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/tireContactPatch.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/tireDynamics.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/tirePressureSetup.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/tirePressureThermal.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/tireService.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/tireThermalGrip.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/tireTreadDynamics.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/tireWear.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/trackMarkings.js",
+      "domain": "core_game_and_shared",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/trackRibbon.js",
+      "domain": "core_game_and_shared",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/trackSurfaceSystem.js",
+      "domain": "rendering_and_effects",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/transmissionCooling.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/transmissionProtection.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/transmissionShiftStrategy.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/transmissionShiftTorque.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/v8EngineAudio.js",
+      "domain": "input_camera_audio",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/v8Powertrain.js",
+      "domain": "core_game_and_shared",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/vehicle3dPhysics.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/vehicleAssetDiagnostics.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/vehicleFitDiagnostics.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/vehicleGrounding.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/vehiclePBRDetailMaps.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/vehiclePBRFinishes.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/vehiclePBRMaterialBinding.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/vehiclePBRPackageValidation.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/vehicleRuntimeQuality.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/vehicleWheelSegmentation.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/viewCameras.js",
+      "domain": "input_camera_audio",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/volumetricDriftSmoke.js",
+      "domain": "drift_gameplay",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/wheelContactPhysics.js",
+      "domain": "vehicle_dynamics",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    },
+    {
+      "source": "src/worldDriveQa.js",
+      "domain": "core_game_and_shared",
+      "native_status": "reference_only",
+      "notes": "Native Unreal port not yet completed; preserve behavior and regression expectations during migration."
+    }
+  ]
+}
