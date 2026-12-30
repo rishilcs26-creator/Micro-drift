@@ -25,7 +25,7 @@ try{
  page.on('console',message=>{if(message.type()==='error')errors.push(message.text());});
  page.on('pageerror',error=>errors.push(error.stack||String(error)));
  await page.goto('http://127.0.0.1:'+address.port+'/tests/pcVolumetricClouds.browser.html',{waitUntil:'load'});
- await page.waitForFunction(()=>window.__pcCloudSmoke?.status==='ready'||window.__pcCloudSmoke?.status==='error',{timeout:30000});
+ await page.waitForFunction(()=>window.__pcCloudSmoke?.status==='ready'||window.__pcCloudSmoke?.status==='error',undefined,{timeout:30000});
  const result=await page.evaluate(()=>window.__pcCloudSmoke);
  if(result.status!=='ready')throw new Error('Cloud browser fixture failed: '+result.message);
  if(result.profile!=='ultra'||!result.visible)throw new Error('Ultra cloud profile did not become visible');
