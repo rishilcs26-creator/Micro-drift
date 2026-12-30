@@ -33,3 +33,17 @@ test('invalid obstacle inputs are rejected',()=>{
  assert.throws(()=>createOpenWorldObstacleColliders({trees:{}}),TypeError);
  assert.throws(()=>createOpenWorldObstacleColliders({mountainInnerRadius:400}),RangeError);
 });
+
+test('tree and rock collider footprints are rejected inside road safety envelopes',()=>{
+ const road={x:0,z:0,length:240,width:12,yaw:0};
+ const c=createOpenWorldObstacleColliders({
+  roads:[road],
+  trees:[{x:0,z:40,scale:2},{x:30,z:180,scale:1}],
+  rocks:[{x:0,z:-55,scaleX:4,scaleZ:5},{x:35,z:-180,scaleX:3,scaleZ:3}],
+  mountainInnerRadius:1350,mountainOuterRadius:3650,mountainSegments:48
+ });
+ assert.ok(!c.circles.some(v=>v.kind==='tree'&&v.z===40));
+ assert.ok(!c.circles.some(v=>v.kind==='rock'&&v.z===-55));
+ assert.ok(c.circles.some(v=>v.kind==='tree'&&v.z===180));
+ assert.ok(c.circles.some(v=>v.kind==='rock'&&v.z===-180));
+});
