@@ -215,6 +215,9 @@ protected:
     UPROPERTY(EditAnywhere, Category="World|Road", meta=(ClampMin="240", ClampMax="2048"))
     int32 RoadSurfaceResolution = 720;
 
+    UPROPERTY(EditAnywhere, Category="World|Road|Surface", meta=(ClampMin="0.5", ClampMax="3.0", Units="Percent"))
+    float RoadCrossfallPercent = 1.5f;
+
     UPROPERTY(EditAnywhere, Category="World|Road", meta=(ClampMin="0.0", ClampMax="3.0"))
     float RoadBankingStrength = 1.0f;
 
