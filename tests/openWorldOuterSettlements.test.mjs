@@ -13,7 +13,7 @@ const types=[
 test('outer settlement planner deterministically places one road-clear pocket at each regional node',()=>{
  const layout=buildOpenWorldGeometry(MAPS.desk);
  const first=createOpenWorldOuterSettlementPlan({outerNodes:layout.regionalRoads.outerNodes,roads:layout.roads,outerRadius:layout.regionalRoads.outerRadiusRaw,worldScale:8,seed:442,districtTypes:types});
- const second=createOpenWorldOuterSettlementPlan({outerNodes:layout.outerSettlements.map((_,i)=>({x:layout.regionalRoads.outerRadiusRaw*Math.cos(i*Math.PI/4),z:layout.regionalRoads.outerRadiusRaw*Math.sin(i*Math.PI/4)})),roads:layout.roads,outerRadius:layout.regionalRoads.outerRadiusRaw,worldScale:8,seed:442,districtTypes:types});
+ const second=createOpenWorldOuterSettlementPlan({outerNodes:layout.regionalRoads.outerNodes,roads:layout.roads,outerRadius:layout.regionalRoads.outerRadiusRaw,worldScale:8,seed:443,districtTypes:types});
  assert.equal(first.length,8);
  assert.ok(first.every(d=>d.clearance>=120));
  assert.ok(first.every(d=>Math.hypot(d.x,d.z)>=3600&&Math.hypot(d.x,d.z)<=4300));
