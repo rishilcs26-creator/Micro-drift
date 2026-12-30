@@ -258,3 +258,13 @@ test('bridge structural braces and girders use instanced components rather than 
  assert.doesNotMatch(braceRegion,/NewObject<UStaticMeshComponent>/);
  assert.doesNotMatch(girderRegion,/NewObject<UStaticMeshComponent>/);
 });
+
+
+test('arched bridge adds instanced transverse under-deck cross beams',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/BridgeCrossBeams/);
+ assert.match(source,/constexpr int32 CrossBeamCount = 17/);
+ assert.match(source,/BridgeCrossBeams->AddInstanceWorldSpace\(BeamTransform\)/);
+ assert.match(source,/BridgeCrossBeams->DestroyComponent\(\)/);
+});
