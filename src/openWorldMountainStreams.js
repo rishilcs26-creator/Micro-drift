@@ -1,6 +1,7 @@
 // Route mountain streams from high source vertices to a real downhill edge outlet.
 // The radial heightfield has low outer and inner boundaries; tracing all the way
 // from one boundary to the other creates a false zero-drop path with uphill reversals.
+import { createRoadEnvelopeIndex } from './openWorldRoadSafety.js?v=shared-road-envelope-index-1';
 const wrap=(v,n)=>(v%n+n)%n;
 const circularDistance=(a,b,n)=>Math.min(Math.abs(a-b),n-Math.abs(a-b));
 export function createMountainStreamPlan({terrain=[],innerRadius=1350,outerRadius=3650,angularSegments=192,radialSegments=20,streamCount=4,width=5.2,waterLift=.32,seed=1,roads=[],roadClearance=12,roadIndex=null}={}){
