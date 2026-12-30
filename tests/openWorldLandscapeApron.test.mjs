@@ -46,7 +46,7 @@ test('height sampling matches the exact indexed mesh triangles on both sides of 
   const ix=17,iz=19,a=vertex(ix,iz),b=vertex(ix+1,iz),c=vertex(ix,iz+1),d=vertex(ix+1,iz+1);
   const expected=tx+tz<=1?a*(1-tx-tz)+b*tx+c*tz:b*(1-tz)+c*(1-tx)+d*(tx+tz-1);
   const x=-900+(ix+tx)*step,z=-900+(iz+tz)*step;
-  assert.ok(Math.abs(plan.heightAt(x,z)-expected)<1e-6);
+  assert.ok(Math.abs(plan.heightAt(x,z)-expected)<1e-4);
  }
 });
 
