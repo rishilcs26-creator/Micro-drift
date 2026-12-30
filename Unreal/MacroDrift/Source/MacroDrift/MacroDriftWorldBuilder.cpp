@@ -2119,8 +2119,12 @@ void AMacroDriftWorldBuilder::BuildRoadPuddles()
         UProceduralMeshComponent* Puddle = NewObject<UProceduralMeshComponent>(this);
         if (!Puddle) continue;
         Puddle->SetupAttachment(RootComponent);
-        Puddle->SetMobility(EComponentMobility::Movable);
-        Puddle->bUseAsyncCooking = true;
+        // Puddle geometry never deforms at runtime; only its material and
+        // visibility change with weather. Keep it static and out of physics/nav.
+        Puddle->SetMobility(EComponentMobility::Static);
+        Puddle->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Puddle->SetCanEverAffectNavigation(false);
+        Puddle->SetCastShadow(false);
         Puddle->RegisterComponent();
         UKismetProceduralMeshLibrary::CalculateTangentsForMesh(Vertices, Triangles, UVs, Normals, Tangents);
         Puddle->CreateMeshSection_LinearColor(0, Vertices, Triangles, Normals, UVs, Colours, Tangents, false);
