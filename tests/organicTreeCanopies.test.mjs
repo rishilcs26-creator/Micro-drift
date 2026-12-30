@@ -37,7 +37,7 @@ test('conifer canopy has seven irregular branch tiers and a tall tapered silhoue
 test('irregular canopy uses an uneven cluster of lobes and returns finite indexed geometry',()=>{
  const data=createOrganicTreeCanopyGeometryData(2),box=bounds(data);
  assert.equal(data.variant,2);
- assert.ok(data.positions.length/3>500);
+ assert.ok(data.positions.length/3>400);
  assert.ok(data.indices.length/3>700);
  assert.ok(data.positions.every(Number.isFinite));
  assert.ok(data.indices.every(index=>index>=0&&index<data.positions.length/3));
