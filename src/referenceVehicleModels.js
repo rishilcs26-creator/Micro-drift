@@ -33,7 +33,7 @@ const cache=new Map();
 
 export function getReferenceVehicleAssetSource(vehicleId,mobileOptimized=false){const entry=REFERENCE_VEHICLE_MODELS[vehicleId];return entry?(mobileOptimized?entry.mobileSrc:entry.src):null;}
 
-export function getReferenceVehicleLoadMode(enableWheelSegmentation=true,mobileOptimized=false,wheelIsolationVerified=false){const allowArticulation=enableWheelSegmentation&&wheelIsolationVerified;if(mobileOptimized)return allowArticulation?'articulated-mobile-lod':'static-mobile-lod';return allowArticulation?'articulated-pc':'static-complete-glb-preview';}
+export function getReferenceVehicleLoadMode(enableWheelSegmentation=true,mobileOptimized=false,wheelIsolationVerified=false){if(mobileOptimized)return 'static-mobile-lod';const allowArticulation=enableWheelSegmentation&&wheelIsolationVerified;return allowArticulation?'articulated-pc':'static-complete-glb-preview';}
 export function preserveCompleteVehicleOnWheelRecoveryFailure(loadMode,wheelRecovery,bodyTriangleCount=0){
  if(wheelRecovery?.loaded)return {loadMode,wheelRecovery,fallbackReason:null};
  const mobile=String(loadMode).includes('mobile');
