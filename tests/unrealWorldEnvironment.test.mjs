@@ -1174,3 +1174,17 @@ test('alpine rockfall catch fences use terrain and road-bank conforming instance
  assert.match(source,/AlpineRockfallFences->SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
  assert.match(source,/AlpineRockfallFences->SetCullDistances\(16000, 46000\)/);
 });
+
+ 
+test('rockfall catch fences include a dense terrain-following wire-net panel mesh',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/TObjectPtr<UProceduralMeshComponent> AlpineRockfallNetPanels/);
+ assert.match(source,/BuildAlpineRockfallNetPanels\(\);/);
+ assert.match(source,/constexpr int32 Stations = 96/);
+ assert.match(source,/constexpr int32 SpanCells = 6/);
+ assert.match(source,/constexpr int32 HeightCells = 6/);
+ assert.match(source,/const auto AddWire = \[&Vertices, &Triangles, &UVs, &Colours\]/);
+ assert.match(source,/AlpineRockfallNetPanels->CreateMeshSection_LinearColor/);
+ assert.match(source,/AlpineRockfallNetPanels->SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
+});
