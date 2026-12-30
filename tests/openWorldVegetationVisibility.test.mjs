@@ -8,6 +8,13 @@ test('visibility batches retain exact spatial cell bounds',()=>{
  assert.equal(batch.minX,-1000);assert.equal(batch.maxX,-500);assert.equal(batch.minZ,1500);assert.equal(batch.maxZ,2000);assert.equal(batch.visible,true);
 });
 
+test('chunk visibility batches support explicit world-space centres',()=>{
+ const mesh={visible:true};
+ const batch=createOpenWorldVisibilityBatch(mesh,{x:0,z:0},{cellSize:2000,centerX:-3300,centerZ:700,enterDistance:1500,exitDistance:1700});
+ assert.equal(batch.minX,-4300);assert.equal(batch.maxX,-2300);
+ assert.equal(batch.minZ,-300);assert.equal(batch.maxZ,1700);
+ assert.throws(()=>createOpenWorldVisibilityBatch(mesh,{x:0,z:0},{cellSize:2000,centerX:0}),TypeError);
+});
 test('far vegetation batches are hidden and near batches are restored',()=>{
  const near={visible:true},far={visible:true};
  const batches=[
