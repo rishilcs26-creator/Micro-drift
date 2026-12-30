@@ -24,7 +24,7 @@ export function sampleFleetAvoidance({
  const offsets=[0,-.22,.22,-.45,.45,-.7,.7,-1,1];
  const candidates=[...new Set(offsets.map(offset=>Number(clamp(desiredSteer+offset,-1,1).toFixed(4))))];
  const segments=staticColliders?.segments||[],circles=staticColliders?.circles||[];
- let bestSteer=clamp(desiredSteer,-1,1),bestScore=Infinity,bestRisk=0;
+ let bestSteer=clamp(desiredSteer,-1,1),bestScore=Infinity,bestRisk=0,desiredRisk=0;
  for(const candidate of candidates){
   let score=(candidate-desiredSteer)**2*2.4+(candidate-currentSteer)**2*.16,risk=0;
   for(const distance of sampleDistances){
@@ -49,8 +49,9 @@ export function sampleFleetAvoidance({
     if(penetration>0){const penalty=penetration*penetration;risk=Math.max(risk,penetration);score+=penalty*95;}
    }
   }
+  if(Math.abs(candidate-clamp(desiredSteer,-1,1))<1e-5)desiredRisk=risk;
   if(score<bestScore){bestScore=score;bestSteer=candidate;bestRisk=risk;}
  }
- if(bestRisk<=0)return {steer:clamp(desiredSteer,-1,1),active:false,risk:0};
+ if(desiredRisk<=0)return {steer:clamp(desiredSteer,-1,1),active:false,risk:0};
  return {steer:bestSteer,active:Math.abs(bestSteer-desiredSteer)>.08,risk:Number(bestRisk.toFixed(3))};
 }
