@@ -28,9 +28,9 @@ test('malformed samples are skipped and invalid collision settings are rejected'
  const result=createOpenWorldTrafficColliders([{x:NaN,z:0,yaw:0},{x:0,z:0,yaw:Infinity}]);
  assert.equal(result.segments.length,0);
 });
-test('dynamic traffic colliders update per frame and enter open-world physics only',()=>{
- assert.match(main,/createOpenWorldTrafficColliders\(samples\)/);
+test('autonomous QA fleet stays isolated from player collision physics',()=>{
  assert.match(main,/OPEN_WORLD_TRAFFIC_COLLIDERS=\{segments:\[\],circles:\[\]\}/);
+ assert.doesNotMatch(main,/OPEN_WORLD_TRAFFIC_COLLIDERS=createOpenWorldTrafficColliders/);
  assert.match(main,/\.\.\.OPEN_WORLD_TRAFFIC_COLLIDERS\.segments/);
  assert.match(html,/build-487-ambient-traffic-collisions-1/);
 });
