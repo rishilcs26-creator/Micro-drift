@@ -8,6 +8,33 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const round=v=>Number.isFinite(v)?Number(v.toFixed(3)):null;
 const clockNow=()=>typeof performance!=='undefined'&&typeof performance.now==='function'?performance.now():Date.now();
+// Dynamic broad phase: bucket predicted agent poses once per frame, then query
+// only adjacent cells for each physics step instead of scanning all 200 agents.
+export function buildAgentSpatialHash(entries,cellSize=30){
+ if(!Number.isFinite(cellSize)||cellSize<=0)throw new RangeError('Agent spatial hash cell size must be positive');
+ const buckets=new Map();
+ for(const entry of entries||[]){
+  if(!entry||!Number.isFinite(entry.x)||!Number.isFinite(entry.z))continue;
+  const cx=Math.floor(entry.x/cellSize),cz=Math.floor(entry.z/cellSize),key=cx+','+cz;
+  let bucket=buckets.get(key);if(!bucket)buckets.set(key,bucket=[]);bucket.push(entry);
+ }
+ return {cellSize,buckets};
+}
+export function queryAgentSpatialHash(index,x,z,{radius=30,excludeIndex=-1,maxResults=8}={}){
+ if(!index?.buckets||![x,z,radius].every(Number.isFinite)||radius<0)return [];
+ const {cellSize,buckets}=index,cx=Math.floor(x/cellSize),cz=Math.floor(z/cellSize),reach=Math.ceil(radius/cellSize),radiusSq=radius*radius,nearby=[];
+ for(let gx=cx-reach;gx<=cx+reach;gx++)for(let gz=cz-reach;gz<=cz+reach;gz++){
+  const bucket=buckets.get(gx+','+gz);if(!bucket)continue;
+  for(const entry of bucket){
+   if(entry.index===excludeIndex)continue;
+   const dx=entry.x-x,dz=entry.z-z,distanceSq=dx*dx+dz*dz;if(distanceSq>radiusSq)continue;
+   let insert=nearby.length;while(insert>0&&nearby[insert-1].distanceSq>distanceSq)insert--;
+   nearby.splice(insert,0,{...entry,distanceSq});if(nearby.length>maxResults)nearby.pop();
+  }
+ }
+ return nearby;
+}
+
 const finiteState=s=>[s.x,s.z,s.yaw,s.speed,s.rpm,s.slipAngle,s.damage,s.collisionCount].every(Number.isFinite);
 
 function laneDeviation(x,z,vehicle){
@@ -83,7 +110,7 @@ export function createOpenWorldTestFleet(plan=[],{
   return {id:vehicle.id||'test-'+index,plan:vehicle,engine,latest:engine.snapshot(),elapsed:0,accumulator:0,yawRate:0,stuckFor:0,offRouteFor:0,sampleClock:0,lastImpact:0,collisionEvents:0,impactEvents:0,stuckEvents:0,offRouteEvents:0,engineErrors:0,boundaryEvents:0,recoveryEvents:0,maxDeviation:0,maxSlip:0,maxSpeed:0,speedTotal:0,speedSamples:0,finite:true,events:[]};
  });
  const samples=[],events=[],visitedCells=new Set();
- let elapsed=0,cursor=0,totalSamples=0,collisionEvents=0,impactEvents=0,stuckEvents=0,offRouteEvents=0,nonFiniteFrames=0,engineErrors=0,boundaryEvents=0,recoveryEvents=0,processedSteps=0,staticBroadphaseCandidates=0,staticColliderSource=null,staticColliderIndex=null,lastFrameUpdateMs=0,totalFrameUpdateMs=0,maxFrameUpdateMs=0,frameCount=0,lastFrameAgentSteps=0;
+ let elapsed=0,cursor=0,totalSamples=0,collisionEvents=0,impactEvents=0,stuckEvents=0,offRouteEvents=0,nonFiniteFrames=0,engineErrors=0,boundaryEvents=0,recoveryEvents=0,processedSteps=0,staticBroadphaseCandidates=0,dynamicBroadphaseCandidates=0,staticColliderSource=null,staticColliderIndex=null,lastFrameUpdateMs=0,totalFrameUpdateMs=0,maxFrameUpdateMs=0,frameCount=0,lastFrameAgentSteps=0;
  const pushEvent=(agent,type,detail={})=>{
   const event={time:round(elapsed),mapId,vehicleId:agent.id,type,...detail};
   events.push(event);agent.events.push(event);
@@ -111,6 +138,8 @@ export function createOpenWorldTestFleet(plan=[],{
    for(const agent of agents)agent.accumulator=Math.min(.25,agent.accumulator+frame);
    // Keep every agent's physics clock close to wall time. The engine clamps one
    // call to 100 ms, so increase the time-slice batch when frame time rises.
+   const predictedEntries=agents.map((otherAgent,index)=>{const sample=vehicleSample(otherAgent);return {index,x:sample.x,z:sample.z,sample};});
+   const dynamicAgentIndex=buildAgentSpatialHash(predictedEntries,30);
    const requiredBatch=Math.ceil(agents.length*frame/.095);
    const count=Math.min(agents.length,Math.max(batchSize,requiredBatch));lastFrameAgentSteps=count;
    for(let n=0;n<count;n++){
@@ -126,14 +155,8 @@ export function createOpenWorldTestFleet(plan=[],{
     const throttle=speedError>.35?clamp(.2+speedError*.27,.2,.86):0;
     const brake=speedError<-.7?clamp((-speedError-.7)*.26,0,.65):0;
     const steer=clamp(-headingError/Math.max(.1,engine.config.maxSteerAngle)*1.12,-1,1);
-    const nearby=[];
-    for(let otherIndex=0;otherIndex<agents.length;otherIndex++){
-     if(otherIndex===activeIndex)continue;
-     const otherAgent=agents[otherIndex],other=otherAgent.latest,dx=(other.x+other.vx*otherAgent.accumulator)-engine.x,dz=(other.z+other.vz*otherAgent.accumulator)-engine.z,distanceSq=dx*dx+dz*dz;
-     if(distanceSq>=900)continue;
-     let insert=nearby.length;while(insert>0&&nearby[insert-1].distanceSq>distanceSq)insert--;
-     nearby.splice(insert,0,{sample:other,distanceSq});if(nearby.length>8)nearby.pop();
-    }
+    const nearby=queryAgentSpatialHash(dynamicAgentIndex,engine.x,engine.z,{radius:30,excludeIndex:activeIndex,maxResults:8});
+    dynamicBroadphaseCandidates+=nearby.length;
     const neighbours=nearby.map(item=>item.sample);
     // QA probes collide with one another and the world, never the player vehicle.
     const dynamic=createOpenWorldTrafficColliders(neighbours,{maxVehicles:Math.min(16,neighbours.length)});
@@ -189,7 +212,7 @@ export function createOpenWorldTestFleet(plan=[],{
   getVehicles(){return agents.map(vehicleSample);},
   getReport(){
    const speedSamples=agents.reduce((sum,a)=>sum+a.speedSamples,0),speedTotal=agents.reduce((sum,a)=>sum+a.speedTotal,0),totalCells=gridColumns*gridRows;
-   return {mapId,agentCount:agents.length,elapsedSeconds:round(elapsed),processedPhysicsSteps:processedSteps,staticBroadphaseCandidates,sampleCount:samples.length,totalSamples,performance:{lastFrameUpdateMs:round(lastFrameUpdateMs),meanFrameUpdateMs:round(frameCount?totalFrameUpdateMs/frameCount:0),maxFrameUpdateMs:round(maxFrameUpdateMs),lastFrameAgentSteps,staticCandidatesPerPhysicsStep:round(processedSteps?staticBroadphaseCandidates/processedSteps:0)},
+   return {mapId,agentCount:agents.length,elapsedSeconds:round(elapsed),processedPhysicsSteps:processedSteps,staticBroadphaseCandidates,dynamicBroadphaseCandidates,sampleCount:samples.length,totalSamples,performance:{lastFrameUpdateMs:round(lastFrameUpdateMs),meanFrameUpdateMs:round(frameCount?totalFrameUpdateMs/frameCount:0),maxFrameUpdateMs:round(maxFrameUpdateMs),lastFrameAgentSteps,staticCandidatesPerPhysicsStep:round(processedSteps?staticBroadphaseCandidates/processedSteps:0)},
     coverage:{visitedCells:visitedCells.size,totalCells,remainingCells:Math.max(0,totalCells-visitedCells.size),percent:round(visitedCells.size/totalCells*100),gridColumns,gridRows,halfExtent,visitedCellIds:[...visitedCells].sort((a,b)=>a-b)},
     collisionEvents,impactEvents,stuckEvents,offRouteEvents,recoveryEvents,nonFiniteFrames,engineErrors,boundaryEvents,
     meanSpeed:speedSamples?round(speedTotal/speedSamples):0,
