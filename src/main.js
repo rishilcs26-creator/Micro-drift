@@ -543,7 +543,7 @@ function flushBoxBatches(){
     // Static desk/track batches keep receiving the key light's shadow, but do
     // not enter the directional-light shadow pass. The moving player and rival
     // still cast dynamic shadows onto the world and each other.
-    mesh.castShadow=batch.parent!==scene;mesh.receiveShadow=true;mesh.frustumCulled=true;
+    mesh.castShadow=batch.parent!==scene&&batch.parent.userData?.castStaticShadows!==false;mesh.receiveShadow=true;mesh.frustumCulled=true;
     batch.boxes.forEach((box,index)=>{
       boxTransform.position.set(box.x,box.y,box.z);
       boxTransform.rotation.set(box.rx,box.ry,box.rz);
