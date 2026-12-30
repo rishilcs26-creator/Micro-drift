@@ -193,11 +193,13 @@ test('mobile full-resolution GLB remains visible when wheel extraction fails',()
 });
 
 test('successful wheel recovery retains articulated rig mode',()=>{
- const recovery={loaded:true,wheelNodeNames:['frontLeftWheelNode']};
+ const audit=[{wheel:'frontLeft',acceptedTriangles:1200,rejectedEnvelopeTriangles:12}];
+ const recovery={loaded:true,wheelNodeNames:['frontLeftWheelNode'],wheelIsolationAudit:audit};
  const result=preserveCompleteVehicleOnWheelRecoveryFailure('articulated-pc',recovery,10);
  assert.equal(result.loadMode,'articulated-pc');
  assert.equal(result.wheelRecovery,recovery);
  assert.equal(result.fallbackReason,null);
+ assert.deepEqual(result.wheelIsolationAudit,audit);
 });
 
 
