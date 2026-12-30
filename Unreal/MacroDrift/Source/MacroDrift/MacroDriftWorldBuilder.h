@@ -13,7 +13,6 @@ class UPostProcessComponent;
 class UMaterialInstanceDynamic;
 class UStaticMeshComponent;
 class UInstancedStaticMeshComponent;
-class UInstancedStaticMeshComponent;
 
 /**
  * First native Unreal environment slice. Builds a full-scale mountain-pass
