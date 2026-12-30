@@ -1186,8 +1186,9 @@ void AMacroDriftWorldBuilder::BuildRoad()
                 const float Sign = Edge == 0 ? -1.0f : 1.0f;
                 const FVector P = Center + Side * (Sign * RailOffset);
                 const float GroundZ = SampleTerrainHeight(P.X, P.Y) + 24.0f + Sign * RailOffset * FMath::Tan(BankAngle);
+                const FVector Forward = (After - Before).GetSafeNormal2D();
                 const FVector Across = Side * 9.0f;
-                const FVector Along = (After - Before).GetSafeNormal2D() * 6.0f;
+                const FVector Along = Forward * 6.0f;
                 const FVector Low = P + FVector(0, 0, RailHeight - 12.0f);
                 const FVector High = P + FVector(0, 0, RailHeight);
                 const FVector RailCorners[8] = {
@@ -1206,9 +1207,8 @@ void AMacroDriftWorldBuilder::BuildRoad()
                 {
                     const float PostDepth = 12.0f;
                     const float PostWidth = 12.0f;
-                    const FVector PostCenter = P + FVector(0, 0, RailHeight * 0.5f - 12.0f);
                     const FVector A = Side * (PostWidth * 0.5f);
-                    const FVector F = FVector(1, 0, 0) * PostDepth * 0.5f;
+                    const FVector F = Forward * PostDepth * 0.5f;
                     const FVector Up(0, 0, RailHeight - 12.0f);
                     const FVector BasePoint(P.X, P.Y, GroundZ);
                     const int32 PostBase = BarrierVertices.Num();
@@ -1230,7 +1230,6 @@ void AMacroDriftWorldBuilder::BuildRoad()
                         BarrierTriangles.Add(PostBase + PostFaces[Face + 1]);
                         BarrierTriangles.Add(PostBase + PostFaces[Face + 2]);
                     }
-                    (void)PostCenter;
                 }
             }
         }
@@ -1240,24 +1239,15 @@ void AMacroDriftWorldBuilder::BuildRoad()
             {
                 const int32 A = I * 16 + Edge * 8;
                 const int32 B = A + 16;
-                const int32 Faces[36] = {
-                    0,2,8, 8,2,10, 1,9,3, 9,11,3,
-                    0,8,1, 1,8,9, 2,3,10, 3,11,10,
-                    0,1,2, 1,3,2, 4,6,5, 5,6,7
+                const int32 CrossSectionEdges[24] = {
+                    0,1, 1,3, 3,2, 2,0, 4,5, 5,7, 7,6, 6,4, 0,4, 1,5, 2,6, 3,7
                 };
-                for (int32 Face = 0; Face < 24; Face += 3)
+                for (int32 EdgeIndex = 0; EdgeIndex < 24; EdgeIndex += 2)
                 {
-                    const int32 Indices[3] = { A + Faces[Face], A + Faces[Face + 1], B + Faces[Face + 2] };
-                    BarrierTriangles.Add(Indices[0]);
-                    BarrierTriangles.Add(Indices[1]);
-                    BarrierTriangles.Add(Indices[2]);
-                }
-                const int32 SideFaces[12] = { 4,12,6, 12,14,6, 5,7,13, 7,15,13 };
-                for (int32 Face = 0; Face < 12; Face += 3)
-                {
-                    BarrierTriangles.Add(A + SideFaces[Face]);
-                    BarrierTriangles.Add(A + SideFaces[Face + 1]);
-                    BarrierTriangles.Add(B + SideFaces[Face + 2]);
+                    const int32 V0 = CrossSectionEdges[EdgeIndex];
+                    const int32 V1 = CrossSectionEdges[EdgeIndex + 1];
+                    BarrierTriangles.Add(A + V0); BarrierTriangles.Add(A + V1); BarrierTriangles.Add(B + V1);
+                    BarrierTriangles.Add(A + V0); BarrierTriangles.Add(B + V1); BarrierTriangles.Add(B + V0);
                 }
             }
         }
