@@ -234,3 +234,13 @@ test('bridge railing balusters use one instanced component rather than dozens of
  assert.match(source,/BridgeRailingPosts->AddInstanceWorldSpace\(PostTransform\)/);
  assert.match(source,/BridgeRailingPosts->DestroyComponent\(\)/);
 });
+
+
+test('arched bridge receives instanced drainage scupper grates along both deck edges',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/BridgeScupperGrates/);
+ assert.match(source,/constexpr int32 ScupperStations = 18/);
+ assert.match(source,/BridgeScupperGrates->AddInstanceWorldSpace\(GrateTransform\)/);
+ assert.match(source,/BridgeScupperGrates->DestroyComponent\(\)/);
+});
