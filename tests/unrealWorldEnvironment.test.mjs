@@ -574,3 +574,9 @@ test('waterfall impact zones receive sparse upward splash droplets',()=>{
  assert.match(source,/const float Lift = 34\.0f/);
  assert.match(source,/WaterfallImpactDroplets->AddInstanceWorldSpace\(DropletTransform\)/);
 });
+
+
+test('waterfall impact effects anchor to sampled terrain fall height',()=>{
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(source,/const FVector Impact\(Top\.X, Top\.Y, TopZ - DropHeight\)/);
+});
