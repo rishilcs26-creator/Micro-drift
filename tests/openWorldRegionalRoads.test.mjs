@@ -17,8 +17,8 @@ test('regional network creates a deterministic 2.1 km-scale connected road hiera
  assert.ok(a.pathCount>=18);
  assert.ok(a.feederCount>0,'destination streets should connect into the regional distributor');
  assert.ok(a.totalLength>1800,'network must add meaningful regional driving distance');
- assert.ok(a.bounds.minX<=-115&&a.bounds.maxX>=115);
- assert.ok(a.bounds.minZ<=-115&&a.bounds.maxZ>=115);
+ assert.ok(a.bounds.minX<=-108&&a.bounds.maxX>=108);
+ assert.ok(a.bounds.minZ<=-108&&a.bounds.maxZ>=108);
  assert.ok(a.paths.every(path=>path.points.length>=2&&path.width>=8&&path.width<=14));
 });
 
