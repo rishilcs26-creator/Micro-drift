@@ -16,6 +16,17 @@ test('creates exactly 200 deterministic off-road coverage agents across the full
  assert.ok(Math.min(...zs)<=-4970);
  assert.ok(Math.max(...zs)>=4970);
  assert.ok(a.every(v=>v.area.minX>=-5000&&v.area.maxX<=5000&&v.area.minZ>=-5000&&v.area.maxZ<=5000));
+ for(const vehicle of a){
+  const turns=vehicle.path.slice(1).map((segment,index)=>Math.abs(Math.atan2(Math.sin(segment.yaw-vehicle.path[index].yaw),Math.cos(segment.yaw-vehicle.path[index].yaw))));
+  assert.ok(Math.max(...turns)<=.41,'rounded U-turns must avoid abrupt steering-angle jumps');
+  for(const segment of vehicle.path){
+   const endX=segment.x+Math.sin(segment.yaw)*segment.length,endZ=segment.z+Math.cos(segment.yaw)*segment.length;
+   assert.ok(segment.x>=vehicle.area.minX-1e-6&&segment.x<=vehicle.area.maxX+1e-6);
+   assert.ok(segment.z>=vehicle.area.minZ-1e-6&&segment.z<=vehicle.area.maxZ+1e-6);
+   assert.ok(endX>=vehicle.area.minX-1e-6&&endX<=vehicle.area.maxX+1e-6);
+   assert.ok(endZ>=vehicle.area.minZ-1e-6&&endZ<=vehicle.area.maxZ+1e-6);
+  }
+ }
 });
 
 test('coverage plan is independent of road ribbons and includes parallel sweeps inside each map tile',()=>{
