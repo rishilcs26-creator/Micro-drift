@@ -3136,7 +3136,7 @@ function createOpenWorldNightSkyVisuals(){
 }
 function updateOpenWorldTestFleet(dt){
   if(!openWorldTestFleet||!ambientTraffic||activeGameMode!=='openWorld')return;
-  openWorldTestFleet.step(dt,{bounds:{...OPEN_WORLD_PHYSICS_BOUNDS,colliders:openWorldFleetStaticColliders||{segments:[],circles:[]}},surfaceAt,terrainHeightAt:sampleOpenWorldGroundHeight,frameTimeMs:dt*1000});
+  openWorldTestFleet.step(dt,{bounds:{...OPEN_WORLD_PHYSICS_BOUNDS,colliders:openWorldFleetStaticColliders||{segments:[],circles:[]}},surfaceAt,terrainHeightAt:sampleOpenWorldGroundHeight,terrainGradeAt:openWorldTerrainHeightSampler,frameTimeMs:dt*1000});
   // Autonomous QA vehicles are isolated from player collision physics.
   OPEN_WORLD_TRAFFIC_COLLIDERS={segments:[],circles:[]};
   openWorldFleetPersistClock+=dt;if(openWorldFleetPersistClock>=30){openWorldFleetPersistClock=0;persistOpenWorldFleetReport();}
@@ -3396,7 +3396,8 @@ function frame(){
       boost:raceInputLocked?false:state.boostRequested,
       surface:surfaceAt(engine.x,engine.z),
       surfaceAt:(x,z)=>surfaceAt(x,z),
-      terrainHeightAt:sampleOpenWorldGroundHeight
+      terrainHeightAt:sampleOpenWorldGroundHeight,
+      terrainGradeAt:activeGameMode==='openWorld'?openWorldTerrainHeightSampler:null
     },{...(activeGameMode==='openWorld'?OPEN_WORLD_PHYSICS_BOUNDS:WORLD_PHYSICS_BOUNDS),colliders:activeGameMode==='openWorld'?{segments:[...OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.segments,...OPEN_WORLD_SCENERY_COLLIDERS.segments,...OPEN_WORLD_ROADSIDE_COLLIDERS.segments,...OPEN_WORLD_RETAINING_WALL_COLLIDERS.segments,...OPEN_WORLD_ROAD_CUT_COLLIDERS.segments,...OPEN_WORLD_DRAINAGE_HEADWALL_COLLIDERS.segments,...OPEN_WORLD_SCENIC_STOP_COLLIDERS.segments,...OPEN_WORLD_TRAFFIC_COLLIDERS.segments,...OPEN_WORLD_DISCOVERY_LANDMARK_COLLIDERS.segments],circles:[...OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.circles,...OPEN_WORLD_SCENERY_COLLIDERS.circles,...OPEN_WORLD_ROADSIDE_COLLIDERS.circles,...OPEN_WORLD_RETAINING_WALL_COLLIDERS.circles,...OPEN_WORLD_ROAD_REFLECTOR_COLLIDERS.circles,...OPEN_WORLD_SCENIC_STOP_COLLIDERS.circles,...OPEN_WORLD_ROADSIDE_LAMP_COLLIDERS.circles]}:TRACK_COLLIDERS});
 
     runtimePhysicsStepCount++;lastPhysicsStepAt=performance.now();
