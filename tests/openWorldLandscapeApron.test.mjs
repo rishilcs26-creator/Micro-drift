@@ -34,6 +34,7 @@ test('shared terrain sampler matches the rendered apron vertices and stays flat 
  const side=49,vertex=(ix,iz)=>plan.positions[(iz*side+ix)*3+1]+.13;
  assert.ok(Math.abs(plan.heightAt(-900,-900)-vertex(0,0))<1e-6);
  assert.ok(Math.abs(plan.heightAt(0,0))<1e-6,'road corridor keeps the shared ground datum');
+ assert.ok(Math.abs(plan.heightAt(70,0))<1e-6,'clipped road-edge cells stay flat in physics too');
  assert.equal(plan.heightAt(901,0),0);
  assert.equal(plan.heightAt(NaN,0),0);
 });
