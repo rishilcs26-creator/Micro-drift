@@ -109,3 +109,13 @@ test('traffic curvature speed data stays finite and reaches live samples',()=>{
  assert.ok(plan.every(vehicle=>Number.isFinite(vehicle.cornerDemand)&&Number.isFinite(vehicle.speedLimit)));
  assert.ok(samples.every(vehicle=>Number.isFinite(vehicle.speed)&&Number.isFinite(vehicle.speedLimit)&&vehicle.speed<=vehicle.speedLimit));
 });
+
+test('traffic spreads across the full regional ribbon set instead of the first few roads',()=>{
+ const wideRibbons=Array.from({length:24},(_,i)=>[[i*400,0],[i*400,180]]);
+ const plan=createOpenWorldTrafficPlan(wideRibbons,{maxVehicles:8,seed:73});
+ const indices=plan.map(vehicle=>vehicle.routeIndex).sort((a,b)=>a-b);
+ assert.equal(new Set(indices).size,8);
+ assert.ok(indices[0]<=2&&indices.at(-1)>=21);
+ assert.ok(plan.every(vehicle=>vehicle.routeCount===1&&vehicle.routeSlot===0));
+ assert.deepEqual(plan,createOpenWorldTrafficPlan(wideRibbons,{maxVehicles:8,seed:73}));
+});
