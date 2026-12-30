@@ -809,3 +809,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The per-map road and water audit ledger is surfaced in the readable ChatGPT summary and included in the export packet's map index, so cross-map audits are not collapsed into whichever map was last built.
 - Stuck detection uses low speed and commanded throttle intent before avoidance scaling. Avoidance telemetry records requested obstacle risk separately from residual risk after steering selection. Surface slip records explicitly labeled degrees and radians while retaining legacy degree aliases.
 - Automated checks do not replace a fresh browser run, visual water inspection or target-PC profiling.
+
+## Distinct-sector autonomous QA coverage
+
+- The 200-agent map sweep uses a rectangular 15 × 14 route-allocation grid, assigning each agent one distinct sector instead of repeating four sectors in the former 14 × 14 layout.
+- The route planner accepts independent row and column counts; its default remains square for existing callers. The actual measured coverage grid remains a separate 50 × 50 structure and is populated only by observed agent visits, never by assigned routes.
+- The player simulation remains isolated from the background fleet. The coverage planner cache key and entry HTML cache token are advanced together so clients do not retain the previous 14 × 14 route allocation.
+- Regression coverage checks 200 unique sector IDs across all eleven destinations, deterministic plans, bounded path geometry, and the existing 50 × 50 observed-coverage contract.
