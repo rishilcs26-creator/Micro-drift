@@ -3066,7 +3066,8 @@ function registerWeatherMaterial(material){
 }
 function registerOpenWorldRoadWetnessMaterial(material){
   if(!material||!material.isMeshStandardMaterial)return;
-  const uniforms={uRoadWetness:{value:0},uRoadRoughness:{value:.86},uRoadReflection:{value:0},uRoadPuddleContrast:{value:0},uRoadNight:{value:0},uRoadRippleCount:{value:8},uRoadDetailScale:{value:1},uRoadRippleEvents:{value:Array.from({length:8},()=>new THREE.Vector4())}};
+  const roadMicrofacetStrength=!pcGraphicsDevice?0:(pcGraphicsProfile.id==='ultra'?1:pcGraphicsProfile.id==='high'?.78:.48);
+  const uniforms={uRoadWetness:{value:0},uRoadRoughness:{value:.86},uRoadReflection:{value:0},uRoadPuddleContrast:{value:0},uRoadNight:{value:0},uRoadRippleCount:{value:8},uRoadDetailScale:{value:1},uRoadMicrofacetStrength:{value:roadMicrofacetStrength},uRoadRippleEvents:{value:Array.from({length:8},()=>new THREE.Vector4())}};
   if(mobileGraphics)applyMobileRoadSurfaceProfile(uniforms,mobilePerformanceState.qualityTier);
   const previousCompile=material.onBeforeCompile;
   material.onBeforeCompile=shader=>{
@@ -3074,7 +3075,7 @@ function registerOpenWorldRoadWetnessMaterial(material){
     Object.assign(shader.uniforms,uniforms);
     shader.vertexShader='varying vec3 vMacroRoadWorld;\n'+shader.vertexShader;
     shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvec4 macroRoadWorldPosition = modelMatrix * vec4(transformed, 1.0);\nvMacroRoadWorld = macroRoadWorldPosition.xyz;');
-    shader.fragmentShader='varying vec3 vMacroRoadWorld;\nuniform float uRoadWetness;\nuniform float uRoadRoughness;\nuniform float uRoadReflection;\nuniform float uRoadPuddleContrast;\nuniform float uRoadNight;\nuniform int uRoadRippleCount;\nuniform float uRoadDetailScale;\nuniform vec4 uRoadRippleEvents[8];\n'+shader.fragmentShader;
+    shader.fragmentShader='varying vec3 vMacroRoadWorld;\nuniform float uRoadWetness;\nuniform float uRoadRoughness;\nuniform float uRoadReflection;\nuniform float uRoadPuddleContrast;\nuniform float uRoadNight;\nuniform float uRoadMicrofacetStrength;\nuniform int uRoadRippleCount;\nuniform float uRoadDetailScale;\nuniform vec4 uRoadRippleEvents[8];\n'+shader.fragmentShader;
     shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
 float macroRoadPattern = 0.5 + 0.5 * sin(vMacroRoadWorld.x * 0.19 + sin(vMacroRoadWorld.z * 0.13) * 1.7) * cos(vMacroRoadWorld.z * 0.23);
 float macroRoadPuddle = smoothstep(0.42, 0.86, macroRoadPattern) * uRoadPuddleContrast * uRoadDetailScale;
@@ -3091,6 +3092,14 @@ for (int rippleIndex = 0; rippleIndex < 8; rippleIndex++) {
  float rippleEnvelope = exp(-rippleAge * 1.8) * rippleEvent.w * step(0.0, 1.45 - rippleAge);
  macroRoadRipple = max(macroRoadRipple, rippleRing * rippleEnvelope * uRoadDetailScale);
 }
+// Layered world-space breakup keeps rain-darkened asphalt from reading as a uniform plastic sheet.
+float macroRoadGrainA = sin(vMacroRoadWorld.x * 3.1 + sin(vMacroRoadWorld.z * 0.71) * 1.25) *
+                        cos(vMacroRoadWorld.z * 2.35 + sin(vMacroRoadWorld.x * 0.53) * 0.85);
+float macroRoadGrainB = sin(vMacroRoadWorld.x * 8.7 + vMacroRoadWorld.z * 6.4) *
+                        cos(vMacroRoadWorld.z * 7.9 - vMacroRoadWorld.x * 5.8);
+float macroRoadMicrofacetBreakup = macroRoadGrainA * 0.68 + macroRoadGrainB * 0.32;
+float macroRoadStreakMask = macroRoadWetMask * (1.0 - macroRoadPuddle * 0.72) * uRoadMicrofacetStrength;
+roughnessFactor = clamp(roughnessFactor + macroRoadMicrofacetBreakup * 0.032 * macroRoadStreakMask, 0.04, 1.0);
 roughnessFactor = mix(roughnessFactor, uRoadRoughness - macroRoadPuddle * 0.08 - macroRoadRipple * 0.12, macroRoadWetMask);
 `);
     shader.fragmentShader=shader.fragmentShader.replace('#include <output_fragment>',`float macroRoadFresnel = pow(1.0 - max(dot(normalize(normal), normalize(vViewPosition)), 0.0), 2.0);
@@ -3100,7 +3109,7 @@ outgoingLight += macroRoadReflectTint * macroRoadRipple * macroRoadWetMask * (0.
 #include <output_fragment>`);
   };
   const previousKey=material.customProgramCacheKey?.bind(material);
-  material.customProgramCacheKey=()=>((previousKey?previousKey():'')+'|macro-open-world-wet-road-reflections-1');
+  material.customProgramCacheKey=()=>((previousKey?previousKey():'')+'|macro-open-world-wet-road-reflections-1|pc-wet-road-microfacet-breakup-1');
   material.userData.roadWetnessUniforms=uniforms;
   roadWetnessMaterials.push(material);
 }
