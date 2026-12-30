@@ -1415,3 +1415,19 @@ test('alpine canopy wind preserves elapsed time and fractional cadence at uneven
  assert.match(wind,/FoliageWindTime \+= WindDeltaSeconds \* StormWind/);
  assert.doesNotMatch(wind,/UpdateInterval \* 2\.0f/);
 });
+
+
+test('alpine stream turbidity has a delayed art-directable storm response',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/float AlpineStreamTurbidityStart = 0\.32f/);
+ assert.match(header,/float AlpineStreamTurbidityEnd = 0\.88f/);
+ assert.match(header,/float AlpineStreamStormRoughness = 0\.32f/);
+ const start=source.indexOf('void AMacroDriftWorldBuilder::UpdateAlpineWeather(float');
+ const end=source.indexOf('void AMacroDriftWorldBuilder::ConfigureLighting()',start);
+ const weather=source.slice(start,end);
+ assert.match(weather,/FMath::SmoothStep\(TurbidityStart, TurbidityEnd, Weather\)/);
+ assert.match(weather,/CurrentStreamStormResponse - StreamTurbidity/);
+ assert.match(weather,/FMath::Lerp\(0\.18f, StormRoughness, StreamTurbidity\)/);
+ assert.match(weather,/FMath::Lerp\(0\.16f, 0\.04f, StreamTurbidity\)/);
+});

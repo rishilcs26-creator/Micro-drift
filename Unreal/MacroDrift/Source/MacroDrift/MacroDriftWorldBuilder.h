@@ -308,6 +308,15 @@ protected:
     UPROPERTY(EditAnywhere, Category="World|Weather|Road", meta=(ClampMin="0.01", ClampMax="1.0"))
     float RoadWetnessDryingRate = 0.16f;
 
+    UPROPERTY(EditAnywhere, Category="World|Weather|Water", meta=(ClampMin="0.0", ClampMax="0.95"))
+    float AlpineStreamTurbidityStart = 0.32f;
+
+    UPROPERTY(EditAnywhere, Category="World|Weather|Water", meta=(ClampMin="0.05", ClampMax="1.0"))
+    float AlpineStreamTurbidityEnd = 0.88f;
+
+    UPROPERTY(EditAnywhere, Category="World|Weather|Water", meta=(ClampMin="0.18", ClampMax="0.65"))
+    float AlpineStreamStormRoughness = 0.32f;
+
     UPROPERTY(EditAnywhere, Category="World|Performance", meta=(ClampMin="15.0", ClampMax="120.0"))
     float AlpineFoliageUpdateRate = 45.0f;
 
