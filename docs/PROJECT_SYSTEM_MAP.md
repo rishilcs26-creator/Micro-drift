@@ -121,7 +121,9 @@ flowchart TD
   SCENE --> RENDER[PC graphics profile, shadows, reflections and post FX]
   ENGINE --> RENDER
   MAIN --> FLEET[200-car map QA fleet]
-  MAPS --> COVERAGE[14x14 off-road sweep route planner]
+  MAPS --> COVERAGE[15x14 unique-sector off-road sweep route planner]
+  FLEET --> LEDGER[Per-map cumulative observed coverage across saved sessions]
+  LEDGER --> COMPLETION[Separate sampled coverage and validation gate status]
   HEIGHT --> PLAYER[Player rendered ground elevation]
   HEIGHT --> FLEET
   TERRAIN --> FLEET
