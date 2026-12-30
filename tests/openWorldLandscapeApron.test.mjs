@@ -66,9 +66,9 @@ test('road spatial index preserves safe terrain clipping while reducing candidat
 });
 
 test('regional apron spans the complete ten-kilometre open-world envelope with distant relief',()=>{
- const plan=createLandscapeApronPlan({roads,extent:5000,segments:256,seed:219,roadClearance:34,maxRelief:110,edgeFade:620,detailExtent:520,detailSeed:81,detailRoadClearance:34,detailMaxRelief:13});
+ const plan=createLandscapeApronPlan({roads,extent:5000,segments:512,seed:219,roadClearance:34,maxRelief:110,edgeFade:620,detailExtent:520,detailSeed:81,detailRoadClearance:34,detailMaxRelief:13});
  assert.equal(plan.extent,5000);
- assert.equal(plan.vertexCount,257*257);
+ assert.equal(plan.vertexCount,513*513);
  assert.ok(Math.max(...plan.positions.filter((_,i)=>i%3===1))<=109.87);
  assert.equal(plan.heightAt(-5000,0),0);
  assert.equal(plan.heightAt(5000,0),0);
@@ -84,7 +84,7 @@ test('all eleven destinations keep their complete road networks on the shared re
  assert.equal(ids.length,11);
  for(const id of ids){
   const layout=buildOpenWorldGeometry(MAPS[id]);
-  const terrain=createLandscapeApronPlan({roads:layout.roads,extent:5000,segments:256,seed:ids.indexOf(id)+211,roadClearance:34,maxRelief:110,edgeFade:620,detailExtent:520,detailSeed:ids.indexOf(id)+73,detailRoadClearance:34,detailMaxRelief:13});
+  const terrain=createLandscapeApronPlan({roads:layout.roads,extent:5000,segments:512,seed:ids.indexOf(id)+211,roadClearance:34,maxRelief:110,edgeFade:620,detailExtent:520,detailSeed:ids.indexOf(id)+73,detailRoadClearance:34,detailMaxRelief:13});
   assert.equal(terrain.extent,5000,id+' terrain extent');
   assert.ok(layout.roads.length>30,id+' road graph must be represented');
   for(let i=0;i<layout.roads.length;i+=Math.max(1,Math.floor(layout.roads.length/24))){
