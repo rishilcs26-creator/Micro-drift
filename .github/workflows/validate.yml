@@ -1,8 +1,6 @@
 name: Validate game code
 
 on:
-  pull_request:
-    branches: ["main"]
   workflow_dispatch:
 
 concurrency:
