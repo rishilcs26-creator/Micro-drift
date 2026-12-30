@@ -2666,6 +2666,7 @@ void AMacroDriftWorldBuilder::BuildWaterfallImpactMist()
     if (MistBase)
     {
         UMaterialInstanceDynamic* MistMaterial = UMaterialInstanceDynamic::Create(MistBase, this);
+        WaterfallMistDynamicMaterial = MistMaterial;
         if (MistMaterial)
         {
             const FLinearColor MistTint(0.48f, 0.68f, 0.72f, 1.0f);
@@ -2734,6 +2735,7 @@ void AMacroDriftWorldBuilder::BuildWaterfallImpactDroplets()
     if (DropletBase)
     {
         UMaterialInstanceDynamic* DropletMaterial = UMaterialInstanceDynamic::Create(DropletBase, this);
+        WaterfallDropletDynamicMaterial = DropletMaterial;
         if (DropletMaterial)
         {
             const FLinearColor DropletTint(0.62f, 0.83f, 0.88f, 1.0f);
@@ -3659,6 +3661,33 @@ void AMacroDriftWorldBuilder::UpdateAlpineWeather(float DeltaSeconds)
         AlpineStreamRiffleMaterial->SetVectorParameterValue(TEXT("BaseColor"), FoamTint);
         AlpineStreamRiffleMaterial->SetScalarParameterValue(TEXT("Roughness"),
             FMath::Lerp(0.34f, 0.52f, RiffleStormResponse));
+    }
+    // Storms lift more spray from waterfall impacts and cool airborne droplets
+    // against the overcast environment. Throttle MID writes with a response threshold.
+    const float WaterfallSprayResponse = FMath::SmoothStep(0.18f, 0.82f, Weather);
+    if (FMath::Abs(CurrentWaterfallSprayResponse - WaterfallSprayResponse) > 0.012f)
+    {
+        CurrentWaterfallSprayResponse = WaterfallSprayResponse;
+        if (WaterfallMistDynamicMaterial)
+        {
+            const FLinearColor MistTint = FMath::Lerp(
+                FLinearColor(0.48f, 0.68f, 0.72f, 1.0f),
+                FLinearColor(0.62f, 0.73f, 0.79f, 1.0f), WaterfallSprayResponse);
+            WaterfallMistDynamicMaterial->SetVectorParameterValue(TEXT("Color"), MistTint);
+            WaterfallMistDynamicMaterial->SetVectorParameterValue(TEXT("BaseColor"), MistTint);
+            WaterfallMistDynamicMaterial->SetScalarParameterValue(TEXT("Roughness"),
+                FMath::Lerp(0.92f, 0.84f, WaterfallSprayResponse));
+        }
+        if (WaterfallDropletDynamicMaterial)
+        {
+            const FLinearColor DropletTint = FMath::Lerp(
+                FLinearColor(0.62f, 0.83f, 0.88f, 1.0f),
+                FLinearColor(0.72f, 0.86f, 0.92f, 1.0f), WaterfallSprayResponse);
+            WaterfallDropletDynamicMaterial->SetVectorParameterValue(TEXT("Color"), DropletTint);
+            WaterfallDropletDynamicMaterial->SetVectorParameterValue(TEXT("BaseColor"), DropletTint);
+            WaterfallDropletDynamicMaterial->SetScalarParameterValue(TEXT("Roughness"),
+                FMath::Lerp(0.18f, 0.26f, WaterfallSprayResponse));
+        }
     }
     const float RainSoak = FMath::SmoothStep(0.12f, 0.82f, Weather);
     // Wet asphalt accumulates moisture faster than it dries after a storm.
