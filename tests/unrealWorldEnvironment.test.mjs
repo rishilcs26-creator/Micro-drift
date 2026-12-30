@@ -398,6 +398,10 @@ test('alpine instance families receive deterministic per-instance material varia
  assert.match(material,/varied_roughness/);
  assert.match(material,/connect\(instance_variation, "", varied_roughness, "B"\)/);
  assert.match(material,/MP_ROUGHNESS/);
+ assert.match(material,/MaterialExpressionSaturate/);
+ assert.match(material,/bounded_roughness/);
+ assert.match(material,/connect\(varied_roughness, "", bounded_roughness, "Input"\)/);
+ assert.match(material,/connect_material_property\(bounded_roughness, "", unreal\.MaterialProperty\.MP_ROUGHNESS\)/);
 });
 
 
