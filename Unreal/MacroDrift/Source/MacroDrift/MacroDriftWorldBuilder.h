@@ -30,7 +30,7 @@ public:
     virtual void Tick(float DeltaSeconds) override;
 
     UFUNCTION(BlueprintCallable, Category="World|Road|Weather")
-    void SetRoadWetness(float Wetness);
+    void SetRoadWetness(float Wetness);\n\n    UFUNCTION(BlueprintCallable, Category="World|Weather")\n    void SetAlpineWeatherIntensity(float Intensity);
 
 protected:
     UPROPERTY(VisibleAnywhere, Category="World")
@@ -169,11 +169,11 @@ private:
     UPROPERTY(Transient)
     TObjectPtr<UMaterialInstanceDynamic> RoadDynamicMaterial;
 
-    float CurrentRoadWetness = 0.0f;
+    float CurrentRoadWetness = 0.0f;\n    float CurrentWeatherIntensity = 0.0f;\n    float TargetWeatherIntensity = 0.0f;
     float FoliageWindTime = 0.0f;
     TArray<FTransform> AlpineCanopyRestTransforms;
     TArray<float> AlpineCanopyWindPhases;
-    void UpdateAlpineFoliageWind(float DeltaSeconds);
+    void UpdateAlpineFoliageWind(float DeltaSeconds);\n    void UpdateAlpineWeather(float DeltaSeconds);
     void BuildTerrain();
     void BuildHighAlpineSnowdrifts();
     void BuildWindScouredSnowStreaks();
