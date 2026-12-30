@@ -222,6 +222,7 @@ const foliageSunDirection=new THREE.Vector3();
 const waterfallFlowMaterials=[];
 const poolRippleMaterials=[];
 const mountainStreamFlowMaterials=[];
+let streamBankUniforms=null;
 const ORIGINAL_VEHICLE_IDS=Object.freeze(['timeAttack','outlaw','kei','jdm']);
 let selectedVehicleId=ORIGINAL_VEHICLE_IDS.includes(playerPreferences.vehicle)?playerPreferences.vehicle:'timeAttack';
 let stuntRamp=null,stuntRamps=[];
@@ -790,6 +791,7 @@ function buildWorld() {
   waterfallFlowMaterials.length=0;
   poolRippleMaterials.length=0;
   mountainStreamFlowMaterials.length=0;
+  streamBankUniforms=null;
   // Rebuild only the selected environment. The WebGL renderer and its canvas
   // are retained; old scene resources are released before the new map is made.
   if(scene)scene.traverse(disposeSceneResource);
@@ -1417,7 +1419,7 @@ function buildWorld() {
     const streamBankGeometry=new THREE.BufferGeometry();
     streamBankGeometry.setAttribute('position',new THREE.Float32BufferAttribute(streamDetail.bankPositions,3));
     streamBankGeometry.setIndex(streamDetail.bankIndices);streamBankGeometry.computeVertexNormals();streamBankGeometry.computeBoundingSphere();
-    const streamBankUniforms={wetness:{value:0}};
+    streamBankUniforms={wetness:{value:0}};
     const streamBankMaterial=new THREE.MeshStandardMaterial({color:map.id==='watch'?0x625f55:0x827d6c,roughness:.99,metalness:0});
     registerMountainBankWetnessMaterial(streamBankMaterial,streamBankUniforms);
     const streamBankMesh=new THREE.Mesh(streamBankGeometry,streamBankMaterial);
