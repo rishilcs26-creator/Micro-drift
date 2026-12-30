@@ -7,10 +7,16 @@ function validLevels(segments,thresholds){
  if(!Array.isArray(thresholds)||thresholds.length!==3||thresholds.some((n)=>!Number.isFinite(n)||n<=0)||thresholds.some((n,i)=>i&&n<=thresholds[i-1]))return false;
  return true;
 }
-export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=1000,segments=DEFAULT_SEGMENTS,thresholds=DEFAULT_THRESHOLDS}={}){
- if(typeof heightAt!=='function'||!Number.isFinite(extent)||extent<=0||!Number.isFinite(chunkSize)||chunkSize<=0||!validLevels(segments,thresholds)||Math.abs(extent*2/chunkSize-Math.round(extent*2/chunkSize))>1e-8)throw new RangeError('Regional terrain LOD settings are invalid');
+export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=1000,segments=DEFAULT_SEGMENTS,thresholds=DEFAULT_THRESHOLDS,hysteresis=150}={}){
+ if(typeof heightAt!=='function'||!Number.isFinite(extent)||extent<=0||!Number.isFinite(chunkSize)||chunkSize<=0||!validLevels(segments,thresholds)||!Number.isFinite(hysteresis)||hysteresis<0||Math.abs(extent*2/chunkSize-Math.round(extent*2/chunkSize))>1e-8)throw new RangeError('Regional terrain LOD settings are invalid');
  const columns=Math.round(extent*2/chunkSize),levels=segments.slice(),limits=thresholds.slice(),chunks=[];
  function levelAt(x,z){const d=Math.hypot(x,z);return d<limits[0]?0:d<limits[1]?1:d<limits[2]?2:3;}
+ function nextLevel(distance,current){
+  let lod=current;
+  while(lod>0&&distance<limits[lod-1]-hysteresis)lod--;
+  while(lod<3&&distance>limits[lod]+hysteresis)lod++;
+  return lod;
+ }
  function buildChunk(id,cx,cz,lod){
   const count=levels[lod],step=chunkSize/count,x0=-extent+cx*chunkSize,z0=-extent+cz*chunkSize,baseVertexCount=(count+1)*(count+1),skirtDepth=32;
   const positions=new Float32Array((baseVertexCount+4*(count+1))*3),indices=new Uint32Array(count*count*6+4*count*6);
@@ -58,11 +64,11 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
   if(!Number.isFinite(x)||!Number.isFinite(z))return [];
   const changed=[];
   for(let cz=0;cz<columns;cz++)for(let cx=0;cx<columns;cx++){
-   const id=cz*columns+cx,centerX=-extent+(cx+.5)*chunkSize,centerZ=-extent+(cz+.5)*chunkSize,next=levelAt(centerX-x,centerZ-z);
+   const id=cz*columns+cx,centerX=-extent+(cx+.5)*chunkSize,centerZ=-extent+(cz+.5)*chunkSize,next=nextLevel(Math.hypot(centerX-x,centerZ-z),current.get(id));
    if(current.get(id)===next)continue;
    current.set(id,next);changed.push(buildChunk(id,cx,cz,next));
   }
   return changed;
  }
- return Object.freeze({extent,chunkSize,columns,chunks:Object.freeze(chunks),segments:Object.freeze(levels),thresholds:Object.freeze(limits),update,buildChunk});
+ return Object.freeze({extent,chunkSize,columns,hysteresis,chunks:Object.freeze(chunks),segments:Object.freeze(levels),thresholds:Object.freeze(limits),update,buildChunk});
 }
