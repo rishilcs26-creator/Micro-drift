@@ -80,7 +80,7 @@ test('PC volumetric clouds are wired to the desktop open-world weather loop and 
  assert.match(main,/createPCVolumetricClouds\(THREE,scene,camera/);
  assert.match(main,/updatePCVolumetricClouds\(pcCloudState/);
  assert.match(main,/disposePCVolumetricClouds\(pcCloudState\)/);
- assert.match(html,/pc-volumetric-clouds-1/);
+ assert.match(html,/pc-volumetric-clouds-2/);
 });
 
 test('cloud shader has a real browser WebGL compile-and-render regression gate',async()=>{
