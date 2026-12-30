@@ -289,3 +289,15 @@ test('waterfall plunge pools receive lightweight instanced splash spray accents'
  assert.match(foamRegion,/WaterfallSpray->AddInstanceWorldSpace\(DropletTransform\)/);
  assert.match(foamRegion,/WaterfallSpray->SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
 });
+
+
+test('cinematic alpine lighting adds cool skylight fill and bounded volumetric depth',()=>{
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(source,/SetVolumetricScatteringIntensity\(0\.8f\)/);
+ assert.match(source,/SetLowerHemisphereColor/);
+ assert.match(source,/SetIndirectLightingIntensity\(1\.1f\)/);
+ assert.match(source,/SetStartDistance\(9000\.0f\)/);
+ assert.match(source,/SetVolumetricFogViewDistance\(24000\.0f\)/);
+ assert.match(source,/SetVolumetricFogExtinctionScale\(0\.72f\)/);
+ assert.match(source,/SetVolumetricFogScatteringDistribution\(0\.25f\)/);
+});
