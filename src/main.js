@@ -70,6 +70,7 @@ import { createOpenWorldLightingProfile, sampleOpenWorldLighting } from './openW
 import { createOpenWorldNightSkyPlan, sampleOpenWorldNightSky } from './openWorldNightSky.js?v=moonlit-night-sky-1';
 import { sampleOpenWorldHeadlights } from './openWorldHeadlights.js?v=adaptive-night-headlights-1';
 import { createOpenWorldLandscapePlan } from './openWorldLandscape.js?v=full-scale-landscape-1';
+import { createOpenWorldSceneryColliders } from './openWorldSceneryCollision.js?v=build-491-scenery-collision-integration-1';
 import { createOpenWorldWeatherProfile, sampleOpenWorldWeather } from './openWorldWeather.js?v=open-world-weather-1';
 import { sampleOpenWorldFoliageWind } from './openWorldFoliage.js?v=wind-responsive-foliage-1';
 import { sampleOpenWorldWindDynamics } from './openWorldWindDynamics.js?v=dynamic-wind-gusts-1';
@@ -255,7 +256,7 @@ const modSystem=new ApexModSystem(selectedVehicleId);
 let activeBuild=modSystem.defaultBuild(),modResult=modSystem.validateAndOptimise(activeBuild);
 engine=new MacroDriftEngine({...modSystem.getEngineConfig(modResult),tirePressures:[...selectedTirePressureSetup.wheelPressures]});engine.config.tireTreadPattern=selectedTireTreadPattern;
 let raceCountdown=0,raceGoTimer=0,routeProgressIndex=0,raceFinishArmed=false,racePreviousPosition=null,menuReturnToRace=false,trackMapRefresh=0,garageStatsRefresh=0,garageSaveRefresh=0;
-let START_POS=new THREE.Vector3(), routeCheckpoints=[], TRACK_COLLIDERS={segments:[],circles:[]}, startYaw=-Math.PI/2;
+let START_POS=new THREE.Vector3(), routeCheckpoints=[], TRACK_COLLIDERS={segments:[],circles:[]}, OPEN_WORLD_SCENERY_COLLIDERS={segments:[],circles:[]}, startYaw=-Math.PI/2;
 const rivalDrivers=[];
 let dynamicDominoes=[];
 let skidMarkMesh=null,skidMarkIndex=0,skidMarkClock=0;
@@ -778,6 +779,7 @@ function disposeSceneResource(object){
   if(object.material){for(const material of Array.isArray(object.material)?object.material:[object.material])if(material&&typeof material.dispose==='function')material.dispose();}
 }
 function buildWorld() {
+  OPEN_WORLD_SCENERY_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS={segments:[],circles:[]};
   pcComposerState?.dispose();pcComposerState=null;pcBloomSelectionCar=null;
   pcCascadedShadowState?.dispose();pcCascadedShadowState=null;pcTyreContactShadowState?.dispose();pcTyreContactShadowState=null;
@@ -1039,6 +1041,7 @@ function buildWorld() {
     // One batched landscape dressing pass: natural tree lines and a distant,
     // broken ridgeline add real-world depth without adding road colliders.
     const landscape=createOpenWorldLandscapePlan({roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(MAPS).indexOf(map.id)+17,treeCount:180,extent:520});
+    OPEN_WORLD_SCENERY_COLLIDERS=createOpenWorldSceneryColliders({trees:landscape.trees});
     const treeTransform=new THREE.Object3D();
     const treeSpecies=createOpenWorldTreeSpeciesPlan({trees:landscape.trees,destinationId:map.id});
     const trunkMaterial=mat(0x51402f,.96,0);
@@ -1258,6 +1261,8 @@ function buildWorld() {
     // Low roadside outcrops add destination-specific geology beyond the
     // shoulder while remaining scenery-only and outside the drivable corridor.
     const geologyPlan=createOpenWorldGeologyPlan({roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(MAPS).indexOf(map.id)+1201,destinationId:map.id,maxCount:144,extent:520});
+    const geologyColliders=createOpenWorldSceneryColliders({rocks:geologyPlan.rocks});
+    OPEN_WORLD_SCENERY_COLLIDERS={segments:OPEN_WORLD_SCENERY_COLLIDERS.segments,circles:[...OPEN_WORLD_SCENERY_COLLIDERS.circles,...geologyColliders.circles]};
     if(geologyPlan.rocks.length){
       const geologyMaterial=mat(0x77736a,.96,.02);
       const boulders=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),geologyMaterial,geologyPlan.rocks.length);
@@ -1500,6 +1505,8 @@ function buildWorld() {
       roads:trackData.roads,districts:openWorldLayout.districts,
       seed:Object.keys(MAPS).indexOf(map.id)+41
     });
+    const buildingColliders=createOpenWorldSceneryColliders({buildings:architecturePlan.buildings});
+    OPEN_WORLD_SCENERY_COLLIDERS={segments:buildingColliders.segments,circles:OPEN_WORLD_SCENERY_COLLIDERS.circles};
     buildOpenWorldArchitecture({
       plan:architecturePlan,
       addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(scene,w,h,d,material,x,y,z,rx,ry,rz),
@@ -3336,7 +3343,7 @@ function frame(){
       surface:surfaceAt(engine.x,engine.z),
       surfaceAt:(x,z)=>surfaceAt(x,z),
       terrainHeightAt:(x,z)=>sampleTerrainHeight(x,z,surfaceAt(x,z))
-    },{...(activeGameMode==='openWorld'?OPEN_WORLD_PHYSICS_BOUNDS:WORLD_PHYSICS_BOUNDS),colliders:activeGameMode==='openWorld'?OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS:TRACK_COLLIDERS});
+    },{...(activeGameMode==='openWorld'?OPEN_WORLD_PHYSICS_BOUNDS:WORLD_PHYSICS_BOUNDS),colliders:activeGameMode==='openWorld'?{segments:[...OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.segments,...OPEN_WORLD_SCENERY_COLLIDERS.segments],circles:[...OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.circles,...OPEN_WORLD_SCENERY_COLLIDERS.circles]}:TRACK_COLLIDERS});
 
     runtimePhysicsStepCount++;lastPhysicsStepAt=performance.now();
     latestSim=sim;
