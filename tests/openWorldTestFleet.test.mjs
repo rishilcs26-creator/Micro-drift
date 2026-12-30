@@ -125,9 +125,20 @@ test('adaptive fleet scheduler lowers its batch when measured frame cost exceeds
  let now=0;
  const clock=()=>{now+=5;return now;};
  const fleet=createOpenWorldTestFleet(makePlan(4),{maxAgents:4,batchSize:4,initialBatchSize:4,frameBudgetMs:2,clock});
- fleet.step(.05,{bounds,surfaceAt:()=> 'asphalt',terrainHeightAt:()=>0});
+ fleet.step(.05,{bounds,surfaceAt:()=> 'asphalt',terrainHeightAt:()=>0,frameTimeMs:10});
  assert.equal(fleet.getReport().performance.lastFrameUpdateMs,5);
  assert.equal(fleet.getReport().performance.batchBudget,3);
- fleet.step(.05,{bounds,surfaceAt:()=> 'asphalt',terrainHeightAt:()=>0});
+ fleet.step(.05,{bounds,surfaceAt:()=> 'asphalt',terrainHeightAt:()=>0,frameTimeMs:10});
  assert.equal(fleet.getReport().performance.batchBudget,2);
+});
+
+test('fleet reduces its workload when whole-game frame time is over target even if its own cost is low',()=>{
+ let now=0;
+ const clock=()=>{now+=.5;return now;};
+ const fleet=createOpenWorldTestFleet(makePlan(4),{maxAgents:4,batchSize:4,initialBatchSize:4,frameBudgetMs:10,targetFrameMs:16.7,clock});
+ fleet.step(.05,{bounds,surfaceAt:()=> 'asphalt',terrainHeightAt:()=>0,frameTimeMs:40});
+ const performance=fleet.getReport().performance;
+ assert.equal(performance.lastFrameUpdateMs,.5);
+ assert.equal(performance.lastFrameTimeMs,40);
+ assert.equal(performance.batchBudget,3);
 });
