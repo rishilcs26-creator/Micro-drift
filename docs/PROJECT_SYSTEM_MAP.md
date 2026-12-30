@@ -791,3 +791,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Phase measurements use an independent profiling clock. They do not alter the physics clock, scheduler clock, agent time accumulation or player simulation.
 - The ChatGPT-ready Settings summary includes a compact cost breakdown when the new fields are available; older saved reports remain readable and show missing phase values honestly.
 - This instrumentation diagnoses where time is spent. It does not by itself reduce physics cost or guarantee the 2.5 ms budget; optimization should target the measured dominant phase and be verified with fresh browser telemetry plus target-PC profiling.
+
+
+## Downhill mountain-water routing and per-map audit history
+
+- Mountain streams no longer trace from the inner radial boundary all the way to the outer boundary. Both boundaries are faded to the same low datum, so that construction produced zero net outlet drop and could reverse uphill within a path.
+- Each stream now selects a high interior source in its own angular sector, searches descending terrain-grid neighbours, and terminates at the first reachable inner or outer boundary. Route order is source-to-outlet; the water shader direction follows that route. The generator does not silently label an uphill boundary-to-boundary ribbon as a valid stream.
+- The flow audit now includes source and outlet coordinates for each path. Uphill reversals and missing downhill outlets remain hard violations; waterfall candidates remain separately reported as physical steep-drop observations rather than being hidden by changing the threshold.
+- Road-grade, road-network, road-corridor and water-network audit snapshots are persisted by destination ID in browser local storage and included in fleet exports. Switching maps no longer overwrites the only copy of the previous map's audit evidence.
+- These checks are deterministic geometry-level tests. Visual stream-bank fit, hydrology, erosion, discharge and water-volume simulation remain separate future validation work.
