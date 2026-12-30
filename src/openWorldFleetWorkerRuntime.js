@@ -1,4 +1,4 @@
-import {createOpenWorldTestFleet} from './openWorldTestFleet.js?v=qa-fleet-phase-cost-telemetry-1';
+import {createOpenWorldTestFleet} from './openWorldTestFleet.js?v=qa-traction-demand-telemetry-1';
 import {createOpenWorldFleetEnvironment} from './openWorldFleetEnvironment.js?v=qa-fleet-phase-cost-telemetry-1';
 
 export function createOpenWorldFleetWorkerRuntime(postMessage){
