@@ -174,7 +174,7 @@ test('bridge receives eight transverse expansion joint strips with metallic mate
  assert.match(source,/constexpr int32 JointCount = 8/);
  assert.match(source,/BridgeExpansionJoints\.Reset\(\)/);
  assert.match(source,/JointMaterial->SetScalarParameterValue\(TEXT\("Metallic"\), 0\.72f\)/);
- assert.match(source,/JointTriangles\.Append/);
+ assert.match(source,/JointTriangles\.Add\(0\)/);
  assert.match(source,/BridgeExpansionJoints\.Add\(Joint\)/);
 });
 
