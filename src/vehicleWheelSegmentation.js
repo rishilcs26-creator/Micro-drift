@@ -331,6 +331,20 @@ export function analyzeReferenceWheelGeometry(geometry, { rotationY = 0, wheelCe
   };
 }
 
+export function createWheelIsolationAudit(acceptedTriangleCounts, rejectedEnvelopeTriangleCounts) {
+  if (!Array.isArray(acceptedTriangleCounts) || !Array.isArray(rejectedEnvelopeTriangleCounts) ||
+      acceptedTriangleCounts.length !== 4 || rejectedEnvelopeTriangleCounts.length !== 4 ||
+      [...acceptedTriangleCounts, ...rejectedEnvelopeTriangleCounts].some(value =>
+        !Number.isInteger(value) || value < 0)) {
+    throw new TypeError('Four non-negative integer wheel triangle counts are required');
+  }
+  return WHEEL_QUADRANTS.map((quadrant, index) => ({
+    wheel: quadrant.name,
+    acceptedTriangles: acceptedTriangleCounts[index],
+    rejectedEnvelopeTriangles: rejectedEnvelopeTriangleCounts[index]
+  }));
+}
+
 /**
  * Recovers four actual wheel assemblies from the disconnected islands inside
  * each supplied single-primitive GLB. Wheel meshes are compacted and attached
@@ -401,11 +415,9 @@ export function segmentReferenceWheelNodes(model, chassis, { THREE, rotationY = 
     faceGroups[face] = group;
     indexCounts[group] += 3;
   }
-  const wheelIsolationAudit = WHEEL_QUADRANTS.map((quadrant, index) => ({
-    wheel: quadrant.name,
-    acceptedTriangles: indexCounts[index + 1] / 3,
-    rejectedEnvelopeTriangles: envelopeRejectedCounts[index]
-  }));
+  const wheelIsolationAudit = createWheelIsolationAudit(
+    Array.from(indexCounts).slice(1).map(count => count / 3),
+    Array.from(envelopeRejectedCounts));
   const isolationMetrics = validateWheelIsolationMetrics(
     wheelIsolationAudit.map(entry => entry.acceptedTriangles));
   if (!isolationMetrics.valid) {
