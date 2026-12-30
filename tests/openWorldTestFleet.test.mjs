@@ -259,5 +259,5 @@ test('game loop passes uncapped wall-clock frame time to QA while physics delta 
  assert.ok(main.includes('const dt=Math.min(rawFrameDelta,.05);'));
  assert.ok(main.includes('updateOpenWorldTestFleet(dt,rawFrameDelta*1000)'));
  assert.ok(main.includes('function updateOpenWorldTestFleet(dt,frameTimeMs=dt*1000)'));
- assert.ok(main.includes('terrainHeightAt:sampleOpenWorldGroundHeight,frameTimeMs'));
+ assert.ok(main.includes('terrainHeightAt:sampleOpenWorldGroundHeight,terrainGradeAt:openWorldTerrainHeightSampler,frameTimeMs'));
 });
