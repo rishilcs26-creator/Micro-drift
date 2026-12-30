@@ -450,3 +450,11 @@ test('waterfall pools build broken-up shallow foam around the outer waterline',(
  assert.match(source,/const float WaterRoughness = FMath::Lerp\(0\.88f, 0\.98f, FoamEdge \* FoamBreakup\)/);
  assert.match(source,/Colours\.Add\(FLinearColor\(0\.12f \+ FoamTint/);
 });
+
+
+test('waterfall pools combine concentric ripples with a directional flow wave',()=>{
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(source,/const float FlowRipple = FMath::Sin\(Angle \* 2\.0f - RadialAlpha \* 12\.0f/);
+ assert.match(source,/FMath::Sin\(RipplePhase\) \* 1\.35f \+ FlowRipple \* 0\.72f/);
+ assert.match(source,/const float RippleLift = \(FMath::Sin\(RipplePhase\)/);
+});
