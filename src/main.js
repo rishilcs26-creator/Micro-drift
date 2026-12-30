@@ -103,6 +103,7 @@ import { createRoadCutGeologyPlan } from './roadCutGeology.js?v=road-cut-geology
 import { createRoadDrainagePlan } from './openWorldRoadDrainage.js?v=full-scale-road-drainage-1';
 import { createRoadRunoffPlan } from './openWorldRunoffChannels.js?v=full-scale-runoff-channels-1';
 import { createRoadReflectorPlan } from './openWorldRoadReflectors.js?v=full-scale-road-reflectors-1';
+import { createOpenWorldRoadReflectorColliders } from './openWorldRoadReflectorCollision.js?v=build-485-road-delineator-collisions-1';
 import { createOpenWorldRoadMarkingPlan } from './openWorldRoadMarkings.js?v=full-scale-road-markings-1';
 import { sampleOpenWorldRoadMarkingResponse } from './openWorldRoadMarkingResponse.js?v=weather-responsive-road-markings-1';
 import { sampleOpenWorldDriftFx } from './openWorldDriftFx.js?v=surface-aware-drift-effects-1';
@@ -233,6 +234,7 @@ let OPEN_WORLD_ROADSIDE_COLLIDERS={segments:[],circles:[]};
 let OPEN_WORLD_RETAINING_WALL_COLLIDERS={segments:[],circles:[]};
 let OPEN_WORLD_ROAD_CUT_COLLIDERS={segments:[],circles:[]};
 let OPEN_WORLD_DRAINAGE_HEADWALL_COLLIDERS={segments:[],circles:[]};
+let OPEN_WORLD_ROAD_REFLECTOR_COLLIDERS={segments:[],circles:[]};
 let raceCameraMode=CAMERA_IDS.includes(playerPreferences.camera)?playerPreferences.camera:'chase';
 let cameraTransition=null,lastRaceCameraPose=null;
 let photoMode=false,photoYaw=0,photoPitch=0,photoSpeed=28,photoDrag=null;
@@ -792,6 +794,7 @@ function buildWorld() {
   OPEN_WORLD_RETAINING_WALL_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_ROAD_CUT_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_DRAINAGE_HEADWALL_COLLIDERS={segments:[],circles:[]};
+  OPEN_WORLD_ROAD_REFLECTOR_COLLIDERS={segments:[],circles:[]};
   pcComposerState?.dispose();pcComposerState=null;pcBloomSelectionCar=null;
   pcCascadedShadowState?.dispose();pcCascadedShadowState=null;pcTyreContactShadowState?.dispose();pcTyreContactShadowState=null;
   disposePCVehicleReflections(pcVehicleReflectionState);
@@ -996,6 +999,7 @@ function buildWorld() {
       }
       // Full-scale reflective delineators improve road-edge readability at speed.
       const reflectors=createRoadReflectorPlan(trackData.roads,{maxRoads:8,minLength:70,spacing:24,edgeOffset:3.2,maxPosts:120,seed:Object.keys(MAPS).indexOf(map.id)+503});
+      OPEN_WORLD_ROAD_REFLECTOR_COLLIDERS=createOpenWorldRoadReflectorColliders(reflectors);
       if(reflectors.count){
         const postGeometry=new THREE.CylinderGeometry(.075,.095,1.05,7);
         const postMaterial=mat(0xe0ded4,.72,.08);
@@ -3354,7 +3358,7 @@ function frame(){
       surface:surfaceAt(engine.x,engine.z),
       surfaceAt:(x,z)=>surfaceAt(x,z),
       terrainHeightAt:(x,z)=>sampleTerrainHeight(x,z,surfaceAt(x,z))
-    },{...(activeGameMode==='openWorld'?OPEN_WORLD_PHYSICS_BOUNDS:WORLD_PHYSICS_BOUNDS),colliders:activeGameMode==='openWorld'?{segments:[...OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.segments,...OPEN_WORLD_ROADSIDE_COLLIDERS.segments,...OPEN_WORLD_RETAINING_WALL_COLLIDERS.segments,...OPEN_WORLD_ROAD_CUT_COLLIDERS.segments,...OPEN_WORLD_DRAINAGE_HEADWALL_COLLIDERS.segments],circles:[...OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.circles,...OPEN_WORLD_ROADSIDE_COLLIDERS.circles,...OPEN_WORLD_RETAINING_WALL_COLLIDERS.circles]}:TRACK_COLLIDERS});
+    },{...(activeGameMode==='openWorld'?OPEN_WORLD_PHYSICS_BOUNDS:WORLD_PHYSICS_BOUNDS),colliders:activeGameMode==='openWorld'?{segments:[...OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.segments,...OPEN_WORLD_ROADSIDE_COLLIDERS.segments,...OPEN_WORLD_RETAINING_WALL_COLLIDERS.segments,...OPEN_WORLD_ROAD_CUT_COLLIDERS.segments,...OPEN_WORLD_DRAINAGE_HEADWALL_COLLIDERS.segments],circles:[...OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.circles,...OPEN_WORLD_ROADSIDE_COLLIDERS.circles,...OPEN_WORLD_RETAINING_WALL_COLLIDERS.circles,...OPEN_WORLD_DRAINAGE_HEADWALL_COLLIDERS.circles,...OPEN_WORLD_ROAD_REFLECTOR_COLLIDERS.circles]}:TRACK_COLLIDERS});
 
     runtimePhysicsStepCount++;lastPhysicsStepAt=performance.now();
     latestSim=sim;
