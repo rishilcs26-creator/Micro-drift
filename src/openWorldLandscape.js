@@ -5,7 +5,7 @@ const hash=(x,z,seed)=>{let n=(Math.imul(x+seed,374761393)+Math.imul(z-seed,6682
 const unit=(n)=>((n>>>0)%1000003)/1000003;
 export function createOpenWorldLandscapePlan({roads=[],districts=[],seed=1,treeCount=180,extent=520}={}){
  if(!Array.isArray(roads)||!Array.isArray(districts))throw new TypeError('Landscape roads and districts must be arrays');
- if(!Number.isInteger(treeCount)||treeCount<0||treeCount>600)throw new RangeError('Landscape tree count must be between 0 and 600');
+ if(!Number.isInteger(treeCount)||treeCount<0||treeCount>2400)throw new RangeError('Landscape tree count must be between 0 and 2400');
  if(!Number.isFinite(extent)||extent<120)throw new RangeError('Landscape extent must be at least 120 metres');
  const trees=[],occupied=districts.map(d=>({x:d.x,z:d.z,radius:Math.max(28,Number(d.radius)||24)}));
  const gridStep=22,limit=Math.ceil(extent/gridStep);
