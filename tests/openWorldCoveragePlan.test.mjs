@@ -21,7 +21,8 @@ test('creates exactly 200 deterministic off-road coverage agents across the full
 test('coverage plan is independent of road ribbons and includes parallel sweeps inside each map tile',()=>{
  const plan=createOpenWorldCoveragePlan({agentCount:196,gridColumns:14,lanesPerCell:8});
  const first=plan[0];
- assert.equal(first.cellX,undefined);
+ assert.equal(first.cellX,0);
+ assert.equal(first.cellZ,0);
  assert.equal(first.path.length,15);
  const laneZ=first.path.filter((_,i)=>i%2===0).map(segment=>segment.z);
  assert.ok(new Set(laneZ).size>=7);
