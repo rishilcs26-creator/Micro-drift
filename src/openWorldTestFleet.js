@@ -193,7 +193,7 @@ export function createOpenWorldTestFleet(plan=[],{
     // QA probes collide with one another and the world, never the player vehicle.
     const dynamic=createOpenWorldTrafficColliders(neighbours,{maxVehicles:Math.min(16,neighbours.length)});
     const staticColliders=nearbyStaticColliders(engine.x,engine.z,staticColliderIndex);staticBroadphaseCandidates+=staticColliders.segments.length+staticColliders.circles.length;
-    const avoidance=sampleFleetAvoidance({x:engine.x,z:engine.z,yaw:engine.yaw,speed:engine.speed,desiredSteer,currentSteer:engine.steer,maxSteerAngle:engine.config.maxSteerAngle,wheelbase:engine.config.wheelbase,staticColliders,neighbors:neighbours});
+    const avoidance=sampleFleetAvoidance({x:engine.x,z:engine.z,yaw:engine.yaw,speed:reversing?-Math.max(2,Math.abs(engine.speed)):engine.speed,desiredSteer,currentSteer:engine.steer,maxSteerAngle:engine.config.maxSteerAngle,wheelbase:engine.config.wheelbase,staticColliders,neighbors:neighbours});
     const steer=avoidance.steer,effectiveThrottle=throttle*(avoidance.speedScale??1),effectiveBrake=Math.max(brake,(1-(avoidance.speedScale??1))*.55);
     if(avoidance.active&&agent.elapsed-agent.lastAvoidanceAt>=.75){agent.avoidanceEvents++;agent.lastAvoidanceAt=agent.elapsed;pushEvent(agent,'avoidance',{requestedSteer:round(desiredSteer),selectedSteer:round(steer),risk:avoidance.risk,speedScale:round(avoidance.speedScale??1),x:round(engine.x),z:round(engine.z)});}
     const physicsBounds=bounds?{...bounds,colliders:{
