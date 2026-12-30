@@ -959,3 +959,15 @@ test('terrain generation caches a one-cell height halo and reuses it for central
  assert.match(terrain,/HeightSamples\[SampleIndex \+ SampleStride\] - HeightSamples\[SampleIndex - SampleStride\]/);
  assert.doesNotMatch(terrain,/SampleTerrainHeight\(WX [+-] Step/);
 });
+
+
+test('foliage wind cadence retains fractional accumulator remainder across ticks',()=>{
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ const start=source.indexOf('void AMacroDriftWorldBuilder::UpdateAlpineFoliageWind');
+ const end=source.indexOf('\nvoid AMacroDriftWorldBuilder::BuildAlpineUnderstory',start);
+ const wind=source.slice(start,end);
+ assert.match(wind,/FoliageWindUpdateAccumulator = FMath::Min\(/);
+ assert.match(wind,/FoliageWindUpdateAccumulator < UpdateInterval/);
+ assert.match(wind,/FoliageWindUpdateAccumulator - UpdateInterval/);
+ assert.doesNotMatch(wind,/FoliageWindUpdateAccumulator = 0\.0f/);
+});
