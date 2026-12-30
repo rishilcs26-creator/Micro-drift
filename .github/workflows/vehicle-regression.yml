@@ -1,0 +1,47 @@
+name: Focused vehicle runtime regression
+
+on:
+  pull_request:
+    branches: ["main"]
+    paths:
+      - 'src/engine.js'
+      - 'src/referenceVehicleModels.js'
+      - 'src/vehicleRuntimeQuality.js'
+      - 'src/vehicle*.js'
+      - 'src/*Tire*.js'
+      - 'src/*Wheel*.js'
+      - 'src/*Suspension*.js'
+      - 'tests/engine.test.mjs'
+      - 'tests/vehicle*.test.mjs'
+      - 'tests/referenceVehicle*.test.mjs'
+      - 'tests/*Tire*.test.mjs'
+      - 'tests/*Wheel*.test.mjs'
+      - 'tests/*Suspension*.test.mjs'
+
+permissions:
+  contents: read
+
+jobs:
+  vehicle-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check vehicle runtime modules
+        run: |
+          node --check src/engine.js
+          node --check src/referenceVehicleModels.js
+          node --check src/vehicleRuntimeQuality.js
+      - name: Run focused vehicle runtime regression suite
+        run: >-
+          node --test
+          tests/engine.test.mjs
+          tests/vehicle3dPhysics.test.mjs
+          tests/vehicleGrounding.test.mjs
+          tests/vehicleRuntimeQuality.test.mjs
+          tests/referenceVehicleModels.test.mjs
+          tests/vehicleWheelRuntimeValidation.test.mjs
+          tests/vehicleWheelSegmentation.test.mjs
+          tests/handlingRegressionMatrix.test.mjs
