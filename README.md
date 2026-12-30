@@ -36,3 +36,6 @@ Each of the 11 open-world maps provisions 200 independent test cars. Their deter
 
 
 Autonomous QA recovery is physical rather than a route-clock teleport: a stuck probe first attempts a controlled reverse manoeuvre, then uses a locally collision-checked waypoint to rejoin its coverage sweep. Repeated failures are recorded as recovery failures and active unreachable probes; they remain at the blocked region and retry later, preserving evidence that the terrain could not be traversed.
+
+
+Local QA recovery waypoint scoring is terrain-aware: candidate connectors are sampled for grade and surface traversal cost. Steep connectors above the configured grade limit are rejected, while rougher surfaces are assigned a modest additional cost so the fleet prefers feasible, lower-risk rejoin routes without excluding off-road exploration.
