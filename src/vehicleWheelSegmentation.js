@@ -178,6 +178,8 @@ function findWheelAnchors(data, rotationY, wheelCenters) {
       const score = support * support * Math.sqrt(candidate.faces) * candidate.planeRatio *
         (1 + Math.min(0.5, Math.max(0, -candidate.center[1]))) /
         (1 + calibrationDistance * 4);
+      candidate.confidenceScore = score;
+      candidate.support = support;
       if (!selected || score > selected.score) selected = { ...candidate, score, support };
     }
     if (!selected) return null;
@@ -333,6 +335,12 @@ export function createWheelCandidateConfidenceReport(candidates, best, wheelCent
         Math.abs(candidate.center[1] - expected[1]) <= 0.12
       : candidate.quadrant?.name === name);
     const seed = selected && candidates.find(candidate => candidate.root === selected.root);
+    const rankedCandidates = nearby.slice().sort((a, b) =>
+      (b.confidenceScore ?? 0) - (a.confidenceScore ?? 0));
+    const runnerUp = rankedCandidates.find(candidate => candidate.root !== selected?.root) || null;
+    const scoreMargin = seed && runnerUp
+      ? (seed.confidenceScore - runnerUp.confidenceScore) / Math.max(seed.confidenceScore, 1e-6)
+      : null;
     const offset = seed && expected
       ? seed.center.map((value, axis) => value - expected[axis])
       : null;
@@ -341,6 +349,15 @@ export function createWheelCandidateConfidenceReport(candidates, best, wheelCent
       candidateCount: nearby.length,
       selectedRoot: selected?.root ?? null,
       selectedScore: selected?.score ?? null,
+      runnerUpRoot: runnerUp?.root ?? null,
+      runnerUpScore: runnerUp?.confidenceScore ?? null,
+      scoreMargin,
+      candidateRanking: rankedCandidates.map(candidate => ({
+        root: candidate.root,
+        score: candidate.confidenceScore ?? null,
+        support: candidate.support ?? 0,
+        triangles: candidate.faces
+      })),
       selectedTriangles: seed?.faces ?? 0,
       bounds: seed?.extent?.slice?.() ?? null,
       calibrationOffset: offset,
