@@ -268,3 +268,13 @@ test('arched bridge adds instanced transverse under-deck cross beams',()=>{
  assert.match(source,/BridgeCrossBeams->AddInstanceWorldSpace\(BeamTransform\)/);
  assert.match(source,/BridgeCrossBeams->DestroyComponent\(\)/);
 });
+
+
+test('waterfall plunge pools use layered radial surface ripples instead of a single flat fan',()=>{
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ const poolRegion=source.slice(source.indexOf('void AMacroDriftWorldBuilder::BuildWaterfallPools()'),source.indexOf('void AMacroDriftWorldBuilder::BuildWaterfallFoam()'));
+ assert.match(poolRegion,/constexpr int32 RippleRings = 5/);
+ assert.match(poolRegion,/const float RippleLift = FMath::Sin\(RipplePhase\)/);
+ assert.match(poolRegion,/for \(int32 Ring = 1; Ring < RippleRings; \+\+Ring\)/);
+ assert.match(poolRegion,/Pool->CreateMeshSection_LinearColor/);
+});

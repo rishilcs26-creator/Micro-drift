@@ -481,33 +481,59 @@ void AMacroDriftWorldBuilder::BuildWaterfallPools()
         TArray<FVector2D> UVs;
         TArray<FProcMeshTangent> Tangents;
         TArray<FLinearColor> Colours;
-        Vertices.Reserve(RadialSegments + 1);
-        UVs.Reserve(RadialSegments + 1);
-        Colours.Reserve(RadialSegments + 1);
+        constexpr int32 RippleRings = 5;
+        Vertices.Reserve(1 + RadialSegments * RippleRings);
+        UVs.Reserve(1 + RadialSegments * RippleRings);
+        Colours.Reserve(1 + RadialSegments * RippleRings);
 
         const float CenterZ = SampleTerrainHeight(PoolCenter.X, PoolCenter.Y) + 22.0f;
         Vertices.Add(FVector(PoolCenter.X, PoolCenter.Y, CenterZ));
         UVs.Add(FVector2D(0.5f, 0.5f));
         Colours.Add(FLinearColor(0.055f, 0.28f, 0.36f, 0.94f));
 
-        for (int32 Segment = 0; Segment < RadialSegments; ++Segment)
+        for (int32 Ring = 1; Ring <= RippleRings; ++Ring)
         {
-            const float Angle = 2.0f * PI * float(Segment) / float(RadialSegments);
-            const float Ripple = 1.0f + 0.045f * FMath::Sin(Angle * 5.0f + float(PoolIndex));
-            const float LocalX = FMath::Cos(Angle) * RadiusX * Ripple;
-            const float LocalY = FMath::Sin(Angle) * RadiusY * Ripple;
-            const FVector Point = PoolCenter + FVector(LocalX, LocalY, 0.0f);
-            Vertices.Add(FVector(Point.X, Point.Y, SampleTerrainHeight(Point.X, Point.Y) + 17.0f));
-            UVs.Add(FVector2D(0.5f + LocalX / (RadiusX * 2.0f), 0.5f + LocalY / (RadiusY * 2.0f)));
-            Colours.Add(FLinearColor(0.12f, 0.42f, 0.51f, 0.88f));
+            const float RadialAlpha = float(Ring) / float(RippleRings);
+            for (int32 Segment = 0; Segment < RadialSegments; ++Segment)
+            {
+                const float Angle = 2.0f * PI * float(Segment) / float(RadialSegments);
+                const float EdgeShape = 1.0f + 0.045f * FMath::Sin(Angle * 5.0f + float(PoolIndex));
+                const float LocalX = FMath::Cos(Angle) * RadiusX * RadialAlpha * EdgeShape;
+                const float LocalY = FMath::Sin(Angle) * RadiusY * RadialAlpha * EdgeShape;
+                const FVector Point = PoolCenter + FVector(LocalX, LocalY, 0.0f);
+                const float RipplePhase = Angle * 3.0f + RadialAlpha * 8.0f + float(PoolIndex) * 1.9f;
+                const float RippleLift = FMath::Sin(RipplePhase) * 1.8f * (1.0f - RadialAlpha * 0.45f);
+                const float WaterZ = SampleTerrainHeight(Point.X, Point.Y) + 17.0f + RippleLift;
+                Vertices.Add(FVector(Point.X, Point.Y, WaterZ));
+                UVs.Add(FVector2D(0.5f + LocalX / (RadiusX * 2.0f), 0.5f + LocalY / (RadiusY * 2.0f)));
+                const float FoamTint = FMath::Pow(RadialAlpha, 5.0f) * 0.12f;
+                Colours.Add(FLinearColor(0.12f + FoamTint, 0.42f + FoamTint, 0.51f + FoamTint, 0.88f));
+            }
         }
 
         for (int32 Segment = 0; Segment < RadialSegments; ++Segment)
         {
-            const int32 A = Segment + 1;
-            const int32 B = ((Segment + 1) % RadialSegments) + 1;
-            Triangles.Add(0); Triangles.Add(B); Triangles.Add(A);
-            Triangles.Add(0); Triangles.Add(A); Triangles.Add(B);
+            const int32 Outer = 1 + Segment;
+            const int32 Next = 1 + ((Segment + 1) % RadialSegments);
+            Triangles.Add(0); Triangles.Add(Next); Triangles.Add(Outer);
+            Triangles.Add(0); Triangles.Add(Outer); Triangles.Add(Next);
+        }
+        for (int32 Ring = 1; Ring < RippleRings; ++Ring)
+        {
+            const int32 InnerStart = 1 + (Ring - 1) * RadialSegments;
+            const int32 OuterStart = 1 + Ring * RadialSegments;
+            for (int32 Segment = 0; Segment < RadialSegments; ++Segment)
+            {
+                const int32 Next = (Segment + 1) % RadialSegments;
+                const int32 A = InnerStart + Segment;
+                const int32 B = InnerStart + Next;
+                const int32 C = OuterStart + Segment;
+                const int32 D = OuterStart + Next;
+                Triangles.Add(A); Triangles.Add(B); Triangles.Add(C);
+                Triangles.Add(B); Triangles.Add(D); Triangles.Add(C);
+                Triangles.Add(A); Triangles.Add(C); Triangles.Add(B);
+                Triangles.Add(B); Triangles.Add(C); Triangles.Add(D);
+            }
         }
 
         UProceduralMeshComponent* Pool = NewObject<UProceduralMeshComponent>(this);
