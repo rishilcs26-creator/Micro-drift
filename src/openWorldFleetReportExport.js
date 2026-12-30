@@ -4,7 +4,8 @@ export function createOpenWorldFleetExportPacket(fleetReport,{generatedAt=new Da
  if(typeof generatedAt!=='string'||!Number.isFinite(Date.parse(generatedAt)))throw new RangeError('generatedAt must be a valid timestamp');
  const snapshot=cloneJson(fleetReport,'Fleet report');
  const history=snapshot.history&&typeof snapshot.history==='object'&&!Array.isArray(snapshot.history)?snapshot.history:{};
- const mapIds=Object.keys(history).sort();
+ const mapAudits=snapshot.mapAudits&&typeof snapshot.mapAudits==='object'?snapshot.mapAudits:{};
+ const mapIds=[...new Set([...Object.keys(history),...Object.keys(mapAudits)])].sort();
  const currentMapId=snapshot.current?.mapId??null;
  if(currentMapId&&!mapIds.includes(currentMapId))mapIds.push(currentMapId);
  return {format:'macro-drift-autonomous-qa-fleet',schemaVersion:1,generatedAt,source:'browser-local-storage-and-live-in-memory-fleet',summary:{mapCount:mapIds.length,mapIds:mapIds.sort(),hasCurrent:!!snapshot.current},fleet:snapshot};
@@ -70,6 +71,9 @@ export function formatOpenWorldFleetSummary(fleetReport){
  const audits=[['Road grade audit',fleetReport.roadGradeAudit,report=> 'roads '+displayMetric(report.roadCount)+', violations '+displayMetric(report.violationCount)+', max longitudinal grade '+displayMetric(report.maximumLongitudinalGrade)],['Road network audit',fleetReport.roadNetworkAudit,report=>JSON.stringify(report)],['Road corridor audit',fleetReport.roadCorridorAudit,report=>'roads '+displayMetric(report.roadCount)+', steep transitions '+displayMetric(report.steepTransitionCount)+', max lateral grade '+displayMetric(report.maxLateralGrade)+(report.worstTransition?'; worst hotspot road '+report.worstTransition.roadIndex+', '+report.worstTransition.side+' side at ('+report.worstTransition.to.x.toFixed(1)+', '+report.worstTransition.to.z.toFixed(1)+')':'')],['Water flow audit',fleetReport.waterNetworkAudit,report=>'paths '+displayMetric(report.pathCount)+', uphill segments '+displayMetric(report.uphillSegmentCount)+', max reverse grade '+displayMetric(report.maxUphillGrade)+', violations '+displayMetric(report.violationCount)]];
  const available=audits.filter(([,report])=>report&&typeof report==='object');
  if(available.length){rows.push('WORLD ENVIRONMENT AUDITS');for(const [label,report,describe] of available)rows.push('  '+label+': '+describe(report));}
+ const mapAudits=fleetReport.mapAudits&&typeof fleetReport.mapAudits==='object'?fleetReport.mapAudits:{};
+ const auditedMapIds=Object.keys(mapAudits).sort();
+ if(auditedMapIds.length){rows.push('WORLD AUDITS BY MAP');for(const mapId of auditedMapIds){const a=mapAudits[mapId]||{},grade=a.roadGradeAudit||{},network=a.roadNetworkAudit||{},corridor=a.roadCorridorAudit||{},water=a.waterNetworkAudit||{};rows.push('  '+mapId+': roads '+displayMetric(network.roadCount)+' / '+displayMetric(network.componentCount)+' components, grade violations '+displayMetric(grade.violationCount??grade.violations?.length??0)+', corridor transitions '+displayMetric(corridor.steepTransitionCount??corridor.steepTransitions??0)+'; water '+displayMetric(water.pathCount)+' paths, '+displayMetric(water.violationCount)+' violations, '+displayMetric(water.uphillSegmentCount)+' uphill segments, '+displayMetric(water.waterfallCandidates)+' waterfall candidates, '+displayMetric(water.unroutedCount)+' unrouted');}}
  rows.push('');
  rows.push('To investigate, share this summary together with the full JSON fleet report. Telemetry remains on this device until exported.');
  return rows.join('\n');

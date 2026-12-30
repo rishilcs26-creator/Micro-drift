@@ -289,7 +289,7 @@ test('every open-world map runs invisible background QA physics and saves teleme
  assert.match(fleetSource,/effectiveThrottle=throttle\*\(avoidance\.speedScale/);
  assert.match(fleetSource,/effectiveBrake=Math\.max\(brake/);
  assert.match(main,/openWorldTestFleet\.step\(dt/);
- assert.match(main,/qa-fleet-phase-cost-telemetry-1/);
+ assert.match(main,/qa-worker-startup-watchdog-2/);
  assert.match(main,/openWorldTestFleet\?\.dispose\?\.\(\)/);
  assert.match(main,/OPEN_WORLD_TRAFFIC_COLLIDERS=\{segments:\[\],circles:\[\]\}/);
  assert.doesNotMatch(main,/player:\{x:engine\.x,z:engine\.z/);
@@ -308,6 +308,8 @@ test('every open-world map runs invisible background QA physics and saves teleme
  assert.match(bot,/failed recoveries/);
  assert.match(html,/adaptive-fleet-budget-1/);
 });
+
+test('stuck detector uses commanded throttle and surface slip fields declare units',async()=>{const source=await readFile(new URL('../src/openWorldTestFleet.js',import.meta.url),'utf8');assert.match(source,/Math\.abs\(sim\.speed\)<\.5&&throttle>\.2&&brake<\.25&&!reversing/);assert.match(source,/slipAngleUnit:'degrees'/);assert.match(source,/meanSlipAngleRadians/);assert.match(source,/maxSlipAngleRadians/);});
 
 test('game loop passes uncapped wall-clock frame time to QA while physics delta stays capped',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');

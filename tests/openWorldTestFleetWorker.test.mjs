@@ -16,7 +16,7 @@ import {readFileSync} from 'node:fs';
 test('deployed QA worker module graph uses versioned cache keys for phase telemetry',()=>{
  const read=path=>readFileSync(new URL('../src/'+path,import.meta.url),'utf8');
  const main=read('main.js'),bridge=read('openWorldTestFleetWorkerBridge.js'),worker=read('openWorldTestFleetWorker.js'),runtime=read('openWorldFleetWorkerRuntime.js'),index=readFileSync(new URL('../index.html',import.meta.url),'utf8');
- assert.match(main,/openWorldTestFleetWorkerBridge\.js\?v=qa-fleet-phase-cost-telemetry-1/);
+ assert.match(main,/openWorldTestFleetWorkerBridge\.js\?v=qa-worker-startup-watchdog-2/);
  assert.ok(index.includes('src/main.js?v=')&&index.includes('&qa-fleet-phase-cost-telemetry-1\"'));
  assert.match(bridge,/openWorldTestFleetWorker\.js\?v=qa-fleet-phase-cost-telemetry-1/);
  assert.match(bridge,/openWorldTestFleet\.js\?v=qa-fleet-phase-cost-telemetry-1/);
@@ -72,6 +72,7 @@ test('worker runtime sends full report snapshots at one-second intervals, not ev
  assert.equal(latest.vehicles.length,1);
 });
 
+test('silent worker startup is timed out and reported as an explicit fallback state',async()=>{const original=globalThis.Worker;class SilentWorker{constructor(){this.listeners={};}addEventListener(k,fn){this.listeners[k]=fn;}postMessage(){}terminate(){this.terminated=true;}}globalThis.Worker=SilentWorker;try{const fleet=createOpenWorldTestFleetWorker({...config,startupTimeoutMs:50,fallbackTimeoutMs:2000});assert.equal(fleet.getReport().execution.mode,'starting');await new Promise(resolve=>setTimeout(resolve,80));assert.ok(['fallback-starting','main-thread-fallback'].includes(fleet.getReport().execution.mode));assert.match(fleet.getReport().execution.fallbackReason,/startup timed out/);fleet.dispose();}finally{if(original===undefined)delete globalThis.Worker;else globalThis.Worker=original;}});
 test('worker bridge coalesces frame deltas and exposes execution telemetry',async()=>{
  const original=globalThis.Worker;
  class FakeWorker{
