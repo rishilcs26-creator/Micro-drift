@@ -20,6 +20,18 @@ test('worker runtime initializes production physics fleet with deterministic ter
  assert.ok(Number.isFinite(messages[0].vehicles[0].x));
 });
 
+test('worker report snapshots include measured serialization and vehicle-copy cost',()=>{
+ const messages=[],runtime=createOpenWorldFleetWorkerRuntime(message=>messages.push(message));
+ runtime.handleMessage({type:'init',config});
+ const ready=messages[0].report.performance;
+ assert.equal(ready.snapshotCount,1);
+ assert.ok(Number.isFinite(ready.snapshotMs));
+ runtime.handleMessage({type:'report'});
+ const report=messages.filter(message=>message.type==='snapshot').at(-1).report.performance;
+ assert.equal(report.snapshotCount,2);
+ assert.ok(report.maxSnapshotMs>=report.snapshotMs);
+});
+
 test('worker runtime advances physics and serves current report snapshots',()=>{
  const messages=[],runtime=createOpenWorldFleetWorkerRuntime(message=>messages.push(message));
  runtime.handleMessage({type:'init',config});

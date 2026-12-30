@@ -5,10 +5,12 @@ export function createOpenWorldTestFleetWorker(config){
  if(!config||!Array.isArray(config.plan))throw new TypeError('Worker fleet configuration requires a route plan');
  let worker=null,ready=false,busy=false,pendingSeconds=0,droppedSeconds=0,lastFrameTimeMs=0;
  let report=null,vehicles=[],fallback=null,fallbackEnvironment=null,fallbackReady=false,fallbackPromise=null,fallbackReason=null,fallbackElapsedSeconds=0,lastFallbackSnapshotSeconds=0;
+ const snapshotStats={lastMs:0,totalMs:0,maxMs:0,count:0};
+ const clockNow=()=>typeof performance!=='undefined'&&typeof performance.now==='function'?performance.now():Date.now();
  const pendingLimit=.75;
  const decorate=source=>source?{...source,execution:{mode:fallback?'main-thread-fallback':worker?'worker':'starting',pendingSeconds:round(pendingSeconds),droppedSeconds:round(droppedSeconds),fallbackReason}}:null;
  const snapshot=data=>{if(data?.report)report=data.report;if(Array.isArray(data?.vehicles))vehicles=data.vehicles;};
- const refreshFallbackSnapshot=()=>{if(!fallbackReady||!fallback)return;report=fallback.getReport();vehicles=fallback.getVehicles();lastFallbackSnapshotSeconds=fallbackElapsedSeconds;};
+ const refreshFallbackSnapshot=()=>{if(!fallbackReady||!fallback)return;const started=clockNow();report=fallback.getReport();vehicles=fallback.getVehicles();const ms=Math.max(0,clockNow()-started);snapshotStats.lastMs=ms;snapshotStats.totalMs+=ms;snapshotStats.maxMs=Math.max(snapshotStats.maxMs,ms);snapshotStats.count++;report.performance.snapshotMs=round(ms);report.performance.meanSnapshotMs=round(snapshotStats.totalMs/snapshotStats.count);report.performance.maxSnapshotMs=round(snapshotStats.maxMs);report.performance.snapshotCount=snapshotStats.count;lastFallbackSnapshotSeconds=fallbackElapsedSeconds;};
  const flushFallback=()=>{
   if(!fallbackReady||!fallback||pendingSeconds<=.001)return;
   const dt=Math.min(.05,pendingSeconds);pendingSeconds-=dt;

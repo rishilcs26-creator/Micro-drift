@@ -32,6 +32,8 @@ export function formatOpenWorldFleetSummary(fleetReport){
   const peakCellVisits=visitCounts.reduce((peak,value)=>Number.isFinite(value)?Math.max(peak,value):peak,0);
   if(Number.isFinite(report.processedPhysicsSteps))rows.push('  Coverage activity: '+displayMetric(report.processedPhysicsSteps)+' physics steps; peak cell visits '+displayMetric(peakCellVisits));
   rows.push('  Fleet cost: mean update '+displayMetric(performance.meanFrameUpdateMs,' ms')+', peak update '+displayMetric(performance.maxFrameUpdateMs,' ms')+' (budget '+displayMetric(performance.budgetMs,' ms')+'), last frame '+displayMetric(performance.lastFrameTimeMs,' ms')+' (target '+displayMetric(performance.targetFrameMs,' ms')+')');
+  const phases=performance.phaseTimings||{};
+  if(Object.keys(phases).length||Number.isFinite(performance.snapshotMs))rows.push('  Cost breakdown: scheduler '+displayMetric(phases.scheduler?.lastMs,' ms')+', car physics '+displayMetric(phases.physics?.lastMs,' ms')+', vehicle snapshot '+displayMetric(phases.vehicleSnapshot?.lastMs,' ms')+', report snapshot '+displayMetric(performance.snapshotMs,' ms'));
   const surfaceStats=Array.isArray(report.surfaceStats)?[...report.surfaceStats].sort((a,b)=>(b.maxSlipAngleDegrees??b.maxSlipAngle??0)-(a.maxSlipAngleDegrees??a.maxSlipAngle??0)).slice(0,3):[];
   if(surfaceStats.length)rows.push('  Surface extremes: '+surfaceStats.map(s=>s.surface+' '+displayMetric(s.samples)+' samples, mean/max slip '+displayMetric(s.meanSlipAngleDegrees??s.meanSlipAngle)+'°/'+displayMetric(s.maxSlipAngleDegrees??s.maxSlipAngle)+'°, max wheel slip '+displayMetric(s.maxWheelSlipRatio)).join('; '));
   const agentRows=Array.isArray(report.agents)?report.agents:[];
