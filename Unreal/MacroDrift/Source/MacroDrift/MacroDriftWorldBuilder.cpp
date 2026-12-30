@@ -976,7 +976,7 @@ void AMacroDriftWorldBuilder::BuildAlpineRockStrata()
 void AMacroDriftWorldBuilder::BuildRoad()
 {
     if (!Road) return;
-    constexpr int32 Samples = 240;
+    const int32 Samples = FMath::Clamp(RoadSurfaceResolution, 240, 2048);
     TArray<FVector> Vertices, Normals;
     TArray<int32> Triangles;
     TArray<FVector2D> UVs;
