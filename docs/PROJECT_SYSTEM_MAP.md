@@ -38,6 +38,8 @@ mindmap
       Hysteresis-stabilized LOD transitions
       500 m spatial vegetation batches
       Distance and hysteresis visibility budgets
+      Far-field vegetation density LOD proxies
+      Deterministic representative instance sampling
       Connected regional road graph
         Inner distributor loop
         Eight radial arterials
@@ -98,6 +100,8 @@ flowchart TD
   TERRAIN --> HEIGHT[Shared rendered terrain height sampler]\n  TERRAIN --> TERRAINLOD[100 regional terrain chunks: four LOD levels with transition hysteresis]\n  NATURE --> SCENERYLOD[500 m spatial batches and distance-aware visibility budgets]\n  TERRAINLOD --> SCENE\n  SCENERYLOD --> SCENE
   WORLD --> ROADS[Roads, bridges, shoulders, structures and colliders]
   WORLD --> NATURE[Mountains, geology, vegetation, water and wildlife]
+  NATURE --> VEGETATIONLOD[Far-field density proxies: deterministic representative instance subsets]
+  VEGETATIONLOD --> SCENE
   WORLD --> WEATHER[Weather, day/night, wind, fog and wetness]
   WORLD --> SCENE[Three.js scene and render resources]
   MAIN --> ENGINE[src/engine.js: production vehicle physics]
@@ -180,6 +184,14 @@ Repository inventory at the time this map was authored: **197 JavaScript source 
 - The regional network materially improves the central valley, but it does not mean the entire 10 km × 10 km terrain envelope is fully authored or traversable.
 - The QA fleet is deliberately spread over the full 10 km envelope. Its heatmap must therefore be interpreted alongside actual terrain mesh, slope, obstacle and playable-boundary data. A visited grid cell is not proof that all subregions or routes in that cell are traversable.
 - Next world milestone: audit each map's actual road/terrain extents, identify under-populated regions, and build connected geography and meaningful destinations across the available space before adding another layer of small cosmetic props.
+
+## Far-field vegetation LOD design
+
+- Spatially batched InstancedMeshes retain their full-density representation near the player and switch to a deterministic, evenly distributed subset at distance.
+- The proxy shares the original geometry and material; only instance transforms and optional per-instance colors are copied. This reduces distant instance vertex work but adds a smaller instance buffer and does not reduce draw-call count.
+- Detail transitions use a separate hysteresis band from the cell visibility/culling band. Both representations are hidden when the cell leaves its visibility budget.
+- Sparse batches remain full-density rather than dropping below a minimum useful representation. Original full-density transforms remain available for close-range return.
+- This is vegetation density LOD, not a merged-mesh HLOD. Visual transition quality and PC GPU benefit still require browser inspection and target-hardware profiling.
 
 ## Test and evidence map
 
