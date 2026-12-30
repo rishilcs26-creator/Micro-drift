@@ -72,3 +72,26 @@ test('cell-edge distance keeps adjacent batches visible while their bounds remai
  assert.equal(updateOpenWorldVisibilityBatches([batch],1401,250),1);
  assert.equal(mesh.visible,false);
 });
+
+test('large regional visibility field updates deterministically without losing batches',()=>{
+ const batches=[];
+ for(let z=-50;z<50;z++)for(let x=-50;x<50;x++){
+  const mesh={visible:true};
+  batches.push(createOpenWorldVisibilityBatch(mesh,{x,z},{cellSize:100,enterDistance:250,exitDistance:300}));
+ }
+ assert.equal(batches.length,10000);
+ const first=updateOpenWorldVisibilityBatches(batches,0,0);
+ assert.ok(first>0);
+ const states=batches.map(batch=>batch.visible);
+ assert.equal(updateOpenWorldVisibilityBatches(batches,0,0),0);
+ assert.deepEqual(batches.map(batch=>batch.visible),states);
+ updateOpenWorldVisibilityBatches(batches,2500,-2500);
+ assert.ok(batches.some(batch=>batch.visible));
+ assert.ok(batches.some(batch=>!batch.visible));
+});
+
+test('visibility controller tolerates empty and sparse batch arrays',()=>{
+ assert.equal(updateOpenWorldVisibilityBatches([],0,0),0);
+ const batches=[null,undefined,{},createOpenWorldVisibilityBatch({visible:false},{x:0,z:0})];
+ assert.equal(updateOpenWorldVisibilityBatches(batches,0,0),1);
+});
