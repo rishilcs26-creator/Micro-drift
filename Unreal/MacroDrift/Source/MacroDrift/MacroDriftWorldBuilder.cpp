@@ -56,6 +56,7 @@ void AMacroDriftWorldBuilder::OnConstruction(const FTransform& Transform)
     BuildFallenTimber();
     BuildRoadPuddles();
     BuildAlpineStreams();
+    BuildAlpineStreamWetMargins();
     BuildAlpineStreamBanks();
     BuildRiparianReeds();
     BuildAlpineWaterfalls();
@@ -685,6 +686,90 @@ void AMacroDriftWorldBuilder::BuildAlpineStreams()
 
 
 
+
+
+void AMacroDriftWorldBuilder::BuildAlpineStreamWetMargins()
+{
+    for (UProceduralMeshComponent* Existing : AlpineStreamWetMargins)
+    {
+        if (Existing) Existing->DestroyComponent();
+    }
+    AlpineStreamWetMargins.Reset();
+
+    UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr,
+        TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    if (!Base) Base = UMaterial::GetDefaultMaterial(MD_Surface);
+
+    constexpr int32 StreamCount = 3;
+    constexpr int32 Samples = 180;
+    const FLinearColor WetGravelTint(0.075f, 0.105f, 0.095f, 1.0f);
+    for (int32 StreamIndex = 0; StreamIndex < StreamCount; ++StreamIndex)
+    {
+        TArray<FVector> Vertices;
+        TArray<int32> Triangles;
+        TArray<FVector2D> UVs;
+        TArray<FVector> Normals;
+        TArray<FProcMeshTangent> Tangents;
+        TArray<FLinearColor> Colours;
+        Vertices.Reserve(Samples * 2);
+        UVs.Reserve(Samples * 2);
+        Colours.Reserve(Samples * 2);
+
+        const float BranchOffset = (float(StreamIndex) - 1.0f) * 390.0f;
+        for (int32 Sample = 0; Sample < Samples; ++Sample)
+        {
+            const float T = float(Sample) / float(Samples - 1);
+            const float X = FMath::Lerp(-WorldExtent * 0.91f, WorldExtent * 0.91f, T);
+            const float ValleyY = FMath::Sin(X * 0.00042f) * 1150.0f;
+            const float Meander = FMath::Sin(T * 18.0f + float(StreamIndex) * 1.7f)
+                * (95.0f + StreamIndex * 24.0f);
+            const float Y = ValleyY + BranchOffset + Meander;
+            const float Width = 82.0f + 24.0f * FMath::Sin(T * 31.0f + float(StreamIndex));
+            const FVector Before(X - 45.0f, Y - FMath::Cos(X * 0.00042f) * 0.8505f, 0.0f);
+            const FVector After(X + 45.0f, Y + FMath::Cos(X * 0.00042f) * 0.8505f, 0.0f);
+            const FVector Forward = (After - Before).GetSafeNormal2D();
+            const FVector Side = Forward.RotateAngleAxis(90.0f, FVector::UpVector);
+            for (int32 Edge = 0; Edge < 2; ++Edge)
+            {
+                const float Sign = Edge == 0 ? -1.0f : 1.0f;
+                const float InnerWidth = Width + 7.0f + 5.0f * FMath::Sin(T * 37.0f + StreamIndex);
+                const float OuterWidth = InnerWidth + 48.0f + 18.0f * FMath::Sin(T * 23.0f + Edge);
+                const FVector Inner = FVector(X, Y, 0.0f) + Side * (InnerWidth * Sign);
+                const FVector Outer = FVector(X, Y, 0.0f) + Side * (OuterWidth * Sign);
+                Vertices.Add(FVector(Inner.X, Inner.Y, SampleTerrainHeight(Inner.X, Inner.Y) + 11.0f));
+                Vertices.Add(FVector(Outer.X, Outer.Y, SampleTerrainHeight(Outer.X, Outer.Y) + 5.0f));
+                UVs.Add(FVector2D(float(Edge), T * 22.0f));
+                UVs.Add(FVector2D(float(Edge) + 1.0f, T * 22.0f));
+                Colours.Add(WetGravelTint * (0.92f + 0.08f * FMath::Sin(T * 41.0f + StreamIndex)));
+                Colours.Add(WetGravelTint * (0.72f + 0.12f * FMath::Sin(T * 29.0f + Edge)));
+            }
+        }
+        for (int32 Sample = 0; Sample < Samples - 1; ++Sample)
+        {
+            const int32 A = Sample * 2;
+            Triangles.Add(A); Triangles.Add(A + 2); Triangles.Add(A + 1);
+            Triangles.Add(A + 2); Triangles.Add(A + 3); Triangles.Add(A + 1);
+        }
+        UProceduralMeshComponent* Margin = NewObject<UProceduralMeshComponent>(this);
+        if (!Margin) continue;
+        Margin->SetupAttachment(RootComponent);
+        Margin->SetMobility(EComponentMobility::Static);
+        Margin->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Margin->RegisterComponent();
+        UKismetProceduralMeshLibrary::CalculateTangentsForMesh(Vertices, Triangles, UVs, Normals, Tangents);
+        Margin->CreateMeshSection_LinearColor(0, Vertices, Triangles, Normals, UVs, Colours, Tangents, false);
+        UMaterialInstanceDynamic* Dynamic = UMaterialInstanceDynamic::Create(Base, this);
+        if (Dynamic)
+        {
+            Dynamic->SetVectorParameterValue(TEXT("Color"), WetGravelTint);
+            Dynamic->SetVectorParameterValue(TEXT("BaseColor"), WetGravelTint);
+            Dynamic->SetScalarParameterValue(TEXT("Roughness"), 0.64f);
+            Dynamic->SetScalarParameterValue(TEXT("Metallic"), 0.02f);
+            Margin->SetMaterial(0, Dynamic);
+        }
+        AlpineStreamWetMargins.Add(Margin);
+    }
+}
 
 void AMacroDriftWorldBuilder::BuildAlpineStreamBanks()
 {
