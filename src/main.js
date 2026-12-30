@@ -37,6 +37,7 @@ import {configureHeightFog,configureSlopeTerrainBlend,updateHeightFog} from './e
 import {createTerrainStreamer} from './terrainStreamer.js?v=terrain-streaming-lod-1';
 
 import {createSkidMarkSystem} from './skidMarks.js?v=continuous-skidmarks-1';
+import {createActiveParticleIndexPool} from './activeParticlePool.js?v=active-particle-index-pool-1';
 import {samplePCCinematicLighting} from './pcCinematicLighting.js?v=pc-cinematic-lighting-grade-1';
 import {applyPCAtmosphereFogRange} from './pcAtmosphereFog.js?v=pc-atmospheric-depth-1';
 import {createGpuFrameTimer} from './pcGpuFrameTimer.js?v=pc-gpu-frame-timer-1';
@@ -2618,12 +2619,13 @@ function createDriftSmoke(){
   const material=new THREE.PointsMaterial({size:.34,sizeAttenuation:true,vertexColors:true,transparent:true,opacity:.38,depthWrite:false,blending:THREE.NormalBlending});
   if(pcGraphicsDevice)configurePCVolumetricSmoke(material,pcGraphicsProfile);else if(mobileGraphics)configureMobileVolumetricSmoke(material,mobilePerformanceState.qualityTier);
   const points=new THREE.Points(geometry,material);points.name='pooled-drift-tyre-smoke';points.frustumCulled=false;scene.add(points);
-  driftSmoke={geometry,points,material,positions,colors,ages,seeds,scales,particles:Array.from({length:smokePoolSize},()=>({life:0,maxLife:1.25,x:0,y:0,z:0,vx:0,vy:0,vz:0,r:.34,g:.36,b:.38,seed:Math.random(),size:1}))};
+  driftSmoke={geometry,points,material,positions,colors,ages,seeds,scales,activePool:createActiveParticleIndexPool(smokePoolSize),dirty:false,particles:Array.from({length:smokePoolSize},()=>({life:0,maxLife:1.25,x:0,y:0,z:0,vx:0,vy:0,vz:0,r:.34,g:.36,b:.38,seed:Math.random(),size:1}))};
   smokeClock=0;
 }
 function emitDriftSmoke(x,z,yaw,side,speed,wetness=0){
   if(!driftSmoke)return;
-  const p=driftSmoke.particles[emitDriftSmoke.index++%smokePoolSize];
+  const slot=emitDriftSmoke.index++%smokePoolSize,p=driftSmoke.particles[slot];
+  driftSmoke.activePool.activate(slot);driftSmoke.dirty=true;
   const c=Math.cos(yaw),sn=Math.sin(yaw),localX=side*.56,localZ=-.7;
   p.x=x+c*localX+sn*localZ;p.y=.12;p.z=z-sn*localX+c*localZ;
   const fx=sampleOpenWorldDriftFx(surfaceAt(p.x,p.z),{wetness});
@@ -2645,25 +2647,31 @@ function updateDriftSmoke(dt,sim){
     const interval=THREE.MathUtils.lerp(.09,.035,THREE.MathUtils.clamp((slip-.16)/.65,0,1))*driftSurfaceFx.emissionInterval;
     while(smokeClock>=interval){smokeClock-=interval;emitDriftSmoke(sim.x,sim.z,sim.yaw,-1,speed,wetness);emitDriftSmoke(sim.x,sim.z,sim.yaw,1,speed,wetness);}
   }else smokeClock=0;
-  const pos=driftSmoke.positions,col=driftSmoke.colors,age=driftSmoke.ages,seed=driftSmoke.seeds,size=driftSmoke.scales;
-  driftSmoke.particles.forEach((p,i)=>{
-    if(p.life>0){
-      p.life+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;
-      p.vx*=Math.exp(-1.5*dt);p.vz*=Math.exp(-1.5*dt);p.vy+=.18*dt;
-      if(p.life>p.maxLife)p.life=0;
+  const pos=driftSmoke.positions,col=driftSmoke.colors,age=driftSmoke.ages,seed=driftSmoke.seeds,size=driftSmoke.scales,pool=driftSmoke.activePool;
+  let activeIndex=0;
+  while(activeIndex<pool.activeCount){
+    const i=pool.indexAt(activeIndex),p=driftSmoke.particles[i];
+    p.life+=dt;
+    if(p.life>p.maxLife){
+      pool.removeAt(activeIndex);pos[i*3+1]=-100;age[i]=1;size[i]=0;driftSmoke.dirty=true;continue;
     }
-    const fade=p.life>0?Math.min(1,p.life*5)*(1-p.life/p.maxLife):0;
-    const normalizedAge=p.life>0?THREE.MathUtils.clamp(p.life/p.maxLife,0,1):1;
-    pos[i*3]=p.life>0?p.x:0;pos[i*3+1]=p.life>0?p.y:-100;pos[i*3+2]=p.life>0?p.z:0;
-    age[i]=normalizedAge;seed[i]=p.seed;size[i]=p.life>0?p.size*(.85+normalizedAge*1.45):0;
+    p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;
+    p.vx*=Math.exp(-1.5*dt);p.vz*=Math.exp(-1.5*dt);p.vy+=.18*dt;
+    const fade=Math.min(1,p.life*5)*(1-p.life/p.maxLife),normalizedAge=THREE.MathUtils.clamp(p.life/p.maxLife,0,1);
+    pos[i*3]=p.x;pos[i*3+1]=p.y;pos[i*3+2]=p.z;
+    age[i]=normalizedAge;seed[i]=p.seed;size[i]=p.size*(.85+normalizedAge*1.45);
     const intensity=.55+fade*.45;
     col[i*3]=p.r*intensity;col[i*3+1]=p.g*intensity;col[i*3+2]=p.b*intensity;
-  });
-  driftSmoke.geometry.attributes.position.needsUpdate=true;
-  driftSmoke.geometry.attributes.color.needsUpdate=true;
-  driftSmoke.geometry.attributes.aSmokeAge.needsUpdate=true;
-  driftSmoke.geometry.attributes.aSmokeSeed.needsUpdate=true;
-  driftSmoke.geometry.attributes.aSmokeScale.needsUpdate=true;
+    activeIndex++;
+  }
+  if(pool.activeCount>0||driftSmoke.dirty){
+    driftSmoke.geometry.attributes.position.needsUpdate=true;
+    driftSmoke.geometry.attributes.color.needsUpdate=true;
+    driftSmoke.geometry.attributes.aSmokeAge.needsUpdate=true;
+    driftSmoke.geometry.attributes.aSmokeSeed.needsUpdate=true;
+    driftSmoke.geometry.attributes.aSmokeScale.needsUpdate=true;
+    driftSmoke.dirty=false;
+  }
   if(pcGraphicsDevice)updatePCVolumetricSmoke(driftSmoke.material,{profile:pcGraphicsProfile,lightDirection:foliageSunDirection,lightIntensity:getLeafSunTransmissionIntensity(dayNightLighting?.sun?.intensity??3.4)});else if(mobileGraphics)updateMobileVolumetricSmoke(driftSmoke.material,{qualityTier:mobilePerformanceState.qualityTier,lightIntensity:getLeafSunTransmissionIntensity(dayNightLighting?.sun?.intensity??3.4)});
   updateDriftSparks(dt,sim,active,slip,speed);
 }
