@@ -7,14 +7,15 @@ const positive=(value,fallback)=>Number.isFinite(value)&&value>0?value:fallback;
 export function solveFourWheelContacts(state={},{
  ramps=[],wheelbase=1.35,trackWidth=.96,wheelRadius=.28,terrainHeightAt=null
 }={}){
- const x0=finite(state.x,0),z0=finite(state.z,0),yaw=finite(state.yaw,0),vehicleHeight=finite(state.height,0)+sample(x0,z0);
- const safeWheelbase=positive(wheelbase,1.35),safeTrack=positive(trackWidth,.96),safeRadius=positive(wheelRadius,.28);
- const fx=Math.sin(yaw),fz=Math.cos(yaw),rx=-Math.cos(yaw),rz=Math.sin(yaw);
- const corners=[[-safeWheelbase*.5,-safeTrack*.5],[safeWheelbase*.5,-safeTrack*.5],[-safeWheelbase*.5,safeTrack*.5],[safeWheelbase*.5,safeTrack*.5]];
+ const x0=finite(state.x,0),z0=finite(state.z,0),yaw=finite(state.yaw,0);
  const sample=(x,z)=>{
   if(typeof terrainHeightAt!=='function')return 0;
   try{return finite(terrainHeightAt(x,z),0);}catch{return 0;}
  };
+ const vehicleHeight=finite(state.height,0)+sample(x0,z0);
+ const safeWheelbase=positive(wheelbase,1.35),safeTrack=positive(trackWidth,.96),safeRadius=positive(wheelRadius,.28);
+ const fx=Math.sin(yaw),fz=Math.cos(yaw),rx=-Math.cos(yaw),rz=Math.sin(yaw);
+ const corners=[[-safeWheelbase*.5,-safeTrack*.5],[safeWheelbase*.5,-safeTrack*.5],[-safeWheelbase*.5,safeTrack*.5],[safeWheelbase*.5,safeTrack*.5]];
  const validRamps=Array.isArray(ramps)?ramps:[];
  return corners.map(([longitudinal,lateral])=>{
   const x=x0+fx*longitudinal+rx*lateral,z=z0+fz*longitudinal+rz*lateral;
