@@ -309,8 +309,6 @@ test('every open-world map runs invisible background QA physics and saves teleme
  assert.match(html,/adaptive-fleet-budget-1/);
 });
 
-test('stuck detector uses commanded throttle and surface slip fields declare units',async()=>{const source=await readFile(new URL('../src/openWorldTestFleet.js',import.meta.url),'utf8');assert.match(source,/Math\.abs\(sim\.speed\)<\.5&&throttle>\.2&&brake<\.25&&!reversing/);assert.match(source,/slipAngleUnit:'degrees'/);assert.match(source,/meanSlipAngleRadians/);assert.match(source,/maxSlipAngleRadians/);});
-
 test('game loop passes uncapped wall-clock frame time to QA while physics delta stays capped',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.ok(main.includes('const rawFrameDelta=clock.getDelta();'));

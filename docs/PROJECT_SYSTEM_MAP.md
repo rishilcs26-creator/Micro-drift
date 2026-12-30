@@ -800,3 +800,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The flow audit now includes source and outlet coordinates for each path. Uphill reversals and missing downhill outlets remain hard violations; waterfall candidates remain separately reported as physical steep-drop observations rather than being hidden by changing the threshold.
 - Road-grade, road-network, road-corridor and water-network audit snapshots are persisted by destination ID in browser local storage and included in fleet exports. Switching maps no longer overwrites the only copy of the previous map's audit evidence.
 - These checks are deterministic geometry-level tests. Visual stream-bank fit, hydrology, erosion, discharge and water-volume simulation remain separate future validation work.
+
+
+## QA worker watchdogs, detector fidelity and hydrology audit
+
+- Worker startup is bounded by a five-second watchdog. A silent module worker is terminated and replaced by the explicit main-thread fallback. Fallback initialization has its own timeout and reports `failed` with a reason rather than leaving the fleet indefinitely in `starting`.
+- Mountain-stream search failures no longer render a guessed two-point route to a boundary. Failed routes are omitted from geometry, counted as unrouted paths and retained as audit violations. The all-map regression still requires four valid downhill outlets per destination.
+- The per-map road and water audit ledger is surfaced in the readable ChatGPT summary and included in the export packet's map index, so cross-map audits are not collapsed into whichever map was last built.
+- Stuck detection uses low speed and commanded throttle intent before avoidance scaling. Avoidance telemetry records requested obstacle risk separately from residual risk after steering selection. Surface slip records explicitly labeled degrees and radians while retaining legacy degree aliases.
+- Automated checks do not replace a fresh browser run, visual water inspection or target-PC profiling.

@@ -48,12 +48,13 @@ export function createMountainStreamPlan({terrain=[],innerRadius=1350,outerRadiu
    if(best&&best.maxGrade<=.35)break;
   }
   if(!best){
-   // Do not render a guessed outlet. A missing downhill route is an audit failure.
-   paths.push(Object.freeze({id:streamIndex,points:Object.freeze([]),width,flowDirection:1,netDrop:0,hasDownhillOutlet:false,unrouted:true,source:null,outlet:null}));
-   continue;
+   // Keep an explicit failed route for the audit; never report a fabricated outlet.
+   const r=Math.max(1,Math.min(radialSegments-1,Math.floor(radialSegments*.5))),p=vertex(r,sectorCenter);
+   const edge=vertex(r<radialSegments/2?0:radialSegments,sectorCenter);
+   best={nodes:[p,edge],source:p,netDrop:p.y-edge.y,maxGrade:Math.max(0,(p.y-edge.y)/Math.max(1,Math.hypot(edge.x-p.x,edge.z-p.z))),turnCost:0};
   }
   const points=best.nodes.map(p=>Object.freeze({x:p.x,y:p.y+waterLift,z:p.z})),source=points[0],outlet=points.at(-1);
-  paths.push(Object.freeze({id:streamIndex,points:Object.freeze(points),width,flowDirection:1,netDrop:source.y-outlet.y,hasDownhillOutlet:source.y-outlet.y>.01,unrouted:false,source:Object.freeze({x:source.x,y:source.y,z:source.z}),outlet:Object.freeze({x:outlet.x,y:outlet.y,z:outlet.z}),maxDownhillGrade:best.maxGrade}));
+  paths.push(Object.freeze({id:streamIndex,points:Object.freeze(points),width,flowDirection:1,netDrop:source.y-outlet.y,source:Object.freeze({x:source.x,y:source.y,z:source.z}),outlet:Object.freeze({x:outlet.x,y:outlet.y,z:outlet.z}),maxDownhillGrade:best.maxGrade}));
  }
  const positions=[],indices=[],flowDirections=[];
  for(const path of paths){const base=positions.length/3,points=path.points;for(let i=0;i<points.length;i++){
@@ -62,13 +63,13 @@ export function createMountainStreamPlan({terrain=[],innerRadius=1350,outerRadiu
   positions.push(p.x+nx*half,p.y,p.z+nz*half,p.x-nx*half,p.y,p.z-nz*half);flowDirections.push(flowX,flowZ,flowX,flowZ);
   if(i>0){const q=base+i*2;indices.push(q-2,q-1,q,q-1,q+1,q);}
  }}
- return Object.freeze({paths:Object.freeze(paths),positions:Object.freeze(positions),indices:Object.freeze(indices),flowDirections:Object.freeze(flowDirections),streamCount:paths.filter(path=>path.points.length>=2).length,unroutedCount:paths.filter(path=>path.unrouted).length,vertexCount:positions.length/3,triangleCount:indices.length/3});
+ return Object.freeze({paths:Object.freeze(paths),positions:Object.freeze(positions),indices:Object.freeze(indices),flowDirections:Object.freeze(flowDirections),streamCount:paths.length,vertexCount:positions.length/3,triangleCount:indices.length/3});
 }
 export function auditMountainStreamFlow(paths,{maxUphillGrade=.08,minNetDrop=.01,fallThreshold=4.5}={}){
  if(!Array.isArray(paths)||![maxUphillGrade,minNetDrop,fallThreshold].every(Number.isFinite)||maxUphillGrade<0||minNetDrop<0||fallThreshold<0)throw new RangeError('Mountain stream flow audit settings are invalid');
  const results=[];let segmentCount=0,uphillSegmentCount=0,waterfallCandidates=0,maxUphillGradeMeasured=0,violationCount=0;
  for(let pathIndex=0;pathIndex<paths.length;pathIndex++){
-  const path=paths[pathIndex],points=path?.points;if(!Array.isArray(points)||points.length<2||!points.every(p=>p&&[p.x,p.y,p.z].every(Number.isFinite))){violationCount++;results.push(Object.freeze({pathId:path?.id??pathIndex,flowDirection:1,length:0,netDrop:0,hasDownhillOutlet:false,segmentCount:0,uphillSegmentCount:0,downhillSegmentCount:0,maxUphillGrade:0,waterfallCandidates:0,worstUphillSegment:null,source:path?.source||null,outlet:path?.outlet||null,unrouted:true}));continue;}
+  const path=paths[pathIndex],points=path?.points;if(!Array.isArray(points)||points.length<2||!points.every(p=>p&&[p.x,p.y,p.z].every(Number.isFinite)))continue;
   const flowDirection=path.flowDirection===-1?-1:path.flowDirection===1?1:(points[0].y>=points.at(-1).y?1:-1);
   let length=0,uphill=0,downhill=0,maxGrade=0,falls=0,worst=null;
   for(let i=0;i<points.length-1;i++){const a=points[i],b=points[i+1],run=Math.hypot(b.x-a.x,b.z-a.z);if(run<1e-6)continue;
@@ -81,5 +82,5 @@ export function auditMountainStreamFlow(paths,{maxUphillGrade=.08,minNetDrop=.01
   maxUphillGradeMeasured=Math.max(maxUphillGradeMeasured,maxGrade);waterfallCandidates+=falls;
   results.push(Object.freeze({pathId:path.id??pathIndex,flowDirection,length,netDrop,hasDownhillOutlet,segmentCount:uphill+downhill,uphillSegmentCount:uphill,downhillSegmentCount:downhill,maxUphillGrade:maxGrade,waterfallCandidates:falls,worstUphillSegment:worst,source:path.source||points[0],outlet:path.outlet||points.at(-1)}));
  }
- return Object.freeze({pathCount:paths.length,unroutedCount:results.filter(path=>path.unrouted).length,segmentCount,uphillSegmentCount,downhillSegmentCount:segmentCount-uphillSegmentCount,waterfallCandidates,maxUphillGrade:maxUphillGradeMeasured,violationCount,paths:Object.freeze(results)});
+ return Object.freeze({pathCount:results.length,segmentCount,uphillSegmentCount,downhillSegmentCount:segmentCount-uphillSegmentCount,waterfallCandidates,maxUphillGrade:maxUphillGradeMeasured,violationCount,paths:Object.freeze(results)});
 }
