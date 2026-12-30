@@ -252,3 +252,11 @@ test('every open-world map runs invisible background QA physics and saves teleme
  assert.match(bot,/failed recoveries/);
  assert.match(html,/adaptive-fleet-budget-1/);
 });
+
+test('SimBot exports ranked fleet intelligence in reports and repair packets',async()=>{
+ const bot=await readFile(new URL('../src/simBot.js',import.meta.url),'utf8');
+ assert.match(bot,/import \{analyzeOpenWorldFleet\} from '\.\/openWorldFleetIntelligence\.js'/);
+ assert.match(bot,/mapFleetIntelligence:fleetCurrent\?analyzeOpenWorldFleet\(fleetCurrent\):null/);
+ assert.match(bot,/MAP TEST FLEET INTELLIGENCE:/);
+ assert.match(bot,/fleet intelligence:/);
+});
