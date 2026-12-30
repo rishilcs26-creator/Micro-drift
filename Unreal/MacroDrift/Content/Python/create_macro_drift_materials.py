@@ -138,19 +138,21 @@ simple_surface("M_BridgeSteel", unreal.LinearColor(0.075, 0.09, 0.105, 1.0), 0.3
 
 def layered_noise_surface(name, color_a, color_b, roughness_value, noise_scale):
     material = material_asset(name)
-    uv = MATERIAL_LIBRARY.create_material_expression(
-        material, unreal.MaterialExpressionTextureCoordinate, -900, -100
+    # World-space coordinates keep the pattern scale continuous across
+    # terrain sections and instanced rocks instead of restarting at each UV island.
+    world_position = MATERIAL_LIBRARY.create_material_expression(
+        material, unreal.MaterialExpressionWorldPosition, -900, -100
     )
-    scale = scalar_parameter(material, "PatternScale", noise_scale, -900, 120)
-    scaled_uv = MATERIAL_LIBRARY.create_material_expression(
+    scale = scalar_parameter(material, "PatternScale", noise_scale * 0.0001, -900, 120)
+    scaled_position = MATERIAL_LIBRARY.create_material_expression(
         material, unreal.MaterialExpressionMultiply, -650, -100
     )
-    connect(uv, "", scaled_uv, "A")
-    connect(scale, "", scaled_uv, "B")
+    connect(world_position, "", scaled_position, "A")
+    connect(scale, "", scaled_position, "B")
     noise = MATERIAL_LIBRARY.create_material_expression(
         material, unreal.MaterialExpressionNoise, -420, -100
     )
-    connect(scaled_uv, "", noise, "Position")
+    connect(scaled_position, "", noise, "Position")
     noise.set_editor_property("quality", 2)
     low = vector_parameter(material, "LayerColorA", color_a, -420, -360)
     high = vector_parameter(material, "LayerColorB", color_b, -420, -560)
