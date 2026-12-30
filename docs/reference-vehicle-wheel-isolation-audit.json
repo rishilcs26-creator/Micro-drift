@@ -1,0 +1,201 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-30T06:04:10.122Z",
+  "method": "connected triangle topology + per-asset calibrated wheel anchors + conservative triangle-level wheel-cylinder clipping",
+  "scope": "offline static GLB geometry partition only; browser transform, steering, suspension, visible-part behaviour and target-PC runtime are not verified",
+  "overall": "STATIC_GEOMETRY_PASS",
+  "vehicles": [
+    {
+      "vehicleId": "timeAttack",
+      "file": "16d1b78d2c3e85729a66d387da247ff0.glb",
+      "sha256": "f1cc33c02710eec3a7f88262441466f9c2cc212f3c2fffa117bf50ca0351477a",
+      "bytes": 21993264,
+      "vertices": 388646,
+      "totalTriangles": 717254,
+      "connectedComponents": 567,
+      "wheelCandidateComponents": 64,
+      "wheelAssemblies": [
+        {
+          "wheel": "rearLeft",
+          "seedComponentRoot": 61565,
+          "seedTriangles": 8184,
+          "retainedWheelTriangles": 8184,
+          "rejectedToBodyTriangles": 0,
+          "retentionRatio": 1
+        },
+        {
+          "wheel": "rearRight",
+          "seedComponentRoot": 177702,
+          "seedTriangles": 6642,
+          "retainedWheelTriangles": 6615,
+          "rejectedToBodyTriangles": 27,
+          "retentionRatio": 0.995935
+        },
+        {
+          "wheel": "frontLeft",
+          "seedComponentRoot": 168397,
+          "seedTriangles": 4864,
+          "retainedWheelTriangles": 4864,
+          "rejectedToBodyTriangles": 0,
+          "retentionRatio": 1
+        },
+        {
+          "wheel": "frontRight",
+          "seedComponentRoot": 1700,
+          "seedTriangles": 11337,
+          "retainedWheelTriangles": 11300,
+          "rejectedToBodyTriangles": 37,
+          "retentionRatio": 0.996736
+        }
+      ],
+      "wheelTriangles": 30963,
+      "bodyTriangles": 686291,
+      "partitionValid": true,
+      "runtimeArticulationGate": "NOT_RUN"
+    },
+    {
+      "vehicleId": "outlaw",
+      "file": "5c17883cf70517e0ec16e0fef96c1622.glb",
+      "sha256": "a7f291d36d4aa2ce550901c737418c89fecb1970a725e3f61d6cd44aa646d0e6",
+      "bytes": 43857800,
+      "vertices": 778889,
+      "totalTriangles": 1482100,
+      "connectedComponents": 413,
+      "wheelCandidateComponents": 53,
+      "wheelAssemblies": [
+        {
+          "wheel": "rearLeft",
+          "seedComponentRoot": 655995,
+          "seedTriangles": 27980,
+          "retainedWheelTriangles": 27980,
+          "rejectedToBodyTriangles": 0,
+          "retentionRatio": 1
+        },
+        {
+          "wheel": "rearRight",
+          "seedComponentRoot": 426071,
+          "seedTriangles": 16933,
+          "retainedWheelTriangles": 16933,
+          "rejectedToBodyTriangles": 0,
+          "retentionRatio": 1
+        },
+        {
+          "wheel": "frontLeft",
+          "seedComponentRoot": 315368,
+          "seedTriangles": 9882,
+          "retainedWheelTriangles": 9882,
+          "rejectedToBodyTriangles": 0,
+          "retentionRatio": 1
+        },
+        {
+          "wheel": "frontRight",
+          "seedComponentRoot": 156347,
+          "seedTriangles": 16544,
+          "retainedWheelTriangles": 16544,
+          "rejectedToBodyTriangles": 0,
+          "retentionRatio": 1
+        }
+      ],
+      "wheelTriangles": 71339,
+      "bodyTriangles": 1410761,
+      "partitionValid": true,
+      "runtimeArticulationGate": "NOT_RUN"
+    },
+    {
+      "vehicleId": "kei",
+      "file": "3d286c81-54f0-488d-9c09-c9168e8a3a47_0.glb",
+      "sha256": "5940ac20aa42a2c078c5ecaa8deebd69eb14f0d1c4e7d3d92134adefd42fab02",
+      "bytes": 20634072,
+      "vertices": 360523,
+      "totalTriangles": 663578,
+      "connectedComponents": 556,
+      "wheelCandidateComponents": 60,
+      "wheelAssemblies": [
+        {
+          "wheel": "rearLeft",
+          "seedComponentRoot": 198928,
+          "seedTriangles": 7242,
+          "retainedWheelTriangles": 7242,
+          "rejectedToBodyTriangles": 0,
+          "retentionRatio": 1
+        },
+        {
+          "wheel": "rearRight",
+          "seedComponentRoot": 83471,
+          "seedTriangles": 7392,
+          "retainedWheelTriangles": 7392,
+          "rejectedToBodyTriangles": 0,
+          "retentionRatio": 1
+        },
+        {
+          "wheel": "frontLeft",
+          "seedComponentRoot": 222909,
+          "seedTriangles": 5204,
+          "retainedWheelTriangles": 5204,
+          "rejectedToBodyTriangles": 0,
+          "retentionRatio": 1
+        },
+        {
+          "wheel": "frontRight",
+          "seedComponentRoot": 225437,
+          "seedTriangles": 5801,
+          "retainedWheelTriangles": 5575,
+          "rejectedToBodyTriangles": 226,
+          "retentionRatio": 0.961041
+        }
+      ],
+      "wheelTriangles": 25413,
+      "bodyTriangles": 638165,
+      "partitionValid": true,
+      "runtimeArticulationGate": "NOT_RUN"
+    },
+    {
+      "vehicleId": "jdm",
+      "file": "7b8515936074d45929f7c5eb3c9fba41.glb",
+      "sha256": "89ed7668ee600592ca25a152ad1c5459631218dee1618921142213f5fac4415a",
+      "bytes": 23296660,
+      "vertices": 409308,
+      "totalTriangles": 746862,
+      "connectedComponents": 782,
+      "wheelCandidateComponents": 73,
+      "wheelAssemblies": [
+        {
+          "wheel": "rearLeft",
+          "seedComponentRoot": 72845,
+          "seedTriangles": 5438,
+          "retainedWheelTriangles": 5438,
+          "rejectedToBodyTriangles": 0,
+          "retentionRatio": 1
+        },
+        {
+          "wheel": "rearRight",
+          "seedComponentRoot": 45173,
+          "seedTriangles": 6617,
+          "retainedWheelTriangles": 6617,
+          "rejectedToBodyTriangles": 0,
+          "retentionRatio": 1
+        },
+        {
+          "wheel": "frontLeft",
+          "seedComponentRoot": 35259,
+          "seedTriangles": 3323,
+          "retainedWheelTriangles": 3323,
+          "rejectedToBodyTriangles": 0,
+          "retentionRatio": 1
+        },
+        {
+          "wheel": "frontRight",
+          "seedComponentRoot": 321590,
+          "seedTriangles": 5790,
+          "retainedWheelTriangles": 5790,
+          "rejectedToBodyTriangles": 0,
+          "retentionRatio": 1
+        }
+      ],
+      "wheelTriangles": 21168,
+      "bodyTriangles": 725694,
+      "partitionValid": true,
+      "runtimeArticulationGate": "NOT_RUN"
+    }
+  ]
+}
