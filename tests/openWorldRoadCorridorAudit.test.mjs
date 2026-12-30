@@ -45,5 +45,5 @@ test('worst shoulder transition reports exact side, station and sampled coordina
 test('flat shoulders have no false hotspot',()=>{
  const report=auditOpenWorldRoadCorridors([road],()=>0);
  assert.equal(report.worstTransition,null);
- assert.equal(report.roads[0].worstTransition.grade,0);
+ assert.equal(report.roads[0].worstTransition,null);
 });
