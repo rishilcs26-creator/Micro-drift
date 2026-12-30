@@ -132,6 +132,10 @@ test('Unreal Editor material validation checks generated assets and required par
  for(const name of ['M_Road_Asphalt','M_AlpineGround','M_WaterSurface','M_Concrete','M_BridgeSteel']) assert.ok(script.includes(name),name);
  assert.match(script,/get_editor_property\("expressions"\)/);
  assert.match(script,/required_parameters/);
+ assert.match(script,/REQUIRED_EXPRESSION_CLASSES/);
+ assert.match(script,/MaterialExpressionVertexColor/);
+ assert.match(script,/found_expression_classes/);
+ assert.match(script,/missing_expression_classes/);
  assert.match(script,/missing_assets/);
  assert.match(script,/material_validation_report\.json/);
  assert.match(script,/raise RuntimeError/);
