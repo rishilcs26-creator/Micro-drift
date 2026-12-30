@@ -701,3 +701,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The audit reports valid and malformed segment counts, endpoint clusters, connected components, largest component size, isolated segments, junctions and terminal endpoints.
 - The report is attached to the existing SimBot fleet export as `roadNetworkAudit`; it is diagnostic only and never changes road geometry, collision or vehicle physics.
 - A connected graph is not proof of drivable junction geometry: visual intersections, grade separation, lane continuity and collision alignment still require runtime validation.
+
+
+## Road corridor terrain profile audit
+
+- Each valid road is sampled at regular stations on both sides of its carriageway, from the road edge through a configurable lateral offset profile.
+- The audit measures maximum lateral terrain grade, maximum shoulder relief and steep transition counts against the authoritative landscape-apron height sampler.
+- Results are included in the existing QA fleet export as `roadCorridorAudit`. This is a read-only diagnostic; it does not deform terrain or alter road collision and vehicle physics.
+- It is intended to reveal abrupt flat-apron boundaries and shoulder tie-in risks before implementing terrain grading. Bridge decks and tunnels require separate authored classification and are not inferred from height samples alone.
