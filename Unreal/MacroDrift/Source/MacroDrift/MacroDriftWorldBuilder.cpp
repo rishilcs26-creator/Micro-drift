@@ -221,6 +221,7 @@ void AMacroDriftWorldBuilder::BuildAlpineConifers()
     }
     AlpineConiferTrunks->SetStaticMesh(TrunkMesh);
     AlpineConiferTrunks->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+    AlpineConiferCanopies->SetCullDistances(18000, 52000);
     AlpineConiferCanopies->SetStaticMesh(CanopyMesh);
     AlpineConiferCanopies->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 
@@ -303,6 +304,7 @@ void AMacroDriftWorldBuilder::BuildAlpineUnderstory()
     AlpineUnderstory->SetupAttachment(RootComponent);
     AlpineUnderstory->SetStaticMesh(GroundcoverMesh);
     AlpineUnderstory->SetMobility(EComponentMobility::Static);
+    AlpineUnderstory->SetCullDistances(6500, 19000);
     AlpineUnderstory->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     UMaterialInterface* GroundMaterial = LoadObject<UMaterialInterface>(nullptr,
         TEXT("/Game/MacroDrift/Materials/M_AlpineGround.M_AlpineGround"));
@@ -355,6 +357,7 @@ void AMacroDriftWorldBuilder::BuildFallenTimber()
     AlpineFallenTimber->SetupAttachment(RootComponent);
     AlpineFallenTimber->SetStaticMesh(LogMesh);
     AlpineFallenTimber->SetMobility(EComponentMobility::Static);
+    AlpineFallenTimber->SetCullDistances(9000, 26000);
     AlpineFallenTimber->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     UMaterialInterface* GroundMaterial = LoadObject<UMaterialInterface>(nullptr,
         TEXT("/Game/MacroDrift/Materials/M_AlpineGround.M_AlpineGround"));

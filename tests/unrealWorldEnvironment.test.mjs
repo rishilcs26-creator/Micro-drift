@@ -366,3 +366,11 @@ test('alpine conifer canopies receive deterministic per-instance wind sway at ru
  assert.match(source,/AlpineCanopyWindPhases\.Add\(Phase \* 0\.37f \+ float\(Layer\) \* 1\.19f\)/);
  assert.match(source,/UpdateInstanceTransform\(Index, Animated, true, false, true\)/);
 });
+
+
+test('alpine foliage and fallen timber use distance-based instance culling for PC scene scalability',()=>{
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(source,/AlpineConiferCanopies->SetCullDistances\(18000, 52000\)/);
+ assert.match(source,/AlpineUnderstory->SetCullDistances\(6500, 19000\)/);
+ assert.match(source,/AlpineFallenTimber->SetCullDistances\(9000, 26000\)/);
+});
