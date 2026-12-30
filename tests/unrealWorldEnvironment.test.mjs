@@ -1078,3 +1078,19 @@ test('alpine roadside barriers are bank-aware, art-directable, instanced and non
  assert.match(source,/Component->SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
  assert.match(source,/Component->SetCullDistances\(18000, 52000\)/);
 });
+
+
+test('reflective roadside delineators follow the banked road and use culled instancing',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/TObjectPtr<UInstancedStaticMeshComponent> RoadDelineatorPosts/);
+ assert.match(header,/TObjectPtr<UInstancedStaticMeshComponent> RoadDelineatorReflectors/);
+ assert.match(header,/RoadDelineatorSpacing = 680\.0f/);
+ assert.match(source,/BuildRoadDelineators\(\);/);
+ assert.match(source,/FMath::Clamp\(RoadDelineatorSpacing, 300\.0f, 1200\.0f\)/);
+ assert.match(source,/Offset \* FMath::Tan\(Bank\)/);
+ assert.match(source,/RoadDelineatorPosts->AddInstanceWorldSpace/);
+ assert.match(source,/RoadDelineatorReflectors->AddInstanceWorldSpace/);
+ assert.match(source,/Component->SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
+ assert.match(source,/Component->SetCullDistances\(12000, 42000\)/);
+});
