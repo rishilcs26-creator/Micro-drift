@@ -8,7 +8,6 @@ const pushSegment=(segments,a,b,radius=.35)=>{
 };
 export function createOpenWorldObstacleColliders({trees=[],buildings=[],rocks=[],ridges=[]}={}){
  if(![trees,buildings,rocks,ridges].every(Array.isArray))throw new TypeError('Open-world obstacle plans must be arrays');
- if(!Number.isFinite(mountainInnerRadius)||!Number.isFinite(mountainOuterRadius)||mountainInnerRadius<500||mountainOuterRadius<=mountainInnerRadius||!Number.isInteger(mountainSegments)||mountainSegments<48||mountainSegments>512)throw new RangeError('Mountain collision boundary settings are invalid');
  const segments=[],circles=[];
  for(const tree of trees){
   if(!tree||![tree.x,tree.z,tree.scale].every(Number.isFinite)||tree.scale<=0)continue;
