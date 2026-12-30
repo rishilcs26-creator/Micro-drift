@@ -1506,17 +1506,17 @@ function buildWorld() {
         sprayGeometry.computeBoundingSphere();
         // The vertex shader moves each droplet up to ~2 m from its authored point.
         if(sprayGeometry.boundingSphere)sprayGeometry.boundingSphere.radius+=2.1;
-        const sprayUniforms={time:{value:0}};
+        const sprayUniforms={time:{value:0},rain:{value:0}};
         const sprayMaterial=new THREE.PointsMaterial({color:0xc4d9dc,size:.72,sizeAttenuation:true,transparent:true,opacity:.48,depthWrite:false});
         sprayMaterial.onBeforeCompile=shader=>{
-          shader.uniforms.uSprayTime=sprayUniforms.time;
-          shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute float aSprayPhase;\nattribute float aSpraySize;\nattribute vec3 aSprayVelocity;\nuniform float uSprayTime;\nvarying float vSprayFade;');
+          shader.uniforms.uSprayTime=sprayUniforms.time;\n          shader.uniforms.uSprayRain=sprayUniforms.rain;
+          shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute float aSprayPhase;\nattribute float aSpraySize;\nattribute vec3 aSprayVelocity;\nuniform float uSprayTime;\nuniform float uSprayRain;\nvarying float vSprayFade;');
           shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfloat sprayAge=mod(uSprayTime+aSprayPhase,2.6);\ntransformed+=aSprayVelocity*sprayAge;\nvSprayFade=smoothstep(0.0,0.28,sprayAge)*(1.0-smoothstep(2.05,2.6,sprayAge));');
-          shader.vertexShader=shader.vertexShader.replace('gl_PointSize = size;','gl_PointSize = size*aSpraySize*(0.78+0.22*sin(sprayAge*3.1+aSprayPhase));');
+          shader.vertexShader=shader.vertexShader.replace('gl_PointSize = size;','gl_PointSize = size*aSpraySize*(0.78+0.22*sin(sprayAge*3.1+aSprayPhase))*(1.0+uSprayRain*.3);');
           shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vSprayFade;');
           shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.a*=vSprayFade;\nfloat sprayDisc=length(gl_PointCoord-vec2(0.5));\ndiffuseColor.a*=1.0-smoothstep(0.24,0.5,sprayDisc);');
         };
-        sprayMaterial.customProgramCacheKey=()=> 'animated-waterfall-mist-v2';
+        sprayMaterial.customProgramCacheKey=()=> 'animated-waterfall-mist-v3-rain-size';
         const spray=new THREE.Points(sprayGeometry,sprayMaterial);
         spray.name='open-world-mountain-waterfall-mist-and-spray';spray.frustumCulled=true;scene.add(spray);
         waterfallFlowMaterials.push({uniforms:sprayUniforms,speed:1.0});
@@ -3107,6 +3107,7 @@ function updateOpenWorldWeather(dt){
   if(!weatherProfile||!scene)return;
   weatherClock+=Math.max(0,Math.min(.05,dt||0));
   const weather=sampleOpenWorldWeather(weatherProfile,weatherClock);
+  for(const flow of waterfallFlowMaterials)if(flow.uniforms.rain)flow.uniforms.rain.value=weather.rainIntensity;
   for(const current of mountainStreamFlowMaterials)if(current.uniforms.weather)current.uniforms.weather.value=1+weather.rainIntensity*.55;
   for(const flow of waterfallFlowMaterials){if(flow.uniforms.intensity&&Number.isFinite(flow.baseIntensity))flow.uniforms.intensity.value=getRainDrivenWaterfallIntensity(flow.baseIntensity,weather.rainIntensity,flow.rainResponse);}
   const foliageWind=sampleOpenWorldWindDynamics(weatherProfile,weatherClock);
