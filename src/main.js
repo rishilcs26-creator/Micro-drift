@@ -1482,6 +1482,8 @@ function buildWorld() {
         sprayGeometry.setAttribute('aSprayPhase',new THREE.Float32BufferAttribute(sprayPlan.phases,1));
         sprayGeometry.setAttribute('aSprayVelocity',new THREE.Float32BufferAttribute(sprayPlan.velocities,3));
         sprayGeometry.computeBoundingSphere();
+        // The vertex shader moves each droplet up to ~2 m from its authored point.
+        if(sprayGeometry.boundingSphere)sprayGeometry.boundingSphere.radius+=2.1;
         const sprayUniforms={time:{value:0}};
         const sprayMaterial=new THREE.PointsMaterial({color:0xc4d9dc,size:.72,sizeAttenuation:true,transparent:true,opacity:.48,depthWrite:false});
         sprayMaterial.onBeforeCompile=shader=>{
