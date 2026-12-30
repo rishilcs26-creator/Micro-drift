@@ -15,12 +15,22 @@ const clearanceAt=(x,z,colliders,radius)=>{
 const lineClear=(x,z,tx,tz,colliders,radius)=>{
  const line={x1:x,z1:z,x2:tx,z2:tz};
  for(const c of colliders?.circles||[])if(finite(c.x)&&finite(c.z)&&pointSegmentDistance(c.x,c.z,line)<radius+Math.max(0,c.radius||0))return false;
- for(const s of colliders?.segments||[])if([s.x1,s.z1,s.x2,s.z2].every(finite)){
-  const length=Math.hypot(tx-x,tz-z),steps=Math.max(2,Math.ceil(length/2));
-  for(let i=1;i<steps;i++){const t=i/steps;if(pointSegmentDistance(x+(tx-x)*t,z+(tz-z)*t,s)<radius+Math.max(0,s.radius||0))return false;}
- }
+ for(const s of colliders?.segments||[])if([s.x1,s.z1,s.x2,s.z2].every(finite)&&segmentSegmentDistance(line,s)<radius+Math.max(0,s.radius||0))return false;
  return true;
 };
+export function segmentSegmentDistance(a,b){
+ if(!a||!b||![a.x1,a.z1,a.x2,a.z2,b.x1,b.z1,b.x2,b.z2].every(finite))return Infinity;
+ const orient=(ax,az,bx,bz,cx,cz)=>(bx-ax)*(cz-az)-(bz-az)*(cx-ax);
+ const onSegment=(ax,az,bx,bz,cx,cz)=>cx>=Math.min(ax,bx)-1e-9&&cx<=Math.max(ax,bx)+1e-9&&cz>=Math.min(az,bz)-1e-9&&cz<=Math.max(az,bz)+1e-9;
+ const o1=orient(a.x1,a.z1,a.x2,a.z2,b.x1,b.z1),o2=orient(a.x1,a.z1,a.x2,a.z2,b.x2,b.z2);
+ const o3=orient(b.x1,b.z1,b.x2,b.z2,a.x1,a.z1),o4=orient(b.x1,b.z1,b.x2,b.z2,a.x2,a.z2);
+ if(((o1>0&&o2<0)||(o1<0&&o2>0))&&((o3>0&&o4<0)||(o3<0&&o4>0)))return 0;
+ if(Math.abs(o1)<1e-9&&onSegment(a.x1,a.z1,a.x2,a.z2,b.x1,b.z1))return 0;
+ if(Math.abs(o2)<1e-9&&onSegment(a.x1,a.z1,a.x2,a.z2,b.x2,b.z2))return 0;
+ if(Math.abs(o3)<1e-9&&onSegment(b.x1,b.z1,b.x2,b.z2,a.x1,a.z1))return 0;
+ if(Math.abs(o4)<1e-9&&onSegment(b.x1,b.z1,b.x2,b.z2,a.x2,a.z2))return 0;
+ return Math.min(pointSegmentDistance(a.x1,a.z1,b),pointSegmentDistance(a.x2,a.z2,b),pointSegmentDistance(b.x1,b.z1,a),pointSegmentDistance(b.x2,b.z2,a));
+}
 const terrainTraversalCost=(x,z,tx,tz,terrainHeightAt,surfaceAt)=>{
  const distance=Math.hypot(tx-x,tz-z),steps=Math.max(1,Math.ceil(distance/4));
  let previousHeight=null,totalClimb=0,maxGrade=0,surfacePenalty=0;

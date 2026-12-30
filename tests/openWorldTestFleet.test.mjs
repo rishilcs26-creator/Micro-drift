@@ -4,7 +4,7 @@ import {createOpenWorldTrafficPlan} from '../src/openWorldTraffic.js';
 import {createOpenWorldCoveragePlan} from '../src/openWorldCoveragePlan.js';
 import {MAPS} from '../src/maps.js';
 import {createOpenWorldTestFleet,buildAgentSpatialHash,queryAgentSpatialHash} from '../src/openWorldTestFleet.js';
-import {chooseFleetRecoveryWaypoint} from '../src/openWorldFleetRecovery.js';
+import {chooseFleetRecoveryWaypoint,segmentSegmentDistance} from '../src/openWorldFleetRecovery.js';
 import {readFile} from 'node:fs/promises';
 
 const ribbons=[[[0,0],[0,180],[180,180],[180,0],[0,0]]];
@@ -36,6 +36,14 @@ test('dynamic-agent spatial hash returns the nearest bounded set without duplica
  assert.ok(!nearby.some(v=>v.index===55));
 });
 
+
+test('recovery swept-path collision uses exact segment distance for thin crossings and degenerate geometry',()=>{
+ const path={x1:0,z1:0,x2:20,z2:0};
+ assert.equal(segmentSegmentDistance(path,{x1:10,z1:-.01,x2:10,z2:.01}),0);
+ assert.ok(Math.abs(segmentSegmentDistance(path,{x1:0,z1:3,x2:20,z2:3})-3)<1e-9);
+ assert.ok(Math.abs(segmentSegmentDistance(path,{x1:25,z1:4,x2:25,z2:4})-Math.sqrt(41))<1e-9);
+ assert.equal(segmentSegmentDistance(path,{x1:NaN,z1:0,x2:1,z2:1}),Infinity);
+});
 
 test('recovery waypoint planner rejoins the coverage sweep without crossing blocked geometry',()=>{
  const plan={path:[{x:0,z:0,yaw:0,length:100,start:0}]};
@@ -225,7 +233,7 @@ test('every open-world map wires coverage agents into physics, traffic rendering
  assert.match(bot,/coverage\.visitCounts/);
  assert.match(bot,/Math\.log1p/);
  assert.match(html,/coverage-grid-200-agent-2/);
- assert.match(html,/qa-fleet-physical-recovery-1/);
+ assert.match(html,/qa-fleet-physical-recovery-2/);
  assert.match(html,/qa-fleet-terrain-cost-1/);
  assert.match(bot,/failed recoveries/);
  assert.match(html,/adaptive-fleet-budget-1/);
