@@ -754,3 +754,11 @@ test('alpine storm intensity gradually drives road wetness and puddle response w
  assert.match(source,/FMath::Abs\(CurrentRoadWetness - RainSoak\) > 0\.018f/);
  assert.match(source,/SetRoadWetness\(RainSoak\)/);
 });
+
+
+test('storm weather intensifies alpine canopy gust speed and sway amplitude',()=>{
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(source,/const float StormWind = FMath::Lerp\(1\.0f, 1\.85f, CurrentWeatherIntensity\)/);
+ assert.match(source,/\) \* StormWind;/);
+ assert.match(source,/\* StormWind;/);
+});

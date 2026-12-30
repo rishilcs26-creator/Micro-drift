@@ -314,8 +314,10 @@ void AMacroDriftWorldBuilder::UpdateAlpineFoliageWind(float DeltaSeconds)
     if (!AlpineConiferCanopies || AlpineCanopyRestTransforms.Num() == 0
         || AlpineCanopyRestTransforms.Num() != AlpineCanopyWindPhases.Num()) return;
 
-    FoliageWindTime += FMath::Clamp(DeltaSeconds, 0.0f, 0.05f);
-    const float GustEnvelope = 0.72f + 0.28f * FMath::Sin(FoliageWindTime * 0.31f);
+    const float StormWind = FMath::Lerp(1.0f, 1.85f, CurrentWeatherIntensity);
+    FoliageWindTime += FMath::Clamp(DeltaSeconds, 0.0f, 0.05f) * StormWind;
+    const float GustEnvelope = (0.72f + 0.28f * FMath::Sin(FoliageWindTime * 0.31f))
+        * StormWind;
     for (int32 Index = 0; Index < AlpineCanopyRestTransforms.Num(); ++Index)
     {
         const float Phase = AlpineCanopyWindPhases[Index];
