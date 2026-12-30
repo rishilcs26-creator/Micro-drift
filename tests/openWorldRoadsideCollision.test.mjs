@@ -27,7 +27,7 @@ test('generated luminaire and gantry plans produce matching collider counts',()=
 });
 test('invalid roadside plans fail closed and malformed entries are skipped',()=>{
  assert.throws(()=>createOpenWorldRoadsideColliders({luminaires:{}}),/arrays/);
- assert.throws(()=>createOpenWorldRoadsideColliders([],{lampRadius:0}),/arrays/);
+ assert.throws(()=>createOpenWorldRoadsideColliders({lampRadius:0}),/radii/);
  const result=createOpenWorldRoadsideColliders({luminaires:[{x:NaN,z:0}],gantries:[{x:0,z:0,yaw:0,supportOffset:-1}]});
  assert.equal(result.circles.length,0);
 });
