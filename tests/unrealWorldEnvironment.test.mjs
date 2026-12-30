@@ -867,3 +867,17 @@ test('layered alpine materials combine broad and fine world-space noise for geol
  assert.match(script,/connect\(blended_noise, "", layered_color, "Alpha"\)/);
  assert.match(script,/connect\(noise, "", centered_noise, "A"\)/);
 });
+
+
+test('cinematic alpine fog and bloom expose bounded editor art-direction controls',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/AlpineFogDensity = 0\.0065f/);
+ assert.match(header,/AlpineFogStartDistance = 9000\.0f/);
+ assert.match(header,/AlpineVolumetricFogViewDistance = 24000\.0f/);
+ assert.match(header,/CinematicBloomIntensity = 0\.24f/);
+ assert.match(source,/SetFogDensity\(FMath::Clamp\(AlpineFogDensity/);
+ assert.match(source,/SetStartDistance\(FMath::Clamp\(AlpineFogStartDistance/);
+ assert.match(source,/SetVolumetricFogViewDistance\(FMath::Clamp\(AlpineVolumetricFogViewDistance/);
+ assert.match(source,/BloomIntensity = FMath::Clamp\(CinematicBloomIntensity/);
+});
