@@ -668,3 +668,19 @@ test('cinematic alpine lighting adds softer solar source and restrained color gr
  assert.match(source,/bOverride_ColorContrast = true/);
  assert.match(source,/WhiteTemp = 5900\.0f/);
 });
+
+
+test('wind-scoured snow streaks align to prevailing wind on gentle high alpine terrain',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/TObjectPtr<UInstancedStaticMeshComponent> WindScouredSnowStreaks/);
+ assert.match(header,/void BuildWindScouredSnowStreaks\(\)/);
+ assert.match(source,/BuildWindScouredSnowStreaks\(\);/);
+ assert.match(source,/constexpr int32 GridSamples = 31/);
+ assert.match(source,/GroundZ < 850\.0f/);
+ assert.match(source,/if \(Slope > 0\.62f\) continue/);
+ assert.match(source,/const FVector PrevailingWind\(0\.86f, -0\.51f, 0\.0f\)/);
+ assert.match(source,/WindScouredSnowStreaks->SetCullDistances\(17000, 44000\)/);
+ assert.match(source,/WindScouredSnowStreaks->SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
+ assert.match(source,/WindScouredSnowStreaks->AddInstanceWorldSpace/);
+});
