@@ -99,7 +99,6 @@ import { createOpenWorldRoadsideLampColliders } from './openWorldRoadsideLampCol
 import { buildRoadDelineators } from './roadDelineators.js?v=track-markings-1';
 import { buildRoadBarriers } from './openWorldRoadInfrastructure.js?v=full-scale-road-infrastructure-1';
 import { createRoadEarthworkPlan } from './openWorldRoadEarthworks.js?v=full-scale-road-earthworks-1';
-import { createOpenWorldTerrainReliefPlan } from './openWorldTerrainRelief.js?v=full-scale-terrain-relief-1';
 import { createOpenWorldRoadCuttingPlan } from './openWorldRoadCuttings.js?v=full-scale-road-cuttings-1';
 import { createRoadCutGeologyPlan } from './roadCutGeology.js?v=road-cut-geology-1';
 import { createRoadDrainagePlan } from './openWorldRoadDrainage.js?v=full-scale-road-drainage-1';
@@ -984,15 +983,9 @@ function buildWorld() {
     }
     // Rolling natural terrain rises gradually away from roads; the drive corridor
     // remains level so this visual landscape pass cannot alter vehicle handling.
-    const relief=createOpenWorldTerrainReliefPlan({roads:trackData.roads,extent:520,segments:96,seed:Object.keys(MAPS).indexOf(map.id)+73,roadClearance:32,maxRelief:13});
-    const reliefGeometry=new THREE.BufferGeometry();
-    reliefGeometry.setAttribute('position',new THREE.Float32BufferAttribute(relief.positions,3));
-    reliefGeometry.setIndex(relief.indices);reliefGeometry.computeVertexNormals();reliefGeometry.computeBoundingSphere();
-    const reliefMesh=new THREE.Mesh(reliefGeometry,naturalGround);
-    reliefMesh.name='full-scale-rolling-natural-terrain';reliefMesh.receiveShadow=true;reliefMesh.castShadow=false;scene.add(reliefMesh);
     // Extend the terrain into a broad, kilometre-scale landscape beyond the
     // roadside relief. Road corridors remain level; the outer edge fades cleanly.
-    const apron=createLandscapeApronPlan({roads:trackData.roads,extent:1600,segments:160,seed:Object.keys(MAPS).indexOf(map.id)+211,roadClearance:42,maxRelief:56,edgeFade:190});
+    const apron=createLandscapeApronPlan({roads:trackData.roads,extent:1600,segments:256,seed:Object.keys(MAPS).indexOf(map.id)+211,roadClearance:32,maxRelief:56,edgeFade:190,detailExtent:520,detailSeed:Object.keys(MAPS).indexOf(map.id)+73,detailRoadClearance:32,detailMaxRelief:13});
     openWorldTerrainHeightSampler=apron.heightAt;
     const apronGeometry=new THREE.BufferGeometry();
     apronGeometry.setAttribute('position',new THREE.Float32BufferAttribute(apron.positions,3));
