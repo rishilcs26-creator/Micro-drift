@@ -36,3 +36,12 @@ test('photo mode reports live world coordinates, heading and movement speed',()=
  assert.match(html,/id="photoModeReadout"/);
  assert.match(css,/\.photo-mode-readout/);
 });
+
+
+test('photo mode provides a one-tap return to a known map-start inspection view',()=>{
+ assert.match(main,/function resetPhotoCameraToMapStart\(\)/);
+ assert.match(main,/photoCameraResetBtn/);
+ assert.match(main,/camera\.position\.set\(START_POS\.x,28,START_POS\.z\+42\)/);
+ assert.match(html,/id="photoCameraResetBtn"/);
+ assert.match(css,/\.photo-camera-reset/);
+});
