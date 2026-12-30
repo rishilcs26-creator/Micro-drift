@@ -1667,6 +1667,7 @@ function buildWorld() {
       const detailGroup=new THREE.Group(),proxyGroup=new THREE.Group();
       detailGroup.name='open-world-architecture-detail-cell-'+cell.key;
       proxyGroup.name='open-world-architecture-proxy-cell-'+cell.key;
+      proxyGroup.visible=false;
       buildOpenWorldArchitecture({
         plan:{buildings:cell.buildings},
         addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(detailGroup,w,h,d,material,x,y,z,rx,ry,rz),
