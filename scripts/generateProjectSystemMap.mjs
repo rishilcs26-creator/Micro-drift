@@ -123,16 +123,16 @@ export function renderProjectSystemMap(data){
  lines.push('## Complete source dependency index','','Every row lists local static imports and tests that directly import that module. This is an import inventory, not proof of complete semantic or runtime coverage.','','| Source module | Direct local imports | Directly importing tests |','|---|---|---|');
  for(const file of data.sourceFiles){
   const deps=data.dependencies[file]||[],tests=data.moduleTests[file]||[];
-  lines.push(`| \\`${file}\\` | ${deps.length?deps.map(x=>'\\`'+x+'\\`').join(', '):'—'} | ${tests.length?tests.map(x=>'\\`'+x+'\\`').join(', '):'—'} |`);
+  lines.push(`| ${file} | ${deps.length?deps.join(', '):'—'} | ${tests.length?tests.join(', '):'—'} |`);
  }
  lines.push('','## Complete test-file inventory','','Every discovered regression test file is listed below; filenames do not guarantee complete scenario coverage.','');
- for(const file of data.testFiles)lines.push('- \\`'+file+'\\`');
+ for(const file of data.testFiles)lines.push('- '+file);
  lines.push('','## Build scripts, technical documents and workflows','','### Scripts');
- for(const file of data.scriptFiles)lines.push('- \\`'+file+'\\`');
+ for(const file of data.scriptFiles)lines.push('- '+file);
  lines.push('','### Technical documents');
- for(const file of data.docFiles)lines.push('- \\`'+file+'\\`');
+ for(const file of data.docFiles)lines.push('- '+file);
  lines.push('','### Workflows');
- for(const file of data.workflowFiles)lines.push('- \\`'+file+'\\`');
+ for(const file of data.workflowFiles)lines.push('- '+file);
  return lines.join('\n');
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
