@@ -31,8 +31,8 @@ jobs:
         with:
           node-version: 22
       - name: Install the game's pinned Three.js and Playwright
-        run: npm install --no-save --no-package-lock three@0.160.0 playwright@1.52.0
+        run: npm install --no-save --no-package-lock three@0.160.0 playwright@1.65.2
       - name: Install headless Chromium and WebGL dependencies
-        run: npx playwright install chromium
+        run: npx playwright install --with-deps chromium
       - name: Compile and render the Ultra cloud shader in WebGL
         run: node scripts/verifyPCVolumetricCloudBrowser.mjs
