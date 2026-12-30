@@ -693,3 +693,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - `.github/workflows/vehicle-geometry-diagnostics.yml`
 - `.github/workflows/vehicle-regression.yml`
 - `.github/workflows/vehicle-release-dispatch.yml`
+
+
+## Road corridor terrain profile audit
+
+- Each valid road is sampled at regular stations on both sides of its carriageway, from the road edge through a configurable lateral offset profile.
+- The audit measures maximum lateral terrain grade, maximum shoulder relief and steep transition counts against the authoritative landscape-apron height sampler.
+- Results are included in the existing QA fleet export as `roadCorridorAudit`. This is a read-only diagnostic; it does not deform terrain or alter road collision and vehicle physics.
+- It is intended to reveal abrupt flat-apron boundaries and shoulder tie-in risks before implementing any terrain grading. Bridge decks and tunnels require separate classification and are not inferred from height samples alone.
