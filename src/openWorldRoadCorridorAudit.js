@@ -20,7 +20,8 @@ export function auditOpenWorldRoadCorridors(roads,heightAt,{
    const along=-road.length*.5+road.length*station/stations;
    const cx=road.x+Math.sin(road.yaw)*along,cz=road.z+Math.cos(road.yaw)*along;
    for(const side of [-1,1]){
-    let previousHeight=roadElevation,previousOffset=halfWidth,previousX=cx+Math.cos(road.yaw)*halfWidth*side,previousZ=cz-Math.sin(road.yaw)*halfWidth*side;
+    let previousHeight=roadElevation,previousOffset=halfWidth;
+    let previousX=cx+Math.cos(road.yaw)*halfWidth*side,previousZ=cz-Math.sin(road.yaw)*halfWidth*side;
     for(const offset of lateralOffsets){
      const lateral=halfWidth+offset;
      const x=cx+Math.cos(road.yaw)*lateral*side,z=cz-Math.sin(road.yaw)*lateral*side;
@@ -32,17 +33,25 @@ export function auditOpenWorldRoadCorridors(roads,heightAt,{
      roadMaxGrade=Math.max(roadMaxGrade,grade);
      roadMaxRelief=Math.max(roadMaxRelief,Math.abs(height-roadElevation));
      if(grade>maxLateralGrade)roadSteep++;
-     previousHeight=height;previousOffset=lateral;validSamples++;totalSamples++;
+     if(!roadWorstTransition||grade>roadWorstTransition.grade){
+      roadWorstTransition={grade,side:side<0?'left':'right',station,along,
+       offsetStart:Math.max(0,previousOffset-halfWidth),offsetEnd:offset,
+       from:{x:previousX,z:previousZ,height:previousHeight},to:{x,z,height}};
+     }
+     previousHeight=height;previousOffset=lateral;previousX=x;previousZ=z;
+     validSamples++;totalSamples++;
     }
    }
   }
-  roadSteep=roadSteep;
-  steepTransitions+=roadSteep;maxObservedGrade=Math.max(maxObservedGrade,roadMaxGrade);maxObservedRelief=Math.max(maxObservedRelief,roadMaxRelief);
-  reports.push(Object.freeze({roadIndex:index,sampleCount:validSamples,maxLateralGrade:roadMaxGrade,maxTerrainRelief:roadMaxRelief,steepTransitionCount:roadSteep,withinGradeLimit:roadMaxGrade<=maxLateralGrade}));
+  steepTransitions+=roadSteep;
+  maxObservedGrade=Math.max(maxObservedGrade,roadMaxGrade);
+  maxObservedRelief=Math.max(maxObservedRelief,roadMaxRelief);
+  if(roadWorstTransition&&(!worstTransition||roadWorstTransition.grade>worstTransition.grade))worstTransition={roadIndex:index,...roadWorstTransition};
+  reports.push(Object.freeze({roadIndex:index,sampleCount:validSamples,maxLateralGrade:roadMaxGrade,
+   maxTerrainRelief:roadMaxRelief,steepTransitionCount:roadSteep,withinGradeLimit:roadMaxGrade<=maxLateralGrade,
+   worstTransition:roadWorstTransition?Object.freeze(roadWorstTransition):null}));
  }
- return Object.freeze({
-  roadCount:reports.length,invalidRoadCount:roads.length-reports.length,totalSamples,
-  maxLateralGrade:maxObservedGrade,maxTerrainRelief:maxObservedRelief,
-  steepTransitionCount:steepTransitions,worstTransition:worstTransition?Object.freeze(worstTransition):null,roads:Object.freeze(reports)
- });
+ return Object.freeze({roadCount:reports.length,invalidRoadCount:roads.length-reports.length,totalSamples,
+  maxLateralGrade:maxObservedGrade,maxTerrainRelief:maxObservedRelief,steepTransitionCount:steepTransitions,
+  worstTransition:worstTransition?Object.freeze(worstTransition):null,roads:Object.freeze(reports)});
 }
