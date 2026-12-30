@@ -1297,3 +1297,21 @@ test('road wetness accumulates and dries at separate tunable rates',()=>{
  assert.match(weather,/FMath::FInterpTo\(\s*CurrentRoadWetness, RainSoak/);
  assert.match(weather,/SetRoadWetness\(UpdatedRoadWetness\)/);
 });
+
+ 
+test('storm weather grades exposure, bloom and vignette through cinematic controls',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/float StormExposureBias = -0\.35f/);
+ assert.match(header,/float StormBloomScale = 0\.72f/);
+ assert.match(header,/float StormVignetteBoost = 0\.12f/);
+ const start=source.indexOf('void AMacroDriftWorldBuilder::UpdateAlpineWeather(float');
+ const end=source.indexOf('void AMacroDriftWorldBuilder::ConfigureLighting()',start);
+ const weather=source.slice(start,end);
+ assert.match(weather,/bOverride_AutoExposureBias = true/);
+ assert.match(weather,/AutoExposureBias = FMath::Lerp/);
+ assert.match(weather,/bOverride_BloomIntensity = true/);
+ assert.match(weather,/BloomIntensity = FMath::Clamp\(CinematicBloomIntensity/);
+ assert.match(weather,/bOverride_VignetteIntensity = true/);
+ assert.match(weather,/VignetteIntensity = FMath::Clamp\(Weather/);
+});
