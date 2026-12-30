@@ -39,7 +39,7 @@ mindmap
       Near-player prioritized terrain rebuild queue
       Maximum two chunk geometry rebuilds per physics tick
       500 m spatial vegetation batches
-      Distance and hysteresis visibility budgets
+      Distance and hysteresis visibility budgets\n      Round-robin visibility scheduler: max 128 batches per physics tick
       Far-field vegetation density LOD proxies
       500 m cell-based building detail and silhouette LOD
       Deterministic representative instance sampling
@@ -172,7 +172,7 @@ Repository inventory at the time this map was authored: **209 JavaScript source 
 - Every open-world destination receives a deterministic connected regional road hierarchy: an inner distributor loop, eight radial arterials, an outer regional loop, eight local access loops and feeder links into authored destination streets. The outer loop reaches approximately 4.32 km from the centre (8.64 km across), with about 18–22 km of connected roads depending on the map seed.
 - Roads retain a common level datum. The mountain heightfield is flattened across road envelopes so the mountain mesh cannot bury roads; off-road player physics now receives downhill gravity from the same sampled mountain surface.
 - The 10 km × 10 km terrain envelope now includes a 1.35–3.65 km annular mountain belt and denser region-scale ecology, but outer settlements, detailed destinations, water boundaries and all-area collision coverage remain unfinished.
-- The production runtime no longer allocates test vehicles or a fleet heatmap; map traversability is validated through authored geometry checks and explicit, on-demand diagnostics.
+- The production runtime no longer allocates test vehicles or a fleet heatmap; map traversability is validated through authored geometry checks and explicit, on-demand diagnostics.\n- Destination buildings now use four oriented foundation-edge collision segments per valid structure. Road safety barriers use oriented capsules and bridge portals use two support-pier circles per structure. All are derived from the same plans as visible geometry, bounded, reset on map rebuild and merged only into open-world vehicle physics.
 - Next world milestone: extend authored settlements, secondary road branches, landmarks and traversable off-road geography into the outer 10 km envelope before adding isolated cosmetic props.
 
 ## Streaming design and research basis
@@ -205,6 +205,14 @@ Repository inventory at the time this map was authored: **209 JavaScript source 
 - The existing visibility scheduler applies independent detail and outer-cell hysteresis. Visual transitions, skyline fidelity, window-light behaviour, and memory/CPU/GPU impact still need browser inspection and target-PC profiling.
 - Building collision generation remains based on the complete original architecture plan before any render-only LOD grouping.
 
+## Frame-budgeted scenery visibility scheduling
+
+- `updateOpenWorldVisibilityBatchesBudgeted` processes at most 128 visibility batches per physics tick using a persistent round-robin cursor.
+- Cell-distance and detail-distance hysteresis remain intact, including far-density proxy swaps. Mesh visibility is only written when the state changes.
+- A complete sweep takes `ceil(batchCount / 128)` physics ticks. This is a hard work bound per tick, not a measured CPU-performance claim.
+- The cursor resets on world rebuild so batches from a previous destination cannot leak into the new schedule.
+- The original non-budgeted helper remains available for deterministic tests and small callers; production uses the bounded scheduler.
+
 ## Biome-specific vegetation streaming profiles
 
 - `src/openWorldVegetationLodProfile.js` defines independent PC and mobile density/detail-distance budgets for all eleven destination IDs.
@@ -221,7 +229,7 @@ The suite currently contains 210 `.test.mjs` files. Important test families incl
 | Tyres, brakes and suspension | `tireContactPatch.test.mjs`, `combinedSlip.test.mjs`, `brakeThermals.test.mjs`, `suspensionGeometry.test.mjs` | Component-level dynamics and thermal/geometry contracts. |
 | Open-world maps | `openWorldTerrain.test.mjs`, `openWorldLandscape.test.mjs`, `openWorldRoadInfrastructure.test.mjs`, `openWorldArchitecture.test.mjs` | Deterministic plans, geometry contracts and world-system integration. |
 | World collisions | `openWorldSceneryCollisionIntegration.test.mjs`, `openWorldMountainCliffCollision.test.mjs`, `openWorldRoadsideCollision.test.mjs` | Collision proxy generation and source integration. |
-| Terrain contact and LOD | `openWorldLandscapeApron.test.mjs`, `openWorldTerrainLod.test.mjs`, `wheelContactPhysics.test.mjs`, `openWorldTerrainPhysicsIntegration.test.mjs` | Shared triangle-consistent rendered height sampling, chunk coverage, LOD transitions/hysteresis, terrain-relative wheel compression, slope normals and player sampler wiring. |
+| Open-world structure collision | `openWorldArchitectureCollision.test.mjs`, `openWorldBarrierCollision.test.mjs`, `openWorldBridgeCollision.test.mjs`, `openWorldSceneryCollisionIntegration.test.mjs` | Oriented building foundation edges, roadside barrier capsules and bridge-pier circles derived from the same plans as visible structures; open-world physics only. |\n| Terrain contact and LOD | `openWorldLandscapeApron.test.mjs`, `openWorldTerrainLod.test.mjs`, `wheelContactPhysics.test.mjs`, `openWorldTerrainPhysicsIntegration.test.mjs` | Shared triangle-consistent rendered height sampling, chunk coverage, LOD transitions/hysteresis, terrain-relative wheel compression, slope normals and player sampler wiring. |
 | QA diagnostics | `src/simBot.js`, `src/worldDriveQa.js` | Explicit diagnostic checks and offline single-vehicle driving scenarios. |
 | PC visuals | `pcCinematicLighting.test.mjs`, `pcCascadedShadows.test.mjs`, `pcVehicleReflections.test.mjs`, `postProcessing` tests | Rendering configuration and lifecycle contracts. |
 | Vehicle asset pipeline | `referenceVehicleModels.test.mjs`, `vehicleWheelSegmentation.test.mjs`, `vehicleAssetDiagnostics.test.mjs` | Asset references, wheel isolation and diagnostics. |

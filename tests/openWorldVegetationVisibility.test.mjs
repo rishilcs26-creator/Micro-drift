@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createOpenWorldVisibilityBatch,updateOpenWorldVisibilityBatches} from '../src/openWorldVegetationVisibility.js';
+import {createOpenWorldVisibilityBatch,updateOpenWorldVisibilityBatches,updateOpenWorldVisibilityBatchesBudgeted} from '../src/openWorldVegetationVisibility.js';
 
 test('visibility batches retain exact spatial cell bounds',()=>{
  const mesh={visible:true};
@@ -116,4 +116,48 @@ test('far-density proxy configuration rejects invalid mesh and distance inputs',
  assert.throws(()=>createOpenWorldVisibilityBatch(mesh,{x:0,z:0},{proxyMesh:mesh}),TypeError);
  assert.throws(()=>createOpenWorldVisibilityBatch(mesh,{x:0,z:0},{proxyMesh:{},detailDistance:-1}),RangeError);
  assert.throws(()=>createOpenWorldVisibilityBatch(mesh,{x:0,z:0},{proxyMesh:{},detailExitDistance:100}),RangeError);
+});
+
+
+test('budgeted visibility updates never process more than the configured frame budget',()=>{
+ const batches=Array.from({length:1000},(_,i)=>createOpenWorldVisibilityBatch({visible:true},{x:i%40,z:Math.floor(i/40)},{cellSize:100,enterDistance:250,exitDistance:300}));
+ const first=updateOpenWorldVisibilityBatchesBudgeted(batches,0,0,{maxUpdates:64,cursor:0});
+ assert.equal(first.processed,64);
+ assert.ok(first.changed<=64);
+ assert.equal(first.nextCursor,64);
+ const second=updateOpenWorldVisibilityBatchesBudgeted(batches,0,0,{maxUpdates:64,cursor:first.nextCursor});
+ assert.equal(second.processed,64);
+ assert.equal(second.nextCursor,128);
+});
+
+test('budgeted visibility cursor wraps without skipping or repeating a complete sweep',()=>{
+ const batches=Array.from({length:10},(_,i)=>createOpenWorldVisibilityBatch({visible:true},{x:i,z:0},{cellSize:100,enterDistance:500,exitDistance:600}));
+ const visited=[];
+ let cursor=0;
+ for(let i=0;i<4;i++){
+  const result=updateOpenWorldVisibilityBatchesBudgeted(batches,0,0,{maxUpdates:3,cursor});
+  for(let n=0;n<result.processed;n++)visited.push((cursor+n)%batches.length);
+  cursor=result.nextCursor;
+ }
+ assert.deepEqual(visited,[0,1,2,3,4,5,6,7,8,9,0,1]);
+ assert.equal(cursor,2);
+});
+
+test('budgeted visibility uses the latest player position for every slice',()=>{
+ const near={visible:false},far={visible:true};
+ const batches=[
+  createOpenWorldVisibilityBatch(near,{x:0,z:0},{cellSize:100,enterDistance:100,exitDistance:120}),
+  createOpenWorldVisibilityBatch(far,{x:10,z:0},{cellSize:100,enterDistance:100,exitDistance:120})
+ ];
+ const first=updateOpenWorldVisibilityBatchesBudgeted(batches,0,0,{maxUpdates:1,cursor:0});
+ assert.equal(near.visible,true);
+ const second=updateOpenWorldVisibilityBatchesBudgeted(batches,2000,0,{maxUpdates:1,cursor:first.nextCursor});
+ assert.equal(far.visible,false);
+});
+
+test('budgeted visibility validates its frame budget and cursor',()=>{
+ assert.throws(()=>updateOpenWorldVisibilityBatchesBudgeted([],0,0,{maxUpdates:0}),RangeError);
+ assert.throws(()=>updateOpenWorldVisibilityBatchesBudgeted([],0,0,{maxUpdates:1.5}),RangeError);
+ assert.throws(()=>updateOpenWorldVisibilityBatchesBudgeted([],0,0,{cursor:0.5}),TypeError);
+ assert.deepEqual(updateOpenWorldVisibilityBatchesBudgeted([],0,0),{changed:0,processed:0,nextCursor:0});
 });
