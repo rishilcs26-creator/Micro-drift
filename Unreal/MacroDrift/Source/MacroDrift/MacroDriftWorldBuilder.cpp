@@ -976,6 +976,7 @@ void AMacroDriftWorldBuilder::BuildWaterfallFoam()
             WaterfallSpray->SetupAttachment(RootComponent);
             WaterfallSpray->SetStaticMesh(SprayMesh);
             WaterfallSpray->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            WaterfallSpray->SetCullDistances(9000, 26000);
             WaterfallSpray->SetMobility(EComponentMobility::Static);
             WaterfallSpray->RegisterComponent();
             UMaterialInstanceDynamic* SprayMaterial = UMaterialInstanceDynamic::Create(FoamBase, this);
@@ -999,13 +1000,17 @@ void AMacroDriftWorldBuilder::BuildWaterfallFoam()
                 for (int32 Droplet = 0; Droplet < DropletsPerPlume; ++Droplet)
                 {
                     const float Phase = float(Droplet) * 2.39996323f + float(PlumeIndex) * 1.13f;
-                    const float Radius = 95.0f + 185.0f * FMath::Frac(float(Droplet) * 0.618034f);
-                    const float Height = 28.0f + 118.0f * FMath::Frac(float(Droplet) * 0.414214f + 0.17f);
+                    const float HeightAlpha = FMath::Frac(float(Droplet) * 0.414214f + 0.17f);
+                    const float Height = 28.0f + 118.0f * HeightAlpha;
+                    const float PlumeSpread = FMath::Lerp(0.62f, 1.0f, HeightAlpha);
+                    const float Radius = (95.0f + 185.0f * FMath::Frac(float(Droplet) * 0.618034f)) * PlumeSpread;
+                    const float WindDrift = HeightAlpha * (38.0f + 14.0f * float(PlumeIndex));
                     const FVector Position = PlumeCenter + FVector(
-                        FMath::Cos(Phase) * Radius,
+                        FMath::Cos(Phase) * Radius + WindDrift,
                         FMath::Sin(Phase) * Radius * 0.72f,
                         Height);
-                    const float Size = 0.035f + 0.045f * FMath::Frac(float(Droplet) * 0.754877f);
+                    const float Size = (0.035f + 0.045f * FMath::Frac(float(Droplet) * 0.754877f))
+                                     * FMath::Lerp(1.0f, 0.72f, HeightAlpha);
                     const FTransform DropletTransform(FRotator::ZeroRotator, Position,
                         FVector(Size, Size, Size * (1.15f + 0.35f * FMath::Frac(float(Droplet) * 0.31f))));
                     WaterfallSpray->AddInstanceWorldSpace(DropletTransform);
