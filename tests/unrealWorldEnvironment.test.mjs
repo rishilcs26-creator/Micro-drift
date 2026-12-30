@@ -493,3 +493,18 @@ test('alpine streams gain terrain-conforming paired instanced stone banks with d
  assert.match(source,/AlpineStreamBankStones->AddInstanceWorldSpace\(StoneTransform\)/);
  assert.match(source,/AlpineStreamBankStones->SetCustomDataValue\(Instance, 0/);
 });
+
+
+test('three alpine streams receive sparse terrain-following riparian reed clumps',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/TObjectPtr<UInstancedStaticMeshComponent> RiparianReeds/);
+ assert.match(header,/void BuildRiparianReeds\(\)/);
+ assert.match(source,/BuildRiparianReeds\(\);/);
+ assert.match(source,/constexpr int32 ReedStations = 54/);
+ assert.match(source,/RiparianReeds->SetCullDistances\(7000, 19000\)/);
+ assert.match(source,/RiparianReeds->SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
+ assert.match(source,/const float Height = 42\.0f/);
+ assert.match(source,/SampleTerrainHeight\(Point\.X, Point\.Y\)/);
+ assert.match(source,/RiparianReeds->AddInstanceWorldSpace\(ReedTransform\)/);
+});

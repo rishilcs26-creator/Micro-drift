@@ -57,6 +57,7 @@ void AMacroDriftWorldBuilder::OnConstruction(const FTransform& Transform)
     BuildRoadPuddles();
     BuildAlpineStreams();
     BuildAlpineStreamBanks();
+    BuildRiparianReeds();
     BuildAlpineWaterfalls();
     BuildWaterfallPools();
     BuildWaterfallFoam();
@@ -749,6 +750,74 @@ void AMacroDriftWorldBuilder::BuildAlpineStreamBanks()
                 const int32 Instance = AlpineStreamBankStones->AddInstanceWorldSpace(StoneTransform);
                 AlpineStreamBankStones->SetCustomDataValue(Instance, 0,
                     0.76f + (FMath::Sin(Phase * 0.67f) + 1.0f) * 0.12f, false);
+            }
+        }
+    }
+}
+
+
+void AMacroDriftWorldBuilder::BuildRiparianReeds()
+{
+    if (RiparianReeds)
+    {
+        RiparianReeds->DestroyComponent();
+        RiparianReeds = nullptr;
+    }
+    UStaticMesh* ReedMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cone.Cone"));
+    if (!ReedMesh) return;
+    RiparianReeds = NewObject<UInstancedStaticMeshComponent>(this);
+    if (!RiparianReeds) return;
+    RiparianReeds->SetupAttachment(RootComponent);
+    RiparianReeds->SetStaticMesh(ReedMesh);
+    RiparianReeds->SetMobility(EComponentMobility::Static);
+    RiparianReeds->SetNumCustomDataFloats(1);
+    RiparianReeds->SetCullDistances(7000, 19000);
+    RiparianReeds->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    UMaterialInterface* ReedMaterial = LoadObject<UMaterialInterface>(nullptr,
+        TEXT("/Game/MacroDrift/Materials/M_AlpineGround.M_AlpineGround"));
+    if (!ReedMaterial) ReedMaterial = LoadObject<UMaterialInterface>(nullptr,
+        TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    if (ReedMaterial) RiparianReeds->SetMaterial(0, ReedMaterial);
+    RiparianReeds->RegisterComponent();
+
+    // Sparse, varied reed clumps sit just beyond the stone margins, leaving
+    // the water ribbon and road corridor unobstructed.
+    constexpr int32 ReedStations = 54;
+    for (int32 StreamIndex = 0; StreamIndex < 3; ++StreamIndex)
+    {
+        const float BranchOffset = (float(StreamIndex) - 1.0f) * 390.0f;
+        for (int32 Station = 0; Station < ReedStations; ++Station)
+        {
+            const float T = (float(Station) + 0.53f * float(StreamIndex + 1))
+                / float(ReedStations);
+            const float X = FMath::Lerp(-WorldExtent * 0.88f, WorldExtent * 0.88f, T);
+            const float ValleyY = FMath::Sin(X * 0.00042f) * 1150.0f;
+            const float Meander = FMath::Sin(T * 18.0f + float(StreamIndex) * 1.7f)
+                * (95.0f + StreamIndex * 24.0f);
+            const float Y = ValleyY + BranchOffset + Meander;
+            const float Width = 82.0f + 24.0f * FMath::Sin(T * 31.0f + float(StreamIndex));
+            const FVector Before(X - 45.0f, Y - FMath::Cos(X * 0.00042f) * 0.8505f, 0.0f);
+            const FVector After(X + 45.0f, Y + FMath::Cos(X * 0.00042f) * 0.8505f, 0.0f);
+            const FVector Forward = (After - Before).GetSafeNormal2D();
+            const FVector Side = Forward.RotateAngleAxis(90.0f, FVector::UpVector);
+            for (int32 Edge = 0; Edge < 2; ++Edge)
+            {
+                const float Sign = Edge == 0 ? -1.0f : 1.0f;
+                const float Phase = float(Station) * 1.371f + float(StreamIndex) * 2.07f
+                    + float(Edge) * 1.83f;
+                const float Lateral = Width + 132.0f + (FMath::Sin(Phase) + 1.0f) * 72.0f;
+                const FVector Point = FVector(X, Y, 0.0f) + Side * (Lateral * Sign)
+                    + Forward * (FMath::Cos(Phase * 0.61f) * 47.0f);
+                const float GroundZ = SampleTerrainHeight(Point.X, Point.Y);
+                const float Height = 42.0f + (FMath::Sin(Phase * 0.93f) + 1.0f) * 29.0f;
+                const float WidthScale = 0.075f + (FMath::Cos(Phase * 1.17f) + 1.0f) * 0.025f;
+                const FTransform ReedTransform(
+                    FRotator(0.0f, Phase * 37.0f, FMath::Sin(Phase) * 7.0f),
+                    FVector(Point.X, Point.Y, GroundZ + Height * 0.46f),
+                    FVector(WidthScale, WidthScale * 0.82f, Height / 100.0f));
+                const int32 Instance = RiparianReeds->AddInstanceWorldSpace(ReedTransform);
+                RiparianReeds->SetCustomDataValue(Instance, 0,
+                    0.73f + (FMath::Sin(Phase * 0.71f) + 1.0f) * 0.14f, false);
             }
         }
     }
