@@ -28,6 +28,7 @@ export function formatOpenWorldFleetSummary(fleetReport){
   rows.push('  Recovery: '+displayMetric(report.recoveryEvents)+' events, '+displayMetric(report.recoveryFailureEvents)+' failures, '+displayMetric(report.unreachableAgents)+' unreachable agents');
   rows.push('  Driving: mean speed '+displayMetric(report.meanSpeed)+' m/s, max slip '+displayMetric(report.maxSlipAngle)+'°, max deviation '+displayMetric(report.maxDeviation)+' m');
   rows.push('  Fleet cost: max update '+displayMetric(performance.maxFrameUpdateMs,' ms')+' (budget '+displayMetric(performance.budgetMs,' ms')+'), max frame '+displayMetric(performance.lastFrameTimeMs,' ms'));
+  if(report.execution)rows.push('  Execution: '+displayMetric(report.execution.mode)+' | pending '+displayMetric(report.execution.pendingSeconds,' s')+' | dropped '+displayMetric(report.execution.droppedSeconds,' s'));
   const warnings=[];
   if(Number.isFinite(coverage.percent)&&coverage.percent<100)warnings.push('coverage incomplete');
   if((report.engineErrors||0)>0)warnings.push('engine errors present');
@@ -35,6 +36,8 @@ export function formatOpenWorldFleetSummary(fleetReport){
   if((report.recoveryFailureEvents||0)>0)warnings.push('recovery failures need review');
   if((report.unreachableAgents||0)>0)warnings.push('unreachable agents need review');
   if(Number.isFinite(performance.maxFrameUpdateMs)&&Number.isFinite(performance.budgetMs)&&performance.maxFrameUpdateMs>performance.budgetMs)warnings.push('fleet update exceeded its time budget');
+  if(Number.isFinite(report.execution?.droppedSeconds)&&report.execution.droppedSeconds>0)warnings.push('worker frame backlog exceeded its queue limit');
+  if(report.execution?.mode==='main-thread-fallback')warnings.push('worker unavailable; fleet is running on the main thread');
   rows.push('  Review flags: '+(warnings.length?warnings.join('; '):'none detected in recorded metrics'));
   rows.push('');
  };
