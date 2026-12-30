@@ -327,3 +327,16 @@ test('alpine corridor gains terrain-following layered conifer trunks and canopie
  assert.match(source,/SampleTerrainHeight\(GroundPoint\.X, GroundPoint\.Y\)/);
  assert.match(source,/AlpineConiferCanopies->AddInstanceWorldSpace\(FTransform\(Yaw/);
 });
+
+
+test('alpine roadside understory adds terrain-following instanced groundcover without collision',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/TObjectPtr<UInstancedStaticMeshComponent> AlpineUnderstory/);
+ assert.match(source,/BuildAlpineUnderstory\(\);/);
+ assert.match(source,/constexpr int32 GroundcoverStations = 116/);
+ assert.match(source,/for \(int32 Cluster = 0; Cluster < 3; \+\+Cluster\)/);
+ assert.match(source,/SampleTerrainHeight\(Point\.X, Point\.Y\)/);
+ assert.match(source,/AlpineUnderstory->AddInstanceWorldSpace\(ClusterTransform\)/);
+ assert.match(source,/AlpineUnderstory->SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
+});

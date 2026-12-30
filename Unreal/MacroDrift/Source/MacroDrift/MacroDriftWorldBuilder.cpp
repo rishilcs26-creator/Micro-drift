@@ -45,6 +45,7 @@ void AMacroDriftWorldBuilder::OnConstruction(const FTransform& Transform)
     BuildRoad();
     BuildAlpineRockOutcrops();
     BuildAlpineConifers();
+    BuildAlpineUnderstory();
     BuildRoadPuddles();
     BuildAlpineStreams();
     BuildAlpineWaterfalls();
@@ -248,6 +249,59 @@ void AMacroDriftWorldBuilder::BuildAlpineConifers()
                     FVector(GroundPoint.X, GroundPoint.Y, GroundZ + LayerHeight),
                     FVector(LayerRadius / 100.0f, LayerRadius / 100.0f, Height * 0.0038f)));
             }
+        }
+    }
+}
+
+void AMacroDriftWorldBuilder::BuildAlpineUnderstory()
+{
+    if (AlpineUnderstory)
+    {
+        AlpineUnderstory->DestroyComponent();
+        AlpineUnderstory = nullptr;
+    }
+
+    UStaticMesh* GroundcoverMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+    if (!GroundcoverMesh) return;
+    AlpineUnderstory = NewObject<UInstancedStaticMeshComponent>(this);
+    if (!AlpineUnderstory) return;
+    AlpineUnderstory->SetupAttachment(RootComponent);
+    AlpineUnderstory->SetStaticMesh(GroundcoverMesh);
+    AlpineUnderstory->SetMobility(EComponentMobility::Static);
+    AlpineUnderstory->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    UMaterialInterface* GroundMaterial = LoadObject<UMaterialInterface>(nullptr,
+        TEXT("/Game/MacroDrift/Materials/M_AlpineGround.M_AlpineGround"));
+    if (!GroundMaterial) GroundMaterial = LoadObject<UMaterialInterface>(nullptr,
+        TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    if (GroundMaterial) AlpineUnderstory->SetMaterial(0, GroundMaterial);
+    AlpineUnderstory->RegisterComponent();
+
+    constexpr int32 GroundcoverStations = 116;
+    for (int32 Station = 0; Station < GroundcoverStations; ++Station)
+    {
+        const float Alpha = (float(Station) + 0.23f) / float(GroundcoverStations);
+        const FVector Center = SampleRoadCenter(Alpha);
+        const FVector Before = SampleRoadCenter(FMath::Max(0.0f, Alpha - 0.0012f));
+        const FVector After = SampleRoadCenter(FMath::Min(1.0f, Alpha + 0.0012f));
+        const FVector Forward = (After - Before).GetSafeNormal2D();
+        const FVector Side = Forward.RotateAngleAxis(90.0f, FVector::UpVector);
+        for (int32 Cluster = 0; Cluster < 3; ++Cluster)
+        {
+            const float Phase = float(Station) * 1.913f + float(Cluster) * 2.417f;
+            const float SideSign = FMath::Cos(Phase * 0.61f) >= 0.0f ? 1.0f : -1.0f;
+            const float Lateral = RoadWidth * 0.5f + 520.0f
+                + float(Cluster) * 390.0f + (FMath::Sin(Phase) + 1.0f) * 260.0f;
+            const FVector Point = Center + Side * Lateral * SideSign
+                + Forward * (FMath::Cos(Phase * 0.83f) * 290.0f);
+            const float GroundZ = SampleTerrainHeight(Point.X, Point.Y);
+            const float Width = 95.0f + (FMath::Sin(Phase * 1.31f) + 1.0f) * 65.0f;
+            const float Depth = Width * (0.62f + 0.18f * FMath::Cos(Phase * 0.47f));
+            const float Height = 28.0f + (FMath::Cos(Phase * 1.17f) + 1.0f) * 24.0f;
+            const FRotator Rotation(0.0f, Phase * 57.0f, 0.0f);
+            const FTransform ClusterTransform(Rotation,
+                FVector(Point.X, Point.Y, GroundZ + Height * 0.42f),
+                FVector(Width / 100.0f, Depth / 100.0f, Height / 100.0f));
+            AlpineUnderstory->AddInstanceWorldSpace(ClusterTransform);
         }
     }
 }
