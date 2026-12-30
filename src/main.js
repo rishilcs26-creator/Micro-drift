@@ -2588,6 +2588,7 @@ function createOpenWorldTireSpray(){
  if(!scene)return;
  const mobileBudget=mobileGraphics?getMobileWeatherParticleBudget(mobilePerformanceState.qualityTier):null;const state=createOpenWorldTireSprayState({capacity:mobileBudget?.sprayCapacity??64,seed:Object.keys(MAPS).indexOf(activeMapId)+2701});
  const positions=new Float32Array(state.capacity*3),colors=new Float32Array(state.capacity*3);
+ for(let i=0;i<state.capacity;i++)positions[i*3+1]=-100;
  const geometry=new THREE.BufferGeometry();
  geometry.setAttribute('position',new THREE.BufferAttribute(positions,3).setUsage(THREE.DynamicDrawUsage));
  geometry.setAttribute('color',new THREE.BufferAttribute(colors,3).setUsage(THREE.DynamicDrawUsage));
@@ -2600,12 +2601,15 @@ function updateOpenWorldTireSpray(dt,sim){
  const weather=weatherProfile?sampleOpenWorldWeather(weatherProfile,weatherClock):{wetness:0,rainIntensity:0,windX:0,windZ:0};
  stepOpenWorldTireSpray(tireSpray.state,dt,{x:sim?.x,z:sim?.z,yaw:sim?.yaw,speed:Math.abs(sim?.speed||0),wetness:weather.wetness,rainIntensity:weather.rainIntensity,windX:weather.windX,windZ:weather.windZ});
  const {positions,colors,geometry,state:pool}=tireSpray;
- for(let i=0;i<pool.capacity;i++){
-  const particle=pool.particles[i],offset=i*3,fade=particle.fade;
-  positions[offset]=fade>0?particle.x:0;positions[offset+1]=fade>0?particle.y:-100;positions[offset+2]=fade>0?particle.z:0;
-  colors[offset]=.58*fade;colors[offset+1]=.72*fade;colors[offset+2]=.8*fade;
+ let dirty=pool.retiredIndices.length>0;
+ for(const index of pool.retiredIndices){positions[index*3+1]=-100;colors[index*3]=0;colors[index*3+1]=0;colors[index*3+2]=0;}
+ pool.retiredIndices.length=0;
+ for(let activeIndex=0;activeIndex<pool.activePool.activeCount;activeIndex++){
+  const index=pool.activePool.indexAt(activeIndex),particle=pool.particles[index],offset=index*3,fade=particle.fade;
+  positions[offset]=particle.x;positions[offset+1]=particle.y;positions[offset+2]=particle.z;
+  colors[offset]=.58*fade;colors[offset+1]=.72*fade;colors[offset+2]=.8*fade;dirty=true;
  }
- geometry.attributes.position.needsUpdate=true;geometry.attributes.color.needsUpdate=true;
+ if(dirty){geometry.attributes.position.needsUpdate=true;geometry.attributes.color.needsUpdate=true;}
 }
 function updateOpenWorldRoadRipples(dt,sim){
  if(!roadRippleState)roadRippleState=createOpenWorldRoadRippleState({capacity:8});

@@ -1,13 +1,15 @@
+import {createActiveParticleIndexPool} from './activeParticlePool.js';
 // Bounded four-wheel spray simulation for wet-weather open-world driving.
 const clamp=(value,min=0,max=1)=>Math.min(max,Math.max(min,value));
 const finite=(value,fallback=0)=>Number.isFinite(value)?value:fallback;
 function random(state){state.seed=(Math.imul(state.seed,1664525)+1013904223)>>>0;return state.seed/4294967296;}
 export function createOpenWorldTireSprayState({capacity=64,seed=1}={}){
  const count=Math.round(clamp(finite(capacity,64),8,96));
- return {capacity:count,seed:(Math.floor(finite(seed,1))>>>0)||1,cursor:0,clock:0,particles:Array.from({length:count},()=>({life:0,maxLife:0,x:0,y:-100,z:0,vx:0,vy:0,vz:0,fade:0}))};
+ return {capacity:count,seed:(Math.floor(finite(seed,1))>>>0)||1,cursor:0,clock:0,activePool:createActiveParticleIndexPool(count),retiredIndices:[],particles:Array.from({length:count},()=>({life:0,maxLife:0,x:0,y:-100,z:0,vx:0,vy:0,vz:0,fade:0}))};
 }
 function emit(state,pose,intensity,speed,side,axle){
- const p=state.particles[state.cursor++%state.capacity],c=Math.cos(pose.yaw),sn=Math.sin(pose.yaw);
+ const slot=state.cursor++%state.capacity,p=state.particles[slot],c=Math.cos(pose.yaw),sn=Math.sin(pose.yaw);
+ state.activePool.activate(slot);
  const localX=side*.72,localZ=axle*1.08;
  p.x=pose.x+c*localX+sn*localZ;p.y=.16;p.z=pose.z-sn*localX+c*localZ;
  const backward=.28+speed*.032,spread=.34+intensity*.42;
@@ -27,14 +29,17 @@ export function stepOpenWorldTireSpray(state,dt,conditions={}){
   const interval=.2-(.11*intensity*speedBlend);
   while(state.clock>=interval){state.clock-=interval;for(const side of [-1,1])for(const axle of [-1,1])emit(state,pose,intensity,speed,side,axle);}
  }else state.clock=0;
- for(const p of state.particles){
+ let activeIndex=0;
+ while(activeIndex<state.activePool.activeCount){
+  const slot=state.activePool.indexAt(activeIndex),p=state.particles[slot];
   if(p.life>0){
    p.life+=delta;p.x+=p.vx*delta;p.y+=p.vy*delta;p.z+=p.vz*delta;
    p.vx+=windX*delta*.12;p.vz+=windZ*delta*.12;p.vy-=.82*delta;
    p.vx*=Math.exp(-1.8*delta);p.vz*=Math.exp(-1.8*delta);
-   if(p.life>=p.maxLife){p.life=0;p.fade=0;}
+   if(p.life>=p.maxLife){p.life=0;p.fade=0;state.activePool.removeAt(activeIndex);state.retiredIndices.push(slot);continue;}
    else p.fade=(1-p.life/p.maxLife)*Math.min(1,p.life*9);
-  }else p.fade=0;
+  }else{p.fade=0;state.activePool.removeAt(activeIndex);continue;}
+  activeIndex++;
  }
  return state;
 }

@@ -28,3 +28,24 @@ test('spray intensity responds to water and speed and remains bounded',()=>{
  assert.ok(sampleOpenWorldTireSprayIntensity({wetness:.8,rainIntensity:.6,speed:32})>.5);
  assert.equal(sampleOpenWorldTireSprayIntensity({wetness:Infinity,rainIntensity:NaN,speed:Infinity}),0);
 });
+
+test('active spray indices stay bounded and expired slots are retired sparsely',()=>{
+ const state=createOpenWorldTireSprayState({capacity:8,seed:19});
+ for(let i=0;i<2;i++)stepOpenWorldTireSpray(state,.05,{x:0,z:0,yaw:0,speed:42,wetness:1,rainIntensity:1});
+ for(let i=0;i<20;i++)stepOpenWorldTireSpray(state,.05,{x:0,z:0,yaw:0,speed:0,wetness:0,rainIntensity:0});
+ assert.ok(state.activePool.activeCount<=state.capacity);
+ assert.ok(state.retiredIndices.length>0);
+ assert.ok(state.retiredIndices.every(index=>index>=0&&index<state.capacity));
+ const active=new Set();
+ for(let i=0;i<state.activePool.activeCount;i++)active.add(state.activePool.indexAt(i));
+ assert.equal(active.size,state.activePool.activeCount);
+ for(const index of active)assert.ok(state.particles[index].life>0);
+});
+
+test('spray ring overwrite does not duplicate active indices',()=>{
+ const state=createOpenWorldTireSprayState({capacity:8,seed:23});
+ for(let i=0;i<60;i++)stepOpenWorldTireSpray(state,.05,{x:0,z:0,yaw:0,speed:50,wetness:1,rainIntensity:1});
+ assert.ok(state.activePool.activeCount<=8);
+ const slots=Array.from({length:state.activePool.activeCount},(_,i)=>state.activePool.indexAt(i));
+ assert.equal(new Set(slots).size,slots.length);
+});
