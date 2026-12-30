@@ -209,7 +209,7 @@ test('test fleet rejects invalid settings and safely handles empty routes',()=>{
  assert.equal(empty.getReport().agentCount,0);
 });
 
-test('every open-world map wires coverage agents into physics, traffic rendering and saved QA telemetry',async()=>{
+test('every open-world map runs invisible background QA physics and saves telemetry',async()=>{
  const [main,bot,html,fleetSource]=await Promise.all([
   readFile(new URL('../src/main.js',import.meta.url),'utf8'),
   readFile(new URL('../src/simBot.js',import.meta.url),'utf8'),
@@ -218,6 +218,14 @@ test('every open-world map wires coverage agents into physics, traffic rendering
  ]);
  assert.match(main,/createOpenWorldCoveragePlan\(\{halfExtent:5000,agentCount:200/);
  assert.match(main,/createOpenWorldTestFleet\(ambientTraffic\.plan/);
+ const qaBuildStart=main.indexOf('const trafficPlan=createOpenWorldCoveragePlan');
+ const qaBuildEnd=main.indexOf('const windowPlan=',qaBuildStart);
+ assert.ok(qaBuildStart>=0&&qaBuildEnd>qaBuildStart,'coverage plan must be built in every open-world map');
+ const qaBuild=main.slice(qaBuildStart,qaBuildEnd);
+ assert.match(qaBuild,/ambientTraffic=\{plan:trafficPlan\}/);
+ assert.doesNotMatch(qaBuild,/InstancedMesh|scene\.add\(/,'background QA agents must never create visible scene objects');
+ assert.match(main,/if\(ambientTraffic\?\.body\)/,'traffic rendering path must remain disabled for simulation-only QA');
+
  assert.match(main,/batchSize:mobileGraphics\?20:40/);
  assert.match(main,/initialBatchSize:mobileGraphics\?8:16/);
  assert.match(main,/frameBudgetMs:mobileGraphics\?2\.5:4\.5/);
