@@ -3620,21 +3620,28 @@ void AMacroDriftWorldBuilder::UpdateAlpineWeather(float DeltaSeconds)
     CurrentWeatherIntensity = FMath::FInterpTo(
         CurrentWeatherIntensity, TargetWeatherIntensity, WeatherDeltaSeconds, 0.22f);
     const float Weather = CurrentWeatherIntensity;
-    if (FMath::Abs(CurrentStreamStormResponse - Weather) > 0.012f)
+    // Stream turbidity builds later than road wetness: light rain changes the
+    // atmosphere first, while sustained heavy weather gradually clouds the water.
+    const float TurbidityStart = FMath::Clamp(AlpineStreamTurbidityStart, 0.0f, 0.95f);
+    const float TurbidityEnd = FMath::Clamp(AlpineStreamTurbidityEnd,
+        TurbidityStart + 0.02f, 1.0f);
+    const float StreamTurbidity = FMath::SmoothStep(TurbidityStart, TurbidityEnd, Weather);
+    if (FMath::Abs(CurrentStreamStormResponse - StreamTurbidity) > 0.012f)
     {
-        CurrentStreamStormResponse = Weather;
+        CurrentStreamStormResponse = StreamTurbidity;
         const FLinearColor ClearWater(0.035f, 0.19f, 0.27f, 1.0f);
         const FLinearColor StormWater(0.105f, 0.22f, 0.27f, 1.0f);
-        const FLinearColor WaterTint = FMath::Lerp(ClearWater, StormWater, Weather);
+        const FLinearColor WaterTint = FMath::Lerp(ClearWater, StormWater, StreamTurbidity);
+        const float StormRoughness = FMath::Clamp(AlpineStreamStormRoughness, 0.18f, 0.65f);
         for (UMaterialInstanceDynamic* StreamMaterial : AlpineStreamMaterials)
         {
             if (!StreamMaterial) continue;
             StreamMaterial->SetVectorParameterValue(TEXT("Color"), WaterTint);
             StreamMaterial->SetVectorParameterValue(TEXT("BaseColor"), WaterTint);
             StreamMaterial->SetScalarParameterValue(TEXT("Roughness"),
-                FMath::Lerp(0.18f, 0.32f, Weather));
+                FMath::Lerp(0.18f, StormRoughness, StreamTurbidity));
             StreamMaterial->SetScalarParameterValue(TEXT("Metallic"),
-                FMath::Lerp(0.16f, 0.04f, Weather));
+                FMath::Lerp(0.16f, 0.04f, StreamTurbidity));
         }
     }
     const float RainSoak = FMath::SmoothStep(0.12f, 0.82f, Weather);
