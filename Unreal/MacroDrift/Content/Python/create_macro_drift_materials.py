@@ -189,4 +189,19 @@ layered_noise_surface(
     0.91, 8.0
 )
 
+
+
+layered_noise_surface(
+    "M_HighAlpineSnowdrift",
+    unreal.LinearColor(0.43, 0.53, 0.60, 1.0),
+    unreal.LinearColor(0.82, 0.88, 0.91, 1.0),
+    0.93, 6.8
+)
+layered_noise_surface(
+    "M_AlpineTalusScree",
+    unreal.LinearColor(0.12, 0.13, 0.13, 1.0),
+    unreal.LinearColor(0.34, 0.33, 0.30, 1.0),
+    0.97, 12.0
+)
+
 unreal.log("MACRO DRIFT authored surface material set is ready: " + MATERIAL_DIR)
