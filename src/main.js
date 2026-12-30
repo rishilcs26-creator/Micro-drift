@@ -116,6 +116,7 @@ import { createEmergencyShoulderPlan } from './openWorldEmergencyShoulders.js?v=
 import { createRoadDirectionGantryPlan } from './openWorldDirectionGantries.js?v=full-scale-direction-gantries-1';
 import { createRoadRetainingWallPlan } from './openWorldRetainingWalls.js?v=full-scale-retaining-walls-1';
 import { createOpenWorldRetainingWallColliders } from './openWorldRetainingWallCollision.js?v=build-482-retaining-wall-collisions-1';
+import { createOpenWorldRoadCutBankColliders } from './openWorldRoadCutBankCollision.js?v=build-483-road-cut-bank-collisions-1';
 import { createLandscapeApronPlan } from './openWorldLandscapeApron.js?v=full-scale-landscape-apron-1';
 import { createDistantMountainRangePlan } from './openWorldDistantMountains.js?v=full-scale-distant-mountains-1';
 import { createContinuousMountainBeltPlan } from './openWorldMountainBelt.js?v=foothill-transition-1';
@@ -228,6 +229,7 @@ let openWorldTerrainPlan=null;
 let OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS={segments:[],circles:[]};
 let OPEN_WORLD_ROADSIDE_COLLIDERS={segments:[],circles:[]};
 let OPEN_WORLD_RETAINING_WALL_COLLIDERS={segments:[],circles:[]};
+let OPEN_WORLD_ROAD_CUT_COLLIDERS={segments:[],circles:[]};
 let raceCameraMode=CAMERA_IDS.includes(playerPreferences.camera)?playerPreferences.camera:'chase';
 let cameraTransition=null,lastRaceCameraPose=null;
 let photoMode=false,photoYaw=0,photoPitch=0,photoSpeed=28,photoDrag=null;
@@ -785,6 +787,7 @@ function buildWorld() {
   OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_ROADSIDE_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_RETAINING_WALL_COLLIDERS={segments:[],circles:[]};
+  OPEN_WORLD_ROAD_CUT_COLLIDERS={segments:[],circles:[]};
   pcComposerState?.dispose();pcComposerState=null;pcBloomSelectionCar=null;
   pcCascadedShadowState?.dispose();pcCascadedShadowState=null;pcTyreContactShadowState?.dispose();pcTyreContactShadowState=null;
   disposePCVehicleReflections(pcVehicleReflectionState);
@@ -970,6 +973,7 @@ function buildWorld() {
     // Broad roadside cut banks add full-scale terrain transitions beyond the
     // clear driving corridor. One shared ground material keeps this visual pass light.
     const cuttings=createOpenWorldRoadCuttingPlan(trackData.roads,{maxRoads:8,minLength:54,innerOffset:7,crestOffset:18,outerOffset:27,segmentsPerRoad:12,seed:Object.keys(MAPS).indexOf(map.id)+101,maxHeight:5.2});
+    OPEN_WORLD_ROAD_CUT_COLLIDERS=createOpenWorldRoadCutBankColliders(cuttings);
     if(cuttings.indices.length){
       const cuttingGeometry=new THREE.BufferGeometry();
       cuttingGeometry.setAttribute('position',new THREE.Float32BufferAttribute(cuttings.positions,3));
@@ -3345,7 +3349,7 @@ function frame(){
       surface:surfaceAt(engine.x,engine.z),
       surfaceAt:(x,z)=>surfaceAt(x,z),
       terrainHeightAt:(x,z)=>sampleTerrainHeight(x,z,surfaceAt(x,z))
-    },{...(activeGameMode==='openWorld'?OPEN_WORLD_PHYSICS_BOUNDS:WORLD_PHYSICS_BOUNDS),colliders:activeGameMode==='openWorld'?{segments:[...OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.segments,...OPEN_WORLD_ROADSIDE_COLLIDERS.segments,...OPEN_WORLD_RETAINING_WALL_COLLIDERS.segments],circles:[...OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.circles,...OPEN_WORLD_ROADSIDE_COLLIDERS.circles,...OPEN_WORLD_RETAINING_WALL_COLLIDERS.circles]}:TRACK_COLLIDERS});
+    },{...(activeGameMode==='openWorld'?OPEN_WORLD_PHYSICS_BOUNDS:WORLD_PHYSICS_BOUNDS),colliders:activeGameMode==='openWorld'?{segments:[...OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.segments,...OPEN_WORLD_ROADSIDE_COLLIDERS.segments,...OPEN_WORLD_RETAINING_WALL_COLLIDERS.segments,...OPEN_WORLD_ROAD_CUT_COLLIDERS.segments],circles:[...OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.circles,...OPEN_WORLD_ROADSIDE_COLLIDERS.circles,...OPEN_WORLD_RETAINING_WALL_COLLIDERS.circles]}:TRACK_COLLIDERS});
 
     runtimePhysicsStepCount++;lastPhysicsStepAt=performance.now();
     latestSim=sim;
