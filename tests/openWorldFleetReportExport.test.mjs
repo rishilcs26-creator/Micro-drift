@@ -80,7 +80,7 @@ test('summary distinguishes cumulative sampled coverage from complete validation
  const fleet={current:{mapId:'alpine',agentCount:200,elapsedSeconds:60,totalSamples:200,processedPhysicsSteps:500,engineErrors:0,nonFiniteFrames:0,recoveryFailureEvents:0,unreachableAgents:0,coverage:{visitedCells:2500,totalCells:2500,percent:100,gridColumns:50,gridRows:50,visitedCellIds:Array.from({length:2500},(_,i)=>i)},mapAudits:{}},coverageLedger:{format:'macro-drift-coverage-ledger',version:1,maps:{alpine:{gridColumns:50,gridRows:50,totalCells:2500,visitedCellIds:Array.from({length:2500},(_,i)=>i),sessions:3}}},mapAudits:{alpine:{roadGradeAudit:{violationCount:0},roadCorridorAudit:{steepTransitionCount:0}}}};
  const summary=formatOpenWorldFleetSummary(fleet);
  assert.match(summary,/Cumulative observed coverage: 100% \(2500 \/ 2500 unique cells; 0 remaining across 3 sessions\)/);
- assert.match(summary,/Validation completion: 5 \/ 6 gates/);
+ assert.match(summary,/Validation completion: 6 \/ 8 gates/);
  assert.match(summary,/Water flow audit: not-run/);
  assert.match(summary,/map validation incomplete/);
 });
