@@ -458,3 +458,13 @@ test('waterfall pools combine concentric ripples with a directional flow wave',(
  assert.match(source,/FMath::Sin\(RipplePhase\) \* 1\.35f \+ FlowRipple \* 0\.72f/);
  assert.match(source,/const float RippleLift = \(FMath::Sin\(RipplePhase\)/);
 });
+
+
+test('waterfall foam sheets gain multi-frequency edge breakup and variable opacity',()=>{
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(source,/0\.035f \* FMath::Sin\(Angle \* 13\.0f/);
+ assert.match(source,/const float FoamBreakup = 0\.5f \+ 0\.5f \* FMath::Sin\(Angle \* 5\.0f/);
+ assert.match(source,/const float InnerOpacity = FMath::Lerp\(0\.24f, 0\.52f, FoamBreakup\)/);
+ assert.match(source,/const float OuterOpacity = FMath::Lerp\(0\.28f, 0\.76f, FoamBreakup\)/);
+ assert.match(source,/const float FoamBrightness = FMath::Lerp\(0\.88f, 1\.0f, FoamBreakup\)/);
+});
