@@ -221,7 +221,7 @@ The suite currently contains 210 `.test.mjs` files. Important test families incl
 | Tyres, brakes and suspension | `tireContactPatch.test.mjs`, `combinedSlip.test.mjs`, `brakeThermals.test.mjs`, `suspensionGeometry.test.mjs` | Component-level dynamics and thermal/geometry contracts. |
 | Open-world maps | `openWorldTerrain.test.mjs`, `openWorldLandscape.test.mjs`, `openWorldRoadInfrastructure.test.mjs`, `openWorldArchitecture.test.mjs` | Deterministic plans, geometry contracts and world-system integration. |
 | World collisions | `openWorldSceneryCollisionIntegration.test.mjs`, `openWorldMountainCliffCollision.test.mjs`, `openWorldRoadsideCollision.test.mjs` | Collision proxy generation and source integration. |
-| Terrain contact and LOD | `openWorldLandscapeApron.test.mjs`, `openWorldTerrainLod.test.mjs`, `wheelContactPhysics.test.mjs`, `openWorldTerrainPhysicsIntegration.test.mjs` | Shared triangle-consistent rendered height sampling, chunk coverage, LOD transitions/hysteresis, terrain-relative wheel compression, slope normals and player/QA sampler wiring. |
+| Terrain contact and LOD | `openWorldLandscapeApron.test.mjs`, `openWorldTerrainLod.test.mjs`, `wheelContactPhysics.test.mjs`, `openWorldTerrainPhysicsIntegration.test.mjs` | Shared triangle-consistent rendered height sampling, chunk coverage, LOD transitions/hysteresis, terrain-relative wheel compression, slope normals and player sampler wiring. |
 | QA diagnostics | `src/simBot.js`, `src/worldDriveQa.js` | Explicit diagnostic checks and offline single-vehicle driving scenarios. |
 | PC visuals | `pcCinematicLighting.test.mjs`, `pcCascadedShadows.test.mjs`, `pcVehicleReflections.test.mjs`, `postProcessing` tests | Rendering configuration and lifecycle contracts. |
 | Vehicle asset pipeline | `referenceVehicleModels.test.mjs`, `vehicleWheelSegmentation.test.mjs`, `vehicleAssetDiagnostics.test.mjs` | Asset references, wheel isolation and diagnostics. |
@@ -231,7 +231,7 @@ The suite currently contains 210 `.test.mjs` files. Important test families incl
 
 ## CI and release workflows
 
-- `.github/workflows/validate.yml` — JavaScript syntax and complete Node regression suite for build branches and pull requests.
+- `.github/workflows/validate.yml` — JavaScript syntax and complete Node regression suite for build-branch pushes (the commit check is attached to its open PR).
 - `.github/workflows/vehicle-geometry-diagnostics.yml` — downloads pinned original GLBs, validates package and publishes wheel-geometry diagnostics.
 - `.github/workflows/mobile-assets.yml` — generates and verifies mobile GLB LODs; secondary compatibility pipeline.
 - `.github/workflows/static.yml` — main-branch GitHub Pages deployment; includes validation and original-vehicle asset installation.
