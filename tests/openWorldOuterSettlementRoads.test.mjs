@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createOpenWorldOuterSettlementRoadPlan} from '../src/openWorldOuterSettlementRoads.js';
 import {MAPS,buildOpenWorldGeometry} from '../src/maps.js';
+import {auditOpenWorldRoadNetwork} from '../src/openWorldRoadNetworkAudit.js';
 
 test('each outer settlement gets one closed local loop and one feeder to its regional node',()=>{
  const layout=buildOpenWorldGeometry(MAPS.desk),plan=layout.outerSettlementRoads;
@@ -34,6 +35,7 @@ test('all eleven maps expose eight connected settlement loops and feeder roads',
   assert.equal(layout.outerSettlementRoads.roads.length,40,map.id);
   assert.ok(layout.ribbons.some(ribbon=>ribbon.kind==='outer-settlement-feeder'),map.id);
   assert.ok(layout.roads.some(road=>road.kind==='outer-settlement-loop'),map.id);
+  assert.equal(auditOpenWorldRoadNetwork(layout.roads,{endpointTolerance:1.5}).connected,true,map.id+' road graph remains connected');
  }
 });
 
