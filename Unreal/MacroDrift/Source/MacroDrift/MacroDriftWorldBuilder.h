@@ -44,7 +44,10 @@ protected:
     TArray<TObjectPtr<UMaterialInstanceDynamic>> PuddleMaterials;
 
     UPROPERTY(Transient)
-    TArray<TObjectPtr<UProceduralMeshComponent>> AlpineStreams;\n\n    UPROPERTY(Transient)\n    TArray<TObjectPtr<UProceduralMeshComponent>> AlpineWaterfalls;
+    TArray<TObjectPtr<UProceduralMeshComponent>> AlpineStreams;
+
+    UPROPERTY(Transient)
+    TArray<TObjectPtr<UProceduralMeshComponent>> AlpineWaterfalls;
 
     UPROPERTY(Transient)
     TObjectPtr<UProceduralMeshComponent> BridgeDeck;
@@ -87,7 +90,8 @@ private:
     void BuildTerrain();
     void BuildRoad();
     void BuildRoadPuddles();
-    void BuildAlpineStreams();\n    void BuildAlpineWaterfalls();
+    void BuildAlpineStreams();
+    void BuildAlpineWaterfalls();
     void BuildRoadBridge();
     float SampleTerrainHeight(float X, float Y) const;
     FVector SampleRoadCenter(float T) const;
