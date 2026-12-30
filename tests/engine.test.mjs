@@ -345,7 +345,7 @@ test('every selectable track keeps its starting grid clear and wires generated r
   ]);
   assert.match(main,/let activeMapId=playerPreferences\.map/);
   assert.ok(main.includes("TRACK_COLLIDERS=openWorldLayout?{segments:[],circles:[]}:{...trackData.colliders"));
-  assert.ok(main.includes("colliders:activeGameMode==='openWorld'?{segments:[...OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.segments,...OPEN_WORLD_SCENERY_COLLIDERS.segments,...OPEN_WORLD_ROADSIDE_COLLIDERS.segments,...OPEN_WORLD_RETAINING_WALL_COLLIDERS.segments,...OPEN_WORLD_ROAD_CUT_COLLIDERS.segments,...OPEN_WORLD_DRAINAGE_HEADWALL_COLLIDERS.segments]"));
+  assert.ok(main.includes("colliders:activeGameMode==='openWorld'?{segments:[...OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.segments,...OPEN_WORLD_SCENERY_COLLIDERS.segments,...OPEN_WORLD_ROADSIDE_COLLIDERS.segments,...OPEN_WORLD_RETAINING_WALL_COLLIDERS.segments,...OPEN_WORLD_ROAD_CUT_COLLIDERS.segments,...OPEN_WORLD_DRAINAGE_HEADWALL_COLLIDERS.segments,...OPEN_WORLD_SCENIC_STOP_COLLIDERS.segments,...OPEN_WORLD_TRAFFIC_COLLIDERS.segments,...OPEN_WORLD_DISCOVERY_LANDMARK_COLLIDERS.segments]"));
   assert.match(main,/for\(const barrier of trackData\.rails\)/);
   for(const map of Object.values(MAPS)){
     const start=map.route[0],next=map.route[1],dx=next[0]-start[0],dz=next[1]-start[1],length=Math.hypot(dx,dz),yaw=Math.atan2(dx,dz);
