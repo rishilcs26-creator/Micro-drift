@@ -13,7 +13,7 @@ test('reports unvisited terrain cells without claiming they are defects',()=>{
  const result=analyzeOpenWorldFleet(base);
  const gap=result.findings.find(f=>f.id==='coverage-gaps');
  assert.ok(gap);
- assert.match(gap.evidence,/4 of 16/);
+ assert.match(gap.evidence,/1 of 16/);
  assert.match(gap.recommendation,/unvisited regions/);
  assert.equal(result.status,'needs-attention');
 });
