@@ -170,23 +170,24 @@ def layered_noise_surface(name, color_a, color_b, roughness_value, noise_scale):
     # overly uniform response of large exposed rock, ice and snow surfaces.
     rough = scalar_parameter(material, "SurfaceRoughness", roughness_value, -100, 100)
     rough_variation = scalar_parameter(material, "RoughnessVariation", 0.08, -100, 280)
+    noise_center = scalar_parameter(material, "RoughnessNoiseCenter", 0.5, -100, 460)
     centered_noise = MATERIAL_LIBRARY.create_material_expression(
-        material, unreal.MaterialExpressionSubtract, -100, 460
+        material, unreal.MaterialExpressionSubtract, 160, 460
     )
     connect(noise, "", centered_noise, "A")
-    centered_noise.set_editor_property("b", 0.5)
+    connect(noise_center, "", centered_noise, "B")
     rough_delta = MATERIAL_LIBRARY.create_material_expression(
-        material, unreal.MaterialExpressionMultiply, 160, 420
+        material, unreal.MaterialExpressionMultiply, 420, 420
     )
     connect(centered_noise, "", rough_delta, "A")
     connect(rough_variation, "", rough_delta, "B")
     varied_roughness = MATERIAL_LIBRARY.create_material_expression(
-        material, unreal.MaterialExpressionAdd, 420, 240
+        material, unreal.MaterialExpressionAdd, 650, 240
     )
     connect(rough, "", varied_roughness, "A")
     connect(rough_delta, "", varied_roughness, "B")
     bounded_roughness = MATERIAL_LIBRARY.create_material_expression(
-        material, unreal.MaterialExpressionSaturate, 650, 240
+        material, unreal.MaterialExpressionSaturate, 880, 240
     )
     connect(varied_roughness, "", bounded_roughness, "Input")
     MATERIAL_LIBRARY.connect_material_property(
