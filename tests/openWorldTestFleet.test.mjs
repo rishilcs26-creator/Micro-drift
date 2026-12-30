@@ -53,6 +53,11 @@ test('autonomous cars move and emit bounded finite telemetry',()=>{
  assert.ok(report.sampleCount<=5,'telemetry buffer must stay bounded');
  assert.ok(report.totalSamples>0);
  assert.ok(Number.isFinite(report.performance.lastFrameUpdateMs));
+ assert.equal(report.coverage.visitCounts.length,report.coverage.totalCells);
+ assert.equal(report.coverage.firstVisitSeconds.length,report.coverage.totalCells);
+ assert.equal(report.coverage.lastVisitSeconds.length,report.coverage.totalCells);
+ assert.ok(report.coverage.visitCounts.some(count=>count>0));
+ assert.ok(report.coverage.firstVisitSeconds.some(Number.isFinite));
  assert.ok(report.performance.lastFrameAgentSteps>0);
  assert.ok(report.agents.every(a=>a.finite));
  assert.ok(vehicles.every(v=>[v.x,v.z,v.yaw,v.speed,v.routeDeviation].every(Number.isFinite)));
@@ -134,6 +139,8 @@ test('all eleven open-world destinations receive 200 map-wide off-road coverage 
  assert.equal(fleet.getReport().agentCount,200);
  assert.equal(fleet.getVehicles().length,200);
  assert.equal(fleet.getReport().coverage.totalCells,2500);
+ assert.equal(fleet.getReport().coverage.visitCounts.length,2500);
+ assert.ok(fleet.getReport().coverage.visitCounts.every(count=>Number.isInteger(count)&&count>=0));
 });
 
 test('test fleet rejects invalid settings and safely handles empty routes',()=>{
