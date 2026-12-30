@@ -1,0 +1,66 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import {createPCHeightFogState,samplePCHeightFog} from '../src/pcHeightFog.js';
+
+test('PC height fog stays bounded and responds to weather without changing its profile envelope',()=>{
+ const clear=samplePCHeightFog({profile:'high',sunHeight:.5});
+ const wet=samplePCHeightFog({profile:'high',rainIntensity:1,mistIntensity:1,sunHeight:.5});
+ const ultra=samplePCHeightFog({profile:'ultra',mistIntensity:.5});
+ assert.ok(clear.density>0&&clear.density<.00024);
+ assert.ok(wet.density>clear.density);
+ assert.ok(wet.heightFalloff>=clear.heightFalloff);
+ assert.ok(wet.scattering>clear.scattering);
+ assert.ok(ultra.maxDistance>clear.maxDistance);
+ assert.ok([clear.density,clear.heightFalloff,clear.fadeStart,clear.maxDistance,clear.scattering].every(Number.isFinite));
+});
+
+test('PC height fog shader patch includes instanced world positions and analytic height integration',()=>{
+ const camera={position:new THREE.Vector3(0,2,0)};
+ const state=createPCHeightFogState({THREE,camera});
+ const material=new THREE.MeshStandardMaterial();
+ const originalCompile=()=>{};
+ const originalKey=()=> 'test-material';
+ material.onBeforeCompile=originalCompile;
+ material.customProgramCacheKey=originalKey;
+ const scene={traverse(callback){callback({material});}};
+ assert.equal(state.setupObject(scene),1);
+ assert.equal(state.setupObject(scene),0,'materials are patched only once');
+ const shader={
+  uniforms:{},
+  vertexShader:'#include <common>\nvoid main(){ vec3 transformed=position; #include <project_vertex> }',
+  fragmentShader:'#include <common>\nvoid main(){ #include <fog_fragment> }'
+ };
+ material.onBeforeCompile(shader,{});
+ assert.match(shader.vertexShader,/vMacroPCHeightFogWorldPosition/);
+ assert.match(shader.vertexShader,/USE_INSTANCING/);
+ assert.match(shader.vertexShader,/USE_BATCHING/);
+ assert.match(shader.fragmentShader,/uMacroPCHeightFogDensity/);
+ assert.match(shader.fragmentShader,/macroPCFogAverageDensity/);
+ assert.ok(shader.uniforms.uMacroPCHeightFogCameraPosition);
+ state.update({cameraPosition:new THREE.Vector3(4,3,2),sunPosition:new THREE.Vector3(0,10,0),sunTarget:new THREE.Vector3(0,0,0),fogColor:0xabcdef,sunColor:0xffcc99,density:.0001,heightFalloff:.02,baseHeight:1,fadeStart:100,maxDistance:2400,scattering:.2});
+ assert.deepEqual(state.uniforms.uMacroPCHeightFogCameraPosition.value.toArray(),[4,3,2]);
+ assert.ok(Math.abs(state.uniforms.uMacroPCHeightFogSunDirection.value.y-1)<1e-8);
+ assert.equal(state.uniforms.uMacroPCHeightFogDensity.value,.0001);
+ assert.equal(state.uniforms.uMacroPCHeightFogMaxDistance.value,2400);
+ assert.match(material.customProgramCacheKey(),/macro-pc-height-fog-v1/);
+ assert.equal(state.dispose(),true);
+ assert.equal(material.onBeforeCompile,originalCompile);
+ assert.equal(material.customProgramCacheKey,originalKey);
+ material.dispose();
+});
+
+test('PC height fog ignores unsupported material types and clamps unsafe update values',()=>{
+ const camera={position:new THREE.Vector3()};
+ const state=createPCHeightFogState({THREE,camera});
+ const material=new THREE.MeshBasicMaterial();
+ assert.equal(state.setupMaterial(material),false);
+ state.update({density:99,heightFalloff:-5,maxDistance:Infinity,fadeStart:-20,scattering:99,cameraPosition:{x:NaN,y:Infinity,z:0}});
+ assert.equal(state.uniforms.uMacroPCHeightFogDensity.value,.00024);
+ assert.equal(state.uniforms.uMacroPCHeightFogFalloff.value,.006);
+ assert.equal(state.uniforms.uMacroPCHeightFogFadeStart.value,20);
+ assert.equal(state.uniforms.uMacroPCHeightFogScattering.value,.34);
+ assert.deepEqual(state.uniforms.uMacroPCHeightFogCameraPosition.value.toArray(),[0,0,0]);
+ state.dispose();
+ material.dispose();
+});
