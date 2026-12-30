@@ -41,12 +41,17 @@ export function getOpenWorldMapCompletion(report,ledger){
  const cumulativePercent=total?Number((cumulativeVisited/total*100).toFixed(2)):0;
  const runPercent=total?Number((runVisited/total*100).toFixed(2)):0;
  const gates=[];
+ const agents=Number(report.agentCount)||0;
+ gates.push({id:'fleet-provisioning',label:'200-agent fleet provisioned',status:agents===200?'pass':'fail',detail:agents+' / 200 agents provisioned'});
  gates.push({id:'map-coverage',label:'Measured map grid',status:cumulativePercent>=100?'pass':'incomplete',detail:cumulativeVisited+' / '+total+' unique cells observed across saved sessions'});
  const steps=Number(report.processedPhysicsSteps)||0,errors=Number(report.engineErrors)||0,nonFinite=Number(report.nonFiniteFrames)||0;
  gates.push({id:'physics-stability',label:'Physics stability',status:steps>0&&errors===0&&nonFinite===0?'pass':steps===0?'not-run':'fail',detail:steps+' physics steps, '+errors+' engine errors, '+nonFinite+' non-finite frames'});
  const recoveryFailures=Number(report.recoveryFailureEvents)||0,unreachable=Number(report.unreachableAgents)||0;
  gates.push({id:'recovery',label:'Stuck recovery and reachability',status:steps===0?'not-run':recoveryFailures===0&&unreachable===0?'pass':'fail',detail:recoveryFailures+' failed recoveries, '+unreachable+' unreachable agents'});
  const audits=report.mapAudits?.[report.mapId]||{};
+ const network=audits.roadNetworkAudit;
+ const networkKnown=Number.isFinite(network?.roadCount)&&Number.isFinite(network?.componentCount)&&network.roadCount>0;
+ gates.push({id:'road-network',label:'Road network connectivity',status:!networkKnown?'not-run':network.componentCount===1?'pass':'fail',detail:!networkKnown?'No complete network audit evidence':network.roadCount+' roads across '+network.componentCount+' connected components'});
  const auditGate=(id,label,audit,read)=>{const value=audit?read(audit):null,known=Number.isFinite(value);gates.push({id,label,status:!known?'not-run':value===0?'pass':'fail',detail:!known?'No complete audit evidence':value+' outstanding findings'});};
  auditGate('road-grade','Road grade audit',audits.roadGradeAudit,a=>Number.isFinite(a.violationCount)?a.violationCount:Array.isArray(a.violations)?a.violations.length:null);
  auditGate('road-corridor','Road corridor audit',audits.roadCorridorAudit,a=>Number.isFinite(a.steepTransitionCount)?a.steepTransitionCount:Number.isFinite(a.steepTransitions)?a.steepTransitions:null);
