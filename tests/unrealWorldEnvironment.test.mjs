@@ -684,3 +684,18 @@ test('wind-scoured snow streaks align to prevailing wind on gentle high alpine t
  assert.match(source,/WindScouredSnowStreaks->SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
  assert.match(source,/WindScouredSnowStreaks->AddInstanceWorldSpace/);
 });
+
+
+test('high alpine blue ice exposures are stratified by elevation and slope',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/TObjectPtr<UInstancedStaticMeshComponent> HighAlpineBlueIce/);
+ assert.match(header,/void BuildHighAlpineBlueIce\(\)/);
+ assert.match(source,/BuildHighAlpineBlueIce\(\);/);
+ assert.match(source,/constexpr int32 GridSamples = 33/);
+ assert.match(source,/GroundZ < 1040\.0f/);
+ assert.match(source,/Slope < 0\.16f \|\| Slope > 0\.86f/);
+ assert.match(source,/HighAlpineBlueIce->SetCullDistances\(19000, 48000\)/);
+ assert.match(source,/HighAlpineBlueIce->SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
+ assert.match(source,/HighAlpineBlueIce->AddInstanceWorldSpace/);
+});
