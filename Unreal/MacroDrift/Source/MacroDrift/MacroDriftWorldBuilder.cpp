@@ -2055,7 +2055,16 @@ void AMacroDriftWorldBuilder::SetRoadWetness(float Wetness)
 
     if (RoadsideRunoff)
     {
-        RoadsideRunoff->SetVisibility(CurrentRoadWetness > 0.055f, true);
+        constexpr float RunoffActivationThreshold = 0.055f;
+        constexpr float RunoffVisibilityHysteresis = 0.012f;
+        const bool bRunoffCurrentlyVisible = RoadsideRunoff->IsVisible();
+        const bool bRunoffShouldBeVisible = bRunoffCurrentlyVisible
+            ? CurrentRoadWetness > RunoffActivationThreshold - RunoffVisibilityHysteresis
+            : CurrentRoadWetness > RunoffActivationThreshold + RunoffVisibilityHysteresis;
+        if (bRunoffShouldBeVisible != bRunoffCurrentlyVisible)
+        {
+            RoadsideRunoff->SetVisibility(bRunoffShouldBeVisible, true);
+        }
     }
     if (RoadsideRunoffDynamicMaterial)
     {
