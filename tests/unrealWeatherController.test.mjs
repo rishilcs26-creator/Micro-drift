@@ -1,0 +1,26 @@
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+const read=(path)=>readFileSync(new URL(path,import.meta.url),'utf8');
+
+test('weather controller exposes distinct clear, overcast, mist, rain and golden-hour presets',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWeatherController.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWeatherController.cpp');
+ for(const preset of ['Clear','Overcast','MountainMist','Rain','GoldenHour']) assert.ok(header.includes(preset));
+ assert.match(header,/SetWeatherPreset/);
+ for(const token of ['ApplyPresetTargets','TargetSunIntensity','TargetFogDensity','TargetSkyIntensity','TargetBloom']) assert.ok(source.includes(token));
+});
+
+test('weather and lighting values transition smoothly rather than snapping between presets',()=>{
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWeatherController.cpp');
+ assert.match(source,/FInterpTo/);
+ assert.match(source,/CInterpTo/);
+ assert.match(source,/FMath::Lerp\(Sun->GetComponentRotation\(\),TargetSunRotation,Alpha\)/);
+ assert.match(source,/SetVolumetricFog\(true\)/);
+});
+
+test('weather controller owns the expected PC atmosphere and post-processing components',()=>{
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWeatherController.cpp');
+ for(const token of ['UDirectionalLightComponent','USkyLightComponent','USkyAtmosphereComponent','UExponentialHeightFogComponent','UPostProcessComponent']) assert.ok(source.includes(token));
+});
