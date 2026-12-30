@@ -56,6 +56,7 @@ test('rain-responsive puddle patches are generated along the road and follow wet
  assert.match(source,/BuildRoadPuddles\(\)/);
  assert.match(source,/constexpr int32 PuddleCount = 28/);
  assert.match(source,/SampleTerrainHeight\(Point\.X, Point\.Y\) \+ 29\.0f/);
+ assert.match(source,/CalculateTangentsForMesh\(Vertices, Triangles, UVs, Normals, Tangents\)/);
  assert.match(source,/SetVisibility\(CurrentRoadWetness > 0\.015f/);
  assert.match(source,/SetRelativeScale3D\(FVector\(PuddleScale, PuddleScale, 1\.0f\)\)/);
 });
