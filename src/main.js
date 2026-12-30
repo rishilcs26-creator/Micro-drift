@@ -1570,7 +1570,8 @@ function buildWorld() {
     streamMaterial.onBeforeCompile=shader=>{
       shader.uniforms.uStreamTime=streamFlowUniforms.time;
       shader.uniforms.uStreamIntensity=streamFlowUniforms.intensity;
-      shader.uniforms.uStreamScale=streamFlowUniforms.scale;\n      shader.uniforms.uStreamWind=streamFlowUniforms.wind;\n      shader.uniforms.uStreamTurbulence=streamFlowUniforms.turbulence;
+      shader.uniforms.uStreamScale=streamFlowUniforms.scale;
+      shader.uniforms.uStreamWind=streamFlowUniforms.wind;\n      shader.uniforms.uStreamTurbulence=streamFlowUniforms.turbulence;
       shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 aMountainStreamFlowDirection;\nvarying vec2 vMountainStreamFlowDirection;\nvarying vec3 vMountainStreamWorldPosition;');
       shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvMountainStreamWorldPosition=(modelMatrix*vec4(transformed,1.0)).xyz;\nvMountainStreamFlowDirection=aMountainStreamFlowDirection;');
       shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vMountainStreamFlowDirection;\nvarying vec3 vMountainStreamWorldPosition;\nuniform float uStreamTime;\nuniform float uStreamIntensity;\nuniform float uStreamScale;\nuniform vec2 uStreamWind;\nuniform float uStreamTurbulence;');
@@ -1608,7 +1609,8 @@ function buildWorld() {
     poolWaterMaterial.onBeforeCompile=shader=>{
       shader.uniforms.uPoolTime=rippleUniforms.time;
       shader.uniforms.uPoolIntensity=rippleUniforms.intensity;
-      shader.uniforms.uPoolScale=rippleUniforms.scale;\n      shader.uniforms.uPoolWind=rippleUniforms.wind;\n      shader.uniforms.uPoolTurbulence=rippleUniforms.turbulence;
+      shader.uniforms.uPoolScale=rippleUniforms.scale;
+      shader.uniforms.uPoolWind=rippleUniforms.wind;\n      shader.uniforms.uPoolTurbulence=rippleUniforms.turbulence;
       shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vPoolWorldPosition;');
       shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvPoolWorldPosition=(modelMatrix*vec4(transformed,1.0)).xyz;');
       shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vPoolWorldPosition;\nuniform float uPoolTime;\nuniform float uPoolIntensity;\nuniform float uPoolScale;\nuniform vec2 uPoolWind;\nuniform float uPoolTurbulence;');
@@ -1649,7 +1651,8 @@ function buildWorld() {
       const cascadeMaterial=new THREE.MeshStandardMaterial({color:0xa8c9ce,roughness:.2,metalness:.04,transparent:true,opacity:.78,side:THREE.DoubleSide,depthWrite:false});
       cascadeMaterial.onBeforeCompile=shader=>{
         shader.uniforms.uWaterfallTime=flowUniforms.time;
-        shader.uniforms.uWaterfallIntensity=flowUniforms.intensity;\n        shader.uniforms.uWaterfallWind=flowUniforms.wind;\n        shader.uniforms.uWaterfallTurbulence=flowUniforms.turbulence;
+        shader.uniforms.uWaterfallIntensity=flowUniforms.intensity;
+        shader.uniforms.uWaterfallWind=flowUniforms.wind;\n        shader.uniforms.uWaterfallTurbulence=flowUniforms.turbulence;
         shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWaterfallWorldPosition;');
         shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvWaterfallWorldPosition=(modelMatrix*vec4(transformed,1.0)).xyz;');
         shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWaterfallWorldPosition;\nuniform float uWaterfallTime;\nuniform float uWaterfallIntensity;\nuniform vec2 uWaterfallWind;\nuniform float uWaterfallTurbulence;');
