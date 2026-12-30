@@ -163,8 +163,17 @@ Repository inventory at the time this map was authored: **209 JavaScript source 
 ## QA execution policy
 
 - The 200-agent autonomous QA fleet has been removed from the production runtime and its implementation/tests are retired. No background test-car physics, worker, coverage scheduler, fleet telemetry or fleet heatmap is started during gameplay.
-- Validation uses the offline Node regression suite and explicit, on-demand diagnostics. The player's vehicle is the only continuously simulated vehicle in production gameplay.
+- Validation uses the offline Node regression suite and explicit, on-demand diagnostics. The player is the only full-physics vehicle; bounded ambient road traffic is kinematic scenery with lightweight player-collision proxies.
 - Runtime budget is reserved for player physics, world streaming, rendering and environmental systems. Performance claims still require browser profiling on representative target PC hardware.
+
+## Ambient road traffic
+
+- Each destination derives deterministic traffic paths from its authored regional road ribbons, with at most eight instanced vehicles on PC and four on mobile. Lane offsets, spacing, route direction and curvature-aware speed limits are deterministic.
+- Body, cabin, wheels, headlights and taillights use five instanced render batches; traffic is not given independent rigid-body physics.
+- Weather and night conditions modulate headlight response; endpoint braking, player-closing courtesy braking and turn indicators animate the rear lamps.
+- Current traffic samples generate bounded oriented collision proxies that are included in the player vehicle collision set. This is gameplay traffic, not test-car simulation.
+- Traffic logic and collision geometry have Node regression coverage; visible scale, collision feel and CPU/GPU cost still require browser inspection and representative target-PC profiling.
+
 
 ## Current scale and world-density audit
 
