@@ -166,6 +166,14 @@ Repository inventory at the time this map was authored: **209 JavaScript source 
 - Validation uses the offline Node regression suite and explicit, on-demand diagnostics. The player's vehicle is the only continuously simulated vehicle in production gameplay.
 - Runtime budget is reserved for player physics, world streaming, rendering and environmental systems. Performance claims still require browser profiling on representative target PC hardware.
 
+## Ambient road traffic
+
+- Each destination derives deterministic traffic paths from its authored regional road ribbons, with at most eight instanced vehicles on PC and four on mobile. Lane offsets, spacing, route direction and curvature-aware speed limits are deterministic.
+- Body, cabin, wheels, headlights and taillights use five instanced render batches; traffic has no independent rigid-body simulation.
+- Weather and night conditions modulate headlight response; endpoint braking, player-closing courtesy braking and turn indicators animate the rear lamps.
+- Current traffic samples generate bounded oriented collision proxies for the player vehicle. This is gameplay traffic, not the retired QA fleet.
+- Traffic logic and collision geometry have Node regression coverage; visible scale, collision feel and CPU/GPU cost still require browser inspection and representative target-PC profiling.
+
 ## Current scale and world-density audit
 
 - Open-world terrain is planned over a **10 km × 10 km** envelope in **500 m** planning tiles (20 × 20 tiles).\n- Terrain rendering uses 100 player-centred 1 km chunks with four power-of-two detail levels (32/16/8/4 subdivisions) and 32 m edge skirts. LOD transitions use configurable 150 m hysteresis; all levels sample the same authoritative height field. Runtime changes are prioritized by player distance and capped at two chunk geometry rebuilds per physics tick; pending changes converge over subsequent ticks.\n- Vegetation and ecology are spatially instanced into 500 m batches (distant ridgelines use 1 km batches) with family-specific distance visibility budgets and hysteresis. This is a rendering policy, not a change to physical collision or terrain sampling.\n- Destination buildings are partitioned into 500 m cells. Within 1.8 km, full facade detail is shown; beyond the 2.1 km exit hysteresis, a single simplified silhouette box per building replaces the detail group, and cells outside the 5.7/6.3 km visibility hysteresis are hidden. Full building collider plans are built before visual partitioning and remain unchanged.
