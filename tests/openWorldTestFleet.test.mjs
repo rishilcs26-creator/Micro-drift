@@ -3,12 +3,37 @@ import assert from 'node:assert/strict';
 import {createOpenWorldTrafficPlan} from '../src/openWorldTraffic.js';
 import {createOpenWorldCoveragePlan} from '../src/openWorldCoveragePlan.js';
 import {MAPS} from '../src/maps.js';
-import {createOpenWorldTestFleet} from '../src/openWorldTestFleet.js';
+import {createOpenWorldTestFleet,buildAgentSpatialHash,queryAgentSpatialHash} from '../src/openWorldTestFleet.js';
 import {readFile} from 'node:fs/promises';
 
 const ribbons=[[[0,0],[0,180],[180,180],[180,0],[0,0]]];
 const makePlan=(maxVehicles=4)=>createOpenWorldTrafficPlan(ribbons,{maxVehicles,laneOffset:2.15,seed:41});
 const bounds={minX:-30,maxX:220,minZ:-30,maxZ:220,colliders:{segments:[],circles:[]}};
+
+
+test('dynamic-agent spatial hash finds nearby neighbours across negative and positive cell boundaries',()=>{
+ const entries=[
+  {index:0,x:-30.1,z:0,sample:{id:'west'}},
+  {index:1,x:-.1,z:0,sample:{id:'edge'}},
+  {index:2,x:29.9,z:0,sample:{id:'east'}},
+  {index:3,x:300,z:300,sample:{id:'far'}},
+  {index:4,x:0,z:0,sample:{id:'self'}}
+ ];
+ const hash=buildAgentSpatialHash(entries,30);
+ const nearby=queryAgentSpatialHash(hash,0,0,{radius:30,excludeIndex:4,maxResults:8});
+ assert.deepEqual(nearby.map(v=>v.sample.id),['edge','east']);
+ assert.ok(nearby.every(v=>v.index!==4&&v.distanceSq<=900));
+});
+
+test('dynamic-agent spatial hash returns the nearest bounded set without duplicate bucket entries',()=>{
+ const entries=Array.from({length:200},(_,index)=>({index,x:(index%20)*3,z:Math.floor(index/20)*3,sample:{index}}));
+ const hash=buildAgentSpatialHash(entries,30);
+ const nearby=queryAgentSpatialHash(hash,15,15,{radius:30,excludeIndex:55,maxResults:8});
+ assert.equal(nearby.length,8);
+ assert.equal(new Set(nearby.map(v=>v.index)).size,8);
+ assert.ok(nearby.every((v,i)=>i===0||nearby[i-1].distanceSq<=v.distanceSq));
+ assert.ok(!nearby.some(v=>v.index===55));
+});
 
 test('test fleet creates independent physics engines for each planned vehicle',()=>{
  const plan=makePlan(6),fleet=createOpenWorldTestFleet(plan,{mapId:'test-map',maxAgents:6});
