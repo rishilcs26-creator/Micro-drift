@@ -1419,7 +1419,7 @@ function buildWorld() {
     scene.add(coniferTrunks,coniferCanopies,broadleafTrunks,broadleafCanopies,alpineScrub);
     // Meadow groundcover fills open foothill and alpine clearings, while respecting exposed rock.
     // Grass and wildflowers each render in a single shadow-free instanced batch.
-    const meadowPlan=createMountainMeadowPlan({terrain:mountainBelt.positions,peaks:mountainPlan.peaks,innerRadius:1350,outerRadius:3650,angularSegments:192,radialSegments:20,seed:Object.keys(MAPS).indexOf(map.id)+3301,grassCount:520,flowerCount:150,minSlope:0,maxSlope:27,rockClearance:78});
+    const meadowPlan=createMountainMeadowPlan({terrain:mountainBelt.positions,peaks:mountainPlan.peaks,innerRadius:mountainBelt.innerRadius,outerRadius:mountainBelt.outerRadius,angularSegments:mountainBelt.angularSegments,radialSegments:mountainBelt.radialSegments,seed:Object.keys(MAPS).indexOf(map.id)+3301,grassCount:520,flowerCount:150,minSlope:0,maxSlope:27,rockClearance:78});
     const meadowTransform=new THREE.Object3D();
     const meadowGrass=new THREE.InstancedMesh(new THREE.ConeGeometry(.16,.78,3),mat(map.id==='watch'?0x68764a:0x82905a,.99,0),meadowPlan.grassCount);
     const meadowFlowers=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.16,0),mat(0xd1b77b,.9,0),meadowPlan.flowerCount);
@@ -1430,7 +1430,7 @@ function buildWorld() {
     meadowGrass.instanceMatrix.needsUpdate=true;meadowFlowers.instanceMatrix.needsUpdate=true;scene.add(meadowGrass,meadowFlowers);
     // Four narrow watercourses trace low corridors through the mountain terrain.
     // A single translucent ribbon mesh keeps the stream network inexpensive to render.
-    const streamPlan=createMountainStreamPlan({terrain:mountainBelt.positions,innerRadius:1350,outerRadius:3650,angularSegments:192,radialSegments:20,streamCount:4,width:5.2,waterLift:.32,seed:Object.keys(MAPS).indexOf(map.id)+4409});
+    const streamPlan=createMountainStreamPlan({terrain:mountainBelt.positions,innerRadius:mountainBelt.innerRadius,outerRadius:mountainBelt.outerRadius,angularSegments:mountainBelt.angularSegments,radialSegments:mountainBelt.radialSegments,streamCount:4,width:5.2,waterLift:.32,seed:Object.keys(MAPS).indexOf(map.id)+4409});
     const streamGeometry=new THREE.BufferGeometry();
     streamGeometry.setAttribute('position',new THREE.Float32BufferAttribute(streamPlan.positions,3));
     streamGeometry.setIndex(streamPlan.indices);streamGeometry.computeVertexNormals();streamGeometry.computeBoundingSphere();
