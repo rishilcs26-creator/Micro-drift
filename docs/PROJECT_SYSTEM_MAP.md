@@ -58,7 +58,8 @@ mindmap
       Discoveries and wildlife
       Weather day night and fog
       Coherent wind gust fronts and directional shear
-      Rain and mist driven foliage turbulence\n      Wind-coupled stream pool and waterfall surface glints
+      Rain and mist driven foliage turbulence
+      Wind-coupled stream pool and waterfall surface glints
     Vehicle simulation
       Powertrain and torque distribution
       Transmission and clutch
