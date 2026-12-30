@@ -1124,3 +1124,20 @@ test('roadside drainage component is constructed and responds to rain wetness',(
  assert.match(source,/if \(RoadDrainageDynamicMaterial\)[\s\S]*?SetScalarParameterValue\(TEXT\("Wetness"\), DrainageWetness\)/);
  assert.match(source,/SetScalarParameterValue\(TEXT\("WetRoughness"\), FMath::Lerp\(0\.72f, 0\.24f, DrainageWetness\)\)/);
 });
+
+ 
+test('roadside runoff ribbons follow both drainage troughs and respond to wet weather',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/TObjectPtr<UProceduralMeshComponent> RoadsideRunoff/);
+ assert.match(header,/TObjectPtr<UMaterialInstanceDynamic> RoadsideRunoffDynamicMaterial/);
+ assert.match(source,/RoadsideRunoff = CreateDefaultSubobject<UProceduralMeshComponent>\(TEXT\("GeneratedRoadsideRunoff"\)\)/);
+ assert.match(source,/BuildRoadsideRunoff\(\);/);
+ assert.match(source,/const float ChannelCenter = Sign \* \(BaseLateral \+ ChannelWidth \* 0\.5f\)/);
+ assert.match(source,/const float HalfWaterWidth = ChannelWidth \* 0\.22f/);
+ assert.match(source,/const float Z = SampleTerrainHeight\(Point\.X, Point\.Y\) \+ 24\.0f[\s\S]*?- ChannelDepth \+ 3\.5f/);
+ assert.match(source,/RoadsideRunoff->CreateMeshSection_LinearColor/);
+ assert.match(source,/RoadsideRunoff->SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
+ assert.match(source,/RoadsideRunoff->SetVisibility\(CurrentRoadWetness > 0\.055f, true\)/);
+ assert.match(source,/RoadsideRunoffDynamicMaterial->SetScalarParameterValue\(TEXT\("Roughness"\)/);
+});

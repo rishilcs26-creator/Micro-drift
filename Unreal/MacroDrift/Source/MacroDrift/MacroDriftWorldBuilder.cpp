@@ -44,6 +44,10 @@ AMacroDriftWorldBuilder::AMacroDriftWorldBuilder()
     RoadsideDrainage->SetupAttachment(Terrain);
     RoadsideDrainage->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     RoadsideDrainage->SetCastShadow(false);
+    RoadsideRunoff = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("GeneratedRoadsideRunoff"));
+    RoadsideRunoff->SetupAttachment(Terrain);
+    RoadsideRunoff->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    RoadsideRunoff->SetCastShadow(false);
 
     Sun = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Sun"));
     Sun->SetupAttachment(RootComponent);
@@ -80,6 +84,7 @@ void AMacroDriftWorldBuilder::OnConstruction(const FTransform& Transform)
     BuildRoadSafetyBarriers();
     BuildRoadDelineators();
     BuildRoadsideDrainage();
+    BuildRoadsideRunoff();
     BuildAlpineRockOutcrops();
     BuildAlpineConifers();
     BuildAlpineUnderstory();
@@ -1435,6 +1440,98 @@ void AMacroDriftWorldBuilder::BuildRoadsideDrainage()
     ApplySurfaceMaterial(RoadsideDrainage, FLinearColor(0.17f, 0.16f, 0.13f), 0.96f);
 }
 
+
+void AMacroDriftWorldBuilder::BuildRoadsideRunoff()
+{
+    if (!RoadsideRunoff) return;
+    const int32 Samples = FMath::Clamp(RoadSurfaceResolution, 240, 2048);
+    const float ChannelWidth = FMath::Clamp(RoadDrainageWidth, 80.0f, 360.0f);
+    const float ChannelDepth = FMath::Clamp(RoadDrainageDepth, 4.0f, 45.0f);
+    const float BaseLateral = RoadWidth * 0.5f
+        + FMath::Clamp(RoadShoulderWidth, 50.0f, 600.0f) + 12.0f;
+    TArray<FVector> Vertices, Normals;
+    TArray<int32> Triangles;
+    TArray<FVector2D> UVs;
+    TArray<FLinearColor> Colours;
+    TArray<FProcMeshTangent> Tangents;
+    Vertices.Reserve(Samples * 4);
+    UVs.Reserve(Samples * 4);
+    Colours.Reserve(Samples * 4);
+    Triangles.Reserve((Samples - 1) * 12);
+
+    for (int32 I = 0; I < Samples; ++I)
+    {
+        const float T = float(I) / float(Samples - 1);
+        const FVector Center = SampleRoadCenter(T);
+        const FVector Before = SampleRoadCenter(FMath::Max(0.0f, T - 0.001f));
+        const FVector After = SampleRoadCenter(FMath::Min(1.0f, T + 0.001f));
+        const FVector Forward = (After - Before).GetSafeNormal2D();
+        const FVector Side = Forward.RotateAngleAxis(90.0f, FVector::UpVector);
+        const float Curvature = (Center - Before).GetSafeNormal2D().X * (After - Center).GetSafeNormal2D().Y
+            - (Center - Before).GetSafeNormal2D().Y * (After - Center).GetSafeNormal2D().X;
+        const float MaxBank = FMath::DegreesToRadians(FMath::Clamp(RoadMaximumBankAngleDegrees, 0.0f, 15.0f));
+        const float Bank = FMath::Clamp(Curvature * FMath::Clamp(RoadBankingStrength, 0.0f, 3.0f), -MaxBank, MaxBank);
+        for (int32 Edge = 0; Edge < 2; ++Edge)
+        {
+            const float Sign = Edge == 0 ? -1.0f : 1.0f;
+            const float ChannelCenter = Sign * (BaseLateral + ChannelWidth * 0.5f);
+            const float HalfWaterWidth = ChannelWidth * 0.22f;
+            for (int32 SideIndex = 0; SideIndex < 2; ++SideIndex)
+            {
+                const float Offset = ChannelCenter + (SideIndex == 0 ? -HalfWaterWidth : HalfWaterWidth);
+                const FVector Point = Center + Side * Offset;
+                const float Z = SampleTerrainHeight(Point.X, Point.Y) + 24.0f
+                    + Offset * FMath::Tan(Bank) - ChannelDepth + 3.5f;
+                Vertices.Add(FVector(Point.X, Point.Y, Z));
+                UVs.Add(FVector2D(float(SideIndex), T * 48.0f));
+                Colours.Add(FLinearColor(0.04f, 0.12f, 0.15f, 0.72f));
+            }
+        }
+    }
+
+    for (int32 I = 0; I < Samples - 1; ++I)
+    {
+        for (int32 Edge = 0; Edge < 2; ++Edge)
+        {
+            const int32 A = I * 4 + Edge * 2;
+            const int32 B = A + 4;
+            if (Edge == 0)
+            {
+                Triangles.Add(A); Triangles.Add(B); Triangles.Add(A + 1);
+                Triangles.Add(B); Triangles.Add(B + 1); Triangles.Add(A + 1);
+            }
+            else
+            {
+                Triangles.Add(A); Triangles.Add(A + 1); Triangles.Add(B);
+                Triangles.Add(B); Triangles.Add(A + 1); Triangles.Add(B + 1);
+            }
+        }
+    }
+
+    UKismetProceduralMeshLibrary::CalculateTangentsForMesh(
+        Vertices, Triangles, UVs, Normals, Tangents);
+    RoadsideRunoff->ClearAllMeshSections();
+    RoadsideRunoff->CreateMeshSection_LinearColor(0, Vertices, Triangles,
+        Normals, UVs, Colours, Tangents, false);
+    RoadsideRunoff->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    RoadsideRunoff->SetCastShadow(false);
+    UMaterialInterface* WaterBase = LoadObject<UMaterialInterface>(nullptr,
+        TEXT("/Game/MacroDrift/Materials/M_WaterSurface.M_WaterSurface"));
+    if (!WaterBase) WaterBase = LoadObject<UMaterialInterface>(nullptr,
+        TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    if (!WaterBase) WaterBase = UMaterial::GetDefaultMaterial(MD_Surface);
+    RoadsideRunoffDynamicMaterial = UMaterialInstanceDynamic::Create(WaterBase, this);
+    if (RoadsideRunoffDynamicMaterial)
+    {
+        RoadsideRunoffDynamicMaterial->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.025f, 0.07f, 0.085f, 1.0f));
+        RoadsideRunoffDynamicMaterial->SetVectorParameterValue(TEXT("BaseColor"), FLinearColor(0.025f, 0.07f, 0.085f, 1.0f));
+        RoadsideRunoffDynamicMaterial->SetScalarParameterValue(TEXT("Roughness"), 0.18f);
+        RoadsideRunoffDynamicMaterial->SetScalarParameterValue(TEXT("Metallic"), 0.04f);
+        RoadsideRunoff->SetMaterial(0, RoadsideRunoffDynamicMaterial);
+    }
+    RoadsideRunoff->SetVisibility(CurrentRoadWetness > 0.055f, true);
+}
+
 void AMacroDriftWorldBuilder::ApplySurfaceMaterial(UProceduralMeshComponent* Mesh, const FLinearColor& Tint, float Roughness)
 {
     if (!Mesh) return;
@@ -1489,6 +1586,21 @@ void AMacroDriftWorldBuilder::SetRoadWetness(float Wetness)
         RoadDrainageDynamicMaterial->SetScalarParameterValue(TEXT("WetRoughness"), FMath::Lerp(0.72f, 0.24f, DrainageWetness));
         RoadDrainageDynamicMaterial->SetScalarParameterValue(TEXT("Metallic"), 0.0f);
         RoadDrainageDynamicMaterial->SetVectorParameterValue(TEXT("WetColor"), FLinearColor(0.035f, 0.052f, 0.058f, 1.0f));
+    }
+
+    if (RoadsideRunoff)
+    {
+        RoadsideRunoff->SetVisibility(CurrentRoadWetness > 0.055f, true);
+    }
+    if (RoadsideRunoffDynamicMaterial)
+    {
+        const float RunoffWetness = FMath::SmoothStep(0.055f, 0.78f, CurrentRoadWetness);
+        RoadsideRunoffDynamicMaterial->SetScalarParameterValue(TEXT("Roughness"), FMath::Lerp(0.24f, 0.10f, RunoffWetness));
+        RoadsideRunoffDynamicMaterial->SetScalarParameterValue(TEXT("Metallic"), 0.06f);
+        RoadsideRunoffDynamicMaterial->SetVectorParameterValue(TEXT("Color"), FMath::Lerp(
+            FLinearColor(0.025f, 0.07f, 0.085f, 1.0f), FLinearColor(0.045f, 0.12f, 0.15f, 1.0f), RunoffWetness));
+        RoadsideRunoffDynamicMaterial->SetVectorParameterValue(TEXT("BaseColor"), FMath::Lerp(
+            FLinearColor(0.025f, 0.07f, 0.085f, 1.0f), FLinearColor(0.045f, 0.12f, 0.15f, 1.0f), RunoffWetness));
     }
 
     // Puddle visibility and scale must still track weather if the road's optional
