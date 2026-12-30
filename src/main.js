@@ -127,6 +127,8 @@ import { createOpenWorldRetainingWallColliders } from './openWorldRetainingWallC
 import { createOpenWorldRoadCutBankColliders } from './openWorldRoadCutBankCollision.js?v=build-483-road-cut-bank-collisions-1';
 import { createOpenWorldDrainageHeadwallColliders } from './openWorldDrainageHeadwallCollision.js?v=build-484-drainage-headwall-collisions-1';
 import { createLandscapeApronPlan } from './openWorldLandscapeApron.js?v=full-scale-landscape-apron-1';
+import { createRegionalTerrainLodPlan } from './openWorldTerrainLod.js?v=regional-terrain-chunk-lod-1';
+
 import { createDistantMountainRangePlan } from './openWorldDistantMountains.js?v=full-scale-distant-mountains-1';
 import { createContinuousMountainBeltPlan } from './openWorldMountainBelt.js?v=foothill-transition-1';
 import { createMountainRockStrataPlan } from './openWorldMountainRockStrata.js?v=mountain-rock-strata-1';
@@ -241,7 +243,7 @@ let selectedVehicleId=ORIGINAL_VEHICLE_IDS.includes(playerPreferences.vehicle)?p
 let stuntRamp=null,stuntRamps=[];
 
 let activeMapId=playerPreferences.map;
-let openWorldTerrainPlan=null,openWorldTerrainHeightSampler=null;
+let openWorldTerrainPlan=null,openWorldTerrainHeightSampler=null,openWorldTerrainLod=null,openWorldTerrainLodMeshes=new Map(),openWorldTerrainLodApply=null;
 let OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS={segments:[],circles:[]};
 let OPEN_WORLD_ROADSIDE_COLLIDERS={segments:[],circles:[]};
 let OPEN_WORLD_RETAINING_WALL_COLLIDERS={segments:[],circles:[]};
@@ -807,7 +809,7 @@ function disposeSceneResource(object){
   if(object.material){for(const material of Array.isArray(object.material)?object.material:[object.material])if(material&&typeof material.dispose==='function')material.dispose();}
 }
 function buildWorld() {
-  persistOpenWorldFleetReport();openWorldTestFleet=null;openWorldFleetStaticColliders=null;openWorldFleetPersistClock=0;openWorldTerrainHeightSampler=null;
+  persistOpenWorldFleetReport();openWorldTestFleet=null;openWorldFleetStaticColliders=null;openWorldFleetPersistClock=0;openWorldTerrainHeightSampler=null;openWorldTerrainLod=null;openWorldTerrainLodMeshes=new Map();openWorldTerrainLodApply=null;
   OPEN_WORLD_ROADSIDE_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_RETAINING_WALL_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_ROAD_CUT_COLLIDERS={segments:[],circles:[]};
@@ -987,15 +989,23 @@ function buildWorld() {
     }
     // Rolling natural terrain rises gradually away from roads; the drive corridor
     // remains level so this visual landscape pass cannot alter vehicle handling.
-    // One high-resolution mesh combines central relief with the broad regional
-    // apron, so the same triangle surface drives rendering and wheel contacts.
+    // The authoritative terrain height field is shared by every visual LOD and
+    // by player/QA wheel contacts. Nearby chunks use denser grids; distant chunks
+    // step down in powers of two so adjacent chunk borders retain matching samples.
     const apron=createLandscapeApronPlan({roads:trackData.roads,extent:5000,segments:512,seed:Object.keys(MAPS).indexOf(map.id)+211,roadClearance:34,maxRelief:110,edgeFade:620,detailExtent:520,detailSeed:Object.keys(MAPS).indexOf(map.id)+73,detailRoadClearance:34,detailMaxRelief:13});
     openWorldTerrainHeightSampler=apron.heightAt;
-    const apronGeometry=new THREE.BufferGeometry();
-    apronGeometry.setAttribute('position',new THREE.Float32BufferAttribute(apron.positions,3));
-    apronGeometry.setIndex(apron.indices);apronGeometry.computeVertexNormals();apronGeometry.computeBoundingSphere();
-    const apronMesh=new THREE.Mesh(apronGeometry,naturalGround);
-    apronMesh.name='full-scale-regional-landscape-apron';apronMesh.receiveShadow=true;apronMesh.castShadow=false;scene.add(apronMesh);
+    openWorldTerrainLod=createRegionalTerrainLodPlan({heightAt:apron.heightAt,extent:5000,chunkSize:1000,segments:[32,16,8,4],thresholds:[1250,2750,4250]});
+    const applyTerrainChunk=chunk=>{
+      const geometry=new THREE.BufferGeometry();
+      geometry.setAttribute('position',new THREE.BufferAttribute(chunk.positions,3));
+      geometry.setIndex(new THREE.BufferAttribute(chunk.indices,1));
+      geometry.computeVertexNormals();geometry.computeBoundingSphere();
+      let mesh=openWorldTerrainLodMeshes.get(chunk.id);
+      if(mesh){mesh.geometry.dispose();mesh.geometry=geometry;}
+      else{mesh=new THREE.Mesh(geometry,naturalGround);mesh.name='regional-terrain-lod-chunk-'+chunk.id;mesh.receiveShadow=true;mesh.castShadow=false;openWorldTerrainLodMeshes.set(chunk.id,mesh);scene.add(mesh);}
+    };
+    openWorldTerrainLodApply=applyTerrainChunk;
+    openWorldTerrainLod.chunks.forEach(applyTerrainChunk);
     // Broad roadside cut banks add full-scale terrain transitions beyond the
     // clear driving corridor. One shared ground material keeps this visual pass light.
     const cuttings=createOpenWorldRoadCuttingPlan(trackData.roads,{maxRoads:8,minLength:54,innerOffset:7,crestOffset:18,outerOffset:27,segmentsPerRoad:12,seed:Object.keys(MAPS).indexOf(map.id)+101,maxHeight:5.2});
@@ -3405,6 +3415,7 @@ function frame(){
 
     runtimePhysicsStepCount++;lastPhysicsStepAt=performance.now();
     latestSim=sim;
+    if(activeGameMode==='openWorld'&&openWorldTerrainLod&&openWorldTerrainLodApply){const changedTerrainChunks=openWorldTerrainLod.update(sim.x,sim.z);for(const chunk of changedTerrainChunks)openWorldTerrainLodApply(chunk);}
     if(activeGameMode==='openWorld'&&softGroundRutVisuals){softGroundRutVisualClock+=dt;if(softGroundRutVisualClock>=.12){softGroundRutVisualClock%=.12;updateSoftGroundRutVisuals();}}
     if(activeGameMode==='openWorld'&&discoveryWildlife?.birdCount){
       discoveryWildlifeTime+=dt;discoveryWildlifeClock+=dt;
