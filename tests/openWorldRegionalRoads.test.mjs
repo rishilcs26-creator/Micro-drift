@@ -9,14 +9,16 @@ const core=[
  [[-28,42],[8,4],[50,-12]]
 ];
 
-test('regional network creates a deterministic 2.1 km-scale connected road hierarchy',()=>{
+test('regional network creates a deterministic full-region connected road hierarchy',()=>{
  const options={mapId:'desk',seed:41,existingPaths:core};
  const a=createOpenWorldRegionalRoadPlan(options),b=createOpenWorldRegionalRoadPlan(options);
  assert.deepEqual(a,b);
  assert.equal(a.arterialCount,8);
  assert.ok(a.pathCount>=18);
  assert.ok(a.feederCount>0,'destination streets should connect into the regional distributor');
- assert.ok(a.totalLength>1800,'network must add meaningful regional driving distance');
+ assert.ok(a.totalLength>15000,'network must provide a substantial full-region driving distance');
+ assert.ok(a.bounds.minX<=-500&&a.bounds.maxX>=500,'road network should span most of the 10 km map width');
+ assert.ok(a.bounds.minZ<=-500&&a.bounds.maxZ>=500,'road network should span most of the 10 km map depth');
  assert.ok(a.bounds.minX<=-108&&a.bounds.maxX>=108);
  assert.ok(a.bounds.minZ<=-108&&a.bounds.maxZ>=108);
  assert.ok(a.paths.every(path=>path.points.length>=2&&path.width>=8&&path.width<=14));
@@ -43,14 +45,15 @@ test('map identity changes regional road geometry without breaking bounds',()=>{
  const b=createOpenWorldRegionalRoadPlan({mapId:'attic',seed:1});
  assert.notDeepEqual(a.paths,b.paths);
  for(const plan of [a,b]){
-  assert.ok(plan.bounds.minX>=-160&&plan.bounds.maxX<=160);
-  assert.ok(plan.bounds.minZ>=-160&&plan.bounds.maxZ<=160);
+  assert.ok(plan.bounds.minX>=-600&&plan.bounds.maxX<=600);
+  assert.ok(plan.bounds.minZ>=-600&&plan.bounds.maxZ<=600);
   assert.ok(plan.paths.every(path=>path.points.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.z))));
  }
 });
 
 test('rejects invalid road graph settings',()=>{
  assert.throws(()=>createOpenWorldRegionalRoadPlan({outerRadius:10}),RangeError);
+ assert.throws(()=>createOpenWorldRegionalRoadPlan({outerRadius:601}),RangeError);
  assert.throws(()=>createOpenWorldRegionalRoadPlan({radialCount:20}),RangeError);
  assert.throws(()=>createOpenWorldRegionalRoadPlan({ringSegments:31}),RangeError);
  assert.throws(()=>createOpenWorldRegionalRoadPlan({hubRadius:30}),RangeError);
