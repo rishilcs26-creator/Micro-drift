@@ -13,7 +13,7 @@ const point=(x,z)=>Object.freeze({x,z});
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const sampleQuadratic=(a,c,b,segments)=>{
  const points=[];
- for(let i=0;i<segments;i++){
+ for(let i=0;i<=segments;i{
   const t=i/segments,u=1-t;
   points.push(point(u*u*a.x+2*u*t*c.x+t*t*b.x,u*u*a.z+2*u*t*c.z+t*t*b.z));
  }
@@ -38,11 +38,11 @@ function roundedHub(node,angle,radius,segments){
  const radial=point(Math.cos(angle),Math.sin(angle));
  const centre=point(node.x+radial.x*radius,node.z+radial.z*radius);
  const points=[];
- for(let i=0;i<=segments;i++){
+ for(let i=0;i<segments;i++){
   const a=angle+Math.PI+i/segments*TAU;
   points.push(point(centre.x+Math.cos(a)*radius,centre.z+Math.sin(a)*radius));
  }
- points[0]=node;points[points.length-1]=node;
+ points[0]=node;
  return points;
 }
 function endpointKey(p){return Math.round(p.x*1000)+','+Math.round(p.z*1000);}
