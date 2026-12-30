@@ -275,6 +275,9 @@ protected:
     UPROPERTY(EditAnywhere, Category="World|Atmosphere|Cinematic", meta=(ClampMin="0.0", ClampMax="1.0"))
     float StormVignetteBoost = 0.12f;
 
+    UPROPERTY(EditAnywhere, Category="World|Atmosphere|Cinematic", meta=(ClampMin="0.5", ClampMax="5.0"))
+    float StormSunSourceAngleDegrees = 1.65f;
+
     UPROPERTY(EditAnywhere, Category="World|Terrain", meta=(ClampMin="0.0", ClampMax="2.0", UIMin="0.0", UIMax="2.0"))
     float AlpineRockReliefStrength = 1.0f;
 
