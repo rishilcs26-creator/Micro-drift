@@ -57,6 +57,9 @@ protected:
     UPROPERTY(VisibleAnywhere, Category="World|Road|Drainage")
     TObjectPtr<UProceduralMeshComponent> RoadsideRunoff;
 
+    UPROPERTY(VisibleAnywhere, Category="World|Road|Drainage")
+    TObjectPtr<UInstancedStaticMeshComponent> RoadDrainageGrates;
+
     UPROPERTY(Transient)
     TObjectPtr<UInstancedStaticMeshComponent> RoadBarrierPosts;
 
@@ -311,6 +314,7 @@ private:
     void BuildRoadDelineators();
     void BuildRoadsideDrainage();
     void BuildRoadsideRunoff();
+    void BuildRoadDrainageGrates();
     void BuildAlpineRockOutcrops();
     void BuildAlpineConifers();
     void BuildAlpineUnderstory();
