@@ -788,7 +788,7 @@ test('alpine stream materials respond to weather intensity with throttled water 
 test('road puddles still follow wetness when optional road dynamic material is unavailable',()=>{
  const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
  const start=source.indexOf('void AMacroDriftWorldBuilder::SetRoadWetness(float Wetness)');
- const end=source.indexOf('\\nvoid AMacroDriftWorldBuilder::',start+10);
+ const end=source.indexOf('\nvoid AMacroDriftWorldBuilder::',start+10);
  const method=source.slice(start,end);
  assert.match(method,/if \(RoadDynamicMaterial\)/);
  assert.match(method,/if \(RoadPuddles\[Index\]\)/);
