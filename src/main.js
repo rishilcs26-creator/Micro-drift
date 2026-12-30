@@ -3397,7 +3397,8 @@ function registerOpenWorldRoadWetnessMaterial(material){
 float macroRoadAggregateA = sin(vMacroRoadWorld.x * 2.7 + sin(vMacroRoadWorld.z * 1.9) * 1.3) * cos(vMacroRoadWorld.z * 3.2 - vMacroRoadWorld.x * 0.8);
 float macroRoadAggregateB = sin(vMacroRoadWorld.x * 11.3 + vMacroRoadWorld.z * 8.7) * cos(vMacroRoadWorld.z * 9.1 - vMacroRoadWorld.x * 7.4);
 float macroRoadAggregateC = sin(vMacroRoadWorld.x * 24.0 + sin(vMacroRoadWorld.z * 16.0)) * cos(vMacroRoadWorld.z * 21.0 - vMacroRoadWorld.x * 13.0);
-float macroRoadAggregate = macroRoadAggregateA * 0.46 + macroRoadAggregateB * 0.34 + macroRoadAggregateC * 0.20;
+float macroRoadAggregateDistanceFade = 1.0 - smoothstep(30.0, 180.0, length(vViewPosition));
+float macroRoadAggregate = macroRoadAggregateA * 0.62 + macroRoadAggregateB * 0.27 * macroRoadAggregateDistanceFade + macroRoadAggregateC * 0.11 * macroRoadAggregateDistanceFade * macroRoadAggregateDistanceFade;
 float macroRoadDryAggregate = (1.0 - uRoadWetness * 0.72) * uRoadMicrofacetStrength;
 diffuseColor.rgb *= 1.0 + macroRoadAggregate * 0.028 * macroRoadDryAggregate;
 `);
