@@ -33,3 +33,6 @@ The current environment and vehicle systems are under active development. Browse
 ## Autonomous open-world QA fleet
 
 Each of the 11 open-world maps provisions 200 independent test cars. Their deterministic off-road sweeps cover a 14×14 route grid across the full 10 km × 10 km map, while a separate 50×50 telemetry grid records cells actually visited. The fleet exercises world geometry and agent-to-agent collisions without entering the player's collision physics. QA reports are retained in this browser and can be exported from the in-game QA intel panel; they are not automatically uploaded to a remote service.
+
+
+The QA fleet also uses predictive local steering samples to route around nearby world colliders and other test cars. It preserves the route-following command when the sampled path is clear and records rate-limited avoidance events in the local QA report. Static world colliders and moving-agent neighbours are both queried through spatial hashes to keep broad-phase work local.
