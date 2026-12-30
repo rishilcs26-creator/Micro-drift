@@ -18,3 +18,9 @@ test('road details follow the same full-scale Alpine Pass centreline and terrain
  assert.match(source,/TerrainHeight\(X,Y\)\+51\.0f/);
  assert.match(source,/Samples=240/);
 });
+
+test('editor map generation places the road detail actor',()=>{
+ const script=read('../Unreal/MacroDrift/Content/Python/create_macro_drift_alpine_pass.py');
+ assert.match(script,/MacroDriftRoadDetail/);
+ assert.match(script,/road_detail_class/);
+});
