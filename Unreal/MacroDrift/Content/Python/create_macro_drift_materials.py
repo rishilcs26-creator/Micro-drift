@@ -89,7 +89,13 @@ def simple_surface(name, color, roughness, metallic_value):
     connect(tint, "", varied_tint, "A")
     connect(instance_variation, "", varied_tint, "B")
     MATERIAL_LIBRARY.connect_material_property(varied_tint, "", unreal.MaterialProperty.MP_BASE_COLOR)
-    MATERIAL_LIBRARY.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    # Reuse the deterministic instance scalar for subtle surface-response variation.
+    varied_roughness = MATERIAL_LIBRARY.create_material_expression(
+        material, unreal.MaterialExpressionMultiply, -80, 180
+    )
+    connect(rough, "", varied_roughness, "A")
+    connect(instance_variation, "", varied_roughness, "B")
+    MATERIAL_LIBRARY.connect_material_property(varied_roughness, "", unreal.MaterialProperty.MP_ROUGHNESS)
     MATERIAL_LIBRARY.connect_material_property(metal, "", unreal.MaterialProperty.MP_METALLIC)
     finish(material)
 

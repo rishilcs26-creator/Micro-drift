@@ -386,6 +386,9 @@ test('alpine instance families receive deterministic per-instance material varia
  assert.match(material,/MaterialExpressionPerInstanceCustomData/);
  assert.match(material,/data_index", 0/);
  assert.match(material,/MP_BASE_COLOR/);
+ assert.match(material,/varied_roughness/);
+ assert.match(material,/connect\(instance_variation, "", varied_roughness, "B"\)/);
+ assert.match(material,/MP_ROUGHNESS/);
 });
 
 
