@@ -1,3 +1,4 @@
+import {prepareReferenceVehicleMaterials} from './vehiclePBRFinishes.js';
 import {inspectVehicleAsset,measureReferenceVehicleBounds} from './vehicleAssetDiagnostics.js';
 import {validateReferenceVehicleRuntime} from './vehicleRuntimeQuality.js';
 import {createVehicleFitDiagnostics} from './vehicleFitDiagnostics.js';
@@ -157,14 +158,15 @@ async function getModel(src){
  * Preserve the GLB's authored materials and embedded texture assignments.
  * Only clone mesh geometry for safe wheel recovery and enable scene shadows.
  */
-export function prepareOriginalGLBMeshes(root){
+export function prepareOriginalGLBMeshes(root,THREE,vehicleId,{advancedSurfaceResponse=true}={}){
  root.traverse(node=>{
   if(!node.isMesh)return;
   node.castShadow=true;
   node.receiveShadow=true;
   if(node.geometry)node.geometry=node.geometry.clone();
  });
- return {materialSource:'original-glb',externalPBRMapsApplied:false};
+ const surfaceResponse=advancedSurfaceResponse?prepareReferenceVehicleMaterials(root,{THREE,vehicleId}):{applied:false,reason:'disabled-for-mobile-quality-budget',meshCount:0,materialCount:0,convertedCount:0,patchedCount:0,sourceMapsPreserved:true};
+ return {materialSource:'original-glb',externalPBRMapsApplied:false,surfaceResponse};
 }
 
 function fitModel(root,THREE){
@@ -187,7 +189,7 @@ function fitModel(root,THREE){
  * visible until the asset is fully loaded and validated, so a missing or broken
  * upload never leaves the player without a vehicle.
  */
-export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheelSegmentation=true,mobileOptimized=false}={}){
+export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheelSegmentation=true,mobileOptimized=false,advancedSurfaceResponse=true}={}){
  const entry=REFERENCE_VEHICLE_MODELS[vehicleId];
  if(!car)return {loaded:false,reason:'unmapped'};
  if(!entry){car.userData.referenceModelStatus={state:'failed',vehicleId,reason:'unmapped'};return {loaded:false,reason:'unmapped'};}
@@ -224,7 +226,7 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   const modelHost=chassis.getObjectByName?.('bodywork')||chassis;
   modelHost.add(model);
   chassis.updateMatrixWorld(true);
-  const materialSource=prepareOriginalGLBMeshes(model);
+  const materialSource=prepareOriginalGLBMeshes(model,THREE_NS,vehicleId,{advancedSurfaceResponse});
   const requestedLoadMode=getReferenceVehicleLoadMode(enableWheelSegmentation&&(!mobileOptimized||mobileGeometryOptimized),mobileLodActive,entry.wheelIsolationVerified===true);
   let attemptedWheelRecovery;
   if(requestedLoadMode.startsWith('articulated-')){
@@ -246,6 +248,7 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   const wheelRecoveryFailureReason=preserved.fallbackReason;
   diagnostics.materialSource=materialSource.materialSource;
   diagnostics.externalPBRMapsApplied=materialSource.externalPBRMapsApplied;
+  diagnostics.vehicleSurfaceResponse=materialSource.surfaceResponse;
   diagnostics.runtimeQuality=runtimeQuality;
   diagnostics.wheelNodeNames=wheelRecovery.wheelNodeNames;
   diagnostics.warnings=diagnostics.warnings.filter(warning=>!warning.startsWith('Wheel geometry is not independently addressable')&&!warning.startsWith('Single combined mesh limits per-part'));

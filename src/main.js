@@ -44,6 +44,7 @@ import {createGpuFrameTimer} from './pcGpuFrameTimer.js?v=pc-gpu-frame-timer-1';
 import {createPCResolutionState,stepPCResolutionBudget,resetPCResolutionState} from './pcAdaptiveResolution.js?v=pc-adaptive-resolution-1';
 import {createPCVehicleReflectionState,getPCVehicleReflectionProfile,configurePCVehicleReflections,bindPCVehicleReflectionMaterials,stepPCVehicleReflections,disposePCVehicleReflections} from './pcVehicleReflections.js?v=pc-reflection-lifecycle-rotation-2';
 import {loadReferenceVehicleModel,resetVehicleWheelEntries} from './referenceVehicleModels.js?v=build-239-fail-closed-wheel-articulation';
+import {updateReferenceVehicleSurfaceResponse,sampleReferenceVehicleDustFactor} from './vehiclePBRFinishes.js?v=build-284-asset-native-surface-realism';
 import {sampleVehicleVisualGroundOffset} from './vehicleGrounding.js?v=terrain-grounded-vehicle-offset-1';
 
 const ipadOSDesktopMode=navigator.maxTouchPoints>1&&(navigator.platform==='MacIntel'||/Macintosh/.test(navigator.userAgent));
@@ -2121,7 +2122,8 @@ function buildWorld() {
   }
   // Domino chains are removed from playable routes; they remain a source
   // of visual clutter and false obstacle expectations rather than useful scenery.
-  car=makeCar(selectedVehicleId);car.position.set(START_POS.x,.08,START_POS.z);car.rotation.y=startYaw;scene.add(car);if(mobileGraphics){if(mobileVehicleLightGlowState)disposeMobileVehicleLightGlow(mobileVehicleLightGlowState);mobileVehicleLightGlowState=createMobileVehicleLightGlow(THREE,car);}if(pcGraphicsDevice)pcTyreContactShadowState=createPCTyreContactShadows({THREE,scene,profile:pcGraphicsProfile.id});car.userData.referenceModelPromise=loadReferenceVehicleModel(car,selectedVehicleId,{THREE,enableWheelSegmentation:true,mobileOptimized:false});
+  car=makeCar(selectedVehicleId);car.position.set(START_POS.x,.08,START_POS.z);car.rotation.y=startYaw;scene.add(car);if(mobileGraphics){if(mobileVehicleLightGlowState)disposeMobileVehicleLightGlow(mobileVehicleLightGlowState);mobileVehicleLightGlowState=createMobileVehicleLightGlow(THREE,car);}if(pcGraphicsDevice)pcTyreContactShadowState=createPCTyreContactShadows({THREE,scene,profile:pcGraphicsProfile.id});car.userData.referenceModelPromise=loadReferenceVehicleModel(car,selectedVehicleId,{THREE,enableWheelSegmentation:true,mobileOptimized:false,advancedSurfaceResponse:pcGraphicsDevice});if(pcGraphicsDevice){const pcFinishTarget=car;Promise.resolve(pcFinishTarget.userData.referenceModelPromise).then(result=>{if(result?.loaded&&car===pcFinishTarget){applyPCMetallicFlakes(pcFinishTarget,pcGraphicsProfile);applyPCTextureFiltering(renderer,pcFinishTarget,pcGraphicsProfile);bindPCVehicleReflectionMaterials(pcVehicleReflectionState,pcFinishTarget);}}).catch(()=>{});}
+  if(pcGraphicsDevice){const pcFinishTarget=car;Promise.resolve(pcFinishTarget.userData.referenceModelPromise).then(result=>{if(result?.loaded&&car===pcFinishTarget){applyPCMetallicFlakes(pcFinishTarget,pcGraphicsProfile);applyPCTextureFiltering(renderer,pcFinishTarget,pcGraphicsProfile);bindPCVehicleReflectionMaterials(pcVehicleReflectionState,pcFinishTarget);}}).catch(()=>{});}
   if(mobileGraphics){const mobileFinishTarget=car;applyMobileMetallicFlakes(mobileFinishTarget,mobilePerformanceState.qualityTier);applyMobileVehicleReflectionGrade(mobileFinishTarget,mobilePerformanceState.qualityTier);Promise.resolve(mobileFinishTarget.userData.referenceModelPromise).then(()=>{if(car===mobileFinishTarget){applyMobileMetallicFlakes(mobileFinishTarget,mobilePerformanceState.qualityTier);applyMobileVehicleReflectionGrade(mobileFinishTarget,mobilePerformanceState.qualityTier);}}).catch(()=>{});}
   if(pcGraphicsDevice)applyPCMetallicFlakes(car,pcGraphicsProfile);
   if(pcGraphicsDevice)applyPCTextureFiltering(renderer,scene,pcGraphicsProfile);
@@ -2480,7 +2482,7 @@ async function launchSelectedGame(){
       vehicleResult=await vehicleLoad;
       if(vehicleResult?.loaded&&launchCar.userData.referenceModelLoaded)break;
       if(vehicleResult?.reason==='stale'&&attempt===0&&launchCar===car){
-        launchCar.userData.referenceModelPromise=loadReferenceVehicleModel(launchCar,selectedVehicleId,{THREE,enableWheelSegmentation:true,mobileOptimized:false});
+        launchCar.userData.referenceModelPromise=loadReferenceVehicleModel(launchCar,selectedVehicleId,{THREE,enableWheelSegmentation:true,mobileOptimized:false,advancedSurfaceResponse:pcGraphicsDevice});
         continue;
       }
       break;
@@ -3154,6 +3156,7 @@ function updateOpenWorldWeather(dt){
   if(!weatherProfile||!scene)return;
   weatherClock+=Math.max(0,Math.min(.05,dt||0));
   const weather=sampleOpenWorldWeather(weatherProfile,weatherClock);
+  if(car){const vehicleSurface=surfaceAt(car.position.x,car.position.z);updateReferenceVehicleSurfaceResponse(car,{wetness:weather.wetness,dust:sampleReferenceVehicleDustFactor(vehicleSurface,weather.wetness)});}
   const environmentalFogColor=weatherBaseFog?.color?.getHex?.()??0x9ab3c9;
   const environmentalFogEnd=Math.max(400,(weatherBaseFog?.far??3900)*.65);
   for(const material of environmentalFogMaterials)updateHeightFog(material,{baseY:0,height:64,color:environmentalFogColor,strength:.2+weather.mistIntensity*.34+weather.rainIntensity*.1,start:70,end:environmentalFogEnd});
