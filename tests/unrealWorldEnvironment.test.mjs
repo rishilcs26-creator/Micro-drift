@@ -1281,3 +1281,19 @@ test('localized puddle accumulation preserves mesh positions and varies per catc
  assert.match(build,/Puddle->SetRelativeScale3D\(FVector::OneVector\)/);
  assert.doesNotMatch(wet,/SetRelativeScale3D\(FVector\(PuddleScale/);
 });
+
+ 
+test('road wetness accumulates and dries at separate tunable rates',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/float RoadWetnessAccumulationRate = 0\.75f/);
+ assert.match(header,/float RoadWetnessDryingRate = 0\.16f/);
+ const start=source.indexOf('void AMacroDriftWorldBuilder::UpdateAlpineWeather(float');
+ const end=source.indexOf('void AMacroDriftWorldBuilder::ConfigureLighting()',start);
+ const weather=source.slice(start,end);
+ assert.match(weather,/RainSoak > CurrentRoadWetness/);
+ assert.match(weather,/RoadWetnessAccumulationRate/);
+ assert.match(weather,/RoadWetnessDryingRate/);
+ assert.match(weather,/FMath::FInterpTo\(\s*CurrentRoadWetness, RainSoak/);
+ assert.match(weather,/SetRoadWetness\(UpdatedRoadWetness\)/);
+});

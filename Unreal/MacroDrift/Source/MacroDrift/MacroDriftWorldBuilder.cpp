@@ -3582,9 +3582,16 @@ void AMacroDriftWorldBuilder::UpdateAlpineWeather(float DeltaSeconds)
         }
     }
     const float RainSoak = FMath::SmoothStep(0.12f, 0.82f, Weather);
-    if (FMath::Abs(CurrentRoadWetness - RainSoak) > 0.018f)
+    // Wet asphalt accumulates moisture faster than it dries after a storm.
+    // Use separate artist-tunable rates to avoid an instantaneous wet/dry flip.
+    const float WetnessRate = RainSoak > CurrentRoadWetness
+        ? FMath::Clamp(RoadWetnessAccumulationRate, 0.05f, 4.0f)
+        : FMath::Clamp(RoadWetnessDryingRate, 0.01f, 1.0f);
+    const float UpdatedRoadWetness = FMath::FInterpTo(
+        CurrentRoadWetness, RainSoak, FMath::Clamp(DeltaSeconds, 0.0f, 0.1f), WetnessRate);
+    if (FMath::Abs(CurrentRoadWetness - UpdatedRoadWetness) > 0.0015f)
     {
-        SetRoadWetness(RainSoak);
+        SetRoadWetness(UpdatedRoadWetness);
     }
     if (HeightFog)
     {
