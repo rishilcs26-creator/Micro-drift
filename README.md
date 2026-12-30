@@ -33,3 +33,6 @@ The current environment and vehicle systems are under active development. Browse
 ## Autonomous open-world QA fleet
 
 Each of the 11 open-world maps provisions 200 independent test cars. Their deterministic off-road sweeps cover a 14×14 route grid across the full 10 km × 10 km map, while a separate 50×50 telemetry grid records cells actually visited. The fleet exercises world geometry and agent-to-agent collisions without entering the player's collision physics. QA reports are retained in this browser and can be exported from the in-game QA intel panel; they are not automatically uploaded to a remote service.
+
+
+Autonomous QA recovery is physical rather than a route-clock teleport: a stuck probe first attempts a controlled reverse manoeuvre, then uses a locally collision-checked waypoint to rejoin its coverage sweep. Repeated failures are recorded as recovery failures and active unreachable probes; they remain at the blocked region and retry later, preserving evidence that the terrain could not be traversed.
