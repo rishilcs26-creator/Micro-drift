@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {analyzeReferenceWheelGeometry,assignWheelComponentRootsToAnchors} from '../src/vehicleWheelSegmentation.js';
+import {analyzeReferenceWheelGeometry,assignWheelComponentRootsToAnchors,measureWheelRadialNormalEvidence} from '../src/vehicleWheelSegmentation.js';
 
 function appendBox(positions, indices, center, extent) {
   const [x,y,z]=center, [sx,sy,sz]=extent;
@@ -163,4 +163,41 @@ test('fixed calibrated wheel cylinder rejects welded arch geometry outside the t
  const calibratedTyreCenter=[0,0,0];
  assert.equal(isTriangleInsideWheelEnvelope(position,indices,0,calibratedTyreCenter,0,2,.14,.08),true);
  assert.equal(isTriangleInsideWheelEnvelope(position,indices,3,calibratedTyreCenter,0,2,.14,.08),false);
+});
+
+
+test('radial normal evidence distinguishes wheel-facing normals from axle-facing geometry',()=>{
+  const positions=new Float32Array([
+    .10,0,0,
+    0,.10,0,
+    .07,.07,0,
+    0,0,.04
+  ]);
+  const normals=new Float32Array([
+    1,0,0,
+    0,1,0,
+    Math.SQRT1_2,Math.SQRT1_2,0,
+    0,0,1
+  ]);
+  const position={getX:i=>positions[i*3],getY:i=>positions[i*3+1],getZ:i=>positions[i*3+2]};
+  const normal={getX:i=>normals[i*3],getY:i=>normals[i*3+1],getZ:i=>normals[i*3+2]};
+  const result=measureWheelRadialNormalEvidence(
+    position,normal,new Uint32Array([0,1,2]),[0,0,0],0,2,.14,.08
+  );
+  assert.equal(result.available,true);
+  assert.equal(result.sampleCount,3);
+  assert.ok(result.median>.99);
+  assert.ok(result.p10>.99);
+});
+
+test('radial normal evidence fails transparently when normals are unavailable or unusable',()=>{
+  const position={getX:()=>.05,getY:()=>0,getZ:()=>0};
+  const indices=new Uint32Array([0,0,0]);
+  const missing=measureWheelRadialNormalEvidence(position,null,indices,[0,0,0],0,2,.14,.08);
+  assert.deepEqual(missing,{available:false,sampleCount:0,median:null,p10:null});
+  const axleNormal={getX:()=>0,getY:()=>0,getZ:()=>1};
+  const empty=measureWheelRadialNormalEvidence(position,axleNormal,indices,[0,0,0],0,2,.14,.08);
+  assert.equal(empty.available,true);
+  assert.equal(empty.sampleCount,0);
+  assert.equal(empty.median,null);
 });
