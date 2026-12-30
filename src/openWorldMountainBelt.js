@@ -4,7 +4,7 @@ const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
 const wrapAngle=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export function createContinuousMountainBeltPlan({peaks=[],innerRadius=1350,outerRadius=3650,angularSegments=192,radialSegments=20,baseHeight=18,radialSpread=310,angularSpread=1.15,geologyAmplitude=9,blendPower=3.2,foothillLift=34,foothillStart=.025,foothillEnd=.56,valleyDepth=11}={}){
  if(!Array.isArray(peaks)||!peaks.length||!Number.isFinite(innerRadius)||!Number.isFinite(outerRadius)||innerRadius<500||outerRadius<=innerRadius||
- !Number.isInteger(angularSegments)||angularSegments<48||angularSegments>256||!Number.isInteger(radialSegments)||radialSegments<6||radialSegments>32||
+ !Number.isInteger(angularSegments)||angularSegments<48||angularSegments>512||!Number.isInteger(radialSegments)||radialSegments<6||radialSegments>96||
  !Number.isFinite(baseHeight)||baseHeight<0||!Number.isFinite(radialSpread)||radialSpread<=0||!Number.isFinite(angularSpread)||angularSpread<=0||
  !Number.isFinite(geologyAmplitude)||geologyAmplitude<0||geologyAmplitude>35||!Number.isFinite(blendPower)||blendPower<1||blendPower>8||
  !Number.isFinite(foothillLift)||foothillLift<0||foothillLift>80||!Number.isFinite(foothillStart)||!Number.isFinite(foothillEnd)||foothillStart<0||foothillEnd>1||foothillEnd<=foothillStart||
@@ -36,5 +36,25 @@ export function createContinuousMountainBeltPlan({peaks=[],innerRadius=1350,oute
    if(ri<radialSegments&&ai<angularSegments){const a=ri*(angularSegments+1)+ai,b=a+1,c=a+angularSegments+1,d=c+1;indices.push(a,b,c,b,d,c);}
   }
  }
- return Object.freeze({positions:Object.freeze(positions),indices:Object.freeze(indices),vertexCount:positions.length/3,triangleCount:indices.length/3,angularSegments,radialSegments});
+ return Object.freeze({positions:Object.freeze(positions),indices:Object.freeze(indices),vertexCount:positions.length/3,triangleCount:indices.length/3,angularSegments,radialSegments,innerRadius,outerRadius});
+}
+
+/**
+ * Samples the annular mountain mesh using the exact indexed triangle split
+ * used by its BufferGeometry. Returned height is relative to the road datum.
+ */
+export function sampleContinuousMountainBeltHeight(plan,x,z){
+ if(!plan||!Array.isArray(plan.positions)||!Number.isFinite(x)||!Number.isFinite(z)||
+  !Number.isInteger(plan.angularSegments)||!Number.isInteger(plan.radialSegments)||
+  !Number.isFinite(plan.innerRadius)||!Number.isFinite(plan.outerRadius)||plan.outerRadius<=plan.innerRadius||
+  plan.angularSegments<1||plan.radialSegments<1||plan.positions.length<(plan.radialSegments+1)*(plan.angularSegments+1)*3)return 0;
+ const radius=Math.hypot(x,z);
+ if(radius<plan.innerRadius||radius>plan.outerRadius)return 0;
+ let angle=Math.atan2(z,x);if(angle<0)angle+=Math.PI*2;
+ const radial=(radius-plan.innerRadius)/(plan.outerRadius-plan.innerRadius)*plan.radialSegments;
+ const angular=angle/(Math.PI*2)*plan.angularSegments;
+ const ri=Math.min(plan.radialSegments-1,Math.floor(radial)),ai=Math.min(plan.angularSegments-1,Math.floor(angular));
+ const u=radial-ri,v=angular-ai,row=plan.angularSegments+1,a=ri*row+ai,b=a+1,c=a+row,d=c+1;
+ const hA=plan.positions[a*3+1]+.13,hB=plan.positions[b*3+1]+.13,hC=plan.positions[c*3+1]+.13,hD=plan.positions[d*3+1]+.13;
+ return u+v<=1?hA*(1-u-v)+hB*v+hC*u:hB*(1-u)+hD*(u+v-1)+hC*(1-v);
 }
