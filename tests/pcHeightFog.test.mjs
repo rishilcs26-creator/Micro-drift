@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import * as THREE from 'three';
+class Vector3{constructor(x=0,y=0,z=0){this.set(x,y,z);}set(x,y,z){this.x=x;this.y=y;this.z=z;return this;}lengthSq(){return this.x*this.x+this.y*this.y+this.z*this.z;}normalize(){const n=Math.sqrt(this.lengthSq())||1;return this.set(this.x/n,this.y/n,this.z/n);}toArray(){return [this.x,this.y,this.z];}}
+class Color{constructor(hex=0){this.setHex(hex);}setHex(hex){this.hex=hex;return this;}copy(color){this.hex=color.hex;return this;}setRGB(r,g,b){this.rgb=[r,g,b];return this;}}
+const THREE={Vector3,Color};
+const makeMaterial=()=>({isMeshStandardMaterial:true,userData:{},needsUpdate:false,onBeforeCompile:null,customProgramCacheKey:null,dispose(){}});
 import {createPCHeightFogState,samplePCHeightFog} from '../src/pcHeightFog.js';
 
 test('PC height fog stays bounded and responds to weather without changing its profile envelope',()=>{
@@ -19,7 +22,7 @@ test('PC height fog stays bounded and responds to weather without changing its p
 test('PC height fog shader patch includes instanced world positions and analytic height integration',()=>{
  const camera={position:new THREE.Vector3(0,2,0)};
  const state=createPCHeightFogState({THREE,camera});
- const material=new THREE.MeshStandardMaterial();
+ const material=makeMaterial();
  const originalCompile=()=>{};
  const originalKey=()=> 'test-material';
  material.onBeforeCompile=originalCompile;
@@ -54,7 +57,7 @@ test('PC height fog shader patch includes instanced world positions and analytic
 test('PC height fog ignores unsupported material types and clamps unsafe update values',()=>{
  const camera={position:new THREE.Vector3()};
  const state=createPCHeightFogState({THREE,camera});
- const material=new THREE.MeshBasicMaterial();
+ const material={isMeshBasicMaterial:true,userData:{},dispose(){}};
  assert.equal(state.setupMaterial(material),false);
  state.update({density:99,heightFalloff:-5,maxDistance:Infinity,fadeStart:-20,scattering:99,cameraPosition:{x:NaN,y:Infinity,z:0}});
  assert.equal(state.uniforms.uMacroPCHeightFogDensity.value,.00024);
