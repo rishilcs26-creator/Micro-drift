@@ -1485,3 +1485,26 @@ test('waterfall impact mist and droplets respond to storm intensity',()=>{
  assert.match(weather,/WaterfallMistDynamicMaterial->SetVectorParameterValue/);
  assert.match(weather,/WaterfallDropletDynamicMaterial->SetScalarParameterValue/);
 });
+
+
+test('waterfall plunge pools and foam retain materials for storm response',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/TArray<TObjectPtr<UMaterialInstanceDynamic>> WaterfallPoolDynamicMaterials/);
+ assert.match(header,/TArray<TObjectPtr<UMaterialInstanceDynamic>> WaterfallFoamDynamicMaterials/);
+ assert.match(header,/float CurrentPlungePoolStormResponse = -1\.0f/);
+ const pools=source.slice(source.indexOf('void AMacroDriftWorldBuilder::BuildWaterfallPools()'),
+   source.indexOf('void AMacroDriftWorldBuilder::BuildWaterfallPoolRimStones()'));
+ const foam=source.slice(source.indexOf('void AMacroDriftWorldBuilder::BuildWaterfallFoam()'),
+   source.indexOf('void AMacroDriftWorldBuilder::BuildRoadBridge()'));
+ assert.match(pools,/WaterfallPoolDynamicMaterials\.Reset\(\)/);
+ assert.match(pools,/WaterfallPoolDynamicMaterials\.Add\(Dynamic\)/);
+ assert.match(foam,/WaterfallFoamDynamicMaterials\.Reset\(\)/);
+ assert.match(foam,/WaterfallFoamDynamicMaterials\.Add\(Dynamic\)/);
+ const start=source.indexOf('void AMacroDriftWorldBuilder::UpdateAlpineWeather(float');
+ const end=source.indexOf('void AMacroDriftWorldBuilder::ConfigureLighting()',start);
+ const weather=source.slice(start,end);
+ assert.match(weather,/FMath::SmoothStep\(0\.22f, 0\.88f, Weather\)/);
+ assert.match(weather,/for \(UMaterialInstanceDynamic\* PoolMaterial : WaterfallPoolDynamicMaterials\)/);
+ assert.match(weather,/for \(UMaterialInstanceDynamic\* FoamMaterial : WaterfallFoamDynamicMaterials\)/);
+});
