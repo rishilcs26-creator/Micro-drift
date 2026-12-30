@@ -1,0 +1,68 @@
+// Distance-based regional terrain chunks. All LODs sample the same authoritative
+// height field; power-of-two grids keep shared chunk-edge vertices coincident.
+const DEFAULT_SEGMENTS=Object.freeze([32,16,8,4]);
+const DEFAULT_THRESHOLDS=Object.freeze([1250,2750,4250]);
+function validLevels(segments,thresholds){
+ if(!Array.isArray(segments)||segments.length!==4||segments.some((n)=>!Number.isInteger(n)||n<2||n>64||(n&(n-1))!==0))return false;
+ if(!Array.isArray(thresholds)||thresholds.length!==3||thresholds.some((n)=>!Number.isFinite(n)||n<=0)||thresholds.some((n,i)=>i&&n<=thresholds[i-1]))return false;
+ return true;
+}
+export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=1000,segments=DEFAULT_SEGMENTS,thresholds=DEFAULT_THRESHOLDS}={}){
+ if(typeof heightAt!=='function'||!Number.isFinite(extent)||extent<=0||!Number.isFinite(chunkSize)||chunkSize<=0||!validLevels(segments,thresholds)||Math.abs(extent*2/chunkSize-Math.round(extent*2/chunkSize))>1e-8)throw new RangeError('Regional terrain LOD settings are invalid');
+ const columns=Math.round(extent*2/chunkSize),levels=segments.slice(),limits=thresholds.slice(),chunks=[];
+ function levelAt(x,z){const d=Math.hypot(x,z);return d<limits[0]?0:d<limits[1]?1:d<limits[2]?2:3;}
+ function buildChunk(id,cx,cz,lod){
+  const count=levels[lod],step=chunkSize/count,x0=-extent+cx*chunkSize,z0=-extent+cz*chunkSize,baseVertexCount=(count+1)*(count+1),skirtDepth=32;
+  const positions=new Float32Array((baseVertexCount+4*(count+1))*3),indices=new Uint32Array(count*count*6+4*count*6);
+  let p=0;
+  for(let iz=0;iz<=count;iz++)for(let ix=0;ix<=count;ix++){
+   const x=x0+ix*step,z=z0+iz*step;
+   positions[p++]=x;positions[p++]=heightAt(x,z);positions[p++]=z;
+  }
+  let k=0,stride=count+1;
+  for(let iz=0;iz<count;iz++)for(let ix=0;ix<count;ix++){
+   const a=iz*stride+ix,b=a+1,c=a+stride,d=c+1;
+   indices[k++]=a;indices[k++]=c;indices[k++]=b;
+   indices[k++]=b;indices[k++]=c;indices[k++]=d;
+  }
+  // Deep perimeter skirts conceal T-junctions where adjacent chunks use
+  // different power-of-two LODs, without changing the authoritative surface.
+  const edges=[
+   Array.from({length:count+1},(_,i)=>i),
+   Array.from({length:count+1},(_,i)=>i*stride+count),
+   Array.from({length:count+1},(_,i)=>count*stride+count-i),
+   Array.from({length:count+1},(_,i)=>(count-i)*stride)
+  ];
+  let skirtVertex=baseVertexCount;
+  for(const edge of edges){
+   const bottoms=[];
+   for(const top of edge){
+    const offset=top*3,x=positions[offset],y=positions[offset+1],z=positions[offset+2];
+    positions[skirtVertex*3]=x;positions[skirtVertex*3+1]=y-skirtDepth;positions[skirtVertex*3+2]=z;
+    bottoms.push(skirtVertex++);
+   }
+   for(let i=0;i<count;i++){
+    const a=edge[i],b=edge[i+1],c=bottoms[i],d=bottoms[i+1];
+    indices[k++]=a;indices[k++]=b;indices[k++]=c;
+    indices[k++]=b;indices[k++]=d;indices[k++]=c;
+   }
+  }
+  return Object.freeze({id,cx,cz,lod,segments:count,x0,z0,positions,indices,surfaceVertexCount:baseVertexCount,vertexCount:positions.length/3,triangleCount:indices.length/3,skirtDepth});
+ }
+ for(let cz=0;cz<columns;cz++)for(let cx=0;cx<columns;cx++){
+  const centerX=-extent+(cx+.5)*chunkSize,centerZ=-extent+(cz+.5)*chunkSize,lod=levelAt(centerX,centerZ);
+  chunks.push(buildChunk(cz*columns+cx,cx,cz,lod));
+ }
+ const current=new Map(chunks.map(c=>[c.id,c.lod]));
+ function update(x,z){
+  if(!Number.isFinite(x)||!Number.isFinite(z))return [];
+  const changed=[];
+  for(let cz=0;cz<columns;cz++)for(let cx=0;cx<columns;cx++){
+   const id=cz*columns+cx,centerX=-extent+(cx+.5)*chunkSize,centerZ=-extent+(cz+.5)*chunkSize,next=levelAt(centerX-x,centerZ-z);
+   if(current.get(id)===next)continue;
+   current.set(id,next);changed.push(buildChunk(id,cx,cz,next));
+  }
+  return changed;
+ }
+ return Object.freeze({extent,chunkSize,columns,chunks:Object.freeze(chunks),segments:Object.freeze(levels),thresholds:Object.freeze(limits),update,buildChunk});
+}
