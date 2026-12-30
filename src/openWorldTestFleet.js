@@ -7,6 +7,7 @@ import {createOpenWorldTrafficColliders} from './openWorldTrafficCollision.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const round=v=>Number.isFinite(v)?Number(v.toFixed(3)):null;
+const clockNow=()=>typeof performance!=='undefined'&&typeof performance.now==='function'?performance.now():Date.now();
 const finiteState=s=>[s.x,s.z,s.yaw,s.speed,s.rpm,s.slipAngle,s.damage,s.collisionCount].every(Number.isFinite);
 
 function laneDeviation(x,z,vehicle){
@@ -82,7 +83,7 @@ export function createOpenWorldTestFleet(plan=[],{
   return {id:vehicle.id||'test-'+index,plan:vehicle,engine,latest:engine.snapshot(),elapsed:0,accumulator:0,yawRate:0,stuckFor:0,offRouteFor:0,sampleClock:0,lastImpact:0,collisionEvents:0,impactEvents:0,stuckEvents:0,offRouteEvents:0,engineErrors:0,boundaryEvents:0,recoveryEvents:0,maxDeviation:0,maxSlip:0,maxSpeed:0,speedTotal:0,speedSamples:0,finite:true,events:[]};
  });
  const samples=[],events=[],visitedCells=new Set();
- let elapsed=0,cursor=0,totalSamples=0,collisionEvents=0,impactEvents=0,stuckEvents=0,offRouteEvents=0,nonFiniteFrames=0,engineErrors=0,boundaryEvents=0,recoveryEvents=0,processedSteps=0,staticBroadphaseCandidates=0,staticColliderSource=null,staticColliderIndex=null;
+ let elapsed=0,cursor=0,totalSamples=0,collisionEvents=0,impactEvents=0,stuckEvents=0,offRouteEvents=0,nonFiniteFrames=0,engineErrors=0,boundaryEvents=0,recoveryEvents=0,processedSteps=0,staticBroadphaseCandidates=0,staticColliderSource=null,staticColliderIndex=null,lastFrameUpdateMs=0,totalFrameUpdateMs=0,maxFrameUpdateMs=0,frameCount=0,lastFrameAgentSteps=0;
  const pushEvent=(agent,type,detail={})=>{
   const event={time:round(elapsed),mapId,vehicleId:agent.id,type,...detail};
   events.push(event);agent.events.push(event);
@@ -104,14 +105,14 @@ export function createOpenWorldTestFleet(plan=[],{
  return {
   mapId,agents,
   step(dt,{bounds=null,surfaceAt=null,terrainHeightAt=null}={}){
-   const frame=clamp(Number.isFinite(dt)?dt:0,0,.05);if(frame<=0||!agents.length)return this.getVehicles();
+   const frameStartedAt=clockNow(),frame=clamp(Number.isFinite(dt)?dt:0,0,.05);if(frame<=0||!agents.length)return this.getVehicles();
    elapsed+=frame;
    if(bounds?.colliders!==staticColliderSource){staticColliderSource=bounds?.colliders||null;staticColliderIndex=createStaticColliderIndex(staticColliderSource);}
    for(const agent of agents)agent.accumulator=Math.min(.25,agent.accumulator+frame);
    // Keep every agent's physics clock close to wall time. The engine clamps one
    // call to 100 ms, so increase the time-slice batch when frame time rises.
    const requiredBatch=Math.ceil(agents.length*frame/.095);
-   const count=Math.min(agents.length,Math.max(batchSize,requiredBatch));
+   const count=Math.min(agents.length,Math.max(batchSize,requiredBatch));lastFrameAgentSteps=count;
    for(let n=0;n<count;n++){
     const activeIndex=cursor,agent=agents[activeIndex];cursor=(cursor+1)%agents.length;
     const stepDt=Math.min(agent.accumulator,.1);if(stepDt<.004)continue;
@@ -182,12 +183,13 @@ export function createOpenWorldTestFleet(plan=[],{
      const spawn=sampleOpenWorldTraffic([agent.plan],0)[0];agent.engine.reset({x:spawn.x,z:spawn.z,yaw:spawn.yaw});agent.latest=agent.engine.snapshot();agent.accumulator=0;agent.yawRate=0;agent.stuckFor=0;agent.offRouteFor=0;
     }
    }
+   lastFrameUpdateMs=Math.max(0,clockNow()-frameStartedAt);totalFrameUpdateMs+=lastFrameUpdateMs;maxFrameUpdateMs=Math.max(maxFrameUpdateMs,lastFrameUpdateMs);frameCount++;
    return this.getVehicles();
   },
   getVehicles(){return agents.map(vehicleSample);},
   getReport(){
    const speedSamples=agents.reduce((sum,a)=>sum+a.speedSamples,0),speedTotal=agents.reduce((sum,a)=>sum+a.speedTotal,0),totalCells=gridColumns*gridRows;
-   return {mapId,agentCount:agents.length,elapsedSeconds:round(elapsed),processedPhysicsSteps:processedSteps,staticBroadphaseCandidates,sampleCount:samples.length,totalSamples,
+   return {mapId,agentCount:agents.length,elapsedSeconds:round(elapsed),processedPhysicsSteps:processedSteps,staticBroadphaseCandidates,sampleCount:samples.length,totalSamples,performance:{lastFrameUpdateMs:round(lastFrameUpdateMs),meanFrameUpdateMs:round(frameCount?totalFrameUpdateMs/frameCount:0),maxFrameUpdateMs:round(maxFrameUpdateMs),lastFrameAgentSteps,staticCandidatesPerPhysicsStep:round(processedSteps?staticBroadphaseCandidates/processedSteps:0)},
     coverage:{visitedCells:visitedCells.size,totalCells,remainingCells:Math.max(0,totalCells-visitedCells.size),percent:round(visitedCells.size/totalCells*100),gridColumns,gridRows,halfExtent,visitedCellIds:[...visitedCells].sort((a,b)=>a-b)},
     collisionEvents,impactEvents,stuckEvents,offRouteEvents,recoveryEvents,nonFiniteFrames,engineErrors,boundaryEvents,
     meanSpeed:speedSamples?round(speedTotal/speedSamples):0,
