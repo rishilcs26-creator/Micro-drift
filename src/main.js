@@ -3138,9 +3138,9 @@ function createOpenWorldNightSkyVisuals(){
   moon.name='open-world-moon';group.add(moon);scene.add(group);
   nightSky={group,stars,moon,plan};
 }
-function updateOpenWorldTestFleet(dt){
+function updateOpenWorldTestFleet(dt,frameTimeMs=dt*1000){
   if(!openWorldTestFleet||!ambientTraffic||activeGameMode!=='openWorld')return;
-  openWorldTestFleet.step(dt,{bounds:{...OPEN_WORLD_PHYSICS_BOUNDS,colliders:openWorldFleetStaticColliders||{segments:[],circles:[]}},surfaceAt,terrainHeightAt:(x,z)=>sampleTerrainHeight(x,z,surfaceAt(x,z)),frameTimeMs:dt*1000});
+  openWorldTestFleet.step(dt,{bounds:{...OPEN_WORLD_PHYSICS_BOUNDS,colliders:openWorldFleetStaticColliders||{segments:[],circles:[]}},surfaceAt,terrainHeightAt:(x,z)=>sampleTerrainHeight(x,z,surfaceAt(x,z)),frameTimeMs});
   // Autonomous QA vehicles are isolated from player collision physics.
   OPEN_WORLD_TRAFFIC_COLLIDERS={segments:[],circles:[]};
   openWorldFleetPersistClock+=dt;if(openWorldFleetPersistClock>=30){openWorldFleetPersistClock=0;persistOpenWorldFleetReport();}
@@ -3336,10 +3336,11 @@ function surfaceAt(x,z){const map=MAPS[activeMapId];if(activeGameMode==='openWor
 function frame(){
   requestAnimationFrame(frame);
   runtimeFrameCount++;lastFrameAt=performance.now();
-  const dt=Math.min(clock.getDelta(),.05);
+  const rawFrameDelta=clock.getDelta();
+  const dt=Math.min(rawFrameDelta,.05);
   if(pcGraphicsDevice&&pcGpuFrameTimer?.supported){const gpuMs=pcGpuFrameTimer.poll();if(Number.isFinite(gpuMs)){stepPCResolutionBudget(pcResolutionState,gpuMs);if(Math.abs(pcResolutionState.scale-pcAppliedResolutionScale)>=.01){renderer.setPixelRatio(pcResolutionState.basePixelRatio*pcResolutionState.scale);pcAppliedResolutionScale=pcResolutionState.scale;}}}
   if(mobileGraphics){const previousScale=mobilePerformanceState.scale,previousTier=mobilePerformanceState.qualityTier;stepMobilePerformanceBudget(mobilePerformanceState,dt);if(mobilePerformanceState.scale!==previousScale)renderer.setPixelRatio(mobilePerformanceState.basePixelRatio*mobilePerformanceState.scale);if(mobilePerformanceState.qualityTier!==previousTier){if(mobileShadowLight){const size=mobileShadowMapSize(mobilePerformanceState.qualityTier);mobileShadowLight.shadow.map?.dispose();mobileShadowLight.shadow.map=null;mobileShadowLight.shadow.mapSize.set(size,size);renderer.shadowMap.needsUpdate=true;}if(car)applyMobileMetallicFlakes(car,mobilePerformanceState.qualityTier);if(car)applyMobileVehicleReflectionGrade(car,mobilePerformanceState.qualityTier);if(driftSmoke?.material)updateMobileVolumetricSmoke(driftSmoke.material,{qualityTier:mobilePerformanceState.qualityTier,lightIntensity:getLeafSunTransmissionIntensity(dayNightLighting?.sun?.intensity??3.4)});}}
-  runNonCriticalFrameTask(()=>updateOpenWorldTestFleet(dt),error=>{lastRuntimeError='Autonomous test fleet update: '+String(error?.message||error);lastRuntimeErrorStack=String(error?.stack||'');});
+  runNonCriticalFrameTask(()=>updateOpenWorldTestFleet(dt,rawFrameDelta*1000),error=>{lastRuntimeError='Autonomous test fleet update: '+String(error?.message||error);lastRuntimeErrorStack=String(error?.stack||'');});
   runNonCriticalFrameTask(()=>updateOpenWorldWeather(dt),error=>{
     lastRuntimeError='Non-critical weather update: '+String(error?.message||error);
     lastRuntimeErrorStack=String(error?.stack||'');
