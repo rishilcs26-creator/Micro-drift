@@ -29,3 +29,14 @@ test('rejects invalid settings and skips short or malformed roads',()=>{
  const empty=createRoadDrainagePlan([{x:0,z:0,yaw:0,length:10,width:9}],{minLength:68});
  assert.equal(empty.count,0);
 });
+
+test('culvert elevations follow the authoritative terrain height sampler',()=>{
+ const plan=createRoadDrainagePlan([roads[0]],{maxCulverts:1,heightAt:(x,z)=>x*.1+z*.05,baseOffset:0});
+ const c=plan.culverts[0];
+ assert.ok(Math.abs(c.y-(c.x*.1+c.z*.05))<1e-6);
+});
+test('invalid sampler is rejected and non-finite terrain falls back safely',()=>{
+ assert.throws(()=>createRoadDrainagePlan(roads,{heightAt:null}),/invalid/);
+ const plan=createRoadDrainagePlan([roads[0]],{heightAt:()=>NaN});
+ assert.ok(Number.isFinite(plan.culverts[0].y));
+});
