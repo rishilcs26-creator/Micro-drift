@@ -106,9 +106,18 @@ void AMacroDriftWorldBuilder::BuildTerrain()
             Vertices.Add(FVector(WX, WY, H));
             UVs.Add(FVector2D(float(X) / 8.0f, float(Y) / 8.0f));
             const float AltitudeBlend = FMath::Clamp((H + 100.0f) / 1700.0f, 0.0f, 1.0f);
-            Colours.Add(FLinearColor(0.16f + AltitudeBlend * 0.12f,
-                                     0.22f + AltitudeBlend * 0.10f,
-                                     0.12f + AltitudeBlend * 0.12f, 1.0f));
+            const float GradientX = (SampleTerrainHeight(WX + Step, WY) - SampleTerrainHeight(WX - Step, WY)) / (2.0f * Step);
+            const float GradientY = (SampleTerrainHeight(WX, WY + Step) - SampleTerrainHeight(WX, WY - Step)) / (2.0f * Step);
+            const float SlopeBlend = FMath::SmoothStep(0.24f, 0.92f, FMath::Sqrt(GradientX * GradientX + GradientY * GradientY));
+            const FLinearColor Meadow(0.16f + AltitudeBlend * 0.12f,
+                                      0.22f + AltitudeBlend * 0.10f,
+                                      0.12f + AltitudeBlend * 0.12f, 1.0f);
+            const FLinearColor ExposedRock(0.29f + AltitudeBlend * 0.08f,
+                                           0.30f + AltitudeBlend * 0.08f,
+                                           0.31f + AltitudeBlend * 0.09f, 1.0f);
+            const float SnowBlend = FMath::SmoothStep(0.76f, 0.98f, AltitudeBlend) * (1.0f - SlopeBlend * 0.48f);
+            const FLinearColor Stratified = FMath::Lerp(Meadow, ExposedRock, SlopeBlend);
+            Colours.Add(FMath::Lerp(Stratified, FLinearColor(0.72f, 0.78f, 0.82f, 1.0f), SnowBlend));
         }
     }
 
