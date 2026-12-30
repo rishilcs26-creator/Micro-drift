@@ -86,6 +86,7 @@ import { createOpenWorldRoadRippleState, stepOpenWorldRoadRipples } from './open
 import { SOFT_GROUND_RUT_VISUAL_CAPACITY } from './softGroundRutVisuals.js?v=visible-soft-ground-tire-tracks-1';
 import { createOpenWorldGrassPlan } from './openWorldGrass.js?v=wind-swept-roadside-grass-1';
 import { partitionOpenWorldInstances } from './openWorldInstanceBatches.js?v=spatial-vegetation-culling-1';
+import { createOpenWorldInstanceLodPlan } from './openWorldInstanceLod.js?v=far-field-instance-density-lod-1';
 import { createOpenWorldVisibilityBatch, updateOpenWorldVisibilityBatches } from './openWorldVegetationVisibility.js?v=distance-aware-vegetation-budgets-1';
 import { getOpenWorldGroundCoverProfile } from './openWorldGroundCover.js?v=biome-ground-cover-density-1';
 import { createOpenWorldWildflowerPlan } from './openWorldWildflowers.js?v=destination-wildflower-meadows-1';
@@ -238,8 +239,25 @@ const roadMarkingMaterials=[];
 const foliageWindMaterials=[];
 const openWorldVegetationVisibilityBatches=[];
 let openWorldVegetationVisibilityClock=0;
-function addOpenWorldVegetationBatch(mesh,cell,{cellSize=500,enterDistance=1800,exitDistance=enterDistance*1.12}={}){
-  const batch=createOpenWorldVisibilityBatch(mesh,cell,{cellSize,enterDistance,exitDistance});
+function addOpenWorldVegetationBatch(mesh,cell,{cellSize=500,enterDistance=1800,exitDistance=enterDistance*1.12,farDensityRatio=.35,minFarInstances=8,detailDistance=Math.min(2200,Math.max(600,enterDistance*.42)),detailExitDistance=detailDistance*1.15}={}){
+  let proxyMesh=null;
+  if(mesh.isInstancedMesh&&mesh.count>minFarInstances){
+    const indices=createOpenWorldInstanceLodPlan(mesh.count,{ratio:farDensityRatio,minInstances:minFarInstances});
+    if(indices.length<mesh.count){
+      proxyMesh=new THREE.InstancedMesh(mesh.geometry,mesh.material,indices.length);
+      const matrix=new THREE.Matrix4(),color=new THREE.Color();
+      indices.forEach((sourceIndex,index)=>{
+        mesh.getMatrixAt(sourceIndex,matrix);proxyMesh.setMatrixAt(index,matrix);
+        if(mesh.instanceColor){mesh.getColorAt(sourceIndex,color);proxyMesh.setColorAt(index,color);}
+      });
+      proxyMesh.instanceMatrix.needsUpdate=true;
+      if(proxyMesh.instanceColor)proxyMesh.instanceColor.needsUpdate=true;
+      proxyMesh.name=(mesh.name||'open-world-instance-batch')+'-far-density-lod';
+      proxyMesh.castShadow=false;proxyMesh.receiveShadow=false;proxyMesh.computeBoundingSphere();proxyMesh.visible=false;
+      scene.add(proxyMesh);
+    }
+  }
+  const batch=createOpenWorldVisibilityBatch(mesh,cell,{cellSize,enterDistance,exitDistance,proxyMesh,detailDistance,detailExitDistance});
   openWorldVegetationVisibilityBatches.push(batch);
   scene.add(mesh);
   return mesh;
