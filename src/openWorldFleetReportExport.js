@@ -52,5 +52,5 @@ export function formatOpenWorldFleetSummary(fleetReport){
  if(available.length){rows.push('WORLD ROAD AUDITS');for(const [label,report,describe] of available)rows.push('  '+label+': '+describe(report));}
  rows.push('');
  rows.push('To investigate, share this summary together with the full JSON fleet report. Telemetry remains on this device until exported.');
- return rows.join('\\n');
+ return rows.join('\n');
 }
