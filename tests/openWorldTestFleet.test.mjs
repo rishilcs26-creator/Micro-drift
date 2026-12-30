@@ -31,11 +31,12 @@ test('autonomous cars move on the generated road ribbon and emit bounded finite 
 });
 
 test('test cars exercise real static collision geometry and report impacts',()=>{
- const fleet=createOpenWorldTestFleet(makePlan(1),{mapId:'collision-map',sampleInterval:.1});
- const wallBounds={...bounds,colliders:{segments:[{x1:-18,z1:-20,x2:-18,z2:20,radius:.2}],circles:[]}};
+ const collisionPlan=makePlan(1).map(vehicle=>({...vehicle,phase:0}));
+ const fleet=createOpenWorldTestFleet(collisionPlan,{mapId:'collision-map',sampleInterval:.1});
+ const wallBounds={...bounds,colliders:{segments:[{x1:-20,z1:18,x2:20,z2:18,radius:.2}],circles:[]}};
  for(let i=0;i<900;i++)fleet.step(1/60,{bounds:wallBounds,surfaceAt:()=> 'asphalt',terrainHeightAt:()=>0});
  const report=fleet.getReport();
- assert.ok(report.collisionEvents>0,'autonomous car should contact the deliberately placed wall');
+ assert.ok(report.collisionEvents>0,'autonomous car should contact the deliberately placed wall: '+JSON.stringify(report.agents));
  assert.ok(report.incidents.some(e=>e.type==='collision'));
 });
 
