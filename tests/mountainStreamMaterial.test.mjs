@@ -5,14 +5,8 @@ import {registerMountainStreamMaterial} from '../src/mountainStreamMaterial.js';
 const makeUniforms=()=>({time:{value:0},intensity:{value:.12},scale:{value:.42}});
 const makeShader=()=>({
  uniforms:{},
- vertexShader:'#include <common>
-void main(){
-#include <begin_vertex>
-}',
- fragmentShader:'#include <common>
-void main(){
-#include <color_fragment>
-}'
+ vertexShader:'#include <common>\nvoid main(){\n#include <begin_vertex>\n}',
+ fragmentShader:'#include <common>\nvoid main(){\n#include <color_fragment>\n}'
 });
 
 test('mountain stream shader injects world-space current response and shared uniforms',()=>{
@@ -57,7 +51,6 @@ test('mountain stream shader rejects malformed inputs and duplicate anchors',()=
  const material={};
  registerMountainStreamMaterial(material,makeUniforms());
  const shader=makeShader();
- shader.vertexShader += '
-#include <common>';
+ shader.vertexShader += '\n#include <common>';
  assert.throws(()=>material.onBeforeCompile(shader),/anchors are unavailable or ambiguous/);
 });
