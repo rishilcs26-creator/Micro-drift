@@ -40,7 +40,7 @@ mindmap
       Maximum two chunk geometry rebuilds per physics tick
       500 m spatial vegetation batches
       Distance and hysteresis visibility budgets
-      Far-field vegetation density LOD proxies
+      Far-field vegetation density LOD proxies\n      500 m cell-based building detail and silhouette LOD
       Deterministic representative instance sampling
       Connected regional road graph
         Inner distributor loop
@@ -101,7 +101,7 @@ flowchart TD
   WORLD --> TERRAIN[Terrain plan, height and surface samplers]
   TERRAIN --> HEIGHT[Shared rendered terrain height sampler]
   TERRAINLOD --> STREAM[Near-player prioritized terrain rebuild queue: max two chunk builds per physics tick]
-  NATURE --> VEGETATIONLOD[Far-field density proxies: deterministic representative instance subsets]
+  NATURE --> VEGETATIONLOD[Far-field density proxies: deterministic representative instance subsets]\n  WORLD --> ARCHLOD[500 m building cells: detailed architecture to far silhouette proxies]\n  ARCHLOD --> SCENE[Render-only LOD; full collision geometry retained]
   VEGETATIONLOD --> SCENE
   STREAM --> SCENE\n  TERRAIN --> TERRAINLOD[100 regional terrain chunks: four LOD levels with transition hysteresis]\n  NATURE --> SCENERYLOD[500 m spatial batches and distance-aware visibility budgets]\n  TERRAINLOD --> SCENE\n  SCENERYLOD --> SCENE
   WORLD --> ROADS[Roads, bridges, shoulders, structures and colliders]
@@ -143,7 +143,7 @@ Repository inventory at the time this map was authored: **197 JavaScript source 
 | Open-world terrain | `src/openWorldTerrain.js`, `src/openWorldTerrainBlend.js`, `src/openWorldTerrainRelief.js`, `src/terrainContact.js`, `src/openWorldTerrainLod.js` | Surface regions, blended materials, shared elevation/contact sampler and player-centred chunk LOD with hysteresis. |
 | Roads and infrastructure | `src/openWorldRoad*.js`, `src/openWorldRetainingWalls.js`, `src/roadsideInfrastructure.js`, `src/roadsideLighting.js` | Road geometry, shoulders, barriers, markings, cuttings, drainage, reflectors, lamps and bridges. |
 | World collisions | `src/openWorld*Collision.js` | Static collision proxies for scenery, cliffs, buildings, roadside assets and other world structures. |
-| Mountains and ecology | `src/openWorldMountain*.js`, `src/openWorldGeology.js`, `src/openWorldTreeSpecies.js`, `src/openWorldGrass.js`, `src/openWorldShrubs.js`, `src/openWorldWildflowers.js`, `src/openWorldInstanceBatches.js`, `src/openWorldVegetationVisibility.js` | Mountain belts, cliffs, strata, meadows, streams, forest, spatial instance batches and distance/hysteresis visibility. |
+| Architecture HLOD | `src/openWorldArchitecture.js`, `src/openWorldArchitectureLod.js`, `src/openWorldVegetationVisibility.js` | Full-detail building groups and one-box far silhouettes are partitioned into 500 m cells; visibility switches with hysteresis while collision plans retain full building dimensions. |\n| Mountains and ecology | `src/openWorldMountain*.js`, `src/openWorldGeology.js`, `src/openWorldTreeSpecies.js`, `src/openWorldGrass.js`, `src/openWorldShrubs.js`, `src/openWorldWildflowers.js`, `src/openWorldInstanceBatches.js`, `src/openWorldVegetationVisibility.js` | Mountain belts, cliffs, strata, meadows, streams, forest, spatial instance batches and distance/hysteresis visibility. |
 | Water and weather | `src/openWorldWeather.js`, `src/openWorldMist.js`, `src/openWorldStreamFlow.js`, `src/openWorldWaterfallFlow.js`, `src/openWorldTireSpray.js` | Weather states, wind, rain, fog, water motion, spray and wet-road response. |
 | Discovery and world life | `src/openWorldDiscoveries.js`, `src/openWorldDiscovery*.js`, `src/openWorldScenicStops.js` | Discoverable sites, landscape transitions, wildlife, scenic stops and journal data. |
 | Vehicle core | `src/engine.js`, `src/vehicle3dPhysics.js`, `src/macroDriftDrivingSystem.js` | Vehicle state, physical simulation and driving integration. |
@@ -182,7 +182,7 @@ Repository inventory at the time this map was authored: **197 JavaScript source 
 
 ## Current scale and world-density audit
 
-- Open-world terrain is planned over a **10 km × 10 km** envelope in **500 m** planning tiles (20 × 20 tiles).\n- Terrain rendering uses 100 player-centred 1 km chunks with four power-of-two detail levels (32/16/8/4 subdivisions) and 32 m edge skirts. LOD transitions use configurable 150 m hysteresis; all levels sample the same authoritative height field. Runtime changes are prioritized by player distance and capped at two chunk geometry rebuilds per physics tick; pending changes converge over subsequent ticks.\n- Vegetation and ecology are spatially instanced into 500 m batches (distant ridgelines use 1 km batches) with family-specific distance visibility budgets and hysteresis. This is a rendering policy, not a change to physical collision or terrain sampling.
+- Open-world terrain is planned over a **10 km × 10 km** envelope in **500 m** planning tiles (20 × 20 tiles).\n- Terrain rendering uses 100 player-centred 1 km chunks with four power-of-two detail levels (32/16/8/4 subdivisions) and 32 m edge skirts. LOD transitions use configurable 150 m hysteresis; all levels sample the same authoritative height field. Runtime changes are prioritized by player distance and capped at two chunk geometry rebuilds per physics tick; pending changes converge over subsequent ticks.\n- Vegetation and ecology are spatially instanced into 500 m batches (distant ridgelines use 1 km batches) with family-specific distance visibility budgets and hysteresis. This is a rendering policy, not a change to physical collision or terrain sampling.\n- Destination buildings are partitioned into 500 m cells. Within 1.8 km, full facade detail is shown; beyond the 2.1 km exit hysteresis, a single simplified silhouette box per building replaces the detail group, and cells outside the 5.7/6.3 km visibility hysteresis are hidden. Full building collider plans are built before visual partitioning and remain unchanged.
 - Every open-world destination now receives a deterministic regional road hierarchy: an inner distributor loop, eight radial arterials, an outer regional loop, eight local access loops and feeder links to its authored destination streets. The network reaches roughly 1.05 km from the centre and adds about 18–22 km of connected road length depending on the map seed.
 - Regional road geometry currently uses the established common road datum. It is not yet height-graded to the mountain/terrain mesh; full terrain-height road grading and matching vehicle physics/collision are a required next milestone.
 - The regional network materially improves the central valley, but it does not mean the entire 10 km × 10 km terrain envelope is fully authored or traversable.
@@ -206,7 +206,7 @@ Repository inventory at the time this map was authored: **197 JavaScript source 
 - This is vegetation density LOD, not a merged-mesh HLOD. Visual transition quality and PC GPU benefit still require browser inspection and target-hardware profiling.
 - Proxy creation follows the Three.js `InstancedMesh` contract: matrices/colors are written through the instancing API and the proxy bounding sphere is recomputed for correct frustum culling. See [InstancedMesh](https://threejs.org/docs/pages/InstancedMesh.html) and [How to update things](https://threejs.org/manual/pages/how-to-update-things.html).
 
-## Biome-specific vegetation streaming profiles
+## Cell-based architecture HLOD design\n\n- `src/openWorldArchitectureLod.js` deterministically partitions the existing building plan into 500 m cells, including negative-coordinate and exact-boundary locations.\n- Each cell has a full-detail architecture group and a far proxy group. Far proxies use the existing shared static-box batcher and one simplified silhouette per building; they do not create a separate high-poly asset or duplicate collision geometry.\n- The existing visibility scheduler applies independent detail and outer-cell hysteresis. The current profile is a conservative first pass; visual transitions, skyline fidelity, window-light behaviour, and memory/CPU/GPU impact still need browser inspection and target-PC profiling.\n- Building collision generation remains based on the complete original architecture plan before any render-only LOD grouping.\n\n## Biome-specific vegetation streaming profiles
 
 - `src/openWorldVegetationLodProfile.js` defines independent PC and mobile density/detail-distance budgets for all eleven destination IDs.
 - `src/main.js` selects the profile from the active destination when creating each spatial vegetation batch. Existing per-category cell visibility distances remain authoritative; the profile scales the inner full-detail transition and far-density ratio.
