@@ -166,8 +166,8 @@ export function createOpenWorldTestFleet(plan=[],{
     const dynamic=createOpenWorldTrafficColliders(neighbours,{maxVehicles:Math.min(16,neighbours.length)});
     const staticColliders=nearbyStaticColliders(engine.x,engine.z,staticColliderIndex);staticBroadphaseCandidates+=staticColliders.segments.length+staticColliders.circles.length;
     const avoidance=sampleFleetAvoidance({x:engine.x,z:engine.z,yaw:engine.yaw,speed:engine.speed,desiredSteer,currentSteer:engine.steer,maxSteerAngle:engine.config.maxSteerAngle,wheelbase:engine.config.wheelbase,staticColliders,neighbors:neighbours});
-    const steer=avoidance.steer;
-    if(avoidance.active&&agent.elapsed-agent.lastAvoidanceAt>=.75){agent.avoidanceEvents++;agent.lastAvoidanceAt=agent.elapsed;pushEvent(agent,'avoidance',{requestedSteer:round(desiredSteer),selectedSteer:round(steer),risk:avoidance.risk,x:round(engine.x),z:round(engine.z)});}
+    const steer=avoidance.steer,effectiveThrottle=throttle*(avoidance.speedScale??1),effectiveBrake=Math.max(brake,(1-(avoidance.speedScale??1))*.55);
+    if(avoidance.active&&agent.elapsed-agent.lastAvoidanceAt>=.75){agent.avoidanceEvents++;agent.lastAvoidanceAt=agent.elapsed;pushEvent(agent,'avoidance',{requestedSteer:round(desiredSteer),selectedSteer:round(steer),risk:avoidance.risk,speedScale:round(avoidance.speedScale??1),x:round(engine.x),z:round(engine.z)});}
     const physicsBounds=bounds?{...bounds,colliders:{
      segments:[...staticColliders.segments,...dynamic.segments],
      circles:[...staticColliders.circles,...dynamic.circles]
@@ -175,7 +175,7 @@ export function createOpenWorldTestFleet(plan=[],{
     try{
      const previousCollisions=engine.collisionCount;
      const sim=engine.step(stepDt,{
-      throttle,brake,steer,handbrake:false,boost:false,reverse:false,
+      throttle:effectiveThrottle,brake:effectiveBrake,steer,handbrake:false,boost:false,reverse:false,
       surface:typeof surfaceAt==='function'?surfaceAt(engine.x,engine.z):'grass',
       surfaceAt:typeof surfaceAt==='function'?surfaceAt:null,
       terrainHeightAt:typeof terrainHeightAt==='function'?terrainHeightAt:null
@@ -191,7 +191,7 @@ export function createOpenWorldTestFleet(plan=[],{
      agent.speedTotal+=Math.abs(sim.speed);agent.speedSamples++;
      agent.finite=agent.finite&&finiteState(sim);
      if(!agent.finite){nonFiniteFrames++;pushEvent(agent,'non-finite',{x:round(sim.x),z:round(sim.z),speed:round(sim.speed)});}
-     if(Math.abs(sim.speed)<.38&&throttle>.2)agent.stuckFor+=stepDt;else agent.stuckFor=0;
+     if(Math.abs(sim.speed)<.38&&effectiveThrottle>.2)agent.stuckFor+=stepDt;else agent.stuckFor=0;
      if(agent.stuckFor>=stuckThreshold){
       agent.stuckEvents++;pushEvent(agent,'stuck',{duration:round(agent.stuckFor),x:round(sim.x),z:round(sim.z),surface:sim.surface});
       const resumeDistance=35,resumeTime=agent.elapsed+resumeDistance/Math.max(1,agent.plan.speed),resume=sampleOpenWorldTraffic([agent.plan],resumeTime)[0];
