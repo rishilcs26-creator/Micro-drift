@@ -27,3 +27,15 @@ test('far density LOD rejects invalid counts and sampling profiles',()=>{
  for(const ratio of [0,1,-.1,NaN,Infinity])assert.throws(()=>createOpenWorldInstanceLodPlan(20,{ratio}),RangeError);
  for(const minInstances of [0,-1,1.5,NaN])assert.throws(()=>createOpenWorldInstanceLodPlan(20,{minInstances}),RangeError);
 });
+
+test('main builds bounded far-density proxies from the original instanced batch and keeps culling bounds current',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/createOpenWorldInstanceLodPlan\(mesh\.count/);
+ assert.match(main,/new THREE\.InstancedMesh\(mesh\.geometry,mesh\.material,indices\.length\)/);
+ assert.match(main,/mesh\.getMatrixAt\(sourceIndex,matrix\);proxyMesh\.setMatrixAt\(index,matrix\)/);
+ assert.match(main,/mesh\.getColorAt\(sourceIndex,color\);proxyMesh\.setColorAt\(index,color\)/);
+ assert.match(main,/proxyMesh\.computeBoundingSphere\(\)/);
+ assert.match(main,/proxyMesh\.castShadow=false;proxyMesh\.receiveShadow=false/);
+ assert.match(main,/createOpenWorldVisibilityBatch\(mesh,cell,\{cellSize,enterDistance,exitDistance,proxyMesh,detailDistance,detailExitDistance\}\)/);
+});
