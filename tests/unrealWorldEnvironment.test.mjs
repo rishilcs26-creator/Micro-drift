@@ -340,3 +340,15 @@ test('alpine roadside understory adds terrain-following instanced groundcover wi
  assert.match(source,/AlpineUnderstory->AddInstanceWorldSpace\(ClusterTransform\)/);
  assert.match(source,/AlpineUnderstory->SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
 });
+
+
+test('alpine forest gains terrain-following fallen timber with a shared non-blocking instance component',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/TObjectPtr<UInstancedStaticMeshComponent> AlpineFallenTimber/);
+ assert.match(source,/BuildFallenTimber\(\);/);
+ assert.match(source,/constexpr int32 LogCount = 54/);
+ assert.match(source,/SampleTerrainHeight\(Point\.X, Point\.Y\)/);
+ assert.match(source,/AlpineFallenTimber->AddInstanceWorldSpace\(LogTransform\)/);
+ assert.match(source,/AlpineFallenTimber->SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
+});
