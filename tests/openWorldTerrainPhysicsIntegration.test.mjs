@@ -14,7 +14,8 @@ test('player and invisible QA fleet consume the same rendered terrain height sam
  assert.match(main,/const groundHeight=sampleOpenWorldGroundHeight\(sim\.x,sim\.z\)/);
  assert.match(main,/sampleVehicleVisualGroundOffset\(sim,groundHeight\)/);
  assert.equal((main.match(/terrainHeightAt:sampleOpenWorldGroundHeight/g)||[]).length,2,'player and QA fleet share one contact sampler');
- assert.equal((main.match(/terrainGradeAt:openWorldTerrainHeightSampler/g)||[]).length,2,'player and QA fleet share one macro grade sampler');
+ assert.match(main,/terrainGradeAt:openWorldTerrainHeightSampler/);
+ assert.match(main,/terrainGradeAt:activeGameMode==='openWorld'\?openWorldTerrainHeightSampler:null/);
 });
 
 test('terrain sampler is cleared when the world rebuilds so race mode cannot inherit old map elevation',async()=>{
