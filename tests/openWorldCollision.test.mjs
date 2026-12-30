@@ -47,3 +47,12 @@ test('tree and rock collider footprints are rejected inside road safety envelope
  assert.ok(c.circles.some(v=>v.kind==='tree'&&v.z===180));
  assert.ok(c.circles.some(v=>v.kind==='rock'&&v.z===-180));
 });
+
+test('building collision envelope covers visible plinth and forward canopy overhangs',()=>{
+ const c=createOpenWorldObstacleColliders({buildings:[{x:0,z:0,yaw:0,width:20,depth:12}]});
+ const walls=c.segments.filter(s=>s.radius===.42);
+ assert.equal(walls.length,4);
+ const xs=walls.flatMap(s=>[s.x1,s.x2]),zs=walls.flatMap(s=>[s.z1,s.z2]);
+ assert.ok(Math.max(...xs)>=11&&Math.min(...xs)<=-11);
+ assert.ok(Math.max(...zs)>=8.49&&Math.min(...zs)<=-6.99);
+});
