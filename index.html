@@ -57,7 +57,14 @@ posthog.init('phc_n9u5WrtZSQCoEpJVPrdFjJBXaSZkuCoxsWCVPwiMoyd2',{api_host:'https
     <button type="button" id="openGarageStudio" class="menu-launch primary">ENTER 3D GARAGE <span>↗</span></button>
   </section>
   <section class="menu-view" data-menu-view="settings" aria-label="Game settings">
-    <div class="view-heading"><div><b>GAME SETTINGS</b><small>Controls and presentation preferences.</small></div><span>PLAYER CONFIG</span></div><div class="setting-row camera-setting"><div><b>CAMERA ANGLE</b><small id="raceCameraLabel">F1 · DYNAMIC CHASE</small><small id="raceCameraDescription">Low road-level trailing view with velocity-aware drift framing.</small></div><div class="camera-menu-options" role="group" aria-label="Choose independent camera angle">
+    <div class="view-heading"><div><b>GAME SETTINGS</b><small>Controls and presentation preferences.</small></div><span>PLAYER CONFIG</span></div>
+    <p class="settings-note">QA tools · View and copy the background testing-car report here.</p>
+    <section class="runtime-diagnostics" aria-labelledby="fleetReportTitle">
+      <div class="runtime-diagnostics-head"><div><b id="fleetReportTitle">AUTONOMOUS MAP QA FLEET</b><small>Export the saved reports from the 200 invisible testing cars, including map coverage, driving samples, recovery and road/terrain audits. Reports stay on this device until you copy or export them.</small></div><span id="fleetReportStatus" data-status="idle">READY</span></div>
+      <pre id="fleetReportPreview" aria-live="polite">No fleet report exported yet. Run the game and allow the background fleet to collect data.</pre>
+      <div class="runtime-diagnostics-actions"><button type="button" id="refreshFleetReportBtn" class="setting-reset">PREVIEW FLEET REPORT</button><button type="button" id="copyFleetReportBtn" class="setting-reset">COPY FLEET REPORT</button><button type="button" id="copyFleetSummaryBtn" class="setting-reset">COPY CHATGPT SUMMARY</button><button type="button" id="exportFleetReportBtn" class="setting-reset">DOWNLOAD JSON</button></div>
+    </section>
+<div class="setting-row camera-setting"><div><b>CAMERA ANGLE</b><small id="raceCameraLabel">F1 · DYNAMIC CHASE</small><small id="raceCameraDescription">Low road-level trailing view with velocity-aware drift framing.</small></div><div class="camera-menu-options" role="group" aria-label="Choose independent camera angle">
 <button type="button" data-race-camera="chase" class="active" aria-pressed="true">F1 · DYNAMIC CHASE</button>
 <button type="button" data-race-camera="cockpit" aria-pressed="false">F2 · COCKPIT POV</button>
 <button type="button" data-race-camera="cinematic" aria-pressed="false">F3 · CINEMATIC DIRECTOR</button>
@@ -90,11 +97,6 @@ posthog.init('phc_n9u5WrtZSQCoEpJVPrdFjJBXaSZkuCoxsWCVPwiMoyd2',{api_host:'https
       <div><b id="driveDiagnosticsTitle">DRIVE SYSTEM DIAGNOSTICS</b><small>Isolated test of forward drive, reverse, steering and drift input. Your live car is never touched.</small></div>
       <div class="drive-diagnostics-actions"><button type="button" id="runDriveDiagnosticsBtn" class="setting-reset">RUN TEST</button><button type="button" id="copyDriveDiagnosticsBtn" class="setting-reset">COPY TEST RESULTS</button></div>
       <output id="driveDiagnosticsResult" aria-live="polite">NOT RUN · READY</output>
-    </section>
-    <section class="runtime-diagnostics" aria-labelledby="fleetReportTitle">
-      <div class="runtime-diagnostics-head"><div><b id="fleetReportTitle">AUTONOMOUS MAP QA FLEET</b><small>Export the saved reports from the 200 invisible testing cars, including map coverage, driving samples, recovery and road/terrain audits. Reports stay on this device until you copy or export them.</small></div><span id="fleetReportStatus" data-status="idle">READY</span></div>
-      <pre id="fleetReportPreview" aria-live="polite">No fleet report exported yet. Run the game and allow the background fleet to collect data.</pre>
-      <div class="runtime-diagnostics-actions"><button type="button" id="refreshFleetReportBtn" class="setting-reset">PREVIEW FLEET REPORT</button><button type="button" id="copyFleetReportBtn" class="setting-reset">COPY FLEET REPORT</button><button type="button" id="copyFleetSummaryBtn" class="setting-reset">COPY CHATGPT SUMMARY</button><button type="button" id="exportFleetReportBtn" class="setting-reset">DOWNLOAD JSON</button></div>
     </section>
     <section class="runtime-diagnostics" aria-labelledby="runtimeDiagnosticsTitle">
       <div class="runtime-diagnostics-head"><div><b id="runtimeDiagnosticsTitle">LIVE GAMEPLAY DIAGNOSTICS</b><small>Capture the actual running session: input, physics loop, vehicle movement and JavaScript errors. This does not control or move the car.</small></div><span id="runtimeHealth" data-status="idle">WAITING</span></div>
