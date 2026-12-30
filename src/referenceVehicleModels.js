@@ -71,7 +71,10 @@ export function getReferenceVehicleWheelDiagnostics(loadMode,{mobileGeometryOpti
   wheelSegmentation:articulated?'connected-component-recovery':(mobile?'static-mobile-glb':'static-complete-glb-preview'),
   wheelCalibration:articulated?'asset-specific-measured-centres':'not-required-for-static-preview',
   wheelRecoveryFallbackReason:fallbackReason,
-  mobileGeometryOptimized:mobile?Boolean(mobileGeometryOptimized):null
+  mobileGeometryOptimized:mobile?Boolean(mobileGeometryOptimized):null,
+  wheelCalibrationValid:wheelCalibration?.valid??false,
+  wheelIsolationVerified:wheelCalibration?.isolationVerified??false,
+  wheelArticulationGate:wheelCalibration?.reason??'wheel-calibration-not-inspected'
  };
 }
 
@@ -245,7 +248,8 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   modelHost.add(model);
   chassis.updateMatrixWorld(true);
   const materialSource=prepareOriginalGLBMeshes(model);
-  const wheelCalibration=inspectReferenceVehicleWheelCalibration(entry);\n  const requestedLoadMode=getReferenceVehicleLoadMode(enableWheelSegmentation&&(!mobileOptimized||mobileGeometryOptimized),mobileLodActive,wheelCalibration.isolationVerified);
+  const wheelCalibration=inspectReferenceVehicleWheelCalibration(entry);
+  const requestedLoadMode=getReferenceVehicleLoadMode(enableWheelSegmentation&&(!mobileOptimized||mobileGeometryOptimized),mobileLodActive,wheelCalibration.isolationVerified);
   let attemptedWheelRecovery;
   if(requestedLoadMode.startsWith('articulated-')){
    try{
