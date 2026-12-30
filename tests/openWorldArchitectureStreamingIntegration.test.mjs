@@ -1,19 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import {readFileSync} from 'node:fs';
 
 const source=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
 
-test('open-world architecture is grouped into kilometre-scale distance-streamed cells',()=>{
-  assert.match(source,/architectureCellGroups=new Map\(\)/);
-  assert.match(source,/Math\.floor\(x\/1000\),cellZ=Math\.floor\(z\/1000\)/);
-  assert.match(source,/createOpenWorldVisibilityBatch\(group,\{x:cellX,z:cellZ\},\{cellSize:1000,enterDistance:4300,exitDistance:4800\}\)/);
-  assert.match(source,/openWorldVegetationVisibilityBatches\.push\(createOpenWorldVisibilityBatch\(group/);
+test('destination architecture keeps detailed and far-silhouette representations in 500m HLOD cells',()=>{
+ assert.match(source,/createOpenWorldArchitectureLodCells\(architecturePlan\.buildings,\{cellSize:500\}\)/);
+ assert.match(source,/open-world-architecture-detail-cell-/);
+ assert.match(source,/open-world-architecture-proxy-cell-/);
+ assert.match(source,/createOpenWorldVisibilityBatch\(detailGroup,[\s\S]*proxyMesh:proxyGroup/);
 });
 
-test('architecture streaming leaves authoritative building collision generation intact',()=>{
-  const plan=source.indexOf('const buildingColliders=createOpenWorldSceneryColliders({buildings:architecturePlan.buildings})');
-  const render=source.indexOf('buildOpenWorldArchitecture({',plan);
-  assert.ok(plan>=0&&render>plan);
-  assert.match(source,/mesh\.castShadow=batch\.parent!==scene&&batch\.parent\.userData\?\.castStaticShadows!==false/);
+test('far architecture silhouettes skip static shadow casting while detailed nearby buildings retain it',()=>{
+ assert.match(source,/proxyGroup\.userData\.castStaticShadows=false/);
+ assert.match(source,/mesh\.castShadow=batch\.parent!==scene&&batch\.parent\.userData\?\.castStaticShadows!==false/);
+ assert.doesNotMatch(source,/architectureCellGroups=new Map\(\)/);
 });
