@@ -39,6 +39,9 @@ protected:
     UPROPERTY(VisibleAnywhere, Category="World")
     TObjectPtr<UProceduralMeshComponent> Terrain;
 
+    UPROPERTY(VisibleAnywhere, Category="World|Collision")
+    TObjectPtr<UProceduralMeshComponent> TerrainCollision;
+
     UPROPERTY(VisibleAnywhere, Category="World")
     TObjectPtr<UProceduralMeshComponent> Road;
 

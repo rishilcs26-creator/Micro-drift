@@ -971,3 +971,17 @@ test('foliage wind cadence retains fractional accumulator remainder across ticks
  assert.match(wind,/FoliageWindUpdateAccumulator - UpdateInterval/);
  assert.doesNotMatch(wind,/FoliageWindUpdateAccumulator = 0\.0f/);
 });
+
+
+test('terrain visuals and driving collision use separate mesh resolutions',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/TObjectPtr<UProceduralMeshComponent> TerrainCollision/);
+ assert.match(source,/GeneratedTerrainCollision/);
+ assert.match(source,/Terrain->SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
+ assert.match(source,/TerrainCollision->SetCollisionProfileName\(TEXT\("BlockAll"\)\)/);
+ assert.match(source,/const int32 CollisionN = FMath::Clamp\(N \/ 3, 64, 128\)/);
+ assert.match(source,/Terrain->CreateMeshSection_LinearColor\(0, Vertices, Triangles, Normals, UVs, Colours, Tangents, false\)/);
+ assert.match(source,/TerrainCollision->CreateMeshSection\(0, CollisionVertices, CollisionTriangles/);
+ assert.match(source,/CollisionTangents, true\)/);
+});
