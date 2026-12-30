@@ -8,6 +8,7 @@ test('player and invisible QA fleet consume the same rendered terrain height sam
  assert.match(main,/sampleContinuousMountainBeltHeight/);
  assert.match(main,/Math\.max\(apronHeightAt\?\.\(x,z\)\?\?0,sampleContinuousMountainBeltHeight\(mountainBelt,x,z\)\)/);
  assert.match(main,/angularSegments:384,radialSegments:64/);
+ assert.match(main,/roads:trackData\.roads,roadClearance:34,roadBlend:76/);
  assert.match(main,/extent:5000,segments:256[\s\S]*maxRelief:110,edgeFade:620,detailExtent:520/);
  assert.doesNotMatch(main,/createOpenWorldTerrainReliefPlan/);
  assert.match(main,/function sampleOpenWorldGroundHeight\(x,z\)/);
