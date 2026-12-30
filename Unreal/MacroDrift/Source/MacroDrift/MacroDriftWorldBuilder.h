@@ -179,6 +179,12 @@ protected:
     UPROPERTY(EditAnywhere, Category="World|Road", meta=(ClampMin="240", ClampMax="2048"))
     int32 RoadSurfaceResolution = 720;
 
+    UPROPERTY(EditAnywhere, Category="World|Road", meta=(ClampMin="0.0", ClampMax="3.0"))
+    float RoadBankingStrength = 1.0f;
+
+    UPROPERTY(EditAnywhere, Category="World|Road", meta=(ClampMin="0.0", ClampMax="15.0"))
+    float RoadMaximumBankAngleDegrees = 8.0f;
+
     UPROPERTY(EditAnywhere, Category="World|Road", meta=(ClampMin="600.0"))
     float RoadWidth = 1250.0f;
 
