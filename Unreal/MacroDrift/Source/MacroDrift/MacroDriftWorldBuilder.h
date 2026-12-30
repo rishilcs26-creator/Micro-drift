@@ -53,6 +53,9 @@ protected:
     TArray<TObjectPtr<UProceduralMeshComponent>> WaterfallPools;
 
     UPROPERTY(Transient)
+    TArray<TObjectPtr<UProceduralMeshComponent>> WaterfallFoam;
+
+    UPROPERTY(Transient)
     TObjectPtr<UProceduralMeshComponent> BridgeDeck;
 
     UPROPERTY(Transient)
@@ -99,6 +102,7 @@ private:
     void BuildAlpineStreams();
     void BuildAlpineWaterfalls();
     void BuildWaterfallPools();
+    void BuildWaterfallFoam();
     void BuildRoadBridge();
     float SampleTerrainHeight(float X, float Y) const;
     FVector SampleRoadCenter(float T) const;
