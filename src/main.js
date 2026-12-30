@@ -1036,7 +1036,7 @@ function buildWorld() {
     // The authoritative terrain height field is shared by every visual LOD and
     // by player/QA wheel contacts. Nearby chunks use denser grids; distant chunks
     // step down in powers of two so adjacent chunk borders retain matching samples.
-    const apron=createLandscapeApronPlan({roads:trackData.roads,extent:5000,segments:512,seed:Object.keys(MAPS).indexOf(map.id)+211,roadClearance:34,maxRelief:biome.relief,edgeFade:620,detailExtent:520,detailSeed:Object.keys(MAPS).indexOf(map.id)+73,detailRoadClearance:34,detailMaxRelief:13});
+    const apron=createLandscapeApronPlan({roads:trackData.roads,extent:5000,segments:512,seed:Object.keys(MAPS).indexOf(map.id)+211,roadClearance:34,maxRelief:biome.relief,edgeFade:850,detailExtent:520,detailSeed:Object.keys(MAPS).indexOf(map.id)+73,detailRoadClearance:34,detailMaxRelief:13});
     openWorldTerrainHeightSampler=apron.heightAt;
     // Build the detailed mountain heightfield before terrain consumers and ecology.
     mountainPlan=createDistantMountainRangePlan({seed:Object.keys(MAPS).indexOf(map.id)+307,layers:3,peaksPerLayer:36,innerRadius:1650,layerSpacing:520,minHeight:145,maxHeight:360});
