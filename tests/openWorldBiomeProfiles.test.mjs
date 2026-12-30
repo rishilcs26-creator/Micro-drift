@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {MAPS} from '../src/maps.js';
+import {readFile} from 'node:fs/promises';
 import {getOpenWorldBiomeProfile,OPEN_WORLD_BIOME_IDS} from '../src/openWorldBiomeProfiles.js';
 
 test('every open-world destination has an explicit ecology density profile',()=>{
@@ -34,4 +35,14 @@ test('unknown destination ids fall back safely without mutating shared profiles'
  const b=getOpenWorldBiomeProfile('desk');
  assert.deepEqual(a,b);
  assert.ok(Object.isFrozen(a));
+});
+
+test('world builder uses the selected destination profile for every ecology batch',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/const biome=getOpenWorldBiomeProfile\(map\.id\)/);
+ assert.match(main,/treeCount:biome\.trees,extent:4300/);
+ assert.match(main,/maxCount:biome\.grass,extent:4300/);
+ assert.match(main,/maxCount:biome\.shrubs,minSpacing:9\.5/);
+ assert.match(main,/maxCount:biome\.flowers/);
+ assert.match(main,/maxCount:biome\.rocks,extent:4300/);
 });
