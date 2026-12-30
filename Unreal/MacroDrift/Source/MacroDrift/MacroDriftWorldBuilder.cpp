@@ -293,6 +293,8 @@ void AMacroDriftWorldBuilder::UpdateAlpineFoliageWind(float DeltaSeconds)
         Animated.SetRotation((WindRotation * Rest.GetRotation()).GetNormalized());
         AlpineConiferCanopies->UpdateInstanceTransform(Index, Animated, true, false, true);
     }
+    // Batch all per-instance changes into one render-state refresh per frame.
+    AlpineConiferCanopies->MarkRenderStateDirty();
 }
 
 void AMacroDriftWorldBuilder::BuildAlpineUnderstory()
