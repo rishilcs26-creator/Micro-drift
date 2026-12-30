@@ -56,7 +56,7 @@ mindmap
       Forests grass and wildflowers
       Streams pools waterfalls
       Discoveries and wildlife
-      Weather day night and fog
+      Weather day night and fog\n      Coherent wind gust fronts and directional shear\n      Rain and mist driven foliage turbulence
     Vehicle simulation
       Powertrain and torque distribution
       Transmission and clutch
@@ -109,7 +109,7 @@ flowchart TD
   STREAM --> SCENE\n  TERRAIN --> TERRAINLOD[100 regional terrain chunks: four LOD levels with transition hysteresis]\n  NATURE --> SCENERYLOD[500 m spatial batches and distance-aware visibility budgets]\n  TERRAINLOD --> SCENE\n  SCENERYLOD --> SCENE
   WORLD --> ROADS[Roads, bridges, shoulders, structures and colliders]
   WORLD --> NATURE[Mountains, geology, vegetation, water and wildlife]
-  WORLD --> WEATHER[Weather, day/night, wind, fog and wetness]
+  WORLD --> WEATHER[Weather, day/night, wind, fog and wetness]\n  WEATHER --> WINDFRONT[Time-varying gust fronts, shear and turbulence]\n  WINDFRONT --> FOLIAGE[Wind-responsive tree canopies and grass]\n  WINDFRONT --> PRECIP[Wind-driven rain, tire spray and mist drift]
   WORLD --> SCENE[Three.js scene and render resources]
   MAIN --> ENGINE[src/engine.js: production vehicle physics]
   ENGINE --> TYRES[Tyre forces, grip, slip, pressure, wear and heat]
@@ -850,3 +850,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - QA samples and per-surface summaries now expose `tractionDemandRatio`, `meanTractionDemandRatio`, `maxTractionDemandRatio` and the explicit metric label `requested drive force / available driven grip`. Legacy `wheelSlipRatio`, `meanWheelSlipRatio` and `maxWheelSlipRatio` fields remain as compatibility aliases.
 - The ChatGPT-ready summary calls this a traction-demand ratio and states that it is not measured wheel angular slip. Therefore the earlier sand/snow outliers should be interpreted as drive-force demand relative to available grip, not as a measured percentage of wheel spin. No surface-friction tuning is made from that misleading interpretation.
 - A future physical wheel-slip metric requires an independently integrated wheel angular velocity and effective rolling radius, compared against longitudinal ground speed. This follows standard tire-dynamics definitions; see [Chalmers' Vehicle Dynamics Compendium](https://publications.lib.chalmers.se/records/fulltext/225751/local_225751.pdf) and [SAE-based slip-ratio definition](https://link.springer.com/article/10.1007/s11249-020-1273-5).
+
+## Dynamic weather and wind-front integration
+
+- Destination weather now samples a deterministic, continuously varying wind field: slow gust fronts, faster gust pulses, subtle directional shear and bounded turbulence.
+- The same weather sample drives wind-responsive tree canopies and roadside grass, mist-bank drift, rain streak motion and tire-spray transport. This replaces the previous mostly static wind vector with a coherent evolving field.
+- Rain and mist increase foliage turbulence and sway within shader-safe bounds; clear weather retains gentler gusts. Calm destination profiles do not invent wind.
+- Wind remains a presentation/weather transport signal. It does not inject forces into player vehicle physics, avoiding an unvalidated handling change.
+- Wind speed, gust factor, shear and turbulence are deterministic for a destination and elapsed world time.
