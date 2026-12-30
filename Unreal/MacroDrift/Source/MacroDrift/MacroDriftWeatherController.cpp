@@ -34,8 +34,8 @@ AMacroDriftWeatherController::AMacroDriftWeatherController()
     PostProcess->bUnbound=true;
     VolumetricClouds=CreateDefaultSubobject<UVolumetricCloudComponent>(TEXT("VolumetricClouds"));
     VolumetricClouds->SetupAttachment(SceneRoot);
-    VolumetricClouds->SetLayerBottomAltitude(2400.0f);
-    VolumetricClouds->SetLayerHeight(5200.0f);
+    VolumetricClouds->SetLayerBottomAltitude(2.4f);
+    VolumetricClouds->SetLayerHeight(5.2f);
     RainStreaks=CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("RainStreaks"));
     RainStreaks->SetupAttachment(SceneRoot);
     RainStreaks->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -160,14 +160,14 @@ void AMacroDriftWeatherController::InitializeRain()
 void AMacroDriftWeatherController::InitializeClouds()
 {
     if (!VolumetricClouds) return;
-    VolumetricClouds->SetLayerBottomAltitude(2400.0f);
-    VolumetricClouds->SetLayerHeight(5200.0f);
+    VolumetricClouds->SetLayerBottomAltitude(2.4f);
+    VolumetricClouds->SetLayerHeight(5.2f);
     if (CloudMaterial)
     {
         CloudDynamicMaterial = UMaterialInstanceDynamic::Create(CloudMaterial, this);
         if (CloudDynamicMaterial)
         {
-            VolumetricClouds->SetMaterial(0, CloudDynamicMaterial);
+            VolumetricClouds->SetMaterial(CloudDynamicMaterial);
             CloudDynamicMaterial->SetScalarParameterValue(TEXT("Coverage"), CurrentCloudCoverage);
             CloudDynamicMaterial->SetScalarParameterValue(TEXT("CloudTime"), CloudTime);
         }
