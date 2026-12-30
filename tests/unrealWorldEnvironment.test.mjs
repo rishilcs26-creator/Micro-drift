@@ -608,3 +608,18 @@ test('plunge pools receive sparse flow-biased whitewater surface flecks',()=>{
  assert.match(source,/const float WakeBias = FMath::Lerp\(-0\.18f, 0\.34f/);
  assert.match(source,/PlungePoolWhitewaterFlecks->AddInstanceWorldSpace/);
 });
+
+
+test('high alpine snowdrifts are stratified by elevation and terrain slope',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/TObjectPtr<UInstancedStaticMeshComponent> HighAlpineSnowdrifts/);
+ assert.match(header,/void BuildHighAlpineSnowdrifts\(\)/);
+ assert.match(source,/BuildHighAlpineSnowdrifts\(\);/);
+ assert.match(source,/constexpr int32 GridSamples = 27/);
+ assert.match(source,/if \(GroundZ < 820\.0f\) continue/);
+ assert.match(source,/if \(Slope > 0\.72f\) continue/);
+ assert.match(source,/HighAlpineSnowdrifts->SetCullDistances\(16000, 42000\)/);
+ assert.match(source,/HighAlpineSnowdrifts->SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
+ assert.match(source,/HighAlpineSnowdrifts->AddInstanceWorldSpace/);
+});
