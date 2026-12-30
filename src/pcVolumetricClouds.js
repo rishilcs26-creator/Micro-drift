@@ -191,7 +191,7 @@ export function createPCVolumetricClouds(THREE,scene,camera,{profile='standard'}
   uniforms.uCoverage.value=clamp(sample.coverage*currentProfile.coverageScale,.08,.94);
   uniforms.uDensity.value=currentProfile.density*sample.density;
   uniforms.uMist.value=sample.mist;uniforms.uRain.value=sample.rain;
-  uniforms.uWind.value.set(sample.windX*currentProfile.windScale,sample.windZ*currentProfile.windScale);
+  uniforms.uWind.value.set(sample.windX*currentProfile.windScale*.001,sample.windZ*currentProfile.windScale*.001);
   if(sunDirection?.isVector3)uniforms.uSunDirection.value.copy(sunDirection).normalize();
   else if(sunDirection&&Number.isFinite(sunDirection.x)&&Number.isFinite(sunDirection.y)&&Number.isFinite(sunDirection.z))uniforms.uSunDirection.value.set(sunDirection.x,sunDirection.y,sunDirection.z).normalize();
   if(sunColor?.isColor)uniforms.uSunColor.value.copy(sunColor);
