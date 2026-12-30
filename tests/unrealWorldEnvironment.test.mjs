@@ -724,3 +724,11 @@ test('high alpine snowdrift and talus components use dedicated authored material
  assert.match(materialScript,/layered_noise_surface\(\s*"M_HighAlpineSnowdrift"/);
  assert.match(materialScript,/layered_noise_surface\(\s*"M_AlpineTalusScree"/);
 });
+
+
+test('alpine cliff outcrops use dedicated layered rock material',()=>{
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ const materialScript=read('../Unreal/MacroDrift/Content/Python/create_macro_drift_materials.py');
+ assert.match(source,/M_AlpineCliffRock\.M_AlpineCliffRock/);
+ assert.match(materialScript,/layered_noise_surface\(\s*"M_AlpineCliffRock"/);
+});
