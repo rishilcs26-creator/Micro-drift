@@ -219,7 +219,6 @@ let scene, camera, renderer, car, garageDisplayRig=null, garageTurntable=null, w
 let lastSpeedBlurIntensity=-1;
 let weatherProfile=null,weatherRain=null,weatherMist=null,weatherClock=0,weatherMaterials=[],roadWetnessMaterials=[],weatherBaseFog=null,weatherBaseBackground=null,groundDetailMaterial=null,dayNightLighting=null,nightSky=null,nightRoadMarkers=null,roadsideLuminaires=null,destinationWindowGlow=null,ambientTraffic=null;
 let openWorldSkyDome=null;
-  openWorldObstaclePlans={trees:[],buildings:[],rocks:[],ridges:[]};
 let openWorldObstaclePlans={trees:[],buildings:[],rocks:[],ridges:[]};
 const roadMarkingMaterials=[];
 const foliageWindMaterials=[];
@@ -801,6 +800,7 @@ function buildWorld() {
   // are retained; old scene resources are released before the new map is made.
   if(scene)scene.traverse(disposeSceneResource);
   openWorldSkyDome=null;
+  openWorldObstaclePlans={trees:[],buildings:[],rocks:[],ridges:[]};
   boxBatches.clear();boxMaterialCache.clear();wheels.length=0;rivalDrivers.length=0;dynamicDominoes=[];windupKey=null;skidMarkMesh=null;skidMarkIndex=0;skidMarkClock=0;
   const map=MAPS[activeMapId],openWorldLayout=activeGameMode==='openWorld'?buildOpenWorldGeometry(map):null,trackData=openWorldLayout||buildTrackGeometry(map);
   openWorldTerrainPlan=openWorldLayout?createOpenWorldTerrainPlan({halfExtent:5000,tileSize:500,baseSurface:map.offroad,seed:Object.keys(MAPS).indexOf(map.id)+1}):null;
