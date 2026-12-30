@@ -34,7 +34,7 @@ test('non-finite or throwing terrain samples fall back to a stable flat contact'
  }
 });
 test('ramp normal is used only when the ramp supplies the highest contact surface',()=>{
- const lowRamp=solveFourWheelContacts({x:0,z:0,yaw:0,height:0},{ramps:[{...ramp,height:.001}],terrainHeightAt:()=>.02});
+ const lowRamp=solveFourWheelContacts({x:0,z:0,yaw:0,height:0},{ramps:[{...ramp,height:.001}],terrainHeightAt:(x,z)=>Math.hypot(x-ramp.x,z-ramp.z)<1e-9?0:.02});
  assert.ok(lowRamp.every(c=>c.height===.02&&c.normalY===1));
  const onRamp=solveFourWheelContacts({x:0,z:0,yaw:0,height:0},{ramps:[ramp]});
  assert.ok(onRamp.every(c=>c.normalY<1));
