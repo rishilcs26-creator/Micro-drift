@@ -63,6 +63,7 @@ test('stuck QA agents engage physical reverse instead of teleporting ahead',()=>
  assert.equal(agent.engine.reverse,true,'the production physics engine should receive reverse input');
  assert.ok(agent.elapsed-initialElapsed<.1,'recovery must not fast-forward the route clock');
  assert.equal(fleet.getReport().incidents.some(e=>e.type==='recovery-start'),true);
+ assert.equal(fleet.getReport().unreachableAgents,0);
 });
 
 test('test fleet creates independent physics engines for each planned vehicle',()=>{
@@ -175,4 +176,6 @@ test('every open-world map wires coverage agents into physics, traffic rendering
  assert.match(bot,/q==='fleet'/);
  assert.match(bot,/map coverage/);
  assert.match(html,/coverage-grid-200-agent-2/);
+ assert.match(html,/qa-fleet-physical-recovery-1/);
+ assert.match(bot,/failed recoveries/);
 });
