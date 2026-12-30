@@ -34,9 +34,10 @@ export function createOpenWorldObstacleColliders({trees=[],buildings=[],rocks=[]
  }
  for(const building of buildings){
   if(!building||![building.x,building.z,building.yaw,building.width,building.depth].every(Number.isFinite)||building.width<=0||building.depth<=0)continue;
-  const c=Math.cos(building.yaw),s=Math.sin(building.yaw),hw=building.width*.5,hd=building.depth*.5;
-  const point=(along,side)=>({x:building.x+along*s+side*c,z:building.z+along*c-side*s});
-  const corners=[point(-hw,-hd),point(hw,-hd),point(hw,hd),point(-hw,hd)];
+  const c=Math.cos(building.yaw),s=Math.sin(building.yaw),hw=building.width*.5+1,hd=building.depth*.5+1.75;
+  // Match the visible plinth/roof and forward canopy: 1 m side/rear overhang, 2.5 m front overhang.
+  const point=(along,side)=>({x:building.x+(along+.75)*s+side*c,z:building.z+(along+.75)*c-side*s});
+  const corners=[point(-hd,-hw),point(-hd,hw),point(hd,hw),point(hd,-hw)];
   for(let i=0;i<4;i++)pushSegment(segments,corners[i],corners[(i+1)%4],.42);
  }
  // Continuous mountain-belt edges are solid boundaries, not a visual-only backdrop.
