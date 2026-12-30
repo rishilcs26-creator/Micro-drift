@@ -199,10 +199,17 @@ Repository inventory at the time this map was authored: **197 JavaScript source 
 ## Far-field vegetation LOD design
 
 - Spatially batched InstancedMeshes retain their full-density representation near the player and switch to a deterministic, evenly distributed subset at distance.
+- The far-density ratio and detail transition range are destination-specific across all eleven maps: dense forest regions retain more distant instances and a longer PC detail range, while dense urban/industrial regions use leaner far representations. Mobile compatibility profiles use lower far density and shorter detail ranges.
 - The proxy shares original geometry and material; only instance transforms and optional per-instance colors are copied. This reduces distant instance vertex work but adds a smaller instance buffer and does not reduce draw-call count.
 - Detail transitions use a separate hysteresis band from the cell visibility/culling band. Both representations are hidden when the cell leaves its visibility budget.
 - Sparse batches remain full-density rather than dropping below a minimum useful representation. Original full-density transforms remain available for close-range return.
 - This is vegetation density LOD, not a merged-mesh HLOD. Visual transition quality and PC GPU benefit still require browser inspection and target-hardware profiling.
+
+## Biome-specific vegetation streaming profiles
+
+- `src/openWorldVegetationLodProfile.js` defines independent PC and mobile density/detail-distance budgets for all eleven destination IDs.
+- `src/main.js` selects the profile from the active destination when creating each spatial vegetation batch. Existing per-category cell visibility distances remain authoritative; the profile scales the inner full-detail transition and far-density ratio.
+- The profiles are policy defaults, not measured hardware-optimal values. Browser visual inspection and target-PC profiling are still required to tune them.
 
 ## Test and evidence map
 
