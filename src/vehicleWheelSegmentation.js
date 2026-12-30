@@ -332,11 +332,6 @@ export function createWheelCandidateConfidenceReport(candidates, best, wheelCent
       ? Math.hypot(candidate.center[0] - expected[0], candidate.center[2] - expected[2]) <= 0.12 &&
         Math.abs(candidate.center[1] - expected[1]) <= 0.12
       : candidate.quadrant?.name === name);
-    const ranked = nearby.slice().sort((a, b) => {
-      const scoreA = a.root === selected?.root ? selected.score : 0;
-      const scoreB = b.root === selected?.root ? selected.score : 0;
-      return scoreB - scoreA;
-    });
     const seed = selected && candidates.find(candidate => candidate.root === selected.root);
     const offset = seed && expected
       ? seed.center.map((value, axis) => value - expected[axis])
@@ -563,6 +558,7 @@ export function segmentReferenceWheelNodes(model, chassis, { THREE, rotationY = 
     componentCount: data.faceCounts.reduce((count, faces) => count + (faces > 0 ? 1 : 0), 0),
     wheelTriangleCounts: wheelBuilds.map(build => build.geometry.index.count / 3),
     wheelIsolationAudit,
+    wheelCandidateConfidence: createWheelCandidateConfidenceReport(anchors.candidates, anchors.best, wheelCenters),
     wheelAnchorCenters: WHEEL_QUADRANTS.map(quadrant => ({ name: quadrant.name, center: anchors.best.get(quadrant.name).center })),
     bodyTriangleCount: bodyGeometry.index.count / 3
   };
