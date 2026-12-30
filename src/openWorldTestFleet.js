@@ -137,7 +137,7 @@ export function createOpenWorldTestFleet(plan=[],{
  };
  return {
   mapId,agents,
-  step(dt,{bounds=null,surfaceAt=null,terrainHeightAt=null,frameTimeMs=null}={}){
+  step(dt,{bounds=null,surfaceAt=null,terrainHeightAt=null,terrainGradeAt=null,frameTimeMs=null}={}){
    const frameStartedAt=clock(),frame=clamp(Number.isFinite(dt)?dt:0,0,.05);if(frame<=0||!agents.length)return this.getVehicles();
    elapsed+=frame;lastFrameTimeMs=Number.isFinite(frameTimeMs)?Math.max(0,frameTimeMs):frame*1000;
    if(bounds?.colliders!==staticColliderSource){staticColliderSource=bounds?.colliders||null;staticColliderIndex=createStaticColliderIndex(staticColliderSource);}
@@ -206,7 +206,8 @@ export function createOpenWorldTestFleet(plan=[],{
       throttle:effectiveThrottle,brake:effectiveBrake,steer,handbrake:false,boost:false,reverse:reversing,
       surface:typeof surfaceAt==='function'?surfaceAt(engine.x,engine.z):'grass',
       surfaceAt:typeof surfaceAt==='function'?surfaceAt:null,
-      terrainHeightAt:typeof terrainHeightAt==='function'?terrainHeightAt:null
+      terrainHeightAt:typeof terrainHeightAt==='function'?terrainHeightAt:null,
+      terrainGradeAt:typeof terrainGradeAt==='function'?terrainGradeAt:null
      },physicsBounds);
      agent.yawRate=wrap(sim.yaw-agent.latest.yaw)/Math.max(.001,stepDt);agent.latest=sim;processedSteps++;
      const collisions=Math.max(0,sim.collisionCount-previousCollisions);
