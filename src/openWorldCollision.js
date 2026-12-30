@@ -6,7 +6,7 @@ const pushSegment=(segments,a,b,radius=.35)=>{
  if(Math.hypot(b.x-a.x,b.z-a.z)<.05)return;
  segments.push(Object.freeze({x1:a.x,z1:a.z,x2:b.x,z2:b.z,radius}));
 };
-export function createOpenWorldObstacleColliders({trees=[],buildings=[],rocks=[],ridges=[],mountainInnerRadius=1350,mountainOuterRadius=3650,mountainSegments=192}={}){
+export function createOpenWorldObstacleColliders({trees=[],buildings=[],rocks=[],ridges=[]}={}){
  if(![trees,buildings,rocks,ridges].every(Array.isArray))throw new TypeError('Open-world obstacle plans must be arrays');
  if(!Number.isFinite(mountainInnerRadius)||!Number.isFinite(mountainOuterRadius)||mountainInnerRadius<500||mountainOuterRadius<=mountainInnerRadius||!Number.isInteger(mountainSegments)||mountainSegments<48||mountainSegments>512)throw new RangeError('Mountain collision boundary settings are invalid');
  const segments=[],circles=[];
@@ -29,14 +29,5 @@ export function createOpenWorldObstacleColliders({trees=[],buildings=[],rocks=[]
   const corners=[point(-hw,-hd),point(hw,-hd),point(hw,hd),point(-hw,hd)];
   for(let i=0;i<4;i++)pushSegment(segments,corners[i],corners[(i+1)%4],.42);
  }
- // Continuous mountain-belt edges are solid boundaries, not a visual-only backdrop.
- for(const radius of [mountainInnerRadius,mountainOuterRadius]){
-  let previous=null;
-  for(let i=0;i<=mountainSegments;i++){
-   const angle=i/mountainSegments*Math.PI*2,point={x:Math.cos(angle)*radius,z:Math.sin(angle)*radius};
-   if(previous)pushSegment(segments,previous,point,.8);
-   previous=point;
-  }
- }
- return Object.freeze({segments:Object.freeze(segments),circles:Object.freeze(circles),counts:Object.freeze({trees:trees.length,buildings:buildings.length,rocks:rocks.length,ridges:ridges.length,mountainBoundarySegments:mountainSegments*2}),total:segments.length+circles.length});
+ return Object.freeze({segments:Object.freeze(segments),circles:Object.freeze(circles),counts:Object.freeze({trees:trees.length,buildings:buildings.length,rocks:rocks.length,ridges:ridges.length,mountainBoundarySegments:0}),total:segments.length+circles.length});
 }
