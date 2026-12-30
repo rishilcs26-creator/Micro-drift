@@ -125,6 +125,7 @@ import { createMountainMeadowPlan } from './openWorldMountainMeadows.js?v=mounta
 import { registerMountainFoliageWindMaterial } from './mountainFoliageWind.js?v=mountain-foliage-wind-1';
 import { createMountainStreamPlan } from './openWorldMountainStreams.js?v=mountain-streams-1';
 import { registerMountainStreamMaterial } from './mountainStreamMaterial.js?v=mountain-stream-material-2';
+import { registerMountainPlungeFoamMaterial } from './mountainPlungeFoamMaterial.js?v=plunge-foam-flow-1';
 import { createMountainStreamDetailPlan } from './openWorldMountainStreamDetails.js?v=mountain-stream-details-1';
 import { createMountainStreamPoolPlan } from './openWorldMountainStreamPools.js?v=mountain-stream-pools-1';
 import { createMountainPoolWetRockPlan } from './openWorldMountainWetRocks.js?v=mountain-wet-rocks-1';
@@ -1489,6 +1490,7 @@ function buildWorld() {
         plungeFoamGeometry.setAttribute('position',new THREE.Float32BufferAttribute(streamDetail.plungeFoamPositions,3));
         plungeFoamGeometry.setIndex(streamDetail.plungeFoamIndices);plungeFoamGeometry.computeVertexNormals();plungeFoamGeometry.computeBoundingSphere();
         const plungeFoamMaterial=new THREE.MeshStandardMaterial({color:0xe1eeee,roughness:.34,metalness:0,transparent:true,opacity:.48,depthWrite:false,side:THREE.DoubleSide});
+        registerMountainPlungeFoamMaterial(plungeFoamMaterial,flowUniforms);
         const plungeFoamMesh=new THREE.Mesh(plungeFoamGeometry,plungeFoamMaterial);
         plungeFoamMesh.name='open-world-mountain-waterfall-plunge-pool-foam';plungeFoamMesh.castShadow=false;plungeFoamMesh.receiveShadow=false;scene.add(plungeFoamMesh);
       }
