@@ -8,7 +8,9 @@ test('regional terrain LOD covers the complete map with bounded power-of-two chu
  const plan=createRegionalTerrainLodPlan({heightAt,extent:2000,chunkSize:500,segments:[32,16,8,4],thresholds:[600,1200,1800]});
  assert.equal(plan.columns,8);assert.equal(plan.chunks.length,64);
  assert.deepEqual(plan.segments,[32,16,8,4]);
- assert.ok(plan.chunks.every(c=>c.vertexCount===(c.segments+1)**2));
+ assert.ok(plan.chunks.every(c=>c.surfaceVertexCount===(c.segments+1)**2));
+ assert.ok(plan.chunks.every(c=>c.vertexCount===c.surfaceVertexCount+4*(c.segments+1)));
+ assert.ok(plan.chunks.every(c=>c.skirtDepth===32));
  assert.ok(plan.chunks.every(c=>c.triangleCount===c.segments*c.segments*2));
  const bounds=plan.chunks.reduce((b,c)=>({minX:Math.min(b.minX,c.x0),maxX:Math.max(b.maxX,c.x0+plan.chunkSize),minZ:Math.min(b.minZ,c.z0),maxZ:Math.max(b.maxZ,c.z0+plan.chunkSize)}),{minX:Infinity,maxX:-Infinity,minZ:Infinity,maxZ:-Infinity});
  assert.deepEqual(bounds,{minX:-2000,maxX:2000,minZ:-2000,maxZ:2000});
