@@ -140,7 +140,13 @@ Repository inventory at the time this map was authored: **196 JavaScript source 
 - Coastal Expressway — `pencil`
 - Canyon Switchbacks — `domino`
 - Midnight Forest — `watch`
-- [Remaining destinations are generated from `src/maps.js`; use the refresh script for the authoritative full roster.]
+- Lakeside Highlands — `painter`
+- Sunset Coast — `vinyl`
+- Redwood Pass — `carpenter`
+- Old Town District — `scholar`
+- Industrial Port — `mechanic`
+- Golden Plains — `breakfast`
+- Mountain Frontier — `attic`
 
 ## Autonomous map QA contract
 
