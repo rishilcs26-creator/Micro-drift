@@ -68,6 +68,9 @@ protected:
     TArray<TObjectPtr<UStaticMeshComponent>> BridgeGirders;
 
     UPROPERTY(Transient)
+    TArray<TObjectPtr<UStaticMeshComponent>> BridgeRailingPosts;
+
+    UPROPERTY(Transient)
     TArray<TObjectPtr<UProceduralMeshComponent>> BridgeRailings;
 
     UPROPERTY(Transient)
