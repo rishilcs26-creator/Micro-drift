@@ -1397,6 +1397,7 @@ function buildWorld() {
     const streamPlan=createMountainStreamPlan({terrain:mountainBelt.positions,innerRadius:1350,outerRadius:3650,angularSegments:192,radialSegments:20,streamCount:4,width:5.2,waterLift:.32,seed:Object.keys(MAPS).indexOf(map.id)+4409});
     const streamGeometry=new THREE.BufferGeometry();
     streamGeometry.setAttribute('position',new THREE.Float32BufferAttribute(streamPlan.positions,3));
+    streamGeometry.setAttribute('streamFlowDistance',new THREE.Float32BufferAttribute(streamPlan.flowDistances,1));
     streamGeometry.setIndex(streamPlan.indices);streamGeometry.computeVertexNormals();streamGeometry.computeBoundingSphere();
     const streamFlow=createMountainStreamFlowConfig({speed:1.2,intensity:.12,scale:.42});
     const streamFlowUniforms={time:{value:0},intensity:{value:streamFlow.intensity},scale:{value:streamFlow.scale}};
