@@ -6,7 +6,6 @@
 #include "Components/SkyLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
-#include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "ProceduralMeshComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -1118,16 +1117,21 @@ void AMacroDriftWorldBuilder::BuildRoadBridge()
 
 void AMacroDriftWorldBuilder::ConfigureLighting()
 {
+    // A warm directional key and a cool skylight establish readable alpine depth.
     if (Sun)
     {
         Sun->SetWorldRotation(FRotator(-32.0f, -38.0f, 0.0f));
         Sun->SetIntensity(100000.0f);
         Sun->SetLightColor(FLinearColor(1.0f, 0.91f, 0.79f));
         Sun->SetCastShadows(true);
+        Sun->SetVolumetricScatteringIntensity(0.8f);
     }
     if (SkyLight)
     {
         SkyLight->SetIntensity(1.15f);
+        SkyLight->SetLightColor(FLinearColor(0.72f, 0.82f, 1.0f));
+        SkyLight->SetLowerHemisphereColor(FLinearColor(0.075f, 0.09f, 0.105f));
+        SkyLight->SetIndirectLightingIntensity(1.1f);
         SkyLight->bRealTimeCapture = true;
     }
     if (HeightFog)
@@ -1135,7 +1139,11 @@ void AMacroDriftWorldBuilder::ConfigureLighting()
         HeightFog->SetFogDensity(0.0065f);
         HeightFog->SetFogHeightFalloff(0.18f);
         HeightFog->SetFogInscatteringColor(FLinearColor(0.53f, 0.63f, 0.72f));
+        HeightFog->SetStartDistance(9000.0f);
         HeightFog->SetVolumetricFog(true);
+        HeightFog->SetVolumetricFogViewDistance(24000.0f);
+        HeightFog->SetVolumetricFogExtinctionScale(0.72f);
+        HeightFog->SetVolumetricFogScatteringDistribution(0.25f);
     }
     if (PostProcess)
     {
