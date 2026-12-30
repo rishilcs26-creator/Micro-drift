@@ -204,4 +204,13 @@ layered_noise_surface(
     0.97, 12.0
 )
 
+
+
+layered_noise_surface(
+    "M_AlpineCliffRock",
+    unreal.LinearColor(0.075, 0.088, 0.095, 1.0),
+    unreal.LinearColor(0.29, 0.31, 0.32, 1.0),
+    0.95, 10.5
+)
+
 unreal.log("MACRO DRIFT authored surface material set is ready: " + MATERIAL_DIR)
