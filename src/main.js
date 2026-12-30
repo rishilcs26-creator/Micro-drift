@@ -3427,6 +3427,9 @@ float macroRoadGrainB = sin(vMacroRoadWorld.x * 8.7 + vMacroRoadWorld.z * 6.4) *
 float macroRoadMicrofacetBreakup = macroRoadGrainA * 0.68 + macroRoadGrainB * 0.32;
 float macroRoadStreakMask = macroRoadWetMask * (1.0 - macroRoadPuddle * 0.72) * uRoadMicrofacetStrength;
 roughnessFactor = clamp(roughnessFactor + macroRoadMicrofacetBreakup * 0.032 * macroRoadStreakMask, 0.04, 1.0);
+float macroRoadDryGrainFade = 1.0 - smoothstep(24.0, 140.0, length(vViewPosition));
+float macroRoadDryGrainMask = (1.0 - macroRoadWetMask * 0.72) * uRoadMicrofacetStrength * macroRoadDryGrainFade;
+roughnessFactor = clamp(roughnessFactor + macroRoadMicrofacetBreakup * 0.024 * macroRoadDryGrainMask, 0.04, 1.0);
 roughnessFactor = mix(roughnessFactor, uRoadRoughness - macroRoadPuddle * 0.08 - macroRoadRipple * 0.12, macroRoadWetMask);\nroughnessFactor = clamp(roughnessFactor - macroRoadPuddleBoundary * 0.035 * macroRoadWetMask, 0.04, 1.0);
 `);
     shader.fragmentShader=shader.fragmentShader.replace('#include <output_fragment>',`// A thin water film darkens exposed asphalt; deeper puddle patches receive
@@ -3439,7 +3442,7 @@ outgoingLight += macroRoadReflectTint * macroRoadRipple * macroRoadWetMask * (0.
 #include <output_fragment>`);
   };
   const previousKey=material.customProgramCacheKey?.bind(material);
-  material.customProgramCacheKey=()=>((previousKey?previousKey():'')+'|macro-open-world-wet-road-reflections-1|pc-wet-road-microfacet-breakup-1|wet-asphalt-film-darkening-1|puddle-boundary-wet-rims-1|dry-asphalt-aggregate-albedo-1');
+  material.customProgramCacheKey=()=>((previousKey?previousKey():'')+'|macro-open-world-wet-road-reflections-1|pc-wet-road-microfacet-breakup-1|wet-asphalt-film-darkening-1|puddle-boundary-wet-rims-1|dry-asphalt-aggregate-albedo-1|dry-asphalt-roughness-grain-1');
   material.userData.roadWetnessUniforms=uniforms;
   roadWetnessMaterials.push(material);
 }
