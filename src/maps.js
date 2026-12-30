@@ -1,3 +1,4 @@
+import {createOpenWorldRegionalRoadPlan} from './openWorldRegionalRoads.js?v=regional-road-graph-1';
 // Eleven full-scale driving destinations. Route coordinates are authored in metres.
 export const MAP_WORLD_SCALE=8; // 1 world unit = 1 metre; layouts are expanded to kilometre-class routes.
 const route=p=>Object.freeze(p.map(point=>Object.freeze(point.map(value=>value*MAP_WORLD_SCALE))));
@@ -44,18 +45,24 @@ const pointSegmentDistance=(x,z,a,b)=>{
 };
 export function buildOpenWorldGeometry(map){
  const plan=OPEN_WORLD_PLANS[map.id]||OPEN_WORLD_PLANS.desk,roads=[],scale=MAP_WORLD_SCALE,streetWidth=9.2;
- for(const path of plan.paths)for(let i=0;i<path.length-1;i++){
-  const rawA=path[i],rawB=path[i+1],a=[rawA[0]*scale,rawA[1]*scale],b=[rawB[0]*scale,rawB[1]*scale],dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
+ const regional=createOpenWorldRegionalRoadPlan({mapId:map.id,seed:Object.keys(MAPS).indexOf(map.id)+41,existingPaths:plan.paths});
+ const pathSpecs=[
+  ...plan.paths.map(points=>({points,width:streetWidth,kind:'destination-street',closed:false})),
+  ...regional.paths.map(path=>({points:path.points.map(p=>[p.x,p.z]),width:path.width,kind:path.kind,closed:path.closed}))
+ ];
+ for(const path of pathSpecs)for(let i=0;i<(path.closed?path.points.length:path.points.length-1);i++){
+  const rawA=path.points[i],rawB=path.points[(i+1)%path.points.length],a=[rawA[0]*scale,rawA[1]*scale],b=[rawB[0]*scale,rawB[1]*scale],dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
   if(length<1)continue;
-  roads.push({x:(a[0]+b[0])/2,z:(a[1]+b[1])/2,length,width:streetWidth,yaw:Math.atan2(dx,dz)});
+  roads.push({x:(a[0]+b[0])/2,z:(a[1]+b[1])/2,length,width:path.width,yaw:Math.atan2(dx,dz),kind:path.kind});
  }
  const first=plan.paths[0],spawnA=[first[0][0]*scale,first[0][1]*scale],spawnB=[first[1][0]*scale,first[1][1]*scale],spawnYaw=Math.atan2(spawnB[0]-spawnA[0],spawnB[1]-spawnA[1]);
  const rawStuntPath=plan.paths.flatMap(path=>path.slice(0,-1).map((a,i)=>({a,b:path[i+1]})))[plan.stunt],stuntPath=rawStuntPath?{a:[rawStuntPath.a[0]*scale,rawStuntPath.a[1]*scale],b:[rawStuntPath.b[0]*scale,rawStuntPath.b[1]*scale]}:{a:spawnA,b:spawnB};
  const stuntYaw=Math.atan2(stuntPath.b[0]-stuntPath.a[0],stuntPath.b[1]-stuntPath.a[1]);
  const stunt={x:(stuntPath.a[0]+stuntPath.b[0])/2,z:(stuntPath.a[1]+stuntPath.b[1])/2,yaw:stuntYaw};
- // Place each destination's four POIs in the largest available off-road pockets.
+ // Road hierarchy now spans a connected 2.2 km regional network. Search the
+ // enlarged playable valley for four separated road-clear destination pockets.
  const candidates=[];
- for(let x=-480;x<=480;x+=40)for(let z=-480;z<=480;z+=40){
+ for(let x=-1320;x<=1320;x+=60)for(let z=-1320;z<=1320;z+=60){
   const clearance=Math.min(...roads.map(road=>{
    const dx=Math.sin(road.yaw)*road.length/2,dz=Math.cos(road.yaw)*road.length/2;
    return pointSegmentDistance(x,z,[road.x-dx,road.z-dz],[road.x+dx,road.z+dz]);
@@ -65,15 +72,15 @@ export function buildOpenWorldGeometry(map){
  candidates.sort((a,b)=>b.clearance-a.clearance);
  const chosen=[];
  for(const candidate of candidates){
-  if(candidate.clearance<22)continue;
-  if(chosen.every(p=>Math.hypot(p.x-candidate.x,p.z-candidate.z)>116))chosen.push(candidate);
+  if(candidate.clearance<28)continue;
+  if(chosen.every(p=>Math.hypot(p.x-candidate.x,p.z-candidate.z)>260))chosen.push(candidate);
   if(chosen.length===4)break;
  }
  if(chosen.length!==4)throw new Error(map.name+' does not have four road-clear POI pockets');
  const districts=DISTRICT_TYPES.map((item,i)=>({...item,x:chosen[i].x,z:chosen[i].z}));
  const start={x:(spawnA[0]+spawnB[0])/2,z:(spawnA[1]+spawnB[1])/2,yaw:spawnYaw};
- const ribbons=plan.paths.map(path=>path.map(point=>[point[0]*scale,point[1]*scale]));
- return {roads,rails:[],ribbons,colliders:{segments:[],circles:[]},start,stunt,districts};
+ const ribbons=pathSpecs.map(path=>({points:path.points.map(point=>[point[0]*scale,point[1]*scale]),width:path.width,kind:path.kind,closed:path.closed}));
+ return {roads,rails:[],ribbons,colliders:{segments:[],circles:[]},start,stunt,districts,regionalRoads:{pathCount:regional.pathCount,totalLength:regional.totalLength*scale,outerRadius:regional.outerRadius*scale}};
 }
 
 export function buildTrackGeometry(map){

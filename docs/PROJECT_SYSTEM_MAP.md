@@ -34,6 +34,12 @@ mindmap
       11 destination identities
       10 km by 10 km terrain envelope
       500 m terrain planning tiles
+      Connected regional road graph
+        Inner distributor loop
+        Eight radial arterials
+        Outer regional loop
+        Eight local access loops
+        Feeder roads to destination streets
       Road network and shoulders
       Bridges and roadside infrastructure
       Districts and architecture
@@ -112,7 +118,7 @@ flowchart TD
 
 ## Repository size and code families
 
-Repository inventory at the time this map was authored: **196 JavaScript source modules** and **187 Node regression test files**. The generator maintains exact counts and a full file-level inventory.
+Repository inventory at the time this map was authored: **197 JavaScript source modules** and **189 Node regression test files**. The generator maintains exact counts and a full file-level inventory.
 
 | System family | Main entry points / representative modules | Responsibility |
 |---|---|---|
@@ -162,13 +168,15 @@ Repository inventory at the time this map was authored: **196 JavaScript source 
 ## Current scale and world-density audit
 
 - Open-world terrain is planned over a **10 km × 10 km** envelope in **500 m** planning tiles (20 × 20 tiles).
-- The authored free-drive road spines in `src/maps.js` are currently much more concentrated around the central destination area than the full terrain envelope. The terrain envelope is large, but that alone does not make the entire map geographically rich or densely explorable.
+- Every open-world destination now receives a deterministic regional road hierarchy: an inner distributor loop, eight radial arterials, an outer regional loop, eight local access loops and feeder links to its authored destination streets. The network reaches roughly 1.05 km from the centre and adds about 18–22 km of connected road length depending on the map seed.
+- Regional road geometry currently uses the established common road datum. It is not yet height-graded to the mountain/terrain mesh; full terrain-height road grading and matching vehicle physics/collision are a required next milestone.
+- The regional network materially improves the central valley, but it does not mean the entire 10 km × 10 km terrain envelope is fully authored or traversable.
 - The QA fleet is deliberately spread over the full 10 km envelope. Its heatmap must therefore be interpreted alongside actual terrain mesh, slope, obstacle and playable-boundary data. A visited grid cell is not proof that all subregions or routes in that cell are traversable.
 - Next world milestone: audit each map's actual road/terrain extents, identify under-populated regions, and build connected geography and meaningful destinations across the available space before adding another layer of small cosmetic props.
 
 ## Test and evidence map
 
-The suite currently contains 187 `.test.mjs` files. Important test families include:
+The suite currently contains 189 `.test.mjs` files. Important test families include:
 
 | Test family | Representative files | What it checks |
 |---|---|---|
@@ -197,7 +205,7 @@ The suite currently contains 187 `.test.mjs` files. Important test families incl
 
 ## Known gaps and next milestones
 
-1. **World geography and density:** expand connected roads, settlements, terrain features and discoverable destinations across the full map envelope. The central road spines and full terrain envelope need a deliberate scale/density audit per map.
+1. **World geography and density:** extend the new regional road hierarchy into authored terrain-following routes, meaningful settlements and discoverable destinations across more of the full map envelope. The current regional network is about 2.1 km across and is not yet terrain-height graded.
 2. **Terrain traversability:** validate slopes, cliffs, water boundaries, tree/building collisions, road cuttings, retaining walls, bridges and off-road recovery as one coherent collision system.
 3. **Vehicle runtime:** inspect all four original GLBs in the actual browser; validate scale, ground contact, wheel pivots/axes, suspension travel and articulation before enabling wheel animation.
 4. **Driving quality:** test braking, acceleration, drift initiation/release, surface changes, jumps, collisions, recovery and long sessions with repeatable telemetry.
