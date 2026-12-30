@@ -3645,7 +3645,7 @@ void AMacroDriftWorldBuilder::UpdateAlpineWeather(float DeltaSeconds)
         ? FMath::Clamp(RoadWetnessAccumulationRate, 0.05f, 4.0f)
         : FMath::Clamp(RoadWetnessDryingRate, 0.01f, 1.0f);
     const float UpdatedRoadWetness = FMath::FInterpTo(
-        CurrentRoadWetness, RainSoak, FMath::Clamp(DeltaSeconds, 0.0f, 0.1f), WetnessRate);
+        CurrentRoadWetness, RainSoak, FMath::Clamp(WeatherDeltaSeconds, 0.0f, 0.1f), WetnessRate);
     if (FMath::Abs(CurrentRoadWetness - UpdatedRoadWetness) > 0.0015f)
     {
         SetRoadWetness(UpdatedRoadWetness);
