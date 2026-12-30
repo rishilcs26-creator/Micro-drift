@@ -524,3 +524,17 @@ test('alpine streams gain terrain-sampled wet gravel margins on both banks',()=>
  assert.match(source,/Dynamic->SetScalarParameterValue\(TEXT\("Roughness"\), 0\.64f\)/);
  assert.match(source,/AlpineStreamWetMargins\.Add\(Margin\)/);
 });
+
+
+test('alpine stream channels receive sparse flow-aligned riffle highlights',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/TObjectPtr<UInstancedStaticMeshComponent> AlpineStreamRiffles/);
+ assert.match(header,/void BuildAlpineStreamRiffles\(\)/);
+ assert.match(source,/BuildAlpineStreamRiffles\(\);/);
+ assert.match(source,/constexpr int32 RiffleStations = 36/);
+ assert.match(source,/AlpineStreamRiffles->SetCullDistances\(6500, 18000\)/);
+ assert.match(source,/AlpineStreamRiffles->SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
+ assert.match(source,/const FVector Forward = \(After - Before\)\.GetSafeNormal2D\(\)/);
+ assert.match(source,/AlpineStreamRiffles->AddInstanceWorldSpace\(RiffleTransform\)/);
+});
