@@ -122,7 +122,7 @@ import { createNightRoadMarkerPlan, sampleNightRoadMarkerGlow } from './nightRoa
 import { createRoadsideLuminairePlan, sampleRoadsideLuminaireState } from './openWorldLuminaires.js?v=cinematic-roadside-lighting-1';
 import { createDestinationWindowGlowPlan, sampleDestinationWindowGlow } from './destinationWindowGlow.js?v=destination-window-glow-1';
 import { sampleOpenWorldTraffic } from './openWorldTraffic.js?v=progressive-brake-lamps-1';
-import { createOpenWorldTestFleet } from './openWorldTestFleet.js?v=autonomous-map-test-fleet-1&coverage-grid-200-agent-2&adaptive-fleet-budget-1&qa-fleet-physical-recovery-1&qa-fleet-terrain-cost-1';
+import { createOpenWorldTestFleetWorker } from './openWorldTestFleetWorkerBridge.js?v=worker-backed-autonomous-qa-fleet-1';
 import { createOpenWorldFleetExportPacket, serializeOpenWorldFleetExportPacket, formatOpenWorldFleetSummary, createOpenWorldFleetCompactPacket, serializeOpenWorldFleetCompactPacket } from './openWorldFleetReportExport.js?v=qa-fleet-report-export-3';
 import { createOpenWorldCoveragePlan } from './openWorldCoveragePlan.js?v=full-map-offroad-coverage-1';
 import { sampleTrafficHeadlightResponse } from './openWorldTrafficLighting.js?v=weather-responsive-traffic-headlights-1';
@@ -239,7 +239,7 @@ let weatherProfile=null,weatherRain=null,weatherMist=null,weatherClock=0,weather
 const OPEN_WORLD_FLEET_HISTORY_KEY='macro-drift.open-world-fleet-history.v1';
 let openWorldFleetHistory={};
 try{const saved=JSON.parse(localStorage.getItem(OPEN_WORLD_FLEET_HISTORY_KEY)||'{}');if(saved&&typeof saved==='object'&&!Array.isArray(saved))openWorldFleetHistory=saved;}catch{}
-function persistOpenWorldFleetReport(){if(!openWorldTestFleet)return;try{const report=openWorldTestFleet.getReport();openWorldFleetHistory={...openWorldFleetHistory,[report.mapId||activeMapId]:report};localStorage.setItem(OPEN_WORLD_FLEET_HISTORY_KEY,JSON.stringify(openWorldFleetHistory));}catch{}}
+function persistOpenWorldFleetReport(){if(!openWorldTestFleet)return;try{const report=openWorldTestFleet.getReport();if(!report)return;openWorldFleetHistory={...openWorldFleetHistory,[report.mapId||activeMapId]:report};localStorage.setItem(OPEN_WORLD_FLEET_HISTORY_KEY,JSON.stringify(openWorldFleetHistory));}catch{}}
 window.addEventListener('pagehide',persistOpenWorldFleetReport);
 const roadMarkingMaterials=[];
 const foliageWindMaterials=[];
@@ -847,7 +847,7 @@ function disposeSceneResource(object){
   if(object.material){for(const material of Array.isArray(object.material)?object.material:[object.material])if(material&&typeof material.dispose==='function')material.dispose();}
 }
 function buildWorld() {
-  persistOpenWorldFleetReport();openWorldTestFleet=null;openWorldFleetStaticColliders=null;openWorldFleetPersistClock=0;openWorldTerrainHeightSampler=null;openWorldTerrainLod=null;openWorldTerrainLodMeshes=new Map();openWorldTerrainLodApply=null;openWorldRoadGradeReport=null;openWorldRoadNetworkReport=null;openWorldRoadCorridorReport=null;
+  openWorldTestFleet?.dispose?.();persistOpenWorldFleetReport();openWorldTestFleet=null;openWorldFleetStaticColliders=null;openWorldFleetPersistClock=0;openWorldTerrainHeightSampler=null;openWorldTerrainLod=null;openWorldTerrainLodMeshes=new Map();openWorldTerrainLodApply=null;openWorldRoadGradeReport=null;openWorldRoadNetworkReport=null;openWorldRoadCorridorReport=null;
   OPEN_WORLD_ROADSIDE_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_RETAINING_WALL_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_ROAD_CUT_COLLIDERS={segments:[],circles:[]};
@@ -1804,7 +1804,17 @@ function buildWorld() {
   buildRoadsideLighting({roads:trackData.roads,plan:roadsideLampPlan,addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(scene,w,h,d,material,x,y,z,rx,ry,rz),mat});
   if(ambientTraffic?.plan?.length){
     openWorldFleetStaticColliders={segments:[...OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.segments,...OPEN_WORLD_SCENERY_COLLIDERS.segments,...OPEN_WORLD_ROADSIDE_COLLIDERS.segments,...OPEN_WORLD_RETAINING_WALL_COLLIDERS.segments,...OPEN_WORLD_ROAD_CUT_COLLIDERS.segments,...OPEN_WORLD_DRAINAGE_HEADWALL_COLLIDERS.segments,...OPEN_WORLD_SCENIC_STOP_COLLIDERS.segments,...OPEN_WORLD_DISCOVERY_LANDMARK_COLLIDERS.segments],circles:[...OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.circles,...OPEN_WORLD_SCENERY_COLLIDERS.circles,...OPEN_WORLD_ROADSIDE_COLLIDERS.circles,...OPEN_WORLD_RETAINING_WALL_COLLIDERS.circles,...OPEN_WORLD_ROAD_REFLECTOR_COLLIDERS.circles,...OPEN_WORLD_SCENIC_STOP_COLLIDERS.circles,...OPEN_WORLD_ROADSIDE_LAMP_COLLIDERS.circles]};
-    openWorldTestFleet=createOpenWorldTestFleet(ambientTraffic.plan,{mapId:map.id,maxAgents:200,batchSize:mobileGraphics?20:40,initialBatchSize:mobileGraphics?8:16,frameBudgetMs:mobileGraphics?2.5:4.5,targetFrameMs:mobileGraphics?33:16.7,sampleInterval:1,sampleCapacity:480,halfExtent:5000,gridColumns:50,gridRows:50});
+    const mapIndex=Object.keys(MAPS).indexOf(map.id);
+    openWorldTestFleet=createOpenWorldTestFleetWorker({
+      plan:ambientTraffic.plan,
+      options:{mapId:map.id,maxAgents:200,batchSize:mobileGraphics?20:40,initialBatchSize:mobileGraphics?8:16,frameBudgetMs:mobileGraphics?2.5:4.5,targetFrameMs:mobileGraphics?33:16.7,sampleInterval:1,sampleCapacity:480,halfExtent:5000,gridColumns:50,gridRows:50},
+      environment:{
+        terrain:{roads:trackData.roads,extent:5000,segments:512,seed:mapIndex+211,roadClearance:34,maxRelief:biome.relief,edgeFade:620,detailExtent:520,detailSeed:mapIndex+73,detailRoadClearance:34,detailMaxRelief:13},
+        surface:{halfExtent:5000,tileSize:500,baseSurface:map.offroad,seed:mapIndex+1}
+      },
+      bounds:OPEN_WORLD_PHYSICS_BOUNDS,
+      staticColliders:openWorldFleetStaticColliders
+    });
     ambientTraffic.fleet=openWorldTestFleet;
   }
   // Build 2.39: reflective route-edge delineators improve corner/road readability.

@@ -1,0 +1,58 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createOpenWorldFleetWorkerRuntime} from '../src/openWorldFleetWorkerRuntime.js';
+import {createOpenWorldTestFleetWorker} from '../src/openWorldTestFleetWorkerBridge.js';
+import {createOpenWorldCoveragePlan} from '../src/openWorldCoveragePlan.js';
+
+const environment={
+ terrain:{roads:[],extent:600,segments:24,seed:1,roadClearance:34,maxRelief:12,edgeFade:100,detailExtent:0,detailSeed:2,detailRoadClearance:34,detailMaxRelief:0},
+ surface:{halfExtent:600,tileSize:100,baseSurface:'grass',seed:1}
+};
+const plan=createOpenWorldCoveragePlan({halfExtent:500,agentCount:1,gridColumns:1,lanesPerCell:8,seed:4});
+const config={plan,options:{mapId:'worker-test',maxAgents:1,batchSize:1,initialBatchSize:1,frameBudgetMs:2.5,targetFrameMs:16.7,sampleInterval:1,sampleCapacity:8,halfExtent:600,gridColumns:10,gridRows:10},environment,bounds:{minX:-600,maxX:600,minZ:-600,maxZ:600},staticColliders:{segments:[],circles:[]}};
+
+test('worker runtime initializes production physics fleet with deterministic terrain samplers',()=>{
+ const messages=[],runtime=createOpenWorldFleetWorkerRuntime(message=>messages.push(message));
+ runtime.handleMessage({type:'init',config});
+ assert.equal(messages[0].type,'ready');
+ assert.equal(messages[0].report.mapId,'worker-test');
+ assert.equal(messages[0].report.agentCount,1);
+ assert.ok(Number.isFinite(messages[0].vehicles[0].x));
+});
+
+test('worker runtime advances physics and serves current report snapshots',()=>{
+ const messages=[],runtime=createOpenWorldFleetWorkerRuntime(message=>messages.push(message));
+ runtime.handleMessage({type:'init',config});
+ runtime.handleMessage({type:'step',dt:.05,frameTimeMs:16.7});
+ runtime.handleMessage({type:'report'});
+ const complete=messages.find(message=>message.type==='step-complete');
+ const report=messages.filter(message=>message.type==='snapshot').at(-1);
+ assert.ok(complete);
+ assert.equal(report.report.processedPhysicsSteps,1);
+ assert.equal(report.report.elapsedSeconds,.05);
+});
+
+test('worker bridge coalesces frame deltas and exposes execution telemetry',async()=>{
+ const original=globalThis.Worker;
+ class FakeWorker{
+  constructor(){this.listeners={};this.runtime=createOpenWorldFleetWorkerRuntime(data=>queueMicrotask(()=>this.listeners.message?.({data})));}
+  addEventListener(type,callback){this.listeners[type]=callback;}
+  postMessage(data){queueMicrotask(()=>this.runtime.handleMessage(data));}
+  terminate(){}
+ }
+ globalThis.Worker=FakeWorker;
+ try{
+  const fleet=createOpenWorldTestFleetWorker(config);
+  await new Promise(resolve=>setTimeout(resolve,0));
+  fleet.step(.05,{frameTimeMs:16.7});
+  await new Promise(resolve=>setTimeout(resolve,0));
+  const report=fleet.requestReport();
+  await new Promise(resolve=>setTimeout(resolve,0));
+  const latest=fleet.getReport();
+  assert.equal(latest.mapId,'worker-test');
+  assert.equal(latest.execution.mode,'worker');
+  assert.equal(latest.execution.pendingSeconds,0);
+  assert.ok(latest.processedPhysicsSteps>=1);
+  fleet.dispose();
+ }finally{if(original===undefined)delete globalThis.Worker;else globalThis.Worker=original;}
+});

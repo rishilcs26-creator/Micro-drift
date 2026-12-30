@@ -744,3 +744,13 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Reports expose the estimated per-probe cost and `singleStepOverBudget`, distinguishing an irreducible single-step cost from an oversized batch.
 - This governor controls probe count, not the duration of one synchronous physics step. A single step can still exceed budget; worker offload or deeper engine profiling would be needed to remove that floor.
 - Coverage remains measured from actual visited cells. A short run is expected to be incomplete; do not interpret allocated routes as visited coverage.
+
+
+## Worker-backed autonomous QA fleet
+
+- The 200-agent production-physics fleet is initialized and stepped in a dedicated ES-module Web Worker, isolating its synchronous physics work from the rendering/input main thread.
+- The worker reconstructs the same deterministic 512-segment regional apron height field and 500 m biome surface tiles from the active map's road, relief and surface seeds. It also receives the exact static-collider set used by the main-thread fleet before this change.
+- Main-to-worker frame deltas are coalesced into a single in-flight message and bounded to 0.75 s of pending simulation time. Excess time is counted as dropped rather than silently hidden; report execution metadata exposes worker/fallback mode and backlog.
+- The worker returns a complete report and vehicle snapshot at initialization and at one-second simulation intervals. The existing 30-second localStorage persistence cadence and manual Settings exports continue to use the latest received snapshot.
+- Browsers without module Worker support, or where worker creation fails, dynamically load the original fleet on the main thread as an explicit compatibility fallback. This fallback preserves function but does not provide main-thread isolation.
+- Worker isolation improves main-thread responsiveness; it does not guarantee faster total fleet throughput. CPU contention, backlog, full-map coverage duration and target-PC performance still require browser/runtime measurements.
