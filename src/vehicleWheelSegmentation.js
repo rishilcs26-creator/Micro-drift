@@ -293,6 +293,28 @@ export function assignWheelComponentRootsToAnchors(candidates, best, { includeNe
   return assignments;
 }
 
+/**
+ * Reject wheel splits that technically produce four groups but capture only
+ * tiny brake/trim fragments, or wildly different amounts of geometry per
+ * corner. This is a fail-closed confidence gate: the untouched GLB remains
+ * visible whenever the extracted geometry does not look like four tyres.
+ */
+export function validateWheelIsolationMetrics(triangleCounts, { minimumTriangles = 96, maximumCornerRatio = 8 } = {}) {
+  if (!Array.isArray(triangleCounts) || triangleCounts.length !== 4 ||
+      triangleCounts.some(count => !Number.isInteger(count) || count < 0)) {
+    return { valid: false, reason: 'wheel-isolation-four-corner-metrics-required' };
+  }
+  const minimum = Math.min(...triangleCounts);
+  const maximum = Math.max(...triangleCounts);
+  if (minimum < minimumTriangles) {
+    return { valid: false, reason: 'wheel-isolation-triangle-count-too-low', minimum, maximum };
+  }
+  if (maximum / Math.max(minimum, 1) > maximumCornerRatio) {
+    return { valid: false, reason: 'wheel-isolation-corner-geometry-imbalanced', minimum, maximum };
+  }
+  return { valid: true, reason: null, minimum, maximum, cornerRatio: maximum / minimum };
+}
+
 export function analyzeReferenceWheelGeometry(geometry, { rotationY = 0, wheelCenters } = {}) {
   const data = componentData(geometry);
   if (!data) return { loaded: false, reason: 'indexed-triangle-geometry-required' };
@@ -376,6 +398,11 @@ export function segmentReferenceWheelNodes(model, chassis, { THREE, rotationY = 
     }
     faceGroups[face] = group;
     indexCounts[group] += 3;
+  }
+  const isolationMetrics = validateWheelIsolationMetrics(
+    Array.from(indexCounts).slice(1).map(count => count / 3));
+  if (!isolationMetrics.valid) {
+    return { loaded: false, reason: isolationMetrics.reason, isolationMetrics };
   }
   if (Array.from(indexCounts).slice(1).some(count => count < 36)) {
     return { loaded: false, reason: 'wheel-component-triangles-incomplete-after-envelope-clipping' };
