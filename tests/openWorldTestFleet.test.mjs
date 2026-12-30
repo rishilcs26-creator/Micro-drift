@@ -241,9 +241,9 @@ test('all eleven open-world destinations receive 200 map-wide off-road coverage 
  const mapEntries=Object.values(MAPS);
  assert.equal(mapEntries.length,11);
  for(const [index,map] of mapEntries.entries()){
-  const plan=createOpenWorldCoveragePlan({halfExtent:5000,agentCount:200,gridColumns:14,lanesPerCell:8,seed:index+2101});
+  const plan=createOpenWorldCoveragePlan({halfExtent:5000,agentCount:200,gridColumns:15,gridRows:14,lanesPerCell:8,seed:index+2101});
   assert.equal(plan.length,200,map.id+' should receive 200 test agents');
-  assert.equal(new Set(plan.slice(0,196).map(v=>v.cellId)).size,196,map.id+' should cover every map grid cell');
+  assert.equal(new Set(plan.map(v=>v.cellId)).size,200,map.id+' should assign a unique map sector to every test agent');
   assert.ok(plan.every(v=>v.path.length===64&&v.coverage&&v.laneOffset===0),map.id+' off-road sweep routes');
   assert.ok(Math.min(...plan.flatMap(v=>v.path.map(s=>s.x)))<=-4970);
   assert.ok(Math.max(...plan.flatMap(v=>v.path.map(s=>s.x)))>=4970);
@@ -270,7 +270,7 @@ test('every open-world map runs invisible background QA physics and saves teleme
   readFile(new URL('../index.html',import.meta.url),'utf8'),
   readFile(new URL('../src/openWorldTestFleet.js',import.meta.url),'utf8')
  ]);
- assert.match(main,/createOpenWorldCoveragePlan\(\{halfExtent:5000,agentCount:200/);
+ assert.match(main,/createOpenWorldCoveragePlan\(\{halfExtent:5000,agentCount:200,gridColumns:15,gridRows:14/);
  assert.match(main,/createOpenWorldTestFleetWorker\(\{/);
  const qaBuildStart=main.indexOf('const trafficPlan=createOpenWorldCoveragePlan');
  const qaBuildEnd=main.indexOf('const windowPlan=',qaBuildStart);
