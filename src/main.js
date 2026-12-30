@@ -86,6 +86,7 @@ import { createOpenWorldRoadRippleState, stepOpenWorldRoadRipples } from './open
 import { SOFT_GROUND_RUT_VISUAL_CAPACITY } from './softGroundRutVisuals.js?v=visible-soft-ground-tire-tracks-1';
 import { createOpenWorldGrassPlan } from './openWorldGrass.js?v=wind-swept-roadside-grass-1';
 import { partitionOpenWorldInstances } from './openWorldInstanceBatches.js?v=spatial-vegetation-culling-1';
+import { createOpenWorldVisibilityBatch, updateOpenWorldVisibilityBatches } from './openWorldVegetationVisibility.js?v=distance-aware-vegetation-budgets-1';
 import { getOpenWorldGroundCoverProfile } from './openWorldGroundCover.js?v=biome-ground-cover-density-1';
 import { createOpenWorldWildflowerPlan } from './openWorldWildflowers.js?v=destination-wildflower-meadows-1';
 import { createOpenWorldGeologyPlan } from './openWorldGeology.js?v=roadside-geology-outcrops-1';
@@ -235,6 +236,14 @@ function persistOpenWorldFleetReport(){if(!openWorldTestFleet)return;try{const r
 window.addEventListener('pagehide',persistOpenWorldFleetReport);
 const roadMarkingMaterials=[];
 const foliageWindMaterials=[];
+const openWorldVegetationVisibilityBatches=[];
+let openWorldVegetationVisibilityClock=0;
+function addOpenWorldVegetationBatch(mesh,cell,{cellSize=500,enterDistance=1800,exitDistance=enterDistance*1.12}={}){
+  const batch=createOpenWorldVisibilityBatch(mesh,cell,{cellSize,enterDistance,exitDistance});
+  openWorldVegetationVisibilityBatches.push(batch);
+  scene.add(mesh);
+  return mesh;
+}
 const foliageSunDirection=new THREE.Vector3();
 const waterfallFlowMaterials=[];
 const poolRippleMaterials=[];
@@ -828,6 +837,7 @@ function buildWorld() {
   pcVehicleReflectionState=createPCVehicleReflectionState();
   discoveryWildlife=null;discoveryWildlifeClock=0;discoveryWildlifeTime=0;
   foliageWindMaterials.length=0;
+  openWorldVegetationVisibilityBatches.length=0;openWorldVegetationVisibilityClock=0;
   roadMarkingMaterials.length=0;
   waterfallFlowMaterials.length=0;
   poolRippleMaterials.length=0;
@@ -1103,7 +1113,7 @@ function buildWorld() {
       cell.items.forEach((tree,index)=>{
         treeTransform.position.set(tree.x,2.6*tree.scale,tree.z);treeTransform.rotation.set(0,tree.rotation,0);treeTransform.scale.setScalar(tree.scale);treeTransform.updateMatrix();trunks.setMatrixAt(index,treeTransform.matrix);
       });
-      trunks.instanceMatrix.needsUpdate=true;trunks.computeBoundingSphere();scene.add(trunks);
+      trunks.instanceMatrix.needsUpdate=true;trunks.computeBoundingSphere();addOpenWorldVegetationBatch(trunks,cell,{enterDistance:5600});
     });
     const canopyGeometries=[
       new THREE.SphereGeometry(4.35,7,5),
@@ -1159,7 +1169,7 @@ function buildWorld() {
           treeTransform.scale.setScalar(tree.scale);
           treeTransform.updateMatrix();mesh.setMatrixAt(index,treeTransform.matrix);
         });
-        mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();scene.add(mesh);
+        mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();addOpenWorldVegetationBatch(mesh,cell,{enterDistance:5600});
       });
     });
     // A single instanced roadside grass field adds close-range ground detail.
@@ -1217,7 +1227,7 @@ function buildWorld() {
         }
         grassMesh.instanceMatrix.needsUpdate=true;
         if(grassMesh.instanceColor)grassMesh.instanceColor.needsUpdate=true;
-        grassMesh.computeBoundingSphere();scene.add(grassMesh);
+        grassMesh.computeBoundingSphere();addOpenWorldVegetationBatch(grassMesh,cell,{enterDistance:1550});
       });
     }
     // Destination-specific low shrubs add layered roadside ecology with one instanced draw.
@@ -1261,7 +1271,7 @@ function buildWorld() {
         });
         shrubs.instanceMatrix.needsUpdate=true;
         if(shrubs.instanceColor)shrubs.instanceColor.needsUpdate=true;
-        shrubs.computeBoundingSphere();scene.add(shrubs);
+        shrubs.computeBoundingSphere();addOpenWorldVegetationBatch(shrubs,cell,{enterDistance:2600});
       });
     }
     // Destination-specific wildflower pockets soften the roadside without
@@ -1330,7 +1340,7 @@ function buildWorld() {
         for(const mesh of [stems,petals,centers]){
           mesh.instanceMatrix.needsUpdate=true;
           if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
-          mesh.computeBoundingSphere();scene.add(mesh);
+          mesh.computeBoundingSphere();addOpenWorldVegetationBatch(mesh,cell,{enterDistance:1850});
         }
       });
     }
@@ -1358,7 +1368,7 @@ function buildWorld() {
         });
         boulders.instanceMatrix.needsUpdate=true;
         if(boulders.instanceColor)boulders.instanceColor.needsUpdate=true;
-        boulders.computeBoundingSphere();scene.add(boulders);
+        boulders.computeBoundingSphere();addOpenWorldVegetationBatch(boulders,cell,{enterDistance:4300});
       });
     }
     const ridgeMaterial=mat(map.id==='watch'?0x263c35:0x465b43,.98,0);
@@ -1371,7 +1381,7 @@ function buildWorld() {
         treeTransform.position.set(x,ridge.height*.46-1,z);treeTransform.rotation.set(0,ridge.angle,0);
         treeTransform.scale.set(ridge.width,ridge.height,ridge.width*1.8);treeTransform.updateMatrix();ridgeMesh.setMatrixAt(index,treeTransform.matrix);
       });
-      ridgeMesh.instanceMatrix.needsUpdate=true;ridgeMesh.computeBoundingSphere();scene.add(ridgeMesh);
+      ridgeMesh.instanceMatrix.needsUpdate=true;ridgeMesh.computeBoundingSphere();addOpenWorldVegetationBatch(ridgeMesh,cell,{cellSize:1000,enterDistance:9000});
     });
     // Scenic stops are optional dressing: invalid or unavailable stop data must
     // never prevent the core 3D driving world from starting.
@@ -1482,7 +1492,7 @@ function buildWorld() {
         ecologyTransform.position.set(tree.x,tree.y+5.4*tree.scale,tree.z);ecologyTransform.scale.set(4.2*tree.scale,4.7*tree.scale,4.0*tree.scale);ecologyTransform.updateMatrix();broadleafCanopies.setMatrixAt(index,ecologyTransform.matrix);
       });
       scrub.forEach((plant,index)=>{ecologyTransform.position.set(plant.x,plant.y+.75*plant.scale,plant.z);ecologyTransform.rotation.set(0,plant.rotation,0);ecologyTransform.scale.set(2.1*plant.scale,1.2*plant.scale,1.8*plant.scale);ecologyTransform.updateMatrix();alpineScrub.setMatrixAt(index,ecologyTransform.matrix);});
-      for(const mesh of meshes){mesh.instanceMatrix.needsUpdate=true;if(mesh.count){mesh.computeBoundingSphere();scene.add(mesh);}}
+      for(const mesh of meshes){mesh.instanceMatrix.needsUpdate=true;if(mesh.count){mesh.computeBoundingSphere();addOpenWorldVegetationBatch(mesh,cell,{enterDistance:5200});}}
     }
     // Meadow groundcover is also split into camera-cullable regional cells.
     const meadowPlan=createMountainMeadowPlan({terrain:mountainBelt.positions,peaks:mountainPlan.peaks,innerRadius:1350,outerRadius:3650,angularSegments:192,radialSegments:20,seed:Object.keys(MAPS).indexOf(map.id)+3301,grassCount:520,flowerCount:150,minSlope:0,maxSlope:27,rockClearance:78});
@@ -1493,7 +1503,7 @@ function buildWorld() {
     meadowGrassCells.forEach(cell=>{
       const mesh=new THREE.InstancedMesh(meadowGrassGeometry,meadowGrassMaterial,cell.items.length);mesh.name='open-world-mountain-meadow-grass-'+cell.key;mesh.castShadow=false;mesh.receiveShadow=false;
       cell.items.forEach((plant,index)=>{meadowTransform.position.set(plant.x,plant.y+.38*plant.scale,plant.z);meadowTransform.rotation.set(0,plant.rotation,0);meadowTransform.scale.set(plant.scale,plant.scale,plant.scale);meadowTransform.updateMatrix();mesh.setMatrixAt(index,meadowTransform.matrix);});
-      mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();scene.add(mesh);
+      mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();addOpenWorldVegetationBatch(mesh,cell,{enterDistance:2100});
     });
     meadowFlowerCells.forEach(cell=>{
       const mesh=new THREE.InstancedMesh(meadowFlowerGeometry,meadowFlowerMaterial,cell.items.length);mesh.name='open-world-mountain-wildflowers-'+cell.key;mesh.castShadow=false;mesh.receiveShadow=false;
@@ -1536,7 +1546,7 @@ function buildWorld() {
       const streamStones=new THREE.InstancedMesh(streamStoneGeometry,streamStoneMaterial,cell.items.length);
       streamStones.name='open-world-mountain-stream-rounded-stones-'+cell.key;streamStones.castShadow=false;streamStones.receiveShadow=false;
       cell.items.forEach((stone,index)=>{streamStoneTransform.position.set(stone.x,stone.y+stone.scale*.28,stone.z);streamStoneTransform.rotation.set(.12,stone.rotation,.08);streamStoneTransform.scale.set(stone.scale*1.15,stone.scale*.62,stone.scale*.88);streamStoneTransform.updateMatrix();streamStones.setMatrixAt(index,streamStoneTransform.matrix);});
-      streamStones.instanceMatrix.needsUpdate=true;streamStones.computeBoundingSphere();scene.add(streamStones);
+      streamStones.instanceMatrix.needsUpdate=true;streamStones.computeBoundingSphere();addOpenWorldVegetationBatch(streamStones,cell,{enterDistance:2500});
     });
     // Natural pools widen the quiet low points of each mountain stream.
     // Pool water and shore shelves are each combined into one lightweight mesh.
@@ -3482,6 +3492,7 @@ function frame(){
     runtimePhysicsStepCount++;lastPhysicsStepAt=performance.now();
     latestSim=sim;
     if(activeGameMode==='openWorld'&&openWorldTerrainLod&&openWorldTerrainLodApply){const changedTerrainChunks=openWorldTerrainLod.update(sim.x,sim.z);for(const chunk of changedTerrainChunks)openWorldTerrainLodApply(chunk);}
+    if(activeGameMode==='openWorld'&&openWorldVegetationVisibilityBatches.length){openWorldVegetationVisibilityClock+=dt;if(openWorldVegetationVisibilityClock>=.2){openWorldVegetationVisibilityClock%=.2;updateOpenWorldVisibilityBatches(openWorldVegetationVisibilityBatches,sim.x,sim.z);}}
     if(activeGameMode==='openWorld'&&softGroundRutVisuals){softGroundRutVisualClock+=dt;if(softGroundRutVisualClock>=.12){softGroundRutVisualClock%=.12;updateSoftGroundRutVisuals();}}
     if(activeGameMode==='openWorld'&&discoveryWildlife?.birdCount){
       discoveryWildlifeTime+=dt;discoveryWildlifeClock+=dt;
