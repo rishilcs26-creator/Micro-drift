@@ -126,7 +126,7 @@ import { createMountainStreamPlan } from './openWorldMountainStreams.js?v=mounta
 import { createMountainStreamDetailPlan } from './openWorldMountainStreamDetails.js?v=mountain-stream-details-1';
 import { createMountainStreamPoolPlan } from './openWorldMountainStreamPools.js?v=mountain-stream-pools-1';
 import { createMountainPoolWetRockPlan } from './openWorldMountainWetRocks.js?v=mountain-wet-rocks-1';
-import { createMountainWaterfallSprayPlan } from './openWorldWaterfallSpray.js?v=waterfall-spray-2';
+import { createMountainWaterfallSprayPlan } from './openWorldWaterfallSpray.js?v=waterfall-spray-3';
 import { createWaterfallFlowConfig } from './openWorldWaterfallFlow.js?v=waterfall-flow-1';
 import { createMountainPoolRippleConfig } from './openWorldPoolRipples.js?v=mountain-pool-ripples-1';
 import { createMountainStreamFlowConfig } from './openWorldStreamFlow.js?v=mountain-stream-flow-1';
@@ -1494,7 +1494,7 @@ function buildWorld() {
           shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vSprayFade;');
           shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat sprayRadius=length(gl_PointCoord-vec2(0.5))*2.0;\nfloat sprayDisc=1.0-smoothstep(0.72,1.0,sprayRadius);\ndiffuseColor.a*=vSprayFade*sprayDisc;');
         };
-        sprayMaterial.customProgramCacheKey=()=> 'animated-waterfall-mist-v1';
+        sprayMaterial.customProgramCacheKey=()=> 'animated-waterfall-mist-v2';
         const spray=new THREE.Points(sprayGeometry,sprayMaterial);
         spray.name='open-world-mountain-waterfall-mist-and-spray';spray.frustumCulled=true;scene.add(spray);
         waterfallFlowMaterials.push({uniforms:sprayUniforms,speed:1.0});
