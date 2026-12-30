@@ -1,0 +1,12 @@
+{
+  "FileVersion": 3,
+  "Category": "Racing",
+  "Description": "MACRO DRIFT — native Unreal Engine 5 PC driving game.",
+  "Modules": [{ "Name": "MacroDrift", "Type": "Runtime", "LoadingPhase": "Default" }],
+  "Plugins": [
+    { "Name": "EnhancedInput", "Enabled": true },
+    { "Name": "ChaosVehiclesPlugin", "Enabled": true },
+    { "Name": "PCG", "Enabled": true },
+    { "Name": "Niagara", "Enabled": true }
+  ]
+}
