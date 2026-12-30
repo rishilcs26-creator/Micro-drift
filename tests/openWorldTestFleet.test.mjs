@@ -81,9 +81,10 @@ test('every open-world map wires coverage agents into physics, traffic rendering
  ]);
  assert.match(main,/createOpenWorldCoveragePlan\(\{halfExtent:5000,agentCount:200/);
  assert.match(main,/createOpenWorldTestFleet\(ambientTraffic\.plan/);
- assert.match(main,/batchSize:mobileGraphics\?4:8/);
+ assert.match(main,/batchSize:mobileGraphics\?20:40/);
  assert.match(main,/openWorldTestFleet\.step\(dt/);
- assert.match(main,/createOpenWorldTrafficColliders\(nearby/);
+ assert.match(main,/OPEN_WORLD_TRAFFIC_COLLIDERS=\{segments:\[\],circles:\[\]\}/);
+ assert.doesNotMatch(main,/player:\{x:engine\.x,z:engine\.z/);
  assert.match(main,/persistOpenWorldFleetReport\(\)/);
  assert.match(main,/macro-drift\.open-world-fleet-history\.v1/);
  assert.match(main,/getFleetReport:\(\)=>/);
