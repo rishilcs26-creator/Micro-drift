@@ -1214,7 +1214,7 @@ function buildWorld() {
         grassMesh.computeBoundingSphere();
         scene.add(grassMesh);
       }
-      grassGeometry.dispose();
+
     }
     // Destination-specific low shrubs add layered roadside ecology with one instanced draw.
     const shrubPlan=createOpenWorldShrubPlan({grass:grassPlan.grass,destinationId:map.id,seed:Object.keys(MAPS).indexOf(map.id)+2201,maxCount:biome.shrubs,minSpacing:9.5});
