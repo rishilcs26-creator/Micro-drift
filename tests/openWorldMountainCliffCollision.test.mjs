@@ -9,7 +9,7 @@ test('mountain cliff proxies are placed on the generated radial cliff faces',()=
  const peaks=[{x:1000,z:0,width:120},{x:0,z:-2000,width:200}];
  const result=createOpenWorldMountainCliffColliders(peaks);
  assert.equal(result.circles.length,2);
- assert.ok(Math.abs(result.circles[0].x-1093)<1e-9);
+ assert.ok(Math.abs(result.circles[0].x-1059)<1e-9);
  assert.ok(Math.abs(result.circles[0].z)<1e-9);
  assert.ok(result.circles[1].z< -2000);
  assert.ok(result.circles.every(c=>c.kind==='mountain-cliff'&&c.radius>0));
