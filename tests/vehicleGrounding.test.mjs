@@ -17,11 +17,13 @@ test('grounding offset clamps malformed or extreme contact samples and needs at 
  assert.equal(sampleVehicleVisualGroundOffset({grounded:true,height:0,suspension:[{contactHeight:2},{contactHeight:2},{contactHeight:2},{contactHeight:2}]}),.35);
  assert.equal(sampleVehicleVisualGroundOffset({grounded:true,height:0,suspension:[{contactHeight:-2},{contactHeight:-2},{contactHeight:-2},{contactHeight:-2}]}),-.35);
  assert.equal(sampleVehicleVisualGroundOffset({grounded:true,height:0,suspension:[{contactHeight:.2},{contactHeight:NaN}]}),0);
+ assert.ok(Math.abs(sampleVehicleVisualGroundOffset({grounded:true,height:0,suspension:[{contactHeight:25.12},{contactHeight:25.12},{contactHeight:25.12},{contactHeight:25.12}]},25)-.12)<1e-9);
  assert.equal(sampleVehicleVisualGroundOffset(null),0);
 });
 
 test('player vehicle render applies terrain grounding offset without replacing the supplied GLB',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- assert.match(main,/car\.position\.set\(sim\.x,\.08\+sim\.height\+sampleVehicleVisualGroundOffset\(sim\),sim\.z\)/);
+ assert.match(main,/const groundHeight=sampleOpenWorldGroundHeight\(sim\.x,sim\.z\)/);
+ assert.match(main,/sampleVehicleVisualGroundOffset\(sim,groundHeight\)/);
  assert.match(main,/loadReferenceVehicleModel\(car,selectedVehicleId/);
 });

@@ -28,3 +28,38 @@ test('rejects malformed bounds and ignores malformed roads',()=>{
  const plan=createLandscapeApronPlan({roads:[null,{x:NaN,z:0,yaw:0,length:20,width:8}],extent:900,segments:24});
  assert.equal(plan.vertexCount,625);
 });
+
+test('shared terrain sampler matches the rendered apron vertices and stays flat on roads',()=>{
+ const plan=createLandscapeApronPlan({roads,extent:900,segments:48});
+ const side=49,vertex=(ix,iz)=>plan.positions[(iz*side+ix)*3+1]+.13;
+ assert.ok(Math.abs(plan.heightAt(-900,-900)-vertex(0,0))<1e-6);
+ assert.ok(Math.abs(plan.heightAt(0,0))<1e-6,'road corridor keeps the shared ground datum');
+ assert.ok(Math.abs(plan.heightAt(70,0))<1e-6,'clipped road-edge cells stay flat in physics too');
+ assert.equal(plan.heightAt(901,0),0);
+ assert.equal(plan.heightAt(NaN,0),0);
+});
+
+test('height sampling matches the exact indexed mesh triangles on both sides of each cell diagonal',()=>{
+ const plan=createLandscapeApronPlan({roads:[],extent:900,segments:48});
+ const side=49,step=1800/48,vertex=(ix,iz)=>plan.positions[(iz*side+ix)*3+1]+.13;
+ for(const [tx,tz] of [[.7,.2],[.7,.6]]){
+  const ix=17,iz=19,a=vertex(ix,iz),b=vertex(ix+1,iz),c=vertex(ix,iz+1),d=vertex(ix+1,iz+1);
+  const expected=tx+tz<=1?a*(1-tx-tz)+b*tx+c*tz:b*(1-tz)+c*(1-tx)+d*(tx+tz-1);
+  const x=-900+(ix+tx)*step,z=-900+(iz+tz)*step;
+  assert.ok(Math.abs(plan.heightAt(x,z)-expected)<1e-4);
+ }
+});
+
+test('central relief is merged into the apron sampler instead of requiring an overlapping mesh',()=>{
+ const plan=createLandscapeApronPlan({roads:[],extent:900,segments:48,maxRelief:0,detailExtent:520,detailSeed:4,detailMaxRelief:13});
+ assert.ok(plan.heightAt(100,100)>0);
+ assert.equal(plan.heightAt(700,700),0);
+ assert.equal(plan.detailExtent,520);
+});
+
+test('road spatial index preserves safe terrain clipping while reducing candidate distance checks',()=>{
+ const manyRoads=Array.from({length:40},(_,i)=>({x:-800+(i%8)*220,z:-800+Math.floor(i/8)*350,yaw:i%2?0:Math.PI/2,length:180,width:10}));
+ const plan=createLandscapeApronPlan({roads:manyRoads,extent:900,segments:48,roadClearance:30,detailRoadClearance:24});
+ const bruteForceChecks=(49*49+48*48)*manyRoads.length;
+ assert.ok(plan.roadCandidateChecks<bruteForceChecks*.35,plan.roadCandidateChecks+' indexed checks vs '+bruteForceChecks+' brute-force checks');
+});
