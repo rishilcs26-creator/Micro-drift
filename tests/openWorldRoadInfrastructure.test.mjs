@@ -16,3 +16,16 @@ test('short roads are skipped and invalid dimensions rejected',()=>{
  assert.throws(()=>createRoadBarrierPlan(roads,{maxSegments:601}),RangeError);
  assert.throws(()=>createRoadBarrierPlan(null),TypeError);
 });
+
+import { buildRoadBarriers } from '../src/openWorldRoadInfrastructure.js';
+
+test('barrier renderer reuses the exact precomputed plan supplied by collision generation',()=>{
+ const plan=createRoadBarrierPlan(roads,{maxSegments:3,segmentLength:10,offset:2});
+ const boxes=[];
+ const count=buildRoadBarriers({roads:[],plan,addBox:(...args)=>boxes.push(args),mat:(...args)=>({args})});
+ assert.equal(count,plan.length);
+ assert.ok(boxes.length>plan.length);
+ assert.equal(boxes[0][3].args[0],0x242a2e);
+ assert.equal(boxes[0][4],plan[0].x);
+ assert.equal(boxes[0][6],plan[0].z);
+});
