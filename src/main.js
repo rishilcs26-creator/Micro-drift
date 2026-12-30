@@ -77,6 +77,7 @@ import { getOpenWorldBiomeProfile } from './openWorldBiomeProfiles.js?v=destinat
 
 import { createOpenWorldSceneryColliders } from './openWorldSceneryCollision.js?v=build-491-scenery-collision-integration-1&build-490-foundation-clearance-1';
 import { createOpenWorldWeatherProfile, sampleOpenWorldWeather } from './openWorldWeather.js?v=weather-gust-fronts-2';
+import { createOpenWorldRainImpactState, stepOpenWorldRainImpacts } from './openWorldRainImpacts.js?v=rain-impact-splashes-1';
 import { sampleOpenWorldFoliageWind } from './openWorldFoliage.js?v=wind-responsive-foliage-1';
 import { sampleOpenWorldWindDynamics } from './openWorldWindDynamics.js?v=dynamic-wind-gusts-2';
 import { createOpenWorldMistPlan, sampleOpenWorldMistField, sampleOpenWorldMistOpacity } from './openWorldMist.js?v=low-lying-mist-1';
@@ -237,7 +238,7 @@ let mobileHeatHazeState=null;
 let pcVehicleReflectionProfile=getPCVehicleReflectionProfile(pcGraphicsProfile.id);
 let scene, camera, renderer, car, garageDisplayRig=null, garageTurntable=null, wheels=[], windupKey, clock, latestSim=null, softGroundRutVisuals=null, softGroundRutVisualClock=0, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode=playerPreferences.steeringMode, steeringPointer=null, steeringSensitivity=playerPreferences.steeringSensitivity;
 let lastSpeedBlurIntensity=-1;
-let weatherProfile=null,weatherRain=null,weatherMist=null,weatherClock=0,weatherMaterials=[],roadWetnessMaterials=[],weatherBaseFog=null,weatherBaseBackground=null,groundDetailMaterial=null,dayNightLighting=null,nightSky=null,nightRoadMarkers=null,roadsideLuminaires=null,destinationWindowGlow=null,ambientTraffic=null,openWorldTestFleet=null,openWorldFleetStaticColliders=null,openWorldFleetPersistClock=0;
+let weatherProfile=null,weatherRain=null,weatherRainImpacts=null,weatherMist=null,weatherClock=0,weatherMaterials=[],roadWetnessMaterials=[],weatherBaseFog=null,weatherBaseBackground=null,groundDetailMaterial=null,dayNightLighting=null,nightSky=null,nightRoadMarkers=null,roadsideLuminaires=null,destinationWindowGlow=null,ambientTraffic=null,openWorldTestFleet=null,openWorldFleetStaticColliders=null,openWorldFleetPersistClock=0;
 const OPEN_WORLD_FLEET_HISTORY_KEY='macro-drift.open-world-fleet-history.v1';
 const OPEN_WORLD_FLEET_COVERAGE_LEDGER_KEY='macro-drift.open-world-fleet-coverage-ledger.v1';
 let openWorldFleetHistory={},openWorldFleetCoverageLedger=createOpenWorldCoverageLedger(),openWorldFleetLastStepAt=0,openWorldFleetLastPersistAt=null,openWorldFleetPersistError=null;
@@ -892,7 +893,7 @@ function buildWorld() {
   disposePCVolumetricClouds(pcCloudState);pcCloudState=null;
   scene=new THREE.Scene();softGroundRutVisuals=null;softGroundRutVisualClock=0;scene.background=new THREE.Color(map.surface);scene.fog=openWorldLayout?new THREE.Fog(map.fog,1050,3900):new THREE.Fog(map.fog,650,1180);
   activeOpenWorldDiscoveries=[];discoveryScanClock=0;$('openWorldDiscoveryToast')?.classList.remove('visible');
-  weatherProfile=openWorldLayout?createOpenWorldWeatherProfile(map.id):null;dayNightLighting=null;nightSky=null;nightRoadMarkers=null;roadsideLuminaires=null;destinationWindowGlow=null;ambientTraffic=null;groundDetailMaterial=null;weatherRain=null;weatherMist=null;weatherClock=0;weatherMaterials=[];roadWetnessMaterials=[];weatherBaseFog=scene.fog?{near:scene.fog.near,far:scene.fog.far,color:scene.fog.color.clone()}:null;weatherBaseBackground=scene.background?.isColor?scene.background.clone():null;
+  weatherProfile=openWorldLayout?createOpenWorldWeatherProfile(map.id):null;weatherRainImpacts=null;dayNightLighting=null;nightSky=null;nightRoadMarkers=null;roadsideLuminaires=null;destinationWindowGlow=null;ambientTraffic=null;groundDetailMaterial=null;weatherRain=null;weatherMist=null;weatherClock=0;weatherMaterials=[];roadWetnessMaterials=[];weatherBaseFog=scene.fog?{near:scene.fog.near,far:scene.fog.far,color:scene.fog.color.clone()}:null;weatherBaseBackground=scene.background?.isColor?scene.background.clone():null;
   if(openWorldLayout){
     const rutGeometry=new THREE.BoxGeometry(1,.006,1);
     const rutMaterial=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.99,metalness:0,transparent:true,opacity:.64,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
@@ -3297,6 +3298,15 @@ function createOpenWorldWeatherVisuals(){
   const lines=new THREE.LineSegments(geometry,material);
   lines.name='open-world-rain-streak-field';lines.frustumCulled=false;lines.renderOrder=5;scene.add(lines);
   weatherRain={lines,geometry,positions,particles,count};
+  const impactState=createOpenWorldRainImpactState({capacity:128,seed:Object.keys(MAPS).indexOf(activeMapId)+9137,radius:25});
+  const impactGeometry=new THREE.RingGeometry(.22,.48,12);impactGeometry.rotateX(-Math.PI/2);
+  const impactMaterial=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.68,depthWrite:false,side:THREE.DoubleSide});
+  const impactMesh=new THREE.InstancedMesh(impactGeometry,impactMaterial,impactState.capacity);
+  impactMesh.name='open-world-rain-ground-impact-rings';impactMesh.frustumCulled=false;impactMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  const impactTransform=new THREE.Object3D(),impactColor=new THREE.Color();
+  for(let i=0;i<impactState.capacity;i++){impactTransform.scale.setScalar(0);impactTransform.updateMatrix();impactMesh.setMatrixAt(i,impactTransform.matrix);impactMesh.setColorAt(i,impactColor.setRGB(0,0,0));}
+  impactMesh.instanceMatrix.needsUpdate=true;if(impactMesh.instanceColor)impactMesh.instanceColor.needsUpdate=true;scene.add(impactMesh);
+  weatherRainImpacts={state:impactState,mesh:impactMesh,transform:impactTransform,color:impactColor};
 }
 function createOpenWorldNightSkyVisuals(){
   if(!dayNightLighting||!scene)return;
@@ -3419,6 +3429,27 @@ function updateOpenWorldWeather(dt){
     geometry.attributes.position.needsUpdate=true;
     geometry.setDrawRange(0,Math.floor(count*weather.rainIntensity)*2);
     lines.visible=weather.rainIntensity>.025;lines.material.opacity=.12+weather.rainIntensity*.28;
+  }
+  if(weatherRainImpacts){
+    const anchor=car?.position||camera?.position;
+    const splash=stepOpenWorldRainImpacts(weatherRainImpacts.state,dt,{
+      rainIntensity:weather.rainIntensity,anchorX:anchor?.x??0,anchorZ:anchor?.z??0,
+      windX:weather.windX,windZ:weather.windZ,surfaceAt:sampleOpenWorldGroundHeight
+    });
+    const {mesh,transform,color}=weatherRainImpacts;
+    for(let i=0;i<weatherRainImpacts.state.capacity;i++){
+      const particle=splash.particles[i];
+      if(particle.active){
+        transform.position.set(particle.x,particle.y,particle.z);
+        transform.scale.set(particle.scale,particle.scale,1);
+        color.setRGB(particle.fade*.52,particle.fade*.72,particle.fade*.84);
+      }else{
+        transform.scale.setScalar(0);color.setRGB(0,0,0);
+      }
+      transform.updateMatrix();mesh.setMatrixAt(i,transform.matrix);mesh.setColorAt(i,color);
+    }
+    mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
+    mesh.visible=splash.activeCount>0;
   }
   if(ambientTraffic?.body){
     const samples=openWorldTestFleet?.getVehicles?.()||sampleOpenWorldTraffic(ambientTraffic.plan,weatherClock,{x:car.position.x,z:car.position.z,yaw:state.yaw,speed:Math.abs(state.speed)}),pose=new THREE.Object3D();
