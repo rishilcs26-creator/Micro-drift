@@ -91,7 +91,7 @@ import { createOpenWorldGrassPlan } from './openWorldGrass.js?v=wind-swept-roads
 import { partitionOpenWorldInstances } from './openWorldInstanceBatches.js?v=spatial-vegetation-culling-1';
 import { createOpenWorldInstanceLodPlan } from './openWorldInstanceLod.js?v=far-field-instance-density-lod-1';
 import { getOpenWorldVegetationLodProfile } from './openWorldVegetationLodProfile.js?v=biome-vegetation-streaming-profile-1';
-import { createOpenWorldVisibilityBatch, updateOpenWorldVisibilityBatches } from './openWorldVegetationVisibility.js?v=distance-aware-vegetation-budgets-1';
+import { createOpenWorldVisibilityBatch, updateOpenWorldVisibilityBatchesBudgeted } from './openWorldVegetationVisibility.js?v=budgeted-distance-aware-vegetation-1';
 import { getOpenWorldGroundCoverProfile } from './openWorldGroundCover.js?v=biome-ground-cover-density-1';
 import { createOpenWorldWildflowerPlan } from './openWorldWildflowers.js?v=destination-wildflower-meadows-1';
 import { createOpenWorldGeologyPlan } from './openWorldGeology.js?v=roadside-geology-outcrops-1';
@@ -241,7 +241,7 @@ let weatherProfile=null,weatherRain=null,weatherRainImpacts=null,weatherMist=nul
 const roadMarkingMaterials=[];
 const foliageWindMaterials=[];
 const openWorldVegetationVisibilityBatches=[];
-let openWorldVegetationVisibilityClock=0;
+let openWorldVegetationVisibilityCursor=0;
 function addOpenWorldVegetationBatch(mesh,cell,{cellSize=500,enterDistance=1800,exitDistance=enterDistance*1.12,farDensityRatio=null,minFarInstances=null,detailDistance=null,detailExitDistance=null}={}){
   const lodProfile=getOpenWorldVegetationLodProfile(activeMapId,{pc:pcGraphicsDevice});
   farDensityRatio??=lodProfile.farDensityRatio;minFarInstances??=lodProfile.minFarInstances;
@@ -874,7 +874,7 @@ function buildWorld() {
   pcVehicleReflectionState=createPCVehicleReflectionState();
   discoveryWildlife=null;discoveryWildlifeClock=0;discoveryWildlifeTime=0;
   foliageWindMaterials.length=0;
-  openWorldVegetationVisibilityBatches.length=0;openWorldVegetationVisibilityClock=0;
+  openWorldVegetationVisibilityBatches.length=0;openWorldVegetationVisibilityCursor=0;
   roadMarkingMaterials.length=0;
   waterfallFlowMaterials.length=0;
   poolRippleMaterials.length=0;
@@ -3578,7 +3578,7 @@ function frame(){
     runtimePhysicsStepCount++;lastPhysicsStepAt=performance.now();
     latestSim=sim;
     if(activeGameMode==='openWorld'&&openWorldTerrainLod&&openWorldTerrainLodApply){const changedTerrainChunks=openWorldTerrainLod.updateBudgeted(sim.x,sim.z,{maxBuilds:2});for(const chunk of changedTerrainChunks)openWorldTerrainLodApply(chunk);}
-    if(activeGameMode==='openWorld'&&openWorldVegetationVisibilityBatches.length){openWorldVegetationVisibilityClock+=dt;if(openWorldVegetationVisibilityClock>=.2){openWorldVegetationVisibilityClock%=.2;updateOpenWorldVisibilityBatches(openWorldVegetationVisibilityBatches,sim.x,sim.z);}}
+    if(activeGameMode==='openWorld'&&openWorldVegetationVisibilityBatches.length){const visibilitySweep=updateOpenWorldVisibilityBatchesBudgeted(openWorldVegetationVisibilityBatches,sim.x,sim.z,{maxUpdates:128,cursor:openWorldVegetationVisibilityCursor});openWorldVegetationVisibilityCursor=visibilitySweep.nextCursor;}
     if(activeGameMode==='openWorld'&&softGroundRutVisuals){softGroundRutVisualClock+=dt;if(softGroundRutVisualClock>=.12){softGroundRutVisualClock%=.12;updateSoftGroundRutVisuals();}}
     if(activeGameMode==='openWorld'&&discoveryWildlife?.birdCount){
       discoveryWildlifeTime+=dt;discoveryWildlifeClock+=dt;
