@@ -4,10 +4,10 @@ const finite=(value,fallback)=>Number.isFinite(value)?value:fallback;
 export function getPCVolumetricCloudProfile(id='standard'){
  const quality=id==='ultra'?'ultra':id==='high'?'high':'standard';
  const profile=quality==='ultra'
-  ?{enabled:true,steps:12,base:620,top:1420,density:1.08,coverageScale:1.04,extinction:.00185,noiseScale:.00082,detailScale:3.2,domeRadius:15000,windScale:.62}
+  ?{enabled:true,steps:12,base:620,top:1420,density:1.08,coverageScale:1.04,extinction:.00185,noiseScale:.00082,detailScale:3.2,domeRadius:4100,rayDistance:12000,windScale:.62}
   :quality==='high'
-   ?{enabled:true,steps:8,base:680,top:1380,density:.88,coverageScale:.94,extinction:.00155,noiseScale:.0009,detailScale:2.8,domeRadius:13500,windScale:.52}
-   :{enabled:false,steps:6,base:720,top:1320,density:.62,coverageScale:.78,extinction:.0012,noiseScale:.001,detailScale:2.4,domeRadius:12000,windScale:.4};
+   ?{enabled:true,steps:8,base:680,top:1380,density:.88,coverageScale:.94,extinction:.00155,noiseScale:.0009,detailScale:2.8,domeRadius:4000,rayDistance:11000,windScale:.52}
+   :{enabled:false,steps:6,base:720,top:1320,density:.62,coverageScale:.78,extinction:.0012,noiseScale:.001,detailScale:2.4,domeRadius:3800,rayDistance:10000,windScale:.4};
  return Object.freeze({id:quality,...profile});
 }
 
@@ -164,7 +164,7 @@ export function createPCVolumetricClouds(THREE,scene,camera,{profile='standard'}
  });
  const geometry=new THREE.SphereGeometry(1,48,32);
  const mesh=new THREE.Mesh(geometry,material);
- mesh.name='pc-volumetric-cloud-dome';mesh.frustumCulled=false;mesh.renderOrder=40;
+ mesh.name='pc-volumetric-cloud-dome';mesh.frustumCulled=false;mesh.renderOrder=0;
  scene.add(mesh);
  let currentProfile=getPCVolumetricCloudProfile(profile),disposed=false,elapsed=0,frame=0;
  const applyProfile=next=>{
@@ -178,7 +178,7 @@ export function createPCVolumetricClouds(THREE,scene,camera,{profile='standard'}
   uniforms.uDetailScale.value=currentProfile.detailScale;
   uniforms.uExtinction.value=currentProfile.extinction;
   uniforms.uSteps.value=currentProfile.steps;
-  uniforms.uMaxDistance.value=currentProfile.domeRadius;
+  uniforms.uMaxDistance.value=currentProfile.rayDistance;
   return currentProfile;
  };
  applyProfile(profile);
