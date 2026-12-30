@@ -31,6 +31,7 @@ test('ChatGPT-ready summary reports coverage, incidents, performance and audit w
  assert.match(summary,/Coverage: 25%/);
  assert.match(summary,/coverage incomplete/);
  assert.match(summary,/peak fleet update exceeded its time budget/);
+ assert.match(summary,/worker RTT last\/mean\/max/);
  assert.match(summary,/max slip 30°/);
  assert.match(summary,/mean update 2 ms, peak update 5 ms/);
  assert.match(summary,/last frame 17 ms \(target 16.7 ms\)/);

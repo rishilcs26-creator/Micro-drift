@@ -809,3 +809,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The per-map road and water audit ledger is surfaced in the readable ChatGPT summary and included in the export packet's map index, so cross-map audits are not collapsed into whichever map was last built.
 - Stuck detection uses low speed and commanded throttle intent before avoidance scaling. Avoidance telemetry records requested obstacle risk separately from residual risk after steering selection. Surface slip records explicitly labeled degrees and radians while retaining legacy degree aliases.
 - Automated checks do not replace a fresh browser run, visual water inspection or target-PC profiling.
+
+
+## Worker throughput budget and round-trip telemetry
+
+- The QA worker receives a separate compute budget from the main-thread fallback: 6 ms for mobile-class worker execution and 8 ms for PC worker execution. The existing conservative 2.5/4.5 ms budget remains in place for the main-thread fallback, so worker-only headroom is not silently applied to a render-thread simulation.
+- The worker echoes the main-thread send timestamp with each completed step. The bridge records last, mean, peak and sample count for round-trip latency and includes it in the execution section of the compact ChatGPT summary.
+- This is a bounded increase in worker-side scheduling capacity, not a guaranteed throughput improvement. It is intended to let the adaptive scheduler process more than one probe step per frame when measured per-step cost permits. A step that individually exceeds the budget still remains a single-step overrun and must be optimized separately.
+- Structured-clone messaging copies ordinary objects between worker and page contexts; large snapshots therefore remain on the existing one-second/requested cadence rather than being sent on every physics tick. See MDN's [structured clone algorithm](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Structured_clone_algorithm) and [transferable objects](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Transferable_objects) guidance. Transferable typed-array snapshots remain a possible later optimization if measured snapshot/round-trip costs justify the added data-layout complexity.
