@@ -404,6 +404,78 @@ void AMacroDriftWorldBuilder::BuildRoadBridge()
     BridgeDeck->SetMaterial(0, Concrete);
     BridgeDeck->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 
+
+    for (UProceduralMeshComponent* Existing : BridgeRailings)
+    {
+        if (Existing) Existing->DestroyComponent();
+    }
+    BridgeRailings.Reset();
+    UMaterialInstanceDynamic* RailMaterial = UMaterialInstanceDynamic::Create(Concrete, this);
+    if (RailMaterial)
+    {
+        RailMaterial->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.075f, 0.09f, 0.105f));
+        RailMaterial->SetVectorParameterValue(TEXT("BaseColor"), FLinearColor(0.075f, 0.09f, 0.105f));
+        RailMaterial->SetScalarParameterValue(TEXT("Roughness"), 0.32f);
+        RailMaterial->SetScalarParameterValue(TEXT("Metallic"), 0.62f);
+    }
+    for (int32 RailSide = 0; RailSide < 2; ++RailSide)
+    {
+        TArray<FVector> RailVertices;
+        TArray<int32> RailTriangles;
+        TArray<FVector2D> RailUVs;
+        TArray<FVector> RailNormals;
+        TArray<FProcMeshTangent> RailTangents;
+        TArray<FLinearColor> RailColours;
+        RailVertices.Reserve(Samples * 4);
+        RailUVs.Reserve(Samples * 4);
+        RailColours.Reserve(Samples * 4);
+        const float SideSign = RailSide == 0 ? -1.0f : 1.0f;
+        for (int32 Sample = 0; Sample < Samples; ++Sample)
+        {
+            const float Alpha = float(Sample) / float(Samples - 1);
+            const float T = FMath::Lerp(StartT, EndT, Alpha);
+            const FVector Center = SampleRoadCenter(T);
+            const FVector Before = SampleRoadCenter(FMath::Max(0.0f, T - 0.001f));
+            const FVector After = SampleRoadCenter(FMath::Min(1.0f, T + 0.001f));
+            const FVector Side = (After - Before).GetSafeNormal2D().RotateAngleAxis(90.0f, FVector::UpVector);
+            const float Arch = FMath::Sin(Alpha * PI) * SpanRise;
+            const FVector RailCenter = Center + Side * (DeckWidth * 0.5f - 12.0f) * SideSign
+                                     + FVector::UpVector * (Arch + 125.0f);
+            const FVector Across = Side * 18.0f;
+            const FVector Up = FVector::UpVector * 72.0f;
+            const FVector Corners[4] = { RailCenter - Across - Up, RailCenter + Across - Up,
+                                         RailCenter + Across + Up, RailCenter - Across + Up };
+            for (int32 Corner = 0; Corner < 4; ++Corner)
+            {
+                RailVertices.Add(Corners[Corner]);
+                RailUVs.Add(FVector2D(float(Corner) / 4.0f, Alpha * 18.0f));
+                RailColours.Add(FLinearColor(0.075f, 0.09f, 0.105f, 1.0f));
+            }
+        }
+        for (int32 Sample = 0; Sample < Samples - 1; ++Sample)
+        {
+            for (int32 Face = 0; Face < 4; ++Face)
+            {
+                const int32 A = Sample * 4 + Face;
+                const int32 B = Sample * 4 + ((Face + 1) % 4);
+                const int32 C = (Sample + 1) * 4 + Face;
+                const int32 D = (Sample + 1) * 4 + ((Face + 1) % 4);
+                RailTriangles.Add(A); RailTriangles.Add(C); RailTriangles.Add(B);
+                RailTriangles.Add(B); RailTriangles.Add(C); RailTriangles.Add(D);
+            }
+        }
+        UProceduralMeshComponent* Rail = NewObject<UProceduralMeshComponent>(this);
+        if (!Rail) continue;
+        Rail->SetupAttachment(RootComponent);
+        Rail->SetMobility(EComponentMobility::Static);
+        Rail->RegisterComponent();
+        UKismetProceduralMeshLibrary::CalculateTangentsForMesh(RailVertices, RailTriangles, RailUVs, RailNormals, RailTangents);
+        Rail->CreateMeshSection_LinearColor(0, RailVertices, RailTriangles, RailNormals, RailUVs, RailColours, RailTangents, true);
+        if (RailMaterial) Rail->SetMaterial(0, RailMaterial);
+        Rail->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+        BridgeRailings.Add(Rail);
+    }
+
     for (UStaticMeshComponent* Existing : BridgePiers)
     {
         if (Existing) Existing->DestroyComponent();
