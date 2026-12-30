@@ -5,7 +5,9 @@ test('outer regional network adds a closed circulation loop and twelve spokes',(
  const plan=createOuterRegionalRoadPlan({mapId:'pencil'});
  assert.equal(plan.loopSegments,32);assert.equal(plan.spokeCount,12);assert.equal(plan.roads.length,44);
  assert.deepEqual(plan.ribbons[0][0],plan.ribbons[0].at(-1));
- assert.ok(plan.roads.every(r=>[r.x,r.z,r.length,r.width,r.yaw].every(Number.isFinite)&&r.length>0));\n const expectedStartRadius=1040+Math.sin(0*5+1*.7)*34;\n assert.ok(Math.abs(Math.hypot(...plan.spokes[0][0])-expectedStartRadius)<1e-6);
+ assert.ok(plan.roads.every(r=>[r.x,r.z,r.length,r.width,r.yaw].every(Number.isFinite)&&r.length>0));
+ const expectedStartRadius=1040+Math.sin(0*5+1*.7)*34;
+ assert.ok(Math.abs(Math.hypot(...plan.spokes[0][0])-expectedStartRadius)<1e-6);
 });
 test('all eleven destinations receive deterministic but distinct outer network geometry',()=>{
  const ids=['desk','pencil','domino','watch','painter','vinyl','carpenter','scholar','mechanic','breakfast','attic'];
