@@ -817,8 +817,14 @@ void AMacroDriftWorldBuilder::BuildWaterfallPools()
                 const float WaterZ = SampleTerrainHeight(Point.X, Point.Y) + 17.0f + RippleLift;
                 Vertices.Add(FVector(Point.X, Point.Y, WaterZ));
                 UVs.Add(FVector2D(0.5f + LocalX / (RadiusX * 2.0f), 0.5f + LocalY / (RadiusY * 2.0f)));
-                const float FoamTint = FMath::Pow(RadialAlpha, 5.0f) * 0.12f;
-                Colours.Add(FLinearColor(0.12f + FoamTint, 0.42f + FoamTint, 0.51f + FoamTint, 0.88f));
+                // Concentrate broken whitewater around the pool perimeter, with angular
+                // breakup so the shoreline reads as irregular foam rather than a perfect ring.
+                const float FoamEdge = FMath::SmoothStep(0.68f, 1.0f, RadialAlpha);
+                const float FoamBreakup = 0.72f + 0.28f * FMath::Sin(Angle * 9.0f + float(PoolIndex) * 2.3f);
+                const float FoamTint = FoamEdge * FoamBreakup * 0.24f;
+                const float WaterRoughness = FMath::Lerp(0.88f, 0.98f, FoamEdge * FoamBreakup);
+                Colours.Add(FLinearColor(0.12f + FoamTint, 0.42f + FoamTint * 0.92f,
+                                         0.51f + FoamTint * 0.86f, WaterRoughness));
             }
         }
 
