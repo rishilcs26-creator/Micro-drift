@@ -3,6 +3,7 @@
 import {MacroDriftEngine} from './engine.js';
 import {sampleOpenWorldTraffic} from './openWorldTraffic.js';
 import {createOpenWorldTrafficColliders} from './openWorldTrafficCollision.js';
+import {sampleFleetAvoidance} from './openWorldFleetAvoidance.js?v=fleet-avoidance-1';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -80,10 +81,10 @@ export function createOpenWorldTestFleet(plan=[],{
  const agents=plan.slice(0,maxAgents).filter(v=>v&&Array.isArray(v.path)&&v.path.length&&Number.isFinite(v.length)&&v.length>0).map((vehicle,index)=>{
   const engine=new MacroDriftEngine(),start=sampleOpenWorldTraffic([vehicle],0)[0];
   engine.reset({x:start.x,z:start.z,yaw:start.yaw});
-  return {id:vehicle.id||'test-'+index,plan:vehicle,engine,latest:engine.snapshot(),elapsed:0,accumulator:0,yawRate:0,stuckFor:0,offRouteFor:0,sampleClock:0,lastImpact:0,collisionEvents:0,impactEvents:0,stuckEvents:0,offRouteEvents:0,engineErrors:0,boundaryEvents:0,recoveryEvents:0,maxDeviation:0,maxSlip:0,maxSpeed:0,speedTotal:0,speedSamples:0,finite:true,events:[]};
+  return {id:vehicle.id||'test-'+index,plan:vehicle,engine,latest:engine.snapshot(),elapsed:0,accumulator:0,yawRate:0,stuckFor:0,offRouteFor:0,sampleClock:0,lastImpact:0,collisionEvents:0,impactEvents:0,stuckEvents:0,offRouteEvents:0,avoidanceEvents:0,lastAvoidanceAt:-1e9,engineErrors:0,boundaryEvents:0,recoveryEvents:0,maxDeviation:0,maxSlip:0,maxSpeed:0,speedTotal:0,speedSamples:0,finite:true,events:[]};
  });
  const samples=[],events=[],visitedCells=new Set();
- let elapsed=0,cursor=0,totalSamples=0,collisionEvents=0,impactEvents=0,stuckEvents=0,offRouteEvents=0,nonFiniteFrames=0,engineErrors=0,boundaryEvents=0,recoveryEvents=0,processedSteps=0,staticBroadphaseCandidates=0,staticColliderSource=null,staticColliderIndex=null,lastFrameUpdateMs=0,totalFrameUpdateMs=0,maxFrameUpdateMs=0,frameCount=0,lastFrameAgentSteps=0;
+ let elapsed=0,cursor=0,totalSamples=0,collisionEvents=0,impactEvents=0,stuckEvents=0,offRouteEvents=0,avoidanceEvents=0,nonFiniteFrames=0,engineErrors=0,boundaryEvents=0,recoveryEvents=0,processedSteps=0,staticBroadphaseCandidates=0,staticColliderSource=null,staticColliderIndex=null,lastFrameUpdateMs=0,totalFrameUpdateMs=0,maxFrameUpdateMs=0,frameCount=0,lastFrameAgentSteps=0;
  const pushEvent=(agent,type,detail={})=>{
   const event={time:round(elapsed),mapId,vehicleId:agent.id,type,...detail};
   events.push(event);agent.events.push(event);
@@ -92,6 +93,7 @@ export function createOpenWorldTestFleet(plan=[],{
   if(type==='impact')impactEvents++;
   if(type==='stuck')stuckEvents++;
   if(type==='off-route')offRouteEvents++;
+  if(type==='avoidance')avoidanceEvents++;
   if(type==='engine-error')engineErrors++;
   if(type==='boundary-exit')boundaryEvents++;
   if(type==='recovery')recoveryEvents++;
@@ -125,7 +127,7 @@ export function createOpenWorldTestFleet(plan=[],{
     const speedError=speedTarget-Math.abs(engine.speed);
     const throttle=speedError>.35?clamp(.2+speedError*.27,.2,.86):0;
     const brake=speedError<-.7?clamp((-speedError-.7)*.26,0,.65):0;
-    const steer=clamp(-headingError/Math.max(.1,engine.config.maxSteerAngle)*1.12,-1,1);
+    const desiredSteer=clamp(-headingError/Math.max(.1,engine.config.maxSteerAngle)*1.12,-1,1);
     const nearby=[];
     for(let otherIndex=0;otherIndex<agents.length;otherIndex++){
      if(otherIndex===activeIndex)continue;
@@ -138,6 +140,9 @@ export function createOpenWorldTestFleet(plan=[],{
     // QA probes collide with one another and the world, never the player vehicle.
     const dynamic=createOpenWorldTrafficColliders(neighbours,{maxVehicles:Math.min(16,neighbours.length)});
     const staticColliders=nearbyStaticColliders(engine.x,engine.z,staticColliderIndex);staticBroadphaseCandidates+=staticColliders.segments.length+staticColliders.circles.length;
+    const avoidance=sampleFleetAvoidance({x:engine.x,z:engine.z,yaw:engine.yaw,speed:engine.speed,desiredSteer,currentSteer:engine.steer,maxSteerAngle:engine.config.maxSteerAngle,wheelbase:engine.config.wheelbase,staticColliders,neighbors:neighbours});
+    const steer=avoidance.steer;
+    if(avoidance.active&&agent.elapsed-agent.lastAvoidanceAt>=.75){agent.avoidanceEvents++;agent.lastAvoidanceAt=agent.elapsed;pushEvent(agent,'avoidance',{requestedSteer:round(desiredSteer),selectedSteer:round(steer),risk:avoidance.risk,x:round(engine.x),z:round(engine.z)});}
     const physicsBounds=bounds?{...bounds,colliders:{
      segments:[...staticColliders.segments,...dynamic.segments],
      circles:[...staticColliders.circles,...dynamic.circles]
@@ -191,12 +196,12 @@ export function createOpenWorldTestFleet(plan=[],{
    const speedSamples=agents.reduce((sum,a)=>sum+a.speedSamples,0),speedTotal=agents.reduce((sum,a)=>sum+a.speedTotal,0),totalCells=gridColumns*gridRows;
    return {mapId,agentCount:agents.length,elapsedSeconds:round(elapsed),processedPhysicsSteps:processedSteps,staticBroadphaseCandidates,sampleCount:samples.length,totalSamples,performance:{lastFrameUpdateMs:round(lastFrameUpdateMs),meanFrameUpdateMs:round(frameCount?totalFrameUpdateMs/frameCount:0),maxFrameUpdateMs:round(maxFrameUpdateMs),lastFrameAgentSteps,staticCandidatesPerPhysicsStep:round(processedSteps?staticBroadphaseCandidates/processedSteps:0)},
     coverage:{visitedCells:visitedCells.size,totalCells,remainingCells:Math.max(0,totalCells-visitedCells.size),percent:round(visitedCells.size/totalCells*100),gridColumns,gridRows,halfExtent,visitedCellIds:[...visitedCells].sort((a,b)=>a-b)},
-    collisionEvents,impactEvents,stuckEvents,offRouteEvents,recoveryEvents,nonFiniteFrames,engineErrors,boundaryEvents,
+    collisionEvents,impactEvents,stuckEvents,offRouteEvents,avoidanceEvents,recoveryEvents,nonFiniteFrames,engineErrors,boundaryEvents,
     meanSpeed:speedSamples?round(speedTotal/speedSamples):0,
     maxDeviation:round(Math.max(0,...agents.map(a=>a.maxDeviation))),
     maxSlipAngle:round(Math.max(0,...agents.map(a=>a.maxSlip))),
     maxSpeed:round(Math.max(0,...agents.map(a=>a.maxSpeed))),
-    agents:agents.map(a=>({id:a.id,cellId:a.plan.cellId,routeIndex:a.plan.routeIndex,collisionEvents:a.collisionEvents,impactEvents:a.impactEvents,stuckEvents:a.stuckEvents,offRouteEvents:a.offRouteEvents,recoveryEvents:a.recoveryEvents,engineErrors:a.engineErrors,boundaryEvents:a.boundaryEvents,maxDeviation:round(a.maxDeviation),maxSlipAngle:round(a.maxSlip),maxSpeed:round(a.maxSpeed),meanSpeed:a.speedSamples?round(a.speedTotal/a.speedSamples):0,finite:a.finite})),
+    agents:agents.map(a=>({id:a.id,cellId:a.plan.cellId,routeIndex:a.plan.routeIndex,collisionEvents:a.collisionEvents,impactEvents:a.impactEvents,stuckEvents:a.stuckEvents,offRouteEvents:a.offRouteEvents,avoidanceEvents:a.avoidanceEvents,recoveryEvents:a.recoveryEvents,engineErrors:a.engineErrors,boundaryEvents:a.boundaryEvents,maxDeviation:round(a.maxDeviation),maxSlipAngle:round(a.maxSlip),maxSpeed:round(a.maxSpeed),meanSpeed:a.speedSamples?round(a.speedTotal/a.speedSamples):0,finite:a.finite})),
     recentSamples:samples.slice(-48),incidents:events.slice(-60)
    };
   }
