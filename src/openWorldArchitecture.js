@@ -17,17 +17,17 @@ export function createOpenWorldArchitecturePlan({roads=[],districts=[],seed=1}={
  if(!Number.isInteger(seed))throw new TypeError('Architecture seed must be an integer');
  const buildings=[];
  const specs={
-  garage:{count:3,width:18,depth:22,height:10,style:'industrial'},
-  tower:{count:2,width:16,depth:18,height:34,style:'civic'},
-  garden:{count:3,width:13,depth:16,height:7,style:'pavilion'},
-  stunt:{count:2,width:18,depth:20,height:9,style:'industrial'}
+  garage:{count:6,width:18,depth:22,height:10,style:'industrial'},
+  tower:{count:4,width:16,depth:18,height:34,style:'civic'},
+  garden:{count:5,width:13,depth:16,height:7,style:'pavilion'},
+  stunt:{count:5,width:18,depth:20,height:9,style:'industrial'}
  };
  districts.forEach((district,index)=>{
   if(!Number.isFinite(district.x)||!Number.isFinite(district.z))return;
   const spec=specs[district.kind]||specs.garage,candidates=[];
-  for(let slot=0;slot<24;slot++){
-   const angle=(slot/24)*Math.PI*2+(hash(seed+index*97)*.0000003);
-   const radius=25+(slot%3)*5,x=district.x+Math.cos(angle)*radius,z=district.z+Math.sin(angle)*radius;
+  for(let slot=0;slot<72;slot++){
+   const angle=(slot/72)*Math.PI*2+(hash(seed+index*97)*.0000003);
+   const radius=28+(slot%4)*9,x=district.x+Math.cos(angle)*radius,z=district.z+Math.sin(angle)*radius;
    const yaw=angle+Math.PI/2,clearance=roadClearance(x,z,roads);
    if(clearance>=Math.hypot(spec.width,spec.depth)*.5+7)candidates.push({x,z,yaw,clearance,angle});
   }
