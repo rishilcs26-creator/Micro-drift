@@ -2387,6 +2387,7 @@ void AMacroDriftWorldBuilder::BuildAlpineStreamRiffles()
             FoamMaterial->SetVectorParameterValue(TEXT("Color"), FoamTint);
             FoamMaterial->SetVectorParameterValue(TEXT("BaseColor"), FoamTint);
             FoamMaterial->SetScalarParameterValue(TEXT("Roughness"), 0.34f);
+            AlpineStreamRiffleMaterial = FoamMaterial;
             AlpineStreamRiffles->SetMaterial(0, FoamMaterial);
         }
     }
@@ -3643,6 +3644,21 @@ void AMacroDriftWorldBuilder::UpdateAlpineWeather(float DeltaSeconds)
             StreamMaterial->SetScalarParameterValue(TEXT("Metallic"),
                 FMath::Lerp(0.16f, 0.04f, StreamTurbidity));
         }
+    }
+    const float RiffleStormResponse = FMath::SmoothStep(0.24f, 0.86f, Weather);
+    if (AlpineStreamRiffleMaterial
+        && FMath::Abs(CurrentRiffleStormResponse - RiffleStormResponse) > 0.012f)
+    {
+        CurrentRiffleStormResponse = RiffleStormResponse;
+        // Whitewater becomes more prominent in sustained storms, without
+        // making the clear-weather stream foam permanently chalk-white.
+        const FLinearColor ClearFoam(0.56f, 0.78f, 0.79f, 1.0f);
+        const FLinearColor StormFoam(0.78f, 0.88f, 0.89f, 1.0f);
+        const FLinearColor FoamTint = FMath::Lerp(ClearFoam, StormFoam, RiffleStormResponse);
+        AlpineStreamRiffleMaterial->SetVectorParameterValue(TEXT("Color"), FoamTint);
+        AlpineStreamRiffleMaterial->SetVectorParameterValue(TEXT("BaseColor"), FoamTint);
+        AlpineStreamRiffleMaterial->SetScalarParameterValue(TEXT("Roughness"),
+            FMath::Lerp(0.34f, 0.52f, RiffleStormResponse));
     }
     const float RainSoak = FMath::SmoothStep(0.12f, 0.82f, Weather);
     // Wet asphalt accumulates moisture faster than it dries after a storm.
