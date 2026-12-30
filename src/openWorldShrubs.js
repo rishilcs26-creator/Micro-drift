@@ -17,7 +17,7 @@ const PALETTES=Object.freeze({
 });
 export function createOpenWorldShrubPlan({grass=[],destinationId='desk',seed=1,maxCount=108,minSpacing=9.5}={}){
  if(!Array.isArray(grass))throw new TypeError('Shrub grass candidates must be an array');
- if(!Number.isInteger(seed)||!Number.isInteger(maxCount)||maxCount<0||maxCount>240)throw new RangeError('Shrub seed or count is invalid');
+ if(!Number.isInteger(seed)||!Number.isInteger(maxCount)||maxCount<0||maxCount>1200)throw new RangeError('Shrub seed or count is invalid');
  if(!Number.isFinite(minSpacing)||minSpacing<5)throw new RangeError('Shrub spacing must be at least 5 metres');
  const palette=PALETTES[destinationId]||PALETTES.desk,candidates=[];
  grass.forEach((tuft,index)=>{
