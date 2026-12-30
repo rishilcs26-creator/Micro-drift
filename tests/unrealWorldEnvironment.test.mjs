@@ -638,3 +638,19 @@ test('alpine talus scree is distributed across elevated moderate-to-steep slopes
  assert.match(source,/AlpineTalusScree->SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
  assert.match(source,/AlpineTalusScree->AddInstanceWorldSpace/);
 });
+
+
+test('alpine rock strata shelves follow contour lines across exposed slopes',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/TObjectPtr<UInstancedStaticMeshComponent> AlpineRockStrata/);
+ assert.match(header,/void BuildAlpineRockStrata\(\)/);
+ assert.match(source,/BuildAlpineRockStrata\(\);/);
+ assert.match(source,/constexpr int32 GridSamples = 29/);
+ assert.match(source,/Slope < 0\.42f \|\| Slope > 1\.18f/);
+ assert.match(source,/const float ContourYaw = FMath::RadiansToDegrees\(FMath::Atan2\(-GradientX, GradientY\)\)/);
+ assert.match(source,/for \(int32 Layer = 0; Layer < 3; \+\+Layer\)/);
+ assert.match(source,/AlpineRockStrata->SetCullDistances\(18000, 46000\)/);
+ assert.match(source,/AlpineRockStrata->SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
+ assert.match(source,/AlpineRockStrata->AddInstanceWorldSpace/);
+});
