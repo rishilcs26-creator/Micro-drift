@@ -308,7 +308,6 @@ void AMacroDriftWorldBuilder::BuildAlpineStreams()
             const FVector After(X + 45.0f, Y + (FMath::Cos(X * 0.00042f) * 0.0189f * 45.0f), 0.0f);
             const FVector Forward = (After - Before).GetSafeNormal2D();
             const FVector Side = Forward.RotateAngleAxis(90.0f, FVector::UpVector);
-            const float Bank = SampleTerrainHeight(X, Y);
             const float FlowLift = 14.0f + 3.0f * FMath::Sin(T * 42.0f + StreamIndex);
             for (int32 Edge = 0; Edge < 2; ++Edge)
             {
