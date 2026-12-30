@@ -46,7 +46,9 @@ test('200-agent scheduler scales its batch to keep each physics interval below t
  const plan=makePlan(4).concat(createOpenWorldCoveragePlan({agentCount:196}));
  const fleet=createOpenWorldTestFleet(plan,{maxAgents:200,batchSize:4,sampleInterval:1});
  fleet.step(.05,{bounds,surfaceAt:()=> 'asphalt',terrainHeightAt:()=>0});
- assert.equal(fleet.getReport().processedPhysicsSteps,106);
+ assert.equal(fleet.getReport().processedPhysicsSteps,4);
+ assert.ok(fleet.getReport().performance.lastFrameAgentSteps<=4);
+ assert.ok(fleet.getReport().performance.batchBudget<=4);
  assert.ok(fleet.agents.every(agent=>agent.accumulator<=.1));
 });
 
