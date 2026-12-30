@@ -325,5 +325,5 @@ test('alpine corridor gains terrain-following layered conifer trunks and canopie
  assert.match(source,/constexpr int32 TreeStations = 34/);
  assert.match(source,/constexpr int32 CanopyLayers = 3/);
  assert.match(source,/SampleTerrainHeight\(GroundPoint\.X, GroundPoint\.Y\)/);
- assert.match(source,/Canopy->AddInstanceWorldSpace\(CanopyTransform\)/);
+ assert.match(source,/AlpineConiferCanopies->AddInstanceWorldSpace\(FTransform\(Yaw/);
 });
