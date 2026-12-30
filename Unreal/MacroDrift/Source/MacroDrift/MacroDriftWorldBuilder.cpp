@@ -142,6 +142,7 @@ void AMacroDriftWorldBuilder::BuildAlpineRockOutcrops()
     if (!AlpineRockOutcrops) return;
     AlpineRockOutcrops->SetupAttachment(RootComponent);
     AlpineRockOutcrops->SetStaticMesh(RockMesh);
+    AlpineRockOutcrops->SetNumCustomDataFloats(1);
     AlpineRockOutcrops->SetMobility(EComponentMobility::Static);
     AlpineRockOutcrops->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
     UMaterialInterface* RockBase = LoadObject<UMaterialInterface>(nullptr,
@@ -180,7 +181,8 @@ void AMacroDriftWorldBuilder::BuildAlpineRockOutcrops()
             const FRotator Rotation(Secondary * 13.0f, Wave * 85.0f, Wave * 9.0f);
             const FTransform RockTransform(Rotation,
                 FVector(Point.X, Point.Y, GroundZ + ScaleZ * 42.0f), Scale);
-            AlpineRockOutcrops->AddInstanceWorldSpace(RockTransform);
+            const int32 RockInstance = AlpineRockOutcrops->AddInstanceWorldSpace(RockTransform);
+            AlpineRockOutcrops->SetCustomDataValue(RockInstance, 0, 0.82f + (Wave + 1.0f) * 0.11f, false);
         }
     }
 }
@@ -220,9 +222,11 @@ void AMacroDriftWorldBuilder::BuildAlpineConifers()
         if (GroundMaterial) Component->SetMaterial(0, GroundMaterial);
     }
     AlpineConiferTrunks->SetStaticMesh(TrunkMesh);
+    AlpineConiferTrunks->SetNumCustomDataFloats(1);
     AlpineConiferTrunks->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
     AlpineConiferCanopies->SetCullDistances(18000, 52000);
     AlpineConiferCanopies->SetStaticMesh(CanopyMesh);
+    AlpineConiferCanopies->SetNumCustomDataFloats(1);
     AlpineConiferCanopies->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 
     constexpr int32 TreeStations = 34;
@@ -248,9 +252,10 @@ void AMacroDriftWorldBuilder::BuildAlpineConifers()
             const float Radius = Height * (0.19f + 0.035f * FMath::Cos(Phase));
             const FRotator Yaw(0.0f, Phase * 41.0f, 0.0f);
 
-            AlpineConiferTrunks->AddInstanceWorldSpace(FTransform(FRotator::ZeroRotator,
+            const int32 TrunkInstance = AlpineConiferTrunks->AddInstanceWorldSpace(FTransform(FRotator::ZeroRotator,
                 FVector(GroundPoint.X, GroundPoint.Y, GroundZ + Height * 0.19f),
                 FVector(0.13f, 0.13f, Height / 200.0f)));
+            AlpineConiferTrunks->SetCustomDataValue(TrunkInstance, 0, 0.72f + (FMath::Sin(Phase * 0.83f) + 1.0f) * 0.12f, false);
             for (int32 Layer = 0; Layer < CanopyLayers; ++Layer)
             {
                 const float LayerAlpha = float(Layer) / float(CanopyLayers);
@@ -259,7 +264,8 @@ void AMacroDriftWorldBuilder::BuildAlpineConifers()
                 const FTransform CanopyTransform(Yaw,
                     FVector(GroundPoint.X, GroundPoint.Y, GroundZ + LayerHeight),
                     FVector(LayerRadius / 100.0f, LayerRadius / 100.0f, Height * 0.0038f));
-                AlpineConiferCanopies->AddInstanceWorldSpace(CanopyTransform);
+                const int32 CanopyInstance = AlpineConiferCanopies->AddInstanceWorldSpace(CanopyTransform);
+                AlpineConiferCanopies->SetCustomDataValue(CanopyInstance, 0, 0.78f + (FMath::Cos(Phase * 0.67f + float(Layer)) + 1.0f) * 0.12f, false);
                 AlpineCanopyRestTransforms.Add(CanopyTransform);
                 AlpineCanopyWindPhases.Add(Phase * 0.37f + float(Layer) * 1.19f);
             }
@@ -303,6 +309,7 @@ void AMacroDriftWorldBuilder::BuildAlpineUnderstory()
     if (!AlpineUnderstory) return;
     AlpineUnderstory->SetupAttachment(RootComponent);
     AlpineUnderstory->SetStaticMesh(GroundcoverMesh);
+    AlpineUnderstory->SetNumCustomDataFloats(1);
     AlpineUnderstory->SetMobility(EComponentMobility::Static);
     AlpineUnderstory->SetCullDistances(6500, 19000);
     AlpineUnderstory->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -338,7 +345,8 @@ void AMacroDriftWorldBuilder::BuildAlpineUnderstory()
             const FTransform ClusterTransform(Rotation,
                 FVector(Point.X, Point.Y, GroundZ + Height * 0.42f),
                 FVector(Width / 100.0f, Depth / 100.0f, Height / 100.0f));
-            AlpineUnderstory->AddInstanceWorldSpace(ClusterTransform);
+            const int32 GroundcoverInstance = AlpineUnderstory->AddInstanceWorldSpace(ClusterTransform);
+            AlpineUnderstory->SetCustomDataValue(GroundcoverInstance, 0, 0.74f + (FMath::Sin(Phase * 0.91f) + 1.0f) * 0.16f, false);
         }
     }
 }
@@ -356,6 +364,7 @@ void AMacroDriftWorldBuilder::BuildFallenTimber()
     if (!AlpineFallenTimber) return;
     AlpineFallenTimber->SetupAttachment(RootComponent);
     AlpineFallenTimber->SetStaticMesh(LogMesh);
+    AlpineFallenTimber->SetNumCustomDataFloats(1);
     AlpineFallenTimber->SetMobility(EComponentMobility::Static);
     AlpineFallenTimber->SetCullDistances(9000, 26000);
     AlpineFallenTimber->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -389,7 +398,8 @@ void AMacroDriftWorldBuilder::BuildFallenTimber()
         const FTransform LogTransform(Rotation,
             FVector(Point.X, Point.Y, GroundZ + Radius * 0.65f),
             FVector(Length / 100.0f, Radius / 100.0f, Radius / 100.0f));
-        AlpineFallenTimber->AddInstanceWorldSpace(LogTransform);
+        const int32 LogInstance = AlpineFallenTimber->AddInstanceWorldSpace(LogTransform);
+        AlpineFallenTimber->SetCustomDataValue(LogInstance, 0, 0.78f + (FMath::Cos(Phase * 0.79f) + 1.0f) * 0.13f, false);
     }
 }
 
