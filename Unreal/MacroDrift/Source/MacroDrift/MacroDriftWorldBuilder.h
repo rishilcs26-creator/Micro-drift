@@ -322,6 +322,12 @@ private:
     TObjectPtr<UMaterialInstanceDynamic> RoadDelineatorReflectorMaterial;
 
     UPROPERTY(Transient)
+    TObjectPtr<UMaterialInstanceDynamic> RoadBarrierPostMaterial;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UMaterialInstanceDynamic> RoadBarrierBeamMaterial;
+
+    UPROPERTY(Transient)
     TObjectPtr<UMaterialInstanceDynamic> RoadDrainageDynamicMaterial;
 
     UPROPERTY(Transient)
