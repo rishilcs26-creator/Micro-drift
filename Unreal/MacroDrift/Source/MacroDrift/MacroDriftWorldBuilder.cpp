@@ -117,7 +117,15 @@ void AMacroDriftWorldBuilder::BuildTerrain()
                                            0.31f + AltitudeBlend * 0.09f, 1.0f);
             const float SnowBlend = FMath::SmoothStep(0.76f, 0.98f, AltitudeBlend) * (1.0f - SlopeBlend * 0.48f);
             const FLinearColor Stratified = FMath::Lerp(Meadow, ExposedRock, SlopeBlend);
-            Colours.Add(FMath::Lerp(Stratified, FLinearColor(0.72f, 0.78f, 0.82f, 1.0f), SnowBlend));
+            // Low-amplitude world-space mineral mottling breaks up broad biome bands
+            // without adding texture samples, mesh sections, or per-frame work.
+            const float MineralGrain = FMath::Sin(WX * 0.00173f + FMath::Sin(WY * 0.00211f) * 1.7f)
+                                     * FMath::Cos(WY * 0.00137f - WX * 0.00083f);
+            const float FineGrain = FMath::Sin((WX + WY * 0.61f) * 0.0049f)
+                                  * FMath::Cos((WY - WX * 0.38f) * 0.0037f);
+            const float MineralStrength = 1.0f + MineralGrain * 0.045f + FineGrain * 0.018f;
+            const FLinearColor Mottled = Stratified * MineralStrength;
+            Colours.Add(FMath::Lerp(Mottled, FLinearColor(0.72f, 0.78f, 0.82f, 1.0f), SnowBlend));
         }
     }
 
