@@ -135,3 +135,18 @@ test('Unreal Editor material validation checks generated assets and required par
  assert.match(script,/material_validation_report\.json/);
  assert.match(script,/raise RuntimeError/);
 });
+
+
+test('three alpine waterfall ribbons are generated with curved double-sided flow surfaces',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/AlpineWaterfalls/);
+ assert.match(header,/BuildAlpineWaterfalls/);
+ assert.match(source,/BuildAlpineWaterfalls\(\)/);
+ assert.match(source,/constexpr int32 FallCount = 3/);
+ assert.match(source,/constexpr int32 Segments = 28/);
+ assert.match(source,/const float Curl = FMath::Sin/);
+ assert.match(source,/DropHeight = 520\.0f/);
+ assert.match(source,/Reverse faces keep the ribbon visible from either side/);
+ assert.match(source,/AlpineWaterfalls\.Add\(Fall\)/);
+});
