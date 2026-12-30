@@ -524,3 +524,11 @@ test('alpine streams gain terrain-sampled wet gravel margins on both banks',()=>
  assert.match(source,/Dynamic->SetScalarParameterValue\(TEXT\("Roughness"\), 0\.64f\)/);
  assert.match(source,/AlpineStreamWetMargins\.Add\(Margin\)/);
 });
+
+
+test('wet gravel margin topology stitches each bank independently',()=>{
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(source,/const int32 A = Sample \* 4/);
+ assert.match(source,/const int32 Bank = A \+ Edge \* 2/);
+ assert.match(source,/const int32 NextBank = Bank \+ 4/);
+});
