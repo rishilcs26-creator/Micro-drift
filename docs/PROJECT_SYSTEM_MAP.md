@@ -40,6 +40,8 @@ mindmap
       Maximum two chunk geometry rebuilds per physics tick
       500 m spatial vegetation batches
       Distance and hysteresis visibility budgets
+      Far-field vegetation density LOD proxies
+      Deterministic representative instance sampling
       Connected regional road graph
         Inner distributor loop
         Eight radial arterials
@@ -99,6 +101,8 @@ flowchart TD
   WORLD --> TERRAIN[Terrain plan, height and surface samplers]
   TERRAIN --> HEIGHT[Shared rendered terrain height sampler]
   TERRAINLOD --> STREAM[Near-player prioritized terrain rebuild queue: max two chunk builds per physics tick]
+  NATURE --> VEGETATIONLOD[Far-field density proxies: deterministic representative instance subsets]
+  VEGETATIONLOD --> SCENE
   STREAM --> SCENE\n  TERRAIN --> TERRAINLOD[100 regional terrain chunks: four LOD levels with transition hysteresis]\n  NATURE --> SCENERYLOD[500 m spatial batches and distance-aware visibility budgets]\n  TERRAINLOD --> SCENE\n  SCENERYLOD --> SCENE
   WORLD --> ROADS[Roads, bridges, shoulders, structures and colliders]
   WORLD --> NATURE[Mountains, geology, vegetation, water and wildlife]
@@ -191,6 +195,14 @@ Repository inventory at the time this map was authored: **197 JavaScript source 
 - Terrain height sampling, collision data and QA fleet sampling remain authoritative and independent of visual LOD. The queue only budgets render-geometry replacement.
 - This adapts cell-streaming and HLOD principles documented by Epic for large worlds to the current Three.js architecture; it does not claim Unreal World Partition or Nanite functionality.
 - Research references: [Epic World Partition](https://dev.epicgames.com/documentation/unreal-engine/world-partition-in-unreal-engine), [Epic HLOD](https://dev.epicgames.com/documentation/unreal-engine/world-partition-hierarchical-level-of-detail-in-unreal-engine), [Epic streaming and HLODs](https://dev.epicgames.com/documentation/en-us/fortnite/streaming-and-hlods-in-unreal-editor-for-fortnite).
+
+## Far-field vegetation LOD design
+
+- Spatially batched InstancedMeshes retain their full-density representation near the player and switch to a deterministic, evenly distributed subset at distance.
+- The proxy shares original geometry and material; only instance transforms and optional per-instance colors are copied. This reduces distant instance vertex work but adds a smaller instance buffer and does not reduce draw-call count.
+- Detail transitions use a separate hysteresis band from the cell visibility/culling band. Both representations are hidden when the cell leaves its visibility budget.
+- Sparse batches remain full-density rather than dropping below a minimum useful representation. Original full-density transforms remain available for close-range return.
+- This is vegetation density LOD, not a merged-mesh HLOD. Visual transition quality and PC GPU benefit still require browser inspection and target-hardware profiling.
 
 ## Test and evidence map
 

@@ -65,7 +65,7 @@ test('dense regional grid never hides the cell containing the player',()=>{
 test('cell-edge distance keeps adjacent batches visible while their bounds remain within budget',()=>{
  const mesh={visible:true};
  const batch=createOpenWorldVisibilityBatch(mesh,{x:1,z:0},{cellSize:500,enterDistance:300,exitDistance:350});
- assert.equal(updateOpenWorldVisibilityBatches([batch],500,250),0);
+ assert.equal(updateOpenWorldVisibilityBatches([batch],1000,250),0);
  assert.equal(mesh.visible,true);
  assert.equal(updateOpenWorldVisibilityBatches([batch],501,250),0);
  assert.equal(mesh.visible,true);
@@ -94,4 +94,26 @@ test('visibility controller tolerates empty and sparse batch arrays',()=>{
  assert.equal(updateOpenWorldVisibilityBatches([],0,0),0);
  const batches=[null,undefined,{},createOpenWorldVisibilityBatch({visible:false},{x:0,z:0})];
  assert.equal(updateOpenWorldVisibilityBatches(batches,0,0),1);
+});
+
+test('far-density proxy replaces detailed instances beyond a hysteresis band and restores them nearby',()=>{
+ const mesh={visible:true},proxyMesh={visible:false};
+ const batch=createOpenWorldVisibilityBatch(mesh,{x:0,z:0},{cellSize:500,enterDistance:2000,exitDistance:2200,proxyMesh,detailDistance:600,detailExitDistance:700});
+ assert.equal(mesh.visible,true);assert.equal(proxyMesh.visible,false);
+ assert.equal(updateOpenWorldVisibilityBatches([batch],1250,250),1);
+ assert.equal(mesh.visible,false);assert.equal(proxyMesh.visible,true);
+ assert.equal(updateOpenWorldVisibilityBatches([batch],1150,250),0,'keep far proxy inside the detail hysteresis band');
+ assert.equal(updateOpenWorldVisibilityBatches([batch],500,250),1);
+ assert.equal(mesh.visible,true);assert.equal(proxyMesh.visible,false);
+ assert.equal(updateOpenWorldVisibilityBatches([batch],3000,250),1);
+ assert.equal(mesh.visible,false);assert.equal(proxyMesh.visible,false,'hide both representations beyond the cell visibility budget');
+ assert.equal(updateOpenWorldVisibilityBatches([batch],2100,250),1);
+ assert.equal(mesh.visible,false);assert.equal(proxyMesh.visible,true,'restore far proxy before full detail when re-entering the cell');
+});
+
+test('far-density proxy configuration rejects invalid mesh and distance inputs',()=>{
+ const mesh={visible:true};
+ assert.throws(()=>createOpenWorldVisibilityBatch(mesh,{x:0,z:0},{proxyMesh:mesh}),TypeError);
+ assert.throws(()=>createOpenWorldVisibilityBatch(mesh,{x:0,z:0},{proxyMesh:{},detailDistance:-1}),RangeError);
+ assert.throws(()=>createOpenWorldVisibilityBatch(mesh,{x:0,z:0},{proxyMesh:{},detailExitDistance:100}),RangeError);
 });
