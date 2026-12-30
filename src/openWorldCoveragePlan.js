@@ -28,7 +28,7 @@ export function createOpenWorldCoveragePlan({
   const z0=-halfExtent+row*cellSize+edgeMargin,z1=-halfExtent+(row+1)*cellSize-edgeMargin;
   if(x1<=x0||z1<=z0)throw new RangeError('Coverage grid cell is smaller than its edge margin');
   const points=[];
-  const laneOffset=pass===0?0:((pass%2===0)?1:-1)*Math.min(cellSize*.08,edgeMargin+24);
+  const laneOffset=0;
   const laneGap=(z1-z0)/(lanesPerCell-1),turnRadius=laneGap*.5;
   for(let lane=0;lane<lanesPerCell;lane++){
    const z=clamp(z0+laneGap*lane+laneOffset,z0,z1),leftToRight=lane%2===0;
