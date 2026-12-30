@@ -25,6 +25,12 @@ function laneDeviation(x,z,vehicle){
  }
  return best;
 }
+function nearbyStaticColliders(x,z,source,range=28){
+ const colliders=source||{segments:[],circles:[]};
+ const segments=(colliders.segments||[]).filter(w=>Math.max(w.x1,w.x2)+(w.radius||0)>=x-range&&Math.min(w.x1,w.x2)-(w.radius||0)<=x+range&&Math.max(w.z1,w.z2)+(w.radius||0)>=z-range&&Math.min(w.z1,w.z2)-(w.radius||0)<=z+range);
+ const circles=(colliders.circles||[]).filter(o=>Math.hypot(o.x-x,o.z-z)<=range+(o.radius||0));
+ return {segments,circles};
+}
 function vehicleSample(agent){
  const s=agent.engine.snapshot();
  const style=agent.plan.bodyStyle||0;
@@ -66,11 +72,13 @@ export function createOpenWorldTestFleet(plan=[],{mapId='unknown',maxAgents=8,sa
  };
  return {
   mapId,agents,
-  step(dt,{bounds=null,surfaceAt=null,terrainHeightAt=null}={}){
+  step(dt,{bounds=null,surfaceAt=null,terrainHeightAt=null,player=null}={}){
    const frame=clamp(Number.isFinite(dt)?dt:0,0,.05);if(frame<=0||!agents.length)return this.getVehicles();
    elapsed+=frame;
    const before=agents.map(vehicleSample);
-   const allDynamic=createOpenWorldTrafficColliders(before,{maxVehicles:Math.min(10,before.length)});
+   const playerSample=player&&[player.x,player.z].every(Number.isFinite)?{x:player.x,z:player.z,yaw:Number.isFinite(player.yaw)?player.yaw:0}:null;
+   const dynamicSamples=playerSample?[...before,playerSample]:before;
+   const allDynamic=createOpenWorldTrafficColliders(dynamicSamples,{maxVehicles:Math.min(10,dynamicSamples.length)});
    for(let i=0;i<agents.length;i++){
     const agent=agents[i],engine=agent.engine;
     agent.elapsed+=frame;
@@ -85,10 +93,10 @@ export function createOpenWorldTestFleet(plan=[],{mapId='unknown',maxAgents=8,sa
     const steer=clamp(-headingError*1.48,-.92,.92);
     const dynamicSegments=allDynamic.segments.filter((_,index)=>Math.floor(index/4)!==i);
     const dynamicColliders={segments:dynamicSegments,circles:allDynamic.circles};
-    const staticColliders=bounds?.colliders||{segments:[],circles:[]};
+    const staticColliders=nearbyStaticColliders(engine.x,engine.z,bounds?.colliders);
     const physicsBounds=bounds?{...bounds,colliders:{
-     segments:[...(staticColliders.segments||[]),...dynamicColliders.segments],
-     circles:[...(staticColliders.circles||[]),...dynamicColliders.circles]
+     segments:[...staticColliders.segments,...dynamicColliders.segments],
+     circles:[...staticColliders.circles,...dynamicColliders.circles]
     }}:{colliders:dynamicColliders};
     const previousCollisions=engine.collisionCount;
     const sim=engine.step(frame,{
