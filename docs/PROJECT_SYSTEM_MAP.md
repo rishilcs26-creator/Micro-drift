@@ -200,6 +200,13 @@ Repository inventory at the time this map was authored: **209 JavaScript source 
 - Building foundations, barriers, bridge supports, retaining walls, road-cut banks, drainage headwalls, delineators, lamps, scenic-stop rails and discovery plinths are also covered by plan-derived collision proxies. Full terrain, water-boundary and all-prop collision continuity remain audit items.
 
 
+## Outer-ring settlement expansion
+
+- Each of the eleven destinations now receives eight deterministic outer settlement pockets, placed at approximately 3.88–3.96 km from the world centre beyond the 3.65 km mountain belt.
+- Candidate pockets are derived from the eight outer regional road nodes, offset from road corridors, with at least 120 m clearance from every road envelope and 450 m separation from other outer settlements.
+- The eight pockets cycle through the existing garage, garden, stunt-yard and tower district types. The resulting 12-district layout (four inner destinations plus eight outer settlements) feeds the same architecture, vegetation, grass, geology and discovery planners.
+- Settlement placement is deterministic for each destination seed and fails closed if the road/clearance contract cannot be satisfied. The outer district centres are not yet full bespoke towns; they are a first populated ring to be expanded with landmarks, services and local road detail.
+
 ## Current scale and world-density audit
 
 - Open-world terrain is planned over a **10 km × 10 km** envelope in **500 m** planning tiles (20 × 20 tiles).
@@ -208,7 +215,7 @@ Repository inventory at the time this map was authored: **209 JavaScript source 
 - Destination buildings are partitioned into 500 m cells. Within 1.8 km, full facade detail is shown; beyond the 2.1 km exit hysteresis, a single simplified silhouette box per building replaces the detail group, and cells outside the 5.7/6.3 km visibility hysteresis are hidden. Full building collider plans are built before visual partitioning and remain unchanged.
 - Every open-world destination receives a deterministic connected regional road hierarchy: an inner distributor loop, eight radial arterials, an outer regional loop, eight local access loops and feeder links into authored destination streets. The outer loop reaches approximately 4.32 km from the centre (8.64 km across), with about 18–22 km of connected roads depending on the map seed.
 - Roads retain a common level datum. The mountain heightfield is flattened across road envelopes so the mountain mesh cannot bury roads; off-road player physics now receives downhill gravity from the same sampled mountain surface.
-- The 10 km × 10 km terrain envelope now includes a 1.35–3.65 km annular mountain belt and denser region-scale ecology, but outer settlements, detailed destinations, water boundaries and all-area collision coverage remain unfinished.
+- The 10 km × 10 km terrain envelope includes a 1.35–3.65 km annular mountain belt, denser region-scale ecology and eight road-clear outer settlement pockets per destination. These outer districts feed the existing architecture, vegetation, grass, geology and discovery-planning systems; detailed local landmarks, water boundaries and all-area collision coverage still need further completion.
 - The production runtime no longer allocates test vehicles or a fleet heatmap; map traversability is validated through authored geometry checks and explicit, on-demand diagnostics.
 - Destination buildings now use four oriented foundation-edge collision segments per valid structure. Road safety barriers use oriented capsules and bridge portals use two support-pier circles per structure. All are derived from the same plans as visible geometry, bounded, reset on map rebuild and merged only into open-world vehicle physics.
 - Next world milestone: extend authored settlements, secondary road branches, landmarks and traversable off-road geography into the outer 10 km envelope before adding isolated cosmetic props.
