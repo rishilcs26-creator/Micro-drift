@@ -182,7 +182,7 @@ void AMacroDriftWorldBuilder::BuildAlpineRockOutcrops()
     AlpineRockOutcrops->SetMobility(EComponentMobility::Static);
     AlpineRockOutcrops->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
     UMaterialInterface* RockBase = LoadObject<UMaterialInterface>(nullptr,
-        TEXT("/Game/MacroDrift/Materials/M_AlpineGround.M_AlpineGround"));
+        TEXT("/Game/MacroDrift/Materials/M_AlpineCliffRock.M_AlpineCliffRock"));
     if (!RockBase)
     {
         RockBase = LoadObject<UMaterialInterface>(nullptr,
