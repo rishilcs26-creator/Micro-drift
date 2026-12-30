@@ -126,7 +126,7 @@ export function createOpenWorldTestFleet(plan=[],{
   if(type==='avoidance')avoidanceEvents++;
   if(type==='engine-error')engineErrors++;
   if(type==='boundary-exit')boundaryEvents++;
-  if(type==='recovery'||type==='recovery-start'||type==='recovery-reverse'||type==='recovery-replan')recoveryEvents++;
+  if(type==='recovery'||type==='recovery-start'||type==='recovery-reverse'||type==='recovery-replan'){recoveryEvents++;agent.recoveryEvents++;}
   if(type==='recovery-failed')recoveryFailureEvents++;
  };
  const updateCoverage=(x,z)=>{
