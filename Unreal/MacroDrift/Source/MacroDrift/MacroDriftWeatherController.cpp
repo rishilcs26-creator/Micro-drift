@@ -179,6 +179,8 @@ void AMacroDriftWeatherController::UpdateRain(float DeltaSeconds)
             Location.Z=FMath::FRandRange(850.0f,1700.0f);
         }
         Transform.SetLocation(Location);
+        const FVector FallDirection = FVector(WindDrift.X, WindDrift.Y, -FMath::FRandRange(1500.0f,2300.0f)).GetSafeNormal();
+        Transform.SetRotation(FRotationMatrix::MakeFromZ(FallDirection).ToQuat());
         RainStreaks->UpdateInstanceTransform(Index,Transform,false,false,false);
     }
     RainStreaks->MarkRenderStateDirty();
