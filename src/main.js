@@ -102,7 +102,7 @@ import { createOpenWorldWildflowerPlan } from './openWorldWildflowers.js?v=desti
 import { createOpenWorldGeologyPlan } from './openWorldGeology.js?v=roadside-geology-outcrops-1';
 import { createOpenWorldShrubPlan } from './openWorldShrubs.js?v=destination-roadside-shrubbery-1';
 import { createOpenWorldTreeSpeciesPlan } from './openWorldTreeSpecies.js?v=destination-tree-species-1';
-import {createOrganicTreeCanopyGeometryData,createOrganicShrubGeometryData} from './organicTreeCanopies.js?v=organic-tree-canopies-2';
+import {createOrganicTreeCanopyGeometryData,createOrganicShrubGeometryData} from './organicTreeCanopies.js?v=organic-tree-canopies-3';
 import { createOpenWorldArchitecturePlan, buildOpenWorldArchitecture } from './openWorldArchitecture.js?v=full-scale-destination-architecture-1';
 import { sampleTerrainHeight } from './terrainContact.js?v=terrain-contact-1';
 import { CockpitPOVCamera, DynamicChaseCamera, AdaptiveCinematicDirector, AdaptiveActionDirector, CAMERA_IDS, CAMERA_LABELS, CAMERA_DESCRIPTIONS, blendCameraPoses, anchorThirdPersonCameraPose } from './viewCameras.js?v=world-space-centre-lock-camera-follow-1';
@@ -1406,30 +1406,71 @@ function buildWorld() {
     // Each vegetation family uses one instanced batch; all foliage remains shadow-free on mobile.
     const ecologyPlan=createMountainEcologyPlan({terrain:mountainBelt.positions,innerRadius:1350,outerRadius:3650,angularSegments:192,radialSegments:20,seed:Object.keys(MAPS).indexOf(map.id)+2401,coniferCount:120,broadleafCount:70,scrubCount:190,minSlope:0,maxSlope:34});
     const ecologyTransform=new THREE.Object3D();
+    const mountainConiferData=createOrganicTreeCanopyGeometryData(1);
+    const mountainConiferGeometry=new THREE.BufferGeometry();
+    mountainConiferGeometry.setAttribute('position',new THREE.Float32BufferAttribute(mountainConiferData.positions,3));
+    mountainConiferGeometry.setIndex(new THREE.BufferAttribute(mountainConiferData.indices,1));
+    mountainConiferGeometry.computeVertexNormals();mountainConiferGeometry.computeBoundingSphere();
+    const mountainBroadleafData=createOrganicTreeCanopyGeometryData(0);
+    const mountainBroadleafGeometry=new THREE.BufferGeometry();
+    mountainBroadleafGeometry.setAttribute('position',new THREE.Float32BufferAttribute(mountainBroadleafData.positions,3));
+    mountainBroadleafGeometry.setIndex(new THREE.BufferAttribute(mountainBroadleafData.indices,1));
+    mountainBroadleafGeometry.computeVertexNormals();mountainBroadleafGeometry.computeBoundingSphere();
+    const mountainShrubData=createOrganicShrubGeometryData();
+    const mountainShrubGeometry=new THREE.BufferGeometry();
+    mountainShrubGeometry.setAttribute('position',new THREE.Float32BufferAttribute(mountainShrubData.positions,3));
+    mountainShrubGeometry.setIndex(new THREE.BufferAttribute(mountainShrubData.indices,1));
+    mountainShrubGeometry.computeVertexNormals();mountainShrubGeometry.computeBoundingSphere();
     const coniferTrunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.22,.38,4.8,5),mat(0x51402f,.98,0),ecologyPlan.coniferCount);
-    const coniferCanopies=new THREE.InstancedMesh(new THREE.ConeGeometry(2.9,9.2,6),mat(0x294633,.97,0),ecologyPlan.coniferCount);
+    const coniferCanopies=new THREE.InstancedMesh(mountainConiferGeometry,mat(0x294633,.97,0),ecologyPlan.coniferCount);
     const broadleafTrunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.28,.46,4.2,5),mat(0x594331,.98,0),ecologyPlan.broadleafCount);
-    const broadleafCanopies=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),mat(0x4d6845,.98,0),ecologyPlan.broadleafCount);
-    const alpineScrub=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),mat(0x69734a,.98,0),ecologyPlan.scrubCount);
+    const broadleafCanopies=new THREE.InstancedMesh(mountainBroadleafGeometry,mat(0x4d6845,.98,0),ecologyPlan.broadleafCount);
+    const alpineScrub=new THREE.InstancedMesh(mountainShrubGeometry,mat(0x69734a,.98,0),ecologyPlan.scrubCount);
     for(const mesh of [coniferTrunks,coniferCanopies,broadleafTrunks,broadleafCanopies,alpineScrub]){mesh.castShadow=false;mesh.receiveShadow=false;}
     coniferTrunks.name='open-world-ecology-conifer-trunks';coniferCanopies.name='open-world-ecology-conifer-crowns';broadleafTrunks.name='open-world-ecology-broadleaf-trunks';broadleafCanopies.name='open-world-ecology-broadleaf-groves';alpineScrub.name='open-world-ecology-alpine-scrub';
     ecologyPlan.conifers.forEach((tree,index)=>{
       ecologyTransform.position.set(tree.x,tree.y+2.4*tree.scale,tree.z);ecologyTransform.rotation.set(0,tree.rotation,0);ecologyTransform.scale.setScalar(tree.scale);ecologyTransform.updateMatrix();coniferTrunks.setMatrixAt(index,ecologyTransform.matrix);
       ecologyTransform.position.set(tree.x,tree.y+7.2*tree.scale,tree.z);ecologyTransform.updateMatrix();coniferCanopies.setMatrixAt(index,ecologyTransform.matrix);
     });
-    ecologyPlan.broadleaf.forEach((tree,index)=>{ecologyTransform.position.set(tree.x,tree.y+2.1*tree.scale,tree.z);ecologyTransform.rotation.set(0,tree.rotation,0);ecologyTransform.scale.setScalar(tree.scale);ecologyTransform.updateMatrix();broadleafTrunks.setMatrixAt(index,ecologyTransform.matrix);ecologyTransform.position.set(tree.x,tree.y+5.4*tree.scale,tree.z);ecologyTransform.scale.set(4.2*tree.scale,4.7*tree.scale,4.0*tree.scale);ecologyTransform.updateMatrix();broadleafCanopies.setMatrixAt(index,ecologyTransform.matrix);});
-    ecologyPlan.scrub.forEach((plant,index)=>{ecologyTransform.position.set(plant.x,plant.y+.75*plant.scale,plant.z);ecologyTransform.rotation.set(0,plant.rotation,0);ecologyTransform.scale.set(2.1*plant.scale,1.2*plant.scale,1.8*plant.scale);ecologyTransform.updateMatrix();alpineScrub.setMatrixAt(index,ecologyTransform.matrix);});
+    ecologyPlan.broadleaf.forEach((tree,index)=>{ecologyTransform.position.set(tree.x,tree.y+2.1*tree.scale,tree.z);ecologyTransform.rotation.set(0,tree.rotation,0);ecologyTransform.scale.setScalar(tree.scale);ecologyTransform.updateMatrix();broadleafTrunks.setMatrixAt(index,ecologyTransform.matrix);ecologyTransform.position.set(tree.x,tree.y+5.4*tree.scale,tree.z);ecologyTransform.scale.set(1.52*tree.scale,1.7*tree.scale,1.45*tree.scale);ecologyTransform.updateMatrix();broadleafCanopies.setMatrixAt(index,ecologyTransform.matrix);});
+    ecologyPlan.scrub.forEach((plant,index)=>{ecologyTransform.position.set(plant.x,plant.y,plant.z);ecologyTransform.rotation.set(0,plant.rotation,0);ecologyTransform.scale.set(2.1*plant.scale,1.2*plant.scale,1.8*plant.scale);ecologyTransform.updateMatrix();alpineScrub.setMatrixAt(index,ecologyTransform.matrix);});
     for(const mesh of [coniferTrunks,coniferCanopies,broadleafTrunks,broadleafCanopies,alpineScrub])mesh.instanceMatrix.needsUpdate=true;
     scene.add(coniferTrunks,coniferCanopies,broadleafTrunks,broadleafCanopies,alpineScrub);
     // Meadow groundcover fills open foothill and alpine clearings, while respecting exposed rock.
     // Grass and wildflowers each render in a single shadow-free instanced batch.
     const meadowPlan=createMountainMeadowPlan({terrain:mountainBelt.positions,peaks:mountainPlan.peaks,innerRadius:1350,outerRadius:3650,angularSegments:192,radialSegments:20,seed:Object.keys(MAPS).indexOf(map.id)+3301,grassCount:520,flowerCount:150,minSlope:0,maxSlope:27,rockClearance:78});
     const meadowTransform=new THREE.Object3D();
-    const meadowGrass=new THREE.InstancedMesh(new THREE.ConeGeometry(.16,.78,3),mat(map.id==='watch'?0x68764a:0x82905a,.99,0),meadowPlan.grassCount);
+    const meadowGrassData=createGrassTuftGeometryData({bladeCount:pcGraphicsDevice?7:4,segments:3,seed:Object.keys(MAPS).indexOf(map.id)+3309});
+    const meadowGrassGeometry=new THREE.BufferGeometry();
+    meadowGrassGeometry.setAttribute('position',new THREE.Float32BufferAttribute(meadowGrassData.positions,3));
+    meadowGrassGeometry.setIndex(new THREE.BufferAttribute(meadowGrassData.indices,1));
+    meadowGrassGeometry.computeVertexNormals();meadowGrassGeometry.computeBoundingSphere();
+    const meadowGrassMaterial=mat(map.id==='watch'?0x68764a:0x82905a,.99,0);meadowGrassMaterial.side=THREE.DoubleSide;
+    meadowGrassMaterial.onBeforeCompile=shader=>{
+      shader.uniforms.uFoliageTime={value:0};
+      shader.uniforms.uFoliageWind={value:new THREE.Vector2(0,0)};
+      shader.uniforms.uFoliageSway={value:0};
+      shader.vertexShader=shader.vertexShader.replace(
+        '#include <common>',
+        '#include <common>\nuniform float uFoliageTime;\nuniform vec2 uFoliageWind;\nuniform float uFoliageSway;'
+      ).replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        float mountainGrassWave=sin(uFoliageTime*.96+instanceMatrix[3].x*.14+instanceMatrix[3].z*.18);
+        float mountainGrassBend=(.08+mountainGrassWave*.035)*uFoliageSway*position.y*position.y;
+        transformed.x+=uFoliageWind.x*mountainGrassBend+mountainGrassWave*.02*uFoliageSway*position.y;
+        transformed.z+=uFoliageWind.y*mountainGrassBend;
+        `
+      );
+      meadowGrassMaterial.userData.foliageWindShader=shader;
+    };
+    meadowGrassMaterial.customProgramCacheKey=()=>'macro-drift-mountain-meadow-grass-wind-v1';
+    foliageWindMaterials.push(meadowGrassMaterial);
+    const meadowGrass=new THREE.InstancedMesh(meadowGrassGeometry,meadowGrassMaterial,meadowPlan.grassCount);
     const meadowFlowers=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.16,0),mat(0xd1b77b,.9,0),meadowPlan.flowerCount);
     meadowGrass.name='open-world-mountain-meadow-grass';meadowFlowers.name='open-world-mountain-wildflowers';
     for(const mesh of [meadowGrass,meadowFlowers]){mesh.castShadow=false;mesh.receiveShadow=false;}
-    meadowPlan.grass.forEach((plant,index)=>{meadowTransform.position.set(plant.x,plant.y+.38*plant.scale,plant.z);meadowTransform.rotation.set(0,plant.rotation,0);meadowTransform.scale.set(plant.scale,plant.scale,plant.scale);meadowTransform.updateMatrix();meadowGrass.setMatrixAt(index,meadowTransform.matrix);});
+    meadowPlan.grass.forEach((plant,index)=>{meadowTransform.position.set(plant.x,plant.y,plant.z);meadowTransform.rotation.set(0,plant.rotation,0);meadowTransform.scale.setScalar(plant.scale);meadowTransform.updateMatrix();meadowGrass.setMatrixAt(index,meadowTransform.matrix);});
     meadowPlan.flowers.forEach((plant,index)=>{meadowTransform.position.set(plant.x,plant.y+.24*plant.scale,plant.z);meadowTransform.rotation.set(0,plant.rotation,0);meadowTransform.scale.set(plant.scale,plant.scale*.8,plant.scale);meadowTransform.updateMatrix();meadowFlowers.setMatrixAt(index,meadowTransform.matrix);});
     meadowGrass.instanceMatrix.needsUpdate=true;meadowFlowers.instanceMatrix.needsUpdate=true;scene.add(meadowGrass,meadowFlowers);
     // Four narrow watercourses trace low corridors through the mountain terrain.
