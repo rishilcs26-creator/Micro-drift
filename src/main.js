@@ -1191,31 +1191,34 @@ function buildWorld() {
       };
       grassMaterial.customProgramCacheKey=()=>'macro-drift-roadside-grass-wind-v1';
       foliageWindMaterials.push(grassMaterial);
-      const grassMesh=new THREE.InstancedMesh(new THREE.ConeGeometry(groundCoverProfile.radius*.55,.72*groundCoverProfile.height,4,1),grassMaterial,grassPlan.grass.length*grassBladeCount);
-      grassMesh.name='open-world-wind-swept-roadside-grass';
-      grassMesh.castShadow=false;grassMesh.receiveShadow=false;
+      const grassGeometry=new THREE.ConeGeometry(groundCoverProfile.radius*.55,.72*groundCoverProfile.height,4,1);
+      const grassCells=partitionOpenWorldInstances(grassPlan.grass,{cellSize:500});
       const grassColor=new THREE.Color();
-      let bladeIndex=0;
-      for(const tuft of grassPlan.grass){
-        for(let blade=0;blade<grassBladeCount;blade++){
-          const angle=tuft.rotation+blade*Math.PI*2/grassBladeCount;
-          const radial=grassBladeCount>3?groundCoverProfile.radius*(blade%2===0?.58:1):.12;
-          const offset=radial*(blade%2===0?1:-1);
-          const x=tuft.x+Math.cos(angle)*offset,z=tuft.z+Math.sin(angle)*offset;
-          const ground=sampleTerrainHeight(x,z,openWorldSurfaceAt(x,z,openWorldTerrainPlan));
-          treeTransform.position.set(x,ground+.36*groundCoverProfile.height*tuft.scale,z);
-          treeTransform.rotation.set(0,angle,0);
-          treeTransform.scale.set(1,tuft.scale*(blade%2===0?1:.82),1);
-          treeTransform.updateMatrix();grassMesh.setMatrixAt(bladeIndex,treeTransform.matrix);
-          grassColor.setHex(tuft.variant===0?0x81945a:tuft.variant===1?0x657d45:0x9a9b60);
-          grassColor.offsetHSL(0,(blade%2===0?-.018:.018),blade%2===0?-.025:.025);
-          grassMesh.setColorAt(bladeIndex,grassColor);
-          bladeIndex++;
+      grassCells.forEach(cell=>{
+        const grassMesh=new THREE.InstancedMesh(grassGeometry,grassMaterial,cell.items.length*grassBladeCount);
+        grassMesh.name='open-world-wind-swept-roadside-grass-'+cell.key;
+        grassMesh.castShadow=false;grassMesh.receiveShadow=false;
+        let bladeIndex=0;
+        for(const tuft of cell.items){
+          for(let blade=0;blade<grassBladeCount;blade++){
+            const angle=tuft.rotation+blade*Math.PI*2/grassBladeCount;
+            const radial=grassBladeCount>3?groundCoverProfile.radius*(blade%2===0?.58:1):.12;
+            const offset=radial*(blade%2===0?1:-1);
+            const x=tuft.x+Math.cos(angle)*offset,z=tuft.z+Math.sin(angle)*offset;
+            const ground=sampleTerrainHeight(x,z,openWorldSurfaceAt(x,z,openWorldTerrainPlan));
+            treeTransform.position.set(x,ground+.36*groundCoverProfile.height*tuft.scale,z);
+            treeTransform.rotation.set(0,angle,0);
+            treeTransform.scale.set(1,tuft.scale*(blade%2===0?1:.82),1);
+            treeTransform.updateMatrix();grassMesh.setMatrixAt(bladeIndex,treeTransform.matrix);
+            grassColor.setHex(tuft.variant===0?0x81945a:tuft.variant===1?0x657d45:0x9a9b60);
+            grassColor.offsetHSL(0,(blade%2===0?-.018:.018),blade%2===0?-.025:.025);
+            grassMesh.setColorAt(bladeIndex,grassColor);bladeIndex++;
+          }
         }
-      }
-      grassMesh.instanceMatrix.needsUpdate=true;
-      if(grassMesh.instanceColor)grassMesh.instanceColor.needsUpdate=true;
-      grassMesh.computeBoundingSphere();scene.add(grassMesh);
+        grassMesh.instanceMatrix.needsUpdate=true;
+        if(grassMesh.instanceColor)grassMesh.instanceColor.needsUpdate=true;
+        grassMesh.computeBoundingSphere();scene.add(grassMesh);
+      });
     }
     // Destination-specific low shrubs add layered roadside ecology with one instanced draw.
     const shrubPlan=createOpenWorldShrubPlan({grass:grassPlan.grass,destinationId:map.id,seed:Object.keys(MAPS).indexOf(map.id)+2201,maxCount:biome.shrubs,minSpacing:9.5});
@@ -1291,37 +1294,45 @@ function buildWorld() {
         foliageWindMaterials.push(material);
       };
       configureFlowerWind(stemMaterial);configureFlowerWind(petalMaterial);
-      const stems=new THREE.InstancedMesh(new THREE.CylinderGeometry(.012,.018,.38,4),stemMaterial,wildflowerPlan.flowers.length);
-      const petals=new THREE.InstancedMesh(new THREE.SphereGeometry(1,5,4),petalMaterial,wildflowerPlan.flowers.length*4);
-      const centers=new THREE.InstancedMesh(new THREE.SphereGeometry(1,6,5),centerMaterial,wildflowerPlan.flowers.length);
-      stems.name='open-world-wildflower-stems';petals.name='open-world-wildflower-petals';centers.name='open-world-wildflower-centers';
-      for(const mesh of [stems,petals,centers]){mesh.castShadow=false;mesh.receiveShadow=false;}
+      const stemGeometry=new THREE.CylinderGeometry(.012,.018,.38,4);
+      const petalGeometry=new THREE.SphereGeometry(1,5,4);
+      const centerGeometry=new THREE.SphereGeometry(1,6,5);
+      const flowerCells=partitionOpenWorldInstances(wildflowerPlan.flowers,{cellSize:500});
       const petalColor=new THREE.Color(),centerColor=new THREE.Color();
-      let petalIndex=0;
-      wildflowerPlan.flowers.forEach((flower,index)=>{
-        const ground=sampleTerrainHeight(flower.x,flower.z,openWorldSurfaceAt(flower.x,flower.z,openWorldTerrainPlan));
-        const height=.38*flower.scale;
-        treeTransform.position.set(flower.x,ground+height*.5,flower.z);
-        treeTransform.rotation.set(0,flower.rotation,flower.lean);
-        treeTransform.scale.set(1,flower.scale,1);treeTransform.updateMatrix();stems.setMatrixAt(index,treeTransform.matrix);
-        for(let petal=0;petal<4;petal++){
-          const angle=flower.rotation+petal*Math.PI*.5;
-          treeTransform.position.set(flower.x+Math.cos(angle)*.075*flower.scale,ground+height*.91,flower.z+Math.sin(angle)*.075*flower.scale);
-          treeTransform.rotation.set(0,-angle,flower.lean);
-          treeTransform.scale.set(.075*flower.scale,.038*flower.scale,.052*flower.scale);
-          treeTransform.updateMatrix();petals.setMatrixAt(petalIndex,treeTransform.matrix);
-          petalColor.setHex(flower.palette[petal%flower.palette.length]);petals.setColorAt(petalIndex,petalColor);petalIndex++;
+      flowerCells.forEach(cell=>{
+        const stems=new THREE.InstancedMesh(stemGeometry,stemMaterial,cell.items.length);
+        const petals=new THREE.InstancedMesh(petalGeometry,petalMaterial,cell.items.length*4);
+        const centers=new THREE.InstancedMesh(centerGeometry,centerMaterial,cell.items.length);
+        stems.name='open-world-wildflower-stems-'+cell.key;
+        petals.name='open-world-wildflower-petals-'+cell.key;
+        centers.name='open-world-wildflower-centers-'+cell.key;
+        for(const mesh of [stems,petals,centers]){mesh.castShadow=false;mesh.receiveShadow=false;}
+        let petalIndex=0;
+        cell.items.forEach((flower,index)=>{
+          const ground=sampleTerrainHeight(flower.x,flower.z,openWorldSurfaceAt(flower.x,flower.z,openWorldTerrainPlan));
+          const height=.38*flower.scale;
+          treeTransform.position.set(flower.x,ground+height*.5,flower.z);
+          treeTransform.rotation.set(0,flower.rotation,flower.lean);
+          treeTransform.scale.set(1,flower.scale,1);treeTransform.updateMatrix();stems.setMatrixAt(index,treeTransform.matrix);
+          for(let petal=0;petal<4;petal++){
+            const angle=flower.rotation+petal*Math.PI*.5;
+            treeTransform.position.set(flower.x+Math.cos(angle)*.075*flower.scale,ground+height*.91,flower.z+Math.sin(angle)*.075*flower.scale);
+            treeTransform.rotation.set(0,-angle,flower.lean);
+            treeTransform.scale.set(.075*flower.scale,.038*flower.scale,.052*flower.scale);
+            treeTransform.updateMatrix();petals.setMatrixAt(petalIndex,treeTransform.matrix);
+            petalColor.setHex(flower.palette[petal%flower.palette.length]);petals.setColorAt(petalIndex,petalColor);petalIndex++;
+          }
+          treeTransform.position.set(flower.x,ground+height*.91,flower.z);
+          treeTransform.rotation.set(0,0,0);treeTransform.scale.setScalar(.047*flower.scale);
+          treeTransform.updateMatrix();centers.setMatrixAt(index,treeTransform.matrix);
+          centerColor.setHex(flower.center);centers.setColorAt(index,centerColor);
+        });
+        for(const mesh of [stems,petals,centers]){
+          mesh.instanceMatrix.needsUpdate=true;
+          if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
+          mesh.computeBoundingSphere();scene.add(mesh);
         }
-        treeTransform.position.set(flower.x,ground+height*.91,flower.z);
-        treeTransform.rotation.set(0,0,0);treeTransform.scale.setScalar(.047*flower.scale);
-        treeTransform.updateMatrix();centers.setMatrixAt(index,treeTransform.matrix);
-        centerColor.setHex(flower.center);centers.setColorAt(index,centerColor);
       });
-      for(const mesh of [stems,petals,centers]){
-        mesh.instanceMatrix.needsUpdate=true;
-        if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
-        mesh.computeBoundingSphere();scene.add(mesh);
-      }
     }
     // Low roadside outcrops add destination-specific geology beyond the
     // shoulder while remaining scenery-only and outside the drivable corridor.
