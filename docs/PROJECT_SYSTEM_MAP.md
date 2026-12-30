@@ -693,3 +693,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - `.github/workflows/vehicle-geometry-diagnostics.yml`
 - `.github/workflows/vehicle-regression.yml`
 - `.github/workflows/vehicle-release-dispatch.yml`
+
+
+## Regional road-network topology audit
+
+- Every open-world road segment is converted to a graph edge from its authored centre and heading. Segment endpoints are clustered with a configurable 1.5 m tolerance using a spatial hash.
+- The audit reports valid and malformed segment counts, endpoint clusters, connected components, largest component size, isolated segments, junctions and terminal endpoints.
+- The report is attached to the existing SimBot fleet export as `roadNetworkAudit`; it is diagnostic only and never changes road geometry, collision or vehicle physics.
+- A connected graph is not proof of drivable junction geometry: visual intersections, grade separation, lane continuity and collision alignment still require runtime validation.
