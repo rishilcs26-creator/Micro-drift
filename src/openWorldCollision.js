@@ -16,11 +16,11 @@ export function createOpenWorldObstacleColliders({trees=[],buildings=[],rocks=[]
  }
  for(const rock of rocks){
   if(!rock||![rock.x,rock.z,rock.scaleX,rock.scaleZ].every(Number.isFinite)||rock.scaleX<=0||rock.scaleZ<=0)continue;
-  circles.push(Object.freeze({x:rock.x,z:rock.z,radius:Math.max(.7,Math.hypot(rock.scaleX,rock.scaleZ)*.42),kind:'rock'}));
+  circles.push(Object.freeze({x:rock.x,z:rock.z,radius:Math.max(.7,Math.max(rock.scaleX,rock.scaleZ)*.82),kind:'rock'}));
  }
  for(const ridge of ridges){
   if(!ridge||![ridge.angle,ridge.radius,ridge.width].every(Number.isFinite)||ridge.radius<=0||ridge.width<=0)continue;
-  circles.push(Object.freeze({x:Math.cos(ridge.angle)*ridge.radius,z:Math.sin(ridge.angle)*ridge.radius,radius:ridge.width*1.18,kind:'mountain-ridge'}));
+  circles.push(Object.freeze({x:Math.cos(ridge.angle)*ridge.radius,z:Math.sin(ridge.angle)*ridge.radius,radius:ridge.width*1.8,kind:'mountain-ridge'}));
  }
  for(const building of buildings){
   if(!building||![building.x,building.z,building.yaw,building.width,building.depth].every(Number.isFinite)||building.width<=0||building.depth<=0)continue;
