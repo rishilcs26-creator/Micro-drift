@@ -560,3 +560,9 @@ test('waterfall impact zones receive distance-culled instanced mist plumes',()=>
  assert.match(source,/const float HeightAlpha = float\(Puff % 7\) \/ 6\.0f/);
  assert.match(source,/WaterfallImpactMist->AddInstanceWorldSpace\(MistTransform\)/);
 });
+
+
+test('waterfall impact effects anchor to sampled terrain fall height',()=>{
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(source,/const FVector Impact\(Top\.X, Top\.Y, TopZ - DropHeight\)/);
+});
