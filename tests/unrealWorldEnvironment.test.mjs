@@ -374,3 +374,16 @@ test('alpine foliage and fallen timber use distance-based instance culling for P
  assert.match(source,/AlpineUnderstory->SetCullDistances\(6500, 19000\)/);
  assert.match(source,/AlpineFallenTimber->SetCullDistances\(9000, 26000\)/);
 });
+
+
+test('alpine instance families receive deterministic per-instance material variation',()=>{
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ const material=read('../Unreal/MacroDrift/Content/Python/create_macro_drift_materials.py');
+ for(const name of ['AlpineRockOutcrops','AlpineConiferTrunks','AlpineConiferCanopies','AlpineUnderstory','AlpineFallenTimber']){
+  assert.match(source,new RegExp(name+'->SetNumCustomDataFloats\\(1\\)'));
+  assert.match(source,new RegExp(name+'->SetCustomDataValue'));
+ }
+ assert.match(material,/MaterialExpressionPerInstanceCustomData/);
+ assert.match(material,/data_index", 0/);
+ assert.match(material,/MP_BASE_COLOR/);
+});
