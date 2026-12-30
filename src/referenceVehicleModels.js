@@ -2,6 +2,7 @@ import {inspectVehicleAsset,measureReferenceVehicleBounds} from './vehicleAssetD
 import {validateReferenceVehicleRuntime} from './vehicleRuntimeQuality.js';
 import {createVehicleFitDiagnostics} from './vehicleFitDiagnostics.js';
 import {segmentReferenceWheelNodes} from './vehicleWheelSegmentation.js?v=build-240-geometry-centered-wheel-pivots';
+import {validateReferenceVehicleWheelRig} from './vehicleWheelRuntimeValidation.js?v=build-242-live-wheel-rig-gate';
 let loaderPromise=null;
 let mobileManifestPromise=null;
 export function resolveReferenceVehicleAssetUrl(vehicleId,mobileOptimized=false,moduleUrl=import.meta.url){
@@ -33,7 +34,7 @@ const cache=new Map();
 
 export function getReferenceVehicleAssetSource(vehicleId,mobileOptimized=false){const entry=REFERENCE_VEHICLE_MODELS[vehicleId];return entry?(mobileOptimized?entry.mobileSrc:entry.src):null;}
 
-export function getReferenceVehicleLoadMode(enableWheelSegmentation=true,mobileOptimized=false,wheelIsolationVerified=false){const allowArticulation=enableWheelSegmentation&&wheelIsolationVerified;if(mobileOptimized)return allowArticulation?'articulated-mobile-lod':'static-mobile-lod';return allowArticulation?'articulated-pc':'static-complete-glb-preview';}
+export function getReferenceVehicleLoadMode(enableWheelSegmentation=true,mobileOptimized=false,wheelIsolationVerified=false){if(mobileOptimized)return 'static-mobile-lod';const allowArticulation=enableWheelSegmentation&&wheelIsolationVerified;return allowArticulation?'articulated-pc':'static-complete-glb-preview';}
 export function preserveCompleteVehicleOnWheelRecoveryFailure(loadMode,wheelRecovery,bodyTriangleCount=0){
  if(wheelRecovery?.loaded)return {loadMode,wheelRecovery,fallbackReason:null};
  const mobile=String(loadMode).includes('mobile');
@@ -187,6 +188,16 @@ function fitModel(root,THREE){
  * visible until the asset is fully loaded and validated, so a missing or broken
  * upload never leaves the player without a vehicle.
  */
+function captureWheelRecoveryState(model,chassis){
+ const geometries=new Map();model.traverse(node=>{if(node.isMesh&&node.geometry)geometries.set(node,node.geometry);});
+ const pivots=new Map();for(const name of ['frontLeftWheelPivot','frontRightWheelPivot','rearLeftWheelPivot','rearRightWheelPivot']){const pivot=chassis.getObjectByName?.(name);if(pivot)pivots.set(pivot,{position:pivot.position.clone(),referenceBaseY:pivot.userData?.referenceBaseY,children:new Map((pivot.children||[]).map(child=>[child,child.visible]))});}
+ return {geometries,pivots};
+}
+function restoreWheelRecoveryState(model,chassis,state){
+ for(const [pivot,snapshot] of state.pivots){for(const child of [...(pivot.children||[])])if(child.userData?.recoveredFromCombinedGLB){pivot.remove(child);child.geometry?.dispose?.();}for(const [child,visible] of snapshot.children)if(child.parent===pivot)child.visible=visible;pivot.position.copy(snapshot.position);if(snapshot.referenceBaseY===undefined)delete pivot.userData.referenceBaseY;else pivot.userData.referenceBaseY=snapshot.referenceBaseY;}
+ for(const [node,geometry] of state.geometries)if(node.geometry!==geometry){node.geometry?.dispose?.();node.geometry=geometry;}
+ model.updateMatrixWorld(true);chassis.updateMatrixWorld(true);
+}
 export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheelSegmentation=true,mobileOptimized=false}={}){
  const entry=REFERENCE_VEHICLE_MODELS[vehicleId];
  if(!car)return {loaded:false,reason:'unmapped'};
@@ -228,11 +239,16 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   const requestedLoadMode=getReferenceVehicleLoadMode(enableWheelSegmentation&&(!mobileOptimized||mobileGeometryOptimized),mobileLodActive,entry.wheelIsolationVerified===true);
   let attemptedWheelRecovery;
   if(requestedLoadMode.startsWith('articulated-')){
+   const recoveryState=captureWheelRecoveryState(model,chassis);
    try{
     attemptedWheelRecovery=segmentReferenceWheelNodes(model,chassis,{THREE:THREE_NS,rotationY:entry.rotationY||0,wheelCenters:entry.wheelCenters,wheelEnvelope:entry.wheelEnvelope});
+    if(attemptedWheelRecovery.loaded){
+     const runtimeValidation=validateReferenceVehicleWheelRig(model,chassis,{THREE:THREE_NS,wheelNodeNames:attemptedWheelRecovery.wheelNodeNames});
+     attemptedWheelRecovery={...attemptedWheelRecovery,runtimeValidation};
+     if(!runtimeValidation.valid){restoreWheelRecoveryState(model,chassis,recoveryState);attemptedWheelRecovery={...attemptedWheelRecovery,loaded:false,reason:'runtime-wheel-pivot-validation-failed',detail:runtimeValidation.failures.join('; ')};}
+    }else restoreWheelRecoveryState(model,chassis,recoveryState);
    }catch(error){
-    // Wheel articulation is optional. A segmentation fault must never prevent
-    // an otherwise valid, fully textured GLB from becoming the player vehicle.
+    restoreWheelRecoveryState(model,chassis,recoveryState);
     attemptedWheelRecovery={loaded:false,reason:'wheel-recovery-exception',detail:String(error?.stack||error?.message||error)};
    }
   }else{
@@ -251,6 +267,7 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   diagnostics.warnings=diagnostics.warnings.filter(warning=>!warning.startsWith('Wheel geometry is not independently addressable')&&!warning.startsWith('Single combined mesh limits per-part'));
   Object.assign(diagnostics,getReferenceVehicleWheelDiagnostics(loadMode,{mobileGeometryOptimized,fallbackReason:wheelRecoveryFailureReason}));
   diagnostics.wheelRecoveryError=attemptedWheelRecovery?.detail||null;
+  diagnostics.wheelRuntimeValidation=attemptedWheelRecovery?.runtimeValidation||null;
   diagnostics.recoveredWheelComponents=wheelRecovery.componentCount;
   diagnostics.wheelTriangleCounts=wheelRecovery.wheelTriangleCounts;
   diagnostics.wheelAnchorCenters=wheelRecovery.wheelAnchorCenters;
@@ -268,13 +285,13 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   const fallbackVisibility=hideProceduralVehiclePartsBehindReferenceModel(chassis,model);
   car.userData.referenceModel=model;
   car.userData.referenceModelLoaded=true;
-  car.userData.referenceModelStatus={state:'loaded',vehicleId,src:modelSrc,dimensions:fit.dimensions,fit:fitDiagnostics,mobileGeometryOptimized:mobileLodActive?mobileGeometryOptimized:null,wheelCount:loadMode.startsWith('articulated-')?wheelRecovery.wheelNodeNames.length:4,wheelAnimation:loadMode.startsWith('articulated-')?'recovered':'static-preview'};
+  car.userData.referenceModelStatus={state:'loaded',vehicleId,src:modelSrc,dimensions:fit.dimensions,fit:fitDiagnostics,mobileGeometryOptimized:mobileLodActive?mobileGeometryOptimized:null,wheelCount:loadMode.startsWith('articulated-')?wheelRecovery.wheelNodeNames.length:4,wheelAnimation:loadMode.startsWith('articulated-')?'recovered':'static-preview',wheelRuntimeValidation:attemptedWheelRecovery?.runtimeValidation||null};
   car.userData.referenceModelDimensions=fit.dimensions;
   car.userData.referenceModelDiagnostics=diagnostics;
   car.userData.referenceWheelNodes=wheelRecovery.wheelNodeNames;
   car.userData.referenceHiddenWheelVisuals=[...(wheelRecovery.hiddenWheelVisuals||[]),...fallbackWheelVisuals];
   car.userData.referenceFallbackVisibility=fallbackVisibility;
-  return {loaded:true,vehicleId,src:modelSrc,dimensions:fit.dimensions,diagnostics,wheelRecovery};
+  return {loaded:true,vehicleId,src:modelSrc,dimensions:fit.dimensions,diagnostics,wheelRecovery,wheelRuntimeValidation:attemptedWheelRecovery?.runtimeValidation||null};
  }catch(error){
   if(model?.parent===chassis)chassis.remove(model);
   if(model)disposeModelTree(model);

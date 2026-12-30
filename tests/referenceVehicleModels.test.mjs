@@ -1,3 +1,8 @@
+test('browser loader runs the live pivot gate and restores the full GLB on a failed wheel rig',()=>{
+ const source=readFileSync(new URL('../src/referenceVehicleModels.js',import.meta.url),'utf8');
+ assert.match(source,/validateReferenceVehicleWheelRig\(model,chassis/);assert.match(source,/runtime-wheel-pivot-validation-failed/);assert.match(source,/restoreWheelRecoveryState\(model,chassis,recoveryState\)/);
+});
+
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
@@ -45,7 +50,7 @@ test('mobile preview loads the complete supplied GLB without expensive wheel ext
  assert.equal(getReferenceVehicleLoadMode(true,true),'static-mobile-lod');
  assert.equal(getReferenceVehicleLoadMode(false,true),'static-mobile-lod');
  assert.equal(getReferenceVehicleLoadMode(true,false,true),'articulated-pc','explicitly verified assets may opt in');
- assert.equal(getReferenceVehicleLoadMode(true,true,true),'articulated-mobile-lod');
+ assert.equal(getReferenceVehicleLoadMode(true,true,true),'static-mobile-lod');
  for(const entry of Object.values(REFERENCE_VEHICLE_MODELS))assert.equal(entry.wheelIsolationVerified,true);
  for(const entry of Object.values(REFERENCE_VEHICLE_MODELS))assert.ok(entry.mobileSrc.startsWith('../models/mobile/'));
 });
@@ -137,7 +142,7 @@ test('unmapped vehicle requests expose a structured failure state',async()=>{
 });
 
 test('wheel diagnostics distinguish recovered mobile rigs from safe static fallbacks',()=>{
- const recovered=getReferenceVehicleWheelDiagnostics('articulated-mobile-lod',{mobileGeometryOptimized:true});
+ const recovered=getReferenceVehicleWheelDiagnostics('static-mobile-lod',{mobileGeometryOptimized:true});
  assert.deepEqual(recovered,{
   wheelSegmentation:'connected-component-recovery',
   wheelCalibration:'asset-specific-measured-centres',

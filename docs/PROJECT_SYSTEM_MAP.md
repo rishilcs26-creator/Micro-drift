@@ -842,3 +842,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The pinned-asset Three.js harness verifies all 16 wheel nodes, triangle accounting, compact wheel bounds, zero residual pivot-centre offset, actual local-X vertex rotation, and unchanged chassis-mesh world transform during pivot spin. The current geometry/pivot report passes for Time-Attack, Outlaw, Kei and JDM.
 - wheelIsolationVerified is enabled for the four original PC GLBs only after that real-asset runtime gate. The player loader therefore uses articulated PC wheels and retains its fail-closed static complete-GLB fallback if recovery fails at runtime.
 - Mobile LOD articulation remains disabled until the reduced mobile meshes receive their own equivalent geometry and pivot verification. A browser-rendered visual review and target-PC performance benchmark remain separate follow-up checks; source-level geometry success is not presented as a measured FPS result.
+
+
+## Live browser wheel-pivot validation gate
+
+- Offline pinned-GLB verification remains necessary but is no longer the sole gate for PC wheel articulation. The browser loader runs the same pivot-isolation validator against the actual loaded Three.js scene before allowing wheel animation.
+- The live gate checks each recovered wheel's local geometry centre, local-X spin response, stable world-space pivot centre and unchanged body-mesh world matrices while a temporary spin is applied and restored.
+- If segmentation or live validation fails, the loader removes recovered wheel nodes, restores original body geometry, pivot positions and hidden child visibility, and loads the complete original GLB with static wheels. The vehicle remains usable; no unverified partial wheel rig is allowed to animate.
+- Mobile LOD wheels remain static regardless of the full-resolution asset verification flag until the reduced meshes receive their own runtime gate.
+- The pinned-asset runtime workflow calls the same validator used by the browser loader, so the offline test and live gate share one implementation. Browser visual review remains a separate final check for wheel placement, orientation and suspension appearance.

@@ -7,6 +7,7 @@ import {REFERENCE_GLB_ASSETS,inspectGLBBuffer} from './verifyReferenceVehicleAss
 import {REFERENCE_VEHICLE_MODELS} from '../src/referenceVehicleModels.js';
 import {measureReferenceVehicleBounds} from '../src/vehicleAssetDiagnostics.js';
 import {segmentReferenceWheelNodes} from '../src/vehicleWheelSegmentation.js';
+import {validateReferenceVehicleWheelRig} from '../src/vehicleWheelRuntimeValidation.js';
 
 const BODY_TARGET={width:1.62,height:1.34,length:2.24};
 const TYPES={
@@ -100,6 +101,7 @@ function verifyAsset(asset,sourceDirectory){
   THREE,rotationY:entry.rotationY||0,wheelCenters:entry.wheelCenters,wheelEnvelope:entry.wheelEnvelope
  });
  if(!recovery.loaded)throw new Error(asset.id+' wheel recovery failed: '+recovery.reason);
+ const runtimeGate=validateReferenceVehicleWheelRig(model,chassis,{THREE,wheelNodeNames:recovery.wheelNodeNames});if(!runtimeGate.valid)throw new Error(asset.id+' browser-equivalent live wheel-rig gate failed: '+runtimeGate.failures.join('; '));
  if(recovery.wheelNodeNames.length!==4)throw new Error(asset.id+' did not recover exactly four wheel nodes');
  const expectedNames=['frontLeftWheelNode','frontRightWheelNode','rearLeftWheelNode','rearRightWheelNode'];
  if(expectedNames.some(name=>!recovery.wheelNodeNames.includes(name)))throw new Error(asset.id+' wheel node names do not match calibrated corners');
@@ -137,11 +139,11 @@ function verifyAsset(asset,sourceDirectory){
  const recoveredTriangles=wheelResults.reduce((sum,item)=>sum+item.triangles,0);
  if(recoveredTriangles+recovery.bodyTriangleCount!==source.triangleCount)throw new Error(asset.id+' triangle accounting is not lossless');
  const geometryAlignment=wheelResults.every(item=>item.aligned)?'PASS':'REVIEW';
- return {id:asset.id,sha256:hash,sourceTriangles:source.triangleCount,bodyTriangles:recovery.bodyTriangleCount,recoveredTriangles,fitScale:fit.scale,wheelResults,geometryRecovery:'PASS',pivotIsolation:'PASS',geometryAlignment,wheelIsolationVerified:entry.wheelIsolationVerified===true,runtimeArticulation:entry.wheelIsolationVerified===true?'PC_GEOMETRY_ENABLED':'STATIC_UNVERIFIED'};
+ return {id:asset.id,sha256:hash,sourceTriangles:source.triangleCount,bodyTriangles:recovery.bodyTriangleCount,recoveredTriangles,fitScale:fit.scale,wheelResults,runtimeGate,geometryRecovery:'PASS',pivotIsolation:'PASS',geometryAlignment,wheelIsolationVerified:entry.wheelIsolationVerified===true,runtimeArticulation:entry.wheelIsolationVerified===true?'PC_GEOMETRY_ENABLED':'STATIC_UNVERIFIED'};
 }
 export function verifyReferenceVehicleWheelRuntime(sourceDirectory,outputFile){
  const vehicles=REFERENCE_GLB_ASSETS.map(asset=>verifyAsset(asset,sourceDirectory));
- const report={schemaVersion:1,generatedAt:new Date().toISOString(),classification:vehicles.every(vehicle=>vehicle.geometryAlignment==='PASS'&&vehicle.pivotIsolation==='PASS')?'RUNTIME_GEOMETRY_PASS':'RUNTIME_GEOMETRY_ALIGNMENT_REVIEW',articulationApproval:vehicles.every(vehicle=>vehicle.wheelIsolationVerified)?'PC_GEOMETRY_APPROVED; BROWSER_VISUAL_REVIEW_PENDING; MOBILE_LOD_STATIC':'PENDING_WHEEL_ISOLATION_VERIFICATION',vehicles};
+ const report={schemaVersion:1,generatedAt:new Date().toISOString(),classification:vehicles.every(vehicle=>vehicle.geometryAlignment==='PASS'&&vehicle.pivotIsolation==='PASS')?'RUNTIME_GEOMETRY_PASS':'RUNTIME_GEOMETRY_ALIGNMENT_REVIEW',articulationApproval:vehicles.every(vehicle=>vehicle.wheelIsolationVerified&&vehicle.runtimeGate?.valid)?'PC_GEOMETRY_AND_LIVE_PIVOT_GATE_PASS; BROWSER_VISUAL_REVIEW_PENDING; MOBILE_LOD_STATIC':'PENDING_WHEEL_ISOLATION_VERIFICATION',vehicles};
  mkdirSync(resolve(outputFile,'..'),{recursive:true});writeFileSync(outputFile,JSON.stringify(report,null,2)+'\n');
  return report;
 }
