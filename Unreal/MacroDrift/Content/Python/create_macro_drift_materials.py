@@ -100,15 +100,30 @@ def simple_surface(name, color, roughness, metallic_value):
     connect(vertex_color, "", vertex_tinted, "B")
     MATERIAL_LIBRARY.connect_material_property(vertex_tinted, "", unreal.MaterialProperty.MP_BASE_COLOR)
     # Reuse the deterministic instance scalar for subtle surface-response variation.
+    # Terrain vertex alpha carries biome-specific roughness; ordinary meshes
+    # retain the white default vertex colour and therefore a neutral multiplier.
+    vertex_roughness = MATERIAL_LIBRARY.create_material_expression(
+        material, unreal.MaterialExpressionComponentMask, 180, 360
+    )
+    vertex_roughness.set_editor_property("r", False)
+    vertex_roughness.set_editor_property("g", False)
+    vertex_roughness.set_editor_property("b", False)
+    vertex_roughness.set_editor_property("a", True)
+    connect(vertex_color, "", vertex_roughness, "Input")
     varied_roughness = MATERIAL_LIBRARY.create_material_expression(
         material, unreal.MaterialExpressionMultiply, -80, 180
     )
     connect(rough, "", varied_roughness, "A")
     connect(instance_variation, "", varied_roughness, "B")
-    bounded_roughness = MATERIAL_LIBRARY.create_material_expression(
-        material, unreal.MaterialExpressionSaturate, 180, 200
+    biome_roughness = MATERIAL_LIBRARY.create_material_expression(
+        material, unreal.MaterialExpressionMultiply, 180, 180
     )
-    connect(varied_roughness, "", bounded_roughness, "Input")
+    connect(varied_roughness, "", biome_roughness, "A")
+    connect(vertex_roughness, "", biome_roughness, "B")
+    bounded_roughness = MATERIAL_LIBRARY.create_material_expression(
+        material, unreal.MaterialExpressionSaturate, 420, 200
+    )
+    connect(biome_roughness, "", bounded_roughness, "Input")
     MATERIAL_LIBRARY.connect_material_property(bounded_roughness, "", unreal.MaterialProperty.MP_ROUGHNESS)
     MATERIAL_LIBRARY.connect_material_property(metal, "", unreal.MaterialProperty.MP_METALLIC)
     finish(material)
