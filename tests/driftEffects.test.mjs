@@ -20,7 +20,7 @@ function withCanvas(fn){
 const position={x:0,y:.1,z:0},velocity={x:2,y:0,z:1};
 
 test('drift smoke updates only active particles and reuses ring slots without growing the active set',()=>withCanvas(()=>{
- const smoke=createDriftSmokeSystem({add(){}},{THREE:createMockThree(),maxParticles:64});
+ const smoke=createDriftSmokeSystem({add(){},remove(){}},{THREE:createMockThree(),maxParticles:64});
  assert.equal(smoke.activeCount,0);
  for(let i=0;i<64;i++)assert.equal(smoke.emit(position,velocity,.8,'asphalt'),true);
  assert.equal(smoke.activeCount,64);
