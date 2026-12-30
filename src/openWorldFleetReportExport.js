@@ -82,7 +82,7 @@ const unpackCompactValue=(value,keys)=>{
  if(Array.isArray(value)){if(value[0]==='$RLE'&&Array.isArray(value[1]))return value[1].flatMap(([item,count])=>Array.from({length:count},()=>unpackCompactValue(item,keys)));return value.map(item=>unpackCompactValue(item,keys));}
  if(value&&typeof value==='object'){
   const result={};
-  for(const [key,item] of Object.entries(value)){if(!/^\\d+$/.test(key))throw new TypeError('Invalid compact QA key index');const name=keys[Number(key)];if(name===undefined)throw new TypeError('Unknown compact QA key index');result[name]=unpackCompactValue(item,keys);}
+  for(const [key,item] of Object.entries(value)){if(!/^\d+$/.test(key))throw new TypeError('Invalid compact QA key index');const name=keys[Number(key)];if(name===undefined)throw new TypeError('Unknown compact QA key index');result[name]=unpackCompactValue(item,keys);}
   return result;
  }
  return value;
