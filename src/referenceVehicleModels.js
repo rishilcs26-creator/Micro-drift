@@ -55,7 +55,7 @@ export function getReferenceVehicleAssetSource(vehicleId,mobileOptimized=false){
 
 export function getReferenceVehicleLoadMode(enableWheelSegmentation=true,mobileOptimized=false,wheelIsolationVerified=false){const allowArticulation=enableWheelSegmentation&&wheelIsolationVerified;if(mobileOptimized)return allowArticulation?'articulated-mobile-lod':'static-mobile-lod';return allowArticulation?'articulated-pc':'static-complete-glb-preview';}
 export function preserveCompleteVehicleOnWheelRecoveryFailure(loadMode,wheelRecovery,bodyTriangleCount=0){
- if(wheelRecovery?.loaded)return {loadMode,wheelRecovery,fallbackReason:null};
+ if(wheelRecovery?.loaded)return {loadMode,wheelRecovery,fallbackReason:null,wheelIsolationAudit:wheelRecovery.wheelIsolationAudit||null};
  const mobile=String(loadMode).includes('mobile');
  return {
   loadMode:mobile?'static-mobile-lod':'static-complete-glb-preview',
