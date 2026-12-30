@@ -726,3 +726,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The regional landscape apron applies a configurable roadside grade envelope after combining macro relief and central detail. The default cap is 0.18 vertical metres per horizontal metre, measured outward from the flat road-clearance strip; invalid limits are rejected.
 - The cap preserves the existing indexed terrain mesh and exact piecewise-planar `heightAt` sampler, so player and QA tyre contact continue to sample the rendered surface. Quintic C2 fades remain in place for the outer and detail transitions.
 - This is a procedural grade-limited tie-in, not surveyed road grading or authored per-road cut/fill. Bridges, tunnels, retaining-wall interfaces, drainage, and road longitudinal profiles still require distinct classification and validation. The 11-map automated test samples the grade envelope; visual inspection and target-PC profiling remain separate release gates.
+
+
+## Terrain-aligned roadside drainage
+
+- Culvert pipe centres and concrete headwalls use the authoritative regional terrain sampler at each planned installation coordinate.
+- The optional sampler preserves the legacy zero datum for existing callers; non-finite terrain samples also fall back safely.
+- Pipe and headwall elevation share one sampled value, while the existing deterministic road selection and lateral bank placement remain unchanged.
+- This is vertical placement alignment only; it does not claim hydraulic flow, engineered invert gradients or water simulation.
