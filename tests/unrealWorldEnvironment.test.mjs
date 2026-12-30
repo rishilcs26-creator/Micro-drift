@@ -830,3 +830,14 @@ test('layered alpine materials use continuous world-space noise coordinates rath
  assert.match(script,/connect\(scaled_position, "", noise, "Position"\)/);
  assert.doesNotMatch(script,/connect\(uv, "", scaled_uv, "A"\)/);
 });
+
+
+test('alpine rock relief intensity and elevation threshold are exposed as bounded editor controls',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/AlpineRockReliefStrength = 1\.0f/);
+ assert.match(header,/AlpineRockReliefElevationStart = 260\.0f/);
+ assert.match(header,/ClampMax="2\.0"/);
+ assert.match(source,/FMath::Clamp\(AlpineRockReliefElevationStart, 0\.0f, 3000\.0f\)/);
+ assert.match(source,/FMath::Clamp\(AlpineRockReliefStrength, 0\.0f, 2\.0f\)/);
+});

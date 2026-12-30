@@ -107,7 +107,8 @@ float AMacroDriftWorldBuilder::SampleTerrainHeight(float X, float Y) const
     const float BaseHeight = Broad + Ridge + Detail + ValleyCut * 1450.0f - DrainageCut;
     // Eroded alpine ribs: broad folded shoulders plus restrained, multi-scale
     // mineral relief. The altitude mask keeps the valley floor and road corridor calm.
-    const float RockMask = FMath::SmoothStep(260.0f, 820.0f, BaseHeight);
+    const float ReliefStart = FMath::Clamp(AlpineRockReliefElevationStart, 0.0f, 3000.0f);
+    const float RockMask = FMath::SmoothStep(ReliefStart, ReliefStart + 560.0f, BaseHeight);
     const float RibField = FMath::Sin((X + Y * 0.31f) * 0.00117f
         + FMath::Sin(Y * 0.00073f) * 1.8f);
     const float RibDetail = FMath::Sin((X - Y * 0.57f) * 0.0039f)
@@ -115,7 +116,8 @@ float AMacroDriftWorldBuilder::SampleTerrainHeight(float X, float Y) const
     const float FineRockGrain = FMath::Sin(X * 0.0091f + FMath::Cos(Y * 0.0067f) * 1.3f)
         * FMath::Cos(Y * 0.0083f - X * 0.0027f);
     const float RockRelief = (FMath::Abs(RibField) * 13.0f
-        + RibDetail * 5.5f + FineRockGrain * 1.8f) * RockMask;
+        + RibDetail * 5.5f + FineRockGrain * 1.8f)
+        * RockMask * FMath::Clamp(AlpineRockReliefStrength, 0.0f, 2.0f);
     return BaseHeight + RockRelief;
 }
 FVector AMacroDriftWorldBuilder::SampleRoadCenter(float T) const
