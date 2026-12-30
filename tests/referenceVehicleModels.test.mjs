@@ -137,7 +137,8 @@ test('wheel diagnostics distinguish recovered mobile rigs from safe static fallb
   mobileGeometryOptimized:true,
   wheelCalibrationValid:false,
   wheelIsolationVerified:false,
-  wheelArticulationGate:'wheel-calibration-not-inspected'
+  wheelArticulationGate:'wheel-calibration-not-inspected',
+  wheelIsolationAudit:null
  });
  const fallback=getReferenceVehicleWheelDiagnostics('static-mobile-lod',{mobileGeometryOptimized:false,fallbackReason:'four-wheel-corners-not-confidently-detected'});
  assert.deepEqual(fallback,{
@@ -147,7 +148,8 @@ test('wheel diagnostics distinguish recovered mobile rigs from safe static fallb
   mobileGeometryOptimized:false,
   wheelCalibrationValid:false,
   wheelIsolationVerified:false,
-  wheelArticulationGate:'wheel-calibration-not-inspected'
+  wheelArticulationGate:'wheel-calibration-not-inspected',
+  wheelIsolationAudit:null
  });
  const desktop=getReferenceVehicleWheelDiagnostics('articulated-pc');
  assert.equal(desktop.mobileGeometryOptimized,null);
@@ -173,12 +175,14 @@ test('full-resolution original GLBs are selected when mobile optimization is dis
 
 
 test('wheel segmentation failure preserves the complete full-resolution GLB instead of hiding the car',()=>{
- const fallback=preserveCompleteVehicleOnWheelRecoveryFailure('articulated-pc',{loaded:false,reason:'four-wheel-corners-not-confidently-detected'},123456);
+ const audit=[{wheel:'frontLeft',acceptedTriangles:0,rejectedEnvelopeTriangles:21}];
+ const fallback=preserveCompleteVehicleOnWheelRecoveryFailure('articulated-pc',{loaded:false,reason:'four-wheel-corners-not-confidently-detected',wheelIsolationAudit:audit},123456);
  assert.equal(fallback.loadMode,'static-complete-glb-preview');
  assert.equal(fallback.wheelRecovery.loaded,true);
  assert.deepEqual(fallback.wheelRecovery.wheelNodeNames,[]);
  assert.equal(fallback.wheelRecovery.bodyTriangleCount,123456);
  assert.equal(fallback.fallbackReason,'four-wheel-corners-not-confidently-detected');
+ assert.deepEqual(fallback.wheelIsolationAudit,audit);
 });
 
 test('mobile full-resolution GLB remains visible when wheel extraction fails',()=>{
