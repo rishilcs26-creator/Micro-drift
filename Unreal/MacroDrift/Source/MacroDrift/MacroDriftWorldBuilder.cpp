@@ -1743,8 +1743,9 @@ void AMacroDriftWorldBuilder::BuildRoadsideDrainage()
             {
                 const FVector P = Center + Side * Offsets[Point];
                 const float ChannelProfile = Point == 1 ? -Depth : 0.0f;
+                const float CrossfallDrop = (FMath::Abs(Offsets[Point]) - RoadWidth * 0.5f) * 0.015f;
                 const float Z = SampleTerrainHeight(P.X, P.Y) + 24.0f
-                    + Offsets[Point] * FMath::Tan(Bank) + ChannelProfile;
+                    + Offsets[Point] * FMath::Tan(Bank) - CrossfallDrop + ChannelProfile;
                 Vertices.Add(FVector(P.X, P.Y, Z));
                 UVs.Add(FVector2D(float(Point) * 0.5f, T * 36.0f));
                 const float WetEdge = Point == 1 ? 0.18f : 0.0f;
@@ -1826,8 +1827,9 @@ void AMacroDriftWorldBuilder::BuildRoadsideRunoff()
             {
                 const float Offset = ChannelCenter + (SideIndex == 0 ? -HalfWaterWidth : HalfWaterWidth);
                 const FVector Point = Center + Side * Offset;
+                const float CrossfallDrop = (FMath::Abs(Offset) - RoadWidth * 0.5f) * 0.015f;
                 const float Z = SampleTerrainHeight(Point.X, Point.Y) + 24.0f
-                    + Offset * FMath::Tan(Bank) - ChannelDepth + 3.5f;
+                    + Offset * FMath::Tan(Bank) - CrossfallDrop - ChannelDepth + 3.5f;
                 Vertices.Add(FVector(Point.X, Point.Y, Z));
                 UVs.Add(FVector2D(float(SideIndex), T * 48.0f));
                 Colours.Add(FLinearColor(0.04f, 0.12f, 0.15f, 0.72f));
