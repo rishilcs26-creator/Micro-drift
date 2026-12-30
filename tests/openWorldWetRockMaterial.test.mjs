@@ -9,8 +9,8 @@ function makeMaterial(){
 }
 function makeShader(){
  return {
-  vertexShader:'#include <common>\\nvoid main(){\\n#include <begin_vertex>\\n}',
-  fragmentShader:'#include <common>\\nvoid main(){\\n#include <roughnessmap_fragment>\\n#include <color_fragment>\\n}'
+  vertexShader:'#include <common>\nvoid main(){\n#include <begin_vertex>\n}',
+  fragmentShader:'#include <common>\nvoid main(){\n#include <roughnessmap_fragment>\n#include <color_fragment>\n}'
  };
 }
 
@@ -40,7 +40,7 @@ test('skips the entire patch if a required shader chunk is absent',()=>{
 test('skips duplicate shader chunks instead of injecting ambiguous GLSL',()=>{
  const material=makeMaterial();
  const shader=makeShader();
- shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\\n#include <common>');
+ shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\n#include <common>');
  const before={...shader};
  material.onBeforeCompile(shader);
  assert.deepEqual(shader,before);
