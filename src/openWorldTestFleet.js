@@ -113,7 +113,7 @@ export function createOpenWorldTestFleet(plan=[],{
   engine.reset({x:start.x,z:start.z,yaw:start.yaw});
   return {id:vehicle.id||'test-'+index,plan:vehicle,engine,latest:engine.snapshot(),elapsed:0,accumulator:0,yawRate:0,stuckFor:0,offRouteFor:0,recoveryStage:0,recoveryElapsed:0,recoveryAttempts:0,recoveryStartX:start.x,recoveryStartZ:start.z,recoveryTarget:null,recoveryFailures:0,unreachable:false,sampleClock:0,lastImpact:0,collisionEvents:0,impactEvents:0,stuckEvents:0,offRouteEvents:0,engineErrors:0,boundaryEvents:0,recoveryEvents:0,avoidanceEvents:0,lastAvoidanceAt:-1e9,maxDeviation:0,maxSlip:0,maxSpeed:0,speedTotal:0,speedSamples:0,finite:true,events:[]};
  });
- const samples=[],events=[],visitedCells=new Set(),coverageVisitCounts=new Uint32Array(gridColumns*gridRows),coverageFirstVisitSeconds=Array(gridColumns*gridRows).fill(null),coverageLastVisitSeconds=Array(gridColumns*gridRows).fill(null);
+ const samples=[],events=[],surfaceStats=new Map(),visitedCells=new Set(),coverageVisitCounts=new Uint32Array(gridColumns*gridRows),coverageFirstVisitSeconds=Array(gridColumns*gridRows).fill(null),coverageLastVisitSeconds=Array(gridColumns*gridRows).fill(null);
  let elapsed=0,cursor=0,totalSamples=0,collisionEvents=0,impactEvents=0,stuckEvents=0,offRouteEvents=0,avoidanceEvents=0,nonFiniteFrames=0,engineErrors=0,boundaryEvents=0,recoveryEvents=0,recoveryFailureEvents=0,processedSteps=0,staticBroadphaseCandidates=0,dynamicBroadphaseCandidates=0,staticColliderSource=null,staticColliderIndex=null,lastFrameUpdateMs=0,totalFrameUpdateMs=0,maxFrameUpdateMs=0,frameCount=0,lastFrameAgentSteps=0,lastFrameTimeMs=0,adaptiveBatchSize=Math.min(batchSize,initialBatchSize),lastRequestedBatch=0;
  const pushEvent=(agent,type,detail={})=>{
   const event={time:round(elapsed),mapId,vehicleId:agent.id,type,...detail};
@@ -211,8 +211,12 @@ export function createOpenWorldTestFleet(plan=[],{
      agent.yawRate=wrap(sim.yaw-agent.latest.yaw)/Math.max(.001,stepDt);agent.latest=sim;processedSteps++;
      const collisions=Math.max(0,sim.collisionCount-previousCollisions);
      if(collisions){agent.collisionEvents+=collisions;pushEvent(agent,'collision',{count:collisions,impactSpeed:round(sim.impactSpeed),x:round(sim.x),z:round(sim.z),surface:sim.surface});}
-     const impact=Number(sim.lastImpact)||0;
-     if(impact>2.2&&impact>agent.lastImpact+.15){agent.impactEvents++;pushEvent(agent,'impact',{energy:round(impact),speed:round(sim.speed),x:round(sim.x),z:round(sim.z)});}
+     const impact=Number(sim.lastImpact)||0,impactEvent=impact>2.2&&impact>agent.lastImpact+.15;
+     if(impactEvent){agent.impactEvents++;pushEvent(agent,'impact',{energy:round(impact),speed:round(sim.speed),x:round(sim.x),z:round(sim.z)});}
+     const surfaceKey=typeof sim.surface==='string'&&sim.surface.trim()?sim.surface.trim().slice(0,32):'unknown';
+     let surfaceStat=surfaceStats.get(surfaceKey);if(!surfaceStat){surfaceStat={samples:0,speedTotal:0,slipTotal:0,maxSlipAngle:0,wheelSlipTotal:0,maxWheelSlipRatio:0,collisionEvents:0,impactEvents:0,damageTotal:0,maxDamage:0};surfaceStats.set(surfaceKey,surfaceStat);}
+     const slipAbs=Math.abs(sim.slipAngle||0),wheelSlipAbs=Math.abs(sim.wheelSlipRatio||0),damageValue=Math.max(0,sim.damage||0);
+     surfaceStat.samples++;surfaceStat.speedTotal+=Math.abs(sim.speed||0);surfaceStat.slipTotal+=slipAbs;surfaceStat.maxSlipAngle=Math.max(surfaceStat.maxSlipAngle,slipAbs);surfaceStat.wheelSlipTotal+=wheelSlipAbs;surfaceStat.maxWheelSlipRatio=Math.max(surfaceStat.maxWheelSlipRatio,wheelSlipAbs);surfaceStat.collisionEvents+=collisions;if(impactEvent)surfaceStat.impactEvents++;surfaceStat.damageTotal+=damageValue;surfaceStat.maxDamage=Math.max(surfaceStat.maxDamage,damageValue);
      agent.lastImpact=impact;
      const deviation=laneDeviation(sim.x,sim.z,agent.plan);
      agent.maxDeviation=Math.max(agent.maxDeviation,deviation);agent.maxSlip=Math.max(agent.maxSlip,Math.abs(sim.slipAngle||0));agent.maxSpeed=Math.max(agent.maxSpeed,Math.abs(sim.speed));
@@ -251,7 +255,7 @@ export function createOpenWorldTestFleet(plan=[],{
    return {mapId,agentCount:agents.length,elapsedSeconds:round(elapsed),processedPhysicsSteps:processedSteps,staticBroadphaseCandidates,dynamicBroadphaseCandidates,sampleCount:samples.length,totalSamples,performance:{lastFrameUpdateMs:round(lastFrameUpdateMs),meanFrameUpdateMs:round(frameCount?totalFrameUpdateMs/frameCount:0),maxFrameUpdateMs:round(maxFrameUpdateMs),lastFrameTimeMs:round(lastFrameTimeMs),targetFrameMs,budgetMs:frameBudgetMs,lastFrameAgentSteps,batchBudget:adaptiveBatchSize,maxBatchSize:batchSize,requestedBatch:lastRequestedBatch,frameBudgetMs,staticCandidatesPerPhysicsStep:round(processedSteps?staticBroadphaseCandidates/processedSteps:0)},
     coverage:{visitedCells:visitedCells.size,totalCells,remainingCells:Math.max(0,totalCells-visitedCells.size),percent:round(visitedCells.size/totalCells*100),gridColumns,gridRows,halfExtent,visitedCellIds:[...visitedCells].sort((a,b)=>a-b),visitCounts:Array.from(coverageVisitCounts),firstVisitSeconds:coverageFirstVisitSeconds.slice(),lastVisitSeconds:coverageLastVisitSeconds.slice()},
     collisionEvents,impactEvents,stuckEvents,offRouteEvents,avoidanceEvents,recoveryEvents,recoveryFailureEvents,unreachableAgents:agents.filter(a=>a.unreachable).length,nonFiniteFrames,engineErrors,boundaryEvents,
-    meanSpeed:speedSamples?round(speedTotal/speedSamples):0,
+    meanSpeed:speedSamples?round(speedTotal/speedSamples):0,surfaceStats:[...surfaceStats.entries()].map(([surface,s])=>({surface,samples:s.samples,meanSpeed:round(s.speedTotal/s.samples),meanSlipAngle:round(s.slipTotal/s.samples),maxSlipAngle:round(s.maxSlipAngle),meanWheelSlipRatio:round(s.wheelSlipTotal/s.samples),maxWheelSlipRatio:round(s.maxWheelSlipRatio),collisionEvents:s.collisionEvents,impactEvents:s.impactEvents,meanDamage:round(s.damageTotal/s.samples),maxDamage:round(s.maxDamage)})).sort((a,b)=>b.samples-a.samples),
     maxDeviation:round(Math.max(0,...agents.map(a=>a.maxDeviation))),
     maxSlipAngle:round(Math.max(0,...agents.map(a=>a.maxSlip))),
     maxSpeed:round(Math.max(0,...agents.map(a=>a.maxSpeed))),
