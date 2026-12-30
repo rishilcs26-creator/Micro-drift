@@ -983,8 +983,8 @@ function buildWorld() {
     }
     // Rolling natural terrain rises gradually away from roads; the drive corridor
     // remains level so this visual landscape pass cannot alter vehicle handling.
-    // Extend the terrain into a broad, kilometre-scale landscape beyond the
-    // roadside relief. Road corridors remain level; the outer edge fades cleanly.
+    // One high-resolution mesh combines central relief with the broad regional
+    // apron, so the same triangle surface drives rendering and wheel contacts.
     const apron=createLandscapeApronPlan({roads:trackData.roads,extent:1600,segments:256,seed:Object.keys(MAPS).indexOf(map.id)+211,roadClearance:32,maxRelief:56,edgeFade:190,detailExtent:520,detailSeed:Object.keys(MAPS).indexOf(map.id)+73,detailRoadClearance:32,detailMaxRelief:13});
     openWorldTerrainHeightSampler=apron.heightAt;
     const apronGeometry=new THREE.BufferGeometry();
