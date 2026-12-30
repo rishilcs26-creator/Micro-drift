@@ -44,6 +44,7 @@ mindmap
       Bridges and roadside infrastructure
       Districts and architecture
       Mountains cliffs and geology
+      Region-scale forests and roadside ecology
       Forests grass and wildflowers
       Streams pools waterfalls
       Discoveries and wildlife
@@ -175,9 +176,9 @@ Repository inventory at the time this map was authored: **198 JavaScript source 
 - Every open-world destination now receives a deterministic regional road hierarchy: an inner distributor loop, eight radial arterials, an outer regional loop, eight local access loops and feeder links to its authored destination streets. The connected regional road network now reaches a **4.32 km radius (8.64 km across)**, with eight radial arterials, a regional loop, an inner distributor, local access loops and feeder links into each destination's original streets.
 - The full 10 km × 10 km apron now provides a shared terrain heightfield, with a 256 × 256 regional mesh. The annular mountain belt adds a 384 × 64 heightfield from 1.35 km to 3.65 km; the player and 200-car QA fleet sample the rendered triangle surfaces for wheel contact.
 - Roads remain on the common road datum. The apron and mountain meshes flatten around road envelopes so roads through the mountain belt do not become buried beneath elevated terrain. The terrain heightfield drives grounded downhill gravity using a separate macro-grade sampler that excludes tyre microtexture.
-- The terrain surface and connected road network now span nearly the full 10 km envelope, but this does not mean every area has finished settlements, vegetation, water, discoverable locations, or detailed collision props.
+- Region-scale forest, grass, shrub, wildflower and roadside ecology has also been extended across the full regional maps. The terrain surface and connected road network span nearly the full 10 km envelope, but this does not mean every area has finished settlements, water, discoverable locations, or detailed collision props.
 - The QA fleet is deliberately spread over the full 10 km envelope. Its heatmap must therefore be interpreted alongside actual terrain mesh, slope, obstacle and playable-boundary data. A visited grid cell is not proof that all subregions or routes in that cell are traversable.
-- Next world milestone: increase terrain detail where the 39 m regional grid is too coarse, populate the outer regions with coherent settlements and destinations, and complete water/cliff/static collision integration before adding more isolated cosmetic props.
+- Next world milestone: increase terrain detail where the 39 m regional grid is too coarse with a nested high-resolution central patch, populate the outer regions with coherent settlements and destinations, and complete water/cliff/static collision integration before adding more isolated cosmetic props.
 
 ## Test and evidence map
 
