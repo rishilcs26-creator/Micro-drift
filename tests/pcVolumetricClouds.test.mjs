@@ -82,3 +82,17 @@ test('PC volumetric clouds are wired to the desktop open-world weather loop and 
  assert.match(main,/disposePCVolumetricClouds\(pcCloudState\)/);
  assert.match(html,/pc-volumetric-clouds-1/);
 });
+
+test('cloud shader has a real browser WebGL compile-and-render regression gate',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const workflow=await readFile(new URL('../.github/workflows/pc-visual-shader-regression.yml',import.meta.url),'utf8');
+ const browserScript=await readFile(new URL('../scripts/verifyPCVolumetricCloudBrowser.mjs',import.meta.url),'utf8');
+ const fixture=await readFile(new URL('./pcVolumetricClouds.browser.html',import.meta.url),'utf8');
+ assert.match(workflow,/three@0\.160\.0/);
+ assert.match(workflow,/playwright/);
+ assert.match(workflow,/verifyPCVolumetricCloudBrowser\.mjs/);
+ assert.match(browserScript,/--use-angle=swiftshader/);
+ assert.match(browserScript,/result\.glError!==0/);
+ assert.match(fixture,/gl\.getError\(\)/);
+ assert.match(fixture,/createPCVolumetricClouds/);
+});
