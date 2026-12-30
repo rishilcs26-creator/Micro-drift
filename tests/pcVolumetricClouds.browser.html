@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PC cloud shader smoke test</title></head>
+<body style="margin:0;background:#101a2b">
+<script type="module">
+import * as THREE from '/node_modules/three/build/three.module.js';
+import {createPCVolumetricClouds} from '/src/pcVolumetricClouds.js';
+
+try {
+ const renderer=new THREE.WebGLRenderer({antialias:false,alpha:false,powerPreference:'high-performance'});
+ renderer.setPixelRatio(1);renderer.setSize(640,360,false);
+ renderer.setClearColor(0x101a2b,1);document.body.appendChild(renderer.domElement);
+ const scene=new THREE.Scene();scene.background=new THREE.Color(0x101a2b);
+ const camera=new THREE.PerspectiveCamera(70,640/360,.1,4200);
+ camera.position.set(0,20,0);camera.lookAt(0,1020,-1);
+ const sun=new THREE.DirectionalLight(0xffe2bd,3.2);sun.position.set(-.4,.85,.32);scene.add(sun);
+ const hemi=new THREE.HemisphereLight(0xa9c8ed,0x384456,.9);scene.add(hemi);
+ const clouds=createPCVolumetricClouds(THREE,scene,camera,{profile:'ultra'});
+ clouds.update({
+  dt:1/60,elapsedSeconds:12,
+  weather:{rainIntensity:1,mistIntensity:1,wetness:1},
+  wind:{x:2.4,z:-1.1},sunDirection:sun.position,sunColor:sun.color,
+  ambientColor:hemi.color,sunIntensity:sun.intensity,ambientIntensity:hemi.intensity
+ });
+ renderer.compile(scene,camera);
+ renderer.render(scene,camera);
+ const gl=renderer.getContext();
+ const pixels=new Uint8Array(640*360*4);
+ gl.readPixels(0,0,640,360,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+ let changedPixels=0;
+ for(let i=0;i<pixels.length;i+=4){
+  if(Math.abs(pixels[i]-16)+Math.abs(pixels[i+1]-26)+Math.abs(pixels[i+2]-43)>12)changedPixels++;
+ }
+ window.__pcCloudSmoke={
+  status:'ready',profile:clouds.profile.id,visible:clouds.mesh.visible,
+  programCount:renderer.info.programs?.length??0,renderCalls:renderer.info.render.calls,
+  glError:gl.getError(),changedPixels
+ };
+ clouds.dispose();renderer.dispose();
+} catch(error) {
+ window.__pcCloudSmoke={status:'error',message:String(error?.stack||error)};
+}
+</script>
+</body>
+</html>
