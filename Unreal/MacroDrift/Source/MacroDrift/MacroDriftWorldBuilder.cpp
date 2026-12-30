@@ -43,6 +43,10 @@ AMacroDriftWorldBuilder::AMacroDriftWorldBuilder()
     RoadGuardrails = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("GeneratedRoadGuardrails"));
     RoadGuardrails->SetupAttachment(Terrain);
     RoadGuardrails->bUseAsyncCooking = true;
+    RoadRumbleStrips = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("GeneratedRoadRumbleStrips"));
+    RoadRumbleStrips->SetupAttachment(Terrain);
+    RoadRumbleStrips->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    RoadRumbleStrips->SetCastShadow(false);
 
     Sun = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Sun"));
     Sun->SetupAttachment(RootComponent);
@@ -1257,6 +1261,69 @@ void AMacroDriftWorldBuilder::BuildRoad()
         RoadGuardrails->CreateMeshSection_LinearColor(0, BarrierVertices, BarrierTriangles,
             BarrierNormals, BarrierUVs, BarrierColours, BarrierTangents, true);
         ApplySurfaceMaterial(RoadGuardrails, FLinearColor(0.38f, 0.41f, 0.44f), 0.38f);
+    }
+
+    if (RoadRumbleStrips)
+    {
+        TArray<FVector> RibVertices, RibNormals;
+        TArray<int32> RibTriangles;
+        TArray<FVector2D> RibUVs;
+        TArray<FLinearColor> RibColours;
+        TArray<FProcMeshTangent> RibTangents;
+        const int32 RibInterval = 8;
+        const float RibHalfLength = 14.0f;
+        const float RibWidth = 34.0f;
+        const float RibHeight = 3.0f;
+        const float EdgeInset = 58.0f;
+        const int32 RibCount = (Samples + RibInterval - 1) / RibInterval;
+        RibVertices.Reserve(RibCount * 2 * 4);
+        RibUVs.Reserve(RibCount * 2 * 4);
+        RibColours.Reserve(RibCount * 2 * 4);
+        RibTriangles.Reserve(RibCount * 2 * 6);
+        for (int32 I = 2; I < Samples - 2; I += RibInterval)
+        {
+            const float T = float(I) / float(Samples - 1);
+            const FVector Center = SampleRoadCenter(T);
+            const FVector Before = SampleRoadCenter(FMath::Max(0.0f, T - 0.001f));
+            const FVector After = SampleRoadCenter(FMath::Min(1.0f, T + 0.001f));
+            const FVector Forward = (After - Before).GetSafeNormal2D();
+            const FVector Side = Forward.RotateAngleAxis(90.0f, FVector::UpVector);
+            const float SignedCurvature = (Center - Before).GetSafeNormal2D().X * (After - Center).GetSafeNormal2D().Y
+                - (Center - Before).GetSafeNormal2D().Y * (After - Center).GetSafeNormal2D().X;
+            const float MaxBankRadians = FMath::DegreesToRadians(FMath::Clamp(RoadMaximumBankAngleDegrees, 0.0f, 15.0f));
+            const float BankAngle = FMath::Clamp(SignedCurvature * FMath::Clamp(RoadBankingStrength, 0.0f, 3.0f), -MaxBankRadians, MaxBankRadians);
+            for (int32 Edge = 0; Edge < 2; ++Edge)
+            {
+                const float Sign = Edge == 0 ? -1.0f : 1.0f;
+                const float Lateral = Sign * (RoadWidth * 0.5f - EdgeInset);
+                const FVector StripCenter = Center + Side * Lateral;
+                const FVector Longitudinal = Forward * RibHalfLength;
+                const FVector LateralAxis = Side * (RibWidth * 0.5f);
+                const float Z = SampleTerrainHeight(StripCenter.X, StripCenter.Y) + 28.0f + Lateral * FMath::Tan(BankAngle);
+                const FVector Corners[4] = {
+                    StripCenter - Longitudinal - LateralAxis,
+                    StripCenter + Longitudinal - LateralAxis,
+                    StripCenter + Longitudinal + LateralAxis,
+                    StripCenter - Longitudinal + LateralAxis
+                };
+                const int32 Base = RibVertices.Num();
+                for (int32 Corner = 0; Corner < 4; ++Corner)
+                {
+                    const FVector& V = Corners[Corner];
+                    RibVertices.Add(FVector(V.X, V.Y, Z + RibHeight));
+                    RibUVs.Add(FVector2D(float(Corner & 1), float(Corner >> 1)));
+                    RibColours.Add(FLinearColor(0.16f, 0.17f, 0.18f, 1.0f));
+                }
+                RibTriangles.Add(Base); RibTriangles.Add(Base + 1); RibTriangles.Add(Base + 2);
+                RibTriangles.Add(Base); RibTriangles.Add(Base + 2); RibTriangles.Add(Base + 3);
+            }
+        }
+        UKismetProceduralMeshLibrary::CalculateTangentsForMesh(
+            RibVertices, RibTriangles, RibUVs, RibNormals, RibTangents);
+        RoadRumbleStrips->ClearAllMeshSections();
+        RoadRumbleStrips->CreateMeshSection_LinearColor(0, RibVertices, RibTriangles,
+            RibNormals, RibUVs, RibColours, RibTangents, false);
+        ApplySurfaceMaterial(RoadRumbleStrips, FLinearColor(0.14f, 0.15f, 0.16f), 0.88f);
     }
 }
 
