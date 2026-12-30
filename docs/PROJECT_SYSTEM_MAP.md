@@ -754,3 +754,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The worker returns a complete report and vehicle snapshot at initialization and at one-second simulation intervals. The existing 30-second localStorage persistence cadence and manual Settings exports continue to use the latest received snapshot.
 - Browsers without module Worker support, or where worker creation fails, dynamically load the original fleet on the main thread as an explicit compatibility fallback. This fallback preserves function but does not provide main-thread isolation.
 - Worker isolation improves main-thread responsiveness; it does not guarantee faster total fleet throughput. CPU contention, backlog, full-map coverage duration and target-PC performance still require browser/runtime measurements.
+
+## Downhill-directed mountain stream currents and hydrology audit
+
+- Each mountain stream path selects a downstream direction from its endpoint elevations and stores a per-vertex tangent vector oriented toward the lower outlet.
+- Water-current shader highlights now travel along each stream's local downstream direction rather than using two unrelated global world-axis waves.
+- `auditMountainStreamFlow` measures path length, net outlet drop, uphill segment count, maximum reverse grade and waterfall candidates. It flags missing downhill outlets and reverse grades above the configured limit.
+- The audit is included with the map's existing road audits in the QA report and ChatGPT-ready summary. It is diagnostic; it does not claim a full hydrodynamic solver or reshape the mountain channel bed.
+- Local uphill reversals remain visible as review flags rather than being hidden by the endpoint direction choice.
