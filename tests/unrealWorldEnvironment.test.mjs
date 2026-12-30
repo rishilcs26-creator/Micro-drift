@@ -440,3 +440,13 @@ test('alpine terrain vertex colours stratify exposed rock and high-altitude snow
  assert.match(source,/TerrainColour\.A = FMath::Lerp\(GroundRoughness, 0\.68f, SnowBlend\)/);
  assert.match(source,/Colours\.Add\(TerrainColour\)/);
 });
+
+
+test('waterfall pools build broken-up shallow foam around the outer waterline',()=>{
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(source,/const float FoamEdge = FMath::SmoothStep\(0\.68f, 1\.0f, RadialAlpha\)/);
+ assert.match(source,/const float FoamBreakup = 0\.72f \+ 0\.28f \* FMath::Sin\(Angle \* 9\.0f/);
+ assert.match(source,/const float FoamTint = FoamEdge \* FoamBreakup \* 0\.24f/);
+ assert.match(source,/const float WaterRoughness = FMath::Lerp\(0\.88f, 0\.98f, FoamEdge \* FoamBreakup\)/);
+ assert.match(source,/Colours\.Add\(FLinearColor\(0\.12f \+ FoamTint/);
+});
