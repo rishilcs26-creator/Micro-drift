@@ -133,7 +133,7 @@ flowchart TD
 
 ## Repository size and code families
 
-Repository inventory at the time this map was authored: **216 JavaScript source modules** and **218 Node regression test files**. The generator maintains exact counts and a full file-level inventory.
+Repository inventory at the time this map was authored: **217 JavaScript source modules** and **219 Node regression test files**. The generator maintains exact counts and a full file-level inventory.
 
 | System family | Main entry points / representative modules | Responsibility |
 |---|---|---|
@@ -267,7 +267,7 @@ Repository inventory at the time this map was authored: **216 JavaScript source 
 
 ## Test and evidence map
 
-The suite currently contains 210 `.test.mjs` files. Important test families include:
+The suite currently contains 219 `.test.mjs` files. Important test families include:
 
 | Test family | Representative files | What it checks |
 |---|---|---|
