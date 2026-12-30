@@ -22,7 +22,7 @@ function parseGLB(buffer){
   const length=buffer.readUInt32LE(offset),kind=buffer.toString('ascii',offset+4,offset+8),start=offset+8,end=start+length;
   if(end>buffer.length)throw new Error('GLB chunk exceeds file length');
   if(kind==='JSON')json=JSON.parse(buffer.toString('utf8',start,end).replace(/\0+$/g,''));
-  else if(kind==='BIN\\0')binary=buffer.subarray(start,end);
+  else if(kind.slice(0,3)==='BIN'&&kind.charCodeAt(3)===0)binary=buffer.subarray(start,end);
   offset=end;
  }
  if(!json||!binary)throw new Error('GLB requires JSON and BIN chunks');
