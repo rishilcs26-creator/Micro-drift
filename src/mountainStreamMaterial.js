@@ -17,7 +17,6 @@ export function registerMountainStreamMaterial(material, uniforms) {
     if (!shader || !shader.uniforms ||
         typeof shader.vertexShader !== 'string' ||
         typeof shader.fragmentShader !== 'string' ||
-        Object.values(anchors).some(anchor => !anchor) ||
         Object.entries(anchors).some(([key, anchor]) => {
           const source = key.startsWith('vertex') ? shader.vertexShader : shader.fragmentShader;
           return source.split(anchor).length !== 2;
@@ -27,16 +26,13 @@ export function registerMountainStreamMaterial(material, uniforms) {
     let vertex = shader.vertexShader;
     let fragment = shader.fragmentShader;
     vertex = vertex.replace(anchors.vertexCommon,
-      anchors.vertexCommon + '\\nvarying vec3 vMountainStreamWorldPosition;');
+      anchors.vertexCommon + '\nvarying vec3 vMountainStreamWorldPosition;');
     vertex = vertex.replace(anchors.vertexBegin,
-      anchors.vertexBegin + '\\nvMountainStreamWorldPosition=(modelMatrix*vec4(transformed,1.0)).xyz;');
+      anchors.vertexBegin + '\nvMountainStreamWorldPosition=(modelMatrix*vec4(transformed,1.0)).xyz;');
     fragment = fragment.replace(anchors.fragmentCommon,
-      anchors.fragmentCommon + '\\nvarying vec3 vMountainStreamWorldPosition;\\nuniform float uStreamTime;\\nuniform float uStreamIntensity;\\nuniform float uStreamScale;');
+      anchors.fragmentCommon + '\nvarying vec3 vMountainStreamWorldPosition;\nuniform float uStreamTime;\nuniform float uStreamIntensity;\nuniform float uStreamScale;');
     fragment = fragment.replace(anchors.fragmentColor,
-      anchors.fragmentColor + `\\nfloat streamCurrentA=sin((vMountainStreamWorldPosition.x+vMountainStreamWorldPosition.z*.58)*uStreamScale-uStreamTime*1.7);
-float streamCurrentB=sin((vMountainStreamWorldPosition.z-vMountainStreamWorldPosition.x*.32)*uStreamScale*.63-uStreamTime*1.1);
-float streamGlint=smoothstep(.72,1.55,streamCurrentA+streamCurrentB);
-diffuseColor.rgb*=1.0+streamGlint*uStreamIntensity;`);
+      anchors.fragmentColor + '\nfloat streamCurrentA=sin((vMountainStreamWorldPosition.x+vMountainStreamWorldPosition.z*.58)*uStreamScale-uStreamTime*1.7);\nfloat streamCurrentB=sin((vMountainStreamWorldPosition.z-vMountainStreamWorldPosition.x*.32)*uStreamScale*.63-uStreamTime*1.1);\nfloat streamGlint=smoothstep(.72,1.55,streamCurrentA+streamCurrentB);\ndiffuseColor.rgb*=1.0+streamGlint*uStreamIntensity;');
     shader.uniforms.uStreamTime = uniforms.time;
     shader.uniforms.uStreamIntensity = uniforms.intensity;
     shader.uniforms.uStreamScale = uniforms.scale;
