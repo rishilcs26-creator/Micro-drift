@@ -31,3 +31,12 @@ test('sun direction is safe when the leaf uniform or its copy target is absent',
  assert.doesNotThrow(()=>updateFoliageWindShader({uniforms:{uLeafSunDirection:{value:null}}},{sunDirection:direction}));
  assert.doesNotThrow(()=>updateFoliageWindShader({uniforms:{uLeafSunDirection:{value:{}}}},{sunDirection:direction}));
 });
+
+test('leaf wetness is clamped and remains optional for non-canopy materials',()=>{
+ const shader={uniforms:{uLeafWetness:{value:0}}};
+ updateFoliageWindShader(shader,{leafWetness:1.7});
+ assert.equal(shader.uniforms.uLeafWetness.value,1);
+ updateFoliageWindShader(shader,{leafWetness:-.5});
+ assert.equal(shader.uniforms.uLeafWetness.value,0);
+ assert.doesNotThrow(()=>updateFoliageWindShader({uniforms:{}},{leafWetness:.6}));
+});
