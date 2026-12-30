@@ -74,7 +74,7 @@ export function buildOpenWorldGeometry(map){
  const districts=DISTRICT_TYPES.map((item,i)=>({...item,x:chosen[i].x,z:chosen[i].z}));
  const start={x:(spawnA[0]+spawnB[0])/2,z:(spawnA[1]+spawnB[1])/2,yaw:spawnYaw};
  const ribbons=plan.paths.map(path=>path.map(point=>[point[0]*scale,point[1]*scale]));
- const regional=createRegionalRoadExpansion({roads,seed:Object.keys(MAPS).indexOf(map.id)+401,spokeCount:8,innerRadius:460,outerRadius:1080,roadWidth:streetWidth});
+ const regional=createRegionalRoadExpansion({roads,seed:Object.keys(MAPS).indexOf(map.id)+401,spokeCount:8,innerRadius:420,outerRadius:900,roadWidth:streetWidth});
  roads.push(...regional.roads);
  ribbons.push(...regional.paths);
  districts.push(...regional.districts);
