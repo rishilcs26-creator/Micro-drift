@@ -21,7 +21,30 @@ const lineClear=(x,z,tx,tz,colliders,radius)=>{
  }
  return true;
 };
-export function chooseFleetRecoveryWaypoint({x,z,plan,colliders={segments:[],circles:[]},attempt=0,vehicleRadius=1.8}={}){
+const terrainTraversalCost=(x,z,tx,tz,terrainHeightAt,surfaceAt)=>{
+ const distance=Math.hypot(tx-x,tz-z),steps=Math.max(1,Math.ceil(distance/4));
+ let previousHeight=null,totalClimb=0,maxGrade=0,surfacePenalty=0;
+ for(let i=0;i<=steps;i++){
+  const t=i/steps,px=x+(tx-x)*t,pz=z+(tz-z)*t;
+  if(typeof terrainHeightAt==='function'){
+   let height;try{height=terrainHeightAt(px,pz);}catch{return null;}
+   if(!finite(height))return null;
+   if(previousHeight!==null){
+    const grade=Math.abs(height-previousHeight)/(distance/steps||1);
+    maxGrade=Math.max(maxGrade,grade);totalClimb+=Math.abs(height-previousHeight);
+    if(grade>1.1)return null;
+   }
+   previousHeight=height;
+  }
+  if(typeof surfaceAt==='function'){
+   let surface;try{surface=surfaceAt(px,pz);}catch{surface=null;}
+   const costs={asphalt:1,concrete:1,road:1,gravel:1.08,dirt:1.1,grass:1.15,rock:1.25,snow:1.3,sand:1.35,mud:1.45,water:2.4};
+   surfacePenalty+=(Math.max(1,costs[String(surface||'').toLowerCase()]||1.12)-1)*(distance/steps);
+  }
+ }
+ return {cost:distance*(1+maxGrade*.18)+totalClimb*.32+surfacePenalty*.35,maxGrade,totalClimb,surfacePenalty};
+};
+export function chooseFleetRecoveryWaypoint({x,z,plan,colliders={segments:[],circles:[]},attempt=0,vehicleRadius=1.8,terrainHeightAt=null,surfaceAt=null}={}){
  if(![x,z,vehicleRadius].every(finite)||vehicleRadius<=0||!Array.isArray(plan?.path)||!plan.path.length)return null;
  let nearest=null;
  for(const segment of plan.path){
@@ -43,8 +66,9 @@ export function chooseFleetRecoveryWaypoint({x,z,plan,colliders={segments:[],cir
   for(const offset of offsets){
    const tx=bx+nx*offset,tz=bz+nz*offset;
    if(!clearanceAt(tx,tz,colliders,vehicleRadius)||!lineClear(x,z,tx,tz,colliders,vehicleRadius))continue;
-   const distance=Math.hypot(tx-x,tz-z),score=distance+Math.abs(offset)*1.8+ahead*.12;
-   if(!best||score<best.score)best={x:tx,z:tz,yaw:segment.yaw,score,routeDistance,offset,distance};
+   const distance=Math.hypot(tx-x,tz-z),terrain=terrainTraversalCost(x,z,tx,tz,terrainHeightAt,surfaceAt);if(!terrain)continue;
+   const score=terrain.cost+Math.abs(offset)*1.8+ahead*.12;
+   if(!best||score<best.score)best={x:tx,z:tz,yaw:segment.yaw,score,routeDistance,offset,distance,terrainGrade:Number(terrain.maxGrade.toFixed(3)),terrainClimb:Number(terrain.totalClimb.toFixed(2)),surfacePenalty:Number(terrain.surfacePenalty.toFixed(2))};
   }
  }
  return best;
