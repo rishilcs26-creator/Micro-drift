@@ -12,6 +12,14 @@ const makePlan=(maxVehicles=4)=>createOpenWorldTrafficPlan(ribbons,{maxVehicles,
 const bounds={minX:-30,maxX:220,minZ:-30,maxZ:220,colliders:{segments:[],circles:[]}};
 
 
+test('fleet step can skip allocating a returned vehicle snapshot for worker-driven updates',()=>{
+ const fleet=createOpenWorldTestFleet(makePlan(1),{mapId:'no-snapshot-allocation',maxAgents:1,batchSize:1,initialBatchSize:1});
+ const result=fleet.step(.016,{bounds,returnVehicles:false});
+ assert.equal(result,undefined);
+ assert.equal(fleet.getVehicles().length,1);
+ assert.ok(fleet.getReport().processedPhysicsSteps>=1);
+});
+
 test('dynamic-agent spatial hash finds nearby neighbours across negative and positive cell boundaries',()=>{
  const entries=[
   {index:0,x:-30.1,z:0,sample:{id:'west'}},

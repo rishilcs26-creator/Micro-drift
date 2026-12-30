@@ -32,6 +32,20 @@ test('worker runtime advances physics and serves current report snapshots',()=>{
  assert.equal(report.report.elapsedSeconds,.05);
 });
 
+test('worker runtime sends full report snapshots at one-second intervals, not every physics message',()=>{
+ const messages=[],runtime=createOpenWorldFleetWorkerRuntime(message=>messages.push(message));
+ runtime.handleMessage({type:'init',config});
+ for(let i=0;i<19;i++)runtime.handleMessage({type:'step',dt:.05,frameTimeMs:16.7});
+ const interim=messages.filter(message=>message.type==='step-complete');
+ assert.equal(interim.length,19);
+ assert.ok(interim.every(message=>message.report===null&&message.vehicles===null));
+ runtime.handleMessage({type:'step',dt:.05,frameTimeMs:16.7});
+ const latest=messages.filter(message=>message.type==='step-complete').at(-1);
+ assert.equal(latest.report.elapsedSeconds,1);
+ assert.equal(latest.report.processedPhysicsSteps,20);
+ assert.equal(latest.vehicles.length,1);
+});
+
 test('worker bridge coalesces frame deltas and exposes execution telemetry',async()=>{
  const original=globalThis.Worker;
  class FakeWorker{
