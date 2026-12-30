@@ -39,3 +39,20 @@ test('ramp normal is used only when the ramp supplies the highest contact surfac
  const onRamp=solveFourWheelContacts({x:0,z:0,yaw:0,height:0},{ramps:[ramp]});
  assert.ok(onRamp.every(c=>c.normalY<1));
 });
+
+test('wheel compression is relative to the shared ground elevation, not world zero',()=>{
+ const flat=solveFourWheelContacts({x:0,z:0,yaw:0,height:0},{terrainHeightAt:()=>0});
+ const hill=solveFourWheelContacts({x:0,z:0,yaw:0,height:0},{terrainHeightAt:()=>24});
+ assert.ok(hill.every(contact=>contact.height===24));
+ assert.deepEqual(hill.map(contact=>contact.compression),flat.map(contact=>contact.compression));
+ assert.deepEqual(hill.map(contact=>contact.load),flat.map(contact=>contact.load));
+});
+
+test('wheel contacts follow a sloped heightfield and include ramp elevation above local terrain',()=>{
+ const terrainHeightAt=(x,z)=>12+z*.08;
+ const contacts=solveFourWheelContacts({x:0,z:0,yaw:0,height:0},{terrainHeightAt});
+ assert.ok(contacts[1].height>contacts[0].height,'front contacts sample the uphill grade');
+ assert.ok(contacts.every(contact=>contact.normalY<1&&contact.normalY>0));
+ const rampContacts=solveFourWheelContacts({x:0,z:0,yaw:0,height:0},{ramps:[ramp],terrainHeightAt:()=>24});
+ assert.ok(rampContacts.some(contact=>contact.height>24),'ramp surface is offset from its local terrain base');
+});
