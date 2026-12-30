@@ -101,6 +101,7 @@ import { createOpenWorldWildflowerPlan } from './openWorldWildflowers.js?v=desti
 import { createOpenWorldGeologyPlan } from './openWorldGeology.js?v=roadside-geology-outcrops-1';
 import { createOpenWorldShrubPlan } from './openWorldShrubs.js?v=destination-roadside-shrubbery-1';
 import { createOpenWorldTreeSpeciesPlan } from './openWorldTreeSpecies.js?v=destination-tree-species-1';
+import {createOrganicTreeCanopyGeometryData} from './organicTreeCanopies.js?v=organic-tree-canopies-1';
 import { createOpenWorldArchitecturePlan, buildOpenWorldArchitecture } from './openWorldArchitecture.js?v=full-scale-destination-architecture-1';
 import { sampleTerrainHeight } from './terrainContact.js?v=terrain-contact-1';
 import { CockpitPOVCamera, DynamicChaseCamera, AdaptiveCinematicDirector, AdaptiveActionDirector, CAMERA_IDS, CAMERA_LABELS, CAMERA_DESCRIPTIONS, blendCameraPoses, anchorThirdPersonCameraPose } from './viewCameras.js?v=world-space-centre-lock-camera-follow-1';
@@ -1081,11 +1082,18 @@ function buildWorld() {
       treeTransform.position.set(tree.x,2.6*tree.scale,tree.z);treeTransform.rotation.set(0,tree.rotation,0);treeTransform.scale.setScalar(tree.scale);treeTransform.updateMatrix();trunks.setMatrixAt(index,treeTransform.matrix);
     });
     trunks.instanceMatrix.needsUpdate=true;scene.add(trunks);
-    const canopyGeometries=[
-      new THREE.SphereGeometry(4.35,7,5),
-      new THREE.ConeGeometry(3.8,10.5,6),
-      new THREE.IcosahedronGeometry(4.6,1)
-    ];
+    // Multi-lobed broadleaf crowns, tiered conifer branches and irregular
+    // mixed canopies replace the previous sphere/cone/icosahedron silhouettes.
+    const canopyGeometries=[0,1,2].map(variant=>{
+      const data=createOrganicTreeCanopyGeometryData(variant);
+      const geometry=new THREE.BufferGeometry();
+      geometry.setAttribute('position',new THREE.Float32BufferAttribute(data.positions,3));
+      geometry.setIndex(new THREE.BufferAttribute(data.indices,1));
+      geometry.computeVertexNormals();
+      geometry.computeBoundingBox();
+      geometry.computeBoundingSphere();
+      return geometry;
+    });
     treeSpecies.groups.forEach((group,variant)=>{
       if(!group.length)return;
       const canopyMaterial=mat(group[0].color,.94,0);
