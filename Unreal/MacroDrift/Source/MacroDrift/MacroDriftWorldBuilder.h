@@ -200,6 +200,15 @@ protected:
     UPROPERTY(EditAnywhere, Category="World|Terrain", meta=(ClampMin="0.0", ClampMax="3000.0"))
     float AlpineRockReliefElevationStart = 260.0f;
 
+    UPROPERTY(EditAnywhere, Category="World|Weather|Wind", meta=(ClampMin="0.0", ClampMax="2.0"))
+    float StormGustStrength = 0.28f;
+
+    UPROPERTY(EditAnywhere, Category="World|Weather|Wind", meta=(ClampMin="0.0", ClampMax="3.0"))
+    float StormWindSpeedBoost = 0.85f;
+
+    UPROPERTY(EditAnywhere, Category="World|Weather|Wind", meta=(ClampMin="0.05", ClampMax="2.0"))
+    float AlpineGustPeriod = 0.31f;
+
 private:
     UPROPERTY(Transient)
     TObjectPtr<UMaterialInstanceDynamic> RoadDynamicMaterial;

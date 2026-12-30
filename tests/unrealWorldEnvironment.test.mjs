@@ -896,3 +896,19 @@ test('storm fog response derives from the editable clear-weather atmosphere cont
  assert.match(source,/FMath::Clamp\(AlpineVolumetricFogViewDistance/);
  assert.match(source,/FMath::Clamp\(StormFogExtinctionScale/);
 });
+
+
+test('storm foliage gusts have bounded art controls and scale with weather intensity',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ const start=source.indexOf('void AMacroDriftWorldBuilder::UpdateAlpineFoliageWind');
+ const end=source.indexOf('\nvoid AMacroDriftWorldBuilder::BuildAlpineUnderstory',start);
+ const wind=source.slice(start,end);
+ assert.match(header,/StormGustStrength = 0\.28f/);
+ assert.match(header,/StormWindSpeedBoost = 0\.85f/);
+ assert.match(header,/AlpineGustPeriod = 0\.31f/);
+ assert.match(wind,/Weather \* FMath::Clamp\(StormWindSpeedBoost/);
+ assert.match(wind,/Weather \* FMath::Clamp\(StormGustStrength/);
+ assert.match(wind,/FMath::Clamp\(AlpineGustPeriod/);
+ assert.match(wind,/MarkRenderStateDirty\(\)/);
+});
