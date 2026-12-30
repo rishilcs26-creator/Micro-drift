@@ -173,6 +173,18 @@ protected:
     UPROPERTY(EditAnywhere, Category="World|Road", meta=(ClampMin="600.0"))
     float RoadWidth = 1250.0f;
 
+    UPROPERTY(EditAnywhere, Category="World|Atmosphere", meta=(ClampMin="0.0", ClampMax="0.03"))
+    float AlpineFogDensity = 0.0065f;
+
+    UPROPERTY(EditAnywhere, Category="World|Atmosphere", meta=(ClampMin="0.0", ClampMax="50000.0"))
+    float AlpineFogStartDistance = 9000.0f;
+
+    UPROPERTY(EditAnywhere, Category="World|Atmosphere", meta=(ClampMin="1000.0", ClampMax="100000.0"))
+    float AlpineVolumetricFogViewDistance = 24000.0f;
+
+    UPROPERTY(EditAnywhere, Category="World|Atmosphere", meta=(ClampMin="0.0", ClampMax="2.0"))
+    float CinematicBloomIntensity = 0.24f;
+
     UPROPERTY(EditAnywhere, Category="World|Terrain", meta=(ClampMin="0.0", ClampMax="2.0", UIMin="0.0", UIMax="2.0"))
     float AlpineRockReliefStrength = 1.0f;
 
