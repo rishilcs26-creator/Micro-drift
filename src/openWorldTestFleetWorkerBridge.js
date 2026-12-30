@@ -36,7 +36,7 @@ export function createOpenWorldTestFleetWorker(config){
  };
  try{
   if(typeof Worker==='function'){
-   worker=new Worker(new URL('./openWorldTestFleetWorker.js',import.meta.url),{type:'module',name:'macro-drift-autonomous-qa'});
+   worker=new Worker(new URL('./openWorldTestFleetWorker.js?v=qa-fleet-phase-cost-telemetry-1',import.meta.url),{type:'module',name:'macro-drift-autonomous-qa'});
    worker.addEventListener('message',event=>{
     const data=event.data||{};
     if(data.type==='ready'){ready=true;snapshot(data);sendNext();}
