@@ -1817,7 +1817,7 @@ function buildWorld() {
   }
   // Two lightweight overhead bridge portals per destination create a readable
   // sense of built infrastructure. Their piers sit beyond the shoulder and
-  // the 5.2 m opening clears every car; these are scenery, never colliders.
+  // the 5.2 m opening clears every car; support piers receive compact colliders.
   const bridgePlan=buildBridgePlan(trackData.roads,{maxStructures:2,minLength:24,minSpacing:34,shoulder:1.35,clearance:5.2});
   OPEN_WORLD_BRIDGE_COLLIDERS=openWorldLayout?createOpenWorldBridgeColliders(bridgePlan):{segments:[],circles:[]};
   // Build 2.38: route-relative road-level lighting, set well beyond the shoulder.
@@ -1829,7 +1829,7 @@ function buildWorld() {
   // Posts are placed outside the shoulder and remain scenery-only (no colliders).
   buildRoadDelineators({roads:trackData.roads,accent:map.accent,addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(scene,w,h,d,material,x,y,z,rx,ry,rz),mat});
   // Full-scale free-drive roads receive restrained steel safety barriers on
-  // selected longer stretches. They remain outside the road and add no colliders.
+  // selected longer stretches. Their collision capsules share the exact visual plan.
   if(openWorldLayout){
     const barrierOptions={maxSegments:120,segmentLength:14,offset:1.8};
     const barrierPlan=createRoadBarrierPlan(trackData.roads,barrierOptions);
