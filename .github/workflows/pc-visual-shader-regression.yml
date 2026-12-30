@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - 'src/pcVolumetricClouds.js'
+      - 'src/pcHeightFog.js'
+      - 'tests/pcHeightFog.test.mjs'
       - 'src/main.js'
       - 'tests/pcVolumetricClouds.browser.html'
       - 'scripts/verifyPCVolumetricCloudBrowser.mjs'
@@ -34,5 +36,5 @@ jobs:
         run: npm install --no-save --no-package-lock three@0.160.0 playwright@1.65.2
       - name: Install headless Chromium and WebGL dependencies
         run: npx playwright install --with-deps chromium
-      - name: Compile and render the Ultra cloud shader in WebGL
+      - name: Compile and render the Ultra cloud and PC height-fog shaders in WebGL
         run: node scripts/verifyPCVolumetricCloudBrowser.mjs

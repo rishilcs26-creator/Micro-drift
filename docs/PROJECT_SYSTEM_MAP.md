@@ -882,3 +882,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Rain now creates a bounded pool of expanding ground-impact rings around the player/camera. Each impact samples the authoritative rendered ground-height function, so splashes follow slopes instead of floating on a flat global plane.
 - Spawn rate follows rain intensity; wind advects impact placement slightly, and each ring expands and fades before its pooled slot is reused. The 128-instance budget avoids per-impact mesh allocation and keeps rain disabled maps free of splash geometry.
 - These are visual-only particles. They do not add collision bodies or change tyre/vehicle physics.
+
+
+## PC height-integrated aerial perspective
+
+- `src/pcHeightFog.js` adds an analytic exponential height-density integral to PC `MeshStandardMaterial` and `MeshPhysicalMaterial` shaders after the existing distance-fog stage. It handles instanced and batched world positions and uses a bounded fog-height profile, weather-responsive density and sun-aligned scattering.
+- The effect reuses the existing HDR render path and adds no geometry, render pass or draw call. Existing linear distance fog remains the far-distance layer; height fog supplies a restrained near-ground veil.
+- The state is created only on PC, registers existing and subsequently added scene materials, composes with the cascaded-shadow shader callback, and restores prior material callbacks on world disposal. Mobile rendering remains on its existing lightweight path.
+- Node tests cover profile bounds, shader injection, uniforms and material lifecycle. Headless Chromium/WebGL smoke renders both Ultra clouds and the height-fog ground shader, verifies changed pixels and checks that fog adds no render call.
+- Fog balance, banding, depth interaction and GPU cost still require visual inspection and representative target-PC profiling.

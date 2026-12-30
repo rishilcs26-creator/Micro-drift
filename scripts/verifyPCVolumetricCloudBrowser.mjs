@@ -32,6 +32,10 @@ try{
  if(result.programCount<1||result.renderCalls<1)throw new Error('Cloud shader did not produce a WebGL render program');
  if(result.glError!==0)throw new Error('WebGL reported error '+result.glError);
  if(result.changedPixels<1)throw new Error('Cloud layer did not change any rendered pixels');
+ if(result.heightFogProgramCount<1||!String(result.heightFogCacheKey).includes('macro-pc-height-fog-v1'))throw new Error('Height-fog material shader did not compile with the fog program key');
+ if(result.heightFogChangedPixels<1)throw new Error('Height fog did not change rendered ground pixels');
+ if(result.heightFogRenderCalls!==result.heightFogBaselineCalls)throw new Error('Height fog added an unexpected render call');
+ if(result.heightFogGlError!==0)throw new Error('Height fog WebGL error '+result.heightFogGlError);
  const shaderErrors=errors.filter(message=>/shader|program|GLSL|WebGL|compile/i.test(message));
  if(shaderErrors.length)throw new Error('WebGL shader console errors: '+shaderErrors.join('\n'));
  process.stdout.write(JSON.stringify({status:'PASS',...result,consoleErrors:errors.length},null,2)+'\n');
