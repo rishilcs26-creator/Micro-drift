@@ -19,8 +19,8 @@ function installSurfaceResponse(material){
   shader.uniforms.uMacroVehicleWetness=uniforms.wetness;
   shader.uniforms.uMacroVehicleDust=uniforms.dust;
   shader.vertexShader=shader.vertexShader
-   .replace('#include <common>','#include <common>\\nvarying vec3 vMacroVehicleLocalPosition;\\nvarying vec3 vMacroVehicleLocalNormal;')
-   .replace('#include <begin_vertex>','#include <begin_vertex>\\nvMacroVehicleLocalPosition=transformed;\\nvMacroVehicleLocalNormal=normalize(objectNormal);');
+   .replace('#include <common>','#include <common>\nvarying vec3 vMacroVehicleLocalPosition;\nvarying vec3 vMacroVehicleLocalNormal;')
+   .replace('#include <begin_vertex>','#include <begin_vertex>\nvMacroVehicleLocalPosition=transformed;\nvMacroVehicleLocalNormal=normalize(objectNormal);');
   shader.fragmentShader=shader.fragmentShader
    .replace('#include <common>',`#include <common>
 uniform float uMacroVehicleWetness;
@@ -33,8 +33,8 @@ float macroVehicleDustMask(){
  float upward=smoothstep(0.18,0.82,normalize(vMacroVehicleLocalNormal).y);
  return clamp(uMacroVehicleDust*(0.16+lower*0.48+upward*0.12),0.0,0.58);
 }`)
-   .replace('#include <map_fragment>','#include <map_fragment>\\nfloat macroVehicleDust=macroVehicleDustMask();\\ndiffuseColor.rgb*=1.0-macroVehicleDust*0.075;')
-   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\\nfloat macroVehicleWet=clamp(uMacroVehicleWetness*(0.18+macroVehicleLowerMask()*0.12)*(1.0-macroVehicleDustMask()*0.7),0.0,0.82);\\nroughnessFactor=clamp(roughnessFactor+macroVehicleDustMask()*0.12-macroVehicleWet*0.42,0.10,0.99);');
+   .replace('#include <map_fragment>','#include <map_fragment>\nfloat macroVehicleDust=macroVehicleDustMask();\ndiffuseColor.rgb*=1.0-macroVehicleDust*0.075;')
+   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nfloat macroVehicleWet=clamp(uMacroVehicleWetness*(0.18+macroVehicleLowerMask()*0.12)*(1.0-macroVehicleDustMask()*0.7),0.0,0.82);\nroughnessFactor=clamp(roughnessFactor+macroVehicleDustMask()*0.12-macroVehicleWet*0.42,0.10,0.99);');
  };
  material.onBeforeCompile=compile;
  material.customProgramCacheKey=function(){return String(previousKey?.call(this)||'')+'|'+RESPONSE_VERSION;};
