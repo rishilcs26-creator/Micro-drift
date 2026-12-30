@@ -15,13 +15,13 @@ export function serializeOpenWorldFleetExportPacket(packet){
 const metric=(v,s='')=>Number.isFinite(v)?v+s:'not recorded';
 export function formatOpenWorldFleetSummary(fleetReport){
  if(!fleetReport||typeof fleetReport!=='object'||Array.isArray(fleetReport))throw new TypeError('Fleet report must be an object');
- const rows=[],current=fleetReport.current||null,history=fleetReport.history&&typeof fleetReport.history==='object'&&!Array.isArray(fleetReport.history)?fleetReport.history:{},mapAudits=fleetReport.mapAudits&&typeof fleetReport.mapAudits==='object'?fleetReport.mapAudits:{};
+ const rows=[],current=fleetReport.current||null,history=fleetReport.history&&typeof fleetReport.history==='object'&&!Array.isArray(fleetReport.history)?fleetReport.history:{},summaryMapAudits=fleetReport.mapAudits&&typeof fleetReport.mapAudits==='object'?fleetReport.mapAudits:{};
  const formatMap=(report,label)=>{
   if(!report||typeof report!=='object')return;
   const c=report.coverage||{},p=report.performance||{},slip=Number.isFinite(report.maxSlipAngleDegrees)?report.maxSlipAngleDegrees:Number.isFinite(report.maxSlipAngle)?Number((report.maxSlipAngle*180/Math.PI).toFixed(2)):undefined;
   rows.push(label+' — '+(report.mapId||'unknown map'));
   rows.push('  Agents: '+metric(report.agentCount)+' | Runtime: '+metric(report.elapsedSeconds,' s')+' | Samples: '+metric(report.totalSamples??report.sampleCount));
-  const completion=getOpenWorldMapCompletion({...report,mapAudits},fleetReport.coverageLedger);
+  const completion=getOpenWorldMapCompletion({...report,mapAudits:summaryMapAudits},fleetReport.coverageLedger);
   rows.push('  Coverage this run: '+metric(completion.run.percent,'%')+' ('+metric(completion.run.visitedCells)+' / '+metric(completion.run.totalCells)+' cells)');
   rows.push('  Cumulative observed coverage: '+metric(completion.cumulative.percent,'%')+' ('+metric(completion.cumulative.visitedCells)+' / '+metric(completion.cumulative.totalCells)+' unique cells; '+metric(completion.cumulative.remainingCells)+' remaining across '+metric(completion.cumulative.sessions)+' sessions)');
   rows.push('  Validation completion: '+completion.validation.passed+' / '+completion.validation.required+' gates ('+completion.validation.percent+'%) — '+completion.validation.status);
