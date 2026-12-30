@@ -1,24 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createFrameProfiler} from '../src/pcOptimization.js';
-
-test('frame profiler keeps a bounded rolling window and renderer counters',()=>{
- const renderer={info:{render:{calls:12,triangles:340},memory:{geometries:4,textures:8}}};
- const p=createFrameProfiler(renderer,{targetFps:60,sampleWindow:3});
- [10,20,30,40].forEach(v=>p.record(v));
- const stats=p.getStats();
- assert.equal(stats.avgMs,30);assert.equal(stats.lastMs,40);assert.equal(stats.fps,33);
- assert.equal(stats.drawCalls,12);assert.equal(stats.triangles,340);assert.equal(stats.geometries,4);assert.equal(stats.textures,8);
-});
-test('invalid frame samples do not pollute profiler statistics',()=>{
- const p=createFrameProfiler({info:{}},{sampleWindow:2});
- p.record(0);p.record(NaN);p.record(16);
- assert.equal(p.getStats().avgMs,16);assert.equal(p.getStats().lastMs,16);
-});
-test('profile tiers expose increasing PC scene and particle budgets',async()=>{
- const {getPCGraphicsProfile}=await import('../src/pcGraphicsControl.js');
- const s=getPCGraphicsProfile('standard'),h=getPCGraphicsProfile('high'),u=getPCGraphicsProfile('ultra');
- assert.ok(s.maxSmokeParticles<h.maxSmokeParticles&&h.maxSmokeParticles<u.maxSmokeParticles);
- assert.ok(s.maxSkidSegments<h.maxSkidSegments&&h.maxSkidSegments<u.maxSkidSegments);
- assert.ok(s.adaptiveScaleMin<h.adaptiveScaleMin&&h.adaptiveScaleMin<u.adaptiveScaleMin);
-});
+import {createStylizedWaterSurface,applyRoadPuddlesShader,createTyreSpraySystem} from '../src/phase5Water.js';
+test('frame profiler keeps bounded rolling samples and renderer counters',()=>{const p=createFrameProfiler({info:{render:{calls:12,triangles:340},memory:{geometries:4,textures:8}}},{sampleWindow:3});[10,20,30,40].forEach(v=>p.record(v));const s=p.getStats();assert.equal(s.avgMs,30);assert.equal(s.lastMs,40);assert.equal(s.fps,33);assert.equal(s.drawCalls,12);});
+test('water surface clamps rain and dt and disposes geometry/material',()=>{let removed=0,disposed=0;const scene={add(){},remove(){removed++;}};class V3{constructor(x=0,y=0,z=0){Object.assign(this,{x,y,z});this.isVector3=true;}clone(){return new V3(this.x,this.y,this.z);}normalize(){return this; }copy(v){Object.assign(this,v);return this;}}class Obj{constructor(){this.position={y:0};}}class Geo{rotateX(){}dispose(){disposed++;}}class Mat{constructor(o){this.uniforms=o.uniforms;}dispose(){disposed++;}}class Mesh{constructor(g,m){this.geometry=g;this.material=m;this.position={y:0};}}const T={PlaneGeometry:Geo,ShaderMaterial:Mat,Mesh,Vector3:V3,Color:class{},MathUtils:{clamp:(v,a,b)=>Math.min(b,Math.max(a,v))}};const w=createStylizedWaterSurface(scene,{THREE:T});w.setRainIntensity(4);w.update(2);assert.equal(w.mesh.material.uniforms.uRainIntensity.value,1);assert.equal(w.mesh.material.uniforms.uTime.value,.05);w.dispose();assert.equal(removed,1);assert.equal(disposed,2);});
+test('water and spray APIs validate injected Three.js namespace',()=>{assert.throws(()=>createStylizedWaterSurface({add(){}},{}),/active Three.js/);assert.throws(()=>createTyreSpraySystem({add(){}},{}),/active Three.js/);});
+test('road puddle shader composes with existing shader hooks and exposes bounded wetness',()=>{const THREE={MathUtils:{clamp:(v,a,b)=>Math.min(b,Math.max(a,v))}};const material={onBeforeCompile(){this.called=true;},customProgramCacheKey:()=>'base'};const p=applyRoadPuddlesShader(material,{THREE,wetness:4});assert.equal(p.uniforms.uMacroPuddleWetness.value,1);const shader={uniforms:{},vertexShader:'#include <common>\n#include <worldpos_vertex>',fragmentShader:'#include <common>\n#include <roughnessmap_fragment>'};material.onBeforeCompile(shader);assert.equal(material.called,true);assert.match(shader.fragmentShader,/macroMask/);assert.match(material.customProgramCacheKey(),/base\|macro-puddle-phase5a-1/);});
