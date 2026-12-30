@@ -857,4 +857,4 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The same weather sample drives wind-responsive tree canopies and roadside grass, mist-bank drift, rain streak motion and tire-spray transport. This replaces the previous mostly static wind vector with a coherent evolving field.
 - Rain and mist increase foliage turbulence and sway within shader-safe bounds; clear weather retains gentler gusts. Calm destination profiles do not invent wind.
 - Wind remains a presentation/weather transport signal. It does not inject forces into player vehicle physics, avoiding an unvalidated handling change.
-- Wind speed, gust factor, shear and turbulence are deterministic for a destination and elapsed world time.
+- Wind speed, gust factor, shear and turbulence are deterministic for a destination and elapsed world time. Tree, shrub, flower and grass vertex shaders receive a separate turbulence uniform, with high-frequency leaf and blade flutter layered over slower canopy sway.
