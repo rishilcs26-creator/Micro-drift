@@ -76,7 +76,7 @@ mindmap
       Drift smoke heat haze and skid marks
     Autonomous QA
       200 agents per map
-      14 by 14 sweep allocation
+      15 by 14 unique-sector sweep allocation
       50 by 50 measured heatmap
       Spatial-hash neighbour queries
       Collision avoidance
@@ -121,7 +121,9 @@ flowchart TD
   SCENE --> RENDER[PC graphics profile, shadows, reflections and post FX]
   ENGINE --> RENDER
   MAIN --> FLEET[200-car map QA fleet]
-  MAPS --> COVERAGE[14x14 off-road sweep route planner]
+  MAPS --> COVERAGE[15x14 unique-sector off-road sweep route planner]
+  FLEET --> LEDGER[Per-map cumulative observed coverage across saved sessions]
+  LEDGER --> COMPLETION[Separate sampled coverage and validation gate status]
   HEIGHT --> PLAYER[Player rendered ground elevation]
   HEIGHT --> FLEET
   TERRAIN --> FLEET
@@ -175,8 +177,11 @@ Repository inventory at the time this map was authored: **197 JavaScript source 
 ## Autonomous map QA contract
 
 - **Fleet size:** 200 independent production-physics probes for each selected open-world map.
-- **Route allocation:** deterministic 14 × 14 grid with serpentine off-road sweeps. This describes planned routes, not measured coverage.
+- **Route allocation:** deterministic 15 × 14 grid for 200 distinct off-road sectors with serpentine sweeps. This describes planned routes, not measured coverage.
 - **Coverage measurement:** separate 50 × 50 visited-cell grid with visit counts and first/last visit times.
+- **Cumulative completion ledger:** unique actually observed cell IDs are unioned per map across browser sessions, with first/last observation timestamps and session counts. Route assignments are never added.
+- **Completion semantics:** 100% sampled coverage means all 2,500 grid cells were visited at least once; it does not certify every terrain triangle, road, prop or obstacle. A separate validation gate set requires a provisioned 200-agent fleet, stable physics, successful recovery and recorded passing road-network, road-grade, corridor and water-flow audits. Missing audit evidence is `not-run`, not a pass.
+- **Continuous execution boundary:** the 200-car fleet is stepped by the open-world game loop and autosaved every 30 seconds and on page exit. Browsers may throttle hidden tabs; closing the page stops simulation. The browser-local ledger resumes on the next visit and is not a remote always-on server.
 - **Scheduling:** adaptive, time-sliced work budget. QA engines are independent of the player vehicle.\n- **Visibility isolation:** 200 QA agents remain simulation-only; vegetation visibility budgets affect scenery render batches, not player/QA terrain sampling or collision proxies.
 - **Avoidance:** local spatial hash broadphase and bounded neighbour queries.
 - **Recovery:** controlled reverse first, then static-collider and terrain/surface-cost checked local route rejoin. No route-clock teleport shortcut.
@@ -844,14 +849,6 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Mobile LOD articulation remains disabled until the reduced mobile meshes receive their own equivalent geometry and pivot verification. A browser-rendered visual review and target-PC performance benchmark remain separate follow-up checks; source-level geometry success is not presented as a measured FPS result.
 
 
-## Surface traction telemetry semantics
-
-- The engine's current `wheelSlipRatio` is calculated as `max(0, requestedDriveForce / availableDrivenGrip - 1)`. It is a traction-demand deficit proxy used by the traction-control logic; it is not a kinematic longitudinal tire-slip ratio because the engine does not independently integrate wheel angular speed.
-- QA samples and per-surface summaries now expose `tractionDemandRatio`, `meanTractionDemandRatio`, `maxTractionDemandRatio` and the explicit metric label `requested drive force / available driven grip`. Legacy `wheelSlipRatio`, `meanWheelSlipRatio` and `maxWheelSlipRatio` fields remain as compatibility aliases.
-- The ChatGPT-ready summary calls this a traction-demand ratio and states that it is not measured wheel angular slip. Therefore the earlier sand/snow outliers should be interpreted as drive-force demand relative to available grip, not as a measured percentage of wheel spin. No surface-friction tuning is made from that misleading interpretation.
-- A future physical wheel-slip metric requires an independently integrated wheel angular velocity and effective rolling radius, compared against longitudinal ground speed. This follows standard tire-dynamics definitions; see [Chalmers' Vehicle Dynamics Compendium](https://publications.lib.chalmers.se/records/fulltext/225751/local_225751.pdf) and [SAE-based slip-ratio definition](https://link.springer.com/article/10.1007/s11249-020-1273-5).
-
-
 ## Live browser wheel-pivot validation gate
 
 - Offline pinned-GLB verification remains necessary but is no longer the sole gate for PC wheel articulation. The browser loader runs the same pivot-isolation validator against the actual loaded Three.js scene before allowing wheel animation.
@@ -859,3 +856,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - If segmentation or live validation fails, the loader removes recovered wheel nodes, restores original body geometry, pivot positions and hidden child visibility, and loads the complete original GLB with static wheels. The vehicle remains usable; no unverified partial wheel rig is allowed to animate.
 - Mobile LOD wheels remain static regardless of the full-resolution asset verification flag until the reduced meshes receive their own runtime gate.
 - The pinned-asset runtime workflow calls the same validator used by the browser loader, so the offline test and live gate share one implementation. Browser visual review remains a separate final check for wheel placement, orientation and suspension appearance.
+
+## Surface traction telemetry semantics
+
+- The engine's current `wheelSlipRatio` is calculated as `max(0, requestedDriveForce / availableDrivenGrip - 1)`. It is a traction-demand deficit proxy used by the traction-control logic; it is not a kinematic longitudinal tire-slip ratio because the engine does not independently integrate wheel angular speed.
+- QA samples and per-surface summaries now expose `tractionDemandRatio`, `meanTractionDemandRatio`, `maxTractionDemandRatio` and the explicit metric label `requested drive force / available driven grip`. Legacy `wheelSlipRatio`, `meanWheelSlipRatio` and `maxWheelSlipRatio` fields remain as compatibility aliases.
+- The ChatGPT-ready summary calls this a traction-demand ratio and states that it is not measured wheel angular slip. Therefore the earlier sand/snow outliers should be interpreted as drive-force demand relative to available grip, not as a measured percentage of wheel spin. No surface-friction tuning is made from that misleading interpretation.
+- A future physical wheel-slip metric requires an independently integrated wheel angular velocity and effective rolling radius, compared against longitudinal ground speed. This follows standard tire-dynamics definitions; see [Chalmers' Vehicle Dynamics Compendium](https://publications.lib.chalmers.se/records/fulltext/225751/local_225751.pdf) and [SAE-based slip-ratio definition](https://link.springer.com/article/10.1007/s11249-020-1273-5).

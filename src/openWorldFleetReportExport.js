@@ -1,3 +1,4 @@
+import {getOpenWorldMapCompletion} from './openWorldFleetCoverageLedger.js?v=continuous-map-completion-ledger-1';
 const cloneJson=(value,label)=>{try{return JSON.parse(JSON.stringify(value));}catch{throw new TypeError(label+' must contain JSON-serializable data');}};
 export function createOpenWorldFleetExportPacket(fleetReport,{generatedAt=new Date().toISOString()}={}){
  if(!fleetReport||typeof fleetReport!=='object'||Array.isArray(fleetReport))throw new TypeError('Fleet report must be an object');
@@ -14,13 +15,17 @@ export function serializeOpenWorldFleetExportPacket(packet){
 const metric=(v,s='')=>Number.isFinite(v)?v+s:'not recorded';
 export function formatOpenWorldFleetSummary(fleetReport){
  if(!fleetReport||typeof fleetReport!=='object'||Array.isArray(fleetReport))throw new TypeError('Fleet report must be an object');
- const rows=[],current=fleetReport.current||null,history=fleetReport.history&&typeof fleetReport.history==='object'&&!Array.isArray(fleetReport.history)?fleetReport.history:{};
+ const rows=[],current=fleetReport.current||null,history=fleetReport.history&&typeof fleetReport.history==='object'&&!Array.isArray(fleetReport.history)?fleetReport.history:{},summaryMapAudits=fleetReport.mapAudits&&typeof fleetReport.mapAudits==='object'?fleetReport.mapAudits:{};
  const formatMap=(report,label)=>{
   if(!report||typeof report!=='object')return;
   const c=report.coverage||{},p=report.performance||{},slip=Number.isFinite(report.maxSlipAngleDegrees)?report.maxSlipAngleDegrees:Number.isFinite(report.maxSlipAngle)?Number((report.maxSlipAngle*180/Math.PI).toFixed(2)):undefined;
   rows.push(label+' — '+(report.mapId||'unknown map'));
   rows.push('  Agents: '+metric(report.agentCount)+' | Runtime: '+metric(report.elapsedSeconds,' s')+' | Samples: '+metric(report.totalSamples??report.sampleCount));
-  rows.push('  Coverage: '+metric(c.percent,'%')+' ('+metric(c.visitedCells)+' / '+metric(c.totalCells)+' cells visited)');
+  const completion=getOpenWorldMapCompletion({...report,mapAudits:summaryMapAudits},fleetReport.coverageLedger);
+  rows.push('  Coverage this run: '+metric(completion.run.percent,'%')+' ('+metric(completion.run.visitedCells)+' / '+metric(completion.run.totalCells)+' cells)');
+  rows.push('  Cumulative observed coverage: '+metric(completion.cumulative.percent,'%')+' ('+metric(completion.cumulative.visitedCells)+' / '+metric(completion.cumulative.totalCells)+' unique cells; '+metric(completion.cumulative.remainingCells)+' remaining across '+metric(completion.cumulative.sessions)+' sessions)');
+  rows.push('  Validation completion: '+completion.validation.passed+' / '+completion.validation.required+' gates ('+completion.validation.percent+'%) — '+completion.validation.status);
+  rows.push('  Validation gates: '+completion.validation.gates.map(g=>g.label+': '+g.status+(g.status==='pass'?'':' ('+g.detail+')')).join('; '));
   rows.push('  Incidents: collisions '+metric(report.collisionEvents)+', impacts '+metric(report.impactEvents)+', stuck '+metric(report.stuckEvents)+', off-route '+metric(report.offRouteEvents));
   rows.push('  Recovery: '+metric(report.recoveryEvents)+' actions, '+metric(report.recoverySuccessEvents)+' successful rejoins, '+metric(report.recoveryFailureEvents)+' failures, '+metric(report.unreachableAgents)+' unreachable agents');
   rows.push('  Driving: mean speed '+metric(report.meanSpeed)+' m/s, max slip '+metric(slip)+'°, max deviation '+metric(report.maxDeviation)+' m');
@@ -35,7 +40,8 @@ export function formatOpenWorldFleetSummary(fleetReport){
   if(trouble.length)rows.push('  Trouble spots: '+trouble.map(a=>{const e=(report.incidents||[]).filter(v=>v.vehicleId===a.id).at(-1),pos=e&&Number.isFinite(e.x)&&Number.isFinite(e.z)?'; last ('+e.x.toFixed(1)+', '+e.z.toFixed(1)+')'+(e.surface?' '+e.surface:''):'';return a.id+' ('+(a.collisionEvents||0)+' collisions, '+(a.stuckEvents||0)+' stuck, '+(a.offRouteEvents||0)+' off-route, '+(a.recoveryFailures||0)+' failed recoveries'+pos+')';}).join('; '));
   if(report.execution){const rtt=report.execution.workerRoundTripMs||{};rows.push('  Execution: '+(report.execution.mode||'unknown')+' | pending '+metric(report.execution.pendingSeconds,' s')+' | dropped '+metric(report.execution.droppedSeconds,' s')+' | worker RTT last/mean/max '+metric(rtt.lastMs,' ms')+'/'+metric(rtt.meanMs,' ms')+'/'+metric(rtt.maxMs,' ms')+' ('+metric(rtt.samples)+' samples)');}
   const flags=[];
-  if(Number.isFinite(c.percent)&&c.percent<100)flags.push('coverage incomplete');
+  if(completion.cumulative.percent<100)flags.push('cumulative sampled map coverage incomplete');
+  if(!completion.validation.complete)flags.push('map validation incomplete; 100% sampled coverage alone does not certify every test gate');
   if((report.engineErrors||0)>0)flags.push('engine errors present');
   if((report.nonFiniteFrames||0)>0)flags.push('non-finite physics frames present');
   if((report.recoveryFailureEvents||0)>0)flags.push('recovery failures need review');
@@ -47,6 +53,8 @@ export function formatOpenWorldFleetSummary(fleetReport){
   rows.push('  Review flags: '+(flags.length?flags.join('; '):'none detected in recorded metrics'));
  };
  rows.push('MACRO DRIFT — AUTONOMOUS QA FLEET SUMMARY','Snapshot: '+new Date().toISOString(),'This is a summary of recorded browser telemetry, not proof of unvisited areas or a target-PC benchmark.','');
+ const runtime=fleetReport.runtime;
+ if(runtime){rows.push('FLEET EXECUTION: '+(runtime.status||'unknown').toUpperCase()+' | page visibility '+(runtime.visibility||'unknown')+' | last step '+metric(runtime.lastStepAgeMs,' ms ago')+' | last save '+(runtime.lastPersistAt||'not recorded'));if(runtime.persistError)rows.push('  Persistence warning: '+runtime.persistError);if(runtime.executionBoundary)rows.push('  Execution boundary: '+runtime.executionBoundary);rows.push('');}
  if(current)formatMap(current,'ACTIVE MAP');
  const currentId=current?.mapId;
  for(const [id,report] of Object.entries(history).filter(([id,r])=>id!==currentId&&r&&typeof r==='object').sort(([a],[b])=>a.localeCompare(b)))formatMap(report,'SAVED MAP');
