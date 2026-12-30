@@ -75,6 +75,9 @@ protected:
     TObjectPtr<UInstancedStaticMeshComponent> WaterfallSpray;
 
     UPROPERTY(Transient)
+    TObjectPtr<UInstancedStaticMeshComponent> AlpineRockOutcrops;
+
+    UPROPERTY(Transient)
     TObjectPtr<UInstancedStaticMeshComponent> BridgeRailingPosts;
 
     UPROPERTY(Transient)
@@ -117,6 +120,7 @@ private:
     float CurrentRoadWetness = 0.0f;
     void BuildTerrain();
     void BuildRoad();
+    void BuildAlpineRockOutcrops();
     void BuildRoadPuddles();
     void BuildAlpineStreams();
     void BuildAlpineWaterfalls();
