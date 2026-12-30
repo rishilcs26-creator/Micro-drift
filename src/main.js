@@ -1295,7 +1295,7 @@ function buildWorld() {
         );
         shrubMaterial.userData.foliageWindShader=shader;
       };
-      shrubMaterial.customProgramCacheKey=()=>'macro-drift-roadside-shrub-wind-v1';
+      shrubMaterial.customProgramCacheKey=()=>'macro-drift-roadside-shrub-wind-v2';
       foliageWindMaterials.push(shrubMaterial);
       const shrubGeometry=new THREE.IcosahedronGeometry(1,1);
       const shrubCells=partitionOpenWorldInstances(shrubPlan.shrubs,{cellSize:500});
@@ -1344,7 +1344,7 @@ function buildWorld() {
           );
           material.userData.foliageWindShader=shader;
         };
-        material.customProgramCacheKey=()=>'macro-drift-wildflower-wind-v1';
+        material.customProgramCacheKey=()=>'macro-drift-wildflower-wind-v2';
         foliageWindMaterials.push(material);
       };
       configureFlowerWind(stemMaterial);configureFlowerWind(petalMaterial);
