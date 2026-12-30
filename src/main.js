@@ -1366,7 +1366,7 @@ function buildWorld() {
     // Three distant mountain bands establish a continuous kilometre-scale horizon.
     // Instanced peaks add silhouette depth without shadows, colliders or per-peak draw calls.
     const mountainPlan=createDistantMountainRangePlan({seed:Object.keys(MAPS).indexOf(map.id)+307,layers:3,peaksPerLayer:36,innerRadius:1650,layerSpacing:520,minHeight:145,maxHeight:360});
-    const mountainBelt=createContinuousMountainBeltPlan({peaks:mountainPlan.peaks,innerRadius:1350,outerRadius:3650,angularSegments:384,radialSegments:64,baseHeight:18,radialSpread:310,angularSpread:1.15,geologyAmplitude:9,foothillLift:34,foothillStart:.025,foothillEnd:.56,valleyDepth:11});
+    const mountainBelt=createContinuousMountainBeltPlan({peaks:mountainPlan.peaks,innerRadius:1350,outerRadius:3650,angularSegments:384,radialSegments:64,baseHeight:18,radialSpread:310,angularSpread:1.15,geologyAmplitude:9,foothillLift:34,foothillStart:.025,foothillEnd:.56,valleyDepth:11,roads:trackData.roads,roadClearance:34,roadBlend:76});
     const apronHeightAt=openWorldTerrainHeightSampler;
     openWorldTerrainHeightSampler=(x,z)=>Math.max(apronHeightAt?.(x,z)??0,sampleContinuousMountainBeltHeight(mountainBelt,x,z));
     const mountainGeometry=new THREE.BufferGeometry();
