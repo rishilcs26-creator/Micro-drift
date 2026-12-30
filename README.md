@@ -1,6 +1,6 @@
 # MACRO DRIFT — Open World Motorsport
 
-A landscape-first, full-scale driving game built for mobile. Explore expansive destinations, drive connected roads, discover natural landscapes, and take performance cars through a cinematic third-person world. Optional racing challenges sit alongside free driving rather than replacing it.
+A landscape-first, full-scale open-world driving game targeting premium PC visuals and performance. Explore expansive destinations, drive connected roads, discover natural landscapes, and take performance cars through a cinematic third-person world. Optional racing challenges sit alongside free driving rather than replacing it. Mobile compatibility is secondary to the PC-first quality target.
 
 ## Game direction
 
@@ -10,7 +10,7 @@ A landscape-first, full-scale driving game built for mobile. Explore expansive d
 - **Worlds:** eleven destinations, including Alpine Valley, Coastal Expressway, Canyon Switchbacks, Midnight Forest and Mountain Frontier.
 - **Garage:** four performance builds, vehicle tuning and a 3D workshop.
 - **Presentation:** cinematic motorsport, luxury automotive and performance-technology interface styling.
-- **Mobile:** landscape-first layout with touch controls designed to preserve the driving view.
+- **PC-first:** prioritize high-end PC rendering quality, scalable effects, detailed environments and measured target-hardware performance. Mobile touch controls and reduced-geometry vehicle LODs remain secondary compatibility paths.
 
 ## Controls
 
