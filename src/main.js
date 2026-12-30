@@ -126,6 +126,7 @@ import { registerMountainFoliageWindMaterial } from './mountainFoliageWind.js?v=
 import { createMountainStreamPlan } from './openWorldMountainStreams.js?v=mountain-streams-1';
 import { registerMountainStreamMaterial } from './mountainStreamMaterial.js?v=mountain-stream-material-2';
 import { getRainDrivenWaterfallIntensity, getRainDrivenSprayScale } from './mountainWaterWeather.js?v=rain-driven-waterfall-intensity-1';
+import { registerMountainBankWetnessMaterial } from './mountainBankWetnessMaterial.js?v=rain-wet-bank-1';
 import { registerMountainPlungeFoamMaterial } from './mountainPlungeFoamMaterial.js?v=plunge-foam-flow-1';
 import { createMountainStreamDetailPlan } from './openWorldMountainStreamDetails.js?v=mountain-stream-details-1';
 import { createMountainStreamPoolPlan } from './openWorldMountainStreamPools.js?v=mountain-stream-pools-1';
@@ -221,6 +222,7 @@ const foliageSunDirection=new THREE.Vector3();
 const waterfallFlowMaterials=[];
 const poolRippleMaterials=[];
 const mountainStreamFlowMaterials=[];
+let streamBankUniforms=null;
 const ORIGINAL_VEHICLE_IDS=Object.freeze(['timeAttack','outlaw','kei','jdm']);
 let selectedVehicleId=ORIGINAL_VEHICLE_IDS.includes(playerPreferences.vehicle)?playerPreferences.vehicle:'timeAttack';
 let stuntRamp=null,stuntRamps=[];
@@ -789,6 +791,7 @@ function buildWorld() {
   waterfallFlowMaterials.length=0;
   poolRippleMaterials.length=0;
   mountainStreamFlowMaterials.length=0;
+  streamBankUniforms=null;
   // Rebuild only the selected environment. The WebGL renderer and its canvas
   // are retained; old scene resources are released before the new map is made.
   if(scene)scene.traverse(disposeSceneResource);
@@ -1416,7 +1419,10 @@ function buildWorld() {
     const streamBankGeometry=new THREE.BufferGeometry();
     streamBankGeometry.setAttribute('position',new THREE.Float32BufferAttribute(streamDetail.bankPositions,3));
     streamBankGeometry.setIndex(streamDetail.bankIndices);streamBankGeometry.computeVertexNormals();streamBankGeometry.computeBoundingSphere();
-    const streamBankMesh=new THREE.Mesh(streamBankGeometry,mat(map.id==='watch'?0x625f55:0x827d6c,.99,0));
+    streamBankUniforms={wetness:{value:0}};
+    const streamBankMaterial=new THREE.MeshStandardMaterial({color:map.id==='watch'?0x625f55:0x827d6c,roughness:.99,metalness:0});
+    registerMountainBankWetnessMaterial(streamBankMaterial,streamBankUniforms);
+    const streamBankMesh=new THREE.Mesh(streamBankGeometry,streamBankMaterial);
     streamBankMesh.name='open-world-mountain-stream-natural-banks';streamBankMesh.castShadow=false;streamBankMesh.receiveShadow=true;scene.add(streamBankMesh);
     const streamStones=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),mat(0x77766f,.96,0),streamDetail.rockCount);
     const streamStoneTransform=new THREE.Object3D();
@@ -3107,6 +3113,7 @@ function updateOpenWorldWeather(dt){
   if(!weatherProfile||!scene)return;
   weatherClock+=Math.max(0,Math.min(.05,dt||0));
   const weather=sampleOpenWorldWeather(weatherProfile,weatherClock);
+  if(streamBankUniforms)streamBankUniforms.wetness.value=weather.wetness;
   for(const flow of waterfallFlowMaterials)if(flow.uniforms.rain)flow.uniforms.rain.value=getRainDrivenSprayScale(weather.rainIntensity)-1;
   for(const current of mountainStreamFlowMaterials)if(current.uniforms.weather)current.uniforms.weather.value=1+weather.rainIntensity*.55;
   for(const flow of waterfallFlowMaterials){if(flow.uniforms.intensity&&Number.isFinite(flow.baseIntensity))flow.uniforms.intensity.value=getRainDrivenWaterfallIntensity(flow.baseIntensity,weather.rainIntensity,flow.rainResponse);}
