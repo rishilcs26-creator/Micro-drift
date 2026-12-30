@@ -14,9 +14,10 @@ const IRREGULAR_LOBES=Object.freeze([
  [1.1,-.82,1.12,1.35,1.42,1.3,5.2]
 ]);
 
-function appendEllipsoid(positions,indices,[cx,cy,cz,rx,ry,rz,phase],rings=8,segments=12){
- const base=positions.length/3;
- for(let ring=0;ring<=rings;ring++){
+function appendEllipsoid(positions,indices,[cx,cy,cz,rx,ry,rz,phase],rings=9,segments=12){
+ const top=positions.length/3;
+ positions.push(cx,cy+ry,cz);
+ for(let ring=1;ring<rings;ring++){
   const phi=Math.PI*ring/rings,sinPhi=Math.sin(phi),cosPhi=Math.cos(phi);
   for(let segment=0;segment<segments;segment++){
    const theta=Math.PI*2*segment/segments;
@@ -28,10 +29,25 @@ function appendEllipsoid(positions,indices,[cx,cy,cz,rx,ry,rz,phase],rings=8,seg
    );
   }
  }
- for(let ring=0;ring<rings;ring++)for(let segment=0;segment<segments;segment++){
-  const a=base+ring*segments+segment,b=base+ring*segments+(segment+1)%segments;
-  const c=base+(ring+1)*segments+segment,d=base+(ring+1)*segments+(segment+1)%segments;
-  indices.push(a,b,c,b,d,c);
+ const bottom=positions.length/3;
+ positions.push(cx,cy-ry,cz);
+ const firstRing=top+1;
+ for(let segment=0;segment<segments;segment++){
+  const current=firstRing+segment,next=firstRing+(segment+1)%segments;
+  indices.push(top,next,current);
+ }
+ for(let ring=0;ring<rings-2;ring++){
+  const start=firstRing+ring*segments,nextRing=start+segments;
+  for(let segment=0;segment<segments;segment++){
+   const a=start+segment,b=start+(segment+1)%segments;
+   const c=nextRing+segment,d=nextRing+(segment+1)%segments;
+   indices.push(a,b,c,b,d,c);
+  }
+ }
+ const lastRing=firstRing+(rings-2)*segments;
+ for(let segment=0;segment<segments;segment++){
+  const current=lastRing+segment,next=lastRing+(segment+1)%segments;
+  indices.push(current,next,bottom);
  }
 }
 
