@@ -434,7 +434,12 @@ test('alpine terrain vertex colours stratify exposed rock and high-altitude snow
  assert.match(source,/const float RockExposure = FMath::Max\(SlopeBlend, RidgeExposure \* 0\.28f\)/);
  assert.match(source,/FMath::SmoothStep\(0\.24f, 0\.92f/);
  assert.match(source,/const FLinearColor ExposedRock/);
- assert.match(source,/const float SnowBlend = FMath::SmoothStep\(0\.76f, 0\.98f, AltitudeBlend\)/);\n assert.match(source,/1\.0f - RockExposure \* 0\.48f/);\n assert.match(source,/1\.0f - RidgeExposure \* 0\.18f/);
+ assert.match(source,/const float WindwardExposure = FMath::Clamp/);
+ assert.match(source,/GradientX \* 0\.6f - GradientY \* 0\.8f/);
+ assert.match(source,/const float WindSnowFactor = FMath::Clamp\(1\.0f - WindwardExposure \* 0\.12f, 0\.86f, 1\.14f\)/);
+ assert.match(source,/const float SnowBlend = FMath::Clamp\(/);
+ assert.match(source,/FMath::SmoothStep\(0\.76f, 0\.98f, AltitudeBlend\)/);
+ assert.match(source,/\* WindSnowFactor, 0\.0f, 1\.0f\)/);\n assert.match(source,/1\.0f - RockExposure \* 0\.48f/);\n assert.match(source,/1\.0f - RidgeExposure \* 0\.18f/);
  assert.match(source,/FMath::Lerp\(Stratified, FLinearColor\(0\.72f, 0\.78f, 0\.82f, 1\.0f\), SnowBlend\)/);
  assert.match(source,/const float MineralGrain = FMath::Sin/);
  assert.match(source,/const float FineGrain = FMath::Sin/);
