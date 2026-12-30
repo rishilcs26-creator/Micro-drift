@@ -850,3 +850,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - QA samples and per-surface summaries now expose `tractionDemandRatio`, `meanTractionDemandRatio`, `maxTractionDemandRatio` and the explicit metric label `requested drive force / available driven grip`. Legacy `wheelSlipRatio`, `meanWheelSlipRatio` and `maxWheelSlipRatio` fields remain as compatibility aliases.
 - The ChatGPT-ready summary calls this a traction-demand ratio and states that it is not measured wheel angular slip. Therefore the earlier sand/snow outliers should be interpreted as drive-force demand relative to available grip, not as a measured percentage of wheel spin. No surface-friction tuning is made from that misleading interpretation.
 - A future physical wheel-slip metric requires an independently integrated wheel angular velocity and effective rolling radius, compared against longitudinal ground speed. This follows standard tire-dynamics definitions; see [Chalmers' Vehicle Dynamics Compendium](https://publications.lib.chalmers.se/records/fulltext/225751/local_225751.pdf) and [SAE-based slip-ratio definition](https://link.springer.com/article/10.1007/s11249-020-1273-5).
+
+
+## Live browser wheel-pivot validation gate
+
+- Offline pinned-GLB verification remains necessary but is no longer the sole gate for PC wheel articulation. The browser loader runs the same pivot-isolation validator against the actual loaded Three.js scene before allowing wheel animation.
+- The live gate checks each recovered wheel's local geometry centre, local-X spin response, stable world-space pivot centre and unchanged body-mesh world matrices while a temporary spin is applied and restored.
+- If segmentation or live validation fails, the loader removes recovered wheel nodes, restores original body geometry, pivot positions and hidden child visibility, and loads the complete original GLB with static wheels. The vehicle remains usable; no unverified partial wheel rig is allowed to animate.
+- Mobile LOD wheels remain static regardless of the full-resolution asset verification flag until the reduced meshes receive their own runtime gate.
+- The pinned-asset runtime workflow calls the same validator used by the browser loader, so the offline test and live gate share one implementation. Browser visual review remains a separate final check for wheel placement, orientation and suspension appearance.
