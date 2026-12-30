@@ -54,6 +54,7 @@ const pcGraphicsDevice=!mobileGraphics&&!/iPhone|iPad|iPod|Android|Mobile/i.test
 let pcGraphicsMode='auto';try{pcGraphicsMode=normalizePCGraphicsMode(localStorage.getItem('macro-drift.pc-graphics.v1'));}catch{}
 let pcGraphicsProfile=getPCGraphicsProfile(pcGraphicsMode,{hardwareConcurrency:navigator.hardwareConcurrency,deviceMemory:navigator.deviceMemory});
 const mobilePerformanceState=createMobilePerformanceState({basePixelRatio:Math.min(devicePixelRatio||1,mobileGraphics?1.25:1.5),mobile:mobileGraphics});
+const surfaceTextureQualityProfile=getSurfaceTextureQualityProfile({pc:pcGraphicsDevice});
 
 import { MacroDriftEngine } from './engine.js?v=progressive-brake-pressure-1&adaptive-wheel-torque-1&adaptive-abs-hysteresis-1&progressive-suspension-stops-1&progressive-tire-thermal-grip-1&tyre-pressure-thermal-1&per-wheel-tyre-service-telemetry-1&progressive-anti-roll-1&speed-sensitive-aero-downforce-1&adaptive-high-speed-steering-1&progressive-lateral-tire-force-1&combined-slip-friction-circle-1&power-matched-drift-handling-1&adaptive-brake-cooling-1&adaptive-engine-thermal-1&adaptive-transmission-thermal-1&transmission-overheat-protection-1&thermal-adaptive-shift-1&progressive-shift-torque-1&clutch-thermal-wear-1&rear-axle-torque-vectoring-1&power-close-camera-1&performance-gearing-1&launch-control-rpm-1&thermal-brake-bias-1&soft-ground-tire-ruts-1&adaptive-offroad-tread-1&garage-tread-setups-1&live-tire-diagnostics-1&garage-tire-service-1&adaptive-drift-recovery-1';
 import {normalizeTirePressureSetup,sampleGarageTireDiagnostics} from './tirePressureSetup.js?v=garage-tire-pressure-setup-1';
@@ -91,6 +92,7 @@ import { sampleOpenWorldWindDynamics } from './openWorldWindDynamics.js?v=dynami
 import { createOpenWorldMistPlan, sampleOpenWorldMistField, sampleOpenWorldMistOpacity } from './openWorldMist.js?v=low-lying-mist-1';
 import { sampleOpenWorldRoadWetnessResponse } from './openWorldRoadWetness.js?v=wet-road-reflections-1';
 import { getPbrSurfaceProfile } from './pbrSurfaceProfiles.js?v=layered-pbr-surface-foundation-1';
+import {getSurfaceTextureQualityProfile} from './surfaceTextureQuality.js?v=pc-surface-microdetail-1';
 import { createOpenWorldTireSprayState, stepOpenWorldTireSpray } from './openWorldTireSpray.js?v=weather-driven-tire-spray-1';
 import { createOpenWorldRoadRippleState, stepOpenWorldRoadRipples } from './openWorldRoadRipples.js?v=tire-water-displacement-1';
 import { SOFT_GROUND_RUT_VISUAL_CAPACITY } from './softGroundRutVisuals.js?v=visible-soft-ground-tire-tracks-1';
@@ -281,8 +283,9 @@ const mat = (color, roughness=.7, metalness=0) => new THREE.MeshStandardMaterial
 // Lightweight procedural PBR maps: generated locally, no external downloads.
 // The same texture families are shared across meshes to keep draw calls and GPU memory bounded.
 function makeSurfaceMap(kind){
-  const canvas=document.createElement('canvas');canvas.width=256;canvas.height=256;
-  const ctx=canvas.getContext('2d');
+  const canvas=document.createElement('canvas');
+  const textureSize=surfaceTextureQualityProfile.resolution;canvas.width=textureSize;canvas.height=textureSize;
+  const ctx=canvas.getContext('2d');ctx.scale(textureSize/256,textureSize/256);
   const palettes={
     carbon:['#151719','#292d30'],rubber:['#191a1b','#303234'],
     brushed:['#777d80','#9ba0a2'],wood:['#68482f','#98704a'],
@@ -404,8 +407,21 @@ function makeSurfaceMap(kind){
     if(kind==='concrete')for(let i=0;i<700;i++){ctx.fillStyle=rand()>.5?'rgba(255,255,255,.12)':'rgba(35,38,39,.1)';ctx.fillRect(rand()*256,rand()*256,.5+rand()*1.5,.5+rand()*1.5);}
     if(kind==='paper')for(let y=20;y<256;y+=32){ctx.strokeStyle='rgba(90,120,150,.12)';ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(256,y);ctx.stroke();}
   }
+  if(surfaceTextureQualityProfile.micrograinCount>0){
+    ctx.save();ctx.setTransform(1,0,0,1,0,0);
+    let microSeed=(seed^0x6d2b79f5)>>>0;
+    const microRand=()=>{microSeed=(microSeed*1664525+1013904223)>>>0;return microSeed/4294967296;};
+    for(let i=0;i<surfaceTextureQualityProfile.micrograinCount;i++){
+      const light=microRand()>.52,alpha=surfaceTextureQualityProfile.micrograinAlpha*(.35+microRand()*.65);
+      ctx.fillStyle=light?`rgba(255,255,255,${alpha})`:`rgba(0,0,0,${alpha})`;
+      const px=microRand()*textureSize,py=microRand()*textureSize;
+      const length=.45+microRand()*1.2;
+      ctx.fillRect(px,py,length,light?.65:1.05);
+    }
+    ctx.restore();
+  }
   const texture=new THREE.CanvasTexture(canvas);texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
-  texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=Math.min(renderer?.capabilities?.getMaxAnisotropy?.()||4,8);
+  texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=Math.min(renderer?.capabilities?.getMaxAnisotropy?.()||4,pcGraphicsDevice?16:8);
   return texture;
 }
 let surfaceMaps=null,surfaceDetailMaps=null;
@@ -420,7 +436,7 @@ function createSurfaceDetailMaps(kind){
   if(surfaceDetailMaps[kind])return surfaceDetailMaps[kind];
   const profile=getPbrSurfaceProfile(kind),source=getSurfaceMaps()[kind]?.image;
   if(!source)return {normalMap:null,roughnessMap:null};
-  const size=256,sourceCanvas=document.createElement('canvas');sourceCanvas.width=sourceCanvas.height=size;
+  const size=Math.max(256,source.width||surfaceTextureQualityProfile.resolution),sourceCanvas=document.createElement('canvas');sourceCanvas.width=sourceCanvas.height=size;
   const sourceContext=sourceCanvas.getContext('2d',{willReadFrequently:true});sourceContext.drawImage(source,0,0,size,size);
   const pixels=sourceContext.getImageData(0,0,size,size).data;
   const luminance=(x,y)=>{const i=((y+size)%size*size+(x+size)%size)*4;return (pixels[i]*.2126+pixels[i+1]*.7152+pixels[i+2]*.0722)/255;};
@@ -439,7 +455,7 @@ function createSurfaceDetailMaps(kind){
     const channel=Math.round(value*255);roughImage.data[index]=roughImage.data[index+1]=roughImage.data[index+2]=channel;roughImage.data[index+3]=255;
   }
   normalContext.putImageData(normalImage,0,0);roughContext.putImageData(roughImage,0,0);
-  const textureFromCanvas=(canvas,colorSpace)=>{const texture=new THREE.CanvasTexture(canvas);texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.colorSpace=colorSpace;texture.anisotropy=Math.min(renderer?.capabilities?.getMaxAnisotropy?.()||4,8);return texture;};
+  const textureFromCanvas=(canvas,colorSpace)=>{const texture=new THREE.CanvasTexture(canvas);texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.colorSpace=colorSpace;texture.anisotropy=Math.min(renderer?.capabilities?.getMaxAnisotropy?.()||4,pcGraphicsDevice?16:8);return texture;};
   surfaceDetailMaps[kind]={normalMap:textureFromCanvas(normalCanvas,THREE.NoColorSpace),roughnessMap:textureFromCanvas(roughCanvas,THREE.NoColorSpace)};
   return surfaceDetailMaps[kind];
 }
