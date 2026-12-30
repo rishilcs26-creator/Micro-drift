@@ -3329,10 +3329,13 @@ function bind(){
   $('gearModeBtn').addEventListener('click',()=>{state.autoSequential=!state.autoSequential;if(state.autoSequential){state.manualGear=1;state.neutral=false;state.reverse=false;}else{state.manualGear=Math.max(1,engine.gear||1);}syncGearMode();syncInputs();showToast(state.autoSequential?'AUTO-SEQUENTIAL ON':'MANUAL · E/Q OR GEAR FLICKS');});
   const reverseButton=$('reverseBtn');
   reverseButton?.addEventListener('click',()=>{const reverse=state.manualGear!==-1;state.autoSequential=false;state.manualGear=reverse?-1:1;state.neutral=false;engine.gear=1;syncGearMode();syncInputs();reverseButton.classList.toggle('engaged',reverse);reverseButton.setAttribute('aria-pressed',String(reverse));showToast(reverse?'REVERSE SELECTED · HOLD DRIVE TO BACK UP':'FORWARD SELECTED');});
+  bindPhotoMode();
   addEventListener('keydown',e=>{
     const k=e.key.toLowerCase();
     // Keep global driving shortcuts out of text, numeric, and accessibility editor fields.
     const target=e.target;
+    if(photoMode){if(k==='escape'||k==='p'){e.preventDefault();setPhotoMode(false);return;}if(['w','a','s','d','q','e','shift'].includes(k)){e.preventDefault();photoMoveKeys.add(k);}return;}
+    if(k==='p'&&!target?.isContentEditable){setPhotoMode(true);return;}
     if(target?.isContentEditable||target?.closest?.('input,textarea,select,[contenteditable="true"],[role="textbox"]'))return;
     if(k==='escape'&&!state.finished){if(state.started)togglePause({source:'escape-key',trusted:event.isTrusted,key:e.key,targetId:e.target?.id||'',targetTag:e.target?.tagName||''});else if(!$('menu').classList.contains('hidden'))return;else resume();return;}
     if(['arrowleft','arrowright',' '].includes(k))e.preventDefault();
@@ -3734,7 +3737,7 @@ function frame(){
   for(const flow of waterfallFlowMaterials)flow.uniforms.time.value=(flow.uniforms.time.value+dt*flow.speed)%10000;
   for(const ripple of poolRippleMaterials)ripple.uniforms.time.value=(ripple.uniforms.time.value+dt*ripple.speed)%10000;
   for(const current of mountainStreamFlowMaterials)current.uniforms.time.value=(current.uniforms.time.value+dt*current.speed)%10000;
-  if(state.started){
+  if(state.started&&!photoMode){
     // Countdown is presentation only: never gate the player physics/input loop.
     // The player can drive immediately, including during the 3-2-1 display.
     if(activeGameMode==='race'&&raceCountdown>0){
