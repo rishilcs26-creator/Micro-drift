@@ -67,6 +67,7 @@ import { createOpenWorldTerrainBlendPlan } from './openWorldTerrainBlend.js?v=wo
 import { createOpenWorldGroundDetailConfig } from './openWorldGroundDetail.js?v=procedural-ground-detail-1';
 import { sampleOpenWorldGroundMoisture } from './openWorldGroundMoisture.js?v=weather-responsive-ground-moisture-1';
 import { createOpenWorldLightingProfile, sampleOpenWorldLighting } from './openWorldLighting.js?v=living-day-night-1';
+import { createOpenWorldSkyDome, updateOpenWorldSkyDome } from './openWorldSkyDome.js?v=dynamic-atmospheric-sky-1';
 import { createOpenWorldNightSkyPlan, sampleOpenWorldNightSky } from './openWorldNightSky.js?v=moonlit-night-sky-1';
 import { sampleOpenWorldHeadlights } from './openWorldHeadlights.js?v=adaptive-night-headlights-1';
 import { createOpenWorldLandscapePlan } from './openWorldLandscape.js?v=full-scale-landscape-1';
@@ -216,6 +217,7 @@ let pcVehicleReflectionProfile=getPCVehicleReflectionProfile(pcGraphicsProfile.i
 let scene, camera, renderer, car, garageDisplayRig=null, garageTurntable=null, wheels=[], windupKey, clock, latestSim=null, softGroundRutVisuals=null, softGroundRutVisualClock=0, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode=playerPreferences.steeringMode, steeringPointer=null, steeringSensitivity=playerPreferences.steeringSensitivity;
 let lastSpeedBlurIntensity=-1;
 let weatherProfile=null,weatherRain=null,weatherMist=null,weatherClock=0,weatherMaterials=[],roadWetnessMaterials=[],weatherBaseFog=null,weatherBaseBackground=null,groundDetailMaterial=null,dayNightLighting=null,nightSky=null,nightRoadMarkers=null,roadsideLuminaires=null,destinationWindowGlow=null,ambientTraffic=null;
+let openWorldSkyDome=null;
 const roadMarkingMaterials=[];
 const foliageWindMaterials=[];
 const foliageSunDirection=new THREE.Vector3();
@@ -795,6 +797,7 @@ function buildWorld() {
   // Rebuild only the selected environment. The WebGL renderer and its canvas
   // are retained; old scene resources are released before the new map is made.
   if(scene)scene.traverse(disposeSceneResource);
+  openWorldSkyDome=null;
   boxBatches.clear();boxMaterialCache.clear();wheels.length=0;rivalDrivers.length=0;dynamicDominoes=[];windupKey=null;skidMarkMesh=null;skidMarkIndex=0;skidMarkClock=0;
   const map=MAPS[activeMapId],openWorldLayout=activeGameMode==='openWorld'?buildOpenWorldGeometry(map):null,trackData=openWorldLayout||buildTrackGeometry(map);
   openWorldTerrainPlan=openWorldLayout?createOpenWorldTerrainPlan({halfExtent:5000,tileSize:500,baseSurface:map.offroad,seed:Object.keys(MAPS).indexOf(map.id)+1}):null;
@@ -833,7 +836,7 @@ function buildWorld() {
   sun.shadow.mapSize.set(initialShadowSize,initialShadowSize);sun.shadow.camera.left=-300;sun.shadow.camera.right=300;sun.shadow.camera.top=300;sun.shadow.camera.bottom=-300;
   sun.userData.pcShadowDirection={x:-380,y:520,z:300};sun.shadow.camera.near=1;sun.shadow.camera.far=1200;sun.shadow.bias=-.0005;if(pcGraphicsDevice){sun.castShadow=false;sun.visible=false;applyPCGraphicsProfile(renderer,null,pcGraphicsProfile,devicePixelRatio||1);}else applyPCGraphicsProfile(renderer,sun,pcGraphicsProfile,devicePixelRatio||1);scene.add(sun,sun.target);pcShadowFitState.elapsed=pcShadowFitState.interval;if(pcGraphicsDevice){pcCascadedShadowState=createPCCascadedShadowState({THREE,CSM,scene,camera,sun,profile:pcGraphicsProfile});pcCascadedShadowState.setupObject(scene);const heatHazeEffect=new PCHeatHazeEffect(getPCHeatHazeProfile(pcGraphicsProfile.id));pcComposerState=createMacroDriftComposer(THREE,renderer,scene,camera,{highQuality:pcGraphicsProfile.id!=='standard',multisampling:pcGraphicsProfile.id==='ultra'?4:pcGraphicsProfile.id==='high'?2:0,ssaoSamples:pcGraphicsProfile.id==='ultra'?16:pcGraphicsProfile.id==='high'?12:8,ssaoResolutionScale:pcGraphicsProfile.id==='ultra'?.75:pcGraphicsProfile.id==='high'?.65:.5,ssaoIntensity:pcGraphicsProfile.id==='ultra'?1.8:pcGraphicsProfile.id==='high'?1.55:1.25,ssaoRadius:pcGraphicsProfile.id==='ultra'?.14:pcGraphicsProfile.id==='high'?.135:.12,bloomThreshold:pcGraphicsProfile.id==='ultra'?1:pcGraphicsProfile.id==='high'?1.05:1.15,bloomIntensity:pcGraphicsProfile.id==='ultra'?.9:pcGraphicsProfile.id==='high'?.8:.68,heatHazeEffect});}
   const fill=new THREE.DirectionalLight(0xb9d0e3,1.2);fill.position.set(10,8,-12);scene.add(fill);
-  if(openWorldLayout){dayNightLighting={profile:createOpenWorldLightingProfile(map.id),hemisphere:hemisphereLight,sun,fill};createOpenWorldNightSkyVisuals();}
+  if(openWorldLayout){dayNightLighting={profile:createOpenWorldLightingProfile(map.id),hemisphere:hemisphereLight,sun,fill};scene.background=null;openWorldSkyDome=createOpenWorldSkyDome(THREE,{radius:4100});scene.add(openWorldSkyDome.mesh);createOpenWorldNightSkyVisuals();}
   const paperKind=map.id==='breakfast'?'cloth':map.id==='attic'?'cardboard':'paper';
   const wood=texturedMaterial(0xffffff,'wood',.76,0,{bumpScale:.038}),paper=texturedMaterial(paperKind==='cloth'||paperKind==='cardboard'?0xffffff:map.paper,paperKind,.94,0,{bumpScale:paperKind==='cloth'?.018:.012}),track=texturedMaterial(map.road,'asphalt',map.id==='scholar'?.3:map.id==='mechanic'?.78:map.id==='breakfast'?.9:.94,0,{bumpScale:.028}),rail=texturedMaterial(map.rail,'brushed',.58,.24,{bumpScale:.008});
   if(pcGraphicsDevice)configurePCParallaxOcclusion(track,pcGraphicsProfile);
@@ -3139,6 +3142,8 @@ function updateOpenWorldWeather(dt){
   let roadMarkingNightBlend=0;
   if(dayNightLighting){
     const light=sampleOpenWorldLighting(dayNightLighting.profile,weatherClock);
+    updateOpenWorldSkyDome(openWorldSkyDome,{sunDirection:{x:light.sunX,y:Math.max(8,light.sunHeight*520),z:light.sunZ},nightBlend:light.nightBlend,rainIntensity:weather.rainIntensity,mistIntensity:weather.mistIntensity,time:weatherClock,cameraPosition:camera?.position});
+    if(scene.fog?.color)scene.fog.color.setHex(light.fogColor);
     roadMarkingNightBlend=light.nightBlend;
     if(nightSky){const sky=sampleOpenWorldNightSky(light.nightBlend,weatherClock);nightSky.group.position.copy(camera?.position||car?.position||new THREE.Vector3());nightSky.group.rotation.y=sky.rotation;nightSky.stars.material.opacity=sky.opacity;nightSky.moon.material.opacity=sky.moonOpacity;nightSky.stars.visible=sky.visible;nightSky.moon.visible=sky.visible;}
     dayNightLighting.sun.intensity=light.sunIntensity;
