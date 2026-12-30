@@ -11,11 +11,13 @@ export function createMountainStreamDetailPlan({paths=[],seed=1,bankWidth=1.8,ro
    const p=pts[i],before=pts[Math.max(0,i-1)],after=pts[Math.min(pts.length-1,i+1)],dx=after.x-before.x,dz=after.z-before.z,len=Math.hypot(dx,dz)||1,nx=-dz/len,nz=dx/len,fade=Math.min(1,.35+i*.16,.35+(pts.length-1-i)*.16),outer=path.width*.5+bankWidth*fade;
    banks.push(p.x+nx*path.width*.5,p.y-.16,p.z+nz*path.width*.5,p.x+nx*outer,p.y-.24,p.z+nz*outer,p.x-nx*path.width*.5,p.y-.16,p.z-nz*path.width*.5,p.x-nx*outer,p.y-.24,p.z-nz*outer);
    if(i>0){const q=base+i*4;bankIndices.push(q-4,q-3,q,q-3,q+1,q,q-2,q-1,q+2,q-1,q+3,q+2);}
-   const flowDirection=path.flowDirection===-1?-1:1,upstream=flowDirection===1?pts[i-1]:pts[i],downstream=flowDirection===1?pts[i]:pts[i-1],downhillDrop=upstream.y-downstream.y;
-   if(i>0&&downhillDrop>fallThreshold&&falls.length/12<maxFalls){
+   if(i>0){
+    const flowDirection=path.flowDirection===-1?-1:1,upstream=flowDirection===1?pts[i-1]:pts[i],downstream=flowDirection===1?pts[i]:pts[i-1],downhillDrop=upstream.y-downstream.y;
+    if(downhillDrop>fallThreshold&&falls.length/12<maxFalls){
     const high=upstream,low=downstream,mid={x:(high.x+low.x)*.5,y:(high.y+low.y)*.5,z:(high.z+low.z)*.5};
     const tx=pts[i].x-pts[i-1].x,tz=pts[i].z-pts[i-1].z,tl=Math.hypot(tx,tz)||1,nx=-tz/tl,nz=tx/tl,half=path.width*.38;
     const fb=falls.length/3;falls.push(mid.x+nx*half,high.y,mid.z+nz*half,mid.x-nx*half,high.y,mid.z-nz*half,mid.x+nx*half,low.y,mid.z+nz*half,mid.x-nx*half,low.y,mid.z-nz*half);fallIndices.push(fb,fb+2,fb+1,fb+1,fb+2,fb+3);
+    }
    }
   }
  }
