@@ -928,6 +928,7 @@ function buildWorld() {
   createDriftSmoke();createDriftSparks();createOpenWorldTireSpray();
   // Free-roam uses continuous natural ground; legacy circuit mode retains its original themed surface materials.
   if(openWorldLayout){
+    const biome=getOpenWorldBiomeProfile(map.id);
     const naturalGround=texturedMaterial(0x526544,'grass',.98,0,{bumpScale:.045});
     setSurfaceRepeat('grass',180);
     addBox(scene,10000,.18,10000,naturalGround,0,-.22,0);
@@ -1132,7 +1133,6 @@ function buildWorld() {
   if(openWorldLayout){
     // One batched landscape dressing pass: natural tree lines and a distant,
     // broken ridgeline add real-world depth without adding road colliders.
-    const biome=getOpenWorldBiomeProfile(map.id);
     const landscape=createOpenWorldLandscapePlan({roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(MAPS).indexOf(map.id)+17,treeCount:biome.trees,extent:4300});
     OPEN_WORLD_SCENERY_COLLIDERS=createOpenWorldSceneryColliders({trees:landscape.trees});
     const treeTransform=new THREE.Object3D();
