@@ -1783,7 +1783,7 @@ function buildWorld() {
     groundGeometry.setAttribute('uv',new THREE.BufferAttribute(groundUvs,2));
     groundGeometry.setIndex(blendPlan.indices);
     groundGeometry.computeVertexNormals();
-    const groundDetail=createOpenWorldGroundDetailConfig(),groundMaps=createSurfaceDetailMaps('dirt');
+
     const groundMaterial=new THREE.MeshStandardMaterial({color:0xffffff,map:getSurfaceMaps().dirt,normalMap:groundMaps.normalMap,normalScale:new THREE.Vector2(.48,.48),roughnessMap:groundMaps.roughnessMap,vertexColors:true,roughness:.97,metalness:0});
     groundDetailMaterial=groundMaterial;
     groundMaterial.onBeforeCompile=shader=>{
