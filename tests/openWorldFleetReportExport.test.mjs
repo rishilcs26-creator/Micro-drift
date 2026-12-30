@@ -84,3 +84,11 @@ test('summary distinguishes cumulative sampled coverage from complete validation
  assert.match(summary,/Water flow audit: not-run/);
  assert.match(summary,/map validation incomplete/);
 });
+
+test('ChatGPT-ready summary reports live fleet execution and browser persistence boundaries',()=>{
+ const summary=formatOpenWorldFleetSummary({runtime:{status:'running',visibility:'visible',lastStepAgeMs:16,lastPersistAt:'2026-12-30T12:00:00.000Z',executionBoundary:'Runs while open.'}});
+ assert.match(summary,/FLEET EXECUTION: RUNNING/);
+ assert.match(summary,/page visibility visible/);
+ assert.match(summary,/last step 16 ms ago/);
+ assert.match(summary,/Execution boundary: Runs while open/);
+});
