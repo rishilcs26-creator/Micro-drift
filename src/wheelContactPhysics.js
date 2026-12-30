@@ -7,7 +7,7 @@ const positive=(value,fallback)=>Number.isFinite(value)&&value>0?value:fallback;
 export function solveFourWheelContacts(state={},{
  ramps=[],wheelbase=1.35,trackWidth=.96,wheelRadius=.28,terrainHeightAt=null
 }={}){
- const x0=finite(state.x,0),z0=finite(state.z,0),yaw=finite(state.yaw,0),vehicleHeight=finite(state.height,0);
+ const x0=finite(state.x,0),z0=finite(state.z,0),yaw=finite(state.yaw,0),vehicleHeight=finite(state.height,0)+sample(x0,z0);
  const safeWheelbase=positive(wheelbase,1.35),safeTrack=positive(trackWidth,.96),safeRadius=positive(wheelRadius,.28);
  const fx=Math.sin(yaw),fz=Math.cos(yaw),rx=-Math.cos(yaw),rz=Math.sin(yaw);
  const corners=[[-safeWheelbase*.5,-safeTrack*.5],[safeWheelbase*.5,-safeTrack*.5],[-safeWheelbase*.5,safeTrack*.5],[safeWheelbase*.5,safeTrack*.5]];
@@ -28,7 +28,7 @@ export function solveFourWheelContacts(state={},{
    const along=dx*Math.sin(ramp.yaw)+dz*Math.cos(ramp.yaw)+ramp.length*.5;
    const across=dx*Math.cos(ramp.yaw)-dz*Math.sin(ramp.yaw);
    if(Math.abs(across)<=ramp.width*.5&&along>=0&&along<=ramp.length){
-    const rampHeight=ramp.height*(along/ramp.length);
+    const rampHeight=sample(ramp.x,ramp.z)+ramp.height*(along/ramp.length);
     // Keep the normal aligned with whichever surface actually supplies contact.
     if(rampHeight>=height){
      height=rampHeight;
