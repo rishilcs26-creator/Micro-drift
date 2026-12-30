@@ -28,3 +28,8 @@ node --test tests/*.test.mjs
 The GitHub Actions validation workflow runs syntax checks and the Node test suite without deploying. GitHub Pages is the production preview host and deploys from `main`; Netlify is not part of this workflow.
 
 The current environment and vehicle systems are under active development. Browser shader compilation, GPU profiling and iPhone performance need device-level validation before any 60 FPS or final-quality claim is made.
+
+
+## Autonomous open-world QA fleet
+
+Each of the 11 open-world maps provisions 200 independent test cars. Their deterministic off-road sweeps cover a 14×14 route grid across the full 10 km × 10 km map, while a separate 50×50 telemetry grid records cells actually visited. The fleet exercises world geometry and agent-to-agent collisions without entering the player's collision physics. QA reports are retained in this browser and can be exported from the in-game QA intel panel; they are not automatically uploaded to a remote service.
