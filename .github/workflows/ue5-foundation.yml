@@ -1,0 +1,60 @@
+name: UE5 project foundation validation
+
+on:
+  pull_request:
+    paths:
+      - 'MacroDrift.uproject'
+      - 'Source/**'
+      - 'Config/**'
+      - '.gitignore'
+      - '.github/workflows/ue5-foundation.yml'
+      - 'docs/UE5_MIGRATION_FOUNDATION.md'
+  push:
+    branches:
+      - 'ue5/**'
+    paths:
+      - 'MacroDrift.uproject'
+      - 'Source/**'
+      - 'Config/**'
+      - '.gitignore'
+      - '.github/workflows/ue5-foundation.yml'
+      - 'docs/UE5_MIGRATION_FOUNDATION.md'
+
+jobs:
+  validate-project-scaffold:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Unreal project descriptor and required scaffold
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          descriptor = json.loads(Path("MacroDrift.uproject").read_text())
+          assert descriptor["FileVersion"] == 3
+          assert any(module["Name"] == "MacroDrift" for module in descriptor["Modules"])
+          enabled = {plugin["Name"] for plugin in descriptor["Plugins"] if plugin["Enabled"]}
+          required_plugins = {"EnhancedInput", "ChaosVehiclesPlugin", "PCG", "Niagara"}
+          assert required_plugins <= enabled, (required_plugins - enabled)
+
+          required = [
+              "Source/MacroDrift.Target.cs",
+              "Source/MacroDriftEditor.Target.cs",
+              "Source/MacroDrift/MacroDrift.Build.cs",
+              "Source/MacroDrift/MacroDrift.cpp",
+              "Source/MacroDrift/Public/MacroDriftGameMode.h",
+              "Source/MacroDrift/Private/MacroDriftGameMode.cpp",
+              "Config/DefaultEngine.ini",
+              "Config/DefaultScalability.ini",
+          ]
+          missing = [path for path in required if not Path(path).is_file()]
+          assert not missing, f"Missing project files: {missing}"
+
+          build_cs = Path("Source/MacroDrift/MacroDrift.Build.cs").read_text()
+          assert '"EnhancedInput"' in build_cs
+          assert "MACRODRIFT_API" in Path(
+              "Source/MacroDrift/Public/MacroDriftGameMode.h"
+          ).read_text()
+          print("UE5 project descriptor and source scaffold validated.")
+          PY
