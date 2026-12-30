@@ -52,6 +52,10 @@ AMacroDriftWorldBuilder::AMacroDriftWorldBuilder()
     RoadDrainageGrates->SetupAttachment(Terrain);
     RoadDrainageGrates->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     RoadDrainageGrates->SetCastShadow(false);
+    AlpineRockfallNetPanels = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("GeneratedAlpineRockfallNetPanels"));
+    AlpineRockfallNetPanels->SetupAttachment(Terrain);
+    AlpineRockfallNetPanels->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    AlpineRockfallNetPanels->SetCastShadow(false);
 
     Sun = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Sun"));
     Sun->SetupAttachment(RootComponent);
@@ -91,6 +95,7 @@ void AMacroDriftWorldBuilder::OnConstruction(const FTransform& Transform)
     BuildRoadsideRunoff();
     BuildRoadDrainageGrates();
     BuildAlpineRockfallFences();
+    BuildAlpineRockfallNetPanels();
     BuildAlpineRockOutcrops();
     BuildAlpineConifers();
     BuildAlpineUnderstory();
@@ -1281,6 +1286,138 @@ void AMacroDriftWorldBuilder::BuildRoadSafetyBarriers()
 }
 
 
+
+
+void AMacroDriftWorldBuilder::BuildAlpineRockfallNetPanels()
+{
+    if (!AlpineRockfallNetPanels) return;
+    constexpr int32 Stations = 96;
+    constexpr int32 SpanCells = 6;
+    constexpr int32 HeightCells = 6;
+    constexpr float FenceHeight = 360.0f;
+    constexpr float WireRadius = 2.2f;
+    const float HalfRoad = RoadWidth * 0.5f;
+    const float Shoulder = FMath::Clamp(RoadShoulderWidth, 50.0f, 600.0f);
+    const float FenceLateral = HalfRoad + Shoulder + 560.0f;
+    TArray<FVector> Vertices, Normals;
+    TArray<int32> Triangles;
+    TArray<FVector2D> UVs;
+    TArray<FLinearColor> Colours;
+    TArray<FProcMeshTangent> Tangents;
+    Vertices.Reserve((Stations - 1) * 2 * SpanCells * HeightCells * 16);
+    UVs.Reserve(Vertices.Max());
+    Colours.Reserve(Vertices.Max());
+
+    const auto AddWire = [&Vertices, &Triangles, &UVs, &Colours](const FVector& Start,
+        const FVector& End, const FVector& PlaneNormal, float Radius, float U0, float U1)
+    {
+        const FVector Direction = (End - Start).GetSafeNormal();
+        FVector Across = FVector::CrossProduct(Direction, PlaneNormal).GetSafeNormal();
+        if (Across.IsNearlyZero()) Across = FVector::UpVector;
+        Across *= Radius;
+        const int32 A = Vertices.Num();
+        Vertices.Add(Start - Across); Vertices.Add(Start + Across);
+        Vertices.Add(End + Across); Vertices.Add(End - Across);
+        UVs.Add(FVector2D(U0, 0.0f)); UVs.Add(FVector2D(U0, 1.0f));
+        UVs.Add(FVector2D(U1, 1.0f)); UVs.Add(FVector2D(U1, 0.0f));
+        const FLinearColor WireTint(0.34f, 0.39f, 0.41f, 1.0f);
+        for (int32 V = 0; V < 4; ++V) Colours.Add(WireTint);
+        Triangles.Add(A); Triangles.Add(A + 1); Triangles.Add(A + 2);
+        Triangles.Add(A); Triangles.Add(A + 2); Triangles.Add(A + 3);
+        Triangles.Add(A + 2); Triangles.Add(A + 1); Triangles.Add(A);
+        Triangles.Add(A + 3); Triangles.Add(A + 2); Triangles.Add(A);
+    };
+
+    for (int32 Station = 0; Station < Stations - 1; ++Station)
+    {
+        const float T0 = 0.025f + float(Station) * 0.95f / float(Stations - 1);
+        const float T1 = 0.025f + float(Station + 1) * 0.95f / float(Stations - 1);
+        const FVector C0 = SampleRoadCenter(T0), C1 = SampleRoadCenter(T1);
+        const FVector B0 = SampleRoadCenter(FMath::Max(0.0f, T0 - 0.0012f));
+        const FVector A0 = SampleRoadCenter(FMath::Min(1.0f, T0 + 0.0012f));
+        const FVector B1 = SampleRoadCenter(FMath::Max(0.0f, T1 - 0.0012f));
+        const FVector A1 = SampleRoadCenter(FMath::Min(1.0f, T1 + 0.0012f));
+        const FVector S0 = (A0 - B0).GetSafeNormal2D().RotateAngleAxis(90.0f, FVector::UpVector);
+        const FVector S1 = (A1 - B1).GetSafeNormal2D().RotateAngleAxis(90.0f, FVector::UpVector);
+        const float Curvature = (C0 - B0).GetSafeNormal2D().X * (A0 - C0).GetSafeNormal2D().Y
+            - (C0 - B0).GetSafeNormal2D().Y * (A0 - C0).GetSafeNormal2D().X;
+        const float MaxBank = FMath::DegreesToRadians(FMath::Clamp(RoadMaximumBankAngleDegrees, 0.0f, 15.0f));
+        const float Bank = FMath::Clamp(Curvature * FMath::Clamp(RoadBankingStrength, 0.0f, 3.0f), -MaxBank, MaxBank);
+        for (int32 Edge = 0; Edge < 2; ++Edge)
+        {
+            const float Sign = Edge == 0 ? -1.0f : 1.0f;
+            const FVector P0 = C0 + S0 * (FenceLateral * Sign);
+            const FVector P1 = C1 + S1 * (FenceLateral * Sign);
+            const float Z0 = SampleTerrainHeight(P0.X, P0.Y) + 24.0f
+                + FenceLateral * Sign * FMath::Tan(Bank);
+            const float Z1 = SampleTerrainHeight(P1.X, P1.Y) + 24.0f
+                + FenceLateral * Sign * FMath::Tan(Bank);
+            const FVector Bottom0(P0.X, P0.Y, Z0), Bottom1(P1.X, P1.Y, Z1);
+            const FVector Top0 = Bottom0 + FVector(0.0f, 0.0f, FenceHeight);
+            const FVector Top1 = Bottom1 + FVector(0.0f, 0.0f, FenceHeight);
+            const FVector PlaneNormal = (S0 + S1).GetSafeNormal() * Sign;
+
+            for (int32 H = 0; H <= HeightCells; ++H)
+            {
+                const float V = float(H) / float(HeightCells);
+                AddWire(FMath::Lerp(Bottom0, Top0, V), FMath::Lerp(Bottom1, Top1, V),
+                    PlaneNormal, WireRadius, 0.0f, 1.0f);
+            }
+            for (int32 X = 0; X <= SpanCells; ++X)
+            {
+                const float U = float(X) / float(SpanCells);
+                const FVector BasePoint = FMath::Lerp(Bottom0, Bottom1, U);
+                const FVector TopPoint = FMath::Lerp(Top0, Top1, U);
+                AddWire(BasePoint, TopPoint, PlaneNormal, WireRadius, 0.0f, 1.0f);
+            }
+            for (int32 X = 0; X < SpanCells; ++X)
+            {
+                const float U0 = float(X) / float(SpanCells);
+                const float U1 = float(X + 1) / float(SpanCells);
+                for (int32 H = 0; H < HeightCells; ++H)
+                {
+                    const float V0 = float(H) / float(HeightCells);
+                    const float V1 = float(H + 1) / float(HeightCells);
+                    const FVector P00 = FMath::Lerp(Bottom0, Bottom1, U0) + FVector(0, 0, FenceHeight * V0);
+                    const FVector P10 = FMath::Lerp(Bottom0, Bottom1, U1) + FVector(0, 0, FenceHeight * V0);
+                    const FVector P01 = FMath::Lerp(Bottom0, Bottom1, U0) + FVector(0, 0, FenceHeight * V1);
+                    const FVector P11 = FMath::Lerp(Bottom0, Bottom1, U1) + FVector(0, 0, FenceHeight * V1);
+                    if ((X + H + Station) % 2 == 0)
+                    {
+                        AddWire(P00, P11, PlaneNormal, WireRadius, U0, U1);
+                        AddWire(P10, P01, PlaneNormal, WireRadius, U1, U0);
+                    }
+                    else
+                    {
+                        AddWire(P00, P10, PlaneNormal, WireRadius, U0, U1);
+                        AddWire(P01, P11, PlaneNormal, WireRadius, U0, U1);
+                    }
+                }
+            }
+        }
+    }
+    UKismetProceduralMeshLibrary::CalculateTangentsForMesh(
+        Vertices, Triangles, UVs, Normals, Tangents);
+    AlpineRockfallNetPanels->ClearAllMeshSections();
+    AlpineRockfallNetPanels->CreateMeshSection_LinearColor(0, Vertices, Triangles,
+        Normals, UVs, Colours, Tangents, false);
+    AlpineRockfallNetPanels->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    AlpineRockfallNetPanels->SetCastShadow(false);
+    UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr,
+        TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    if (Base)
+    {
+        UMaterialInstanceDynamic* NetMaterial = UMaterialInstanceDynamic::Create(Base, this);
+        if (NetMaterial)
+        {
+            NetMaterial->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.31f, 0.36f, 0.38f, 1.0f));
+            NetMaterial->SetVectorParameterValue(TEXT("BaseColor"), FLinearColor(0.31f, 0.36f, 0.38f, 1.0f));
+            NetMaterial->SetScalarParameterValue(TEXT("Roughness"), 0.78f);
+            NetMaterial->SetScalarParameterValue(TEXT("Metallic"), 0.38f);
+            AlpineRockfallNetPanels->SetMaterial(0, NetMaterial);
+        }
+    }
+}
 
 void AMacroDriftWorldBuilder::BuildAlpineRockfallFences()
 {
