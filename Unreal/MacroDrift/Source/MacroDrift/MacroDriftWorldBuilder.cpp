@@ -43,7 +43,8 @@ void AMacroDriftWorldBuilder::OnConstruction(const FTransform& Transform)
     Super::OnConstruction(Transform);
     BuildTerrain();
     BuildRoad();
-    BuildAlpineRockOutcrops();\n    BuildAlpineConifers();
+    BuildAlpineRockOutcrops();
+    BuildAlpineConifers();
     BuildRoadPuddles();
     BuildAlpineStreams();
     BuildAlpineWaterfalls();
