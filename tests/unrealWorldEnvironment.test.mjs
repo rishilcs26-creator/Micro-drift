@@ -1111,3 +1111,16 @@ test('roadside drainage swales follow the road bank with bounded terrain-conform
  assert.match(source,/RoadsideDrainage->SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
  assert.match(source,/RoadsideDrainage->SetCastShadow\(false\)/);
 });
+
+
+test('roadside drainage component is constructed and responds to rain wetness',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/TObjectPtr<UMaterialInstanceDynamic> RoadDrainageDynamicMaterial/);
+ assert.match(source,/RoadsideDrainage = CreateDefaultSubobject<UProceduralMeshComponent>\(TEXT\("GeneratedRoadsideDrainage"\)\)/);
+ assert.match(source,/RoadsideDrainage->SetupAttachment\(Terrain\)/);
+ assert.match(source,/const bool bRoadSurface = Mesh == Road \|\| Mesh == RoadEdgeMarkings \|\| Mesh == RoadsideDrainage/);
+ assert.match(source,/if \(Mesh == RoadsideDrainage\) RoadDrainageDynamicMaterial = Dynamic/);
+ assert.match(source,/if \(RoadDrainageDynamicMaterial\)[\s\S]*?SetScalarParameterValue\(TEXT\("Wetness"\), DrainageWetness\)/);
+ assert.match(source,/SetScalarParameterValue\(TEXT\("WetRoughness"\), FMath::Lerp\(0\.72f, 0\.24f, DrainageWetness\)\)/);
+});
