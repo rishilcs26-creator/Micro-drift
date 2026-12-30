@@ -51,6 +51,7 @@ void AMacroDriftWorldBuilder::OnConstruction(const FTransform& Transform)
     BuildTerrain();
     BuildHighAlpineSnowdrifts();
     BuildWindScouredSnowStreaks();
+    BuildHighAlpineBlueIce();
     BuildAlpineTalusScree();
     BuildAlpineRockStrata();
     BuildRoad();
@@ -586,6 +587,79 @@ void AMacroDriftWorldBuilder::BuildWindScouredSnowStreaks()
                 FTransform(Rotation, Position, Scale));
             WindScouredSnowStreaks->SetCustomDataValue(Instance, 0,
                 0.72f + 0.2f * FMath::Frac(float(X * 11 + Y * 43) * 0.317f), false);
+        }
+    }
+}
+
+
+void AMacroDriftWorldBuilder::BuildHighAlpineBlueIce()
+{
+    if (HighAlpineBlueIce)
+    {
+        HighAlpineBlueIce->DestroyComponent();
+        HighAlpineBlueIce = nullptr;
+    }
+    UStaticMesh* IceMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+    if (!IceMesh) return;
+    HighAlpineBlueIce = NewObject<UInstancedStaticMeshComponent>(this);
+    if (!HighAlpineBlueIce) return;
+    HighAlpineBlueIce->SetupAttachment(RootComponent);
+    HighAlpineBlueIce->SetStaticMesh(IceMesh);
+    HighAlpineBlueIce->SetMobility(EComponentMobility::Static);
+    HighAlpineBlueIce->SetNumCustomDataFloats(1);
+    HighAlpineBlueIce->SetCullDistances(19000, 48000);
+    HighAlpineBlueIce->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    UMaterialInterface* IceBase = LoadObject<UMaterialInterface>(nullptr,
+        TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    if (IceBase)
+    {
+        UMaterialInstanceDynamic* IceMaterial = UMaterialInstanceDynamic::Create(IceBase, this);
+        if (IceMaterial)
+        {
+            const FLinearColor IceTint(0.24f, 0.48f, 0.62f, 1.0f);
+            IceMaterial->SetVectorParameterValue(TEXT("Color"), IceTint);
+            IceMaterial->SetVectorParameterValue(TEXT("BaseColor"), IceTint);
+            IceMaterial->SetScalarParameterValue(TEXT("Roughness"), 0.28f);
+            HighAlpineBlueIce->SetMaterial(0, IceMaterial);
+        }
+    }
+    HighAlpineBlueIce->RegisterComponent();
+
+    constexpr int32 GridSamples = 33;
+    for (int32 Y = 0; Y < GridSamples; ++Y)
+    {
+        for (int32 X = 0; X < GridSamples; ++X)
+        {
+            const float JitterX = FMath::Sin(float(X * 17 + Y * 29) * 0.59f) * 0.32f;
+            const float JitterY = FMath::Cos(float(X * 7 - Y * 31) * 0.53f) * 0.32f;
+            const float WorldX = FMath::Lerp(-WorldExtent, WorldExtent,
+                (float(X) + 0.5f + JitterX) / float(GridSamples));
+            const float WorldY = FMath::Lerp(-WorldExtent, WorldExtent,
+                (float(Y) + 0.5f + JitterY) / float(GridSamples));
+            const float GroundZ = SampleTerrainHeight(WorldX, WorldY);
+            if (GroundZ < 1040.0f) continue;
+
+            const float Probe = 135.0f;
+            const float GradientX = (SampleTerrainHeight(WorldX + Probe, WorldY)
+                - SampleTerrainHeight(WorldX - Probe, WorldY)) / (2.0f * Probe);
+            const float GradientY = (SampleTerrainHeight(WorldX, WorldY + Probe)
+                - SampleTerrainHeight(WorldX, WorldY - Probe)) / (2.0f * Probe);
+            const float Slope = FMath::Sqrt(GradientX * GradientX + GradientY * GradientY);
+            if (Slope < 0.16f || Slope > 0.86f) continue;
+            if (FMath::Frac(float(X * 37 + Y * 53) * 0.618034f) > 0.29f) continue;
+
+            const float Length = 1.8f + 3.8f * FMath::Frac(float(X * 11 + Y * 19) * 0.414214f);
+            const float Width = 0.38f + 0.72f * FMath::Frac(float(X * 23 + Y * 5) * 0.754877f);
+            const float ContourYaw = FMath::RadiansToDegrees(FMath::Atan2(-GradientX, GradientY));
+            const float FlowBend = FMath::Sin(float(X * 3 + Y * 17) * 0.37f) * 11.0f;
+            const FRotator Rotation(FMath::RadiansToDegrees(FMath::Atan(GradientY)),
+                ContourYaw + FlowBend, -FMath::RadiansToDegrees(FMath::Atan(GradientX)));
+            const FVector Position(WorldX, WorldY, GroundZ + 16.0f);
+            const FVector Scale(Length, Width, 0.055f);
+            const int32 Instance = HighAlpineBlueIce->AddInstanceWorldSpace(
+                FTransform(Rotation, Position, Scale));
+            HighAlpineBlueIce->SetCustomDataValue(Instance, 0,
+                0.76f + 0.2f * FMath::Frac(float(X * 13 + Y * 41) * 0.317f), false);
         }
     }
 }
