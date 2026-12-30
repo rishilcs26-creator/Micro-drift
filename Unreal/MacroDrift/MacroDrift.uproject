@@ -4,16 +4,11 @@
   "Category": "Games",
   "Description": "MACRO DRIFT high-fidelity PC driving prototype",
   "Modules": [
-    {
-      "Name": "MacroDrift",
-      "Type": "Runtime",
-      "LoadingPhase": "Default"
-    }
+    { "Name": "MacroDrift", "Type": "Runtime", "LoadingPhase": "Default" }
   ],
   "Plugins": [
-    {
-      "Name": "EnhancedInput",
-      "Enabled": true
-    }
+    { "Name": "EnhancedInput", "Enabled": true },
+    { "Name": "ProceduralMeshComponent", "Enabled": true },
+    { "Name": "PythonScriptPlugin", "Enabled": true }
   ]
 }
