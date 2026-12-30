@@ -49,6 +49,11 @@ protected:
     TArray<TObjectPtr<UProceduralMeshComponent>> AlpineStreams;
 
     UPROPERTY(Transient)
+    TArray<TObjectPtr<UMaterialInstanceDynamic>> AlpineStreamMaterials;
+
+    float CurrentStreamStormResponse = -1.0f;
+
+    UPROPERTY(Transient)
     TArray<TObjectPtr<UProceduralMeshComponent>> AlpineStreamWetMargins;
 
     UPROPERTY(Transient)
