@@ -708,7 +708,7 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 ## Road corridor terrain profile audit
 
 - Each valid road is sampled at regular stations on both sides of its carriageway, from the road edge through a configurable lateral offset profile.
-- The audit measures maximum lateral terrain grade, maximum shoulder relief and steep transition counts against the authoritative landscape-apron height sampler.
+- The audit measures maximum lateral terrain grade, maximum shoulder relief and steep transition counts against the authoritative landscape-apron height sampler.\n- Each road and the full map report retain the worst measured transition with road index, left/right side, station, lateral interval and exact sampled world coordinates. The ChatGPT-ready fleet summary includes the global hotspot when present.
 - Results are included in the existing QA fleet export as `roadCorridorAudit`. This is a read-only diagnostic; it does not deform terrain or alter road collision and vehicle physics.
 - It is intended to reveal abrupt flat-apron boundaries and shoulder tie-in risks before implementing terrain grading. Bridge decks and tunnels require separate authored classification and are not inferred from height samples alone.
 

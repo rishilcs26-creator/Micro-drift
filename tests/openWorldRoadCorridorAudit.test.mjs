@@ -29,3 +29,21 @@ test('settings and sampler are validated',()=>{
  assert.throws(()=>auditOpenWorldRoadCorridors([] ,()=>0,{sampleSpacing:1}),RangeError);
  assert.throws(()=>auditOpenWorldRoadCorridors([] ,()=>0,{lateralOffsets:[0,2,2]}),RangeError);
 });
+
+test('worst shoulder transition reports exact side, station and sampled coordinates',()=>{
+ const report=auditOpenWorldRoadCorridors([road],x=>Math.abs(x)*.2,{sampleSpacing:20,maxLateralGrade:.15});
+ const worst=report.worstTransition;
+ assert.ok(worst);
+ assert.equal(worst.roadIndex,0);
+ assert.ok(['left','right'].includes(worst.side));
+ assert.equal(worst.station,0);
+ assert.ok(worst.grade>.15);
+ assert.ok(worst.offsetEnd>worst.offsetStart);
+ assert.ok(Number.isFinite(worst.from.x)&&Number.isFinite(worst.to.z));
+ assert.equal(report.roads[0].worstTransition.grade,worst.grade);
+});
+test('flat shoulders have no false hotspot',()=>{
+ const report=auditOpenWorldRoadCorridors([road],()=>0);
+ assert.equal(report.worstTransition,null);
+ assert.equal(report.roads[0].worstTransition,null);
+});
