@@ -89,3 +89,13 @@ test('iPadOS desktop-site Safari is classified as mobile graphics, not a PC GPU'
   assert.ok(main.includes("const pcGraphicsDevice=!mobileGraphics&&!/iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent);"));
   assert.ok(main.includes('deviceClass:{platform:navigator.platform,mobileGraphics,pcGraphicsDevice,maxTouchPoints:navigator.maxTouchPoints}'));
 });
+
+
+test('waterfall spray shader injects real GLSL line breaks rather than literal backslash sequences',()=>{
+  assert.match(main,/#include <common>\\nattribute float aSprayPhase/);
+  assert.match(main,/#include <begin_vertex>\\nfloat sprayAge/);
+  assert.match(main,/#include <common>\\nvarying float vSprayFade/);
+  assert.doesNotMatch(main,/#include <common>\\\\nattribute float aSprayPhase/);
+  assert.ok(main.includes("gl_PointSize = size*aSpraySize"));
+  assert.ok(main.includes("diffuseColor.a*=vSprayFade"));
+});
