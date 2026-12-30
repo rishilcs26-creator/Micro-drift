@@ -211,13 +211,13 @@ Repository inventory at the time this map was authored: **216 JavaScript source 
 - The 10 km × 10 km terrain envelope includes a 1.35–3.65 km annular mountain belt, denser region-scale ecology and eight additional road-clear outer settlement pockets per destination. These outer districts feed the existing architecture, vegetation, grass, geology and discovery-planning systems; detailed local landmarks, water boundaries and all-area collision coverage still need further completion.
 - The production runtime no longer allocates test vehicles or a fleet heatmap; map traversability is validated through authored geometry checks and explicit, on-demand diagnostics.
 - Destination buildings now use four oriented foundation-edge collision segments per valid structure. Road safety barriers use oriented capsules and bridge portals use two support-pier circles per structure. All are derived from the same plans as visible geometry, bounded, reset on map rebuild and merged only into open-world vehicle physics.
-- Next world milestone: populate the eight outer settlement pockets with distinctive local landmarks, connect finer secondary road branches, improve traversable off-road geography and complete water-boundary collision continuity before adding isolated cosmetic props.
+- Next world milestone: add map-specific landmarks and local street grids around the new outer settlement access roads, then improve traversable off-road geography and complete water-boundary collision continuity.
 
 ## Outer-ring settlement generation
 
 - `src/openWorldOuterSettlements.js` deterministically places one district near each of the eight regional-loop junctions, offset inward and laterally from the arterial/outer-loop intersection.
 - Candidate sites are checked against all road envelopes, require at least 120 m road clearance and maintain at least 450 m separation. A deterministic seed phase gives each destination a distinct layout.
-- Four inner points of interest plus eight outer settlement pockets create twelve district centres per destination. Existing architecture, vegetation, grass, geology and discovery planners consume the expanded list.
+- Four inner points of interest plus eight outer settlement pockets create twelve district centres per destination. Each outer district receives a curved secondary access road to its nearest regional road; these links enter the shared road array used by terrain carving, road-clearance placement, traffic and vehicle physics. Existing architecture, vegetation, grass, geology and discovery planners consume the expanded list.
 - The new pockets sit around the 3.6–4.3 km ring, outside the main mountain belt and within the 5 km world boundary. Visual density and performance still require browser inspection and target-PC profiling.
 
 
@@ -238,7 +238,7 @@ Repository inventory at the time this map was authored: **216 JavaScript source 
 - This is vegetation density LOD, not a merged-mesh HLOD. Visual transition quality and PC GPU benefit still require browser inspection and target-hardware profiling.
 - Proxy creation follows the Three.js `InstancedMesh` contract: matrices/colors are written through the instancing API and the proxy bounding sphere is recomputed for correct frustum culling. See [InstancedMesh](https://threejs.org/docs/pages/InstancedMesh.html) and [How to update things](https://threejs.org/manual/pages/how-to-update-things.html).
 
-## Road-to-terrain continuity audit
+## Settlement access-road generation\n\n- `src/openWorldSettlementAccessRoads.js` connects each outer district centre to the nearest regional road edge using a sampled quadratic path.\n- Candidate curves are checked against other road envelopes and previously generated access paths; the planner fails closed if it cannot produce a clear connector.\n- Access links are converted into ordinary road segments and ribbons before terrain, ecology, architecture, traffic and physics consumers are built. They participate in road-aware terrain carving and obstacle clearance without a separate runtime system.\n- Every destination receives eight access links, so all twelve district centres connect to the regional road network.\n\n## Road-to-terrain continuity audit
 
 - `src/openWorldRoadGradeAudit.js` samples road centrelines and both wheel paths against the shared terrain height sampler used by player wheel contacts.
 - Reports longitudinal grade, crossfall, terrain offset, sample count and per-road threshold violations. The report remains available to explicit diagnostics for inspection.
@@ -275,7 +275,7 @@ The suite currently contains 210 `.test.mjs` files. Important test families incl
 | Tyres, brakes and suspension | `tireContactPatch.test.mjs`, `combinedSlip.test.mjs`, `brakeThermals.test.mjs`, `suspensionGeometry.test.mjs` | Component-level dynamics and thermal/geometry contracts. |
 | Open-world maps | `openWorldTerrain.test.mjs`, `openWorldLandscape.test.mjs`, `openWorldRoadInfrastructure.test.mjs`, `openWorldArchitecture.test.mjs` | Deterministic plans, geometry contracts and world-system integration. |
 | World collisions | `openWorldSceneryCollisionIntegration.test.mjs`, `openWorldMountainCliffCollision.test.mjs`, `openWorldRoadsideCollision.test.mjs` | Collision proxy generation and source integration. |
-| Open-world structure collision | `openWorldArchitectureCollision.test.mjs`, `openWorldBarrierCollision.test.mjs`, `openWorldBridgeCollision.test.mjs`, `openWorldSceneryCollisionIntegration.test.mjs` | Oriented building foundation edges, roadside barrier capsules and bridge-pier circles derived from the same plans as visible structures; open-world physics only. |
+| Open-world structure collision | `openWorldArchitectureCollision.test.mjs`, `openWorldBarrierCollision.test.mjs`, `openWorldBridgeCollision.test.mjs`, `openWorldSceneryCollisionIntegration.test.mjs` | Oriented building foundation edges, roadside barrier capsules and bridge-pier circles derived from the same plans as visible structures; open-world physics only. |\n| Settlement access roads | `src/openWorldSettlementAccessRoads.js`, `tests/openWorldSettlementAccessRoads.test.mjs` | Eight curved secondary access roads per destination, connected to nearest regional road segments and shared with terrain, ecology and physics consumers. |
 | Terrain contact and LOD | `openWorldLandscapeApron.test.mjs`, `openWorldTerrainLod.test.mjs`, `wheelContactPhysics.test.mjs`, `openWorldTerrainPhysicsIntegration.test.mjs` | Shared triangle-consistent rendered height sampling, chunk coverage, LOD transitions/hysteresis, terrain-relative wheel compression, slope normals and player sampler wiring. |
 | QA diagnostics | `src/simBot.js`, `src/worldDriveQa.js` | Explicit diagnostic checks and offline single-vehicle driving scenarios. |
 | PC visuals | `pcCinematicLighting.test.mjs`, `pcCascadedShadows.test.mjs`, `pcVehicleReflections.test.mjs`, `postProcessing` tests | Rendering configuration and lifecycle contracts. |
@@ -297,7 +297,7 @@ The suite currently contains 210 `.test.mjs` files. Important test families incl
 
 ## Known gaps and next milestones
 
-1. **World geography and density:** populate the eight generated outer settlements with distinctive landmarks, secondary access roads and discoverable destinations; extend traversable off-road geography across the 10 km × 10 km envelope.
+1. **World geography and density:** eight outer settlement pockets and eight regional-road access links are now generated per map; extend them with local street grids, map-specific landmarks, water boundaries and traversable off-road routes.
 2. **Terrain traversability:** the player now samples the 10 km apron plus a road-flattened 384 × 64 mountain belt, with grounded downhill gravity. Continue validating mountain wheel contact, water boundaries, cliff/roadside collision continuity and off-road routes across the full envelope.
 3. **Vehicle runtime:** inspect all four original GLBs in the actual browser; validate scale, ground contact, wheel pivots/axes, suspension travel and articulation before enabling wheel animation.
 4. **Driving quality:** test braking, acceleration, drift initiation/release, surface changes, jumps, collisions, recovery and long sessions with repeatable telemetry.
