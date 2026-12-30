@@ -1508,7 +1508,7 @@ function buildWorld() {
     meadowFlowerCells.forEach(cell=>{
       const mesh=new THREE.InstancedMesh(meadowFlowerGeometry,meadowFlowerMaterial,cell.items.length);mesh.name='open-world-mountain-wildflowers-'+cell.key;mesh.castShadow=false;mesh.receiveShadow=false;
       cell.items.forEach((plant,index)=>{meadowTransform.position.set(plant.x,plant.y+.24*plant.scale,plant.z);meadowTransform.rotation.set(0,plant.rotation,0);meadowTransform.scale.set(plant.scale,plant.scale*.8,plant.scale);meadowTransform.updateMatrix();mesh.setMatrixAt(index,meadowTransform.matrix);});
-      mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();scene.add(mesh);
+      mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();addOpenWorldVegetationBatch(mesh,cell,{enterDistance:1800});
     });
     // Four narrow watercourses trace low corridors through the mountain terrain.
     // A single translucent ribbon mesh keeps the stream network inexpensive to render.
