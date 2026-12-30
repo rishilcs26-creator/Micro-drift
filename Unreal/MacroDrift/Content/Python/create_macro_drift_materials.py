@@ -134,4 +134,59 @@ simple_surface("M_WaterSurface", unreal.LinearColor(0.025, 0.12, 0.17, 1.0), 0.1
 simple_surface("M_Concrete", unreal.LinearColor(0.27, 0.29, 0.30, 1.0), 0.82, 0.0)
 simple_surface("M_BridgeSteel", unreal.LinearColor(0.075, 0.09, 0.105, 1.0), 0.32, 0.62)
 
+
+
+def layered_noise_surface(name, color_a, color_b, roughness_value, noise_scale):
+    material = material_asset(name)
+    uv = MATERIAL_LIBRARY.create_material_expression(
+        material, unreal.MaterialExpressionTextureCoordinate, -900, -100
+    )
+    scale = scalar_parameter(material, "PatternScale", noise_scale, -900, 120)
+    scaled_uv = MATERIAL_LIBRARY.create_material_expression(
+        material, unreal.MaterialExpressionMultiply, -650, -100
+    )
+    connect(uv, "", scaled_uv, "A")
+    connect(scale, "", scaled_uv, "B")
+    noise = MATERIAL_LIBRARY.create_material_expression(
+        material, unreal.MaterialExpressionNoise, -420, -100
+    )
+    connect(scaled_uv, "", noise, "Position")
+    noise.set_editor_property("quality", 2)
+    low = vector_parameter(material, "LayerColorA", color_a, -420, -360)
+    high = vector_parameter(material, "LayerColorB", color_b, -420, -560)
+    layered_color = MATERIAL_LIBRARY.create_material_expression(
+        material, unreal.MaterialExpressionLinearInterpolate, -100, -200
+    )
+    connect(low, "", layered_color, "A")
+    connect(high, "", layered_color, "B")
+    connect(noise, "", layered_color, "Alpha")
+    MATERIAL_LIBRARY.connect_material_property(
+        layered_color, "", unreal.MaterialProperty.MP_BASE_COLOR
+    )
+    rough = scalar_parameter(material, "SurfaceRoughness", roughness_value, -100, 100)
+    MATERIAL_LIBRARY.connect_material_property(
+        rough, "", unreal.MaterialProperty.MP_ROUGHNESS
+    )
+    finish(material)
+
+
+layered_noise_surface(
+    "M_AlpineRockStrata",
+    unreal.LinearColor(0.105, 0.12, 0.13, 1.0),
+    unreal.LinearColor(0.31, 0.33, 0.34, 1.0),
+    0.94, 5.5
+)
+layered_noise_surface(
+    "M_HighAlpineBlueIce",
+    unreal.LinearColor(0.035, 0.13, 0.19, 1.0),
+    unreal.LinearColor(0.20, 0.43, 0.54, 1.0),
+    0.27, 3.2
+)
+layered_noise_surface(
+    "M_WindScouredSnow",
+    unreal.LinearColor(0.46, 0.55, 0.61, 1.0),
+    unreal.LinearColor(0.79, 0.86, 0.89, 1.0),
+    0.91, 8.0
+)
+
 unreal.log("MACRO DRIFT authored surface material set is ready: " + MATERIAL_DIR)
