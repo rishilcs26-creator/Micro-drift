@@ -27,8 +27,9 @@ test('coverage plan is independent of road ribbons and includes parallel sweeps 
  const longSweeps=first.path.filter(segment=>segment.length>100);
  assert.equal(longSweeps.length,8,'each cell should receive eight long parallel sweeps');
  assert.ok(first.path.every(segment=>Number.isFinite(segment.yaw)));
- const laneZ=first.path.filter((_,i)=>i%2===0).map(segment=>segment.z);
- assert.ok(new Set(laneZ).size>=7);
+ const laneZ=first.path.filter(segment=>segment.length>100).map(segment=>segment.z);
+ assert.equal(laneZ.length,8);
+ assert.equal(new Set(laneZ).size,8);
  assert.ok(plan.every(v=>v.cellId>=0&&v.cellId<196));
 });
 
