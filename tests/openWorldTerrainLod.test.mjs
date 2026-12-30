@@ -92,7 +92,7 @@ test('budgeted terrain rebuilds prioritize nearby chunks and converge without ex
  assert.equal(plan.getPendingCount(),0);
  assert.ok(total>1&&total<=plan.chunks.length);
  const near=plan.chunks.find(c=>c.cx===7&&c.cz===4);
- assert.equal(near.lod,0,'the nearest region should converge to the highest terrain detail');
+ assert.equal(plan.getCurrentLod(near.id),0,'the nearest region should converge to the highest terrain detail');
  assert.deepEqual(plan.updateBudgeted(1750,0,{maxBuilds:2}),[],'stable positions must not rebuild chunks');
 });
 
@@ -105,7 +105,7 @@ test('budgeted terrain rebuilds retarget cleanly when the player reverses direct
  while(plan.getPendingCount()>0&&guard++<100)plan.updateBudgeted(-1750,0,{maxBuilds:3});
  assert.equal(plan.getPendingCount(),0);
  const west=plan.chunks.find(c=>c.cx===0&&c.cz===4);
- assert.equal(west.lod,0,'the new player region must receive highest detail');
+ assert.equal(plan.getCurrentLod(west.id),0,'the new player region must receive highest detail');
  assert.deepEqual(plan.updateBudgeted(-1750,0,{maxBuilds:3}),[]);
 });
 
