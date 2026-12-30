@@ -1165,6 +1165,7 @@ function buildWorld() {
         shader.uniforms.uFoliageTime={value:0};
         shader.uniforms.uFoliageWind={value:new THREE.Vector2(0,0)};
         shader.uniforms.uFoliageSway={value:0};
+        shader.uniforms.uFoliageTurbulence={value:0};
         const leafProfile=getLeafTranslucencyProfile(variant);
         const leafPatch=createFoliageTranslucencyShaderPatch();
         shader.uniforms.uLeafSunDirection={value:new THREE.Vector3(0,1,0)};
@@ -1182,12 +1183,13 @@ function buildWorld() {
         );
         shader.vertexShader=shader.vertexShader.replace(
           '#include <common>',
-          '#include <common>\nuniform float uFoliageTime;\nuniform vec2 uFoliageWind;\nuniform float uFoliageSway;'
+          '#include <common>\nuniform float uFoliageTime;\nuniform vec2 uFoliageWind;\nuniform float uFoliageSway;\nuniform float uFoliageTurbulence;'
         ).replace(
           '#include <begin_vertex>',
           `#include <begin_vertex>
           float macroWindWave=sin(uFoliageTime*0.85+instanceMatrix[3].x*0.013+instanceMatrix[3].z*0.017);
-          float macroWindBend=(0.035+macroWindWave*0.018)*uFoliageSway*max(position.y,0.0);
+          float macroWindFlutter=sin(uFoliageTime*2.8+instanceMatrix[3].x*0.061+instanceMatrix[3].z*0.047);
+          float macroWindBend=(0.035+macroWindWave*0.018+macroWindFlutter*0.009*uFoliageTurbulence)*uFoliageSway*max(position.y,0.0);
           transformed.x+=uFoliageWind.x*macroWindBend+macroWindWave*0.012*uFoliageSway*max(position.y,0.0);
           transformed.z+=uFoliageWind.y*macroWindBend;
           `
@@ -1222,15 +1224,17 @@ function buildWorld() {
         shader.uniforms.uFoliageTime={value:0};
         shader.uniforms.uFoliageWind={value:new THREE.Vector2(0,0)};
         shader.uniforms.uFoliageSway={value:0};
+        shader.uniforms.uFoliageTurbulence={value:0};
         shader.vertexShader=shader.vertexShader.replace(
           '#include <common>',
-          '#include <common>\nuniform float uFoliageTime;\nuniform vec2 uFoliageWind;\nuniform float uFoliageSway;'
+          '#include <common>\nuniform float uFoliageTime;\nuniform vec2 uFoliageWind;\nuniform float uFoliageSway;\nuniform float uFoliageTurbulence;'
         ).replace(
           '#include <begin_vertex>',
           `#include <begin_vertex>
           float grassWave=sin(uFoliageTime*1.05+instanceMatrix[3].x*.21+instanceMatrix[3].z*.17);
+          float grassFlutter=sin(uFoliageTime*3.4+instanceMatrix[3].x*.37+instanceMatrix[3].z*.29);
           float grassHeight=max(position.y+.36,0.0);
-          float grassBend=(.11+grassWave*.035)*uFoliageSway*grassHeight*grassHeight;
+          float grassBend=(.11+grassWave*.035+grassFlutter*.025*uFoliageTurbulence)*uFoliageSway*grassHeight*grassHeight;
           transformed.x+=uFoliageWind.x*grassBend+grassWave*.035*uFoliageSway*grassHeight*grassHeight;
           transformed.z+=uFoliageWind.y*grassBend;
           `
@@ -1276,9 +1280,10 @@ function buildWorld() {
         shader.uniforms.uFoliageTime={value:0};
         shader.uniforms.uFoliageWind={value:new THREE.Vector2(0,0)};
         shader.uniforms.uFoliageSway={value:0};
+        shader.uniforms.uFoliageTurbulence={value:0};
         shader.vertexShader=shader.vertexShader.replace(
           '#include <common>',
-          '#include <common>\nuniform float uFoliageTime;\nuniform vec2 uFoliageWind;\nuniform float uFoliageSway;'
+          '#include <common>\nuniform float uFoliageTime;\nuniform vec2 uFoliageWind;\nuniform float uFoliageSway;\nuniform float uFoliageTurbulence;'
         ).replace(
           '#include <begin_vertex>',
           `#include <begin_vertex>
@@ -1324,9 +1329,10 @@ function buildWorld() {
           shader.uniforms.uFoliageTime={value:0};
           shader.uniforms.uFoliageWind={value:new THREE.Vector2(0,0)};
           shader.uniforms.uFoliageSway={value:0};
+        shader.uniforms.uFoliageTurbulence={value:0};
           shader.vertexShader=shader.vertexShader.replace(
             '#include <common>',
-            '#include <common>\nuniform float uFoliageTime;\nuniform vec2 uFoliageWind;\nuniform float uFoliageSway;'
+            '#include <common>\nuniform float uFoliageTime;\nuniform vec2 uFoliageWind;\nuniform float uFoliageSway;\nuniform float uFoliageTurbulence;'
           ).replace(
             '#include <begin_vertex>',
             `#include <begin_vertex>
@@ -3376,7 +3382,7 @@ function updateOpenWorldWeather(dt){
     const shader=material.userData.foliageWindShader;
     if(!shader)continue;
     updateFoliageWindShader(shader,{
-      time:weatherClock,windX:foliageWind.x,windZ:foliageWind.z,sway:foliageWind.sway,
+      time:weatherClock,windX:foliageWind.x,windZ:foliageWind.z,sway:foliageWind.sway,turbulence:foliageWind.turbulence,
       sunDirection:foliageSunDirection,
       sunIntensity:getLeafSunTransmissionIntensity(dayNightLighting?.sun?.intensity??3.4)
     });
