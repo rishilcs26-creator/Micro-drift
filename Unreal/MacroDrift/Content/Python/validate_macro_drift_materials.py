@@ -15,7 +15,7 @@ MATERIALS = {
     "M_BridgeSteel": {"Color", "Roughness", "Metallic"},
 }
 REQUIRED_EXPRESSION_CLASSES = {
-    "M_AlpineGround": {"MaterialExpressionVertexColor"},
+    "M_AlpineGround": {"MaterialExpressionVertexColor", "MaterialExpressionComponentMask"},
 }
 ROOT = "/Game/MacroDrift/Materials"
 OUTPUT_DIR = os.path.join(unreal.Paths.project_dir(), "Saved", "MacroDriftValidation")
