@@ -87,3 +87,18 @@ test('weather presets drive a configurable native volumetric cloud layer',()=>{
  assert.match(source,/CloudDynamicMaterial->SetVectorParameterValue\(TEXT\("WindDirection"\)/);
  assert.match(source,/CurrentCloudCoverage = FMath::FInterpTo/);
 });
+
+
+test('weather presets drive a native directional wind source with smooth strength and gust transitions',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWeatherController.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWeatherController.cpp');
+ assert.match(header,/UWindDirectionalSourceComponent/);
+ assert.match(header,/TargetWindStrength/);
+ assert.match(source,/CreateDefaultSubobject<UWindDirectionalSourceComponent>/);
+ assert.match(source,/EnvironmentWind->SetStrength\(CurrentWindStrength\)/);
+ assert.match(source,/EnvironmentWind->SetSpeed\(CurrentWindSpeed\)/);
+ assert.match(source,/SetMinimumGustAmount/);
+ assert.match(source,/SetMaximumGustAmount/);
+ assert.match(source,/CurrentWindStrength = FMath::FInterpTo/);
+ assert.match(source,/EnvironmentWind->SetWorldRotation\(RainWindDirection\.Rotation\(\)\)/);
+});
