@@ -3452,7 +3452,7 @@ function frame(){
       entry.brakeGlow.material.emissiveIntensity=entry.brakeHeat*2.6;
       entry.brakeGlow.material.opacity=.35+entry.brakeHeat*.57;
     });
-    if(pcGraphicsDevice&&pcTyreContactShadowState)pcTyreContactShadowState.update({x:sim.x,z:sim.z,yaw:sim.yaw,airborne:!!sim.airborne,suspension:sim.suspension,wheelEntries:wheels,profile:pcGraphicsProfile.id});
+    if(pcGraphicsDevice&&pcTyreContactShadowState)pcTyreContactShadowState.update({x:sim.x,z:sim.z,yaw:sim.yaw,airborne:!!sim.airborne,suspension:sim.suspension,wheelEntries:wheels,groundHeightAt:(x,z)=>sampleTerrainHeight(x,z,surfaceAt(x,z)),profile:pcGraphicsProfile.id});
     updateHud();
     trackMapRefresh+=dt;
     if(trackMapRefresh>=.1){drawTrackMap();drawRearMirror();trackMapRefresh%=.1;}
