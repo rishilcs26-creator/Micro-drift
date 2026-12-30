@@ -51,5 +51,6 @@ export function sampleFleetAvoidance({
   }
   if(score<bestScore){bestScore=score;bestSteer=candidate;bestRisk=risk;}
  }
+ if(bestRisk<=0)return {steer:clamp(desiredSteer,-1,1),active:false,risk:0};
  return {steer:bestSteer,active:Math.abs(bestSteer-desiredSteer)>.08,risk:Number(bestRisk.toFixed(3))};
 }
