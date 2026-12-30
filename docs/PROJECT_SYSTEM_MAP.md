@@ -124,14 +124,14 @@ flowchart TD
 
 ## Repository size and code families
 
-Repository inventory at the time this map was authored: **209 JavaScript source modules** and **210 Node regression test files**. The generator maintains exact counts and a full file-level inventory.
+Repository inventory at the time this map was authored: **210 JavaScript source modules** and **211 Node regression test files**. The generator maintains exact counts and a full file-level inventory.
 
 | System family | Main entry points / representative modules | Responsibility |
 |---|---|---|
 | Game orchestration | `src/main.js` | Scene construction, selected-map lifecycle, input/state wiring, simulation tick, rendering, UI and integration. |
 | Map definitions | `src/maps.js` | Eleven destination identities, route data, free-drive road spines, map/world scale. |
 | World geometry | `src/mapTerrainSystem.js`, `src/mapDistrictSystem.js`, `src/mapStructureSystem.js`, `src/mapLandmarkSystem.js` | Terrain boundaries, districts, destination structures and landmarks. |
-| Open-world terrain | `src/openWorldTerrain.js`, `src/openWorldTerrainBlend.js`, `src/openWorldTerrainRelief.js`, `src/terrainContact.js`, `src/openWorldTerrainLod.js`, `src/openWorldMountainBelt.js`, `src/terrainSlopeForces.js` | Shared 10 km terrain and 384 × 64 mountain heightfields, road-safe mountain blending, player contact sampling and grounded downhill gravity. |
+| Open-world terrain | `src/openWorldTerrain.js`, `src/openWorldTerrainBlend.js`, `src/openWorldTerrainRelief.js`, `src/terrainContact.js`, `src/openWorldTerrainLod.js`, `src/openWorldMountainBelt.js`, `src/openWorldGroundCoverChunks.js`, `src/terrainSlopeForces.js` | Shared 10 km terrain and 384 × 64 mountain heightfields, road-safe mountain blending, player contact sampling and grounded downhill gravity. |
 | Roads and infrastructure | `src/openWorldRoad*.js`, `src/openWorldRetainingWalls.js`, `src/roadsideInfrastructure.js`, `src/roadsideLighting.js` | Road geometry, shoulders, barriers, markings, cuttings, drainage, reflectors, lamps and bridges. |
 | World collisions | `src/openWorld*Collision.js` | Static collision proxies for scenery, cliffs, buildings, roadside assets and other world structures. |
 | Architecture HLOD | `src/openWorldArchitecture.js`, `src/openWorldArchitectureLod.js`, `src/openWorldVegetationVisibility.js` | Full-detail building groups and one-box far silhouettes are partitioned into 500 m cells; visibility switches with hysteresis while collision plans retain full building dimensions. |\n| Mountains and ecology | `src/openWorldMountain*.js`, `src/openWorldGeology.js`, `src/openWorldTreeSpecies.js`, `src/openWorldGrass.js`, `src/openWorldShrubs.js`, `src/openWorldWildflowers.js`, `src/openWorldInstanceBatches.js`, `src/openWorldVegetationVisibility.js` | Mountain belts, cliffs, strata, meadows, streams, forest, spatial instance batches and distance/hysteresis visibility. |
@@ -170,7 +170,7 @@ Repository inventory at the time this map was authored: **209 JavaScript source 
 
 - Open-world terrain is planned over a **10 km × 10 km** envelope in **500 m** planning tiles (20 × 20 tiles).\n- Terrain rendering uses 100 player-centred 1 km chunks with four power-of-two detail levels (32/16/8/4 subdivisions) and 32 m edge skirts. LOD transitions use configurable 150 m hysteresis; all levels sample the same authoritative height field. Runtime changes are prioritized by player distance and capped at two chunk geometry rebuilds per physics tick; pending changes converge over subsequent ticks.\n- Vegetation and ecology are spatially instanced into 500 m batches (distant ridgelines use 1 km batches) with family-specific distance visibility budgets and hysteresis. This is a rendering policy, not a change to physical collision or terrain sampling.\n- Destination buildings are partitioned into 500 m cells. Within 1.8 km, full facade detail is shown; beyond the 2.1 km exit hysteresis, a single simplified silhouette box per building replaces the detail group, and cells outside the 5.7/6.3 km visibility hysteresis are hidden. Full building collider plans are built before visual partitioning and remain unchanged.
 - Every open-world destination receives a deterministic connected regional road hierarchy: an inner distributor loop, eight radial arterials, an outer regional loop, eight local access loops and feeder links into authored destination streets. The outer loop reaches approximately 4.32 km from the centre (8.64 km across), with about 18–22 km of connected roads depending on the map seed.
-- Roads retain a common level datum. The mountain heightfield is flattened across road envelopes so the mountain mesh cannot bury roads; off-road player physics now receives downhill gravity from the same sampled mountain surface.
+- Roads retain a common level datum. The mountain heightfield is flattened across road envelopes so the mountain mesh cannot bury roads; the 512 × 512 apron uses a wider 850 m quintic road/terrain fade and off-road player physics receives downhill gravity from the shared sampled mountain surface.
 - The 10 km × 10 km terrain envelope now includes a 1.35–3.65 km annular mountain belt and denser region-scale ecology, but outer settlements, detailed destinations, water boundaries and all-area collision coverage remain unfinished.
 - The production runtime no longer allocates test vehicles or a fleet heatmap; map traversability is validated through authored geometry checks and explicit, on-demand diagnostics.
 - Next world milestone: extend authored settlements, secondary road branches, landmarks and traversable off-road geography into the outer 10 km envelope before adding isolated cosmetic props.
@@ -213,7 +213,7 @@ Repository inventory at the time this map was authored: **209 JavaScript source 
 
 ## Test and evidence map
 
-The suite currently contains 210 `.test.mjs` files. Important test families include:
+The suite currently contains 211 `.test.mjs` files. Important test families include:
 
 | Test family | Representative files | What it checks |
 |---|---|---|
@@ -773,3 +773,9 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Node tests cover profile bounds, shader injection, uniforms and material lifecycle. Headless Chromium/WebGL smoke renders both Ultra clouds and the height-fog ground shader, verifies changed pixels and checks that fog adds no render call.
 - Fog balance, banding, depth interaction and GPU cost still require visual inspection and representative target-PC profiling.
 
+
+## Regional map streaming and terrain transitions
+
+- Roadside grass is partitioned into a maximum of 25 spatial chunks at 2 km granularity. Each chunk retains instanced rendering, far-density proxy LOD and explicit world-space visibility bounds, reducing the number of full-detail grass batches without dropping the existing distance hysteresis.
+- Destination architecture retains its existing 500 m detail/silhouette HLOD cells. Far silhouette proxies are excluded from the static shadow-casting pass while detailed nearby buildings retain their existing shadow behaviour.
+- The 512 × 512 regional apron now uses an 850 m quintic fade around road corridors and the map edge. The road spatial index expands its query margin to cover the full transition; regression checks bound the resulting terrain grade across all eleven destinations.
