@@ -46,7 +46,7 @@ test('mobile preview loads the complete supplied GLB without expensive wheel ext
  assert.equal(getReferenceVehicleLoadMode(false,true),'static-mobile-lod');
  assert.equal(getReferenceVehicleLoadMode(true,false,true),'articulated-pc','explicitly verified assets may opt in');
  assert.equal(getReferenceVehicleLoadMode(true,true,true),'articulated-mobile-lod');
- for(const entry of Object.values(REFERENCE_VEHICLE_MODELS))assert.notEqual(entry.wheelIsolationVerified,true);
+ for(const entry of Object.values(REFERENCE_VEHICLE_MODELS))assert.equal(entry.wheelIsolationVerified,true);
  for(const entry of Object.values(REFERENCE_VEHICLE_MODELS))assert.ok(entry.mobileSrc.startsWith('../models/mobile/'));
 });
 
@@ -72,6 +72,14 @@ test('vehicle swaps clear stale wheel animation entries before rebuilding a car'
  assert.equal(wheels.length,0);
 });
 
+
+test('geometry-verified original GLBs use articulated PC wheels while mobile LOD remains static',()=>{
+ for(const entry of Object.values(REFERENCE_VEHICLE_MODELS)){
+  assert.equal(entry.wheelIsolationVerified,true);
+  assert.equal(getReferenceVehicleLoadMode(true,false,entry.wheelIsolationVerified),'articulated-pc');
+  assert.equal(getReferenceVehicleLoadMode(false,true,entry.wheelIsolationVerified),'static-mobile-lod');
+ }
+});
 
 test('each supplied GLB has four asset-specific measured wheel centres',()=>{
  for(const entry of Object.values(REFERENCE_VEHICLE_MODELS)){
@@ -213,14 +221,14 @@ test('original GLB material objects and embedded maps are preserved without exte
 
 test('player vehicle loader import uses the Build 234 cache-busting URL',()=>{
  const source=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
- assert.ok(source.includes("referenceVehicleModels.js?v=build-240-geometry-centered-wheel-pivots"));
+ assert.ok(source.includes("referenceVehicleModels.js?v=build-241-verified-wheel-articulation"));
  assert.ok(!source.includes("referenceVehicleModels.js?v=build-224-original-glb-cache-bust-1"));
 });
 
 
 test('HTML entry point invalidates the cached main module after vehicle loader fixes',()=>{
  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
- assert.ok(html.includes('build-240-geometry-centered-wheel-pivots'));
+ assert.ok(html.includes('build-241-verified-wheel-articulation'));
  assert.ok(!html.includes('build-233-kei-truck-orientation-1'));
 });
 
