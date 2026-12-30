@@ -717,3 +717,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - This prevents the visual cut-bank mesh from using a fixed world-space base while the surrounding terrain changes elevation.
 - The mesh remains outside the paved road corridor; the shared height sampler is identical to the player and QA terrain-contact surface.
 - Road-cut collision generation remains driven by the same generated cut-bank plan. Non-finite terrain samples fall back to the prior zero-height datum for robustness.
+
+
+## Terrain-conforming roadside drainage
+
+- Culvert pipe centres now sample the authoritative regional terrain height field, rather than being placed at a fixed world-space elevation.
+- Concrete headwalls share the sampled culvert datum so the visible drainage assembly follows the same regional landscape surface used by the player and QA fleet.
+- The existing deterministic side selection and bank-band placement are preserved. Non-finite samples fall back to the previous fixed datum.
+- This aligns drainage assets vertically but does not yet model hydraulic flow, culvert slope or water simulation.
