@@ -1,6 +1,6 @@
 import {createOpenWorldRegionalRoadPlan} from './openWorldRegionalRoads.js?v=regional-road-graph-1';
 import {createOpenWorldOuterSettlementPlan} from './openWorldOuterSettlements.js?v=outer-ring-settlements-1';
-import {createOpenWorldOuterSettlementRoadPlan} from './openWorldOuterSettlementRoads.js?v=outer-settlement-access-roads-1';
+import {createOpenWorldOuterSettlementRoadPlan} from './openWorldOuterSettlementRoads.js?v=outer-settlement-discovery-sites-1';
 // Eleven full-scale driving destinations. Route coordinates are authored in metres.
 export const MAP_WORLD_SCALE=8; // 1 world unit = 1 metre; layouts are expanded to kilometre-class routes.
 const route=p=>Object.freeze(p.map(point=>Object.freeze(point.map(value=>value*MAP_WORLD_SCALE))));
