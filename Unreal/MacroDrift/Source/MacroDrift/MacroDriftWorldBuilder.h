@@ -13,6 +13,7 @@ class UPostProcessComponent;
 class UMaterialInstanceDynamic;
 class UStaticMeshComponent;
 class UInstancedStaticMeshComponent;
+class UInstancedStaticMeshComponent;
 
 /**
  * First native Unreal environment slice. Builds a full-scale mountain-pass
@@ -63,10 +64,10 @@ protected:
     TArray<TObjectPtr<UStaticMeshComponent>> BridgePiers;
 
     UPROPERTY(Transient)
-    TArray<TObjectPtr<UStaticMeshComponent>> BridgeCrossBraces;
+    TObjectPtr<UInstancedStaticMeshComponent> BridgeCrossBraces;
 
     UPROPERTY(Transient)
-    TArray<TObjectPtr<UStaticMeshComponent>> BridgeGirders;
+    TObjectPtr<UInstancedStaticMeshComponent> BridgeGirders;
 
     UPROPERTY(Transient)
     TObjectPtr<UInstancedStaticMeshComponent> BridgeRailingPosts;
