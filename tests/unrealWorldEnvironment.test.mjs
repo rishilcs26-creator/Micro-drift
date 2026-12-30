@@ -220,8 +220,8 @@ test('arched bridge steel railings receive regenerated vertical baluster posts',
  assert.match(header,/TObjectPtr<UInstancedStaticMeshComponent> BridgeRailingPosts/);
  assert.match(source,/constexpr int32 RailingPostCount = 37/);
  assert.match(source,/for \(int32 SideIndex = 0; SideIndex < 2; \+\+SideIndex\)/);
- assert.match(source,/Post->SetWorldScale3D\(FVector\(0\.11f, 0\.11f, 0\.82f\)\)/);
- assert.match(source,/BridgeRailingPosts\.Add\(Post\)/);
+ assert.match(source,/PostTransform\(FRotator::ZeroRotator/);
+ assert.match(source,/BridgeRailingPosts->AddInstanceWorldSpace\(PostTransform\)/);
 });
 
 
