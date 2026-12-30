@@ -67,7 +67,7 @@ test('every open-world map wires the autonomous fleet into real physics, traffic
   readFile(new URL('../src/main.js',import.meta.url),'utf8'),
   readFile(new URL('../src/simBot.js',import.meta.url),'utf8')
  ]);
- assert.match(main,/createOpenWorldTestFleet\(trafficPlan/);
+ assert.match(main,/createOpenWorldTestFleet\(ambientTraffic\.plan/);
  assert.match(main,/openWorldTestFleet\.step\(dt/);
  assert.match(main,/OPEN_WORLD_TRAFFIC_COLLIDERS=createOpenWorldTrafficColliders\(samples\)/);
  assert.match(main,/persistOpenWorldFleetReport\(\)/);
