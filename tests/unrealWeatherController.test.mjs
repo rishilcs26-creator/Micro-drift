@@ -102,3 +102,13 @@ test('weather presets drive a native directional wind source with smooth strengt
  assert.match(source,/CurrentWindStrength = FMath::FInterpTo/);
  assert.match(source,/EnvironmentWind->SetWorldRotation\(RainWindDirection\.Rotation\(\)\)/);
 });
+
+test('Unreal GLB importer audits all four original vehicles and isolates their asset folders',()=>{
+ const script=read('../Unreal/MacroDrift/Content/Python/create_macro_drift_alpine_pass.py');
+ for(const name of ['16d1b78d2c3e85729a66d387da247ff0.glb','5c17883cf70517e0ec16e0fef96c1622.glb','3d286c81-54f0-488d-9c09-c9168e8a3a47_0.glb','7b8515936074d45929f7c5eb3c9fba41.glb']) assert.ok(script.includes(name),name);
+ assert.match(script,/original_glb_import_manifest\.json/);
+ assert.match(script,/imported_object_paths/);
+ assert.match(script,/all_four_originals_present/);
+ assert.match(script,/replace_existing = False/);
+ assert.match(script,/task\.destination_path = destination/);
+});
