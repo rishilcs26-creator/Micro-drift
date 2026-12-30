@@ -3616,7 +3616,8 @@ void AMacroDriftWorldBuilder::UpdateAlpineWeather(float DeltaSeconds)
     AlpineWeatherUpdateAccumulator += FMath::Clamp(DeltaSeconds, 0.0f, 0.25f);
     if (AlpineWeatherUpdateAccumulator < UpdateInterval) return;
     const float WeatherDeltaSeconds = AlpineWeatherUpdateAccumulator;
-    AlpineWeatherUpdateAccumulator = 0.0f;
+    // Retain the fractional interval so cadence stays phase-stable at uneven frame rates.
+    AlpineWeatherUpdateAccumulator = FMath::Fmod(AlpineWeatherUpdateAccumulator, UpdateInterval);
 
     CurrentWeatherIntensity = FMath::FInterpTo(
         CurrentWeatherIntensity, TargetWeatherIntensity, WeatherDeltaSeconds, 0.22f);
@@ -3645,7 +3646,7 @@ void AMacroDriftWorldBuilder::UpdateAlpineWeather(float DeltaSeconds)
         ? FMath::Clamp(RoadWetnessAccumulationRate, 0.05f, 4.0f)
         : FMath::Clamp(RoadWetnessDryingRate, 0.01f, 1.0f);
     const float UpdatedRoadWetness = FMath::FInterpTo(
-        CurrentRoadWetness, RainSoak, FMath::Clamp(WeatherDeltaSeconds, 0.0f, 0.1f), WetnessRate);
+        CurrentRoadWetness, RainSoak, WeatherDeltaSeconds, WetnessRate);
     if (FMath::Abs(CurrentRoadWetness - UpdatedRoadWetness) > 0.0015f)
     {
         SetRoadWetness(UpdatedRoadWetness);
