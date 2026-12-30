@@ -48,6 +48,10 @@ AMacroDriftWorldBuilder::AMacroDriftWorldBuilder()
     RoadsideRunoff->SetupAttachment(Terrain);
     RoadsideRunoff->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     RoadsideRunoff->SetCastShadow(false);
+    RoadDrainageGrates = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("GeneratedRoadDrainageGrates"));
+    RoadDrainageGrates->SetupAttachment(Terrain);
+    RoadDrainageGrates->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    RoadDrainageGrates->SetCastShadow(false);
 
     Sun = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Sun"));
     Sun->SetupAttachment(RootComponent);
@@ -85,6 +89,7 @@ void AMacroDriftWorldBuilder::OnConstruction(const FTransform& Transform)
     BuildRoadDelineators();
     BuildRoadsideDrainage();
     BuildRoadsideRunoff();
+    BuildRoadDrainageGrates();
     BuildAlpineRockOutcrops();
     BuildAlpineConifers();
     BuildAlpineUnderstory();
@@ -1530,6 +1535,60 @@ void AMacroDriftWorldBuilder::BuildRoadsideRunoff()
         RoadsideRunoff->SetMaterial(0, RoadsideRunoffDynamicMaterial);
     }
     RoadsideRunoff->SetVisibility(CurrentRoadWetness > 0.055f, true);
+}
+
+
+void AMacroDriftWorldBuilder::BuildRoadDrainageGrates()
+{
+    if (!RoadDrainageGrates) return;
+    RoadDrainageGrates->ClearInstances();
+    UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr,
+        TEXT("/Engine/BasicShapes/Cube.Cube"));
+    if (!Cube) return;
+    RoadDrainageGrates->SetStaticMesh(Cube);
+    RoadDrainageGrates->SetMobility(EComponentMobility::Static);
+    RoadDrainageGrates->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    RoadDrainageGrates->SetCastShadow(false);
+    RoadDrainageGrates->SetCullDistances(14000, 38000);
+    UMaterialInterface* GrateBase = LoadObject<UMaterialInterface>(nullptr,
+        TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    if (GrateBase) RoadDrainageGrates->SetMaterial(0, GrateBase);
+
+    const float ChannelWidth = FMath::Clamp(RoadDrainageWidth, 80.0f, 360.0f);
+    const float ChannelDepth = FMath::Clamp(RoadDrainageDepth, 4.0f, 45.0f);
+    const float BaseLateral = RoadWidth * 0.5f
+        + FMath::Clamp(RoadShoulderWidth, 50.0f, 600.0f) + 12.0f;
+    constexpr int32 InletCount = 9;
+    constexpr int32 BarsPerInlet = 5;
+    for (int32 Inlet = 0; Inlet < InletCount; ++Inlet)
+    {
+        const float T = 0.08f + float(Inlet) * 0.105f;
+        const FVector Center = SampleRoadCenter(T);
+        const FVector Before = SampleRoadCenter(FMath::Max(0.0f, T - 0.001f));
+        const FVector After = SampleRoadCenter(FMath::Min(1.0f, T + 0.001f));
+        const FVector Forward = (After - Before).GetSafeNormal2D();
+        const FVector Side = Forward.RotateAngleAxis(90.0f, FVector::UpVector);
+        const float Curvature = (Center - Before).GetSafeNormal2D().X * (After - Center).GetSafeNormal2D().Y
+            - (Center - Before).GetSafeNormal2D().Y * (After - Center).GetSafeNormal2D().X;
+        const float MaxBank = FMath::DegreesToRadians(FMath::Clamp(RoadMaximumBankAngleDegrees, 0.0f, 15.0f));
+        const float Bank = FMath::Clamp(Curvature * FMath::Clamp(RoadBankingStrength, 0.0f, 3.0f), -MaxBank, MaxBank);
+        for (int32 Edge = 0; Edge < 2; ++Edge)
+        {
+            const float Sign = Edge == 0 ? -1.0f : 1.0f;
+            const float ChannelCenter = Sign * (BaseLateral + ChannelWidth * 0.5f);
+            for (int32 Bar = 0; Bar < BarsPerInlet; ++Bar)
+            {
+                const float Along = (float(Bar) - float(BarsPerInlet - 1) * 0.5f) * 38.0f;
+                const FVector Position = Center + Side * ChannelCenter + Forward * Along;
+                const float Z = SampleTerrainHeight(Position.X, Position.Y) + 24.0f
+                    + ChannelCenter * FMath::Tan(Bank) - ChannelDepth + 8.0f;
+                const FRotator Rotation = Forward.Rotation() + FRotator(0.0f, 90.0f, 0.0f);
+                const FTransform BarTransform(Rotation, FVector(Position.X, Position.Y, Z),
+                    FVector(0.035f, ChannelWidth * 0.0048f, 0.035f));
+                RoadDrainageGrates->AddInstanceWorldSpace(BarTransform);
+            }
+        }
+    }
 }
 
 void AMacroDriftWorldBuilder::ApplySurfaceMaterial(UProceduralMeshComponent* Mesh, const FLinearColor& Tint, float Roughness)
