@@ -1,7 +1,7 @@
 import {inspectVehicleAsset,measureReferenceVehicleBounds} from './vehicleAssetDiagnostics.js';
 import {validateReferenceVehicleRuntime} from './vehicleRuntimeQuality.js';
 import {createVehicleFitDiagnostics} from './vehicleFitDiagnostics.js';
-import {segmentReferenceWheelNodes} from './vehicleWheelSegmentation.js?v=build-238-calibrated-wheel-envelopes';
+import {segmentReferenceWheelNodes} from './vehicleWheelSegmentation.js?v=build-240-geometry-centered-wheel-pivots';
 let loaderPromise=null;
 let mobileManifestPromise=null;
 export function resolveReferenceVehicleAssetUrl(vehicleId,mobileOptimized=false,moduleUrl=import.meta.url){
