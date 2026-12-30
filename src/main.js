@@ -129,7 +129,7 @@ import { createOpenWorldRetainingWallColliders } from './openWorldRetainingWallC
 import { createOpenWorldRoadCutBankColliders } from './openWorldRoadCutBankCollision.js?v=build-483-road-cut-bank-collisions-1';
 import { createOpenWorldDrainageHeadwallColliders } from './openWorldDrainageHeadwallCollision.js?v=build-484-drainage-headwall-collisions-1';
 import { createLandscapeApronPlan } from './openWorldLandscapeApron.js?v=full-scale-landscape-apron-1';
-import { createRegionalTerrainLodPlan } from './openWorldTerrainLod.js?v=regional-terrain-chunk-lod-1';
+import { createRegionalTerrainLodPlan } from './openWorldTerrainLod.js?v=regional-terrain-chunk-lod-hysteresis-2';
 import { createDistantMountainRangePlan } from './openWorldDistantMountains.js?v=full-scale-distant-mountains-1';
 import { createContinuousMountainBeltPlan } from './openWorldMountainBelt.js?v=foothill-transition-1';
 import { createMountainRockStrataPlan } from './openWorldMountainRockStrata.js?v=mountain-rock-strata-1';
