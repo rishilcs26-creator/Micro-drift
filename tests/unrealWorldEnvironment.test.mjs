@@ -210,5 +210,5 @@ test('bridge expansion-joint source has valid line breaks and deck has segmented
  assert.match(source,/constexpr int32 GirderBays = 18/);
  assert.match(source,/constexpr int32 GirderCount = 4/);
  assert.match(source,/BridgeGirders\.Add\(Girder\)/);
- assert.equal(source.includes('\\\\n'),false,'C++ source must not contain escaped newline text');
+ assert.equal(source.includes('\\n'),false,'C++ source must not contain escaped newline text');
 });
