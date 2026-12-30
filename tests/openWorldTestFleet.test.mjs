@@ -183,6 +183,17 @@ test('adaptive fleet scheduler estimates marginal probe cost and can reduce to o
  assert.equal(fleet.getReport().performance.batchBudget,1);
 });
 
+test('fleet report separates scheduler, physics and returned vehicle snapshot costs',()=>{
+ let tick=0;const phaseClock=()=>{tick+=2;return tick;};
+ const fleet=createOpenWorldTestFleet(makePlan(2),{maxAgents:2,batchSize:1,initialBatchSize:1,phaseClock});
+ fleet.step(.05,{bounds,surfaceAt:()=> 'asphalt',terrainHeightAt:()=>0});
+ const phases=fleet.getReport().performance.phaseTimings;
+ assert.equal(phases.scheduler.lastMs,2);
+ assert.equal(phases.physics.lastMs,2);
+ assert.equal(phases.vehicleSnapshot.lastMs,2);
+ assert.equal(phases.scheduler.meanMs,2);
+});
+
 test('a single over-budget probe is reported honestly instead of forcing a second probe',()=>{
  let now=0;const clock=()=>{const value=now;now+=19;return value;};
  const fleet=createOpenWorldTestFleet(makePlan(4),{maxAgents:4,batchSize:8,initialBatchSize:1,frameBudgetMs:2.5,clock});
