@@ -1657,9 +1657,23 @@ function buildWorld() {
     });
     const buildingColliders=createOpenWorldSceneryColliders({buildings:architecturePlan.buildings});
     OPEN_WORLD_SCENERY_COLLIDERS={segments:buildingColliders.segments,circles:OPEN_WORLD_SCENERY_COLLIDERS.circles};
+    // Architecture is partitioned into kilometre-scale render cells. Each cell
+    // owns its material batches and can be distance-culled without touching the
+    // authoritative building collider plan or the road/terrain simulation.
+    const architectureCellGroups=new Map();
     buildOpenWorldArchitecture({
       plan:architecturePlan,
-      addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(scene,w,h,d,material,x,y,z,rx,ry,rz),
+      addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>{
+        const cellX=Math.floor(x/1000),cellZ=Math.floor(z/1000),key=cellZ+':'+cellX;
+        let group=architectureCellGroups.get(key);
+        if(!group){
+          group=new THREE.Group();group.name='open-world-architecture-cell-'+key;
+          group.userData.castStaticShadows=false;
+          architectureCellGroups.set(key,group);scene.add(group);
+          openWorldVegetationVisibilityBatches.push(createOpenWorldVisibilityBatch(group,{x:cellX,z:cellZ},{cellSize:1000,enterDistance:4300,exitDistance:4800}));
+        }
+        addBox(group,w,h,d,material,x,y,z,rx,ry,rz);
+      },
       mat
     });
     const trafficPlan=createOpenWorldCoveragePlan({halfExtent:5000,agentCount:200,gridColumns:14,lanesPerCell:8,seed:Object.keys(MAPS).indexOf(map.id)+2101});
