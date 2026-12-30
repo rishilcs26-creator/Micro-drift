@@ -15,7 +15,7 @@ export function serializeOpenWorldFleetExportPacket(packet){
 const metric=(v,s='')=>Number.isFinite(v)?v+s:'not recorded';
 export function formatOpenWorldFleetSummary(fleetReport){
  if(!fleetReport||typeof fleetReport!=='object'||Array.isArray(fleetReport))throw new TypeError('Fleet report must be an object');
- const rows=[],current=fleetReport.current||null,history=fleetReport.history&&typeof fleetReport.history==='object'&&!Array.isArray(fleetReport.history)?fleetReport.history:{};
+ const rows=[],current=fleetReport.current||null,history=fleetReport.history&&typeof fleetReport.history==='object'&&!Array.isArray(fleetReport.history)?fleetReport.history:{},mapAudits=fleetReport.mapAudits&&typeof fleetReport.mapAudits==='object'?fleetReport.mapAudits:{};
  const formatMap=(report,label)=>{
   if(!report||typeof report!=='object')return;
   const c=report.coverage||{},p=report.performance||{},slip=Number.isFinite(report.maxSlipAngleDegrees)?report.maxSlipAngleDegrees:Number.isFinite(report.maxSlipAngle)?Number((report.maxSlipAngle*180/Math.PI).toFixed(2)):undefined;
