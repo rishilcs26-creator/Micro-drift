@@ -314,3 +314,16 @@ test('alpine road corridor receives paired instanced terrain-conforming rock out
  assert.match(source,/AlpineRockOutcrops->AddInstanceWorldSpace\(RockTransform\)/);
  assert.match(source,/AlpineRockOutcrops->SetCollisionEnabled\(ECollisionEnabled::QueryAndPhysics\)/);
 });
+
+
+test('alpine corridor gains terrain-following layered conifer trunks and canopies',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/AlpineConiferTrunks/);
+ assert.match(header,/AlpineConiferCanopies/);
+ assert.match(source,/BuildAlpineConifers\(\);/);
+ assert.match(source,/constexpr int32 TreeStations = 34/);
+ assert.match(source,/constexpr int32 CanopyLayers = 3/);
+ assert.match(source,/SampleTerrainHeight\(GroundPoint\.X, GroundPoint\.Y\)/);
+ assert.match(source,/AlpineConiferCanopies->AddInstanceWorldSpace\(FTransform\(Yaw/);
+});
