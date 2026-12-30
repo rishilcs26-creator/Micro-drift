@@ -177,16 +177,16 @@ void AMacroDriftWorldBuilder::BuildAlpineRockOutcrops()
 
 void AMacroDriftWorldBuilder::BuildAlpineConifers()
 {
-    for (UInstancedStaticMeshComponent* Existing : AlpineConiferTrunks)
+    if (AlpineConiferTrunks)
     {
-        if (Existing) Existing->DestroyComponent();
+        AlpineConiferTrunks->DestroyComponent();
+        AlpineConiferTrunks = nullptr;
     }
-    for (UInstancedStaticMeshComponent* Existing : AlpineConiferCanopies)
+    if (AlpineConiferCanopies)
     {
-        if (Existing) Existing->DestroyComponent();
+        AlpineConiferCanopies->DestroyComponent();
+        AlpineConiferCanopies = nullptr;
     }
-    AlpineConiferTrunks.Reset();
-    AlpineConiferCanopies.Reset();
 
     UStaticMesh* TrunkMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
     UStaticMesh* CanopyMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cone.Cone"));
@@ -196,6 +196,21 @@ void AMacroDriftWorldBuilder::BuildAlpineConifers()
         TEXT("/Game/MacroDrift/Materials/M_AlpineGround.M_AlpineGround"));
     if (!GroundMaterial) GroundMaterial = LoadObject<UMaterialInterface>(nullptr,
         TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+
+    AlpineConiferTrunks = NewObject<UInstancedStaticMeshComponent>(this);
+    AlpineConiferCanopies = NewObject<UInstancedStaticMeshComponent>(this);
+    if (!AlpineConiferTrunks || !AlpineConiferCanopies) return;
+    for (UInstancedStaticMeshComponent* Component : { AlpineConiferTrunks.Get(), AlpineConiferCanopies.Get() })
+    {
+        Component->SetupAttachment(RootComponent);
+        Component->SetMobility(EComponentMobility::Static);
+        Component->RegisterComponent();
+        if (GroundMaterial) Component->SetMaterial(0, GroundMaterial);
+    }
+    AlpineConiferTrunks->SetStaticMesh(TrunkMesh);
+    AlpineConiferTrunks->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+    AlpineConiferCanopies->SetStaticMesh(CanopyMesh);
+    AlpineConiferCanopies->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 
     constexpr int32 TreeStations = 34;
     constexpr int32 CanopyLayers = 3;
@@ -220,39 +235,18 @@ void AMacroDriftWorldBuilder::BuildAlpineConifers()
             const float Radius = Height * (0.19f + 0.035f * FMath::Cos(Phase));
             const FRotator Yaw(0.0f, Phase * 41.0f, 0.0f);
 
-            UInstancedStaticMeshComponent* Trunk = NewObject<UInstancedStaticMeshComponent>(this);
-            if (!Trunk) continue;
-            Trunk->SetupAttachment(RootComponent);
-            Trunk->SetStaticMesh(TrunkMesh);
-            Trunk->SetMobility(EComponentMobility::Static);
-            Trunk->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-            if (GroundMaterial) Trunk->SetMaterial(0, GroundMaterial);
-            Trunk->RegisterComponent();
-            const FTransform TrunkTransform(FRotator::ZeroRotator,
+            AlpineConiferTrunks->AddInstanceWorldSpace(FTransform(FRotator::ZeroRotator,
                 FVector(GroundPoint.X, GroundPoint.Y, GroundZ + Height * 0.19f),
-                FVector(0.13f, 0.13f, Height / 200.0f));
-            Trunk->AddInstanceWorldSpace(TrunkTransform);
-            AlpineConiferTrunks.Add(Trunk);
-
-            UInstancedStaticMeshComponent* Canopy = NewObject<UInstancedStaticMeshComponent>(this);
-            if (!Canopy) continue;
-            Canopy->SetupAttachment(RootComponent);
-            Canopy->SetStaticMesh(CanopyMesh);
-            Canopy->SetMobility(EComponentMobility::Static);
-            Canopy->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
-            if (GroundMaterial) Canopy->SetMaterial(0, GroundMaterial);
-            Canopy->RegisterComponent();
+                FVector(0.13f, 0.13f, Height / 200.0f)));
             for (int32 Layer = 0; Layer < CanopyLayers; ++Layer)
             {
                 const float LayerAlpha = float(Layer) / float(CanopyLayers);
                 const float LayerHeight = Height * (0.36f + LayerAlpha * 0.54f);
                 const float LayerRadius = Radius * (1.0f - LayerAlpha * 0.52f);
-                const FTransform CanopyTransform(Yaw,
+                AlpineConiferCanopies->AddInstanceWorldSpace(FTransform(Yaw,
                     FVector(GroundPoint.X, GroundPoint.Y, GroundZ + LayerHeight),
-                    FVector(LayerRadius / 100.0f, LayerRadius / 100.0f, Height * 0.0038f));
-                Canopy->AddInstanceWorldSpace(CanopyTransform);
+                    FVector(LayerRadius / 100.0f, LayerRadius / 100.0f, Height * 0.0038f)));
             }
-            AlpineConiferCanopies.Add(Canopy);
         }
     }
 }
