@@ -36,7 +36,7 @@ test('contact shadows conform independently to sampled terrain height at each wh
  const entries=heights.map((height,i)=>({mesh:{getWorldPosition(target){target.x=i*2;target.y=height+.3;target.z=i;return target;}}}));
  const sampled=[];
  shadows.update({wheelEntries:entries,groundHeightAt:(x,z)=>{sampled.push([x,z]);return heights[Math.round(x/2)];}});
- assert.equal(sampled.length,4);
+ assert.equal(sampled.length,20);
  for(let i=0;i<4;i++)assert.ok(Math.abs(shadows.spots[i].position.y-(heights[i]+.018))<1e-9);
  shadows.dispose();
 });
