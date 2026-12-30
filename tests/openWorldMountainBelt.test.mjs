@@ -27,3 +27,11 @@ test('mountain sampler returns flat road datum outside the annular mesh and hand
  assert.equal(sampleContinuousMountainBeltHeight(plan,NaN,0),0);
  assert.equal(sampleContinuousMountainBeltHeight(null,0,0),0);
 });
+
+test('mountain heightfield supports dense PC terrain tessellation without changing its annular bounds',()=>{
+ const plan=createContinuousMountainBeltPlan({peaks,angularSegments:384,radialSegments:64});
+ assert.equal(plan.vertexCount,65*385);
+ assert.equal(plan.triangleCount,384*64*2);
+ assert.equal(plan.innerRadius,1350);
+ assert.equal(plan.outerRadius,3650);
+});
