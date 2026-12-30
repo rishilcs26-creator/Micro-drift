@@ -45,6 +45,7 @@ test('autonomous cars move and emit bounded finite telemetry',()=>{
  assert.ok(Number.isFinite(report.avoidanceEvents));
  assert.ok(Number.isFinite(report.performance.lastFrameUpdateMs));
  assert.ok(report.performance.lastFrameAgentSteps>0);
+ assert.ok(Number.isFinite(report.dynamicBroadphaseCandidates));
  assert.ok(report.agents.every(a=>a.finite));
  assert.ok(vehicles.every(v=>[v.x,v.z,v.yaw,v.speed,v.routeDeviation].every(Number.isFinite)));
 });
@@ -131,7 +132,8 @@ test('every open-world map wires coverage agents into physics, traffic rendering
  assert.match(bot,/q==='fleet'/);
  assert.match(bot,/map coverage/);
  assert.match(html,/coverage-grid-200-agent-2/);
- assert.match(html,/fleet-avoidance-1/);
+ assert.match(html,/fleet-avoidance-2/);
+ assert.match(html,/dynamic-agent-spatial-hash-1/);
  assert.match(main,/sampleFleetAvoidance/);
  assert.match(bot,/avoidance \$\{current\.avoidanceEvents\}/);
 });
