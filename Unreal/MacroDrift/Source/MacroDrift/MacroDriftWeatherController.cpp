@@ -9,6 +9,8 @@
 #include "Engine/StaticMesh.h"
 #include "GameFramework/PlayerController.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
+#include "MacroDriftWorldBuilder.h"
 
 AMacroDriftWeatherController::AMacroDriftWeatherController()
 {
@@ -41,6 +43,12 @@ void AMacroDriftWeatherController::BeginPlay()
     CurrentPreset=bStartAtGoldenHour?EMacroDriftWeather::GoldenHour:EMacroDriftWeather::Clear;
     InitializeLighting();
     InitializeRain();
+    for (TActorIterator<AMacroDriftWorldBuilder> It(GetWorld()); It; ++It)
+    {
+        WorldBuilder = *It;
+        break;
+    }
+    if (WorldBuilder.IsValid()) WorldBuilder->SetRoadWetness(CurrentRoadWetness);
 }
 
 void AMacroDriftWeatherController::InitializeLighting()
@@ -77,6 +85,7 @@ void AMacroDriftWeatherController::SetWeatherPreset(EMacroDriftWeather Preset,fl
 {
     CurrentPreset=Preset;
     bRainActive=(Preset==EMacroDriftWeather::Rain);
+    TargetRoadWetness = bRainActive ? 1.0f : 0.0f;
     if(RainStreaks) RainStreaks->SetVisibility(bRainActive,true);
     TransitionSpeed=1.0f/FMath::Max(0.1f,BlendSeconds);
     ApplyPresetTargets(Preset);
@@ -179,6 +188,8 @@ void AMacroDriftWeatherController::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
     UpdateRain(DeltaSeconds);
+    CurrentRoadWetness = FMath::FInterpTo(CurrentRoadWetness, TargetRoadWetness, DeltaSeconds, TransitionSpeed);
+    if (WorldBuilder.IsValid()) WorldBuilder->SetRoadWetness(CurrentRoadWetness);
     const float Alpha=FMath::Clamp(DeltaSeconds*TransitionSpeed,0.0f,1.0f);
     if(Sun)
     {

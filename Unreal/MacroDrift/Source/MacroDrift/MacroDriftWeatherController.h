@@ -11,6 +11,7 @@ class UExponentialHeightFogComponent;
 class UPostProcessComponent;
 class USceneComponent;
 class UInstancedStaticMeshComponent;
+class AMacroDriftWorldBuilder;
 
 UENUM(BlueprintType)
 enum class EMacroDriftWeather : uint8
@@ -77,6 +78,9 @@ private:
     float TargetFogDensity = 0.0065f;
     float TargetFogFalloff = 0.18f;
     float TargetBloom = 0.28f;
+    float TargetRoadWetness = 0.0f;
+    float CurrentRoadWetness = 0.0f;
+    TWeakObjectPtr<AMacroDriftWorldBuilder> WorldBuilder;
     bool bRainActive = false;
     float RainUpdateAccumulator = 0.0f;
     float RainWindTime = 0.0f;

@@ -160,7 +160,21 @@ void AMacroDriftWorldBuilder::ApplySurfaceMaterial(UProceduralMeshComponent* Mes
         Dynamic->SetVectorParameterValue(TEXT("BaseColor"), Tint);
         Dynamic->SetScalarParameterValue(TEXT("Roughness"), Roughness);
         Mesh->SetMaterial(0, Dynamic);
+        if (Mesh == Road) RoadDynamicMaterial = Dynamic;
     }
+}
+
+void AMacroDriftWorldBuilder::SetRoadWetness(float Wetness)
+{
+    CurrentRoadWetness = FMath::Clamp(Wetness, 0.0f, 1.0f);
+    if (!RoadDynamicMaterial) return;
+    const float Roughness = FMath::Lerp(0.78f, 0.24f, CurrentRoadWetness);
+    const FLinearColor DryTint(0.045f, 0.05f, 0.055f, 1.0f);
+    const FLinearColor WetTint = DryTint * FMath::Lerp(1.0f, 0.68f, CurrentRoadWetness);
+    RoadDynamicMaterial->SetScalarParameterValue(TEXT("Roughness"), Roughness);
+    RoadDynamicMaterial->SetScalarParameterValue(TEXT("Metallic"), FMath::Lerp(0.0f, 0.08f, CurrentRoadWetness));
+    RoadDynamicMaterial->SetVectorParameterValue(TEXT("Color"), WetTint);
+    RoadDynamicMaterial->SetVectorParameterValue(TEXT("BaseColor"), WetTint);
 }
 
 void AMacroDriftWorldBuilder::ConfigureLighting()
