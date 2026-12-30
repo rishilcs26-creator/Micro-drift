@@ -90,6 +90,7 @@ void AMacroDriftWorldBuilder::OnConstruction(const FTransform& Transform)
     BuildRoadsideDrainage();
     BuildRoadsideRunoff();
     BuildRoadDrainageGrates();
+    BuildAlpineRockfallFences();
     BuildAlpineRockOutcrops();
     BuildAlpineConifers();
     BuildAlpineUnderstory();
@@ -1279,6 +1280,111 @@ void AMacroDriftWorldBuilder::BuildRoadSafetyBarriers()
     }
 }
 
+
+
+void AMacroDriftWorldBuilder::BuildAlpineRockfallFences()
+{
+    if (AlpineRockfallFences)
+    {
+        AlpineRockfallFences->DestroyComponent();
+        AlpineRockfallFences = nullptr;
+    }
+    UStaticMesh* BeamMesh = LoadObject<UStaticMesh>(nullptr,
+        TEXT("/Engine/BasicShapes/Cube.Cube"));
+    if (!BeamMesh) return;
+    AlpineRockfallFences = NewObject<UInstancedStaticMeshComponent>(this);
+    if (!AlpineRockfallFences) return;
+    AlpineRockfallFences->SetupAttachment(RootComponent);
+    AlpineRockfallFences->SetStaticMesh(BeamMesh);
+    AlpineRockfallFences->SetMobility(EComponentMobility::Static);
+    AlpineRockfallFences->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    AlpineRockfallFences->SetCastShadow(false);
+    AlpineRockfallFences->SetCullDistances(16000, 46000);
+    UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr,
+        TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    if (Base)
+    {
+        UMaterialInstanceDynamic* NetMaterial = UMaterialInstanceDynamic::Create(Base, this);
+        if (NetMaterial)
+        {
+            const FLinearColor GalvanizedSteel(0.24f, 0.29f, 0.31f, 1.0f);
+            NetMaterial->SetVectorParameterValue(TEXT("Color"), GalvanizedSteel);
+            NetMaterial->SetVectorParameterValue(TEXT("BaseColor"), GalvanizedSteel);
+            NetMaterial->SetScalarParameterValue(TEXT("Roughness"), 0.74f);
+            NetMaterial->SetScalarParameterValue(TEXT("Metallic"), 0.48f);
+            AlpineRockfallFences->SetMaterial(0, NetMaterial);
+        }
+    }
+    AlpineRockfallFences->RegisterComponent();
+
+    constexpr int32 Stations = 42;
+    constexpr int32 BraceEvery = 3;
+    const float HalfRoad = RoadWidth * 0.5f;
+    const float Shoulder = FMath::Clamp(RoadShoulderWidth, 50.0f, 600.0f);
+    const float FenceLateral = HalfRoad + Shoulder + 560.0f;
+    constexpr float FenceHeight = 360.0f;
+    constexpr float CableThickness = 0.035f;
+    for (int32 Station = 0; Station < Stations; ++Station)
+    {
+        const float T = 0.025f + float(Station) * 0.95f / float(Stations - 1);
+        const FVector Center = SampleRoadCenter(T);
+        const FVector Before = SampleRoadCenter(FMath::Max(0.0f, T - 0.0012f));
+        const FVector After = SampleRoadCenter(FMath::Min(1.0f, T + 0.0012f));
+        const FVector Forward = (After - Before).GetSafeNormal2D();
+        const FVector Side = Forward.RotateAngleAxis(90.0f, FVector::UpVector);
+        const float Curvature = (Center - Before).GetSafeNormal2D().X * (After - Center).GetSafeNormal2D().Y
+            - (Center - Before).GetSafeNormal2D().Y * (After - Center).GetSafeNormal2D().X;
+        const float MaxBank = FMath::DegreesToRadians(FMath::Clamp(RoadMaximumBankAngleDegrees, 0.0f, 15.0f));
+        const float Bank = FMath::Clamp(Curvature * FMath::Clamp(RoadBankingStrength, 0.0f, 3.0f), -MaxBank, MaxBank);
+        for (int32 Edge = 0; Edge < 2; ++Edge)
+        {
+            const float Sign = Edge == 0 ? -1.0f : 1.0f;
+            const FVector Foot = Center + Side * (FenceLateral * Sign);
+            const float GroundZ = SampleTerrainHeight(Foot.X, Foot.Y) + 24.0f
+                + FenceLateral * Sign * FMath::Tan(Bank);
+            const FVector Bottom(Foot.X, Foot.Y, GroundZ);
+            const FVector Top(Foot.X, Foot.Y, GroundZ + FenceHeight);
+            const float PostHeight = FenceHeight + 36.0f;
+            AlpineRockfallFences->AddInstanceWorldSpace(FTransform(
+                FRotator::ZeroRotator, FVector(Foot.X, Foot.Y, GroundZ + FenceHeight * 0.5f),
+                FVector(0.09f, 0.09f, PostHeight / 100.0f)));
+
+            if (Station == 0) continue;
+            const float PreviousT = 0.025f + float(Station - 1) * 0.95f / float(Stations - 1);
+            const FVector PreviousCenter = SampleRoadCenter(PreviousT);
+            const FVector PreviousBefore = SampleRoadCenter(FMath::Max(0.0f, PreviousT - 0.0012f));
+            const FVector PreviousAfter = SampleRoadCenter(FMath::Min(1.0f, PreviousT + 0.0012f));
+            const FVector PreviousForward = (PreviousAfter - PreviousBefore).GetSafeNormal2D();
+            const FVector PreviousSide = PreviousForward.RotateAngleAxis(90.0f, FVector::UpVector);
+            const FVector PreviousFoot = PreviousCenter + PreviousSide * (FenceLateral * Sign);
+            const float PreviousGroundZ = SampleTerrainHeight(PreviousFoot.X, PreviousFoot.Y) + 24.0f
+                + FenceLateral * Sign * FMath::Tan(Bank);
+            const FVector PreviousBottom(PreviousFoot.X, PreviousFoot.Y, PreviousGroundZ);
+            const float Span = FVector::Dist(PreviousBottom, Bottom);
+            if (Span < 1.0f) continue;
+            const FVector Mid = (PreviousBottom + Bottom) * 0.5f;
+            const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(
+                Bottom.Y - PreviousBottom.Y, Bottom.X - PreviousBottom.X));
+            for (int32 Cable = 0; Cable < 4; ++Cable)
+            {
+                const float Height = FenceHeight * (0.18f + float(Cable) * 0.22f);
+                AlpineRockfallFences->AddInstanceWorldSpace(FTransform(
+                    FRotator(0.0f, Yaw, 0.0f), FVector(Mid.X, Mid.Y, (PreviousGroundZ + GroundZ) * 0.5f + Height),
+                    FVector(Span / 100.0f, CableThickness, CableThickness)));
+            }
+            if (Station % BraceEvery == 0)
+            {
+                const float DiagonalPitch = FMath::RadiansToDegrees(FMath::Atan2(FenceHeight, FMath::Max(Span, 1.0f)));
+                const FVector BraceMid = (PreviousBottom + Bottom) * 0.5f + FVector(0.0f, 0.0f, FenceHeight * 0.5f);
+                AlpineRockfallFences->AddInstanceWorldSpace(FTransform(
+                    FRotator(DiagonalPitch, Yaw, 0.0f), BraceMid,
+                    FVector(FMath::Sqrt(FMath::Square(Span) + FMath::Square(FenceHeight)) / 100.0f, 0.045f, 0.045f)));
+            }
+        }
+    }
+    AlpineRockfallFences->SetCullDistances(16000, 46000);
+    AlpineRockfallFences->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+}
 
 void AMacroDriftWorldBuilder::BuildRoadDelineators()
 {

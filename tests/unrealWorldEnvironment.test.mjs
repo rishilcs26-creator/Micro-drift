@@ -1159,3 +1159,18 @@ test('road drainage inlet grates are bank-aware, instanced and non-blocking',()=
  assert.match(source,/RoadDrainageGrates->SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
  assert.match(source,/RoadDrainageGrates->SetCullDistances\(14000, 38000\)/);
 });
+
+ 
+test('alpine rockfall catch fences use terrain and road-bank conforming instanced supports',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/TObjectPtr<UInstancedStaticMeshComponent> AlpineRockfallFences/);
+ assert.match(source,/BuildAlpineRockfallFences\(\);/);
+ assert.match(source,/constexpr int32 Stations = 42/);
+ assert.match(source,/const float FenceLateral = HalfRoad \+ Shoulder \+ 560\.0f/);
+ assert.match(source,/const float GroundZ = SampleTerrainHeight\(Foot\.X, Foot\.Y\) \+ 24\.0f/);
+ assert.match(source,/const float Height = FenceHeight \* \(0\.18f \+ float\(Cable\) \* 0\.22f\)/);
+ assert.match(source,/AlpineRockfallFences->AddInstanceWorldSpace/);
+ assert.match(source,/AlpineRockfallFences->SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
+ assert.match(source,/AlpineRockfallFences->SetCullDistances\(16000, 46000\)/);
+});
