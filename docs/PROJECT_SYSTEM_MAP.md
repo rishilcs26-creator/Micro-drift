@@ -92,6 +92,7 @@ flowchart TD
   MAIN --> WORLD[buildWorld: selected-map lifecycle]
   WORLD --> TERRAIN[Terrain plan, height and surface samplers]
   TERRAIN --> HEIGHT[Shared rendered terrain height sampler]
+  HEIGHT --> GRADE[Macro grade sampler; excludes tyre microtexture]
   WORLD --> ROADS[Roads, bridges, shoulders, structures and colliders]
   WORLD --> NATURE[Mountains, geology, vegetation, water and wildlife]
   WORLD --> WEATHER[Weather, day/night, wind, fog and wetness]
@@ -210,7 +211,7 @@ The suite currently contains 191 `.test.mjs` files. Important test families incl
 ## Known gaps and next milestones
 
 1. **World geography and density:** extend the new regional road hierarchy into authored terrain-following routes, meaningful settlements and discoverable destinations across more of the full map envelope. The current regional network is about 2.1 km across and is not yet terrain-height graded.
-2. **Terrain traversability:** the regional apron and annular mountain belt now both contribute triangle-consistent height sampling to the player and invisible QA fleet; grounded vehicles also receive downhill gravity from sampled pitch and roll. The full 10 km × 10 km terrain envelope outside the mountain belt, water boundaries, and unified static-world collision still need integration.
+2. **Terrain traversability:** the regional apron and annular mountain belt now both contribute triangle-consistent height sampling to the player and invisible QA fleet; grounded vehicles also receive downhill gravity from the macro heightfield grade, deliberately excluding micro tyre texture. The full 10 km × 10 km terrain envelope outside the mountain belt, water boundaries, and unified static-world collision still need integration.
 3. **Vehicle runtime:** inspect all four original GLBs in the actual browser; validate scale, ground contact, wheel pivots/axes, suspension travel and articulation before enabling wheel animation.
 4. **Driving quality:** test braking, acceleration, drift initiation/release, surface changes, jumps, collisions, recovery and long sessions with repeatable telemetry.
 5. **Visual world finish:** create distinctive art direction per destination, high-density but coherent vegetation/architecture, cinematic lighting, PBR surfaces, water, weather and atmosphere.
