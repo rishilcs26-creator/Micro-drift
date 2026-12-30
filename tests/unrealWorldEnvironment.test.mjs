@@ -420,4 +420,9 @@ test('alpine terrain vertex colours stratify exposed rock and high-altitude snow
  assert.match(source,/const FLinearColor ExposedRock/);
  assert.match(source,/const float SnowBlend = FMath::SmoothStep\(0\.76f, 0\.98f, AltitudeBlend\)/);
  assert.match(source,/FMath::Lerp\(Stratified, FLinearColor\(0\.72f, 0\.78f, 0\.82f, 1\.0f\), SnowBlend\)/);
+ assert.match(source,/const float MineralGrain = FMath::Sin/);
+ assert.match(source,/const float FineGrain = FMath::Sin/);
+ assert.match(source,/const float MineralStrength = 1\.0f \+ MineralGrain \* 0\.045f \+ FineGrain \* 0\.018f/);
+ assert.match(source,/const FLinearColor Mottled = Stratified \* MineralStrength/);
+ assert.match(source,/FMath::Lerp\(Mottled, FLinearColor/);
 });
