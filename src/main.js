@@ -1411,7 +1411,7 @@ function buildWorld() {
     meadowGrass.instanceMatrix.needsUpdate=true;meadowFlowers.instanceMatrix.needsUpdate=true;scene.add(meadowGrass,meadowFlowers);
     // Four narrow watercourses trace low corridors through the mountain terrain.
     // A single translucent ribbon mesh keeps the stream network inexpensive to render.
-    const streamPlan=createMountainStreamPlan({terrain:mountainBelt.positions,innerRadius:1350,outerRadius:3650,angularSegments:mountainAngularSegments,radialSegments:mountainRadialSegments,streamCount:4,width:5.2,waterLift:.32,seed:Object.keys(MAPS).indexOf(map.id)+4409});
+    const streamPlan=createMountainStreamPlan({terrain:mountainBelt.positions,roads:trackData.roads,roadClearance:12,innerRadius:1350,outerRadius:3650,angularSegments:mountainAngularSegments,radialSegments:mountainRadialSegments,streamCount:4,width:5.2,waterLift:.32,seed:Object.keys(MAPS).indexOf(map.id)+4409});
     const streamGeometry=new THREE.BufferGeometry();
     streamGeometry.setAttribute('position',new THREE.Float32BufferAttribute(streamPlan.positions,3));
     streamGeometry.setAttribute('streamFlowDistance',new THREE.Float32BufferAttribute(streamPlan.flowDistances,1));
