@@ -2785,6 +2785,7 @@ void AMacroDriftWorldBuilder::BuildWaterfallPools()
         if (Existing) Existing->DestroyComponent();
     }
     WaterfallPools.Reset();
+    WaterfallPoolDynamicMaterials.Reset();
 
     UMaterialInterface* WaterBase = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/MacroDrift/Materials/M_WaterSurface.M_WaterSurface"));
     if (!WaterBase) WaterBase = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
@@ -2887,6 +2888,7 @@ void AMacroDriftWorldBuilder::BuildWaterfallPools()
             Dynamic->SetScalarParameterValue(TEXT("Roughness"), 0.16f);
             Dynamic->SetScalarParameterValue(TEXT("Metallic"), 0.10f);
             Pool->SetMaterial(0, Dynamic);
+            WaterfallPoolDynamicMaterials.Add(Dynamic);
         }
         WaterfallPools.Add(Pool);
     }
@@ -3036,6 +3038,7 @@ void AMacroDriftWorldBuilder::BuildWaterfallFoam()
         if (Existing) Existing->DestroyComponent();
     }
     WaterfallFoam.Reset();
+    WaterfallFoamDynamicMaterials.Reset();
 
     UMaterialInterface* FoamBase = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/MacroDrift/Materials/M_WaterSurface.M_WaterSurface"));
     if (!FoamBase) FoamBase = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
@@ -3111,6 +3114,7 @@ void AMacroDriftWorldBuilder::BuildWaterfallFoam()
             Dynamic->SetScalarParameterValue(TEXT("Roughness"), 0.32f);
             Dynamic->SetScalarParameterValue(TEXT("Metallic"), 0.0f);
             Foam->SetMaterial(0, Dynamic);
+            WaterfallFoamDynamicMaterials.Add(Dynamic);
         }
         WaterfallFoam.Add(Foam);
     }
@@ -3687,6 +3691,35 @@ void AMacroDriftWorldBuilder::UpdateAlpineWeather(float DeltaSeconds)
             WaterfallDropletDynamicMaterial->SetVectorParameterValue(TEXT("BaseColor"), DropletTint);
             WaterfallDropletDynamicMaterial->SetScalarParameterValue(TEXT("Roughness"),
                 FMath::Lerp(0.18f, 0.26f, WaterfallSprayResponse));
+        }
+    }
+    const float PlungePoolStormResponse = FMath::SmoothStep(0.22f, 0.88f, Weather);
+    if (FMath::Abs(CurrentPlungePoolStormResponse - PlungePoolStormResponse) > 0.012f)
+    {
+        CurrentPlungePoolStormResponse = PlungePoolStormResponse;
+        const FLinearColor ClearPoolTint(0.035f, 0.24f, 0.32f, 1.0f);
+        const FLinearColor StormPoolTint(0.075f, 0.19f, 0.25f, 1.0f);
+        const FLinearColor PoolTint = FMath::Lerp(ClearPoolTint, StormPoolTint, PlungePoolStormResponse);
+        const float PoolRoughness = FMath::Lerp(0.16f, 0.31f, PlungePoolStormResponse);
+        for (UMaterialInstanceDynamic* PoolMaterial : WaterfallPoolDynamicMaterials)
+        {
+            if (!PoolMaterial) continue;
+            PoolMaterial->SetVectorParameterValue(TEXT("Color"), PoolTint);
+            PoolMaterial->SetVectorParameterValue(TEXT("BaseColor"), PoolTint);
+            PoolMaterial->SetScalarParameterValue(TEXT("Roughness"), PoolRoughness);
+            PoolMaterial->SetScalarParameterValue(TEXT("Metallic"),
+                FMath::Lerp(0.10f, 0.035f, PlungePoolStormResponse));
+        }
+        const FLinearColor ClearFoamTint(0.78f, 0.9f, 0.92f, 1.0f);
+        const FLinearColor StormFoamTint(0.88f, 0.94f, 0.96f, 1.0f);
+        const FLinearColor FoamTint = FMath::Lerp(ClearFoamTint, StormFoamTint, PlungePoolStormResponse);
+        for (UMaterialInstanceDynamic* FoamMaterial : WaterfallFoamDynamicMaterials)
+        {
+            if (!FoamMaterial) continue;
+            FoamMaterial->SetVectorParameterValue(TEXT("Color"), FoamTint);
+            FoamMaterial->SetVectorParameterValue(TEXT("BaseColor"), FoamTint);
+            FoamMaterial->SetScalarParameterValue(TEXT("Roughness"),
+                FMath::Lerp(0.32f, 0.48f, PlungePoolStormResponse));
         }
     }
     const float RainSoak = FMath::SmoothStep(0.12f, 0.82f, Weather);

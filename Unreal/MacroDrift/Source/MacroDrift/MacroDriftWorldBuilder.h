@@ -121,6 +121,12 @@ protected:
     TArray<TObjectPtr<UProceduralMeshComponent>> WaterfallFoam;
 
     UPROPERTY(Transient)
+    TArray<TObjectPtr<UMaterialInstanceDynamic>> WaterfallPoolDynamicMaterials;
+
+    UPROPERTY(Transient)
+    TArray<TObjectPtr<UMaterialInstanceDynamic>> WaterfallFoamDynamicMaterials;
+
+    UPROPERTY(Transient)
     TObjectPtr<UProceduralMeshComponent> BridgeDeck;
 
     UPROPERTY(Transient)
@@ -359,6 +365,7 @@ private:
     TObjectPtr<UMaterialInstanceDynamic> WaterfallDropletDynamicMaterial;
 
     float CurrentWaterfallSprayResponse = -1.0f;
+    float CurrentPlungePoolStormResponse = -1.0f;
 
     float CurrentRoadWetness = 0.0f;
     float CurrentWeatherIntensity = 0.0f;
