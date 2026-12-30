@@ -842,3 +842,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The pinned-asset Three.js harness verifies all 16 wheel nodes, triangle accounting, compact wheel bounds, zero residual pivot-centre offset, actual local-X vertex rotation, and unchanged chassis-mesh world transform during pivot spin. The current geometry/pivot report passes for Time-Attack, Outlaw, Kei and JDM.
 - wheelIsolationVerified is enabled for the four original PC GLBs only after that real-asset runtime gate. The player loader therefore uses articulated PC wheels and retains its fail-closed static complete-GLB fallback if recovery fails at runtime.
 - Mobile LOD articulation remains disabled until the reduced mobile meshes receive their own equivalent geometry and pivot verification. A browser-rendered visual review and target-PC performance benchmark remain separate follow-up checks; source-level geometry success is not presented as a measured FPS result.
+
+## PC height-integrated aerial perspective
+
+- `src/pcHeightFog.js` adds an analytic exponential height-density integral to PC `MeshStandardMaterial` and `MeshPhysicalMaterial` shaders after the existing distance-fog stage. It uses instanced/batched world positions, a bounded fog-height profile, weather-responsive density and sun-aligned scattering.
+- The effect reuses the existing HDR render path and adds no geometry, render pass or draw call. The existing linear distance fog remains active as the far-distance layer; height fog adds a restrained near-ground veil.
+- The shader patch is PC-only, is registered for existing and subsequently added scene materials, composes with cascaded-shadow shader callbacks, and restores the prior material callbacks when a world is disposed. Mobile rendering remains on its existing lightweight path.
+- Node tests validate the profile bounds, instanced/batched shader injection, uniform updates, material callback lifecycle and cache integration. Final fog balance, banding, depth interaction and GPU cost still require browser inspection and representative target-PC profiling.
