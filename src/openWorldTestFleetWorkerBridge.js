@@ -21,7 +21,7 @@ export function createOpenWorldTestFleetWorker(config){
  const startFallback=reason=>{
   if(fallbackPromise)return fallbackPromise;
   fallbackReason=String(reason||'Worker unavailable').slice(0,180);
-  fallbackPromise=Promise.all([import('./openWorldTestFleet.js'),import('./openWorldFleetEnvironment.js')]).then(([fleetModule,environmentModule])=>{
+  fallbackPromise=Promise.all([import('./openWorldTestFleet.js?v=qa-fleet-phase-cost-telemetry-1'),import('./openWorldFleetEnvironment.js?v=qa-fleet-phase-cost-telemetry-1')]).then(([fleetModule,environmentModule])=>{
    fallbackEnvironment=environmentModule.createOpenWorldFleetEnvironment(config.environment);
    fallback=fleetModule.createOpenWorldTestFleet(config.plan,config.options);
    fallbackReady=true;fallbackElapsedSeconds=0;lastFallbackSnapshotSeconds=0;refreshFallbackSnapshot();flushFallback();
