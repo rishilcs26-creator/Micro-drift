@@ -41,6 +41,7 @@ void AMacroDriftWorldBuilder::OnConstruction(const FTransform& Transform)
     BuildTerrain();
     BuildRoad();
     BuildRoadPuddles();
+    BuildAlpineStreams();
     ConfigureLighting();
 }
 
@@ -264,6 +265,83 @@ void AMacroDriftWorldBuilder::BuildRoadPuddles()
         Puddle->SetVisibility(CurrentRoadWetness > 0.015f, true);
         Puddle->SetRelativeScale3D(FVector(FMath::Lerp(0.12f, 1.0f, CurrentRoadWetness)));
         RoadPuddles.Add(Puddle);
+    }
+}
+
+
+void AMacroDriftWorldBuilder::BuildAlpineStreams()
+{
+    for (UProceduralMeshComponent* Existing : AlpineStreams)
+    {
+        if (Existing) Existing->DestroyComponent();
+    }
+    AlpineStreams.Reset();
+
+    UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    if (!Base) Base = UMaterial::GetDefaultMaterial(MD_Surface);
+
+    constexpr int32 StreamCount = 3;
+    constexpr int32 Samples = 180;
+    const FLinearColor WaterTint(0.035f, 0.19f, 0.27f, 1.0f);
+    for (int32 StreamIndex = 0; StreamIndex < StreamCount; ++StreamIndex)
+    {
+        TArray<FVector> Vertices;
+        TArray<int32> Triangles;
+        TArray<FVector2D> UVs;
+        TArray<FVector> Normals;
+        TArray<FProcMeshTangent> Tangents;
+        TArray<FLinearColor> Colours;
+        Vertices.Reserve(Samples * 2);
+        UVs.Reserve(Samples * 2);
+        Colours.Reserve(Samples * 2);
+
+        const float BranchOffset = (float(StreamIndex) - 1.0f) * 390.0f;
+        for (int32 Sample = 0; Sample < Samples; ++Sample)
+        {
+            const float T = float(Sample) / float(Samples - 1);
+            const float X = FMath::Lerp(-WorldExtent * 0.91f, WorldExtent * 0.91f, T);
+            const float ValleyY = FMath::Sin(X * 0.00042f) * 1150.0f;
+            const float Meander = FMath::Sin(T * 18.0f + float(StreamIndex) * 1.7f) * (95.0f + StreamIndex * 24.0f);
+            const float Y = ValleyY + BranchOffset + Meander;
+            const float Width = 82.0f + 24.0f * FMath::Sin(T * 31.0f + float(StreamIndex));
+            const FVector Before(X - 45.0f, Y - (FMath::Cos(X * 0.00042f) * 0.0189f * 45.0f), 0.0f);
+            const FVector After(X + 45.0f, Y + (FMath::Cos(X * 0.00042f) * 0.0189f * 45.0f), 0.0f);
+            const FVector Forward = (After - Before).GetSafeNormal2D();
+            const FVector Side = Forward.RotateAngleAxis(90.0f, FVector::UpVector);
+            const float FlowLift = 14.0f + 3.0f * FMath::Sin(T * 42.0f + StreamIndex);
+            for (int32 Edge = 0; Edge < 2; ++Edge)
+            {
+                const float Sign = Edge == 0 ? -1.0f : 1.0f;
+                const FVector Point = FVector(X, Y, 0.0f) + Side * (Width * Sign);
+                Vertices.Add(FVector(Point.X, Point.Y, SampleTerrainHeight(Point.X, Point.Y) + FlowLift));
+                UVs.Add(FVector2D(float(Edge), T * 26.0f));
+                Colours.Add(WaterTint);
+            }
+        }
+        for (int32 Sample = 0; Sample < Samples - 1; ++Sample)
+        {
+            const int32 A = Sample * 2;
+            Triangles.Add(A); Triangles.Add(A + 2); Triangles.Add(A + 1);
+            Triangles.Add(A + 2); Triangles.Add(A + 3); Triangles.Add(A + 1);
+        }
+
+        UProceduralMeshComponent* Stream = NewObject<UProceduralMeshComponent>(this);
+        if (!Stream) continue;
+        Stream->SetupAttachment(RootComponent);
+        Stream->SetMobility(EComponentMobility::Static);
+        Stream->RegisterComponent();
+        UKismetProceduralMeshLibrary::CalculateTangentsForMesh(Vertices, Triangles, UVs, Normals, Tangents);
+        Stream->CreateMeshSection_LinearColor(0, Vertices, Triangles, Normals, UVs, Colours, Tangents, false);
+        UMaterialInstanceDynamic* Dynamic = UMaterialInstanceDynamic::Create(Base, this);
+        if (Dynamic)
+        {
+            Dynamic->SetVectorParameterValue(TEXT("Color"), WaterTint);
+            Dynamic->SetVectorParameterValue(TEXT("BaseColor"), WaterTint);
+            Dynamic->SetScalarParameterValue(TEXT("Roughness"), 0.18f);
+            Dynamic->SetScalarParameterValue(TEXT("Metallic"), 0.16f);
+            Stream->SetMaterial(0, Dynamic);
+        }
+        AlpineStreams.Add(Stream);
     }
 }
 

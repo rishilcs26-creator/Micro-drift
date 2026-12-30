@@ -60,3 +60,17 @@ test('rain-responsive puddle patches are generated along the road and follow wet
  assert.match(source,/SetVisibility\(CurrentRoadWetness > 0\.015f/);
  assert.match(source,/SetRelativeScale3D\(FVector\(PuddleScale, PuddleScale, 1\.0f\)\)/);
 });
+
+
+test('Unreal alpine watercourses build three meandering terrain-conforming stream meshes',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/AlpineStreams/);
+ assert.match(header,/BuildAlpineStreams/);
+ assert.match(source,/constexpr int32 StreamCount = 3/);
+ assert.match(source,/constexpr int32 Samples = 180/);
+ assert.match(source,/ValleyY = FMath::Sin\(X \* 0\.00042f\) \* 1150\.0f/);
+ assert.match(source,/SampleTerrainHeight\(Point\.X, Point\.Y\) \+ FlowLift/);
+ assert.match(source,/CalculateTangentsForMesh\(Vertices, Triangles, UVs, Normals, Tangents\)/);
+ assert.match(source,/SetScalarParameterValue\(TEXT\("Roughness"\), 0\.18f\)/);
+});

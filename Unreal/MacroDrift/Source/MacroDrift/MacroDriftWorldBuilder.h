@@ -42,6 +42,9 @@ protected:
     UPROPERTY(Transient)
     TArray<TObjectPtr<UMaterialInstanceDynamic>> PuddleMaterials;
 
+    UPROPERTY(Transient)
+    TArray<TObjectPtr<UProceduralMeshComponent>> AlpineStreams;
+
     UPROPERTY(VisibleAnywhere, Category="Lighting")
     TObjectPtr<UDirectionalLightComponent> Sun;
 
@@ -74,6 +77,7 @@ private:
     void BuildTerrain();
     void BuildRoad();
     void BuildRoadPuddles();
+    void BuildAlpineStreams();
     float SampleTerrainHeight(float X, float Y) const;
     FVector SampleRoadCenter(float T) const;
     void ConfigureLighting();
