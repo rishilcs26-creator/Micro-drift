@@ -468,3 +468,13 @@ test('waterfall foam sheets gain multi-frequency edge breakup and variable opaci
  assert.match(source,/const float OuterOpacity = FMath::Lerp\(0\.28f, 0\.76f, FoamBreakup\)/);
  assert.match(source,/const float FoamBrightness = FMath::Lerp\(0\.88f, 1\.0f, FoamBreakup\)/);
 });
+
+
+test('waterfall spray plumes taper droplet scale and drift with height while distance culling',()=>{
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(source,/WaterfallSpray->SetCullDistances\(9000, 26000\)/);
+ assert.match(source,/const float HeightAlpha = FMath::Frac\(float\(Droplet\) \* 0\.414214f \+ 0\.17f\)/);
+ assert.match(source,/const float PlumeSpread = FMath::Lerp\(0\.62f, 1\.0f, HeightAlpha\)/);
+ assert.match(source,/const float WindDrift = HeightAlpha \* \(38\.0f \+ 14\.0f \* float\(PlumeIndex\)\)/);
+ assert.match(source,/FMath::Lerp\(1\.0f, 0\.72f, HeightAlpha\)/);
+});
