@@ -1448,3 +1448,19 @@ test('alpine stream riffle foam gains a restrained storm response',()=>{
  assert.match(weather,/CurrentRiffleStormResponse - RiffleStormResponse/);
  assert.match(weather,/AlpineStreamRiffleMaterial->SetScalarParameterValue\(TEXT\("Roughness"\)/);
 });
+
+
+test('riparian bank stone and reed populations are art-directable and bounded',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/float AlpineStreamBankDensity = 1\.0f/);
+ assert.match(header,/float AlpineRiparianReedDensity = 1\.0f/);
+ const banks=source.slice(source.indexOf('void AMacroDriftWorldBuilder::BuildAlpineStreamBanks()'),
+   source.indexOf('void AMacroDriftWorldBuilder::BuildRiparianReeds()'));
+ const reeds=source.slice(source.indexOf('void AMacroDriftWorldBuilder::BuildRiparianReeds()'),
+   source.indexOf('void AMacroDriftWorldBuilder::BuildAlpineWaterfalls()'));
+ assert.match(banks,/FMath::Clamp\(FMath::RoundToInt\(72\.0f \* AlpineStreamBankDensity\), 24, 144\)/);
+ assert.match(reeds,/FMath::Clamp\(FMath::RoundToInt\(54\.0f \* AlpineRiparianReedDensity\), 18, 108\)/);
+ assert.match(banks,/SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
+ assert.match(reeds,/SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
+});
