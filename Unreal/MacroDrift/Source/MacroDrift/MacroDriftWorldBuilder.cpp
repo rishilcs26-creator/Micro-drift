@@ -90,6 +90,7 @@ void AMacroDriftWorldBuilder::OnConstruction(const FTransform& Transform)
     BuildAlpineRockStrata();
     BuildRoad();
     BuildRoadSafetyBarriers();
+    BuildRoadBarrierTerminals();
     BuildRoadDelineators();
     BuildRoadsideDrainage();
     BuildRoadsideRunoff();
@@ -1520,6 +1521,89 @@ void AMacroDriftWorldBuilder::BuildAlpineRockfallFences()
     }
     AlpineRockfallFences->SetCullDistances(16000, 46000);
     AlpineRockfallFences->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+}
+
+
+void AMacroDriftWorldBuilder::BuildRoadBarrierTerminals()
+{
+    if (RoadBarrierTerminals)
+    {
+        RoadBarrierTerminals->DestroyComponent();
+        RoadBarrierTerminals = nullptr;
+    }
+    UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr,
+        TEXT("/Engine/BasicShapes/Cube.Cube"));
+    if (!Cube) return;
+    RoadBarrierTerminals = NewObject<UInstancedStaticMeshComponent>(this);
+    if (!RoadBarrierTerminals) return;
+    RoadBarrierTerminals->SetupAttachment(RootComponent);
+    RoadBarrierTerminals->SetStaticMesh(Cube);
+    RoadBarrierTerminals->SetMobility(EComponentMobility::Static);
+    RoadBarrierTerminals->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    RoadBarrierTerminals->SetCastShadow(true);
+    RoadBarrierTerminals->SetCullDistances(18000, 52000);
+    UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr,
+        TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    if (Base)
+    {
+        UMaterialInstanceDynamic* Material = UMaterialInstanceDynamic::Create(Base, this);
+        if (Material)
+        {
+            const FLinearColor Steel(0.38f, 0.42f, 0.45f, 1.0f);
+            Material->SetVectorParameterValue(TEXT("Color"), Steel);
+            Material->SetVectorParameterValue(TEXT("BaseColor"), Steel);
+            Material->SetScalarParameterValue(TEXT("Roughness"), 0.72f);
+            RoadBarrierTerminals->SetMaterial(0, Material);
+        }
+    }
+    RoadBarrierTerminals->RegisterComponent();
+
+    const float HalfRoad = RoadWidth * 0.5f;
+    const float Shoulder = FMath::Clamp(RoadShoulderWidth, 50.0f, 600.0f);
+    const float Lateral = HalfRoad + Shoulder - 18.0f;
+    constexpr float TerminalLength = 360.0f;
+    constexpr float TerminalPostHeight = 84.0f;
+    for (int32 End = 0; End < 2; ++End)
+    {
+        const float T = End == 0 ? 0.0f : 1.0f;
+        const float DirectionSign = End == 0 ? 1.0f : -1.0f;
+        const FVector Center = SampleRoadCenter(T);
+        const FVector Before = SampleRoadCenter(FMath::Max(0.0f, T - 0.0015f));
+        const FVector After = SampleRoadCenter(FMath::Min(1.0f, T + 0.0015f));
+        const FVector Forward = (After - Before).GetSafeNormal2D();
+        const FVector Side = Forward.RotateAngleAxis(90.0f, FVector::UpVector);
+        const float Curvature = (Center - Before).GetSafeNormal2D().X * (After - Center).GetSafeNormal2D().Y
+            - (Center - Before).GetSafeNormal2D().Y * (After - Center).GetSafeNormal2D().X;
+        const float MaxBank = FMath::DegreesToRadians(FMath::Clamp(RoadMaximumBankAngleDegrees, 0.0f, 15.0f));
+        const float Bank = FMath::Clamp(Curvature * FMath::Clamp(RoadBankingStrength, 0.0f, 3.0f), -MaxBank, MaxBank);
+        const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(Forward.Y, Forward.X));
+        for (int32 Edge = 0; Edge < 2; ++Edge)
+        {
+            const float Sign = Edge == 0 ? -1.0f : 1.0f;
+            const FVector EdgePoint = Center + Side * (Lateral * Sign);
+            const float Ground = SampleTerrainHeight(EdgePoint.X, EdgePoint.Y) + 24.0f
+                + Lateral * Sign * FMath::Tan(Bank);
+            const FVector PostBase(EdgePoint.X, EdgePoint.Y, Ground);
+            RoadBarrierTerminals->AddInstanceWorldSpace(FTransform(
+                FRotator::ZeroRotator, PostBase + FVector(0, 0, TerminalPostHeight * 0.5f),
+                FVector(0.16f, 0.16f, TerminalPostHeight / 100.0f)));
+
+            // Three progressively lower, shorter rail sections form a visible
+            // energy-absorbing terminal silhouette rather than a blunt cut.
+            for (int32 Step = 0; Step < 3; ++Step)
+            {
+                const float Alpha = float(Step + 1) / 3.0f;
+                const float Along = DirectionSign * TerminalLength * Alpha;
+                const FVector Position = PostBase + Forward * Along
+                    + FVector(0, 0, 62.0f - Alpha * 42.0f);
+                const float SegmentLength = TerminalLength / 3.0f;
+                RoadBarrierTerminals->AddInstanceWorldSpace(FTransform(
+                    FRotator(0.0f, Yaw, 0.0f), Position,
+                    FVector(SegmentLength / 100.0f, 0.095f, (0.12f - Alpha * 0.055f))));
+            }
+        }
+    }
+    RoadBarrierTerminals->SetCullDistances(18000, 52000);
 }
 
 void AMacroDriftWorldBuilder::BuildRoadDelineators()
