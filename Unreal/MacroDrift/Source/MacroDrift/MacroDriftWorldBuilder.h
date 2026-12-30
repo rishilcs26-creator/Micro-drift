@@ -54,6 +54,9 @@ protected:
     UPROPERTY(VisibleAnywhere, Category="World|Road")
     TObjectPtr<UProceduralMeshComponent> RoadsideDrainage;
 
+    UPROPERTY(VisibleAnywhere, Category="World|Road|Drainage")
+    TObjectPtr<UProceduralMeshComponent> RoadsideRunoff;
+
     UPROPERTY(Transient)
     TObjectPtr<UInstancedStaticMeshComponent> RoadBarrierPosts;
 
@@ -285,6 +288,9 @@ private:
     UPROPERTY(Transient)
     TObjectPtr<UMaterialInstanceDynamic> RoadDrainageDynamicMaterial;
 
+    UPROPERTY(Transient)
+    TObjectPtr<UMaterialInstanceDynamic> RoadsideRunoffDynamicMaterial;
+
     float CurrentRoadWetness = 0.0f;
     float CurrentWeatherIntensity = 0.0f;
     float TargetWeatherIntensity = 0.0f;
@@ -304,6 +310,7 @@ private:
     void BuildRoadSafetyBarriers();
     void BuildRoadDelineators();
     void BuildRoadsideDrainage();
+    void BuildRoadsideRunoff();
     void BuildAlpineRockOutcrops();
     void BuildAlpineConifers();
     void BuildAlpineUnderstory();
