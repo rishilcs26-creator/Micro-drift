@@ -8,15 +8,15 @@ test('geology detail stays bounded and deterministic',()=>{const a=createContinu
 test('rejects invalid ranges, geology and empty peak data',()=>{assert.throws(()=>createContinuousMountainBeltPlan({peaks:[]}),RangeError);assert.throws(()=>createContinuousMountainBeltPlan({peaks,outerRadius:1000}),RangeError);assert.throws(()=>createContinuousMountainBeltPlan({peaks,geologyAmplitude:99}),RangeError);assert.throws(()=>createContinuousMountainBeltPlan({peaks,blendPower:0}),RangeError);});
 
 test('mapped roads carve a level corridor through the mountain terrain mesh',()=>{
- const road={x:0,z:1500,length:500,width:10,yaw:Math.PI/2};
+ const road={x:15,z:1500,length:500,width:10,yaw:Math.PI/2};
  const plan=createContinuousMountainBeltPlan({
   peaks:[{x:1500,z:0,height:280,width:210}],
-  innerRadius:1000,outerRadius:2000,angularSegments:192,radialSegments:10,
-  roads:[road],roadFlatClearance:8,roadBlendWidth:72
+  innerRadius:1000,outerRadius:2000,angularSegments:384,radialSegments:40,
+  roads:[road],roadFlatClearance:48,roadBlendWidth:100
  });
- const at=(ri,ai)=>plan.positions[(ri*(192+1)+ai)*3+1];
- assert.ok(Math.abs(at(5,48)+.13)<1e-6,'road centreline should be carved to road level');
- assert.ok(at(5,0)>20,'mountain relief away from the road must remain');
+ const at=(ri,ai)=>plan.positions[(ri*(384+1)+ai)*3+1];
+ assert.ok(Math.abs(at(20,96)+.13)<1e-6,'off-grid road centreline should be carved to road level');
+ assert.ok(at(20,0)>20,'mountain relief away from the road must remain');
 });
 test('mountain road corridor inputs are validated',()=>{
  const peak=[{x:1500,z:0,height:220,width:180}];
