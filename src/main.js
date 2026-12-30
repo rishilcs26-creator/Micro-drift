@@ -845,7 +845,7 @@ function disposeSceneResource(object){
   if(object.material){for(const material of Array.isArray(object.material)?object.material:[object.material])if(material&&typeof material.dispose==='function')material.dispose();}
 }
 function buildWorld() {
-  persistOpenWorldFleetReport();openWorldTestFleet=null;openWorldFleetStaticColliders=null;openWorldFleetPersistClock=0;openWorldTerrainHeightSampler=null;openWorldTerrainLod=null;openWorldTerrainLodMeshes=new Map();openWorldTerrainLodApply=null;openWorldRoadGradeReport=null;
+  persistOpenWorldFleetReport();openWorldTestFleet=null;openWorldFleetStaticColliders=null;openWorldFleetPersistClock=0;openWorldTerrainHeightSampler=null;openWorldTerrainLod=null;openWorldTerrainLodMeshes=new Map();openWorldTerrainLodApply=null;openWorldRoadGradeReport=null;openWorldRoadCorridorReport=null;
   OPEN_WORLD_ROADSIDE_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_RETAINING_WALL_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_ROAD_CUT_COLLIDERS={segments:[],circles:[]};
