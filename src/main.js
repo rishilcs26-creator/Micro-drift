@@ -1345,7 +1345,7 @@ function buildWorld() {
         const landscapeTransitionPlan=createDiscoveryLandscapeTransitionPlan({stops:scenicStops.stops,landmarkPlan:discoveryLandmarkPlan});
         buildDiscoveryLandscapeTransitions({plan:landscapeTransitionPlan,THREE,scene,addBox,mat});
         const discoveryEcologyPlan=createDiscoveryEcologyPlan({stops:scenicStops.stops,landmarkPlan:discoveryLandmarkPlan,destinationId:map.id});
-        buildDiscoveryEcology({plan:discoveryEcologyPlan,THREE,scene,mat,groundY:(x,z)=>sampleTerrainHeight(x,z,openWorldSurfaceAt(x,z,openWorldTerrainPlan))});
+        buildDiscoveryEcology({plan:discoveryEcologyPlan,THREE,scene,mat,groundY:(x,z)=>sampleOpenWorldGroundHeight(x,z)});
         const discoveryWildlifePlan=createDiscoveryWildlifePlan({stops:scenicStops.stops,landmarkPlan:discoveryLandmarkPlan,destinationId:map.id});
         discoveryWildlife=buildDiscoveryWildlife({plan:discoveryWildlifePlan,THREE,scene,mat});discoveryWildlifeClock=0;discoveryWildlifeTime=0;
         const stopDeckMaterial=mat(0x77766f,.92,0),stopEdgeMaterial=mat(0xb0a28a,.84,0);
