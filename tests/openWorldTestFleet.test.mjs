@@ -105,6 +105,12 @@ test('autonomous cars move and emit bounded finite telemetry',()=>{
  assert.ok(vehicles.some((v,i)=>Math.hypot(v.x-initial[i].x,v.z-initial[i].z)>4),'at least one autonomous car should travel');
  assert.ok(report.sampleCount<=5,'telemetry buffer must stay bounded');
  assert.ok(report.totalSamples>0);
+ assert.ok(report.surfaceStats.some(s=>s.surface==='asphalt'&&s.samples>0));
+ const asphalt=report.surfaceStats.find(s=>s.surface==='asphalt');
+ assert.ok(Number.isFinite(asphalt.meanSlipAngle)&&Number.isFinite(asphalt.meanWheelSlipRatio));
+ assert.ok(asphalt.meanSlipAngle>=0&&asphalt.meanSlipAngle<=180);
+ assert.ok(Number.isInteger(asphalt.collisionEvents)&&asphalt.collisionEvents>=0);
+ assert.ok(Number.isInteger(asphalt.impactEvents)&&asphalt.impactEvents>=0);
  assert.ok(Number.isFinite(report.performance.lastFrameUpdateMs));
  assert.equal(report.coverage.visitCounts.length,report.coverage.totalCells);
  assert.equal(report.coverage.firstVisitSeconds.length,report.coverage.totalCells);
