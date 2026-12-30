@@ -4,6 +4,7 @@ import {createOpenWorldTrafficPlan} from '../src/openWorldTraffic.js';
 import {createOpenWorldCoveragePlan} from '../src/openWorldCoveragePlan.js';
 import {MAPS} from '../src/maps.js';
 import {createOpenWorldTestFleet,buildAgentSpatialHash,queryAgentSpatialHash} from '../src/openWorldTestFleet.js';
+import {chooseFleetRecoveryWaypoint} from '../src/openWorldFleetRecovery.js';
 import {readFile} from 'node:fs/promises';
 
 const ribbons=[[[0,0],[0,180],[180,180],[180,0],[0,0]]];
@@ -33,6 +34,36 @@ test('dynamic-agent spatial hash returns the nearest bounded set without duplica
  assert.equal(new Set(nearby.map(v=>v.index)).size,8);
  assert.ok(nearby.every((v,i)=>i===0||nearby[i-1].distanceSq<=v.distanceSq));
  assert.ok(!nearby.some(v=>v.index===55));
+});
+
+
+test('recovery waypoint planner rejoins the coverage sweep without crossing blocked geometry',()=>{
+ const plan={path:[{x:0,z:0,yaw:0,length:100,start:0}]};
+ const waypoint=chooseFleetRecoveryWaypoint({x:0,z:0,plan,colliders:{segments:[],circles:[{x:0,z:10,radius:3}]},attempt:0});
+ assert.ok(waypoint,'planner should find a lateral recovery route');
+ assert.ok(Math.abs(waypoint.offset)>=8,'blocked centreline should be bypassed');
+ assert.ok(Number.isFinite(waypoint.x)&&Number.isFinite(waypoint.z));
+ assert.ok(waypoint.distance>0&&waypoint.distance<60);
+ assert.equal(chooseFleetRecoveryWaypoint({x:0,z:0,plan:{path:[]}}),null);
+});
+
+test('recovery waypoint planner refuses targets when the local region is fully blocked',()=>{
+ const plan={path:[{x:0,z:0,yaw:0,length:100,start:0}]};
+ const waypoint=chooseFleetRecoveryWaypoint({x:0,z:0,plan,colliders:{segments:[],circles:[{x:0,z:10,radius:100}]},attempt:0});
+ assert.equal(waypoint,null);
+});
+
+test('stuck QA agents engage physical reverse instead of teleporting ahead',()=>{
+ const fleet=createOpenWorldTestFleet(makePlan(1),{mapId:'physical-recovery',maxAgents:1,batchSize:1,initialBatchSize:1,stuckThreshold:.05});
+ const agent=fleet.agents[0],initialElapsed=agent.elapsed;
+ agent.stuckFor=.049;
+ fleet.step(.016,{bounds,surfaceAt:()=> 'asphalt',terrainHeightAt:()=>0});
+ assert.equal(agent.recoveryStage,1,'stuck detection should enter reverse recovery');
+ fleet.step(.016,{bounds,surfaceAt:()=> 'asphalt',terrainHeightAt:()=>0});
+ assert.equal(agent.engine.reverse,true,'the production physics engine should receive reverse input');
+ assert.ok(agent.elapsed-initialElapsed<.1,'recovery must not fast-forward the route clock');
+ assert.equal(fleet.getReport().incidents.some(e=>e.type==='recovery-start'),true);
+ assert.equal(fleet.getReport().unreachableAgents,0);
 });
 
 test('test fleet creates independent physics engines for each planned vehicle',()=>{
@@ -177,5 +208,7 @@ test('every open-world map wires coverage agents into physics, traffic rendering
  assert.match(bot,/q==='fleet'/);
  assert.match(bot,/map coverage/);
  assert.match(html,/coverage-grid-200-agent-2/);
+ assert.match(html,/qa-fleet-physical-recovery-1/);
+ assert.match(bot,/failed recoveries/);
  assert.match(html,/adaptive-fleet-budget-1/);
 });
