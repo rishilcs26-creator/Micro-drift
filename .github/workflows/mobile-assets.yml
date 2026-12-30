@@ -3,6 +3,14 @@ name: Mobile vehicle asset pipeline
 on:
   pull_request:
     branches: ["main"]
+    paths:
+      - 'scripts/createMobileVehicleAssets.mjs'
+      - 'scripts/installReferenceVehicleAssets.mjs'
+      - 'scripts/verifyReferenceVehicleAssets.mjs'
+      - 'tests/mobileVehicleAssets.test.mjs'
+      - 'tests/verifyReferenceVehicleAssetDelivery.test.mjs'
+      - 'models/**'
+      - '.github/workflows/mobile-assets.yml'
 
 permissions:
   contents: read
