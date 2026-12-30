@@ -28,6 +28,10 @@ export function auditOpenWorldRoadCorridors(roads,heightAt,{
      let height;
      try{height=heightAt(x,z);}catch{continue;}
      if(!Number.isFinite(height))continue;
+     if(offset===lateralOffsets[0]){
+      previousHeight=height;previousOffset=lateral;previousX=x;previousZ=z;
+      validSamples++;totalSamples++;continue;
+     }
      const distance=lateral-previousOffset;
      const grade=Math.abs(height-previousHeight)/Math.max(.001,distance);
      roadMaxGrade=Math.max(roadMaxGrade,grade);
