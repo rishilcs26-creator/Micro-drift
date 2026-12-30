@@ -8,7 +8,7 @@ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 test('scenic pull-off guardrails and sign posts align with the rendered structures',()=>{
  const result=createOpenWorldScenicStopColliders([{x:100,z:200,yaw:0,length:28,width:12}]);
  assert.equal(result.segments.length,2);
- assert.deepEqual(result.segments.map(s=>[(s.x1+s.x2)*.5,(s.z1+s.z2)*.5]),[[93.45,200],[106.55,200]]);
+ assert.deepEqual(result.segments.map(s=>[(s.x1+s.x2)*.5,(s.z1+s.z2)*.5]),[[100,193.45],[100,206.55]]);
  assert.equal(result.segments[0].radius,.12);
  assert.equal(result.circles.length,7);
  assert.deepEqual([result.circles[6].x,result.circles[6].z],[100,209.52]);
