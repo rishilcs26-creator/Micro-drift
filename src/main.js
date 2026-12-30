@@ -134,6 +134,7 @@ import { createOpenWorldRoadCutBankColliders } from './openWorldRoadCutBankColli
 import { createOpenWorldDrainageHeadwallColliders } from './openWorldDrainageHeadwallCollision.js?v=build-484-drainage-headwall-collisions-1';
 import { createLandscapeApronPlan } from './openWorldLandscapeApron.js?v=full-scale-landscape-apron-1';
 import { auditOpenWorldRoadGrades } from './openWorldRoadGradeAudit.js?v=authoritative-road-grade-audit-1';
+import { auditOpenWorldRoadCorridors } from './openWorldRoadCorridorAudit.js?v=road-corridor-terrain-profile-audit-1';
 import { createRegionalTerrainLodPlan } from './openWorldTerrainLod.js?v=budgeted-regional-terrain-streaming-1';
 import { createDistantMountainRangePlan } from './openWorldDistantMountains.js?v=full-scale-distant-mountains-1';
 import { createContinuousMountainBeltPlan } from './openWorldMountainBelt.js?v=foothill-transition-1';
@@ -278,7 +279,7 @@ let selectedVehicleId=ORIGINAL_VEHICLE_IDS.includes(playerPreferences.vehicle)?p
 let stuntRamp=null,stuntRamps=[];
 
 let activeMapId=playerPreferences.map;
-let openWorldTerrainPlan=null,openWorldTerrainHeightSampler=null,openWorldTerrainLod=null,openWorldTerrainLodMeshes=new Map(),openWorldTerrainLodApply=null,openWorldRoadGradeReport=null;
+let openWorldTerrainPlan=null,openWorldTerrainHeightSampler=null,openWorldTerrainLod=null,openWorldTerrainLodMeshes=new Map(),openWorldTerrainLodApply=null,openWorldRoadGradeReport=null,openWorldRoadCorridorReport=null;
 let OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS={segments:[],circles:[]};
 let OPEN_WORLD_ROADSIDE_COLLIDERS={segments:[],circles:[]};
 let OPEN_WORLD_RETAINING_WALL_COLLIDERS={segments:[],circles:[]};
@@ -1033,6 +1034,7 @@ function buildWorld() {
     // Audit centreline and both wheel-path edges against the exact same terrain
     // surface used by player and QA wheel contacts before terrain LOD is built.
     openWorldRoadGradeReport=auditOpenWorldRoadGrades(trackData.roads,apron.heightAt,{sampleSpacing:20,roadElevation:0,maxLongitudinalGrade:.12,maxCrossfall:.16});
+    openWorldRoadCorridorReport=auditOpenWorldRoadCorridors(trackData.roads,apron.heightAt,{sampleSpacing:40,roadElevation:0,lateralOffsets:[0,4,8,16,24,32,48,64,80],maxLateralGrade:.35});
     openWorldTerrainLod=createRegionalTerrainLodPlan({heightAt:apron.heightAt,extent:5000,chunkSize:1000,segments:[32,16,8,4],thresholds:[1250,2750,4250]});
     const applyTerrainChunk=chunk=>{
       const geometry=new THREE.BufferGeometry();
@@ -2330,7 +2332,7 @@ const simBot=createSimBot({
   getRenderer:()=>renderer,
   getWheels:()=>wheels,
   getWindupKey:()=>windupKey,
-  getFleetReport:()=>({current:openWorldTestFleet?.getReport?.()||null,history:openWorldFleetHistory,roadGradeAudit:openWorldRoadGradeReport}),
+  getFleetReport:()=>({current:openWorldTestFleet?.getReport?.()||null,history:openWorldFleetHistory,roadGradeAudit:openWorldRoadGradeReport,roadCorridorAudit:openWorldRoadCorridorReport}),
   getBounds:()=>({minX:-560,maxX:560,minZ:-560,maxZ:560}),
   getCheckpoints:()=>routeCheckpoints,
   getStartPos:()=>({x:START_POS.x,z:START_POS.z}),
