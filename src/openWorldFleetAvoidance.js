@@ -19,7 +19,7 @@ export function sampleFleetAvoidance({
  x,z,yaw,speed,desiredSteer,currentSteer=0,maxSteerAngle=.52,wheelbase=1.35,
  staticColliders={segments:[],circles:[]},neighbors=[],vehicleRadius=1.35,horizonSeconds=.9
 }={}){
- if(![x,z,yaw,speed,desiredSteer,currentSteer,maxSteerAngle,wheelbase,vehicleRadius,horizonSeconds].every(finite)||wheelbase<=0||maxSteerAngle<=0||vehicleRadius<=0)return {steer:clamp(finite(desiredSteer)?desiredSteer:0,-1,1),active:false,risk:0};
+ if(![x,z,yaw,speed,desiredSteer,currentSteer,maxSteerAngle,wheelbase,vehicleRadius,horizonSeconds].every(finite)||wheelbase<=0||maxSteerAngle<=0||vehicleRadius<=0)return {steer:clamp(finite(desiredSteer)?desiredSteer:0,-1,1),active:false,risk:0,speedScale:1};
  const speedAbs=Math.max(0,Math.abs(speed)),direction=speed<-.1?-1:1;
  const horizon=clamp(speedAbs*horizonSeconds,4,12),sampleDistances=[.2,.4,.6,.8,1].map(v=>horizon*v);
  const offsets=[0,-.22,.22,-.45,.45,-.7,.7,-1,1];
@@ -53,6 +53,6 @@ export function sampleFleetAvoidance({
   if(Math.abs(candidate-clamp(desiredSteer,-1,1))<1e-5)desiredRisk=risk;
   if(score<bestScore){bestScore=score;bestSteer=candidate;bestRisk=risk;}
  }
- if(desiredRisk<=0)return {steer:clamp(desiredSteer,-1,1),active:false,risk:0};
- return {steer:bestSteer,active:Math.abs(bestSteer-desiredSteer)>.08,risk:Number(bestRisk.toFixed(3))};
+ if(desiredRisk<=0)return {steer:clamp(desiredSteer,-1,1),active:false,risk:0,speedScale:1};
+ return {steer:bestSteer,active:Math.abs(bestSteer-desiredSteer)>.08,risk:Number(bestRisk.toFixed(3)),speedScale:clamp(1-bestRisk*.35,.25,1)};
 }
