@@ -5,6 +5,10 @@
 #include "Components/SceneComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/SkyLightComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "GameFramework/PlayerController.h"
+#include "Engine/World.h"
 
 AMacroDriftWeatherController::AMacroDriftWeatherController()
 {
@@ -24,6 +28,10 @@ AMacroDriftWeatherController::AMacroDriftWeatherController()
     PostProcess=CreateDefaultSubobject<UPostProcessComponent>(TEXT("WeatherPostProcess"));
     PostProcess->SetupAttachment(SceneRoot);
     PostProcess->bUnbound=true;
+    RainStreaks=CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("RainStreaks"));
+    RainStreaks->SetupAttachment(SceneRoot);
+    RainStreaks->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    RainStreaks->SetCastShadow(false);
 }
 
 void AMacroDriftWeatherController::BeginPlay()
@@ -32,6 +40,7 @@ void AMacroDriftWeatherController::BeginPlay()
     ApplyPresetTargets(bStartAtGoldenHour?EMacroDriftWeather::GoldenHour:EMacroDriftWeather::Clear);
     CurrentPreset=bStartAtGoldenHour?EMacroDriftWeather::GoldenHour:EMacroDriftWeather::Clear;
     InitializeLighting();
+    InitializeRain();
 }
 
 void AMacroDriftWeatherController::InitializeLighting()
@@ -67,6 +76,8 @@ void AMacroDriftWeatherController::InitializeLighting()
 void AMacroDriftWeatherController::SetWeatherPreset(EMacroDriftWeather Preset,float BlendSeconds)
 {
     CurrentPreset=Preset;
+    bRainActive=(Preset==EMacroDriftWeather::Rain);
+    if(RainStreaks) RainStreaks->SetVisibility(bRainActive,true);
     TransitionSpeed=1.0f/FMath::Max(0.1f,BlendSeconds);
     ApplyPresetTargets(Preset);
 }
@@ -103,9 +114,60 @@ void AMacroDriftWeatherController::ApplyPresetTargets(EMacroDriftWeather Preset)
     }
 }
 
+
+void AMacroDriftWeatherController::InitializeRain()
+{
+    if(!RainStreaks) return;
+    UStaticMesh* DropMesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+    if(!DropMesh) return;
+    RainStreaks->SetStaticMesh(DropMesh);
+    RainStreaks->SetVisibility(false,true);
+    FRandomStream Random(29718);
+    for(int32 Index=0;Index<850;++Index)
+    {
+        const FVector Location(Random.FRandRange(-1800.0f,1800.0f),
+                               Random.FRandRange(-1800.0f,1800.0f),
+                               Random.FRandRange(-300.0f,1500.0f));
+        const FTransform Transform(FRotator(8.0f,0.0f,0.0f),Location,FVector(0.012f,0.012f,0.72f));
+        RainStreaks->AddInstance(Transform);
+    }
+}
+
+void AMacroDriftWeatherController::UpdateRain(float DeltaSeconds)
+{
+    if(!bRainActive||!RainStreaks||!RainStreaks->GetStaticMesh()) return;
+    RainUpdateAccumulator+=DeltaSeconds;
+    if(RainUpdateAccumulator<0.033f) return;
+    const float Step=RainUpdateAccumulator;
+    RainUpdateAccumulator=0.0f;
+    FVector ViewLocation=GetActorLocation();
+    FRotator ViewRotation;
+    if(APlayerController* PC=GetWorld()->GetFirstPlayerController())
+        PC->GetPlayerViewPoint(ViewLocation,ViewRotation);
+    RainStreaks->SetWorldLocation(ViewLocation);
+    const int32 Count=RainStreaks->GetInstanceCount();
+    for(int32 Index=0;Index<Count;++Index)
+    {
+        FTransform Transform;
+        if(!RainStreaks->GetInstanceTransform(Index,Transform,false)) continue;
+        FVector Location=Transform.GetLocation();
+        Location.Z-=Step*FMath::FRandRange(1500.0f,2300.0f);
+        if(Location.Z<-450.0f)
+        {
+            Location.X=FMath::FRandRange(-1800.0f,1800.0f);
+            Location.Y=FMath::FRandRange(-1800.0f,1800.0f);
+            Location.Z=FMath::FRandRange(850.0f,1700.0f);
+        }
+        Transform.SetLocation(Location);
+        RainStreaks->UpdateInstanceTransform(Index,Transform,false,false,false);
+    }
+    RainStreaks->MarkRenderStateDirty();
+}
+
 void AMacroDriftWeatherController::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    UpdateRain(DeltaSeconds);
     const float Alpha=FMath::Clamp(DeltaSeconds*TransitionSpeed,0.0f,1.0f);
     if(Sun)
     {

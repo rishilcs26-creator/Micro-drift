@@ -10,6 +10,7 @@ class USkyAtmosphereComponent;
 class UExponentialHeightFogComponent;
 class UPostProcessComponent;
 class USceneComponent;
+class UInstancedStaticMeshComponent;
 
 UENUM(BlueprintType)
 enum class EMacroDriftWeather : uint8
@@ -57,6 +58,9 @@ protected:
     UPROPERTY(VisibleAnywhere, Category="Weather")
     TObjectPtr<UPostProcessComponent> PostProcess;
 
+    UPROPERTY(VisibleAnywhere, Category="Weather|Rain")
+    TObjectPtr<UInstancedStaticMeshComponent> RainStreaks;
+
     UPROPERTY(EditAnywhere, Category="Weather|Transition", meta=(ClampMin="0.1"))
     float TransitionSpeed = 8.0f;
 
@@ -70,10 +74,14 @@ private:
     float TargetFogDensity = 0.0065f;
     float TargetFogFalloff = 0.18f;
     float TargetBloom = 0.28f;
+    bool bRainActive = false;
+    float RainUpdateAccumulator = 0.0f;
     FLinearColor TargetSunColor = FLinearColor(1.0f,0.91f,0.79f);
     FLinearColor TargetFogColor = FLinearColor(0.53f,0.63f,0.72f);
     FRotator TargetSunRotation = FRotator(-32.0f,-38.0f,0.0f);
 
     void ApplyPresetTargets(EMacroDriftWeather Preset);
     void InitializeLighting();
+    void InitializeRain();
+    void UpdateRain(float DeltaSeconds);
 };
