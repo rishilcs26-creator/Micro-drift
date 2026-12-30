@@ -626,7 +626,7 @@ void AMacroDriftWorldBuilder::BuildRoadBridge()
             JointUVs.Add(FVector2D(Point.X * 0.002f, Point.Y * 0.002f));
             JointColours.Add(FLinearColor(0.035f, 0.042f, 0.05f, 1.0f));
         }
-        JointTriangles.Append({0, 2, 1, 1, 2, 3, 1, 2, 0, 3, 2, 1});
+        JointTriangles.Add(0); JointTriangles.Add(2); JointTriangles.Add(1);\n        JointTriangles.Add(1); JointTriangles.Add(2); JointTriangles.Add(3);\n        JointTriangles.Add(1); JointTriangles.Add(2); JointTriangles.Add(0);\n        JointTriangles.Add(3); JointTriangles.Add(2); JointTriangles.Add(1);
         UProceduralMeshComponent* Joint = NewObject<UProceduralMeshComponent>(this);
         if (!Joint) continue;
         Joint->SetupAttachment(RootComponent);
