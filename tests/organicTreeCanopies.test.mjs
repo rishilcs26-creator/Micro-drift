@@ -59,3 +59,23 @@ test('open-world instanced foliage uses the organic canopy geometry generator',(
  assert.doesNotMatch(main,/new THREE\.SphereGeometry\(4\.35,7,5\)/);
  assert.doesNotMatch(main,/new THREE\.ConeGeometry\(3\.8,10\.5,6\)/);
 });
+
+
+test('broadleaf crown triangles face outward for stable foliage lighting',()=>{
+ const data=createOrganicTreeCanopyGeometryData(0);
+ let outward=0,checked=0;
+ for(let face=0;face<192;face++){
+  const a=data.indices[face*3],b=data.indices[face*3+1],c=data.indices[face*3+2];
+  const ax=data.positions[a*3],ay=data.positions[a*3+1],az=data.positions[a*3+2];
+  const ux=data.positions[b*3]-ax,uy=data.positions[b*3+1]-ay,uz=data.positions[b*3+2]-az;
+  const vx=data.positions[c*3]-ax,vy=data.positions[c*3+1]-ay,vz=data.positions[c*3+2]-az;
+  const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+  const cx=(ax+data.positions[b*3]+data.positions[c*3])/3;
+  const cy=(ay+data.positions[b*3+1]+data.positions[c*3+1])/3;
+  const cz=(az+data.positions[b*3+2]+data.positions[c*3+2])/3;
+  if(nx*cx+ny*(cy-.25)+nz*cz>0)outward++;
+  checked++;
+ }
+ assert.equal(checked,192);
+ assert.ok(outward/checked>.95);
+});
