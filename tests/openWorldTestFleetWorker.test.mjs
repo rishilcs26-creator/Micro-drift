@@ -16,7 +16,7 @@ import {readFileSync} from 'node:fs';
 test('deployed QA worker module graph uses versioned cache keys for phase telemetry',()=>{
  const read=path=>readFileSync(new URL('../src/'+path,import.meta.url),'utf8');
  const main=read('main.js'),bridge=read('openWorldTestFleetWorkerBridge.js'),worker=read('openWorldTestFleetWorker.js'),runtime=read('openWorldFleetWorkerRuntime.js'),index=readFileSync(new URL('../index.html',import.meta.url),'utf8');
- assert.match(main,/openWorldTestFleetWorkerBridge\.js\?v=qa-worker-startup-watchdog-2/);
+ assert.match(main,/openWorldTestFleetWorkerBridge\.js\?v=qa-worker-throughput-rtt-3/);
  assert.ok(index.includes('src/main.js?v=')&&index.includes('&qa-worker-throughput-rtt-3\"'));
  assert.match(bridge,/openWorldTestFleetWorker\.js\?v=qa-worker-throughput-rtt-3/);
  assert.match(bridge,/openWorldTestFleet\.js\?v=qa-fleet-phase-cost-telemetry-1/);
