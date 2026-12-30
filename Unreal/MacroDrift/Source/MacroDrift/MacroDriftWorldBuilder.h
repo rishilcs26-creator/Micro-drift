@@ -63,6 +63,9 @@ protected:
     UPROPERTY(Transient)
     TObjectPtr<UInstancedStaticMeshComponent> AlpineRockfallFences;
 
+    UPROPERTY(VisibleAnywhere, Category="World|Safety")
+    TObjectPtr<UProceduralMeshComponent> AlpineRockfallNetPanels;
+
     UPROPERTY(Transient)
     TObjectPtr<UInstancedStaticMeshComponent> RoadBarrierPosts;
 
@@ -319,6 +322,7 @@ private:
     void BuildRoadsideRunoff();
     void BuildRoadDrainageGrates();
     void BuildAlpineRockfallFences();
+    void BuildAlpineRockfallNetPanels();
     void BuildAlpineRockOutcrops();
     void BuildAlpineConifers();
     void BuildAlpineUnderstory();
