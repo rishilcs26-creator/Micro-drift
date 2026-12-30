@@ -51,6 +51,9 @@ protected:
     UPROPERTY(VisibleAnywhere, Category="World")
     TObjectPtr<UProceduralMeshComponent> RoadEdgeMarkings;
 
+    UPROPERTY(VisibleAnywhere, Category="World")
+    TObjectPtr<UProceduralMeshComponent> RoadGuardrails;
+
     UPROPERTY(Transient)
     TArray<TObjectPtr<UProceduralMeshComponent>> RoadPuddles;
 
@@ -199,6 +202,12 @@ protected:
 
     UPROPERTY(EditAnywhere, Category="World|Road", meta=(ClampMin="8.0", ClampMax="40.0"))
     float RoadEdgeMarkingWidth = 18.0f;
+
+    UPROPERTY(EditAnywhere, Category="World|Road", meta=(ClampMin="60.0", ClampMax="180.0"))
+    float RoadGuardrailHeight = 92.0f;
+
+    UPROPERTY(EditAnywhere, Category="World|Road", meta=(ClampMin="4", ClampMax="24"))
+    int32 RoadGuardrailPostInterval = 10;
 
     UPROPERTY(EditAnywhere, Category="World|Atmosphere", meta=(ClampMin="0.0", ClampMax="0.03"))
     float AlpineFogDensity = 0.0065f;
