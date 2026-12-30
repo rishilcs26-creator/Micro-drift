@@ -47,11 +47,11 @@ export function buildOpenWorldGeometry(map){
  const plan=OPEN_WORLD_PLANS[map.id]||OPEN_WORLD_PLANS.desk,roads=[],scale=MAP_WORLD_SCALE,streetWidth=9.2;
  const regional=createOpenWorldRegionalRoadPlan({mapId:map.id,seed:Object.keys(MAPS).indexOf(map.id)+41,existingPaths:plan.paths});
  const pathSpecs=[
-  ...plan.paths.map(points=>({points,width:streetWidth,kind:'destination-street'})),
-  ...regional.paths.map(path=>({points:path.points.map(p=>[p.x,p.z]),width:path.width,kind:path.kind}))
+  ...plan.paths.map(points=>({points,width:streetWidth,kind:'destination-street',closed:false})),
+  ...regional.paths.map(path=>({points:path.points.map(p=>[p.x,p.z]),width:path.width,kind:path.kind,closed:path.closed}))
  ];
- for(const path of pathSpecs)for(let i=0;i<path.points.length-1;i++){
-  const rawA=path.points[i],rawB=path.points[i+1],a=[rawA[0]*scale,rawA[1]*scale],b=[rawB[0]*scale,rawB[1]*scale],dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
+ for(const path of pathSpecs)for(let i=0;i<(path.closed?path.points.length:path.points.length-1);i++){
+  const rawA=path.points[i],rawB=path.points[(i+1)%path.points.length],a=[rawA[0]*scale,rawA[1]*scale],b=[rawB[0]*scale,rawB[1]*scale],dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
   if(length<1)continue;
   roads.push({x:(a[0]+b[0])/2,z:(a[1]+b[1])/2,length,width:path.width,yaw:Math.atan2(dx,dz),kind:path.kind});
  }
@@ -79,7 +79,7 @@ export function buildOpenWorldGeometry(map){
  if(chosen.length!==4)throw new Error(map.name+' does not have four road-clear POI pockets');
  const districts=DISTRICT_TYPES.map((item,i)=>({...item,x:chosen[i].x,z:chosen[i].z}));
  const start={x:(spawnA[0]+spawnB[0])/2,z:(spawnA[1]+spawnB[1])/2,yaw:spawnYaw};
- const ribbons=pathSpecs.map(path=>({points:path.points.map(point=>[point[0]*scale,point[1]*scale]),width:path.width,kind:path.kind}));
+ const ribbons=pathSpecs.map(path=>({points:path.points.map(point=>[point[0]*scale,point[1]*scale]),width:path.width,kind:path.kind,closed:path.closed}));
  return {roads,rails:[],ribbons,colliders:{segments:[],circles:[]},start,stunt,districts,regionalRoads:{pathCount:regional.pathCount,totalLength:regional.totalLength*scale,outerRadius:regional.outerRadius*scale}};
 }
 
