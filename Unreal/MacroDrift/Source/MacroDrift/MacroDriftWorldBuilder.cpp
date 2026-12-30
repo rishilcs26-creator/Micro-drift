@@ -1195,6 +1195,8 @@ void AMacroDriftWorldBuilder::BuildRoad()
 
 void AMacroDriftWorldBuilder::BuildRoadSafetyBarriers()
 {
+    RoadBarrierPostMaterial = nullptr;
+    RoadBarrierBeamMaterial = nullptr;
     if (RoadBarrierPosts)
     {
         RoadBarrierPosts->DestroyComponent();
@@ -1234,6 +1236,8 @@ void AMacroDriftWorldBuilder::BuildRoadSafetyBarriers()
                 Material->SetVectorParameterValue(TEXT("BaseColor"), Steel);
                 Material->SetScalarParameterValue(TEXT("Roughness"), 0.68f);
                 Component->SetMaterial(0, Material);
+                if (Component == RoadBarrierPosts) RoadBarrierPostMaterial = Material;
+                if (Component == RoadBarrierBeams) RoadBarrierBeamMaterial = Material;
             }
         }
     };
@@ -1987,6 +1991,21 @@ void AMacroDriftWorldBuilder::SetRoadWetness(float Wetness)
         RoadDynamicMaterial->SetScalarParameterValue(TEXT("WetRoughness"), Roughness);
         RoadDynamicMaterial->SetScalarParameterValue(TEXT("Metallic"), FMath::Lerp(0.0f, 0.08f, CurrentRoadWetness));
         RoadDynamicMaterial->SetVectorParameterValue(TEXT("WetColor"), WetTint);
+    }
+
+    const float BarrierWetness = FMath::SmoothStep(0.07f, 0.84f, CurrentRoadWetness);
+    const FLinearColor WetSteelTint = FMath::Lerp(
+        FLinearColor(0.42f, 0.46f, 0.49f, 1.0f),
+        FLinearColor(0.31f, 0.36f, 0.40f, 1.0f), BarrierWetness);
+    for (UMaterialInstanceDynamic* BarrierMaterial : { RoadBarrierPostMaterial.Get(), RoadBarrierBeamMaterial.Get() })
+    {
+        if (!BarrierMaterial) continue;
+        BarrierMaterial->SetScalarParameterValue(TEXT("Roughness"),
+            FMath::Lerp(0.68f, 0.34f, BarrierWetness));
+        BarrierMaterial->SetScalarParameterValue(TEXT("Metallic"),
+            FMath::Lerp(0.08f, 0.22f, BarrierWetness));
+        BarrierMaterial->SetVectorParameterValue(TEXT("Color"), WetSteelTint);
+        BarrierMaterial->SetVectorParameterValue(TEXT("BaseColor"), WetSteelTint);
     }
 
     if (RoadDelineatorReflectorMaterial)
