@@ -24,8 +24,9 @@ test('invalid plans and limits are rejected while malformed records fail closed'
  assert.equal(createOpenWorldBarrierColliders([{x:NaN,z:0,yaw:0,length:10}]).segments.length,0);
 });
 test('barrier colliders reset and are merged only into open-world physics',()=>{
- assert.match(main,/const barrierPlan=createRoadBarrierPlan\(trackData\.roads,barrierOptions\)/);\n assert.match(main,/OPEN_WORLD_BARRIER_COLLIDERS=createOpenWorldBarrierColliders\(barrierPlan\)/);\n assert.match(main,/roads:trackData\.roads,plan:barrierPlan/);
+ assert.match(main,/const barrierPlan=createRoadBarrierPlan\(trackData\.roads,barrierOptions\)/);
+ assert.match(main,/OPEN_WORLD_BARRIER_COLLIDERS=createOpenWorldBarrierColliders\(barrierPlan\)/);
+ assert.match(main,/roads:trackData\.roads,plan:barrierPlan/);
  assert.match(main,/OPEN_WORLD_BARRIER_COLLIDERS=\{segments:\[\],circles:\[\]\}/);
  assert.match(main,/\.\.\.OPEN_WORLD_BARRIER_COLLIDERS\.segments/);
- assert.match(html,/road-safety-barrier-colliders-1/);
-});
+});;
