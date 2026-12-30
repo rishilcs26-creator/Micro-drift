@@ -87,6 +87,7 @@ import { createOpenWorldShrubPlan } from './openWorldShrubs.js?v=destination-roa
 import { createOpenWorldTreeSpeciesPlan } from './openWorldTreeSpecies.js?v=destination-tree-species-1';
 import { createOpenWorldArchitecturePlan, buildOpenWorldArchitecture } from './openWorldArchitecture.js?v=full-scale-destination-architecture-1';
 import { createOpenWorldObstacleColliders } from './openWorldCollision.js?v=solid-open-world-obstacles-1';
+import { sampleContinuousMountainBeltHeight } from './openWorldMountainBelt.js?v=mountain-terrain-contact-1';
 import { sampleTerrainHeight } from './terrainContact.js?v=terrain-contact-1';
 import { CockpitPOVCamera, DynamicChaseCamera, AdaptiveCinematicDirector, AdaptiveActionDirector, CAMERA_IDS, CAMERA_LABELS, CAMERA_DESCRIPTIONS, blendCameraPoses, anchorThirdPersonCameraPose } from './viewCameras.js?v=world-space-centre-lock-camera-follow-1';
 import { loadPlayerPreferences, savePlayerPreferences } from './playerPreferences.js?v=player-prefs-1';
@@ -220,6 +221,7 @@ let lastSpeedBlurIntensity=-1;
 let weatherProfile=null,weatherRain=null,weatherMist=null,weatherClock=0,weatherMaterials=[],roadWetnessMaterials=[],weatherBaseFog=null,weatherBaseBackground=null,groundDetailMaterial=null,dayNightLighting=null,nightSky=null,nightRoadMarkers=null,roadsideLuminaires=null,destinationWindowGlow=null,ambientTraffic=null;
 let openWorldSkyDome=null;
 let openWorldObstaclePlans={trees:[],buildings:[],rocks:[],ridges:[]};
+let openWorldMountainHeightPlan=null;
 const roadMarkingMaterials=[];
 const foliageWindMaterials=[];
 const foliageSunDirection=new THREE.Vector3();
@@ -801,6 +803,7 @@ function buildWorld() {
   if(scene)scene.traverse(disposeSceneResource);
   openWorldSkyDome=null;
   openWorldObstaclePlans={trees:[],buildings:[],rocks:[],ridges:[]};
+  openWorldMountainHeightPlan=null;
   boxBatches.clear();boxMaterialCache.clear();wheels.length=0;rivalDrivers.length=0;dynamicDominoes=[];windupKey=null;skidMarkMesh=null;skidMarkIndex=0;skidMarkClock=0;
   const map=MAPS[activeMapId],openWorldLayout=activeGameMode==='openWorld'?buildOpenWorldGeometry(map):null,trackData=openWorldLayout||buildTrackGeometry(map);
   openWorldTerrainPlan=openWorldLayout?createOpenWorldTerrainPlan({halfExtent:5000,tileSize:500,baseSurface:map.offroad,seed:Object.keys(MAPS).indexOf(map.id)+1}):null;
@@ -1339,6 +1342,7 @@ function buildWorld() {
     // Instanced peaks add silhouette depth without shadows, colliders or per-peak draw calls.
     const mountainPlan=createDistantMountainRangePlan({seed:Object.keys(MAPS).indexOf(map.id)+307,layers:3,peaksPerLayer:36,innerRadius:1650,layerSpacing:520,minHeight:145,maxHeight:360});
     const mountainBelt=createContinuousMountainBeltPlan({peaks:mountainPlan.peaks,innerRadius:1350,outerRadius:3650,angularSegments:192,radialSegments:20,baseHeight:18,radialSpread:310,angularSpread:1.15,geologyAmplitude:9,foothillLift:34,foothillStart:.025,foothillEnd:.56,valleyDepth:11});
+    openWorldMountainHeightPlan=mountainBelt;
     const mountainGeometry=new THREE.BufferGeometry();
     mountainGeometry.setAttribute('position',new THREE.Float32BufferAttribute(mountainBelt.positions,3));
     mountainGeometry.setIndex(mountainBelt.indices);mountainGeometry.computeVertexNormals();mountainGeometry.computeBoundingSphere();
@@ -3760,7 +3764,7 @@ function frame(){
       boost:raceInputLocked?false:state.boostRequested,
       surface:surfaceAt(engine.x,engine.z),
       surfaceAt:(x,z)=>surfaceAt(x,z),
-      terrainHeightAt:(x,z)=>sampleTerrainHeight(x,z,surfaceAt(x,z))
+      terrainHeightAt:(x,z)=>Math.max(sampleTerrainHeight(x,z,surfaceAt(x,z)),sampleContinuousMountainBeltHeight(x,z,openWorldMountainHeightPlan))
     },{...(activeGameMode==='openWorld'?OPEN_WORLD_PHYSICS_BOUNDS:WORLD_PHYSICS_BOUNDS),colliders:TRACK_COLLIDERS});
 
     runtimePhysicsStepCount++;lastPhysicsStepAt=performance.now();
