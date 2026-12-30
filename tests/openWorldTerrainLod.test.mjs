@@ -21,18 +21,19 @@ test('player movement promotes nearby chunks and demotes distant chunks without 
  const near=first.find(c=>c.x0<=1750&&c.x0+500>1750&&c.z0<=0&&c.z0+500>0);
  assert.ok(near&&near.lod===0,'chunk around the player should use highest detail');
  assert.deepEqual(plan.update(1750,0),[],'stationary player should not rebuild terrain chunks');
- const far=plan.chunks.find(c=>c.x0===-1750&&c.z0===-250);
+ const far=plan.chunks.find(c=>c.x0===-2000&&c.z0===-250);
  const moved=plan.update(-1750,0);
  assert.ok(moved.some(c=>c.id===far.id&&c.lod===0),'detail should follow the player across the region');
 });
 
 test('adjacent chunk borders sample identical world-space heights across different LODs',()=>{
  const plan=createRegionalTerrainLodPlan({heightAt,extent:1000,chunkSize:500,segments:[32,16,8,4],thresholds:[300,700,1200]});
- const left=plan.chunks.find(c=>c.cx===1&&c.cz===1);
- const right=plan.chunks.find(c=>c.cx===2&&c.cz===1);
+ const left=plan.chunks.find(c=>c.cx===0&&c.cz===1);
+ const right=plan.chunks.find(c=>c.cx===1&&c.cz===1);
  assert.notEqual(left.lod,right.lod);
- const edge=(chunk)=>{const out=[];for(let i=0;i<=chunk.segments;i++){const index=(i*(chunk.segments+1)+chunk.segments)*3;out.push([chunk.positions[index+1],chunk.positions[index+2]]);}return out;};
- const a=edge(left),b=edge(right);
+ const rightEdge=(chunk)=>{const out=[];for(let i=0;i<=chunk.segments;i++){const index=(i*(chunk.segments+1)+chunk.segments)*3;out.push([chunk.positions[index+1],chunk.positions[index+2]]);}return out;};
+ const leftEdge=(chunk)=>{const out=[];for(let i=0;i<=chunk.segments;i++){const index=i*(chunk.segments+1)*3;out.push([chunk.positions[index+1],chunk.positions[index+2]]);}return out;};
+ const a=rightEdge(left),b=leftEdge(right);
  assert.equal(a[0][1],b[0][1]);assert.equal(a[a.length-1][1],b[b.length-1][1]);
  for(const [y,z] of a){assert.ok(Math.abs(y-heightAt(0,z))<1e-5);}
 });
