@@ -1035,7 +1035,7 @@ void AMacroDriftWorldBuilder::BuildRoad()
         const FVector Right = Center + Side * HalfRoad;
         const float LeftBankOffset = -HalfRoad * FMath::Tan(BankAngle);
         const float RightBankOffset = HalfRoad * FMath::Tan(BankAngle);
-        // A subtle 1.5% crown sheds water from the centreline toward both edges.
+        // An editable crown sheds water from the centreline toward both edges.
         const float CrownDrop = HalfRoad * Crossfall;
         Vertices.Add(FVector(Left.X, Left.Y, SampleTerrainHeight(Left.X, Left.Y) + 24.0f + LeftBankOffset - CrownDrop));
         Vertices.Add(FVector(Center.X, Center.Y, SampleTerrainHeight(Center.X, Center.Y) + 24.0f));
@@ -1159,7 +1159,7 @@ void AMacroDriftWorldBuilder::BuildRoad()
                     const float Offset = Lateral + (SideIndex == 0 ? -MarkWidth * 0.5f : MarkWidth * 0.5f);
                     const FVector P = Center + Side * Offset;
                     const float BankOffset = Offset * FMath::Tan(BankAngle);
-                    const float CrownDrop = (RoadWidth * 0.5f - FMath::Abs(Offset)) * Crossfall;
+                    const float CrownDrop = FMath::Abs(Offset) * Crossfall;
                     MarkVertices.Add(FVector(P.X, P.Y, SampleTerrainHeight(P.X, P.Y) + 26.0f + BankOffset - CrownDrop));
                     MarkUVs.Add(FVector2D(float(SideIndex), T * 48.0f));
                     MarkColours.Add(FLinearColor::White);
