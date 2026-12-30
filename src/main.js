@@ -3477,7 +3477,7 @@ function frame(){
     $('hud').style.setProperty('--impact-flash',impactFlash.toFixed(3));
     const stuntHud=$('stuntScoreHud'),stuntAward=$('stuntScoreAward'),stuntLabel=$('stuntScoreLabel'),stuntTotal=$('stuntScoreTotal');
     if(stuntHud&&sim.stuntScore){stuntHud.classList.toggle('visible',sim.stuntScore.popupTimer>0);if(sim.stuntScore.popupTimer>0){stuntAward.textContent='+'+sim.stuntScore.lastAward.toLocaleString();stuntLabel.textContent=sim.stuntScore.lastLabel;}stuntTotal.textContent='STUNT SCORE · '+sim.stuntScore.totalScore.toLocaleString();}
-    car.position.set(sim.x,.08+sim.height+sampleVehicleVisualGroundOffset(sim)+sampleOpenWorldGroundHeight(sim.x,sim.z),sim.z);
+    const groundHeight=sampleOpenWorldGroundHeight(sim.x,sim.z);\n    car.position.set(sim.x,.08+sim.height+groundHeight+sampleVehicleVisualGroundOffset(sim,groundHeight),sim.z);
     car.rotation.set(sim.bodyPitch,sim.yaw,sim.bodyRoll);
     if(pcGraphicsDevice&&pcTyreContactShadowState)pcTyreContactShadowState.update({x:sim.x,z:sim.z,yaw:sim.yaw,airborne:!!sim.airborne,suspension:sim.suspension,profile:pcGraphicsProfile.id});
     const steerVisual=THREE.MathUtils.clamp(state.steer,-1,1);
