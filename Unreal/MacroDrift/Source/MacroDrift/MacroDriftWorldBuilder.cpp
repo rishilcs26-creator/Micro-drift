@@ -44,6 +44,7 @@ void AMacroDriftWorldBuilder::OnConstruction(const FTransform& Transform)
     BuildTerrain();
     BuildRoad();
     BuildAlpineRockOutcrops();
+    BuildAlpineConifers();
     BuildRoadPuddles();
     BuildAlpineStreams();
     BuildAlpineWaterfalls();
@@ -171,6 +172,56 @@ void AMacroDriftWorldBuilder::BuildAlpineRockOutcrops()
             const FTransform RockTransform(Rotation,
                 FVector(Point.X, Point.Y, GroundZ + ScaleZ * 42.0f), Scale);
             AlpineRockOutcrops->AddInstanceWorldSpace(RockTransform);
+        }
+    }
+}
+
+void AMacroDriftWorldBuilder::BuildAlpineConifers()
+{
+    if (AlpineConiferTrunks) { AlpineConiferTrunks->DestroyComponent(); AlpineConiferTrunks = nullptr; }
+    if (AlpineConiferCanopies) { AlpineConiferCanopies->DestroyComponent(); AlpineConiferCanopies = nullptr; }
+    UStaticMesh* TrunkMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+    UStaticMesh* CanopyMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cone.Cone"));
+    if (!TrunkMesh || !CanopyMesh) return;
+
+    AlpineConiferTrunks = NewObject<UInstancedStaticMeshComponent>(this);
+    AlpineConiferCanopies = NewObject<UInstancedStaticMeshComponent>(this);
+    if (!AlpineConiferTrunks || !AlpineConiferCanopies) return;
+    AlpineConiferTrunks->SetupAttachment(RootComponent);
+    AlpineConiferCanopies->SetupAttachment(RootComponent);
+    AlpineConiferTrunks->SetStaticMesh(TrunkMesh);
+    AlpineConiferCanopies->SetStaticMesh(CanopyMesh);
+    AlpineConiferTrunks->SetMobility(EComponentMobility::Static);
+    AlpineConiferCanopies->SetMobility(EComponentMobility::Static);
+    AlpineConiferTrunks->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    AlpineConiferCanopies->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    UMaterialInterface* RockBase = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/MacroDrift/Materials/M_AlpineGround.M_AlpineGround"));
+    if (!RockBase) RockBase = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    if (RockBase) { AlpineConiferTrunks->SetMaterial(0, RockBase); AlpineConiferCanopies->SetMaterial(0, RockBase); }
+    AlpineConiferTrunks->RegisterComponent();
+    AlpineConiferCanopies->RegisterComponent();
+
+    constexpr int32 TreeStations = 34;
+    for (int32 Station = 0; Station < TreeStations; ++Station)
+    {
+        const float Alpha = (float(Station) + 0.5f) / float(TreeStations);
+        const FVector Center = SampleRoadCenter(Alpha);
+        const FVector Before = SampleRoadCenter(FMath::Max(0.0f, Alpha - 0.001f));
+        const FVector After = SampleRoadCenter(FMath::Min(1.0f, Alpha + 0.001f));
+        const FVector Forward = (After - Before).GetSafeNormal2D();
+        const FVector Side = Forward.RotateAngleAxis(90.0f, FVector::UpVector);
+        for (int32 SideIndex = 0; SideIndex < 2; ++SideIndex)
+        {
+            const float SideSign = SideIndex == 0 ? -1.0f : 1.0f;
+            const float Phase = float(Station) * 1.731f + float(SideIndex) * 2.17f;
+            const float Lateral = RoadWidth * 0.5f + 1450.0f + (FMath::Sin(Phase) + 1.0f) * 520.0f;
+            const FVector Point = Center + Side * Lateral * SideSign + Forward * (FMath::Cos(Phase * 0.73f) * 260.0f);
+            const float Height = 520.0f + (FMath::Sin(Phase * 1.19f) + 1.0f) * 180.0f;
+            const float Crown = 0.82f + (FMath::Cos(Phase * 0.91f) + 1.0f) * 0.18f;
+            const float GroundZ = SampleTerrainHeight(Point.X, Point.Y);
+            const FRotator TreeYaw(0.0f, Phase * 23.0f, 0.0f);
+            AlpineConiferTrunks->AddInstanceWorldSpace(FTransform(TreeYaw, FVector(Point.X, Point.Y, GroundZ + Height * 0.36f), FVector(0.13f, 0.13f, Height / 100.0f)));
+            AlpineConiferCanopies->AddInstanceWorldSpace(FTransform(TreeYaw, FVector(Point.X, Point.Y, GroundZ + Height * 0.86f), FVector(Crown, Crown, Height / 100.0f * 0.92f)));
         }
     }
 }
