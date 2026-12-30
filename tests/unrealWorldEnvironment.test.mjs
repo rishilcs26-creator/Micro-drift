@@ -538,3 +538,11 @@ test('alpine stream channels receive sparse flow-aligned riffle highlights',()=>
  assert.match(source,/const FVector Forward = \(After - Before\)\.GetSafeNormal2D\(\)/);
  assert.match(source,/AlpineStreamRiffles->AddInstanceWorldSpace\(RiffleTransform\)/);
 });
+
+
+test('wet gravel margin topology stitches each bank independently',()=>{
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(source,/const int32 A = Sample \* 4/);
+ assert.match(source,/const int32 Bank = A \+ Edge \* 2/);
+ assert.match(source,/const int32 NextBank = Bank \+ 4/);
+});
