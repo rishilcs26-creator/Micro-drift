@@ -1013,9 +1013,9 @@ void AMacroDriftWorldBuilder::BuildRoad()
     TArray<FVector2D> UVs;
     TArray<FLinearColor> Colours;
     TArray<FProcMeshTangent> Tangents;
-    Vertices.Reserve(Samples * 2);
-    UVs.Reserve(Samples * 2);
-    Colours.Reserve(Samples * 2);
+    Vertices.Reserve(Samples * 3);
+    UVs.Reserve(Samples * 3);
+    Colours.Reserve(Samples * 3);
 
     for (int32 I = 0; I < Samples; ++I)
     {
@@ -1029,23 +1029,36 @@ void AMacroDriftWorldBuilder::BuildRoad()
         const float SignedCurvature = BeforeTangent.X * AfterTangent.Y - BeforeTangent.Y * AfterTangent.X;
         const float MaxBankRadians = FMath::DegreesToRadians(FMath::Clamp(RoadMaximumBankAngleDegrees, 0.0f, 15.0f));
         const float BankAngle = FMath::Clamp(SignedCurvature * FMath::Clamp(RoadBankingStrength, 0.0f, 3.0f), -MaxBankRadians, MaxBankRadians);
-        const FVector Left = Center - Side * RoadWidth * 0.5f;
-        const FVector Right = Center + Side * RoadWidth * 0.5f;
-        const float LeftBankOffset = -RoadWidth * 0.5f * FMath::Tan(BankAngle);
-        const float RightBankOffset = RoadWidth * 0.5f * FMath::Tan(BankAngle);
-        Vertices.Add(FVector(Left.X, Left.Y, SampleTerrainHeight(Left.X, Left.Y) + 24.0f + LeftBankOffset));
-        Vertices.Add(FVector(Right.X, Right.Y, SampleTerrainHeight(Right.X, Right.Y) + 24.0f + RightBankOffset));
+        const float HalfRoad = RoadWidth * 0.5f;
+        const FVector Left = Center - Side * HalfRoad;
+        const FVector Right = Center + Side * HalfRoad;
+        const float LeftBankOffset = -HalfRoad * FMath::Tan(BankAngle);
+        const float RightBankOffset = HalfRoad * FMath::Tan(BankAngle);
+        // A subtle 1.5% crown sheds water from the centreline toward both edges.
+        const float CrownDrop = HalfRoad * 0.015f;
+        Vertices.Add(FVector(Left.X, Left.Y, SampleTerrainHeight(Left.X, Left.Y) + 24.0f + LeftBankOffset - CrownDrop));
+        Vertices.Add(FVector(Center.X, Center.Y, SampleTerrainHeight(Center.X, Center.Y) + 24.0f));
+        Vertices.Add(FVector(Right.X, Right.Y, SampleTerrainHeight(Right.X, Right.Y) + 24.0f + RightBankOffset - CrownDrop));
         UVs.Add(FVector2D(0.0f, T * 48.0f));
+        UVs.Add(FVector2D(0.5f, T * 48.0f));
         UVs.Add(FVector2D(1.0f, T * 48.0f));
-        Colours.Add(FLinearColor(0.10f, 0.105f, 0.11f, 1.0f));
-        Colours.Add(FLinearColor(0.10f, 0.105f, 0.11f, 1.0f));
+        for (int32 Vertex = 0; Vertex < 3; ++Vertex)
+            Colours.Add(FLinearColor(0.10f, 0.105f, 0.11f, 1.0f));
     }
 
     for (int32 I = 0; I < Samples - 1; ++I)
     {
-        const int32 A = I * 2, B = A + 1, C = A + 2, D = A + 3;
-        Triangles.Add(A); Triangles.Add(C); Triangles.Add(B);
-        Triangles.Add(C); Triangles.Add(D); Triangles.Add(B);
+        const int32 A = I * 3;
+        const int32 Next = A + 3;
+        for (int32 Strip = 0; Strip < 2; ++Strip)
+        {
+            const int32 Left = A + Strip;
+            const int32 Right = Left + 1;
+            const int32 NextLeft = Next + Strip;
+            const int32 NextRight = NextLeft + 1;
+            Triangles.Add(Left); Triangles.Add(NextLeft); Triangles.Add(Right);
+            Triangles.Add(NextLeft); Triangles.Add(NextRight); Triangles.Add(Right);
+        }
     }
     UKismetProceduralMeshLibrary::CalculateTangentsForMesh(Vertices, Triangles, UVs, Normals, Tangents);
     Road->CreateMeshSection_LinearColor(0, Vertices, Triangles, Normals, UVs, Colours, Tangents, true);
@@ -1089,7 +1102,8 @@ void AMacroDriftWorldBuilder::BuildRoad()
             for (int32 Point = 0; Point < 4; ++Point)
             {
                 const FVector& P = Points[Point];
-                ShoulderVertices.Add(FVector(P.X, P.Y, SampleTerrainHeight(P.X, P.Y) + 24.0f + BankOffsets[Point]));
+                const float CrossfallDrop = FMath::Abs(Point % 2 == 0 ? HalfRoad : HalfRoad + ShoulderWidth) * 0.015f;
+                ShoulderVertices.Add(FVector(P.X, P.Y, SampleTerrainHeight(P.X, P.Y) + 24.0f + BankOffsets[Point] - CrossfallDrop));
                 ShoulderUVs.Add(FVector2D(float(Point % 2), T * 48.0f));
                 ShoulderColours.Add(FLinearColor(0.34f, 0.31f, 0.25f, 1.0f));
             }
