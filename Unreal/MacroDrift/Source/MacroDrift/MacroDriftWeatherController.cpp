@@ -167,7 +167,7 @@ void AMacroDriftWeatherController::InitializeClouds()
         CloudDynamicMaterial = UMaterialInstanceDynamic::Create(CloudMaterial, this);
         if (CloudDynamicMaterial)
         {
-            VolumetricClouds->SetMaterial(CloudDynamicMaterial);
+            VolumetricClouds->SetMaterial(0, CloudDynamicMaterial);
             CloudDynamicMaterial->SetScalarParameterValue(TEXT("Coverage"), CurrentCloudCoverage);
             CloudDynamicMaterial->SetScalarParameterValue(TEXT("CloudTime"), CloudTime);
         }

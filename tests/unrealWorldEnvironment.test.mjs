@@ -100,3 +100,15 @@ test('alpine bridge has two continuous collision-enabled steel railings',()=>{
  assert.match(source,/Rail->SetCollisionEnabled\(ECollisionEnabled::QueryAndPhysics\)/);
  assert.match(source,/SetScalarParameterValue\(TEXT\("Metallic"\), 0\.62f\)/);
 });
+
+
+test('Unreal editor validation script checks native actors and captures viewport evidence',()=>{
+ const script=read('../Unreal/MacroDrift/Content/Python/validate_macro_drift_unreal.py');
+ assert.match(script,/EXPECTED_ACTORS/);
+ assert.match(script,/MacroDriftWorldBuilder/);
+ assert.match(script,/MacroDriftWeatherController/);
+ assert.match(script,/get_all_level_actors/);
+ assert.match(script,/take_high_res_screenshot\(1920, 1080, SCREENSHOT_PATH\)/);
+ assert.match(script,/screenshot_captured/);
+ assert.match(script,/validation_report\.json/);
+});
