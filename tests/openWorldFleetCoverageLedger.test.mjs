@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createOpenWorldCoverageLedger,recordOpenWorldCoverageLedger,getOpenWorldMapCompletion} from '../src/openWorldFleetCoverageLedger.js';
 
-const report=(mapId,ids,extra={})=>({mapId,elapsedSeconds:30,processedPhysicsSteps:100,engineErrors:0,nonFiniteFrames:0,recoveryFailureEvents:0,unreachableAgents:0,coverage:{gridColumns:4,gridRows:2,totalCells:8,visitedCells:ids.length,visitedCellIds:ids,halfExtent:5000},mapAudits:{[mapId]:{roadNetworkAudit:{roadCount:10,componentCount:1},roadGradeAudit:{violationCount:0},roadCorridorAudit:{steepTransitionCount:0},waterNetworkAudit:{violationCount:0,uphillSegmentCount:0,unroutedCount:0}}},...extra});
+const report=(mapId,ids,extra={})=>({mapId,agentCount:200,elapsedSeconds:30,processedPhysicsSteps:100,engineErrors:0,nonFiniteFrames:0,recoveryFailureEvents:0,unreachableAgents:0,coverage:{gridColumns:4,gridRows:2,totalCells:8,visitedCells:ids.length,visitedCellIds:ids,halfExtent:5000},mapAudits:{[mapId]:{roadNetworkAudit:{roadCount:10,componentCount:1},roadGradeAudit:{violationCount:0},roadCorridorAudit:{steepTransitionCount:0},waterNetworkAudit:{violationCount:0,uphillSegmentCount:0,unroutedCount:0}}},...extra});
 
 test('coverage ledger accumulates unique observed cells across sessions without counting assigned routes',()=>{
  let ledger=createOpenWorldCoverageLedger();
