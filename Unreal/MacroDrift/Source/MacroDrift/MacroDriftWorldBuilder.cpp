@@ -51,6 +51,7 @@ void AMacroDriftWorldBuilder::OnConstruction(const FTransform& Transform)
     BuildTerrain();
     BuildHighAlpineSnowdrifts();
     BuildAlpineTalusScree();
+    BuildAlpineRockStrata();
     BuildRoad();
     BuildAlpineRockOutcrops();
     BuildAlpineConifers();
@@ -581,6 +582,86 @@ void AMacroDriftWorldBuilder::BuildAlpineTalusScree()
                 FTransform(Rotation, Position, Scale));
             AlpineTalusScree->SetCustomDataValue(Instance, 0,
                 0.76f + 0.2f * FMath::Frac(float(X * 7 + Y * 41) * 0.317f), false);
+        }
+    }
+}
+
+
+void AMacroDriftWorldBuilder::BuildAlpineRockStrata()
+{
+    if (AlpineRockStrata)
+    {
+        AlpineRockStrata->DestroyComponent();
+        AlpineRockStrata = nullptr;
+    }
+    UStaticMesh* StrataMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+    if (!StrataMesh) return;
+    AlpineRockStrata = NewObject<UInstancedStaticMeshComponent>(this);
+    if (!AlpineRockStrata) return;
+    AlpineRockStrata->SetupAttachment(RootComponent);
+    AlpineRockStrata->SetStaticMesh(StrataMesh);
+    AlpineRockStrata->SetMobility(EComponentMobility::Static);
+    AlpineRockStrata->SetNumCustomDataFloats(1);
+    AlpineRockStrata->SetCullDistances(18000, 46000);
+    AlpineRockStrata->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    UMaterialInterface* StrataBase = LoadObject<UMaterialInterface>(nullptr,
+        TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    if (StrataBase)
+    {
+        UMaterialInstanceDynamic* StrataMaterial = UMaterialInstanceDynamic::Create(StrataBase, this);
+        if (StrataMaterial)
+        {
+            const FLinearColor StrataTint(0.25f, 0.27f, 0.28f, 1.0f);
+            StrataMaterial->SetVectorParameterValue(TEXT("Color"), StrataTint);
+            StrataMaterial->SetVectorParameterValue(TEXT("BaseColor"), StrataTint);
+            StrataMaterial->SetScalarParameterValue(TEXT("Roughness"), 0.93f);
+            AlpineRockStrata->SetMaterial(0, StrataMaterial);
+        }
+    }
+    AlpineRockStrata->RegisterComponent();
+
+    constexpr int32 GridSamples = 29;
+    for (int32 Y = 0; Y < GridSamples; ++Y)
+    {
+        for (int32 X = 0; X < GridSamples; ++X)
+        {
+            const float JitterX = FMath::Sin(float(X * 19 + Y * 37) * 0.57f) * 0.31f;
+            const float JitterY = FMath::Cos(float(X * 11 - Y * 23) * 0.69f) * 0.31f;
+            const float WorldX = FMath::Lerp(-WorldExtent, WorldExtent,
+                (float(X) + 0.5f + JitterX) / float(GridSamples));
+            const float WorldY = FMath::Lerp(-WorldExtent, WorldExtent,
+                (float(Y) + 0.5f + JitterY) / float(GridSamples));
+            const float GroundZ = SampleTerrainHeight(WorldX, WorldY);
+            if (GroundZ < 360.0f || GroundZ > 1320.0f) continue;
+
+            const float Probe = 145.0f;
+            const float GradientX = (SampleTerrainHeight(WorldX + Probe, WorldY)
+                - SampleTerrainHeight(WorldX - Probe, WorldY)) / (2.0f * Probe);
+            const float GradientY = (SampleTerrainHeight(WorldX, WorldY + Probe)
+                - SampleTerrainHeight(WorldX, WorldY - Probe)) / (2.0f * Probe);
+            const float Slope = FMath::Sqrt(GradientX * GradientX + GradientY * GradientY);
+            if (Slope < 0.42f || Slope > 1.18f) continue;
+
+            const float ContourYaw = FMath::RadiansToDegrees(FMath::Atan2(-GradientX, GradientY));
+            const float BaseLength = 2.8f + 3.6f * FMath::Frac(float(X * 17 + Y * 7) * 0.414214f);
+            for (int32 Layer = 0; Layer < 3; ++Layer)
+            {
+                const float LayerOffset = float(Layer) - 1.0f;
+                const float AlongJitter = FMath::Sin(float(X * 31 + Y * 13 + Layer * 5) * 0.43f) * 0.62f;
+                const float Lateral = LayerOffset * (72.0f + 34.0f * Slope);
+                const float Height = GroundZ + 24.0f + float(Layer) * (18.0f + Slope * 8.0f);
+                const FVector Position(WorldX + AlongJitter * 95.0f,
+                    WorldY + Lateral, Height);
+                const FVector Scale(BaseLength * (1.0f - 0.12f * float(Layer)),
+                    0.22f + 0.09f * FMath::Frac(float(X * 5 + Y * 29 + Layer) * 0.754877f),
+                    0.12f + 0.055f * float(Layer));
+                const FRotator Rotation(0.0f, ContourYaw + AlongJitter * 9.0f,
+                    -FMath::RadiansToDegrees(FMath::Atan(GradientX)));
+                const int32 Instance = AlpineRockStrata->AddInstanceWorldSpace(
+                    FTransform(Rotation, Position, Scale));
+                AlpineRockStrata->SetCustomDataValue(Instance, 0,
+                    0.72f + 0.08f * float(Layer) + 0.12f * FMath::Frac(float(X * 13 + Y * 3) * 0.317f), false);
+            }
         }
     }
 }
