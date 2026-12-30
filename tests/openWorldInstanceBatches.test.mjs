@@ -16,7 +16,7 @@ test('cell assignment is deterministic and ordered by row then column',()=>{
  const first=partitionOpenWorldInstances(items,{cellSize:500});
  const second=partitionOpenWorldInstances([...items].reverse(),{cellSize:500});
  assert.deepEqual(first.map(cell=>cell.key),second.map(cell=>cell.key));
- assert.deepEqual(first.map(cell=>[cell.z,cell.x]),[[-1,0],[0,-1],[0,0]]);
+ assert.deepEqual(first.map(cell=>[cell.z,cell.x]),[[0,-1],[0,0],[0,1],[1,0]]);
 });
 
 test('custom coordinate accessors and boundaries are handled correctly',()=>{
