@@ -1965,6 +1965,7 @@ void AMacroDriftWorldBuilder::ApplySurfaceMaterial(UProceduralMeshComponent* Mes
         }
         Mesh->SetMaterial(0, Dynamic);
         if (Mesh == Road) RoadDynamicMaterial = Dynamic;
+        if (Mesh == RoadEdgeMarkings) RoadMarkingDynamicMaterial = Dynamic;
         if (Mesh == RoadShoulders) RoadShoulderDynamicMaterial = Dynamic;
         if (Mesh == RoadsideDrainage) RoadDrainageDynamicMaterial = Dynamic;
     }
@@ -1981,6 +1982,19 @@ void AMacroDriftWorldBuilder::SetRoadWetness(float Wetness)
         RoadDynamicMaterial->SetScalarParameterValue(TEXT("WetRoughness"), Roughness);
         RoadDynamicMaterial->SetScalarParameterValue(TEXT("Metallic"), FMath::Lerp(0.0f, 0.08f, CurrentRoadWetness));
         RoadDynamicMaterial->SetVectorParameterValue(TEXT("WetColor"), WetTint);
+    }
+
+    if (RoadMarkingDynamicMaterial)
+    {
+        RoadMarkingDynamicMaterial->SetScalarParameterValue(TEXT("Wetness"), CurrentRoadWetness);
+        const float MarkingWetness = FMath::SmoothStep(0.06f, 0.78f, CurrentRoadWetness);
+        RoadMarkingDynamicMaterial->SetScalarParameterValue(TEXT("WetRoughness"),
+            FMath::Lerp(0.48f, 0.12f, MarkingWetness));
+        RoadMarkingDynamicMaterial->SetScalarParameterValue(TEXT("Metallic"),
+            FMath::Lerp(0.02f, 0.16f, MarkingWetness));
+        RoadMarkingDynamicMaterial->SetVectorParameterValue(TEXT("WetColor"),
+            FMath::Lerp(FLinearColor(0.82f, 0.84f, 0.82f, 1.0f),
+                FLinearColor(0.58f, 0.64f, 0.68f, 1.0f), MarkingWetness));
     }
 
     if (RoadShoulderDynamicMaterial)
