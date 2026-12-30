@@ -1,11 +1,8 @@
-const VERTEX = String.raw\`
-attribute vec3 position;
-uniform mat4 modelViewMatrix;
-uniform mat4 projectionMatrix;
+const VERTEX = String.raw`
 varying vec3 vSkyDirection;
 void main(){vSkyDirection=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}
-\`;
-const FRAGMENT = String.raw\`
+`;
+const FRAGMENT = String.raw`
 precision highp float;
 uniform vec3 uSunDirection;
 uniform float uNightBlend,uRain,uMist,uTime;
@@ -37,7 +34,7 @@ void main(){
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }
-\`;
+`;
 export function createOpenWorldSkyDome(THREE,{radius=4100}={}){
  if(!THREE?.SphereGeometry||!THREE?.ShaderMaterial||!Number.isFinite(radius)||radius<1000)throw new TypeError('A valid Three.js namespace and sky radius are required');
  const geometry=new THREE.SphereGeometry(radius,48,24);
