@@ -75,7 +75,7 @@ import { getOpenWorldBiomeProfile } from './openWorldBiomeProfiles.js?v=destinat
 
 
 import { createOpenWorldSceneryColliders } from './openWorldSceneryCollision.js?v=build-491-scenery-collision-integration-1&build-490-foundation-clearance-1';
-import { createOpenWorldWeatherProfile, sampleOpenWorldWeather } from './openWorldWeather.js?v=open-world-weather-1';
+import { createOpenWorldWeatherProfile, sampleOpenWorldWeather } from './openWorldWeather.js?v=weather-gust-fronts-2';
 import { sampleOpenWorldFoliageWind } from './openWorldFoliage.js?v=wind-responsive-foliage-1';
 import { sampleOpenWorldWindDynamics } from './openWorldWindDynamics.js?v=dynamic-wind-gusts-1';
 import { createOpenWorldMistPlan, sampleOpenWorldMistField, sampleOpenWorldMistOpacity } from './openWorldMist.js?v=low-lying-mist-1';
@@ -3312,7 +3312,7 @@ function updateOpenWorldWeather(dt){
   if(!weatherProfile||!scene)return;
   weatherClock+=Math.max(0,Math.min(.05,dt||0));
   const weather=sampleOpenWorldWeather(weatherProfile,weatherClock);
-  const foliageWind=sampleOpenWorldWindDynamics(weatherProfile,weatherClock);
+  const foliageWind=sampleOpenWorldWindDynamics(weatherProfile,weatherClock,weather);
   if(weatherMist){
     const mistState=sampleOpenWorldMistOpacity(weather.mistIntensity);
     const anchor=car?.position||camera?.position;
