@@ -13,7 +13,9 @@ export function updateOpenWorldVisibilityBatches(batches,x,z) {
   let changed=0;
   for(const batch of batches){
     if(!batch||!batch.mesh)continue;
-    const dx=x<batch.minX?batch.minX-x:x>batch.maxX?x-batch.maxX:0;\n    const dz=z<batch.minZ?batch.minZ-z:z>batch.maxZ?z-batch.maxZ:0;\n    const distanceSq=dx*dx+dz*dz;
+    const dx=x<batch.minX?batch.minX-x:x>batch.maxX?x-batch.maxX:0;
+    const dz=z<batch.minZ?batch.minZ-z:z>batch.maxZ?z-batch.maxZ:0;
+    const distanceSq=dx*dx+dz*dz;
     const nextVisible=batch.visible?distanceSq<=batch.exitDistanceSq:distanceSq<=batch.enterDistanceSq;
     if(nextVisible!==batch.visible){batch.visible=nextVisible;batch.mesh.visible=nextVisible;changed++;}
   }
