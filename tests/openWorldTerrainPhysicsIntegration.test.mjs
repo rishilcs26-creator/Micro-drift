@@ -26,5 +26,5 @@ test('regional terrain uses player-centred multi-resolution chunks over the shar
  assert.match(main,/openWorldTerrainLod\.chunks\.forEach\(applyTerrainChunk\)/);
  assert.match(main,/openWorldTerrainLod\.update\(sim\.x,sim\.z\)/);
  assert.match(main,/openWorldTerrainHeightSampler=apron\.heightAt/);
- assert.match(main,/terrainAt:sampleOpenWorldGroundHeight/);
+ assert.match(main,/terrainHeightAt:sampleOpenWorldGroundHeight/);
 });
