@@ -38,5 +38,5 @@ test('ambient traffic is wired as bounded gameplay scenery with player collision
  assert.match(main,/if\(ambientTraffic\)\{/);
  assert.match(main,/OPEN_WORLD_TRAFFIC_COLLIDERS=\{segments:\[\],circles:\[\]\}/);
  assert.doesNotMatch(main,/createOpenWorldTestFleet|openWorldTestFleetWorker/);
- assert.match(html,/ambient-road-traffic-integration-1/);
+ assert.match(html,/ambient-road-traffic-collision-integration-1/);
 });
