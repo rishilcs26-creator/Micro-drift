@@ -822,6 +822,64 @@ void AMacroDriftWorldBuilder::BuildRoadBridge()
         Pier->RegisterComponent();
         BridgePiers.Add(Pier);
     }
+
+    for (UStaticMeshComponent* Existing : BridgeCrossBraces)
+    {
+        if (Existing) Existing->DestroyComponent();
+    }
+    BridgeCrossBraces.Reset();
+    if (!Cube) return;
+
+    constexpr int32 BraceBays = 10;
+    for (int32 Bay = 0; Bay < BraceBays; ++Bay)
+    {
+        const float AlphaA = float(Bay) / float(BraceBays);
+        const float AlphaB = float(Bay + 1) / float(BraceBays);
+        const float TA = FMath::Lerp(StartT, EndT, AlphaA);
+        const float TB = FMath::Lerp(StartT, EndT, AlphaB);
+        const FVector CA = SampleRoadCenter(TA);
+        const FVector CB = SampleRoadCenter(TB);
+        const FVector Forward = (CB - CA).GetSafeNormal2D();
+        const FVector Side = Forward.RotateAngleAxis(90.0f, FVector::UpVector);
+        const float ArchA = FMath::Sin(AlphaA * PI) * SpanRise;
+        const float ArchB = FMath::Sin(AlphaB * PI) * SpanRise;
+        const float ZA = CA.Z + 34.0f + ArchA - 105.0f;
+        const float ZB = CB.Z + 34.0f + ArchB - 105.0f;
+
+        for (int32 SideIndex = 0; SideIndex < 2; ++SideIndex)
+        {
+            const float SideSign = SideIndex == 0 ? -1.0f : 1.0f;
+            const FVector A(CA.X + Side.X * DeckWidth * 0.43f * SideSign,
+                            CA.Y + Side.Y * DeckWidth * 0.43f * SideSign, ZA);
+            const FVector B(CB.X + Side.X * DeckWidth * 0.43f * SideSign,
+                            CB.Y + Side.Y * DeckWidth * 0.43f * SideSign, ZB);
+            const FVector DiagonalA(A.X, A.Y, A.Z - 165.0f);
+            const FVector DiagonalB(B.X, B.Y, B.Z - 165.0f);
+            const FVector Endpoints[2][2] = { { A, DiagonalB }, { DiagonalA, B } };
+
+            for (int32 Diagonal = 0; Diagonal < 2; ++Diagonal)
+            {
+                const FVector Start = Endpoints[Diagonal][0];
+                const FVector Finish = Endpoints[Diagonal][1];
+                const FVector Delta = Finish - Start;
+                const float Length = Delta.Size();
+                if (Length < KINDA_SMALL_NUMBER) continue;
+                UStaticMeshComponent* Brace = NewObject<UStaticMeshComponent>(this);
+                if (!Brace) continue;
+                Brace->SetupAttachment(RootComponent);
+                Brace->SetStaticMesh(Cube);
+                Brace->SetWorldLocation((Start + Finish) * 0.5f);
+                Brace->SetWorldRotation(Delta.Rotation());
+                Brace->SetWorldScale3D(FVector(Length / 100.0f, 0.12f, 0.12f));
+                Brace->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+                Brace->SetMobility(EComponentMobility::Static);
+                Brace->RegisterComponent();
+                if (JointMaterial) Brace->SetMaterial(0, JointMaterial);
+                BridgeCrossBraces.Add(Brace);
+            }
+        }
+    }
+
 }
 
 void AMacroDriftWorldBuilder::ConfigureLighting()
