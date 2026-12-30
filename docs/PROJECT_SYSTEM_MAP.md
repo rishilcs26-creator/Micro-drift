@@ -59,6 +59,7 @@ mindmap
       Weather day night and fog
       Coherent wind gust fronts and directional shear
       Rain and mist driven foliage turbulence
+      Pooled wind-driven rain impact splashes
       Wind-coupled stream pool and waterfall surface glints
     Vehicle simulation
       Powertrain and torque distribution
@@ -875,3 +876,9 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Wind remains a presentation/weather transport signal and does not inject unvalidated forces into player vehicle physics.
 
 - PC volumetric cloud drift consumes the same physical wind-speed sample as rain and foliage, converted to a bounded world-space UV velocity. Cloud layers no longer treat a unit direction vector as metres-per-second drift.
+
+## Rain impact splash visuals
+
+- Rain now creates a bounded pool of expanding ground-impact rings around the player/camera. Each impact samples the authoritative rendered ground-height function, so splashes follow slopes instead of floating on a flat global plane.
+- Spawn rate follows rain intensity; wind advects impact placement slightly, and each ring expands and fades before its pooled slot is reused. The 128-instance budget avoids per-impact mesh allocation and keeps rain disabled maps free of splash geometry.
+- These are visual-only particles. They do not add collision bodies or change tyre/vehicle physics.
