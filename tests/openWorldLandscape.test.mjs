@@ -28,6 +28,12 @@ test('landscape counts and ridge dimensions are bounded',()=>{
 });
 test('invalid inputs are rejected safely',()=>{
  assert.throws(()=>createOpenWorldLandscapePlan({roads:null}),TypeError);
- assert.throws(()=>createOpenWorldLandscapePlan({treeCount:601}),RangeError);
+ assert.throws(()=>createOpenWorldLandscapePlan({treeCount:2401}),RangeError);
  assert.throws(()=>createOpenWorldLandscapePlan({extent:20}),RangeError);
+});
+
+test('expanded regional landscapes accept the 1,200-tree world budget',()=>{
+ const plan=createOpenWorldLandscapePlan({roads,districts,seed:17,treeCount:1200,extent:1900});
+ assert.equal(plan.treeCount,1200);
+ assert.ok(plan.trees.every(t=>Math.abs(t.x)<=1900&&Math.abs(t.z)<=1900));
 });
