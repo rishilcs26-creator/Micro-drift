@@ -1555,24 +1555,11 @@ function buildWorld() {
       mat
     });
     const trafficPlan=createOpenWorldCoveragePlan({halfExtent:5000,agentCount:200,gridColumns:14,lanesPerCell:8,seed:Object.keys(MAPS).indexOf(map.id)+2101});
-    if(trafficPlan.length){
-      const count=trafficPlan.length,pose=new THREE.Object3D();
-      const bodyGeometry=new THREE.BoxGeometry(1.9,.68,4.1),cabinGeometry=new THREE.BoxGeometry(1.52,.68,2.05);
-      const wheelGeometry=new THREE.CylinderGeometry(.34,.34,.22,12);wheelGeometry.rotateZ(Math.PI/2);
-      const bodyMaterial=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.52,metalness:.28});
-      const cabinMaterial=new THREE.MeshStandardMaterial({color:0x25343b,roughness:.3,metalness:.42});
-      const wheelMaterial=new THREE.MeshStandardMaterial({color:0x171b20,roughness:.88,metalness:.08});
-      const lampMaterial=new THREE.MeshStandardMaterial({color:0xffedc9,emissive:0xffd38c,emissiveIntensity:.2,transparent:true,opacity:.15,roughness:.25});
-      const tailMaterial=new THREE.MeshStandardMaterial({color:0xb61f20,emissive:0x8d1014,emissiveIntensity:.55,transparent:true,opacity:.8,roughness:.35});
-      const body=new THREE.InstancedMesh(bodyGeometry,bodyMaterial,count),cabin=new THREE.InstancedMesh(cabinGeometry,cabinMaterial,count);
-      const wheels=new THREE.InstancedMesh(wheelGeometry,wheelMaterial,count*4);
-      const headlights=new THREE.InstancedMesh(new THREE.BoxGeometry(.28,.16,.12),lampMaterial,count*2),taillights=new THREE.InstancedMesh(new THREE.BoxGeometry(.28,.16,.12),tailMaterial,count*2);
-      const palette=[0x9d3430,0xc5c8c2,0x263b4b,0xb18b55,0x34383b];
-      trafficPlan.forEach((vehicle,index)=>{body.setColorAt(index,new THREE.Color(palette[vehicle.paint%palette.length]));});
-      if(body.instanceColor)body.instanceColor.needsUpdate=true;
-      for(const batch of [body,cabin,wheels,headlights,taillights]){batch.castShadow=false;batch.receiveShadow=false;scene.add(batch);}
-      ambientTraffic={plan:trafficPlan,body,cabin,wheels,headlights,taillights,headlightMaterial:lampMaterial};
-    }
+    // Background QA fleet is deliberately simulation-only: never create or add
+    // render meshes for its 200 agents. The production physics engines and
+    // telemetry continue to run independently of the player's vehicle.
+    if(trafficPlan.length)ambientTraffic={plan:trafficPlan};
+
     const windowPlan=createDestinationWindowGlowPlan(architecturePlan.buildings,{maxWindows:240,seed:Object.keys(MAPS).indexOf(map.id)+1701});
     if(windowPlan.length){
       const windowGeometry=new THREE.BoxGeometry(1,1,.12);
@@ -3219,7 +3206,7 @@ function updateOpenWorldWeather(dt){
     if(nightRoadMarkers){const glow=sampleNightRoadMarkerGlow(light.nightBlend,weather.rainIntensity);nightRoadMarkers.material.opacity=glow.opacity;nightRoadMarkers.material.emissiveIntensity=glow.emissiveIntensity;nightRoadMarkers.mesh.visible=glow.opacity>.005;}
     if(roadsideLuminaires){const state=sampleRoadsideLuminaireState(light.nightBlend,weather.rainIntensity);roadsideLuminaires.material.opacity=state.opacity;roadsideLuminaires.material.emissiveIntensity=state.emissiveIntensity;for(const lamp of roadsideLuminaires.lights)lamp.intensity=state.lightIntensity;}
     if(destinationWindowGlow){const glow=sampleDestinationWindowGlow(light.nightBlend);destinationWindowGlow.material.opacity=glow.opacity;destinationWindowGlow.material.emissiveIntensity=glow.emissiveIntensity;destinationWindowGlow.mesh.visible=glow.visible;}
-    if(ambientTraffic){const response=sampleTrafficHeadlightResponse({nightBlend:light.nightBlend,rainIntensity:weather.rainIntensity,mistIntensity:weather.mistIntensity});ambientTraffic.headlightMaterial.opacity=response.opacity;ambientTraffic.headlightMaterial.emissiveIntensity=response.emissiveIntensity;}
+    if(ambientTraffic?.headlightMaterial){const response=sampleTrafficHeadlightResponse({nightBlend:light.nightBlend,rainIntensity:weather.rainIntensity,mistIntensity:weather.mistIntensity});ambientTraffic.headlightMaterial.opacity=response.opacity;ambientTraffic.headlightMaterial.emissiveIntensity=response.emissiveIntensity;}
   }
   if(dayNightLighting?.sun&&camera){camera.updateMatrixWorld();dayNightLighting.sun.getWorldDirection(foliageSunDirection).negate();foliageSunDirection.transformDirection(camera.matrixWorldInverse);}
   for(const material of foliageWindMaterials){
@@ -3245,7 +3232,7 @@ function updateOpenWorldWeather(dt){
     geometry.setDrawRange(0,Math.floor(count*weather.rainIntensity)*2);
     lines.visible=weather.rainIntensity>.025;lines.material.opacity=.12+weather.rainIntensity*.28;
   }
-  if(ambientTraffic){
+  if(ambientTraffic?.body){
     const samples=openWorldTestFleet?.getVehicles?.()||sampleOpenWorldTraffic(ambientTraffic.plan,weatherClock,{x:car.position.x,z:car.position.z,yaw:state.yaw,speed:Math.abs(state.speed)}),pose=new THREE.Object3D();
     const bodyScales=[[1,1,1],[1.04,1.02,1.12],[1.08,1.16,1.04]],cabinScales=[[1,1,1],[1.02,1.08,1.04],[1.12,1.16,1.12]];
     samples.forEach((vehicle,index)=>{
