@@ -798,7 +798,7 @@ function buildWorld() {
   discoveryWildlife=null;discoveryWildlifeClock=0;discoveryWildlifeTime=0;
   foliageWindMaterials.length=0;
   roadMarkingMaterials.length=0;
-  roadPuddleEffects.length=0;
+  for(const puddle of roadPuddleEffects)puddle.dispose?.();roadPuddleEffects.length=0;
   waterfallFlowMaterials.length=0;
   poolRippleMaterials.length=0;
   mountainStreamFlowMaterials.length=0;
