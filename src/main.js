@@ -130,6 +130,7 @@ import { createDestinationWindowGlowPlan, sampleDestinationWindowGlow } from './
 import { sampleTrafficHeadlightResponse } from './openWorldTrafficLighting.js?v=weather-responsive-traffic-headlights-1';
 import { createOpenWorldTrafficPlan,sampleOpenWorldTraffic } from './openWorldTraffic.js?v=progressive-brake-lamps-1';
 import { createOpenWorldTrafficColliders } from './openWorldTrafficCollision.js?v=ambient-road-traffic-collision-integration-1';
+import { createRoadEnvelopeIndex } from './openWorldRoadSafety.js?v=shared-road-envelope-index-1';
 import { createOpenWorldNightMarkerColliders } from './openWorldNightMarkerCollision.js?v=build-487-night-marker-collisions-1';
 import { createOpenWorldMountainStreamRockColliders } from './openWorldMountainStreamRockCollision.js?v=build-485-mountain-stream-rock-collisions-1';
 import { createCollisionSpatialGrid } from './collisionSpatialGrid.js?v=static-collision-grid-1';
@@ -151,9 +152,9 @@ import { createMountainRockStrataPlan } from './openWorldMountainRockStrata.js?v
 import { createMountainCliffTransitionPlan } from './openWorldMountainCliffTransitions.js?v=mountain-cliff-transitions-1';
 import { createOpenWorldMountainCliffColliders } from './openWorldMountainCliffCollision.js?v=build-480-mountain-cliff-collision-1';
 import { createOpenWorldRoadsideColliders } from './openWorldRoadsideCollision.js?v=build-481-roadside-infrastructure-collisions-2';
-import { createMountainEcologyPlan } from './openWorldMountainEcology.js?v=mountain-ecology-1';
-import { createMountainMeadowPlan } from './openWorldMountainMeadows.js?v=mountain-meadows-1';
-import { createMountainStreamPlan, auditMountainStreamFlow } from './openWorldMountainStreams.js?v=downhill-directed-stream-outlets-3';
+import { createMountainEcologyPlan } from './openWorldMountainEcology.js?v=mountain-road-ecology-clearance-1';
+import { createMountainMeadowPlan } from './openWorldMountainMeadows.js?v=mountain-road-meadow-clearance-1';
+import { createMountainStreamPlan, auditMountainStreamFlow } from './openWorldMountainStreams.js?v=mountain-road-stream-crossings-1';
 import { createMountainStreamDetailPlan } from './openWorldMountainStreamDetails.js?v=downhill-waterfall-direction-2';
 import { createMountainStreamPoolPlan } from './openWorldMountainStreamPools.js?v=mountain-stream-pools-1';
 import { createMountainPoolWetRockPlan } from './openWorldMountainWetRocks.js?v=mountain-wet-rocks-1';
@@ -1521,7 +1522,8 @@ function buildWorld() {
     cliffMesh.name='open-world-mountain-cliff-and-scree-transitions';cliffMesh.castShadow=false;cliffMesh.receiveShadow=true;scene.add(cliffMesh);
     // Ecological zoning creates clustered forests, open clearings and higher alpine scrub.
     // Each vegetation family uses one instanced batch; all foliage remains shadow-free on mobile.
-    const ecologyPlan=createMountainEcologyPlan({terrain:mountainBelt.positions,innerRadius:1350,outerRadius:3650,angularSegments:384,radialSegments:64,seed:Object.keys(MAPS).indexOf(map.id)+2401,coniferCount:120,broadleafCount:70,scrubCount:190,minSlope:0,maxSlope:34});
+    const mountainRoadIndex=createRoadEnvelopeIndex(trackData.roads,{cellSize:128,margin:64});
+    const ecologyPlan=createMountainEcologyPlan({terrain:mountainBelt.positions,roads:trackData.roads,roadIndex:mountainRoadIndex,roadClearance:16,innerRadius:1350,outerRadius:3650,angularSegments:384,radialSegments:64,seed:Object.keys(MAPS).indexOf(map.id)+2401,coniferCount:120,broadleafCount:70,scrubCount:190,minSlope:0,maxSlope:34});
     const ecologyTransform=new THREE.Object3D();
     const ecologyGeometries={
       coniferTrunk:new THREE.CylinderGeometry(.22,.38,4.8,5),coniferCanopy:new THREE.ConeGeometry(2.9,9.2,6),
@@ -1562,7 +1564,7 @@ function buildWorld() {
       for(const mesh of meshes){mesh.instanceMatrix.needsUpdate=true;if(mesh.count){mesh.computeBoundingSphere();addOpenWorldVegetationBatch(mesh,cell,{enterDistance:5200});}}
     }
     // Meadow groundcover is also split into camera-cullable regional cells.
-    const meadowPlan=createMountainMeadowPlan({terrain:mountainBelt.positions,peaks:mountainPlan.peaks,innerRadius:1350,outerRadius:3650,angularSegments:384,radialSegments:64,seed:Object.keys(MAPS).indexOf(map.id)+3301,grassCount:520,flowerCount:150,minSlope:0,maxSlope:27,rockClearance:78});
+    const meadowPlan=createMountainMeadowPlan({terrain:mountainBelt.positions,peaks:mountainPlan.peaks,roads:trackData.roads,roadIndex:mountainRoadIndex,roadClearance:6,innerRadius:1350,outerRadius:3650,angularSegments:384,radialSegments:64,seed:Object.keys(MAPS).indexOf(map.id)+3301,grassCount:520,flowerCount:150,minSlope:0,maxSlope:27,rockClearance:78});
     const meadowTransform=new THREE.Object3D();
     const meadowGrassGeometry=new THREE.ConeGeometry(.16,.78,3),meadowFlowerGeometry=new THREE.IcosahedronGeometry(.16,0);
     const meadowGrassMaterial=mat(map.id==='watch'?0x68764a:0x82905a,.99,0),meadowFlowerMaterial=mat(0xd1b77b,.9,0);
@@ -1579,7 +1581,7 @@ function buildWorld() {
     });
     // Four narrow watercourses trace low corridors through the mountain terrain.
     // A single translucent ribbon mesh keeps the stream network inexpensive to render.
-    const streamPlan=createMountainStreamPlan({terrain:mountainBelt.positions,innerRadius:1350,outerRadius:3650,angularSegments:384,radialSegments:64,streamCount:4,width:5.2,waterLift:.32,seed:Object.keys(MAPS).indexOf(map.id)+4409});
+    const streamPlan=createMountainStreamPlan({terrain:mountainBelt.positions,roads:trackData.roads,roadIndex:mountainRoadIndex,roadClearance:12,innerRadius:1350,outerRadius:3650,angularSegments:384,radialSegments:64,streamCount:4,width:5.2,waterLift:.32,seed:Object.keys(MAPS).indexOf(map.id)+4409});
     const streamGeometry=new THREE.BufferGeometry();
     streamGeometry.setAttribute('position',new THREE.Float32BufferAttribute(streamPlan.positions,3));
     streamGeometry.setAttribute('aMountainStreamFlowDirection',new THREE.Float32BufferAttribute(streamPlan.flowDirections,2));

@@ -133,7 +133,7 @@ flowchart TD
 
 ## Repository size and code families
 
-Repository inventory at the time this map was authored: **216 JavaScript source modules** and **218 Node regression test files**. The generator maintains exact counts and a full file-level inventory.
+Repository inventory at the time this map was authored: **216 JavaScript source modules** and **219 Node regression test files**. The generator maintains exact counts and a full file-level inventory.
 
 | System family | Main entry points / representative modules | Responsibility |
 |---|---|---|
@@ -192,6 +192,14 @@ Repository inventory at the time this map was authored: **216 JavaScript source 
 - Current traffic samples generate bounded oriented collision proxies that are included in the player vehicle collision set. This is gameplay traffic, not test-car simulation.
 - Traffic logic and collision geometry have Node regression coverage; visible scale, collision feel and CPU/GPU cost still require browser inspection and representative target-PC profiling.
 
+## Mountain road corridor continuity
+
+- The 384 × 64 mountain belt keeps its own spatial road-envelope index for road flattening and terrain blending.
+- One shared 128 m road-envelope index is built per destination and reused by mountain ecology, meadow and stream planners; all receive the same active `trackData.roads` descriptors.
+- Forest and scrub placement stays at least 16 m from road envelopes, meadow grass/flowers at least 6 m, and stream-water mesh segments are omitted within 12 m of a mapped road crossing.
+- Stream centreline paths and downhill-flow audits remain unchanged; only intersecting water triangles are removed, leaving a controlled road-crossing gap for drainage/culvert treatment.
+- Road descriptors, shared-index wiring, vegetation clearance and stream-gap geometry have deterministic Node tests. Visual fit of every culvert and target-PC build-time savings still require inspection/profiling.
+
 ## Expanded roadside collision coverage
 
 - Night road marker posts use bounded circle proxies derived from the exact marker plan, capped at 520 per destination.
@@ -211,7 +219,7 @@ Repository inventory at the time this map was authored: **216 JavaScript source 
 - The 10 km × 10 km terrain envelope includes a 1.35–3.65 km annular mountain belt, denser region-scale ecology and eight additional road-clear outer settlement pockets per destination. These outer districts feed the existing architecture, vegetation, grass, geology and discovery-planning systems; detailed local landmarks, water boundaries and all-area collision coverage still need further completion.
 - The production runtime no longer allocates test vehicles or a fleet heatmap; map traversability is validated through authored geometry checks and explicit, on-demand diagnostics.
 - Destination buildings now use four oriented foundation-edge collision segments per valid structure. Road safety barriers use oriented capsules and bridge portals use two support-pier circles per structure. All are derived from the same plans as visible geometry, bounded, reset on map rebuild and merged only into open-world vehicle physics.
-- Next world milestone: populate the eight outer settlement pockets with distinctive local landmarks, connect finer secondary road branches, improve traversable off-road geography and complete water-boundary collision continuity before adding isolated cosmetic props.
+- Next world milestone: populate the eight outer settlement pockets with distinctive local landmarks and local road branches, expand traversable off-road geography, and close the remaining water-boundary/collision continuity gaps.
 
 ## Outer-ring settlement generation
 
