@@ -2454,7 +2454,7 @@ void AMacroDriftWorldBuilder::BuildAlpineStreamBanks()
 
     // Irregular paired stones soften the hard procedural ribbon edges and
     // visually bind each stream to the surrounding terrain without collision cost.
-    constexpr int32 BankStations = 72;
+    const int32 BankStations = FMath::Clamp(FMath::RoundToInt(72.0f * AlpineStreamBankDensity), 24, 144);
     for (int32 StreamIndex = 0; StreamIndex < 3; ++StreamIndex)
     {
         const float BranchOffset = (float(StreamIndex) - 1.0f) * 390.0f;
@@ -2523,7 +2523,7 @@ void AMacroDriftWorldBuilder::BuildRiparianReeds()
 
     // Sparse, varied reed clumps sit just beyond the stone margins, leaving
     // the water ribbon and road corridor unobstructed.
-    constexpr int32 ReedStations = 54;
+    const int32 ReedStations = FMath::Clamp(FMath::RoundToInt(54.0f * AlpineRiparianReedDensity), 18, 108);
     for (int32 StreamIndex = 0; StreamIndex < 3; ++StreamIndex)
     {
         const float BranchOffset = (float(StreamIndex) - 1.0f) * 390.0f;
