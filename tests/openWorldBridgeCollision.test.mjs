@@ -23,7 +23,7 @@ test('invalid bridge plans and collision radii are rejected while malformed entr
  assert.equal(createOpenWorldBridgeColliders([{x:NaN,z:0,yaw:0,supportOffset:4}]).circles.length,0);
 });
 test('bridge pier colliders are reset and wired only into open-world physics',()=>{
- assert.match(main,/OPEN_WORLD_BRIDGE_COLLIDERS=createOpenWorldBridgeColliders\(bridgePlan\)/);
+ assert.match(main,/OPEN_WORLD_BRIDGE_COLLIDERS=openWorldLayout\?createOpenWorldBridgeColliders\(bridgePlan\):\{segments:\[\],circles:\[\]\}/);
  assert.match(main,/OPEN_WORLD_BRIDGE_COLLIDERS=\{segments:\[\],circles:\[\]\}/);
  assert.match(main,/OPEN_WORLD_BRIDGE_COLLIDERS\.circles/);
  assert.match(html,/build-479-open-world-bridge-pier-collisions-1/);
