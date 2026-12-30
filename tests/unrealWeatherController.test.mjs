@@ -79,8 +79,8 @@ test('weather presets drive a configurable native volumetric cloud layer',()=>{
  assert.match(header,/UVolumetricCloudComponent/);
  assert.match(header,/CloudMaterial/);
  assert.match(header,/TargetCloudCoverage/);
- assert.match(source,/SetLayerBottomAltitude\(2400\.0f\)/);
- assert.match(source,/SetLayerHeight\(5200\.0f\)/);
+ assert.match(source,/SetLayerBottomAltitude\(2\.4f\)/);
+ assert.match(source,/SetLayerHeight\(5\.2f\)/);
  for(const coverage of ['0\.08f','0\.82f','0\.42f','0\.96f','0\.24f']) assert.match(source,new RegExp('TargetCloudCoverage='+coverage));
  assert.match(source,/CloudDynamicMaterial->SetScalarParameterValue\(TEXT\("CloudTime"\), CloudTime\)/);
  assert.match(source,/CloudDynamicMaterial->SetVectorParameterValue\(TEXT\("WindDirection"\)/);
