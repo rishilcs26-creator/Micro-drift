@@ -1019,3 +1019,14 @@ test('road surface sampling is editor-configurable and uses a high-fidelity defa
  assert.match(source,/Vertices\.Reserve\(Samples \* 2\)/);
  assert.match(source,/Road->CreateMeshSection_LinearColor\(0, Vertices, Triangles, Normals, UVs, Colours, Tangents, true\)/);
 });
+
+
+test('road banking follows signed curvature with bounded editor controls',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/RoadBankingStrength = 1\.0f/);
+ assert.match(header,/RoadMaximumBankAngleDegrees = 8\.0f/);
+ assert.match(source,/const float SignedCurvature = BeforeTangent\.X \* AfterTangent\.Y - BeforeTangent\.Y \* AfterTangent\.X/);
+ assert.match(source,/FMath::Clamp\(SignedCurvature \* FMath::Clamp\(RoadBankingStrength, 0\.0f, 3\.0f\), -MaxBankRadians, MaxBankRadians\)/);
+ assert.match(source,/FMath::Tan\(BankAngle\)/);
+});
