@@ -227,6 +227,7 @@ const OPEN_WORLD_FLEET_HISTORY_KEY='macro-drift.open-world-fleet-history.v1';
 let openWorldFleetHistory={};
 try{const saved=JSON.parse(localStorage.getItem(OPEN_WORLD_FLEET_HISTORY_KEY)||'{}');if(saved&&typeof saved==='object'&&!Array.isArray(saved))openWorldFleetHistory=saved;}catch{}
 function persistOpenWorldFleetReport(){if(!openWorldTestFleet)return;try{const report=openWorldTestFleet.getReport();openWorldFleetHistory={...openWorldFleetHistory,[report.mapId||activeMapId]:report};localStorage.setItem(OPEN_WORLD_FLEET_HISTORY_KEY,JSON.stringify(openWorldFleetHistory));}catch{}}
+window.addEventListener('pagehide',persistOpenWorldFleetReport);
 const roadMarkingMaterials=[];
 const foliageWindMaterials=[];
 const foliageSunDirection=new THREE.Vector3();
