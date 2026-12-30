@@ -3130,6 +3130,7 @@ function updateOpenWorldWeather(dt){
     if(ambientTraffic){const response=sampleTrafficHeadlightResponse({nightBlend:light.nightBlend,rainIntensity:weather.rainIntensity,mistIntensity:weather.mistIntensity});ambientTraffic.headlightMaterial.opacity=response.opacity;ambientTraffic.headlightMaterial.emissiveIntensity=response.emissiveIntensity;}
   }
   if(dayNightLighting?.sun&&camera){camera.updateMatrixWorld();dayNightLighting.sun.getWorldDirection(foliageSunDirection).negate();foliageSunDirection.transformDirection(camera.matrixWorldInverse);}
+  const foliageWeatherWetness=weatherProfile?sampleOpenWorldWeather(weatherProfile,weatherClock).wetness:0;
   for(const material of foliageWindMaterials){
     const shader=material.userData.foliageWindShader;
     if(!shader)continue;
@@ -3137,7 +3138,7 @@ function updateOpenWorldWeather(dt){
       time:weatherClock,windX:foliageWind.x,windZ:foliageWind.z,sway:foliageWind.sway,
       sunDirection:foliageSunDirection,
       sunIntensity:getLeafSunTransmissionIntensity(dayNightLighting?.sun?.intensity??3.4),
-      leafWetness:weatherProfile?sampleOpenWorldWeather(weatherProfile,weatherClock).wetness:0
+      leafWetness:foliageWeatherWetness
     });
   }
   if(weatherRain){
