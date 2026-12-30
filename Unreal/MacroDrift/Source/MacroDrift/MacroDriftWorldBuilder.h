@@ -311,6 +311,9 @@ protected:
     UPROPERTY(EditAnywhere, Category="World|Performance", meta=(ClampMin="15.0", ClampMax="120.0"))
     float AlpineFoliageUpdateRate = 45.0f;
 
+    UPROPERTY(EditAnywhere, Category="World|Performance", meta=(ClampMin="10.0", ClampMax="60.0"))
+    float AlpineWeatherUpdateRate = 30.0f;
+
 private:
     UPROPERTY(Transient)
     TObjectPtr<UMaterialInstanceDynamic> RoadDynamicMaterial;
@@ -335,6 +338,7 @@ private:
     float TargetWeatherIntensity = 0.0f;
     float FoliageWindTime = 0.0f;
     float FoliageWindUpdateAccumulator = 0.0f;
+    float AlpineWeatherUpdateAccumulator = 0.0f;
     TArray<FTransform> AlpineCanopyRestTransforms;
     TArray<float> AlpineCanopyWindPhases;
     void UpdateAlpineFoliageWind(float DeltaSeconds);
