@@ -1653,7 +1653,9 @@ function buildWorld() {
       const cascadeMaterial=new THREE.MeshStandardMaterial({color:0xa8c9ce,roughness:.2,metalness:.04,transparent:true,opacity:.78,side:THREE.DoubleSide,depthWrite:false});
       cascadeMaterial.onBeforeCompile=shader=>{
         shader.uniforms.uWaterfallTime=flowUniforms.time;
-        shader.uniforms.uWaterfallIntensity=flowUniforms.intensity;\n        shader.uniforms.uWaterfallWind=flowUniforms.wind;\n        shader.uniforms.uWaterfallTurbulence=flowUniforms.turbulence;
+        shader.uniforms.uWaterfallIntensity=flowUniforms.intensity;
+        shader.uniforms.uWaterfallWind=flowUniforms.wind;
+        shader.uniforms.uWaterfallTurbulence=flowUniforms.turbulence;
         shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWaterfallWorldPosition;');
         shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvWaterfallWorldPosition=(modelMatrix*vec4(transformed,1.0)).xyz;');
         shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWaterfallWorldPosition;\nuniform float uWaterfallTime;\nuniform float uWaterfallIntensity;\nuniform vec2 uWaterfallWind;\nuniform float uWaterfallTurbulence;');
