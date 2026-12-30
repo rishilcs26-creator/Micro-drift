@@ -36,5 +36,23 @@ export function createContinuousMountainBeltPlan({peaks=[],innerRadius=1350,oute
    if(ri<radialSegments&&ai<angularSegments){const a=ri*(angularSegments+1)+ai,b=a+1,c=a+angularSegments+1,d=c+1;indices.push(a,b,c,b,d,c);}
   }
  }
- return Object.freeze({positions:Object.freeze(positions),indices:Object.freeze(indices),vertexCount:positions.length/3,triangleCount:indices.length/3,angularSegments,radialSegments});
+ return Object.freeze({positions:Object.freeze(positions),indices:Object.freeze(indices),vertexCount:positions.length/3,triangleCount:indices.length/3,angularSegments,radialSegments,innerRadius,outerRadius});
+}
+
+
+export function sampleContinuousMountainBeltHeight(x,z,plan){
+ if(!Number.isFinite(x)||!Number.isFinite(z)||!plan||!Array.isArray(plan.positions))return 0;
+ const {innerRadius,outerRadius,angularSegments,radialSegments,positions}=plan;
+ if(![innerRadius,outerRadius,angularSegments,radialSegments].every(Number.isFinite)||!Number.isInteger(angularSegments)||!Number.isInteger(radialSegments)||angularSegments<1||radialSegments<1)return 0;
+ const radius=Math.hypot(x,z);
+ if(radius<=innerRadius||radius>=outerRadius)return 0;
+ let angle=Math.atan2(z,x);if(angle<0)angle+=Math.PI*2;
+ const radial=(radius-innerRadius)/(outerRadius-innerRadius)*radialSegments;
+ const angular=angle/(Math.PI*2)*angularSegments;
+ const ri=Math.min(radialSegments-1,Math.floor(radial)),ai=Math.min(angularSegments-1,Math.floor(angular));
+ const u=radial-ri,v=angular-ai,stride=angularSegments+1;
+ const heightAt=(r,a)=>positions[(r*stride+a)*3+1];
+ const a=heightAt(ri,ai),b=heightAt(ri,ai+1),c=heightAt(ri+1,ai),d=heightAt(ri+1,ai+1);
+ if(![a,b,c,d].every(Number.isFinite))return 0;
+ return u+v<=1?a*(1-u-v)+b*v+c*u:b*(1-u)+d*(u+v-1)+c*(1-v);
 }
