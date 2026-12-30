@@ -1399,5 +1399,5 @@ test('alpine weather scene updates run at an editable bounded cadence without dr
  assert.match(weather,/const float WeatherDeltaSeconds = AlpineWeatherUpdateAccumulator/);
  assert.match(weather,/AlpineWeatherUpdateAccumulator = FMath::Fmod\(AlpineWeatherUpdateAccumulator, UpdateInterval\)/);
  assert.match(weather,/CurrentWeatherIntensity, TargetWeatherIntensity, WeatherDeltaSeconds/);
- assert.match(weather,/CurrentRoadWetness, RainSoak, FMath::Clamp\(WeatherDeltaSeconds, 0\.0f, 0\.1f\)/);
+ assert.match(weather,/CurrentRoadWetness, RainSoak, WeatherDeltaSeconds/);
 });
