@@ -22,3 +22,8 @@ test('invalid topology and malformed layouts fail early',()=>{
  assert.throws(()=>createOuterRegionalRoadPlan({segments:8}),RangeError);
  assert.throws(()=>extendOpenWorldRegionalNetwork({layout:{roads:[]}}),TypeError);
 });
+
+test('regional terrain and ecology extend beyond the new outer road belt',async()=>{
+ const source=await (await import('node:fs/promises')).readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(source,/extent:1940,segments:192/);assert.match(source,/treeCount:1200,extent:1900/);assert.match(source,/maxCount:3200,extent:1880/);assert.match(source,/maxCount:640,extent:1900/);
+});
