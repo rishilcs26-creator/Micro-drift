@@ -14,7 +14,7 @@ This repository, not a long ChatGPT transcript, is the durable source of truth. 
 - Preserve four supplied original GLB cars and embedded materials. PC wheel articulation requires real-asset pivot/isolation validation; mobile vehicle LOD stays static until separately validated.
 - Keep eleven destinations, full-scale terrain/roads, regional infrastructure, off-road traversal, weather, day/night, wildlife and discoveries coherent.
 - Maintain `docs/PROJECT_SYSTEM_MAP.md`; regenerate with `node scripts/generateProjectSystemMap.mjs` and commit generator + generated map together.
-- Autonomous QA target: 200 independent cars/map, off-road exploration, collisions/recovery, spatial coverage and persistent telemetry. Isolate QA physics from player simulation and time-slice it.
+- Production policy: no always-running 200-car QA fleet, workers, telemetry or coverage loops. Keep the player simulation isolated; use deterministic on-demand tests and focused browser diagnostics only.
 
 ## Why progress appeared slow
 At this snapshot the repository had **30 open pull requests**, including duplicate/overlapping feature branches. Several Actions workflows were queued/running; the recent height-fog effort had duplicate branches/PRs and repeated failed, cancelled and successful runs. This creates stale branch bases, duplicated CI cost, merge conflicts and context switching. The bottleneck is integration throughput and repeated rediscovery—not a shortage of feature ideas.
@@ -27,7 +27,7 @@ Use a small number of substantial independent lanes:
 2. Vehicle/handling: original GLBs, pivots, suspension, tyres, drivetrain, drifting, collision.
 3. PC rendering: lighting, shadows, HDR, atmosphere, volumetric clouds, fog, reflections, PBR, vegetation/effects.
 4. World content/simulation: roads/infrastructure, settlements, ecology, water, weather, wildlife/discoveries.
-5. Autonomous QA/performance: 200-car fleet, coverage, telemetry, deterministic regression and profiling.
+5. QA/performance: deterministic automated regression, focused browser diagnostics and profiling. Do not restore the removed production 200-car fleet.
 
 For each batch:
 - Record one current `main` SHA and start all work from it.
