@@ -21,6 +21,7 @@ import {sampleSuspensionAlignment} from './suspensionAlignment.js?v=per-wheel-al
 import {sampleSuspensionGeometry} from './suspensionGeometry.js?v=adaptive-suspension-geometry-1';
 import {createSoftGroundRutState,sampleSoftGroundRutHeight,stepSoftGroundRuts} from './softGroundRuts.js?v=soft-ground-tire-ruts-1';
 import {sampleTerrainHeight} from './terrainContact.js?v=terrain-contact-1';
+import {sampleTerrainSlopeAcceleration} from './terrainSlopeForces.js?v=terrain-slope-gravity-1';
 import {sampleAdaptiveSuspensionDamping} from './suspensionDamping.js?v=adaptive-suspension-damping-1';
 import {sampleProgressiveSuspensionStops} from './suspensionStops.js?v=progressive-suspension-stops-1';
 import {stepTireThermalGrip} from './tireThermalGrip.js?v=progressive-tire-thermal-grip-1';
@@ -212,6 +213,10 @@ export class MacroDriftEngine {
     let oldLong=this.vx*oldFx+this.vz*oldFz;
     let oldLat=this.vx*oldRx+this.vz*oldRz;
     if(!Number.isFinite(oldLong)||!Number.isFinite(oldLat)){oldLong=0;oldLat=0;this.vx=0;this.vz=0;}
+    const slopeAcceleration=sampleTerrainSlopeAcceleration({pitch:this.terrainPitch,roll:this.terrainRoll,grounded:this.grounded,gravity:c.gravity??9.81});
+    this.vx+=(oldFx*slopeAcceleration.longitudinal+oldRx*slopeAcceleration.lateral)*dt;
+    this.vz+=(oldFz*slopeAcceleration.longitudinal+oldRz*slopeAcceleration.lateral)*dt;
+    oldLong=this.vx*oldFx+this.vz*oldFz;oldLat=this.vx*oldRx+this.vz*oldRz;
     const speedBeforeTurn=Math.hypot(oldLong,oldLat);
     const steeringRate=Number.isFinite(c.steeringResponseRate)?clamp(c.steeringResponseRate,2,40):14;
     this.steer+=(this.steerTarget-this.steer)*(1-Math.exp(-steeringRate*dt));
