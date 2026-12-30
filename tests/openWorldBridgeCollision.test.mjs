@@ -8,7 +8,7 @@ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 test('bridge support piers become two oriented collision circles per bridge',()=>{
  const result=createOpenWorldBridgeColliders([{x:10,z:20,yaw:0,supportOffset:6}]);
  assert.equal(result.segments.length,0);assert.equal(result.circles.length,2);
- assert.deepEqual(result.circles.map(p=>[p.x,p.z]),[[16,20],[4,20]]);
+ assert.deepEqual(result.circles.map(p=>[p.x,p.z]),[[4,20],[16,20]]);
  assert.ok(result.circles.every(p=>p.radius===.34&&p.kind==='bridge-pier'));
 });
 test('bridge pier colliders follow the generated bridge plan',()=>{
