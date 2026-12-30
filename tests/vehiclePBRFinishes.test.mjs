@@ -14,7 +14,7 @@ function fixture(){
  let previousCalled=false;
  source.onBeforeCompile=(shader)=>{previousCalled=true;shader.uniforms.sourceHook={value:1};};
  source.customProgramCacheKey=()=>'gltf-source';
- const mesh={isMesh:true,geometry:{},material:source};
+ const mesh={isMesh:true,geometry:{attributes:{position:{count:2,getY(i){return i===0?-.14:.14;}}}},material:source};
  const root={traverse(fn){fn(mesh);}};
  return {root,mesh,source,map,get previousCalled(){return previousCalled;}};
 }
@@ -48,6 +48,8 @@ test('vehicle surface shader composes with GLTF hooks and exposes clamped live w
  assert.equal(f.previousCalled,true);
  assert.equal(shader.uniforms.sourceHook.value,1);
  assert.equal(shader.uniforms.uMacroVehicleWetness.value,0);
+ assert.equal(shader.uniforms.uMacroVehicleMinY.value,-.14);
+ assert.ok(Math.abs(shader.uniforms.uMacroVehicleHeight.value-.28)<1e-8);
  assert.match(shader.vertexShader,/\nvarying vec3 vMacroVehicleLocalPosition/);
  assert.match(shader.vertexShader,/\nvMacroVehicleLocalPosition=transformed/);
  assert.match(shader.fragmentShader,/macroVehicleDustMask/);
@@ -86,4 +88,10 @@ test('loader and frame loop import the exact same surface-response module instan
  const specifier="vehiclePBRFinishes.js?v=build-284-asset-native-surface-realism";
  assert.ok(main.includes(specifier));
  assert.ok(loader.includes(specifier));
+});
+
+test('PC reflection materials are rebound after GLB loading and refreshed when switching vehicles',()=>{
+ const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/Promise\.resolve\(pcFinishTarget\.userData\.referenceModelPromise\)\.then\(result=>\{if\(result\?\.loaded&&car===pcFinishTarget\)[\s\S]{0,300}bindPCVehicleReflectionMaterials/);
+ assert.match(main,/car=nextCar;[\s\S]{0,900}configurePCVehicleReflections\(pcVehicleReflectionState/);
 });
