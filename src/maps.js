@@ -82,7 +82,7 @@ export function buildOpenWorldGeometry(map){
  const innerDistricts=DISTRICT_TYPES.map((item,i)=>({...item,x:chosen[i].x,z:chosen[i].z}));
  const outerSettlements=createOpenWorldOuterSettlementPlan({outerNodes:regional.outerNodes,roads,outerRadius:regional.outerRadius,worldScale:scale,seed:Object.keys(MAPS).indexOf(map.id)+401,districtTypes:DISTRICT_TYPES});
  const districts=[...innerDistricts,...outerSettlements];
-  const outerSettlementRoads=createOpenWorldOuterSettlementRoadPlan({settlements:outerSettlements,outerNodes:regional.outerNodes,worldScale:scale,seed:Object.keys(MAPS).indexOf(map.id)+901});
+  const outerSettlementRoads=createOpenWorldOuterSettlementRoadPlan({settlements:outerSettlements,outerNodes:regional.outerNodes,worldScale:scale});
   roads.push(...outerSettlementRoads.roads);
   const start={x:(spawnA[0]+spawnB[0])/2,z:(spawnA[1]+spawnB[1])/2,yaw:spawnYaw};
   const ribbons=[
