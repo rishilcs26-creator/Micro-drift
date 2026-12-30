@@ -39,7 +39,8 @@ mindmap
       Near-player prioritized terrain rebuild queue
       Maximum two chunk geometry rebuilds per physics tick
       500 m spatial vegetation batches
-      Distance and hysteresis visibility budgets\n      Round-robin visibility scheduler: max 128 batches per physics tick
+      Distance and hysteresis visibility budgets
+      Round-robin visibility scheduler: max 128 batches per physics tick
       Far-field vegetation density LOD proxies
       500 m cell-based building detail and silhouette LOD
       Deterministic representative instance sampling
@@ -49,7 +50,11 @@ mindmap
         Outer regional loop
         Eight local access loops
         Feeder roads to destination streets
-      Road network and shoulders\n      Grade-limited procedural road-to-terrain tie-ins\n        Flat road-clearance datum\n        Configurable maximum roadside rise\n        Quintic C2 fade continuity
+      Road network and shoulders
+      Grade-limited procedural road-to-terrain tie-ins
+        Flat road-clearance datum
+        Configurable maximum roadside rise
+        Quintic C2 fade continuity
       Bridges and roadside infrastructure
       Districts and architecture
       Mountains cliffs and geology
@@ -100,7 +105,11 @@ flowchart TD
   WORLD --> ARCHLOD[500 m building cells: detailed architecture to far silhouette proxies]
   ARCHLOD --> SCENE[Render-only LOD; full collision geometry retained]
   VEGETATIONLOD --> SCENE
-  STREAM --> SCENE\n  TERRAIN --> TERRAINLOD[100 regional terrain chunks: four LOD levels with transition hysteresis]\n  NATURE --> SCENERYLOD[500 m spatial batches and distance-aware visibility budgets]\n  TERRAINLOD --> SCENE\n  SCENERYLOD --> SCENE
+  STREAM --> SCENE
+  TERRAIN --> TERRAINLOD[100 regional terrain chunks: four LOD levels with transition hysteresis]
+  NATURE --> SCENERYLOD[500 m spatial batches and distance-aware visibility budgets]
+  TERRAINLOD --> SCENE
+  SCENERYLOD --> SCENE
   WORLD --> ROADS[Roads, bridges, shoulders, structures and colliders]
   WORLD --> NATURE[Mountains, geology, vegetation, water and wildlife]
   WORLD --> WEATHER[Weather, day/night, wind, fog and wetness]
@@ -134,7 +143,8 @@ Repository inventory at the time this map was authored: **209 JavaScript source 
 | Open-world terrain | `src/openWorldTerrain.js`, `src/openWorldTerrainBlend.js`, `src/openWorldTerrainRelief.js`, `src/terrainContact.js`, `src/openWorldTerrainLod.js`, `src/openWorldMountainBelt.js`, `src/terrainSlopeForces.js` | Shared 10 km terrain and 384 × 64 mountain heightfields, road-safe mountain blending, player contact sampling and grounded downhill gravity. |
 | Roads and infrastructure | `src/openWorldRoad*.js`, `src/openWorldRetainingWalls.js`, `src/roadsideInfrastructure.js`, `src/roadsideLighting.js` | Road geometry, shoulders, barriers, markings, cuttings, drainage, reflectors, lamps and bridges. |
 | World collisions | `src/openWorld*Collision.js` | Static collision proxies for scenery, cliffs, buildings, roadside assets and other world structures. |
-| Architecture HLOD | `src/openWorldArchitecture.js`, `src/openWorldArchitectureLod.js`, `src/openWorldVegetationVisibility.js` | Full-detail building groups and one-box far silhouettes are partitioned into 500 m cells; visibility switches with hysteresis while collision plans retain full building dimensions. |\n| Mountains and ecology | `src/openWorldMountain*.js`, `src/openWorldGeology.js`, `src/openWorldTreeSpecies.js`, `src/openWorldGrass.js`, `src/openWorldShrubs.js`, `src/openWorldWildflowers.js`, `src/openWorldInstanceBatches.js`, `src/openWorldVegetationVisibility.js` | Mountain belts, cliffs, strata, meadows, streams, forest, spatial instance batches and distance/hysteresis visibility. |
+| Architecture HLOD | `src/openWorldArchitecture.js`, `src/openWorldArchitectureLod.js`, `src/openWorldVegetationVisibility.js` | Full-detail building groups and one-box far silhouettes are partitioned into 500 m cells; visibility switches with hysteresis while collision plans retain full building dimensions. |
+| Mountains and ecology | `src/openWorldMountain*.js`, `src/openWorldGeology.js`, `src/openWorldTreeSpecies.js`, `src/openWorldGrass.js`, `src/openWorldShrubs.js`, `src/openWorldWildflowers.js`, `src/openWorldInstanceBatches.js`, `src/openWorldVegetationVisibility.js` | Mountain belts, cliffs, strata, meadows, streams, forest, spatial instance batches and distance/hysteresis visibility. |
 | Water and weather | `src/openWorldWeather.js`, `src/openWorldMist.js`, `src/openWorldStreamFlow.js`, `src/openWorldWaterfallFlow.js`, `src/openWorldTireSpray.js` | Weather states, wind, rain, fog, water motion, spray and wet-road response. |
 | Discovery and world life | `src/openWorldDiscoveries.js`, `src/openWorldDiscovery*.js`, `src/openWorldScenicStops.js` | Discoverable sites, landscape transitions, wildlife, scenic stops and journal data. |
 | Vehicle core | `src/engine.js`, `src/vehicle3dPhysics.js`, `src/macroDriftDrivingSystem.js`, `src/terrainSlopeForces.js` | Vehicle state, physical simulation, terrain-grade gravity and driving integration. |
@@ -177,11 +187,15 @@ Repository inventory at the time this map was authored: **209 JavaScript source 
 
 ## Current scale and world-density audit
 
-- Open-world terrain is planned over a **10 km × 10 km** envelope in **500 m** planning tiles (20 × 20 tiles).\n- Terrain rendering uses 100 player-centred 1 km chunks with four power-of-two detail levels (32/16/8/4 subdivisions) and 32 m edge skirts. LOD transitions use configurable 150 m hysteresis; all levels sample the same authoritative height field. Runtime changes are prioritized by player distance and capped at two chunk geometry rebuilds per physics tick; pending changes converge over subsequent ticks.\n- Vegetation and ecology are spatially instanced into 500 m batches (distant ridgelines use 1 km batches) with family-specific distance visibility budgets and hysteresis. This is a rendering policy, not a change to physical collision or terrain sampling.\n- Destination buildings are partitioned into 500 m cells. Within 1.8 km, full facade detail is shown; beyond the 2.1 km exit hysteresis, a single simplified silhouette box per building replaces the detail group, and cells outside the 5.7/6.3 km visibility hysteresis are hidden. Full building collider plans are built before visual partitioning and remain unchanged.
+- Open-world terrain is planned over a **10 km × 10 km** envelope in **500 m** planning tiles (20 × 20 tiles).
+- Terrain rendering uses 100 player-centred 1 km chunks with four power-of-two detail levels (32/16/8/4 subdivisions) and 32 m edge skirts. LOD transitions use configurable 150 m hysteresis; all levels sample the same authoritative height field. Runtime changes are prioritized by player distance and capped at two chunk geometry rebuilds per physics tick; pending changes converge over subsequent ticks.
+- Vegetation and ecology are spatially instanced into 500 m batches (distant ridgelines use 1 km batches) with family-specific distance visibility budgets and hysteresis. This is a rendering policy, not a change to physical collision or terrain sampling.
+- Destination buildings are partitioned into 500 m cells. Within 1.8 km, full facade detail is shown; beyond the 2.1 km exit hysteresis, a single simplified silhouette box per building replaces the detail group, and cells outside the 5.7/6.3 km visibility hysteresis are hidden. Full building collider plans are built before visual partitioning and remain unchanged.
 - Every open-world destination receives a deterministic connected regional road hierarchy: an inner distributor loop, eight radial arterials, an outer regional loop, eight local access loops and feeder links into authored destination streets. The outer loop reaches approximately 4.32 km from the centre (8.64 km across), with about 18–22 km of connected roads depending on the map seed.
 - Roads retain a common level datum. The mountain heightfield is flattened across road envelopes so the mountain mesh cannot bury roads; off-road player physics now receives downhill gravity from the same sampled mountain surface.
 - The 10 km × 10 km terrain envelope now includes a 1.35–3.65 km annular mountain belt and denser region-scale ecology, but outer settlements, detailed destinations, water boundaries and all-area collision coverage remain unfinished.
-- The production runtime no longer allocates test vehicles or a fleet heatmap; map traversability is validated through authored geometry checks and explicit, on-demand diagnostics.\n- Destination buildings now use four oriented foundation-edge collision segments per valid structure. Road safety barriers use oriented capsules and bridge portals use two support-pier circles per structure. All are derived from the same plans as visible geometry, bounded, reset on map rebuild and merged only into open-world vehicle physics.
+- The production runtime no longer allocates test vehicles or a fleet heatmap; map traversability is validated through authored geometry checks and explicit, on-demand diagnostics.
+- Destination buildings now use four oriented foundation-edge collision segments per valid structure. Road safety barriers use oriented capsules and bridge portals use two support-pier circles per structure. All are derived from the same plans as visible geometry, bounded, reset on map rebuild and merged only into open-world vehicle physics.
 - Next world milestone: extend authored settlements, secondary road branches, landmarks and traversable off-road geography into the outer 10 km envelope before adding isolated cosmetic props.
 
 ## Streaming design and research basis
@@ -238,7 +252,8 @@ The suite currently contains 210 `.test.mjs` files. Important test families incl
 | Tyres, brakes and suspension | `tireContactPatch.test.mjs`, `combinedSlip.test.mjs`, `brakeThermals.test.mjs`, `suspensionGeometry.test.mjs` | Component-level dynamics and thermal/geometry contracts. |
 | Open-world maps | `openWorldTerrain.test.mjs`, `openWorldLandscape.test.mjs`, `openWorldRoadInfrastructure.test.mjs`, `openWorldArchitecture.test.mjs` | Deterministic plans, geometry contracts and world-system integration. |
 | World collisions | `openWorldSceneryCollisionIntegration.test.mjs`, `openWorldMountainCliffCollision.test.mjs`, `openWorldRoadsideCollision.test.mjs` | Collision proxy generation and source integration. |
-| Open-world structure collision | `openWorldArchitectureCollision.test.mjs`, `openWorldBarrierCollision.test.mjs`, `openWorldBridgeCollision.test.mjs`, `openWorldSceneryCollisionIntegration.test.mjs` | Oriented building foundation edges, roadside barrier capsules and bridge-pier circles derived from the same plans as visible structures; open-world physics only. |\n| Terrain contact and LOD | `openWorldLandscapeApron.test.mjs`, `openWorldTerrainLod.test.mjs`, `wheelContactPhysics.test.mjs`, `openWorldTerrainPhysicsIntegration.test.mjs` | Shared triangle-consistent rendered height sampling, chunk coverage, LOD transitions/hysteresis, terrain-relative wheel compression, slope normals and player sampler wiring. |
+| Open-world structure collision | `openWorldArchitectureCollision.test.mjs`, `openWorldBarrierCollision.test.mjs`, `openWorldBridgeCollision.test.mjs`, `openWorldSceneryCollisionIntegration.test.mjs` | Oriented building foundation edges, roadside barrier capsules and bridge-pier circles derived from the same plans as visible structures; open-world physics only. |
+| Terrain contact and LOD | `openWorldLandscapeApron.test.mjs`, `openWorldTerrainLod.test.mjs`, `wheelContactPhysics.test.mjs`, `openWorldTerrainPhysicsIntegration.test.mjs` | Shared triangle-consistent rendered height sampling, chunk coverage, LOD transitions/hysteresis, terrain-relative wheel compression, slope normals and player sampler wiring. |
 | QA diagnostics | `src/simBot.js`, `src/worldDriveQa.js` | Explicit diagnostic checks and offline single-vehicle driving scenarios. |
 | PC visuals | `pcCinematicLighting.test.mjs`, `pcCascadedShadows.test.mjs`, `pcVehicleReflections.test.mjs`, `postProcessing` tests | Rendering configuration and lifecycle contracts. |
 | Vehicle asset pipeline | `referenceVehicleModels.test.mjs`, `vehicleWheelSegmentation.test.mjs`, `vehicleAssetDiagnostics.test.mjs` | Asset references, wheel isolation and diagnostics. |
@@ -265,7 +280,8 @@ The suite currently contains 210 `.test.mjs` files. Important test families incl
 4. **Driving quality:** test braking, acceleration, drift initiation/release, surface changes, jumps, collisions, recovery and long sessions with repeatable telemetry.
 5. **Visual world finish:** create distinctive art direction per destination, high-density but coherent vegetation/architecture, cinematic lighting, PBR surfaces, water, weather and atmosphere.
 6. **PC performance:** profile CPU/GPU frame time, memory, draw calls, shadow/reflection costs, LOD and culling on representative PC hardware. Do not infer performance from source tests.
-7. **World streaming integration:** coordinate terrain, vegetation, architecture, distant mountains and water representations under one explicit camera-distance/visibility and memory policy. Preserve collision and authoritative height sampling independently from render LOD.\n8. **Release confidence:** complete CI, browser playtest, map-switch/restart/pause regressions, asset validation and exact-commit deployment.
+7. **World streaming integration:** coordinate terrain, vegetation, architecture, distant mountains and water representations under one explicit camera-distance/visibility and memory policy. Preserve collision and authoritative height sampling independently from render LOD.
+8. **Release confidence:** complete CI, browser playtest, map-switch/restart/pause regressions, asset validation and exact-commit deployment.
 
 ## Refresh the complete file-level map
 
@@ -697,7 +713,8 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 ## Road corridor terrain profile audit
 
 - Each valid road is sampled at regular stations on both sides of its carriageway, from the road edge through a configurable lateral offset profile.
-- The audit measures maximum lateral terrain grade, maximum shoulder relief and steep transition counts against the authoritative landscape-apron height sampler.\n- Each road and the full map report retain the worst measured transition with road index, left/right side, station, lateral interval and exact sampled world coordinates. The on-demand diagnostics summary includes the global hotspot when present.
+- The audit measures maximum lateral terrain grade, maximum shoulder relief and steep transition counts against the authoritative landscape-apron height sampler.
+- Each road and the full map report retain the worst measured transition with road index, left/right side, station, lateral interval and exact sampled world coordinates. The on-demand diagnostics summary includes the global hotspot when present.
 - Results remain available to read-only diagnostics; they do not deform terrain or alter road collision and vehicle physics.
 - It is intended to reveal abrupt flat-apron boundaries and shoulder tie-in risks before implementing terrain grading. Bridge decks and tunnels require separate authored classification and are not inferred from height samples alone.
 
