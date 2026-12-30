@@ -1433,7 +1433,7 @@ function buildWorld() {
         shader.uniforms.uFoliageHeight={value:Math.max(.01,bounds.max[1]-bounds.min[1])};
         shader.vertexShader=shader.vertexShader.replace(
           '#include <common>',
-          '#include <common>\\nuniform float uFoliageTime;\\nuniform vec2 uFoliageWind;\\nuniform float uFoliageSway;\\nuniform float uFoliageBaseY;\\nuniform float uFoliageHeight;'
+          '#include <common>\nuniform float uFoliageTime;\nuniform vec2 uFoliageWind;\nuniform float uFoliageSway;\nuniform float uFoliageBaseY;\nuniform float uFoliageHeight;'
         ).replace(
           '#include <begin_vertex>',
           `#include <begin_vertex>
