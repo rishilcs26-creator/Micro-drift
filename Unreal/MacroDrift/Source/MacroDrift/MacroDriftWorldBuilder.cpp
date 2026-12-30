@@ -463,15 +463,13 @@ void AMacroDriftWorldBuilder::UpdateAlpineFoliageWind(float DeltaSeconds)
 
     const float UpdateRate = FMath::Clamp(AlpineFoliageUpdateRate, 15.0f, 120.0f);
     const float UpdateInterval = 1.0f / UpdateRate;
-    FoliageWindUpdateAccumulator = FMath::Min(
-        FoliageWindUpdateAccumulator + FMath::Clamp(DeltaSeconds, 0.0f, 0.1f),
-        UpdateInterval * 2.0f);
+    FoliageWindUpdateAccumulator += FMath::Clamp(DeltaSeconds, 0.0f, 0.25f);
     if (FoliageWindUpdateAccumulator < UpdateInterval) return;
-    const float WindDeltaSeconds = FMath::Min(FoliageWindUpdateAccumulator, UpdateInterval * 2.0f);
-    // Retain fractional frame time so non-divisible update rates (for example
-    // 45 Hz on a 60 Hz game tick) converge on the configured cadence.
-    FoliageWindUpdateAccumulator = FMath::Max(
-        0.0f, FoliageWindUpdateAccumulator - UpdateInterval);
+    const float WindDeltaSeconds = FoliageWindUpdateAccumulator;
+    // Preserve fractional cadence time and the full bounded elapsed interval.
+    // This avoids silently slowing canopy motion when the game tick falls below
+    // the requested update rate.
+    FoliageWindUpdateAccumulator = FMath::Fmod(FoliageWindUpdateAccumulator, UpdateInterval);
 
     const float Weather = FMath::Clamp(CurrentWeatherIntensity, 0.0f, 1.0f);
     const float StormWind = 1.0f + Weather * FMath::Clamp(StormWindSpeedBoost, 0.0f, 3.0f);
