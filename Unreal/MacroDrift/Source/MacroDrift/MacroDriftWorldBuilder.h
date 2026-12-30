@@ -1,0 +1,66 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "MacroDriftWorldBuilder.generated.h"
+
+class UProceduralMeshComponent;
+class UDirectionalLightComponent;
+class USkyLightComponent;
+class USkyAtmosphereComponent;
+class UExponentialHeightFogComponent;
+class UPostProcessComponent;
+
+/**
+ * First native Unreal environment slice. Builds a full-scale mountain-pass
+ * proving ground and its lighting stack at runtime so the project has a
+ * deterministic, source-controlled map foundation before authored assets land.
+ */
+UCLASS()
+class MACRODRIFT_API AMacroDriftWorldBuilder : public AActor
+{
+    GENERATED_BODY()
+
+public:
+    AMacroDriftWorldBuilder();
+    virtual void OnConstruction(const FTransform& Transform) override;
+
+protected:
+    UPROPERTY(VisibleAnywhere, Category="World")
+    TObjectPtr<UProceduralMeshComponent> Terrain;
+
+    UPROPERTY(VisibleAnywhere, Category="World")
+    TObjectPtr<UProceduralMeshComponent> Road;
+
+    UPROPERTY(VisibleAnywhere, Category="Lighting")
+    TObjectPtr<UDirectionalLightComponent> Sun;
+
+    UPROPERTY(VisibleAnywhere, Category="Lighting")
+    TObjectPtr<USkyLightComponent> SkyLight;
+
+    UPROPERTY(VisibleAnywhere, Category="Lighting")
+    TObjectPtr<USkyAtmosphereComponent> SkyAtmosphere;
+
+    UPROPERTY(VisibleAnywhere, Category="Lighting")
+    TObjectPtr<UExponentialHeightFogComponent> HeightFog;
+
+    UPROPERTY(VisibleAnywhere, Category="Lighting")
+    TObjectPtr<UPostProcessComponent> PostProcess;
+
+    UPROPERTY(EditAnywhere, Category="World|Scale", meta=(ClampMin="8000.0"))
+    float WorldExtent = 18000.0f;
+
+    UPROPERTY(EditAnywhere, Category="World|Scale", meta=(ClampMin="64"))
+    int32 TerrainResolution = 121;
+
+    UPROPERTY(EditAnywhere, Category="World|Road", meta=(ClampMin="600.0"))
+    float RoadWidth = 1250.0f;
+
+private:
+    void BuildTerrain();
+    void BuildRoad();
+    float SampleTerrainHeight(float X, float Y) const;
+    FVector SampleRoadCenter(float T) const;
+    void ConfigureLighting();
+    void ApplySurfaceMaterial(UProceduralMeshComponent* Mesh, const FLinearColor& Tint, float Roughness);
+};
