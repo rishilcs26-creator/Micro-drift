@@ -18,7 +18,7 @@ export function stepOpenWorldRainImpacts(state,dt,{rainIntensity=0,anchorX=0,anc
   if(p.age>=p.lifetime){p.active=false;p.fade=0;p.scale=0;continue;}
   const progress=clamp(p.age/p.lifetime,0,1);p.fade=Math.pow(1-progress,1.45);p.scale=p.size*(.32+progress*1.38);
  }
- state.spawnAccumulator+=delta*rain*54;
+ if(rain<=.001)state.spawnAccumulator=0;else state.spawnAccumulator+=delta*rain*54;
  const spawnCount=Math.min(state.capacity,Math.floor(state.spawnAccumulator));
  state.spawnAccumulator-=spawnCount;
  for(let i=0;i<spawnCount;i++){
