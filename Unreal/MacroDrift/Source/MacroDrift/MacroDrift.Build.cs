@@ -1,5 +1,4 @@
 using UnrealBuildTool;
-
 public class MacroDrift : ModuleRules
 {
     public MacroDrift(ReadOnlyTargetRules Target) : base(Target)
@@ -7,11 +6,8 @@ public class MacroDrift : ModuleRules
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
         PublicDependencyModuleNames.AddRange(new string[]
         {
-            "Core",
-            "CoreUObject",
-            "Engine",
-            "InputCore",
-            "EnhancedInput"
+            "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput",
+            "ProceduralMeshComponent"
         });
     }
 }
