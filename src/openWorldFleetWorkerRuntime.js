@@ -4,7 +4,9 @@ import {createOpenWorldFleetEnvironment} from './openWorldFleetEnvironment.js';
 export function createOpenWorldFleetWorkerRuntime(postMessage){
  if(typeof postMessage!=='function')throw new TypeError('Worker message sink is required');
  let fleet=null,bounds=null,environment=null,lastSnapshotSeconds=0,elapsedSeconds=0;
- const snapshot=()=>({report:fleet.getReport(),vehicles:fleet.getVehicles()});
+ const snapshotStats={lastMs:0,totalMs:0,maxMs:0,count:0};
+ const clockNow=()=>typeof performance!=='undefined'&&typeof performance.now==='function'?performance.now():Date.now();
+ const snapshot=()=>{const started=clockNow(),report=fleet.getReport(),vehicles=fleet.getVehicles(),ms=Math.max(0,clockNow()-started);snapshotStats.lastMs=ms;snapshotStats.totalMs+=ms;snapshotStats.maxMs=Math.max(snapshotStats.maxMs,ms);snapshotStats.count++;report.performance.snapshotMs=Number(ms.toFixed(3));report.performance.meanSnapshotMs=Number((snapshotStats.totalMs/snapshotStats.count).toFixed(3));report.performance.maxSnapshotMs=Number(snapshotStats.maxMs.toFixed(3));report.performance.snapshotCount=snapshotStats.count;return {report,vehicles};};
  const sendSnapshot=type=>postMessage({type,...snapshot()});
  const handleMessage=message=>{
   if(!message||typeof message!=='object')return;
