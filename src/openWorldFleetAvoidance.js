@@ -11,7 +11,8 @@ const pointSegmentDistanceSq=(px,pz,s)=>{
 };
 function predictPosition(x,z,yaw,steer,distance,{maxSteerAngle,wheelbase,direction}){
  const curvature=-Math.tan(steer*maxSteerAngle)/wheelbase*direction,delta=curvature*distance;
- if(Math.abs(curvature)<1e-5)return {x:x+Math.sin(yaw)*distance,z:z+Math.cos(yaw)*distance};
+ if(Math.abs(curvature)<1e-5)return {x:x+direction*Math.sin(yaw)*distance,z:z+direction*Math.cos(yaw)*distance};
+ if(direction<0)return {x:x+(Math.cos(yaw+delta)-Math.cos(yaw))/curvature,z:z-(Math.sin(yaw+delta)-Math.sin(yaw))/curvature};
  return {x:x+(Math.cos(yaw)-Math.cos(yaw+delta))/curvature,z:z+(Math.sin(yaw+delta)-Math.sin(yaw))/curvature};
 }
 export function sampleFleetAvoidance({
