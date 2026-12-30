@@ -1,4 +1,5 @@
 import {createOpenWorldRegionalRoadPlan} from './openWorldRegionalRoads.js?v=regional-road-graph-1';
+import {createOpenWorldOuterSettlementPlan} from './openWorldOuterSettlements.js?v=outer-ring-settlements-1';
 // Eleven full-scale driving destinations. Route coordinates are authored in metres.
 export const MAP_WORLD_SCALE=8; // 1 world unit = 1 metre; layouts are expanded to kilometre-class routes.
 const route=p=>Object.freeze(p.map(point=>Object.freeze(point.map(value=>value*MAP_WORLD_SCALE))));
@@ -77,10 +78,12 @@ export function buildOpenWorldGeometry(map){
   if(chosen.length===4)break;
  }
  if(chosen.length!==4)throw new Error(map.name+' does not have four road-clear POI pockets');
- const districts=DISTRICT_TYPES.map((item,i)=>({...item,x:chosen[i].x,z:chosen[i].z}));
+ const innerDistricts=DISTRICT_TYPES.map((item,i)=>({...item,x:chosen[i].x,z:chosen[i].z}));
+ const outerSettlements=createOpenWorldOuterSettlementPlan({outerNodes:regional.outerNodes,roads,outerRadius:regional.outerRadius,worldScale:scale,seed:Object.keys(MAPS).indexOf(map.id)+401,districtTypes:DISTRICT_TYPES});
+ const districts=[...innerDistricts,...outerSettlements];
  const start={x:(spawnA[0]+spawnB[0])/2,z:(spawnA[1]+spawnB[1])/2,yaw:spawnYaw};
  const ribbons=pathSpecs.map(path=>({points:path.points.map(point=>[point[0]*scale,point[1]*scale]),width:path.width,kind:path.kind,closed:path.closed}));
- return {roads,rails:[],ribbons,colliders:{segments:[],circles:[]},start,stunt,districts,regionalRoads:{pathCount:regional.pathCount,totalLength:regional.totalLength*scale,outerRadius:regional.outerRadius*scale}};
+ return {roads,rails:[],ribbons,colliders:{segments:[],circles:[]},start,stunt,districts,innerDistricts,outerSettlements,regionalRoads:{pathCount:regional.pathCount,totalLength:regional.totalLength*scale,outerRadius:regional.outerRadius*scale}};
 }
 
 export function buildTrackGeometry(map){
