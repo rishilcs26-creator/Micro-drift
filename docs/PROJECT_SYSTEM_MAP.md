@@ -56,7 +56,9 @@ mindmap
       Forests grass and wildflowers
       Streams pools waterfalls
       Discoveries and wildlife
-      Weather day night and fog\n      Coherent wind gust fronts and directional shear\n      Rain and mist driven foliage turbulence
+      Weather day night and fog
+      Coherent wind gust fronts and directional shear
+      Rain and mist driven foliage turbulence
     Vehicle simulation
       Powertrain and torque distribution
       Transmission and clutch
@@ -76,7 +78,7 @@ mindmap
       Drift smoke heat haze and skid marks
     Autonomous QA
       200 agents per map
-      14 by 14 sweep allocation
+      15 by 14 distinct-sector allocation
       50 by 50 measured heatmap
       Spatial-hash neighbour queries
       Collision avoidance
