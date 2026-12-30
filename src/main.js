@@ -35,7 +35,7 @@ import {samplePCAtmosphereGrade} from './pcAtmosphereGrade.js?v=pc-atmosphere-gr
 import {sampleMobileAtmosphereGrade} from './mobileAtmosphere.js?v=mobile-atmosphere-grade-1';
 import {configureHeightFog,configureSlopeTerrainBlend,updateHeightFog} from './environmentalRealism.js?v=environmental-realism-phase3-1';
 import {createTerrainStreamer} from './terrainStreamer.js?v=terrain-streaming-lod-1';
-import {getDriftEmissionProfile} from './driftEffects.js?v=drift-effects-phase4-1';
+
 import {createSkidMarkSystem} from './skidMarks.js?v=continuous-skidmarks-1';
 import {samplePCCinematicLighting} from './pcCinematicLighting.js?v=pc-cinematic-lighting-grade-1';
 import {applyPCAtmosphereFogRange} from './pcAtmosphereFog.js?v=pc-atmospheric-depth-1';
