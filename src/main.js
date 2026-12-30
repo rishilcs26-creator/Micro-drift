@@ -126,6 +126,7 @@ import { createMountainStreamPlan } from './openWorldMountainStreams.js?v=mounta
 import { createMountainStreamDetailPlan } from './openWorldMountainStreamDetails.js?v=mountain-stream-details-1';
 import { createMountainStreamPoolPlan } from './openWorldMountainStreamPools.js?v=mountain-stream-pools-1';
 import { createMountainPoolWetRockPlan } from './openWorldMountainWetRocks.js?v=mountain-wet-rocks-1';
+import { registerMountainWetRockMaterial } from './openWorldWetRockMaterial.js?v=mountain-wet-rock-material-1';
 import { createMountainWaterfallSprayPlan } from './openWorldWaterfallSpray.js?v=waterfall-spray-2';
 import { createWaterfallFlowConfig } from './openWorldWaterfallFlow.js?v=waterfall-flow-1';
 import { createMountainPoolRippleConfig } from './openWorldPoolRipples.js?v=mountain-pool-ripples-1';
@@ -1444,7 +1445,8 @@ function buildWorld() {
     wetRockGeometry.setAttribute('position',new THREE.Float32BufferAttribute(wetRockPlan.wetPositions,3));
     wetRockGeometry.setIndex(wetRockPlan.wetIndices);wetRockGeometry.computeVertexNormals();wetRockGeometry.computeBoundingSphere();
     if(wetRockPlan.patchCount){
-      const wetRockMesh=new THREE.Mesh(wetRockGeometry,new THREE.MeshStandardMaterial({color:0x4c5552,roughness:.94,metalness:0}));
+      const wetRockMaterial=registerMountainWetRockMaterial(new THREE.MeshStandardMaterial({color:0x4c5552,roughness:.94,metalness:0}));
+      const wetRockMesh=new THREE.Mesh(wetRockGeometry,wetRockMaterial);
       wetRockMesh.name='open-world-mountain-pool-wet-rock-waterlines';wetRockMesh.castShadow=false;wetRockMesh.receiveShadow=true;scene.add(wetRockMesh);
     }
     if(wetRockPlan.foamIndices.length){
