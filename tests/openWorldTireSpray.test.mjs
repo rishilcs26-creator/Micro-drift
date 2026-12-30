@@ -49,3 +49,20 @@ test('spray ring overwrite does not duplicate active indices',()=>{
  const slots=Array.from({length:state.activePool.activeCount},(_,i)=>state.activePool.indexAt(i));
  assert.equal(new Set(slots).size,slots.length);
 });
+
+test('wheel-position input anchors spray emissions to measured tyre contact locations',()=>{
+ const state=createOpenWorldTireSprayState({capacity:8,seed:31});
+ const wheelPositions=[
+  {x:-1,y:.04,z:2,side:-1,axle:-1},
+  {x:-1,y:.04,z:4,side:-1,axle:1},
+  {x:1,y:.04,z:2,side:1,axle:-1},
+  {x:1,y:.04,z:4,side:1,axle:1}
+ ];
+ stepOpenWorldTireSpray(state,.05,{speed:40,wetness:1,rainIntensity:1,wheelPositions});
+ stepOpenWorldTireSpray(state,.05,{speed:40,wetness:1,rainIntensity:1,wheelPositions});
+ for(let i=0;i<4;i++){
+  const particle=state.particles[i],wheel=wheelPositions[i];
+  assert.ok(Math.hypot(particle.x-wheel.x,particle.z-wheel.z)<.2);
+  assert.ok(Math.abs(particle.y-wheel.y)<.1);
+ }
+});

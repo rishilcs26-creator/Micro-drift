@@ -223,7 +223,7 @@ let pcHeatHazeState=null,pcComposerState=null,pcCinematicLensState=null,pcBloomS
 let mobileHeatHazeState=null,mobileContactShadowState=null,mobileVehicleLightGlowState=null;
 let pcVehicleReflectionProfile=getPCVehicleReflectionProfile(pcGraphicsProfile.id);
 let scene, camera, renderer, car, garageDisplayRig=null, garageTurntable=null, wheels=[], windupKey, clock, latestSim=null, softGroundRutVisuals=null, softGroundRutVisualClock=0, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode=playerPreferences.steeringMode, steeringPointer=null, steeringSensitivity=playerPreferences.steeringSensitivity;
-const skidContactScratch=new THREE.Vector3(),skidForwardScratch=new THREE.Vector3(0,0,1),skidVelocityScratch={x:0,z:0};
+const skidContactScratch=new THREE.Vector3(),driftSmokeContactScratch=new THREE.Vector3(),skidForwardScratch=new THREE.Vector3(0,0,1),skidVelocityScratch={x:0,z:0};
 let lastSpeedBlurIntensity=-1;
 let weatherProfile=null,weatherRain=null,weatherMist=null,weatherClock=0,weatherMaterials=[],roadWetnessMaterials=[],roadPuddleEffects=[],weatherBaseFog=null,weatherBaseBackground=null,groundDetailMaterial=null,dayNightLighting=null,nightSky=null,nightRoadMarkers=null,roadsideLuminaires=null,destinationWindowGlow=null,ambientTraffic=null;
 const roadMarkingMaterials=[];
@@ -2594,12 +2594,23 @@ function createOpenWorldTireSpray(){
  geometry.setAttribute('color',new THREE.BufferAttribute(colors,3).setUsage(THREE.DynamicDrawUsage));
  const material=new THREE.PointsMaterial({color:0xffffff,size:mobileBudget?.spraySize??.24,sizeAttenuation:true,vertexColors:true,transparent:true,opacity:mobileBudget?.sprayOpacity??.56,depthWrite:false});
  const points=new THREE.Points(geometry,material);points.name='pooled-weather-driven-four-wheel-tire-spray';points.frustumCulled=false;points.renderOrder=3;scene.add(points);
- tireSpray={state,positions,colors,geometry,points};
+ tireSpray={state,positions,colors,geometry,points,wheelPositions:Array.from({length:4},()=>({x:0,y:0,z:0,side:1,axle:1})),wheelScratch:new THREE.Vector3()};
 }
 function updateOpenWorldTireSpray(dt,sim){
  if(!tireSpray)return;
  const weather=weatherProfile?sampleOpenWorldWeather(weatherProfile,weatherClock):{wetness:0,rainIntensity:0,windX:0,windZ:0};
- stepOpenWorldTireSpray(tireSpray.state,dt,{x:sim?.x,z:sim?.z,yaw:sim?.yaw,speed:Math.abs(sim?.speed||0),wetness:weather.wetness,rainIntensity:weather.rainIntensity,windX:weather.windX,windZ:weather.windZ});
+ const wheelPositions=tireSpray.wheelPositions;
+ if(wheels.length>=4){
+  for(let i=0;i<4;i++){
+   const entry=wheels[i],point=wheelPositions[i];
+   entry.mesh.getWorldPosition(tireSpray.wheelScratch);
+   point.x=tireSpray.wheelScratch.x;point.z=tireSpray.wheelScratch.z;
+   const surface=surfaceAt(point.x,point.z);
+   point.y=sampleTerrainHeight(point.x,point.z,surface)+.025;
+   point.side=entry.mesh.name.includes('Left')?-1:1;point.axle=entry.front?1:-1;
+  }
+  stepOpenWorldTireSpray(tireSpray.state,dt,{x:sim?.x,z:sim?.z,yaw:sim?.yaw,speed:Math.abs(sim?.speed||0),wetness:weather.wetness,rainIntensity:weather.rainIntensity,windX:weather.windX,windZ:weather.windZ,wheelPositions});
+ }else stepOpenWorldTireSpray(tireSpray.state,dt,{x:sim?.x,z:sim?.z,yaw:sim?.yaw,speed:Math.abs(sim?.speed||0),wetness:weather.wetness,rainIntensity:weather.rainIntensity,windX:weather.windX,windZ:weather.windZ});
  const {positions,colors,geometry,state:pool}=tireSpray;
  let dirty=pool.retiredIndices.length>0;
  for(const index of pool.retiredIndices){positions[index*3+1]=-100;colors[index*3]=0;colors[index*3+1]=0;colors[index*3+2]=0;}
@@ -2640,13 +2651,14 @@ function createDriftSmoke(){
   driftSmoke={geometry,points,material,positions,colors,ages,seeds,scales,activePool:createActiveParticleIndexPool(smokePoolSize),dirty:false,particles:Array.from({length:smokePoolSize},()=>({life:0,maxLife:1.25,x:0,y:0,z:0,vx:0,vy:0,vz:0,r:.34,g:.36,b:.38,seed:Math.random(),size:1}))};
   smokeClock=0;
 }
-function emitDriftSmoke(x,z,yaw,side,speed,wetness=0){
-  if(!driftSmoke)return;
+function emitDriftSmoke(position,yaw,speed,wetness=0){
+  if(!driftSmoke||!position)return;
   const slot=emitDriftSmoke.index++%smokePoolSize,p=driftSmoke.particles[slot];
   driftSmoke.activePool.activate(slot);driftSmoke.dirty=true;
-  const c=Math.cos(yaw),sn=Math.sin(yaw),localX=side*.56,localZ=-.7;
-  p.x=x+c*localX+sn*localZ;p.y=.12;p.z=z-sn*localX+c*localZ;
-  const fx=sampleOpenWorldDriftFx(surfaceAt(p.x,p.z),{wetness});
+  p.x=position.x;p.z=position.z;
+  const surface=surfaceAt(p.x,p.z);p.y=sampleTerrainHeight(p.x,p.z,surface)+.035;
+  const c=Math.cos(yaw),sn=Math.sin(yaw);
+  const fx=sampleOpenWorldDriftFx(surface,{wetness});
   p.r=fx.color[0];p.g=fx.color[1];p.b=fx.color[2];p.maxLife=fx.lifetime;
   p.seed=Math.random();p.size=THREE.MathUtils.clamp(.9+speed*.008+fx.spread*.2,.9,2.1);
   p.vx=-sn*(.25+speed*.035)+(Math.random()-.5)*fx.spread;
@@ -2663,7 +2675,14 @@ function updateDriftSmoke(dt,sim){
     const driftSurfaceFx=sampleOpenWorldDriftFx(surfaceAt(sim?.x||0,sim?.z||0),{wetness});
     smokeClock+=dt;
     const interval=THREE.MathUtils.lerp(.09,.035,THREE.MathUtils.clamp((slip-.16)/.65,0,1))*driftSurfaceFx.emissionInterval;
-    while(smokeClock>=interval){smokeClock-=interval;emitDriftSmoke(sim.x,sim.z,sim.yaw,-1,speed,wetness);emitDriftSmoke(sim.x,sim.z,sim.yaw,1,speed,wetness);}
+    while(smokeClock>=interval){
+      smokeClock-=interval;
+      for(const entry of wheels){
+        if(entry.front)continue;
+        entry.mesh.getWorldPosition(driftSmokeContactScratch);
+        emitDriftSmoke(driftSmokeContactScratch,sim.yaw,speed,wetness);
+      }
+    }
   }else smokeClock=0;
   const pos=driftSmoke.positions,col=driftSmoke.colors,age=driftSmoke.ages,seed=driftSmoke.seeds,size=driftSmoke.scales,pool=driftSmoke.activePool;
   let activeIndex=0;
@@ -3428,8 +3447,6 @@ function frame(){
     $('boostBtn')?.classList.toggle('engaged',state.boostRequested);
     state.collisionCount=sim.collisionCount;
     state.impactSpeed=sim.impactSpeed;
-    updateDriftSmoke(dt,sim);
-    updateOpenWorldTireSpray(dt,sim);
     updateOpenWorldRoadRipples(dt,sim);
     updateDominoChain(dt,sim.x,sim.z,sim.speed);
     skidMarkClock+=dt;
@@ -3478,6 +3495,8 @@ function frame(){
       entry.brakeGlow.material.emissiveIntensity=entry.brakeHeat*2.6;
       entry.brakeGlow.material.opacity=.35+entry.brakeHeat*.57;
     });
+    updateDriftSmoke(dt,sim);
+    updateOpenWorldTireSpray(dt,sim);
     if(pcGraphicsDevice&&pcTyreContactShadowState)pcTyreContactShadowState.update({x:sim.x,z:sim.z,yaw:sim.yaw,airborne:!!sim.airborne,suspension:sim.suspension,wheelEntries:wheels,groundHeightAt:(x,z)=>sampleTerrainHeight(x,z,surfaceAt(x,z)),profile:pcGraphicsProfile.id});
     updateHud();
     trackMapRefresh+=dt;
