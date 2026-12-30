@@ -46,8 +46,8 @@ export function createContinuousMountainBeltPlan({peaks=[],innerRadius=1350,oute
 export function sampleContinuousMountainBeltHeight(plan,x,z){
  if(!plan||!Array.isArray(plan.positions)||!Number.isFinite(x)||!Number.isFinite(z)||
   !Number.isInteger(plan.angularSegments)||!Number.isInteger(plan.radialSegments)||
-  !Number.isFinite(plan.innerRadius)||!Number.isFinite(plan.outerRadius)||
-  plan.angularSegments<1||plan.radialSegments<1)return 0;
+  !Number.isFinite(plan.innerRadius)||!Number.isFinite(plan.outerRadius)||plan.outerRadius<=plan.innerRadius||
+  plan.angularSegments<1||plan.radialSegments<1||plan.positions.length<(plan.radialSegments+1)*(plan.angularSegments+1)*3)return 0;
  const radius=Math.hypot(x,z);
  if(radius<plan.innerRadius||radius>plan.outerRadius)return 0;
  let angle=Math.atan2(z,x);if(angle<0)angle+=Math.PI*2;
