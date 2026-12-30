@@ -804,6 +804,40 @@ void AMacroDriftWorldBuilder::BuildRoadBridge()
     UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
     if (!Cube) return;
 
+    for (UStaticMeshComponent* Existing : BridgeRailingPosts)
+    {
+        if (Existing) Existing->DestroyComponent();
+    }
+    BridgeRailingPosts.Reset();
+    constexpr int32 RailingPostCount = 37;
+    for (int32 SideIndex = 0; SideIndex < 2; ++SideIndex)
+    {
+        const float SideSign = SideIndex == 0 ? -1.0f : 1.0f;
+        for (int32 PostIndex = 0; PostIndex < RailingPostCount; ++PostIndex)
+        {
+            const float Alpha = float(PostIndex) / float(RailingPostCount - 1);
+            const float T = FMath::Lerp(StartT, EndT, Alpha);
+            const FVector Center = SampleRoadCenter(T);
+            const FVector Before = SampleRoadCenter(FMath::Max(0.0f, T - 0.001f));
+            const FVector After = SampleRoadCenter(FMath::Min(1.0f, T + 0.001f));
+            const FVector Side = (After - Before).GetSafeNormal2D().RotateAngleAxis(90.0f, FVector::UpVector);
+            const FVector Point = Center + Side * (DeckWidth * 0.5f - 12.0f) * SideSign;
+            const float Arch = FMath::Sin(Alpha * PI) * SpanRise;
+            const float DeckZ = SampleTerrainHeight(Point.X, Point.Y) + 34.0f + Arch;
+            UStaticMeshComponent* Post = NewObject<UStaticMeshComponent>(this);
+            if (!Post) continue;
+            Post->SetupAttachment(RootComponent);
+            Post->SetStaticMesh(Cube);
+            Post->SetWorldLocation(FVector(Point.X, Point.Y, DeckZ + 80.0f));
+            Post->SetWorldScale3D(FVector(0.11f, 0.11f, 0.82f));
+            Post->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+            Post->SetMobility(EComponentMobility::Static);
+            Post->RegisterComponent();
+            if (JointMaterial) Post->SetMaterial(0, JointMaterial);
+            BridgeRailingPosts.Add(Post);
+        }
+    }
+
     constexpr int32 PierCount = 5;
     for (int32 PierIndex = 0; PierIndex < PierCount; ++PierIndex)
     {
