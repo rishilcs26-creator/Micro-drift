@@ -1239,3 +1239,17 @@ test('road puddles conform to the crowned and banked asphalt surface',()=>{
  assert.match(puddles,/SamplePuddleSurfaceZ\(PuddleCenter\)/);
  assert.match(puddles,/SamplePuddleSurfaceZ\(Point\)/);
 });
+
+ 
+test('roadside swales and runoff continue crowned-road crossfall beyond the shoulder',()=>{
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ const drainageStart=source.indexOf('void AMacroDriftWorldBuilder::BuildRoadsideDrainage()');
+ const runoffStart=source.indexOf('void AMacroDriftWorldBuilder::BuildRoadsideRunoff()',drainageStart);
+ const gratesStart=source.indexOf('void AMacroDriftWorldBuilder::BuildRoadDrainageGrates()',runoffStart);
+ const drainage=source.slice(drainageStart,runoffStart);
+ const runoff=source.slice(runoffStart,gratesStart);
+ assert.match(drainage,/const float CrossfallDrop = \(FMath::Abs\(Offsets\[Point\]\) - RoadWidth \* 0\.5f\) \* 0\.015f/);
+ assert.match(drainage,/Bank\) - CrossfallDrop \+ ChannelProfile/);
+ assert.match(runoff,/const float CrossfallDrop = \(FMath::Abs\(Offset\) - RoadWidth \* 0\.5f\) \* 0\.015f/);
+ assert.match(runoff,/Bank\) - CrossfallDrop - ChannelDepth/);
+});
