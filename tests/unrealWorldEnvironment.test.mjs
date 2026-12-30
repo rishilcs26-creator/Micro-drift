@@ -1243,6 +1243,7 @@ test('road shoulders feather into sampled terrain with dedicated non-colliding t
  const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
  const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
  assert.match(header,/TObjectPtr<UProceduralMeshComponent> RoadShoulderTransitions/);
+ assert.match(source,/RoadShoulderTransitions = CreateDefaultSubobject<UProceduralMeshComponent>\(TEXT\("GeneratedRoadShoulderTransitions"\)\)/);
  assert.match(source,/BuildRoadShoulderTransitions\(\);/);
  assert.match(source,/constexpr float TransitionWidth = 220\.0f/);
  assert.match(source,/const float InnerZ = SampleTerrainHeight/);
