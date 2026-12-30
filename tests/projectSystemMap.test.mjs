@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {collectProjectMap,renderProjectSystemMap} from '../scripts/generateProjectSystemMap.mjs';
+
+test('project map discovers local source dependencies, map identities and direct test links',()=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'macro-drift-map-'));
+ try{
+  for(const dir of ['src','tests','scripts','.github/workflows','docs'])fs.mkdirSync(path.join(root,dir),{recursive:true});
+  fs.writeFileSync(path.join(root,'src/main.js'),"import './engine.js?v=1'; import './maps.js';");
+  fs.writeFileSync(path.join(root,'src/engine.js'),"import './tyre.js';");
+  fs.writeFileSync(path.join(root,'src/tyre.js'),'export const tyre=true;');
+  fs.writeFileSync(path.join(root,'src/maps.js'),"export const MAPS={alpine:{id:'alpine',name:'Alpine Valley'}};");
+  fs.writeFileSync(path.join(root,'src/simBot.js'),'export const qa=true;');
+  fs.writeFileSync(path.join(root,'tests/engine.test.mjs'),"import '../src/engine.js';");
+  fs.writeFileSync(path.join(root,'.github/workflows/validate.yml'),"name: Validate\non:\n  pull_request:\n");
+  const data=collectProjectMap(root);
+  assert.equal(data.sourceFiles.length,4);
+  assert.deepEqual(data.maps,[{key:'alpine',id:'alpine',name:'Alpine Valley'}]);
+  assert.ok(data.reachable.includes('src/tyre.js'));
+  assert.deepEqual(data.moduleTests['src/engine.js'],['tests/engine.test.mjs']);
+  assert.ok(data.workflowNames.some(w=>w.name==='Validate'));
+  const markdown=renderProjectSystemMap(data);
+  assert.match(markdown,/mindmap/);
+  assert.match(markdown,/Alpine Valley/);
+  assert.match(markdown,/Directly imported by test files/);
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
+
+test('project map renderer explicitly documents that inventories are not proof of runtime completion',()=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'macro-drift-empty-map-'));
+ try{
+  for(const dir of ['src','tests','scripts','.github/workflows','docs'])fs.mkdirSync(path.join(root,dir),{recursive:true});
+  const markdown=renderProjectSystemMap(collectProjectMap(root));
+  assert.match(markdown,/does not claim that every feature is complete/);
+  assert.match(markdown,/Node tests do not compile WebGL shaders/);
+  assert.match(markdown,/not automatically uploaded to ChatGPT/);
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
