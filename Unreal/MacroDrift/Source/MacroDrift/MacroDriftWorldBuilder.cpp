@@ -20,6 +20,16 @@ AMacroDriftWorldBuilder::AMacroDriftWorldBuilder()
     Terrain = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("GeneratedTerrain"));
     SetRootComponent(Terrain);
     Terrain->bUseAsyncCooking = true;
+    Terrain->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+    TerrainCollision = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("GeneratedTerrainCollision"));
+    TerrainCollision->SetupAttachment(Terrain);
+    TerrainCollision->bUseAsyncCooking = true;
+    TerrainCollision->SetCollisionProfileName(TEXT("BlockAll"));
+    TerrainCollision->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+    TerrainCollision->SetHiddenInGame(true);
+    TerrainCollision->SetVisibility(false);
+    TerrainCollision->SetCastShadow(false);
     Road = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("GeneratedRoad"));
     Road->SetupAttachment(Terrain);
     Road->bUseAsyncCooking = true;
@@ -217,8 +227,54 @@ void AMacroDriftWorldBuilder::BuildTerrain()
         }
     }
     UKismetProceduralMeshLibrary::CalculateTangentsForMesh(Vertices, Triangles, UVs, Normals, Tangents);
-    Terrain->CreateMeshSection_LinearColor(0, Vertices, Triangles, Normals, UVs, Colours, Tangents, true);
+    Terrain->CreateMeshSection_LinearColor(0, Vertices, Triangles, Normals, UVs, Colours, Tangents, false);
     ApplySurfaceMaterial(Terrain, FLinearColor(0.20f, 0.28f, 0.16f), 0.92f);
+
+    // Keep the full-resolution terrain for visuals, but cook a much smaller
+    // matching surface for vehicle and character queries.
+    if (TerrainCollision)
+    {
+        const int32 CollisionN = FMath::Clamp(N / 3, 64, 128);
+        const float CollisionStep = (WorldExtent * 2.0f) / float(CollisionN - 1);
+        TArray<FVector> CollisionVertices;
+        TArray<int32> CollisionTriangles;
+        TArray<FVector2D> CollisionUVs;
+        TArray<FVector> CollisionNormals;
+        TArray<FProcMeshTangent> CollisionTangents;
+        CollisionVertices.Reserve(CollisionN * CollisionN);
+        CollisionUVs.Reserve(CollisionN * CollisionN);
+        CollisionTriangles.Reserve((CollisionN - 1) * (CollisionN - 1) * 6);
+
+        for (int32 Y = 0; Y < CollisionN; ++Y)
+        {
+            for (int32 X = 0; X < CollisionN; ++X)
+            {
+                const float WX = -WorldExtent + X * CollisionStep;
+                const float WY = -WorldExtent + Y * CollisionStep;
+                CollisionVertices.Add(FVector(WX, WY, SampleTerrainHeight(WX, WY)));
+                CollisionUVs.Add(FVector2D(float(X) / 8.0f, float(Y) / 8.0f));
+            }
+        }
+        for (int32 Y = 0; Y < CollisionN - 1; ++Y)
+        {
+            for (int32 X = 0; X < CollisionN - 1; ++X)
+            {
+                const int32 A = Y * CollisionN + X;
+                const int32 B = A + 1;
+                const int32 C = A + CollisionN;
+                const int32 D = C + 1;
+                CollisionTriangles.Add(A); CollisionTriangles.Add(B); CollisionTriangles.Add(C);
+                CollisionTriangles.Add(B); CollisionTriangles.Add(D); CollisionTriangles.Add(C);
+            }
+        }
+        UKismetProceduralMeshLibrary::CalculateTangentsForMesh(
+            CollisionVertices, CollisionTriangles, CollisionUVs,
+            CollisionNormals, CollisionTangents);
+        TerrainCollision->ClearAllMeshSections();
+        TerrainCollision->CreateMeshSection(0, CollisionVertices, CollisionTriangles,
+            CollisionNormals, CollisionUVs, TArray<FColor>(),
+            CollisionTangents, true);
+    }
 }
 
 void AMacroDriftWorldBuilder::BuildAlpineRockOutcrops()
