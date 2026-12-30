@@ -29,7 +29,7 @@ test('expanded-world player spawn stays inside physics bounds and joystick axes 
  assert.ok(main.includes('const WORLD_PHYSICS_BOUNDS=Object.freeze({minX:-560,maxX:560,minZ:-560,maxZ:560})'));
  assert.ok(main.includes("activeGameMode==='openWorld'?OPEN_WORLD_PHYSICS_BOUNDS:WORLD_PHYSICS_BOUNDS"));
  assert.ok(main.includes('const OPEN_WORLD_PHYSICS_BOUNDS=Object.freeze({minX:-5000,maxX:5000,minZ:-5000,maxZ:5000})'));
- assert.ok(main.includes("colliders:activeGameMode==='openWorld'?{segments:[...OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.segments,...OPEN_WORLD_SCENERY_COLLIDERS.segments,...OPEN_WORLD_ROADSIDE_COLLIDERS.segments,...OPEN_WORLD_RETAINING_WALL_COLLIDERS.segments,...OPEN_WORLD_ROAD_CUT_COLLIDERS.segments,...OPEN_WORLD_DRAINAGE_HEADWALL_COLLIDERS.segments]"));
+ assert.ok(main.includes("colliders:activeGameMode==='openWorld'?{segments:[...OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.segments,...OPEN_WORLD_SCENERY_COLLIDERS.segments,...OPEN_WORLD_ROADSIDE_COLLIDERS.segments,...OPEN_WORLD_RETAINING_WALL_COLLIDERS.segments,...OPEN_WORLD_ROAD_CUT_COLLIDERS.segments,...OPEN_WORLD_DRAINAGE_HEADWALL_COLLIDERS.segments,...OPEN_WORLD_SCENIC_STOP_COLLIDERS.segments,...OPEN_WORLD_TRAFFIC_COLLIDERS.segments,...OPEN_WORLD_DISCOVERY_LANDMARK_COLLIDERS.segments]"));
  assert.ok(main.includes("raceCountdown=activeGameMode==='race'?3:0;raceGoTimer=0"));
  assert.ok(main.includes("if(activeGameMode==='race'&&raceCountdown>0)"));
  assert.ok(main.includes("if(activeGameMode==='race'&&raceGoTimer>0)"));
