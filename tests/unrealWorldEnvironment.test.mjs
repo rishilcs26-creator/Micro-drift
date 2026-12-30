@@ -1368,3 +1368,18 @@ test('road edge markings receive live wet-weather material response',()=>{
  assert.match(wet,/FMath::Lerp\(0\.48f, 0\.12f, MarkingWetness\)/);
  assert.match(wet,/FMath::Lerp\(0\.02f, 0\.16f, MarkingWetness\)/);
 });
+
+ 
+test('road delineator lenses receive a retained weather-responsive surface material',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/TObjectPtr<UMaterialInstanceDynamic> RoadDelineatorReflectorMaterial/);
+ assert.match(source,/if \(Component == RoadDelineatorReflectors\)/);
+ assert.match(source,/RoadDelineatorReflectorMaterial = Material/);
+ const start=source.indexOf('void AMacroDriftWorldBuilder::SetRoadWetness(float');
+ const end=source.indexOf('void AMacroDriftWorldBuilder::SetAlpineWeatherIntensity',start);
+ const wet=source.slice(start,end);
+ assert.match(wet,/if \(RoadDelineatorReflectorMaterial\)/);
+ assert.match(wet,/FMath::Lerp\(0\.28f, 0\.42f, ReflectorWetness\)/);
+ assert.match(wet,/RoadDelineatorReflectorMaterial->SetVectorParameterValue\(TEXT\("BaseColor"\), LensTint\)/);
+});
