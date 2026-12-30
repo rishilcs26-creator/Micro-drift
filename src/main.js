@@ -1773,16 +1773,17 @@ function buildWorld() {
     floorboard:[0x795638,.8,0],cardboard:[0x9a6d42,.88,0],plastic:[0xd64a32,.2,0],trainwood:[0xd5b17a,.62,0]
   };
   if(openWorldTerrainPlan){
-    const blendPlan=createOpenWorldTerrainBlendPlan({terrainPlan:openWorldTerrainPlan,palettes:Object.fromEntries(Object.entries(surfaceLooks).map(([key,value])=>[key,value[0]])),subdivisionsPerTile:openWorldLayout?4:8,blendWidth:72});
+    const groundDetail=createOpenWorldGroundDetailConfig(),groundMaps=createSurfaceDetailMaps('dirt');
+    const blendPlan=createOpenWorldTerrainBlendPlan({terrainPlan:openWorldTerrainPlan,palettes:Object.fromEntries(Object.entries(surfaceLooks).map(([key,value])=>[key,value[0]])),subdivisionsPerTile:openWorldLayout?(pcGraphicsDevice?groundDetail.pcSubdivisions:groundDetail.mobileSubdivisions):8,blendWidth:72});
     const groundGeometry=new THREE.BufferGeometry();
     groundGeometry.setAttribute('position',new THREE.Float32BufferAttribute(blendPlan.positions,3));
     groundGeometry.setAttribute('color',new THREE.Float32BufferAttribute(blendPlan.colors,3));
     const groundUvs=new Float32Array(blendPlan.positions.length/3*2);
-    for(let vertex=0;vertex<blendPlan.positions.length/3;vertex++){groundUvs[vertex*2]=blendPlan.positions[vertex*3]/55;groundUvs[vertex*2+1]=blendPlan.positions[vertex*3+2]/55;}
+    for(let vertex=0;vertex<blendPlan.positions.length/3;vertex++){groundUvs[vertex*2]=blendPlan.positions[vertex*3]/groundDetail.textureRepeat;groundUvs[vertex*2+1]=blendPlan.positions[vertex*3+2]/55;}
     groundGeometry.setAttribute('uv',new THREE.BufferAttribute(groundUvs,2));
     groundGeometry.setIndex(blendPlan.indices);
     groundGeometry.computeVertexNormals();
-    const groundDetail=createOpenWorldGroundDetailConfig(),groundMaps=createSurfaceDetailMaps('dirt');
+    
     const groundMaterial=new THREE.MeshStandardMaterial({color:0xffffff,map:getSurfaceMaps().dirt,normalMap:groundMaps.normalMap,normalScale:new THREE.Vector2(.48,.48),roughnessMap:groundMaps.roughnessMap,vertexColors:true,roughness:.97,metalness:0});
     groundDetailMaterial=groundMaterial;
     groundMaterial.onBeforeCompile=shader=>{
@@ -1798,9 +1799,20 @@ function buildWorld() {
      shader.fragmentShader='varying vec3 vMacroGroundWorld;\nuniform float uGroundMacroScale;\nuniform float uGroundMesoScale;\nuniform float uGroundMicroScale;\nuniform float uGroundWetness;\nuniform float uGroundPuddleIntensity;\nuniform float uGroundSheen;\n'+shader.fragmentShader;
      shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nfloat macroGroundHash(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}\nfloat macroGroundNoise(vec3 p){\n vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);\n float n000=macroGroundHash(i),n100=macroGroundHash(i+vec3(1.0,0.0,0.0));\n float n010=macroGroundHash(i+vec3(0.0,1.0,0.0)),n110=macroGroundHash(i+vec3(1.0,1.0,0.0));\n float n001=macroGroundHash(i+vec3(0.0,0.0,1.0)),n101=macroGroundHash(i+vec3(1.0,0.0,1.0));\n float n011=macroGroundHash(i+vec3(0.0,1.0,1.0)),n111=macroGroundHash(i+vec3(1.0,1.0,1.0));\n return mix(mix(mix(n000,n100,f.x),mix(n010,n110,f.x),f.y),mix(mix(n001,n101,f.x),mix(n011,n111,f.x),f.y),f.z);\n}');
      shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nfloat groundDetailFade = 1.0 - smoothstep(420.0, 1650.0, distance(vMacroGroundWorld, cameraPosition));\nfloat groundMacro = macroGroundNoise(vMacroGroundWorld * uGroundMacroScale);\nfloat groundMeso = macroGroundNoise(vMacroGroundWorld * uGroundMesoScale);\nfloat groundMicro = 0.5;\nfloat groundGrain = 0.5;\n// Skip expensive high-frequency noise outside the near-ground detail range.\nif (groundDetailFade > 0.001) {\n groundMicro = macroGroundNoise(vMacroGroundWorld * uGroundMicroScale);\n groundGrain = macroGroundNoise(vMacroGroundWorld * 3.7);\n}\nfloat puddleNoise = macroGroundNoise(vMacroGroundWorld * vec3(0.055,0.018,0.055) + vec3(13.7,0.0,4.2));\nfloat puddleMask = smoothstep(0.58,0.76,puddleNoise) * uGroundPuddleIntensity;\nroughnessFactor = clamp(roughnessFactor + (groundMeso - 0.5) * 0.07 + (groundMicro - 0.5) * 0.045 * groundDetailFade - uGroundSheen * (0.2 + puddleMask * 0.34), 0.32, 1.0);');
-     shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat groundTone = 1.0 + (groundMacro - 0.5) * 0.18 + (groundMeso - 0.5) * 0.09 + (groundMicro - 0.5) * 0.035 * groundDetailFade + (groundGrain - 0.5) * 0.018 * groundDetailFade;\ndiffuseColor.rgb *= groundTone;\nfloat groundDampTint = clamp(uGroundWetness * 0.12 + puddleMask * 0.18, 0.0, 0.28);\ndiffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.82,0.90,0.96), groundDampTint);');
+     shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat groundTone = 1.0 + (groundMacro - 0.5) * 0.18 + (groundMeso - 0.5) * 0.09 + (groundMicro - 0.5) * 0.035 * groundDetailFade + (groundGrain - 0.5) * 0.018 * groundDetailFade;\ndiffuseColor.rgb *= groundTone;\nfloat groundDampTint = clamp(uGroundWetness * 0.12 + puddleMask * 0.18, 0.0, 0.28);\ndiffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.82,0.90,0.96), groundDampTint);
+float groundWarpA=macroGroundNoise(vMacroGroundWorld*0.011+vec3(groundMacro*3.1,0.0,groundMeso*2.7));
+float groundWarpB=macroGroundNoise(vMacroGroundWorld*0.027+vec3(groundMeso*4.0,groundMacro*1.7,0.0));
+float groundFine=macroGroundNoise(vMacroGroundWorld*2.35+vec3(groundWarpA*1.8,groundWarpB*1.4,groundWarpA));
+float groundMineral=macroGroundNoise(vMacroGroundWorld*5.8+vec3(groundWarpB*2.0,groundWarpA,groundWarpB));
+float groundPatch=macroGroundNoise(vMacroGroundWorld*0.0065+vec3(groundWarpA*5.0,0.0,groundWarpB*5.0));
+float groundPatchMask=smoothstep(0.36,0.68,groundPatch);
+float groundFineFade=groundDetailFade;
+diffuseColor.rgb*=1.0+(groundWarpA-0.5)*0.075+(groundWarpB-0.5)*0.045;
+diffuseColor.rgb*=1.0+(groundFine-0.5)*0.055*groundFineFade+(groundMineral-0.5)*0.025*groundFineFade;
+diffuseColor.rgb*=1.0+(groundPatchMask-0.35)*0.045;
+roughnessFactor=clamp(roughnessFactor+(groundFine-0.5)*0.035*groundFineFade+(groundMineral-0.5)*0.025*groundFineFade,0.3,1.0);');
     };
-    groundMaterial.customProgramCacheKey=()=> 'macro-drift-ground-detail-distance-lod-pbr-3';
+    groundMaterial.customProgramCacheKey=()=> 'macro-drift-ground-detail-distance-lod-pbr-4-layered';
     const blendedGround=new THREE.Mesh(groundGeometry,groundMaterial);
     blendedGround.name='open-world-blended-natural-ground';
     blendedGround.receiveShadow=false;blendedGround.castShadow=false;
