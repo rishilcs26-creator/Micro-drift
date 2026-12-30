@@ -40,6 +40,7 @@ mindmap
       Maximum two chunk geometry rebuilds per physics tick
       500 m spatial vegetation batches
       Distance and hysteresis visibility budgets
+      Round-robin visibility scheduler: max 128 batches per physics tick
       Far-field vegetation density LOD proxies
       500 m cell-based building detail and silhouette LOD
       Deterministic representative instance sampling
@@ -99,6 +100,8 @@ flowchart TD
   NATURE --> VEGETATIONLOD[Far-field density proxies: deterministic representative instance subsets]
   WORLD --> ARCHLOD[500 m building cells: detailed architecture to far silhouette proxies]
   ARCHLOD --> SCENE[Render-only LOD; full collision geometry retained]
+  VEGETATIONLOD --> VISIBILITYBUDGET[Round-robin scheduler: max 128 batches per physics tick]
+  VISIBILITYBUDGET --> SCENE
   VEGETATIONLOD --> SCENE
   STREAM --> SCENE\n  TERRAIN --> TERRAINLOD[100 regional terrain chunks: four LOD levels with transition hysteresis]\n  NATURE --> SCENERYLOD[500 m spatial batches and distance-aware visibility budgets]\n  TERRAINLOD --> SCENE\n  SCENERYLOD --> SCENE
   WORLD --> ROADS[Roads, bridges, shoulders, structures and colliders]
@@ -117,7 +120,7 @@ flowchart TD
   MAPS --> COVERAGE[15x14 unique-sector off-road sweep route planner]
   LEDGER --> COMPLETION[Separate sampled coverage and validation gate status]
   HEIGHT --> PLAYER[Player rendered ground elevation]
-  TESTS[190 Node test files] --> CI[GitHub Actions]
+  TESTS[210 Node test files] --> CI[GitHub Actions]
   CI --> MERGE[Validated merge to main]
   MERGE --> PAGES[GitHub Pages deployment]
 ```
@@ -204,6 +207,14 @@ Repository inventory at the time this map was authored: **209 JavaScript source 
 - Each cell has a full-detail architecture group and a far proxy group. Far proxies use the existing shared static-box batcher and one simplified silhouette per building; they do not create a separate high-poly asset or duplicate collision geometry.
 - The existing visibility scheduler applies independent detail and outer-cell hysteresis. Visual transitions, skyline fidelity, window-light behaviour, and memory/CPU/GPU impact still need browser inspection and target-PC profiling.
 - Building collision generation remains based on the complete original architecture plan before any render-only LOD grouping.
+
+## Frame-budgeted scenery visibility scheduling
+
+- `updateOpenWorldVisibilityBatchesBudgeted` processes at most 128 visibility batches per physics tick using a persistent round-robin cursor.
+- The scheduler preserves cell-distance and detail-distance hysteresis, including far-density proxy swaps. It only mutates mesh visibility when a batch changes state.
+- A complete sweep takes `ceil(batchCount / 128)` physics ticks. This is a hard per-tick work bound, not a measured CPU-performance claim.
+- The cursor resets when the selected world is rebuilt, preventing stale map batches from inheriting scheduling state.
+- The existing non-budgeted helper remains available to deterministic tests and small callers; production world updates use the bounded scheduler.
 
 ## Biome-specific vegetation streaming profiles
 
