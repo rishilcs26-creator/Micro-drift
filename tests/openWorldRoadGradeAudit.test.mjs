@@ -14,7 +14,7 @@ test('flat road corridor reports zero longitudinal grade, crossfall and offset',
 });
 
 test('detects excessive longitudinal terrain grade using the authoritative sampler',()=>{
- const report=auditOpenWorldRoadGrades(roads,(x)=>x*.25,{sampleSpacing:10,maxLongitudinalGrade:.12});
+ const report=auditOpenWorldRoadGrades(roads,(x,z)=>z*.25,{sampleSpacing:10,maxLongitudinalGrade:.12});
  assert.equal(report.violationCount,1);
  assert.equal(report.violations[0].longitudinalExceeded,true);
 });
