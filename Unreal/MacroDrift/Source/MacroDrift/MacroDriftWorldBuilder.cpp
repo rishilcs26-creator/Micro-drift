@@ -1923,8 +1923,9 @@ void AMacroDriftWorldBuilder::BuildRoadDrainageGrates()
             {
                 const float Along = (float(Bar) - float(BarsPerInlet - 1) * 0.5f) * 38.0f;
                 const FVector Position = Center + Side * ChannelCenter + Forward * Along;
+                const float CrossfallDrop = (FMath::Abs(ChannelCenter) - RoadWidth * 0.5f) * 0.015f;
                 const float Z = SampleTerrainHeight(Position.X, Position.Y) + 24.0f
-                    + ChannelCenter * FMath::Tan(Bank) - ChannelDepth + 8.0f;
+                    + ChannelCenter * FMath::Tan(Bank) - CrossfallDrop - ChannelDepth + 8.0f;
                 const FRotator Rotation = Forward.Rotation();
                 const FTransform BarTransform(Rotation, FVector(Position.X, Position.Y, Z),
                     FVector(0.035f, ChannelWidth * 0.0048f, 0.035f));
