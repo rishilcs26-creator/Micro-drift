@@ -914,7 +914,10 @@ void AMacroDriftWorldBuilder::BuildWaterfallFoam()
         for (int32 Segment = 0; Segment < Segments; ++Segment)
         {
             const float Angle = 2.0f * PI * float(Segment) / float(Segments);
-            const float Lobe = 1.0f + 0.075f * FMath::Sin(Angle * 7.0f + float(FoamIndex) * 1.7f);
+            const float Lobe = 1.0f
+                + 0.075f * FMath::Sin(Angle * 7.0f + float(FoamIndex) * 1.7f)
+                + 0.035f * FMath::Sin(Angle * 13.0f - float(FoamIndex) * 0.9f);
+            const float FoamBreakup = 0.5f + 0.5f * FMath::Sin(Angle * 5.0f + float(FoamIndex) * 2.1f);
             for (int32 Ring = 0; Ring < 2; ++Ring)
             {
                 const float Radius = Ring == 0 ? 0.78f : 1.18f;
@@ -923,8 +926,12 @@ void AMacroDriftWorldBuilder::BuildWaterfallFoam()
                 const FVector Point = FoamCenter + FVector(X, Y, 0.0f);
                 Vertices.Add(FVector(Point.X, Point.Y, SampleTerrainHeight(Point.X, Point.Y) + 25.0f));
                 UVs.Add(FVector2D(0.5f + X / (RadiusX * 2.5f), 0.5f + Y / (RadiusY * 2.5f)));
-                const float Opacity = Ring == 0 ? 0.42f : 0.78f;
-                Colours.Add(FLinearColor(0.82f, 0.91f, 0.92f, Opacity));
+                const float InnerOpacity = FMath::Lerp(0.24f, 0.52f, FoamBreakup);
+                const float OuterOpacity = FMath::Lerp(0.28f, 0.76f, FoamBreakup);
+                const float Opacity = Ring == 0 ? InnerOpacity : OuterOpacity;
+                const float FoamBrightness = FMath::Lerp(0.88f, 1.0f, FoamBreakup);
+                Colours.Add(FLinearColor(0.82f * FoamBrightness, 0.91f * FoamBrightness,
+                                         0.92f * FoamBrightness, Opacity));
             }
         }
 
