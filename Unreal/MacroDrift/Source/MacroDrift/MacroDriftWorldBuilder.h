@@ -298,6 +298,9 @@ private:
     TObjectPtr<UMaterialInstanceDynamic> RoadDrainageDynamicMaterial;
 
     UPROPERTY(Transient)
+    TObjectPtr<UMaterialInstanceDynamic> RoadShoulderDynamicMaterial;
+
+    UPROPERTY(Transient)
     TObjectPtr<UMaterialInstanceDynamic> RoadsideRunoffDynamicMaterial;
 
     float CurrentRoadWetness = 0.0f;
