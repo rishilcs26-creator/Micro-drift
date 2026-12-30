@@ -954,7 +954,7 @@ function buildWorld() {
     }
     // Rolling natural terrain rises gradually away from roads; the drive corridor
     // remains level so this visual landscape pass cannot alter vehicle handling.
-    const relief=createOpenWorldTerrainReliefPlan({roads:trackData.roads,extent:520,segments:96,seed:Object.keys(MAPS).indexOf(map.id)+73,roadClearance:32,maxRelief:13});
+    const relief=createOpenWorldTerrainReliefPlan({roads:trackData.roads,extent:1240,segments:144,seed:Object.keys(MAPS).indexOf(map.id)+73,roadClearance:32,maxRelief:17});
     const reliefGeometry=new THREE.BufferGeometry();
     reliefGeometry.setAttribute('position',new THREE.Float32BufferAttribute(relief.positions,3));
     reliefGeometry.setIndex(relief.indices);reliefGeometry.computeVertexNormals();reliefGeometry.computeBoundingSphere();
@@ -1047,7 +1047,7 @@ function buildWorld() {
   if(openWorldLayout){
     // One batched landscape dressing pass: natural tree lines and a distant,
     // broken ridgeline add real-world depth without adding road colliders.
-    const landscape=createOpenWorldLandscapePlan({roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(MAPS).indexOf(map.id)+17,treeCount:180,extent:520});
+    const landscape=createOpenWorldLandscapePlan({roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(MAPS).indexOf(map.id)+17,treeCount:600,extent:1180});
     openWorldObstaclePlans.trees=landscape.trees;
     openWorldObstaclePlans.ridges=landscape.ridges;
     const treeTransform=new THREE.Object3D();
@@ -1117,7 +1117,7 @@ function buildWorld() {
     // A single instanced roadside grass field adds close-range ground detail.
     // It stays outside road clearances and district footprints, and shares the
     // destination wind uniforms with the distant tree canopy animation.
-    const grassPlan=createOpenWorldGrassPlan({roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(MAPS).indexOf(map.id)+311,maxCount:720,extent:540});
+    const grassPlan=createOpenWorldGrassPlan({roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(MAPS).indexOf(map.id)+311,maxCount:1600,extent:1160});
     if(grassPlan.grass.length){
       const grassMaterial=mat(0x53683b,.98,0);
       grassMaterial.onBeforeCompile=shader=>{
@@ -1167,7 +1167,7 @@ function buildWorld() {
       grassMesh.computeBoundingSphere();scene.add(grassMesh);
     }
     // Destination-specific low shrubs add layered roadside ecology with one instanced draw.
-    const shrubPlan=createOpenWorldShrubPlan({grass:grassPlan.grass,destinationId:map.id,seed:Object.keys(MAPS).indexOf(map.id)+2201,maxCount:108,minSpacing:9.5});
+    const shrubPlan=createOpenWorldShrubPlan({grass:grassPlan.grass,destinationId:map.id,seed:Object.keys(MAPS).indexOf(map.id)+2201,maxCount:240,minSpacing:9.5});
     if(shrubPlan.shrubs.length){
       const shrubMaterial=mat(0x536b43,.98,0);
       shrubMaterial.onBeforeCompile=shader=>{
@@ -1269,7 +1269,7 @@ function buildWorld() {
     }
     // Low roadside outcrops add destination-specific geology beyond the
     // shoulder while remaining scenery-only and outside the drivable corridor.
-    const geologyPlan=createOpenWorldGeologyPlan({roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(MAPS).indexOf(map.id)+1201,destinationId:map.id,maxCount:144,extent:520});
+    const geologyPlan=createOpenWorldGeologyPlan({roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(MAPS).indexOf(map.id)+1201,destinationId:map.id,maxCount:320,extent:1180});
     openWorldObstaclePlans.rocks=geologyPlan.rocks;
     if(geologyPlan.rocks.length){
       const geologyMaterial=mat(0x77736a,.96,.02);
