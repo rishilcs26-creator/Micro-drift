@@ -1492,9 +1492,9 @@ function buildWorld() {
           shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfloat sprayAge=mod(uSprayTime+aSprayPhase,2.6);\ntransformed+=aSprayVelocity*sprayAge;\nvSprayFade=smoothstep(0.0,0.28,sprayAge)*(1.0-smoothstep(2.05,2.6,sprayAge));');
           shader.vertexShader=shader.vertexShader.replace('gl_PointSize = size;','gl_PointSize = size*aSpraySize*(0.78+0.22*sin(sprayAge*3.1+aSprayPhase));');
           shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vSprayFade;');
-          shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.a*=vSprayFade;');
+          shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.a*=vSprayFade;\nfloat sprayDisc=length(gl_PointCoord-vec2(0.5));\ndiffuseColor.a*=1.0-smoothstep(0.24,0.5,sprayDisc);');
         };
-        sprayMaterial.customProgramCacheKey=()=> 'animated-waterfall-mist-v1';
+        sprayMaterial.customProgramCacheKey=()=> 'animated-waterfall-mist-v2';
         const spray=new THREE.Points(sprayGeometry,sprayMaterial);
         spray.name='open-world-mountain-waterfall-mist-and-spray';spray.frustumCulled=true;scene.add(spray);
         waterfallFlowMaterials.push({uniforms:sprayUniforms,speed:1.0});
