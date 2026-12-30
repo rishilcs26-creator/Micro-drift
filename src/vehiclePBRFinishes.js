@@ -80,9 +80,9 @@ export function prepareReferenceVehicleMaterials(root,{THREE,vehicleId}={}){
    // Do not invent metalness or flatten the scan's original roughness. The
    // source atlas contains paint, glass, rubber and trim in one material.
    material.metalness=Number.isFinite(original.metalness)?original.metalness:0;
-   material.roughness=clamp(Number.isFinite(original.roughness)?original.roughness:.86,.55,.98);
+   material.roughness=Number.isFinite(original.roughness)?original.roughness:.86;
    material.clearcoat=Math.max(Number(material.clearcoat)||0,finish.clearcoat);
-   material.clearcoatRoughness=clamp(Number.isFinite(material.clearcoatRoughness)?Math.min(material.clearcoatRoughness,finish.clearcoatRoughness):finish.clearcoatRoughness,.12,.4);
+   material.clearcoatRoughness=Number.isFinite(original.clearcoatRoughness)&&original.clearcoatRoughness>0?clamp(original.clearcoatRoughness,.12,.4):finish.clearcoatRoughness;
    material.envMapIntensity=Math.max(Number(material.envMapIntensity)||0,finish.envMapIntensity);
    material.userData={...(material.userData||{}),macroDriftVehicleFinish:vehicleId||'jdm',macroDriftSourceMaterial:original.name||'unnamed-atlas'};
    if(installSurfaceResponse(material,localYBounds(node.geometry)))patchedCount++;
