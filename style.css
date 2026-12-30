@@ -669,7 +669,7 @@ body.cinematic-camera-active::after{bottom:0}
 .photo-touch-controls>div{display:flex;gap:5px}
 .photo-touch-controls button{min-width:40px;min-height:34px;padding:6px 9px;border:1px solid #ffffff35;border-radius:3px;background:#ffffff12;color:#fff;font:800 10px var(--mono);touch-action:none}
 .photo-touch-controls button.engaged{background:#c9945d;color:#101820;border-color:#f0d0a0}
-.hud.photo-mode .live-car-switcher,.hud.photo-mode .race-header,.hud.photo-mode .track-map,.hud.photo-mode .rear-mirror,.hud.photo-mode .speed,.hud.photo-mode .boost,.hud.photo-mode .macro-telemetry,.hud.photo-mode .open-world-discovery-toast,.hud.photo-mode .stunt-score-hud,.hud.photo-mode .macro-drift-callout,.hud.photo-mode .pause,.hud.photo-mode .motion-instructions,.hud.photo-mode .gear-mode-btn,.hud.photo-mode .reverse-control,.hud.photo-mode .drive-joystick,.hud.photo-mode .right-drift-hint,.hud.photo-mode .handbrake-control,.hud.photo-mode .boost-control,.hud.photo-mode .recover-control{display:none!important}
+.hud.photo-mode .live-car-switcher,.hud.photo-mode .race-header,.hud.photo-mode .track-map,.hud.photo-mode .rear-mirror,.hud.photo-mode .speed,.hud.photo-mode .boost,.hud.photo-mode .macro-telemetry,.hud.photo-mode .open-world-discovery-toast,.hud.photo-mode .stunt-score-hud,.hud.photo-mode .macro-drift-callout,.hud.photo-mode .motion-instructions,.hud.photo-mode .gear-mode-btn,.hud.photo-mode .reverse-control,.hud.photo-mode .drive-joystick,.hud.photo-mode .right-drift-hint,.hud.photo-mode .handbrake-control,.hud.photo-mode .boost-control,.hud.photo-mode .recover-control{display:none!important}
 .hud.photo-mode #menuBtn{display:none!important}
 @media(max-width:640px){.photo-mode-toggle{top:12px;right:12px}.photo-mode-panel{bottom:12px}.photo-mode-panel-head{align-items:flex-start;flex-direction:column;gap:4px}.photo-mode-panel p{font-size:8px}}
 
@@ -685,6 +685,12 @@ body.cinematic-camera-active::after{bottom:0}
 .photo-touch-controls>div{display:flex;gap:5px}
 .photo-touch-controls button{min-width:40px;min-height:34px;padding:6px 9px;border:1px solid #ffffff35;border-radius:3px;background:#ffffff12;color:#fff;font:800 10px var(--mono);touch-action:none}
 .photo-touch-controls button.engaged{background:#c9945d;color:#101820;border-color:#f0d0a0}
-.hud.photo-mode .live-car-switcher,.hud.photo-mode .race-header,.hud.photo-mode .track-map,.hud.photo-mode .rear-mirror,.hud.photo-mode .speed,.hud.photo-mode .boost,.hud.photo-mode .macro-telemetry,.hud.photo-mode .open-world-discovery-toast,.hud.photo-mode .stunt-score-hud,.hud.photo-mode .macro-drift-callout,.hud.photo-mode .pause,.hud.photo-mode .motion-instructions,.hud.photo-mode .gear-mode-btn,.hud.photo-mode .reverse-control,.hud.photo-mode .drive-joystick,.hud.photo-mode .right-drift-hint,.hud.photo-mode .handbrake-control,.hud.photo-mode .boost-control,.hud.photo-mode .recover-control{display:none!important}
+.hud.photo-mode .live-car-switcher,.hud.photo-mode .race-header,.hud.photo-mode .track-map,.hud.photo-mode .rear-mirror,.hud.photo-mode .speed,.hud.photo-mode .boost,.hud.photo-mode .macro-telemetry,.hud.photo-mode .open-world-discovery-toast,.hud.photo-mode .stunt-score-hud,.hud.photo-mode .macro-drift-callout,.hud.photo-mode .motion-instructions,.hud.photo-mode .gear-mode-btn,.hud.photo-mode .reverse-control,.hud.photo-mode .drive-joystick,.hud.photo-mode .right-drift-hint,.hud.photo-mode .handbrake-control,.hud.photo-mode .boost-control,.hud.photo-mode .recover-control{display:none!important}
 .hud.photo-mode #menuBtn{display:none!important}
 @media(max-width:640px){.photo-mode-toggle{top:12px;right:12px}.photo-mode-panel{bottom:12px}.photo-mode-panel-head{align-items:flex-start;flex-direction:column;gap:4px}.photo-mode-panel p{font-size:8px}}
+
+/* Photo mode keeps pause reachable without covering the exit control. */
+.hud.photo-mode #pauseBtn{display:block!important;position:absolute;left:12px;right:auto;top:12px;z-index:38;pointer-events:auto}
+.photo-mode-panel{z-index:34}
+.photo-mode-toggle{z-index:37}
+.photo-touch-controls button{min-width:48px;min-height:42px;touch-action:none;user-select:none;-webkit-user-select:none}
