@@ -1406,6 +1406,13 @@ function buildWorld() {
     mountainStreamFlowMaterials.push({uniforms:streamFlowUniforms,speed:streamFlow.speed});
     const mountainStreams=new THREE.Mesh(streamGeometry,streamMaterial);
     mountainStreams.name='open-world-mountain-valley-streams';mountainStreams.castShadow=false;mountainStreams.receiveShadow=false;scene.add(mountainStreams);
+    const streamFoamGeometry=new THREE.BufferGeometry();
+    streamFoamGeometry.setAttribute('position',new THREE.Float32BufferAttribute(streamPlan.foamPositions,3));
+    streamFoamGeometry.setAttribute('color',new THREE.Float32BufferAttribute(streamPlan.foamColors,3));
+    streamFoamGeometry.setIndex(streamPlan.foamIndices);streamFoamGeometry.computeVertexNormals();streamFoamGeometry.computeBoundingSphere();
+    const streamFoamMaterial=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.34,metalness:0,transparent:true,opacity:.46,depthWrite:false,side:THREE.DoubleSide});
+    const streamFoam=new THREE.Mesh(streamFoamGeometry,streamFoamMaterial);
+    streamFoam.name='open-world-mountain-stream-irregular-shoreline-foam';streamFoam.castShadow=false;streamFoam.receiveShadow=false;scene.add(streamFoam);
     // Rounded stones, shallow banks and occasional cascade sheets finish the stream edges.
     // All stream details are batched into one bank mesh, one stone instance set and one cascade mesh.
     const streamDetail=createMountainStreamDetailPlan({paths:streamPlan.paths,seed:Object.keys(MAPS).indexOf(map.id)+5513,bankWidth:1.8,rockCount:64,fallThreshold:4.5,maxFalls:12});
