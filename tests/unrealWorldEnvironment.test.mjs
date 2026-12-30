@@ -352,3 +352,17 @@ test('alpine forest gains terrain-following fallen timber with a shared non-bloc
  assert.match(source,/AlpineFallenTimber->AddInstanceWorldSpace\(LogTransform\)/);
  assert.match(source,/AlpineFallenTimber->SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
 });
+
+
+test('alpine conifer canopies receive deterministic per-instance wind sway at runtime',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/virtual void Tick\(float DeltaSeconds\) override/);
+ assert.match(header,/TArray<FTransform> AlpineCanopyRestTransforms/);
+ assert.match(header,/TArray<float> AlpineCanopyWindPhases/);
+ assert.match(source,/PrimaryActorTick\.bCanEverTick = true/);
+ assert.match(source,/void AMacroDriftWorldBuilder::UpdateAlpineFoliageWind\(float DeltaSeconds\)/);
+ assert.match(source,/AlpineCanopyRestTransforms\.Add\(CanopyTransform\)/);
+ assert.match(source,/AlpineCanopyWindPhases\.Add\(Phase \* 0\.37f \+ float\(Layer\) \* 1\.19f\)/);
+ assert.match(source,/UpdateInstanceTransform\(Index, Animated, true, false, true\)/);
+});
