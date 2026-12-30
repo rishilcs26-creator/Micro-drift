@@ -221,7 +221,7 @@ test('every open-world map wires coverage agents into physics, traffic rendering
  assert.match(bot,/coverage\.visitCounts/);
  assert.match(bot,/Math\.log1p/);
  assert.match(html,/coverage-grid-200-agent-2/);
- assert.match(html,/qa-fleet-physical-recovery-1/);
+ assert.match(html,/qa-fleet-physical-recovery-2/);
  assert.match(bot,/failed recoveries/);
  assert.match(html,/adaptive-fleet-budget-1/);
 });
