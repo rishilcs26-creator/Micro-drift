@@ -1237,3 +1237,17 @@ test('road crossfall is editor-art-directable and consistently applied to asphal
  assert.match(source,/const float CrossfallDrop = FMath::Abs\(Point % 2 == 0 \? HalfRoad : HalfRoad \+ ShoulderWidth\) \* Crossfall/);
  assert.match(source,/const float CrownDrop = \(RoadWidth \* 0\.5f - FMath::Abs\(Offset\)\) \* Crossfall/);
 });
+
+ 
+test('road shoulders feather into sampled terrain with dedicated non-colliding transition strips',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/TObjectPtr<UProceduralMeshComponent> RoadShoulderTransitions/);
+ assert.match(source,/RoadShoulderTransitions = CreateDefaultSubobject<UProceduralMeshComponent>\(TEXT\("GeneratedRoadShoulderTransitions"\)\)/);
+ assert.match(source,/BuildRoadShoulderTransitions\(\);/);
+ assert.match(source,/constexpr float TransitionWidth = 220\.0f/);
+ assert.match(source,/const float InnerZ = SampleTerrainHeight/);
+ assert.match(source,/const float OuterZ = SampleTerrainHeight\(Outer\.X, Outer\.Y\) \+ 1\.0f/);
+ assert.match(source,/RoadShoulderTransitions->CreateMeshSection_LinearColor/);
+ assert.match(source,/RoadShoulderTransitions->SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
+});
