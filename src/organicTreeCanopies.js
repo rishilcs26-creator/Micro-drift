@@ -99,7 +99,6 @@ export function createOrganicTreeCanopyGeometryData(variant=0){
  });
 }
 
-
 /** Low, overlapping shrub lobes with a wider base and an uneven top line. */
 export function createOrganicShrubGeometryData(){
  const positions=[],indices=[];
