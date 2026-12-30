@@ -30,3 +30,11 @@ test('full-game migration inventory distinguishes planned ports from completed w
   assert.match(inventory, /MetaSounds/);
   assert.match(inventory, /not yet all ported/);
 });
+
+test('all current JavaScript source modules are registered for native Unreal migration', () => {
+  const manifest = JSON.parse(read('../Unreal/MacroDrift/Config/migration_inventory.json'));
+  assert.equal(manifest.source_module_count, 198);
+  assert.equal(manifest.modules.length, 198);
+  assert.ok(manifest.modules.every((entry) => entry.native_status === 'reference_only'));
+  assert.ok(manifest.implemented_in_build_293.some((entry) => entry.includes('MacroDriftWorldBuilder')));
+});
