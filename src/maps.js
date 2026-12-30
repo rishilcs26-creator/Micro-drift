@@ -44,16 +44,19 @@ const pointSegmentDistance=(x,z,a,b)=>{
 };
 export function buildOpenWorldGeometry(map){
  const plan=OPEN_WORLD_PLANS[map.id]||OPEN_WORLD_PLANS.desk,roads=[],scale=MAP_WORLD_SCALE,streetWidth=9.2;
- for(const path of plan.paths)for(let i=0;i<path.length-1;i++){
-  const rawA=path[i],rawB=path[i+1],a=[rawA[0]*scale,rawA[1]*scale],b=[rawB[0]*scale,rawB[1]*scale],dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
-  if(length<1)continue;
-  roads.push({x:(a[0]+b[0])/2,z:(a[1]+b[1])/2,length,width:streetWidth,yaw:Math.atan2(dx,dz)});
- }
+ const ribbons=plan.paths.map(path=>path.map(point=>[point[0]*scale,point[1]*scale]));
+ const appendRoadPath=points=>{
+  for(let i=0;i<points.length-1;i++){
+   const a=points[i],b=points[i+1],dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
+   if(length<1)continue;
+   roads.push({x:(a[0]+b[0])/2,z:(a[1]+b[1])/2,length,width:streetWidth,yaw:Math.atan2(dx,dz)});
+  }
+ };
+ ribbons.forEach(appendRoadPath);
  const first=plan.paths[0],spawnA=[first[0][0]*scale,first[0][1]*scale],spawnB=[first[1][0]*scale,first[1][1]*scale],spawnYaw=Math.atan2(spawnB[0]-spawnA[0],spawnB[1]-spawnA[1]);
  const rawStuntPath=plan.paths.flatMap(path=>path.slice(0,-1).map((a,i)=>({a,b:path[i+1]})))[plan.stunt],stuntPath=rawStuntPath?{a:[rawStuntPath.a[0]*scale,rawStuntPath.a[1]*scale],b:[rawStuntPath.b[0]*scale,rawStuntPath.b[1]*scale]}:{a:spawnA,b:spawnB};
  const stuntYaw=Math.atan2(stuntPath.b[0]-stuntPath.a[0],stuntPath.b[1]-stuntPath.a[1]);
  const stunt={x:(stuntPath.a[0]+stuntPath.b[0])/2,z:(stuntPath.a[1]+stuntPath.b[1])/2,yaw:stuntYaw};
- // Place each destination's four POIs in the largest available off-road pockets.
  const candidates=[];
  for(let x=-480;x<=480;x+=40)for(let z=-480;z<=480;z+=40){
   const clearance=Math.min(...roads.map(road=>{
@@ -71,9 +74,32 @@ export function buildOpenWorldGeometry(map){
  }
  if(chosen.length!==4)throw new Error(map.name+' does not have four road-clear POI pockets');
  const districts=DISTRICT_TYPES.map((item,i)=>({...item,x:chosen[i].x,z:chosen[i].z}));
+ // Two regional orbital roads, eight radial links and eight junctions to the
+ // authored town network extend every destination beyond its compact core.
+ const projectToCore=(x,z)=>{
+  let best=null,bestDistance=Infinity;
+  for(const road of roads){
+   const dx=Math.sin(road.yaw)*road.length/2,dz=Math.cos(road.yaw)*road.length/2;
+   const ax=road.x-dx,az=road.z-dz,bx=road.x+dx,bz=road.z+dz,rx=bx-ax,rz=bz-az,l2=rx*rx+rz*rz;
+   const t=l2?Math.max(0,Math.min(1,((x-ax)*rx+(z-az)*rz)/l2)):0;
+   const point=[ax+rx*t,az+rz*t],distance=Math.hypot(x-point[0],z-point[1]);
+   if(distance<bestDistance){bestDistance=distance;best=point;}
+  }
+  return best;
+ };
+ const angleCount=24,angles=Array.from({length:angleCount},(_,i)=>i/angleCount*Math.PI*2);
+ const inner=angles.map(angle=>{const radius=625+Math.sin(angle*3+Object.keys(MAPS).indexOf(map.id))*24;return [Math.cos(angle)*radius,Math.sin(angle)*radius];});
+ const outer=angles.map(angle=>{const radius=1040+Math.sin(angle*5+Object.keys(MAPS).indexOf(map.id)*.7)*34;return [Math.cos(angle)*radius,Math.sin(angle)*radius];});
+ const closeLoop=points=>[...points,points[0]];
+ ribbons.push(closeLoop(inner));appendRoadPath(ribbons[ribbons.length-1]);
+ ribbons.push(closeLoop(outer));appendRoadPath(ribbons[ribbons.length-1]);
+ for(let i=0;i<angleCount;i+=3){
+  const core=projectToCore(inner[i][0],inner[i][1]);
+  if(core){const link=[core,inner[i]];ribbons.push(link);appendRoadPath(link);}
+  const radial=[inner[i],outer[i]];ribbons.push(radial);appendRoadPath(radial);
+ }
  const start={x:(spawnA[0]+spawnB[0])/2,z:(spawnA[1]+spawnB[1])/2,yaw:spawnYaw};
- const ribbons=plan.paths.map(path=>path.map(point=>[point[0]*scale,point[1]*scale]));
- return {roads,rails:[],ribbons,colliders:{segments:[],circles:[]},start,stunt,districts};
+ return {roads,rails:[],ribbons,colliders:{segments:[],circles:[]},start,stunt,districts,regionalNetwork:Object.freeze({innerRadius:625,outerRadius:1040,orbitalRoads:2,radialConnections:8,connected:true})};
 }
 
 export function buildTrackGeometry(map){
