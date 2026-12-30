@@ -70,3 +70,13 @@ test('cloud layer follows the camera, updates weather uniforms and disposes clea
  state.dispose();
  assert.equal(removed[0],state.mesh);assert.equal(texture.disposed,true);assert.equal(geometry.disposed,true);assert.equal(material.disposed,true);
 });
+
+test('PC volumetric clouds are wired to the desktop open-world weather loop and cache-busted entry',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+ assert.match(main,/createPCVolumetricClouds\(THREE,scene,camera/);
+ assert.match(main,/updatePCVolumetricClouds\(pcCloudState/);
+ assert.match(main,/disposePCVolumetricClouds\(pcCloudState\)/);
+ assert.match(html,/pc-volumetric-clouds-1/);
+});
