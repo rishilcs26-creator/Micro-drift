@@ -49,6 +49,7 @@ void AMacroDriftWorldBuilder::OnConstruction(const FTransform& Transform)
 {
     Super::OnConstruction(Transform);
     BuildTerrain();
+    BuildHighAlpineSnowdrifts();
     BuildRoad();
     BuildAlpineRockOutcrops();
     BuildAlpineConifers();
@@ -433,6 +434,81 @@ void AMacroDriftWorldBuilder::BuildFallenTimber()
             FVector(Length / 100.0f, Radius / 100.0f, Radius / 100.0f));
         const int32 LogInstance = AlpineFallenTimber->AddInstanceWorldSpace(LogTransform);
         AlpineFallenTimber->SetCustomDataValue(LogInstance, 0, 0.78f + (FMath::Cos(Phase * 0.79f) + 1.0f) * 0.13f, false);
+    }
+}
+
+
+void AMacroDriftWorldBuilder::BuildHighAlpineSnowdrifts()
+{
+    if (HighAlpineSnowdrifts)
+    {
+        HighAlpineSnowdrifts->DestroyComponent();
+        HighAlpineSnowdrifts = nullptr;
+    }
+    UStaticMesh* SnowMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+    if (!SnowMesh) return;
+    HighAlpineSnowdrifts = NewObject<UInstancedStaticMeshComponent>(this);
+    if (!HighAlpineSnowdrifts) return;
+    HighAlpineSnowdrifts->SetupAttachment(RootComponent);
+    HighAlpineSnowdrifts->SetStaticMesh(SnowMesh);
+    HighAlpineSnowdrifts->SetMobility(EComponentMobility::Static);
+    HighAlpineSnowdrifts->SetNumCustomDataFloats(1);
+    HighAlpineSnowdrifts->SetCullDistances(16000, 42000);
+    HighAlpineSnowdrifts->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    UMaterialInterface* SnowBase = LoadObject<UMaterialInterface>(nullptr,
+        TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    if (SnowBase)
+    {
+        UMaterialInstanceDynamic* SnowMaterial = UMaterialInstanceDynamic::Create(SnowBase, this);
+        if (SnowMaterial)
+        {
+            const FLinearColor SnowTint(0.72f, 0.79f, 0.84f, 1.0f);
+            SnowMaterial->SetVectorParameterValue(TEXT("Color"), SnowTint);
+            SnowMaterial->SetVectorParameterValue(TEXT("BaseColor"), SnowTint);
+            SnowMaterial->SetScalarParameterValue(TEXT("Roughness"), 0.88f);
+            HighAlpineSnowdrifts->SetMaterial(0, SnowMaterial);
+        }
+    }
+    HighAlpineSnowdrifts->RegisterComponent();
+
+    constexpr int32 GridSamples = 27;
+    int32 AcceptedPatches = 0;
+    for (int32 Y = 0; Y < GridSamples; ++Y)
+    {
+        for (int32 X = 0; X < GridSamples; ++X)
+        {
+            const float JitterX = FMath::Sin(float(X * 17 + Y * 31) * 0.73f) * 0.38f;
+            const float JitterY = FMath::Cos(float(X * 29 - Y * 13) * 0.61f) * 0.38f;
+            const float AlphaX = (float(X) + 0.5f + JitterX) / float(GridSamples);
+            const float AlphaY = (float(Y) + 0.5f + JitterY) / float(GridSamples);
+            const float WorldX = FMath::Lerp(-WorldExtent, WorldExtent, AlphaX);
+            const float WorldY = FMath::Lerp(-WorldExtent, WorldExtent, AlphaY);
+            const float GroundZ = SampleTerrainHeight(WorldX, WorldY);
+            if (GroundZ < 820.0f) continue;
+
+            const float Probe = 110.0f;
+            const float GradientX = (SampleTerrainHeight(WorldX + Probe, WorldY)
+                - SampleTerrainHeight(WorldX - Probe, WorldY)) / (2.0f * Probe);
+            const float GradientY = (SampleTerrainHeight(WorldX, WorldY + Probe)
+                - SampleTerrainHeight(WorldX, WorldY - Probe)) / (2.0f * Probe);
+            const float Slope = FMath::Sqrt(GradientX * GradientX + GradientY * GradientY);
+            if (Slope > 0.72f) continue;
+            const float Coverage = 0.62f + 0.24f * FMath::Sin(float(X * 7 + Y * 11) * 0.37f);
+            if (FMath::Frac(float(X * 43 + Y * 71) * 0.618034f) > Coverage) continue;
+
+            const float SizeX = 1.8f + 2.6f * FMath::Frac(float(X * 19 + Y * 5) * 0.414214f);
+            const float SizeY = 1.1f + 1.8f * FMath::Frac(float(X * 3 + Y * 23) * 0.754877f);
+            const float Yaw = FMath::Frac(float(X * 13 + Y * 37) * 0.56984f) * 360.0f;
+            const FRotator Rotation(FMath::RadiansToDegrees(FMath::Atan(GradientY)),
+                Yaw, -FMath::RadiansToDegrees(FMath::Atan(GradientX)));
+            const FVector Position(WorldX, WorldY, GroundZ + 7.0f);
+            const FVector Scale(SizeX, SizeY, 0.075f + SizeY * 0.035f);
+            const int32 Instance = HighAlpineSnowdrifts->AddInstanceWorldSpace(
+                FTransform(Rotation, Position, Scale));
+            HighAlpineSnowdrifts->SetCustomDataValue(Instance, 0,
+                0.78f + 0.18f * FMath::Frac(float(X * 31 + Y * 17) * 0.317f), false);
+            ++AcceptedPatches;
+        }
     }
 }
 
