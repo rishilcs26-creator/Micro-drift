@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createOpenWorldVisibilityBatch,updateOpenWorldVisibilityBatches} from '../src/openWorldVegetationVisibility.js';
 
-test('visibility batches anchor to the centre of their spatial cell',()=>{
+test('visibility batches retain exact spatial cell bounds',()=>{
  const mesh={visible:true};
  const batch=createOpenWorldVisibilityBatch(mesh,{x:-2,z:3},{cellSize:500,enterDistance:1000,exitDistance:1100});
  assert.equal(batch.minX,-1000);assert.equal(batch.maxX,-500);assert.equal(batch.minZ,1500);assert.equal(batch.maxZ,2000);assert.equal(batch.visible,true);
@@ -45,4 +45,30 @@ test('invalid visibility inputs are rejected',()=>{
  assert.throws(()=>createOpenWorldVisibilityBatch({visible:true},{x:0.5,z:0}),TypeError);
  assert.throws(()=>createOpenWorldVisibilityBatch({visible:true},{x:0,z:0},{enterDistance:-1}),RangeError);
  assert.throws(()=>updateOpenWorldVisibilityBatches([],NaN,0),TypeError);
+});
+
+test('dense regional grid never hides the cell containing the player',()=>{
+ const batches=[];
+ for(let z=-10;z<10;z++)for(let x=-10;x<10;x++){
+  const mesh={visible:true};
+  batches.push(createOpenWorldVisibilityBatch(mesh,{x,z},{cellSize:500,enterDistance:900,exitDistance:1000}));
+ }
+ for(const [x,z] of [[0,0],[249,249],[-499,-499],[4999,4999],[-4999,4999],[4999,-4999],[0,4999]]){
+  updateOpenWorldVisibilityBatches(batches,x,z);
+  const cx=Math.floor(x/500),cz=Math.floor(z/500);
+  const current=batches.find(b=>b.minX===cx*500&&b.minZ===cz*500);
+  assert.ok(current,'player cell must exist');
+  assert.equal(current.mesh.visible,true);
+ }
+});
+
+test('cell-edge distance keeps adjacent batches visible while their bounds remain within budget',()=>{
+ const mesh={visible:true};
+ const batch=createOpenWorldVisibilityBatch(mesh,{x:1,z:0},{cellSize:500,enterDistance:300,exitDistance:350});
+ assert.equal(updateOpenWorldVisibilityBatches([batch],500,250),0);
+ assert.equal(mesh.visible,true);
+ assert.equal(updateOpenWorldVisibilityBatches([batch],501,250),0);
+ assert.equal(mesh.visible,true);
+ assert.equal(updateOpenWorldVisibilityBatches([batch],900,250),1);
+ assert.equal(mesh.visible,false);
 });
