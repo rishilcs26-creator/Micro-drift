@@ -1074,3 +1074,18 @@ test('alpine guardrails use continuous bank-aligned beams and terrain-anchored s
  assert.match(source,/const FVector F = Forward \* PostDepth \* 0\.5f/);
  assert.match(source,/RoadGuardrails->CreateMeshSection_LinearColor\(0, BarrierVertices, BarrierTriangles/);
 });
+
+
+test('shoulder rumble strips are sparse, bank-aligned visual details without collision',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/TObjectPtr<UProceduralMeshComponent> RoadRumbleStrips/);
+ assert.match(source,/GeneratedRoadRumbleStrips/);
+ assert.match(source,/RoadRumbleStrips->SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
+ assert.match(source,/const int32 RibInterval = 8/);
+ assert.match(source,/const float RibHalfLength = 14\.0f/);
+ assert.match(source,/const float RibWidth = 34\.0f/);
+ assert.match(source,/Lateral \* FMath::Tan\(BankAngle\)/);
+ assert.match(source,/RoadRumbleStrips->CreateMeshSection_LinearColor\(0, RibVertices, RibTriangles/);
+ assert.match(source,/RibTangents, false\)/);
+});
