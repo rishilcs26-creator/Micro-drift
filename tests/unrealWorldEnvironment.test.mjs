@@ -762,3 +762,13 @@ test('storm weather intensifies alpine canopy gust speed and sway amplitude',()=
  assert.match(source,/\) \* StormWind;/);
  assert.match(source,/\* StormWind;/);
 });
+
+
+test('alpine terrain height includes four soft meandering tributary erosion channels',()=>{
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(source,/float DrainageCut = 0\.0f/);
+ assert.match(source,/Channel < 4/);
+ assert.match(source,/FMath::SmoothStep\(175\.0f, 520\.0f, Valley\)/);
+ assert.match(source,/FMath::Exp\(-FMath::Square\(Distance \/ 92\.0f\)\)/);
+ assert.match(source,/return Broad \+ Ridge \+ Detail \+ ValleyCut \* 1450\.0f - DrainageCut/);
+});
