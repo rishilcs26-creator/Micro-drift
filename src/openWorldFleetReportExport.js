@@ -54,3 +54,52 @@ export function formatOpenWorldFleetSummary(fleetReport){
  rows.push('To investigate, share this summary together with the full JSON fleet report. Telemetry remains on this device until exported.');
  return rows.join('\n');
 }
+
+const collectCompactKeys=(value,keys=new Set())=>{
+ if(Array.isArray(value)){for(const item of value)collectCompactKeys(item,keys);return keys;}
+ if(value&&typeof value==='object'){for(const [key,item] of Object.entries(value)){keys.add(key);collectCompactKeys(item,keys);}}
+ return keys;
+};
+const packCompactValue=(value,keyIds)=>{
+ if(Array.isArray(value)){
+  const packed=value.map(item=>packCompactValue(item,keyIds));
+  if(packed.length>=8){
+   const runs=[];
+   for(const item of packed){const previous=runs[runs.length-1];if(previous&&JSON.stringify(previous[0])===JSON.stringify(item))previous[1]++;else runs.push([item,1]);}
+   const encoded={ '@':'rle',v:runs };
+   if(JSON.stringify(encoded).length<JSON.stringify(packed).length)return encoded;
+  }
+  return packed;
+ }
+ if(value&&typeof value==='object'){
+  const result={};
+  for(const [key,item] of Object.entries(value))result[keyIds.get(key)]=packCompactValue(item,keyIds);
+  return result;
+ }
+ return value;
+};
+const unpackCompactValue=(value,keys)=>{
+ if(Array.isArray(value))return value.map(item=>unpackCompactValue(item,keys));
+ if(value&&typeof value==='object'){
+  if(value['@']==='rle'&&Array.isArray(value.v))return value.v.flatMap(([item,count])=>Array.from({length:count},()=>unpackCompactValue(item,keys)));
+  const result={};
+  for(const [key,item] of Object.entries(value)){if(!/^\\d+$/.test(key))throw new TypeError('Invalid compact QA key index');const name=keys[Number(key)];if(name===undefined)throw new TypeError('Unknown compact QA key index');result[name]=unpackCompactValue(item,keys);}
+  return result;
+ }
+ return value;
+};
+/** Lossless key-dictionary and run-length encoding; every telemetry value and array element is retained. */
+export function createOpenWorldFleetCompactPacket(fleetReport,{generatedAt=new Date().toISOString()}={}){
+ if(!fleetReport||typeof fleetReport!=='object'||Array.isArray(fleetReport))throw new TypeError('Fleet report must be an object');
+ if(typeof generatedAt!=='string'||!Number.isFinite(Date.parse(generatedAt)))throw new RangeError('generatedAt must be a valid timestamp');
+ const keys=[...collectCompactKeys(fleetReport)].sort(),keyIds=new Map(keys.map((key,index)=>[key,String(index)]));
+ return {format:'macro-drift-qa-compact',version:1,generatedAt,keys,data:packCompactValue(cloneJson(fleetReport,'Fleet report'),keyIds)};
+}
+export function serializeOpenWorldFleetCompactPacket(packet){
+ if(!packet||packet.format!=='macro-drift-qa-compact'||packet.version!==1||!Array.isArray(packet.keys)||!packet.data)throw new TypeError('Unsupported compact QA fleet packet');
+ return JSON.stringify(packet);
+}
+export function expandOpenWorldFleetCompactPacket(packet){
+ if(!packet||packet.format!=='macro-drift-qa-compact'||packet.version!==1||!Array.isArray(packet.keys)||!packet.data)throw new TypeError('Unsupported compact QA fleet packet');
+ return unpackCompactValue(packet.data,packet.keys);
+}
