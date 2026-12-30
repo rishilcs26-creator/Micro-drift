@@ -124,7 +124,7 @@ flowchart TD
   SCENE --> RENDER[PC graphics profile, shadows, reflections and post FX]
   ENGINE --> RENDER
   MAIN --> FLEET[200-car map QA fleet]
-  MAPS --> COVERAGE[14x14 off-road sweep route planner]
+  MAPS --> COVERAGE[15x14 off-road sweep route planner]
   HEIGHT --> PLAYER[Player rendered ground elevation]
   HEIGHT --> FLEET
   TERRAIN --> FLEET
@@ -178,7 +178,7 @@ Repository inventory at the time this map was authored: **197 JavaScript source 
 ## Autonomous map QA contract
 
 - **Fleet size:** 200 independent production-physics probes for each selected open-world map.
-- **Route allocation:** deterministic 14 × 14 grid with serpentine off-road sweeps. This describes planned routes, not measured coverage.
+- **Route allocation:** deterministic 15 × 14 grid with serpentine off-road sweeps. This describes planned routes, not measured coverage.
 - **Coverage measurement:** separate 50 × 50 visited-cell grid with visit counts and first/last visit times.
 - **Scheduling:** adaptive, time-sliced work budget. QA engines are independent of the player vehicle.\n- **Visibility isolation:** 200 QA agents remain simulation-only; vegetation visibility budgets affect scenery render batches, not player/QA terrain sampling or collision proxies.
 - **Avoidance:** local spatial hash broadphase and bounded neighbour queries.
