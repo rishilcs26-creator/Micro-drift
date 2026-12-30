@@ -285,8 +285,6 @@ let openWorldAuditMapId=null;
 function persistOpenWorldMapAudits(){if(!openWorldAuditMapId)return;const audits={roadGradeAudit:openWorldRoadGradeReport,roadNetworkAudit:openWorldRoadNetworkReport,roadCorridorAudit:openWorldRoadCorridorReport,waterNetworkAudit:openWorldWaterNetworkReport};if(!Object.values(audits).some(Boolean))return;openWorldMapAuditHistory={...openWorldMapAuditHistory,[openWorldAuditMapId]:audits};try{localStorage.setItem(OPEN_WORLD_MAP_AUDIT_HISTORY_KEY,JSON.stringify(openWorldMapAuditHistory));}catch{}}
 let OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS={segments:[],circles:[]};
 let OPEN_WORLD_ROADSIDE_COLLIDERS={segments:[],circles:[]};
-  OPEN_WORLD_BARRIER_COLLIDERS={segments:[],circles:[]};
-  OPEN_WORLD_BRIDGE_COLLIDERS={segments:[],circles:[]};
 let OPEN_WORLD_BARRIER_COLLIDERS={segments:[],circles:[]};
 let OPEN_WORLD_BRIDGE_COLLIDERS={segments:[],circles:[]};
 let OPEN_WORLD_RETAINING_WALL_COLLIDERS={segments:[],circles:[]};
@@ -855,6 +853,8 @@ function buildWorld() {
   let mountainPlan=null,mountainBelt=null;
   persistOpenWorldMapAudits();openWorldAuditMapId=null;openWorldTerrainHeightSampler=null;openWorldTerrainLod=null;openWorldTerrainLodMeshes=new Map();openWorldTerrainLodApply=null;openWorldRoadGradeReport=null;openWorldRoadNetworkReport=null;openWorldRoadCorridorReport=null;openWorldWaterNetworkReport=null;
   OPEN_WORLD_ROADSIDE_COLLIDERS={segments:[],circles:[]};
+  OPEN_WORLD_BARRIER_COLLIDERS={segments:[],circles:[]};
+  OPEN_WORLD_BRIDGE_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_RETAINING_WALL_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_ROAD_CUT_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_DRAINAGE_HEADWALL_COLLIDERS={segments:[],circles:[]};
