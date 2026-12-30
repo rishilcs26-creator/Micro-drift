@@ -732,3 +732,17 @@ test('alpine cliff outcrops use dedicated layered rock material',()=>{
  assert.match(source,/M_AlpineCliffRock\.M_AlpineCliffRock/);
  assert.match(materialScript,/layered_noise_surface\(\s*"M_AlpineCliffRock"/);
 });
+
+
+test('alpine weather transitions expose a clamped control and smoothly blend fog, sun, skylight and grade',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/SetAlpineWeatherIntensity\(float Intensity\)/);
+ assert.match(source,/TargetWeatherIntensity = FMath::Clamp\(Intensity, 0\.0f, 1\.0f\)/);
+ assert.match(source,/CurrentWeatherIntensity, TargetWeatherIntensity, DeltaSeconds, 0\.22f/);
+ assert.match(source,/SetFogDensity\(FMath::Lerp\(0\.0065f, 0\.018f, Weather\)\)/);
+ assert.match(source,/SetIntensity\(FMath::Lerp\(100000\.0f, 42000\.0f, Weather\)\)/);
+ assert.match(source,/SetVolumetricFogExtinctionScale\(FMath::Lerp\(0\.72f, 1\.65f, Weather\)\)/);
+ assert.match(source,/PostProcess->Settings\.ColorSaturation = FMath::Lerp/);
+ assert.match(source,/UpdateAlpineWeather\(DeltaSeconds\)/);
+});
