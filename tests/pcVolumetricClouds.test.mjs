@@ -64,7 +64,7 @@ test('cloud layer follows the camera, updates weather uniforms and disposes clea
  assert.equal(updated,true);
  assert.deepEqual([state.mesh.position.x,state.mesh.position.y,state.mesh.position.z],[10,20,30]);
  assert.ok(state.uniforms.uCoverage.value>.3);
- assert.equal(state.uniforms.uWind.value.x,1.2*.52);
+ assert.equal(state.uniforms.uWind.value.x,1.2*.52*.001);
  assert.ok(Math.abs(Math.hypot(state.uniforms.uSunDirection.value.x,state.uniforms.uSunDirection.value.y,state.uniforms.uSunDirection.value.z)-1)<1e-9);
  state.setProfile('standard');assert.equal(state.mesh.visible,false);
  state.setProfile('ultra');assert.equal(state.mesh.visible,true);assert.equal(state.uniforms.uSteps.value,12);
@@ -95,4 +95,12 @@ test('cloud shader has a real browser WebGL compile-and-render regression gate',
  assert.match(browserScript,/result\.glError!==0/);
  assert.match(fixture,/gl\.getError\(\)/);
  assert.match(fixture,/createPCVolumetricClouds/);
+});
+
+test('cloud drift converts physical wind speed into a stable world-space UV velocity',()=>{
+ const state=createPCVolumetricClouds(fakeTHREE,{add(){},remove(){}},{position:new FakeVector3()},{profile:'high'});
+ state.update({dt:.016,elapsedSeconds:10,weather:{rainIntensity:.2,mistIntensity:.1},wind:{x:12,z:-6}});
+ assert.ok(Math.abs(state.uniforms.uWind.value.x-12*.52*.001)<1e-12);
+ assert.ok(Math.abs(state.uniforms.uWind.value.y+6*.52*.001)<1e-12);
+ state.dispose();
 });
