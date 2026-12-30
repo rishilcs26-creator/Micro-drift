@@ -33,7 +33,7 @@ export function auditOpenWorldRoadCorridors(roads,heightAt,{
      roadMaxGrade=Math.max(roadMaxGrade,grade);
      roadMaxRelief=Math.max(roadMaxRelief,Math.abs(height-roadElevation));
      if(grade>maxLateralGrade)roadSteep++;
-     if(!roadWorstTransition||grade>roadWorstTransition.grade){
+     if(grade>0&&(!roadWorstTransition||grade>roadWorstTransition.grade)){
       roadWorstTransition={grade,side:side<0?'left':'right',station,along,
        offsetStart:Math.max(0,previousOffset-halfWidth),offsetEnd:offset,
        from:{x:previousX,z:previousZ,height:previousHeight},to:{x,z,height}};
