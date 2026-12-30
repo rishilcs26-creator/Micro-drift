@@ -321,6 +321,12 @@ protected:
     UPROPERTY(EditAnywhere, Category="World|Weather|Water", meta=(ClampMin="0.18", ClampMax="0.65"))
     float AlpineStreamStormRoughness = 0.32f;
 
+    UPROPERTY(EditAnywhere, Category="World|Water|Detail", meta=(ClampMin="0.33", ClampMax="2.0"))
+    float AlpineStreamBankDensity = 1.0f;
+
+    UPROPERTY(EditAnywhere, Category="World|Water|Detail", meta=(ClampMin="0.33", ClampMax="2.0"))
+    float AlpineRiparianReedDensity = 1.0f;
+
     UPROPERTY(EditAnywhere, Category="World|Performance", meta=(ClampMin="15.0", ClampMax="120.0"))
     float AlpineFoliageUpdateRate = 45.0f;
 
