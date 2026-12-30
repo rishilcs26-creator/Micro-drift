@@ -2262,7 +2262,9 @@ void AMacroDriftWorldBuilder::ConfigureLighting()
         Sun->SetIntensity(100000.0f);
         Sun->SetLightColor(FLinearColor(1.0f, 0.91f, 0.79f));
         Sun->SetCastShadows(true);
-        Sun->SetVolumetricScatteringIntensity(0.8f);
+        Sun->SetVolumetricScatteringIntensity(1.05f);
+        Sun->SetSourceAngle(0.72f);
+        Sun->SetAtmosphereSunLight(true);
     }
     if (SkyLight)
     {
@@ -2281,7 +2283,9 @@ void AMacroDriftWorldBuilder::ConfigureLighting()
         HeightFog->SetVolumetricFog(true);
         HeightFog->SetVolumetricFogViewDistance(24000.0f);
         HeightFog->SetVolumetricFogExtinctionScale(0.72f);
-        HeightFog->SetVolumetricFogScatteringDistribution(0.25f);
+        HeightFog->SetVolumetricFogScatteringDistribution(0.42f);
+        HeightFog->SetVolumetricFogAlbedo(FColor(184, 202, 218, 255));
+        HeightFog->SetVolumetricFogEmissive(FLinearColor(0.006f, 0.009f, 0.014f, 1.0f));
     }
     if (PostProcess)
     {
@@ -2291,7 +2295,15 @@ void AMacroDriftWorldBuilder::ConfigureLighting()
         PostProcess->Settings.bOverride_AutoExposureBias = true;
         PostProcess->Settings.AutoExposureBias = 0.0f;
         PostProcess->Settings.bOverride_BloomIntensity = true;
-        PostProcess->Settings.BloomIntensity = 0.28f;
+        PostProcess->Settings.BloomIntensity = 0.24f;
+        PostProcess->Settings.bOverride_ColorSaturation = true;
+        PostProcess->Settings.ColorSaturation = FVector4(1.04f, 1.02f, 0.98f, 1.0f);
+        PostProcess->Settings.bOverride_ColorContrast = true;
+        PostProcess->Settings.ColorContrast = FVector4(1.06f, 1.06f, 1.08f, 1.0f);
+        PostProcess->Settings.bOverride_ColorGamma = true;
+        PostProcess->Settings.ColorGamma = FVector4(1.0f, 1.0f, 1.02f, 1.0f);
+        PostProcess->Settings.bOverride_WhiteTemp = true;
+        PostProcess->Settings.WhiteTemp = 5900.0f;
         PostProcess->Settings.bOverride_VignetteIntensity = true;
         PostProcess->Settings.VignetteIntensity = 0.18f;
         PostProcess->Settings.bOverride_SceneFringeIntensity = true;
