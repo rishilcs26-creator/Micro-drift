@@ -73,6 +73,9 @@ protected:
     TObjectPtr<UInstancedStaticMeshComponent> RoadBarrierBeams;
 
     UPROPERTY(Transient)
+    TObjectPtr<UInstancedStaticMeshComponent> RoadBarrierTerminals;
+
+    UPROPERTY(Transient)
     TObjectPtr<UInstancedStaticMeshComponent> RoadDelineatorPosts;
 
     UPROPERTY(Transient)
@@ -320,6 +323,7 @@ private:
     void BuildAlpineRockStrata();
     void BuildRoad();
     void BuildRoadSafetyBarriers();
+    void BuildRoadBarrierTerminals();
     void BuildRoadDelineators();
     void BuildRoadsideDrainage();
     void BuildRoadsideRunoff();
