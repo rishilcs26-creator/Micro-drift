@@ -1575,7 +1575,8 @@ function buildWorld() {
     streamMaterial.onBeforeCompile=shader=>{
       shader.uniforms.uStreamTime=streamFlowUniforms.time;
       shader.uniforms.uStreamIntensity=streamFlowUniforms.intensity;
-      shader.uniforms.uStreamScale=streamFlowUniforms.scale;\n      shader.uniforms.uStreamWind=streamFlowUniforms.wind;\n      shader.uniforms.uStreamTurbulence=streamFlowUniforms.turbulence;
+      shader.uniforms.uStreamScale=streamFlowUniforms.scale;
+      shader.uniforms.uStreamWind=streamFlowUniforms.wind;\n      shader.uniforms.uStreamTurbulence=streamFlowUniforms.turbulence;
       shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 aMountainStreamFlowDirection;\nvarying vec2 vMountainStreamFlowDirection;\nvarying vec3 vMountainStreamWorldPosition;');
       shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvMountainStreamWorldPosition=(modelMatrix*vec4(transformed,1.0)).xyz;\nvMountainStreamFlowDirection=aMountainStreamFlowDirection;');
       shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vMountainStreamFlowDirection;\nvarying vec3 vMountainStreamWorldPosition;\nuniform float uStreamTime;\nuniform float uStreamIntensity;\nuniform float uStreamScale;\nuniform vec2 uStreamWind;\nuniform float uStreamTurbulence;');

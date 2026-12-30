@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {sampleOpenWorldWindDynamics} from '../src/openWorldWindDynamics.js';
 
@@ -37,3 +38,13 @@ test('invalid elapsed time and extreme wind cannot produce unbounded shader valu
 });
 
 test('weather gust fronts intensify foliage response within shader bounds',()=>{const p={windX:2,windZ:.5,phase:1.4},calm=sampleOpenWorldWindDynamics(p,30,{windX:1,windZ:.2,rainIntensity:0,mistIntensity:0,windGustFactor:.8}),storm=sampleOpenWorldWindDynamics(p,30,{windX:3,windZ:.8,rainIntensity:1,mistIntensity:.6,windGustFactor:1.12,windTurbulence:.9});assert.ok(storm.sway>=calm.sway);assert.ok(storm.turbulence>=calm.turbulence);assert.ok(storm.sway<=1&&storm.turbulence<=1);assert.ok(Math.abs(Math.hypot(storm.x,storm.z)-1)<1e-12);});
+
+test('main stream-wind shader wiring uses real source line breaks',()=>{
+ const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
+ const start=main.indexOf('shader.uniforms.uStreamScale=streamFlowUniforms.scale;');
+ const end=main.indexOf('shader.vertexShader=',start);
+ const block=main.slice(start,end);
+ assert.ok(start>=0&&end>start,'stream shader uniform block must exist');
+ assert.match(block,/uStreamScale=streamFlowUniforms\.scale;\n\s*shader\.uniforms\.uStreamWind/);
+ assert.doesNotMatch(block,/uStreamScale=streamFlowUniforms\.scale;\\n/);
+});
