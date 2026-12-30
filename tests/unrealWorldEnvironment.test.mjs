@@ -254,7 +254,7 @@ test('bridge structural braces and girders use instanced components rather than 
  assert.match(source,/BridgeCrossBraces->AddInstanceWorldSpace\(BraceTransform\)/);
  assert.match(source,/BridgeGirders->AddInstanceWorldSpace\(GirderTransform\)/);
  const braceRegion=source.slice(source.indexOf('constexpr int32 BraceBays'),source.indexOf('// Four longitudinal steel girders'));
- const girderRegion=source.slice(source.indexOf('constexpr int32 GirderBays'),source.indexOf('\\n}\\n\\nvoid AMacroDriftWorldBuilder::ConfigureLighting'));
+ const girderRegion=source.slice(source.indexOf('constexpr int32 GirderBays'),source.indexOf('void AMacroDriftWorldBuilder::ConfigureLighting'));
  assert.doesNotMatch(braceRegion,/NewObject<UStaticMeshComponent>/);
  assert.doesNotMatch(girderRegion,/NewObject<UStaticMeshComponent>/);
 });
