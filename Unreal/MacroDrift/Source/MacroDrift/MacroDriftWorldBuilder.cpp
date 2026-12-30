@@ -64,6 +64,7 @@ void AMacroDriftWorldBuilder::OnConstruction(const FTransform& Transform)
     BuildWaterfallImpactMist();
     BuildWaterfallImpactDroplets();
     BuildWaterfallPools();
+    BuildWaterfallPoolRimStones();
     BuildWaterfallFoam();
     BuildRoadBridge();
     ConfigureLighting();
@@ -1312,6 +1313,74 @@ void AMacroDriftWorldBuilder::BuildWaterfallPools()
     }
 }
 
+
+
+void AMacroDriftWorldBuilder::BuildWaterfallPoolRimStones()
+{
+    if (WaterfallPoolRimStones)
+    {
+        WaterfallPoolRimStones->DestroyComponent();
+        WaterfallPoolRimStones = nullptr;
+    }
+    UStaticMesh* StoneMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+    if (!StoneMesh) return;
+    WaterfallPoolRimStones = NewObject<UInstancedStaticMeshComponent>(this);
+    if (!WaterfallPoolRimStones) return;
+    WaterfallPoolRimStones->SetupAttachment(RootComponent);
+    WaterfallPoolRimStones->SetStaticMesh(StoneMesh);
+    WaterfallPoolRimStones->SetMobility(EComponentMobility::Static);
+    WaterfallPoolRimStones->SetNumCustomDataFloats(1);
+    WaterfallPoolRimStones->SetCullDistances(9500, 26000);
+    WaterfallPoolRimStones->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    UMaterialInterface* StoneBase = LoadObject<UMaterialInterface>(nullptr,
+        TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    if (StoneBase)
+    {
+        UMaterialInstanceDynamic* StoneMaterial = UMaterialInstanceDynamic::Create(StoneBase, this);
+        if (StoneMaterial)
+        {
+            const FLinearColor StoneTint(0.24f, 0.29f, 0.28f, 1.0f);
+            StoneMaterial->SetVectorParameterValue(TEXT("Color"), StoneTint);
+            StoneMaterial->SetVectorParameterValue(TEXT("BaseColor"), StoneTint);
+            StoneMaterial->SetScalarParameterValue(TEXT("Roughness"), 0.94f);
+            WaterfallPoolRimStones->SetMaterial(0, StoneMaterial);
+        }
+    }
+    WaterfallPoolRimStones->RegisterComponent();
+
+    constexpr int32 StonesPerPool = 34;
+    for (int32 PoolIndex = 0; PoolIndex < 3; ++PoolIndex)
+    {
+        const float T = 0.19f + float(PoolIndex) * 0.285f;
+        const FVector Center = SampleRoadCenter(T);
+        const FVector Before = SampleRoadCenter(FMath::Max(0.0f, T - 0.002f));
+        const FVector After = SampleRoadCenter(FMath::Min(1.0f, T + 0.002f));
+        const FVector Forward = (After - Before).GetSafeNormal2D();
+        const FVector Side = Forward.RotateAngleAxis(90.0f, FVector::UpVector);
+        const FVector PoolCenter = Center + Side * (1450.0f + float(PoolIndex) * 95.0f);
+        const float RadiusX = 260.0f + float(PoolIndex) * 35.0f;
+        const float RadiusY = 185.0f + float(PoolIndex) * 25.0f;
+        for (int32 StoneIndex = 0; StoneIndex < StonesPerPool; ++StoneIndex)
+        {
+            const float Angle = 2.0f * PI * float(StoneIndex) / float(StonesPerPool)
+                + float(PoolIndex) * 0.37f;
+            const float Jitter = 0.94f + 0.12f * FMath::Sin(float(StoneIndex) * 4.17f + float(PoolIndex));
+            const float Along = FMath::Cos(Angle) * RadiusX * 1.18f * Jitter;
+            const float Across = FMath::Sin(Angle) * RadiusY * 1.2f * Jitter;
+            const FVector Position = PoolCenter + Forward * Along + Side * Across;
+            const float TerrainZ = SampleTerrainHeight(Position.X, Position.Y);
+            const float Size = 0.42f + 0.28f * (0.5f + 0.5f * FMath::Sin(float(StoneIndex) * 2.71f));
+            const FVector Scale(Size * (1.0f + 0.35f * FMath::Sin(Angle * 3.0f)),
+                Size * (0.78f + 0.24f * FMath::Cos(Angle * 2.0f)), Size * 0.52f);
+            const FRotator Rotation(5.0f * FMath::Sin(Angle), Angle * 57.29578f,
+                7.0f * FMath::Cos(Angle * 1.7f));
+            const FTransform Transform(Rotation, FVector(Position.X, Position.Y, TerrainZ + 12.0f), Scale);
+            const int32 Instance = WaterfallPoolRimStones->AddInstanceWorldSpace(Transform);
+            WaterfallPoolRimStones->SetCustomDataValue(Instance, 0,
+                0.78f + 0.18f * FMath::Sin(float(StoneIndex) * 1.91f), false);
+        }
+    }
+}
 
 void AMacroDriftWorldBuilder::BuildWaterfallFoam()
 {
