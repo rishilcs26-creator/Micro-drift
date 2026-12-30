@@ -818,3 +818,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The worker watchdog keeps startup bounded and switches to the explicit fallback when the module worker fails to become ready. Fallback initialization is also bounded and reports a failure reason instead of remaining indefinitely in a starting state.
 - Mountain stream generation omits geometry for unroutable paths rather than inventing an outlet. Each of the eleven destination maps is regression-checked for four downhill outlets, zero uphill reversals and zero water-flow violations; flat-terrain negative coverage requires four unrouted paths and no rendered water geometry.
 - Source-level regression, vehicle checks, original-GLB inspection and mobile asset generation passed for the merged QA export/cache integration. Automated checks do not replace live browser inspection of stream-bank fit, actual 200-agent coverage progress or target-PC performance.
+
+## Distinct-sector autonomous QA coverage
+
+- The 200-agent map sweep uses a rectangular 15 × 14 route-allocation grid, assigning each agent one distinct sector instead of repeating four sectors in the former 14 × 14 layout.
+- The route planner accepts independent row and column counts; its default remains square for existing callers. The actual measured coverage grid remains a separate 50 × 50 structure and is populated only by observed agent visits, never by assigned routes.
+- The player simulation remains isolated from the background fleet. The coverage planner cache key and entry HTML cache token are advanced together so clients do not retain the previous 14 × 14 route allocation.
+- Regression coverage checks 200 unique sector IDs across all eleven destinations, deterministic plans, bounded path geometry, and the existing 50 × 50 observed-coverage contract.
