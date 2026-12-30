@@ -151,3 +151,17 @@ test('three alpine waterfall ribbons are generated with curved double-sided flow
  assert.match(source,/Triangles\.Add\(A \+ 2\); Triangles\.Add\(A \+ 1\); Triangles\.Add\(A\)/);
  assert.match(source,/AlpineWaterfalls\.Add\(Fall\)/);
 });
+
+
+test('three terrain-conforming waterfall plunge pools are generated with radial ripple profiles',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/WaterfallPools/);
+ assert.match(header,/BuildWaterfallPools/);
+ assert.match(source,/BuildWaterfallPools\(\)/);
+ assert.match(source,/constexpr int32 PoolCount = 3/);
+ assert.match(source,/constexpr int32 RadialSegments = 40/);
+ assert.match(source,/const float Ripple = 1\.0f/);
+ assert.match(source,/SampleTerrainHeight\(Point\.X, Point\.Y\) \+ 17\.0f/);
+ assert.match(source,/WaterfallPools\.Add\(Pool\)/);
+});

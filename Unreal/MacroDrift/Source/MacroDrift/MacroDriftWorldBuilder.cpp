@@ -45,6 +45,7 @@ void AMacroDriftWorldBuilder::OnConstruction(const FTransform& Transform)
     BuildRoadPuddles();
     BuildAlpineStreams();
     BuildAlpineWaterfalls();
+    BuildWaterfallPools();
     BuildRoadBridge();
     ConfigureLighting();
 }
@@ -443,6 +444,85 @@ void AMacroDriftWorldBuilder::BuildAlpineWaterfalls()
             Fall->SetMaterial(0, Dynamic);
         }
         AlpineWaterfalls.Add(Fall);
+    }
+}
+
+
+void AMacroDriftWorldBuilder::BuildWaterfallPools()
+{
+    for (UProceduralMeshComponent* Existing : WaterfallPools)
+    {
+        if (Existing) Existing->DestroyComponent();
+    }
+    WaterfallPools.Reset();
+
+    UMaterialInterface* WaterBase = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/MacroDrift/Materials/M_WaterSurface.M_WaterSurface"));
+    if (!WaterBase) WaterBase = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    if (!WaterBase) WaterBase = UMaterial::GetDefaultMaterial(MD_Surface);
+
+    constexpr int32 PoolCount = 3;
+    constexpr int32 RadialSegments = 40;
+    for (int32 PoolIndex = 0; PoolIndex < PoolCount; ++PoolIndex)
+    {
+        const float T = 0.19f + float(PoolIndex) * 0.285f;
+        const FVector Center = SampleRoadCenter(T);
+        const FVector Before = SampleRoadCenter(FMath::Max(0.0f, T - 0.002f));
+        const FVector After = SampleRoadCenter(FMath::Min(1.0f, T + 0.002f));
+        const FVector FlowSide = (After - Before).GetSafeNormal2D().RotateAngleAxis(90.0f, FVector::UpVector);
+        const FVector PoolCenter = Center + FlowSide * (1450.0f + float(PoolIndex) * 95.0f);
+        const float RadiusX = 260.0f + float(PoolIndex) * 35.0f;
+        const float RadiusY = 185.0f + float(PoolIndex) * 25.0f;
+
+        TArray<FVector> Vertices, Normals;
+        TArray<int32> Triangles;
+        TArray<FVector2D> UVs;
+        TArray<FProcMeshTangent> Tangents;
+        TArray<FLinearColor> Colours;
+        Vertices.Reserve(RadialSegments + 1);
+        UVs.Reserve(RadialSegments + 1);
+        Colours.Reserve(RadialSegments + 1);
+
+        const float CenterZ = SampleTerrainHeight(PoolCenter.X, PoolCenter.Y) + 22.0f;
+        Vertices.Add(FVector(PoolCenter.X, PoolCenter.Y, CenterZ));
+        UVs.Add(FVector2D(0.5f, 0.5f));
+        Colours.Add(FLinearColor(0.055f, 0.28f, 0.36f, 0.94f));
+
+        for (int32 Segment = 0; Segment < RadialSegments; ++Segment)
+        {
+            const float Angle = 2.0f * PI * float(Segment) / float(RadialSegments);
+            const float Ripple = 1.0f + 0.045f * FMath::Sin(Angle * 5.0f + float(PoolIndex));
+            const float LocalX = FMath::Cos(Angle) * RadiusX * Ripple;
+            const float LocalY = FMath::Sin(Angle) * RadiusY * Ripple;
+            const FVector Point = PoolCenter + FVector(LocalX, LocalY, 0.0f);
+            Vertices.Add(FVector(Point.X, Point.Y, SampleTerrainHeight(Point.X, Point.Y) + 17.0f));
+            UVs.Add(FVector2D(0.5f + LocalX / (RadiusX * 2.0f), 0.5f + LocalY / (RadiusY * 2.0f)));
+            Colours.Add(FLinearColor(0.12f, 0.42f, 0.51f, 0.88f));
+        }
+
+        for (int32 Segment = 0; Segment < RadialSegments; ++Segment)
+        {
+            const int32 A = Segment + 1;
+            const int32 B = ((Segment + 1) % RadialSegments) + 1;
+            Triangles.Add(0); Triangles.Add(B); Triangles.Add(A);
+            Triangles.Add(0); Triangles.Add(A); Triangles.Add(B);
+        }
+
+        UProceduralMeshComponent* Pool = NewObject<UProceduralMeshComponent>(this);
+        if (!Pool) continue;
+        Pool->SetupAttachment(RootComponent);
+        Pool->SetMobility(EComponentMobility::Static);
+        Pool->RegisterComponent();
+        UKismetProceduralMeshLibrary::CalculateTangentsForMesh(Vertices, Triangles, UVs, Normals, Tangents);
+        Pool->CreateMeshSection_LinearColor(0, Vertices, Triangles, Normals, UVs, Colours, Tangents, false);
+        UMaterialInstanceDynamic* Dynamic = UMaterialInstanceDynamic::Create(WaterBase, this);
+        if (Dynamic)
+        {
+            Dynamic->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.035f, 0.24f, 0.32f, 1.0f));
+            Dynamic->SetScalarParameterValue(TEXT("Roughness"), 0.16f);
+            Dynamic->SetScalarParameterValue(TEXT("Metallic"), 0.10f);
+            Pool->SetMaterial(0, Dynamic);
+        }
+        WaterfallPools.Add(Pool);
     }
 }
 
