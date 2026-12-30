@@ -35,3 +35,5 @@ test('invalid elapsed time and extreme wind cannot produce unbounded shader valu
  assert.ok(sample.gust>=.56&&sample.gust<=1);
  assert.ok(sample.turbulence>=0&&sample.turbulence<=1);
 });
+
+test('weather gust fronts intensify foliage response within shader bounds',()=>{const p={windX:2,windZ:.5,phase:1.4},calm=sampleOpenWorldWindDynamics(p,30,{windX:1,windZ:.2,rainIntensity:0,mistIntensity:0,windGustFactor:.8}),storm=sampleOpenWorldWindDynamics(p,30,{windX:3,windZ:.8,rainIntensity:1,mistIntensity:.6,windGustFactor:1.12,windTurbulence:.9});assert.ok(storm.sway>=calm.sway);assert.ok(storm.turbulence>=calm.turbulence);assert.ok(storm.sway<=1&&storm.turbulence<=1);assert.ok(Math.abs(Math.hypot(storm.x,storm.z)-1)<1e-12);});
