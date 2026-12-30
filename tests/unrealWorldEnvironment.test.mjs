@@ -244,3 +244,17 @@ test('arched bridge receives instanced drainage scupper grates along both deck e
  assert.match(source,/BridgeScupperGrates->AddInstanceWorldSpace\(GrateTransform\)/);
  assert.match(source,/BridgeScupperGrates->DestroyComponent\(\)/);
 });
+
+
+test('bridge structural braces and girders use instanced components rather than per-segment actors',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/TObjectPtr<UInstancedStaticMeshComponent> BridgeCrossBraces/);
+ assert.match(header,/TObjectPtr<UInstancedStaticMeshComponent> BridgeGirders/);
+ assert.match(source,/BridgeCrossBraces->AddInstanceWorldSpace\(BraceTransform\)/);
+ assert.match(source,/BridgeGirders->AddInstanceWorldSpace\(GirderTransform\)/);
+ const braceRegion=source.slice(source.indexOf('constexpr int32 BraceBays'),source.indexOf('// Four longitudinal steel girders'));
+ const girderRegion=source.slice(source.indexOf('constexpr int32 GirderBays'),source.indexOf('void AMacroDriftWorldBuilder::ConfigureLighting'));
+ assert.doesNotMatch(braceRegion,/NewObject<UStaticMeshComponent>/);
+ assert.doesNotMatch(girderRegion,/NewObject<UStaticMeshComponent>/);
+});

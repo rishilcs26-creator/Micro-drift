@@ -6,6 +6,7 @@
 #include "Components/SkyLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "ProceduralMeshComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -903,12 +904,20 @@ void AMacroDriftWorldBuilder::BuildRoadBridge()
         BridgePiers.Add(Pier);
     }
 
-    for (UStaticMeshComponent* Existing : BridgeCrossBraces)
+    if (BridgeCrossBraces)
     {
-        if (Existing) Existing->DestroyComponent();
+        BridgeCrossBraces->DestroyComponent();
+        BridgeCrossBraces = nullptr;
     }
-    BridgeCrossBraces.Reset();
     if (!Cube) return;
+    BridgeCrossBraces = NewObject<UInstancedStaticMeshComponent>(this);
+    if (!BridgeCrossBraces) return;
+    BridgeCrossBraces->SetupAttachment(RootComponent);
+    BridgeCrossBraces->SetStaticMesh(Cube);
+    BridgeCrossBraces->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+    BridgeCrossBraces->SetMobility(EComponentMobility::Static);
+    if (JointMaterial) BridgeCrossBraces->SetMaterial(0, JointMaterial);
+    BridgeCrossBraces->RegisterComponent();
 
     constexpr int32 BraceBays = 10;
     for (int32 Bay = 0; Bay < BraceBays; ++Bay)
@@ -944,29 +953,28 @@ void AMacroDriftWorldBuilder::BuildRoadBridge()
                 const FVector Delta = Finish - Start;
                 const float Length = Delta.Size();
                 if (Length < KINDA_SMALL_NUMBER) continue;
-                UStaticMeshComponent* Brace = NewObject<UStaticMeshComponent>(this);
-                if (!Brace) continue;
-                Brace->SetupAttachment(RootComponent);
-                Brace->SetStaticMesh(Cube);
-                Brace->SetWorldLocation((Start + Finish) * 0.5f);
-                Brace->SetWorldRotation(Delta.Rotation());
-                Brace->SetWorldScale3D(FVector(Length / 100.0f, 0.12f, 0.12f));
-                Brace->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-                Brace->SetMobility(EComponentMobility::Static);
-                Brace->RegisterComponent();
-                if (JointMaterial) Brace->SetMaterial(0, JointMaterial);
-                BridgeCrossBraces.Add(Brace);
+                const FTransform BraceTransform(Delta.Rotation(), (Start + Finish) * 0.5f,
+                    FVector(Length / 100.0f, 0.12f, 0.12f));
+                BridgeCrossBraces->AddInstanceWorldSpace(BraceTransform);
             }
         }
     }
 
 
     // Four longitudinal steel girders tie the arched deck into the pier line.
-    for (UStaticMeshComponent* Existing : BridgeGirders)
+    if (BridgeGirders)
     {
-        if (Existing) Existing->DestroyComponent();
+        BridgeGirders->DestroyComponent();
+        BridgeGirders = nullptr;
     }
-    BridgeGirders.Reset();
+    BridgeGirders = NewObject<UInstancedStaticMeshComponent>(this);
+    if (!BridgeGirders) return;
+    BridgeGirders->SetupAttachment(RootComponent);
+    BridgeGirders->SetStaticMesh(Cube);
+    BridgeGirders->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+    BridgeGirders->SetMobility(EComponentMobility::Static);
+    if (JointMaterial) BridgeGirders->SetMaterial(0, JointMaterial);
+    BridgeGirders->RegisterComponent();
     constexpr int32 GirderBays = 18;
     constexpr int32 GirderCount = 4;
     for (int32 GirderIndex = 0; GirderIndex < GirderCount; ++GirderIndex)
@@ -991,18 +999,9 @@ void AMacroDriftWorldBuilder::BuildRoadBridge()
             const FVector Delta = B - A;
             const float Length = Delta.Size();
             if (Length < KINDA_SMALL_NUMBER) continue;
-            UStaticMeshComponent* Girder = NewObject<UStaticMeshComponent>(this);
-            if (!Girder) continue;
-            Girder->SetupAttachment(RootComponent);
-            Girder->SetStaticMesh(Cube);
-            Girder->SetWorldLocation((A + B) * 0.5f);
-            Girder->SetWorldRotation(Delta.Rotation());
-            Girder->SetWorldScale3D(FVector(Length / 100.0f, 0.18f, 0.18f));
-            Girder->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-            Girder->SetMobility(EComponentMobility::Static);
-            Girder->RegisterComponent();
-            if (JointMaterial) Girder->SetMaterial(0, JointMaterial);
-            BridgeGirders.Add(Girder);
+            const FTransform GirderTransform(Delta.Rotation(), (A + B) * 0.5f,
+                FVector(Length / 100.0f, 0.18f, 0.18f));
+            BridgeGirders->AddInstanceWorldSpace(GirderTransform);
         }
     }
 
