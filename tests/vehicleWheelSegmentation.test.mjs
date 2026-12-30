@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {analyzeReferenceWheelGeometry,assignWheelComponentRootsToAnchors,validateWheelIsolationMetrics} from '../src/vehicleWheelSegmentation.js';
+import {analyzeReferenceWheelGeometry,assignWheelComponentRootsToAnchors,validateWheelIsolationMetrics,createWheelIsolationAudit} from '../src/vehicleWheelSegmentation.js';
 
 function appendBox(positions, indices, center, extent) {
   const [x,y,z]=center, [sx,sy,sz]=extent;
@@ -189,4 +189,18 @@ test('wheel isolation metrics reject missing, malformed, or negative corner coun
   assert.equal(validateWheelIsolationMetrics([100,100,100]).valid,false);
   assert.equal(validateWheelIsolationMetrics([100,100,100,NaN]).valid,false);
   assert.equal(validateWheelIsolationMetrics([100,100,100,-1]).valid,false);
+});
+
+
+test('wheel isolation audit reports accepted and envelope-rejected triangles per corner',()=>{
+  const audit=createWheelIsolationAudit([1200,1100,1050,980],[42,18,64,27]);
+  assert.deepEqual(audit.map(item=>item.wheel),['rearLeft','rearRight','frontLeft','frontRight']);
+  assert.deepEqual(audit.map(item=>item.acceptedTriangles),[1200,1100,1050,980]);
+  assert.deepEqual(audit.map(item=>item.rejectedEnvelopeTriangles),[42,18,64,27]);
+});
+
+test('wheel isolation audit rejects incomplete or malformed corner reports',()=>{
+  assert.throws(()=>createWheelIsolationAudit([1,2,3],[1,2,3,4]),TypeError);
+  assert.throws(()=>createWheelIsolationAudit([1,2,3,NaN],[1,2,3,4]),TypeError);
+  assert.throws(()=>createWheelIsolationAudit([1,2,3,-1],[1,2,3,4]),TypeError);
 });

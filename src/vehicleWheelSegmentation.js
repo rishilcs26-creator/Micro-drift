@@ -331,6 +331,20 @@ export function analyzeReferenceWheelGeometry(geometry, { rotationY = 0, wheelCe
   };
 }
 
+export function createWheelIsolationAudit(acceptedTriangleCounts, rejectedEnvelopeTriangleCounts) {
+  if (!Array.isArray(acceptedTriangleCounts) || !Array.isArray(rejectedEnvelopeTriangleCounts) ||
+      acceptedTriangleCounts.length !== 4 || rejectedEnvelopeTriangleCounts.length !== 4 ||
+      [...acceptedTriangleCounts, ...rejectedEnvelopeTriangleCounts].some(value =>
+        !Number.isInteger(value) || value < 0)) {
+    throw new TypeError('Four non-negative integer wheel triangle counts are required');
+  }
+  return WHEEL_QUADRANTS.map((quadrant, index) => ({
+    wheel: quadrant.name,
+    acceptedTriangles: acceptedTriangleCounts[index],
+    rejectedEnvelopeTriangles: rejectedEnvelopeTriangleCounts[index]
+  }));
+}
+
 /**
  * Recovers four actual wheel assemblies from the disconnected islands inside
  * each supplied single-primitive GLB. Wheel meshes are compacted and attached
@@ -384,6 +398,7 @@ export function segmentReferenceWheelNodes(model, chassis, { THREE, rotationY = 
   const faceGroups = new Int8Array(data.indices.length / 3);
   faceGroups.fill(-1);
   const indexCounts = new Uint32Array(5);
+  const envelopeRejectedCounts = new Uint32Array(4);
   for (let face = 0; face < faceGroups.length; face++) {
     const offset = face * 3;
     const root = findRoot(data.parent, data.indices[offset]);
@@ -395,17 +410,21 @@ export function segmentReferenceWheelNodes(model, chassis, { THREE, rotationY = 
         node.geometry.getAttribute('position'), data.indices, offset,
         envelope.center, anchors.longitudinalAxis, anchors.lateralAxis,
         envelope.radius, envelope.halfWidth)) group = quadrant + 1;
+      else envelopeRejectedCounts[quadrant]++;
     }
     faceGroups[face] = group;
     indexCounts[group] += 3;
   }
+  const wheelIsolationAudit = createWheelIsolationAudit(
+    Array.from(indexCounts).slice(1).map(count => count / 3),
+    Array.from(envelopeRejectedCounts));
   const isolationMetrics = validateWheelIsolationMetrics(
-    Array.from(indexCounts).slice(1).map(count => count / 3));
+    wheelIsolationAudit.map(entry => entry.acceptedTriangles));
   if (!isolationMetrics.valid) {
-    return { loaded: false, reason: isolationMetrics.reason, isolationMetrics };
+    return { loaded: false, reason: isolationMetrics.reason, isolationMetrics, wheelIsolationAudit };
   }
-  if (Array.from(indexCounts).slice(1).some(count => count < 36)) {
-    return { loaded: false, reason: 'wheel-component-triangles-incomplete-after-envelope-clipping' };
+  if (wheelIsolationAudit.some(entry => entry.acceptedTriangles < 36)) {
+    return { loaded: false, reason: 'wheel-component-triangles-incomplete-after-envelope-clipping', wheelIsolationAudit };
   }
 
   const groupedIndices = Array.from({ length: 5 }, (_, group) =>
@@ -497,6 +516,7 @@ export function segmentReferenceWheelNodes(model, chassis, { THREE, rotationY = 
     hiddenWheelVisuals,
     componentCount: data.faceCounts.reduce((count, faces) => count + (faces > 0 ? 1 : 0), 0),
     wheelTriangleCounts: wheelBuilds.map(build => build.geometry.index.count / 3),
+    wheelIsolationAudit,
     wheelAnchorCenters: WHEEL_QUADRANTS.map(quadrant => ({ name: quadrant.name, center: anchors.best.get(quadrant.name).center })),
     bodyTriangleCount: bodyGeometry.index.count / 3
   };
