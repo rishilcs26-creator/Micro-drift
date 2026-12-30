@@ -63,7 +63,7 @@ import { buildMapStructures, createStructurePlan } from './mapStructureSystem.js
 import { buildMapDistricts } from './mapDistrictSystem.js?v=district-paving-1';
 import { buildTerrainEdges } from './mapTerrainSystem.js?v=map-underframe-1';
 import { createOpenWorldTerrainPlan, openWorldSurfaceAt } from './openWorldTerrain.js?v=open-world-terrain-1';
-import { createOpenWorldTerrainBlendPlan } from './openWorldTerrainBlend.js?v=blended-ground-surfaces-1';
+import { createOpenWorldTerrainBlendPlan } from './openWorldTerrainBlend.js?v=worldspace-albedo-breakup-1';
 import { createOpenWorldGroundDetailConfig } from './openWorldGroundDetail.js?v=procedural-ground-detail-1';
 import { sampleOpenWorldGroundMoisture } from './openWorldGroundMoisture.js?v=weather-responsive-ground-moisture-1';
 import { createOpenWorldLightingProfile, sampleOpenWorldLighting } from './openWorldLighting.js?v=living-day-night-1';
