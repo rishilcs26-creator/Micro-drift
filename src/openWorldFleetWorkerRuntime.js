@@ -14,7 +14,9 @@ export function createOpenWorldFleetWorkerRuntime(postMessage){
    if(message.type==='init'){
     environment=createOpenWorldFleetEnvironment(message.config.environment);
     bounds={...(message.config.bounds||{}),colliders:message.config.staticColliders||{segments:[],circles:[]}};
-    fleet=createOpenWorldTestFleet(message.config.plan,message.config.options);
+    const workerBudget=Number.isFinite(message.config.workerFrameBudgetMs)?Math.max(2.5,Math.min(12,message.config.workerFrameBudgetMs)):null;
+    const fleetOptions=workerBudget===null?message.config.options:{...message.config.options,frameBudgetMs:workerBudget};
+    fleet=createOpenWorldTestFleet(message.config.plan,fleetOptions);
     lastSnapshotSeconds=0;elapsedSeconds=0;sendSnapshot('ready');return;
    }
    if(message.type==='step'){
@@ -24,7 +26,7 @@ export function createOpenWorldFleetWorkerRuntime(postMessage){
     elapsedSeconds+=frame;
     let report=null,vehicles=null;
     if(elapsedSeconds-lastSnapshotSeconds>=1){const state=snapshot();report=state.report;vehicles=state.vehicles;lastSnapshotSeconds=elapsedSeconds;}
-    postMessage({type:'step-complete',report,vehicles});return;
+    postMessage({type:'step-complete',report,vehicles,mainSentAt:Number.isFinite(message.mainSentAt)?message.mainSentAt:null});return;
    }
    if(message.type==='report'&&fleet){sendSnapshot('snapshot');return;}
   }catch(error){postMessage({type:'error',message:String(error?.message||error).slice(0,240)});}

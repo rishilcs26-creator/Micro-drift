@@ -283,6 +283,7 @@ test('every open-world map runs invisible background QA physics and saves teleme
  assert.match(main,/batchSize:mobileGraphics\?20:40/);
  assert.match(main,/initialBatchSize:mobileGraphics\?8:16/);
  assert.match(main,/frameBudgetMs:mobileGraphics\?2\.5:4\.5/);
+ assert.match(main,/workerFrameBudgetMs:mobileGraphics\?6:8/);
  assert.match(main,/targetFrameMs:mobileGraphics\?33:16\.7/);
  assert.match(fleetSource,/sampleFleetAvoidance\(/);
  assert.match(fleetSource,/avoidanceEvents/);
