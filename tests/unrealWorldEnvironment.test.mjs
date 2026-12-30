@@ -985,3 +985,13 @@ test('terrain visuals and driving collision use separate mesh resolutions',()=>{
  assert.match(source,/TerrainCollision->CreateMeshSection\(0, CollisionVertices, CollisionTriangles/);
  assert.match(source,/CollisionTangents, true\)/);
 });
+
+
+test('terrain collision density is editor-tunable and safely bounded',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/TerrainCollisionResolutionScale = 0\.5f/);
+ assert.match(source,/FMath::Clamp\(TerrainCollisionResolutionScale, 0\.25f, 1\.0f\)/);
+ assert.match(source,/FMath::RoundToInt\(float\(N\) \* CollisionScale\)/);
+ assert.match(source,/FMath::Clamp\([\s\S]{0,120}64, 192\)/);
+});
