@@ -5,6 +5,8 @@ import {readFile} from 'node:fs/promises';
 test('player and invisible QA fleet consume the same rendered terrain height sampler',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(main,/openWorldTerrainHeightSampler=apron\.heightAt/);
+ assert.match(main,/sampleContinuousMountainBeltHeight/);
+ assert.match(main,/Math\.max\(apronHeightAt\?\.\(x,z\)\?\?0,sampleContinuousMountainBeltHeight\(mountainBelt,x,z\)\)/);
  assert.match(main,/segments:256[\s\S]*detailExtent:520/);
  assert.doesNotMatch(main,/createOpenWorldTerrainReliefPlan/);
  assert.match(main,/function sampleOpenWorldGroundHeight\(x,z\)/);
