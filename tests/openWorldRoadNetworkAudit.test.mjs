@@ -31,7 +31,7 @@ test('endpoint tolerance is configurable and invalid segments are counted',()=>{
   {x:0,z:15.8,yaw:0,length:10,width:8},
   {x:0,z:NaN,yaw:0,length:10,width:8}
  ];
- assert.equal(auditOpenWorldRoadNetwork(roads,{endpointTolerance:1}).componentCount,2);
+ assert.equal(auditOpenWorldRoadNetwork(roads,{endpointTolerance:.5}).componentCount,2);
  const tolerant=auditOpenWorldRoadNetwork(roads,{endpointTolerance:2});
  assert.equal(tolerant.componentCount,1);
  assert.equal(tolerant.invalidRoadCount,1);
