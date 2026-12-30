@@ -1044,6 +1044,7 @@ void AMacroDriftWorldBuilder::BuildAlpineStreams()
         if (Existing) Existing->DestroyComponent();
     }
     AlpineStreams.Reset();
+    AlpineStreamMaterials.Reset();
 
     UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
     if (!Base) Base = UMaterial::GetDefaultMaterial(MD_Surface);
@@ -1108,6 +1109,7 @@ void AMacroDriftWorldBuilder::BuildAlpineStreams()
             Dynamic->SetScalarParameterValue(TEXT("Roughness"), 0.18f);
             Dynamic->SetScalarParameterValue(TEXT("Metallic"), 0.16f);
             Stream->SetMaterial(0, Dynamic);
+            AlpineStreamMaterials.Add(Dynamic);
         }
         AlpineStreams.Add(Stream);
     }
@@ -2458,6 +2460,23 @@ void AMacroDriftWorldBuilder::UpdateAlpineWeather(float DeltaSeconds)
     CurrentWeatherIntensity = FMath::FInterpTo(
         CurrentWeatherIntensity, TargetWeatherIntensity, DeltaSeconds, 0.22f);
     const float Weather = CurrentWeatherIntensity;
+    if (FMath::Abs(CurrentStreamStormResponse - Weather) > 0.012f)
+    {
+        CurrentStreamStormResponse = Weather;
+        const FLinearColor ClearWater(0.035f, 0.19f, 0.27f, 1.0f);
+        const FLinearColor StormWater(0.105f, 0.22f, 0.27f, 1.0f);
+        const FLinearColor WaterTint = FMath::Lerp(ClearWater, StormWater, Weather);
+        for (UMaterialInstanceDynamic* StreamMaterial : AlpineStreamMaterials)
+        {
+            if (!StreamMaterial) continue;
+            StreamMaterial->SetVectorParameterValue(TEXT("Color"), WaterTint);
+            StreamMaterial->SetVectorParameterValue(TEXT("BaseColor"), WaterTint);
+            StreamMaterial->SetScalarParameterValue(TEXT("Roughness"),
+                FMath::Lerp(0.18f, 0.32f, Weather));
+            StreamMaterial->SetScalarParameterValue(TEXT("Metallic"),
+                FMath::Lerp(0.16f, 0.04f, Weather));
+        }
+    }
     const float RainSoak = FMath::SmoothStep(0.12f, 0.82f, Weather);
     if (FMath::Abs(CurrentRoadWetness - RainSoak) > 0.018f)
     {
