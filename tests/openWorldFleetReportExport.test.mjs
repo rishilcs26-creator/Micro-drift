@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import {createOpenWorldFleetExportPacket,serializeOpenWorldFleetExportPacket,formatOpenWorldFleetSummary,createOpenWorldFleetCompactPacket,serializeOpenWorldFleetCompactPacket,expandOpenWorldFleetCompactPacket} from '../src/openWorldFleetReportExport.js';
 
 test('fleet export packet includes live report, persisted map history and audit fields',()=>{
- const fleet={current:{mapId:'desk',agentCount:200,totalSamples:42},history:{pencil:{mapId:'pencil',totalSamples:12}},roadGradeAudit:{violations:2},roadNetworkAudit:{components:1},roadCorridorAudit:{steepTransitions:4}};
+ const fleet={current:{mapId:'desk',agentCount:200,totalSamples:42},history:{pencil:{mapId:'pencil',totalSamples:12}},mapAudits:{attic:{waterNetworkAudit:{violationCount:0}}},roadGradeAudit:{violations:2},roadNetworkAudit:{components:1},roadCorridorAudit:{steepTransitions:4}};
  const packet=createOpenWorldFleetExportPacket(fleet,{generatedAt:'2026-12-30T12:00:00.000Z'});
  assert.equal(packet.format,'macro-drift-autonomous-qa-fleet');
- assert.deepEqual(packet.summary.mapIds,['desk','pencil']);
+ assert.deepEqual(packet.summary.mapIds,['attic','desk','pencil']);
  assert.equal(packet.summary.hasCurrent,true);
  assert.equal(packet.fleet.roadGradeAudit.violations,2);
  assert.equal(packet.fleet.roadNetworkAudit.components,1);
@@ -44,6 +44,11 @@ test('ChatGPT-ready summary reports coverage, incidents, performance and audit w
  assert.match(summary,/Road grade audit: roads 12, violations 3/);
  assert.doesNotMatch(summary,/undefined/);
 });
+test('compact summary includes independently retained audits for every map',()=>{
+ const summary=formatOpenWorldFleetSummary({mapAudits:{domino:{roadNetworkAudit:{roadCount:275,componentCount:1},roadGradeAudit:{violationCount:0},roadCorridorAudit:{steepTransitionCount:0},waterNetworkAudit:{pathCount:4,violationCount:4,uphillSegmentCount:21,waterfallCandidates:52,unroutedCount:4}},attic:{roadNetworkAudit:{roadCount:281,componentCount:1},roadGradeAudit:{violationCount:0},roadCorridorAudit:{steepTransitionCount:0},waterNetworkAudit:{pathCount:4,violationCount:0,uphillSegmentCount:0,waterfallCandidates:0,unroutedCount:0}}}});
+ assert.match(summary,/WORLD AUDITS BY MAP/);assert.match(summary,/domino: roads 275/);assert.match(summary,/attic: roads 281/);assert.match(summary,/4 violations, 21 uphill segments/);
+});
+
 test('ChatGPT-ready summary handles an empty report honestly',()=>{
  const summary=formatOpenWorldFleetSummary({});
  assert.match(summary,/No fleet telemetry has been recorded yet/);

@@ -791,3 +791,13 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Phase measurements use an independent profiling clock. They do not alter the physics clock, scheduler clock, agent time accumulation or player simulation.
 - The ChatGPT-ready Settings summary includes a compact cost breakdown when the new fields are available; older saved reports remain readable and show missing phase values honestly.
 - This instrumentation diagnoses where time is spent. It does not by itself reduce physics cost or guarantee the 2.5 ms budget; optimization should target the measured dominant phase and be verified with fresh browser telemetry plus target-PC profiling.
+
+
+## QA reliability and water-network repair
+
+- Mountain streams follow strictly descending adjacent vertices of the authoritative terrain grid from an interior source to an inner or outer radial outlet. A stream without a downhill outlet is omitted from render geometry and counted as a hard audit violation; it is never silently reversed to make the report pass.
+- Flow audits retain source/outlet coordinates, uphill reversals, net drop, waterfall candidates and unrouted-path count.
+- The worker bridge has a five-second startup watchdog and a bounded fallback-initialization watchdog. Silent workers are terminated; unresolved fallback startup reports `failed` with a reason rather than remaining in `starting` indefinitely.
+- Road-grade, road-network, road-corridor and water-flow audit snapshots are persisted by map ID before map reset and after each map's audit pass. The exported fleet packet and readable ChatGPT summary retain each map's independent results.
+- Stuck detection uses low speed against commanded throttle intent, not throttle after avoidance suppression. Avoidance telemetry separates the requested trajectory risk from residual risk after steering selection. Surface slip telemetry includes explicit degree and radian values while retaining legacy degree aliases.
+- These changes are unit-testable source guarantees, not proof of browser startup, visible water quality, complete four-map coverage or target-PC performance; those still require fresh runtime telemetry.
