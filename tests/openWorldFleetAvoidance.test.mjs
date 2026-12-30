@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {sampleFleetAvoidance} from '../src/openWorldFleetAvoidance.js';
 
 test('preserves the route-following command when no obstacles are predicted',()=>{
- const result=sampleFleetAvoidance({x:0,z:0,yaw:0,speed:10,desiredSteer:.18,staticColliders:{segments:[],circles:[]}});
+ const result=sampleFleetAvoidance({x:0,z:0,yaw:0,speed:10,desiredSteer:.18,currentSteer:.65,staticColliders:{segments:[],circles:[]}});
  assert.equal(result.steer,.18);
  assert.equal(result.active,false);
  assert.equal(result.risk,0);
