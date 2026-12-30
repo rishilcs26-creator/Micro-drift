@@ -5,7 +5,8 @@ const source=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
 const start=source.indexOf('const groundMaterial=');
 const color=source.indexOf("replace('#include <color_fragment>'",start);
 const rough=source.indexOf("replace('#include <roughnessmap_fragment>'",start);
-test('ground fragment values are computed before the roughness fragment consumes them',()=>{
+test('ground shader declares per-fragment values in color_fragment before roughness uses them',()=>{
+ assert.equal((source.match(/const groundDetail=createOpenWorldGroundDetailConfig\(\)/g)||[]).length,1);
  assert.ok(start>=0&&color>start&&rough>start);
  const colorBlock=source.slice(color,source.indexOf("');",color));
  const roughBlock=source.slice(rough,source.indexOf("');",rough));
