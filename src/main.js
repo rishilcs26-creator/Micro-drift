@@ -1446,6 +1446,16 @@ function buildWorld() {
     // Each vegetation family uses one instanced batch; all foliage remains shadow-free on mobile.
     const ecologyPlan=createMountainEcologyPlan({terrain:mountainBelt.positions,innerRadius:1350,outerRadius:3650,angularSegments:192,radialSegments:20,seed:Object.keys(MAPS).indexOf(map.id)+2401,coniferCount:120,broadleafCount:70,scrubCount:190,minSlope:0,maxSlope:34});
     const ecologyTransform=new THREE.Object3D();
+    const ecologyGeometries={
+      coniferTrunk:new THREE.CylinderGeometry(.22,.38,4.8,5),coniferCanopy:new THREE.ConeGeometry(2.9,9.2,6),
+      broadleafTrunk:new THREE.CylinderGeometry(.28,.46,4.2,5),broadleafCanopy:new THREE.IcosahedronGeometry(1,1),
+      scrub:new THREE.IcosahedronGeometry(1,1)
+    };
+    const ecologyMaterials={
+      coniferTrunk:mat(0x51402f,.98,0),coniferCanopy:mat(0x294633,.97,0),
+      broadleafTrunk:mat(0x594331,.98,0),broadleafCanopy:mat(0x4d6845,.98,0),
+      scrub:mat(0x69734a,.98,0)
+    };
     const ecologyCells=partitionOpenWorldInstances([...ecologyPlan.conifers,...ecologyPlan.broadleaf,...ecologyPlan.scrub],{cellSize:500});
     const coniferByCell=partitionOpenWorldInstances(ecologyPlan.conifers,{cellSize:500});
     const broadleafByCell=partitionOpenWorldInstances(ecologyPlan.broadleaf,{cellSize:500});
@@ -1454,11 +1464,11 @@ function buildWorld() {
     const coniferCells=cellLookup(coniferByCell),broadleafCells=cellLookup(broadleafByCell),scrubCells=cellLookup(scrubByCell);
     for(const cell of ecologyCells){
       const conifers=coniferCells.get(cell.key)||[],broadleaf=broadleafCells.get(cell.key)||[],scrub=scrubCells.get(cell.key)||[];
-      const coniferTrunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.22,.38,4.8,5),mat(0x51402f,.98,0),conifers.length);
-      const coniferCanopies=new THREE.InstancedMesh(new THREE.ConeGeometry(2.9,9.2,6),mat(0x294633,.97,0),conifers.length);
-      const broadleafTrunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.28,.46,4.2,5),mat(0x594331,.98,0),broadleaf.length);
-      const broadleafCanopies=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),mat(0x4d6845,.98,0),broadleaf.length);
-      const alpineScrub=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),mat(0x69734a,.98,0),scrub.length);
+      const coniferTrunks=new THREE.InstancedMesh(ecologyGeometries.coniferTrunk,ecologyMaterials.coniferTrunk,conifers.length);
+      const coniferCanopies=new THREE.InstancedMesh(ecologyGeometries.coniferCanopy,ecologyMaterials.coniferCanopy,conifers.length);
+      const broadleafTrunks=new THREE.InstancedMesh(ecologyGeometries.broadleafTrunk,ecologyMaterials.broadleafTrunk,broadleaf.length);
+      const broadleafCanopies=new THREE.InstancedMesh(ecologyGeometries.broadleafCanopy,ecologyMaterials.broadleafCanopy,broadleaf.length);
+      const alpineScrub=new THREE.InstancedMesh(ecologyGeometries.scrub,ecologyMaterials.scrub,scrub.length);
       const meshes=[coniferTrunks,coniferCanopies,broadleafTrunks,broadleafCanopies,alpineScrub];
       for(const mesh of meshes){mesh.castShadow=false;mesh.receiveShadow=false;}
       coniferTrunks.name='open-world-ecology-conifer-trunks-'+cell.key;coniferCanopies.name='open-world-ecology-conifer-crowns-'+cell.key;
