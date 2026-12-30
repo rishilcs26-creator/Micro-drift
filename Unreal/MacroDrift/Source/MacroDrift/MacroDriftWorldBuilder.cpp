@@ -813,7 +813,11 @@ void AMacroDriftWorldBuilder::BuildWaterfallPools()
                 const float LocalY = FMath::Sin(Angle) * RadiusY * RadialAlpha * EdgeShape;
                 const FVector Point = PoolCenter + FVector(LocalX, LocalY, 0.0f);
                 const float RipplePhase = Angle * 3.0f + RadialAlpha * 8.0f + float(PoolIndex) * 1.9f;
-                const float RippleLift = FMath::Sin(RipplePhase) * 1.8f * (1.0f - RadialAlpha * 0.45f);
+                // A second, flow-biased wave gives each pool a directional current instead
+                // of a purely concentric ripple pattern.
+                const float FlowRipple = FMath::Sin(Angle * 2.0f - RadialAlpha * 12.0f + float(PoolIndex) * 0.8f);
+                const float RippleLift = (FMath::Sin(RipplePhase) * 1.35f + FlowRipple * 0.72f)
+                                       * (1.0f - RadialAlpha * 0.45f);
                 const float WaterZ = SampleTerrainHeight(Point.X, Point.Y) + 17.0f + RippleLift;
                 Vertices.Add(FVector(Point.X, Point.Y, WaterZ));
                 UVs.Add(FVector2D(0.5f + LocalX / (RadiusX * 2.0f), 0.5f + LocalY / (RadiusY * 2.0f)));
