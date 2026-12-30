@@ -33,6 +33,9 @@ AMacroDriftWorldBuilder::AMacroDriftWorldBuilder()
     Road = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("GeneratedRoad"));
     Road->SetupAttachment(Terrain);
     Road->bUseAsyncCooking = true;
+    RoadShoulders = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("GeneratedRoadShoulders"));
+    RoadShoulders->SetupAttachment(Terrain);
+    RoadShoulders->bUseAsyncCooking = true;
 
     Sun = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Sun"));
     Sun->SetupAttachment(RootComponent);
@@ -1019,6 +1022,66 @@ void AMacroDriftWorldBuilder::BuildRoad()
     UKismetProceduralMeshLibrary::CalculateTangentsForMesh(Vertices, Triangles, UVs, Normals, Tangents);
     Road->CreateMeshSection_LinearColor(0, Vertices, Triangles, Normals, UVs, Colours, Tangents, true);
     ApplySurfaceMaterial(Road, FLinearColor(0.045f, 0.05f, 0.055f), 0.78f);
+
+    if (RoadShoulders)
+    {
+        const float ShoulderWidth = FMath::Clamp(RoadShoulderWidth, 50.0f, 600.0f);
+        TArray<FVector> ShoulderVertices, ShoulderNormals;
+        TArray<int32> ShoulderTriangles;
+        TArray<FVector2D> ShoulderUVs;
+        TArray<FLinearColor> ShoulderColours;
+        TArray<FProcMeshTangent> ShoulderTangents;
+        ShoulderVertices.Reserve(Samples * 4);
+        ShoulderUVs.Reserve(Samples * 4);
+        ShoulderColours.Reserve(Samples * 4);
+        ShoulderTriangles.Reserve((Samples - 1) * 12);
+
+        for (int32 I = 0; I < Samples; ++I)
+        {
+            const float T = float(I) / float(Samples - 1);
+            const FVector Center = SampleRoadCenter(T);
+            const FVector Before = SampleRoadCenter(FMath::Max(0.0f, T - 0.001f));
+            const FVector After = SampleRoadCenter(FMath::Min(1.0f, T + 0.001f));
+            const FVector Side = (After - Before).GetSafeNormal2D().RotateAngleAxis(90.0f, FVector::UpVector);
+            const float SignedCurvature = (Center - Before).GetSafeNormal2D().X * (After - Center).GetSafeNormal2D().Y
+                - (Center - Before).GetSafeNormal2D().Y * (After - Center).GetSafeNormal2D().X;
+            const float MaxBankRadians = FMath::DegreesToRadians(FMath::Clamp(RoadMaximumBankAngleDegrees, 0.0f, 15.0f));
+            const float BankAngle = FMath::Clamp(SignedCurvature * FMath::Clamp(RoadBankingStrength, 0.0f, 3.0f), -MaxBankRadians, MaxBankRadians);
+            const float HalfRoad = RoadWidth * 0.5f;
+            const FVector LeftInner = Center - Side * HalfRoad;
+            const FVector LeftOuter = Center - Side * (HalfRoad + ShoulderWidth);
+            const FVector RightInner = Center + Side * HalfRoad;
+            const FVector RightOuter = Center + Side * (HalfRoad + ShoulderWidth);
+            const float LeftOuterBank = -(HalfRoad + ShoulderWidth) * FMath::Tan(BankAngle);
+            const float RightOuterBank = (HalfRoad + ShoulderWidth) * FMath::Tan(BankAngle);
+            const float LeftInnerBank = -HalfRoad * FMath::Tan(BankAngle);
+            const float RightInnerBank = HalfRoad * FMath::Tan(BankAngle);
+            const FVector Points[4] = { LeftInner, LeftOuter, RightInner, RightOuter };
+            const float BankOffsets[4] = { LeftInnerBank, LeftOuterBank, RightInnerBank, RightOuterBank };
+            for (int32 Point = 0; Point < 4; ++Point)
+            {
+                const FVector& P = Points[Point];
+                ShoulderVertices.Add(FVector(P.X, P.Y, SampleTerrainHeight(P.X, P.Y) + 24.0f + BankOffsets[Point]));
+                ShoulderUVs.Add(FVector2D(float(Point % 2), T * 48.0f));
+                ShoulderColours.Add(FLinearColor(0.34f, 0.31f, 0.25f, 1.0f));
+            }
+        }
+
+        for (int32 I = 0; I < Samples - 1; ++I)
+        {
+            const int32 A = I * 4, C = A + 4;
+            ShoulderTriangles.Add(A); ShoulderTriangles.Add(C); ShoulderTriangles.Add(A + 1);
+            ShoulderTriangles.Add(C); ShoulderTriangles.Add(C + 1); ShoulderTriangles.Add(A + 1);
+            ShoulderTriangles.Add(A + 2); ShoulderTriangles.Add(A + 6); ShoulderTriangles.Add(A + 3);
+            ShoulderTriangles.Add(A + 6); ShoulderTriangles.Add(A + 7); ShoulderTriangles.Add(A + 3);
+        }
+        UKismetProceduralMeshLibrary::CalculateTangentsForMesh(
+            ShoulderVertices, ShoulderTriangles, ShoulderUVs, ShoulderNormals, ShoulderTangents);
+        RoadShoulders->ClearAllMeshSections();
+        RoadShoulders->CreateMeshSection_LinearColor(0, ShoulderVertices, ShoulderTriangles,
+            ShoulderNormals, ShoulderUVs, ShoulderColours, ShoulderTangents, true);
+        ApplySurfaceMaterial(RoadShoulders, FLinearColor(0.22f, 0.19f, 0.14f), 0.94f);
+    }
 }
 
 void AMacroDriftWorldBuilder::ApplySurfaceMaterial(UProceduralMeshComponent* Mesh, const FLinearColor& Tint, float Roughness)
