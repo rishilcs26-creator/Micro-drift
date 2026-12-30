@@ -34,3 +34,16 @@ test('rejects invalid settings and ignores short or malformed roads',()=>{
  assert.equal(plan.roadCount,0);
  assert.equal(plan.vertexCount,0);
 });
+
+test('cut-bank base vertices conform to the authoritative terrain sampler',()=>{
+ const plan=createOpenWorldRoadCuttingPlan([roads[0]],{segmentsPerRoad:4,maxHeight:0,heightAt:(x,z)=>x*.1+z*.05,baseOffset:0});
+ for(let i=0;i<plan.positions.length;i+=3){
+  const x=plan.positions[i],y=plan.positions[i+1],z=plan.positions[i+2];
+  assert.ok(Math.abs(y-(x*.1+z*.05))<1e-6);
+ }
+});
+test('terrain sampler failures and non-finite heights fall back safely',()=>{
+ const plan=createOpenWorldRoadCuttingPlan([roads[0]],{segmentsPerRoad:2,heightAt:()=>NaN});
+ assert.ok(plan.positions.every(Number.isFinite));
+ assert.throws(()=>createOpenWorldRoadCuttingPlan(roads,{heightAt:null}),/invalid/);
+});
