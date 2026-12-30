@@ -41,3 +41,16 @@ test('rain preset uses a bounded instanced pool that follows the player and thro
  assert.match(source,/UpdateInstanceTransform/);
  assert.match(source,/bRainActive=\(Preset==EMacroDriftWeather::Rain\)/);
 });
+
+test('rain streaks support bounded directional wind and time-varying gust drift',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWeatherController.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWeatherController.cpp');
+ assert.match(header,/SetRainWind/);
+ assert.match(header,/RainWindDirection/);
+ assert.match(header,/RainGustStrength/);
+ assert.match(source,/RainWindDirection=Direction\.GetSafeNormal2D\(\)/);
+ assert.match(source,/FMath::Clamp\(SpeedCmPerSecond,0\.0f,1800\.0f\)/);
+ assert.match(source,/FMath::Sin\(RainWindTime\*0\.83f/);
+ assert.match(source,/WindDrift=RainWindDirection/);
+ assert.match(source,/FMath::Abs\(Location\.X\)>2100\.0f/);
+});
