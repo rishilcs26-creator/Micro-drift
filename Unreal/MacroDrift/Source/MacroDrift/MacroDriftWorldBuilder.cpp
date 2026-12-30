@@ -1660,6 +1660,10 @@ void AMacroDriftWorldBuilder::BuildRoadDelineators()
                 Material->SetVectorParameterValue(TEXT("BaseColor"), Tint);
                 Material->SetScalarParameterValue(TEXT("Roughness"), Roughness);
                 Component->SetMaterial(0, Material);
+                if (Component == RoadDelineatorReflectors)
+                {
+                    RoadDelineatorReflectorMaterial = Material;
+                }
             }
         }
         Component->RegisterComponent();
@@ -1982,6 +1986,20 @@ void AMacroDriftWorldBuilder::SetRoadWetness(float Wetness)
         RoadDynamicMaterial->SetScalarParameterValue(TEXT("WetRoughness"), Roughness);
         RoadDynamicMaterial->SetScalarParameterValue(TEXT("Metallic"), FMath::Lerp(0.0f, 0.08f, CurrentRoadWetness));
         RoadDynamicMaterial->SetVectorParameterValue(TEXT("WetColor"), WetTint);
+    }
+
+    if (RoadDelineatorReflectorMaterial)
+    {
+        const float ReflectorWetness = FMath::SmoothStep(0.08f, 0.86f, CurrentRoadWetness);
+        // Rain film slightly darkens and softens the exposed marker lens.
+        // This is a surface appearance cue, not a retroreflectivity simulation.
+        RoadDelineatorReflectorMaterial->SetScalarParameterValue(TEXT("Roughness"),
+            FMath::Lerp(0.28f, 0.42f, ReflectorWetness));
+        const FLinearColor LensTint = FMath::Lerp(
+            FLinearColor(0.92f, 0.88f, 0.70f, 1.0f),
+            FLinearColor(0.66f, 0.70f, 0.72f, 1.0f), ReflectorWetness);
+        RoadDelineatorReflectorMaterial->SetVectorParameterValue(TEXT("Color"), LensTint);
+        RoadDelineatorReflectorMaterial->SetVectorParameterValue(TEXT("BaseColor"), LensTint);
     }
 
     if (RoadMarkingDynamicMaterial)
