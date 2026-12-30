@@ -4,7 +4,7 @@ import {createV8EngineAudio} from './v8EngineAudio.js?v=surface-aware-tyre-audio
 import {createGameSfx} from './gameSfx.js?v=user-sfx-pack-1';
 import * as THREE from 'three';
 import {runNonCriticalFrameTask} from './frameTaskGuard.js?v=weather-frame-fault-isolation-1';
-import {updateFoliageWindShader} from './foliageWindUniforms.js?v=foliage-wind-uniform-guard-1';
+import {updateFoliageWindShader} from './foliageWindUniforms.js?v=rain-responsive-leaf-wetness-1';
 import {createStartupDiagnostics} from './startupDiagnostics.js?v=startup-event-diagnostics-2';
 import {createSessionDiagnostics} from './sessionDiagnostics.js?v=session-stop-trace-2';
 import {createMobilePerformanceState,stepMobilePerformanceBudget,mobileShadowMapSize} from './mobilePerformance.js?v=mobile-adaptive-shadow-quality-2';
@@ -1063,6 +1063,7 @@ function buildWorld() {
         shader.uniforms.uLeafThickness={value:leafProfile.thickness};
         shader.uniforms.uLeafWrap={value:leafProfile.wrap};
         shader.uniforms.uLeafSunIntensity={value:1};
+        shader.uniforms.uLeafWetness={value:0};
         shader.fragmentShader=shader.fragmentShader.replace(
           '#include <common>',
           '#include <common>\n'+leafPatch.fragmentHeader
@@ -1084,7 +1085,7 @@ function buildWorld() {
         );
         canopyMaterial.userData.foliageWindShader=shader;
       };
-      canopyMaterial.customProgramCacheKey=()=>`macro-drift-foliage-wind-leaf-translucency-species-${variant}-v1`;
+      canopyMaterial.customProgramCacheKey=()=>`macro-drift-foliage-wind-leaf-translucency-species-${variant}-rain-wetness-1`;
       foliageWindMaterials.push(canopyMaterial);
       const mesh=new THREE.InstancedMesh(canopyGeometries[variant],canopyMaterial,group.length);
       mesh.name=['open-world-broadleaf-canopies','open-world-conifer-canopies','open-world-irregular-canopies'][variant];
@@ -3135,7 +3136,8 @@ function updateOpenWorldWeather(dt){
     updateFoliageWindShader(shader,{
       time:weatherClock,windX:foliageWind.x,windZ:foliageWind.z,sway:foliageWind.sway,
       sunDirection:foliageSunDirection,
-      sunIntensity:getLeafSunTransmissionIntensity(dayNightLighting?.sun?.intensity??3.4)
+      sunIntensity:getLeafSunTransmissionIntensity(dayNightLighting?.sun?.intensity??3.4),
+      leafWetness:weatherProfile?sampleOpenWorldWeather(weatherProfile,weatherClock).wetness:0
     });
   }
   if(weatherRain){
