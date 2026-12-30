@@ -1051,7 +1051,7 @@ function buildWorld() {
     openWorldTerrainLod.chunks.forEach(applyTerrainChunk);
     // Broad roadside cut banks add full-scale terrain transitions beyond the
     // clear driving corridor. One shared ground material keeps this visual pass light.
-    const cuttings=createOpenWorldRoadCuttingPlan(trackData.roads,{maxRoads:8,minLength:54,innerOffset:7,crestOffset:18,outerOffset:27,segmentsPerRoad:12,seed:Object.keys(MAPS).indexOf(map.id)+101,maxHeight:5.2});
+    const cuttings=createOpenWorldRoadCuttingPlan(trackData.roads,{maxRoads:8,minLength:54,innerOffset:7,crestOffset:18,outerOffset:27,segmentsPerRoad:12,seed:Object.keys(MAPS).indexOf(map.id)+101,maxHeight:5.2,heightAt:apron.heightAt,baseOffset:-.115});
     OPEN_WORLD_ROAD_CUT_COLLIDERS=createOpenWorldRoadCutBankColliders(cuttings);
     if(cuttings.indices.length){
       const cuttingGeometry=new THREE.BufferGeometry();
