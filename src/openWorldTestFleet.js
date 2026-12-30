@@ -138,7 +138,7 @@ export function createOpenWorldTestFleet(plan=[],{
    for(const agent of agents)agent.accumulator=Math.min(.25,agent.accumulator+frame);
    // Keep every agent's physics clock close to wall time. The engine clamps one
    // call to 100 ms, so increase the time-slice batch when frame time rises.
-   const predictedEntries=agents.map((otherAgent,index)=>{const sample=vehicleSample(otherAgent);return {index,x:sample.x,z:sample.z,sample};});
+   const predictedEntries=agents.map((otherAgent,index)=>{const state=otherAgent.latest,prediction=clamp(otherAgent.accumulator,0,.22),x=state.x+state.vx*prediction,z=state.z+state.vz*prediction,sample={x,z,yaw:wrap(state.yaw+(otherAgent.yawRate||0)*prediction)};return {index,x,z,sample};});
    const dynamicAgentIndex=buildAgentSpatialHash(predictedEntries,30);
    const requiredBatch=Math.ceil(agents.length*frame/.095);
    const count=Math.min(agents.length,Math.max(batchSize,requiredBatch));lastFrameAgentSteps=count;
