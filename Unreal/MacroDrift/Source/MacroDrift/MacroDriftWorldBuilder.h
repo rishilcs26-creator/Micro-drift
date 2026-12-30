@@ -10,6 +10,7 @@ class USkyLightComponent;
 class USkyAtmosphereComponent;
 class UExponentialHeightFogComponent;
 class UPostProcessComponent;
+class UMaterialInstanceDynamic;
 
 /**
  * First native Unreal environment slice. Builds a full-scale mountain-pass
@@ -24,6 +25,9 @@ class MACRODRIFT_API AMacroDriftWorldBuilder : public AActor
 public:
     AMacroDriftWorldBuilder();
     virtual void OnConstruction(const FTransform& Transform) override;
+
+    UFUNCTION(BlueprintCallable, Category="World|Road|Weather")
+    void SetRoadWetness(float Wetness);
 
 protected:
     UPROPERTY(VisibleAnywhere, Category="World")
@@ -57,6 +61,10 @@ protected:
     float RoadWidth = 1250.0f;
 
 private:
+    UPROPERTY(Transient)
+    TObjectPtr<UMaterialInstanceDynamic> RoadDynamicMaterial;
+
+    float CurrentRoadWetness = 0.0f;
     void BuildTerrain();
     void BuildRoad();
     float SampleTerrainHeight(float X, float Y) const;
