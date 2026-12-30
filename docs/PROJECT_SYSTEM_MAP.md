@@ -40,7 +40,8 @@ mindmap
       Maximum two chunk geometry rebuilds per physics tick
       500 m spatial vegetation batches
       Distance and hysteresis visibility budgets
-      Far-field vegetation density LOD proxies\n      500 m cell-based building detail and silhouette LOD
+      Far-field vegetation density LOD proxies
+      500 m cell-based building detail and silhouette LOD
       Deterministic representative instance sampling
       Connected regional road graph
         Inner distributor loop
@@ -101,7 +102,9 @@ flowchart TD
   WORLD --> TERRAIN[Terrain plan, height and surface samplers]
   TERRAIN --> HEIGHT[Shared rendered terrain height sampler]
   TERRAINLOD --> STREAM[Near-player prioritized terrain rebuild queue: max two chunk builds per physics tick]
-  NATURE --> VEGETATIONLOD[Far-field density proxies: deterministic representative instance subsets]\n  WORLD --> ARCHLOD[500 m building cells: detailed architecture to far silhouette proxies]\n  ARCHLOD --> SCENE[Render-only LOD; full collision geometry retained]
+  NATURE --> VEGETATIONLOD[Far-field density proxies: deterministic representative instance subsets]
+  WORLD --> ARCHLOD[500 m building cells: detailed architecture to far silhouette proxies]
+  ARCHLOD --> SCENE[Render-only LOD; full collision geometry retained]
   VEGETATIONLOD --> SCENE
   STREAM --> SCENE\n  TERRAIN --> TERRAINLOD[100 regional terrain chunks: four LOD levels with transition hysteresis]\n  NATURE --> SCENERYLOD[500 m spatial batches and distance-aware visibility budgets]\n  TERRAINLOD --> SCENE\n  SCENERYLOD --> SCENE
   WORLD --> ROADS[Roads, bridges, shoulders, structures and colliders]
@@ -206,7 +209,14 @@ Repository inventory at the time this map was authored: **197 JavaScript source 
 - This is vegetation density LOD, not a merged-mesh HLOD. Visual transition quality and PC GPU benefit still require browser inspection and target-hardware profiling.
 - Proxy creation follows the Three.js `InstancedMesh` contract: matrices/colors are written through the instancing API and the proxy bounding sphere is recomputed for correct frustum culling. See [InstancedMesh](https://threejs.org/docs/pages/InstancedMesh.html) and [How to update things](https://threejs.org/manual/pages/how-to-update-things.html).
 
-## Cell-based architecture HLOD design\n\n- `src/openWorldArchitectureLod.js` deterministically partitions the existing building plan into 500 m cells, including negative-coordinate and exact-boundary locations.\n- Each cell has a full-detail architecture group and a far proxy group. Far proxies use the existing shared static-box batcher and one simplified silhouette per building; they do not create a separate high-poly asset or duplicate collision geometry.\n- The existing visibility scheduler applies independent detail and outer-cell hysteresis. The current profile is a conservative first pass; visual transitions, skyline fidelity, window-light behaviour, and memory/CPU/GPU impact still need browser inspection and target-PC profiling.\n- Building collision generation remains based on the complete original architecture plan before any render-only LOD grouping.\n\n## Biome-specific vegetation streaming profiles
+## Cell-based architecture HLOD design
+
+- `src/openWorldArchitectureLod.js` deterministically partitions the existing building plan into 500 m cells, including negative-coordinate and exact-boundary locations.
+- Each cell has a full-detail architecture group and a far proxy group. Far proxies use the existing shared static-box batcher and one simplified silhouette per building; they do not create a separate high-poly asset or duplicate collision geometry.
+- The existing visibility scheduler applies independent detail and outer-cell hysteresis. Visual transitions, skyline fidelity, window-light behaviour, and memory/CPU/GPU impact still need browser inspection and target-PC profiling.
+- Building collision generation remains based on the complete original architecture plan before any render-only LOD grouping.
+
+## Biome-specific vegetation streaming profiles
 
 - `src/openWorldVegetationLodProfile.js` defines independent PC and mobile density/detail-distance budgets for all eleven destination IDs.
 - `src/main.js` selects the profile from the active destination when creating each spatial vegetation batch. Existing per-category cell visibility distances remain authoritative; the profile scales the inner full-detail transition and far-density ratio.
