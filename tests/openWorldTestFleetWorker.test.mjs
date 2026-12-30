@@ -17,14 +17,16 @@ test('deployed QA worker module graph uses versioned cache keys for phase teleme
  const read=path=>readFileSync(new URL('../src/'+path,import.meta.url),'utf8');
  const main=read('main.js'),bridge=read('openWorldTestFleetWorkerBridge.js'),worker=read('openWorldTestFleetWorker.js'),runtime=read('openWorldFleetWorkerRuntime.js'),index=readFileSync(new URL('../index.html',import.meta.url),'utf8');
  assert.match(main,/openWorldTestFleetWorkerBridge\.js\?v=qa-fleet-phase-cost-telemetry-1/);
- assert.ok(index.includes('src/main.js?v=')&&index.includes('&qa-unique-coverage-sectors-1')&&index.includes('&qa-fleet-phase-cost-telemetry-1\"'));
- assert.match(bridge,/openWorldTestFleetWorker\.js\?v=qa-fleet-phase-cost-telemetry-1/);
+ assert.ok(index.includes('src/main.js?v=')&&index.includes('&qa-unique-coverage-sectors-1')&&index.includes('&qa-worker-throughput-rtt-3\"'));
+ assert.match(bridge,/openWorldTestFleetWorker\.js\?v=qa-worker-throughput-rtt-3/);
  assert.match(bridge,/openWorldTestFleet\.js\?v=qa-fleet-phase-cost-telemetry-1/);
- assert.match(worker,/openWorldFleetWorkerRuntime\.js\?v=qa-fleet-phase-cost-telemetry-1/);
+ assert.match(worker,/openWorldFleetWorkerRuntime\.js\?v=qa-worker-throughput-rtt-3/);
  assert.match(runtime,/openWorldTestFleet\.js\?v=qa-fleet-phase-cost-telemetry-1/);
  assert.match(runtime,/openWorldFleetEnvironment\.js\?v=qa-fleet-phase-cost-telemetry-1/);
 });
 
+test('worker runtime applies a separate off-main-thread compute budget',()=>{const messages=[],runtime=createOpenWorldFleetWorkerRuntime(message=>messages.push(message));runtime.handleMessage({type:'init',config:{...config,workerFrameBudgetMs:6.25}});assert.equal(messages[0].report.performance.budgetMs,6.25);});
+test('worker step echoes the main-thread timestamp for round-trip telemetry',()=>{const messages=[],runtime=createOpenWorldFleetWorkerRuntime(message=>messages.push(message));runtime.handleMessage({type:'init',config});runtime.handleMessage({type:'step',dt:.05,frameTimeMs:16.7,mainSentAt:123.456});const completed=messages.filter(message=>message.type==='step-complete').at(-1);assert.equal(completed.mainSentAt,123.456);});
 test('worker runtime initializes production physics fleet with deterministic terrain samplers',()=>{
  const messages=[],runtime=createOpenWorldFleetWorkerRuntime(message=>messages.push(message));
  runtime.handleMessage({type:'init',config});
@@ -72,6 +74,7 @@ test('worker runtime sends full report snapshots at one-second intervals, not ev
  assert.equal(latest.vehicles.length,1);
 });
 
+test('worker bridge exposes measured round-trip latency in execution telemetry',async()=>{const original=globalThis.Worker;class EchoWorker{constructor(){this.listeners={};}addEventListener(type,fn){this.listeners[type]=fn;}postMessage(message){if(message.type==='init')queueMicrotask(()=>this.listeners.message?.({data:{type:'ready',report:{mapId:'worker-test',agentCount:1,performance:{}},vehicles:[]}}));if(message.type==='step')queueMicrotask(()=>this.listeners.message?.({data:{type:'step-complete',mainSentAt:message.mainSentAt}}));}terminate(){}}globalThis.Worker=EchoWorker;try{const fleet=createOpenWorldTestFleetWorker(config);fleet.step(.05,{frameTimeMs:16.7});await new Promise(resolve=>setTimeout(resolve,10));const execution=fleet.getReport().execution;assert.ok(execution.workerRoundTripMs.samples>=1);assert.ok(Number.isFinite(execution.workerRoundTripMs.lastMs));fleet.dispose();}finally{if(original===undefined)delete globalThis.Worker;else globalThis.Worker=original;}});
 test('silent worker startup is timed out and reported as an explicit fallback state',async()=>{const original=globalThis.Worker;class SilentWorker{constructor(){this.listeners={};}addEventListener(k,fn){this.listeners[k]=fn;}postMessage(){}terminate(){this.terminated=true;}}globalThis.Worker=SilentWorker;try{const fleet=createOpenWorldTestFleetWorker({...config,startupTimeoutMs:50,fallbackTimeoutMs:2000});assert.equal(fleet.getReport().execution.mode,'starting');await new Promise(resolve=>setTimeout(resolve,80));assert.ok(['fallback-starting','main-thread-fallback'].includes(fleet.getReport().execution.mode));assert.match(fleet.getReport().execution.fallbackReason,/startup timed out/);fleet.dispose();}finally{if(original===undefined)delete globalThis.Worker;else globalThis.Worker=original;}});
 test('worker bridge coalesces frame deltas and exposes execution telemetry',async()=>{
  const original=globalThis.Worker;
