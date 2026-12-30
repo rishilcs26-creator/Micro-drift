@@ -15,7 +15,7 @@ test('project map discovers local source dependencies, map identities and direct
   fs.writeFileSync(path.join(root,'src/maps.js'),"export const MAPS={alpine:{id:'alpine',name:'Alpine Valley'}};");
   fs.writeFileSync(path.join(root,'src/simBot.js'),'export const qa=true;');
   fs.writeFileSync(path.join(root,'tests/engine.test.mjs'),"import '../src/engine.js';");
-  fs.writeFileSync(path.join(root,'.github/workflows/validate.yml'),"name: Validate\non:\n  pull_request:\n");
+  fs.writeFileSync(path.join(root,'.github/workflows/validate.yml'),['name: Validate','on:','  pull_request:',''].join('\n'));
   const data=collectProjectMap(root);
   assert.equal(data.sourceFiles.length,4);
   assert.deepEqual(data.maps,[{key:'alpine',id:'alpine',name:'Alpine Valley'}]);
