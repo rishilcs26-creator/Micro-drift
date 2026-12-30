@@ -4,7 +4,7 @@ import {MacroDriftEngine} from './engine.js';
 import {sampleOpenWorldTraffic} from './openWorldTraffic.js';
 import {createOpenWorldTrafficColliders} from './openWorldTrafficCollision.js';
 import {sampleFleetAvoidance} from './openWorldFleetAvoidance.js?v=qa-fleet-obstacle-avoidance-1';
-import {chooseFleetRecoveryWaypoint} from './openWorldFleetRecovery.js?v=qa-fleet-physical-recovery-1';
+import {chooseFleetRecoveryWaypoint} from './openWorldFleetRecovery.js?v=qa-fleet-terrain-cost-1';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -160,21 +160,21 @@ export function createOpenWorldTestFleet(plan=[],{
      const reverseProgress=Math.hypot(engine.x-agent.recoveryStartX,engine.z-agent.recoveryStartZ);
      if(reverseProgress>=2.5){agent.recoveryStage=0;agent.recoveryElapsed=0;agent.recoveryAttempts=0;agent.recoveryTarget=null;agent.unreachable=false;pushEvent(agent,'recovery-reverse',{progress:round(reverseProgress),x:round(engine.x),z:round(engine.z)});}
      else if(agent.recoveryElapsed>=1.6){
-      const waypoint=chooseFleetRecoveryWaypoint({x:engine.x,z:engine.z,plan:agent.plan,colliders:nearbyStaticColliders(engine.x,engine.z,staticColliderIndex,70),attempt:agent.recoveryAttempts});
-      if(waypoint){agent.recoveryStage=2;agent.recoveryElapsed=0;agent.recoveryTarget=waypoint;pushEvent(agent,'recovery-replan',{x:round(engine.x),z:round(engine.z),targetX:round(waypoint.x),targetZ:round(waypoint.z),attempt:agent.recoveryAttempts});}
+      const waypoint=chooseFleetRecoveryWaypoint({x:engine.x,z:engine.z,plan:agent.plan,colliders:nearbyStaticColliders(engine.x,engine.z,staticColliderIndex,70),attempt:agent.recoveryAttempts,terrainHeightAt,surfaceAt});
+      if(waypoint){agent.recoveryStage=2;agent.recoveryElapsed=0;agent.recoveryTarget=waypoint;pushEvent(agent,'recovery-replan',{x:round(engine.x),z:round(engine.z),targetX:round(waypoint.x),targetZ:round(waypoint.z),terrainGrade:waypoint.terrainGrade,terrainClimb:waypoint.terrainClimb,surfacePenalty:waypoint.surfacePenalty,attempt:agent.recoveryAttempts});}
       else{agent.recoveryAttempts++;agent.recoveryFailures++;agent.recoveryStage=agent.recoveryAttempts>=3?3:1;agent.recoveryElapsed=0;agent.recoveryStartX=engine.x;agent.recoveryStartZ=engine.z;pushEvent(agent,'recovery-failed',{attempt:agent.recoveryAttempts,reason:'no-clear-local-waypoint',x:round(engine.x),z:round(engine.z)});if(agent.recoveryStage===3){agent.unreachable=true;pushEvent(agent,'unreachable',{attempts:agent.recoveryAttempts,x:round(engine.x),z:round(engine.z)});}}
      }
     }else if(agent.recoveryStage===2){
      const targetDistance=Math.hypot(engine.x-agent.recoveryTarget.x,engine.z-agent.recoveryTarget.z);
      if(targetDistance<4){agent.recoveryStage=0;agent.recoveryElapsed=0;agent.recoveryAttempts=0;agent.recoveryTarget=null;agent.unreachable=false;pushEvent(agent,'recovery',{result:'rejoined-route',x:round(engine.x),z:round(engine.z)});}
      else if(agent.recoveryElapsed>=6){
-      agent.recoveryAttempts++;agent.recoveryFailures++;const waypoint=agent.recoveryAttempts<3?chooseFleetRecoveryWaypoint({x:engine.x,z:engine.z,plan:agent.plan,colliders:nearbyStaticColliders(engine.x,engine.z,staticColliderIndex,70),attempt:agent.recoveryAttempts}):null;
+      agent.recoveryAttempts++;agent.recoveryFailures++;const waypoint=agent.recoveryAttempts<3?chooseFleetRecoveryWaypoint({x:engine.x,z:engine.z,plan:agent.plan,colliders:nearbyStaticColliders(engine.x,engine.z,staticColliderIndex,70),attempt:agent.recoveryAttempts,terrainHeightAt,surfaceAt}):null;
       agent.recoveryElapsed=0;
       if(waypoint){agent.recoveryTarget=waypoint;pushEvent(agent,'recovery-replan',{x:round(engine.x),z:round(engine.z),targetX:round(waypoint.x),targetZ:round(waypoint.z),attempt:agent.recoveryAttempts});}
       else{agent.recoveryStage=3;agent.unreachable=true;pushEvent(agent,'recovery-failed',{attempt:agent.recoveryAttempts,reason:'rejoin-timeout',x:round(engine.x),z:round(engine.z)});pushEvent(agent,'unreachable',{attempts:agent.recoveryAttempts,x:round(engine.x),z:round(engine.z)});}
      }
     }else if(agent.recoveryStage===3&&agent.recoveryElapsed>=12){
-     agent.recoveryElapsed=0;const waypoint=chooseFleetRecoveryWaypoint({x:engine.x,z:engine.z,plan:agent.plan,colliders:nearbyStaticColliders(engine.x,engine.z,staticColliderIndex,70),attempt:agent.recoveryAttempts});
+     agent.recoveryElapsed=0;const waypoint=chooseFleetRecoveryWaypoint({x:engine.x,z:engine.z,plan:agent.plan,colliders:nearbyStaticColliders(engine.x,engine.z,staticColliderIndex,70),attempt:agent.recoveryAttempts,terrainHeightAt,surfaceAt});
      if(waypoint){agent.recoveryStage=2;agent.unreachable=false;agent.recoveryTarget=waypoint;pushEvent(agent,'recovery-replan',{x:round(engine.x),z:round(engine.z),targetX:round(waypoint.x),targetZ:round(waypoint.z),attempt:agent.recoveryAttempts});}
     }
     const target=agent.recoveryStage===2?agent.recoveryTarget:routeTarget;
