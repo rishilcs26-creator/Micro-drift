@@ -86,17 +86,21 @@ void AMacroDriftRoadDetail::BuildRoadDetail()
         const FVector Side(-Forward.Y,Forward.X,0.0f);
         for(float Sign:{-1.0f,1.0f})
         {
-            const FVector OuterA=A+Side*Sign*(RoadWidth*0.5f+170.0f);
-            const FVector OuterB=B+Side*Sign*(RoadWidth*0.5f+170.0f);
-            AddRibbon(SV,SI,OuterA,OuterB,340.0f,-7.0f);
-            const FVector EdgeA=A+Side*Sign*(RoadWidth*0.5f-EdgeLineWidth*0.6f);
-            const FVector EdgeB=B+Side*Sign*(RoadWidth*0.5f-EdgeLineWidth*0.6f);
-            AddRibbon(EV,EI,EdgeA,EdgeB,EdgeLineWidth,7.0f);
+            const FVector OuterFlatA=A+Side*Sign*(RoadWidth*0.5f+170.0f);
+            const FVector OuterFlatB=B+Side*Sign*(RoadWidth*0.5f+170.0f);
+            const FVector OuterA(OuterFlatA.X,OuterFlatA.Y,TerrainHeight(OuterFlatA.X,OuterFlatA.Y)+2.0f);
+            const FVector OuterB(OuterFlatB.X,OuterFlatB.Y,TerrainHeight(OuterFlatB.X,OuterFlatB.Y)+2.0f);
+            AddRibbon(SV,SI,OuterA,OuterB,340.0f,0.0f);
+            const FVector EdgeFlatA=A+Side*Sign*(RoadWidth*0.5f-EdgeLineWidth*0.6f);
+            const FVector EdgeFlatB=B+Side*Sign*(RoadWidth*0.5f-EdgeLineWidth*0.6f);
+            const FVector EdgeA(EdgeFlatA.X,EdgeFlatA.Y,TerrainHeight(EdgeFlatA.X,EdgeFlatA.Y)+31.0f);
+            const FVector EdgeB(EdgeFlatB.X,EdgeFlatB.Y,TerrainHeight(EdgeFlatB.X,EdgeFlatB.Y)+31.0f);
+            AddRibbon(EV,EI,EdgeA,EdgeB,EdgeLineWidth,0.0f);
         }
         // A 4 m dash followed by a 7 m gap, with centreline geometry kept
         // separate so markings can later receive their own reflective material.
         if((N%22)<9)
-            AddRibbon(CV,CI,A,B,18.0f,8.0f);
+            const FVector CentreA(A.X,A.Y,TerrainHeight(A.X,A.Y)+59.0f);\n            const FVector CentreB(B.X,B.Y,TerrainHeight(B.X,B.Y)+59.0f);\n            AddRibbon(CV,CI,CentreA,CentreB,18.0f,0.0f);
     }
     Finish(Shoulders,SV,SI,FLinearColor(0.19f,0.17f,0.13f),0.96f);
     Finish(EdgeLines,EV,EI,FLinearColor(0.78f,0.76f,0.68f),0.72f);
