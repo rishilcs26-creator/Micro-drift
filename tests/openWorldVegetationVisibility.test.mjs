@@ -27,9 +27,9 @@ test('visibility hysteresis prevents threshold chatter',()=>{
  assert.equal(mesh.visible,false);
  assert.equal(updateOpenWorldVisibilityBatches([batch],180,50),0);
  assert.equal(mesh.visible,false);
- assert.equal(updateOpenWorldVisibilityBatches([batch],150,0),1);
+ assert.equal(updateOpenWorldVisibilityBatches([batch],150,50),1);
  assert.equal(mesh.visible,true);
- assert.equal(updateOpenWorldVisibilityBatches([batch],220,0),0);
+ assert.equal(updateOpenWorldVisibilityBatches([batch],175,50),0);
  assert.equal(mesh.visible,true);
 });
 
