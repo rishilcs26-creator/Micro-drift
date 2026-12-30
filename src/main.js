@@ -2124,9 +2124,22 @@ function updatePhotoCamera(dt){
 }
 function bindPhotoMode(){
  $('photoModeBtn')?.addEventListener('click',()=>setPhotoMode(!photoMode));const canvas=$('world');
- canvas?.addEventListener('pointerdown',e=>{if(!photoMode||e.button!==0)return;photoDrag={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture?.(e.pointerId);e.preventDefault();});
- canvas?.addEventListener('pointermove',e=>{if(!photoMode||!photoDrag||photoDrag.id!==e.pointerId)return;const dx=e.clientX-photoDrag.x,dy=e.clientY-photoDrag.y;photoDrag.x=e.clientX;photoDrag.y=e.clientY;photoYaw-=dx*.004;photoPitch=THREE.MathUtils.clamp(photoPitch-dy*.004,-1.48,1.48);e.preventDefault();});
- const release=e=>{if(photoDrag&&(!e||e.pointerId===photoDrag.id))photoDrag=null;};canvas?.addEventListener('pointerup',release);canvas?.addEventListener('pointercancel',release);canvas?.addEventListener('lostpointercapture',release);
+ // Listen during document capture so HUD overlays cannot swallow drag-to-look input.
+ // Interactive Photo Mode controls remain independently clickable.
+ document.addEventListener('pointerdown',e=>{
+  if(!photoMode||e.button!==0||e.target?.closest?.('#photoModePanel,#photoModeBtn,#pauseBtn,button,[data-photo-key]'))return;
+  const rect=canvas?.getBoundingClientRect();if(!rect||e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)return;
+  photoDrag={id:e.pointerId,x:e.clientX,y:e.clientY};
+  try{e.target?.setPointerCapture?.(e.pointerId);}catch{}
+  e.preventDefault();
+ },{capture:true});
+ document.addEventListener('pointermove',e=>{
+  if(!photoMode||!photoDrag||photoDrag.id!==e.pointerId)return;
+  const dx=e.clientX-photoDrag.x,dy=e.clientY-photoDrag.y;photoDrag.x=e.clientX;photoDrag.y=e.clientY;
+  photoYaw-=dx*.004;photoPitch=THREE.MathUtils.clamp(photoPitch-dy*.004,-Math.PI/2+.01,Math.PI/2-.01);e.preventDefault();
+ },{capture:true});
+ const release=e=>{if(photoDrag&&(!e||e.pointerId===photoDrag.id))photoDrag=null;};
+ document.addEventListener('pointerup',release,true);document.addEventListener('pointercancel',release,true);
  canvas?.addEventListener('wheel',e=>{if(!photoMode)return;photoSpeed=THREE.MathUtils.clamp(photoSpeed*(e.deltaY>0?.88:1.14),3,180);e.preventDefault();},{passive:false});
  document.querySelectorAll('[data-photo-key]').forEach(button=>{const key=button.dataset.photoKey;let activePointer=null;const down=e=>{if(!photoMode||activePointer!==null)return;e.preventDefault();e.stopPropagation();activePointer=e.pointerId;button.setPointerCapture?.(e.pointerId);photoMoveKeys.add(key);button.classList.add('engaged');},up=e=>{if(activePointer===null||(e&&e.pointerId!==activePointer))return;activePointer=null;photoMoveKeys.delete(key);button.classList.remove('engaged');};button.addEventListener('pointerdown',down);button.addEventListener('pointerup',up);button.addEventListener('pointercancel',up);button.addEventListener('lostpointercapture',up);addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true);});
 }

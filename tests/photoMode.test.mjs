@@ -24,3 +24,12 @@ test('the published entry point invalidates the JavaScript module cache for the 
   assert.ok(moduleScript,'main module script URL must exist');
   assert.match(moduleScript[1],/photo-mode-key-scope-fix-1/,'main module URL must carry the current Photo Mode cache version');
 });
+
+test('Photo Mode look drag is captured above HUD overlays and ignores its controls',()=>{
+  const bindBody=main.slice(main.indexOf('function bindPhotoMode'),main.indexOf('function resetCar',main.indexOf('function bindPhotoMode')));
+  assert.match(bindBody,/document\.addEventListener\('pointerdown',[\s\S]*?\{capture:true\}\)/,'pointerdown must be captured at document level');
+  assert.match(bindBody,/document\.addEventListener\('pointermove',[\s\S]*?\{capture:true\}\)/,'pointermove must be captured at document level');
+  assert.match(bindBody,/photoModePanel,#photoModeBtn,#pauseBtn,button,\[data-photo-key\]/,'camera look must not steal control-button gestures');
+  assert.match(bindBody,/photoYaw-=dx\*\.004/,'horizontal drag must rotate camera yaw');
+  assert.match(bindBody,/photoPitch=THREE\.MathUtils\.clamp\(photoPitch-dy\*\.004/,'vertical drag must rotate camera pitch');
+});
