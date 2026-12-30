@@ -140,7 +140,7 @@ function findWheelAnchors(data, rotationY, wheelCenters) {
     const quadrant = WHEEL_QUADRANTS.find(item =>
       Math.sign(center[longitudinalAxis]) === item.long &&
       Math.sign(center[lateralAxis]) === item.lateral);
-    if (wheelCenters || quadrant) candidates.push({ root, center, faces, planeRatio, quadrant });
+    if (wheelCenters || quadrant) candidates.push({ root, center, extent, faces, planeRatio, quadrant });
   }
 
   if (wheelCenters) {
@@ -315,6 +315,46 @@ export function validateWheelIsolationMetrics(triangleCounts, { minimumTriangles
   return { valid: true, reason: null, minimum, maximum, cornerRatio: maximum / minimum };
 }
 
+/**
+ * Produce a non-destructive per-corner audit of every plausible wheel seed.
+ * This deliberately reports ambiguity instead of silently treating a high
+ * scoring island as verified tyre geometry. Bounds and offsets make asset
+ * calibration mistakes inspectable before any wheel pivot is enabled.
+ */
+export function createWheelCandidateConfidenceReport(candidates, best, wheelCenters) {
+  if (!Array.isArray(candidates) || !(best instanceof Map)) {
+    return { valid: false, reason: 'wheel-candidate-audit-input-invalid', wheels: [] };
+  }
+  const wheels = WHEEL_QUADRANTS.map(({ name }) => {
+    const expected = wheelCenters?.[name] || null;
+    const selected = best.get(name);
+    const nearby = candidates.filter(candidate => expected
+      ? Math.hypot(candidate.center[0] - expected[0], candidate.center[2] - expected[2]) <= 0.12 &&
+        Math.abs(candidate.center[1] - expected[1]) <= 0.12
+      : candidate.quadrant?.name === name);
+    const seed = selected && candidates.find(candidate => candidate.root === selected.root);
+    const offset = seed && expected
+      ? seed.center.map((value, axis) => value - expected[axis])
+      : null;
+    return {
+      wheel: name,
+      candidateCount: nearby.length,
+      selectedRoot: selected?.root ?? null,
+      selectedScore: selected?.score ?? null,
+      selectedTriangles: seed?.faces ?? 0,
+      bounds: seed?.extent?.slice?.() ?? null,
+      calibrationOffset: offset,
+      calibrated: Boolean(expected)
+    };
+  });
+  return {
+    valid: wheels.every(wheel => wheel.selectedRoot !== null && wheel.selectedTriangles > 0),
+    reason: wheels.every(wheel => wheel.selectedRoot !== null && wheel.selectedTriangles > 0)
+      ? null : 'wheel-candidate-audit-incomplete',
+    wheels
+  };
+}
+
 export function analyzeReferenceWheelGeometry(geometry, { rotationY = 0, wheelCenters } = {}) {
   const data = componentData(geometry);
   if (!data) return { loaded: false, reason: 'indexed-triangle-geometry-required' };
@@ -327,7 +367,8 @@ export function analyzeReferenceWheelGeometry(geometry, { rotationY = 0, wheelCe
       name: quadrant.name,
       center: anchors.best.get(quadrant.name).center,
       seedTriangles: anchors.best.get(quadrant.name).score
-    }))
+    })),
+    candidateConfidence: createWheelCandidateConfidenceReport(anchors.candidates, anchors.best, wheelCenters)
   };
 }
 
@@ -517,6 +558,7 @@ export function segmentReferenceWheelNodes(model, chassis, { THREE, rotationY = 
     componentCount: data.faceCounts.reduce((count, faces) => count + (faces > 0 ? 1 : 0), 0),
     wheelTriangleCounts: wheelBuilds.map(build => build.geometry.index.count / 3),
     wheelIsolationAudit,
+    wheelCandidateConfidence: createWheelCandidateConfidenceReport(anchors.candidates, anchors.best, wheelCenters),
     wheelAnchorCenters: WHEEL_QUADRANTS.map(quadrant => ({ name: quadrant.name, center: anchors.best.get(quadrant.name).center })),
     bodyTriangleCount: bodyGeometry.index.count / 3
   };
