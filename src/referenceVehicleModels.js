@@ -1,7 +1,7 @@
 import {inspectVehicleAsset,measureReferenceVehicleBounds} from './vehicleAssetDiagnostics.js';
 import {validateReferenceVehicleRuntime} from './vehicleRuntimeQuality.js';
 import {createVehicleFitDiagnostics} from './vehicleFitDiagnostics.js';
-import {segmentReferenceWheelNodes} from './vehicleWheelSegmentation.js?v=build-238-calibrated-wheel-envelopes';
+import {segmentReferenceWheelNodes} from './vehicleWheelSegmentation.js?v=build-284-wheel-surface-evidence';
 let loaderPromise=null;
 let mobileManifestPromise=null;
 export function resolveReferenceVehicleAssetUrl(vehicleId,mobileOptimized=false,moduleUrl=import.meta.url){
@@ -39,7 +39,7 @@ export function preserveCompleteVehicleOnWheelRecoveryFailure(loadMode,wheelReco
  const mobile=String(loadMode).includes('mobile');
  return {
   loadMode:mobile?'static-mobile-lod':'static-complete-glb-preview',
-  wheelRecovery:{loaded:true,mode:mobile?'static-mobile-lod':'static-complete-glb-preview',wheelNodeNames:[],hiddenWheelVisuals:[],componentCount:0,wheelTriangleCounts:[],wheelAnchorCenters:[],bodyTriangleCount},
+  wheelRecovery:{loaded:true,mode:mobile?'static-mobile-lod':'static-complete-glb-preview',wheelNodeNames:[],hiddenWheelVisuals:[],componentCount:0,wheelTriangleCounts:[],wheelAnchorCenters:[],wheelSurfaceDiagnostics:[],bodyTriangleCount},
   fallbackReason:wheelRecovery?.reason||'wheel-recovery-failed'
  };
 }
@@ -253,6 +253,7 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   diagnostics.wheelRecoveryError=attemptedWheelRecovery?.detail||null;
   diagnostics.recoveredWheelComponents=wheelRecovery.componentCount;
   diagnostics.wheelTriangleCounts=wheelRecovery.wheelTriangleCounts;
+  diagnostics.wheelSurfaceDiagnostics=wheelRecovery.wheelSurfaceDiagnostics||[];
   diagnostics.wheelAnchorCenters=wheelRecovery.wheelAnchorCenters;
   diagnostics.bodyTriangleCount=wheelRecovery.bodyTriangleCount;
   const fallbackWheelVisuals=[];
