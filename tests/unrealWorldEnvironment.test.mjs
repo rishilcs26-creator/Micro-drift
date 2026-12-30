@@ -1141,3 +1141,21 @@ test('roadside runoff ribbons follow both drainage troughs and respond to wet we
  assert.match(source,/RoadsideRunoff->SetVisibility\(CurrentRoadWetness > 0\.055f, true\)/);
  assert.match(source,/RoadsideRunoffDynamicMaterial->SetScalarParameterValue\(TEXT\("Roughness"\)/);
 });
+
+ 
+test('road drainage inlet grates are bank-aware, instanced and non-blocking',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/TObjectPtr<UInstancedStaticMeshComponent> RoadDrainageGrates/);
+ assert.match(source,/RoadDrainageGrates = CreateDefaultSubobject<UInstancedStaticMeshComponent>\(TEXT\("GeneratedRoadDrainageGrates"\)\)/);
+ assert.match(source,/BuildRoadDrainageGrates\(\);/);
+ assert.match(source,/RoadDrainageGrates->ClearInstances\(\)/);
+ assert.match(source,/constexpr int32 InletCount = 9/);
+ assert.match(source,/constexpr int32 BarsPerInlet = 5/);
+ assert.match(source,/const float ChannelCenter = Sign \* \(BaseLateral \+ ChannelWidth \* 0\.5f\)/);
+ assert.match(source,/ChannelCenter \* FMath::Tan\(Bank\) - ChannelDepth \+ 8\.0f/);
+ assert.match(source,/const FRotator Rotation = Forward.Rotation\(\)/);
+ assert.match(source,/RoadDrainageGrates->AddInstanceWorldSpace/);
+ assert.match(source,/RoadDrainageGrates->SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
+ assert.match(source,/RoadDrainageGrates->SetCullDistances\(14000, 38000\)/);
+});
