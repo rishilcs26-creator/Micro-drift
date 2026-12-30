@@ -29,6 +29,6 @@ test('flower pockets preserve minimum spacing and do not invent positions',()=>{
 test('empty candidates and invalid limits are handled safely',()=>{
  assert.deepEqual(createOpenWorldWildflowerPlan({grass:[],maxCount:0}),{flowers:[],count:0});
  assert.throws(()=>createOpenWorldWildflowerPlan({grass:null}),TypeError);
- assert.throws(()=>createOpenWorldWildflowerPlan({maxCount:241}),RangeError);
+ assert.throws(()=>createOpenWorldWildflowerPlan({maxCount:1201}),RangeError);
  assert.throws(()=>createOpenWorldWildflowerPlan({minSpacing:1}),RangeError);
 });

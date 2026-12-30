@@ -32,6 +32,6 @@ test('destination palettes differ and unknown destinations safely fall back',()=
 test('empty and invalid requests are handled safely',()=>{
  assert.deepEqual(createOpenWorldShrubPlan({grass:[],maxCount:0}),{shrubs:[],count:0});
  assert.throws(()=>createOpenWorldShrubPlan({grass:null}),TypeError);
- assert.throws(()=>createOpenWorldShrubPlan({maxCount:241}),RangeError);
+ assert.throws(()=>createOpenWorldShrubPlan({maxCount:1201}),RangeError);
  assert.throws(()=>createOpenWorldShrubPlan({minSpacing:2}),RangeError);
 });

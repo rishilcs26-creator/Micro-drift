@@ -38,6 +38,6 @@ test('rock transforms, palette and minimum spacing are bounded',()=>{
 test('empty and invalid requests are handled safely',()=>{
  assert.deepEqual(createOpenWorldGeologyPlan({roads:[],maxCount:0}),{rocks:[],count:0});
  assert.throws(()=>createOpenWorldGeologyPlan({roads:null}),TypeError);
- assert.throws(()=>createOpenWorldGeologyPlan({maxCount:321}),RangeError);
+ assert.throws(()=>createOpenWorldGeologyPlan({maxCount:2001}),RangeError);
  assert.throws(()=>createOpenWorldGeologyPlan({extent:20}),RangeError);
 });
