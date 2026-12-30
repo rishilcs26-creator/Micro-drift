@@ -24,10 +24,23 @@ test('landscape counts and ridge dimensions are bounded',()=>{
  const plan=createOpenWorldLandscapePlan({roads,districts,treeCount:40});
  assert.ok(plan.treeCount<=40);
  assert.equal(plan.ridges.length,48);
- assert.ok(plan.ridges.every(r=>r.radius>=1120&&r.height>=42&&r.height<=134));
+ assert.ok(plan.ridges.every(r=>r.radius>=4050&&r.radius<=4750&&r.height>=42&&r.height<=134));
 });
 test('invalid inputs are rejected safely',()=>{
  assert.throws(()=>createOpenWorldLandscapePlan({roads:null}),TypeError);
- assert.throws(()=>createOpenWorldLandscapePlan({treeCount:601}),RangeError);
+ assert.throws(()=>createOpenWorldLandscapePlan({treeCount:10001}),RangeError);
  assert.throws(()=>createOpenWorldLandscapePlan({extent:20}),RangeError);
+});
+
+test('full-region forest candidates distribute across the map instead of clustering at one edge',()=>{
+ const plan=createOpenWorldLandscapePlan({roads:[],districts:[],seed:44,treeCount:900,extent:4300});
+ assert.equal(plan.treeCount,900);
+ const quadrants=[0,0,0,0];
+ for(const tree of plan.trees){
+  const q=(tree.x>=0?1:0)+(tree.z>=0?2:0);quadrants[q]++;
+ }
+ assert.ok(Math.max(...plan.trees.map(t=>Math.abs(t.x)))>3000);
+ assert.ok(Math.max(...plan.trees.map(t=>Math.abs(t.z)))>3000);
+ assert.ok(quadrants.every(n=>n>100),'forest placements must occupy all four regional quadrants: '+quadrants.join(','));
+ for(let i=0;i<plan.trees.length;i++)for(let j=0;j<i;j++)assert.ok(Math.hypot(plan.trees[i].x-plan.trees[j].x,plan.trees[i].z-plan.trees[j].z)>=24-1e-8);
 });
