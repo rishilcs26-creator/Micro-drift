@@ -623,3 +623,18 @@ test('high alpine snowdrifts are stratified by elevation and terrain slope',()=>
  assert.match(source,/HighAlpineSnowdrifts->SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
  assert.match(source,/HighAlpineSnowdrifts->AddInstanceWorldSpace/);
 });
+
+
+test('alpine talus scree is distributed across elevated moderate-to-steep slopes',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/TObjectPtr<UInstancedStaticMeshComponent> AlpineTalusScree/);
+ assert.match(header,/void BuildAlpineTalusScree\(\)/);
+ assert.match(source,/BuildAlpineTalusScree\(\);/);
+ assert.match(source,/constexpr int32 GridSamples = 25/);
+ assert.match(source,/GroundZ < 300\.0f \|\| GroundZ > 1180\.0f/);
+ assert.match(source,/Slope < 0\.34f \|\| Slope > 1\.25f/);
+ assert.match(source,/AlpineTalusScree->SetCullDistances\(14500, 38000\)/);
+ assert.match(source,/AlpineTalusScree->SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
+ assert.match(source,/AlpineTalusScree->AddInstanceWorldSpace/);
+});
