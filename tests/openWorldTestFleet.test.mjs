@@ -252,3 +252,12 @@ test('every open-world map runs invisible background QA physics and saves teleme
  assert.match(bot,/failed recoveries/);
  assert.match(html,/adaptive-fleet-budget-1/);
 });
+
+test('game loop passes uncapped wall-clock frame time to QA while physics delta stays capped',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.ok(main.includes('const rawFrameDelta=clock.getDelta();'));
+ assert.ok(main.includes('const dt=Math.min(rawFrameDelta,.05);'));
+ assert.ok(main.includes('updateOpenWorldTestFleet(dt,rawFrameDelta*1000)'));
+ assert.ok(main.includes('function updateOpenWorldTestFleet(dt,frameTimeMs=dt*1000)'));
+ assert.ok(main.includes('terrainHeightAt:sampleOpenWorldGroundHeight,frameTimeMs'));
+});
