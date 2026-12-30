@@ -13,11 +13,11 @@ export function createOpenWorldObstacleColliders({trees=[],buildings=[],rocks=[]
  const segments=[],circles=[];
  for(const tree of trees){
   if(!tree||![tree.x,tree.z,tree.scale].every(Number.isFinite)||tree.scale<=0)continue;
-  circles.push(Object.freeze({x:tree.x,z:tree.z,radius:Math.max(.45,.58*tree.scale),kind:'tree'}));
+  const radius=Math.max(.45,.58*tree.scale);\n  // Fail closed: malformed or externally supplied plans cannot place a trunk in a drivable road envelope.\n  if(minimumRoadEnvelopeDistance(tree.x,tree.z,roads)<radius+3)continue;\n  circles.push(Object.freeze({x:tree.x,z:tree.z,radius,kind:'tree'}));
  }
  for(const rock of rocks){
   if(!rock||![rock.x,rock.z,rock.scaleX,rock.scaleZ].every(Number.isFinite)||rock.scaleX<=0||rock.scaleZ<=0)continue;
-  circles.push(Object.freeze({x:rock.x,z:rock.z,radius:Math.max(.7,Math.max(rock.scaleX,rock.scaleZ)*.82),kind:'rock'}));
+  const radius=Math.max(.7,Math.max(rock.scaleX,rock.scaleZ)*.82);\n  // Keep the complete conservative rock footprint outside the road plus a small vehicle margin.\n  if(minimumRoadEnvelopeDistance(rock.x,rock.z,roads)<radius+3)continue;\n  circles.push(Object.freeze({x:rock.x,z:rock.z,radius,kind:'rock'}));
  }
  for(const ridge of ridges){
   if(!ridge||![ridge.angle,ridge.radius,ridge.width].every(Number.isFinite)||ridge.radius<=0||ridge.width<=0)continue;
