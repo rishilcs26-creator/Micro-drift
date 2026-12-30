@@ -782,3 +782,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Fleet `step()` supports `returnVehicles:false` for worker/fallback use, avoiding an unused 200-vehicle array allocation on every physics message while preserving the existing default return behaviour for other callers.
 - The fallback path now uses the same one-second snapshot cadence and explicitly refreshes on report requests.
 - Regression coverage checks one-second snapshot publication and the no-return-allocation path. This removes repeated report construction; it does not guarantee a hard 2.5 ms ceiling for a single physics probe or replace target-device profiling.
+
+
+## Autonomous QA fleet phase-cost telemetry
+
+- Fleet update time is now split into scheduler preparation (collider-index refresh, agent prediction and dynamic spatial-hash construction), production car-physics work, and any returned vehicle-array snapshot.
+- Worker and main-thread fallback report snapshots are measured separately, including full report construction and the 200-agent vehicle-state copy. Snapshot timings are published in the report's performance block as last, mean, peak and count.
+- Phase measurements use an independent profiling clock. They do not alter the physics clock, scheduler clock, agent time accumulation or player simulation.
+- The ChatGPT-ready Settings summary includes a compact cost breakdown when the new fields are available; older saved reports remain readable and show missing phase values honestly.
+- This instrumentation diagnoses where time is spent. It does not by itself reduce physics cost or guarantee the 2.5 ms budget; optimization should target the measured dominant phase and be verified with fresh browser telemetry plus target-PC profiling.
