@@ -24,3 +24,9 @@ test('weather controller owns the expected PC atmosphere and post-processing com
  const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWeatherController.cpp');
  for(const token of ['UDirectionalLightComponent','USkyLightComponent','USkyAtmosphereComponent','UExponentialHeightFogComponent','UPostProcessComponent']) assert.ok(source.includes(token));
 });
+
+test('generated Alpine Pass map places the dynamic weather controller',()=>{
+ const script=read('../Unreal/MacroDrift/Content/Python/create_macro_drift_alpine_pass.py');
+ assert.match(script,/MacroDriftWeatherController/);
+ assert.match(script,/weather_class/);
+});
