@@ -114,10 +114,11 @@ test('test fleet rejects invalid settings and safely handles empty routes',()=>{
 });
 
 test('every open-world map wires coverage agents into physics, traffic rendering and saved QA telemetry',async()=>{
- const [main,bot,html]=await Promise.all([
+ const [main,bot,html,fleet]=await Promise.all([
   readFile(new URL('../src/main.js',import.meta.url),'utf8'),
   readFile(new URL('../src/simBot.js',import.meta.url),'utf8'),
-  readFile(new URL('../index.html',import.meta.url),'utf8')
+  readFile(new URL('../index.html',import.meta.url),'utf8'),
+  readFile(new URL('../src/openWorldTestFleet.js',import.meta.url),'utf8')
  ]);
  assert.match(main,/createOpenWorldCoveragePlan\(\{halfExtent:5000,agentCount:200/);
  assert.match(main,/createOpenWorldTestFleet\(ambientTraffic\.plan/);
@@ -134,6 +135,6 @@ test('every open-world map wires coverage agents into physics, traffic rendering
  assert.match(html,/coverage-grid-200-agent-2/);
  assert.match(html,/fleet-avoidance-2/);
  assert.match(html,/dynamic-agent-spatial-hash-1/);
- assert.match(main,/sampleFleetAvoidance/);
+ assert.match(fleet,/sampleFleetAvoidance/);
  assert.match(bot,/avoidance \$\{current\.avoidanceEvents\}/);
 });
