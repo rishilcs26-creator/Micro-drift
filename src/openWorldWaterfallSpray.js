@@ -20,3 +20,11 @@ export function createMountainWaterfallSprayPlan({fallPositions=[],seed=1,maxDro
  }
  return Object.freeze({positions:Object.freeze(positions),sizes:Object.freeze(sizes),phases:Object.freeze(phases),velocities:Object.freeze(velocities),dropletCount:sizes.length,fallCount:count});
 }
+
+
+/** Scale spray density to the selected rendering class without changing the authored waterfall geometry. */
+export function getMountainWaterfallSprayBudget({mobile=false,pcTier='standard'}={}){
+ if(typeof mobile!=='boolean'||!['standard','high','ultra'].includes(pcTier))throw new RangeError('Waterfall spray quality tier is invalid');
+ if(mobile)return 96;
+ return pcTier==='ultra'?240:pcTier==='high'?192:144;
+}
