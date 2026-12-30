@@ -94,5 +94,5 @@ test('PC reflection materials are rebound after GLB loading and refreshed when s
  const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(main,/Promise\.resolve\(pcFinishTarget\.userData\.referenceModelPromise\)\.then\(result=>\{if\(result\?\.loaded&&car===pcFinishTarget\)[\s\S]{0,300}bindPCVehicleReflectionMaterials/);
  assert.ok(main.includes('car=nextCar;'));
- assert.match(main,/configurePCVehicleReflections\(pcVehicleReflectionState,\\{THREE,renderer,scene,car,profile:pcVehicleReflectionProfile\\}\\)/);
+ assert.ok(main.includes('configurePCVehicleReflections(pcVehicleReflectionState,{THREE,renderer,scene,car,profile:pcVehicleReflectionProfile})'));
 });
