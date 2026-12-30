@@ -301,3 +301,16 @@ test('cinematic alpine lighting adds cool skylight fill and bounded volumetric d
  assert.match(source,/SetVolumetricFogExtinctionScale\(0\.72f\)/);
  assert.match(source,/SetVolumetricFogScatteringDistribution\(0\.25f\)/);
 });
+
+
+test('alpine road corridor receives paired instanced terrain-conforming rock outcrops',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/TObjectPtr<UInstancedStaticMeshComponent> AlpineRockOutcrops/);
+ assert.match(header,/void BuildAlpineRockOutcrops\(\)/);
+ assert.match(source,/BuildAlpineRockOutcrops\(\);/);
+ assert.match(source,/constexpr int32 RockStations = 48/);
+ assert.match(source,/SampleTerrainHeight\(Point\.X, Point\.Y\)/);
+ assert.match(source,/AlpineRockOutcrops->AddInstanceWorldSpace\(RockTransform\)/);
+ assert.match(source,/AlpineRockOutcrops->SetCollisionEnabled\(ECollisionEnabled::QueryAndPhysics\)/);
+});
