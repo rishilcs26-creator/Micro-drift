@@ -10,15 +10,15 @@ export function createOpenWorldOuterSettlementRoadPlan({
  if(Math.max(loopHalfLength,loopHalfWidth)+roadWidth*.5>=120)throw new RangeError('Outer settlement loops exceed the reserved road-clearance envelope');
  const paths=[],roads=[];
  let totalLength=0;
- const addPath=(points,kind,closed)=>{
+ const addPath=(points,kind,closed,settlementId)=>{
   const frozenPoints=Object.freeze(points.map(point=>Object.freeze(point)));
-  const path=Object.freeze({points:frozenPoints,width:roadWidth,kind,closed});
+  const path=Object.freeze({points:frozenPoints,width:roadWidth,kind,closed,settlementId});
   paths.push(path);
   const edgeCount=closed?frozenPoints.length:frozenPoints.length-1;
   for(let i=0;i<edgeCount;i++){
    const a=frozenPoints[i],b=frozenPoints[(i+1)%frozenPoints.length],dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
    if(length<1)throw new Error('Outer settlement road segment is too short');
-   roads.push(Object.freeze({x:(a[0]+b[0])*.5,z:(a[1]+b[1])*.5,length,width:roadWidth,yaw:Math.atan2(dx,dz),kind}));
+   roads.push(Object.freeze({x:(a[0]+b[0])*.5,z:(a[1]+b[1])*.5,length,width:roadWidth,yaw:Math.atan2(dx,dz),kind,settlementId}));
    totalLength+=length;
   }
  };
@@ -32,8 +32,8 @@ export function createOpenWorldOuterSettlementRoadPlan({
   const radialX=dx/distance,radialZ=dz/distance,tangentX=-radialZ,tangentZ=radialX;
   const point=(u,v)=>[settlement.x+radialX*u+tangentX*v,settlement.z+radialZ*u+tangentZ*v];
   const corners=[point(-loopHalfLength,-loopHalfWidth),point(loopHalfLength,-loopHalfWidth),point(loopHalfLength,loopHalfWidth),point(-loopHalfLength,loopHalfWidth)];
-  addPath(corners,'outer-settlement-loop',true);
-  addPath([[nodeX,nodeZ],point(loopHalfLength,loopHalfWidth)],'outer-settlement-feeder',false);
+  addPath(corners,'outer-settlement-loop',true,settlement.id);
+  addPath([[nodeX,nodeZ],point(loopHalfLength,loopHalfWidth)],'outer-settlement-feeder',false,settlement.id);
  }
  return Object.freeze({paths:Object.freeze(paths),roads:Object.freeze(roads),settlementCount:settlements.length,loopCount:settlements.length,feederCount:settlements.length,totalLength});
 }
