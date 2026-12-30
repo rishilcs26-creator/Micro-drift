@@ -88,7 +88,17 @@ def simple_surface(name, color, roughness, metallic_value):
     )
     connect(tint, "", varied_tint, "A")
     connect(instance_variation, "", varied_tint, "B")
-    MATERIAL_LIBRARY.connect_material_property(varied_tint, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    # Procedural terrain supplies its biome/slope palette through vertex colours.
+    # Static-mesh instances without authored vertex colours retain the white default.
+    vertex_color = MATERIAL_LIBRARY.create_material_expression(
+        material, unreal.MaterialExpressionVertexColor, -80, -260
+    )
+    vertex_tinted = MATERIAL_LIBRARY.create_material_expression(
+        material, unreal.MaterialExpressionMultiply, 180, -100
+    )
+    connect(varied_tint, "", vertex_tinted, "A")
+    connect(vertex_color, "", vertex_tinted, "B")
+    MATERIAL_LIBRARY.connect_material_property(vertex_tinted, "", unreal.MaterialProperty.MP_BASE_COLOR)
     # Reuse the deterministic instance scalar for subtle surface-response variation.
     varied_roughness = MATERIAL_LIBRARY.create_material_expression(
         material, unreal.MaterialExpressionMultiply, -80, 180

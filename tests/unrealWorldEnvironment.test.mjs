@@ -386,6 +386,11 @@ test('alpine instance families receive deterministic per-instance material varia
  assert.match(material,/MaterialExpressionPerInstanceCustomData/);
  assert.match(material,/data_index", 0/);
  assert.match(material,/MP_BASE_COLOR/);
+ assert.match(material,/MaterialExpressionVertexColor/);
+ assert.match(material,/vertex_tinted/);
+ assert.match(material,/connect\(varied_tint, "", vertex_tinted, "A"\)/);
+ assert.match(material,/connect\(vertex_color, "", vertex_tinted, "B"\)/);
+ assert.match(material,/connect_material_property\(vertex_tinted, "", unreal\.MaterialProperty\.MP_BASE_COLOR\)/);
  assert.match(material,/varied_roughness/);
  assert.match(material,/connect\(instance_variation, "", varied_roughness, "B"\)/);
  assert.match(material,/MP_ROUGHNESS/);
