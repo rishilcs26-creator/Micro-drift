@@ -13,7 +13,9 @@ test('stream rock collision circles match the rendered rock centre and horizonta
  assert.equal(result.circles[0].kind,'mountain-stream-rock');
 });
 test('generated stream detail rocks receive bounded collision coverage',()=>{
- const angularSegments=16,radialSegments=4,terrain=[];\n for(let r=0;r<=radialSegments;r++)for(let a=0;a<=angularSegments;a++){const angle=a/ angularSegments*Math.PI*2,radial=120+r*140;terrain.push(Math.cos(angle)*radial,Math.sin(r*1.7+a*.2)*4,Math.sin(angle)*radial);}\n const streams=createMountainStreamPlan({terrain,innerRadius:120,outerRadius:680,angularSegments,radialSegments,streamCount:2,seed:13});
+ const angularSegments=16,radialSegments=4,terrain=[];
+ for(let r=0;r<=radialSegments;r++)for(let a=0;a<=angularSegments;a++){const angle=a/ angularSegments*Math.PI*2,radial=120+r*140;terrain.push(Math.cos(angle)*radial,Math.sin(r*1.7+a*.2)*4,Math.sin(angle)*radial);}
+ const streams=createMountainStreamPlan({terrain,innerRadius:120,outerRadius:680,angularSegments,radialSegments,streamCount:2,seed:13});
  const detail=createMountainStreamDetailPlan({paths:streams.paths,seed:17,rockCount:24,maxFalls:2});
  const result=createOpenWorldMountainStreamRockColliders(detail.stones);
  assert.equal(result.circles.length,Math.min(256,detail.stones.length));
