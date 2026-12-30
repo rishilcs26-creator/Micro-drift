@@ -87,6 +87,7 @@ import { SOFT_GROUND_RUT_VISUAL_CAPACITY } from './softGroundRutVisuals.js?v=vis
 import { createOpenWorldGrassPlan } from './openWorldGrass.js?v=wind-swept-roadside-grass-1';
 import { partitionOpenWorldInstances } from './openWorldInstanceBatches.js?v=spatial-vegetation-culling-1';
 import { createOpenWorldInstanceLodPlan } from './openWorldInstanceLod.js?v=far-field-instance-density-lod-1';
+import { getOpenWorldVegetationLodProfile } from './openWorldVegetationLodProfile.js?v=biome-vegetation-streaming-profile-1';
 import { createOpenWorldVisibilityBatch, updateOpenWorldVisibilityBatches } from './openWorldVegetationVisibility.js?v=distance-aware-vegetation-budgets-1';
 import { getOpenWorldGroundCoverProfile } from './openWorldGroundCover.js?v=biome-ground-cover-density-1';
 import { createOpenWorldWildflowerPlan } from './openWorldWildflowers.js?v=destination-wildflower-meadows-1';
@@ -239,7 +240,11 @@ const roadMarkingMaterials=[];
 const foliageWindMaterials=[];
 const openWorldVegetationVisibilityBatches=[];
 let openWorldVegetationVisibilityClock=0;
-function addOpenWorldVegetationBatch(mesh,cell,{cellSize=500,enterDistance=1800,exitDistance=enterDistance*1.12,farDensityRatio=.35,minFarInstances=8,detailDistance=Math.min(2200,Math.max(600,enterDistance*.42)),detailExitDistance=detailDistance*1.15}={}){
+function addOpenWorldVegetationBatch(mesh,cell,{cellSize=500,enterDistance=1800,exitDistance=enterDistance*1.12,farDensityRatio=null,minFarInstances=null,detailDistance=null,detailExitDistance=null}={}){
+  const lodProfile=getOpenWorldVegetationLodProfile(activeMapId,{pc:pcGraphicsDevice});
+  farDensityRatio??=lodProfile.farDensityRatio;minFarInstances??=lodProfile.minFarInstances;
+  detailDistance??=Math.min(2200,Math.max(600,enterDistance*.42*lodProfile.detailDistanceScale));
+  detailExitDistance??=detailDistance*1.15;
   let proxyMesh=null;
   if(mesh.isInstancedMesh&&mesh.count>minFarInstances){
     const indices=createOpenWorldInstanceLodPlan(mesh.count,{ratio:farDensityRatio,minInstances:minFarInstances});
