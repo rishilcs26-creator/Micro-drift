@@ -77,7 +77,7 @@ test('geometry-verified original GLBs use articulated PC wheels while mobile LOD
  for(const entry of Object.values(REFERENCE_VEHICLE_MODELS)){
   assert.equal(entry.wheelIsolationVerified,true);
   assert.equal(getReferenceVehicleLoadMode(true,false,entry.wheelIsolationVerified),'articulated-pc');
-  assert.equal(getReferenceVehicleLoadMode(false,true,entry.wheelIsolationVerified),'static-mobile-lod');
+  assert.equal(getReferenceVehicleLoadMode(true,true,entry.wheelIsolationVerified),'static-mobile-lod');
  }
 });
 
