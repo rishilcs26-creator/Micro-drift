@@ -155,8 +155,8 @@ async function getModel(src){
  return cache.get(src);
 }
 /**
- * Preserve the GLB's authored materials and embedded texture assignments.
- * Only clone mesh geometry for safe wheel recovery and enable scene shadows.
+ * Preserve the GLB's embedded texture assignments. PC gets per-instance physical
+ * materials; mobile keeps the source material path. Geometry is cloned for safe recovery.
  */
 export function prepareOriginalGLBMeshes(root,THREE,vehicleId,{advancedSurfaceResponse=true}={}){
  root.traverse(node=>{

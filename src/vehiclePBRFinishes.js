@@ -63,6 +63,7 @@ float macroVehicleDustMask(){
  */
 export function prepareReferenceVehicleMaterials(root,{THREE,vehicleId}={}){
  if(!root?.traverse)return {applied:false,reason:'invalid-model',meshCount:0,materialCount:0,convertedCount:0,sourceMapsPreserved:true};
+ if(!THREE?.MeshPhysicalMaterial)return {applied:false,reason:'physical-material-unavailable',meshCount:0,materialCount:0,convertedCount:0,patchedCount:0,sourceMapsPreserved:true};
  const finish=FINISHES[vehicleId]||FALLBACK;
  let meshCount=0,materialCount=0,convertedCount=0,patchedCount=0;
  root.traverse(node=>{
