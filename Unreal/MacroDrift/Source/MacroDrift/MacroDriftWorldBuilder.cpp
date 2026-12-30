@@ -2052,6 +2052,19 @@ void AMacroDriftWorldBuilder::BuildRoadPuddles()
         const float HalfLength = 105.0f + float((Index * 37) % 145);
         const float HalfWidth = 42.0f + float((Index * 19) % 58);
         const FVector PuddleCenter = Center + Side * LateralOffset;
+        const float SignedCurvature = (Center - Before).GetSafeNormal2D().X * (After - Center).GetSafeNormal2D().Y
+            - (Center - Before).GetSafeNormal2D().Y * (After - Center).GetSafeNormal2D().X;
+        const float MaxBank = FMath::DegreesToRadians(FMath::Clamp(RoadMaximumBankAngleDegrees, 0.0f, 15.0f));
+        const float BankAngle = FMath::Clamp(SignedCurvature * FMath::Clamp(RoadBankingStrength, 0.0f, 3.0f), -MaxBank, MaxBank);
+        const float HalfRoad = RoadWidth * 0.5f;
+        // Keep standing-water decals on the actual crowned and banked asphalt plane.
+        const auto SamplePuddleSurfaceZ = [&](const FVector& Point)
+        {
+            const float Lateral = FVector::DotProduct(Point - Center, Side);
+            const float CrownDrop = (HalfRoad - FMath::Abs(Lateral)) * 0.015f;
+            return SampleTerrainHeight(Point.X, Point.Y) + 29.0f
+                + Lateral * FMath::Tan(BankAngle) - CrownDrop;
+        };
 
         TArray<FVector> Vertices;
         TArray<int32> Triangles;
@@ -2062,7 +2075,7 @@ void AMacroDriftWorldBuilder::BuildRoadPuddles()
         Vertices.Reserve(RingSegments + 1);
         UVs.Reserve(RingSegments + 1);
         Colours.Reserve(RingSegments + 1);
-        Vertices.Add(FVector(PuddleCenter.X, PuddleCenter.Y, SampleTerrainHeight(PuddleCenter.X, PuddleCenter.Y) + 29.0f));
+        Vertices.Add(FVector(PuddleCenter.X, PuddleCenter.Y, SamplePuddleSurfaceZ(PuddleCenter)));
         UVs.Add(FVector2D(0.5f, 0.5f));
         Colours.Add(FLinearColor(0.025f, 0.04f, 0.05f, 1.0f));
         for (int32 Segment = 0; Segment < RingSegments; ++Segment)
@@ -2071,7 +2084,7 @@ void AMacroDriftWorldBuilder::BuildRoadPuddles()
             const float Shape = 0.86f + 0.14f * FMath::Sin(float(Index * 7 + Segment * 3));
             const FVector Point = PuddleCenter + Forward * (FMath::Cos(Angle) * HalfLength * Shape)
                                 + Side * (FMath::Sin(Angle) * HalfWidth * Shape);
-            Vertices.Add(FVector(Point.X, Point.Y, SampleTerrainHeight(Point.X, Point.Y) + 29.0f));
+            Vertices.Add(FVector(Point.X, Point.Y, SamplePuddleSurfaceZ(Point)));
             UVs.Add(FVector2D(0.5f + 0.5f * FMath::Cos(Angle), 0.5f + 0.5f * FMath::Sin(Angle)));
             Colours.Add(FLinearColor(0.018f, 0.032f, 0.043f, 1.0f));
         }

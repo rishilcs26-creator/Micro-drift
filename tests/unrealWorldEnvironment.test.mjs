@@ -1226,3 +1226,16 @@ test('road asphalt uses a three-row crowned cross-section with matching shoulder
  assert.match(source,/const float CrossfallDrop = FMath::Abs/);
  assert.match(source,/const float CrownDrop = \(RoadWidth \* 0\.5f - FMath::Abs\(Offset\)\) \* 0\.015f/);
 });
+
+ 
+test('road puddles conform to the crowned and banked asphalt surface',()=>{
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ const start=source.indexOf('void AMacroDriftWorldBuilder::BuildRoadPuddles()');
+ const end=source.indexOf('void AMacroDriftWorldBuilder::BuildAlpineStreams()',start);
+ const puddles=source.slice(start,end);
+ assert.match(puddles,/const float SignedCurvature/);
+ assert.match(puddles,/const float CrownDrop = \(HalfRoad - FMath::Abs\(Lateral\)\) \* 0\.015f/);
+ assert.match(puddles,/Lateral \* FMath::Tan\(BankAngle\) - CrownDrop/);
+ assert.match(puddles,/SamplePuddleSurfaceZ\(PuddleCenter\)/);
+ assert.match(puddles,/SamplePuddleSurfaceZ\(Point\)/);
+});
