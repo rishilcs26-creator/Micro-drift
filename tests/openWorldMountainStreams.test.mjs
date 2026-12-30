@@ -8,3 +8,17 @@ test('traces bounded streams along the supplied terrain grid',()=>{const p=creat
 test('keeps stream positions finite and above terrain',()=>{const p=createMountainStreamPlan(args);for(const path of p.paths)for(const point of path.points)assert.ok(Number.isFinite(point.x)&&Number.isFinite(point.y)&&Number.isFinite(point.z)&&point.y>.32);});
 test('is deterministic for the same terrain and settings',()=>assert.deepEqual(createMountainStreamPlan(args),createMountainStreamPlan(args)));
 test('rejects invalid terrain and unsafe stream settings',()=>{assert.throws(()=>createMountainStreamPlan({terrain:[]}),RangeError);assert.throws(()=>createMountainStreamPlan({...args,streamCount:99}),RangeError);assert.throws(()=>createMountainStreamPlan({...args,width:50}),RangeError);});
+
+test('provides paired vertex flow distances that increase along each channel',()=>{
+ const p=createMountainStreamPlan(args);
+ assert.equal(p.flowDistances.length,p.vertexCount);
+ const verticesPerPath=(radialSegments+1)*2;
+ for(let path=0;path<p.streamCount;path++){
+  const values=p.flowDistances.slice(path*verticesPerPath,(path+1)*verticesPerPath);
+  for(let i=0;i<values.length;i+=2){
+   assert.equal(values[i],values[i+1]);
+   if(i>0)assert.ok(values[i]>=values[i-2]);
+  }
+  assert.ok(values.at(-1)>values[0]);
+ }
+});
