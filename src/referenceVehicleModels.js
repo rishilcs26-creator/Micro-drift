@@ -31,6 +31,26 @@ export const REFERENCE_VEHICLE_MODELS=Object.freeze({
 });
 const cache=new Map();
 
+export function inspectReferenceVehicleWheelCalibration(entry){
+ const required=['frontLeft','frontRight','rearLeft','rearRight'];
+ if(!entry?.wheelCenters||required.some(name=>{
+  const point=entry.wheelCenters[name];
+  return !Array.isArray(point)||point.length!==3||!point.every(Number.isFinite);
+ }))return {valid:false,isolationVerified:false,reason:'incomplete-wheel-calibration'};
+ const points=required.map(name=>entry.wheelCenters[name]);
+ for(let i=0;i<points.length;i++)for(let j=i+1;j<points.length;j++){
+  if(Math.hypot(points[i][0]-points[j][0],points[i][2]-points[j][2])<0.12)
+   return {valid:false,isolationVerified:false,reason:'wheel-centres-overlap'};
+ }
+ const radius=Number(entry.wheelEnvelope?.radius);
+ const halfWidth=Number(entry.wheelEnvelope?.halfWidth);
+ if(!(radius>0&&radius<=0.2&&halfWidth>0&&halfWidth<=0.12))
+  return {valid:false,isolationVerified:false,reason:'invalid-wheel-envelope'};
+ if(entry.wheelIsolationVerified!==true)
+  return {valid:true,isolationVerified:false,reason:'asset-wheel-isolation-not-verified'};
+ return {valid:true,isolationVerified:true,reason:null};
+}
+
 export function getReferenceVehicleAssetSource(vehicleId,mobileOptimized=false){const entry=REFERENCE_VEHICLE_MODELS[vehicleId];return entry?(mobileOptimized?entry.mobileSrc:entry.src):null;}
 
 export function getReferenceVehicleLoadMode(enableWheelSegmentation=true,mobileOptimized=false,wheelIsolationVerified=false){const allowArticulation=enableWheelSegmentation&&wheelIsolationVerified;if(mobileOptimized)return allowArticulation?'articulated-mobile-lod':'static-mobile-lod';return allowArticulation?'articulated-pc':'static-complete-glb-preview';}
@@ -44,7 +64,7 @@ export function preserveCompleteVehicleOnWheelRecoveryFailure(loadMode,wheelReco
  };
 }
 
-export function getReferenceVehicleWheelDiagnostics(loadMode,{mobileGeometryOptimized=false,fallbackReason=null}={}) {
+export function getReferenceVehicleWheelDiagnostics(loadMode,{mobileGeometryOptimized=false,fallbackReason=null,wheelCalibration=null}={}) {
  const articulated=loadMode.startsWith('articulated-');
  const mobile=loadMode.includes('mobile');
  return {
@@ -225,7 +245,7 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   modelHost.add(model);
   chassis.updateMatrixWorld(true);
   const materialSource=prepareOriginalGLBMeshes(model);
-  const requestedLoadMode=getReferenceVehicleLoadMode(enableWheelSegmentation&&(!mobileOptimized||mobileGeometryOptimized),mobileLodActive,entry.wheelIsolationVerified===true);
+  const wheelCalibration=inspectReferenceVehicleWheelCalibration(entry);\n  const requestedLoadMode=getReferenceVehicleLoadMode(enableWheelSegmentation&&(!mobileOptimized||mobileGeometryOptimized),mobileLodActive,wheelCalibration.isolationVerified);
   let attemptedWheelRecovery;
   if(requestedLoadMode.startsWith('articulated-')){
    try{
@@ -249,7 +269,7 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   diagnostics.runtimeQuality=runtimeQuality;
   diagnostics.wheelNodeNames=wheelRecovery.wheelNodeNames;
   diagnostics.warnings=diagnostics.warnings.filter(warning=>!warning.startsWith('Wheel geometry is not independently addressable')&&!warning.startsWith('Single combined mesh limits per-part'));
-  Object.assign(diagnostics,getReferenceVehicleWheelDiagnostics(loadMode,{mobileGeometryOptimized,fallbackReason:wheelRecoveryFailureReason}));
+  Object.assign(diagnostics,getReferenceVehicleWheelDiagnostics(loadMode,{mobileGeometryOptimized,fallbackReason:wheelRecoveryFailureReason,wheelCalibration}));
   diagnostics.wheelRecoveryError=attemptedWheelRecovery?.detail||null;
   diagnostics.recoveredWheelComponents=wheelRecovery.componentCount;
   diagnostics.wheelTriangleCounts=wheelRecovery.wheelTriangleCounts;
