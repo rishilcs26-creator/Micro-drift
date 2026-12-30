@@ -96,7 +96,8 @@ import { buildTrackRibbon } from './trackRibbon.js?v=continuous-road-ribbon-1';
 import { buildBridgePlan } from './roadsideInfrastructure.js?v=roadside-bridges-1';
 import { buildRoadsideLighting } from './roadsideLighting.js?v=track-markings-1';
 import { buildRoadDelineators } from './roadDelineators.js?v=track-markings-1';
-import { buildRoadBarriers } from './openWorldRoadInfrastructure.js?v=full-scale-road-infrastructure-1';
+import { buildRoadBarriers, createRoadBarrierPlan } from './openWorldRoadInfrastructure.js?v=full-scale-road-infrastructure-1';
+import { createOpenWorldBarrierColliders } from './openWorldBarrierCollision.js?v=build-478-road-barrier-collision-2';
 import { createRoadEarthworkPlan } from './openWorldRoadEarthworks.js?v=full-scale-road-earthworks-1';
 import { createOpenWorldTerrainReliefPlan } from './openWorldTerrainRelief.js?v=full-scale-terrain-relief-1';
 import { createOpenWorldRoadCuttingPlan } from './openWorldRoadCuttings.js?v=full-scale-road-cuttings-1';
@@ -158,6 +159,7 @@ const playerPreferences=loadPlayerPreferences();
 const WORLD_PHYSICS_BOUNDS=Object.freeze({minX:-560,maxX:560,minZ:-560,maxZ:560});
 // Free drive is not a closed race circuit: let the player explore well beyond the road network.
 const OPEN_WORLD_PHYSICS_BOUNDS=Object.freeze({minX:-5000,maxX:5000,minZ:-5000,maxZ:5000});
+let OPEN_WORLD_BARRIER_COLLIDERS=Object.freeze({segments:Object.freeze([]),circles:Object.freeze([])});
 const capturePointer=(element,pointerId)=>{try{if(element?.isConnected&&element.setPointerCapture)element.setPointerCapture(pointerId);return true;}catch{return false;}};
 const canvas = $('world');
 const OPEN_WORLD_DISCOVERY_KEY='macro-drift.open-world-discoveries.v1';
@@ -781,6 +783,7 @@ function disposeSceneResource(object){
   if(object.material){for(const material of Array.isArray(object.material)?object.material:[object.material])if(material&&typeof material.dispose==='function')material.dispose();}
 }
 function buildWorld() {
+  OPEN_WORLD_BARRIER_COLLIDERS=Object.freeze({segments:Object.freeze([]),circles:Object.freeze([])});
   OPEN_WORLD_ROADSIDE_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_SCENERY_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS={segments:[],circles:[]};
@@ -1641,11 +1644,13 @@ function buildWorld() {
   // Build 2.39: reflective route-edge delineators improve corner/road readability.
   // Posts are placed outside the shoulder and remain scenery-only (no colliders).
   buildRoadDelineators({roads:trackData.roads,accent:map.accent,addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(scene,w,h,d,material,x,y,z,rx,ry,rz),mat});
-  // Full-scale free-drive roads receive restrained steel safety barriers on
-  // selected longer stretches. They remain outside the road and add no colliders.
+  // Full-scale free-drive roads receive steel safety barriers with matching physics capsules.
   if(openWorldLayout){
+    const barrierOptions={maxSegments:120,segmentLength:14,offset:1.8};
+    const roadBarrierPlan=createRoadBarrierPlan(trackData.roads,barrierOptions);
+    OPEN_WORLD_BARRIER_COLLIDERS=createOpenWorldBarrierColliders(roadBarrierPlan);
     buildRoadBarriers({
-      roads:trackData.roads,accent:map.accent,maxSegments:120,segmentLength:14,offset:1.8,
+      roads:trackData.roads,accent:map.accent,...barrierOptions,
       addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(scene,w,h,d,material,x,y,z,rx,ry,rz),
       mat
     });
@@ -3347,7 +3352,7 @@ function frame(){
       surface:surfaceAt(engine.x,engine.z),
       surfaceAt:(x,z)=>surfaceAt(x,z),
       terrainHeightAt:(x,z)=>sampleTerrainHeight(x,z,surfaceAt(x,z))
-    },{...(activeGameMode==='openWorld'?OPEN_WORLD_PHYSICS_BOUNDS:WORLD_PHYSICS_BOUNDS),colliders:activeGameMode==='openWorld'?{segments:[...OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.segments,...OPEN_WORLD_SCENERY_COLLIDERS.segments,...OPEN_WORLD_ROADSIDE_COLLIDERS.segments],circles:[...OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.circles,...OPEN_WORLD_SCENERY_COLLIDERS.circles,...OPEN_WORLD_ROADSIDE_COLLIDERS.circles]}:TRACK_COLLIDERS});
+    },{...(activeGameMode==='openWorld'?OPEN_WORLD_PHYSICS_BOUNDS:WORLD_PHYSICS_BOUNDS),colliders:activeGameMode==='openWorld'?{segments:[...OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.segments,...OPEN_WORLD_SCENERY_COLLIDERS.segments,...OPEN_WORLD_ROADSIDE_COLLIDERS.segments,...OPEN_WORLD_BARRIER_COLLIDERS.segments],circles:[...OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.circles,...OPEN_WORLD_SCENERY_COLLIDERS.circles,...OPEN_WORLD_ROADSIDE_COLLIDERS.circles,...OPEN_WORLD_BARRIER_COLLIDERS.circles]}:TRACK_COLLIDERS});
 
     runtimePhysicsStepCount++;lastPhysicsStepAt=performance.now();
     latestSim=sim;
