@@ -508,3 +508,27 @@ test('three alpine streams receive sparse terrain-following riparian reed clumps
  assert.match(source,/SampleTerrainHeight\(Point\.X, Point\.Y\)/);
  assert.match(source,/RiparianReeds->AddInstanceWorldSpace\(ReedTransform\)/);
 });
+
+
+test('alpine streams gain terrain-sampled wet gravel margins on both banks',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/AlpineStreamWetMargins/);
+ assert.match(header,/void BuildAlpineStreamWetMargins\(\)/);
+ assert.match(source,/BuildAlpineStreamWetMargins\(\);/);
+ assert.match(source,/constexpr int32 Samples = 180/);
+ assert.match(source,/const float OuterWidth = InnerWidth \+ 48\.0f/);
+ assert.match(source,/SampleTerrainHeight\(Inner\.X, Inner\.Y\)/);
+ assert.match(source,/SampleTerrainHeight\(Outer\.X, Outer\.Y\)/);
+ assert.match(source,/Margin->SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
+ assert.match(source,/Dynamic->SetScalarParameterValue\(TEXT\("Roughness"\), 0\.64f\)/);
+ assert.match(source,/AlpineStreamWetMargins\.Add\(Margin\)/);
+});
+
+
+test('wet gravel margin topology stitches each bank independently',()=>{
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(source,/const int32 A = Sample \* 4/);
+ assert.match(source,/const int32 Bank = A \+ Edge \* 2/);
+ assert.match(source,/const int32 NextBank = Bank \+ 4/);
+});
