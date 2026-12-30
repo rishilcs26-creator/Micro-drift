@@ -1,17 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createOpenWorldGroundDetailConfig} from '../src/openWorldGroundDetail.js';
-
-test('ground detail exposes ordered world-space scales with stable defaults',()=>{
- const config=createOpenWorldGroundDetailConfig();
- assert.deepEqual(config,{macroScale:.018,mesoScale:.115,microScale:.72});
- assert.ok(Object.isFrozen(config));
- assert.ok(config.macroScale<config.mesoScale&&config.mesoScale<config.microScale);
-});
-test('ground detail accepts bounded custom scales',()=>{
- assert.deepEqual(createOpenWorldGroundDetailConfig({macroScale:.01,mesoScale:.08,microScale:.6}),{macroScale:.01,mesoScale:.08,microScale:.6});
-});
-test('ground detail rejects non-finite, non-positive, excessive and unordered scales',()=>{
- for(const value of [0,-1,NaN,Infinity,8.1])assert.throws(()=>createOpenWorldGroundDetailConfig({macroScale:value}));
- assert.throws(()=>createOpenWorldGroundDetailConfig({macroScale:.2,mesoScale:.1,microScale:.7}),/increase/);
-});
+const ids=['desk','pencil','domino','watch','painter','vinyl','carpenter','scholar','mechanic','breakfast','attic'];
+test('ground detail exposes ordered world-space scales with stable defaults',()=>{const c=createOpenWorldGroundDetailConfig();assert.deepEqual(c,{macroScale:.018,mesoScale:.115,microScale:.72,destinationId:'desk',pc:false});assert.ok(Object.isFrozen(c));assert.ok(c.macroScale<c.mesoScale&&c.mesoScale<c.microScale);});
+test('all eleven biomes receive ordered and distinct ground-detail scales',()=>{const p=ids.map(destinationId=>createOpenWorldGroundDetailConfig({destinationId}));for(const x of p)assert.ok(x.macroScale<x.mesoScale&&x.mesoScale<x.microScale);assert.ok(new Set(p.map(x=>x.microScale)).size>5);});
+test('PC profile raises fine-scale ground breakup without changing macro or meso scale',()=>{for(const destinationId of ids){const pc=createOpenWorldGroundDetailConfig({destinationId,pc:true}),base=createOpenWorldGroundDetailConfig({destinationId});assert.equal(pc.macroScale,base.macroScale);assert.equal(pc.mesoScale,base.mesoScale);assert.ok(pc.microScale>base.microScale);}});
+test('ground detail accepts bounded custom scales',()=>assert.deepEqual(createOpenWorldGroundDetailConfig({macroScale:.01,mesoScale:.08,microScale:.6}),{macroScale:.01,mesoScale:.08,microScale:.6,destinationId:'desk',pc:false}));
+test('ground detail rejects non-finite, non-positive, excessive and unordered scales',()=>{for(const value of [0,-1,NaN,Infinity,8.1])assert.throws(()=>createOpenWorldGroundDetailConfig({macroScale:value}));assert.throws(()=>createOpenWorldGroundDetailConfig({macroScale:.2,mesoScale:.1,microScale:.7}),/increase/);});
