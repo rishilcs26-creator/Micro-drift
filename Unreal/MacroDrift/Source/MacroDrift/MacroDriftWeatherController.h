@@ -1,0 +1,79 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "MacroDriftWeatherController.generated.h"
+
+class UDirectionalLightComponent;
+class USkyLightComponent;
+class USkyAtmosphereComponent;
+class UExponentialHeightFogComponent;
+class UPostProcessComponent;
+class USceneComponent;
+
+UENUM(BlueprintType)
+enum class EMacroDriftWeather : uint8
+{
+    Clear UMETA(DisplayName="Clear"),
+    Overcast UMETA(DisplayName="Overcast"),
+    MountainMist UMETA(DisplayName="Mountain Mist"),
+    Rain UMETA(DisplayName="Rain"),
+    GoldenHour UMETA(DisplayName="Golden Hour")
+};
+
+/** Smooth world lighting and atmospheric weather transitions for the PC environment. */
+UCLASS()
+class MACRODRIFT_API AMacroDriftWeatherController : public AActor
+{
+    GENERATED_BODY()
+
+public:
+    AMacroDriftWeatherController();
+    virtual void Tick(float DeltaSeconds) override;
+    virtual void BeginPlay() override;
+
+    UFUNCTION(BlueprintCallable, Category="Weather")
+    void SetWeatherPreset(EMacroDriftWeather Preset, float BlendSeconds=8.0f);
+
+    UFUNCTION(BlueprintPure, Category="Weather")
+    EMacroDriftWeather GetWeatherPreset() const { return CurrentPreset; }
+
+protected:
+    UPROPERTY(VisibleAnywhere, Category="Weather")
+    TObjectPtr<USceneComponent> SceneRoot;
+
+    UPROPERTY(VisibleAnywhere, Category="Weather")
+    TObjectPtr<UDirectionalLightComponent> Sun;
+
+    UPROPERTY(VisibleAnywhere, Category="Weather")
+    TObjectPtr<USkyLightComponent> SkyLight;
+
+    UPROPERTY(VisibleAnywhere, Category="Weather")
+    TObjectPtr<USkyAtmosphereComponent> SkyAtmosphere;
+
+    UPROPERTY(VisibleAnywhere, Category="Weather")
+    TObjectPtr<UExponentialHeightFogComponent> HeightFog;
+
+    UPROPERTY(VisibleAnywhere, Category="Weather")
+    TObjectPtr<UPostProcessComponent> PostProcess;
+
+    UPROPERTY(EditAnywhere, Category="Weather|Transition", meta=(ClampMin="0.1"))
+    float TransitionSpeed = 8.0f;
+
+    UPROPERTY(EditAnywhere, Category="Weather|Transition")
+    bool bStartAtGoldenHour = false;
+
+private:
+    EMacroDriftWeather CurrentPreset = EMacroDriftWeather::Clear;
+    float TargetSunIntensity = 100000.0f;
+    float TargetSkyIntensity = 1.15f;
+    float TargetFogDensity = 0.0065f;
+    float TargetFogFalloff = 0.18f;
+    float TargetBloom = 0.28f;
+    FLinearColor TargetSunColor = FLinearColor(1.0f,0.91f,0.79f);
+    FLinearColor TargetFogColor = FLinearColor(0.53f,0.63f,0.72f);
+    FRotator TargetSunRotation = FRotator(-32.0f,-38.0f,0.0f);
+
+    void ApplyPresetTargets(EMacroDriftWeather Preset);
+    void InitializeLighting();
+};
