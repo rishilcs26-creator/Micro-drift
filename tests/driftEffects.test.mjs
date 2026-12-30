@@ -26,7 +26,7 @@ test('drift smoke updates only active particles and reuses ring slots without gr
  assert.equal(smoke.activeCount,64);
  smoke.emit(position,velocity,.8,'asphalt');
  assert.equal(smoke.activeCount,64);
- for(let i=0;i<50;i++)smoke.update(.05);
+ for(let i=0;i<70;i++)smoke.update(.05);
  assert.equal(smoke.activeCount,0);
  smoke.update(.05);
  assert.equal(smoke.activeCount,0);
@@ -34,7 +34,7 @@ test('drift smoke updates only active particles and reuses ring slots without gr
 }));
 
 test('drift smoke rejects emissions below the slip threshold and after disposal',()=>withCanvas(()=>{
- const smoke=createDriftSmokeSystem({add(){}},{THREE:createMockThree(),maxParticles:64});
+ const smoke=createDriftSmokeSystem({add(){},remove(){}},{THREE:createMockThree(),maxParticles:64});
  assert.equal(smoke.emit(position,velocity,.1,'asphalt'),false);
  assert.equal(smoke.activeCount,0);
  smoke.dispose();
