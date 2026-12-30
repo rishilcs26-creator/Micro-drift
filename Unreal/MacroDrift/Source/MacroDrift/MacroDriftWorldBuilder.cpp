@@ -1110,7 +1110,7 @@ void AMacroDriftWorldBuilder::BuildWaterfallImpactMist()
         const float DropHeight = 520.0f + float(FallIndex) * 145.0f;
         const FVector Top = Center + Side * (1450.0f + float(FallIndex) * 95.0f);
         const float TopZ = SampleTerrainHeight(Top.X, Top.Y) + 420.0f;
-        const FVector Impact = Top + FVector::UpVector * (420.0f - DropHeight);
+        const FVector Impact(Top.X, Top.Y, TopZ - DropHeight);
         for (int32 Puff = 0; Puff < MistPuffsPerFall; ++Puff)
         {
             const float Phase = float(Puff) * 2.39996323f + float(FallIndex) * 1.71f;
