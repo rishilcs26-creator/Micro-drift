@@ -17,7 +17,8 @@ uniform float uLeafTranslucency;
 uniform vec3 uLeafTransmissionColor;
 uniform float uLeafThickness;
 uniform float uLeafWrap;
-uniform float uLeafSunIntensity;`,
+uniform float uLeafSunIntensity;
+uniform float uLeafWetness;`,
   fragmentBody:`vec3 macroLeafNormal = normalize(normal);
 vec3 macroLeafLight = normalize(uLeafSunDirection);
 float macroLeafNdotL = dot(macroLeafNormal, macroLeafLight);
@@ -28,6 +29,9 @@ float macroLeafOpticalDepth = exp(-uLeafThickness / max(macroLeafBacklight + 0.2
 float macroLeafTransmission = macroLeafBacklight * macroLeafOpticalDepth;
 float macroLeafScatter = (macroLeafTransmission + macroLeafWrappedLight * uLeafWrap + macroLeafViewFresnel * macroLeafBacklight * 0.18) * uLeafTranslucency * uLeafSunIntensity;
 vec3 macroLeafTint = mix(diffuseColor.rgb, uLeafTransmissionColor, clamp(macroLeafTransmission, 0.0, 1.0));
-outgoingLight += macroLeafTint * macroLeafScatter;`
+outgoingLight += macroLeafTint * macroLeafScatter;
+float macroLeafWetness = clamp(uLeafWetness, 0.0, 1.0);
+roughnessFactor = mix(roughnessFactor, 0.28, macroLeafWetness * 0.68);
+outgoingLight *= 1.0 - macroLeafWetness * 0.075;`
  };
 }

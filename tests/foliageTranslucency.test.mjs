@@ -21,3 +21,10 @@ test('foliage shader combines backscatter, optical absorption and view fresnel',
  assert.match(patch.fragmentBody,/macroLeafViewFresnel/);
  assert.match(patch.fragmentBody,/uLeafSunIntensity/);
 });
+
+test('wet foliage gains a tighter specular response and restrained absorption',()=>{
+ const patch=createFoliageTranslucencyShaderPatch();
+ assert.match(patch.fragmentHeader,/uLeafWetness/);
+ assert.match(patch.fragmentBody,/roughnessFactor = mix\(roughnessFactor, 0\.28, macroLeafWetness \* 0\.68\)/);
+ assert.match(patch.fragmentBody,/outgoingLight \*= 1\.0 - macroLeafWetness \* 0\.075/);
+});
