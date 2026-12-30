@@ -1107,7 +1107,6 @@ void AMacroDriftWorldBuilder::BuildRoad()
             const FVector Before = SampleRoadCenter(FMath::Max(0.0f, T - 0.001f));
             const FVector After = SampleRoadCenter(FMath::Min(1.0f, T + 0.001f));
             const FVector Side = (After - Before).GetSafeNormal2D().RotateAngleAxis(90.0f, FVector::UpVector);
-            const FVector Forward = (After - Before).GetSafeNormal2D();
             const float SignedCurvature = (Center - Before).GetSafeNormal2D().X * (After - Center).GetSafeNormal2D().Y
                 - (Center - Before).GetSafeNormal2D().Y * (After - Center).GetSafeNormal2D().X;
             const float MaxBankRadians = FMath::DegreesToRadians(FMath::Clamp(RoadMaximumBankAngleDegrees, 0.0f, 15.0f));
@@ -1126,7 +1125,6 @@ void AMacroDriftWorldBuilder::BuildRoad()
                     MarkColours.Add(FLinearColor::White);
                 }
             }
-            (void)Forward;
         }
         for (int32 I = 0; I < Samples - 1; ++I)
         {
@@ -1134,8 +1132,16 @@ void AMacroDriftWorldBuilder::BuildRoad()
             {
                 const int32 A = I * 4 + Edge * 2;
                 const int32 C = A + 4;
-                MarkTriangles.Add(A); MarkTriangles.Add(C); MarkTriangles.Add(A + 1);
-                MarkTriangles.Add(C); MarkTriangles.Add(C + 1); MarkTriangles.Add(A + 1);
+                if (Edge == 0)
+                {
+                    MarkTriangles.Add(A); MarkTriangles.Add(A + 1); MarkTriangles.Add(C);
+                    MarkTriangles.Add(C); MarkTriangles.Add(A + 1); MarkTriangles.Add(C + 1);
+                }
+                else
+                {
+                    MarkTriangles.Add(A); MarkTriangles.Add(C); MarkTriangles.Add(A + 1);
+                    MarkTriangles.Add(C); MarkTriangles.Add(C + 1); MarkTriangles.Add(A + 1);
+                }
             }
         }
         UKismetProceduralMeshLibrary::CalculateTangentsForMesh(
