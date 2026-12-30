@@ -28,9 +28,9 @@ function nearbyStaticColliders(x,z,source,range=32){
  return {segments,circles};
 }
 function vehicleSample(agent){
- const s=agent.latest||agent.engine.snapshot();
+ const s=agent.latest||agent.engine.snapshot(),prediction=clamp(agent.accumulator,0,.22),x=s.x+s.vx*prediction,z=s.z+s.vz*prediction,yaw=wrap(s.yaw+(agent.yawRate||0)*prediction);
  return {
-  x:s.x,z:s.z,yaw:s.yaw,height:.72,speed:Math.abs(s.speed),speedLimit:agent.plan.speed,
+  x,z,yaw,height:.72,speed:Math.abs(s.speed),speedLimit:agent.plan.speed,
   cornerDemand:agent.plan.cornerDemand||0,paint:agent.plan.paint,bodyStyle:agent.plan.bodyStyle||0,
   brake:s.brake>.08,brakeIntensity:clamp(s.brake||0,0,1),
   brakeLightIntensity:.45+clamp(s.brake||0,0,1)*1.55,
@@ -39,7 +39,7 @@ function vehicleSample(agent){
   collisionCount:s.collisionCount,impactSpeed:s.impactSpeed,lastImpact:s.lastImpact,
   damage:s.damage,slipAngle:s.slipAngle,lateralSpeed:s.lateralSpeed,
   wheelSlipRatio:s.wheelSlipRatio,surface:s.surface,throttle:s.throttle,steer:s.steer,
-  routeDeviation:laneDeviation(s.x,s.z,agent.plan),coverage:true,cellId:agent.plan.cellId
+  routeDeviation:laneDeviation(x,z,agent.plan),coverage:true,cellId:agent.plan.cellId
  };
 }
 
@@ -55,7 +55,7 @@ export function createOpenWorldTestFleet(plan=[],{
  const agents=plan.slice(0,maxAgents).filter(v=>v&&Array.isArray(v.path)&&v.path.length&&Number.isFinite(v.length)&&v.length>0).map((vehicle,index)=>{
   const engine=new MacroDriftEngine(),start=sampleOpenWorldTraffic([vehicle],0)[0];
   engine.reset({x:start.x,z:start.z,yaw:start.yaw});
-  return {id:vehicle.id||'test-'+index,plan:vehicle,engine,latest:engine.snapshot(),elapsed:0,accumulator:0,stuckFor:0,offRouteFor:0,sampleClock:0,lastImpact:0,collisionEvents:0,impactEvents:0,stuckEvents:0,offRouteEvents:0,engineErrors:0,boundaryEvents:0,recoveryEvents:0,maxDeviation:0,maxSlip:0,maxSpeed:0,speedTotal:0,speedSamples:0,finite:true,events:[]};
+  return {id:vehicle.id||'test-'+index,plan:vehicle,engine,latest:engine.snapshot(),elapsed:0,accumulator:0,yawRate:0,stuckFor:0,offRouteFor:0,sampleClock:0,lastImpact:0,collisionEvents:0,impactEvents:0,stuckEvents:0,offRouteEvents:0,engineErrors:0,boundaryEvents:0,recoveryEvents:0,maxDeviation:0,maxSlip:0,maxSpeed:0,speedTotal:0,speedSamples:0,finite:true,events:[]};
  });
  const samples=[],events=[],visitedCells=new Set();
  let elapsed=0,cursor=0,totalSamples=0,collisionEvents=0,impactEvents=0,stuckEvents=0,offRouteEvents=0,nonFiniteFrames=0,engineErrors=0,boundaryEvents=0,recoveryEvents=0,processedSteps=0;
@@ -101,7 +101,7 @@ export function createOpenWorldTestFleet(plan=[],{
     const nearby=[];
     for(let otherIndex=0;otherIndex<agents.length;otherIndex++){
      if(otherIndex===activeIndex)continue;
-     const other=agents[otherIndex].latest,dx=other.x-engine.x,dz=other.z-engine.z,distanceSq=dx*dx+dz*dz;
+     const otherAgent=agents[otherIndex],other=otherAgent.latest,dx=(other.x+other.vx*otherAgent.accumulator)-engine.x,dz=(other.z+other.vz*otherAgent.accumulator)-engine.z,distanceSq=dx*dx+dz*dz;
      if(distanceSq>=900)continue;
      let insert=nearby.length;while(insert>0&&nearby[insert-1].distanceSq>distanceSq)insert--;
      nearby.splice(insert,0,{sample:other,distanceSq});if(nearby.length>8)nearby.pop();
@@ -122,7 +122,7 @@ export function createOpenWorldTestFleet(plan=[],{
       surfaceAt:typeof surfaceAt==='function'?surfaceAt:null,
       terrainHeightAt:typeof terrainHeightAt==='function'?terrainHeightAt:null
      },physicsBounds);
-     agent.latest=sim;processedSteps++;
+     agent.yawRate=wrap(sim.yaw-agent.latest.yaw)/Math.max(.001,stepDt);agent.latest=sim;processedSteps++;
      const collisions=Math.max(0,sim.collisionCount-previousCollisions);
      if(collisions){agent.collisionEvents+=collisions;pushEvent(agent,'collision',{count:collisions,impactSpeed:round(sim.impactSpeed),x:round(sim.x),z:round(sim.z),surface:sim.surface});}
      const impact=Number(sim.lastImpact)||0;
@@ -137,7 +137,7 @@ export function createOpenWorldTestFleet(plan=[],{
      if(agent.stuckFor>=stuckThreshold){
       agent.stuckEvents++;pushEvent(agent,'stuck',{duration:round(agent.stuckFor),x:round(sim.x),z:round(sim.z),surface:sim.surface});
       const resumeDistance=35,resumeTime=agent.elapsed+resumeDistance/Math.max(1,agent.plan.speed),resume=sampleOpenWorldTraffic([agent.plan],resumeTime)[0];
-      agent.elapsed=resumeTime;agent.latest=agent.engine.reset({x:resume.x,z:resume.z,yaw:resume.yaw});agent.accumulator=0;agent.stuckFor=0;agent.offRouteFor=0;
+      agent.elapsed=resumeTime;agent.latest=agent.engine.reset({x:resume.x,z:resume.z,yaw:resume.yaw});agent.accumulator=0;agent.yawRate=0;agent.stuckFor=0;agent.offRouteFor=0;
       pushEvent(agent,'recovery',{fromX:round(sim.x),fromZ:round(sim.z),toX:round(resume.x),toZ:round(resume.z),skippedMetres:resumeDistance});
      }
      if(deviation>offRouteThreshold)agent.offRouteFor+=stepDt;else agent.offRouteFor=0;
@@ -152,7 +152,7 @@ export function createOpenWorldTestFleet(plan=[],{
      }
     }catch(error){
      agent.engineErrors++;agent.finite=false;pushEvent(agent,'engine-error',{message:String(error?.message||error).slice(0,180),x:round(engine.x),z:round(engine.z)});
-     const spawn=sampleOpenWorldTraffic([agent.plan],0)[0];agent.engine.reset({x:spawn.x,z:spawn.z,yaw:spawn.yaw});agent.latest=agent.engine.snapshot();agent.accumulator=0;agent.stuckFor=0;agent.offRouteFor=0;
+     const spawn=sampleOpenWorldTraffic([agent.plan],0)[0];agent.engine.reset({x:spawn.x,z:spawn.z,yaw:spawn.yaw});agent.latest=agent.engine.snapshot();agent.accumulator=0;agent.yawRate=0;agent.stuckFor=0;agent.offRouteFor=0;
     }
    }
    return this.getVehicles();
