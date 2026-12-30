@@ -60,15 +60,40 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
   chunks.push(buildChunk(cz*columns+cx,cx,cz,lod));
  }
  const current=new Map(chunks.map(c=>[c.id,c.lod]));
+ const desired=new Map(current);
+ function collectDesired(x,z){
+  const candidates=[];
+  for(let cz=0;cz<columns;cz++)for(let cx=0;cx<columns;cx++){
+   const id=cz*columns+cx,centerX=-extent+(cx+.5)*chunkSize,centerZ=-extent+(cz+.5)*chunkSize,distance=Math.hypot(centerX-x,centerZ-z),next=nextLevel(distance,desired.get(id));
+   desired.set(id,next);
+   if(current.get(id)!==next)candidates.push({id,cx,cz,lod:next,distance});
+  }
+  candidates.sort((a,b)=>a.distance-b.distance||a.id-b.id);
+  return candidates;
+ }
  function update(x,z){
   if(!Number.isFinite(x)||!Number.isFinite(z))return [];
-  const changed=[];
-  for(let cz=0;cz<columns;cz++)for(let cx=0;cx<columns;cx++){
-   const id=cz*columns+cx,centerX=-extent+(cx+.5)*chunkSize,centerZ=-extent+(cz+.5)*chunkSize,next=nextLevel(Math.hypot(centerX-x,centerZ-z),current.get(id));
-   if(current.get(id)===next)continue;
-   current.set(id,next);changed.push(buildChunk(id,cx,cz,next));
+  const candidates=collectDesired(x,z),changed=[];
+  for(const candidate of candidates){
+   current.set(candidate.id,candidate.lod);
+   changed.push(buildChunk(candidate.id,candidate.cx,candidate.cz,candidate.lod));
   }
   return changed;
  }
- return Object.freeze({extent,chunkSize,columns,hysteresis,chunks:Object.freeze(chunks),segments:Object.freeze(levels),thresholds:Object.freeze(limits),update,buildChunk});
+ function updateBudgeted(x,z,{maxBuilds=2}={}){
+  if(!Number.isFinite(x)||!Number.isFinite(z))return [];
+  if(!Number.isInteger(maxBuilds)||maxBuilds<1||maxBuilds>100)throw new RangeError('Terrain LOD maxBuilds must be an integer from 1 to 100');
+  const candidates=collectDesired(x,z),changed=[];
+  for(const candidate of candidates.slice(0,maxBuilds)){
+   current.set(candidate.id,candidate.lod);
+   changed.push(buildChunk(candidate.id,candidate.cx,candidate.cz,candidate.lod));
+  }
+  return changed;
+ }
+ function getPendingCount(){
+  let pending=0;
+  for(const [id,lod] of desired)if(current.get(id)!==lod)pending++;
+  return pending;
+ }
+ return Object.freeze({extent,chunkSize,columns,hysteresis,chunks:Object.freeze(chunks),segments:Object.freeze(levels),thresholds:Object.freeze(limits),update,updateBudgeted,getPendingCount,buildChunk});
 }
