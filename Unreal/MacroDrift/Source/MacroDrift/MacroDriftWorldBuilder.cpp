@@ -125,7 +125,13 @@ void AMacroDriftWorldBuilder::BuildTerrain()
                                   * FMath::Cos((WY - WX * 0.38f) * 0.0037f);
             const float MineralStrength = 1.0f + MineralGrain * 0.045f + FineGrain * 0.018f;
             const FLinearColor Mottled = Stratified * MineralStrength;
-            Colours.Add(FMath::Lerp(Mottled, FLinearColor(0.72f, 0.78f, 0.82f, 1.0f), SnowBlend));
+            FLinearColor TerrainColour = FMath::Lerp(
+                Mottled, FLinearColor(0.72f, 0.78f, 0.82f, 1.0f), SnowBlend);
+            // Vertex alpha carries a biome/slope-specific roughness multiplier:
+            // meadow stays rough, exposed rock is slightly smoother, snow smoother still.
+            const float GroundRoughness = FMath::Lerp(0.96f, 0.82f, SlopeBlend);
+            TerrainColour.A = FMath::Lerp(GroundRoughness, 0.68f, SnowBlend);
+            Colours.Add(TerrainColour);
         }
     }
 
