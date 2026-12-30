@@ -30,3 +30,12 @@ test('invalid inputs fail clearly',()=>{
  assert.throws(()=>partitionOpenWorldInstances([],{cellSize:1}),/cell size/);
  assert.throws(()=>partitionOpenWorldInstances([{x:NaN,z:0}]),/finite/);
 });
+
+
+test('large regional fields stay spatially bounded without losing instances',()=>{
+ const items=Array.from({length:20000},(_,i)=>({id:i,x:((i*7919)%10000)-5000,z:((i*3571)%10000)-5000}));
+ const cells=partitionOpenWorldInstances(items,{cellSize:500});
+ assert.ok(cells.length>100);
+ assert.ok(cells.every(cell=>cell.items.length>0&&cell.items.every(item=>Math.floor(item.x/500)===cell.x&&Math.floor(item.z/500)===cell.z)));
+ assert.equal(cells.reduce((sum,cell)=>sum+cell.items.length,0),20000);
+});
