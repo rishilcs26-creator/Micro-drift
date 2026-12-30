@@ -114,6 +114,7 @@ import { createRoadsideLuminairePlan, sampleRoadsideLuminaireState } from './ope
 import { createDestinationWindowGlowPlan, sampleDestinationWindowGlow } from './destinationWindowGlow.js?v=destination-window-glow-1';
 import { createOpenWorldTrafficPlan, sampleOpenWorldTraffic } from './openWorldTraffic.js?v=progressive-brake-lamps-1';
 import { createOpenWorldTrafficColliders } from './openWorldTrafficCollision.js?v=build-487-ambient-traffic-collisions-1';
+import { createOpenWorldTestFleet } from './openWorldTestFleet.js?v=autonomous-map-test-fleet-1';
 import { sampleTrafficHeadlightResponse } from './openWorldTrafficLighting.js?v=weather-responsive-traffic-headlights-1';
 import { createRoadShoulderRumblePlan } from './openWorldRoadShoulders.js?v=full-scale-road-shoulders-1';
 import { createEmergencyShoulderPlan } from './openWorldEmergencyShoulders.js?v=full-scale-emergency-shoulders-1';
@@ -220,7 +221,11 @@ let mobileHeatHazeState=null;
 let pcVehicleReflectionProfile=getPCVehicleReflectionProfile(pcGraphicsProfile.id);
 let scene, camera, renderer, car, garageDisplayRig=null, garageTurntable=null, wheels=[], windupKey, clock, latestSim=null, softGroundRutVisuals=null, softGroundRutVisualClock=0, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode=playerPreferences.steeringMode, steeringPointer=null, steeringSensitivity=playerPreferences.steeringSensitivity;
 let lastSpeedBlurIntensity=-1;
-let weatherProfile=null,weatherRain=null,weatherMist=null,weatherClock=0,weatherMaterials=[],roadWetnessMaterials=[],weatherBaseFog=null,weatherBaseBackground=null,groundDetailMaterial=null,dayNightLighting=null,nightSky=null,nightRoadMarkers=null,roadsideLuminaires=null,destinationWindowGlow=null,ambientTraffic=null;
+let weatherProfile=null,weatherRain=null,weatherMist=null,weatherClock=0,weatherMaterials=[],roadWetnessMaterials=[],weatherBaseFog=null,weatherBaseBackground=null,groundDetailMaterial=null,dayNightLighting=null,nightSky=null,nightRoadMarkers=null,roadsideLuminaires=null,destinationWindowGlow=null,ambientTraffic=null,openWorldTestFleet=null,openWorldFleetStaticColliders=null,openWorldFleetPersistClock=0;
+const OPEN_WORLD_FLEET_HISTORY_KEY='macro-drift.open-world-fleet-history.v1';
+let openWorldFleetHistory={};
+try{const saved=JSON.parse(localStorage.getItem(OPEN_WORLD_FLEET_HISTORY_KEY)||'{}');if(saved&&typeof saved==='object'&&!Array.isArray(saved))openWorldFleetHistory=saved;}catch{}
+function persistOpenWorldFleetReport(){if(!openWorldTestFleet)return;try{const report=openWorldTestFleet.getReport();openWorldFleetHistory={...openWorldFleetHistory,[report.mapId||activeMapId]:report};localStorage.setItem(OPEN_WORLD_FLEET_HISTORY_KEY,JSON.stringify(openWorldFleetHistory));}catch{}}
 const roadMarkingMaterials=[];
 const foliageWindMaterials=[];
 const foliageSunDirection=new THREE.Vector3();
@@ -798,6 +803,7 @@ function disposeSceneResource(object){
   if(object.material){for(const material of Array.isArray(object.material)?object.material:[object.material])if(material&&typeof material.dispose==='function')material.dispose();}
 }
 function buildWorld() {
+  persistOpenWorldFleetReport();openWorldTestFleet=null;openWorldFleetStaticColliders=null;openWorldFleetPersistClock=0;
   OPEN_WORLD_ROADSIDE_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_RETAINING_WALL_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_ROAD_CUT_COLLIDERS={segments:[],circles:[]};
@@ -1671,6 +1677,11 @@ function buildWorld() {
   const roadsideLampPlan=createRoadsideLightingPlan(trackData.roads);
   OPEN_WORLD_ROADSIDE_LAMP_COLLIDERS=createOpenWorldRoadsideLampColliders(roadsideLampPlan);
   buildRoadsideLighting({roads:trackData.roads,plan:roadsideLampPlan,addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(scene,w,h,d,material,x,y,z,rx,ry,rz),mat});
+  if(ambientTraffic?.plan?.length){
+    openWorldFleetStaticColliders={segments:[...OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.segments,...OPEN_WORLD_SCENERY_COLLIDERS.segments,...OPEN_WORLD_ROADSIDE_COLLIDERS.segments,...OPEN_WORLD_RETAINING_WALL_COLLIDERS.segments,...OPEN_WORLD_ROAD_CUT_COLLIDERS.segments,...OPEN_WORLD_DRAINAGE_HEADWALL_COLLIDERS.segments,...OPEN_WORLD_SCENIC_STOP_COLLIDERS.segments,...OPEN_WORLD_DISCOVERY_LANDMARK_COLLIDERS.segments],circles:[...OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.circles,...OPEN_WORLD_SCENERY_COLLIDERS.circles,...OPEN_WORLD_ROADSIDE_COLLIDERS.circles,...OPEN_WORLD_RETAINING_WALL_COLLIDERS.circles,...OPEN_WORLD_ROAD_REFLECTOR_COLLIDERS.circles,...OPEN_WORLD_SCENIC_STOP_COLLIDERS.circles,...OPEN_WORLD_ROADSIDE_LAMP_COLLIDERS.circles]};
+    openWorldTestFleet=createOpenWorldTestFleet(ambientTraffic.plan,{mapId:map.id,maxAgents:ambientTraffic.plan.length,sampleInterval:1,sampleCapacity:240});
+    ambientTraffic.fleet=openWorldTestFleet;
+  }
   // Build 2.39: reflective route-edge delineators improve corner/road readability.
   // Posts are placed outside the shoulder and remain scenery-only (no colliders).
   buildRoadDelineators({roads:trackData.roads,accent:map.accent,addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(scene,w,h,d,material,x,y,z,rx,ry,rz),mat});
@@ -2199,6 +2210,7 @@ const simBot=createSimBot({
   getRenderer:()=>renderer,
   getWheels:()=>wheels,
   getWindupKey:()=>windupKey,
+  getFleetReport:()=>({current:openWorldTestFleet?.getReport?.()||null,history:openWorldFleetHistory}),
   getBounds:()=>({minX:-560,maxX:560,minZ:-560,maxZ:560}),
   getCheckpoints:()=>routeCheckpoints,
   getStartPos:()=>({x:START_POS.x,z:START_POS.z}),
@@ -3138,6 +3150,12 @@ function createOpenWorldNightSkyVisuals(){
   moon.name='open-world-moon';group.add(moon);scene.add(group);
   nightSky={group,stars,moon,plan};
 }
+function updateOpenWorldTestFleet(dt){
+  if(!openWorldTestFleet||!ambientTraffic||activeGameMode!=='openWorld')return;
+  const samples=openWorldTestFleet.step(dt,{bounds:{...OPEN_WORLD_PHYSICS_BOUNDS,colliders:openWorldFleetStaticColliders||{segments:[],circles:[]}},surfaceAt,terrainHeightAt:(x,z)=>sampleTerrainHeight(x,z,surfaceAt(x,z)),player:{x:engine.x,z:engine.z,yaw:engine.yaw,speed:Math.abs(engine.speed)}});
+  OPEN_WORLD_TRAFFIC_COLLIDERS=createOpenWorldTrafficColliders(samples);
+  openWorldFleetPersistClock+=dt;if(openWorldFleetPersistClock>=30){openWorldFleetPersistClock=0;persistOpenWorldFleetReport();}
+}
 function updateOpenWorldWeather(dt){
   if(!weatherProfile||!scene)return;
   weatherClock+=Math.max(0,Math.min(.05,dt||0));
@@ -3226,8 +3244,7 @@ function updateOpenWorldWeather(dt){
     lines.visible=weather.rainIntensity>.025;lines.material.opacity=.12+weather.rainIntensity*.28;
   }
   if(ambientTraffic){
-    const samples=sampleOpenWorldTraffic(ambientTraffic.plan,weatherClock,{x:car.position.x,z:car.position.z,yaw:state.yaw,speed:Math.abs(state.speed)}),pose=new THREE.Object3D();
-    OPEN_WORLD_TRAFFIC_COLLIDERS=createOpenWorldTrafficColliders(samples);
+    const samples=openWorldTestFleet?.getVehicles?.()||sampleOpenWorldTraffic(ambientTraffic.plan,weatherClock,{x:car.position.x,z:car.position.z,yaw:state.yaw,speed:Math.abs(state.speed)}),pose=new THREE.Object3D();
     const bodyScales=[[1,1,1],[1.04,1.02,1.12],[1.08,1.16,1.04]],cabinScales=[[1,1,1],[1.02,1.08,1.04],[1.12,1.16,1.12]];
     samples.forEach((vehicle,index)=>{
       const style=vehicle.bodyStyle||0,bodyScale=bodyScales[style],cabinScale=cabinScales[style];
@@ -3333,6 +3350,7 @@ function frame(){
   const dt=Math.min(clock.getDelta(),.05);
   if(pcGraphicsDevice&&pcGpuFrameTimer?.supported){const gpuMs=pcGpuFrameTimer.poll();if(Number.isFinite(gpuMs)){stepPCResolutionBudget(pcResolutionState,gpuMs);if(Math.abs(pcResolutionState.scale-pcAppliedResolutionScale)>=.01){renderer.setPixelRatio(pcResolutionState.basePixelRatio*pcResolutionState.scale);pcAppliedResolutionScale=pcResolutionState.scale;}}}
   if(mobileGraphics){const previousScale=mobilePerformanceState.scale,previousTier=mobilePerformanceState.qualityTier;stepMobilePerformanceBudget(mobilePerformanceState,dt);if(mobilePerformanceState.scale!==previousScale)renderer.setPixelRatio(mobilePerformanceState.basePixelRatio*mobilePerformanceState.scale);if(mobilePerformanceState.qualityTier!==previousTier){if(mobileShadowLight){const size=mobileShadowMapSize(mobilePerformanceState.qualityTier);mobileShadowLight.shadow.map?.dispose();mobileShadowLight.shadow.map=null;mobileShadowLight.shadow.mapSize.set(size,size);renderer.shadowMap.needsUpdate=true;}if(car)applyMobileMetallicFlakes(car,mobilePerformanceState.qualityTier);if(car)applyMobileVehicleReflectionGrade(car,mobilePerformanceState.qualityTier);if(driftSmoke?.material)updateMobileVolumetricSmoke(driftSmoke.material,{qualityTier:mobilePerformanceState.qualityTier,lightIntensity:getLeafSunTransmissionIntensity(dayNightLighting?.sun?.intensity??3.4)});}}
+  runNonCriticalFrameTask(()=>updateOpenWorldTestFleet(dt),error=>{lastRuntimeError='Autonomous test fleet update: '+String(error?.message||error);lastRuntimeErrorStack=String(error?.stack||'');});
   runNonCriticalFrameTask(()=>updateOpenWorldWeather(dt),error=>{
     lastRuntimeError='Non-critical weather update: '+String(error?.message||error);
     lastRuntimeErrorStack=String(error?.stack||'');
