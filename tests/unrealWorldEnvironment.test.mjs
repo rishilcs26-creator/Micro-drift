@@ -38,3 +38,12 @@ test('all current JavaScript source modules are registered for native Unreal mig
   assert.ok(manifest.modules.every((entry) => entry.native_status === 'reference_only'));
   assert.ok(manifest.implemented_in_build_293.some((entry) => entry.includes('MacroDriftWorldBuilder')));
 });
+
+test('road wetness is clamped and drives a runtime material response',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/SetRoadWetness/);
+ assert.match(source,/FMath::Clamp\(Wetness, 0\.0f, 1\.0f\)/);
+ assert.match(source,/FMath::Lerp\(0\.78f, 0\.24f, CurrentRoadWetness\)/);
+ assert.match(source,/SetScalarParameterValue\(TEXT\("Roughness"\)/);
+});
