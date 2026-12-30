@@ -89,6 +89,7 @@ export function prepareReferenceVehicleMaterials(root,{THREE,vehicleId}={}){
    material.clearcoatRoughness=Number.isFinite(original.clearcoatRoughness)&&original.clearcoatRoughness>0?clamp(original.clearcoatRoughness,.12,.4):finish.clearcoatRoughness;
    material.envMapIntensity=Math.max(Number(material.envMapIntensity)||0,finish.envMapIntensity);
    material.userData={...(material.userData||{}),macroDriftVehicleFinish:vehicleId||'jdm',macroDriftSourceMaterial:original.name||'unnamed-atlas'};
+   delete material.userData.macroDriftSurfaceResponse;
    if(installSurfaceResponse(material,localYBounds(node.geometry)))patchedCount++;
    material.needsUpdate=true;
    materialCount++;

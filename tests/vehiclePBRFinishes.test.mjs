@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {prepareReferenceVehicleMaterials,updateReferenceVehicleSurfaceResponse,sampleReferenceVehicleDustFactor} from '../src/vehiclePBRFinishes.js';
@@ -77,4 +78,12 @@ test('invalid roots fail closed without modifying any material',()=>{
  assert.equal(result.applied,false);
  assert.equal(result.reason,'invalid-model');
  assert.equal(updateReferenceVehicleSurfaceResponse(null,{wetness:1,dust:1}),0);
+});
+
+test('loader and frame loop import the exact same surface-response module instance',()=>{
+ const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
+ const loader=readFileSync(new URL('../src/referenceVehicleModels.js',import.meta.url),'utf8');
+ const specifier="vehiclePBRFinishes.js?v=build-284-asset-native-surface-realism";
+ assert.ok(main.includes(specifier));
+ assert.ok(loader.includes(specifier));
 });
