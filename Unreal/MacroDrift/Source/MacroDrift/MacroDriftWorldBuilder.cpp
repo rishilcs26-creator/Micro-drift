@@ -1623,6 +1623,7 @@ void AMacroDriftWorldBuilder::BuildRoadBarrierTerminals()
 
 void AMacroDriftWorldBuilder::BuildRoadDelineators()
 {
+    RoadDelineatorReflectorMaterial = nullptr;
     if (RoadDelineatorPosts)
     {
         RoadDelineatorPosts->DestroyComponent();
