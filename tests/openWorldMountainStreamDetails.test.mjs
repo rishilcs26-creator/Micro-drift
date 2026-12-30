@@ -15,3 +15,15 @@ test('creates bounded annular foam shelves at waterfall plunge points',()=>{
  assert.equal(p.plungeFoamIndices.length,p.fallCount*16*6);
  assert.ok(p.plungeFoamPositions.every(Number.isFinite));
 });
+
+test('does not mistake uphill terrain steps for waterfalls',()=>{
+ const uphill=[{width:5,points:Array.from({length:8},(_,i)=>({x:i*20,y:i<4?60:75+i,z:0}))}];
+ const p=createMountainStreamDetailPlan({...args,paths:uphill,fallThreshold:4,maxFalls:3});
+ assert.equal(p.fallCount,0);
+ assert.equal(p.plungeFoamVertexCount,0);
+});
+test('detects only downstream-facing height drops when traversing a mixed profile',()=>{
+ const mixed=[{width:5,points:[{x:0,y:80,z:0},{x:20,y:79,z:0},{x:40,y:60,z:0},{x:60,y:72,z:0},{x:80,y:71,z:0},{x:100,y:50,z:0}]}];
+ const p=createMountainStreamDetailPlan({...args,paths:mixed,fallThreshold:5,maxFalls:5});
+ assert.equal(p.fallCount,2);
+});
