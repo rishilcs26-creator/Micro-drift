@@ -23,7 +23,7 @@ test('tree placements remain outside the road safety buffer and POI clearances',
 test('landscape counts and ridge dimensions are bounded',()=>{
  const plan=createOpenWorldLandscapePlan({roads,districts,treeCount:40});
  assert.ok(plan.treeCount<=40);
- assert.equal(plan.ridges.length,48);
+ assert.equal(plan.ridges.length,64);
  assert.ok(plan.ridges.every(r=>r.radius>=4050&&r.radius<=4750&&r.height>=42&&r.height<=134));
 });
 test('invalid inputs are rejected safely',()=>{
