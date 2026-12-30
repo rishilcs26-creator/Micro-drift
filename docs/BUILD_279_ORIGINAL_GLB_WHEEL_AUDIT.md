@@ -40,3 +40,28 @@ Values in wheel columns are the triangles retained by the wheel envelope, not th
 Install the exact binaries at the configured repository asset paths using a binary-capable upload path, then run the actual Three.js loader in-browser. Verify each car separately under steering, wheel spin, suspension travel, braking, and airborne motion. Inspect the fenders, brake calipers, arches, bodywork, and underbody for unintended rotation. Only then enable the corresponding per-vehicle articulation flag.
 
 Machine-readable measurements and exact asset fingerprints are in [reference-vehicle-wheel-isolation-audit.json](reference-vehicle-wheel-isolation-audit.json).
+
+## Additional normal-direction evidence — Build 280
+
+The original GLB `NORMAL` accessors were also inspected. For each retained wheel triangle vertex, the audit measured the absolute alignment between the vertex normal projected into the wheel's longitudinal/vertical plane and the radial direction from that wheel's calibrated centre.
+
+| Vehicle | Wheel | Mean | Median |
+|---|---|---:|---:|
+| Time Attack | Rear-left | 0.963 | 0.995 |
+| Time Attack | Rear-right | 0.769 | 0.818 |
+| Time Attack | Front-left | 0.893 | 0.923 |
+| Time Attack | Front-right | 0.746 | 0.797 |
+| Outlaw | Rear-left | 0.727 | 0.837 |
+| Outlaw | Rear-right | 0.713 | 0.830 |
+| Outlaw | Front-left | 0.759 | 0.880 |
+| Outlaw | Front-right | 0.782 | 0.885 |
+| Kei | Rear-left | 0.974 | 0.986 |
+| Kei | Rear-right | 0.978 | 0.993 |
+| Kei | Front-left | 0.951 | 0.966 |
+| Kei | Front-right | 0.884 | 0.949 |
+| JDM | Rear-left | 0.784 | 0.910 |
+| JDM | Rear-right | 0.754 | 0.876 |
+| JDM | Front-left | 0.578 | 0.606 |
+| JDM | Front-right | 0.736 | 0.843 |
+
+This provides an additional wheel-surface shape signal for the isolated seeds. It does not prove that all nearby brake or trim islands are correctly classified, and it does not replace visual runtime testing. The JDM front-left has the weakest radial-normal signature and should receive particular scrutiny in the eventual in-browser validation.

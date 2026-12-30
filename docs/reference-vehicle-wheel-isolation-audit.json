@@ -21,7 +21,9 @@
           "seedTriangles": 8184,
           "retainedWheelTriangles": 8184,
           "rejectedToBodyTriangles": 0,
-          "retentionRatio": 1
+          "retentionRatio": 1,
+          "absoluteRadialNormalAlignmentMean": 0.963,
+          "absoluteRadialNormalAlignmentMedian": 0.995
         },
         {
           "wheel": "rearRight",
@@ -29,7 +31,9 @@
           "seedTriangles": 6642,
           "retainedWheelTriangles": 6615,
           "rejectedToBodyTriangles": 27,
-          "retentionRatio": 0.995935
+          "retentionRatio": 0.995935,
+          "absoluteRadialNormalAlignmentMean": 0.769,
+          "absoluteRadialNormalAlignmentMedian": 0.818
         },
         {
           "wheel": "frontLeft",
@@ -37,7 +41,9 @@
           "seedTriangles": 4864,
           "retainedWheelTriangles": 4864,
           "rejectedToBodyTriangles": 0,
-          "retentionRatio": 1
+          "retentionRatio": 1,
+          "absoluteRadialNormalAlignmentMean": 0.893,
+          "absoluteRadialNormalAlignmentMedian": 0.923
         },
         {
           "wheel": "frontRight",
@@ -45,7 +51,9 @@
           "seedTriangles": 11337,
           "retainedWheelTriangles": 11300,
           "rejectedToBodyTriangles": 37,
-          "retentionRatio": 0.996736
+          "retentionRatio": 0.996736,
+          "absoluteRadialNormalAlignmentMean": 0.746,
+          "absoluteRadialNormalAlignmentMedian": 0.797
         }
       ],
       "wheelTriangles": 30963,
@@ -69,7 +77,9 @@
           "seedTriangles": 27980,
           "retainedWheelTriangles": 27980,
           "rejectedToBodyTriangles": 0,
-          "retentionRatio": 1
+          "retentionRatio": 1,
+          "absoluteRadialNormalAlignmentMean": 0.727,
+          "absoluteRadialNormalAlignmentMedian": 0.837
         },
         {
           "wheel": "rearRight",
@@ -77,7 +87,9 @@
           "seedTriangles": 16933,
           "retainedWheelTriangles": 16933,
           "rejectedToBodyTriangles": 0,
-          "retentionRatio": 1
+          "retentionRatio": 1,
+          "absoluteRadialNormalAlignmentMean": 0.713,
+          "absoluteRadialNormalAlignmentMedian": 0.83
         },
         {
           "wheel": "frontLeft",
@@ -85,7 +97,9 @@
           "seedTriangles": 9882,
           "retainedWheelTriangles": 9882,
           "rejectedToBodyTriangles": 0,
-          "retentionRatio": 1
+          "retentionRatio": 1,
+          "absoluteRadialNormalAlignmentMean": 0.759,
+          "absoluteRadialNormalAlignmentMedian": 0.88
         },
         {
           "wheel": "frontRight",
@@ -93,7 +107,9 @@
           "seedTriangles": 16544,
           "retainedWheelTriangles": 16544,
           "rejectedToBodyTriangles": 0,
-          "retentionRatio": 1
+          "retentionRatio": 1,
+          "absoluteRadialNormalAlignmentMean": 0.782,
+          "absoluteRadialNormalAlignmentMedian": 0.885
         }
       ],
       "wheelTriangles": 71339,
@@ -117,7 +133,9 @@
           "seedTriangles": 7242,
           "retainedWheelTriangles": 7242,
           "rejectedToBodyTriangles": 0,
-          "retentionRatio": 1
+          "retentionRatio": 1,
+          "absoluteRadialNormalAlignmentMean": 0.974,
+          "absoluteRadialNormalAlignmentMedian": 0.986
         },
         {
           "wheel": "rearRight",
@@ -125,7 +143,9 @@
           "seedTriangles": 7392,
           "retainedWheelTriangles": 7392,
           "rejectedToBodyTriangles": 0,
-          "retentionRatio": 1
+          "retentionRatio": 1,
+          "absoluteRadialNormalAlignmentMean": 0.978,
+          "absoluteRadialNormalAlignmentMedian": 0.993
         },
         {
           "wheel": "frontLeft",
@@ -133,7 +153,9 @@
           "seedTriangles": 5204,
           "retainedWheelTriangles": 5204,
           "rejectedToBodyTriangles": 0,
-          "retentionRatio": 1
+          "retentionRatio": 1,
+          "absoluteRadialNormalAlignmentMean": 0.951,
+          "absoluteRadialNormalAlignmentMedian": 0.966
         },
         {
           "wheel": "frontRight",
@@ -141,7 +163,9 @@
           "seedTriangles": 5801,
           "retainedWheelTriangles": 5575,
           "rejectedToBodyTriangles": 226,
-          "retentionRatio": 0.961041
+          "retentionRatio": 0.961041,
+          "absoluteRadialNormalAlignmentMean": 0.884,
+          "absoluteRadialNormalAlignmentMedian": 0.949
         }
       ],
       "wheelTriangles": 25413,
@@ -165,7 +189,9 @@
           "seedTriangles": 5438,
           "retainedWheelTriangles": 5438,
           "rejectedToBodyTriangles": 0,
-          "retentionRatio": 1
+          "retentionRatio": 1,
+          "absoluteRadialNormalAlignmentMean": 0.784,
+          "absoluteRadialNormalAlignmentMedian": 0.91
         },
         {
           "wheel": "rearRight",
@@ -173,7 +199,9 @@
           "seedTriangles": 6617,
           "retainedWheelTriangles": 6617,
           "rejectedToBodyTriangles": 0,
-          "retentionRatio": 1
+          "retentionRatio": 1,
+          "absoluteRadialNormalAlignmentMean": 0.754,
+          "absoluteRadialNormalAlignmentMedian": 0.876
         },
         {
           "wheel": "frontLeft",
@@ -181,7 +209,9 @@
           "seedTriangles": 3323,
           "retainedWheelTriangles": 3323,
           "rejectedToBodyTriangles": 0,
-          "retentionRatio": 1
+          "retentionRatio": 1,
+          "absoluteRadialNormalAlignmentMean": 0.578,
+          "absoluteRadialNormalAlignmentMedian": 0.606
         },
         {
           "wheel": "frontRight",
@@ -189,7 +219,9 @@
           "seedTriangles": 5790,
           "retainedWheelTriangles": 5790,
           "rejectedToBodyTriangles": 0,
-          "retentionRatio": 1
+          "retentionRatio": 1,
+          "absoluteRadialNormalAlignmentMean": 0.736,
+          "absoluteRadialNormalAlignmentMedian": 0.843
         }
       ],
       "wheelTriangles": 21168,
@@ -197,5 +229,9 @@
       "partitionValid": true,
       "runtimeArticulationGate": "NOT_RUN"
     }
-  ]
+  ],
+  "normalAnalysis": {
+    "definition": "For every retained wheel vertex normal, take the absolute dot product between its normalized projection onto the wheel longitudinal/vertical plane and the normalized radial direction from the calibrated wheel centre. Values near 1 indicate predominantly radial-facing wheel surface normals; sidewall/axial faces lower the mean.",
+    "scope": "supporting shape evidence only; not a standalone proof of correct brake/fender separation"
+  }
 }
