@@ -1340,3 +1340,16 @@ test('standing-water pools remain static render-only components',()=>{
  assert.match(puddles,/Puddle->SetCastShadow\(false\)/);
  assert.doesNotMatch(puddles,/SetMobility\(EComponentMobility::Movable\)/);
 });
+
+ 
+test('puddle activation uses hysteresis to avoid wetness-threshold chatter',()=>{
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ const start=source.indexOf('void AMacroDriftWorldBuilder::SetRoadWetness(float');
+ const end=source.indexOf('void AMacroDriftWorldBuilder::BuildRoadPuddles()',start);
+ const wet=source.slice(start,end);
+ assert.match(wet,/const float Hysteresis = 0\.012f/);
+ assert.match(wet,/const bool bCurrentlyVisible = Puddle->IsVisible\(\)/);
+ assert.match(wet,/VisibilityThreshold - Hysteresis/);
+ assert.match(wet,/VisibilityThreshold \+ Hysteresis/);
+ assert.match(wet,/if \(bShouldBeVisible != bCurrentlyVisible\)/);
+});
