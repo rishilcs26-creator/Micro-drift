@@ -1401,3 +1401,17 @@ test('alpine weather scene updates run at an editable bounded cadence without dr
  assert.match(weather,/CurrentWeatherIntensity, TargetWeatherIntensity, WeatherDeltaSeconds/);
  assert.match(weather,/CurrentRoadWetness, RainSoak, WeatherDeltaSeconds/);
 });
+
+
+test('alpine canopy wind preserves elapsed time and fractional cadence at uneven frame rates',()=>{
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ const start=source.indexOf('void AMacroDriftWorldBuilder::UpdateAlpineFoliageWind(float');
+ const end=source.indexOf('void AMacroDriftWorldBuilder::BuildAlpineUnderstory()',start);
+ const wind=source.slice(start,end);
+ assert.match(wind,/FoliageWindUpdateAccumulator \+= FMath::Clamp\(DeltaSeconds, 0\.0f, 0\.25f\)/);
+ assert.match(wind,/if \(FoliageWindUpdateAccumulator < UpdateInterval\) return/);
+ assert.match(wind,/const float WindDeltaSeconds = FoliageWindUpdateAccumulator/);
+ assert.match(wind,/FoliageWindUpdateAccumulator = FMath::Fmod\(FoliageWindUpdateAccumulator, UpdateInterval\)/);
+ assert.match(wind,/FoliageWindTime \+= WindDeltaSeconds \* StormWind/);
+ assert.doesNotMatch(wind,/UpdateInterval \* 2\.0f/);
+});
