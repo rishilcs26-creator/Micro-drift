@@ -30,12 +30,6 @@ The GitHub Actions validation workflow runs syntax checks and the Node test suit
 The current environment and vehicle systems are under active development. Browser shader compilation, GPU profiling and iPhone performance need device-level validation before any 60 FPS or final-quality claim is made.
 
 
-## Autonomous open-world QA fleet
+## QA and performance policy
 
-Each of the 11 open-world maps provisions 200 independent test cars. Their deterministic off-road sweeps cover a 14×14 route grid across the full 10 km × 10 km map, while a separate 50×50 telemetry grid records cells actually visited. The fleet exercises world geometry and agent-to-agent collisions without entering the player's collision physics. QA reports are retained in this browser and can be exported from the in-game QA intel panel; they are not automatically uploaded to a remote service.
-
-
-Autonomous QA recovery is physical rather than a route-clock teleport: a stuck probe first attempts a controlled reverse manoeuvre, then uses a locally collision-checked waypoint to rejoin its coverage sweep. Repeated failures are recorded as recovery failures and active unreachable probes; they remain at the blocked region and retry later, preserving evidence that the terrain could not be traversed.
-
-
-Local QA recovery waypoint scoring is terrain-aware: candidate connectors are sampled for grade and surface traversal cost. Steep connectors above the configured grade limit are rejected, while rougher surfaces are assigned a modest additional cost so the fleet prefers feasible, lower-risk rejoin routes without excluding off-road exploration.
+The production game does not initialize or simulate the former 200-car autonomous QA fleet. Runtime budget is reserved for the player, world streaming, rendering and ordinary ambient world systems. Validation remains in the offline Node regression suite and explicit browser diagnostics; automated checks do not substitute for target-PC profiling.
