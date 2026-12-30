@@ -746,3 +746,11 @@ test('alpine weather transitions expose a clamped control and smoothly blend fog
  assert.match(source,/PostProcess->Settings\.ColorSaturation = FMath::Lerp/);
  assert.match(source,/UpdateAlpineWeather\(DeltaSeconds\)/);
 });
+
+
+test('alpine storm intensity gradually drives road wetness and puddle response without per-frame material churn',()=>{
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(source,/const float RainSoak = FMath::SmoothStep\(0\.12f, 0\.82f, Weather\)/);
+ assert.match(source,/FMath::Abs\(CurrentRoadWetness - RainSoak\) > 0\.018f/);
+ assert.match(source,/SetRoadWetness\(RainSoak\)/);
+});
