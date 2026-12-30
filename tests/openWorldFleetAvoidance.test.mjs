@@ -27,6 +27,7 @@ test('handles circles, reverse direction and malformed optional obstacles safely
  const circle=sampleFleetAvoidance({x:0,z:0,yaw:0,speed:8,desiredSteer:0,staticColliders:{segments:[],circles:[{x:0,z:6,radius:1}]}});
  assert.ok(circle.active);
  const reverse=sampleFleetAvoidance({x:0,z:0,yaw:0,speed:-8,desiredSteer:0,staticColliders:{segments:[{x1:-5,z1:-6,x2:5,z2:-6,radius:.2}],circles:[]}});
+ assert.ok(reverse.active,'reverse path should avoid an obstruction behind the vehicle');
  assert.ok(Number.isFinite(reverse.steer));
  const malformed=sampleFleetAvoidance({x:NaN,z:0,yaw:0,speed:0,desiredSteer:.2});
  assert.equal(malformed.steer,.2);
