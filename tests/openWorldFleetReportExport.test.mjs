@@ -26,7 +26,7 @@ test('fleet export packet does not retain mutable references to source data',()=
 });
 
 test('ChatGPT-ready summary reports coverage, incidents, performance and audit warnings without inventing missing data',()=>{
- const summary=formatOpenWorldFleetSummary({current:{mapId:'desk',agentCount:200,elapsedSeconds:60,totalSamples:120,coverage:{percent:25,visitedCells:625,totalCells:2500},collisionEvents:2,impactEvents:1,stuckEvents:3,offRouteEvents:4,recoveryEvents:5,recoveryFailureEvents:1,unreachableAgents:1,meanSpeed:8,maxSlipAngle:Math.PI/6,maxDeviation:22,processedPhysicsSteps:16802,agents:[{id:'coverage-117',collisionEvents:2,impactEvents:0,stuckEvents:1,offRouteEvents:5,recoveryFailures:0}],incidents:[{vehicleId:'coverage-117',type:'off-route',x:-1410.5,z:1120.8,surface:'sand'}],surfaceStats:[{surface:'sand',samples:10,meanSlipAngleDegrees:20,maxSlipAngleDegrees:82.3,maxWheelSlipRatio:2.9}],engineErrors:0,nonFiniteFrames:0,performance:{meanFrameUpdateMs:2,maxFrameUpdateMs:5,budgetMs:4.5,lastFrameTimeMs:17,targetFrameMs:16.7},recoverySuccessEvents:1,coverage:{percent:25,visitedCells:625,totalCells:2500,visitCounts:[0,0,3]}},history:{pencil:{mapId:'pencil',agentCount:200,coverage:{percent:100,visitedCells:2500,totalCells:2500}}},roadGradeAudit:{roadCount:12,violationCount:3,maximumLongitudinalGrade:.2},roadCorridorAudit:{roadCount:12,steepTransitionCount:8,maxLateralGrade:.4}});
+ const summary=formatOpenWorldFleetSummary({current:{mapId:'desk',agentCount:200,elapsedSeconds:60,totalSamples:120,coverage:{percent:25,visitedCells:625,totalCells:2500},collisionEvents:2,impactEvents:1,stuckEvents:3,offRouteEvents:4,recoveryEvents:5,recoveryFailureEvents:1,unreachableAgents:1,meanSpeed:8,maxSlipAngle:Math.PI/6,maxDeviation:22,processedPhysicsSteps:16802,agents:[{id:'coverage-117',collisionEvents:2,impactEvents:0,stuckEvents:1,offRouteEvents:5,recoveryFailures:0}],incidents:[{vehicleId:'coverage-117',type:'off-route',x:-1410.5,z:1120.8,surface:'sand'}],surfaceStats:[{surface:'sand',samples:10,meanSlipAngleDegrees:20,maxSlipAngleDegrees:82.3,maxWheelSlipRatio:2.9}],engineErrors:0,nonFiniteFrames:0,performance:{meanFrameUpdateMs:2,maxFrameUpdateMs:5,budgetMs:4.5,lastFrameTimeMs:17,targetFrameMs:16.7},recoverySuccessEvents:1,coverage:{percent:25,visitedCells:625,totalCells:2500,visitCounts:[0,0,3]}},history:{pencil:{mapId:'pencil',agentCount:200,coverage:{percent:100,visitedCells:2500,totalCells:2500}}},roadGradeAudit:{roadCount:12,violationCount:3,maximumLongitudinalGrade:.2},roadCorridorAudit:{roadCount:12,steepTransitionCount:8,maxLateralGrade:.4},mapAudits:{desk:{roadNetworkAudit:{roadCount:12,componentCount:1},roadGradeAudit:{violationCount:0},roadCorridorAudit:{steepTransitionCount:0},waterNetworkAudit:{pathCount:4,violationCount:0,uphillSegmentCount:0,waterfallCandidates:2}}}});
  assert.match(summary,/ACTIVE MAP — desk/);
  assert.match(summary,/Coverage: 25%/);
  assert.match(summary,/coverage incomplete/);
@@ -40,6 +40,8 @@ test('ChatGPT-ready summary reports coverage, incidents, performance and audit w
  assert.match(summary,/peak cell visits 3/)
  assert.match(summary,/recovery failures need review/);
  assert.match(summary,/SAVED MAP — pencil/);
+ assert.match(summary,/WORLD AUDITS BY MAP/);
+ assert.match(summary,/desk: roads 12 \/ 1 components/);
  assert.match(summary,/Road grade audit: roads 12, violations 3/);
  assert.doesNotMatch(summary,/undefined/);
 });

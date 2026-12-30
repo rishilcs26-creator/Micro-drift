@@ -782,3 +782,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Fleet `step()` supports `returnVehicles:false` for worker/fallback use, avoiding an unused 200-vehicle array allocation on every physics message while preserving the existing default return behaviour for other callers.
 - The fallback path now uses the same one-second snapshot cadence and explicitly refreshes on report requests.
 - Regression coverage checks one-second snapshot publication and the no-return-allocation path. This removes repeated report construction; it does not guarantee a hard 2.5 ms ceiling for a single physics probe or replace target-device profiling.
+
+
+## Downhill mountain-water routing and per-map audit history
+
+- Mountain streams no longer trace from the inner radial boundary all the way to the outer boundary. Both boundaries are faded to the same low datum, so that construction produced zero net outlet drop and could reverse uphill within a path.
+- Each stream now selects a high interior source in its own angular sector, searches descending radial-grid neighbours, and terminates at the first reachable inner or outer boundary. Route order is source-to-outlet; the water shader direction follows that route. The generator does not silently label an uphill boundary-to-boundary ribbon as a valid stream.
+- The flow audit now includes source and outlet coordinates for each path. Uphill reversals and missing downhill outlets remain hard violations; waterfall candidates remain separately reported as physical steep-drop observations rather than being hidden by changing the threshold.
+- Road-grade, road-network, road-corridor and water-network audit snapshots are persisted by destination ID in browser local storage and included in fleet exports. Switching maps no longer overwrites the only copy of the previous map's audit evidence.
+- These checks are deterministic geometry-level tests. Visual stream-bank fit, hydrology, erosion, discharge and water-volume simulation remain separate future validation work.
