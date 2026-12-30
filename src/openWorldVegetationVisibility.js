@@ -1,10 +1,13 @@
-export function createOpenWorldVisibilityBatch(mesh,cell,{cellSize=500,enterDistance=1800,exitDistance=enterDistance*1.12}={}) {
+export function createOpenWorldVisibilityBatch(mesh,cell,{cellSize=500,enterDistance=1800,exitDistance=enterDistance*1.12,proxyMesh=null,detailDistance=1200,detailExitDistance=detailDistance*1.15}={}) {
   if(!mesh||typeof mesh!=='object')throw new TypeError('A vegetation mesh is required');
   if(!cell||!Number.isInteger(cell.x)||!Number.isInteger(cell.z))throw new TypeError('A spatial cell with integer x/z coordinates is required');
   if(!Number.isFinite(cellSize)||cellSize<32||cellSize>4000)throw new RangeError('Cell size must be between 32 and 4000 metres');
   if(!Number.isFinite(enterDistance)||enterDistance<0)throw new RangeError('Enter distance must be a non-negative finite number');
   if(!Number.isFinite(exitDistance)||exitDistance<enterDistance)throw new RangeError('Exit distance must be finite and at least the enter distance');
-  return {mesh,minX:cell.x*cellSize,maxX:(cell.x+1)*cellSize,minZ:cell.z*cellSize,maxZ:(cell.z+1)*cellSize,enterDistanceSq:enterDistance*enterDistance,exitDistanceSq:exitDistance*exitDistance,visible:mesh.visible!==false};
+  if(proxyMesh!==null&&(!proxyMesh||typeof proxyMesh!=='object'||proxyMesh===mesh))throw new TypeError('A distinct far-density proxy mesh is required');
+  if(!Number.isFinite(detailDistance)||detailDistance<0)throw new RangeError('Detail distance must be a non-negative finite number');
+  if(!Number.isFinite(detailExitDistance)||detailExitDistance<detailDistance)throw new RangeError('Detail exit distance must be at least the detail distance');
+  return {mesh,proxyMesh,detailVisible:true,detailDistanceSq:detailDistance*detailDistance,detailExitDistanceSq:detailExitDistance*detailExitDistance,minX:cell.x*cellSize,maxX:(cell.x+1)*cellSize,minZ:cell.z*cellSize,maxZ:(cell.z+1)*cellSize,enterDistanceSq:enterDistance*enterDistance,exitDistanceSq:exitDistance*exitDistance,visible:mesh.visible!==false};
 }
 
 export function updateOpenWorldVisibilityBatches(batches,x,z) {
@@ -17,7 +20,13 @@ export function updateOpenWorldVisibilityBatches(batches,x,z) {
     const dz=z<batch.minZ?batch.minZ-z:z>batch.maxZ?z-batch.maxZ:0;
     const distanceSq=dx*dx+dz*dz;
     const nextVisible=batch.visible?distanceSq<=batch.exitDistanceSq:distanceSq<=batch.enterDistanceSq;
-    if(nextVisible!==batch.visible){batch.visible=nextVisible;batch.mesh.visible=nextVisible;changed++;}
+    const nextDetailVisible=batch.proxyMesh?(batch.detailVisible?distanceSq<=batch.detailExitDistanceSq:distanceSq<=batch.detailDistanceSq):true;
+    if(nextVisible!==batch.visible||nextDetailVisible!==batch.detailVisible){
+      batch.visible=nextVisible;batch.detailVisible=nextDetailVisible;
+      batch.mesh.visible=nextVisible&&nextDetailVisible;
+      if(batch.proxyMesh)batch.proxyMesh.visible=nextVisible&&!nextDetailVisible;
+      changed++;
+    }
   }
   return changed;
 }
