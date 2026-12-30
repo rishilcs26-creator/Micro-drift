@@ -72,6 +72,9 @@ protected:
     TObjectPtr<UInstancedStaticMeshComponent> BridgeRailingPosts;
 
     UPROPERTY(Transient)
+    TObjectPtr<UInstancedStaticMeshComponent> BridgeScupperGrates;
+
+    UPROPERTY(Transient)
     TArray<TObjectPtr<UProceduralMeshComponent>> BridgeRailings;
 
     UPROPERTY(Transient)
