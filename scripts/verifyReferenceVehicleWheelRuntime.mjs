@@ -116,13 +116,23 @@ function verifyAsset(asset,sourceDirectory){
   const pivotOffset=center.length();
   const before=wheel.getWorldPosition(new THREE.Vector3());
   const bodyMatrixBefore=matrixSnapshot(mesh.matrixWorld);
+  const position=wheel.geometry.getAttribute('position');
+  let probeIndex=0,probeRadius=0;
+  for(let i=0;i<position.count;i++){
+   const radial=Math.hypot(position.getY(i),position.getZ(i));
+   if(radial>probeRadius){probeRadius=radial;probeIndex=i;}
+  }
+  const probeLocal=new THREE.Vector3(position.getX(probeIndex),position.getY(probeIndex),position.getZ(probeIndex));
+  const probeBefore=wheel.localToWorld(probeLocal.clone());
   pivot.rotation.x=.37;chassis.updateMatrixWorld(true);
   const after=wheel.getWorldPosition(new THREE.Vector3());
+  const probeAfter=wheel.localToWorld(probeLocal.clone());
   const bodyMatrixAfter=matrixSnapshot(mesh.matrixWorld);
   pivot.rotation.x=0;chassis.updateMatrixWorld(true);
   if(before.distanceTo(after)>1e-6)throw new Error(asset.id+' '+name+' pivot rotation moved the wheel centre');
+  if(probeBefore.distanceTo(probeAfter)<Math.max(1e-4,probeRadius*.05))throw new Error(asset.id+' '+name+' wheel geometry did not rotate around its pivot');
   if(bodyMatrixBefore.some((value,index)=>Math.abs(value-bodyMatrixAfter[index])>1e-7))throw new Error(asset.id+' '+name+' pivot rotation moved the chassis mesh');
-  wheelResults.push({name,triangles:wheel.geometry.index.count/3,bounds:size.toArray().map(v=>Number(v.toFixed(5))),pivotCentre:center.toArray().map(v=>Number(v.toFixed(5))),pivotOffset:Number(pivotOffset.toFixed(5)),aligned:pivotOffset<=.06,spinAxis:'local-X'});
+  wheelResults.push({name,triangles:wheel.geometry.index.count/3,bounds:size.toArray().map(v=>Number(v.toFixed(5))),pivotCentre:center.toArray().map(v=>Number(v.toFixed(5))),pivotOffset:Number(pivotOffset.toFixed(5)),aligned:pivotOffset<=.06,wheelSpin:'PASS',spinAxis:'local-X'});
  }
  const recoveredTriangles=wheelResults.reduce((sum,item)=>sum+item.triangles,0);
  if(recoveredTriangles+recovery.bodyTriangleCount!==source.triangleCount)throw new Error(asset.id+' triangle accounting is not lossless');
