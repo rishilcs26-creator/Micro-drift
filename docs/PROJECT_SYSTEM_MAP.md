@@ -724,3 +724,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The regional landscape apron applies a configurable roadside grade envelope after combining macro relief and central detail. The default cap is 0.18 vertical metres per horizontal metre, measured outward from the flat road-clearance strip; invalid limits are rejected.
 - The cap preserves the existing indexed terrain mesh and exact piecewise-planar `heightAt` sampler, so player and QA tyre contact continue to sample the rendered surface. Quintic C2 fades remain in place for the outer and detail transitions.
 - This is a procedural grade-limited tie-in, not surveyed road grading or authored per-road cut/fill. Bridges, tunnels, retaining-wall interfaces, drainage, and road longitudinal profiles still require distinct classification and validation. The 11-map automated test samples the grade envelope; visual inspection and target-PC profiling remain separate release gates.
+
+
+## QA fleet report handoff
+
+- The Settings diagnostics panel exposes **Preview Fleet Report**, **Copy Fleet Report** and **Download JSON** for the invisible 200-agent map QA fleet.
+- Export packets include a schema version, capture timestamp, active fleet snapshot, persisted per-map history and the road grade, network connectivity and roadside corridor audit reports.
+- Reports are collected locally in browser storage and are not automatically uploaded. The user must copy the packet into ChatGPT or attach the downloaded JSON file for analysis.
+- The copy action uses the clipboard when permitted and leaves a selectable report in the diagnostics panel when clipboard access is unavailable (including restrictive mobile browser contexts).
