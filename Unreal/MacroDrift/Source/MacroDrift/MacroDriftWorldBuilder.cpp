@@ -42,7 +42,7 @@ AMacroDriftWorldBuilder::AMacroDriftWorldBuilder()
 void AMacroDriftWorldBuilder::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
-    UpdateAlpineFoliageWind(DeltaSeconds);
+    UpdateAlpineFoliageWind(DeltaSeconds);\n    UpdateAlpineWeather(DeltaSeconds);
 }
 
 void AMacroDriftWorldBuilder::OnConstruction(const FTransform& Transform)
@@ -2427,7 +2427,55 @@ void AMacroDriftWorldBuilder::BuildRoadBridge()
 
 }
 
-void AMacroDriftWorldBuilder::ConfigureLighting()
+
+void AMacroDriftWorldBuilder::SetAlpineWeatherIntensity(float Intensity)
+{
+    TargetWeatherIntensity = FMath::Clamp(Intensity, 0.0f, 1.0f);
+}
+
+void AMacroDriftWorldBuilder::UpdateAlpineWeather(float DeltaSeconds)
+{
+    CurrentWeatherIntensity = FMath::FInterpTo(
+        CurrentWeatherIntensity, TargetWeatherIntensity, DeltaSeconds, 0.22f);
+    const float Weather = CurrentWeatherIntensity;
+    if (HeightFog)
+    {
+        HeightFog->SetFogDensity(FMath::Lerp(0.0065f, 0.018f, Weather));
+        HeightFog->SetStartDistance(FMath::Lerp(9000.0f, 1800.0f, Weather));
+        HeightFog->SetVolumetricFogExtinctionScale(FMath::Lerp(0.72f, 1.65f, Weather));
+        HeightFog->SetVolumetricFogScatteringDistribution(FMath::Lerp(0.42f, 0.68f, Weather));
+        HeightFog->SetFogInscatteringColor(FMath::Lerp(
+            FLinearColor(0.53f, 0.63f, 0.72f),
+            FLinearColor(0.31f, 0.39f, 0.49f), Weather));
+        HeightFog->SetVolumetricFogAlbedo(FMath::Lerp(
+            FColor(184, 202, 218, 255), FColor(112, 135, 157, 255), Weather));
+    }
+    if (Sun)
+    {
+        Sun->SetIntensity(FMath::Lerp(100000.0f, 42000.0f, Weather));
+        Sun->SetLightColor(FMath::Lerp(
+            FLinearColor(1.0f, 0.91f, 0.79f),
+            FLinearColor(0.67f, 0.75f, 0.86f), Weather));
+        Sun->SetVolumetricScatteringIntensity(FMath::Lerp(1.05f, 0.62f, Weather));
+    }
+    if (SkyLight)
+    {
+        SkyLight->SetIntensity(FMath::Lerp(1.15f, 0.72f, Weather));
+        SkyLight->SetLightColor(FMath::Lerp(
+            FLinearColor(0.72f, 0.82f, 1.0f),
+            FLinearColor(0.54f, 0.64f, 0.78f), Weather));
+    }
+    if (PostProcess)
+    {
+        PostProcess->Settings.ColorSaturation = FMath::Lerp(
+            FVector4(1.04f, 1.02f, 0.98f, 1.0f),
+            FVector4(0.84f, 0.89f, 0.96f, 1.0f), Weather);
+        PostProcess->Settings.ColorContrast = FMath::Lerp(
+            FVector4(1.06f, 1.06f, 1.08f, 1.0f),
+            FVector4(1.12f, 1.12f, 1.16f, 1.0f), Weather);
+    }
+}
+\nvoid AMacroDriftWorldBuilder::ConfigureLighting()
 {
     // A warm directional key and a cool skylight establish readable alpine depth.
     if (Sun)
