@@ -213,20 +213,25 @@ test('wheel candidate confidence audit exposes per-corner ambiguity, bounds and 
     rearLeft:[-1,0,-1],rearRight:[-1,0,1],
     frontLeft:[1,0,-1],frontRight:[1,0,1]
   };
-  const candidates=quadrants.map((name,index)=>({
-    root:index,center:expected[name].slice(),extent:[.2,.18,.08],faces:240,planeRatio:.9,
-    quadrant:{name}
-  }));
+  const candidates=quadrants.flatMap((name,index)=>[
+    {root:index*2,center:expected[name].slice(),extent:[.2,.18,.08],faces:240,planeRatio:.9,
+      confidenceScore:12.5+index,support:2,quadrant:{name}},
+    {root:index*2+1,center:[expected[name][0]+.02,0,expected[name][2]],
+      extent:[.16,.15,.07],faces:120,planeRatio:.8,confidenceScore:5+index,support:1,quadrant:{name}}
+  ]);
   const best=new Map(quadrants.map((name,index)=>[name,{
-    root:index,center:expected[name].slice(),score:12.5+index
+    root:index*2,center:expected[name].slice(),score:12.5+index
   }]));
   const report=createWheelCandidateConfidenceReport(candidates,best,expected);
   assert.equal(report.valid,true);
   assert.equal(report.wheels.length,4);
-  assert.deepEqual(report.wheels.map(wheel=>wheel.candidateCount),[1,1,1,1]);
+  assert.deepEqual(report.wheels.map(wheel=>wheel.candidateCount),[2,2,2,2]);
   assert.deepEqual(report.wheels.map(wheel=>wheel.selectedTriangles),[240,240,240,240]);
   assert.deepEqual(report.wheels[0].bounds,[.2,.18,.08]);
   assert.deepEqual(report.wheels[0].calibrationOffset,[0,0,0]);
+  assert.equal(report.wheels[0].runnerUpRoot,1);
+  assert.equal(report.wheels[0].candidateRanking.length,2);
+  assert.ok(report.wheels[0].scoreMargin > 0);
 });
 
 test('wheel candidate confidence audit fails closed when any corner lacks a selected seed', async () => {
