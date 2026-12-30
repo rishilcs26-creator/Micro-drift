@@ -1154,6 +1154,7 @@ test('road drainage inlet grates are bank-aware, instanced and non-blocking',()=
  assert.match(source,/constexpr int32 BarsPerInlet = 5/);
  assert.match(source,/const float ChannelCenter = Sign \* \(BaseLateral \+ ChannelWidth \* 0\.5f\)/);
  assert.match(source,/ChannelCenter \* FMath::Tan\(Bank\) - ChannelDepth \+ 8\.0f/);
+ assert.match(source,/const FRotator Rotation = Forward.Rotation\(\)/);
  assert.match(source,/RoadDrainageGrates->AddInstanceWorldSpace/);
  assert.match(source,/RoadDrainageGrates->SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
  assert.match(source,/RoadDrainageGrates->SetCullDistances\(14000, 38000\)/);
