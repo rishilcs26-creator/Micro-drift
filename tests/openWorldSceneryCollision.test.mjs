@@ -20,5 +20,5 @@ test('invalid inputs fail closed and malformed props are skipped',()=>{
 
 test('roadside geology outcrops become conservative scaled circular collision proxies',()=>{
  const result=createOpenWorldSceneryColliders({rocks:[{x:12,z:-8,scaleX:3,scaleZ:5},{x:0,z:0,scaleX:1.5,scaleZ:2}]});
- assert.equal(result.circles.length,2);assert.equal(result.circles[0].radius,3.6);assert.equal(result.circles[0].kind,'rock-outcrop');assert.equal(result.circles[1].radius,1.44);
+ assert.equal(result.circles.length,2);assert.ok(Math.abs(result.circles[0].radius-3.6)<1e-9);assert.equal(result.circles[0].kind,'rock-outcrop');assert.ok(Math.abs(result.circles[1].radius-1.44)<1e-9);
 });
