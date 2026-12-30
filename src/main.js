@@ -1563,18 +1563,18 @@ function buildWorld() {
     openWorldWaterNetworkReport=auditMountainStreamFlow(streamPlan.paths,{maxUphillGrade:.08,minNetDrop:.01,fallThreshold:4.5});openWorldAuditMapId=map.id;persistOpenWorldMapAudits();
     streamGeometry.setIndex(streamPlan.indices);streamGeometry.computeVertexNormals();streamGeometry.computeBoundingSphere();
     const streamFlow=createMountainStreamFlowConfig({speed:1.2,intensity:.12,scale:.42});
-    const streamFlowUniforms={time:{value:0},intensity:{value:streamFlow.intensity},scale:{value:streamFlow.scale}};
+    const streamFlowUniforms={time:{value:0},intensity:{value:streamFlow.intensity},scale:{value:streamFlow.scale},wind:{value:new THREE.Vector2()},turbulence:{value:0}};
     const streamMaterial=new THREE.MeshStandardMaterial({color:0x6d9ba5,roughness:.24,metalness:.08,transparent:true,opacity:.84,depthWrite:false});
     streamMaterial.onBeforeCompile=shader=>{
       shader.uniforms.uStreamTime=streamFlowUniforms.time;
       shader.uniforms.uStreamIntensity=streamFlowUniforms.intensity;
-      shader.uniforms.uStreamScale=streamFlowUniforms.scale;
+      shader.uniforms.uStreamScale=streamFlowUniforms.scale;\n      shader.uniforms.uStreamWind=streamFlowUniforms.wind;\n      shader.uniforms.uStreamTurbulence=streamFlowUniforms.turbulence;
       shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 aMountainStreamFlowDirection;\nvarying vec2 vMountainStreamFlowDirection;\nvarying vec3 vMountainStreamWorldPosition;');
       shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvMountainStreamWorldPosition=(modelMatrix*vec4(transformed,1.0)).xyz;\nvMountainStreamFlowDirection=aMountainStreamFlowDirection;');
-      shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vMountainStreamFlowDirection;\nvarying vec3 vMountainStreamWorldPosition;\nuniform float uStreamTime;\nuniform float uStreamIntensity;\nuniform float uStreamScale;');
-      shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nvec2 streamFlowDirection=normalize(vMountainStreamFlowDirection);\nvec2 streamCrossDirection=vec2(-streamFlowDirection.y,streamFlowDirection.x);\nfloat streamAlong=dot(vMountainStreamWorldPosition.xz,streamFlowDirection);\nfloat streamAcross=dot(vMountainStreamWorldPosition.xz,streamCrossDirection);\nfloat streamCurrentA=sin(streamAlong*uStreamScale-uStreamTime*1.7);\nfloat streamCurrentB=sin((streamAlong*.63+streamAcross*.35)*uStreamScale-uStreamTime*1.1);\nfloat streamGlint=smoothstep(.72,1.55,streamCurrentA+streamCurrentB);\ndiffuseColor.rgb*=1.0+streamGlint*uStreamIntensity;');
+      shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vMountainStreamFlowDirection;\nvarying vec3 vMountainStreamWorldPosition;\nuniform float uStreamTime;\nuniform float uStreamIntensity;\nuniform float uStreamScale;\nuniform vec2 uStreamWind;\nuniform float uStreamTurbulence;');
+      shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nvec2 streamFlowDirection=normalize(vMountainStreamFlowDirection);\nvec2 streamCrossDirection=vec2(-streamFlowDirection.y,streamFlowDirection.x);\nfloat streamAlong=dot(vMountainStreamWorldPosition.xz,streamFlowDirection);\nfloat streamAcross=dot(vMountainStreamWorldPosition.xz,streamCrossDirection);\nfloat streamCurrentA=sin(streamAlong*uStreamScale-uStreamTime*1.7);\nfloat streamCurrentB=sin((streamAlong*.63+streamAcross*.35)*uStreamScale-uStreamTime*1.1);\nfloat streamWindRipple=sin(dot(vMountainStreamWorldPosition.xz,uStreamWind)*.16-uStreamTime*.72);\nfloat streamGlint=smoothstep(.72,1.55,streamCurrentA+streamCurrentB+streamWindRipple*uStreamTurbulence*.18);\ndiffuseColor.rgb*=1.0+streamGlint*uStreamIntensity;');
     };
-    streamMaterial.customProgramCacheKey=()=> 'mountain-stream-currents-downhill-v2';
+    streamMaterial.customProgramCacheKey=()=> 'mountain-stream-currents-downhill-v3';
     mountainStreamFlowMaterials.push({uniforms:streamFlowUniforms,speed:streamFlow.speed});
     const mountainStreams=new THREE.Mesh(streamGeometry,streamMaterial);
     mountainStreams.name='open-world-mountain-valley-streams';mountainStreams.castShadow=false;mountainStreams.receiveShadow=false;scene.add(mountainStreams);
@@ -1601,18 +1601,18 @@ function buildWorld() {
     poolWaterGeometry.setAttribute('position',new THREE.Float32BufferAttribute(poolPlan.waterPositions,3));
     poolWaterGeometry.setIndex(poolPlan.waterIndices);poolWaterGeometry.computeVertexNormals();poolWaterGeometry.computeBoundingSphere();
     const rippleConfig=createMountainPoolRippleConfig({speed:1.05,intensity:.11,scale:.34});
-    const rippleUniforms={time:{value:0},intensity:{value:rippleConfig.intensity},scale:{value:rippleConfig.scale}};
+    const rippleUniforms={time:{value:0},intensity:{value:rippleConfig.intensity},scale:{value:rippleConfig.scale},wind:{value:new THREE.Vector2()},turbulence:{value:0}};
     const poolWaterMaterial=new THREE.MeshStandardMaterial({color:0x739da2,roughness:.2,metalness:.06,transparent:true,opacity:.88,depthWrite:false,side:THREE.DoubleSide});
     poolWaterMaterial.onBeforeCompile=shader=>{
       shader.uniforms.uPoolTime=rippleUniforms.time;
       shader.uniforms.uPoolIntensity=rippleUniforms.intensity;
-      shader.uniforms.uPoolScale=rippleUniforms.scale;
+      shader.uniforms.uPoolScale=rippleUniforms.scale;\n      shader.uniforms.uPoolWind=rippleUniforms.wind;\n      shader.uniforms.uPoolTurbulence=rippleUniforms.turbulence;
       shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vPoolWorldPosition;');
       shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvPoolWorldPosition=(modelMatrix*vec4(transformed,1.0)).xyz;');
-      shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vPoolWorldPosition;\nuniform float uPoolTime;\nuniform float uPoolIntensity;\nuniform float uPoolScale;');
-      shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat poolRippleA=sin((vPoolWorldPosition.x+vPoolWorldPosition.z*0.63)*uPoolScale-uPoolTime*1.35);\nfloat poolRippleB=sin((vPoolWorldPosition.z-vPoolWorldPosition.x*0.41)*uPoolScale*0.72-uPoolTime*0.82);\nfloat poolGlint=smoothstep(0.55,1.35,poolRippleA+poolRippleB);\ndiffuseColor.rgb*=1.0+poolGlint*uPoolIntensity;');
+      shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vPoolWorldPosition;\nuniform float uPoolTime;\nuniform float uPoolIntensity;\nuniform float uPoolScale;\nuniform vec2 uPoolWind;\nuniform float uPoolTurbulence;');
+      shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat poolRippleA=sin((vPoolWorldPosition.x+vPoolWorldPosition.z*0.63)*uPoolScale-uPoolTime*1.35);\nfloat poolRippleB=sin((vPoolWorldPosition.z-vPoolWorldPosition.x*0.41)*uPoolScale*0.72-uPoolTime*0.82);\nfloat poolWindWave=sin(dot(vPoolWorldPosition.xz,uPoolWind)*.22-uPoolTime*.58);\nfloat poolGlint=smoothstep(0.55,1.35,poolRippleA+poolRippleB+poolWindWave*uPoolTurbulence*.2);\ndiffuseColor.rgb*=1.0+poolGlint*uPoolIntensity;');
     };
-    poolWaterMaterial.customProgramCacheKey=()=> 'mountain-pool-ripples-v1';
+    poolWaterMaterial.customProgramCacheKey=()=> 'mountain-pool-wind-ripples-v2';
     poolRippleMaterials.push({uniforms:rippleUniforms,speed:rippleConfig.speed});
     const poolWater=new THREE.Mesh(poolWaterGeometry,poolWaterMaterial);
     poolWater.name='open-world-mountain-stream-natural-pools';poolWater.castShadow=false;poolWater.receiveShadow=false;scene.add(poolWater);
@@ -1643,17 +1643,17 @@ function buildWorld() {
       cascadeGeometry.setAttribute('position',new THREE.Float32BufferAttribute(streamDetail.fallPositions,3));
       cascadeGeometry.setIndex(streamDetail.fallIndices);cascadeGeometry.computeVertexNormals();cascadeGeometry.computeBoundingSphere();
       const flowConfig=createWaterfallFlowConfig({speed:1.15,intensity:.14});
-      const flowUniforms={time:{value:0},intensity:{value:flowConfig.intensity}};
+      const flowUniforms={time:{value:0},intensity:{value:flowConfig.intensity},wind:{value:new THREE.Vector2()},turbulence:{value:0}};
       const cascadeMaterial=new THREE.MeshStandardMaterial({color:0xa8c9ce,roughness:.2,metalness:.04,transparent:true,opacity:.78,side:THREE.DoubleSide,depthWrite:false});
       cascadeMaterial.onBeforeCompile=shader=>{
         shader.uniforms.uWaterfallTime=flowUniforms.time;
-        shader.uniforms.uWaterfallIntensity=flowUniforms.intensity;
+        shader.uniforms.uWaterfallIntensity=flowUniforms.intensity;\n        shader.uniforms.uWaterfallWind=flowUniforms.wind;\n        shader.uniforms.uWaterfallTurbulence=flowUniforms.turbulence;
         shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWaterfallWorldPosition;');
         shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvWaterfallWorldPosition=(modelMatrix*vec4(transformed,1.0)).xyz;');
-        shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWaterfallWorldPosition;\nuniform float uWaterfallTime;\nuniform float uWaterfallIntensity;');
-        shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat waterfallWave=sin(vWaterfallWorldPosition.y*2.6-uWaterfallTime*2.4+vWaterfallWorldPosition.x*0.42+vWaterfallWorldPosition.z*0.31);\nfloat waterfallGlint=smoothstep(0.35,0.98,waterfallWave);\ndiffuseColor.rgb*=1.0+waterfallGlint*uWaterfallIntensity;\ndiffuseColor.a*=0.94+waterfallGlint*0.06;');
+        shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWaterfallWorldPosition;\nuniform float uWaterfallTime;\nuniform float uWaterfallIntensity;\nuniform vec2 uWaterfallWind;\nuniform float uWaterfallTurbulence;');
+        shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat waterfallWave=sin(vWaterfallWorldPosition.y*2.6-uWaterfallTime*2.4+vWaterfallWorldPosition.x*0.42+vWaterfallWorldPosition.z*0.31);\nfloat waterfallWindRipple=sin(dot(vWaterfallWorldPosition.xz,uWaterfallWind)*.19-uWaterfallTime*.66);\nfloat waterfallGlint=smoothstep(0.35,0.98,waterfallWave+waterfallWindRipple*uWaterfallTurbulence*.16);\ndiffuseColor.rgb*=1.0+waterfallGlint*uWaterfallIntensity;\ndiffuseColor.a*=0.94+waterfallGlint*0.06;');
       };
-      cascadeMaterial.customProgramCacheKey=()=> 'mountain-waterfall-flow-v1';
+      cascadeMaterial.customProgramCacheKey=()=> 'mountain-waterfall-wind-flow-v2';
       waterfallFlowMaterials.push({uniforms:flowUniforms,speed:flowConfig.speed});
       const cascadeMesh=new THREE.Mesh(cascadeGeometry,cascadeMaterial);
       cascadeMesh.name='open-world-mountain-stream-small-waterfalls';cascadeMesh.castShadow=false;cascadeMesh.receiveShadow=false;scene.add(cascadeMesh);
@@ -3318,7 +3318,7 @@ function updateOpenWorldWeather(dt){
   if(!weatherProfile||!scene)return;
   weatherClock+=Math.max(0,Math.min(.05,dt||0));
   const weather=sampleOpenWorldWeather(weatherProfile,weatherClock);
-  const foliageWind=sampleOpenWorldWindDynamics(weatherProfile,weatherClock,weather);
+  const foliageWind=sampleOpenWorldWindDynamics(weatherProfile,weatherClock,weather);\n  for(const flow of mountainStreamFlowMaterials){flow.uniforms.wind.value.set(foliageWind.x,foliageWind.z);flow.uniforms.turbulence.value=foliageWind.turbulence;}\n  for(const ripple of poolRippleMaterials){ripple.uniforms.wind.value.set(foliageWind.x,foliageWind.z);ripple.uniforms.turbulence.value=foliageWind.turbulence;}\n  for(const flow of waterfallFlowMaterials){flow.uniforms.wind.value.set(foliageWind.x,foliageWind.z);flow.uniforms.turbulence.value=foliageWind.turbulence;}
   if(weatherMist){
     const mistState=sampleOpenWorldMistOpacity(weather.mistIntensity);
     const anchor=car?.position||camera?.position;
