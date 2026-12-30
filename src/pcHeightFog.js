@@ -26,8 +26,9 @@ export function samplePCHeightFog({profile='high',rainIntensity=0,mistIntensity=
 
 const setVector=(target,value)=>{
  if(!target||!value)return;
- if(typeof target.set==='function')target.set(Number(value.x)||0,Number(value.y)||0,Number(value.z)||0);
- else{target.x=Number(value.x)||0;target.y=Number(value.y)||0;target.z=Number(value.z)||0;}
+ const x=Number(value.x),y=Number(value.y),z=Number(value.z),safe={x:Number.isFinite(x)?x:0,y:Number.isFinite(y)?y:0,z:Number.isFinite(z)?z:0};
+ if(typeof target.set==='function')target.set(safe.x,safe.y,safe.z);
+ else Object.assign(target,safe);
 };
 const setColor=(target,value)=>{
  if(!target||value===undefined||value===null)return;
