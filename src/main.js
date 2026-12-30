@@ -1421,11 +1421,42 @@ function buildWorld() {
     mountainShrubGeometry.setAttribute('position',new THREE.Float32BufferAttribute(mountainShrubData.positions,3));
     mountainShrubGeometry.setIndex(new THREE.BufferAttribute(mountainShrubData.indices,1));
     mountainShrubGeometry.computeVertexNormals();mountainShrubGeometry.computeBoundingSphere();
+    const mountainConiferMaterial=mat(0x294633,.97,0);
+    const mountainBroadleafMaterial=mat(0x4d6845,.98,0);
+    const mountainShrubMaterial=mat(0x69734a,.98,0);
+    const configureMountainFoliageWind=(material,bounds)=>{
+      material.onBeforeCompile=shader=>{
+        shader.uniforms.uFoliageTime={value:0};
+        shader.uniforms.uFoliageWind={value:new THREE.Vector2(0,0)};
+        shader.uniforms.uFoliageSway={value:0};
+        shader.uniforms.uFoliageBaseY={value:bounds.min[1]};
+        shader.uniforms.uFoliageHeight={value:Math.max(.01,bounds.max[1]-bounds.min[1])};
+        shader.vertexShader=shader.vertexShader.replace(
+          '#include <common>',
+          '#include <common>\nuniform float uFoliageTime;\nuniform vec2 uFoliageWind;\nuniform float uFoliageSway;\nuniform float uFoliageBaseY;\nuniform float uFoliageHeight;'
+        ).replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+          float mountainFoliageHeight=clamp((position.y-uFoliageBaseY)/max(uFoliageHeight,.001),0.0,1.0);
+          float mountainFoliageWave=sin(uFoliageTime*.72+instanceMatrix[3].x*.008+instanceMatrix[3].z*.011+position.x*.13);
+          float mountainFoliageBend=(.045+mountainFoliageWave*.022)*uFoliageSway*mountainFoliageHeight*mountainFoliageHeight;
+          transformed.x+=uFoliageWind.x*mountainFoliageBend+mountainFoliageWave*.012*uFoliageSway*mountainFoliageHeight;
+          transformed.z+=uFoliageWind.y*mountainFoliageBend;
+          `
+        );
+        material.userData.foliageWindShader=shader;
+      };
+      material.customProgramCacheKey=()=>'macro-drift-mountain-organic-foliage-wind-v1';
+      foliageWindMaterials.push(material);
+    };
+    configureMountainFoliageWind(mountainConiferMaterial,mountainConiferData.bounds);
+    configureMountainFoliageWind(mountainBroadleafMaterial,mountainBroadleafData.bounds);
+    configureMountainFoliageWind(mountainShrubMaterial,mountainShrubData.bounds);
     const coniferTrunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.22,.38,4.8,5),mat(0x51402f,.98,0),ecologyPlan.coniferCount);
-    const coniferCanopies=new THREE.InstancedMesh(mountainConiferGeometry,mat(0x294633,.97,0),ecologyPlan.coniferCount);
+    const coniferCanopies=new THREE.InstancedMesh(mountainConiferGeometry,mountainConiferMaterial,ecologyPlan.coniferCount);
     const broadleafTrunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.28,.46,4.2,5),mat(0x594331,.98,0),ecologyPlan.broadleafCount);
-    const broadleafCanopies=new THREE.InstancedMesh(mountainBroadleafGeometry,mat(0x4d6845,.98,0),ecologyPlan.broadleafCount);
-    const alpineScrub=new THREE.InstancedMesh(mountainShrubGeometry,mat(0x69734a,.98,0),ecologyPlan.scrubCount);
+    const broadleafCanopies=new THREE.InstancedMesh(mountainBroadleafGeometry,mountainBroadleafMaterial,ecologyPlan.broadleafCount);
+    const alpineScrub=new THREE.InstancedMesh(mountainShrubGeometry,mountainShrubMaterial,ecologyPlan.scrubCount);
     for(const mesh of [coniferTrunks,coniferCanopies,broadleafTrunks,broadleafCanopies,alpineScrub]){mesh.castShadow=false;mesh.receiveShadow=false;}
     coniferTrunks.name='open-world-ecology-conifer-trunks';coniferCanopies.name='open-world-ecology-conifer-crowns';broadleafTrunks.name='open-world-ecology-broadleaf-trunks';broadleafCanopies.name='open-world-ecology-broadleaf-groves';alpineScrub.name='open-world-ecology-alpine-scrub';
     ecologyPlan.conifers.forEach((tree,index)=>{
