@@ -29,6 +29,6 @@ test('the generated first mountain ring is connected to open-world-only physics 
  assert.equal(colliders.circles.length,36);
  assert.match(main,/createOpenWorldMountainCliffColliders\(mountainPlan\.peaks/);
  assert.match(main,/OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS=\{segments:\[\],circles:\[\]\}/);
- assert.match(main,/colliders:activeGameMode==='openWorld'\?\{segments:\[\.\.\.OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS\.segments,\.\.\.OPEN_WORLD_SCENERY_COLLIDERS\.segments,\.\.\.OPEN_WORLD_ROADSIDE_COLLIDERS\.segments,\.\.\.OPEN_WORLD_RETAINING_WALL_COLLIDERS\.segments,\.\.\.OPEN_WORLD_ROAD_CUT_COLLIDERS\.segments,\.\.\.OPEN_WORLD_DRAINAGE_HEADWALL_COLLIDERS\.segments\]/);
+ assert.match(main,/colliders:activeGameMode==='openWorld'\?\{segments:\[\.\.\.OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS\.segments,\.\.\.OPEN_WORLD_SCENERY_COLLIDERS\.segments,\.\.\.OPEN_WORLD_ROADSIDE_COLLIDERS\.segments,\.\.\.OPEN_WORLD_RETAINING_WALL_COLLIDERS\.segments,\.\.\.OPEN_WORLD_ROAD_CUT_COLLIDERS\.segments,\.\.\.OPEN_WORLD_DRAINAGE_HEADWALL_COLLIDERS\.segments,\.\.\.OPEN_WORLD_SCENIC_STOP_COLLIDERS\.segments,\.\.\.OPEN_WORLD_TRAFFIC_COLLIDERS\.segments,\.\.\.OPEN_WORLD_DISCOVERY_LANDMARK_COLLIDERS\.segments\]/);
  assert.match(html,/build-480-mountain-cliff-collision-1/);
 });
