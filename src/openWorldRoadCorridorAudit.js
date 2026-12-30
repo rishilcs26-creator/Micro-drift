@@ -20,7 +20,7 @@ export function auditOpenWorldRoadCorridors(roads,heightAt,{
    const along=-road.length*.5+road.length*station/stations;
    const cx=road.x+Math.sin(road.yaw)*along,cz=road.z+Math.cos(road.yaw)*along;
    for(const side of [-1,1]){
-    let previousHeight=roadElevation,previousOffset=0,previousX=cx+Math.cos(road.yaw)*halfWidth*side,previousZ=cz-Math.sin(road.yaw)*halfWidth*side;
+    let previousHeight=roadElevation,previousOffset=halfWidth,previousX=cx+Math.cos(road.yaw)*halfWidth*side,previousZ=cz-Math.sin(road.yaw)*halfWidth*side;
     for(const offset of lateralOffsets){
      const lateral=halfWidth+offset;
      const x=cx+Math.cos(road.yaw)*lateral*side,z=cz-Math.sin(road.yaw)*lateral*side;
