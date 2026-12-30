@@ -849,6 +849,14 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Mobile LOD articulation remains disabled until the reduced mobile meshes receive their own equivalent geometry and pivot verification. A browser-rendered visual review and target-PC performance benchmark remain separate follow-up checks; source-level geometry success is not presented as a measured FPS result.
 
 
+## Live browser wheel-pivot validation gate
+
+- Offline pinned-GLB verification remains necessary but is no longer the sole gate for PC wheel articulation. The browser loader runs the same pivot-isolation validator against the actual loaded Three.js scene before allowing wheel animation.
+- The live gate checks each recovered wheel's local geometry centre, local-X spin response, stable world-space pivot centre and unchanged body-mesh world matrices while a temporary spin is applied and restored.
+- If segmentation or live validation fails, the loader removes recovered wheel nodes, restores original body geometry, pivot positions and hidden child visibility, and loads the complete original GLB with static wheels. The vehicle remains usable; no unverified partial wheel rig is allowed to animate.
+- Mobile LOD wheels remain static regardless of the full-resolution asset verification flag until the reduced meshes receive their own runtime gate.
+- The pinned-asset runtime workflow calls the same validator used by the browser loader, so the offline test and live gate share one implementation. Browser visual review remains a separate final check for wheel placement, orientation and suspension appearance.
+
 ## Surface traction telemetry semantics
 
 - The engine's current `wheelSlipRatio` is calculated as `max(0, requestedDriveForce / availableDrivenGrip - 1)`. It is a traction-demand deficit proxy used by the traction-control logic; it is not a kinematic longitudinal tire-slip ratio because the engine does not independently integrate wheel angular speed.
