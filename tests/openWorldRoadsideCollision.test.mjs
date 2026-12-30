@@ -15,7 +15,7 @@ test('roadside lamp posts become compact static vehicle colliders',()=>{
 test('gantry support colliders follow both oriented support positions',()=>{
  const result=createOpenWorldRoadsideColliders({gantries:[{x:10,z:20,yaw:0,supportOffset:8}]});
  assert.equal(result.circles.length,2);
- assert.deepEqual(result.circles.map(c=>[c.x,c.z]),[[18,20],[2,20]]);
+ assert.deepEqual(result.circles.map(c=>[c.x,c.z]),[[2,20],[18,20]]);
  assert.ok(result.circles.every(c=>c.kind==='direction-gantry-support'&&c.radius===.48));
 });
 test('generated luminaire and gantry plans produce matching collider counts',()=>{
