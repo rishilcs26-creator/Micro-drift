@@ -22,3 +22,10 @@ test('provides paired vertex flow distances that increase along each channel',()
   assert.ok(values.at(-1)>values[0]);
  }
 });
+
+
+test('provides signed paired side coordinates for bank-aware shading',()=>{
+ const p=createMountainStreamPlan(args);
+ assert.equal(p.sideCoordinates.length,p.vertexCount);
+ for(let i=0;i<p.sideCoordinates.length;i+=2){assert.equal(p.sideCoordinates[i],-1);assert.equal(p.sideCoordinates[i+1],1);}
+});
