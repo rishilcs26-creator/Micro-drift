@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createOpenWorldTrafficPlan} from '../src/openWorldTraffic.js';
+import {MAPS,buildOpenWorldGeometry} from '../src/maps.js';
 import {createOpenWorldTestFleet} from '../src/openWorldTestFleet.js';
 import {readFile} from 'node:fs/promises';
 
@@ -36,6 +37,21 @@ test('test cars exercise real static collision geometry and report impacts',()=>
  const report=fleet.getReport();
  assert.ok(report.collisionEvents>0,'autonomous car should contact the deliberately placed wall');
  assert.ok(report.incidents.some(e=>e.type==='collision'));
+});
+
+test('all eleven open-world destinations receive eight autonomous physics test cars',()=>{
+ const mapEntries=Object.values(MAPS);
+ assert.equal(mapEntries.length,11);
+ for(const [index,map] of mapEntries.entries()){
+  const layout=buildOpenWorldGeometry(map);
+  const plan=createOpenWorldTrafficPlan(layout.ribbons,{maxVehicles:8,laneOffset:2.15,seed:index+2101});
+  assert.equal(plan.length,8,map.id+' should receive eight test cars');
+  const fleet=createOpenWorldTestFleet(plan,{mapId:map.id,maxAgents:8});
+  assert.equal(fleet.getReport().agentCount,8,map.id+' fleet count');
+  const vehicles=fleet.step(1/60,{bounds,surfaceAt:()=> 'asphalt',terrainHeightAt:()=>0});
+  assert.equal(vehicles.length,8,map.id+' live physics vehicles');
+  assert.ok(vehicles.every(v=>[v.x,v.z,v.yaw,v.speed].every(Number.isFinite)),map.id+' finite starting state');
+ }
 });
 
 test('test fleet rejects invalid settings and safely handles empty routes',()=>{
