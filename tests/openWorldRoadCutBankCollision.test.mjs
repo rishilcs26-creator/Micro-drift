@@ -6,7 +6,7 @@ import {readFileSync} from 'node:fs';
 const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 test('cut-bank collision boundaries follow the exact inner toe and outer crest vertices',()=>{
- const plan={positions:[0,0,1,0,4,2, 10,0,1,10,4,2],banks:[{vertexStart:0,vertexCount:6}]};
+ const plan={positions:[0,0,1,0,4,2,0,0,3, 10,0,1,10,4,2,10,0,3],banks:[{vertexStart:0,vertexCount:6}]};
  const result=createOpenWorldRoadCutBankColliders(plan);
  assert.equal(result.segments.length,4);
  assert.deepEqual([result.segments[0].x1,result.segments[0].z1,result.segments[0].x2,result.segments[0].z2],[0,1,10,1]);
