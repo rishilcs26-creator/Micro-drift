@@ -18,6 +18,13 @@ test('player and invisible QA fleet consume the same rendered terrain height sam
  assert.equal((main.match(/terrainHeightAt:sampleOpenWorldGroundHeight/g)||[]).length,2,'player and QA fleet share one contact sampler');
  assert.match(main,/terrainGradeAt:openWorldTerrainHeightSampler/);
  assert.match(main,/terrainGradeAt:activeGameMode==='openWorld'\?openWorldTerrainHeightSampler:null/);
+ assert.ok(main.indexOf('const mountainPlan=createDistantMountainRangePlan')<main.indexOf('const landscape=createOpenWorldLandscapePlan'),'mountain heightfield must exist before regional vegetation placement');
+ assert.match(main,/const ground=sampleOpenWorldGroundHeight\(tree\.x,tree\.z\)/);
+ assert.match(main,/const ground=sampleOpenWorldGroundHeight\(shrub\.x,shrub\.z\)/);
+ assert.match(main,/const ground=sampleOpenWorldGroundHeight\(flower\.x,flower\.z\)/);
+ assert.match(main,/const ground=sampleOpenWorldGroundHeight\(rock\.x,rock\.z\)/);
+ assert.match(main,/groundY:\(x,z\)=>sampleOpenWorldGroundHeight\(x,z\)/);
+
 });
 
 test('terrain sampler is cleared when the world rebuilds so race mode cannot inherit old map elevation',async()=>{
