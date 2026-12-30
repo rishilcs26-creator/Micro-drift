@@ -91,6 +91,7 @@ flowchart TD
   MAIN --> MAPS[src/maps.js: map definitions and road layouts]
   MAIN --> WORLD[buildWorld: selected-map lifecycle]
   WORLD --> TERRAIN[Terrain plan, height and surface samplers]
+  TERRAIN --> HEIGHT[Shared rendered terrain height sampler]
   WORLD --> ROADS[Roads, bridges, shoulders, structures and colliders]
   WORLD --> NATURE[Mountains, geology, vegetation, water and wildlife]
   WORLD --> WEATHER[Weather, day/night, wind, fog and wetness]
@@ -113,7 +114,7 @@ flowchart TD
   FLEET --> HEAT[50x50 actual-visited-cell heatmap]
   FLEET --> RECOVERY[Spatial hash, avoidance and physical recovery]
   FLEET --> INTEL[Incidents, samples, per-agent metrics and export]
-  TESTS[186+ Node test files] --> CI[GitHub Actions]
+  TESTS[190 Node test files] --> CI[GitHub Actions]
   CI --> MERGE[Validated merge to main]
   MERGE --> PAGES[GitHub Pages deployment]
 ```
@@ -186,7 +187,7 @@ The suite currently contains 190 `.test.mjs` files. Important test families incl
 | Tyres, brakes and suspension | `tireContactPatch.test.mjs`, `combinedSlip.test.mjs`, `brakeThermals.test.mjs`, `suspensionGeometry.test.mjs` | Component-level dynamics and thermal/geometry contracts. |
 | Open-world maps | `openWorldTerrain.test.mjs`, `openWorldLandscape.test.mjs`, `openWorldRoadInfrastructure.test.mjs`, `openWorldArchitecture.test.mjs` | Deterministic plans, geometry contracts and world-system integration. |
 | World collisions | `openWorldSceneryCollisionIntegration.test.mjs`, `openWorldMountainCliffCollision.test.mjs`, `openWorldRoadsideCollision.test.mjs` | Collision proxy generation and source integration. |
-| Terrain contact | `openWorldLandscapeApron.test.mjs`, `wheelContactPhysics.test.mjs`, `openWorldTerrainPhysicsIntegration.test.mjs` | Shared rendered height sampling, terrain-relative wheel compression, slope normals and player/QA sampler wiring. |
+| Terrain contact | `openWorldLandscapeApron.test.mjs`, `wheelContactPhysics.test.mjs`, `openWorldTerrainPhysicsIntegration.test.mjs` | Shared triangle-consistent rendered height sampling, terrain-relative wheel compression, slope normals and player/QA sampler wiring. |
 | Autonomous QA | `openWorldCoveragePlan.test.mjs`, `openWorldTestFleet.test.mjs`, `openWorldFleetAvoidance.test.mjs` | Route generation, scheduling, coverage, avoidance and recovery contracts. |
 | PC visuals | `pcCinematicLighting.test.mjs`, `pcCascadedShadows.test.mjs`, `pcVehicleReflections.test.mjs`, `postProcessing` tests | Rendering configuration and lifecycle contracts. |
 | Vehicle asset pipeline | `referenceVehicleModels.test.mjs`, `vehicleWheelSegmentation.test.mjs`, `vehicleAssetDiagnostics.test.mjs` | Asset references, wheel isolation and diagnostics. |
@@ -209,7 +210,7 @@ The suite currently contains 190 `.test.mjs` files. Important test families incl
 ## Known gaps and next milestones
 
 1. **World geography and density:** extend the new regional road hierarchy into authored terrain-following routes, meaningful settlements and discoverable destinations across more of the full map envelope. The current regional network is about 2.1 km across and is not yet terrain-height graded.
-2. **Terrain traversability:** the regional landscape apron now supplies one bilinear height sampler to its rendered mesh, player vehicle and invisible QA fleet. Mountain-belt height collision, full-map heightfield continuity, water boundaries, and a unified static-world collision system still need to be integrated.
+2. **Terrain traversability:** the regional landscape apron now supplies one triangle-consistent height sampler to its rendered mesh, player vehicle and invisible QA fleet. Mountain-belt height collision, full-map heightfield continuity, water boundaries, and a unified static-world collision system still need to be integrated.
 3. **Vehicle runtime:** inspect all four original GLBs in the actual browser; validate scale, ground contact, wheel pivots/axes, suspension travel and articulation before enabling wheel animation.
 4. **Driving quality:** test braking, acceleration, drift initiation/release, surface changes, jumps, collisions, recovery and long sessions with repeatable telemetry.
 5. **Visual world finish:** create distinctive art direction per destination, high-density but coherent vegetation/architecture, cinematic lighting, PBR surfaces, water, weather and atmosphere.
