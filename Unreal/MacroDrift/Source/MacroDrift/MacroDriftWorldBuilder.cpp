@@ -249,6 +249,7 @@ void AMacroDriftWorldBuilder::BuildRoadPuddles()
         Puddle->SetMobility(EComponentMobility::Movable);
         Puddle->bUseAsyncCooking = true;
         Puddle->RegisterComponent();
+        UKismetProceduralMeshLibrary::CalculateTangentsForMesh(Vertices, Triangles, UVs, Normals, Tangents);
         Puddle->CreateMeshSection_LinearColor(0, Vertices, Triangles, Normals, UVs, Colours, Tangents, false);
         UMaterialInstanceDynamic* Dynamic = UMaterialInstanceDynamic::Create(Base, this);
         if (Dynamic)
