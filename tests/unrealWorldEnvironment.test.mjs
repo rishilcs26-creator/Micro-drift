@@ -402,6 +402,12 @@ test('alpine instance families receive deterministic per-instance material varia
  assert.match(material,/bounded_roughness/);
  assert.match(material,/connect\(varied_roughness, "", bounded_roughness, "Input"\)/);
  assert.match(material,/connect_material_property\(bounded_roughness, "", unreal\.MaterialProperty\.MP_ROUGHNESS\)/);
+ assert.match(material,/MaterialExpressionComponentMask/);
+ assert.match(material,/vertex_roughness\.set_editor_property\("a", True\)/);
+ assert.match(material,/connect\(vertex_color, "", vertex_roughness, "Input"\)/);
+ assert.match(material,/connect\(varied_roughness, "", biome_roughness, "A"\)/);
+ assert.match(material,/connect\(vertex_roughness, "", biome_roughness, "B"\)/);
+ assert.match(material,/connect\(biome_roughness, "", bounded_roughness, "Input"\)/);
 });
 
 
@@ -429,4 +435,7 @@ test('alpine terrain vertex colours stratify exposed rock and high-altitude snow
  assert.match(source,/const float MineralStrength = 1\.0f \+ MineralGrain \* 0\.045f \+ FineGrain \* 0\.018f/);
  assert.match(source,/const FLinearColor Mottled = Stratified \* MineralStrength/);
  assert.match(source,/FMath::Lerp\(Mottled, FLinearColor/);
+ assert.match(source,/const float GroundRoughness = FMath::Lerp\(0\.96f, 0\.82f, SlopeBlend\)/);
+ assert.match(source,/TerrainColour\.A = FMath::Lerp\(GroundRoughness, 0\.68f, SnowBlend\)/);
+ assert.match(source,/Colours\.Add\(TerrainColour\)/);
 });
