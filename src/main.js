@@ -1484,6 +1484,14 @@ function buildWorld() {
       waterfallFlowMaterials.push({uniforms:flowUniforms,speed:flowConfig.speed});
       const cascadeMesh=new THREE.Mesh(cascadeGeometry,cascadeMaterial);
       cascadeMesh.name='open-world-mountain-stream-small-waterfalls';cascadeMesh.castShadow=false;cascadeMesh.receiveShadow=false;scene.add(cascadeMesh);
+      if(streamDetail.plungeFoamVertexCount){
+        const plungeFoamGeometry=new THREE.BufferGeometry();
+        plungeFoamGeometry.setAttribute('position',new THREE.Float32BufferAttribute(streamDetail.plungeFoamPositions,3));
+        plungeFoamGeometry.setIndex(streamDetail.plungeFoamIndices);plungeFoamGeometry.computeVertexNormals();plungeFoamGeometry.computeBoundingSphere();
+        const plungeFoamMaterial=new THREE.MeshStandardMaterial({color:0xe1eeee,roughness:.34,metalness:0,transparent:true,opacity:.48,depthWrite:false,side:THREE.DoubleSide});
+        const plungeFoamMesh=new THREE.Mesh(plungeFoamGeometry,plungeFoamMaterial);
+        plungeFoamMesh.name='open-world-mountain-waterfall-plunge-pool-foam';plungeFoamMesh.castShadow=false;plungeFoamMesh.receiveShadow=false;scene.add(plungeFoamMesh);
+      }
       const sprayPlan=createMountainWaterfallSprayPlan({fallPositions:streamDetail.fallPositions,seed:Object.keys(MAPS).indexOf(map.id)+8849,maxDroplets:144,spread:3.4,minHeight:.7,maxHeight:5.2});
       if(sprayPlan.dropletCount){
         const sprayGeometry=new THREE.BufferGeometry();
