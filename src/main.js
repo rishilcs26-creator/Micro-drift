@@ -1424,7 +1424,9 @@ function buildWorld() {
     registerMountainBankWetnessMaterial(streamBankMaterial,streamBankUniforms);
     const streamBankMesh=new THREE.Mesh(streamBankGeometry,streamBankMaterial);
     streamBankMesh.name='open-world-mountain-stream-natural-banks';streamBankMesh.castShadow=false;streamBankMesh.receiveShadow=true;scene.add(streamBankMesh);
-    const streamStones=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),mat(0x77766f,.96,0),streamDetail.rockCount);
+    const streamStoneMaterial=new THREE.MeshStandardMaterial({color:0x77766f,roughness:.96,metalness:0});
+    registerMountainBankWetnessMaterial(streamStoneMaterial,streamBankUniforms);
+    const streamStones=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),streamStoneMaterial,streamDetail.rockCount);
     const streamStoneTransform=new THREE.Object3D();
     streamDetail.stones.forEach((stone,index)=>{streamStoneTransform.position.set(stone.x,stone.y+stone.scale*.28,stone.z);streamStoneTransform.rotation.set(.12,stone.rotation,.08);streamStoneTransform.scale.set(stone.scale*1.15,stone.scale*.62,stone.scale*.88);streamStoneTransform.updateMatrix();streamStones.setMatrixAt(index,streamStoneTransform.matrix);});
     streamStones.instanceMatrix.needsUpdate=true;streamStones.name='open-world-mountain-stream-rounded-stones';streamStones.castShadow=false;streamStones.receiveShadow=false;scene.add(streamStones);
