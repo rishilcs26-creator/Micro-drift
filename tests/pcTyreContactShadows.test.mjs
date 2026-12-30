@@ -24,3 +24,19 @@ test('contact shadows follow actual wheel world positions for different vehicle 
  assert.equal(removed.length,4);
  assert.ok(shadows.spots.every(spot=>spot.material.disposed));
 });
+
+test('contact shadows conform independently to sampled terrain height at each wheel',()=>{
+ class Vector3{constructor(x=0,y=0,z=0){Object.assign(this,{x,y,z});}}
+ class CircleGeometry{dispose(){}}
+ class ShaderMaterial{constructor(o){Object.assign(this,o);}dispose(){}}
+ class Mesh{constructor(g,m){this.geometry=g;this.material=m;this.position={x:0,y:0,z:0};this.scale={set(){}};this.rotation={x:0};}}
+ const scene={add(){},remove(){}};
+ const shadows=createPCTyreContactShadows({THREE:{Mesh,CircleGeometry,ShaderMaterial,Vector3},scene,profile:'high'});
+ const heights=[.4,1.1,2.3,-.2];
+ const entries=heights.map((height,i)=>({mesh:{getWorldPosition(target){target.x=i*2;target.y=height+.3;target.z=i;return target;}}}));
+ const sampled=[];
+ shadows.update({wheelEntries:entries,groundHeightAt:(x,z)=>{sampled.push([x,z]);return heights[Math.round(x/2)];}});
+ assert.equal(sampled.length,4);
+ for(let i=0;i<4;i++)assert.ok(Math.abs(shadows.spots[i].position.y-(heights[i]+.018))<1e-9);
+ shadows.dispose();
+});
