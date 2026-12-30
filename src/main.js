@@ -775,6 +775,7 @@ function disposeSceneResource(object){
   if(object.material){for(const material of Array.isArray(object.material)?object.material:[object.material])if(material&&typeof material.dispose==='function')material.dispose();}
 }
 function buildWorld() {
+  OPEN_WORLD_SCENERY_COLLIDERS={segments:[],circles:[]};
   pcComposerState?.dispose();pcComposerState=null;pcBloomSelectionCar=null;
   pcCascadedShadowState?.dispose();pcCascadedShadowState=null;pcTyreContactShadowState?.dispose();pcTyreContactShadowState=null;
   disposePCVehicleReflections(pcVehicleReflectionState);
