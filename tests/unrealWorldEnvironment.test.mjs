@@ -806,3 +806,17 @@ test('high-end PC terrain geometry defaults to a denser grid with an explicit sc
  assert.match(source,/Vertices\.Reserve\(N \* N\)/);
  assert.match(source,/Triangles\.Reserve\(\(N - 1\) \* \(N - 1\) \* 6\)/);
 });
+
+
+test('alpine terrain gains altitude-masked multi-scale rock microrelief without changing valley drainage',()=>{
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ const start=source.indexOf('float AMacroDriftWorldBuilder::SampleTerrainHeight');
+ const end=source.indexOf('\nFVector AMacroDriftWorldBuilder::SampleRoadCenter',start);
+ const sampler=source.slice(start,end);
+ assert.match(sampler,/const float RockMask = FMath::SmoothStep\(260\.0f, 820\.0f, BaseHeight\)/);
+ assert.match(sampler,/const float RibField = FMath::Sin/);
+ assert.match(sampler,/const float RibDetail = FMath::Sin/);
+ assert.match(sampler,/const float FineRockGrain = FMath::Sin/);
+ assert.match(sampler,/return BaseHeight \+ RockRelief/);
+ assert.match(sampler,/DrainageCut = FMath::Max\(DrainageCut, Incision\)/);
+});
