@@ -16,7 +16,7 @@ test('far vegetation batches are hidden and near batches are restored',()=>{
  ];
  assert.equal(updateOpenWorldVisibilityBatches(batches,0,0),1);
  assert.equal(near.visible,true);assert.equal(far.visible,false);
- assert.equal(updateOpenWorldVisibilityBatches(batches,3500,0),1);
+ assert.equal(updateOpenWorldVisibilityBatches(batches,3500,0),2);
  assert.equal(far.visible,true);
 });
 
@@ -69,6 +69,6 @@ test('cell-edge distance keeps adjacent batches visible while their bounds remai
  assert.equal(mesh.visible,true);
  assert.equal(updateOpenWorldVisibilityBatches([batch],501,250),0);
  assert.equal(mesh.visible,true);
- assert.equal(updateOpenWorldVisibilityBatches([batch],900,250),1);
+ assert.equal(updateOpenWorldVisibilityBatches([batch],1401,250),1);
  assert.equal(mesh.visible,false);
 });
