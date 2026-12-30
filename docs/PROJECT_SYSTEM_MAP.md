@@ -825,3 +825,4 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The route planner accepts independent row and column counts; its default remains square for existing callers. The actual measured coverage grid remains a separate 50 × 50 structure and is populated only by observed agent visits, never by assigned routes.
 - The player simulation remains isolated from the background fleet. The coverage planner cache key and entry HTML cache token are advanced together so clients do not retain the previous 14 × 14 route allocation.
 - Regression coverage checks 200 unique sector IDs across all eleven destinations, deterministic plans, bounded path geometry, and the existing 50 × 50 observed-coverage contract.
+- Allocation invariant: for the configured 15 × 14 plan, `cellId` is unique for every agent and each cell's X/Z bounds use their own axis resolution; the final route endpoints remain inside the assigned sector and within the 10 km world bounds.
