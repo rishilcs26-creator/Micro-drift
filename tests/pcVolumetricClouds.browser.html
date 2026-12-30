@@ -5,6 +5,7 @@
 <script type="module">
 import * as THREE from '/node_modules/three/build/three.module.js';
 import {createPCVolumetricClouds} from '/src/pcVolumetricClouds.js';
+import {createPCHeightFogState} from '/src/pcHeightFog.js';
 
 try {
  const renderer=new THREE.WebGLRenderer({antialias:false,alpha:false,powerPreference:'high-performance'});
@@ -24,19 +25,28 @@ try {
  });
  renderer.compile(scene,camera);
  renderer.render(scene,camera);
+ const cloudProgramCount=renderer.info.programs?.length??0;
  const gl=renderer.getContext();
  const pixels=new Uint8Array(640*360*4);
  gl.readPixels(0,0,640,360,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
  let changedPixels=0;
- for(let i=0;i<pixels.length;i+=4){
-  if(Math.abs(pixels[i]-16)+Math.abs(pixels[i+1]-26)+Math.abs(pixels[i+2]-43)>12)changedPixels++;
- }
- window.__pcCloudSmoke={
-  status:'ready',profile:clouds.profile.id,visible:clouds.mesh.visible,
-  programCount:renderer.info.programs?.length??0,renderCalls:renderer.info.render.calls,
-  glError:gl.getError(),changedPixels
- };
- clouds.dispose();renderer.dispose();
+ for(let i=0;i<pixels.length;i+=4){if(Math.abs(pixels[i]-16)+Math.abs(pixels[i+1]-26)+Math.abs(pixels[i+2]-43)>12)changedPixels++;}
+ const cloudGlError=gl.getError();
+ const fogScene=new THREE.Scene();fogScene.background=new THREE.Color(0x101a2b);
+ const fogCamera=new THREE.PerspectiveCamera(70,640/360,.1,4200);fogCamera.position.set(0,5,120);fogCamera.lookAt(0,-10,-1000);
+ const fogSun=new THREE.DirectionalLight(0xffe2bd,2);fogSun.position.set(-.4,.85,.32);fogScene.add(fogSun,new THREE.AmbientLight(0xffffff,.9));
+ const groundMaterial=new THREE.MeshStandardMaterial({color:0x46515d,roughness:1});
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(2400,2400),groundMaterial);ground.rotation.x=-Math.PI/2;ground.position.y=-10;fogScene.add(ground);
+ const heightFog=createPCHeightFogState({THREE,camera:fogCamera});heightFog.setupObject(fogScene);
+ const fogBase={cameraPosition:fogCamera.position,sunPosition:fogSun.position,sunTarget:fogSun.target.position,fogColor:0x74828a,sunColor:0xffd6a1,heightFalloff:.016,baseHeight:-10,fadeStart:70,maxDistance:2600};
+ heightFog.update({...fogBase,density:.00001,scattering:0});renderer.compile(fogScene,fogCamera);renderer.render(fogScene,fogCamera);
+ const heightFogBaselineCalls=renderer.info.render.calls,heightFogBaseline=new Uint8Array(640*360*4);gl.readPixels(0,0,640,360,gl.RGBA,gl.UNSIGNED_BYTE,heightFogBaseline);
+ heightFog.update({...fogBase,density:.00024,scattering:.34});renderer.render(fogScene,fogCamera);
+ const heightFogRenderCalls=renderer.info.render.calls,heightFogPixels=new Uint8Array(640*360*4);gl.readPixels(0,0,640,360,gl.RGBA,gl.UNSIGNED_BYTE,heightFogPixels);
+ let heightFogChangedPixels=0;for(let i=0;i<heightFogPixels.length;i+=4){if(Math.abs(heightFogPixels[i]-heightFogBaseline[i])+Math.abs(heightFogPixels[i+1]-heightFogBaseline[i+1])+Math.abs(heightFogPixels[i+2]-heightFogBaseline[i+2])>5)heightFogChangedPixels++;}
+ const heightFogProgramCount=Math.max(0,(renderer.info.programs?.length??0)-cloudProgramCount),heightFogCacheKey=groundMaterial.customProgramCacheKey(),heightFogGlError=gl.getError();
+ window.__pcCloudSmoke={status:'ready',profile:clouds.profile.id,visible:clouds.mesh.visible,programCount:cloudProgramCount,renderCalls:1,glError:cloudGlError,changedPixels,heightFogProgramCount,heightFogCacheKey,heightFogChangedPixels,heightFogBaselineCalls,heightFogRenderCalls,heightFogGlError};
+ heightFog.dispose();clouds.dispose();renderer.dispose();
 } catch(error) {
  window.__pcCloudSmoke={status:'error',message:String(error?.stack||error)};
 }
