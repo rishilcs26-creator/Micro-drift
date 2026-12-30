@@ -1798,6 +1798,355 @@ function buildWorld() {
      shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvec4 macroGroundWorldPosition = modelMatrix * vec4(transformed, 1.0);\nvMacroGroundWorld = macroGroundWorldPosition.xyz;');
      shader.fragmentShader='varying vec3 vMacroGroundWorld;\nuniform float uGroundMacroScale;\nuniform float uGroundMesoScale;\nuniform float uGroundMicroScale;\nuniform float uGroundWetness;\nuniform float uGroundPuddleIntensity;\nuniform float uGroundSheen;\n'+shader.fragmentShader;
      shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nfloat macroGroundHash(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}\nfloat macroGroundNoise(vec3 p){\n vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);\n float n000=macroGroundHash(i),n100=macroGroundHash(i+vec3(1.0,0.0,0.0));\n float n010=macroGroundHash(i+vec3(0.0,1.0,0.0)),n110=macroGroundHash(i+vec3(1.0,1.0,0.0));\n float n001=macroGroundHash(i+vec3(0.0,0.0,1.0)),n101=macroGroundHash(i+vec3(1.0,0.0,1.0));\n float n011=macroGroundHash(i+vec3(0.0,1.0,1.0)),n111=macroGroundHash(i+vec3(1.0,1.0,1.0));\n return mix(mix(mix(n000,n100,f.x),mix(n010,n110,f.x),f.y),mix(mix(n001,n101,f.x),mix(n011,n111,f.x),f.y),f.z);\n}');
+     shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n\nroughnessFactor = clamp(roughnessFactor + (groundMeso - 0.5) * 0.07 + (groundMicro - 0.5) * 0.045 * groundDetailFade - uGroundSheen * (0.2 + puddleMask * 0.34), 0.32, 1.0);');shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n\nfloat groundDetailFade = 1.0 - smoothstep(420.0, 1650.0, distance(vMacroGroundWorld, cameraPosition));\nfloat groundMacro = macroGroundNoise(vMacroGroundWorld * uGroundMacroScale);\nfloat groundMeso = macroGroundNoise(vMacroGroundWorld * uGroundMesoScale);\nfloat groundMicro = 0.5;\nfloat groundGrain = 0.5;\n// Skip expensive high-frequency noise outside the near-ground detail range.\nif (groundDetailFade > 0.001) {\n groundMicro = macroGroundNoise(vMacroGroundWorld * uGroundMicroScale);\n groundGrain = macroGroundNoise(vMacroGroundWorld * 3.7);\n}\nfloat puddleNoise = macroGroundNoise(vMacroGroundWorld * vec3(0.055,0.018,0.055) + vec3(13.7,0.0,4.2));\nfloat puddleMask = smoothstep(0.58,0.76,puddleNoise) * uGroundPuddleIntensity;\nfloat poolRippleA=sin((vPoolWorldPosition.x+vPoolWorldPosition.z*0.63)*uPoolScale-uPoolTime*1.35);\nfloat poolRippleB=sin((vPoolWorldPosition.z-vPoolWorldPosition.x*0.41)*uPoolScale*0.72-uPoolTime*0.82);\nfloat poolGlint=smoothstep(0.55,1.35,poolRippleA+poolRippleB);\ndiffuseColor.rgb*=1.0+poolGlint*uPoolIntensity;');
+    };
+    poolWaterMaterial.customProgramCacheKey=()=> 'mountain-pool-ripples-v1';
+    poolRippleMaterials.push({uniforms:rippleUniforms,speed:rippleConfig.speed});
+    const poolWater=new THREE.Mesh(poolWaterGeometry,poolWaterMaterial);
+    poolWater.name='open-world-mountain-stream-natural-pools';poolWater.castShadow=false;poolWater.receiveShadow=false;scene.add(poolWater);
+    const poolShoreGeometry=new THREE.BufferGeometry();
+    poolShoreGeometry.setAttribute('position',new THREE.Float32BufferAttribute(poolPlan.shorePositions,3));
+    poolShoreGeometry.setIndex(poolPlan.shoreIndices);poolShoreGeometry.computeVertexNormals();poolShoreGeometry.computeBoundingSphere();
+    const poolShore=new THREE.Mesh(poolShoreGeometry,mat(map.id==='watch'?0x5c5c50:0x827d6c,.98,0));
+    poolShore.name='open-world-mountain-pool-shore-shelves';poolShore.castShadow=false;poolShore.receiveShadow=true;scene.add(poolShore);
+    // Dark waterline rock ribbons and small foam crescents soften the pool-to-bank transition.
+    const wetRockPlan=createMountainPoolWetRockPlan({pools:poolPlan.pools,seed:Object.keys(MAPS).indexOf(map.id)+7731,maxPatches:4,segments:24,foam:true});
+    const wetRockGeometry=new THREE.BufferGeometry();
+    wetRockGeometry.setAttribute('position',new THREE.Float32BufferAttribute(wetRockPlan.wetPositions,3));
+    wetRockGeometry.setIndex(wetRockPlan.wetIndices);wetRockGeometry.computeVertexNormals();wetRockGeometry.computeBoundingSphere();
+    if(wetRockPlan.patchCount){
+      const wetRockMaterial=registerMountainWetRockMaterial(new THREE.MeshStandardMaterial({color:0x4c5552,roughness:.94,metalness:0}));
+      const wetRockMesh=new THREE.Mesh(wetRockGeometry,wetRockMaterial);
+      wetRockMesh.name='open-world-mountain-pool-wet-rock-waterlines';wetRockMesh.castShadow=false;wetRockMesh.receiveShadow=true;scene.add(wetRockMesh);
+    }
+    if(wetRockPlan.foamIndices.length){
+      const foamGeometry=new THREE.BufferGeometry();
+      foamGeometry.setAttribute('position',new THREE.Float32BufferAttribute(wetRockPlan.foamPositions,3));
+      foamGeometry.setAttribute('color',new THREE.Float32BufferAttribute(wetRockPlan.foamColors,3));
+      foamGeometry.setIndex(wetRockPlan.foamIndices);foamGeometry.computeVertexNormals();foamGeometry.computeBoundingSphere();
+      const foamMesh=new THREE.Mesh(foamGeometry,new THREE.MeshStandardMaterial({color:0xc0d6d4,roughness:.32,metalness:0,vertexColors:true,transparent:true,opacity:.56,side:THREE.DoubleSide,depthWrite:false}));
+      foamMesh.name='open-world-mountain-pool-edge-foam';foamMesh.castShadow=false;foamMesh.receiveShadow=false;scene.add(foamMesh);
+    }
+
+    if(streamDetail.fallCount){
+      const cascadeGeometry=new THREE.BufferGeometry();
+      cascadeGeometry.setAttribute('position',new THREE.Float32BufferAttribute(streamDetail.fallPositions,3));
+      cascadeGeometry.setIndex(streamDetail.fallIndices);cascadeGeometry.computeVertexNormals();cascadeGeometry.computeBoundingSphere();
+      const flowConfig=createWaterfallFlowConfig({speed:1.15,intensity:.14});
+      const flowUniforms={time:{value:0},intensity:{value:flowConfig.intensity}};
+      const cascadeMaterial=new THREE.MeshStandardMaterial({color:0xa8c9ce,roughness:.2,metalness:.04,transparent:true,opacity:.78,side:THREE.DoubleSide,depthWrite:false});
+      cascadeMaterial.onBeforeCompile=shader=>{
+        shader.uniforms.uWaterfallTime=flowUniforms.time;
+        shader.uniforms.uWaterfallIntensity=flowUniforms.intensity;
+        shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWaterfallWorldPosition;');
+        shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvWaterfallWorldPosition=(modelMatrix*vec4(transformed,1.0)).xyz;');
+        shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWaterfallWorldPosition;\nuniform float uWaterfallTime;\nuniform float uWaterfallIntensity;');
+        shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat waterfallWave=sin(vWaterfallWorldPosition.y*2.6-uWaterfallTime*2.4+vWaterfallWorldPosition.x*0.42+vWaterfallWorldPosition.z*0.31);\nfloat waterfallGlint=smoothstep(0.35,0.98,waterfallWave);\ndiffuseColor.rgb*=1.0+waterfallGlint*uWaterfallIntensity;\ndiffuseColor.a*=0.94+waterfallGlint*0.06;');
+      };
+      cascadeMaterial.customProgramCacheKey=()=> 'mountain-waterfall-flow-v1';
+      waterfallFlowMaterials.push({uniforms:flowUniforms,speed:flowConfig.speed,baseIntensity:flowConfig.intensity,rainResponse:.85});
+      const cascadeMesh=new THREE.Mesh(cascadeGeometry,cascadeMaterial);
+      cascadeMesh.name='open-world-mountain-stream-small-waterfalls';cascadeMesh.castShadow=false;cascadeMesh.receiveShadow=false;scene.add(cascadeMesh);
+      if(streamDetail.plungeFoamVertexCount){
+        const plungeFoamGeometry=new THREE.BufferGeometry();
+        plungeFoamGeometry.setAttribute('position',new THREE.Float32BufferAttribute(streamDetail.plungeFoamPositions,3));
+        plungeFoamGeometry.setIndex(streamDetail.plungeFoamIndices);plungeFoamGeometry.computeVertexNormals();plungeFoamGeometry.computeBoundingSphere();
+        const plungeFoamMaterial=new THREE.MeshStandardMaterial({color:0xe1eeee,roughness:.34,metalness:0,transparent:true,opacity:.48,depthWrite:false,side:THREE.DoubleSide});
+        registerMountainPlungeFoamMaterial(plungeFoamMaterial,flowUniforms);
+        const plungeFoamMesh=new THREE.Mesh(plungeFoamGeometry,plungeFoamMaterial);
+        plungeFoamMesh.name='open-world-mountain-waterfall-plunge-pool-foam';plungeFoamMesh.castShadow=false;plungeFoamMesh.receiveShadow=false;scene.add(plungeFoamMesh);
+      }
+      const sprayPlan=createMountainWaterfallSprayPlan({fallPositions:streamDetail.fallPositions,seed:Object.keys(MAPS).indexOf(map.id)+8849,maxDroplets:144,spread:3.4,minHeight:.7,maxHeight:5.2});
+      if(sprayPlan.dropletCount){
+        const sprayGeometry=new THREE.BufferGeometry();
+        sprayGeometry.setAttribute('position',new THREE.Float32BufferAttribute(sprayPlan.positions,3));
+        sprayGeometry.setAttribute('aSpraySize',new THREE.Float32BufferAttribute(sprayPlan.sizes,1));
+        sprayGeometry.setAttribute('aSprayPhase',new THREE.Float32BufferAttribute(sprayPlan.phases,1));
+        sprayGeometry.setAttribute('aSprayVelocity',new THREE.Float32BufferAttribute(sprayPlan.velocities,3));
+        sprayGeometry.computeBoundingSphere();
+        // The vertex shader moves each droplet up to ~2 m from its authored point.
+        if(sprayGeometry.boundingSphere)sprayGeometry.boundingSphere.radius+=2.1;
+        const sprayUniforms={time:{value:0},rain:{value:0}};
+        const sprayMaterial=new THREE.PointsMaterial({color:0xc4d9dc,size:.72,sizeAttenuation:true,transparent:true,opacity:.48,depthWrite:false});
+        sprayMaterial.onBeforeCompile=shader=>{
+          shader.uniforms.uSprayTime=sprayUniforms.time;\n          shader.uniforms.uSprayRain=sprayUniforms.rain;
+          shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute float aSprayPhase;\nattribute float aSpraySize;\nattribute vec3 aSprayVelocity;\nuniform float uSprayTime;\nuniform float uSprayRain;\nvarying float vSprayFade;');
+          shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfloat sprayAge=mod(uSprayTime+aSprayPhase,2.6);\ntransformed+=aSprayVelocity*sprayAge;\nvSprayFade=smoothstep(0.0,0.28,sprayAge)*(1.0-smoothstep(2.05,2.6,sprayAge));');
+          shader.vertexShader=shader.vertexShader.replace('gl_PointSize = size;','gl_PointSize = size*aSpraySize*(0.78+0.22*sin(sprayAge*3.1+aSprayPhase))*(1.0+uSprayRain);');
+          shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vSprayFade;');
+          shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.a*=vSprayFade;\nfloat sprayDisc=length(gl_PointCoord-vec2(0.5));\ndiffuseColor.a*=1.0-smoothstep(0.24,0.5,sprayDisc);');
+        };
+        sprayMaterial.customProgramCacheKey=()=> 'animated-waterfall-mist-v3-rain-size';
+        const spray=new THREE.Points(sprayGeometry,sprayMaterial);
+        spray.name='open-world-mountain-waterfall-mist-and-spray';spray.frustumCulled=true;scene.add(spray);
+        waterfallFlowMaterials.push({uniforms:sprayUniforms,speed:1.0});
+      }
+    }
+
+
+
+    // Full-scale destination buildings replace the former tiny plaza-style scenery.
+    // Each building is planned clear of every drivable road and rendered through
+    // the shared static-box batcher to keep draw calls bounded on mobile GPUs.
+    const architecturePlan=createOpenWorldArchitecturePlan({
+      roads:trackData.roads,districts:openWorldLayout.districts,
+      seed:Object.keys(MAPS).indexOf(map.id)+41
+    });
+    buildOpenWorldArchitecture({
+      plan:architecturePlan,
+      addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(scene,w,h,d,material,x,y,z,rx,ry,rz),
+      mat
+    });
+    const trafficPlan=createOpenWorldTrafficPlan(openWorldLayout.ribbons,{maxVehicles:8,laneOffset:2.15,seed:Object.keys(MAPS).indexOf(map.id)+2101});
+    if(trafficPlan.length){
+      const count=trafficPlan.length,pose=new THREE.Object3D();
+      const bodyGeometry=new THREE.BoxGeometry(1.9,.68,4.1),cabinGeometry=new THREE.BoxGeometry(1.52,.68,2.05);
+      const wheelGeometry=new THREE.CylinderGeometry(.34,.34,.22,12);wheelGeometry.rotateZ(Math.PI/2);
+      const bodyMaterial=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.52,metalness:.28});
+      const cabinMaterial=new THREE.MeshStandardMaterial({color:0x25343b,roughness:.3,metalness:.42});
+      const wheelMaterial=new THREE.MeshStandardMaterial({color:0x171b20,roughness:.88,metalness:.08});
+      const lampMaterial=new THREE.MeshStandardMaterial({color:0xffedc9,emissive:0xffd38c,emissiveIntensity:.2,transparent:true,opacity:.15,roughness:.25});
+      const tailMaterial=new THREE.MeshStandardMaterial({color:0xb61f20,emissive:0x8d1014,emissiveIntensity:.55,transparent:true,opacity:.8,roughness:.35});
+      const body=new THREE.InstancedMesh(bodyGeometry,bodyMaterial,count),cabin=new THREE.InstancedMesh(cabinGeometry,cabinMaterial,count);
+      const wheels=new THREE.InstancedMesh(wheelGeometry,wheelMaterial,count*4);
+      const headlights=new THREE.InstancedMesh(new THREE.BoxGeometry(.28,.16,.12),lampMaterial,count*2),taillights=new THREE.InstancedMesh(new THREE.BoxGeometry(.28,.16,.12),tailMaterial,count*2);
+      const palette=[0x9d3430,0xc5c8c2,0x263b4b,0xb18b55,0x34383b];
+      trafficPlan.forEach((vehicle,index)=>{body.setColorAt(index,new THREE.Color(palette[vehicle.paint%palette.length]));});
+      if(body.instanceColor)body.instanceColor.needsUpdate=true;
+      for(const batch of [body,cabin,wheels,headlights,taillights]){batch.castShadow=false;batch.receiveShadow=false;scene.add(batch);}
+      ambientTraffic={plan:trafficPlan,body,cabin,wheels,headlights,taillights,headlightMaterial:lampMaterial};
+    }
+    const windowPlan=createDestinationWindowGlowPlan(architecturePlan.buildings,{maxWindows:240,seed:Object.keys(MAPS).indexOf(map.id)+1701});
+    if(windowPlan.length){
+      const windowGeometry=new THREE.BoxGeometry(1,1,.12);
+      const windowMaterial=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xffc98a,emissiveIntensity:.15,roughness:.3,metalness:.05,transparent:true,opacity:0,depthWrite:false});
+      const windowMesh=new THREE.InstancedMesh(windowGeometry,windowMaterial,windowPlan.length),windowPose=new THREE.Object3D();
+      windowPlan.forEach((window,index)=>{
+        windowPose.position.set(window.x,window.y,window.z);windowPose.rotation.set(0,window.yaw,0);windowPose.scale.set(window.width,window.height,1);windowPose.updateMatrix();windowMesh.setMatrixAt(index,windowPose.matrix);
+        const tint=new THREE.Color().setHSL(.105+window.warmth*.035,.42,.72+window.warmth*.12);windowMesh.setColorAt(index,tint);
+      });
+      windowMesh.instanceMatrix.needsUpdate=true;if(windowMesh.instanceColor)windowMesh.instanceColor.needsUpdate=true;
+      windowMesh.name='destination-building-night-window-glow';windowMesh.castShadow=false;windowMesh.receiveShadow=false;scene.add(windowMesh);
+      destinationWindowGlow={mesh:windowMesh,material:windowMaterial};
+    }
+  }
+  for(const road of trackData.roads)addBox(scene,road.width,.055,road.length,track,road.x,-.06,road.z,0,road.yaw,0);
+  // Continuous shoulder ribbons are laid first; the asphalt ribbon sits slightly
+  // higher, leaving a visible, textured verge without narrowing the drivable lane.
+  const shoulderKind=openWorldLayout?'grass':map.offroad==='cloth'?'cloth':map.offroad==='cardboard'?'cardboard':map.offroad==='metal'?'brushed':(['wood','oak','floorboard'].includes(map.offroad)?'wood':'paper');
+  const shoulderMaterial=texturedMaterial(map.paper,shoulderKind,.88,map.offroad==='metal'?.16:0,{bumpScale:.012});
+  const earthworkMaterial=texturedMaterial(openWorldLayout?0x526044:map.paper,openWorldLayout?'grass':shoulderKind,.96,0,{bumpScale:.024});
+  const hardShoulderMaterial=openWorldLayout?texturedMaterial(0x777a76,'concrete',.94,0,{bumpScale:.018}):null;
+  const roadPaths=openWorldLayout?openWorldLayout.ribbons.map(points=>({points,width:9.2,closed:false})):[{points:map.route,width:map.laneWidth,closed:true}];
+  for(let i=0;i<roadPaths.length;i++){
+    const path=roadPaths[i];
+    // Build 2.40: continuous edge guides and broken centre lines, batched per road.
+    const markingPlan=createTrackMarkingPlan(path.points,path.width,path.closed);
+    const addMarkingBatch=(name,items,color)=>{
+      if(!items.length)return;
+      const material=new THREE.MeshStandardMaterial({color,roughness:.82,metalness:.02});
+      const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),material,items.length);
+      mesh.name=name;mesh.receiveShadow=false;mesh.castShadow=false;
+      const transform=new THREE.Object3D();
+      items.forEach((item,index)=>{
+        transform.position.set(item.x,-.008,item.z);transform.rotation.set(0,item.yaw,0);
+        transform.scale.set(item.width,.012,item.length);transform.updateMatrix();mesh.setMatrixAt(index,transform.matrix);
+      });
+      mesh.instanceMatrix.needsUpdate=true;scene.add(mesh);
+    };
+    addMarkingBatch('visual-road-centre-dashes-'+i,markingPlan.centre,0xe9b85b);
+    addMarkingBatch('visual-road-edge-lines-'+i,markingPlan.edges,0xd9d9d1);
+    // Build 2.41: low alternating kerbs trace the inside of meaningful bends.
+    // Two instanced batches keep kilometre-scale maps inexpensive to render.
+    const kerbs=createCornerKerbPlan(path.points,path.width,path.closed);
+    for(const accent of [true,false]){
+      const batch=kerbs.filter(item=>item.accent===accent);if(!batch.length)continue;
+      const material=new THREE.MeshStandardMaterial({color:accent?map.accent:0xe5dfd1,roughness:.78,metalness:.025});
+      const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),material,batch.length);
+      mesh.name=(accent?'visual-apex-kerbs-accent-':'visual-apex-kerbs-light-')+i;mesh.castShadow=false;mesh.receiveShadow=true;
+      const transform=new THREE.Object3D();
+      batch.forEach((item,index)=>{transform.position.set(item.x,.015,item.z);transform.rotation.set(0,item.yaw,0);transform.scale.set(item.width,item.height,item.length);transform.updateMatrix();mesh.setMatrixAt(index,transform.matrix);});
+      mesh.instanceMatrix.needsUpdate=true;scene.add(mesh);
+    }
+
+    // A second, wider natural verge grades the road into the surrounding landscape.
+    // It is a continuous low-profile ribbon, not a raised platform or artificial track edge.
+    if(openWorldLayout){
+      const earthwork=createRoadEarthworkPlan([{points:path.points,width:path.width,closed:path.closed}])[0];
+      if(earthwork){
+        const outer=buildTrackRibbon(path.points,earthwork.outerWidth,path.closed);
+        const outerGeometry=new THREE.BufferGeometry();
+        outerGeometry.setAttribute('position',new THREE.Float32BufferAttribute(outer.positions,3));
+        outerGeometry.setAttribute('uv',new THREE.Float32BufferAttribute(outer.uvs,2));
+        outerGeometry.setIndex(outer.indices);outerGeometry.computeVertexNormals();outerGeometry.computeBoundingSphere();
+        const earth= new THREE.Mesh(outerGeometry,earthworkMaterial);
+        earth.name='full-scale-road-earthwork-verge-'+i;earth.position.y=-.052;earth.receiveShadow=true;earth.castShadow=false;scene.add(earth);
+      }
+    }
+    // Wide paved emergency shoulders give the full-scale routes a believable roadside recovery zone.
+    if(openWorldLayout){
+      const emergency=createEmergencyShoulderPlan([{points:path.points,width:path.width,closed:path.closed}],{extraWidth:6.4,minRoadWidth:6,maxRoads:1})[0];
+      if(emergency){
+        const paved=buildTrackRibbon(emergency.points,emergency.shoulderWidth,emergency.closed);
+        const pavedGeometry=new THREE.BufferGeometry();
+        pavedGeometry.setAttribute('position',new THREE.Float32BufferAttribute(paved.positions,3));
+        pavedGeometry.setAttribute('uv',new THREE.Float32BufferAttribute(paved.uvs,2));
+        pavedGeometry.setIndex(paved.indices);pavedGeometry.computeVertexNormals();pavedGeometry.computeBoundingSphere();
+        const hardShoulder=new THREE.Mesh(pavedGeometry,hardShoulderMaterial);
+        hardShoulder.name='full-scale-paved-emergency-shoulder-'+i;hardShoulder.position.y=-.039;hardShoulder.receiveShadow=true;hardShoulder.castShadow=false;scene.add(hardShoulder);
+      }
+    }
+    const shoulder=buildTrackRibbon(path.points,path.width+2.4,path.closed);
+    const shoulderGeometry=new THREE.BufferGeometry();
+    shoulderGeometry.setAttribute('position',new THREE.Float32BufferAttribute(shoulder.positions,3));
+    shoulderGeometry.setAttribute('uv',new THREE.Float32BufferAttribute(shoulder.uvs,2));
+    shoulderGeometry.setIndex(shoulder.indices);shoulderGeometry.computeVertexNormals();shoulderGeometry.computeBoundingSphere();
+    const verge=new THREE.Mesh(shoulderGeometry,shoulderMaterial);verge.name='continuous-road-shoulder-'+i;
+    verge.position.y=-.034;verge.receiveShadow=true;verge.castShadow=false;scene.add(verge);
+    const asphalt=buildTrackRibbon(path.points,path.width,path.closed);
+    const roadGeometry=new THREE.BufferGeometry();
+    roadGeometry.setAttribute('position',new THREE.Float32BufferAttribute(asphalt.positions,3));
+    roadGeometry.setAttribute('uv',new THREE.Float32BufferAttribute(asphalt.uvs,2));
+    roadGeometry.setIndex(asphalt.indices);roadGeometry.computeVertexNormals();roadGeometry.computeBoundingSphere();
+    const roadMaterial=track.clone();roadMaterial.side=THREE.DoubleSide;if(weatherProfile){registerWeatherMaterial(roadMaterial);registerOpenWorldRoadWetnessMaterial(roadMaterial);}const roadMesh=new THREE.Mesh(roadGeometry,roadMaterial);
+    roadMesh.name=openWorldLayout?'continuous-open-world-street-ribbon-'+i:'continuous-racing-road-ribbon';
+    roadMesh.position.y=-.026;roadMesh.receiveShadow=true;roadMesh.castShadow=false;scene.add(roadMesh);
+  }
+  // Two lightweight overhead bridge portals per destination create a readable
+  // sense of built infrastructure. Their piers sit beyond the shoulder and
+  // the 5.2 m opening clears every car; these are scenery, never colliders.
+  const bridgePlan=buildBridgePlan(trackData.roads,{maxStructures:2,minLength:24,minSpacing:34,shoulder:1.35,clearance:5.2});
+  // Build 2.38: route-relative road-level lighting, set well beyond the shoulder.
+  // Lamps are visual scenery only; no collision bodies or driving obstacles are added.
+  buildRoadsideLighting({roads:trackData.roads,addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(scene,w,h,d,material,x,y,z,rx,ry,rz),mat});
+  // Build 2.39: reflective route-edge delineators improve corner/road readability.
+  // Posts are placed outside the shoulder and remain scenery-only (no colliders).
+  buildRoadDelineators({roads:trackData.roads,accent:map.accent,addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(scene,w,h,d,material,x,y,z,rx,ry,rz),mat});
+  // Full-scale free-drive roads receive restrained steel safety barriers on
+  // selected longer stretches. They remain outside the road and add no colliders.
+  if(openWorldLayout){
+    buildRoadBarriers({
+      roads:trackData.roads,accent:map.accent,maxSegments:120,segmentLength:14,offset:1.8,
+      addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(scene,w,h,d,material,x,y,z,rx,ry,rz),
+      mat
+    });
+  }
+
+  const bridgeMetal=mat(map.id==='watch'||map.id==='mechanic'||map.id==='vinyl'?0x77736b:map.id==='attic'||map.id==='domino'?0x8a6442:0x6c6255,.52,.48);
+  const bridgeAccent=mat(map.accent,.4,.32);
+  for(let i=0;i<bridgePlan.length;i++){
+    const bridge=bridgePlan[i],yaw=bridge.yaw,rx=Math.cos(yaw),rz=-Math.sin(yaw);
+    for(const side of [-1,1]){
+      const x=bridge.x+rx*bridge.supportOffset*side,z=bridge.z+rz*bridge.supportOffset*side;
+      addBox(scene,.42,5.15,.48,bridgeMetal,x,2.575,z,0,yaw,0);
+      addBox(scene,.58,.22,.62,bridgeAccent,x,4.72,z,0,yaw,0);
+      addBox(scene,.2,2.2,.2,bridgeAccent,x-rx*.18,2.35,z-rz*.18,0,yaw,side*.24);
+    }
+    addBox(scene,bridge.span,.48,.72,bridgeMetal,bridge.x,5.02,bridge.z,0,yaw,0);
+    addBox(scene,bridge.span*.82,.1,.78,bridgeAccent,bridge.x,5.31,bridge.z,0,yaw,0);
+    for(let j=-2;j<=2;j++){
+      const offset=j*bridge.span*.13,x=bridge.x+rx*offset,z=bridge.z+rz*offset;
+      addBox(scene,.12,.52,.12,bridgeAccent,x,5.02,z,0,yaw,0);
+    }
+  }
+  // Stage 4: legacy circuit surfacing. Raised edge rumble strips, broken
+  // centre dashes and inset reflector studs clarify the racing line at speed.
+  // These are visual-only static batches; they do not alter collision or grip.
+  const stripeMat=mat(map.id==='mechanic'?0xe6c34b:0xe8dfc7,.72,.08);
+  const edgeMat=mat(map.accent,.38,.36);
+  const reflectorMat=new THREE.MeshStandardMaterial({color:0xe4d6a6,roughness:.24,metalness:.42,emissive:0x44351b,emissiveIntensity:.16});
+  for(const road of trackData.roads){
+    const yaw=road.yaw||0,half=Math.max(.5,road.width*.5-.16);
+    const count=Math.max(0,Math.floor((road.length-1.2)/4.2));
+    for(let i=0;i<count;i++){
+      const along=-road.length*.5+1.1+i*4.2;
+      const x=road.x+Math.sin(yaw)*along,z=road.z+Math.cos(yaw)*along;
+      addBox(scene,.075,.012,1.65,stripeMat,x,-.025,z,0,yaw,0);
+      for(const side of [-1,1]){
+        const ex=x+Math.cos(yaw)*half*side,ez=z-Math.sin(yaw)*half*side;
+        addBox(scene,.11,.026,.58,edgeMat,ex,-.019,ez,0,yaw,0);
+      }
+    }
+  }
+  // Reflectors are a single bounded instance batch, not hundreds of separate draws.
+  const reflectorStuds=[];
+  for(const road of trackData.roads){
+    const yaw=road.yaw||0,studs=Math.max(1,Math.floor(road.length/8));
+    for(let i=0;i<=studs;i++){
+      const along=-road.length*.5+i*(road.length/studs);
+      for(const side of [-1,1]){
+        const x=road.x+Math.sin(yaw)*along+Math.cos(yaw)*(road.width*.5-.08)*side;
+        const z=road.z+Math.cos(yaw)*along-Math.sin(yaw)*(road.width*.5-.08)*side;
+        reflectorStuds.push({x,z,yaw});
+      }
+    }
+  }
+  if(reflectorStuds.length){
+    const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(.16,.035,.22),reflectorMat,reflectorStuds.length);
+    mesh.name='track-edge-reflectors';mesh.castShadow=false;mesh.receiveShadow=false;
+    const transform=new THREE.Object3D();
+    reflectorStuds.forEach((item,index)=>{transform.position.set(item.x,-.005,item.z);transform.rotation.set(0,item.yaw,0);transform.updateMatrix();mesh.setMatrixAt(index,transform.matrix);});
+    mesh.instanceMatrix.needsUpdate=true;scene.add(mesh);
+  }
+  for(const barrier of trackData.rails)addBox(scene,barrier.width,.22,barrier.length,rail,barrier.x,.055,barrier.z,0,barrier.yaw,0);
+  // Stage 5: static tyre scuffs and chipped road-edge finish, batched by material.
+  // These visual-only marks never enter vehicle collision or surface-grip systems.
+  const surfaceDetails=createTrackSurfaceDetails(map);
+  const makeWearBatch=(name,items,material)=>{
+    if(!items.length)return;
+    const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),material,items.length);
+    mesh.name=name;mesh.receiveShadow=false;mesh.castShadow=false;
+    const transform=new THREE.Object3D();
+    items.forEach((item,index)=>{
+      transform.position.set(item.x,-.028+index*.0000001,item.z);
+      transform.rotation.set(0,item.yaw,0);
+      transform.scale.set(item.width,.003,item.length);
+      transform.updateMatrix();mesh.setMatrixAt(index,transform.matrix);
+    });
+    mesh.instanceMatrix.needsUpdate=true;scene.add(mesh);
+  };
+  makeWearBatch('visual-tyre-scuffs',surfaceDetails.scuffs,
+    new THREE.MeshStandardMaterial({color:map.id==='mechanic'?0x111719:0x242321,roughness:.99,transparent:true,opacity:.25,depthWrite:false}));
+  makeWearBatch('visual-road-edge-chips',surfaceDetails.edgeChips,
+    new THREE.MeshStandardMaterial({color:map.accent,roughness:.88,metalness:.04,transparent:true,opacity:.42,depthWrite:false}));
+
+  // Material discs are both visible PBR surface patches and share the same
+  // surfaceType tags consumed by the unified vehicle friction table.
+  const surfaceLooks={
+    grass:[0x54734b,.96,0],dirt:[0x76583e,.98,0],gravel:[0x77766e,.92,0],rock:[0x686b69,.94,0],
+    sand:[0xb49a6a,.98,0],mud:[0x554638,.99,0],snow:[0xe1e8eb,.96,0],ice:[0x9ebec9,.22,.08],
+    asphalt:[0x343a3d,.9,0],wetAsphalt:[0x26343a,.28,.06],concrete:[0x92928a,.92,0],
+    varnished:[0x68452d,.24,0],notebook:[0xe8e0c9,.94,0],eraser:[0xc77f91,.96,0],
+    sandpaper:[0x242424,.95,.12],blueprint:[0x174d82,.78,0],file:[0x555b5e,.45,.88],
+    oak:[0x66513c,.56,0],cloth:[0x536d80,.94,0],honey:[0xc98a20,.03,0],
+    floorboard:[0x795638,.8,0],cardboard:[0x9a6d42,.88,0],plastic:[0xd64a32,.2,0],trainwood:[0xd5b17a,.62,0]
+  };
+  if(openWorldTerrainPlan){
+    const groundDetail=createOpenWorldGroundDetailConfig(),groundMaps=createSurfaceDetailMaps('dirt');
+    const blendPlan=createOpenWorldTerrainBlendPlan({terrainPlan:openWorldTerrainPlan,palettes:Object.fromEntries(Object.entries(surfaceLooks).map(([key,value])=>[key,value[0]])),subdivisionsPerTile:openWorldLayout?(pcGraphicsDevice?groundDetail.pcSubdivisions:groundDetail.mobileSubdivisions):8,blendWidth:72});
+    const groundGeometry=new THREE.BufferGeometry();
+    groundGeometry.setAttribute('position',new THREE.Float32BufferAttribute(blendPlan.positions,3));
+    groundGeometry.setAttribute('color',new THREE.Float32BufferAttribute(blendPlan.colors,3));
+    const groundUvs=new Float32Array(blendPlan.positions.length/3*2);
+    for(let vertex=0;vertex<blendPlan.positions.length/3;vertex++){groundUvs[vertex*2]=blendPlan.positions[vertex*3]/groundDetail.textureRepeat;groundUvs[vertex*2+1]=blendPlan.positions[vertex*3+2]/groundDetail.textureRepeat;}
+    groundGeometry.setAttribute('uv',new THREE.BufferAttribute(groundUvs,2));
+    groundGeometry.setIndex(blendPlan.indices);
+    groundGeometry.computeVertexNormals();
+    
+    const groundMaterial=new THREE.MeshStandardMaterial({color:0xffffff,map:getSurfaceMaps().dirt,normalMap:groundMaps.normalMap,normalScale:new THREE.Vector2(.48,.48),roughnessMap:groundMaps.roughnessMap,vertexColors:true,roughness:.97,metalness:0});
+    groundDetailMaterial=groundMaterial;
+    groundMaterial.onBeforeCompile=shader=>{
+     shader.uniforms.uGroundMacroScale={value:groundDetail.macroScale};
+     shader.uniforms.uGroundMesoScale={value:groundDetail.mesoScale};
+     shader.uniforms.uGroundMicroScale={value:groundDetail.microScale};
+     shader.uniforms.uGroundWetness={value:0};
+     shader.uniforms.uGroundPuddleIntensity={value:0};
+     shader.uniforms.uGroundSheen={value:0};
+     groundMaterial.userData.groundDetailShader=shader;
+     shader.vertexShader='varying vec3 vMacroGroundWorld;\n'+shader.vertexShader;
+     shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvec4 macroGroundWorldPosition = modelMatrix * vec4(transformed, 1.0);\nvMacroGroundWorld = macroGroundWorldPosition.xyz;');
+     shader.fragmentShader='varying vec3 vMacroGroundWorld;\nuniform float uGroundMacroScale;\nuniform float uGroundMesoScale;\nuniform float uGroundMicroScale;\nuniform float uGroundWetness;\nuniform float uGroundPuddleIntensity;\nuniform float uGroundSheen;\n'+shader.fragmentShader;
+     shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nfloat macroGroundHash(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}\nfloat macroGroundNoise(vec3 p){\n vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);\n float n000=macroGroundHash(i),n100=macroGroundHash(i+vec3(1.0,0.0,0.0));\n float n010=macroGroundHash(i+vec3(0.0,1.0,0.0)),n110=macroGroundHash(i+vec3(1.0,1.0,0.0));\n float n001=macroGroundHash(i+vec3(0.0,0.0,1.0)),n101=macroGroundHash(i+vec3(1.0,0.0,1.0));\n float n011=macroGroundHash(i+vec3(0.0,1.0,1.0)),n111=macroGroundHash(i+vec3(1.0,1.0,1.0));\n return mix(mix(mix(n000,n100,f.x),mix(n010,n110,f.x),f.y),mix(mix(n001,n101,f.x),mix(n011,n111,f.x),f.y),f.z);\n}');
      shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nfloat groundDetailFade = 1.0 - smoothstep(420.0, 1650.0, distance(vMacroGroundWorld, cameraPosition));\nfloat groundMacro = macroGroundNoise(vMacroGroundWorld * uGroundMacroScale);\nfloat groundMeso = macroGroundNoise(vMacroGroundWorld * uGroundMesoScale);\nfloat groundMicro = 0.5;\nfloat groundGrain = 0.5;\n// Skip expensive high-frequency noise outside the near-ground detail range.\nif (groundDetailFade > 0.001) {\n groundMicro = macroGroundNoise(vMacroGroundWorld * uGroundMicroScale);\n groundGrain = macroGroundNoise(vMacroGroundWorld * 3.7);\n}\nfloat puddleNoise = macroGroundNoise(vMacroGroundWorld * vec3(0.055,0.018,0.055) + vec3(13.7,0.0,4.2));\nfloat puddleMask = smoothstep(0.58,0.76,puddleNoise) * uGroundPuddleIntensity;\nroughnessFactor = clamp(roughnessFactor + (groundMeso - 0.5) * 0.07 + (groundMicro - 0.5) * 0.045 * groundDetailFade - uGroundSheen * (0.2 + puddleMask * 0.34), 0.32, 1.0);');
      shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat groundTone = 1.0 + (groundMacro - 0.5) * 0.18 + (groundMeso - 0.5) * 0.09 + (groundMicro - 0.5) * 0.035 * groundDetailFade + (groundGrain - 0.5) * 0.018 * groundDetailFade;\ndiffuseColor.rgb *= groundTone;\nfloat groundDampTint = clamp(uGroundWetness * 0.12 + puddleMask * 0.18, 0.0, 0.28);\ndiffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.82,0.90,0.96), groundDampTint);
 float groundWarpA=macroGroundNoise(vMacroGroundWorld*0.011+vec3(groundMacro*3.1,0.0,groundMeso*2.7));
