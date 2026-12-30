@@ -14,6 +14,9 @@ MATERIALS = {
     "M_Concrete": {"Color", "Roughness", "Metallic"},
     "M_BridgeSteel": {"Color", "Roughness", "Metallic"},
 }
+REQUIRED_EXPRESSION_CLASSES = {
+    "M_AlpineGround": {"MaterialExpressionVertexColor"},
+}
 ROOT = "/Game/MacroDrift/Materials"
 OUTPUT_DIR = os.path.join(unreal.Paths.project_dir(), "Saved", "MacroDriftValidation")
 os.makedirs(OUTPUT_DIR, exist_ok=True)
@@ -29,20 +32,28 @@ for asset_name, required_parameters in MATERIALS.items():
 
     expressions = material.get_editor_property("expressions")
     found_parameters = set()
+    found_expression_classes = set()
     for expression in expressions:
         class_name = expression.get_class().get_name()
+        found_expression_classes.add(class_name)
         if class_name in ("MaterialExpressionScalarParameter", "MaterialExpressionVectorParameter"):
             found_parameters.add(str(expression.get_editor_property("parameter_name")))
 
     missing_parameters = sorted(required_parameters - found_parameters)
+    required_classes = REQUIRED_EXPRESSION_CLASSES.get(asset_name, set())
+    missing_expression_classes = sorted(required_classes - found_expression_classes)
     report["materials"][asset_name] = {
         "asset_path": asset_path,
         "expression_count": len(expressions),
         "found_parameters": sorted(found_parameters),
         "missing_parameters": missing_parameters,
+        "found_expression_classes": sorted(found_expression_classes),
+        "missing_expression_classes": missing_expression_classes,
     }
     if missing_parameters:
         report["failures"].append(asset_name + ": missing " + ", ".join(missing_parameters))
+    if missing_expression_classes:
+        report["failures"].append(asset_name + ": missing expression classes " + ", ".join(missing_expression_classes))
 
 report["passed"] = not report["missing_assets"] and not report["failures"]
 with open(REPORT_PATH, "w") as output:
