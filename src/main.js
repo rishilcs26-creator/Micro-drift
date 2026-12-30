@@ -1680,7 +1680,7 @@ function buildWorld() {
   buildRoadsideLighting({roads:trackData.roads,plan:roadsideLampPlan,addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(scene,w,h,d,material,x,y,z,rx,ry,rz),mat});
   if(ambientTraffic?.plan?.length){
     openWorldFleetStaticColliders={segments:[...OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.segments,...OPEN_WORLD_SCENERY_COLLIDERS.segments,...OPEN_WORLD_ROADSIDE_COLLIDERS.segments,...OPEN_WORLD_RETAINING_WALL_COLLIDERS.segments,...OPEN_WORLD_ROAD_CUT_COLLIDERS.segments,...OPEN_WORLD_DRAINAGE_HEADWALL_COLLIDERS.segments,...OPEN_WORLD_SCENIC_STOP_COLLIDERS.segments,...OPEN_WORLD_DISCOVERY_LANDMARK_COLLIDERS.segments],circles:[...OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.circles,...OPEN_WORLD_SCENERY_COLLIDERS.circles,...OPEN_WORLD_ROADSIDE_COLLIDERS.circles,...OPEN_WORLD_RETAINING_WALL_COLLIDERS.circles,...OPEN_WORLD_ROAD_REFLECTOR_COLLIDERS.circles,...OPEN_WORLD_SCENIC_STOP_COLLIDERS.circles,...OPEN_WORLD_ROADSIDE_LAMP_COLLIDERS.circles]};
-    openWorldTestFleet=createOpenWorldTestFleet(ambientTraffic.plan,{mapId:map.id,maxAgents:200,batchSize:mobileGraphics?20:40,sampleInterval:1,sampleCapacity:480,halfExtent:5000,gridColumns:50,gridRows:50});
+    openWorldTestFleet=createOpenWorldTestFleet(ambientTraffic.plan,{mapId:map.id,maxAgents:200,batchSize:mobileGraphics?20:40,initialBatchSize:mobileGraphics?4:8,frameBudgetMs:mobileGraphics?2.5:4.5,sampleInterval:1,sampleCapacity:480,halfExtent:5000,gridColumns:50,gridRows:50});
     ambientTraffic.fleet=openWorldTestFleet;
   }
   // Build 2.39: reflective route-edge delineators improve corner/road readability.
