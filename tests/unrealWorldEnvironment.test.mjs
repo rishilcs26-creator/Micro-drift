@@ -1431,3 +1431,20 @@ test('alpine stream turbidity has a delayed art-directable storm response',()=>{
  assert.match(weather,/FMath::Lerp\(0\.18f, StormRoughness, StreamTurbidity\)/);
  assert.match(weather,/FMath::Lerp\(0\.16f, 0\.04f, StreamTurbidity\)/);
 });
+
+
+test('alpine stream riffle foam gains a restrained storm response',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/TObjectPtr<UMaterialInstanceDynamic> AlpineStreamRiffleMaterial/);
+ assert.match(header,/float CurrentRiffleStormResponse = -1\.0f/);
+ const build=source.slice(source.indexOf('void AMacroDriftWorldBuilder::BuildAlpineStreamRiffles()'),
+   source.indexOf('void AMacroDriftWorldBuilder::BuildAlpineStreamBanks()'));
+ assert.match(build,/AlpineStreamRiffleMaterial = FoamMaterial/);
+ const start=source.indexOf('void AMacroDriftWorldBuilder::UpdateAlpineWeather(float');
+ const end=source.indexOf('void AMacroDriftWorldBuilder::ConfigureLighting()',start);
+ const weather=source.slice(start,end);
+ assert.match(weather,/FMath::SmoothStep\(0\.24f, 0\.86f, Weather\)/);
+ assert.match(weather,/CurrentRiffleStormResponse - RiffleStormResponse/);
+ assert.match(weather,/AlpineStreamRiffleMaterial->SetScalarParameterValue\(TEXT\("Roughness"\)/);
+});
