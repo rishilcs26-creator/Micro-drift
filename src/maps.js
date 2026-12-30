@@ -61,7 +61,7 @@ export function buildOpenWorldGeometry(map){
  const stuntYaw=Math.atan2(stuntPath.b[0]-stuntPath.a[0],stuntPath.b[1]-stuntPath.a[1]);
  const stunt={x:(stuntPath.a[0]+stuntPath.b[0])/2,z:(stuntPath.a[1]+stuntPath.b[1])/2,yaw:stuntYaw};
  // Road hierarchy now spans a connected full-region 8.6 km road network. Search the
- // enlarged playable valley for four separated road-clear destination pockets.
+ // inner valley for four road-clear POIs; eight outer settlements are placed at regional junctions below.
  const candidates=[];
  for(let x=-1320;x<=1320;x+=60)for(let z=-1320;z<=1320;z+=60){
   const clearance=Math.min(...roads.map(road=>{
