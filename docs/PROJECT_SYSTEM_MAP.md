@@ -701,3 +701,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The audit reports valid and malformed segment counts, endpoint clusters, connected components, largest component size, isolated segments, junctions and terminal endpoints.
 - The report is attached to the existing SimBot fleet export as `roadNetworkAudit`; it is diagnostic only and never changes road geometry, collision or vehicle physics.
 - A connected graph is not proof of drivable junction geometry: visual intersections, grade separation, lane continuity and collision alignment still require runtime validation.
+
+
+## C2 regional terrain transitions
+
+- The landscape apron uses quintic smootherstep blending for road-clearance relief fades, local detail fades and the regional outer edge.
+- The fade has zero first and second derivatives at both endpoints, reducing abrupt grade and curvature changes where terrain rises from the flat road datum or fades at the regional boundary.
+- The same generated heights continue to feed the indexed terrain mesh and exact piecewise-planar `heightAt` sampler; player and QA terrain contact remain aligned with rendered geometry.
+- This improves blend continuity but does not replace authored bridge/tunnel classification, engineered cut-and-fill geometry or runtime visual inspection.
