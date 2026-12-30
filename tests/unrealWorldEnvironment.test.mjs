@@ -217,9 +217,20 @@ test('bridge expansion-joint source has valid line breaks and deck has segmented
 test('arched bridge steel railings receive regenerated vertical baluster posts',()=>{
  const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
  const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
- assert.match(header,/BridgeRailingPosts/);
+ assert.match(header,/TObjectPtr<UInstancedStaticMeshComponent> BridgeRailingPosts/);
  assert.match(source,/constexpr int32 RailingPostCount = 37/);
  assert.match(source,/for \(int32 SideIndex = 0; SideIndex < 2; \+\+SideIndex\)/);
- assert.match(source,/Post->SetWorldScale3D\(FVector\(0\.11f, 0\.11f, 0\.82f\)\)/);
- assert.match(source,/BridgeRailingPosts\.Add\(Post\)/);
+ assert.match(source,/PostTransform\(FRotator::ZeroRotator/);
+ assert.match(source,/BridgeRailingPosts->AddInstanceWorldSpace\(PostTransform\)/);
+});
+
+
+test('bridge railing balusters use one instanced component rather than dozens of individual draw components',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/UInstancedStaticMeshComponent> BridgeRailingPosts/);
+ assert.match(source,/NewObject<UInstancedStaticMeshComponent>\(this\)/);
+ assert.match(source,/constexpr int32 RailingPostCount = 37/);
+ assert.match(source,/BridgeRailingPosts->AddInstanceWorldSpace\(PostTransform\)/);
+ assert.match(source,/BridgeRailingPosts->DestroyComponent\(\)/);
 });
