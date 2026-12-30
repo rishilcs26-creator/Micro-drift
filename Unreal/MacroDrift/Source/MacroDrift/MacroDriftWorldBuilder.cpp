@@ -2029,7 +2029,17 @@ void AMacroDriftWorldBuilder::SetRoadWetness(float Wetness)
             FMath::Sin(float(Index + 1) * 12.9898f) * 43758.5453f);
         const float LocalWetness = FMath::Clamp((CurrentRoadWetness - 0.025f) * Catchment * 1.22f, 0.0f, 1.0f);
         const float VisibilityThreshold = FMath::Lerp(0.11f, 0.025f, Catchment);
-        Puddle->SetVisibility(CurrentRoadWetness > VisibilityThreshold, true);
+        // A small dead band prevents visibility chatter when rain intensity
+        // hovers around a basin's activation threshold.
+        const float Hysteresis = 0.012f;
+        const bool bCurrentlyVisible = Puddle->IsVisible();
+        const bool bShouldBeVisible = bCurrentlyVisible
+            ? CurrentRoadWetness > VisibilityThreshold - Hysteresis
+            : CurrentRoadWetness > VisibilityThreshold + Hysteresis;
+        if (bShouldBeVisible != bCurrentlyVisible)
+        {
+            Puddle->SetVisibility(bShouldBeVisible, true);
+        }
 
         // Keep component transform at identity: scaling it would also pull its
         // world-positioned mesh vertices toward the actor origin.
