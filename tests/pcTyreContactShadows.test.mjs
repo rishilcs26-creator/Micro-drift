@@ -40,3 +40,19 @@ test('contact shadows conform independently to sampled terrain height at each wh
  for(let i=0;i<4;i++)assert.ok(Math.abs(shadows.spots[i].position.y-(heights[i]+.018))<1e-9);
  shadows.dispose();
 });
+
+test('contact shadow planes align to the local sampled terrain normal',()=>{
+ class Vector3{constructor(x=0,y=0,z=0){Object.assign(this,{x,y,z});}normalize(){const n=Math.hypot(this.x,this.y,this.z)||1;this.x/=n;this.y/=n;this.z/=n;return this;}}
+ class CircleGeometry{dispose(){}}
+ class ShaderMaterial{constructor(o){Object.assign(this,o);}dispose(){}}
+ class Mesh{constructor(g,m){this.geometry=g;this.material=m;this.position={x:0,y:0,z:0};this.scale={set(){}};this.rotation={x:0,z:0};this.quaternion={setFromUnitVectors(from,to){this.from={x:from.x,y:from.y,z:from.z};this.to={x:to.x,y:to.y,z:to.z};}};}}
+ const shadows=createPCTyreContactShadows({THREE:{Mesh,CircleGeometry,ShaderMaterial,Vector3},scene:{add(){},remove(){}},profile:'high'});
+ const wheel={mesh:{getWorldPosition(target){target.x=2;target.y=0;target.z=3;return target;}}};
+ const height=(x,z)=>.2*x+.1*z;
+ shadows.update({wheelEntries:[wheel],groundHeightAt:height});
+ const q=shadows.spots[0].quaternion;
+ assert.ok(Math.abs(q.to.x+0.2/Math.sqrt(1.05))<1e-9);
+ assert.ok(Math.abs(q.to.z+0.1/Math.sqrt(1.05))<1e-9);
+ assert.ok(Math.abs(shadows.spots[0].position.y-(height(2,3)+.018))<1e-9);
+ shadows.dispose();
+});
