@@ -153,10 +153,11 @@ test('adaptive fleet scheduler reduces its batch when measured update cost excee
 
 test('game loop passes uncapped wall-clock frame time to QA while physics delta stays capped',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- assert.match(main,/const rawFrameDelta=clock\\.getDelta\\(\\);\\s*const dt=Math\\.min\\(rawFrameDelta,\\.05\\);/);
- assert.match(main,/updateOpenWorldTestFleet\\(dt,rawFrameDelta\\*1000\\)/);
- assert.match(main,/function updateOpenWorldTestFleet\\(dt,frameTimeMs=dt\\*1000\\)/);
- assert.match(main,/frameTimeMs\\}\);/);
+ assert.ok(main.includes('const rawFrameDelta=clock.getDelta();'));
+ assert.ok(main.includes('const dt=Math.min(rawFrameDelta,.05);'));
+ assert.ok(main.includes('updateOpenWorldTestFleet(dt,rawFrameDelta*1000)'));
+ assert.ok(main.includes('function updateOpenWorldTestFleet(dt,frameTimeMs=dt*1000)'));
+ assert.ok(main.includes('frameTimeMs}));'));
 });
 
 test('adaptive fleet scheduler reduces work when total game frame time exceeds target',()=>{
