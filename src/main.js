@@ -1446,6 +1446,26 @@ function buildWorld() {
     meadowGrassGeometry.setIndex(new THREE.BufferAttribute(meadowGrassData.indices,1));
     meadowGrassGeometry.computeVertexNormals();meadowGrassGeometry.computeBoundingSphere();
     const meadowGrassMaterial=mat(map.id==='watch'?0x68764a:0x82905a,.99,0);meadowGrassMaterial.side=THREE.DoubleSide;
+    meadowGrassMaterial.onBeforeCompile=shader=>{
+      shader.uniforms.uFoliageTime={value:0};
+      shader.uniforms.uFoliageWind={value:new THREE.Vector2(0,0)};
+      shader.uniforms.uFoliageSway={value:0};
+      shader.vertexShader=shader.vertexShader.replace(
+        '#include <common>',
+        '#include <common>\\nuniform float uFoliageTime;\\nuniform vec2 uFoliageWind;\\nuniform float uFoliageSway;'
+      ).replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        float mountainGrassWave=sin(uFoliageTime*.96+instanceMatrix[3].x*.14+instanceMatrix[3].z*.18);
+        float mountainGrassBend=(.08+mountainGrassWave*.035)*uFoliageSway*position.y*position.y;
+        transformed.x+=uFoliageWind.x*mountainGrassBend+mountainGrassWave*.02*uFoliageSway*position.y;
+        transformed.z+=uFoliageWind.y*mountainGrassBend;
+        `
+      );
+      meadowGrassMaterial.userData.foliageWindShader=shader;
+    };
+    meadowGrassMaterial.customProgramCacheKey=()=>'macro-drift-mountain-meadow-grass-wind-v1';
+    foliageWindMaterials.push(meadowGrassMaterial);
     const meadowGrass=new THREE.InstancedMesh(meadowGrassGeometry,meadowGrassMaterial,meadowPlan.grassCount);
     const meadowFlowers=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.16,0),mat(0xd1b77b,.9,0),meadowPlan.flowerCount);
     meadowGrass.name='open-world-mountain-meadow-grass';meadowFlowers.name='open-world-mountain-wildflowers';
