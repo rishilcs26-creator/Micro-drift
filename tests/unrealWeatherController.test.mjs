@@ -64,3 +64,10 @@ test('rain smoothly drives the generated road wetness and dry presets restore it
  assert.match(source,/WorldBuilder->SetRoadWetness\(CurrentRoadWetness\)/);
  assert.match(source,/TActorIterator<AMacroDriftWorldBuilder>/);
 });
+
+test('rain streak orientation follows the local wind-advected fall direction',()=>{
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWeatherController.cpp');
+ assert.match(source,/const FVector FallDirection = FVector\(WindDrift\.X, WindDrift\.Y, -FMath::FRandRange/);
+ assert.match(source,/FRotationMatrix::MakeFromZ\(FallDirection\)/);
+ assert.match(source,/Transform\.SetRotation/);
+});
