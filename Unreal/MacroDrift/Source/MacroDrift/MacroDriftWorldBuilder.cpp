@@ -1005,6 +1005,37 @@ void AMacroDriftWorldBuilder::BuildRoadBridge()
         }
     }
 
+
+    if (BridgeCrossBeams)
+    {
+        BridgeCrossBeams->DestroyComponent();
+        BridgeCrossBeams = nullptr;
+    }
+    BridgeCrossBeams = NewObject<UInstancedStaticMeshComponent>(this);
+    if (!BridgeCrossBeams) return;
+    BridgeCrossBeams->SetupAttachment(RootComponent);
+    BridgeCrossBeams->SetStaticMesh(Cube);
+    BridgeCrossBeams->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+    BridgeCrossBeams->SetMobility(EComponentMobility::Static);
+    if (JointMaterial) BridgeCrossBeams->SetMaterial(0, JointMaterial);
+    BridgeCrossBeams->RegisterComponent();
+
+    constexpr int32 CrossBeamCount = 17;
+    for (int32 BeamIndex = 1; BeamIndex <= CrossBeamCount; ++BeamIndex)
+    {
+        const float Alpha = float(BeamIndex) / float(CrossBeamCount + 1);
+        const float T = FMath::Lerp(StartT, EndT, Alpha);
+        const FVector Center = SampleRoadCenter(T);
+        const FVector Before = SampleRoadCenter(FMath::Max(0.0f, T - 0.001f));
+        const FVector After = SampleRoadCenter(FMath::Min(1.0f, T + 0.001f));
+        const FVector Forward = (After - Before).GetSafeNormal2D();
+        const float Arch = FMath::Sin(Alpha * PI) * SpanRise;
+        const FVector BeamCenter(Center.X, Center.Y, Center.Z + 34.0f + Arch - 72.0f);
+        const FTransform BeamTransform(Forward.Rotation(), BeamCenter,
+            FVector(DeckWidth * 0.42f / 100.0f, 0.14f, 0.14f));
+        BridgeCrossBeams->AddInstanceWorldSpace(BeamTransform);
+    }
+
 }
 
 void AMacroDriftWorldBuilder::ConfigureLighting()
