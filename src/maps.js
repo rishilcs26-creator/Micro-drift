@@ -83,7 +83,7 @@ export function buildOpenWorldGeometry(map){
  const districts=[...innerDistricts,...outerSettlements];
  const start={x:(spawnA[0]+spawnB[0])/2,z:(spawnA[1]+spawnB[1])/2,yaw:spawnYaw};
  const ribbons=pathSpecs.map(path=>({points:path.points.map(point=>[point[0]*scale,point[1]*scale]),width:path.width,kind:path.kind,closed:path.closed}));
- return {roads,rails:[],ribbons,colliders:{segments:[],circles:[]},start,stunt,districts,innerDistricts,outerSettlements,regionalRoads:{pathCount:regional.pathCount,totalLength:regional.totalLength*scale,outerRadius:regional.outerRadius*scale}};
+ return {roads,rails:[],ribbons,colliders:{segments:[],circles:[]},start,stunt,districts,innerDistricts,outerSettlements,regionalRoads:{pathCount:regional.pathCount,totalLength:regional.totalLength*scale,outerRadius:regional.outerRadius*scale,outerRadiusRaw:regional.outerRadius,outerNodes:regional.outerNodes}};
 }
 
 export function buildTrackGeometry(map){
