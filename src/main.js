@@ -1256,6 +1256,8 @@ function buildWorld() {
     // Low roadside outcrops add destination-specific geology beyond the
     // shoulder while remaining scenery-only and outside the drivable corridor.
     const geologyPlan=createOpenWorldGeologyPlan({roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(MAPS).indexOf(map.id)+1201,destinationId:map.id,maxCount:144,extent:520});
+    const geologyColliders=createOpenWorldSceneryColliders({rocks:geologyPlan.rocks});
+    OPEN_WORLD_SCENERY_COLLIDERS={segments:OPEN_WORLD_SCENERY_COLLIDERS.segments,circles:[...OPEN_WORLD_SCENERY_COLLIDERS.circles,...geologyColliders.circles]};
     if(geologyPlan.rocks.length){
       const geologyMaterial=mat(0x77736a,.96,.02);
       const boulders=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),geologyMaterial,geologyPlan.rocks.length);
