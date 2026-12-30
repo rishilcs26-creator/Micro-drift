@@ -3,10 +3,12 @@
 // from one boundary to the other creates a false zero-drop path with uphill reversals.
 const wrap=(v,n)=>(v%n+n)%n;
 const circularDistance=(a,b,n)=>Math.min(Math.abs(a-b),n-Math.abs(a-b));
-export function createMountainStreamPlan({terrain=[],innerRadius=1350,outerRadius=3650,angularSegments=192,radialSegments=20,streamCount=4,width=5.2,waterLift=.32,seed=1}={}){
- if(!Array.isArray(terrain)||!terrain.length||!Number.isFinite(innerRadius)||!Number.isFinite(outerRadius)||outerRadius<=innerRadius||!Number.isInteger(angularSegments)||angularSegments<16||!Number.isInteger(radialSegments)||radialSegments<2||!Number.isInteger(streamCount)||streamCount<1||streamCount>6||![width,waterLift,seed].every(Number.isFinite)||width<1||width>12||waterLift<0||waterLift>2)throw new RangeError('Mountain stream settings are invalid');
+export function createMountainStreamPlan({terrain=[],innerRadius=1350,outerRadius=3650,angularSegments=192,radialSegments=20,streamCount=4,width=5.2,waterLift=.32,seed=1,roads=[],roadClearance=12,roadIndex=null}={}){
+ if(!Array.isArray(terrain)||!terrain.length||!Array.isArray(roads)||!Number.isFinite(roadClearance)||roadClearance<0||roadClearance>64||(roadIndex&&typeof roadIndex.isClear!=='function')||!Number.isFinite(innerRadius)||!Number.isFinite(outerRadius)||outerRadius<=innerRadius||!Number.isInteger(angularSegments)||angularSegments<16||!Number.isInteger(radialSegments)||radialSegments<2||!Number.isInteger(streamCount)||streamCount<1||streamCount>6||![width,waterLift,seed].every(Number.isFinite)||width<1||width>12||waterLift<0||waterLift>2)throw new RangeError('Mountain stream settings are invalid');
  const stride=angularSegments+1,expected=(radialSegments+1)*stride*3;
  if(terrain.length!==expected||!terrain.every(Number.isFinite))throw new RangeError('Mountain stream terrain grid is invalid');
+ for(const road of roads)if(!road||![road.x,road.z,road.yaw,road.length,road.width].every(Number.isFinite)||road.length<=0||road.width<=0)throw new RangeError('Mountain stream road descriptors are invalid');
+ const roadSafetyIndex=roadIndex||createRoadEnvelopeIndex(roads,{cellSize:128,margin:64});
  const vertex=(r,a)=>{const i=(r*stride+wrap(a,angularSegments))*3;return{x:terrain[i],y:terrain[i+1],z:terrain[i+2],r,a:wrap(a,angularSegments)};};
  const sectorWidth=angularSegments/streamCount,sectorHalf=sectorWidth*.5-1;
  const paths=[];
@@ -60,7 +62,7 @@ export function createMountainStreamPlan({terrain=[],innerRadius=1350,outerRadiu
   const p=points[i],before=points[Math.max(0,i-1)],after=points[Math.min(points.length-1,i+1)],dx=after.x-before.x,dz=after.z-before.z,len=Math.hypot(dx,dz)||1;
   const flowX=dx/len,flowZ=dz/len,nx=-dz/len,nz=dx/len,fade=Math.min(1,.35+i*.16,.35+(points.length-1-i)*.16),half=width*.5*fade;
   positions.push(p.x+nx*half,p.y,p.z+nz*half,p.x-nx*half,p.y,p.z-nz*half);flowDirections.push(flowX,flowZ,flowX,flowZ);
-  if(i>0){const q=base+i*2;indices.push(q-2,q-1,q,q-1,q+1,q);}
+  if(i>0){const previous=points[i-1];let clear=true;for(let sample=0;sample<=4;sample++){const t=sample*.25,x=previous.x+(p.x-previous.x)*t,z=previous.z+(p.z-previous.z)*t;if(!roadSafetyIndex.isClear(x,z,roadClearance)){clear=false;break;}}if(clear){const q=base+i*2;indices.push(q-2,q-1,q,q-1,q+1,q);}}
  }}
  return Object.freeze({paths:Object.freeze(paths),positions:Object.freeze(positions),indices:Object.freeze(indices),flowDirections:Object.freeze(flowDirections),streamCount:paths.filter(path=>path.points.length>=2).length,unroutedCount:paths.filter(path=>path.unrouted).length,vertexCount:positions.length/3,triangleCount:indices.length/3});
 }
