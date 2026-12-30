@@ -106,6 +106,9 @@ protected:
     TObjectPtr<UInstancedStaticMeshComponent> HighAlpineSnowdrifts;
 
     UPROPERTY(Transient)
+    TObjectPtr<UInstancedStaticMeshComponent> AlpineTalusScree;
+
+    UPROPERTY(Transient)
     TObjectPtr<UInstancedStaticMeshComponent> AlpineConiferTrunks;
 
     UPROPERTY(Transient)
@@ -164,6 +167,7 @@ private:
     void UpdateAlpineFoliageWind(float DeltaSeconds);
     void BuildTerrain();
     void BuildHighAlpineSnowdrifts();
+    void BuildAlpineTalusScree();
     void BuildRoad();
     void BuildAlpineRockOutcrops();
     void BuildAlpineConifers();
