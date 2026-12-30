@@ -1404,7 +1404,7 @@ function buildWorld() {
     streamGeometry.setAttribute('streamFlowEnergy',new THREE.Float32BufferAttribute(streamPlan.flowEnergy,1));
     streamGeometry.setIndex(streamPlan.indices);streamGeometry.computeVertexNormals();streamGeometry.computeBoundingSphere();
     const streamFlow=createMountainStreamFlowConfig({speed:1.2,intensity:.12,scale:.42});
-    const streamFlowUniforms={time:{value:0},intensity:{value:streamFlow.intensity},scale:{value:streamFlow.scale}};
+    const streamFlowUniforms={time:{value:0},intensity:{value:streamFlow.intensity},scale:{value:streamFlow.scale},weather:{value:1}};
     const streamMaterial=new THREE.MeshStandardMaterial({color:0x6d9ba5,roughness:.24,metalness:.08,transparent:true,opacity:.84,depthWrite:false});
     registerMountainStreamMaterial(streamMaterial,streamFlowUniforms);
     mountainStreamFlowMaterials.push({uniforms:streamFlowUniforms,speed:streamFlow.speed});
@@ -3107,6 +3107,7 @@ function updateOpenWorldWeather(dt){
   if(!weatherProfile||!scene)return;
   weatherClock+=Math.max(0,Math.min(.05,dt||0));
   const weather=sampleOpenWorldWeather(weatherProfile,weatherClock);
+  for(const current of mountainStreamFlowMaterials)if(current.uniforms.weather)current.uniforms.weather.value=1+weather.rainIntensity*.55;
   for(const flow of waterfallFlowMaterials){if(flow.uniforms.intensity&&Number.isFinite(flow.baseIntensity))flow.uniforms.intensity.value=getRainDrivenWaterfallIntensity(flow.baseIntensity,weather.rainIntensity,flow.rainResponse);}
   const foliageWind=sampleOpenWorldWindDynamics(weatherProfile,weatherClock);
   if(weatherMist){
