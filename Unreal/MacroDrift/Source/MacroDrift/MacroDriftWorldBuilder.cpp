@@ -536,7 +536,12 @@ void AMacroDriftWorldBuilder::BuildWindScouredSnowStreaks()
     WindScouredSnowStreaks->SetCullDistances(17000, 44000);
     WindScouredSnowStreaks->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     UMaterialInterface* StreakBase = LoadObject<UMaterialInterface>(nullptr,
-        TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+        TEXT("/Game/MacroDrift/Materials/M_WindScouredSnow.M_WindScouredSnow"));
+    if (!StreakBase)
+    {
+        StreakBase = LoadObject<UMaterialInterface>(nullptr,
+            TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    }
     if (StreakBase)
     {
         UMaterialInstanceDynamic* StreakMaterial = UMaterialInstanceDynamic::Create(StreakBase, this);
@@ -610,7 +615,12 @@ void AMacroDriftWorldBuilder::BuildHighAlpineBlueIce()
     HighAlpineBlueIce->SetCullDistances(19000, 48000);
     HighAlpineBlueIce->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     UMaterialInterface* IceBase = LoadObject<UMaterialInterface>(nullptr,
-        TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+        TEXT("/Game/MacroDrift/Materials/M_HighAlpineBlueIce.M_HighAlpineBlueIce"));
+    if (!IceBase)
+    {
+        IceBase = LoadObject<UMaterialInterface>(nullptr,
+            TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    }
     if (IceBase)
     {
         UMaterialInstanceDynamic* IceMaterial = UMaterialInstanceDynamic::Create(IceBase, this);
@@ -754,7 +764,12 @@ void AMacroDriftWorldBuilder::BuildAlpineRockStrata()
     AlpineRockStrata->SetCullDistances(18000, 46000);
     AlpineRockStrata->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     UMaterialInterface* StrataBase = LoadObject<UMaterialInterface>(nullptr,
-        TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+        TEXT("/Game/MacroDrift/Materials/M_AlpineRockStrata.M_AlpineRockStrata"));
+    if (!StrataBase)
+    {
+        StrataBase = LoadObject<UMaterialInterface>(nullptr,
+            TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    }
     if (StrataBase)
     {
         UMaterialInstanceDynamic* StrataMaterial = UMaterialInstanceDynamic::Create(StrataBase, this);
