@@ -6,3 +6,20 @@ test('creates one bounded continuous annular terrain mesh with upward-facing tri
 test('blends adjacent peaks into continuous mountain massifs and retains valleys',()=>{const close=[{x:1800,z:0,height:220,width:240},{x:1800*Math.cos(.12),z:1800*Math.sin(.12),height:210,width:240}];const p=createContinuousMountainBeltPlan({peaks:close,angularSegments:120,radialSegments:12});const ys=p.positions.filter((_,i)=>i%3===1);assert.ok(Math.max(...ys)>150);assert.ok(Math.min(...ys)<50);});
 test('geology detail stays bounded and deterministic',()=>{const a=createContinuousMountainBeltPlan({peaks}),b=createContinuousMountainBeltPlan({peaks});assert.deepEqual(a.positions,b.positions);assert.deepEqual(a.indices,b.indices);assert.ok(Math.min(...a.positions.filter((_,i)=>i%3===1))>=-.13);assert.ok(Math.max(...a.positions.filter((_,i)=>i%3===1))<=419.87);});
 test('rejects invalid ranges, geology and empty peak data',()=>{assert.throws(()=>createContinuousMountainBeltPlan({peaks:[]}),RangeError);assert.throws(()=>createContinuousMountainBeltPlan({peaks,outerRadius:1000}),RangeError);assert.throws(()=>createContinuousMountainBeltPlan({peaks,geologyAmplitude:99}),RangeError);assert.throws(()=>createContinuousMountainBeltPlan({peaks,blendPower:0}),RangeError);});
+
+test('mapped roads carve a level corridor through the mountain terrain mesh',()=>{
+ const road={x:0,z:1500,length:500,width:10,yaw:Math.PI/2};
+ const plan=createContinuousMountainBeltPlan({
+  peaks:[{x:1500,z:0,height:280,width:210}],
+  innerRadius:1000,outerRadius:2000,angularSegments:192,radialSegments:10,
+  roads:[road],roadFlatClearance:8,roadBlendWidth:72
+ });
+ const at=(ri,ai)=>plan.positions[(ri*(192+1)+ai)*3+1];
+ assert.ok(Math.abs(at(5,48)+.13)<1e-6,'road centreline should be carved to road level');
+ assert.ok(at(5,0)>20,'mountain relief away from the road must remain');
+});
+test('mountain road corridor inputs are validated',()=>{
+ const peak=[{x:1500,z:0,height:220,width:180}];
+ assert.throws(()=>createContinuousMountainBeltPlan({peaks:peak,roads:[{x:0,z:0}]}),RangeError);
+ assert.throws(()=>createContinuousMountainBeltPlan({peaks:peak,roadBlendWidth:0}),RangeError);
+});
