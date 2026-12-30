@@ -106,7 +106,7 @@ export class MacroDriftEngine {
     return c.peakTorque*rise*taper;
   }
 
-  setInputs({throttle=0,brake=0,steer=0,handbrake=false,boost=false,reverse=false,surface='rubber',gearOverride=null,autoSequential=true,neutral=false,launchControl=false,clutchKick=false,tractionControl=true,ramps=[],terrainHeightAt=null,surfaceAt=null,ambientTemperature=this.config.ambientTemperature??22}={}) {
+  setInputs({throttle=0,brake=0,steer=0,handbrake=false,boost=false,reverse=false,surface='rubber',gearOverride=null,autoSequential=true,neutral=false,launchControl=false,clutchKick=false,tractionControl=true,ramps=[],terrainHeightAt=null,terrainGradeAt=null,surfaceAt=null,ambientTemperature=this.config.ambientTemperature??22}={}) {
     this.ambientTemperature=Number.isFinite(ambientTemperature)?clamp(ambientTemperature,-10,55):22;
     this.surface=typeof surface==='string'&&this.config.surfaces[surface]!==undefined?surface:'rubber';
     const hadSurfaceSampler=typeof this.surfaceAt==='function';
@@ -121,6 +121,7 @@ export class MacroDriftEngine {
     if(!this.surfaceAt){const grip=this.config.surfaces[this.surface]??this.config.surfaces.rubber;this.wheelSurfaceMu=Array(4).fill(grip);this.surfaceGripAverage=grip;this.tireGripCoefficient=grip*tireCompoundSpec(this.config.tireCompound).grip*(.72+.28*this.tireCondition.reduce((sum,value)=>sum+value,0)/4);}
     this.ramps=Array.isArray(ramps)?ramps:[];
     this.terrainHeightAt=typeof terrainHeightAt==='function'?terrainHeightAt:(x,z)=>sampleTerrainHeight(x,z,this.surface);
+    this.terrainGradeAt=typeof terrainGradeAt==='function'?terrainGradeAt:null;
     this.airborne=!this.grounded;
     this.throttle=clamp(finite(throttle),0,1);
     this.brakeTarget=clamp(finite(brake),0,1);
@@ -213,7 +214,18 @@ export class MacroDriftEngine {
     let oldLong=this.vx*oldFx+this.vz*oldFz;
     let oldLat=this.vx*oldRx+this.vz*oldRz;
     if(!Number.isFinite(oldLong)||!Number.isFinite(oldLat)){oldLong=0;oldLat=0;this.vx=0;this.vz=0;}
-    const slopeAcceleration=sampleTerrainSlopeAcceleration({pitch:this.terrainPitch,roll:this.terrainRoll,grounded:this.grounded,gravity:c.gravity??9.81,maxSlopeAngle:.45});
+    let gradePitch=0,gradeRoll=0;
+    if(this.grounded&&this.terrainGradeAt){
+      const gradeAt=(x,z)=>{try{return finite(this.terrainGradeAt(x,z),0);}catch{return 0;}};
+      const halfWheelbase=c.wheelbase*.5,halfTrack=.48;
+      const front=gradeAt(this.x+oldFx*halfWheelbase,this.z+oldFz*halfWheelbase);
+      const rear=gradeAt(this.x-oldFx*halfWheelbase,this.z-oldFz*halfWheelbase);
+      const right=gradeAt(this.x+oldRx*halfTrack,this.z+oldRz*halfTrack);
+      const left=gradeAt(this.x-oldRx*halfTrack,this.z-oldRz*halfTrack);
+      gradePitch=Math.atan2(front-rear,c.wheelbase);
+      gradeRoll=Math.atan2(right-left,halfTrack*2);
+    }
+    const slopeAcceleration=sampleTerrainSlopeAcceleration({pitch:gradePitch,roll:gradeRoll,grounded:this.grounded,gravity:c.gravity??9.81,maxSlopeAngle:.45});
     this.vx+=(oldFx*slopeAcceleration.longitudinal+oldRx*slopeAcceleration.lateral)*dt;
     this.vz+=(oldFz*slopeAcceleration.longitudinal+oldRz*slopeAcceleration.lateral)*dt;
     oldLong=this.vx*oldFx+this.vz*oldFz;oldLat=this.vx*oldRx+this.vz*oldRz;
