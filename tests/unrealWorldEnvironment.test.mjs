@@ -134,6 +134,7 @@ test('Unreal Editor material validation checks generated assets and required par
  assert.match(script,/required_parameters/);
  assert.match(script,/REQUIRED_EXPRESSION_CLASSES/);
  assert.match(script,/MaterialExpressionVertexColor/);
+ assert.match(script,/MaterialExpressionComponentMask/);
  assert.match(script,/found_expression_classes/);
  assert.match(script,/missing_expression_classes/);
  assert.match(script,/missing_assets/);
