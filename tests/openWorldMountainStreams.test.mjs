@@ -22,3 +22,14 @@ test('provides paired vertex flow distances that increase along each channel',()
   assert.ok(values.at(-1)>values[0]);
  }
 });
+
+test('builds bounded paired foam ribbons with deterministic color variation',()=>{
+ const p=createMountainStreamPlan(args);
+ assert.equal(p.foamVertexCount,p.streamCount*2*(radialSegments+1)*2);
+ assert.equal(p.foamColors.length,p.foamVertexCount*3);
+ assert.equal(p.foamIndices.length,p.foamTriangleCount*3);
+ assert.ok(p.foamTriangleCount>0);
+ assert.ok(p.foamColors.every(v=>Number.isFinite(v)&&v>=0&&v<=1));
+ assert.deepEqual(p.foamPositions,createMountainStreamPlan(args).foamPositions);
+ assert.deepEqual(p.foamColors,createMountainStreamPlan(args).foamColors);
+});
