@@ -290,6 +290,12 @@ protected:
     UPROPERTY(EditAnywhere, Category="World|Weather|Wind", meta=(ClampMin="0.05", ClampMax="2.0"))
     float AlpineGustPeriod = 0.31f;
 
+    UPROPERTY(EditAnywhere, Category="World|Weather|Road", meta=(ClampMin="0.05", ClampMax="4.0"))
+    float RoadWetnessAccumulationRate = 0.75f;
+
+    UPROPERTY(EditAnywhere, Category="World|Weather|Road", meta=(ClampMin="0.01", ClampMax="1.0"))
+    float RoadWetnessDryingRate = 0.16f;
+
     UPROPERTY(EditAnywhere, Category="World|Performance", meta=(ClampMin="15.0", ClampMax="120.0"))
     float AlpineFoliageUpdateRate = 45.0f;
 
