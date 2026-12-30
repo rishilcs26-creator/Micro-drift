@@ -746,9 +746,16 @@ void AMacroDriftWorldBuilder::BuildAlpineStreamWetMargins()
         }
         for (int32 Sample = 0; Sample < Samples - 1; ++Sample)
         {
-            const int32 A = Sample * 2;
-            Triangles.Add(A); Triangles.Add(A + 2); Triangles.Add(A + 1);
-            Triangles.Add(A + 2); Triangles.Add(A + 3); Triangles.Add(A + 1);
+            const int32 A = Sample * 4;
+            // Each sample stores inner/outer vertices for both banks.
+            // Stitch each bank independently to avoid crossing the stream channel.
+            for (int32 Edge = 0; Edge < 2; ++Edge)
+            {
+                const int32 Bank = A + Edge * 2;
+                const int32 NextBank = Bank + 4;
+                Triangles.Add(Bank); Triangles.Add(NextBank); Triangles.Add(Bank + 1);
+                Triangles.Add(NextBank); Triangles.Add(NextBank + 1); Triangles.Add(Bank + 1);
+            }
         }
         UProceduralMeshComponent* Margin = NewObject<UProceduralMeshComponent>(this);
         if (!Margin) continue;
