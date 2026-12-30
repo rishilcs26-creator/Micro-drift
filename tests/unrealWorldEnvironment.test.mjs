@@ -546,3 +546,23 @@ test('wet gravel margin topology stitches each bank independently',()=>{
  assert.match(source,/const int32 Bank = A \+ Edge \* 2/);
  assert.match(source,/const int32 NextBank = Bank \+ 4/);
 });
+
+
+test('waterfall impact zones receive distance-culled instanced mist plumes',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/TObjectPtr<UInstancedStaticMeshComponent> WaterfallImpactMist/);
+ assert.match(header,/void BuildWaterfallImpactMist\(\)/);
+ assert.match(source,/BuildWaterfallImpactMist\(\);/);
+ assert.match(source,/constexpr int32 MistPuffsPerFall = 42/);
+ assert.match(source,/WaterfallImpactMist->SetCullDistances\(8000, 21000\)/);
+ assert.match(source,/WaterfallImpactMist->SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
+ assert.match(source,/const float HeightAlpha = float\(Puff % 7\) \/ 6\.0f/);
+ assert.match(source,/WaterfallImpactMist->AddInstanceWorldSpace\(MistTransform\)/);
+});
+
+
+test('waterfall impact effects anchor to sampled terrain fall height',()=>{
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(source,/const FVector Impact\(Top\.X, Top\.Y, TopZ - DropHeight\)/);
+});

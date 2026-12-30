@@ -61,6 +61,7 @@ void AMacroDriftWorldBuilder::OnConstruction(const FTransform& Transform)
     BuildAlpineStreamBanks();
     BuildRiparianReeds();
     BuildAlpineWaterfalls();
+    BuildWaterfallImpactMist();
     BuildWaterfallPools();
     BuildWaterfallFoam();
     BuildRoadBridge();
@@ -1062,6 +1063,74 @@ void AMacroDriftWorldBuilder::BuildAlpineWaterfalls()
     }
 }
 
+
+
+void AMacroDriftWorldBuilder::BuildWaterfallImpactMist()
+{
+    if (WaterfallImpactMist)
+    {
+        WaterfallImpactMist->DestroyComponent();
+        WaterfallImpactMist = nullptr;
+    }
+    UStaticMesh* MistMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+    if (!MistMesh) return;
+    WaterfallImpactMist = NewObject<UInstancedStaticMeshComponent>(this);
+    if (!WaterfallImpactMist) return;
+    WaterfallImpactMist->SetupAttachment(RootComponent);
+    WaterfallImpactMist->SetStaticMesh(MistMesh);
+    WaterfallImpactMist->SetMobility(EComponentMobility::Static);
+    WaterfallImpactMist->SetNumCustomDataFloats(1);
+    WaterfallImpactMist->SetCullDistances(8000, 21000);
+    WaterfallImpactMist->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    UMaterialInterface* MistBase = LoadObject<UMaterialInterface>(nullptr,
+        TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    if (MistBase)
+    {
+        UMaterialInstanceDynamic* MistMaterial = UMaterialInstanceDynamic::Create(MistBase, this);
+        if (MistMaterial)
+        {
+            const FLinearColor MistTint(0.48f, 0.68f, 0.72f, 1.0f);
+            MistMaterial->SetVectorParameterValue(TEXT("Color"), MistTint);
+            MistMaterial->SetVectorParameterValue(TEXT("BaseColor"), MistTint);
+            MistMaterial->SetScalarParameterValue(TEXT("Roughness"), 0.92f);
+            WaterfallImpactMist->SetMaterial(0, MistMaterial);
+        }
+    }
+    WaterfallImpactMist->RegisterComponent();
+
+    constexpr int32 MistPuffsPerFall = 42;
+    for (int32 FallIndex = 0; FallIndex < 3; ++FallIndex)
+    {
+        const float T = 0.19f + float(FallIndex) * 0.285f;
+        const FVector Center = SampleRoadCenter(T);
+        const FVector Before = SampleRoadCenter(FMath::Max(0.0f, T - 0.002f));
+        const FVector After = SampleRoadCenter(FMath::Min(1.0f, T + 0.002f));
+        const FVector Side = (After - Before).GetSafeNormal2D().RotateAngleAxis(90.0f, FVector::UpVector);
+        const float DropHeight = 520.0f + float(FallIndex) * 145.0f;
+        const FVector Top = Center + Side * (1450.0f + float(FallIndex) * 95.0f);
+        const float TopZ = SampleTerrainHeight(Top.X, Top.Y) + 420.0f;
+        const FVector Impact(Top.X, Top.Y, TopZ - DropHeight);
+        for (int32 Puff = 0; Puff < MistPuffsPerFall; ++Puff)
+        {
+            const float Phase = float(Puff) * 2.39996323f + float(FallIndex) * 1.71f;
+            const float HeightAlpha = float(Puff % 7) / 6.0f;
+            const float Radius = 72.0f + HeightAlpha * 185.0f
+                + 32.0f * FMath::Sin(Phase * 1.37f);
+            const FVector Offset(
+                FMath::Cos(Phase) * Radius,
+                FMath::Sin(Phase) * Radius * 0.72f,
+                HeightAlpha * (105.0f + FallIndex * 18.0f));
+            const float Scale = 0.11f + (1.0f - HeightAlpha) * 0.12f;
+            const FVector PuffScale(Scale * (1.0f + HeightAlpha * 0.5f),
+                Scale * (0.8f + HeightAlpha * 0.35f), Scale * 0.58f);
+            const FTransform MistTransform(FRotator(0.0f, Phase * 57.29578f, 0.0f),
+                Impact + Offset, PuffScale);
+            const int32 Instance = WaterfallImpactMist->AddInstanceWorldSpace(MistTransform);
+            WaterfallImpactMist->SetCustomDataValue(Instance, 0,
+                0.68f + HeightAlpha * 0.22f, false);
+        }
+    }
+}
 
 void AMacroDriftWorldBuilder::BuildWaterfallPools()
 {
