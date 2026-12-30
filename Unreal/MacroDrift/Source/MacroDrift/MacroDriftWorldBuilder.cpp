@@ -117,7 +117,7 @@ FVector AMacroDriftWorldBuilder::SampleRoadCenter(float T) const
 void AMacroDriftWorldBuilder::BuildTerrain()
 {
     if (!Terrain) return;
-    const int32 N = FMath::Clamp(TerrainResolution, 64, 220);
+    const int32 N = FMath::Clamp(TerrainResolution, 64, 320);
     const float Step = (WorldExtent * 2.0f) / float(N - 1);
     TArray<FVector> Vertices, Normals;
     TArray<int32> Triangles;
