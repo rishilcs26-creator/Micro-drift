@@ -28,7 +28,7 @@ export function formatOpenWorldFleetSummary(fleetReport){
   rows.push('  Recovery: '+displayMetric(report.recoveryEvents)+' events, '+displayMetric(report.recoveryFailureEvents)+' failures, '+displayMetric(report.unreachableAgents)+' unreachable agents');
   rows.push('  Driving: mean speed '+displayMetric(report.meanSpeed)+' m/s, max slip '+displayMetric(report.maxSlipAngle)+'°, max deviation '+displayMetric(report.maxDeviation)+' m');
   rows.push('  Fleet cost: max update '+displayMetric(performance.maxFrameUpdateMs,' ms')+' (budget '+displayMetric(performance.budgetMs,' ms')+'), max frame '+displayMetric(performance.lastFrameTimeMs,' ms'));
-  if(report.execution)rows.push('  Execution: '+displayMetric(report.execution.mode)+' | pending '+displayMetric(report.execution.pendingSeconds,' s')+' | dropped '+displayMetric(report.execution.droppedSeconds,' s'));
+  if(report.execution)rows.push('  Execution: '+(report.execution.mode||'unknown')+' | pending '+displayMetric(report.execution.pendingSeconds,' s')+' | dropped '+displayMetric(report.execution.droppedSeconds,' s'));
   const warnings=[];
   if(Number.isFinite(coverage.percent)&&coverage.percent<100)warnings.push('coverage incomplete');
   if((report.engineErrors||0)>0)warnings.push('engine errors present');
