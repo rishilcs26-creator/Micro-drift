@@ -234,7 +234,9 @@ void AMacroDriftWorldBuilder::BuildTerrain()
     // matching surface for vehicle and character queries.
     if (TerrainCollision)
     {
-        const int32 CollisionN = FMath::Clamp(N / 3, 64, 128);
+        const float CollisionScale = FMath::Clamp(TerrainCollisionResolutionScale, 0.25f, 1.0f);
+        const int32 CollisionN = FMath::Clamp(
+            FMath::RoundToInt(float(N) * CollisionScale), 64, 192);
         const float CollisionStep = (WorldExtent * 2.0f) / float(CollisionN - 1);
         TArray<FVector> CollisionVertices;
         TArray<int32> CollisionTriangles;
