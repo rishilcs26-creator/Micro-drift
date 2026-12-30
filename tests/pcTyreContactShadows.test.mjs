@@ -56,3 +56,20 @@ test('contact shadow planes align to the local sampled terrain normal',()=>{
  assert.ok(Math.abs(shadows.spots[0].position.y-(height(2,3)+.018))<1e-9);
  shadows.dispose();
 });
+
+test('shared named wheel snapshots anchor shadows in front-left, front-right, rear-left, rear-right order',()=>{
+ const scene={add(){},remove(){}};
+ const THREE={
+  Vector3:class{constructor(x=0,y=0,z=0){this.x=x;this.y=y;this.z=z;}normalize(){return this;}setFromUnitVectors(){return this;}},
+  CircleGeometry:class{dispose(){}},
+  ShaderMaterial:class{constructor(options){Object.assign(this,options);}dispose(){}},
+  Mesh:class{constructor(geometry,material){this.geometry=geometry;this.material=material;this.position={x:0,y:0,z:0};this.rotation={x:0,z:0};this.scale={set(){}};this.quaternion={setFromUnitVectors(){}};}}
+ };
+ const state=createPCTyreContactShadows({THREE,scene,profile:'high'});
+ state.update({wheelPositions:{
+  frontLeft:{x:-1,z:10},frontRight:{x:1,z:10},
+  rearLeft:{x:-1,z:-10},rearRight:{x:1,z:-10}
+ }});
+ assert.deepEqual(state.spots.map(spot=>[spot.position.x,spot.position.z]),[[-1,10],[1,10],[-1,-10],[1,-10]]);
+ state.dispose();
+});
