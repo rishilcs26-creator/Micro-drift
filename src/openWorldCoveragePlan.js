@@ -20,11 +20,10 @@ export function createOpenWorldCoveragePlan({
 }={}){
  if(![halfExtent,edgeMargin,minSpeed,maxSpeed].every(Number.isFinite)||halfExtent<=100||edgeMargin<0||minSpeed<=0||maxSpeed<minSpeed)throw new RangeError('Coverage map dimensions or speed range are invalid');
  if(!Number.isInteger(agentCount)||agentCount<1||agentCount>200||!Number.isInteger(gridColumns)||gridColumns<1||gridColumns>20||!Number.isInteger(lanesPerCell)||lanesPerCell<2||lanesPerCell>16)throw new RangeError('Coverage fleet settings are invalid');
- const gridRows=Math.ceil(agentCount/gridColumns),cellSize=(2*halfExtent)/gridColumns;
+ const gridRows=gridColumns,cellSize=(2*halfExtent)/gridColumns,totalCells=gridColumns*gridRows;
  const agents=[];
  for(let index=0;index<agentCount;index++){
-  const col=index%gridColumns,row=Math.floor(index/gridColumns);
-  const cellId=row*gridColumns+col,pass=Math.floor(index/(gridColumns*gridRows));
+  const cellId=index%totalCells,col=cellId%gridColumns,row=Math.floor(cellId/gridColumns),pass=Math.floor(index/totalCells);
   const x0=-halfExtent+col*cellSize+edgeMargin,x1=-halfExtent+(col+1)*cellSize-edgeMargin;
   const z0=-halfExtent+row*cellSize+edgeMargin,z1=-halfExtent+(row+1)*cellSize-edgeMargin;
   if(x1<=x0||z1<=z0)throw new RangeError('Coverage grid cell is smaller than its edge margin');
