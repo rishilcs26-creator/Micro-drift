@@ -141,11 +141,11 @@ test('unmapped vehicle requests expose a structured failure state',async()=>{
  assert.deepEqual(car.userData.referenceModelStatus,{state:'failed',vehicleId:'unknown-vehicle',reason:'unmapped'});
 });
 
-test('wheel diagnostics distinguish recovered mobile rigs from safe static fallbacks',()=>{
+test('mobile LOD wheel diagnostics remain static even when full-resolution geometry is verified',()=>{
  const recovered=getReferenceVehicleWheelDiagnostics('static-mobile-lod',{mobileGeometryOptimized:true});
  assert.deepEqual(recovered,{
-  wheelSegmentation:'connected-component-recovery',
-  wheelCalibration:'asset-specific-measured-centres',
+  wheelSegmentation:'static-mobile-glb',
+  wheelCalibration:'not-required-for-static-preview',
   wheelRecoveryFallbackReason:null,
   mobileGeometryOptimized:true
  });
@@ -224,16 +224,16 @@ test('original GLB material objects and embedded maps are preserved without exte
  assert.equal(mesh.receiveShadow,true);
 });
 
-test('player vehicle loader import uses the Build 234 cache-busting URL',()=>{
+test('player vehicle loader import uses the live wheel gate cache-busting URL',()=>{
  const source=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
- assert.ok(source.includes("referenceVehicleModels.js?v=build-241-verified-wheel-articulation"));
+ assert.ok(source.includes("referenceVehicleModels.js?v=build-242-live-wheel-rig-gate"));
  assert.ok(!source.includes("referenceVehicleModels.js?v=build-224-original-glb-cache-bust-1"));
 });
 
 
 test('HTML entry point invalidates the cached main module after vehicle loader fixes',()=>{
  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
- assert.ok(html.includes('build-241-verified-wheel-articulation'));
+ assert.ok(html.includes('build-242-live-wheel-rig-gate'));
  assert.ok(!html.includes('build-233-kei-truck-orientation-1'));
 });
 
