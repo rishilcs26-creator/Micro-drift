@@ -654,3 +654,17 @@ test('alpine rock strata shelves follow contour lines across exposed slopes',()=
  assert.match(source,/AlpineRockStrata->SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
  assert.match(source,/AlpineRockStrata->AddInstanceWorldSpace/);
 });
+
+
+test('cinematic alpine lighting adds softer solar source and restrained color grade',()=>{
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(source,/Sun->SetSourceAngle\(0\.72f\)/);
+ assert.match(source,/Sun->SetAtmosphereSunLight\(true\)/);
+ assert.match(source,/SetVolumetricScatteringIntensity\(1\.05f\)/);
+ assert.match(source,/SetVolumetricFogScatteringDistribution\(0\.42f\)/);
+ assert.match(source,/SetVolumetricFogAlbedo\(FColor\(184, 202, 218, 255\)\)/);
+ assert.match(source,/bOverride_ColorSaturation = true/);
+ assert.match(source,/ColorSaturation = FVector4\(1\.04f, 1\.02f, 0\.98f, 1\.0f\)/);
+ assert.match(source,/bOverride_ColorContrast = true/);
+ assert.match(source,/WhiteTemp = 5900\.0f/);
+});
