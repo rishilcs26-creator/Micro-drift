@@ -40,8 +40,8 @@ export function createOpenWorldTerrainBlendPlan({terrainPlan,palettes={},subdivi
   // Two broad, low-amplitude world-space bands prevent the blended ground
   // from reading as a perfectly smooth painted grid. Shared coordinates keep
   // the modulation continuous across tile and material boundaries.
-  const broad=Math.sin(x*.017+Math.sin(z*.011)*1.7)*Math.sin(z*.021-x*.007);
-  const fine=Math.sin(x*.083+z*.067)*Math.sin(z*.071-x*.039);
+  const broad=Math.sin(x*.0041+Math.sin(z*.0027)*1.7)*Math.sin(z*.0051-x*.0019);
+  const fine=Math.sin(x*.013+z*.0105)*Math.sin(z*.011-x*.006);
   const modulation=1+variationAmplitude*(broad+fine*.22);
   colors.push(...color.map(channel=>clamp(channel*modulation,0,1)));
  }
