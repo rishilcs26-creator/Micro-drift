@@ -15,7 +15,8 @@
 
 AMacroDriftWorldBuilder::AMacroDriftWorldBuilder()
 {
-    PrimaryActorTick.bCanEverTick = false;
+    PrimaryActorTick.bCanEverTick = true;
+    PrimaryActorTick.bStartWithTickEnabled = true;
     Terrain = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("GeneratedTerrain"));
     SetRootComponent(Terrain);
     Terrain->bUseAsyncCooking = true;
@@ -36,6 +37,12 @@ AMacroDriftWorldBuilder::AMacroDriftWorldBuilder()
     PostProcess = CreateDefaultSubobject<UPostProcessComponent>(TEXT("CinematicPostProcess"));
     PostProcess->SetupAttachment(RootComponent);
     PostProcess->bUnbound = true;
+}
+
+void AMacroDriftWorldBuilder::Tick(float DeltaSeconds)
+{
+    Super::Tick(DeltaSeconds);
+    UpdateAlpineFoliageWind(DeltaSeconds);
 }
 
 void AMacroDriftWorldBuilder::OnConstruction(const FTransform& Transform)
@@ -185,6 +192,8 @@ void AMacroDriftWorldBuilder::BuildAlpineConifers()
         AlpineConiferTrunks->DestroyComponent();
         AlpineConiferTrunks = nullptr;
     }
+    AlpineCanopyRestTransforms.Reset();
+    AlpineCanopyWindPhases.Reset();
     if (AlpineConiferCanopies)
     {
         AlpineConiferCanopies->DestroyComponent();
@@ -246,11 +255,36 @@ void AMacroDriftWorldBuilder::BuildAlpineConifers()
                 const float LayerAlpha = float(Layer) / float(CanopyLayers);
                 const float LayerHeight = Height * (0.36f + LayerAlpha * 0.54f);
                 const float LayerRadius = Radius * (1.0f - LayerAlpha * 0.52f);
-                AlpineConiferCanopies->AddInstanceWorldSpace(FTransform(Yaw,
+                const FTransform CanopyTransform(Yaw,
                     FVector(GroundPoint.X, GroundPoint.Y, GroundZ + LayerHeight),
-                    FVector(LayerRadius / 100.0f, LayerRadius / 100.0f, Height * 0.0038f)));
+                    FVector(LayerRadius / 100.0f, LayerRadius / 100.0f, Height * 0.0038f));
+                AlpineConiferCanopies->AddInstanceWorldSpace(CanopyTransform);
+                AlpineCanopyRestTransforms.Add(CanopyTransform);
+                AlpineCanopyWindPhases.Add(Phase * 0.37f + float(Layer) * 1.19f);
             }
         }
+    }
+}
+
+void AMacroDriftWorldBuilder::UpdateAlpineFoliageWind(float DeltaSeconds)
+{
+    if (!AlpineConiferCanopies || AlpineCanopyRestTransforms.Num() == 0
+        || AlpineCanopyRestTransforms.Num() != AlpineCanopyWindPhases.Num()) return;
+
+    FoliageWindTime += FMath::Clamp(DeltaSeconds, 0.0f, 0.05f);
+    const float GustEnvelope = 0.72f + 0.28f * FMath::Sin(FoliageWindTime * 0.31f);
+    for (int32 Index = 0; Index < AlpineCanopyRestTransforms.Num(); ++Index)
+    {
+        const float Phase = AlpineCanopyWindPhases[Index];
+        const float Primary = FMath::Sin(FoliageWindTime * 1.17f + Phase);
+        const float Secondary = FMath::Sin(FoliageWindTime * 0.73f + Phase * 1.41f);
+        const float Lean = GustEnvelope * (Primary * 1.35f + Secondary * 0.55f);
+        const FTransform& Rest = AlpineCanopyRestTransforms[Index];
+        const FQuat WindRotation = FQuat(FVector::ForwardVector, FMath::DegreesToRadians(Lean * 0.62f))
+            * FQuat(FVector::RightVector, FMath::DegreesToRadians(Lean));
+        FTransform Animated = Rest;
+        Animated.SetRotation((WindRotation * Rest.GetRotation()).GetNormalized());
+        AlpineConiferCanopies->UpdateInstanceTransform(Index, Animated, true, false, true);
     }
 }
 

@@ -27,6 +27,7 @@ class MACRODRIFT_API AMacroDriftWorldBuilder : public AActor
 public:
     AMacroDriftWorldBuilder();
     virtual void OnConstruction(const FTransform& Transform) override;
+    virtual void Tick(float DeltaSeconds) override;
 
     UFUNCTION(BlueprintCallable, Category="World|Road|Weather")
     void SetRoadWetness(float Wetness);
@@ -130,6 +131,10 @@ private:
     TObjectPtr<UMaterialInstanceDynamic> RoadDynamicMaterial;
 
     float CurrentRoadWetness = 0.0f;
+    float FoliageWindTime = 0.0f;
+    TArray<FTransform> AlpineCanopyRestTransforms;
+    TArray<float> AlpineCanopyWindPhases;
+    void UpdateAlpineFoliageWind(float DeltaSeconds);
     void BuildTerrain();
     void BuildRoad();
     void BuildAlpineRockOutcrops();
