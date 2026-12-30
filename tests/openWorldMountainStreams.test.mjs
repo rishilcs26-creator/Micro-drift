@@ -33,3 +33,14 @@ test('water-flow audit measures uphill reversals and outlet direction on externa
 });
 test('water-flow audit rejects invalid thresholds and safely skips malformed paths',()=>{assert.throws(()=>auditMountainStreamFlow([],{maxUphillGrade:-1}),RangeError);const audit=auditMountainStreamFlow([{points:[{x:0,y:0,z:0},null]}]);assert.equal(audit.pathCount,1);assert.equal(audit.unroutedCount,1);assert.equal(audit.violationCount,1);});
 test('runtime audits downhill stream flow and binds per-vertex flow vectors into the shader',async()=>{const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(main,/auditMountainStreamFlow\(streamPlan\.paths/);assert.match(main,/aMountainStreamFlowDirection/);assert.match(main,/streamAlong\*uStreamScale-uStreamTime/);});
+
+test('stream water mesh opens a culvert gap where a mapped road crosses a channel',()=>{
+ const baseline=createMountainStreamPlan(args);
+ const points=baseline.paths[0].points;
+ const a=points[3],b=points[4],dx=b.x-a.x,dz=b.z-a.z,length=Math.hypot(dx,dz);
+ const road={x:(a.x+b.x)*.5,z:(a.z+b.z)*.5,yaw:Math.atan2(dx,dz),length:length+24,width:28};
+ const carved=createMountainStreamPlan({...args,roads:[road],roadClearance:12});
+ assert.deepEqual(carved.paths,baseline.paths,'road clearance should not perturb the deterministic channel path');
+ assert.ok(carved.triangleCount<baseline.triangleCount,'water triangles crossing the road envelope must be omitted');
+});
+test('rejects malformed stream road descriptors',()=>assert.throws(()=>createMountainStreamPlan({...args,roads:[{x:0,z:0}]}),RangeError));
