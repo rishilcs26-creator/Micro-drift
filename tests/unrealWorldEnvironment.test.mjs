@@ -278,3 +278,14 @@ test('waterfall plunge pools use layered radial surface ripples instead of a sin
  assert.match(poolRegion,/for \(int32 Ring = 1; Ring < RippleRings; \+\+Ring\)/);
  assert.match(poolRegion,/Pool->CreateMeshSection_LinearColor/);
 });
+
+
+test('waterfall plunge pools receive lightweight instanced splash spray accents',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ const foamRegion=source.slice(source.indexOf('void AMacroDriftWorldBuilder::BuildWaterfallFoam()'),source.indexOf('void AMacroDriftWorldBuilder::ConfigureLighting()'));
+ assert.match(header,/WaterfallSpray/);
+ assert.match(foamRegion,/constexpr int32 DropletsPerPlume = 24/);
+ assert.match(foamRegion,/WaterfallSpray->AddInstanceWorldSpace\(DropletTransform\)/);
+ assert.match(foamRegion,/WaterfallSpray->SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
+});
