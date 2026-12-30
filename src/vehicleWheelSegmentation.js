@@ -293,17 +293,70 @@ export function assignWheelComponentRootsToAnchors(candidates, best, { includeNe
   return assignments;
 }
 
-export function analyzeReferenceWheelGeometry(geometry, { rotationY = 0, wheelCenters } = {}) {
+export function analyzeReferenceWheelGeometry(geometry, {
+  rotationY = 0,
+  wheelCenters,
+  wheelEnvelope = { radius: 0.135, halfWidth: 0.075 }
+} = {}) {
   const data = componentData(geometry);
   if (!data) return { loaded: false, reason: 'indexed-triangle-geometry-required' };
   const anchors = findWheelAnchors(data, rotationY, wheelCenters);
   if (!anchors) return { loaded: false, reason: 'four-wheel-corners-not-confidently-detected' };
+
+  const radius = Number(wheelEnvelope?.radius);
+  const halfWidth = Number(wheelEnvelope?.halfWidth);
+  if (!(Number.isFinite(radius) && radius > 0 && radius <= 0.2 &&
+        Number.isFinite(halfWidth) && halfWidth > 0 && halfWidth <= 0.12)) {
+    return { loaded: false, reason: 'invalid-asset-wheel-envelope' };
+  }
+
+  // Mirror the live segmentation path exactly: only the four selected seed
+  // components may contribute wheel triangles, and every accepted face must
+  // fit wholly inside the calibrated tyre cylinder. Nearby body islands and
+  // welded fender faces remain in the chassis group.
+  const seedByRoot = new Map();
+  for (const quadrant of WHEEL_QUADRANTS) {
+    const seed = anchors.best.get(quadrant.name);
+    const center = wheelCenters?.[quadrant.name]?.slice?.() || seed.center;
+    seedByRoot.set(seed.root, { name: quadrant.name, center });
+  }
+  const wheelTriangleCounts = new Map(WHEEL_QUADRANTS.map(({ name }) => [name, 0]));
+  const position = geometry.getAttribute('position');
+  const faceCount = data.indices.length / 3;
+  for (let face = 0; face < faceCount; face++) {
+    const offset = face * 3;
+    const root = findRoot(data.parent, data.indices[offset]);
+    const seed = seedByRoot.get(root);
+    if (!seed) continue;
+    if (isTriangleInsideWheelEnvelope(
+      position, data.indices, offset, seed.center,
+      anchors.longitudinalAxis, anchors.lateralAxis, radius, halfWidth
+    )) wheelTriangleCounts.set(seed.name, wheelTriangleCounts.get(seed.name) + 1);
+  }
+
+  const counts = WHEEL_QUADRANTS.map(({ name }) => ({
+    name,
+    triangles: wheelTriangleCounts.get(name)
+  }));
+  const isolatedTriangleCount = counts.reduce((sum, item) => sum + item.triangles, 0);
+  const bodyTriangleCount = faceCount - isolatedTriangleCount;
+  const failedWheels = counts.filter(item => item.triangles < 12).map(item => item.name);
   return {
     loaded: true,
     componentCount: data.faceCounts.reduce((count, faces) => count + (faces > 0 ? 1 : 0), 0),
+    totalTriangleCount: faceCount,
+    wheelTriangleCounts: counts,
+    isolatedTriangleCount,
+    bodyTriangleCount,
+    geometryIsolation: {
+      valid: failedWheels.length === 0 && bodyTriangleCount > 0,
+      minimumTrianglesPerWheel: 12,
+      failedWheels
+    },
     wheelAnchors: WHEEL_QUADRANTS.map(quadrant => ({
       name: quadrant.name,
       center: anchors.best.get(quadrant.name).center,
+      componentRoot: anchors.best.get(quadrant.name).root,
       seedTriangles: anchors.best.get(quadrant.name).score
     }))
   };
