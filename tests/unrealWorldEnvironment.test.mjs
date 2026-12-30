@@ -1224,4 +1224,5 @@ test('road asphalt uses a three-row crowned cross-section with matching shoulder
  assert.match(source,/const int32 A = I \* 3/);
  assert.match(source,/for \(int32 Strip = 0; Strip < 2; \+\+Strip\)/);
  assert.match(source,/const float CrossfallDrop = FMath::Abs/);
+ assert.match(source,/const float CrownDrop = \(RoadWidth \* 0\.5f - FMath::Abs\(Offset\)\) \* 0\.015f/);
 });
