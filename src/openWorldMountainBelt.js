@@ -5,7 +5,7 @@ const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
 const wrapAngle=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export function createContinuousMountainBeltPlan({peaks=[],innerRadius=1350,outerRadius=3650,angularSegments=192,radialSegments=20,baseHeight=18,radialSpread=310,angularSpread=1.15,geologyAmplitude=9,blendPower=3.2,foothillLift=34,foothillStart=.025,foothillEnd=.56,valleyDepth=11,roads=[],roadFlatClearance=8,roadBlendWidth=72}={}){
  if(!Array.isArray(peaks)||!peaks.length||!Array.isArray(roads)||!Number.isFinite(roadFlatClearance)||roadFlatClearance<0||!Number.isFinite(roadBlendWidth)||roadBlendWidth<=0||!Number.isFinite(innerRadius)||!Number.isFinite(outerRadius)||innerRadius<500||outerRadius<=innerRadius||
- !Number.isInteger(angularSegments)||angularSegments<48||angularSegments>256||!Number.isInteger(radialSegments)||radialSegments<6||radialSegments>32||
+ !Number.isInteger(angularSegments)||angularSegments<48||angularSegments>512||!Number.isInteger(radialSegments)||radialSegments<6||radialSegments>64||
  !Number.isFinite(baseHeight)||baseHeight<0||!Number.isFinite(radialSpread)||radialSpread<=0||!Number.isFinite(angularSpread)||angularSpread<=0||
  !Number.isFinite(geologyAmplitude)||geologyAmplitude<0||geologyAmplitude>35||!Number.isFinite(blendPower)||blendPower<1||blendPower>8||
  !Number.isFinite(foothillLift)||foothillLift<0||foothillLift>80||!Number.isFinite(foothillStart)||!Number.isFinite(foothillEnd)||foothillStart<0||foothillEnd>1||foothillEnd<=foothillStart||
