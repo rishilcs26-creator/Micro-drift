@@ -208,7 +208,7 @@ Repository inventory at the time this map was authored: **209 JavaScript source 
 - Destination buildings are partitioned into 500 m cells. Within 1.8 km, full facade detail is shown; beyond the 2.1 km exit hysteresis, a single simplified silhouette box per building replaces the detail group, and cells outside the 5.7/6.3 km visibility hysteresis are hidden. Full building collider plans are built before visual partitioning and remain unchanged.
 - Every open-world destination receives a deterministic connected regional road hierarchy: an inner distributor loop, eight radial arterials, an outer regional loop, eight local access loops and feeder links into authored destination streets. The outer loop reaches approximately 4.32 km from the centre (8.64 km across), with about 18–22 km of connected roads depending on the map seed.
 - Roads retain a common level datum. The mountain heightfield is flattened across road envelopes so the mountain mesh cannot bury roads; off-road player physics now receives downhill gravity from the same sampled mountain surface.
-- The 10 km × 10 km terrain envelope now includes a 1.35–3.65 km annular mountain belt and denser region-scale ecology, but outer settlements, detailed destinations, water boundaries and all-area collision coverage remain unfinished.
+- The 10 km × 10 km terrain envelope includes a 1.35–3.65 km annular mountain belt, denser region-scale ecology and eight additional road-clear outer settlement pockets per destination. These outer districts feed the existing architecture, vegetation, grass, geology and discovery-planning systems; detailed local landmarks, water boundaries and all-area collision coverage still need further completion.
 - The production runtime no longer allocates test vehicles or a fleet heatmap; map traversability is validated through authored geometry checks and explicit, on-demand diagnostics.
 - Destination buildings now use four oriented foundation-edge collision segments per valid structure. Road safety barriers use oriented capsules and bridge portals use two support-pier circles per structure. All are derived from the same plans as visible geometry, bounded, reset on map rebuild and merged only into open-world vehicle physics.
 - Next world milestone: extend authored settlements, secondary road branches, landmarks and traversable off-road geography into the outer 10 km envelope before adding isolated cosmetic props.
@@ -230,7 +230,7 @@ Repository inventory at the time this map was authored: **209 JavaScript source 
 - This is vegetation density LOD, not a merged-mesh HLOD. Visual transition quality and PC GPU benefit still require browser inspection and target-hardware profiling.
 - Proxy creation follows the Three.js `InstancedMesh` contract: matrices/colors are written through the instancing API and the proxy bounding sphere is recomputed for correct frustum culling. See [InstancedMesh](https://threejs.org/docs/pages/InstancedMesh.html) and [How to update things](https://threejs.org/manual/pages/how-to-update-things.html).
 
-## Road-to-terrain continuity audit
+## Outer-ring settlement generation\n\n- `src/openWorldOuterSettlements.js` deterministically places one settlement district near each of the eight regional-loop junctions, offset inward and laterally from the arterial/loop intersection.\n- Candidate sites are checked against every road envelope, require at least 120 m of road clearance and maintain a 450 m minimum settlement separation.\n- The eight outer districts are merged with the four existing inner points of interest, giving twelve district centres per destination. Existing architecture, ecology, grass, geology and discovery planners consume the expanded district list without adding separate per-frame simulation.\n- The centres sit beyond the mountain belt but inside the 10 km world envelope; this fills the outer region with authored destinations rather than isolated decorative props.\n\n## Road-to-terrain continuity audit
 
 - `src/openWorldRoadGradeAudit.js` samples road centrelines and both wheel paths against the shared terrain height sampler used by player wheel contacts.
 - Reports longitudinal grade, crossfall, terrain offset, sample count and per-road threshold violations. The report remains available to explicit diagnostics for inspection.
@@ -259,7 +259,7 @@ Repository inventory at the time this map was authored: **209 JavaScript source 
 
 ## Test and evidence map
 
-The suite currently contains 210 `.test.mjs` files. Important test families include:
+The suite currently contains 218 `.test.mjs` files. Important test families include:
 
 | Test family | Representative files | What it checks |
 |---|---|---|
@@ -289,7 +289,7 @@ The suite currently contains 210 `.test.mjs` files. Important test families incl
 
 ## Known gaps and next milestones
 
-1. **World geography and density:** extend the connected 8.64 km regional road network into authored outer settlements, secondary road branches, landmarks and discoverable destinations across the 10 km × 10 km envelope.
+1. **World geography and density:** eight outer settlement pockets are now generated around the regional loop; extend them with map-specific secondary road branches, landmarks and discoverable destinations across the 10 km × 10 km envelope.
 2. **Terrain traversability:** the player now samples the 10 km apron plus a road-flattened 384 × 64 mountain belt, with grounded downhill gravity. Continue validating mountain wheel contact, water boundaries, cliff/roadside collision continuity and off-road routes across the full envelope.
 3. **Vehicle runtime:** inspect all four original GLBs in the actual browser; validate scale, ground contact, wheel pivots/axes, suspension travel and articulation before enabling wheel animation.
 4. **Driving quality:** test braking, acceleration, drift initiation/release, surface changes, jumps, collisions, recovery and long sessions with repeatable telemetry.
