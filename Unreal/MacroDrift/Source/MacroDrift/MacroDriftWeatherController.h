@@ -12,6 +12,7 @@ class UPostProcessComponent;
 class USceneComponent;
 class UInstancedStaticMeshComponent;
 class UVolumetricCloudComponent;
+class UWindDirectionalSourceComponent;
 class UMaterialInterface;
 class UMaterialInstanceDynamic;
 class AMacroDriftWorldBuilder;
@@ -71,6 +72,9 @@ protected:
     UPROPERTY(VisibleAnywhere, Category="Weather|Clouds")
     TObjectPtr<UVolumetricCloudComponent> VolumetricClouds;
 
+    UPROPERTY(VisibleAnywhere, Category="Weather|Wind")
+    TObjectPtr<UWindDirectionalSourceComponent> EnvironmentWind;
+
     UPROPERTY(EditAnywhere, Category="Weather|Clouds")
     TObjectPtr<UMaterialInterface> CloudMaterial;
 
@@ -91,6 +95,12 @@ private:
     float TargetCloudCoverage = 0.08f;
     float CurrentCloudCoverage = 0.08f;
     float CloudTime = 0.0f;
+    float TargetWindStrength = 0.35f;
+    float CurrentWindStrength = 0.35f;
+    float TargetWindSpeed = 0.28f;
+    float CurrentWindSpeed = 0.28f;
+    float TargetMinGust = 0.05f;
+    float TargetMaxGust = 0.22f;
     float CurrentRoadWetness = 0.0f;
     TWeakObjectPtr<AMacroDriftWorldBuilder> WorldBuilder;
     bool bRainActive = false;
