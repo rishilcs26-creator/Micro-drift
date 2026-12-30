@@ -130,6 +130,7 @@ import { createDestinationWindowGlowPlan, sampleDestinationWindowGlow } from './
 import { sampleTrafficHeadlightResponse } from './openWorldTrafficLighting.js?v=weather-responsive-traffic-headlights-1';
 import { createOpenWorldTrafficPlan,sampleOpenWorldTraffic } from './openWorldTraffic.js?v=progressive-brake-lamps-1';
 import { createOpenWorldTrafficColliders } from './openWorldTrafficCollision.js?v=ambient-road-traffic-collision-integration-1';
+import { createCollisionSpatialGrid } from './collisionSpatialGrid.js?v=static-collision-grid-1';
 import { createRoadShoulderRumblePlan } from './openWorldRoadShoulders.js?v=full-scale-road-shoulders-1';
 import { createEmergencyShoulderPlan } from './openWorldEmergencyShoulders.js?v=full-scale-emergency-shoulders-1';
 import { createRoadDirectionGantryPlan } from './openWorldDirectionGantries.js?v=full-scale-direction-gantries-1';
@@ -298,6 +299,7 @@ let OPEN_WORLD_ROAD_REFLECTOR_COLLIDERS={segments:[],circles:[]};
 let OPEN_WORLD_ROADSIDE_LAMP_COLLIDERS={segments:[],circles:[]};
 let OPEN_WORLD_SCENIC_STOP_COLLIDERS={segments:[],circles:[]};
 let OPEN_WORLD_TRAFFIC_COLLIDERS={segments:[],circles:[]};
+const OPEN_WORLD_COLLISION_QUERY={spatialGrid:null,dynamicSegments:[],dynamicCircles:[]};
 let OPEN_WORLD_DISCOVERY_LANDMARK_COLLIDERS={segments:[],circles:[]};
 let raceCameraMode=CAMERA_IDS.includes(playerPreferences.camera)?playerPreferences.camera:'chase';
 let cameraTransition=null,lastRaceCameraPose=null;
@@ -864,6 +866,7 @@ function buildWorld() {
   OPEN_WORLD_ROADSIDE_LAMP_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_SCENIC_STOP_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_TRAFFIC_COLLIDERS={segments:[],circles:[]};
+  OPEN_WORLD_COLLISION_QUERY.spatialGrid=null;OPEN_WORLD_COLLISION_QUERY.dynamicSegments=[];OPEN_WORLD_COLLISION_QUERY.dynamicCircles=[];
   OPEN_WORLD_DISCOVERY_LANDMARK_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_SCENERY_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS={segments:[],circles:[]};
@@ -893,7 +896,7 @@ function buildWorld() {
   disposePCVolumetricClouds(pcCloudState);pcCloudState=null;
   scene=new THREE.Scene();softGroundRutVisuals=null;softGroundRutVisualClock=0;scene.background=new THREE.Color(map.surface);scene.fog=openWorldLayout?new THREE.Fog(map.fog,1050,3900):new THREE.Fog(map.fog,650,1180);
   activeOpenWorldDiscoveries=[];discoveryScanClock=0;$('openWorldDiscoveryToast')?.classList.remove('visible');
-  weatherProfile=openWorldLayout?createOpenWorldWeatherProfile(map.id):null;weatherRainImpacts=null;dayNightLighting=null;nightSky=null;nightRoadMarkers=null;roadsideLuminaires=null;destinationWindowGlow=null;ambientTraffic=null;OPEN_WORLD_TRAFFIC_COLLIDERS={segments:[],circles:[]};groundDetailMaterial=null;weatherRain=null;weatherMist=null;weatherClock=0;weatherMaterials=[];roadWetnessMaterials=[];weatherBaseFog=scene.fog?{near:scene.fog.near,far:scene.fog.far,color:scene.fog.color.clone()}:null;weatherBaseBackground=scene.background?.isColor?scene.background.clone():null;
+  weatherProfile=openWorldLayout?createOpenWorldWeatherProfile(map.id):null;weatherRainImpacts=null;dayNightLighting=null;nightSky=null;nightRoadMarkers=null;roadsideLuminaires=null;destinationWindowGlow=null;ambientTraffic=null;OPEN_WORLD_TRAFFIC_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_COLLISION_QUERY.spatialGrid=null;OPEN_WORLD_COLLISION_QUERY.dynamicSegments=[];OPEN_WORLD_COLLISION_QUERY.dynamicCircles=[];groundDetailMaterial=null;weatherRain=null;weatherMist=null;weatherClock=0;weatherMaterials=[];roadWetnessMaterials=[];weatherBaseFog=scene.fog?{near:scene.fog.near,far:scene.fog.far,color:scene.fog.color.clone()}:null;weatherBaseBackground=scene.background?.isColor?scene.background.clone():null;
   if(openWorldLayout){
     const rutGeometry=new THREE.BoxGeometry(1,.006,1);
     const rutMaterial=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.99,metalness:0,transparent:true,opacity:.64,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
@@ -2314,6 +2317,35 @@ function buildWorld() {
     const gateMaterial=mat(map.accent,.34,.42),gateTrim=mat(0xe9d8b4,.38,.24);
     for(const gate of gates){const c=Math.cos(gate.yaw),s=Math.sin(gate.yaw),half=map.laneWidth*.48;for(const side of [-1,1]){const x=gate.x+side*half*c,z=gate.z-side*half*s;addBox(scene,.42,3.2,.42,gateMaterial,x,1.6,z);}addBox(scene,map.laneWidth*.98,.34,.42,gateTrim,gate.x,3.15,gate.z,0,gate.yaw,0);addBox(scene,.18,.12,.46,gateTrim,gate.x,2.65,gate.z,0,gate.yaw,0);}
   }else routeCheckpoints=[];
+  // Build the static broadphase once after the destination geometry and colliders exist.
+  // Dynamic ambient traffic is kept in a separate small per-frame layer.
+  OPEN_WORLD_COLLISION_QUERY.spatialGrid=createCollisionSpatialGrid({
+    segments:[
+      ...OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.segments,
+      ...OPEN_WORLD_SCENERY_COLLIDERS.segments,
+      ...OPEN_WORLD_ROADSIDE_COLLIDERS.segments,
+      ...OPEN_WORLD_RETAINING_WALL_COLLIDERS.segments,
+      ...OPEN_WORLD_ROAD_CUT_COLLIDERS.segments,
+      ...OPEN_WORLD_DRAINAGE_HEADWALL_COLLIDERS.segments,
+      ...OPEN_WORLD_SCENIC_STOP_COLLIDERS.segments,
+      ...OPEN_WORLD_DISCOVERY_LANDMARK_COLLIDERS.segments,
+      ...OPEN_WORLD_ARCHITECTURE_COLLIDERS.segments,
+      ...OPEN_WORLD_BARRIER_COLLIDERS.segments
+    ],
+    circles:[
+      ...OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.circles,
+      ...OPEN_WORLD_SCENERY_COLLIDERS.circles,
+      ...OPEN_WORLD_ROADSIDE_COLLIDERS.circles,
+      ...OPEN_WORLD_RETAINING_WALL_COLLIDERS.circles,
+      ...OPEN_WORLD_ROAD_REFLECTOR_COLLIDERS.circles,
+      ...OPEN_WORLD_SCENIC_STOP_COLLIDERS.circles,
+      ...OPEN_WORLD_ROADSIDE_LAMP_COLLIDERS.circles,
+      ...OPEN_WORLD_BARRIER_COLLIDERS.circles,
+      ...OPEN_WORLD_BRIDGE_COLLIDERS.circles
+    ]
+  });
+  OPEN_WORLD_COLLISION_QUERY.dynamicSegments=OPEN_WORLD_TRAFFIC_COLLIDERS.segments;
+  OPEN_WORLD_COLLISION_QUERY.dynamicCircles=OPEN_WORLD_TRAFFIC_COLLIDERS.circles;
 }
 
 function placeCarAt(x,z,yaw){
@@ -3338,6 +3370,7 @@ function updateOpenWorldWeather(dt){
     const player=car?{x:car.position.x,z:car.position.z,yaw:state.yaw,speed:Math.abs(state.speed)}:null;
     const samples=sampleOpenWorldTraffic(ambientTraffic.plan,weatherClock,player),pose=new THREE.Object3D();
     OPEN_WORLD_TRAFFIC_COLLIDERS=createOpenWorldTrafficColliders(samples);
+    OPEN_WORLD_COLLISION_QUERY.dynamicSegments=OPEN_WORLD_TRAFFIC_COLLIDERS.segments;OPEN_WORLD_COLLISION_QUERY.dynamicCircles=OPEN_WORLD_TRAFFIC_COLLIDERS.circles;
     const light=dayNightLighting?sampleOpenWorldLighting(dayNightLighting.profile,weatherClock):{nightBlend:0};
     const headlightResponse=sampleTrafficHeadlightResponse({nightBlend:light.nightBlend,rainIntensity:weather.rainIntensity,mistIntensity:weather.mistIntensity});
     ambientTraffic.headlightMaterial.opacity=headlightResponse.opacity;
@@ -3363,7 +3396,7 @@ function updateOpenWorldWeather(dt){
     });
     for(const batch of [ambientTraffic.body,ambientTraffic.cabin,ambientTraffic.wheels,ambientTraffic.headlights,ambientTraffic.taillights])batch.instanceMatrix.needsUpdate=true;
     if(ambientTraffic.taillights.instanceColor)ambientTraffic.taillights.instanceColor.needsUpdate=true;
-  }else OPEN_WORLD_TRAFFIC_COLLIDERS={segments:[],circles:[]};
+  }else{OPEN_WORLD_TRAFFIC_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_COLLISION_QUERY.dynamicSegments=[];OPEN_WORLD_COLLISION_QUERY.dynamicCircles=[];}
   const foliageWind=sampleOpenWorldWindDynamics(weatherProfile,weatherClock,weather);
   for(const flow of mountainStreamFlowMaterials){flow.uniforms.wind.value.set(foliageWind.x,foliageWind.z);flow.uniforms.turbulence.value=foliageWind.turbulence;}
   for(const ripple of poolRippleMaterials){ripple.uniforms.wind.value.set(foliageWind.x,foliageWind.z);ripple.uniforms.turbulence.value=foliageWind.turbulence;}
@@ -3626,7 +3659,7 @@ function frame(){
       surfaceAt:(x,z)=>surfaceAt(x,z),
       terrainHeightAt:sampleOpenWorldGroundHeight,
       terrainGradeAt:activeGameMode==='openWorld'?openWorldTerrainHeightSampler:null
-    },{...(activeGameMode==='openWorld'?OPEN_WORLD_PHYSICS_BOUNDS:WORLD_PHYSICS_BOUNDS),colliders:activeGameMode==='openWorld'?{segments:[...OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.segments,...OPEN_WORLD_SCENERY_COLLIDERS.segments,...OPEN_WORLD_ROADSIDE_COLLIDERS.segments,...OPEN_WORLD_RETAINING_WALL_COLLIDERS.segments,...OPEN_WORLD_ROAD_CUT_COLLIDERS.segments,...OPEN_WORLD_DRAINAGE_HEADWALL_COLLIDERS.segments,...OPEN_WORLD_SCENIC_STOP_COLLIDERS.segments,...OPEN_WORLD_TRAFFIC_COLLIDERS.segments,...OPEN_WORLD_DISCOVERY_LANDMARK_COLLIDERS.segments,...OPEN_WORLD_ARCHITECTURE_COLLIDERS.segments,...OPEN_WORLD_BARRIER_COLLIDERS.segments],circles:[...OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.circles,...OPEN_WORLD_SCENERY_COLLIDERS.circles,...OPEN_WORLD_ROADSIDE_COLLIDERS.circles,...OPEN_WORLD_RETAINING_WALL_COLLIDERS.circles,...OPEN_WORLD_ROAD_REFLECTOR_COLLIDERS.circles,...OPEN_WORLD_SCENIC_STOP_COLLIDERS.circles,...OPEN_WORLD_ROADSIDE_LAMP_COLLIDERS.circles,...OPEN_WORLD_BARRIER_COLLIDERS.circles,...OPEN_WORLD_BRIDGE_COLLIDERS.circles]}:TRACK_COLLIDERS});
+    },{...(activeGameMode==='openWorld'?OPEN_WORLD_PHYSICS_BOUNDS:WORLD_PHYSICS_BOUNDS),colliders:activeGameMode==='openWorld'?OPEN_WORLD_COLLISION_QUERY:TRACK_COLLIDERS});
 
     runtimePhysicsStepCount++;lastPhysicsStepAt=performance.now();
     latestSim=sim;
