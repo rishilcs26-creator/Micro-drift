@@ -1,7 +1,7 @@
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
-import {REFERENCE_VEHICLE_MODELS,getReferenceVehicleAssetSource,resolveReferenceVehicleAssetUrl,resolveMobileVehicleManifestUrl,getReferenceVehicleLoadMode,getReferenceVehicleWheelDiagnostics,preserveCompleteVehicleOnWheelRecoveryFailure,loadReferenceVehicleModel,resetVehicleWheelEntries,hideProceduralVehiclePartsBehindReferenceModel,disposeReferenceVehicleModel,prepareOriginalGLBMeshes} from '../src/referenceVehicleModels.js';
+import {REFERENCE_VEHICLE_MODELS,inspectReferenceVehicleWheelCalibration,getReferenceVehicleAssetSource,resolveReferenceVehicleAssetUrl,resolveMobileVehicleManifestUrl,getReferenceVehicleLoadMode,getReferenceVehicleWheelDiagnostics,preserveCompleteVehicleOnWheelRecoveryFailure,loadReferenceVehicleModel,resetVehicleWheelEntries,hideProceduralVehiclePartsBehindReferenceModel,disposeReferenceVehicleModel,prepareOriginalGLBMeshes} from '../src/referenceVehicleModels.js';
 
 test('four supplied GLB references are mapped to the correct garage vehicles',()=>{
  assert.deepEqual(Object.keys(REFERENCE_VEHICLE_MODELS),['timeAttack','outlaw','kei','jdm']);
@@ -250,4 +250,25 @@ test('real GLB remains visible inside bodywork while procedural siblings hide an
  assert.equal(cage.visible,true);
  assert.equal(windupKey.visible,true);
  assert.equal(bodywork.visible,true);
+});
+
+test('all four measured wheel calibrations pass geometry checks but remain safely gated pending per-asset isolation verification',()=>{
+ for(const [id,entry] of Object.entries(REFERENCE_VEHICLE_MODELS)){
+  const status=inspectReferenceVehicleWheelCalibration(entry);
+  assert.equal(status.valid,true,id+' calibration should be structurally valid');
+  assert.equal(status.isolationVerified,false,id+' must not articulate without verified isolation');
+  assert.equal(status.reason,'asset-wheel-isolation-not-verified');
+  assert.equal(getReferenceVehicleLoadMode(true,false,status.isolationVerified),'static-complete-glb-preview');
+ }
+});
+test('wheel calibration diagnostics expose the exact articulation safety gate',()=>{
+ const calibration=inspectReferenceVehicleWheelCalibration(REFERENCE_VEHICLE_MODELS.timeAttack);
+ const diagnostic=getReferenceVehicleWheelDiagnostics('static-complete-glb-preview',{wheelCalibration:calibration});
+ assert.equal(diagnostic.wheelCalibrationValid,true);
+ assert.equal(diagnostic.wheelIsolationVerified,false);
+ assert.equal(diagnostic.wheelArticulationGate,'asset-wheel-isolation-not-verified');
+});
+test('malformed calibration cannot be marked ready for articulation',()=>{
+ const invalid=inspectReferenceVehicleWheelCalibration({...REFERENCE_VEHICLE_MODELS.timeAttack,wheelCenters:{frontLeft:[0,0,0]}});
+ assert.deepEqual(invalid,{valid:false,isolationVerified:false,reason:'incomplete-wheel-calibration'});
 });
