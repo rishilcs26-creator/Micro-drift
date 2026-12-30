@@ -17,6 +17,10 @@ A landscape-first, full-scale open-world driving game targeting premium PC visua
 - **Mobile:** landscape orientation. Use the left on-screen joystick for driving and steering; use the right-side drift control, handbrake, boost, reverse and recovery controls as shown in the HUD.
 - **Desktop:** W/S for speed, A/D or arrow keys to steer, Space for drift, E/Q or Shift/Ctrl for shifting, F for boost, and 1–4 or C for camera modes.
 
+## Project continuity and bulk builds
+
+For continuation across long development sessions, read [`docs/CONTINUITY_AND_BULK_BUILD_PROTOCOL.md`](docs/CONTINUITY_AND_BULK_BUILD_PROTOCOL.md) and the [living project system map](docs/PROJECT_SYSTEM_MAP.md). The repository records current architecture, integration rules, validation requirements and the next build queue.
+
 ## Development and validation
 
 Run the automated regression suite with:
