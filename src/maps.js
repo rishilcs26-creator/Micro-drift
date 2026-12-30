@@ -59,7 +59,7 @@ export function buildOpenWorldGeometry(map){
  const rawStuntPath=plan.paths.flatMap(path=>path.slice(0,-1).map((a,i)=>({a,b:path[i+1]})))[plan.stunt],stuntPath=rawStuntPath?{a:[rawStuntPath.a[0]*scale,rawStuntPath.a[1]*scale],b:[rawStuntPath.b[0]*scale,rawStuntPath.b[1]*scale]}:{a:spawnA,b:spawnB};
  const stuntYaw=Math.atan2(stuntPath.b[0]-stuntPath.a[0],stuntPath.b[1]-stuntPath.a[1]);
  const stunt={x:(stuntPath.a[0]+stuntPath.b[0])/2,z:(stuntPath.a[1]+stuntPath.b[1])/2,yaw:stuntYaw};
- // Road hierarchy now spans a connected 2.2 km regional network. Search the
+ // Road hierarchy now spans a connected full-region 8.6 km road network. Search the
  // enlarged playable valley for four separated road-clear destination pockets.
  const candidates=[];
  for(let x=-1320;x<=1320;x+=60)for(let z=-1320;z<=1320;z+=60){
