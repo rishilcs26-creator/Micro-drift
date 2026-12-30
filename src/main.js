@@ -24,6 +24,7 @@ import {getPCHeatHazeProfile,getPCHeatHazeIntensity} from './pcHeatHaze.js?v=pc-
 import {createMobileHeatHazeState,updateMobileHeatHaze,disposeMobileHeatHazeState,getMobileHeatHazeIntensity} from './mobileHeatHaze.js?v=mobile-thermal-shimmer-1';
 import {createMobileContactShadowState,updateMobileContactShadow,disposeMobileContactShadowState} from './mobileContactShadow.js?v=mobile-contact-shadow-1';
 import {createMacroDriftComposer} from './postProcessing.js?v=pc-hdr-postprocessing-1';
+import {attachCinematicLensPass} from './cinematicLens.js?v=phase5b-cinematic-lens-1';
 import {PCHeatHazeEffect,updatePCHeatHazeEffect} from './pcHeatHazeEffect.js?v=pc-heat-haze-composer-effect-1';
 import {CSM} from 'three/addons/csm/CSM.js';
 import {createPCCascadedShadowState} from './pcCascadedShadows.js?v=pc-cascaded-shadows-1';
@@ -215,7 +216,7 @@ let pcCascadedShadowState=null,pcTyreContactShadowState=null,pcCinematicShadowSo
 let pcGpuFrameTimer=null,pcResolutionState=createPCResolutionState({basePixelRatio:Math.min(devicePixelRatio||1,pcGraphicsProfile.maxPixelRatio)}),pcAppliedResolutionScale=1;
 let pcShadowFitState=createPCShadowFitState();
 let pcVehicleReflectionState=createPCVehicleReflectionState();
-let pcHeatHazeState=null,pcComposerState=null,pcBloomSelectionCar=null;
+let pcHeatHazeState=null,pcComposerState=null,pcCinematicLensState=null,pcBloomSelectionCar=null;
 let mobileHeatHazeState=null,mobileContactShadowState=null,mobileVehicleLightGlowState=null;
 let pcVehicleReflectionProfile=getPCVehicleReflectionProfile(pcGraphicsProfile.id);
 let scene, camera, renderer, car, garageDisplayRig=null, garageTurntable=null, wheels=[], windupKey, clock, latestSim=null, softGroundRutVisuals=null, softGroundRutVisualClock=0, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode=playerPreferences.steeringMode, steeringPointer=null, steeringSensitivity=playerPreferences.steeringSensitivity;
@@ -788,7 +789,7 @@ function disposeSceneResource(object){
   if(object.material){for(const material of Array.isArray(object.material)?object.material:[object.material])if(material&&typeof material.dispose==='function')material.dispose();}
 }
 function buildWorld() {
-  pcComposerState?.dispose();pcComposerState=null;pcBloomSelectionCar=null;
+  pcComposerState?.dispose();pcComposerState=null;pcCinematicLensState=null;pcBloomSelectionCar=null;
   pcCascadedShadowState?.dispose();pcCascadedShadowState=null;pcTyreContactShadowState?.dispose();pcTyreContactShadowState=null;
   disposePCVehicleReflections(pcVehicleReflectionState);
   pcVehicleReflectionState=createPCVehicleReflectionState();
@@ -839,7 +840,7 @@ function buildWorld() {
   mobileShadowLight=mobileGraphics?sun:null;pcGraphicsLight=null;
   const initialShadowSize=mobileGraphics?mobileShadowMapSize(mobilePerformanceState.qualityTier):pcGraphicsProfile.shadowMapSize;
   sun.shadow.mapSize.set(initialShadowSize,initialShadowSize);sun.shadow.camera.left=-300;sun.shadow.camera.right=300;sun.shadow.camera.top=300;sun.shadow.camera.bottom=-300;
-  sun.userData.pcShadowDirection={x:-380,y:520,z:300};sun.shadow.camera.near=1;sun.shadow.camera.far=1200;sun.shadow.bias=-.0005;if(pcGraphicsDevice){sun.castShadow=false;sun.visible=false;applyPCGraphicsProfile(renderer,null,pcGraphicsProfile,devicePixelRatio||1);}else applyPCGraphicsProfile(renderer,sun,pcGraphicsProfile,devicePixelRatio||1);scene.add(sun,sun.target);pcShadowFitState.elapsed=pcShadowFitState.interval;if(pcGraphicsDevice){pcCascadedShadowState=createPCCascadedShadowState({THREE,CSM,scene,camera,sun,profile:pcGraphicsProfile});pcCascadedShadowState.setupObject(scene);const heatHazeEffect=new PCHeatHazeEffect(getPCHeatHazeProfile(pcGraphicsProfile.id));pcComposerState=createMacroDriftComposer(THREE,renderer,scene,camera,{highQuality:pcGraphicsProfile.id!=='standard',multisampling:pcGraphicsProfile.id==='ultra'?4:pcGraphicsProfile.id==='high'?2:0,ssaoSamples:pcGraphicsProfile.id==='ultra'?16:pcGraphicsProfile.id==='high'?12:8,ssaoResolutionScale:pcGraphicsProfile.id==='ultra'?.75:pcGraphicsProfile.id==='high'?.65:.5,ssaoIntensity:pcGraphicsProfile.id==='ultra'?1.8:pcGraphicsProfile.id==='high'?1.55:1.25,ssaoRadius:pcGraphicsProfile.id==='ultra'?.14:pcGraphicsProfile.id==='high'?.135:.12,bloomThreshold:pcGraphicsProfile.id==='ultra'?1:pcGraphicsProfile.id==='high'?1.05:1.15,bloomIntensity:pcGraphicsProfile.id==='ultra'?.9:pcGraphicsProfile.id==='high'?.8:.68,heatHazeEffect});}
+  sun.userData.pcShadowDirection={x:-380,y:520,z:300};sun.shadow.camera.near=1;sun.shadow.camera.far=1200;sun.shadow.bias=-.0005;if(pcGraphicsDevice){sun.castShadow=false;sun.visible=false;applyPCGraphicsProfile(renderer,null,pcGraphicsProfile,devicePixelRatio||1);}else applyPCGraphicsProfile(renderer,sun,pcGraphicsProfile,devicePixelRatio||1);scene.add(sun,sun.target);pcShadowFitState.elapsed=pcShadowFitState.interval;if(pcGraphicsDevice){pcCascadedShadowState=createPCCascadedShadowState({THREE,CSM,scene,camera,sun,profile:pcGraphicsProfile});pcCascadedShadowState.setupObject(scene);const heatHazeEffect=new PCHeatHazeEffect(getPCHeatHazeProfile(pcGraphicsProfile.id));pcComposerState=createMacroDriftComposer(THREE,renderer,scene,camera,{highQuality:pcGraphicsProfile.id!=='standard',multisampling:pcGraphicsProfile.id==='ultra'?4:pcGraphicsProfile.id==='high'?2:0,ssaoSamples:pcGraphicsProfile.id==='ultra'?16:pcGraphicsProfile.id==='high'?12:8,ssaoResolutionScale:pcGraphicsProfile.id==='ultra'?.75:pcGraphicsProfile.id==='high'?.65:.5,ssaoIntensity:pcGraphicsProfile.id==='ultra'?1.8:pcGraphicsProfile.id==='high'?1.55:1.25,ssaoRadius:pcGraphicsProfile.id==='ultra'?.14:pcGraphicsProfile.id==='high'?.135:.12,bloomThreshold:pcGraphicsProfile.id==='ultra'?1:pcGraphicsProfile.id==='high'?1.05:1.15,bloomIntensity:pcGraphicsProfile.id==='ultra'?.9:pcGraphicsProfile.id==='high'?.8:.68,heatHazeEffect});pcCinematicLensState=attachCinematicLensPass(pcComposerState.composer,camera,{grainOpacity:pcGraphicsProfile.id==='ultra'?.028:pcGraphicsProfile.id==='high'?.022:.015,vignetteDarkness:pcGraphicsProfile.id==='ultra'?.32:pcGraphicsProfile.id==='high'?.28:.22});}
   const fill=new THREE.DirectionalLight(0xb9d0e3,1.2);fill.position.set(10,8,-12);scene.add(fill);
   if(openWorldLayout){dayNightLighting={profile:createOpenWorldLightingProfile(map.id),hemisphere:hemisphereLight,sun,fill};createOpenWorldNightSkyVisuals();}
   const paperKind=map.id==='breakfast'?'cloth':map.id==='attic'?'cardboard':'paper';
@@ -3503,6 +3504,7 @@ function frame(){
   if(pcGraphicsDevice&&pcComposerState){
     const heatIntensity=getPCHeatHazeIntensity({active:state.started&&!state.paused,speed:state.speed,throttle:state.throttle,boost:state.boostActive,studio:studioOpen||garageTabOpen});
     const motionIntensity=state.started&&!state.paused&&!studioOpen&&!garageTabOpen?Math.min(1,Math.max(0,Math.abs(state.speed)/58)*(state.boostActive?1:.72)):0;
+     pcCinematicLensState?.updateSpeedFX(THREE.MathUtils.clamp(Math.abs(state.speed)/70,0,1),Boolean(state.boostActive&&!studioOpen&&!garageTabOpen));
     const size=renderer.getDrawingBufferSize(new THREE.Vector2());
     updatePCHeatHazeEffect(pcComposerState.heatHazeEffect,{THREE,car,camera,time:performance.now()*.001,intensity:heatIntensity,profile:getPCHeatHazeProfile(pcGraphicsProfile.id),velocity:{x:latestSim?.vx??engine.vx??0,z:latestSim?.vz??engine.vz??0},motionIntensity,width:size.x,height:size.y});
     if(pcBloomSelectionCar!==car){
