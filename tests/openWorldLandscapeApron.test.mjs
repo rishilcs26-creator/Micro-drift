@@ -115,3 +115,6 @@ test('quintic terrain fades have flat endpoints and smooth monotonic transitions
  assert.ok(startSlope<1e-5);assert.ok(endSlope<1e-5);
  assert.throws(()=>sampleLandscapeApronFade(1,2,2),RangeError);
 });
+
+
+test('roadside terrain rise is grade-limited from the flat road-clearance datum',()=>{\n const gradeLimit=.18;\n const plan=createLandscapeApronPlan({roads:[{x:0,z:0,yaw:0,length:600,width:24}],extent:900,segments:180,roadClearance:24,maxRoadsideGrade:gradeLimit,maxRelief:90,detailExtent:0});\n let previous=0;\n for(let x=0;x<=220;x+=2){\n  const height=plan.heightAt(x,0);\n  assert.ok(height>=-1e-6&&height<=gradeLimit*Math.max(0,x-36)+.08,'grade envelope at lateral offset '+x+'m');\n  if(x>0){const grade=Math.abs(height-previous)/2;assert.ok(grade<=gradeLimit+.055,'sampled lateral grade '+grade+' at '+x+'m');}\n  previous=height;\n }\n assert.equal(plan.maxRoadsideGrade,gradeLimit);\n assert.throws(()=>createLandscapeApronPlan({maxRoadsideGrade:0}),RangeError);\n assert.throws(()=>createLandscapeApronPlan({maxRoadsideGrade:1.1}),RangeError);\n});\n
