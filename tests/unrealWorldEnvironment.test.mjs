@@ -177,3 +177,16 @@ test('bridge receives eight transverse expansion joint strips with metallic mate
  assert.match(source,/JointTriangles\.Append/);
  assert.match(source,/BridgeExpansionJoints\.Add\(Joint\)/);
 });
+
+
+test('waterfall outlets receive irregular terrain-conforming foam apron rings',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/WaterfallFoam/);
+ assert.match(header,/BuildWaterfallFoam/);
+ assert.match(source,/constexpr int32 FoamCount = 3/);
+ assert.match(source,/constexpr int32 Segments = 36/);
+ assert.match(source,/const float Lobe = 1\.0f/);
+ assert.match(source,/SampleTerrainHeight\(Point\.X, Point\.Y\) \+ 25\.0f/);
+ assert.match(source,/WaterfallFoam\.Add\(Foam\)/);
+});
