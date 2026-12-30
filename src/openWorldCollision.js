@@ -7,9 +7,9 @@ const pushSegment=(segments,a,b,radius=.35)=>{
  if(Math.hypot(b.x-a.x,b.z-a.z)<.05)return;
  segments.push(Object.freeze({x1:a.x,z1:a.z,x2:b.x,z2:b.z,radius}));
 };
-export function createOpenWorldObstacleColliders({trees=[],buildings=[],rocks=[],ridges=[],roads=[],mountainInnerRadius=1350,mountainOuterRadius=3650,mountainSegments=192}={}){
+export function createOpenWorldObstacleColliders({trees=[],buildings=[],rocks=[],ridges=[],roads=[],mountainInnerRadius=1350,mountainOuterRadius=3650,mountainSegments=384,mountainGateClearance=64}={}){
  if(![trees,buildings,rocks,ridges,roads].every(Array.isArray))throw new TypeError('Open-world obstacle plans must be arrays');
- if(!Number.isFinite(mountainInnerRadius)||!Number.isFinite(mountainOuterRadius)||mountainInnerRadius<500||mountainOuterRadius<=mountainInnerRadius||!Number.isInteger(mountainSegments)||mountainSegments<48||mountainSegments>512)throw new RangeError('Mountain collision boundary settings are invalid');
+ if(!Number.isFinite(mountainInnerRadius)||!Number.isFinite(mountainOuterRadius)||mountainInnerRadius<500||mountainOuterRadius<=mountainInnerRadius||!Number.isInteger(mountainSegments)||mountainSegments<48||mountainSegments>512||!Number.isFinite(mountainGateClearance)||mountainGateClearance<0||mountainGateClearance>180)throw new RangeError('Mountain collision boundary settings are invalid');
  const segments=[],circles=[];
  for(const tree of trees){
   if(!tree||![tree.x,tree.z,tree.scale].every(Number.isFinite)||tree.scale<=0)continue;
@@ -48,7 +48,7 @@ export function createOpenWorldObstacleColliders({trees=[],buildings=[],rocks=[]
    if(previous){
     const midX=(previous.x+point.x)*.5,midZ=(previous.z+point.z)*.5;
     // Keep deliberate gates through the inner mountain belt wherever roads cross it.
-    if(radius!==mountainInnerRadius||minimumRoadEnvelopeDistance(midX,midZ,roads)>=28)pushSegment(segments,previous,point,.8);
+    if(radius!==mountainInnerRadius||minimumRoadEnvelopeDistance(midX,midZ,roads)>=mountainGateClearance)pushSegment(segments,previous,point,.8);
    }
    previous=point;
   }
