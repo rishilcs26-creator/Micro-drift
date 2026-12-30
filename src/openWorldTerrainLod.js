@@ -11,7 +11,13 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
  if(typeof heightAt!=='function'||!Number.isFinite(extent)||extent<=0||!Number.isFinite(chunkSize)||chunkSize<=0||!validLevels(segments,thresholds)||!Number.isFinite(hysteresis)||hysteresis<0||Math.abs(extent*2/chunkSize-Math.round(extent*2/chunkSize))>1e-8)throw new RangeError('Regional terrain LOD settings are invalid');
  const columns=Math.round(extent*2/chunkSize),levels=segments.slice(),limits=thresholds.slice(),chunks=[];
  function levelAt(x,z){const d=Math.hypot(x,z);return d<limits[0]?0:d<limits[1]?1:d<limits[2]?2:3;}
- function nextLevel(distance,current){\n  let lod=current;\n  while(lod>0&&distance<limits[lod-1]-hysteresis)lod--;\n  while(lod<3&&distance>limits[lod]+hysteresis)lod++;\n  return lod;\n }\n function buildChunk(id,cx,cz,lod){
+ function nextLevel(distance,current){
+  let lod=current;
+  while(lod>0&&distance<limits[lod-1]-hysteresis)lod--;
+  while(lod<3&&distance>limits[lod]+hysteresis)lod++;
+  return lod;
+ }
+ function buildChunk(id,cx,cz,lod){
   const count=levels[lod],step=chunkSize/count,x0=-extent+cx*chunkSize,z0=-extent+cz*chunkSize,baseVertexCount=(count+1)*(count+1),skirtDepth=32;
   const positions=new Float32Array((baseVertexCount+4*(count+1))*3),indices=new Uint32Array(count*count*6+4*count*6);
   let p=0;
