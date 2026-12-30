@@ -112,7 +112,7 @@ export function createOpenWorldTestFleet(plan=[],{
   engine.reset({x:start.x,z:start.z,yaw:start.yaw});
   return {id:vehicle.id||'test-'+index,plan:vehicle,engine,latest:engine.snapshot(),elapsed:0,accumulator:0,yawRate:0,stuckFor:0,offRouteFor:0,sampleClock:0,lastImpact:0,collisionEvents:0,impactEvents:0,stuckEvents:0,offRouteEvents:0,engineErrors:0,boundaryEvents:0,recoveryEvents:0,avoidanceEvents:0,lastAvoidanceAt:-1e9,maxDeviation:0,maxSlip:0,maxSpeed:0,speedTotal:0,speedSamples:0,finite:true,events:[]};
  });
- const samples=[],events=[],visitedCells=new Set();
+ const samples=[],events=[],visitedCells=new Set(),coverageVisitCounts=new Uint32Array(gridColumns*gridRows),coverageFirstVisitSeconds=Array(gridColumns*gridRows).fill(null),coverageLastVisitSeconds=Array(gridColumns*gridRows).fill(null);
  let elapsed=0,cursor=0,totalSamples=0,collisionEvents=0,impactEvents=0,stuckEvents=0,offRouteEvents=0,avoidanceEvents=0,nonFiniteFrames=0,engineErrors=0,boundaryEvents=0,recoveryEvents=0,processedSteps=0,staticBroadphaseCandidates=0,dynamicBroadphaseCandidates=0,staticColliderSource=null,staticColliderIndex=null,lastFrameUpdateMs=0,totalFrameUpdateMs=0,maxFrameUpdateMs=0,frameCount=0,lastFrameAgentSteps=0,lastFrameTimeMs=0,adaptiveBatchSize=Math.min(batchSize,initialBatchSize),lastRequestedBatch=0;
  const pushEvent=(agent,type,detail={})=>{
   const event={time:round(elapsed),mapId,vehicleId:agent.id,type,...detail};
@@ -131,7 +131,7 @@ export function createOpenWorldTestFleet(plan=[],{
   if(x< -halfExtent||x>halfExtent||z< -halfExtent||z>halfExtent)return null;
   const cellX=clamp(Math.floor((x+halfExtent)/(2*halfExtent)*gridColumns),0,gridColumns-1);
   const cellZ=clamp(Math.floor((z+halfExtent)/(2*halfExtent)*gridRows),0,gridRows-1);
-  const cellId=cellZ*gridColumns+cellX;visitedCells.add(cellId);return cellId;
+  const cellId=cellZ*gridColumns+cellX;if(coverageVisitCounts[cellId]===0)coverageFirstVisitSeconds[cellId]=round(elapsed);coverageVisitCounts[cellId]++;coverageLastVisitSeconds[cellId]=round(elapsed);visitedCells.add(cellId);return cellId;
  };
  return {
   mapId,agents,
@@ -222,7 +222,7 @@ export function createOpenWorldTestFleet(plan=[],{
   getReport(){
    const speedSamples=agents.reduce((sum,a)=>sum+a.speedSamples,0),speedTotal=agents.reduce((sum,a)=>sum+a.speedTotal,0),totalCells=gridColumns*gridRows;
    return {mapId,agentCount:agents.length,elapsedSeconds:round(elapsed),processedPhysicsSteps:processedSteps,staticBroadphaseCandidates,dynamicBroadphaseCandidates,sampleCount:samples.length,totalSamples,performance:{lastFrameUpdateMs:round(lastFrameUpdateMs),meanFrameUpdateMs:round(frameCount?totalFrameUpdateMs/frameCount:0),maxFrameUpdateMs:round(maxFrameUpdateMs),lastFrameTimeMs:round(lastFrameTimeMs),targetFrameMs,budgetMs:frameBudgetMs,lastFrameAgentSteps,batchBudget:adaptiveBatchSize,maxBatchSize:batchSize,requestedBatch:lastRequestedBatch,frameBudgetMs,staticCandidatesPerPhysicsStep:round(processedSteps?staticBroadphaseCandidates/processedSteps:0)},
-    coverage:{visitedCells:visitedCells.size,totalCells,remainingCells:Math.max(0,totalCells-visitedCells.size),percent:round(visitedCells.size/totalCells*100),gridColumns,gridRows,halfExtent,visitedCellIds:[...visitedCells].sort((a,b)=>a-b)},
+    coverage:{visitedCells:visitedCells.size,totalCells,remainingCells:Math.max(0,totalCells-visitedCells.size),percent:round(visitedCells.size/totalCells*100),gridColumns,gridRows,halfExtent,visitedCellIds:[...visitedCells].sort((a,b)=>a-b),visitCounts:Array.from(coverageVisitCounts),firstVisitSeconds:coverageFirstVisitSeconds.slice(),lastVisitSeconds:coverageLastVisitSeconds.slice()},
     collisionEvents,impactEvents,stuckEvents,offRouteEvents,avoidanceEvents,recoveryEvents,nonFiniteFrames,engineErrors,boundaryEvents,
     meanSpeed:speedSamples?round(speedTotal/speedSamples):0,
     maxDeviation:round(Math.max(0,...agents.map(a=>a.maxDeviation))),
