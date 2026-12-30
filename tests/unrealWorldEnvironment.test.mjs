@@ -762,3 +762,14 @@ test('storm weather intensifies alpine canopy gust speed and sway amplitude',()=
  assert.match(source,/\) \* StormWind;/);
  assert.match(source,/\* StormWind;/);
 });
+
+
+
+test('Unreal world-builder sources contain real line breaks rather than escaped newline tokens',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.equal(header.includes('\\n'),false);
+ assert.equal(source.includes('\\n'),false);
+ assert.ok(header.includes('UFUNCTION(BlueprintCallable, Category="World|Weather")\n    void SetAlpineWeatherIntensity(float Intensity);'));
+ assert.ok(source.includes('UpdateAlpineFoliageWind(DeltaSeconds);\n    UpdateAlpineWeather(DeltaSeconds);'));
+});

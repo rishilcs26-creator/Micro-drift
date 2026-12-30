@@ -42,7 +42,8 @@ AMacroDriftWorldBuilder::AMacroDriftWorldBuilder()
 void AMacroDriftWorldBuilder::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
-    UpdateAlpineFoliageWind(DeltaSeconds);\n    UpdateAlpineWeather(DeltaSeconds);
+    UpdateAlpineFoliageWind(DeltaSeconds);
+    UpdateAlpineWeather(DeltaSeconds);
 }
 
 void AMacroDriftWorldBuilder::OnConstruction(const FTransform& Transform)
@@ -2483,7 +2484,8 @@ void AMacroDriftWorldBuilder::UpdateAlpineWeather(float DeltaSeconds)
             FVector4(1.12f, 1.12f, 1.16f, 1.0f), Weather);
     }
 }
-\nvoid AMacroDriftWorldBuilder::ConfigureLighting()
+
+void AMacroDriftWorldBuilder::ConfigureLighting()
 {
     // A warm directional key and a cool skylight establish readable alpine depth.
     if (Sun)
