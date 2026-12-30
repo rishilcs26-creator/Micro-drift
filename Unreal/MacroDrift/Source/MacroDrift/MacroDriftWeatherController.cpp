@@ -159,7 +159,7 @@ void AMacroDriftWeatherController::UpdateRain(float DeltaSeconds)
             Location.Z=FMath::FRandRange(850.0f,1700.0f);
         }
         Transform.SetLocation(Location);
-        RainStreaks->UpdateInstanceTransform(Index,Transform,false,false,true);
+        RainStreaks->UpdateInstanceTransform(Index,Transform,false,false,false);
     }
     RainStreaks->MarkRenderStateDirty();
 }
