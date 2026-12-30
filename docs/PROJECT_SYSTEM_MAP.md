@@ -129,7 +129,7 @@ flowchart TD
 
 ## Repository size and code families
 
-Repository inventory at the time this map was authored: **197 JavaScript source modules** and **190 Node regression test files**. The generator maintains exact counts and a full file-level inventory.
+Repository inventory at the time this map was authored: **206 JavaScript source modules** and **207 Node regression test files**. The generator maintains exact counts and a full file-level inventory.
 
 | System family | Main entry points / representative modules | Responsibility |
 |---|---|---|
@@ -177,13 +177,13 @@ Repository inventory at the time this map was authored: **197 JavaScript source 
 - Every open-world destination now receives a deterministic regional road hierarchy: an inner distributor loop, eight radial arterials, an outer regional loop, eight local access loops and feeder links to its authored destination streets. The network reaches roughly 1.05 km from the centre and adds about 18–22 km of connected road length depending on the map seed.
 - Regional road geometry currently uses the established common road datum. It is not yet height-graded to the mountain/terrain mesh; full terrain-height road grading and matching vehicle physics/collision are a required next milestone.
 - The regional network materially improves the central valley, but it does not mean the entire 10 km × 10 km terrain envelope is fully authored or traversable.
-- The QA fleet is deliberately spread over the full 10 km envelope. Its heatmap must therefore be interpreted alongside actual terrain mesh, slope, obstacle and playable-boundary data. A visited grid cell is not proof that all subregions or routes in that cell are traversable.
+- The production runtime no longer allocates test vehicles or a fleet heatmap; map traversability is validated through authored geometry checks and explicit, on-demand diagnostics.
 - Next world milestone: audit each map's actual road/terrain extents, identify under-populated regions, and build connected geography and meaningful destinations across the available space before adding another layer of small cosmetic props.
 
 ## Streaming design and research basis
 
 - Terrain LOD geometry generation is staged: nearest pending chunks are rebuilt first, with a hard maximum of two rebuilt chunk geometries per physics tick. Player movement retargets pending work rather than building a stale queue.
-- Terrain height sampling, collision data and QA fleet sampling remain authoritative and independent of visual LOD. The queue only budgets render-geometry replacement.
+- Terrain height sampling and collision data remain authoritative and independent of visual LOD. The queue only budgets render-geometry replacement.
 - This adapts cell-streaming and HLOD principles documented by Epic for large worlds to the current Three.js architecture; it does not claim Unreal World Partition or Nanite functionality.
 - Research references: [Epic World Partition](https://dev.epicgames.com/documentation/unreal-engine/world-partition-in-unreal-engine), [Epic HLOD](https://dev.epicgames.com/documentation/unreal-engine/world-partition-hierarchical-level-of-detail-in-unreal-engine), [Epic streaming and HLODs](https://dev.epicgames.com/documentation/en-us/fortnite/streaming-and-hlods-in-unreal-editor-for-fortnite).
 
@@ -200,7 +200,7 @@ Repository inventory at the time this map was authored: **197 JavaScript source 
 ## Road-to-terrain continuity audit
 
 - `src/openWorldRoadGradeAudit.js` samples road centrelines and both wheel paths against the exact `apron.heightAt` terrain sampler used by player and QA wheel contacts.
-- Reports longitudinal grade, crossfall, terrain offset, sample count and per-road threshold violations. The report is attached to the existing QA fleet report for export and inspection.
+- Reports longitudinal grade, crossfall, terrain offset, sample count and per-road threshold violations. The report remains available to explicit diagnostics for inspection.
 - This is diagnostic only: it does not move roads or change vehicle physics/collision geometry. Road grading and bridge elevation adaptation remain separate future work.
 
 ## Cell-based architecture HLOD design
@@ -218,7 +218,7 @@ Repository inventory at the time this map was authored: **197 JavaScript source 
 
 ## Test and evidence map
 
-The suite currently contains 190 `.test.mjs` files. Important test families include:
+The suite currently contains 207 `.test.mjs` files. Important test families include:
 
 | Test family | Representative files | What it checks |
 |---|---|---|
@@ -227,7 +227,7 @@ The suite currently contains 190 `.test.mjs` files. Important test families incl
 | Open-world maps | `openWorldTerrain.test.mjs`, `openWorldLandscape.test.mjs`, `openWorldRoadInfrastructure.test.mjs`, `openWorldArchitecture.test.mjs` | Deterministic plans, geometry contracts and world-system integration. |
 | World collisions | `openWorldSceneryCollisionIntegration.test.mjs`, `openWorldMountainCliffCollision.test.mjs`, `openWorldRoadsideCollision.test.mjs` | Collision proxy generation and source integration. |
 | Terrain contact and LOD | `openWorldLandscapeApron.test.mjs`, `openWorldTerrainLod.test.mjs`, `wheelContactPhysics.test.mjs`, `openWorldTerrainPhysicsIntegration.test.mjs` | Shared triangle-consistent rendered height sampling, chunk coverage, LOD transitions/hysteresis, terrain-relative wheel compression, slope normals and player/QA sampler wiring. |
-| Autonomous QA | `openWorldCoveragePlan.test.mjs`, `openWorldTestFleet.test.mjs`, `openWorldFleetAvoidance.test.mjs` | Route generation, scheduling, coverage, avoidance and recovery contracts. |
+| QA diagnostics | `src/simBot.js`, `src/worldDriveQa.js` | Explicit diagnostic checks and offline single-vehicle driving scenarios. |
 | PC visuals | `pcCinematicLighting.test.mjs`, `pcCascadedShadows.test.mjs`, `pcVehicleReflections.test.mjs`, `postProcessing` tests | Rendering configuration and lifecycle contracts. |
 | Vehicle asset pipeline | `referenceVehicleModels.test.mjs`, `vehicleWheelSegmentation.test.mjs`, `vehicleAssetDiagnostics.test.mjs` | Asset references, wheel isolation and diagnostics. |
 | Input and cameras | `photoModeControls.test.mjs`, `viewCameras.test.mjs`, `joystick-touch.test.mjs` | Input and camera interaction contracts. |
@@ -311,7 +311,6 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - `src/mobileVolumetricSmoke.js`
 - `src/nightRoadMarkers.js`
 - `src/openWorldArchitecture.js`
-- `src/openWorldCoveragePlan.js`
 - `src/openWorldDirectionGantries.js`
 - `src/openWorldDiscoveries.js`
 - `src/openWorldDiscoveryEcology.js`
@@ -323,8 +322,6 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - `src/openWorldDrainageHeadwallCollision.js`
 - `src/openWorldDriftFx.js`
 - `src/openWorldEmergencyShoulders.js`
-- `src/openWorldFleetAvoidance.js`
-- `src/openWorldFleetRecovery.js`
 - `src/openWorldFoliage.js`
 - `src/openWorldGeology.js`
 - `src/openWorldGrass.js`
@@ -376,7 +373,6 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - `src/openWorldTerrain.js`
 - `src/openWorldTerrainBlend.js`
 - `src/openWorldTerrainRelief.js`
-- `src/openWorldTestFleet.js`
 - `src/openWorldTireSpray.js`
 - `src/openWorldTraffic.js`
 - `src/openWorldTrafficCollision.js`
@@ -510,7 +506,6 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - `tests/neutralStickKeyboardFallback.test.mjs`
 - `tests/nightRoadMarkers.test.mjs`
 - `tests/openWorldArchitecture.test.mjs`
-- `tests/openWorldCoveragePlan.test.mjs`
 - `tests/openWorldDirectionGantries.test.mjs`
 - `tests/openWorldDiscoveries.test.mjs`
 - `tests/openWorldDiscoveryEcology.test.mjs`
@@ -523,7 +518,6 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - `tests/openWorldDrainageHeadwallCollision.test.mjs`
 - `tests/openWorldDriftFx.test.mjs`
 - `tests/openWorldEmergencyShoulders.test.mjs`
-- `tests/openWorldFleetAvoidance.test.mjs`
 - `tests/openWorldFoliage.test.mjs`
 - `tests/openWorldGeology.test.mjs`
 - `tests/openWorldGrass.test.mjs`
@@ -579,7 +573,6 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - `tests/openWorldTerrain.test.mjs`
 - `tests/openWorldTerrainBlend.test.mjs`
 - `tests/openWorldTerrainRelief.test.mjs`
-- `tests/openWorldTestFleet.test.mjs`
 - `tests/openWorldTireSpray.test.mjs`
 - `tests/openWorldTraffic.test.mjs`
 - `tests/openWorldTrafficCollision.test.mjs`
@@ -694,7 +687,7 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 ## Road corridor terrain profile audit
 
 - Each valid road is sampled at regular stations on both sides of its carriageway, from the road edge through a configurable lateral offset profile.
-- The audit measures maximum lateral terrain grade, maximum shoulder relief and steep transition counts against the authoritative landscape-apron height sampler.\n- Each road and the full map report retain the worst measured transition with road index, left/right side, station, lateral interval and exact sampled world coordinates. The ChatGPT-ready fleet summary includes the global hotspot when present.
+- The audit measures maximum lateral terrain grade, maximum shoulder relief and steep transition counts against the authoritative landscape-apron height sampler.\n- Each road and the full map report retain the worst measured transition with road index, left/right side, station, lateral interval and exact sampled world coordinates. The on-demand diagnostics summary includes the global hotspot when present.
 - Results remain available to read-only diagnostics; they do not deform terrain or alter road collision and vehicle physics.
 - It is intended to reveal abrupt flat-apron boundaries and shoulder tie-in risks before implementing terrain grading. Bridge decks and tunnels require separate authored classification and are not inferred from height samples alone.
 
