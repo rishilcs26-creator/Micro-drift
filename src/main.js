@@ -2519,6 +2519,7 @@ function placeCarAt(x,z,yaw){
 function setPhotoMode(enabled){
  if(enabled&&(!state.started||activeGameMode!=='openWorld')){showToast('PHOTO MODE · ENTER AN OPEN-WORLD MAP FIRST');return;}
  photoMode=Boolean(enabled);photoMoveKeys.clear();keys.clear();
+ if(photoMode){state.throttle=0;state.steer=0;state.brake=false;state.handbrake=false;state.boostRequested=false;state.reverse=false;state.drift=false;state.driveStickInput={active:false,source:'photo-mode',x:0,y:0,throttle:0,reverse:false,steer:0};}
  const panel=$('photoModePanel'),button=$('photoModeBtn');
  if(photoMode){const direction=camera.getWorldDirection(new THREE.Vector3()).normalize();photoYaw=Math.atan2(direction.x,direction.z);photoPitch=Math.asin(THREE.MathUtils.clamp(direction.y,-.98,.98));photoDrag=null;$('hud').classList.add('photo-mode');panel?.classList.remove('hidden');button?.classList.add('active');button?.setAttribute('aria-pressed','true');if(button)button.textContent='EXIT PHOTO';showToast('PHOTO MODE · FREE CAMERA · DRIVING PHYSICS PAUSED');}
  else{$('hud').classList.remove('photo-mode');panel?.classList.add('hidden');button?.classList.remove('active');button?.setAttribute('aria-pressed','false');if(button)button.textContent='PHOTO MODE';cameraTransition=null;lastRaceCameraPose=null;Object.values(cameraControllers).forEach(controller=>controller.reset());showToast('PHOTO MODE OFF · RESUMING DRIVE');}
@@ -3347,7 +3348,7 @@ function bind(){
     keys.add(k);syncInputs();
   });
   addEventListener('keyup',e=>{const k=e.key.toLowerCase();photoMoveKeys.delete(k);keys.delete(k);if(k==='f')state.boostRequested=false;syncInputs();});
-  addEventListener('blur',()=>{keys.clear();syncInputs();state.steer=0;steeringPointer=null;});
+  addEventListener('blur',()=>{keys.clear();photoMoveKeys.clear();photoDrag=null;syncInputs();state.steer=0;steeringPointer=null;});
   syncGearMode();
   $('steeringModeBtn').addEventListener('click',async()=>{
     steeringMode=steeringMode==='tilt'?'touch':'tilt';persistPreferences({steeringMode});state.steer=0;tiltZero=null;motionReady=false;
