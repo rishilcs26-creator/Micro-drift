@@ -26,7 +26,7 @@ export function formatOpenWorldFleetSummary(fleetReport){
   rows.push('  Coverage: '+displayMetric(coverage.percent,'%')+' ('+displayMetric(coverage.visitedCells)+' / '+displayMetric(coverage.totalCells)+' cells visited)');
   rows.push('  Incidents: collisions '+displayMetric(report.collisionEvents)+', impacts '+displayMetric(report.impactEvents)+', stuck '+displayMetric(report.stuckEvents)+', off-route '+displayMetric(report.offRouteEvents));
   rows.push('  Recovery: '+displayMetric(report.recoveryEvents)+' actions, '+displayMetric(report.recoverySuccessEvents)+' successful rejoins, '+displayMetric(report.recoveryFailureEvents)+' failures, '+displayMetric(report.unreachableAgents)+' unreachable agents');
-  const slipDegrees=Number.isFinite(report.maxSlipAngleDegrees)?report.maxSlipAngleDegrees:Number.isFinite(report.maxSlipAngle)?report.maxSlipAngle*180/Math.PI:undefined;
+  const slipDegrees=Number.isFinite(report.maxSlipAngleDegrees)?report.maxSlipAngleDegrees:Number.isFinite(report.maxSlipAngle)?Number((report.maxSlipAngle*180/Math.PI).toFixed(2)):undefined;
   rows.push('  Driving: mean speed '+displayMetric(report.meanSpeed)+' m/s, max slip '+displayMetric(slipDegrees)+'°, max deviation '+displayMetric(report.maxDeviation)+' m');
   const visitCounts=Array.isArray(coverage.visitCounts)?coverage.visitCounts:[];
   const peakCellVisits=visitCounts.reduce((peak,value)=>Number.isFinite(value)?Math.max(peak,value):peak,0);
