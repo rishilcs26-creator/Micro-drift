@@ -9,7 +9,7 @@ const PROFILES=Object.freeze({
  vinyl:Object.freeze({pcBlades:4,radius:.18,height:.98}),
  carpenter:Object.freeze({pcBlades:6,radius:.22,height:1.1}),
  scholar:Object.freeze({pcBlades:4,radius:.17,height:.9}),
- mechanic:Object.freeze({pcBlades:3,radius:.16,height:.84}),
+ mechanic:Object.freeze({pcBlades:4,radius:.16,height:.84}),
  breakfast:Object.freeze({pcBlades:5,radius:.2,height:1.02}),
  attic:Object.freeze({pcBlades:5,radius:.21,height:1.08})
 });
