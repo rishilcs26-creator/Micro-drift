@@ -82,7 +82,7 @@ export function createOpenWorldTestFleet(plan=[],{mapId='unknown',maxAgents=8,sa
     const speedError=speedTarget-Math.abs(engine.speed);
     const throttle=speedError>.35?clamp(.22+speedError*.28,.22,.88):0;
     const brake=speedError<-.65?clamp((-speedError-.65)*.28,0,.62):0;
-    const steer=clamp(headingError*1.48,-.92,.92);
+    const steer=clamp(-headingError*1.48,-.92,.92);
     const dynamicSegments=allDynamic.segments.filter((_,index)=>Math.floor(index/4)!==i);
     const dynamicColliders={segments:dynamicSegments,circles:allDynamic.circles};
     const staticColliders=bounds?.colliders||{segments:[],circles:[]};
