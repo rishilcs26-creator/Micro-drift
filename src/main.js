@@ -1400,7 +1400,7 @@ function buildWorld() {
     cliffMesh.name='open-world-mountain-cliff-and-scree-transitions';cliffMesh.castShadow=false;cliffMesh.receiveShadow=true;scene.add(cliffMesh);
     // Ecological zoning creates clustered forests, open clearings and higher alpine scrub.
     // Each vegetation family uses one instanced batch; all foliage remains shadow-free on mobile.
-    const ecologyPlan=createMountainEcologyPlan({terrain:mountainBelt.positions,innerRadius:1350,outerRadius:3650,angularSegments:192,radialSegments:20,seed:Object.keys(MAPS).indexOf(map.id)+2401,coniferCount:120,broadleafCount:70,scrubCount:190,minSlope:0,maxSlope:34});
+    const ecologyPlan=createMountainEcologyPlan({terrain:mountainBelt.positions,innerRadius:mountainBelt.innerRadius,outerRadius:mountainBelt.outerRadius,angularSegments:mountainBelt.angularSegments,radialSegments:mountainBelt.radialSegments,seed:Object.keys(MAPS).indexOf(map.id)+2401,coniferCount:120,broadleafCount:70,scrubCount:190,minSlope:0,maxSlope:34});
     const ecologyTransform=new THREE.Object3D();
     const coniferTrunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.22,.38,4.8,5),mat(0x51402f,.98,0),ecologyPlan.coniferCount);
     const coniferCanopies=new THREE.InstancedMesh(new THREE.ConeGeometry(2.9,9.2,6),mat(0x294633,.97,0),ecologyPlan.coniferCount);
