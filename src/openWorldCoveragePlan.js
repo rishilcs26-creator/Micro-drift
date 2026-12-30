@@ -29,14 +29,18 @@ export function createOpenWorldCoveragePlan({
   if(x1<=x0||z1<=z0)throw new RangeError('Coverage grid cell is smaller than its edge margin');
   const points=[];
   const laneOffset=pass===0?0:((pass%2===0)?1:-1)*Math.min(cellSize*.08,edgeMargin+24);
+  const laneGap=(z1-z0)/(lanesPerCell-1),turnRadius=laneGap*.5;
   for(let lane=0;lane<lanesPerCell;lane++){
-   const z=clamp(z0+(z1-z0)*(lane/(lanesPerCell-1))+laneOffset,z0,z1);
-   const leftToRight=lane%2===0;
-   if(lane===0)points.push({x:leftToRight?x0:x1,z});
-   points.push({x:leftToRight?x1:x0,z});
+   const z=clamp(z0+laneGap*lane+laneOffset,z0,z1),leftToRight=lane%2===0;
+   const startX=leftToRight?x0+turnRadius:x1-turnRadius,endX=leftToRight?x1-turnRadius:x0+turnRadius;
+   if(lane===0)points.push({x:startX,z});
+   points.push({x:endX,z});
    if(lane<lanesPerCell-1){
-    const nextZ=clamp(z0+(z1-z0)*((lane+1)/(lanesPerCell-1))+laneOffset,z0,z1);
-    points.push({x:leftToRight?x1:x0,z:nextZ});
+    const nextZ=clamp(z0+laneGap*(lane+1)+laneOffset,z0,z1),centerZ=(z+nextZ)*.5,outward=leftToRight?1:-1;
+    for(let arc=1;arc<=8;arc++){
+     const theta=-Math.PI*.5+Math.PI*arc/8;
+     points.push({x:endX+outward*turnRadius*Math.cos(theta),z:centerZ+turnRadius*Math.sin(theta)});
+    }
    }
   }
   const built=freezePath(points);
