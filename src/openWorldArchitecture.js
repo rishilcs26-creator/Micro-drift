@@ -40,7 +40,7 @@ export function createOpenWorldArchitecturePlan({roads=[],districts=[],seed=1}={
   for(const candidate of candidates){
    const candidateRadius=footprintRadius(spec.width*1.2,spec.depth);
    const localClear=chosen.every(other=>Math.hypot(other.x-candidate.x,other.z-candidate.z)>=candidateRadius+other.radius+5);
-   const globalClear=buildings.every(other=>Math.hypot(other.x-candidate.x,other.z-candidate.z)>=candidateRadius+other.radius+5);
+   const globalClear=buildings.every(other=>Math.hypot(other.x-candidate.x,other.z-candidate.z)>=candidateRadius+footprintRadius(other.width,other.depth)+5);
    if(localClear&&globalClear)chosen.push({...candidate,radius:candidateRadius});
    if(chosen.length===spec.count)break;
   }
