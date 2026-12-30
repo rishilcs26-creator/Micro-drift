@@ -881,3 +881,18 @@ test('cinematic alpine fog and bloom expose bounded editor art-direction control
  assert.match(source,/SetVolumetricFogViewDistance\(FMath::Clamp\(AlpineVolumetricFogViewDistance/);
  assert.match(source,/BloomIntensity = FMath::Clamp\(CinematicBloomIntensity/);
 });
+
+
+test('storm fog response derives from the editable clear-weather atmosphere controls',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/StormFogDensityBoost = 0\.0115f/);
+ assert.match(header,/StormFogStartDistanceScale = 0\.2f/);
+ assert.match(header,/StormFogExtinctionScale = 1\.65f/);
+ assert.match(source,/BaseFogDensity = FMath::Clamp\(AlpineFogDensity/);
+ assert.match(source,/BaseFogDensity \+ StormFogDensityBoost/);
+ assert.match(source,/BaseFogStart = FMath::Clamp\(AlpineFogStartDistance/);
+ assert.match(source,/BaseFogStart \* FMath::Clamp\(StormFogStartDistanceScale/);
+ assert.match(source,/FMath::Clamp\(AlpineVolumetricFogViewDistance/);
+ assert.match(source,/FMath::Clamp\(StormFogExtinctionScale/);
+});

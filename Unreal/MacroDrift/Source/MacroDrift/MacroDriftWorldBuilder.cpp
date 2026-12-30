@@ -2503,9 +2503,15 @@ void AMacroDriftWorldBuilder::UpdateAlpineWeather(float DeltaSeconds)
     }
     if (HeightFog)
     {
-        HeightFog->SetFogDensity(FMath::Lerp(0.0065f, 0.018f, Weather));
-        HeightFog->SetStartDistance(FMath::Lerp(9000.0f, 1800.0f, Weather));
-        HeightFog->SetVolumetricFogExtinctionScale(FMath::Lerp(0.72f, 1.65f, Weather));
+        const float BaseFogDensity = FMath::Clamp(AlpineFogDensity, 0.0f, 0.03f);
+        const float StormDensity = FMath::Clamp(BaseFogDensity + StormFogDensityBoost, 0.0f, 0.03f);
+        HeightFog->SetFogDensity(FMath::Lerp(BaseFogDensity, StormDensity, Weather));
+        const float BaseFogStart = FMath::Clamp(AlpineFogStartDistance, 0.0f, 50000.0f);
+        const float StormFogStart = BaseFogStart * FMath::Clamp(StormFogStartDistanceScale, 0.05f, 1.0f);
+        HeightFog->SetStartDistance(FMath::Lerp(BaseFogStart, StormFogStart, Weather));
+        HeightFog->SetVolumetricFogViewDistance(FMath::Clamp(AlpineVolumetricFogViewDistance, 1000.0f, 100000.0f));
+        HeightFog->SetVolumetricFogExtinctionScale(FMath::Lerp(0.72f,
+            FMath::Clamp(StormFogExtinctionScale, 0.0f, 4.0f), Weather));
         HeightFog->SetVolumetricFogScatteringDistribution(FMath::Lerp(0.42f, 0.68f, Weather));
         HeightFog->SetFogInscatteringColor(FMath::Lerp(
             FLinearColor(0.53f, 0.63f, 0.72f),
