@@ -78,6 +78,16 @@ road_safety = unreal.EditorLevelLibrary.spawn_actor_from_class(
 if not road_safety:
     raise RuntimeError("Failed to place the road safety builder.")
 
+weather_class = unreal.load_class(None, "/Script/MacroDrift.MacroDriftWeatherController")
+if not weather_class:
+    raise RuntimeError("Compile MacroDriftWeatherController before generating weather controls.")
+
+weather = unreal.EditorLevelLibrary.spawn_actor_from_class(
+    weather_class, unreal.Vector(0.0, 0.0, 0.0), unreal.Rotator(0.0, 0.0, 0.0)
+)
+if not weather:
+    raise RuntimeError("Failed to place the dynamic weather controller.")
+
 if not unreal.EditorLevelLibrary.save_current_level():
     raise RuntimeError("Could not save the map with biome dressing.")
-unreal.log("Created MACRO DRIFT Alpine Pass with native terrain, road, lighting, biome, markings and safety barriers: " + LEVEL_PATH)
+unreal.log("Created MACRO DRIFT Alpine Pass with native terrain, road, lighting, biome, markings, safety barriers and dynamic weather: " + LEVEL_PATH)
