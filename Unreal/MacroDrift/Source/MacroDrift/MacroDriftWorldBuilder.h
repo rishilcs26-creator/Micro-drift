@@ -48,6 +48,9 @@ protected:
     UPROPERTY(VisibleAnywhere, Category="World")
     TObjectPtr<UProceduralMeshComponent> RoadShoulders;
 
+    UPROPERTY(VisibleAnywhere, Category="World|Road")
+    TObjectPtr<UProceduralMeshComponent> RoadShoulderTransitions;
+
     UPROPERTY(VisibleAnywhere, Category="World")
     TObjectPtr<UProceduralMeshComponent> RoadEdgeMarkings;
 
@@ -325,6 +328,7 @@ private:
     void BuildAlpineTalusScree();
     void BuildAlpineRockStrata();
     void BuildRoad();
+    void BuildRoadShoulderTransitions();
     void BuildRoadSafetyBarriers();
     void BuildRoadBarrierTerminals();
     void BuildRoadDelineators();
