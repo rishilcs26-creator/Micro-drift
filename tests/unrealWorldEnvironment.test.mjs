@@ -1353,3 +1353,18 @@ test('puddle activation uses hysteresis to avoid wetness-threshold chatter',()=>
  assert.match(wet,/VisibilityThreshold \+ Hysteresis/);
  assert.match(wet,/if \(bShouldBeVisible != bCurrentlyVisible\)/);
 });
+
+ 
+test('road edge markings receive live wet-weather material response',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/TObjectPtr<UMaterialInstanceDynamic> RoadMarkingDynamicMaterial/);
+ assert.match(source,/if \(Mesh == RoadEdgeMarkings\) RoadMarkingDynamicMaterial = Dynamic/);
+ const start=source.indexOf('void AMacroDriftWorldBuilder::SetRoadWetness(float');
+ const end=source.indexOf('void AMacroDriftWorldBuilder::SetAlpineWeatherIntensity',start);
+ const wet=source.slice(start,end);
+ assert.match(wet,/if \(RoadMarkingDynamicMaterial\)/);
+ assert.match(wet,/SetScalarParameterValue\(TEXT\("Wetness"\), CurrentRoadWetness\)/);
+ assert.match(wet,/FMath::Lerp\(0\.48f, 0\.12f, MarkingWetness\)/);
+ assert.match(wet,/FMath::Lerp\(0\.02f, 0\.16f, MarkingWetness\)/);
+});

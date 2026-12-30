@@ -316,6 +316,9 @@ private:
     TObjectPtr<UMaterialInstanceDynamic> RoadDynamicMaterial;
 
     UPROPERTY(Transient)
+    TObjectPtr<UMaterialInstanceDynamic> RoadMarkingDynamicMaterial;
+
+    UPROPERTY(Transient)
     TObjectPtr<UMaterialInstanceDynamic> RoadDrainageDynamicMaterial;
 
     UPROPERTY(Transient)
