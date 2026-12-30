@@ -2448,7 +2448,8 @@ void AMacroDriftWorldBuilder::UpdateAlpineWeather(float DeltaSeconds)
             FLinearColor(0.53f, 0.63f, 0.72f),
             FLinearColor(0.31f, 0.39f, 0.49f), Weather));
         HeightFog->SetVolumetricFogAlbedo(FMath::Lerp(
-            FColor(184, 202, 218, 255), FColor(112, 135, 157, 255), Weather));
+            FLinearColor(0.72f, 0.79f, 0.85f, 1.0f),
+            FLinearColor(0.44f, 0.53f, 0.62f, 1.0f), Weather).ToFColor(true));
     }
     if (Sun)
     {
