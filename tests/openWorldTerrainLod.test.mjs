@@ -11,7 +11,7 @@ test('regional terrain LOD covers the complete map with bounded power-of-two chu
  assert.ok(plan.chunks.every(c=>c.surfaceVertexCount===(c.segments+1)**2));
  assert.ok(plan.chunks.every(c=>c.vertexCount===c.surfaceVertexCount+4*(c.segments+1)));
  assert.ok(plan.chunks.every(c=>c.skirtDepth===32));
- assert.ok(plan.chunks.every(c=>c.triangleCount===c.segments*c.segments*2));
+ assert.ok(plan.chunks.every(c=>c.triangleCount===c.segments*c.segments*2+8*c.segments));
  const bounds=plan.chunks.reduce((b,c)=>({minX:Math.min(b.minX,c.x0),maxX:Math.max(b.maxX,c.x0+plan.chunkSize),minZ:Math.min(b.minZ,c.z0),maxZ:Math.max(b.maxZ,c.z0+plan.chunkSize)}),{minX:Infinity,maxX:-Infinity,minZ:Infinity,maxZ:-Infinity});
  assert.deepEqual(bounds,{minX:-2000,maxX:2000,minZ:-2000,maxZ:2000});
 });
@@ -23,7 +23,7 @@ test('player movement promotes nearby chunks and demotes distant chunks without 
  const near=first.find(c=>c.x0<=1750&&c.x0+500>1750&&c.z0<=0&&c.z0+500>0);
  assert.ok(near&&near.lod===0,'chunk around the player should use highest detail');
  assert.deepEqual(plan.update(1750,0),[],'stationary player should not rebuild terrain chunks');
- const far=plan.chunks.find(c=>c.x0===-2000&&c.z0===-250);
+ const far=plan.chunks.find(c=>c.x0===-2000&&c.z0===-500);
  const moved=plan.update(-1750,0);
  assert.ok(moved.some(c=>c.id===far.id&&c.lod===0),'detail should follow the player across the region');
 });
@@ -37,7 +37,7 @@ test('adjacent chunk borders sample identical world-space heights across differe
  const leftEdge=(chunk)=>{const out=[];for(let i=0;i<=chunk.segments;i++){const index=i*(chunk.segments+1)*3;out.push([chunk.positions[index+1],chunk.positions[index+2]]);}return out;};
  const a=rightEdge(left),b=leftEdge(right);
  assert.equal(a[0][1],b[0][1]);assert.equal(a[a.length-1][1],b[b.length-1][1]);
- for(const [y,z] of a){assert.ok(Math.abs(y-heightAt(0,z))<1e-5);}
+ for(const [y,z] of a){assert.ok(Math.abs(y-heightAt(-500,z))<1e-5);}
 });
 
 test('invalid dimensions, segment ladders and thresholds are rejected',()=>{
