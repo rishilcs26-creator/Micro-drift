@@ -842,6 +842,45 @@ void AMacroDriftWorldBuilder::BuildRoadBridge()
         }
     }
 
+
+    if (BridgeScupperGrates)
+    {
+        BridgeScupperGrates->DestroyComponent();
+        BridgeScupperGrates = nullptr;
+    }
+    BridgeScupperGrates = NewObject<UInstancedStaticMeshComponent>(this);
+    if (BridgeScupperGrates)
+    {
+        BridgeScupperGrates->SetupAttachment(RootComponent);
+        BridgeScupperGrates->SetStaticMesh(Cube);
+        BridgeScupperGrates->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+        BridgeScupperGrates->SetMobility(EComponentMobility::Static);
+        if (JointMaterial) BridgeScupperGrates->SetMaterial(0, JointMaterial);
+        BridgeScupperGrates->RegisterComponent();
+
+        constexpr int32 ScupperStations = 18;
+        for (int32 SideIndex = 0; SideIndex < 2; ++SideIndex)
+        {
+            const float SideSign = SideIndex == 0 ? -1.0f : 1.0f;
+            for (int32 Station = 1; Station <= ScupperStations; ++Station)
+            {
+                const float Alpha = float(Station) / float(ScupperStations + 1);
+                const float T = FMath::Lerp(StartT, EndT, Alpha);
+                const FVector Center = SampleRoadCenter(T);
+                const FVector Before = SampleRoadCenter(FMath::Max(0.0f, T - 0.001f));
+                const FVector After = SampleRoadCenter(FMath::Min(1.0f, T + 0.001f));
+                const FVector Forward = (After - Before).GetSafeNormal2D();
+                const FVector Side = Forward.RotateAngleAxis(90.0f, FVector::UpVector);
+                const FVector Point = Center + Side * (DeckWidth * 0.46f) * SideSign;
+                const float Arch = FMath::Sin(Alpha * PI) * SpanRise;
+                const float DeckZ = SampleTerrainHeight(Point.X, Point.Y) + 34.0f + Arch + 2.0f;
+                const FTransform GrateTransform(Forward.Rotation(),
+                    FVector(Point.X, Point.Y, DeckZ), FVector(0.18f, 0.42f, 0.035f));
+                BridgeScupperGrates->AddInstanceWorldSpace(GrateTransform);
+            }
+        }
+    }
+
     constexpr int32 PierCount = 5;
     for (int32 PierIndex = 0; PierIndex < PierCount; ++PierIndex)
     {
