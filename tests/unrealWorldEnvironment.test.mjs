@@ -44,8 +44,8 @@ test('road wetness is clamped and drives a runtime material response',()=>{
  const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
  assert.match(header,/SetRoadWetness/);
  assert.match(source,/FMath::Clamp\(Wetness, 0\.0f, 1\.0f\)/);
- assert.match(source,/FMath::Lerp\(0\.78f, 0\.24f, CurrentRoadWetness\)/);
- assert.match(source,/SetScalarParameterValue\(TEXT\("Roughness"\)/);
+ assert.match(source,/FMath::Lerp\(0\.78f, 0\.19f, CurrentRoadWetness\)/);
+ assert.match(source,/SetScalarParameterValue\(TEXT\("Wetness"\), CurrentRoadWetness\)/);\n assert.match(source,/SetScalarParameterValue\(TEXT\("WetRoughness"\), Roughness\)/);
 });
 
 
