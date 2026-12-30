@@ -89,6 +89,7 @@ void AMacroDriftWorldBuilder::OnConstruction(const FTransform& Transform)
     BuildAlpineTalusScree();
     BuildAlpineRockStrata();
     BuildRoad();
+    BuildRoadShoulderTransitions();
     BuildRoadSafetyBarriers();
     BuildRoadBarrierTerminals();
     BuildRoadDelineators();
@@ -1193,6 +1194,82 @@ void AMacroDriftWorldBuilder::BuildRoad()
     }
 }
 
+
+
+void AMacroDriftWorldBuilder::BuildRoadShoulderTransitions()
+{
+    if (!RoadShoulderTransitions) return;
+    RoadShoulderTransitions->ClearAllMeshSections();
+    const int32 Samples = FMath::Clamp(RoadSurfaceResolution, 240, 2048);
+    const float HalfRoad = RoadWidth * 0.5f;
+    const float ShoulderWidth = FMath::Clamp(RoadShoulderWidth, 50.0f, 600.0f);
+    const float TransitionWidth = 220.0f;
+    const float Crossfall = FMath::Clamp(RoadCrossfallPercent, 0.5f, 3.0f) * 0.01f;
+    TArray<FVector> Vertices, Normals;
+    TArray<int32> Triangles;
+    TArray<FVector2D> UVs;
+    TArray<FLinearColor> Colours;
+    TArray<FProcMeshTangent> Tangents;
+    Vertices.Reserve(Samples * 4);
+    UVs.Reserve(Samples * 4);
+    Colours.Reserve(Samples * 4);
+    Triangles.Reserve((Samples - 1) * 12);
+
+    for (int32 I = 0; I < Samples; ++I)
+    {
+        const float T = float(I) / float(Samples - 1);
+        const FVector Center = SampleRoadCenter(T);
+        const FVector Before = SampleRoadCenter(FMath::Max(0.0f, T - 0.001f));
+        const FVector After = SampleRoadCenter(FMath::Min(1.0f, T + 0.001f));
+        const FVector Side = (After - Before).GetSafeNormal2D().RotateAngleAxis(90.0f, FVector::UpVector);
+        const float Curvature = (Center - Before).GetSafeNormal2D().X * (After - Center).GetSafeNormal2D().Y
+            - (Center - Before).GetSafeNormal2D().Y * (After - Center).GetSafeNormal2D().X;
+        const float MaxBank = FMath::DegreesToRadians(FMath::Clamp(RoadMaximumBankAngleDegrees, 0.0f, 15.0f));
+        const float Bank = FMath::Clamp(Curvature * FMath::Clamp(RoadBankingStrength, 0.0f, 3.0f), -MaxBank, MaxBank);
+        for (int32 Edge = 0; Edge < 2; ++Edge)
+        {
+            const float Sign = Edge == 0 ? -1.0f : 1.0f;
+            const float InnerOffset = Sign * (HalfRoad + ShoulderWidth);
+            const float OuterOffset = Sign * (HalfRoad + ShoulderWidth + TransitionWidth);
+            const FVector Inner = Center + Side * InnerOffset;
+            const FVector Outer = Center + Side * OuterOffset;
+            const float InnerZ = SampleTerrainHeight(Inner.X, Inner.Y) + 24.0f
+                + InnerOffset * FMath::Tan(Bank) - FMath::Abs(InnerOffset) * Crossfall;
+            const float OuterZ = SampleTerrainHeight(Outer.X, Outer.Y) + 1.0f;
+            Vertices.Add(FVector(Inner.X, Inner.Y, InnerZ));
+            Vertices.Add(FVector(Outer.X, Outer.Y, OuterZ));
+            UVs.Add(FVector2D(0.0f, T * 48.0f));
+            UVs.Add(FVector2D(1.0f, T * 48.0f));
+            Colours.Add(FLinearColor(0.32f, 0.27f, 0.20f, 1.0f));
+            Colours.Add(FLinearColor(0.48f, 0.45f, 0.37f, 0.0f));
+        }
+    }
+    for (int32 I = 0; I < Samples - 1; ++I)
+    {
+        for (int32 Edge = 0; Edge < 2; ++Edge)
+        {
+            const int32 A = I * 4 + Edge * 2;
+            const int32 B = A + 4;
+            if (Edge == 0)
+            {
+                Triangles.Add(A); Triangles.Add(B); Triangles.Add(A + 1);
+                Triangles.Add(B); Triangles.Add(B + 1); Triangles.Add(A + 1);
+            }
+            else
+            {
+                Triangles.Add(A); Triangles.Add(A + 1); Triangles.Add(B);
+                Triangles.Add(B); Triangles.Add(A + 1); Triangles.Add(B + 1);
+            }
+        }
+    }
+    UKismetProceduralMeshLibrary::CalculateTangentsForMesh(
+        Vertices, Triangles, UVs, Normals, Tangents);
+    RoadShoulderTransitions->CreateMeshSection_LinearColor(0, Vertices, Triangles,
+        Normals, UVs, Colours, Tangents, false);
+    RoadShoulderTransitions->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    RoadShoulderTransitions->SetCastShadow(false);
+    ApplySurfaceMaterial(RoadShoulderTransitions, FLinearColor(0.32f, 0.29f, 0.23f), 0.91f);
+}
 
 void AMacroDriftWorldBuilder::BuildRoadSafetyBarriers()
 {
