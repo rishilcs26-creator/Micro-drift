@@ -4,34 +4,54 @@ Stage all original .glb files under Unreal/MacroDrift/Saved/VehicleImportStaging
 """
 import os
 import glob
+import json
 import unreal
 
 PROJECT_DIR = unreal.Paths.project_dir()
 STAGING_DIR = os.path.join(PROJECT_DIR, "Saved", "VehicleImportStaging")
 VEHICLE_DEST = "/Game/Vehicles/OriginalGLB"
+IMPORT_REPORT_DIR = os.path.join(PROJECT_DIR, "Saved", "VehicleImportAudit")
+IMPORT_REPORT_PATH = os.path.join(IMPORT_REPORT_DIR, "original_glb_import_manifest.json")
+EXPECTED_VEHICLES = {
+    "16d1b78d2c3e85729a66d387da247ff0.glb": "TimeAttack",
+    "5c17883cf70517e0ec16e0fef96c1622.glb": "Outlaw",
+    "3d286c81-54f0-488d-9c09-c9168e8a3a47_0.glb": "Kei",
+    "7b8515936074d45929f7c5eb3c9fba41.glb": "JDM",
+}
 LEVEL_PATH = "/Game/Maps/MacroDrift_AlpinePass"
 
 # Import every staged original GLB with Unreal's registered glTF/Interchange factory.
 # Source files remain untouched; imported content is kept in its own folder.
 glb_paths = sorted(glob.glob(os.path.join(STAGING_DIR, "*.glb")))
+os.makedirs(IMPORT_REPORT_DIR, exist_ok=True)
+found_names = {os.path.basename(path) for path in glb_paths}
+missing_sources = [name for name in EXPECTED_VEHICLES if name not in found_names]
+import_manifest = {"staging_directory": STAGING_DIR, "expected_original_vehicles": EXPECTED_VEHICLES, "missing_sources": missing_sources, "imports": [], "note": "Original GLB source files remain unchanged; embedded materials and textures are handled by the installed Unreal glTF/Interchange importer."}
 if not glb_paths:
-    unreal.log_warning("No GLB files found in " + STAGING_DIR + "; map generation will continue.")
+    unreal.log_warning("No GLB files found in " + STAGING_DIR + "; vehicle import is pending.")
 else:
     asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
-    tasks = []
     for source_path in glb_paths:
+        filename = os.path.basename(source_path)
+        vehicle_name = EXPECTED_VEHICLES.get(filename, os.path.splitext(filename)[0])
+        destination = VEHICLE_DEST + "/" + vehicle_name
         task = unreal.AssetImportTask()
         task.filename = source_path
-        task.destination_path = VEHICLE_DEST
+        task.destination_path = destination
+        task.destination_name = vehicle_name
         task.automated = True
         task.save = True
         task.replace_existing = False
-        tasks.append(task)
-    asset_tools.import_asset_tasks(tasks)
-    for task in tasks:
-        if not task.imported_object_paths:
-            raise RuntimeError("GLB import failed: " + task.filename)
-        unreal.log("Imported source vehicle: " + task.filename)
+        asset_tools.import_asset_tasks([task])
+        imported_paths = list(task.imported_object_paths)
+        if not imported_paths: raise RuntimeError("GLB import failed: " + source_path)
+        import_manifest["imports"].append({"source_file": filename, "vehicle_name": vehicle_name, "asset_paths": imported_paths, "imported_asset_count": len(imported_paths)})
+        unreal.log("Imported original vehicle GLB: " + filename + " -> " + ", ".join(imported_paths))
+import_manifest["imported_vehicle_names"] = [entry["vehicle_name"] for entry in import_manifest["imports"]]
+import_manifest["all_four_originals_present"] = len(missing_sources) == 0 and all(name in import_manifest["imported_vehicle_names"] for name in EXPECTED_VEHICLES.values())
+with open(IMPORT_REPORT_PATH, "w") as report_file: json.dump(import_manifest, report_file, indent=2)
+unreal.log("Original vehicle import audit: " + IMPORT_REPORT_PATH)
+if missing_sources: unreal.log_warning("Original GLB sources still missing from staging: " + ", ".join(missing_sources))
 
 if not unreal.EditorLevelLibrary.new_level(LEVEL_PATH):
     raise RuntimeError("Could not create " + LEVEL_PATH)
