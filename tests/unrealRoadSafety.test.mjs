@@ -17,3 +17,9 @@ test('guardrail and support geometry is sampled along both road edges',()=>{
  assert.match(source,/Samples=240/);
  assert.match(source,/TerrainHeight\(RailAFlat\.X,RailAFlat\.Y\)/);
 });
+
+test('generated Alpine Pass map includes the road safety actor',()=>{
+ const script=read('../Unreal/MacroDrift/Content/Python/create_macro_drift_alpine_pass.py');
+ assert.match(script,/MacroDriftRoadSafety/);
+ assert.match(script,/road_safety_class/);
+});
