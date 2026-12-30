@@ -124,7 +124,7 @@ import { createDestinationWindowGlowPlan, sampleDestinationWindowGlow } from './
 import { sampleOpenWorldTraffic } from './openWorldTraffic.js?v=progressive-brake-lamps-1';
 import { createOpenWorldTestFleetWorker } from './openWorldTestFleetWorkerBridge.js?v=qa-fleet-phase-cost-telemetry-1&qa-worker-startup-watchdog-2';
 import { createOpenWorldFleetExportPacket, serializeOpenWorldFleetExportPacket, formatOpenWorldFleetSummary, createOpenWorldFleetCompactPacket, serializeOpenWorldFleetCompactPacket } from './openWorldFleetReportExport.js?v=qa-fleet-report-export-4-water-audit';
-import { createOpenWorldCoveragePlan } from './openWorldCoveragePlan.js?v=full-map-offroad-coverage-1';
+import { createOpenWorldCoveragePlan } from './openWorldCoveragePlan.js?v=qa-unique-coverage-sectors-1';
 import { sampleTrafficHeadlightResponse } from './openWorldTrafficLighting.js?v=weather-responsive-traffic-headlights-1';
 import { createRoadShoulderRumblePlan } from './openWorldRoadShoulders.js?v=full-scale-road-shoulders-1';
 import { createEmergencyShoulderPlan } from './openWorldEmergencyShoulders.js?v=full-scale-emergency-shoulders-1';
@@ -1698,7 +1698,7 @@ function buildWorld() {
         {x:cell.x,z:cell.z},{cellSize:500,enterDistance:5700,exitDistance:6300,
           proxyMesh:proxyGroup,detailDistance:1800,detailExitDistance:2100}));
     }
-    const trafficPlan=createOpenWorldCoveragePlan({halfExtent:5000,agentCount:200,gridColumns:14,lanesPerCell:8,seed:Object.keys(MAPS).indexOf(map.id)+2101});
+    const trafficPlan=createOpenWorldCoveragePlan({halfExtent:5000,agentCount:200,gridColumns:15,gridRows:14,lanesPerCell:8,seed:Object.keys(MAPS).indexOf(map.id)+2101});
     // Background QA fleet is deliberately simulation-only: never create or add
     // render meshes for its 200 agents. The production physics engines and
     // telemetry continue to run independently of the player's vehicle.
