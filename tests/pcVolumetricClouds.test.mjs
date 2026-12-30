@@ -41,7 +41,7 @@ test('weather response raises cloud coverage and density in rain and mist while 
 test('cloud shader uses bounded ray marching, Bayer jitter and Henyey-Greenstein phase lighting',()=>{
  assert.match(PC_CLOUD_VERTEX_SHADER,/vPCCloudRay=normalize\(position\)/);
  assert.match(PC_CLOUD_FRAGMENT_SHADER,/uBlueNoise/);
- assert.match(PC_CLOUD_FRAGMENT_SHADER,/mod\\(gl_FragCoord\\.xy,4\\.0\\)/);
+ assert.match(PC_CLOUD_FRAGMENT_SHADER,/mod\(gl_FragCoord\.xy,4\.0\)/);
  assert.doesNotMatch(PC_CLOUD_FRAGMENT_SHADER,/uFrame/);
  assert.match(PC_CLOUD_FRAGMENT_SHADER,/for\(int i=0;i<16;i\+\+\)/);
  assert.match(PC_CLOUD_FRAGMENT_SHADER,/henyeyGreensteinPCCloud/);
