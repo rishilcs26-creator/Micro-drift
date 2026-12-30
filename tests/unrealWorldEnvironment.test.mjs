@@ -1253,3 +1253,13 @@ test('roadside swales and runoff continue crowned-road crossfall beyond the shou
  assert.match(runoff,/const float CrossfallDrop = \(FMath::Abs\(Offset\) - RoadWidth \* 0\.5f\) \* 0\.015f/);
  assert.match(runoff,/Bank\) - CrossfallDrop - ChannelDepth/);
 });
+
+ 
+test('drainage grate bars follow the crowned shoulder and swale elevation',()=>{
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ const start=source.indexOf('void AMacroDriftWorldBuilder::BuildRoadDrainageGrates()');
+ const end=source.indexOf('void AMacroDriftWorldBuilder::ApplySurfaceMaterial',start);
+ const grates=source.slice(start,end);
+ assert.match(grates,/const float CrossfallDrop = \(FMath::Abs\(ChannelCenter\) - RoadWidth \* 0\.5f\) \* 0\.015f/);
+ assert.match(grates,/ChannelCenter \* FMath::Tan\(Bank\) - CrossfallDrop - ChannelDepth/);
+});
