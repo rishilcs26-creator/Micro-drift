@@ -3,7 +3,7 @@ export function createFrameProfiler(renderer,opts={}){
  const targetFps=Math.max(1,Number(opts.targetFps)||60),windowSize=Math.max(1,Math.floor(opts.sampleWindow??60));
  const samples=new Float32Array(windowSize);let cursor=0,count=0,sum=0,lastMs=0;
  function record(frameMs){if(!Number.isFinite(frameMs)||frameMs<=0)return;const value=Math.min(250,frameMs);if(count===windowSize)sum-=samples[cursor];else count++;samples[cursor]=value;sum+=value;cursor=(cursor+1)%windowSize;lastMs=value;}
- function getStats(){const avg=count?sum/count:0,info=renderer?.info;return {avgMs:Number(avg.toFixed(2)),lastMs:Number(lastMs.toFixed(2)),fps:avg?Math.round(1000/avg):0,drawCalls:info?.render?.calls??0,triangles:info?.render?.triangles??0,geometries:info?.memory?.geometries??0,textures:info?.memory?.textures??0,targetFps};}
+ function getStats(){const avg=count?sum/count:0,info=renderer?.info;return {avgMs:Number(avg.toFixed(2)),lastMs:Number(lastMs.toFixed(2)),cpuBudgetFps:avg?Math.round(1000/avg):0,cpuBudgetUtilization:avg?Number((avg/(1000/targetFps)*100).toFixed(1)):0,drawCalls:info?.render?.calls??0,triangles:info?.render?.triangles??0,geometries:info?.memory?.geometries??0,textures:info?.memory?.textures??0,targetFps};}
  return {record,getStats};
 }
 /** Build an instanced prop batch using the active Three.js namespace supplied by the caller. */
