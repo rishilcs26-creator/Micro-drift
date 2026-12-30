@@ -1181,6 +1181,7 @@ test('rockfall catch fences include a dense terrain-following wire-net panel mes
  const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
  assert.match(header,/TObjectPtr<UProceduralMeshComponent> AlpineRockfallNetPanels/);
  assert.match(source,/BuildAlpineRockfallNetPanels\(\);/);
+ assert.match(source,/const float FenceLateral = HalfRoad \\+ Shoulder \\+ 900\\.0f/);
  assert.match(source,/constexpr int32 Stations = 96/);
  assert.match(source,/constexpr int32 SpanCells = 6/);
  assert.match(source,/constexpr int32 HeightCells = 6/);
