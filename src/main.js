@@ -2992,6 +2992,15 @@ for (int rippleIndex = 0; rippleIndex < 8; rippleIndex++) {
  float rippleEnvelope = exp(-rippleAge * 1.8) * rippleEvent.w * step(0.0, 1.45 - rippleAge);
  macroRoadRipple = max(macroRoadRipple, rippleRing * rippleEnvelope);
 }
+// Two non-repeating world-space scales break up the broad wet sheen. Keep the
+// microfacet modulation subtle and suppress it inside deeper puddle patches.
+float macroRoadGrainA = sin(vMacroRoadWorld.x * 3.1 + sin(vMacroRoadWorld.z * 0.71) * 1.25) *
+                        cos(vMacroRoadWorld.z * 2.35 + sin(vMacroRoadWorld.x * 0.53) * 0.85);
+float macroRoadGrainB = sin(vMacroRoadWorld.x * 8.7 + vMacroRoadWorld.z * 6.4) *
+                        cos(vMacroRoadWorld.z * 7.9 - vMacroRoadWorld.x * 5.8);
+float macroRoadMicrofacetBreakup = macroRoadGrainA * 0.68 + macroRoadGrainB * 0.32;
+float macroRoadStreakMask = macroRoadWetMask * (1.0 - macroRoadPuddle * 0.72);
+roughnessFactor = clamp(roughnessFactor + macroRoadMicrofacetBreakup * 0.032 * macroRoadStreakMask, 0.04, 1.0);
 roughnessFactor = mix(roughnessFactor, uRoadRoughness - macroRoadPuddle * 0.08 - macroRoadRipple * 0.12, macroRoadWetMask);
 `);
     shader.fragmentShader=shader.fragmentShader.replace('#include <output_fragment>',`float macroRoadFresnel = pow(1.0 - max(dot(normalize(normal), normalize(vViewPosition)), 0.0), 2.0);
@@ -3001,7 +3010,7 @@ outgoingLight += macroRoadReflectTint * macroRoadRipple * macroRoadWetMask * (0.
 #include <output_fragment>`);
   };
   const previousKey=material.customProgramCacheKey?.bind(material);
-  material.customProgramCacheKey=()=>((previousKey?previousKey():'')+'|macro-open-world-wet-road-reflections-1');
+  material.customProgramCacheKey=()=>((previousKey?previousKey():'')+'|macro-open-world-wet-road-reflections-1|pc-wet-road-microfacet-breakup-1');
   material.userData.roadWetnessUniforms=uniforms;
   roadWetnessMaterials.push(material);
 }
