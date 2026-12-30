@@ -36,6 +36,9 @@ public:
     UFUNCTION(BlueprintCallable, Category="Weather")
     void SetWeatherPreset(EMacroDriftWeather Preset, float BlendSeconds=8.0f);
 
+    UFUNCTION(BlueprintCallable, Category="Weather|Rain")
+    void SetRainWind(FVector Direction, float SpeedCmPerSecond, float GustStrength=90.0f);
+
     UFUNCTION(BlueprintPure, Category="Weather")
     EMacroDriftWeather GetWeatherPreset() const { return CurrentPreset; }
 
@@ -76,6 +79,10 @@ private:
     float TargetBloom = 0.28f;
     bool bRainActive = false;
     float RainUpdateAccumulator = 0.0f;
+    float RainWindTime = 0.0f;
+    float RainWindSpeed = 280.0f;
+    float RainGustStrength = 90.0f;
+    FVector RainWindDirection = FVector(0.35f,0.12f,0.0f).GetSafeNormal2D();
     FLinearColor TargetSunColor = FLinearColor(1.0f,0.91f,0.79f);
     FLinearColor TargetFogColor = FLinearColor(0.53f,0.63f,0.72f);
     FRotator TargetSunRotation = FRotator(-32.0f,-38.0f,0.0f);
