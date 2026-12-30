@@ -70,6 +70,9 @@ protected:
     TObjectPtr<UInstancedStaticMeshComponent> BridgeGirders;
 
     UPROPERTY(Transient)
+    TObjectPtr<UInstancedStaticMeshComponent> BridgeCrossBeams;
+
+    UPROPERTY(Transient)
     TObjectPtr<UInstancedStaticMeshComponent> BridgeRailingPosts;
 
     UPROPERTY(Transient)
