@@ -927,3 +927,19 @@ test('alpine foliage transform updates use a bounded configurable cadence',()=>{
  assert.match(wind,/WindDeltaSeconds \* StormWind/);
  assert.match(wind,/MarkRenderStateDirty\(\)/);
 });
+
+
+test('alpine snow distribution uses editable elevation, transition width and slope retention',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ const start=source.indexOf('void AMacroDriftWorldBuilder::BuildTerrain');
+ const end=source.indexOf('\nvoid AMacroDriftWorldBuilder::BuildAlpineRockOutcrops',start);
+ const terrain=source.slice(start,end);
+ assert.match(header,/AlpineSnowlineElevation = 1380\.0f/);
+ assert.match(header,/AlpineSnowlineBlendWidth = 375\.0f/);
+ assert.match(header,/AlpineSnowSlopeReduction = 0\.48f/);
+ assert.match(terrain,/FMath::Clamp\(AlpineSnowlineElevation, 0\.0f, 5000\.0f\)/);
+ assert.match(terrain,/FMath::Clamp\(AlpineSnowlineBlendWidth, 100\.0f, 3000\.0f\)/);
+ assert.match(terrain,/FMath::Clamp\(AlpineSnowSlopeReduction, 0\.0f, 1\.0f\)/);
+ assert.match(terrain,/const float SnowBlend = SnowElevationBlend \* SnowSlopeRetention/);
+});

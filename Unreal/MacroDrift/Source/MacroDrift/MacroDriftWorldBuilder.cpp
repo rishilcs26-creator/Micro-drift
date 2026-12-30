@@ -161,7 +161,14 @@ void AMacroDriftWorldBuilder::BuildTerrain()
             const FLinearColor ExposedRock(0.29f + AltitudeBlend * 0.08f,
                                            0.30f + AltitudeBlend * 0.08f,
                                            0.31f + AltitudeBlend * 0.09f, 1.0f);
-            const float SnowBlend = FMath::SmoothStep(0.76f, 0.98f, AltitudeBlend) * (1.0f - SlopeBlend * 0.48f);
+            const float SnowlineElevation = FMath::Clamp(AlpineSnowlineElevation, 0.0f, 5000.0f);
+            const float SnowlineHalfWidth = FMath::Clamp(AlpineSnowlineBlendWidth, 100.0f, 3000.0f) * 0.5f;
+            const float SnowElevationBlend = FMath::SmoothStep(
+                SnowlineElevation - SnowlineHalfWidth,
+                SnowlineElevation + SnowlineHalfWidth, H);
+            const float SnowSlopeRetention = 1.0f - SlopeBlend
+                * FMath::Clamp(AlpineSnowSlopeReduction, 0.0f, 1.0f);
+            const float SnowBlend = SnowElevationBlend * SnowSlopeRetention;
             const FLinearColor Stratified = FMath::Lerp(Meadow, ExposedRock, SlopeBlend);
             // Low-amplitude world-space mineral mottling breaks up broad biome bands
             // without adding texture samples, mesh sections, or per-frame work.
