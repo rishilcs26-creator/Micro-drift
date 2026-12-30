@@ -84,7 +84,25 @@ float AMacroDriftWorldBuilder::SampleTerrainHeight(float X, float Y) const
                        + FMath::Cos(Y * 0.0018f - X * 0.0007f) * 18.0f;
     const float Valley = FMath::Abs(Y - FMath::Sin(X * 0.00042f) * 1150.0f);
     const float ValleyCut = FMath::Clamp((Valley - 2100.0f) / 5200.0f, 0.0f, 1.0f);
-    return Broad + Ridge + Detail + ValleyCut * 1450.0f;
+
+    // Narrow tributary channels cut into the upper valley shoulders. Each branch
+    // follows a distinct meander and uses a soft cross-section to avoid hard seams.
+    float DrainageCut = 0.0f;
+    for (int32 Channel = 0; Channel < 4; ++Channel)
+    {
+        const float ChannelPhase = float(Channel) * 1.731f;
+        const float Centerline = FMath::Sin(X * (0.00051f + float(Channel) * 0.000035f)
+            + ChannelPhase) * (1850.0f + float(Channel) * 210.0f)
+            + FMath::Sin(X * 0.00113f - ChannelPhase * 0.7f) * 245.0f
+            + (float(Channel) - 1.5f) * 920.0f;
+        const float Distance = FMath::Abs(Y - Centerline);
+        const float ChannelMask = FMath::SmoothStep(175.0f, 520.0f, Valley);
+        const float Bank = FMath::Exp(-FMath::Square(Distance / 245.0f));
+        const float Thalweg = FMath::Exp(-FMath::Square(Distance / 92.0f));
+        const float Incision = (18.0f + 22.0f * Thalweg + 12.0f * Bank) * ChannelMask;
+        DrainageCut = FMath::Max(DrainageCut, Incision);
+    }
+    return Broad + Ridge + Detail + ValleyCut * 1450.0f - DrainageCut;
 }
 
 FVector AMacroDriftWorldBuilder::SampleRoadCenter(float T) const
