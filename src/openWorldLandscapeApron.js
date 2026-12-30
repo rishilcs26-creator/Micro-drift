@@ -20,7 +20,9 @@ export function createLandscapeApronPlan({roads=[],extent=1600,segments=160,seed
   if(!Number.isFinite(x)||!Number.isFinite(z)||x< -extent||x>extent||z< -extent||z>extent)return 0;
   const gx=(x+extent)/step,gz=(z+extent)/step,ix=Math.min(segments-1,Math.floor(gx)),iz=Math.min(segments-1,Math.floor(gz)),tx=gx-ix,tz=gz-iz;
   const a=heights[iz*side+ix],b=heights[iz*side+ix+1],c=heights[(iz+1)*side+ix],d=heights[(iz+1)*side+ix+1];
-  return (a+(b-a)*tx)*(1-tz)+(c+(d-c)*tx)*tz;
+  // Match the exact indexed mesh diagonal (a-c-b / b-c-d) so tyre contacts
+  // sample the same piecewise-planar surface that the GPU renders.
+  return tx+tz<=1?a*(1-tx-tz)+b*tx+c*tz:b*(1-tz)+c*(1-tx)+d*(tx+tz-1);
  };
  return Object.freeze({positions:Object.freeze(positions),indices:Object.freeze(indices),segments,extent,vertexCount:(segments+1)**2,triangleCount:indices.length/3,heightAt});
 }
