@@ -2563,12 +2563,12 @@ void AMacroDriftWorldBuilder::ConfigureLighting()
     }
     if (HeightFog)
     {
-        HeightFog->SetFogDensity(0.0065f);
+        HeightFog->SetFogDensity(FMath::Clamp(AlpineFogDensity, 0.0f, 0.03f));
         HeightFog->SetFogHeightFalloff(0.18f);
         HeightFog->SetFogInscatteringColor(FLinearColor(0.53f, 0.63f, 0.72f));
-        HeightFog->SetStartDistance(9000.0f);
+        HeightFog->SetStartDistance(FMath::Clamp(AlpineFogStartDistance, 0.0f, 50000.0f));
         HeightFog->SetVolumetricFog(true);
-        HeightFog->SetVolumetricFogViewDistance(24000.0f);
+        HeightFog->SetVolumetricFogViewDistance(FMath::Clamp(AlpineVolumetricFogViewDistance, 1000.0f, 100000.0f));
         HeightFog->SetVolumetricFogExtinctionScale(0.72f);
         HeightFog->SetVolumetricFogScatteringDistribution(0.42f);
         HeightFog->SetVolumetricFogAlbedo(FColor(184, 202, 218, 255));
@@ -2582,7 +2582,7 @@ void AMacroDriftWorldBuilder::ConfigureLighting()
         PostProcess->Settings.bOverride_AutoExposureBias = true;
         PostProcess->Settings.AutoExposureBias = 0.0f;
         PostProcess->Settings.bOverride_BloomIntensity = true;
-        PostProcess->Settings.BloomIntensity = 0.24f;
+        PostProcess->Settings.BloomIntensity = FMath::Clamp(CinematicBloomIntensity, 0.0f, 2.0f);
         PostProcess->Settings.bOverride_ColorSaturation = true;
         PostProcess->Settings.ColorSaturation = FVector4(1.04f, 1.02f, 0.98f, 1.0f);
         PostProcess->Settings.bOverride_ColorContrast = true;
