@@ -204,3 +204,39 @@ test('wheel isolation audit rejects incomplete or malformed corner reports',()=>
   assert.throws(()=>createWheelIsolationAudit([1,2,3,NaN],[1,2,3,4]),TypeError);
   assert.throws(()=>createWheelIsolationAudit([1,2,3,-1],[1,2,3,4]),TypeError);
 });
+
+
+test('wheel candidate confidence audit exposes per-corner ambiguity, bounds and calibration offsets', async () => {
+  const {createWheelCandidateConfidenceReport}=await import('../src/vehicleWheelSegmentation.js');
+  const quadrants=['rearLeft','rearRight','frontLeft','frontRight'];
+  const expected={
+    rearLeft:[-1,0,-1],rearRight:[-1,0,1],
+    frontLeft:[1,0,-1],frontRight:[1,0,1]
+  };
+  const candidates=quadrants.map((name,index)=>({
+    root:index,center:expected[name].slice(),extent:[.2,.18,.08],faces:240,planeRatio:.9,
+    quadrant:{name}
+  }));
+  const best=new Map(quadrants.map((name,index)=>[name,{
+    root:index,center:expected[name].slice(),score:12.5+index
+  }]));
+  const report=createWheelCandidateConfidenceReport(candidates,best,expected);
+  assert.equal(report.valid,true);
+  assert.equal(report.wheels.length,4);
+  assert.deepEqual(report.wheels.map(wheel=>wheel.candidateCount),[1,1,1,1]);
+  assert.deepEqual(report.wheels.map(wheel=>wheel.selectedTriangles),[240,240,240,240]);
+  assert.deepEqual(report.wheels[0].bounds,[.2,.18,.08]);
+  assert.deepEqual(report.wheels[0].calibrationOffset,[0,0,0]);
+});
+
+test('wheel candidate confidence audit fails closed when any corner lacks a selected seed', async () => {
+  const {createWheelCandidateConfidenceReport}=await import('../src/vehicleWheelSegmentation.js');
+  const best=new Map([['rearLeft',{root:1,score:4}]]);
+  const report=createWheelCandidateConfidenceReport([
+    {root:1,center:[-1,0,-1],extent:[.1,.1,.1],faces:100,quadrant:{name:'rearLeft'}}
+  ],best,null);
+  assert.equal(report.valid,false);
+  assert.equal(report.reason,'wheel-candidate-audit-incomplete');
+  assert.equal(report.wheels.length,4);
+  assert.equal(report.wheels[3].selectedRoot,null);
+});
