@@ -1398,6 +1398,7 @@ function buildWorld() {
     const streamGeometry=new THREE.BufferGeometry();
     streamGeometry.setAttribute('position',new THREE.Float32BufferAttribute(streamPlan.positions,3));
     streamGeometry.setAttribute('streamFlowDistance',new THREE.Float32BufferAttribute(streamPlan.flowDistances,1));
+    streamGeometry.setAttribute('streamSideCoordinate',new THREE.Float32BufferAttribute(streamPlan.sideCoordinates,1));
     streamGeometry.setIndex(streamPlan.indices);streamGeometry.computeVertexNormals();streamGeometry.computeBoundingSphere();
     const streamFlow=createMountainStreamFlowConfig({speed:1.2,intensity:.12,scale:.42});
     const streamFlowUniforms={time:{value:0},intensity:{value:streamFlow.intensity},scale:{value:streamFlow.scale}};
