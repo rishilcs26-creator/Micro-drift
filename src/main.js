@@ -3166,7 +3166,7 @@ function updateOpenWorldWeather(dt){
     const shader=material.userData.foliageWindShader;
     if(!shader)continue;
     updateFoliageWindShader(shader,{
-      time:weatherClock,windX:foliageWind.x,windZ:foliageWind.z,sway:foliageWind.sway,
+      time:weatherClock,windX:foliageWind.x,windZ:foliageWind.z,sway:foliageWind.sway*(material.userData.foliageWindSwayScale??1),
       sunDirection:foliageSunDirection,
       sunIntensity:getLeafSunTransmissionIntensity(dayNightLighting?.sun?.intensity??3.4),
       leafWetness:foliageWeatherWetness
