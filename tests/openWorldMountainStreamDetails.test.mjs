@@ -7,3 +7,10 @@ test('creates paired bank ribbons with bounded rounded stream stones',()=>{const
 test('detects and bounds steep drops as waterfall sheets',()=>{const steep=[{width:5,points:Array.from({length:8},(_,i)=>({x:i*20,y:i<4?80:65-i,z:0}))}];const p=createMountainStreamDetailPlan({...args,paths:steep,fallThreshold:4,maxFalls:3});assert.equal(p.fallCount,1);assert.equal(p.fallPositions.length,12);});
 test('produces deterministic detail for a fixed seed',()=>assert.deepEqual(createMountainStreamDetailPlan(args),createMountainStreamDetailPlan(args)));
 test('rejects malformed settings and ignores invalid paths safely',()=>{assert.throws(()=>createMountainStreamDetailPlan({...args,rockCount:1000}),RangeError);assert.throws(()=>createMountainStreamDetailPlan({...args,bankWidth:99}),RangeError);const p=createMountainStreamDetailPlan({...args,paths:[{points:[{x:0,y:0,z:0}]}]});assert.equal(p.rockCount,0);});
+
+test('waterfall sheets are generated only for descents in the selected downstream direction',()=>{
+ const uphill=[{width:5,flowDirection:1,points:[{x:0,y:40,z:0},{x:20,y:60,z:0},{x:40,y:62,z:0}]}];
+ const downstream=[{width:5,flowDirection:-1,points:[{x:0,y:40,z:0},{x:20,y:60,z:0},{x:40,y:62,z:0}]}];
+ assert.equal(createMountainStreamDetailPlan({...args,paths:uphill,fallThreshold:4}).fallCount,0);
+ assert.equal(createMountainStreamDetailPlan({...args,paths:downstream,fallThreshold:4}).fallCount,1);
+});
