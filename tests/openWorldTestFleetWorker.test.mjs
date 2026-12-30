@@ -21,7 +21,7 @@ test('deployed QA worker module graph uses versioned cache keys for phase teleme
  assert.match(bridge,/openWorldTestFleetWorker\.js\?v=qa-worker-throughput-rtt-3/);
  assert.match(bridge,/openWorldTestFleet\.js\?v=qa-traction-demand-telemetry-1/);
  assert.match(worker,/openWorldFleetWorkerRuntime\.js\?v=qa-traction-demand-telemetry-1/);
- assert.match(runtime,/openWorldTestFleet\.js\?v=qa-fleet-phase-cost-telemetry-1/);
+ assert.match(runtime,/openWorldTestFleet\.js\?v=qa-traction-demand-telemetry-1/);
  assert.match(runtime,/openWorldFleetEnvironment\.js\?v=qa-fleet-phase-cost-telemetry-1/);
 });
 
