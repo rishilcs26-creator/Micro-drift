@@ -53,7 +53,7 @@ test('canopy data is deterministic and unknown variants use the irregular crown'
 
 test('open-world instanced foliage uses the organic canopy geometry generator',()=>{
  const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
- assert.ok(main.includes("organicTreeCanopies.js?v=organic-tree-canopies-2"));
+ assert.ok(main.includes("organicTreeCanopies.js?v=organic-tree-canopies-3"));
  assert.ok(main.includes('createOrganicTreeCanopyGeometryData(variant)'));
  assert.ok(main.includes("open-world-broadleaf-canopies"));
  assert.doesNotMatch(main,/new THREE\.SphereGeometry\(4\.35,7,5\)/);
