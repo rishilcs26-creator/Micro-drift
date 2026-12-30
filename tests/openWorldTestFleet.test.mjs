@@ -58,6 +58,18 @@ test('test cars exercise real static collision geometry and report impacts',()=>
  assert.ok(report.incidents.some(e=>e.type==='collision'));
 });
 
+
+test('static collision broad phase ignores distant geometry without missing nearby impacts',()=>{
+ const plan=makePlan(1).map(vehicle=>({...vehicle,phase:0}));
+ const distant=Array.from({length:1200},(_,i)=>({x1:1500+i*3,z1:1500,x2:1502+i*3,z2:1500,radius:.2}));
+ const fleet=createOpenWorldTestFleet(plan,{mapId:'spatial-hash-map',sampleInterval:.1});
+ const wallBounds={...bounds,colliders:{segments:[...distant,{x1:-20,z1:18,x2:20,z2:18,radius:.2}],circles:Array.from({length:400},(_,i)=>({x:2500+i*4,z:2500,radius:.4}))}};
+ for(let i=0;i<900;i++)fleet.step(1/60,{bounds:wallBounds,surfaceAt:()=> 'asphalt',terrainHeightAt:()=>0});
+ const report=fleet.getReport();
+ assert.ok(report.collisionEvents>0,'indexed nearby wall must still collide');
+ assert.ok(report.staticBroadphaseCandidates<report.processedPhysicsSteps*4,'far geometry must not enter the local candidate set');
+});
+
 test('all eleven open-world destinations receive 200 map-wide off-road coverage routes',()=>{
  const mapEntries=Object.values(MAPS);
  assert.equal(mapEntries.length,11);
