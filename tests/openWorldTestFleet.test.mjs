@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createOpenWorldTrafficPlan} from '../src/openWorldTraffic.js';
 import {createOpenWorldCoveragePlan} from '../src/openWorldCoveragePlan.js';
 import {MAPS} from '../src/maps.js';
-import {createOpenWorldTestFleet,buildAgentSpatialHash,queryAgentSpatialHash} from '../src/openWorldTestFleet.js';
+import {createOpenWorldTestFleet,buildAgentSpatialHash,queryAgentSpatialHash,sampleFleetProgressStall} from '../src/openWorldTestFleet.js';
 import {chooseFleetRecoveryWaypoint,segmentSegmentDistance} from '../src/openWorldFleetRecovery.js';
 import {readFile} from 'node:fs/promises';
 
@@ -81,6 +81,12 @@ test('recovery waypoint planner refuses targets when the local region is fully b
  assert.equal(waypoint,null);
 });
 
+test('progress-window detector catches long stationary stalls even without sustained throttle',()=>{
+ let state=sampleFleetProgressStall({windowSeconds:5,intentSeconds:4.5,distance:.013,stalledSeconds:0});assert.equal(state.stalled,true);assert.equal(state.triggered,false);
+ state=sampleFleetProgressStall({windowSeconds:5,intentSeconds:4.5,distance:.02,stalledSeconds:state.stalledSeconds});assert.equal(state.triggered,true);assert.equal(state.stalledSeconds,10);
+ assert.equal(sampleFleetProgressStall({windowSeconds:5,intentSeconds:4.5,distance:2,stalledSeconds:5}).stalledSeconds,0);assert.throws(()=>sampleFleetProgressStall({distance:-1}),RangeError);
+});
+
 test('stuck QA agents engage physical reverse instead of teleporting ahead',()=>{
  const fleet=createOpenWorldTestFleet(makePlan(1),{mapId:'physical-recovery',maxAgents:1,batchSize:1,initialBatchSize:1,stuckThreshold:.05});
  const agent=fleet.agents[0],initialElapsed=agent.elapsed;
@@ -139,7 +145,9 @@ test('autonomous cars move and emit bounded finite telemetry',()=>{
  assert.ok(report.surfaceStats.some(s=>s.surface==='asphalt'&&s.samples>0));
  const asphalt=report.surfaceStats.find(s=>s.surface==='asphalt');
  assert.ok(Number.isFinite(asphalt.meanSlipAngle)&&Number.isFinite(asphalt.meanWheelSlipRatio));
- assert.ok(asphalt.meanSlipAngle>=0&&asphalt.meanSlipAngle<=180);
+ assert.ok(asphalt.meanSlipAngle>=0&&asphalt.meanSlipAngle<=Math.PI);
+ assert.equal(asphalt.meanSlipAngle,asphalt.meanSlipAngleRadians);assert.equal(asphalt.maxSlipAngle,asphalt.maxSlipAngleRadians);
+ assert.ok(asphalt.meanSlipAngleDegrees>=0&&asphalt.meanSlipAngleDegrees<=180);assert.equal(report.units.surfaceStats.meanSlipAngle,'radians');
  assert.ok(Number.isInteger(asphalt.collisionEvents)&&asphalt.collisionEvents>=0);
  assert.ok(Number.isInteger(asphalt.impactEvents)&&asphalt.impactEvents>=0);
  assert.ok(Number.isFinite(report.performance.lastFrameUpdateMs));

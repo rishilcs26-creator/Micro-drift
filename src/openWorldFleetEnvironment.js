@@ -1,5 +1,5 @@
-import {createLandscapeApronPlan} from './openWorldLandscapeApron.js';
-import {createOpenWorldTerrainPlan,openWorldSurfaceAt} from './openWorldTerrain.js';
+import {createLandscapeApronPlan} from './openWorldLandscapeApron.js?v=qa-startup-progress-telemetry-1';
+import {createOpenWorldTerrainPlan,openWorldSurfaceAt} from './openWorldTerrain.js?v=qa-startup-progress-telemetry-1';
 import {sampleTerrainHeight} from './terrainContact.js';
 
 export function createOpenWorldFleetEnvironment({terrain,surface}={}){

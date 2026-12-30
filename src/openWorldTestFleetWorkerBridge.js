@@ -7,8 +7,10 @@ export function createOpenWorldTestFleetWorker(config){
  let report=null,vehicles=[],fallback=null,fallbackEnvironment=null,fallbackReady=false,fallbackPromise=null,fallbackReason=null,fallbackElapsedSeconds=0,lastFallbackSnapshotSeconds=0;
  const snapshotStats={lastMs:0,totalMs:0,maxMs:0,count:0};
  const clockNow=()=>typeof performance!=='undefined'&&typeof performance.now==='function'?performance.now():Date.now();
+ let startupStage='bridge-created',startupStartedAt=clockNow(),startupError=null,workerStageElapsedMs=0;
+ const startupPhaseTimings={environmentMs:null,fleetMs:null};
  const pendingLimit=.75;
- const decorate=source=>source?{...source,execution:{mode:fallback?'main-thread-fallback':worker?'worker':'starting',pendingSeconds:round(pendingSeconds),droppedSeconds:round(droppedSeconds),fallbackReason}}:null;
+ const decorate=source=>{const startupElapsedMs=Math.max(0,clockNow()-startupStartedAt),mode=fallbackReady?'main-thread-fallback':fallbackPromise?'fallback-starting':ready?'worker':worker?'worker-starting':startupError?'failed':'starting';return {...(source||{mapId:config.options?.mapId||'unknown',startupOnly:true}),execution:{mode,stage:startupStage,startupElapsedMs:round(startupElapsedMs),workerStageElapsedMs:round(workerStageElapsedMs),startupSlow:!ready&&!fallbackReady&&startupElapsedMs>=10000,startupError,fallbackReason,phaseTimings:{...startupPhaseTimings},pendingSeconds:round(pendingSeconds),droppedSeconds:round(droppedSeconds)}};};
  const snapshot=data=>{if(data?.report)report=data.report;if(Array.isArray(data?.vehicles))vehicles=data.vehicles;};
  const refreshFallbackSnapshot=()=>{if(!fallbackReady||!fallback)return;const started=clockNow();report=fallback.getReport();vehicles=fallback.getVehicles();const ms=Math.max(0,clockNow()-started);snapshotStats.lastMs=ms;snapshotStats.totalMs+=ms;snapshotStats.maxMs=Math.max(snapshotStats.maxMs,ms);snapshotStats.count++;report.performance.snapshotMs=round(ms);report.performance.meanSnapshotMs=round(snapshotStats.totalMs/snapshotStats.count);report.performance.maxSnapshotMs=round(snapshotStats.maxMs);report.performance.snapshotCount=snapshotStats.count;lastFallbackSnapshotSeconds=fallbackElapsedSeconds;};
  const flushFallback=()=>{
@@ -20,12 +22,12 @@ export function createOpenWorldTestFleetWorker(config){
  };
  const startFallback=reason=>{
   if(fallbackPromise)return fallbackPromise;
-  fallbackReason=String(reason||'Worker unavailable').slice(0,180);
-  fallbackPromise=Promise.all([import('./openWorldTestFleet.js?v=qa-fleet-phase-cost-telemetry-1'),import('./openWorldFleetEnvironment.js?v=qa-fleet-phase-cost-telemetry-1')]).then(([fleetModule,environmentModule])=>{
-   fallbackEnvironment=environmentModule.createOpenWorldFleetEnvironment(config.environment);
-   fallback=fleetModule.createOpenWorldTestFleet(config.plan,config.options);
-   fallbackReady=true;fallbackElapsedSeconds=0;lastFallbackSnapshotSeconds=0;refreshFallbackSnapshot();flushFallback();
-  }).catch(error=>{fallbackReason=(fallbackReason+'; fallback failed: '+String(error?.message||error)).slice(0,240);});
+  fallbackReason=String(reason||'Worker unavailable').slice(0,180);startupStage='fallback-loading-modules';
+  fallbackPromise=Promise.all([import('./openWorldTestFleet.js?v=qa-startup-progress-telemetry-1'),import('./openWorldFleetEnvironment.js?v=qa-startup-progress-telemetry-1')]).then(([fleetModule,environmentModule])=>{
+   startupStage='fallback-building-environment';let phaseStarted=clockNow();fallbackEnvironment=environmentModule.createOpenWorldFleetEnvironment(config.environment);startupPhaseTimings.environmentMs=round(clockNow()-phaseStarted);
+   startupStage='fallback-building-fleet';phaseStarted=clockNow();fallback=fleetModule.createOpenWorldTestFleet(config.plan,config.options);startupPhaseTimings.fleetMs=round(clockNow()-phaseStarted);
+   fallbackReady=true;startupStage='fallback-ready';fallbackElapsedSeconds=0;lastFallbackSnapshotSeconds=0;refreshFallbackSnapshot();flushFallback();
+  }).catch(error=>{startupError=String(error?.message||error).slice(0,240);startupStage='fallback-failed';fallbackReason=(fallbackReason+'; fallback failed: '+startupError).slice(0,240);});
   return fallbackPromise;
  };
  const sendNext=()=>{
@@ -36,15 +38,16 @@ export function createOpenWorldTestFleetWorker(config){
  };
  try{
   if(typeof Worker==='function'){
-   worker=new Worker(new URL('./openWorldTestFleetWorker.js?v=qa-fleet-phase-cost-telemetry-1',import.meta.url),{type:'module',name:'macro-drift-autonomous-qa'});
+   startupStage='worker-created';worker=new Worker(new URL('./openWorldTestFleetWorker.js?v=qa-startup-progress-telemetry-1',import.meta.url),{type:'module',name:'macro-drift-autonomous-qa'});startupStage='worker-initializing';
    worker.addEventListener('message',event=>{
     const data=event.data||{};
-    if(data.type==='ready'){ready=true;snapshot(data);sendNext();}
+    if(data.type==='startup'){startupStage=data.stage||startupStage;workerStageElapsedMs=Number.isFinite(data.elapsedMs)?data.elapsedMs:workerStageElapsedMs;}
+    else if(data.type==='ready'){ready=true;startupStage='worker-ready';snapshot(data);sendNext();}
     else if(data.type==='step-complete'){snapshot(data);busy=false;sendNext();}
     else if(data.type==='snapshot'){snapshot(data);}
-    else if(data.type==='error'){busy=false;worker?.terminate();worker=null;ready=false;startFallback(data.message);}
+    else if(data.type==='error'){busy=false;startupError=String(data.message||'Worker initialization failed').slice(0,240);startupStage='worker-failed';worker?.terminate();worker=null;ready=false;startFallback(data.message);}
    });
-   worker.addEventListener('error',event=>{busy=false;worker?.terminate();worker=null;ready=false;startFallback(event.message||'Worker execution failed');});
+   worker.addEventListener('error',event=>{busy=false;startupError=String(event.message||'Worker execution failed').slice(0,240);startupStage='worker-error';worker?.terminate();worker=null;ready=false;startFallback(event.message||'Worker execution failed');});
    worker.postMessage({type:'init',config});
   }else startFallback('Web Workers are not supported');
  }catch(error){worker=null;startFallback(error?.message||'Worker creation failed');}
@@ -60,6 +63,6 @@ export function createOpenWorldTestFleetWorker(config){
   getVehicles(){return vehicles;},
   getReport(){if(fallbackReady&&fallback)report=fallback.getReport();return decorate(report);},
   requestReport(){if(worker)worker.postMessage({type:'report'});else if(fallbackReady&&fallback)refreshFallbackSnapshot();return this.getReport();},
-  dispose(){worker?.terminate();worker=null;ready=false;},
+  dispose(){worker?.terminate();worker=null;ready=false;startupStage='disposed';},
  };
 }

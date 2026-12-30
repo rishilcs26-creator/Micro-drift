@@ -14,6 +14,7 @@ test('samples alternate steering trajectories around a static wall before contac
  const result=sampleFleetAvoidance({x:0,z:0,yaw:0,speed:10,desiredSteer:0,staticColliders:{segments:[{x1:-12,z1:6,x2:12,z2:6,radius:.2}],circles:[]}});
  assert.ok(result.active,'avoidance should change the desired steering');
  assert.ok(Math.abs(result.steer)>.2,'the chosen path should turn around the obstruction');
+ assert.ok(result.requestedRisk>0);assert.equal(result.risk,result.requestedRisk);assert.equal(result.selectedRisk,0,'the selected detour should be clear even when the requested path is blocked');
  assert.ok(Math.abs(result.steer)<=1);
  assert.equal(Number.isFinite(result.risk),true);
 });

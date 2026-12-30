@@ -44,8 +44,12 @@ export function formatOpenWorldFleetSummary(fleetReport){
   for(const event of Array.isArray(report.incidents)?report.incidents:[])if(event?.vehicleId&&['collision','impact','stuck','off-route','recovery-failed','unreachable'].includes(event.type))lastEvents.set(event.vehicleId,event);
   const trouble=agentRows.filter(a=>(a.collisionEvents||0)+(a.impactEvents||0)+(a.stuckEvents||0)+(a.offRouteEvents||0)+(a.recoveryFailures||0)>0).sort((a,b)=>((b.collisionEvents||0)+(b.impactEvents||0)+(b.stuckEvents||0)+(b.offRouteEvents||0)+(b.recoveryFailures||0))-((a.collisionEvents||0)+(a.impactEvents||0)+(a.stuckEvents||0)+(a.offRouteEvents||0)+(a.recoveryFailures||0))).slice(0,3);
   if(trouble.length)rows.push('  Trouble spots: '+trouble.map(a=>{const e=lastEvents.get(a.id);const position=e&&Number.isFinite(e.x)&&Number.isFinite(e.z)?'; last ('+e.x.toFixed(1)+', '+e.z.toFixed(1)+')'+(e.surface?' '+e.surface:''):'';return a.id+' ('+(a.collisionEvents||0)+' collisions, '+(a.stuckEvents||0)+' stuck, '+(a.offRouteEvents||0)+' off-route, '+(a.recoveryFailures||0)+' failed recoveries'+position+')';}).join('; '));
-  if(report.execution)rows.push('  Execution: '+(report.execution.mode||'unknown')+' | pending '+displayMetric(report.execution.pendingSeconds,' s')+' | dropped '+displayMetric(report.execution.droppedSeconds,' s'));
+  if(report.startupOnly&&report.execution)rows.push('  QA startup: '+(report.execution.mode||'unknown')+' at '+(report.execution.stage||'unknown stage')+' for '+displayMetric(report.execution.startupElapsedMs,' ms')+(report.execution.fallbackReason?' | fallback: '+report.execution.fallbackReason:''));
+  if(report.execution)rows.push('  Execution: '+(report.execution.mode||'unknown')+' | stage '+(report.execution.stage||'not reported')+' | startup '+displayMetric(report.execution.startupElapsedMs,' ms')+' | pending '+displayMetric(report.execution.pendingSeconds,' s')+' | dropped '+displayMetric(report.execution.droppedSeconds,' s'));
   const warnings=[];
+  if(report.startupOnly)warnings.push('QA fleet startup incomplete; no physics telemetry received');
+  if(report.execution?.startupSlow)warnings.push('QA worker startup exceeded 10 seconds');
+  if(report.execution?.mode==='failed')warnings.push('QA worker and fallback initialization failed');
   if(Number.isFinite(coverage.percent)&&coverage.percent<100)warnings.push('coverage incomplete');
   if((report.engineErrors||0)>0)warnings.push('engine errors present');
   if((report.nonFiniteFrames||0)>0)warnings.push('non-finite physics frames present');

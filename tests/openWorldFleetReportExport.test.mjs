@@ -46,6 +46,11 @@ test('ChatGPT-ready summary reports coverage, incidents, performance and audit w
  assert.match(summary,/Road grade audit: roads 12, violations 3/);
  assert.doesNotMatch(summary,/undefined/);
 });
+test('ChatGPT summary explains an incomplete QA worker startup without inventing telemetry',()=>{
+ const summary=formatOpenWorldFleetSummary({current:{mapId:'scholar',startupOnly:true,execution:{mode:'fallback-starting',stage:'fallback-building-environment',startupElapsedMs:13200,fallbackReason:'Web Workers are not supported',startupSlow:true,pendingSeconds:.75,droppedSeconds:2}}});
+ assert.match(summary,/QA startup: fallback-starting at fallback-building-environment for 13200 ms/);assert.match(summary,/QA fleet startup incomplete/);assert.match(summary,/QA worker startup exceeded 10 seconds/);assert.match(summary,/coverage: not recorded/i);
+});
+
 test('ChatGPT-ready summary handles an empty report honestly',()=>{
  const summary=formatOpenWorldFleetSummary({});
  assert.match(summary,/No fleet telemetry has been recorded yet/);
