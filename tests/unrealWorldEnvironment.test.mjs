@@ -1383,3 +1383,21 @@ test('road delineator lenses receive a retained weather-responsive surface mater
  assert.match(wet,/FMath::Lerp\(0\.28f, 0\.42f, ReflectorWetness\)/);
  assert.match(wet,/RoadDelineatorReflectorMaterial->SetVectorParameterValue\(TEXT\("BaseColor"\), LensTint\)/);
 });
+
+
+test('alpine weather scene updates run at an editable bounded cadence without dropping elapsed time',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/float AlpineWeatherUpdateRate = 30\.0f/);
+ assert.match(header,/float AlpineWeatherUpdateAccumulator = 0\.0f/);
+ const start=source.indexOf('void AMacroDriftWorldBuilder::UpdateAlpineWeather(float');
+ const end=source.indexOf('void AMacroDriftWorldBuilder::ConfigureLighting()',start);
+ const weather=source.slice(start,end);
+ assert.match(weather,/FMath::Clamp\(AlpineWeatherUpdateRate, 10\.0f, 60\.0f\)/);
+ assert.match(weather,/AlpineWeatherUpdateAccumulator \+= FMath::Clamp\(DeltaSeconds, 0\.0f, 0\.25f\)/);
+ assert.match(weather,/if \(AlpineWeatherUpdateAccumulator < UpdateInterval\) return/);
+ assert.match(weather,/const float WeatherDeltaSeconds = AlpineWeatherUpdateAccumulator/);
+ assert.match(weather,/AlpineWeatherUpdateAccumulator = 0\.0f/);
+ assert.match(weather,/CurrentWeatherIntensity, TargetWeatherIntensity, WeatherDeltaSeconds/);
+ assert.match(weather,/CurrentRoadWetness, RainSoak, FMath::Clamp\(WeatherDeltaSeconds, 0\.0f, 0\.1f\)/);
+});

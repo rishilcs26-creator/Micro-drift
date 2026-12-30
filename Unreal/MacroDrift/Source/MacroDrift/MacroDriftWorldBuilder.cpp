@@ -3608,8 +3608,18 @@ void AMacroDriftWorldBuilder::SetAlpineWeatherIntensity(float Intensity)
 
 void AMacroDriftWorldBuilder::UpdateAlpineWeather(float DeltaSeconds)
 {
+    // Weather affects several expensive scene components and material instances.
+    // Accumulate frame time and evaluate the visual response at a bounded cadence;
+    // low frame rates retain elapsed time instead of silently slowing weather.
+    const float UpdateRate = FMath::Clamp(AlpineWeatherUpdateRate, 10.0f, 60.0f);
+    const float UpdateInterval = 1.0f / UpdateRate;
+    AlpineWeatherUpdateAccumulator += FMath::Clamp(DeltaSeconds, 0.0f, 0.25f);
+    if (AlpineWeatherUpdateAccumulator < UpdateInterval) return;
+    const float WeatherDeltaSeconds = AlpineWeatherUpdateAccumulator;
+    AlpineWeatherUpdateAccumulator = 0.0f;
+
     CurrentWeatherIntensity = FMath::FInterpTo(
-        CurrentWeatherIntensity, TargetWeatherIntensity, DeltaSeconds, 0.22f);
+        CurrentWeatherIntensity, TargetWeatherIntensity, WeatherDeltaSeconds, 0.22f);
     const float Weather = CurrentWeatherIntensity;
     if (FMath::Abs(CurrentStreamStormResponse - Weather) > 0.012f)
     {
@@ -3635,7 +3645,7 @@ void AMacroDriftWorldBuilder::UpdateAlpineWeather(float DeltaSeconds)
         ? FMath::Clamp(RoadWetnessAccumulationRate, 0.05f, 4.0f)
         : FMath::Clamp(RoadWetnessDryingRate, 0.01f, 1.0f);
     const float UpdatedRoadWetness = FMath::FInterpTo(
-        CurrentRoadWetness, RainSoak, FMath::Clamp(DeltaSeconds, 0.0f, 0.1f), WetnessRate);
+        CurrentRoadWetness, RainSoak, FMath::Clamp(WeatherDeltaSeconds, 0.0f, 0.1f), WetnessRate);
     if (FMath::Abs(CurrentRoadWetness - UpdatedRoadWetness) > 0.0015f)
     {
         SetRoadWetness(UpdatedRoadWetness);
