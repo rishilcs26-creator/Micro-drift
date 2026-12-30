@@ -1263,3 +1263,21 @@ test('drainage grate bars follow the crowned shoulder and swale elevation',()=>{
  assert.match(grates,/const float CrossfallDrop = \(FMath::Abs\(ChannelCenter\) - RoadWidth \* 0\.5f\) \* 0\.015f/);
  assert.match(grates,/ChannelCenter \* FMath::Tan\(Bank\) - CrossfallDrop - ChannelDepth/);
 });
+
+ 
+test('localized puddle accumulation preserves mesh positions and varies per catchment',()=>{
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ const wetStart=source.indexOf('void AMacroDriftWorldBuilder::SetRoadWetness(float');
+ const puddleStart=source.indexOf('void AMacroDriftWorldBuilder::BuildRoadPuddles()',wetStart);
+ const wet=source.slice(wetStart,puddleStart);
+ const buildStart=puddleStart;
+ const buildEnd=source.indexOf('void AMacroDriftWorldBuilder::BuildAlpineStreams()',buildStart);
+ const build=source.slice(buildStart,buildEnd);
+ assert.match(wet,/const float Catchment = 0\.62f \+ 0\.38f/);
+ assert.match(wet,/const float LocalWetness = FMath::Clamp/);
+ assert.match(wet,/Puddle->SetRelativeScale3D\(FVector::OneVector\)/);
+ assert.match(wet,/Cast<UMaterialInstanceDynamic>\(Puddle->GetMaterial\(0\)\)/);
+ assert.match(wet,/VisibilityThreshold/);
+ assert.match(build,/Puddle->SetRelativeScale3D\(FVector::OneVector\)/);
+ assert.doesNotMatch(wet,/SetRelativeScale3D\(FVector\(PuddleScale/);
+});
