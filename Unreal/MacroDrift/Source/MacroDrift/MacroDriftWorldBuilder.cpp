@@ -3608,8 +3608,18 @@ void AMacroDriftWorldBuilder::SetAlpineWeatherIntensity(float Intensity)
 
 void AMacroDriftWorldBuilder::UpdateAlpineWeather(float DeltaSeconds)
 {
+    // Weather affects several expensive scene components and material instances.
+    // Accumulate frame time and evaluate the visual response at a bounded cadence;
+    // low frame rates retain elapsed time instead of silently slowing weather.
+    const float UpdateRate = FMath::Clamp(AlpineWeatherUpdateRate, 10.0f, 60.0f);
+    const float UpdateInterval = 1.0f / UpdateRate;
+    AlpineWeatherUpdateAccumulator += FMath::Clamp(DeltaSeconds, 0.0f, 0.25f);
+    if (AlpineWeatherUpdateAccumulator < UpdateInterval) return;
+    const float WeatherDeltaSeconds = AlpineWeatherUpdateAccumulator;
+    AlpineWeatherUpdateAccumulator = 0.0f;
+
     CurrentWeatherIntensity = FMath::FInterpTo(
-        CurrentWeatherIntensity, TargetWeatherIntensity, DeltaSeconds, 0.22f);
+        CurrentWeatherIntensity, TargetWeatherIntensity, WeatherDeltaSeconds, 0.22f);
     const float Weather = CurrentWeatherIntensity;
     if (FMath::Abs(CurrentStreamStormResponse - Weather) > 0.012f)
     {
