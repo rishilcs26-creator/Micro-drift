@@ -30,8 +30,12 @@ float mountainWindPhase = uFoliageTime * 0.72 + instanceMatrix[3].x * 0.019 + in
 float mountainWindWave = sin(mountainWindPhase) + 0.32 * sin(mountainWindPhase * 1.73 + 1.4);
 float mountainWindHeight = clamp(position.y + 0.5, 0.0, 1.0);
 float mountainWindBend = mountainWindHeight * mountainWindHeight * uFoliageSway;
-transformed.x += (uFoliageWind.x * 0.075 + mountainWindWave * 0.022) * mountainWindBend;
-transformed.z += (uFoliageWind.y * 0.075 + mountainWindWave * 0.014) * mountainWindBend;`
+vec2 mountainWindWorld = uFoliageWind * 0.075 + vec2(mountainWindWave * 0.022, mountainWindWave * 0.014);
+vec2 mountainWindLocal = vec2(
+  dot(mountainWindWorld, vec2(instanceMatrix[0].x, instanceMatrix[0].z)),
+  dot(mountainWindWorld, vec2(instanceMatrix[2].x, instanceMatrix[2].z))
+);
+transformed.xz += mountainWindLocal * mountainWindBend;`
     );
     if (shader.vertexShader === vertexShader) {
       throw new Error('Mountain foliage wind shader injection failed');
