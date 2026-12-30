@@ -124,7 +124,7 @@ import { createOpenWorldRoadCutBankColliders } from './openWorldRoadCutBankColli
 import { createOpenWorldDrainageHeadwallColliders } from './openWorldDrainageHeadwallCollision.js?v=build-484-drainage-headwall-collisions-1';
 import { createLandscapeApronPlan } from './openWorldLandscapeApron.js?v=full-scale-landscape-apron-1';
 import { createDistantMountainRangePlan } from './openWorldDistantMountains.js?v=full-scale-distant-mountains-1';
-import { createContinuousMountainBeltPlan } from './openWorldMountainBelt.js?v=foothill-transition-1';
+import { createContinuousMountainBeltPlan, sampleContinuousMountainBeltHeight } from './openWorldMountainBelt.js?v=foothill-transition-1';
 import { createMountainRockStrataPlan } from './openWorldMountainRockStrata.js?v=mountain-rock-strata-1';
 import { createMountainCliffTransitionPlan } from './openWorldMountainCliffTransitions.js?v=mountain-cliff-transitions-1';
 import { createOpenWorldMountainCliffColliders } from './openWorldMountainCliffCollision.js?v=build-480-mountain-cliff-collision-1';
@@ -1367,6 +1367,8 @@ function buildWorld() {
     // Instanced peaks add silhouette depth without shadows, colliders or per-peak draw calls.
     const mountainPlan=createDistantMountainRangePlan({seed:Object.keys(MAPS).indexOf(map.id)+307,layers:3,peaksPerLayer:36,innerRadius:1650,layerSpacing:520,minHeight:145,maxHeight:360});
     const mountainBelt=createContinuousMountainBeltPlan({peaks:mountainPlan.peaks,innerRadius:1350,outerRadius:3650,angularSegments:192,radialSegments:20,baseHeight:18,radialSpread:310,angularSpread:1.15,geologyAmplitude:9,foothillLift:34,foothillStart:.025,foothillEnd:.56,valleyDepth:11});
+    const apronHeightAt=openWorldTerrainHeightSampler;
+    openWorldTerrainHeightSampler=(x,z)=>Math.max(apronHeightAt?.(x,z)??0,sampleContinuousMountainBeltHeight(mountainBelt,x,z));
     const mountainGeometry=new THREE.BufferGeometry();
     mountainGeometry.setAttribute('position',new THREE.Float32BufferAttribute(mountainBelt.positions,3));
     mountainGeometry.setIndex(mountainBelt.indices);mountainGeometry.computeVertexNormals();mountainGeometry.computeBoundingSphere();
