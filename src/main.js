@@ -2531,8 +2531,11 @@ function updatePhotoCamera(dt){
  camera.lookAt(camera.position.clone().add(forward));if(camera.fov!==58){camera.fov=58;camera.updateProjectionMatrix();}
  const readout=$('photoModeReadout');if(readout){const p=camera.position;readout.textContent=`X ${p.x.toFixed(1)}  Y ${p.y.toFixed(1)}  Z ${p.z.toFixed(1)}  |  HDG ${((photoYaw*180/Math.PI+360)%360).toFixed(0)}°  |  SPEED ${(photoSpeed*(photoMoveKeys.has('shift')?3:1)).toFixed(0)} m/s`;}
 }
+function resetPhotoCameraToMapStart(){
+ photoMoveKeys.clear();photoDrag=null;camera.position.set(START_POS.x,28,START_POS.z+42);photoYaw=startYaw;photoPitch=-.22;camera.lookAt(camera.position.clone().add(new THREE.Vector3(Math.sin(photoYaw),Math.sin(photoPitch),Math.cos(photoYaw))));
+}
 function bindPhotoMode(){
- $('photoModeBtn')?.addEventListener('click',()=>setPhotoMode(!photoMode));const canvas=$('world');
+ $('photoModeBtn')?.addEventListener('click',()=>setPhotoMode(!photoMode));$('photoCameraResetBtn')?.addEventListener('click',()=>{if(!photoMode)return;resetPhotoCameraToMapStart();showToast('PHOTO CAMERA · MAP START VIEW');});const canvas=$('world');
  canvas?.addEventListener('pointerdown',e=>{if(!photoMode||e.button!==0)return;photoDrag={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture?.(e.pointerId);e.preventDefault();});
  canvas?.addEventListener('pointermove',e=>{if(!photoMode||!photoDrag||photoDrag.id!==e.pointerId)return;const dx=e.clientX-photoDrag.x,dy=e.clientY-photoDrag.y;photoDrag.x=e.clientX;photoDrag.y=e.clientY;photoYaw-=dx*.004;photoPitch=THREE.MathUtils.clamp(photoPitch-dy*.004,-1.48,1.48);e.preventDefault();});
  const release=e=>{if(photoDrag&&(!e||e.pointerId===photoDrag.id))photoDrag=null;};canvas?.addEventListener('pointerup',release);canvas?.addEventListener('pointercancel',release);canvas?.addEventListener('lostpointercapture',release);
