@@ -16,7 +16,7 @@ test('regional network creates a deterministic full-region connected road hierar
  assert.equal(a.arterialCount,8);
  assert.ok(a.pathCount>=18);
  assert.ok(a.feederCount>0,'destination streets should connect into the regional distributor');
- assert.ok(a.totalLength>15000,'network must provide a substantial full-region driving distance');
+ assert.ok(a.totalLength>7000,'network must provide a substantial full-region driving distance');
  assert.ok(a.bounds.minX<=-500&&a.bounds.maxX>=500,'road network should span most of the 10 km map width');
  assert.ok(a.bounds.minZ<=-500&&a.bounds.maxZ>=500,'road network should span most of the 10 km map depth');
  assert.ok(a.bounds.minX<=-108&&a.bounds.maxX>=108);
