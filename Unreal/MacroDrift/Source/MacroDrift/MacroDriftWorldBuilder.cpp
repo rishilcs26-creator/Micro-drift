@@ -36,6 +36,10 @@ AMacroDriftWorldBuilder::AMacroDriftWorldBuilder()
     RoadShoulders = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("GeneratedRoadShoulders"));
     RoadShoulders->SetupAttachment(Terrain);
     RoadShoulders->bUseAsyncCooking = true;
+    RoadEdgeMarkings = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("GeneratedRoadEdgeMarkings"));
+    RoadEdgeMarkings->SetupAttachment(Terrain);
+    RoadEdgeMarkings->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    RoadEdgeMarkings->SetCastShadow(false);
 
     Sun = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Sun"));
     Sun->SetupAttachment(RootComponent);
@@ -1082,12 +1086,77 @@ void AMacroDriftWorldBuilder::BuildRoad()
             ShoulderNormals, ShoulderUVs, ShoulderColours, ShoulderTangents, true);
         ApplySurfaceMaterial(RoadShoulders, FLinearColor(0.22f, 0.19f, 0.14f), 0.94f);
     }
+
+    if (RoadEdgeMarkings)
+    {
+        const float MarkWidth = FMath::Clamp(RoadEdgeMarkingWidth, 8.0f, 40.0f);
+        const float EdgeInset = FMath::Max(28.0f, MarkWidth * 1.5f);
+        TArray<FVector> MarkVertices, MarkNormals;
+        TArray<int32> MarkTriangles;
+        TArray<FVector2D> MarkUVs;
+        TArray<FLinearColor> MarkColours;
+        TArray<FProcMeshTangent> MarkTangents;
+        MarkVertices.Reserve(Samples * 4);
+        MarkUVs.Reserve(Samples * 4);
+        MarkColours.Reserve(Samples * 4);
+        MarkTriangles.Reserve((Samples - 1) * 12);
+        for (int32 I = 0; I < Samples; ++I)
+        {
+            const float T = float(I) / float(Samples - 1);
+            const FVector Center = SampleRoadCenter(T);
+            const FVector Before = SampleRoadCenter(FMath::Max(0.0f, T - 0.001f));
+            const FVector After = SampleRoadCenter(FMath::Min(1.0f, T + 0.001f));
+            const FVector Side = (After - Before).GetSafeNormal2D().RotateAngleAxis(90.0f, FVector::UpVector);
+            const float SignedCurvature = (Center - Before).GetSafeNormal2D().X * (After - Center).GetSafeNormal2D().Y
+                - (Center - Before).GetSafeNormal2D().Y * (After - Center).GetSafeNormal2D().X;
+            const float MaxBankRadians = FMath::DegreesToRadians(FMath::Clamp(RoadMaximumBankAngleDegrees, 0.0f, 15.0f));
+            const float BankAngle = FMath::Clamp(SignedCurvature * FMath::Clamp(RoadBankingStrength, 0.0f, 3.0f), -MaxBankRadians, MaxBankRadians);
+            for (int32 Edge = 0; Edge < 2; ++Edge)
+            {
+                const float Sign = Edge == 0 ? -1.0f : 1.0f;
+                const float Lateral = Sign * (RoadWidth * 0.5f - EdgeInset);
+                for (int32 SideIndex = 0; SideIndex < 2; ++SideIndex)
+                {
+                    const float Offset = Lateral + (SideIndex == 0 ? -MarkWidth * 0.5f : MarkWidth * 0.5f);
+                    const FVector P = Center + Side * Offset;
+                    const float BankOffset = Offset * FMath::Tan(BankAngle);
+                    MarkVertices.Add(FVector(P.X, P.Y, SampleTerrainHeight(P.X, P.Y) + 26.0f + BankOffset));
+                    MarkUVs.Add(FVector2D(float(SideIndex), T * 48.0f));
+                    MarkColours.Add(FLinearColor::White);
+                }
+            }
+        }
+        for (int32 I = 0; I < Samples - 1; ++I)
+        {
+            for (int32 Edge = 0; Edge < 2; ++Edge)
+            {
+                const int32 A = I * 4 + Edge * 2;
+                const int32 C = A + 4;
+                if (Edge == 0)
+                {
+                    MarkTriangles.Add(A); MarkTriangles.Add(A + 1); MarkTriangles.Add(C);
+                    MarkTriangles.Add(C); MarkTriangles.Add(A + 1); MarkTriangles.Add(C + 1);
+                }
+                else
+                {
+                    MarkTriangles.Add(A); MarkTriangles.Add(C); MarkTriangles.Add(A + 1);
+                    MarkTriangles.Add(C); MarkTriangles.Add(C + 1); MarkTriangles.Add(A + 1);
+                }
+            }
+        }
+        UKismetProceduralMeshLibrary::CalculateTangentsForMesh(
+            MarkVertices, MarkTriangles, MarkUVs, MarkNormals, MarkTangents);
+        RoadEdgeMarkings->ClearAllMeshSections();
+        RoadEdgeMarkings->CreateMeshSection_LinearColor(0, MarkVertices, MarkTriangles,
+            MarkNormals, MarkUVs, MarkColours, MarkTangents, false);
+        ApplySurfaceMaterial(RoadEdgeMarkings, FLinearColor(0.82f, 0.84f, 0.80f), 0.62f);
+    }
 }
 
 void AMacroDriftWorldBuilder::ApplySurfaceMaterial(UProceduralMeshComponent* Mesh, const FLinearColor& Tint, float Roughness)
 {
     if (!Mesh) return;
-    const bool bRoadSurface = Mesh == Road;
+    const bool bRoadSurface = Mesh == Road || Mesh == RoadEdgeMarkings;
     const TCHAR* MaterialPath = bRoadSurface
         ? TEXT("/Game/MacroDrift/Materials/M_Road_Asphalt.M_Road_Asphalt")
         : TEXT("/Game/MacroDrift/Materials/M_AlpineGround.M_AlpineGround");

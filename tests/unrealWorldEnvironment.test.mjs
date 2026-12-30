@@ -1044,3 +1044,17 @@ test('road shoulders are terrain-following, bank-matched and independently driva
  assert.match(source,/RoadShoulders->CreateMeshSection_LinearColor\(0, ShoulderVertices, ShoulderTriangles/);
  assert.match(source,/ShoulderTangents, true\)/);
 });
+
+
+test('road edge markings follow road banking with mirrored winding and no collision',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/TObjectPtr<UProceduralMeshComponent> RoadEdgeMarkings/);
+ assert.match(header,/RoadEdgeMarkingWidth = 18\.0f/);
+ assert.match(source,/GeneratedRoadEdgeMarkings/);
+ assert.match(source,/RoadEdgeMarkings->SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
+ assert.match(source,/SampleTerrainHeight\(P\.X, P\.Y\) \+ 26\.0f \+ BankOffset/);
+ assert.match(source,/if \(Edge == 0\)[\s\S]*?MarkTriangles\.Add\(A\); MarkTriangles\.Add\(A \+ 1\); MarkTriangles\.Add\(C\)/);
+ assert.match(source,/RoadEdgeMarkings->CreateMeshSection_LinearColor\(0, MarkVertices, MarkTriangles/);
+ assert.match(source,/ApplySurfaceMaterial\(RoadEdgeMarkings, FLinearColor\(0\.82f, 0\.84f, 0\.80f\), 0\.62f\)/);
+});
