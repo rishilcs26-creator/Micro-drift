@@ -223,7 +223,8 @@ let pcHeatHazeState=null,pcComposerState=null,pcCinematicLensState=null,pcBloomS
 let mobileHeatHazeState=null,mobileContactShadowState=null,mobileVehicleLightGlowState=null;
 let pcVehicleReflectionProfile=getPCVehicleReflectionProfile(pcGraphicsProfile.id);
 let scene, camera, renderer, car, garageDisplayRig=null, garageTurntable=null, wheels=[], windupKey, clock, latestSim=null, softGroundRutVisuals=null, softGroundRutVisualClock=0, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode=playerPreferences.steeringMode, steeringPointer=null, steeringSensitivity=playerPreferences.steeringSensitivity;
-const skidContactScratch=new THREE.Vector3(),driftSmokeContactScratch=new THREE.Vector3(),skidForwardScratch=new THREE.Vector3(0,0,1),skidVelocityScratch={x:0,z:0};
+const skidContactScratch=new THREE.Vector3(),skidForwardScratch=new THREE.Vector3(0,0,1),skidVelocityScratch={x:0,z:0};
+const wheelContactPositions={frontLeft:new THREE.Vector3(),frontRight:new THREE.Vector3(),rearLeft:new THREE.Vector3(),rearRight:new THREE.Vector3()};
 let lastSpeedBlurIntensity=-1;
 let weatherProfile=null,weatherRain=null,weatherMist=null,weatherClock=0,weatherMaterials=[],roadWetnessMaterials=[],roadPuddleEffects=[],weatherBaseFog=null,weatherBaseBackground=null,groundDetailMaterial=null,dayNightLighting=null,nightSky=null,nightRoadMarkers=null,roadsideLuminaires=null,destinationWindowGlow=null,ambientTraffic=null;
 const roadMarkingMaterials=[];
@@ -2594,7 +2595,7 @@ function createOpenWorldTireSpray(){
  geometry.setAttribute('color',new THREE.BufferAttribute(colors,3).setUsage(THREE.DynamicDrawUsage));
  const material=new THREE.PointsMaterial({color:0xffffff,size:mobileBudget?.spraySize??.24,sizeAttenuation:true,vertexColors:true,transparent:true,opacity:mobileBudget?.sprayOpacity??.56,depthWrite:false});
  const points=new THREE.Points(geometry,material);points.name='pooled-weather-driven-four-wheel-tire-spray';points.frustumCulled=false;points.renderOrder=3;scene.add(points);
- tireSpray={state,positions,colors,geometry,points,wheelPositions:Array.from({length:4},()=>({x:0,y:0,z:0,side:1,axle:1})),wheelScratch:new THREE.Vector3()};
+ tireSpray={state,positions,colors,geometry,points,wheelPositions:Array.from({length:4},()=>({x:0,y:0,z:0,side:1,axle:1}))};
 }
 function updateOpenWorldTireSpray(dt,sim){
  if(!tireSpray)return;
@@ -2602,9 +2603,8 @@ function updateOpenWorldTireSpray(dt,sim){
  const wheelPositions=tireSpray.wheelPositions;
  if(wheels.length>=4){
   for(let i=0;i<4;i++){
-   const entry=wheels[i],point=wheelPositions[i];
-   entry.mesh.getWorldPosition(tireSpray.wheelScratch);
-   point.x=tireSpray.wheelScratch.x;point.z=tireSpray.wheelScratch.z;
+   const entry=wheels[i],point=wheelPositions[i],wheelName=(entry.front?'front':'rear')+(entry.mesh.name.includes('Left')?'Left':'Right'),contact=wheelContactPositions[wheelName];
+   point.x=contact.x;point.z=contact.z;
    const surface=surfaceAt(point.x,point.z);
    point.y=sampleTerrainHeight(point.x,point.z,surface)+.025;
    point.side=entry.mesh.name.includes('Left')?-1:1;point.axle=entry.front?1:-1;
@@ -2679,8 +2679,8 @@ function updateDriftSmoke(dt,sim){
       smokeClock-=interval;
       for(const entry of wheels){
         if(entry.front)continue;
-        entry.mesh.getWorldPosition(driftSmokeContactScratch);
-        emitDriftSmoke(driftSmokeContactScratch,sim.yaw,speed,wetness);
+        const wheelName=(entry.front?'front':'rear')+(entry.mesh.name.includes('Left')?'Left':'Right');
+        emitDriftSmoke(wheelContactPositions[wheelName],sim.yaw,speed,wetness);
       }
     }
   }else smokeClock=0;
@@ -3495,9 +3495,13 @@ function frame(){
       entry.brakeGlow.material.emissiveIntensity=entry.brakeHeat*2.6;
       entry.brakeGlow.material.opacity=.35+entry.brakeHeat*.57;
     });
+    for(const entry of wheels){
+      const wheelName=(entry.front?'front':'rear')+(entry.mesh.name.includes('Left')?'Left':'Right');
+      entry.mesh.getWorldPosition(wheelContactPositions[wheelName]);
+    }
     updateDriftSmoke(dt,sim);
     updateOpenWorldTireSpray(dt,sim);
-    if(pcGraphicsDevice&&pcTyreContactShadowState)pcTyreContactShadowState.update({x:sim.x,z:sim.z,yaw:sim.yaw,airborne:!!sim.airborne,suspension:sim.suspension,wheelEntries:wheels,groundHeightAt:(x,z)=>sampleTerrainHeight(x,z,surfaceAt(x,z)),profile:pcGraphicsProfile.id});
+    if(pcGraphicsDevice&&pcTyreContactShadowState)pcTyreContactShadowState.update({x:sim.x,z:sim.z,yaw:sim.yaw,airborne:!!sim.airborne,suspension:sim.suspension,wheelEntries:wheels,wheelPositions:wheelContactPositions,groundHeightAt:(x,z)=>sampleTerrainHeight(x,z,surfaceAt(x,z)),profile:pcGraphicsProfile.id});
     updateHud();
     trackMapRefresh+=dt;
     if(trackMapRefresh>=.1){drawTrackMap();drawRearMirror();trackMapRefresh%=.1;}
@@ -3540,8 +3544,7 @@ function frame(){
     skidVelocityScratch.x=Number(latestSim?.vx??engine?.vx??0);skidVelocityScratch.z=Number(latestSim?.vz??engine?.vz??0);
     if(car&&driving&&!latestSim?.airborne&&slip>.12){
       for(let i=0;i<wheels.length;i++){
-        const entry=wheels[i],contact=skidContactScratch;
-        entry.mesh.getWorldPosition(contact);
+        const entry=wheels[i],wheelName=(entry.front?'front':'rear')+(entry.mesh.name.includes('Left')?'Left':'Right'),contact=skidContactScratch.copy(wheelContactPositions[wheelName]);
         const surface=surfaceAt(contact.x,contact.z);
         contact.y=sampleTerrainHeight(contact.x,contact.z,surface);
         skidMarkSystem?.addSegment(entry.mesh.name,contact,forward,slip,.28,surface);
