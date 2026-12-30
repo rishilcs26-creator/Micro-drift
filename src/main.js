@@ -1341,31 +1341,38 @@ function buildWorld() {
     OPEN_WORLD_SCENERY_COLLIDERS={segments:OPEN_WORLD_SCENERY_COLLIDERS.segments,circles:[...OPEN_WORLD_SCENERY_COLLIDERS.circles,...geologyColliders.circles]};
     if(geologyPlan.rocks.length){
       const geologyMaterial=mat(0x77736a,.96,.02);
-      const boulders=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),geologyMaterial,geologyPlan.rocks.length);
-      boulders.name='open-world-roadside-geology-outcrops';
-      boulders.castShadow=false;boulders.receiveShadow=false;
+      const rockGeometry=new THREE.DodecahedronGeometry(1,0);
+      const rockCells=partitionOpenWorldInstances(geologyPlan.rocks,{cellSize:500});
       const rockColor=new THREE.Color();
-      geologyPlan.rocks.forEach((rock,index)=>{
-        const ground=sampleTerrainHeight(rock.x,rock.z,openWorldSurfaceAt(rock.x,rock.z,openWorldTerrainPlan));
-        treeTransform.position.set(rock.x,ground+rock.scaleY*.72,rock.z);
-        treeTransform.rotation.set(rock.tiltX,rock.rotation,rock.tiltZ);
-        treeTransform.scale.set(rock.scaleX,rock.scaleY,rock.scaleZ);
-        treeTransform.updateMatrix();boulders.setMatrixAt(index,treeTransform.matrix);
-        rockColor.setHex(rock.color);boulders.setColorAt(index,rockColor);
+      rockCells.forEach(cell=>{
+        const boulders=new THREE.InstancedMesh(rockGeometry,geologyMaterial,cell.items.length);
+        boulders.name='open-world-roadside-geology-outcrops-'+cell.key;
+        boulders.castShadow=false;boulders.receiveShadow=false;
+        cell.items.forEach((rock,index)=>{
+          const ground=sampleTerrainHeight(rock.x,rock.z,openWorldSurfaceAt(rock.x,rock.z,openWorldTerrainPlan));
+          treeTransform.position.set(rock.x,ground+rock.scaleY*.72,rock.z);
+          treeTransform.rotation.set(rock.tiltX,rock.rotation,rock.tiltZ);
+          treeTransform.scale.set(rock.scaleX,rock.scaleY,rock.scaleZ);
+          treeTransform.updateMatrix();boulders.setMatrixAt(index,treeTransform.matrix);
+          rockColor.setHex(rock.color);boulders.setColorAt(index,rockColor);
+        });
+        boulders.instanceMatrix.needsUpdate=true;
+        if(boulders.instanceColor)boulders.instanceColor.needsUpdate=true;
+        boulders.computeBoundingSphere();scene.add(boulders);
       });
-      boulders.instanceMatrix.needsUpdate=true;
-      if(boulders.instanceColor)boulders.instanceColor.needsUpdate=true;
-      boulders.computeBoundingSphere();scene.add(boulders);
     }
     const ridgeMaterial=mat(map.id==='watch'?0x263c35:0x465b43,.98,0);
-    const ridgeMesh=new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,7),ridgeMaterial,landscape.ridges.length);
-    ridgeMesh.name='open-world-distant-ridgeline';ridgeMesh.castShadow=false;ridgeMesh.receiveShadow=false;
-    landscape.ridges.forEach((ridge,index)=>{
-      const x=Math.cos(ridge.angle)*ridge.radius,z=Math.sin(ridge.angle)*ridge.radius;
-      treeTransform.position.set(x,ridge.height*.46-1,z);treeTransform.rotation.set(0,ridge.angle,0);
-      treeTransform.scale.set(ridge.width,ridge.height,ridge.width*1.8);treeTransform.updateMatrix();ridgeMesh.setMatrixAt(index,treeTransform.matrix);
+    const ridgeGeometry=new THREE.ConeGeometry(1,1,7);
+    const ridgeCells=partitionOpenWorldInstances(landscape.ridges.map(ridge=>({x:Math.cos(ridge.angle)*ridge.radius,z:Math.sin(ridge.angle)*ridge.radius,ridge})),{cellSize:1000});
+    ridgeCells.forEach(cell=>{
+      const ridgeMesh=new THREE.InstancedMesh(ridgeGeometry,ridgeMaterial,cell.items.length);
+      ridgeMesh.name='open-world-distant-ridgeline-'+cell.key;ridgeMesh.castShadow=false;ridgeMesh.receiveShadow=false;
+      cell.items.forEach(({ridge,x,z},index)=>{
+        treeTransform.position.set(x,ridge.height*.46-1,z);treeTransform.rotation.set(0,ridge.angle,0);
+        treeTransform.scale.set(ridge.width,ridge.height,ridge.width*1.8);treeTransform.updateMatrix();ridgeMesh.setMatrixAt(index,treeTransform.matrix);
+      });
+      ridgeMesh.instanceMatrix.needsUpdate=true;ridgeMesh.computeBoundingSphere();scene.add(ridgeMesh);
     });
-    ridgeMesh.instanceMatrix.needsUpdate=true;scene.add(ridgeMesh);
     // Scenic stops are optional dressing: invalid or unavailable stop data must
     // never prevent the core 3D driving world from starting.
     try{
