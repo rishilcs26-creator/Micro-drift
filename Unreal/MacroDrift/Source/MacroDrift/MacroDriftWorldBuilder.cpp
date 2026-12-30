@@ -2438,6 +2438,11 @@ void AMacroDriftWorldBuilder::UpdateAlpineWeather(float DeltaSeconds)
     CurrentWeatherIntensity = FMath::FInterpTo(
         CurrentWeatherIntensity, TargetWeatherIntensity, DeltaSeconds, 0.22f);
     const float Weather = CurrentWeatherIntensity;
+    const float RainSoak = FMath::SmoothStep(0.12f, 0.82f, Weather);
+    if (FMath::Abs(CurrentRoadWetness - RainSoak) > 0.018f)
+    {
+        SetRoadWetness(RainSoak);
+    }
     if (HeightFog)
     {
         HeightFog->SetFogDensity(FMath::Lerp(0.0065f, 0.018f, Weather));
