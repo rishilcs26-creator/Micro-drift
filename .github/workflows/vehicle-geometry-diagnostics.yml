@@ -30,14 +30,20 @@ jobs:
           unzip -q "$RUNNER_TEMP/vehicle-package/macro-drift-vehicle-models.zip" -d "$RUNNER_TEMP/vehicle-source"
           node scripts/installReferenceVehicleAssets.mjs "$RUNNER_TEMP/vehicle-source" "$RUNNER_TEMP/vehicle-public"
           node scripts/verifyReferenceVehicleAssets.mjs "$RUNNER_TEMP/vehicle-public"
+      - name: Install pinned Three.js runtime for wheel recovery verification
+        run: npm install --no-save --no-package-lock three@0.168.0
       - name: Generate per-car wheel geometry candidate report
         run: |
           mkdir -p artifacts
           node scripts/diagnoseReferenceVehicleWheels.mjs "$RUNNER_TEMP/vehicle-source" artifacts/reference-vehicle-wheel-candidates.json
+      - name: Verify actual four-wheel recovery and pivot isolation
+        run: node scripts/verifyReferenceVehicleWheelRuntime.mjs "$RUNNER_TEMP/vehicle-source" artifacts/reference-vehicle-wheel-runtime.json
       - name: Upload diagnostic report
         uses: actions/upload-artifact@v4
         with:
           name: reference-vehicle-wheel-candidates-${{ github.sha }}
-          path: artifacts/reference-vehicle-wheel-candidates.json
+          path: |
+            artifacts/reference-vehicle-wheel-candidates.json
+            artifacts/reference-vehicle-wheel-runtime.json
           if-no-files-found: error
           retention-days: 30
