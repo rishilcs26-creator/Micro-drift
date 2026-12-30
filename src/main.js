@@ -1241,20 +1241,25 @@ function buildWorld() {
       };
       shrubMaterial.customProgramCacheKey=()=>'macro-drift-roadside-shrub-wind-v1';
       foliageWindMaterials.push(shrubMaterial);
-      const shrubs=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),shrubMaterial,shrubPlan.shrubs.length);
-      shrubs.name='open-world-destination-roadside-shrubs';shrubs.castShadow=false;shrubs.receiveShadow=false;
+      const shrubGeometry=new THREE.IcosahedronGeometry(1,1);
+      const shrubCells=partitionOpenWorldInstances(shrubPlan.shrubs,{cellSize:500});
       const shrubColor=new THREE.Color();
-      shrubPlan.shrubs.forEach((shrub,index)=>{
-        const ground=sampleTerrainHeight(shrub.x,shrub.z,openWorldSurfaceAt(shrub.x,shrub.z,openWorldTerrainPlan));
-        treeTransform.position.set(shrub.x,ground+shrub.scale*.55,shrub.z);
-        treeTransform.rotation.set(0,shrub.rotation,0);
-        treeTransform.scale.set(shrub.scale*1.35,shrub.scale*.82,shrub.scale*1.15);
-        treeTransform.updateMatrix();shrubs.setMatrixAt(index,treeTransform.matrix);
-        shrubColor.setHex(shrub.color);shrubs.setColorAt(index,shrubColor);
+      shrubCells.forEach(cell=>{
+        const shrubs=new THREE.InstancedMesh(shrubGeometry,shrubMaterial,cell.items.length);
+        shrubs.name='open-world-destination-roadside-shrubs-'+cell.key;
+        shrubs.castShadow=false;shrubs.receiveShadow=false;
+        cell.items.forEach((shrub,index)=>{
+          const ground=sampleTerrainHeight(shrub.x,shrub.z,openWorldSurfaceAt(shrub.x,shrub.z,openWorldTerrainPlan));
+          treeTransform.position.set(shrub.x,ground+shrub.scale*.55,shrub.z);
+          treeTransform.rotation.set(0,shrub.rotation,0);
+          treeTransform.scale.set(shrub.scale*1.35,shrub.scale*.82,shrub.scale*1.15);
+          treeTransform.updateMatrix();shrubs.setMatrixAt(index,treeTransform.matrix);
+          shrubColor.setHex(shrub.color);shrubs.setColorAt(index,shrubColor);
+        });
+        shrubs.instanceMatrix.needsUpdate=true;
+        if(shrubs.instanceColor)shrubs.instanceColor.needsUpdate=true;
+        shrubs.computeBoundingSphere();scene.add(shrubs);
       });
-      shrubs.instanceMatrix.needsUpdate=true;
-      if(shrubs.instanceColor)shrubs.instanceColor.needsUpdate=true;
-      shrubs.computeBoundingSphere();scene.add(shrubs);
     }
     // Destination-specific wildflower pockets soften the roadside without
     // obscuring the road edge. All flower parts are instanced and scenery-only.
