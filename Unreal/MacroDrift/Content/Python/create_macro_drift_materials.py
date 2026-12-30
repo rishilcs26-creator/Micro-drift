@@ -165,9 +165,33 @@ def layered_noise_surface(name, color_a, color_b, roughness_value, noise_scale):
     MATERIAL_LIBRARY.connect_material_property(
         layered_color, "", unreal.MaterialProperty.MP_BASE_COLOR
     )
+    # Let the same world-space mineral noise modulate micro-surface roughness.
+    # The centered signal keeps the artist-authored mean while breaking up the
+    # overly uniform response of large exposed rock, ice and snow surfaces.
     rough = scalar_parameter(material, "SurfaceRoughness", roughness_value, -100, 100)
+    rough_variation = scalar_parameter(material, "RoughnessVariation", 0.08, -100, 280)
+    noise_center = scalar_parameter(material, "RoughnessNoiseCenter", 0.5, -100, 460)
+    centered_noise = MATERIAL_LIBRARY.create_material_expression(
+        material, unreal.MaterialExpressionSubtract, 160, 460
+    )
+    connect(noise, "", centered_noise, "A")
+    connect(noise_center, "", centered_noise, "B")
+    rough_delta = MATERIAL_LIBRARY.create_material_expression(
+        material, unreal.MaterialExpressionMultiply, 420, 420
+    )
+    connect(centered_noise, "", rough_delta, "A")
+    connect(rough_variation, "", rough_delta, "B")
+    varied_roughness = MATERIAL_LIBRARY.create_material_expression(
+        material, unreal.MaterialExpressionAdd, 650, 240
+    )
+    connect(rough, "", varied_roughness, "A")
+    connect(rough_delta, "", varied_roughness, "B")
+    bounded_roughness = MATERIAL_LIBRARY.create_material_expression(
+        material, unreal.MaterialExpressionSaturate, 880, 240
+    )
+    connect(varied_roughness, "", bounded_roughness, "Input")
     MATERIAL_LIBRARY.connect_material_property(
-        rough, "", unreal.MaterialProperty.MP_ROUGHNESS
+        bounded_roughness, "", unreal.MaterialProperty.MP_ROUGHNESS
     )
     finish(material)
 
