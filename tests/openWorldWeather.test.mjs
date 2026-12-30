@@ -24,3 +24,6 @@ test('invalid elapsed time and unknown destinations safely fall back to clear we
  const profile=createOpenWorldWeatherProfile('not-a-destination'),sample=sampleOpenWorldWeather(profile,NaN);
  assert.equal(profile.type,'clear');assert.equal(sample.rainIntensity,0);assert.equal(sample.mistIntensity,0);
 });
+
+test('wind fronts add bounded gust, shear and turbulence without changing destination identity',()=>{const p=createOpenWorldWeatherProfile('pencil'),a=sampleOpenWorldWeather(p,31),b=sampleOpenWorldWeather(p,31),later=sampleOpenWorldWeather(p,96);assert.deepEqual(a,b);for(const s of [a,later]){for(const k of ['windX','windZ','windSpeed','windGustFactor','windTurbulence','windShear'])assert.ok(Number.isFinite(s[k]));assert.ok(s.windGustFactor>=.72&&s.windGustFactor<=1.12);assert.ok(s.windTurbulence>=0&&s.windTurbulence<=1);assert.ok(s.windSpeed>=0&&s.windSpeed<=4);}assert.notEqual(a.windGustFactor,later.windGustFactor);});
+test('calm weather does not invent wind or turbulence',()=>{const s=sampleOpenWorldWeather(createOpenWorldWeatherProfile('unknown'),55);assert.equal(s.windSpeed,0);assert.equal(s.windX,0);assert.equal(s.windZ,0);assert.equal(s.windTurbulence,0);});
