@@ -85,10 +85,10 @@ import { createOpenWorldWildflowerPlan } from './openWorldWildflowers.js?v=desti
 import { createOpenWorldGeologyPlan } from './openWorldGeology.js?v=roadside-geology-outcrops-1';
 import { createOpenWorldShrubPlan } from './openWorldShrubs.js?v=destination-roadside-shrubbery-1';
 import { createOpenWorldTreeSpeciesPlan } from './openWorldTreeSpecies.js?v=destination-tree-species-1';
-import { createOpenWorldArchitecturePlan, buildOpenWorldArchitecture } from './openWorldArchitecture.js?v=full-scale-destination-architecture-1';
+import { createOpenWorldArchitecturePlan, buildOpenWorldArchitecture } from './openWorldArchitecture.js?v=district-density-2';
 import { createOpenWorldObstacleColliders } from './openWorldCollision.js?v=obstacle-collision-2';
 import { sampleContinuousMountainBeltHeight } from './openWorldMountainBelt.js?v=mountain-terrain-contact-1';
-import { sampleTerrainHeight } from './terrainContact.js?v=terrain-contact-1';
+import { sampleTerrainHeight, sampleTerrainGridHeight } from './terrainContact.js?v=terrain-grid-contact-2';
 import { CockpitPOVCamera, DynamicChaseCamera, AdaptiveCinematicDirector, AdaptiveActionDirector, CAMERA_IDS, CAMERA_LABELS, CAMERA_DESCRIPTIONS, blendCameraPoses, anchorThirdPersonCameraPose } from './viewCameras.js?v=world-space-centre-lock-camera-follow-1';
 import { loadPlayerPreferences, savePlayerPreferences } from './playerPreferences.js?v=player-prefs-1';
 import { loadGarageSave, saveGarageSave } from './garagePersistence.js?v=tire-thermal-1';
@@ -100,7 +100,7 @@ import { buildRoadsideLighting } from './roadsideLighting.js?v=track-markings-1'
 import { buildRoadDelineators } from './roadDelineators.js?v=track-markings-1';
 import { buildRoadBarriers } from './openWorldRoadInfrastructure.js?v=full-scale-road-infrastructure-1';
 import { createRoadEarthworkPlan } from './openWorldRoadEarthworks.js?v=full-scale-road-earthworks-1';
-import { createOpenWorldTerrainReliefPlan } from './openWorldTerrainRelief.js?v=full-scale-terrain-relief-1';
+import { createOpenWorldTerrainReliefPlan } from './openWorldTerrainRelief.js?v=terrain-relief-contact-2';
 import { createOpenWorldRoadCuttingPlan } from './openWorldRoadCuttings.js?v=full-scale-road-cuttings-1';
 import { createRoadCutGeologyPlan } from './roadCutGeology.js?v=road-cut-geology-1';
 import { createRoadDrainagePlan } from './openWorldRoadDrainage.js?v=full-scale-road-drainage-1';
@@ -118,7 +118,7 @@ import { createRoadShoulderRumblePlan } from './openWorldRoadShoulders.js?v=full
 import { createEmergencyShoulderPlan } from './openWorldEmergencyShoulders.js?v=full-scale-emergency-shoulders-1';
 import { createRoadDirectionGantryPlan } from './openWorldDirectionGantries.js?v=full-scale-direction-gantries-1';
 import { createRoadRetainingWallPlan } from './openWorldRetainingWalls.js?v=full-scale-retaining-walls-1';
-import { createLandscapeApronPlan } from './openWorldLandscapeApron.js?v=full-scale-landscape-apron-1';
+import { createLandscapeApronPlan } from './openWorldLandscapeApron.js?v=landscape-apron-contact-2';
 import { createDistantMountainRangePlan } from './openWorldDistantMountains.js?v=full-scale-distant-mountains-1';
 import { createContinuousMountainBeltPlan } from './openWorldMountainBelt.js?v=mountain-terrain-contact-2';
 import { createMountainRockStrataPlan } from './openWorldMountainRockStrata.js?v=mountain-rock-strata-1';
@@ -222,6 +222,7 @@ let weatherProfile=null,weatherRain=null,weatherMist=null,weatherClock=0,weather
 let openWorldSkyDome=null;
 let openWorldObstaclePlans={trees:[],buildings:[],rocks:[],ridges:[]};
 let openWorldMountainHeightPlan=null;
+let openWorldReliefHeightPlan=null,openWorldApronHeightPlan=null;
 const roadMarkingMaterials=[];
 const foliageWindMaterials=[];
 const foliageSunDirection=new THREE.Vector3();
@@ -804,6 +805,7 @@ function buildWorld() {
   openWorldSkyDome=null;
   openWorldObstaclePlans={trees:[],buildings:[],rocks:[],ridges:[]};
   openWorldMountainHeightPlan=null;
+  openWorldReliefHeightPlan=null;openWorldApronHeightPlan=null;
   boxBatches.clear();boxMaterialCache.clear();wheels.length=0;rivalDrivers.length=0;dynamicDominoes=[];windupKey=null;skidMarkMesh=null;skidMarkIndex=0;skidMarkClock=0;
   const map=MAPS[activeMapId],openWorldLayout=activeGameMode==='openWorld'?buildOpenWorldGeometry(map):null,trackData=openWorldLayout||buildTrackGeometry(map);
   openWorldTerrainPlan=openWorldLayout?createOpenWorldTerrainPlan({halfExtent:5000,tileSize:500,baseSurface:map.offroad,seed:Object.keys(MAPS).indexOf(map.id)+1}):null;
@@ -958,6 +960,7 @@ function buildWorld() {
     // Rolling natural terrain rises gradually away from roads; the drive corridor
     // remains level so this visual landscape pass cannot alter vehicle handling.
     const relief=createOpenWorldTerrainReliefPlan({roads:trackData.roads,extent:1240,segments:144,seed:Object.keys(MAPS).indexOf(map.id)+73,roadClearance:32,maxRelief:17});
+    openWorldReliefHeightPlan=relief;
     const reliefGeometry=new THREE.BufferGeometry();
     reliefGeometry.setAttribute('position',new THREE.Float32BufferAttribute(relief.positions,3));
     reliefGeometry.setIndex(relief.indices);reliefGeometry.computeVertexNormals();reliefGeometry.computeBoundingSphere();
@@ -966,6 +969,7 @@ function buildWorld() {
     // Extend the terrain into a broad, kilometre-scale landscape beyond the
     // roadside relief. Road corridors remain level; the outer edge fades cleanly.
     const apron=createLandscapeApronPlan({roads:trackData.roads,extent:1600,segments:160,seed:Object.keys(MAPS).indexOf(map.id)+211,roadClearance:42,maxRelief:56,edgeFade:190});
+    openWorldApronHeightPlan=apron;
     const apronGeometry=new THREE.BufferGeometry();
     apronGeometry.setAttribute('position',new THREE.Float32BufferAttribute(apron.positions,3));
     apronGeometry.setIndex(apron.indices);apronGeometry.computeVertexNormals();apronGeometry.computeBoundingSphere();
@@ -3764,7 +3768,7 @@ function frame(){
       boost:raceInputLocked?false:state.boostRequested,
       surface:surfaceAt(engine.x,engine.z),
       surfaceAt:(x,z)=>surfaceAt(x,z),
-      terrainHeightAt:(x,z)=>Math.max(sampleTerrainHeight(x,z,surfaceAt(x,z)),sampleContinuousMountainBeltHeight(x,z,openWorldMountainHeightPlan))
+      terrainHeightAt:(x,z)=>Math.max(sampleTerrainHeight(x,z,surfaceAt(x,z)),sampleTerrainGridHeight(x,z,openWorldReliefHeightPlan),sampleTerrainGridHeight(x,z,openWorldApronHeightPlan),sampleContinuousMountainBeltHeight(x,z,openWorldMountainHeightPlan))
     },{...(activeGameMode==='openWorld'?OPEN_WORLD_PHYSICS_BOUNDS:WORLD_PHYSICS_BOUNDS),colliders:TRACK_COLLIDERS});
 
     runtimePhysicsStepCount++;lastPhysicsStepAt=performance.now();
