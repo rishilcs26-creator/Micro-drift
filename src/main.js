@@ -992,7 +992,8 @@ function buildWorld() {
     reliefMesh.name='full-scale-rolling-natural-terrain';reliefMesh.receiveShadow=true;reliefMesh.castShadow=false;scene.add(reliefMesh);
     // Extend the terrain into a broad, kilometre-scale landscape beyond the
     // roadside relief. Road corridors remain level; the outer edge fades cleanly.
-    const apron=createLandscapeApronPlan({roads:trackData.roads,extent:1600,segments:160,seed:Object.keys(MAPS).indexOf(map.id)+211,roadClearance:42,maxRelief:56,edgeFade:190});\n    openWorldTerrainHeightSampler=apron.heightAt;
+    const apron=createLandscapeApronPlan({roads:trackData.roads,extent:1600,segments:160,seed:Object.keys(MAPS).indexOf(map.id)+211,roadClearance:42,maxRelief:56,edgeFade:190});
+    openWorldTerrainHeightSampler=apron.heightAt;
     const apronGeometry=new THREE.BufferGeometry();
     apronGeometry.setAttribute('position',new THREE.Float32BufferAttribute(apron.positions,3));
     apronGeometry.setIndex(apron.indices);apronGeometry.computeVertexNormals();apronGeometry.computeBoundingSphere();
@@ -3345,7 +3346,8 @@ function updateSoftGroundRutVisuals(){
   mesh.count=count;mesh.instanceMatrix.needsUpdate=true;
   if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
 }
-function surfaceAt(x,z){const map=MAPS[activeMapId];if(activeGameMode==='openWorld'&&openWorldTerrainPlan)return openWorldSurfaceAt(x,z,openWorldTerrainPlan);const zone=map.specialZones?.find(item=>Math.hypot(x-item.x,z-item.z)<=item.radius);return zone?.surface||(isOnTrack(x,z,map)?'asphalt':map.offroad||'paper');}\nfunction sampleOpenWorldGroundHeight(x,z){const macro=activeGameMode==='openWorld'&&typeof openWorldTerrainHeightSampler==='function'?openWorldTerrainHeightSampler(x,z):0;return macro+sampleTerrainHeight(x,z,surfaceAt(x,z));}
+function surfaceAt(x,z){const map=MAPS[activeMapId];if(activeGameMode==='openWorld'&&openWorldTerrainPlan)return openWorldSurfaceAt(x,z,openWorldTerrainPlan);const zone=map.specialZones?.find(item=>Math.hypot(x-item.x,z-item.z)<=item.radius);return zone?.surface||(isOnTrack(x,z,map)?'asphalt':map.offroad||'paper');}
+function sampleOpenWorldGroundHeight(x,z){const macro=activeGameMode==='openWorld'&&typeof openWorldTerrainHeightSampler==='function'?openWorldTerrainHeightSampler(x,z):0;return macro+sampleTerrainHeight(x,z,surfaceAt(x,z));}
 function frame(){
   requestAnimationFrame(frame);
   runtimeFrameCount++;lastFrameAt=performance.now();
