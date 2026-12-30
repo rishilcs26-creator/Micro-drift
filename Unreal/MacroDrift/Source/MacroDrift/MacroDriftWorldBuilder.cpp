@@ -2018,13 +2018,31 @@ void AMacroDriftWorldBuilder::SetRoadWetness(float Wetness)
 
     // Puddle visibility and scale must still track weather if the road's optional
     // dynamic material could not be created or loaded.
-    const float PuddleScale = FMath::Lerp(0.12f, 1.0f, CurrentRoadWetness);
     for (int32 Index = 0; Index < RoadPuddles.Num(); ++Index)
     {
-        if (RoadPuddles[Index])
+        UProceduralMeshComponent* Puddle = RoadPuddles[Index];
+        if (!Puddle) continue;
+
+        // Each basin has a stable catchment bias, so water appears unevenly rather
+        // than all decals growing/shrinking in lockstep with the global rain value.
+        const float Catchment = 0.62f + 0.38f * FMath::Frac(
+            FMath::Sin(float(Index + 1) * 12.9898f) * 43758.5453f);
+        const float LocalWetness = FMath::Clamp((CurrentRoadWetness - 0.025f) * Catchment * 1.22f, 0.0f, 1.0f);
+        const float VisibilityThreshold = FMath::Lerp(0.11f, 0.025f, Catchment);
+        Puddle->SetVisibility(CurrentRoadWetness > VisibilityThreshold, true);
+
+        // Keep component transform at identity: scaling it would also pull its
+        // world-positioned mesh vertices toward the actor origin.
+        Puddle->SetRelativeScale3D(FVector::OneVector);
+        if (UMaterialInstanceDynamic* Dynamic = Cast<UMaterialInstanceDynamic>(Puddle->GetMaterial(0)))
         {
-            RoadPuddles[Index]->SetVisibility(CurrentRoadWetness > 0.015f, true);
-            RoadPuddles[Index]->SetRelativeScale3D(FVector(PuddleScale, PuddleScale, 1.0f));
+            Dynamic->SetScalarParameterValue(TEXT("Roughness"), FMath::Lerp(0.34f, 0.075f, LocalWetness));
+            Dynamic->SetScalarParameterValue(TEXT("Metallic"), FMath::Lerp(0.015f, 0.11f, LocalWetness));
+            const FLinearColor WaterTint = FMath::Lerp(
+                FLinearColor(0.012f, 0.022f, 0.028f, 1.0f),
+                FLinearColor(0.035f, 0.075f, 0.09f, 1.0f), LocalWetness);
+            Dynamic->SetVectorParameterValue(TEXT("Color"), WaterTint);
+            Dynamic->SetVectorParameterValue(TEXT("BaseColor"), WaterTint);
         }
     }
 }
@@ -2116,8 +2134,8 @@ void AMacroDriftWorldBuilder::BuildRoadPuddles()
             Puddle->SetMaterial(0, Dynamic);
             PuddleMaterials.Add(Dynamic);
         }
-        Puddle->SetVisibility(CurrentRoadWetness > 0.015f, true);
-        Puddle->SetRelativeScale3D(FVector(FMath::Lerp(0.12f, 1.0f, CurrentRoadWetness)));
+        Puddle->SetVisibility(CurrentRoadWetness > 0.06f, true);
+        Puddle->SetRelativeScale3D(FVector::OneVector);
         RoadPuddles.Add(Puddle);
     }
 }
