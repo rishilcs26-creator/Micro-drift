@@ -31,7 +31,7 @@ function appendEllipsoid(positions,indices,[cx,cy,cz,rx,ry,rz,phase],rings=8,seg
  for(let ring=0;ring<rings;ring++)for(let segment=0;segment<segments;segment++){
   const a=base+ring*segments+segment,b=base+ring*segments+(segment+1)%segments;
   const c=base+(ring+1)*segments+segment,d=base+(ring+1)*segments+(segment+1)%segments;
-  indices.push(a,c,b,b,c,d);
+  indices.push(a,b,c,b,d,c);
  }
 }
 
@@ -54,7 +54,6 @@ function appendConiferTiers(positions,indices){
    indices.push(a,c,b,b,c,d);
   }
   // Small, uneven branch-tip facets break the perfectly smooth tier silhouette.
-  const top=base+segments;
   for(let segment=0;segment<segments;segment++){
    const angle=Math.PI*2*segment/segments+tier*.19;
    const radiusTip=radius*(.82+.1*Math.sin(angle*3+tier));
@@ -62,7 +61,6 @@ function appendConiferTiers(positions,indices){
    positions.push(Math.cos(angle)*radiusTip,y+1.15+Math.sin(angle*2+tier)*.13,Math.sin(angle)*radiusTip);
    indices.push(base+segment,base+(segment+1)%segments,tip);
   }
-  void top;
  }
 }
 
