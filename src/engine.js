@@ -1,3 +1,4 @@
+import { forEachNearbyCollision } from './collisionSpatialGrid.js?v=static-collision-grid-1';
 import { sampleDriftRecoveryDamping } from './driftRecovery.js?v=adaptive-drift-recovery-1';
 import { distributeDynamicWheelLoads, calculateLoadSensitiveGrip } from './tireDynamics.js?v=weight-transfer-1';
 import { stepBrakeTemperature, brakeFadeFactor, BRAKE_AMBIENT_TEMPERATURE } from './brakeThermals.js?v=brake-thermal-1';
@@ -505,10 +506,10 @@ export class MacroDriftEngine {
           }
         }
       };
-      for(const wall of colliders.segments||[]){
+      const testSegment=wall=>{
         const sx=wall.x2-wall.x1,sz=wall.z2-wall.z1;
         const lengthSq=sx*sx+sz*sz;
-        if(lengthSq<1e-8)continue;
+        if(lengthSq<1e-8)return;
         const t=clamp(((this.x-wall.x1)*sx+(this.z-wall.z1)*sz)/lengthSq,0,1);
         const px=wall.x1+sx*t,pz=wall.z1+sz*t;
         let dx=this.x-px,dz=this.z-pz;
@@ -518,15 +519,23 @@ export class MacroDriftEngine {
           else{dx/=distance;dz/=distance;}
           resolve(dx,dz,minDistance-distance);
         }
-      }
-      for(const obstacle of colliders.circles||[]){
+      };
+      const testCircle=obstacle=>{
         let dx=this.x-obstacle.x,dz=this.z-obstacle.z;
         const distance=Math.hypot(dx,dz),minDistance=radius+(obstacle.radius||0);
         if(distance<minDistance){
           if(distance<1e-7){dx=1;dz=0;}else{dx/=distance;dz/=distance;}
           resolve(dx,dz,minDistance-distance);
         }
+      };
+      if(colliders.spatialGrid){
+        forEachNearbyCollision(colliders.spatialGrid,this.x,this.z,(item,kind)=>kind==='segment'?testSegment(item):testCircle(item));
+      }else{
+        for(const wall of colliders.segments||[])testSegment(wall);
+        for(const obstacle of colliders.circles||[])testCircle(obstacle);
       }
+      for(const wall of colliders.dynamicSegments||[])testSegment(wall);
+      for(const obstacle of colliders.dynamicCircles||[])testCircle(obstacle);
       if(deepestContact)applyContact(deepestContact.nx,deepestContact.nz,deepestContact.depth);
     }
     this.speed=Math.hypot(this.vx,this.vz);
