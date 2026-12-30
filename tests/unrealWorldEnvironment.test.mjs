@@ -854,3 +854,16 @@ test('layered alpine PBR materials derive bounded roughness variation from world
  assert.match(script,/connect\(centered_noise, "", rough_delta, "A"\)/);
  assert.match(script,/connect\(bounded_roughness, "", unreal\.MaterialProperty\.MP_ROUGHNESS\)/);
 });
+
+
+test('layered alpine materials combine broad and fine world-space noise for geological color variation',()=>{
+ const script=read('../Unreal/MacroDrift/Content/Python/create_macro_drift_materials.py');
+ assert.match(script,/MacroPatternScale/);
+ assert.match(script,/MacroLayerBlend/);
+ assert.match(script,/macro_noise/);
+ assert.match(script,/blended_noise/);
+ assert.match(script,/connect\(world_position, "", macro_position, "A"\)/);
+ assert.match(script,/connect\(macro_position, "", macro_noise, "Position"\)/);
+ assert.match(script,/connect\(blended_noise, "", layered_color, "Alpha"\)/);
+ assert.match(script,/connect\(noise, "", centered_noise, "A"\)/);
+});
