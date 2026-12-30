@@ -2658,9 +2658,9 @@ function updateDriftSmoke(dt,sim){
   if(!driftSmoke)return;
   const slip=Math.abs(sim?.slipAngle||0),speed=Math.abs(sim?.speed||0);
   const active=state.started&&speed>3&&slip>.16&&(!!sim?.drifting||state.handbrake||state.clutchKick||slip>.28);
-  const wetness=weatherProfile?sampleOpenWorldWeather(weatherProfile,weatherClock).wetness:0;
-  const driftSurfaceFx=sampleOpenWorldDriftFx(surfaceAt(sim?.x||0,sim?.z||0),{wetness});
   if(active){
+    const wetness=weatherProfile?sampleOpenWorldWeather(weatherProfile,weatherClock).wetness:0;
+    const driftSurfaceFx=sampleOpenWorldDriftFx(surfaceAt(sim?.x||0,sim?.z||0),{wetness});
     smokeClock+=dt;
     const interval=THREE.MathUtils.lerp(.09,.035,THREE.MathUtils.clamp((slip-.16)/.65,0,1))*driftSurfaceFx.emissionInterval;
     while(smokeClock>=interval){smokeClock-=interval;emitDriftSmoke(sim.x,sim.z,sim.yaw,-1,speed,wetness);emitDriftSmoke(sim.x,sim.z,sim.yaw,1,speed,wetness);}
@@ -2690,7 +2690,7 @@ function updateDriftSmoke(dt,sim){
     driftSmoke.geometry.attributes.aSmokeScale.needsUpdate=true;
     driftSmoke.dirty=false;
   }
-  if(pcGraphicsDevice)updatePCVolumetricSmoke(driftSmoke.material,{profile:pcGraphicsProfile,lightDirection:foliageSunDirection,lightIntensity:getLeafSunTransmissionIntensity(dayNightLighting?.sun?.intensity??3.4)});else if(mobileGraphics)updateMobileVolumetricSmoke(driftSmoke.material,{qualityTier:mobilePerformanceState.qualityTier,lightIntensity:getLeafSunTransmissionIntensity(dayNightLighting?.sun?.intensity??3.4)});
+  if(pool.activeCount>0){if(pcGraphicsDevice)updatePCVolumetricSmoke(driftSmoke.material,{profile:pcGraphicsProfile,lightDirection:foliageSunDirection,lightIntensity:getLeafSunTransmissionIntensity(dayNightLighting?.sun?.intensity??3.4)});else if(mobileGraphics)updateMobileVolumetricSmoke(driftSmoke.material,{qualityTier:mobilePerformanceState.qualityTier,lightIntensity:getLeafSunTransmissionIntensity(dayNightLighting?.sun?.intensity??3.4)});}
   updateDriftSparks(dt,sim,active,slip,speed);
 }
 let exhaustShiftPulse=0,lastExhaustGear=state.gear,exhaustFxClock=0;
