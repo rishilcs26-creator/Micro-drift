@@ -60,7 +60,8 @@ export function preserveCompleteVehicleOnWheelRecoveryFailure(loadMode,wheelReco
  return {
   loadMode:mobile?'static-mobile-lod':'static-complete-glb-preview',
   wheelRecovery:{loaded:true,mode:mobile?'static-mobile-lod':'static-complete-glb-preview',wheelNodeNames:[],hiddenWheelVisuals:[],componentCount:0,wheelTriangleCounts:[],wheelAnchorCenters:[],bodyTriangleCount},
-  fallbackReason:wheelRecovery?.reason||'wheel-recovery-failed'
+  fallbackReason:wheelRecovery?.reason||'wheel-recovery-failed',
+  wheelIsolationAudit:wheelRecovery?.wheelIsolationAudit||null
  };
 }
 
@@ -74,7 +75,8 @@ export function getReferenceVehicleWheelDiagnostics(loadMode,{mobileGeometryOpti
   mobileGeometryOptimized:mobile?Boolean(mobileGeometryOptimized):null,
   wheelCalibrationValid:wheelCalibration?.valid??false,
   wheelIsolationVerified:wheelCalibration?.isolationVerified??false,
-  wheelArticulationGate:wheelCalibration?.reason??'wheel-calibration-not-inspected'
+  wheelArticulationGate:wheelCalibration?.reason??'wheel-calibration-not-inspected',
+  wheelIsolationAudit:null
  };
 }
 
@@ -275,6 +277,7 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   diagnostics.warnings=diagnostics.warnings.filter(warning=>!warning.startsWith('Wheel geometry is not independently addressable')&&!warning.startsWith('Single combined mesh limits per-part'));
   Object.assign(diagnostics,getReferenceVehicleWheelDiagnostics(loadMode,{mobileGeometryOptimized,fallbackReason:wheelRecoveryFailureReason,wheelCalibration}));
   diagnostics.wheelRecoveryError=attemptedWheelRecovery?.detail||null;
+  diagnostics.wheelIsolationAudit=preserved.wheelIsolationAudit||null;
   diagnostics.recoveredWheelComponents=wheelRecovery.componentCount;
   diagnostics.wheelTriangleCounts=wheelRecovery.wheelTriangleCounts;
   diagnostics.wheelAnchorCenters=wheelRecovery.wheelAnchorCenters;
