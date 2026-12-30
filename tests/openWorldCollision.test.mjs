@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createOpenWorldObstacleColliders} from '../src/openWorldCollision.js';
+import {distanceToRoadEnvelope} from '../src/openWorldRoadSafety.js';
 test('tree trunks and boulders become solid circular collision footprints',()=>{
  const c=createOpenWorldObstacleColliders({trees:[{x:2,z:3,scale:2}],rocks:[{x:8,z:9,scaleX:3,scaleZ:4}]});
  assert.ok(c.circles.some(v=>v.kind==='tree'&&v.x===2&&v.radius===1.16));
@@ -19,9 +20,13 @@ test('mountain belt has continuous inner and outer collision boundaries',()=>{
 });
 test('inner mountain belt opens gates where radial roads cross it',()=>{
  const road={x:0,z:1350,length:260,width:10,yaw:0};
- const c=createOpenWorldObstacleColliders({roads:[road],mountainSegments:192});
- assert.ok(c.segments.length<384);
- assert.equal(c.segments.filter(s=>Math.min(Math.hypot(s.x1,s.z1),Math.hypot(s.x2,s.z2))>3600).length,192);
+ const c=createOpenWorldObstacleColliders({roads:[road],mountainSegments:384,mountainGateClearance:64});
+ assert.ok(c.segments.length<768);
+ assert.equal(c.segments.filter(s=>Math.min(Math.hypot(s.x1,s.z1),Math.hypot(s.x2,s.z2))>3600).length,384);
+ for(const segment of c.segments.filter(s=>Math.max(Math.hypot(s.x1,s.z1),Math.hypot(s.x2,s.z2))<1400)){
+  const mx=(segment.x1+segment.x2)*.5,mz=(segment.z1+segment.z2)*.5;
+  assert.ok(distanceToRoadEnvelope(mx,mz,road)>=64,'remaining inner boundary must sit beyond the road corridor');
+ }
 });
 test('ridge collision footprints yield to road corridors',()=>{
  const ridge={angle:Math.PI/2,radius:1200,width:60};
@@ -55,4 +60,9 @@ test('building collision envelope covers visible plinth and forward canopy overh
  const xs=walls.flatMap(s=>[s.x1,s.x2]),zs=walls.flatMap(s=>[s.z1,s.z2]);
  assert.ok(Math.max(...xs)>=11&&Math.min(...xs)<=-11);
  assert.ok(Math.max(...zs)>=8.49&&Math.min(...zs)<=-6.99);
+});
+
+test('rejects unsafe mountain gate clearance values',()=>{
+ assert.throws(()=>createOpenWorldObstacleColliders({mountainGateClearance:-1}),RangeError);
+ assert.throws(()=>createOpenWorldObstacleColliders({mountainGateClearance:181}),RangeError);
 });
