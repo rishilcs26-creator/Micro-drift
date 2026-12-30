@@ -107,6 +107,8 @@ test('every open-world map wires coverage agents into physics, traffic rendering
  assert.match(main,/createOpenWorldCoveragePlan\(\{halfExtent:5000,agentCount:200/);
  assert.match(main,/createOpenWorldTestFleet\(ambientTraffic\.plan/);
  assert.match(main,/batchSize:mobileGraphics\?20:40/);
+ assert.match(main,/initialBatchSize:mobileGraphics\?4:8/);
+ assert.match(main,/frameBudgetMs:mobileGraphics\?2\.5:4\.5/);
  assert.match(main,/openWorldTestFleet\.step\(dt/);
  assert.match(main,/OPEN_WORLD_TRAFFIC_COLLIDERS=\{segments:\[\],circles:\[\]\}/);
  assert.doesNotMatch(main,/player:\{x:engine\.x,z:engine\.z/);
@@ -117,4 +119,15 @@ test('every open-world map wires coverage agents into physics, traffic rendering
  assert.match(bot,/q==='fleet'/);
  assert.match(bot,/map coverage/);
  assert.match(html,/coverage-grid-200-agent-2/);
+});
+
+test('adaptive fleet scheduler lowers its batch when measured frame cost exceeds budget',()=>{
+ let now=0;
+ const clock=()=>{now+=5;return now;};
+ const fleet=createOpenWorldTestFleet(makePlan(4),{maxAgents:4,batchSize:4,initialBatchSize:4,frameBudgetMs:2,clock});
+ fleet.step(.05,{bounds,surfaceAt:()=> 'asphalt',terrainHeightAt:()=>0});
+ assert.equal(fleet.getReport().performance.lastFrameUpdateMs,5);
+ assert.equal(fleet.getReport().performance.batchBudget,3);
+ fleet.step(.05,{bounds,surfaceAt:()=> 'asphalt',terrainHeightAt:()=>0});
+ assert.equal(fleet.getReport().performance.batchBudget,2);
 });
