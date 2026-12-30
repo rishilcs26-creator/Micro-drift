@@ -76,7 +76,7 @@ mindmap
       Drift smoke heat haze and skid marks
     Autonomous QA
       200 agents per map
-      14 by 14 sweep allocation
+      15 by 14 unique-sector sweep allocation
       50 by 50 measured heatmap
       Spatial-hash neighbour queries
       Collision avoidance
@@ -175,8 +175,11 @@ Repository inventory at the time this map was authored: **197 JavaScript source 
 ## Autonomous map QA contract
 
 - **Fleet size:** 200 independent production-physics probes for each selected open-world map.
-- **Route allocation:** deterministic 14 × 14 grid with serpentine off-road sweeps. This describes planned routes, not measured coverage.
+- **Route allocation:** deterministic 15 × 14 grid for 200 distinct off-road sectors with serpentine sweeps. This describes planned routes, not measured coverage.
 - **Coverage measurement:** separate 50 × 50 visited-cell grid with visit counts and first/last visit times.
+- **Cumulative completion ledger:** unique actually observed cell IDs are unioned per map across browser sessions, with first/last observation timestamps and session counts. Route assignments are never added.
+- **Completion semantics:** 100% sampled coverage means all 2,500 grid cells were visited at least once; it does not certify every terrain triangle, road, prop or obstacle. A separate validation gate set requires a provisioned 200-agent fleet, stable physics, successful recovery and recorded passing road-network, road-grade, corridor and water-flow audits. Missing audit evidence is `not-run`, not a pass.
+- **Continuous execution boundary:** the 200-car fleet is stepped by the open-world game loop and autosaved every 30 seconds and on page exit. Browsers may throttle hidden tabs; closing the page stops simulation. The browser-local ledger resumes on the next visit and is not a remote always-on server.
 - **Scheduling:** adaptive, time-sliced work budget. QA engines are independent of the player vehicle.\n- **Visibility isolation:** 200 QA agents remain simulation-only; vegetation visibility budgets affect scenery render batches, not player/QA terrain sampling or collision proxies.
 - **Avoidance:** local spatial hash broadphase and bounded neighbour queries.
 - **Recovery:** controlled reverse first, then static-collider and terrain/surface-cost checked local route rejoin. No route-clock teleport shortcut.
