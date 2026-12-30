@@ -29,3 +29,11 @@ test('invalid terrain sampler and drainage dimensions are rejected',()=>{
  assert.throws(()=>createRoadDrainagePlan(roads,{terrainHeightAt:4}),RangeError);
  assert.throws(()=>createRoadDrainagePlan(roads,{pipeRadius:0}),RangeError);
 });
+
+import {readFileSync} from 'node:fs';
+const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
+test('open-world drainage runtime passes the authoritative terrain sampler and uses one elevation for pipe and headwalls',()=>{
+ assert.match(main,/terrainHeightAt:openWorldTerrainHeightSampler/);
+ assert.match(main,/pipeTransform\.position\.set\(culvert\.x,culvert\.elevation-\.04,culvert\.z\)/);
+ assert.match(main,/culvert\.elevation\+\.35,z,0,culvert\.yaw,0/);
+});
