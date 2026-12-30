@@ -165,3 +165,15 @@ test('three terrain-conforming waterfall plunge pools are generated with radial 
  assert.match(source,/SampleTerrainHeight\(Point\.X, Point\.Y\) \+ 17\.0f/);
  assert.match(source,/WaterfallPools\.Add\(Pool\)/);
 });
+
+
+test('bridge receives eight transverse expansion joint strips with metallic material',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/BridgeExpansionJoints/);
+ assert.match(source,/constexpr int32 JointCount = 8/);
+ assert.match(source,/BridgeExpansionJoints\.Reset\(\)/);
+ assert.match(source,/JointMaterial->SetScalarParameterValue\(TEXT\("Metallic"\), 0\.72f\)/);
+ assert.match(source,/JointTriangles\.Append/);
+ assert.match(source,/BridgeExpansionJoints\.Add\(Joint\)/);
+});
