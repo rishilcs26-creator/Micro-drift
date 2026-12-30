@@ -134,14 +134,20 @@ test('wheel diagnostics distinguish recovered mobile rigs from safe static fallb
   wheelSegmentation:'connected-component-recovery',
   wheelCalibration:'asset-specific-measured-centres',
   wheelRecoveryFallbackReason:null,
-  mobileGeometryOptimized:true
+  mobileGeometryOptimized:true,
+  wheelCalibrationValid:false,
+  wheelIsolationVerified:false,
+  wheelArticulationGate:'wheel-calibration-not-inspected'
  });
  const fallback=getReferenceVehicleWheelDiagnostics('static-mobile-lod',{mobileGeometryOptimized:false,fallbackReason:'four-wheel-corners-not-confidently-detected'});
  assert.deepEqual(fallback,{
   wheelSegmentation:'static-mobile-glb',
   wheelCalibration:'not-required-for-static-preview',
   wheelRecoveryFallbackReason:'four-wheel-corners-not-confidently-detected',
-  mobileGeometryOptimized:false
+  mobileGeometryOptimized:false,
+  wheelCalibrationValid:false,
+  wheelIsolationVerified:false,
+  wheelArticulationGate:'wheel-calibration-not-inspected'
  });
  const desktop=getReferenceVehicleWheelDiagnostics('articulated-pc');
  assert.equal(desktop.mobileGeometryOptimized,null);
