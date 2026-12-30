@@ -2542,11 +2542,12 @@ function createDriftSparks(){
   mesh.name='pooled-drift-wheel-sparks';mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   const particles=Array.from({length:sparkCapacity},()=>({life:1,maxLife:.28,x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,length:.12}));
   for(let i=0;i<sparkCapacity;i++){sparkTransform.scale.set(0,0,0);sparkTransform.updateMatrix();mesh.setMatrixAt(i,sparkTransform.matrix);}
-  mesh.instanceMatrix.needsUpdate=true;scene.add(mesh);driftSparks={mesh,particles,index:0};
+  mesh.instanceMatrix.needsUpdate=true;scene.add(mesh);driftSparks={mesh,particles,index:0,activePool:createActiveParticleIndexPool(sparkCapacity),dirty:false};
 }
 function emitDriftSpark(sim,side,speed){
   if(!driftSparks)return;
-  const p=driftSparks.particles[driftSparks.index++%sparkCapacity],c=Math.cos(sim.yaw),sn=Math.sin(sim.yaw);
+  const slot=driftSparks.index++%sparkCapacity,p=driftSparks.particles[slot],c=Math.cos(sim.yaw),sn=Math.sin(sim.yaw);
+  driftSparks.activePool.activate(slot);driftSparks.dirty=true;
   p.x=sim.x+c*(side*.48)+sn*(-.72);p.y=.045;p.z=sim.z-sn*(side*.48)+c*(-.72);
   p.vx=(Math.random()-.5)*1.8-sn*(.25+speed*.018);
   p.vz=(Math.random()-.5)*1.8-c*(.25+speed*.018);
@@ -2558,17 +2559,30 @@ function updateDriftSparks(dt,sim,active,slip,speed){
     sparkClock+=dt;
     while(sparkClock>=.085){sparkClock-=.085;emitDriftSpark(sim,-1,speed);emitDriftSpark(sim,1,speed);}
   }else sparkClock=0;
-  driftSparks.particles.forEach((p,i)=>{
-    if(p.life<p.maxLife&&p.maxLife>0){
-      p.life+=dt;p.x+=p.vx*dt;p.y=Math.max(.018,p.y+p.vy*dt);p.z+=p.vz*dt;
-      p.vy-=4.8*dt;p.vx*=Math.exp(-1.1*dt);p.vz*=Math.exp(-1.1*dt);
+  const pool=driftSparks.activePool;
+  let activeIndex=0;
+  while(activeIndex<pool.activeCount){
+    const i=pool.indexAt(activeIndex),p=driftSparks.particles[i];
+    p.life+=dt;
+    if(p.life>=p.maxLife){
+      pool.removeAt(activeIndex);
+      sparkTransform.position.set(0,-100,0);sparkTransform.rotation.set(0,0,0);sparkTransform.scale.set(0,0,0);
+      sparkTransform.updateMatrix();driftSparks.mesh.setMatrixAt(i,sparkTransform.matrix);
+      driftSparks.dirty=true;
+      continue;
     }
-    const fade=p.life<p.maxLife?1-p.life/p.maxLife:0;
+    p.x+=p.vx*dt;p.y=Math.max(.018,p.y+p.vy*dt);p.z+=p.vz*dt;
+    p.vy-=4.8*dt;p.vx*=Math.exp(-1.1*dt);p.vz*=Math.exp(-1.1*dt);
+    const fade=1-p.life/p.maxLife;
     sparkTransform.position.set(p.x,p.y,p.z);sparkTransform.rotation.set(0,p.yaw,0);
-    sparkTransform.scale.set(fade>0?.018*fade:0,fade>0?.018*fade:0,fade>0?p.length*fade:0);
+    sparkTransform.scale.set(.018*fade,.018*fade,p.length*fade);
     sparkTransform.updateMatrix();driftSparks.mesh.setMatrixAt(i,sparkTransform.matrix);
-  });
-  driftSparks.mesh.instanceMatrix.needsUpdate=true;
+    activeIndex++;
+  }
+  if(pool.activeCount>0||driftSparks.dirty){
+    driftSparks.mesh.instanceMatrix.needsUpdate=true;
+    driftSparks.dirty=false;
+  }
 }
 function createOpenWorldTireSpray(){
  if(!scene)return;

@@ -35,3 +35,15 @@ test('ring-slot reuse does not increase live count and capacity stays bounded',(
  assert.equal(pool.activate(3),false);
  assert.equal(pool.capacity,3);
 });
+
+test('spark ring reuse keeps one active index per slot through repeated overwrites',()=>{
+ const pool=createActiveParticleIndexPool(4);
+ let cursor=0;
+ for(let cycle=0;cycle<20;cycle++){
+  const slot=cursor++%4;
+  pool.activate(slot);
+  assert.ok(pool.activeCount<=4);
+ }
+ assert.equal(pool.activeCount,4);
+ for(let i=0;i<4;i++)assert.equal(pool.isActive(i),true);
+});
