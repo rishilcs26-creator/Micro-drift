@@ -49,7 +49,7 @@ mindmap
         Outer regional loop
         Eight local access loops
         Feeder roads to destination streets
-      Road network and shoulders
+      Road network and shoulders\n      Grade-limited procedural road-to-terrain tie-ins\n        Flat road-clearance datum\n        Configurable maximum roadside rise\n        Quintic C2 fade continuity
       Bridges and roadside infrastructure
       Districts and architecture
       Mountains cliffs and geology
@@ -717,3 +717,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - This prevents the visual cut-bank mesh from using a fixed world-space base while the surrounding terrain changes elevation.
 - The mesh remains outside the paved road corridor; the shared height sampler is identical to the player and QA terrain-contact surface.
 - Road-cut collision generation remains driven by the same generated cut-bank plan. Non-finite terrain samples fall back to the prior zero-height datum for robustness.
+
+
+## Road-to-terrain grade control
+
+- The regional landscape apron applies a configurable roadside grade envelope after combining macro relief and central detail. The default cap is 0.18 vertical metres per horizontal metre, measured outward from the flat road-clearance strip; invalid limits are rejected.
+- The cap preserves the existing indexed terrain mesh and exact piecewise-planar `heightAt` sampler, so player and QA tyre contact continue to sample the rendered surface. Quintic C2 fades remain in place for the outer and detail transitions.
+- This is a procedural grade-limited tie-in, not surveyed road grading or authored per-road cut/fill. Bridges, tunnels, retaining-wall interfaces, drainage, and road longitudinal profiles still require distinct classification and validation. The 11-map automated test samples the grade envelope; visual inspection and target-PC profiling remain separate release gates.
