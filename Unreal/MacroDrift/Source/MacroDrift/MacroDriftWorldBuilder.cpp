@@ -44,6 +44,7 @@ void AMacroDriftWorldBuilder::OnConstruction(const FTransform& Transform)
     BuildRoad();
     BuildRoadPuddles();
     BuildAlpineStreams();
+    BuildAlpineWaterfalls();
     BuildRoadBridge();
     ConfigureLighting();
 }
@@ -365,6 +366,85 @@ void AMacroDriftWorldBuilder::BuildAlpineStreams()
     }
 }
 
+
+
+void AMacroDriftWorldBuilder::BuildAlpineWaterfalls()
+{
+    for (UProceduralMeshComponent* Existing : AlpineWaterfalls)
+    {
+        if (Existing) Existing->DestroyComponent();
+    }
+    AlpineWaterfalls.Reset();
+
+    UMaterialInterface* WaterBase = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/MacroDrift/Materials/M_WaterSurface.M_WaterSurface"));
+    if (!WaterBase) WaterBase = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    if (!WaterBase) WaterBase = UMaterial::GetDefaultMaterial(MD_Surface);
+
+    constexpr int32 FallCount = 3;
+    constexpr int32 Segments = 28;
+    for (int32 FallIndex = 0; FallIndex < FallCount; ++FallIndex)
+    {
+        const float T = 0.19f + float(FallIndex) * 0.285f;
+        const FVector Center = SampleRoadCenter(T);
+        const FVector Before = SampleRoadCenter(FMath::Max(0.0f, T - 0.002f));
+        const FVector After = SampleRoadCenter(FMath::Min(1.0f, T + 0.002f));
+        const FVector Side = (After - Before).GetSafeNormal2D().RotateAngleAxis(90.0f, FVector::UpVector);
+        const float DropHeight = 520.0f + float(FallIndex) * 145.0f;
+        const float Width = 145.0f + float(FallIndex) * 18.0f;
+        const FVector Top = Center + Side * (1450.0f + float(FallIndex) * 95.0f);
+        const float TopZ = SampleTerrainHeight(Top.X, Top.Y) + 420.0f;
+
+        TArray<FVector> Vertices, Normals;
+        TArray<int32> Triangles;
+        TArray<FVector2D> UVs;
+        TArray<FProcMeshTangent> Tangents;
+        TArray<FLinearColor> Colours;
+        Vertices.Reserve((Segments + 1) * 2);
+        UVs.Reserve((Segments + 1) * 2);
+        Colours.Reserve((Segments + 1) * 2);
+
+        for (int32 Segment = 0; Segment <= Segments; ++Segment)
+        {
+            const float Alpha = float(Segment) / float(Segments);
+            const float Curl = FMath::Sin(Alpha * PI * 1.35f + float(FallIndex)) * (42.0f + 12.0f * FallIndex);
+            const float Z = TopZ - Alpha * DropHeight;
+            const FVector FlowCenter = Top + Side * Curl + FVector::UpVector * (Z - TopZ);
+            const float LocalWidth = Width * (1.0f + 0.12f * FMath::Sin(Alpha * PI));
+            for (int32 Edge = 0; Edge < 2; ++Edge)
+            {
+                const float Sign = Edge == 0 ? -1.0f : 1.0f;
+                Vertices.Add(FlowCenter + Side * (LocalWidth * Sign));
+                UVs.Add(FVector2D(float(Edge), Alpha * 5.5f));
+                Colours.Add(FLinearColor(0.48f, 0.78f, 0.88f, 0.82f));
+            }
+        }
+        for (int32 Segment = 0; Segment < Segments; ++Segment)
+        {
+            const int32 A = Segment * 2;
+            Triangles.Add(A); Triangles.Add(A + 1); Triangles.Add(A + 2);
+            Triangles.Add(A + 1); Triangles.Add(A + 3); Triangles.Add(A + 2);
+            Triangles.Add(A + 2); Triangles.Add(A + 1); Triangles.Add(A);
+            Triangles.Add(A + 2); Triangles.Add(A + 3); Triangles.Add(A + 1);
+        }
+
+        UProceduralMeshComponent* Fall = NewObject<UProceduralMeshComponent>(this);
+        if (!Fall) continue;
+        Fall->SetupAttachment(RootComponent);
+        Fall->SetMobility(EComponentMobility::Static);
+        Fall->RegisterComponent();
+        UKismetProceduralMeshLibrary::CalculateTangentsForMesh(Vertices, Triangles, UVs, Normals, Tangents);
+        Fall->CreateMeshSection_LinearColor(0, Vertices, Triangles, Normals, UVs, Colours, Tangents, false);
+        UMaterialInstanceDynamic* Dynamic = UMaterialInstanceDynamic::Create(WaterBase, this);
+        if (Dynamic)
+        {
+            Dynamic->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.055f, 0.31f, 0.42f, 1.0f));
+            Dynamic->SetScalarParameterValue(TEXT("Roughness"), 0.12f);
+            Dynamic->SetScalarParameterValue(TEXT("Metallic"), 0.12f);
+            Fall->SetMaterial(0, Dynamic);
+        }
+        AlpineWaterfalls.Add(Fall);
+    }
+}
 
 void AMacroDriftWorldBuilder::BuildRoadBridge()
 {

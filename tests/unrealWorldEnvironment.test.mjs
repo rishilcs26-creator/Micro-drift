@@ -45,7 +45,8 @@ test('road wetness is clamped and drives a runtime material response',()=>{
  assert.match(header,/SetRoadWetness/);
  assert.match(source,/FMath::Clamp\(Wetness, 0\.0f, 1\.0f\)/);
  assert.match(source,/FMath::Lerp\(0\.78f, 0\.19f, CurrentRoadWetness\)/);
- assert.match(source,/SetScalarParameterValue\(TEXT\("Wetness"\), CurrentRoadWetness\)/);\n assert.match(source,/SetScalarParameterValue\(TEXT\("WetRoughness"\), Roughness\)/);
+ assert.match(source,/SetScalarParameterValue\(TEXT\("Wetness"\), CurrentRoadWetness\)/ );
+ assert.match(source,/SetScalarParameterValue\(TEXT\("WetRoughness"\), Roughness\)/);
 });
 
 
@@ -134,4 +135,19 @@ test('Unreal Editor material validation checks generated assets and required par
  assert.match(script,/missing_assets/);
  assert.match(script,/material_validation_report\.json/);
  assert.match(script,/raise RuntimeError/);
+});
+
+
+test('three alpine waterfall ribbons are generated with curved double-sided flow surfaces',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/AlpineWaterfalls/);
+ assert.match(header,/BuildAlpineWaterfalls/);
+ assert.match(source,/BuildAlpineWaterfalls\(\)/);
+ assert.match(source,/constexpr int32 FallCount = 3/);
+ assert.match(source,/constexpr int32 Segments = 28/);
+ assert.match(source,/const float Curl = FMath::Sin/);
+ assert.match(source,/DropHeight = 520\.0f/);
+ assert.match(source,/Triangles\.Add\(A \+ 2\); Triangles\.Add\(A \+ 1\); Triangles\.Add\(A\)/);
+ assert.match(source,/AlpineWaterfalls\.Add\(Fall\)/);
 });
