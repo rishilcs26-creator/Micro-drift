@@ -39,7 +39,6 @@ export const PC_CLOUD_FRAGMENT_SHADER=/* glsl */`
 uniform sampler2D uBlueNoise;
 uniform vec2 uWind;
 uniform float uTime;
-uniform float uFrame;
 uniform float uCloudBase;
 uniform float uCloudTop;
 uniform float uCloudScale;
@@ -103,7 +102,7 @@ void main(){
  float rayEnd=min(max(a,b),uMaxDistance);
  if(rayEnd<=rayStart)discard;
  float stepLength=(rayEnd-rayStart)/uSteps;
- vec2 jitterUV=mod(gl_FragCoord.xy+vec2(mod(uFrame,4.0),mod(uFrame*3.0,4.0)),4.0)/4.0;
+ vec2 jitterUV=mod(gl_FragCoord.xy,4.0)/4.0;
  float jitter=texture2D(uBlueNoise,jitterUV).r;
  float distanceAlongRay=rayStart+stepLength*jitter;
  float transmittance=1.0;
@@ -150,7 +149,7 @@ export function createPCVolumetricClouds(THREE,scene,camera,{profile='standard'}
  const noiseTexture=createBlueNoiseTexture(THREE);
  const uniforms={
   uBlueNoise:{value:noiseTexture},uWind:{value:new THREE.Vector2(0,0)},
-  uTime:{value:0},uFrame:{value:0},uCloudBase:{value:680},uCloudTop:{value:1380},
+  uTime:{value:0},uCloudBase:{value:680},uCloudTop:{value:1380},
   uCloudScale:{value:.0009},uDetailScale:{value:2.8},uCoverage:{value:.24},uDensity:{value:.8},
   uMist:{value:0},uRain:{value:0},uExtinction:{value:.00155},uMaxDistance:{value:13500},
   uSteps:{value:8},uSunIntensity:{value:2.4},uAmbientIntensity:{value:.8},
@@ -166,7 +165,7 @@ export function createPCVolumetricClouds(THREE,scene,camera,{profile='standard'}
  const mesh=new THREE.Mesh(geometry,material);
  mesh.name='pc-volumetric-cloud-dome';mesh.frustumCulled=false;mesh.renderOrder=0;
  scene.add(mesh);
- let currentProfile=getPCVolumetricCloudProfile(profile),disposed=false,elapsed=0,frame=0;
+ let currentProfile=getPCVolumetricCloudProfile(profile),disposed=false,elapsed=0;
  const applyProfile=next=>{
   currentProfile=getPCVolumetricCloudProfile(next);
   mesh.visible=currentProfile.enabled;
@@ -186,10 +185,9 @@ export function createPCVolumetricClouds(THREE,scene,camera,{profile='standard'}
   if(disposed||!currentProfile.enabled)return false;
   const delta=clamp(finite(dt,0),0,.1);
   elapsed=Number.isFinite(elapsedSeconds)?Math.max(0,elapsedSeconds):elapsed+delta;
-  frame=(frame+1)%4096;
   const sample=samplePCVolumetricCloudWeather(weather,wind,elapsed);
   mesh.position.copy(camera.position);
-  uniforms.uTime.value=elapsed;uniforms.uFrame.value=frame;
+  uniforms.uTime.value=elapsed;
   uniforms.uCoverage.value=clamp(sample.coverage*currentProfile.coverageScale,.08,.94);
   uniforms.uDensity.value=currentProfile.density*sample.density;
   uniforms.uMist.value=sample.mist;uniforms.uRain.value=sample.rain;
