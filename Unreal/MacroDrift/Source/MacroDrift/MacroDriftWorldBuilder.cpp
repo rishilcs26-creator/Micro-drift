@@ -56,6 +56,7 @@ void AMacroDriftWorldBuilder::OnConstruction(const FTransform& Transform)
     BuildFallenTimber();
     BuildRoadPuddles();
     BuildAlpineStreams();
+    BuildAlpineStreamBanks();
     BuildAlpineWaterfalls();
     BuildWaterfallPools();
     BuildWaterfallFoam();
@@ -682,6 +683,76 @@ void AMacroDriftWorldBuilder::BuildAlpineStreams()
 }
 
 
+
+
+void AMacroDriftWorldBuilder::BuildAlpineStreamBanks()
+{
+    if (AlpineStreamBankStones)
+    {
+        AlpineStreamBankStones->DestroyComponent();
+        AlpineStreamBankStones = nullptr;
+    }
+
+    UStaticMesh* StoneMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+    if (!StoneMesh) return;
+    AlpineStreamBankStones = NewObject<UInstancedStaticMeshComponent>(this);
+    if (!AlpineStreamBankStones) return;
+    AlpineStreamBankStones->SetupAttachment(RootComponent);
+    AlpineStreamBankStones->SetStaticMesh(StoneMesh);
+    AlpineStreamBankStones->SetMobility(EComponentMobility::Static);
+    AlpineStreamBankStones->SetNumCustomDataFloats(1);
+    AlpineStreamBankStones->SetCullDistances(11000, 30000);
+    AlpineStreamBankStones->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    UMaterialInterface* StoneMaterial = LoadObject<UMaterialInterface>(nullptr,
+        TEXT("/Game/MacroDrift/Materials/M_AlpineGround.M_AlpineGround"));
+    if (!StoneMaterial) StoneMaterial = LoadObject<UMaterialInterface>(nullptr,
+        TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    if (StoneMaterial) AlpineStreamBankStones->SetMaterial(0, StoneMaterial);
+    AlpineStreamBankStones->RegisterComponent();
+
+    // Irregular paired stones soften the hard procedural ribbon edges and
+    // visually bind each stream to the surrounding terrain without collision cost.
+    constexpr int32 BankStations = 72;
+    for (int32 StreamIndex = 0; StreamIndex < 3; ++StreamIndex)
+    {
+        const float BranchOffset = (float(StreamIndex) - 1.0f) * 390.0f;
+        for (int32 Station = 0; Station < BankStations; ++Station)
+        {
+            const float T = (float(Station) + 0.31f * float(StreamIndex + 1))
+                / float(BankStations);
+            const float X = FMath::Lerp(-WorldExtent * 0.89f, WorldExtent * 0.89f, T);
+            const float ValleyY = FMath::Sin(X * 0.00042f) * 1150.0f;
+            const float Meander = FMath::Sin(T * 18.0f + float(StreamIndex) * 1.7f)
+                * (95.0f + StreamIndex * 24.0f);
+            const float Y = ValleyY + BranchOffset + Meander;
+            const float Width = 82.0f + 24.0f * FMath::Sin(T * 31.0f + float(StreamIndex));
+            const FVector Before(X - 45.0f, Y - FMath::Cos(X * 0.00042f) * 0.8505f, 0.0f);
+            const FVector After(X + 45.0f, Y + FMath::Cos(X * 0.00042f) * 0.8505f, 0.0f);
+            const FVector Forward = (After - Before).GetSafeNormal2D();
+            const FVector Side = Forward.RotateAngleAxis(90.0f, FVector::UpVector);
+            for (int32 Edge = 0; Edge < 2; ++Edge)
+            {
+                const float Sign = Edge == 0 ? -1.0f : 1.0f;
+                const float Phase = float(Station) * 1.713f + float(StreamIndex) * 2.31f
+                    + float(Edge) * 1.47f;
+                const float Lateral = Width + 34.0f + (FMath::Sin(Phase) + 1.0f) * 42.0f;
+                const FVector Point = FVector(X, Y, 0.0f) + Side * (Lateral * Sign)
+                    + Forward * (FMath::Cos(Phase * 0.73f) * 31.0f);
+                const float GroundZ = SampleTerrainHeight(Point.X, Point.Y);
+                const float SX = 0.28f + (FMath::Sin(Phase * 1.19f) + 1.0f) * 0.22f;
+                const float SY = 0.24f + (FMath::Cos(Phase * 0.83f) + 1.0f) * 0.19f;
+                const float SZ = 0.12f + (FMath::Sin(Phase * 0.57f) + 1.0f) * 0.11f;
+                const FTransform StoneTransform(
+                    FRotator(FMath::Sin(Phase) * 13.0f, Phase * 29.0f, FMath::Cos(Phase) * 11.0f),
+                    FVector(Point.X, Point.Y, GroundZ + SZ * 48.0f),
+                    FVector(SX, SY, SZ));
+                const int32 Instance = AlpineStreamBankStones->AddInstanceWorldSpace(StoneTransform);
+                AlpineStreamBankStones->SetCustomDataValue(Instance, 0,
+                    0.76f + (FMath::Sin(Phase * 0.67f) + 1.0f) * 0.12f, false);
+            }
+        }
+    }
+}
 
 void AMacroDriftWorldBuilder::BuildAlpineWaterfalls()
 {
