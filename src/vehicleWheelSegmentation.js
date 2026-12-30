@@ -324,7 +324,19 @@ export function validateWheelIsolationMetrics(triangleCounts, { minimumTriangles
  * calibration mistakes inspectable before any wheel pivot is enabled.
  */
 export function createWheelCandidateConfidenceReport(candidates, best, wheelCenters) {
-  if (!Array.isArray(candidates) || !(best instanceof Map)) {
+  if (!Array.isArray(candidates) || !(best instanceof Map) ||
+      candidates.some(candidate => !candidate || !Number.isInteger(candidate.root) ||
+        !Array.isArray(candidate.center) || candidate.center.length !== 3 ||
+        !candidate.center.every(Number.isFinite) || !Number.isInteger(candidate.faces) ||
+        candidate.faces < 0 || (candidate.extent !== undefined &&
+          (!Array.isArray(candidate.extent) || candidate.extent.length !== 3 ||
+            !candidate.extent.every(value => Number.isFinite(value) && value >= 0)))) ||
+      new Set(candidates.map(candidate => candidate.root)).size !== candidates.length ||
+      [...best.values()].some(selected => !selected || !Number.isInteger(selected.root) ||
+        (selected.score !== undefined && !Number.isFinite(selected.score))) ||
+      (wheelCenters != null && WHEEL_QUADRANTS.some(({ name }) =>
+        !Array.isArray(wheelCenters[name]) || wheelCenters[name].length !== 3 ||
+        !wheelCenters[name].every(Number.isFinite)))) {
     return { valid: false, reason: 'wheel-candidate-audit-input-invalid', wheels: [] };
   }
   const wheels = WHEEL_QUADRANTS.map(({ name }) => {
