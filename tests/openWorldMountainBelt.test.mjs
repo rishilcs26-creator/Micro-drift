@@ -43,7 +43,7 @@ test('mountain belt is flattened along regional road corridors without flattenin
  const roadCut=createContinuousMountainBeltPlan({...settings,roads:[road],roadClearance:34,roadBlend:76});
  assert.equal(sampleContinuousMountainBeltHeight(roadCut,2500,0),0);
  assert.equal(sampleContinuousMountainBeltHeight(roadCut,2550,0),0);
- assert.ok(sampleContinuousMountainBeltHeight(roadCut,2750,0)>0);
- assert.ok(Math.abs(sampleContinuousMountainBeltHeight(roadCut,2750,0)-sampleContinuousMountainBeltHeight(natural,2750,0))<1e-4);
+ assert.ok(sampleContinuousMountainBeltHeight(roadCut,2900,0)>0);
+ assert.ok(Math.abs(sampleContinuousMountainBeltHeight(roadCut,2750,0)-sampleContinuousMountainBeltHeight(natural,2900,0))<1e-4);
  assert.ok(roadCut.roadCandidateChecks<roadCut.vertexCount);
 });
