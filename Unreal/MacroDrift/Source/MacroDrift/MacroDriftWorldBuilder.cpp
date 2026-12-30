@@ -74,6 +74,7 @@ void AMacroDriftWorldBuilder::OnConstruction(const FTransform& Transform)
     BuildAlpineRockStrata();
     BuildRoad();
     BuildRoadSafetyBarriers();
+    BuildRoadDelineators();
     BuildAlpineRockOutcrops();
     BuildAlpineConifers();
     BuildAlpineUnderstory();
@@ -1259,6 +1260,88 @@ void AMacroDriftWorldBuilder::BuildRoadSafetyBarriers()
                     Rotation, FVector(MidPoint.X, MidPoint.Y, RailBaseZ + Height),
                     FVector(BeamLength / 100.0f, 0.11f, 0.11f)));
             }
+        }
+    }
+}
+
+
+void AMacroDriftWorldBuilder::BuildRoadDelineators()
+{
+    if (RoadDelineatorPosts)
+    {
+        RoadDelineatorPosts->DestroyComponent();
+        RoadDelineatorPosts = nullptr;
+    }
+    if (RoadDelineatorReflectors)
+    {
+        RoadDelineatorReflectors->DestroyComponent();
+        RoadDelineatorReflectors = nullptr;
+    }
+
+    UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+    if (!Cube) return;
+    RoadDelineatorPosts = NewObject<UInstancedStaticMeshComponent>(this);
+    RoadDelineatorReflectors = NewObject<UInstancedStaticMeshComponent>(this);
+    if (!RoadDelineatorPosts || !RoadDelineatorReflectors) return;
+
+    const auto SetupMarker = [this, Cube](UInstancedStaticMeshComponent* Component,
+        const FLinearColor& Tint, float Roughness)
+    {
+        Component->SetupAttachment(RootComponent);
+        Component->SetStaticMesh(Cube);
+        Component->SetMobility(EComponentMobility::Static);
+        Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Component->SetCastShadow(false);
+        Component->SetCullDistances(12000, 42000);
+        UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr,
+            TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+        if (Base)
+        {
+            UMaterialInstanceDynamic* Material = UMaterialInstanceDynamic::Create(Base, this);
+            if (Material)
+            {
+                Material->SetVectorParameterValue(TEXT("Color"), Tint);
+                Material->SetVectorParameterValue(TEXT("BaseColor"), Tint);
+                Material->SetScalarParameterValue(TEXT("Roughness"), Roughness);
+                Component->SetMaterial(0, Material);
+            }
+        }
+        Component->RegisterComponent();
+    };
+    SetupMarker(RoadDelineatorPosts, FLinearColor(0.12f, 0.14f, 0.15f, 1.0f), 0.82f);
+    SetupMarker(RoadDelineatorReflectors, FLinearColor(0.92f, 0.88f, 0.70f, 1.0f), 0.28f);
+
+    const int32 Samples = FMath::Clamp(RoadSurfaceResolution, 240, 2048);
+    const float Spacing = FMath::Clamp(RoadDelineatorSpacing, 300.0f, 1200.0f);
+    const int32 SampleStride = FMath::Max(2, FMath::RoundToInt(
+        Spacing / (WorldExtent * 0.86f * 2.0f / float(Samples - 1))));
+    const float Lateral = RoadWidth * 0.5f + FMath::Clamp(RoadShoulderWidth, 50.0f, 600.0f) + 58.0f;
+
+    for (int32 I = 0; I < Samples; I += SampleStride)
+    {
+        const float T = float(I) / float(Samples - 1);
+        const FVector Center = SampleRoadCenter(T);
+        const FVector Before = SampleRoadCenter(FMath::Max(0.0f, T - 0.001f));
+        const FVector After = SampleRoadCenter(FMath::Min(1.0f, T + 0.001f));
+        const FVector Tangent = (After - Before).GetSafeNormal2D();
+        const FVector Side = Tangent.RotateAngleAxis(90.0f, FVector::UpVector);
+        const float Curvature = (Center - Before).GetSafeNormal2D().X * (After - Center).GetSafeNormal2D().Y
+            - (Center - Before).GetSafeNormal2D().Y * (After - Center).GetSafeNormal2D().X;
+        const float MaxBank = FMath::DegreesToRadians(FMath::Clamp(RoadMaximumBankAngleDegrees, 0.0f, 15.0f));
+        const float Bank = FMath::Clamp(Curvature * FMath::Clamp(RoadBankingStrength, 0.0f, 3.0f), -MaxBank, MaxBank);
+        const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(Tangent.Y, Tangent.X));
+
+        for (int32 Edge = 0; Edge < 2; ++Edge)
+        {
+            const float Sign = Edge == 0 ? -1.0f : 1.0f;
+            const float Offset = Sign * Lateral;
+            const FVector P = Center + Side * Offset;
+            const float GroundZ = SampleTerrainHeight(P.X, P.Y) + 24.0f + Offset * FMath::Tan(Bank);
+            const FRotator Rotation(0.0f, Yaw, 0.0f);
+            RoadDelineatorPosts->AddInstanceWorldSpace(FTransform(
+                Rotation, FVector(P.X, P.Y, GroundZ + 34.0f), FVector(0.075f, 0.075f, 0.68f)));
+            RoadDelineatorReflectors->AddInstanceWorldSpace(FTransform(
+                Rotation, FVector(P.X, P.Y, GroundZ + 67.0f), FVector(0.105f, 0.115f, 0.12f)));
         }
     }
 }
