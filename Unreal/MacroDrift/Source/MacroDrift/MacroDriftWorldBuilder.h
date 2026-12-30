@@ -55,6 +55,9 @@ protected:
     TObjectPtr<UInstancedStaticMeshComponent> AlpineStreamBankStones;
 
     UPROPERTY(Transient)
+    TObjectPtr<UInstancedStaticMeshComponent> RiparianReeds;
+
+    UPROPERTY(Transient)
     TArray<TObjectPtr<UProceduralMeshComponent>> WaterfallPools;
 
     UPROPERTY(Transient)
@@ -147,6 +150,7 @@ private:
     void BuildRoadPuddles();
     void BuildAlpineStreams();
     void BuildAlpineStreamBanks();
+    void BuildRiparianReeds();
     void BuildAlpineWaterfalls();
     void BuildWaterfallPools();
     void BuildWaterfallFoam();
