@@ -560,3 +560,17 @@ test('waterfall impact zones receive distance-culled instanced mist plumes',()=>
  assert.match(source,/const float HeightAlpha = float\(Puff % 7\) \/ 6\.0f/);
  assert.match(source,/WaterfallImpactMist->AddInstanceWorldSpace\(MistTransform\)/);
 });
+
+
+test('waterfall impact zones receive sparse upward splash droplets',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/TObjectPtr<UInstancedStaticMeshComponent> WaterfallImpactDroplets/);
+ assert.match(header,/void BuildWaterfallImpactDroplets\(\)/);
+ assert.match(source,/BuildWaterfallImpactDroplets\(\);/);
+ assert.match(source,/constexpr int32 DropletsPerFall = 28/);
+ assert.match(source,/WaterfallImpactDroplets->SetCullDistances\(7500, 19000\)/);
+ assert.match(source,/WaterfallImpactDroplets->SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
+ assert.match(source,/const float Lift = 34\.0f/);
+ assert.match(source,/WaterfallImpactDroplets->AddInstanceWorldSpace\(DropletTransform\)/);
+});

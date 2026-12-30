@@ -62,6 +62,7 @@ void AMacroDriftWorldBuilder::OnConstruction(const FTransform& Transform)
     BuildRiparianReeds();
     BuildAlpineWaterfalls();
     BuildWaterfallImpactMist();
+    BuildWaterfallImpactDroplets();
     BuildWaterfallPools();
     BuildWaterfallFoam();
     BuildRoadBridge();
@@ -1128,6 +1129,71 @@ void AMacroDriftWorldBuilder::BuildWaterfallImpactMist()
             const int32 Instance = WaterfallImpactMist->AddInstanceWorldSpace(MistTransform);
             WaterfallImpactMist->SetCustomDataValue(Instance, 0,
                 0.68f + HeightAlpha * 0.22f, false);
+        }
+    }
+}
+
+
+void AMacroDriftWorldBuilder::BuildWaterfallImpactDroplets()
+{
+    if (WaterfallImpactDroplets)
+    {
+        WaterfallImpactDroplets->DestroyComponent();
+        WaterfallImpactDroplets = nullptr;
+    }
+    UStaticMesh* DropletMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+    if (!DropletMesh) return;
+    WaterfallImpactDroplets = NewObject<UInstancedStaticMeshComponent>(this);
+    if (!WaterfallImpactDroplets) return;
+    WaterfallImpactDroplets->SetupAttachment(RootComponent);
+    WaterfallImpactDroplets->SetStaticMesh(DropletMesh);
+    WaterfallImpactDroplets->SetMobility(EComponentMobility::Static);
+    WaterfallImpactDroplets->SetNumCustomDataFloats(1);
+    WaterfallImpactDroplets->SetCullDistances(7500, 19000);
+    WaterfallImpactDroplets->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    UMaterialInterface* DropletBase = LoadObject<UMaterialInterface>(nullptr,
+        TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    if (DropletBase)
+    {
+        UMaterialInstanceDynamic* DropletMaterial = UMaterialInstanceDynamic::Create(DropletBase, this);
+        if (DropletMaterial)
+        {
+            const FLinearColor DropletTint(0.62f, 0.83f, 0.88f, 1.0f);
+            DropletMaterial->SetVectorParameterValue(TEXT("Color"), DropletTint);
+            DropletMaterial->SetVectorParameterValue(TEXT("BaseColor"), DropletTint);
+            DropletMaterial->SetScalarParameterValue(TEXT("Roughness"), 0.18f);
+            WaterfallImpactDroplets->SetMaterial(0, DropletMaterial);
+        }
+    }
+    WaterfallImpactDroplets->RegisterComponent();
+
+    constexpr int32 DropletsPerFall = 28;
+    for (int32 FallIndex = 0; FallIndex < 3; ++FallIndex)
+    {
+        const float T = 0.19f + float(FallIndex) * 0.285f;
+        const FVector Center = SampleRoadCenter(T);
+        const FVector Before = SampleRoadCenter(FMath::Max(0.0f, T - 0.002f));
+        const FVector After = SampleRoadCenter(FMath::Min(1.0f, T + 0.002f));
+        const FVector Side = (After - Before).GetSafeNormal2D().RotateAngleAxis(90.0f, FVector::UpVector);
+        const float DropHeight = 520.0f + float(FallIndex) * 145.0f;
+        const FVector Top = Center + Side * (1450.0f + float(FallIndex) * 95.0f);
+        const float TopZ = SampleTerrainHeight(Top.X, Top.Y) + 420.0f;
+        const FVector Impact = Top + FVector::UpVector * (420.0f - DropHeight);
+        for (int32 Droplet = 0; Droplet < DropletsPerFall; ++Droplet)
+        {
+            const float Phase = float(Droplet) * 2.39996323f + float(FallIndex) * 0.91f;
+            const float Lift = 34.0f + float(Droplet % 5) * 24.0f;
+            const float Radius = 105.0f + float(Droplet % 4) * 34.0f;
+            const FVector Offset(FMath::Cos(Phase) * Radius,
+                FMath::Sin(Phase) * Radius * 0.66f, Lift);
+            const float DropletScale = 0.025f + float(Droplet % 3) * 0.012f;
+            const FVector Scale(DropletScale * 0.82f, DropletScale * 0.82f,
+                DropletScale * (1.3f + float(Droplet % 4) * 0.34f));
+            const FTransform DropletTransform(FRotator(FMath::Cos(Phase) * 18.0f,
+                Phase * 57.29578f, FMath::Sin(Phase) * 16.0f), Impact + Offset, Scale);
+            const int32 Instance = WaterfallImpactDroplets->AddInstanceWorldSpace(DropletTransform);
+            WaterfallImpactDroplets->SetCustomDataValue(Instance, 0,
+                0.74f + float(Droplet % 4) * 0.055f, false);
         }
     }
 }
