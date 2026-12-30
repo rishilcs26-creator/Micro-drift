@@ -39,10 +39,10 @@ test('unknown destination ids fall back safely without mutating shared profiles'
 
 test('world builder uses the selected destination profile for every ecology batch',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- assert.match(main,/const biome=getOpenWorldBiomeProfile\(map\.id\)/);
- assert.match(main,/treeCount:biome\.trees,extent:4300/);
- assert.match(main,/maxCount:biome\.grass,extent:4300/);
- assert.match(main,/maxCount:biome\.shrubs,minSpacing:9\.5/);
- assert.match(main,/maxCount:biome\.flowers/);
- assert.match(main,/maxCount:biome\.rocks,extent:4300/);
+ assert.ok(main.includes('const biome=getOpenWorldBiomeProfile(map.id)'));
+ assert.ok(main.includes('treeCount:biome.trees,extent:4300'));
+ assert.ok(main.includes('maxCount:biome.grass,extent:4300'));
+ assert.ok(main.includes('maxCount:biome.shrubs,minSpacing:9.5'));
+ assert.ok(main.includes('maxCount:biome.flowers'));
+ assert.ok(main.includes('maxCount:biome.rocks,extent:4300'));
 });
