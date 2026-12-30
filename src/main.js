@@ -985,7 +985,7 @@ function buildWorld() {
     // remains level so this visual landscape pass cannot alter vehicle handling.
     // One high-resolution mesh combines central relief with the broad regional
     // apron, so the same triangle surface drives rendering and wheel contacts.
-    const apron=createLandscapeApronPlan({roads:trackData.roads,extent:5000,segments:512,seed:Object.keys(MAPS).indexOf(map.id)+211,roadClearance:34,maxRelief:110,edgeFade:620,detailExtent:520,detailSeed:Object.keys(MAPS).indexOf(map.id)+73,detailRoadClearance:34,detailMaxRelief:13});
+    const apron=createLandscapeApronPlan({roads:trackData.roads,extent:5000,segments:512,seed:Object.keys(MAPS).indexOf(map.id)+211,roadClearance:34,maxRelief:110,edgeFade:850,detailExtent:520,detailSeed:Object.keys(MAPS).indexOf(map.id)+73,detailRoadClearance:34,detailMaxRelief:13});
     openWorldTerrainHeightSampler=apron.heightAt;
     const apronGeometry=new THREE.BufferGeometry();
     apronGeometry.setAttribute('position',new THREE.Float32BufferAttribute(apron.positions,3));
