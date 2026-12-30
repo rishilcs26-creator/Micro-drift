@@ -4,7 +4,7 @@ import {createV8EngineAudio} from './v8EngineAudio.js?v=surface-aware-tyre-audio
 import {createGameSfx} from './gameSfx.js?v=user-sfx-pack-1';
 import * as THREE from 'three';
 import {runNonCriticalFrameTask} from './frameTaskGuard.js?v=weather-frame-fault-isolation-1';
-import {updateFoliageWindShader} from './foliageWindUniforms.js?v=foliage-wind-uniform-guard-1';
+import {updateFoliageWindShader} from './foliageWindUniforms.js?v=foliage-weather-turbulence-2';
 import {createStartupDiagnostics} from './startupDiagnostics.js?v=startup-event-diagnostics-2';
 import {createSessionDiagnostics} from './sessionDiagnostics.js?v=session-stop-trace-2';
 import {createMobilePerformanceState,stepMobilePerformanceBudget,mobileShadowMapSize} from './mobilePerformance.js?v=mobile-adaptive-shadow-quality-2';
@@ -1196,7 +1196,7 @@ function buildWorld() {
         );
         canopyMaterial.userData.foliageWindShader=shader;
       };
-      canopyMaterial.customProgramCacheKey=()=>`macro-drift-foliage-wind-leaf-translucency-species-${variant}-v1`;
+      canopyMaterial.customProgramCacheKey=()=>`macro-drift-foliage-wind-leaf-translucency-species-${variant}-v2`;
       foliageWindMaterials.push(canopyMaterial);
       const canopyCells=partitionOpenWorldInstances(group,{cellSize:500});
       canopyCells.forEach(cell=>{
@@ -1241,7 +1241,7 @@ function buildWorld() {
         );
         grassMaterial.userData.foliageWindShader=shader;
       };
-      grassMaterial.customProgramCacheKey=()=>'macro-drift-roadside-grass-wind-v1';
+      grassMaterial.customProgramCacheKey=()=>'macro-drift-roadside-grass-wind-v2';
       foliageWindMaterials.push(grassMaterial);
       const grassGeometry=new THREE.ConeGeometry(groundCoverProfile.radius*.55,.72*groundCoverProfile.height,4,1);
       const grassCells=partitionOpenWorldInstances(grassPlan.grass,{cellSize:500});
@@ -1288,7 +1288,7 @@ function buildWorld() {
           '#include <begin_vertex>',
           `#include <begin_vertex>
           float shrubWave=sin(uFoliageTime*.62+instanceMatrix[3].x*.11+instanceMatrix[3].z*.09);
-          float shrubBend=(.012+shrubWave*.008)*uFoliageSway*max(position.y+.25,0.0);
+          float shrubFlutter=sin(uFoliageTime*2.5+instanceMatrix[3].x*.043+instanceMatrix[3].z*.039);\n          float shrubBend=(.012+shrubWave*.008+shrubFlutter*.004*uFoliageTurbulence)*uFoliageSway*max(position.y+.25,0.0);
           transformed.x+=uFoliageWind.x*shrubBend;
           transformed.z+=uFoliageWind.y*shrubBend+shrubWave*.006*uFoliageSway*max(position.y+.25,0.0);
           `
@@ -1337,7 +1337,7 @@ function buildWorld() {
             '#include <begin_vertex>',
             `#include <begin_vertex>
             float flowerWave=sin(uFoliageTime*.9+instanceMatrix[3].x*.16+instanceMatrix[3].z*.13);
-            float flowerBend=(.025+flowerWave*.012)*uFoliageSway*max(position.y+.2,0.0);
+            float flowerFlutter=sin(uFoliageTime*3.1+instanceMatrix[3].x*.17+instanceMatrix[3].z*.13);\n            float flowerBend=(.025+flowerWave*.012+flowerFlutter*.006*uFoliageTurbulence)*uFoliageSway*max(position.y+.2,0.0);
             transformed.x+=uFoliageWind.x*flowerBend+flowerWave*.008*uFoliageSway*max(position.y+.2,0.0);
             transformed.z+=uFoliageWind.y*flowerBend;
             `
