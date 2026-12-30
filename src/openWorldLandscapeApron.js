@@ -4,9 +4,21 @@ import { distanceToRoadEnvelope } from './openWorldRoadSafety.js?v=roadside-safe
 export function createLandscapeApronPlan({roads=[],extent=1600,segments=160,seed=1,roadClearance=42,maxRelief=56,edgeFade=190,detailExtent=520,detailSeed=seed,detailRoadClearance=32,detailMaxRelief=13}={}){
  if(!Array.isArray(roads)||!Number.isFinite(extent)||extent<600||!Number.isInteger(segments)||segments<24||segments>256||!Number.isInteger(seed)||!Number.isFinite(roadClearance)||roadClearance<0||!Number.isFinite(maxRelief)||maxRelief<0||!Number.isFinite(edgeFade)||edgeFade<=0||edgeFade>=extent||!Number.isFinite(detailExtent)||detailExtent<0||!Number.isInteger(detailSeed)||!Number.isFinite(detailRoadClearance)||detailRoadClearance<0||!Number.isFinite(detailMaxRelief)||detailMaxRelief<0)throw new RangeError('Landscape apron settings are invalid');
  const valid=roads.filter(r=>r&&[r.x,r.z,r.yaw,r.length,r.width].every(Number.isFinite)&&r.length>0&&r.width>0),positions=[],indices=[],step=extent*2/segments,side=segments+1,heights=new Float32Array(side*side),cellRadius=step*Math.SQRT1_2;
+ const queryMargin=Math.max(roadClearance+76,detailRoadClearance+58,roadClearance+cellRadius,detailRoadClearance+cellRadius)+1,roadCellSize=128,roadIndex=new Map();
+ const cellKey=(x,z)=>Math.floor(x/roadCellSize)+','+Math.floor(z/roadCellSize);
+ for(const road of valid){
+  const alongX=Math.abs(Math.sin(road.yaw))*road.length*.5,lateralX=Math.abs(Math.cos(road.yaw))*road.width*.5;
+  const alongZ=Math.abs(Math.cos(road.yaw))*road.length*.5,lateralZ=Math.abs(Math.sin(road.yaw))*road.width*.5;
+  const minX=Math.floor((road.x-alongX-lateralX-queryMargin)/roadCellSize),maxX=Math.floor((road.x+alongX+lateralX+queryMargin)/roadCellSize);
+  const minZ=Math.floor((road.z-alongZ-lateralZ-queryMargin)/roadCellSize),maxZ=Math.floor((road.z+alongZ+lateralZ+queryMargin)/roadCellSize);
+  for(let cz=minZ;cz<=maxZ;cz++)for(let cx=minX;cx<=maxX;cx++){
+   const key=cx+','+cz;let bucket=roadIndex.get(key);if(!bucket){bucket=[];roadIndex.set(key,bucket);}bucket.push(road);
+  }
+ }
+ let roadCandidateChecks=0;
  for(let iz=0;iz<=segments;iz++)for(let ix=0;ix<=segments;ix++){
   const x=-extent+ix*step,z=-extent+iz*step;let nearest=Infinity;
-  for(const road of valid)nearest=Math.min(nearest,distanceToRoadEnvelope(x,z,road));
+  for(const road of roadIndex.get(cellKey(x,z))||[]){roadCandidateChecks++;nearest=Math.min(nearest,distanceToRoadEnvelope(x,z,road));}
   const broad=Math.sin(x*.0019+seed*.71)*.42+Math.cos(z*.0023-seed*.43)*.36+Math.sin((x-z)*.00135+seed)*.22,secondary=Math.sin(x*.0051+seed*1.7)*Math.cos(z*.0044-seed*.9)*.18,basin=(Math.sin(x*.00072+seed)*Math.cos(z*.00081-seed*.4)+1)*.5;
   const roadFade=smooth((nearest-roadClearance)/76),outerFade=smooth((extent-Math.max(Math.abs(x),Math.abs(z)))/edgeFade);
   const apronHeight=clamp((.48+broad+secondary+basin*.18)*maxRelief*roadFade*outerFade,0,maxRelief);
@@ -19,7 +31,7 @@ export function createLandscapeApronPlan({roads=[],extent=1600,segments=160,seed
  }
  for(let iz=0;iz<segments;iz++)for(let ix=0;ix<segments;ix++){
   const x=-extent+(ix+.5)*step,z=-extent+(iz+.5)*step;
-  if(valid.some(road=>distanceToRoadEnvelope(x,z,road)<roadClearance+cellRadius))continue;
+  let roadBlocked=false;for(const road of roadIndex.get(cellKey(x,z))||[]){roadCandidateChecks++;if(distanceToRoadEnvelope(x,z,road)<roadClearance+cellRadius){roadBlocked=true;break;}}if(roadBlocked)continue;
   const a=iz*(segments+1)+ix,b=a+1,c=a+segments+1,d=c+1;indices.push(a,c,b,b,c,d);
  }
  const heightAt=(x,z)=>{
@@ -30,5 +42,5 @@ export function createLandscapeApronPlan({roads=[],extent=1600,segments=160,seed
   // sample the same piecewise-planar surface that the GPU renders.
   return tx+tz<=1?a*(1-tx-tz)+b*tx+c*tz:b*(1-tz)+c*(1-tx)+d*(tx+tz-1);
  };
- return Object.freeze({positions:Object.freeze(positions),indices:Object.freeze(indices),segments,extent,vertexCount:(segments+1)**2,triangleCount:indices.length/3,heightAt,detailExtent,detailMaxRelief});
+ return Object.freeze({positions:Object.freeze(positions),indices:Object.freeze(indices),segments,extent,vertexCount:(segments+1)**2,triangleCount:indices.length/3,heightAt,detailExtent,detailMaxRelief,roadCandidateChecks});
 }
