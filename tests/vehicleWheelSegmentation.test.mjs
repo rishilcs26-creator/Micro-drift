@@ -262,3 +262,23 @@ test('wheel candidate confidence audit rejects malformed and duplicate component
   assert.equal(duplicate.valid,false);
   assert.equal(duplicate.reason,'wheel-candidate-audit-input-invalid');
 });
+
+
+test('wheel candidate confidence audit rejects duplicate selected seeds and unknown roots', async () => {
+  const {createWheelCandidateConfidenceReport}=await import('../src/vehicleWheelSegmentation.js');
+  const candidates=[
+    {root:1,center:[-1,0,-1],faces:100},
+    {root:2,center:[-1,0,1],faces:100}
+  ];
+  const duplicateSelection=new Map([
+    ['rearLeft',{root:1,score:4}],
+    ['rearRight',{root:1,score:5}]
+  ]);
+  const duplicate=createWheelCandidateConfidenceReport(candidates,duplicateSelection,null);
+  assert.equal(duplicate.valid,false);
+  assert.equal(duplicate.reason,'wheel-candidate-audit-input-invalid');
+  const unknownSelection=new Map([['rearLeft',{root:99,score:4}]]);
+  const unknown=createWheelCandidateConfidenceReport(candidates,unknownSelection,null);
+  assert.equal(unknown.valid,false);
+  assert.equal(unknown.reason,'wheel-candidate-audit-input-invalid');
+});
