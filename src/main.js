@@ -87,7 +87,6 @@ import { createOpenWorldShrubPlan } from './openWorldShrubs.js?v=destination-roa
 import { createOpenWorldTreeSpeciesPlan } from './openWorldTreeSpecies.js?v=destination-tree-species-1';
 import { createOpenWorldArchitecturePlan, buildOpenWorldArchitecture } from './openWorldArchitecture.js?v=full-scale-destination-architecture-1';
 import { createOpenWorldObstacleColliders } from './openWorldCollision.js?v=solid-open-world-obstacles-1';
-import { sampleContinuousMountainBeltHeight } from './openWorldMountainBelt.js?v=mountain-terrain-contact-1';
 import { sampleTerrainHeight } from './terrainContact.js?v=terrain-contact-1';
 import { CockpitPOVCamera, DynamicChaseCamera, AdaptiveCinematicDirector, AdaptiveActionDirector, CAMERA_IDS, CAMERA_LABELS, CAMERA_DESCRIPTIONS, blendCameraPoses, anchorThirdPersonCameraPose } from './viewCameras.js?v=world-space-centre-lock-camera-follow-1';
 import { loadPlayerPreferences, savePlayerPreferences } from './playerPreferences.js?v=player-prefs-1';
@@ -120,7 +119,7 @@ import { createRoadDirectionGantryPlan } from './openWorldDirectionGantries.js?v
 import { createRoadRetainingWallPlan } from './openWorldRetainingWalls.js?v=full-scale-retaining-walls-1';
 import { createLandscapeApronPlan } from './openWorldLandscapeApron.js?v=full-scale-landscape-apron-1';
 import { createDistantMountainRangePlan } from './openWorldDistantMountains.js?v=full-scale-distant-mountains-1';
-import { createContinuousMountainBeltPlan } from './openWorldMountainBelt.js?v=foothill-transition-1';
+import { createContinuousMountainBeltPlan, sampleContinuousMountainBeltHeight } from './openWorldMountainBelt.js?v=foothill-transition-1';
 import { createMountainRockStrataPlan } from './openWorldMountainRockStrata.js?v=mountain-rock-strata-1';
 import { createMountainCliffTransitionPlan } from './openWorldMountainCliffTransitions.js?v=mountain-cliff-transitions-1';
 import { createMountainEcologyPlan } from './openWorldMountainEcology.js?v=mountain-ecology-1';
