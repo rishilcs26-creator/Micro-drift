@@ -1187,13 +1187,12 @@ void AMacroDriftWorldBuilder::BuildRoad()
                 const FVector P = Center + Side * (Sign * RailOffset);
                 const float GroundZ = SampleTerrainHeight(P.X, P.Y) + 24.0f + Sign * RailOffset * FMath::Tan(BankAngle);
                 const FVector Across = Side * 9.0f;
+                const FVector Along = (After - Before).GetSafeNormal2D() * 6.0f;
                 const FVector Low = P + FVector(0, 0, RailHeight - 12.0f);
                 const FVector High = P + FVector(0, 0, RailHeight);
-                const int32 RailBase = BarrierVertices.Num();
                 const FVector RailCorners[8] = {
-                    Low - Across, Low + Across, High - Across, High + Across,
-                    Low - Across + FVector(0,0,0), Low + Across + FVector(0,0,0),
-                    High - Across + FVector(0,0,0), High + Across + FVector(0,0,0)
+                    Low - Across - Along, Low + Across - Along, High - Across - Along, High + Across - Along,
+                    Low - Across + Along, Low + Across + Along, High - Across + Along, High + Across + Along
                 };
                 for (int32 Corner = 0; Corner < 8; ++Corner)
                 {
@@ -1201,13 +1200,6 @@ void AMacroDriftWorldBuilder::BuildRoad()
                     BarrierVertices.Add(FVector(V.X, V.Y, GroundZ + V.Z - P.Z));
                     BarrierUVs.Add(FVector2D(float(Corner & 1), T * 30.0f));
                     BarrierColours.Add(FLinearColor(0.72f, 0.74f, 0.76f, 1.0f));
-                }
-                const int32 Faces[24] = {0,1,2, 1,3,2, 4,6,5, 5,6,7, 0,2,4, 2,6,4, 1,5,3, 3,5,7};
-                for (int32 Face = 0; Face < 24; Face += 3)
-                {
-                    BarrierTriangles.Add(RailBase + Faces[Face]);
-                    BarrierTriangles.Add(RailBase + Faces[Face + 1]);
-                    BarrierTriangles.Add(RailBase + Faces[Face + 2]);
                 }
 
                 if (I % PostInterval == 0 || I == Samples - 1)
@@ -1239,6 +1231,33 @@ void AMacroDriftWorldBuilder::BuildRoad()
                         BarrierTriangles.Add(PostBase + PostFaces[Face + 2]);
                     }
                     (void)PostCenter;
+                }
+            }
+        }
+        for (int32 I = 0; I < Samples - 1; ++I)
+        {
+            for (int32 Edge = 0; Edge < 2; ++Edge)
+            {
+                const int32 A = I * 16 + Edge * 8;
+                const int32 B = A + 16;
+                const int32 Faces[36] = {
+                    0,2,8, 8,2,10, 1,9,3, 9,11,3,
+                    0,8,1, 1,8,9, 2,3,10, 3,11,10,
+                    0,1,2, 1,3,2, 4,6,5, 5,6,7
+                };
+                for (int32 Face = 0; Face < 24; Face += 3)
+                {
+                    const int32 Indices[3] = { A + Faces[Face], A + Faces[Face + 1], B + Faces[Face + 2] };
+                    BarrierTriangles.Add(Indices[0]);
+                    BarrierTriangles.Add(Indices[1]);
+                    BarrierTriangles.Add(Indices[2]);
+                }
+                const int32 SideFaces[12] = { 4,12,6, 12,14,6, 5,7,13, 7,15,13 };
+                for (int32 Face = 0; Face < 12; Face += 3)
+                {
+                    BarrierTriangles.Add(A + SideFaces[Face]);
+                    BarrierTriangles.Add(A + SideFaces[Face + 1]);
+                    BarrierTriangles.Add(B + SideFaces[Face + 2]);
                 }
             }
         }
