@@ -25,6 +25,7 @@ test('predicts moving-neighbour occupancy and chooses a collision-free steering 
 });
 
 
+test('reports requested obstacle risk separately from residual risk after safe steering',()=>{const r=sampleFleetAvoidance({x:0,z:0,yaw:0,speed:10,desiredSteer:0,staticColliders:{segments:[{x1:-12,z1:6,x2:12,z2:6,radius:.2}],circles:[]}});assert.equal(r.active,true);assert.ok(r.requestedRisk>0);assert.equal(r.risk,r.requestedRisk);assert.ok(r.residualRisk<=r.requestedRisk);assert.equal(r.speedScale,1);});
 test('reduces QA throttle when every sampled trajectory remains obstructed',()=>{
  const result=sampleFleetAvoidance({x:0,z:0,yaw:0,speed:10,desiredSteer:0,staticColliders:{segments:[],circles:[{x:0,z:6,radius:30}]}});
  assert.ok(result.risk>0);

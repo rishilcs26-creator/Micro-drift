@@ -16,6 +16,7 @@ test('stream current directions point from the higher endpoint toward the lower 
  for(const path of p.paths){const expected=path.points[0].y>=path.points.at(-1).y?1:-1;assert.equal(path.flowDirection,expected);}
 });
 
+test('routes each stream strictly downhill from an interior source to a radial boundary',()=>{const p=createMountainStreamPlan(args);assert.equal(p.streamCount,4);assert.equal(p.unroutedCount,0);for(const path of p.paths){assert.ok(path.points.length>=3);assert.equal(path.flowDirection,1);assert.ok(path.netDrop>.01);assert.ok(path.source.y>path.outlet.y);for(let i=1;i<path.points.length;i++)assert.ok(path.points[i-1].y>path.points[i].y);const radius=Math.hypot(path.outlet.x,path.outlet.z);assert.ok(Math.abs(radius-innerRadius)<1e-6||Math.abs(radius-outerRadius)<1e-6);}});
 test('water-flow audit measures uphill reversals and outlet direction',()=>{
  const paths=[
   {id:'good',flowDirection:1,points:[{x:0,y:12,z:0},{x:0,y:10,z:10},{x:0,y:8,z:20}]},

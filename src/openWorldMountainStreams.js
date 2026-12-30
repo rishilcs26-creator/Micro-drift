@@ -1,46 +1,27 @@
-// Trace mountain streams through low terrain corridors and direct animated currents downhill.
 const wrap=(v,n)=>(v%n+n)%n;
+const circularDistance=(a,b,n)=>Math.min(Math.abs(a-b),n-Math.abs(a-b));
 export function createMountainStreamPlan({terrain=[],innerRadius=1350,outerRadius=3650,angularSegments=192,radialSegments=20,streamCount=4,width=5.2,waterLift=.32,seed=1}={}){
  if(!Array.isArray(terrain)||!terrain.length||!Number.isFinite(innerRadius)||!Number.isFinite(outerRadius)||outerRadius<=innerRadius||!Number.isInteger(angularSegments)||angularSegments<16||!Number.isInteger(radialSegments)||radialSegments<2||!Number.isInteger(streamCount)||streamCount<1||streamCount>6||![width,waterLift,seed].every(Number.isFinite)||width<1||width>12||waterLift<0||waterLift>2)throw new RangeError('Mountain stream settings are invalid');
- const stride=angularSegments+1,expected=(radialSegments+1)*stride*3;
- if(terrain.length!==expected||!terrain.every(Number.isFinite))throw new RangeError('Mountain stream terrain grid is invalid');
- const vertex=(r,a)=>{const i=(r*stride+wrap(a,angularSegments))*3;return{x:terrain[i],y:terrain[i+1],z:terrain[i+2]};};
- const candidates=[];
- for(let a=0;a<angularSegments;a+=2){let total=0;for(let r=1;r<radialSegments;r++)total+=vertex(r,a).y;candidates.push({a,mean:total/(radialSegments-1)});}
- candidates.sort((a,b)=>a.mean-b.mean);
- const starts=[];
- for(const candidate of candidates){if(starts.every(a=>Math.min(Math.abs(a-candidate.a),angularSegments-Math.abs(a-candidate.a))>angularSegments/(streamCount*1.65)))starts.push(candidate.a);if(starts.length===streamCount)break;}
- const paths=starts.map((start,index)=>{
-  let previous=start;const points=[];
-  for(let r=0;r<=radialSegments;r++){let best=previous,bestScore=Infinity;for(let d=-7;d<=7;d++){const a=wrap(previous+d,angularSegments),p=vertex(r,a),score=p.y+Math.abs(d)*.92;if(score<bestScore){bestScore=score;best=a;}}previous=best;const p=vertex(r,best);points.push(Object.freeze({x:p.x,y:p.y+waterLift,z:p.z}));}
-  const flowDirection=points[0].y>=points[points.length-1].y?1:-1;
-  return Object.freeze({id:index,points:Object.freeze(points),width,flowDirection,netDrop:Math.abs(points[0].y-points[points.length-1].y)});
- });
- const positions=[],indices=[],flowDirections=[];
- for(const path of paths){const base=positions.length/3,points=path.points;for(let i=0;i<points.length;i++){
-  const p=points[i],before=points[Math.max(0,i-1)],after=points[Math.min(points.length-1,i+1)],dx=after.x-before.x,dz=after.z-before.z,len=Math.hypot(dx,dz)||1;
-  const flowX=dx/len*path.flowDirection,flowZ=dz/len*path.flowDirection,nx=-dz/len,nz=dx/len,fade=Math.min(1,.35+i*.16,.35+(points.length-1-i)*.16),half=width*.5*fade;
-  positions.push(p.x+nx*half,p.y,p.z+nz*half,p.x-nx*half,p.y,p.z-nz*half);flowDirections.push(flowX,flowZ,flowX,flowZ);
-  if(i>0){const q=base+i*2;indices.push(q-2,q-1,q,q-1,q+1,q);}
- }}
- return Object.freeze({paths:Object.freeze(paths),positions:Object.freeze(positions),indices:Object.freeze(indices),flowDirections:Object.freeze(flowDirections),streamCount:paths.length,vertexCount:positions.length/3,triangleCount:indices.length/3});
+ const stride=angularSegments+1,expected=(radialSegments+1)*stride*3;if(terrain.length!==expected||!terrain.every(Number.isFinite))throw new RangeError('Mountain stream terrain grid is invalid');
+ const vertex=(r,a)=>{const i=(r*stride+wrap(a,angularSegments))*3;return{x:terrain[i],y:terrain[i+1],z:terrain[i+2],r,a:wrap(a,angularSegments)};},paths=[];
+ for(let streamIndex=0;streamIndex<streamCount;streamIndex++){
+  const sectorWidth=angularSegments/streamCount,sectorCenter=wrap(Math.floor((streamIndex+.5)*sectorWidth+seed*7),angularSegments),sectorHalf=Math.max(2,sectorWidth*.5-2),inSector=a=>circularDistance(a,sectorCenter,angularSegments)<=sectorHalf,nodes=[],routes=new Map();
+  for(let r=0;r<=radialSegments;r++)for(let a=0;a<angularSegments;a++)if(inSector(a)){const p=vertex(r,a),key=r*angularSegments+a;if(r===0||r===radialSegments)routes.set(key,{nodes:[p],maxGrade:0,turnCost:0});else nodes.push(p);}
+  nodes.sort((a,b)=>a.y-b.y||a.r-b.r||a.a-b.a);
+  for(const current of nodes){let best=null;for(let dr=-1;dr<=1;dr++)for(let da=-1;da<=1;da++){if(!dr&&!da)continue;const nr=current.r+dr;if(nr<0||nr>radialSegments)continue;const na=wrap(current.a+da,angularSegments);if(!inSector(na))continue;const next=vertex(nr,na),drop=current.y-next.y;if(drop<=1e-4)continue;const tail=routes.get(nr*angularSegments+na);if(!tail)continue;const run=Math.hypot(next.x-current.x,next.z-current.z);if(run<1e-4)continue;const maxGrade=Math.max(drop/run,tail.maxGrade),turnCost=tail.turnCost+Math.abs(da),length=tail.nodes.length+1,score=maxGrade*100+turnCost*.001-length*.012;if(!best||score<best.score)best={nodes:[current,...tail.nodes],maxGrade,turnCost,score};}if(best)routes.set(current.r*angularSegments+current.a,best);}
+  const candidates=nodes.map(p=>({source:p,route:routes.get(p.r*angularSegments+p.a)})).filter(v=>v.route&&v.route.nodes.length>=3).sort((a,b)=>b.source.y-a.source.y||a.source.r-b.source.r||a.source.a-b.source.a),selected=candidates[0];
+  if(!selected){paths.push(Object.freeze({id:streamIndex,points:Object.freeze([]),width,flowDirection:1,netDrop:0,hasDownhillOutlet:false,unrouted:true,source:null,outlet:null}));continue;}
+  const points=selected.route.nodes.map(p=>Object.freeze({x:p.x,y:p.y+waterLift,z:p.z})),source=points[0],outlet=points.at(-1);paths.push(Object.freeze({id:streamIndex,points:Object.freeze(points),width,flowDirection:1,netDrop:source.y-outlet.y,hasDownhillOutlet:source.y-outlet.y>.01,unrouted:false,source:Object.freeze({x:source.x,y:source.y,z:source.z}),outlet:Object.freeze({x:outlet.x,y:outlet.y,z:outlet.z}),maxDownhillGrade:selected.route.maxGrade}));
+ }
+ const positions=[],indices=[],flowDirections=[];for(const path of paths){if(path.points.length<2)continue;const base=positions.length/3,points=path.points;for(let i=0;i<points.length;i++){const p=points[i],before=points[Math.max(0,i-1)],after=points[Math.min(points.length-1,i+1)],dx=after.x-before.x,dz=after.z-before.z,len=Math.hypot(dx,dz)||1,flowX=dx/len,flowZ=dz/len,nx=-dz/len,nz=dx/len,fade=Math.min(1,.35+i*.16,.35+(points.length-1-i)*.16),half=width*.5*fade;positions.push(p.x+nx*half,p.y,p.z+nz*half,p.x-nx*half,p.y,p.z-nz*half);flowDirections.push(flowX,flowZ,flowX,flowZ);if(i>0){const q=base+i*2;indices.push(q-2,q-1,q,q-1,q+1,q);}}}
+ return Object.freeze({paths:Object.freeze(paths),positions:Object.freeze(positions),indices:Object.freeze(indices),flowDirections:Object.freeze(flowDirections),streamCount:paths.filter(p=>p.points.length>=2).length,unroutedCount:paths.filter(p=>p.unrouted).length,vertexCount:positions.length/3,triangleCount:indices.length/3});
 }
 export function auditMountainStreamFlow(paths,{maxUphillGrade=.08,minNetDrop=.01,fallThreshold=4.5}={}){
  if(!Array.isArray(paths)||![maxUphillGrade,minNetDrop,fallThreshold].every(Number.isFinite)||maxUphillGrade<0||minNetDrop<0||fallThreshold<0)throw new RangeError('Mountain stream flow audit settings are invalid');
  const results=[];let segmentCount=0,uphillSegmentCount=0,waterfallCandidates=0,maxUphillGradeMeasured=0,violationCount=0;
- for(let pathIndex=0;pathIndex<paths.length;pathIndex++){
-  const path=paths[pathIndex],points=path?.points;if(!Array.isArray(points)||points.length<2||!points.every(p=>p&&[p.x,p.y,p.z].every(Number.isFinite)))continue;
-  const flowDirection=path.flowDirection===-1?-1:path.flowDirection===1?1:(points[0].y>=points.at(-1).y?1:-1);
-  let length=0,uphill=0,downhill=0,maxGrade=0,falls=0,worst=null;
-  for(let i=0;i<points.length-1;i++){const a=points[i],b=points[i+1],run=Math.hypot(b.x-a.x,b.z-a.z);if(run<1e-6)continue;
-   const alongDrop=(a.y-b.y)*flowDirection,grade=alongDrop<0?-alongDrop/run:0;length+=run;segmentCount++;
-   if(alongDrop<-.001){uphill++;uphillSegmentCount++;if(grade>maxGrade){maxGrade=grade;worst={segmentIndex:i,grade,from:{x:a.x,y:a.y,z:a.z},to:{x:b.x,y:b.y,z:b.z}};}}else downhill++;
-   if(alongDrop>=fallThreshold)falls++;
-  }
-  const netDrop=(points[0].y-points.at(-1).y)*flowDirection,hasDownhillOutlet=netDrop>=minNetDrop;
-  if(!hasDownhillOutlet||maxGrade>maxUphillGrade)violationCount++;
-  maxUphillGradeMeasured=Math.max(maxUphillGradeMeasured,maxGrade);waterfallCandidates+=falls;
-  results.push(Object.freeze({pathId:path.id??pathIndex,flowDirection,length,netDrop,hasDownhillOutlet,segmentCount:uphill+downhill,uphillSegmentCount:uphill,downhillSegmentCount:downhill,maxUphillGrade:maxGrade,waterfallCandidates:falls,worstUphillSegment:worst}));
- }
- return Object.freeze({pathCount:results.length,segmentCount,uphillSegmentCount,downhillSegmentCount:segmentCount-uphillSegmentCount,waterfallCandidates,maxUphillGrade:maxUphillGradeMeasured,violationCount,paths:Object.freeze(results)});
+ for(let i=0;i<paths.length;i++){const path=paths[i],points=path?.points;if(!Array.isArray(points)||points.length<2||!points.every(p=>p&&[p.x,p.y,p.z].every(Number.isFinite))){violationCount++;results.push(Object.freeze({pathId:path?.id??i,flowDirection:1,length:0,netDrop:0,hasDownhillOutlet:false,segmentCount:0,uphillSegmentCount:0,downhillSegmentCount:0,maxUphillGrade:0,waterfallCandidates:0,worstUphillSegment:null,source:path?.source||null,outlet:path?.outlet||null,unrouted:true}));continue;}
+  const direction=path.flowDirection===-1?-1:path.flowDirection===1?1:(points[0].y>=points.at(-1).y?1:-1);let length=0,uphill=0,downhill=0,maxGrade=0,falls=0,worst=null;
+  for(let j=0;j<points.length-1;j++){const a=points[j],b=points[j+1],run=Math.hypot(b.x-a.x,b.z-a.z);if(run<1e-6)continue;const drop=(a.y-b.y)*direction,grade=drop<0?-drop/run:0;length+=run;segmentCount++;if(drop<-.001){uphill++;uphillSegmentCount++;if(grade>maxGrade){maxGrade=grade;worst={segmentIndex:j,grade,from:{x:a.x,y:a.y,z:a.z},to:{x:b.x,y:b.y,z:b.z}};}}else downhill++;if(drop>=fallThreshold)falls++;}
+  const netDrop=(points[0].y-points.at(-1).y)*direction,hasDownhillOutlet=netDrop>=minNetDrop&&path.hasDownhillOutlet!==false;if(!hasDownhillOutlet||maxGrade>maxUphillGrade)violationCount++;maxUphillGradeMeasured=Math.max(maxUphillGradeMeasured,maxGrade);waterfallCandidates+=falls;results.push(Object.freeze({pathId:path.id??i,flowDirection:direction,length,netDrop,hasDownhillOutlet,segmentCount:uphill+downhill,uphillSegmentCount:uphill,downhillSegmentCount:downhill,maxUphillGrade:maxGrade,waterfallCandidates:falls,worstUphillSegment:worst,source:path.source||points[0],outlet:path.outlet||points.at(-1),unrouted:false}));}
+ return Object.freeze({pathCount:paths.length,segmentCount,uphillSegmentCount,downhillSegmentCount:segmentCount-uphillSegmentCount,waterfallCandidates,maxUphillGrade:maxUphillGradeMeasured,violationCount,unroutedCount:results.filter(p=>p.unrouted).length,paths:Object.freeze(results)});
 }
