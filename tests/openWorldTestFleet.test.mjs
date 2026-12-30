@@ -65,7 +65,7 @@ test('all eleven open-world destinations receive 200 map-wide off-road coverage 
   const plan=createOpenWorldCoveragePlan({halfExtent:5000,agentCount:200,gridColumns:14,lanesPerCell:8,seed:index+2101});
   assert.equal(plan.length,200,map.id+' should receive 200 test agents');
   assert.equal(new Set(plan.slice(0,196).map(v=>v.cellId)).size,196,map.id+' should cover every map grid cell');
-  assert.ok(plan.every(v=>v.path.length===15&&v.coverage&&v.laneOffset===0),map.id+' off-road sweep routes');
+  assert.ok(plan.every(v=>v.path.length===64&&v.coverage&&v.laneOffset===0),map.id+' off-road sweep routes');
   assert.ok(Math.min(...plan.flatMap(v=>v.path.map(s=>s.x)))<=-4970);
   assert.ok(Math.max(...plan.flatMap(v=>v.path.map(s=>s.x)))>=4970);
  }
