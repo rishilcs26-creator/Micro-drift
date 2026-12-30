@@ -5,6 +5,8 @@
 #include "Components/SceneComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/SkyLightComponent.h"
+#include "Components/VolumetricCloudComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "GameFramework/PlayerController.h"
@@ -30,6 +32,10 @@ AMacroDriftWeatherController::AMacroDriftWeatherController()
     PostProcess=CreateDefaultSubobject<UPostProcessComponent>(TEXT("WeatherPostProcess"));
     PostProcess->SetupAttachment(SceneRoot);
     PostProcess->bUnbound=true;
+    VolumetricClouds=CreateDefaultSubobject<UVolumetricCloudComponent>(TEXT("VolumetricClouds"));
+    VolumetricClouds->SetupAttachment(SceneRoot);
+    VolumetricClouds->SetLayerBottomAltitude(2.4f);
+    VolumetricClouds->SetLayerHeight(5.2f);
     RainStreaks=CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("RainStreaks"));
     RainStreaks->SetupAttachment(SceneRoot);
     RainStreaks->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -43,6 +49,7 @@ void AMacroDriftWeatherController::BeginPlay()
     CurrentPreset=bStartAtGoldenHour?EMacroDriftWeather::GoldenHour:EMacroDriftWeather::Clear;
     InitializeLighting();
     InitializeRain();
+    InitializeClouds();
     for (TActorIterator<AMacroDriftWorldBuilder> It(GetWorld()); It; ++It)
     {
         WorldBuilder = *It;
@@ -106,27 +113,27 @@ void AMacroDriftWeatherController::ApplyPresetTargets(EMacroDriftWeather Preset)
             TargetSunIntensity=100000.0f; TargetSkyIntensity=1.15f; TargetFogDensity=0.0065f;
             TargetFogFalloff=0.18f; TargetBloom=0.28f;
             TargetSunColor=FLinearColor(1.0f,0.91f,0.79f); TargetFogColor=FLinearColor(0.53f,0.63f,0.72f);
-            TargetSunRotation=FRotator(-32.0f,-38.0f,0.0f); break;
+            TargetSunRotation=FRotator(-32.0f,-38.0f,0.0f); TargetCloudCoverage=0.08f; break;
         case EMacroDriftWeather::Overcast:
             TargetSunIntensity=42000.0f; TargetSkyIntensity=0.82f; TargetFogDensity=0.012f;
             TargetFogFalloff=0.12f; TargetBloom=0.18f;
             TargetSunColor=FLinearColor(0.78f,0.83f,0.91f); TargetFogColor=FLinearColor(0.47f,0.53f,0.60f);
-            TargetSunRotation=FRotator(-48.0f,-28.0f,0.0f); break;
+            TargetSunRotation=FRotator(-48.0f,-28.0f,0.0f); TargetCloudCoverage=0.82f; break;
         case EMacroDriftWeather::MountainMist:
             TargetSunIntensity=52000.0f; TargetSkyIntensity=0.72f; TargetFogDensity=0.026f;
             TargetFogFalloff=0.075f; TargetBloom=0.20f;
             TargetSunColor=FLinearColor(0.72f,0.79f,0.86f); TargetFogColor=FLinearColor(0.57f,0.65f,0.70f);
-            TargetSunRotation=FRotator(-24.0f,-42.0f,0.0f); break;
+            TargetSunRotation=FRotator(-24.0f,-42.0f,0.0f); TargetCloudCoverage=0.42f; break;
         case EMacroDriftWeather::Rain:
             TargetSunIntensity=26000.0f; TargetSkyIntensity=0.58f; TargetFogDensity=0.018f;
             TargetFogFalloff=0.11f; TargetBloom=0.22f;
             TargetSunColor=FLinearColor(0.66f,0.72f,0.80f); TargetFogColor=FLinearColor(0.38f,0.45f,0.52f);
-            TargetSunRotation=FRotator(-58.0f,-20.0f,0.0f); break;
+            TargetSunRotation=FRotator(-58.0f,-20.0f,0.0f); TargetCloudCoverage=0.96f; break;
         case EMacroDriftWeather::GoldenHour:
             TargetSunIntensity=82000.0f; TargetSkyIntensity=0.92f; TargetFogDensity=0.009f;
             TargetFogFalloff=0.15f; TargetBloom=0.34f;
             TargetSunColor=FLinearColor(1.0f,0.69f,0.42f); TargetFogColor=FLinearColor(0.66f,0.48f,0.36f);
-            TargetSunRotation=FRotator(-8.0f,-72.0f,0.0f); break;
+            TargetSunRotation=FRotator(-8.0f,-72.0f,0.0f); TargetCloudCoverage=0.24f; break;
     }
 }
 
@@ -146,6 +153,40 @@ void AMacroDriftWeatherController::InitializeRain()
                                Random.FRandRange(-300.0f,1500.0f));
         const FTransform Transform(FRotator(8.0f,0.0f,0.0f),Location,FVector(0.012f,0.012f,0.72f));
         RainStreaks->AddInstance(Transform);
+    }
+}
+
+
+void AMacroDriftWeatherController::InitializeClouds()
+{
+    if (!VolumetricClouds) return;
+    VolumetricClouds->SetLayerBottomAltitude(2.4f);
+    VolumetricClouds->SetLayerHeight(5.2f);
+    if (CloudMaterial)
+    {
+        CloudDynamicMaterial = UMaterialInstanceDynamic::Create(CloudMaterial, this);
+        if (CloudDynamicMaterial)
+        {
+            VolumetricClouds->SetMaterial(CloudDynamicMaterial);
+            CloudDynamicMaterial->SetScalarParameterValue(TEXT("Coverage"), CurrentCloudCoverage);
+            CloudDynamicMaterial->SetScalarParameterValue(TEXT("CloudTime"), CloudTime);
+        }
+    }
+    VolumetricClouds->SetVisibility(CurrentCloudCoverage > 0.02f, true);
+}
+
+void AMacroDriftWeatherController::UpdateClouds(float DeltaSeconds)
+{
+    if (!VolumetricClouds) return;
+    CurrentCloudCoverage = FMath::FInterpTo(CurrentCloudCoverage, TargetCloudCoverage, DeltaSeconds, TransitionSpeed);
+    CloudTime += DeltaSeconds;
+    VolumetricClouds->SetVisibility(CurrentCloudCoverage > 0.02f, true);
+    if (CloudDynamicMaterial)
+    {
+        CloudDynamicMaterial->SetScalarParameterValue(TEXT("Coverage"), CurrentCloudCoverage);
+        CloudDynamicMaterial->SetScalarParameterValue(TEXT("CloudTime"), CloudTime);
+        CloudDynamicMaterial->SetScalarParameterValue(TEXT("WindSpeed"), RainWindSpeed);
+        CloudDynamicMaterial->SetVectorParameterValue(TEXT("WindDirection"), FLinearColor(RainWindDirection.X, RainWindDirection.Y, 0.0f, 1.0f));
     }
 }
 
@@ -190,6 +231,7 @@ void AMacroDriftWeatherController::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
     UpdateRain(DeltaSeconds);
+    UpdateClouds(DeltaSeconds);
     CurrentRoadWetness = FMath::FInterpTo(CurrentRoadWetness, TargetRoadWetness, DeltaSeconds, TransitionSpeed);
     if (WorldBuilder.IsValid()) WorldBuilder->SetRoadWetness(CurrentRoadWetness);
     const float Alpha=FMath::Clamp(DeltaSeconds*TransitionSpeed,0.0f,1.0f);

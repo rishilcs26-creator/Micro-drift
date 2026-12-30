@@ -11,6 +11,9 @@ class UExponentialHeightFogComponent;
 class UPostProcessComponent;
 class USceneComponent;
 class UInstancedStaticMeshComponent;
+class UVolumetricCloudComponent;
+class UMaterialInterface;
+class UMaterialInstanceDynamic;
 class AMacroDriftWorldBuilder;
 
 UENUM(BlueprintType)
@@ -65,6 +68,12 @@ protected:
     UPROPERTY(VisibleAnywhere, Category="Weather|Rain")
     TObjectPtr<UInstancedStaticMeshComponent> RainStreaks;
 
+    UPROPERTY(VisibleAnywhere, Category="Weather|Clouds")
+    TObjectPtr<UVolumetricCloudComponent> VolumetricClouds;
+
+    UPROPERTY(EditAnywhere, Category="Weather|Clouds")
+    TObjectPtr<UMaterialInterface> CloudMaterial;
+
     UPROPERTY(EditAnywhere, Category="Weather|Transition", meta=(ClampMin="0.1"))
     float TransitionSpeed = 8.0f;
 
@@ -79,6 +88,9 @@ private:
     float TargetFogFalloff = 0.18f;
     float TargetBloom = 0.28f;
     float TargetRoadWetness = 0.0f;
+    float TargetCloudCoverage = 0.08f;
+    float CurrentCloudCoverage = 0.08f;
+    float CloudTime = 0.0f;
     float CurrentRoadWetness = 0.0f;
     TWeakObjectPtr<AMacroDriftWorldBuilder> WorldBuilder;
     bool bRainActive = false;
@@ -87,6 +99,8 @@ private:
     float RainWindSpeed = 280.0f;
     float RainGustStrength = 90.0f;
     FVector RainWindDirection = FVector(0.35f,0.12f,0.0f).GetSafeNormal2D();
+    UPROPERTY(Transient)
+    TObjectPtr<UMaterialInstanceDynamic> CloudDynamicMaterial;
     FLinearColor TargetSunColor = FLinearColor(1.0f,0.91f,0.79f);
     FLinearColor TargetFogColor = FLinearColor(0.53f,0.63f,0.72f);
     FRotator TargetSunRotation = FRotator(-32.0f,-38.0f,0.0f);
@@ -94,5 +108,7 @@ private:
     void ApplyPresetTargets(EMacroDriftWeather Preset);
     void InitializeLighting();
     void InitializeRain();
+    void InitializeClouds();
+    void UpdateClouds(float DeltaSeconds);
     void UpdateRain(float DeltaSeconds);
 };
