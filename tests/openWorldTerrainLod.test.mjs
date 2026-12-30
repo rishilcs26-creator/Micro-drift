@@ -1,0 +1,61 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createRegionalTerrainLodPlan} from '../src/openWorldTerrainLod.js';
+
+const heightAt=(x,z)=>Math.sin(x*.0017)*7+Math.cos(z*.0013)*11+Math.sin((x-z)*.0009)*3;
+
+test('regional terrain LOD covers the complete map with bounded power-of-two chunk grids',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:2000,chunkSize:500,segments:[32,16,8,4],thresholds:[600,1200,1800]});
+ assert.equal(plan.columns,8);assert.equal(plan.chunks.length,64);
+ assert.deepEqual(plan.segments,[32,16,8,4]);
+ assert.ok(plan.chunks.every(c=>c.surfaceVertexCount===(c.segments+1)**2));
+ assert.ok(plan.chunks.every(c=>c.vertexCount===c.surfaceVertexCount+4*(c.segments+1)));
+ assert.ok(plan.chunks.every(c=>c.skirtDepth===32));
+ assert.ok(plan.chunks.every(c=>c.triangleCount===c.segments*c.segments*2+8*c.segments));
+ const bounds=plan.chunks.reduce((b,c)=>({minX:Math.min(b.minX,c.x0),maxX:Math.max(b.maxX,c.x0+plan.chunkSize),minZ:Math.min(b.minZ,c.z0),maxZ:Math.max(b.maxZ,c.z0+plan.chunkSize)}),{minX:Infinity,maxX:-Infinity,minZ:Infinity,maxZ:-Infinity});
+ assert.deepEqual(bounds,{minX:-2000,maxX:2000,minZ:-2000,maxZ:2000});
+});
+
+test('player movement promotes nearby chunks and demotes distant chunks without rebuilding unchanged LODs',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:2000,chunkSize:500,segments:[32,16,8,4],thresholds:[600,1200,1800]});
+ const first=plan.update(1750,0);
+ assert.ok(first.length>0);
+ const near=first.find(c=>c.x0<=1750&&c.x0+500>1750&&c.z0<=0&&c.z0+500>0);
+ assert.ok(near&&near.lod===0,'chunk around the player should use highest detail');
+ assert.deepEqual(plan.update(1750,0),[],'stationary player should not rebuild terrain chunks');
+ const far=plan.chunks.find(c=>c.x0===-2000&&c.z0===-500);
+ const moved=plan.update(-1750,0);
+ assert.ok(moved.some(c=>c.id===far.id&&c.lod===0),'detail should follow the player across the region');
+});
+
+test('adjacent chunk borders sample identical world-space heights across different LODs',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:1000,chunkSize:500,segments:[32,16,8,4],thresholds:[300,700,1200]});
+ const left=plan.chunks.find(c=>c.cx===0&&c.cz===1);
+ const right=plan.chunks.find(c=>c.cx===1&&c.cz===1);
+ assert.notEqual(left.lod,right.lod);
+ const rightEdge=(chunk)=>{const out=[];for(let i=0;i<=chunk.segments;i++){const index=(i*(chunk.segments+1)+chunk.segments)*3;out.push([chunk.positions[index+1],chunk.positions[index+2]]);}return out;};
+ const leftEdge=(chunk)=>{const out=[];for(let i=0;i<=chunk.segments;i++){const index=i*(chunk.segments+1)*3;out.push([chunk.positions[index+1],chunk.positions[index+2]]);}return out;};
+ const a=rightEdge(left),b=leftEdge(right);
+ assert.equal(a[0][1],b[0][1]);assert.equal(a[a.length-1][1],b[b.length-1][1]);
+ for(const [y,z] of a){assert.ok(Math.abs(y-heightAt(-500,z))<1e-5);}
+});
+
+test('invalid dimensions, segment ladders and thresholds are rejected',()=>{
+ assert.throws(()=>createRegionalTerrainLodPlan({heightAt:null}),RangeError);
+ assert.throws(()=>createRegionalTerrainLodPlan({heightAt,extent:1000,chunkSize:300}),RangeError);
+ assert.throws(()=>createRegionalTerrainLodPlan({heightAt,segments:[32,12,8,4]}),RangeError);
+ assert.throws(()=>createRegionalTerrainLodPlan({heightAt,thresholds:[500,400,900]}),RangeError);
+});
+
+test('regional chunk LOD preserves the shared height sampler at exact mesh vertices',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:1000,chunkSize:500,segments:[32,16,8,4],thresholds:[300,700,1200]});
+ for(const chunk of plan.chunks){
+  const stride=chunk.segments+1;
+  for(let iz=0;iz<=chunk.segments;iz+=Math.max(1,Math.floor(chunk.segments/4))){
+   for(let ix=0;ix<=chunk.segments;ix+=Math.max(1,Math.floor(chunk.segments/4))){
+    const index=(iz*stride+ix)*3,x=chunk.positions[index],y=chunk.positions[index+1],z=chunk.positions[index+2];
+    assert.ok(Math.abs(y-heightAt(x,z))<1e-5);
+   }
+  }
+ }
+});
