@@ -36,6 +36,10 @@ AMacroDriftWorldBuilder::AMacroDriftWorldBuilder()
     RoadShoulders = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("GeneratedRoadShoulders"));
     RoadShoulders->SetupAttachment(Terrain);
     RoadShoulders->bUseAsyncCooking = true;
+    RoadShoulderTransitions = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("GeneratedRoadShoulderTransitions"));
+    RoadShoulderTransitions->SetupAttachment(Terrain);
+    RoadShoulderTransitions->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    RoadShoulderTransitions->SetCastShadow(false);
     RoadEdgeMarkings = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("GeneratedRoadEdgeMarkings"));
     RoadEdgeMarkings->SetupAttachment(Terrain);
     RoadEdgeMarkings->SetCollisionEnabled(ECollisionEnabled::NoCollision);
