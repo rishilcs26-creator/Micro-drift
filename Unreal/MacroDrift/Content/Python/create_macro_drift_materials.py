@@ -78,7 +78,17 @@ def simple_surface(name, color, roughness, metallic_value):
     tint = vector_parameter(material, "Color", color, -400, -100)
     rough = scalar_parameter(material, "Roughness", roughness, -400, 120)
     metal = scalar_parameter(material, "Metallic", metallic_value, -400, 340)
-    MATERIAL_LIBRARY.connect_material_property(tint, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    instance_variation = MATERIAL_LIBRARY.create_material_expression(
+        material, unreal.MaterialExpressionPerInstanceCustomData, -400, 560
+    )
+    instance_variation.set_editor_property("data_index", 0)
+    instance_variation.set_editor_property("default_value", 1.0)
+    varied_tint = MATERIAL_LIBRARY.create_material_expression(
+        material, unreal.MaterialExpressionMultiply, -80, -80
+    )
+    connect(tint, "", varied_tint, "A")
+    connect(instance_variation, "", varied_tint, "B")
+    MATERIAL_LIBRARY.connect_material_property(varied_tint, "", unreal.MaterialProperty.MP_BASE_COLOR)
     MATERIAL_LIBRARY.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
     MATERIAL_LIBRARY.connect_material_property(metal, "", unreal.MaterialProperty.MP_METALLIC)
     finish(material)
