@@ -1452,8 +1452,9 @@ function buildWorld() {
     if(wetRockPlan.foamIndices.length){
       const foamGeometry=new THREE.BufferGeometry();
       foamGeometry.setAttribute('position',new THREE.Float32BufferAttribute(wetRockPlan.foamPositions,3));
+      foamGeometry.setAttribute('color',new THREE.Float32BufferAttribute(wetRockPlan.foamColors,3));
       foamGeometry.setIndex(wetRockPlan.foamIndices);foamGeometry.computeVertexNormals();foamGeometry.computeBoundingSphere();
-      const foamMesh=new THREE.Mesh(foamGeometry,new THREE.MeshStandardMaterial({color:0xc0d6d4,roughness:.32,metalness:0,transparent:true,opacity:.56,side:THREE.DoubleSide,depthWrite:false}));
+      const foamMesh=new THREE.Mesh(foamGeometry,new THREE.MeshStandardMaterial({color:0xc0d6d4,roughness:.32,metalness:0,vertexColors:true,transparent:true,opacity:.56,side:THREE.DoubleSide,depthWrite:false}));
       foamMesh.name='open-world-mountain-pool-edge-foam';foamMesh.castShadow=false;foamMesh.receiveShadow=false;scene.add(foamMesh);
     }
 
