@@ -87,6 +87,13 @@ test('all eleven destinations keep their complete road networks on the shared re
   const terrain=createLandscapeApronPlan({roads:layout.roads,extent:5000,segments:512,seed:ids.indexOf(id)+211,roadClearance:34,maxRelief:110,edgeFade:620,detailExtent:520,detailSeed:ids.indexOf(id)+73,detailRoadClearance:34,detailMaxRelief:13});
   assert.equal(terrain.extent,5000,id+' terrain extent');
   assert.ok(layout.roads.length>30,id+' road graph must be represented');
+  const side=513,step=10000/512;let maxGrade=0;
+  const height=(ix,iz)=>terrain.positions[(iz*side+ix)*3+1];
+  for(let iz=0;iz<512;iz++)for(let ix=0;ix<512;ix++){
+   const a=height(ix,iz),b=height(ix+1,iz),c=height(ix,iz+1),d=height(ix+1,iz+1);
+   maxGrade=Math.max(maxGrade,Math.hypot((b-a)/step,(c-a)/step),Math.hypot((d-c)/step,(d-b)/step));
+  }
+  assert.ok(maxGrade<.45,id+' regional terrain grade must avoid abrupt cliffs: '+maxGrade);
   for(let i=0;i<layout.roads.length;i+=Math.max(1,Math.floor(layout.roads.length/24))){
    const road=layout.roads[i];
    assert.ok(Math.abs(terrain.heightAt(road.x,road.z))<1e-5,id+' road centre must share the flat road datum at '+road.x+','+road.z);
