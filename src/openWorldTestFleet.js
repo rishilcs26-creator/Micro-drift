@@ -114,7 +114,7 @@ export function createOpenWorldTestFleet(plan=[],{
   return {id:vehicle.id||'test-'+index,plan:vehicle,engine,latest:engine.snapshot(),elapsed:0,accumulator:0,yawRate:0,stuckFor:0,offRouteFor:0,recoveryStage:0,recoveryElapsed:0,recoveryAttempts:0,recoveryStartX:start.x,recoveryStartZ:start.z,recoveryTarget:null,recoveryFailures:0,unreachable:false,sampleClock:0,lastImpact:0,collisionEvents:0,impactEvents:0,stuckEvents:0,offRouteEvents:0,engineErrors:0,boundaryEvents:0,recoveryEvents:0,avoidanceEvents:0,lastAvoidanceAt:-1e9,maxDeviation:0,maxSlip:0,maxSpeed:0,speedTotal:0,speedSamples:0,finite:true,events:[]};
  });
  const samples=[],events=[],surfaceStats=new Map(),visitedCells=new Set(),coverageVisitCounts=new Uint32Array(gridColumns*gridRows),coverageFirstVisitSeconds=Array(gridColumns*gridRows).fill(null),coverageLastVisitSeconds=Array(gridColumns*gridRows).fill(null);
- let elapsed=0,cursor=0,totalSamples=0,collisionEvents=0,impactEvents=0,stuckEvents=0,offRouteEvents=0,avoidanceEvents=0,nonFiniteFrames=0,engineErrors=0,boundaryEvents=0,recoveryEvents=0,recoveryFailureEvents=0,processedSteps=0,staticBroadphaseCandidates=0,dynamicBroadphaseCandidates=0,staticColliderSource=null,staticColliderIndex=null,lastFrameUpdateMs=0,totalFrameUpdateMs=0,maxFrameUpdateMs=0,frameCount=0,lastFrameAgentSteps=0,lastFrameTimeMs=0,adaptiveBatchSize=Math.min(batchSize,initialBatchSize),lastRequestedBatch=0;
+ let elapsed=0,cursor=0,totalSamples=0,collisionEvents=0,impactEvents=0,stuckEvents=0,offRouteEvents=0,avoidanceEvents=0,nonFiniteFrames=0,engineErrors=0,boundaryEvents=0,recoveryEvents=0,recoveryFailureEvents=0,processedSteps=0,staticBroadphaseCandidates=0,dynamicBroadphaseCandidates=0,staticColliderSource=null,staticColliderIndex=null,lastFrameUpdateMs=0,totalFrameUpdateMs=0,maxFrameUpdateMs=0,estimatedAgentStepMs=0,frameCount=0,lastFrameAgentSteps=0,lastFrameTimeMs=0,adaptiveBatchSize=Math.min(batchSize,initialBatchSize),lastRequestedBatch=0;
  const pushEvent=(agent,type,detail={})=>{
   const event={time:round(elapsed),mapId,vehicleId:agent.id,type,...detail};
   events.push(event);agent.events.push(event);
@@ -147,11 +147,11 @@ export function createOpenWorldTestFleet(plan=[],{
    const predictedEntries=agents.map((otherAgent,index)=>{const state=otherAgent.latest,prediction=clamp(otherAgent.accumulator,0,.22),x=state.x+state.vx*prediction,z=state.z+state.vz*prediction,sample={x,z,yaw:wrap(state.yaw+(otherAgent.yawRate||0)*prediction),vx:state.vx,vz:state.vz};return {index,x,z,sample};});
    const dynamicAgentIndex=buildAgentSpatialHash(predictedEntries,30);
    const requiredBatch=Math.ceil(agents.length*frame/.095);lastRequestedBatch=requiredBatch;
-   const count=Math.min(agents.length,Math.max(1,Math.min(adaptiveBatchSize,requiredBatch)));lastFrameAgentSteps=count;
+   const count=Math.min(agents.length,Math.max(1,Math.min(adaptiveBatchSize,requiredBatch)));let framePhysicsSteps=0;
    for(let n=0;n<count;n++){
     const activeIndex=cursor,agent=agents[activeIndex];cursor=(cursor+1)%agents.length;
     const stepDt=Math.min(agent.accumulator,.1);if(stepDt<.004)continue;
-    agent.accumulator-=stepDt;agent.elapsed+=stepDt;
+    framePhysicsSteps++;agent.accumulator-=stepDt;agent.elapsed+=stepDt;
     const engine=agent.engine,current=agent.latest;
     const lookahead=clamp(.7+Math.abs(current.speed)*.04,.8,1.35);
     const routeTarget=sampleOpenWorldTraffic([agent.plan],agent.elapsed+lookahead)[0];
@@ -244,15 +244,22 @@ export function createOpenWorldTestFleet(plan=[],{
      const spawn=sampleOpenWorldTraffic([agent.plan],0)[0];agent.engine.reset({x:spawn.x,z:spawn.z,yaw:spawn.yaw});agent.latest=agent.engine.snapshot();agent.accumulator=0;agent.yawRate=0;agent.stuckFor=0;agent.offRouteFor=0;
     }
    }
+   lastFrameAgentSteps=framePhysicsSteps;
    lastFrameUpdateMs=Math.max(0,clock()-frameStartedAt);totalFrameUpdateMs+=lastFrameUpdateMs;maxFrameUpdateMs=Math.max(maxFrameUpdateMs,lastFrameUpdateMs);frameCount++;
-   if(lastFrameUpdateMs>frameBudgetMs||lastFrameTimeMs>targetFrameMs*1.15)adaptiveBatchSize=Math.max(2,Math.floor(adaptiveBatchSize*.75));
-   else if(lastFrameUpdateMs<frameBudgetMs*.45&&lastFrameTimeMs<targetFrameMs*.85)adaptiveBatchSize=Math.min(batchSize,adaptiveBatchSize+1);
+   // Estimate the marginal cost of one production-physics probe. A hard minimum
+   // of two agents made the 2.5 ms mobile budget impossible to respect after a
+   // spike; allow a single probe and expose when even that cannot fit.
+   const observedStepMs=lastFrameUpdateMs/Math.max(1,framePhysicsSteps);
+   if(Number.isFinite(observedStepMs)&&observedStepMs>0)estimatedAgentStepMs=estimatedAgentStepMs===0?observedStepMs:estimatedAgentStepMs*.65+observedStepMs*.35;
+   const budgetBatch=Math.max(1,Math.min(batchSize,Math.floor(frameBudgetMs/Math.max(.05,estimatedAgentStepMs))));
+   if(lastFrameUpdateMs>frameBudgetMs||lastFrameTimeMs>targetFrameMs*1.15)adaptiveBatchSize=Math.max(1,Math.min(Math.floor(adaptiveBatchSize*.75),budgetBatch));
+   else if(lastFrameUpdateMs<frameBudgetMs*.45&&lastFrameTimeMs<targetFrameMs*.85)adaptiveBatchSize=Math.min(batchSize,adaptiveBatchSize+1,budgetBatch);
    return this.getVehicles();
   },
   getVehicles(){return agents.map(vehicleSample);},
   getReport(){
    const speedSamples=agents.reduce((sum,a)=>sum+a.speedSamples,0),speedTotal=agents.reduce((sum,a)=>sum+a.speedTotal,0),totalCells=gridColumns*gridRows;
-   return {mapId,agentCount:agents.length,elapsedSeconds:round(elapsed),processedPhysicsSteps:processedSteps,staticBroadphaseCandidates,dynamicBroadphaseCandidates,sampleCount:samples.length,totalSamples,performance:{lastFrameUpdateMs:round(lastFrameUpdateMs),meanFrameUpdateMs:round(frameCount?totalFrameUpdateMs/frameCount:0),maxFrameUpdateMs:round(maxFrameUpdateMs),lastFrameTimeMs:round(lastFrameTimeMs),targetFrameMs,budgetMs:frameBudgetMs,lastFrameAgentSteps,batchBudget:adaptiveBatchSize,maxBatchSize:batchSize,requestedBatch:lastRequestedBatch,frameBudgetMs,staticCandidatesPerPhysicsStep:round(processedSteps?staticBroadphaseCandidates/processedSteps:0)},
+   return {mapId,agentCount:agents.length,elapsedSeconds:round(elapsed),processedPhysicsSteps:processedSteps,staticBroadphaseCandidates,dynamicBroadphaseCandidates,sampleCount:samples.length,totalSamples,performance:{lastFrameUpdateMs:round(lastFrameUpdateMs),meanFrameUpdateMs:round(frameCount?totalFrameUpdateMs/frameCount:0),maxFrameUpdateMs:round(maxFrameUpdateMs),lastFrameTimeMs:round(lastFrameTimeMs),targetFrameMs,budgetMs:frameBudgetMs,lastFrameAgentSteps,estimatedAgentStepMs:round(estimatedAgentStepMs),singleStepOverBudget:lastFrameAgentSteps===1&&lastFrameUpdateMs>frameBudgetMs,batchBudget:adaptiveBatchSize,maxBatchSize:batchSize,requestedBatch:lastRequestedBatch,frameBudgetMs,staticCandidatesPerPhysicsStep:round(processedSteps?staticBroadphaseCandidates/processedSteps:0)},
     coverage:{visitedCells:visitedCells.size,totalCells,remainingCells:Math.max(0,totalCells-visitedCells.size),percent:round(visitedCells.size/totalCells*100),gridColumns,gridRows,halfExtent,visitedCellIds:[...visitedCells].sort((a,b)=>a-b),visitCounts:Array.from(coverageVisitCounts),firstVisitSeconds:coverageFirstVisitSeconds.slice(),lastVisitSeconds:coverageLastVisitSeconds.slice()},
     collisionEvents,impactEvents,stuckEvents,offRouteEvents,avoidanceEvents,recoveryEvents,recoveryFailureEvents,unreachableAgents:agents.filter(a=>a.unreachable).length,nonFiniteFrames,engineErrors,boundaryEvents,
     meanSpeed:speedSamples?round(speedTotal/speedSamples):0,surfaceStats:[...surfaceStats.entries()].map(([surface,s])=>({surface,samples:s.samples,meanSpeed:round(s.speedTotal/s.samples),meanSlipAngle:round(s.slipTotal/s.samples),maxSlipAngle:round(s.maxSlipAngle),meanWheelSlipRatio:round(s.wheelSlipTotal/s.samples),maxWheelSlipRatio:round(s.maxWheelSlipRatio),collisionEvents:s.collisionEvents,impactEvents:s.impactEvents,meanDamage:round(s.damageTotal/s.samples),maxDamage:round(s.maxDamage)})).sort((a,b)=>b.samples-a.samples),
