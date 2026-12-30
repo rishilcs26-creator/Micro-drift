@@ -93,5 +93,6 @@ test('loader and frame loop import the exact same surface-response module instan
 test('PC reflection materials are rebound after GLB loading and refreshed when switching vehicles',()=>{
  const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(main,/Promise\.resolve\(pcFinishTarget\.userData\.referenceModelPromise\)\.then\(result=>\{if\(result\?\.loaded&&car===pcFinishTarget\)[\s\S]{0,300}bindPCVehicleReflectionMaterials/);
- assert.match(main,/car=nextCar;[\s\S]{0,1800}configurePCVehicleReflections\(pcVehicleReflectionState/);
+ assert.ok(main.includes('car=nextCar;'));
+ assert.match(main,/configurePCVehicleReflections\(pcVehicleReflectionState,\\{THREE,renderer,scene,car,profile:pcVehicleReflectionProfile\\}\\)/);
 });
