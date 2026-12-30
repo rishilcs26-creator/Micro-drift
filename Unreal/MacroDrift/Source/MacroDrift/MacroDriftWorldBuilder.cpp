@@ -583,6 +583,61 @@ void AMacroDriftWorldBuilder::BuildRoadBridge()
     BridgeDeck->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 
 
+    for (UProceduralMeshComponent* Existing : BridgeExpansionJoints)
+    {
+        if (Existing) Existing->DestroyComponent();
+    }
+    BridgeExpansionJoints.Reset();
+    UMaterialInterface* JointBase = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/MacroDrift/Materials/M_BridgeSteel.M_BridgeSteel"));
+    if (!JointBase) JointBase = UMaterial::GetDefaultMaterial(MD_Surface);
+    UMaterialInstanceDynamic* JointMaterial = UMaterialInstanceDynamic::Create(JointBase, this);
+    if (JointMaterial)
+    {
+        JointMaterial->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.035f, 0.042f, 0.05f, 1.0f));
+        JointMaterial->SetScalarParameterValue(TEXT("Roughness"), 0.48f);
+        JointMaterial->SetScalarParameterValue(TEXT("Metallic"), 0.72f);
+    }
+
+    constexpr int32 JointCount = 8;
+    for (int32 JointIndex = 0; JointIndex < JointCount; ++JointIndex)
+    {
+        const float Alpha = float(JointIndex + 1) / float(JointCount + 1);
+        const float T = FMath::Lerp(StartT, EndT, Alpha);
+        const FVector Center = SampleRoadCenter(T);
+        const FVector Before = SampleRoadCenter(FMath::Max(0.0f, T - 0.001f));
+        const FVector After = SampleRoadCenter(FMath::Min(1.0f, T + 0.001f));
+        const FVector Forward = (After - Before).GetSafeNormal2D();
+        const FVector Side = Forward.RotateAngleAxis(90.0f, FVector::UpVector);
+        const float Arch = FMath::Sin(Alpha * PI) * SpanRise;
+        TArray<FVector> JointVertices;
+        TArray<int32> JointTriangles;
+        TArray<FVector2D> JointUVs;
+        TArray<FVector> JointNormals;
+        TArray<FProcMeshTangent> JointTangents;
+        TArray<FLinearColor> JointColours;
+        const FVector EdgeA = Center - Forward * 7.0f - Side * (DeckWidth * 0.5f);
+        const FVector EdgeB = Center - Forward * 7.0f + Side * (DeckWidth * 0.5f);
+        const FVector EdgeC = Center + Forward * 7.0f - Side * (DeckWidth * 0.5f);
+        const FVector EdgeD = Center + Forward * 7.0f + Side * (DeckWidth * 0.5f);
+        const FVector Points[4] = { EdgeA, EdgeB, EdgeC, EdgeD };
+        for (const FVector& Point : Points)
+        {
+            JointVertices.Add(FVector(Point.X, Point.Y, SampleTerrainHeight(Point.X, Point.Y) + 39.0f + Arch));
+            JointUVs.Add(FVector2D(Point.X * 0.002f, Point.Y * 0.002f));
+            JointColours.Add(FLinearColor(0.035f, 0.042f, 0.05f, 1.0f));
+        }
+        JointTriangles.Append({0, 2, 1, 1, 2, 3, 1, 2, 0, 3, 2, 1});
+        UProceduralMeshComponent* Joint = NewObject<UProceduralMeshComponent>(this);
+        if (!Joint) continue;
+        Joint->SetupAttachment(RootComponent);
+        Joint->SetMobility(EComponentMobility::Static);
+        Joint->RegisterComponent();
+        UKismetProceduralMeshLibrary::CalculateTangentsForMesh(JointVertices, JointTriangles, JointUVs, JointNormals, JointTangents);
+        Joint->CreateMeshSection_LinearColor(0, JointVertices, JointTriangles, JointNormals, JointUVs, JointColours, JointTangents, false);
+        if (JointMaterial) Joint->SetMaterial(0, JointMaterial);
+        BridgeExpansionJoints.Add(Joint);
+    }
+
     for (UProceduralMeshComponent* Existing : BridgeRailings)
     {
         if (Existing) Existing->DestroyComponent();
