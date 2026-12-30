@@ -64,6 +64,8 @@ test('stuck QA agents engage physical reverse instead of teleporting ahead',()=>
  assert.ok(agent.elapsed-initialElapsed<.1,'recovery must not fast-forward the route clock');
  assert.equal(fleet.getReport().incidents.some(e=>e.type==='recovery-start'),true);
  assert.equal(fleet.getReport().unreachableAgents,0);
+ assert.ok(fleet.getReport().recoveryEvents>0);
+ assert.ok(fleet.getReport().agents[0].recoveryEvents>0);
 });
 
 test('test fleet creates independent physics engines for each planned vehicle',()=>{
