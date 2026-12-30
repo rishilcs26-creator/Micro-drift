@@ -215,8 +215,7 @@ test('bridge expansion-joint source has valid line breaks and deck has segmented
  assert.match(source,/constexpr int32 GirderBays = 18/);
  assert.match(source,/constexpr int32 GirderCount = 4/);
  assert.match(source,/BridgeGirders\.Add\(Girder\)/);
- assert.equal(source.includes('\
-'),false,'C++ source must not contain escaped newline text');
+ assert.equal(source.includes('\\n'),false,'C++ source must not contain escaped newline text');
 });
 
 
@@ -789,8 +788,7 @@ test('alpine stream materials respond to weather intensity with throttled water 
 test('road puddles still follow wetness when optional road dynamic material is unavailable',()=>{
  const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
  const start=source.indexOf('void AMacroDriftWorldBuilder::SetRoadWetness(float Wetness)');
- const end=source.indexOf('
-void AMacroDriftWorldBuilder::',start+10);
+ const end=source.indexOf('\nvoid AMacroDriftWorldBuilder::',start+10);
  const method=source.slice(start,end);
  assert.match(method,/if \(RoadDynamicMaterial\)/);
  assert.match(method,/if \(RoadPuddles\[Index\]\)/);
