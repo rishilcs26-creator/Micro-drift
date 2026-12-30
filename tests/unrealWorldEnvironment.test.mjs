@@ -1464,3 +1464,24 @@ test('riparian bank stone and reed populations are art-directable and bounded',(
  assert.match(banks,/SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
  assert.match(reeds,/SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
 });
+
+
+test('waterfall impact mist and droplets respond to storm intensity',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/TObjectPtr<UMaterialInstanceDynamic> WaterfallMistDynamicMaterial/);
+ assert.match(header,/TObjectPtr<UMaterialInstanceDynamic> WaterfallDropletDynamicMaterial/);
+ assert.match(header,/float CurrentWaterfallSprayResponse = -1\.0f/);
+ const mist=source.slice(source.indexOf('void AMacroDriftWorldBuilder::BuildWaterfallImpactMist()'),
+   source.indexOf('void AMacroDriftWorldBuilder::BuildWaterfallImpactDroplets()'));
+ const droplets=source.slice(source.indexOf('void AMacroDriftWorldBuilder::BuildWaterfallImpactDroplets()'),
+   source.indexOf('void AMacroDriftWorldBuilder::BuildWaterfallPools()'));
+ assert.match(mist,/WaterfallMistDynamicMaterial = MistMaterial/);
+ assert.match(droplets,/WaterfallDropletDynamicMaterial = DropletMaterial/);
+ const start=source.indexOf('void AMacroDriftWorldBuilder::UpdateAlpineWeather(float');
+ const end=source.indexOf('void AMacroDriftWorldBuilder::ConfigureLighting()',start);
+ const weather=source.slice(start,end);
+ assert.match(weather,/FMath::SmoothStep\(0\.18f, 0\.82f, Weather\)/);
+ assert.match(weather,/WaterfallMistDynamicMaterial->SetVectorParameterValue/);
+ assert.match(weather,/WaterfallDropletDynamicMaterial->SetScalarParameterValue/);
+});
