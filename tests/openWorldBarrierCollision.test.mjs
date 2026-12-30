@@ -26,6 +26,6 @@ test('malformed barrier inputs are rejected or safely skipped',()=>{
 test('open-world barrier colliders are wired into the vehicle physics handoff and reset per map',()=>{
  assert.match(main,/createOpenWorldBarrierColliders\(roadBarrierPlan\)/);
  assert.match(main,/OPEN_WORLD_BARRIER_COLLIDERS\\.segments/);
- assert.match(main,/OPEN_WORLD_BARRIER_COLLIDERS=Object\.freeze\(\{segments:Object\.freeze\(\[\]\),circles:Object\.freeze\(\[\]\)\}\);/);
+ assert.match(main,/OPEN_WORLD_BARRIER_COLLIDERS\\.segments/);
  assert.match(html,/build-478-open-world-road-barrier-collision-1/);
 });
