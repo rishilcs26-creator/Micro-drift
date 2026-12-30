@@ -203,6 +203,7 @@ Repository inventory at the time this map was authored: **197 JavaScript source 
 - Detail transitions use a separate hysteresis band from the cell visibility/culling band. Both representations are hidden when the cell leaves its visibility budget.
 - Sparse batches remain full-density rather than dropping below a minimum useful representation. Original full-density transforms remain available for close-range return.
 - This is vegetation density LOD, not a merged-mesh HLOD. Visual transition quality and PC GPU benefit still require browser inspection and target-hardware profiling.
+- Proxy creation follows the Three.js `InstancedMesh` contract: matrices/colors are written through the instancing API and the proxy bounding sphere is recomputed for correct frustum culling. See [InstancedMesh](https://threejs.org/docs/pages/InstancedMesh.html) and [How to update things](https://threejs.org/manual/pages/how-to-update-things.html).
 
 ## Test and evidence map
 
