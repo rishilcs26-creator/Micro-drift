@@ -16,7 +16,7 @@ test('grounding offset ignores airborne height and ramp elevation already repres
 test('grounding offset clamps malformed or extreme contact samples and needs at least three wheels',()=>{
  assert.equal(sampleVehicleVisualGroundOffset({grounded:true,height:0,suspension:[{contactHeight:2},{contactHeight:2},{contactHeight:2},{contactHeight:2}]}),.35);
  assert.equal(sampleVehicleVisualGroundOffset({grounded:true,height:0,suspension:[{contactHeight:-2},{contactHeight:-2},{contactHeight:-2},{contactHeight:-2}]}),-.35);
- assert.equal(sampleVehicleVisualGroundOffset({grounded:true,height:0,suspension:[{contactHeight:.2},{contactHeight:NaN}]}),0);
+ assert.equal(sampleVehicleVisualGroundOffset({grounded:true,height:0,suspension:[{contactHeight:.2},{contactHeight:NaN}]}),0);\n assert.ok(Math.abs(sampleVehicleVisualGroundOffset({grounded:true,height:0,suspension:[{contactHeight:25.12},{contactHeight:25.12},{contactHeight:25.12},{contactHeight:25.12}]},25)-.12)<1e-9);
  assert.equal(sampleVehicleVisualGroundOffset(null),0);
 });
 
