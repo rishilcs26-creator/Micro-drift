@@ -3039,7 +3039,17 @@ function registerOpenWorldRoadWetnessMaterial(material){
     shader.vertexShader='varying vec3 vMacroRoadWorld;\n'+shader.vertexShader;
     shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvec4 macroRoadWorldPosition = modelMatrix * vec4(transformed, 1.0);\nvMacroRoadWorld = macroRoadWorldPosition.xyz;');
     shader.fragmentShader='varying vec3 vMacroRoadWorld;\nuniform float uRoadWetness;\nuniform float uRoadRoughness;\nuniform float uRoadReflection;\nuniform float uRoadPuddleContrast;\nuniform float uRoadNight;\nuniform float uRoadMicrofacetStrength;\nuniform vec4 uRoadRippleEvents[8];\n'+shader.fragmentShader;
-    shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+        shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+// Multi-frequency asphalt aggregate: visible in dry conditions as well as rain.
+float macroRoadAggregateA = sin(vMacroRoadWorld.x * 2.7 + sin(vMacroRoadWorld.z * 1.9) * 1.3) * cos(vMacroRoadWorld.z * 3.2 - vMacroRoadWorld.x * 0.8);
+float macroRoadAggregateB = sin(vMacroRoadWorld.x * 11.3 + vMacroRoadWorld.z * 8.7) * cos(vMacroRoadWorld.z * 9.1 - vMacroRoadWorld.x * 7.4);
+float macroRoadAggregateC = sin(vMacroRoadWorld.x * 24.0 + sin(vMacroRoadWorld.z * 16.0)) * cos(vMacroRoadWorld.z * 21.0 - vMacroRoadWorld.x * 13.0);
+float macroRoadAggregateDistanceFade = 1.0 - smoothstep(30.0, 180.0, length(vViewPosition));
+float macroRoadAggregate = macroRoadAggregateA * 0.62 + macroRoadAggregateB * 0.27 * macroRoadAggregateDistanceFade + macroRoadAggregateC * 0.11 * macroRoadAggregateDistanceFade * macroRoadAggregateDistanceFade;
+float macroRoadDryAggregate = (1.0 - uRoadWetness * 0.72) * uRoadMicrofacetStrength;
+diffuseColor.rgb *= 1.0 + macroRoadAggregate * 0.028 * macroRoadDryAggregate;
+`);
+shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
 float macroRoadPattern = 0.5 + 0.5 * sin(vMacroRoadWorld.x * 0.19 + sin(vMacroRoadWorld.z * 0.13) * 1.7) * cos(vMacroRoadWorld.z * 0.23);
 float macroRoadPuddle = smoothstep(0.42, 0.86, macroRoadPattern) * uRoadPuddleContrast;
 float macroRoadPuddleBoundary = (1.0 - smoothstep(0.015, 0.12, abs(macroRoadPattern - 0.64))) * uRoadPuddleContrast;
@@ -3076,7 +3086,7 @@ outgoingLight += macroRoadReflectTint * macroRoadRipple * macroRoadWetMask * (0.
 #include <output_fragment>`);
   };
   const previousKey=material.customProgramCacheKey?.bind(material);
-  material.customProgramCacheKey=()=>((previousKey?previousKey():'')+'|macro-open-world-wet-road-reflections-1|pc-wet-road-microfacet-breakup-1|wet-asphalt-film-darkening-1|puddle-boundary-wet-rims-1');
+  material.customProgramCacheKey=()=>((previousKey?previousKey():'')+'|macro-open-world-wet-road-reflections-1|pc-wet-road-microfacet-breakup-1|wet-asphalt-film-darkening-1|puddle-boundary-wet-rims-1|dry-asphalt-aggregate-albedo-1');
   material.userData.roadWetnessUniforms=uniforms;
   roadWetnessMaterials.push(material);
 }
