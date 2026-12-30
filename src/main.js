@@ -95,6 +95,7 @@ import { createOpenWorldGeologyPlan } from './openWorldGeology.js?v=roadside-geo
 import { createOpenWorldShrubPlan } from './openWorldShrubs.js?v=destination-roadside-shrubbery-1';
 import { createOpenWorldTreeSpeciesPlan } from './openWorldTreeSpecies.js?v=destination-tree-species-1';
 import { createOpenWorldArchitecturePlan, buildOpenWorldArchitecture } from './openWorldArchitecture.js?v=full-scale-destination-architecture-1';
+import { createOpenWorldArchitectureLodCells } from './openWorldArchitectureLod.js?v=cell-based-architecture-hlod-1';
 import { sampleTerrainHeight } from './terrainContact.js?v=terrain-contact-1';
 import { CockpitPOVCamera, DynamicChaseCamera, AdaptiveCinematicDirector, AdaptiveActionDirector, CAMERA_IDS, CAMERA_LABELS, CAMERA_DESCRIPTIONS, blendCameraPoses, anchorThirdPersonCameraPose } from './viewCameras.js?v=world-space-centre-lock-camera-follow-1';
 import { loadPlayerPreferences, savePlayerPreferences } from './playerPreferences.js?v=player-prefs-1';
@@ -1657,11 +1658,30 @@ function buildWorld() {
     });
     const buildingColliders=createOpenWorldSceneryColliders({buildings:architecturePlan.buildings});
     OPEN_WORLD_SCENERY_COLLIDERS={segments:buildingColliders.segments,circles:OPEN_WORLD_SCENERY_COLLIDERS.circles};
-    buildOpenWorldArchitecture({
-      plan:architecturePlan,
-      addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(scene,w,h,d,material,x,y,z,rx,ry,rz),
-      mat
-    });
+    // Static architecture is split into 500 m cells. Nearby cells retain the
+    // complete facade kit; distant cells switch to one low-cost silhouette box
+    // per building. Collision plans above continue to use the full buildings.
+    const architectureLodCells=createOpenWorldArchitectureLodCells(architecturePlan.buildings,{cellSize:500});
+    const architectureProxyMaterial=mat(0x62686b,.92,.02);
+    for(const cell of architectureLodCells){
+      const detailGroup=new THREE.Group(),proxyGroup=new THREE.Group();
+      detailGroup.name='open-world-architecture-detail-cell-'+cell.key;
+      proxyGroup.name='open-world-architecture-proxy-cell-'+cell.key;
+      proxyGroup.visible=false;
+      buildOpenWorldArchitecture({
+        plan:{buildings:cell.buildings},
+        addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(detailGroup,w,h,d,material,x,y,z,rx,ry,rz),
+        mat
+      });
+      for(const building of cell.buildings){
+        addBox(proxyGroup,building.width*1.12,Math.max(2,building.height*.72),building.depth*1.12,
+          architectureProxyMaterial,building.x,.7+building.height*.36,building.z,0,building.yaw,0);
+      }
+      scene.add(detailGroup,proxyGroup);
+      openWorldVegetationVisibilityBatches.push(createOpenWorldVisibilityBatch(detailGroup,
+        {x:cell.x,z:cell.z},{cellSize:500,enterDistance:5700,exitDistance:6300,
+          proxyMesh:proxyGroup,detailDistance:1800,detailExitDistance:2100}));
+    }
     const trafficPlan=createOpenWorldCoveragePlan({halfExtent:5000,agentCount:200,gridColumns:14,lanesPerCell:8,seed:Object.keys(MAPS).indexOf(map.id)+2101});
     // Background QA fleet is deliberately simulation-only: never create or add
     // render meshes for its 200 agents. The production physics engines and
