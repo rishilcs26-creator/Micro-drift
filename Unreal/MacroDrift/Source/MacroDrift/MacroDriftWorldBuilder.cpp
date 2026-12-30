@@ -6,6 +6,7 @@
 #include "Components/SkyLightComponent.h"
 #include "ProceduralMeshComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Engine/Scene.h"
 #include "KismetProceduralMeshLibrary.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -97,8 +98,8 @@ void AMacroDriftWorldBuilder::BuildTerrain()
         for (int32 X = 0; X < N - 1; ++X)
         {
             const int32 A = Y * N + X, B = A + 1, C = A + N, D = C + 1;
-            Triangles.Add(A); Triangles.Add(C); Triangles.Add(B);
-            Triangles.Add(B); Triangles.Add(C); Triangles.Add(D);
+            Triangles.Add(A); Triangles.Add(B); Triangles.Add(C);
+            Triangles.Add(B); Triangles.Add(D); Triangles.Add(C);
         }
     }
     UKismetProceduralMeshLibrary::CalculateTangentsForMesh(Vertices, Triangles, UVs, Normals, Tangents);
@@ -126,8 +127,10 @@ void AMacroDriftWorldBuilder::BuildRoad()
         const FVector Before = SampleRoadCenter(FMath::Max(0.0f, T - 0.001f));
         const FVector After = SampleRoadCenter(FMath::Min(1.0f, T + 0.001f));
         const FVector Side = (After - Before).GetSafeNormal2D().RotateAngleAxis(90.0f, FVector::UpVector);
-        Vertices.Add(Center - Side * RoadWidth * 0.5f);
-        Vertices.Add(Center + Side * RoadWidth * 0.5f);
+        const FVector Left = Center - Side * RoadWidth * 0.5f;
+        const FVector Right = Center + Side * RoadWidth * 0.5f;
+        Vertices.Add(FVector(Left.X, Left.Y, SampleTerrainHeight(Left.X, Left.Y) + 24.0f));
+        Vertices.Add(FVector(Right.X, Right.Y, SampleTerrainHeight(Right.X, Right.Y) + 24.0f));
         UVs.Add(FVector2D(0.0f, T * 48.0f));
         UVs.Add(FVector2D(1.0f, T * 48.0f));
         Colours.Add(FLinearColor(0.10f, 0.105f, 0.11f, 1.0f));
@@ -137,8 +140,8 @@ void AMacroDriftWorldBuilder::BuildRoad()
     for (int32 I = 0; I < Samples - 1; ++I)
     {
         const int32 A = I * 2, B = A + 1, C = A + 2, D = A + 3;
-        Triangles.Add(A); Triangles.Add(B); Triangles.Add(C);
-        Triangles.Add(B); Triangles.Add(D); Triangles.Add(C);
+        Triangles.Add(A); Triangles.Add(C); Triangles.Add(B);
+        Triangles.Add(C); Triangles.Add(D); Triangles.Add(B);
     }
     UKismetProceduralMeshLibrary::CalculateTangentsForMesh(Vertices, Triangles, UVs, Normals, Tangents);
     Road->CreateMeshSection_LinearColor(0, Vertices, Triangles, Normals, UVs, Colours, Tangents, true);
