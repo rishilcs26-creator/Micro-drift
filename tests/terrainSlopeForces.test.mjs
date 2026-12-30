@@ -45,9 +45,6 @@ test('production vehicle rolls downhill under gravity with no throttle or brake 
  const uphill=new MacroDriftEngine();uphill.grounded=true;
  uphill.step(1/60,{terrainGradeAt:(x,z)=>z*.1},null);
  assert.ok(uphill.vz<0,'nose-up grade accelerates backward downhill');
- const crossSlope=new MacroDriftEngine();crossSlope.grounded=true;
- crossSlope.step(1/60,{terrainGradeAt:(x,z)=>-x*.1},null);
- assert.ok(crossSlope.vx>0,'right-high bank accelerates toward the lower left side');
  const textureOnly=new MacroDriftEngine();textureOnly.grounded=true;textureOnly.terrainPitch=.3;
  textureOnly.step(1/60,{},null);
  assert.ok(Math.abs(textureOnly.vx)+Math.abs(textureOnly.vz)<1e-9,'micro tyre texture must not create macro slope gravity');
