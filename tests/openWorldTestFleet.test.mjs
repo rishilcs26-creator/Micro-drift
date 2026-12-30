@@ -88,6 +88,29 @@ test('stuck QA agents engage physical reverse instead of teleporting ahead',()=>
  assert.ok(fleet.getReport().agents[0].recoveryEvents>0);
 });
 
+test('successful reverse recovery transitions to a collision-checked route rejoin instead of ending early',()=>{
+ const fleet=createOpenWorldTestFleet(makePlan(1),{mapId:'reverse-rejoin',maxAgents:1,batchSize:1,initialBatchSize:1});
+ const agent=fleet.agents[0],start=agent.latest;
+ agent.recoveryStage=1;agent.recoveryStartX=start.x;agent.recoveryStartZ=start.z;
+ agent.engine.reset({x:start.x+3,z:start.z,yaw:start.yaw});
+ agent.latest=agent.engine.snapshot();
+ fleet.step(.016,{bounds,surfaceAt:()=> 'asphalt',terrainHeightAt:()=>0});
+ assert.equal(agent.recoveryStage,2,'reverse progress should lead into route rejoin, not clear recovery');
+ assert.ok(agent.recoveryTarget,'a collision-checked local waypoint should be selected');
+ assert.ok(fleet.getReport().incidents.some(e=>e.type==='recovery-replan'));
+ assert.equal(fleet.getReport().recoverySuccessEvents,0,'reverse distance alone is not a successful route rejoin');
+});
+
+test('recovery success is counted only after the agent reaches its local rejoin target',()=>{
+ const fleet=createOpenWorldTestFleet(makePlan(1),{mapId:'rejoin-success',maxAgents:1,batchSize:1,initialBatchSize:1});
+ const agent=fleet.agents[0],start=agent.latest;
+ agent.recoveryStage=2;agent.recoveryTarget={x:start.x+2,z:start.z,yaw:start.yaw};
+ fleet.step(.016,{bounds,surfaceAt:()=> 'asphalt',terrainHeightAt:()=>0});
+ assert.equal(agent.recoveryStage,0);
+ assert.equal(fleet.getReport().recoverySuccessEvents,1);
+ assert.ok(fleet.getReport().incidents.some(e=>e.type==='recovery'&&e.result==='rejoined-route'));
+});
+
 test('test fleet creates independent physics engines for each planned vehicle',()=>{
  const plan=makePlan(6),fleet=createOpenWorldTestFleet(plan,{mapId:'test-map',maxAgents:6});
  assert.equal(fleet.agents.length,6);
