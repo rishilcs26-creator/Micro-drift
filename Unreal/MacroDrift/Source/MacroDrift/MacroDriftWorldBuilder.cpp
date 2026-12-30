@@ -885,6 +885,11 @@ void AMacroDriftWorldBuilder::BuildRoadBridge()
 
 
     // Four longitudinal steel girders tie the arched deck into the pier line.
+    for (UStaticMeshComponent* Existing : BridgeGirders)
+    {
+        if (Existing) Existing->DestroyComponent();
+    }
+    BridgeGirders.Reset();
     constexpr int32 GirderBays = 18;
     constexpr int32 GirderCount = 4;
     for (int32 GirderIndex = 0; GirderIndex < GirderCount; ++GirderIndex)
