@@ -17,6 +17,7 @@ import {applyPCTextureFiltering} from './pcTextureFiltering.js?v=pc-anisotropic-
 import {configurePCParallaxOcclusion,applyPCParallaxOcclusion} from './pcParallaxOcclusion.js?v=pc-explicit-height-map-pom-2';
 import {createFoliageTranslucencyShaderPatch,getLeafTranslucencyProfile,getLeafSunTransmissionIntensity} from './foliageTranslucency.js?v=species-aware-leaf-translucency-1';
 import {configurePCVolumetricSmoke,updatePCVolumetricSmoke} from './pcVolumetricSmoke.js?v=pc-volumetric-drift-smoke-2';
+import {createPCVolumetricClouds,updatePCVolumetricClouds,disposePCVolumetricClouds} from './pcVolumetricClouds.js?v=pc-volumetric-clouds-1';
 import {configureMobileVolumetricSmoke,updateMobileVolumetricSmoke} from './mobileVolumetricSmoke.js?v=mobile-drift-smoke-1';
 import {getPCHeatHazeProfile,getPCHeatHazeIntensity} from './pcHeatHaze.js?v=pc-thermal-heat-haze-motion-blur-2';
 import {createMobileHeatHazeState,updateMobileHeatHaze,disposeMobileHeatHazeState,getMobileHeatHazeIntensity} from './mobileHeatHaze.js?v=mobile-thermal-shimmer-1';
@@ -229,7 +230,7 @@ let mobileShadowLight=null,pcGraphicsLight=null;
 let pcCascadedShadowState=null,pcTyreContactShadowState=null,pcCinematicShadowSoftness=1;
 let pcGpuFrameTimer=null,pcResolutionState=createPCResolutionState({basePixelRatio:Math.min(devicePixelRatio||1,pcGraphicsProfile.maxPixelRatio)}),pcAppliedResolutionScale=1;
 let pcShadowFitState=createPCShadowFitState();
-let pcVehicleReflectionState=createPCVehicleReflectionState();
+let pcVehicleReflectionState=createPCVehicleReflectionState(),pcCloudState=null;
 let pcHeatHazeState=null,pcComposerState=null,pcBloomSelectionCar=null;
 let mobileHeatHazeState=null;
 let pcVehicleReflectionProfile=getPCVehicleReflectionProfile(pcGraphicsProfile.id);
@@ -884,6 +885,7 @@ function buildWorld() {
   openWorldRoadNetworkReport=openWorldLayout?auditOpenWorldRoadNetwork(trackData.roads,{endpointTolerance:1.5}):null;
   openWorldTerrainPlan=openWorldLayout?createOpenWorldTerrainPlan({halfExtent:5000,tileSize:500,baseSurface:map.offroad,seed:Object.keys(MAPS).indexOf(map.id)+1}):null;
   sceneryRoute=openWorldLayout?[]:map.route.map(([x,z])=>[x*MAP_WORLD_SCALE,z*MAP_WORLD_SCALE]);sceneryLaneWidth=openWorldLayout?0:map.laneWidth;sceneryPlacement=false;
+  disposePCVolumetricClouds(pcCloudState);pcCloudState=null;
   scene=new THREE.Scene();softGroundRutVisuals=null;softGroundRutVisualClock=0;scene.background=new THREE.Color(map.surface);scene.fog=openWorldLayout?new THREE.Fog(map.fog,1050,3900):new THREE.Fog(map.fog,650,1180);
   activeOpenWorldDiscoveries=[];discoveryScanClock=0;$('openWorldDiscoveryToast')?.classList.remove('visible');
   weatherProfile=openWorldLayout?createOpenWorldWeatherProfile(map.id):null;dayNightLighting=null;nightSky=null;nightRoadMarkers=null;roadsideLuminaires=null;destinationWindowGlow=null;ambientTraffic=null;groundDetailMaterial=null;weatherRain=null;weatherMist=null;weatherClock=0;weatherMaterials=[];roadWetnessMaterials=[];weatherBaseFog=scene.fog?{near:scene.fog.near,far:scene.fog.far,color:scene.fog.color.clone()}:null;weatherBaseBackground=scene.background?.isColor?scene.background.clone():null;
@@ -907,6 +909,7 @@ function buildWorld() {
   }
   if(pcGraphicsDevice&&!pcGpuFrameTimer){pcGpuFrameTimer=createGpuFrameTimer(renderer.getContext());pcResolutionState=createPCResolutionState({basePixelRatio:Math.min(devicePixelRatio||1,pcGraphicsProfile.maxPixelRatio),targetFrameMs:16.67,minScale:.68,maxScale:1});pcAppliedResolutionScale=1;}
   renderer.setPixelRatio(pcGraphicsDevice?Math.min(devicePixelRatio||1,pcGraphicsProfile.maxPixelRatio):mobilePerformanceState.basePixelRatio*mobilePerformanceState.scale);{const viewport=getGameViewportSize();renderer.setSize(viewport.width,viewport.height);}
+  if(pcGraphicsDevice&&weatherProfile)pcCloudState=createPCVolumetricClouds(THREE,scene,camera,{profile:pcGraphicsProfile.id});
   pcHeatHazeState=null;if(mobileHeatHazeState)disposeMobileHeatHazeState(mobileHeatHazeState);mobileHeatHazeState=mobileGraphics?createMobileHeatHazeState(THREE,scene):null;
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=mobileGraphics?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;
   renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=pcGraphicsDevice?THREE.NoToneMapping:THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
@@ -2889,7 +2892,7 @@ function setPCGraphicsMode(mode){
   pcGraphicsProfile=getPCGraphicsProfile(pcGraphicsMode,{hardwareConcurrency:navigator.hardwareConcurrency,deviceMemory:navigator.deviceMemory});
   try{localStorage.setItem('macro-drift.pc-graphics.v1',pcGraphicsMode);}catch{}
   const control=$('pcGraphicsMode');if(control)control.value=pcGraphicsMode;
-  if(pcGraphicsDevice&&renderer)applyPCGraphicsProfile(renderer,pcGraphicsLight,pcGraphicsProfile,devicePixelRatio||1);if(pcGraphicsDevice&&renderer){resetPCResolutionState(pcResolutionState,Math.min(devicePixelRatio||1,pcGraphicsProfile.maxPixelRatio));pcAppliedResolutionScale=1;}if(pcGraphicsDevice)pcCascadedShadowState?.setProfile(pcGraphicsProfile);if(pcGraphicsDevice)pcShadowFitState.elapsed=pcShadowFitState.interval;if(pcGraphicsDevice){pcVehicleReflectionProfile=getPCVehicleReflectionProfile(pcGraphicsProfile.id);if(pcVehicleReflectionState.scene)configurePCVehicleReflections(pcVehicleReflectionState,{THREE,renderer,scene,car,profile:pcVehicleReflectionProfile});}
+  if(pcGraphicsDevice&&renderer)applyPCGraphicsProfile(renderer,pcGraphicsLight,pcGraphicsProfile,devicePixelRatio||1);if(pcGraphicsDevice&&renderer){resetPCResolutionState(pcResolutionState,Math.min(devicePixelRatio||1,pcGraphicsProfile.maxPixelRatio));pcAppliedResolutionScale=1;}if(pcGraphicsDevice)pcCascadedShadowState?.setProfile(pcGraphicsProfile);if(pcGraphicsDevice)pcShadowFitState.elapsed=pcShadowFitState.interval;if(pcGraphicsDevice){pcVehicleReflectionProfile=getPCVehicleReflectionProfile(pcGraphicsProfile.id);if(pcVehicleReflectionState.scene)configurePCVehicleReflections(pcVehicleReflectionState,{THREE,renderer,scene,car,profile:pcVehicleReflectionProfile});}if(pcGraphicsDevice&&weatherProfile&&scene&&camera){if(pcCloudState)pcCloudState.setProfile(pcGraphicsProfile.id);else pcCloudState=createPCVolumetricClouds(THREE,scene,camera,{profile:pcGraphicsProfile.id});}
   if(pcGraphicsDevice&&car)applyPCMetallicFlakes(car,pcGraphicsProfile);
   if(pcGraphicsDevice&&scene)applyPCTextureFiltering(renderer,scene,pcGraphicsProfile);
   if(pcGraphicsDevice&&scene)applyPCParallaxOcclusion(scene,pcGraphicsProfile);
@@ -3371,6 +3374,14 @@ function updateOpenWorldWeather(dt){
     if(destinationWindowGlow){const glow=sampleDestinationWindowGlow(light.nightBlend);destinationWindowGlow.material.opacity=glow.opacity;destinationWindowGlow.material.emissiveIntensity=glow.emissiveIntensity;destinationWindowGlow.mesh.visible=glow.visible;}
     if(ambientTraffic?.headlightMaterial){const response=sampleTrafficHeadlightResponse({nightBlend:light.nightBlend,rainIntensity:weather.rainIntensity,mistIntensity:weather.mistIntensity});ambientTraffic.headlightMaterial.opacity=response.opacity;ambientTraffic.headlightMaterial.emissiveIntensity=response.emissiveIntensity;}
   }
+  if(pcGraphicsDevice&&pcCloudState)updatePCVolumetricClouds(pcCloudState,{
+    dt,weather,wind:foliageWind,elapsedSeconds:weatherClock,
+    sunDirection:dayNightLighting?.sun?.position,
+    sunColor:dayNightLighting?.sun?.color,
+    ambientColor:dayNightLighting?.hemisphere?.color,
+    sunIntensity:dayNightLighting?.sun?.intensity??2.4,
+    ambientIntensity:dayNightLighting?.hemisphere?.intensity??.8
+  });
   if(dayNightLighting?.sun&&camera){camera.updateMatrixWorld();dayNightLighting.sun.getWorldDirection(foliageSunDirection).negate();foliageSunDirection.transformDirection(camera.matrixWorldInverse);}
   for(const material of foliageWindMaterials){
     const shader=material.userData.foliageWindShader;
