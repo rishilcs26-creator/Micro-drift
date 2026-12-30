@@ -88,6 +88,7 @@ import { createOpenWorldTireSprayState, stepOpenWorldTireSpray } from './openWor
 import { createOpenWorldRoadRippleState, stepOpenWorldRoadRipples } from './openWorldRoadRipples.js?v=tire-water-displacement-1';
 import { SOFT_GROUND_RUT_VISUAL_CAPACITY } from './softGroundRutVisuals.js?v=visible-soft-ground-tire-tracks-1';
 import { createOpenWorldGrassPlan } from './openWorldGrass.js?v=wind-swept-roadside-grass-1';
+import { partitionOpenWorldGroundCover } from './openWorldGroundCoverChunks.js?v=regional-groundcover-chunks-2km-1';
 import { partitionOpenWorldInstances } from './openWorldInstanceBatches.js?v=spatial-vegetation-culling-1';
 import { createOpenWorldInstanceLodPlan } from './openWorldInstanceLod.js?v=far-field-instance-density-lod-1';
 import { getOpenWorldVegetationLodProfile } from './openWorldVegetationLodProfile.js?v=biome-vegetation-streaming-profile-1';
@@ -239,7 +240,7 @@ const roadMarkingMaterials=[];
 const foliageWindMaterials=[];
 const openWorldVegetationVisibilityBatches=[];
 let openWorldVegetationVisibilityClock=0;
-function addOpenWorldVegetationBatch(mesh,cell,{cellSize=500,enterDistance=1800,exitDistance=enterDistance*1.12,farDensityRatio=null,minFarInstances=null,detailDistance=null,detailExitDistance=null}={}){
+function addOpenWorldVegetationBatch(mesh,cell,{cellSize=500,centerX=null,centerZ=null,enterDistance=1800,exitDistance=enterDistance*1.12,farDensityRatio=null,minFarInstances=null,detailDistance=null,detailExitDistance=null}={}){
   const lodProfile=getOpenWorldVegetationLodProfile(activeMapId,{pc:pcGraphicsDevice});
   farDensityRatio??=lodProfile.farDensityRatio;minFarInstances??=lodProfile.minFarInstances;
   detailDistance??=Math.min(2200,Math.max(600,enterDistance*.42*lodProfile.detailDistanceScale));
@@ -261,7 +262,7 @@ function addOpenWorldVegetationBatch(mesh,cell,{cellSize=500,enterDistance=1800,
       scene.add(proxyMesh);
     }
   }
-  const batch=createOpenWorldVisibilityBatch(mesh,cell,{cellSize,enterDistance,exitDistance,proxyMesh,detailDistance,detailExitDistance});
+  const batch=createOpenWorldVisibilityBatch(mesh,cell,{cellSize,centerX,centerZ,enterDistance,exitDistance,proxyMesh,detailDistance,detailExitDistance});
   openWorldVegetationVisibilityBatches.push(batch);
   scene.add(mesh);
   return mesh;
@@ -547,7 +548,7 @@ function flushBoxBatches(){
     // Static desk/track batches keep receiving the key light's shadow, but do
     // not enter the directional-light shadow pass. The moving player and rival
     // still cast dynamic shadows onto the world and each other.
-    mesh.castShadow=batch.parent!==scene;mesh.receiveShadow=true;mesh.frustumCulled=true;
+    mesh.castShadow=batch.parent!==scene&&batch.parent.userData?.castStaticShadows!==false;mesh.receiveShadow=true;mesh.frustumCulled=true;
     batch.boxes.forEach((box,index)=>{
       boxTransform.position.set(box.x,box.y,box.z);
       boxTransform.rotation.set(box.rx,box.ry,box.rz);
@@ -1248,14 +1249,14 @@ function buildWorld() {
       grassMaterial.customProgramCacheKey=()=>'macro-drift-roadside-grass-wind-v2';
       foliageWindMaterials.push(grassMaterial);
       const grassGeometry=new THREE.ConeGeometry(groundCoverProfile.radius*.55,.72*groundCoverProfile.height,4,1);
-      const grassCells=partitionOpenWorldInstances(grassPlan.grass,{cellSize:500});
+      const grassChunks=partitionOpenWorldGroundCover(grassPlan.grass,{extent:4300,chunkSize:2000,maxChunks:25});
       const grassColor=new THREE.Color();
-      grassCells.forEach(cell=>{
-        const grassMesh=new THREE.InstancedMesh(grassGeometry,grassMaterial,cell.items.length*grassBladeCount);
-        grassMesh.name='open-world-wind-swept-roadside-grass-'+cell.key;
+      grassChunks.chunks.forEach(chunk=>{
+        const grassMesh=new THREE.InstancedMesh(grassGeometry,grassMaterial,chunk.count*grassBladeCount);
+        grassMesh.name='open-world-wind-swept-roadside-grass-'+chunk.cx+'-'+chunk.cz;
         grassMesh.castShadow=false;grassMesh.receiveShadow=false;
         let bladeIndex=0;
-        for(const tuft of cell.items){
+        for(const tuft of chunk.grass){
           for(let blade=0;blade<grassBladeCount;blade++){
             const angle=tuft.rotation+blade*Math.PI*2/grassBladeCount;
             const radial=grassBladeCount>3?groundCoverProfile.radius*(blade%2===0?.58:1):.12;
@@ -1273,7 +1274,7 @@ function buildWorld() {
         }
         grassMesh.instanceMatrix.needsUpdate=true;
         if(grassMesh.instanceColor)grassMesh.instanceColor.needsUpdate=true;
-        grassMesh.computeBoundingSphere();addOpenWorldVegetationBatch(grassMesh,cell,{enterDistance:1550});
+        grassMesh.computeBoundingSphere();addOpenWorldVegetationBatch(grassMesh,{x:0,z:0},{cellSize:2000,centerX:chunk.centerX,centerZ:chunk.centerZ,enterDistance:1550});
       });
     }
     // Destination-specific low shrubs add layered roadside ecology with one instanced draw.
@@ -1694,7 +1695,7 @@ function buildWorld() {
     const architectureLodCells=createOpenWorldArchitectureLodCells(architecturePlan.buildings,{cellSize:500});
     const architectureProxyMaterial=mat(0x62686b,.92,.02);
     for(const cell of architectureLodCells){
-      const detailGroup=new THREE.Group(),proxyGroup=new THREE.Group();
+      const detailGroup=new THREE.Group(),proxyGroup=new THREE.Group();proxyGroup.userData.castStaticShadows=false;
       detailGroup.name='open-world-architecture-detail-cell-'+cell.key;
       proxyGroup.name='open-world-architecture-proxy-cell-'+cell.key;
       proxyGroup.visible=false;
