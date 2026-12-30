@@ -82,6 +82,13 @@ void AMacroDriftWeatherController::SetWeatherPreset(EMacroDriftWeather Preset,fl
     ApplyPresetTargets(Preset);
 }
 
+void AMacroDriftWeatherController::SetRainWind(FVector Direction,float SpeedCmPerSecond,float GustStrength)
+{
+    RainWindDirection=Direction.GetSafeNormal2D();
+    RainWindSpeed=FMath::Clamp(SpeedCmPerSecond,0.0f,1800.0f);
+    RainGustStrength=FMath::Clamp(GustStrength,0.0f,600.0f);
+}
+
 void AMacroDriftWeatherController::ApplyPresetTargets(EMacroDriftWeather Preset)
 {
     switch(Preset)
@@ -140,6 +147,7 @@ void AMacroDriftWeatherController::UpdateRain(float DeltaSeconds)
     if(RainUpdateAccumulator<0.033f) return;
     const float Step=RainUpdateAccumulator;
     RainUpdateAccumulator=0.0f;
+    RainWindTime+=Step;
     FVector ViewLocation=GetActorLocation();
     FRotator ViewRotation;
     if(APlayerController* PC=GetWorld()->GetFirstPlayerController())
@@ -151,8 +159,11 @@ void AMacroDriftWeatherController::UpdateRain(float DeltaSeconds)
         FTransform Transform;
         if(!RainStreaks->GetInstanceTransform(Index,Transform,false)) continue;
         FVector Location=Transform.GetLocation();
+        const float Gust=FMath::Sin(RainWindTime*0.83f+float(Index)*0.017f)*RainGustStrength;
+        const FVector WindDrift=RainWindDirection*(RainWindSpeed+Gust)*Step;
+        Location+=WindDrift;
         Location.Z-=Step*FMath::FRandRange(1500.0f,2300.0f);
-        if(Location.Z<-450.0f)
+        if(Location.Z<-450.0f||FMath::Abs(Location.X)>2100.0f||FMath::Abs(Location.Y)>2100.0f)
         {
             Location.X=FMath::FRandRange(-1800.0f,1800.0f);
             Location.Y=FMath::FRandRange(-1800.0f,1800.0f);
