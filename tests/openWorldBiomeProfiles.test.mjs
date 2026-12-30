@@ -42,7 +42,12 @@ test('unknown destination ids fall back safely without mutating shared profiles'
 test('world builder uses the selected destination profile for every ecology batch',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(main,/const biome=getOpenWorldBiomeProfile\(map\.id\)/);
- assert.ok(main.indexOf('const biome=getOpenWorldBiomeProfile(map.id)')<main.indexOf('maxRelief:biome.relief'),'biome profile must be initialized before terrain relief is built');
+ const mapIndex=main.indexOf("const map=MAPS[activeMapId]");
+  const biomeIndex=main.indexOf("const biome=getOpenWorldBiomeProfile(map.id)");
+  const firstOpenWorldBlock=main.indexOf("if(openWorldLayout){",mapIndex);
+  assert.ok(biomeIndex>mapIndex&&biomeIndex<firstOpenWorldBlock,'biome profile must be initialized in buildWorld scope before any open-world block');
+  assert.equal((main.match(/const biome=getOpenWorldBiomeProfile\(map\.id\)/g)||[]).length,1,'exactly one function-scope biome profile declaration is allowed');
+  assert.ok(biomeIndex<main.indexOf('maxRelief:biome.relief'),'biome profile must be initialized before terrain relief is built');
  assert.match(main,/treeCount:biome\.trees,extent:4300/);
  assert.match(main,/maxCount:biome\.grass,extent:4300/);
  assert.match(main,/maxCount:biome\.shrubs,minSpacing:9\.5/);

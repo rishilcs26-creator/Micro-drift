@@ -875,6 +875,7 @@ function buildWorld() {
   if(scene)scene.traverse(disposeSceneResource);
   boxBatches.clear();boxMaterialCache.clear();wheels.length=0;rivalDrivers.length=0;dynamicDominoes=[];windupKey=null;skidMarkMesh=null;skidMarkIndex=0;skidMarkClock=0;
   const map=MAPS[activeMapId],openWorldLayout=activeGameMode==='openWorld'?buildOpenWorldGeometry(map):null,trackData=openWorldLayout||buildTrackGeometry(map);
+   const biome=getOpenWorldBiomeProfile(map.id);
   openWorldRoadNetworkReport=openWorldLayout?auditOpenWorldRoadNetwork(trackData.roads,{endpointTolerance:1.5}):null;
   openWorldTerrainPlan=openWorldLayout?createOpenWorldTerrainPlan({halfExtent:5000,tileSize:500,baseSurface:map.offroad,seed:Object.keys(MAPS).indexOf(map.id)+1}):null;
   sceneryRoute=openWorldLayout?[]:map.route.map(([x,z])=>[x*MAP_WORLD_SCALE,z*MAP_WORLD_SCALE]);sceneryLaneWidth=openWorldLayout?0:map.laneWidth;sceneryPlacement=false;
@@ -928,7 +929,6 @@ function buildWorld() {
   createDriftSmoke();createDriftSparks();createOpenWorldTireSpray();
   // Free-roam uses continuous natural ground; legacy circuit mode retains its original themed surface materials.
   if(openWorldLayout){
-    const biome=getOpenWorldBiomeProfile(map.id);
     const naturalGround=texturedMaterial(0x526544,'grass',.98,0,{bumpScale:.045});
     setSurfaceRepeat('grass',180);
     addBox(scene,10000,.18,10000,naturalGround,0,-.22,0);
