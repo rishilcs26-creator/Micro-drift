@@ -4,6 +4,7 @@ import {MacroDriftEngine} from './engine.js';
 import {sampleOpenWorldTraffic} from './openWorldTraffic.js';
 import {createOpenWorldTrafficColliders} from './openWorldTrafficCollision.js';
 import {sampleFleetAvoidance} from './openWorldFleetAvoidance.js?v=qa-fleet-obstacle-avoidance-1';
+import {chooseFleetRecoveryWaypoint} from './openWorldFleetRecovery.js?v=qa-fleet-physical-recovery-1';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -110,10 +111,10 @@ export function createOpenWorldTestFleet(plan=[],{
  const agents=plan.slice(0,maxAgents).filter(v=>v&&Array.isArray(v.path)&&v.path.length&&Number.isFinite(v.length)&&v.length>0).map((vehicle,index)=>{
   const engine=new MacroDriftEngine(),start=sampleOpenWorldTraffic([vehicle],0)[0];
   engine.reset({x:start.x,z:start.z,yaw:start.yaw});
-  return {id:vehicle.id||'test-'+index,plan:vehicle,engine,latest:engine.snapshot(),elapsed:0,accumulator:0,yawRate:0,stuckFor:0,offRouteFor:0,sampleClock:0,lastImpact:0,collisionEvents:0,impactEvents:0,stuckEvents:0,offRouteEvents:0,engineErrors:0,boundaryEvents:0,recoveryEvents:0,avoidanceEvents:0,lastAvoidanceAt:-1e9,maxDeviation:0,maxSlip:0,maxSpeed:0,speedTotal:0,speedSamples:0,finite:true,events:[]};
+  return {id:vehicle.id||'test-'+index,plan:vehicle,engine,latest:engine.snapshot(),elapsed:0,accumulator:0,yawRate:0,stuckFor:0,offRouteFor:0,recoveryStage:0,recoveryElapsed:0,recoveryAttempts:0,recoveryStartX:start.x,recoveryStartZ:start.z,recoveryTarget:null,recoveryFailures:0,unreachable:false,sampleClock:0,lastImpact:0,collisionEvents:0,impactEvents:0,stuckEvents:0,offRouteEvents:0,engineErrors:0,boundaryEvents:0,recoveryEvents:0,avoidanceEvents:0,lastAvoidanceAt:-1e9,maxDeviation:0,maxSlip:0,maxSpeed:0,speedTotal:0,speedSamples:0,finite:true,events:[]};
  });
  const samples=[],events=[],visitedCells=new Set();
- let elapsed=0,cursor=0,totalSamples=0,collisionEvents=0,impactEvents=0,stuckEvents=0,offRouteEvents=0,avoidanceEvents=0,nonFiniteFrames=0,engineErrors=0,boundaryEvents=0,recoveryEvents=0,processedSteps=0,staticBroadphaseCandidates=0,dynamicBroadphaseCandidates=0,staticColliderSource=null,staticColliderIndex=null,lastFrameUpdateMs=0,totalFrameUpdateMs=0,maxFrameUpdateMs=0,frameCount=0,lastFrameAgentSteps=0,lastFrameTimeMs=0,adaptiveBatchSize=Math.min(batchSize,initialBatchSize),lastRequestedBatch=0;
+ let elapsed=0,cursor=0,totalSamples=0,collisionEvents=0,impactEvents=0,stuckEvents=0,offRouteEvents=0,avoidanceEvents=0,nonFiniteFrames=0,engineErrors=0,boundaryEvents=0,recoveryEvents=0,recoveryFailureEvents=0,processedSteps=0,staticBroadphaseCandidates=0,dynamicBroadphaseCandidates=0,staticColliderSource=null,staticColliderIndex=null,lastFrameUpdateMs=0,totalFrameUpdateMs=0,maxFrameUpdateMs=0,frameCount=0,lastFrameAgentSteps=0,lastFrameTimeMs=0,adaptiveBatchSize=Math.min(batchSize,initialBatchSize),lastRequestedBatch=0;
  const pushEvent=(agent,type,detail={})=>{
   const event={time:round(elapsed),mapId,vehicleId:agent.id,type,...detail};
   events.push(event);agent.events.push(event);
@@ -125,7 +126,8 @@ export function createOpenWorldTestFleet(plan=[],{
   if(type==='avoidance')avoidanceEvents++;
   if(type==='engine-error')engineErrors++;
   if(type==='boundary-exit')boundaryEvents++;
-  if(type==='recovery')recoveryEvents++;
+  if(type==='recovery'||type==='recovery-start'||type==='recovery-reverse'||type==='recovery-replan')recoveryEvents++;
+  if(type==='recovery-failed')recoveryFailureEvents++;
  };
  const updateCoverage=(x,z)=>{
   if(x< -halfExtent||x>halfExtent||z< -halfExtent||z>halfExtent)return null;
@@ -152,20 +154,46 @@ export function createOpenWorldTestFleet(plan=[],{
     agent.accumulator-=stepDt;agent.elapsed+=stepDt;
     const engine=agent.engine,current=agent.latest;
     const lookahead=clamp(.7+Math.abs(current.speed)*.04,.8,1.35);
-    const target=sampleOpenWorldTraffic([agent.plan],agent.elapsed+lookahead)[0];
-    const headingError=wrap(target.yaw-engine.yaw);
-    const speedTarget=clamp(agent.plan.speed*(Math.abs(headingError)>.75?.72:1),4.5,12.5);
+    const routeTarget=sampleOpenWorldTraffic([agent.plan],agent.elapsed+lookahead)[0];
+    agent.recoveryElapsed+=agent.recoveryStage?stepDt:0;
+    if(agent.recoveryStage===1){
+     const reverseProgress=Math.hypot(engine.x-agent.recoveryStartX,engine.z-agent.recoveryStartZ);
+     if(reverseProgress>=2.5){agent.recoveryStage=0;agent.recoveryElapsed=0;agent.recoveryAttempts=0;agent.recoveryTarget=null;agent.unreachable=false;pushEvent(agent,'recovery-reverse',{progress:round(reverseProgress),x:round(engine.x),z:round(engine.z)});}
+     else if(agent.recoveryElapsed>=1.6){
+      const waypoint=chooseFleetRecoveryWaypoint({x:engine.x,z:engine.z,plan:agent.plan,colliders:nearbyStaticColliders(engine.x,engine.z,staticColliderIndex,70),attempt:agent.recoveryAttempts});
+      if(waypoint){agent.recoveryStage=2;agent.recoveryElapsed=0;agent.recoveryTarget=waypoint;pushEvent(agent,'recovery-replan',{x:round(engine.x),z:round(engine.z),targetX:round(waypoint.x),targetZ:round(waypoint.z),attempt:agent.recoveryAttempts});}
+      else{agent.recoveryAttempts++;agent.recoveryFailures++;agent.recoveryStage=agent.recoveryAttempts>=3?3:1;agent.recoveryElapsed=0;agent.recoveryStartX=engine.x;agent.recoveryStartZ=engine.z;pushEvent(agent,'recovery-failed',{attempt:agent.recoveryAttempts,reason:'no-clear-local-waypoint',x:round(engine.x),z:round(engine.z)});if(agent.recoveryStage===3){agent.unreachable=true;pushEvent(agent,'unreachable',{attempts:agent.recoveryAttempts,x:round(engine.x),z:round(engine.z)});}}
+     }
+    }else if(agent.recoveryStage===2){
+     const targetDistance=Math.hypot(engine.x-agent.recoveryTarget.x,engine.z-agent.recoveryTarget.z);
+     if(targetDistance<4){agent.recoveryStage=0;agent.recoveryElapsed=0;agent.recoveryAttempts=0;agent.recoveryTarget=null;agent.unreachable=false;pushEvent(agent,'recovery',{result:'rejoined-route',x:round(engine.x),z:round(engine.z)});}
+     else if(agent.recoveryElapsed>=6){
+      agent.recoveryAttempts++;agent.recoveryFailures++;const waypoint=agent.recoveryAttempts<3?chooseFleetRecoveryWaypoint({x:engine.x,z:engine.z,plan:agent.plan,colliders:nearbyStaticColliders(engine.x,engine.z,staticColliderIndex,70),attempt:agent.recoveryAttempts}):null;
+      agent.recoveryElapsed=0;
+      if(waypoint){agent.recoveryTarget=waypoint;pushEvent(agent,'recovery-replan',{x:round(engine.x),z:round(engine.z),targetX:round(waypoint.x),targetZ:round(waypoint.z),attempt:agent.recoveryAttempts});}
+      else{agent.recoveryStage=3;agent.unreachable=true;pushEvent(agent,'recovery-failed',{attempt:agent.recoveryAttempts,reason:'rejoin-timeout',x:round(engine.x),z:round(engine.z)});pushEvent(agent,'unreachable',{attempts:agent.recoveryAttempts,x:round(engine.x),z:round(engine.z)});}
+     }
+    }else if(agent.recoveryStage===3&&agent.recoveryElapsed>=12){
+     agent.recoveryElapsed=0;const waypoint=chooseFleetRecoveryWaypoint({x:engine.x,z:engine.z,plan:agent.plan,colliders:nearbyStaticColliders(engine.x,engine.z,staticColliderIndex,70),attempt:agent.recoveryAttempts});
+     if(waypoint){agent.recoveryStage=2;agent.unreachable=false;agent.recoveryTarget=waypoint;pushEvent(agent,'recovery-replan',{x:round(engine.x),z:round(engine.z),targetX:round(waypoint.x),targetZ:round(waypoint.z),attempt:agent.recoveryAttempts});}
+    }
+    const target=agent.recoveryStage===2?agent.recoveryTarget:routeTarget;
+    const targetYaw=agent.recoveryStage===2?Math.atan2(target.x-engine.x,target.z-engine.z):target.yaw;
+    const headingError=wrap(targetYaw-engine.yaw);
+    const speedTarget=agent.recoveryStage===3?0:agent.recoveryStage===1?3.5:agent.recoveryStage===2?5.5:clamp(agent.plan.speed*(Math.abs(headingError)>.75?.72:1),4.5,12.5);
     const speedError=speedTarget-Math.abs(engine.speed);
-    const throttle=speedError>.35?clamp(.2+speedError*.27,.2,.86):0;
-    const brake=speedError<-.7?clamp((-speedError-.7)*.26,0,.65):0;
-    const desiredSteer=clamp(-headingError/Math.max(.1,engine.config.maxSteerAngle)*1.12,-1,1);
+    let throttle=speedError>.35?clamp(.2+speedError*.27,.2,.86):0;
+    let brake=speedError<-.7?clamp((-speedError-.7)*.26,0,.65):0;
+    let desiredSteer=agent.recoveryStage===1?0:clamp(-headingError/Math.max(.1,engine.config.maxSteerAngle)*1.12,-1,1);
+    const reversing=agent.recoveryStage===1;
+    if(agent.recoveryStage===3){throttle=0;brake=1;}
     const nearby=queryAgentSpatialHash(dynamicAgentIndex,engine.x,engine.z,{radius:30,excludeIndex:activeIndex,maxResults:8});
     dynamicBroadphaseCandidates+=nearby.candidatesChecked||0;
     const neighbours=nearby.map(item=>item.sample);
     // QA probes collide with one another and the world, never the player vehicle.
     const dynamic=createOpenWorldTrafficColliders(neighbours,{maxVehicles:Math.min(16,neighbours.length)});
     const staticColliders=nearbyStaticColliders(engine.x,engine.z,staticColliderIndex);staticBroadphaseCandidates+=staticColliders.segments.length+staticColliders.circles.length;
-    const avoidance=sampleFleetAvoidance({x:engine.x,z:engine.z,yaw:engine.yaw,speed:engine.speed,desiredSteer,currentSteer:engine.steer,maxSteerAngle:engine.config.maxSteerAngle,wheelbase:engine.config.wheelbase,staticColliders,neighbors:neighbours});
+    const avoidance=sampleFleetAvoidance({x:engine.x,z:engine.z,yaw:engine.yaw,speed:reversing?-Math.max(2,Math.abs(engine.speed)):engine.speed,desiredSteer,currentSteer:engine.steer,maxSteerAngle:engine.config.maxSteerAngle,wheelbase:engine.config.wheelbase,staticColliders,neighbors:neighbours});
     const steer=avoidance.steer,effectiveThrottle=throttle*(avoidance.speedScale??1),effectiveBrake=Math.max(brake,(1-(avoidance.speedScale??1))*.55);
     if(avoidance.active&&agent.elapsed-agent.lastAvoidanceAt>=.75){agent.avoidanceEvents++;agent.lastAvoidanceAt=agent.elapsed;pushEvent(agent,'avoidance',{requestedSteer:round(desiredSteer),selectedSteer:round(steer),risk:avoidance.risk,speedScale:round(avoidance.speedScale??1),x:round(engine.x),z:round(engine.z)});}
     const physicsBounds=bounds?{...bounds,colliders:{
@@ -175,7 +203,7 @@ export function createOpenWorldTestFleet(plan=[],{
     try{
      const previousCollisions=engine.collisionCount;
      const sim=engine.step(stepDt,{
-      throttle:effectiveThrottle,brake:effectiveBrake,steer,handbrake:false,boost:false,reverse:false,
+      throttle:effectiveThrottle,brake:effectiveBrake,steer,handbrake:false,boost:false,reverse:reversing,
       surface:typeof surfaceAt==='function'?surfaceAt(engine.x,engine.z):'grass',
       surfaceAt:typeof surfaceAt==='function'?surfaceAt:null,
       terrainHeightAt:typeof terrainHeightAt==='function'?terrainHeightAt:null
@@ -192,11 +220,10 @@ export function createOpenWorldTestFleet(plan=[],{
      agent.finite=agent.finite&&finiteState(sim);
      if(!agent.finite){nonFiniteFrames++;pushEvent(agent,'non-finite',{x:round(sim.x),z:round(sim.z),speed:round(sim.speed)});}
      if(Math.abs(sim.speed)<.38&&effectiveThrottle>.2)agent.stuckFor+=stepDt;else agent.stuckFor=0;
-     if(agent.stuckFor>=stuckThreshold){
-      agent.stuckEvents++;pushEvent(agent,'stuck',{duration:round(agent.stuckFor),x:round(sim.x),z:round(sim.z),surface:sim.surface});
-      const resumeDistance=35,resumeTime=agent.elapsed+resumeDistance/Math.max(1,agent.plan.speed),resume=sampleOpenWorldTraffic([agent.plan],resumeTime)[0];
-      agent.elapsed=resumeTime;agent.latest=agent.engine.reset({x:resume.x,z:resume.z,yaw:resume.yaw});agent.accumulator=0;agent.yawRate=0;agent.stuckFor=0;agent.offRouteFor=0;
-      pushEvent(agent,'recovery',{fromX:round(sim.x),fromZ:round(sim.z),toX:round(resume.x),toZ:round(resume.z),skippedMetres:resumeDistance});
+     if(agent.stuckFor>=stuckThreshold&&agent.recoveryStage===0){
+      agent.stuckEvents++;agent.recoveryAttempts=0;agent.recoveryStage=1;agent.recoveryElapsed=0;agent.recoveryStartX=sim.x;agent.recoveryStartZ=sim.z;agent.recoveryTarget=null;agent.unreachable=false;agent.stuckFor=0;
+      pushEvent(agent,'stuck',{duration:round(stuckThreshold),x:round(sim.x),z:round(sim.z),surface:sim.surface});
+      pushEvent(agent,'recovery-start',{method:'reverse-then-local-rejoin',x:round(sim.x),z:round(sim.z)});
      }
      if(deviation>offRouteThreshold)agent.offRouteFor+=stepDt;else agent.offRouteFor=0;
      if(agent.offRouteFor>=1.5){agent.offRouteEvents++;pushEvent(agent,'off-route',{deviation:round(deviation),x:round(sim.x),z:round(sim.z),surface:sim.surface});agent.offRouteFor=0;}
@@ -223,12 +250,12 @@ export function createOpenWorldTestFleet(plan=[],{
    const speedSamples=agents.reduce((sum,a)=>sum+a.speedSamples,0),speedTotal=agents.reduce((sum,a)=>sum+a.speedTotal,0),totalCells=gridColumns*gridRows;
    return {mapId,agentCount:agents.length,elapsedSeconds:round(elapsed),processedPhysicsSteps:processedSteps,staticBroadphaseCandidates,dynamicBroadphaseCandidates,sampleCount:samples.length,totalSamples,performance:{lastFrameUpdateMs:round(lastFrameUpdateMs),meanFrameUpdateMs:round(frameCount?totalFrameUpdateMs/frameCount:0),maxFrameUpdateMs:round(maxFrameUpdateMs),lastFrameTimeMs:round(lastFrameTimeMs),targetFrameMs,budgetMs:frameBudgetMs,lastFrameAgentSteps,batchBudget:adaptiveBatchSize,maxBatchSize:batchSize,requestedBatch:lastRequestedBatch,frameBudgetMs,staticCandidatesPerPhysicsStep:round(processedSteps?staticBroadphaseCandidates/processedSteps:0)},
     coverage:{visitedCells:visitedCells.size,totalCells,remainingCells:Math.max(0,totalCells-visitedCells.size),percent:round(visitedCells.size/totalCells*100),gridColumns,gridRows,halfExtent,visitedCellIds:[...visitedCells].sort((a,b)=>a-b)},
-    collisionEvents,impactEvents,stuckEvents,offRouteEvents,avoidanceEvents,recoveryEvents,nonFiniteFrames,engineErrors,boundaryEvents,
+    collisionEvents,impactEvents,stuckEvents,offRouteEvents,avoidanceEvents,recoveryEvents,recoveryFailureEvents,unreachableAgents:agents.filter(a=>a.unreachable).length,nonFiniteFrames,engineErrors,boundaryEvents,
     meanSpeed:speedSamples?round(speedTotal/speedSamples):0,
     maxDeviation:round(Math.max(0,...agents.map(a=>a.maxDeviation))),
     maxSlipAngle:round(Math.max(0,...agents.map(a=>a.maxSlip))),
     maxSpeed:round(Math.max(0,...agents.map(a=>a.maxSpeed))),
-    agents:agents.map(a=>({id:a.id,cellId:a.plan.cellId,routeIndex:a.plan.routeIndex,collisionEvents:a.collisionEvents,impactEvents:a.impactEvents,stuckEvents:a.stuckEvents,offRouteEvents:a.offRouteEvents,avoidanceEvents:a.avoidanceEvents,recoveryEvents:a.recoveryEvents,engineErrors:a.engineErrors,boundaryEvents:a.boundaryEvents,maxDeviation:round(a.maxDeviation),maxSlipAngle:round(a.maxSlip),maxSpeed:round(a.maxSpeed),meanSpeed:a.speedSamples?round(a.speedTotal/a.speedSamples):0,finite:a.finite})),
+    agents:agents.map(a=>({id:a.id,cellId:a.plan.cellId,routeIndex:a.plan.routeIndex,collisionEvents:a.collisionEvents,impactEvents:a.impactEvents,stuckEvents:a.stuckEvents,offRouteEvents:a.offRouteEvents,avoidanceEvents:a.avoidanceEvents,recoveryEvents:a.recoveryEvents,recoveryFailures:a.recoveryFailures,unreachable:a.unreachable,recoveryStage:a.recoveryStage,engineErrors:a.engineErrors,boundaryEvents:a.boundaryEvents,maxDeviation:round(a.maxDeviation),maxSlipAngle:round(a.maxSlip),maxSpeed:round(a.maxSpeed),meanSpeed:a.speedSamples?round(a.speedTotal/a.speedSamples):0,finite:a.finite})),
     recentSamples:samples.slice(-48),incidents:events.slice(-60)
    };
   }
