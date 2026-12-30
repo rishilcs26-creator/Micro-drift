@@ -762,3 +762,14 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - `auditMountainStreamFlow` measures path length, net outlet drop, uphill segment count, maximum reverse grade and waterfall candidates. It flags missing downhill outlets and reverse grades above the configured limit.
 - The audit is included with the map's existing road audits in the QA report and ChatGPT-ready summary. It is diagnostic; it does not claim a full hydrodynamic solver or reshape the mountain channel bed.
 - Local uphill reversals remain visible as review flags rather than being hidden by the endpoint direction choice.
+
+
+## Telemetry-driven QA recovery and report corrections
+
+- The supplied domino report recorded two agents repeatedly trapped by avoidance: coverage-117 on sand near (-1408, 1121), and coverage-75 on dirt near (-1402, -1089). Reverse progress was being treated as the end of recovery, so neither agent was required to reach a safe local route waypoint.
+- Recovery now uses reverse as an escape phase only. After sufficient reverse progress it selects a collision-checked, terrain-aware local rejoin waypoint and enters the route-rejoin phase. A successful recovery is counted only after the vehicle reaches that target; failed waypoint selection and unreachable outcomes remain explicit.
+- Fleet telemetry adds recoverySuccessEvents and per-agent recoverySuccesses, separating recovery actions from completed rejoins.
+- The legacy fleet-wide maxSlipAngle remains radians for compatibility; maxSlipAngleDegrees is now exported explicitly. Per-surface slip fields are degrees and now include explicit degree aliases.
+- The ChatGPT summary reports mean and peak worker update costs separately, labels the most recent frame as last frame, includes high-slip surfaces and the top three incident agents with last recorded coordinates. This avoids treating a single peak as the typical update cost and makes hotspots actionable.
+- In the supplied snapshot, mean worker update was 1.941 ms, peak 30 ms against a 2.5 ms budget, and last frame 17 ms against a 33 ms target. This is a mobile-profile browser observation, not a target-PC benchmark.
+- The supplied snapshot contained 16,802 physics steps but only 256/2,500 measured coverage cells visited (10.24%). Route allocation is not counted as visited coverage; long-running sweeps are still needed to assess eventual completion.

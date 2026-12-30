@@ -111,10 +111,10 @@ export function createOpenWorldTestFleet(plan=[],{
  const agents=plan.slice(0,maxAgents).filter(v=>v&&Array.isArray(v.path)&&v.path.length&&Number.isFinite(v.length)&&v.length>0).map((vehicle,index)=>{
   const engine=new MacroDriftEngine(),start=sampleOpenWorldTraffic([vehicle],0)[0];
   engine.reset({x:start.x,z:start.z,yaw:start.yaw});
-  return {id:vehicle.id||'test-'+index,plan:vehicle,engine,latest:engine.snapshot(),elapsed:0,accumulator:0,yawRate:0,stuckFor:0,offRouteFor:0,recoveryStage:0,recoveryElapsed:0,recoveryAttempts:0,recoveryStartX:start.x,recoveryStartZ:start.z,recoveryTarget:null,recoveryFailures:0,unreachable:false,sampleClock:0,lastImpact:0,collisionEvents:0,impactEvents:0,stuckEvents:0,offRouteEvents:0,engineErrors:0,boundaryEvents:0,recoveryEvents:0,avoidanceEvents:0,lastAvoidanceAt:-1e9,maxDeviation:0,maxSlip:0,maxSpeed:0,speedTotal:0,speedSamples:0,finite:true,events:[]};
+  return {id:vehicle.id||'test-'+index,plan:vehicle,engine,latest:engine.snapshot(),elapsed:0,accumulator:0,yawRate:0,stuckFor:0,offRouteFor:0,recoveryStage:0,recoveryElapsed:0,recoveryAttempts:0,recoveryStartX:start.x,recoveryStartZ:start.z,recoveryTarget:null,recoveryFailures:0,unreachable:false,sampleClock:0,lastImpact:0,collisionEvents:0,impactEvents:0,stuckEvents:0,offRouteEvents:0,engineErrors:0,boundaryEvents:0,recoveryEvents:0,recoverySuccesses:0,avoidanceEvents:0,lastAvoidanceAt:-1e9,maxDeviation:0,maxSlip:0,maxSpeed:0,speedTotal:0,speedSamples:0,finite:true,events:[]};
  });
  const samples=[],events=[],surfaceStats=new Map(),visitedCells=new Set(),coverageVisitCounts=new Uint32Array(gridColumns*gridRows),coverageFirstVisitSeconds=Array(gridColumns*gridRows).fill(null),coverageLastVisitSeconds=Array(gridColumns*gridRows).fill(null);
- let elapsed=0,cursor=0,totalSamples=0,collisionEvents=0,impactEvents=0,stuckEvents=0,offRouteEvents=0,avoidanceEvents=0,nonFiniteFrames=0,engineErrors=0,boundaryEvents=0,recoveryEvents=0,recoveryFailureEvents=0,processedSteps=0,staticBroadphaseCandidates=0,dynamicBroadphaseCandidates=0,staticColliderSource=null,staticColliderIndex=null,lastFrameUpdateMs=0,totalFrameUpdateMs=0,maxFrameUpdateMs=0,estimatedAgentStepMs=0,frameCount=0,lastFrameAgentSteps=0,lastFrameTimeMs=0,adaptiveBatchSize=Math.min(batchSize,initialBatchSize),lastRequestedBatch=0;
+ let elapsed=0,cursor=0,totalSamples=0,collisionEvents=0,impactEvents=0,stuckEvents=0,offRouteEvents=0,avoidanceEvents=0,nonFiniteFrames=0,engineErrors=0,boundaryEvents=0,recoveryEvents=0,recoveryFailureEvents=0,recoverySuccessEvents=0,processedSteps=0,staticBroadphaseCandidates=0,dynamicBroadphaseCandidates=0,staticColliderSource=null,staticColliderIndex=null,lastFrameUpdateMs=0,totalFrameUpdateMs=0,maxFrameUpdateMs=0,estimatedAgentStepMs=0,frameCount=0,lastFrameAgentSteps=0,lastFrameTimeMs=0,adaptiveBatchSize=Math.min(batchSize,initialBatchSize),lastRequestedBatch=0;
  const pushEvent=(agent,type,detail={})=>{
   const event={time:round(elapsed),mapId,vehicleId:agent.id,type,...detail};
   events.push(event);agent.events.push(event);
@@ -127,6 +127,7 @@ export function createOpenWorldTestFleet(plan=[],{
   if(type==='engine-error')engineErrors++;
   if(type==='boundary-exit')boundaryEvents++;
   if(type==='recovery'||type==='recovery-start'||type==='recovery-reverse'||type==='recovery-replan'){recoveryEvents++;agent.recoveryEvents++;}
+  if(type==='recovery'&&detail.result==='rejoined-route'){recoverySuccessEvents++;agent.recoverySuccesses++;}
   if(type==='recovery-failed')recoveryFailureEvents++;
  };
  const updateCoverage=(x,z)=>{
@@ -158,7 +159,20 @@ export function createOpenWorldTestFleet(plan=[],{
     agent.recoveryElapsed+=agent.recoveryStage?stepDt:0;
     if(agent.recoveryStage===1){
      const reverseProgress=Math.hypot(engine.x-agent.recoveryStartX,engine.z-agent.recoveryStartZ);
-     if(reverseProgress>=2.5){agent.recoveryStage=0;agent.recoveryElapsed=0;agent.recoveryAttempts=0;agent.recoveryTarget=null;agent.unreachable=false;pushEvent(agent,'recovery-reverse',{progress:round(reverseProgress),x:round(engine.x),z:round(engine.z)});}
+     if(reverseProgress>=2.5){
+      agent.recoveryElapsed=0;
+      pushEvent(agent,'recovery-reverse',{progress:round(reverseProgress),x:round(engine.x),z:round(engine.z)});
+      const waypoint=chooseFleetRecoveryWaypoint({x:engine.x,z:engine.z,plan:agent.plan,colliders:nearbyStaticColliders(engine.x,engine.z,staticColliderIndex,70),attempt:agent.recoveryAttempts,terrainHeightAt,surfaceAt});
+      if(waypoint){
+       agent.recoveryStage=2;agent.recoveryTarget=waypoint;agent.unreachable=false;
+       pushEvent(agent,'recovery-replan',{x:round(engine.x),z:round(engine.z),targetX:round(waypoint.x),targetZ:round(waypoint.z),terrainGrade:waypoint.terrainGrade,terrainClimb:waypoint.terrainClimb,surfacePenalty:waypoint.surfacePenalty,attempt:agent.recoveryAttempts});
+      }else{
+       agent.recoveryAttempts++;agent.recoveryFailures++;agent.recoveryStartX=engine.x;agent.recoveryStartZ=engine.z;
+       agent.recoveryStage=agent.recoveryAttempts>=3?3:1;
+       pushEvent(agent,'recovery-failed',{attempt:agent.recoveryAttempts,reason:'no-clear-local-waypoint-after-reverse',x:round(engine.x),z:round(engine.z)});
+       if(agent.recoveryStage===3){agent.unreachable=true;pushEvent(agent,'unreachable',{attempts:agent.recoveryAttempts,x:round(engine.x),z:round(engine.z)});}
+      }
+     }
      else if(agent.recoveryElapsed>=1.6){
       const waypoint=chooseFleetRecoveryWaypoint({x:engine.x,z:engine.z,plan:agent.plan,colliders:nearbyStaticColliders(engine.x,engine.z,staticColliderIndex,70),attempt:agent.recoveryAttempts,terrainHeightAt,surfaceAt});
       if(waypoint){agent.recoveryStage=2;agent.recoveryElapsed=0;agent.recoveryTarget=waypoint;pushEvent(agent,'recovery-replan',{x:round(engine.x),z:round(engine.z),targetX:round(waypoint.x),targetZ:round(waypoint.z),terrainGrade:waypoint.terrainGrade,terrainClimb:waypoint.terrainClimb,surfacePenalty:waypoint.surfacePenalty,attempt:agent.recoveryAttempts});}
@@ -261,12 +275,13 @@ export function createOpenWorldTestFleet(plan=[],{
    const speedSamples=agents.reduce((sum,a)=>sum+a.speedSamples,0),speedTotal=agents.reduce((sum,a)=>sum+a.speedTotal,0),totalCells=gridColumns*gridRows;
    return {mapId,agentCount:agents.length,elapsedSeconds:round(elapsed),processedPhysicsSteps:processedSteps,staticBroadphaseCandidates,dynamicBroadphaseCandidates,sampleCount:samples.length,totalSamples,performance:{lastFrameUpdateMs:round(lastFrameUpdateMs),meanFrameUpdateMs:round(frameCount?totalFrameUpdateMs/frameCount:0),maxFrameUpdateMs:round(maxFrameUpdateMs),lastFrameTimeMs:round(lastFrameTimeMs),targetFrameMs,budgetMs:frameBudgetMs,lastFrameAgentSteps,estimatedAgentStepMs:round(estimatedAgentStepMs),singleStepOverBudget:lastFrameAgentSteps===1&&lastFrameUpdateMs>frameBudgetMs,batchBudget:adaptiveBatchSize,maxBatchSize:batchSize,requestedBatch:lastRequestedBatch,frameBudgetMs,staticCandidatesPerPhysicsStep:round(processedSteps?staticBroadphaseCandidates/processedSteps:0)},
     coverage:{visitedCells:visitedCells.size,totalCells,remainingCells:Math.max(0,totalCells-visitedCells.size),percent:round(visitedCells.size/totalCells*100),gridColumns,gridRows,halfExtent,visitedCellIds:[...visitedCells].sort((a,b)=>a-b),visitCounts:Array.from(coverageVisitCounts),firstVisitSeconds:coverageFirstVisitSeconds.slice(),lastVisitSeconds:coverageLastVisitSeconds.slice()},
-    collisionEvents,impactEvents,stuckEvents,offRouteEvents,avoidanceEvents,recoveryEvents,recoveryFailureEvents,unreachableAgents:agents.filter(a=>a.unreachable).length,nonFiniteFrames,engineErrors,boundaryEvents,
-    meanSpeed:speedSamples?round(speedTotal/speedSamples):0,surfaceStats:[...surfaceStats.entries()].map(([surface,s])=>({surface,samples:s.samples,meanSpeed:round(s.speedTotal/s.samples),meanSlipAngle:round(s.slipTotal/s.samples),maxSlipAngle:round(s.maxSlipAngle),meanWheelSlipRatio:round(s.wheelSlipTotal/s.samples),maxWheelSlipRatio:round(s.maxWheelSlipRatio),collisionEvents:s.collisionEvents,impactEvents:s.impactEvents,meanDamage:round(s.damageTotal/s.samples),maxDamage:round(s.maxDamage)})).sort((a,b)=>b.samples-a.samples),
+    collisionEvents,impactEvents,stuckEvents,offRouteEvents,avoidanceEvents,recoveryEvents,recoverySuccessEvents,recoveryFailureEvents,unreachableAgents:agents.filter(a=>a.unreachable).length,nonFiniteFrames,engineErrors,boundaryEvents,
+    meanSpeed:speedSamples?round(speedTotal/speedSamples):0,surfaceStats:[...surfaceStats.entries()].map(([surface,s])=>({surface,samples:s.samples,meanSpeed:round(s.speedTotal/s.samples),meanSlipAngle:round(s.slipTotal/s.samples),maxSlipAngle:round(s.maxSlipAngle),meanSlipAngleDegrees:round(s.slipTotal/s.samples),maxSlipAngleDegrees:round(s.maxSlipAngle),meanWheelSlipRatio:round(s.wheelSlipTotal/s.samples),maxWheelSlipRatio:round(s.maxWheelSlipRatio),collisionEvents:s.collisionEvents,impactEvents:s.impactEvents,meanDamage:round(s.damageTotal/s.samples),maxDamage:round(s.maxDamage)})).sort((a,b)=>b.samples-a.samples),
     maxDeviation:round(Math.max(0,...agents.map(a=>a.maxDeviation))),
     maxSlipAngle:round(Math.max(0,...agents.map(a=>a.maxSlip))),
+    maxSlipAngleDegrees:round(Math.max(0,...agents.map(a=>a.maxSlip))*180/Math.PI),
     maxSpeed:round(Math.max(0,...agents.map(a=>a.maxSpeed))),
-    agents:agents.map(a=>({id:a.id,cellId:a.plan.cellId,routeIndex:a.plan.routeIndex,collisionEvents:a.collisionEvents,impactEvents:a.impactEvents,stuckEvents:a.stuckEvents,offRouteEvents:a.offRouteEvents,avoidanceEvents:a.avoidanceEvents,recoveryEvents:a.recoveryEvents,recoveryFailures:a.recoveryFailures,unreachable:a.unreachable,recoveryStage:a.recoveryStage,engineErrors:a.engineErrors,boundaryEvents:a.boundaryEvents,maxDeviation:round(a.maxDeviation),maxSlipAngle:round(a.maxSlip),maxSpeed:round(a.maxSpeed),meanSpeed:a.speedSamples?round(a.speedTotal/a.speedSamples):0,finite:a.finite})),
+    agents:agents.map(a=>({id:a.id,cellId:a.plan.cellId,routeIndex:a.plan.routeIndex,collisionEvents:a.collisionEvents,impactEvents:a.impactEvents,stuckEvents:a.stuckEvents,offRouteEvents:a.offRouteEvents,avoidanceEvents:a.avoidanceEvents,recoveryEvents:a.recoveryEvents,recoverySuccesses:a.recoverySuccesses,recoveryFailures:a.recoveryFailures,unreachable:a.unreachable,recoveryStage:a.recoveryStage,engineErrors:a.engineErrors,boundaryEvents:a.boundaryEvents,maxDeviation:round(a.maxDeviation),maxSlipAngle:round(a.maxSlip),maxSpeed:round(a.maxSpeed),meanSpeed:a.speedSamples?round(a.speedTotal/a.speedSamples):0,finite:a.finite})),
     recentSamples:samples.slice(-48),incidents:events.slice(-60)
    };
   }
