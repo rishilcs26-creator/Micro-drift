@@ -6,7 +6,7 @@ export const sampleLandscapeApronFade=(distance,start,end)=>{
  const t=clamp((distance-start)/(end-start),0,1);
  return t*t*t*(t*(t*6-15)+10);
 };
-const smooth=t=>sampleLandscapeApronFade(t,0,1);
+const smooth=t=>{t=clamp(t,0,1);return t*t*t*(t*(t*6-15)+10);};
 import { distanceToRoadEnvelope } from './openWorldRoadSafety.js?v=roadside-safety-envelope-1';
 export function createLandscapeApronPlan({roads=[],extent=1600,segments=160,seed=1,roadClearance=42,maxRelief=56,edgeFade=190,detailExtent=520,detailSeed=seed,detailRoadClearance=32,detailMaxRelief=13}={}){
  if(!Array.isArray(roads)||!Number.isFinite(extent)||extent<600||!Number.isInteger(segments)||segments<24||segments>512||!Number.isInteger(seed)||!Number.isFinite(roadClearance)||roadClearance<0||!Number.isFinite(maxRelief)||maxRelief<0||!Number.isFinite(edgeFade)||edgeFade<=0||edgeFade>=extent||!Number.isFinite(detailExtent)||detailExtent<0||!Number.isInteger(detailSeed)||!Number.isFinite(detailRoadClearance)||detailRoadClearance<0||!Number.isFinite(detailMaxRelief)||detailMaxRelief<0)throw new RangeError('Landscape apron settings are invalid');
