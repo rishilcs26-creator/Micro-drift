@@ -71,10 +71,10 @@ export function createOpenWorldTestFleet(plan=[],{
   if(type==='boundary-exit')boundaryEvents++;
  };
  const updateCoverage=(x,z)=>{
-  if(x< -halfExtent||x>halfExtent||z< -halfExtent||z>halfExtent)return false;
+  if(x< -halfExtent||x>halfExtent||z< -halfExtent||z>halfExtent)return null;
   const cellX=clamp(Math.floor((x+halfExtent)/(2*halfExtent)*gridColumns),0,gridColumns-1);
   const cellZ=clamp(Math.floor((z+halfExtent)/(2*halfExtent)*gridRows),0,gridRows-1);
-  visitedCells.add(cellZ*gridColumns+cellX);return true;
+  const cellId=cellZ*gridColumns+cellX;visitedCells.add(cellId);return cellId;
  };
  return {
   mapId,agents,
@@ -130,12 +130,12 @@ export function createOpenWorldTestFleet(plan=[],{
      if(agent.stuckFor>=stuckThreshold){agent.stuckEvents++;pushEvent(agent,'stuck',{duration:round(agent.stuckFor),x:round(sim.x),z:round(sim.z)});agent.stuckFor=0;}
      if(deviation>offRouteThreshold)agent.offRouteFor+=stepDt;else agent.offRouteFor=0;
      if(agent.offRouteFor>=1.5){agent.offRouteEvents++;pushEvent(agent,'off-route',{deviation:round(deviation),x:round(sim.x),z:round(sim.z),surface:sim.surface});agent.offRouteFor=0;}
-     if(!updateCoverage(sim.x,sim.z)){agent.boundaryEvents++;pushEvent(agent,'boundary-exit',{x:round(sim.x),z:round(sim.z)});}
+     const coverageCellId=updateCoverage(sim.x,sim.z);if(coverageCellId===null){agent.boundaryEvents++;pushEvent(agent,'boundary-exit',{x:round(sim.x),z:round(sim.z)});}
      agent.sampleClock+=stepDt;
      if(agent.sampleClock>=sampleInterval){
       agent.sampleClock%=sampleInterval;totalSamples++;
       const s=vehicleSample(agent);
-      samples.push({time:round(elapsed),mapId,vehicleId:agent.id,x:round(s.x),z:round(s.z),yaw:round(s.yaw),speed:round(s.speed),throttle:round(s.throttle),brake:round(s.brakeIntensity),steer:round(s.steer),slipAngle:round(s.slipAngle),wheelSlipRatio:round(s.wheelSlipRatio),surface:s.surface,routeDeviation:round(deviation),collisionCount:s.collisionCount,impactSpeed:round(s.impactSpeed),damage:round(s.damage),finite:agent.finite,cellId:s.cellId});
+      samples.push({time:round(elapsed),mapId,vehicleId:agent.id,x:round(s.x),z:round(s.z),yaw:round(s.yaw),speed:round(s.speed),throttle:round(s.throttle),brake:round(s.brakeIntensity),steer:round(s.steer),slipAngle:round(s.slipAngle),wheelSlipRatio:round(s.wheelSlipRatio),surface:s.surface,routeDeviation:round(deviation),collisionCount:s.collisionCount,impactSpeed:round(s.impactSpeed),damage:round(s.damage),finite:agent.finite,routeCellId:s.cellId,coverageCellId});
       if(samples.length>sampleCapacity)samples.shift();
      }
     }catch(error){
@@ -149,7 +149,7 @@ export function createOpenWorldTestFleet(plan=[],{
   getReport(){
    const speedSamples=agents.reduce((sum,a)=>sum+a.speedSamples,0),speedTotal=agents.reduce((sum,a)=>sum+a.speedTotal,0),totalCells=gridColumns*gridRows;
    return {mapId,agentCount:agents.length,elapsedSeconds:round(elapsed),processedPhysicsSteps:processedSteps,sampleCount:samples.length,totalSamples,
-    coverage:{visitedCells:visitedCells.size,totalCells,remainingCells:Math.max(0,totalCells-visitedCells.size),percent:round(visitedCells.size/totalCells*100),gridColumns,gridRows,halfExtent},
+    coverage:{visitedCells:visitedCells.size,totalCells,remainingCells:Math.max(0,totalCells-visitedCells.size),percent:round(visitedCells.size/totalCells*100),gridColumns,gridRows,halfExtent,visitedCellIds:[...visitedCells].sort((a,b)=>a-b)},
     collisionEvents,impactEvents,stuckEvents,offRouteEvents,nonFiniteFrames,engineErrors,boundaryEvents,
     meanSpeed:speedSamples?round(speedTotal/speedSamples):0,
     maxDeviation:round(Math.max(0,...agents.map(a=>a.maxDeviation))),
