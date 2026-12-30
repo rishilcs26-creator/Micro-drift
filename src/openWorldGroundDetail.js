@@ -9,7 +9,7 @@ export function createOpenWorldGroundDetailConfig({
 }={}){
   const values={macroScale,mesoScale,microScale,textureRepeat};
   for(const [name,value] of Object.entries(values)){
-    if(!Number.isFinite(value)||value<=0||value>80)throw new RangeError(`Ground detail \${name} must be in (0, 80].`);
+    if(!Number.isFinite(value)||value<=0||value>80)throw new RangeError(`Ground detail ${name} must be in (0, 80].`);
   }
   if(!(macroScale<mesoScale&&mesoScale<microScale))throw new RangeError('Ground detail scales must increase from macro to micro.');
   if(!Number.isInteger(pcSubdivisions)||pcSubdivisions<4||pcSubdivisions>16||
