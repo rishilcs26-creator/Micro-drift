@@ -124,7 +124,7 @@ flowchart TD
 
 ## Repository size and code families
 
-Repository inventory at the time this map was authored: **207 JavaScript source modules** and **208 Node regression test files**. The generator maintains exact counts and a full file-level inventory.
+Repository inventory at the time this map was authored: **209 JavaScript source modules** and **210 Node regression test files**. The generator maintains exact counts and a full file-level inventory.
 
 | System family | Main entry points / representative modules | Responsibility |
 |---|---|---|
@@ -213,7 +213,7 @@ Repository inventory at the time this map was authored: **207 JavaScript source 
 
 ## Test and evidence map
 
-The suite currently contains 208 `.test.mjs` files. Important test families include:
+The suite currently contains 210 `.test.mjs` files. Important test families include:
 
 | Test family | Representative files | What it checks |
 |---|---|---|
@@ -232,7 +232,6 @@ The suite currently contains 208 `.test.mjs` files. Important test families incl
 ## CI and release workflows
 
 - `.github/workflows/validate.yml` — JavaScript syntax and complete Node regression suite for build branches and pull requests.
-- `.github/workflows/vehicle-regression.yml` — vehicle module syntax and complete regression suite.
 - `.github/workflows/vehicle-geometry-diagnostics.yml` — downloads pinned original GLBs, validates package and publishes wheel-geometry diagnostics.
 - `.github/workflows/mobile-assets.yml` — generates and verifies mobile GLB LODs; secondary compatibility pipeline.
 - `.github/workflows/static.yml` — main-branch GitHub Pages deployment; includes validation and original-vehicle asset installation.
@@ -667,7 +666,6 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - `.github/workflows/static.yml`
 - `.github/workflows/validate.yml`
 - `.github/workflows/vehicle-geometry-diagnostics.yml`
-- `.github/workflows/vehicle-regression.yml`
 - `.github/workflows/vehicle-release-dispatch.yml`
 
 
