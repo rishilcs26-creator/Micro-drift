@@ -30,3 +30,14 @@ test('generated Alpine Pass map places the dynamic weather controller',()=>{
  assert.match(script,/MacroDriftWeatherController/);
  assert.match(script,/weather_class/);
 });
+
+test('rain preset uses a bounded instanced pool that follows the player and throttles updates',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWeatherController.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWeatherController.cpp');
+ assert.match(header,/UInstancedStaticMeshComponent/);
+ assert.match(source,/Index<850/);
+ assert.match(source,/GetPlayerViewPoint/);
+ assert.match(source,/RainUpdateAccumulator<0\.033f/);
+ assert.match(source,/UpdateInstanceTransform/);
+ assert.match(source,/bRainActive=\(Preset==EMacroDriftWeather::Rain\)/);
+});
