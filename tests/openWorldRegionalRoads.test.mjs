@@ -20,6 +20,9 @@ test('regional network creates a deterministic 2.1 km-scale connected road hiera
  assert.ok(a.bounds.minX<=-108&&a.bounds.maxX>=108);
  assert.ok(a.bounds.minZ<=-108&&a.bounds.maxZ>=108);
  assert.ok(a.paths.every(path=>path.points.length>=2&&path.width>=8&&path.width<=14));
+ const loops=a.paths.filter(path=>path.closed);
+ assert.equal(loops.length,10,'distributor, regional loop and eight local loops are closed ribbons');
+ assert.ok(loops.every(path=>Math.hypot(path.points[0].x-path.points.at(-1).x,path.points[0].z-path.points.at(-1).z)>1e-3),'closed paths omit duplicate terminal vertices');
 });
 
 test('all radial arterials terminate on the inner and outer loops and outer hubs',()=>{
