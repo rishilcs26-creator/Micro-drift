@@ -634,6 +634,58 @@ void AMacroDriftWorldBuilder::BuildWaterfallFoam()
         }
         WaterfallFoam.Add(Foam);
     }
+    if (WaterfallSpray)
+    {
+        WaterfallSpray->DestroyComponent();
+        WaterfallSpray = nullptr;
+    }
+    UStaticMesh* SprayMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+    if (SprayMesh)
+    {
+        WaterfallSpray = NewObject<UInstancedStaticMeshComponent>(this);
+        if (WaterfallSpray)
+        {
+            WaterfallSpray->SetupAttachment(RootComponent);
+            WaterfallSpray->SetStaticMesh(SprayMesh);
+            WaterfallSpray->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            WaterfallSpray->SetMobility(EComponentMobility::Static);
+            WaterfallSpray->RegisterComponent();
+            UMaterialInstanceDynamic* SprayMaterial = UMaterialInstanceDynamic::Create(FoamBase, this);
+            if (SprayMaterial)
+            {
+                SprayMaterial->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.78f, 0.91f, 0.94f, 1.0f));
+                SprayMaterial->SetScalarParameterValue(TEXT("Roughness"), 0.28f);
+                SprayMaterial->SetScalarParameterValue(TEXT("Metallic"), 0.0f);
+                WaterfallSpray->SetMaterial(0, SprayMaterial);
+            }
+
+            constexpr int32 DropletsPerPlume = 24;
+            for (int32 PlumeIndex = 0; PlumeIndex < FoamCount; ++PlumeIndex)
+            {
+                const float T = 0.19f + float(PlumeIndex) * 0.285f;
+                const FVector Center = SampleRoadCenter(T);
+                const FVector Before = SampleRoadCenter(FMath::Max(0.0f, T - 0.002f));
+                const FVector After = SampleRoadCenter(FMath::Min(1.0f, T + 0.002f));
+                const FVector Side = (After - Before).GetSafeNormal2D().RotateAngleAxis(90.0f, FVector::UpVector);
+                const FVector PlumeCenter = Center + Side * (1450.0f + float(PlumeIndex) * 95.0f);
+                for (int32 Droplet = 0; Droplet < DropletsPerPlume; ++Droplet)
+                {
+                    const float Phase = float(Droplet) * 2.39996323f + float(PlumeIndex) * 1.13f;
+                    const float Radius = 95.0f + 185.0f * FMath::Frac(float(Droplet) * 0.618034f);
+                    const float Height = 28.0f + 118.0f * FMath::Frac(float(Droplet) * 0.414214f + 0.17f);
+                    const FVector Position = PlumeCenter + FVector(
+                        FMath::Cos(Phase) * Radius,
+                        FMath::Sin(Phase) * Radius * 0.72f,
+                        Height);
+                    const float Size = 0.035f + 0.045f * FMath::Frac(float(Droplet) * 0.754877f);
+                    const FTransform DropletTransform(FRotator::ZeroRotator, Position,
+                        FVector(Size, Size, Size * (1.15f + 0.35f * FMath::Frac(float(Droplet) * 0.31f))));
+                    WaterfallSpray->AddInstanceWorldSpace(DropletTransform);
+                }
+            }
+        }
+    }
+
 }
 
 void AMacroDriftWorldBuilder::BuildRoadBridge()
