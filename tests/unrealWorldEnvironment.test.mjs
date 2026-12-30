@@ -74,3 +74,17 @@ test('Unreal alpine watercourses build three meandering terrain-conforming strea
  assert.match(source,/CalculateTangentsForMesh\(Vertices, Triangles, UVs, Normals, Tangents\)/);
  assert.match(source,/SetScalarParameterValue\(TEXT\("Roughness"\), 0\.18f\)/);
 });
+
+
+test('Unreal alpine road bridge builds a collision-enabled arched deck and five piers',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/BridgeDeck/);
+ assert.match(header,/BridgePiers/);
+ assert.match(header,/BuildRoadBridge/);
+ assert.match(source,/constexpr float SpanRise = 235\.0f/);
+ assert.match(source,/BridgeDeck->SetCollisionEnabled\(ECollisionEnabled::QueryAndPhysics\)/);
+ assert.match(source,/constexpr int32 PierCount = 5/);
+ assert.match(source,/Pier->SetCollisionEnabled\(ECollisionEnabled::QueryAndPhysics\)/);
+ assert.match(source,/TEXT\("\/Engine\/BasicShapes\/Cube\.Cube"\)/);
+});
