@@ -1,9 +1,11 @@
 import {createHash} from 'node:crypto';
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {join,resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import * as THREE from 'three';
 import {REFERENCE_GLB_ASSETS,inspectGLBBuffer} from './verifyReferenceVehicleAssets.mjs';
-import {REFERENCE_VEHICLE_MODELS,measureReferenceVehicleBounds} from '../src/referenceVehicleModels.js';
+import {REFERENCE_VEHICLE_MODELS} from '../src/referenceVehicleModels.js';
+import {measureReferenceVehicleBounds} from '../src/vehicleAssetDiagnostics.js';
 import {segmentReferenceWheelNodes} from '../src/vehicleWheelSegmentation.js';
 
 const BODY_TARGET={width:1.62,height:1.34,length:2.24};
@@ -132,7 +134,7 @@ export function verifyReferenceVehicleWheelRuntime(sourceDirectory,outputFile){
  mkdirSync(resolve(outputFile,'..'),{recursive:true});writeFileSync(outputFile,JSON.stringify(report,null,2)+'\n');
  return report;
 }
-if(process.argv[1]&&resolve(process.argv[1])===new URL(import.meta.url).pathname){
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const [source,output]=process.argv.slice(2);
  if(!source||!output){console.error('Usage: node scripts/verifyReferenceVehicleWheelRuntime.mjs <source-model-dir> <output-json>');process.exitCode=2;}
  else try{const report=verifyReferenceVehicleWheelRuntime(source,output);for(const vehicle of report.vehicles)console.log(vehicle.id+': '+vehicle.geometryRecovery+', '+vehicle.pivotIsolation+', '+vehicle.recoveredTriangles+' wheel triangles');console.log('Runtime geometry verified; browser visual articulation approval remains pending.');}
