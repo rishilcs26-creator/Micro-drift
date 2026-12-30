@@ -50,6 +50,7 @@ void AMacroDriftWorldBuilder::OnConstruction(const FTransform& Transform)
     Super::OnConstruction(Transform);
     BuildTerrain();
     BuildHighAlpineSnowdrifts();
+    BuildWindScouredSnowStreaks();
     BuildAlpineTalusScree();
     BuildAlpineRockStrata();
     BuildRoad();
@@ -514,6 +515,80 @@ void AMacroDriftWorldBuilder::BuildHighAlpineSnowdrifts()
     }
 }
 
+
+
+void AMacroDriftWorldBuilder::BuildWindScouredSnowStreaks()
+{
+    if (WindScouredSnowStreaks)
+    {
+        WindScouredSnowStreaks->DestroyComponent();
+        WindScouredSnowStreaks = nullptr;
+    }
+    UStaticMesh* StreakMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+    if (!StreakMesh) return;
+    WindScouredSnowStreaks = NewObject<UInstancedStaticMeshComponent>(this);
+    if (!WindScouredSnowStreaks) return;
+    WindScouredSnowStreaks->SetupAttachment(RootComponent);
+    WindScouredSnowStreaks->SetStaticMesh(StreakMesh);
+    WindScouredSnowStreaks->SetMobility(EComponentMobility::Static);
+    WindScouredSnowStreaks->SetNumCustomDataFloats(1);
+    WindScouredSnowStreaks->SetCullDistances(17000, 44000);
+    WindScouredSnowStreaks->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    UMaterialInterface* StreakBase = LoadObject<UMaterialInterface>(nullptr,
+        TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    if (StreakBase)
+    {
+        UMaterialInstanceDynamic* StreakMaterial = UMaterialInstanceDynamic::Create(StreakBase, this);
+        if (StreakMaterial)
+        {
+            const FLinearColor StreakTint(0.56f, 0.66f, 0.73f, 1.0f);
+            StreakMaterial->SetVectorParameterValue(TEXT("Color"), StreakTint);
+            StreakMaterial->SetVectorParameterValue(TEXT("BaseColor"), StreakTint);
+            StreakMaterial->SetScalarParameterValue(TEXT("Roughness"), 0.96f);
+            WindScouredSnowStreaks->SetMaterial(0, StreakMaterial);
+        }
+    }
+    WindScouredSnowStreaks->RegisterComponent();
+
+    constexpr int32 GridSamples = 31;
+    const FVector PrevailingWind(0.86f, -0.51f, 0.0f);
+    const float WindYaw = FMath::RadiansToDegrees(FMath::Atan2(PrevailingWind.Y, PrevailingWind.X));
+    for (int32 Y = 0; Y < GridSamples; ++Y)
+    {
+        for (int32 X = 0; X < GridSamples; ++X)
+        {
+            const float JitterX = FMath::Sin(float(X * 13 + Y * 31) * 0.63f) * 0.34f;
+            const float JitterY = FMath::Cos(float(X * 29 - Y * 7) * 0.47f) * 0.34f;
+            const float WorldX = FMath::Lerp(-WorldExtent, WorldExtent,
+                (float(X) + 0.5f + JitterX) / float(GridSamples));
+            const float WorldY = FMath::Lerp(-WorldExtent, WorldExtent,
+                (float(Y) + 0.5f + JitterY) / float(GridSamples));
+            const float GroundZ = SampleTerrainHeight(WorldX, WorldY);
+            if (GroundZ < 850.0f) continue;
+            const float Probe = 125.0f;
+            const float GradientX = (SampleTerrainHeight(WorldX + Probe, WorldY)
+                - SampleTerrainHeight(WorldX - Probe, WorldY)) / (2.0f * Probe);
+            const float GradientY = (SampleTerrainHeight(WorldX, WorldY + Probe)
+                - SampleTerrainHeight(WorldX, WorldY - Probe)) / (2.0f * Probe);
+            const float Slope = FMath::Sqrt(GradientX * GradientX + GradientY * GradientY);
+            if (Slope > 0.62f) continue;
+            if (FMath::Frac(float(X * 41 + Y * 67) * 0.618034f) > 0.66f) continue;
+
+            const float Length = 2.4f + 4.2f * FMath::Frac(float(X * 17 + Y * 23) * 0.414214f);
+            const float Width = 0.12f + 0.16f * FMath::Frac(float(X * 7 + Y * 37) * 0.754877f);
+            const float CrossWind = FMath::Sin(float(X * 5 + Y * 19) * 0.31f) * 13.0f;
+            const FVector Position(WorldX + PrevailingWind.X * CrossWind,
+                WorldY + PrevailingWind.Y * CrossWind, GroundZ + 11.0f);
+            const FRotator Rotation(FMath::RadiansToDegrees(FMath::Atan(GradientY)),
+                WindYaw + CrossWind * 0.12f, -FMath::RadiansToDegrees(FMath::Atan(GradientX)));
+            const FVector Scale(Length, Width, 0.035f);
+            const int32 Instance = WindScouredSnowStreaks->AddInstanceWorldSpace(
+                FTransform(Rotation, Position, Scale));
+            WindScouredSnowStreaks->SetCustomDataValue(Instance, 0,
+                0.72f + 0.2f * FMath::Frac(float(X * 11 + Y * 43) * 0.317f), false);
+        }
+    }
+}
 
 void AMacroDriftWorldBuilder::BuildAlpineTalusScree()
 {
