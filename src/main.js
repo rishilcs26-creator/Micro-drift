@@ -85,6 +85,7 @@ import { createOpenWorldTireSprayState, stepOpenWorldTireSpray } from './openWor
 import { createOpenWorldRoadRippleState, stepOpenWorldRoadRipples } from './openWorldRoadRipples.js?v=tire-water-displacement-1';
 import { SOFT_GROUND_RUT_VISUAL_CAPACITY } from './softGroundRutVisuals.js?v=visible-soft-ground-tire-tracks-1';
 import { createOpenWorldGrassPlan } from './openWorldGrass.js?v=wind-swept-roadside-grass-1';
+import { partitionOpenWorldInstances } from './openWorldInstanceBatches.js?v=spatial-vegetation-culling-1';
 import { getOpenWorldGroundCoverProfile } from './openWorldGroundCover.js?v=biome-ground-cover-density-1';
 import { createOpenWorldWildflowerPlan } from './openWorldWildflowers.js?v=destination-wildflower-meadows-1';
 import { createOpenWorldGeologyPlan } from './openWorldGeology.js?v=roadside-geology-outcrops-1';
@@ -1094,12 +1095,16 @@ function buildWorld() {
     const treeTransform=new THREE.Object3D();
     const treeSpecies=createOpenWorldTreeSpeciesPlan({trees:landscape.trees,destinationId:map.id});
     const trunkMaterial=mat(0x51402f,.96,0);
-    const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.32,.52,5.2,5),trunkMaterial,landscape.treeCount);
-    trunks.name='open-world-tree-trunks';trunks.castShadow=false;trunks.receiveShadow=false;
-    landscape.trees.forEach((tree,index)=>{
-      treeTransform.position.set(tree.x,2.6*tree.scale,tree.z);treeTransform.rotation.set(0,tree.rotation,0);treeTransform.scale.setScalar(tree.scale);treeTransform.updateMatrix();trunks.setMatrixAt(index,treeTransform.matrix);
+    const trunkGeometry=new THREE.CylinderGeometry(.32,.52,5.2,5);
+    const trunkCells=partitionOpenWorldInstances(landscape.trees,{cellSize:500});
+    trunkCells.forEach(cell=>{
+      const trunks=new THREE.InstancedMesh(trunkGeometry,trunkMaterial,cell.items.length);
+      trunks.name='open-world-tree-trunks-'+cell.key;trunks.castShadow=false;trunks.receiveShadow=false;
+      cell.items.forEach((tree,index)=>{
+        treeTransform.position.set(tree.x,2.6*tree.scale,tree.z);treeTransform.rotation.set(0,tree.rotation,0);treeTransform.scale.setScalar(tree.scale);treeTransform.updateMatrix();trunks.setMatrixAt(index,treeTransform.matrix);
+      });
+      trunks.instanceMatrix.needsUpdate=true;trunks.computeBoundingSphere();scene.add(trunks);
     });
-    trunks.instanceMatrix.needsUpdate=true;scene.add(trunks);
     const canopyGeometries=[
       new THREE.SphereGeometry(4.35,7,5),
       new THREE.ConeGeometry(3.8,10.5,6),
@@ -1143,16 +1148,19 @@ function buildWorld() {
       };
       canopyMaterial.customProgramCacheKey=()=>`macro-drift-foliage-wind-leaf-translucency-species-${variant}-v1`;
       foliageWindMaterials.push(canopyMaterial);
-      const mesh=new THREE.InstancedMesh(canopyGeometries[variant],canopyMaterial,group.length);
-      mesh.name=['open-world-broadleaf-canopies','open-world-conifer-canopies','open-world-irregular-canopies'][variant];
-      mesh.castShadow=false;mesh.receiveShadow=false;
-      group.forEach((tree,index)=>{
-        treeTransform.position.set(tree.x,(variant===0?7.1:variant===1?8.1:7.6)*tree.scale,tree.z);
-        treeTransform.rotation.set(0,tree.rotation,0);
-        treeTransform.scale.setScalar(tree.scale);
-        treeTransform.updateMatrix();mesh.setMatrixAt(index,treeTransform.matrix);
+      const canopyCells=partitionOpenWorldInstances(group,{cellSize:500});
+      canopyCells.forEach(cell=>{
+        const mesh=new THREE.InstancedMesh(canopyGeometries[variant],canopyMaterial,cell.items.length);
+        mesh.name=['open-world-broadleaf-canopies','open-world-conifer-canopies','open-world-irregular-canopies'][variant]+'-'+cell.key;
+        mesh.castShadow=false;mesh.receiveShadow=false;
+        cell.items.forEach((tree,index)=>{
+          treeTransform.position.set(tree.x,(variant===0?7.1:variant===1?8.1:7.6)*tree.scale,tree.z);
+          treeTransform.rotation.set(0,tree.rotation,0);
+          treeTransform.scale.setScalar(tree.scale);
+          treeTransform.updateMatrix();mesh.setMatrixAt(index,treeTransform.matrix);
+        });
+        mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();scene.add(mesh);
       });
-      mesh.instanceMatrix.needsUpdate=true;scene.add(mesh);
     });
     // A single instanced roadside grass field adds close-range ground detail.
     // It stays outside road clearances and district footprints, and shares the
