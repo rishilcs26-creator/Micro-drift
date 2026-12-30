@@ -112,3 +112,15 @@ test('Unreal editor validation script checks native actors and captures viewport
  assert.match(script,/screenshot_captured/);
  assert.match(script,/validation_report\.json/);
 });
+
+test('Unreal Editor material authoring script creates parameterized road water ground concrete and steel graphs',()=>{
+ const script=read('../Unreal/MacroDrift/Content/Python/create_macro_drift_materials.py');
+ for(const material of ['M_Road_Asphalt','M_AlpineGround','M_WaterSurface','M_Concrete','M_BridgeSteel']) assert.ok(script.includes(material),material);
+ assert.match(script,/MaterialExpressionLinearInterpolate/);
+ assert.match(script,/DryColor/);
+ assert.match(script,/WetColor/);
+ assert.match(script,/Wetness/);
+ assert.match(script,/MP_ROUGHNESS/);
+ assert.match(script,/recompile_material/);
+ assert.match(script,/save_loaded_asset/);
+});
