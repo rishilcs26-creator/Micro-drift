@@ -92,6 +92,7 @@ flowchart TD
   MAIN --> WORLD[buildWorld: selected-map lifecycle]
   WORLD --> TERRAIN[Terrain plan, height and surface samplers]
   TERRAIN --> HEIGHT[Shared rendered terrain height sampler]
+  HEIGHT --> GRADE[Macro grade sampler; excludes tyre microtexture]
   WORLD --> ROADS[Roads, bridges, shoulders, structures and colliders]
   WORLD --> NATURE[Mountains, geology, vegetation, water and wildlife]
   WORLD --> WEATHER[Weather, day/night, wind, fog and wetness]
@@ -121,14 +122,14 @@ flowchart TD
 
 ## Repository size and code families
 
-Repository inventory at the time this map was authored: **197 JavaScript source modules** and **190 Node regression test files**. The generator maintains exact counts and a full file-level inventory.
+Repository inventory at the time this map was authored: **198 JavaScript source modules** and **191 Node regression test files**. The generator maintains exact counts and a full file-level inventory.
 
 | System family | Main entry points / representative modules | Responsibility |
 |---|---|---|
 | Game orchestration | `src/main.js` | Scene construction, selected-map lifecycle, input/state wiring, simulation tick, rendering, UI and integration. |
 | Map definitions | `src/maps.js` | Eleven destination identities, route data, free-drive road spines, map/world scale. |
 | World geometry | `src/mapTerrainSystem.js`, `src/mapDistrictSystem.js`, `src/mapStructureSystem.js`, `src/mapLandmarkSystem.js` | Terrain boundaries, districts, destination structures and landmarks. |
-| Open-world terrain | `src/openWorldTerrain.js`, `src/openWorldTerrainBlend.js`, `src/openWorldTerrainRelief.js`, `src/terrainContact.js` | Surface regions, blended materials, elevation and tyre-ground contact. |
+| Open-world terrain | `src/openWorldTerrain.js`, `src/openWorldTerrainBlend.js`, `src/openWorldTerrainRelief.js`, `src/terrainContact.js`, `src/terrainSlopeForces.js` | Surface regions, blended materials, elevation and tyre-ground contact. |
 | Roads and infrastructure | `src/openWorldRoad*.js`, `src/openWorldRetainingWalls.js`, `src/roadsideInfrastructure.js`, `src/roadsideLighting.js` | Road geometry, shoulders, barriers, markings, cuttings, drainage, reflectors, lamps and bridges. |
 | World collisions | `src/openWorld*Collision.js` | Static collision proxies for scenery, cliffs, buildings, roadside assets and other world structures. |
 | Mountains and ecology | `src/openWorldMountain*.js`, `src/openWorldGeology.js`, `src/openWorldTreeSpecies.js`, `src/openWorldGrass.js`, `src/openWorldShrubs.js`, `src/openWorldWildflowers.js` | Mountain belts, cliffs, strata, meadows, streams, forest and ground vegetation. |
@@ -179,7 +180,7 @@ Repository inventory at the time this map was authored: **197 JavaScript source 
 
 ## Test and evidence map
 
-The suite currently contains 190 `.test.mjs` files. Important test families include:
+The suite currently contains 191 `.test.mjs` files. Important test families include:
 
 | Test family | Representative files | What it checks |
 |---|---|---|
@@ -210,7 +211,7 @@ The suite currently contains 190 `.test.mjs` files. Important test families incl
 ## Known gaps and next milestones
 
 1. **World geography and density:** extend the new regional road hierarchy into authored terrain-following routes, meaningful settlements and discoverable destinations across more of the full map envelope. The current regional network is about 2.1 km across and is not yet terrain-height graded.
-2. **Terrain traversability:** the regional landscape now uses one high-resolution terrain mesh that combines central relief and the broad apron; its triangle-consistent height sampler feeds the player vehicle and invisible QA fleet. Mountain-belt height collision, full-map heightfield continuity, water boundaries, and a unified static-world collision system still need to be integrated.
+2. **Terrain traversability:** the regional apron and annular mountain belt now both contribute triangle-consistent height sampling to the player and invisible QA fleet; grounded vehicles also receive downhill gravity from the macro heightfield grade, deliberately excluding micro tyre texture. The full 10 km × 10 km terrain envelope outside the mountain belt, water boundaries, and unified static-world collision still need integration.
 3. **Vehicle runtime:** inspect all four original GLBs in the actual browser; validate scale, ground contact, wheel pivots/axes, suspension travel and articulation before enabling wheel animation.
 4. **Driving quality:** test braking, acceleration, drift initiation/release, surface changes, jumps, collisions, recovery and long sessions with repeatable telemetry.
 5. **Visual world finish:** create distinctive art direction per destination, high-density but coherent vegetation/architecture, cinematic lighting, PBR surfaces, water, weather and atmosphere.
@@ -395,6 +396,7 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - `src/suspensionGeometry.js`
 - `src/suspensionStops.js`
 - `src/terrainContact.js`
+- `src/terrainSlopeForces.js`
 - `src/tireContactPatch.js`
 - `src/tireDynamics.js`
 - `src/tirePressureSetup.js`
@@ -588,6 +590,7 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - `tests/suspensionDamping.test.mjs`
 - `tests/suspensionGeometry.test.mjs`
 - `tests/terrainContact.test.mjs`
+- `tests/terrainSlopeForces.test.mjs`
 - `tests/tireContactPatch.test.mjs`
 - `tests/tirePressureSetup.test.mjs`
 - `tests/tirePressureThermal.test.mjs`
