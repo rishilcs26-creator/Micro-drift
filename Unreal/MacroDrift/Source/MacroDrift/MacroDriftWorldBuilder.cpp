@@ -142,18 +142,36 @@ void AMacroDriftWorldBuilder::BuildTerrain()
     UVs.Reserve(N * N);
     Colours.Reserve(N * N);
 
+    // Cache a one-sample halo so each terrain point is evaluated once and
+    // finite-difference normals reuse neighbouring heights instead of
+    // re-running the procedural terrain function four extra times per vertex.
+    const int32 SampleStride = N + 2;
+    TArray<float> HeightSamples;
+    HeightSamples.SetNumUninitialized(SampleStride * SampleStride);
+    for (int32 SampleY = -1; SampleY <= N; ++SampleY)
+    {
+        for (int32 SampleX = -1; SampleX <= N; ++SampleX)
+        {
+            const float SampleWorldX = -WorldExtent + SampleX * Step;
+            const float SampleWorldY = -WorldExtent + SampleY * Step;
+            HeightSamples[(SampleY + 1) * SampleStride + (SampleX + 1)] =
+                SampleTerrainHeight(SampleWorldX, SampleWorldY);
+        }
+    }
+
     for (int32 Y = 0; Y < N; ++Y)
     {
         for (int32 X = 0; X < N; ++X)
         {
             const float WX = -WorldExtent + X * Step;
             const float WY = -WorldExtent + Y * Step;
-            const float H = SampleTerrainHeight(WX, WY);
+            const int32 SampleIndex = (Y + 1) * SampleStride + (X + 1);
+            const float H = HeightSamples[SampleIndex];
             Vertices.Add(FVector(WX, WY, H));
             UVs.Add(FVector2D(float(X) / 8.0f, float(Y) / 8.0f));
             const float AltitudeBlend = FMath::Clamp((H + 100.0f) / 1700.0f, 0.0f, 1.0f);
-            const float GradientX = (SampleTerrainHeight(WX + Step, WY) - SampleTerrainHeight(WX - Step, WY)) / (2.0f * Step);
-            const float GradientY = (SampleTerrainHeight(WX, WY + Step) - SampleTerrainHeight(WX, WY - Step)) / (2.0f * Step);
+            const float GradientX = (HeightSamples[SampleIndex + 1] - HeightSamples[SampleIndex - 1]) / (2.0f * Step);
+            const float GradientY = (HeightSamples[SampleIndex + SampleStride] - HeightSamples[SampleIndex - SampleStride]) / (2.0f * Step);
             const float SlopeBlend = FMath::SmoothStep(0.24f, 0.92f, FMath::Sqrt(GradientX * GradientX + GradientY * GradientY));
             const FLinearColor Meadow(0.16f + AltitudeBlend * 0.12f,
                                       0.22f + AltitudeBlend * 0.10f,
