@@ -102,7 +102,7 @@ import { createOpenWorldWildflowerPlan } from './openWorldWildflowers.js?v=desti
 import { createOpenWorldGeologyPlan } from './openWorldGeology.js?v=roadside-geology-outcrops-1';
 import { createOpenWorldShrubPlan } from './openWorldShrubs.js?v=destination-roadside-shrubbery-1';
 import { createOpenWorldTreeSpeciesPlan } from './openWorldTreeSpecies.js?v=destination-tree-species-1';
-import {createOrganicTreeCanopyGeometryData} from './organicTreeCanopies.js?v=organic-tree-canopies-1';
+import {createOrganicTreeCanopyGeometryData,createOrganicShrubGeometryData} from './organicTreeCanopies.js?v=organic-tree-canopies-2';
 import { createOpenWorldArchitecturePlan, buildOpenWorldArchitecture } from './openWorldArchitecture.js?v=full-scale-destination-architecture-1';
 import { sampleTerrainHeight } from './terrainContact.js?v=terrain-contact-1';
 import { CockpitPOVCamera, DynamicChaseCamera, AdaptiveCinematicDirector, AdaptiveActionDirector, CAMERA_IDS, CAMERA_LABELS, CAMERA_DESCRIPTIONS, blendCameraPoses, anchorThirdPersonCameraPose } from './viewCameras.js?v=world-space-centre-lock-camera-follow-1';
@@ -1212,7 +1212,7 @@ function buildWorld() {
           '#include <begin_vertex>',
           `#include <begin_vertex>
           float shrubWave=sin(uFoliageTime*.62+instanceMatrix[3].x*.11+instanceMatrix[3].z*.09);
-          float shrubBend=(.012+shrubWave*.008)*uFoliageSway*max(position.y+.25,0.0);
+          float shrubBend=(.012+shrubWave*.008)*uFoliageSway*max(position.y,0.0);
           transformed.x+=uFoliageWind.x*shrubBend;
           transformed.z+=uFoliageWind.y*shrubBend+shrubWave*.006*uFoliageSway*max(position.y+.25,0.0);
           `
@@ -1221,12 +1221,17 @@ function buildWorld() {
       };
       shrubMaterial.customProgramCacheKey=()=>'macro-drift-roadside-shrub-wind-v1';
       foliageWindMaterials.push(shrubMaterial);
-      const shrubs=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),shrubMaterial,shrubPlan.shrubs.length);
+      const shrubGeometryData=createOrganicShrubGeometryData();
+      const shrubGeometry=new THREE.BufferGeometry();
+      shrubGeometry.setAttribute('position',new THREE.Float32BufferAttribute(shrubGeometryData.positions,3));
+      shrubGeometry.setIndex(new THREE.BufferAttribute(shrubGeometryData.indices,1));
+      shrubGeometry.computeVertexNormals();shrubGeometry.computeBoundingSphere();
+      const shrubs=new THREE.InstancedMesh(shrubGeometry,shrubMaterial,shrubPlan.shrubs.length);
       shrubs.name='open-world-destination-roadside-shrubs';shrubs.castShadow=false;shrubs.receiveShadow=false;
       const shrubColor=new THREE.Color();
       shrubPlan.shrubs.forEach((shrub,index)=>{
         const ground=sampleTerrainHeight(shrub.x,shrub.z,openWorldSurfaceAt(shrub.x,shrub.z,openWorldTerrainPlan));
-        treeTransform.position.set(shrub.x,ground+shrub.scale*.55,shrub.z);
+        treeTransform.position.set(shrub.x,ground,shrub.z);
         treeTransform.rotation.set(0,shrub.rotation,0);
         treeTransform.scale.set(shrub.scale*1.35,shrub.scale*.82,shrub.scale*1.15);
         treeTransform.updateMatrix();shrubs.setMatrixAt(index,treeTransform.matrix);

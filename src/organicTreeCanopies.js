@@ -98,3 +98,27 @@ export function createOrganicTreeCanopyGeometryData(variant=0){
   bounds:Object.freeze({min:Object.freeze(min),max:Object.freeze(max)})
  });
 }
+
+/** Low, overlapping shrub lobes with a wider base and an uneven top line. */
+export function createOrganicShrubGeometryData(){
+ const positions=[],indices=[];
+ const lobes=[
+  [0,.58,0,.78,.62,.72,.2],
+  [-.48,.43,.22,.56,.48,.55,1.2],
+  [.5,.46,-.2,.58,.46,.52,2.3],
+  [0,.78,.48,.5,.42,.45,3.1]
+ ];
+ for(const lobe of lobes)appendEllipsoid(positions,indices,lobe,7,10);
+ let min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+ for(let i=0;i<positions.length;i+=3)for(let axis=0;axis<3;axis++){
+  min[axis]=Math.min(min[axis],positions[i+axis]);
+  max[axis]=Math.max(max[axis],positions[i+axis]);
+ }
+ return Object.freeze({
+  positions:new Float32Array(positions),
+  indices:new Uint32Array(indices),
+  vertexCount:positions.length/3,
+  triangleCount:indices.length/3,
+  bounds:Object.freeze({min:Object.freeze(min),max:Object.freeze(max)})
+ });
+}

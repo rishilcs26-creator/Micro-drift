@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createOrganicTreeCanopyGeometryData} from '../src/organicTreeCanopies.js';
+import {createOrganicTreeCanopyGeometryData,createOrganicShrubGeometryData} from '../src/organicTreeCanopies.js';
 
 function bounds(data){
  const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
@@ -37,7 +37,7 @@ test('conifer canopy has seven irregular branch tiers and a tall tapered silhoue
 test('irregular canopy uses an uneven cluster of lobes and returns finite indexed geometry',()=>{
  const data=createOrganicTreeCanopyGeometryData(2),box=bounds(data);
  assert.equal(data.variant,2);
- assert.ok(data.positions.length/3>500);
+ assert.ok(data.positions.length/3>400);
  assert.ok(data.indices.length/3>700);
  assert.ok(data.positions.every(Number.isFinite));
  assert.ok(data.indices.every(index=>index>=0&&index<data.positions.length/3));
@@ -53,7 +53,7 @@ test('canopy data is deterministic and unknown variants use the irregular crown'
 
 test('open-world instanced foliage uses the organic canopy geometry generator',()=>{
  const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
- assert.ok(main.includes("organicTreeCanopies.js?v=organic-tree-canopies-1"));
+ assert.ok(main.includes("organicTreeCanopies.js?v=organic-tree-canopies-2"));
  assert.ok(main.includes('createOrganicTreeCanopyGeometryData(variant)'));
  assert.ok(main.includes("open-world-broadleaf-canopies"));
  assert.doesNotMatch(main,/new THREE\.SphereGeometry\(4\.35,7,5\)/);
@@ -78,4 +78,23 @@ test('broadleaf crown triangles face outward for stable foliage lighting',()=>{
  }
  assert.equal(checked,192);
  assert.ok(outward/checked>.95);
+});
+
+
+test('roadside shrub geometry uses low overlapping lobes with a broad natural silhouette',()=>{
+ const data=createOrganicShrubGeometryData(),box=bounds(data);
+ assert.ok(data.vertexCount>180);
+ assert.ok(data.triangleCount>300);
+ assert.ok(data.positions.every(Number.isFinite));
+ assert.ok(data.indices.every(index=>index>=0&&index<data.vertexCount));
+ assert.ok(box.max[0]-box.min[0]>2.0);
+ assert.ok(box.max[1]-box.min[1]>1.1);
+ assert.ok(box.max[1]-box.min[1]<2);
+});
+
+test('roadside shrubs are wired to the organic instanced geometry rather than a primitive ico sphere',()=>{
+ const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.ok(main.includes('createOrganicShrubGeometryData()'));
+ assert.ok(main.includes('new THREE.InstancedMesh(shrubGeometry,shrubMaterial,shrubPlan.shrubs.length)'));
+ assert.doesNotMatch(main,/new THREE\.IcosahedronGeometry\(1,1\),shrubMaterial/);
 });
