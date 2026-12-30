@@ -121,6 +121,7 @@ import { createContinuousMountainBeltPlan } from './openWorldMountainBelt.js?v=f
 import { createMountainRockStrataPlan } from './openWorldMountainRockStrata.js?v=mountain-rock-strata-1';
 import { createMountainCliffTransitionPlan } from './openWorldMountainCliffTransitions.js?v=mountain-cliff-transitions-1';
 import { createOpenWorldMountainCliffColliders } from './openWorldMountainCliffCollision.js?v=build-480-mountain-cliff-collision-1';
+import { createOpenWorldRoadsideColliders } from './openWorldRoadsideCollision.js?v=build-481-roadside-infrastructure-collisions-1';
 import { createMountainEcologyPlan } from './openWorldMountainEcology.js?v=mountain-ecology-1';
 import { createMountainMeadowPlan } from './openWorldMountainMeadows.js?v=mountain-meadows-1';
 import { createMountainStreamPlan } from './openWorldMountainStreams.js?v=mountain-streams-1';
@@ -224,6 +225,8 @@ let stuntRamp=null,stuntRamps=[];
 let activeMapId=playerPreferences.map;
 let openWorldTerrainPlan=null;
 let OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS={segments:[],circles:[]};
+  OPEN_WORLD_ROADSIDE_COLLIDERS={segments:[],circles:[]};
+let OPEN_WORLD_ROADSIDE_COLLIDERS={segments:[],circles:[]};
 let raceCameraMode=CAMERA_IDS.includes(playerPreferences.camera)?playerPreferences.camera:'chase';
 let cameraTransition=null,lastRaceCameraPose=null;
 let photoMode=false,photoYaw=0,photoPitch=0,photoSpeed=28,photoDrag=null;
@@ -884,6 +887,7 @@ function buildWorld() {
     // Overhead direction gantries add full-size road infrastructure and a strong scale cue.
     // Each component is instanced; supports stand beyond the paved emergency shoulders.
     const gantries=createRoadDirectionGantryPlan(trackData.roads,{maxGantries:3,minLength:90,minSpacing:180,shoulderExtra:6.4,supportClearance:1.6,beamHeight:6.4,seed:Object.keys(MAPS).indexOf(map.id)+701});
+    OPEN_WORLD_ROADSIDE_COLLIDERS=createOpenWorldRoadsideColliders({luminaires:luminairePlan,gantries});
     if(gantries.length){
       const postGeometry=new THREE.BoxGeometry(1,1,1),beamGeometry=new THREE.BoxGeometry(1,1,1),boardGeometry=new THREE.BoxGeometry(1,1,1);
       const postMaterial=mat(0x747b7c,.48,.62),beamMaterial=mat(0x42494b,.42,.68),boardMaterial=mat(map.id==='watch'?0x254a43:0x263d4c,.34,.32),edgeMaterial=mat(0xc3a46d,.38,.62);
@@ -3337,7 +3341,7 @@ function frame(){
       surface:surfaceAt(engine.x,engine.z),
       surfaceAt:(x,z)=>surfaceAt(x,z),
       terrainHeightAt:(x,z)=>sampleTerrainHeight(x,z,surfaceAt(x,z))
-    },{...(activeGameMode==='openWorld'?OPEN_WORLD_PHYSICS_BOUNDS:WORLD_PHYSICS_BOUNDS),colliders:activeGameMode==='openWorld'?OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS:TRACK_COLLIDERS});
+    },{...(activeGameMode==='openWorld'?OPEN_WORLD_PHYSICS_BOUNDS:WORLD_PHYSICS_BOUNDS),colliders:activeGameMode==='openWorld'?{segments:[...OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.segments,...OPEN_WORLD_ROADSIDE_COLLIDERS.segments],circles:[...OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.circles,...OPEN_WORLD_ROADSIDE_COLLIDERS.circles]}:TRACK_COLLIDERS});
 
     runtimePhysicsStepCount++;lastPhysicsStepAt=performance.now();
     latestSim=sim;
