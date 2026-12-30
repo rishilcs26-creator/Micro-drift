@@ -1,8 +1,8 @@
 const FINISHES=Object.freeze({
- timeAttack:Object.freeze({clearcoat:.22,clearcoatRoughness:.2,envMapIntensity:1.12}),
- outlaw:Object.freeze({clearcoat:.2,clearcoatRoughness:.22,envMapIntensity:1.08}),
- kei:Object.freeze({clearcoat:.16,clearcoatRoughness:.24,envMapIntensity:1.04}),
- jdm:Object.freeze({clearcoat:.24,clearcoatRoughness:.18,envMapIntensity:1.14})
+ timeAttack:Object.freeze({clearcoat:.29,clearcoatRoughness:.2,envMapIntensity:1.12}),
+ outlaw:Object.freeze({clearcoat:.27,clearcoatRoughness:.22,envMapIntensity:1.08}),
+ kei:Object.freeze({clearcoat:.26,clearcoatRoughness:.24,envMapIntensity:1.04}),
+ jdm:Object.freeze({clearcoat:.31,clearcoatRoughness:.18,envMapIntensity:1.14})
 });
 const FALLBACK=FINISHES.jdm;
 const RESPONSE_VERSION='macro-drift-asset-native-surface-v1';
@@ -76,6 +76,10 @@ export function prepareReferenceVehicleMaterials(root,{THREE,vehicleId}={}){
    if(THREE?.MeshPhysicalMaterial){
     if(original.isMeshPhysicalMaterial)material=original.clone?.()||new THREE.MeshPhysicalMaterial().copy(original);
     else{material=new THREE.MeshPhysicalMaterial();material.copy(original);convertedCount++;}
+   // Material.copy() intentionally does not copy executable shader hooks. Preserve
+   // any GLTF/runtime hook explicitly before layering our response shader over it.
+   material.onBeforeCompile=original.onBeforeCompile;
+   material.customProgramCacheKey=original.customProgramCacheKey;
    }else material=original.clone?.()||original;
    // Do not invent metalness or flatten the scan's original roughness. The
    // source atlas contains paint, glass, rubber and trim in one material.

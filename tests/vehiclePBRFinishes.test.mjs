@@ -4,7 +4,7 @@ import {prepareReferenceVehicleMaterials,updateReferenceVehicleSurfaceResponse,s
 
 class PhysicalMaterial{
  constructor(){this.isMeshPhysicalMaterial=true;this.userData={};this.roughness=1;this.metalness=0;this.clearcoat=0;this.clearcoatRoughness=1;}
- copy(source){for(const [key,value] of Object.entries(source))if(key!=='userData')this[key]=value;this.userData={...(source.userData||{})};return this;}
+ copy(source){for(const [key,value] of Object.entries(source))if(key!=='userData'&&key!=='onBeforeCompile'&&key!=='customProgramCacheKey')this[key]=value;this.userData={...(source.userData||{})};return this;}
  clone(){const copy=new PhysicalMaterial();return copy.copy(this);}
 }
 function fixture(){
@@ -32,7 +32,7 @@ test('PC vehicle finish clones and converts the one-material GLB without changin
  assert.equal(f.mesh.material.map,f.map);
  assert.equal(f.mesh.material.roughness,.9);
  assert.equal(f.mesh.material.metalness,0);
- assert.equal(f.mesh.material.clearcoat,.22);
+ assert.equal(f.mesh.material.clearcoat,.29);
  assert.equal(f.source.roughness,.9);
  assert.equal(f.source.clearcoat,0);
  assert.equal(f.source.map,f.map);
