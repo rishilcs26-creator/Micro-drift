@@ -1594,7 +1594,7 @@ function buildWorld() {
   const shoulderMaterial=texturedMaterial(map.paper,shoulderKind,.88,map.offroad==='metal'?.16:0,{bumpScale:.012});
   const earthworkMaterial=texturedMaterial(openWorldLayout?0x526044:map.paper,openWorldLayout?'grass':shoulderKind,.96,0,{bumpScale:.024});
   const hardShoulderMaterial=openWorldLayout?texturedMaterial(0x777a76,'concrete',.94,0,{bumpScale:.018}):null;
-  const roadPaths=openWorldLayout?openWorldLayout.ribbons.map(ribbon=>({...ribbon,closed:false})):[{points:map.route,width:map.laneWidth,closed:true}];
+  const roadPaths=openWorldLayout?openWorldLayout.ribbons.map(ribbon=>({...ribbon})):[{points:map.route,width:map.laneWidth,closed:true}];
   for(let i=0;i<roadPaths.length;i++){
     const path=roadPaths[i];
     // Build 2.40: continuous edge guides and broken centre lines, batched per road.
