@@ -1,0 +1,88 @@
+# MACRO DRIFT — Continuity, Swarm Build and Integration Protocol
+
+**Last refreshed:** 2026-12-31  
+**Canonical repository:** https://github.com/rishilcs26-creator/Micro-drift  
+**Canonical branch:** `main`  
+**Verified main HEAD at refresh:** `39d1b263e7b3298e466047c24039ea35c0887280`
+
+This repository, not a long ChatGPT transcript, is the durable source of truth. A new chat/developer must resume from this file and `docs/PROJECT_SYSTEM_MAP.md` without asking the user to repeat decisions.
+
+## Product invariants
+- Premium, full-scale open-world driving/drifting game; high-end PC visual fidelity/performance first, mobile secondary.
+- Current delivery is Three.js/WebGL. Unreal migration is a later plan when Windows development is available; do not interrupt current delivery.
+- Deliver complete integrated playable milestones, not disconnected tiny commits.
+- Preserve four supplied original GLB cars and embedded materials. PC wheel articulation requires real-asset pivot/isolation validation; mobile vehicle LOD stays static until separately validated.
+- Keep eleven destinations, full-scale terrain/roads, regional infrastructure, off-road traversal, weather, day/night, wildlife and discoveries coherent.
+- Maintain `docs/PROJECT_SYSTEM_MAP.md`; regenerate with `node scripts/generateProjectSystemMap.mjs` and commit generator + generated map together.
+- Autonomous QA target: 200 independent cars/map, off-road exploration, collisions/recovery, spatial coverage and persistent telemetry. Isolate QA physics from player simulation and time-slice it.
+
+## Why progress appeared slow
+At this snapshot the repository had **30 open pull requests**, including duplicate/overlapping feature branches. Several Actions workflows were queued/running; the recent height-fog effort had duplicate branches/PRs and repeated failed, cancelled and successful runs. This creates stale branch bases, duplicated CI cost, merge conflicts and context switching. The bottleneck is integration throughput and repeated rediscovery—not a shortage of feature ideas.
+
+**New rule: parallelize implementation, centralize integration.** Swarm does not mean unlimited PRs.
+
+## Swarm operating model
+Use a small number of substantial independent lanes:
+1. World scale/streaming: terrain, partitioning, road/architecture streaming, LOD, memory budgets.
+2. Vehicle/handling: original GLBs, pivots, suspension, tyres, drivetrain, drifting, collision.
+3. PC rendering: lighting, shadows, HDR, atmosphere, volumetric clouds, fog, reflections, PBR, vegetation/effects.
+4. World content/simulation: roads/infrastructure, settlements, ecology, water, weather, wildlife/discoveries.
+5. Autonomous QA/performance: 200-car fleet, coverage, telemetry, deterministic regression and profiling.
+
+For each batch:
+- Record one current `main` SHA and start all work from it.
+- Assign disjoint file ownership. Shared high-contention files (`src/main.js`, `index.html`, shared shader hooks, project map) must be integrated sequentially, not overwritten by parallel lanes.
+- Keep only a few active workstreams; prefer one integration PR per coherent milestone, not one PR per file.
+- Combine changes on one integration branch, refresh against latest `main`, then run the full relevant checks.
+- Batch related file changes into commits/trees where available; avoid serial one-file edits for every small change.
+- Fix failed checks at source before rerunning; don't rerun unchanged failures.
+- Close superseded duplicate PRs/branches after their work is integrated or explicitly abandoned.
+- After merge, verify exact commit, Actions and Pages deployment. Queued/in-progress is not published.
+
+## Bulk-build definition of done
+1. Research notes: sources, alternatives, trade-offs and reasoned technique selection.
+2. Implementation across affected modules, wired into runtime.
+3. Regression tests for logic, lifecycle and integration contracts.
+4. CPU/GPU/memory budgets and mobile fallback.
+5. Updated system map, generator and handoff.
+6. Green CI for exact head SHA.
+7. Browser/runtime inspection for visual/physics claims; target-PC profiling for performance claims.
+8. Report commit/PR, tests, known gaps and next cohesive milestone.
+
+A module existing or unit tests passing is not proof of correct browser rendering, physical behaviour or target-PC performance.
+
+## Research-first pipeline
+For each major subsystem compare proven techniques from engines, technical talks, papers and shipped open-world games. Record problem/constraints, at least two approaches, quality/memory/CPU/GPU trade-offs, selection rationale, validation metric and source links. Prioritize world partitioning/streaming, terrain clipmaps/LOD, HLOD/instancing, culling, virtual texturing, advanced shadows, physically based atmosphere/volumetrics, temporal post-processing, tyre/suspension models and scalable autonomous testing. Never claim research or a technique is implemented until wired and tested.
+
+## Conversation-length continuity
+ChatGPT has finite context per conversation; game code cannot remove that platform limit. Make history nonessential:
+- On continuation, read this file, `README.md`, `docs/PROJECT_SYSTEM_MAP.md`, current `main` SHA, open PRs and latest CI.
+- Before ending a substantial session, update this file with main SHA, merged PRs, active branches, failed checks, test counts, risks and next batch.
+- Store durable decisions/status here; never rely on conversational memory or claim background work continues.
+- “Keep building”, “swarm it” and “bulk build” mean continue through implementation, integration, regression tests and validation—not stop at a plan or tiny patch.
+
+## Current snapshot and recovery queue
+Main at refresh: `39d1b263e7b3298e466047c24039ea35c0887280`. The open-PR list was large and included many long-lived branches. PC volumetric-cloud PR #695 had merged to main; its Actions workflows were still in progress at inspection.
+
+- **#698** `build/pc-height-fog-aerial-perspective-mainline`: height-fog work; multiple Actions runs included failures and successes. Inspect failures and validate current head before merge.
+- **#696** `build/pc-height-fog-aerial-perspective`: duplicate/earlier height-fog PR. Do not integrate both copies.
+- **#697** `fix/live-wheel-pivot-runtime-gate`: validate against latest main and all four original GLBs.
+- **#699** `build/continuous-qa-coverage-ledger-mainline`: reconcile with existing QA implementation; avoid duplicate telemetry.
+- Older terrain, architecture/environment streaming, mountain and QA-intelligence PRs need unique-value and stale-base review; never blindly merge.
+
+Priority:
+1. Stabilize integration queue; remove duplicates and triage exact-head CI failures.
+2. Complete original-GLB wheel articulation with PC/mobile separation.
+3. Complete coherent PC visual stack: clouds + height fog + HDR/lighting/shadows/reflections; browser inspect and profile.
+4. Complete QA coverage/telemetry persistence and use fleet results for regression fixes.
+5. Resume full-scale world/environment streaming and content expansion against measurable budgets.
+
+## Validation and release
+Documented suite:
+```sh
+node --test tests/*.test.mjs
+```
+Inspect actual workflow files and current Actions status. Only share a preview after Pages deployment for the exact merged commit is confirmed successful. Merge, queued workflows and in-progress deployment are not proof of publication.
+
+---
+Update this handoff and the living system map after every meaningful integration batch.
