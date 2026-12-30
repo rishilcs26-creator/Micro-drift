@@ -1,0 +1,632 @@
+# MACRO DRIFT — Living Project System Map
+
+> Maintained in the repository. Refresh the complete file/test inventory with `node scripts/generateProjectSystemMap.mjs`. This map distinguishes implemented source, automated checks, runtime proof and planned direction; a module existing is not proof that its feature is finished.
+
+## Product north star
+
+- **Game:** premium, full-scale open-world driving and drifting experience.
+- **Primary target:** high-end PC visual fidelity and performance. Mobile support is compatibility/secondary, not the quality target.
+- **Active technology:** Three.js / WebGL browser build.
+- **Long-term technology direction:** Unreal Engine migration when a Windows development environment is available; do not interrupt current Three.js delivery to pretend this migration has happened.
+- **Player promise:** drive anywhere, not just on a small circuit; discover connected roads, varied terrain, settlements, mountains, water, weather and off-road routes.
+- **Vehicle promise:** four original supplied GLB cars, embedded textures preserved, credible wheel/suspension/tyre/powertrain behaviour and satisfying drift control.
+- **Quality rule:** build complete coherent milestones, integrate across systems, regression-test, inspect runtime and benchmark. Do not count isolated code additions as finished game content.
+
+## Whole-game mind map
+
+```mermaid
+mindmap
+  root((MACRO DRIFT))
+    Product direction
+      PC-first premium open world
+      Free drive and drifting
+      Full-scale destinations
+      Original four-car garage
+      Future Unreal migration
+    Runtime
+      Three.js renderer
+      Main game orchestrator
+      Game loop and lifecycle
+      Input and player state
+      Cameras and HUD
+      Garage and persistence
+    World
+      11 destination identities
+      10 km by 10 km terrain envelope
+      500 m terrain planning tiles
+      Road network and shoulders
+      Bridges and roadside infrastructure
+      Districts and architecture
+      Mountains cliffs and geology
+      Forests grass and wildflowers
+      Streams pools waterfalls
+      Discoveries and wildlife
+      Weather day night and fog
+    Vehicle simulation
+      Powertrain and torque distribution
+      Transmission and clutch
+      Tyres grip combined slip and wear
+      Brakes ABS and thermal fade
+      Suspension alignment and damping
+      Aero and steering
+      Drift recovery and stunt scoring
+      GLB loading grounding and wheel diagnostics
+    Visual presentation
+      PC cinematic lighting
+      Cascaded shadows
+      Reflections and HDR post-processing
+      PBR road and terrain materials
+      Foliage translucency and wind
+      Water rain spray and wetness
+      Drift smoke heat haze and skid marks
+    Autonomous QA
+      200 agents per map
+      14 by 14 sweep allocation
+      50 by 50 measured heatmap
+      Spatial-hash neighbour queries
+      Collision avoidance
+      Physical reverse recovery
+      Terrain-costed rejoin
+      Persistent browser-local intel
+    Validation and delivery
+      Node regression suite
+      Vehicle asset validation
+      Wheel geometry diagnostics
+      GitHub Actions
+      GitHub Pages
+      Browser runtime and PC benchmarks
+```
+
+## Runtime architecture and data flow
+
+```mermaid
+flowchart TD
+  HTML[index.html and CSS] --> MAIN[src/main.js]
+  MAIN --> MAPS[src/maps.js: map definitions and road layouts]
+  MAIN --> WORLD[buildWorld: selected-map lifecycle]
+  WORLD --> TERRAIN[Terrain plan, height and surface samplers]
+  WORLD --> ROADS[Roads, bridges, shoulders, structures and colliders]
+  WORLD --> NATURE[Mountains, geology, vegetation, water and wildlife]
+  WORLD --> WEATHER[Weather, day/night, wind, fog and wetness]
+  WORLD --> SCENE[Three.js scene and render resources]
+  MAIN --> ENGINE[src/engine.js: production vehicle physics]
+  ENGINE --> TYRES[Tyre forces, grip, slip, pressure, wear and heat]
+  ENGINE --> POWER[Engine, torque, differential and transmission]
+  ENGINE --> BRAKES[Brake distribution, ABS and thermal state]
+  ENGINE --> SUSP[Suspension, wheel loads, aero and steering]
+  MAIN --> PLAYER[Input, camera, HUD and garage state]
+  PLAYER --> ENGINE
+  SCENE --> RENDER[PC graphics profile, shadows, reflections and post FX]
+  ENGINE --> RENDER
+  MAIN --> FLEET[200-car map QA fleet]
+  MAPS --> COVERAGE[14x14 off-road sweep route planner]
+  TERRAIN --> FLEET
+  ROADS --> FLEET
+  FLEET --> HEAT[50x50 actual-visited-cell heatmap]
+  FLEET --> RECOVERY[Spatial hash, avoidance and physical recovery]
+  FLEET --> INTEL[Incidents, samples, per-agent metrics and export]
+  TESTS[186+ Node test files] --> CI[GitHub Actions]
+  CI --> MERGE[Validated merge to main]
+  MERGE --> PAGES[GitHub Pages deployment]
+```
+
+## Repository size and code families
+
+Repository inventory at the time this map was authored: **196 JavaScript source modules** and **187 Node regression test files**. The generator maintains exact counts and a full file-level inventory.
+
+| System family | Main entry points / representative modules | Responsibility |
+|---|---|---|
+| Game orchestration | `src/main.js` | Scene construction, selected-map lifecycle, input/state wiring, simulation tick, rendering, UI and integration. |
+| Map definitions | `src/maps.js` | Eleven destination identities, route data, free-drive road spines, map/world scale. |
+| World geometry | `src/mapTerrainSystem.js`, `src/mapDistrictSystem.js`, `src/mapStructureSystem.js`, `src/mapLandmarkSystem.js` | Terrain boundaries, districts, destination structures and landmarks. |
+| Open-world terrain | `src/openWorldTerrain.js`, `src/openWorldTerrainBlend.js`, `src/openWorldTerrainRelief.js`, `src/terrainContact.js` | Surface regions, blended materials, elevation and tyre-ground contact. |
+| Roads and infrastructure | `src/openWorldRoad*.js`, `src/openWorldRetainingWalls.js`, `src/roadsideInfrastructure.js`, `src/roadsideLighting.js` | Road geometry, shoulders, barriers, markings, cuttings, drainage, reflectors, lamps and bridges. |
+| World collisions | `src/openWorld*Collision.js` | Static collision proxies for scenery, cliffs, buildings, roadside assets and other world structures. |
+| Mountains and ecology | `src/openWorldMountain*.js`, `src/openWorldGeology.js`, `src/openWorldTreeSpecies.js`, `src/openWorldGrass.js`, `src/openWorldShrubs.js`, `src/openWorldWildflowers.js` | Mountain belts, cliffs, strata, meadows, streams, forest and ground vegetation. |
+| Water and weather | `src/openWorldWeather.js`, `src/openWorldMist.js`, `src/openWorldStreamFlow.js`, `src/openWorldWaterfallFlow.js`, `src/openWorldTireSpray.js` | Weather states, wind, rain, fog, water motion, spray and wet-road response. |
+| Discovery and world life | `src/openWorldDiscoveries.js`, `src/openWorldDiscovery*.js`, `src/openWorldScenicStops.js` | Discoverable sites, landscape transitions, wildlife, scenic stops and journal data. |
+| Vehicle core | `src/engine.js`, `src/vehicle3dPhysics.js`, `src/macroDriftDrivingSystem.js` | Vehicle state, physical simulation and driving integration. |
+| Tyres and suspension | `src/tire*.js`, `src/tyre*.js`, `src/wheelContactPhysics.js`, `src/suspension*.js`, `src/antiRollBar.js` | Tyre forces, contact patch, pressure, wear, heat, wheel loads, alignment and suspension response. |
+| Powertrain and brakes | `src/v8Powertrain.js`, `src/transmission*.js`, `src/driveTorqueDistribution.js`, `src/brake*.js`, `src/absController.js` | Engine, gearing, torque delivery, differential behaviour, braking and thermal protection. |
+| Vehicle assets | `src/referenceVehicleModels.js`, `src/vehicleWheelSegmentation.js`, `src/vehicleGrounding.js`, `src/vehiclePBR*.js`, `scripts/*Vehicle*.mjs` | Original GLB loading, wheel diagnostics, fit/grounding, PBR finish and mobile LOD pipeline. |
+| PC visual quality | `src/pc*.js`, `src/postProcessing.js` | PC graphics profiles, adaptive resolution, GPU timing, cascaded shadows, reflections, fog, heat haze and volumetric smoke. |
+| Player/gameplay | `src/inputControls.js`, `src/viewCameras.js`, `src/rivalAI.js`, `src/raceProgression.js`, `src/route*.js`, `src/stunt*.js` | Driving input, camera modes, rival drivers, race flow, routes, recovery and stunts. |
+| QA and diagnostics | `src/simBot.js`, `src/worldDriveQa.js`, `src/sessionDiagnostics.js`, `src/startupDiagnostics.js`, `src/openWorldTestFleet.js` | Runtime checks, telemetry, automated driving, fleet reports and failure diagnostics. |
+| Build and validation | `scripts/*.mjs`, `tests/*.test.mjs`, `.github/workflows/*.yml` | Asset intake, code checks, regression tests, vehicle diagnostics and deployment. |
+
+## Destination roster
+
+- Alpine Valley — `desk`
+- Coastal Expressway — `pencil`
+- Canyon Switchbacks — `domino`
+- Midnight Forest — `watch`
+- Lakeside Highlands — `painter`
+- Sunset Coast — `vinyl`
+- Redwood Pass — `carpenter`
+- Old Town District — `scholar`
+- Industrial Port — `mechanic`
+- Golden Plains — `breakfast`
+- Mountain Frontier — `attic`
+
+## Autonomous map QA contract
+
+- **Fleet size:** 200 independent production-physics probes for each selected open-world map.
+- **Route allocation:** deterministic 14 × 14 grid with serpentine off-road sweeps. This describes planned routes, not measured coverage.
+- **Coverage measurement:** separate 50 × 50 visited-cell grid with visit counts and first/last visit times.
+- **Scheduling:** adaptive, time-sliced work budget. QA engines are independent of the player vehicle.
+- **Avoidance:** local spatial hash broadphase and bounded neighbour queries.
+- **Recovery:** controlled reverse first, then static-collider and terrain/surface-cost checked local route rejoin. No route-clock teleport shortcut.
+- **Intel:** bounded samples/incidents, per-agent metrics, performance timings and map-specific history.
+- **Storage boundary:** reports persist in browser localStorage and can be exported. They are not automatically uploaded to ChatGPT or a remote server.
+
+## Current scale and world-density audit
+
+- Open-world terrain is planned over a **10 km × 10 km** envelope in **500 m** planning tiles (20 × 20 tiles).
+- The authored free-drive road spines in `src/maps.js` are currently much more concentrated around the central destination area than the full terrain envelope. The terrain envelope is large, but that alone does not make the entire map geographically rich or densely explorable.
+- The QA fleet is deliberately spread over the full 10 km envelope. Its heatmap must therefore be interpreted alongside actual terrain mesh, slope, obstacle and playable-boundary data. A visited grid cell is not proof that all subregions or routes in that cell are traversable.
+- Next world milestone: audit each map's actual road/terrain extents, identify under-populated regions, and build connected geography and meaningful destinations across the available space before adding another layer of small cosmetic props.
+
+## Test and evidence map
+
+The suite currently contains 187 `.test.mjs` files. Important test families include:
+
+| Test family | Representative files | What it checks |
+|---|---|---|
+| Vehicle dynamics | `engine.test.mjs`, `vehicle3dPhysics.test.mjs`, `handlingRegressionMatrix.test.mjs`, `repeatedDriftCycles.test.mjs` | Deterministic engine behaviour, vehicle physics and handling regressions. |
+| Tyres, brakes and suspension | `tireContactPatch.test.mjs`, `combinedSlip.test.mjs`, `brakeThermals.test.mjs`, `suspensionGeometry.test.mjs` | Component-level dynamics and thermal/geometry contracts. |
+| Open-world maps | `openWorldTerrain.test.mjs`, `openWorldLandscape.test.mjs`, `openWorldRoadInfrastructure.test.mjs`, `openWorldArchitecture.test.mjs` | Deterministic plans, geometry contracts and world-system integration. |
+| World collisions | `openWorldSceneryCollisionIntegration.test.mjs`, `openWorldMountainCliffCollision.test.mjs`, `openWorldRoadsideCollision.test.mjs` | Collision proxy generation and source integration. |
+| Autonomous QA | `openWorldCoveragePlan.test.mjs`, `openWorldTestFleet.test.mjs`, `openWorldFleetAvoidance.test.mjs` | Route generation, scheduling, coverage, avoidance and recovery contracts. |
+| PC visuals | `pcCinematicLighting.test.mjs`, `pcCascadedShadows.test.mjs`, `pcVehicleReflections.test.mjs`, `postProcessing` tests | Rendering configuration and lifecycle contracts. |
+| Vehicle asset pipeline | `referenceVehicleModels.test.mjs`, `vehicleWheelSegmentation.test.mjs`, `vehicleAssetDiagnostics.test.mjs` | Asset references, wheel isolation and diagnostics. |
+| Input and cameras | `photoModeControls.test.mjs`, `viewCameras.test.mjs`, `joystick-touch.test.mjs` | Input and camera interaction contracts. |
+
+**Important distinction:** Node tests do not render the game, compile all WebGL shader variants, verify actual in-browser collision feel, prove visual quality or benchmark target-PC GPUs. Those require browser runtime inspection and hardware profiling.
+
+## CI and release workflows
+
+- `.github/workflows/validate.yml` — JavaScript syntax and complete Node regression suite for build branches and pull requests.
+- `.github/workflows/vehicle-regression.yml` — vehicle module syntax and complete regression suite.
+- `.github/workflows/vehicle-geometry-diagnostics.yml` — downloads pinned original GLBs, validates package and publishes wheel-geometry diagnostics.
+- `.github/workflows/mobile-assets.yml` — generates and verifies mobile GLB LODs; secondary compatibility pipeline.
+- `.github/workflows/static.yml` — main-branch GitHub Pages deployment; includes validation and original-vehicle asset installation.
+- `.github/workflows/pages.yml` — legacy manual-only deployment workflow.
+- `.github/workflows/jekyll-gh-pages.yml` — legacy workflow; inspect before changing deployment ownership.
+
+**Release gate:** do not share a preview until the GitHub Pages deployment for the exact merged commit is completed successfully.
+
+## Known gaps and next milestones
+
+1. **World geography and density:** expand connected roads, settlements, terrain features and discoverable destinations across the full map envelope. The central road spines and full terrain envelope need a deliberate scale/density audit per map.
+2. **Terrain traversability:** validate slopes, cliffs, water boundaries, tree/building collisions, road cuttings, retaining walls, bridges and off-road recovery as one coherent collision system.
+3. **Vehicle runtime:** inspect all four original GLBs in the actual browser; validate scale, ground contact, wheel pivots/axes, suspension travel and articulation before enabling wheel animation.
+4. **Driving quality:** test braking, acceleration, drift initiation/release, surface changes, jumps, collisions, recovery and long sessions with repeatable telemetry.
+5. **Visual world finish:** create distinctive art direction per destination, high-density but coherent vegetation/architecture, cinematic lighting, PBR surfaces, water, weather and atmosphere.
+6. **PC performance:** profile CPU/GPU frame time, memory, draw calls, shadow/reflection costs, LOD and culling on representative PC hardware. Do not infer performance from source tests.
+7. **Release confidence:** complete CI, browser playtest, map-switch/restart/pause regressions, asset validation and exact-commit deployment.
+
+## Refresh the complete file-level map
+
+From the repository root:
+
+```sh
+node scripts/generateProjectSystemMap.mjs
+```
+
+The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files, follows local JavaScript imports from the main runtime entrypoints, and links tests to modules they directly import. It emits the complete module and test inventories so this map can be kept current as the project grows.
+
+
+## Complete source module inventory
+
+- `src/absController.js`
+- `src/aerodynamicDownforce.js`
+- `src/analytics.js`
+- `src/antiRollBar.js`
+- `src/apexModSystem.js`
+- `src/brakeCooling.js`
+- `src/brakeDistribution.js`
+- `src/brakeThermals.js`
+- `src/checkpointRecovery.js`
+- `src/clutchThermals.js`
+- `src/combinedSlip.js`
+- `src/cornerKerbs.js`
+- `src/destinationWindowGlow.js`
+- `src/differentialLockMap.js`
+- `src/driftRecovery.js`
+- `src/driveTorqueDistribution.js`
+- `src/engine.js`
+- `src/engineCooling.js`
+- `src/foliageTranslucency.js`
+- `src/foliageWindUniforms.js`
+- `src/frameTaskGuard.js`
+- `src/gameSfx.js`
+- `src/garagePersistence.js`
+- `src/inputControls.js`
+- `src/joystickControls.js`
+- `src/lateralTireForces.js`
+- `src/leafTranslucency.js`
+- `src/macroDriftDrivingSystem.js`
+- `src/main.js`
+- `src/mapDistrictSystem.js`
+- `src/mapLandmarkSystem.js`
+- `src/mapStructureSystem.js`
+- `src/mapTerrainSystem.js`
+- `src/maps.js`
+- `src/mobileAtmosphere.js`
+- `src/mobileHeatHaze.js`
+- `src/mobilePerformance.js`
+- `src/mobileVehicleMaterials.js`
+- `src/mobileVehicleReflections.js`
+- `src/mobileVolumetricSmoke.js`
+- `src/nightRoadMarkers.js`
+- `src/openWorldArchitecture.js`
+- `src/openWorldCoveragePlan.js`
+- `src/openWorldDirectionGantries.js`
+- `src/openWorldDiscoveries.js`
+- `src/openWorldDiscoveryEcology.js`
+- `src/openWorldDiscoveryLandmarkCollision.js`
+- `src/openWorldDiscoveryLandmarks.js`
+- `src/openWorldDiscoveryLandscape.js`
+- `src/openWorldDiscoveryWildlife.js`
+- `src/openWorldDistantMountains.js`
+- `src/openWorldDrainageHeadwallCollision.js`
+- `src/openWorldDriftFx.js`
+- `src/openWorldEmergencyShoulders.js`
+- `src/openWorldFleetAvoidance.js`
+- `src/openWorldFleetRecovery.js`
+- `src/openWorldFoliage.js`
+- `src/openWorldGeology.js`
+- `src/openWorldGrass.js`
+- `src/openWorldGroundDetail.js`
+- `src/openWorldGroundMoisture.js`
+- `src/openWorldHeadlights.js`
+- `src/openWorldLandscape.js`
+- `src/openWorldLandscapeApron.js`
+- `src/openWorldLighting.js`
+- `src/openWorldLuminaires.js`
+- `src/openWorldMist.js`
+- `src/openWorldMountainBelt.js`
+- `src/openWorldMountainCliffCollision.js`
+- `src/openWorldMountainCliffTransitions.js`
+- `src/openWorldMountainEcology.js`
+- `src/openWorldMountainMeadows.js`
+- `src/openWorldMountainRockStrata.js`
+- `src/openWorldMountainStreamDetails.js`
+- `src/openWorldMountainStreamPools.js`
+- `src/openWorldMountainStreams.js`
+- `src/openWorldMountainVegetation.js`
+- `src/openWorldMountainWetRocks.js`
+- `src/openWorldNightSky.js`
+- `src/openWorldPoolRipples.js`
+- `src/openWorldRetainingWallCollision.js`
+- `src/openWorldRetainingWalls.js`
+- `src/openWorldRoadCutBankCollision.js`
+- `src/openWorldRoadCuttings.js`
+- `src/openWorldRoadDrainage.js`
+- `src/openWorldRoadEarthworks.js`
+- `src/openWorldRoadInfrastructure.js`
+- `src/openWorldRoadMarkingResponse.js`
+- `src/openWorldRoadMarkings.js`
+- `src/openWorldRoadReflectorCollision.js`
+- `src/openWorldRoadReflectors.js`
+- `src/openWorldRoadRipples.js`
+- `src/openWorldRoadSafety.js`
+- `src/openWorldRoadShoulders.js`
+- `src/openWorldRoadWetness.js`
+- `src/openWorldRoadsideCollision.js`
+- `src/openWorldRoadsideLampCollision.js`
+- `src/openWorldRunoffChannels.js`
+- `src/openWorldSceneryCollision.js`
+- `src/openWorldScenicStopCollision.js`
+- `src/openWorldScenicStops.js`
+- `src/openWorldShrubs.js`
+- `src/openWorldStreamFlow.js`
+- `src/openWorldStunts.js`
+- `src/openWorldTerrain.js`
+- `src/openWorldTerrainBlend.js`
+- `src/openWorldTerrainRelief.js`
+- `src/openWorldTestFleet.js`
+- `src/openWorldTireSpray.js`
+- `src/openWorldTraffic.js`
+- `src/openWorldTrafficCollision.js`
+- `src/openWorldTrafficLighting.js`
+- `src/openWorldTreeSpecies.js`
+- `src/openWorldWaterfallFlow.js`
+- `src/openWorldWaterfallSpray.js`
+- `src/openWorldWeather.js`
+- `src/openWorldWildflowers.js`
+- `src/openWorldWindDynamics.js`
+- `src/pbrSurfaceProfiles.js`
+- `src/pcAdaptiveResolution.js`
+- `src/pcAtmosphereFog.js`
+- `src/pcAtmosphereGrade.js`
+- `src/pcCascadedShadows.js`
+- `src/pcCinematicLighting.js`
+- `src/pcGpuFrameTimer.js`
+- `src/pcGraphicsControl.js`
+- `src/pcHeatHaze.js`
+- `src/pcHeatHazeEffect.js`
+- `src/pcMetallicFlakes.js`
+- `src/pcParallaxOcclusion.js`
+- `src/pcPostProcessingConfig.js`
+- `src/pcShadowFit.js`
+- `src/pcTextureFiltering.js`
+- `src/pcTyreContactShadows.js`
+- `src/pcVehicleReflections.js`
+- `src/pcVolumetricSmoke.js`
+- `src/playerPreferences.js`
+- `src/postProcessing.js`
+- `src/qaExpectations.js`
+- `src/raceProgression.js`
+- `src/referencePropSystem.js`
+- `src/referenceVehicleModels.js`
+- `src/rivalAI.js`
+- `src/roadCutGeology.js`
+- `src/roadDelineators.js`
+- `src/roadParallaxOcclusion.js`
+- `src/roadsideInfrastructure.js`
+- `src/roadsideLighting.js`
+- `src/routeGateSystem.js`
+- `src/routeRecovery.js`
+- `src/routeSurvey.js`
+- `src/sessionDiagnostics.js`
+- `src/simBot.js`
+- `src/skidMarks.js`
+- `src/softGroundRutVisuals.js`
+- `src/softGroundRuts.js`
+- `src/startupDiagnostics.js`
+- `src/steeringDynamics.js`
+- `src/stuntScoring.js`
+- `src/stuntSystem.js`
+- `src/suspensionAlignment.js`
+- `src/suspensionDamping.js`
+- `src/suspensionGeometry.js`
+- `src/suspensionStops.js`
+- `src/terrainContact.js`
+- `src/tireContactPatch.js`
+- `src/tireDynamics.js`
+- `src/tirePressureSetup.js`
+- `src/tirePressureThermal.js`
+- `src/tireService.js`
+- `src/tireThermalGrip.js`
+- `src/tireTreadDynamics.js`
+- `src/tireWear.js`
+- `src/trackMarkings.js`
+- `src/trackRibbon.js`
+- `src/trackSurfaceSystem.js`
+- `src/transmissionCooling.js`
+- `src/transmissionProtection.js`
+- `src/transmissionShiftStrategy.js`
+- `src/transmissionShiftTorque.js`
+- `src/v8EngineAudio.js`
+- `src/v8Powertrain.js`
+- `src/vehicle3dPhysics.js`
+- `src/vehicleAssetDiagnostics.js`
+- `src/vehicleFitDiagnostics.js`
+- `src/vehicleGrounding.js`
+- `src/vehiclePBRDetailMaps.js`
+- `src/vehiclePBRFinishes.js`
+- `src/vehiclePBRMaterialBinding.js`
+- `src/vehiclePBRPackageValidation.js`
+- `src/vehicleRuntimeQuality.js`
+- `src/vehicleWheelSegmentation.js`
+- `src/viewCameras.js`
+- `src/volumetricDriftSmoke.js`
+- `src/wheelContactPhysics.js`
+- `src/worldDriveQa.js`
+
+## Complete regression test inventory
+
+- `tests/absController.test.mjs`
+- `tests/adventureSandbox.test.mjs`
+- `tests/aerodynamicDownforce.test.mjs`
+- `tests/airborneVehicle.test.mjs`
+- `tests/antiRollBar.test.mjs`
+- `tests/apexModSystem.test.mjs`
+- `tests/brakeCooling.test.mjs`
+- `tests/brakeDistribution.test.mjs`
+- `tests/brakeThermals.test.mjs`
+- `tests/brakingStability.test.mjs`
+- `tests/clutchThermals.test.mjs`
+- `tests/combinedSlip.test.mjs`
+- `tests/destinationWindowGlow.test.mjs`
+- `tests/differentialLockMap.test.mjs`
+- `tests/driftRecovery.test.mjs`
+- `tests/driftReleaseControl.test.mjs`
+- `tests/driveTorqueDistribution.test.mjs`
+- `tests/engine.test.mjs`
+- `tests/engineCooling.test.mjs`
+- `tests/foliageTranslucency.test.mjs`
+- `tests/foliageWindUniforms.test.mjs`
+- `tests/frameTaskGuard.test.mjs`
+- `tests/gameSfx.test.mjs`
+- `tests/garagePersistence.test.mjs`
+- `tests/handlingRegressionMatrix.test.mjs`
+- `tests/installReferenceVehicleAssets.test.mjs`
+- `tests/joystick-touch.test.mjs`
+- `tests/lateralTireForces.test.mjs`
+- `tests/launchControl.test.mjs`
+- `tests/leafTranslucency.test.mjs`
+- `tests/mainScopeRegression.test.mjs`
+- `tests/mobileAtmosphere.test.mjs`
+- `tests/mobileHeatHaze.test.mjs`
+- `tests/mobilePerformance.test.mjs`
+- `tests/mobileVehicleAssets.test.mjs`
+- `tests/mobileVehicleMaterials.test.mjs`
+- `tests/mobileVehicleReflections.test.mjs`
+- `tests/mobileVolumetricSmoke.test.mjs`
+- `tests/naturalGroundTexture.test.mjs`
+- `tests/neutralStickKeyboardFallback.test.mjs`
+- `tests/nightRoadMarkers.test.mjs`
+- `tests/openWorldArchitecture.test.mjs`
+- `tests/openWorldCoveragePlan.test.mjs`
+- `tests/openWorldDirectionGantries.test.mjs`
+- `tests/openWorldDiscoveries.test.mjs`
+- `tests/openWorldDiscoveryEcology.test.mjs`
+- `tests/openWorldDiscoveryJournal.test.mjs`
+- `tests/openWorldDiscoveryLandmarkCollision.test.mjs`
+- `tests/openWorldDiscoveryLandmarks.test.mjs`
+- `tests/openWorldDiscoveryLandscape.test.mjs`
+- `tests/openWorldDiscoveryWildlife.test.mjs`
+- `tests/openWorldDistantMountains.test.mjs`
+- `tests/openWorldDrainageHeadwallCollision.test.mjs`
+- `tests/openWorldDriftFx.test.mjs`
+- `tests/openWorldEmergencyShoulders.test.mjs`
+- `tests/openWorldFleetAvoidance.test.mjs`
+- `tests/openWorldFoliage.test.mjs`
+- `tests/openWorldGeology.test.mjs`
+- `tests/openWorldGrass.test.mjs`
+- `tests/openWorldGroundDetail.test.mjs`
+- `tests/openWorldGroundMoisture.test.mjs`
+- `tests/openWorldHeadlights.test.mjs`
+- `tests/openWorldLandscape.test.mjs`
+- `tests/openWorldLandscapeApron.test.mjs`
+- `tests/openWorldLighting.test.mjs`
+- `tests/openWorldLuminaires.test.mjs`
+- `tests/openWorldMist.test.mjs`
+- `tests/openWorldMountainBelt.test.mjs`
+- `tests/openWorldMountainCliffCollision.test.mjs`
+- `tests/openWorldMountainCliffTransitions.test.mjs`
+- `tests/openWorldMountainEcology.test.mjs`
+- `tests/openWorldMountainFoothills.test.mjs`
+- `tests/openWorldMountainMeadows.test.mjs`
+- `tests/openWorldMountainRockStrata.test.mjs`
+- `tests/openWorldMountainStreamDetails.test.mjs`
+- `tests/openWorldMountainStreamPools.test.mjs`
+- `tests/openWorldMountainStreams.test.mjs`
+- `tests/openWorldMountainVegetation.test.mjs`
+- `tests/openWorldMountainWetRocks.test.mjs`
+- `tests/openWorldNightSky.test.mjs`
+- `tests/openWorldPhotoMode.test.mjs`
+- `tests/openWorldPoolRipples.test.mjs`
+- `tests/openWorldRetainingWallCollision.test.mjs`
+- `tests/openWorldRetainingWalls.test.mjs`
+- `tests/openWorldRoadClearance.test.mjs`
+- `tests/openWorldRoadCutBankCollision.test.mjs`
+- `tests/openWorldRoadCuttings.test.mjs`
+- `tests/openWorldRoadDrainage.test.mjs`
+- `tests/openWorldRoadEarthworks.test.mjs`
+- `tests/openWorldRoadInfrastructure.test.mjs`
+- `tests/openWorldRoadMarkingResponse.test.mjs`
+- `tests/openWorldRoadMarkings.test.mjs`
+- `tests/openWorldRoadReflectorCollision.test.mjs`
+- `tests/openWorldRoadReflectors.test.mjs`
+- `tests/openWorldRoadRipples.test.mjs`
+- `tests/openWorldRoadSafety.test.mjs`
+- `tests/openWorldRoadShoulders.test.mjs`
+- `tests/openWorldRoadWetness.test.mjs`
+- `tests/openWorldRoadsideCollision.test.mjs`
+- `tests/openWorldRoadsideLampCollision.test.mjs`
+- `tests/openWorldRunoffChannels.test.mjs`
+- `tests/openWorldSceneryCollision.test.mjs`
+- `tests/openWorldSceneryCollisionIntegration.test.mjs`
+- `tests/openWorldScenicStopCollision.test.mjs`
+- `tests/openWorldScenicStops.test.mjs`
+- `tests/openWorldShrubs.test.mjs`
+- `tests/openWorldStreamFlow.test.mjs`
+- `tests/openWorldStunts.test.mjs`
+- `tests/openWorldTerrain.test.mjs`
+- `tests/openWorldTerrainBlend.test.mjs`
+- `tests/openWorldTerrainRelief.test.mjs`
+- `tests/openWorldTestFleet.test.mjs`
+- `tests/openWorldTireSpray.test.mjs`
+- `tests/openWorldTraffic.test.mjs`
+- `tests/openWorldTrafficCollision.test.mjs`
+- `tests/openWorldTrafficLighting.test.mjs`
+- `tests/openWorldTreeSpecies.test.mjs`
+- `tests/openWorldWaterfallFlow.test.mjs`
+- `tests/openWorldWaterfallSpray.test.mjs`
+- `tests/openWorldWeather.test.mjs`
+- `tests/openWorldWildflowers.test.mjs`
+- `tests/openWorldWindDynamics.test.mjs`
+- `tests/pbrSurfaceProfiles.test.mjs`
+- `tests/pcAdaptiveResolution.test.mjs`
+- `tests/pcAtmosphereFog.test.mjs`
+- `tests/pcAtmosphereGrade.test.mjs`
+- `tests/pcCascadedShadows.test.mjs`
+- `tests/pcCinematicLighting.test.mjs`
+- `tests/pcGpuFrameTimer.test.mjs`
+- `tests/pcGraphicsControl.test.mjs`
+- `tests/pcHeatHaze.test.mjs`
+- `tests/pcMetallicFlakes.test.mjs`
+- `tests/pcParallaxOcclusion.test.mjs`
+- `tests/pcPostProcessingConfig.test.mjs`
+- `tests/pcShadowFit.test.mjs`
+- `tests/pcTextureFiltering.test.mjs`
+- `tests/pcTyreContactShadows.test.mjs`
+- `tests/pcVehicleReflections.test.mjs`
+- `tests/pcVolumetricSmoke.test.mjs`
+- `tests/photoMode.test.mjs`
+- `tests/photoModeControls.test.mjs`
+- `tests/posthogAnalytics.test.mjs`
+- `tests/rampSafety.test.mjs`
+- `tests/referencePropSystem.test.mjs`
+- `tests/referenceVehicleModels.test.mjs`
+- `tests/referenceVehicles.test.mjs`
+- `tests/repeatedDriftCycles.test.mjs`
+- `tests/roadCutGeology.test.mjs`
+- `tests/roadParallaxOcclusion.test.mjs`
+- `tests/runtimeDiagnostics.test.mjs`
+- `tests/softGroundRuts.test.mjs`
+- `tests/startupDiagnostics.test.mjs`
+- `tests/steeringDynamics.test.mjs`
+- `tests/stuntIntegration.test.mjs`
+- `tests/stuntScoring.test.mjs`
+- `tests/suspensionAlignment.test.mjs`
+- `tests/suspensionDamping.test.mjs`
+- `tests/suspensionGeometry.test.mjs`
+- `tests/terrainContact.test.mjs`
+- `tests/tireContactPatch.test.mjs`
+- `tests/tirePressureSetup.test.mjs`
+- `tests/tirePressureThermal.test.mjs`
+- `tests/tireService.test.mjs`
+- `tests/tireThermalGrip.test.mjs`
+- `tests/tireTreadDynamics.test.mjs`
+- `tests/transmissionCooling.test.mjs`
+- `tests/transmissionProtection.test.mjs`
+- `tests/transmissionShiftStrategy.test.mjs`
+- `tests/transmissionShiftTorque.test.mjs`
+- `tests/v8EngineAudio.test.mjs`
+- `tests/vehicle3dPhysics.test.mjs`
+- `tests/vehicleAssetDiagnostics.test.mjs`
+- `tests/vehicleFitDiagnostics.test.mjs`
+- `tests/vehicleGrounding.test.mjs`
+- `tests/vehiclePBRDetailMaps.test.mjs`
+- `tests/vehiclePBRFinishes.test.mjs`
+- `tests/vehiclePBRMaterialBinding.test.mjs`
+- `tests/vehiclePBRPackageValidation.test.mjs`
+- `tests/vehicleRuntimeQuality.test.mjs`
+- `tests/vehicleWheelSegmentation.test.mjs`
+- `tests/verifyReferenceVehicleAssetDelivery.test.mjs`
+- `tests/verifyReferenceVehicleAssets.test.mjs`
+- `tests/viewCameras.test.mjs`
+- `tests/volumetricDriftSmoke.test.mjs`
+- `tests/wheelContactPhysics.test.mjs`
+- `tests/wheelGeometryDiagnostics.test.mjs`
+
+## Documentation and build tooling
+
+- `docs/BUILD_212_REFERENCE_MODEL_REPLACEMENT.md`
+- `docs/BUILD_240_WHEEL_GEOMETRY_DIAGNOSTICS.md`
+- `docs/CAMERA_VIEWS.md`
+- `docs/MOBILE_VEHICLE_ASSET_PIPELINE.md`
+- `docs/REFERENCE_GLB_WHEEL_CALIBRATION.md`
+- `docs/VEHICLE_GLB_INSPECTION.md`
+- `docs/VEHICLE_PBR_FINISHES.md`
+- `docs/VEHICLE_PBR_MATERIAL_BINDING.md`
+- `docs/VEHICLE_PBR_PACKAGE_INTAKE.md`
+- `docs/VEHICLE_TEXTURE_PIPELINE.md`
+- `docs/VEHICLE_WHEEL_NODE_RECOVERY.md`
+- `scripts/createMobileVehicleAssets.mjs`
+- `scripts/diagnoseReferenceVehicleWheels.mjs`
+- `scripts/installReferenceVehicleAssets.mjs`
+- `scripts/verifyReferenceVehicleAssetDelivery.mjs`
+- `scripts/verifyReferenceVehicleAssets.mjs`
+- `.github/workflows/jekyll-gh-pages.yml`
+- `.github/workflows/mobile-assets.yml`
+- `.github/workflows/pages.yml`
+- `.github/workflows/static.yml`
+- `.github/workflows/validate.yml`
+- `.github/workflows/vehicle-geometry-diagnostics.yml`
+- `.github/workflows/vehicle-regression.yml`
+- `.github/workflows/vehicle-release-dispatch.yml`
