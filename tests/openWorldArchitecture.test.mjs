@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createOpenWorldArchitecturePlan } from '../src/openWorldArchitecture.js';
 const roads=[{x:0,z:0,length:180,width:9.2,yaw:Math.PI/2},{x:0,z:110,length:140,width:9.2,yaw:0}];
 const districts=[{id:'depot',kind:'garage',x:130,z:40},{id:'tower',kind:'tower',x:-130,z:40},{id:'garden',kind:'garden',x:130,z:-130},{id:'stunt',kind:'stunt',x:-130,z:-130}];
-const radius=b=>Math.hypot(b.width,b.depth)*.5;
+const radius=b=>Math.hypot(b.width+2,b.depth+3.5)*.5;
 test('architecture plan is deterministic and uses full-size building dimensions',()=>{
  const a=createOpenWorldArchitecturePlan({roads,districts,seed:9}),b=createOpenWorldArchitecturePlan({roads,districts,seed:9});
  assert.deepEqual(a,b);assert.ok(a.buildings.length>=8);
