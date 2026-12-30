@@ -401,3 +401,14 @@ test('wind-reactive canopy batches instance transform changes into one render-st
  assert.match(wind,/MarkRenderStateDirty\\(\\)/);
  assert.ok(wind.indexOf('MarkRenderStateDirty()')>wind.indexOf('UpdateInstanceTransform'));
 });
+
+
+test('alpine terrain vertex colours stratify exposed rock and high-altitude snow by slope',()=>{
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(source,/const float GradientX = \(SampleTerrainHeight\(WX \+ Step, WY\) - SampleTerrainHeight\(WX - Step, WY\)\) \/ \(2\.0f \* Step\)/);
+ assert.match(source,/const float GradientY = \(SampleTerrainHeight\(WX, WY \+ Step\) - SampleTerrainHeight\(WX, WY - Step\)\) \/ \(2\.0f \* Step\)/);
+ assert.match(source,/FMath::SmoothStep\(0\.24f, 0\.92f/);
+ assert.match(source,/const FLinearColor ExposedRock/);
+ assert.match(source,/const float SnowBlend = FMath::SmoothStep\(0\.76f, 0\.98f, AltitudeBlend\)/);
+ assert.match(source,/FMath::Lerp\(Stratified, FLinearColor\(0\.72f, 0\.78f, 0\.82f, 1\.0f\), SnowBlend\)/);
+});
