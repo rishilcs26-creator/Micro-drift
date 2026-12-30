@@ -1189,3 +1189,15 @@ test('rockfall catch fences include a dense terrain-following wire-net panel mes
  assert.match(source,/AlpineRockfallNetPanels->CreateMeshSection_LinearColor/);
  assert.match(source,/AlpineRockfallNetPanels->SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
 });
+
+ 
+test('road shoulders use weather-responsive asphalt edge-blend material',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/TObjectPtr<UMaterialInstanceDynamic> RoadShoulderDynamicMaterial/);
+ assert.match(source,/Mesh == RoadShoulders/);
+ assert.match(source,/if \(Mesh == RoadShoulders\) RoadShoulderDynamicMaterial = Dynamic/);
+ assert.match(source,/const float ShoulderWetness = FMath::SmoothStep\(0\.08f, 0\.82f, CurrentRoadWetness\)/);
+ assert.match(source,/RoadShoulderDynamicMaterial->SetScalarParameterValue\(TEXT\("WetRoughness"\), FMath::Lerp\(0\.86f, 0\.32f, ShoulderWetness\)\)/);
+ assert.match(source,/RoadShoulderDynamicMaterial->SetVectorParameterValue\(TEXT\("WetColor"/);
+});
