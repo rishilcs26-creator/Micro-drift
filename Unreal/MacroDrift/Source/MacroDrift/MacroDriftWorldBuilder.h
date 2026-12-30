@@ -103,6 +103,9 @@ protected:
     TObjectPtr<UInstancedStaticMeshComponent> AlpineRockOutcrops;
 
     UPROPERTY(Transient)
+    TObjectPtr<UInstancedStaticMeshComponent> HighAlpineSnowdrifts;
+
+    UPROPERTY(Transient)
     TObjectPtr<UInstancedStaticMeshComponent> AlpineConiferTrunks;
 
     UPROPERTY(Transient)
@@ -160,6 +163,7 @@ private:
     TArray<float> AlpineCanopyWindPhases;
     void UpdateAlpineFoliageWind(float DeltaSeconds);
     void BuildTerrain();
+    void BuildHighAlpineSnowdrifts();
     void BuildRoad();
     void BuildAlpineRockOutcrops();
     void BuildAlpineConifers();
