@@ -27,6 +27,7 @@ test('autonomous cars move and emit bounded finite telemetry',()=>{
  assert.ok(vehicles.some((v,i)=>Math.hypot(v.x-initial[i].x,v.z-initial[i].z)>4),'at least one autonomous car should travel');
  assert.ok(report.sampleCount<=5,'telemetry buffer must stay bounded');
  assert.ok(report.totalSamples>0);
+ assert.ok(Number.isFinite(report.avoidanceEvents));
  assert.ok(Number.isFinite(report.performance.lastFrameUpdateMs));
  assert.ok(report.performance.lastFrameAgentSteps>0);
  assert.ok(report.agents.every(a=>a.finite));
