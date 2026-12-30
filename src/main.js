@@ -146,7 +146,7 @@ import { createOpenWorldMountainCliffColliders } from './openWorldMountainCliffC
 import { createOpenWorldRoadsideColliders } from './openWorldRoadsideCollision.js?v=build-481-roadside-infrastructure-collisions-2';
 import { createMountainEcologyPlan } from './openWorldMountainEcology.js?v=mountain-ecology-1';
 import { createMountainMeadowPlan } from './openWorldMountainMeadows.js?v=mountain-meadows-1';
-import { createMountainStreamPlan, auditMountainStreamFlow } from './openWorldMountainStreams.js?v=downhill-directed-stream-currents-2';
+import { createMountainStreamPlan, auditMountainStreamFlow } from './openWorldMountainStreams.js?v=downhill-directed-stream-outlets-3';
 import { createMountainStreamDetailPlan } from './openWorldMountainStreamDetails.js?v=downhill-waterfall-direction-2';
 import { createMountainStreamPoolPlan } from './openWorldMountainStreamPools.js?v=mountain-stream-pools-1';
 import { createMountainPoolWetRockPlan } from './openWorldMountainWetRocks.js?v=mountain-wet-rocks-1';
@@ -282,6 +282,11 @@ let stuntRamp=null,stuntRamps=[];
 
 let activeMapId=playerPreferences.map;
 let openWorldTerrainPlan=null,openWorldTerrainHeightSampler=null,openWorldTerrainLod=null,openWorldTerrainLodMeshes=new Map(),openWorldTerrainLodApply=null,openWorldRoadGradeReport=null,openWorldRoadNetworkReport=null,openWorldRoadCorridorReport=null,openWorldWaterNetworkReport=null;
+const OPEN_WORLD_MAP_AUDIT_HISTORY_KEY='macro-drift.open-world-map-audits.v1';
+let openWorldMapAuditHistory={};
+try{const saved=JSON.parse(localStorage.getItem(OPEN_WORLD_MAP_AUDIT_HISTORY_KEY)||'{}');if(saved&&typeof saved==='object'&&!Array.isArray(saved))openWorldMapAuditHistory=saved;}catch{}
+let openWorldAuditMapId=null;
+function persistOpenWorldMapAudits(){if(!openWorldAuditMapId)return;const audits={roadGradeAudit:openWorldRoadGradeReport,roadNetworkAudit:openWorldRoadNetworkReport,roadCorridorAudit:openWorldRoadCorridorReport,waterNetworkAudit:openWorldWaterNetworkReport};if(!Object.values(audits).some(Boolean))return;openWorldMapAuditHistory={...openWorldMapAuditHistory,[openWorldAuditMapId]:audits};try{localStorage.setItem(OPEN_WORLD_MAP_AUDIT_HISTORY_KEY,JSON.stringify(openWorldMapAuditHistory));}catch{}}
 let OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS={segments:[],circles:[]};
 let OPEN_WORLD_ROADSIDE_COLLIDERS={segments:[],circles:[]};
 let OPEN_WORLD_RETAINING_WALL_COLLIDERS={segments:[],circles:[]};
@@ -847,7 +852,7 @@ function disposeSceneResource(object){
   if(object.material){for(const material of Array.isArray(object.material)?object.material:[object.material])if(material&&typeof material.dispose==='function')material.dispose();}
 }
 function buildWorld() {
-  openWorldTestFleet?.dispose?.();persistOpenWorldFleetReport();openWorldTestFleet=null;openWorldFleetStaticColliders=null;openWorldFleetPersistClock=0;openWorldTerrainHeightSampler=null;openWorldTerrainLod=null;openWorldTerrainLodMeshes=new Map();openWorldTerrainLodApply=null;openWorldRoadGradeReport=null;openWorldRoadNetworkReport=null;openWorldRoadCorridorReport=null;openWorldWaterNetworkReport=null;
+  openWorldTestFleet?.dispose?.();persistOpenWorldFleetReport();persistOpenWorldMapAudits();openWorldAuditMapId=null;openWorldTestFleet=null;openWorldFleetStaticColliders=null;openWorldFleetPersistClock=0;openWorldTerrainHeightSampler=null;openWorldTerrainLod=null;openWorldTerrainLodMeshes=new Map();openWorldTerrainLodApply=null;openWorldRoadGradeReport=null;openWorldRoadNetworkReport=null;openWorldRoadCorridorReport=null;openWorldWaterNetworkReport=null;
   OPEN_WORLD_ROADSIDE_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_RETAINING_WALL_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_ROAD_CUT_COLLIDERS={segments:[],circles:[]};
@@ -1549,7 +1554,7 @@ function buildWorld() {
     const streamGeometry=new THREE.BufferGeometry();
     streamGeometry.setAttribute('position',new THREE.Float32BufferAttribute(streamPlan.positions,3));
     streamGeometry.setAttribute('aMountainStreamFlowDirection',new THREE.Float32BufferAttribute(streamPlan.flowDirections,2));
-    openWorldWaterNetworkReport=auditMountainStreamFlow(streamPlan.paths,{maxUphillGrade:.08,minNetDrop:.01,fallThreshold:4.5});
+    openWorldWaterNetworkReport=auditMountainStreamFlow(streamPlan.paths,{maxUphillGrade:.08,minNetDrop:.01,fallThreshold:4.5});openWorldAuditMapId=map.id;persistOpenWorldMapAudits();
     streamGeometry.setIndex(streamPlan.indices);streamGeometry.computeVertexNormals();streamGeometry.computeBoundingSphere();
     const streamFlow=createMountainStreamFlowConfig({speed:1.2,intensity:.12,scale:.42});
     const streamFlowUniforms={time:{value:0},intensity:{value:streamFlow.intensity},scale:{value:streamFlow.scale}};
@@ -2347,7 +2352,7 @@ const simBot=createSimBot({
   getRenderer:()=>renderer,
   getWheels:()=>wheels,
   getWindupKey:()=>windupKey,
-  getFleetReport:()=>({current:openWorldTestFleet?.getReport?.()||null,history:openWorldFleetHistory,roadGradeAudit:openWorldRoadGradeReport,roadNetworkAudit:openWorldRoadNetworkReport,roadCorridorAudit:openWorldRoadCorridorReport,waterNetworkAudit:openWorldWaterNetworkReport}),
+  getFleetReport:()=>({current:openWorldTestFleet?.getReport?.()||null,history:openWorldFleetHistory,mapAudits:openWorldMapAuditHistory,roadGradeAudit:openWorldRoadGradeReport,roadNetworkAudit:openWorldRoadNetworkReport,roadCorridorAudit:openWorldRoadCorridorReport,waterNetworkAudit:openWorldWaterNetworkReport}),
   getBounds:()=>({minX:-560,maxX:560,minZ:-560,maxZ:560}),
   getCheckpoints:()=>routeCheckpoints,
   getStartPos:()=>({x:START_POS.x,z:START_POS.z}),
