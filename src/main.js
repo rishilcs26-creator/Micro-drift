@@ -238,7 +238,7 @@ let selectedVehicleId=ORIGINAL_VEHICLE_IDS.includes(playerPreferences.vehicle)?p
 let stuntRamp=null,stuntRamps=[];
 
 let activeMapId=playerPreferences.map;
-let openWorldTerrainPlan=null;
+let openWorldTerrainPlan=null,openWorldTerrainHeightSampler=null;
 let OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS={segments:[],circles:[]};
 let OPEN_WORLD_ROADSIDE_COLLIDERS={segments:[],circles:[]};
 let OPEN_WORLD_RETAINING_WALL_COLLIDERS={segments:[],circles:[]};
@@ -804,7 +804,7 @@ function disposeSceneResource(object){
   if(object.material){for(const material of Array.isArray(object.material)?object.material:[object.material])if(material&&typeof material.dispose==='function')material.dispose();}
 }
 function buildWorld() {
-  persistOpenWorldFleetReport();openWorldTestFleet=null;openWorldFleetStaticColliders=null;openWorldFleetPersistClock=0;
+  persistOpenWorldFleetReport();openWorldTestFleet=null;openWorldFleetStaticColliders=null;openWorldFleetPersistClock=0;openWorldTerrainHeightSampler=null;
   OPEN_WORLD_ROADSIDE_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_RETAINING_WALL_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_ROAD_CUT_COLLIDERS={segments:[],circles:[]};
@@ -992,7 +992,7 @@ function buildWorld() {
     reliefMesh.name='full-scale-rolling-natural-terrain';reliefMesh.receiveShadow=true;reliefMesh.castShadow=false;scene.add(reliefMesh);
     // Extend the terrain into a broad, kilometre-scale landscape beyond the
     // roadside relief. Road corridors remain level; the outer edge fades cleanly.
-    const apron=createLandscapeApronPlan({roads:trackData.roads,extent:1600,segments:160,seed:Object.keys(MAPS).indexOf(map.id)+211,roadClearance:42,maxRelief:56,edgeFade:190});
+    const apron=createLandscapeApronPlan({roads:trackData.roads,extent:1600,segments:160,seed:Object.keys(MAPS).indexOf(map.id)+211,roadClearance:42,maxRelief:56,edgeFade:190});\n    openWorldTerrainHeightSampler=apron.heightAt;
     const apronGeometry=new THREE.BufferGeometry();
     apronGeometry.setAttribute('position',new THREE.Float32BufferAttribute(apron.positions,3));
     apronGeometry.setIndex(apron.indices);apronGeometry.computeVertexNormals();apronGeometry.computeBoundingSphere();
@@ -3153,7 +3153,7 @@ function createOpenWorldNightSkyVisuals(){
 }
 function updateOpenWorldTestFleet(dt){
   if(!openWorldTestFleet||!ambientTraffic||activeGameMode!=='openWorld')return;
-  openWorldTestFleet.step(dt,{bounds:{...OPEN_WORLD_PHYSICS_BOUNDS,colliders:openWorldFleetStaticColliders||{segments:[],circles:[]}},surfaceAt,terrainHeightAt:(x,z)=>sampleTerrainHeight(x,z,surfaceAt(x,z)),frameTimeMs:dt*1000});
+  openWorldTestFleet.step(dt,{bounds:{...OPEN_WORLD_PHYSICS_BOUNDS,colliders:openWorldFleetStaticColliders||{segments:[],circles:[]}},surfaceAt,terrainHeightAt:sampleOpenWorldGroundHeight,frameTimeMs:dt*1000});
   // Autonomous QA vehicles are isolated from player collision physics.
   OPEN_WORLD_TRAFFIC_COLLIDERS={segments:[],circles:[]};
   openWorldFleetPersistClock+=dt;if(openWorldFleetPersistClock>=30){openWorldFleetPersistClock=0;persistOpenWorldFleetReport();}
@@ -3345,7 +3345,7 @@ function updateSoftGroundRutVisuals(){
   mesh.count=count;mesh.instanceMatrix.needsUpdate=true;
   if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
 }
-function surfaceAt(x,z){const map=MAPS[activeMapId];if(activeGameMode==='openWorld'&&openWorldTerrainPlan)return openWorldSurfaceAt(x,z,openWorldTerrainPlan);const zone=map.specialZones?.find(item=>Math.hypot(x-item.x,z-item.z)<=item.radius);return zone?.surface||(isOnTrack(x,z,map)?'asphalt':map.offroad||'paper');}
+function surfaceAt(x,z){const map=MAPS[activeMapId];if(activeGameMode==='openWorld'&&openWorldTerrainPlan)return openWorldSurfaceAt(x,z,openWorldTerrainPlan);const zone=map.specialZones?.find(item=>Math.hypot(x-item.x,z-item.z)<=item.radius);return zone?.surface||(isOnTrack(x,z,map)?'asphalt':map.offroad||'paper');}\nfunction sampleOpenWorldGroundHeight(x,z){const macro=activeGameMode==='openWorld'&&typeof openWorldTerrainHeightSampler==='function'?openWorldTerrainHeightSampler(x,z):0;return macro+sampleTerrainHeight(x,z,surfaceAt(x,z));}
 function frame(){
   requestAnimationFrame(frame);
   runtimeFrameCount++;lastFrameAt=performance.now();
@@ -3412,7 +3412,7 @@ function frame(){
       boost:raceInputLocked?false:state.boostRequested,
       surface:surfaceAt(engine.x,engine.z),
       surfaceAt:(x,z)=>surfaceAt(x,z),
-      terrainHeightAt:(x,z)=>sampleTerrainHeight(x,z,surfaceAt(x,z))
+      terrainHeightAt:sampleOpenWorldGroundHeight
     },{...(activeGameMode==='openWorld'?OPEN_WORLD_PHYSICS_BOUNDS:WORLD_PHYSICS_BOUNDS),colliders:activeGameMode==='openWorld'?{segments:[...OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.segments,...OPEN_WORLD_SCENERY_COLLIDERS.segments,...OPEN_WORLD_ROADSIDE_COLLIDERS.segments,...OPEN_WORLD_RETAINING_WALL_COLLIDERS.segments,...OPEN_WORLD_ROAD_CUT_COLLIDERS.segments,...OPEN_WORLD_DRAINAGE_HEADWALL_COLLIDERS.segments,...OPEN_WORLD_SCENIC_STOP_COLLIDERS.segments,...OPEN_WORLD_TRAFFIC_COLLIDERS.segments,...OPEN_WORLD_DISCOVERY_LANDMARK_COLLIDERS.segments],circles:[...OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.circles,...OPEN_WORLD_SCENERY_COLLIDERS.circles,...OPEN_WORLD_ROADSIDE_COLLIDERS.circles,...OPEN_WORLD_RETAINING_WALL_COLLIDERS.circles,...OPEN_WORLD_ROAD_REFLECTOR_COLLIDERS.circles,...OPEN_WORLD_SCENIC_STOP_COLLIDERS.circles,...OPEN_WORLD_ROADSIDE_LAMP_COLLIDERS.circles]}:TRACK_COLLIDERS});
 
     runtimePhysicsStepCount++;lastPhysicsStepAt=performance.now();
@@ -3475,7 +3475,7 @@ function frame(){
     $('hud').style.setProperty('--impact-flash',impactFlash.toFixed(3));
     const stuntHud=$('stuntScoreHud'),stuntAward=$('stuntScoreAward'),stuntLabel=$('stuntScoreLabel'),stuntTotal=$('stuntScoreTotal');
     if(stuntHud&&sim.stuntScore){stuntHud.classList.toggle('visible',sim.stuntScore.popupTimer>0);if(sim.stuntScore.popupTimer>0){stuntAward.textContent='+'+sim.stuntScore.lastAward.toLocaleString();stuntLabel.textContent=sim.stuntScore.lastLabel;}stuntTotal.textContent='STUNT SCORE · '+sim.stuntScore.totalScore.toLocaleString();}
-    car.position.set(sim.x,.08+sim.height+sampleVehicleVisualGroundOffset(sim),sim.z);
+    car.position.set(sim.x,.08+sim.height+sampleVehicleVisualGroundOffset(sim)+sampleOpenWorldGroundHeight(sim.x,sim.z),sim.z);
     car.rotation.set(sim.bodyPitch,sim.yaw,sim.bodyRoll);
     if(pcGraphicsDevice&&pcTyreContactShadowState)pcTyreContactShadowState.update({x:sim.x,z:sim.z,yaw:sim.yaw,airborne:!!sim.airborne,suspension:sim.suspension,profile:pcGraphicsProfile.id});
     const steerVisual=THREE.MathUtils.clamp(state.steer,-1,1);
