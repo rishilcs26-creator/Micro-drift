@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {sampleTerrainSlopeAcceleration} from '../src/terrainSlopeForces.js';
+import {MacroDriftEngine} from '../src/engine.js';
 import {readFile} from 'node:fs/promises';
 
 test('gravity accelerates downhill along the local forward and lateral terrain axes',()=>{
@@ -33,4 +34,16 @@ test('production vehicle integration applies terrain slope gravity only while gr
  assert.match(engine,/sampleTerrainSlopeAcceleration\(\{pitch:this\.terrainPitch,roll:this\.terrainRoll,grounded:this\.grounded/);
  assert.match(engine,/this\.vx\+=\(oldFx\*slopeAcceleration\.longitudinal\+oldRx\*slopeAcceleration\.lateral\)\*dt/);
  assert.match(engine,/this\.vz\+=\(oldFz\*slopeAcceleration\.longitudinal\+oldRz\*slopeAcceleration\.lateral\)\*dt/);
+});
+
+test('production vehicle rolls downhill under gravity with no throttle or brake input',()=>{
+ const downhill=new MacroDriftEngine();downhill.grounded=true;downhill.terrainPitch=-.3;
+ downhill.step(1/60,{},null);
+ assert.ok(downhill.vz>0,'nose-down grade accelerates forward downhill');
+ const uphill=new MacroDriftEngine();uphill.grounded=true;uphill.terrainPitch=.3;
+ uphill.step(1/60,{},null);
+ assert.ok(uphill.vz<0,'nose-up grade accelerates backward downhill');
+ const crossSlope=new MacroDriftEngine();crossSlope.grounded=true;crossSlope.terrainRoll=.3;
+ crossSlope.step(1/60,{},null);
+ assert.ok(crossSlope.vx>0,'right-high bank accelerates toward the lower left side');
 });
