@@ -2,7 +2,6 @@
 // Roads are authored as a graph first, then sampled into smooth centreline ribbons.
 // Coordinates are raw map units; maps.js applies MAP_WORLD_SCALE when baking geometry.
 const TAU=Math.PI*2;
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const hash=(value,seed=0)=>{
  let h=(seed>>>0)^0x9e3779b9;
  for(let i=0;i<String(value).length;i++){h^=String(value).charCodeAt(i);h=Math.imul(h,0x85ebca6b);h^=h>>>13;}
