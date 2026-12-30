@@ -1158,7 +1158,8 @@ void AMacroDriftWorldBuilder::BuildRoad()
                     const float Offset = Lateral + (SideIndex == 0 ? -MarkWidth * 0.5f : MarkWidth * 0.5f);
                     const FVector P = Center + Side * Offset;
                     const float BankOffset = Offset * FMath::Tan(BankAngle);
-                    MarkVertices.Add(FVector(P.X, P.Y, SampleTerrainHeight(P.X, P.Y) + 26.0f + BankOffset));
+                    const float CrownDrop = (RoadWidth * 0.5f - FMath::Abs(Offset)) * 0.015f;
+                    MarkVertices.Add(FVector(P.X, P.Y, SampleTerrainHeight(P.X, P.Y) + 26.0f + BankOffset - CrownDrop));
                     MarkUVs.Add(FVector2D(float(SideIndex), T * 48.0f));
                     MarkColours.Add(FLinearColor::White);
                 }
