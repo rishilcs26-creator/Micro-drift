@@ -26,5 +26,5 @@ test('bridge pier colliders are reset and wired only into open-world physics',()
  assert.match(main,/OPEN_WORLD_BRIDGE_COLLIDERS=openWorldLayout\?createOpenWorldBridgeColliders\(bridgePlan\):\{segments:\[\],circles:\[\]\}/);
  assert.match(main,/OPEN_WORLD_BRIDGE_COLLIDERS=\{segments:\[\],circles:\[\]\}/);
  assert.match(main,/OPEN_WORLD_BRIDGE_COLLIDERS\.circles/);
- assert.match(html,/build-479-open-world-bridge-pier-collisions-1/);
+ assert.match(html,/build-479-open-world-bridge-piers-2/);
 });
