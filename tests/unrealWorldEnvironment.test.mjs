@@ -1214,3 +1214,14 @@ test('roadside safety barriers include tapered terminal treatments at corridor e
  assert.match(source,/RoadBarrierTerminals->AddInstanceWorldSpace/);
  assert.match(source,/RoadBarrierTerminals->SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
 });
+
+ 
+test('road asphalt uses a three-row crowned cross-section with matching shoulder crossfall',()=>{
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(source,/Vertices\.Reserve\(Samples \* 3\)/);
+ assert.match(source,/const float CrownDrop = HalfRoad \* 0\.015f/);
+ assert.match(source,/Vertices\.Add\(FVector\(Center\.X, Center\.Y, SampleTerrainHeight\(Center\.X, Center\.Y\) \+ 24\.0f\)\)/);
+ assert.match(source,/const int32 A = I \* 3/);
+ assert.match(source,/for \(int32 Strip = 0; Strip < 2; \+\+Strip\)/);
+ assert.match(source,/const float CrossfallDrop = FMath::Abs/);
+});
