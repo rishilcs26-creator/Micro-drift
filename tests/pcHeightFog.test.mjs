@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import * as THREE from 'three';
 import {createPCHeightFogState,samplePCHeightFog} from '../src/pcHeightFog.js';
 
@@ -63,4 +64,14 @@ test('PC height fog ignores unsupported material types and clamps unsafe update 
  assert.deepEqual(state.uniforms.uMacroPCHeightFogCameraPosition.value.toArray(),[0,0,0]);
  state.dispose();
  material.dispose();
+});
+test('height fog is wired only into the PC scene-material lifecycle and cache graph',()=>{
+ const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
+ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ assert.match(main,/createPCHeightFogState,samplePCHeightFog/);
+ assert.match(main,/pcHeightFogState=createPCHeightFogState/);
+ assert.match(main,/pcHeightFogState\?\.update/);
+ assert.match(main,/pcHeightFogState\?\.dispose/);
+ assert.match(main,/if\(pcHeightFogState\)for\(const object of objects\)/);
+ assert.ok(html.includes('pc-height-fog-aerial-perspective-1'));
 });
