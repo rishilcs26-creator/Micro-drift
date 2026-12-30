@@ -75,7 +75,7 @@ protected:
     TObjectPtr<UInstancedStaticMeshComponent> WaterfallSpray;
 
     UPROPERTY(Transient)
-    TObjectPtr<UInstancedStaticMeshComponent> AlpineRockOutcrops;\n\n    UPROPERTY(Transient)\n    TArray<TObjectPtr<UInstancedStaticMeshComponent>> AlpineConiferTrunks;\n\n    UPROPERTY(Transient)\n    TArray<TObjectPtr<UInstancedStaticMeshComponent>> AlpineConiferCanopies;
+    TObjectPtr<UInstancedStaticMeshComponent> AlpineRockOutcrops;\n\n    UPROPERTY(Transient)\n    TObjectPtr<UInstancedStaticMeshComponent> AlpineConiferTrunks;\n\n    UPROPERTY(Transient)\n    TObjectPtr<UInstancedStaticMeshComponent> AlpineConiferCanopies;
 
     UPROPERTY(Transient)
     TObjectPtr<UInstancedStaticMeshComponent> BridgeRailingPosts;
