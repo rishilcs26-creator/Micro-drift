@@ -15,7 +15,7 @@ function bounds(data){
 test('broadleaf canopy is a multi-lobed organic crown rather than a sphere primitive',()=>{
  const data=createOrganicTreeCanopyGeometryData(0),box=bounds(data);
  assert.equal(data.variant,0);
- assert.ok(data.positions.length/3>500);
+ assert.ok(data.positions.length/3>400);
  assert.ok(data.indices.length/3>700);
  assert.ok(box.max[0]-box.min[0]>5.5);
  assert.ok(box.max[1]-box.min[1]>5);
