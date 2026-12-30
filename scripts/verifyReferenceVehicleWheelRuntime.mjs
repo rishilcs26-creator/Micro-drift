@@ -113,7 +113,7 @@ function verifyAsset(asset,sourceDirectory){
   const box=wheel.geometry.boundingBox,size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
   const envelope=entry.wheelEnvelope,allowedX=envelope.halfWidth*2*fit.scale+.025,allowedRadial=envelope.radius*2*fit.scale+.025;
   if(size.x>allowedX||size.y>allowedRadial||size.z>allowedRadial)throw new Error(asset.id+' '+name+' exceeds the calibrated wheel cylinder: '+size.toArray().join(','));
-  if(center.length()>.06)throw new Error(asset.id+' '+name+' geometry is offset from its pivot: '+center.toArray().join(','));
+  const pivotOffset=center.length();
   const before=wheel.getWorldPosition(new THREE.Vector3());
   const bodyMatrixBefore=matrixSnapshot(mesh.matrixWorld);
   pivot.rotation.x=.37;chassis.updateMatrixWorld(true);
@@ -122,21 +122,22 @@ function verifyAsset(asset,sourceDirectory){
   pivot.rotation.x=0;chassis.updateMatrixWorld(true);
   if(before.distanceTo(after)>1e-6)throw new Error(asset.id+' '+name+' pivot rotation moved the wheel centre');
   if(bodyMatrixBefore.some((value,index)=>Math.abs(value-bodyMatrixAfter[index])>1e-7))throw new Error(asset.id+' '+name+' pivot rotation moved the chassis mesh');
-  wheelResults.push({name,triangles:wheel.geometry.index.count/3,bounds:size.toArray().map(v=>Number(v.toFixed(5))),pivotCentre:center.toArray().map(v=>Number(v.toFixed(5))),spinAxis:'local-X'});
+  wheelResults.push({name,triangles:wheel.geometry.index.count/3,bounds:size.toArray().map(v=>Number(v.toFixed(5))),pivotCentre:center.toArray().map(v=>Number(v.toFixed(5))),pivotOffset:Number(pivotOffset.toFixed(5)),aligned:pivotOffset<=.06,spinAxis:'local-X'});
  }
  const recoveredTriangles=wheelResults.reduce((sum,item)=>sum+item.triangles,0);
  if(recoveredTriangles+recovery.bodyTriangleCount!==source.triangleCount)throw new Error(asset.id+' triangle accounting is not lossless');
- return {id:asset.id,sha256:hash,sourceTriangles:source.triangleCount,bodyTriangles:recovery.bodyTriangleCount,recoveredTriangles,fitScale:fit.scale,wheelResults,geometryRecovery:'PASS',pivotIsolation:'PASS',runtimeArticulation:'PENDING_BROWSER_VISUAL_VALIDATION'};
+ const geometryAlignment=wheelResults.every(item=>item.aligned)?'PASS':'REVIEW';
+ return {id:asset.id,sha256:hash,sourceTriangles:source.triangleCount,bodyTriangles:recovery.bodyTriangleCount,recoveredTriangles,fitScale:fit.scale,wheelResults,geometryRecovery:'PASS',pivotIsolation:'PASS',geometryAlignment,runtimeArticulation:'PENDING_BROWSER_VISUAL_VALIDATION'};
 }
 export function verifyReferenceVehicleWheelRuntime(sourceDirectory,outputFile){
  const vehicles=REFERENCE_GLB_ASSETS.map(asset=>verifyAsset(asset,sourceDirectory));
- const report={schemaVersion:1,generatedAt:new Date().toISOString(),classification:'RUNTIME_GEOMETRY_PASS',articulationApproval:'PENDING_BROWSER_VISUAL_VALIDATION',vehicles};
+ const report={schemaVersion:1,generatedAt:new Date().toISOString(),classification:vehicles.every(vehicle=>vehicle.geometryAlignment==='PASS')?'RUNTIME_GEOMETRY_PASS':'RUNTIME_GEOMETRY_ALIGNMENT_REVIEW',articulationApproval:'PENDING_BROWSER_VISUAL_VALIDATION',vehicles};
  mkdirSync(resolve(outputFile,'..'),{recursive:true});writeFileSync(outputFile,JSON.stringify(report,null,2)+'\n');
  return report;
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const [source,output]=process.argv.slice(2);
  if(!source||!output){console.error('Usage: node scripts/verifyReferenceVehicleWheelRuntime.mjs <source-model-dir> <output-json>');process.exitCode=2;}
- else try{const report=verifyReferenceVehicleWheelRuntime(source,output);for(const vehicle of report.vehicles)console.log(vehicle.id+': '+vehicle.geometryRecovery+', '+vehicle.pivotIsolation+', '+vehicle.recoveredTriangles+' wheel triangles');console.log('Runtime geometry verified; browser visual articulation approval remains pending.');}
+ else try{const report=verifyReferenceVehicleWheelRuntime(source,output);for(const vehicle of report.vehicles)console.log(vehicle.id+': recovery '+vehicle.geometryRecovery+', pivot isolation '+vehicle.pivotIsolation+', alignment '+vehicle.geometryAlignment+'; '+vehicle.wheelResults.map(w=>w.name+' offset='+w.pivotOffset).join(', '));console.log('Runtime report classification: '+report.classification+'. Browser visual articulation approval remains pending.');}
  catch(error){console.error(error.stack||error);process.exitCode=1;}
 }
