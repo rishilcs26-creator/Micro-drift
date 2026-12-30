@@ -209,6 +209,12 @@ Repository inventory at the time this map was authored: **197 JavaScript source 
 - This is vegetation density LOD, not a merged-mesh HLOD. Visual transition quality and PC GPU benefit still require browser inspection and target-hardware profiling.
 - Proxy creation follows the Three.js `InstancedMesh` contract: matrices/colors are written through the instancing API and the proxy bounding sphere is recomputed for correct frustum culling. See [InstancedMesh](https://threejs.org/docs/pages/InstancedMesh.html) and [How to update things](https://threejs.org/manual/pages/how-to-update-things.html).
 
+## Road-to-terrain continuity audit
+
+- `src/openWorldRoadGradeAudit.js` samples road centrelines and both wheel paths against the exact `apron.heightAt` terrain sampler used by player and QA wheel contacts.
+- Reports longitudinal grade, crossfall, terrain offset, sample count and per-road threshold violations. The report is attached to the existing QA fleet report for export and inspection.
+- This is diagnostic only: it does not move roads or change vehicle physics/collision geometry. Road grading and bridge elevation adaptation remain separate future work.
+
 ## Cell-based architecture HLOD design
 
 - `src/openWorldArchitectureLod.js` deterministically partitions the existing building plan into 500 m cells, including negative-coordinate and exact-boundary locations.
