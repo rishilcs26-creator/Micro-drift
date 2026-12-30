@@ -478,3 +478,18 @@ test('waterfall spray plumes taper droplet scale and drift with height while dis
  assert.match(source,/const float WindDrift = HeightAlpha \* \(38\.0f \+ 14\.0f \* float\(PlumeIndex\)\)/);
  assert.match(source,/FMath::Lerp\(1\.0f, 0\.72f, HeightAlpha\)/);
 });
+
+
+test('alpine streams gain terrain-conforming paired instanced stone banks with distance culling',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/AlpineStreamBankStones/);
+ assert.match(header,/void BuildAlpineStreamBanks\(\)/);
+ assert.match(source,/BuildAlpineStreamBanks\(\);/);
+ assert.match(source,/constexpr int32 BankStations = 72/);
+ assert.match(source,/AlpineStreamBankStones->SetCullDistances\(11000, 30000\)/);
+ assert.match(source,/AlpineStreamBankStones->SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
+ assert.match(source,/SampleTerrainHeight\(Point\.X, Point\.Y\)/);
+ assert.match(source,/AlpineStreamBankStones->AddInstanceWorldSpace\(StoneTransform\)/);
+ assert.match(source,/AlpineStreamBankStones->SetCustomDataValue\(Instance, 0/);
+});
