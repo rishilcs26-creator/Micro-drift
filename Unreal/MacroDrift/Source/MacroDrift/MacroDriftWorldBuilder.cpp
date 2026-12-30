@@ -65,6 +65,7 @@ void AMacroDriftWorldBuilder::OnConstruction(const FTransform& Transform)
     BuildWaterfallImpactDroplets();
     BuildWaterfallPools();
     BuildWaterfallPoolRimStones();
+    BuildPlungePoolWhitewaterFlecks();
     BuildWaterfallFoam();
     BuildRoadBridge();
     ConfigureLighting();
@@ -1378,6 +1379,74 @@ void AMacroDriftWorldBuilder::BuildWaterfallPoolRimStones()
             const int32 Instance = WaterfallPoolRimStones->AddInstanceWorldSpace(Transform);
             WaterfallPoolRimStones->SetCustomDataValue(Instance, 0,
                 0.78f + 0.18f * FMath::Sin(float(StoneIndex) * 1.91f), false);
+        }
+    }
+}
+
+
+void AMacroDriftWorldBuilder::BuildPlungePoolWhitewaterFlecks()
+{
+    if (PlungePoolWhitewaterFlecks)
+    {
+        PlungePoolWhitewaterFlecks->DestroyComponent();
+        PlungePoolWhitewaterFlecks = nullptr;
+    }
+    UStaticMesh* FleckMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+    if (!FleckMesh) return;
+    PlungePoolWhitewaterFlecks = NewObject<UInstancedStaticMeshComponent>(this);
+    if (!PlungePoolWhitewaterFlecks) return;
+    PlungePoolWhitewaterFlecks->SetupAttachment(RootComponent);
+    PlungePoolWhitewaterFlecks->SetStaticMesh(FleckMesh);
+    PlungePoolWhitewaterFlecks->SetMobility(EComponentMobility::Static);
+    PlungePoolWhitewaterFlecks->SetNumCustomDataFloats(1);
+    PlungePoolWhitewaterFlecks->SetCullDistances(7000, 18500);
+    PlungePoolWhitewaterFlecks->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    UMaterialInterface* FoamBase = LoadObject<UMaterialInterface>(nullptr,
+        TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    if (FoamBase)
+    {
+        UMaterialInstanceDynamic* FoamMaterial = UMaterialInstanceDynamic::Create(FoamBase, this);
+        if (FoamMaterial)
+        {
+            const FLinearColor FoamTint(0.78f, 0.9f, 0.92f, 1.0f);
+            FoamMaterial->SetVectorParameterValue(TEXT("Color"), FoamTint);
+            FoamMaterial->SetVectorParameterValue(TEXT("BaseColor"), FoamTint);
+            FoamMaterial->SetScalarParameterValue(TEXT("Roughness"), 0.42f);
+            PlungePoolWhitewaterFlecks->SetMaterial(0, FoamMaterial);
+        }
+    }
+    PlungePoolWhitewaterFlecks->RegisterComponent();
+
+    constexpr int32 FlecksPerPool = 46;
+    for (int32 PoolIndex = 0; PoolIndex < 3; ++PoolIndex)
+    {
+        const float T = 0.19f + float(PoolIndex) * 0.285f;
+        const FVector Center = SampleRoadCenter(T);
+        const FVector Before = SampleRoadCenter(FMath::Max(0.0f, T - 0.002f));
+        const FVector After = SampleRoadCenter(FMath::Min(1.0f, T + 0.002f));
+        const FVector Forward = (After - Before).GetSafeNormal2D();
+        const FVector Side = Forward.RotateAngleAxis(90.0f, FVector::UpVector);
+        const FVector PoolCenter = Center + Side * (1450.0f + float(PoolIndex) * 95.0f);
+        const float RadiusX = 260.0f + float(PoolIndex) * 35.0f;
+        const float RadiusY = 185.0f + float(PoolIndex) * 25.0f;
+        for (int32 Fleck = 0; Fleck < FlecksPerPool; ++Fleck)
+        {
+            const float Phase = float(Fleck) * 2.39996323f + float(PoolIndex) * 0.73f;
+            const float Radial = 0.24f + 0.68f * FMath::Frac(float(Fleck) * 0.618034f);
+            const float WakeBias = FMath::Lerp(-0.18f, 0.34f,
+                FMath::Frac(float(Fleck) * 0.414214f));
+            const float Along = FMath::Cos(Phase) * RadiusX * Radial + WakeBias * RadiusX;
+            const float Across = FMath::Sin(Phase) * RadiusY * Radial;
+            const FVector Position = PoolCenter + Forward * Along + Side * Across;
+            const float Z = SampleTerrainHeight(Position.X, Position.Y) + 29.0f;
+            const float Size = 0.055f + 0.075f * FMath::Frac(float(Fleck) * 0.754877f);
+            const float Elongation = 1.4f + 2.1f * FMath::Frac(float(Fleck) * 0.56984f);
+            const FRotator Rotation(0.0f, (Phase + WakeBias) * 57.29578f, 0.0f);
+            const FVector Scale(Size * Elongation, Size * 0.72f, Size * 0.12f);
+            const int32 Instance = PlungePoolWhitewaterFlecks->AddInstanceWorldSpace(
+                FTransform(Rotation, FVector(Position.X, Position.Y, Z), Scale));
+            PlungePoolWhitewaterFlecks->SetCustomDataValue(Instance, 0,
+                0.72f + 0.22f * FMath::Frac(float(Fleck) * 0.317f), false);
         }
     }
 }

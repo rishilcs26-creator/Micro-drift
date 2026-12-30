@@ -594,3 +594,17 @@ test('waterfall pool rims receive terrain-seated instanced stone clusters',()=>{
  assert.match(source,/const float TerrainZ = SampleTerrainHeight\(Position\.X, Position\.Y\)/);
  assert.match(source,/WaterfallPoolRimStones->AddInstanceWorldSpace\(Transform\)/);
 });
+
+
+test('plunge pools receive sparse flow-biased whitewater surface flecks',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/TObjectPtr<UInstancedStaticMeshComponent> PlungePoolWhitewaterFlecks/);
+ assert.match(header,/void BuildPlungePoolWhitewaterFlecks\(\)/);
+ assert.match(source,/BuildPlungePoolWhitewaterFlecks\(\);/);
+ assert.match(source,/constexpr int32 FlecksPerPool = 46/);
+ assert.match(source,/PlungePoolWhitewaterFlecks->SetCullDistances\(7000, 18500\)/);
+ assert.match(source,/PlungePoolWhitewaterFlecks->SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
+ assert.match(source,/const float WakeBias = FMath::Lerp\(-0\.18f, 0\.34f/);
+ assert.match(source,/PlungePoolWhitewaterFlecks->AddInstanceWorldSpace/);
+});
