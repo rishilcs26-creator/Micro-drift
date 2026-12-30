@@ -69,7 +69,8 @@ test('regional apron spans the complete ten-kilometre open-world envelope with d
  const plan=createLandscapeApronPlan({roads,extent:5000,segments:512,seed:219,roadClearance:34,maxRelief:110,edgeFade:620,detailExtent:520,detailSeed:81,detailRoadClearance:34,detailMaxRelief:13});
  assert.equal(plan.extent,5000);
  assert.equal(plan.vertexCount,513*513);
- assert.ok(Math.max(...plan.positions.filter((_,i)=>i%3===1))<=109.87);
+ let maxTerrainY=-Infinity;for(let i=1;i<plan.positions.length;i+=3)maxTerrainY=Math.max(maxTerrainY,plan.positions[i]);
+ assert.ok(maxTerrainY<=109.87);
  assert.equal(plan.heightAt(-5000,0),0);
  assert.equal(plan.heightAt(5000,0),0);
  let distantRelief=0;
