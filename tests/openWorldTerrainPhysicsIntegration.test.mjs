@@ -12,7 +12,7 @@ test('player vehicle consumes the shared terrain height sampler and mountain hei
  assert.match(main,/angularSegments:384,radialSegments:64/);
  assert.match(main,/roads:trackData\.roads,roadClearance:34,roadBlend:76/);
  assert.match(main,/treeCount:biome\.trees,extent:4300/);
- assert.match(main,/extent:5000,segments:512[\s\S]*maxRelief:biome\.relief,edgeFade:620,detailExtent:520/);
+ assert.match(main,/extent:5000,segments:512[\s\S]*maxRelief:biome\.relief,edgeFade:850,detailExtent:520/);
  assert.doesNotMatch(main,/createOpenWorldTerrainReliefPlan/);
  assert.match(main,/function sampleOpenWorldGroundHeight\(x,z\)/);
  assert.match(main,/terrainHeightAt:sampleOpenWorldGroundHeight/);
