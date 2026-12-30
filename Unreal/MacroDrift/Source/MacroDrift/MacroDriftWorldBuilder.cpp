@@ -1298,7 +1298,7 @@ void AMacroDriftWorldBuilder::BuildAlpineRockfallNetPanels()
     constexpr float WireRadius = 2.2f;
     const float HalfRoad = RoadWidth * 0.5f;
     const float Shoulder = FMath::Clamp(RoadShoulderWidth, 50.0f, 600.0f);
-    const float FenceLateral = HalfRoad + Shoulder + 560.0f;
+    const float FenceLateral = HalfRoad + Shoulder + 900.0f;
     TArray<FVector> Vertices, Normals;
     TArray<int32> Triangles;
     TArray<FVector2D> UVs;
@@ -1389,8 +1389,7 @@ void AMacroDriftWorldBuilder::BuildAlpineRockfallNetPanels()
                     }
                     else
                     {
-                        AddWire(P00, P10, PlaneNormal, WireRadius, U0, U1);
-                        AddWire(P01, P11, PlaneNormal, WireRadius, U0, U1);
+                        AddWire(P10, P01, PlaneNormal, WireRadius, U1, U0);
                     }
                 }
             }
@@ -1458,7 +1457,7 @@ void AMacroDriftWorldBuilder::BuildAlpineRockfallFences()
     constexpr int32 BraceEvery = 3;
     const float HalfRoad = RoadWidth * 0.5f;
     const float Shoulder = FMath::Clamp(RoadShoulderWidth, 50.0f, 600.0f);
-    const float FenceLateral = HalfRoad + Shoulder + 560.0f;
+    const float FenceLateral = HalfRoad + Shoulder + 900.0f;
     constexpr float FenceHeight = 360.0f;
     constexpr float CableThickness = 0.035f;
     for (int32 Station = 0; Station < Stations; ++Station)
