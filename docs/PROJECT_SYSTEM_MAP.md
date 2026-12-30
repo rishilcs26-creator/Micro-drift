@@ -57,6 +57,9 @@ mindmap
       Streams pools waterfalls
       Discoveries and wildlife
       Weather day night and fog
+      Coherent wind gust fronts and directional shear
+      Rain and mist driven foliage turbulence
+      Wind-coupled stream pool and waterfall surface glints
     Vehicle simulation
       Powertrain and torque distribution
       Transmission and clutch
@@ -863,3 +866,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - QA samples and per-surface summaries now expose `tractionDemandRatio`, `meanTractionDemandRatio`, `maxTractionDemandRatio` and the explicit metric label `requested drive force / available driven grip`. Legacy `wheelSlipRatio`, `meanWheelSlipRatio` and `maxWheelSlipRatio` fields remain as compatibility aliases.
 - The ChatGPT-ready summary calls this a traction-demand ratio and states that it is not measured wheel angular slip. Therefore the earlier sand/snow outliers should be interpreted as drive-force demand relative to available grip, not as a measured percentage of wheel spin. No surface-friction tuning is made from that misleading interpretation.
 - A future physical wheel-slip metric requires an independently integrated wheel angular velocity and effective rolling radius, compared against longitudinal ground speed. This follows standard tire-dynamics definitions; see [Chalmers' Vehicle Dynamics Compendium](https://publications.lib.chalmers.se/records/fulltext/225751/local_225751.pdf) and [SAE-based slip-ratio definition](https://link.springer.com/article/10.1007/s11249-020-1273-5).
+
+## Dynamic weather and wind-front integration
+
+- Destination weather samples deterministic slow gust fronts, faster gust pulses, subtle directional shear and bounded turbulence.
+- The evolving wind field drives rain and tire-spray transport, mist drift, and wind-responsive tree canopies, grass, shrubs and wildflowers.
+- Mountain stream, pool and waterfall surface glints respond to the same wind direction and turbulence while preserving authored downhill current vectors.
+- Wind remains a presentation/weather transport signal and does not inject unvalidated forces into player vehicle physics.
+
+- PC volumetric cloud drift consumes the same physical wind-speed sample as rain and foliage, converted to a bounded world-space UV velocity. Cloud layers no longer treat a unit direction vector as metres-per-second drift.
