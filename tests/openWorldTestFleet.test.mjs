@@ -71,8 +71,30 @@ test('200-agent scheduler scales its batch to keep each physics interval below t
  const plan=makePlan(4).concat(createOpenWorldCoveragePlan({agentCount:196}));
  const fleet=createOpenWorldTestFleet(plan,{maxAgents:200,batchSize:4,sampleInterval:1});
  fleet.step(.05,{bounds,surfaceAt:()=> 'asphalt',terrainHeightAt:()=>0});
- assert.equal(fleet.getReport().processedPhysicsSteps,106);
+ assert.equal(fleet.getReport().processedPhysicsSteps,4);
+ assert.ok(fleet.getReport().performance.lastFrameAgentSteps<=4);
+ assert.ok(fleet.getReport().performance.batchBudget<=4);
  assert.ok(fleet.agents.every(agent=>agent.accumulator<=.1));
+});
+
+test('adaptive fleet scheduler reduces its batch when measured update cost exceeds budget',()=>{
+ let now=0;const clock=()=>{now+=5;return now;};
+ const fleet=createOpenWorldTestFleet(makePlan(4),{maxAgents:4,batchSize:4,initialBatchSize:4,frameBudgetMs:2,clock});
+ fleet.step(.05,{bounds,surfaceAt:()=> 'asphalt',terrainHeightAt:()=>0,frameTimeMs:10});
+ assert.equal(fleet.getReport().performance.lastFrameUpdateMs,5);
+ assert.equal(fleet.getReport().performance.batchBudget,3);
+ fleet.step(.05,{bounds,surfaceAt:()=> 'asphalt',terrainHeightAt:()=>0,frameTimeMs:10});
+ assert.equal(fleet.getReport().performance.batchBudget,2);
+});
+
+test('adaptive fleet scheduler reduces work when total game frame time exceeds target',()=>{
+ let now=0;const clock=()=>{now+=.5;return now;};
+ const fleet=createOpenWorldTestFleet(makePlan(4),{maxAgents:4,batchSize:4,initialBatchSize:4,frameBudgetMs:10,targetFrameMs:16.7,clock});
+ fleet.step(.05,{bounds,surfaceAt:()=> 'asphalt',terrainHeightAt:()=>0,frameTimeMs:40});
+ const performance=fleet.getReport().performance;
+ assert.equal(performance.lastFrameUpdateMs,.5);
+ assert.equal(performance.lastFrameTimeMs,40);
+ assert.equal(performance.batchBudget,3);
 });
 
 test('test cars exercise real static collision geometry and report impacts',()=>{
@@ -131,6 +153,9 @@ test('every open-world map wires coverage agents into physics, traffic rendering
  assert.match(main,/createOpenWorldCoveragePlan\(\{halfExtent:5000,agentCount:200/);
  assert.match(main,/createOpenWorldTestFleet\(ambientTraffic\.plan/);
  assert.match(main,/batchSize:mobileGraphics\?20:40/);
+ assert.match(main,/initialBatchSize:mobileGraphics\?8:16/);
+ assert.match(main,/frameBudgetMs:mobileGraphics\?2\.5:4\.5/);
+ assert.match(main,/targetFrameMs:mobileGraphics\?33:16\.7/);
  assert.match(fleetSource,/sampleFleetAvoidance\(/);
  assert.match(fleetSource,/avoidanceEvents/);
  assert.match(main,/openWorldTestFleet\.step\(dt/);
@@ -143,4 +168,5 @@ test('every open-world map wires coverage agents into physics, traffic rendering
  assert.match(bot,/q==='fleet'/);
  assert.match(bot,/map coverage/);
  assert.match(html,/coverage-grid-200-agent-2/);
+ assert.match(html,/adaptive-fleet-budget-1/);
 });
