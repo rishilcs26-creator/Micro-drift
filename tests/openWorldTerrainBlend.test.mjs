@@ -12,13 +12,23 @@ test('surface colors blend smoothly across a tile boundary',()=>{
  const terrain={halfExtent:200,tileSize:200,count:2,tiles:[
   {surface:'grass'},{surface:'grass'},{surface:'dirt'},{surface:'dirt'}
  ]};
- const p=createOpenWorldTerrainBlendPlan({terrainPlan:terrain,palettes,subdivisionsPerTile:20,blendWidth:60});
+ const p=createOpenWorldTerrainBlendPlan({terrainPlan:terrain,palettes,subdivisionsPerTile:20,blendWidth:60,variationAmplitude:0});
  const row=20*2,at=x=>{const ix=Math.round((x+200)/10);return p.colors.slice((row*41+ix)*3,(row*41+ix)*3+3);};
  const left=at(-10),right=at(10),center=at(0);assert.ok(left.every((v,i)=>Math.abs((v+right[i])*.5-center[i])<.02));
  assert.ok(at(-60)[0]<at(0)[0]||at(-60)[1]>at(0)[1]);
+});
+test('world-space albedo breakup is bounded, deterministic and optional',()=>{
+ const terrain=createOpenWorldTerrainPlan({halfExtent:1000,tileSize:200,seed:4});
+ const varied=createOpenWorldTerrainBlendPlan({terrainPlan:terrain,palettes,subdivisionsPerTile:4});
+ const repeated=createOpenWorldTerrainBlendPlan({terrainPlan:terrain,palettes,subdivisionsPerTile:4});
+ const flat=createOpenWorldTerrainBlendPlan({terrainPlan:terrain,palettes,subdivisionsPerTile:4,variationAmplitude:0});
+ assert.deepEqual(varied,repeated);assert.notDeepEqual(varied.colors,flat.colors);
+ assert.ok(varied.colors.every(v=>Number.isFinite(v)&&v>=0&&v<=1));
+ assert.equal(flat.variationAmplitude,0);
 });
 test('invalid terrain and blend settings are rejected',()=>{
  assert.throws(()=>createOpenWorldTerrainBlendPlan(),/valid open-world terrain plan/);
  const terrain=createOpenWorldTerrainPlan({halfExtent:500,tileSize:100});
  assert.throws(()=>createOpenWorldTerrainBlendPlan({terrainPlan:terrain,blendWidth:50}),/blend settings/);
+ assert.throws(()=>createOpenWorldTerrainBlendPlan({terrainPlan:terrain,variationAmplitude:.13}),/blend settings/);
 });
