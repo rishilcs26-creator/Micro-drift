@@ -32,15 +32,15 @@ export function createOpenWorldArchitecturePlan({roads=[],districts=[],seed=1}={
    const radius=25+(slot%3)*5,x=district.x+Math.cos(angle)*radius,z=district.z+Math.sin(angle)*radius;
    const yaw=angle+Math.PI/2,clearance=roadClearance(x,z,roads);
    // Reserve clearance for the largest facade variant before choosing a site.
-   const maxFootprint=footprintRadius(spec.width*1.2+2,spec.depth+3.5);
+   const maxFootprint=footprintRadius(spec.width*1.2+2,spec.depth+5);
    if(clearance>=maxFootprint+7)candidates.push({x,z,yaw,clearance,angle});
   }
   candidates.sort((a,b)=>b.clearance-a.clearance);
   const chosen=[];
   for(const candidate of candidates){
-   const candidateRadius=footprintRadius(spec.width*1.2+2,spec.depth+3.5);
+   const candidateRadius=footprintRadius(spec.width*1.2+2,spec.depth+5);
    const localClear=chosen.every(other=>Math.hypot(other.x-candidate.x,other.z-candidate.z)>=candidateRadius+other.radius+5);
-   const globalClear=buildings.every(other=>Math.hypot(other.x-candidate.x,other.z-candidate.z)>=candidateRadius+footprintRadius(other.width+2,other.depth+3.5)+5);
+   const globalClear=buildings.every(other=>Math.hypot(other.x-candidate.x,other.z-candidate.z)>=candidateRadius+footprintRadius(other.width+2,other.depth+5)+5);
    if(localClear&&globalClear)chosen.push({...candidate,radius:candidateRadius});
    if(chosen.length===spec.count)break;
   }
