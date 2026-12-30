@@ -1201,3 +1201,16 @@ test('road shoulders use weather-responsive asphalt edge-blend material',()=>{
  assert.match(source,/RoadShoulderDynamicMaterial->SetScalarParameterValue\(TEXT\("WetRoughness"\), FMath::Lerp\(0\.86f, 0\.32f, ShoulderWetness\)\)/);
  assert.match(source,/RoadShoulderDynamicMaterial->SetVectorParameterValue\(TEXT\("WetColor"/);
 });
+
+ 
+test('roadside safety barriers include tapered terminal treatments at corridor ends',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ assert.match(header,/TObjectPtr<UInstancedStaticMeshComponent> RoadBarrierTerminals/);
+ assert.match(source,/BuildRoadBarrierTerminals\(\);/);
+ assert.match(source,/constexpr float TerminalLength = 360\.0f/);
+ assert.match(source,/for \(int32 Step = 0; Step < 3; \+\+Step\)/);
+ assert.match(source,/const float Along = DirectionSign \* TerminalLength \* Alpha/);
+ assert.match(source,/RoadBarrierTerminals->AddInstanceWorldSpace/);
+ assert.match(source,/RoadBarrierTerminals->SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
+});
