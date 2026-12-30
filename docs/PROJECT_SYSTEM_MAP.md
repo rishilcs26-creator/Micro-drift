@@ -176,6 +176,13 @@ Repository inventory at the time this map was authored: **216 JavaScript source 
 - Validation uses the offline Node regression suite and explicit, on-demand diagnostics. The player is the only full-physics vehicle; bounded ambient road traffic is kinematic scenery with lightweight player-collision proxies.
 - Runtime budget is reserved for player physics, world streaming, rendering and environmental systems. Performance claims still require browser profiling on representative target PC hardware.
 
+## Outer settlement local access roads
+
+- Every outer settlement is connected to its corresponding outer regional-loop junction by a feeder road and a compact four-edge local street loop.
+- Each settlement receives one 190 m × 140 m loop with 9.2 m road width, plus a direct feeder to the outward loop edge. Across eight settlements this adds 16 road ribbons and 40 road segments per destination.
+- These roads join the authoritative destination road list, so road rendering, terrain road-envelope flattening, road-grade/corridor audits, vegetation clearance, markings, roadside systems and ambient traffic all consume the same geometry.
+- The loop and feeder plans are deterministic and tested across all eleven maps. This creates actual connected settlement access; bespoke town landmarks and service interiors remain the next content pass.
+
 ## Spatially indexed world collisions
 
 - Static terrain, vegetation, buildings, roadside structures, barriers and bridge supports are inserted into a 64 m uniform-grid broadphase once per destination rebuild.
