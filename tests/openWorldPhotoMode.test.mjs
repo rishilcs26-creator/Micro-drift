@@ -25,3 +25,14 @@ test('photo mode exposes desktop and touch controls without replacing the drivin
  assert.match(css,/\.hud\.photo-mode/);
  assert.match(main,/if\(photoMode\)\{updatePhotoCamera\(dt\)\}/);
 });
+
+
+test('photo mode reports live world coordinates, heading and movement speed',()=>{
+ assert.match(main,/photoModeReadout/);
+ assert.match(main,/p\.x\.toFixed\(1\)/);
+ assert.match(main,/p\.y\.toFixed\(1\)/);
+ assert.match(main,/p\.z\.toFixed\(1\)/);
+ assert.match(main,/photoYaw\*180\/Math\.PI/);
+ assert.match(html,/id="photoModeReadout"/);
+ assert.match(css,/\.photo-mode-readout/);
+});

@@ -2529,6 +2529,7 @@ function updatePhotoCamera(dt){
  if(photoMoveKeys.has('w'))movement.add(forward);if(photoMoveKeys.has('s'))movement.sub(forward);if(photoMoveKeys.has('d'))movement.add(right);if(photoMoveKeys.has('a'))movement.sub(right);if(photoMoveKeys.has('e'))movement.y+=1;if(photoMoveKeys.has('q'))movement.y-=1;
  if(movement.lengthSq()>0)camera.position.addScaledVector(movement.normalize(),photoSpeed*(photoMoveKeys.has('shift')?3:1)*dt);
  camera.lookAt(camera.position.clone().add(forward));if(camera.fov!==58){camera.fov=58;camera.updateProjectionMatrix();}
+ const readout=$('photoModeReadout');if(readout){const p=camera.position;readout.textContent=`X ${p.x.toFixed(1)}  Y ${p.y.toFixed(1)}  Z ${p.z.toFixed(1)}  |  HDG ${((photoYaw*180/Math.PI+360)%360).toFixed(0)}°  |  SPEED ${(photoSpeed*(photoMoveKeys.has('shift')?3:1)).toFixed(0)} m/s`;}
 }
 function bindPhotoMode(){
  $('photoModeBtn')?.addEventListener('click',()=>setPhotoMode(!photoMode));const canvas=$('world');
