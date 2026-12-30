@@ -936,14 +936,19 @@ void AMacroDriftWorldBuilder::ApplySurfaceMaterial(UProceduralMeshComponent* Mes
 void AMacroDriftWorldBuilder::SetRoadWetness(float Wetness)
 {
     CurrentRoadWetness = FMath::Clamp(Wetness, 0.0f, 1.0f);
-    if (!RoadDynamicMaterial) return;
-    RoadDynamicMaterial->SetScalarParameterValue(TEXT("Wetness"), CurrentRoadWetness);
-    const float Roughness = FMath::Lerp(0.78f, 0.19f, CurrentRoadWetness);
-    const FLinearColor DryTint(0.045f, 0.05f, 0.055f, 1.0f);
-    const FLinearColor WetTint = DryTint * FMath::Lerp(1.0f, 0.68f, CurrentRoadWetness);
-    RoadDynamicMaterial->SetScalarParameterValue(TEXT("WetRoughness"), Roughness);
-    RoadDynamicMaterial->SetScalarParameterValue(TEXT("Metallic"), FMath::Lerp(0.0f, 0.08f, CurrentRoadWetness));
-    RoadDynamicMaterial->SetVectorParameterValue(TEXT("WetColor"), WetTint);
+    if (RoadDynamicMaterial)
+    {
+        RoadDynamicMaterial->SetScalarParameterValue(TEXT("Wetness"), CurrentRoadWetness);
+        const float Roughness = FMath::Lerp(0.78f, 0.19f, CurrentRoadWetness);
+        const FLinearColor DryTint(0.045f, 0.05f, 0.055f, 1.0f);
+        const FLinearColor WetTint = DryTint * FMath::Lerp(1.0f, 0.68f, CurrentRoadWetness);
+        RoadDynamicMaterial->SetScalarParameterValue(TEXT("WetRoughness"), Roughness);
+        RoadDynamicMaterial->SetScalarParameterValue(TEXT("Metallic"), FMath::Lerp(0.0f, 0.08f, CurrentRoadWetness));
+        RoadDynamicMaterial->SetVectorParameterValue(TEXT("WetColor"), WetTint);
+    }
+
+    // Puddle visibility and scale must still track weather if the road's optional
+    // dynamic material could not be created or loaded.
     const float PuddleScale = FMath::Lerp(0.12f, 1.0f, CurrentRoadWetness);
     for (int32 Index = 0; Index < RoadPuddles.Num(); ++Index)
     {
@@ -954,7 +959,6 @@ void AMacroDriftWorldBuilder::SetRoadWetness(float Wetness)
         }
     }
 }
-
 void AMacroDriftWorldBuilder::BuildRoadPuddles()
 {
     for (UProceduralMeshComponent* Existing : RoadPuddles)

@@ -783,3 +783,15 @@ test('alpine stream materials respond to weather intensity with throttled water 
  assert.match(source,/const FLinearColor StormWater/);
  assert.match(source,/SetScalarParameterValue\(TEXT\("Roughness"\),\s*FMath::Lerp\(0\.18f, 0\.32f, Weather\)\)/);
 });
+
+
+test('road puddles still follow wetness when optional road dynamic material is unavailable',()=>{
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ const start=source.indexOf('void AMacroDriftWorldBuilder::SetRoadWetness(float Wetness)');
+ const end=source.indexOf('\nvoid AMacroDriftWorldBuilder::',start+10);
+ const method=source.slice(start,end);
+ assert.match(method,/if \(RoadDynamicMaterial\)/);
+ assert.match(method,/if \(RoadPuddles\[Index\]\)/);
+ assert.ok(method.indexOf('if (RoadDynamicMaterial)') < method.indexOf('const float PuddleScale'));
+ assert.match(method,/SetVisibility\(CurrentRoadWetness > 0\.015f, true\)/);
+});
