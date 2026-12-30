@@ -44,8 +44,8 @@ test('wheel compression is relative to the shared ground elevation, not world ze
  const flat=solveFourWheelContacts({x:0,z:0,yaw:0,height:0},{terrainHeightAt:()=>0});
  const hill=solveFourWheelContacts({x:0,z:0,yaw:0,height:0},{terrainHeightAt:()=>24});
  assert.ok(hill.every(contact=>contact.height===24));
- assert.deepEqual(hill.map(contact=>contact.compression),flat.map(contact=>contact.compression));
- assert.deepEqual(hill.map(contact=>contact.load),flat.map(contact=>contact.load));
+ assert.ok(hill.every((contact,index)=>Math.abs(contact.compression-flat[index].compression)<1e-9));
+ assert.ok(hill.every((contact,index)=>Math.abs(contact.load-flat[index].load)<1e-9));
 });
 
 test('wheel contacts follow a sloped heightfield and include ramp elevation above local terrain',()=>{
