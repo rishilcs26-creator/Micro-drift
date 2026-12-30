@@ -826,3 +826,20 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The player simulation remains isolated from the background fleet. The coverage planner cache key and entry HTML cache token are advanced together so clients do not retain the previous 14 × 14 route allocation.
 - Regression coverage checks 200 unique sector IDs across all eleven destinations, deterministic plans, bounded path geometry, and the existing 50 × 50 observed-coverage contract.
 - Allocation invariant: for the configured 15 × 14 plan, `cellId` is unique for every agent and each cell's X/Z bounds use their own axis resolution; the final route endpoints remain inside the assigned sector and within the 10 km world bounds.
+
+
+## Worker throughput budget and round-trip telemetry
+
+- The QA worker receives a separate compute budget from the main-thread fallback: 6 ms for mobile-class worker execution and 8 ms for PC worker execution. The existing conservative 2.5/4.5 ms budget remains in place for the main-thread fallback, so worker-only headroom is not applied to a render-thread simulation.
+- The worker echoes the main-thread send timestamp with each completed step. The bridge records last, mean, peak and sample count for round-trip latency and includes it in the execution section of the compact ChatGPT summary.
+- This is a bounded increase in worker-side scheduling capacity, not a guaranteed throughput improvement. It is intended to let the adaptive scheduler process more than one probe step per frame when measured per-step cost permits. A step that individually exceeds the budget still remains a single-step overrun and must be optimized separately.
+- Structured-clone messaging copies ordinary objects between worker and page contexts; large snapshots therefore remain on the existing one-second/requested cadence rather than being sent on every physics tick. See MDN's [structured clone algorithm](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Structured_clone_algorithm) and [transferable objects](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Transferable_objects) guidance.
+
+
+## Worker throughput budget and round-trip telemetry
+
+- The QA worker receives a separate compute budget from the main-thread fallback: 6 ms for mobile-class worker execution and 8 ms for PC worker execution. The existing conservative 2.5/4.5 ms budget remains in place for the main-thread fallback, so worker-only headroom is not applied to a render-thread simulation.
+- The worker echoes the main-thread send timestamp with each completed step. The bridge records last, mean, peak and sample count for round-trip latency and includes it in the execution section of the compact ChatGPT summary.
+- This is a bounded increase in worker-side scheduling capacity, not a guaranteed throughput improvement. It is intended to let the adaptive scheduler process more than one probe step per frame when measured per-step cost permits. A step that individually exceeds the budget still remains a single-step overrun and must be optimized separately.
+- Structured-clone messaging copies ordinary objects between worker and page contexts; large snapshots therefore remain on the existing one-second/requested cadence rather than being sent on every physics tick.
+- Target-PC throughput and player-frame impact still require profiling on actual PC hardware. Mobile worker budget is deliberately lower than PC and remains independently configurable.
