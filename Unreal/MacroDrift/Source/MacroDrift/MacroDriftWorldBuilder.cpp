@@ -50,6 +50,7 @@ void AMacroDriftWorldBuilder::OnConstruction(const FTransform& Transform)
     Super::OnConstruction(Transform);
     BuildTerrain();
     BuildHighAlpineSnowdrifts();
+    BuildAlpineTalusScree();
     BuildRoad();
     BuildAlpineRockOutcrops();
     BuildAlpineConifers();
@@ -508,6 +509,78 @@ void AMacroDriftWorldBuilder::BuildHighAlpineSnowdrifts()
             HighAlpineSnowdrifts->SetCustomDataValue(Instance, 0,
                 0.78f + 0.18f * FMath::Frac(float(X * 31 + Y * 17) * 0.317f), false);
             ++AcceptedPatches;
+        }
+    }
+}
+
+
+void AMacroDriftWorldBuilder::BuildAlpineTalusScree()
+{
+    if (AlpineTalusScree)
+    {
+        AlpineTalusScree->DestroyComponent();
+        AlpineTalusScree = nullptr;
+    }
+    UStaticMesh* ScreeMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+    if (!ScreeMesh) return;
+    AlpineTalusScree = NewObject<UInstancedStaticMeshComponent>(this);
+    if (!AlpineTalusScree) return;
+    AlpineTalusScree->SetupAttachment(RootComponent);
+    AlpineTalusScree->SetStaticMesh(ScreeMesh);
+    AlpineTalusScree->SetMobility(EComponentMobility::Static);
+    AlpineTalusScree->SetNumCustomDataFloats(1);
+    AlpineTalusScree->SetCullDistances(14500, 38000);
+    AlpineTalusScree->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    UMaterialInterface* ScreeBase = LoadObject<UMaterialInterface>(nullptr,
+        TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    if (ScreeBase)
+    {
+        UMaterialInstanceDynamic* ScreeMaterial = UMaterialInstanceDynamic::Create(ScreeBase, this);
+        if (ScreeMaterial)
+        {
+            const FLinearColor ScreeTint(0.28f, 0.29f, 0.28f, 1.0f);
+            ScreeMaterial->SetVectorParameterValue(TEXT("Color"), ScreeTint);
+            ScreeMaterial->SetVectorParameterValue(TEXT("BaseColor"), ScreeTint);
+            ScreeMaterial->SetScalarParameterValue(TEXT("Roughness"), 0.96f);
+            AlpineTalusScree->SetMaterial(0, ScreeMaterial);
+        }
+    }
+    AlpineTalusScree->RegisterComponent();
+
+    constexpr int32 GridSamples = 25;
+    for (int32 Y = 0; Y < GridSamples; ++Y)
+    {
+        for (int32 X = 0; X < GridSamples; ++X)
+        {
+            const float JitterX = FMath::Sin(float(X * 23 + Y * 7) * 0.51f) * 0.34f;
+            const float JitterY = FMath::Cos(float(X * 11 - Y * 19) * 0.67f) * 0.34f;
+            const float AlphaX = (float(X) + 0.5f + JitterX) / float(GridSamples);
+            const float AlphaY = (float(Y) + 0.5f + JitterY) / float(GridSamples);
+            const float WorldX = FMath::Lerp(-WorldExtent, WorldExtent, AlphaX);
+            const float WorldY = FMath::Lerp(-WorldExtent, WorldExtent, AlphaY);
+            const float GroundZ = SampleTerrainHeight(WorldX, WorldY);
+            if (GroundZ < 300.0f || GroundZ > 1180.0f) continue;
+
+            const float Probe = 125.0f;
+            const float GradientX = (SampleTerrainHeight(WorldX + Probe, WorldY)
+                - SampleTerrainHeight(WorldX - Probe, WorldY)) / (2.0f * Probe);
+            const float GradientY = (SampleTerrainHeight(WorldX, WorldY + Probe)
+                - SampleTerrainHeight(WorldX, WorldY - Probe)) / (2.0f * Probe);
+            const float Slope = FMath::Sqrt(GradientX * GradientX + GradientY * GradientY);
+            if (Slope < 0.34f || Slope > 1.25f) continue;
+            if (FMath::Frac(float(X * 47 + Y * 61) * 0.618034f) > 0.58f) continue;
+
+            const float Size = 0.48f + 0.72f * FMath::Frac(float(X * 13 + Y * 29) * 0.414214f);
+            const float Aspect = 0.72f + 0.58f * FMath::Frac(float(X * 31 + Y * 5) * 0.754877f);
+            const float Yaw = FMath::Frac(float(X * 17 + Y * 37) * 0.56984f) * 360.0f;
+            const FRotator Rotation(FMath::RadiansToDegrees(FMath::Atan(GradientY)),
+                Yaw, -FMath::RadiansToDegrees(FMath::Atan(GradientX)));
+            const FVector Position(WorldX, WorldY, GroundZ + Size * 24.0f);
+            const FVector Scale(Size * Aspect, Size * 0.82f, Size * 0.58f);
+            const int32 Instance = AlpineTalusScree->AddInstanceWorldSpace(
+                FTransform(Rotation, Position, Scale));
+            AlpineTalusScree->SetCustomDataValue(Instance, 0,
+                0.76f + 0.2f * FMath::Frac(float(X * 7 + Y * 41) * 0.317f), false);
         }
     }
 }
