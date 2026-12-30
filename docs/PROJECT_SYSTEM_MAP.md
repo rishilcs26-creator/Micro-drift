@@ -826,3 +826,9 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The player simulation remains isolated from the background fleet. The coverage planner cache key and entry HTML cache token are advanced together so clients do not retain the previous 14 × 14 route allocation.
 - Regression coverage checks 200 unique sector IDs across all eleven destinations, deterministic plans, bounded path geometry, and the existing 50 × 50 observed-coverage contract.
 - Allocation invariant: for the configured 15 × 14 plan, `cellId` is unique for every agent and each cell's X/Z bounds use their own axis resolution; the final route endpoints remain inside the assigned sector and within the 10 km world bounds.
+
+## Worker throughput budget and round-trip telemetry
+
+- The autonomous QA worker receives a separate compute budget from the render-thread fallback: 6 ms for mobile-class worker execution and 8 ms for PC worker execution. The main-thread fallback retains the conservative 2.5/4.5 ms budget.
+- Each completed worker step echoes its main-thread send timestamp. The bridge reports last, mean, peak and sample count for worker round-trip latency in the execution telemetry and ChatGPT-ready export summary.
+- This is bounded worker-side headroom, not a guaranteed throughput gain. The scheduler still adapts per-probe work to measured cost, and a single step that exceeds the budget remains an overrun requiring optimization. Full snapshots remain on the one-second/requested cadence to avoid per-tick structured-clone overhead.
