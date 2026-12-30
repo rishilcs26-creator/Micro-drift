@@ -3,7 +3,7 @@ import {getOpenWorldBiomeProfile} from '../src/openWorldBiomeProfiles.js';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
-test('player and invisible QA fleet consume the same rendered terrain height sampler',async()=>{
+test('player vehicle consumes the shared rendered terrain height sampler',async()=>{
  const biome=getOpenWorldBiomeProfile('attic');
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(main,/openWorldTerrainHeightSampler=apron\.heightAt/);
@@ -13,7 +13,7 @@ test('player and invisible QA fleet consume the same rendered terrain height sam
  assert.match(main,/terrainHeightAt:sampleOpenWorldGroundHeight/);
  assert.match(main,/const groundHeight=sampleOpenWorldGroundHeight\(sim\.x,sim\.z\)/);
  assert.match(main,/sampleVehicleVisualGroundOffset\(sim,groundHeight\)/);
- assert.equal((main.match(/terrainHeightAt:sampleOpenWorldGroundHeight/g)||[]).length,2,'player and QA fleet share one sampler');
+ assert.equal((main.match(/terrainHeightAt:sampleOpenWorldGroundHeight/g)||[]).length,1,'only the player consumes the production vehicle terrain sampler');
 });
 
 test('terrain sampler is cleared when the world rebuilds so race mode cannot inherit old map elevation',async()=>{
