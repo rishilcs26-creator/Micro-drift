@@ -94,6 +94,9 @@ protected:
     TObjectPtr<UInstancedStaticMeshComponent> WaterfallImpactDroplets;
 
     UPROPERTY(Transient)
+    TObjectPtr<UInstancedStaticMeshComponent> WaterfallPoolRimStones;
+
+    UPROPERTY(Transient)
     TObjectPtr<UInstancedStaticMeshComponent> AlpineRockOutcrops;
 
     UPROPERTY(Transient)
@@ -168,6 +171,7 @@ private:
     void BuildAlpineWaterfalls();
     void BuildWaterfallImpactMist();
     void BuildWaterfallImpactDroplets();
+    void BuildWaterfallPoolRimStones();
     void BuildWaterfallPools();
     void BuildWaterfallFoam();
     void BuildRoadBridge();
