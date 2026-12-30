@@ -912,3 +912,18 @@ test('storm foliage gusts have bounded art controls and scale with weather inten
  assert.match(wind,/FMath::Clamp\(AlpineGustPeriod/);
  assert.match(wind,/MarkRenderStateDirty\(\)/);
 });
+
+
+test('alpine foliage transform updates use a bounded configurable cadence',()=>{
+ const header=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.h');
+ const source=read('../Unreal/MacroDrift/Source/MacroDrift/MacroDriftWorldBuilder.cpp');
+ const start=source.indexOf('void AMacroDriftWorldBuilder::UpdateAlpineFoliageWind');
+ const end=source.indexOf('\nvoid AMacroDriftWorldBuilder::BuildAlpineUnderstory',start);
+ const wind=source.slice(start,end);
+ assert.match(header,/AlpineFoliageUpdateRate = 45\.0f/);
+ assert.match(header,/FoliageWindUpdateAccumulator = 0\.0f/);
+ assert.match(wind,/FMath::Clamp\(AlpineFoliageUpdateRate, 15\.0f, 120\.0f\)/);
+ assert.match(wind,/FoliageWindUpdateAccumulator < UpdateInterval/);
+ assert.match(wind,/WindDeltaSeconds \* StormWind/);
+ assert.match(wind,/MarkRenderStateDirty\(\)/);
+});
