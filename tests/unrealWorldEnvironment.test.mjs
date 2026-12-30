@@ -45,7 +45,8 @@ test('road wetness is clamped and drives a runtime material response',()=>{
  assert.match(header,/SetRoadWetness/);
  assert.match(source,/FMath::Clamp\(Wetness, 0\.0f, 1\.0f\)/);
  assert.match(source,/FMath::Lerp\(0\.78f, 0\.19f, CurrentRoadWetness\)/);
- assert.match(source,/SetScalarParameterValue\(TEXT\("Wetness"\), CurrentRoadWetness\)/);\n assert.match(source,/SetScalarParameterValue\(TEXT\("WetRoughness"\), Roughness\)/);
+ assert.match(source,/SetScalarParameterValue\(TEXT\("Wetness"\), CurrentRoadWetness\)/ );
+ assert.match(source,/SetScalarParameterValue\(TEXT\("WetRoughness"\), Roughness\)/);
 });
 
 
@@ -147,6 +148,6 @@ test('three alpine waterfall ribbons are generated with curved double-sided flow
  assert.match(source,/constexpr int32 Segments = 28/);
  assert.match(source,/const float Curl = FMath::Sin/);
  assert.match(source,/DropHeight = 520\.0f/);
- assert.match(source,/Reverse faces keep the ribbon visible from either side/);
+ assert.match(source,/Triangles\.Add\(A \+ 2\); Triangles\.Add\(A \+ 1\); Triangles\.Add\(A\)/);
  assert.match(source,/AlpineWaterfalls\.Add\(Fall\)/);
 });
