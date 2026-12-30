@@ -1,5 +1,5 @@
-import {createOpenWorldTestFleet} from './openWorldTestFleet.js';
-import {createOpenWorldFleetEnvironment} from './openWorldFleetEnvironment.js';
+import {createOpenWorldTestFleet} from './openWorldTestFleet.js?v=qa-fleet-phase-cost-telemetry-1';
+import {createOpenWorldFleetEnvironment} from './openWorldFleetEnvironment.js?v=qa-fleet-phase-cost-telemetry-1';
 
 export function createOpenWorldFleetWorkerRuntime(postMessage){
  if(typeof postMessage!=='function')throw new TypeError('Worker message sink is required');

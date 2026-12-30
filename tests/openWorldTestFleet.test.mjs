@@ -289,7 +289,7 @@ test('every open-world map runs invisible background QA physics and saves teleme
  assert.match(fleetSource,/effectiveThrottle=throttle\*\(avoidance\.speedScale/);
  assert.match(fleetSource,/effectiveBrake=Math\.max\(brake/);
  assert.match(main,/openWorldTestFleet\.step\(dt/);
- assert.match(main,/worker-backed-autonomous-qa-fleet-1/);
+ assert.match(main,/qa-fleet-phase-cost-telemetry-1/);
  assert.match(main,/openWorldTestFleet\?\.dispose\?\.\(\)/);
  assert.match(main,/OPEN_WORLD_TRAFFIC_COLLIDERS=\{segments:\[\],circles:\[\]\}/);
  assert.doesNotMatch(main,/player:\{x:engine\.x,z:engine\.z/);

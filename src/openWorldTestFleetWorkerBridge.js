@@ -21,7 +21,7 @@ export function createOpenWorldTestFleetWorker(config){
  const startFallback=reason=>{
   if(fallbackPromise)return fallbackPromise;
   fallbackReason=String(reason||'Worker unavailable').slice(0,180);
-  fallbackPromise=Promise.all([import('./openWorldTestFleet.js'),import('./openWorldFleetEnvironment.js')]).then(([fleetModule,environmentModule])=>{
+  fallbackPromise=Promise.all([import('./openWorldTestFleet.js?v=qa-fleet-phase-cost-telemetry-1'),import('./openWorldFleetEnvironment.js?v=qa-fleet-phase-cost-telemetry-1')]).then(([fleetModule,environmentModule])=>{
    fallbackEnvironment=environmentModule.createOpenWorldFleetEnvironment(config.environment);
    fallback=fleetModule.createOpenWorldTestFleet(config.plan,config.options);
    fallbackReady=true;fallbackElapsedSeconds=0;lastFallbackSnapshotSeconds=0;refreshFallbackSnapshot();flushFallback();
@@ -36,7 +36,7 @@ export function createOpenWorldTestFleetWorker(config){
  };
  try{
   if(typeof Worker==='function'){
-   worker=new Worker(new URL('./openWorldTestFleetWorker.js',import.meta.url),{type:'module',name:'macro-drift-autonomous-qa'});
+   worker=new Worker(new URL('./openWorldTestFleetWorker.js?v=qa-fleet-phase-cost-telemetry-1',import.meta.url),{type:'module',name:'macro-drift-autonomous-qa'});
    worker.addEventListener('message',event=>{
     const data=event.data||{};
     if(data.type==='ready'){ready=true;snapshot(data);sendNext();}

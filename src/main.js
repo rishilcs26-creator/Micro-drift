@@ -122,7 +122,7 @@ import { createNightRoadMarkerPlan, sampleNightRoadMarkerGlow } from './nightRoa
 import { createRoadsideLuminairePlan, sampleRoadsideLuminaireState } from './openWorldLuminaires.js?v=cinematic-roadside-lighting-1';
 import { createDestinationWindowGlowPlan, sampleDestinationWindowGlow } from './destinationWindowGlow.js?v=destination-window-glow-1';
 import { sampleOpenWorldTraffic } from './openWorldTraffic.js?v=progressive-brake-lamps-1';
-import { createOpenWorldTestFleetWorker } from './openWorldTestFleetWorkerBridge.js?v=worker-backed-autonomous-qa-fleet-1';
+import { createOpenWorldTestFleetWorker } from './openWorldTestFleetWorkerBridge.js?v=qa-fleet-phase-cost-telemetry-1';
 import { createOpenWorldFleetExportPacket, serializeOpenWorldFleetExportPacket, formatOpenWorldFleetSummary, createOpenWorldFleetCompactPacket, serializeOpenWorldFleetCompactPacket } from './openWorldFleetReportExport.js?v=qa-fleet-report-export-4-water-audit';
 import { createOpenWorldCoveragePlan } from './openWorldCoveragePlan.js?v=full-map-offroad-coverage-1';
 import { sampleTrafficHeadlightResponse } from './openWorldTrafficLighting.js?v=weather-responsive-traffic-headlights-1';

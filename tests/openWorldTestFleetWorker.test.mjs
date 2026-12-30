@@ -11,6 +11,20 @@ const environment={
 const plan=createOpenWorldCoveragePlan({halfExtent:500,agentCount:1,gridColumns:1,lanesPerCell:8,seed:4});
 const config={plan,options:{mapId:'worker-test',maxAgents:1,batchSize:1,initialBatchSize:1,frameBudgetMs:2.5,targetFrameMs:16.7,sampleInterval:1,sampleCapacity:8,halfExtent:600,gridColumns:10,gridRows:10},environment,bounds:{minX:-600,maxX:600,minZ:-600,maxZ:600},staticColliders:{segments:[],circles:[]}};
 
+import {readFileSync} from 'node:fs';
+
+test('deployed QA worker module graph uses versioned cache keys for phase telemetry',()=>{
+ const read=path=>readFileSync(new URL('../src/'+path,import.meta.url),'utf8');
+ const main=read('main.js'),bridge=read('openWorldTestFleetWorkerBridge.js'),worker=read('openWorldTestFleetWorker.js'),runtime=read('openWorldFleetWorkerRuntime.js'),index=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ assert.match(main,/openWorldTestFleetWorkerBridge\.js\?v=qa-fleet-phase-cost-telemetry-1/);
+ assert.ok(index.includes('src/main.js?v=')&&index.includes('&qa-fleet-phase-cost-telemetry-1\"'));
+ assert.match(bridge,/openWorldTestFleetWorker\.js\?v=qa-fleet-phase-cost-telemetry-1/);
+ assert.match(bridge,/openWorldTestFleet\.js\?v=qa-fleet-phase-cost-telemetry-1/);
+ assert.match(worker,/openWorldFleetWorkerRuntime\.js\?v=qa-fleet-phase-cost-telemetry-1/);
+ assert.match(runtime,/openWorldTestFleet\.js\?v=qa-fleet-phase-cost-telemetry-1/);
+ assert.match(runtime,/openWorldFleetEnvironment\.js\?v=qa-fleet-phase-cost-telemetry-1/);
+});
+
 test('worker runtime initializes production physics fleet with deterministic terrain samplers',()=>{
  const messages=[],runtime=createOpenWorldFleetWorkerRuntime(message=>messages.push(message));
  runtime.handleMessage({type:'init',config});
