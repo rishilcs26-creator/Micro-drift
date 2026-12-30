@@ -87,6 +87,9 @@ protected:
     TObjectPtr<UInstancedStaticMeshComponent> AlpineUnderstory;
 
     UPROPERTY(Transient)
+    TObjectPtr<UInstancedStaticMeshComponent> AlpineFallenTimber;
+
+    UPROPERTY(Transient)
     TObjectPtr<UInstancedStaticMeshComponent> BridgeRailingPosts;
 
     UPROPERTY(Transient)
@@ -132,6 +135,7 @@ private:
     void BuildAlpineRockOutcrops();
     void BuildAlpineConifers();
     void BuildAlpineUnderstory();
+    void BuildFallenTimber();
     void BuildRoadPuddles();
     void BuildAlpineStreams();
     void BuildAlpineWaterfalls();
