@@ -1,5 +1,4 @@
-// Build 2.39: reflective roadside delineators for miniature rally route readability.
-// Delineators sit outside the road shoulder and emit scenery meshes only.
+// Reflective roadside delineators share one immutable plan between rendering and collision.
 export function createRoadDelineatorPlan(roads,{maxPosts=160,spacing=30,edgeOffset=2.2,minSpacing=12}={}){
  if(!Array.isArray(roads))throw new TypeError('Road segments are required');
  if(!Number.isFinite(maxPosts)||maxPosts<0||!Number.isFinite(spacing)||spacing<8||!Number.isFinite(edgeOffset)||edgeOffset<=0)throw new RangeError('Delineator dimensions are invalid');
@@ -18,16 +17,17 @@ export function createRoadDelineatorPlan(roads,{maxPosts=160,spacing=30,edgeOffs
  for(const p of candidates){if(chosen.every(q=>Math.hypot(q.x-p.x,q.z-p.z)>=minSpacing))chosen.push(Object.freeze(p));if(chosen.length>=maxPosts)break;}
  return Object.freeze(chosen);
 }
-export function buildRoadDelineators({roads,accent=0xf2d6a0,addBox,mat,maxPosts=160,spacing=30,edgeOffset=2.2}){
+export function buildRoadDelineators({roads,plan=null,accent=0xf2d6a0,addBox,mat,maxPosts=160,spacing=30,edgeOffset=2.2}){
  if(typeof addBox!=='function'||typeof mat!=='function')throw new TypeError('Delineators require box and material factories');
- const plan=createRoadDelineatorPlan(roads,{maxPosts,spacing,edgeOffset});
+ const posts=plan??createRoadDelineatorPlan(roads,{maxPosts,spacing,edgeOffset});
+ if(!Array.isArray(posts))throw new TypeError('Delineator plan must be an array');
  const post=mat(0x30383b,.58,.38),reflect=mat(accent,.22,.14),base=mat(0x191f22,.72,.22);
- for(const p of plan){
+ for(const p of posts){
   const c=Math.cos(p.yaw),s=Math.sin(p.yaw);
   const x=p.x,z=p.z;
   addBox(.34,.12,.34,base,x,.06,z,0,p.yaw,0);
   addBox(.18,.86,.18,post,x,.55,z,0,p.yaw,0);
   addBox(.22,.16,.08,reflect,x,.72,z,0,p.yaw,0);
  }
- return plan.length;
+ return posts.length;
 }
