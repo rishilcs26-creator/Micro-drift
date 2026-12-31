@@ -101,3 +101,39 @@ test('rotation-only vehicle movement refreshes the reflection probe',()=>{
  assert.equal(f.updates,2);
  assert.ok(state.lastCaptureQuaternion.y>0);
 });
+
+
+test('reflection teardown continues after camera removal throws and releases all other resources',()=>{
+ const f=fixture(),state=createPCVehicleReflectionState(),originalEnv={id:'restore-me'};
+ f.paint.envMap=originalEnv;
+ configurePCVehicleReflections(state,{...f,profile:getPCVehicleReflectionProfile('high')});
+ const target=state.target;
+ let targetDisposals=0;
+ target.dispose=()=>{targetDisposals++;};
+ f.scene.remove=()=>{throw new Error('camera removal failed');};
+ assert.throws(()=>disposePCVehicleReflections(state),/camera removal failed/);
+ assert.equal(targetDisposals,1);
+ assert.equal(f.paint.envMap,originalEnv);
+ assert.equal(f.paint.envMapIntensity,1.15);
+ assert.equal(state.active,false);
+ assert.equal(state.camera,null);
+ assert.equal(state.target,null);
+ assert.equal(state.materialBindings.size,0);
+ assert.equal(disposePCVehicleReflections(state),true);
+});
+
+test('reflection teardown still disposes cube target when a material restore throws',()=>{
+ const f=fixture(),state=createPCVehicleReflectionState();
+ configurePCVehicleReflections(state,{...f,profile:getPCVehicleReflectionProfile('standard')});
+ const target=state.target;
+ let targetDisposals=0;
+ target.dispose=()=>{targetDisposals++;};
+ const broken={isMeshPhysicalMaterial:true,metalness:.9,envMapIntensity:1,needsUpdate:false};
+ Object.defineProperty(broken,'envMap',{get(){return null;},set(){throw new Error('material restore failed');}});
+ state.materialBindings.set(broken,{envMap:null,envMapIntensity:1});
+ assert.throws(()=>disposePCVehicleReflections(state),/material restore failed/);
+ assert.equal(targetDisposals,1);
+ assert.equal(state.active,false);
+ assert.equal(state.target,null);
+ assert.equal(state.materialBindings.size,0);
+});

@@ -28,17 +28,24 @@ export function bindPCVehicleReflectionMaterials(state,car){
  return count;
 }
 export function disposePCVehicleReflections(state){
- if(!state)return;
- if(state.camera?.parent)state.camera.parent.remove(state.camera);
- for(const [material,original] of state.materialBindings||[]){
-  material.envMap=original.envMap;
-  material.envMapIntensity=original.envMapIntensity;
-  material.needsUpdate=true;
+ if(!state)return false;
+ const camera=state.camera,target=state.target,bindings=state.materialBindings;
+ let cleanupError=null;
+ const recordError=error=>{if(cleanupError===null)cleanupError=error;};
+ try{if(camera?.parent)camera.parent.remove(camera);}catch(error){recordError(error);}
+ for(const [material,original] of bindings||[]){
+  try{
+   material.envMap=original.envMap;
+   material.envMapIntensity=original.envMapIntensity;
+   material.needsUpdate=true;
+  }catch(error){recordError(error);}
  }
- state.materialBindings?.clear?.();
- state.target?.dispose?.();
+ try{bindings?.clear?.();}catch(error){recordError(error);}
+ try{target?.dispose?.();}catch(error){recordError(error);}
  state.scene=null;state.renderer=null;state.camera=null;state.target=null;state.car=null;state.profile=null;
  state.elapsed=0;state.idleElapsed=0;state.active=false;state.lastCapturePosition=null;state.lastCaptureQuaternion=null;
+ if(cleanupError!==null)throw cleanupError;
+ return true;
 }
 export function configurePCVehicleReflections(state,{THREE,renderer,scene,car,profile}){
  if(!state||!THREE?.WebGLCubeRenderTarget||!THREE?.CubeCamera||!renderer||!scene||!car)throw new TypeError('PC reflection probe dependencies are required');

@@ -387,3 +387,11 @@ Update this handoff and the living system map after every meaningful integration
 - Teardown is idempotent and best-effort across all cascade maps, CSM resources, material callback restoration and original sun visibility/cast-shadow state.
 - Calls after disposal are guarded. The first cleanup exception is preserved and rethrown after remaining cleanup attempts.
 - Full exact-head regression validation is required before merge. Unit tests do not replace browser/GPU inspection.
+
+
+## Session update — 2026-12-31 (Build 511 PC vehicle-reflection teardown)
+
+- Hardened dynamic vehicle reflection-probe disposal to continue after camera removal or individual material restoration failures.
+- Every material binding restoration is attempted; the binding map is cleared; cube render-target disposal is attempted; state is reset; then the first cleanup error is rethrown.
+- Added fault-injection regressions for camera removal and material restoration failures.
+- Full exact-head validation is required before merge. Node lifecycle tests are not browser GPU-driver leak proof or target-PC profiling.
