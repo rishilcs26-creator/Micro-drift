@@ -512,3 +512,10 @@ Update this handoff and the living system map after every meaningful integration
 - Preserve shared singleton geometry such as the unit-box primitive.
 - Do not dispose textures opportunistically from scene traversal: texture ownership may cross GLTF and material caches. Add texture teardown only with explicit ownership/ref-count semantics and regression coverage.
 - Keep renderer/canvas lifetime separate from per-map scene resource lifetime.
+
+
+### Build 524 — live vehicle resource ownership
+
+- Treat a detached vehicle subtree as one disposal scope. Never dispose each child independently when geometry/material instances may be shared across wheels, body panels, glass, or interior meshes.
+- Route live vehicle replacement through the same deduplicating disposal entry point used for world rebuilds.
+- Preserve shared primitive geometry and leave GLTF texture lifetime to explicit asset-cache ownership rules.
