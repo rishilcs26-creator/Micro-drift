@@ -34,3 +34,11 @@ test('scenic stop colliders reset and enter open-world physics only',()=>{
  assert.match(main,/\.\.\.OPEN_WORLD_SCENIC_STOP_COLLIDERS\.circles/);
  assert.match(html,/build-486-scenic-stop-collisions-1/);
 });
+
+test('all nineteen scenic bays receive guardrail and sign-post collision proxies',()=>{
+ const stops=Array.from({length:19},(_,i)=>({x:i*180,z:300,yaw:i*.1,length:30,width:14}));
+ const result=createOpenWorldScenicStopColliders(stops);
+ assert.equal(result.segments.length,38);
+ assert.equal(result.circles.length,133);
+ assert.throws(()=>createOpenWorldScenicStopColliders(stops,{maxStops:25}),/settings/);
+});
