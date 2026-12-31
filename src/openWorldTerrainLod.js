@@ -105,9 +105,9 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
   return vertices*3*Float32Array.BYTES_PER_ELEMENT+indices*Uint32Array.BYTES_PER_ELEMENT;
  }
  function getStats(){
-  const lodCounts=[0,0,0,0];let activeGeometryBytes=0,desiredGeometryBytes=0,pending=0;
-  for(const [id,lod] of current){lodCounts[lod]++;activeGeometryBytes+=geometryBytes(lod);const target=desired.get(id);desiredGeometryBytes+=geometryBytes(target);if(target!==lod)pending++;}
-  return Object.freeze({chunkCount:current.size,pendingChunks:pending,lodCounts:Object.freeze(lodCounts),activeGeometryBytes,desiredGeometryBytes,queuedReplacementBytes:Math.max(0,desiredGeometryBytes-activeGeometryBytes),maxChunkGeometryBytes:Math.max(...levels.map((_,lod)=>geometryBytes(lod)))});
+  const lodCounts=[0,0,0,0];let activeGeometryBytes=0,desiredGeometryBytes=0,pendingReplacementBytes=0,pending=0;
+  for(const [id,lod] of current){lodCounts[lod]++;activeGeometryBytes+=geometryBytes(lod);const target=desired.get(id);desiredGeometryBytes+=geometryBytes(target);if(target!==lod){pending++;pendingReplacementBytes+=geometryBytes(target);}}
+  return Object.freeze({chunkCount:current.size,pendingChunks:pending,lodCounts:Object.freeze(lodCounts),activeGeometryBytes,desiredGeometryBytes,queuedReplacementBytes:pendingReplacementBytes,maxChunkGeometryBytes:Math.max(...levels.map((_,lod)=>geometryBytes(lod)))});
  }
  return Object.freeze({extent,chunkSize,columns,hysteresis,chunks:Object.freeze(chunks),segments:Object.freeze(levels),thresholds:Object.freeze(limits),update,updateBudgeted,getPendingCount,getCurrentLod,getStats,buildChunk});
 }
