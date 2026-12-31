@@ -173,6 +173,7 @@ import { createWaterfallFlowConfig } from './openWorldWaterfallFlow.js?v=waterfa
 import { getOpenWorldWaterMaterialProfile } from './openWorldWaterMaterialProfile.js?v=build-536-destination-water-materials-1';
 import { getOpenWorldAtmosphereProfile } from './openWorldAtmosphereProfiles.js?v=build-538-destination-atmosphere-1';
 import { getOpenWorldMountainProfile } from './openWorldMountainProfiles.js?v=build-539-destination-mountain-geology-1';
+import { getOpenWorldMountainEcologyProfile } from './openWorldMountainEcologyProfiles.js?v=build-540-destination-mountain-ecology-1';
 import { createMountainPoolRippleConfig } from './openWorldPoolRipples.js?v=mountain-pool-ripples-1';
 import { createMountainStreamFlowConfig } from './openWorldStreamFlow.js?v=mountain-stream-flow-1';
 import { createScenicStopPlan } from './openWorldScenicStops.js?v=scenic-stops-1';
@@ -1545,7 +1546,8 @@ function buildWorld() {
     // Ecological zoning creates clustered forests, open clearings and higher alpine scrub.
     // Each vegetation family uses one instanced batch; all foliage remains shadow-free on mobile.
     const mountainRoadIndex=createRoadEnvelopeIndex(trackData.roads,{cellSize:128,margin:64});
-    const ecologyPlan=createMountainEcologyPlan({terrain:mountainBelt.positions,roads:trackData.roads,roadIndex:mountainRoadIndex,roadClearance:16,innerRadius:1350,outerRadius:3650,angularSegments:384,radialSegments:64,seed:Object.keys(MAPS).indexOf(map.id)+2401,coniferCount:120,broadleafCount:70,scrubCount:190,minSlope:0,maxSlope:34});
+    const mountainEcologyProfile=getOpenWorldMountainEcologyProfile(map.id);
+    const ecologyPlan=createMountainEcologyPlan({terrain:mountainBelt.positions,roads:trackData.roads,roadIndex:mountainRoadIndex,roadClearance:16,innerRadius:1350,outerRadius:3650,angularSegments:384,radialSegments:64,seed:Object.keys(MAPS).indexOf(map.id)+2401,coniferCount:mountainEcologyProfile.coniferCount,broadleafCount:mountainEcologyProfile.broadleafCount,scrubCount:mountainEcologyProfile.scrubCount,minSlope:0,maxSlope:34});
     const ecologyTransform=new THREE.Object3D();
     const ecologyGeometries={
       coniferTrunk:new THREE.CylinderGeometry(.22,.38,4.8,5),coniferCanopy:new THREE.ConeGeometry(2.9,9.2,6),
@@ -1553,9 +1555,9 @@ function buildWorld() {
       scrub:new THREE.IcosahedronGeometry(1,1)
     };
     const ecologyMaterials={
-      coniferTrunk:mat(0x51402f,.98,0),coniferCanopy:mat(0x294633,.97,0),
-      broadleafTrunk:mat(0x594331,.98,0),broadleafCanopy:mat(0x4d6845,.98,0),
-      scrub:mat(0x69734a,.98,0)
+      coniferTrunk:mat(mountainEcologyProfile.coniferTrunk,.98,0),coniferCanopy:mat(mountainEcologyProfile.coniferCanopy,.97,0),
+      broadleafTrunk:mat(mountainEcologyProfile.broadleafTrunk,.98,0),broadleafCanopy:mat(mountainEcologyProfile.broadleafCanopy,.98,0),
+      scrub:mat(mountainEcologyProfile.scrub,.98,0)
     };
     const ecologyCells=partitionOpenWorldInstances([...ecologyPlan.conifers,...ecologyPlan.broadleaf,...ecologyPlan.scrub],{cellSize:500});
     const coniferByCell=partitionOpenWorldInstances(ecologyPlan.conifers,{cellSize:500});
@@ -1586,10 +1588,10 @@ function buildWorld() {
       for(const mesh of meshes){mesh.instanceMatrix.needsUpdate=true;if(mesh.count){mesh.computeBoundingSphere();addOpenWorldVegetationBatch(mesh,cell,{enterDistance:5200});}}
     }
     // Meadow groundcover is also split into camera-cullable regional cells.
-    const meadowPlan=createMountainMeadowPlan({terrain:mountainBelt.positions,peaks:mountainPlan.peaks,roads:trackData.roads,roadIndex:mountainRoadIndex,roadClearance:6,innerRadius:1350,outerRadius:3650,angularSegments:384,radialSegments:64,seed:Object.keys(MAPS).indexOf(map.id)+3301,grassCount:520,flowerCount:150,minSlope:0,maxSlope:27,rockClearance:78});
+    const meadowPlan=createMountainMeadowPlan({terrain:mountainBelt.positions,peaks:mountainPlan.peaks,roads:trackData.roads,roadIndex:mountainRoadIndex,roadClearance:6,innerRadius:1350,outerRadius:3650,angularSegments:384,radialSegments:64,seed:Object.keys(MAPS).indexOf(map.id)+3301,grassCount:mountainEcologyProfile.grassCount,flowerCount:mountainEcologyProfile.flowerCount,minSlope:0,maxSlope:27,rockClearance:78});
     const meadowTransform=new THREE.Object3D();
     const meadowGrassGeometry=new THREE.ConeGeometry(.16,.78,3),meadowFlowerGeometry=new THREE.IcosahedronGeometry(.16,0);
-    const meadowGrassMaterial=mat(map.id==='watch'?0x68764a:0x82905a,.99,0),meadowFlowerMaterial=mat(0xd1b77b,.9,0);
+    const meadowGrassMaterial=mat(mountainEcologyProfile.meadowGrass,.99,0),meadowFlowerMaterial=mat(mountainEcologyProfile.meadowFlower,.9,0);
     const meadowGrassCells=partitionOpenWorldInstances(meadowPlan.grass,{cellSize:500}),meadowFlowerCells=partitionOpenWorldInstances(meadowPlan.flowers,{cellSize:500});
     meadowGrassCells.forEach(cell=>{
       const mesh=new THREE.InstancedMesh(meadowGrassGeometry,meadowGrassMaterial,cell.items.length);mesh.name='open-world-mountain-meadow-grass-'+cell.key;mesh.castShadow=false;mesh.receiveShadow=false;
