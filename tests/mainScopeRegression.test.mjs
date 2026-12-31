@@ -446,3 +446,6 @@ test('ambient traffic runtime instances are stored in the world environment owne
 
 
 test('night-sky and night-road visual instances are owned by the active destination environment, not module globals',()=>{for(const name of ['nightSky','nightRoadMarkers','roadsideLuminaires','destinationWindowGlow']){assert.doesNotMatch(main,new RegExp('\\b'+name+'\\s*=\\s*null'));assert.match(main,new RegExp("setWorldEnvironmentState\\('"+name+"'"));assert.match(main,new RegExp("getWorldEnvironmentState\\('"+name+"'"));}});
+
+
+test('weather visuals, weather material registries and atmospheric baselines are owned by the destination environment',()=>{for(const name of ['weatherRain','weatherRainImpacts','weatherMist','weatherMaterials','roadWetnessMaterials','weatherBaseFog','weatherBaseBackground','groundDetailMaterial']){assert.doesNotMatch(main,new RegExp('\\b'+name+'\\s*=\\s*(?:null|\\[)'));assert.match(main,new RegExp("setWorldEnvironmentState\\('"+name+"'"));assert.match(main,new RegExp("getWorldEnvironmentState\\('"+name+"'"));}});

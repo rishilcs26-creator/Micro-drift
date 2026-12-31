@@ -2042,3 +2042,6 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 
 
 - Night-visual ownership slice: moved the night sky, roadside delineator glow, roadside luminaires and destination window glow instances from module-level mutable variables into the per-destination environment bundle. World build resets these slots, construction registers each visual under its owner, and the frame update resolves the current destination's instances through context. Rendering plans, geometry, light values, day/night sampling and material appearance are unchanged; this isolates mutable visual handles for safe world replacement.
+
+
+- Weather-presentation ownership slice: moved rain streaks, rain-impact particles, low mist, weather and wet-road material registries, the base fog/background snapshots, and the ground-detail shader material handle into the destination environment owner. Material registration and frame updates now resolve the active map's arrays and handles through context. The existing rain/mist particle counts, deterministic seeds, wet-road shader uniforms, atmospheric grading and ground wetness response are preserved; this is a state-ownership change only.
