@@ -893,3 +893,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Snapshots report adjacent-pair counts, number of edges with a greater-than-one-level LOD jump, and maximum adjacent LOD delta. This exposes coarse-layout discontinuities that aggregate chunk counts and geometry-byte totals cannot reveal.
 - The default 8×8 test layout is expected to maintain at most one LOD level between edge-neighbours; a deliberately coarse layout verifies that the diagnostic surfaces larger jumps.
 - This is a topology diagnostic, not proof of crack-free rendering or normal continuity. Existing perimeter skirts remain the geometric seam mitigation; visual seam inspection and target-PC profiling remain separate.
+
+
+## Terrain LOD adjacency health status — Build 484
+
+- Runtime terrain QA snapshots now convert the planner's active and desired neighbour-edge counters into explicit health flags.
+- The square-grid expected edge count is checked against both planner counters; missing edge coverage cannot silently pass as a healthy continuity result.
+- Active and desired continuity flags require complete adjacency coverage, zero greater-than-one-level jumps, and a maximum adjacent LOD delta of one.
+- Coarse layouts intentionally surface unhealthy status in regression tests. This is a diagnostic policy, not an automatic runtime LOD clamp or proof of crack-free pixels.

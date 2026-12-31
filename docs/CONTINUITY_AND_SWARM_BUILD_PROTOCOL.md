@@ -165,3 +165,11 @@ Update this handoff and the living system map after every meaningful integration
 - Build 483 adds active and desired terrain LOD neighbour-edge audits: adjacent pair totals, greater-than-one-level discontinuity counts, and maximum adjacent LOD delta. This reveals local LOD jumps that aggregate memory and mesh-count parity cannot detect.
 - The default 8×8 test layout must maintain at most one LOD level between each edge-neighbour; a deliberately coarse layout verifies that the diagnostic surfaces larger jumps.
 - This remains a topology diagnostic, not proof of crack-free visual output. Keep the existing skirts and treat visual seam inspection and target-PC benchmarking as separate gates.
+
+
+## Session update — 2026-12-31 (Build 484 terrain LOD adjacency health)
+
+- Build 483 / PR #748 passed full exact-head Validate game code run #52899291969 and merged as `ed438a87b9655ce44440edb9ab9ed5119d3be3ef`.
+- Build 484 converts neighbour-edge audit counters into explicit runtime QA health flags for adjacency coverage, active LOD continuity, and desired LOD continuity.
+- Health requires complete expected square-grid edge coverage and no adjacent LOD jump greater than one level. Coarse layouts remain visible as unhealthy in tests; no runtime clamping is silently applied.
+- Next: validate exact Build 484 head, then continue improving streaming/scene QA and destination coverage. Verify Pages deployment against exact merged commits before presenting previews.
