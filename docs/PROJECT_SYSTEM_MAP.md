@@ -1144,3 +1144,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - This creates gradual terrain detail transitions instead of abrupt multi-level jumps; active scene geometry converges under existing build-count and byte budgets.
 - Player-nearest detail remains the highest priority in the rebuild queue.
 - Added desired-state and converged-active-state continuity regressions for deliberately aggressive distance thresholds.
+
+
+## Linear-time terrain LOD neighbour relaxation — Build 519
+
+- Replaced repeated whole-grid relaxation scans with a work queue that propagates only when a chunk's desired LOD changes.
+- The invariant is unchanged: every four-neighbour desired pair differs by at most one LOD band. Only affected neighbours are re-enqueued, avoiding repeated full-grid passes across long distance-detail gradients.
+- Added a full 10×10 production-sized grid regression that verifies all 180 adjacency pairs and zero desired discontinuities after a long-distance player move.
+- This is an algorithmic complexity improvement; actual browser frame-time benefit requires target-PC profiling.
