@@ -11,7 +11,7 @@ const PROFILES=Object.freeze({
  scholar:Object.freeze({pcBlades:4,radius:.17,height:.9,bladeSegments:5,bladeWidthScale:.85,palette:Object.freeze([0x647a4a,0x526b42,0x918d68])}),
  mechanic:Object.freeze({pcBlades:4,radius:.16,height:.84,bladeSegments:3,bladeWidthScale:.8,palette:Object.freeze([0x64765a,0x52674f,0x898a73])}),
  breakfast:Object.freeze({pcBlades:5,radius:.2,height:1.02,bladeSegments:4,bladeWidthScale:1.15,palette:Object.freeze([0x90984d,0x7b8c43,0xb0a269])}),
- attic:Object.freeze({pcBlades:5,radius:.21,height:1.08,bladeSegments:5,bladeWidthScale:1,palette:Object.freeze([0x647a4d,0x4b6b43,0x97906a])})
+ attic:Object.freeze({pcBlades:5,radius:.21,height:1.08,bladeSegments:5,bladeWidthScale:1.02,palette:Object.freeze([0x647a4d,0x4b6b43,0x97906a])})
 });
 export function getOpenWorldGroundCoverProfile(destinationId='desk',{pc=true}={}){
  const source=PROFILES[destinationId]||PROFILES.desk;
