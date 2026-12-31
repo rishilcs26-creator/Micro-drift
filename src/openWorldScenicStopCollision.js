@@ -1,8 +1,8 @@
 // Horizontal vehicle collision proxies for the guardrails and sign posts at scenic pull-offs.
 const finite=Number.isFinite;
-export function createOpenWorldScenicStopColliders(stops,{railRadius=.12,postRadius=.14,maxStops=8}={}){
+export function createOpenWorldScenicStopColliders(stops,{railRadius=.12,postRadius=.14,maxStops=24}={}){
  if(!Array.isArray(stops))throw new TypeError('Scenic stop plan must be an array');
- if(![railRadius,postRadius].every(finite)||railRadius<=0||postRadius<=0||!Number.isInteger(maxStops)||maxStops<0||maxStops>16)throw new RangeError('Scenic stop collision settings are invalid');
+ if(![railRadius,postRadius].every(finite)||railRadius<=0||postRadius<=0||!Number.isInteger(maxStops)||maxStops<0||maxStops>24)throw new RangeError('Scenic stop collision settings are invalid');
  const segments=[],circles=[];
  for(const stop of stops.slice(0,maxStops)){
   if(!stop||![stop.x,stop.z,stop.yaw,stop.length,stop.width].every(finite)||stop.length<2||stop.width<=0)continue;
