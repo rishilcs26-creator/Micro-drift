@@ -29,7 +29,7 @@ test('malformed stops are skipped and invalid collision settings are rejected',(
 });
 test('scenic stop colliders reset and enter open-world physics only',()=>{
  assert.match(main,/createOpenWorldScenicStopColliders\(scenicStops\.stops\)/);
- assert.match(main,/getOpenWorldCollisionRegistries\(\)\.OPEN_WORLD_SCENIC_STOP_COLLIDERS=\{segments:\[\],circles:\[\]\}/);
+ assert.match(main,/setWorldEnvironmentState\('collisionRegistries',createWorldCollisionRegistries\(\)\)/);
  assert.match(main,/\.\.\.getOpenWorldCollisionRegistries\(\)\.OPEN_WORLD_SCENIC_STOP_COLLIDERS\.segments/);
  assert.match(main,/\.\.\.getOpenWorldCollisionRegistries\(\)\.OPEN_WORLD_SCENIC_STOP_COLLIDERS\.circles/);
  assert.match(html,/build-486-scenic-stop-collisions-1/);
