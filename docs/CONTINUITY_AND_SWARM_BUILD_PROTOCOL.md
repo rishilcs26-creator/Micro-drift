@@ -449,6 +449,6 @@ Update this handoff and the living system map after every meaningful integration
 ## Build 519 — Linear-time terrain LOD neighbour relaxation
 
 - Desired terrain LOD continuity now uses a propagation work queue rather than repeatedly scanning the entire grid until convergence.
-- A chunk is re-enqueued only when a neighbour reduction changes its desired LOD. The invariant remains a maximum one-band delta across four-neighbour edges.
+- A chunk is re-enqueued only when a neighbour reduction changes its desired LOD. A bounded typed-array ring queue and membership flags cap temporary queue storage at the chunk count. The invariant remains a maximum one-band delta across four-neighbour edges.
 - Added a full 10×10 grid regression for long-distance propagation and complete adjacency health.
 - Runtime performance benefit is expected from reduced redundant scans but remains to be measured on target PC hardware.
