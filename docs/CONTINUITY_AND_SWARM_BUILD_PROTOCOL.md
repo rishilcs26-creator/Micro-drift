@@ -825,3 +825,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Noise is sampled only from world coordinates, with no camera/LOD-dependent state, so terrain chunks share identical values at matching world positions. Existing road clearance and Build 566 spatial grade relaxation remain the final safety constraints.
 - Refreshes apron, main-module and both entrypoint cache keys. Adds deterministic/bounded/continuity/multi-octave regression coverage.
 - Full regression CI required before merge. Target-PC world-build time, memory, VRAM and frame-time profiling remains outstanding; do not raise octave count without measurement.
+
+
+### Build 568 road-band correction
+
+- The initial Build 566 global grid relaxation constrained every terrain edge across the full apron. A parallel review identified a risk of flattening distant mountain/canyon relief.
+- Refined the algorithm to a 240 m road influence band: strict 0.65× grade within 120 m past the flat road-clearance datum, then a smooth relaxation to 3 m/m over the next 100 m. Distant terrain keeps its authored shape; near-road mesh and sampler remain grade-safe.
+- Reduced analytic microrelief frequencies slightly to preserve grade margin. Tests now target near-road edges and explicitly assert distant landforms retain relief.
+- This is a candidate refinement pending exact-head full regression CI and target-PC visual/performance profiling.
