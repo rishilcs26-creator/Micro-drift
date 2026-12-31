@@ -629,3 +629,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Exact-head validation passed for `927b5e8f1dff74377ba5bb6435d568d4c9753a02`; merged as `6df1422f6f67853979d7eba03f71201b8c803069`; GitHub Pages deployment run `52913717918` succeeded.
 
 - Exact-head validation passed for `927b5e8f1dff74377ba5bb6435d568d4c9753a02`; merged as `6df1422f6f67853979d7eba03f71201b8c803069`; GitHub Pages deployment run `52913717918` succeeded.
+
+
+## Build 541 — 256-segment near-field terrain refresh
+
+- Reapplies the 256-segment regional terrain LOD upgrade to the latest main after the skeleton teardown release handoff.
+- Uses `[256,128,64,32]` on the existing 1 km grid, with a 4.5 MiB replacement byte ceiling and the existing two-chunk/3 ms scheduler limits.
+- Retains shared terrain height sampling, neighbour continuity and skirts; adds 257×257 sample-parity coverage and updates scene integration/cache assertions.
+- Target-PC VRAM, normal-generation cost and frame-time benchmarking remain mandatory; no performance claim is made without those measurements.
