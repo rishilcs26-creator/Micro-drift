@@ -4,6 +4,8 @@
 
 ## Product north star
 
+- **Latest architecture direction:** MSP (MACRO DRIFT Map System Project), the integrated architecture for building, streaming, simulating and validating all eleven explorable worlds.
+- **MSP spatial foundation:** metre-based world coordinates, deterministic signed chunk identities and layer seeds; chunk-size candidates remain experimental until benchmarked.
 - **Game:** premium, full-scale open-world driving and drifting experience.
 - **Primary target:** high-end PC visual fidelity and performance. Mobile support is compatibility/secondary, not the quality target.
 - **Active technology:** Three.js / WebGL browser build.
@@ -135,7 +137,7 @@ flowchart TD
 
 ## Repository size and code families
 
-Repository inventory at the time this map was authored: **216 JavaScript source modules** and **219 Node regression test files**. The generator maintains exact counts and a full file-level inventory.
+Repository inventory at the time this map was authored: **217 JavaScript source modules** and **220 Node regression test files**. The generator maintains exact counts and a full file-level inventory.
 
 | System family | Main entry points / representative modules | Responsibility |
 |---|---|---|
@@ -1666,6 +1668,15 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - `src/openWorldRemoteTrailReflectors.js` selects all eight remote scenic access trails and derives paired reflective edge posts at deterministic intervals, separate from the existing regional-road reflector selection.
 - Remote markers use an independent bounded instancing budget and are merged into the existing reflector batches. Their static post footprints are added to the existing collision proxy set; no per-post physics or frame-loop update is introduced.
 - All-eleven-destination tests verify that each remote trail receives markers on both sides, deterministic placement, bounded counts and matching collision proxies. Night visibility and target-PC GPU/CPU costs still need browser/hardware review.
+
+
+## Build 595 — deterministic MSP chunk lifecycle
+
+- src/mspChunkLifecycle.js provides a deterministic state machine for streamed chunk ownership: queued, loading, resident, unloading and removed.
+- Per-tick load/unload budgets and a hard active/resident capacity bound work. Queue order is priority, distance and stable chunk key.
+- Monotonic operation tokens reject stale asynchronous completions. Dependency pins prevent active gameplay resources from being unloaded; requests renewed during unload are queued for a fresh generation after release.
+- tests/mspChunkLifecycle.test.mjs covers ordering, capacity, cancellation, stale completion, pin/unpin, unload/reload races, immutable snapshots and invalid input.
+- Scope boundary: this scheduler is not yet wired to Three.js terrain, roads, architecture, vegetation, collision or asset disposal. Integrate one streamed layer at a time and prove lifecycle/disposal parity before expanding.
 
 
 ## Build 594 — terrain-following road reflectors
