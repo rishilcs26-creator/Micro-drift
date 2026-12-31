@@ -37,6 +37,8 @@ mindmap
       Player-centred four-level terrain chunk LOD
       Hysteresis-stabilized LOD transitions
       Near-player prioritized terrain rebuild queue
+      Reusable typed-array neighbour-relaxation workspace
+      Change-seeded LOD continuity propagation
       Maximum two chunk geometry rebuilds per physics tick
       500 m spatial vegetation batches
       Distance and hysteresis visibility budgets
