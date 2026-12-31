@@ -46,7 +46,7 @@ test('empty and invalid requests are handled safely',()=>{
 
 test('spatial-hash spacing matches deterministic greedy placement with bounded neighbour checks',()=>{
  const denseRoads=[{x:0,z:0,length:2400,width:8,yaw:0}];
- const minSpacing=40,plan=createOpenWorldGeologyPlan({roads:denseRoads,seed:37,maxCount:800,minSpacing,extent:1800});
+ const minSpacing=80,plan=createOpenWorldGeologyPlan({roads:denseRoads,seed:37,maxCount:800,minSpacing,extent:1800});
  assert.ok(plan.candidateCount>100,'long roadside corridor should generate a dense candidate set');
  assert.ok(plan.count>0&&plan.candidateCount>plan.count,'greedy spacing should reject nearby candidates');
  assert.equal(plan.spacingCellSize,minSpacing);
