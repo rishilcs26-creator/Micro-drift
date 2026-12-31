@@ -883,3 +883,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Add focused X/T crossing, isolated-island, tolerance and invalid-segment regressions.
 - Require zero malformed road segments and a single connected component for each of the eleven generated open-world destinations.
 - Limitation: road records lack vertical layer metadata, so all geometric crossings are treated as at-grade; future bridges/tunnels need explicit elevation/layer semantics. Browser junction inspection and target-PC profiling remain separate validation tasks.
+
+
+## Build 575 — all-map road/terrain integration QA
+
+- Reuse the existing 11-destination 10 km terrain build regression and run the authoritative road-grade, road-surface-clearance and road-corridor audits against each generated map.
+- Gate on zero longitudinal grade/crossfall violations, zero earthwork/shoulder/asphalt clearance violations, and roadside lateral grade ≤ 0.35 for every road corridor.
+- Preserve the exact 512-segment shared terrain build used by the current broad regression and do not weaken its 10 km coverage assertions.
+- Browser visual inspection, physical vehicle driving and target-PC performance profiling remain separate proof requirements.
