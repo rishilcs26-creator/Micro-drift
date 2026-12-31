@@ -1471,3 +1471,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Rename the binding to `roadSurfaceElevation` at every consumer, eliminating the previously reported `roadSurfaceLevels` identifier and avoiding any lexical shadow/TDZ ambiguity.
 - Add a strict regression asserting declaration-before-loop and all four ribbon consumers use the parent-scope binding. Refresh both HTML entrypoint cache URLs.
 - Exact-head regression and exact merged-commit Pages deployment required; user confirmation is still needed to verify live startup.
+
+
+## Build 567 — road-band grade continuity on current main
+
+- Rebase the road-band grade limiter onto the latest mainline after the road-surface elevation scope and mountain-profile startup fixes.
+- Use a bounded ring queue to constrain local terrain gradients within 120 m of the road-clearance boundary, then smoothly relax the limit over the next 100 m. This avoids the global slope clamp that would flatten distant mountain landforms.
+- Expand the road spatial-index query margin to 240 m, retain exact road-envelope distance for arbitrary physics samples, and use a conservative 0.65 grade safety factor in the strict band.
+- Update rendered terrain vertex Y positions from the relaxed height field and expose `gradeRelaxationUpdateCount`. Tests cover near-road horizontal/vertical grid edges, strict sampled lateral grade and distant landform preservation.
+- Temporary queue/flag arrays are bounded by apron vertex count (~5 MiB at 1025²); target-PC world-build time, memory and frame-time profiling remain required.
