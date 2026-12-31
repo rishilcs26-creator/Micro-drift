@@ -1521,3 +1521,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Desktop retains 2 agents per tick during active driving and up to 8 while idle, bounded by the existing 4 ms scheduler budget. Mobile reduces to one agent when its measured average frame time exceeds 24 ms; otherwise it uses the existing two-agent ceiling and 1.5 ms budget.
 - The governor changes only QA scheduling, never player physics timestep or vehicle simulation. Invalid callback results are clamped to a safe minimum/maximum and callback failures fall back to the default budget.
 - Regression tests cover active/idle budgets, pressure throttling, and snapshot visibility. Target-device frame pacing still requires hardware profiling.
+
+
+## Build 571 — diverse autonomous driving and exploration swarm
+
+- Replace the previous sparse periodic excursion with six deterministic handling profiles distributed round-robin across every destination: line-follow, high-speed, drift-entry, off-road-probe, road-shoulder and slalom.
+- Keep the existing 200 agents per map (2,200 total), isolated production physics engines, round-robin fairness, idle-time scheduling, adaptive frame-pressure budget, collision bounds, recovery logic and checkpoint persistence.
+- Off-road and shoulder profiles run controlled, periodic lateral probes; drift-entry agents exercise handbrake cornering; high-speed agents stress straights and braking; slalom agents test alternating lateral transitions.
+- Export the active profile in immutable per-agent telemetry and add runtime regression coverage proving all six profiles are represented without finite-state faults.
+- Refresh the nested fleet-runtime module URL, main-module import URL and both HTML entrypoint cache tokens. Exact-head CI and Pages deployment are required; target-PC CPU/GPU impact and browser-visible behaviour still require hardware validation.

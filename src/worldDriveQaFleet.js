@@ -83,6 +83,7 @@ export function createWorldDriveQaFleet({
    const sample=agent.last&&typeof agent.last==='object'?agent.last:null;
    const last=sample?Object.freeze({
     ...(typeof sample.error==='string'?{error:sample.error}:{}),
+    ...(typeof sample.behavior==='string'?{behavior:sample.behavior}:{}),
     ...(Number.isFinite(sample.x)?{x:sample.x}:{}),
     ...(Number.isFinite(sample.z)?{z:sample.z}:{}),
     ...(Number.isFinite(sample.yaw)?{yaw:sample.yaw}:{}),
