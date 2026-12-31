@@ -1798,6 +1798,8 @@ function buildWorld() {
   const roadPaths=openWorldLayout?openWorldLayout.ribbons.map(ribbon=>({...ribbon})):[{points:map.route,width:map.laneWidth,closed:true}];
   for(let i=0;i<roadPaths.length;i++){
     const path=roadPaths[i];
+    const roadSurfaceLevels=getRoadSurfaceElevationProfile(openWorldLayout);
+
     // Build 2.40: continuous edge guides and broken centre lines, batched per road.
     const markingPlan=createTrackMarkingPlan(path.points,path.width,path.closed);
     const addMarkingBatch=(name,items,color)=>{
@@ -1854,7 +1856,6 @@ function buildWorld() {
         hardShoulder.name='full-scale-paved-emergency-shoulder-'+i;hardShoulder.position.y=roadSurfaceLevels.emergencyShoulder;hardShoulder.receiveShadow=true;hardShoulder.castShadow=false;scene.add(hardShoulder);
       }
     }
-    const roadSurfaceLevels=getRoadSurfaceElevationProfile(openWorldLayout);
     const shoulder=buildTrackRibbon(path.points,path.width+2.4,path.closed);
     const shoulderGeometry=new THREE.BufferGeometry();
     shoulderGeometry.setAttribute('position',new THREE.Float32BufferAttribute(shoulder.positions,3));
