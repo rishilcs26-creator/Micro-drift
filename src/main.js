@@ -303,7 +303,7 @@ function syncQaFleetRuntime(){
   try{
     if(!qaFleetRuntime){
       let storage=null;try{storage=window.localStorage;}catch{}
-      qaFleetRuntime=createWorldDriveQaFleetRuntime({mapIds:Object.keys(MAPS),agentsPerMap:200,maxStepsPerTick:mobileGraphics?2:8,maxMillisecondsPerTick:mobileGraphics?1.5:4,cellSize:250,storage,isPlayerActive:()=>state.started&&!state.paused,getStepBudget:({playerActive,maxStepsPerTick})=>mobileGraphics&&mobilePerformanceState.averageFrameMs>24?1:(playerActive?2:maxStepsPerTick)});
+      qaFleetRuntime=createWorldDriveQaFleetRuntime({mapIds:Object.keys(ACTIVE_MAPS),agentsPerMap:200,maxStepsPerTick:mobileGraphics?2:8,maxMillisecondsPerTick:mobileGraphics?1.5:4,cellSize:250,storage,isPlayerActive:()=>state.started&&!state.paused,getStepBudget:({playerActive,maxStepsPerTick})=>mobileGraphics&&mobilePerformanceState.averageFrameMs>24?1:(playerActive?2:maxStepsPerTick)});
       window.__macroDriftQaFleet=qaFleetRuntime;
       addEventListener('pagehide',()=>qaFleetRuntime?.stop(),{once:true});
     }
@@ -2727,18 +2727,18 @@ function selectVehicle(id){
 }
 function renderSelectedMapSurvey(id){
   const target=$('selectedMapStats');if(!target)return;
-  const report=surveyRoute(MAPS[id].route,3);
+  const report=surveyRoute(ACTIVE_MAPS[id].route,3);
   target.innerHTML='<div><b>'+formatRouteKm(report.lapMetres)+'</b><small>ONE LAP</small></div><div><b>'+formatRouteKm(report.totalMetres)+'</b><small>3-LAP DISTANCE</small></div><div><b>'+report.segments+'</b><small>ROUTE SECTIONS</small></div>';
   target.setAttribute('aria-label','One lap '+formatRouteKm(report.lapMetres)+', three lap race '+formatRouteKm(report.totalMetres)+', '+report.segments+' route sections');
 }
 function selectMap(id){
-  if(!MAPS[id])return;
+  if(!ACTIVE_MAPS[id])return;
   activeMapId=id;startupDiagnostics.record('map-selected',{mapId:id});persistPreferences({map:id});
   trackGameEvent('map_selected',{map_id:id});
   document.querySelectorAll('[data-map]').forEach(button=>{
     const selected=button.dataset.map===id;button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));
   });
-  $('selectedMapName').textContent=MAPS[id].name;$('selectedMapDescription').textContent=MAPS[id].description;
+  $('selectedMapName').textContent=ACTIVE_MAPS[id].name;$('selectedMapDescription').textContent=ACTIVE_MAPS[id].description;
   renderSelectedMapSurvey(id);
   buildWorld();resetRaceProgress();resetCar();updateHud();
   showMenuTab('maps');
@@ -2993,7 +2993,7 @@ function updateDriftSparks(dt,sim,active,slip,speed){
 }
 function createOpenWorldTireSpray(){
  if(!scene)return;
- const state=createOpenWorldTireSprayState({capacity:64,seed:Object.keys(MAPS).indexOf(activeMapId)+2701});
+ const state=createOpenWorldTireSprayState({capacity:64,seed:Object.keys(ACTIVE_MAPS).indexOf(activeMapId)+2701});
  const positions=new Float32Array(state.capacity*3),colors=new Float32Array(state.capacity*3);
  const geometry=new THREE.BufferGeometry();
  geometry.setAttribute('position',new THREE.BufferAttribute(positions,3).setUsage(THREE.DynamicDrawUsage));
@@ -3483,7 +3483,7 @@ outgoingLight += macroRoadReflectTint * macroRoadRipple * macroRoadWetMask * (0.
 }
 function createOpenWorldWeatherVisuals(){
   if(!weatherProfile||!scene)return;
-  const mistPlan=createOpenWorldMistPlan({count:48,seed:Object.keys(MAPS).indexOf(activeMapId)+1});
+  const mistPlan=createOpenWorldMistPlan({count:48,seed:Object.keys(ACTIVE_MAPS).indexOf(activeMapId)+1});
   const mistPositions=new Float32Array(mistPlan.count*3);
   const mistGeometry=new THREE.BufferGeometry();mistGeometry.setAttribute('position',new THREE.BufferAttribute(mistPositions,3).setUsage(THREE.DynamicDrawUsage));mistGeometry.setDrawRange(0,0);
   const mistCanvas=document.createElement('canvas');mistCanvas.width=mistCanvas.height=64;
@@ -3495,7 +3495,7 @@ function createOpenWorldWeatherVisuals(){
   weatherMist={plan:mistPlan,positions:mistPositions,geometry:mistGeometry,points:mistPoints,material:mistMaterial,texture:mistTexture};
   if(weatherProfile.rain<=.02)return;
   const count=420,positions=new Float32Array(count*6),particles=[];
-  let seed=(Object.keys(MAPS).indexOf(activeMapId)+1)*7919;
+  let seed=(Object.keys(ACTIVE_MAPS).indexOf(activeMapId)+1)*7919;
   const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
   for(let i=0;i<count;i++){
     const particle={x:(random()-.5)*38,y:random()*24-8,z:(random()-.5)*42,speed:15+random()*8,length:.42+random()*.32};
@@ -3510,7 +3510,7 @@ function createOpenWorldWeatherVisuals(){
   const lines=new THREE.LineSegments(geometry,material);
   lines.name='open-world-rain-streak-field';lines.frustumCulled=false;lines.renderOrder=5;scene.add(lines);
   weatherRain={lines,geometry,positions,particles,count};
-  const impactState=createOpenWorldRainImpactState({capacity:128,seed:Object.keys(MAPS).indexOf(activeMapId)+9137,radius:25});
+  const impactState=createOpenWorldRainImpactState({capacity:128,seed:Object.keys(ACTIVE_MAPS).indexOf(activeMapId)+9137,radius:25});
   const impactGeometry=new THREE.RingGeometry(.22,.48,12);impactGeometry.rotateX(-Math.PI/2);
   const impactMaterial=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.68,depthWrite:false,side:THREE.DoubleSide});
   const impactMesh=new THREE.InstancedMesh(impactGeometry,impactMaterial,impactState.capacity);
@@ -3522,7 +3522,7 @@ function createOpenWorldWeatherVisuals(){
 }
 function createOpenWorldNightSkyVisuals(){
   if(!dayNightLighting||!scene)return;
-  const plan=createOpenWorldNightSkyPlan({count:220,radius:1900,seed:Object.keys(MAPS).indexOf(activeMapId)+1});
+  const plan=createOpenWorldNightSkyPlan({count:220,radius:1900,seed:Object.keys(ACTIVE_MAPS).indexOf(activeMapId)+1});
   const positions=new Float32Array(plan.stars.length*3);
   plan.stars.forEach((star,index)=>{const offset=index*3;positions[offset]=star.x;positions[offset+1]=star.y;positions[offset+2]=star.z;});
   const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));
