@@ -1456,3 +1456,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Keep the exact minimum centre spacing and outcrop placement results; expose candidate count, spacing checks and hash cell size for profiling.
 - Fix the zero-budget edge case so maxCount=0 cannot accept the first candidate.
 - Add dense-road regression coverage for spacing invariants, bounded local checks and zero-budget behavior.
+
+
+## Build 566 — roadside-grade continuity and geology QA hardening
+
+- Build 563's destination landforms remain authoritative. Add bounded ring-queue relaxation to the shared apron vertex grid, constraining each horizontal/vertical edge to `maxRoadsideGrade * gridStep / sqrt(2)`; mesh positions and the shared physics/terrain sampler consume the same relaxed values.
+- Keep the wider Build 563 roadside transitions and sub-grid microrelief behaviour; do not replace the pointwise road-distance envelope or reintroduce the stale exact-distance-per-query branch.
+- Harden the Build 565 roadside-geology spacing regression with a denser minimum-spacing scenario that reliably exercises rejected candidates and spatial-hash neighbour checks. The empty-plan test verifies the extended telemetry shape.
+- Research: [NVIDIA GPU Gems 3 — procedural terrain and domain warping](https://developer.nvidia.com/gpugems/gpugems3/part-i-geometry/chapter-1-generating-complex-procedural-terrains-using-gpu), [Cesium — deterministic multi-octave noise across LOD](https://cesium.com/blog/2017/11/17/procedural-terrain-generation-with-noise-functions/), [Galin et al. 2019 — terrain modelling review](https://www.cs.purdue.edu/cgvlab/www/resources/papers/Galin-Computer_Graphics_Forum-2019-A_Review_of_Digital_Terrain_Modeling.pdf), [GDC/Frostbite terrain layers](https://www.youtube.com/watch?v=tBXzyoK4GvE).
+- Selection: keep deterministic multi-scale noise/domain warping in runtime sampling; reserve expensive physical hydraulic erosion for offline baking; later bind slope/curvature/altitude masks to biome materials and ecology. Target-PC build-time/VRAM/frame-time measurements remain outstanding.
