@@ -25,7 +25,7 @@ test('malformed sites are skipped and invalid collision settings are rejected',(
 });
 test('landmark colliders reset and enter open-world physics only',()=>{
  assert.match(main,/createOpenWorldDiscoveryLandmarkColliders\(discoveryLandmarkPlan\)/);
- assert.match(main,/getOpenWorldCollisionRegistries\(\)\.OPEN_WORLD_DISCOVERY_LANDMARK_COLLIDERS=\{segments:\[\],circles:\[\]\}/);
+ assert.match(main,/setWorldEnvironmentState\('collisionRegistries',createWorldCollisionRegistries\(\)\)/);
  assert.match(main,/\.\.\.getOpenWorldCollisionRegistries\(\)\.OPEN_WORLD_DISCOVERY_LANDMARK_COLLIDERS\.segments/);
  assert.match(html,/build-488-discovery-landmark-collisions-1/);
 });
