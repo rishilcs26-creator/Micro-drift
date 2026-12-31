@@ -263,3 +263,27 @@ test('terrain surface and landform coverage is normalized, bounded, aggregated a
  const overCap={...checkpoint,agents:checkpoint.agents.map((saved,index)=>index? saved:{...saved,coverage:[...saved.coverage,...Array.from({length:16},(_,i)=>'surface:invalid-'+i)]})};
  assert.throws(()=>createWorldDriveQaFleet({mapIds:['terrain-categories'],agentsPerMap:2,stepAgent:()=>({}),checkpointData:overCap}),/checkpoint/);
 });
+
+test('wheel-contact surfaces and collision provenance are normalized, bounded, aggregated and checkpoint-safe',()=>{
+ const fleet=createWorldDriveQaFleet({mapIds:['contact-audit'],agentsPerMap:2,maxStepsPerTick:1,
+  stepAgent:(state,{agentIndex,step})=>({x:agentIndex,z:0,finite:true,
+   terrainWheelSurfaces:agentIndex===0?[' Gravel / Rock ','wet asphalt','sand '+(step%20)]:['grass'],
+   collisionSource:agentIndex===0?'rendered-world-static-grid':'route geometry '+(step%20)})});
+ for(let i=0;i<40;i++)fleet.step();
+ const telemetry=fleet.agentTelemetry();
+ assert.equal(telemetry[0].terrainWheelSurfaces,16);
+ assert.equal(telemetry[1].terrainWheelSurfaces,1);
+ assert.equal(telemetry[0].collisionSources,1);
+ assert.equal(telemetry[1].collisionSources,16);
+ const map=fleet.snapshot().maps[0];
+ assert.equal(map.terrainWheelSurfaceCount,17);
+ assert.equal(map.collisionSourceCount,17);
+ assert.equal(map.routeCoverageCells,1);
+ const checkpoint=fleet.checkpoint();
+ const restored=createWorldDriveQaFleet({mapIds:['contact-audit'],agentsPerMap:2,stepAgent:()=>({}),checkpointData:checkpoint});
+ assert.deepEqual(restored.agentTelemetry().map(a=>[a.terrainWheelSurfaces,a.collisionSources]),[[16,1],[1,16]]);
+ const overWheelCap={...checkpoint,agents:checkpoint.agents.map((saved,index)=>index? saved:{...saved,coverage:[...saved.coverage,'wheel-surface:extra']})};
+ const overCollisionCap={...checkpoint,agents:checkpoint.agents.map((saved,index)=>index? saved:{...saved,coverage:[...saved.coverage,'collision-source:extra-0','collision-source:extra-1','collision-source:extra-2','collision-source:extra-3','collision-source:extra-4','collision-source:extra-5','collision-source:extra-6','collision-source:extra-7','collision-source:extra-8','collision-source:extra-9','collision-source:extra-10','collision-source:extra-11','collision-source:extra-12','collision-source:extra-13','collision-source:extra-14','collision-source:extra-15']})};
+ assert.throws(()=>createWorldDriveQaFleet({mapIds:['contact-audit'],agentsPerMap:2,stepAgent:()=>({}),checkpointData:overWheelCap}),/checkpoint/);
+ assert.throws(()=>createWorldDriveQaFleet({mapIds:['contact-audit'],agentsPerMap:2,stepAgent:()=>({}),checkpointData:overCollisionCap}),/checkpoint/);
+});
