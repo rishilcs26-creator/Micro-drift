@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createCollisionSpatialGrid,forEachNearbyCollision,getCollisionSpatialGridStats} from '../src/collisionSpatialGrid.js';
+import {createCollisionSpatialGrid,createCollisionSpatialGridQueryView,forEachNearbyCollision,getCollisionSpatialGridStats} from '../src/collisionSpatialGrid.js';
 
 test('indexes static segments and circles into a bounded local broadphase',()=>{
  const nearSegment=Object.freeze({x1:1,z1:2,x2:12,z2:2,radius:.3});
@@ -59,4 +59,14 @@ test('reports immutable collision broadphase occupancy, overflow and malformed i
  const stats=getCollisionSpatialGridStats(grid);
  assert.deepEqual({cellCount:stats.cellCount,segmentCount:stats.segmentCount,circleCount:stats.circleCount,globalSegments:stats.globalSegments,overflowSegments:stats.overflowSegments,invalidSegments:stats.invalidSegments,invalidCircles:stats.invalidCircles,segmentReferences:stats.segmentReferences,circleReferences:stats.circleReferences,maxTotalPerCell:stats.maxTotalPerCell},{cellCount:1,segmentCount:2,circleCount:1,globalSegments:1,overflowSegments:1,invalidSegments:1,invalidCircles:1,segmentReferences:1,circleReferences:1,maxTotalPerCell:2});
  assert.equal(Object.isFrozen(stats),true);assert.equal(getCollisionSpatialGridStats(null),null);assert.throws(()=>getCollisionSpatialGridStats({}),/grid/);
+});
+
+
+test('query views share collider index data but isolate mutable query epochs and dedupe maps',()=>{
+ const segment=Object.freeze({x1:0,z1:0,x2:24,z2:0,radius:.2});
+ const base=createCollisionSpatialGrid({segments:[segment]});const qa=createCollisionSpatialGridQueryView(base);
+ assert.notEqual(qa,base);assert.equal(qa.cells,base.cells);assert.equal(qa.globalSegments,base.globalSegments);assert.notEqual(qa.lastSeen,base.lastSeen);
+ forEachNearbyCollision(base,4,0,()=>{});assert.equal(base.queryEpoch,1);assert.equal(qa.queryEpoch,0);
+ forEachNearbyCollision(qa,4,0,()=>{});assert.equal(qa.queryEpoch,1);assert.equal(base.queryEpoch,1);
+ assert.throws(()=>createCollisionSpatialGridQueryView(null),/grid/);
 });
