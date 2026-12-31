@@ -1024,3 +1024,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Live terrain snapshots inspect actual position arrays for non-finite vertex components and index arrays for invalid negative/fractional entries or indices outside the vertex buffer.
 - `geometryStructureValid` now incorporates buffer-content integrity in addition to scene topology and buffer presence.
 - Diagnostics are read-only and do not imply GPU residency or target-PC benchmark results.
+
+
+## Terrain GPU buffer type validation — Build 503
+
+- Terrain runtime QA telemetry now validates the concrete typed-array classes as well as values and buffer lengths.
+- Position attributes are expected to use `Float32Array`; index buffers accept unsigned 8-, 16- or 32-bit integer typed arrays.
+- Unsupported position/index array types receive separate counters and make `geometryStructureValid` false. The current terrain builder uses Float32 position arrays and Uint32 index arrays.
