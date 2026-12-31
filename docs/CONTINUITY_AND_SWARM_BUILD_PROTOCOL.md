@@ -140,3 +140,11 @@ Update this handoff and the living system map after every meaningful integration
 - GitHub Pages deployment for Build 478 main commit `a4367c367e4a814002260b49f9bfb31fc1cef981` completed successfully in run #52898027142. The prior Build 477 deployment failure is superseded by this successful newer-main deployment; do not retroactively describe Build 477 itself as deployed.
 - Build 480 adds a read-only `terrainLod` record to `window.__macroDriftRuntime.snapshot()`, including active map ID, planner counts/typed-array memory estimates, actual scene mesh count and mesh parity. The pure bridge is covered by dedicated regression tests.
 - Next: run full validation on exact PR head; then browser QA must traverse all 11 destinations and verify queue convergence and scene mesh parity before making runtime correctness claims. Geometry bytes remain an estimate, not measured VRAM.
+
+
+## Session update — 2026-12-31 (Build 481 actual terrain geometry audit)
+
+- Build 480 / PR #744 passed exact-head full validation run #52898389774 and was squash-merged as `c096c6e1f39b75d64458c0b19a3302f4f123e2d2`.
+- Pages deployment for that exact merged commit is queued as run #52898499354; it is not yet confirmed published.
+- Build 481 extends terrain runtime telemetry to sum actual position/index typed-array byte lengths on registered chunk meshes and flag missing attributes/index buffers or planner/scene count mismatch. It keeps these actual buffer totals distinct from planner estimates and does not present them as total VRAM.
+- Next: exact-head full validation, then inspect the Pages deployment for Build 480. Browser traversal and hardware profiling remain separate required gates.
