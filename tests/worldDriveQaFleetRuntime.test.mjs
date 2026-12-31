@@ -151,5 +151,5 @@ test('autonomous QA agents drive generated open-world ribbons with destination t
  assert.equal(agents.every(agent=>Number.isSafeInteger(agent.last?.routeIndex)&&typeof agent.last?.routeKind==='string'&&agent.last?.routeWidth>0),true);
  assert.ok(new Set(agents.map(agent=>agent.last.routeIndex)).size>1,'agents must be distributed across generated road ribbons');
  assert.equal(agents.some(agent=>['arterial','regional-loop','distributor'].includes(agent.last.routeKind)),true,'regional hierarchy roads must receive QA traffic');
- assert.equal(agents.every(agent=>typeof agent.last?.groundSurface==='string'),true,'terrain material telemetry must remain active on ribbon routes');
+ assert.equal(agents.every(agent=>typeof agent.last?.terrainSurfaceAtVehicle==='string'&&Number.isSafeInteger(agent.last?.terrainWheelSurfaceCount)),true,'terrain material telemetry must remain active on ribbon routes');
 });
