@@ -27,3 +27,11 @@ The scheduler is an isolated, regression-tested foundation. It is not yet wired 
 - Existing terrain LOD generation remains capped at two replacement builds per physics tick. The existing `applyTerrainChunk` callback remains the Three.js mesh/resource owner and disposes the replaced geometry; the scheduler owns state and tokens, not GPU payloads.
 - Runtime diagnostics expose resident/loading/unloading counts through `terrainChunkLifecycle`. Tests cover initial residency, replacement ordering, failed replacement rollback and invalid capacities.
 - Scope boundary: this manages terrain LOD mesh generations, not player-distance chunk streaming or other world layers. Roads, architecture, vegetation, collision and asset disposal remain separate integration stages.
+
+
+## Spatial identity and deferred disposal — Build 600
+
+- Terrain LOD generations use signed world coordinates from the shared MSP spatial contract: mapId:chunkX:chunkZ:terrain:lod:level. Chunk IDs are no longer treated as spatial identity.
+- The mesh owner swaps in the new geometry and returns a disposer for the previous geometry. The lifecycle adapter releases the old resident generation before invoking that disposer.
+- Existing 100-chunk terrain layout and two-spare transition capacity remain unchanged. The 128 m world chunk candidate remains experimental; terrain LOD's 1,000 m mesh chunks are a separate existing scale.
+- Tests verify negative-coordinate key stability and that old geometry disposal occurs only after the predecessor lifecycle record is removed.
