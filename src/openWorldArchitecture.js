@@ -180,9 +180,9 @@ export function buildOpenWorldArchitecture({plan,addBox,mat}){
    for(const side of [-1,1]){const [px,pz]=point(side*w*.42,0);addBox(.24,.9,d*.9,warm,px,.7+h+.45,pz,0,yaw,0);}
   }else if(massStyle==='adobe-courtyard'){
    for(const side of [-1,1]){const [wx,wz]=point(side*w*.34,-d*.08);addBox(w*.28,h*.72,d*.72,wall,wx,.7+h*.36,wz,0,yaw,0);}
-   addBox(w*.42,.28,d*.32,roof,x,.7+h+.16,z-d*.24,0,yaw,0);
+   {const [rx,rz]=point(0,-d*.24);addBox(w*.42,.28,d*.32,roof,rx,.7+h+.16,rz,0,yaw,0);}
   }else if(massStyle==='timber-longhouse'){
-   addBox(w*.78,h*.62,d*.38,wall,x,.7+h*.31,z-d*.28,0,yaw,0);
+   {const [rx,rz]=point(0,-d*.28);addBox(w*.78,h*.62,d*.38,wall,rx,.7+h*.31,rz,0,yaw,0);}
    for(let post=-1;post<=1;post++){const [px,pz]=point(post*w*.34,d*.38);addBox(.32,h*.9,.32,warm,px,.7+h*.45,pz,0,yaw,0);}
   }else if(massStyle==='lake-pavilion'){
    addBox(w*.62,h*.22,d*.5,wall,x,.7+h+h*.11,z,0,yaw,0);
@@ -192,7 +192,7 @@ export function buildOpenWorldArchitecture({plan,addBox,mat}){
    addBox(w*.68,h*.32,d*.62,wall,x,.7+h+h*.16,z,0,yaw,0);
    for(const side of [-1,1]){const [rx,rz]=point(side*w*.34,d*.3);addBox(w*.26,.18,.24,warm,rx,.7+h*.58,rz,0,yaw,0);}
   }else if(massStyle==='redwood-hall'){
-   addBox(w*.84,h*.78,d*.42,wall,x,.7+h*.39,z-d*.25,0,yaw,0);
+   {const [rx,rz]=point(0,-d*.25);addBox(w*.84,h*.78,d*.42,wall,rx,.7+h*.39,rz,0,yaw,0);}
    for(const side of [-1,1]){const [px,pz]=point(side*w*.42,0);addBox(.38,h*1.04,.42,warm,px,.7+h*.52,pz,0,yaw,0);}
   }else if(massStyle==='heritage-row'){
    for(const side of [-1,1]){const [px,pz]=point(side*w*.44,0);addBox(w*.12,h*1.08,d*.96,wall,px,.7+h*.54,pz,0,yaw,0);}
