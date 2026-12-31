@@ -1318,3 +1318,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Keeps ribbon, panoramic, punched, vertical, clerestory, bay, corner, arched, industrial, farm and slit glazing systems, including shared-material frames, lintels, sills, mullions and entry portals.
 - Preserves destination palette identity through architecture LOD cells and the existing instanced static-box batcher.
 - Exact-head CI is required before merge; runtime visual review and target-PC performance profiling remain outstanding.
+
+
+## Build 535 — destination-specific road PBR
+
+- Added eleven asphalt response profiles for roughness, normal-map strength and texture repeat.
+- Main road material retains the destination's existing road tint and shared asphalt albedo/normal/roughness textures while applying each map's own surface response.
+- No extra road mesh or material layer is introduced; the existing road material path and draw-call structure remain.
+- Visual wet/dry response and target-PC GPU/frame-time effects require browser/PC inspection.
