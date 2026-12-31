@@ -227,6 +227,21 @@ test('road-node coverage is bounded per agent and checkpoint validation enforces
 });
 
 
+test('QA fleet persists bounded terrain-surface and landform categories per agent and map',()=>{
+ const options={mapIds:['biomes'],agentsPerMap:1,maxStepsPerTick:1,stepAgent:(state,{step})=>({finite:true,x:step,z:0,terrainSurfaceAtVehicle:step<20?'Gravel':'Asphalt '+step,terrainLandform:step<20?'Alpine Ridge':'Coastal Basin '+step})};
+ const fleet=createWorldDriveQaFleet(options);for(let i=0;i<40;i++)fleet.step();
+ const [agent]=fleet.agentTelemetry(),map=fleet.snapshot().maps[0];
+ assert.equal(agent.terrainSurfaceCategoryCount,16);assert.equal(agent.landformCategoryCount,16);
+ assert.equal(map.terrainSurfaceCategoryCount,16);assert.equal(map.landformCategoryCount,16);
+ assert.equal(agent.terrainSurfaceCategories[0],'gravel');assert.equal(agent.landformCategories[0],'alpine-ridge');
+ const restored=createWorldDriveQaFleet({...options,checkpointData:fleet.checkpoint()});
+ assert.deepEqual(restored.agentTelemetry()[0].terrainSurfaceCategories,agent.terrainSurfaceCategories);
+ assert.deepEqual(restored.snapshot().maps[0].landformCategories,map.landformCategories);
+ const checkpoint=fleet.checkpoint();
+ const tampered={...checkpoint,agents:checkpoint.agents.map(saved=>({...saved,coverage:[...saved.coverage,'terrain-surface:extra']}))};
+ assert.throws(()=>createWorldDriveQaFleet({...options,checkpointData:tampered}),/checkpoint/);
+});
+
 test('terrain-survey and spatial coverage are independently bounded and checkpoint-safe',()=>{
  const fleet=createWorldDriveQaFleet({mapIds:['coverage-cap'],agentsPerMap:1,maxStepsPerTick:1,cellSize:1,
   stepAgent:(state,{step})=>({x:step*2,z:0,finite:true,terrainSurveyCell:step+':0'})});
