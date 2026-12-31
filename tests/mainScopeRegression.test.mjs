@@ -30,6 +30,7 @@ test('runtime snapshot reports frame, physics, input and JavaScript errors', () 
   assert.ok(main.includes('event.reason?.stack'));
   assert.ok(main.includes('errorStack:snap.lastRuntimeErrorStack'));
   assert.ok(main.includes('lastPhysicsStepAt'));
+  assert.ok(main.includes('collisionBroadphase:getCollisionSpatialGridStats(OPEN_WORLD_COLLISION_QUERY.spatialGrid)'));
 });
 
 
