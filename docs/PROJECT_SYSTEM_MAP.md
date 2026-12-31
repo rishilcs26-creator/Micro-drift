@@ -1136,3 +1136,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Reports `minimumDeferredGeometryBytes` so runtime tooling can distinguish a temporary queue from a budget that can never admit the smallest remaining chunk.
 - The diagnostic resets automatically when work progresses or no candidate remains.
 - Added regressions for blocked and recovered scheduler states.
+
+
+## Terrain neighbour LOD relaxation — Build 517
+
+- After distance/hysteresis targets are sampled, desired chunk levels are relaxed across four-neighbour adjacency until every adjacent pair differs by at most one LOD band.
+- This creates gradual terrain-detail transitions instead of abrupt multi-level jumps; active scene geometry converges under the existing build-count and byte budgets.
+- Player-nearest detail remains highest priority in the rebuild queue.
+- Existing Build 516 byte-budget stall diagnostics remain intact, including the smallest deferred allocation estimate and the `budgetBlocked` flag.
+- Added desired-state and converged-active-state continuity regressions for deliberately aggressive distance thresholds.
