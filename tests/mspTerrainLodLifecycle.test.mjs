@@ -10,7 +10,7 @@ test('initial terrain chunks become resident under deterministic MSP lifecycle o
  assert.deepEqual(applied,[0,1,2]);
  assert.equal(snapshot.activeChunkCount,3);assert.equal(snapshot.residentCount,3);
  assert.equal(snapshot.loadingCount,0);assert.equal(snapshot.unloadingCount,0);
- assert.equal(manager.getChunkKey(0),'desk:terrain:0:lod:0');
+ assert.equal(manager.getChunkKey(0),'desk:-5:-5:terrain:lod:0');
 });
 
 test('LOD replacement loads new geometry before releasing the previous resident version',()=>{
@@ -20,8 +20,8 @@ test('LOD replacement loads new geometry before releasing the previous resident 
  assert.deepEqual(applied,['0:0','1:0','0:1','1:2']);
  const snapshot=manager.snapshot();
  assert.equal(snapshot.residentCount,2);assert.equal(snapshot.loadingCount,0);assert.equal(snapshot.unloadingCount,0);
- assert.equal(manager.getChunkKey(0),'attic:terrain:0:lod:1');
- assert.equal(manager.getChunkKey(1),'attic:terrain:1:lod:2');
+ assert.equal(manager.getChunkKey(0),'attic:-5:-5:terrain:lod:1');
+ assert.equal(manager.getChunkKey(1),'attic:-4:-5:terrain:lod:2');
  assert.ok(snapshot.chunks.every(record=>record.status==='resident'));
 });
 
@@ -31,7 +31,7 @@ test('failed terrain replacement keeps the old resident lifecycle record',()=>{
  fail=true;assert.throws(()=>manager.applyChanged([chunk(0,1)]),/geometry upload failed/);
  const snapshot=manager.snapshot();
  assert.equal(snapshot.residentCount,1);assert.equal(snapshot.loadingCount,0);assert.equal(snapshot.unloadingCount,0);
- assert.equal(manager.getChunkKey(0),'desk:terrain:0:lod:0');
+ assert.equal(manager.getChunkKey(0),'desk:-5:-5:terrain:lod:0');
  assert.equal(snapshot.failedCount,1);
 });
 
@@ -39,4 +39,17 @@ test('terrain lifecycle rejects malformed initial chunk sets and insufficient re
  assert.throws(()=>createMspTerrainLodLifecycle({mapId:'desk',initialChunks:[],applyChunk:()=>{}}),TypeError);
  assert.throws(()=>createMspTerrainLodLifecycle({mapId:'desk',initialChunks:[chunk(0)],applyChunk:()=>{},maxResidentChunks:1}),RangeError);
  assert.throws(()=>createMspTerrainLodLifecycle({mapId:'desk',initialChunks:[chunk(0),chunk(0)],applyChunk:()=>{}}),TypeError);
+});
+
+
+test('terrain chunk keys use signed world coordinates rather than transient array indices',()=>{
+ const manager=createMspTerrainLodLifecycle({mapId:'coast',extent:2000,chunkSize:1000,initialChunks:[{...chunk(0),cx:0,cz:0},{...chunk(1),cx:1,cz:0}],applyChunk:()=>{}});
+ assert.equal(manager.getChunkKey(0),'coast:-2:-2:terrain:lod:0');
+ assert.equal(manager.getChunkKey(1),'coast:-1:-2:terrain:lod:0');
+});
+
+test('old geometry disposal is deferred until the previous lifecycle generation is released',()=>{
+ let manager,disposed=false;
+ manager=createMspTerrainLodLifecycle({mapId:'desk',initialChunks:[chunk(0)],applyChunk:value=>value.lod===0?null:()=>{disposed=true;assert.equal(manager.snapshot().chunks.some(record=>record.key==='desk:-5:-5:terrain:lod:0'),false);}});
+ manager.applyChanged([chunk(0,1)]);assert.equal(disposed,true);
 });
