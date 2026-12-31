@@ -1277,3 +1277,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The renderer builds broadleaf, conifer, umbrella, irregular and low scrub canopy geometry from each destination profile; trunk height/radius and canopy placement are profile-driven.
 - Geometry remains shared by the three instanced species groups within each map, preserving instancing and existing foliage wind/translucency shaders.
 - Browser visual review and target-PC vegetation draw-call, memory and frame-time profiling remain required.
+
+
+## Build 529 — budget-compatible high-detail terrain
+
+- Near-field terrain chunk LOD now uses a 128/64/32/16 segment ladder, with the 128-segment tier confined to the closest region and the existing power-of-two neighbour relaxation retained.
+- The live byte budget rises to 1664 KiB for up to two rebuilds per tick; the wall-time cap remains 3 ms.
+- Terrain geometry byte accounting includes position, generated normal and index buffers. The previous 96 KiB cap was below the actual geometry size of a 64-segment chunk and could permanently defer the highest detail tier.
+- Runtime telemetry validates normal buffers and reconciles all three geometry buffer classes against planner residency accounting.
+- Regression coverage checks high-detail promotion and all-eleven-destination budgeted convergence. Target-PC frame-time and memory benchmarks remain required.
