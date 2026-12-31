@@ -917,3 +917,13 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Engine wheel contacts can exercise local terrain material grip, tire and suspension response rather than a constant high-grip surface. Per-agent telemetry records material beneath the vehicle and distinct wheel-contact material names/count when the engine snapshot exposes them.
 - Added all-destination regression coverage for sampler availability, recognized surface labels and map-specific fallback materials. The fleet remains 200 logical agents per destination, idle-time sliced, lazily simulated, persisted locally and isolated from player physics.
 - Remaining limitation: analytical terrain survey and route-corridor movement are not equivalent to continuous physical exploration of every off-road terrain tile. No target-PC performance claim is made without hardware benchmarking.
+
+
+## Build 579 — route the surface-aware QA swarm through the generated open world
+
+- Root-cause: Build 578 made the autonomous fleet terrain-surface aware, but the fleet still followed the compact `MAPS.route` circuit and used `buildTrackGeometry`. That left the generated regional free-drive network outside physical QA coverage.
+- Build deterministic route plans from every `buildOpenWorldGeometry(map).ribbons` path. Closed loops wrap continuously; open roads run forward and backward. Distribute the 200 agents across every generated ribbon and use each path's width for steering, off-road probes, classification and recovery.
+- Persist each agent's stable route index in the existing checkpoint state. Preserve the Build 578 destination `surfaceAt` engine callback and wheel-contact surface telemetry; do not regress to constant `rubber` physics.
+- Preserve six driving profiles, isolated lazy engines, adaptive frame-pressure scheduling, the full-world analytical biome survey and checkpoint storage. Refresh the runtime/main/HTML entrypoint cache keys.
+- Add deterministic route-plan unit tests, all-eleven-map ribbon coverage tests, runtime route assignment/terrain material tests and static integration guards.
+- Limitation: `buildOpenWorldGeometry` base colliders remain empty. This closes the road-route source gap but does not prove collisions against every generated scenery, building, bridge, stream, terrain or barrier object. Browser driving and target-PC performance remain unverified until inspected on the target hardware.
