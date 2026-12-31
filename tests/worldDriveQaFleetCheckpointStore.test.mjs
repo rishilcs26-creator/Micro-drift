@@ -12,7 +12,7 @@ function fakeStorage(initial={}) {
   values
  };
 }
-const checkpoint={schemaVersion:1,mapIds:['north','south'],agentsPerMap:2,cursor:1,tick:4,totalSteps:8,totalErrors:0,agents:[{mapId:'north',agentIndex:0,steps:4,errors:0,nonFinite:0,collisions:1,offRoadSteps:2,coverage:['0:0'],state:{x:10}},{mapId:'north',agentIndex:1,steps:4,errors:0,nonFinite:0,collisions:0,offRoadSteps:0,coverage:['1:0'],state:{x:20}},{mapId:'south',agentIndex:0,steps:0,errors:0,nonFinite:0,collisions:0,offRoadSteps:0,coverage:[],state:{x:0}},{mapId:'south',agentIndex:1,steps:0,errors:0,nonFinite:0,collisions:0,offRoadSteps:0,coverage:[],state:{x:0}}]};
+const checkpoint={schemaVersion:1,mapIds:['north','south'],agentsPerMap:2,cursor:0,tick:4,totalSteps:8,totalErrors:0,agents:[{mapId:'north',agentIndex:0,steps:4,errors:0,nonFinite:0,collisions:1,offRoadSteps:2,coverage:['0:0'],state:{x:10}},{mapId:'north',agentIndex:1,steps:4,errors:0,nonFinite:0,collisions:0,offRoadSteps:0,coverage:['1:0'],state:{x:20}},{mapId:'south',agentIndex:0,steps:0,errors:0,nonFinite:0,collisions:0,offRoadSteps:0,coverage:[],state:{x:0}},{mapId:'south',agentIndex:1,steps:0,errors:0,nonFinite:0,collisions:0,offRoadSteps:0,coverage:[],state:{x:0}}]};
 
 test('QA fleet checkpoint store saves and reloads versioned fleet state',()=>{
  const storage=fakeStorage(),store=createWorldDriveQaFleetCheckpointStore({storage});
@@ -93,4 +93,23 @@ test('QA fleet checkpoint store rejects invalid serialized size budgets',()=>{
  for(const maxSerializedLength of [0,-1,1.5,NaN,Infinity]){
   assert.throws(()=>createWorldDriveQaFleetCheckpointStore({storage,maxSerializedLength}),RangeError);
  }
+});
+
+
+test('QA fleet checkpoint store rejects misordered agents and inconsistent scheduler counters',()=>{
+ const store=createWorldDriveQaFleetCheckpointStore({storage:fakeStorage()});
+ const misordered={...checkpoint,agents:[...checkpoint.agents].reverse()};
+ assert.throws(()=>store.save(misordered),/valid schema version 1/);
+ const wrongCursor={...checkpoint,cursor:1};
+ assert.throws(()=>store.save(wrongCursor),/valid schema version 1/);
+ const wrongTotal={...checkpoint,totalSteps:9};
+ assert.throws(()=>store.save(wrongTotal),/valid schema version 1/);
+ const wrongAgentCount={...checkpoint,agents:checkpoint.agents.slice(1)};
+ assert.throws(()=>store.save(wrongAgentCount),/valid schema version 1/);
+});
+
+test('QA fleet checkpoint store rejects structurally corrupt persisted agent records',()=>{
+ const storage=fakeStorage(),store=createWorldDriveQaFleetCheckpointStore({storage});
+ storage.setItem(store.key,JSON.stringify({...checkpoint,agents:[{...checkpoint.agents[0],coverage:null},...checkpoint.agents.slice(1)]}));
+ assert.throws(()=>store.load(),/unsupported or invalid schema/);
 });
