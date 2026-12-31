@@ -27,5 +27,5 @@ test('invalid terrain fails before mutating engine or vehicle',()=>{
  assert.deepEqual(f.engine,before);assert.equal(f.car.position.x,undefined);
 });
 test('invalid handoff input is rejected',()=>{
- const f=fixture();assert.throws(()=>applyDestinationLoopHandoff({...f,inboundGate:{x:0,z:0,entryYaw:0}}),/requires a live engine/);
+ const f=fixture();assert.throws(()=>applyDestinationLoopHandoff({...f,inboundGate:{x:0,z:5000,entryYaw:0}}),/requires a live engine/);
 });
