@@ -49,7 +49,27 @@ export function createMspRoadGraph({mapId,roads=[],snapTolerance=1.5,intersectio
  const frozenNodes=Object.freeze(nodes.map(node=>Object.freeze({id:node.id,x:node.x,z:node.z,degree:node.edgeIds.length,edgeIds:Object.freeze([...node.edgeIds])})));
  const frozenEdges=Object.freeze(edges.map(edge=>Object.freeze({...edge})));
  const frozenAdjacency=new Map([...adjacency].map(([id,list])=>[id,Object.freeze(list.map(item=>Object.freeze({edge:item.edge,to:item.to})))]));
- function findNearestNode(x,z,maxDistance=Infinity){if(!finite(x)||!finite(z)||!(maxDistance===Infinity||(finite(maxDistance)&&maxDistance>=0)))throw new RangeError('MSP nearest-node query is invalid');let best=null,bestDistance=maxDistance;for(const node of frozenNodes){const d=Math.hypot(node.x-x,node.z-z);if(d<bestDistance){best=node;bestDistance=d;}}return best?Object.freeze({node:best,distance:bestDistance}):null;}
+ const nearestCellSize=Math.max(32,intersectionCellSize),nearestBuckets=new Map();
+ const nearestBounds=frozenNodes.reduce((bounds,node)=>({minX:Math.min(bounds.minX,Math.floor(node.x/nearestCellSize)),maxX:Math.max(bounds.maxX,Math.floor(node.x/nearestCellSize)),minZ:Math.min(bounds.minZ,Math.floor(node.z/nearestCellSize)),maxZ:Math.max(bounds.maxZ,Math.floor(node.z/nearestCellSize))}),{minX:Infinity,maxX:-Infinity,minZ:Infinity,maxZ:-Infinity});
+ for(const node of frozenNodes){const key=Math.floor(node.x/nearestCellSize)+','+Math.floor(node.z/nearestCellSize);let bucket=nearestBuckets.get(key);if(!bucket){bucket=[];nearestBuckets.set(key,bucket);}bucket.push(node);}
+ function findNearestNode(x,z,maxDistance=Infinity){
+  if(!finite(x)||!finite(z)||!(maxDistance===Infinity||(finite(maxDistance)&&maxDistance>=0)))throw new RangeError('MSP nearest-node query is invalid');
+  if(!frozenNodes.length)return null;
+  let best=null,bestDistance=maxDistance;
+  const cx=Math.floor(x/nearestCellSize),cz=Math.floor(z/nearestCellSize);
+  const maxRing=Math.max(Math.abs(cx-nearestBounds.minX),Math.abs(cx-nearestBounds.maxX),Math.abs(cz-nearestBounds.minZ),Math.abs(cz-nearestBounds.maxZ))+1;
+  const visit=(ix,iz)=>{for(const node of nearestBuckets.get(ix+','+iz)||[]){const d=Math.hypot(node.x-x,node.z-z);if(d<bestDistance){best=node;bestDistance=d;}}};
+  for(let ring=0;ring<=maxRing;ring++){
+   if(ring===0)visit(cx,cz);
+   else{
+    for(let ix=cx-ring;ix<=cx+ring;ix++){visit(ix,cz-ring);visit(ix,cz+ring);}
+    for(let iz=cz-ring+1;iz<cz+ring;iz++){visit(cx-ring,iz);visit(cx+ring,iz);}
+   }
+   const boundaryDistance=Math.min(x-(cx-ring)*nearestCellSize,(cx+ring+1)*nearestCellSize-x,z-(cz-ring)*nearestCellSize,(cz+ring+1)*nearestCellSize-z);
+   if(boundaryDistance>=bestDistance)break;
+  }
+  return best?Object.freeze({node:best,distance:bestDistance}):null;
+ }
  function findShortestPath(startNodeId,endNodeId,{cost='distance'}={}){if(!nodeMap.has(startNodeId)||!nodeMap.has(endNodeId))return null;if(cost!=='distance'&&cost!=='time')throw new RangeError('MSP road graph cost must be distance or time');const distances=new Map([[startNodeId,0]]),previous=new Map(),heap=buildMinHeap();heap.push({id:startNodeId,cost:0});const settled=new Set();while(heap.size){const current=heap.pop();if(settled.has(current.id))continue;settled.add(current.id);if(current.id===endNodeId)break;for(const item of frozenAdjacency.get(current.id)||[]){if(settled.has(item.to))continue;const edge=item.edge,weight=cost==='time'?edge.length/Math.max(2,Math.min(40,edge.width*1.25)):edge.length,next=current.cost+weight;if(next<(distances.get(item.to)??Infinity)){distances.set(item.to,next);previous.set(item.to,{node:current.id,edge:edge.id});heap.push({id:item.to,cost:next});}}}if(!distances.has(endNodeId))return null;const nodeIds=[endNodeId],edgeIds=[];let cursor=endNodeId;while(cursor!==startNodeId){const step=previous.get(cursor);if(!step)return null;edgeIds.push(step.edge);cursor=step.node;nodeIds.push(cursor);}nodeIds.reverse();edgeIds.reverse();return Object.freeze({nodeIds:Object.freeze(nodeIds),edgeIds:Object.freeze(edgeIds),cost:distances.get(endNodeId),length:edgeIds.reduce((sum,id)=>sum+(frozenEdges.find(edge=>edge.id===id)?.length||0),0)});}
  const kindCounts={};for(const edge of frozenEdges)kindCounts[edge.kind]=(kindCounts[edge.kind]||0)+1;
  const intersectionNodeCount=frozenNodes.filter(node=>node.degree>=3).length;
