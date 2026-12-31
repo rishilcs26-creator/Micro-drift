@@ -111,6 +111,7 @@ import { createOpenWorldArchitectureColliders } from './openWorldArchitectureCol
 import { createOpenWorldArchitectureLodCells } from './openWorldArchitectureLod.js?v=build-522-safe-spatial-cell-indexes-2';
 import { disposeUniqueSceneResources } from './sceneResourceDisposal.js?v=build-523-deduplicated-scene-resource-disposal-1';
 import { sampleTerrainHeight } from './terrainContact.js?v=terrain-contact-1';
+import { createOpenWorldGroundContactSampler } from './openWorldGroundContact.js?v=build-577-ground-contact-sampler-1';
 import { CockpitPOVCamera, DynamicChaseCamera, AdaptiveCinematicDirector, AdaptiveActionDirector, CAMERA_IDS, CAMERA_LABELS, CAMERA_DESCRIPTIONS, blendCameraPoses, anchorThirdPersonCameraPose } from './viewCameras.js?v=world-space-centre-lock-camera-follow-1';
 import { loadPlayerPreferences, savePlayerPreferences } from './playerPreferences.js?v=player-prefs-1';
 import { loadGarageSave, saveGarageSave } from './garagePersistence.js?v=tire-thermal-1';
@@ -3685,7 +3686,11 @@ function updateSoftGroundRutVisuals(){
   if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
 }
 function surfaceAt(x,z){const map=MAPS[activeMapId];if(activeGameMode==='openWorld'&&openWorldTerrainPlan)return openWorldSurfaceAt(x,z,openWorldTerrainPlan);const zone=map.specialZones?.find(item=>Math.hypot(x-item.x,z-item.z)<=item.radius);return zone?.surface||(isOnTrack(x,z,map)?'asphalt':map.offroad||'paper');}
-function sampleOpenWorldGroundHeight(x,z){const macro=activeGameMode==='openWorld'&&typeof openWorldTerrainHeightSampler==='function'?openWorldTerrainHeightSampler(x,z):0;return macro+sampleTerrainHeight(x,z,surfaceAt(x,z));}
+const sampleOpenWorldGroundHeight=createOpenWorldGroundContactSampler({
+  terrainHeightAt:(x,z)=>typeof openWorldTerrainHeightSampler==='function'?openWorldTerrainHeightSampler(x,z):0,
+  surfaceAt,
+  isOpenWorld:()=>activeGameMode==='openWorld'
+});
 function frame(){
   requestAnimationFrame(frame);
   runtimeFrameCount++;lastFrameAt=performance.now();
