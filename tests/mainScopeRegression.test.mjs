@@ -433,3 +433,5 @@ test('imported destination loop gates are baked into the full-scale open-world r
 });
 
 test('terrain bundle is declared in world-build scope and remains available to runtime ownership after open-world construction',()=>{const decl=main.indexOf('let terrainBundle=null;'),create=main.indexOf('terrainBundle=createWorldTerrainBundle(',decl),openWorld=main.lastIndexOf('if(openWorldLayout){',create),runtime=main.indexOf('terrain:terrainBundle,collision:collisionBundle',create);assert.ok(decl>=0);assert.ok(openWorld>decl);assert.ok(create>openWorld);assert.ok(runtime>create);});
+
+test('environment bundle is registered in the destination context and owned by runtime teardown',()=>{assert.match(main,/environmentBundle=createWorldEnvironmentBundle/);assert.match(main,/worldBuildContext\.set\('environment',environmentBundle\)/);assert.match(main,/resources:\[environmentBundle\]/);});

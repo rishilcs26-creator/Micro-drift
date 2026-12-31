@@ -56,6 +56,7 @@ import { createImportedMapHeightSampler } from './importedMapHeightfields.js?v=r
 import { createWorldTerrainBundle } from './worldTerrainBundle.js?v=world-terrain-bundle-1';
 import { createWorldCollisionBundle } from './worldCollisionBundle.js?v=world-collision-bundle-1';
 import { createWorldRuntimeBundle } from './worldRuntimeBundle.js?v=world-runtime-bundle-2';
+import { createWorldEnvironmentBundle } from './worldEnvironmentBundle.js?v=world-environment-bundle-1';
 
 const ACTIVE_MAPS=IMPORTED_MAPS;
 const DESTINATION_LOOP=createDestinationLoop(Object.keys(IMPORTED_MAPS));
@@ -1062,7 +1063,7 @@ function buildWorld() {
   skidMarkMesh.frustumCulled=false;skidMarkMesh.renderOrder=2;scene.add(skidMarkMesh);
   createDriftSmoke();createDriftSparks();createOpenWorldTireSpray();
   // Free-roam uses continuous natural ground; legacy circuit mode retains its original themed surface materials.
-  let terrainBundle=null;
+  let terrainBundle=null,environmentBundle=null;
   if(openWorldLayout){
     const naturalGround=texturedMaterial(0x526544,'grass',.98,0,{bumpScale:.045});
     setSurfaceRepeat('grass',180);
@@ -2528,17 +2529,19 @@ function buildWorld() {
   });
   Object.assign(OPEN_WORLD_COLLISION_QUERY,collisionBundle.query);
   worldBuildContext.set('collision',collisionBundle);
+  environmentBundle=createWorldEnvironmentBundle({mapId:map.id,resources:[
+    {dispose:()=>pcComposerState?.dispose()},
+    {dispose:()=>pcHeightFogState?.dispose()},
+    {dispose:()=>pcCascadedShadowState?.dispose()},
+    {dispose:()=>pcTyreContactShadowState?.dispose()},
+    {dispose:()=>disposePCVehicleReflections(pcVehicleReflectionState)},
+    {dispose:()=>disposePCVolumetricClouds(pcCloudState)},
+    {dispose:()=>disposeMobileHeatHazeState(mobileHeatHazeState)}
+  ]});
+  worldBuildContext.set('environment',environmentBundle);
   activeWorldRuntimeBundle=createWorldRuntimeBundle({
     mapId:map.id,scene,terrain:terrainBundle,collision:collisionBundle,
-    resources:[
-      {dispose:()=>pcComposerState?.dispose()},
-      {dispose:()=>pcHeightFogState?.dispose()},
-      {dispose:()=>pcCascadedShadowState?.dispose()},
-      {dispose:()=>pcTyreContactShadowState?.dispose()},
-      {dispose:()=>disposePCVehicleReflections(pcVehicleReflectionState)},
-      {dispose:()=>disposePCVolumetricClouds(pcCloudState)},
-      {dispose:()=>disposeMobileHeatHazeState(mobileHeatHazeState)}
-    ]
+    resources:[environmentBundle]
   });
   if(!activeWorldRuntimeBundle.ready)throw new Error('World runtime bundle failed destination readiness validation');
   worldBuildContext.set('runtime',activeWorldRuntimeBundle);
