@@ -432,4 +432,4 @@ test('imported destination loop gates are baked into the full-scale open-world r
  assert.match(maps,/regionalRoads:\{/);
 });
 
-test('terrain bundle is declared in world-build scope and remains available to runtime ownership after open-world construction',()=>{const openWorld=main.indexOf('if(openWorldLayout){'),decl=main.lastIndexOf('let terrainBundle=null;',openWorld),create=main.indexOf('terrainBundle=createWorldTerrainBundle(',openWorld),runtime=main.indexOf('terrain:terrainBundle,collision:collisionBundle',create);assert.ok(decl>=0&&decl<openWorld);assert.ok(create>openWorld);assert.ok(runtime>create);});
+test('terrain bundle is declared in world-build scope and remains available to runtime ownership after open-world construction',()=>{const decl=main.indexOf('let terrainBundle=null;'),create=main.indexOf('terrainBundle=createWorldTerrainBundle(',decl),openWorld=main.lastIndexOf('if(openWorldLayout){',create),runtime=main.indexOf('terrain:terrainBundle,collision:collisionBundle',create);assert.ok(decl>=0);assert.ok(openWorld>decl);assert.ok(create>openWorld);assert.ok(runtime>create);});
