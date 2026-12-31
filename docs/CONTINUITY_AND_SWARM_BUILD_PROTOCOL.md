@@ -498,3 +498,9 @@ Update this handoff and the living system map after every meaningful integration
 - Spatial instance cell indices must remain safe integers after world-coordinate division; otherwise partitioning fails clearly instead of silently creating imprecise keys.
 - Regression coverage includes both coordinate signs and the outer safe-integer boundary.
 - Refresh the project map and runtime module key; validate exact head before merging.
+
+
+### Build 522 integration extension
+
+- The safe cell-index invariant applies to both vegetation instance partitioning and architecture HLOD cells.
+- Keep coordinate division, key construction and boundary tests consistent across both spatial systems; do not allow a single subsystem to silently accept imprecise cell coordinates.
