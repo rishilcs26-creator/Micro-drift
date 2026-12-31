@@ -1269,3 +1269,5 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The live byte budget rises to 1664 KiB for up to two rebuilds per tick; the wall-time cap remains 3 ms.
 - Terrain geometry byte accounting now includes position, generated normal and index buffers. The previous 96 KiB cap was below the actual geometry size of a 64-segment chunk and could permanently defer the highest detail tier.
 - Regression coverage checks high-detail promotion and all-eleven-destination budgeted convergence. Target-PC frame-time and memory benchmarks remain required.
+
+- Runtime terrain telemetry now audits generated normal buffers alongside position and index buffers, and reconciles all three against planner residency accounting.
