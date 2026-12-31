@@ -861,6 +861,9 @@ function createGarageDisplayRig(){
   rig.position.copy(car.position);rig.visible=false;
   scene.add(rig);return {rig,turntable};
 }
+function disposeSceneResource(object){
+  return disposeUniqueSceneResources({traverse(visitor){visitor(object);}},{preserveGeometry:unitBoxGeometry});
+}
 function disposeSceneResources(root){return disposeUniqueSceneResources(root,{preserveGeometry:unitBoxGeometry});}
 function buildWorld() {
   let mountainPlan=null,mountainBelt=null;
