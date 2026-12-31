@@ -6,7 +6,7 @@ test('all nine imported destinations receive distinct authored climates while le
  const ids=['bigsur','waikiki01','waikiki02','waikiki03','waikiki04','waikiki05','waikiki06','agumbe','waikiki07','desk','pencil','domino','watch','painter','vinyl','carpenter','scholar','mechanic','breakfast','attic'];
  const importedTypes=['coastal-mist','tropical-showers','trade-wind-sun','humid-island-clouds','tropical-squalls','dry-golden-coast','humid-trade-cloud','western-ghats-monsoon','windward-highland-mist'];
  const imported=ids.slice(0,9).map(id=>createOpenWorldWeatherProfile(id));
- for(const profile of imported){assert.equal(profile.mapId,profile.mapId);assert.ok(importedTypes.includes(profile.type));}
+ for(let i=0;i<imported.length;i++){assert.equal(imported[i].mapId,ids[i]);assert.ok(importedTypes.includes(imported[i].type));}
  assert.equal(new Set(imported.map(profile=>profile.type)).size,9);
  for(const id of ids.slice(9)){const profile=createOpenWorldWeatherProfile(id);assert.equal(profile.mapId,id);assert.ok(['clear','mist','rain'].includes(profile.type));}
  assert.equal(createOpenWorldWeatherProfile('pencil').type,'rain');
