@@ -971,3 +971,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Checkpoint storage now validates destination uniqueness/order, exact agent count and agent ordering, per-agent telemetry field types, coverage-cell types, scheduler cursor bounds and cursor/step-count consistency.
 - Aggregate step and error counters must equal the sums of per-agent counters before data is accepted for storage or restore.
 - Malformed persisted records are rejected before reaching the fleet restore path.
+
+
+## QA fleet checkpoint read-side storage guard — Build 495
+
+- The configured serialized-length cap is now enforced on checkpoint loads before JSON parsing, not only on saves.
+- Non-string values from a custom storage adapter are rejected explicitly.
+- The `has()` probe reads the storage key once, avoiding inconsistent results from adapters whose contents can change between reads.
+- The cap is applied to serialized JavaScript string length; it is not a byte-accurate quota prediction for every storage provider.
