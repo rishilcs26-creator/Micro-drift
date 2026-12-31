@@ -18,7 +18,7 @@ test('all eleven destinations have stable, visually distinct architecture palett
  const palettes=ids.map(id=>getOpenWorldArchitecturePalette(id));
  assert.equal(new Set(palettes.map(p=>[p.wall,p.stone,p.roof,p.warm].join(':'))).size,11);
  assert.equal(new Set(palettes.map(p=>p.roofStyle)).size,11);
- assert.equal(new Set(palettes.map(p=>p.windowStyle)).size,11);
+ assert.equal(new Set(palettes.map(p=>p.windowStyle)).size,11);\n assert.equal(new Set(palettes.map(p=>p.massingStyle)).size,11);
  assert.ok(palettes.every(p=>typeof p.detailStyle==='string'));
  assert.ok(palettes.every(Object.isFrozen));
  assert.ok(palettes.every(p=>ids.includes(p.destinationId)));
@@ -65,4 +65,20 @@ test('facade window identity follows the destination palette through streamed LO
  const glassCalls=calls.filter(args=>args[3]===plan.palette.glass);
  assert.equal(glassCalls.length,plan.buildings.length*2);
  assert.ok(glassCalls.every(args=>args[1]>0&&args[2]===.16));
+});
+
+test('all eleven destinations use distinct architectural massing silhouettes and scaled footprints',()=>{
+ const plans=ids.map(id=>createOpenWorldArchitecturePlan({roads,districts,seed:9,destinationId:id}));
+ assert.equal(new Set(plans.map(plan=>plan.palette.massingStyle)).size,11);
+ assert.ok(plans.every(plan=>plan.buildings.length>=6));
+ assert.ok(plans.every(plan=>plan.buildings.every(building=>building.massingStyle===plan.palette.massingStyle)));
+ const signatures=plans.map(plan=>{const b=plan.buildings[0];return [b.width,b.depth,b.height].join(':');});
+ assert.equal(new Set(signatures).size,11);
+});
+test('destination massing geometry is emitted through the existing batched box callback',()=>{
+ const plan=createOpenWorldArchitecturePlan({roads,districts,seed:9,destinationId:'mechanic'});
+ const calls=[];
+ buildOpenWorldArchitecture({plan:{...plan,buildings:plan.buildings},mat:(...args)=>args[0],addBox:(...args)=>calls.push(args)});
+ assert.ok(calls.length>plan.buildings.length*14);
+ assert.ok(calls.every(call=>Number.isFinite(call[0])&&Number.isFinite(call[1])&&Number.isFinite(call[2])));
 });
