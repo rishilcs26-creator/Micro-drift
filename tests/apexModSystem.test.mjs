@@ -213,3 +213,11 @@ test('body kit is exposed as a populated garage tuning control in both shipped e
  assert.match(main,/for\(const category of \['bodyKit','engine'/);
  for(const html of [index,classic])assert.match(html,/<select id="mod-bodyKit"><\/select>/);
 });
+
+test('both shipped pages request the garage visibility fix with a fresh main module URL',async()=>{
+ const [index,classic]=await Promise.all([
+  readFile(new URL('../index.html',import.meta.url),'utf8'),
+  readFile(new URL('../classic-race.html',import.meta.url),'utf8')
+ ]);
+ for(const html of [index,classic])assert.match(html,/build-250-garage-glb-mod-visibility-1/);
+});
