@@ -2048,3 +2048,5 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 
 
 - Destination visual-state isolation: moved the live soft-ground rut instanced mesh and its throttled update clock, plus the PC volumetric-cloud runtime handle, into the destination environment state store. Rut updates and cloud animation now resolve the active world's handles; outgoing cloud disposal resolves the outgoing environment owner before it is cleared. The rut capacity, 120 ms update cadence, terrain sampling, cloud profile and cloud rendering are unchanged. This removes additional map-specific visual handles from module scope and reduces cross-map state leakage during replacement.
+
+- Outgoing-cloud disposal hardening: the volumetric-cloud cleanup callback now reads its handle directly from the environment bundle that created it, rather than resolving whichever world happens to be active. This prevents a future staged build from accidentally disposing the incoming world's cloud state while retiring the outgoing world.

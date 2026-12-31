@@ -2540,7 +2540,7 @@ function buildWorld() {
     {dispose:()=>pcCascadedShadowState?.dispose()},
     {dispose:()=>pcTyreContactShadowState?.dispose()},
     {dispose:()=>disposePCVehicleReflections(pcVehicleReflectionState)},
-    {dispose:()=>disposePCVolumetricClouds(getWorldEnvironmentState('pcCloudState'))},
+    {dispose:()=>disposePCVolumetricClouds(environmentBundle.getState('pcCloudState'))},
     {dispose:()=>disposeMobileHeatHazeState(mobileHeatHazeState)}
   ].forEach(resource=>environmentBundle.own(resource));
   activeWorldRuntimeBundle=createWorldRuntimeBundle({
