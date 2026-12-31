@@ -12,7 +12,7 @@ import { sampleOpenWorldLandform, OPEN_WORLD_LANDFORMS } from './openWorldLandfo
 export function createLandscapeApronPlan({roads=[],extent=1600,segments=160,seed=1,roadClearance=42,maxRelief=56,edgeFade=190,detailExtent=520,detailSeed=seed,detailRoadClearance=32,detailMaxRelief=13,maxRoadsideGrade=.18,landform='glaciated-valley'}={}){
  if(!Array.isArray(roads)||!Number.isFinite(extent)||extent<600||!Number.isInteger(segments)||segments<24||segments>2048||!Number.isInteger(seed)||!Number.isFinite(roadClearance)||roadClearance<0||!Number.isFinite(maxRelief)||maxRelief<0||!Number.isFinite(edgeFade)||edgeFade<=0||edgeFade>=extent||!Number.isFinite(detailExtent)||detailExtent<0||!Number.isInteger(detailSeed)||!Number.isFinite(detailRoadClearance)||detailRoadClearance<0||!Number.isFinite(detailMaxRelief)||detailMaxRelief<0||!Number.isFinite(maxRoadsideGrade)||maxRoadsideGrade<=0||maxRoadsideGrade>1||!OPEN_WORLD_LANDFORMS.includes(landform))throw new RangeError('Landscape apron settings are invalid');
  const valid=roads.filter(r=>r&&[r.x,r.z,r.yaw,r.length,r.width].every(Number.isFinite)&&r.length>0&&r.width>0),positions=[],indices=[],step=extent*2/segments,side=segments+1,heights=new Float32Array(side*side),roadDistances=new Float32Array(side*side),microRelief=new Float32Array(side*side),cellRadius=step*Math.SQRT1_2;
- const flatRoadClearance=Math.max(roadClearance,detailRoadClearance)+2*cellRadius,queryMargin=flatRoadClearance+240,roadCellSize=128,roadIndex=new Map();
+ const flatRoadClearance=Math.max(roadClearance,detailRoadClearance)+2*cellRadius,queryMargin=flatRoadClearance+340,roadCellSize=128,roadIndex=new Map();
  const cellKey=(x,z)=>Math.floor(x/roadCellSize)+','+Math.floor(z/roadCellSize);
  const sampleMicroRelief=(x,z,nearest)=>{
   const roadFade=smooth((nearest-flatRoadClearance)/110),edge=smooth((extent-Math.max(Math.abs(x),Math.abs(z)))/edgeFade);
@@ -46,13 +46,13 @@ export function createLandscapeApronPlan({roads=[],extent=1600,segments=160,seed
   // to form an abrupt bank immediately beyond the road-clearance strip.
   const gradeLimitedHeight=Math.min(naturalHeight,Math.max(0,nearest-flatRoadClearance)*maxRoadsideGrade);
   const height=Number.isFinite(gradeLimitedHeight)?gradeLimitedHeight:naturalHeight,index=iz*side+ix,microNearest=Math.min(nearest,flatRoadClearance+160),micro=sampleMicroRelief(x,z,microNearest);
-  roadDistances[index]=Math.min(nearest,flatRoadClearance+240);microRelief[index]=micro;heights[index]=Math.max(0,Math.min(height+micro,Math.max(0,nearest-flatRoadClearance)*maxRoadsideGrade*.65));positions.push(x,-.13+heights[index],z);
+  roadDistances[index]=Math.min(nearest,flatRoadClearance+340);microRelief[index]=micro;heights[index]=Math.max(0,Math.min(height+micro,Math.max(0,nearest-flatRoadClearance)*maxRoadsideGrade*.48));positions.push(x,-.13+heights[index],z);
  }
  // Relax only the road influence band; distant mountain slopes retain their authored profile.
  let gradeRelaxationUpdateCount=0;
  if(valid.length){
   const count=heights.length,queue=new Int32Array(count),queued=new Uint8Array(count);
-  const bandStart=flatRoadClearance+120,bandEnd=flatRoadClearance+220,strictGrade=maxRoadsideGrade*.65;
+  const bandStart=flatRoadClearance+220,bandEnd=flatRoadClearance+320,strictGrade=maxRoadsideGrade*.48;
   const gradeAt=id=>{
    const distance=roadDistances[id],t=smooth((distance-bandStart)/(bandEnd-bandStart));
    return strictGrade+(3.0-strictGrade)*t;
@@ -98,7 +98,7 @@ export function createLandscapeApronPlan({roads=[],extent=1600,segments=160,seed
   const coarse=interpolateGrid(heights,gx,gz,ix,iz,tx,tz),coarseMicro=interpolateGrid(microRelief,gx,gz,ix,iz,tx,tz),nearest=interpolateGrid(roadDistances,gx,gz,ix,iz,tx,tz);
   const detailed=clamp(coarse+sampleMicroRelief(x,z,nearest)-coarseMicro,0,maxRelief+detailMaxRelief+1.15);
   let exactNearest=Infinity;for(const road of roadIndex.get(cellKey(x,z))||[])exactNearest=Math.min(exactNearest,distanceToRoadEnvelope(x,z,road));
-  const roadGradeLimit=Number.isFinite(exactNearest)?Math.max(0,exactNearest-flatRoadClearance)*maxRoadsideGrade*.65:Infinity;
+  const roadGradeLimit=Number.isFinite(exactNearest)?Math.max(0,exactNearest-flatRoadClearance)*maxRoadsideGrade*.48:Infinity;
   return Math.min(detailed,roadGradeLimit);
  };
  return Object.freeze({positions:Object.freeze(positions),indices:Object.freeze(indices),segments,extent,vertexCount:(segments+1)**2,triangleCount:indices.length/3,heightAt,coarseHeightAt,detailExtent,detailMaxRelief,maxRelief,maxRoadsideGrade,landform,roadCandidateChecks,gradeRelaxationUpdateCount});
