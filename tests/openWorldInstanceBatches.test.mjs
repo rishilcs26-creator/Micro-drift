@@ -39,3 +39,17 @@ test('large regional fields stay spatially bounded without losing instances',()=
  assert.ok(cells.every(cell=>cell.items.length>0&&cell.items.every(item=>Math.floor(item.x/500)===cell.x&&Math.floor(item.z/500)===cell.z)));
  assert.equal(cells.reduce((sum,cell)=>sum+cell.items.length,0),20000);
 });
+
+
+test('spatial partition rejects finite coordinates that overflow safe cell indices',()=>{
+ for(const position of [{x:Number.MAX_VALUE,z:0},{x:0,z:-Number.MAX_VALUE}]){
+  assert.throws(()=>partitionOpenWorldInstances([position]),/safe spatial cell index range/);
+ }
+});
+
+test('spatial partition accepts the outer safe cell-index boundary',()=>{
+ const maxCell=Number.MAX_SAFE_INTEGER;
+ const cellSize=32;
+ const x=maxCell*cellSize;
+ assert.doesNotThrow(()=>partitionOpenWorldInstances([{x,z:0}],{cellSize}));
+});

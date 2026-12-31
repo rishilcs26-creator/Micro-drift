@@ -9,7 +9,9 @@ export function createOpenWorldArchitectureLodCells(buildings,{cellSize=500}={})
       !Number.isFinite(building.depth)||building.depth<=0||
       !Number.isFinite(building.height)||building.height<=0||
       !Number.isFinite(building.yaw))throw new TypeError('Architecture buildings require finite positions, positive dimensions and yaw');
-    const x=Math.floor(building.x/cellSize),z=Math.floor(building.z/cellSize),key=z+':'+x;
+    const x=Math.floor(building.x/cellSize),z=Math.floor(building.z/cellSize);
+    if(!Number.isSafeInteger(x)||!Number.isSafeInteger(z))throw new RangeError('Architecture positions exceed the safe spatial cell index range');
+    const key=z+':'+x;
     let cell=cells.get(key);
     if(!cell){cell={key,x,z,buildings:[]};cells.set(key,cell);}
     cell.buildings.push(building);
