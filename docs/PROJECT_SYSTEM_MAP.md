@@ -1816,3 +1816,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - This closes a lifecycle leak where a failure after model mounting could leave an orphaned imported GLB attached to bodywork and visible during a later retry.
 - Added a source-level regression assertion in `tests/referenceVehicleModels.test.mjs` for actual-parent removal and against the former chassis-only cleanup.
 - Validation is pending on the exact main-branch deployment workflow for commit `ef50f3fc1cec2708e4c979da2760ca2995189dd3`; do not treat this fix as deployed until that run succeeds.
+
+
+## Build 612 — isolated imported-vehicle resource ownership
+
+- Fixed a cached-GLTF lifecycle hazard: Three.js `Object3D.clone(true)` duplicates the hierarchy but normally shares mesh geometry and material references with the cached source scene. Vehicle cleanup disposes mounted resources, so later garage swaps or retries could inherit disposed cached materials.
+- Original GLB preparation now clones mesh geometry and each material (including material arrays) per mounted vehicle. Embedded GLB texture maps and authored material parameters remain assigned; the cached source material is not mutated or disposed by an individual vehicle instance.
+- Updated the regression contract to assert per-instance material ownership, retained embedded maps and unchanged cached source material. Full workflow validation and exact-commit Pages deployment remain required.
