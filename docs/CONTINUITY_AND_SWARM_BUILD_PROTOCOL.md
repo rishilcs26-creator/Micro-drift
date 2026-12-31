@@ -1044,3 +1044,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Updated the shared regional and remote reflector instance pass to sample `sampleOpenWorldGroundHeight(post.x, post.z)` per post and place both the post base and reflective face relative to the exact active terrain/contact height.
 - Preserved the existing instanced batches and horizontal collision proxies; no per-frame reflector simulation was introduced.
 - Refreshed both entrypoint cache keys and added source-level regression coverage. Exact-head CI, steep-grade browser inspection and target-PC rendering/performance review remain pending.
+
+
+## Build 595 — MSP world foundations mainline integration (2026-12-31)
+
+- Baseline: current mainline after Build 594 terrain-following road reflectors (`bceb8b38810a5a4fa343efd727149a7a54ca0013`).
+- Integrated the parallel MSP Build 594 foundation work on a current-mainline branch, preserving Build 592–594 map features and their validation.
+- Added `src/mspWorldFoundation.js`: one metre-based X/Z/Y coordinate contract derived from the existing eleven-map `MAPS` registry, stable signed chunk keys, deterministic bounds, eight neighbours and layer-specific 32-bit seeds. 64/128/256/500 m are experimental candidates; 128 m is not a production decision.
+- Wired the isolated QA runtime to the shared world config and chunk identity, and exposed `worldChunkKey`, `worldChunkX` and `worldChunkZ` through agent telemetry. This does not yet implement streaming or change player physics.
+- Added foundation tests and updated the living architecture generator. Exact-head CI must pass before merge; streaming lifecycle, browser behaviour and target-PC performance remain separate future work.
