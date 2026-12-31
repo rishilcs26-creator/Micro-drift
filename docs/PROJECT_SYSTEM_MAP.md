@@ -1600,9 +1600,19 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Grade separation remains a limitation: current road records do not carry bridge/tunnel layer metadata, so geometric crossings are treated as at-grade. Browser visual review and target-PC build-time/memory profiling remain required.
 
 
-## Build 584 — live terrain and tyre-contact sampling in autonomous QA physics
+## Build 585 — generated-road QA with live collider and rendered-ground sampling
 
-- The selected destination's existing `setMapTerrainSampler()` callbacks now reach each isolated QA engine: `groundContactHeightAt` is passed as `terrainHeightAt` for four-wheel suspension contact, while the macro `heightAt` sampler is passed as `terrainGradeAt` for pitch/roll response.
-- Per-agent telemetry records `terrainMacroHeightAtVehicle`, `terrainGroundContactHeightAtVehicle` and `terrainGroundContactOffsetAtVehicle`, distinguishing regional terrain from the surface-specific micro contact profile. These are separate from 41 × 41 survey sample fields and per-wheel material telemetry.
-- Clearing the selected map's terrain samplers removes both exact physics callbacks on the next QA step while retaining the independent route/collision query behaviour. The player and QA fleet continue using separate engine instances.
-- Tests verify callback identity, real function results, per-agent height/offset telemetry and clear-to-fallback behaviour. This is exact terrain response for the selected map only; off-road physical traversal across all eleven destinations and target-PC profiling remain outstanding.
+- QA agents follow deterministic route plans from every generated `buildOpenWorldGeometry(map).ribbons` entry. Closed ribbons loop; open connectors are driven in both directions. Distribute 200 agents per destination across the route hierarchy and use each ribbon's true width for lane keeping, off-road detection and recovery; persist route identity.
+- Preserve compact route-rail collision geometry from `buildTrackGeometry(map)` and combine it with the selected destination's rendered static collision grid. QA uses an independent query cursor over shared immutable grid cells, with separate WeakMap dedupe state and query epoch so player query state is not mutated.
+- The active destination's exact macro heightfield, tyre ground-contact height and surface sampler are bound to the QA survey. Telemetry distinguishes rendered ground-contact samples from analytical biome-envelope fallback and rendered-world collision steps from route-only steps.
+- Clear stale collision and terrain sampler bindings on each map rebuild, then attach the new destination's grid and terrain callbacks. Only the currently built destination has live rendered-collider and exact rendered-ground QA at a time; the other ten continue generated-road and analytical terrain coverage until selected.
+- Preserve six driving profiles, 2,200 logical agents, adaptive idle scheduling, checkpoints, surface-aware tyre physics and player-engine isolation. Tests cover route planning across all eleven maps, route telemetry, independent collision queries, exact terrain/tyre sampling, map binding/clearing and checkpoint continuity.
+- Scope boundary: this does not claim simultaneous full-world physical traversal or target-PC performance. Browser collision feel and target-PC frame/VRAM profiling remain required.
+
+
+## Build 586 — exact terrain contact in autonomous QA vehicle physics
+
+- The selected destination's exact rendered macro height sampler now drives QA chassis terrain grade and the same macro-plus-micro ground-contact sampler used by the player's four-wheel suspension. QA vehicles therefore experience the actual authored terrain and tyre-contact surface, not only analytical survey heights.
+- Record macro height, tyre ground-contact height and their micro-profile offset at each QA vehicle position. Continue recording per-wheel material labels and rendered-ground versus biome-envelope survey source.
+- Clear terrain samplers on map rebuild; the next QA step returns to the explicit analytical fallback until the new destination's exact callbacks are bound. Tests verify callback identity, exact sample values, per-agent telemetry and clear-to-fallback behaviour.
+- Preserve independent live collision query cursors, generated-road route allocation, route rails, adaptive scheduling and player-engine isolation. Browser handling and target-PC performance still require direct validation.
