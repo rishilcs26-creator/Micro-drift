@@ -5,6 +5,7 @@ import {createWorldDriveQaFleetRuntime} from '../src/worldDriveQaFleetRuntime.js
 import {createCollisionSpatialGrid,createCollisionSpatialGridQueryView,forEachNearbyCollision} from '../src/collisionSpatialGrid.js';
 import {readFileSync} from 'node:fs';
 const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
+const runtimeSource=readFileSync(new URL('../src/worldDriveQaFleetRuntime.js',import.meta.url),'utf8');
 
 function fakeStorage(){
  const values=new Map();
@@ -166,4 +167,22 @@ test('production runtime clears stale map grids and binds the selected open-worl
  assert.match(main,/qaFleetRuntime\?\.clearMapCollisionQueries\(\)/);
  assert.match(main,/createCollisionSpatialGridQueryView\(OPEN_WORLD_COLLISION_QUERY\.spatialGrid\)/);
  assert.match(main,/qaFleetRuntime\?\.setMapCollisionQuery\(map\.id/);
+});
+
+
+test('active-map QA survey switches to the exact rendered height and tyre-contact callbacks and clears safely',()=>{
+ const runtime=createWorldDriveQaFleetRuntime({mapIds:['desk'],agentsPerMap:1,maxStepsPerTick:1,maxMillisecondsPerTick:1000,engineFactory:fakeEngineFactory()});
+ runtime.setMapTerrainSampler('desk',{heightAt:(x,z)=>x*.001+z*.002,groundContactHeightAt:(x,z)=>x*.001+z*.002+.25,surfaceAt:()=> 'mud'});
+ runtime.tickOnce(1);
+ let last=runtime.agentTelemetry()[0].last;
+ assert.equal(last.terrainSurveySource,'rendered-ground-contact');assert.equal(last.terrainBiomeHeightEstimate,-15);assert.equal(last.terrainGroundContactHeightEstimate,-14.75);assert.equal(last.terrainSurface,'mud');
+ assert.equal(runtime.clearMapTerrainSamplers(),1);runtime.tickOnce(1);
+ last=runtime.agentTelemetry()[0].last;assert.equal(last.terrainSurveySource,'biome-envelope');
+ assert.throws(()=>runtime.setMapTerrainSampler('unknown',{heightAt:()=>0,surfaceAt:()=> 'grass'}),/fleet/);
+});
+
+test('production runtime binds and clears the exact selected-map ground-contact samplers',()=>{
+ assert.match(main,/qaFleetRuntime\?\.clearMapTerrainSamplers\(\)/);
+ assert.match(main,/qaFleetRuntime\?\.setMapTerrainSampler\(map\.id,\{heightAt:openWorldTerrainHeightSampler,groundContactHeightAt:sampleOpenWorldGroundHeight,surfaceAt\}\)/);
+ assert.match(runtimeSource,/worldDriveQaSurvey\.js\?v=build-573-worldwide-terrain-survey-1&build-583-rendered-ground-survey-1/);
 });

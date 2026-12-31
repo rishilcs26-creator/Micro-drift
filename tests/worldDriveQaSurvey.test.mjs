@@ -28,3 +28,17 @@ test('world survey rejects invalid grids, indices and non-finite terrain data',(
  assert.throws(()=>plan.sample(0),/non-finite/);
  assert.throws(()=>plan.pointAt(plan.sampleCount),/outside the grid/);
 });
+
+
+test('world survey compares rendered macro height with surface-aware tyre ground contact',()=>{
+ const plan=createWorldDriveQaSurveyPlan({extent:100,spacing:20,gradientSpacing:10,heightAt:(x,z)=>x*.1+z*.2,groundContactHeightAt:(x,z)=>x*.1+z*.2+.35,heightSourceAt:()=> 'rendered-ground-contact',surfaceAt:()=> 'mud'});
+ const sample=plan.sample(60);
+ assert.equal(sample.heightEstimate,0);assert.equal(sample.groundContactHeightEstimate,.35);assert.equal(sample.heightSource,'rendered-ground-contact');assert.equal(sample.surface,'mud');
+});
+
+test('world survey rejects non-finite tyre contact and invalid height-source labels',()=>{
+ const nonFinite=createWorldDriveQaSurveyPlan({extent:100,spacing:20,heightAt:()=>1,groundContactHeightAt:()=>NaN});
+ assert.throws(()=>nonFinite.sample(0),/non-finite/);
+ const invalidSource=createWorldDriveQaSurveyPlan({extent:100,spacing:20,heightSourceAt:()=>''});
+ assert.throws(()=>invalidSource.sample(0),/height source/);
+});

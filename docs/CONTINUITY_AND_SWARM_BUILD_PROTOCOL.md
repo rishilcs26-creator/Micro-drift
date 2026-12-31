@@ -3,7 +3,7 @@
 **Last refreshed:** 2026-12-31  
 **Canonical repository:** https://github.com/rishilcs26-creator/Micro-drift  
 **Canonical branch:** `main`  
-**Verified main HEAD at refresh:** `4bf83f6e6d628dafb916006fde52fa32c174cdbb`
+**Verified main HEAD at refresh:** `fd3d8dcedd7b106e8ef5f17ecb3a1d42b4aeccce`
 
 This repository, not a long ChatGPT transcript, is the durable source of truth. A new chat/developer must resume from this file and `docs/PROJECT_SYSTEM_MAP.md` without asking the user to repeat decisions.
 
@@ -63,13 +63,13 @@ ChatGPT has finite context per conversation; game code cannot remove that platfo
 
 ## Current snapshot and recovery queue
 
-- Main baseline for Build 582: `4bf83f6e6d628dafb916006fde52fa32c174cdbb` (Build 579 regional map bulk-build and spatial QA), following Build 580's shared rendered terrain/tyre ground-contact sampler. Build 576 delineator collision and Build 577 stream-bank collision/broadphase diagnostics are merged on main.
-- Build 579 exact-head validation and Pages deployment must be checked against its exact commit before claiming release. Build 580 is merged after that baseline; browser tyre feel and target-PC profiling remain separate proof requirements.
+- Main baseline for Build 583: `fd3d8dcedd7b106e8ef5f17ecb3a1d42b4aeccce` (Build 582 active-map rendered static-collider QA). Build 582 exact-head regression passed 1,504/1,504 and its exact-commit Pages deployment succeeded.
+- Build 577 stream-bank collision and Build 576 road-delineator collision are merged and deployed. Build 579 regional road spatial QA, Build 580 shared terrain/tyre contact sampler and Build 582 live-world collider QA are preserved on main.
 - Keep the active PR queue small. Inspect stale photo-mode, terrain, vehicle-wheel and visual branches for unique value before integration; do not blindly merge old branches or duplicate work.
 
 Priority:
-1. Finish Build 582 exact active-map collision QA integration and full exact-head regression.
-2. Expand exact rendered-heightfield and generated-collider validation beyond analytical biome samples.
+1. Finish Build 583 exact rendered-height and tyre-contact survey integration with exact-head regression.
+2. Expand exact generated-collider and off-road traversal coverage beyond the currently selected destination.
 3. Complete original-GLB wheel articulation with PC/mobile separation and validate all four supplied assets.
 4. Complete coherent PC visual stack and inspect it in browser; benchmark target-PC GPU/CPU/VRAM.
 5. Continue world collision and off-road traversal coverage across all eleven destinations.
@@ -956,3 +956,13 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Add regression coverage for query-view isolation, route-rail preservation, map binding/clearing, telemetry, checkpoint backward compatibility and main runtime wiring.
 - Scope boundary: only the currently built/selected open-world map has its rendered static grid bound at a time. Other destination agents remain route/analytical survey tests until that destination is built; the fleet never claims simultaneous full generated-collider coverage across all eleven maps.
 - Exact-head full regression and exact-commit Pages deployment required. Target-browser collision feel and target-PC frame/memory profiling remain unverified.
+
+
+## Build 583 — exact rendered ground-contact survey
+
+- Upgrade the 41 × 41 QA survey to compare two distinct signals: the exact active destination regional heightfield (`openWorldTerrainHeightSampler`) and the player's surface-aware tyre ground-contact height (`sampleOpenWorldGroundHeight`). Record the actual authored surface classification alongside both values.
+- The runtime uses live sampler callbacks stored per map, so a terrain rebuild can replace them without rebuilding or retaining stale survey plans. `clearMapTerrainSamplers()` runs at world-build start; `setMapTerrainSampler()` binds the selected map only after its apron/mountain height sampler is ready.
+- Other destinations continue using deterministic biome-envelope estimates until selected. This preserves the 2,200-agent fleet and avoids building eleven million-point heightfield plans concurrently.
+- Persist per-agent `renderedTerrainSteps`, expose per-map rendered-ground-contact agent/step counts, and preserve compatibility with older schema-v1 checkpoints that do not contain the new counter.
+- Add regressions for macro/contact separation, finite sampling, source labels, live sampler replacement/clearing, telemetry/checkpoint persistence and main-engine wiring. Refresh runtime, fleet and both entrypoint cache keys.
+- Exact-head full regression and exact-commit Pages deployment required. This is analytical sampling of the exact active height/contact callbacks, not 3D off-road vehicle traversal or simultaneous exact coverage of all eleven maps. Browser tyre feel and target-PC profiling remain unverified.
