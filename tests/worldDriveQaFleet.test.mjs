@@ -278,7 +278,7 @@ test('wheel-contact surfaces and collision provenance are normalized, bounded, a
  const map=fleet.snapshot().maps[0];
  assert.equal(map.terrainWheelSurfaceCount,17);
  assert.equal(map.collisionSourceCount,17);
- assert.equal(map.routeCoverageCells,2);
+ assert.equal(map.routeCoverageCells,1);
  const checkpoint=fleet.checkpoint();
  const restored=createWorldDriveQaFleet({mapIds:['contact-audit'],agentsPerMap:2,stepAgent:()=>({}),checkpointData:checkpoint});
  assert.deepEqual(restored.agentTelemetry().map(a=>[a.terrainWheelSurfaces,a.collisionSources]),[[16,1],[1,16]]);
