@@ -1,6 +1,6 @@
 // Compose the rendered regional heightfield with the existing surface-specific tyre-contact micro profile.
 // The macro sampler is supplied as a callback so a rebuilt destination never leaves a stale height function.
-import {sampleTerrainHeight} from './terrainContact.js';
+import {sampleTerrainHeight} from './terrainContact.js?v=terrain-contact-1';
 
 export function createOpenWorldGroundContactSampler({
  terrainHeightAt=()=>0,
