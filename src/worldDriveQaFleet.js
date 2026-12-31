@@ -56,7 +56,7 @@ export function createWorldDriveQaFleet({
      if(sample.finite===false||['x','z','yaw','speed'].some(key=>sample[key]!==undefined&&!Number.isFinite(sample[key])))agent.nonFinite++;
      if(Number.isFinite(sample.collisions))agent.collisions+=Math.max(0,sample.collisions);
      if(sample.offRoad===true)agent.offRoadSteps++;
-     if(typeof sample.terrainSurveyCell==='string'&&/^\\d+:\\d+$/.test(sample.terrainSurveyCell))agent.coverage.add('terrain:'+sample.terrainSurveyCell);
+     if(typeof sample.terrainSurveyCell==='string'&&/^\d+:\d+$/.test(sample.terrainSurveyCell))agent.coverage.add('terrain:'+sample.terrainSurveyCell);
      if(Number.isFinite(sample.x)&&Number.isFinite(sample.z))agent.coverage.add(Math.floor(sample.x/cellSize)+':'+Math.floor(sample.z/cellSize));
     }
     processed.push({mapId:agent.mapId,agentIndex:agent.agentIndex,ok:true});
