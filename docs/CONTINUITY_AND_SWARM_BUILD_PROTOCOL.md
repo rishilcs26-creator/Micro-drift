@@ -647,3 +647,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Keeps ribbon, panoramic, punched, vertical, clerestory, bay, corner, arched, industrial, farm and slit glazing systems, including shared-material frames, lintels, sills, mullions and entry portals.
 - Preserves destination palette identity through architecture LOD cells and the existing instanced static-box batcher.
 - Exact-head CI is required before merge; runtime visual review and target-PC performance profiling remain outstanding.
+
+
+## Session update — Build 543 terrain resolution
+
+- Destination architecture kits (Build 531) and the destination facade/window system (Build 542, PR #854) are integrated on main. PR #854 exact-head CI passed on `6906bc6176f6565c2396c1aca95e24bc7d4981e8`; merge commit `99e355bce459e879cca941b47ef9c3531c6d4e16`. Its Pages deployment is queued at run `52914569506` at the time of this update; not yet confirmed published.
+- Destination ground variation is already present on main via Build 533 PR #835; the earlier PR #833 became stale and was closed unmerged. Do not reapply its shader changes.
+- Build 543 branch `build/543-pc-nearfield-terrain-256` promotes the nearest 1 km terrain tier from 128 to 256 segments, expands planner validation to 256, raises the replacement byte ceiling to 4.5 MiB, and adds exact 257×257 sampler parity checks. Two-build and 3 ms soft time limits remain.
+- Duplicate/stale PRs #852 and #853 were closed unmerged; their useful terrain work is being carried forward once on current main. Build 543 exact-head CI pending. Runtime visual inspection and target-PC profiling are not yet performed.
+- Production 200-car fleet remains intentionally disabled; deterministic on-demand QA only.
