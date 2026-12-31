@@ -2,6 +2,7 @@
 // height field; power-of-two grids keep shared chunk-edge vertices coincident.
 const DEFAULT_SEGMENTS=Object.freeze([32,16,8,4]);
 const DEFAULT_THRESHOLDS=Object.freeze([1250,2750,4250]);
+function defaultNow(){return globalThis.performance?.now?.()??Date.now();}
 function validLevels(segments,thresholds){
  if(!Array.isArray(segments)||segments.length!==4||segments.some((n)=>!Number.isInteger(n)||n<2||n>64||(n&(n-1))!==0))return false;
  if(!Array.isArray(thresholds)||thresholds.length!==3||thresholds.some((n)=>!Number.isFinite(n)||n<=0)||thresholds.some((n,i)=>i&&n<=thresholds[i-1]))return false;
@@ -107,14 +108,16 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
   lastUpdate=Object.freeze({mode:'unbudgeted',requestedCandidateCount:candidates.length,builtChunkCount:changed.length,builtGeometryBytes:builtBytes,skippedForByteBudgetCount:0,deferredChunkCount:0,minimumDeferredGeometryBytes:null,budgetBlocked:false,maxBuilds:candidates.length,maxBuildBytes:null,unlimitedByteBudget:true});
   return changed;
  }
- function updateBudgeted(x,z,{maxBuilds=2,maxBuildBytes=Infinity}={}){
+ function updateBudgeted(x,z,{maxBuilds=2,maxBuildBytes=Infinity,maxMillisecondsPerTick=Infinity,now=defaultNow}={}){
   if(!Number.isFinite(x)||!Number.isFinite(z))return [];
   if(!Number.isInteger(maxBuilds)||maxBuilds<1||maxBuilds>100)throw new RangeError('Terrain LOD maxBuilds must be an integer from 1 to 100');
   if(!(maxBuildBytes===Infinity||(Number.isFinite(maxBuildBytes)&&maxBuildBytes>0)))throw new RangeError('Terrain LOD maxBuildBytes must be positive and finite, or Infinity');
-  const candidates=collectDesired(x,z),changed=[];
-  let builtBytes=0,skippedForByteBudgetCount=0,minimumDeferredGeometryBytes=Infinity;
+  if(!(maxMillisecondsPerTick===Infinity||(Number.isFinite(maxMillisecondsPerTick)&&maxMillisecondsPerTick>0))||typeof now!=='function')throw new RangeError('Terrain LOD wall-time budget must be positive and finite, or Infinity, with a clock function');
+  const candidates=collectDesired(x,z),changed=[],startedAt=now();
+  let builtBytes=0,skippedForByteBudgetCount=0,minimumDeferredGeometryBytes=Infinity,wallTimeDeferredChunkCount=0;
   for(const candidate of candidates){
    if(changed.length>=maxBuilds)break;
+   if(now()-startedAt>=maxMillisecondsPerTick){wallTimeDeferredChunkCount=candidates.length-changed.length-skippedForByteBudgetCount;break;}
    const candidateBytes=geometryBytes(candidate.lod);
    if(builtBytes+candidateBytes>maxBuildBytes){skippedForByteBudgetCount++;minimumDeferredGeometryBytes=Math.min(minimumDeferredGeometryBytes,candidateBytes);continue;}
    const rebuilt=buildChunk(candidate.id,candidate.cx,candidate.cz,candidate.lod);
@@ -122,8 +125,8 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
    changed.push(rebuilt);
    builtBytes+=candidateBytes;
   }
-  const deferredChunkCount=candidates.length-changed.length,budgetBlocked=deferredChunkCount>0&&changed.length===0&&skippedForByteBudgetCount>0;
-  lastUpdate=Object.freeze({mode:'budgeted',requestedCandidateCount:candidates.length,builtChunkCount:changed.length,builtGeometryBytes:builtBytes,skippedForByteBudgetCount,deferredChunkCount,minimumDeferredGeometryBytes:Number.isFinite(minimumDeferredGeometryBytes)?minimumDeferredGeometryBytes:null,budgetBlocked,maxBuilds,maxBuildBytes:Number.isFinite(maxBuildBytes)?maxBuildBytes:null,unlimitedByteBudget:maxBuildBytes===Infinity});
+  const elapsedMilliseconds=Math.max(0,now()-startedAt),deferredChunkCount=candidates.length-changed.length,budgetBlocked=deferredChunkCount>0&&changed.length===0&&skippedForByteBudgetCount>0;
+  lastUpdate=Object.freeze({mode:'budgeted',requestedCandidateCount:candidates.length,builtChunkCount:changed.length,builtGeometryBytes:builtBytes,skippedForByteBudgetCount,wallTimeDeferredChunkCount,deferredChunkCount,minimumDeferredGeometryBytes:Number.isFinite(minimumDeferredGeometryBytes)?minimumDeferredGeometryBytes:null,budgetBlocked,maxBuilds,maxBuildBytes:Number.isFinite(maxBuildBytes)?maxBuildBytes:null,unlimitedByteBudget:maxBuildBytes===Infinity,maxMillisecondsPerTick:Number.isFinite(maxMillisecondsPerTick)?maxMillisecondsPerTick:null,unlimitedWallTimeBudget:maxMillisecondsPerTick===Infinity,elapsedMilliseconds,wallTimeBudgetExceeded:Number.isFinite(maxMillisecondsPerTick)&&elapsedMilliseconds>maxMillisecondsPerTick});
   return changed;
  }
  function getCurrentLod(id){return current.get(id);}
