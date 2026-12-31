@@ -325,16 +325,21 @@ test('imported map source terrain, roads, trails and scenery are all renderable'
 });
 
 test('imported 3MF geometry is converted from source millimetres and Z-up into metre-scale Y-up world space',()=>{
-  assert.match(main,/root\.rotation\.x=-Math\.PI\/2/);
-  assert.match(main,/root\.scale\.setScalar\(6\.25\)/);
-  assert.match(main,/root\.updateMatrixWorld\(true\)/);
-  assert.match(main,/sourceUnits:'millimetres'.*sourceUpAxis:'Z'.*worldUpAxis:'Y'/);
+  assert.match(main,/applyImportedMapAssetTransform\(root\)/);
+  const transform=readFileSync(new URL('../src/importedMapAssetTransform.js',import.meta.url),'utf8');
+  assert.match(transform,/root\.rotation\.x = -Math\.PI \/ 2/);
+  assert.match(transform,/root\.scale\.setScalar\(IMPORTED_MAP_SOURCE_TO_WORLD_SCALE\)/);
+  assert.match(transform,/IMPORTED_MAP_SOURCE_TO_WORLD_SCALE = 6\.25/);
+  assert.match(transform,/sourceUnits: 'millimetres'/);
+  assert.match(transform,/sourceUpAxis: 'Z'/);
+  assert.match(transform,/worldUpAxis: 'Y'/);
 });
 
-test('imported map scenery loader protects against stale requests and is wired into world construction',()=>{
+test('imported map scenery loader uses generation-safe lifecycle and is wired into world construction',()=>{
   assert.match(main,/import \{GLTFLoader\} from 'three\/addons\/loaders\/GLTFLoader\.js'/);
   assert.match(main,/function loadImportedMapGeometry\(map,targetScene\)/);
-  assert.match(main,/generation!==importedMapAssetLoadGeneration\|\|scene!==targetScene/);
+  assert.match(main,/createImportedMapLoadLifecycle/);
+  assert.match(main,/isTargetCurrent:targetScene=>scene===targetScene/);
   assert.match(main,/layerCounts\.terrain\+\+/);
   assert.match(main,/layerCounts\.roads\+\+/);
   assert.match(main,/layerCounts\.trails\+\+/);
