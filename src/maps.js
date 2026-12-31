@@ -4,6 +4,10 @@ import {createOpenWorldOuterSettlementRoadPlan} from './openWorldOuterSettlement
 import {createOpenWorldRemoteTrailPlan} from './openWorldRemoteTrailNetwork.js?v=build-582-remote-trails-1';
 import {createOpenWorldSettlementFabric} from './openWorldSettlementFabric.js?v=build-582-settlement-fabric-1';
 import {createOpenWorldLandmarkNetwork} from './openWorldLandmarkNetwork.js?v=build-589-remote-landmarks-1';
+import {createScenicStopPlan} from './openWorldScenicStops.js?v=build-595-lookout-route-integration-1';
+import {createOpenWorldOuterSettlementDiscoveryStops} from './openWorldOuterSettlementDiscoveryStops.js?v=build-595-lookout-route-integration-1';
+import {createOpenWorldRemoteTrailDiscoveryStops} from './openWorldRemoteTrailDiscoveryStops.js?v=build-595-lookout-route-integration-1';
+import {createOpenWorldRemoteLookoutAccessRoutes} from './openWorldRemoteLookoutAccessRoutes.js?v=build-595-lookout-route-integration-1';
 // Eleven full-scale driving destinations. Route coordinates are authored in metres.
 export const MAP_WORLD_SCALE=8; // 1 world unit = 1 metre; layouts are expanded to kilometre-class routes.
 const route=p=>Object.freeze(p.map(point=>Object.freeze(point.map(value=>value*MAP_WORLD_SCALE))));
@@ -113,7 +117,22 @@ export function buildOpenWorldGeometry(map){
    ...outerSettlementRoads.paths,
    ...settlementFabric.paths
   ];
-  return {roads,rails:[],ribbons,colliders:{segments:[],circles:[]},start,stunt,districts:[...districts,...settlementFabric.districts],landmarkNetwork,innerDistricts,outerSettlements,outerSettlementRoads,settlementFabric,poiPlacementStats:Object.freeze({candidateCount:candidates.length,roadSegmentCount:roadClearanceSegments.length,distanceChecks:poiDistanceChecks,boundsRejects:poiBoundsRejects,naiveDistanceChecks:candidates.length*roadClearanceSegments.length}),regionalRoads:{pathCount:regional.pathCount,totalLength:regional.totalLength*scale,outerRadius:regional.outerRadius*scale,outerRadiusRaw:regional.outerRadius,outerNodes:regional.outerNodes},remoteTrailNetwork:{pathCount:remoteTrails.paths.length,trailCount:remoteTrails.trailCount,loopCount:remoteTrails.loopCount,totalLength:remoteTrails.totalLength*scale,outerRadius:remoteTrails.outerRadius*scale,bounds:Object.fromEntries(Object.entries(remoteTrails.bounds).map(([key,value])=>[key,value*scale]))}};
+  const allDistricts=[...districts,...settlementFabric.districts];
+  let scenicStops=Object.freeze({stops:Object.freeze([]),count:0}),scenicStopError=null,lookoutAccessRoutes=Object.freeze({routes:Object.freeze([]),count:0,width:5.8});
+  try{
+   const mapSeed=Object.keys(MAPS).indexOf(map.id);
+   const innerStops=createScenicStopPlan({roads:roads.filter(road=>!road.settlementId&&!road.kind?.startsWith('remote-')),districts:allDistricts,seed:mapSeed+901,count:3});
+   const outerStops=createOpenWorldOuterSettlementDiscoveryStops({settlements:outerSettlements,roads,reservedStops:innerStops.stops,seed:mapSeed+2201});
+   const remoteStops=createOpenWorldRemoteTrailDiscoveryStops({trails:ribbons.filter(path=>path.kind==='remote-scenic-trail'),districts:allDistricts,reservedStops:[...innerStops.stops,...outerStops.stops],seed:mapSeed+3201});
+   scenicStops=Object.freeze({stops:Object.freeze([...innerStops.stops,...outerStops.stops,...remoteStops.stops]),count:innerStops.count+outerStops.count+remoteStops.count});
+   lookoutAccessRoutes=createOpenWorldRemoteLookoutAccessRoutes({stops:remoteStops.stops});
+   for(const path of lookoutAccessRoutes.routes){
+    const [a,b]=path.points,dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
+    roads.push({x:(a[0]+b[0])*.5,z:(a[1]+b[1])*.5,length,width:path.width,yaw:Math.atan2(dx,dz),kind:path.kind});
+   }
+   ribbons.push(...lookoutAccessRoutes.routes);
+  }catch(error){scenicStopError=String(error?.message??error);}
+  return {roads,rails:[],ribbons,colliders:{segments:[],circles:[]},start,stunt,districts:allDistricts,landmarkNetwork,innerDistricts,outerSettlements,outerSettlementRoads,settlementFabric,scenicStops,scenicStopError,lookoutAccessRoutes,poiPlacementStats:Object.freeze({candidateCount:candidates.length,roadSegmentCount:roadClearanceSegments.length,distanceChecks:poiDistanceChecks,boundsRejects:poiBoundsRejects,naiveDistanceChecks:candidates.length*roadClearanceSegments.length}),regionalRoads:{pathCount:regional.pathCount,totalLength:regional.totalLength*scale,outerRadius:regional.outerRadius*scale,outerRadiusRaw:regional.outerRadius,outerNodes:regional.outerNodes},remoteTrailNetwork:{pathCount:remoteTrails.paths.length,trailCount:remoteTrails.trailCount,loopCount:remoteTrails.loopCount,lookoutAccessPathCount:lookoutAccessRoutes.count,totalLength:remoteTrails.totalLength*scale,outerRadius:remoteTrails.outerRadius*scale,bounds:Object.fromEntries(Object.entries(remoteTrails.bounds).map(([key,value])=>[key,value*scale]))}};
 }
 
 export function buildTrackGeometry(map){
