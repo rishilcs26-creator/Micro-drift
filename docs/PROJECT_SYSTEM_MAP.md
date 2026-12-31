@@ -1326,3 +1326,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Raise the per-tick geometry byte ceiling to 4.5 MiB (4,718,592 bytes), sufficient for the largest position/normal/index buffer estimate. Keep the existing two-chunk and 3 ms wall-time caps; these limits prevent an unbounded rebuild burst but do not replace target-PC profiling.
 - Expand the terrain LOD planner's accepted segment ceiling to 256 and add 257×257 sample parity plus runtime integration coverage.
 - This is a PC-first near-field fidelity increase. Increased CPU normal generation, geometry residency and VRAM are expected; no performance improvement is claimed.
+
+
+## Build 541 — destination-specific asphalt PBR response
+
+- Add an immutable road-material profile for each of the eleven destinations, with authored roughness, normal-map strength and asphalt texture repeat.
+- Feed the selected profile into the existing shared asphalt material. Preserve map-authored base colour, weather material registration, PC parallax occlusion, and shared road geometry/material batching.
+- The change varies surface response without adding road meshes, materials or draw calls. Runtime wet/dry appearance and target-PC shader cost still require browser and hardware inspection.
