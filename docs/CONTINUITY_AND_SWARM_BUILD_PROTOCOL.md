@@ -691,3 +691,10 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - A follow-up review found the first profile integration dropped the prior `bumpScale:.028`. Restored both bump and normal scales directly on main in commit `8821696059e8a544682d7275235feedfb2ed08ab`; deployment run `52915420935` was in progress at the last check.
 - Build 548 adds the full-regression guard for that compatibility requirement. Exact-head CI pending.
 - Destination water material profiles were integrated concurrently in PR #868; preserve that latest mainline work. The 256-segment terrain tier is already integrated via PR #859.
+
+
+## Session update — Build 549 terrain albedo identity
+
+- Build 548 asphalt bump-scale regression guard merged via PR #870 as `96d7afd357295c53586875591cee4ccded27e6e2`; exact-head full regression run `52915612296` passed. Pages deployment run `52915698607` was queued at the last check.
+- Build 549 branch `build/549-destination-terrain-albedo-tints` adds eleven subtle destination-specific ground albedo tints to the existing shared terrain PBR shader, with bounded blend strengths and no new texture/material/mesh/draw-call allocation. It retains world-space procedural breakup and wetness tinting.
+- Build 549 exact-head CI pending; runtime visual inspection and target-PC profiling remain required.
