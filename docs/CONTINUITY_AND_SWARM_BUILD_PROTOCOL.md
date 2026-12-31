@@ -891,3 +891,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Gate on zero longitudinal grade/crossfall violations, zero earthwork/shoulder/asphalt clearance violations, and roadside lateral grade ≤ 0.35 for every road corridor.
 - Preserve the exact 512-segment shared terrain build used by the current broad regression and do not weaken its 10 km coverage assertions.
 - Browser visual inspection, physical vehicle driving and target-PC performance profiling remain separate proof requirements.
+
+
+## Build 576 — open-world QA fleet route-source correction
+
+- The autonomous fleet previously used the compact `MAPS.route` circuit and `buildTrackGeometry` instead of free-drive map roads. It now builds deterministic routes from every `buildOpenWorldGeometry(map).ribbons` entry.
+- Closed loops wrap; open connectors are traversed in both directions. The 200 agents per map are assigned across all generated ribbons and use the actual ribbon width for lane keeping, off-road detection, recovery and probe distance.
+- Persist and restore route identity alongside route progress. Keep the six handling profiles, isolated engines, adaptive scheduler and analytic 41 × 41 terrain survey.
+- The open-world base layout exposes no scenery colliders; this corrects road network traversal but does not yet validate every building, bridge, barrier, terrain or roadside collision object.
+- Add route-plan unit tests, eleven-map ribbon coverage tests and runtime telemetry assertions. Exact-head full regression and exact-commit deployment required.
