@@ -155,7 +155,7 @@ Repository inventory at the time this map was authored: **216 JavaScript source 
 | Vehicle assets | `src/referenceVehicleModels.js`, `src/vehicleWheelSegmentation.js`, `src/vehicleGrounding.js`, `src/vehiclePBR*.js`, `scripts/*Vehicle*.mjs` | Original GLB loading, wheel diagnostics, fit/grounding, PBR finish and mobile LOD pipeline. |
 | PC visual quality | `src/pc*.js`, `src/postProcessing.js` | PC graphics profiles, adaptive resolution, GPU timing, cascaded shadows, reflections, fog, heat haze and volumetric smoke. |
 | Player/gameplay | `src/inputControls.js`, `src/viewCameras.js`, `src/rivalAI.js`, `src/raceProgression.js`, `src/route*.js`, `src/stunt*.js` | Driving input, camera modes, rival drivers, race flow, routes, recovery and stunts. |
-| QA and diagnostics | `src/simBot.js`, `src/worldDriveQa.js`, `src/sessionDiagnostics.js`, `src/startupDiagnostics.js` | On-demand browser diagnostics and offline regression checks; no background test-car fleet in production gameplay. |
+| QA and diagnostics | `src/worldDriveQaFleetRuntime.js`, `src/worldDriveQaFleet.js`, `src/sessionDiagnostics.js`, `src/startupDiagnostics.js` | Isolated 2,200-agent map-wide QA fleet (200 per destination), idle-time sliced and separate from player physics; offline regression checks and browser diagnostics. |
 | Build and validation | `scripts/*.mjs`, `tests/*.test.mjs`, `.github/workflows/*.yml` | Asset intake, code checks, regression tests, vehicle diagnostics and deployment. |
 
 ## Destination roster
@@ -174,7 +174,7 @@ Repository inventory at the time this map was authored: **216 JavaScript source 
 
 ## QA execution policy
 
-- The 200-agent autonomous QA fleet has been removed from the production runtime and its implementation/tests are retired. No background test-car physics, worker, coverage scheduler, fleet telemetry or fleet heatmap is started during gameplay.
+- The production runtime activates the isolated map-wide QA fleet after successful world construction: 200 logical agents per destination across eleven maps (2,200 total). Engines are lazy-created, scheduler work is idle-time sliced, and no agent shares the player's physics engine. Checkpoints are stored locally in the browser; telemetry is not uploaded to a server.
 - Validation uses the offline Node regression suite and explicit, on-demand diagnostics. The player is the only full-physics vehicle; bounded ambient road traffic is kinematic scenery with lightweight player-collision proxies.
 - Runtime budget is reserved for player physics, world streaming, rendering and environmental systems. Performance claims still require browser profiling on representative target PC hardware.
 
@@ -234,7 +234,7 @@ Repository inventory at the time this map was authored: **216 JavaScript source 
 - Every open-world destination receives a deterministic connected regional road hierarchy: an inner distributor loop, eight radial arterials, an outer regional loop, eight local access loops and feeder links into authored destination streets. The outer loop reaches approximately 4.32 km from the centre (8.64 km across), with about 18–22 km of connected roads depending on the map seed.
 - Roads retain a common level datum. The mountain heightfield is flattened across road envelopes so the mountain mesh cannot bury roads; off-road player physics now receives downhill gravity from the same sampled mountain surface.
 - The 10 km × 10 km terrain envelope includes a 1.35–3.65 km annular mountain belt, denser region-scale ecology and eight additional road-clear outer settlement pockets per destination. These outer districts feed the existing architecture, vegetation, grass, geology and discovery-planning systems; detailed local landmarks, water boundaries and all-area collision coverage still need further completion.
-- The production runtime no longer allocates test vehicles or a fleet heatmap; map traversability is validated through authored geometry checks and explicit, on-demand diagnostics.
+- The fleet runtime allocates logical agents up front but creates physics engines lazily as agents are stepped. Its route/off-road/collision telemetry supplements authored geometry checks and the offline regression suite; target-PC impact still requires measurement.
 - Destination buildings now use four oriented foundation-edge collision segments per valid structure. Road safety barriers use oriented capsules and bridge portals use two support-pier circles per structure. All are derived from the same plans as visible geometry, bounded, reset on map rebuild and merged only into open-world vehicle physics.
 - Next world milestone: populate the eight outer settlement pockets with distinctive local landmarks and local road branches, expand traversable off-road geography, and close the remaining water-boundary/collision continuity gaps.
 
@@ -957,7 +957,7 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 
 - Added integration coverage that runs the time-sliced QA fleet, serializes a checkpoint, stores it through the injected checkpoint adapter, reconstructs the fleet with caller-restored agent state, and resumes scheduling.
 - The test repeats the save/restore cycle and verifies scheduler position, aggregate telemetry, agent progress and off-road counters survive both boundaries.
-- This validates the composition of fleet scheduler, checkpoint serializer and storage adapter; production activation remains opt-in and isolated from the player simulation.
+- At that historical checkpoint the fleet remained opt-in. Build 567 later integrated the scheduler into production startup while preserving strict isolation from the player simulation.
 
 
 ## QA fleet checkpoint storage size guard — Build 493
