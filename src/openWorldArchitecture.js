@@ -6,7 +6,7 @@ const PALETTES=Object.freeze({
  pencil:Object.freeze({wall:0xb8b0a0,stone:0x777b70,glass:0x6f9ca8,roof:0x344a58,warm:0xd1a46b,dark:0x28363a,roofStyle:'flat',detailStyle:'balcony'}),
  domino:Object.freeze({wall:0xb8794d,stone:0x75452f,glass:0x78949a,roof:0x713e2e,warm:0xd49a57,dark:0x392b24,roofStyle:'parapet',detailStyle:'chimney'}),
  watch:Object.freeze({wall:0x4d5a4c,stone:0x303b35,glass:0x6e8980,roof:0x26332d,warm:0x92734d,dark:0x1c2924,roofStyle:'cabin',detailStyle:'timber'}),
- painter:Object.freeze({wall:0x9dada7,stone:0x667b7b,glass:0x79a5b0,roof:0x465c68,warm:0xb8a16f,dark:0x263b43,roofStyle:'gable',detailStyle:'balcony'}),
+ painter:Object.freeze({wall:0x9dada7,stone:0x667b7b,glass:0x79a5b0,roof:0x465c68,warm:0xb8a16f,dark:0x263b43,roofStyle:'pavilion',detailStyle:'balcony'}),
  vinyl:Object.freeze({wall:0xc6a879,stone:0x96764e,glass:0x76a6ae,roof:0x6d5540,warm:0xd39a61,dark:0x493a2d,roofStyle:'mediterranean',detailStyle:'porch'}),
  carpenter:Object.freeze({wall:0x795b42,stone:0x51463a,glass:0x78999a,roof:0x303c35,warm:0xa77a4b,dark:0x252a24,roofStyle:'timber',detailStyle:'porch'}),
  scholar:Object.freeze({wall:0x925b49,stone:0x66564c,glass:0x75969a,roof:0x41484c,warm:0xc19a67,dark:0x302c2a,roofStyle:'heritage',detailStyle:'cornice'}),
@@ -75,7 +75,7 @@ export function buildOpenWorldArchitecture({plan,addBox,mat}){
   addBox(w+1.8,.7,d+1.8,stone,x,.35,z,0,yaw,0);
   addBox(w,h,d,wall,x,.7+h/2,z,0,yaw,0);
   addBox(w+2,.48,d+2,roof,x,.7+h+.24,z,0,yaw,0);
-  if(['gable','cabin','mediterranean','timber','barn','frontier'].includes(palette.roofStyle)){
+  if(['gable','cabin','pavilion','mediterranean','timber','barn','frontier'].includes(palette.roofStyle)){
    for(const side of [-1,1]){
     const [rx,rz]=point(side*(w+2)*.25,0);
     addBox((w+2)*.56,.34,d+2,roof,rx,.7+h+.48,rz,0,yaw,side*.24);
