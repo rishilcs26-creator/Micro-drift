@@ -113,11 +113,14 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
   if(!Number.isInteger(maxBuilds)||maxBuilds<1||maxBuilds>100)throw new RangeError('Terrain LOD maxBuilds must be an integer from 1 to 100');
   if(!(maxBuildBytes===Infinity||(Number.isFinite(maxBuildBytes)&&maxBuildBytes>0)))throw new RangeError('Terrain LOD maxBuildBytes must be positive and finite, or Infinity');
   if(!(maxMillisecondsPerTick===Infinity||(Number.isFinite(maxMillisecondsPerTick)&&maxMillisecondsPerTick>0))||typeof now!=='function')throw new RangeError('Terrain LOD wall-time budget must be positive and finite, or Infinity, with a clock function');
-  const candidates=collectDesired(x,z),changed=[],startedAt=now();
+  let lastClock=now();
+  if(!Number.isFinite(lastClock))throw new RangeError('Terrain LOD clock must return finite monotonic milliseconds');
+  const startedAt=lastClock,readClock=()=>{const value=now();if(!Number.isFinite(value))throw new RangeError('Terrain LOD clock must return finite monotonic milliseconds');lastClock=Math.max(lastClock,value);return lastClock;};
+  const candidates=collectDesired(x,z),changed=[];
   let builtBytes=0,skippedForByteBudgetCount=0,minimumDeferredGeometryBytes=Infinity,wallTimeDeferredChunkCount=0;
   for(const candidate of candidates){
    if(changed.length>=maxBuilds)break;
-   if(now()-startedAt>=maxMillisecondsPerTick){wallTimeDeferredChunkCount=candidates.length-changed.length-skippedForByteBudgetCount;break;}
+   if(readClock()-startedAt>=maxMillisecondsPerTick){wallTimeDeferredChunkCount=candidates.length-changed.length-skippedForByteBudgetCount;break;}
    const candidateBytes=geometryBytes(candidate.lod);
    if(builtBytes+candidateBytes>maxBuildBytes){skippedForByteBudgetCount++;minimumDeferredGeometryBytes=Math.min(minimumDeferredGeometryBytes,candidateBytes);continue;}
    const rebuilt=buildChunk(candidate.id,candidate.cx,candidate.cz,candidate.lod);
@@ -125,7 +128,7 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
    changed.push(rebuilt);
    builtBytes+=candidateBytes;
   }
-  const elapsedMilliseconds=Math.max(0,now()-startedAt),deferredChunkCount=candidates.length-changed.length,budgetBlocked=deferredChunkCount>0&&changed.length===0&&skippedForByteBudgetCount>0;
+  const elapsedMilliseconds=readClock()-startedAt,deferredChunkCount=candidates.length-changed.length,budgetBlocked=deferredChunkCount>0&&changed.length===0&&skippedForByteBudgetCount>0;
   lastUpdate=Object.freeze({mode:'budgeted',requestedCandidateCount:candidates.length,builtChunkCount:changed.length,builtGeometryBytes:builtBytes,skippedForByteBudgetCount,wallTimeDeferredChunkCount,deferredChunkCount,minimumDeferredGeometryBytes:Number.isFinite(minimumDeferredGeometryBytes)?minimumDeferredGeometryBytes:null,budgetBlocked,maxBuilds,maxBuildBytes:Number.isFinite(maxBuildBytes)?maxBuildBytes:null,unlimitedByteBudget:maxBuildBytes===Infinity,maxMillisecondsPerTick:Number.isFinite(maxMillisecondsPerTick)?maxMillisecondsPerTick:null,unlimitedWallTimeBudget:maxMillisecondsPerTick===Infinity,elapsedMilliseconds,wallTimeBudgetExceeded:Number.isFinite(maxMillisecondsPerTick)&&elapsedMilliseconds>maxMillisecondsPerTick});
   return changed;
  }
