@@ -224,8 +224,10 @@ test('autonomous QA fleet runs only in open-world mode and pauses for race mode'
 
 test('QA fleet runtime traverses generated ribbons while preserving rendered-ground and live-collider bindings',()=>{
  const runtime=readFileSync(new URL('../src/worldDriveQaFleetRuntime.js',import.meta.url),'utf8');
- assert.ok(runtime.includes("import {MAPS,buildTrackGeometry,buildOpenWorldGeometry} from './maps.js?v=build-590-remote-lookout-discoveries-1'"));
+ assert.ok(runtime.includes("import {MAPS,buildTrackGeometry,buildOpenWorldGeometry} from './maps.js?v=build-590-remote-lookout-discoveries-1&build-592-lookout-access-spurs-1'"));
  assert.ok(runtime.includes('createWorldDriveQaRoutePlans(layout.ribbons)'));
+ assert.ok(main.includes("maps.js?v=build-589-landmark-network-1&build-592-lookout-access-spurs-1"));
+ assert.ok(main.includes("ribbon.kind!=='remote-lookout-access'"));
  assert.ok(runtime.includes('route.width')&&runtime.includes('route.recoveryRoute'));
  assert.ok(runtime.includes('setMapCollisionQuery')&&runtime.includes('clearMapCollisionQueries'));
  assert.ok(runtime.includes('setMapTerrainSampler')&&runtime.includes('clearMapTerrainSamplers'));
