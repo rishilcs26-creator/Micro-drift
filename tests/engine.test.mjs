@@ -550,8 +550,11 @@ test('Start Engine opens the pre-race workspace and Start Race enters gameplay s
   assert.ok(main.indexOf('bindCriticalWorldEntry();',main.indexOf('async function init(){'))<main.indexOf('try{bind();',main.indexOf('async function init(){')));
   assert.match(main,/document\.querySelectorAll\('\[data-map\]'\)/);
   const select=main.slice(main.indexOf('function selectMap('),main.indexOf('function showMenuTab('));
-  assert.match(select,/buildWorld\(\)/);
+  assert.doesNotMatch(select,/buildWorld\(\)/,'selecting a map must not rebuild the live world');
   assert.doesNotMatch(select,/startGame\(\)/);
+  const launch=main.slice(main.indexOf('async function launchSelectedGame()'),main.indexOf('function startGame()'));
+  assert.match(launch,/builtWorldMapId!==activeMapId/);
+  assert.match(launch,/buildWorld\(\);builtWorldMapId=activeMapId/);
   assert.ok(main.includes('function bindLaunchControls(){'));
    assert.ok(main.includes("button.addEventListener('click',launchSelectedGame)"));
   assert.match(main,/function startGame\(\)/);
