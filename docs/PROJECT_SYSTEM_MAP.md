@@ -1408,3 +1408,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Build 534 corrected the source-order temporal-dead-zone in the road ribbon loop and its exact merged mainline later deployed successfully.
 - The hotfix did not change the stable main.js URL in either HTML entrypoint. Add a new cache token to both open-world and classic-race entrypoints so clients cannot keep reusing a previously cached pre-fix main module.
 - Add regression coverage that both entrypoints request the refreshed main.js URL. This is a delivery/cache safeguard; it does not replace the Build 534 source-order test.
+
+
+## Build 551 — engineered bridge portal trusses
+
+- Adds destination-accented shallow truss chords, vertical webs and mirrored diagonal braces to the existing overhead bridge portals.
+- Every new member is generated from the existing bridge plan and constrained above the declared 5.2 m vehicle clearance; existing pier colliders and support offsets remain authoritative.
+- Geometry is emitted through the existing static scenery box batch path, with no per-frame update, new collision body or extra material family beyond shared steel/accent materials.
+- Regression tests cover deterministic geometry, finite dimensions, invalid bridge rejection, clearance and runtime integration. Browser visual inspection and target-PC draw-call/frame-time profiling remain required.
