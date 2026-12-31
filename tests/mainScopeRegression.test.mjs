@@ -133,8 +133,8 @@ test('core world is built before optional UI binding and studio setup',()=>{
   const end=main.indexOf('\ninit();',start);
   const init=main.slice(start,end);
   assert.ok(init.includes('buildWorld();'));
-  assert.ok(init.indexOf('buildWorld();')<init.indexOf('bind();'),'optional UI binding must not gate world construction');
-  assert.ok(init.indexOf('buildWorld();')<init.indexOf('renderModificationStudio();'),'garage studio must not gate world construction');
+  assert.ok(init.indexOf('buildWorld();')<init.indexOf("name:'ui-bindings'"),'optional UI binding must not gate world construction');
+  assert.ok(init.indexOf('buildWorld();')<init.indexOf("name:'garage-studio'"),'garage studio must not gate world construction');
   assert.ok(init.indexOf('clock=new THREE.Clock();')>init.indexOf('buildWorld();'));
   assert.ok(init.includes('worldInitializationError=err'));
   assert.ok(init.includes('bindLaunchControls();'));
