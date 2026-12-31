@@ -1166,3 +1166,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Queue membership flags cap temporary storage at one entry per chunk. The four-neighbour maximum one-LOD-band continuity invariant is unchanged.
 - Added a full 20×20 grid regression for long-distance player movement, all 760 adjacency pairs and zero desired discontinuities.
 - This is an algorithmic optimization; actual browser frame-time benefit requires target-PC profiling.
+
+
+## Vegetation visibility wall-time scheduling — Build 520
+
+- Budgeted vegetation visibility sweeps now support both a hard per-slice item cap and a soft wall-time allowance.
+- The live open-world loop uses a maximum of 128 batch checks and a 0.75 ms soft allowance per physics tick. One item is always processed when work exists to guarantee cursor progress; one item can exceed the allowance.
+- Deferred work remains in the round-robin queue. Runtime diagnostics expose batch count, cursor, processed/changed counts, elapsed time and wall-time deferrals.
+- Added deterministic clock regressions for fairness, deferral, backwards-clock clamping, invalid clocks and budget validation.
+- This is a scheduler allowance, not a hard real-time guarantee or measured target-PC performance claim.

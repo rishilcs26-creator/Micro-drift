@@ -467,3 +467,11 @@ Update this handoff and the living system map after every meaningful integration
 - A chunk is re-enqueued only when a neighbour reduction changes its desired LOD. Membership flags cap queue storage at the chunk count.
 - Added a full 20×20 grid regression for long-distance propagation and complete adjacency health.
 - Runtime performance benefit remains to be measured on target PC hardware.
+
+
+## Build 520 — Vegetation visibility wall-time budget
+
+- Vegetation visibility updates now have independent item-count and soft wall-time caps. The live loop allows up to 128 batch checks and 0.75 ms per physics tick.
+- At least one batch is processed per non-empty slice to guarantee forward progress; deferred batches retain round-robin order.
+- Runtime snapshot includes the current vegetation batch count, cursor and latest slice diagnostics.
+- Deterministic tests cover wall-time deferral, cursor fairness, backward clock handling and invalid budgets. One visibility update remains indivisible and can overrun the soft allowance.
