@@ -156,3 +156,11 @@ Update this handoff and the living system map after every meaningful integration
 - Build 482 validates per-chunk scene geometry against the planner's current LOD, rather than relying only on aggregate mesh count. It detects stale topology after LOD rebuilds and unknown chunk IDs.
 - Build 481 Pages deployment is queued/running under the push triggered by its merge; verify exact commit deployment before sharing a preview.
 - Next: full exact-head validation for Build 482, then assess browser traversal instrumentation and all-destination coverage.
+
+
+## Session update — 2026-12-31 (Build 483 eleven-destination terrain soak)
+
+- Build 482 / PR #746 passed exact-head full validation run #52898929273 and merged as `0e1db8c72b1097e64c36a2bc4062bdc2eddea6b6`.
+- Build 481 Pages deployment run #52898821444 completed successfully for the exact Build 481 merge commit `63131b32986f60ae90be17b22bd60da19447f8c8`.
+- Build 483 adds a deterministic 11-destination terrain LOD soak: authored route traversal, two-chunk per-tick budget enforcement, per-update scene parity, and final queue convergence with all 100 chunks registered per destination.
+- The soak does not claim real browser visual coverage or target-PC performance. Continue with exact-head full validation before merge; then add browser-driven destination coverage if the existing automation supports it.
