@@ -781,3 +781,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Build 562 landform work is rebased onto the post-recovery mainline. It preserves startup ordering and boot-error stack reporting while adding eleven distinct terrain macro shapes and the final roadside grade clamp after microrelief.
 - The initial landform test failure measured 0.272 m/m against the configured 0.18 roadside limit; the final sampler clamps against interpolated road distance. Microrelief frequency and road fade were softened; detail-extent regression accounts for the 1.15 m bounded residual.
 - Build 563 exact-head validation pending. Browser map-to-map visual inspection and target-PC CPU/VRAM profiling remain required.
+
+
+## Build 564 — spatial roadside-grade continuity and terrain research
+
+- Builds on the already merged Build 563 landforms without duplicating them. Preserves its widened roadside transition and existing sub-grid microrelief envelope.
+- Adds a bounded queue relaxation to the apron vertex field so neighbouring horizontal/vertical grid edges satisfy the conservative 2D grade step `maxRoadsideGrade * gridStep / sqrt(2)`. The authoritative sampler reads the relaxed height field; geometry positions are rewritten before terrain mesh construction.
+- Tightens the local grade regression and adds exhaustive adjacent grid-edge checks. Exact-head full regression CI required; browser visual review and target-PC build-time/VRAM profiling remain outstanding.
+- Research selection: multi-octave deterministic noise and domain warping are better suited to repeatable, LOD-consistent runtime sampling than full physical erosion; reserve hydraulic erosion for offline baking. References and next-step rationale are recorded in `docs/PROJECT_SYSTEM_MAP.md` under Build 564.
