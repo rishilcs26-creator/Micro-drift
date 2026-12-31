@@ -148,3 +148,11 @@ Update this handoff and the living system map after every meaningful integration
 - Pages deployment for that exact merged commit is queued as run #52898499354; it is not yet confirmed published.
 - Build 481 extends terrain runtime telemetry to sum actual position/index typed-array byte lengths on registered chunk meshes and flag missing attributes/index buffers or planner/scene count mismatch. It keeps these actual buffer totals distinct from planner estimates and does not present them as total VRAM.
 - Next: exact-head full validation, then inspect the Pages deployment for Build 480. Browser traversal and hardware profiling remain separate required gates.
+
+
+## Session update — 2026-12-31 (Build 482 terrain scene topology parity)
+
+- Build 481 / PR #745 passed exact-head full validation run #52898594846 and merged as `63131b32986f60ae90be17b22bd60da19447f8c8`.
+- Build 482 validates per-chunk scene geometry against the planner's current LOD, rather than relying only on aggregate mesh count. It detects stale topology after LOD rebuilds and unknown chunk IDs.
+- Build 481 Pages deployment is queued/running under the push triggered by its merge; verify exact commit deployment before sharing a preview.
+- Next: full exact-head validation for Build 482, then assess browser traversal instrumentation and all-destination coverage.
