@@ -217,7 +217,7 @@ test('visibility transition rolls back scene writes when proxy activation fails'
  let meshValue=true,proxyValue=false,failProxy=true;
  const mesh={get visible(){return meshValue;},set visible(value){meshValue=value;}};
  const proxyMesh={get visible(){return proxyValue;},set visible(value){if(failProxy){failProxy=false;throw new Error('proxy activation failed');}proxyValue=value;}};
- const batch=createOpenWorldVisibilityBatch(mesh,{x:0,z:0},{cellSize:100,enterDistance:50,exitDistance:60,proxyMesh,detailDistance:20,detailExitDistance:25});
+ const batch=createOpenWorldVisibilityBatch(mesh,{x:0,z:0},{cellSize:100,enterDistance:2000,exitDistance:2200,proxyMesh,detailDistance:20,detailExitDistance:25});
  assert.throws(()=>updateOpenWorldVisibilityBatches([batch],1000,0),/proxy activation failed/);
  assert.equal(meshValue,true,'detailed mesh visibility is restored');
  assert.equal(proxyValue,false,'proxy visibility remains in its previous state');
