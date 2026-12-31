@@ -2115,3 +2115,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The supplied GLB remains the primary vehicle body. Player-selected add-on groups (`aero`, `engineBay`, `exhausts`, and `vehicleRollCage`) are explicitly preserved when duplicate procedural bodywork is hidden, so upgrades are not accidentally hidden with the fallback shell.
 - The body-kit catalogue is exposed as a dedicated garage control and populated from the same validated part catalogue as the other upgrades.
 - `window.__macroDriftRuntime.snapshot().garage` reports original model status, visible mesh counts, garage rig/panel visibility, selected tuning tab, catalogue option counts, DOM control state and active build. Use this to separate missing assets from hidden UI and missing catalogues.
+
+## Runtime repair packet diagnostics
+
+- `window.__macroDriftRuntime.snapshot()` already collects original vehicle asset state, world readiness, garage controls/catalog counts and the persisted page lifecycle trace.
+- The live repair packet now explicitly serializes those four sections through `src/runtimeRepairPacket.js`; previously the packet formatter omitted them even though the runtime snapshot contained them.
+- `tests/runtimeRepairPacket.test.mjs` verifies the diagnostic sections are preserved and missing sections are represented as `null` rather than silently disappearing.
+- These diagnostics expose evidence only; they do not imply the original-car rendering, garage UI or map-navigation symptoms are fixed.
