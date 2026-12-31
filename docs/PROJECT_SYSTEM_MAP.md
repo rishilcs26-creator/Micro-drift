@@ -4,7 +4,7 @@
 
 ## Product north star
 
-- **Latest architecture direction:** MSP (MACRO DRIFT Map System Project), the integrated architecture for building, streaming, simulating and validating all eleven explorable worlds.
+- **Latest architecture direction:** MSP (MACRO DRIFT Map System Project), the integrated architecture for building, streaming, simulating and validating seven active imported destinations.
 - **MSP spatial foundation:** metre-based world coordinates, deterministic signed chunk identities and layer seeds; chunk-size candidates remain experimental until benchmarked.
 - **Game:** premium, full-scale open-world driving and drifting experience.
 - **Primary target:** high-end PC visual fidelity and performance. Mobile support is compatibility/secondary, not the quality target.
@@ -33,7 +33,7 @@ mindmap
       Cameras and HUD
       Garage and persistence
     World
-      11 destination identities
+      7 active imported destination identities
       10 km by 10 km terrain envelope
       500 m terrain planning tiles
       Player-centred four-level terrain chunk LOD
@@ -95,6 +95,15 @@ mindmap
       Browser runtime and PC benchmarks
 ```
 
+## Imported Big Sur and Waikiki terrain integration
+
+- The active map picker now exposes seven imported destinations: Big Sur and six distinct Waikiki models. The previous eleven cards are no longer selectable; their legacy definitions remain internal for compatibility with existing map-generation modules.
+- Each 3MF's named `Land` mesh was sampled into a compact elevation grid and committed as compressed source data under `src/importedHeightfields/`.
+- Big Sur and Waikiki 01 use 64 × 64 elevation grids. Waikiki 02–06 use 24 × 24 grids at this initial integration stage; the coarse grids preserve broad relief while the existing procedural terrain system supplies higher-frequency detail. Higher-resolution sampling remains a quality task.
+- Source model footprints are approximately 160 × 106.6 mm. The runtime maps the 160 mm dimension to 1,000 m and converts vertical millimetres at 6.25 m per mm.
+- Imported relief is blended with the existing terrain apron. A road-distance fade protects the generated driving corridors from the imported terrain heightfield; the resulting sampler is shared by terrain LOD, road-grade/corridor audits and terrain-contact consumers.
+- This stage imports the terrain elevation layer only. 3MF water, buildings, paths, road meshes and per-layer material geometry are not yet loaded as native 3D scene assets; roads, structures, water and collision systems continue to use the existing procedural game systems. Do not describe the seven full 3MF scenes as completely converted until those layers are integrated and validated.
+
 ## Runtime architecture and data flow
 
 ```mermaid
@@ -142,7 +151,7 @@ Repository inventory at the time this map was authored: **217 JavaScript source 
 | System family | Main entry points / representative modules | Responsibility |
 |---|---|---|
 | Game orchestration | `src/main.js` | Scene construction, selected-map lifecycle, input/state wiring, simulation tick, rendering, UI and integration. |
-| Map definitions | `src/maps.js` | Eleven destination identities, route data, free-drive road spines, map/world scale. |
+| Map definitions | `src/maps.js` | Seven active imported destination identities, route data, free-drive road spines, map/world scale. |
 | World geometry | `src/mapTerrainSystem.js`, `src/mapDistrictSystem.js`, `src/mapStructureSystem.js`, `src/mapLandmarkSystem.js` | Terrain boundaries, districts, destination structures and landmarks. |
 | Open-world terrain | `src/openWorldTerrain.js`, `src/openWorldTerrainBlend.js`, `src/openWorldTerrainRelief.js`, `src/terrainContact.js`, `src/openWorldTerrainLod.js`, `src/openWorldMountainBelt.js`, `src/terrainSlopeForces.js` | Shared 10 km terrain and 384 × 64 mountain heightfields, road-safe mountain blending, player contact sampling and grounded downhill gravity. |
 | Roads and infrastructure | `src/openWorldRoad*.js`, `src/openWorldRetainingWalls.js`, `src/roadsideInfrastructure.js`, `src/roadsideLighting.js` | Road geometry, shoulders, barriers, markings, cuttings, drainage, reflectors, lamps and bridges. |
