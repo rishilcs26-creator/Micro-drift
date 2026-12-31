@@ -909,3 +909,13 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Wire the colliders from the same stream detail plan used to render bank geometry, reset on every map rebuild, and insert segments into the existing static spatial grid. No new rigid bodies or per-frame work are introduced.
 - Add tests for per-path range integrity, exact inner-edge coordinate matching, disconnected path isolation, endpoint caps, malformed input, caps, open-world lifecycle and cache refresh.
 - Exact-head full regression and exact-commit Pages deployment required. Visual/physical stream-crossing feel and target-PC profiling remain unverified until browser/PC inspection.
+
+
+## Build 578 — switch autonomous QA to open-world road ribbons
+
+- Fix the route-source mismatch: the fleet ran only on the compact `MAPS.route` circuit and `buildTrackGeometry` colliders despite being scheduled exclusively in open-world mode.
+- Build deterministic per-agent route plans from `buildOpenWorldGeometry(map).ribbons`. Closed ribbons loop; open ribbons run forward and backward. Distribute the 200 agents across all generated paths, and use the selected ribbon width for steering probes, off-road detection and recovery.
+- Persist and restore each agent's stable ribbon assignment so checkpoint restoration does not silently move an agent to a different road.
+- Keep six driving profiles, isolated engines, adaptive time budgets and the 41 × 41 biome survey. Refresh fleet/runtime/main module versions and both entrypoint cache keys.
+- Add unit tests for open/closed route traversal, all-destination ribbon planning and runtime telemetry proving regional arterials, distributor loops and regional loops receive QA traffic.
+- Important: open-world base geometry exposes no obstacle colliders. This fixes road-network traversal coverage, not full scenery/terrain/bridge collision coverage. Browser driving inspection and target-PC profiling remain required.
