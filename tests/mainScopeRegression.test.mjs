@@ -152,3 +152,16 @@ test('critical launch controls are bound independently and exactly once',()=>{
   assert.ok(!main.includes("$('startRaceBtn').addEventListener('click',launchSelectedGame)"));
   assert.ok(!main.includes("$('garageStartBtn').addEventListener('click',launchSelectedGame)"));
 });
+
+
+test('mountain profile is initialized in buildWorld function scope before downstream mountain rendering',()=>{
+  const start=main.indexOf('function buildWorld()');
+  const end=main.indexOf('\nfunction ',start+1);
+  const build=end<0?main.slice(start):main.slice(start,end);
+  assert.match(build,/let mountainPlan=null,mountainBelt=null,mountainProfile=null;/,'mountain profile must live in buildWorld scope, not a nested map branch');
+  assert.ok(build.includes('mountainProfile=getOpenWorldMountainProfile(map.id);'));
+  assert.ok(!build.includes('const mountainProfile='),'nested const must not shadow or hide the profile from later mountain mesh construction');
+  const initialized=build.indexOf('mountainProfile=getOpenWorldMountainProfile(map.id);');
+  const used=build.indexOf('mountainProfile.');
+  assert.ok(initialized>=0&&used>initialized,'profile must be initialized before its first property read');
+});

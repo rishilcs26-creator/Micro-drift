@@ -1456,3 +1456,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Keep the exact minimum centre spacing and outcrop placement results; expose candidate count, spacing checks and hash cell size for profiling.
 - Fix the zero-budget edge case so maxCount=0 cannot accept the first candidate.
 - Add dense-road regression coverage for spacing invariants, bounded local checks and zero-budget behavior.
+
+
+## Build 565 — mountain profile startup scope repair
+
+- The mountain profile was declared as a nested `const` inside map-specific setup but read later by mountain belt, exposed-rock and cliff mesh construction outside that lexical block. This could abort `buildWorld()` with `Can't find variable: mountainProfile`.
+- Move the profile binding to `buildWorld()` scope and assign it before mountain plan generation. Preserve the selected destination profile and all existing mountain geometry.
+- Add a regression test for scope ownership and assignment-before-use; refresh both entrypoint cache URLs. Browser launch confirmation and target-PC visual/performance review remain required.
