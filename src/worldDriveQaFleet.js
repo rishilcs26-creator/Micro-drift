@@ -61,7 +61,7 @@ export function createWorldDriveQaFleet({
      if(sample.finite===false||['x','z','yaw','speed'].some(key=>sample[key]!==undefined&&!Number.isFinite(sample[key])))agent.nonFinite++;
      if(Number.isFinite(sample.collisions))agent.collisions+=Math.max(0,sample.collisions);
      if(sample.offRoad===true)agent.offRoadSteps++;
-     if(typeof sample.terrainSurveyCell==='string'&&/^\d+:\d+$/.test(sample.terrainSurveyCell))const terrainKey='terrain:'+sample.terrainSurveyCell;if(!agent.coverage.has(terrainKey)&&[...agent.coverage].filter(cell=>cell.startsWith('terrain:')).length<MAX_TERRAIN_SURVEY_CELLS_PER_AGENT)agent.coverage.add(terrainKey);
+     if(typeof sample.terrainSurveyCell==='string'&&/^\\d+:\\d+$/.test(sample.terrainSurveyCell)){const terrainKey='terrain:'+sample.terrainSurveyCell;if(!agent.coverage.has(terrainKey)&&[...agent.coverage].filter(cell=>cell.startsWith('terrain:')).length<MAX_TERRAIN_SURVEY_CELLS_PER_AGENT)agent.coverage.add(terrainKey);}
      if(typeof sample.roadGraphNodeId==='string'&&sample.roadGraphNodeId){const roadNodeKey='road-node:'+sample.roadGraphNodeId;if(!agent.coverage.has(roadNodeKey)&&agent.roadGraphCoverageCount<MAX_ROAD_GRAPH_NODES_PER_AGENT){agent.coverage.add(roadNodeKey);agent.roadGraphCoverageCount++;}}
      if(Number.isFinite(sample.x)&&Number.isFinite(sample.z)){const spatialKey=Math.floor(sample.x/cellSize)+':'+Math.floor(sample.z/cellSize);if(!agent.coverage.has(spatialKey)&&[...agent.coverage].filter(cell=>!cell.startsWith('terrain:')&&!cell.startsWith('road-node:')).length<MAX_SPATIAL_CELLS_PER_AGENT)agent.coverage.add(spatialKey);}
     }
