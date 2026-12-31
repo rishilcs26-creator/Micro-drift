@@ -736,3 +736,17 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Eleven distinct building identities scale footprints/heights before clearance placement and add style-specific upper volumes, wings, columns, roof monitors and supports through the existing static-box batching path.
 - Corrected the architecture regression test's inserted line break and aligned its cache-key assertion with the Build 546 architecture module.
 - Exact-head full regression validation is required. Browser visual review and target-PC CPU/GPU/instance-count profiling remain outstanding.
+
+
+## Build 539 — destination mountain geology merged and published
+
+- Exact-head syntax and full regression validation passed on `2ad024c5a8d3bef24bdfcc6279476d0d2fe1f593` (run `52917139441`).
+- PR #890 merged as `76f4de31c3e9e11a283dd461c456b56b753dbc41`.
+- Exact-commit Pages deployment run `52917237722` succeeded.
+- All eleven maps now use destination-specific distant peak widths, ridge/foothill geology and mountain/rock/cliff palettes.
+
+## Build 540 — destination mountain ecology (in progress)
+
+- Branch: `build/540-destination-mountain-ecology`.
+- Mountain forest composition now varies by destination: conifer/broadleaf/scrub populations, meadow grass/flower density and regional foliage palettes are profile-driven.
+- Existing road-clearance filters and cell-based instancing are preserved. Exact-head regression, browser distribution inspection and target-PC vegetation performance checks are pending.
