@@ -713,3 +713,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Branch: `build/538-destination-atmosphere-profiles`.
 - The open-world scene now selects destination-specific fog near/far distances while preserving map-authored fog colour and existing weather/day-night/PC height-fog modulation.
 - Exact-head regression, browser visual inspection and target-PC performance checks are pending.
+
+
+## Build 543 — analytic sub-grid terrain microrelief (rebased)
+
+- Rebased the sub-grid terrain work onto the latest main after Builds 537 and 549.
+- Adds deterministic bounded world-space residual detail below the 1 km apron lattice; interpolated road-distance cache keeps runtime queries O(1) and avoids per-vertex road searches.
+- Preserves exact indexed-grid vertex continuity, road-clearance fade, world-edge fade and a 1.15 m relief cap; player and terrain LOD continue using the shared authoritative sampler.
+- Updated the regional-height assertion to include the existing 13 m macro-detail allowance plus the 1.15 m sub-grid cap. Exact-head full regression validation required; visual and target-PC performance profiling remain outstanding.
