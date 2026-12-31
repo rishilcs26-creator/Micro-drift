@@ -43,7 +43,7 @@ test('terrain runtime increases near-field LOD and samples destination landforms
  const {readFile}=await import('node:fs/promises');
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(main,/segments:1024/);
- assert.match(main,/segments:\[128,64,32,16\]/);
+ assert.match(main,/segments:\[256,128,64,32\]/);
  assert.match(main,/destinationProfile\.relief/);
  assert.match(main,/getOpenWorldDestinationProfile\(map\.id\)/);
 });
