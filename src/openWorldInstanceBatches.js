@@ -9,7 +9,9 @@ export function partitionOpenWorldInstances(items,{cellSize=500,getX=item=>item?
  for(const item of items){
   const x=getX(item),z=getZ(item);
   if(!Number.isFinite(x)||!Number.isFinite(z))throw new TypeError('Instance positions must be finite');
-  const cx=Math.floor(x/cellSize),cz=Math.floor(z/cellSize),key=cz+':'+cx;
+  const cx=Math.floor(x/cellSize),cz=Math.floor(z/cellSize);
+  if(!Number.isSafeInteger(cx)||!Number.isSafeInteger(cz))throw new RangeError('Instance positions exceed the safe spatial cell index range');
+  const key=cz+':'+cx;
   let cell=cells.get(key);
   if(!cell){cell={key,x:cx,z:cz,items:[]};cells.set(key,cell);}
   cell.items.push(item);
