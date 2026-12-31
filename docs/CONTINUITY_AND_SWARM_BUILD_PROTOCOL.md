@@ -639,3 +639,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - PR #849 merged as `b2aa88b46255c848ea3d763c74504fad55d6f61e`.
 - Exact-commit Pages deployment run `52914232862` is queued/in progress at this handoff; do not report publication until it succeeds.
 - The change differentiates regional grass colour families and blade silhouettes while retaining instancing and the existing wind shader. Browser visual inspection and target-PC profiling remain pending.
+
+
+## Build 543 — 256-segment terrain release integration
+
+- Reapplies the 256-segment regional terrain upgrade on the latest main release head.
+- Uses `[256,128,64,32]` on the existing 1 km grid with a 4.5 MiB replacement byte ceiling, two-chunk maximum and 3 ms scheduler target.
+- Preserves terrain telemetry, shared height sampling, neighbour continuity and skirts; adds 257×257 sampler parity and scene integration coverage.
+- Increased geometry residency and normal-generation cost require target-PC VRAM and frame-time measurement before any performance claim.
