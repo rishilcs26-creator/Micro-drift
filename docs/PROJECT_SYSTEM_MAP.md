@@ -1347,3 +1347,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Eleven regional water profiles now drive pool colour, roughness, opacity, ripple intensity/scale, stream-bank/shore/rock colours, foam and waterfall response.
 - The existing stream, pool and cascade meshes and shader paths are retained; this changes material response without adding a new geometry layer.
 - Exact-head full regression validation passed on `24a02baadcd935a70b35735060cf347dca796708`; browser visual inspection and target-PC water rendering/performance profiling remain pending.
+
+
+## Build 537 — water Fresnel edge response
+
+- Added view-angle Fresnel tint to the existing pool and waterfall fragment shaders, using each destination's water edge tint and Fresnel strength.
+- The shader blends a subtle sky/water edge colour at grazing view angles while retaining the existing ripple, wind and waterfall-flow terms.
+- No additional water geometry, texture or draw call is introduced. Shader compilation and visual validation on target browsers/PCs remain required.
