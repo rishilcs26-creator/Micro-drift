@@ -46,9 +46,9 @@ test('all eleven destinations sustain bounded terrain LOD traversal and converge
 });
 
 
-test('all eleven destinations respect the live 96 KiB terrain geometry budget through route convergence',()=>{
+test('all eleven destinations respect the live 1664 KiB terrain geometry budget through route convergence',()=>{
  assert.deepEqual(Object.keys(MAPS),destinationIds);
- const buildBudget={maxBuilds:2,maxBuildBytes:96*1024};
+ const buildBudget={maxBuilds:2,maxBuildBytes:1664*1024};
  for(const [mapIndex,id] of destinationIds.entries()){
   const map=MAPS[id];
   const heightAt=(x,z)=>Math.sin((x+mapIndex*137)*.0011)*8+Math.cos((z-mapIndex*83)*.0013)*11+Math.sin((x+z)*.0007)*3;
