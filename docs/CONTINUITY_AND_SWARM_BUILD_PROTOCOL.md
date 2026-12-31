@@ -370,3 +370,12 @@ Update this handoff and the living system map after every meaningful integration
 - Added explicit aggregate-overflow detection: individually safe agent step counts must not sum beyond Number.MAX_SAFE_INTEGER.
 - Expanded invalid-case coverage for totalErrors, per-agent errors/non-finite/off-road counters and aggregate overflow.
 - This supersedes the earlier narrower Build 506 checkpoint-counter branch; require full exact-head validation before merge.
+
+
+## Session update — 2026-12-31 (Build 509 direct QA fleet restore precision gate)
+
+- Hardened the direct in-memory `checkpointData` validation path, not just the optional persistence adapter.
+- All saved scheduler and agent counters now require non-negative safe integers; collision counts reject fractions and unsafe magnitudes.
+- Aggregate step/error sums must remain safe integers. Invalid data is rejected before restore callbacks run.
+- Added direct-object regressions for unsafe scheduler/per-agent counters, fractional/unsafe collisions and aggregate precision overflow, explicitly asserting zero restore callbacks.
+- This closes the direct-restore bypass left by store-only hardening. Full exact-head validation is required before merge.
