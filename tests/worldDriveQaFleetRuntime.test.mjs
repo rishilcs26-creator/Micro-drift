@@ -158,7 +158,7 @@ test('active-map QA agents use an isolated query cursor over the rendered world 
  assert.equal(runtime.agentTelemetry()[0].last.collisionSource,'rendered-world-static-grid');assert.equal(runtime.snapshot().maps[0].worldCollisionSteps,1);
  assert.equal(qaGrid.queryEpoch>0,true);assert.equal(grid.queryEpoch,0,'QA query cursor must not mutate the player grid epoch');
  assert.equal(runtime.clearMapCollisionQueries(),1);runtime.tickOnce(1);
- assert.equal(observed.spatialGrid,undefined);assert.deepEqual(observed.dynamicSegments,[routeSegment]);assert.equal(runtime.agentTelemetry()[0].last.collisionSource,'route-geometry');
+ assert.equal(observed.spatialGrid,undefined);assert.deepEqual(observed.segments,[routeSegment]);assert.deepEqual(observed.circles,[routeCircle]);assert.equal(runtime.agentTelemetry()[0].last.collisionSource,'route-geometry');
  assert.throws(()=>runtime.setMapCollisionQuery('unknown',{spatialGrid:qaGrid}),/fleet/);
 });
 
