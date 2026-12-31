@@ -203,6 +203,8 @@ test('autonomous QA agents drive generated ribbons while retaining exact rendere
  assert.equal(agents.every(agent=>typeof agent.last?.terrainSurfaceAtVehicle==='string'),true);
  assert.ok(new Set(agents.map(agent=>agent.last.routeIndex)).size>1);
  assert.equal(agents.some(agent=>['arterial','regional-loop','distributor'].includes(agent.last.routeKind)),true);
+ assert.ok(agents.some(agent=>agent.last.routeKind==='remote-scenic-trail'));
+ assert.ok(agents.some(agent=>agent.last.routeKind==='remote-highland-loop'));
  assert.ok(agents.every(agent=>['rendered-ground-contact','biome-envelope'].includes(agent.last.terrainSurveySource)));
  assert.ok(agents.every(agent=>['rendered-world-static-grid','route-geometry'].includes(agent.last.collisionSource)));
 });
