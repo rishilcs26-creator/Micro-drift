@@ -1333,3 +1333,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Fixed a release-blocking JavaScript temporal-dead-zone error in the open-world road ribbon loop. The road elevation profile is now computed immediately after the current road path is selected, before earthwork, emergency shoulder, shoulder and asphalt meshes consume it.
 - Keeps one profile calculation per road iteration and preserves the positive road-layer elevation values and legacy circuit behavior.
 - Added regression coverage asserting declaration order for all four rendered road layers.
+
+
+## Build 546 — preserve asphalt aggregate bump response
+
+- Retain the existing asphalt bump-map scale (`0.028`) alongside the newly integrated per-destination roughness and normal-map strength.
+- Add a regression assertion so destination-specific PBR tuning cannot silently drop the asphalt aggregate bump contribution again.
+- No additional material, texture or mesh is allocated. Actual wet/dry visual response and target-PC GPU cost still require runtime inspection and profiling.
