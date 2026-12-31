@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { createOpenWorldArchitecturePlan, getOpenWorldArchitecturePalette, buildOpenWorldArchitecture } from '../src/openWorldArchitecture.js';
 const roads=[{x:0,z:0,length:180,width:9.2,yaw:Math.PI/2},{x:0,z:110,length:140,width:9.2,yaw:0}];
 const districts=[{id:'depot',kind:'garage',x:130,z:40},{id:'tower',kind:'tower',x:-130,z:40},{id:'garden',kind:'garden',x:130,z:-130},{id:'stunt',kind:'stunt',x:-130,z:-130}];
@@ -16,6 +17,8 @@ test('building footprints maintain a road safety margin',()=>{
 test('all eleven destinations have stable, visually distinct architecture palettes',()=>{
  const palettes=ids.map(id=>getOpenWorldArchitecturePalette(id));
  assert.equal(new Set(palettes.map(p=>[p.wall,p.stone,p.roof,p.warm].join(':'))).size,11);
+ assert.equal(new Set(palettes.map(p=>p.roofStyle)).size,11);
+ assert.ok(palettes.every(p=>typeof p.detailStyle==='string'));
  assert.ok(palettes.every(Object.isFrozen));
  assert.ok(palettes.every(p=>ids.includes(p.destinationId)));
 });
@@ -27,6 +30,7 @@ test('destination palette survives the architecture planning and rendering hando
  const count=buildOpenWorldArchitecture({plan,mat:(...args)=>{materials.push(args);return args[0];},addBox:(...args)=>calls.push(args)});
  assert.equal(count,plan.buildings.length);
  assert.ok(calls.length>0);
+ assert.ok(calls.length>plan.buildings.length*8);
  assert.equal(materials[0][0],plan.palette.wall);
  assert.equal(materials[1][0],plan.palette.stone);
 });
@@ -36,4 +40,11 @@ test('unknown destinations safely fall back to the default palette',()=>{
 test('invalid plan inputs are rejected',()=>{
  assert.throws(()=>createOpenWorldArchitecturePlan({roads:null,districts}),TypeError);
  assert.throws(()=>createOpenWorldArchitecturePlan({roads,districts,seed:1.5}),TypeError);
+});
+
+test('main scene selects the map palette and forwards it through architecture LOD cells',async()=>{
+ const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(source,/openWorldArchitecture\.js\?v=build-530-destination-architecture-kits-1/);
+ assert.match(source,/districts:openWorldLayout\.districts,destinationId:map\.id/);
+ assert.match(source,/plan:\{buildings:cell\.buildings,palette:architecturePlan\.palette\}/);
 });
