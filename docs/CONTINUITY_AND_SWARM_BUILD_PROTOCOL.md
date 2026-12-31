@@ -721,3 +721,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - PR #876 merged as `b23c54d87cfd5c133385afca33ae3bb985e217af`.
 - Exact-commit Pages deployment run `52916446841` is queued; do not report publication until a successful deployment is confirmed.
 - Destination-specific fog distances now shape aerial perspective while retaining map fog colours and weather/day-night/PC fog modulation. Browser visual inspection and target-PC profiling remain pending.
+
+
+## Session update — Build 555 terrain microrelief final rebase
+
+- Build 549 terrain albedo identity merged as PR #874 (`a584c71dba61bc1efabb4e3e8879a6ef01a1b8dd`); exact-head full regression passed and Pages deployment succeeded (`52915997197`).
+- Build 548 asphalt bump-map guard merged as PR #870 (`96d7afd357295c53586875591cee4ccded27e6e2`); exact-head full regression passed and Pages deployment succeeded (`52915698607`).
+- Destination water Fresnel response merged via PR #873 (`a9a85a23aa86669162b61ae206b673e2103dba69`); latest main subsequently advanced through atmosphere integration to `64db24b7f05122247838b040d4e1526adb8d4ddb`.
+- Build 555 rebases the analytic sub-grid terrain microrelief onto that latest mainline after the earlier exact-head validated PR #878 became stale. It includes the corrected 124.2 m height ceiling, exact grid-vertex continuity and bounded road/edge fades. Two extra 513×513 Float32 arrays add ~2 MiB; target-PC CPU/VRAM profiling remains mandatory.
+- Build 555 exact-head CI pending; browser visual inspection remains outstanding.
