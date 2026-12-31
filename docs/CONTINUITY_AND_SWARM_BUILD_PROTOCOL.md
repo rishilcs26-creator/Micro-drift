@@ -1055,3 +1055,14 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Exact-head GitHub Actions validation passed: 1,542 Node regression tests, zero failures; `node --check` passed for `src/main.js` and `src/maps.js`.
 - GitHub Pages deployment for merge commit `ccd4936d62636525ae9a36e0330d373feaa41e0c` is pending. Do not share a preview URL until that exact commit's deployment succeeds.
 - Remaining validation: browser traversal of all eight lookout connectors per destination, slope/wheel-contact fit, collision feel, and target-PC CPU/GPU/frame-time/VRAM profiling.
+
+
+## Session update — 2026-12-31 (Build 595 MSP chunk lifecycle)
+
+- Baseline: main 5b51386ce529005f2223b760ee8b9f70d64b352a (Build 595 documentation baseline after the scheduler merge).
+- PR #1026, Build 595 deterministic MSP chunk lifecycle scheduler, was exact-head validated by GitHub Actions run #52936353756: full node --test tests/*.test.mjs suite passed with 1,543 tests and zero failures.
+- Squash-merged commit: 3cd07174f85f81f1e5505d62aa159696048beb27.
+- Added src/mspChunkLifecycle.js: deterministic queued/loading/resident/unloading/removed lifecycle, priority-distance-key ordering, per-tick load/unload budgets, active capacity, generation tokens that reject stale async completions, dependency pin/unpin, and safe unload/reload races.
+- Added tests/mspChunkLifecycle.test.mjs and docs/MSP_CHUNK_LIFECYCLE.md. The scheduler is a tested foundation only; it is not yet wired to Three.js terrain, roads, architecture, vegetation, collision or asset disposal.
+- Next integration slice: wire one streamed layer behind existing terrain LOD budgets, preserve current resource ownership/disposal, and prove queue convergence, scene parity and no stale references before extending to other layers.
+- Exact merged-commit Pages deployment must be checked independently; passing PR CI does not itself prove publication.
