@@ -613,3 +613,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Add direct regression for 128-segment promotion and all-destination convergence under the production budget. Exact-head CI and target-PC profiling are required before merge.
 
 - Build 533 rebases the Build 532 terrain shader integration onto the latest main because concurrent integration advanced main after PR #833's green exact-head CI. Build 532's exact validation passed on `47d79279bbd811bd85eb706580a8c03784d478cd`; this new branch requires its own exact-head validation.
+
+
+## Build 536 — 256-segment near-field terrain
+
+- Extends the regional terrain LOD segment cap to 256 and changes the PC near-field ladder to `[256,128,64,32]` on the existing 1 km chunk grid.
+- Retains the authoritative apron height sampler, power-of-two LOD adjacency, skirt stitching, and time-sliced rebuild scheduler.
+- Raises the per-tick replacement geometry byte ceiling to 4.5 MiB so one 256-segment replacement can be admitted while retaining a two-chunk maximum and 3 ms wall-time target.
+- Adds exact 257×257 surface vertex/sample parity tests and updates main-scene integration assertions and cache key.
+- Higher initial mesh residency and normal-generation cost are expected; actual VRAM and target-PC frame-time benchmarking remain mandatory.
