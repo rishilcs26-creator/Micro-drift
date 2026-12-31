@@ -101,18 +101,15 @@ test('live vehicle replacement disposes its complete resource graph as one dedup
 
 test('road surface elevation profile is initialized before every road layer consumes it',()=>{
   const loopStart=main.indexOf('for(let i=0;i<roadPaths.length;i++){');
-  const profileDeclaration=main.indexOf('const roadSurfaceLevels=getRoadSurfaceElevationProfile(openWorldLayout);',loopStart);
-  const earthworkUse=main.indexOf('roadSurfaceLevels.earthwork',loopStart);
-  const emergencyUse=main.indexOf('roadSurfaceLevels.emergencyShoulder',loopStart);
-  const shoulderUse=main.indexOf('roadSurfaceLevels.shoulder',loopStart);
-  const asphaltUse=main.indexOf('roadSurfaceLevels.asphalt',loopStart);
-  assert.ok(loopStart>=0&&profileDeclaration>loopStart,'profile is declared within the road ribbon loop');
-  for(const [label,use] of [['earthwork',earthworkUse],['emergency shoulder',emergencyUse],['shoulder',shoulderUse],['asphalt',asphaltUse]]){
-    assert.ok(use>profileDeclaration,profileDeclaration+' must precede '+label+' use');
-  }
-  assert.equal((main.slice(loopStart,main.indexOf('// Two lightweight overhead bridge portals',loopStart)).match(/const roadSurfaceLevels=/g)||[]).length,1,'one profile per road iteration');
+  const profileDeclaration=main.indexOf('const roadSurfaceElevation=getRoadSurfaceElevationProfile(openWorldLayout);');
+  assert.ok(profileDeclaration>=0&&loopStart>profileDeclaration,'profile must be declared before road ribbon iteration');
+  const earthworkUse=main.indexOf('roadSurfaceElevation.earthwork',loopStart);
+  const emergencyUse=main.indexOf('roadSurfaceElevation.emergencyShoulder',loopStart);
+  const shoulderUse=main.indexOf('roadSurfaceElevation.shoulder',loopStart);
+  const asphaltUse=main.indexOf('roadSurfaceElevation.asphalt',loopStart);
+  for(const [label,use] of [['earthwork',earthworkUse],['emergency shoulder',emergencyUse],['shoulder',shoulderUse],['asphalt',asphaltUse]])assert.ok(use>loopStart,label+' must use the parent-scope elevation profile');
+  assert.ok(!main.includes('roadSurfaceLevels'),'old block-scoped identifier must not remain');
 });
-
 
 test('both game entrypoints invalidate cached main.js after the road-surface startup hotfix',()=>{
   const index=readFileSync(new URL('../index.html',import.meta.url),'utf8');
