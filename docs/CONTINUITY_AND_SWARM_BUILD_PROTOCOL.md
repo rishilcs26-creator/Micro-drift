@@ -788,3 +788,10 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Geology outcrop placement previously scanned every accepted rock for every candidate. Replace the quadratic spacing pass with a deterministic 3×3 spatial-hash neighbourhood query at the minimum-spacing cell size.
 - Preserve sorted candidate order and the exact greedy spacing rule, while exposing candidate/check counts for build-time profiling.
 - Ensure a zero rock budget emits no candidates. Run focused and full exact-head regression before merge.
+
+
+## Build 564 — exact road-envelope terrain grade
+
+- Build 563's widened roadside transition reduced the prior 0.272 m/m sample to 0.198 m/m. Tighten the configured 0.18 m/m finite-difference regression allowance from 0.055 to 0.02 and verify rendered mesh vertices separately.
+- Clamp rendered vertices and arbitrary shared height samples against exact road-envelope distance from the spatial index after microrelief.
+- Exact-head full regression and Pages validation remain mandatory before release.
