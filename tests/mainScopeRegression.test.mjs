@@ -220,3 +220,21 @@ test('autonomous QA fleet runs only in open-world mode and pauses for race mode'
   const init=main.match(/async function init\(\)\{([\s\S]*?)\n\}/)?.[1]||'';
   assert.ok(init.includes('syncQaFleetRuntime()'),'initial mode must determine QA fleet startup');
 });
+
+
+test('QA fleet uses the same rendered macro terrain and surface-specific tyre contact samplers',()=>{
+  const runtime=readFileSync(new URL('../src/worldDriveQaFleetRuntime.js',import.meta.url),'utf8');
+  assert.ok(runtime.includes("import {createLandscapeApronPlan} from './openWorldLandscapeApron.js?v=destination-landform-domain-warped-fbm-2'"));
+  assert.ok(runtime.includes("import {createOpenWorldGroundContactSampler} from './openWorldGroundContact.js?v=build-580-ground-contact-sampler-1'"));
+  assert.ok(runtime.includes('terrainHeightAt,terrainGradeAt'));
+  assert.ok(runtime.includes('heightAt:apron.heightAt'));
+  assert.ok(runtime.includes('surface:surfaceAt(engine.x,engine.z),surfaceAt,terrainHeightAt,terrainGradeAt'));
+});
+
+
+test('both entrypoints request the current physical open-world QA build',()=>{
+  for(const [name,path] of [['open-world','../index.html'],['classic-race','../classic-race.html']]){
+    const html=readFileSync(new URL(path,import.meta.url),'utf8');
+    assert.ok(html.includes('build-581-physical-open-world-qa-1'),name+' entrypoint must bust the QA route module cache');
+  }
+});
