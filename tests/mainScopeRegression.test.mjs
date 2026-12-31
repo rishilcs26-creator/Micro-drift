@@ -293,3 +293,12 @@ test('MSP chunk lifecycle owns regional terrain LOD mesh replacements and diagno
  const index=readFileSync(new URL('../index.html',import.meta.url),'utf8'),classic=readFileSync(new URL('../classic-race.html',import.meta.url),'utf8');
  assert.match(index,/build-599-terrain-lod-chunk-lifecycle-1/);assert.match(classic,/build-599-terrain-lod-chunk-lifecycle-1/);
 });
+
+
+test('imported map selection is bound independently of optional menu wiring and stale map ids are normalized',()=>{
+  assert.match(main,/let activeMapId=ACTIVE_MAPS\[playerPreferences\.map\]\?playerPreferences\.map:Object\.keys\(ACTIVE_MAPS\)\[0\];/);
+  assert.match(main,/function bindCriticalMapSelection\(\)/);
+  assert.match(main,/bindCriticalMapSelection\(\);/);
+  assert.match(main,/button\.dataset\.mapSelectionBound==='true'/);
+  assert.ok(main.includes('Map cards are bound by bindCriticalMapSelection before optional UI setup.'));
+});
