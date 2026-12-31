@@ -44,8 +44,8 @@ export function createLandscapeApronPlan({roads=[],extent=1600,segments=160,seed
   // into a deterministic cut/fill tie-in instead of allowing procedural relief
   // to form an abrupt bank immediately beyond the road-clearance strip.
   const gradeLimitedHeight=Math.min(naturalHeight,Math.max(0,nearest-flatRoadClearance)*maxRoadsideGrade);
-  const height=Number.isFinite(gradeLimitedHeight)?gradeLimitedHeight:naturalHeight,index=iz*side+ix,micro=sampleMicroRelief(x,z,nearest);
-  roadDistances[index]=nearest;microRelief[index]=micro;heights[index]=Math.max(0,height+micro);positions.push(x,-.13+heights[index],z);
+  const height=Number.isFinite(gradeLimitedHeight)?gradeLimitedHeight:naturalHeight,index=iz*side+ix,microNearest=Math.min(nearest,flatRoadClearance+160),micro=sampleMicroRelief(x,z,microNearest);
+  roadDistances[index]=microNearest;microRelief[index]=micro;heights[index]=Math.max(0,height+micro);positions.push(x,-.13+heights[index],z);
  }
  for(let iz=0;iz<segments;iz++)for(let ix=0;ix<segments;ix++){
   const x=-extent+(ix+.5)*step,z=-extent+(iz+.5)*step;
