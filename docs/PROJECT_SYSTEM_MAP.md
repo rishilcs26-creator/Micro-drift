@@ -1062,3 +1062,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Cascaded sun-shadow setup now bounds initial and live directional-light intensity to finite, non-negative values.
 - Invalid live sun intensity fails closed to zero instead of allowing Infinity to propagate into all cascade lights.
 - Added lifecycle regression coverage proving profile changes and disposal release each cascade's shadow map.
+
+
+## Direct QA fleet restore numeric precision — Build 509
+
+- Direct checkpoint restoration now requires safe integers for scheduler totals, cursor and every per-agent count, including collision totals.
+- Aggregate step/error sums are checked for safe-integer precision before any agent restoration callback can run.
+- This aligns the fleet's direct restore gate with the checkpoint-store schema validator and prevents bypassing storage validation with an in-memory object.
