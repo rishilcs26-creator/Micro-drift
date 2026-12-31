@@ -204,6 +204,28 @@ function fitModel(root,THREE){
 }
 
 /**
+ * GLB exporters can leave renderable meshes or their parent nodes hidden.
+ * Geometry inspection alone counts those meshes, so the loader must repair
+ * visibility before it is allowed to replace the visible procedural fallback.
+ */
+export function restoreReferenceVehicleRenderVisibility(root){
+ let meshCount=0,repairedMeshCount=0,repairedAncestorCount=0,repairedMaterialCount=0;
+ root?.traverse?.(node=>{
+  if(!node.isMesh||!node.geometry)return;
+  meshCount++;
+  if(node.visible===false){node.visible=true;repairedMeshCount++;}
+  for(let parent=node.parent;parent;parent=parent.parent){
+   if(parent.visible===false){parent.visible=true;repairedAncestorCount++;}
+  }
+  const materials=Array.isArray(node.material)?node.material:[node.material];
+  for(const material of materials){
+   if(material&&material.visible===false){material.visible=true;repairedMaterialCount++;}
+  }
+ });
+ return {meshCount,repairedMeshCount,repairedAncestorCount,repairedMaterialCount,renderable:meshCount>0};
+}
+
+/**
  * Loads the player's supplied GLB asynchronously. The procedural body remains
  * visible until the asset is fully loaded and validated, so a missing or broken
  * upload never leaves the player without a vehicle.
@@ -248,10 +270,13 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   const diagnostics=inspectVehicleAsset(source,{THREE:THREE_NS});
   model=source.clone(true);
   model.name='supplied-reference-vehicle-model';
+  const renderVisibility=restoreReferenceVehicleRenderVisibility(model);
+  if(!renderVisibility.renderable)throw new Error('Imported vehicle contains no renderable mesh geometry');
   if(entry.rotationY)model.rotation.y=entry.rotationY;
   const fit=fitModel(model,THREE_NS);
   const fitDiagnostics=createVehicleFitDiagnostics({sourceDimensions:fit.sourceDimensions,scale:fit.scale,fittedDimensions:fit.dimensions,rotationY:entry.rotationY||0,targetDimensions:BODY_TARGET});
   diagnostics.fit=fitDiagnostics;
+  diagnostics.renderVisibility=renderVisibility;
   const runtimeQuality=validateReferenceVehicleRuntime(diagnostics,fit.dimensions);
   diagnostics.runtimeQuality=runtimeQuality;
   if(!runtimeQuality.valid)throw new Error('Imported vehicle failed runtime quality gate: '+runtimeQuality.errors.join(', '));

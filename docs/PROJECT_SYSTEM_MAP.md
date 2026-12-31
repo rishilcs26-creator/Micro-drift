@@ -2080,6 +2080,13 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Failed live wheel validation clears the detached-geometry ownership marker before restoring the original geometry, avoiding stale references and double disposal.
 - Regression coverage verifies detached source geometry is disposed during vehicle swaps. This is a resource-lifecycle fix; it does not change wheel classification or claim new visual validation.
 
+## Reference vehicle render visibility recovery — Build 246
+
+- The original GLB loader now repairs hidden renderable mesh nodes, hidden ancestor groups and hidden materials on the per-instance clone before measuring, validating or mounting the model.
+- This closes a gap where geometry-only inspection could accept an invisible GLB and then hide the visible procedural fallback, leaving the same player car invisible in both garage and driving views.
+- The loader rejects a cloned asset with no renderable mesh geometry before fallback replacement and records mesh/visibility-repair counts in the vehicle diagnostics.
+- Regression tests cover hidden mesh, ancestor and material recovery plus the no-renderable-mesh guard. Actual Safari/iPhone and target-PC visual confirmation remains outstanding.
+
 ## Imported destination visual identity — Build 245
 
 - The nine imported worlds (`bigsur`, `waikiki01`–`waikiki07`, `agumbe`) now receive independent day/night phase offsets and destination-specific aerial-perspective fog distances. They no longer inherit the generic `desk` lighting/fog fallback.
