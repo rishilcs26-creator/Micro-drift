@@ -113,3 +113,19 @@ test('QA fleet checkpoint store rejects structurally corrupt persisted agent rec
  storage.setItem(store.key,JSON.stringify({...checkpoint,agents:[{...checkpoint.agents[0],coverage:null},...checkpoint.agents.slice(1)]}));
  assert.throws(()=>store.load(),/unsupported or invalid schema/);
 });
+
+
+test('QA fleet checkpoint store rejects oversized persisted data before JSON parsing',()=>{
+ const storage=fakeStorage();
+ const store=createWorldDriveQaFleetCheckpointStore({storage,maxSerializedLength:128});
+ storage.setItem(store.key,'x'.repeat(129));
+ assert.throws(()=>store.load(),/Stored QA fleet checkpoint exceeds the configured serialized storage budget/);
+});
+
+test('QA fleet checkpoint store has() reads the injected storage key exactly once',()=>{
+ let reads=0;
+ const storage={getItem(){reads++;return 'checkpoint';},setItem(){},removeItem(){}};
+ const store=createWorldDriveQaFleetCheckpointStore({storage});
+ assert.equal(store.has(),true);
+ assert.equal(reads,1);
+});
