@@ -102,6 +102,7 @@ mindmap
 - Big Sur and Waikiki 01 use 64 × 64 elevation grids. Waikiki 02–06 use 24 × 24 grids at this initial integration stage; the coarse grids preserve broad relief while the existing procedural terrain system supplies higher-frequency detail. Higher-resolution sampling remains a quality task.
 - Source model footprints are approximately 160 × 106.6 mm. The runtime maps the 160 mm dimension to 1,000 m and converts vertical millimetres at 6.25 m per mm.
 - Imported relief is blended with the existing terrain apron. A road-distance fade protects the generated driving corridors from the imported terrain heightfield; the resulting sampler is shared by terrain LOD, road-grade/corridor audits and terrain-contact consumers.
+- Each imported destination reuses a distinct proven regional-road, biome and landmark template, while keeping its own map identity, route, palette and elevation grid. Road/settlement generation uses the template's stable seed so the new identities retain the already-tested connected-settlement placement constraints.
 - This stage imports the terrain elevation layer only. 3MF water, buildings, paths, road meshes and per-layer material geometry are not yet loaded as native 3D scene assets; roads, structures, water and collision systems continue to use the existing procedural game systems. Do not describe the seven full 3MF scenes as completely converted until those layers are integrated and validated.
 
 ## Runtime architecture and data flow
