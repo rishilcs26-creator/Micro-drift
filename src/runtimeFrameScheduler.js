@@ -1,5 +1,5 @@
 /**
- * Owns requestAnimationFrame lifecycle and delta-time normalization.
+ * Owns requestAnimationFrame scheduling and frame-delta normalization.
  * Simulation and rendering remain supplied by the game runtime callback.
  */
 export function createFrameScheduler({ requestFrame, getDelta, onFrame, maxDelta = 0.05 }) {
@@ -8,15 +8,13 @@ export function createFrameScheduler({ requestFrame, getDelta, onFrame, maxDelta
   }
   if (!Number.isFinite(maxDelta) || maxDelta <= 0) throw new RangeError('maxDelta must be positive and finite');
   let running = false;
-  let scheduled = false;
+  let generation = 0;
   let frameCount = 0;
   let lastRawDelta = 0;
   let lastDelta = 0;
-  const tick = () => {
-    scheduled = false;
-    if (!running) return;
-    scheduled = true;
-    requestFrame(tick);
+  const schedule = token => requestFrame(() => {
+    if (!running || token !== generation) return;
+    schedule(token);
     const raw = getDelta();
     if (!Number.isFinite(raw) || raw < 0) {
       lastRawDelta = 0;
@@ -27,25 +25,23 @@ export function createFrameScheduler({ requestFrame, getDelta, onFrame, maxDelta
     lastDelta = Math.min(raw, maxDelta);
     frameCount += 1;
     onFrame(lastDelta, raw);
-  };
+  });
   return Object.freeze({
     start() {
       if (running) return false;
       running = true;
-      if (!scheduled) {
-        scheduled = true;
-        requestFrame(tick);
-      }
+      generation += 1;
+      schedule(generation);
       return true;
     },
     stop() {
       if (!running) return false;
       running = false;
-      scheduled = false;
+      generation += 1;
       return true;
     },
     getSnapshot() {
-      return Object.freeze({ running, scheduled, frameCount, lastRawDelta, lastDelta });
+      return Object.freeze({ running, frameCount, lastRawDelta, lastDelta });
     }
   });
 }

@@ -21,7 +21,7 @@ test('frame scheduler starts once and clamps long frame deltas',()=>{
   loop.callbacks.shift()();
   loop.callbacks.shift()();
   assert.deepEqual(loop.frames,[{dt:.016,raw:.016},{dt:.05,raw:.42}]);
-  assert.deepEqual(loop.scheduler.getSnapshot(),{running:true,scheduled:true,frameCount:2,lastRawDelta:.42,lastDelta:.05});
+  assert.deepEqual(loop.scheduler.getSnapshot(),{running:true,frameCount:2,lastRawDelta:.42,lastDelta:.05});
 });
 
 test('stopped scheduler does not execute queued frames or reschedule',()=>{
@@ -33,7 +33,7 @@ test('stopped scheduler does not execute queued frames or reschedule',()=>{
   queued();
   assert.equal(loop.frames.length,0);
   assert.equal(loop.callbacks.length,0);
-  assert.equal(loop.scheduler.getSnapshot().running,false);
+  assert.deepEqual(loop.scheduler.getSnapshot(),{running:false,frameCount:0,lastRawDelta:0,lastDelta:0});
 });
 
 test('invalid delta is ignored without invoking the game frame callback',()=>{
@@ -49,4 +49,19 @@ test('invalid delta is ignored without invoking the game frame callback',()=>{
 test('scheduler validates required callbacks and delta cap',()=>{
   assert.throws(()=>createFrameScheduler({}),/requires requestFrame/);
   assert.throws(()=>createFrameScheduler({requestFrame(){},getDelta(){},onFrame(){},maxDelta:0}),/maxDelta/);
+});
+
+test('restart invalidates a stale callback from the previous generation',()=>{
+  const loop=fakeLoop();
+  loop.scheduler.start();
+  const stale=loop.callbacks.shift();
+  loop.scheduler.stop();
+  loop.scheduler.start();
+  const current=loop.callbacks.shift();
+  loop.deltas.push(.02);
+  stale();
+  assert.equal(loop.callbacks.length,0);
+  current();
+  assert.equal(loop.frames.length,1);
+  assert.equal(loop.frames[0].dt,.02);
 });

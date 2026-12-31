@@ -1856,6 +1856,6 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 ## Rebuild slice — animation-frame lifecycle boundary
 
 - Extracted requestAnimationFrame scheduling and frame-delta normalization from the monolithic game loop into `src/runtimeFrameScheduler.js`.
-- `src/main.js` now supplies the existing simulation/render callback to the scheduler. The scheduler owns single-start protection, next-frame scheduling, a 50 ms delta cap, invalid-delta rejection and a stop lifecycle.
+- `src/main.js` now supplies the existing simulation/render callback to the scheduler. The scheduler owns single-start protection, generation-guarded next-frame scheduling, a 50 ms delta cap, invalid-delta rejection and a stop lifecycle. Stop/restart invalidates queued callbacks from the previous generation.
 - Existing physics stepping, vehicle state updates, map streaming, camera, audio and renderer code remain in the game callback and are not rewritten by this extraction.
 - Added deterministic fake-frame regression tests for single-start behaviour, delta clamping, stop semantics and invalid inputs.

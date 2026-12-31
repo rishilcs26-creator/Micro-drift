@@ -1122,3 +1122,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 
 - The main module script URL now carries `rebuild-stable-runtime-foundation-1`, ensuring clients do not keep the previous monolithic startup module after the boot-coordinator and imported-heightfield extraction.
 - Preserve this explicit entrypoint cache invalidation for subsequent rebuild slices; each material main-module change should update the token in the same integration commit.
+
+
+## Rebuild continuation — frame lifecycle
+
+- Latest rebuild head before this continuation: `d3dc70df3b3c66fb19004dc8b5b77d9cd4eb7eb2`.
+- Full suite at prior head `71d144360e7e44d548b43295e2f6f28ecc6f27f1` had one failing imported-road corridor regression. Root cause was half-segment projection normalized by full segment length squared; fixed in `1e38536be4ff910672f44c20eaf93c90bc5784b5`.
+- Extracted requestAnimationFrame lifecycle into `src/runtimeFrameScheduler.js`; physics and rendering callback remains in `main.js`.
+- Added generation-token invalidation so queued callbacks from a stopped scheduler cannot revive or duplicate the loop after restart. Updated the main module cache token.
+- Next: run complete tests on the exact latest head; continue extracting vehicle simulation orchestration and presentation without altering `MacroDriftEngine` physics or map source assets.
