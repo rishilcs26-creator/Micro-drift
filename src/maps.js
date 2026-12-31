@@ -2,6 +2,7 @@ import {createOpenWorldRegionalRoadPlan} from './openWorldRegionalRoads.js?v=reg
 import {createOpenWorldOuterSettlementPlan} from './openWorldOuterSettlements.js?v=outer-ring-settlements-1';
 import {createOpenWorldOuterSettlementRoadPlan} from './openWorldOuterSettlementRoads.js?v=outer-settlement-discovery-sites-1';
 import {createOpenWorldRemoteTrailPlan} from './openWorldRemoteTrailNetwork.js?v=remote-scenic-trail-network-1';
+import {createOpenWorldSettlementFabric} from './openWorldSettlementFabric.js?v=build-582-settlement-fabric-1';
 // Eleven full-scale driving destinations. Route coordinates are authored in metres.
 export const MAP_WORLD_SCALE=8; // 1 world unit = 1 metre; layouts are expanded to kilometre-class routes.
 const route=p=>Object.freeze(p.map(point=>Object.freeze(point.map(value=>value*MAP_WORLD_SCALE))));
@@ -100,13 +101,16 @@ export function buildOpenWorldGeometry(map){
  const outerSettlements=createOpenWorldOuterSettlementPlan({outerNodes:regional.outerNodes,roads,outerRadius:regional.outerRadius,worldScale:scale,seed:Object.keys(MAPS).indexOf(map.id)+401,districtTypes:DISTRICT_TYPES});
  const districts=[...innerDistricts,...outerSettlements];
   const outerSettlementRoads=createOpenWorldOuterSettlementRoadPlan({settlements:outerSettlements,outerNodes:regional.outerNodes,worldScale:scale});
+  const settlementFabric=createOpenWorldSettlementFabric({settlements:outerSettlements,seed:Object.keys(MAPS).indexOf(map.id)+582});
+  roads.push(...settlementFabric.roads);
   roads.push(...outerSettlementRoads.roads);
   const start={x:(spawnA[0]+spawnB[0])/2,z:(spawnA[1]+spawnB[1])/2,yaw:spawnYaw};
   const ribbons=[
    ...pathSpecs.map(path=>({points:path.points.map(point=>[point[0]*scale,point[1]*scale]),width:path.width,kind:path.kind,closed:path.closed})),
-   ...outerSettlementRoads.paths
+   ...outerSettlementRoads.paths,
+   ...settlementFabric.paths
   ];
-  return {roads,rails:[],ribbons,colliders:{segments:[],circles:[]},start,stunt,districts,innerDistricts,outerSettlements,outerSettlementRoads,poiPlacementStats:Object.freeze({candidateCount:candidates.length,roadSegmentCount:roadClearanceSegments.length,distanceChecks:poiDistanceChecks,boundsRejects:poiBoundsRejects,naiveDistanceChecks:candidates.length*roadClearanceSegments.length}),regionalRoads:{pathCount:regional.pathCount,totalLength:regional.totalLength*scale,outerRadius:regional.outerRadius*scale,outerRadiusRaw:regional.outerRadius,outerNodes:regional.outerNodes},remoteTrailNetwork:{pathCount:remoteTrails.paths.length,trailCount:remoteTrails.trailCount,loopCount:remoteTrails.loopCount,totalLength:remoteTrails.totalLength*scale,outerRadius:remoteTrails.outerRadius*scale,bounds:Object.fromEntries(Object.entries(remoteTrails.bounds).map(([key,value])=>[key,value*scale]))}};
+  return {roads,rails:[],ribbons,colliders:{segments:[],circles:[]},start,stunt,districts:[...districts,...settlementFabric.districts],innerDistricts,outerSettlements,outerSettlementRoads,settlementFabric,poiPlacementStats:Object.freeze({candidateCount:candidates.length,roadSegmentCount:roadClearanceSegments.length,distanceChecks:poiDistanceChecks,boundsRejects:poiBoundsRejects,naiveDistanceChecks:candidates.length*roadClearanceSegments.length}),regionalRoads:{pathCount:regional.pathCount,totalLength:regional.totalLength*scale,outerRadius:regional.outerRadius*scale,outerRadiusRaw:regional.outerRadius,outerNodes:regional.outerNodes},remoteTrailNetwork:{pathCount:remoteTrails.paths.length,trailCount:remoteTrails.trailCount,loopCount:remoteTrails.loopCount,totalLength:remoteTrails.totalLength*scale,outerRadius:remoteTrails.outerRadius*scale,bounds:Object.fromEntries(Object.entries(remoteTrails.bounds).map(([key,value])=>[key,value*scale]))}};
 }
 
 export function buildTrackGeometry(map){
