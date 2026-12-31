@@ -909,3 +909,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Each route step updates a scene-mesh registry and checks per-chunk topology and geometry-buffer integrity; remaining work is drained under the same budget.
 - Final assertions require 100 terrain chunks per destination, complete scene registration, zero pending work, valid geometry, and settled active/desired planner byte totals.
 - This is Node-level planner/scene-registry integration coverage. It does not claim browser visual traversal, crack-free rendering, or target-PC performance.
+
+
+## Terrain geometry byte-budget scheduler — Build 488
+
+- `updateBudgeted` now accepts both `maxBuilds` and `maxBuildBytes` (default unlimited for backwards compatibility).
+- Each candidate's position/index typed-array size is calculated before construction. A candidate that would exceed the remaining byte allowance is deferred while later affordable candidates may proceed.
+- The scheduler still respects the per-tick build-count cap; deferred work remains in the desired LOD queue and can converge as later budgets permit.
+- The byte cap covers newly constructed typed-array geometry, not renderer uploads, driver allocations, old geometry awaiting disposal, or total GPU residency.
