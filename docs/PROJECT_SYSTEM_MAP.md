@@ -1488,3 +1488,6 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Keep exact road-envelope distance for arbitrary physics samples and a 0.65 safety envelope near roads. Store road-distance values through the 240 m band and rebuild rendered vertex heights from the relaxed shared field.
 - This avoids flattening steep mountain and canyon terrain across the entire 10 km map while preserving near-road grade continuity. Expose `gradeRelaxationUpdateCount` for diagnostics.
 - Tests now verify near-road horizontal/vertical edges and assert distant landforms retain relief, replacing the over-broad global edge constraint. Temporary queue/flag arrays cost ~5 MiB at 1025²; target-PC build-time/VRAM/frame-time profiling remains required.
+
+
+Build 568 implementation refinement: replaced the bounded ring queue with two deterministic forward/backward relaxation sweeps. This keeps the road-band grade envelope while avoiding queue/flag allocations and data-dependent re-enqueue work; the sweep is O(N) with O(1) additional working memory. Regression validation is required on the new exact head.
