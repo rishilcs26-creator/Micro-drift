@@ -1362,3 +1362,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Feed one `vec3` tint and scalar strength into the existing shared terrain PBR shader. The tint modulates the textured/vertex-coloured albedo after world-space multi-frequency breakup and before weather dampening, retaining the original surface maps, normals, roughness and wetness response.
 - No extra textures, materials, meshes or draw calls are introduced; shader program cache key is bumped.
 - Regression coverage checks eleven unique tint values, bounded strength, shader uniform handoff and actual tint multiplication. Visual browser inspection and target-PC profiling remain necessary before claiming final realism or performance.
+
+
+## Build 543 — analytic sub-grid terrain microrelief
+
+- Add a deterministic world-space microrelief residual to the authoritative landscape height sampler, so 256-segment near-field chunks reveal terrain variation finer than the 1 km apron sample lattice.
+- Cache road distance at existing grid nodes and interpolate it for O(1) runtime sampling, avoiding per-vertex road-envelope searches during terrain rebuilds.
+- Subtract triangle-interpolated residual at cell corners to preserve exact grid-vertex continuity; fade near roads and world edges and cap added relief at 1.15 m.
+- Expose `coarseHeightAt` for indexed-grid interpolation validation while `heightAt` remains the detailed sampler consumed by player and terrain LOD.
+- Add deterministic, grid-vertex continuity, road-flatness and local-grade regression coverage. Browser visual review and target-PC terrain rebuild profiling remain required.
