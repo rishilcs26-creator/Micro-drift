@@ -86,3 +86,13 @@ Inspect actual workflow files and current Actions status. Only share a preview a
 
 ---
 Update this handoff and the living system map after every meaningful integration batch.
+
+
+## Session update — 2026-12-31 (wheel-rig integrity batch)
+
+- Main integration commit: `7d97ce87c690b4b0d322d1c1fef78e9dc1f00b53` (PR #738, squash merge).
+- Strengthened `src/vehicleWheelRuntimeValidation.js` to fail closed on repeated wheel names, repeated wheel-object references, and distinct wheel meshes sharing one rotating pivot. This prevents an ambiguous wheel rig from being accepted as independently articulated; the existing loader fallback preserves the complete static original GLB when the rig gate fails.
+- Added regression cases in `tests/vehicleWheelRuntimeValidation.test.mjs`; bumped the runtime import cache key and matching HTML/test contracts to `build-243-unique-wheel-pivot-gate`.
+- Exact PR head `2479d41e41dec56bd21a4bf56db6d53137d38047` passed **Validate game code**, **Focused vehicle runtime regression**, and **Reference vehicle geometry diagnostics** (Actions runs #52896208075, #52896208044, #52896208035). The real-GLB diagnostic workflow downloaded and verified the pinned originals, generated per-car candidate reports, and passed actual four-wheel recovery/pivot-isolation verification.
+- GitHub Pages deployment for merge commit `7d97ce87c690b4b0d322d1c1fef78e9dc1f00b53` was queued at handoff update; do not claim publication until its exact-run conclusion is success.
+- Next: keep the integration queue small; continue diagnosing any residual visual wheel-part rotation only from per-car diagnostics and runtime evidence. Do not weaken the isolation gate or claim target-PC performance without profiling.
