@@ -8,6 +8,14 @@
 - Regression tests cover pad flatness/fade/road preservation, architecture base-height offsets, foliage shader insertion order and terrain shader declaration order.
 - The supplied archive's old sky-dome, terrain, vegetation and facade changes were reviewed against the current code. Features already superseded by the current weather/lighting, species, architecture and terrain systems were not blindly reapplied; only compatible improvements were ported.
 
+## Per-wheel terrain contact and collision-source coverage — Build 268
+
+- The isolated QA fleet now records normalized surface categories reported by individual wheel-contact samples, separately from the vehicle-centre terrain surface and landform categories.
+- Collision-source labels are retained as bounded provenance coverage, allowing map QA to distinguish observed rendered-world static-grid contacts from route-geometry or other reported collision paths without conflating their counts.
+- Wheel-surface and collision-source categories have independent per-agent caps of 16, survive the existing version-1 checkpoint format, and are excluded from generic spatial/route coverage totals.
+- Per-agent telemetry and per-map snapshots expose distinct observed wheel-surface and collision-source counts. Regression coverage exercises normalization, cap enforcement, map aggregation and checkpoint tamper rejection.
+- These are observations emitted by the QA simulation callback, not proof that every wheel contacted the correct physical material or that every map collision source is complete and accurate.
+
 ## Persistent terrain surface and landform coverage — Build 267
 
 - Each isolated QA agent now records the observed terrain surface at the vehicle and the sampled landform category as separate normalized coverage keys. Values are derived only from runtime terrain samples; the fleet does not invent or infer categories.
