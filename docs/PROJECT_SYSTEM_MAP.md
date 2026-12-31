@@ -1,3 +1,10 @@
+## Cross-road culvert placement and outlet alignment — Build 272
+
+- Corrected the regional drainage culvert plan so each pipe is centred on its selected road and its axis runs perpendicular to the road centreline, crossing the carriageway and reaching both roadside outlets. The previous placement offset the pipe centre to one shoulder, leaving both headwalls on the same side.
+- Pipe span is derived from carriageway width plus the configured inner-bank reach, with a minimum requested span. Runtime uses one unit-length instanced cylinder scaled per culvert; the pipe crown is buried just below the authoritative terrain datum.
+- Both concrete headwalls and their collision segments now sit at opposite ends of the crossing, with compact road-aligned wall widths. Existing bounded culvert counts, deterministic candidate selection, road geometry and vehicle wheel-contact datum are unchanged.
+- Regression coverage checks cross-road orientation, both-side outlet positions, terrain-relative burial, deterministic planning, scaled runtime geometry and headwall collision alignment. Visual drainage flow and hydraulic capacity are not simulated by this change.
+
 ## Roadside terrain blend continuity — Build 271
 
 - Unified the landscape apron, district-pad, microrelief fade and road-band relaxation blend curve on quintic smootherstep. This curve has zero first and second derivatives at both blend endpoints, reducing curvature discontinuities where roadside relief and district grading fade in or out.
