@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {OPEN_WORLD_LANDFORMS,sampleOpenWorldLandform} from '../src/openWorldLandforms.js';
+import {OPEN_WORLD_LANDFORMS,sampleOpenWorldLandform,sampleOpenWorldFbm} from '../src/openWorldLandforms.js';
 const samples=[[-800,-300],[-350,700],[0,0],[410,-620],[900,250],[1450,-1100]];
 test('all eleven destination landforms are bounded, deterministic and morphologically distinct',()=>{
  assert.equal(OPEN_WORLD_LANDFORMS.length,11);
@@ -14,4 +14,18 @@ test('all eleven destination landforms are bounded, deterministic and morphologi
 test('unknown landforms and non-finite sample inputs fail closed',()=>{
  assert.throws(()=>sampleOpenWorldLandform('unknown',0,0),RangeError);
  assert.throws(()=>sampleOpenWorldLandform('marine-cliffs',NaN,0),RangeError);
+});
+
+
+test('domain-warped fBm is deterministic, bounded and continuous in world space',()=>{
+ const x=1234.56,z=-987.65,seed=31,a=sampleOpenWorldFbm(x,z,seed,.0028,3),b=sampleOpenWorldFbm(x,z,seed,.0028,3);
+ assert.equal(a,b);assert.ok(a>=0&&a<=1);
+ const adjacent=sampleOpenWorldFbm(x+.001,z,seed,.0028,3);
+ assert.ok(Math.abs(adjacent-a)<1e-4,'world-space noise must remain continuous across nearby samples');
+ assert.notEqual(a,sampleOpenWorldFbm(x,z,seed,.0028,1),'multiple octaves must add structure beyond the base octave');
+});
+
+test('fBm rejects invalid frequency and octave budgets',()=>{
+ assert.throws(()=>sampleOpenWorldFbm(0,0,1,0,3),RangeError);
+ assert.throws(()=>sampleOpenWorldFbm(0,0,1,.01,7),RangeError);
 });
