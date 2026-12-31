@@ -220,3 +220,10 @@ test('autonomous QA fleet runs only in open-world mode and pauses for race mode'
   const init=main.match(/async function init\(\)\{([\s\S]*?)\n\}/)?.[1]||'';
   assert.ok(init.includes('syncQaFleetRuntime()'),'initial mode must determine QA fleet startup');
 });
+
+
+test('production runtime clears stale map grids and binds the selected open-world static grid to QA',()=>{
+ assert.match(main,/qaFleetRuntime\?\.clearMapCollisionQueries\(\)/);
+ assert.match(main,/createCollisionSpatialGridQueryView\(OPEN_WORLD_COLLISION_QUERY\.spatialGrid\)/);
+ assert.match(main,/qaFleetRuntime\?\.setMapCollisionQuery\(map\.id/);
+});
