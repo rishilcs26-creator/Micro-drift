@@ -108,7 +108,7 @@ test('overlapping wheel envelopes assign a component only to its nearest wheel a
     {root:3,center:[.32,-.1,-.2]},
     {root:4,center:[.32,-.1,.2]},
     {root:10,center:[.34,-.1,-.2]},
-    {root:11,center:[.37,-.1,-.2]}
+    {root:11,center:[.39,-.1,-.2]}
   ];
   const assignments=assignWheelComponentRootsToAnchors(candidates,best);
   assert.equal(assignments.get(10),2);
