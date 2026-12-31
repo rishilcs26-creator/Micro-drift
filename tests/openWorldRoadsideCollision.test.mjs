@@ -38,7 +38,7 @@ test('roadside collision proxies are merged only into open-world vehicle physics
  assert.match(main,/\.\.\.getOpenWorldCollisionRegistries\(\)\.OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS\.circles/);
  assert.match(main,/\.\.\.getOpenWorldCollisionRegistries\(\)\.OPEN_WORLD_SCENERY_COLLIDERS\.circles/);
  assert.match(main,/\.\.\.getOpenWorldCollisionRegistries\(\)\.OPEN_WORLD_ROADSIDE_COLLIDERS\.circles/);
- assert.match(main,/colliders:activeGameMode==='openWorld'\?OPEN_WORLD_COLLISION_QUERY:TRACK_COLLIDERS/);
+ assert.match(main,/colliders:activeGameMode==='openWorld'\?OPEN_WORLD_COLLISION_QUERY:getWorldBuildState\(\)\.TRACK_COLLIDERS/);
  assert.match(main,/build-481-roadside-infrastructure-collisions-2/);
  assert.match(html,/build-481-roadside-infrastructure-collisions-2/);
 });
