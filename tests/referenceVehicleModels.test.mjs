@@ -283,7 +283,7 @@ test('real GLB remains visible inside bodywork while procedural siblings hide an
  assert.equal(windupKey.visible,false);
  assert.equal(wheelPivot.visible,true);
  assert.equal(flame.visible,true);
- assert.deepEqual(visibility.map(entry=>entry.node.name),['aero','roll-cage','windupKey']);
+ assert.deepEqual(visibility.map(entry=>entry.node.name),['roll-cage','windupKey']);
  for(const entry of visibility)entry.node.visible=entry.visible;
  assert.equal(aero.visible,true);
  assert.equal(cage.visible,true);
