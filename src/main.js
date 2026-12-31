@@ -1713,8 +1713,8 @@ function buildWorld() {
       roads:trackData.roads,districts:openWorldLayout.districts,
       seed:Object.keys(MAPS).indexOf(map.id)+41
     });
-    const buildingColliders=createOpenWorldSceneryColliders({buildings:architecturePlan.buildings});
-    OPEN_WORLD_SCENERY_COLLIDERS={segments:buildingColliders.segments,circles:OPEN_WORLD_SCENERY_COLLIDERS.circles};
+    // Building collision is owned by the orientation-aware architecture collider plan below.
+    // Do not also insert the older scenery wall proxies: duplicate walls cause double contacts.
     // Static architecture is split into 500 m cells. Nearby cells retain the
     // complete facade kit; distant cells switch to one low-cost silhouette box
     // per building. Collision plans above continue to use the full buildings.
