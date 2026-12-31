@@ -78,6 +78,7 @@ import { createOpenWorldLandscapePlan } from './openWorldLandscape.js?v=full-sca
 import { getOpenWorldBiomeProfile } from './openWorldBiomeProfiles.js?v=destination-biome-density-1';
 import { getOpenWorldDestinationProfile } from './openWorldDestinationProfiles.js?v=destination-topologies-1';
 import { getOpenWorldGroundMaterialProfile } from './openWorldGroundMaterialProfile.js?v=build-527-destination-ground-materials-1';
+import { getOpenWorldRoadMaterialProfile } from './openWorldRoadMaterialProfile.js?v=build-535-destination-road-pbr-1';
 
 
 
@@ -947,10 +948,11 @@ function buildWorld() {
   const fill=new THREE.DirectionalLight(0xb9d0e3,1.2);fill.position.set(10,8,-12);scene.add(fill);
   if(openWorldLayout){dayNightLighting={profile:createOpenWorldLightingProfile(map.id),hemisphere:hemisphereLight,sun,fill};createOpenWorldNightSkyVisuals();}
   const paperKind=map.id==='breakfast'?'cloth':map.id==='attic'?'cardboard':'paper';
-  const wood=texturedMaterial(0xffffff,'wood',.76,0,{bumpScale:.038}),paper=texturedMaterial(paperKind==='cloth'||paperKind==='cardboard'?0xffffff:map.paper,paperKind,.94,0,{bumpScale:paperKind==='cloth'?.018:.012}),track=texturedMaterial(map.road,'asphalt',map.id==='scholar'?.3:map.id==='mechanic'?.78:map.id==='breakfast'?.9:.94,0,{bumpScale:.028}),rail=texturedMaterial(map.rail,'brushed',.58,.24,{bumpScale:.008});
+  const roadMaterialProfile=getOpenWorldRoadMaterialProfile(map.id);
+  const wood=texturedMaterial(0xffffff,'wood',.76,0,{bumpScale:.038}),paper=texturedMaterial(paperKind==='cloth'||paperKind==='cardboard'?0xffffff:map.paper,paperKind,.94,0,{bumpScale:paperKind==='cloth'?.018:.012}),track=texturedMaterial(map.road,'asphalt',roadMaterialProfile.roughness,0,{normalScale:new THREE.Vector2(roadMaterialProfile.normalStrength,roadMaterialProfile.normalStrength)}),rail=texturedMaterial(map.rail,'brushed',.58,.24,{bumpScale:.008});
   if(pcGraphicsDevice)configurePCParallaxOcclusion(track,pcGraphicsProfile);
   if(weatherProfile)registerWeatherMaterial(track);
-  setSurfaceRepeat('wood',9);setSurfaceRepeat('paper',5);setSurfaceRepeat('cloth',7);setSurfaceRepeat('cardboard',5);setSurfaceRepeat('asphalt',7);setSurfaceRepeat('grass',180);
+  setSurfaceRepeat('wood',9);setSurfaceRepeat('paper',5);setSurfaceRepeat('cloth',7);setSurfaceRepeat('cardboard',5);setSurfaceRepeat('asphalt',roadMaterialProfile.repeat);setSurfaceRepeat('grass',180);
   const edge=mat(map.accent,.55,.2),book=mat(activeMapId==='pencil'?0x536a70:activeMapId==='domino'?0x693b31:0x743126,.55),brass=mat(0xb18a4e,.28,.7);
   // A bounded instanced pool keeps drift trails visual-only and inexpensive.
   const skidRubber=mat(0x171819,.98,0);
