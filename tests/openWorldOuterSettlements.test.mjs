@@ -33,7 +33,8 @@ test('every destination expands the four inner pockets into eight outer settleme
  for(const map of Object.values(MAPS)){
   const layout=buildOpenWorldGeometry(map);
   assert.equal(layout.outerSettlements.length,8,map.id);
-  assert.equal(layout.districts.length,12,map.id);
+  assert.equal(layout.districts.length,44,map.id);
+  assert.equal(layout.settlementFabric.districts.length,32,map.id);
   assert.ok(layout.outerSettlements.every(d=>d.kind===types.find(t=>t.kind===d.kind)?.kind));
  }
 });
