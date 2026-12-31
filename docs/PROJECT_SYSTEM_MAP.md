@@ -2070,3 +2070,5 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 
 
 - Destination collision-registry isolation: moved all 17 mutable map-specific collider registries (cliffs, architecture, barriers, bridges, roadside systems, traffic, streams and discovery landmarks) into the per-destination environment state. Build and runtime consumers now resolve these arrays through the active destination owner; a new destination receives fresh arrays, and outgoing-world cleanup no longer resets shared module globals. The shared player collision-query compatibility view and physics engine contract are unchanged. Added independent-registry and no-cross-destination-leak regression tests.
+
+- Open-world scenery collision ownership: added the generated vegetation/scenery collider registry to the same destination-owned collision registry set. Terrain vegetation collision generation and final broadphase assembly now resolve the current destination's registry instead of a shared module variable; scenery collision data remains identical.

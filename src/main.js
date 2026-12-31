@@ -387,7 +387,7 @@ const modSystem=new ApexModSystem(selectedVehicleId);
 let activeBuild=modSystem.defaultBuild(),modResult=modSystem.validateAndOptimise(activeBuild);
 engine=new MacroDriftEngine({...modSystem.getEngineConfig(modResult),tirePressures:[...selectedTirePressureSetup.wheelPressures]});engine.config.tireTreadPattern=selectedTireTreadPattern;
 let raceCountdown=0,raceGoTimer=0,routeProgressIndex=0,raceFinishArmed=false,racePreviousPosition=null,menuReturnToRace=false,trackMapRefresh=0,garageStatsRefresh=0,garageSaveRefresh=0;
-let START_POS=new THREE.Vector3(), routeCheckpoints=[], TRACK_COLLIDERS={segments:[],circles:[]}, OPEN_WORLD_SCENERY_COLLIDERS={segments:[],circles:[]}, startYaw=-Math.PI/2;
+let START_POS=new THREE.Vector3(), routeCheckpoints=[], TRACK_COLLIDERS={segments:[],circles:[]}, startYaw=-Math.PI/2;
 const rivalDrivers=[];
 let dynamicDominoes=[];
 let skidMarkMesh=null,skidMarkIndex=0,skidMarkClock=0;
@@ -1277,7 +1277,7 @@ function buildWorld() {
     // One batched landscape dressing pass: natural tree lines and a distant,
     // broken ridgeline add real-world depth without adding road colliders.
     const landscape=createOpenWorldLandscapePlan({roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+17,treeCount:biome.trees,extent:4300});
-    OPEN_WORLD_SCENERY_COLLIDERS=createOpenWorldSceneryColliders({trees:landscape.trees});
+    getOpenWorldCollisionRegistries().OPEN_WORLD_SCENERY_COLLIDERS=createOpenWorldSceneryColliders({trees:landscape.trees});
     const treeTransform=new THREE.Object3D();
     const treeSpecies=createOpenWorldTreeSpeciesPlan({trees:landscape.trees,destinationId:map.id});
     const trunkMaterial=mat(0x51402f,.96,0);
@@ -1535,7 +1535,7 @@ function buildWorld() {
     // shoulder while remaining scenery-only and outside the drivable corridor.
     const geologyPlan=createOpenWorldGeologyPlan({roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+1201,destinationId:map.id,maxCount:biome.rocks,extent:4300});
     const geologyColliders=createOpenWorldSceneryColliders({rocks:geologyPlan.rocks});
-    OPEN_WORLD_SCENERY_COLLIDERS={segments:OPEN_WORLD_SCENERY_COLLIDERS.segments,circles:[...OPEN_WORLD_SCENERY_COLLIDERS.circles,...geologyColliders.circles]};
+    getOpenWorldCollisionRegistries().OPEN_WORLD_SCENERY_COLLIDERS={segments:getOpenWorldCollisionRegistries().OPEN_WORLD_SCENERY_COLLIDERS.segments,circles:[...getOpenWorldCollisionRegistries().OPEN_WORLD_SCENERY_COLLIDERS.circles,...geologyColliders.circles]};
     if(geologyPlan.rocks.length){
       const geologyMaterial=mat(0x77736a,.96,.02);
       const rockGeometry=new THREE.DodecahedronGeometry(1,0);
@@ -2486,7 +2486,7 @@ function buildWorld() {
     mapId:map.id,
     segments:[
       ...getOpenWorldCollisionRegistries().OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.segments,
-      ...OPEN_WORLD_SCENERY_COLLIDERS.segments,
+      ...getOpenWorldCollisionRegistries().OPEN_WORLD_SCENERY_COLLIDERS.segments,
       ...getOpenWorldCollisionRegistries().OPEN_WORLD_ROADSIDE_COLLIDERS.segments,
       ...getOpenWorldCollisionRegistries().OPEN_WORLD_RETAINING_WALL_COLLIDERS.segments,
       ...getOpenWorldCollisionRegistries().OPEN_WORLD_ROAD_CUT_COLLIDERS.segments,
@@ -2499,7 +2499,7 @@ function buildWorld() {
     ],
     circles:[
       ...getOpenWorldCollisionRegistries().OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.circles,
-      ...OPEN_WORLD_SCENERY_COLLIDERS.circles,
+      ...getOpenWorldCollisionRegistries().OPEN_WORLD_SCENERY_COLLIDERS.circles,
       ...getOpenWorldCollisionRegistries().OPEN_WORLD_ROADSIDE_COLLIDERS.circles,
       ...getOpenWorldCollisionRegistries().OPEN_WORLD_RETAINING_WALL_COLLIDERS.circles,
       ...getOpenWorldCollisionRegistries().OPEN_WORLD_ROAD_REFLECTOR_COLLIDERS.circles,
