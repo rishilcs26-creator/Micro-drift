@@ -24,7 +24,7 @@ test('all eleven open-world destinations produce deterministic traversable route
   const layout=buildOpenWorldGeometry(map),routes=createWorldDriveQaRoutePlans(layout.ribbons);
   assert.equal(routes.length,layout.ribbons.length,map.name+' every road ribbon gets a QA route');
   assert.ok(routes.some(route=>['arterial','regional-loop','distributor'].includes(route.kind)),map.name+' regional hierarchy is represented');
-  assert.ok(routes.every(route=>route.totalLength>0&&route.segments.length>=1&&route.width>=5.5),map.name+' route geometry is valid');
+  assert.ok(routes.every(route=>route.totalLength>0&&route.segments.length>=1&&route.width>=5.8),map.name+' route geometry is valid');
   assert.equal(new Set(Array.from({length:200},(_,i)=>getWorldDriveQaRouteForAgent(routes,i).sourceIndex)).size,routes.length,map.name+' 200 agents cover every generated ribbon');
   for(const route of routes){assert.ok(route.pointAt(0).every(Number.isFinite));assert.ok(route.pointAt(route.totalLength/2).every(Number.isFinite));}
  }
