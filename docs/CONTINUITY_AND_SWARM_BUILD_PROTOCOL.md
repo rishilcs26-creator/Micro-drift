@@ -1066,3 +1066,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Added tests/mspChunkLifecycle.test.mjs and docs/MSP_CHUNK_LIFECYCLE.md. The scheduler is a tested foundation only; it is not yet wired to Three.js terrain, roads, architecture, vegetation, collision or asset disposal.
 - Next integration slice: wire one streamed layer behind existing terrain LOD budgets, preserve current resource ownership/disposal, and prove queue convergence, scene parity and no stale references before extending to other layers.
 - Exact merged-commit Pages deployment must be checked independently; passing PR CI does not itself prove publication.
+
+## Build 598 — MSP world foundations integrated with current mainline (2026-12-31)
+
+- Baseline: current mainline after Build 595 remote lookout access-route integration and MSP chunk lifecycle scheduler merge (`7d6b4a21222a01ce9a9cdc334004c291059fa528`).
+- Added `src/mspWorldFoundation.js`: one metre-based X/Z/Y coordinate contract derived from the existing eleven-map `MAPS` registry, stable signed chunk keys, deterministic bounds, eight neighbours and layer-specific 32-bit seeds. 64/128/256/500 m are benchmark candidates; 128 m remains experimental.
+- Wired the isolated QA runtime to shared world configuration and exposed `worldChunkKey`, `worldChunkX` and `worldChunkZ` through agent telemetry. Existing generated-road routes, exact selected-map collision/ground sampling, checkpoint lifecycle and separate player physics remain intact.
+- Kept the already merged `src/mspChunkLifecycle.js` scheduler as an isolated foundation; it is not yet wired to Three.js world layers or asset disposal. A later integration must adopt it one layer at a time.
+- Added all-eleven-map foundation and telemetry regressions; refreshed both entrypoint cache keys and living architecture documentation. Exact-head CI is pending.

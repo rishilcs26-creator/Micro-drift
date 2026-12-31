@@ -224,7 +224,7 @@ test('autonomous QA fleet runs only in open-world mode and pauses for race mode'
 
 test('QA fleet runtime traverses generated ribbons while preserving rendered-ground and live-collider bindings',()=>{
  const runtime=readFileSync(new URL('../src/worldDriveQaFleetRuntime.js',import.meta.url),'utf8');
- assert.ok(runtime.includes("import {MAPS,buildTrackGeometry,buildOpenWorldGeometry} from './maps.js?v=build-595-lookout-route-integration-1'"));
+ assert.ok(runtime.includes("import {MAPS,buildTrackGeometry,buildOpenWorldGeometry} from './maps.js?v=build-590-remote-lookout-discoveries-1&build-595-lookout-route-integration-1'"));
  assert.ok(runtime.includes('createWorldDriveQaRoutePlans(layout.ribbons)'));
  assert.ok(runtime.includes('route.width')&&runtime.includes('route.recoveryRoute'));
  assert.ok(runtime.includes('setMapCollisionQuery')&&runtime.includes('clearMapCollisionQueries'));
@@ -264,4 +264,11 @@ test('remote lookout access connectors are integrated into the authoritative map
  assert.ok(maps.includes('ribbons.push(...lookoutAccessRoutes.routes)'));
  assert.ok(routes.includes("kind:'remote-lookout-access'"));
  assert.ok(main.includes("maps.js?v=build-595-lookout-route-integration-1"));
+});
+
+test('MSP world foundation is loaded by the QA runtime and both game entrypoints',()=>{
+ assert.ok(main.includes('build-598-msp-world-foundations-1'));
+ assert.ok(main.includes('createWorldDriveQaFleetRuntime'));
+ const index=readFileSync(new URL('../index.html',import.meta.url),'utf8'),classic=readFileSync(new URL('../classic-race.html',import.meta.url),'utf8');
+ assert.match(index,/build-598-msp-world-foundations-1/);assert.match(classic,/build-598-msp-world-foundations-1/);
 });

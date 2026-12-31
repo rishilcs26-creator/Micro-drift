@@ -1702,3 +1702,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Scenic discovery placement now runs once inside `buildOpenWorldGeometry`. The main renderer consumes the shared nineteen-stop plan instead of independently rebuilding a second plan.
 - Regression tests cover exact endpoints, route/road descriptor parity, malformed and duplicate geometry, and all-eleven-map integration.
 - Browser traversal and target-PC performance profiling remain pending.
+
+
+## MSP world foundations — Build 598
+
+- `src/mspWorldFoundation.js` derives the eleven-map catalogue from the existing `MAPS` registry; it does not create a competing destination registry.
+- World units are metres. X is east-positive, Z is north-negative, Y is elevation/up, and the authored map centre is the origin.
+- Signed chunk coordinates create stable `mapId:chunkX:chunkZ` identities, deterministic bounds, eight neighbour keys and layer-specific 32-bit seeds.
+- 64 m, 128 m, 256 m and 500 m are exposed as benchmark candidates. 128 m remains experimental; existing 500 m terrain planning tiles are retained.
+- The isolated QA runtime consumes the shared 10 km envelope and 500 m terrain-tile configuration and adds deterministic chunk identity to each agent telemetry sample. This does not yet implement streamed chunk lifecycle or prove target-PC performance.
