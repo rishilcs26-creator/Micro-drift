@@ -39,6 +39,7 @@ test('regional terrain uses player-centred multi-resolution chunks over the shar
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(main,/createRegionalTerrainLodPlan\(\{heightAt:apron\.heightAt,extent:5000,chunkSize:1000,segments:\[256,128,64,32\]/);
  assert.match(main,/createMspTerrainLodLifecycle\(\{mapId:map\.id,initialChunks:openWorldTerrainLod\.chunks,applyChunk:applyTerrainChunk/);
+ assert.match(main,/return previousGeometry/);
  assert.match(main,/openWorldTerrainLod\.updateBudgeted\(sim\.x,sim\.z,OPEN_WORLD_TERRAIN_LOD_BUILD_BUDGET\)/);
  assert.match(main,/OPEN_WORLD_TERRAIN_LOD_BUILD_BUDGET=Object\.freeze\(\{maxBuilds:2,maxBuildBytes:4718592,maxMillisecondsPerTick:3\}\)/);
  assert.match(main,/openWorldTerrainHeightSampler=apron\.heightAt/);
