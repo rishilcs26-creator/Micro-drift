@@ -186,3 +186,17 @@ test('production runtime binds and clears the exact selected-map ground-contact 
  assert.match(main,/qaFleetRuntime\?\.setMapTerrainSampler\(map\.id,\{heightAt:openWorldTerrainHeightSampler,groundContactHeightAt:sampleOpenWorldGroundHeight,surfaceAt\}\)/);
  assert.match(runtimeSource,/worldDriveQaSurvey\.js\?v=build-573-worldwide-terrain-survey-1&build-583-rendered-ground-survey-1/);
 });
+
+
+test('autonomous QA agents drive generated ribbons while retaining exact rendered-ground and live-collider telemetry',()=>{
+ const runtime=createWorldDriveQaFleetRuntime({mapIds:['desk'],agentsPerMap:200,maxStepsPerTick:200,maxMillisecondsPerTick:1000,engineFactory:fakeEngineFactory()});
+ const result=runtime.tickOnce(200);assert.equal(result.processed,200);
+ const agents=runtime.agentTelemetry();
+ assert.equal(agents.every(agent=>agent.errors===0&&agent.nonFinite===0),true);
+ assert.equal(agents.every(agent=>Number.isSafeInteger(agent.last?.routeIndex)&&typeof agent.last?.routeKind==='string'&&agent.last?.routeWidth>0),true);
+ assert.equal(agents.every(agent=>typeof agent.last?.terrainSurfaceAtVehicle==='string'),true);
+ assert.ok(new Set(agents.map(agent=>agent.last.routeIndex)).size>1);
+ assert.equal(agents.some(agent=>['arterial','regional-loop','distributor'].includes(agent.last.routeKind)),true);
+ assert.ok(agents.every(agent=>['rendered-ground-contact','biome-envelope'].includes(agent.last.terrainSurveySource)));
+ assert.ok(agents.every(agent=>['rendered-world-static-grid','route-geometry'].includes(agent.last.collisionSource)));
+});
