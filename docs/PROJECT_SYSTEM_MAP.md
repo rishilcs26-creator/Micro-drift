@@ -11,6 +11,12 @@
 - `window.__macroDriftRuntime.snapshot().pageLifecycle` exposes the persisted event trace alongside startup, vehicle and renderer diagnostics.
 - This instrumentation diagnoses the reported full-page restart; it does not claim to prevent or resolve the underlying cause until the browser behaviour is reproduced and validated.
 
+## Distant mountain profile safety
+
+- `getDistantMountainHeightRange` maps each destination's relief value to a supported minimum/maximum height range before the distant mountain generator is called.
+- Low-relief destinations (relief below 28) use a 40-unit minimum, matching the generator's validation floor; the former 35-unit caller value caused the reported startup exception.
+- Regression tests cover low-relief imported destinations, threshold boundaries, built-in relief profiles and invalid/non-finite relief fallback.
+
 ## Product north star
 
 - **Latest architecture direction:** MSP (MACRO DRIFT Map System Project), the integrated architecture for building, streaming, simulating and validating nine active imported destinations.

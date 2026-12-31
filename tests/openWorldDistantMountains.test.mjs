@@ -32,3 +32,17 @@ test('destination width scale changes peak silhouettes deterministically',()=>{
  assert.ok(wide.peaks[0].width>narrow.peaks[0].width);
  assert.throws(()=>createDistantMountainRangePlan({widthScale:2}),RangeError);
 });
+
+test('destination relief profiles always produce valid distant-mountain height settings',async()=>{
+ const {getDistantMountainHeightRange}=await import('../src/openWorldDistantMountains.js');
+ for(const relief of [0,16,24,27,28,34,42,54,86,118,142,148,250]){
+  const range=getDistantMountainHeightRange(relief);
+  assert.ok(range.minHeight>=40,'minimum height must satisfy generator floor for relief '+relief);
+  assert.ok(range.maxHeight>=range.minHeight,'maximum height must not fall below minimum for relief '+relief);
+  assert.doesNotThrow(()=>createDistantMountainRangePlan({seed:3,layers:relief<28?1:relief<60?2:3,peaksPerLayer:relief<28?20:36,innerRadius:relief<28?2500:1650,layerSpacing:520,...range}));
+ }
+});
+test('unknown relief uses a safe, bounded mountain height profile',async()=>{
+ const {getDistantMountainHeightRange}=await import('../src/openWorldDistantMountains.js');
+ assert.deepEqual(getDistantMountainHeightRange(Number.NaN),{minHeight:100.3,maxHeight:289.1});
+});

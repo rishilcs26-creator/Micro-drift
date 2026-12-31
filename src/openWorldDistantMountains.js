@@ -1,4 +1,10 @@
 // Layered distant mountain silhouettes for the full-scale free-drive horizon.
+/** Keep destination relief profiles inside the generator's supported height envelope. */
+export function getDistantMountainHeightRange(relief){
+ const safeRelief=Number.isFinite(relief)?Math.max(0,Math.min(250,relief)):118;
+ if(safeRelief<28)return Object.freeze({minHeight:40,maxHeight:95});
+ return Object.freeze({minHeight:Math.max(75,safeRelief*.85),maxHeight:Math.max(180,safeRelief*2.45)});
+}
 const hash=(n,seed)=>{let x=(Math.imul(n+seed,0x45d9f3b)+0x27d4eb2d)|0;x=Math.imul(x^(x>>>16),0x45d9f3b);return (x^(x>>>16))>>>0;};
 const unit=n=>(n>>>0)/4294967296;
 export function createDistantMountainRangePlan({seed=1,layers=3,peaksPerLayer=36,innerRadius=1650,layerSpacing=520,minHeight=145,maxHeight=360,widthScale=1}={}){
