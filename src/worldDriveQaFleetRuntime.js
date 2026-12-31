@@ -40,6 +40,10 @@ function distanceToRoute(x,z,segments){
  }
  return best;
 }
+function sanitizeQaEvent(event){
+ if(!event||typeof event!=='object'||!Number.isSafeInteger(event.sequence)||event.sequence<1||!Number.isSafeInteger(event.tick)||event.tick<0||typeof event.mapId!=='string'||!event.mapId||!Number.isSafeInteger(event.agentIndex)||event.agentIndex<0||!EVENT_TYPES.has(event.type))return null;
+ return Object.freeze({sequence:event.sequence,tick:event.tick,at:Math.max(0,finite(event.at)),mapId:event.mapId,agentIndex:event.agentIndex,type:event.type,x:finite(event.x),z:finite(event.z),speed:finite(event.speed),damage:Math.max(0,finite(event.damage)),collisions:Math.max(0,Math.floor(finite(event.collisions))),deviation:Math.max(0,finite(event.deviation))});
+}
 function defaultScheduleIdle(callback){
  if(typeof globalThis.requestIdleCallback==='function')return {kind:'idle',id:globalThis.requestIdleCallback(callback,{timeout:1000})};
  return {kind:'timeout',id:setTimeout(()=>callback({didTimeout:true,timeRemaining:()=>0}),120)};
