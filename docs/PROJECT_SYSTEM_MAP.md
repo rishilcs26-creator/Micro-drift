@@ -942,3 +942,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Every changed geometry batch is measured using actual position and index typed-array byte lengths, then applied to the scene-mesh registry.
 - Each batch asserts both chunk-count and byte limits, runtime budget telemetry, scene topology parity and valid geometry buffers.
 - Each destination's pending terrain work must converge under the same production budget. This remains deterministic Node-level integration coverage, not browser visual traversal or target-PC benchmarking.
+
+
+## Explicit QA fleet checkpoint storage — Build 491
+
+- Added a storage adapter for versioned fleet checkpoints with injected `getItem`, `setItem` and `removeItem` methods.
+- The adapter provides explicit save/load/clear/has operations, validates schema version 1, and reports malformed JSON or unsupported stored schemas.
+- Storage is caller-controlled and namespaced by key. No automatic background persistence, auto-start, or browser storage permission assumptions are introduced.
