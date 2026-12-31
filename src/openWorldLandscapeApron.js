@@ -15,10 +15,10 @@ export function createLandscapeApronPlan({roads=[],extent=1600,segments=160,seed
  const flatRoadClearance=Math.max(roadClearance,detailRoadClearance)+2*cellRadius,queryMargin=flatRoadClearance+77,roadCellSize=128,roadIndex=new Map();
  const cellKey=(x,z)=>Math.floor(x/roadCellSize)+','+Math.floor(z/roadCellSize);
  const sampleMicroRelief=(x,z,nearest)=>{
-  const roadFade=smooth((nearest-flatRoadClearance)/72),edge=smooth((extent-Math.max(Math.abs(x),Math.abs(z)))/edgeFade),detailEdge=smooth((detailExtent-Math.max(Math.abs(x),Math.abs(z)))/48);
+  const roadFade=smooth((nearest-flatRoadClearance)/72),edge=smooth((extent-Math.max(Math.abs(x),Math.abs(z)))/edgeFade);
   const amplitude=Math.min(1.15,Math.max(0,nearest-flatRoadClearance)*maxRoadsideGrade*.025);
   const noise=(Math.sin(x*.031+seed*1.7)*Math.cos(z*.037-seed*.9)+Math.sin((x+z)*.047+seed*.43)*.4+Math.cos((x-z)*.052-seed*.71)*.3)/1.7;
-  return amplitude*roadFade*edge*detailEdge*noise;
+  return amplitude*roadFade*edge*noise;
  };
  for(const road of valid){
   const alongX=Math.abs(Math.sin(road.yaw))*road.length*.5,lateralX=Math.abs(Math.cos(road.yaw))*road.width*.5;
