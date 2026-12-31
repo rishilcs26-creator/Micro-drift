@@ -79,6 +79,27 @@ jobs:
             echo "::notice::Four source GLBs are not installed; mobile LOD generation skipped."
           fi
 
+      # One optional archive carries the nine imported 3MF-derived GLBs.
+      # The app's loader uses assets/imported-worlds/<map-id>.glb.
+      - name: Install imported world geometry package
+        shell: bash
+        run: |
+          set -euo pipefail
+          package="MACRO_DRIFT_9_imported_3D_maps.zip"
+          if [ -f "$package" ]; then
+            unzip -oq "$package" -d .
+            for map in bigsur agumbe waikiki01 waikiki02 waikiki03 waikiki04 waikiki05 waikiki06 waikiki07; do
+              asset="assets/imported-worlds/$map.glb"
+              if [ ! -s "$asset" ]; then
+                echo "::error::Imported map package is incomplete: $asset is missing."
+                exit 1
+              fi
+            done
+            echo "Installed all nine imported map GLBs."
+          else
+            echo "::notice::Imported map GLB archive not yet uploaded; procedural terrain and road fallback remains active."
+          fi
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
