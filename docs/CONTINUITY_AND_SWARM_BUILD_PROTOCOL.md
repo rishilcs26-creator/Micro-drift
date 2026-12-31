@@ -662,3 +662,16 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Root cause confirmed in `src/main.js`: `roadSurfaceLevels` was declared with `const` after the earthwork and emergency shoulder branches, but those branches already read `.earthwork` and `.emergencyShoulder`. This is a temporal-dead-zone ReferenceError and aborts scene startup.
 - Hotfix branch `hotfix/534-road-surface-levels-tdz` moves the single per-road profile initialization directly below `const path=roadPaths[i]`, before every use. Regression test verifies ordering for earthwork, emergency shoulder, shoulder and asphalt.
 - Must pass exact-head syntax and full regression validation before merge; then verify Pages deployment for exact merged SHA. Do not offer a preview until deployment succeeds.
+
+
+## Build 535 — destination road PBR merged
+
+- Exact-head validation passed for `4bbc58c597dec355e53b008a34f753d1edadeabf` (run `52915078417`); PR #862 merged as `78eebe43c6c148379507f5b5be1d2dc709503ba4`.
+- Exact-commit Pages deployment run `52915197253` is pending at this handoff; do not report publication until success.
+- Each destination now uses its own asphalt roughness, normal-map strength and texture repeat while retaining the existing road tint and shared material path.
+
+## Build 536 — destination water materials (in progress)
+
+- Branch: `build/536-destination-water-materials`.
+- Water colour, roughness, opacity, pool ripple response, bank/shore/rock colours, foam and waterfall response now come from destination profiles.
+- Existing stream/pool/cascade geometry and shared shader paths are retained. Exact-head regression, browser visual inspection and target-PC performance checks are pending.
