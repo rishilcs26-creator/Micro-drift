@@ -35,7 +35,7 @@ export function auditOpenWorldRoadNetwork(roads,{endpointTolerance=1.5}={}){
  // Deterministic spatial-hash broad phase for the short sampled ribbon segments.
  // Expanded AABBs preserve endpoint-tolerance candidates; very long segments use
  // a bounded fallback instead of creating thousands of hash-cell entries.
- const intersectionNodes=[],intersectionBuckets=new Map(),intersectionCellSize=128;
+ const intersectionNodes=[],intersectionBuckets=new Map(),intersectionCellSize=128,intersectionNodeCellSize=Math.max(endpointTolerance*2,2);
  let intersectionChecks=0,intersectingRoadPairCount=0,broadPhaseCandidatePairCount=0,longSegmentCount=0;
  const ranges=valid.map(segment=>({
   minX:Math.floor((segment.minX-endpointTolerance)/intersectionCellSize),
@@ -54,9 +54,9 @@ export function auditOpenWorldRoadNetwork(roads,{endpointTolerance=1.5}={}){
   }
  }
  const intersectionNodesByCell=new Map();
- const intersectionKey=(x,z)=>Math.floor(x/intersectionCellSize)+','+Math.floor(z/intersectionCellSize);
+ const intersectionKey=(x,z)=>Math.floor(x/intersectionNodeCellSize)+','+Math.floor(z/intersectionNodeCellSize);
  const addIntersection=(x,z,a,b)=>{
-  const cx=Math.floor(x/intersectionCellSize),cz=Math.floor(z/intersectionCellSize);let node=null;
+  const cx=Math.floor(x/intersectionNodeCellSize),cz=Math.floor(z/intersectionNodeCellSize);let node=null;
   for(let ix=cx-1;ix<=cx+1&&!node;ix++)for(let iz=cz-1;iz<=cz+1&&!node;iz++)for(const candidate of intersectionNodesByCell.get(ix+','+iz)||[]){
    const dx=candidate.x-x,dz=candidate.z-z;if(dx*dx+dz*dz<=tol2){node=candidate;break;}
   }
