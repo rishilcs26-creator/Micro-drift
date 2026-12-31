@@ -613,3 +613,10 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Add direct regression for 128-segment promotion and all-destination convergence under the production budget. Exact-head CI and target-PC profiling are required before merge.
 
 - Build 533 rebases the Build 532 terrain shader integration onto the latest main because concurrent integration advanced main after PR #833's green exact-head CI. Build 532's exact validation passed on `47d79279bbd811bd85eb706580a8c03784d478cd`; this new branch requires its own exact-head validation.
+
+
+## Session update — Build 532 rebased for current main
+
+- Build 532's exact-head validation passed on `47d79279bbd811bd85eb706580a8c03784d478cd`, but concurrent mainline integration made PR #833's base stale and dirty. No merge was attempted.
+- Build 533 reapplies the same small shader integration onto the newer main branch, preserving concurrent changes. It wires the existing destination `macroVariation` profile into the shared PBR ground shader and retains the integration regression.
+- Build 533 exact-head validation is required before merge. Runtime visual inspection and target-PC profiling remain outstanding.
