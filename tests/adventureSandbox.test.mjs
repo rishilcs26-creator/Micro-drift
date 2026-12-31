@@ -353,3 +353,14 @@ test('race and free-drive launch reuse the prepared world and report launch fail
 
 test('vehicle switching tolerates absent optional legacy garage labels and boost is latched until toggled off',async()=>{const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(main,/const node=\$\(label\);if\(node\)node\.textContent=value/);assert.match(main,/touchHeld\.boostRequested=!touchHeld\.boostRequested/);assert.match(main,/frameClearBoostRequest=\(\)=>\{touchHeld\.boostRequested=false/);assert.match(main,/state\.charge=sim\.boostCharge/);});
 test('handbrake pointer release is handled globally and on page visibility loss',async()=>{const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(main,/addEventListener\('pointerup',up,true\)/);assert.match(main,/addEventListener\('pointercancel',up,true\)/);assert.match(main,/document\.addEventListener\('visibilitychange',\(\)=>\{if\(document\.hidden\)up\(\);\}\)/);});
+
+
+test('both game entrypoints request the Build 588 remote trail and settlement architecture modules',async()=>{
+ const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+ const classic=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
+ for(const [name,source] of [['open-world',html],['classic-race',classic]]){
+  assert.match(source,/build-588-remote-trails-settlement-fabric-1/,name+' must refresh the generated road graph');
+  assert.match(source,/build-588-settlement-fabric-1/,name+' must refresh settlement fabric');
+  assert.match(source,/build-588-settlement-architecture-1/,name+' must refresh building programs');
+ }
+});
