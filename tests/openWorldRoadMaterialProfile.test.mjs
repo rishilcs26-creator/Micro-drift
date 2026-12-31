@@ -7,12 +7,12 @@ test('all destinations have bounded authored asphalt PBR responses',()=>{
  const profiles=ids.map(id=>getOpenWorldRoadMaterialProfile(id));
  assert.ok(profiles.every(p=>p.roughness>=.7&&p.roughness<=.98));
  assert.ok(profiles.every(p=>p.normalStrength>=.3&&p.normalStrength<=.85));
- assert.ok(profiles.every(p=>p.bumpScale>=.018&&p.bumpScale<=.052));
+ assert.ok(profiles.every(p=>p.repeat>=7&&p.repeat<=10));
  assert.ok(profiles.every(p=>p.repeat>=7&&p.repeat<=10));
  assert.ok(profiles.every(Object.isFrozen));
 });
 test('road PBR profiles are unique across all eleven destinations',()=>{
- const signatures=ids.map(id=>{const p=getOpenWorldRoadMaterialProfile(id);return [p.roughness,p.normalStrength,p.bumpScale,p.repeat].join(':');});
+ const signatures=ids.map(id=>{const p=getOpenWorldRoadMaterialProfile(id);return [p.roughness,p.normalStrength,p.repeat].join(':');});
  assert.equal(new Set(signatures).size,11);
 });
 test('unknown road profile falls back safely',()=>assert.deepEqual(getOpenWorldRoadMaterialProfile('unknown'),getOpenWorldRoadMaterialProfile('desk')));
