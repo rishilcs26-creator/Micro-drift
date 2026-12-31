@@ -170,3 +170,44 @@ test('far-density proxy is hidden immediately when a batch is created',()=>{
  assert.equal(mesh.visible,true,'the detailed representation remains active initially');
  assert.equal(proxyMesh.visible,false,'the far proxy must not flash over the detailed mesh before the first visibility sweep');
 });
+
+
+test('wall-time visibility budget defers the remaining slice without losing cursor progress',()=>{
+ const batches=Array.from({length:8},(_,i)=>createOpenWorldVisibilityBatch({visible:true},{x:i,z:0},{cellSize:100,enterDistance:500,exitDistance:600}));
+ const times=[0,1,1];let clockIndex=0;
+ const result=updateOpenWorldVisibilityBatchesBudgeted(batches,0,0,{maxUpdates:4,cursor:2,maxMillisecondsPerTick:1,now:()=>times[Math.min(clockIndex++,times.length-1)]});
+ assert.equal(result.processed,1,'one item is guaranteed so the scheduler cannot starve');
+ assert.equal(result.wallTimeDeferredCount,3);
+ assert.equal(result.wallTimeBudgetExceeded,true);
+ assert.equal(result.nextCursor,3);
+ assert.ok(result.elapsedMilliseconds>=1);
+});
+
+test('wall-time visibility slices preserve round-robin fairness across deferred batches',()=>{
+ const batches=Array.from({length:6},(_,i)=>createOpenWorldVisibilityBatch({visible:true},{x:i,z:0},{cellSize:100,enterDistance:500,exitDistance:600}));
+ let cursor=0;const visited=[];
+ for(let slice=0;slice<6;slice++){
+  let reads=0;
+  const result=updateOpenWorldVisibilityBatchesBudgeted(batches,0,0,{maxUpdates:2,cursor,maxMillisecondsPerTick:1,now:()=>reads++===0?0:1});
+  visited.push(cursor);cursor=result.nextCursor;
+ }
+ assert.deepEqual(visited,[0,1,2,3,4,5]);
+ assert.equal(cursor,0);
+});
+
+test('wall-time visibility clock rejects non-finite values and clamps backwards readings',()=>{
+ const batches=[createOpenWorldVisibilityBatch({visible:true},{x:0,z:0})];
+ assert.throws(()=>updateOpenWorldVisibilityBatchesBudgeted(batches,0,0,{now:()=>NaN}),RangeError);
+ const times=[10,5,11];let i=0;
+ const result=updateOpenWorldVisibilityBatchesBudgeted(batches,0,0,{maxMillisecondsPerTick:2,now:()=>times[Math.min(i++,times.length-1)]});
+ assert.equal(result.processed,1);
+ assert.equal(result.wallTimeBudgetExceeded,false);
+ assert.equal(result.elapsedMilliseconds,1);
+});
+
+test('wall-time visibility budget validates limits and clock callbacks',()=>{
+ const batches=[createOpenWorldVisibilityBatch({visible:true},{x:0,z:0})];
+ assert.throws(()=>updateOpenWorldVisibilityBatchesBudgeted(batches,0,0,{maxMillisecondsPerTick:0}),RangeError);
+ assert.throws(()=>updateOpenWorldVisibilityBatchesBudgeted(batches,0,0,{maxMillisecondsPerTick:NaN}),RangeError);
+ assert.throws(()=>updateOpenWorldVisibilityBatchesBudgeted(batches,0,0,{now:null}),RangeError);
+});
