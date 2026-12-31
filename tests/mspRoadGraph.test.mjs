@@ -10,3 +10,24 @@ test('spatial broad phase avoids quadratic candidate generation for separated ro
 test('graph identity and diagnostics are deterministic and invalid input fails closed',()=>{const roads=[road(0,5,0,10,'feeder'),road(0,15,0,10,'feeder')],a=createMspRoadGraph({mapId:'desk',roads}),b=createMspRoadGraph({mapId:'desk',roads});assert.deepEqual(a.nodes.map(n=>n.id),b.nodes.map(n=>n.id));assert.deepEqual(a.snapshot,b.snapshot);assert.equal(a.edges[0].kind,'feeder');assert.throws(()=>createMspRoadGraph({mapId:'',roads}),/invalid/);assert.throws(()=>createMspRoadGraph({mapId:'desk',roads:null}),/invalid/);assert.throws(()=>a.findNearestNode(NaN,0),/invalid/);});
 
 test('multi-road junctions are counted once as graph nodes, not once per intersecting pair',()=>{const roads=[road(0,0,0,20),road(0,0,Math.PI/2,20),road(0,0,Math.PI/4,20),road(0,0,-Math.PI/4,20)];const g=createMspRoadGraph({mapId:'four-way',roads});assert.equal(g.snapshot.componentCount,1);assert.equal(g.snapshot.intersectionCount,1);assert.equal(g.snapshot.intersectionPairCount,6);});
+
+test('spatial nearest-node index matches exhaustive search across distant and negative cells',()=>{
+ const roads=Array.from({length:160},(_,i)=>road((i%16)*173-1200,Math.floor(i/16)*211-900,Math.PI/2,24,'local',6));
+ const graph=createMspRoadGraph({mapId:'nearest-index',roads,intersectionCellSize:96});
+ const queries=[[-5000,-5000],[0,0],[900,1300],[-1190,-900],[10000,-7000],...Array.from({length:40},(_,i)=>[(i*977)%4200-2100,(i*613)%3600-1800])];
+ for(const [x,z] of queries){
+  const expected=graph.nodes.map(node=>({node,distance:Math.hypot(node.x-x,node.z-z)})).sort((a,b)=>a.distance-b.distance)[0];
+  const actual=graph.findNearestNode(x,z);
+  assert.equal(actual.node.id,expected.node.id);
+  assert.ok(Math.abs(actual.distance-expected.distance)<1e-9);
+ }
+});
+test('spatial nearest-node index respects maximum distance and empty graphs',()=>{
+ const graph=createMspRoadGraph({mapId:'bounded',roads:[road(0,5,0,10)]});
+ assert.equal(graph.findNearestNode(1000,1000,10),null);
+ const nearest=graph.findNearestNode(0,0,5);
+ assert.equal(nearest.node.id,graph.nodes[0].id);
+ assert.equal(nearest.distance,0);
+ const empty=createMspRoadGraph({mapId:'empty',roads:[]});
+ assert.equal(empty.findNearestNode(0,0),null);
+});
