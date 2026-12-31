@@ -1318,3 +1318,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Keeps ribbon, panoramic, punched, vertical, clerestory, bay, corner, arched, industrial, farm and slit glazing systems, including shared-material frames, lintels, sills, mullions and entry portals.
 - Preserves destination palette identity through architecture LOD cells and the existing instanced static-box batcher.
 - Exact-head CI is required before merge; runtime visual review and target-PC performance profiling remain outstanding.
+
+
+## Build 540 — 256-segment near-field terrain tier
+
+- Promote the closest regional terrain tier from 128 to 256 segments per 1 km chunk, retaining the `[256,128,64,32]` power-of-two ladder, neighbour relaxation, skirts and authoritative shared height sampler.
+- Raise the per-tick geometry byte ceiling to 4.5 MiB (4,718,592 bytes), sufficient for the largest position/normal/index buffer estimate. Keep the existing two-chunk and 3 ms wall-time caps; these limits prevent an unbounded rebuild burst but do not replace target-PC profiling.
+- Expand the terrain LOD planner's accepted segment ceiling to 256 and add 257×257 sample parity plus runtime integration coverage.
+- This is a PC-first near-field fidelity increase. Increased CPU normal generation, geometry residency and VRAM are expected; no performance improvement is claimed.
