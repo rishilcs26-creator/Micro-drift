@@ -1530,3 +1530,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Off-road and shoulder profiles run controlled, periodic lateral probes; drift-entry agents exercise handbrake cornering; high-speed agents stress straights and braking; slalom agents test alternating lateral transitions.
 - Export the active profile in immutable per-agent telemetry and add runtime regression coverage proving all six profiles are represented without finite-state faults.
 - Refresh the nested fleet-runtime module URL, main-module import URL and both HTML entrypoint cache tokens. Exact-head CI and Pages deployment are required; target-PC CPU/GPU impact and browser-visible behaviour still require hardware validation.
+
+
+## Build 569 — destination slope/altitude biome PBR terrain layers
+
+- Adds authored per-destination surface masks for rock exposure, sand cover and snow line across all eleven regions. Masks use world-space terrain normals/slope and height, independent of chunk/camera state.
+- Regional terrain LOD chunks use a dedicated shared `terrainLodMaterial` with four world-space albedo samplers (destination base, rock, sand, snow), per-destination tint/threshold uniforms and live weather wetness. Flat underlay and roadside cut-bank materials remain separate.
+- Avoids additional terrain UV/color vertex buffers and draw calls; mask blending runs in one material pass. The Build 571 diverse 2,200-agent QA fleet remains isolated from player simulation and starts only after world readiness.
+- Regression tests validate all eleven bounded profiles, alpine/glacial snow, dune sand, coastal rock thresholds, shader wiring, wetness and both entrypoint cache keys. GPU texture-sampling cost and target-PC frame time must be profiled before further layering.
