@@ -1369,3 +1369,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Pool and waterfall shaders now use a destination-authored edge tint and view-angle Fresnel strength to blend a subtle grazing-angle reflection colour.
 - Existing ripple, wind and waterfall-flow terms are retained; no additional water geometry or texture is introduced.
 - Exact-head syntax and full regression validation passed on `0e41f54f5fae940f7b9ea6d895d849b030345f4a`; actual WebGL shader compilation and target-PC visual/performance inspection remain required.
+
+
+## Build 550 — destination-specific architectural massing
+
+- Reapplies eleven destination-authored massing profiles on the latest main after asphalt PBR, destination water Fresnel and destination terrain-albedo integrations.
+- Distinct styles: mountain lodge, coastal pavilion, adobe courtyard, timber longhouse, lake pavilion, terrace villa, redwood hall, heritage row, sawtooth factory, prairie barn and frontier homestead.
+- Applies destination-specific footprint and height scaling before placement so road clearance and inter-building spacing use the enlarged authored envelopes.
+- Adds style-specific upper volumes, wings, columns, roof monitors and supports through the existing instanced static-box batcher and local building orientation transform.
+- Regression tests cover unique massing profiles, per-destination footprint variation and batched geometry emission. Browser visual review and target-PC instance/CPU/GPU profiling remain required.
