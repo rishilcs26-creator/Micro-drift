@@ -135,7 +135,7 @@ flowchart TD
 
 ## Repository size and code families
 
-Repository inventory at the time this map was authored: **216 JavaScript source modules** and **219 Node regression test files**. The generator maintains exact counts and a full file-level inventory.
+Repository inventory at the time this map was authored: **219 JavaScript source modules** and **221 Node regression test files**. The generator maintains exact counts and a full file-level inventory.
 
 | System family | Main entry points / representative modules | Responsibility |
 |---|---|---|
@@ -184,15 +184,15 @@ Repository inventory at the time this map was authored: **216 JavaScript source 
 ## Outer settlement discovery sites
 
 - Every outer settlement now receives one deterministic roadside scenic stop, landmark structure and discovery entry on its own local street network.
-- The original three destination-specific scenic discoveries remain; eight settlement-specific entries expand the journal to eleven discoveries per destination.
+- The original three destination-specific scenic discoveries and eight settlement-specific entries remain; eight remote-trail lookouts expand the journal to nineteen discoveries per destination.
 - Settlement stops are selected only from their tagged local loop/feeder roads, preserve at least 145 m spacing from other discovery sites and avoid district centres.
-- The existing discovery landmark, landscape transition, ecology and wildlife planners consume the expanded eleven-stop plan. Landmark collision proxies enter the static spatial broadphase; this planner does not spawn additional in-world vehicles or alter the separate autonomous QA fleet.
-- All eleven destinations are tested for eight outer stops, eleven stable discovery identities and eleven matching landmark sites.
+- The discovery landmark, landscape transition, ecology and wildlife planners consume the expanded nineteen-stop plan. Scenic-stop guardrail/sign proxies and landmark-plinth footprints all enter the static spatial broadphase; this planner does not spawn additional in-world vehicles or alter the separate autonomous QA fleet.
+- All eleven destinations are tested for eight outer stops, eight remote lookouts, nineteen stable discovery identities and nineteen matching landmark sites.
 
 ## Outer settlement local access roads
 
 - Every outer settlement is connected to its corresponding outer regional-loop junction by a feeder road and a compact four-edge local street loop.
-- Each settlement receives one 190 m × 140 m loop with 9.2 m road width, plus a direct feeder to the outward loop edge. Across eight settlements this adds 16 road ribbons and 40 road segments per destination.
+- Each settlement receives one 190 m × 140 m loop with 9.2 m road width, plus a direct feeder to the outward loop edge. The mixed-use fabric adds a main street, two cross streets, a market lane and four perimeter gateways per settlement. Across eight settlements this adds 64 local street paths and 704 local street segments per destination, in addition to the 16 perimeter/feeder paths.
 - These roads join the authoritative destination road list, so road rendering, terrain road-envelope flattening, road-grade/corridor audits, vegetation clearance, markings, roadside systems and ambient traffic all consume the same geometry.
 - The loop and feeder plans are deterministic and tested across all eleven maps. This creates actual connected settlement access; bespoke town landmarks and service interiors remain the next content pass.
 
@@ -1625,3 +1625,18 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Each outer settlement receives four new district placements: residential, market, workshop and farmstead. The existing architecture planner creates the building clusters with destination-specific palettes, road-clearance placement and streamed LOD.
 - The shared map geometry carries the same paths as rendered ribbons and road descriptors, so road rendering, terrain safety systems and QA route planning can use the same geometry.
 - All-eleven-destination integration coverage is in `tests/openWorldMapExpansion.test.mjs`.
+
+
+## Remote trail lookout discoveries
+
+- `src/openWorldRemoteTrailDiscoveryStops.js` places one deterministic 30 m × 14 m scenic pull-off beside each of the eight remote access trails, spaced away from the 44 district centres and all existing scenic/settlement stops.
+- The discovery journal preserves the original three inner and eight settlement entries, then appends eight named remote lookouts for nineteen stable destination-specific discovery IDs.
+- All nineteen stops receive physical landmark structures, landscape transitions, destination ecology and distant wildlife. Scenic-stop rail/sign collision proxies and landmark plinth footprints are expanded to cover all nineteen sites.
+- The selected destination's scenic stops and landmark collision proxies enter the same static spatial grid as other world colliders. No extra vehicle simulation or per-frame stop logic is introduced.
+- Regression tests cover deterministic placement, 145 m minimum spacing, all-eleven-map integration, stable IDs/titles, all nineteen rendered landmark plans and collision-proxy coverage.
+
+## Build 589 — remote trail lookout discoveries
+
+- Added eight remote scenic pull-offs per destination, one per remote access trail. Existing three inner and eight outer-settlement discoveries remain stable; eight new IDs append after them for nineteen discoveries per destination.
+- All nineteen stops receive physical landmark, landscape, ecology and wildlife plans. Scenic-stop guardrail/sign and landmark-plinth collision budgets now cover all nineteen sites.
+- Tests validate deterministic spacing and all-eleven-map placement, journal identity/title stability, landmark generation and collision coverage.
