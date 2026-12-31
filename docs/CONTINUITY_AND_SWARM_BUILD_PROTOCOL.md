@@ -256,3 +256,6 @@ Update this handoff and the living system map after every meaningful integration
 
 
 - Build 494 first exact-head validation run #52901453996 exposed a stale test fixture: the oversized-checkpoint case replaced the complete agent array with one agent, which correctly failed the new cardinality invariant before reaching the byte-size assertion. The fixture now preserves all expected agents while enlarging one serialized agent state; rerun full validation on the corrected head.
+
+
+- Build 494 first exact-head validation run #52901453996 caught a test-fixture issue: the oversized-checkpoint test replaced the full agent array with a single record, so the new cardinality validator correctly rejected it before reaching the size guard. The fixture now preserves all agent records and ordering while enlarging one serialized state payload; the full suite must rerun on the corrected head.
