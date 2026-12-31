@@ -803,3 +803,10 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Adds a bounded ring queue to relax the shared terrain vertex field and rewrites final mesh Y positions before terrain mesh construction. Exact per-axis grid-edge and sampled local-grade tests are included.
 - Adjusts the dense roadside geology test input so it reliably generates candidate rejection and exercises the spatial hash; retains bounded neighbour-comparison and minimum-spacing checks.
 - Exact-head full regression CI is required. No target-PC performance claim is made until build-time, memory and frame-time profiling is performed.
+
+
+### Build 566 startup-scope follow-up
+
+- The road-surface elevation profile was still declared inside the road-path loop in mainline. Moved it to parent `buildWorld()` scope before iteration, renamed all consumers to `roadSurfaceElevation`, and removed `roadSurfaceLevels` entirely.
+- Corrected regression assertions to verify parent-scope ordering and absence of the old identifier; refreshed both launch entrypoint cache URLs.
+- Exact-head full regression and exact merged-commit Pages deployment required. Do not claim live startup until user confirmation.
