@@ -30,8 +30,7 @@ The archive is approximately 34.8 MB compressed; the nine GLBs total approximate
 
 ## Runtime integration boundary
 
-- The GLBs preserve named terrain, water, vegetation, buildings, road, path and other source layers.
-- The current runtime displays imported terrain, water, buildings and other thematic layers.
-- Source `Roads` and `Paths & Trails` layers are rendered over the imported landscape by the runtime. The imported base layer stays hidden to avoid overlapping the active terrain.
-- The live MSP road graph and procedural road collision remain authoritative for vehicle physics. The imported road/trail meshes are currently visual overlays; their triangle surfaces are not yet registered as physical tyre-contact/collision surfaces, and map-specific alignment still requires runtime validation.
-- Waikiki upload 7 contains source layer names including `Terrain Ice` and `Ski Trails & Lifts`. It is retained as its own upload, but its geographic identity should be checked before presenting it as confirmed Waikiki geography.
+- The runtime now keeps every mesh in the imported GLB renderable, including the original `Base`, `Roads` and `Paths & Trails` layers. It records per-layer mesh and triangle counts in startup diagnostics.
+- The original GLB road and trail surfaces are rendered from source geometry. They are not yet registered as authoritative tyre-contact or collision surfaces; the live MSP road graph and procedural collision remain the physics authority until coordinate alignment and wheel-contact validation are complete.
+- The procedural terrain and source terrain can overlap. Rendering visibility is restored, but a map-by-map visual alignment pass is still required before claiming exact visual restoration or physics parity.
+- Waikiki upload 7 contains source layer names including `Terrain Ice` and `Ski Trails & Lifts`. It remains a separate supplied upload; its geographic identity should be checked before presenting it as confirmed Waikiki geography.
