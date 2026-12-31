@@ -403,3 +403,11 @@ Update this handoff and the living system map after every meaningful integration
 - Capture errors remain the primary error; if capture succeeds but restoration fails, the first restoration error is surfaced after all restoration attempts.
 - Added two fault-injection regressions, including simultaneous GPU capture and visibility-restoration failures.
 - Full exact-head regression validation is required before merge. Browser/GPU inspection and target-PC profiling remain separate.
+
+
+## Session update — 2026-12-31 (Build 510 PC GPU timer runtime diagnostics)
+
+- Added immutable statistics to the asynchronous PC GPU timer: pending query count/capacity, completed/skipped/invalid sample counts, disjoint events, support/disposal status and last completed sample.
+- Exposed the statistics through the browser runtime QA snapshot as `pcGpuTiming`.
+- Bumped the timer module cache key. Added regressions for queue saturation, completed samples, disjoint cleanup, disposal and unsupported timer snapshots.
+- The diagnostic snapshot does not create queries or imply target-PC hardware benchmarking. The first exact-head validation passed; this PR is recreated after the Build 512 reflection-capture restoration merged.
