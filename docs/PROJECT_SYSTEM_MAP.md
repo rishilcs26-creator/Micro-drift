@@ -2102,3 +2102,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Existing imported weather profiles remain authoritative for rain, cloud, humidity, wind and sky/fog palette; this change only completes lighting-cycle identity and distance-fog tuning.
 - Regression tests cover all twenty built-in and imported destination identities, unique imported offsets, unique imported fog ranges and bounded atmosphere distances.
 - Values are authored profiles, not claims of screenshot or target-PC visual validation.
+
+
+## Garage and original vehicle repair diagnostics
+
+- The live repair snapshot reports selected vehicle ID, available garage vehicle IDs, original GLB load status/fallback reason, total and effectively visible mesh counts, garage display visibility, active tuning tab, all modification catalogue option counts, and each corresponding DOM select's existence, option count, current selection, hidden state and disabled state.
+- The catalogue inventory includes body-kit options even though the current tuning UI exposes body-kit selection through the broader body/aero workflow rather than a dedicated select.
+- Use these measurements to distinguish a missing original vehicle asset from a hidden garage display, unpopulated DOM controls, a filtered tuning tab, or a catalogue initialization problem. Do not infer the cause from a blank-looking panel alone.
