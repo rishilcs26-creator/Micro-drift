@@ -841,3 +841,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Exact reported failure traced to a malformed missing-resource array: only the first conditional was spread; the remaining empty arrays counted as three missing entries, so readiness always returned false. The runtime snapshot repeated the same bug.
 - Shared pure readiness helper now drives both the launch gate and telemetry. It does not bypass resource checks or the explicit world-ready flag.
 - Four unit tests cover complete world, actual missing resources, no phantom array entries and world-ready confirmation. Both game entrypoint URLs are refreshed.
+
+
+## Build 569 — destination slope/altitude biome terrain shader
+
+- Adds a destination-authored terrain surface profile with rock-slope thresholds, snowline/blend, sand elevation/coverage and separate rock/sand/snow tints.
+- Regional terrain LOD chunks use a dedicated material that samples base/rock/sand/snow albedo in world space, blends by terrain slope and altitude, and receives live weather wetness. The flat ground underlay and road cut banks retain their existing materials.
+- Avoids UV/color vertex buffers and additional draw calls; uses one material pass with four albedo samplers. Tests cover profile bounds, region-specific snow/sand/rock intent and shader integration.
+- Exact-head full regression CI required. Measure GPU texture-sampling cost and target-PC frame time before increasing shader complexity; visual inspection remains outstanding.
