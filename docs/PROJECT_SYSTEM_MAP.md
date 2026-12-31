@@ -1423,3 +1423,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Eleven destination profiles now control conifer, broadleaf and scrub populations, mountain meadow grass/flower density, and regional foliage palettes.
 - The existing road-clearance filters, terrain-following placement, wind paths and cell-based instancing are retained.
 - Exact-head full regression validation passed on `80c93205ed91e93aac5085eb6dbcb6fcfc2e94f5`; browser inspection and target-PC vegetation memory/frame-time profiling remain pending.
+
+
+## Build 557 — destination-specific terrain morphology (grade-safe integration)
+
+- Adds eleven authored macro landforms (glaciated valley, marine cliffs, incised canyon, old-growth ridges, glacial highlands, sunset dunes, forested ridges, river terrace, reclaimed harbour, rolling prairie and alpine frontier) to the authoritative 10 km terrain sampler.
+- Destination profile landform selection is applied before road-clearance fades and roadside grade limiting; terrain LOD and player contact continue sharing the same height sampler.
+- Reduces sub-grid microrelief amplitude from 12% to 2.5% of the grade-distance envelope. The earlier 12% amplitude caused the existing lateral grade regression to fail at 82 m (measured 0.2723 against a 0.235 tolerance); the correction retains bounded deterministic sub-grid variation while protecting road tie-ins.
+- Regression coverage checks eleven distinct deterministic landform signatures, valid input bounds, road flatness and local grade. Exact-head full regression, browser visual review and target-PC terrain profiling remain required.
