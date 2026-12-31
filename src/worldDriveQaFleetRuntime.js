@@ -1,13 +1,13 @@
 // Isolated, time-sliced map-wide QA fleet. No agent shares the player's engine.
 import {MacroDriftEngine} from './engine.js';
-import {MAPS,buildOpenWorldGeometry} from './maps.js';
+import {MAPS,buildOpenWorldGeometry} from './maps.js?v=remote-scenic-trail-network-1';
 import {getOpenWorldDestinationProfile} from './openWorldDestinationProfiles.js?v=destination-topologies-1';
 import {sampleOpenWorldLandform} from './openWorldLandforms.js?v=domain-warped-fbm-2';
 import {createOpenWorldTerrainPlan,openWorldSurfaceAt} from './openWorldTerrain.js?v=open-world-terrain-1';
 import {createWorldDriveQaSurveyPlan} from './worldDriveQaSurvey.js?v=build-573-worldwide-terrain-survey-1';
 import {nearestRouteRecoveryPose} from './routeRecovery.js';
-import {createWorldDriveQaRoutePlans,getWorldDriveQaRouteForAgent} from './worldDriveQaRoutePlan.js?v=build-579-road-ribbon-surface-swarm-1';
-import {createWorldDriveQaFleet} from './worldDriveQaFleet.js?v=build-579-road-ribbon-surface-swarm-1';
+import {createWorldDriveQaRoutePlans,getWorldDriveQaRouteForAgent} from './worldDriveQaRoutePlan.js?v=build-581-remote-scenic-trail-network-1';
+import {createWorldDriveQaFleet} from './worldDriveQaFleet.js?v=build-581-remote-scenic-trail-network-1';
 import {createWorldDriveQaFleetCheckpointStore} from './worldDriveQaFleetCheckpointStore.js';
 
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
