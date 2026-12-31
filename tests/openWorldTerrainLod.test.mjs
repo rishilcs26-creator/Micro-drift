@@ -183,3 +183,25 @@ test('terrain LOD adjacency audit exposes multi-level jumps for coarse chunk lay
  assert.ok(stats.maxActiveAdjacentLodDelta>1);
  assert.equal(stats.activeAdjacentChunkPairs,24);
 });
+
+
+test('terrain LOD byte budget skips oversized replacements while building affordable chunks',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:2000,chunkSize:500,segments:[32,16,8,4],thresholds:[600,1200,1800]});
+ const batch=plan.updateBudgeted(1750,0,{maxBuilds:64,maxBuildBytes:1500});
+ const bytes=batch.reduce((sum,chunk)=>sum+chunk.positions.byteLength+chunk.indices.byteLength,0);
+ assert.ok(batch.length>0,'affordable coarse replacements should still progress');
+ assert.ok(batch.every(chunk=>chunk.segments===4),'high-detail replacements must be deferred when they exceed the byte budget');
+ assert.ok(bytes<=1500,'actual newly built geometry must stay inside the byte budget');
+ assert.ok(plan.getPendingCount()>0,'deferred high-detail work remains queued');
+ let guard=0;
+ while(plan.getPendingCount()>0&&guard++<100)plan.updateBudgeted(1750,0,{maxBuilds:8});
+ assert.equal(plan.getPendingCount(),0,'unbounded byte budget should drain the remaining work');
+});
+
+test('terrain LOD byte budget rejects zero, negative and non-finite limits',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:1000,chunkSize:500});
+ for(const maxBuildBytes of [0,-1,NaN,-Infinity]){
+  assert.throws(()=>plan.updateBudgeted(0,0,{maxBuildBytes}),RangeError);
+ }
+ assert.deepEqual(plan.updateBudgeted(0,0,{maxBuildBytes:Infinity}),[]);
+});
