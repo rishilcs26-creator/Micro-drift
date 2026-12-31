@@ -379,3 +379,11 @@ Update this handoff and the living system map after every meaningful integration
 - Aggregate step/error sums must remain safe integers. Invalid data is rejected before restore callbacks run.
 - Added direct-object regressions for unsafe scheduler/per-agent counters, fractional/unsafe collisions and aggregate precision overflow, explicitly asserting zero restore callbacks.
 - This closes the direct-restore bypass left by store-only hardening. Full exact-head validation is required before merge.
+
+
+## Session update — 2026-12-31 (Build 510 PC cascaded-shadow lifecycle)
+
+- Rebased the cascaded-shadow lifecycle hardening onto the current mainline after the original parallel PR conflicted with newer integration.
+- Teardown is idempotent and best-effort across all cascade maps, CSM resources, material callback restoration and original sun visibility/cast-shadow state.
+- Calls after disposal are guarded. The first cleanup exception is preserved and rethrown after remaining cleanup attempts.
+- Full exact-head regression validation is required before merge. Unit tests do not replace browser/GPU inspection.
