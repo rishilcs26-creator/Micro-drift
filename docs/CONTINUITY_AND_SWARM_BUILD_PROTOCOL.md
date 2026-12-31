@@ -379,3 +379,12 @@ Update this handoff and the living system map after every meaningful integration
 - Aggregate step/error sums must remain safe integers. Invalid data is rejected before restore callbacks run.
 - Added direct-object regressions for unsafe scheduler/per-agent counters, fractional/unsafe collisions and aggregate precision overflow, explicitly asserting zero restore callbacks.
 - This closes the direct-restore bypass left by store-only hardening. Full exact-head validation is required before merge.
+
+
+## Session update — 2026-12-31 (Build 509 PC cascaded-shadow disposal lifecycle)
+
+- Added an idempotent disposed state to the PC cascaded-shadow controller.
+- Post-disposal material setup, profile changes, shadow updates and resize operations are blocked.
+- Teardown now best-effort releases every cascade map, disposes/removes CSM, restores material callbacks and restores original sun visibility/cast-shadow state, then rethrows the first cleanup error if one occurred.
+- Added regressions for repeated disposal, blocked post-disposal operations and continuation of cleanup after a shadow-map disposal exception.
+- The first PR passed validation, but the base advanced with the direct QA checkpoint precision merge; the change is recreated on current main for clean integration.
