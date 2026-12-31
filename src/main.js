@@ -111,6 +111,7 @@ import { loadGarageSave, saveGarageSave } from './garagePersistence.js?v=tire-th
 import { createOpenWorldStuntPlan } from './openWorldStunts.js?v=open-world-stunts-1';
 import { createTrackSurfaceDetails } from './trackSurfaceSystem.js?v=surface-wear-1';
 import { buildTrackRibbon } from './trackRibbon.js?v=continuous-road-ribbon-1';
+import { getRoadSurfaceElevationProfile } from './roadSurfaceElevation.js?v=build-529-road-terrain-clearance-1';
 import { buildBridgePlan } from './roadsideInfrastructure.js?v=roadside-bridges-1';
 import { createOpenWorldBridgeColliders } from './openWorldBridgeCollision.js?v=road-bridge-pier-colliders-1';
 import { buildRoadsideLighting, createRoadsideLightingPlan } from './roadsideLighting.js?v=track-markings-1&build-489-shared-lamp-plan-1';
@@ -1829,7 +1830,7 @@ function buildWorld() {
         outerGeometry.setAttribute('uv',new THREE.Float32BufferAttribute(outer.uvs,2));
         outerGeometry.setIndex(outer.indices);outerGeometry.computeVertexNormals();outerGeometry.computeBoundingSphere();
         const earth= new THREE.Mesh(outerGeometry,earthworkMaterial);
-        earth.name='full-scale-road-earthwork-verge-'+i;earth.position.y=-.052;earth.receiveShadow=true;earth.castShadow=false;scene.add(earth);
+        earth.name='full-scale-road-earthwork-verge-'+i;earth.position.y=roadSurfaceLevels.earthwork;earth.receiveShadow=true;earth.castShadow=false;scene.add(earth);
       }
     }
     // Wide paved emergency shoulders give the full-scale routes a believable roadside recovery zone.
@@ -1842,16 +1843,17 @@ function buildWorld() {
         pavedGeometry.setAttribute('uv',new THREE.Float32BufferAttribute(paved.uvs,2));
         pavedGeometry.setIndex(paved.indices);pavedGeometry.computeVertexNormals();pavedGeometry.computeBoundingSphere();
         const hardShoulder=new THREE.Mesh(pavedGeometry,hardShoulderMaterial);
-        hardShoulder.name='full-scale-paved-emergency-shoulder-'+i;hardShoulder.position.y=-.039;hardShoulder.receiveShadow=true;hardShoulder.castShadow=false;scene.add(hardShoulder);
+        hardShoulder.name='full-scale-paved-emergency-shoulder-'+i;hardShoulder.position.y=roadSurfaceLevels.emergencyShoulder;hardShoulder.receiveShadow=true;hardShoulder.castShadow=false;scene.add(hardShoulder);
       }
     }
+    const roadSurfaceLevels=getRoadSurfaceElevationProfile(openWorldLayout);
     const shoulder=buildTrackRibbon(path.points,path.width+2.4,path.closed);
     const shoulderGeometry=new THREE.BufferGeometry();
     shoulderGeometry.setAttribute('position',new THREE.Float32BufferAttribute(shoulder.positions,3));
     shoulderGeometry.setAttribute('uv',new THREE.Float32BufferAttribute(shoulder.uvs,2));
     shoulderGeometry.setIndex(shoulder.indices);shoulderGeometry.computeVertexNormals();shoulderGeometry.computeBoundingSphere();
     const verge=new THREE.Mesh(shoulderGeometry,shoulderMaterial);verge.name='continuous-road-shoulder-'+i;
-    verge.position.y=-.034;verge.receiveShadow=true;verge.castShadow=false;scene.add(verge);
+    verge.position.y=roadSurfaceLevels.shoulder;verge.receiveShadow=true;verge.castShadow=false;scene.add(verge);
     const asphalt=buildTrackRibbon(path.points,path.width,path.closed);
     const roadGeometry=new THREE.BufferGeometry();
     roadGeometry.setAttribute('position',new THREE.Float32BufferAttribute(asphalt.positions,3));
@@ -1859,7 +1861,7 @@ function buildWorld() {
     roadGeometry.setIndex(asphalt.indices);roadGeometry.computeVertexNormals();roadGeometry.computeBoundingSphere();
     const roadMaterial=track.clone();roadMaterial.side=THREE.DoubleSide;if(weatherProfile){registerWeatherMaterial(roadMaterial);registerOpenWorldRoadWetnessMaterial(roadMaterial);}const roadMesh=new THREE.Mesh(roadGeometry,roadMaterial);
     roadMesh.name=openWorldLayout?'continuous-open-world-street-ribbon-'+i:'continuous-racing-road-ribbon';
-    roadMesh.position.y=-.026;roadMesh.receiveShadow=true;roadMesh.castShadow=false;scene.add(roadMesh);
+    roadMesh.position.y=roadSurfaceLevels.asphalt;roadMesh.receiveShadow=true;roadMesh.castShadow=false;scene.add(roadMesh);
   }
   // Two lightweight overhead bridge portals per destination create a readable
   // sense of built infrastructure. Their piers sit beyond the shoulder and
