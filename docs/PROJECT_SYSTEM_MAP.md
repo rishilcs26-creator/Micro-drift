@@ -1194,3 +1194,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - If a custom mesh visibility setter fails, the transition attempts to restore both representations and preserves the original error; the next sweep can retry from the unchanged logical state.
 - Added fault-injection regressions for proxy activation failure, rollback, retry and preservation of the original transition error.
 - Runtime module cache key refreshed. This protects scene consistency; no rendering-performance improvement is claimed.
+
+
+## Build 522 — Safe spatial instance partitioning
+
+- Spatial vegetation partitioning now rejects finite coordinates whose divided cell coordinates overflow JavaScript's safe-integer range.
+- Prevents imprecise cell keys and incorrect grouping for out-of-domain coordinates while preserving valid negative and boundary coordinates.
+- Added regressions for positive/negative overflow and the maximum safe cell-index boundary; refreshed the runtime module cache key.
+- This is input-integrity hardening, not a claim of additional world scale or rendering performance.
