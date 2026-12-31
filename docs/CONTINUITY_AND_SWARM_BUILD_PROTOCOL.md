@@ -419,3 +419,6 @@ Update this handoff and the living system map after every meaningful integration
 - Added tests for byte-budget deferrals and zero-work convergence snapshots.
 - These are CPU-side typed-array allocation estimates; no GPU residency or PC frame-time claim is implied.
 - Full exact-head regression validation is required before merge.
+
+
+- Follow-up: unlimited byte budgets are serialized as `null` in `lastUpdate.maxBuildBytes`, preserving JSON-safe browser QA snapshots. Added a regression for serialization with an unlimited budget.
