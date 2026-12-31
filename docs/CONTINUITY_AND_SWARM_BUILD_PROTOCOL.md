@@ -317,3 +317,11 @@ Update this handoff and the living system map after every meaningful integration
 - Build 500 terrain buffer audit initially passed 1,315/1,316 tests. The only failure was a fixture using an unsigned integer index array that cannot represent negative/fractional values.
 - Build 502 rebases the terrain audit onto the new mainline and corrects the fixture by using a Float32Array for the malformed-index case. The complete regression suite must pass on the exact new head before merge.
 - The audit remains read-only; the production QA fleet is not activated.
+
+
+## Session update — 2026-12-31 (Build 503 terrain GPU buffer type validation)
+
+- Added explicit runtime checks for supported terrain geometry typed-array classes.
+- Position arrays must be Float32Array; index arrays must be Uint8Array, Uint16Array or Uint32Array. Unsupported classes are counted independently and invalidate the geometry-integrity flag.
+- Regression coverage exercises unsupported Float64 position and Float32 index arrays while retaining existing malformed-value and out-of-range tests.
+- This is a structural compatibility check, not a browser GPU upload or visual correctness claim. Full exact-head validation is required.
