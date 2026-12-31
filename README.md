@@ -1,5 +1,7 @@
 # MACRO DRIFT — Open World Motorsport
 
+**Latest architecture direction: MSP (MACRO DRIFT Map System Project).** The project is evolving into an integrated system for building, streaming, simulating and validating all eleven explorable destinations. The shared spatial foundation uses metre-based coordinates, deterministic chunk identities and per-layer seeds; chunk-size candidates remain experimental until measured. Existing Three.js world, vehicle and QA systems are preserved and migrated incrementally.
+
 A landscape-first, full-scale open-world driving game targeting premium PC visuals and performance. Every destination now includes road-connected remote lookout, heritage-arch and ridge-observatory sites branching from its highland loop, eight additional scenic pull-offs on remote access trails, and mixed-use outer settlements. The optional discovery journal contains nineteen locations per destination, each remote-trail lookout linked to its trail by a terrain-following paved access apron and lined with terrain-following reflective edge markers, with a dedicated 5.8 m drivable connector shared by road rendering, traffic and autonomous route QA. Explore expansive destinations, drive connected roads, discover natural landscapes, and take performance cars through a cinematic third-person world. Optional racing challenges sit alongside free driving rather than replacing it. Mobile compatibility is secondary to the PC-first quality target.
 
 ## Game direction
