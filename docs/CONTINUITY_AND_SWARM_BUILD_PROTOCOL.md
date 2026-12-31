@@ -221,3 +221,12 @@ Update this handoff and the living system map after every meaningful integration
 - Build 489's exact merged commit Pages deployment run #52900744369 is queued/in progress; do not describe it as published until deployment completes successfully.
 - Build 490 adds eleven-destination route traversal using the actual live 2-build / 96 KiB typed-array geometry budget, measuring every returned batch and checking runtime telemetry, scene topology, buffer integrity and queue convergence.
 - This is Node-level planner/scene-registry integration coverage, not browser visual traversal or target-PC benchmarking.
+
+
+## Session update — 2026-12-31 (Build 491 QA fleet checkpoint storage)
+
+- Build 490 passed exact-head full validation run #52900811798 and merged as `7b341f97d3475a6bf8e641d693f62c01ff3d5288`.
+- Build 490's exact merged commit Pages deployment run #52900890744 is queued; verify its final deployment action before describing it as published.
+- Build 489 merged as `e8ee0b70226bbe5546f9da17740c76948be5449c` and its exact commit Pages deployment run #52900744369 completed successfully.
+- Build 491 adds an explicit, injected-storage adapter for saving/loading/clearing versioned QA fleet checkpoints, with schema validation and corrupted-data handling.
+- Persistence is opt-in through host calls; no background writes or automatic QA fleet activation occur.
