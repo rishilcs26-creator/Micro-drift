@@ -436,3 +436,12 @@ Update this handoff and the living system map after every meaningful integration
 - Exposes the smallest deferred geometry allocation estimate so operators can tune the configured byte allowance with evidence.
 - Added regressions for stalled and recovered states; no automatic budget escalation is performed.
 - Full exact-head regression validation required before merge.
+
+
+## Session update — 2026-12-31 (Build 517 terrain neighbour LOD relaxation)
+
+- Integrated neighbour relaxation on top of the already-merged Build 516 byte-budget stall diagnostics.
+- Desired chunk levels are relaxed across four-neighbour adjacency until every adjacent pair differs by at most one LOD level; player-nearest candidates remain first in the rebuild queue.
+- Existing chunk-count and byte budgets continue to bound active scene convergence. Build 516 stall reporting remains available for blocked work.
+- Added desired-state and converged-active-state continuity regressions, including a player-nearest detail check.
+- The first standalone branch was based before the scheduler diagnostics integration; this combined PR is created on current main.
