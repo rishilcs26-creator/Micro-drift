@@ -116,3 +116,25 @@ test('budgeted terrain update rejects invalid build budgets',()=>{
  assert.throws(()=>plan.updateBudgeted(0,0,{maxBuilds:101}),RangeError);
  assert.equal(plan.updateBudgeted(Number.NaN,0).length,0);
 });
+
+test('terrain LOD rejects non-finite height samples instead of publishing corrupt vertices',()=>{
+ for(const invalid of [NaN,Infinity,-Infinity]){
+  assert.throws(()=>createRegionalTerrainLodPlan({heightAt:()=>invalid,extent:500,chunkSize:500}),RangeError);
+ }
+});
+
+test('failed terrain chunk rebuild leaves the active LOD state unchanged and retryable',()=>{
+ let invalid=false;
+ const sampler=(x,z)=>invalid?NaN:heightAt(x,z);
+ const plan=createRegionalTerrainLodPlan({heightAt:sampler,extent:2000,chunkSize:500,segments:[32,16,8,4],thresholds:[600,1200,1800]});
+ const target=plan.chunks.find(c=>c.cx===7&&c.cz===4);
+ const previous=plan.getCurrentLod(target.id);
+ invalid=true;
+ assert.throws(()=>plan.updateBudgeted(1750,0,{maxBuilds:1}),RangeError);
+ assert.equal(plan.getCurrentLod(target.id),previous,'failed geometry must not be marked active');
+ assert.ok(plan.getPendingCount()>0,'failed work must remain pending');
+ invalid=false;
+ const rebuilt=plan.updateBudgeted(1750,0,{maxBuilds:1});
+ assert.equal(rebuilt.length,1);
+ assert.equal(plan.getCurrentLod(rebuilt[0].id),rebuilt[0].lod);
+});
