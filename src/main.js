@@ -2936,7 +2936,11 @@ async function launchSelectedGame(){
       if(!launchCar.parent)scene.add(launchCar);
       let vehicleLoad=launchCar.userData.referenceModelPromise;
       if(!vehicleLoad)throw new Error('The selected original GLB vehicle has not started loading.');
-      vehicleResult=await vehicleLoad;
+      try{
+        vehicleResult=await vehicleLoad;
+      }catch(vehicleLoadError){
+        vehicleResult={loaded:false,reason:'load-rejected',error:String(vehicleLoadError?.stack||vehicleLoadError?.message||vehicleLoadError)};
+      }
       if(vehicleResult?.loaded&&launchCar.userData.referenceModelLoaded)break;
       if(vehicleResult?.reason==='stale'&&attempt===0&&launchCar===car){
         launchCar.userData.referenceModelPromise=loadReferenceVehicleModel(launchCar,selectedVehicleId,{THREE,enableWheelSegmentation:true,mobileOptimized:false});
@@ -2945,7 +2949,16 @@ async function launchSelectedGame(){
       break;
     }
     if(launchCar!==car)throw new Error('The selected vehicle changed during startup. Please launch again.');
-    if(!vehicleResult?.loaded||!launchCar.userData.referenceModelLoaded)throw new Error('The selected GLB could not be prepared as the player vehicle: '+(vehicleResult?.error||vehicleResult?.reason||'unknown loading failure'));
+    if(!vehicleResult?.loaded||!launchCar.userData.referenceModelLoaded){
+      // Asset delivery or parsing failures must not make the entire game unlaunchable.
+      // makeCar() remains a complete, drivable procedural fallback until the GLB is available.
+      const fallbackReason=String(vehicleResult?.error||vehicleResult?.reason||'unknown loading failure');
+      launchCar.userData.referenceModelFallbackReason=fallbackReason;
+      console.error('Original vehicle GLB unavailable; starting with the complete procedural vehicle fallback.',fallbackReason);
+      showToast('ORIGINAL CAR UNAVAILABLE · BACKUP VEHICLE ACTIVE');
+    }else{
+      delete launchCar.userData.referenceModelFallbackReason;
+    }
     resetRaceProgress();
     // startGame owns the single vehicle reset; avoid resetting the powertrain twice.
     startGame();
