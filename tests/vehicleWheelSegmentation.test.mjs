@@ -208,3 +208,35 @@ test('wheel analysis exposes selected seed components and nearby alternatives fo
   ]);
   assert.ok(result.selectedWheelComponents.every(item=>item.nearbyCandidateCount===1));
 });
+
+
+test('multi-island wheel grouping supports a strict 60 mm centre gate',()=>{
+  const best=new Map([
+    ['rearLeft',{root:1,center:[-.32,-.1,-.2]}],
+    ['rearRight',{root:2,center:[-.32,-.1,.2]}],
+    ['frontLeft',{root:3,center:[.32,-.1,-.2]}],
+    ['frontRight',{root:4,center:[.32,-.1,.2]}]
+  ]);
+  const candidates=[
+    {root:1,center:[-.32,-.1,-.2]},
+    {root:2,center:[-.32,-.1,.2]},
+    {root:3,center:[.32,-.1,-.2]},
+    {root:4,center:[.32,-.1,.2]},
+    {root:10,center:[.35,-.1,-.2]},
+    {root:11,center:[.37,-.1,-.2]},
+    {root:12,center:[.42,-.1,-.2]}
+  ];
+  const assignments=assignWheelComponentRootsToAnchors(candidates,best,{
+    includeNearbyComponents:true,maxCenterDistance:.06
+  });
+  assert.equal(assignments.size,5);
+  assert.equal(assignments.get(10),2);
+  assert.equal(assignments.has(11),false);
+  assert.equal(assignments.has(12),false);
+  assert.equal(new Set(assignments.values()).size,4);
+});
+
+test('multi-island wheel grouping rejects an unsafe centre tolerance above 120 mm',()=>{
+  const best=new Map([['frontLeft',{root:1,center:[-.32,-.1,-.2]}]]);
+  assert.throws(()=>assignWheelComponentRootsToAnchors([],best,{maxCenterDistance:.121}),/between 0 and 0.12/);
+});
