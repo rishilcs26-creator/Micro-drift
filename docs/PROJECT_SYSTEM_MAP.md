@@ -1376,3 +1376,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Added per-destination fog near/far ranges to distinguish dense forest/urban visibility from open desert/plain and alpine sightlines.
 - Fog colour remains authored by each map; existing weather, mist, day/night and PC height-fog systems continue to modulate it.
 - No new post-processing pass or geometry is introduced. Browser atmosphere inspection and target-PC performance checks remain required.
+
+
+## Build 538 — regional atmospheric depth
+
+- Added per-destination fog near/far distances to distinguish dense forest/urban visibility from open desert/plain and alpine sightlines.
+- Fog colour remains map-authored; existing weather, mist, day/night and PC height-fog systems continue to modulate the selected range.
+- No new post-processing pass or geometry is introduced. Browser atmosphere inspection and target-PC performance checks remain required.
