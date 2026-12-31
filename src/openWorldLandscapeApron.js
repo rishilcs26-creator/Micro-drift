@@ -15,7 +15,7 @@ export function createLandscapeApronPlan({roads=[],extent=1600,segments=160,seed
  const flatRoadClearance=Math.max(roadClearance,detailRoadClearance)+2*cellRadius,queryMargin=flatRoadClearance+77,roadCellSize=128,roadIndex=new Map();
  const cellKey=(x,z)=>Math.floor(x/roadCellSize)+','+Math.floor(z/roadCellSize);
  const sampleMicroRelief=(x,z,nearest)=>{
-  const roadFade=smooth((nearest-flatRoadClearance)/110),edge=smooth((extent-Math.max(Math.abs(x),Math.abs(z)))/edgeFade);
+  const roadFade=smooth((nearest-flatRoadClearance)/110),microExtent=detailExtent>0?detailExtent:extent,microEdgeFade=detailExtent>0?Math.min(48,edgeFade):edgeFade,edge=smooth((microExtent-Math.max(Math.abs(x),Math.abs(z)))/microEdgeFade);
   const amplitude=Math.min(1.15,Math.max(0,nearest-flatRoadClearance)*maxRoadsideGrade*.12);
   const noise=(Math.sin(x*.016+seed*1.7)*Math.cos(z*.019-seed*.9)+Math.sin((x+z)*.024+seed*.43)*.4+Math.cos((x-z)*.024-seed*.71)*.3)/1.7;
   return amplitude*roadFade*edge*noise;
@@ -48,6 +48,27 @@ export function createLandscapeApronPlan({roads=[],extent=1600,segments=160,seed
   const height=Number.isFinite(gradeLimitedHeight)?gradeLimitedHeight:naturalHeight,index=iz*side+ix,microNearest=Math.min(nearest,flatRoadClearance+160),micro=sampleMicroRelief(x,z,microNearest);
   roadDistances[index]=microNearest;microRelief[index]=micro;heights[index]=Math.max(0,height+micro);positions.push(x,-.13+heights[index],z);
  }
+ // Relax vertex heights outward from the flat road corridor so adjacent terrain
+ // samples obey a conservative 2D grade bound, not merely a pointwise height cap.
+ let gradeRelaxedVertexCount=0;
+ if(valid.length){
+  const count=heights.length,queue=new Int32Array(count),queued=new Uint8Array(count),maxGradeStep=maxRoadsideGrade*step/Math.SQRT2;
+  let head=0,tail=0,pending=count;
+  for(let id=0;id<count;id++){queue[tail]=id;tail=(tail+1)%count;queued[id]=1;}
+  const relaxNeighbour=(id,neighbour)=>{
+   const limit=heights[id]+maxGradeStep;
+   if(heights[neighbour]>limit+1e-6){heights[neighbour]=limit;gradeRelaxedVertexCount++;if(!queued[neighbour]){queue[tail]=neighbour;tail=(tail+1)%count;pending++;queued[neighbour]=1;}}
+  };
+  while(pending>0){
+   const id=queue[head];head=(head+1)%count;pending--;queued[id]=0;
+   const ix=id%side,iz=Math.floor(id/side);
+   if(ix>0)relaxNeighbour(id,id-1);
+   if(ix<segments)relaxNeighbour(id,id+1);
+   if(iz>0)relaxNeighbour(id,id-side);
+   if(iz<segments)relaxNeighbour(id,id+side);
+  }
+  for(let id=0;id<count;id++)positions[id*3+1]=-.13+heights[id];
+ }
  for(let iz=0;iz<segments;iz++)for(let ix=0;ix<segments;ix++){
   const x=-extent+(ix+.5)*step,z=-extent+(iz+.5)*step;
   let roadBlocked=false;for(const road of roadIndex.get(cellKey(x,z))||[]){roadCandidateChecks++;if(distanceToRoadEnvelope(x,z,road)<roadClearance+cellRadius){roadBlocked=true;break;}}if(roadBlocked)continue;
@@ -70,5 +91,5 @@ export function createLandscapeApronPlan({roads=[],extent=1600,segments=160,seed
   const roadGradeLimit=Math.max(0,nearest-flatRoadClearance)*maxRoadsideGrade;
   return Math.min(detailed,roadGradeLimit);
  };
- return Object.freeze({positions:Object.freeze(positions),indices:Object.freeze(indices),segments,extent,vertexCount:(segments+1)**2,triangleCount:indices.length/3,heightAt,coarseHeightAt,detailExtent,detailMaxRelief,maxRelief,maxRoadsideGrade,landform,roadCandidateChecks});
+ return Object.freeze({positions:Object.freeze(positions),indices:Object.freeze(indices),segments,extent,vertexCount:(segments+1)**2,triangleCount:indices.length/3,heightAt,coarseHeightAt,detailExtent,detailMaxRelief,maxRelief,maxRoadsideGrade,landform,roadCandidateChecks,gradeRelaxedVertexCount});
 }
