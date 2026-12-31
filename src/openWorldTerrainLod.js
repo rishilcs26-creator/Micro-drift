@@ -4,7 +4,7 @@ const DEFAULT_SEGMENTS=Object.freeze([32,16,8,4]);
 const DEFAULT_THRESHOLDS=Object.freeze([1250,2750,4250]);
 function defaultNow(){return globalThis.performance?.now?.()??Date.now();}
 function validLevels(segments,thresholds){
- if(!Array.isArray(segments)||segments.length!==4||segments.some((n)=>!Number.isInteger(n)||n<2||n>64||(n&(n-1))!==0))return false;
+ if(!Array.isArray(segments)||segments.length!==4||segments.some((n)=>!Number.isInteger(n)||n<2||n>128||(n&(n-1))!==0))return false;
  if(!Array.isArray(thresholds)||thresholds.length!==3||thresholds.some((n)=>!Number.isFinite(n)||n<=0)||thresholds.some((n,i)=>i&&n<=thresholds[i-1]))return false;
  return true;
 }
@@ -161,7 +161,7 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
  }
  function geometryBytes(lod){
   const count=levels[lod],vertices=(count+1)*(count+1)+4*(count+1),indices=count*count*6+4*count*6;
-  return vertices*3*Float32Array.BYTES_PER_ELEMENT+indices*Uint32Array.BYTES_PER_ELEMENT;
+  return vertices*3*Float32Array.BYTES_PER_ELEMENT*2+indices*Uint32Array.BYTES_PER_ELEMENT;
  }
  function adjacencyStats(levelMap){
   let adjacentPairs=0,discontinuityCount=0,maxAdjacentLodDelta=0;
