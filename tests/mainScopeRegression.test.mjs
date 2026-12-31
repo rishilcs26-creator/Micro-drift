@@ -302,3 +302,11 @@ test('imported map selection is bound independently of optional menu wiring and 
   assert.match(main,/button\.dataset\.mapSelectionBound==='true'/);
   assert.ok(main.includes('Map cards are bound by bindCriticalMapSelection before optional UI setup.'));
 });
+
+test('native imported map geometry loads with stale-request protection and defers unvalidated road meshes',()=>{
+  assert.match(main,/import \{GLTFLoader\} from 'three\/addons\/loaders\/GLTFLoader\.js'/);
+  assert.match(main,/function loadImportedMapGeometry\(map,targetScene\)/);
+  assert.match(main,/generation!==importedMapAssetLoadGeneration\|\|scene!==targetScene/);
+  assert.match(main,/node\.name==='Base'\|\|node\.name==='Roads'\|\|node\.name==='Paths & Trails'/);
+  assert.match(main,/loadImportedMapGeometry\(map,scene\)/);
+});
