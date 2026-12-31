@@ -4,6 +4,7 @@ import { createWorldReplacementLifecycle } from './worldReplacementLifecycle.js?
 import { createWorldBuildContextRegistry } from './worldBuildContext.js?v=world-build-context-2';
 import { getWorldBuildResource } from './worldBuildContextAccess.js?v=world-context-access-1';
 import { applyImportedMapAssetTransform } from './importedMapAssetTransform.js?v=rebuild-imported-map-transform-1';
+import { classifyImportedMapMesh, summarizeImportedMapMeshes } from './importedMapLayerClassification.js?v=build-261-semantic-map-layers-1';
 import { updateVehicleWheelPresentation } from './vehicleWheelPresentation.js?v=rebuild-wheel-presentation-1';
 import { createFrameScheduler } from './runtimeFrameScheduler.js?v=rebuild-frame-scheduler-1';
 import { runRuntimeBootSequence } from './runtimeBootSequence.js?v=rebuild-runtime-boot-1';
@@ -955,22 +956,29 @@ function loadImportedMapGeometry(map,targetScene){
    // the map to a preview box or apply camera-distance / mobile-quality scaling.
    applyImportedMapAssetTransform(root);
    const layerCounts={rendered:0,terrain:0,roads:0,trails:0,other:0,triangles:0};
+   const meshLayerReports=[];
    root.traverse(node=>{
     if(!node.isMesh)return;
     node.visible=true;
     node.castShadow=pcGraphicsDevice;
     node.receiveShadow=true;
     node.frustumCulled=true;
-    const triangles=node.geometry?.index?node.geometry.index.count/3:(node.geometry?.attributes?.position?.count||0)/3;
-    layerCounts.triangles+=Math.floor(triangles);
+    const ancestors=[];
+    for(let parent=node.parent;parent&&parent!==root;parent=parent.parent)ancestors.push(parent);
+    const classification=classifyImportedMapMesh(node,{ancestors});
+    layerCounts.triangles+=classification.triangles;
     layerCounts.rendered++;
-    if(node.name==='Base')layerCounts.terrain++;
-    else if(node.name==='Roads')layerCounts.roads++;
-    else if(node.name==='Paths & Trails')layerCounts.trails++;
-    else layerCounts.other++;
+    layerCounts[classification.layer]++;
+    meshLayerReports.push(classification);
    });
+   const layerSummary=summarizeImportedMapMeshes(meshLayerReports);
    targetScene.add(root);
-   startupDiagnostics.record('imported-map-geometry-ready',{mapId:map.id,asset:map.geometryAsset,...layerCounts});
+   startupDiagnostics.record('imported-map-geometry-ready',{
+    mapId:map.id,asset:map.geometryAsset,...layerCounts,
+    classifiedMeshCount:layerSummary.classifiedMeshCount,
+    unclassifiedMeshCount:layerSummary.unclassifiedMeshCount,
+    layerGeometry:layerSummary.layers
+   });
   },
   onError:error=>startupDiagnostics.record('imported-map-geometry-unavailable',{mapId:map.id,asset:map.geometryAsset,message:String(error?.message||error)})
  });
