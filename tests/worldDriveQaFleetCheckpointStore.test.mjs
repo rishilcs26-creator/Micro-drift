@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createWorldDriveQaFleetCheckpointStore} from '../src/worldDriveQaFleetCheckpointStore.js';
+
+function fakeStorage(initial={}) {
+ const values=new Map(Object.entries(initial));
+ return {
+  getItem:key=>values.has(key)?values.get(key):null,
+  setItem:(key,value)=>values.set(key,String(value)),
+  removeItem:key=>values.delete(key),
+  values
+ };
+}
+const checkpoint={schemaVersion:1,mapIds:['north','south'],agentsPerMap:2,cursor:1,tick:4,totalSteps:8,totalErrors:0,agents:[{mapId:'north',agentIndex:0,steps:4,errors:0,nonFinite:0,collisions:1,offRoadSteps:2,coverage:['0:0'],state:{x:10}},{mapId:'north',agentIndex:1,steps:4,errors:0,nonFinite:0,collisions:0,offRoadSteps:0,coverage:['1:0'],state:{x:20}},{mapId:'south',agentIndex:0,steps:0,errors:0,nonFinite:0,collisions:0,offRoadSteps:0,coverage:[],state:{x:0}},{mapId:'south',agentIndex:1,steps:0,errors:0,nonFinite:0,collisions:0,offRoadSteps:0,coverage:[],state:{x:0}}]};
+
+test('QA fleet checkpoint store saves and reloads versioned fleet state',()=>{
+ const storage=fakeStorage(),store=createWorldDriveQaFleetCheckpointStore({storage});
+ assert.equal(store.has(),false);
+ const saved=store.save(checkpoint);
+ assert.equal(saved.saved,true);
+ assert.ok(saved.serializedLength>0);
+ assert.equal(store.has(),true);
+ assert.deepEqual(store.load(),checkpoint);
+});
+
+test('QA fleet checkpoint store isolates keys and clears only its own checkpoint',()=>{
+ const storage=fakeStorage({'macro-drift.qa-fleet-checkpoint.v1':'keep'});
+ const store=createWorldDriveQaFleetCheckpointStore({storage,key:'macro-drift.qa-fleet-checkpoint.test'});
+ store.save(checkpoint);
+ assert.equal(storage.getItem('macro-drift.qa-fleet-checkpoint.v1'),'keep');
+ assert.deepEqual(store.clear(),{cleared:true,key:'macro-drift.qa-fleet-checkpoint.test'});
+ assert.equal(store.has(),false);
+ assert.equal(store.load(),null);
+});
+
+test('QA fleet checkpoint store rejects unsupported checkpoint schemas',()=>{
+ const store=createWorldDriveQaFleetCheckpointStore({storage:fakeStorage()});
+ assert.throws(()=>store.save({schemaVersion:2,mapIds:[],agentsPerMap:1,agents:[]}),/schema version 1/);
+ assert.throws(()=>store.save(null),/schema version 1/);
+});
+
+test('QA fleet checkpoint store reports malformed and incompatible persisted data',()=>{
+ const storage=fakeStorage({'macro-drift.qa-fleet-checkpoint.v1':'{bad json'});
+ const store=createWorldDriveQaFleetCheckpointStore({storage});
+ assert.throws(()=>store.load(),/not valid JSON/);
+ storage.setItem(store.key,JSON.stringify({schemaVersion:9,mapIds:[],agentsPerMap:1,agents:[]}));
+ assert.throws(()=>store.load(),/unsupported or invalid schema/);
+});
+
+test('QA fleet checkpoint store validates injected storage and key configuration',()=>{
+ assert.throws(()=>createWorldDriveQaFleetCheckpointStore(),/requires getItem/);
+ assert.throws(()=>createWorldDriveQaFleetCheckpointStore({storage:fakeStorage(),key:'  '}),/non-empty string/);
+});
