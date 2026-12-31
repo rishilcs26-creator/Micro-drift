@@ -47,7 +47,10 @@ test('invalidating or disposing lifecycle rejects late results safely', () => {
   assert.deepEqual(h.disposed, [root]);
   h.lifecycle.request({ asset: 'late.glb', target, onReady: () => attached++ });
   h.lifecycle.dispose();
-  assert.equal(h.pending.length, 1);
+  assert.equal(h.pending.length, 2, 'dispose invalidates but cannot cancel the underlying loader request');
+  const lateRoot = {};
+  h.pending[1].resolve(lateRoot);
+  assert.deepEqual(h.disposed, [root, lateRoot]);
 });
 
 test('load errors and synchronous loader exceptions are reported only for current requests', () => {

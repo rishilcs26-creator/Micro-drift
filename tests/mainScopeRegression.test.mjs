@@ -331,8 +331,10 @@ test('imported 3MF geometry is converted from source millimetres and Z-up into m
   assert.match(transform,/root\.scale\.setScalar\(IMPORTED_MAP_SOURCE_TO_WORLD_SCALE\)/);
   assert.match(transform,/IMPORTED_MAP_SOURCE_TO_WORLD_SCALE = 6\.25/);
   assert.match(transform,/sourceUnits: 'millimetres'/);
-  assert.match(transform,/sourceUpAxis: 'Z'/);
-  assert.match(transform,/worldUpAxis: 'Y'/);
+  assert.match(transform,/sourceUpAxis: IMPORTED_MAP_SOURCE_UP_AXIS/);
+  assert.match(transform,/worldUpAxis: IMPORTED_MAP_WORLD_UP_AXIS/);
+  assert.match(transform,/export const IMPORTED_MAP_SOURCE_UP_AXIS = 'Z'/);
+  assert.match(transform,/export const IMPORTED_MAP_WORLD_UP_AXIS = 'Y'/);
 });
 
 test('imported map scenery loader uses generation-safe lifecycle and is wired into world construction',()=>{
