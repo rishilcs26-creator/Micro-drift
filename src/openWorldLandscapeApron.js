@@ -73,35 +73,29 @@ export function createLandscapeApronPlan({roads=[],extent=1600,segments=160,seed
   }
   for(let id=0;id<count;id++)positions[id*3+1]=-.13+heights[id];
  }
- // Relax only the road influence band; distant mountain slopes retain their authored profile.
+ // Relax only the road influence band with fixed-cost forward/backward sweeps.
+ // This is deterministic O(N) work and avoids a large work queue or global mountain flattening.
  let gradeRelaxationUpdateCount=0;
  if(valid.length){
-  const count=heights.length,queue=new Int32Array(count),queued=new Uint8Array(count);
   const bandStart=flatRoadClearance+120,bandEnd=flatRoadClearance+220,strictGrade=maxRoadsideGrade*.65;
   const gradeAt=id=>{
    const distance=roadDistances[id],t=smooth((distance-bandStart)/(bandEnd-bandStart));
    return strictGrade+(3.0-strictGrade)*t;
   };
-  const maxGradeStep=step/Math.SQRT2;
-  let head=0,tail=0,pending=0;
-  for(let id=0;id<count;id++){queue[tail]=id;tail=(tail+1)%count;queued[id]=1;pending++;}
-  const relaxNeighbour=(id,neighbour)=>{
-   const allowed=Math.min(gradeAt(id),gradeAt(neighbour))*maxGradeStep;
-   const limit=heights[id]+allowed;
-   if(heights[neighbour]>limit+1e-6){
-    heights[neighbour]=limit;gradeRelaxationUpdateCount++;
-    if(!queued[neighbour]){queue[tail]=neighbour;tail=(tail+1)%count;pending++;queued[neighbour]=1;}
+  const edgeLimit=(a,b)=>Math.min(gradeAt(a),gradeAt(b))*step/Math.SQRT2;
+  for(let pass=0;pass<2;pass++){
+   for(let iz=0;iz<=segments;iz++)for(let ix=0;ix<=segments;ix++){
+    const id=iz*side+ix;
+    if(ix>0){const n=id-1,limit=heights[n]+edgeLimit(n,id);if(heights[id]>limit+1e-6){heights[id]=limit;gradeRelaxationUpdateCount++;}}
+    if(iz>0){const n=id-side,limit=heights[n]+edgeLimit(n,id);if(heights[id]>limit+1e-6){heights[id]=limit;gradeRelaxationUpdateCount++;}}
    }
-  };
-  while(pending>0){
-   const id=queue[head];head=(head+1)%count;pending--;queued[id]=0;
-   const ix=id%side,iz=Math.floor(id/side);
-   if(ix>0)relaxNeighbour(id,id-1);
-   if(ix<segments)relaxNeighbour(id,id+1);
-   if(iz>0)relaxNeighbour(id,id-side);
-   if(iz<segments)relaxNeighbour(id,id+side);
+   for(let iz=segments;iz>=0;iz--)for(let ix=segments;ix>=0;ix--){
+    const id=iz*side+ix;
+    if(ix<segments){const n=id+1,limit=heights[n]+edgeLimit(n,id);if(heights[id]>limit+1e-6){heights[id]=limit;gradeRelaxationUpdateCount++;}}
+    if(iz<segments){const n=id+side,limit=heights[n]+edgeLimit(n,id);if(heights[id]>limit+1e-6){heights[id]=limit;gradeRelaxationUpdateCount++;}}
+   }
   }
-  for(let id=0;id<count;id++)positions[id*3+1]=-.13+heights[id];
+  for(let id=0;id<heights.length;id++)positions[id*3+1]=-.13+heights[id];
  }
  for(let iz=0;iz<segments;iz++)for(let ix=0;ix<segments;ix++){
   const x=-extent+(ix+.5)*step,z=-extent+(iz+.5)*step;
