@@ -370,3 +370,12 @@ Update this handoff and the living system map after every meaningful integration
 - Added explicit aggregate-overflow detection: individually safe agent step counts must not sum beyond Number.MAX_SAFE_INTEGER.
 - Expanded invalid-case coverage for totalErrors, per-agent errors/non-finite/off-road counters and aggregate overflow.
 - This supersedes the earlier narrower Build 506 checkpoint-counter branch; require full exact-head validation before merge.
+
+
+## Session update — 2026-12-31 (Build 509 PC cascaded-shadow disposal lifecycle)
+
+- Added an idempotent disposed state to the PC cascaded-shadow controller.
+- Post-disposal material setup, profile updates, shadow updates and resize operations are blocked.
+- Teardown now best-effort releases every cascade map, disposes/removes CSM, restores material callbacks and restores original sun visibility/cast-shadow state, then rethrows the first cleanup error if one occurred.
+- Added regressions for repeated disposal, blocked post-disposal operations and continuation of cleanup after a shadow-map disposal exception.
+- Full exact-head validation is required before merge.
