@@ -7,7 +7,7 @@ function isFleetCheckpoint(value){
  if(!Array.isArray(value.agents)||value.agents.length!==expectedAgentCount||!Number.isInteger(value.cursor)||value.cursor<0||value.cursor>=expectedAgentCount||![value.tick,value.totalSteps,value.totalErrors].every(nonnegativeInteger)||value.cursor!==value.totalSteps%expectedAgentCount)return false;
  const validAgents=value.agents.every((agent,index)=>{
   const expectedMapId=value.mapIds[Math.floor(index/value.agentsPerMap)],expectedAgentIndex=index%value.agentsPerMap;
-  return !!agent&&typeof agent==='object'&&agent.mapId===expectedMapId&&agent.agentIndex===expectedAgentIndex&&nonnegativeInteger(agent.steps)&&nonnegativeInteger(agent.errors)&&nonnegativeInteger(agent.nonFinite)&&Number.isFinite(agent.collisions)&&agent.collisions>=0&&nonnegativeInteger(agent.offRoadSteps)&&Array.isArray(agent.coverage)&&agent.coverage.every(cell=>typeof cell==='string');
+  return !!agent&&typeof agent==='object'&&agent.mapId===expectedMapId&&agent.agentIndex===expectedAgentIndex&&nonnegativeInteger(agent.steps)&&nonnegativeInteger(agent.errors)&&agent.errors<=agent.steps&&nonnegativeInteger(agent.nonFinite)&&agent.nonFinite<=agent.steps&&Number.isFinite(agent.collisions)&&agent.collisions>=0&&nonnegativeInteger(agent.offRoadSteps)&&agent.offRoadSteps<=agent.steps&&Array.isArray(agent.coverage)&&agent.coverage.every(cell=>typeof cell==='string')&&new Set(agent.coverage).size===agent.coverage.length;
  });
  if(!validAgents)return false;
  const totalAgentSteps=value.agents.reduce((sum,agent)=>sum+agent.steps,0),totalAgentErrors=value.agents.reduce((sum,agent)=>sum+agent.errors,0);
