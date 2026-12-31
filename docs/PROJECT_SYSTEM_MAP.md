@@ -1772,3 +1772,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Fixed a core-world startup failure at the distant mountain range generator. Destination relief and regional peak-width values are now checked for finite numeric values and clamped to the generator's documented supported ranges before the plan is created.
 - Invalid or missing destination metadata now falls back to a conservative, valid relief and width profile instead of aborting all world construction. Valid destination profiles retain their authored mountain silhouette settings.
 - Added regression coverage for the finite-value guards, range clamps, and the guarded mountain-plan call. This is a targeted startup guard; actual browser startup and all-map switching still require runtime verification after Pages deployment.
+
+
+## Build 607 — installable mobile web app
+
+- Added a standards-based web app manifest with standalone display, landscape orientation, game metadata, and 192/512 SVG app icons.
+- Added iOS home-screen metadata and app icon references to both the main and classic game entrypoints. On iPhone/iPad, the supported install path is Safari → Share → Add to Home Screen; Android browsers can offer Install app.
+- Added a same-origin service worker that caches the lightweight application shell and versioned JS/CSS/JSON/SVG assets. Large GLB/GLTF/3MF/ZIP and media files deliberately remain network-backed to avoid unexpectedly consuming mobile storage.
+- Offline support is therefore limited to the cached shell and assets; the full 3D game still requires network access for uncached world and vehicle binaries and external Three.js dependencies. This is an installable web app, not a signed native App Store/Play Store package.
+- The app is updated by the normal GitHub Pages deployment. Existing installs receive new app code after the service worker refreshes; no separate manual package download is required.
