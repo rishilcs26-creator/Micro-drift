@@ -824,3 +824,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Replace the global grade-relaxation variant with a bounded road influence band so distant mountains keep their authored steepness.
 - Relax the grid with a 48% safety grade near roads, transitioning to a permissive 3 m/m outside the 220–320 m band; exact road-envelope sampling and vertex clamps use the same safety budget.
 - Expand spatial-index coverage to the full influence band and add strict local-grade, mesh-envelope and grid-edge regressions. Exact-head CI and Pages deployment required before release.
+
+
+## Build 567 — autonomous map-wide QA fleet runtime
+
+- Activates the previously isolated fleet scheduler after successful world boot. It provisions 200 logical agents per destination across all eleven maps (2,200 total) and creates each `MacroDriftEngine` lazily on its first scheduled step.
+- The player engine is never passed into the fleet. Agents use the production physics engine and track colliders, route-following, deterministic off-road excursions, recovery and per-agent coverage/collision/handling telemetry.
+- Idle scheduler uses a 4 ms desktop budget with 8 steps per idle tick, reduced to 2 agents/1.5 ms on mobile and 2 agents while the player is actively driving. Work stops on pagehide; it does not run an unbounded background loop.
+- Checkpoints are persisted in browser local storage with primary/backup recovery. Telemetry is not uploaded to a backend. If browser storage is unavailable or over quota, the fleet continues in memory and reports the persistence error.
+- Exact-head regression and deployment are required. Target-PC profiling and long-duration fleet soak tests remain outstanding; do not claim a performance result before measurement.
