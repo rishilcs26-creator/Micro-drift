@@ -12,7 +12,7 @@ test('all eleven destinations sustain bounded terrain LOD traversal and converge
  for(const [mapIndex,id] of destinationIds.entries()){
   const map=MAPS[id];
   const heightAt=(x,z)=>Math.sin((x+mapIndex*137)*.0011)*8+Math.cos((z-mapIndex*83)*.0013)*11+Math.sin((x+z)*.0007)*3;
-  const plan=createRegionalTerrainLodPlan({heightAt,extent:5000,chunkSize:1000,segments:[32,16,8,4],thresholds:[1250,2750,4250]});
+  const plan=createRegionalTerrainLodPlan({heightAt,extent:5000,chunkSize:1000,segments:[128,64,32,16],thresholds:[1450,2950,4350]});
   const meshes=new Map(plan.chunks.map(chunk=>[chunk.id,makeMesh(chunk)]));
   assert.equal(plan.chunks.length,100, id+' initial regional chunk coverage');
   let builds=0;
@@ -46,9 +46,9 @@ test('all eleven destinations sustain bounded terrain LOD traversal and converge
 });
 
 
-test('all eleven destinations respect the live 96 KiB terrain geometry budget through route convergence',()=>{
+test('all eleven destinations respect the live 1664 KiB terrain geometry budget through route convergence',()=>{
  assert.deepEqual(Object.keys(MAPS),destinationIds);
- const buildBudget={maxBuilds:2,maxBuildBytes:96*1024};
+ const buildBudget={maxBuilds:2,maxBuildBytes:1664*1024};
  for(const [mapIndex,id] of destinationIds.entries()){
   const map=MAPS[id];
   const heightAt=(x,z)=>Math.sin((x+mapIndex*137)*.0011)*8+Math.cos((z-mapIndex*83)*.0013)*11+Math.sin((x+z)*.0007)*3;
@@ -56,7 +56,7 @@ test('all eleven destinations respect the live 96 KiB terrain geometry budget th
   const meshes=new Map(plan.chunks.map(chunk=>[chunk.id,makeMesh(chunk)]));
   let totalBuilds=0,totalBytes=0;
   const applyBatch=(changed)=>{
-   const bytes=changed.reduce((sum,chunk)=>sum+chunk.positions.byteLength+chunk.indices.byteLength,0);
+   const bytes=changed.reduce((sum,chunk)=>sum+chunk.positions.byteLength*2+chunk.indices.byteLength,0);
    assert.ok(changed.length<=buildBudget.maxBuilds,id+' live per-step chunk count cap');
    assert.ok(bytes<=buildBudget.maxBuildBytes,id+' live per-step geometry byte cap');
    totalBuilds+=changed.length;totalBytes+=bytes;
