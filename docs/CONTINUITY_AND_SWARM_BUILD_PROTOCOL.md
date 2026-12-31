@@ -3,7 +3,7 @@
 **Last refreshed:** 2026-12-31  
 **Canonical repository:** https://github.com/rishilcs26-creator/Micro-drift  
 **Canonical branch:** `main`  
-**Verified main HEAD at refresh:** `17466bad8ca8b9365205e94af438df9f7f47763c`
+**Verified main HEAD at refresh:** `da3e4fae772bcb22478327c27e1e204a1864ee40`
 
 This repository, not a long ChatGPT transcript, is the durable source of truth. A new chat/developer must resume from this file and `docs/PROJECT_SYSTEM_MAP.md` without asking the user to repeat decisions.
 
@@ -613,3 +613,15 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Add direct regression for 128-segment promotion and all-destination convergence under the production budget. Exact-head CI and target-PC profiling are required before merge.
 
 - Build 533 rebases the Build 532 terrain shader integration onto the latest main because concurrent integration advanced main after PR #833's green exact-head CI. Build 532's exact validation passed on `47d79279bbd811bd85eb706580a8c03784d478cd`; this new branch requires its own exact-head validation.
+
+
+## Build 533 — destination ground variation integrated
+
+- Main advanced to `da3e4fae772bcb22478327c27e1e204a1864ee40` through PR #835, connecting destination-authored macro variation to the shared PBR ground shader. This teardown branch is based on that latest main.
+
+## Build 534 — skinned-mesh skeleton resource teardown (in progress)
+
+- Branch: `build/534-skeleton-teardown-current-main`.
+- Rebased from the latest main after terrain material variation integration so current world visuals remain intact.
+- Extend deduplicated scene teardown to release shared skeleton resources and bone textures once; add failure and invalid-reference coverage.
+- Exact-head regression validation required before merge; GPU-driver memory release and target-PC runtime impact still require browser/hardware verification.

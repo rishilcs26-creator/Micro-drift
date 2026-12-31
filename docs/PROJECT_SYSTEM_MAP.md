@@ -1294,3 +1294,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Terrain geometry byte accounting includes position, generated normal and index buffers. The previous 96 KiB cap was below the actual geometry size of a 64-segment chunk and could permanently defer the highest detail tier.
 - Runtime telemetry validates normal buffers and reconciles all three geometry buffer classes against planner residency accounting.
 - Regression coverage checks high-detail promotion and all-eleven-destination budgeted convergence. Target-PC frame-time and memory benchmarks remain required.
+
+
+## Build 534 — skinned-mesh skeleton resource teardown
+
+- Extend the existing whole-subtree resource collector to deduplicate Skeleton objects alongside shared geometries and materials.
+- Dispose each skeleton once after collection, allowing Three.js to release skeleton-owned bone textures without duplicate disposal.
+- Preserve best-effort cleanup: one failed skeleton disposer increments the failure count but does not block other releases.
+- Report skeleton counts/disposals in the immutable teardown result; add shared-skeleton, failure and non-disposable-reference tests.
