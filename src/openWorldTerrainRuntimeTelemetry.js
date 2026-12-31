@@ -1,6 +1,6 @@
 // Read-only bridge from the terrain LOD planner into browser QA snapshots.
 // Planner byte counts describe typed-array geometry buffers, not total GPU residency.
-export function snapshotOpenWorldTerrainRuntime({plan=null,meshes=null,mapId=null}={}){
+export function snapshotOpenWorldTerrainRuntime({plan=null,meshes=null,mapId=null,buildBudget=null}={}){
  if(!plan)return null;
  if(typeof plan.getStats!=='function'||typeof plan.getCurrentLod!=='function'||!Array.isArray(plan.segments))throw new TypeError('Terrain LOD runtime snapshot requires a compatible planner');
  const stats=plan.getStats();
@@ -23,5 +23,5 @@ export function snapshotOpenWorldTerrainRuntime({plan=null,meshes=null,mapId=nul
  const adjacencyCoverageValid=expectedAdjacentChunkPairs!==null&&stats.activeAdjacentChunkPairs===expectedAdjacentChunkPairs&&stats.desiredAdjacentChunkPairs===expectedAdjacentChunkPairs;
  const activeLodContinuityValid=adjacencyCoverageValid&&stats.activeLodDiscontinuityCount===0&&stats.maxActiveAdjacentLodDelta<=1;
  const desiredLodContinuityValid=adjacencyCoverageValid&&stats.desiredLodDiscontinuityCount===0&&stats.maxDesiredAdjacentLodDelta<=1;
- return Object.freeze({mapId:typeof mapId==='string'?mapId:null,...stats,expectedAdjacentChunkPairs,adjacencyCoverageValid,activeLodContinuityValid,desiredLodContinuityValid,sceneMeshCount,sceneMeshCountMatchesPlan:sceneMeshCount===stats.chunkCount,missingChunkMeshCount,unknownChunkMeshCount,mismatchedChunkGeometryCount,sceneMeshTopologyMatchesPlan,actualPositionBufferBytes,actualIndexBufferBytes,actualGeometryBufferBytes:actualPositionBufferBytes+actualIndexBufferBytes,missingPositionAttributeCount,missingIndexBufferCount,geometryStructureValid:sceneMeshTopologyMatchesPlan&&missingPositionAttributeCount===0&&missingIndexBufferCount===0});
+ return Object.freeze({mapId:typeof mapId==='string'?mapId:null,...stats,buildBudget:buildBudget&&typeof buildBudget==='object'?Object.freeze({...buildBudget}):null,expectedAdjacentChunkPairs,adjacencyCoverageValid,activeLodContinuityValid,desiredLodContinuityValid,sceneMeshCount,sceneMeshCountMatchesPlan:sceneMeshCount===stats.chunkCount,missingChunkMeshCount,unknownChunkMeshCount,mismatchedChunkGeometryCount,sceneMeshTopologyMatchesPlan,actualPositionBufferBytes,actualIndexBufferBytes,actualGeometryBufferBytes:actualPositionBufferBytes+actualIndexBufferBytes,missingPositionAttributeCount,missingIndexBufferCount,geometryStructureValid:sceneMeshTopologyMatchesPlan&&missingPositionAttributeCount===0&&missingIndexBufferCount===0});
 }
