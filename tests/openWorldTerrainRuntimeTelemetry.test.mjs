@@ -83,9 +83,10 @@ test('runtime terrain telemetry rejects non-finite position values and out-of-ra
 
 test('runtime terrain telemetry rejects negative and fractional index entries',()=>{
  const plan=createRegionalTerrainLodPlan({heightAt,extent:1000,chunkSize:500}),meshes=sceneMeshes(plan);
- const indices=meshes.get(0).geometry.index.array;
- indices[0]=-1;
- indices[1]=1.5;
+ const geometry=meshes.get(0).geometry;
+ geometry.index.array=new Float32Array(geometry.index.array.length);
+ geometry.index.array[0]=-1;
+ geometry.index.array[1]=1.5;
  const snapshot=snapshotOpenWorldTerrainRuntime({plan,meshes,mapId:'integrity'});
  assert.equal(snapshot.invalidIndexValueCount,2);
  assert.equal(snapshot.outOfRangeIndexCount,0);
