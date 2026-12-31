@@ -1333,3 +1333,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Fixed a release-blocking JavaScript temporal-dead-zone error in the open-world road ribbon loop. The road elevation profile is now computed immediately after the current road path is selected, before earthwork, emergency shoulder, shoulder and asphalt meshes consume it.
 - Keeps one profile calculation per road iteration and preserves the positive road-layer elevation values and legacy circuit behavior.
 - Added regression coverage asserting declaration order for all four rendered road layers.
+
+
+## Build 546 — destination-specific architectural massing
+
+- Added eleven distinct building massing profiles: mountain lodge, coastal pavilion, adobe courtyard, timber longhouse, lake pavilion, terrace villa, redwood hall, heritage row, sawtooth factory, prairie barn and frontier homestead.
+- Each profile applies its own footprint and height scaling before candidate placement, so road-clearance and cross-building spacing tests use the enlarged authored envelope.
+- The renderer adds style-specific upper volumes, wings, columns, roof monitors and structural supports through the existing instanced static-box batching callback; no new per-building material class or mesh submission path is introduced.
+- All added positions are transformed through the building's local orientation helper, preserving rotated building alignment.
+- Regression coverage checks eleven-way silhouette identity, per-destination footprint variation, plan metadata and batched geometry emission. Browser visual inspection and target-PC instance/CPU/GPU profiling remain required.
