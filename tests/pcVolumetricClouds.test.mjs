@@ -79,7 +79,9 @@ test('PC volumetric clouds are wired to the desktop open-world weather loop and 
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  assert.match(main,/createPCVolumetricClouds\(THREE,scene,camera/);
  assert.match(main,/const pcCloudState=getWorldEnvironmentState\('pcCloudState'\);if\(pcGraphicsDevice&&pcCloudState\)updatePCVolumetricClouds\(pcCloudState/);
- assert.match(main,/setWorldEnvironmentState\('pcCloudState',createPCVolumetricClouds/);\n assert.match(main,/disposePCVolumetricClouds\(getWorldEnvironmentState\('pcCloudState'\)\)/);\n assert.match(main,/getWorldEnvironmentState\('pcCloudState'\)/);
+ assert.match(main,/setWorldEnvironmentState\('pcCloudState',createPCVolumetricClouds/);
+ assert.match(main,/disposePCVolumetricClouds\(environmentBundle\.getState\('pcCloudState'\)\)/);
+ assert.match(main,/getWorldEnvironmentState\('pcCloudState'\)/);
  assert.match(html,/pc-volumetric-clouds-2/);
 });
 
