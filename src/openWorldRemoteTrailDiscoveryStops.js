@@ -18,14 +18,26 @@ export function createOpenWorldRemoteTrailDiscoveryStops({
  if(!Number.isInteger(seed)||!finite(minSpacing)||minSpacing<100||!finite(length)||length<18||length>42||!finite(width)||width<8||width>18||!finite(halfExtent)||halfExtent<4800)throw new RangeError('Remote lookout placement settings are invalid');
  const stops=[];
  for(let i=0;i<trails.length;i++){
-  const trail=trails[i],baseSide=(Math.imul(seed+i*7919,2654435761)>>>0)&1?1:-1,offset=trail.width*.5+width*.5+4;
+  const trail=trails[i],baseSide=(Math.imul(seed+i*7919,2654435761)>>>0)&1?1:-1,baseOffset=trail.width*.5+width*.5+4;
   let selected=null;
-  for(const t of [.62,.68,.74,.56])for(const side of [baseSide,-baseSide]){
+  // Search the full usable ribbon rather than a narrow cluster of fixed samples.
+  // A small outward offset expansion handles tight topography while keeping each
+  // pull-off visibly connected to its trail and within a short drive of the road.
+  const samples=[.18,.26,.34,.42,.50,.58,.66,.74,.82,.90];
+  const offsets=[baseOffset,baseOffset+12,baseOffset+24];
+  const candidates=[];
+  for(const t of samples)for(const side of [baseSide,-baseSide])for(const offset of offsets){
    const {point,yaw}=sampleTrail(trail,t),x=point[0]+Math.cos(yaw)*side*offset,z=point[1]-Math.sin(yaw)*side*offset,candidate={x,z};
    if(Math.hypot(x,z)+length*.5>halfExtent-20)continue;
    if(districts.some(d=>d&&finite(d.x)&&finite(d.z)&&distance(candidate,d)<minSpacing))continue;
    if([...reservedStops,...stops].some(other=>other&&finite(other.x)&&finite(other.z)&&distance(candidate,other)<minSpacing))continue;
-   selected=Object.freeze({x,z,yaw,side,length,width,kind:'remote-lookout',remoteTrailIndex:i,remoteTrailName:NAMES[i]});break;
+   candidates.push({x,z,yaw,side,length,width,offset});
+  }
+  if(candidates.length){
+   candidates.sort((a,b)=>b.offset-a.offset);
+   const pick=(Math.imul(seed+i*7919,2246822519)>>>0)%Math.min(candidates.length,6);
+   const candidate=candidates[pick];
+   selected=Object.freeze({x:candidate.x,z:candidate.z,yaw:candidate.yaw,side:candidate.side,length,width,kind:'remote-lookout',remoteTrailIndex:i,remoteTrailName:NAMES[i]});
   }
   if(!selected)throw new Error('Unable to place a clear remote lookout for trail '+(i+1));
   stops.push(selected);
