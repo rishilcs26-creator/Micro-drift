@@ -182,9 +182,6 @@ import { getOpenWorldMountainProfile } from './openWorldMountainProfiles.js?v=bu
 import { getOpenWorldMountainEcologyProfile } from './openWorldMountainEcologyProfiles.js?v=build-540-destination-mountain-ecology-1';
 import { createMountainPoolRippleConfig } from './openWorldPoolRipples.js?v=mountain-pool-ripples-1';
 import { createMountainStreamFlowConfig } from './openWorldStreamFlow.js?v=mountain-stream-flow-1';
-import { createScenicStopPlan } from './openWorldScenicStops.js?v=scenic-stops-1';
-import { createOpenWorldOuterSettlementDiscoveryStops } from './openWorldOuterSettlementDiscoveryStops.js?v=outer-settlement-discovery-sites-1';
-import { createOpenWorldRemoteTrailDiscoveryStops } from './openWorldRemoteTrailDiscoveryStops.js?v=build-590-remote-lookout-discoveries-1';
 import { createOpenWorldRemoteLookoutAccessPads } from './openWorldRemoteLookoutAccessPads.js?v=build-592-remote-lookout-access-aprons-1';
 import { createOpenWorldScenicStopColliders } from './openWorldScenicStopCollision.js?v=build-590-nineteen-scenic-collisions-1';
 import { createOpenWorldDiscoveryPlan, findNearbyOpenWorldDiscovery, countOpenWorldDiscoveries } from './openWorldDiscoveries.js?v=build-590-nineteen-open-world-discoveries-1';
@@ -1510,12 +1507,9 @@ function buildWorld() {
     // Scenic stops are optional dressing: invalid or unavailable stop data must
     // never prevent the core 3D driving world from starting.
     try{
-      if(Array.isArray(trackData.roads)&&Array.isArray(openWorldLayout.districts)){
-        const mapSeed=Object.keys(MAPS).indexOf(map.id);
-         const innerScenicStops=createScenicStopPlan({roads:trackData.roads.filter(road=>!road.settlementId&&!road.kind?.startsWith('remote-')),districts:openWorldLayout.districts,seed:mapSeed+901,count:3});
-         const outerSettlementStops=createOpenWorldOuterSettlementDiscoveryStops({settlements:openWorldLayout.outerSettlements,roads:trackData.roads,reservedStops:innerScenicStops.stops,seed:mapSeed+2201});
-         const remoteTrailStops=createOpenWorldRemoteTrailDiscoveryStops({trails:openWorldLayout.ribbons.filter(path=>path.kind==='remote-scenic-trail'),districts:openWorldLayout.districts,reservedStops:[...innerScenicStops.stops,...outerSettlementStops.stops],seed:mapSeed+3201});
-         const scenicStops={stops:[...innerScenicStops.stops,...outerSettlementStops.stops,...remoteTrailStops.stops],count:innerScenicStops.count+outerSettlementStops.count+remoteTrailStops.count};
+      if(Array.isArray(openWorldLayout.scenicStops?.stops)){
+        if(openWorldLayout.scenicStopError)throw new Error(openWorldLayout.scenicStopError);
+        const scenicStops=openWorldLayout.scenicStops;
         OPEN_WORLD_SCENIC_STOP_COLLIDERS=createOpenWorldScenicStopColliders(scenicStops.stops);
         activeOpenWorldDiscoveries=createOpenWorldDiscoveryPlan({stops:scenicStops.stops,destinationId:map.id}).discoveries;
         const discoveryLandmarkPlan=createOpenWorldDiscoveryLandmarkPlan({stops:scenicStops.stops,discoveries:activeOpenWorldDiscoveries});
