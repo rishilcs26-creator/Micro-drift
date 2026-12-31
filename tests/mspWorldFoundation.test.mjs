@@ -9,6 +9,15 @@ test('MSP catalogue maps all eleven existing destination identities without repl
  assert.deepEqual(MSP_MAP_CATALOGUE.map(map=>map.name),Object.values(MAPS).map(map=>map.name));
 });
 
+test('MSP accepts each imported destination without changing the legacy catalogue',()=>{
+ for(const mapId of ['bigsur','waikiki01','waikiki02','waikiki03','waikiki04','waikiki05','waikiki06']){
+  const config=createMspWorldConfig({mapId,seed:19});
+  assert.equal(config.mapId,mapId);
+  assert.ok(config.mapName.length>0);
+  assert.equal(config.units,'metres');
+ }
+});
+
 test('world config declares one metre-based x/z ground plane and configurable experimental chunks',()=>{
  const config=createMspWorldConfig({mapId:'desk',seed:7});
  assert.equal(config.units,'metres');
