@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { auditImportedMapScene } from '../src/importedMapSceneAudit.js';
+
+test('aggregates world-space bounds and geometry independently by semantic layer',()=>{
+ const report=auditImportedMapScene([
+  {name:'Road_A',layer:'roads',triangles:12,vertices:36,hierarchy:['World','Roads','Road_A'],materialNames:['Asphalt'],bounds:{min:[-5,1,-2],max:[5,2,2]}},
+  {name:'Ground',layer:'terrain',triangles:30,vertices:60,hierarchy:['World','Terrain','Ground'],materialNames:['Soil'],bounds:{min:[-20,-1,-20],max:[20,3,20]}}
+ ]);
+ assert.equal(report.meshCount,2);assert.equal(report.totalTriangles,42);
+ assert.deepEqual(report.worldBounds.min,[-20,-1,-20]);assert.deepEqual(report.worldBounds.max,[20,3,20]);
+ assert.deepEqual(report.layers.roads.bounds.dimensions,[10,1,4]);assert.equal(report.layers.roads.triangles,12);
+});
+test('flags missing and degenerate bounds without inventing spatial coverage',()=>{
+ const report=auditImportedMapScene([
+  {name:'NoBounds',layer:'other',triangles:2,vertices:6},
+  {name:'Flat',layer:'roads',triangles:4,vertices:8,bounds:{min:[0,0,0],max:[1,0,1]}}
+ ]);
+ assert.equal(report.missingBounds,1);assert.equal(report.zeroAreaBounds,1);
+ assert.equal(report.worldBounds.min[1],0);assert.equal(report.worldBounds.max[1],0);
+});
+test('reports duplicate node names and preserves full hierarchy/material provenance',()=>{
+ const report=auditImportedMapScene([
+  {name:'Mesh',layer:'other',hierarchy:['Scene','Group A','Mesh'],materialNames:['M1']},
+  {name:'Mesh',layer:'other',hierarchy:['Scene','Group B','Mesh'],materialNames:['M2']}
+ ]);
+ assert.deepEqual(report.duplicateNames,[{name:'Mesh',count:2}]);
+ assert.deepEqual(report.meshes[1].hierarchy,['Scene','Group B','Mesh']);
+ assert.deepEqual(report.meshes[0].materialNames,['M1']);
+});
+test('empty scene produces finite zero-valued summary and no bounds',()=>{
+ const report=auditImportedMapScene([]);
+ assert.equal(report.meshCount,0);assert.equal(report.totalTriangles,0);
+ assert.equal(report.worldBounds,null);assert.deepEqual(report.hierarchyDepth,{min:0,max:0});
+});

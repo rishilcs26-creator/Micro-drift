@@ -2,6 +2,14 @@
 
 > Maintained in the repository. Refresh the complete file/test inventory with `node scripts/generateProjectSystemMap.mjs`. This map distinguishes implemented source, automated checks, runtime proof and planned direction; a module existing is not proof that its feature is finished.
 
+## Imported-world scene forensics — Build 262
+
+- The imported GLB traversal now records each mesh's full named hierarchy, material names, semantic layer, triangle/vertex counts and transformed world-space bounds after the canonical 6.25-unit scale and Z-up to Y-up transform.
+- `src/importedMapSceneAudit.js` aggregates scene and per-layer bounds, hierarchy depth, duplicate node names, missing bounds and degenerate bounds. These measurements expose whether a nominal road layer is actually present, spatially located and represented by non-degenerate geometry.
+- The audit is diagnostic and read-only: it does not modify source geometry, classify ambiguous layers by guesswork, create road collision, or claim tyre-contact integration. Generated road ribbons and collision registries remain separate systems.
+- Runtime evidence is emitted in the existing `imported-map-geometry-ready` startup event as `sceneAudit`; browser repair packets can inspect the exact mesh hierarchy and bounds instead of relying only on layer counts.
+- Automated tests cover per-layer spatial aggregation, missing/degenerate bounds, duplicate names and provenance preservation. Actual Waikiki 07 source geometry still requires a fresh browser repair packet before concluding whether roads are missing or merely mislabelled.
+
 ## Map selection and page lifecycle diagnostics
 
 - The nine-map preference validator is synchronized with the active destination catalogue; Agumbe and Waikiki 07 must round-trip through player preferences.

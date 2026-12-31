@@ -5,6 +5,7 @@ import { createWorldBuildContextRegistry } from './worldBuildContext.js?v=world-
 import { getWorldBuildResource } from './worldBuildContextAccess.js?v=world-context-access-1';
 import { applyImportedMapAssetTransform } from './importedMapAssetTransform.js?v=rebuild-imported-map-transform-1';
 import { classifyImportedMapMesh, summarizeImportedMapMeshes } from './importedMapLayerClassification.js?v=build-261-semantic-map-layers-1';
+import { auditImportedMapScene } from './importedMapSceneAudit.js?v=build-262-imported-world-scene-forensics-1';
 import { updateVehicleWheelPresentation } from './vehicleWheelPresentation.js?v=rebuild-wheel-presentation-1';
 import { createFrameScheduler } from './runtimeFrameScheduler.js?v=rebuild-frame-scheduler-1';
 import { runRuntimeBootSequence } from './runtimeBootSequence.js?v=rebuild-runtime-boot-1';
@@ -955,6 +956,7 @@ function loadImportedMapGeometry(map,targetScene){
    // Preserve the authored imported-map dimensions and orientation. Do not fit
    // the map to a preview box or apply camera-distance / mobile-quality scaling.
    applyImportedMapAssetTransform(root);
+   root.updateMatrixWorld(true);
    const layerCounts={rendered:0,terrain:0,roads:0,trails:0,other:0,triangles:0};
    const meshLayerReports=[];
    root.traverse(node=>{
@@ -966,18 +968,30 @@ function loadImportedMapGeometry(map,targetScene){
     const ancestors=[];
     for(let parent=node.parent;parent&&parent!==root;parent=parent.parent)ancestors.push(parent);
     const classification=classifyImportedMapMesh(node,{ancestors});
+    const geometry=node.geometry;
+    if(geometry&&!geometry.boundingBox&&typeof geometry.computeBoundingBox==='function')geometry.computeBoundingBox();
+    const worldBounds=geometry?.boundingBox?new THREE.Box3().copy(geometry.boundingBox).applyMatrix4(node.matrixWorld):null;
+    const bounds=worldBounds&&!worldBounds.isEmpty()?{
+     min:[worldBounds.min.x,worldBounds.min.y,worldBounds.min.z],
+     max:[worldBounds.max.x,worldBounds.max.y,worldBounds.max.z]
+    }:null;
+    const materialList=Array.isArray(node.material)?node.material:node.material?[node.material]:[];
+    const hierarchy=[...ancestors].reverse().map(parent=>String(parent.name||'(unnamed)')).concat(String(node.name||'(unnamed)'));
     layerCounts.triangles+=classification.triangles;
     layerCounts.rendered++;
     layerCounts[classification.layer]++;
-    meshLayerReports.push(classification);
+    meshLayerReports.push({...classification,name:String(node.name||''),hierarchy,
+     materialNames:materialList.map(material=>String(material?.name||'')),bounds});
    });
    const layerSummary=summarizeImportedMapMeshes(meshLayerReports);
+   const sceneAudit=auditImportedMapScene(meshLayerReports);
    targetScene.add(root);
    startupDiagnostics.record('imported-map-geometry-ready',{
     mapId:map.id,asset:map.geometryAsset,...layerCounts,
     classifiedMeshCount:layerSummary.classifiedMeshCount,
     unclassifiedMeshCount:layerSummary.unclassifiedMeshCount,
-    layerGeometry:layerSummary.layers
+    layerGeometry:layerSummary.layers,
+    sceneAudit
    });
   },
   onError:error=>startupDiagnostics.record('imported-map-geometry-unavailable',{mapId:map.id,asset:map.geometryAsset,message:String(error?.message||error)})
