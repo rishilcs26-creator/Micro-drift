@@ -1741,3 +1741,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The selected open-world destination now builds the shared MSP road graph from its generated road centreline segments.
 - Runtime diagnostics expose immutable graph topology and connected-component metrics, plus the graph construction duration.
 - This is runtime graph construction and telemetry only. The in-game minimap, traffic, player navigation and autonomous QA route assignment are not yet graph-driven. Startup cost still requires representative-PC profiling.
+
+## Imported destination catalogue and regression audit — 31 Dec 2026
+
+- The selectable open-world catalogue is now the seven imported destination IDs in `IMPORTED_MAPS`: Big Sur and six distinct Waikiki source models. Legacy `MAPS` entries remain internal generation templates where explicitly referenced; they are not the player-facing catalogue.
+- Imported heightfields are sampled through the selected map's terrain adapter and blended into the generated apron/road environment. This is not yet a complete native 3MF mesh import: source object meshes, layer-specific material reconstruction and detailed collision conversion remain separate asset-pipeline work.
+- Persisted preferences are validated against `ACTIVE_MAPS` before startup; unknown legacy IDs fall back to the first imported destination. Critical map-card handlers bind independently of optional UI setup and guard against duplicate registration.
+- The full Node regression suite currently contains 1,579 tests. The latest failed run exposed one stale assertion in `tests/engine.test.mjs` that still required the pre-import preference expression. That assertion has been updated to check the current validated-catalogue contract. The follow-up run for commit `7221f5b1e4376274b7a19439b9797df0c2c3f29d` is pending; no passing result is claimed until Actions completes.
+- Audit boundary: syntax checks and deterministic unit/integration tests cannot prove browser rendering, map-card interaction on device, memory stability, or target-PC frame times. Those require a published build and browser/hardware profiling. Avoid broad refactors without profiling evidence; preserve the existing vehicle physics and resource-ownership contracts.
