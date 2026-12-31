@@ -155,7 +155,7 @@ Repository inventory at the time this map was authored: **216 JavaScript source 
 | Vehicle assets | `src/referenceVehicleModels.js`, `src/vehicleWheelSegmentation.js`, `src/vehicleGrounding.js`, `src/vehiclePBR*.js`, `scripts/*Vehicle*.mjs` | Original GLB loading, wheel diagnostics, fit/grounding, PBR finish and mobile LOD pipeline. |
 | PC visual quality | `src/pc*.js`, `src/postProcessing.js` | PC graphics profiles, adaptive resolution, GPU timing, cascaded shadows, reflections, fog, heat haze and volumetric smoke. |
 | Player/gameplay | `src/inputControls.js`, `src/viewCameras.js`, `src/rivalAI.js`, `src/raceProgression.js`, `src/route*.js`, `src/stunt*.js` | Driving input, camera modes, rival drivers, race flow, routes, recovery and stunts. |
-| QA and diagnostics | `src/worldDriveQaFleetRuntime.js`, `src/worldDriveQaFleet.js`, `src/sessionDiagnostics.js`, `src/startupDiagnostics.js` | Isolated 2,200-agent per-destination route QA fleet (200 per map), open-world-only, idle-time sliced and separate from player physics; offline regression checks and browser diagnostics. |
+| QA and diagnostics | `src/worldDriveQaFleetRuntime.js`, `src/worldDriveQaFleet.js`, `src/collisionSpatialGrid.js`, `src/sessionDiagnostics.js`, `src/startupDiagnostics.js` | Isolated 2,200-agent fleet (200 per destination), six driving profiles, analytical 10 km survey and active-map rendered static-collider QA through a separate query cursor; time-sliced, checkpointed and separate from player physics. |
 | Build and validation | `scripts/*.mjs`, `tests/*.test.mjs`, `.github/workflows/*.yml` | Asset intake, code checks, regression tests, vehicle diagnostics and deployment. |
 
 ## Destination roster
@@ -174,8 +174,9 @@ Repository inventory at the time this map was authored: **216 JavaScript source 
 
 ## QA execution policy
 
-- The production runtime activates the isolated route QA fleet only while open-world mode is selected: 200 logical agents per destination across eleven maps (2,200 total). Engines are lazy-created, scheduler work is idle-time sliced, and no agent shares the player's physics engine. Switching to race mode stops fleet scheduling; returning to open-world mode resumes it. Checkpoints are stored locally in the browser; telemetry is not uploaded to a server.
-- Validation uses the offline Node regression suite and explicit, on-demand diagnostics. The player is the only full-physics vehicle; bounded ambient road traffic is kinematic scenery with lightweight player-collision proxies.
+- The production runtime activates the isolated QA fleet only while open-world mode is selected: 200 logical agents per destination across eleven maps (2,200 total). Engines are lazy-created, scheduler work is idle-time sliced, and no agent shares the player's physics engine. Switching to race mode stops fleet scheduling; returning to open-world mode resumes it. Checkpoints are stored locally in the browser; telemetry is not uploaded to a server.
+- When a destination is built, its QA agents receive an independent query cursor over that destination's exact static collision grid. The cell map and collider records are shared read-only; the player's and QA fleet's mutable query epochs/WeakMaps are separate. Route rails are retained as query segments, and per-agent rendered-world collision steps are persisted and summarized per map. Only the currently built destination is bound at a time; the other ten maps retain route/analytical QA until selected.
+- Validation also uses the offline Node regression suite and explicit browser diagnostics. The player and isolated QA agents use separate full vehicle physics engines; bounded ambient road traffic remains kinematic scenery with lightweight collision proxies.
 - Runtime budget is reserved for player physics, world streaming, rendering and environmental systems. Performance claims still require browser profiling on representative target PC hardware.
 
 ## Outer settlement discovery sites
@@ -183,7 +184,7 @@ Repository inventory at the time this map was authored: **216 JavaScript source 
 - Every outer settlement now receives one deterministic roadside scenic stop, landmark structure and discovery entry on its own local street network.
 - The original three destination-specific scenic discoveries remain; eight settlement-specific entries expand the journal to eleven discoveries per destination.
 - Settlement stops are selected only from their tagged local loop/feeder roads, preserve at least 145 m spacing from other discovery sites and avoid district centres.
-- The existing discovery landmark, landscape transition, ecology and wildlife planners consume the expanded eleven-stop plan. Landmark collision proxies enter the static spatial broadphase; no extra physics vehicles or test fleet are created.
+- The existing discovery landmark, landscape transition, ecology and wildlife planners consume the expanded eleven-stop plan. Landmark collision proxies enter the static spatial broadphase; this planner does not spawn additional in-world vehicles or alter the separate autonomous QA fleet.
 - All eleven destinations are tested for eight outer stops, eleven stable discovery identities and eleven matching landmark sites.
 
 ## Outer settlement local access roads
