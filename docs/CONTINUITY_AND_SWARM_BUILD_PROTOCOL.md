@@ -3,7 +3,7 @@
 **Last refreshed:** 2026-12-31  
 **Canonical repository:** https://github.com/rishilcs26-creator/Micro-drift  
 **Canonical branch:** `main`  
-**Verified main HEAD at refresh:** `06626e726e8c78ef640b4b0dab7bacdeb0f242c3`
+**Verified main HEAD at refresh:** `49074749c87cccc46da09bd46105bceffd4775c3`
 
 This repository, not a long ChatGPT transcript, is the durable source of truth. A new chat/developer must resume from this file and `docs/PROJECT_SYSTEM_MAP.md` without asking the user to repeat decisions.
 
@@ -984,3 +984,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Clear old map collision and terrain bindings at each world rebuild, then bind the newly built destination. Only the currently built destination has full live rendered-collider and exact rendered-ground QA at a time; the other ten continue generated-road and analytical survey coverage until selected.
 - Preserve surface-aware tyre physics, six profiles, 2,200 logical agents, adaptive idle scheduling, local checkpoints and player isolation. Add all-eleven-map route tests plus live-grid isolation/binding/clearing, exact ground sampler, physics callback, telemetry and checkpoint regressions.
 - Exact-head full regression and Pages deployment required. Physical collision feel and target-PC performance remain unverified until browser/PC inspection.
+
+
+## Build 588 — remote scenic access and mixed-use outer settlements
+
+- Integrate `createOpenWorldRemoteTrailPlan()` into the shared `buildOpenWorldGeometry()` path. Every destination now exposes eight deterministic remote scenic access trails and one continuous 64-segment highland perimeter loop, joined to the eight regional outer nodes and kept inside the 5 km terrain radius.
+- Integrate `createOpenWorldSettlementFabric()` for all eight outer settlements. Each settlement receives a main street, two cross streets, a market lane and perimeter gateways; the fabric contributes 32 local street paths and 32 mixed-use district placements per destination.
+- Extend `createOpenWorldArchitecturePlan()` with residential, market, workshop and farmstead building programs, including dedicated entry/signage, loading-bay, roof and yard details. Existing road-clearance placement, destination-specific palettes, architecture LOD and collision generation remain authoritative.
+- Keep the same geometry source for road descriptors and QA ribbons, so the 2,200-agent fleet can cover remote trails and settlement streets without a second hand-authored route dataset. The route planner's all-ribbon assignment test covers all eleven destinations.
+- Add deterministic planner tests plus all-eleven-map integration checks for eight trails, one perimeter loop, 32 local streets, 32 district placements, finite geometry and endpoint connectivity. Exact-head Node regression and exact-commit Pages deployment are required; browser traversal and target-PC profiling remain outstanding.
