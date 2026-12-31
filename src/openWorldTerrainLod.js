@@ -104,10 +104,20 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
   const count=levels[lod],vertices=(count+1)*(count+1)+4*(count+1),indices=count*count*6+4*count*6;
   return vertices*3*Float32Array.BYTES_PER_ELEMENT+indices*Uint32Array.BYTES_PER_ELEMENT;
  }
+ function adjacencyStats(levelMap){
+  let adjacentPairs=0,discontinuityCount=0,maxAdjacentLodDelta=0;
+  for(let cz=0;cz<columns;cz++)for(let cx=0;cx<columns;cx++){
+   const id=cz*columns+cx,lod=levelMap.get(id);
+   if(cx+1<columns){const next=levelMap.get(id+1);if(Number.isInteger(lod)&&Number.isInteger(next)){const delta=Math.abs(lod-next);adjacentPairs++;maxAdjacentLodDelta=Math.max(maxAdjacentLodDelta,delta);if(delta>1)discontinuityCount++;}}
+   if(cz+1<columns){const next=levelMap.get(id+columns);if(Number.isInteger(lod)&&Number.isInteger(next)){const delta=Math.abs(lod-next);adjacentPairs++;maxAdjacentLodDelta=Math.max(maxAdjacentLodDelta,delta);if(delta>1)discontinuityCount++;}}
+  }
+  return {adjacentPairs,discontinuityCount,maxAdjacentLodDelta};
+ }
  function getStats(){
   const lodCounts=[0,0,0,0];let activeGeometryBytes=0,desiredGeometryBytes=0,pendingReplacementBytes=0,pending=0;
   for(const [id,lod] of current){lodCounts[lod]++;activeGeometryBytes+=geometryBytes(lod);const target=desired.get(id);desiredGeometryBytes+=geometryBytes(target);if(target!==lod){pending++;pendingReplacementBytes+=geometryBytes(target);}}
-  return Object.freeze({chunkCount:current.size,pendingChunks:pending,lodCounts:Object.freeze(lodCounts),activeGeometryBytes,desiredGeometryBytes,queuedReplacementBytes:pendingReplacementBytes,maxChunkGeometryBytes:Math.max(...levels.map((_,lod)=>geometryBytes(lod)))});
+  const activeAdjacency=adjacencyStats(current),desiredAdjacency=adjacencyStats(desired);
+  return Object.freeze({chunkCount:current.size,pendingChunks:pending,lodCounts:Object.freeze(lodCounts),activeGeometryBytes,desiredGeometryBytes,queuedReplacementBytes:pendingReplacementBytes,maxChunkGeometryBytes:Math.max(...levels.map((_,lod)=>geometryBytes(lod))),activeAdjacentChunkPairs:activeAdjacency.adjacentPairs,activeLodDiscontinuityCount:activeAdjacency.discontinuityCount,maxActiveAdjacentLodDelta:activeAdjacency.maxAdjacentLodDelta,desiredAdjacentChunkPairs:desiredAdjacency.adjacentPairs,desiredLodDiscontinuityCount:desiredAdjacency.discontinuityCount,maxDesiredAdjacentLodDelta:desiredAdjacency.maxAdjacentLodDelta});
  }
  return Object.freeze({extent,chunkSize,columns,hysteresis,chunks:Object.freeze(chunks),segments:Object.freeze(levels),thresholds:Object.freeze(limits),update,updateBudgeted,getPendingCount,getCurrentLod,getStats,buildChunk});
 }

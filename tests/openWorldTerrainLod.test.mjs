@@ -163,3 +163,23 @@ test('terrain LOD stats report active and desired geometry memory across budgete
  assert.equal(settled.activeGeometryBytes,settled.desiredGeometryBytes);
  assert.equal(settled.queuedReplacementBytes,0);
 });
+
+
+test('terrain LOD stats audit active and desired edge-neighbour level continuity',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:2000,chunkSize:500,segments:[32,16,8,4],thresholds:[600,1200,1800]});
+ const stats=plan.getStats();
+ assert.equal(stats.activeAdjacentChunkPairs,112);
+ assert.equal(stats.desiredAdjacentChunkPairs,112);
+ assert.equal(stats.activeLodDiscontinuityCount,0);
+ assert.equal(stats.desiredLodDiscontinuityCount,0);
+ assert.ok(stats.maxActiveAdjacentLodDelta<=1);
+ assert.ok(stats.maxDesiredAdjacentLodDelta<=1);
+});
+
+test('terrain LOD adjacency audit exposes multi-level jumps for coarse chunk layouts',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:1000,chunkSize:500,segments:[32,16,8,4],thresholds:[350,500,650]});
+ const stats=plan.getStats();
+ assert.ok(stats.activeLodDiscontinuityCount>0);
+ assert.ok(stats.maxActiveAdjacentLodDelta>1);
+ assert.equal(stats.activeAdjacentChunkPairs,24);
+});

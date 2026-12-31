@@ -156,3 +156,12 @@ Update this handoff and the living system map after every meaningful integration
 - Build 482 validates per-chunk scene geometry against the planner's current LOD, rather than relying only on aggregate mesh count. It detects stale topology after LOD rebuilds and unknown chunk IDs.
 - Build 481 Pages deployment is queued/running under the push triggered by its merge; verify exact commit deployment before sharing a preview.
 - Next: full exact-head validation for Build 482, then assess browser traversal instrumentation and all-destination coverage.
+
+
+## Session update — 2026-12-31 (Build 483 terrain LOD neighbour continuity)
+
+- Build 482 / PR #746 passed exact-head validation run #52898929273 and merged as `0e1db8c72b1097e64c36a2bc4062bdc2eddea6b6`.
+- GitHub Pages deployment for exact Build 482 merge commit completed successfully in run #52898997330.
+- Build 483 adds active and desired terrain LOD neighbour-edge audits: adjacent pair totals, greater-than-one-level discontinuity counts, and maximum adjacent LOD delta. This reveals local LOD jumps that aggregate memory and mesh-count parity cannot detect.
+- The default 8×8 test layout must maintain at most one LOD level between each edge-neighbour; a deliberately coarse layout verifies that the diagnostic surfaces larger jumps.
+- This remains a topology diagnostic, not proof of crack-free visual output. Keep the existing skirts and treat visual seam inspection and target-PC benchmarking as separate gates.
