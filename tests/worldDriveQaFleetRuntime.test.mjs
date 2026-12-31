@@ -138,5 +138,6 @@ test('QA fleet applies each destination terrain surface sampler to isolated vehi
  }
  const telemetry=runtime.agentTelemetry();
  assert.equal(telemetry.length,mapIds.length);
- assert.ok(telemetry.every(agent=>typeof agent.last?.terrainSurfaceAtVehicle==='string'));
+ assert.ok(telemetry.every(agent=>agent.errors===0&&typeof agent.last?.terrainSurfaceAtVehicle==='string'));
+ assert.ok(telemetry.every(agent=>Number.isSafeInteger(agent.last?.terrainWheelSurfaceCount)));
 });
