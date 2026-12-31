@@ -411,3 +411,11 @@ Update this handoff and the living system map after every meaningful integration
 - Captures GPU timer support and latest completed GPU frame time, selected graphics profile, effective renderer pixel ratio, adaptive scale, target/averaged GPU frame time and budget counters.
 - Unavailable GPU samples remain null; renderer access is guarded; malformed state is clamped.
 - Added deterministic unit tests. Full exact-head CI is required before merge; runtime GPU values still require browser/target-PC observation.
+
+
+## Session update — 2026-12-31 (Build 515 terrain LOD scheduler observability)
+
+- Added immutable last-update scheduling diagnostics to the terrain planner: requested candidates, successful chunk rebuilds, estimated geometry bytes, byte-budget skips, deferred candidates and configured build limits.
+- Added tests for byte-budget deferrals and zero-work convergence snapshots.
+- These are CPU-side typed-array allocation estimates; no GPU residency or PC frame-time claim is implied.
+- Full exact-head regression validation is required before merge.
