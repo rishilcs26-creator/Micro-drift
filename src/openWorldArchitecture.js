@@ -114,7 +114,7 @@ export function buildOpenWorldArchitecture({plan,addBox,mat}){
     const [px,pz]=point(side*(w*.5),0);addBox(.32,.72,d+1,stone,px,.7+h+.56,pz,0,yaw,0);
    }
   }
-  const windows=getOpenWorldArchitectureWindowLayout(plan.destinationId||'desk',w,h);
+  const windows=getOpenWorldArchitectureWindowLayout(plan.palette?.destinationId||plan.destinationId||'desk',w,h);
   for(const window of windows){
    const [fx,fz]=point(window.along,d/2+.12+window.projection),wy=window.centerY,ww=window.width,wh=window.height,frame=.22;
    addBox(ww,wh,.16,glass,fx,wy,fz,0,yaw,0);
@@ -136,7 +136,7 @@ export function buildOpenWorldArchitecture({plan,addBox,mat}){
     addBox(ww+frame*2,.18,.24,warm,hx,wy+wh*.5+frame,hz,0,yaw,0);
    }
   }
-  const doorSide=palette.windowStyle==='industrial'?.34:palette.windowStyle==='farm'?.34:-.34;
+  const doorSide=0;
   const [doorX,doorZ]=point(doorSide*w,d/2+.23);
   addBox(w*.18,h*.44,.2,dark,doorX,.7+h*.22,doorZ,0,yaw,0);
   const [lintelX,lintelZ]=point(doorSide*w,d/2+.24);
