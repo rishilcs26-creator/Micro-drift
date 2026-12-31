@@ -1578,3 +1578,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Expose the snapshot as `collisionBroadphase` in `window.__macroDriftRuntime.snapshot()`, allowing map rebuilds and collision-density regressions to be diagnosed without guessing from player behaviour.
 - Add regression coverage for occupancy, overflow, invalid records, null grids and immutable output. Refresh collision-grid import and both entrypoint cache keys.
 - Exact-head full regression and Pages deployment required. These are broadphase structure metrics, not proof of physical collision correctness or target-PC performance.
+
+
+## Build 579 — open-world ribbon and terrain-surface swarm integration
+
+- QA cars now traverse the generated open-world road ribbon network rather than the compact circuit route: closed roads loop, open roads are driven in both directions, and 200 agents are distributed across the generated ribbon hierarchy per destination. Each ribbon's width controls lane following, probe offsets, off-road detection and recovery; stable route identity is checkpointed.
+- Each isolated engine receives the destination's deterministic 500 m terrain material sampler through `surfaceAt`, with the map's authored off-road material as fallback. Material beneath the vehicle and wheel-contact surface diversity are retained in telemetry.
+- Preserve six driving profiles, 2,200 logical agents, idle-time/adaptive scheduling, local checkpoint persistence, 41 × 41 analytical biome survey and strict player-engine isolation.
+- Regressions cover open/closed route traversal, all eleven generated road networks, agent distribution across route hierarchy, checkpoint route identity, recognized ground materials and telemetry retention. The fleet still does not validate every scenery/terrain/bridge collider or physically traverse every terrain cell.
