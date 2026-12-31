@@ -3769,7 +3769,7 @@ function updateOpenWorldWeather(dt){
     const wetTint=new THREE.Color(0x8299a6);
     for(const entry of roadMarkingMaterials){entry.material.color.copy(entry.baseColor).lerp(wetTint,response.wetTint);entry.material.emissive.copy(entry.baseColor);entry.material.emissiveIntensity=response.emissiveIntensity;entry.material.roughness=response.roughness;}
   }
-  const weatherBaseFog=getWorldEnvironmentState('weatherBaseFog'),weatherBaseBackground=getWorldEnvironmentState('weatherBaseBackground');if(scene.fog&&weatherBaseFog){
+  if(scene.fog&&weatherBaseFog){
     let nightBlend=0;
     if(getWorldEnvironmentState('dayNightLighting')){const light=sampleOpenWorldLighting(getWorldEnvironmentState('dayNightLighting').profile,getWorldEnvironmentTime());nightBlend=light.nightBlend;scene.fog.color.copy(weatherBaseFog.color).lerp(new THREE.Color(0x9eabb5),weather.mistIntensity*.2).lerp(new THREE.Color(light.fogColor),nightBlend*.78);}
     else scene.fog.color.copy(weatherBaseFog.color).lerp(new THREE.Color(0x9eabb5),weather.mistIntensity*.2);
