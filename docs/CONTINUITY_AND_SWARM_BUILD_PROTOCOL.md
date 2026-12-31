@@ -1101,3 +1101,10 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Terrain LOD generations now use signed world-coordinate chunk keys from the shared MSP spatial contract and include layer plus LOD generation identity. Old geometry disposal occurs only after the previous lifecycle record is released. Existing 1,000 m terrain LOD chunks and 128 m experimental world chunk candidate remain distinct.
 - Build 601 branch: msp/road-graph-build-601. Added src/mspRoadGraph.js, a deterministic road graph with endpoint clustering, spatial-hash X/T intersection splitting, road metadata, connected-component diagnostics, nearest-node lookup and Dijkstra routing.
 - Build 601 is a pure graph foundation. Minimap, traffic, player navigation and autonomous QA route assignment are not yet wired to it. Exact-head full CI is pending.
+
+## Session update — 2026-12-31 (Build 601 merged; Build 602 runtime graph integration)
+
+- Build 601 / PR #1035 passed exact-head validation run #52940795485: 1,573 tests passed, zero failures. Squash merge: 04e38e0e0135a985ba2ec4b5b161bf1e8c963f46. Exact-commit Pages run #52941017295 was pending at handoff time.
+- Added src/mspRoadGraph.js: deterministic endpoint clustering, spatial-hash at-grade X/T intersection splitting, road-kind/width metadata, connected components, nearest-node lookup and Dijkstra routing. Four-way intersections are counted as one graph node rather than six pair intersections.
+- Build 602 branch: msp/road-graph-runtime-build-602. The selected open-world map now builds the graph from its generated centreline segments and exposes immutable topology plus graph build duration in runtime diagnostics.
+- Runtime graph construction is not proof of minimap, player navigation, traffic or QA routing integration; those remain separate work. Measure startup cost on representative PC hardware before claiming performance.
