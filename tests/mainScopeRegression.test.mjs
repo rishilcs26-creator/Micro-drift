@@ -408,7 +408,8 @@ test('mobile PWA manifest and service worker provide install metadata and bounde
 
 
 test('imported map GLBs preserve all original mesh layers while physics alignment remains gated',()=>{
-  assert.match(main,/importedMapAssetLoader\.load\(map\.geometryAsset/);
+    assert.match(main,/createImportedMapLoadLifecycle/);
+  assert.match(main,/load: \\(asset, resolve, reject\\) => importedMapAssetLoader\\.load\\(asset, resolve, undefined, reject\\)/);
   assert.match(main,/scene=new THREE\.Scene\(\);loadImportedMapGeometry\(map,scene\)/);
   assert.match(main,/node\.visible=true/);
   assert.doesNotMatch(main,/node\.name==='Base'\)\{node\.visible=false/);
