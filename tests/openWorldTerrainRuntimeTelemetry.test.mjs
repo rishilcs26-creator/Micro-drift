@@ -67,3 +67,27 @@ test('runtime terrain telemetry exposes the active per-tick geometry build budge
  assert.equal(snapshot.buildBudget.maxBuildBytes,98304);
  assert.equal(snapshotOpenWorldTerrainRuntime({plan,meshes}).buildBudget,null);
 });
+
+
+test('runtime terrain telemetry rejects non-finite position values and out-of-range indices',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:1000,chunkSize:500}),meshes=sceneMeshes(plan);
+ const first=meshes.get(0).geometry;
+ first.attributes.position.array[4]=Number.NaN;
+ first.index.array[0]=first.attributes.position.array.length/3+7;
+ const snapshot=snapshotOpenWorldTerrainRuntime({plan,meshes,mapId:'integrity'});
+ assert.equal(snapshot.nonFinitePositionValueCount,1);
+ assert.equal(snapshot.outOfRangeIndexCount,1);
+ assert.equal(snapshot.invalidIndexValueCount,0);
+ assert.equal(snapshot.geometryStructureValid,false);
+});
+
+test('runtime terrain telemetry rejects negative and fractional index entries',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:1000,chunkSize:500}),meshes=sceneMeshes(plan);
+ const indices=meshes.get(0).geometry.index.array;
+ indices[0]=-1;
+ indices[1]=1.5;
+ const snapshot=snapshotOpenWorldTerrainRuntime({plan,meshes,mapId:'integrity'});
+ assert.equal(snapshot.invalidIndexValueCount,2);
+ assert.equal(snapshot.outOfRangeIndexCount,0);
+ assert.equal(snapshot.geometryStructureValid,false);
+});
