@@ -112,3 +112,14 @@ test('road surface elevation profile is initialized before every road layer cons
   }
   assert.equal((main.slice(loopStart,main.indexOf('// Two lightweight overhead bridge portals',loopStart)).match(/const roadSurfaceLevels=/g)||[]).length,1,'one profile per road iteration');
 });
+
+
+test('both game entrypoints invalidate cached main.js after the road-surface startup hotfix',()=>{
+  const index=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  const classic=readFileSync(new URL('../classic-race.html',import.meta.url),'utf8');
+  const token='build-551-road-surface-tdz-entrypoint-cache-refresh-1';
+  for(const [name,html] of [['open-world',index],['classic-race',classic]]){
+    const script=html.match(/<script type="module" src="\.\/src\/main\.js\?v=[^"]+"><\/script>/)?.[0]||'';
+    assert.ok(script.includes(token),name+' must request a fresh main.js URL');
+  }
+});
