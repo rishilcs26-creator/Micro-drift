@@ -3,7 +3,7 @@
 **Last refreshed:** 2026-12-31  
 **Canonical repository:** https://github.com/rishilcs26-creator/Micro-drift  
 **Canonical branch:** `main`  
-**Verified main HEAD at refresh:** `da3e4fae772bcb22478327c27e1e204a1864ee40`
+**Verified main HEAD at refresh:** `6df1422f6f67853979d7eba03f71201b8c803069`
 
 This repository, not a long ChatGPT transcript, is the durable source of truth. A new chat/developer must resume from this file and `docs/PROJECT_SYSTEM_MAP.md` without asking the user to repeat decisions.
 
@@ -619,9 +619,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 
 - Main advanced to `da3e4fae772bcb22478327c27e1e204a1864ee40` through PR #835, connecting destination-authored macro variation to the shared PBR ground shader. This teardown branch is based on that latest main.
 
-## Build 534 — skinned-mesh skeleton resource teardown (in progress)
+## Build 534 — skinned-mesh skeleton resource teardown merged and published
 
 - Branch: `build/534-skeleton-teardown-current-main`.
 - Rebased from the latest main after terrain material variation integration so current world visuals remain intact.
 - Extend deduplicated scene teardown to release shared skeleton resources and bone textures once; add failure and invalid-reference coverage.
 - Exact-head regression validation required before merge; GPU-driver memory release and target-PC runtime impact still require browser/hardware verification.
+
+- Exact-head validation passed for `927b5e8f1dff74377ba5bb6435d568d4c9753a02`; merged as `6df1422f6f67853979d7eba03f71201b8c803069`; GitHub Pages deployment run `52913717918` succeeded.
