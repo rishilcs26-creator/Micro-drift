@@ -2031,3 +2031,5 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 
 
 - Terrain ownership hardening: the per-world terrain bundle now validates every owned resource, deduplicates repeated handles, attempts all disposals in reverse order even when one resource throws, and reports failures as an AggregateError. Sampling remains disabled after disposal. This prevents one faulty terrain resource from leaking later resources or interrupting the outgoing-world cleanup sequence.
+
+- Weather tick ownership correction: the live weather update now resolves its clock owner through the committed world-build context. This avoids reaching for the build-local environment bundle variable from the frame-loop function and keeps weather, day/night, traffic and rain effects on the same active destination clock; the legacy bounded-clock fallback remains available when no environment owner is registered.
