@@ -84,15 +84,6 @@ export function createOpenWorldRegionalRoadPlan({
  const identity=hash(mapId,seed),rotation=unit(identity)*TAU/radialCount;
  const destinationProfile=getOpenWorldDestinationProfile(mapId);
  const distinctTopology=createDestinationRoadTopology({topology:destinationProfile.topology,seed:identity});
- if(distinctTopology){
-  const totalLength=distinctTopology.totalLength;
-  return Object.freeze({mapId,seed:identity,topology:distinctTopology.topology,paths:distinctTopology.paths,pathCount:distinctTopology.pathCount,
-   arterialCount:distinctTopology.paths.filter(p=>p.kind.includes('highway')||p.kind.includes('spine')||p.kind.includes('switchback')||p.kind.includes('parkway')).length,
-   feederCount:distinctTopology.paths.filter(p=>p.kind.includes('connector')||p.kind.includes('access')).length,
-   totalLength,bounds:distinctTopology.bounds,innerNodes:Object.freeze([]),
-   outerNodes:Object.freeze(Array.from({length:8},(_,i)=>point(Math.cos(i/8*TAU)*590,Math.sin(i/8*TAU)*590))),
-   outerRadius:590});
- }
  const inner=Array.from({length:radialCount},(_,i)=>ringPoint(rotation+i/radialCount*TAU,innerRadius,identity,.2));
  const outer=Array.from({length:radialCount},(_,i)=>ringPoint(rotation+i/radialCount*TAU,outerRadius,identity,1.1));
  const paths=[];
@@ -100,6 +91,15 @@ export function createOpenWorldRegionalRoadPlan({
   if(!Array.isArray(points)||points.length<2||points.some(p=>!Number.isFinite(p.x)||!Number.isFinite(p.z)))return;
   paths.push(Object.freeze({points:Object.freeze(points),width,kind,closed}));
  };
+ if(distinctTopology){
+  for(const path of distinctTopology.paths)add(path.points,path.width,path.kind,path.closed);
+  const coreEndpoints=uniqueCoreEndpoints(existingPaths);
+  for(const [pathIndex,path] of distinctTopology.paths.entries())for(const [endIndex,end] of [path.points[0],path.points[path.points.length-1]].entries()){
+   let nearest=null,best=Infinity;
+   for(const candidate of coreEndpoints){const d=distance(end,candidate);if(d<best){best=d;nearest=candidate;}}
+   if(nearest&&best>2&&best<=620)add([end,nearest],8.4,'destination-network-connector');
+  }
+ }
  add(closedRing(inner,ringSegments/radialCount),10.8,'distributor',true);
  add(closedRing(outer,ringSegments/radialCount),13.2,'regional-loop',true);
  for(let i=0;i<radialCount;i++){
