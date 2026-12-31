@@ -1,5 +1,13 @@
 # MACRO DRIFT — Living Project System Map
 
+## Imported-world semantic evidence — Build 263
+
+- The scene audit now preserves each mesh's normalized source labels, classifier confidence and material count alongside its full hierarchy, material names, semantic layer and transformed world-space bounds.
+- A compact label-frequency and confidence summary makes ambiguous GLB exports inspectable: the next Waikiki 07 repair packet can show whether road-like names/materials exist but fail the semantic classifier, rather than hiding that evidence inside the traversal.
+- This is read-only forensic evidence. It does not relabel ambiguous meshes, assume a road surface from material names, generate collision, or claim tyre contact. Road collision remains gated on verified surface geometry and alignment.
+- Tests cover label preservation, confidence aggregation, deterministic evidence ordering and material-count provenance.
+
+
 > Maintained in the repository. Refresh the complete file/test inventory with `node scripts/generateProjectSystemMap.mjs`. This map distinguishes implemented source, automated checks, runtime proof and planned direction; a module existing is not proof that its feature is finished.
 
 ## Imported-world scene forensics — Build 262
