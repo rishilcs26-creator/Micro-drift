@@ -4,45 +4,43 @@ import {createRegionalTerrainLodPlan} from '../src/openWorldTerrainLod.js';
 import {snapshotOpenWorldTerrainRuntime} from '../src/openWorldTerrainRuntimeTelemetry.js';
 
 const heightAt=(x,z)=>Math.sin(x*.001)*5+Math.cos(z*.001)*7;
-const validGeometry=()=>({attributes:{position:{array:new Float32Array(6)}},index:{array:new Uint16Array(3)}});
+function geometryForLod(plan,id){const n=plan.segments[plan.getCurrentLod(id)];return {attributes:{position:{array:new Float32Array(((n+1)*(n+1)+4*(n+1))*3)}},index:{array:new Uint32Array(n*n*6+4*n*6)}};}
+function sceneMeshes(plan){return new Map(plan.chunks.map(chunk=>[chunk.id,{geometry:geometryForLod(plan,chunk.id)}]));}
 
 test('runtime terrain telemetry returns null before an open-world terrain plan exists',()=>{
  assert.equal(snapshotOpenWorldTerrainRuntime(),null);
  assert.equal(snapshotOpenWorldTerrainRuntime({plan:null,meshes:new Map(),mapId:'north'}),null);
 });
 
-test('runtime terrain telemetry exposes immutable planner budgets and scene mesh parity',()=>{
+test('runtime terrain telemetry verifies active LOD topology and actual buffer bytes',()=>{
  const plan=createRegionalTerrainLodPlan({heightAt,extent:1000,chunkSize:500});
- const meshes=new Map(plan.chunks.map(chunk=>[chunk.id,{geometry:validGeometry()}]));
- const snapshot=snapshotOpenWorldTerrainRuntime({plan,meshes,mapId:'north'});
- assert.equal(snapshot.mapId,'north');
- assert.equal(snapshot.chunkCount,16);
- assert.equal(snapshot.sceneMeshCount,16);
- assert.equal(snapshot.sceneMeshCountMatchesPlan,true);
- assert.equal(snapshot.pendingChunks,0);
- assert.equal(snapshot.activeGeometryBytes,snapshot.desiredGeometryBytes);
- assert.equal(snapshot.actualPositionBufferBytes,16*24);
- assert.equal(snapshot.actualIndexBufferBytes,16*6);
- assert.equal(snapshot.actualGeometryBufferBytes,16*30);
- assert.equal(snapshot.missingPositionAttributeCount,0);
- assert.equal(snapshot.missingIndexBufferCount,0);
- assert.equal(snapshot.geometryStructureValid,true);
- assert.ok(Object.isFrozen(snapshot));
- plan.updateBudgeted(900,0,{maxBuilds:1});
+ const meshes=sceneMeshes(plan),snapshot=snapshotOpenWorldTerrainRuntime({plan,meshes,mapId:'north'});
+ assert.equal(snapshot.mapId,'north');assert.equal(snapshot.chunkCount,16);assert.equal(snapshot.sceneMeshCount,16);
+ assert.equal(snapshot.sceneMeshCountMatchesPlan,true);assert.equal(snapshot.sceneMeshTopologyMatchesPlan,true);
+ assert.equal(snapshot.missingChunkMeshCount,0);assert.equal(snapshot.unknownChunkMeshCount,0);assert.equal(snapshot.mismatchedChunkGeometryCount,0);
+ assert.equal(snapshot.pendingChunks,0);assert.equal(snapshot.activeGeometryBytes,snapshot.desiredGeometryBytes);
+ assert.equal(snapshot.actualPositionBufferBytes,[...meshes].reduce((sum,[id,mesh])=>sum+mesh.geometry.attributes.position.array.byteLength,0));
+ assert.equal(snapshot.actualIndexBufferBytes,[...meshes].reduce((sum,[id,mesh])=>sum+mesh.geometry.index.array.byteLength,0));
+ assert.equal(snapshot.geometryStructureValid,true);assert.ok(Object.isFrozen(snapshot));
+ const rebuilt=plan.updateBudgeted(900,0,{maxBuilds:1});
+ for(const chunk of rebuilt)meshes.get(chunk.id).geometry=geometryForLod(plan,chunk.id);
  const pending=snapshotOpenWorldTerrainRuntime({plan,meshes,mapId:'north'});
- assert.equal(pending.pendingChunks,plan.getPendingCount());
- assert.equal(pending.sceneMeshCountMatchesPlan,true);
+ assert.equal(pending.pendingChunks,plan.getPendingCount());assert.equal(pending.sceneMeshTopologyMatchesPlan,true);
 });
 
-test('runtime terrain telemetry flags missing or excess scene chunk meshes',()=>{
- const plan=createRegionalTerrainLodPlan({heightAt,extent:1000,chunkSize:500});
- assert.equal(snapshotOpenWorldTerrainRuntime({plan,meshes:new Map(),mapId:'south'}).sceneMeshCountMatchesPlan,false);
- const meshes=new Map(plan.chunks.map(chunk=>[chunk.id,{geometry:validGeometry()}]));
- meshes.set('unexpected',{geometry:{attributes:{},index:null}});
+test('runtime terrain telemetry detects stale LOD geometry after planner rebuild',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:1000,chunkSize:500}),meshes=sceneMeshes(plan);
+ plan.updateBudgeted(900,0,{maxBuilds:1});
+ const snapshot=snapshotOpenWorldTerrainRuntime({plan,meshes,mapId:'north'});
+ assert.equal(snapshot.mismatchedChunkGeometryCount,1);assert.equal(snapshot.sceneMeshTopologyMatchesPlan,false);assert.equal(snapshot.geometryStructureValid,false);
+});
+
+test('runtime terrain telemetry flags missing and unknown scene chunk meshes',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:1000,chunkSize:500}),meshes=sceneMeshes(plan);
+ meshes.delete(0);meshes.set('unexpected',{geometry:{attributes:{},index:null}});
  const snapshot=snapshotOpenWorldTerrainRuntime({plan,meshes,mapId:'south'});
- assert.equal(snapshot.sceneMeshCount,17);
- assert.equal(snapshot.sceneMeshCountMatchesPlan,false);
- assert.equal(snapshot.missingPositionAttributeCount,1);
- assert.equal(snapshot.missingIndexBufferCount,1);
- assert.equal(snapshot.geometryStructureValid,false);
+ assert.equal(snapshot.sceneMeshCount,16);assert.equal(snapshot.sceneMeshCountMatchesPlan,true);
+ assert.equal(snapshot.missingChunkMeshCount,0);assert.equal(snapshot.unknownChunkMeshCount,1);
+ assert.equal(snapshot.missingPositionAttributeCount,1);assert.equal(snapshot.missingIndexBufferCount,1);
+ assert.equal(snapshot.sceneMeshTopologyMatchesPlan,false);assert.equal(snapshot.geometryStructureValid,false);
 });
