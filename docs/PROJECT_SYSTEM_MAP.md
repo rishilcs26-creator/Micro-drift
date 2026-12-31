@@ -1595,3 +1595,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Inner-district POI placement precomputes road centreline endpoints and AABBs once, then uses AABB lower bounds to skip exact point-to-segment checks that cannot beat the current nearest-road distance. Selection semantics remain exact; immutable `poiPlacementStats` report distance checks and the former naive upper bound.
 - Added an integration regression that constructs all eleven actual destination geometries and checks valid road segments, connected road components, four inner POIs and the deterministic 2,025-site search.
 - Grade separation remains a limitation: current road records do not carry bridge/tunnel layer metadata, so geometric crossings are treated as at-grade. Browser visual review and target-PC build-time/memory profiling remain required.
+
+
+## Build 582 — autonomous QA on generated roads and local terrain surfaces
+
+- Replace the compact `MAPS.route` circuit source with deterministic route plans from every `buildOpenWorldGeometry(map).ribbons` entry. Closed ribbons loop; open connectors are traversed in both directions.
+- Distribute the 200 agents per destination across all generated ribbons. Use each ribbon's real width for lane following, off-road classification, recovery and probe offsets; persist route identity with each agent checkpoint.
+- Preserve Build 578 surface-aware engine controls: each QA car receives the destination's deterministic 500 m terrain material sampler and records local ground/wheel surface telemetry.
+- Add route-plan unit tests, all-eleven-destination ribbon coverage tests and runtime tests for route distribution, terrain surface delivery, checkpoint identity and player-engine isolation.
+- Scope boundary: generated road traversal is not full physical exploration of every terrain tile or every scenery/terrain collider. Browser driving feel and target-PC profiling remain separate validation requirements.
