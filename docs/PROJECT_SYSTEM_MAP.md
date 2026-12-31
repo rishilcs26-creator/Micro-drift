@@ -2079,3 +2079,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Model cleanup disposes each distinct geometry exactly once, including detached source geometry, and keeps shared attributes alive for the active body mesh.
 - Failed live wheel validation clears the detached-geometry ownership marker before restoring the original geometry, avoiding stale references and double disposal.
 - Regression coverage verifies detached source geometry is disposed during vehicle swaps. This is a resource-lifecycle fix; it does not change wheel classification or claim new visual validation.
+
+## Imported destination visual identity — Build 245
+
+- The nine imported worlds (`bigsur`, `waikiki01`–`waikiki07`, `agumbe`) now receive independent day/night phase offsets and destination-specific aerial-perspective fog distances. They no longer inherit the generic `desk` lighting/fog fallback.
+- Existing imported weather profiles remain authoritative for rain, cloud, humidity, wind and sky/fog palette; this change only completes lighting-cycle identity and distance-fog tuning.
+- Regression tests cover all twenty built-in and imported destination identities, unique imported offsets, unique imported fog ranges and bounded atmosphere distances.
+- Values are authored profiles, not claims of screenshot or target-PC visual validation.

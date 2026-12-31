@@ -5,7 +5,7 @@ const mixHex=(a,b,t)=>{
  const channel=(shift)=>Math.round(((a>>shift)&255)*(1-t)+((b>>shift)&255)*t);
  return (channel(16)<<16)|(channel(8)<<8)|channel(0);
 };
-const OFFSETS=Object.freeze({desk:0,pencil:.018,domino:.032,watch:.045,painter:.012,vinyl:.026,carpenter:.038,scholar:.008,mechanic:.03,breakfast:.015,attic:.04});
+const OFFSETS=Object.freeze({desk:0,pencil:.018,domino:.032,watch:.045,painter:.012,vinyl:.026,carpenter:.038,scholar:.008,mechanic:.03,breakfast:.015,attic:.04,bigsur:.014,waikiki01:.021,waikiki02:.027,waikiki03:.033,waikiki04:.039,waikiki05:.006,waikiki06:.018,agumbe:.044,waikiki07:.012});
 export function createOpenWorldLightingProfile(mapId){
  const id=Object.hasOwn(OFFSETS,mapId)?mapId:'desk';
  return Object.freeze({mapId:id,phaseOffset:OFFSETS[id],cycleSeconds:720});
