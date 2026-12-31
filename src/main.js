@@ -170,6 +170,7 @@ import { createMountainStreamPoolPlan } from './openWorldMountainStreamPools.js?
 import { createMountainPoolWetRockPlan } from './openWorldMountainWetRocks.js?v=mountain-wet-rocks-1';
 import { createMountainWaterfallSprayPlan } from './openWorldWaterfallSpray.js?v=waterfall-spray-1';
 import { createWaterfallFlowConfig } from './openWorldWaterfallFlow.js?v=waterfall-flow-1';
+import { getOpenWorldWaterMaterialProfile } from './openWorldWaterMaterialProfile.js?v=build-536-destination-water-materials-1';
 import { createMountainPoolRippleConfig } from './openWorldPoolRipples.js?v=mountain-pool-ripples-1';
 import { createMountainStreamFlowConfig } from './openWorldStreamFlow.js?v=mountain-stream-flow-1';
 import { createScenicStopPlan } from './openWorldScenicStops.js?v=scenic-stops-1';
@@ -1596,6 +1597,7 @@ function buildWorld() {
       cell.items.forEach((plant,index)=>{meadowTransform.position.set(plant.x,plant.y+.24*plant.scale,plant.z);meadowTransform.rotation.set(0,plant.rotation,0);meadowTransform.scale.set(plant.scale,plant.scale*.8,plant.scale);meadowTransform.updateMatrix();mesh.setMatrixAt(index,meadowTransform.matrix);});
       mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();addOpenWorldVegetationBatch(mesh,cell,{enterDistance:1800});
     });
+    const waterMaterialProfile=getOpenWorldWaterMaterialProfile(map.id);
     // Four narrow watercourses trace low corridors through the mountain terrain.
     // A single translucent ribbon mesh keeps the stream network inexpensive to render.
     const streamPlan=createMountainStreamPlan({terrain:mountainBelt.positions,roads:trackData.roads,roadIndex:mountainRoadIndex,roadClearance:12,innerRadius:1350,outerRadius:3650,angularSegments:384,radialSegments:64,streamCount:4,width:5.2,waterLift:.32,seed:Object.keys(MAPS).indexOf(map.id)+4409});
@@ -1629,9 +1631,9 @@ function buildWorld() {
     const streamBankGeometry=new THREE.BufferGeometry();
     streamBankGeometry.setAttribute('position',new THREE.Float32BufferAttribute(streamDetail.bankPositions,3));
     streamBankGeometry.setIndex(streamDetail.bankIndices);streamBankGeometry.computeVertexNormals();streamBankGeometry.computeBoundingSphere();
-    const streamBankMesh=new THREE.Mesh(streamBankGeometry,mat(map.id==='watch'?0x625f55:0x827d6c,.99,0));
+    const streamBankMesh=new THREE.Mesh(streamBankGeometry,mat(waterMaterialProfile.bankColor,.99,0));
     streamBankMesh.name='open-world-mountain-stream-natural-banks';streamBankMesh.castShadow=false;streamBankMesh.receiveShadow=true;scene.add(streamBankMesh);
-    const streamStoneGeometry=new THREE.IcosahedronGeometry(1,1),streamStoneMaterial=mat(0x77766f,.96,0);
+    const streamStoneGeometry=new THREE.IcosahedronGeometry(1,1),streamStoneMaterial=mat(waterMaterialProfile.rockColor,.96,0);
     const streamStoneTransform=new THREE.Object3D();
     partitionOpenWorldInstances(streamDetail.stones,{cellSize:500}).forEach(cell=>{
       const streamStones=new THREE.InstancedMesh(streamStoneGeometry,streamStoneMaterial,cell.items.length);
@@ -1645,9 +1647,9 @@ function buildWorld() {
     const poolWaterGeometry=new THREE.BufferGeometry();
     poolWaterGeometry.setAttribute('position',new THREE.Float32BufferAttribute(poolPlan.waterPositions,3));
     poolWaterGeometry.setIndex(poolPlan.waterIndices);poolWaterGeometry.computeVertexNormals();poolWaterGeometry.computeBoundingSphere();
-    const rippleConfig=createMountainPoolRippleConfig({speed:1.05,intensity:.11,scale:.34});
+    const rippleConfig=createMountainPoolRippleConfig({speed:1.05,intensity:waterMaterialProfile.rippleIntensity,scale:waterMaterialProfile.rippleScale});
     const rippleUniforms={time:{value:0},intensity:{value:rippleConfig.intensity},scale:{value:rippleConfig.scale},wind:{value:new THREE.Vector2()},turbulence:{value:0}};
-    const poolWaterMaterial=new THREE.MeshStandardMaterial({color:0x739da2,roughness:.2,metalness:.06,transparent:true,opacity:.88,depthWrite:false,side:THREE.DoubleSide});
+    const poolWaterMaterial=new THREE.MeshStandardMaterial({color:waterMaterialProfile.color,roughness:waterMaterialProfile.roughness,metalness:.04,transparent:true,opacity:waterMaterialProfile.opacity,depthWrite:false,side:THREE.DoubleSide});
     poolWaterMaterial.onBeforeCompile=shader=>{
       shader.uniforms.uPoolTime=rippleUniforms.time;
       shader.uniforms.uPoolIntensity=rippleUniforms.intensity;
@@ -1666,7 +1668,7 @@ function buildWorld() {
     const poolShoreGeometry=new THREE.BufferGeometry();
     poolShoreGeometry.setAttribute('position',new THREE.Float32BufferAttribute(poolPlan.shorePositions,3));
     poolShoreGeometry.setIndex(poolPlan.shoreIndices);poolShoreGeometry.computeVertexNormals();poolShoreGeometry.computeBoundingSphere();
-    const poolShore=new THREE.Mesh(poolShoreGeometry,mat(map.id==='watch'?0x5c5c50:0x827d6c,.98,0));
+    const poolShore=new THREE.Mesh(poolShoreGeometry,mat(waterMaterialProfile.shoreColor,.98,0));
     poolShore.name='open-world-mountain-pool-shore-shelves';poolShore.castShadow=false;poolShore.receiveShadow=true;scene.add(poolShore);
     // Dark waterline rock ribbons and small foam crescents soften the pool-to-bank transition.
     const wetRockPlan=createMountainPoolWetRockPlan({pools:poolPlan.pools,seed:Object.keys(MAPS).indexOf(map.id)+7731,maxPatches:4,segments:24,foam:true});
@@ -1674,14 +1676,14 @@ function buildWorld() {
     wetRockGeometry.setAttribute('position',new THREE.Float32BufferAttribute(wetRockPlan.wetPositions,3));
     wetRockGeometry.setIndex(wetRockPlan.wetIndices);wetRockGeometry.computeVertexNormals();wetRockGeometry.computeBoundingSphere();
     if(wetRockPlan.patchCount){
-      const wetRockMesh=new THREE.Mesh(wetRockGeometry,new THREE.MeshStandardMaterial({color:0x4c5552,roughness:.94,metalness:0}));
+      const wetRockMesh=new THREE.Mesh(wetRockGeometry,new THREE.MeshStandardMaterial({color:waterMaterialProfile.wetRockColor,roughness:.94,metalness:0}));
       wetRockMesh.name='open-world-mountain-pool-wet-rock-waterlines';wetRockMesh.castShadow=false;wetRockMesh.receiveShadow=true;scene.add(wetRockMesh);
     }
     if(wetRockPlan.foamIndices.length){
       const foamGeometry=new THREE.BufferGeometry();
       foamGeometry.setAttribute('position',new THREE.Float32BufferAttribute(wetRockPlan.foamPositions,3));
       foamGeometry.setIndex(wetRockPlan.foamIndices);foamGeometry.computeVertexNormals();foamGeometry.computeBoundingSphere();
-      const foamMesh=new THREE.Mesh(foamGeometry,new THREE.MeshStandardMaterial({color:0xc0d6d4,roughness:.32,metalness:0,transparent:true,opacity:.56,side:THREE.DoubleSide,depthWrite:false}));
+      const foamMesh=new THREE.Mesh(foamGeometry,new THREE.MeshStandardMaterial({color:waterMaterialProfile.foamColor,roughness:.32,metalness:0,transparent:true,opacity:.56,side:THREE.DoubleSide,depthWrite:false}));
       foamMesh.name='open-world-mountain-pool-edge-foam';foamMesh.castShadow=false;foamMesh.receiveShadow=false;scene.add(foamMesh);
     }
 
@@ -1689,9 +1691,9 @@ function buildWorld() {
       const cascadeGeometry=new THREE.BufferGeometry();
       cascadeGeometry.setAttribute('position',new THREE.Float32BufferAttribute(streamDetail.fallPositions,3));
       cascadeGeometry.setIndex(streamDetail.fallIndices);cascadeGeometry.computeVertexNormals();cascadeGeometry.computeBoundingSphere();
-      const flowConfig=createWaterfallFlowConfig({speed:1.15,intensity:.14});
+      const flowConfig=createWaterfallFlowConfig({speed:1.15,intensity:waterMaterialProfile.waterfallIntensity});
       const flowUniforms={time:{value:0},intensity:{value:flowConfig.intensity},wind:{value:new THREE.Vector2()},turbulence:{value:0}};
-      const cascadeMaterial=new THREE.MeshStandardMaterial({color:0xa8c9ce,roughness:.2,metalness:.04,transparent:true,opacity:.78,side:THREE.DoubleSide,depthWrite:false});
+      const cascadeMaterial=new THREE.MeshStandardMaterial({color:waterMaterialProfile.waterfallColor,roughness:waterMaterialProfile.waterfallRoughness,metalness:.04,transparent:true,opacity:waterMaterialProfile.waterfallOpacity,side:THREE.DoubleSide,depthWrite:false});
       cascadeMaterial.onBeforeCompile=shader=>{
         shader.uniforms.uWaterfallTime=flowUniforms.time;
         shader.uniforms.uWaterfallIntensity=flowUniforms.intensity;
