@@ -19,7 +19,8 @@ test('world config declares one metre-based x/z ground plane and configurable ex
  assert.equal(config.chunkSizeIsExperimental,true);
  assert.deepEqual(MSP_CHUNK_SIZE_EXPERIMENTS,[64,128,256,500]);
  assert.equal(MSP_DEFAULT_CHUNK_SIZE,128);
- assert.equal(createMspWorldConfig({mapId:'desk',seed:7,chunkSize:256}).chunkSizeIsExperimental,false);
+ assert.equal(createMspWorldConfig({mapId:'desk',seed:7,chunkSize:256}).chunkSizeIsExperimental,true);
+ assert.equal(createMspWorldConfig({mapId:'desk',seed:7,chunkSize:256}).chunkSizeStatus,'experimental');
 });
 
 test('chunk coordinate ownership is stable at positive, negative and exact boundaries',()=>{
