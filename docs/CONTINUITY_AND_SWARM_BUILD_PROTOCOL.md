@@ -728,3 +728,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Reapply the analytic terrain residual to the latest mainline after atmospheric-depth integration.
 - The first full regression run exposed a maximum-height assertion that did not include the newly bounded 1.15 m microrelief allowance; the assertion now includes the existing 13 m detail allowance plus 1.15 m residual.
 - Exact-head full regression validation is required. Runtime visual appearance and target-PC performance remain unverified.
+
+
+## Build 555 — destination-specific architectural massing
+
+- Reapplies eleven destination-authored massing profiles on the latest main after the 256-segment terrain tier and continuous sub-grid terrain microrelief integrations.
+- Styles include mountain lodge, coastal pavilion, adobe courtyard, timber longhouse, lake pavilion, terrace villa, redwood hall, heritage row, sawtooth factory, prairie barn and frontier homestead.
+- Applies destination-specific footprint and height scaling before placement so road-clearance and inter-building spacing use the enlarged authored envelopes.
+- Adds style-specific upper volumes, wings, columns, roof monitors and supports through the existing instanced static-box batcher with local orientation transforms.
+- Regression coverage checks eleven unique profiles, per-destination footprint variation and batched geometry emission. Runtime visual review and target-PC CPU/GPU/instance profiling remain required.
