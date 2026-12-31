@@ -10,7 +10,7 @@ test('MSP catalogue maps all eleven existing destination identities without repl
 });
 
 test('MSP accepts each imported destination without changing the legacy catalogue',()=>{
- for(const mapId of ['bigsur','waikiki01','waikiki02','waikiki03','waikiki04','waikiki05','waikiki06']){
+ for(const mapId of ['bigsur','agumbe','waikiki01','waikiki02','waikiki03','waikiki04','waikiki05','waikiki06','waikiki07']){
   const config=createMspWorldConfig({mapId,seed:19});
   assert.equal(config.mapId,mapId);
   assert.ok(config.mapName.length>0);
