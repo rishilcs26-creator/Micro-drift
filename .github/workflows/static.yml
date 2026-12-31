@@ -142,3 +142,8 @@ jobs:
         uses: actions/deploy-pages@v5
         with:
           artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Verify deployed original vehicle GLB delivery
+        env:
+          BASE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: node scripts/verifyReferenceVehicleAssetDelivery.mjs "$BASE_URL"
