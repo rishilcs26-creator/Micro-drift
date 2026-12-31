@@ -36,4 +36,4 @@ The current environment and vehicle systems are under active development. Browse
 
 ## QA and performance policy
 
-The production game does not initialize or simulate the former 200-car autonomous QA fleet. Runtime budget is reserved for the player, world streaming and rendering. Validation remains in the offline Node regression suite and explicit browser diagnostics; automated checks do not substitute for target-PC profiling.
+The production runtime starts an isolated, time-sliced QA fleet after successful world initialization: 200 logical agents for each of eleven destinations (2,200 total). Agents use separate lazily-created physics engines and never share the player's engine. Desktop scheduling is bounded to an 8-step / 4 ms idle-time budget; mobile uses 2 steps / 1.5 ms. Versioned checkpoints use browser local storage; telemetry is not uploaded to a server. The fleet supplements, but does not replace, the offline Node regression suite, explicit browser diagnostics or target-PC profiling.
