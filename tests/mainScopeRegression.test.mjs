@@ -99,18 +99,20 @@ test('live vehicle replacement disposes its complete resource graph as one dedup
 });
 
 
-test('road surface elevation profile is initialized before every road layer consumes it',()=>{
+test('road surface elevation profile is initialized in parent scope before every road layer consumes it',()=>{
   const loopStart=main.indexOf('for(let i=0;i<roadPaths.length;i++){');
-  const profileDeclaration=main.indexOf('const roadSurfaceLevels=getRoadSurfaceElevationProfile(openWorldLayout);',loopStart);
-  const earthworkUse=main.indexOf('roadSurfaceLevels.earthwork',loopStart);
-  const emergencyUse=main.indexOf('roadSurfaceLevels.emergencyShoulder',loopStart);
-  const shoulderUse=main.indexOf('roadSurfaceLevels.shoulder',loopStart);
-  const asphaltUse=main.indexOf('roadSurfaceLevels.asphalt',loopStart);
-  assert.ok(loopStart>=0&&profileDeclaration>loopStart,'profile is declared within the road ribbon loop');
+  const profileDeclaration=main.indexOf('const roadSurfaceElevation=getRoadSurfaceElevationProfile(openWorldLayout);');
+  const earthworkUse=main.indexOf('roadSurfaceElevation.earthwork',loopStart);
+  const emergencyUse=main.indexOf('roadSurfaceElevation.emergencyShoulder',loopStart);
+  const shoulderUse=main.indexOf('roadSurfaceElevation.shoulder',loopStart);
+  const asphaltUse=main.indexOf('roadSurfaceElevation.asphalt',loopStart);
+  assert.ok(profileDeclaration>=0&&loopStart>profileDeclaration,'profile is initialized before the road ribbon loop');
   for(const [label,use] of [['earthwork',earthworkUse],['emergency shoulder',emergencyUse],['shoulder',shoulderUse],['asphalt',asphaltUse]]){
+    assert.ok(use>loopStart, label+' consumer must be inside the road loop');
     assert.ok(use>profileDeclaration,profileDeclaration+' must precede '+label+' use');
   }
-  assert.equal((main.slice(loopStart,main.indexOf('// Two lightweight overhead bridge portals',loopStart)).match(/const roadSurfaceLevels=/g)||[]).length,1,'one profile per road iteration');
+  assert.equal((main.slice(0,loopStart).match(/const roadSurfaceElevation=/g)||[]).length,1,'one parent-scope profile per world build');
+  assert.ok(!main.includes('roadSurfaceLevels'),'old block-scoped identifier must not remain');
 });
 
 
@@ -177,5 +179,5 @@ test('road surface elevation profile is initialized in parent scope before road-
   assert.ok(roadLoop.includes('roadSurfaceElevation.emergencyShoulder'));
   assert.ok(roadLoop.includes('roadSurfaceElevation.shoulder'));
   assert.ok(roadLoop.includes('roadSurfaceElevation.asphalt'));
-  assert.ok(!main.includes('roadSurfaceElevation'),'old block-scoped identifier must not remain');
+  assert.ok(!main.includes('roadSurfaceLevels'),'old block-scoped identifier must not remain');
 });
