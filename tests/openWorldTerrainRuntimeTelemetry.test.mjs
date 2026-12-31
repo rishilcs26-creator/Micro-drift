@@ -106,3 +106,28 @@ test('runtime terrain telemetry rejects unsupported position and index typed-arr
  assert.equal(snapshot.unsupportedIndexArrayTypeCount,1);
  assert.equal(snapshot.geometryStructureValid,false);
 });
+
+
+test('runtime terrain telemetry reconciles actual scene buffer bytes against planner residency accounting',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:1000,chunkSize:500}),meshes=sceneMeshes(plan);
+ const valid=snapshotOpenWorldTerrainRuntime({plan,meshes,mapId:'buffer-accounting'});
+ assert.equal(valid.actualGeometryBufferBytes,valid.activeGeometryBytes);
+ assert.equal(valid.geometryBufferAccountingDeltaBytes,0);
+ assert.equal(valid.geometryBufferAccountingMatchesPlan,true);
+ assert.equal(valid.geometryStructureValid,true);
+ const first=meshes.get(0).geometry;
+ first.attributes.position.array=new Float32Array(first.attributes.position.array.length+3);
+ const drift=snapshotOpenWorldTerrainRuntime({plan,meshes,mapId:'buffer-accounting'});
+ assert.equal(drift.geometryBufferAccountingDeltaBytes,12);
+ assert.equal(drift.geometryBufferAccountingMatchesPlan,false);
+ assert.equal(drift.geometryStructureValid,false);
+});
+test('runtime terrain telemetry reports negative accounting drift when a scene buffer is undersized',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:1000,chunkSize:500}),meshes=sceneMeshes(plan);
+ const geometry=meshes.get(0).geometry;
+ geometry.index.array=new Uint32Array(geometry.index.array.length-3);
+ const snapshot=snapshotOpenWorldTerrainRuntime({plan,meshes,mapId:'buffer-accounting'});
+ assert.equal(snapshot.geometryBufferAccountingDeltaBytes,-12);
+ assert.equal(snapshot.geometryBufferAccountingMatchesPlan,false);
+ assert.equal(snapshot.geometryStructureValid,false);
+});
