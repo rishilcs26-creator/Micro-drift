@@ -1116,3 +1116,9 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - User requested a complete codebase rebuild while preserving existing physics, cars and maps. Replace unstable orchestration and integration in controlled stages; do not delete protected assets or rewrite vehicle physics/map content.
 - First foundation refactor: `src/runtimeBootSequence.js` coordinates ordered critical/optional startup stages; `src/main.js` uses it for world build, UI, garage, SimBot and frame-loop startup. The HTML head's literal escaped newline before the manifest link was corrected.
 - Not complete: the 4,135-line `src/main.js` remains a monolithic owner of world construction, state, vehicle presentation, input, simulation and rendering. Continue extracting these boundaries in coherent slices with behaviour-preserving integration tests. Do not merge or share a preview until exact-head full regression and deployment succeed.
+
+
+## Rebuild cache boundary — 2026-12-31
+
+- The main module script URL now carries `rebuild-stable-runtime-foundation-1`, ensuring clients do not keep the previous monolithic startup module after the boot-coordinator and imported-heightfield extraction.
+- Preserve this explicit entrypoint cache invalidation for subsequent rebuild slices; each material main-module change should update the token in the same integration commit.
