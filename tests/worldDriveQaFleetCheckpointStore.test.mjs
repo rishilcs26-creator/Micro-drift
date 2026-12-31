@@ -220,3 +220,22 @@ test('QA fleet checkpoint store does not replace primary when backup creation fa
  assert.throws(()=>store.save({...checkpoint,tick:5}),/simulated backup quota failure/);
  assert.deepEqual(store.load(),checkpoint,'backup failure must prevent primary replacement');
 });
+
+
+test('QA fleet checkpoint store rejects unsafe integer counters and fractional collision counts',()=>{
+ const store=createWorldDriveQaFleetCheckpointStore({storage:fakeStorage()});
+ const invalidCases=[
+  {...checkpoint,tick:Number.MAX_SAFE_INTEGER+1},
+  {...checkpoint,totalSteps:Number.MAX_SAFE_INTEGER+1},
+  {...checkpoint,agents:checkpoint.agents.map((agent,index)=>index===0?{...agent,steps:Number.MAX_SAFE_INTEGER+1}:agent)},
+  {...checkpoint,agents:checkpoint.agents.map((agent,index)=>index===0?{...agent,collisions:1.5}:agent)},
+  {...checkpoint,agents:checkpoint.agents.map((agent,index)=>index===0?{...agent,collisions:Number.MAX_SAFE_INTEGER+1}:agent)}
+ ];
+ for(const invalid of invalidCases)assert.throws(()=>store.save(invalid),/valid schema version 1/);
+});
+
+test('QA fleet checkpoint load rejects unsafe persisted counters before exposing telemetry',()=>{
+ const storage=fakeStorage(),store=createWorldDriveQaFleetCheckpointStore({storage});
+ storage.setItem(store.key,JSON.stringify({...checkpoint,agents:checkpoint.agents.map((agent,index)=>index===0?{...agent,collisions:1.25}:agent)}));
+ assert.throws(()=>store.load(),/unsupported or invalid schema/);
+});
