@@ -10,7 +10,6 @@ test('static open-world colliders are indexed once per destination and reused by
 });
 test('moving ambient traffic remains a separate dynamic collision layer',()=>{
  assert.match(main,/activeWorldCollisionBundle\\?\\.setDynamic\\(OPEN_WORLD_TRAFFIC_COLLIDERS\\)/);
- assert.match(main,/activeWorldCollisionBundle\\?\\.setDynamic\\(OPEN_WORLD_TRAFFIC_COLLIDERS\\)/);
  assert.match(engine,/for\(const wall of colliders\.dynamicSegments\|\|\[\]\)/);
  assert.match(engine,/for\(const obstacle of colliders\.dynamicCircles\|\|\[\]\)/);
 });
