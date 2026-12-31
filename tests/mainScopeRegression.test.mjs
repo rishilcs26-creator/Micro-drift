@@ -241,3 +241,11 @@ test('remote lookout access aprons load with both game entrypoints and use the l
  assert.match(index,/build-592-remote-lookout-access-aprons-1/);
  assert.match(classic,/build-592-remote-lookout-access-aprons-1/);
 });
+
+test('remote access trails load their dedicated reflective edge marker plan',()=>{
+ assert.ok(main.includes('createOpenWorldRemoteTrailReflectorPlan'));
+ assert.ok(main.includes('remoteTrailReflectors'));
+ assert.ok(main.includes('createOpenWorldRoadReflectorColliders(reflectors,{maxPosts:512})'));
+ const index=readFileSync(new URL('../index.html',import.meta.url),'utf8'),classic=readFileSync(new URL('../classic-race.html',import.meta.url),'utf8');
+ assert.match(index,/build-593-remote-trail-reflective-delineators-1/);assert.match(classic,/build-593-remote-trail-reflective-delineators-1/);
+});

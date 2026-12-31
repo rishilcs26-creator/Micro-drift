@@ -28,7 +28,7 @@ test('malformed plans and invalid limits are rejected safely',()=>{
  assert.equal(result.circles.length,0);
 });
 test('reflector collisions reset and enter open-world physics only',()=>{
- assert.match(main,/createOpenWorldRoadReflectorColliders\(reflectors\)/);
+ assert.match(main,/createOpenWorldRoadReflectorColliders\(reflectors,\{maxPosts:512\}\)/);
  assert.match(main,/OPEN_WORLD_ROAD_REFLECTOR_COLLIDERS=\{segments:\[\],circles:\[\]\}/);
  assert.match(main,/\.\.\.OPEN_WORLD_ROAD_REFLECTOR_COLLIDERS\.circles/);
  assert.match(html,/build-485-road-delineator-collisions-1/);
