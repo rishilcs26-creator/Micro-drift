@@ -2015,3 +2015,5 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Integrated the context into `buildWorld()`: after the existing teardown completes, the selected destination gets a new build generation; its scene, terrain bundle, collision bundle and runtime bundle are registered as they are created; activation is published only after runtime readiness and scene activation succeed.
 - This provides an explicit destination reference boundary and generation-safe commit contract. The existing build pipeline still mutates legacy globals during construction, so this is not yet parallel/non-destructive staging. Further slices must move those globals behind the context before live gate-triggered transitions are enabled.
 - Added unit tests for readiness validation, context activation, superseded staging cleanup, reverse-order resource disposal and idempotent discard.
+
+- Hardened context commit so an outgoing-world resource retirement failure is surfaced as `retirementError` without falsely reporting that the already-activated incoming context failed to commit. The new world remains current, and the outgoing context remains marked disposed.

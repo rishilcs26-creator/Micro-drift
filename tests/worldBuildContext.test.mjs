@@ -31,3 +31,5 @@ test('discard and disposal are idempotent and ownership errors are rejected',()=
  assert.throws(()=>context.own({}),/dispose/);assert.equal(registry.discard(context),true);assert.equal(registry.discard(context),false);
  assert.equal(context.dispose(),false);
 });
+
+test('retirement failure cannot roll back or misreport the newly active context',()=>{const registry=createWorldBuildContextRegistry(),first=registry.begin('bigsur');fill(first);first.own({dispose(){throw new Error('old-world cleanup failure');}});registry.commit(first);const second=registry.begin('agumbe');fill(second);const result=registry.commit(second);assert.equal(result.current,second);assert.equal(registry.current,second);assert.equal(second.snapshot().status,'active');assert.ok(result.retirementError instanceof AggregateError);assert.equal(first.snapshot().status,'disposed');});

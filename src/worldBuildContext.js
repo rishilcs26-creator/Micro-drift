@@ -20,7 +20,7 @@ export function createWorldBuildContextRegistry(){
  let generation=0,current=null,staging=null;
  return Object.freeze({
   begin(mapId){if(staging){staging.dispose();staging=null;}staging=createWorldBuildContext(mapId,++generation);return staging;},
-  commit(context){if(!context||context!==staging)throw new Error('Only the current staged world context can commit');context.seal();context.activate();const previous=current;current=context;staging=null;if(previous)previous.dispose();return Object.freeze({current,previous});},
+  commit(context){if(!context||context!==staging)throw new Error('Only the current staged world context can commit');context.seal();context.activate();const previous=current;current=context;staging=null;let retirementError=null;if(previous){try{previous.dispose();}catch(error){retirementError=error;}}return Object.freeze({current,previous,retirementError});},
   discard(context){if(!context||context!==staging)return false;staging=null;context.dispose();return true;},
   get current(){return current;},
   get staging(){return staging;},
