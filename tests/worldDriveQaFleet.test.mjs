@@ -117,3 +117,30 @@ test('QA fleet direct checkpoint validation preserves valid saved progress',()=>
  const restored=createWorldDriveQaFleet({...options,checkpointData:first.checkpoint()});
  assert.deepEqual(restored.snapshot(),first.snapshot());
 });
+
+
+test('QA fleet exposes immutable per-agent telemetry without leaking agent state or sample objects',()=>{
+ const fleet=createWorldDriveQaFleet({mapIds:['ridge','valley'],agentsPerMap:2,maxStepsPerTick:2,cellSize:10,createAgent:({agentIndex})=>({secret:agentIndex}),stepAgent:(state)=>({x:state.secret*12,z:0,yaw:0,speed:state.secret+3,finite:true,offRoad:state.secret===1,collisions:0,errorCode:'not-exported'})});
+ fleet.step();
+ const telemetry=fleet.agentTelemetry();
+ assert.equal(telemetry.length,4);
+ assert.deepEqual(telemetry.map(agent=>[agent.globalIndex,agent.mapId,agent.agentIndex]),[[0,'ridge',0],[1,'ridge',1],[2,'valley',0],[3,'valley',1]]);
+ assert.equal(telemetry[0].coveredCells,1);
+ assert.equal(telemetry[1].offRoadSteps,1);
+ assert.deepEqual(telemetry[1].last,{x:12,z:0,yaw:0,speed:4,finite:true,offRoad:true,collisions:0});
+ assert.equal('state' in telemetry[0],false);
+ assert.equal('errorCode' in telemetry[0].last,false);
+ assert.equal(Object.isFrozen(telemetry),true);
+ assert.equal(Object.isFrozen(telemetry[0]),true);
+ assert.equal(Object.isFrozen(telemetry[0].last),true);
+ assert.throws(()=>telemetry[0].last.x=999,TypeError);
+ assert.equal(fleet.agentTelemetry()[0].last.x,0);
+});
+
+test('QA fleet agent telemetry reports isolated callback failures without exposing thrown objects',()=>{
+ const fleet=createWorldDriveQaFleet({mapIds:['failure'],agentsPerMap:1,stepAgent:()=>{throw new Error('isolated telemetry failure');}});
+ fleet.step();
+ const [agent]=fleet.agentTelemetry();
+ assert.equal(agent.errors,1);
+ assert.deepEqual(agent.last,{error:'isolated telemetry failure'});
+});
