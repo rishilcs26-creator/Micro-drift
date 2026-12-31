@@ -256,7 +256,7 @@ test('main integrates district pads, shared LOD datum, worn road paint and natur
 
 
 test('shared terrain blend curve has zero first and second derivatives at both ends',()=>{
- const h=1e-3;
+ const h=1e-4;
  const atStart=sampleLandscapeApronBlend(0),nearStart=sampleLandscapeApronBlend(h),nearStart2=sampleLandscapeApronBlend(2*h);
  const atEnd=sampleLandscapeApronBlend(1),nearEnd=sampleLandscapeApronBlend(1-h),nearEnd2=sampleLandscapeApronBlend(1-2*h);
  assert.equal(atStart,0);assert.equal(atEnd,1);
