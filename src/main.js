@@ -1062,6 +1062,7 @@ function buildWorld() {
   skidMarkMesh.frustumCulled=false;skidMarkMesh.renderOrder=2;scene.add(skidMarkMesh);
   createDriftSmoke();createDriftSparks();createOpenWorldTireSpray();
   // Free-roam uses continuous natural ground; legacy circuit mode retains its original themed surface materials.
+  let terrainBundle=null;
   if(openWorldLayout){
     const naturalGround=texturedMaterial(0x526544,'grass',.98,0,{bumpScale:.045});
     setSurfaceRepeat('grass',180);
@@ -1179,7 +1180,7 @@ function buildWorld() {
     const mountainSeed=Math.max(0,Object.keys(ACTIVE_MAPS).indexOf(map.id)+307);
     mountainPlan=createDistantMountainRangePlan({seed:mountainSeed,layers:mountainRelief<28?1:mountainRelief<60?2:3,peaksPerLayer:mountainRelief<28?20:36,innerRadius:mountainRelief<28?2500:destinationProfile.landform==='marine-cliffs'?2050:1650,layerSpacing:520,minHeight:mountainRelief<28?35:Math.max(75,mountainRelief*.85),maxHeight:mountainRelief<28?95:Math.max(180,mountainRelief*2.45),widthScale:mountainWidthScale});
     mountainBelt=createContinuousMountainBeltPlan({peaks:mountainPlan.peaks,innerRadius:1350,outerRadius:3650,angularSegments:384,radialSegments:64,baseHeight:18,radialSpread:mountainProfile.radialSpread,angularSpread:mountainProfile.angularSpread,geologyAmplitude:mountainProfile.geologyAmplitude,blendPower:mountainProfile.blendPower,foothillLift:mountainProfile.foothillLift,foothillStart:.025,foothillEnd:.56,valleyDepth:mountainProfile.valleyDepth,roads:trackData.roads,roadClearance:34,roadBlend:76});
-    const terrainBundle=createWorldTerrainBundle({mapId:map.id,baseHeightAt:openWorldTerrainHeightSampler,detailHeightAt:(x,z)=>sampleContinuousMountainBeltHeight(mountainBelt,x,z)});worldBuildContext.set('terrain',terrainBundle);
+    terrainBundle=createWorldTerrainBundle({mapId:map.id,baseHeightAt:openWorldTerrainHeightSampler,detailHeightAt:(x,z)=>sampleContinuousMountainBeltHeight(mountainBelt,x,z)});worldBuildContext.set('terrain',terrainBundle);
     openWorldTerrainHeightSampler=terrainBundle.heightAt;
     qaFleetRuntime?.setMapTerrainSampler(map.id,{heightAt:openWorldTerrainHeightSampler,groundContactHeightAt:sampleOpenWorldGroundHeight,surfaceAt});
     // Audit centreline and both wheel-path edges against the exact same terrain
