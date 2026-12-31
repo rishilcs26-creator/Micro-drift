@@ -436,3 +436,11 @@ Update this handoff and the living system map after every meaningful integration
 - Exposes the smallest deferred geometry allocation estimate so operators can tune the configured byte allowance with evidence.
 - Added regressions for stalled and recovered states; no automatic budget escalation is performed.
 - Full exact-head regression validation required before merge.
+
+
+## Session update — 2026-12-31 (Build 517 terrain neighbour LOD relaxation)
+
+- Added grid-neighbour relaxation after distance/hysteresis sampling, ensuring desired adjacent chunks differ by at most one LOD level.
+- Existing build and byte budgets still control scene convergence; nearest chunks remain first in the candidate ordering.
+- Added tests for desired continuity, eventual active continuity and preserving highest detail at the player chunk.
+- Full exact-head validation required before merge; runtime performance needs target-PC profiling.
