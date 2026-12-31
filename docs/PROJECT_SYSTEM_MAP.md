@@ -1362,3 +1362,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Feed one `vec3` tint and scalar strength into the existing shared terrain PBR shader. The tint modulates the textured/vertex-coloured albedo after world-space multi-frequency breakup and before weather dampening, retaining the original surface maps, normals, roughness and wetness response.
 - No extra textures, materials, meshes or draw calls are introduced; shader program cache key is bumped.
 - Regression coverage checks eleven unique tint values, bounded strength, shader uniform handoff and actual tint multiplication. Visual browser inspection and target-PC profiling remain necessary before claiming final realism or performance.
+
+
+## Build 551 — analytic sub-grid terrain microrelief
+
+- Add a deterministic two-scale world-space microrelief residual to the landscape apron height sampler, producing terrain detail finer than the 9.76 m spacing of the 512-segment, 10 km apron grid without quadrupling the grid resolution.
+- Cache road-envelope distance and microrelief residual at apron vertices; runtime sampling interpolates those fields and evaluates an O(1) analytic residual. The residual is subtracted at cell corners so it is exactly zero at shared grid vertices and preserves adjacent chunk edge continuity.
+- Relief fades out near roads and world edges, is grade-limited, and is bounded to 1.15 m. Two 513×513 Float32 arrays add approximately 2 MiB; analytic trigonometric sampling still requires target-PC profiling.
+- Keep `coarseHeightAt` as a test/reference sampler; `heightAt` remains the authoritative detailed sampler for physics and rendered terrain.
+- Regional maximum-height regression ceiling includes 110 m macro relief + 13 m detail relief + 1.15 m sub-grid residual (124.2 m with Float32 tolerance). Tests cover deterministic relief, grid-vertex continuity, road flatness and local grade.
