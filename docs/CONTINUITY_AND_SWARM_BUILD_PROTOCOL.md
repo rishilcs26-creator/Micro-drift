@@ -698,3 +698,10 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Build 548 asphalt bump-scale regression guard merged via PR #870 as `96d7afd357295c53586875591cee4ccded27e6e2`; exact-head full regression run `52915612296` passed. Pages deployment run `52915698607` was queued at the last check.
 - Build 549 branch `build/549-destination-terrain-albedo-tints` adds eleven subtle destination-specific ground albedo tints to the existing shared terrain PBR shader, with bounded blend strengths and no new texture/material/mesh/draw-call allocation. It retains world-space procedural breakup and wetness tinting.
 - Build 549 exact-head CI pending; runtime visual inspection and target-PC profiling remain required.
+
+
+## Build 544 — sub-grid terrain microrelief rebased
+
+- Reapply Build 543's analytic terrain residual to the latest mainline, preserving intervening integrations.
+- The initial full regression run exposed a pre-existing maximum-height assertion that did not include the newly bounded 1.15 m microrelief allowance; the assertion now accounts for the existing 13 m detail allowance plus 1.15 m residual.
+- Exact-head full regression validation is required. Runtime visual appearance and target-PC performance remain unverified.
