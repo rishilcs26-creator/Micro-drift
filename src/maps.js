@@ -128,7 +128,7 @@ export function buildOpenWorldGeometry(map){
    lookoutAccessRoutes=createOpenWorldRemoteLookoutAccessRoutes({stops:remoteStops.stops});
    for(const path of lookoutAccessRoutes.routes){
     const [a,b]=path.points,dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
-    roads.push({x:(a[0]+b[0])*.5,z:(a[1]+b[1])*.5,length,width:path.width,yaw:Math.atan2(dx,dz),kind:path.kind});
+    roads.push({x:(a[0]+b[0])*.5,z:(a[1]+b[1])*.5,length,width:path.width,yaw:Math.atan2(dx,dz),kind:path.kind,remoteTrailIndex:path.remoteTrailIndex,remoteTrailName:path.remoteTrailName});
    }
    ribbons.push(...lookoutAccessRoutes.routes);
   }catch(error){scenicStopError=String(error?.message??error);}
