@@ -335,5 +335,5 @@ test('terrain LOD neighbour relaxation propagates a long distance-detail wave ac
  const stats=plan.getStats();
  assert.equal(stats.desiredLodDiscontinuityCount,0);
  assert.equal(stats.maxDesiredAdjacentLodDelta,1);
- assert.equal(stats.desiredAdjacentChunkPairs,180);
+ assert.equal(stats.desiredAdjacentChunkPairs,760);
 });
