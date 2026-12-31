@@ -52,7 +52,7 @@ import {sampleVehicleVisualGroundOffset} from './vehicleGrounding.js?v=terrain-g
 import { createImportedMapHeightSampler } from './importedMapHeightfields.js?v=rebuild-map-heightfield-boundary-1';
 import { createWorldTerrainBundle } from './worldTerrainBundle.js?v=world-terrain-bundle-1';
 import { createWorldCollisionBundle } from './worldCollisionBundle.js?v=world-collision-bundle-1';
-import { createWorldRuntimeBundle } from './worldRuntimeBundle.js?v=world-runtime-bundle-1';
+import { createWorldRuntimeBundle } from './worldRuntimeBundle.js?v=world-runtime-bundle-2';
 
 const ACTIVE_MAPS=IMPORTED_MAPS;
 const DESTINATION_LOOP=createDestinationLoop(Object.keys(IMPORTED_MAPS));

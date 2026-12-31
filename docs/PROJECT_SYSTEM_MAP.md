@@ -1996,3 +1996,5 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Resource ownership is idempotent at bundle level and deduplicates repeated resource handles. Existing shared renderer/canvas remain outside destination ownership.
 - Added tests for reverse-order disposal, resource-count clearing and invalid ownership entries.
 - This reduces destination teardown fragmentation; it does not yet isolate every build-time global or permit non-destructive parallel world preparation.
+
+- Bumped the main entry and world runtime bundle module cache keys for the resource-ownership contract change so clients do not reuse the older bundle implementation.
