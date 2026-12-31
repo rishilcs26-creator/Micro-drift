@@ -23,7 +23,7 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
   let p=0;
   for(let iz=0;iz<=count;iz++)for(let ix=0;ix<=count;ix++){
    const x=x0+ix*step,z=z0+iz*step;
-   positions[p++]=x;positions[p++]=heightAt(x,z);positions[p++]=z;
+   const y=heightAt(x,z);\n   if(!Number.isFinite(y))throw new RangeError('Terrain height sampler must return a finite height at every vertex');\n   positions[p++]=x;positions[p++]=y;positions[p++]=z;
   }
   let k=0,stride=count+1;
   for(let iz=0;iz<count;iz++)for(let ix=0;ix<count;ix++){
