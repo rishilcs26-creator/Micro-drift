@@ -29,7 +29,7 @@ test('malformed geometry and invalid caps are rejected safely',()=>{
 });
 test('road-cut colliders are reset and wired into open-world physics only',()=>{
  assert.match(main,/createOpenWorldRoadCutBankColliders\(cuttings\)/);
- assert.match(main,/\.\.\.OPEN_WORLD_ROAD_CUT_COLLIDERS\.segments/);
- assert.match(main,/OPEN_WORLD_ROAD_CUT_COLLIDERS=\{segments:\[\],circles:\[\]\}/);
+ assert.match(main,/\.\.\.getOpenWorldCollisionRegistries\(\)\.OPEN_WORLD_ROAD_CUT_COLLIDERS\.segments/);
+ assert.match(main,/setWorldEnvironmentState\('collisionRegistries',createWorldCollisionRegistries\(\)\)/);
  assert.match(html,/build-483-road-cut-bank-collisions-1/);
 });

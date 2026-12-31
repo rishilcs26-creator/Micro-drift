@@ -33,7 +33,7 @@ test('invalid sampler and drainage dimensions are rejected',()=>{
 
 const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
 test('runtime passes authoritative sampler and aligns pipe and headwall meshes',()=>{
- assert.match(main,/terrainHeightAt:openWorldTerrainHeightSampler/);
+ assert.match(main,/terrainHeightAt:getOpenWorldRuntimeState\(\)\.terrainHeightSampler/);
  assert.match(main,/pipeTransform\.position\.set\(culvert\.x,culvert\.elevation-\.04,culvert\.z\)/);
  assert.match(main,/culvert\.elevation\+\.35,z,0,culvert\.yaw,0/);
 });

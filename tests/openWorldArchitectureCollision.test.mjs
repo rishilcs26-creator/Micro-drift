@@ -31,7 +31,7 @@ test('malformed building records are skipped and invalid settings rejected',()=>
 });
 test('building colliders reset and enter open-world physics only',()=>{
  assert.match(main,/createOpenWorldArchitectureColliders\(architecturePlan\)/);
- assert.match(main,/OPEN_WORLD_ARCHITECTURE_COLLIDERS=\{segments:\[\],circles:\[\]\}/);
- assert.match(main,/\.\.\.OPEN_WORLD_ARCHITECTURE_COLLIDERS\.segments/);
+ assert.match(main,/setWorldEnvironmentState\('collisionRegistries',createWorldCollisionRegistries\(\)\)/);
+ assert.match(main,/\.\.\.getOpenWorldCollisionRegistries\(\)\.OPEN_WORLD_ARCHITECTURE_COLLIDERS\.segments/);
  assert.match(html,/build-490-destination-building-collisions-1/);
 });

@@ -1,4 +1,5 @@
 import {createOpenWorldRegionalRoadPlan} from './openWorldRegionalRoads.js?v=regional-road-graph-1';
+import { createDestinationLoopGatePlan } from './destinationLoopGates.js?v=destination-loop-gates-1';
 import {createOpenWorldOuterSettlementPlan} from './openWorldOuterSettlements.js?v=outer-ring-settlements-1';
 import {createOpenWorldOuterSettlementRoadPlan} from './openWorldOuterSettlementRoads.js?v=outer-settlement-discovery-sites-1';
 import {createOpenWorldRemoteTrailPlan} from './openWorldRemoteTrailNetwork.js?v=build-582-remote-trails-1';
@@ -76,6 +77,11 @@ export function buildOpenWorldGeometry(map){
   ...remoteTrails.paths,
   ...landmarkNetwork.paths
  ];
+ const importedLoopIds=Object.keys(IMPORTED_MAPS);
+ const destinationLoopGates=importedLoopIds.includes(map.id)
+  ?createDestinationLoopGatePlan({mapId:map.id,mapIds:importedLoopIds,outerNodes:regional.outerNodes,worldScale:scale,gateRadiusRaw:620,connectorWidth:13.2})
+  :null;
+ if(destinationLoopGates)pathSpecs.push(...destinationLoopGates.paths);
  for(const path of pathSpecs)for(let i=0;i<(path.closed?path.points.length:path.points.length-1);i++){
   const rawA=path.points[i],rawB=path.points[(i+1)%path.points.length],a=[rawA[0]*scale,rawA[1]*scale],b=[rawB[0]*scale,rawB[1]*scale],dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
   if(length<1)continue;
@@ -145,7 +151,7 @@ export function buildOpenWorldGeometry(map){
    }
    ribbons.push(...lookoutAccessRoutes.routes);
   }catch(error){scenicStopError=String(error?.message??error);}
-  return {roads,rails:[],ribbons,colliders:{segments:[],circles:[]},start,stunt,districts:allDistricts,landmarkNetwork,innerDistricts,outerSettlements,outerSettlementRoads,settlementFabric,scenicStops,scenicStopError,lookoutAccessRoutes,poiPlacementStats:Object.freeze({candidateCount:candidates.length,roadSegmentCount:roadClearanceSegments.length,distanceChecks:poiDistanceChecks,boundsRejects:poiBoundsRejects,naiveDistanceChecks:candidates.length*roadClearanceSegments.length}),regionalRoads:{pathCount:regional.pathCount,totalLength:regional.totalLength*scale,outerRadius:regional.outerRadius*scale,outerRadiusRaw:regional.outerRadius,outerNodes:regional.outerNodes},remoteTrailNetwork:{pathCount:remoteTrails.paths.length,trailCount:remoteTrails.trailCount,loopCount:remoteTrails.loopCount,lookoutAccessPathCount:lookoutAccessRoutes.count,totalLength:remoteTrails.totalLength*scale,outerRadius:remoteTrails.outerRadius*scale,bounds:Object.fromEntries(Object.entries(remoteTrails.bounds).map(([key,value])=>[key,value*scale]))}};
+  return {roads,rails:[],ribbons,colliders:{segments:[],circles:[]},start,stunt,districts:allDistricts,landmarkNetwork,destinationLoopGates,innerDistricts,outerSettlements,outerSettlementRoads,settlementFabric,scenicStops,scenicStopError,lookoutAccessRoutes,poiPlacementStats:Object.freeze({candidateCount:candidates.length,roadSegmentCount:roadClearanceSegments.length,distanceChecks:poiDistanceChecks,boundsRejects:poiBoundsRejects,naiveDistanceChecks:candidates.length*roadClearanceSegments.length}),regionalRoads:{pathCount:regional.pathCount,totalLength:regional.totalLength*scale,outerRadius:regional.outerRadius*scale,outerRadiusRaw:regional.outerRadius,outerNodes:regional.outerNodes},remoteTrailNetwork:{pathCount:remoteTrails.paths.length,trailCount:remoteTrails.trailCount,loopCount:remoteTrails.loopCount,lookoutAccessPathCount:lookoutAccessRoutes.count,totalLength:remoteTrails.totalLength*scale,outerRadius:remoteTrails.outerRadius*scale,bounds:Object.fromEntries(Object.entries(remoteTrails.bounds).map(([key,value])=>[key,value*scale]))}};
 }
 
 export function buildTrackGeometry(map){

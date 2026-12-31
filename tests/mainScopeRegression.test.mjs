@@ -37,7 +37,8 @@ test('runtime snapshot reports frame, physics, input and JavaScript errors', () 
 test('scene resource cleanup uses deduplicated scene teardown and preserves single-object cleanup',()=>{
   assert.ok(main.includes('function disposeSceneResources(root)'));
   assert.ok(main.includes('disposeUniqueSceneResources(root,{preserveGeometry:unitBoxGeometry})'));
-  assert.ok(main.includes('if(scene)disposeSceneResources(scene)'));
+  assert.ok(main.includes('worldSceneScope.disposeCurrent();scene=null;'));
+  assert.ok(main.includes('worldSceneScope=createWorldSceneScope({disposeScene:disposeSceneResources})'));
   assert.ok(main.includes('disposeSceneResources(oldCar)'));
 });
 
@@ -133,8 +134,8 @@ test('core world is built before optional UI binding and studio setup',()=>{
   const end=main.indexOf('\ninit();',start);
   const init=main.slice(start,end);
   assert.ok(init.includes('buildWorld();'));
-  assert.ok(init.indexOf('buildWorld();')<init.indexOf('bind();'),'optional UI binding must not gate world construction');
-  assert.ok(init.indexOf('buildWorld();')<init.indexOf('renderModificationStudio();'),'garage studio must not gate world construction');
+  assert.ok(init.indexOf('buildWorld();')<init.indexOf("name:'ui-bindings'"),'optional UI binding must not gate world construction');
+  assert.ok(init.indexOf('buildWorld();')<init.indexOf("name:'garage-studio'"),'garage studio must not gate world construction');
   assert.ok(init.indexOf('clock=new THREE.Clock();')>init.indexOf('buildWorld();'));
   assert.ok(init.includes('worldInitializationError=err'));
   assert.ok(init.includes('bindLaunchControls();'));
@@ -186,8 +187,8 @@ test('road surface elevation profile is initialized in parent scope before road-
 test('MSP road graph is built from selected open-world centreline data and exposed in runtime diagnostics',()=>{
   assert.match(main,/createMspRoadGraph/);
   assert.ok(main.includes('roads:trackData.roads'));
-  assert.match(main,/roadGraph:openWorldRoadGraph/);
-  assert.match(main,/roadGraphBuildMs/);
+  assert.match(main,/roadGraph:getOpenWorldRuntimeState\(\)\.roadGraph/);
+  assert.match(main,/roadGraphBuildMs:getOpenWorldRuntimeState\(\)\.roadGraphBuildMs/);
 });
 
 test('MSP terrain LOD lifecycle uses the spatial generation adapter',()=>{
@@ -288,8 +289,8 @@ test('MSP world foundation is loaded by the QA runtime and both game entrypoints
 
 test('MSP chunk lifecycle owns regional terrain LOD mesh replacements and diagnostics',()=>{
  assert.ok(main.includes('createMspTerrainLodLifecycle'));
- assert.ok(main.includes('openWorldTerrainLifecycle.applyChanged(changedTerrainChunks)'));
- assert.ok(main.includes('terrainChunkLifecycle:openWorldTerrainLifecycle?.snapshot?.()??null'));
+ assert.ok(main.includes('getOpenWorldRuntimeState().terrainLifecycle.applyChanged(changedTerrainChunks)'));
+ assert.ok(main.includes('terrainChunkLifecycle:getOpenWorldRuntimeState().terrainLifecycle?.snapshot?.()??null'));
  const index=readFileSync(new URL('../index.html',import.meta.url),'utf8'),classic=readFileSync(new URL('../classic-race.html',import.meta.url),'utf8');
  assert.match(index,/build-599-terrain-lod-chunk-lifecycle-1/);assert.match(classic,/build-599-terrain-lod-chunk-lifecycle-1/);
 });
@@ -325,16 +326,23 @@ test('imported map source terrain, roads, trails and scenery are all renderable'
 });
 
 test('imported 3MF geometry is converted from source millimetres and Z-up into metre-scale Y-up world space',()=>{
-  assert.match(main,/root\.rotation\.x=-Math\.PI\/2/);
-  assert.match(main,/root\.scale\.setScalar\(6\.25\)/);
-  assert.match(main,/root\.updateMatrixWorld\(true\)/);
-  assert.match(main,/sourceUnits:'millimetres'.*sourceUpAxis:'Z'.*worldUpAxis:'Y'/);
+  assert.match(main,/applyImportedMapAssetTransform\(root\)/);
+  const transform=readFileSync(new URL('../src/importedMapAssetTransform.js',import.meta.url),'utf8');
+  assert.match(transform,/root\.rotation\.x = -Math\.PI \/ 2/);
+  assert.match(transform,/root\.scale\.setScalar\(IMPORTED_MAP_SOURCE_TO_WORLD_SCALE\)/);
+  assert.match(transform,/IMPORTED_MAP_SOURCE_TO_WORLD_SCALE = 6\.25/);
+  assert.match(transform,/sourceUnits: 'millimetres'/);
+  assert.match(transform,/sourceUpAxis: IMPORTED_MAP_SOURCE_UP_AXIS/);
+  assert.match(transform,/worldUpAxis: IMPORTED_MAP_WORLD_UP_AXIS/);
+  assert.match(transform,/export const IMPORTED_MAP_SOURCE_UP_AXIS = 'Z'/);
+  assert.match(transform,/export const IMPORTED_MAP_WORLD_UP_AXIS = 'Y'/);
 });
 
-test('imported map scenery loader protects against stale requests and is wired into world construction',()=>{
+test('imported map scenery loader uses generation-safe lifecycle and is wired into world construction',()=>{
   assert.match(main,/import \{GLTFLoader\} from 'three\/addons\/loaders\/GLTFLoader\.js'/);
   assert.match(main,/function loadImportedMapGeometry\(map,targetScene\)/);
-  assert.match(main,/generation!==importedMapAssetLoadGeneration\|\|scene!==targetScene/);
+  assert.match(main,/createImportedMapLoadLifecycle/);
+  assert.match(main,/isTargetCurrent:targetScene=>scene===targetScene/);
   assert.match(main,/layerCounts\.terrain\+\+/);
   assert.match(main,/layerCounts\.roads\+\+/);
   assert.match(main,/layerCounts\.trails\+\+/);
@@ -401,8 +409,9 @@ test('mobile PWA manifest and service worker provide install metadata and bounde
 
 
 test('imported map GLBs preserve all original mesh layers while physics alignment remains gated',()=>{
-  assert.match(main,/importedMapAssetLoader\.load\(map\.geometryAsset/);
-  assert.match(main,/scene=new THREE\.Scene\(\);loadImportedMapGeometry\(map,scene\)/);
+    assert.match(main,/createImportedMapLoadLifecycle/);
+  assert.ok(main.includes('load:(asset,onLoad,onError)=>importedMapAssetLoader.load(asset,onLoad,undefined,onError)'));
+  assert.ok(main.includes("scene=new THREE.Scene();worldSceneScope.adopt(scene);worldBuildContext.set('scene',scene);loadImportedMapGeometry(map,scene);"));
   assert.match(main,/node\.visible=true/);
   assert.doesNotMatch(main,/node\.name==='Base'\)\{node\.visible=false/);
   assert.doesNotMatch(main,/node\.name==='Roads'\|\|node\.name==='Paths & Trails'\)\{\s*node\.visible=false/);
@@ -411,4 +420,65 @@ test('imported map GLBs preserve all original mesh layers while physics alignmen
   assert.match(main,/layerCounts\.trails\+\+/);
   assert.match(main,/imported-map-geometry-ready/);
   assert.match(main,/imported-map-geometry-unavailable/);
+});
+
+test('imported destination loop gates are baked into the full-scale open-world road ribbons',()=>{
+ const maps=readFileSync(new URL('../src/maps.js',import.meta.url),'utf8');
+ assert.match(maps,/createDestinationLoopGatePlan/);
+ assert.match(maps,/destinationLoopGates\s*=\s*importedLoopIds\.includes\(map\.id\)/);
+ assert.match(maps,/pathSpecs\.push\(\.\.\.destinationLoopGates\.paths\)/);
+ assert.match(maps,/pathSpecs\.map\(path=>\(\{points:path\.points\.map/);
+ assert.match(maps,/destinationLoopGates/);
+ assert.match(maps,/regionalRoads:\{/);
+});
+
+test('terrain bundle is declared in world-build scope and remains available to runtime ownership after open-world construction',()=>{const decl=main.search(/let terrainBundle=null(?:,environmentBundle=null)?;/),create=main.indexOf('terrainBundle=createWorldTerrainBundle(',decl),openWorld=main.lastIndexOf('if(openWorldLayout){',create),runtime=main.indexOf('terrain:terrainBundle,collision:collisionBundle',create);assert.ok(decl>=0);assert.ok(openWorld>decl);assert.ok(create>openWorld);assert.ok(runtime>create);});
+
+test('environment bundle is registered in the destination context and owned by runtime teardown',()=>{assert.match(main,/const environmentBundle=createWorldEnvironmentBundle\(\{mapId:map\.id\}\)/);assert.match(main,/worldBuildContext\.set\('environment',environmentBundle\)/);assert.match(main,/resources:\[environmentBundle\]/);});
+
+test('weather clock resolves the committed environment owner through the world context instead of a build-local variable',()=>{assert.match(main,/getActiveWorldResource\('environment'\)\?\.advance\(dt\)/);assert.doesNotMatch(main,/weatherClock=environmentBundle\?\.advance/);});
+
+test('main weather and day-night systems read time from the active environment owner without a mutable weatherClock global',()=>{assert.match(main,/function getWorldEnvironmentTime\(\)\{return getActiveWorldResource\('environment'\)\?\.elapsedSeconds\?\?0;\}/);assert.match(main,/getActiveWorldResource\('environment'\)\?\.advance\(dt\);/);assert.doesNotMatch(main,/\bweatherClock\b/);assert.match(main,/sampleOpenWorldWeather\(getWorldEnvironmentState\('weatherProfile'\),getWorldEnvironmentTime\(\)\)/);});
+
+test('weather and day-night profiles are owned by the destination environment context, not module globals',()=>{assert.doesNotMatch(main,/let weatherProfile=null/);assert.doesNotMatch(main,/dayNightLighting=null/);assert.match(main,/setWorldEnvironmentState\('weatherProfile'/);assert.match(main,/setWorldEnvironmentState\('dayNightLighting'/);assert.match(main,/getWorldEnvironmentState\('weatherProfile'\)/);assert.match(main,/getWorldEnvironmentState\('dayNightLighting'\)/);});
+
+test('ambient traffic runtime instances are stored in the world environment owner, not a module global',()=>{assert.doesNotMatch(main,/ambientTraffic=null/);assert.match(main,/setWorldEnvironmentState\('ambientTraffic',\{plan:trafficPlan/);assert.match(main,/const ambientTraffic=getWorldEnvironmentState\('ambientTraffic'\)/);});
+
+
+test('night-sky and night-road visual instances are owned by the active destination environment, not module globals',()=>{for(const name of ['nightSky','nightRoadMarkers','roadsideLuminaires','destinationWindowGlow']){assert.doesNotMatch(main,new RegExp('\\b'+name+'\\s*=\\s*null'));assert.match(main,new RegExp("setWorldEnvironmentState\\('"+name+"'"));assert.match(main,new RegExp("getWorldEnvironmentState\\('"+name+"'"));}});
+
+
+test('weather visuals, weather material registries and atmospheric baselines are owned by the destination environment',()=>{for(const name of ['weatherRain','weatherRainImpacts','weatherMist','weatherMaterials','roadWetnessMaterials','weatherBaseFog','weatherBaseBackground','groundDetailMaterial']){assert.doesNotMatch(main,new RegExp('\\b'+name+'\\s*=\\s*(?:null|\\[)'));assert.match(main,new RegExp("setWorldEnvironmentState\\('"+name+"'"));assert.match(main,new RegExp("getWorldEnvironmentState\\('"+name+"'"));}});
+
+
+test('soft-ground rut visuals and PC volumetric clouds are destination-environment owned',()=>{assert.doesNotMatch(main,/\bsoftGroundRutVisuals=null/);assert.doesNotMatch(main,/\bsoftGroundRutVisualClock\b/);assert.doesNotMatch(main,/\bpcCloudState=null/);for(const name of ['softGroundRutVisuals','pcCloudState']){assert.match(main,new RegExp("setWorldEnvironmentState\\('"+name+"'"));assert.match(main,new RegExp("getWorldEnvironmentState\\('"+name+"'"));}});
+
+
+test('scene-bound graphics pipelines are stored and disposed by their destination environment owner',()=>{for(const name of ['pcCascadedShadowState','pcHeightFogState','pcTyreContactShadowState','pcComposerState','pcBloomSelectionCar','pcVehicleReflectionState','mobileHeatHazeState']){assert.match(main,new RegExp("setWorldEnvironmentState\\('"+name+"'"));assert.match(main,new RegExp("getWorldEnvironmentState\\('"+name+"'"));}for(const name of ['pcCascadedShadowState','pcHeightFogState','pcTyreContactShadowState','pcComposerState','pcVehicleReflectionState','mobileHeatHazeState'])assert.match(main,new RegExp("environmentBundle\\.getState\\('"+name+"'"));});
+
+
+test('sun shadow lights and adaptive shadow-fit state are destination-environment owned',()=>{for(const name of ['shadowRig']){assert.match(main,new RegExp("setWorldEnvironmentState\\('"+name+"'"));assert.match(main,new RegExp("getWorldEnvironmentState\\('"+name+"'"));}for(const name of ['mobileShadowLight','pcGraphicsLight','pcShadowFitState','pcCinematicShadowSoftness'])assert.doesNotMatch(main,new RegExp('\\b'+name+'\\b'));});
+
+
+test('road markings, foliage wind and water-flow shader registries are destination-environment owned',()=>{for(const name of ['roadMarkingMaterials','foliageWindMaterials','waterfallFlowMaterials','poolRippleMaterials','mountainStreamFlowMaterials']){assert.doesNotMatch(main,new RegExp('\\b'+name+'\\s*=\\s*\\[\\]'));assert.match(main,new RegExp("setWorldEnvironmentState\\('"+name+"'"));assert.match(main,new RegExp("getWorldEnvironmentState\\('"+name+"'"));}});
+
+
+test('discovery wildlife instance and simulation clocks are destination-environment owned',()=>{assert.doesNotMatch(main,/discoveryWildlifeClock|discoveryWildlifeTime/);assert.doesNotMatch(main,/let discoveryWildlife=null/);assert.match(main,/setWorldEnvironmentState\('discoveryWildlife',\{instance:buildDiscoveryWildlife/);assert.match(main,/getWorldEnvironmentState\('discoveryWildlife'\)/);assert.doesNotMatch(main,/\bpcGraphicsLight\b/);});
+
+
+test('open-world vegetation visibility batches and sweep scheduler are destination-environment owned',()=>{for(const name of ['openWorldVegetationVisibilityBatches','openWorldVegetationVisibilityCursor','openWorldVegetationVisibilityLastUpdate','openWorldVegetationVisibilityGate'])assert.doesNotMatch(main,new RegExp('\\b'+name+'\\b'));assert.match(main,/setWorldEnvironmentState\('vegetationVisibility'/);assert.match(main,/getWorldEnvironmentState\('vegetationVisibility'/);});
+
+
+test('open-world terrain, road graph, audit and loop-gate runtime are destination-environment owned',()=>{for(const name of ['openWorldTerrainPlan','openWorldTerrainHeightSampler','openWorldTerrainLod','openWorldTerrainLodMeshes','openWorldTerrainLodApply','openWorldTerrainLifecycle','openWorldRoadGradeReport','openWorldRoadNetworkReport','openWorldRoadGraph','openWorldRoadGraphBuildMs','openWorldRoadCorridorReport','openWorldRoadSurfaceReport','openWorldWaterNetworkReport','openWorldLoopGates'])assert.doesNotMatch(main,new RegExp('(?:let|const|var) [^\\n]*\\b'+name+'\\b'));assert.match(main,/setWorldEnvironmentState\('openWorldRuntime'/);assert.match(main,/function getOpenWorldRuntimeState\(\)/);});
+
+
+test('open-world discovery journal data, scan clock and audit-map identity are destination-owned',()=>{for(const name of ['activeOpenWorldDiscoveries','discoveryScanClock','openWorldAuditMapId'])assert.doesNotMatch(main,new RegExp('(?:let|const|var) [^\\n]*\\b'+name+'\\b'));assert.match(main,/getOpenWorldRuntimeState\(\)\.discoveries/);assert.match(main,/getOpenWorldRuntimeState\(\)\.discoveryScanClock/);assert.match(main,/getOpenWorldRuntimeState\(\)\.auditMapId/);});
+
+
+test('map collision registries are destination-owned rather than shared module globals',()=>{
+ for(const name of ['OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS','OPEN_WORLD_ARCHITECTURE_COLLIDERS','OPEN_WORLD_BARRIER_COLLIDERS','OPEN_WORLD_BRIDGE_COLLIDERS','OPEN_WORLD_ROADSIDE_COLLIDERS','OPEN_WORLD_RETAINING_WALL_COLLIDERS','OPEN_WORLD_ROAD_CUT_COLLIDERS','OPEN_WORLD_DRAINAGE_HEADWALL_COLLIDERS','OPEN_WORLD_ROAD_REFLECTOR_COLLIDERS','OPEN_WORLD_ROAD_DELINEATOR_COLLIDERS','OPEN_WORLD_ROADSIDE_LAMP_COLLIDERS','OPEN_WORLD_SCENIC_STOP_COLLIDERS','OPEN_WORLD_TRAFFIC_COLLIDERS','OPEN_WORLD_NIGHT_MARKER_COLLIDERS','OPEN_WORLD_STREAM_ROCK_COLLIDERS','OPEN_WORLD_STREAM_BANK_COLLIDERS','OPEN_WORLD_DISCOVERY_LANDMARK_COLLIDERS','OPEN_WORLD_SCENERY_COLLIDERS']){
+  assert.doesNotMatch(main,new RegExp('\\b(?:let|var)\\s+'+name+'\\s*='));
+  assert.match(main,new RegExp("getOpenWorldCollisionRegistries\\(\\)\\."+name));
+ }
+ assert.match(main,/setWorldEnvironmentState\('collisionRegistries',createWorldCollisionRegistries\(\)\)/);
 });

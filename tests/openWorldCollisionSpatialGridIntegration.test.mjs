@@ -4,13 +4,12 @@ import {readFileSync} from 'node:fs';
 const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
 const engine=readFileSync(new URL('../src/engine.js',import.meta.url),'utf8');
 test('static open-world colliders are indexed once per destination and reused by physics',()=>{
- assert.match(main,/OPEN_WORLD_COLLISION_QUERY\.spatialGrid=createCollisionSpatialGrid/);
+ assert.ok(main.includes('createWorldCollisionBundle({'));
  assert.match(main,/colliders:activeGameMode==='openWorld'\?OPEN_WORLD_COLLISION_QUERY:TRACK_COLLIDERS/);
  assert.match(main,/OPEN_WORLD_COLLISION_QUERY\.spatialGrid=null/);
 });
 test('moving ambient traffic remains a separate dynamic collision layer',()=>{
- assert.match(main,/OPEN_WORLD_COLLISION_QUERY\.dynamicSegments=OPEN_WORLD_TRAFFIC_COLLIDERS\.segments/);
- assert.match(main,/OPEN_WORLD_COLLISION_QUERY\.dynamicCircles=OPEN_WORLD_TRAFFIC_COLLIDERS\.circles/);
+ assert.ok(main.includes("getActiveWorldResource('collision')?.setDynamic(getOpenWorldCollisionRegistries().OPEN_WORLD_TRAFFIC_COLLIDERS)"));
  assert.match(engine,/for\(const wall of colliders\.dynamicSegments\|\|\[\]\)/);
  assert.match(engine,/for\(const obstacle of colliders\.dynamicCircles\|\|\[\]\)/);
 });

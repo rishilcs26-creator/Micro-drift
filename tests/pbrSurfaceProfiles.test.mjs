@@ -25,7 +25,7 @@ test('road asphalt is rougher than automotive paint and wet-look material famili
 
 test('open-world ground receives UV-mapped albedo, normal and roughness textures',async()=>{
  const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- assert.match(source,/if\(openWorldTerrainPlan\)\{/);
+ assert.match(source,/if\(getOpenWorldRuntimeState\(\)\.terrainPlan\)\{/);
  assert.match(source,/groundGeometry\.setAttribute\('uv'/);
  assert.match(source,/groundProfile=getOpenWorldGroundMaterialProfile\(map\.id\),groundMaps=createSurfaceDetailMaps\(groundProfile\.surface\)/);
  assert.match(source,/map:getSurfaceMaps\(\)\[groundProfile\.surface\],normalMap:groundMaps\.normalMap/);

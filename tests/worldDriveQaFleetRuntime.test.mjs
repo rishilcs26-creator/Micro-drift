@@ -132,7 +132,7 @@ test('full-world biome survey samples all 1,681 deterministic terrain cells acro
 
 test('QA fleet applies each destination terrain surface sampler to isolated vehicle physics',()=>{
  const mapIds=Object.keys(MAPS),engines=[];
- const runtime=createWorldDriveQaFleetRuntime({mapIds,agentsPerMap:1,maxStepsPerTick:mapIds.length,maxMillisecondsPerTick:1000,engineFactory:()=>{const engine=fakeEngineFactory()();engines.push(engine);return engine;}});
+ const runtime=createWorldDriveQaFleetRuntime({mapIds,agentsPerMap:1,maxStepsPerTick:12,maxMillisecondsPerTick:1000,engineFactory:()=>{const engine=fakeEngineFactory()();engines.push(engine);return engine;}});
  const result=runtime.tickOnce(mapIds.length);
  assert.equal(result.processed,mapIds.length);
  assert.equal(engines.length,mapIds.length);
@@ -191,7 +191,7 @@ test('active-map QA survey and vehicle physics use exact rendered height and tyr
 
 test('production runtime binds and clears the exact selected-map ground-contact samplers',()=>{
  assert.match(main,/qaFleetRuntime\?\.clearMapTerrainSamplers\(\)/);
- assert.match(main,/qaFleetRuntime\?\.setMapTerrainSampler\(map\.id,\{heightAt:openWorldTerrainHeightSampler,groundContactHeightAt:sampleOpenWorldGroundHeight,surfaceAt\}\)/);
+ assert.match(main,/qaFleetRuntime\?\.setMapTerrainSampler\(map\.id,\{heightAt:getOpenWorldRuntimeState\(\)\.terrainHeightSampler,groundContactHeightAt:sampleOpenWorldGroundHeight,surfaceAt\}\)/);
  assert.match(runtimeSource,/worldDriveQaSurvey\.js\?v=build-573-worldwide-terrain-survey-1&build-583-rendered-ground-survey-1/);
 });
 

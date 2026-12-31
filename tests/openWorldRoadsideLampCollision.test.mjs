@@ -27,8 +27,8 @@ test('malformed lamp anchors are skipped and invalid limits are rejected',()=>{
 });
 test('lamp pole colliders reset and are wired only into open-world physics',()=>{
  assert.match(main,/createOpenWorldRoadsideLampColliders\(roadsideLampPlan\)/);
- assert.match(main,/OPEN_WORLD_ROADSIDE_LAMP_COLLIDERS=\{segments:\[\],circles:\[\]\}/);
- assert.match(main,/\.\.\.OPEN_WORLD_ROADSIDE_LAMP_COLLIDERS\.circles/);
+ assert.match(main,/setWorldEnvironmentState\('collisionRegistries',createWorldCollisionRegistries\(\)\)/);
+ assert.match(main,/\.\.\.getOpenWorldCollisionRegistries\(\)\.OPEN_WORLD_ROADSIDE_LAMP_COLLIDERS\.circles/);
  assert.match(html,/build-489-roadside-lamp-collisions-1/);
 });
 

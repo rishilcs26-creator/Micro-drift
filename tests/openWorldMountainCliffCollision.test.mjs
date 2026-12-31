@@ -28,7 +28,7 @@ test('the generated first mountain ring is connected to open-world-only physics 
  const colliders=createOpenWorldMountainCliffColliders(plan.peaks,{maxPeaks:36});
  assert.equal(colliders.circles.length,36);
  assert.match(main,/createOpenWorldMountainCliffColliders\(mountainPlan\.peaks/);
- assert.match(main,/OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS=\{segments:\[\],circles:\[\]\}/);
- assert.match(main,/createCollisionSpatialGrid\(\{\s*segments:\[\s*\.\.\.OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS\.segments/);
+ assert.match(main,/setWorldEnvironmentState\('collisionRegistries',createWorldCollisionRegistries\(\)\)/);
+ assert.ok(main.includes('createWorldCollisionBundle({'));
  assert.match(html,/build-480-mountain-cliff-collision-1/);
 });

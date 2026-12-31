@@ -49,8 +49,8 @@ test('malformed ranges, non-finite vertices, caps and invalid settings fail safe
 });
 test('stream bank colliders reset per map and enter the open-world static broadphase',()=>{
  assert.match(main,/createOpenWorldMountainStreamBankColliders\(streamDetail\)/);
- assert.match(main,/OPEN_WORLD_STREAM_BANK_COLLIDERS=\{segments:\[\],circles:\[\]\}/);
- assert.match(main,/\.\.\.OPEN_WORLD_STREAM_BANK_COLLIDERS\.segments/);
+ assert.match(main,/setWorldEnvironmentState\('collisionRegistries',createWorldCollisionRegistries\(\)\)/);
+ assert.match(main,/\.\.\.getOpenWorldCollisionRegistries\(\)\.OPEN_WORLD_STREAM_BANK_COLLIDERS\.segments/);
  assert.match(main,/openWorldMountainStreamBankCollision\.js\?v=build-577-stream-bank-collision-1/);
  assert.match(main,/openWorldMountainStreamDetails\.js\?v=downhill-waterfall-direction-2&build-577-bank-ranges-1/);
  assert.match(html,/build-577-stream-bank-collision-1/);

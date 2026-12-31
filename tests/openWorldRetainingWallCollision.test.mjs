@@ -27,7 +27,7 @@ test('malformed wall records are skipped and invalid settings fail closed',()=>{
 });
 test('retaining wall colliders use the same generated plan and only enter open-world physics',()=>{
  assert.match(main,/createOpenWorldRetainingWallColliders\(retaining\.walls\)/);
- assert.match(main,/\.\.\.OPEN_WORLD_RETAINING_WALL_COLLIDERS\.segments/);
- assert.match(main,/OPEN_WORLD_RETAINING_WALL_COLLIDERS=\{segments:\[\],circles:\[\]\}/);
+ assert.match(main,/\.\.\.getOpenWorldCollisionRegistries\(\)\.OPEN_WORLD_RETAINING_WALL_COLLIDERS\.segments/);
+ assert.match(main,/setWorldEnvironmentState\('collisionRegistries',createWorldCollisionRegistries\(\)\)/);
  assert.match(html,/build-482-retaining-wall-collisions-1/);
 });

@@ -6,7 +6,7 @@ const main=fs.readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
 
 test('regional world build audits the same terrain sampler used for wheel contact',()=>{
   assert.match(main,/import \{ auditOpenWorldRoadGrades \} from '\.\/openWorldRoadGradeAudit\.js/);
-  assert.match(main,/openWorldRoadGradeReport=auditOpenWorldRoadGrades\(trackData\.roads,apron\.heightAt/);
-  assert.match(main,/roadGradeAudit:openWorldRoadGradeReport/);
-  assert.match(main,/openWorldRoadGradeReport=null/);
+  assert.match(main,/getOpenWorldRuntimeState\(\)\.roadGradeReport=auditOpenWorldRoadGrades\(trackData\.roads,apron\.heightAt/);
+  assert.match(main,/roadGradeAudit:getOpenWorldRuntimeState\(\)\.roadGradeReport/);
+  assert.match(main,/roadGradeReport:null/);
 });

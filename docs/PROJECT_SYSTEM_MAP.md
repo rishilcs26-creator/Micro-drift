@@ -1829,3 +1829,246 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 
 - The Pages workflow now runs the existing HTTP delivery verifier after deployment against the exact deployment URL. It fetches all four original GLBs and checks GLB v2 structure, exact byte sizes and pinned SHA-256 digests.
 - A successful deployment alone is no longer treated as proof that the original cars are actually reachable; the workflow fails visibly if any vehicle binary is missing, truncated, or mismatched at the published origin.
+
+
+## Rebuild programme — stable runtime foundation (2026-12-31)
+
+- Rebuild branch: `rebuild/stable-runtime-foundation`, based on main `91f14189f45360575578a68a9ac1a4066cabeb97`.
+- Preservation boundary: do not replace or regenerate the four original vehicle GLBs, the existing `MacroDriftEngine` physics model and its handling modules, or the nine imported map assets/heightfields. These remain protected domain systems while orchestration, lifecycle, UI integration and delivery are rebuilt around them.
+- First refactor: `src/runtimeBootSequence.js` provides ordered startup stages, fail-fast critical world construction, and isolated optional UI/garage/QA stages. `src/main.js` delegates boot sequencing to this coordinator instead of embedding nested startup try/catch blocks.
+- Corrected a literal escaped newline in the document head of `index.html`, restoring a real line break before the web-app manifest link.
+- This is the first foundation slice, not completion of the rebuild. Follow-on slices must progressively separate runtime state, world construction, vehicle presentation, input/session lifecycle, simulation stepping and rendering without changing protected physics/map contracts. Each slice requires integration tests and exact-head deployment validation.
+
+
+## Rebuild slice — imported map heightfield boundary
+
+- Extracted the nine imported destination heightfield registrations and the road-aware bilinear elevation sampler from `src/main.js` into `src/importedMapHeightfields.js`.
+- Preserved all nine source arrays, elevation ranges, 1 km map width, destination-specific depth, 6.25 vertical scale, interpolation and 34 m / 96 m road-corridor fade. No map data or physics behaviour is intentionally changed.
+- Added direct regression coverage for all nine map identities, square source grids, finite in-bounds sampling, out-of-bounds rejection and road-aligned elevation suppression.
+
+
+## Rebuild slice — road-aligned imported elevation correction
+
+- The first full suite caught a real sampler projection error: the road-segment dot product was normalized by the square of the full segment length although the projection vector stores half-length components. This misplaced the closest point along the segment and left terrain elevation active at the road centre.
+- Corrected normalization to the squared magnitude of the actual half-segment vector. The road-centre sample is now asserted equal to the natural heightfield sample multiplied by the zero road-corridor fade (zero), while the unmodified terrain sample remains positive.
+
+
+## Rebuild slice — animation-frame lifecycle boundary
+
+- Extracted requestAnimationFrame scheduling and frame-delta normalization from the monolithic game loop into `src/runtimeFrameScheduler.js`.
+- `src/main.js` now supplies the existing simulation/render callback to the scheduler. The scheduler owns single-start protection, generation-guarded next-frame scheduling, a 50 ms delta cap, invalid-delta rejection and a stop lifecycle. Stop/restart invalidates queued callbacks from the previous generation.
+- Existing physics stepping, vehicle state updates, map streaming, camera, audio and renderer code remain in the game callback and are not rewritten by this extraction.
+- Added deterministic fake-frame regression tests for single-start behaviour, delta clamping, stop semantics and invalid inputs.
+
+
+## Rebuild slice — vehicle wheel presentation boundary
+
+- Extracted wheel spin, steering articulation, suspension visual travel, brake glow and tail-lamp intensity updates into `src/vehicleWheelPresentation.js`.
+- The adapter consumes the existing `MacroDriftEngine` simulation snapshot and control state; it does not calculate or modify physics forces, suspension travel, tire state or vehicle handling.
+- Added deterministic tests for physics-snapshot immutability, front-wheel steering, suspension offsets, axle-specific handbrake heat, service braking and invalid suspension snapshots.
+
+
+## Rebuild slice — exact road-axis projection and source-scale protection
+
+- Corrected road-segment projection to normalize against the full segment vector (twice the squared half-vector magnitude), so the road centre maps to the segment midpoint rather than its endpoint.
+- Strengthened the imported heightfield regression to assert strong elevation suppression at the road centre while preserving the natural terrain sample away from roads.
+- Wheel presentation now receives the exact existing `steerVisual` value from the main loop, preserving the original visual steering calculation without changing the physics snapshot.
+- Imported 3MF map geometry remains loaded as source geometry with its existing root transform; this slice does not normalize, downscale, or replace map meshes. Source dimensions remain an explicit invariant for subsequent map-loader work.
+
+
+## Rebuild slice — imported-map source transform contract
+
+- Extracted the existing imported 3MF root transform into `src/importedMapAssetTransform.js` and made the source-to-world scale (6.25) an explicit invariant.
+- The loader applies only the existing Z-up to Y-up rotation and the established 6.25 transform. It does not compute a bounding-box fit, scale against the viewport, or substitute preview dimensions.
+- The transform adapter preserves the original root and child mesh/geometry references; it only applies the established root transform and records `autoFit: false` diagnostics.
+- Added tests for the exact scale, axis conversion, geometry identity preservation, matrix update and invalid-root rejection. This guards against accidental downscaling in later world-loader rebuild work.
+
+
+## Rebuild slice — imported-map asynchronous load lifecycle
+
+- Extracted imported GLB request generation, stale-result rejection, disposal and error handling into `src/importedMapLoadLifecycle.js`.
+- A late load from a previous map/scene generation is now disposed instead of attaching into the newly active world. Only a result whose generation and target scene are still current can be delivered.
+- Loader callback errors and synchronous loader exceptions are isolated and reported through the existing startup diagnostics path.
+- This lifecycle change does not alter source mesh data, imported map dimensions, the established 6.25 transform, the physics engine or vehicle assets.
+- Added deterministic tests for stale loads, valid completion, explicit invalidation/disposal, loader errors and missing asset requests.
+
+## Rebuild slice — imported destination loop topology
+
+- Added a deterministic, closed destination itinerary for all nine imported map identities. Each destination has exactly one next and previous destination, and the final leg returns to the first destination.
+- The itinerary is a separate topology layer from each map's local MSP road graph. It does not alter local road coordinates, source 3MF geometry, the established 6.25 source transform, terrain heightfields, vehicle assets or physics.
+- The route order is Big Sur → Waikiki 01 → Waikiki 02 → Waikiki 03 → Waikiki 04 → Waikiki 05 → Waikiki 06 → Agumbe → Waikiki 07 → Big Sur.
+- Added deterministic tests for closure, complete destination coverage, rotated starting points and invalid/unknown map IDs.
+- This commit establishes and tests the destination-level loop graph. Seamless in-world boundary streaming and physical inter-map connector road geometry are still separate integration work; they are not claimed complete by this topology layer.
+
+## Rebuild slice — full-scale destination loop connector roads
+
+- Added inbound and outbound perimeter connector road paths for each of the nine imported destinations. Each destination's outbound gate points to the next destination in the closed loop; its inbound gate is paired with the previous destination.
+- Connector paths begin at the existing regional outer-ring nodes and extend to a perimeter gate at 4,960 metres from the map origin. The road paths are fed through the existing open-world road/ribbon build, so they are part of the road data rather than decorative overlays.
+- Connector roads retain the existing open-world metre scale and are included in the road graph/road surface build through the existing track-data pipeline. Original imported 3MF geometry and the established 6.25 asset transform remain untouched.
+- The active world build now retains the current destination's inbound/outbound gate metadata for the next transition-controller integration.
+- This slice builds the physical connector approaches and gate metadata. Runtime cross-map streaming/vehicle-preserving handoff is not yet implemented; no claim of seamless driving between separate loaded scenes is made.
+
+
+## Rebuild slice — outbound loop-gate crossing detection
+
+- Added a direction-aware outbound gate detector with approach radius, minimum movement, cooldown and reset semantics. Reverse or tangential movement does not trigger it.
+- Integrated it into the live physics frame after the authoritative engine step, using the simulated vehicle position. Crossing events are recorded in runtime diagnostics and show the next destination name.
+- This is a transition trigger only. It does not yet change map selection or reset the vehicle; asynchronous world preparation and safe vehicle-state transfer remain the next step.
+- Corrected the connector-road regression assertion to match the actual returned destination-loop gate and regional-road properties.
+
+
+## Rebuild slice — vehicle-preserving destination handoff primitive
+
+- Added a validated handoff primitive for placing the existing player engine and vehicle at the next destination's inbound gate. It rotates the world-space velocity vector to the new inbound heading and offsets the spawn inward from the gate.
+- The primitive mutates only world pose/velocity and grounded vertical state. It does not call engine reset and preserves powertrain, boost charge, tyre condition/temperature/pressure, brake temperature, damage, and other live engine state.
+- Destination terrain elevation is validated before mutation, so invalid samples fail atomically. Tests cover state preservation, velocity rotation, terrain failure rollback and malformed inputs.
+- This primitive is not yet called by the live gate event: seamless handoff still requires staged destination world preparation and an atomic scene/collision/terrain swap. Automatic map transitions are not claimed.
+
+
+## Rebuild slice — staged destination transition coordinator
+
+- Added a generation-safe coordinator for preparing destination world assets away from the active world, rejecting stale requests, and committing only through a synchronous atomic-swap callback.
+- Superseded/cancelled preparations are disposed when their async result arrives. Preparation and commit failures leave the current world untouched and dispose staged resources. The coordinator rejects asynchronous commit callbacks because they can expose a partially swapped runtime.
+- Added regression coverage for successful stage/commit, supersession, cancellation, preparation failure, commit failure, disposal and invalid map pairs.
+- The coordinator is an infrastructure boundary only; it is not wired to the gate event until the runtime can actually stage a separate scene plus matching terrain/collision/QA resources. This avoids pretending a synchronous destructive buildWorld() is a safe seamless transition.
+
+
+## Rebuild slice — explicit world-scene ownership
+
+- Added `createWorldSceneScope` to track active and staged Three.js scenes under an idempotent ownership boundary. A staged scene can be adopted without replacing the active scene and can be discarded independently. Disposal routes through the existing `disposeSceneResources` traversal so shared geometry/material/texture rules remain intact.
+- Integrated the scope into `buildWorld()`: the previous active scene is disposed through the scope before a replacement is created and adopted. Existing single-scene rebuild behavior is retained while explicit ownership is established for future staged destination scenes.
+- Added regression tests for active/staged isolation, idempotent disposal, staged discard and complete teardown.
+- Corrected the transition-coordinator malformed-pair test to await request rejection; the API is intentionally async.
+- This does not yet stage the full world: camera, renderer post-processing, collision registries and terrain samplers still have global ownership. The scene scope is a prerequisite, not a completed seamless swap.
+
+
+## Rebuild slice — staged scene activation contract
+
+- Extended `createWorldSceneScope` with `activate(scene)`: only an owned scene can become active; activation updates the active pointer and disposes the previous scene through the existing deduplicated disposer. This provides the synchronous scene-commit primitive needed by the destination transition coordinator.
+- Added tests for staged-scene activation, previous-scene teardown and rejection of unowned scenes. Updated main-scope regression assertions to verify the new explicit ownership integration instead of the old direct disposal call.
+- Scene activation is not yet wired to live destination gates. The rest of the map state (terrain samplers, collision registries, lighting, post-processing and environment systems) remains globally owned and must be staged together before using this primitive in gameplay.
+
+
+## Rebuild slice — per-world terrain bundle
+
+- Added `createWorldTerrainBundle` as an explicit owner for the composed terrain-height query of a destination. It retains the existing imported-map/apron sampler and detailed mountain-belt sampler as inputs and returns their existing maximum-height composition; it does not resample, replace, resize or modify source heightfield arrays.
+- Integrated the bundle into `buildWorld()`. The active terrain query now comes from the bundle, and the prior bundle is disposed when the current world is rebuilt. The bundle supports reverse-order, idempotent cleanup for resources supplied by future staged terrain preparation.
+- Added tests for height composition, unavailable optional detail samples, invalid coordinates/contracts and deterministic resource disposal.
+- This is a terrain ownership boundary, not yet a complete staged world transaction: collision registries, QA fleet bindings, terrain LOD, lighting and post-processing still require equivalent per-world ownership before a live destination transition is safe.
+
+
+## Rebuild slice — per-world collision ownership
+
+- Added `src/worldCollisionBundle.js` to own each destination's immutable static collision broadphase and separately mutable dynamic traffic layer.
+- `buildWorld()` now constructs the existing spatial grid through this bundle and exposes its query through the same runtime query object consumed by `MacroDriftEngine`; collision arrays, broadphase construction and QA-fleet query views retain their existing semantics.
+- Dynamic traffic updates now route through the active bundle without rebuilding the static broadphase. Replacing a world disposes the prior bundle and clears its dynamic references.
+- This is a per-world ownership boundary, not yet a fully staged atomic world swap; the existing global query consumers and scene construction remain to be migrated before live destination transitions are safe.
+- Added tests for static/dynamic separation, stable broadphase identity, disposal and invalid contracts.
+
+
+## Rebuild slice — destination runtime bundle
+
+- Added `createWorldRuntimeBundle` to validate and group a destination's scene, terrain bundle and collision bundle under one map identity. A destination reports ready only while both terrain and collision ownership remain live and the collision broadphase is queryable.
+- Integrated final readiness validation after collision broadphase construction in `buildWorld()`. The bundle owns terrain/collision teardown; the existing `worldSceneScope` remains the sole owner of Three.js scene disposal to preserve resource traversal and deduplication.
+- Destination teardown now disposes the aggregate runtime bundle, then clears its subsystem references before rebuilding. This consolidates ownership without changing physics, terrain values, collider data, imported model geometry or rendering algorithms.
+- Added tests for matching map identity, readiness and idempotent subsystem disposal. Updated terrain source assertions for the extracted terrain bundle and kept the QA map sweep's processing budget explicit.
+- This aggregate is currently created by the existing synchronous `buildWorld()` path. It is a readiness/ownership boundary, not a claim that the nine destinations can yet be atomically staged or traversed seamlessly.
+
+
+## Rebuild slice — runtime bundle activation gate
+
+- Destination runtime bundles now have explicit `staged`, `active` and `disposed` states. Readiness is checked immediately before activation, and activation synchronously promotes the owned scene through `worldSceneScope`.
+- The live `buildWorld()` path activates only after terrain and static collision bundles are assembled and validated. Repeated activation is idempotent; missing, unready, disposed or asynchronous activation attempts are rejected.
+- This formalizes the destination activation boundary but does not yet make `buildWorld()` a non-destructive staging operation: its earlier construction steps still replace global state. The transition coordinator must not be connected to gate crossings until those globals are staged as a complete bundle.
+- Added regression coverage for activation, invalid readiness, idempotency and disposal.
+
+
+## Rebuild correction — collision readiness contract
+
+- Added the `queryReady()` contract to the per-world collision bundle. The aggregate runtime activation gate requires this method; without it, a live world could fail readiness despite a successfully built spatial grid.
+- Added a regression proving readiness is true only while the static broadphase and query view remain live, and false after disposal.
+
+
+## Rebuild slice — destination render-resource ownership
+
+- Extended the world runtime bundle to own destination-scoped render systems alongside terrain and collision: PC composer, height fog, cascaded shadows, tyre contact shadows, vehicle reflections, volumetric clouds and mobile heat haze.
+- Destination teardown now disposes these resources through the outgoing bundle in reverse registration order before the next world is built. The previous scattered teardown calls were removed from the beginning of buildWorld() so the bundle is the single disposal owner.
+- Resource ownership is idempotent at bundle level and deduplicates repeated resource handles. Existing shared renderer/canvas remain outside destination ownership.
+- Added tests for reverse-order disposal, resource-count clearing and invalid ownership entries.
+- This reduces destination teardown fragmentation; it does not yet isolate every build-time global or permit non-destructive parallel world preparation.
+
+- Bumped the main entry and world runtime bundle module cache keys for the resource-ownership contract change so clients do not reuse the older bundle implementation.
+
+
+## Rebuild slice — ordered world replacement lifecycle
+
+- Extracted destination teardown sequencing into `src/worldReplacementLifecycle.js`. The coordinator enforces a fixed dependency order: dispose the outgoing runtime bundle, clear runtime references, clear collision registries/query state, clear destination render state, dispose the outgoing scene, then clear transient scene-bound state.
+- Every cleanup phase is attempted even if an earlier phase throws; failures are aggregated with their phase names so partial teardown cannot be mistaken for a successful replacement.
+- `buildWorld()` now delegates its existing teardown operations through this coordinator. This is a lifecycle boundary, not yet a non-destructive staging implementation: construction still follows the existing synchronous path, and gate transitions remain unconnected.
+- Added tests for teardown ordering, cleanup continuation after failures, validation and reentrancy protection.
+
+
+## Rebuild slice — destination build-context registry
+
+- Added `src/worldBuildContext.js`, a generation-stamped context for destination-owned scene, terrain, collision and runtime references. A context progresses through building → ready → active and rejects mutation after sealing.
+- The registry keeps a current context separate from a staging context, commits only the current staged generation, retires the previous context on commit, and discards superseded staging contexts. Explicitly owned resources are disposed in reverse registration order.
+- Integrated the context into `buildWorld()`: after the existing teardown completes, the selected destination gets a new build generation; its scene, terrain bundle, collision bundle and runtime bundle are registered as they are created; activation is published only after runtime readiness and scene activation succeed.
+- This provides an explicit destination reference boundary and generation-safe commit contract. The existing build pipeline still mutates legacy globals during construction, so this is not yet parallel/non-destructive staging. Further slices must move those globals behind the context before live gate-triggered transitions are enabled.
+- Added unit tests for readiness validation, context activation, superseded staging cleanup, reverse-order resource disposal and idempotent discard.
+
+- Hardened context commit so an outgoing-world resource retirement failure is surfaced as `retirementError` without falsely reporting that the already-activated incoming context failed to commit. The new world remains current, and the outgoing context remains marked disposed.
+
+- Collision bundle ownership now resolves through the generation-aware world context registry. The staging context is authoritative while it contains the collision slot; otherwise access falls back to the committed context. Legacy collision-query consumers retain their compatibility view, while bundle lifecycle and dynamic traffic updates no longer depend on a separate mutable active collision-bundle global.
+
+- Terrain bundle ownership now also lives exclusively in the generation-aware world context. World construction creates a local terrain bundle, registers it in the staging context, and passes that same bundle to runtime ownership; runtime teardown remains the single disposal authority. The former mutable `activeWorldTerrainBundle` global has been removed. Collision integration tests now assert the context-backed dynamic traffic update path, and terrain staging precedence is covered by the context-access suite.
+
+- Follow-up scope hardening: the terrain bundle variable is declared at world-build scope and assigned inside the open-world construction branch, so the later shared runtime-bundle registration can safely own it. Circuit mode leaves the optional terrain bundle null and continues using its existing terrain path.
+
+
+- Environment lifecycle ownership slice: introduced a map-scoped environment bundle that owns the existing PC composer, height fog, cascaded shadows, tyre contact shadows, vehicle reflections, volumetric clouds and mobile heat-haze cleanup callbacks. The world build context now exposes the environment owner, and the runtime bundle disposes it as one reverse-order, idempotent subsystem. Rendering configuration and effects are unchanged; this is an ownership/lifecycle refactor, not a visual-quality reduction. The environment bundle is kept separate from terrain geometry and vehicle physics.
+
+- The environment owner now also owns the per-destination weather/day-night simulation clock. The existing 50 ms delta clamp is preserved, invalid/negative deltas do not advance time, and disposed worlds cannot advance or reset their clock. The legacy `weatherClock` read mirror is updated from the owner during the existing environment tick so current weather, traffic, foliage, lighting and atmosphere samplers retain their timing and behavior.
+
+
+- Terrain ownership hardening: the per-world terrain bundle now validates every owned resource, deduplicates repeated handles, attempts all disposals in reverse order even when one resource throws, and reports failures as an AggregateError. Sampling remains disabled after disposal. This prevents one faulty terrain resource from leaking later resources or interrupting the outgoing-world cleanup sequence.
+
+- Weather tick ownership correction: the live weather update now resolves its clock owner through the committed world-build context. This avoids reaching for the build-local environment bundle variable from the frame-loop function and keeps weather, day/night, traffic and rain effects on the same active destination clock; the legacy bounded-clock fallback remains available when no environment owner is registered.
+
+- Environment clock source-of-truth refactor: removed the mutable `weatherClock` global and its reset/mirror assignments. Weather, rain, traffic, day/night lighting, night sky, cloud animation, foliage wind, atmosphere and wet-road effects now read elapsed time directly from the active map's environment bundle. The existing bounded 50 ms tick remains the sole clock advance point; replacing a world swaps the clock owner with the context, preventing stale-world time from leaking into the next destination.
+
+- Environment state ownership slice: each destination now creates and registers its environment bundle at the start of world construction, before weather/lighting setup. Weather profile and day/night lighting state are stored in that destination bundle and accessed through the active/staging world context rather than module-level mutable globals. The owner accepts render resources as they are created, deduplicates them, and clears state when disposed. Existing weather sampling, day/night rendering, lighting values, cloud/shadow quality and physics remain unchanged; this is lifecycle isolation only.
+
+- Ambient traffic lifecycle ownership: generated traffic instance batches and their deterministic traffic plan are now stored in the active destination environment bundle. The frame update resolves them through world context; destination replacement clears the owner state. Traffic sampling, rendered vehicles, player collision proxies and the shared dynamic collision bundle remain unchanged.
+
+
+- Night-visual ownership slice: moved the night sky, roadside delineator glow, roadside luminaires and destination window glow instances from module-level mutable variables into the per-destination environment bundle. World build resets these slots, construction registers each visual under its owner, and the frame update resolves the current destination's instances through context. Rendering plans, geometry, light values, day/night sampling and material appearance are unchanged; this isolates mutable visual handles for safe world replacement.
+
+
+- Weather-presentation ownership slice: moved rain streaks, rain-impact particles, low mist, weather and wet-road material registries, the base fog/background snapshots, and the ground-detail shader material handle into the destination environment owner. Material registration and frame updates now resolve the active map's arrays and handles through context. The existing rain/mist particle counts, deterministic seeds, wet-road shader uniforms, atmospheric grading and ground wetness response are preserved; this is a state-ownership change only.
+
+
+- Destination visual-state isolation: moved the live soft-ground rut instanced mesh and its throttled update clock, plus the PC volumetric-cloud runtime handle, into the destination environment state store. Rut updates and cloud animation now resolve the active world's handles; outgoing cloud disposal resolves the outgoing environment owner before it is cleared. The rut capacity, 120 ms update cadence, terrain sampling, cloud profile and cloud rendering are unchanged. This removes additional map-specific visual handles from module scope and reduces cross-map state leakage during replacement.
+
+- Outgoing-cloud disposal hardening: the volumetric-cloud cleanup callback now reads its handle directly from the environment bundle that created it, rather than resolving whichever world happens to be active. This prevents a future staged build from accidentally disposing the incoming world's cloud state while retiring the outgoing world.
+
+- Scene-bound graphics ownership slice: PC cascaded shadows, height fog, tyre-contact shadows, HDR composer/bloom selection, PC vehicle reflections and mobile heat haze are now stored in the destination environment owner. Scene insertion, resize and frame updates resolve the active world's render handles; teardown resolves each handle directly from the environment that created it. PC graphics profiles, shadow setup, post-processing quality, reflection updates and mobile heat-haze behavior are unchanged. This removes another set of map-specific renderer objects from module scope and avoids cross-destination disposal of incoming resources during future staged replacement.
+
+- Sun-shadow ownership slice: moved the per-world sun shadow-light handles, shadow-fit accumulator and cinematic softness into the destination environment's `shadowRig` state. Mobile shadow-map tier changes, cinematic softness updates, PC cascaded-shadow tuning and the shadow-fit update path now resolve that owner's state. Sun direction, shadow-map sizing, filtering, bias, softness and quality-tier behavior are unchanged; the owner reset now prevents a new destination from inheriting an outgoing light handle.
+
+
+- Surface-render registry isolation: moved road-marking materials, foliage-wind shader materials, mountain-stream flow, pool-ripple and waterfall-flow uniform registries into the destination environment owner. Material registration, weather-driven road-marking response, wind updates and animated water-uniform clocks now resolve the active destination's registries. Existing material instances, shader programs, surface appearance and animation rates remain unchanged; outgoing environment disposal clears the registries with their world.
+
+- Discovery-wildlife isolation: moved the per-destination wildlife simulation instance, 100 ms update accumulator and elapsed time into the environment owner. The active frame resolves and advances only the current destination's wildlife. Removed the obsolete `pcGraphicsLight` null alias; PC graphics-profile application now passes the same explicit null light that the alias always contained, while the actual PC/mobile shadow rig remains environment-owned. Wildlife count, animation update cadence and shadow behavior are unchanged.
+
+- Vegetation visibility ownership: per-map vegetation/architecture visibility batches, sweep cursor, last-update telemetry and movement/time gate now live together in the destination environment state. Registration, teardown, diagnostics and the frame-budgeted visibility sweep all resolve that owner's state. The 128-update / 0.75 ms sweep budget and 12 m / 120 ms gate are unchanged, preserving existing LOD behavior while preventing visibility state from leaking between maps.
+
+- Open-world terrain and road runtime ownership: terrain surface plans and height samplers, regional terrain LOD plans/meshes/apply callbacks/lifecycle, road-grade/network/corridor/surface audits, road graph and build timing, water-network audit, and destination loop-gate data now reside in one per-destination `openWorldRuntime` state record owned by the environment bundle. Snapshot diagnostics, terrain construction, QA terrain sampler registration, surface sampling, physics terrain callbacks, loop-gate detection and budgeted terrain streaming read that record. This removes another large collection of map-specific mutable module globals and gives future staged-world preparation an explicit destination-local runtime state boundary.
+
+- Imported-destination climate identities: the nine active maps now receive direct, independent climate profiles rather than falling through to generic clear weather because their IDs did not match the legacy eleven-template weather table. Big Sur has cool marine mist and strong coastal wind; Waikiki variants each have distinct trade-wind, sunny, humid-cloud, squall, dry-golden and humid-trade conditions; Agumbe has a humid Western Ghats monsoon profile; Waikiki 07 has windward highland mist. Weather sampling now evolves cloud cover, humidity, temperature, rain pattern, wetness and wind while remaining deterministic and bounded. The runtime blends destination sky/fog palettes into the existing scene colours and tints rain/mist particles without replacing map geometry, terrain, lighting rigs or vehicle physics. Regression tests cover all nine unique climate identities and dynamic weather ranges.
+
+- Destination discovery and audit identity: the active discovery list, its 350 ms proximity-scan clock and the map identity used to persist road/terrain audit snapshots now share the destination's `openWorldRuntime` record. Journal rendering, landmark placement, discovery scanning and audit persistence resolve the active environment record. The persistent cross-map discovery IDs and audit history remain player-wide data; only the per-map plan/clock/current audit key moved.
+
+
+- Destination collision-registry isolation: moved all 17 mutable map-specific collider registries (cliffs, architecture, barriers, bridges, roadside systems, traffic, streams and discovery landmarks) into the per-destination environment state. Build and runtime consumers now resolve these arrays through the active destination owner; a new destination receives fresh arrays, and outgoing-world cleanup no longer resets shared module globals. The shared player collision-query compatibility view and physics engine contract are unchanged. Added independent-registry and no-cross-destination-leak regression tests.
+
+- Open-world scenery collision ownership: added the generated vegetation/scenery collider registry to the same destination-owned collision registry set. Terrain vegetation collision generation and final broadphase assembly now resolve the current destination's registry instead of a shared module variable; scenery collision data remains identical.

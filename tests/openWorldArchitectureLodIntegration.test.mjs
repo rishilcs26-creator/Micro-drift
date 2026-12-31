@@ -12,6 +12,6 @@ test('open-world architecture uses cell HLOD while keeping full building collide
   assert.match(main,/proxyGroup\.name='open-world-architecture-proxy-cell-/);
   assert.match(main,/detailDistance:1800,detailExitDistance:2100/);
   assert.match(main,/proxyMesh:proxyGroup/);
-  assert.match(main,/openWorldVegetationVisibilityBatches\.push\(createOpenWorldVisibilityBatch\(detailGroup/);
+  assert.match(main,/getWorldEnvironmentState\('vegetationVisibility'\)\?\.batches\.push\(createOpenWorldVisibilityBatch\(detailGroup/);
   assert.match(main,/import \{ createOpenWorldArchitectureLodCells \} from '\.\/openWorldArchitectureLod\.js/);
 });
