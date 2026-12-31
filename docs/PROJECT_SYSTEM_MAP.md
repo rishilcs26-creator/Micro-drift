@@ -1310,3 +1310,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The shared instanced grass material uses a neutral base colour and destination-authored per-instance palette; blade geometry is generated from the selected profile.
 - Existing wind shader, spatial-cell batching and PC/mobile instance budgets are preserved.
 - Exact-head full regression validation passed on `786b7bfcef76823b827eaf9c083618c073b761d0`; browser visual inspection and target-PC vegetation performance profiling remain pending.
+
+
+## Build 539 — 256-segment near-field terrain tier
+
+- Promote the closest regional terrain tier from 128 to 256 segments per 1 km chunk, retaining the `[256,128,64,32]` power-of-two ladder, neighbour relaxation, skirts and authoritative shared height sampler.
+- Raise the per-tick geometry byte ceiling to 4.5 MiB (4,718,592 bytes), sufficient for the largest position/normal/index buffer estimate. Keep the existing two-chunk and 3 ms wall-time caps; these limits prevent an unbounded rebuild burst but do not replace target-PC profiling.
+- Expand the terrain LOD planner's accepted segment ceiling to 256 and add 257×257 sample parity plus runtime integration coverage.
+- This is a PC-first near-field fidelity increase. Increased CPU normal generation, geometry residency and VRAM are expected; no performance improvement is claimed.
