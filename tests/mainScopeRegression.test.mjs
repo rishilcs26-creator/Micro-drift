@@ -322,3 +322,8 @@ test('a failed original vehicle GLB does not block gameplay; complete procedural
  assert.ok(launch.includes('resetRaceProgress()')&&launch.includes('startGame()'),'asset failure must not block the actual game start');
  assert.ok(!launch.includes('selected GLB could not be prepared as the player vehicle'),'the former hard launch gate must be removed');
 });
+
+
+test('runtime snapshot exposes original vehicle GLB status and procedural fallback reason',()=>{
+ assert.match(main,/vehicleAsset:car\?\{status:car\.userData\.referenceModelStatus\|\|null,fallbackReason:car\.userData\.referenceModelFallbackReason\|\|null\}:null/);
+});
