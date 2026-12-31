@@ -6,6 +6,9 @@ import {createWorldDriveQaFleet} from './worldDriveQaFleet.js?v=build-567-agent-
 import {createWorldDriveQaFleetCheckpointStore} from './worldDriveQaFleetCheckpointStore.js';
 
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
+const EVENT_STORAGE_KEY='macro-drift.qa-fleet-events.v1';
+const MAX_EVENT_HISTORY=256;
+const EVENT_TYPES=new Set(['collision','offroad-enter','offroad-exit','drift-enter','drift-exit','recovery','non-finite']);
 const wrap=angle=>Math.atan2(Math.sin(angle),Math.cos(angle));
 const finite=(value,fallback=0)=>Number.isFinite(value)?value:fallback;
 
@@ -47,7 +50,7 @@ function defaultCancelIdle(handle){
  else clearTimeout(handle.id);
 }
 function initialAgentState({mapId,agentIndex}){
- return {mapId,agentIndex,engine:null,restoredPose:null,progress:null,lastOdometer:0,lastCollisionCount:0,stuckFrames:0,recoveries:0,maxDeviation:0,maxSpeed:0,driftSteps:0};
+ return {mapId,agentIndex,engine:null,restoredPose:null,progress:null,lastOdometer:0,lastCollisionCount:0,stuckFrames:0,recoveries:0,maxDeviation:0,maxSpeed:0,driftSteps:0,wasOffRoad:false,wasDrifting:false};
 }
 function restoreAgentState({mapId,agentIndex,checkpointState}){
  const state=initialAgentState({mapId,agentIndex});
@@ -59,6 +62,7 @@ function restoreAgentState({mapId,agentIndex,checkpointState}){
  state.maxDeviation=Math.max(0,finite(checkpointState.maxDeviation));
  state.maxSpeed=Math.max(0,finite(checkpointState.maxSpeed));
  state.driftSteps=Math.max(0,Math.floor(finite(checkpointState.driftSteps)));
+ state.wasOffRoad=checkpointState.wasOffRoad===true;state.wasDrifting=checkpointState.wasDrifting===true;
  state.restoredPose=checkpointState.pose&&typeof checkpointState.pose==='object'?checkpointState.pose:null;
  return state;
 }
@@ -69,7 +73,7 @@ function serializeAgentState(state){
   vx:finite(engine.vx),vz:finite(engine.vz),distance:Math.max(0,finite(engine.distance)),
   collisionCount:Math.max(0,Math.floor(finite(engine.collisionCount))),damage:Math.max(0,finite(engine.damage))
  }:state.restoredPose;
- return {progress:state.progress,lastOdometer:state.lastOdometer,stuckFrames:state.stuckFrames,recoveries:state.recoveries,maxDeviation:state.maxDeviation,maxSpeed:state.maxSpeed,driftSteps:state.driftSteps,pose:pose?{...pose}:null};
+ return {progress:state.progress,lastOdometer:state.lastOdometer,stuckFrames:state.stuckFrames,recoveries:state.recoveries,maxDeviation:state.maxDeviation,maxSpeed:state.maxSpeed,driftSteps:state.driftSteps,wasOffRoad:state.wasOffRoad,wasDrifting:state.wasDrifting,pose:pose?{...pose}:null};
 }
 
 export function createWorldDriveQaFleetRuntime({
@@ -92,8 +96,33 @@ export function createWorldDriveQaFleetRuntime({
    if(loaded){checkpointData=loaded.checkpoint;loadedPersistenceSource=loaded.source;}
   }catch(error){loadPersistenceError=String(error?.message||error);}
  }
+ let eventHistory=[],eventSequence=0,eventPersistenceError=null,eventPersistenceSource='none';
+ if(storage){
+  try{
+   const raw=storage.getItem(EVENT_STORAGE_KEY);
+   if(raw){
+    if(raw.length>512*1024)throw new RangeError('QA event history exceeds its storage limit');
+    const saved=JSON.parse(raw);
+    if(saved?.schemaVersion===1&&Array.isArray(saved.events)){
+     eventHistory=saved.events.map(sanitizeQaEvent).filter(Boolean).slice(-MAX_EVENT_HISTORY);
+     eventSequence=Math.max(0,Math.floor(finite(saved.sequence)),...eventHistory.map(event=>event.sequence));
+     eventPersistenceSource='primary';
+    }
+   }
+  }catch(error){eventPersistenceError=String(error?.message||error);}
+ }
+ const recordEvent=(type,meta={})=>{
+  if(!EVENT_TYPES.has(type))return;
+  const event=Object.freeze({
+   sequence:++eventSequence,tick:Math.max(0,Math.floor(finite(meta.tick,tickCount))),
+   at:Date.now(),mapId:String(meta.mapId||''),agentIndex:Math.max(0,Math.floor(finite(meta.agentIndex))),
+   type,x:finite(meta.x),z:finite(meta.z),speed:finite(meta.speed),damage:Math.max(0,finite(meta.damage)),
+   collisions:Math.max(0,Math.floor(finite(meta.collisions))),deviation:Math.max(0,finite(meta.deviation))
+  });
+  eventHistory.push(event);if(eventHistory.length>MAX_EVENT_HISTORY)eventHistory.shift();
+ };
  const createAgent=initialAgentState;
- const stepAgent=(state,{mapId,agentIndex,step})=>{
+ const stepAgent=(state,{mapId,agentIndex,step,tick})=>{
   const context=getContext(mapId),{map,segments,totalLength,pointAt,bounds}=context;
   if(!state.engine){
    if(!Number.isFinite(state.progress))state.progress=totalLength*(agentIndex+.5)/agentsPerMap;
@@ -140,23 +169,39 @@ export function createWorldDriveQaFleetRuntime({
   const speedError=targetSpeed-engine.speed,throttle=speedError>0?clamp(speedError*.58,.28,1):0,brake=speedError<-.35?clamp((-speedError-.35)*.34,0,.82):0;
   const beforeCollisions=Math.max(0,Math.floor(finite(engine.collisionCount)));
   const sim=engine.step(dt,{throttle,steer,brake,handbrake:false,boost:false,surface:'rubber'},bounds);
-  const collisions=Math.max(0,Math.floor(finite(engine.collisionCount))-beforeCollisions),damage=Math.max(0,finite(engine.damage));
+  const collisions=Math.max(0,Math.floor(finite(engine.collisionCount))-beforeCollisions),damage=Math.max(0,finite(engine.damage)),previousRecoveries=state.recoveries;
   state.stuckFrames=Math.abs(sim.speed)<.22?state.stuckFrames+1:0;
   if(state.stuckFrames>180&&state.recoveries<3){
    const pose=nearestRouteRecoveryPose(map.route,sim.x,sim.z,4.5);
    if(pose){engine.reset({x:pose.x,z:pose.z,yaw:pose.yaw});state.progress+=2;state.lastOdometer=Math.max(0,finite(engine.distance));state.lastCollisionCount=Math.max(0,Math.floor(finite(engine.collisionCount)));state.recoveries++;state.stuckFrames=0;}
   }
-  const deviation=distanceToRoute(sim.x,sim.z,segments);
-  state.maxDeviation=Math.max(state.maxDeviation,deviation);state.maxSpeed=Math.max(state.maxSpeed,Math.abs(sim.speed));if(sim.drifting)state.driftSteps++;
+  const deviation=distanceToRoute(sim.x,sim.z,segments),offRoad=deviation>map.laneWidth*.5,drifting=!!sim.drifting;
+  state.maxDeviation=Math.max(state.maxDeviation,deviation);state.maxSpeed=Math.max(state.maxSpeed,Math.abs(sim.speed));if(drifting)state.driftSteps++;
   const sampleFinite=[sim.x,sim.z,sim.yaw,sim.speed,sim.rpm].every(Number.isFinite);
-  return {x:sim.x,z:sim.z,yaw:sim.yaw,speed:sim.speed,rpm:sim.rpm,finite:sampleFinite,offRoad:deviation>map.laneWidth*.5,collisions,drifting:!!sim.drifting,damage,maxDeviation:state.maxDeviation,maxSpeed:state.maxSpeed,recoveries:state.recoveries,driftSteps:state.driftSteps,routeProgress:((state.progress%totalLength)+totalLength)%totalLength,routeLength:totalLength};
+  const eventMeta={tick,mapId,agentIndex,x:sim.x,z:sim.z,speed:sim.speed,damage,collisions,deviation};
+  if(offRoad!==state.wasOffRoad)recordEvent(offRoad?'offroad-enter':'offroad-exit',eventMeta);
+  if(drifting!==state.wasDrifting)recordEvent(drifting?'drift-enter':'drift-exit',eventMeta);
+  if(collisions>0)recordEvent('collision',eventMeta);
+  if(state.recoveries>previousRecoveries)recordEvent('recovery',eventMeta);
+  if(!sampleFinite)recordEvent('non-finite',eventMeta);
+  state.wasOffRoad=offRoad;state.wasDrifting=drifting;
+  return {x:sim.x,z:sim.z,yaw:sim.yaw,speed:sim.speed,rpm:sim.rpm,finite:sampleFinite,offRoad,collisions,drifting,damage,maxDeviation:state.maxDeviation,maxSpeed:state.maxSpeed,recoveries:state.recoveries,driftSteps:state.driftSteps,routeProgress:((state.progress%totalLength)+totalLength)%totalLength,routeLength:totalLength};
  };
  const fleet=createWorldDriveQaFleet({mapIds,agentsPerMap,maxStepsPerTick,maxMillisecondsPerTick,cellSize,now,checkpointData,createAgent,stepAgent,serializeAgentState,restoreAgentState});
  let running=false,pendingHandle=null,lastStep=null,lastStepBudget=0,tickCount=0,lastPersistenceError=loadPersistenceError,lastPersistenceSource=loadedPersistenceSource;
  function persistIfDue(){
-  if(!checkpointStore||tickCount%checkpointIntervalTicks!==0)return;
-  try{checkpointStore.save(fleet.checkpoint());lastPersistenceError=null;lastPersistenceSource='primary';}
-  catch(error){lastPersistenceError=String(error?.message||error);}
+  if(tickCount%checkpointIntervalTicks!==0)return;
+  if(checkpointStore){
+   try{checkpointStore.save(fleet.checkpoint());lastPersistenceError=null;lastPersistenceSource='primary';}
+   catch(error){lastPersistenceError=String(error?.message||error);}
+  }
+  if(storage){
+   try{
+    const payload=JSON.stringify({schemaVersion:1,sequence:eventSequence,events:eventHistory});
+    if(payload.length>512*1024)throw new RangeError('QA event history exceeds its storage limit');
+    storage.setItem(EVENT_STORAGE_KEY,payload);eventPersistenceError=null;eventPersistenceSource='primary';
+   }catch(error){eventPersistenceError=String(error?.message||error);}
+  }
  }
  function runScheduled(){
   pendingHandle=null;if(!running)return;
@@ -168,9 +213,22 @@ export function createWorldDriveQaFleetRuntime({
  function start(){if(running)return false;running=true;pendingHandle=scheduleIdle(runScheduled);return true;}
  function stop(){if(!running)return false;running=false;if(pendingHandle!==null)cancelIdle(pendingHandle);pendingHandle=null;return true;}
  function tickOnce(limit=maxStepsPerTick){lastStepBudget=clamp(Number.isFinite(limit)?Math.floor(limit):1,1,maxStepsPerTick);lastStep=fleet.step(lastStepBudget);tickCount++;persistIfDue();return lastStep;}
- function snapshot(){return Object.freeze({...fleet.snapshot(),running,lastStepBudget,persistence:{enabled:!!checkpointStore,source:lastPersistenceSource,error:lastPersistenceError},lastStep});}
+ function snapshot(){return Object.freeze({...fleet.snapshot(),running,lastStepBudget,persistence:{enabled:!!checkpointStore,source:lastPersistenceSource,error:lastPersistenceError},eventCount:eventHistory.length,recentEvents:Object.freeze(eventHistory.slice(-12)),eventPersistence:{enabled:!!storage,source:eventPersistenceSource,error:eventPersistenceError},lastStep});}
  function agentTelemetry(){return fleet.agentTelemetry();}
  function checkpoint(){return fleet.checkpoint();}
- function clearCheckpoint(){return checkpointStore?.clear()??Object.freeze({cleared:false,key:null,backupKey:null});}
- return Object.freeze({start,stop,tickOnce,snapshot,agentTelemetry,checkpoint,clearCheckpoint,isRunning:()=>running});
+ function eventHistorySnapshot(){return Object.freeze(eventHistory.map(event=>Object.freeze({...event})));}
+ function coverageByMap(){
+  const saved=fleet.checkpoint();
+  return Object.freeze(saved.mapIds.map(mapId=>{
+   const cells=new Set();for(const agent of saved.agents)if(agent.mapId===mapId)for(const cell of agent.coverage)cells.add(cell);
+   return Object.freeze({mapId,cells:Object.freeze([...cells])});
+  }));
+ }
+ function exportTelemetry(){return JSON.stringify({snapshot:snapshot(),events:eventHistorySnapshot(),coverage:coverageByMap(),agents:agentTelemetry()},null,2);}
+ function clearCheckpoint(){
+  const checkpointResult=checkpointStore?.clear()??Object.freeze({cleared:false,key:null,backupKey:null});
+  let eventsCleared=false;try{storage?.removeItem(EVENT_STORAGE_KEY);eventHistory=[];eventSequence=0;eventPersistenceError=null;eventPersistenceSource='none';eventsCleared=!!storage;}catch(error){eventPersistenceError=String(error?.message||error);}
+  return Object.freeze({checkpoint:checkpointResult,eventsCleared});
+ }
+ return Object.freeze({start,stop,tickOnce,snapshot,agentTelemetry,checkpoint,eventHistory:eventHistorySnapshot,coverageByMap,exportTelemetry,clearCheckpoint,isRunning:()=>running});
 }
