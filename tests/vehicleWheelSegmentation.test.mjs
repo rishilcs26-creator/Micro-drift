@@ -188,3 +188,23 @@ test('geometry isolation report fails closed when calibrated tyre envelopes clip
   assert.equal(result.isolatedTriangleCount,0);
   assert.equal(result.bodyTriangleCount,60);
 });
+
+
+test('wheel analysis exposes selected seed components and nearby alternatives for forensic review',()=>{
+  const wheelCenters={
+    frontLeft:[-.32,-.1,-.2],frontRight:[-.32,-.1,.2],
+    rearLeft:[.32,-.1,-.2],rearRight:[.32,-.1,.2]
+  };
+  const result=analyzeReferenceWheelGeometry(combinedGeometry(Math.PI/2),{
+    rotationY:Math.PI/2,wheelCenters
+  });
+  assert.equal(result.loaded,true,result.reason);
+  assert.equal(result.selectedWheelComponents.length,4);
+  assert.equal(new Set(result.selectedWheelComponents.map(item=>item.componentRoot)).size,4);
+  assert.ok(result.selectedWheelComponents.every(item=>item.triangles>=12));
+  assert.equal(result.wheelComponentCandidates.length,4);
+  assert.deepEqual(result.selectedWheelComponents.map(item=>item.wheel),[
+    'rearLeft','rearRight','frontLeft','frontRight'
+  ]);
+  assert.ok(result.selectedWheelComponents.every(item=>item.nearbyCandidateCount===1));
+});
