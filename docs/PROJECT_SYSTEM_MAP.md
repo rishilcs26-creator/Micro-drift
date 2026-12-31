@@ -1285,3 +1285,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Reports minimum clearance for earthwork, emergency shoulder, shoulder and asphalt layers, plus per-road violations and sample counts.
 - Integrated the report into the live runtime snapshot and persisted per-map audit history. The audit is diagnostic only and does not mutate geometry or physics.
 - Tests cover a flat road corridor, a terrain intrusion case, invalid input handling and runtime telemetry wiring.
+
+
+## Build 533 — biome-specific roadside ground cover
+
+- Expanded each destination ground-cover profile with its own three-colour grass palette, blade segment count and width scale, in addition to the existing tuft density/radius/height.
+- The instanced grass material now uses neutral white base colour and the profile's per-instance palette; blade geometry is generated from the selected profile.
+- Existing wind shader, spatial-cell batching and PC/mobile instance budgets remain intact.
+- Visual inspection and target-PC vegetation performance profiling remain pending.
