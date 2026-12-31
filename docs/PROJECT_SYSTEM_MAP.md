@@ -1048,3 +1048,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 
 
 - `poll()` now returns only newly completed measurements (or null when no fresh query is ready); `lastFrameMs` remains available as a historical diagnostic. The adaptive-resolution controller therefore no longer counts the same old GPU sample repeatedly across several animation frames while a newer query is pending.
+
+
+## QA checkpoint numeric integrity — Build 506
+
+- Persisted fleet counters, scheduler totals, cursor and agents-per-map configuration must be non-negative safe integers; collision totals are validated as integer counts rather than arbitrary finite numbers.
+- This prevents precision-loss values above JavaScript's safe-integer range and fractional collision counts from entering saved telemetry.
+- Save and load use the same validator. The change validates checkpoint structure, not the physical truth of recorded QA observations.
