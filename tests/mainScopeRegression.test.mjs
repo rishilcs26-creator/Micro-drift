@@ -355,7 +355,7 @@ test('a failed original vehicle GLB does not block gameplay; complete procedural
 
 
 test('runtime snapshot exposes original vehicle GLB status and procedural fallback reason',()=>{
- assert.match(main,/vehicleAsset:car\?\{status:car\.userData\.referenceModelStatus\|\|null,fallbackReason:car\.userData\.referenceModelFallbackReason\|\|null\}:null/);
+ assert.match(main,/vehicleAsset:car\?\{status:car\.userData\.referenceModelStatus\|\|null,fallbackReason:car\.userData\.referenceModelFallbackReason\|\|null,error:car\.userData\.referenceModelError\|\|null,diagnostics:car\.userData\.referenceModelDiagnostics\|\|null,dimensions:car\.userData\.referenceModelDimensions\|\|null,loaded:car\.userData\.referenceModelLoaded===true,selectedVehicleId\}:null/);
 });
 
 
