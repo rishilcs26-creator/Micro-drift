@@ -940,8 +940,8 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 
 ## Build 581 — use rendered-world terrain and tyre contact in open-world QA
 
-- Preserve the generated open-world road-ribbon route planner, then build a 512-segment `createLandscapeApronPlan` from each map's actual `layout.roads`, landform and relief.
+- Preserve the generated open-world road-ribbon route planner, then build a 256-segment `createLandscapeApronPlan` from each map's actual `layout.roads`, landform and relief.
 - Create the QA wheel-height callback with `createOpenWorldGroundContactSampler`, composing the macro apron height with the existing deterministic surface-specific micro tyre-contact profile. Pass `terrainHeightAt` and `terrainGradeAt` into each isolated engine, matching the player physics contract. Keep the destination `surfaceAt` sampler for wheel material grip.
 - Replace the analytical biome-only height estimate with samples from the QA macro apron. Record finite contact and macro height telemetry for debugging.
 - Preserve all route ribbons, stable route identity, six driving profiles, 200 agents per map, adaptive scheduling, local checkpoints and the full 10 km survey. Refresh runtime/main/entrypoint cache keys.
-- QA apron is 512 segments (rendered terrain is 1,024); do not claim byte-identical terrain or full off-road physical exploration. The open-world base collider set remains empty, so full scenery/bridge/terrain/barrier collision validation remains open.
+- QA apron is 256 segments (rendered terrain is 1,024); do not claim byte-identical terrain or full off-road physical exploration. The open-world base collider set remains empty, so full scenery/bridge/terrain/barrier collision validation remains open.
