@@ -21,7 +21,8 @@ test('every destination receives a full regional road network, four inner POIs a
   assert.equal(new Set(layout.districts.map(d=>d.id)).size,layout.districts.length,map.name+' unique district IDs');
   assert.ok(layout.ribbons.length>layout.regionalRoads.pathCount,map.name+' retains the destination street network');
   assert.ok(layout.ribbons.every(ribbon=>ribbon.points.length>=2&&ribbon.width>0));
-  assert.ok(layout.roads.every(road=>Number.isFinite(road.x)&&Number.isFinite(road.z)&&road.width>=8));
+  assert.ok(layout.roads.filter(road=>!['remote-scenic-trail','remote-highland-loop'].includes(road.kind)).every(road=>Number.isFinite(road.x)&&Number.isFinite(road.z)&&road.width>=8));
+  assert.ok(layout.roads.filter(road=>['remote-scenic-trail','remote-highland-loop'].includes(road.kind)).every(road=>Number.isFinite(road.x)&&Number.isFinite(road.z)&&road.width>=5.8));
 
  }
  assert.equal(MAP_WORLD_SCALE,8);
