@@ -956,13 +956,6 @@ function loadImportedMapGeometry(map,targetScene){
  importedMapAssetLoader.load(map.geometryAsset,gltf=>{
   if(generation!==importedMapAssetLoadGeneration||scene!==targetScene){disposeSceneResources(gltf.scene);return;}
   const root=gltf.scene;root.name='imported-3mf-world-'+map.id;
-  // Source 3MF exports are Z-up and authored in compact source units.
-  // The matching heightfield spans 1,000 m x 666.5 m from +/-80 x +/-53.32.
-  // Convert to the game's X/Y-up/Z world frame before attaching the scene.
-  root.rotation.x=-Math.PI/2;
-  root.scale.setScalar(6.25);
-  root.userData.importedWorldTransform={sourceUnits:'3MF millimetre-grid',sourceAxis:'Z-up',worldAxis:'Y-up',worldUnitsPerSourceUnit:6.25};
-  root.updateMatrixWorld(true);
   root.traverse(node=>{
    if(!node.isMesh)return;
    // Keep the imported base hidden to avoid z-fighting with the active terrain,
