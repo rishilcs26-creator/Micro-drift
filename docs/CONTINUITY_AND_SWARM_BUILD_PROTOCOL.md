@@ -395,3 +395,11 @@ Update this handoff and the living system map after every meaningful integration
 - Every material binding restoration is attempted; the binding map is cleared; cube render-target disposal is attempted; state is reset; then the first cleanup error is rethrown.
 - Added fault-injection regressions for camera removal and material restoration failures.
 - Full exact-head validation is required before merge. Node lifecycle tests are not browser GPU-driver leak proof or target-PC profiling.
+
+
+## Session update — 2026-12-31 (Build 510 PC GPU timer runtime diagnostics)
+
+- Added immutable statistics to the asynchronous PC GPU timer: pending query count/capacity, completed/skipped/invalid sample counts, disjoint events, support/disposal status and last completed sample.
+- Exposed the statistics through the browser runtime QA snapshot as `pcGpuTiming`.
+- Bumped the timer module cache key. Added regressions for queue saturation, completed samples, disjoint cleanup, disposal and unsupported timer snapshots.
+- The diagnostic snapshot does not create queries or imply target-PC hardware benchmarking. Full exact-head validation is required.
