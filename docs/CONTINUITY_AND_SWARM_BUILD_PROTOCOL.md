@@ -945,3 +945,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Add stress tests for 1,200 separated roads and long-segment crossings, plus a real all-eleven-destination geometry/connectivity integration test.
 - Rebase on current mainline after the parallel integration wave; require full Node CI and exact-commit Pages deployment before publication.
 - Outstanding: bridge/tunnel layer semantics, actual browser map-to-map visual review, full-world physical collision QA and target-PC build-time/VRAM profiling.
+
+
+## User correction — remove all player-facing testing tools
+
+- The user explicitly reiterated that the testing card and everything related to it must be removed from the game. Do not reintroduce QA/test cards, testing-car reports, drive-test controls, runtime diagnostic panels or simulation-bot UI in either player entrypoint.
+- Remove production imports/startup of the 2,200-agent QA fleet and simulation bot. Remove the debug snapshot bridge and player-facing diagnostic handlers. Keep automated tests and isolated QA modules only as repository developer/CI tooling; they must not be imported or started by the shipped game.
+- Close PR #985 (Build 582 live-world collision QA); it must not be merged because it reintroduces production QA fleet wiring.
+- This removal branch must pass exact-head regression and Pages deployment before any preview is shared.
