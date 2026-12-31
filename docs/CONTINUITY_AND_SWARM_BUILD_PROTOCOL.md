@@ -1009,3 +1009,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - PR #1016 passed exact-head Validate game code run #52933431051 with 1,523/1,523 tests passing and zero failures; it was squash-merged as `be8ec60abdb9fb2d10d332c8891ed89e5b092db8`.
 - The exact merged commit's GitHub Pages deployment run #52933542238 completed successfully. Published game: https://rishilcs26-creator.github.io/Micro-drift/.
 - Browser-visible landmark silhouette review, collider traversal and target-PC frame/VRAM profiling remain outstanding; passing source tests and deployment do not prove those runtime properties.
+
+
+## Session update — 2026-12-31 (Build 590 remote trail lookout discoveries)
+
+- Development branch: `build/590-remote-lookout-discoveries`, based on main after Build 589's three road-connected highland landmarks and Build 588's remote trail network/mixed-use settlement fabric.
+- Added `src/openWorldRemoteTrailDiscoveryStops.js`: one deterministic 30 m × 14 m scenic pull-off beside each of the eight remote access trails. Candidate positions are checked against all district/landmark centres and the eleven existing inner/settlement stops, preserving at least 145 m spacing.
+- Extended `src/openWorldDiscoveries.js` from eleven to nineteen stable entries per destination. The original three inner and eight settlement discovery IDs remain unchanged; eight named remote lookout IDs append as entries 12–19.
+- Expanded scenic-stop guardrail/sign collision coverage and discovery-landmark plinth coverage to all nineteen stops. Existing landscape transitions, destination ecology and wildlife planners now consume all nineteen without new per-frame vehicle simulation.
+- Tests cover deterministic placement, all-eleven-map placement, discovery IDs/titles, nineteen physical landmark sites and all nineteen collision footprints. Exact-head Node regression and GitHub Actions remain required; browser appearance and target-PC performance are not yet verified.
