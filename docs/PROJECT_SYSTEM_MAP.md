@@ -1423,3 +1423,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Eleven destination profiles now control conifer, broadleaf and scrub populations, mountain meadow grass/flower density, and regional foliage palettes.
 - The existing road-clearance filters, terrain-following placement, wind paths and cell-based instancing are retained.
 - Exact-head full regression validation passed on `80c93205ed91e93aac5085eb6dbcb6fcfc2e94f5`; browser inspection and target-PC vegetation memory/frame-time profiling remain pending.
+
+
+## Build 559 — destination-specific terrain morphology
+
+- Replace the shared generic macro-relief waveform with eleven authored landform samplers: glaciated valley, marine cliffs, incised canyon, old-growth ridges, glacial highlands, sunset dunes, forested ridges, river terraces, reclaimed harbour, rolling prairie and alpine frontier.
+- The selected destination landform drives the authoritative terrain height sampler before road-clearance fades, grade limiting and sub-grid microrelief are applied.
+- Preserve the 10 km world envelope, road-flat datum, bounded roadside grades, existing terrain LOD and shared player/terrain height sampler.
+- Add deterministic and bounded profile tests plus all-eleven-destination integrated height-signature coverage. Browser map-to-map visual review and target-PC terrain cost measurement remain required.
