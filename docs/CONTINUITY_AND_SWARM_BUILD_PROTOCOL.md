@@ -182,3 +182,6 @@ Update this handoff and the living system map after every meaningful integration
 - Regression tests cover fleet sizing, fair round-robin scheduling, per-tick budgets, telemetry aggregation and containment of failing agent callbacks.
 - The scheduler accepts an injected agent factory/step callback. It does not automatically start 2,200 live physics simulations; production browser activation remains gated on isolated engine construction and measured frame-time budgets.
 - Build 485 eleven-destination terrain soak is independently under exact-head validation in PR #750.
+
+
+- Build 486 first exact-head validation run #52899797952 exposed a regression-test expectation issue: the callback-failure test advanced far enough to revisit the intentionally failing agent, so its expected error count was too low. The scheduler correctly continued round-robin execution. The test was tightened to advance only one agent on the second tick; full validation must be rerun against the corrected head.
