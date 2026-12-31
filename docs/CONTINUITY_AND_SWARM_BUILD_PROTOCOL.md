@@ -613,3 +613,10 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Add direct regression for 128-segment promotion and all-destination convergence under the production budget. Exact-head CI and target-PC profiling are required before merge.
 
 - Build 533 rebases the Build 532 terrain shader integration onto the latest main because concurrent integration advanced main after PR #833's green exact-head CI. Build 532's exact validation passed on `47d79279bbd811bd85eb706580a8c03784d478cd`; this new branch requires its own exact-head validation.
+
+
+## Session update — Build 534
+
+- Branch `build/534-pc-surface-texture-resolution` adds a PC-tiered procedural PBR texture policy: 256² for mobile/Standard, 512² for High/Ultra. The procedural fleck, grass, soil and stone detail sample budgets scale with texture area; normal/roughness maps retain source dimensions instead of being downsampled to 256².
+- Shared texture/material reuse and draw-call topology are unchanged. High/Ultra consumes more texture memory and one-time generation CPU; this needs target-PC GPU-memory and startup profiling before any performance claim.
+- Exact-head CI and Pages deployment are pending.
