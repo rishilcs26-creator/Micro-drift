@@ -1167,8 +1167,9 @@ function buildWorld() {
         const reflectorBatch=new THREE.InstancedMesh(reflectorGeometry,reflectorMaterial,reflectors.count);
         const postPose=new THREE.Object3D(),reflectorPose=new THREE.Object3D();
         reflectors.posts.forEach((post,index)=>{
-          postPose.position.set(post.x,.525,post.z);postPose.rotation.y=post.yaw;postPose.updateMatrix();postBatch.setMatrixAt(index,postPose.matrix);
-          reflectorPose.position.set(post.x,.79,post.z);reflectorPose.rotation.y=post.yaw+(post.side>0?Math.PI:0);reflectorPose.updateMatrix();reflectorBatch.setMatrixAt(index,reflectorPose.matrix);
+          const groundY=sampleOpenWorldGroundHeight(post.x,post.z);
+          postPose.position.set(post.x,groundY+.525,post.z);postPose.rotation.y=post.yaw;postPose.updateMatrix();postBatch.setMatrixAt(index,postPose.matrix);
+          reflectorPose.position.set(post.x,groundY+.79,post.z);reflectorPose.rotation.y=post.yaw+(post.side>0?Math.PI:0);reflectorPose.updateMatrix();reflectorBatch.setMatrixAt(index,reflectorPose.matrix);
         });
         postBatch.instanceMatrix.needsUpdate=true;reflectorBatch.instanceMatrix.needsUpdate=true;
         postBatch.name='full-scale-roadside-delineator-posts';reflectorBatch.name='roadside-reflective-delineator-faces';
