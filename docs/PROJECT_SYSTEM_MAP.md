@@ -1261,3 +1261,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Added `src/roadSurfaceElevation.js` with a positive, ordered open-world surface stack: earthwork +0.002, emergency shoulder +0.008, shoulder +0.014, asphalt +0.022. Legacy circuit offsets are preserved.
 - Wired all four ribbon layers to the selected profile and added regression coverage for positive clearance, layer ordering, legacy compatibility and main-scene integration.
 - This corrects the identified vertical occlusion path, but road continuity, terrain intersections, shadows and visual quality still require runtime inspection after deployment.
+
+
+## Build 530 — distinct destination architecture kits
+
+- Added eleven destination-authored architectural identities: Alpine lodge, coastal modern, canyon adobe, old-growth cabin, lakeside chalet, sunset Mediterranean, redwood timber, heritage brick, industrial port, plains farmstead and frontier stone lodge.
+- Each kit varies its facade palette, roof silhouette (gable, flat or parapet), and structural details such as porches, chimneys, balconies, timber ribs, loading bays and rooftop plant.
+- The architecture planner stamps destination identity and style onto each generated building; rendering continues through the existing static-box instancer and existing architecture LOD/collision flow.
+- Runtime visual quality, architecture placement review and target-PC draw-call/frame-time measurement remain pending.
