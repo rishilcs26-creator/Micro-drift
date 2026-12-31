@@ -1017,3 +1017,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Load reports whether the primary or backup was used via `loadResult()`; existing `load()` continues returning only the checkpoint.
 - Corrupt, incompatible, or oversized primary data can fall back to a validated backup. Invalid primary data never replaces the known-good backup.
 - Explicit clear removes both primary and recovery records. Storage remains host-injected; no implicit browser storage is selected.
+
+
+## Terrain runtime buffer-content audit — Build 502
+
+- Live terrain snapshots inspect actual position arrays for non-finite vertex components and index arrays for invalid negative/fractional entries or indices outside the vertex buffer.
+- `geometryStructureValid` now incorporates buffer-content integrity in addition to scene topology and buffer presence.
+- Diagnostics are read-only and do not imply GPU residency or target-PC benchmark results.
