@@ -182,12 +182,15 @@ test('road surface elevation profile is initialized in parent scope before road-
 });
 
 
-test('isolated 200-per-map QA fleet starts only after successful world boot and stops on pagehide',()=>{
+test('isolated 200-per-map QA fleet starts only after successful open-world boot and stops on pagehide',()=>{
   const fleetImport=main.indexOf("worldDriveQaFleetRuntime.js?v=build-570-adaptive-qa-fleet-budget-1");
-  const fleetStart=main.indexOf("qaFleetRuntime.start()");
-  const frameStart=main.indexOf("frame();",main.indexOf("async function init()"));
+  const syncStart=main.indexOf("function syncQaFleetRuntime(){");
+  const initStart=main.indexOf("async function init(){");
+  const frameStart=main.indexOf("frame();",initStart);
+  const initSync=main.indexOf("syncQaFleetRuntime()",initStart);
   assert.ok(fleetImport>=0,'runtime module must be imported');
-  assert.ok(frameStart>=0&&fleetStart>frameStart,'QA fleet must start after the player render loop');
+  assert.ok(syncStart>=0,'fleet lifecycle helper must exist');
+  assert.ok(frameStart>=0&&initSync>frameStart,'initial fleet scheduling must occur after the player render loop');
   assert.match(main,/agentsPerMap:200/);
   assert.match(main,/maxStepsPerTick:mobileGraphics\?2:8/);
   assert.match(main,/maxMillisecondsPerTick:mobileGraphics\?1\.5:4/);
@@ -197,6 +200,7 @@ test('isolated 200-per-map QA fleet starts only after successful world boot and 
   assert.match(main,/qaFleet:qaFleetRuntime\?\.snapshot\?\.\(\)\?\?null/);
   for(const [name,html] of [['open-world',readFileSync(new URL('../index.html',import.meta.url),'utf8')],['classic-race',readFileSync(new URL('../classic-race.html',import.meta.url),'utf8')]]){
     assert.match(html,/build-570-adaptive-qa-fleet-budget-1/,name+' must request the adaptive fleet-enabled main module');
+    assert.match(html,/build-571-open-world-qa-mode-gate-1/,name+' must request the open-world-only fleet lifecycle');
   }
 });
 
