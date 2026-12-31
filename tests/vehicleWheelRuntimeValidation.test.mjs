@@ -22,6 +22,7 @@ test('live wheel-rig gate rejects duplicate wheel node names and node references
  const duplicateName=validateReferenceVehicleWheelRig(rig.model,rig.chassis,{THREE,wheelNodeNames:['frontLeftWheelNode','frontLeftWheelNode']});
  assert.equal(duplicateName.valid,false);
  assert.ok(duplicateName.failures.includes('frontLeftWheelNode:duplicate-wheel-node-name'));
+ rig.chassis.getObjectByName=name=>name==='frontLeftWheelNode'||name==='frontRightWheelNode'?rig.wheel:null;
  const sharedNode=validateReferenceVehicleWheelRig(rig.model,rig.chassis,{THREE,wheelNodeNames:['frontLeftWheelNode','frontRightWheelNode']});
  assert.equal(sharedNode.valid,false);
  assert.ok(sharedNode.failures.includes('frontRightWheelNode:duplicate-wheel-node-reference'));
