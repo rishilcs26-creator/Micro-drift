@@ -1598,3 +1598,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Inner-district POI placement precomputes road centreline endpoints and AABBs once, then uses AABB lower bounds to skip exact point-to-segment checks that cannot beat the current nearest-road distance. Selection semantics remain exact; immutable `poiPlacementStats` report distance checks and the former naive upper bound.
 - Added an integration regression that constructs all eleven actual destination geometries and checks valid road segments, connected road components, four inner POIs and the deterministic 2,025-site search.
 - Grade separation remains a limitation: current road records do not carry bridge/tunnel layer metadata, so geometric crossings are treated as at-grade. Browser visual review and target-PC build-time/memory profiling remain required.
+
+
+## Build 584 — live terrain and tyre-contact sampling in autonomous QA physics
+
+- The selected destination's existing `setMapTerrainSampler()` callbacks now reach each isolated QA engine: `groundContactHeightAt` is passed as `terrainHeightAt` for four-wheel suspension contact, while the macro `heightAt` sampler is passed as `terrainGradeAt` for pitch/roll response.
+- Per-agent telemetry records `terrainMacroHeightAtVehicle`, `terrainGroundContactHeightAtVehicle` and `terrainGroundContactOffsetAtVehicle`, distinguishing regional terrain from the surface-specific micro contact profile. These are separate from 41 × 41 survey sample fields and per-wheel material telemetry.
+- Clearing the selected map's terrain samplers removes both exact physics callbacks on the next QA step while retaining the independent route/collision query behaviour. The player and QA fleet continue using separate engine instances.
+- Tests verify callback identity, real function results, per-agent height/offset telemetry and clear-to-fallback behaviour. This is exact terrain response for the selected map only; off-road physical traversal across all eleven destinations and target-PC profiling remain outstanding.
