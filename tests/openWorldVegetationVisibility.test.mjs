@@ -159,7 +159,7 @@ test('budgeted visibility validates its frame budget and cursor',()=>{
  assert.throws(()=>updateOpenWorldVisibilityBatchesBudgeted([],0,0,{maxUpdates:0}),RangeError);
  assert.throws(()=>updateOpenWorldVisibilityBatchesBudgeted([],0,0,{maxUpdates:1.5}),RangeError);
  assert.throws(()=>updateOpenWorldVisibilityBatchesBudgeted([],0,0,{cursor:0.5}),TypeError);
- assert.deepEqual(updateOpenWorldVisibilityBatchesBudgeted([],0,0),{changed:0,processed:0,nextCursor:0});
+ assert.deepEqual(updateOpenWorldVisibilityBatchesBudgeted([],0,0),{changed:0,processed:0,nextCursor:0,elapsedMilliseconds:0,wallTimeDeferredCount:0,wallTimeBudgetExceeded:false});
 });
 
 test('far-density proxy is hidden immediately when a batch is created',()=>{
