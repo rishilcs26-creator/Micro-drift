@@ -465,5 +465,5 @@ Update this handoff and the living system map after every meaningful integration
 
 - Desired terrain LOD continuity uses a bounded typed-array ring queue instead of repeated full-grid scans.
 - A chunk is re-enqueued only when a neighbour reduction changes its desired LOD. Membership flags cap queue storage at the chunk count.
-- Added a full 10×10 grid regression for long-distance propagation and complete adjacency health.
+- Added a full 20×20 grid regression for long-distance propagation and complete adjacency health.
 - Runtime performance benefit remains to be measured on target PC hardware.
