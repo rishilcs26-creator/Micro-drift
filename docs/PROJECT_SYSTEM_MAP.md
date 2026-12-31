@@ -1294,3 +1294,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Terrain geometry byte accounting includes position, generated normal and index buffers. The previous 96 KiB cap was below the actual geometry size of a 64-segment chunk and could permanently defer the highest detail tier.
 - Runtime telemetry validates normal buffers and reconciles all three geometry buffer classes against planner residency accounting.
 - Regression coverage checks high-detail promotion and all-eleven-destination budgeted convergence. Target-PC frame-time and memory benchmarks remain required.
+
+
+## Build 535 — destination facade integration refresh
+
+- Reapplied the eleven destination-specific facade window families on top of current main, preserving the merged road-clearance audit and destination ground-cover changes.
+- Maintains destination palette identity through the 500 m architecture LOD cell and retains the instanced-box batching path.
+- Carries the Build 533 window-layout, frame, lintel, sill, mullion and entry portal regression coverage forward.
+- Exact-head validation and merge are required before this integration is considered complete.
