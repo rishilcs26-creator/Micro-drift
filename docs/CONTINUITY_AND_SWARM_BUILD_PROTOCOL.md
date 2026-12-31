@@ -1036,3 +1036,14 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Merged remote posts with the existing regional-road reflector instancing batches and expanded the shared reflector collision budget to 512 so the visual posts remain represented in static vehicle collision queries.
 - Added all-eleven-map deterministic coverage tests for each trail, both sides, marker budgets and matching collision proxies; refreshed both entrypoint cache keys.
 - Exact-head CI and target-PC/night visual review remain pending.
+
+
+## Session update — 2026-12-31 (MSP Build 594 world foundations)
+
+- Latest direction confirmed by the user: the uploaded MSP build package is the authoritative project direction. MSP supersedes conflicting earlier direction statements; preserve the existing Three.js delivery and ongoing systems while migrating in stages.
+- Build 593 / PR #1021, reflective edge markers on all remote scenic access trails, passed exact-head full validation run #52935566010 and was merged to main as `ad15db4de705806017ae7f7c5cc89680d545819f`. Its exact-commit Pages deployment run #52935677872 was queued at this handoff; do not claim publication until success is confirmed.
+- Build 594 branch: `msp/world-foundations-build-594`, based on the post-Build-593 main commit.
+- Added `src/mspWorldFoundation.js`: derives all eleven map identities from existing `MAPS`, declares metre-based X/Z world coordinates and Y elevation, creates deterministic signed chunk identities, bounds, eight neighbours and per-layer seeds. Chunk-size candidates are 64/128/256/500 m; 128 m remains experimental, not a fixed production decision.
+- Added `tests/mspWorldFoundation.test.mjs` for map parity, coordinate boundaries, stable identities, neighbour sets, deterministic seeds, immutability and invalid inputs.
+- Added `docs/MSP_WORLD_FOUNDATIONS.md`; wired the isolated QA runtime to shared world configuration and deterministic per-sample chunk IDs. QA fleet remains isolated from player physics.
+- Next: refresh generated system map and run the full Node suite on the exact PR head. Continue only after the current full validation passes. Then add chunk lifecycle/streaming ownership in a separate tested slice; do not claim the current foundation implements streaming.
