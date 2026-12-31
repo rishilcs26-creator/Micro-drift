@@ -956,3 +956,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Add regression coverage for query-view isolation, route-rail preservation, map binding/clearing, telemetry, checkpoint backward compatibility and main runtime wiring.
 - Scope boundary: only the currently built/selected open-world map has its rendered static grid bound at a time. Other destination agents remain route/analytical survey tests until that destination is built; the fleet never claims simultaneous full generated-collider coverage across all eleven maps.
 - Exact-head full regression and exact-commit Pages deployment required. Target-browser collision feel and target-PC frame/memory profiling remain unverified.
+
+
+## Build 583 — generated-road QA with live world collider queries
+
+- Route the isolated QA fleet over every generated open-world ribbon. Closed loops wrap; open connectors are driven in both directions. Distribute 200 agents per destination across ribbons and use each ribbon's real width for lane keeping, probes, off-road classification and recovery. Persist route identity.
+- Combine the generated-road routes with the selected map's actual rendered static collision grid while preserving compact route-rail collision geometry. The fleet receives an independent query cursor over shared immutable broadphase data; separate query epochs/WeakMaps prevent it from mutating player query state or duplicating the full grid.
+- Clear old map bindings at each world rebuild, then bind the new destination grid. Only the currently built destination has full rendered-collider QA at a time; the other ten continue route and analytical survey coverage until selected.
+- Preserve local surface-aware tyre physics, six profiles, 2,200 logical agents, adaptive idle scheduling, local checkpoints and player isolation. Record world-collision query steps separately from route-only steps.
+- Add all-eleven-map route-plan tests and live-grid isolation/binding/clearing/telemetry/checkpoint regressions. Exact-head full regression and Pages deployment required. Physical collision feel and target-PC performance remain unverified until browser/PC inspection.
