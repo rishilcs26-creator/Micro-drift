@@ -1,3 +1,12 @@
+test('vehicle GLB loader reports HTTP and parse failures with the requested asset URL',()=>{
+ const source=readFileSync(new URL('../src/referenceVehicleModels.js',import.meta.url),'utf8');
+ assert.match(source,/fetch\(src,\{cache:'no-cache'\}\)/);
+ assert.match(source,/Vehicle GLB request failed \('/);
+ assert.match(source,/Vehicle GLB response is empty or truncated/);
+ assert.match(source,/Vehicle GLB could not be parsed at /);
+ assert.match(source,/loader\.parseAsync\(bytes,new URL\('\.',src\)\.href\)/);
+});
+
 test('browser loader runs the live pivot gate and restores the full GLB on a failed wheel rig',()=>{
  const source=readFileSync(new URL('../src/referenceVehicleModels.js',import.meta.url),'utf8');
  assert.match(source,/validateReferenceVehicleWheelRig\(model,chassis/);assert.match(source,/runtime-wheel-pivot-validation-failed/);assert.match(source,/restoreWheelRecoveryState\(model,chassis,recoveryState\)/);
