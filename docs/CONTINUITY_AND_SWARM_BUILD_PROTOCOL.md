@@ -353,3 +353,11 @@ Update this handoff and the living system map after every meaningful integration
 - Before consuming a GPU sample or resetting a profile, the controller now repairs non-finite pixel ratio/target/EMA values, inverted scale bounds, invalid scale, and damaged sample/hysteresis/cooldown counters.
 - Added regressions for corrupted state recovery and profile reset with inverted bounds. Existing sustained-pressure and headroom hysteresis tests remain unchanged.
 - Full exact-head validation is required before merge.
+
+
+## Session update — 2026-12-31 (Build 507 PC cascaded-shadow integrity)
+
+- Hardened PC cascaded-shadow light intensity against NaN, positive/negative Infinity and negative values.
+- Constructor setup uses a finite fallback for invalid initial intensity; subsequent live updates fail closed to zero, while valid non-negative intensities are preserved.
+- Added regression tests for invalid and valid sun intensity plus per-cascade shadow-map disposal across profile changes and teardown.
+- Full exact-head validation is required before merge.
