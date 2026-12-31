@@ -6,6 +6,8 @@ test('all destinations select authored natural ground materials',()=>{
  const profiles=ids.map(id=>getOpenWorldGroundMaterialProfile(id));
  assert.equal(new Set(profiles.map(p=>p.surface)).size,6);
  assert.ok(profiles.every(p=>p.roughness>=.8&&p.roughness<=1&&p.normalStrength>0&&p.normalStrength<=1&&p.macroVariation>=1));
+ assert.equal(new Set(profiles.map(p=>p.tint)).size,11);
+ assert.ok(profiles.every(p=>Number.isInteger(p.tint)&&p.tint>=0&&p.tint<=0xffffff&&p.tintStrength>=.08&&p.tintStrength<=.14));
  assert.ok(profiles.every(Object.isFrozen));
 });
 test('coastal, canyon, urban and alpine destinations use distinct grounded finishes',()=>{
@@ -19,11 +21,14 @@ test('unknown destinations safely fall back to Alpine Valley',()=>{
  assert.deepEqual(getOpenWorldGroundMaterialProfile('unknown'),getOpenWorldGroundMaterialProfile('desk'));
 });
 
-test('destination macro-variation profile is consumed profile is consumed by the live terrain shader',async()=>{
+test('destination macro-variation and biome tint profiles are consumed by the live terrain shader',async()=>{
  const {readFile}=await import('node:fs/promises');
  const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(source,/uGroundMacroVariation=\{value:groundProfile\.macroVariation\}/);
  assert.match(source,/uniform float uGroundMacroVariation/);
+ assert.match(source,/uGroundBiomeTint=\{value:new THREE\.Color\(groundProfile\.tint\)\}/);
+ assert.match(source,/uniform vec3 uGroundBiomeTint/);
+ assert.match(source,/mix\(vec3\(1\.0\),uGroundBiomeTint,uGroundBiomeTintStrength\)/);
  assert.match(source,/\* uGroundMacroVariation/);
- assert.match(source,/macro-drift-ground-detail-moisture-pbr-3/);
+ assert.match(source,/macro-drift-ground-detail-moisture-biome-tint-pbr-4/);
 });
