@@ -639,3 +639,10 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - PR #849 merged as `b2aa88b46255c848ea3d763c74504fad55d6f61e`.
 - Exact-commit Pages deployment run `52914232862` is queued/in progress at this handoff; do not report publication until it succeeds.
 - The change differentiates regional grass colour families and blade silhouettes while retaining instancing and the existing wind shader. Browser visual inspection and target-PC profiling remain pending.
+
+
+## Build 539 — near-field terrain resolution integration
+
+- Rebased the 256-segment terrain fidelity work onto the latest mainline, preserving intervening world-system updates.
+- The nearest 1 km terrain chunk tier is 256 segments, with `[256,128,64,32]` levels. Per-tick geometry byte ceiling is 4.5 MiB; two-build and 3 ms wall-time caps remain in place.
+- Terrain planner accepts up to 256 segments; tests cover the 257×257 highest-detail grid and shared height sampler. Exact-head full regression validation required before merge. Runtime visual inspection and target-PC CPU/VRAM benchmarking remain outstanding.
