@@ -411,3 +411,11 @@ Update this handoff and the living system map after every meaningful integration
 - Captures GPU timer support and latest completed GPU frame time, selected graphics profile, effective renderer pixel ratio, adaptive scale, target/averaged GPU frame time and budget counters.
 - Unavailable GPU samples remain null; renderer access is guarded; malformed state is clamped.
 - Added deterministic unit tests. Full exact-head CI is required before merge; runtime GPU values still require browser/target-PC observation.
+
+
+## Session update — 2026-12-31 (Build 510 PC GPU timer runtime diagnostics)
+
+- Added immutable statistics to the asynchronous PC GPU timer: pending query count/capacity, completed/skipped/invalid sample counts, disjoint events, support/disposal status and last completed sample.
+- Exposed the statistics through the browser runtime QA snapshot as `pcGpuTiming`, alongside the PC performance profile/resolution telemetry added in Build 513.
+- Bumped the timer module cache key. Added regressions for queue saturation, completed samples, disjoint cleanup, disposal and unsupported timer snapshots.
+- The diagnostic snapshot does not create queries or imply target-PC hardware benchmarking. Full exact-head validation is required.
