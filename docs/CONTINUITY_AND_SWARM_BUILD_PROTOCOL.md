@@ -728,3 +728,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Reapply the analytic terrain residual to the latest mainline after atmospheric-depth integration.
 - The first full regression run exposed a maximum-height assertion that did not include the newly bounded 1.15 m microrelief allowance; the assertion now includes the existing 13 m detail allowance plus 1.15 m residual.
 - Exact-head full regression validation is required. Runtime visual appearance and target-PC performance remain unverified.
+
+
+## Build 550 — destination-specific architectural massing (rebased v3)
+
+- Rebased destination-authored massing profiles onto the latest main after Build 546 sub-grid terrain, Builds 537/538 water and atmosphere work, and Build 549 terrain albedo.
+- Eleven distinct building identities scale footprints/heights before clearance placement and add style-specific upper volumes, wings, columns, roof monitors and supports through the existing static-box batching path.
+- Corrected the architecture regression test's inserted line break and aligned its cache-key assertion with the Build 546 architecture module.
+- Exact-head full regression validation is required. Browser visual review and target-PC CPU/GPU/instance-count profiling remain outstanding.
