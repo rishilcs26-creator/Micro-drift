@@ -1044,3 +1044,14 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Updated the shared regional and remote reflector instance pass to sample `sampleOpenWorldGroundHeight(post.x, post.z)` per post and place both the post base and reflective face relative to the exact active terrain/contact height.
 - Preserved the existing instanced batches and horizontal collision proxies; no per-frame reflector simulation was introduced.
 - Refreshed both entrypoint cache keys and added source-level regression coverage. Exact-head CI, steep-grade browser inspection and target-PC rendering/performance review remain pending.
+
+
+## Build 595 — drivable remote lookout access integration (2026-12-31)
+
+- Branch: `build/595-lookout-route-integration`, merged into main as `ccd4936d62636525ae9a36e0330d373feaa41e0c`.
+- Added `src/openWorldRemoteLookoutAccessRoutes.js`, producing one 5.8 m drivable connector from each of the eight remote scenic trail centrelines to its corresponding lookout deck.
+- Integrated all 88 connectors (eight per destination across eleven destinations) into the authoritative road descriptors and ribbon graph. Road rendering, road-envelope terrain shaping, markings, roadside infrastructure, ambient traffic and autonomous route QA share the same route data.
+- Moved scenic discovery planning into `buildOpenWorldGeometry` so the renderer and QA runtime consume the same deterministic nineteen-stop plan instead of independently rebuilding it.
+- Exact-head GitHub Actions validation passed: 1,542 Node regression tests, zero failures; `node --check` passed for `src/main.js` and `src/maps.js`.
+- GitHub Pages deployment for merge commit `ccd4936d62636525ae9a36e0330d373feaa41e0c` is pending. Do not share a preview URL until that exact commit's deployment succeeds.
+- Remaining validation: browser traversal of all eight lookout connectors per destination, slope/wheel-contact fit, collision feel, and target-PC CPU/GPU/frame-time/VRAM profiling.
