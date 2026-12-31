@@ -10,6 +10,7 @@ import {createWorldDriveQaSurveyPlan} from './worldDriveQaSurvey.js?v=build-573-
 import {nearestRouteRecoveryPose} from './routeRecovery.js';
 import {createWorldDriveQaFleet} from './worldDriveQaFleet.js?v=build-573-worldwide-terrain-survey-1&build-582-live-world-collision-qa-1&build-583-rendered-ground-survey-1&build-587-generated-road-live-collider-exact-terrain-qa-1&build-594-msp-world-foundations-1';
 import {createWorldDriveQaFleetCheckpointStore} from './worldDriveQaFleetCheckpointStore.js';
+import {createMspRoadGraph} from './mspRoadGraph.js?v=build-254-road-graph-qa-coverage-1';
 
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 const wrap=angle=>Math.atan2(Math.sin(angle),Math.cos(angle));
@@ -25,7 +26,7 @@ const QA_AGENT_PROFILES=Object.freeze([
 
 function buildMapContext(mapId,terrainSamplers=null){
  const map=MAPS[mapId];if(!map)throw new RangeError('Unknown QA fleet map: '+mapId);
- const layout=buildOpenWorldGeometry(map),routes=createWorldDriveQaRoutePlans(layout.ribbons),routeGeometry=buildTrackGeometry(map);
+ const layout=buildOpenWorldGeometry(map),routes=createWorldDriveQaRoutePlans(layout.ribbons),routeGeometry=buildTrackGeometry(map),roadGraph=createMspRoadGraph({mapId,roads:layout.roads,snapTolerance:1.5});
  const mapIndex=Object.keys(MAPS).indexOf(mapId),destination=getOpenWorldDestinationProfile(mapId),worldConfig=createMspWorldConfig({mapId,seed:mapIndex+1});
  const terrainPlan=createOpenWorldTerrainPlan({halfExtent:worldConfig.halfExtent,tileSize:worldConfig.terrainTileSize,baseSurface:map.offroad,seed:worldConfig.seed});
  const getTerrainSampler=()=>terrainSamplers?.get(mapId)??null;
@@ -34,7 +35,7 @@ function buildMapContext(mapId,terrainSamplers=null){
  const sampleSurface=(x,z)=>{const sampler=getTerrainSampler();return sampler?sampler.surfaceAt(x,z):openWorldSurfaceAt(x,z,terrainPlan);};
  const survey=createWorldDriveQaSurveyPlan({extent:worldConfig.halfExtent,spacing:250,gradientSpacing:25,heightAt:sampleHeight,groundContactHeightAt:sampleGroundContactHeight,heightSourceAt:()=>getTerrainSampler()?'rendered-ground-contact':'biome-envelope',surfaceAt:sampleSurface});
  const surfaceAt=sampleSurface;
- return Object.freeze({map,routes,routeCount:routes.length,bounds:{colliders:routeGeometry.colliders},survey,landform:destination.landform,surfaceAt,worldConfig});
+ return Object.freeze({map,routes,routeCount:routes.length,roadGraph,bounds:{colliders:routeGeometry.colliders},survey,landform:destination.landform,surfaceAt,worldConfig});
 }
 function distanceToRoute(x,z,segments){
  let best=Infinity;
@@ -127,7 +128,7 @@ export function createWorldDriveQaFleetRuntime({
  }
  const createAgent=initialAgentState;
  const stepAgent=(state,{mapId,agentIndex,step})=>{
-  const context=getContext(mapId),{map,routes,bounds,survey,landform,surfaceAt}=context,worldConfig=context.worldConfig??createMspWorldConfig({mapId,seed:Object.keys(MAPS).indexOf(mapId)+1});
+  const context=getContext(mapId),{map,routes,roadGraph,bounds,survey,landform,surfaceAt}=context,worldConfig=context.worldConfig??createMspWorldConfig({mapId,seed:Object.keys(MAPS).indexOf(mapId)+1});
   const route=Number.isSafeInteger(state.routeIndex)&&state.routeIndex>=0&&state.routeIndex<routes.length?routes[state.routeIndex]:getWorldDriveQaRouteForAgent(routes,agentIndex);
   if(state.routeIndex===null||state.routeIndex>=routes.length){state.progress=null;state.restoredPose=null;state.lastOdometer=0;state.lastCollisionCount=0;}
   state.routeIndex=route.sourceIndex;
@@ -194,8 +195,8 @@ export function createWorldDriveQaFleetRuntime({
   state.maxDeviation=Math.max(state.maxDeviation,deviation);state.maxSpeed=Math.max(state.maxSpeed,Math.abs(sim.speed));if(sim.drifting)state.driftSteps++;
   const sampleFinite=[sim.x,sim.z,sim.yaw,sim.speed,sim.rpm].every(Number.isFinite);
   const terrainSurvey=survey.sample((agentIndex+step*agentsPerMap)%survey.sampleCount),terrainSurfaceAtVehicle=surfaceAt(sim.x,sim.z),terrainMacroHeightAtVehicle=terrainSampler?finite(terrainSampler.heightAt(sim.x,sim.z),NaN):null,terrainGroundContactHeightAtVehicle=terrainSampler?finite(terrainSampler.groundContactHeightAt(sim.x,sim.z),NaN):null,terrainGroundContactOffsetAtVehicle=Number.isFinite(terrainMacroHeightAtVehicle)&&Number.isFinite(terrainGroundContactHeightAtVehicle)?terrainGroundContactHeightAtVehicle-terrainMacroHeightAtVehicle:null;
-  const wheelSurfaces=Array.isArray(sim.suspension)?sim.suspension.map(wheel=>wheel?.surface||terrainSurfaceAtVehicle):[],worldChunk=worldToMspChunk(sim.x,sim.z,worldConfig.chunkSize);
-  return {worldChunkKey:mspChunkKey(mapId,worldChunk.x,worldChunk.z),worldChunkX:worldChunk.x,worldChunkZ:worldChunk.z,behavior:profile.name,collisionSource,x:sim.x,z:sim.z,yaw:sim.yaw,speed:sim.speed,rpm:sim.rpm,finite:sampleFinite,offRoad:deviation>route.width*.5,collisions,drifting:!!sim.drifting,damage,maxDeviation:state.maxDeviation,maxSpeed:state.maxSpeed,recoveries:state.recoveries,driftSteps:state.driftSteps,routeProgress:((state.progress%totalLength)+totalLength)%totalLength,routeLength:totalLength,routeIndex:route.sourceIndex,routeKind:route.kind,routeWidth:route.width,terrainSurveyCell:terrainSurvey.cell,terrainSurveyIndex:terrainSurvey.index,terrainSurveyCount:survey.sampleCount,terrainSurveyX:terrainSurvey.x,terrainSurveyZ:terrainSurvey.z,terrainBiomeHeightEstimate:terrainSurvey.heightEstimate,terrainGroundContactHeightEstimate:terrainSurvey.groundContactHeightEstimate,terrainSurveySource:terrainSurvey.heightSource,terrainMacroHeightAtVehicle,terrainGroundContactHeightAtVehicle,terrainGroundContactOffsetAtVehicle,terrainSlopeEstimate:terrainSurvey.gradeEstimate,terrainSurface:terrainSurvey.surface,terrainSurfaceAtVehicle,terrainWheelSurfaces:wheelSurfaces,terrainWheelSurfaceCount:new Set(wheelSurfaces).size,terrainLandform:landform};
+  const wheelSurfaces=Array.isArray(sim.suspension)?sim.suspension.map(wheel=>wheel?.surface||terrainSurfaceAtVehicle):[],worldChunk=worldToMspChunk(sim.x,sim.z,worldConfig.chunkSize),nearestRoadNode=roadGraph?.findNearestNode(sim.x,sim.z)??null;
+  return {worldChunkKey:mspChunkKey(mapId,worldChunk.x,worldChunk.z),worldChunkX:worldChunk.x,worldChunkZ:worldChunk.z,behavior:profile.name,collisionSource,x:sim.x,z:sim.z,yaw:sim.yaw,speed:sim.speed,rpm:sim.rpm,finite:sampleFinite,offRoad:deviation>route.width*.5,collisions,drifting:!!sim.drifting,damage,maxDeviation:state.maxDeviation,maxSpeed:state.maxSpeed,recoveries:state.recoveries,driftSteps:state.driftSteps,routeProgress:((state.progress%totalLength)+totalLength)%totalLength,routeLength:totalLength,routeIndex:route.sourceIndex,routeKind:route.kind,routeWidth:route.width,roadGraphNodeId:nearestRoadNode?.node.id??null,roadGraphNodeDistance:nearestRoadNode?.distance??null,roadGraphNodeDegree:nearestRoadNode?.node.degree??null,terrainSurveyCell:terrainSurvey.cell,terrainSurveyIndex:terrainSurvey.index,terrainSurveyCount:survey.sampleCount,terrainSurveyX:terrainSurvey.x,terrainSurveyZ:terrainSurvey.z,terrainBiomeHeightEstimate:terrainSurvey.heightEstimate,terrainGroundContactHeightEstimate:terrainSurvey.groundContactHeightEstimate,terrainSurveySource:terrainSurvey.heightSource,terrainMacroHeightAtVehicle,terrainGroundContactHeightAtVehicle,terrainGroundContactOffsetAtVehicle,terrainSlopeEstimate:terrainSurvey.gradeEstimate,terrainSurface:terrainSurvey.surface,terrainSurfaceAtVehicle,terrainWheelSurfaces:wheelSurfaces,terrainWheelSurfaceCount:new Set(wheelSurfaces).size,terrainLandform:landform};
  };
  const fleet=createWorldDriveQaFleet({mapIds,agentsPerMap,maxStepsPerTick,maxMillisecondsPerTick,cellSize,now,checkpointData,createAgent,stepAgent,serializeAgentState,restoreAgentState});
  let running=false,pendingHandle=null,lastStep=null,lastStepBudget=0,tickCount=0,lastPersistenceError=loadPersistenceError,lastPersistenceSource=loadedPersistenceSource;
@@ -214,7 +215,7 @@ export function createWorldDriveQaFleetRuntime({
  function start(){if(running)return false;running=true;pendingHandle=scheduleIdle(runScheduled);return true;}
  function stop(){if(!running)return false;running=false;if(pendingHandle!==null)cancelIdle(pendingHandle);pendingHandle=null;return true;}
  function tickOnce(limit=maxStepsPerTick){lastStepBudget=clamp(Number.isFinite(limit)?Math.floor(limit):1,1,maxStepsPerTick);lastStep=fleet.step(lastStepBudget);tickCount++;persistIfDue();return lastStep;}
- function snapshot(){return Object.freeze({...fleet.snapshot(),running,lastStepBudget,persistence:{enabled:!!checkpointStore,source:lastPersistenceSource,error:lastPersistenceError},lastStep});}
+ function snapshot(){const roadGraphs=Object.freeze([...baseContexts].map(([mapId,context])=>Object.freeze({mapId,snapshot:context.roadGraph?.snapshot??null})));return Object.freeze({...fleet.snapshot(),roadGraphs,running,lastStepBudget,persistence:{enabled:!!checkpointStore,source:lastPersistenceSource,error:lastPersistenceError},lastStep});}
  function agentTelemetry(){return fleet.agentTelemetry();}
  function checkpoint(){return fleet.checkpoint();}
  function clearCheckpoint(){return checkpointStore?.clear()??Object.freeze({cleared:false,key:null,backupKey:null});}
