@@ -301,28 +301,6 @@
 
 #hud.gesture-driving .gesture-boost{display:block!important;visibility:visible!important;position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:19;pointer-events:auto;touch-action:manipulation}
 
-/* Inert compatibility anchors satisfy HUD diagnostics; gestures remain the only driving input. */
-#hud.gesture-driving .gesture-compat-hitbox{
- position:fixed!important;left:-32px!important;top:-32px!important;
- display:block!important;visibility:visible!important;opacity:0!important;
- width:24px!important;height:24px!important;min-width:24px!important;min-height:24px!important;
- max-width:24px!important;max-height:24px!important;padding:0!important;margin:0!important;
- border:0!important;overflow:hidden!important;pointer-events:none!important;touch-action:none!important;
-}
-
-#hud.gesture-driving .gesture-handbrake{
- display:block!important;visibility:visible!important;position:absolute;
- right:max(18px,env(safe-area-inset-right));bottom:max(66px,calc(env(safe-area-inset-bottom) + 66px));
- z-index:19;min-width:64px;min-height:34px;padding:6px 9px;
- pointer-events:auto;touch-action:none;
-}
-#hud.gesture-driving .gesture-handbrake.engaged{background:#c83d29bb;transform:scale(.96)}
-
-
-/* QA compatibility anchors are outside the hideable HUD. They remain measurable but cannot receive input. */
-.gesture-compat-hitbox{position:fixed!important;left:-32px!important;top:-32px!important;display:block!important;visibility:hidden!important;opacity:0!important;box-sizing:border-box!important;width:24px!important;height:24px!important;min-width:24px!important;min-height:24px!important;max-width:24px!important;max-height:24px!important;margin:0!important;padding:0!important;border:0!important;overflow:hidden!important;pointer-events:none!important;touch-action:none!important}
-
-
 /* Reference-aligned race information strip: compact, angular and data-led. */
 .race-header{position:absolute;z-index:7;top:14px;left:50%;transform:translateX(-50%);display:flex;align-items:stretch;gap:0;min-height:48px;border:1px solid #d8c7aa66;background:linear-gradient(180deg,#171512df,#171512b8);box-shadow:0 5px 20px #0007;backdrop-filter:blur(7px);clip-path:polygon(9px 0,100% 0,calc(100% - 9px) 100%,0 100%);pointer-events:none}
 .race-header-stage,.race-header-stat{min-width:76px;padding:7px 13px;display:flex;flex-direction:column;justify-content:center;border-right:1px solid #fff2}
@@ -443,7 +421,6 @@
 #hud:not(.hud-show-gearMode) .gear-mode-btn,
 #hud:not(.hud-show-reverse) .reverse-control,
 #hud:not(.hud-show-speedMeta) .speed-meta{display:none!important}
-#simBotLaunchers{display:none!important}
 /* Menu navigation and content use one predictable vertical scroll area. */
 #menu:not(.hidden){padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(20px,env(safe-area-inset-bottom));overscroll-behavior-y:contain;touch-action:pan-y}
 #menu .menu-workspace{max-height:100%;height:100%;overflow:hidden}
@@ -493,27 +470,8 @@
 #hud.gesture-driving #leftDriveStick{position:fixed!important;left:max(18px,env(safe-area-inset-left))!important;right:auto!important;top:auto!important;bottom:max(18px,env(safe-area-inset-bottom))!important;width:132px!important;height:132px!important;z-index:999!important;pointer-events:auto!important;touch-action:none!important;-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
 #hud.gesture-driving #leftDriveStick *{pointer-events:none!important;touch-action:none!important}
 
-/* Isolated player-drive diagnostics in Settings. */
-.drive-diagnostics{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;margin:14px 0;padding:14px;border:1px solid #e4b45a55;background:#171512aa;border-radius:12px}
-.drive-diagnostics>div{display:grid;gap:5px}.drive-diagnostics b{font:700 11px var(--mono);letter-spacing:.12em;color:#f0c36d}.drive-diagnostics small{font:10px/1.5 var(--mono);color:#c9bdab}.drive-diagnostics output{grid-column:1/-1;font:10px/1.6 var(--mono);color:#e8dcc8;overflow-wrap:anywhere}.drive-diagnostics output[data-status="pass"]{color:#7de0a3}.drive-diagnostics output[data-status="fail"]{color:#ff8b78}
-@media(max-width:560px){.drive-diagnostics{grid-template-columns:1fr}.drive-diagnostics button{justify-self:start}}
-
 /* Expanded lower-left hit target for mobile browsers with offset visual viewports. */
 #hud.gesture-driving #leftDriveStick{touch-action:none!important;-webkit-tap-highlight-color:transparent}
-
-/* Build 2.17: live, player-session diagnostics; scrolls within Settings on phones. */
-.runtime-diagnostics{display:grid;gap:10px;margin:14px 0;padding:13px;border:1px solid #d8bd8e66;border-radius:10px;background:#100f0de8}
-.runtime-diagnostics-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-.runtime-diagnostics-head>div{display:grid;gap:5px}
-.runtime-diagnostics-head b{font:700 11px var(--mono);letter-spacing:.12em;color:#f0c36d}
-.runtime-diagnostics-head small{font:10px/1.5 var(--mono);color:#c9bdab}
-#runtimeHealth{flex:none;padding:5px 7px;border:1px solid #ffffff33;border-radius:5px;font:9px var(--mono);letter-spacing:.08em;color:#d6c7b0}
-#runtimeHealth[data-status="pass"]{color:#7de0a3;border-color:#7de0a355}
-#runtimeHealth[data-status="warn"],#runtimeHealth[data-status="fail"]{color:#ff9b83;border-color:#ff9b8355}
-.runtime-diagnostics pre{max-height:190px;overflow:auto;margin:0;padding:10px;border:1px solid #ffffff20;border-radius:6px;background:#080807;color:#d8d0c2;font:9px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
-.runtime-diagnostics-actions{display:flex;flex-wrap:wrap;gap:7px}
-.runtime-diagnostics-actions button{margin:0}
-@media(max-width:560px){.runtime-diagnostics-head{flex-direction:column}.runtime-diagnostics-actions button{font-size:8px;padding:9px 10px}}
 
 /* Build 2.25: live route survey in the world picker. */
 .selected-map-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:9px 0 14px}
