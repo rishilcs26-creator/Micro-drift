@@ -1512,10 +1512,6 @@ function buildWorld() {
       if(Array.isArray(openWorldLayout.scenicStops?.stops)){
         const scenicStops=openWorldLayout.scenicStops;
         if(openWorldLayout.scenicStopError)throw new Error(openWorldLayout.scenicStopError);
-         const innerScenicStops=createScenicStopPlan({roads:trackData.roads.filter(road=>!road.settlementId&&!road.kind?.startsWith('remote-')),districts:openWorldLayout.districts,seed:mapSeed+901,count:3});
-         const outerSettlementStops=createOpenWorldOuterSettlementDiscoveryStops({settlements:openWorldLayout.outerSettlements,roads:trackData.roads,reservedStops:innerScenicStops.stops,seed:mapSeed+2201});
-         const remoteTrailStops=createOpenWorldRemoteTrailDiscoveryStops({trails:openWorldLayout.ribbons.filter(path=>path.kind==='remote-scenic-trail'),districts:openWorldLayout.districts,reservedStops:[...innerScenicStops.stops,...outerSettlementStops.stops],seed:mapSeed+3201});
-         
         OPEN_WORLD_SCENIC_STOP_COLLIDERS=createOpenWorldScenicStopColliders(scenicStops.stops);
         activeOpenWorldDiscoveries=createOpenWorldDiscoveryPlan({stops:scenicStops.stops,destinationId:map.id}).discoveries;
         const discoveryLandmarkPlan=createOpenWorldDiscoveryLandmarkPlan({stops:scenicStops.stops,discoveries:activeOpenWorldDiscoveries});
