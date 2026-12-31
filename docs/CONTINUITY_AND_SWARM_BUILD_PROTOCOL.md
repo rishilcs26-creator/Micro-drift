@@ -721,3 +721,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - PR #876 merged as `b23c54d87cfd5c133385afca33ae3bb985e217af`.
 - Exact-commit Pages deployment run `52916446841` is queued; do not report publication until a successful deployment is confirmed.
 - Destination-specific fog distances now shape aerial perspective while retaining map fog colours and weather/day-night/PC fog modulation. Browser visual inspection and target-PC profiling remain pending.
+
+
+## Build 539 — destination mountain geology (in progress)
+
+- Branch: `build/539-destination-mountain-geology`.
+- Per-destination mountain profiles now drive distant peak width, mountain-belt ridge/foothill shape, geology amplitude, valley depth and mountain/rock/cliff palettes.
+- Existing shared mountain belt, rock strata and cliff/talus meshes are retained; only profile-driven shape and material inputs vary.
+- Exact-head regression, browser visual inspection, cliff collision review and target-PC performance checks are pending.
