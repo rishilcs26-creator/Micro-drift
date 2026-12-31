@@ -39,3 +39,38 @@ test('GPU timer returns no sample while the newest query is still pending',()=>{
  assert.equal(timer.lastFrameMs,null);
  assert.equal(timer.supported,true);
 });
+
+
+test('GPU timer diagnostics report pending, completed, skipped and disposed states',()=>{
+ const gl=fakeGL({available:false}),timer=createGpuFrameTimer(gl);
+ for(let i=0;i<6;i++){timer.begin();timer.end();}
+ timer.begin();
+ let stats=timer.getStats();
+ assert.equal(stats.pendingQueries,6);
+ assert.equal(stats.maxPendingQueries,6);
+ assert.equal(stats.skippedSamples,1);
+ assert.equal(stats.completedSamples,0);
+ assert.equal(stats.supported,true);
+ timer.dispose();
+ stats=timer.getStats();
+ assert.equal(stats.pendingQueries,0);
+ assert.equal(stats.disposed,true);
+ assert.equal(stats.supported,false);
+});
+
+test('GPU timer diagnostics count completed and disjoint samples',()=>{
+ const gl=fakeGL(),timer=createGpuFrameTimer(gl);
+ timer.begin();timer.end();assert.equal(timer.poll(),12.5);
+ assert.equal(timer.getStats().completedSamples,1);
+ gl.getParameter=()=>true;
+ timer.begin();timer.end();assert.equal(timer.poll(),null);
+ const stats=timer.getStats();
+ assert.equal(stats.disjointEvents,1);
+ assert.equal(stats.pendingQueries,0);
+ assert.equal(stats.lastFrameMs,null);
+});
+
+test('unsupported GPU timer still exposes a stable diagnostic snapshot',()=>{
+ const timer=createGpuFrameTimer({getExtension:()=>null});
+ assert.deepEqual(timer.getStats(),{supported:false,disposed:false,pendingQueries:0,maxPendingQueries:6,completedSamples:0,skippedSamples:0,invalidSamples:0,disjointEvents:0,lastFrameMs:null});
+});
