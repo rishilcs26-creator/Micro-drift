@@ -80,6 +80,7 @@ import { createOpenWorldLandscapePlan } from './openWorldLandscape.js?v=full-sca
 import { getOpenWorldBiomeProfile } from './openWorldBiomeProfiles.js?v=destination-biome-density-1';
 import { getOpenWorldDestinationProfile } from './openWorldDestinationProfiles.js?v=destination-topologies-1';
 import { getOpenWorldGroundMaterialProfile } from './openWorldGroundMaterialProfile.js?v=build-527-destination-ground-materials-1';
+import { getOpenWorldTerrainSurfaceProfile } from './openWorldTerrainSurfaceProfile.js?v=terrain-slope-altitude-biome-blend-1';
 import { getOpenWorldRoadMaterialProfile } from './openWorldRoadMaterialProfile.js?v=build-535-destination-road-pbr-1';
 
 
@@ -153,7 +154,7 @@ import { createRoadRetainingWallPlan } from './openWorldRetainingWalls.js?v=full
 import { createOpenWorldRetainingWallColliders } from './openWorldRetainingWallCollision.js?v=build-482-retaining-wall-collisions-1';
 import { createOpenWorldRoadCutBankColliders } from './openWorldRoadCutBankCollision.js?v=build-483-road-cut-bank-collisions-1';
 import { createOpenWorldDrainageHeadwallColliders } from './openWorldDrainageHeadwallCollision.js?v=build-484-drainage-headwall-collisions-1';
-import { createLandscapeApronPlan } from './openWorldLandscapeApron.js?v=destination-landform-domain-warped-fbm-2';
+import { createLandscapeApronPlan } from './openWorldLandscapeApron.js?v=destination-landform-biome-terrain-layers-3';
 import { auditOpenWorldRoadGrades } from './openWorldRoadGradeAudit.js?v=authoritative-road-grade-audit-1';
 import { auditOpenWorldRoadSurfaceClearance } from './openWorldRoadSurfaceClearanceAudit.js?v=build-532-road-surface-clearance-audit-1';
 import { auditOpenWorldRoadCorridors } from './openWorldRoadCorridorAudit.js?v=road-corridor-terrain-profile-audit-1';
@@ -264,7 +265,7 @@ let pcVehicleReflectionProfile=getPCVehicleReflectionProfile(pcGraphicsProfile.i
 let scene, camera, renderer, car, garageDisplayRig=null, garageTurntable=null, wheels=[], windupKey, clock, latestSim=null, softGroundRutVisuals=null, softGroundRutVisualClock=0, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode=playerPreferences.steeringMode, steeringPointer=null, steeringSensitivity=playerPreferences.steeringSensitivity;
 let worldInitializationStage='not-started',worldInitializationError=null,worldReady=false,launchControlsBound=false;
 let lastSpeedBlurIntensity=-1;
-let weatherProfile=null,weatherRain=null,weatherRainImpacts=null,weatherMist=null,weatherClock=0,weatherMaterials=[],roadWetnessMaterials=[],weatherBaseFog=null,weatherBaseBackground=null,groundDetailMaterial=null,dayNightLighting=null,nightSky=null,nightRoadMarkers=null,roadsideLuminaires=null,destinationWindowGlow=null,ambientTraffic=null;
+let weatherProfile=null,weatherRain=null,weatherRainImpacts=null,weatherMist=null,weatherClock=0,weatherMaterials=[],roadWetnessMaterials=[],weatherBaseFog=null,weatherBaseBackground=null,groundDetailMaterial=null,terrainLodMaterial=null,dayNightLighting=null,nightSky=null,nightRoadMarkers=null,roadsideLuminaires=null,destinationWindowGlow=null,ambientTraffic=null;
 const roadMarkingMaterials=[];
 const foliageWindMaterials=[];
 const openWorldVegetationVisibilityBatches=[];
@@ -925,7 +926,7 @@ function buildWorld() {
   const atmosphereProfile=openWorldLayout?getOpenWorldAtmosphereProfile(map.id):null;
   scene=new THREE.Scene();softGroundRutVisuals=null;softGroundRutVisualClock=0;scene.background=new THREE.Color(map.surface);scene.fog=openWorldLayout?new THREE.Fog(map.fog,atmosphereProfile.fogNear,atmosphereProfile.fogFar):new THREE.Fog(map.fog,650,1180);
   activeOpenWorldDiscoveries=[];discoveryScanClock=0;$('openWorldDiscoveryToast')?.classList.remove('visible');
-  weatherProfile=openWorldLayout?createOpenWorldWeatherProfile(map.id):null;weatherRainImpacts=null;dayNightLighting=null;nightSky=null;nightRoadMarkers=null;roadsideLuminaires=null;destinationWindowGlow=null;ambientTraffic=null;OPEN_WORLD_TRAFFIC_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_COLLISION_QUERY.spatialGrid=null;OPEN_WORLD_COLLISION_QUERY.dynamicSegments=[];OPEN_WORLD_COLLISION_QUERY.dynamicCircles=[];groundDetailMaterial=null;weatherRain=null;weatherMist=null;weatherClock=0;weatherMaterials=[];roadWetnessMaterials=[];weatherBaseFog=scene.fog?{near:scene.fog.near,far:scene.fog.far,color:scene.fog.color.clone()}:null;weatherBaseBackground=scene.background?.isColor?scene.background.clone():null;
+  weatherProfile=openWorldLayout?createOpenWorldWeatherProfile(map.id):null;weatherRainImpacts=null;dayNightLighting=null;nightSky=null;nightRoadMarkers=null;roadsideLuminaires=null;destinationWindowGlow=null;ambientTraffic=null;OPEN_WORLD_TRAFFIC_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_COLLISION_QUERY.spatialGrid=null;OPEN_WORLD_COLLISION_QUERY.dynamicSegments=[];OPEN_WORLD_COLLISION_QUERY.dynamicCircles=[];groundDetailMaterial=null;terrainLodMaterial=null;weatherRain=null;weatherMist=null;weatherClock=0;weatherMaterials=[];roadWetnessMaterials=[];weatherBaseFog=scene.fog?{near:scene.fog.near,far:scene.fog.far,color:scene.fog.color.clone()}:null;weatherBaseBackground=scene.background?.isColor?scene.background.clone():null;
   if(openWorldLayout){
     const rutGeometry=new THREE.BoxGeometry(1,.006,1);
     const rutMaterial=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.99,metalness:0,transparent:true,opacity:.64,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
@@ -1094,14 +1095,45 @@ function buildWorld() {
     openWorldRoadSurfaceReport=auditOpenWorldRoadSurfaceClearance(trackData.roads,apron.heightAt,getRoadSurfaceElevationProfile(true),{sampleSpacing:20,minClearance:.001});
     openWorldRoadCorridorReport=auditOpenWorldRoadCorridors(trackData.roads,apron.heightAt,{sampleSpacing:40,roadElevation:0,lateralOffsets:[0,4,8,16,24,32,48,64,80],maxLateralGrade:.35});
     openWorldTerrainLod=createRegionalTerrainLodPlan({heightAt:apron.heightAt,extent:5000,chunkSize:1000,segments:[256,128,64,32],thresholds:[1450,2950,4350]});
+    const terrainGroundProfile=getOpenWorldGroundMaterialProfile(map.id),terrainSurfaceProfile=getOpenWorldTerrainSurfaceProfile(map.id),terrainSurfaceMaps=getSurfaceMaps();
+    terrainLodMaterial=new THREE.MeshStandardMaterial({color:0xffffff,roughness:terrainGroundProfile.roughness,metalness:0});
+    terrainLodMaterial.name='destination-slope-altitude-biome-terrain';
+    terrainLodMaterial.userData.terrainSurfaceProfile=terrainSurfaceProfile;
+    terrainLodMaterial.onBeforeCompile=shader=>{
+      shader.uniforms.uTerrainBaseMap={value:terrainSurfaceMaps[terrainGroundProfile.surface]};
+      shader.uniforms.uTerrainRockMap={value:terrainSurfaceMaps.rock};
+      shader.uniforms.uTerrainSandMap={value:terrainSurfaceMaps.sand};
+      shader.uniforms.uTerrainSnowMap={value:terrainSurfaceMaps.snow};
+      shader.uniforms.uTerrainBaseTint={value:new THREE.Color(terrainGroundProfile.tint)};
+      shader.uniforms.uTerrainBaseTintStrength={value:terrainGroundProfile.tintStrength};
+      shader.uniforms.uTerrainRockTint={value:new THREE.Color(terrainSurfaceProfile.rockTint)};
+      shader.uniforms.uTerrainSandTint={value:new THREE.Color(terrainSurfaceProfile.sandTint)};
+      shader.uniforms.uTerrainSnowTint={value:new THREE.Color(terrainSurfaceProfile.snowTint)};
+      shader.uniforms.uTerrainRockSlopeStart={value:terrainSurfaceProfile.rockSlopeStart};
+      shader.uniforms.uTerrainRockSlopeEnd={value:terrainSurfaceProfile.rockSlopeEnd};
+      shader.uniforms.uTerrainSnowLine={value:terrainSurfaceProfile.snowLine};
+      shader.uniforms.uTerrainSnowBlend={value:terrainSurfaceProfile.snowBlend};
+      shader.uniforms.uTerrainSnowCoverage={value:terrainSurfaceProfile.snowCoverage};
+      shader.uniforms.uTerrainSandLine={value:terrainSurfaceProfile.sandLine};
+      shader.uniforms.uTerrainSandBlend={value:terrainSurfaceProfile.sandBlend};
+      shader.uniforms.uTerrainSandCoverage={value:terrainSurfaceProfile.sandCoverage};
+      shader.uniforms.uTerrainWetness={value:0};
+      terrainLodMaterial.userData.terrainSurfaceShader=shader;
+      shader.vertexShader='varying vec3 vTerrainWorldPosition;\nvarying vec3 vTerrainWorldNormal;\n'+shader.vertexShader;
+      shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvec4 terrainWorldPosition = modelMatrix * vec4(transformed, 1.0);\nvTerrainWorldPosition = terrainWorldPosition.xyz;\nvTerrainWorldNormal = normalize(mat3(modelMatrix) * normal);');
+      shader.fragmentShader='varying vec3 vTerrainWorldPosition;\nvarying vec3 vTerrainWorldNormal;\nuniform sampler2D uTerrainBaseMap;\nuniform sampler2D uTerrainRockMap;\nuniform sampler2D uTerrainSandMap;\nuniform sampler2D uTerrainSnowMap;\nuniform vec3 uTerrainBaseTint;\nuniform float uTerrainBaseTintStrength;\nuniform vec3 uTerrainRockTint;\nuniform vec3 uTerrainSandTint;\nuniform vec3 uTerrainSnowTint;\nuniform float uTerrainRockSlopeStart;\nuniform float uTerrainRockSlopeEnd;\nuniform float uTerrainSnowLine;\nuniform float uTerrainSnowBlend;\nuniform float uTerrainSnowCoverage;\nuniform float uTerrainSandLine;\nuniform float uTerrainSandBlend;\nuniform float uTerrainSandCoverage;\nuniform float uTerrainWetness;\n'+shader.fragmentShader;
+      shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nvec2 terrainWorldUv = vTerrainWorldPosition.xz * 0.018;\nvec4 terrainBaseTex = texture2D(uTerrainBaseMap, terrainWorldUv);\nvec4 terrainRockTex = texture2D(uTerrainRockMap, terrainWorldUv * 1.13);\nvec4 terrainSandTex = texture2D(uTerrainSandMap, terrainWorldUv * 0.83);\nvec4 terrainSnowTex = texture2D(uTerrainSnowMap, terrainWorldUv * 1.03);\nfloat terrainSlope = 1.0 - clamp(normalize(vTerrainWorldNormal).y, 0.0, 1.0);\nfloat terrainRockMask = smoothstep(uTerrainRockSlopeStart, uTerrainRockSlopeEnd, terrainSlope + (terrainRockTex.r - 0.5) * 0.06);\nfloat terrainSandMask = uTerrainSandCoverage * (1.0 - smoothstep(uTerrainSandLine, uTerrainSandLine + uTerrainSandBlend, vTerrainWorldPosition.y)) * smoothstep(0.2, 0.62, terrainSandTex.r) * (1.0 - terrainRockMask);\nfloat terrainSnowMask = uTerrainSnowCoverage * smoothstep(uTerrainSnowLine, uTerrainSnowLine + uTerrainSnowBlend, vTerrainWorldPosition.y) * smoothstep(0.18, 0.58, terrainSnowTex.r) * (1.0 - terrainRockMask * 0.28);\nvec3 terrainBaseTint = mix(vec3(1.0), uTerrainBaseTint, uTerrainBaseTintStrength);\ndiffuseColor.rgb *= terrainBaseTex.rgb * terrainBaseTint;\ndiffuseColor.rgb = mix(diffuseColor.rgb, terrainRockTex.rgb * uTerrainRockTint, terrainRockMask);\ndiffuseColor.rgb = mix(diffuseColor.rgb, terrainSandTex.rgb * uTerrainSandTint, terrainSandMask);\ndiffuseColor.rgb = mix(diffuseColor.rgb, terrainSnowTex.rgb * uTerrainSnowTint, terrainSnowMask);\nfloat terrainDamp = clamp(uTerrainWetness * 0.12, 0.0, 0.12);\ndiffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.82, 0.9, 0.96), terrainDamp);');
+      shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor - uTerrainWetness * 0.08, 0.28, 1.0);');
+    };
+    terrainLodMaterial.customProgramCacheKey=()=> 'macro-drift-terrain-slope-altitude-biome-blend-1-'+map.id;
     const applyTerrainChunk=chunk=>{
       const geometry=new THREE.BufferGeometry();
       geometry.setAttribute('position',new THREE.BufferAttribute(chunk.positions,3));
       geometry.setIndex(new THREE.BufferAttribute(chunk.indices,1));
       geometry.computeVertexNormals();geometry.computeBoundingSphere();
       let mesh=openWorldTerrainLodMeshes.get(chunk.id);
-      if(mesh){mesh.geometry.dispose();mesh.geometry=geometry;}
-      else{mesh=new THREE.Mesh(geometry,naturalGround);mesh.name='regional-terrain-lod-chunk-'+chunk.id;mesh.receiveShadow=true;mesh.castShadow=false;openWorldTerrainLodMeshes.set(chunk.id,mesh);scene.add(mesh);}
+      if(mesh){mesh.geometry.dispose();mesh.geometry=geometry;mesh.material=terrainLodMaterial;}
+      else{mesh=new THREE.Mesh(geometry,terrainLodMaterial);mesh.name='regional-terrain-lod-chunk-'+chunk.id;mesh.receiveShadow=true;mesh.castShadow=false;openWorldTerrainLodMeshes.set(chunk.id,mesh);scene.add(mesh);}
     };
     openWorldTerrainLodApply=applyTerrainChunk;
     openWorldTerrainLod.chunks.forEach(applyTerrainChunk);
@@ -3591,6 +3623,8 @@ function updateOpenWorldWeather(dt){
   const wetness=weather.wetness;
   const groundMoisture=sampleOpenWorldGroundMoisture(weather);
   const groundShader=groundDetailMaterial?.userData.groundDetailShader;
+  const terrainSurfaceShader=terrainLodMaterial?.userData.terrainSurfaceShader;
+  if(terrainSurfaceShader?.uniforms?.uTerrainWetness)terrainSurfaceShader.uniforms.uTerrainWetness.value=groundMoisture.wetness;
   if(groundShader){
     groundShader.uniforms.uGroundWetness.value=groundMoisture.wetness;
     groundShader.uniforms.uGroundPuddleIntensity.value=groundMoisture.puddleIntensity;
