@@ -239,7 +239,7 @@ test('district pads level a local disc, blend back to natural terrain and preser
  for(let z=-200;z<=200;z+=25)assert.ok(Math.abs(roadPad.heightAt(0,z)-flat.heightAt(0,z))<1e-6,'road remains untouched');
 });
 test('district pad inputs are bounded and malformed pads are ignored safely',()=>{
- assert.throws(()=>createLandscapeApronPlan({pads:null}),TypeError);
+ assert.throws(()=>createLandscapeApronPlan({pads:null}),RangeError);
  const base=createLandscapeApronPlan({roads:[],extent:900,segments:48,seed:4});
  const padded=createLandscapeApronPlan({roads:[],pads:[null,{x:NaN,z:0,radius:40,fade:60},{x:0,z:0,radius:-1,fade:60}],extent:900,segments:48,seed:4});
  assert.deepEqual(padded.positions,base.positions);
