@@ -8,9 +8,11 @@ import {heightData as waikiki03} from '../src/importedHeightfields/waikiki03.js'
 import {heightData as waikiki04} from '../src/importedHeightfields/waikiki04.js';
 import {heightData as waikiki05} from '../src/importedHeightfields/waikiki05.js';
 import {heightData as waikiki06} from '../src/importedHeightfields/waikiki06.js';
+import {heightData as agumbe} from '../src/importedHeightfields/agumbe.js';
+import {heightData as waikiki07} from '../src/importedHeightfields/waikiki07.js';
 
-const importedIds=['bigsur','waikiki01','waikiki02','waikiki03','waikiki04','waikiki05','waikiki06'];
-test('seven imported destinations have independent terrain identities and road templates',()=>{
+const importedIds=['bigsur','agumbe','waikiki01','waikiki02','waikiki03','waikiki04','waikiki05','waikiki06','waikiki07'];
+test('nine imported destinations have independent terrain identities and road templates',()=>{
  for(const id of importedIds){
   const map=IMPORTED_MAPS[id];
   assert.ok(map,id);
@@ -19,18 +21,18 @@ test('seven imported destinations have independent terrain identities and road t
   assert.ok(Array.isArray(map.route)&&map.route.length>=8);
  }
 });
-test('all seven compressed Land elevation grids decode to their expected sample counts',()=>{
+test('all nine compressed Land elevation grids decode to their expected sample counts',()=>{
  assert.equal(bigSur.length,64*64);
  assert.equal(waikiki01.length,64*64);
- for(const grid of [waikiki02,waikiki03,waikiki04,waikiki05,waikiki06])assert.equal(grid.length,24*24);
- for(const grid of [bigSur,waikiki01,waikiki02,waikiki03,waikiki04,waikiki05,waikiki06]){
+ for(const grid of [waikiki02,waikiki03,waikiki04,waikiki05,waikiki06,agumbe,waikiki07])assert.equal(grid.length,24*24);
+ for(const grid of [bigSur,waikiki01,waikiki02,waikiki03,waikiki04,waikiki05,waikiki06,agumbe,waikiki07]){
   assert.ok(grid instanceof Uint8Array);
   assert.ok(grid.some(value=>value>0));
   assert.ok(grid.some(value=>value<255));
  }
 });
 
-test('each imported destination builds its own full regional road and settlement geometry',()=>{
+test('each of the nine imported destinations builds its own regional road and settlement geometry',()=>{
  for(const id of importedIds){
   const geometry=buildOpenWorldGeometry(IMPORTED_MAPS[id]);
   assert.ok(geometry.roads.length>100,id+' regional road coverage');
