@@ -590,3 +590,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Added destination-specific canopy shape families, radii/heights and trunk proportions for all eleven maps, while retaining the existing regional leaf palettes and instanced rendering.
 - Main scene now constructs canopy geometries and instance heights from the selected biome profile.
 - Exact-head regression, browser visual inspection and target-PC foliage performance measurement are pending.
+
+
+## Build 532 — destination-specific facade window systems
+
+- Added eleven authored window layout families to `src/openWorldArchitecture.js`: ribbon, panoramic, punched, vertical, clerestory, bay, corner, arched, industrial, farm and slit.
+- Each layout is dimensioned from the actual building footprint and height, then rendered through the existing instanced static-box batcher with shared glazing, frame and trim materials. This increases instance count without intentionally adding material batches/draw calls.
+- Added consistent entry doors, lintels, jambs, sills and selected mullion/arch details. Destination palette identity is read from the architecture LOD cell's palette, so streamed cells do not silently fall back to the Alpine/default facade.
+- Added tests for eleven unique window families, safe layout dimensions, deterministic output and destination propagation through LOD rendering.
+- Runtime visual inspection, actual instance counts and target-PC frame-time benchmarking remain required; this does not yet replace box-based architecture with authored mesh assets.
