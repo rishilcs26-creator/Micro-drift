@@ -786,5 +786,5 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 ## Session update — Build 565 exact roadside grade safety
 
 - Build 563 destination landforms merged as PR #909 (`1a9c226574317a5e21f6b0dd86191932ab9b7150`); exact-head full regression passed. Pages deployment run `52919531429` was queued at the latest check.
-- Follow-up exact-road-distance trial (PR #914) measured 0.198 m/m at 122 m despite clamping to exact road-envelope distance, due to the piecewise terrain/triangle transition. Build 565 ports the exact spatial-index distance clamp and adds a conservative 0.8 safety multiplier to vertex and query grade envelopes.
+- Follow-up exact-road-distance trial (PR #914) measured 0.198 m/m at 122 m despite clamping to exact road-envelope distance, due to the piecewise terrain/triangle transition. Build 565 ports the exact spatial-index distance clamp and adds a conservative 0.65 safety multiplier to vertex and query grade envelopes.
 - Build 565 adds strict lateral-grade and rendered-vertex envelope regression checks. Exact-head validation required before merge; browser visual review and target-PC terrain profiling remain required.
