@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {runNonCriticalFrameTask} from './frameTaskGuard.js?v=weather-frame-fault-isolation-1';
 import {updateFoliageWindShader} from './foliageWindUniforms.js?v=foliage-weather-turbulence-2';
 import {createStartupDiagnostics} from './startupDiagnostics.js?v=startup-event-diagnostics-2';
-import {createWorldDriveQaFleetRuntime} from './worldDriveQaFleetRuntime.js?v=build-573-worldwide-terrain-survey-1&build-578-surface-aware-swarm-1&build-582-live-world-collision-qa-1';
+import {createWorldDriveQaFleetRuntime} from './worldDriveQaFleetRuntime.js?v=build-573-worldwide-terrain-survey-1&build-578-surface-aware-swarm-1&build-582-live-world-collision-qa-1&build-583-exact-terrain-qa-1';
 import {createSessionDiagnostics} from './sessionDiagnostics.js?v=session-stop-trace-2';
 import {getWorldReadinessSnapshot} from './worldReadiness.js?v=build-569-world-readiness-gate-2';
 import {createMobilePerformanceState,stepMobilePerformanceBudget,mobileShadowMapSize} from './mobilePerformance.js?v=mobile-adaptive-shadow-quality-2';
@@ -903,6 +903,7 @@ function disposeSceneResources(root){return disposeUniqueSceneResources(root,{pr
 function buildWorld() {
   let mountainPlan=null,mountainBelt=null,mountainProfile=null;
   qaFleetRuntime?.clearMapCollisionQueries();
+  qaFleetRuntime?.clearMapTerrainQueries();
   persistOpenWorldMapAudits();openWorldAuditMapId=null;openWorldTerrainHeightSampler=null;openWorldTerrainLod=null;openWorldTerrainLodMeshes=new Map();openWorldTerrainLodApply=null;openWorldRoadGradeReport=null;openWorldRoadNetworkReport=null;openWorldRoadCorridorReport=null;openWorldRoadSurfaceReport=null;openWorldWaterNetworkReport=null;
   OPEN_WORLD_ROADSIDE_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_RETAINING_WALL_COLLIDERS={segments:[],circles:[]};
@@ -2430,7 +2431,10 @@ function buildWorld() {
   });
   OPEN_WORLD_COLLISION_QUERY.dynamicSegments=OPEN_WORLD_TRAFFIC_COLLIDERS.segments;
   OPEN_WORLD_COLLISION_QUERY.dynamicCircles=OPEN_WORLD_TRAFFIC_COLLIDERS.circles;
-  if(openWorldLayout)qaFleetRuntime?.setMapCollisionQuery(map.id,{spatialGrid:createCollisionSpatialGridQueryView(OPEN_WORLD_COLLISION_QUERY.spatialGrid),dynamicSegments:[],dynamicCircles:[]});
+  if(openWorldLayout){
+    qaFleetRuntime?.setMapCollisionQuery(map.id,{spatialGrid:createCollisionSpatialGridQueryView(OPEN_WORLD_COLLISION_QUERY.spatialGrid),dynamicSegments:[],dynamicCircles:[]});
+    qaFleetRuntime?.setMapTerrainQuery(map.id,{terrainHeightAt:sampleOpenWorldGroundHeight,terrainGradeAt:openWorldTerrainHeightSampler});
+  }
 }
 
 function placeCarAt(x,z,yaw){
