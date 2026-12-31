@@ -249,7 +249,7 @@ let runtimeFrameCount=0,runtimePhysicsStepCount=0,lastInputEvent='NONE',lastInpu
 const startupDiagnostics=createStartupDiagnostics();
 addEventListener('error',event=>{lastRuntimeError=String(event.message||event.error?.message||'window error');lastRuntimeErrorStack=String(event.error?.stack||'');});
 addEventListener('unhandledrejection',event=>{lastRuntimeError=String(event.reason?.message||event.reason||'unhandled rejection');lastRuntimeErrorStack=String(event.reason?.stack||'');});
-window.__macroDriftRuntime={snapshot:()=>{const physics={x:engine.x,z:engine.z},rendered=car?{x:car.position.x,y:car.position.y,z:car.position.z}:null,view=camera?{x:camera.position.x,y:camera.position.y,z:camera.position.z,targetX:camera.getWorldDirection(new THREE.Vector3()).x,targetY:camera.getWorldDirection(new THREE.Vector3()).y,targetZ:camera.getWorldDirection(new THREE.Vector3()).z}:null;return {deviceClass:{platform:navigator.platform,mobileGraphics,pcGraphicsDevice,maxTouchPoints:navigator.maxTouchPoints},mobileQuality:{tier:mobilePerformanceState.qualityTier,renderScale:mobilePerformanceState.scale,averageFrameMs:Number(mobilePerformanceState.averageFrameMs.toFixed(1))},pcPerformance:snapshotPCPerformanceTelemetry({gpuTimer:pcGpuFrameTimer,resolutionState:pcResolutionState,renderer,profile:pcGraphicsProfile}),pcGpuTiming:pcGpuFrameTimer?.getStats?.()??null,renderDiagnostics:{webglContextLost:!!renderer?.getContext?.()?.isContextLost?.(),canvasWidth:canvas?.width??0,canvasHeight:canvas?.height??0,canvasClientWidth:canvas?.clientWidth??0,canvasClientHeight:canvas?.clientHeight??0,rendererPixelRatio:renderer?.getPixelRatio?.()??0,rendererInfo:renderer?.info?{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures}:null},terrainLod:snapshotOpenWorldTerrainRuntime({plan:openWorldTerrainLod,meshes:openWorldTerrainLodMeshes,mapId:activeMapId,buildBudget:OPEN_WORLD_TERRAIN_LOD_BUILD_BUDGET}),roadSurfaceClearanceAudit:openWorldRoadSurfaceReport,vegetationVisibility:{batchCount:openWorldVegetationVisibilityBatches.length,cursor:openWorldVegetationVisibilityCursor,lastUpdate:openWorldVegetationVisibilityLastUpdate},started:state.started,paused:!!state.paused,sessionReason,sessionChangedAt,frames:runtimeFrameCount,physicsSteps:runtimePhysicsStepCount,lastFrameAt,lastPhysicsStepAt,lastRuntimeError,lastRuntimeErrorStack,lastMenuExitAction,lastMenuPointerType,startup:startupDiagnostics.snapshot(),sessionTransitions:sessionDiagnostics.snapshot(),stick:{...state.driveStickInput},inputSource:state.driveStickInput?.source||'—',inputActive:!!state.driveStickInput?.active,throttle:state.throttle,brake:state.brake,reverse:state.reverse,steer:state.steer,handbrake:state.handbrake,boostRequested:state.boostRequested,boostActive:state.boostActive,boostCharge:state.charge,speed:state.speed,speedKmh:state.speed*3.6,cameraMode:raceCameraMode,physicsPosition:physics,renderedCarPosition:rendered,physicsRenderError:rendered?Math.hypot(rendered.x-physics.x,rendered.z-physics.z):null,camera:view,lastInputEvent,lastInputAt}}};
+window.__macroDriftRuntime={snapshot:()=>{const physics={x:engine.x,z:engine.z},rendered=car?{x:car.position.x,y:car.position.y,z:car.position.z}:null,view=camera?{x:camera.position.x,y:camera.position.y,z:camera.position.z,targetX:camera.getWorldDirection(new THREE.Vector3()).x,targetY:camera.getWorldDirection(new THREE.Vector3()).y,targetZ:camera.getWorldDirection(new THREE.Vector3()).z}:null;return {deviceClass:{platform:navigator.platform,mobileGraphics,pcGraphicsDevice,maxTouchPoints:navigator.maxTouchPoints},mobileQuality:{tier:mobilePerformanceState.qualityTier,renderScale:mobilePerformanceState.scale,averageFrameMs:Number(mobilePerformanceState.averageFrameMs.toFixed(1))},pcPerformance:snapshotPCPerformanceTelemetry({gpuTimer:pcGpuFrameTimer,resolutionState:pcResolutionState,renderer,profile:pcGraphicsProfile}),pcGpuTiming:pcGpuFrameTimer?.getStats?.()??null,renderDiagnostics:{webglContextLost:!!renderer?.getContext?.()?.isContextLost?.(),canvasWidth:canvas?.width??0,canvasHeight:canvas?.height??0,canvasClientWidth:canvas?.clientWidth??0,canvasClientHeight:canvas?.clientHeight??0,rendererPixelRatio:renderer?.getPixelRatio?.()??0,rendererInfo:renderer?.info?{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures}:null},terrainLod:snapshotOpenWorldTerrainRuntime({plan:openWorldTerrainLod,meshes:openWorldTerrainLodMeshes,mapId:activeMapId,buildBudget:OPEN_WORLD_TERRAIN_LOD_BUILD_BUDGET}),roadSurfaceClearanceAudit:openWorldRoadSurfaceReport,vegetationVisibility:{batchCount:openWorldVegetationVisibilityBatches.length,cursor:openWorldVegetationVisibilityCursor,lastUpdate:openWorldVegetationVisibilityLastUpdate},started:state.started,paused:!!state.paused,worldReadiness:{ready:worldReady&&!!scene&&!!renderer&&!!car&&!!clock,stage:worldInitializationStage,missing:[...(!scene?['scene']:[]),(!renderer?['renderer']:[]),(!car?['player-vehicle']:[]),(!clock?['simulation-clock']:[])],bootError:worldInitializationError?String(worldInitializationError.message||worldInitializationError):null,bootErrorStack:worldInitializationError?String(worldInitializationError.stack||''):null},sessionReason,sessionChangedAt,frames:runtimeFrameCount,physicsSteps:runtimePhysicsStepCount,lastFrameAt,lastPhysicsStepAt,lastRuntimeError,lastRuntimeErrorStack,lastMenuExitAction,lastMenuPointerType,startup:startupDiagnostics.snapshot(),sessionTransitions:sessionDiagnostics.snapshot(),stick:{...state.driveStickInput},inputSource:state.driveStickInput?.source||'—',inputActive:!!state.driveStickInput?.active,throttle:state.throttle,brake:state.brake,reverse:state.reverse,steer:state.steer,handbrake:state.handbrake,boostRequested:state.boostRequested,boostActive:state.boostActive,boostCharge:state.charge,speed:state.speed,speedKmh:state.speed*3.6,cameraMode:raceCameraMode,physicsPosition:physics,renderedCarPosition:rendered,physicsRenderError:rendered?Math.hypot(rendered.x-physics.x,rendered.z-physics.z):null,camera:view,lastInputEvent,lastInputAt}}};
 let mobileShadowLight=null,pcGraphicsLight=null;
 let pcCascadedShadowState=null,pcHeightFogState=null,pcTyreContactShadowState=null,pcCinematicShadowSoftness=1;
 let pcGpuFrameTimer=null,pcResolutionState=createPCResolutionState({basePixelRatio:Math.min(devicePixelRatio||1,pcGraphicsProfile.maxPixelRatio)}),pcAppliedResolutionScale=1;
@@ -259,6 +259,7 @@ let pcHeatHazeState=null,pcComposerState=null,pcBloomSelectionCar=null;
 let mobileHeatHazeState=null;
 let pcVehicleReflectionProfile=getPCVehicleReflectionProfile(pcGraphicsProfile.id);
 let scene, camera, renderer, car, garageDisplayRig=null, garageTurntable=null, wheels=[], windupKey, clock, latestSim=null, softGroundRutVisuals=null, softGroundRutVisualClock=0, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode=playerPreferences.steeringMode, steeringPointer=null, steeringSensitivity=playerPreferences.steeringSensitivity;
+let worldInitializationStage='not-started',worldInitializationError=null,worldReady=false,launchControlsBound=false;
 let lastSpeedBlurIntensity=-1;
 let weatherProfile=null,weatherRain=null,weatherRainImpacts=null,weatherMist=null,weatherClock=0,weatherMaterials=[],roadWetnessMaterials=[],weatherBaseFog=null,weatherBaseBackground=null,groundDetailMaterial=null,dayNightLighting=null,nightSky=null,nightRoadMarkers=null,roadsideLuminaires=null,destinationWindowGlow=null,ambientTraffic=null;
 const roadMarkingMaterials=[];
@@ -2755,6 +2756,21 @@ function showMapSelection(){
   $('error').classList.add('hidden');
   showMenuTab('maps');
 }
+function bindLaunchControls(){
+  if(launchControlsBound)return;
+  for(const id of ['startRaceBtn','garageStartBtn']){
+    const button=$(id);
+    if(button&&button.dataset.launchHandlerBound!=='true'){
+      button.dataset.launchHandlerBound='true';
+      button.addEventListener('click',launchSelectedGame);
+    }
+  }
+  launchControlsBound=true;
+}
+function getWorldReadiness(){
+  const missing=[...(!scene?['scene']:[]),(!renderer?['renderer']:[]),(!car?['player-vehicle']:[]),(!clock?['simulation-clock']:[])];
+  return {ready:worldReady&&missing.length===0,missing,stage:worldInitializationStage,bootError:worldInitializationError};
+}
 let launchInFlight=false;
 async function launchSelectedGame(){
   // A GLB preparation can take several seconds. Ignore duplicate taps while
@@ -2765,7 +2781,11 @@ async function launchSelectedGame(){
   const error=$('error');
   startupDiagnostics.attempt();
   try{
-    if(!scene||!renderer||!car||!clock)throw new Error('The driving world is not ready yet. Please reload and try again.');
+    const readiness=getWorldReadiness();
+    if(!readiness.ready){
+      const cause=readiness.bootError?.message||readiness.bootError||'World initialization has not completed';
+      throw new Error('Driving world unavailable at '+readiness.stage+'; missing: '+(readiness.missing.join(', ')||'world-ready confirmation')+'. Boot failure: '+String(cause));
+    }
     let launchCar=car;
     let vehicleResult=null;
     for(let attempt=0;attempt<2;attempt++){
@@ -3011,7 +3031,7 @@ function bind(){
   if($('pcGraphicsMode')){$('pcGraphicsMode').closest('.setting-row').hidden=!pcGraphicsDevice;$('pcGraphicsMode').value=pcGraphicsMode;$('pcGraphicsMode').addEventListener('change',event=>setPCGraphicsMode(event.currentTarget.value));}
   $('openGarageStudio').addEventListener('click',openGarageStudio);
   $('garageBackBtn').addEventListener('click',closeGarageStudio);
-  $('garageStartBtn').addEventListener('click',launchSelectedGame);
+  // Launch controls are bound independently before optional UI setup can fail.
   document.querySelectorAll('[data-game-mode]').forEach(button=>button.addEventListener('click',()=>setGameMode(button.dataset.gameMode)));
   $('garageCollapseBtn').addEventListener('click',()=>{$('garageTuningPanel').classList.add('collapsed');$('garageExpandBtn').classList.remove('hidden');});
   $('garageExpandBtn').addEventListener('click',()=>{$('garageTuningPanel').classList.remove('collapsed');$('garageExpandBtn').classList.add('hidden');});
@@ -3026,7 +3046,7 @@ function bind(){
 
   document.querySelectorAll('[data-menu-tab]').forEach(button=>button.addEventListener('click',()=>showMenuTab(button.dataset.menuTab)));
   document.querySelectorAll('[data-open-tab]').forEach(button=>button.addEventListener('click',()=>showMenuTab(button.dataset.openTab)));
-  $('startRaceBtn').addEventListener('click',launchSelectedGame);
+  // Launch controls are bound independently before optional UI setup can fail.
   $('engineAudioToggle')?.addEventListener('click',()=>{engineAudioEnabled=!engineAudioEnabled;saveEngineAudioPreferences();});
   $('engineAudioVolume')?.addEventListener('input',event=>{engineAudioVolume=THREE.MathUtils.clamp(Number(event.currentTarget.value)||0,0,1);saveEngineAudioPreferences();});
   syncEngineAudioControls();
@@ -3862,7 +3882,48 @@ function bindCriticalWorldEntry(){
 }
 async function init(){
   bindCriticalWorldEntry();
-  try{bind();renderModificationStudio();buildWorld();clock=new THREE.Clock();$('selectedMapName').textContent=MAPS[activeMapId].name;$('selectedMapDescription').textContent=MAPS[activeMapId].description;$('selectedVehicleName').textContent=VEHICLES[selectedVehicleId].name;$('selectedVehicleDescription').textContent=VEHICLES[selectedVehicleId].subtitle;simBot.mountUi();window.__macroBooted=true;updateHud();frame();}
-  catch(err){console.error(err);$('error').textContent='3D START ERROR: '+(err?.message||'Unknown error');$('error').classList.remove('hidden');}
+  // Core world construction is the first boot dependency. UI wiring and the
+  // modification studio are optional layers and must not gate renderer/car/clock.
+  worldInitializationStage='world-build';
+  startupDiagnostics.record('world-build-started',{mapId:activeMapId,gameMode:activeGameMode});
+  try{
+    buildWorld();
+    worldInitializationStage='simulation-clock';
+    clock=new THREE.Clock();
+    const readiness=getWorldReadiness();
+    if(!scene||!renderer||!car||!clock)throw new Error('Core world construction returned incomplete resources: '+readiness.missing.join(', '));
+    worldReady=true;worldInitializationError=null;worldInitializationStage='world-ready';
+    startupDiagnostics.record('world-ready',{mapId:activeMapId,gameMode:activeGameMode});
+  }catch(err){
+    worldReady=false;worldInitializationError=err;worldInitializationStage='world-build-failed';
+    startupDiagnostics.record('world-build-failed',{message:String(err?.message||err)});
+    startupDiagnostics.failure(err);
+    lastRuntimeError=String(err?.message||err);lastRuntimeErrorStack=String(err?.stack||'');
+    console.error('Macro Drift core world initialization failed:',err);
+    const error=$('error');
+    if(error){error.textContent='3D START ERROR: '+(err?.message||'Unknown error');error.classList.remove('hidden');}
+    bindLaunchControls();
+    return;
+  }
+  bindLaunchControls();
+  try{bind();startupDiagnostics.record('ui-bind-complete');}
+  catch(err){
+    startupDiagnostics.record('ui-bind-failed',{message:String(err?.message||err)});
+    lastRuntimeError='Optional UI binding failed: '+String(err?.message||err);lastRuntimeErrorStack=String(err?.stack||'');
+    console.error('Macro Drift optional UI binding failed:',err);
+  }
+  try{renderModificationStudio();}
+  catch(err){startupDiagnostics.record('garage-studio-bind-failed',{message:String(err?.message||err)});console.error('Macro Drift garage studio setup failed:',err);}
+  try{simBot.mountUi();}
+  catch(err){startupDiagnostics.record('sim-bot-ui-bind-failed',{message:String(err?.message||err)});console.error('Macro Drift simulation bot UI setup failed:',err);}
+  try{
+    $('selectedMapName').textContent=MAPS[activeMapId].name;
+    $('selectedMapDescription').textContent=MAPS[activeMapId].description;
+    $('selectedVehicleName').textContent=VEHICLES[selectedVehicleId].name;
+    $('selectedVehicleDescription').textContent=VEHICLES[selectedVehicleId].description;
+    updateHud();
+  }catch(err){startupDiagnostics.record('hud-initialization-failed',{message:String(err?.message||err)});console.error('Macro Drift HUD initialization failed:',err);}
+  window.__macroBooted=true;
+  frame();
 }
 init();
