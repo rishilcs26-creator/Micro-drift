@@ -2543,6 +2543,7 @@ function buildWorld() {
   Object.assign(OPEN_WORLD_COLLISION_QUERY,activeWorldCollisionBundle.query);
   activeWorldRuntimeBundle=createWorldRuntimeBundle({mapId:map.id,scene,terrain:activeWorldTerrainBundle,collision:activeWorldCollisionBundle});
   if(!activeWorldRuntimeBundle.ready)throw new Error('World runtime bundle failed destination readiness validation');
+  activeWorldRuntimeBundle.activate({activateScene:stagedScene=>worldSceneScope.activate(stagedScene)});
   if(openWorldLayout)qaFleetRuntime?.setMapCollisionQuery(map.id,{spatialGrid:createCollisionSpatialGridQueryView(OPEN_WORLD_COLLISION_QUERY.spatialGrid),dynamicSegments:[],dynamicCircles:[]});
 }
 

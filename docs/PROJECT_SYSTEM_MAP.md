@@ -1973,3 +1973,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Destination teardown now disposes the aggregate runtime bundle, then clears its subsystem references before rebuilding. This consolidates ownership without changing physics, terrain values, collider data, imported model geometry or rendering algorithms.
 - Added tests for matching map identity, readiness and idempotent subsystem disposal. Updated terrain source assertions for the extracted terrain bundle and kept the QA map sweep's processing budget explicit.
 - This aggregate is currently created by the existing synchronous `buildWorld()` path. It is a readiness/ownership boundary, not a claim that the nine destinations can yet be atomically staged or traversed seamlessly.
+
+
+## Rebuild slice — runtime bundle activation gate
+
+- Destination runtime bundles now have explicit `staged`, `active` and `disposed` states. Readiness is checked immediately before activation, and activation synchronously promotes the owned scene through `worldSceneScope`.
+- The live `buildWorld()` path activates only after terrain and static collision bundles are assembled and validated. Repeated activation is idempotent; missing, unready, disposed or asynchronous activation attempts are rejected.
+- This formalizes the destination activation boundary but does not yet make `buildWorld()` a non-destructive staging operation: its earlier construction steps still replace global state. The transition coordinator must not be connected to gate crossings until those globals are staged as a complete bundle.
+- Added regression coverage for activation, invalid readiness, idempotency and disposal.
