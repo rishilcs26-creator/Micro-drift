@@ -344,7 +344,7 @@ let selectedVehicleId=ORIGINAL_VEHICLE_IDS.includes(playerPreferences.vehicle)?p
 let activeMapId=ACTIVE_MAPS[playerPreferences.map]?playerPreferences.map:Object.keys(ACTIVE_MAPS)[0];
 let builtWorldMapId=null;
 const OPEN_WORLD_TERRAIN_LOD_BUILD_BUDGET=Object.freeze({maxBuilds:2,maxBuildBytes:4718592,maxMillisecondsPerTick:3});
-let activeWorldRuntimeBundle=null;
+
 
 
 
@@ -922,7 +922,7 @@ function createGarageDisplayRig(){
 function disposeSceneResources(root){return disposeUniqueSceneResources(root,{preserveGeometry:unitBoxGeometry});}
 const worldReplacementLifecycle=createWorldReplacementLifecycle();
 const worldBuildContextRegistry=createWorldBuildContextRegistry();
-let activeWorldBuildContext=null;
+
 function getActiveWorldResource(key){return getWorldBuildResource(worldBuildContextRegistry,key);}
 function getWorldEnvironmentTime(){return getActiveWorldResource('environment')?.elapsedSeconds??0;}
 function getWorldEnvironmentState(key){return getActiveWorldResource('environment')?.getState(key)??null;}
@@ -974,7 +974,7 @@ function buildWorld() {
   let mountainPlan=null,mountainBelt=null,mountainProfile=null;
   qaFleetRuntime?.clearMapCollisionQueries();qaFleetRuntime?.clearMapTerrainSamplers();persistOpenWorldMapAudits();
   worldReplacementLifecycle.replace({
-   disposeRuntime:()=>{activeWorldRuntimeBundle?.dispose();activeWorldRuntimeBundle=null;},
+   disposeRuntime:()=>{worldBuildContextRegistry.current?.get('runtime')?.dispose();},
    clearRuntimeReferences:()=>{},
    clearCollisionState:()=>{
     getActiveWorldResource('collision')?.dispose();OPEN_WORLD_COLLISION_QUERY.spatialGrid=null;OPEN_WORLD_COLLISION_QUERY.dynamicSegments=[];OPEN_WORLD_COLLISION_QUERY.dynamicCircles=[];
@@ -2528,14 +2528,14 @@ function buildWorld() {
     {dispose:()=>disposePCVolumetricClouds(environmentBundle.getState('pcCloudState'))},
     {dispose:()=>disposeMobileHeatHazeState(environmentBundle.getState('mobileHeatHazeState'))}
   ].forEach(resource=>environmentBundle.own(resource));
-  activeWorldRuntimeBundle=createWorldRuntimeBundle({
+  const runtimeBundle=createWorldRuntimeBundle({
     mapId:map.id,scene,terrain:terrainBundle,collision:collisionBundle,
     resources:[environmentBundle]
   });
-  if(!activeWorldRuntimeBundle.ready)throw new Error('World runtime bundle failed destination readiness validation');
-  worldBuildContext.set('runtime',activeWorldRuntimeBundle);
-  activeWorldRuntimeBundle.activate({activateScene:stagedScene=>worldSceneScope.activate(stagedScene)});
-  activeWorldBuildContext=worldBuildContextRegistry.commit(worldBuildContext).current;
+  if(!runtimeBundle.ready)throw new Error('World runtime bundle failed destination readiness validation');
+  worldBuildContext.set('runtime',runtimeBundle);
+  runtimeBundle.activate({activateScene:stagedScene=>worldSceneScope.activate(stagedScene)});
+  worldBuildContextRegistry.commit(worldBuildContext);
   if(openWorldLayout)qaFleetRuntime?.setMapCollisionQuery(map.id,{spatialGrid:createCollisionSpatialGridQueryView(OPEN_WORLD_COLLISION_QUERY.spatialGrid),dynamicSegments:[],dynamicCircles:[]});
 }
 
