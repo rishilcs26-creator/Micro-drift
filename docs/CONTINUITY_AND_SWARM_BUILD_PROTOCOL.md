@@ -765,3 +765,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - PR #900 merged as `32a4f5f5297519de870d1c11904624a32963db3f`.
 - Exact-commit Pages deployment run `52917908351` is waiting/queued; do not report publication until success.
 - Mountain ecology now varies conifer/broadleaf/scrub population, meadow density and foliage palettes across all eleven maps. Browser visual inspection and target-PC performance checks remain pending.
+
+
+## Session update — Build 561 landform grade correction
+
+- Build 551 engineered bridge portal trusses merged as PR #895, commit `fc306645dba0f8f53557ce8028b9454216fb49d2`; exact-head full regression passed. Pages deployment is pending at the latest check.
+- Build 551 road-surface entrypoint cache refresh merged as PR #894 (`b32e2913ac7857f8b4f3d95b5ca4af474b7e52c1`); exact-head regression and Pages deployment succeeded.
+- Build 539 destination mountain geology merged as PR #890 (`76f4de31c3e9e11a283dd461c456b56b753dbc41`); exact-head validation and Pages deployment succeeded.
+- Build 561 rebases eleven destination-specific macro landform samplers onto current main after mountain ecology integration. It adds a final road-distance grade clamp after microrelief because the initial landform pass exceeded the configured 0.18 roadside grade (measured 0.272). The fix preserves road flatness and the 1.15 m residual bound.
+- Build 561 exact-head CI pending; browser visual inspection and target-PC terrain CPU/VRAM profiling remain required.
