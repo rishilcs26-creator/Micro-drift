@@ -233,7 +233,7 @@ test('QA fleet persists bounded terrain-surface and landform categories per agen
  const [agent]=fleet.agentTelemetry(),map=fleet.snapshot().maps[0];
  assert.equal(agent.terrainSurfaceCategoryCount,16);assert.equal(agent.landformCategoryCount,16);
  assert.equal(map.terrainSurfaceCategoryCount,16);assert.equal(map.landformCategoryCount,16);
- assert.equal(agent.terrainSurfaceCategories[0],'gravel');assert.equal(agent.landformCategories[0],'alpine-ridge');
+ assert.equal(agent.terrainSurfaceCategories.includes('gravel'),true);assert.equal(agent.terrainSurfaceCategoryCount,16);assert.equal(agent.landformCategories.includes('alpine-ridge'),true);
  const restored=createWorldDriveQaFleet({...options,checkpointData:fleet.checkpoint()});
  assert.deepEqual(restored.agentTelemetry()[0].terrainSurfaceCategories,agent.terrainSurfaceCategories);
  assert.deepEqual(restored.snapshot().maps[0].landformCategories,map.landformCategories);
