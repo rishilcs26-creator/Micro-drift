@@ -52,10 +52,10 @@ export function auditOpenWorldRoadNetwork(roads,{endpointTolerance=1.5}={}){
   minZ:Math.floor((segment.minZ-endpointTolerance)/intersectionCellSize),
   maxZ:Math.floor((segment.maxZ+endpointTolerance)/intersectionCellSize)
  });
- const ranges=valid.map(cellRange),longSegments=[];
+ const ranges=valid.map(cellRange),longSegments=[],longFlags=new Uint8Array(valid.length);
  for(let i=0;i<valid.length;i++){
   const r=ranges[i],cellCount=(r.maxX-r.minX+1)*(r.maxZ-r.minZ+1);
-  if(cellCount>64){longSegments.push(i);longSegmentCount++;continue;}
+  if(cellCount>64){longSegments.push(i);longFlags[i]=1;longSegmentCount++;continue;}
   for(let x=r.minX;x<=r.maxX;x++)for(let z=r.minZ;z<=r.maxZ;z++){
    const key=x+','+z;let bucket=intersectionBuckets.get(key);
    if(!bucket){bucket=[];intersectionBuckets.set(key,bucket);}
@@ -79,7 +79,7 @@ export function auditOpenWorldRoadNetwork(roads,{endpointTolerance=1.5}={}){
  const intersectionNodesByCell=new Map();
  for(let i=0;i<valid.length;i++){
   const candidates=new Set(),r=ranges[i];
-  if(r.long){for(let j=i+1;j<valid.length;j++)candidates.add(j);}
+  if(longFlags[i]){for(let j=i+1;j<valid.length;j++)candidates.add(j);}
   else{
    for(let x=r.minX;x<=r.maxX;x++)for(let z=r.minZ;z<=r.maxZ;z++)
     for(const j of intersectionBuckets.get(x+','+z)||[])if(j>i)candidates.add(j);
@@ -95,7 +95,7 @@ export function auditOpenWorldRoadNetwork(roads,{endpointTolerance=1.5}={}){
    const rx=a.b.x-a.a.x,rz=a.b.z-a.a.z,sx=b.b.x-b.a.x,sz=b.b.z-b.a.z;
    const denominator=rx*sz-rz*sx;
    if(Math.abs(denominator)<1e-10)continue;
-   const qx=b.a.x-a.a.x,qz=b.a.z-a.a.z,t=(qx*sz-qz*rx)/denominator,u=(qx*rz-qz*rx)/denominator;
+   const qx=b.a.x-a.a.x,qz=b.a.z-a.a.z,t=(qx*sz-qz*sx)/denominator,u=(qx*rz-qz*rx)/denominator;
    const epsilonA=endpointTolerance/a.length,epsilonB=endpointTolerance/b.length;
    if(t< -epsilonA||t>1+epsilonA||u< -epsilonB||u>1+epsilonB)continue;
    const interiorA=t>epsilonA&&t<1-epsilonA,interiorB=u>epsilonB&&u<1-epsilonB;
