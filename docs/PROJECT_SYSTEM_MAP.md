@@ -1439,3 +1439,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Binds both launch controls independently and exactly once, so partial UI setup cannot leave Start unbound.
 - Replaces the generic not-ready message with missing-resource, boot-stage and original boot-error details; exposes world readiness in the runtime snapshot.
 - Adds regression coverage for boot ordering, exactly-once launch binding and preserved boot failure details; refreshes both HTML entrypoint cache keys.
+
+
+## Build 562 — destination landforms with strict roadside grade integrity
+
+- Adds eleven authored macro landforms to the shared 10 km authoritative terrain sampler: glaciated valley, marine cliffs, incised canyon, old-growth ridges, glacial highlands, sunset dunes, forested ridges, river terrace, reclaimed harbour, rolling prairie and alpine frontier.
+- The destination profile drives terrain LOD and player contact through the same height sampler; road clearance and mesh topology remain unchanged.
+- Corrects the first landform attempt's 0.28 lateral slope at 82 m: indexed heights now undergo a two-pass bounded slope propagation, arbitrary samples are capped by the interpolated road-grade envelope, and sub-grid residual amplitude is reduced and fades outside its configured detail extent.
+- Adds deterministic distinct-profile, central-relief, exact mesh-triangle, road-flatness and roadside-grade regression coverage. Target-PC profiling and browser visual inspection remain required.
