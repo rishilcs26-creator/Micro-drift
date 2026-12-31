@@ -30,6 +30,6 @@ test('malformed rock records are skipped and invalid settings are rejected',()=>
 test('stream rock colliders reset and enter open-world physics only',()=>{
  assert.match(main,/createOpenWorldMountainStreamRockColliders\(streamDetail\.stones\)/);
  assert.match(main,/\.\.\.getOpenWorldCollisionRegistries\(\)\.OPEN_WORLD_STREAM_ROCK_COLLIDERS\.circles/);
- assert.match(main,/getOpenWorldCollisionRegistries\(\)\.OPEN_WORLD_STREAM_ROCK_COLLIDERS=\{segments:\[\],circles:\[\]\}/);
+ assert.match(main,/setWorldEnvironmentState\('collisionRegistries',createWorldCollisionRegistries\(\)\)/);
  assert.match(html,/build-485-mountain-stream-rock-collisions-1/);
 });
