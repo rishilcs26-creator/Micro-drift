@@ -901,3 +901,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The square-grid expected edge count is checked against both planner counters; missing edge coverage cannot silently pass as a healthy continuity result.
 - Active and desired continuity flags require complete adjacency coverage, zero greater-than-one-level jumps, and a maximum adjacent LOD delta of one.
 - Coarse layouts intentionally surface unhealthy status in regression tests. This is a diagnostic policy, not an automatic runtime LOD clamp or proof of crack-free pixels.
+
+
+## Eleven-destination terrain LOD soak — Build 485
+
+- Added deterministic integration coverage for all eleven destination route definitions using the production 5 km extent, 1 km chunks, four LOD levels, and existing two-rebuild-per-tick budget.
+- Each route step updates a scene-mesh registry and checks per-chunk topology and geometry-buffer integrity; remaining work is drained under the same budget.
+- Final assertions require 100 terrain chunks per destination, complete scene registration, zero pending work, valid geometry, and settled active/desired planner byte totals.
+- This is Node-level planner/scene-registry integration coverage. It does not claim browser visual traversal, crack-free rendering, or target-PC performance.

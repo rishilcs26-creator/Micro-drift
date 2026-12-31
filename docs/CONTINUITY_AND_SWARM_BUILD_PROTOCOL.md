@@ -173,3 +173,12 @@ Update this handoff and the living system map after every meaningful integration
 - Build 484 converts neighbour-edge audit counters into explicit runtime QA health flags for adjacency coverage, active LOD continuity, and desired LOD continuity.
 - Health requires complete expected square-grid edge coverage and no adjacent LOD jump greater than one level. Coarse layouts remain visible as unhealthy in tests; no runtime clamping is silently applied.
 - Next: validate exact Build 484 head, then continue improving streaming/scene QA and destination coverage. Verify Pages deployment against exact merged commits before presenting previews.
+
+
+## Session update — 2026-12-31 (Build 485 eleven-destination terrain soak)
+
+- Build 484 / PR #749 passed exact-head full validation run #52899486507 and merged as `b9eaee4d70e5d0d909b8eb2a247acdab856761ba`.
+- Build 483 / PR #748 merged as `ed438a87b9655ce44440edb9ab9ed5119d3be3ef`; exact merged commit Pages deployment #52899425562 completed successfully.
+- Build 485 reintroduces the eleven-destination terrain soak on the current mainline after the earlier PR #747 became non-mergeable due to its stale base. The original exact-head regression run #52899065700 passed; the soak is now being revalidated against Build 484 adjacency-health telemetry.
+- Build 485 checks bounded two-chunk-per-tick route traversal, live scene topology, geometry buffers, 100-chunk destination coverage, queue convergence and settled planner memory totals.
+- This remains Node-level integration coverage, not browser visual traversal or target-PC benchmarking. Merge only after the new exact head passes full validation.
