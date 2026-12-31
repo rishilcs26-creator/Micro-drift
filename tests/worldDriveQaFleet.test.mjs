@@ -191,3 +191,13 @@ test('world collision telemetry is counted, summarized and checkpointed separate
  const restored=createWorldDriveQaFleet({...options,checkpointData:fleet.checkpoint()});
  assert.equal(restored.snapshot().maps[0].worldCollisionSteps,1);assert.equal(restored.agentTelemetry()[0].worldCollisionSteps,1);
 });
+
+
+test('rendered ground-contact survey steps are counted and checkpointed separately from biome estimates',()=>{
+ const options={mapIds:['survey'],agentsPerMap:2,maxStepsPerTick:2,stepAgent:({agentIndex})=>({finite:true,terrainSurveySource:agentIndex===0?'rendered-ground-contact':'biome-envelope'})};
+ const fleet=createWorldDriveQaFleet(options);fleet.step(2);
+ assert.equal(fleet.snapshot().maps[0].renderedTerrainSteps,1);assert.equal(fleet.snapshot().maps[0].renderedTerrainAgents,1);
+ assert.equal(fleet.agentTelemetry()[0].renderedTerrainSteps,1);assert.equal(fleet.agentTelemetry()[0].last.terrainSurveySource,'rendered-ground-contact');
+ const restored=createWorldDriveQaFleet({...options,checkpointData:fleet.checkpoint()});
+ assert.equal(restored.snapshot().maps[0].renderedTerrainSteps,1);assert.equal(restored.agentTelemetry()[0].renderedTerrainSteps,1);
+});
