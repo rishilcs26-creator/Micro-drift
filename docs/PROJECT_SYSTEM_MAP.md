@@ -1354,3 +1354,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Guard the existing asphalt aggregate bump-map scale (`0.028`) alongside destination-authored roughness and normal-map strength. This prevents the per-destination material profile from dropping the prior micro-relief contribution.
 - No additional road material, mesh, texture or draw call is introduced by the guard.
 - Mainline correction is commit `8821696059e8a544682d7275235feedfb2ed08ab`; verify its exact Pages deployment before treating it as published.
+
+
+## Build 543 — analytic sub-grid terrain microrelief
+
+- Add a deterministic two-scale world-space microrelief residual to the authoritative landscape height sampler, so 256-segment near-field chunks reveal terrain variation finer than the 1 km apron sample lattice.
+- Store a compact road-distance field alongside existing height samples. Runtime height queries interpolate that field and compute the residual in O(1), avoiding per-vertex road searches during terrain rebuilds.
+- Subtract the triangle-interpolated residual at cell corners so the analytic detail is exactly zero at apron grid vertices; retain shared-edge continuity, road-clearance fade, distance-scaled amplitude and bounded 1.15 m relief.
+- Expose `coarseHeightAt` for tests that verify the underlying indexed-grid triangle interpolation, while `heightAt` remains the detailed sampler consumed by player and terrain LOD.
+- Added deterministic, grid-vertex continuity, road-flatness and local-grade regression coverage. Browser visual review and target-PC terrain rebuild profiling remain required.
