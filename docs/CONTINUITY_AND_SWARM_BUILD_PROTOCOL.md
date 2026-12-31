@@ -411,3 +411,11 @@ Update this handoff and the living system map after every meaningful integration
 - Captures GPU timer support and latest completed GPU frame time, selected graphics profile, effective renderer pixel ratio, adaptive scale, target/averaged GPU frame time and budget counters.
 - Unavailable GPU samples remain null; renderer access is guarded; malformed state is clamped.
 - Added deterministic unit tests. Full exact-head CI is required before merge; runtime GPU values still require browser/target-PC observation.
+
+
+## Session update — 2026-12-31 (Build 514 terrain scene-buffer accounting parity)
+
+- Added exact reconciliation between scene-resident terrain position/index typed-array bytes and planner active geometry-buffer estimates.
+- Snapshot exposes signed accounting drift and a strict parity flag; geometry health fails closed when actual bytes diverge.
+- Added positive and negative drift regressions. This is typed-array accounting, not total GPU/VRAM residency or target-PC performance evidence.
+- Full exact-head regression validation is required before merge.
