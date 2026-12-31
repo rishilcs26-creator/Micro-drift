@@ -333,3 +333,12 @@ Update this handoff and the living system map after every meaningful integration
 - A backup write failure must stop the save before primary replacement. A primary write failure must leave the previous primary intact, with the backup also preserved.
 - Documented the write-order guarantee and the limitation that durability still depends on the injected storage provider.
 - Full exact-head validation is required before merge.
+
+
+## Session update — 2026-12-31 (Build 506 QA checkpoint numeric integrity)
+
+- Tightened persisted fleet counter validation to non-negative safe integers, including tick, total steps/errors, per-agent steps/errors/non-finite/off-road counts and collision totals.
+- Collision totals are now required to be integer counts; fractional values and unsafe magnitudes are rejected on both save and load.
+- Added save/load regressions for unsafe integer magnitudes and fractional collision counts.
+- This protects numeric representation and schema integrity; it does not certify the physical accuracy of telemetry supplied by a QA adapter.
+- Full exact-head validation is required before merge.
