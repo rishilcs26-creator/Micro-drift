@@ -16,7 +16,8 @@ export function createLandscapeApronPlan({roads=[],extent=1600,segments=160,seed
  const cellKey=(x,z)=>Math.floor(x/roadCellSize)+','+Math.floor(z/roadCellSize);
  const sampleMicroRelief=(x,z,nearest)=>{
   const roadFade=smooth((nearest-flatRoadClearance)/180),edge=smooth((extent-Math.max(Math.abs(x),Math.abs(z)))/edgeFade);
-  const amplitude=Math.min(1.15,Math.max(0,nearest-flatRoadClearance)*maxRoadsideGrade*.12)*Math.min(1,maxRelief/24);
+  const activeRelief=Math.max(Math.min(1,maxRelief/24),smooth((detailExtent-Math.max(Math.abs(x),Math.abs(z)))/48));
+  const amplitude=Math.min(1.15,Math.max(0,nearest-flatRoadClearance)*maxRoadsideGrade*.12)*activeRelief;
   const noise=(Math.sin(x*.016+seed*1.7)*Math.cos(z*.019-seed*.9)+Math.sin((x+z)*.024+seed*.43)*.4+Math.cos((x-z)*.024-seed*.71)*.3)/1.7;
   return amplitude*roadFade*edge*noise;
  };
@@ -34,7 +35,7 @@ export function createLandscapeApronPlan({roads=[],extent=1600,segments=160,seed
   const x=-extent+ix*step,z=-extent+iz*step;let nearest=Infinity;
   for(const road of roadIndex.get(cellKey(x,z))||[]){roadCandidateChecks++;nearest=Math.min(nearest,distanceToRoadEnvelope(x,z,road));}
   const broad=Math.sin(x*.0019+seed*.71)*.42+Math.cos(z*.0023-seed*.43)*.36+Math.sin((x-z)*.00135+seed)*.22,secondary=Math.sin(x*.0051+seed*1.7)*Math.cos(z*.0044-seed*.9)*.18,basin=(Math.sin(x*.00072+seed)*Math.cos(z*.00081-seed*.4)+1)*.5;
-  const roadFade=smooth((nearest-flatRoadClearance)/76),outerFade=smooth((extent-Math.max(Math.abs(x),Math.abs(z)))/edgeFade);
+  const roadFade=smooth((nearest-flatRoadClearance)/240),outerFade=smooth((extent-Math.max(Math.abs(x),Math.abs(z)))/edgeFade);
   const apronHeight=sampleOpenWorldLandform(landform,x,z,seed,{broad,secondary,basin})*maxRelief*roadFade*outerFade;
   const detailBroad=(Math.sin(x*.0041+detailSeed)*.5+Math.cos(z*.0034-detailSeed*.7)*.5+Math.sin((x+z)*.0021)*.32)/1.32;
   const detailNoise=Math.sin(x*.018+detailSeed*2)*Math.cos(z*.015-detailSeed)*.18;
