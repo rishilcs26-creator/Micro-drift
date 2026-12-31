@@ -1578,3 +1578,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Expose the snapshot as `collisionBroadphase` in `window.__macroDriftRuntime.snapshot()`, allowing map rebuilds and collision-density regressions to be diagnosed without guessing from player behaviour.
 - Add regression coverage for occupancy, overflow, invalid records, null grids and immutable output. Refresh collision-grid import and both entrypoint cache keys.
 - Exact-head full regression and Pages deployment required. These are broadphase structure metrics, not proof of physical collision correctness or target-PC performance.
+
+
+## Build 580 — open-world ribbon traversal for the surface-aware QA fleet
+
+- Build 578 made the QA fleet terrain-surface aware, but agents still followed the compact `MAPS[mapId].route` circuit and `buildTrackGeometry` colliders. Replace that route source with deterministic plans for every `buildOpenWorldGeometry(map).ribbons` entry so the 2,200-agent fleet exercises the generated free-drive road network.
+- Closed ribbons loop; open roads traverse in both directions. Assign agents by stable ribbon index and use each ribbon's authored width for lane following, off-road detection, probes and recovery. Persist route identity in agent checkpoints.
+- Preserve Build 578's destination terrain `surfaceAt` sampler and wheel-contact material telemetry, six driving profiles, isolated physics engines, adaptive scheduling and 41 × 41 biome survey.
+- Add deterministic open/closed route tests, all-eleven-destination ribbon coverage, runtime route assignment and surface-aware driving checks. Refresh runtime/main/entrypoint cache keys.
+- Limitation: `buildOpenWorldGeometry` currently exposes an empty base collider set. Agents physically drive every generated road ribbon with destination surface grip, but do not yet validate every building, bridge, stream bank, barrier, terrain or roadside collider. The full-world survey remains analytical, not continuous vehicle traversal.
