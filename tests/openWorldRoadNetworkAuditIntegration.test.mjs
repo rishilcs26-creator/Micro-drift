@@ -7,5 +7,6 @@ test('main reports regional road topology in the existing QA export',()=>{
  assert.match(source,/auditOpenWorldRoadNetwork/);
  assert.match(source,/openWorldRoadNetworkReport=openWorldLayout\?auditOpenWorldRoadNetwork/);
  assert.match(source,/roadNetworkAudit:openWorldRoadNetworkReport/);
+ assert.match(source,/auditOpenWorldRoadNetwork/);
  assert.match(source,/openWorldRoadNetworkReport=null/);
 });
