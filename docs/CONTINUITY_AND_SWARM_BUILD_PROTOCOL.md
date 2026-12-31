@@ -945,3 +945,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Add stress tests for 1,200 separated roads and long-segment crossings, plus a real all-eleven-destination geometry/connectivity integration test.
 - Rebase on current mainline after the parallel integration wave; require full Node CI and exact-commit Pages deployment before publication.
 - Outstanding: bridge/tunnel layer semantics, actual browser map-to-map visual review, full-world physical collision QA and target-PC build-time/VRAM profiling.
+
+
+## Build 580 — open-world ribbon and terrain-surface QA swarm
+
+- Replace compact `MAPS.route` circuit-following with deterministic per-agent plans over all generated open-world road ribbons. Closed ribbons loop continuously; open roads are driven in both directions. Agents are distributed over every ribbon and use actual route width for lane keeping, exploration probes, off-road classification and recovery.
+- Persist stable route identity so resumed QA agents remain on their assigned ribbon. Expose route index, hierarchy kind and width in telemetry.
+- Integrate terrain-aware physics: use the deterministic 500 m terrain tile surface sampler via engine `surfaceAt`, with the destination's authored off-road material as fallback; preserve vehicle and wheel-contact material telemetry.
+- Keep 200 logical agents per destination, six profiles, lazy isolated engines, adaptive idle budgets, local checkpoints and the 41 × 41 biome survey. No player physics coupling.
+- Validation: route-plan unit coverage for closed/open ribbons, all eleven destination geometry checks, runtime hierarchy-distribution tests, recognized surface IDs and telemetry projection. Generated open-world base geometry still exposes no obstacle colliders, so this is not yet full scenery/terrain collision validation. Target-PC performance and browser-visible handling remain unverified.
