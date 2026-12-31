@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {MAPS} from '../src/maps.js';
 import {createWorldDriveQaFleetRuntime} from '../src/worldDriveQaFleetRuntime.js';
-import {createCollisionSpatialGrid,createCollisionSpatialGridQueryView} from '../src/collisionSpatialGrid.js';
+import {createCollisionSpatialGrid,createCollisionSpatialGridQueryView,forEachNearbyCollision} from '../src/collisionSpatialGrid.js';
 import {readFileSync} from 'node:fs';
 const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
 
@@ -151,7 +151,7 @@ test('active-map QA agents use an isolated query cursor over the rendered world 
  const routeSegment={x1:-10,z1:0,x2:10,z2:0,radius:.1},routeCircle={x:0,z:8,radius:.2};
  const worldSegment={x1:30,z1:0,x2:40,z2:0,radius:.3},worldCircle={x:50,z:0,radius:.4};
  const grid=createCollisionSpatialGrid({segments:[worldSegment],circles:[worldCircle]}),qaGrid=createCollisionSpatialGridQueryView(grid);
- const engineFactory=()=>{const engine=fakeEngineFactory()(),step=engine.step;engine.step=function(dt,controls,bounds){observed=bounds.colliders;return step.call(this,dt,controls,bounds);};return engine;};
+ const engineFactory=()=>{const engine=fakeEngineFactory()(),step=engine.step;engine.step=function(dt,controls,bounds){observed=bounds.colliders;if(bounds.colliders.spatialGrid)forEachNearbyCollision(bounds.colliders.spatialGrid,0,0,()=>{});return step.call(this,dt,controls,bounds);};return engine;};
  const runtime=createWorldDriveQaFleetRuntime({mapIds:['desk'],agentsPerMap:1,maxStepsPerTick:1,maxMillisecondsPerTick:1000,engineFactory,contextFactory:()=>({map:MAPS.desk,segments:[],totalLength:100,pointAt:d=>[d%100,0],bounds:{colliders:{segments:[routeSegment],circles:[routeCircle]}},survey:{sampleCount:1,sample:()=>({cell:'0:0',index:0,x:0,z:0,heightEstimate:0,gradeEstimate:0,surface:'grass'})},landform:'test',surfaceAt:()=> 'grass'})});
  runtime.setMapCollisionQuery('desk',{spatialGrid:qaGrid,dynamicSegments:[worldSegment],dynamicCircles:[worldCircle]});runtime.tickOnce(1);
  assert.equal(observed.spatialGrid,qaGrid);assert.deepEqual(observed.dynamicSegments,[routeSegment,worldSegment]);assert.deepEqual(observed.dynamicCircles,[routeCircle,worldCircle]);
