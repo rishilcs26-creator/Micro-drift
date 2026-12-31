@@ -190,6 +190,7 @@ test('isolated 200-per-map QA fleet starts after open-world boot and stops on pa
   const frameStart=main.indexOf("frame();",initStart);
   const initSync=main.indexOf("syncQaFleetRuntime()",initStart);
   assert.ok(fleetImport>=0,'runtime module must be imported');
+  assert.ok(main.includes("maps.js?v=outer-settlement-discovery-sites-1&build-584-remote-world-ribbon-qa-1"),'player world builder must load the remote-trail map graph');
   assert.ok(syncStart>=0,'fleet lifecycle helper must exist');
   assert.ok(frameStart>=0&&initSync>frameStart,'initial fleet scheduling must occur after the player render loop');
   assert.match(main,/agentsPerMap:200/);
@@ -204,6 +205,7 @@ test('isolated 200-per-map QA fleet starts after open-world boot and stops on pa
     assert.match(html,/build-571-diverse-driving-swarm-1/,name+' must request the diversified fleet runtime');
     assert.match(html,/build-572-open-world-qa-mode-gate-1/,name+' must request the open-world-only fleet lifecycle');
     assert.match(html,/build-573-worldwide-terrain-survey-1/,name+' must request the world survey runtime');
+    assert.match(html,/build-584-remote-world-ribbon-qa-1/,name+' must request generated ribbon QA and remote trail maps');
   }
 });
 
