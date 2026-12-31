@@ -1376,3 +1376,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Added per-destination fog near/far ranges to distinguish dense forest/urban visibility from open desert/plain and alpine sightlines.
 - Fog colour remains authored by each map; existing weather, mist, day/night and PC height-fog systems continue to modulate it.
 - No new post-processing pass or geometry is introduced. Browser atmosphere inspection and target-PC performance checks remain required.
+
+
+## Build 543 — analytic sub-grid terrain microrelief
+
+- Add a deterministic world-space microrelief residual to the authoritative landscape height sampler, resolving detail finer than the 1 km apron sample lattice without multiplying the base grid's memory footprint.
+- Cache road distance at existing grid nodes and interpolate it for O(1) runtime queries; avoid per-vertex road-envelope searches during terrain chunk rebuilds.
+- Subtract triangle-interpolated residual at grid corners to preserve exact grid-vertex continuity; fade detail near roads/world edges and cap the added relief at 1.15 m.
+- Keep coarseHeightAt for indexed-grid interpolation checks and heightAt as the authoritative detailed sampler for player physics and terrain LOD.
+- Deterministic, grid-continuity, road-flatness and local-grade regression coverage included. Browser visual review and target-PC CPU/VRAM/frame-time profiling remain required.
