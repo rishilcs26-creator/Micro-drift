@@ -459,3 +459,11 @@ Update this handoff and the living system map after every meaningful integration
 
 
 - Exact-boundary correction: the wall-time exceeded flag now reflects whether candidates were actually deferred by the time cap, not only whether elapsed time was strictly greater than the allowance. A regression covers the exact-equality boundary.
+
+
+## Build 519 — Linear-time terrain LOD neighbour relaxation
+
+- Desired terrain LOD continuity uses a bounded typed-array ring queue instead of repeated full-grid scans.
+- A chunk is re-enqueued only when a neighbour reduction changes its desired LOD. Membership flags cap queue storage at the chunk count.
+- Added a full 10×10 grid regression for long-distance propagation and complete adjacency health.
+- Runtime performance benefit remains to be measured on target PC hardware.
