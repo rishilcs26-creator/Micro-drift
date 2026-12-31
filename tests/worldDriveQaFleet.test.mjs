@@ -144,3 +144,32 @@ test('QA fleet agent telemetry reports isolated callback failures without exposi
  assert.equal(agent.errors,1);
  assert.deepEqual(agent.last,{error:'isolated telemetry failure'});
 });
+
+
+test('QA fleet direct restore rejects unsafe integers and fractional collisions before callbacks',()=>{
+ const base=createWorldDriveQaFleet({mapIds:['safe'],agentsPerMap:2,stepAgent:()=>({finite:true})}).checkpoint();
+ let restoreCalls=0;
+ const options={mapIds:['safe'],agentsPerMap:2,stepAgent:()=>({}),restoreAgentState:()=>{restoreCalls++;return {}; }};
+ const bad=[
+  {...base,tick:Number.MAX_SAFE_INTEGER+1},
+  {...base,totalSteps:Number.MAX_SAFE_INTEGER+1},
+  {...base,totalErrors:Number.MAX_SAFE_INTEGER+1},
+  {...base,cursor:Number.MAX_SAFE_INTEGER+1},
+  {...base,agents:base.agents.map((agent,i)=>i===0?{...agent,steps:Number.MAX_SAFE_INTEGER+1}:agent)},
+  {...base,agents:base.agents.map((agent,i)=>i===0?{...agent,errors:Number.MAX_SAFE_INTEGER+1}:agent)},
+  {...base,agents:base.agents.map((agent,i)=>i===0?{...agent,nonFinite:Number.MAX_SAFE_INTEGER+1}:agent)},
+  {...base,agents:base.agents.map((agent,i)=>i===0?{...agent,offRoadSteps:Number.MAX_SAFE_INTEGER+1}:agent)},
+  {...base,agents:base.agents.map((agent,i)=>i===0?{...agent,collisions:0.5}:agent)},
+  {...base,agents:base.agents.map((agent,i)=>i===0?{...agent,collisions:Number.MAX_SAFE_INTEGER+1}:agent)}
+ ];
+ for(const checkpointData of bad)assert.throws(()=>createWorldDriveQaFleet({...options,checkpointData}),/checkpoint/);
+ assert.equal(restoreCalls,0);
+});
+
+test('QA fleet direct restore rejects aggregate counter precision overflow before callbacks',()=>{
+ const base=createWorldDriveQaFleet({mapIds:['safe'],agentsPerMap:2,stepAgent:()=>({finite:true})}).checkpoint();
+ const agents=base.agents.map((agent)=>({...agent,steps:Number.MAX_SAFE_INTEGER,errors:0,nonFinite:0,collisions:0,offRoadSteps:0,coverage:[]}));
+ let restoreCalls=0;
+ assert.throws(()=>createWorldDriveQaFleet({mapIds:['safe'],agentsPerMap:2,stepAgent:()=>({}),restoreAgentState:()=>{restoreCalls++;return {};},checkpointData:{...base,agents,totalSteps:Number.MAX_SAFE_INTEGER,cursor:1}}),/checkpoint/);
+ assert.equal(restoreCalls,0);
+});
