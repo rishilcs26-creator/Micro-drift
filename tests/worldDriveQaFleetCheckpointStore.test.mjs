@@ -176,7 +176,7 @@ test('QA fleet checkpoint store can recover backup if primary write was interrup
 test('QA fleet checkpoint store does not overwrite a valid backup with corrupt primary data',()=>{
  const storage=fakeStorage(),store=createWorldDriveQaFleetCheckpointStore({storage});
  store.save(checkpoint);
- const older={...checkpoint,tick:3,totalSteps:6,agents:checkpoint.agents.map((agent,index)=>({...agent,steps:index<2?3:0}))};
+ const older={...checkpoint,tick:3};
  storage.setItem(store.backupKey,JSON.stringify(older));
  storage.setItem(store.key,'not json');
  assert.throws(()=>store.save({...checkpoint,tick:5,totalSteps:10,agents:checkpoint.agents.map(agent=>({...agent,steps:5}))}),/valid schema version 1/);
