@@ -966,3 +966,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Persist per-agent `renderedTerrainSteps`, expose per-map rendered-ground-contact agent/step counts, and preserve compatibility with older schema-v1 checkpoints that do not contain the new counter.
 - Add regressions for macro/contact separation, finite sampling, source labels, live sampler replacement/clearing, telemetry/checkpoint persistence and main-engine wiring. Refresh runtime, fleet and both entrypoint cache keys.
 - Exact-head full regression and exact-commit Pages deployment required. This is analytical sampling of the exact active height/contact callbacks, not 3D off-road vehicle traversal or simultaneous exact coverage of all eleven maps. Browser tyre feel and target-PC profiling remain unverified.
+
+
+## User correction — remove all player-facing testing tools
+
+- The user explicitly reiterated that the testing card and everything related to it must be removed from the game. Do not reintroduce QA/test cards, testing-car reports, drive-test controls, runtime diagnostic panels, HUD debug telemetry, hidden QA compatibility anchors or simulation-bot UI in either player entrypoint.
+- Remove production imports/startup of the 2,200-agent QA fleet and simulation bot, including terrain/collision sampler bindings. Remove the debug snapshot bridge and player-facing diagnostic handlers. Keep automated tests and isolated QA modules only as repository developer/CI tooling; they must not be imported or started by the shipped game.
+- Close superseded PRs #985 and #996; they must not be merged because they restore production QA/testing features.
+- The removal branch must pass exact-head regression and exact-commit Pages deployment before publication or preview.
