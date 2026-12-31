@@ -355,3 +355,17 @@ test('terrain LOD reuses bounded neighbour-relaxation storage and skips unchange
  assert.ok(stats.neighbourRelaxationVisitedCount>0,'movement seeds only newly changed targets and propagates their affected neighbours');
  assert.ok(stats.neighbourRelaxationMaxPendingCount<=stats.neighbourRelaxationQueueCapacity);
 });
+
+
+test('128-segment near-field chunks fit the production rebuild budget with normal-buffer accounting',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:2000,chunkSize:500,segments:[128,64,32,16],thresholds:[600,1200,1800]});
+ assert.ok(plan.chunks.some(chunk=>chunk.segments===128),'highest terrain tier is generated');
+ const budget=1664*1024;
+ const changed=plan.updateBudgeted(1750,250,{maxBuilds:2,maxBuildBytes:budget,maxMillisecondsPerTick:Infinity,now:()=>0});
+ const target=changed.find(chunk=>chunk.cx===7&&chunk.cz===4);
+ assert.ok(target&&target.segments===128,'near-player chunk must promote to 128 segments');
+ const bytes=changed.reduce((sum,chunk)=>sum+chunk.positions.byteLength*2+chunk.indices.byteLength,0);
+ assert.ok(bytes<=budget,'position, normal and index buffers fit the configured budget');
+ assert.equal(plan.getStats().lastUpdate.budgetBlocked,false);
+ assert.equal(plan.getStats().maxChunkGeometryBytes,(129*129+4*129)*3*4*2+(128*128*6+4*128*6)*4);
+});
