@@ -885,3 +885,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Runtime telemetry now validates every registered chunk mesh against the planner's current LOD for that chunk ID, including expected position-vertex and index counts. A stale mesh after a planner rebuild is no longer hidden by aggregate mesh-count parity.
 - Snapshot reports missing chunk count, unknown chunk IDs, mismatched chunk geometry count, and a scene-topology parity flag. Geometry structure validity requires topology parity and present position/index buffers.
 - Regression coverage includes a deliberate stale-LOD mesh after a budgeted planner rebuild, plus unknown chunk IDs and missing attributes. The production apply path updates each chunk mesh synchronously from the planner result before a subsequent QA snapshot.
+
+
+## Terrain LOD neighbour continuity audit — Build 483
+
+- Terrain planner stats now inspect each horizontal and vertical chunk-neighbour edge for both active and desired LOD assignments.
+- Snapshots report adjacent-pair counts, number of edges with a greater-than-one-level LOD jump, and maximum adjacent LOD delta. This exposes coarse-layout discontinuities that aggregate chunk counts and geometry-byte totals cannot reveal.
+- The default 8×8 test layout is expected to maintain at most one LOD level between edge-neighbours; a deliberately coarse layout verifies that the diagnostic surfaces larger jumps.
+- This is a topology diagnostic, not proof of crack-free rendering or normal continuity. Existing perimeter skirts remain the geometric seam mitigation; visual seam inspection and target-PC profiling remain separate.
