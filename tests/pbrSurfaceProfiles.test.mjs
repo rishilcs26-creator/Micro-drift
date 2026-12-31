@@ -31,14 +31,17 @@ test('open-world ground receives UV-mapped albedo, normal and roughness textures
  assert.match(source,/map:getSurfaceMaps\(\)\[groundProfile\.surface\],normalMap:groundMaps\.normalMap/);
  assert.match(source,/roughnessMap:groundMaps\.roughnessMap/);
 });
-test('terrain shader defines its roughness inputs before using them',async()=>{
+test('terrain noise inputs are declared in color_fragment before roughness uses them',async()=>{
  const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- const start=source.indexOf("shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>'");
- const end=source.indexOf("groundMaterial.customProgramCacheKey",start);
- const shader=source.slice(start,end);
- assert.ok(start>=0&&end>start);
- assert.ok(shader.indexOf('float groundMeso')<shader.indexOf('roughnessFactor = clamp'));
- assert.ok(shader.indexOf('float puddleMask')<shader.indexOf('roughnessFactor = clamp'));
+ const color=source.indexOf("shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>'");
+ const roughness=source.indexOf("shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>'");
+ const end=source.indexOf("groundMaterial.customProgramCacheKey",roughness);
+ assert.ok(color>=0&&roughness>color&&end>roughness);
+ const colorStage=source.slice(color,roughness),roughnessStage=source.slice(roughness,end);
+ assert.ok(colorStage.indexOf('float groundMeso')>=0);
+ assert.ok(colorStage.indexOf('float puddleMask')>=0);
+ assert.ok(roughnessStage.indexOf('roughnessFactor = clamp')>=0);
+ assert.ok(!roughnessStage.includes('float groundMeso'));
 });
 
 test('PC PBR texture resolution scales with graphics tier and keeps mobile memory bounded',async()=>{
