@@ -1302,3 +1302,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Dispose each skeleton once after collection, allowing Three.js to release skeleton-owned bone textures without duplicate disposal.
 - Preserve best-effort cleanup: one failed skeleton disposer increments the failure count but does not block other releases.
 - Report skeleton counts/disposals in the immutable teardown result; add shared-skeleton, failure and non-disposable-reference tests.
+
+
+## Build 537 — 256-segment near-field terrain
+
+- Extends regional terrain LOD to a validated `[256,128,64,32]` power-of-two ladder on the existing 1 km chunk grid.
+- Preserves the merged 128-segment terrain scheduler/telemetry improvements, authoritative height sampling, neighbour continuity and skirts.
+- Raises the replacement byte ceiling to 4.5 MiB so 256-segment chunks are eligible while retaining the two-chunk and 3 ms per-tick scheduler limits.
+- Adds a 257×257 sample-parity regression and updates scene integration assertions/cache key.
+- Higher initial mesh residency and normal-generation cost are expected; target-PC frame-time and VRAM measurements remain mandatory.
