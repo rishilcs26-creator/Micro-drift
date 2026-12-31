@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createOpenWorldRemoteTrailPlan} from '../src/openWorldRemoteTrailNetwork.js';
+import {MAPS,buildOpenWorldGeometry} from '../src/maps.js';
 
 const nodes=Array.from({length:8},(_,i)=>({x:Math.cos(.37+i*Math.PI/4)*540,z:Math.sin(.37+i*Math.PI/4)*540}));
 
@@ -40,4 +41,18 @@ test('remote trail planner rejects invalid nodes and geometry budgets',()=>{
  assert.throws(()=>createOpenWorldRemoteTrailPlan({outerNodes:nodes,outerRadius:610}),RangeError);
  assert.throws(()=>createOpenWorldRemoteTrailPlan({outerNodes:nodes,ringSegments:63}),RangeError);
  assert.throws(()=>createOpenWorldRemoteTrailPlan({outerNodes:nodes,spokeSegments:4}),RangeError);
+});
+
+test('all eleven destinations integrate eight remote trails and the shared perimeter into road geometry and QA ribbons',()=>{
+ for(const map of Object.values(MAPS)){
+  const layout=buildOpenWorldGeometry(map),trails=layout.ribbons.filter(path=>path.kind==='remote-scenic-trail'),loops=layout.ribbons.filter(path=>path.kind==='remote-highland-loop');
+  assert.equal(layout.remoteTrailNetwork.trailCount,8,map.id+' trail count');
+  assert.equal(layout.remoteTrailNetwork.loopCount,1,map.id+' loop count');
+  assert.equal(trails.length,8,map.id+' QA trail ribbons');
+  assert.equal(loops.length,1,map.id+' QA perimeter ribbon');
+  assert.equal(loops[0].points.length,64,map.id+' perimeter segments');
+  assert.equal(layout.roads.filter(road=>road.kind==='remote-scenic-trail').length,8*18,map.id+' rendered trail segments');
+  assert.equal(layout.roads.filter(road=>road.kind==='remote-highland-loop').length,64,map.id+' rendered loop segments');
+  assert.ok(layout.remoteTrailNetwork.outerRadius<5000,map.id+' within terrain boundary');
+ }
 });
