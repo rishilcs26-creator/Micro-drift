@@ -1416,3 +1416,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Every new member is generated from the existing bridge plan and constrained above the declared 5.2 m vehicle clearance; existing pier colliders and support offsets remain authoritative.
 - Geometry is emitted through the existing static scenery box batch path, with no per-frame update, new collision body or extra material family beyond shared steel/accent materials.
 - Regression tests cover deterministic geometry, finite dimensions, invalid bridge rejection, clearance and runtime integration. Browser visual inspection and target-PC draw-call/frame-time profiling remain required.
+
+
+## Build 558 — destination-specific terrain morphology
+
+- Replace the shared generic macro-relief waveform with eleven authored landform samplers: glaciated valley, marine cliffs, incised canyon, old-growth ridges, glacial highlands, sunset dunes, forested ridges, river terraces, reclaimed harbour, rolling prairie and alpine frontier.
+- The selected destination landform now drives the authoritative terrain height sampler before road-clearance fades, grade limiting and sub-grid microrelief are applied.
+- Preserve the 10 km world envelope, road-flat datum, bounded roadside grades, existing terrain LOD and shared player/terrain height sampler.
+- Add deterministic and bounded profile tests plus an all-eleven-destination integrated height-signature test. Browser map-to-map visual review and target-PC terrain cost measurement remain required.
