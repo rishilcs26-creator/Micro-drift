@@ -1294,3 +1294,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Terrain geometry byte accounting includes position, generated normal and index buffers. The previous 96 KiB cap was below the actual geometry size of a 64-segment chunk and could permanently defer the highest detail tier.
 - Runtime telemetry validates normal buffers and reconciles all three geometry buffer classes against planner residency accounting.
 - Regression coverage checks high-detail promotion and all-eleven-destination budgeted convergence. Target-PC frame-time and memory benchmarks remain required.
+
+
+## Build 534 — PC-tiered procedural PBR texture fidelity
+
+- Added a graphics-tier resolution policy for the shared procedural surface library: mobile and Standard PC remain at 256²; High and Ultra PC use 512² albedo canvases.
+- Procedural fleck/grass/soil/gravel detail sample counts scale with texel area, preserving physical feature scale while increasing density; normal and roughness maps now derive their dimensions from the source albedo texture rather than downsampling back to 256².
+- The same shared texture/material instances and draw-call topology are retained. The high/ultra path has a larger texture-memory and one-time generation cost; browser GPU-memory and load-time profiling remain required on target PCs.
+- Added deterministic policy and main-scene wiring regression checks. Mobile and Standard fallback stay at 256².
