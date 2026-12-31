@@ -63,12 +63,26 @@ export function buildOpenWorldGeometry(map){
  const stunt={x:(stuntPath.a[0]+stuntPath.b[0])/2,z:(stuntPath.a[1]+stuntPath.b[1])/2,yaw:stuntYaw};
  // Road hierarchy now spans a connected full-region 8.6 km road network. Search the
  // enlarged playable valley for four separated road-clear destination pockets.
+ // Precompute road centreline endpoints and bounds once. The former candidate
+ // loop allocated a fresh mapped array for every 60 m sample across the entire
+ // district search grid, then spread it into Math.min. This keeps the exact
+ // nearest-centreline result while avoiding thousands of transient arrays.
+ const roadClearanceSegments=roads.map(road=>{
+  const dx=Math.sin(road.yaw)*road.length*.5,dz=Math.cos(road.yaw)*road.length*.5;
+  const ax=road.x-dx,az=road.z-dz,bx=road.x+dx,bz=road.z+dz;
+  return {a:[ax,az],b:[bx,bz],minX:Math.min(ax,bx),maxX:Math.max(ax,bx),minZ:Math.min(az,bz),maxZ:Math.max(az,bz)};
+ });
+ let poiDistanceChecks=0,poiBoundsRejects=0;
  const candidates=[];
  for(let x=-1320;x<=1320;x+=60)for(let z=-1320;z<=1320;z+=60){
-  const clearance=Math.min(...roads.map(road=>{
-   const dx=Math.sin(road.yaw)*road.length/2,dz=Math.cos(road.yaw)*road.length/2;
-   return pointSegmentDistance(x,z,[road.x-dx,road.z-dz],[road.x+dx,road.z+dz]);
-  }));
+  let clearance=Infinity;
+  for(const segment of roadClearanceSegments){
+   const dx=Math.max(segment.minX-x,0,x-segment.maxX),dz=Math.max(segment.minZ-z,0,z-segment.maxZ);
+   if(dx*dx+dz*dz>=clearance*clearance){poiBoundsRejects++;continue;}
+   poiDistanceChecks++;
+   const distance=pointSegmentDistance(x,z,segment.a,segment.b);
+   if(distance<clearance)clearance=distance;
+  }
   candidates.push({x,z,clearance});
  }
  candidates.sort((a,b)=>b.clearance-a.clearance);
@@ -89,7 +103,7 @@ export function buildOpenWorldGeometry(map){
    ...pathSpecs.map(path=>({points:path.points.map(point=>[point[0]*scale,point[1]*scale]),width:path.width,kind:path.kind,closed:path.closed})),
    ...outerSettlementRoads.paths
   ];
-  return {roads,rails:[],ribbons,colliders:{segments:[],circles:[]},start,stunt,districts,innerDistricts,outerSettlements,outerSettlementRoads,regionalRoads:{pathCount:regional.pathCount,totalLength:regional.totalLength*scale,outerRadius:regional.outerRadius*scale,outerRadiusRaw:regional.outerRadius,outerNodes:regional.outerNodes}};
+  return {roads,rails:[],ribbons,colliders:{segments:[],circles:[]},start,stunt,districts,innerDistricts,outerSettlements,outerSettlementRoads,poiPlacementStats:Object.freeze({candidateCount:candidates.length,roadSegmentCount:roadClearanceSegments.length,distanceChecks:poiDistanceChecks,boundsRejects:poiBoundsRejects,naiveDistanceChecks:candidates.length*roadClearanceSegments.length}),regionalRoads:{pathCount:regional.pathCount,totalLength:regional.totalLength*scale,outerRadius:regional.outerRadius*scale,outerRadiusRaw:regional.outerRadius,outerNodes:regional.outerNodes}};
 }
 
 export function buildTrackGeometry(map){
