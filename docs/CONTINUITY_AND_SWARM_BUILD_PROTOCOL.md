@@ -611,3 +611,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Increase near-field LOD to 128/64/32/16; raise the rebuild byte budget to 1664 KiB while retaining the 3 ms wall-time and two-build caps.
 - Include generated normal buffers in geometry-byte accounting and live telemetry. The prior 96 KiB budget was smaller than one 64-segment chunk's position/index buffers.
 - Add direct regression for 128-segment promotion and all-destination convergence under the production budget. Exact-head CI and target-PC profiling are required before merge.
+
+
+## Build 534 — 256-segment near-field terrain
+
+- Increased the regional terrain LOD ladder from `[128,64,32,16]` to `[256,128,64,32]` while retaining the existing 1 km chunk grid, shared authoritative height sampler, power-of-two adjacency and skirt stitching.
+- Expanded the validated segment cap to 256 and added a high-resolution sampler-parity regression over the generated 257×257 surface grid.
+- Raised the per-tick replacement geometry byte budget from 1.625 MiB to 4.5 MiB so one 256-segment chunk can be rebuilt without being permanently budget-blocked; the scheduler still limits work to two chunks and 3 ms per tick.
+- The higher initial near-field geometry increases GPU/CPU memory and normal-generation cost. Target-PC frame-time and VRAM profiling are required before calling the setting optimal.
