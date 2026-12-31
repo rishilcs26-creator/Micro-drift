@@ -1,7 +1,7 @@
 import {inspectVehicleAsset,measureReferenceVehicleBounds} from './vehicleAssetDiagnostics.js';
 import {validateReferenceVehicleRuntime} from './vehicleRuntimeQuality.js';
 import {createVehicleFitDiagnostics} from './vehicleFitDiagnostics.js';
-import {segmentReferenceWheelNodes} from './vehicleWheelSegmentation.js?v=build-240-geometry-centered-wheel-pivots';
+import {segmentReferenceWheelNodes} from './vehicleWheelSegmentation.js?v=build-259-multi-island-wheel-recovery-1';
 import {validateReferenceVehicleWheelRig} from './vehicleWheelRuntimeValidation.js?v=build-242-live-wheel-rig-gate';
 let loaderPromise=null;
 let mobileManifestPromise=null;

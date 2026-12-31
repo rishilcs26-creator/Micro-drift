@@ -2195,3 +2195,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The resolved source URL is included in the quality snapshot, allowing a repair packet to distinguish a mobile preview from the original desktop asset.
 - This corrects the previous unconditional `pcHeroAsset: true` result. It does not yet prove that a PC browser selects or renders the intended original GLB; that requires desktop runtime validation.
 - Wheel articulation remains gated by the existing asset-specific recovery and runtime validation. No new wheel segmentation assumptions are introduced by this classification change.
+
+
+## Multi-island wheel recovery cache integration — Build 260
+
+- The reference vehicle loader now imports the Build 259 multi-island segmentation module with a new versioned module URL, preventing the prior Build 240 segmentation module URL from being reused from browser module cache.
+- The main entry point also advances the reference vehicle loader cache key, ensuring the browser fetches the updated loader and its versioned segmentation dependency together.
+- A source-contract regression test checks both cache keys so future wheel-recovery changes cannot silently ship behind stale dependency URLs.
+- This is cache integration, not new wheel geometry validation; Build 259's four-original-GLB and runtime pivot tests remain the evidence for geometry isolation.
