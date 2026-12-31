@@ -1401,3 +1401,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Applies destination-specific footprint and height scaling before placement so road clearance and inter-building spacing use the enlarged authored envelopes.
 - Adds style-specific upper volumes, wings, columns, roof monitors and supports through the existing instanced static-box batcher and local building orientation transform.
 - Regression tests cover unique massing profiles, per-destination footprint variation and batched geometry emission. Browser visual review and target-PC instance/CPU/GPU profiling remain required.
+
+
+## Build 540 — destination mountain ecology
+
+- Added eleven regional mountain ecology profiles controlling conifer, broadleaf and scrub populations plus meadow grass/flower density.
+- Profiles also supply region-specific trunk/canopy/scrub and meadow grass/flower palettes for the existing instanced batches.
+- Existing road-clearance filters, terrain sampling, wind shader paths and cell-based instancing remain in place.
+- Visual inspection of species distribution and target-PC vegetation memory/frame-time profiling remain required.
