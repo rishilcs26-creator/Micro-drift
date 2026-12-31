@@ -162,7 +162,7 @@ import { auditOpenWorldRoadSurfaceClearance } from './openWorldRoadSurfaceCleara
 import { auditOpenWorldRoadCorridors } from './openWorldRoadCorridorAudit.js?v=road-corridor-terrain-profile-audit-1';
 import { auditOpenWorldRoadNetwork } from './openWorldRoadNetworkAudit.js?v=regional-road-network-topology-audit-1';
 import { createRegionalTerrainLodPlan } from './openWorldTerrainLod.js?v=build-529-budget-compatible-high-detail-terrain-1';
-import { createMspTerrainLodLifecycle } from './mspTerrainLodLifecycle.js?v=build-599-terrain-lod-chunk-lifecycle-1';
+import { createMspTerrainLodLifecycle } from './mspTerrainLodLifecycle.js?v=build-600-spatial-terrain-chunk-keys-1';
 import { snapshotOpenWorldTerrainRuntime } from './openWorldTerrainRuntimeTelemetry.js?v=build-502-terrain-buffer-content-audit-1';
 import { createDistantMountainRangePlan } from './openWorldDistantMountains.js?v=full-scale-distant-mountains-1';
 import { createContinuousMountainBeltPlan, sampleContinuousMountainBeltHeight } from './openWorldMountainBelt.js?v=foothill-transition-1';
@@ -1125,8 +1125,10 @@ function buildWorld() {
       geometry.setIndex(new THREE.BufferAttribute(chunk.indices,1));
       geometry.computeVertexNormals();geometry.computeBoundingSphere();
       let mesh=openWorldTerrainLodMeshes.get(chunk.id);
-      if(mesh){mesh.geometry.dispose();mesh.geometry=geometry;}
+      let previousGeometry=null;
+      if(mesh){previousGeometry=mesh.geometry;mesh.geometry=geometry;}
       else{mesh=new THREE.Mesh(geometry,naturalGround);mesh.name='regional-terrain-lod-chunk-'+chunk.id;mesh.receiveShadow=true;mesh.castShadow=false;openWorldTerrainLodMeshes.set(chunk.id,mesh);scene.add(mesh);}
+      return previousGeometry?()=>previousGeometry.dispose():null;
     };
     openWorldTerrainLodApply=applyTerrainChunk;
     openWorldTerrainLifecycle=createMspTerrainLodLifecycle({mapId:map.id,initialChunks:openWorldTerrainLod.chunks,applyChunk:applyTerrainChunk,maxResidentChunks:openWorldTerrainLod.chunks.length+2,loadBudget:2,unloadBudget:2});

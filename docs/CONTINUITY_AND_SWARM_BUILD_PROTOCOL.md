@@ -1084,3 +1084,13 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Existing terrain geometry build budget remains two replacements per physics tick. Runtime diagnostics expose active, resident, queued, loading and unloading counts.
 - Tests cover initial residency, LOD replacement, failed replacement preserving the previous resident record and invalid capacities. This is not yet player-distance chunk streaming and does not wire roads/architecture/vegetation/collision into the scheduler.
 - Exact-head CI and browser map-switch/terrain-seam review remain pending.
+
+
+## Session update — 2026-12-31 (Build 600 spatial terrain LOD identity)
+
+- Baseline: main a611e41f9de8ce13a04c08b5a37012b075860f89 (Build 599 terrain LOD lifecycle integration, exact Pages run #52938727668 successful; full suite 1,563/1,563).
+- Terrain LOD lifecycle keys now derive signed world coordinates using the shared MSP world foundation, then append terrain layer and LOD generation. Transient chunk array indices are no longer treated as spatial identity.
+- The Three.js terrain mesh owner now swaps new geometry and returns a disposer for the previous geometry. The lifecycle adapter invokes that disposer only after the previous resident generation has been released.
+- Existing 1,000 m terrain LOD chunks, 100-chunk layout, two-spare transition capacity and per-tick two-build/byte/wall-time budgets are unchanged. The 128 m MSP chunk candidate remains experimental.
+- Added tests for negative signed chunk keys and deferred disposal after lifecycle release. Exact-head CI is pending.
+- Next: validate and merge only on green full suite; then measure actual resident terrain memory and begin one additional world layer with independent disposal ownership.
