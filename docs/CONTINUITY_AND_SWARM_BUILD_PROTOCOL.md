@@ -475,3 +475,11 @@ Update this handoff and the living system map after every meaningful integration
 - At least one batch is processed per non-empty slice to guarantee forward progress; deferred batches retain round-robin order.
 - Runtime snapshot includes the current vegetation batch count, cursor and latest slice diagnostics.
 - Deterministic tests cover wall-time deferral, cursor fairness, backward clock handling and invalid budgets. One visibility update remains indivisible and can overrun the soft allowance.
+
+
+## Build 520 — Reusable terrain LOD relaxation workspace
+
+- Terrain neighbour relaxation now reuses a bounded ring queue and membership flags allocated once per planner instead of allocating typed arrays on every physics tick.
+- The initial update seeds the complete grid once; later updates seed only chunks whose hysteresis-adjusted desired LOD changed, then propagate to affected neighbours.
+- Runtime scheduler stats expose relaxation visits, enqueues, peak pending work and fixed queue capacity. Regression coverage verifies initial continuity, no-op stationary updates, movement propagation and capacity bounds.
+- CPU allocation/work reduction is algorithmic; browser frame-time and garbage-collection improvements require target-PC profiling.

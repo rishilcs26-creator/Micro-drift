@@ -64,35 +64,51 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
  }
  const current=new Map(chunks.map(c=>[c.id,c.lod]));
  const desired=new Map(current);
- let lastUpdate=Object.freeze({mode:'initial',requestedCandidateCount:0,builtChunkCount:0,builtGeometryBytes:0,skippedForByteBudgetCount:0,deferredChunkCount:0,minimumDeferredGeometryBytes:null,budgetBlocked:false,maxBuilds:0,maxBuildBytes:null,unlimitedByteBudget:true});
- function relaxDesiredNeighbours(){
-  // A bounded ring queue propagates only reductions to affected neighbours.
-  // At most one queued entry per chunk prevents repeated whole-grid scans and
-  // avoids an unbounded temporary array during long relaxation waves.
-  const count=columns*columns,queue=new Int32Array(count),queued=new Uint8Array(count);
-  let head=0,tail=0,pending=count;
-  for(let id=0;id<count;id++){queue[tail]=id;tail=(tail+1)%count;queued[id]=1;}
+ // Reuse bounded scratch storage across physics ticks to avoid per-frame typed-array
+ // allocation and seed relaxation only from chunks whose sampled target changed.
+ const relaxationQueue=new Int32Array(columns*columns),relaxationQueued=new Uint8Array(columns*columns);
+ let relaxationInitialized=false,lastRelaxationStats=Object.freeze({visitedCount:0,enqueuedCount:0,maxPendingCount:0,queueCapacity:columns*columns});
+ let lastUpdate=Object.freeze({mode:'initial',requestedCandidateCount:0,builtChunkCount:0,builtGeometryBytes:0,skippedForByteBudgetCount:0,deferredChunkCount:0,minimumDeferredGeometryBytes:null,budgetBlocked:false,maxBuilds:0,maxBuildBytes:null,unlimitedByteBudget:true,neighbourRelaxationVisitedCount:0,neighbourRelaxationEnqueueCount:0,neighbourRelaxationMaxPendingCount:0,neighbourRelaxationQueueCapacity:columns*columns});
+ function relaxDesiredNeighbours(seedCount){
+  const count=columns*columns;
+  let head=0,tail=seedCount%count,pending=seedCount,visitedCount=0,enqueuedCount=seedCount,maxPendingCount=pending;
   const enqueue=(id,lod)=>{
    if(desired.get(id)>lod+1){
     desired.set(id,lod+1);
-    if(!queued[id]){queue[tail]=id;tail=(tail+1)%count;pending++;queued[id]=1;}
+    if(!relaxationQueued[id]){
+     relaxationQueue[tail]=id;tail=(tail+1)%count;pending++;relaxationQueued[id]=1;
+     enqueuedCount++;maxPendingCount=Math.max(maxPendingCount,pending);
+    }
    }
   };
   while(pending>0){
-   const id=queue[head];head=(head+1)%count;pending--;queued[id]=0;
+   const id=relaxationQueue[head];head=(head+1)%count;pending--;relaxationQueued[id]=0;visitedCount++;
    const cx=id%columns,cz=Math.floor(id/columns),lod=desired.get(id);
    if(cx>0)enqueue(id-1,lod);
    if(cx+1<columns)enqueue(id+1,lod);
    if(cz>0)enqueue(id-columns,lod);
    if(cz+1<columns)enqueue(id+columns,lod);
   }
+  lastRelaxationStats=Object.freeze({visitedCount,enqueuedCount,maxPendingCount,queueCapacity:count});
  }
  function collectDesired(x,z){
+  let seedCount=0;
   for(let cz=0;cz<columns;cz++)for(let cx=0;cx<columns;cx++){
-   const id=cz*columns+cx,centerX=-extent+(cx+.5)*chunkSize,centerZ=-extent+(cz+.5)*chunkSize,distance=Math.hypot(centerX-x,centerZ-z);
-   desired.set(id,nextLevel(distance,desired.get(id)));
+   const id=cz*columns+cx,centerX=-extent+(cx+.5)*chunkSize,centerZ=-extent+(cz+.5)*chunkSize,distance=Math.hypot(centerX-x,centerZ-z),previous=desired.get(id),next=nextLevel(distance,previous);
+   if(next!==previous||!relaxationInitialized){
+    desired.set(id,next);
+    if(!relaxationQueued[id]){relaxationQueue[seedCount++]=id;relaxationQueued[id]=1;}
+    // A changed coarse target can invalidate a finer neighbour even though
+    // the changed chunk itself cannot push that neighbour through the one-sided
+    // fine-to-coarse relaxation rule. Revisit its four neighbours as seeds.
+    if(cx>0&&!relaxationQueued[id-1]){relaxationQueue[seedCount++]=id-1;relaxationQueued[id-1]=1;}
+    if(cx+1<columns&&!relaxationQueued[id+1]){relaxationQueue[seedCount++]=id+1;relaxationQueued[id+1]=1;}
+    if(cz>0&&!relaxationQueued[id-columns]){relaxationQueue[seedCount++]=id-columns;relaxationQueued[id-columns]=1;}
+    if(cz+1<columns&&!relaxationQueued[id+columns]){relaxationQueue[seedCount++]=id+columns;relaxationQueued[id+columns]=1;}
+   }
   }
-  relaxDesiredNeighbours();
+  relaxationInitialized=true;
+  relaxDesiredNeighbours(seedCount);
   const candidates=[];
   for(let cz=0;cz<columns;cz++)for(let cx=0;cx<columns;cx++){
    const id=cz*columns+cx,lod=desired.get(id),centerX=-extent+(cx+.5)*chunkSize,centerZ=-extent+(cz+.5)*chunkSize,distance=Math.hypot(centerX-x,centerZ-z);
@@ -110,7 +126,7 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
    current.set(candidate.id,candidate.lod);desired.set(candidate.id,candidate.lod);
    changed.push(rebuilt);builtBytes+=geometryBytes(candidate.lod);
   }
-  lastUpdate=Object.freeze({mode:'unbudgeted',requestedCandidateCount:candidates.length,builtChunkCount:changed.length,builtGeometryBytes:builtBytes,skippedForByteBudgetCount:0,deferredChunkCount:0,minimumDeferredGeometryBytes:null,budgetBlocked:false,maxBuilds:candidates.length,maxBuildBytes:null,unlimitedByteBudget:true});
+  lastUpdate=Object.freeze({mode:'unbudgeted',requestedCandidateCount:candidates.length,builtChunkCount:changed.length,builtGeometryBytes:builtBytes,skippedForByteBudgetCount:0,deferredChunkCount:0,minimumDeferredGeometryBytes:null,budgetBlocked:false,maxBuilds:candidates.length,maxBuildBytes:null,unlimitedByteBudget:true,neighbourRelaxationVisitedCount:lastRelaxationStats.visitedCount,neighbourRelaxationEnqueueCount:lastRelaxationStats.enqueuedCount,neighbourRelaxationMaxPendingCount:lastRelaxationStats.maxPendingCount,neighbourRelaxationQueueCapacity:lastRelaxationStats.queueCapacity});
   return changed;
  }
  function updateBudgeted(x,z,{maxBuilds=2,maxBuildBytes=Infinity,maxMillisecondsPerTick=Infinity,now=defaultNow}={}){
@@ -134,7 +150,7 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
    builtBytes+=candidateBytes;
   }
   const elapsedMilliseconds=readClock()-startedAt,deferredChunkCount=candidates.length-changed.length,budgetBlocked=deferredChunkCount>0&&changed.length===0&&skippedForByteBudgetCount>0;
-  lastUpdate=Object.freeze({mode:'budgeted',requestedCandidateCount:candidates.length,builtChunkCount:changed.length,builtGeometryBytes:builtBytes,skippedForByteBudgetCount,wallTimeDeferredChunkCount,deferredChunkCount,minimumDeferredGeometryBytes:Number.isFinite(minimumDeferredGeometryBytes)?minimumDeferredGeometryBytes:null,budgetBlocked,maxBuilds,maxBuildBytes:Number.isFinite(maxBuildBytes)?maxBuildBytes:null,unlimitedByteBudget:maxBuildBytes===Infinity,maxMillisecondsPerTick:Number.isFinite(maxMillisecondsPerTick)?maxMillisecondsPerTick:null,unlimitedWallTimeBudget:maxMillisecondsPerTick===Infinity,elapsedMilliseconds,wallTimeBudgetExceeded:wallTimeDeferredChunkCount>0});
+  lastUpdate=Object.freeze({mode:'budgeted',requestedCandidateCount:candidates.length,builtChunkCount:changed.length,builtGeometryBytes:builtBytes,skippedForByteBudgetCount,wallTimeDeferredChunkCount,deferredChunkCount,minimumDeferredGeometryBytes:Number.isFinite(minimumDeferredGeometryBytes)?minimumDeferredGeometryBytes:null,budgetBlocked,maxBuilds,maxBuildBytes:Number.isFinite(maxBuildBytes)?maxBuildBytes:null,unlimitedByteBudget:maxBuildBytes===Infinity,maxMillisecondsPerTick:Number.isFinite(maxMillisecondsPerTick)?maxMillisecondsPerTick:null,unlimitedWallTimeBudget:maxMillisecondsPerTick===Infinity,elapsedMilliseconds,wallTimeBudgetExceeded:wallTimeDeferredChunkCount>0,neighbourRelaxationVisitedCount:lastRelaxationStats.visitedCount,neighbourRelaxationEnqueueCount:lastRelaxationStats.enqueuedCount,neighbourRelaxationMaxPendingCount:lastRelaxationStats.maxPendingCount,neighbourRelaxationQueueCapacity:lastRelaxationStats.queueCapacity});
   return changed;
  }
  function getCurrentLod(id){return current.get(id);}
