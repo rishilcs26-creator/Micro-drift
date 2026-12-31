@@ -14,3 +14,28 @@ test('end-query failures release the active query and disable timing',()=>{const
 test('poll failures fail closed and release queued queries',()=>{const gl=fakeGL({fail:{getQueryParameter:true}}),t=createGpuFrameTimer(gl);t.begin();t.end();assert.doesNotThrow(()=>t.poll());assert.equal(t.supported,false);assert.ok(gl.calls.some(c=>c[0]==='delete'));});
 test('extension discovery failures disable timing without affecting startup',()=>{assert.doesNotThrow(()=>{const t=createGpuFrameTimer({getExtension(){throw new Error('blocked');}});assert.equal(t.supported,false);});});
 test('dispose is idempotent and methods remain inert afterwards',()=>{const t=createGpuFrameTimer(fakeGL());t.begin();t.end();t.dispose();t.dispose();assert.doesNotThrow(()=>{t.begin();t.end();t.poll();});assert.equal(t.supported,false);});
+
+
+test('GPU timer prefers the newest completed sample when several queries become available together',()=>{
+ const gl=fakeGL({available:true,result:12_500_000}),original=gl.getQueryParameter;
+ gl.getQueryParameter=(query,param)=>{
+  if(param===gl.QUERY_RESULT_AVAILABLE)return true;
+  if(param===gl.QUERY_RESULT)return query.id===0?8_000_000:29_000_000;
+  return original(query,param);
+ };
+ const timer=createGpuFrameTimer(gl);
+ timer.begin();timer.end();
+ timer.begin();timer.end();
+ assert.equal(timer.poll(),29);
+ assert.equal(timer.poll(),null,'no fresh completed query must not replay a stale sample');
+ assert.equal(timer.lastFrameMs,29,'the latest sample remains available for diagnostics');
+});
+
+
+test('GPU timer returns no sample while the newest query is still pending',()=>{
+ const gl=fakeGL({available:false}),timer=createGpuFrameTimer(gl);
+ timer.begin();timer.end();
+ assert.equal(timer.poll(),null);
+ assert.equal(timer.lastFrameMs,null);
+ assert.equal(timer.supported,true);
+});
