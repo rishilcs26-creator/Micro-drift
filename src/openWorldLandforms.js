@@ -87,5 +87,39 @@ export function sampleOpenWorldLandform(landform,x,z,seed=1,noise={}){
    height=.12+.7*peaks-.12*gully+base*.18;break;
   }
  }
- return clamp(height+terrainTexture,0,1);
+ // Landform-specific geomorphic detail adds sub-ridge, terrace, dune and drainage
+ // structure at scales finer than the regional shape. It is evaluated in world
+ // coordinates, so terrain chunks and LODs sample identical heights at shared edges.
+ const fineFbm=sampleOpenWorldFbm(warpedX,warpedZ,seed+211,.0062,4)-.5;
+ const ridgeFbm=1-Math.abs(sampleOpenWorldFbm(warpedX,warpedZ,seed+307,.0038,3)*2-1);
+ let geomorphicDetail=0;
+ switch(landform){
+  case 'glaciated-valley':
+   geomorphicDetail=Math.sin(warpedZ*.008+seed)*.009+fineFbm*.026;break;
+  case 'marine-cliffs':
+   geomorphicDetail=Math.sin((warpedX+Math.sin(warpedZ*.003+seed)*34)*.017)*.012+fineFbm*.018;break;
+  case 'incised-canyon':{
+   const tributary=warpedX-Math.sin(warpedZ*.0031+seed*.8)*92;
+   geomorphicDetail=Math.sin(tributary*.014)*.009+fineFbm*.022;break;
+  }
+  case 'old-growth-ridges':
+   geomorphicDetail=(ridgeFbm-.5)*.038+fineFbm*.018;break;
+  case 'glacial-highlands':
+   geomorphicDetail=Math.sin(warpedX*.006+seed)*Math.cos(warpedZ*.005-seed)*.014+fineFbm*.022;break;
+  case 'sunset-dunes':
+   geomorphicDetail=Math.sin((warpedX+Math.sin(warpedZ*.002+seed)*42)*.009)*.022+fineFbm*.012;break;
+  case 'forested-ridges':
+   geomorphicDetail=(ridgeFbm-.5)*.034+fineFbm*.02;break;
+  case 'river-terrace':{
+   const riverDistance=Math.abs(warpedX-Math.sin(warpedZ*.0013+seed)*220);
+   geomorphicDetail=Math.sin(riverDistance*.012)*.012+fineFbm*.018;break;
+  }
+  case 'reclaimed-harbour':
+   geomorphicDetail=Math.sin(warpedZ*.009+seed)*.006+fineFbm*.012;break;
+  case 'rolling-prairie':
+   geomorphicDetail=Math.sin(warpedX*.004+seed)*Math.cos(warpedZ*.0047-seed)*.012+fineFbm*.02;break;
+  case 'alpine-frontier':
+   geomorphicDetail=(ridgeFbm-.5)*.042+fineFbm*.02;break;
+ }
+ return clamp(height+terrainTexture+geomorphicDetail,0,1);
 }
