@@ -343,7 +343,7 @@ test('every selectable track keeps its starting grid clear and wires generated r
     readFile(new URL('../src/main.js',import.meta.url),'utf8'),
     import('../src/maps.js')
   ]);
-  assert.match(main,/let activeMapId=playerPreferences\.map/);
+  assert.match(main,/let activeMapId=ACTIVE_MAPS\\[playerPreferences\\.map\\]\\?playerPreferences\\.map:Object\\.keys\\(ACTIVE_MAPS\\)\\[0\\];/,'legacy saved map ids must be normalized to the imported-map catalogue');
   assert.ok(main.includes("TRACK_COLLIDERS=openWorldLayout?{segments:[],circles:[]}:{...trackData.colliders"));
   assert.ok(main.includes("colliders:activeGameMode==='openWorld'?OPEN_WORLD_COLLISION_QUERY:TRACK_COLLIDERS"));
   assert.match(main,/for\(const barrier of trackData\.rails\)/);
