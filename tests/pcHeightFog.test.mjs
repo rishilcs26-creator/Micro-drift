@@ -72,9 +72,9 @@ test('height fog is wired only into the PC scene-material lifecycle and cache gr
  const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
  assert.match(main,/createPCHeightFogState,samplePCHeightFog/);
- assert.match(main,/pcHeightFogState=createPCHeightFogState/);
- assert.match(main,/pcHeightFogState\?\.update/);
- assert.match(main,/pcHeightFogState\?\.dispose/);
- assert.match(main,/if\(pcHeightFogState\)for\(const object of objects\)/);
+ assert.match(main,/setWorldEnvironmentState\('pcHeightFogState',heightFogState\)/);
+ assert.match(main,/getWorldEnvironmentState\('pcHeightFogState'\)\?\.update/);
+ assert.match(main,/environmentBundle\.getState\('pcHeightFogState'\)\?\.dispose/);
+ assert.match(main,/if\(heightFogState\)for\(const object of objects\)heightFogState\.setupObject\(object\)/);
  assert.ok(html.includes('pc-height-fog-aerial-perspective-1'));
 });
