@@ -34,7 +34,6 @@ import {applyPCAtmosphereFogRange} from './pcAtmosphereFog.js?v=pc-atmospheric-d
 import {createPCHeightFogState,samplePCHeightFog} from './pcHeightFog.js?v=pc-height-fog-aerial-perspective-1';
 import {createGpuFrameTimer} from './pcGpuFrameTimer.js?v=pc-gpu-frame-timer-diagnostics-2';
 import {createPCResolutionState,stepPCResolutionBudget,resetPCResolutionState} from './pcAdaptiveResolution.js?v=pc-adaptive-resolution-1';
-import {snapshotPCPerformanceTelemetry} from './pcPerformanceTelemetry.js?v=pc-performance-runtime-telemetry-1';
 import {createPCVehicleReflectionState,getPCVehicleReflectionProfile,configurePCVehicleReflections,bindPCVehicleReflectionMaterials,stepPCVehicleReflections,disposePCVehicleReflections} from './pcVehicleReflections.js?v=pc-reflection-lifecycle-rotation-2';
 import {loadReferenceVehicleModel,resetVehicleWheelEntries} from './referenceVehicleModels.js?v=build-243-unique-wheel-pivot-gate';
 import {sampleVehicleVisualGroundOffset} from './vehicleGrounding.js?v=terrain-grounded-vehicle-offset-1';
@@ -144,7 +143,7 @@ import { createRoadEnvelopeIndex } from './openWorldRoadSafety.js?v=shared-road-
 import { createOpenWorldNightMarkerColliders } from './openWorldNightMarkerCollision.js?v=build-487-night-marker-collisions-1';
 import { createOpenWorldMountainStreamRockColliders } from './openWorldMountainStreamRockCollision.js?v=build-485-mountain-stream-rock-collisions-1';
 import { createOpenWorldMountainStreamBankColliders } from './openWorldMountainStreamBankCollision.js?v=build-577-stream-bank-collision-1';
-import { createCollisionSpatialGrid, getCollisionSpatialGridStats } from './collisionSpatialGrid.js?v=build-577-collision-broadphase-diagnostics-1';
+import { createCollisionSpatialGrid } from './collisionSpatialGrid.js?v=build-577-collision-broadphase-diagnostics-1';
 import { createRoadShoulderRumblePlan } from './openWorldRoadShoulders.js?v=full-scale-road-shoulders-1';
 import { createEmergencyShoulderPlan } from './openWorldEmergencyShoulders.js?v=full-scale-emergency-shoulders-1';
 import { createRoadDirectionGantryPlan } from './openWorldDirectionGantries.js?v=full-scale-direction-gantries-1';
@@ -158,7 +157,6 @@ import { auditOpenWorldRoadSurfaceClearance } from './openWorldRoadSurfaceCleara
 import { auditOpenWorldRoadCorridors } from './openWorldRoadCorridorAudit.js?v=road-corridor-terrain-profile-audit-1';
 import { auditOpenWorldRoadNetwork } from './openWorldRoadNetworkAudit.js?v=regional-road-network-topology-audit-1';
 import { createRegionalTerrainLodPlan } from './openWorldTerrainLod.js?v=build-529-budget-compatible-high-detail-terrain-1';
-import { snapshotOpenWorldTerrainRuntime } from './openWorldTerrainRuntimeTelemetry.js?v=build-502-terrain-buffer-content-audit-1';
 import { createDistantMountainRangePlan } from './openWorldDistantMountains.js?v=full-scale-distant-mountains-1';
 import { createContinuousMountainBeltPlan, sampleContinuousMountainBeltHeight } from './openWorldMountainBelt.js?v=foothill-transition-1';
 import { createMountainRockStrataPlan } from './openWorldMountainRockStrata.js?v=mountain-rock-strata-1';
@@ -3044,7 +3042,7 @@ function bind(){
   document.querySelectorAll('[data-map]').forEach(button=>button.addEventListener('click',()=>selectMap(button.dataset.map)));
   document.querySelectorAll('[data-race-camera]').forEach(button=>button.addEventListener('click',()=>setRaceCameraMode(button.dataset.raceCamera)));
   $('raceCameraPill')?.addEventListener('click',()=>setRaceCameraMode(CAMERA_IDS[(CAMERA_IDS.indexOf(raceCameraMode)+1)%CAMERA_IDS.length]));
-$('pauseBtn').addEventListener('click',event=>{if(photoMode)setPhotoMode(false);togglePause({source:'pause-button',trusted:event.isTrusted,detail:event.detail,pointerType:lastPausePointerType,targetId:event.target?.id||'',targetTag:event.target?.tagName||''});});
+$('pauseBtn').addEventListener('click',event=>{if(photoMode)setPhotoMode(false);togglePause();});
   $('pauseDiscoveriesBtn')?.addEventListener('click',()=>{renderOpenWorldDiscoveryJournal();$('pausePanel').classList.add('hidden');$('discoveryJournalPanel').classList.remove('hidden');});
   $('closeDiscoveryJournalBtn')?.addEventListener('click',()=>{$('discoveryJournalPanel').classList.add('hidden');$('pausePanel').classList.remove('hidden');});
   $('resumeBtn').addEventListener('click',resume);
