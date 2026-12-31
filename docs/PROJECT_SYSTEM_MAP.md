@@ -1611,7 +1611,7 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 ## Build 582 — full outer settlement expansion
 
 - `src/openWorldRemoteTrailNetwork.js` creates eight scenic access trails and a continuous perimeter loop, joining the regional road graph in every destination.
-- `src/openWorldSettlementFabric.js` creates a deterministic local street fabric at each of the eight outer settlements: main street, two cross streets, market lane and four mixed-use district placements.
+- `src/openWorldSettlementFabric.js` creates a deterministic local street fabric at each of the eight outer settlements: main street, two cross streets, market lane and four perimeter gateways per settlement, plus residential, market, workshop and farmstead district placements.
 - `src/maps.js` publishes these roads as shared road segments and ribbon paths, and adds the new districts to the architecture plan input.
 - `src/openWorldArchitecture.js` adds residential, market, workshop and farmstead building programs, including shop awnings/signage, service doors, skylights, porches and farm outbuildings. Existing road-clearance placement, destination palettes and streamed architecture LOD remain in use.
 - All-eleven-destination regression coverage lives in `tests/openWorldMapExpansion.test.mjs`.
