@@ -1116,7 +1116,7 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 ## Terrain LOD scheduler observability — Build 515
 
 - Terrain planner stats now include an immutable `lastUpdate` record for budgeted and unbudgeted rebuilds.
-- Captures candidate count, rebuilt chunk count, estimated geometry bytes allocated, candidates skipped by byte budget, deferred count, and active build limits.
+- Captures candidate count, rebuilt chunk count, estimated geometry bytes allocated, candidates skipped by byte budget, deferred count, and active build limits. Unlimited byte budgets serialize as `null` plus an explicit `unlimitedByteBudget` flag to keep snapshots JSON-safe.
 - This makes per-tick scheduling outcomes inspectable alongside active/desired residency and queued replacement bytes.
 - Added regressions for byte-budget deferrals and convergence resetting the last-update counters.
 
