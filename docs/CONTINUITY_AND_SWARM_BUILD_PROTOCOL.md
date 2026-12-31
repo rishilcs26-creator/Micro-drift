@@ -182,3 +182,11 @@ Update this handoff and the living system map after every meaningful integration
 - Build 485 reintroduces the eleven-destination terrain soak on the current mainline after the earlier PR #747 became non-mergeable due to its stale base. The original exact-head regression run #52899065700 passed; the soak is now being revalidated against Build 484 adjacency-health telemetry.
 - Build 485 checks bounded two-chunk-per-tick route traversal, live scene topology, geometry buffers, 100-chunk destination coverage, queue convergence and settled planner memory totals.
 - This remains Node-level integration coverage, not browser visual traversal or target-PC benchmarking. Merge only after the new exact head passes full validation.
+
+
+## Session update — 2026-12-31 (Build 488 terrain geometry byte budget)
+
+- Build 488 adds a byte-aware terrain rebuild budget alongside the existing per-tick chunk count cap.
+- Candidate geometry typed-array sizes are estimated before allocation; oversized candidates are deferred and affordable candidates can still progress.
+- Added regression coverage for actual returned geometry byte totals, deferred high-detail work, eventual queue convergence and invalid byte-budget inputs.
+- The byte budget is a construction-side typed-array cap, not a total GPU/renderer memory guarantee. Validate on exact PR head before merge.
