@@ -721,3 +721,10 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - PR #876 merged as `b23c54d87cfd5c133385afca33ae3bb985e217af`.
 - Exact-commit Pages deployment run `52916446841` is queued; do not report publication until a successful deployment is confirmed.
 - Destination-specific fog distances now shape aerial perspective while retaining map fog colours and weather/day-night/PC fog modulation. Browser visual inspection and target-PC profiling remain pending.
+
+
+## Build 546 — sub-grid terrain microrelief rebased
+
+- Reapply the analytic terrain residual to the latest mainline after atmospheric-depth integration.
+- The first full regression run exposed a maximum-height assertion that did not include the newly bounded 1.15 m microrelief allowance; the assertion now includes the existing 13 m detail allowance plus 1.15 m residual.
+- Exact-head full regression validation is required. Runtime visual appearance and target-PC performance remain unverified.
