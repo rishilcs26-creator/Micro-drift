@@ -822,5 +822,5 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 ## Build 568 — road-band grade relaxation (mountain-preserving)
 
 - Replace the global grade-relaxation variant with a bounded road influence band so distant mountains keep their authored steepness.
-- Relax the grid with a 65% safety grade near roads, transitioning to a permissive 3 m/m outside the 120–220 m band; exact road-envelope sampling and vertex clamps use the same safety budget.
+- Relax the grid with a 48% safety grade near roads, transitioning to a permissive 3 m/m outside the 220–320 m band; exact road-envelope sampling and vertex clamps use the same safety budget.
 - Expand spatial-index coverage to the full influence band and add strict local-grade, mesh-envelope and grid-edge regressions. Exact-head CI and Pages deployment required before release.
