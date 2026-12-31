@@ -1586,3 +1586,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Keep the macro sampler live through a callback because map generation replaces it during world rebuilds; keep the active-mode gate live so classic race never samples open-world macro terrain.
 - Keep rendered terrain LOD on authoritative macro `apron.heightAt`. The subtle micro profile remains a tyre-contact/roughness signal rather than deforming the rendered regional mesh.
 - Regression coverage verifies macro+micro composition, surface selection, dynamic sampler replacement, classic-mode isolation, invalid coordinates and main-engine wiring. Browser tyre feel and target-PC profiling remain separate validation requirements.
+
+
+## Build 579 — open-world ribbon and terrain-surface swarm integration
+
+- QA cars now traverse the generated open-world road ribbon network rather than the compact circuit route: closed roads loop, open roads are driven in both directions, and 200 agents are distributed across the generated ribbon hierarchy per destination. Each ribbon's width controls lane following, probe offsets, off-road detection and recovery; stable route identity is checkpointed.
+- Each isolated engine receives the destination's deterministic 500 m terrain material sampler through `surfaceAt`, with the map's authored off-road material as fallback. Material beneath the vehicle and wheel-contact surface diversity are retained in telemetry.
+- Preserve six driving profiles, 2,200 logical agents, idle-time/adaptive scheduling, local checkpoint persistence, 41 × 41 analytical biome survey and strict player-engine isolation.
+- Regressions cover open/closed route traversal, all eleven generated road networks, agent distribution across route hierarchy, checkpoint route identity, recognized ground materials and telemetry retention. The fleet still does not validate every scenery/terrain/bridge collider or physically traverse every terrain cell.
