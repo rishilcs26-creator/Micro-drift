@@ -16,7 +16,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {runNonCriticalFrameTask} from './frameTaskGuard.js?v=weather-frame-fault-isolation-1';
 import {updateFoliageWindShader} from './foliageWindUniforms.js?v=foliage-weather-turbulence-2';
 import {createStartupDiagnostics} from './startupDiagnostics.js?v=startup-event-diagnostics-2';
-import {createPageLifecycleDiagnostics} from './pageLifecycleDiagnostics.js?v=build-248-map-reload-trace-1';
+import {createPageLifecycleDiagnostics} from './pageLifecycleDiagnostics.js?v=build-252-lifecycle-reload-forensics-1';
 import {selectRuntimeRepairDiagnostics} from './runtimeRepairPacket.js?v=build-250-repair-packet-diagnostics-1';
 import {createWorldDriveQaFleetRuntime} from './worldDriveQaFleetRuntime.js?v=build-573-worldwide-terrain-survey-1&build-578-surface-aware-swarm-1&build-582-live-world-collision-qa-1&build-583-rendered-ground-survey-1&build-587-generated-road-live-collider-exact-terrain-qa-1&build-595-lookout-route-integration-1&build-598-msp-world-foundations-1';
 import {createSessionDiagnostics} from './sessionDiagnostics.js?v=session-stop-trace-2';
