@@ -598,3 +598,16 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Samples every road centreline and both edges against the same authoritative apron height sampler used to construct regional terrain LOD.
 - Reports per-layer minimum vertical clearance for earthwork, emergency shoulder, shoulder and asphalt; exposes violations in runtime snapshot and persistent per-map audit history.
 - Exact-head validation is pending. This is a verification/diagnostics layer, not a claim of browser visual confirmation.
+
+
+## Build 532 — runtime road surface clearance audit merged
+
+- Exact-head validation passed for `abe0cfe202c78047eb94fe9ea8c920abe3a23e0d` (run `52912882886`); PR #828 merged as `17466bad8ca8b9365205e94af438df9f7f47763c`.
+- Exact-commit Pages deployment run `52912978576` is in progress at this handoff. Do not claim publication until it succeeds.
+- The live report audits road centreline and edge clearance against the authoritative terrain sampler and is available in runtime snapshot/persistent map audit history.
+
+## Build 533 — biome ground-cover visuals (in progress)
+
+- Branch: `build/533-biome-ground-cover-visuals`.
+- Each destination now defines a distinct grass colour family, blade segment count and blade width, in addition to its density/radius/height profile.
+- The existing instanced renderer and wind shader are preserved; exact-head CI, browser visual inspection and target-PC performance checks are pending.
