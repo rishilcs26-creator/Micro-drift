@@ -225,7 +225,7 @@ test('terrain LOD scheduler telemetry resets deferred counts after convergence',
  assert.equal(plan.getPendingCount(),0);
  plan.updateBudgeted(900,0,{maxBuilds:4,maxBuildBytes:Infinity});
  const stats=plan.getStats();
- assert.equal(stats.lastUpdate.mode,'budgeted');assert.equal(stats.lastUpdate.requestedCandidateCount,0);assert.equal(stats.lastUpdate.builtChunkCount,0);assert.equal(stats.lastUpdate.deferredChunkCount,0);
+ assert.equal(stats.lastUpdate.mode,'budgeted');assert.equal(stats.lastUpdate.skippedForByteBudgetCount,0);assert.equal(stats.lastUpdate.builtChunkCount,stats.lastUpdate.requestedCandidateCount);assert.equal(stats.lastUpdate.deferredChunkCount,0);assert.equal(stats.pendingChunks,0);
 });
 
 
@@ -276,4 +276,15 @@ test('terrain LOD neighbour relaxation retains highest detail at the player chun
  let guard=0;
  while(plan.getPendingCount()>0&&guard++<100)plan.updateBudgeted(1750,0,{maxBuilds:8});
  assert.equal(plan.getCurrentLod(playerChunk.id),0);
+});
+
+
+test('terrain LOD scheduler telemetry remains JSON-safe with an unlimited byte budget',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:1000,chunkSize:500});
+ plan.updateBudgeted(900,0,{maxBuilds:4,maxBuildBytes:Infinity});
+ const stats=plan.getStats();
+ assert.equal(stats.lastUpdate.maxBuildBytes,null);
+ assert.equal(stats.lastUpdate.unlimitedByteBudget,true);
+ assert.doesNotThrow(()=>JSON.stringify(stats));
+ assert.equal(JSON.parse(JSON.stringify(stats)).lastUpdate.maxBuildBytes,null);
 });
