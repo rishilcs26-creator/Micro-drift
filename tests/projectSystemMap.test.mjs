@@ -42,5 +42,7 @@ test('project map renderer explicitly documents that inventories are not proof o
   assert.match(markdown,/nineteen discoveries per destination/i);
   assert.match(markdown,/Remote lookout access aprons/i);
   assert.match(markdown,/ground-height-sampled asphalt segments/i);
+  assert.match(markdown,/Remote trail reflective delineators/i);
+  assert.match(markdown,/paired reflective edge posts/i);
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
