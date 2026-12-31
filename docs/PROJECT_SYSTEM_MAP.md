@@ -1891,3 +1891,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Loader callback errors and synchronous loader exceptions are isolated and reported through the existing startup diagnostics path.
 - This lifecycle change does not alter source mesh data, imported map dimensions, the established 6.25 transform, the physics engine or vehicle assets.
 - Added deterministic tests for stale loads, valid completion, explicit invalidation/disposal, loader errors and missing asset requests.
+
+## Rebuild slice — imported destination loop topology
+
+- Added a deterministic, closed destination itinerary for all nine imported map identities. Each destination has exactly one next and previous destination, and the final leg returns to the first destination.
+- The itinerary is a separate topology layer from each map's local MSP road graph. It does not alter local road coordinates, source 3MF geometry, the established 6.25 source transform, terrain heightfields, vehicle assets or physics.
+- The route order is Big Sur → Waikiki 01 → Waikiki 02 → Waikiki 03 → Waikiki 04 → Waikiki 05 → Waikiki 06 → Agumbe → Waikiki 07 → Big Sur.
+- Added deterministic tests for closure, complete destination coverage, rotated starting points and invalid/unknown map IDs.
+- This commit establishes and tests the destination-level loop graph. Seamless in-world boundary streaming and physical inter-map connector road geometry are still separate integration work; they are not claimed complete by this topology layer.
