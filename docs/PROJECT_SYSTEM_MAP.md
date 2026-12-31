@@ -1757,3 +1757,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Startup records the original asset failure on `car.userData.referenceModelFallbackReason`, writes the detailed failure to the console, and informs the player that the backup vehicle is active. Successful GLB preparation clears the fallback marker.
 - Promise rejections are normalized into the same diagnostic result path as handled HTTP/GLB failures. Vehicle loading still remains awaited before launch, preventing a late GLB from replacing the player model after driving begins. The live runtime snapshot exposes the selected vehicle's full load status and fallback reason for diagnosis.
 - Regression coverage asserts that failed/rejected GLB delivery cannot prevent race reset and gameplay entry. This is a resilience fix, not proof that the remote GLB delivery issue is solved; the next deployment must be checked for the exact vehicle asset URLs and all four release assets.
+
+
+## Build 604 — device-aware player vehicle asset selection
+
+- Fixed the player vehicle loader call, which was hard-coded to `mobileOptimized:false` even though the deployment pipeline generated and verified four reduced mobile GLBs. The runtime now passes the detected `mobileGraphics` capability to the loader.
+- iPhone/iPad/Android clients now request the generated per-vehicle mobile LOD and its manifest; desktop clients continue to request the untouched full-resolution GLBs. The existing fallback to the original model remains if a mobile LOD is unavailable.
+- This directly addresses an avoidable mobile memory/network load: before the fix, mobile clients downloaded full-resolution source files (20.6–43.9 MB each) despite having smaller LODs available (8.4–16.7 MB in the latest successful build). This is not a PC visual-quality downgrade.
+- Regression coverage guards the device-aware loader argument. The exact Pages deployment must still be checked before calling the fix published; mobile browser runtime should confirm successful GLB loading.
