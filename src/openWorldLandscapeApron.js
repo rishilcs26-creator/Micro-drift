@@ -11,7 +11,7 @@ import { distanceToRoadEnvelope } from './openWorldRoadSafety.js?v=roadside-safe
 import { sampleOpenWorldLandform, OPEN_WORLD_LANDFORMS } from './openWorldLandforms.js?v=destination-landform-morphology-1';
 export function createLandscapeApronPlan({roads=[],extent=1600,segments=160,seed=1,roadClearance=42,maxRelief=56,edgeFade=190,detailExtent=520,detailSeed=seed,detailRoadClearance=32,detailMaxRelief=13,maxRoadsideGrade=.18,landform='glaciated-valley'}={}){
  if(!Array.isArray(roads)||!Number.isFinite(extent)||extent<600||!Number.isInteger(segments)||segments<24||segments>2048||!Number.isInteger(seed)||!Number.isFinite(roadClearance)||roadClearance<0||!Number.isFinite(maxRelief)||maxRelief<0||!Number.isFinite(edgeFade)||edgeFade<=0||edgeFade>=extent||!Number.isFinite(detailExtent)||detailExtent<0||!Number.isInteger(detailSeed)||!Number.isFinite(detailRoadClearance)||detailRoadClearance<0||!Number.isFinite(detailMaxRelief)||detailMaxRelief<0||!Number.isFinite(maxRoadsideGrade)||maxRoadsideGrade<=0||maxRoadsideGrade>1||!OPEN_WORLD_LANDFORMS.includes(landform))throw new RangeError('Landscape apron settings are invalid');
- const valid=roads.filter(r=>r&&[r.x,r.z,r.yaw,r.length,r.width].every(Number.isFinite)&&r.length>0&&r.width>0),positions=[],indices=[],step=extent*2/segments,side=segments+1,heights=new Float32Array(side*side),roadDistances=new Float32Array(side*side),microRelief=new Float32Array(side*side),cellRadius=step*Math.SQRT1_2;
+ const valid=roads.filter(r=>r&&[r.x,r.z,r.yaw,r.length,r.width].every(Number.isFinite)&&r.length>0&&r.width>0),positions=[],indices=[],step=extent*2/segments,side=segments+1,heights=new Float32Array(side*side),roadDistances=new Float32Array(side*side),gradeDistances=new Float32Array(side*side),microRelief=new Float32Array(side*side),cellRadius=step*Math.SQRT1_2;
  const flatRoadClearance=Math.max(roadClearance,detailRoadClearance)+2*cellRadius,queryMargin=flatRoadClearance+77,roadCellSize=128,roadIndex=new Map();
  const cellKey=(x,z)=>Math.floor(x/roadCellSize)+','+Math.floor(z/roadCellSize);
  const sampleMicroRelief=(x,z,nearest)=>{
@@ -46,7 +46,7 @@ export function createLandscapeApronPlan({roads=[],extent=1600,segments=160,seed
   // to form an abrupt bank immediately beyond the road-clearance strip.
   const gradeLimitedHeight=Math.min(naturalHeight,Math.max(0,nearest-flatRoadClearance)*maxRoadsideGrade);
   const height=Number.isFinite(gradeLimitedHeight)?gradeLimitedHeight:naturalHeight,index=iz*side+ix,microNearest=Math.min(nearest,flatRoadClearance+160),micro=sampleMicroRelief(x,z,microNearest);
-  roadDistances[index]=microNearest;microRelief[index]=micro;heights[index]=Math.max(0,Math.min(height+micro,Math.max(0,microNearest-flatRoadClearance)*maxRoadsideGrade));positions.push(x,-.13+heights[index],z);
+  roadDistances[index]=microNearest;gradeDistances[index]=Number.isFinite(nearest)?nearest:flatRoadClearance+1600;microRelief[index]=micro;heights[index]=Math.max(0,Math.min(height+micro,Math.max(0,nearest-flatRoadClearance)*maxRoadsideGrade));positions.push(x,-.13+heights[index],z);
  }
  // Enforce a Euclidean grade ceiling on the indexed terrain before mesh emission.
  // The component cap is divided by sqrt(2), so simultaneous X/Z gradients remain
@@ -80,8 +80,8 @@ export function createLandscapeApronPlan({roads=[],extent=1600,segments=160,seed
  const heightAt=(x,z)=>{
   if(!Number.isFinite(x)||!Number.isFinite(z)||x< -extent||x>extent||z< -extent||z>extent)return 0;
   const gx=(x+extent)/step,gz=(z+extent)/step,ix=Math.min(segments-1,Math.floor(gx)),iz=Math.min(segments-1,Math.floor(gz)),tx=gx-ix,tz=gz-iz;
-  const coarse=interpolateGrid(heights,gx,gz,ix,iz,tx,tz),coarseMicro=interpolateGrid(microRelief,gx,gz,ix,iz,tx,tz),nearest=interpolateGrid(roadDistances,gx,gz,ix,iz,tx,tz);
-  const detailed=coarse+sampleMicroRelief(x,z,nearest)-coarseMicro,gradeCeiling=Math.max(0,nearest-flatRoadClearance)*maxRoadsideGrade;
+  const coarse=interpolateGrid(heights,gx,gz,ix,iz,tx,tz),coarseMicro=interpolateGrid(microRelief,gx,gz,ix,iz,tx,tz),nearest=interpolateGrid(roadDistances,gx,gz,ix,iz,tx,tz),gradeNearest=interpolateGrid(gradeDistances,gx,gz,ix,iz,tx,tz);
+  const detailed=coarse+sampleMicroRelief(x,z,nearest)-coarseMicro,gradeCeiling=Math.max(0,gradeNearest-flatRoadClearance)*maxRoadsideGrade;
   return clamp(Math.min(detailed,gradeCeiling),0,maxRelief+detailMaxRelief+1.15);
  };
  return Object.freeze({positions:Object.freeze(positions),indices:Object.freeze(indices),segments,extent,vertexCount:(segments+1)**2,triangleCount:indices.length/3,heightAt,coarseHeightAt,detailExtent,detailMaxRelief,maxRelief,maxRoadsideGrade,landform,roadCandidateChecks});
