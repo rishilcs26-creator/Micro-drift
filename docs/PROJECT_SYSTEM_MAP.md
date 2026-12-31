@@ -1915,3 +1915,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Integrated it into the live physics frame after the authoritative engine step, using the simulated vehicle position. Crossing events are recorded in runtime diagnostics and show the next destination name.
 - This is a transition trigger only. It does not yet change map selection or reset the vehicle; asynchronous world preparation and safe vehicle-state transfer remain the next step.
 - Corrected the connector-road regression assertion to match the actual returned destination-loop gate and regional-road properties.
+
+
+## Rebuild slice — vehicle-preserving destination handoff primitive
+
+- Added a validated handoff primitive for placing the existing player engine and vehicle at the next destination's inbound gate. It rotates the world-space velocity vector to the new inbound heading and offsets the spawn inward from the gate.
+- The primitive mutates only world pose/velocity and grounded vertical state. It does not call engine reset and preserves powertrain, boost charge, tyre condition/temperature/pressure, brake temperature, damage, and other live engine state.
+- Destination terrain elevation is validated before mutation, so invalid samples fail atomically. Tests cover state preservation, velocity rotation, terrain failure rollback and malformed inputs.
+- This primitive is not yet called by the live gate event: seamless handoff still requires staged destination world preparation and an atomic scene/collision/terrain swap. Automatic map transitions are not claimed.
