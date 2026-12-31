@@ -996,3 +996,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Added deterministic planner and all-eleven-destination integration tests, including exact gateway-to-perimeter endpoint connectivity.
 - Meshy reports 115 credits but zero model downloads remaining on the Free plan. fal's connected account currently reports a billing block. No generated GLB can currently be exported into the game repository through those asset connectors; this batch therefore uses the connected GitHub engineering workflow and existing procedural Three.js architecture pipeline.
 - GitHub Actions syntax and full regression must pass on the exact final PR head. Browser rendering, collider traversal and target-PC performance are still outstanding.
+
+
+## Build 589 — remove player-facing test cards without disabling autonomous QA
+
+- Remove the Drive System Diagnostics and Live Gameplay Diagnostics cards from both player entrypoints, including the isolated drive-test button, copy/export controls, report output, status badge and the obsolete background testing-car report note.
+- Remove their CSS and player-side report handlers, the public `window.__macroDriftRuntime` snapshot bridge and the public `window.__macroDriftQaFleet` bridge. Remove unused frame/input/session diagnostic counters and keep the trusted-input guard on the menu button.
+- Preserve the internal 2,200-agent open-world QA fleet, six driving profiles, independent vehicle engines, selected-map rendered-collider and exact terrain samplers, adaptive idle scheduling and local telemetry checkpoints. The fleet remains developer/runtime infrastructure and is not surfaced in the player UI.
+- Keep startup failure reporting, WebGL context recovery and internal error handling needed by the actual game. Add regression assertions that both HTML entrypoints and styles contain no player diagnostics while production main still starts the hidden fleet with 200 agents per map and exact sampler bindings.
+- Exact-head full regression and exact-commit Pages deployment are required. Browser gameplay and target-PC performance remain separate release checks.
