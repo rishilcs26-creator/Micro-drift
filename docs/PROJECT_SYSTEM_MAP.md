@@ -1277,3 +1277,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The renderer builds broadleaf, conifer, umbrella, irregular and low scrub canopy geometry from each destination profile; trunk height/radius and canopy placement are profile-driven.
 - Geometry remains shared by the three instanced species groups within each map, preserving instancing and existing foliage wind/translucency shaders.
 - Browser visual review and target-PC vegetation draw-call, memory and frame-time profiling remain required.
+
+
+## Build 532 — destination-specific facade window systems
+
+- Added eleven authored window layout families to `src/openWorldArchitecture.js`: ribbon, panoramic, punched, vertical, clerestory, bay, corner, arched, industrial, farm and slit.
+- Each layout is dimensioned from the actual building footprint and height, then rendered through the existing instanced static-box batcher with shared glazing, frame and trim materials. This increases instance count without intentionally adding material batches/draw calls.
+- Added consistent entry doors, lintels, jambs, sills and selected mullion/arch details. Destination palette identity is read from the architecture LOD cell's palette, so streamed cells do not silently fall back to the Alpine/default facade.
+- Added tests for eleven unique window families, safe layout dimensions, deterministic output and destination propagation through LOD rendering.
+- Runtime visual inspection, actual instance counts and target-PC frame-time benchmarking remain required; this does not yet replace box-based architecture with authored mesh assets.
