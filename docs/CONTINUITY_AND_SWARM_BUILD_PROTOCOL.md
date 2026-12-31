@@ -3,7 +3,7 @@
 **Last refreshed:** 2026-12-31  
 **Canonical repository:** https://github.com/rishilcs26-creator/Micro-drift  
 **Canonical branch:** `main`  
-**Verified main HEAD at refresh:** `4e84a45df9aab5395a0faf726e11ecc97bb0d83e`
+**Verified main HEAD at refresh:** `4bf83f6e6d628dafb916006fde52fa32c174cdbb`
 
 This repository, not a long ChatGPT transcript, is the durable source of truth. A new chat/developer must resume from this file and `docs/PROJECT_SYSTEM_MAP.md` without asking the user to repeat decisions.
 
@@ -945,3 +945,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Add stress tests for 1,200 separated roads and long-segment crossings, plus a real all-eleven-destination geometry/connectivity integration test.
 - Rebase on current mainline after the parallel integration wave; require full Node CI and exact-commit Pages deployment before publication.
 - Outstanding: bridge/tunnel layer semantics, actual browser map-to-map visual review, full-world physical collision QA and target-PC build-time/VRAM profiling.
+
+
+## Build 581 — live-world collision QA integration
+
+- The 2,200-agent fleet now has an independent query cursor over the selected destination's static collision broadphase. QA shares immutable cell/collider records but owns its own query epoch and WeakMap deduplication state, avoiding mutation of player broadphase state.
+- The selected open-world destination binds its generated static collision grid to QA after world construction. Existing route rail colliders remain active and are combined with the selected world's query grid. Rebuilding the world clears stale map bindings before constructing the next destination.
+- Per-agent `worldCollisionSteps` and per-map world-collision agent/step totals are checkpointed separately from route collision counts. Old checkpoints remain compatible through zero-default restoration.
+- Scope: only the currently built destination has its rendered static grid bound at a time. The other ten destinations retain route and analytical survey coverage until selected. This is not simultaneous full-collider coverage or proof of physical off-road traversal across all maps.
+- Focused tests cover query cursor isolation, route-collider preservation, bind/clear lifecycle, telemetry, checkpoint recovery and production wiring. Require exact-head full regression and exact-commit Pages deployment before calling this milestone complete. Browser collision feel and target-PC performance remain outstanding.
