@@ -19,6 +19,6 @@ test('main scene uses destination road roughness, normal strength and texture re
  const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(source,/getOpenWorldRoadMaterialProfile\(map\.id\)/);
  assert.match(source,/texturedMaterial\(map\.road,'asphalt',roadMaterialProfile\.roughness/);
- assert.match(source,/normalScale:new THREE\.Vector2\(roadMaterialProfile\.normalStrength/);
+ assert.match(source,/bumpScale:\.028,normalScale:new THREE\.Vector2\(roadMaterialProfile\.normalStrength/);
  assert.match(source,/setSurfaceRepeat\('asphalt',roadMaterialProfile\.repeat\)/);
 });
