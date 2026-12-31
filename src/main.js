@@ -211,7 +211,7 @@ import { auditOpenWorldRoadNetwork } from './openWorldRoadNetworkAudit.js?v=regi
 import { createRegionalTerrainLodPlan } from './openWorldTerrainLod.js?v=build-529-budget-compatible-high-detail-terrain-1';
 import { createMspTerrainLodLifecycle } from './mspTerrainLodLifecycle.js?v=build-600-spatial-terrain-chunk-keys-1';
 import { snapshotOpenWorldTerrainRuntime } from './openWorldTerrainRuntimeTelemetry.js?v=build-502-terrain-buffer-content-audit-1';
-import { createDistantMountainRangePlan } from './openWorldDistantMountains.js?v=full-scale-distant-mountains-1';
+import { createDistantMountainRangePlan } from './openWorldDistantMountains.js?v=full-scale-distant-mountains-1&build-606-mountain-range-profile-guard-1';
 import { createContinuousMountainBeltPlan, sampleContinuousMountainBeltHeight } from './openWorldMountainBelt.js?v=foothill-transition-1';
 import { createMountainRockStrataPlan } from './openWorldMountainRockStrata.js?v=mountain-rock-strata-1';
 import { createMountainCliffTransitionPlan } from './openWorldMountainCliffTransitions.js?v=mountain-cliff-transitions-1';
@@ -1193,7 +1193,10 @@ function buildWorld() {
     openWorldTerrainHeightSampler=apron.heightAt;
     // Build the detailed mountain heightfield before terrain consumers and ecology.
     mountainProfile=getOpenWorldMountainProfile(map.id);
-    mountainPlan=createDistantMountainRangePlan({seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+307,layers:destinationProfile.relief<28?1:destinationProfile.relief<60?2:3,peaksPerLayer:destinationProfile.relief<28?20:36,innerRadius:destinationProfile.relief<28?2500:destinationProfile.landform==='marine-cliffs'?2050:1650,layerSpacing:520,minHeight:destinationProfile.relief<28?35:Math.max(75,destinationProfile.relief*.85),maxHeight:destinationProfile.relief<28?95:Math.max(180,destinationProfile.relief*2.45),widthScale:mountainProfile.peakWidthScale});
+    const mountainRelief=Number.isFinite(destinationProfile?.relief)?Math.max(0,Math.min(250,destinationProfile.relief)):118;
+    const mountainWidthScale=Number.isFinite(mountainProfile?.peakWidthScale)?Math.max(.65,Math.min(1.6,mountainProfile.peakWidthScale)):1;
+    const mountainSeed=Math.max(0,Object.keys(ACTIVE_MAPS).indexOf(map.id)+307);
+    mountainPlan=createDistantMountainRangePlan({seed:mountainSeed,layers:mountainRelief<28?1:mountainRelief<60?2:3,peaksPerLayer:mountainRelief<28?20:36,innerRadius:mountainRelief<28?2500:destinationProfile.landform==='marine-cliffs'?2050:1650,layerSpacing:520,minHeight:mountainRelief<28?35:Math.max(75,mountainRelief*.85),maxHeight:mountainRelief<28?95:Math.max(180,mountainRelief*2.45),widthScale:mountainWidthScale});
     mountainBelt=createContinuousMountainBeltPlan({peaks:mountainPlan.peaks,innerRadius:1350,outerRadius:3650,angularSegments:384,radialSegments:64,baseHeight:18,radialSpread:mountainProfile.radialSpread,angularSpread:mountainProfile.angularSpread,geologyAmplitude:mountainProfile.geologyAmplitude,blendPower:mountainProfile.blendPower,foothillLift:mountainProfile.foothillLift,foothillStart:.025,foothillEnd:.56,valleyDepth:mountainProfile.valleyDepth,roads:trackData.roads,roadClearance:34,roadBlend:76});
     const apronHeightAt=openWorldTerrainHeightSampler;
     openWorldTerrainHeightSampler=(x,z)=>Math.max(apronHeightAt?.(x,z)??0,sampleContinuousMountainBeltHeight(mountainBelt,x,z));
