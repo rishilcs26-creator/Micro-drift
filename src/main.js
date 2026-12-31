@@ -185,6 +185,7 @@ import { createMountainStreamFlowConfig } from './openWorldStreamFlow.js?v=mount
 import { createScenicStopPlan } from './openWorldScenicStops.js?v=scenic-stops-1';
 import { createOpenWorldOuterSettlementDiscoveryStops } from './openWorldOuterSettlementDiscoveryStops.js?v=outer-settlement-discovery-sites-1';
 import { createOpenWorldRemoteTrailDiscoveryStops } from './openWorldRemoteTrailDiscoveryStops.js?v=build-590-remote-lookout-discoveries-1';
+import { createOpenWorldRemoteLookoutAccessPads } from './openWorldRemoteLookoutAccessPads.js?v=build-592-remote-lookout-access-aprons-1';
 import { createOpenWorldScenicStopColliders } from './openWorldScenicStopCollision.js?v=build-590-nineteen-scenic-collisions-1';
 import { createOpenWorldDiscoveryPlan, findNearbyOpenWorldDiscovery, countOpenWorldDiscoveries } from './openWorldDiscoveries.js?v=build-590-nineteen-open-world-discoveries-1';
 import { createOpenWorldDiscoveryLandmarkPlan, buildOpenWorldDiscoveryLandmarks } from './openWorldDiscoveryLandmarks.js?v=physical-discovery-landmarks-1';
@@ -1528,6 +1529,23 @@ function buildWorld() {
         discoveryWildlife=buildDiscoveryWildlife({plan:discoveryWildlifePlan,THREE,scene,mat});discoveryWildlifeClock=0;discoveryWildlifeTime=0;
         const stopDeckMaterial=mat(0x77766f,.92,0),stopEdgeMaterial=mat(0xb0a28a,.84,0);
         const stopTimberMaterial=mat(0x59432f,.9,0),stopMetalMaterial=mat(0x30383b,.55,.58);
+         const lookoutAccessPads=createOpenWorldRemoteLookoutAccessPads({stops:scenicStops.stops});
+         const lookoutApronMaterial=mat(0x34393c,.96,0),lookoutApronEdgeMaterial=mat(0x8a8b83,.9,0);
+         for(const pad of lookoutAccessPads.pads){
+           const segmentLength=pad.length/pad.segments;
+           for(let segment=0;segment<pad.segments;segment++){
+             const along=(segment+.5)*segmentLength-pad.length*.5;
+             const x=pad.x+Math.sin(pad.yaw)*along,z=pad.z+Math.cos(pad.yaw)*along;
+             const groundY=sampleOpenWorldGroundHeight(x,z);
+             addBox(scene,pad.width,.12,segmentLength+.2,lookoutApronMaterial,x,groundY+.06,z,0,pad.yaw,0);
+           }
+           for(const side of [-1,1]){
+             const x=pad.x+Math.cos(pad.yaw)*side*(pad.width*.5-.24),z=pad.z-Math.sin(pad.yaw)*side*(pad.width*.5-.24);
+             const groundY=sampleOpenWorldGroundHeight(x,z);
+             addBox(scene,.16,.1,pad.length,lookoutApronEdgeMaterial,x,groundY+.12,z,0,pad.yaw,0);
+           }
+         }
+
         for(const stop of scenicStops.stops){
           addBox(scene,stop.length,.22,stop.width,stopDeckMaterial,stop.x,.02,stop.z,0,stop.yaw,0);
           addBox(scene,stop.length-.6,.08,.32,stopEdgeMaterial,stop.x,.17,stop.z+Math.cos(stop.yaw)*(stop.width*.5-.35),0,stop.yaw,0);
