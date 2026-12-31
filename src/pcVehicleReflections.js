@@ -84,6 +84,7 @@ export function stepPCVehicleReflections(state,{dt,renderer,car}={}){
  if(!shouldRefresh)return false;
  state.camera.position.copy(car.position);state.camera.position.y+=.85;
  const wasVisible=car.visible,shadowMap=renderer.shadowMap,wasShadowAutoUpdate=shadowMap?.autoUpdate;
+ let captureError=null,restoreError=null;
  try{
   car.visible=false;
   if(shadowMap)shadowMap.autoUpdate=false;
@@ -92,9 +93,10 @@ export function stepPCVehicleReflections(state,{dt,renderer,car}={}){
   state.lastCapturePosition={x:car.position.x,y:car.position.y,z:car.position.z};
   const q=car.quaternion;state.lastCaptureQuaternion=q?{x:q.x,y:q.y,z:q.z,w:q.w}:null;
   state.idleElapsed=0;
- }finally{
-  car.visible=wasVisible;
-  if(shadowMap)shadowMap.autoUpdate=wasShadowAutoUpdate;
- }
+ }catch(error){captureError=error;}
+ try{car.visible=wasVisible;}catch(error){restoreError=error;}
+ try{if(shadowMap)shadowMap.autoUpdate=wasShadowAutoUpdate;}catch(error){if(restoreError===null)restoreError=error;}
+ if(captureError!==null)throw captureError;
+ if(restoreError!==null)throw restoreError;
  return true;
 }

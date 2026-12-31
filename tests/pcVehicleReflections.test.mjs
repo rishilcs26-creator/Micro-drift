@@ -137,3 +137,28 @@ test('reflection teardown still disposes cube target when a material restore thr
  assert.equal(state.target,null);
  assert.equal(state.materialBindings.size,0);
 });
+
+
+test('reflection capture restores shadow updates even when vehicle visibility restoration throws',()=>{
+ const f=fixture(),state=createPCVehicleReflectionState();
+ configurePCVehicleReflections(state,{...f,profile:{...getPCVehicleReflectionProfile('standard'),interval:.1}});
+ let visible=true,shadowAutoUpdate=true,shadowRestoreAttempts=0;
+ Object.defineProperty(f.car,'visible',{get(){return visible;},set(value){if(value===true)throw new Error('visibility restore failed');visible=value;},configurable:true});
+ Object.defineProperty(f.renderer.shadowMap,'autoUpdate',{get(){return shadowAutoUpdate;},set(value){if(value===true)shadowRestoreAttempts++;shadowAutoUpdate=value;},configurable:true});
+ assert.throws(()=>stepPCVehicleReflections(state,{dt:.1,renderer:f.renderer,car:f.car}),/visibility restore failed/);
+ assert.equal(visible,false);
+ assert.equal(shadowAutoUpdate,true);
+ assert.equal(shadowRestoreAttempts,1);
+});
+
+test('reflection capture preserves the GPU error while attempting both state restorations',()=>{
+ const f=fixture(),state=createPCVehicleReflectionState();
+ configurePCVehicleReflections(state,{...f,profile:{...getPCVehicleReflectionProfile('standard'),interval:.1}});
+ let visible=true,shadowAutoUpdate=true,shadowRestoreAttempts=0;
+ Object.defineProperty(f.car,'visible',{get(){return visible;},set(value){if(value===true)throw new Error('visibility restore failed');visible=value;},configurable:true});
+ Object.defineProperty(f.renderer.shadowMap,'autoUpdate',{get(){return shadowAutoUpdate;},set(value){if(value===true)shadowRestoreAttempts++;shadowAutoUpdate=value;},configurable:true});
+ state.camera.update=()=>{throw new Error('capture GPU failure');};
+ assert.throws(()=>stepPCVehicleReflections(state,{dt:.1,renderer:f.renderer,car:f.car}),/capture GPU failure/);
+ assert.equal(shadowAutoUpdate,true);
+ assert.equal(shadowRestoreAttempts,1);
+});

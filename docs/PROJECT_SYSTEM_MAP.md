@@ -1094,3 +1094,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The first cleanup error is rethrown after all cleanup attempts; runtime state is reset so a subsequent teardown is harmless.
 - Regression tests inject camera-removal and material-restoration failures and verify remaining resources are still released.
 - This establishes best-effort lifecycle behaviour in the Node harness; it does not prove browser GPU-driver resource reclamation or target-PC performance.
+
+
+## PC reflection capture transaction — Build 512
+
+- Reflection capture now records GPU/camera capture failures separately from restoration failures.
+- Vehicle visibility and renderer shadow auto-update are restored in independent guarded attempts, so a visibility setter failure cannot skip shadow restoration.
+- The original capture exception takes precedence; otherwise the first restoration exception is rethrown after both restoration attempts.
+- Added fault-injection regressions for visibility restoration failure and simultaneous capture/restoration failure.
+- This is deterministic lifecycle coverage, not proof of successful GPU rendering or driver-level resource health.
