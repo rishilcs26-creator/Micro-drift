@@ -683,3 +683,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - PR #868 merged as `a380dca36d57ebc6a77ece19028eb718f0cadb43`.
 - Exact-commit Pages deployment run `52915496286` is pending at this handoff; do not report publication until it succeeds.
 - The eleven destination profiles now control pool/waterfall colour, roughness, opacity, ripple response and bank/shore/foam colours. Visual browser inspection and target-PC profiling remain outstanding.
+
+
+## Session update — Build 548
+
+- Build 535 asphalt profiles are on main via PR #862 (`78eebe43c6c148379507f5b5be1d2dc709503ba4`), exact validation passed and Pages run `52915197253` succeeded.
+- A follow-up review found the first profile integration dropped the prior `bumpScale:.028`. Restored both bump and normal scales directly on main in commit `8821696059e8a544682d7275235feedfb2ed08ab`; deployment run `52915420935` was in progress at the last check.
+- Build 548 adds the full-regression guard for that compatibility requirement. Exact-head CI pending.
+- Destination water material profiles were integrated concurrently in PR #868; preserve that latest mainline work. The 256-segment terrain tier is already integrated via PR #859.
