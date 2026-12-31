@@ -71,3 +71,11 @@ export function getCollisionSpatialGridStats(grid){
  const cellCount=grid.cells.size;
  return Object.freeze({cellSize:grid.cellSize,cellCount,segmentCount:grid.segmentCount,circleCount:grid.circleCount,globalSegments:grid.globalSegments.length,globalCircles:grid.globalCircles.length,overflowSegments:grid.overflowSegmentCount??grid.globalSegments.length,overflowCircles:grid.overflowCircleCount??grid.globalCircles.length,invalidSegments:grid.invalidSegmentCount??0,invalidCircles:grid.invalidCircleCount??0,segmentReferences,circleReferences,totalCellReferences:segmentReferences+circleReferences,averageSegmentsPerCell:cellCount?Number((segmentReferences/cellCount).toFixed(2)):0,averageCirclesPerCell:cellCount?Number((circleReferences/cellCount).toFixed(2)):0,maxSegmentsPerCell,maxCirclesPerCell,maxTotalPerCell,maxCellsPerCollider:grid.maxCellsPerCollider??null,queryCount:grid.queryEpoch??0});
 }
+
+
+// Independent query cursor over shared immutable broadphase cells. This lets
+// autonomous QA and the player share collider records without sharing epochs.
+export function createCollisionSpatialGridQueryView(grid){
+ if(!grid||!(grid.cells instanceof Map)||!Array.isArray(grid.globalSegments)||!Array.isArray(grid.globalCircles)||!(grid.lastSeen instanceof WeakMap))throw new TypeError('A collision spatial grid is required');
+ return {cellSize:grid.cellSize,cells:grid.cells,globalSegments:grid.globalSegments,globalCircles:grid.globalCircles,segmentCount:grid.segmentCount,circleCount:grid.circleCount,queryEpoch:0,lastSeen:new WeakMap()};
+}
