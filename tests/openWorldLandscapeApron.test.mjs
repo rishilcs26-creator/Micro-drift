@@ -128,6 +128,7 @@ test('quintic terrain fades have flat endpoints and smooth monotonic transitions
 test('roadside terrain rise is grade-limited from the flat road-clearance datum',()=>{
  const gradeLimit=.18;
  const plan=createLandscapeApronPlan({roads:[{x:0,z:0,yaw:0,length:600,width:24}],extent:900,segments:180,roadClearance:24,maxRoadsideGrade:gradeLimit,maxRelief:90,detailExtent:0});
+ assert.ok(plan.gradeRelaxationUpdateCount>0,'spatial grade relaxation should constrain neighbouring terrain vertices');
  let previous=0;
  for(let x=0;x<=220;x+=2){
   const height=plan.heightAt(x,0);
@@ -159,7 +160,7 @@ test('sub-grid relief is deterministic, road-faded and has bounded local grade',
  assert.equal(a.heightAt(0,0),0,'road centre remains flat');
  let maxStep=0;
  for(let px=-700;px<700;px+=4)maxStep=Math.max(maxStep,Math.abs(a.heightAt(px+1,260)-a.heightAt(px,260)));
- assert.ok(maxStep<.45,'microrelief must not introduce a sharp roadside grade');
+ assert.ok(maxStep<.235,'microrelief must remain within the roadside local-grade budget');
 });
 
 
@@ -179,5 +180,16 @@ test('main passes the destination-authored landform into the shared sampler',asy
  const {readFile}=await import('node:fs/promises');
  const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(source,/landform:destinationProfile\.landform/);
- assert.match(source,/destination-landform-morphology-1/);
+ assert.match(source,/destination-landform-grade-continuity-3/);
+});
+
+
+test('roadside grade relaxation bounds every horizontal and vertical terrain-grid edge',()=>{
+ const segments=48,extent=900,grade=.18,plan=createLandscapeApronPlan({roads:[{x:0,z:0,yaw:0,length:600,width:24}],extent,segments,roadClearance:24,maxRoadsideGrade:grade,maxRelief:90,detailExtent:0});
+ const side=segments+1,step=extent*2/segments,limit=grade*step/Math.SQRT2+1e-4;
+ for(let z=0;z<side;z++)for(let x=0;x<side;x++){
+  const i=(z*side+x)*3+1,y=plan.positions[i];
+  if(x+1<side)assert.ok(Math.abs(plan.positions[i+3]-y)<=limit,'horizontal terrain vertex grade');
+  if(z+1<side)assert.ok(Math.abs(plan.positions[i+side*3]-y)<=limit,'vertical terrain vertex grade');
+ }
 });
