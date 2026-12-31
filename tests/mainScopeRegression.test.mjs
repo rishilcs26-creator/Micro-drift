@@ -388,12 +388,15 @@ test('mobile PWA manifest and service worker provide install metadata and bounde
 });
 
 
-test('imported map GLBs are loaded into the active scene with duplicate terrain and unvalidated drive layers gated',()=>{
+test('imported map GLBs preserve all original mesh layers while physics alignment remains gated',()=>{
   assert.match(main,/importedMapAssetLoader\.load\(map\.geometryAsset/);
   assert.match(main,/scene=new THREE\.Scene\(\);loadImportedMapGeometry\(map,scene\)/);
-  assert.match(main,/node\.name==='Base'\)\{node\.visible=false/);
-  assert.match(main,/node\.name==='Roads'\|\|node\.name==='Paths & Trails'\)\{\s*node\.visible=false/);
-  assert.match(main,/layerCounts\.rendered\+\+/);
+  assert.match(main,/node\.visible=true/);
+  assert.doesNotMatch(main,/node\.name==='Base'\)\{node\.visible=false/);
+  assert.doesNotMatch(main,/node\.name==='Roads'\|\|node\.name==='Paths & Trails'\)\{\s*node\.visible=false/);
+  assert.match(main,/layerCounts\.terrain\+\+/);
+  assert.match(main,/layerCounts\.roads\+\+/);
+  assert.match(main,/layerCounts\.trails\+\+/);
   assert.match(main,/imported-map-geometry-ready/);
   assert.match(main,/imported-map-geometry-unavailable/);
 });
