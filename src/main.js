@@ -116,6 +116,7 @@ import { createTrackSurfaceDetails } from './trackSurfaceSystem.js?v=surface-wea
 import { buildTrackRibbon } from './trackRibbon.js?v=continuous-road-ribbon-1';
 import { getRoadSurfaceElevationProfile } from './roadSurfaceElevation.js?v=build-529-road-terrain-clearance-1';
 import { buildBridgePlan } from './roadsideInfrastructure.js?v=roadside-bridges-1';
+import { buildBridgePortalDetails } from './roadBridgePortalDetail.js?v=build-551-engineered-bridge-portals-1';
 import { createOpenWorldBridgeColliders } from './openWorldBridgeCollision.js?v=road-bridge-pier-colliders-1';
 import { buildRoadsideLighting, createRoadsideLightingPlan } from './roadsideLighting.js?v=track-markings-1&build-489-shared-lamp-plan-1';
 import { createOpenWorldRoadsideLampColliders } from './openWorldRoadsideLampCollision.js?v=build-489-roadside-lamp-collisions-1';
@@ -1927,6 +1928,7 @@ function buildWorld() {
       addBox(scene,.12,.52,.12,bridgeAccent,x,5.02,z,0,yaw,0);
     }
   }
+  buildBridgePortalDetails({bridges:bridgePlan,clearance:5.2,accent:map.accent,addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(scene,w,h,d,material,x,y,z,rx,ry,rz),mat});
   // Stage 4: legacy circuit surfacing. Raised edge rumble strips, broken
   // centre dashes and inset reflector studs clarify the racing line at speed.
   // These are visual-only static batches; they do not alter collision or grip.
