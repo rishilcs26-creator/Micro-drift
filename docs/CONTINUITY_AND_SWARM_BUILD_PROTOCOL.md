@@ -182,3 +182,11 @@ Update this handoff and the living system map after every meaningful integration
 - Build 485 reintroduces the eleven-destination terrain soak on the current mainline after the earlier PR #747 became non-mergeable due to its stale base. The original exact-head regression run #52899065700 passed; the soak is now being revalidated against Build 484 adjacency-health telemetry.
 - Build 485 checks bounded two-chunk-per-tick route traversal, live scene topology, geometry buffers, 100-chunk destination coverage, queue convergence and settled planner memory totals.
 - This remains Node-level integration coverage, not browser visual traversal or target-PC benchmarking. Merge only after the new exact head passes full validation.
+
+
+## Session update — 2026-12-31 (Build 487 resumable QA fleet)
+
+- Build 486's initial full validation run #52899797952 exposed a test expectation issue in the callback-failure case; the scheduler's round-robin behavior continued as designed. A focused correction was made on the original branch, but that branch became non-mergeable against main.
+- Build 487 recreates the fleet work from current main and extends it with versioned checkpoints, exact configuration/order validation, caller-controlled agent-state serialization/restoration, persisted per-agent telemetry/coverage, and min/max scheduling fairness indicators.
+- Checkpoint tests verify cursor and state continuity, coverage/counter restoration, and rejection of incompatible map/agent layouts.
+- Checkpoints are explicit serializable data only; no implicit browser persistence or automatic background simulation is enabled. Full exact-head validation is required before merge.
