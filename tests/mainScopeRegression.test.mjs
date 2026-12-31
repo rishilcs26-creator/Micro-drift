@@ -312,13 +312,16 @@ test('map selection only changes the pending destination and never rebuilds or r
   assert.match(main,/if\(builtWorldMapId!==activeMapId\)\{\$\('menu'\)\.classList\.add\('hidden'\);launchSelectedGame\(\);return;\}/);
 });
 
-test('imported map terrain base and unvalidated drive surfaces stay hidden while scenery can render',()=>{
+test('imported map source terrain, roads, trails and scenery are all renderable',()=>{
   assert.match(main,/function loadImportedMapGeometry\(map,targetScene\)/);
-  assert.match(main,/The imported elevation is already consumed by the active terrain sampler/);
   assert.match(main,/node\.name==='Base'/);
-  assert.match(main,/node\.name==='Roads'\|\|node\.name==='Paths & Trails'/);
-  assert.match(main,/node\.visible=false;layerCounts\.hiddenUnvalidatedDriveSurfaces\+\+;return;/);
+  assert.match(main,/node\.name==='Roads'/);
+  assert.match(main,/node\.name==='Paths & Trails'/);
   assert.match(main,/node\.visible=true/);
+  assert.match(main,/layerCounts\.terrain\+\+/);
+  assert.match(main,/layerCounts\.roads\+\+/);
+  assert.match(main,/layerCounts\.trails\+\+/);
+  assert.doesNotMatch(main,/hiddenUnvalidatedDriveSurfaces/);
 });
 
 test('imported map scenery loader protects against stale requests and is wired into world construction',()=>{
