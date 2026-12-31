@@ -1074,3 +1074,13 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Wired the isolated QA runtime to shared world configuration and exposed `worldChunkKey`, `worldChunkX` and `worldChunkZ` through agent telemetry. Existing generated-road routes, exact selected-map collision/ground sampling, checkpoint lifecycle and separate player physics remain intact.
 - Kept the already merged `src/mspChunkLifecycle.js` scheduler as an isolated foundation; it is not yet wired to Three.js world layers or asset disposal. A later integration must adopt it one layer at a time.
 - Added all-eleven-map foundation and telemetry regressions; refreshed both entrypoint cache keys and living architecture documentation. Exact-head CI is pending.
+
+
+## Build 599 — MSP terrain LOD lifecycle integration (2026-12-31)
+
+- Branch: `build/599-terrain-lod-chunk-lifecycle-integration`, based on merged Build 598 commit `e0648d13e5be5bc9c020705b35d48e6529dee747`.
+- Added `src/mspTerrainLodLifecycle.js` to connect the MSP scheduler to the existing 100 regional terrain LOD meshes per destination. Every active mesh is tracked under a stable map/chunk/LOD key.
+- LOD replacement is transactional at the mesh boundary: request/load the new generation, apply the existing `applyTerrainChunk` callback (which owns Three.js geometry replacement/disposal), mark the new generation resident, then release the old lifecycle record. Two spare resident slots allow safe overlap with the 100 active chunks.
+- Existing terrain geometry build budget remains two replacements per physics tick. Runtime diagnostics expose active, resident, queued, loading and unloading counts.
+- Tests cover initial residency, LOD replacement, failed replacement preserving the previous resident record and invalid capacities. This is not yet player-distance chunk streaming and does not wire roads/architecture/vegetation/collision into the scheduler.
+- Exact-head CI and browser map-switch/terrain-seam review remain pending.

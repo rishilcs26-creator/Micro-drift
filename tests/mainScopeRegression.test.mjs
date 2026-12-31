@@ -272,3 +272,11 @@ test('MSP world foundation is loaded by the QA runtime and both game entrypoints
  const index=readFileSync(new URL('../index.html',import.meta.url),'utf8'),classic=readFileSync(new URL('../classic-race.html',import.meta.url),'utf8');
  assert.match(index,/build-598-msp-world-foundations-1/);assert.match(classic,/build-598-msp-world-foundations-1/);
 });
+
+test('MSP chunk lifecycle owns regional terrain LOD mesh replacements and diagnostics',()=>{
+ assert.ok(main.includes('createMspTerrainLodLifecycle'));
+ assert.ok(main.includes('openWorldTerrainLifecycle.applyChanged(changedTerrainChunks)'));
+ assert.ok(main.includes('terrainChunkLifecycle:openWorldTerrainLifecycle?.snapshot?.()??null'));
+ const index=readFileSync(new URL('../index.html',import.meta.url),'utf8'),classic=readFileSync(new URL('../classic-race.html',import.meta.url),'utf8');
+ assert.match(index,/build-599-terrain-lod-chunk-lifecycle-1/);assert.match(classic,/build-599-terrain-lod-chunk-lifecycle-1/);
+});
