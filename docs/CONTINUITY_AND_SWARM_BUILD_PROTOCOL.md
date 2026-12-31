@@ -395,3 +395,11 @@ Update this handoff and the living system map after every meaningful integration
 - Every material binding restoration is attempted; the binding map is cleared; cube render-target disposal is attempted; state is reset; then the first cleanup error is rethrown.
 - Added fault-injection regressions for camera removal and material restoration failures.
 - Full exact-head validation is required before merge. Node lifecycle tests are not browser GPU-driver leak proof or target-PC profiling.
+
+
+## Session update — 2026-12-31 (Build 512 PC reflection capture restoration)
+
+- Hardened the dynamic vehicle reflection capture transaction: vehicle visibility and renderer shadow auto-update restoration now run independently.
+- Capture errors remain the primary error; if capture succeeds but restoration fails, the first restoration error is surfaced after all restoration attempts.
+- Added two fault-injection regressions, including simultaneous GPU capture and visibility-restoration failures.
+- Full exact-head regression validation is required before merge. Browser/GPU inspection and target-PC profiling remain separate.
