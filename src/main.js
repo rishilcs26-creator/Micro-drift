@@ -1731,7 +1731,7 @@ function buildWorld() {
       proxyGroup.name='open-world-architecture-proxy-cell-'+cell.key;
       proxyGroup.visible=false;
       buildOpenWorldArchitecture({
-        plan:{buildings:cell.buildings},
+        plan:{buildings:cell.buildings,palette:architecturePlan.palette},
         addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(detailGroup,w,h,d,material,x,y,z,rx,ry,rz),
         mat
       });
