@@ -1616,3 +1616,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Clear stale collision and terrain sampler bindings on each map rebuild. Only the currently built destination has live rendered-collider and exact rendered-ground QA at a time; the other ten continue generated-road and analytical terrain coverage until selected.
 - Preserve six driving profiles, 2,200 logical agents, adaptive idle scheduling, checkpoints, surface-aware tyre physics and player-engine isolation. Tests cover route topology/assignment across all eleven destinations, exact tyre callback identity/values, independent collision queries, map binding/clearing and checkpoint continuity.
 - Scope boundary: this does not claim simultaneous full-world physical traversal or target-PC performance. Browser collision feel and target-PC frame/VRAM profiling remain required.
+
+
+## Build 588 — connected remote trails and mixed-use settlement fabric
+
+- Add eight deterministic remote scenic access trails from the eight regional outer nodes to one continuous highland perimeter loop (64 ring segments), all included in the generated road/ribbon graph.
+- Add a mixed-use street fabric to each of the eight outer settlements: eight local paths per settlement (main street, four gateways, two cross streets and one market lane), plus four distinct district types (residential, market, workshop and farmstead). This yields 64 local paths and 32 additional district records per destination.
+- Preserve the four inner POIs and eight outer settlement anchors; the combined `districts` collection now contains 44 records per destination (12 core plus 32 settlement-fabric districts).
+- Reuse the shared deterministic graph in map streaming, world generation and the generated-road QA fleet. Add tests for trail-to-loop endpoint continuity, settlement gateway joins to the existing perimeter loop, path counts, district signatures, deterministic seeds, malformed inputs and all eleven destinations.
+- The new road ribbons are generated geometry; live physical traversal/collision QA still binds only the currently selected destination. Do not equate generated path coverage with verified driveability of every tile.
