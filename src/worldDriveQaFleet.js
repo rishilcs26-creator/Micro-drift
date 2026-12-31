@@ -3,6 +3,8 @@
 const clampInt=(value,min,max,fallback)=>Number.isFinite(value)?Math.max(min,Math.min(max,Math.floor(value))):fallback;
 const finiteCount=value=>Number.isFinite(value)&&value>=0?Math.floor(value):0;
 const MAX_ROAD_GRAPH_NODES_PER_AGENT=32;
+const MAX_TERRAIN_SURVEY_CELLS_PER_AGENT=128;
+const MAX_SPATIAL_CELLS_PER_AGENT=256;
 export function createWorldDriveQaFleet({
  mapIds=[],
  agentsPerMap=200,
@@ -29,7 +31,7 @@ export function createWorldDriveQaFleet({
   const validCounters=matchesLayout&&validCount(checkpointData.tick)&&validCount(checkpointData.totalSteps)&&validCount(checkpointData.totalErrors)&&Number.isSafeInteger(checkpointData.cursor)&&checkpointData.cursor>=0&&checkpointData.cursor<agentCount&&checkpointData.cursor===checkpointData.totalSteps%agentCount;
   const validAgents=validCounters&&checkpointData.agents.every((saved,index)=>{
    const expectedMapId=mapIds[Math.floor(index/perMap)],expectedAgentIndex=index%perMap;
-   return !!saved&&typeof saved==='object'&&saved.mapId===expectedMapId&&saved.agentIndex===expectedAgentIndex&&validCount(saved.steps)&&validCount(saved.errors)&&saved.errors<=saved.steps&&validCount(saved.nonFinite)&&saved.nonFinite<=saved.steps&&validCount(saved.collisions)&&validCount(saved.offRoadSteps)&&saved.offRoadSteps<=saved.steps&&Number.isSafeInteger(saved.worldCollisionSteps??0)&&(saved.worldCollisionSteps??0)<=saved.steps&&Number.isSafeInteger(saved.renderedTerrainSteps??0)&&(saved.renderedTerrainSteps??0)<=saved.steps&&Array.isArray(saved.coverage)&&saved.coverage.every(cell=>typeof cell==='string')&&new Set(saved.coverage).size===saved.coverage.length&&saved.coverage.filter(cell=>cell.startsWith('road-node:')).length<=MAX_ROAD_GRAPH_NODES_PER_AGENT;
+   return !!saved&&typeof saved==='object'&&saved.mapId===expectedMapId&&saved.agentIndex===expectedAgentIndex&&validCount(saved.steps)&&validCount(saved.errors)&&saved.errors<=saved.steps&&validCount(saved.nonFinite)&&saved.nonFinite<=saved.steps&&validCount(saved.collisions)&&validCount(saved.offRoadSteps)&&saved.offRoadSteps<=saved.steps&&Number.isSafeInteger(saved.worldCollisionSteps??0)&&(saved.worldCollisionSteps??0)<=saved.steps&&Number.isSafeInteger(saved.renderedTerrainSteps??0)&&(saved.renderedTerrainSteps??0)<=saved.steps&&Array.isArray(saved.coverage)&&saved.coverage.every(cell=>typeof cell==='string')&&new Set(saved.coverage).size===saved.coverage.length&&saved.coverage.filter(cell=>cell.startsWith('road-node:')).length<=MAX_ROAD_GRAPH_NODES_PER_AGENT&&saved.coverage.filter(cell=>cell.startsWith('terrain:')).length<=MAX_TERRAIN_SURVEY_CELLS_PER_AGENT&&saved.coverage.filter(cell=>!cell.startsWith('road-node:')&&!cell.startsWith('terrain:')).length<=MAX_SPATIAL_CELLS_PER_AGENT;
   });
   const totalSteps=validAgents?checkpointData.agents.reduce((sum,agent)=>sum+agent.steps,0):-1,totalErrors=validAgents?checkpointData.agents.reduce((sum,agent)=>sum+agent.errors,0):-1;
   if(!validAgents||!Number.isSafeInteger(totalSteps)||!Number.isSafeInteger(totalErrors)||totalSteps!==checkpointData.totalSteps||totalErrors!==checkpointData.totalErrors)throw new TypeError('QA fleet checkpoint does not match this fleet configuration or contains invalid telemetry');
@@ -59,9 +61,9 @@ export function createWorldDriveQaFleet({
      if(sample.finite===false||['x','z','yaw','speed'].some(key=>sample[key]!==undefined&&!Number.isFinite(sample[key])))agent.nonFinite++;
      if(Number.isFinite(sample.collisions))agent.collisions+=Math.max(0,sample.collisions);
      if(sample.offRoad===true)agent.offRoadSteps++;
-     if(typeof sample.terrainSurveyCell==='string'&&/^\d+:\d+$/.test(sample.terrainSurveyCell))agent.coverage.add('terrain:'+sample.terrainSurveyCell);
+     if(typeof sample.terrainSurveyCell==='string'&&/^\d+:\d+$/.test(sample.terrainSurveyCell)){const terrainKey='terrain:'+sample.terrainSurveyCell;if(!agent.coverage.has(terrainKey)&&[...agent.coverage].filter(cell=>cell.startsWith('terrain:')).length<MAX_TERRAIN_SURVEY_CELLS_PER_AGENT)agent.coverage.add(terrainKey);}
      if(typeof sample.roadGraphNodeId==='string'&&sample.roadGraphNodeId){const roadNodeKey='road-node:'+sample.roadGraphNodeId;if(!agent.coverage.has(roadNodeKey)&&agent.roadGraphCoverageCount<MAX_ROAD_GRAPH_NODES_PER_AGENT){agent.coverage.add(roadNodeKey);agent.roadGraphCoverageCount++;}}
-     if(Number.isFinite(sample.x)&&Number.isFinite(sample.z))agent.coverage.add(Math.floor(sample.x/cellSize)+':'+Math.floor(sample.z/cellSize));
+     if(Number.isFinite(sample.x)&&Number.isFinite(sample.z)){const spatialKey=Math.floor(sample.x/cellSize)+':'+Math.floor(sample.z/cellSize);if(!agent.coverage.has(spatialKey)&&[...agent.coverage].filter(cell=>!cell.startsWith('terrain:')&&!cell.startsWith('road-node:')).length<MAX_SPATIAL_CELLS_PER_AGENT)agent.coverage.add(spatialKey);}
     }
     processed.push({mapId:agent.mapId,agentIndex:agent.agentIndex,ok:true});
    }catch(error){

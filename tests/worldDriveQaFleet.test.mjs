@@ -225,3 +225,21 @@ test('road-node coverage is bounded per agent and checkpoint validation enforces
  const checkpoint=fleet.checkpoint();
  assert.throws(()=>createWorldDriveQaFleet({mapIds:['bounded'],agentsPerMap:1,stepAgent:()=>({}),checkpointData:{...checkpoint,agents:checkpoint.agents.map(saved=>({...saved,coverage:[...saved.coverage,...Array.from({length:33},(_,i)=>'road-node:invalid:'+i)]}))}}),/checkpoint/);
 });
+
+
+test('terrain-survey and spatial coverage are independently bounded and checkpoint-safe',()=>{
+ const fleet=createWorldDriveQaFleet({mapIds:['coverage-cap'],agentsPerMap:1,maxStepsPerTick:1,cellSize:1,
+  stepAgent:(state,{step})=>({x:step*2,z:0,finite:true,terrainSurveyCell:step+':0'})});
+ for(let i=0;i<400;i++)fleet.step();
+ const [agent]=fleet.agentTelemetry();
+ assert.equal(agent.terrainSurveyCells,128);
+ assert.equal(agent.coveredCells,384);
+ const checkpoint=fleet.checkpoint();
+ const restored=createWorldDriveQaFleet({mapIds:['coverage-cap'],agentsPerMap:1,cellSize:1,stepAgent:()=>({}),checkpointData:checkpoint});
+ assert.equal(restored.agentTelemetry()[0].terrainSurveyCells,128);
+ assert.equal(restored.agentTelemetry()[0].coveredCells,384);
+ const tooManyTerrain={...checkpoint,agents:checkpoint.agents.map(saved=>({...saved,coverage:[...saved.coverage,'terrain:999:0']}))};
+ assert.throws(()=>createWorldDriveQaFleet({mapIds:['coverage-cap'],agentsPerMap:1,cellSize:1,stepAgent:()=>({}),checkpointData:tooManyTerrain}),/checkpoint/);
+ const tooManySpatial={...checkpoint,agents:checkpoint.agents.map(saved=>({...saved,coverage:[...saved.coverage,...Array.from({length:129},(_,i)=>'extra:'+i)]}))};
+ assert.throws(()=>createWorldDriveQaFleet({mapIds:['coverage-cap'],agentsPerMap:1,cellSize:1,stepAgent:()=>({}),checkpointData:tooManySpatial}),/checkpoint/);
+});
