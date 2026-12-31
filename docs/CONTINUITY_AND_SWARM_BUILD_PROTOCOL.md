@@ -875,3 +875,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Samples include a deterministic destination landform height estimate, finite-difference slope estimate and authored 500 m terrain surface tile. This is an analytical biome-envelope survey, not exact rendered terrain height or a physical collision traversal; never overstate it as full-world vehicle/collider QA.
 - Survey work is performed inside the existing time-sliced QA step, keeps the player engine isolated, and retains the Build 570 adaptive idle budget. Unit and runtime regressions verify deterministic grid order and full 1,681-cell convergence.
 - Refresh the fleet scheduler, runtime module, main module and both HTML entrypoint cache keys. Exact-head CI and Pages deployment required; benchmark on target PC hardware before tuning.
+
+
+## Build 574 — crossing-aware road graph audit
+
+- Fix endpoint-only road connectivity: detect at-grade X crossings and endpoint-to-interior T joins, merge intersecting road components and expose intersection diagnostics.
+- Add focused X/T crossing, isolated-island, tolerance and invalid-segment regressions.
+- Require zero malformed road segments and a single connected component for each of the eleven generated open-world destinations.
+- Limitation: road records lack vertical layer metadata, so all geometric crossings are treated as at-grade; future bridges/tunnels need explicit elevation/layer semantics. Browser junction inspection and target-PC profiling remain separate validation tasks.
