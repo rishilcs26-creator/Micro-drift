@@ -976,3 +976,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Clear old map collision and terrain bindings at each world rebuild, then bind the newly built destination. Only the currently built destination has full live rendered-collider and exact rendered-ground QA at a time; the other ten continue generated-road and analytical survey coverage until selected.
 - Preserve local surface-aware tyre physics, six profiles, 2,200 logical agents, adaptive idle scheduling, local checkpoints and player isolation. Add all-eleven-map route tests plus live-grid isolation/binding/clearing, exact ground sampler, telemetry and checkpoint regressions.
 - Exact-head full regression and Pages deployment required. Physical collision feel and target-PC performance remain unverified until browser/PC inspection.
+
+
+## Build 586 — exact terrain contact in autonomous QA vehicle physics
+
+- Pass the selected map's `groundContactHeightAt` callback to each QA engine's `terrainHeightAt` for four-wheel suspension contact and the macro `heightAt` callback to `terrainGradeAt` for chassis pitch/roll response. Keep the player's simulation and the QA engines separate.
+- Record macro height, tyre ground-contact height and micro-profile offset at the QA vehicle's actual position. The 250 m analytical survey grid remains a separate full-envelope coverage signal.
+- Map rebuild clears terrain samplers; QA falls back to explicit biome-envelope sampling until the next selected map's exact callbacks are bound. Regression tests check callback identity, exact sample values, telemetry and fallback after clear.
+- Preserve generated-road route allocation, live-world collision query views, route-rail colliders, six profiles, 2,200 agents, adaptive idle scheduling and local checkpoints. Browser tyre feel and target-PC profiling remain unverified.
