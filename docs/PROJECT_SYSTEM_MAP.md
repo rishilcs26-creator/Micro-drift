@@ -1103,3 +1103,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The original capture exception takes precedence; otherwise the first restoration exception is rethrown after both restoration attempts.
 - Added fault-injection regressions for visibility restoration failure and simultaneous capture/restoration failure.
 - This is deterministic lifecycle coverage, not proof of successful GPU rendering or driver-level resource health.
+
+
+## PC performance runtime telemetry — Build 513
+
+- `src/pcPerformanceTelemetry.js` publishes a read-only diagnostic snapshot for the active PC graphics profile, asynchronous GPU frame timer availability/latest sample, adaptive render scale, effective renderer pixel ratio, target/averaged GPU frame time, and controller pressure/headroom counters.
+- The snapshot clamps malformed controller values, catches renderer pixel-ratio access failures, and reports unsupported/unavailable GPU timing as `null` rather than inventing a measurement.
+- Exposed through `window.__macroDriftRuntime.snapshot().pcPerformance` for focused browser diagnostics.
+- This is runtime observability only: it does not assert frame-rate compliance or replace target-PC profiling.
