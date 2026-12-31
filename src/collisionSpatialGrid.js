@@ -55,3 +55,12 @@ export function forEachNearbyCollision(grid,x,z,visit,{cellRadius=1}={}){
   for(const item of cell.circles)emit(item,'circle');
  }
 }
+
+
+// Create an independent query cursor over an immutable shared static index.
+// The player and QA fleet can safely query the same collider cells without sharing
+// the mutable epoch/WeakMap used only for per-query deduplication.
+export function createCollisionSpatialGridQueryView(grid){
+ if(!grid||!(grid.cells instanceof Map)||!Array.isArray(grid.globalSegments)||!Array.isArray(grid.globalCircles)||!(grid.lastSeen instanceof WeakMap))throw new TypeError('A collision spatial grid is required');
+ return {cellSize:grid.cellSize,cells:grid.cells,globalSegments:grid.globalSegments,globalCircles:grid.globalCircles,segmentCount:grid.segmentCount,circleCount:grid.circleCount,queryEpoch:0,lastSeen:new WeakMap()};
+}
