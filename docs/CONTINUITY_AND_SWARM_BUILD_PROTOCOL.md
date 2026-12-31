@@ -14,7 +14,7 @@ This repository, not a long ChatGPT transcript, is the durable source of truth. 
 - Preserve four supplied original GLB cars and embedded materials. PC wheel articulation requires real-asset pivot/isolation validation; mobile vehicle LOD stays static until separately validated.
 - Keep eleven destinations, full-scale terrain/roads, regional infrastructure, off-road traversal, weather, day/night, wildlife and discoveries coherent.
 - Maintain `docs/PROJECT_SYSTEM_MAP.md`; regenerate with `node scripts/generateProjectSystemMap.mjs` and commit generator + generated map together.
-- Production policy: no always-running 200-car QA fleet, workers, telemetry or coverage loops. Keep the player simulation isolated; use deterministic on-demand tests and focused browser diagnostics only.
+- QA policy: preserve the isolated 2,200-agent open-world fleet (200 per each of eleven destinations), six deterministic driving profiles, idle-time scheduling, adaptive frame-pressure governor, local checkpoints and race-mode stop. Never share or mutate the player's engine. The new 10 km biome survey is analytical, not full-world physical vehicle/collider traversal.
 
 ## Why progress appeared slow
 At this snapshot the repository had **30 open pull requests**, including duplicate/overlapping feature branches. Several Actions workflows were queued/running; the recent height-fog effort had duplicate branches/PRs and repeated failed, cancelled and successful runs. This creates stale branch bases, duplicated CI cost, merge conflicts and context switching. The bottleneck is integration throughput and repeated rediscovery—not a shortage of feature ideas.
@@ -875,3 +875,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Samples include a deterministic destination landform height estimate, finite-difference slope estimate and authored 500 m terrain surface tile. This is an analytical biome-envelope survey, not exact rendered terrain height or a physical collision traversal; never overstate it as full-world vehicle/collider QA.
 - Survey work is performed inside the existing time-sliced QA step, keeps the player engine isolated, and retains the Build 570 adaptive idle budget. Unit and runtime regressions verify deterministic grid order and full 1,681-cell convergence.
 - Refresh the fleet scheduler, runtime module, main module and both HTML entrypoint cache keys. Exact-head CI and Pages deployment required; benchmark on target PC hardware before tuning.
+
+
+## Build 574 — full-scale road delineator collision integration
+
+- Audit finding: visible full-scale road-edge delineator posts had no physical collision proxies, unlike nearby roadside infrastructure.
+- Generate one deterministic post plan and share it between the three visible mesh components and the collision adapter. Open-world mode converts up to 160 posts into 0.24 m circles; the same records are inserted into the static collision spatial grid.
+- Reset the delineator collider collection on every world rebuild. Classic race remains on its original track collision path.
+- Regressions cover coordinate parity, post mesh count, bounds/caps, reset and open-world-only broadphase wiring. Browser driving feel and target-PC profiling remain outstanding.
