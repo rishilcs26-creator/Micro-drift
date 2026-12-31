@@ -225,3 +225,13 @@ test('QA fleet persists distinct road-graph node coverage and exposes it in agen
  assert.equal(restored.snapshot().maps[0].roadGraphNodeCount,2);
  assert.equal(restored.agentTelemetry()[1].roadGraphNodes,1);
 });
+
+test('road-node coverage is bounded per agent and checkpoint validation enforces the bound',()=>{
+ const fleet=createWorldDriveQaFleet({mapIds:['bounded'],agentsPerMap:1,maxStepsPerTick:1,stepAgent:({step})=>({finite:true,roadGraphNodeId:'bounded:road:'+step+':0'})});
+ for(let i=0;i<48;i++)fleet.step();
+ const [agent]=fleet.agentTelemetry();
+ assert.equal(agent.roadGraphNodes,32);
+ assert.equal(fleet.snapshot().maps[0].roadGraphNodeCount,32);
+ const checkpoint=fleet.checkpoint();
+ assert.throws(()=>createWorldDriveQaFleet({mapIds:['bounded'],agentsPerMap:1,stepAgent:()=>({}),checkpointData:{...checkpoint,agents:checkpoint.agents.map(saved=>({...saved,coverage:[...saved.coverage,...Array.from({length:33},(_,i)=>'road-node:invalid:'+i)]}))}}),/checkpoint/);
+});
