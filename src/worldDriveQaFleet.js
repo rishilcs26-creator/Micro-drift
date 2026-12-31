@@ -89,6 +89,9 @@ export function createWorldDriveQaFleet({
    const last=sample?Object.freeze({
     ...(typeof sample.error==='string'?{error:sample.error}:{}),
     ...(typeof sample.behavior==='string'?{behavior:sample.behavior}:{}),
+    ...(Number.isSafeInteger(sample.routeIndex)?{routeIndex:sample.routeIndex}:{}),
+    ...(typeof sample.routeKind==='string'?{routeKind:sample.routeKind}:{}),
+    ...(Number.isFinite(sample.routeWidth)?{routeWidth:sample.routeWidth}:{}),
     ...(typeof sample.collisionSource==='string'?{collisionSource:sample.collisionSource}:{}),
     ...(typeof sample.terrainSurveySource==='string'?{terrainSurveySource:sample.terrainSurveySource}:{}),
     ...(Number.isFinite(sample.terrainGroundContactHeightEstimate)?{terrainGroundContactHeightEstimate:sample.terrainGroundContactHeightEstimate}:{}),
