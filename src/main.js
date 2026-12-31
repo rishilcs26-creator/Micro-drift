@@ -6,8 +6,6 @@ import * as THREE from 'three';
 import {runNonCriticalFrameTask} from './frameTaskGuard.js?v=weather-frame-fault-isolation-1';
 import {updateFoliageWindShader} from './foliageWindUniforms.js?v=foliage-weather-turbulence-2';
 import {createStartupDiagnostics} from './startupDiagnostics.js?v=startup-event-diagnostics-2';
-import {createWorldDriveQaFleetRuntime} from './worldDriveQaFleetRuntime.js?v=build-573-worldwide-terrain-survey-1&build-578-surface-aware-swarm-1';
-import {createSessionDiagnostics} from './sessionDiagnostics.js?v=session-stop-trace-2';
 import {getWorldReadinessSnapshot} from './worldReadiness.js?v=build-569-world-readiness-gate-2';
 import {createMobilePerformanceState,stepMobilePerformanceBudget,mobileShadowMapSize} from './mobilePerformance.js?v=mobile-adaptive-shadow-quality-2';
 import {normalizePCGraphicsMode,getPCGraphicsProfile,applyPCGraphicsProfile} from './pcGraphicsControl.js?v=pc-graphics-control-1';
@@ -55,7 +53,6 @@ import { MacroDriftEngine } from './engine.js?v=progressive-brake-pressure-1&ada
 import {normalizeTirePressureSetup,sampleGarageTireDiagnostics} from './tirePressureSetup.js?v=garage-tire-pressure-setup-1';
 import {rotateTireWearState,replaceTireWearState} from './tireService.js?v=garage-tire-service-1';
 import { createRivalPilot } from './rivalAI.js?v=rival-2';
-import { createSimBot } from './simBot.js?v=simbot-24';
 import { composeGestureControls, readDriveStick } from './inputControls.js?v=joystick-direct-engine-6';
 import { shouldEmitSkidMarks } from './skidMarks.js?v=skid-trails-1';
 import { nearestRouteRecoveryPose } from './routeRecovery.js?v=nearest-route-recovery-1';
@@ -246,30 +243,7 @@ function announceOpenWorldDiscovery(point){
  clearTimeout(discoveryToastTimer);discoveryToastTimer=setTimeout(()=>toast.classList.remove('visible'),6200);
 }
 const state = { started:false, steer:0, throttle:0, drift:false, handbrake:false, boostRequested:false, boostActive:false, brake:false, reverse:false, neutral:false, autoSequential:true, manualGear:1, launchControl:false, clutchKick:false, speed:0, yaw:0, rpm:1050, gear:1, charge:0, collisionCount:0, impactSpeed:0, lap:1, checkpoint:0, raceTime:0, finished:false, driveStickInput:{active:false,source:'—',x:0,y:0,throttle:0,reverse:false,steer:0} };
-let sessionReason='menu',sessionChangedAt=performance.now();
-const sessionDiagnostics=createSessionDiagnostics();
-function setDrivingSession(active,reason){state.started=Boolean(active);sessionReason=reason;sessionChangedAt=performance.now();sessionDiagnostics.record(state.started,reason,new Error().stack);}
-let runtimeFrameCount=0,runtimePhysicsStepCount=0,lastInputEvent='NONE',lastInputAt=0,lastFrameAt=0,lastPhysicsStepAt=0,lastRuntimeError=null,lastRuntimeErrorStack='',lastMenuExitAction=null,lastMenuPointerType='unknown',lastPauseAction=null,lastPausePointerType='unknown';
 const startupDiagnostics=createStartupDiagnostics();
-let qaFleetRuntime=null;
-function syncQaFleetRuntime(){
-  if(activeGameMode!=='openWorld'){
-    qaFleetRuntime?.stop();
-    return;
-  }
-  try{
-    if(!qaFleetRuntime){
-      let storage=null;try{storage=window.localStorage;}catch{}
-      qaFleetRuntime=createWorldDriveQaFleetRuntime({mapIds:Object.keys(MAPS),agentsPerMap:200,maxStepsPerTick:mobileGraphics?2:8,maxMillisecondsPerTick:mobileGraphics?1.5:4,cellSize:250,storage,isPlayerActive:()=>state.started&&!state.paused,getStepBudget:({playerActive,maxStepsPerTick})=>mobileGraphics&&mobilePerformanceState.averageFrameMs>24?1:(playerActive?2:maxStepsPerTick)});
-      window.__macroDriftQaFleet=qaFleetRuntime;
-      addEventListener('pagehide',()=>qaFleetRuntime?.stop(),{once:true});
-    }
-    qaFleetRuntime.start();
-  }catch(err){console.warn('Macro Drift isolated open-world QA fleet startup skipped:',err);}
-}
-addEventListener('error',event=>{lastRuntimeError=String(event.message||event.error?.message||'window error');lastRuntimeErrorStack=String(event.error?.stack||'');});
-addEventListener('unhandledrejection',event=>{lastRuntimeError=String(event.reason?.message||event.reason||'unhandled rejection');lastRuntimeErrorStack=String(event.reason?.stack||'');});
-window.__macroDriftRuntime={snapshot:()=>{const physics={x:engine.x,z:engine.z},rendered=car?{x:car.position.x,y:car.position.y,z:car.position.z}:null,view=camera?{x:camera.position.x,y:camera.position.y,z:camera.position.z,targetX:camera.getWorldDirection(new THREE.Vector3()).x,targetY:camera.getWorldDirection(new THREE.Vector3()).y,targetZ:camera.getWorldDirection(new THREE.Vector3()).z}:null;return {deviceClass:{platform:navigator.platform,mobileGraphics,pcGraphicsDevice,maxTouchPoints:navigator.maxTouchPoints},mobileQuality:{tier:mobilePerformanceState.qualityTier,renderScale:mobilePerformanceState.scale,averageFrameMs:Number(mobilePerformanceState.averageFrameMs.toFixed(1))},pcPerformance:snapshotPCPerformanceTelemetry({gpuTimer:pcGpuFrameTimer,resolutionState:pcResolutionState,renderer,profile:pcGraphicsProfile}),pcGpuTiming:pcGpuFrameTimer?.getStats?.()??null,renderDiagnostics:{webglContextLost:!!renderer?.getContext?.()?.isContextLost?.(),canvasWidth:canvas?.width??0,canvasHeight:canvas?.height??0,canvasClientWidth:canvas?.clientWidth??0,canvasClientHeight:canvas?.clientHeight??0,rendererPixelRatio:renderer?.getPixelRatio?.()??0,rendererInfo:renderer?.info?{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures}:null},terrainLod:snapshotOpenWorldTerrainRuntime({plan:openWorldTerrainLod,meshes:openWorldTerrainLodMeshes,mapId:activeMapId,buildBudget:OPEN_WORLD_TERRAIN_LOD_BUILD_BUDGET}),collisionBroadphase:getCollisionSpatialGridStats(OPEN_WORLD_COLLISION_QUERY.spatialGrid),roadSurfaceClearanceAudit:openWorldRoadSurfaceReport,vegetationVisibility:{batchCount:openWorldVegetationVisibilityBatches.length,cursor:openWorldVegetationVisibilityCursor,lastUpdate:openWorldVegetationVisibilityLastUpdate},started:state.started,paused:!!state.paused,worldReadiness:{...getWorldReadinessSnapshot({worldReady,scene,renderer,car,clock}),stage:worldInitializationStage,bootError:worldInitializationError?String(worldInitializationError.message||worldInitializationError):null,bootErrorStack:worldInitializationError?String(worldInitializationError.stack||''):null},sessionReason,sessionChangedAt,frames:runtimeFrameCount,physicsSteps:runtimePhysicsStepCount,lastFrameAt,lastPhysicsStepAt,lastRuntimeError,lastRuntimeErrorStack,lastMenuExitAction,lastMenuPointerType,startup:startupDiagnostics.snapshot(),sessionTransitions:sessionDiagnostics.snapshot(),stick:{...state.driveStickInput},inputSource:state.driveStickInput?.source||'—',inputActive:!!state.driveStickInput?.active,throttle:state.throttle,brake:state.brake,reverse:state.reverse,steer:state.steer,handbrake:state.handbrake,boostRequested:state.boostRequested,boostActive:state.boostActive,boostCharge:state.charge,speed:state.speed,speedKmh:state.speed*3.6,cameraMode:raceCameraMode,physicsPosition:physics,renderedCarPosition:rendered,physicsRenderError:rendered?Math.hypot(rendered.x-physics.x,rendered.z-physics.z):null,camera:view,lastInputEvent,lastInputAt,qaFleet:qaFleetRuntime?.snapshot?.()??null}}};
 let mobileShadowLight=null,pcGraphicsLight=null;
 let pcCascadedShadowState=null,pcHeightFogState=null,pcTyreContactShadowState=null,pcCinematicShadowSoftness=1;
 let pcGpuFrameTimer=null,pcResolutionState=createPCResolutionState({basePixelRatio:Math.min(devicePixelRatio||1,pcGraphicsProfile.maxPixelRatio)}),pcAppliedResolutionScale=1;
@@ -962,8 +936,8 @@ function buildWorld() {
   // iPad Safari can lose a WebGL context under memory pressure; preserve a clear diagnostic and re-size on restoration.
   if(canvas.dataset.webglDiagnosticsBound!=='true'){
     canvas.dataset.webglDiagnosticsBound='true';
-    canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();lastRuntimeError='WebGL context lost; waiting for browser restoration';lastRuntimeErrorStack='';});
-    canvas.addEventListener('webglcontextrestored',()=>{try{renderer?.setPixelRatio(mobilePerformanceState.basePixelRatio*mobilePerformanceState.scale);renderer?.setSize(innerWidth,innerHeight);lastRuntimeError=null;lastRuntimeErrorStack='';}catch(error){lastRuntimeError='WebGL restore failed: '+String(error?.message||error);lastRuntimeErrorStack=String(error?.stack||'');}});
+    canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();lastRuntimeError='WebGL context lost; waiting for browser restoration';});
+    canvas.addEventListener('webglcontextrestored',()=>{try{renderer?.setPixelRatio(mobilePerformanceState.basePixelRatio*mobilePerformanceState.scale);renderer?.setSize(innerWidth,innerHeight);lastRuntimeError=null;}catch(error){lastRuntimeError='WebGL restore failed: '+String(error?.message||error);}});
   }
   if(pcGraphicsDevice&&!pcGpuFrameTimer){pcGpuFrameTimer=createGpuFrameTimer(renderer.getContext());pcResolutionState=createPCResolutionState({basePixelRatio:Math.min(devicePixelRatio||1,pcGraphicsProfile.maxPixelRatio),targetFrameMs:16.67,minScale:.68,maxScale:1});pcAppliedResolutionScale=1;}
   renderer.setPixelRatio(pcGraphicsDevice?Math.min(devicePixelRatio||1,pcGraphicsProfile.maxPixelRatio):mobilePerformanceState.basePixelRatio*mobilePerformanceState.scale);{const viewport=getGameViewportSize();renderer.setSize(viewport.width,viewport.height);}
@@ -2488,39 +2462,9 @@ function recoverCar(){
 function formatTime(seconds){const m=Math.floor(seconds/60),ss=Math.floor(seconds%60),cs=Math.floor((seconds%1)*100);return String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0')+'.'+String(cs).padStart(2,'0');}
 
 
-const simBot=createSimBot({
-  getState:()=>state,
-  getEngine:()=>engine,
-  getCar:()=>car,
-  getScene:()=>scene,
-  getCamera:()=>camera,
-  getRenderer:()=>renderer,
-  getWheels:()=>wheels,
-  getWindupKey:()=>windupKey,
-  getBounds:()=>({minX:-560,maxX:560,minZ:-560,maxZ:560}),
-  getCheckpoints:()=>routeCheckpoints,
-  getStartPos:()=>({x:START_POS.x,z:START_POS.z}),
-  resetCar:()=>{
-    resetRaceProgress();
-    resetCar();
-  },
-  startGame:()=>{
-    $('menu')?.classList.add('hidden');$('hud')?.classList.remove('hidden');
-    $('pausePanel')?.classList.add('hidden');$('finishPanel')?.classList.add('hidden');
-    setDrivingSession(true,'sim-bot');clock?.getDelta();
-  },
-  applyInput:inp=>{
-    state.throttle=inp.throttle??0;
-    state.brake=Boolean(inp.brake);
-    state.steer=inp.steer??0;
-    state.handbrake=Boolean(inp.handbrake);
-    state.boostRequested=Boolean(inp.boost);
-  }
-});
-
 function setGameMode(mode){
   if(!['openWorld','race'].includes(mode)||mode===activeGameMode)return;
-  activeGameMode=mode;syncQaFleetRuntime();startupDiagnostics.record('game-mode-selected',{gameMode:mode});persistPreferences({gameMode:mode});
+  activeGameMode=mode;startupDiagnostics.record('game-mode-selected',{gameMode:mode});persistPreferences({gameMode:mode});
   trackGameEvent('game_mode_selected',{game_mode:mode});
   if(mode==='openWorld'){raceCountdown=0;raceGoTimer=0;const countdown=$('raceCountdown');countdown?.classList.add('hidden');if(countdown)countdown.textContent='';}
   // The selected mode owns its world layout. Rebuild once when the mode changes,
@@ -2845,7 +2789,7 @@ async function launchSelectedGame(){
     setDrivingSession(false,'launch-failed');
     startupDiagnostics.failure(err);
     console.error('Macro Drift launch failed:',err);
-    if(error){lastRuntimeError=String(err?.message||'Unknown startup error');lastRuntimeErrorStack=String(err?.stack||'');error.textContent='GAME START FAILED: '+lastRuntimeError;error.classList.remove('hidden');}
+    if(error){lastRuntimeError=String(err?.message||'Unknown startup error');error.textContent='GAME START FAILED: '+lastRuntimeError;error.classList.remove('hidden');}
     showToast('START FAILED · '+(err?.message||'CHECK ERROR PANEL'));
   }finally{
     launchInFlight=false;
@@ -2873,14 +2817,14 @@ function startGame(){
     }catch{$('motionStatus').textContent='TILT UNAVAILABLE · TOUCH WHEEL ENABLED';}
   }
 }
-function togglePause(trigger={source:'unknown'}){if(!state.started)return;lastPauseAction={at:performance.now(),source:String(trigger.source||'unknown'),trusted:trigger.trusted??null,detail:Number(trigger.detail)||0,pointerType:trigger.pointerType||'unknown',key:trigger.key||null,targetId:trigger.targetId||'',targetTag:trigger.targetTag||''};setDrivingSession(false,'paused');frameClearHeldControls();state.throttle=0;state.brake=false;state.reverse=false;state.handbrake=false;state.boostRequested=false;frameClearBoostRequest();
+function togglePause(){if(!state.started)return;setDrivingSession(false);frameClearHeldControls();state.throttle=0;state.brake=false;state.reverse=false;state.handbrake=false;state.boostRequested=false;frameClearBoostRequest();
   const track=$('pauseTrackName');if(track)track.textContent=MAPS[activeMapId].name.toUpperCase();
   const lap=$('pauseLap');if(lap)lap.textContent=Math.min(state.lap,3)+' / 3';
   const timer=$('pauseRaceTime');if(timer)timer.textContent=formatTime(state.raceTime);
   $('pauseDiscoveriesBtn')?.classList.toggle('hidden',activeGameMode!=='openWorld');
   $('pausePanel').classList.remove('hidden');
 }
-function resume(){v8EngineAudio.unlock();gameSfx.unlock();setDrivingSession(true,'resume');$('pausePanel').classList.add('hidden');}
+function resume(){v8EngineAudio.unlock();gameSfx.unlock();setDrivingSession(true);$('pausePanel').classList.add('hidden');}
 let driftSmoke=null,smokeClock=0,tireSpray=null,roadRippleState=null;
 const smokePoolSize=48;
 function createDriftSparks(){
@@ -3081,50 +3025,13 @@ function bind(){
   syncEngineAudioControls();
   document.querySelectorAll('[data-hud-option]').forEach(input=>input.addEventListener('change',()=>setHudOption(input.dataset.hudOption,input.checked)));
   $('hudResetBtn').addEventListener('click',()=>{hudOptions={...HUD_OPTION_DEFAULTS};try{localStorage.removeItem('macro-drift.hud-options.v1');}catch{}applyHudOptions();});
-  $('runDriveDiagnosticsBtn')?.addEventListener('click',()=>{
-    const output=$('driveDiagnosticsResult');if(!output)return;
-    output.textContent='RUNNING ISOLATED ENGINE TEST…';
-    try{
-      const probe=new MacroDriftEngine(engine.config);
-      const bounds={...WORLD_PHYSICS_BOUNDS};
-      const forward=readDriveStick(0,-42);
-      const forwardControls=composeGestureControls({leftJoystick:forward});
-      probe.reset({x:0,z:0,yaw:-Math.PI/2});
-      for(let i=0;i<180;i++)probe.step(1/60,{throttle:forwardControls.throttle,brake:forwardControls.brake,reverse:forwardControls.reverse,steer:forwardControls.steer,autoSequential:true},bounds);
-      const forwardDistance=Math.hypot(probe.x,probe.z);
-      const forwardPass=forwardDistance>2&&probe.speed>1;
-      const reverse=readDriveStick(0,42),reverseControls=composeGestureControls({leftJoystick:reverse});
-      probe.reset({x:0,z:0,yaw:-Math.PI/2});
-      for(let i=0;i<120;i++)probe.step(1/60,{throttle:reverseControls.throttle,brake:reverseControls.brake,reverse:reverseControls.reverse,steer:reverseControls.steer,autoSequential:true},bounds);
-      const reversePass=reverseControls.reverse&&probe.x>1&&probe.speed>1;
-      const turning=readDriveStick(-42,-42),turnControls=composeGestureControls({leftJoystick:turning});
-      probe.reset({x:0,z:0,yaw:-Math.PI/2});
-      for(let i=0;i<120;i++)probe.step(1/60,{throttle:turnControls.throttle,brake:turnControls.brake,reverse:turnControls.reverse,steer:turnControls.steer,autoSequential:true},bounds);
-      const steeringPass=Math.abs(probe.yaw+Math.PI/2)>.1;
-      const driftControls=composeGestureControls({rightDriftGesture:{active:true,drift:1}});
-      const driftPass=driftControls.handbrake&&driftControls.steer===0;
-      const checks=[['FORWARD',forwardPass],['REVERSE',reversePass],['STEERING',steeringPass],['RIGHT-PULL DRIFT',driftPass]];
-      const passed=checks.filter(([,ok])=>ok).length;
-      output.textContent=checks.map(([name,ok])=>(ok?'✓ ':'✕ ')+name).join('  ·  ')+`  |  ${passed}/4 PASS · ${forwardDistance.toFixed(1)}m forward`;
-      output.dataset.status=passed===4?'pass':'fail';
-    }catch(error){output.textContent='TEST ERROR · '+(error?.message||'Unknown error');output.dataset.status='fail';}
-  });
-  const runtimeReport=()=>{const snap=window.__macroDriftRuntime?.snapshot?.();if(!snap)throw new Error('Runtime snapshot API unavailable');const now=performance.now();return {capturedAt:new Date().toISOString(),startup:snap.startup,menuExit:snap.lastMenuExitAction,pauseAction:lastPauseAction,renderDiagnostics:snap.renderDiagnostics||null,sessionTransitions:snap.sessionTransitions,session:{started:snap.started,paused:snap.paused,status:snap.started?(snap.lastPhysicsStepAt&&now-snap.lastPhysicsStepAt<1000?'LIVE':'STALLED'):'IDLE',reason:snap.sessionReason,transitionAgeMs:Math.round(now-snap.sessionChangedAt),frames:snap.frames,physicsSteps:snap.physicsSteps,frameAgeMs:snap.lastFrameAt?Math.round(now-snap.lastFrameAt):null,physicsAgeMs:snap.lastPhysicsStepAt?Math.round(now-snap.lastPhysicsStepAt):null},input:{lastEvent:snap.lastInputEvent,lastInputAgeMs:snap.lastInputAt?Math.round(now-snap.lastInputAt):null,stick:snap.stick,throttle:snap.throttle,brake:snap.brake,reverse:snap.reverse,steer:snap.steer,handbrake:snap.handbrake,boostRequested:snap.boostRequested},vehicle:{speed:snap.speed,speedKmh:snap.speedKmh,boostCharge:snap.boostCharge,boostActive:snap.boostActive,engine:snap.engine,renderedCar:snap.car},error:snap.lastRuntimeError,errorStack:snap.lastRuntimeErrorStack};};
-  const renderRuntimeReport=()=>{const report=runtimeReport();const output=$('runtimeDiagnosticsReport');const health=$('runtimeHealth');if(output)output.textContent=JSON.stringify(report,null,2);if(health){const active=report.session.status==='LIVE';const stalled=report.session.status==='STALLED';health.textContent=report.error?'ERROR':stalled?'PHYSICS STALLED':active?'LIVE':'IDLE · MENU';health.dataset.status=report.error?'fail':stalled?'warn':active?'pass':'idle';}return report;};
-
-  const copyDiagnosticsPacket=async(packet)=>{const output=$('runtimeDiagnosticsReport');try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(packet);$('diagnosticsManualCopy')?.remove();return true;}}catch{}let field=$('diagnosticsManualCopy');if(!field){field=document.createElement('textarea');field.id='diagnosticsManualCopy';field.readOnly=true;field.setAttribute('aria-label','Diagnostics report for manual copying');field.style.cssText='display:block;box-sizing:border-box;width:100%;min-height:220px;margin-top:12px;padding:12px;border:1px solid #d18b45;border-radius:8px;background:#111;color:#fff;font:12px/1.45 monospace;white-space:pre;user-select:text;-webkit-user-select:text;';(output?.parentElement||$('runtimeHealth')?.parentElement||document.body).append(field);}field.value=packet;field.focus();field.select();field.setSelectionRange(0,field.value.length);try{if(document.execCommand('copy')){field.remove();return true;}}catch{}field.focus();field.setSelectionRange(0,field.value.length);return false;};
-  $('copyDriveDiagnosticsBtn')?.addEventListener('click',async()=>{try{const test=$('driveDiagnosticsResult')?.textContent||'NO DRIVE TEST RUN YET';const packet='MACRO DRIFT DRIVE TEST RESULTS\n'+test+'\n\nLIVE SESSION\n'+JSON.stringify(runtimeReport(),null,2);const copied=await copyDiagnosticsPacket(packet);$('runtimeHealth').textContent=copied?'TEST RESULTS COPIED':'SELECT TEXT BELOW · PRESS AND HOLD TO COPY';}catch(error){showToast('COPY FAILED · '+(error?.message||'DIAGNOSTICS UNAVAILABLE'));}});
-  $('refreshRuntimeDiagnosticsBtn')?.addEventListener('click',()=>{try{renderRuntimeReport();}catch(error){$('runtimeDiagnosticsReport').textContent='SNAPSHOT ERROR · '+(error?.message||String(error));}});
-  $('copyRuntimeDiagnosticsBtn')?.addEventListener('click',async()=>{try{const report=renderRuntimeReport();const packet='MACRO DRIFT LIVE REPAIR PACKET\n'+JSON.stringify(report,null,2);const copied=await copyDiagnosticsPacket(packet);$('runtimeHealth').textContent=copied?'COPIED':'SELECT TEXT BELOW · PRESS AND HOLD TO COPY';}catch(error){$('runtimeHealth').textContent='REPORT ERROR · '+(error?.message||String(error));}});
-  $('exportRuntimeDiagnosticsBtn')?.addEventListener('click',()=>{try{const report=renderRuntimeReport();const blob=new Blob([JSON.stringify(report,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='macro-drift-runtime-repair-packet.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(error){$('runtimeDiagnosticsReport').textContent='EXPORT ERROR · '+(error?.message||String(error));}});
   applyHudOptions();
   setGameMode(activeGameMode);
   const sensitivity=$('steeringSensitivity'),sensitivityValue=$('steeringSensitivityValue');
   const syncSensitivity=()=>{if(sensitivity)sensitivity.value=String(steeringSensitivity);if(sensitivityValue)sensitivityValue.textContent=Math.round(steeringSensitivity*100)+'%';};
   sensitivity?.addEventListener('input',()=>{steeringSensitivity=THREE.MathUtils.clamp(Number(sensitivity.value)||.78,.35,1);persistPreferences({steeringSensitivity});syncSensitivity();});syncSensitivity();
-  $('menuBtn').addEventListener('pointerdown',event=>{lastMenuPointerType=event.pointerType||'unknown';});
-  $('menuBtn').addEventListener('click',event=>{if(!event.isTrusted){event.preventDefault();event.stopImmediatePropagation();lastMenuExitAction={at:performance.now(),trusted:false,detail:Number(event.detail)||0,pointerType:lastMenuPointerType,targetId:event.target?.id||'',targetTag:event.target?.tagName||'',x:Number(event.clientX)||0,y:Number(event.clientY)||0,blocked:true};return;}lastMenuExitAction={at:performance.now(),trusted:Boolean(event.isTrusted),detail:Number(event.detail)||0,pointerType:lastMenuPointerType,targetId:event.target?.id||'',targetTag:event.target?.tagName||'',x:Number(event.clientX)||0,y:Number(event.clientY)||0};menuReturnToRace=state.started;setDrivingSession(false,'menu');clearHeldControls();$('hud').classList.add('hidden');$('pausePanel').classList.add('hidden');$('menu').classList.remove('hidden');$('garageStudio').classList.add('hidden');$('welcomePanel').classList.add('hidden');$('mapSelectionPanel').classList.remove('hidden');$('menuResumeBtn').classList.toggle('hidden',!menuReturnToRace);showMenuTab('maps');});
-  $('menuResumeBtn').addEventListener('click',()=>{if(!menuReturnToRace)return;$('menu').classList.add('hidden');$('hud').classList.remove('hidden');$('pausePanel').classList.add('hidden');setDrivingSession(true,'menu-resume');menuReturnToRace=false;});
+  $('menuBtn').addEventListener('click',event=>{if(!event.isTrusted){event.preventDefault();event.stopImmediatePropagation();return;}menuReturnToRace=state.started;setDrivingSession(false);clearHeldControls();$('hud').classList.add('hidden');$('pausePanel').classList.add('hidden');$('menu').classList.remove('hidden');$('garageStudio').classList.add('hidden');$('welcomePanel').classList.add('hidden');$('mapSelectionPanel').classList.remove('hidden');$('menuResumeBtn').classList.toggle('hidden',!menuReturnToRace);showMenuTab('maps');});
+  $('menuResumeBtn').addEventListener('click',()=>{if(!menuReturnToRace)return;$('menu').classList.add('hidden');$('hud').classList.remove('hidden');$('pausePanel').classList.add('hidden');setDrivingSession(true);menuReturnToRace=false;});
 
   document.querySelectorAll('[data-vehicle]').forEach(button=>button.addEventListener('click',()=>selectVehicle(button.dataset.vehicle)));
   document.querySelectorAll('[data-live-car]').forEach(button=>button.addEventListener('click',()=>selectVehicle(button.dataset.liveCar)));
@@ -3137,8 +3044,7 @@ function bind(){
   document.querySelectorAll('[data-map]').forEach(button=>button.addEventListener('click',()=>selectMap(button.dataset.map)));
   document.querySelectorAll('[data-race-camera]').forEach(button=>button.addEventListener('click',()=>setRaceCameraMode(button.dataset.raceCamera)));
   $('raceCameraPill')?.addEventListener('click',()=>setRaceCameraMode(CAMERA_IDS[(CAMERA_IDS.indexOf(raceCameraMode)+1)%CAMERA_IDS.length]));
-
-  $('pauseBtn').addEventListener('pointerdown',event=>{lastPausePointerType=event.pointerType||'unknown';});$('pauseBtn').addEventListener('click',event=>{if(photoMode)setPhotoMode(false);togglePause({source:'pause-button',trusted:event.isTrusted,detail:event.detail,pointerType:lastPausePointerType,targetId:event.target?.id||'',targetTag:event.target?.tagName||''});});
+$('pauseBtn').addEventListener('click',event=>{if(photoMode)setPhotoMode(false);togglePause({source:'pause-button',trusted:event.isTrusted,detail:event.detail,pointerType:lastPausePointerType,targetId:event.target?.id||'',targetTag:event.target?.tagName||''});});
   $('pauseDiscoveriesBtn')?.addEventListener('click',()=>{renderOpenWorldDiscoveryJournal();$('pausePanel').classList.add('hidden');$('discoveryJournalPanel').classList.remove('hidden');});
   $('closeDiscoveryJournalBtn')?.addEventListener('click',()=>{$('discoveryJournalPanel').classList.add('hidden');$('pausePanel').classList.remove('hidden');});
   $('resumeBtn').addEventListener('click',resume);
@@ -3207,11 +3113,10 @@ function bind(){
       driveKnob.style.transform=`translate3d(calc(-50% + ${input.x}px), calc(-50% + ${input.y}px), 0)`;
       leftJoystick={throttle:input.throttle,brake:input.brake,reverse:input.reverse,steer:input.steer};
       state.driveStickInput={active:true,source:typeof driveStickPointer==='string'?'TOUCH':'POINTER',x:input.x,y:input.y,throttle:input.throttle,reverse:input.reverse,steer:input.steer};
-      lastInputEvent=state.driveStickInput.source+'_MOVE';lastInputAt=performance.now();
       driveStick.classList.toggle('engaged-fwd',input.throttle>0&&!input.reverse);driveStick.classList.toggle('engaged-rev',input.reverse);driveStick.classList.toggle('engaged-steer',Math.abs(input.steer)>.08);syncInputs();updateHud();
     };
     const resetDriveStick=()=>{
-      driveStickPointer=null;driveTouchId=null;lastInputEvent='RELEASE';lastInputAt=performance.now();driveStick.classList.remove('engaged');leftJoystick={throttle:0,brake:0,reverse:false,steer:0};
+      driveStickPointer=null;driveTouchId=null;driveStick.classList.remove('engaged');leftJoystick={throttle:0,brake:0,reverse:false,steer:0};
       state.driveStickInput={active:false,source:'—',x:0,y:0,throttle:0,reverse:false,steer:0};
       driveKnob.style.transform='translate(-50%, -50%)';driveStick.classList.remove('engaged-fwd','engaged-rev','engaged-steer');syncInputs();updateHud();
     };
@@ -3244,7 +3149,7 @@ function bind(){
       const rect=driveStick.getBoundingClientRect(),path=e.composedPath?.()||[];
       const hit=path.includes(driveStick)||driveStick.contains(e.target)||(touch.clientX>=rect.left&&touch.clientX<=rect.right&&touch.clientY>=rect.top&&touch.clientY<=rect.bottom);
       if(!hit)return;
-      driveTouchId=touch.identifier;driveStickPointer='touch:'+touch.identifier;lastInputEvent='TOUCH_START';lastInputAt=performance.now();
+      driveTouchId=touch.identifier;driveStickPointer='touch:'+touch.identifier;
       driveStick.classList.add('engaged');updateDriveStick(touch.clientX,touch.clientY);e.preventDefault();
     },{capture:true,passive:false});
     addEventListener('touchmove',e=>{
@@ -3698,14 +3603,13 @@ const sampleOpenWorldGroundHeight=createOpenWorldGroundContactSampler({
 });
 function frame(){
   requestAnimationFrame(frame);
-  runtimeFrameCount++;lastFrameAt=performance.now();
   const rawFrameDelta=clock.getDelta();
   const dt=Math.min(rawFrameDelta,.05);
   if(pcGraphicsDevice&&pcGpuFrameTimer?.supported){const gpuMs=pcGpuFrameTimer.poll();if(Number.isFinite(gpuMs)){stepPCResolutionBudget(pcResolutionState,gpuMs);if(Math.abs(pcResolutionState.scale-pcAppliedResolutionScale)>=.01){renderer.setPixelRatio(pcResolutionState.basePixelRatio*pcResolutionState.scale);pcAppliedResolutionScale=pcResolutionState.scale;}}}
   if(mobileGraphics){const previousScale=mobilePerformanceState.scale,previousTier=mobilePerformanceState.qualityTier;stepMobilePerformanceBudget(mobilePerformanceState,dt);if(mobilePerformanceState.scale!==previousScale)renderer.setPixelRatio(mobilePerformanceState.basePixelRatio*mobilePerformanceState.scale);if(mobilePerformanceState.qualityTier!==previousTier){if(mobileShadowLight){const size=mobileShadowMapSize(mobilePerformanceState.qualityTier);mobileShadowLight.shadow.map?.dispose();mobileShadowLight.shadow.map=null;mobileShadowLight.shadow.mapSize.set(size,size);renderer.shadowMap.needsUpdate=true;}if(car)applyMobileMetallicFlakes(car,mobilePerformanceState.qualityTier);if(car)applyMobileVehicleReflectionGrade(car,mobilePerformanceState.qualityTier);if(driftSmoke?.material)updateMobileVolumetricSmoke(driftSmoke.material,{qualityTier:mobilePerformanceState.qualityTier,lightIntensity:getLeafSunTransmissionIntensity(dayNightLighting?.sun?.intensity??3.4)});}}
   runNonCriticalFrameTask(()=>updateOpenWorldWeather(dt),error=>{
     lastRuntimeError='Non-critical weather update: '+String(error?.message||error);
-    lastRuntimeErrorStack=String(error?.stack||'');
+    
   });
   for(const flow of waterfallFlowMaterials)flow.uniforms.time.value=(flow.uniforms.time.value+dt*flow.speed)%10000;
   for(const ripple of poolRippleMaterials)ripple.uniforms.time.value=(ripple.uniforms.time.value+dt*ripple.speed)%10000;
@@ -3745,7 +3649,6 @@ function frame(){
       state.brake=0;
       if(state.throttle>.04){state.neutral=false;if(!state.reverse&&!state.autoSequential&&state.manualGear<=0){state.manualGear=1;state.autoSequential=true;}}
     }
-    simBot.beforeStep(dt);
     const raceInputLocked=activeGameMode==='race'&&(raceCountdown>0||raceGoTimer>0);
     const sim=engine.step(dt,{
       ramps:activeGameMode==='openWorld'?stuntRamps:(stuntRamp?[stuntRamp]:[]),
@@ -3765,8 +3668,6 @@ function frame(){
       terrainHeightAt:sampleOpenWorldGroundHeight,
       terrainGradeAt:activeGameMode==='openWorld'?openWorldTerrainHeightSampler:null
     },{...(activeGameMode==='openWorld'?OPEN_WORLD_PHYSICS_BOUNDS:WORLD_PHYSICS_BOUNDS),colliders:activeGameMode==='openWorld'?OPEN_WORLD_COLLISION_QUERY:TRACK_COLLIDERS});
-
-    runtimePhysicsStepCount++;lastPhysicsStepAt=performance.now();
     latestSim=sim;
     if(activeGameMode==='openWorld'&&openWorldTerrainLod&&openWorldTerrainLodApply){const changedTerrainChunks=openWorldTerrainLod.updateBudgeted(sim.x,sim.z,OPEN_WORLD_TERRAIN_LOD_BUILD_BUDGET);for(const chunk of changedTerrainChunks)openWorldTerrainLodApply(chunk);}
     if(activeGameMode==='openWorld'&&openWorldVegetationVisibilityBatches.length){const visibilityNow=performance.now();if(openWorldVegetationVisibilityGate.shouldRun(sim.x,sim.z,visibilityNow,openWorldVegetationVisibilityCursor)){const visibilitySweep=updateOpenWorldVisibilityBatchesBudgeted(openWorldVegetationVisibilityBatches,sim.x,sim.z,{maxUpdates:128,maxMillisecondsPerTick:.75,cursor:openWorldVegetationVisibilityCursor});openWorldVegetationVisibilityCursor=visibilitySweep.nextCursor;openWorldVegetationVisibilityLastUpdate=visibilitySweep;if(visibilitySweep.nextCursor===0)openWorldVegetationVisibilityGate.markComplete(sim.x,sim.z,visibilityNow);}}
@@ -3852,7 +3753,6 @@ function frame(){
     updateHud();
     trackMapRefresh+=dt;
     if(trackMapRefresh>=.1){drawTrackMap();drawRearMirror();trackMapRefresh%=.1;}
-    simBot.afterStep(sim);
   }
   const studioOpen=!$('garageStudio').classList.contains('hidden');const garageTabOpen=!$('menu').classList.contains('hidden')&&$('menu').querySelector('[data-menu-view="garage"]')?.classList.contains('active');if(photoMode){updatePhotoCamera(dt);}else{if(studioOpen||garageTabOpen){cameraTransition=null;lastRaceCameraPose=null;const offsets={hero:new THREE.Vector3(-3.6,2.2,3.9),rear:new THREE.Vector3(3.4,1.8,-3.8),engine:new THREE.Vector3(-.15,1.45,2.25),dyno:new THREE.Vector3(0,4.8,1.2),top:new THREE.Vector3(0,7.5,.01)};const heroOffset=studioOpen?(offsets[garageView]||offsets.hero):offsets.hero;camera.position.lerp(car.position.clone().add(heroOffset),1-Math.pow(.001,dt));camera.lookAt(car.position.x,.48,car.position.z);if(camera.fov!==48){camera.fov=48;camera.updateProjectionMatrix()}if(garageTurntable?.visible)garageTurntable.rotation.y+=dt*.22;if(studioOpen){garageStatsRefresh+=dt;if(garageStatsRefresh>=.2){syncGarageStats();garageStatsRefresh%=.2;}}}else{const targetPose=cameraControllers[raceCameraMode].update(dt,{x:car.position.x,y:car.position.y,z:car.position.z,yaw:state.yaw,speed:Math.abs(state.speed),vx:latestSim?.vx??engine.vx,vz:latestSim?.vz??engine.vz,slipAngle:latestSim?.slipAngle??0,bodyRoll:latestSim?.bodyRoll??0,bodyPitch:latestSim?.bodyPitch??0,verticalVelocity:latestSim?.verticalVelocity??0,airborne:!!latestSim?.airborne,steer:state.steer,throttle:state.throttle,brake:state.brake,reverse:state.reverse,handbrake:state.handbrake,boost:state.boostActive});let pose=targetPose;if(cameraTransition){cameraTransition.elapsed+=dt;const t=THREE.MathUtils.clamp(cameraTransition.elapsed/cameraTransition.duration,0,1);pose=blendCameraPoses(cameraTransition.from,targetPose,t*t*(3-2*t));if(t>=1)cameraTransition=null;}pose=anchorThirdPersonCameraPose(pose,car.position,raceCameraMode);camera.position.set(pose.position.x,pose.position.y,pose.position.z);camera.up.set(pose.up.x,pose.up.y,pose.up.z);camera.lookAt(pose.target.x,pose.target.y,pose.target.z);if(camera.fov!==pose.fov){camera.fov=pose.fov;camera.updateProjectionMatrix();}lastRaceCameraPose=pose;if(windupKey)windupKey.rotation.z+=state.boostActive?dt*9:dt*1.2}}
   // Lightweight speed-reactive screen-space blur: restrained at cruising speed,
@@ -3931,7 +3831,7 @@ async function init(){
     worldReady=false;worldInitializationError=err;worldInitializationStage='world-build-failed';
     startupDiagnostics.record('world-build-failed',{message:String(err?.message||err)});
     startupDiagnostics.failure(err);
-    lastRuntimeError=String(err?.message||err);lastRuntimeErrorStack=String(err?.stack||'');
+    lastRuntimeError=String(err?.message||err);
     console.error('Macro Drift core world initialization failed:',err);
     const error=$('error');
     if(error){error.textContent='3D START ERROR: '+(err?.message||'Unknown error');error.classList.remove('hidden');}
@@ -3942,13 +3842,11 @@ async function init(){
   try{bind();startupDiagnostics.record('ui-bind-complete');}
   catch(err){
     startupDiagnostics.record('ui-bind-failed',{message:String(err?.message||err)});
-    lastRuntimeError='Optional UI binding failed: '+String(err?.message||err);lastRuntimeErrorStack=String(err?.stack||'');
+    lastRuntimeError='Optional UI binding failed: '+String(err?.message||err);
     console.error('Macro Drift optional UI binding failed:',err);
   }
   try{renderModificationStudio();}
   catch(err){startupDiagnostics.record('garage-studio-bind-failed',{message:String(err?.message||err)});console.error('Macro Drift garage studio setup failed:',err);}
-  try{simBot.mountUi();}
-  catch(err){startupDiagnostics.record('sim-bot-ui-bind-failed',{message:String(err?.message||err)});console.error('Macro Drift simulation bot UI setup failed:',err);}
   try{
     $('selectedMapName').textContent=MAPS[activeMapId].name;
     $('selectedMapDescription').textContent=MAPS[activeMapId].description;
@@ -3958,6 +3856,5 @@ async function init(){
   }catch(err){startupDiagnostics.record('hud-initialization-failed',{message:String(err?.message||err)});console.error('Macro Drift HUD initialization failed:',err);}
   window.__macroBooted=true;
   frame();
-  syncQaFleetRuntime();
 }
 init();
