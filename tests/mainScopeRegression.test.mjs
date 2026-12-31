@@ -303,6 +303,21 @@ test('imported map selection is bound independently of optional menu wiring and 
   assert.ok(main.includes('Map cards are bound by bindCriticalMapSelection before optional UI setup.'));
 });
 
+test('map selection only changes the pending destination and never rebuilds or resets the live world',()=>{
+  const selection=main.match(/function selectMap\(id\)\{([\s\S]*?)\n\}/)?.[1]||'';
+  assert.ok(selection.includes('activeMapId=id'));
+  assert.ok(!selection.includes('buildWorld()'),'map cards must not rebuild the world on every tap');
+  assert.ok(!selection.includes('resetCar()'),'map cards must not reset the player vehicle');
+  assert.match(main,/if\(builtWorldMapId!==activeMapId\)\{[\s\S]*?buildWorld\(\);builtWorldMapId=activeMapId/);
+  assert.match(main,/if\(builtWorldMapId!==activeMapId\)\{\$\('menu'\)\.classList\.add\('hidden'\);launchSelectedGame\(\);return;\}/);
+});
+
+test('imported map visual overlays stay deferred until terrain and road alignment is validated',()=>{
+  assert.match(main,/imported-map-visual-overlay-deferred/);
+  assert.match(main,/awaiting-terrain-road-alignment-validation/);
+  assert.match(main,/function loadImportedMapGeometry\(map,targetScene\)\{[\s\S]*?return;/);
+});
+
 test('native imported map geometry renders source roads and trails with stale-request protection',()=>{
   assert.match(main,/import \{GLTFLoader\} from 'three\/addons\/loaders\/GLTFLoader\.js'/);
   assert.match(main,/function loadImportedMapGeometry\(map,targetScene\)/);
@@ -320,6 +335,8 @@ test('a failed original vehicle GLB does not block gameplay; complete procedural
  assert.ok(launch.includes('referenceModelFallbackReason'),'the failed original asset reason must remain available in runtime diagnostics');
  assert.ok(launch.includes('ORIGINAL CAR UNAVAILABLE · BACKUP VEHICLE ACTIVE'),'player must be told when the procedural fallback is used');
  assert.ok(launch.includes('resetRaceProgress()')&&launch.includes('startGame()'),'asset failure must not block the actual game start');
+ assert.match(main,/procedural-fallback-body/,'fallback must contain a visible chassis rather than an empty rig');
+ assert.match(main,/procedural-fallback-wheels/,'fallback must contain visible wheel geometry');
  assert.ok(!launch.includes('selected GLB could not be prepared as the player vehicle'),'the former hard launch gate must be removed');
 });
 
