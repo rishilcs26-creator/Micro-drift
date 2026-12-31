@@ -55,3 +55,15 @@ test('runtime telemetry marks active and desired LOD adjacency discontinuities a
  assert.equal(snapshot.desiredLodContinuityValid,false);
  assert.ok(snapshot.activeLodDiscontinuityCount>0);
 });
+
+
+test('runtime terrain telemetry exposes the active per-tick geometry build budget',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:1000,chunkSize:500}),meshes=sceneMeshes(plan);
+ const budget={maxBuilds:2,maxBuildBytes:96*1024};
+ const snapshot=snapshotOpenWorldTerrainRuntime({plan,meshes,mapId:'north',buildBudget:budget});
+ assert.deepEqual(snapshot.buildBudget,budget);
+ assert.ok(Object.isFrozen(snapshot.buildBudget));
+ assert.equal(snapshot.buildBudget.maxBuilds,2);
+ assert.equal(snapshot.buildBudget.maxBuildBytes,98304);
+ assert.equal(snapshotOpenWorldTerrainRuntime({plan,meshes}).buildBudget,null);
+});
