@@ -1497,3 +1497,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Keeps the current mainline road-band grade relaxation unchanged: strict near-road slope limits blend outward while distant mountains/canyon relief retain their authored profiles.
 - Adds tests for deterministic output, [0,1] bounds, local continuity, multi-octave contribution and invalid frequency/octave budgets. Entry-point and nested-module cache keys are refreshed.
 - Technique basis: multi-scale noise/domain warping (NVIDIA GPU Gems 3), deterministic noise across LOD (Cesium), and offline rather than per-frame hydraulic erosion (Galin et al. 2019). Target-PC world-build CPU time and memory/VRAM remain unbenchmarked.
+
+
+## Build 569 — world-readiness gate hotfix
+
+- Root cause of `Driving world unavailable at world-ready; missing: , , .`: the launch and runtime diagnostic checks used one conditional spread followed by three nested conditional arrays. Even with scene, renderer, player vehicle and simulation clock present, `missing.length` remained three, so launch always rejected the world. Joining the empty arrays produced the blank comma entries.
+- Added one pure `getWorldReadinessSnapshot` helper and use it for both the launch gate and runtime telemetry. It filters the four stable resource names and requires explicit `worldReady` confirmation; genuinely missing core resources still block launch.
+- Added tests for full readiness, real missing resources, no phantom empty entries and pre-confirmation gating. Refreshed both entrypoint cache keys. Full exact-head regression and Pages deployment are required before release.
