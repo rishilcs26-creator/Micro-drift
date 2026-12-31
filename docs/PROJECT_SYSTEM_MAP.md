@@ -1471,3 +1471,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Rename the binding to `roadSurfaceElevation` at every consumer, eliminating the previously reported `roadSurfaceLevels` identifier and avoiding any lexical shadow/TDZ ambiguity.
 - Add a strict regression asserting declaration-before-loop and all four ribbon consumers use the parent-scope binding. Refresh both HTML entrypoint cache URLs.
 - Exact-head regression and exact merged-commit Pages deployment required; user confirmation is still needed to verify live startup.
+
+
+## Build 567 — grid-wide grade-continuous destination terrain
+
+- Add a bounded ring-queue relaxation pass over the destination-authored terrain vertex field. Every horizontal/vertical mesh edge is limited to `maxRoadsideGrade * gridStep / sqrt(2)`, giving a conservative two-axis slope bound without loosening the road-grade contract.
+- Write relaxed heights back into the rendered mesh positions and retain the same shared grid for `coarseHeightAt`/`heightAt`, keeping visual LOD and wheel-contact sampling aligned.
+- Extend regression coverage to inspect every rendered grid edge and verify both shared samplers reproduce each mesh vertex. Keep the denser spatial-hash geology placement test.
+- The pass is build-time only; target-PC world-build time, memory and frame-time profiling remain required before performance claims.
