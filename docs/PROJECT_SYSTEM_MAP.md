@@ -949,3 +949,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Added a storage adapter for versioned fleet checkpoints with injected `getItem`, `setItem` and `removeItem` methods.
 - The adapter provides explicit save/load/clear/has operations, validates schema version 1, and reports malformed JSON or unsupported stored schemas.
 - Storage is caller-controlled and namespaced by key. No automatic background persistence, auto-start, or browser storage permission assumptions are introduced.
+
+
+## End-to-end persisted QA fleet resume — Build 492
+
+- Added integration coverage that runs the time-sliced QA fleet, serializes a checkpoint, stores it through the injected checkpoint adapter, reconstructs the fleet with caller-restored agent state, and resumes scheduling.
+- The test repeats the save/restore cycle and verifies scheduler position, aggregate telemetry, agent progress and off-road counters survive both boundaries.
+- This validates the composition of fleet scheduler, checkpoint serializer and storage adapter; production activation remains opt-in and isolated from the player simulation.
