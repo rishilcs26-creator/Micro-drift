@@ -207,3 +207,6 @@ Update this handoff and the living system map after every meaningful integration
 - Runtime QA snapshots now report the active build budget with live terrain geometry, topology and adjacency telemetry.
 - The 96 KiB cap permits two current maximum-detail chunk builds (about 84.6 KB combined); it is an allocation bound, not a total GPU or frame-time guarantee.
 - Validate exact PR head and verify the resulting Pages deployment before describing the integrated runtime build as published.
+
+
+- Build 489 first exact-head validation run #52900504172 found one stale source-contract assertion in `tests/openWorldTerrainPhysicsIntegration.test.mjs`, which still expected the previous inline `{maxBuilds:2}` call. The runtime now correctly passes the shared `OPEN_WORLD_TERRAIN_LOD_BUILD_BUDGET` constant. The assertion is being updated to verify both the shared constant wiring and its two-build/96-KiB values; full validation must rerun on the corrected exact head.
