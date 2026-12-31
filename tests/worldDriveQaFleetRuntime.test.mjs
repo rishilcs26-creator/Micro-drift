@@ -56,7 +56,7 @@ test('active-session QA fleet steps only a small isolated slice and stops schedu
 });
 
 test('QA fleet checkpoint persistence restores agent pose and map coverage across runtime sessions',()=>{
- const storage=fakeStorage(),options={mapIds:['desk'],agentsPerMap:2,maxStepsPerTick:2,maxMillisecondsPerTick:100,storage,checkpointIntervalTicks:1,engineFactory:fakeEngineFactory()};
+ const storage=fakeStorage(),options={mapIds:['desk'],agentsPerMap:2,maxStepsPerTick:2,maxMillisecondsPerTick:100,now:()=>0,storage,checkpointIntervalTicks:1,engineFactory:fakeEngineFactory()};
  const first=createWorldDriveQaFleetRuntime(options);
  assert.equal(first.tickOnce(2).processed,2);
  assert.equal(first.snapshot().persistence.enabled,true);
