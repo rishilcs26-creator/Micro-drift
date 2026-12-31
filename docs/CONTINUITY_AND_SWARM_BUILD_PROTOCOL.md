@@ -1074,3 +1074,14 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Wired the isolated QA runtime to shared world configuration and exposed `worldChunkKey`, `worldChunkX` and `worldChunkZ` through agent telemetry. Existing generated-road routes, exact selected-map collision/ground sampling, checkpoint lifecycle and separate player physics remain intact.
 - Kept the already merged `src/mspChunkLifecycle.js` scheduler as an isolated foundation; it is not yet wired to Three.js world layers or asset disposal. A later integration must adopt it one layer at a time.
 - Added all-eleven-map foundation and telemetry regressions; refreshed both entrypoint cache keys and living architecture documentation. Exact-head CI is pending.
+
+
+## Session update — 2026-12-31 (Build 599 terrain chunk lifecycle integration)
+
+- Baseline: Build 598 main commit e0648d13e5be5bc9c020705b35d48e6529dee747. Exact main Pages run #52937849569 completed successfully after the full Node suite passed 1,558/1,558 with zero failures.
+- Added src/mspTerrainChunkLifecycle.js to connect the Build 595 lifecycle scheduler to the existing 100-chunk regional terrain LOD runtime.
+- Terrain chunk keys combine signed world coordinates with the LOD generation. New geometry is registered resident before the previous generation is retired; previous geometry disposal is deferred until unload completion.
+- The player pins the current terrain chunk and available eight neighbours. Pins transfer to replacement generations. Existing terrain planner two-build, byte and wall-time budgets remain unchanged.
+- Added adapter regression tests for stable keys, resident registration, edge-neighbour pinning, replacement ordering, deferred disposal, failed replacement rollback and idempotence.
+- Scope is terrain LOD generation lifecycle only; this is not yet full distant-region streaming or road/building/vegetation/water/collision/navigation streaming.
+- Next: run exact-head full CI; if green, merge and verify exact-commit Pages. Then instrument per-layer chunk ownership and resource parity before enabling additional world layers.
