@@ -32,6 +32,9 @@ test('project map discovers local source dependencies, map identities and direct
   assert.match(markdown,/at-grade X\/T junctions/);
   assert.match(markdown,/Alpine Valley/);
   assert.match(markdown,/Directly imported by test files/);
+  assert.match(markdown,/Garage and original vehicle presentation/);
+  assert.match(markdown,/effective visible mesh counts/);
+  assert.match(markdown,/player-selected add-on groups/);
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
 
