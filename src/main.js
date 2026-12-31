@@ -44,13 +44,23 @@ import {sampleVehicleVisualGroundOffset} from './vehicleGrounding.js?v=terrain-g
 
 import {heightData as importedBigSurHeight} from './importedHeightfields/bigsur.js?v=msp-imported-heightfields-1';
 import {heightData as importedWaikiki01Height} from './importedHeightfields/waikiki01.js?v=msp-imported-heightfields-1';
+import {heightData as importedWaikiki02Height} from './importedHeightfields/waikiki02.js?v=msp-imported-heightfields-1';
+import {heightData as importedWaikiki03Height} from './importedHeightfields/waikiki03.js?v=msp-imported-heightfields-1';
+import {heightData as importedWaikiki04Height} from './importedHeightfields/waikiki04.js?v=msp-imported-heightfields-1';
+import {heightData as importedWaikiki05Height} from './importedHeightfields/waikiki05.js?v=msp-imported-heightfields-1';
+import {heightData as importedWaikiki06Height} from './importedHeightfields/waikiki06.js?v=msp-imported-heightfields-1';
 const IMPORTED_HEIGHT_DATA=Object.freeze({
  bigsur:{data:importedBigSurHeight,min:2.384,max:34.242},
- waikiki01:{data:importedWaikiki01Height,min:2.907,max:24.706}
+ waikiki01:{data:importedWaikiki01Height,min:2.907,max:24.706},
+ waikiki02:{data:importedWaikiki02Height,min:2.616,max:18.416},
+ waikiki03:{data:importedWaikiki03Height,min:1.55,max:46.951},
+ waikiki04:{data:importedWaikiki04Height,min:4.478,max:39.67},
+ waikiki05:{data:importedWaikiki05Height,min:1.55,max:2.953},
+ waikiki06:{data:importedWaikiki06Height,min:1.983,max:2.849}
 });
 function createImportedMapHeightSampler(mapId,roads=[]){
  const source=IMPORTED_HEIGHT_DATA[mapId];if(!source)return null;
- const n=64,halfWidth=500,halfDepth=333.25,scale=6.25,fade=new Float32Array(n*n);
+ const n=Math.round(Math.sqrt(source.data.length)),halfWidth=500,halfDepth=333.25,scale=6.25,fade=new Float32Array(n*n);
  const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
  for(let iz=0;iz<n;iz++)for(let ix=0;ix<n;ix++){
   const x=-halfWidth+ix/(n-1)*halfWidth*2,z=-halfDepth+iz/(n-1)*halfDepth*2;let nearest=Infinity;
