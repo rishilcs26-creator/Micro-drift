@@ -88,9 +88,31 @@ jobs:
           package="MACRO_DRIFT_9_imported_3D_maps_25MB.zip"
           if [ -f "$package" ]; then
             echo "Archive size: $(stat -c %s "$package") bytes"
-            file "$package"
-            unzip -t "$package"
-            unzip -o "$package" -d .
+            # The supplied ZIP uses ZIP-LZMA (method 14), which Ubuntu's
+            # Info-ZIP unzip cannot decode. Python's stdlib zipfile supports it.
+            python3 - "$package" <<'PY'
+          import pathlib, sys, zipfile
+          archive = pathlib.Path(sys.argv[1])
+          root = pathlib.Path(".").resolve()
+          with zipfile.ZipFile(archive) as zf:
+              bad = zf.testzip()
+              if bad:
+                  raise SystemExit(f"Corrupt map archive member: {bad}")
+              members = zf.infolist()
+              expected = {f"assets/imported-worlds/{name}.glb" for name in
+                          ("bigsur", "agumbe", "waikiki01", "waikiki02", "waikiki03",
+                           "waikiki04", "waikiki05", "waikiki06", "waikiki07")}
+              names = {m.filename for m in members}
+              missing = expected - names
+              if missing:
+                  raise SystemExit("Map archive missing: " + ", ".join(sorted(missing)))
+              for member in members:
+                  target = (root / member.filename).resolve()
+                  if root not in target.parents and target != root:
+                      raise SystemExit(f"Unsafe archive path: {member.filename}")
+              zf.extractall(root)
+          print("ZIP-LZMA archive verified and extracted.")
+          PY
             for map in bigsur agumbe waikiki01 waikiki02 waikiki03 waikiki04 waikiki05 waikiki06 waikiki07; do
               asset="assets/imported-worlds/$map.glb"
               if [ ! -s "$asset" ]; then
