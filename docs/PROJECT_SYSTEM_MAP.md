@@ -1586,3 +1586,13 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Keep the macro sampler live through a callback because map generation replaces it during world rebuilds; keep the active-mode gate live so classic race never samples open-world macro terrain.
 - Keep rendered terrain LOD on authoritative macro `apron.heightAt`. The subtle micro profile remains a tyre-contact/roughness signal rather than deforming the rendered regional mesh.
 - Regression coverage verifies macro+micro composition, surface selection, dynamic sampler replacement, classic-mode isolation, invalid coordinates and main-engine wiring. Browser tyre feel and target-PC profiling remain separate validation requirements.
+
+
+## Build 580 — autonomous QA on generated open-world road ribbons
+
+- Correct the fleet route source: the open-world-only QA fleet previously followed the compact MAPS.route circuit and its track geometry, not the generated free-drive road network.
+- Build deterministic per-agent route plans from every buildOpenWorldGeometry(map).ribbons entry. Closed ribbons loop; open roads are traversed in both directions. Distribute 200 agents per map across available ribbons and use each ribbon's actual width for lane following, off-road classification, probe distance and recovery.
+- Persist and restore stable route identity with each agent checkpoint. Expose route index, kind and width in sanitized telemetry.
+- Preserve six handling profiles, isolated physics engines, adaptive frame-pressure scheduling and the 41 × 41 biome survey.
+- Add route-plan tests for open/closed roads, invalid geometry and all eleven destination ribbon sets; add runtime and source-wiring tests proving QA agents reach arterial/distributor/regional-loop roads.
+- Scope limitation: buildOpenWorldGeometry exposes road ribbons but its base collider set is empty. This increases driving coverage across generated roads, not complete building/bridge/terrain/scenery collision coverage. Browser driving inspection and target-PC profiling remain required.
