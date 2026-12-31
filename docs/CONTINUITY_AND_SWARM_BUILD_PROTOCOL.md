@@ -662,3 +662,10 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Root cause confirmed in `src/main.js`: `roadSurfaceLevels` was declared with `const` after the earthwork and emergency shoulder branches, but those branches already read `.earthwork` and `.emergencyShoulder`. This is a temporal-dead-zone ReferenceError and aborts scene startup.
 - Hotfix branch `hotfix/534-road-surface-levels-tdz` moves the single per-road profile initialization directly below `const path=roadPaths[i]`, before every use. Regression test verifies ordering for earthwork, emergency shoulder, shoulder and asphalt.
 - Must pass exact-head syntax and full regression validation before merge; then verify Pages deployment for exact merged SHA. Do not offer a preview until deployment succeeds.
+
+
+## Build 542 — destination asphalt PBR response
+
+- Rebase the per-destination asphalt material profile onto the current mainline.
+- Eleven profiles provide distinct roughness, normal strength and asphalt texel repeat; shared asphalt material consumes these while preserving destination base tint, weather registration and PC parallax occlusion.
+- Exact-head regression validation required before merge. Wet/dry runtime appearance and target-PC shader performance remain unverified.
