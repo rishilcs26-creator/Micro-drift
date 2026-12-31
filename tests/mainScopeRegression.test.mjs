@@ -34,11 +34,10 @@ test('runtime snapshot reports frame, physics, input and JavaScript errors', () 
 
 
 test('scene resource cleanup uses deduplicated scene teardown and preserves single-object cleanup',()=>{
-  assert.ok(main.includes('function disposeSceneResource(object)'));
   assert.ok(main.includes('function disposeSceneResources(root)'));
   assert.ok(main.includes('disposeUniqueSceneResources(root,{preserveGeometry:unitBoxGeometry})'));
   assert.ok(main.includes('if(scene)disposeSceneResources(scene)'));
-  assert.ok(main.includes('oldCar.traverse(disposeSceneResource)'));
+  assert.ok(main.includes('disposeSceneResources(oldCar)'));
 });
 
 
@@ -88,4 +87,13 @@ test('iPadOS desktop-site Safari is classified as mobile graphics, not a PC GPU'
   assert.ok(main.includes("const mobileGraphics=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||ipadOSDesktopMode;"));
   assert.ok(main.includes("const pcGraphicsDevice=!mobileGraphics&&!/iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent);"));
   assert.ok(main.includes('deviceClass:{platform:navigator.platform,mobileGraphics,pcGraphicsDevice,maxTouchPoints:navigator.maxTouchPoints}'));
+});
+
+test('live vehicle replacement disposes its complete resource graph as one deduplicated ownership set',()=>{
+  const match=main.match(/function replaceLiveVehicle\(\)\{([\s\S]*?)\n\}/);
+  assert.ok(match,'live vehicle replacement function must exist');
+  assert.ok(match[1].includes('scene.remove(oldCar)'));
+  assert.ok(match[1].includes('disposeSceneResources(oldCar)'));
+  assert.ok(!match[1].includes('oldCar.traverse('),'vehicle teardown must not dispose shared resources one object at a time');
+  assert.ok(match[1].indexOf('scene.remove(oldCar)')<match[1].indexOf('disposeSceneResources(oldCar)'));
 });
