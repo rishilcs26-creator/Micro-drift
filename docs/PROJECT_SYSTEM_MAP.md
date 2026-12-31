@@ -1598,3 +1598,13 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Inner-district POI placement precomputes road centreline endpoints and AABBs once, then uses AABB lower bounds to skip exact point-to-segment checks that cannot beat the current nearest-road distance. Selection semantics remain exact; immutable `poiPlacementStats` report distance checks and the former naive upper bound.
 - Added an integration regression that constructs all eleven actual destination geometries and checks valid road segments, connected road components, four inner POIs and the deterministic 2,025-site search.
 - Grade separation remains a limitation: current road records do not carry bridge/tunnel layer metadata, so geometric crossings are treated as at-grade. Browser visual review and target-PC build-time/memory profiling remain required.
+
+
+## Build 585 — generated-road QA with live collider and rendered-ground sampling
+
+- QA agents follow deterministic route plans from every generated `buildOpenWorldGeometry(map).ribbons` entry. Closed ribbons loop; open connectors are driven in both directions. Distribute 200 agents per destination across the route hierarchy and use each ribbon's true width for lane keeping, off-road detection and recovery; persist route identity.
+- Preserve compact route-rail collision geometry from `buildTrackGeometry(map)` and combine it with the selected destination's rendered static collision grid. QA uses an independent query cursor over shared immutable grid cells, with separate WeakMap dedupe state and query epoch so player query state is not mutated.
+- The active destination's exact macro heightfield, tyre ground-contact height and surface sampler are bound to the QA survey. Telemetry distinguishes rendered ground-contact samples from analytical biome-envelope fallback and rendered-world collision steps from route-only steps.
+- Clear stale collision and terrain sampler bindings on each map rebuild, then attach the new destination's grid and terrain callbacks. Only the currently built destination has live rendered-collider and exact rendered-ground QA at a time; the other ten continue generated-road and analytical terrain coverage until selected.
+- Preserve six driving profiles, 2,200 logical agents, adaptive idle scheduling, checkpoints, surface-aware tyre physics and player-engine isolation. Tests cover route planning across all eleven maps, route telemetry, independent collision queries, exact terrain/tyre sampling, map binding/clearing and checkpoint continuity.
+- Scope boundary: this does not claim simultaneous full-world physical traversal or target-PC performance. Browser collision feel and target-PC frame/VRAM profiling remain required.
