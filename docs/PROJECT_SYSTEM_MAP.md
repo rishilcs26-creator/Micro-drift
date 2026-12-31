@@ -901,3 +901,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The square-grid expected edge count is checked against both planner counters; missing edge coverage cannot silently pass as a healthy continuity result.
 - Active and desired continuity flags require complete adjacency coverage, zero greater-than-one-level jumps, and a maximum adjacent LOD delta of one.
 - Coarse layouts intentionally surface unhealthy status in regression tests. This is a diagnostic policy, not an automatic runtime LOD clamp or proof of crack-free pixels.
+
+
+## Time-sliced autonomous QA fleet scheduler — Build 486
+
+- Added an isolated scheduler capable of provisioning 200 agent slots per authored destination (2,200 slots across eleven maps).
+- Work is round-robin and bounded by a configurable per-tick step budget; callbacks receive only their own agent state and map context, never the live player engine.
+- Per-map snapshots aggregate simulated steps, callback errors, non-finite samples, collision telemetry, off-road steps, visited spatial cells and number of agents exercised.
+- Agent simulation is injected through a callback. The scheduler is infrastructure, not a claim that 2,200 physics engines are running in the live game. Production activation still requires a controlled browser QA mode, an isolated engine factory, and measured frame-time budgets.
