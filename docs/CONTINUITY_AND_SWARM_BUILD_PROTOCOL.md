@@ -926,3 +926,13 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Publish this under `window.__macroDriftRuntime.snapshot().collisionBroadphase`. It is computed only on snapshot requests and does not run inside the frame loop.
 - Add regression tests for normal occupancy, malformed inputs, global overflow, null grids and immutable stats. Refresh the grid import and both HTML entrypoint cache tokens.
 - This improves observability of the static broadphase; it does not replace in-browser collision driving tests or target-PC profiling.
+
+
+## Build 580 — route the surface-aware QA swarm through the generated open world
+
+- Root cause: Build 578 made QA agents surface-aware, but they still followed the compact `MAPS.route` circuit and `buildTrackGeometry`. The generated free-drive network was not being physically exercised.
+- Build deterministic route plans from every `buildOpenWorldGeometry(map).ribbons` entry. Closed loops wrap; open roads run forward and backward. Distribute 200 agents across every generated ribbon and use its width for steering, off-road probes, classification and recovery.
+- Persist/restore each agent's stable route index. Preserve the Build 578 destination `surfaceAt` callback and per-wheel material telemetry; never regress to constant rubber physics.
+- Keep six driving profiles, isolated lazy engines, adaptive frame-pressure scheduling, the analytical 41 × 41 terrain survey and local checkpoints. Refresh runtime/main/HTML entrypoint cache keys.
+- Add route planner tests, all-eleven-map ribbon coverage, runtime route assignment and surface-aware integration tests.
+- Limitation: open-world base colliders remain empty. This closes road-ribbon traversal coverage but does not prove collisions against every building, bridge, stream, terrain, barrier or roadside object. Browser driving and target-PC performance still require separate validation.
