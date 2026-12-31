@@ -180,7 +180,7 @@ test('active-map QA survey and vehicle physics use exact rendered height and tyr
  assert.equal(controls.terrainHeightAt,groundContactHeightAt);assert.equal(controls.terrainGradeAt,heightAt);
  assert.equal(last.terrainMacroHeightAtVehicle,heightAt(last.x,last.z));
  assert.equal(last.terrainGroundContactHeightAtVehicle,groundContactHeightAt(last.x,last.z));
- assert.equal(last.terrainGroundContactOffsetAtVehicle,.25);
+ assert.ok(Math.abs(last.terrainGroundContactOffsetAtVehicle-.25)<1e-9);
  assert.equal(runtime.clearMapTerrainSamplers(),1);runtime.tickOnce(1);
  last=runtime.agentTelemetry()[0].last;controls=engines[0].lastControls;
  assert.equal(last.terrainSurveySource,'biome-envelope');assert.equal(controls.terrainHeightAt,undefined);assert.equal(controls.terrainGradeAt,undefined);
