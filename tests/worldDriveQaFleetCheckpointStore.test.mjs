@@ -242,10 +242,8 @@ test('QA fleet checkpoint store rejects unsafe integer counters across the compl
 
 test('QA fleet checkpoint store rejects aggregate counters that overflow safe integer precision',()=>{
  const store=createWorldDriveQaFleetCheckpointStore({storage:fakeStorage()});
- const agents=checkpoint.agents.map(agent=>({...agent,steps:Number.MAX_SAFE_INTEGER/2|0,errors:0}));
- const invalid={...checkpoint,agents,totalSteps:agents.reduce((sum,agent)=>sum+agent.steps,0),cursor:0};
- invalid.agents[0].steps=Number.MAX_SAFE_INTEGER;
- invalid.totalSteps=invalid.agents.reduce((sum,agent)=>sum+agent.steps,0);
- assert.equal(Number.isSafeInteger(invalid.totalSteps),false);
+ const agents=checkpoint.agents.map((agent,index)=>({...agent,steps:index<2?Number.MAX_SAFE_INTEGER:0,errors:0,nonFinite:0,offRoadSteps:0,coverage:[]}));
+ const invalid={...checkpoint,agents,totalSteps:Number.MAX_SAFE_INTEGER,cursor:Number.MAX_SAFE_INTEGER%agents.length,totalErrors:0};
+ assert.equal(Number.isSafeInteger(agents.reduce((sum,agent)=>sum+agent.steps,0)),false);
  assert.throws(()=>store.save(invalid),/valid schema version 1/);
 });
