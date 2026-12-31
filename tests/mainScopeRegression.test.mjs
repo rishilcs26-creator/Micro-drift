@@ -486,7 +486,7 @@ test('map collision registries are destination-owned rather than shared module g
 
 test('map start pose, route checkpoints, track collision and scenery placement state are destination-owned',()=>{
  for(const name of ['START_POS','routeCheckpoints','TRACK_COLLIDERS','startYaw','sceneryPlacement','sceneryRoute','sceneryLaneWidth','stuntRamp','stuntRamps','destinationLoopGateDetector','lastDestinationLoopGateEvent'])assert.doesNotMatch(main,new RegExp('(?:^|\\n)\\s*(?:let|var)\\s+[^;\\n]*\\b'+name+'\\b'));
- assert.match(main,/setWorldEnvironmentState\('worldBuildState',createWorldBuildState\(\{createVector3:\(\)=>new THREE\.Vector3\(\)\}\)\)/);
+ assert.match(main,/setWorldEnvironmentState\('worldBuildState',createWorldBuildState\(\{createVector3:\(\)=>new THREE\.Vector3\(\),createLoopGateDetector:\(\)=>createDestinationLoopGateDetector\(\)\}\)\)/);
  assert.match(main,/function getWorldBuildState\(\)/);
  assert.match(main,/createLoopGateDetector:\(\)=>createDestinationLoopGateDetector\(\)/);
 });
