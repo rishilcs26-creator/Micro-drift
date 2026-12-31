@@ -1385,19 +1385,9 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - No new post-processing pass or geometry is introduced. Browser atmosphere inspection and target-PC performance checks remain required.
 
 
-## Build 546 — analytic sub-grid terrain microrelief
+## Build 539 — destination-specific mountain geology
 
-- Add a deterministic world-space microrelief residual to the authoritative landscape height sampler, so 256-segment near-field chunks reveal terrain variation finer than the 1 km apron sample lattice.
-- Cache road distance at existing grid nodes and interpolate it for O(1) runtime sampling, avoiding per-vertex road-envelope searches during terrain rebuilds.
-- Subtract triangle-interpolated residual at cell corners to preserve exact grid-vertex continuity; fade near roads and world edges and cap added relief at 1.15 m.
-- Expose `coarseHeightAt` for indexed-grid interpolation validation while `heightAt` remains the detailed sampler consumed by player and terrain LOD.
-- Add deterministic, grid-vertex continuity, road-flatness and local-grade regression coverage. Browser visual review and target-PC terrain rebuild profiling remain required.
-
-
-## Build 550 — destination-specific architectural massing
-
-- Reapplies eleven destination-authored massing profiles on the latest main after sub-grid terrain microrelief, asphalt PBR, destination water Fresnel, destination terrain albedo and regional atmosphere integrations.
-- Distinct styles: mountain lodge, coastal pavilion, adobe courtyard, timber longhouse, lake pavilion, terrace villa, redwood hall, heritage row, sawtooth factory, prairie barn and frontier homestead.
-- Applies destination-specific footprint and height scaling before placement so road clearance and inter-building spacing use the enlarged authored envelopes.
-- Adds style-specific upper volumes, wings, columns, roof monitors and supports through the existing instanced static-box batcher and local building orientation transform.
-- Regression tests cover unique massing profiles, per-destination footprint variation and batched geometry emission. Browser visual review and target-PC instance/CPU/GPU profiling remain required.
+- Added eleven mountain profiles controlling peak width/silhouette, ridge spread, geology amplitude, blend power, foothill lift and valley depth.
+- Mountain belt, exposed strata and cliff/talus geometry now use destination-authored colours; cliff faces receive per-profile vertex palettes.
+- Shared mesh generation and existing single-batch mountain/strata/cliff rendering are retained.
+- Visual inspection of all eleven horizons, collision/cliff placement and target-PC performance remain pending.
