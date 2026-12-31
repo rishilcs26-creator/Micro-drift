@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { createOpenWorldArchitecturePlan, getOpenWorldArchitecturePalette, buildOpenWorldArchitecture } from '../src/openWorldArchitecture.js';
+import { createOpenWorldArchitecturePlan, getOpenWorldArchitecturePalette, getOpenWorldArchitectureWindowLayout, buildOpenWorldArchitecture } from '../src/openWorldArchitecture.js';
 const roads=[{x:0,z:0,length:180,width:9.2,yaw:Math.PI/2},{x:0,z:110,length:140,width:9.2,yaw:0}];
 const districts=[{id:'depot',kind:'garage',x:130,z:40},{id:'tower',kind:'tower',x:-130,z:40},{id:'garden',kind:'garden',x:130,z:-130},{id:'stunt',kind:'stunt',x:-130,z:-130}];
 const ids=['desk','pencil','domino','watch','painter','vinyl','carpenter','scholar','mechanic','breakfast','attic'];
@@ -18,6 +18,7 @@ test('all eleven destinations have stable, visually distinct architecture palett
  const palettes=ids.map(id=>getOpenWorldArchitecturePalette(id));
  assert.equal(new Set(palettes.map(p=>[p.wall,p.stone,p.roof,p.warm].join(':'))).size,11);
  assert.equal(new Set(palettes.map(p=>p.roofStyle)).size,11);
+ assert.equal(new Set(palettes.map(p=>p.windowStyle)).size,11);
  assert.ok(palettes.every(p=>typeof p.detailStyle==='string'));
  assert.ok(palettes.every(Object.isFrozen));
  assert.ok(palettes.every(p=>ids.includes(p.destinationId)));
@@ -44,7 +45,24 @@ test('invalid plan inputs are rejected',()=>{
 
 test('main scene selects the map palette and forwards it through architecture LOD cells',async()=>{
  const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- assert.match(source,/openWorldArchitecture\.js\?v=build-530-destination-architecture-kits-1/);
+ assert.match(source,/openWorldArchitecture\.js\?v=build-533-facade-window-systems-1/);
  assert.match(source,/districts:openWorldLayout\.districts,destinationId:map\.id/);
  assert.match(source,/plan:\{buildings:cell\.buildings,palette:architecturePlan\.palette\}/);
+});
+
+test('all destinations receive deterministic, distinct window layouts with safe dimensions',()=>{
+ const layouts=ids.map(id=>getOpenWorldArchitectureWindowLayout(id,24,12));
+ assert.equal(new Set(layouts.map(layout=>layout[0].style)).size,11);
+ assert.ok(layouts.every(layout=>layout.length>=2&&layout.every(w=>w.width>0&&w.height>0&&Math.abs(w.along)<12)));
+ assert.deepEqual(getOpenWorldArchitectureWindowLayout('mechanic',24,12),getOpenWorldArchitectureWindowLayout('mechanic',24,12));
+ assert.throws(()=>getOpenWorldArchitectureWindowLayout('desk',0,12),RangeError);
+ assert.throws(()=>getOpenWorldArchitectureWindowLayout('desk',24,NaN),RangeError);
+});
+test('facade window identity follows the destination palette through streamed LOD cells',()=>{
+ const plan=createOpenWorldArchitecturePlan({roads,districts,seed:9,destinationId:'mechanic'});
+ const calls=[];
+ buildOpenWorldArchitecture({plan:{buildings:plan.buildings,palette:plan.palette},mat:(...args)=>args[0],addBox:(...args)=>calls.push(args)});
+ const glassCalls=calls.filter(args=>args[3]===plan.palette.glass);
+ assert.equal(glassCalls.length,plan.buildings.length*2);
+ assert.ok(glassCalls.every(args=>args[1]>0&&args[2]===.16));
 });
