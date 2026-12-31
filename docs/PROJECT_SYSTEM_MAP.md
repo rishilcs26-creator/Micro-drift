@@ -1246,3 +1246,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Wired the selected albedo, normal and roughness maps into the existing shared blended-ground material; each destination keeps one terrain material/draw path rather than adding surface-layer meshes.
 - Profiles tune roughness and normal strength for rock, sand, gravel, grass, dirt and concrete finishes.
 - Added deterministic coverage for all destination profiles and fallback behaviour. Visual appearance and GPU cost still require browser/PC inspection.
+
+
+## Build 528 — road ribbon geometry integrity
+
+- Added a destination-wide geometry regression that builds every open-world ribbon, including settlement streets, and checks finite positions/UVs, valid triangle indexing and non-degenerate triangle area.
+- The check runs against all eleven generated destination layouts, so it can expose geometry defects that route-plan metadata tests miss.
+- Any discovered failure must be corrected in the ribbon generator or source path before merge; passing geometry checks still does not prove road-to-terrain visual alignment.
