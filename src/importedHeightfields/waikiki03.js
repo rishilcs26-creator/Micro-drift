@@ -1,0 +1,4 @@
+const compressed=Uint8Array.from(atob('eNoT5edgZkAGjMysnDy8vJLC3GxMjIyMyBKcfPx8cuJ8nGysLMxMCCkmDn5BARVpIV4uDnY2VlYWmAQjG6+ggJ6yhBAvNycQsDPDJJg5+QWsDRTEBfl4uHn4eDlZoRKMrNw83raacmLCgvwCwsJ8nDAdTGzs0T4WWgpS4iLCYuIifBxQHYzMTNmxPpY6itISYhJS4kI87ExQkxgqcuLczTQUZKRlZaTEBLjYoBIM7TW5IXb66ioqKvIyUiL8XDDPz+ytjnUxMzQyMVSVlxHl54CpXzW7KcHTztLWwVpLUUaEF2YBw+b59QkBHo4ubva6SjLCcIsZNs2qSokN8/XxcdRTkhLkZoP5ed2M+oLstKjQICdteXF+hPjGhb11lcVp8ZEuWjIifFywoGDYs3FRf3tDcU6Kj56MMC8HPOyOH9wyb3JXTVlesJmKGMI5DNcuHV0zp7+hpjjKyUBeEKH++aNLW+b1N9ZXpIQ46Ulww+P6x9srm2Z0NjTUFKZHuyjxwsX/vzu3qr+ptqa6ojQ7VF+MFSb+58WppR21leUVVRX5kfp8cHsBfr9cHQ=='),c=>c.charCodeAt(0));
+const stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream('deflate'));
+export const heightData=new Uint8Array(await new Response(stream).arrayBuffer());
+export const metadata=Object.freeze({width:24,depth:24,minMm:1.55,maxMm:46.951});
