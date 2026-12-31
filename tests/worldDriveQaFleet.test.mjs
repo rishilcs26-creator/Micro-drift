@@ -173,3 +173,11 @@ test('QA fleet direct restore rejects aggregate counter precision overflow befor
  assert.throws(()=>createWorldDriveQaFleet({mapIds:['safe'],agentsPerMap:2,stepAgent:()=>({}),restoreAgentState:()=>{restoreCalls++;return {};},checkpointData:{...base,agents,totalSteps:Number.MAX_SAFE_INTEGER,cursor:1}}),/checkpoint/);
  assert.equal(restoreCalls,0);
 });
+
+
+test('QA fleet telemetry safely exposes drift, damage, recovery and route-progress metrics',()=>{
+ const fleet=createWorldDriveQaFleet({mapIds:['metrics'],agentsPerMap:1,stepAgent:()=>({x:1,z:2,yaw:.2,speed:9,finite:true,offRoad:false,collisions:1,drifting:true,damage:.25,maxDeviation:18,maxSpeed:22,recoveries:2,driftSteps:7,routeProgress:35,routeLength:100})});
+ fleet.step();
+ const [agent]=fleet.agentTelemetry();
+ assert.deepEqual(agent.last,{x:1,z:2,yaw:.2,speed:9,finite:true,offRoad:false,collisions:1,drifting:true,damage:.25,maxDeviation:18,maxSpeed:22,recoveries:2,driftSteps:7,routeProgress:35,routeLength:100});
+});
