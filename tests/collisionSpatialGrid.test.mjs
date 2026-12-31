@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createCollisionSpatialGrid,forEachNearbyCollision} from '../src/collisionSpatialGrid.js';
+import {createCollisionSpatialGrid,forEachNearbyCollision,getCollisionSpatialGridStats} from '../src/collisionSpatialGrid.js';
 
 test('indexes static segments and circles into a bounded local broadphase',()=>{
  const nearSegment=Object.freeze({x1:1,z1:2,x2:12,z2:2,radius:.3});
