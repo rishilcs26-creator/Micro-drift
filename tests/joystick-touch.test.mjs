@@ -31,9 +31,9 @@ test('joystick knob uses a compositor-friendly transform for every touch sample'
 
 test('global touch and pointer capture route joystick input through the actual hit area without a public test report',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- assert.match(main,/const rect=driveStick\\.getBoundingClientRect\\(\\),path=e\\.composedPath\\?\\.\\(\\)\\|\\|\\[\\]/);
- assert.match(main,/driveStick\\.contains\\(e\\.target\\)/);
- assert.match(main,/touch\\.clientX>=rect\\.left&&touch\\.clientX<=rect\\.right/);
+ assert.match(main,/const rect=driveStick\.getBoundingClientRect\(\),path=e\.composedPath\?\.\(\)\|\|\[\]/);
+ assert.match(main,/driveStick\.contains\(e\.target\)/);
+ assert.match(main,/touch\.clientX>=rect\.left&&touch\.clientX<=rect\.right/);
  assert.doesNotMatch(main,/window\.__macroDriftRuntime|runtimePhysicsStepCount|driveDebug/);
 });
 
