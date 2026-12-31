@@ -1596,3 +1596,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Inner-district POI placement precomputes road centreline endpoints and AABBs once, then uses AABB lower bounds to skip exact point-to-segment checks that cannot beat the current nearest-road distance. Selection semantics remain exact; immutable `poiPlacementStats` report distance checks and the former naive upper bound.
 - Added an integration regression that constructs all eleven actual destination geometries and checks valid road segments, connected road components, four inner POIs and the deterministic 2,025-site search.
 - Grade separation remains a limitation: current road records do not carry bridge/tunnel layer metadata, so geometric crossings are treated as at-grade. Browser visual review and target-PC build-time/memory profiling remain required.
+
+
+## Build 583 — live terrain height and grade in autonomous vehicle physics
+
+- Extend map-scoped QA context composition to bind exact terrain height and macro grade samplers independently from the rendered-world static collision grid.
+- The selected world supplies the same `sampleOpenWorldGroundHeight` function used by the player and the active macro `openWorldTerrainHeightSampler`. QA passes these through `terrainHeightAt` and `terrainGradeAt` engine controls, preserving surface-specific micro-height composition and live terrain slope response.
+- Record `terrainHeightAtVehicle` and `terrainGradeAtVehicle` per-agent so the fleet can detect non-finite or discontinuous ground samples. The existing analytical biome-envelope survey remains explicitly separate.
+- `clearMapTerrainQueries()` and `clearMapCollisionQueries()` each recompute cached contexts from the base context plus any still-active query layer, preventing stale samplers and preserving independent lifecycle semantics.
+- Test exact callback propagation, telemetry, clear/invalid-input behavior and production wiring. This is still active-map-only QA; other destinations need to be selected/built before receiving exact rendered terrain samplers.
