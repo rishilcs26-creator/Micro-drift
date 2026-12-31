@@ -120,6 +120,6 @@ Update this handoff and the living system map after every meaningful integration
 
 - PR #741 passed exact-head full validation and was squash-merged as `e4140d83ac87b4a368c6a6e5343eab22d9fcd30b`.
 - The corresponding terrain LOD module is wired into `src/main.js`: 100 regional chunks, four levels, player-centred budgeted rebuilds (two chunks per simulation tick), and replacement geometry disposal. This is runtime integration, not merely a standalone planner.
-- Build 478 adds immutable terrain LOD diagnostics: active chunk counts per level, pending replacements, estimated active/desired GPU buffer bytes, queued replacement delta and maximum per-chunk buffer footprint. These are estimates of geometry attribute/index buffers, not total GPU residency or driver allocations.
-- Main Pages deployment for the previous merged commit `c9d7da5558a68fdc925049feff2e23f1223154d3` is confirmed successful. PR #741 merge commit requires its own Pages deployment check after Build 478 integration.
+- Build 478 adds immutable terrain LOD diagnostics: active chunk counts per level, pending replacements, estimated active/desired GPU buffer bytes, queued replacement buffer footprint and maximum per-chunk buffer footprint. These are estimates of geometry attribute/index buffers, not total GPU residency or driver allocations.
+- Main Pages deployment for the previous merged commit `c9d7da5558a68fdc925049feff2e23f1223154d3` is confirmed successful. PR #741 merge commit still requires its own Pages deployment check.
 - Next: use the diagnostics to establish per-map terrain geometry budgets and verify transitions in browser runtime; do not claim measured GPU performance from byte estimates.
