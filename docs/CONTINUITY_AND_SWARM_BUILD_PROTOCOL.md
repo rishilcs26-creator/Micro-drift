@@ -744,3 +744,10 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - The Build 534 hotfix changed src/main.js but left the main.js URL unchanged in index.html and classic-race.html. A browser/CDN may therefore continue reusing a cached pre-fix entry module.
 - Add a fresh entrypoint cache token to both launch pages and a regression test for both URLs. Exact-head full regression validation and exact merged-commit Pages deployment are required before declaring publication.
 - If the same ReferenceError persists after a fresh entrypoint load, request the complete console stack trace; current main.js source has only one declaration and all four uses follow it.
+
+
+## Build 551 — engineered bridge portal trusses
+
+- Extends overhead bridge portals with shallow upper chords, vertical webs, mirrored diagonal braces and destination-colour markers.
+- All new truss members remain above the configured 5.2 m traffic clearance and reuse the static scenery box batcher; existing bridge pier collision circles and support offsets are unchanged.
+- Added deterministic geometry, input-validation, clearance and main-runtime integration tests. Exact-head full regression validation, browser visual review and target-PC profiling are required before completion.
