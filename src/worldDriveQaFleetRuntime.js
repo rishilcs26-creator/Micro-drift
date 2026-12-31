@@ -1,0 +1,176 @@
+// Isolated, time-sliced map-wide QA fleet. No agent shares the player's engine.
+import {MacroDriftEngine} from './engine.js';
+import {MAPS,buildTrackGeometry} from './maps.js';
+import {nearestRouteRecoveryPose} from './routeRecovery.js';
+import {createWorldDriveQaFleet} from './worldDriveQaFleet.js?v=build-567-agent-handling-telemetry-1';
+import {createWorldDriveQaFleetCheckpointStore} from './worldDriveQaFleetCheckpointStore.js';
+
+const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
+const wrap=angle=>Math.atan2(Math.sin(angle),Math.cos(angle));
+const finite=(value,fallback=0)=>Number.isFinite(value)?value:fallback;
+
+function buildMapContext(mapId){
+ const map=MAPS[mapId];
+ if(!map||!Array.isArray(map.route)||map.route.length<2)throw new RangeError('Unknown QA fleet map: '+mapId);
+ const segments=[];let totalLength=0;
+ for(let i=0;i<map.route.length;i++){
+  const a=map.route[i],b=map.route[(i+1)%map.route.length],length=Math.hypot(b[0]-a[0],b[1]-a[1]);
+  segments.push({a,b,start:totalLength,length});totalLength+=length;
+ }
+ if(!(totalLength>0))throw new RangeError('QA fleet map route has no length: '+mapId);
+ const pointAt=distance=>{
+  const d=((distance%totalLength)+totalLength)%totalLength;
+  let segment=segments[segments.length-1];
+  for(const candidate of segments)if(d<=candidate.start+candidate.length){segment=candidate;break;}
+  const t=clamp((d-segment.start)/Math.max(.001,segment.length),0,1);
+  return [segment.a[0]+(segment.b[0]-segment.a[0])*t,segment.a[1]+(segment.b[1]-segment.a[1])*t];
+ };
+ const geometry=buildTrackGeometry(map);
+ return Object.freeze({map,route:map.route,segments,totalLength,pointAt,bounds:{colliders:geometry.colliders}});
+}
+function distanceToRoute(x,z,segments){
+ let best=Infinity;
+ for(const segment of segments){
+  const dx=segment.b[0]-segment.a[0],dz=segment.b[1]-segment.a[1],lengthSquared=dx*dx+dz*dz;
+  const t=lengthSquared?clamp(((x-segment.a[0])*dx+(z-segment.a[1])*dz)/lengthSquared,0,1):0;
+  best=Math.min(best,Math.hypot(x-segment.a[0]-dx*t,z-segment.a[1]-dz*t));
+ }
+ return best;
+}
+function defaultScheduleIdle(callback){
+ if(typeof globalThis.requestIdleCallback==='function')return {kind:'idle',id:globalThis.requestIdleCallback(callback,{timeout:1000})};
+ return {kind:'timeout',id:setTimeout(()=>callback({didTimeout:true,timeRemaining:()=>0}),120)};
+}
+function defaultCancelIdle(handle){
+ if(!handle)return;
+ if(handle.kind==='idle'&&typeof globalThis.cancelIdleCallback==='function')globalThis.cancelIdleCallback(handle.id);
+ else clearTimeout(handle.id);
+}
+function initialAgentState({mapId,agentIndex}){
+ return {mapId,agentIndex,engine:null,restoredPose:null,progress:null,lastOdometer:0,lastCollisionCount:0,stuckFrames:0,recoveries:0,maxDeviation:0,maxSpeed:0,driftSteps:0};
+}
+function restoreAgentState({mapId,agentIndex,checkpointState}){
+ const state=initialAgentState({mapId,agentIndex});
+ if(!checkpointState||typeof checkpointState!=='object')return state;
+ state.progress=Number.isFinite(checkpointState.progress)&&checkpointState.progress>=0?checkpointState.progress:null;
+ state.lastOdometer=Math.max(0,finite(checkpointState.lastOdometer));
+ state.stuckFrames=Math.max(0,Math.floor(finite(checkpointState.stuckFrames)));
+ state.recoveries=Math.max(0,Math.floor(finite(checkpointState.recoveries)));
+ state.maxDeviation=Math.max(0,finite(checkpointState.maxDeviation));
+ state.maxSpeed=Math.max(0,finite(checkpointState.maxSpeed));
+ state.driftSteps=Math.max(0,Math.floor(finite(checkpointState.driftSteps)));
+ state.restoredPose=checkpointState.pose&&typeof checkpointState.pose==='object'?checkpointState.pose:null;
+ return state;
+}
+function serializeAgentState(state){
+ const engine=state.engine;
+ const pose=engine?{
+  x:finite(engine.x),z:finite(engine.z),yaw:finite(engine.yaw),speed:finite(engine.speed),
+  vx:finite(engine.vx),vz:finite(engine.vz),distance:Math.max(0,finite(engine.distance)),
+  collisionCount:Math.max(0,Math.floor(finite(engine.collisionCount))),damage:Math.max(0,finite(engine.damage))
+ }:state.restoredPose;
+ return {progress:state.progress,lastOdometer:state.lastOdometer,stuckFrames:state.stuckFrames,recoveries:state.recoveries,maxDeviation:state.maxDeviation,maxSpeed:state.maxSpeed,driftSteps:state.driftSteps,pose:pose?{...pose}:null};
+}
+
+export function createWorldDriveQaFleetRuntime({
+ mapIds=Object.keys(MAPS),agentsPerMap=200,maxStepsPerTick=8,maxMillisecondsPerTick=4,
+ cellSize=250,dt=1/60,storage=null,checkpointIntervalTicks=600,
+ isPlayerActive=()=>false,scheduleIdle=defaultScheduleIdle,cancelIdle=defaultCancelIdle,
+ engineFactory=()=>new MacroDriftEngine(),contextFactory=buildMapContext,onTick=()=>{},
+ now=()=>typeof performance!=='undefined'&&typeof performance.now==='function'?performance.now():Date.now()
+}={}){
+ if(!Number.isFinite(dt)||dt<=0||dt>.1)throw new RangeError('QA fleet timestep must be positive and no greater than 0.1 seconds');
+ if(!Number.isSafeInteger(checkpointIntervalTicks)||checkpointIntervalTicks<1)throw new RangeError('QA fleet checkpoint interval must be a positive integer');
+ if(typeof isPlayerActive!=='function'||typeof scheduleIdle!=='function'||typeof cancelIdle!=='function'||typeof engineFactory!=='function'||typeof contextFactory!=='function'||typeof onTick!=='function')throw new TypeError('QA fleet runtime callbacks must be functions');
+ const contexts=new Map();
+ const getContext=mapId=>{if(!contexts.has(mapId))contexts.set(mapId,contextFactory(mapId));return contexts.get(mapId);};
+ let checkpointStore=null,checkpointData=null,loadPersistenceError=null,loadedPersistenceSource='none';
+ if(storage){
+  try{
+   checkpointStore=createWorldDriveQaFleetCheckpointStore({storage,maxSerializedLength:4*1024*1024});
+   const loaded=checkpointStore.loadResult();
+   if(loaded){checkpointData=loaded.checkpoint;loadedPersistenceSource=loaded.source;}
+  }catch(error){loadPersistenceError=String(error?.message||error);}
+ }
+ const createAgent=initialAgentState;
+ const stepAgent=(state,{mapId,agentIndex,step})=>{
+  const context=getContext(mapId),{map,segments,totalLength,pointAt,bounds}=context;
+  if(!state.engine){
+   if(!Number.isFinite(state.progress))state.progress=totalLength*(agentIndex+.5)/agentsPerMap;
+   const spawn=pointAt(state.progress),ahead=pointAt(state.progress+1),spawnYaw=Math.atan2(ahead[0]-spawn[0],ahead[1]-spawn[1]);
+   const engine=engineFactory();
+   engine.reset({x:state.restoredPose?.x??spawn[0],z:state.restoredPose?.z??spawn[1],yaw:state.restoredPose?.yaw??spawnYaw});
+   if(state.restoredPose){
+    const pose=state.restoredPose,speed=finite(pose.speed);
+    engine.speed=speed;engine.vx=finite(pose.vx,Math.sin(engine.yaw)*speed);engine.vz=finite(pose.vz,Math.cos(engine.yaw)*speed);
+    engine.distance=Math.max(0,finite(pose.distance));engine.collisionCount=Math.max(0,Math.floor(finite(pose.collisionCount)));engine.damage=Math.max(0,finite(pose.damage));
+   }
+   state.engine=engine;state.lastOdometer=Math.max(0,finite(engine.distance));state.lastCollisionCount=Math.max(0,Math.floor(finite(engine.collisionCount)));state.restoredPose=null;
+  }
+  const engine=state.engine,odometerDelta=Math.max(0,finite(engine.distance)-state.lastOdometer);
+  state.lastOdometer=finite(engine.distance);
+  const predictedProgress=state.progress+odometerDelta;
+  let best={distance:Infinity,score:Infinity,progress:predictedProgress};
+  for(const segment of segments){
+   const dx=segment.b[0]-segment.a[0],dz=segment.b[1]-segment.a[1],lengthSquared=dx*dx+dz*dz;
+   const t=lengthSquared?clamp(((engine.x-segment.a[0])*dx+(engine.z-segment.a[1])*dz)/lengthSquared,0,1):0;
+   const projected=segment.start+segment.length*t;
+   let delta=projected-predictedProgress;
+   if(delta< -totalLength/2)delta+=totalLength;else if(delta>totalLength/2)delta-=totalLength;
+   const forwardWindow=Math.max(22,Math.min(70,segment.length*.12+18));
+   if(delta< -18||delta>forwardWindow)continue;
+   const px=segment.a[0]+dx*t,pz=segment.a[1]+dz*t,distance=Math.hypot(engine.x-px,engine.z-pz);
+   const routeYaw=Math.atan2(dx,dz),headingError=Math.abs(wrap(engine.yaw-routeYaw));
+   const score=distance+Math.abs(delta)*.035+headingError*.8;
+   if(score<best.score)best={distance,score,progress:predictedProgress+delta};
+  }
+  state.progress=Math.max(state.progress,predictedProgress);
+  if(Number.isFinite(best.distance)&&best.distance<map.laneWidth+4)state.progress=Math.max(state.progress,Math.min(best.progress,predictedProgress+12));
+  const lookahead=clamp(6.5+Math.abs(engine.speed)*.32,6.5,12.5),base=pointAt(state.progress+lookahead);
+  const near=pointAt(state.progress+3),far=pointAt(state.progress+15),routeYaw=Math.atan2(far[0]-near[0],far[1]-near[1]);
+  const phase=(step+agentIndex*37)%1200,excursion=agentIndex%5===0&&phase<180;
+  const lateralOffset=excursion?(agentIndex%2?1:-1)*(map.laneWidth*1.8+10)*Math.sin(Math.PI*phase/180):0;
+  const target=[base[0]-Math.cos(routeYaw)*lateralOffset,base[1]+Math.sin(routeYaw)*lateralOffset];
+  const dx=target[0]-engine.x,dz=target[1]-engine.z,lateral=dx*(-Math.cos(engine.yaw))+dz*Math.sin(engine.yaw),look=Math.max(3.5,Math.hypot(dx,dz));
+  const curvature=2*lateral/(look*look),headingNear=Math.atan2(near[0]-pointAt(state.progress)[0],near[1]-pointAt(state.progress)[1]);
+  const headingFar=Math.atan2(far[0]-near[0],far[1]-near[1]),upcomingTurn=Math.abs(wrap(headingFar-headingNear));
+  const targetHeading=Math.atan2(dx,dz),targetHeadingError=wrap(targetHeading-engine.yaw),maxSteerAngle=finite(engine.config?.maxSteerAngle,.55);
+  const steer=clamp(-targetHeadingError/maxSteerAngle*1.15,-1,1);
+  const targetSpeed=clamp(15.5/(1+Math.abs(curvature)*5.5+Math.abs(targetHeadingError)*.72+upcomingTurn*.55),5.2,15.5);
+  const speedError=targetSpeed-engine.speed,throttle=speedError>0?clamp(speedError*.58,.28,1):0,brake=speedError<-.35?clamp((-speedError-.35)*.34,0,.82):0;
+  const beforeCollisions=Math.max(0,Math.floor(finite(engine.collisionCount)));
+  const sim=engine.step(dt,{throttle,steer,brake,handbrake:false,boost:false,surface:'rubber'},bounds);
+  const collisions=Math.max(0,Math.floor(finite(engine.collisionCount))-beforeCollisions),damage=Math.max(0,finite(engine.damage));
+  state.stuckFrames=Math.abs(sim.speed)<.22?state.stuckFrames+1:0;
+  if(state.stuckFrames>180&&state.recoveries<3){
+   const pose=nearestRouteRecoveryPose(map.route,sim.x,sim.z,4.5);
+   if(pose){engine.reset({x:pose.x,z:pose.z,yaw:pose.yaw});state.progress+=2;state.lastOdometer=Math.max(0,finite(engine.distance));state.lastCollisionCount=Math.max(0,Math.floor(finite(engine.collisionCount)));state.recoveries++;state.stuckFrames=0;}
+  }
+  const deviation=distanceToRoute(sim.x,sim.z,segments);
+  state.maxDeviation=Math.max(state.maxDeviation,deviation);state.maxSpeed=Math.max(state.maxSpeed,Math.abs(sim.speed));if(sim.drifting)state.driftSteps++;
+  const sampleFinite=[sim.x,sim.z,sim.yaw,sim.speed,sim.rpm].every(Number.isFinite);
+  return {x:sim.x,z:sim.z,yaw:sim.yaw,speed:sim.speed,rpm:sim.rpm,finite:sampleFinite,offRoad:deviation>map.laneWidth*.5,collisions,drifting:!!sim.drifting,damage,maxDeviation:state.maxDeviation,maxSpeed:state.maxSpeed,recoveries:state.recoveries,driftSteps:state.driftSteps,routeProgress:((state.progress%totalLength)+totalLength)%totalLength,routeLength:totalLength};
+ };
+ const fleet=createWorldDriveQaFleet({mapIds,agentsPerMap,maxStepsPerTick,maxMillisecondsPerTick,cellSize,now,checkpointData,createAgent,stepAgent,serializeAgentState,restoreAgentState});
+ let running=false,pendingHandle=null,lastStep=null,tickCount=0,lastPersistenceError=loadPersistenceError,lastPersistenceSource=loadedPersistenceSource;
+ function persistIfDue(){
+  if(!checkpointStore||tickCount%checkpointIntervalTicks!==0)return;
+  try{checkpointStore.save(fleet.checkpoint());lastPersistenceError=null;lastPersistenceSource='primary';}
+  catch(error){lastPersistenceError=String(error?.message||error);}
+ }
+ function runScheduled(){
+  pendingHandle=null;if(!running)return;
+  let active=false;try{active=!!isPlayerActive();}catch{}
+  try{lastStep=fleet.step(active?2:maxStepsPerTick);tickCount++;persistIfDue();try{onTick(lastStep);}catch{}}
+  catch(error){lastPersistenceError=String(error?.message||error);}
+  if(running)pendingHandle=scheduleIdle(runScheduled);
+ }
+ function start(){if(running)return false;running=true;pendingHandle=scheduleIdle(runScheduled);return true;}
+ function stop(){if(!running)return false;running=false;if(pendingHandle!==null)cancelIdle(pendingHandle);pendingHandle=null;return true;}
+ function tickOnce(limit=maxStepsPerTick){lastStep=fleet.step(limit);tickCount++;persistIfDue();return lastStep;}
+ function snapshot(){return Object.freeze({...fleet.snapshot(),running,persistence:{enabled:!!checkpointStore,source:lastPersistenceSource,error:lastPersistenceError},lastStep});}
+ function agentTelemetry(){return fleet.agentTelemetry();}
+ function checkpoint(){return fleet.checkpoint();}
+ function clearCheckpoint(){return checkpointStore?.clear()??Object.freeze({cleared:false,key:null,backupKey:null});}
+ return Object.freeze({start,stop,tickOnce,snapshot,agentTelemetry,checkpoint,clearCheckpoint,isRunning:()=>running});
+}
