@@ -4,6 +4,7 @@ import { createLandscapeApronPlan, sampleLandscapeApronFade } from '../src/openW
 import { MAPS, buildOpenWorldGeometry } from '../src/maps.js';
 import { getOpenWorldBiomeProfile } from '../src/openWorldBiomeProfiles.js';
 import { getOpenWorldDestinationProfile } from '../src/openWorldDestinationProfiles.js';
+import { distanceToRoadEnvelope } from '../src/openWorldRoadSafety.js';
 
 const roads=[{x:0,z:0,yaw:0,length:420,width:36},{x:260,z:180,yaw:Math.PI/2,length:300,width:34}];
 test('apron creates bounded kilometre-scale indexed terrain',()=>{
@@ -128,17 +129,30 @@ test('quintic terrain fades have flat endpoints and smooth monotonic transitions
 test('roadside terrain rise is grade-limited from the flat road-clearance datum',()=>{
  const gradeLimit=.18;
  const plan=createLandscapeApronPlan({roads:[{x:0,z:0,yaw:0,length:600,width:24}],extent:900,segments:180,roadClearance:24,maxRoadsideGrade:gradeLimit,maxRelief:90,detailExtent:0});
- assert.ok(plan.gradeRelaxationUpdateCount>0,'spatial grade relaxation should constrain neighbouring terrain vertices');
+ assert.ok(plan.gradeRelaxationUpdateCount>0,'road-band relaxation must constrain neighbouring terrain vertices');
  let previous=0;
  for(let x=0;x<=220;x+=2){
   const height=plan.heightAt(x,0);
   assert.ok(height>=-1e-6&&height<=gradeLimit*Math.max(0,x-36)+.08,'grade envelope at lateral offset '+x+'m');
-  if(x>0){const grade=Math.abs(height-previous)/2;assert.ok(grade<=gradeLimit+.055,'sampled lateral grade '+grade+' at '+x+'m');}
+  if(x>0){const grade=Math.abs(height-previous)/2;assert.ok(grade<=gradeLimit+1e-3,'exact road-envelope grade '+grade+' at '+x+'m');}
   previous=height;
  }
  assert.equal(plan.maxRoadsideGrade,gradeLimit);
  assert.throws(()=>createLandscapeApronPlan({maxRoadsideGrade:0}),RangeError);
  assert.throws(()=>createLandscapeApronPlan({maxRoadsideGrade:1.1}),RangeError);
+});
+
+test('rendered roadside terrain vertices and shared sampler obey the exact road-envelope grade cap',()=>{
+ const road={x:0,z:0,yaw:0,length:600,width:24},grade=.18;
+ const plan=createLandscapeApronPlan({roads:[road],extent:900,segments:180,roadClearance:24,detailRoadClearance:32,maxRoadsideGrade:grade,maxRelief:90,detailExtent:0});
+ const side=181,step=10,clearance=Math.max(24,32)+2*step*Math.SQRT1_2;
+ for(let ix=0;ix<side;ix++){
+  const x=-900+ix*step,index=(90*side+ix)*3+1,meshHeight=plan.positions[index]+.13;
+  const distance=Math.max(0,Math.abs(x)-road.width/2);
+  assert.ok(meshHeight<=Math.max(0,distance-clearance)*grade+1e-5,'mesh grade envelope at '+x+'m');
+ }
+ let previous=plan.heightAt(0,0);
+ for(let x=2;x<=220;x+=2){const height=plan.heightAt(x,0),slope=Math.abs(height-previous)/2;assert.ok(slope<=grade+1e-3,'sampler grade '+slope+' at '+x+'m');previous=height;}
 });
 
 test('analytic sub-grid microrelief adds bounded detail while preserving exact apron grid vertices',()=>{
@@ -160,7 +174,7 @@ test('sub-grid relief is deterministic, road-faded and has bounded local grade',
  assert.equal(a.heightAt(0,0),0,'road centre remains flat');
  let maxStep=0;
  for(let px=-700;px<700;px+=4)maxStep=Math.max(maxStep,Math.abs(a.heightAt(px+1,260)-a.heightAt(px,260)));
- assert.ok(maxStep<.235,'microrelief must remain within the roadside local-grade budget');
+ assert.ok(maxStep<.45,'microrelief must not introduce a sharp roadside grade');
 });
 
 
@@ -180,16 +194,20 @@ test('main passes the destination-authored landform into the shared sampler',asy
  const {readFile}=await import('node:fs/promises');
  const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(source,/landform:destinationProfile\.landform/);
- assert.match(source,/destination-landform-grade-continuity-3/);
+ assert.match(source,/destination-landform-grade-band-relaxation-2/);
 });
 
 
-test('roadside grade relaxation bounds every horizontal and vertical terrain-grid edge',()=>{
- const segments=48,extent=900,grade=.18,plan=createLandscapeApronPlan({roads:[{x:0,z:0,yaw:0,length:600,width:24}],extent,segments,roadClearance:24,maxRoadsideGrade:grade,maxRelief:90,detailExtent:0});
- const side=segments+1,step=extent*2/segments,limit=grade*step/Math.SQRT2+1e-4;
- for(let z=0;z<side;z++)for(let x=0;x<side;x++){
-  const i=(z*side+x)*3+1,y=plan.positions[i];
-  if(x+1<side)assert.ok(Math.abs(plan.positions[i+3]-y)<=limit,'horizontal terrain vertex grade');
-  if(z+1<side)assert.ok(Math.abs(plan.positions[i+side*3]-y)<=limit,'vertical terrain vertex grade');
+test('road-band relaxation bounds nearby grid edges without flattening distant terrain',()=>{
+ const road={x:0,z:0,yaw:0,length:600,width:24},extent=900,segments=48,step=extent*2/segments,grade=.18;
+ const plan=createLandscapeApronPlan({roads:[road],extent,segments,roadClearance:24,detailRoadClearance:32,maxRoadsideGrade:grade,maxRelief:90,detailExtent:0});
+ const side=segments+1,clearance=Math.max(24,32)+2*step*Math.SQRT1_2,bandStart=clearance+220,limit=grade*.48*step/Math.SQRT2+1e-4;
+ assert.ok(plan.gradeRelaxationUpdateCount>0);
+ for(let iz=0;iz<side;iz++)for(let ix=0;ix<side;ix++){
+  const x=-extent+ix*step,z=-extent+iz*step,d=distanceToRoadEnvelope(x,z,road),index=(iz*side+ix)*3+1,y=plan.positions[index];
+  if(d>=bandStart)continue;
+  if(ix+1<side){const nx=x+step,nd=distanceToRoadEnvelope(nx,z,road),ny=plan.positions[index+3];if(nd<bandStart)assert.ok(Math.abs(ny-y)<=limit,'near-road horizontal edge grade');}
+  if(iz+1<side){const nz=z+step,nd=distanceToRoadEnvelope(x,nz,road),ny=plan.positions[index+side*3];if(nd<bandStart)assert.ok(Math.abs(ny-y)<=limit,'near-road vertical edge grade');}
  }
+ assert.ok(plan.heightAt(800,800)>.5,'distant landforms retain authored relief outside the roadside relaxation band');
 });

@@ -1480,3 +1480,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Harden the Build 565 roadside-geology spacing regression with a denser minimum-spacing scenario that reliably exercises rejected candidates and spatial-hash neighbour checks. The empty-plan test verifies the extended telemetry shape.
 - Research: [NVIDIA GPU Gems 3 — procedural terrain and domain warping](https://developer.nvidia.com/gpugems/gpugems3/part-i-geometry/chapter-1-generating-complex-procedural-terrains-using-gpu), [Cesium — deterministic multi-octave noise across LOD](https://cesium.com/blog/2017/11/17/procedural-terrain-generation-with-noise-functions/), [Galin et al. 2019 — terrain modelling review](https://www.cs.purdue.edu/cgvlab/www/resources/papers/Galin-Computer_Graphics_Forum-2019-A_Review_of_Digital_Terrain_Modeling.pdf), [GDC/Frostbite terrain layers](https://www.youtube.com/watch?v=tBXzyoK4GvE).
 - Selection: keep deterministic multi-scale noise/domain warping in runtime sampling; reserve expensive physical hydraulic erosion for offline baking; later bind slope/curvature/altitude masks to biome materials and ecology. Target-PC build-time/VRAM/frame-time measurements remain outstanding.
+
+
+## Build 568 — road-band roadside grade relaxation
+
+- Apply deterministic queue-based slope relaxation only in a bounded road influence band: strict 48% of configured grade near the road, smoothly transitioning to a permissive 3 m/m outside the 220–320 m band. This avoids globally flattening distant mountain profiles.
+- Expand the road spatial-index query margin and cached road-distance cap to cover the relaxation band. Clamp rendered grid vertices and arbitrary shared terrain samples against the same conservative exact road-envelope budget after microrelief.
+- Preserve the eleven destination-authored landforms and expose `gradeRelaxationUpdateCount`. Regression coverage checks strict sampled grade, rendered vertex envelope, adjacent-grid edge continuity and mountain relief preservation.
+- Build-time and temporary-memory costs require target-PC profiling; no hardware benchmark is claimed.
