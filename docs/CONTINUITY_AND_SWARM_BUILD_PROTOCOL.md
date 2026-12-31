@@ -788,3 +788,10 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Geology outcrop placement previously scanned every accepted rock for every candidate. Replace the quadratic spacing pass with a deterministic 3×3 spatial-hash neighbourhood query at the minimum-spacing cell size.
 - Preserve sorted candidate order and the exact greedy spacing rule, while exposing candidate/check counts for build-time profiling.
 - Ensure a zero rock budget emits no candidates. Run focused and full exact-head regression before merge.
+
+
+## Build 566 — road surface elevation scope hardening
+
+- User runtime diagnostic repeated `Cannot access 'roadSurfaceLevels' before initialization` after earlier road-surface ordering repair.
+- Move elevation-profile construction above the road path loop and rename all consumers to `roadSurfaceElevation`; this removes the problematic identifier and ensures the value exists before any road mesh creation.
+- Add a strict regression for declaration-before-iteration and four ribbon consumers. Refresh both entrypoint cache tokens. Do not mark runtime fixed until exact deployment and user confirmation.
