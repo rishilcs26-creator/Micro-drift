@@ -1210,3 +1210,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Building coordinates that are finite but exceed the representable safe cell-index range now fail explicitly rather than creating imprecise HLOD keys.
 - Added positive/negative overflow and maximum safe boundary tests for architecture cells.
 - Refreshed the architecture HLOD runtime cache key. This keeps vegetation and building spatial partition rules consistent.
+
+
+### Build 523 — deduplicated scene resource teardown
+
+- Replaced per-object immediate disposal with a two-phase scene resource sweep: collect unique geometries/materials first, then dispose each owned resource once.
+- Shared geometry/material references across instanced batches and meshes no longer trigger repeated disposal calls during map rebuild.
+- The shared unit-box geometry remains explicitly preserved.
+- Texture objects are intentionally not disposed by this pass because GLTF/material texture ownership can be shared with asset caches; texture lifetime needs a separate explicit ownership contract.
+- Scene rebuild still retains the renderer and canvas and tears down the previous scene before constructing the selected environment.
