@@ -475,3 +475,11 @@ Update this handoff and the living system map after every meaningful integration
 - At least one batch is processed per non-empty slice to guarantee forward progress; deferred batches retain round-robin order.
 - Runtime snapshot includes the current vegetation batch count, cursor and latest slice diagnostics.
 - Deterministic tests cover wall-time deferral, cursor fairness, backward clock handling and invalid budgets. One visibility update remains indivisible and can overrun the soft allowance.
+
+
+## Build 521 — Coalesced vegetation visibility sweeps
+
+- Completed full vegetation sweeps are coalesced while stationary or within 12 metres of the last completed sweep position; a 120 ms interval forces periodic refresh.
+- A non-zero round-robin cursor always bypasses the gate, so deferred batches cannot starve.
+- World rebuild resets the gate. Deterministic tests cover movement wake-up, interval wake-up and unfinished pass fairness.
+- CPU savings remain an expected optimization pending target-PC profiling.
