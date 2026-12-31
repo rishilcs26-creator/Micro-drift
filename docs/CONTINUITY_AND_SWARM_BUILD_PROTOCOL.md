@@ -3,7 +3,7 @@
 **Last refreshed:** 2026-12-31  
 **Canonical repository:** https://github.com/rishilcs26-creator/Micro-drift  
 **Canonical branch:** `main`  
-**Verified main HEAD at refresh:** `b14a3559d8098a183d82643e6d627755383f8c8c`
+**Verified main HEAD at refresh:** `d7efb014a0fdaea298014387113cdc719ec37fcb`
 
 This repository, not a long ChatGPT transcript, is the durable source of truth. A new chat/developer must resume from this file and `docs/PROJECT_SYSTEM_MAP.md` without asking the user to repeat decisions.
 
@@ -552,3 +552,17 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Branch: `build/528-road-ribbon-geometry-integrity`.
 - Added all-eleven-destination generated ribbon geometry coverage, including settlement connectors. Checks finite buffers, UVs, valid indices and non-degenerate triangles.
 - Exact-head CI will identify whether the current mesh generator produces invalid joins or triangle strips. This is an investigation gate, not a claim that the all-map road visual defect is solved.
+
+
+## Build 528 — road ribbon geometry gate merged
+
+- Exact-head validation passed for `b8da7571951e5ca1f20c6c3f55794dbbdd7c5e60`.
+- Squash-merged as `d7efb014a0fdaea298014387113cdc719ec37fcb`; the exact Pages deployment is being verified separately.
+- All generated road ribbons across eleven destination layouts passed finite position/UV, valid index and non-degenerate triangle checks. This is not proof of visual road-to-terrain alignment.
+
+## Build 529 — budget-compatible high-detail terrain (in progress)
+
+- Branch: `build/529-budget-compatible-high-detail-terrain`.
+- Increase near-field LOD to 128/64/32/16; raise the rebuild byte budget to 1664 KiB while retaining the 3 ms wall-time and two-build caps.
+- Include generated normal buffers in geometry-byte accounting. The prior 96 KiB live budget was smaller than one 64-segment chunk's position/index buffers.
+- Add a direct regression for 128-segment promotion and all-destination convergence under the production budget. Exact-head CI and PC profiling are required before merge.
