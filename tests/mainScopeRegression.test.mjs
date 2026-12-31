@@ -198,3 +198,12 @@ test('isolated 200-per-map QA fleet starts only after successful world boot and 
     assert.match(html,/build-567-map-wide-qa-fleet-1/,name+' must request the fleet-enabled main module');
   }
 });
+
+
+test('both game entrypoints invalidate the destination terrain biome shader',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const index=await readFile(new URL('../index.html',import.meta.url),'utf8');
+ const classic=await readFile(new URL('../classic-race.html',import.meta.url),'utf8');
+ assert.ok(index.includes('build-569-terrain-biome-material-layers-2'));
+ assert.ok(classic.includes('build-569-terrain-biome-material-layers-2'));
+});
