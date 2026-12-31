@@ -159,7 +159,7 @@ import { createOpenWorldBarrierColliders } from './openWorldBarrierCollision.js?
 import { createRoadEarthworkPlan } from './openWorldRoadEarthworks.js?v=full-scale-road-earthworks-1';
 import { createOpenWorldRoadCuttingPlan } from './openWorldRoadCuttings.js?v=full-scale-road-cuttings-1';
 import { createRoadCutGeologyPlan } from './roadCutGeology.js?v=road-cut-geology-1';
-import { createRoadDrainagePlan } from './openWorldRoadDrainage.js?v=terrain-aligned-road-drainage-1';
+import { createRoadDrainagePlan } from './openWorldRoadDrainage.js?v=build-272-cross-road-culvert-drainage-1';
 import { createRoadRunoffPlan } from './openWorldRunoffChannels.js?v=full-scale-runoff-channels-1';
 import { createRoadReflectorPlan } from './openWorldRoadReflectors.js?v=full-scale-road-reflectors-1';
 import { createOpenWorldRemoteTrailReflectorPlan } from './openWorldRemoteTrailReflectors.js?v=build-593-remote-trail-reflective-delineators-1';
@@ -1279,16 +1279,15 @@ function buildWorld() {
       const drainage=createRoadDrainagePlan(trackData.roads,{maxCulverts:8,minLength:68,bankInnerOffset:7,bankOuterOffset:27,pipeRadius:.82,pipeLength:18,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+307,terrainHeightAt:getOpenWorldRuntimeState().terrainHeightSampler});
       getOpenWorldCollisionRegistries().OPEN_WORLD_DRAINAGE_HEADWALL_COLLIDERS=createOpenWorldDrainageHeadwallColliders(drainage.culverts);
       if(drainage.count){
-        const pipeGeometry=new THREE.CylinderGeometry(.82,.82,18,10,1,true);pipeGeometry.rotateZ(Math.PI/2);
+        const pipeGeometry=new THREE.CylinderGeometry(.82,.82,1,10,1,true);pipeGeometry.rotateZ(Math.PI/2);
         const pipeMaterial=mat(0x34383a,.94,.12);
         const pipes=new THREE.InstancedMesh(pipeGeometry,pipeMaterial,drainage.count);
         const pipeTransform=new THREE.Object3D();
         const wallMaterial=mat(0x77766f,.94,0);
         drainage.culverts.forEach((culvert,index)=>{
-          pipeTransform.position.set(culvert.x,culvert.elevation-.04,culvert.z);pipeTransform.rotation.set(0,culvert.yaw,0);pipeTransform.updateMatrix();pipes.setMatrixAt(index,pipeTransform.matrix);
+          pipeTransform.position.set(culvert.x,culvert.elevation,culvert.z);pipeTransform.rotation.set(0,culvert.yaw,0);pipeTransform.scale.set(culvert.pipeLength,culvert.pipeRadius/.82,culvert.pipeRadius/.82);pipeTransform.updateMatrix();pipes.setMatrixAt(index,pipeTransform.matrix);
           const lateral=culvert.side*(culvert.pipeLength*.5);
           for(const end of [-1,1]){
-            const offset=culvert.width?culvert.width*.5:culvert.pipeLength*.5;
             const x=culvert.x+Math.cos(culvert.yaw)*lateral*end,z=culvert.z-Math.sin(culvert.yaw)*lateral*end;
             addBox(scene,.72,culvert.wallHeight,culvert.wallWidth,wallMaterial,x,culvert.elevation+.35,z,0,culvert.yaw,0);
           }
