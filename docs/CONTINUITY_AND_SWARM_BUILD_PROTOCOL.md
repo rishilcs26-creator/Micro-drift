@@ -452,3 +452,7 @@ Update this handoff and the living system map after every meaningful integration
 - The live open-world configuration sets a 3 ms soft allowance. Each chunk build remains synchronous and indivisible, so one build can exceed the budget; no hard real-time or target-PC performance guarantee is implied.
 - Deferred work remains in the desired queue and is reconsidered on subsequent updates. The scheduler reports elapsed time and work deferred by the wall-time gate.
 - Regression coverage uses an injected deterministic clock for budget deferral, no-start and invalid-input cases.
+
+
+- Follow-up hardening: wall-time accounting now starts before desired-candidate collection, so grid scans and neighbour relaxation are included in the soft allowance. Injected clock readings must be finite; backward readings are clamped to the last observed value to preserve monotonic elapsed-time accounting.
+- Added regressions for non-finite clocks and backward-clock clamping. A single synchronous chunk remains indivisible and can overrun the allowance.
