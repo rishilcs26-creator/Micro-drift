@@ -1055,3 +1055,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The GPU-driven render-resolution controller normalizes its mutable state before each fresh sample and before profile reset.
 - Pixel ratio, frame-time target, scale bounds, current scale, EMA value, sample counters and cooldown counters are restored to finite bounded values if a runtime mutation or damaged state is detected.
 - Invalid GPU samples still do not advance the controller, while valid fresh samples continue to use the existing hysteresis and cooldown policy.
+
+
+## QA checkpoint numeric precision — Build 508
+
+- Persisted scheduler and per-agent counters use non-negative safe integers, including collision counts; fractional collision totals are invalid.
+- Aggregate per-agent step/error sums must also remain safe integers before they are compared with checkpoint totals.
+- These checks prevent precision-loss and fractional telemetry from being accepted by the injected checkpoint store. They validate schema integrity, not the physical truth of adapter-provided observations.
