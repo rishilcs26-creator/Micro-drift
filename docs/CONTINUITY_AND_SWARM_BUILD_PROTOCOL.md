@@ -954,3 +954,13 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Integrate terrain-aware physics: use the deterministic 500 m terrain tile surface sampler via engine `surfaceAt`, with the destination's authored off-road material as fallback; preserve vehicle and wheel-contact material telemetry.
 - Keep 200 logical agents per destination, six profiles, lazy isolated engines, adaptive idle budgets, local checkpoints and the 41 × 41 biome survey. No player physics coupling.
 - Validation: route-plan unit coverage for closed/open ribbons, all eleven destination geometry checks, runtime hierarchy-distribution tests, recognized surface IDs and telemetry projection. Generated open-world base geometry still exposes no obstacle colliders, so this is not yet full scenery/terrain collision validation. Target-PC performance and browser-visible handling remain unverified.
+
+
+## Session update — 2026-12-31 (Build 581 remote scenic trail network)
+
+- Active branch: `build/581-remote-scenic-trail-network`, created from the exact Build 580 integration head `8932e3a7baa9f3331d7aa822f9b0a547ec664e18` on PR #986. Keep Build 581 stacked on that branch until #986 is accepted; do not retarget to main without rebasing and rerunning checks.
+- Added `src/openWorldRemoteTrailNetwork.js`: eight deterministic scenic access trails connect the eight regional arterial nodes to a continuous 64-segment perimeter loop at raw radius 590 (about 4.72 km with world scale 8), within the 5 km half-extent.
+- Integrated the new trails into `buildOpenWorldGeometry` as both road descriptors and ribbon paths. The route-based QA fleet therefore discovers them through the shared map geometry instead of maintaining a second route catalogue.
+- Added `tests/openWorldRemoteTrailNetwork.test.mjs` for topology, endpoint joins, determinism, bounds, widths and invalid inputs. Updated main/runtime cache keys, README and this system map.
+- GitHub writes completed, but tests and Actions have not yet been run in this environment. Do not claim the new topology passes until exact-head CI confirms it. Browser rendering, terrain grade, collisions, full traversal and target-PC performance remain unverified.
+- Next cohesive map batch: make the QA fleet explicitly measure physical traversal and collider/terrain interaction on remote trails and outer settlement loops; then inspect road-to-heightfield grade continuity and destination-specific surface/visual treatment.
