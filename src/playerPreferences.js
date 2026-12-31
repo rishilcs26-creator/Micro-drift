@@ -1,6 +1,6 @@
 const KEY='macro-drift.player-preferences.v1';
-const DEFAULTS=Object.freeze({map:'desk',vehicle:'timeAttack',camera:'chase',gameMode:'openWorld',steeringMode:'touch',steeringSensitivity:.78});
-const MAP_IDS=new Set(['desk','pencil','domino','watch','painter','vinyl','carpenter','scholar','mechanic','breakfast','attic']);
+const DEFAULTS=Object.freeze({map:'bigsur',vehicle:'timeAttack',camera:'chase',gameMode:'openWorld',steeringMode:'touch',steeringSensitivity:.78});
+const MAP_IDS=new Set(['bigsur','waikiki01','waikiki02','waikiki03','waikiki04','waikiki05','waikiki06']);
 const VEHICLE_IDS=new Set(['timeAttack','outlaw','kei','jdm']);
 const CAMERA_IDS=new Set(['chase','cockpit','cinematic','action']);
 function sanitize(value={}){
