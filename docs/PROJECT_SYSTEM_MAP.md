@@ -1175,3 +1175,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Deferred work remains in the round-robin queue. Runtime diagnostics expose batch count, cursor, processed/changed counts, elapsed time and wall-time deferrals.
 - Added deterministic clock regressions for fairness, deferral, backwards-clock clamping, invalid clocks and budget validation.
 - This is a scheduler allowance, not a hard real-time guarantee or measured target-PC performance claim.
+
+
+## Coalesced vegetation visibility sweeps — Build 521
+
+- Added a sweep gate that suppresses redundant full vegetation visibility passes while the player is stationary or has moved less than 12 metres, with a 120 ms maximum refresh interval.
+- Incomplete round-robin passes bypass the gate and continue processing, preserving eventual coverage when the 128-item / 0.75 ms per-tick budget defers work.
+- World rebuild resets gate state; deterministic tests cover stationary coalescing, movement wake-up, in-flight pass completion and invalid inputs.
+- This reduces repeated visibility checks by design; actual CPU savings require target-PC profiling.
