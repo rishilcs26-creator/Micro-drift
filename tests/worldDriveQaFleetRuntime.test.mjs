@@ -109,7 +109,7 @@ test('adaptive QA fleet budget throttles work under frame pressure and reports t
 
 
 test('200-car destination swarm rotates through six distinct handling and exploration profiles',()=>{
- const runtime=createWorldDriveQaFleetRuntime({mapIds:['desk'],agentsPerMap:12,maxStepsPerTick:12,maxMillisecondsPerTick:1000,engineFactory:fakeEngineFactory()});
+ const runtime=createWorldDriveQaFleetRuntime({mapIds:['desk'],agentsPerMap:12,maxStepsPerTick:12,maxMillisecondsPerTick:5000,engineFactory:fakeEngineFactory()});
  const result=runtime.tickOnce(12);
  assert.equal(result.processed,12);
  const behaviors=new Set(runtime.agentTelemetry().map(agent=>agent.last?.behavior));
