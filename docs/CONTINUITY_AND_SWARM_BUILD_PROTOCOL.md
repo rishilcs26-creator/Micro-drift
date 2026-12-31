@@ -325,3 +325,11 @@ Update this handoff and the living system map after every meaningful integration
 - Position arrays must be Float32Array; index arrays must be Uint8Array, Uint16Array or Uint32Array. Unsupported classes are counted independently and invalidate the geometry-integrity flag.
 - Regression coverage exercises unsupported Float64 position and Float32 index arrays while retaining existing malformed-value and out-of-range tests.
 - This is a structural compatibility check, not a browser GPU upload or visual correctness claim. Full exact-head validation is required.
+
+
+## Session update — 2026-12-31 (Build 504 QA checkpoint write-failure safety)
+
+- Added fault-injection regressions for failure while creating the recovery backup and failure while replacing the primary checkpoint.
+- A backup write failure must stop the save before primary replacement. A primary write failure must leave the previous primary intact, with the backup also preserved.
+- Documented the write-order guarantee and the limitation that durability still depends on the injected storage provider.
+- Full exact-head validation is required before merge.
