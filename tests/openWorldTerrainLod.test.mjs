@@ -205,3 +205,34 @@ test('terrain LOD byte budget rejects zero, negative and non-finite limits',()=>
  }
  assert.deepEqual(plan.updateBudgeted(0,0,{maxBuildBytes:Infinity}),[]);
 });
+
+
+test('terrain LOD scheduler telemetry reports built bytes and deferred byte-budget candidates',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:2000,chunkSize:500,segments:[32,16,8,4],thresholds:[600,1200,1800]});
+ const first=plan.updateBudgeted(1750,0,{maxBuilds:4,maxBuildBytes:1500});
+ assert.ok(first.length>0);
+ const stats=plan.getStats(),last=stats.lastUpdate;
+ assert.equal(last.mode,'budgeted');
+ assert.ok(last.requestedCandidateCount>=last.builtChunkCount);
+ assert.equal(last.builtChunkCount,first.length);
+ assert.ok(last.builtGeometryBytes<=1500);
+ assert.ok(last.skippedForByteBudgetCount>0);
+ assert.equal(last.deferredChunkCount,last.requestedCandidateCount-last.builtChunkCount);
+ assert.equal(last.maxBuilds,4);
+ assert.equal(last.maxBuildBytes,1500);
+ assert.ok(Object.isFrozen(last));
+ assert.ok(stats.pendingChunks>0);
+});
+
+test('terrain LOD scheduler telemetry resets deferred counts after convergence',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:1000,chunkSize:500});
+ let guard=0;
+ while(plan.getPendingCount()===0&&guard++<1)plan.updateBudgeted(900,0,{maxBuilds:1,maxBuildBytes:Infinity});
+ while(plan.getPendingCount()>0&&guard++<100)plan.updateBudgeted(900,0,{maxBuilds:4,maxBuildBytes:Infinity});
+ assert.equal(plan.getPendingCount(),0);
+ const stats=plan.getStats();
+ assert.equal(stats.lastUpdate.mode,'budgeted');
+ assert.equal(stats.lastUpdate.requestedCandidateCount,0);
+ assert.equal(stats.lastUpdate.builtChunkCount,0);
+ assert.equal(stats.lastUpdate.deferredChunkCount,0);
+});
