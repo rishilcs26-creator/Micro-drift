@@ -721,3 +721,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - PR #876 merged as `b23c54d87cfd5c133385afca33ae3bb985e217af`.
 - Exact-commit Pages deployment run `52916446841` is queued; do not report publication until a successful deployment is confirmed.
 - Destination-specific fog distances now shape aerial perspective while retaining map fog colours and weather/day-night/PC fog modulation. Browser visual inspection and target-PC profiling remain pending.
+
+
+## Build 550 — destination-specific architectural massing (rebased v2)
+
+- Rebased destination-authored massing profiles onto the latest main after Builds 537, 538 and 549; preserve the newer water, atmosphere and terrain-albedo integrations.
+- Eleven distinct building identities scale footprints/heights before clearance placement and add style-specific upper volumes, wings, columns, roof monitors and supports through the existing static-box batching path.
+- Corrected the architecture regression test's inserted line break and aligned its cache-key assertion with the Build 546 architecture module.
+- Exact-head full regression validation is required. Browser visual review and target-PC CPU/GPU/instance-count profiling remain outstanding.
