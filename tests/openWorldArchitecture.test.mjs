@@ -46,7 +46,7 @@ test('invalid plan inputs are rejected',()=>{
 
 test('main scene selects the map palette and forwards it through architecture LOD cells',async()=>{
  const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- assert.match(source,/openWorldArchitecture\.js\?v=build-546-destination-massing-1/);
+ assert.match(source,/openWorldArchitecture\.js\?v=build-582-settlement-architecture-1/);
  assert.match(source,/districts:openWorldLayout\.districts,destinationId:map\.id/);
  assert.match(source,/plan:\{buildings:cell\.buildings,palette:architecturePlan\.palette\}/);
 });
