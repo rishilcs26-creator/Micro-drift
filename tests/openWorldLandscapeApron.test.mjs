@@ -11,6 +11,13 @@ test('apron creates bounded kilometre-scale indexed terrain',()=>{
  assert.equal(plan.positions.length,plan.vertexCount*3);assert.equal(plan.indices.length,plan.triangleCount*3);
  assert.ok(Math.max(...plan.positions.filter((_,i)=>i%3===1))<=72);
 });
+test('high-resolution terrain sampling accepts configurations above the legacy 512-segment ceiling',()=>{
+ const plan=createLandscapeApronPlan({roads:[],extent:900,segments:513,maxRelief:0,detailExtent:0});
+ assert.equal(plan.segments,513);
+ assert.equal(plan.vertexCount,514*514);
+ assert.equal(plan.positions.length,plan.vertexCount*3);
+});
+
 test('terrain remains flat across road corridors',()=>{
  const plan=createLandscapeApronPlan({roads,extent:900,segments:90,roadClearance:34});
  const stride=91,at=(ix,iz)=>plan.positions[(iz*stride+ix)*3+1];

@@ -1228,3 +1228,13 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The shared unit-box primitive remains preserved by the common disposal entry point.
 - Added a source-level integration regression that protects the replacement ordering and prevents reintroducing per-object teardown.
 - No claim is made about texture disposal or measured GPU-memory reduction; cached GLTF texture ownership remains intentionally separate.
+
+
+## Build 526 — distinct destination world systems
+
+- Added `src/openWorldDestinationProfiles.js` as the authoritative identity profile for all eleven destinations: each has its own landform, relief, surface roughness/detail, water character, geology, vegetation family, settlement pattern and road topology.
+- Replaced the one-size-fits-all regional ring/radial road overlay for ten destinations with destination-specific road grammars: coastal spine, canyon switchbacks, forest winding roads, lakeside routes, coastal flow, redwood pass, heritage grid, industrial freight grid, rural grid and frontier switchbacks. Alpine Valley retains its existing radial valley network as its distinct grammar.
+- Increased the terrain apron heightfield sampling from 512 to 1024 segments and near-to-far terrain chunk LOD from [32,16,8,4] to [64,32,16,8], retaining the existing 1 km chunk layout and bounded LOD transitions.
+- Mountain-range layer count, peak density, radius and height now respond to each destination's relief/landform profile rather than using identical parameters everywhere.
+- Added `tests/openWorldDestinationProfiles.test.mjs` to validate all eleven unique profiles, deterministic and distinct route grammars, regional-road dispatch and terrain fidelity configuration.
+- This is an architectural and deterministic source-level improvement; it is not yet a claim of visual realism, successful browser rendering, PC performance, or deployment. Those require exact-head CI, a successful Pages deployment and visual inspection on a supported browser/PC.

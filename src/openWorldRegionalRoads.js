@@ -1,6 +1,7 @@
 // Deterministic, connected regional road hierarchy for each open-world destination.
 // Roads are authored as a graph first, then sampled into smooth centreline ribbons.
 // Coordinates are raw map units; maps.js applies MAP_WORLD_SCALE when baking geometry.
+import {getOpenWorldDestinationProfile,createDestinationRoadTopology} from './openWorldDestinationProfiles.js?v=destination-topologies-1';
 const TAU=Math.PI*2;
 const hash=(value,seed=0)=>{
  let h=(seed>>>0)^0x9e3779b9;
@@ -81,6 +82,8 @@ export function createOpenWorldRegionalRoadPlan({
   !Number.isInteger(hubSegments)||hubSegments<6||hubSegments>16||
   !Array.isArray(existingPaths))throw new RangeError('Regional road network settings are invalid');
  const identity=hash(mapId,seed),rotation=unit(identity)*TAU/radialCount;
+ const destinationProfile=getOpenWorldDestinationProfile(mapId);
+ const distinctTopology=createDestinationRoadTopology({topology:destinationProfile.topology,seed:identity});
  const inner=Array.from({length:radialCount},(_,i)=>ringPoint(rotation+i/radialCount*TAU,innerRadius,identity,.2));
  const outer=Array.from({length:radialCount},(_,i)=>ringPoint(rotation+i/radialCount*TAU,outerRadius,identity,1.1));
  const paths=[];
@@ -88,6 +91,15 @@ export function createOpenWorldRegionalRoadPlan({
   if(!Array.isArray(points)||points.length<2||points.some(p=>!Number.isFinite(p.x)||!Number.isFinite(p.z)))return;
   paths.push(Object.freeze({points:Object.freeze(points),width,kind,closed}));
  };
+ if(distinctTopology){
+  for(const path of distinctTopology.paths)add(path.points,path.width,path.kind,path.closed);
+  const coreEndpoints=uniqueCoreEndpoints(existingPaths);
+  for(const [pathIndex,path] of distinctTopology.paths.entries())for(const [endIndex,end] of [path.points[0],path.points[path.points.length-1]].entries()){
+   let nearest=null,best=Infinity;
+   for(const candidate of coreEndpoints){const d=distance(end,candidate);if(d<best){best=d;nearest=candidate;}}
+   if(nearest&&best>2&&best<=620)add([end,nearest],8.4,'destination-network-connector');
+  }
+ }
  add(closedRing(inner,ringSegments/radialCount),10.8,'distributor',true);
  add(closedRing(outer,ringSegments/radialCount),13.2,'regional-loop',true);
  for(let i=0;i<radialCount;i++){
@@ -120,9 +132,9 @@ export function createOpenWorldRegionalRoadPlan({
   minZ:Math.min(b.minZ,p.z),maxZ:Math.max(b.maxZ,p.z)
  }),{minX:Infinity,maxX:-Infinity,minZ:Infinity,maxZ:-Infinity});
  return Object.freeze({
-  mapId,seed:identity,paths:Object.freeze(paths),pathCount:paths.length,
-  arterialCount:paths.filter(p=>p.kind==='arterial').length,
-  feederCount:paths.filter(p=>p.kind==='feeder').length,
+  mapId,seed:identity,topology:distinctTopology?.topology,paths:Object.freeze(paths),pathCount:paths.length,
+  arterialCount:paths.filter(p=>p.kind==='arterial'||p.kind.includes('highway')||p.kind.includes('spine')||p.kind.includes('switchback')||p.kind.includes('parkway')).length,
+  feederCount:paths.filter(p=>p.kind==='feeder'||p.kind.includes('connector')||p.kind.includes('access')).length,
   totalLength,bounds,innerNodes:Object.freeze(inner),outerNodes:Object.freeze(outer),
   outerRadius
  });
