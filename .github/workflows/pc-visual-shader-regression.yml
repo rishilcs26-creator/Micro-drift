@@ -10,7 +10,7 @@ on:
       - 'scripts/verifyPCVolumetricCloudBrowser.mjs'
       - '.github/workflows/pc-visual-shader-regression.yml'
   push:
-    branches: [main]
+    branches: [main, "rebuild/**"]
     paths:
       - 'src/pcVolumetricClouds.js'
       - 'src/pcHeightFog.js'

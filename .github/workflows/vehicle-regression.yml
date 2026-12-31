@@ -1,6 +1,22 @@
 name: Focused vehicle runtime regression
 
 on:
+  push:
+    branches: ["rebuild/**"]
+    paths:
+      - 'src/engine.js'
+      - 'src/referenceVehicleModels.js'
+      - 'src/vehicleRuntimeQuality.js'
+      - 'src/vehicle*.js'
+      - 'src/*Tire*.js'
+      - 'src/*Wheel*.js'
+      - 'src/*Suspension*.js'
+      - 'tests/engine.test.mjs'
+      - 'tests/vehicle*.test.mjs'
+      - 'tests/referenceVehicle*.test.mjs'
+      - 'tests/*Tire*.test.mjs'
+      - 'tests/*Wheel*.test.mjs'
+      - 'tests/*Suspension*.test.mjs'
   pull_request:
     branches: ["main"]
     paths:
