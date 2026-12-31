@@ -65,24 +65,25 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
  const desired=new Map(current);
  let lastUpdate=Object.freeze({mode:'initial',requestedCandidateCount:0,builtChunkCount:0,builtGeometryBytes:0,skippedForByteBudgetCount:0,deferredChunkCount:0,minimumDeferredGeometryBytes:null,budgetBlocked:false,maxBuilds:0,maxBuildBytes:null,unlimitedByteBudget:true});
  function relaxDesiredNeighbours(){
-  // A work queue propagates only reductions to affected neighbours. The prior
-  // whole-grid repeated scan revisited every chunk for each relaxation wave.
-  const queue=Array.from({length:columns*columns},(_,id)=>id),queued=new Uint8Array(columns*columns);
-  queued.fill(1);
-  for(let head=0;head<queue.length;head++){
-   const id=queue[head],cx=id%columns,cz=Math.floor(id/columns),lod=desired.get(id);
-   queued[id]=0;
-   const neighbours=[];
-   if(cx>0)neighbours.push(id-1);
-   if(cx+1<columns)neighbours.push(id+1);
-   if(cz>0)neighbours.push(id-columns);
-   if(cz+1<columns)neighbours.push(id+columns);
-   for(const neighbourId of neighbours){
-    if(desired.get(neighbourId)>lod+1){
-     desired.set(neighbourId,lod+1);
-     if(!queued[neighbourId]){queued[neighbourId]=1;queue.push(neighbourId);}
-    }
+  // A bounded ring queue propagates only reductions to affected neighbours.
+  // At most one queued entry per chunk prevents repeated whole-grid scans and
+  // avoids an unbounded temporary array during long relaxation waves.
+  const count=columns*columns,queue=new Int32Array(count),queued=new Uint8Array(count);
+  let head=0,tail=0,pending=count;
+  for(let id=0;id<count;id++){queue[tail]=id;tail=(tail+1)%count;queued[id]=1;}
+  const enqueue=(id,lod)=>{
+   if(desired.get(id)>lod+1){
+    desired.set(id,lod+1);
+    if(!queued[id]){queue[tail]=id;tail=(tail+1)%count;pending++;queued[id]=1;}
    }
+  };
+  while(pending>0){
+   const id=queue[head];head=(head+1)%count;pending--;queued[id]=0;
+   const cx=id%columns,cz=Math.floor(id/columns),lod=desired.get(id);
+   if(cx>0)enqueue(id-1,lod);
+   if(cx+1<columns)enqueue(id+1,lod);
+   if(cz>0)enqueue(id-columns,lod);
+   if(cz+1<columns)enqueue(id+columns,lod);
   }
  }
  function collectDesired(x,z){
