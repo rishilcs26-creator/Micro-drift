@@ -833,3 +833,10 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - World-space-only sampling preserves deterministic values across matching chunk boundaries. Existing road-band grade relaxation remains the final safety constraint.
 - Refreshes the nested landform, apron, main module and both entrypoint cache keys. Adds deterministic/bounded/continuity/multi-octave regression coverage.
 - Exact-head full regression CI required. Target-PC world-build time, memory/VRAM and frame-time profiling remains outstanding.
+
+
+## Build 569 — false-negative world readiness repair
+
+- The diagnostic `missing: , player-vehicle, simulation-clock` can be produced by nested empty arrays in the readiness list, not by genuinely missing resources. Only the first conditional was spread; later ternaries inserted arrays as entries.
+- Replace duplicated readiness calculations with one pure helper returning only missing resource names. Keep the launch gate strict: explicit world-ready confirmation plus scene, renderer, player vehicle and simulation clock are all required.
+- Share the helper with runtime telemetry, add focused tests and cache-bust both launch entrypoints. Exact-head regression and exact-commit Pages deployment required before asking for another launch check.
