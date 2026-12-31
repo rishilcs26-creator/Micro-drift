@@ -1448,3 +1448,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Apply each destination's profile before road-clearance fade, grade limiting, detail relief and sub-grid microrelief.
 - Enforce final sampled height against interpolated road distance after microrelief. The initial landform run measured 0.272 m/m versus the 0.18 limit; the final clamp prevents detail from violating the roadside grade envelope.
 - Preserve the 10 km world, 256/128/64/32 LOD ladder, exact grid continuity and shared player/terrain height sampler.
+
+
+## Build 564 — exact roadside grade envelope
+
+- Correct the discrepancy found by Build 563 regression: the interpolated road-distance field could understate local clearance and produce a sampled slope above the 0.18 cap.
+- Clamp shared height sampling against exact road-envelope distance from the spatial index at the query point; clamp rendered grid vertices against the same exact per-vertex envelope after microrelief.
+- Tighten lateral grade regression to 0.18 + 0.001 and add direct mesh-vertex envelope coverage.
+- Preserve deterministic spatial indexing, destination landforms, shared visual/physics terrain sampling, and bounded microrelief.
