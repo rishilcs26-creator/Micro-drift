@@ -183,7 +183,7 @@ test('road surface elevation profile is initialized in parent scope before road-
 
 
 test('isolated 200-per-map QA fleet starts only after successful world boot and stops on pagehide',()=>{
-  const fleetImport=main.indexOf("worldDriveQaFleetRuntime.js?v=build-570-adaptive-qa-fleet-budget-1");
+  const fleetImport=main.indexOf("worldDriveQaFleetRuntime.js?v=build-571-diverse-driving-swarm-1");
   const fleetStart=main.indexOf("qaFleetRuntime.start()");
   const frameStart=main.indexOf("frame();",main.indexOf("async function init()"));
   assert.ok(fleetImport>=0,'runtime module must be imported');
