@@ -974,3 +974,13 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Record macro terrain height, tyre ground-contact height and the micro-profile offset at each QA vehicle position. These values are projected into per-agent telemetry separately from the survey grid estimates and per-wheel surface names.
 - Keep the existing map-scoped sampler lifecycle; after `clearMapTerrainSamplers()` the QA engine falls back to its normal synthetic/base terrain input and the analytical survey source. No extra physics agents are created and the player's engine remains isolated.
 - Extend regression coverage to assert exact callback identity in engine controls, exact sampled telemetry values, clear/revert behavior and existing survey/checkpoint compatibility. Exact-head full regression and exact-commit Pages deployment are release gates; browser suspension feel and target-PC profiling remain outstanding.
+
+
+## Build 582 — full outer settlement expansion (2026-12-31)
+
+- Ported Build 582 onto a clean branch from current main `06626e726e8c78ef640b4b0dab7bacdeb0f242c3`, avoiding the three-commit divergence and merge conflicts on the older Build 580 PR branch.
+- Added remote exploration network (eight access trails plus a continuous highland loop) and settlement fabric (32 district placements and 32 local streets per destination).
+- Integrated new street ribbons and road segments into `buildOpenWorldGeometry`; integrated all new district types into the existing architecture planner and renderer.
+- Added all-eleven-destination integration tests for topology, geometry, district counts and deterministic generation.
+- AI asset generation connectors were inspected: fal currently reports its connected account is unable to pay for generation; Meshy has 115 credits but the free plan reports zero model downloads remaining. No generated 3D asset can currently be exported into the repository from those accounts. The map work therefore proceeds through the connected GitHub engineering pipeline and native procedural Three.js systems until asset export is available.
+- CI and browser validation are pending. Do not claim completion or publish a preview until the exact commit is validated and deployed.
