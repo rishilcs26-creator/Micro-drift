@@ -176,6 +176,14 @@ Repository inventory at the time this map was authored: **216 JavaScript source 
 - Validation uses the offline Node regression suite and explicit, on-demand diagnostics. The player is the only full-physics vehicle; bounded ambient road traffic is kinematic scenery with lightweight player-collision proxies.
 - Runtime budget is reserved for player physics, world streaming, rendering and environmental systems. Performance claims still require browser profiling on representative target PC hardware.
 
+## Outer settlement discovery sites
+
+- Every outer settlement now receives one deterministic roadside scenic stop, landmark structure and discovery entry on its own local street network.
+- The original three destination-specific scenic discoveries remain; eight settlement-specific entries expand the journal to eleven discoveries per destination.
+- Settlement stops are selected only from their tagged local loop/feeder roads, preserve at least 145 m spacing from other discovery sites and avoid district centres.
+- The existing discovery landmark, landscape transition, ecology and wildlife planners consume the expanded eleven-stop plan. Landmark collision proxies enter the static spatial broadphase; no extra physics vehicles or test fleet are created.
+- All eleven destinations are tested for eight outer stops, eleven stable discovery identities and eleven matching landmark sites.
+
 ## Outer settlement local access roads
 
 - Every outer settlement is connected to its corresponding outer regional-loop junction by a feeder road and a compact four-edge local street loop.

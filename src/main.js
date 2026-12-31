@@ -56,7 +56,7 @@ import { shouldEmitSkidMarks } from './skidMarks.js?v=skid-trails-1';
 import { nearestRouteRecoveryPose } from './routeRecovery.js?v=nearest-route-recovery-1';
 import { checkpointRecoveryPose } from './checkpointRecovery.js?v=checkpoint-recovery-1';
 import { ApexModSystem } from './apexModSystem.js?v=garage-mod-41-kei-roll-cage-default-1';
-import { MAPS, MAP_WORLD_SCALE, buildTrackGeometry, buildOpenWorldGeometry, isOnTrack } from './maps.js?v=outer-settlement-access-roads-1';
+import { MAPS, MAP_WORLD_SCALE, buildTrackGeometry, buildOpenWorldGeometry, isOnTrack } from './maps.js?v=outer-settlement-discovery-sites-1';
 import { surveyRoute, formatRouteKm } from './routeSurvey.js?v=route-survey-1';
 import { createRouteGatePlan } from './routeGateSystem.js?v=checkpoint-recovery-1';
 import { advanceRaceProgress } from './raceProgression.js?v=race-progression-1';
@@ -163,8 +163,9 @@ import { createWaterfallFlowConfig } from './openWorldWaterfallFlow.js?v=waterfa
 import { createMountainPoolRippleConfig } from './openWorldPoolRipples.js?v=mountain-pool-ripples-1';
 import { createMountainStreamFlowConfig } from './openWorldStreamFlow.js?v=mountain-stream-flow-1';
 import { createScenicStopPlan } from './openWorldScenicStops.js?v=scenic-stops-1';
+import { createOpenWorldOuterSettlementDiscoveryStops } from './openWorldOuterSettlementDiscoveryStops.js?v=outer-settlement-discovery-sites-1';
 import { createOpenWorldScenicStopColliders } from './openWorldScenicStopCollision.js?v=build-486-scenic-stop-collisions-1';
-import { createOpenWorldDiscoveryPlan, findNearbyOpenWorldDiscovery, countOpenWorldDiscoveries } from './openWorldDiscoveries.js?v=quiet-open-world-discoveries-1';
+import { createOpenWorldDiscoveryPlan, findNearbyOpenWorldDiscovery, countOpenWorldDiscoveries } from './openWorldDiscoveries.js?v=eleven-open-world-discoveries-1';
 import { createOpenWorldDiscoveryLandmarkPlan, buildOpenWorldDiscoveryLandmarks } from './openWorldDiscoveryLandmarks.js?v=physical-discovery-landmarks-1';
 import { createOpenWorldDiscoveryLandmarkColliders } from './openWorldDiscoveryLandmarkCollision.js?v=build-488-discovery-landmark-collisions-1';
 import { createDiscoveryLandscapeTransitionPlan, buildDiscoveryLandscapeTransitions } from './openWorldDiscoveryLandscape.js?v=discovery-landscape-transitions-1';
@@ -1457,7 +1458,9 @@ function buildWorld() {
     // never prevent the core 3D driving world from starting.
     try{
       if(Array.isArray(trackData.roads)&&Array.isArray(openWorldLayout.districts)){
-        const scenicStops=createScenicStopPlan({roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(MAPS).indexOf(map.id)+901,count:3});
+        const innerScenicStops=createScenicStopPlan({roads:trackData.roads.filter(road=>!road.settlementId),districts:openWorldLayout.districts,seed:Object.keys(MAPS).indexOf(map.id)+901,count:3});
+         const outerSettlementStops=createOpenWorldOuterSettlementDiscoveryStops({settlements:openWorldLayout.outerSettlements,roads:trackData.roads,reservedStops:innerScenicStops.stops,seed:Object.keys(MAPS).indexOf(map.id)+2201});
+         const scenicStops={stops:[...innerScenicStops.stops,...outerSettlementStops.stops],count:innerScenicStops.count+outerSettlementStops.count};
         OPEN_WORLD_SCENIC_STOP_COLLIDERS=createOpenWorldScenicStopColliders(scenicStops.stops);
         activeOpenWorldDiscoveries=createOpenWorldDiscoveryPlan({stops:scenicStops.stops,destinationId:map.id}).discoveries;
         const discoveryLandmarkPlan=createOpenWorldDiscoveryLandmarkPlan({stops:scenicStops.stops,discoveries:activeOpenWorldDiscoveries});

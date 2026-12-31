@@ -13,7 +13,7 @@ test('each outer settlement gets one closed local loop and one feeder to its reg
  assert.equal(plan.roads.length,40);
  assert.ok(plan.paths.filter(path=>path.closed).every(path=>path.points.length===4&&path.kind==='outer-settlement-loop'));
  assert.ok(plan.paths.filter(path=>!path.closed).every(path=>path.points.length===2&&path.kind==='outer-settlement-feeder'));
- assert.ok(plan.roads.every(road=>Number.isFinite(road.x)&&Number.isFinite(road.z)&&road.length>0&&road.width===9.2));
+ assert.ok(plan.roads.every(road=>Number.isFinite(road.x)&&Number.isFinite(road.z)&&road.length>0&&road.width===9.2&&typeof road.settlementId==='string'));
  assert.ok(plan.totalLength>0);
 });
 

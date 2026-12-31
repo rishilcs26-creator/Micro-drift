@@ -32,3 +32,13 @@ test('invalid discovery input fails safely and malformed positions do not discov
  assert.equal(findNearbyOpenWorldDiscovery({discoveries:plan.discoveries,position:{x:NaN,z:0}}),null);
  assert.equal(countOpenWorldDiscoveries(null,null),0);
 });
+
+test('discovery plan supports three destination POIs plus eight named outer settlements',()=>{
+ const extended=[...stops,...Array.from({length:8},(_,i)=>({x:500+i*180,z:900,settlementName:'Outer Settlement '+(i+1)}))];
+ const plan=createOpenWorldDiscoveryPlan({stops:extended,destinationId:'attic'});
+ assert.equal(plan.discoveries.length,11);
+ assert.equal(plan.discoveries[0].title,'Frontier Vista');
+ assert.equal(plan.discoveries[3].title,'Outer Settlement 1');
+ assert.equal(plan.discoveries[10].id,'attic-11');
+ assert.equal(new Set(plan.discoveries.map(point=>point.title)).size,11);
+});

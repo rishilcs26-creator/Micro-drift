@@ -13,6 +13,7 @@ const TITLES=Object.freeze({
  breakfast:['Sunrise Field','Windmill Rise','Open Country Rest'],
  attic:['Frontier Vista','Eagle Ridge','Cloudbreak Shelf']
 });
+const OUTER_TITLES=Object.freeze(['North Quarry','Windmill Rise','Timber Yard','Water Tower','Ridge Farm','Signal Hill','Old Sawmill','Lookout Gate']);
 const CAPTIONS=Object.freeze([
  'A quiet place to take in the landscape.',
  'A little detail worth finding along the way.',
@@ -22,9 +23,9 @@ const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export function createOpenWorldDiscoveryPlan({stops=[],destinationId='desk'}={}){
  if(!Array.isArray(stops))throw new TypeError('Discovery stops must be an array');
  const titles=TITLES[destinationId]||TITLES.desk;
- const discoveries=stops.slice(0,3).filter(s=>s&&Number.isFinite(s.x)&&Number.isFinite(s.z)).map((stop,index)=>Object.freeze({
+ const discoveries=stops.slice(0,11).filter(s=>s&&Number.isFinite(s.x)&&Number.isFinite(s.z)).map((stop,index)=>Object.freeze({
   id:destinationId+'-'+(index+1),destinationId,index,x:stop.x,z:stop.z,
-  radius:52,title:titles[index%titles.length],caption:CAPTIONS[index%CAPTIONS.length]
+  radius:52,title:stop.settlementName||(index<titles.length?titles[index]:OUTER_TITLES[(index-titles.length)%OUTER_TITLES.length]),caption:CAPTIONS[index%CAPTIONS.length]
  }));
  return Object.freeze({destinationId,discoveries:Object.freeze(discoveries)});
 }
