@@ -26,8 +26,9 @@ export function createPCCascadedShadowState({THREE,CSM,scene,camera,sun,profile}
  const originalSunVisible=sun.visible,originalSunCastShadow=sun.castShadow;
  sun.visible=false;sun.castShadow=false;
  const attached=new WeakSet(),originalCallbacks=new Map();
+ let disposed=false;
  function setupMaterial(material){
-  if(!material||attached.has(material)||!(material.isMeshStandardMaterial||material.isMeshPhysicalMaterial))return false;
+  if(disposed||!material||attached.has(material)||!(material.isMeshStandardMaterial||material.isMeshPhysicalMaterial))return false;
   const previousCompile=material.onBeforeCompile,previousKey=material.customProgramCacheKey;
   csm.setupMaterial(material);
   const cascadeCompile=material.onBeforeCompile;
@@ -52,6 +53,7 @@ export function createPCCascadedShadowState({THREE,CSM,scene,camera,sun,profile}
   return count;
  }
  function setProfile(nextProfile){
+  if(disposed)return false;
   const tuning=getPCCascadeShadowTuning(nextProfile),size=tuning.size;
   activeRadius=tuning.radius;
   csm.shadowMapSize=size;csm.shadowBias=tuning.bias;
@@ -65,6 +67,7 @@ export function createPCCascadedShadowState({THREE,CSM,scene,camera,sun,profile}
  }
  let activeRadius=getPCCascadeShadowTuning(profile).radius;
  function update({shadowSoftness=1}={}){
+  if(disposed)return false;
   const softness=Number.isFinite(shadowSoftness)?Math.min(1.5,Math.max(.65,shadowSoftness)):1;
   const direction=directionFromSun(THREE,sun);
   csm.lightDirection.copy(direction);
@@ -76,18 +79,31 @@ export function createPCCascadedShadowState({THREE,CSM,scene,camera,sun,profile}
   camera.updateMatrixWorld?.();
   csm.update();
  }
- function resize(){csm.updateFrustums();}
+ function resize(){if(disposed)return false;csm.updateFrustums();return true;}
  function dispose(){
-  for(const light of csm.lights||[]){light.shadow.map?.dispose?.();light.shadow.map=null;}
-  csm.dispose();csm.remove();
-  for(const [material,callbacks] of originalCallbacks){
-   material.onBeforeCompile=callbacks.onBeforeCompile;
-   if(callbacks.customProgramCacheKey)material.customProgramCacheKey=callbacks.customProgramCacheKey;
-   else delete material.customProgramCacheKey;
-   material.needsUpdate=true;
+  if(disposed)return false;
+  disposed=true;
+  let cleanupError=null;
+  const recordError=error=>{if(cleanupError===null)cleanupError=error;};
+  for(const light of csm.lights||[]){
+   try{light.shadow.map?.dispose?.();}catch(error){recordError(error);}
+   finally{light.shadow.map=null;}
   }
-  originalCallbacks.clear();root.parent?.remove(root);
-  sun.visible=originalSunVisible;sun.castShadow=originalSunCastShadow;
+  try{csm.dispose();}catch(error){recordError(error);}
+  try{csm.remove();}catch(error){recordError(error);}
+  for(const [material,callbacks] of originalCallbacks){
+   try{
+    material.onBeforeCompile=callbacks.onBeforeCompile;
+    if(callbacks.customProgramCacheKey)material.customProgramCacheKey=callbacks.customProgramCacheKey;
+    else delete material.customProgramCacheKey;
+    material.needsUpdate=true;
+   }catch(error){recordError(error);}
+  }
+  originalCallbacks.clear();
+  try{root.parent?.remove(root);}catch(error){recordError(error);}
+  try{sun.visible=originalSunVisible;sun.castShadow=originalSunCastShadow;}catch(error){recordError(error);}
+  if(cleanupError!==null)throw cleanupError;
+  return true;
  }
  setProfile(profile);update();
  return {csm,root,setupObject,setupMaterial,setProfile,update,resize,dispose};
