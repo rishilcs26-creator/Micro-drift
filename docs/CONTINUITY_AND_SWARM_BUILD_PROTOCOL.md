@@ -721,3 +721,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - PR #876 merged as `b23c54d87cfd5c133385afca33ae3bb985e217af`.
 - Exact-commit Pages deployment run `52916446841` is queued; do not report publication until a successful deployment is confirmed.
 - Destination-specific fog distances now shape aerial perspective while retaining map fog colours and weather/day-night/PC fog modulation. Browser visual inspection and target-PC profiling remain pending.
+
+
+## Build 554 — destination-specific architectural massing
+
+- Rebased eleven destination-authored building massing profiles onto the current main after terrain albedo, water Fresnel and atmosphere integration.
+- Profiles cover mountain lodge, coastal pavilion, adobe courtyard, timber longhouse, lake pavilion, terrace villa, redwood hall, heritage row, sawtooth factory, prairie barn and frontier homestead.
+- Applies destination-specific footprint and height scaling before placement so road-clearance and inter-building spacing use the enlarged authored envelopes.
+- Adds style-specific upper volumes, wings, columns, roof monitors and supports through the existing instanced static-box batcher and local orientation transform.
+- Tests cover unique massing profiles, per-destination footprint variation and batched geometry emission. Runtime visual review and target-PC CPU/GPU/instance profiling remain outstanding.
