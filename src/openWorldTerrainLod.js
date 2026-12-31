@@ -101,10 +101,10 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
     // A changed coarse target can invalidate a finer neighbour even though
     // the changed chunk itself cannot push that neighbour through the one-sided
     // fine-to-coarse relaxation rule. Revisit its four neighbours as seeds.
-    const neighbours=[cx>0?id-1:-1,cx+1<columns?id+1:-1,cz>0?id-columns:-1,cz+1<columns?id+columns:-1];
-    for(const neighbour of neighbours)if(neighbour>=0&&!relaxationQueued[neighbour]){
-     relaxationQueue[seedCount++]=neighbour;relaxationQueued[neighbour]=1;
-    }
+    if(cx>0&&!relaxationQueued[id-1]){relaxationQueue[seedCount++]=id-1;relaxationQueued[id-1]=1;}
+    if(cx+1<columns&&!relaxationQueued[id+1]){relaxationQueue[seedCount++]=id+1;relaxationQueued[id+1]=1;}
+    if(cz>0&&!relaxationQueued[id-columns]){relaxationQueue[seedCount++]=id-columns;relaxationQueued[id-columns]=1;}
+    if(cz+1<columns&&!relaxationQueued[id+columns]){relaxationQueue[seedCount++]=id+columns;relaxationQueued[id+columns]=1;}
    }
   }
   relaxationInitialized=true;
