@@ -170,14 +170,20 @@ test('production runtime clears stale map grids and binds the selected open-worl
 });
 
 
-test('active-map QA survey switches to the exact rendered height and tyre-contact callbacks and clears safely',()=>{
- const runtime=createWorldDriveQaFleetRuntime({mapIds:['desk'],agentsPerMap:1,maxStepsPerTick:1,maxMillisecondsPerTick:1000,engineFactory:fakeEngineFactory()});
- runtime.setMapTerrainSampler('desk',{heightAt:(x,z)=>x*.001+z*.002,groundContactHeightAt:(x,z)=>x*.001+z*.002+.25,surfaceAt:()=> 'mud'});
+test('active-map QA survey and vehicle physics use exact rendered height and tyre-contact callbacks and clear safely',()=>{
+ const engines=[],heightAt=(x,z)=>x*.001+z*.002,groundContactHeightAt=(x,z)=>x*.001+z*.002+.25;
+ const runtime=createWorldDriveQaFleetRuntime({mapIds:['desk'],agentsPerMap:1,maxStepsPerTick:1,maxMillisecondsPerTick:1000,engineFactory:()=>{const engine=fakeEngineFactory()();engines.push(engine);return engine;}});
+ runtime.setMapTerrainSampler('desk',{heightAt,groundContactHeightAt,surfaceAt:()=> 'mud'});
  runtime.tickOnce(1);
- let last=runtime.agentTelemetry()[0].last;
+ let last=runtime.agentTelemetry()[0].last,controls=engines[0].lastControls;
  assert.equal(last.terrainSurveySource,'rendered-ground-contact');assert.equal(last.terrainBiomeHeightEstimate,-15);assert.equal(last.terrainGroundContactHeightEstimate,-14.75);assert.equal(last.terrainSurface,'mud');
+ assert.equal(controls.terrainHeightAt,groundContactHeightAt);assert.equal(controls.terrainGradeAt,heightAt);
+ assert.equal(last.terrainMacroHeightAtVehicle,heightAt(last.x,last.z));
+ assert.equal(last.terrainGroundContactHeightAtVehicle,groundContactHeightAt(last.x,last.z));
+ assert.equal(last.terrainGroundContactOffsetAtVehicle,.25);
  assert.equal(runtime.clearMapTerrainSamplers(),1);runtime.tickOnce(1);
- last=runtime.agentTelemetry()[0].last;assert.equal(last.terrainSurveySource,'biome-envelope');
+ last=runtime.agentTelemetry()[0].last;controls=engines[0].lastControls;
+ assert.equal(last.terrainSurveySource,'biome-envelope');assert.equal(controls.terrainHeightAt,undefined);assert.equal(controls.terrainGradeAt,undefined);
  assert.throws(()=>runtime.setMapTerrainSampler('unknown',{heightAt:()=>0,surfaceAt:()=> 'grass'}),/fleet/);
 });
 
