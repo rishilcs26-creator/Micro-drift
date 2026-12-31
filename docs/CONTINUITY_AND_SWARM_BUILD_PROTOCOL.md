@@ -361,3 +361,12 @@ Update this handoff and the living system map after every meaningful integration
 - Constructor setup uses a finite fallback for invalid initial intensity; subsequent live updates fail closed to zero, while valid non-negative intensities are preserved.
 - Added regression tests for invalid and valid sun intensity plus per-cascade shadow-map disposal across profile changes and teardown.
 - Full exact-head validation is required before merge.
+
+
+## Session update — 2026-12-31 (Build 508 QA checkpoint safe-integer schema)
+
+- Consolidated the checkpoint safe-integer validation lane onto current main after Build 507.
+- The schema now validates safe-integer per-agent steps/errors/non-finite/off-road/collision counts, scheduler totals, cursor and agent layout.
+- Added explicit aggregate-overflow detection: individually safe agent step counts must not sum beyond Number.MAX_SAFE_INTEGER.
+- Expanded invalid-case coverage for totalErrors, per-agent errors/non-finite/off-road counters and aggregate overflow.
+- This supersedes the earlier narrower Build 506 checkpoint-counter branch; require full exact-head validation before merge.
