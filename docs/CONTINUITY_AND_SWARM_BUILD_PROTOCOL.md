@@ -909,3 +909,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Wire the colliders from the same stream detail plan used to render bank geometry, reset on every map rebuild, and insert segments into the existing static spatial grid. No new rigid bodies or per-frame work are introduced.
 - Add tests for per-path range integrity, exact inner-edge coordinate matching, disconnected path isolation, endpoint caps, malformed input, caps, open-world lifecycle and cache refresh.
 - Exact-head full regression and exact-commit Pages deployment required. Visual/physical stream-crossing feel and target-PC profiling remain unverified until browser/PC inspection.
+
+
+## Build 577 — collision broadphase observability
+
+- Add invalid-record and overflow counters to the static collision spatial grid. Records with non-finite coordinates are counted and skipped; colliders exceeding the configured cell budget are retained in the global lists and counted separately.
+- Add `getCollisionSpatialGridStats()` for immutable, on-demand diagnostics: cell count, segment/circle counts, cell references, mean/max occupancy, global overflow, invalid records, cell size and query count.
+- Publish this under `window.__macroDriftRuntime.snapshot().collisionBroadphase`. It is computed only on snapshot requests and does not run inside the frame loop.
+- Add regression tests for normal occupancy, malformed inputs, global overflow, null grids and immutable stats. Refresh the grid import and both HTML entrypoint cache tokens.
+- This improves observability of the static broadphase; it does not replace in-browser collision driving tests or target-PC profiling.
