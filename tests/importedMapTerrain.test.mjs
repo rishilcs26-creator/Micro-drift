@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {MAPS} from '../src/maps.js';
+import {IMPORTED_MAPS} from '../src/maps.js';
 import {heightData as bigSur} from '../src/importedHeightfields/bigsur.js';
 import {heightData as waikiki01} from '../src/importedHeightfields/waikiki01.js';
 import {heightData as waikiki02} from '../src/importedHeightfields/waikiki02.js';
@@ -12,7 +12,7 @@ import {heightData as waikiki06} from '../src/importedHeightfields/waikiki06.js'
 const importedIds=['bigsur','waikiki01','waikiki02','waikiki03','waikiki04','waikiki05','waikiki06'];
 test('seven imported destinations have independent terrain identities and road templates',()=>{
  for(const id of importedIds){
-  const map=MAPS[id];
+  const map=IMPORTED_MAPS[id];
   assert.ok(map,id);
   assert.equal(map.terrainHeightfield,id);
   assert.ok(map.openWorldTemplate);
