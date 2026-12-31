@@ -1362,3 +1362,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Feed one `vec3` tint and scalar strength into the existing shared terrain PBR shader. The tint modulates the textured/vertex-coloured albedo after world-space multi-frequency breakup and before weather dampening, retaining the original surface maps, normals, roughness and wetness response.
 - No extra textures, materials, meshes or draw calls are introduced; shader program cache key is bumped.
 - Regression coverage checks eleven unique tint values, bounded strength, shader uniform handoff and actual tint multiplication. Visual browser inspection and target-PC profiling remain necessary before claiming final realism or performance.
+
+
+## Build 552 — destination-specific architectural massing
+
+- Reapplies eleven destination-authored massing profiles on the latest main after asphalt PBR, bump-map safeguards, terrain albedo and water Fresnel integration.
+- Profiles cover mountain lodge, coastal pavilion, adobe courtyard, timber longhouse, lake pavilion, terrace villa, redwood hall, heritage row, sawtooth factory, prairie barn and frontier homestead.
+- Applies destination-specific footprint/height scaling before candidate placement so road-clearance and inter-building spacing use the enlarged envelopes.
+- Adds style-specific upper volumes, wings, columns, roof monitors and structural supports through the existing instanced static-box batcher with local-orientation transforms.
+- Regression coverage checks eleven unique profiles, per-destination footprint variation and batched geometry emission. Runtime visual review and target-PC CPU/GPU/instance profiling remain outstanding.
