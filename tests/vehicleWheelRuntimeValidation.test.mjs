@@ -29,8 +29,9 @@ test('live wheel-rig gate rejects duplicate wheel node names and node references
 
 test('live wheel-rig gate rejects distinct wheel meshes that share one rotating pivot',()=>{
  const rig=makeRig();
- rig.chassis.getObjectByName=name=>name==='frontLeftWheelNode'||name==='frontRightWheelNode'?rig.wheel:null;
+ const secondWheel={...rig.wheel,parent:rig.pivot};
+ rig.chassis.getObjectByName=name=>name==='frontLeftWheelNode'?rig.wheel:name==='frontRightWheelNode'?secondWheel:null;
  const result=validateReferenceVehicleWheelRig(rig.model,rig.chassis,{THREE,wheelNodeNames:['frontLeftWheelNode','frontRightWheelNode']});
  assert.equal(result.valid,false);
- assert.ok(result.failures.includes('frontRightWheelNode:duplicate-wheel-node-reference'));
+ assert.ok(result.failures.includes('frontRightWheelNode:shared-wheel-pivot'));
 });
