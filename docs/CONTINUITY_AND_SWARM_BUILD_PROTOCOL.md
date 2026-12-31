@@ -956,3 +956,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Add regression coverage for query-view isolation, route-rail preservation, map binding/clearing, telemetry, checkpoint backward compatibility and main runtime wiring.
 - Scope boundary: only the currently built/selected open-world map has its rendered static grid bound at a time. Other destination agents remain route/analytical survey tests until that destination is built; the fleet never claims simultaneous full generated-collider coverage across all eleven maps.
 - Exact-head full regression and exact-commit Pages deployment required. Target-browser collision feel and target-PC frame/memory profiling remain unverified.
+
+
+## Build 583 — exact rendered-terrain contact QA
+
+- The active destination's QA context now accepts live `terrainHeightAt` and `terrainGradeAt` callbacks independently of the static collision query. The production world binds `sampleOpenWorldGroundHeight` and the active macro `openWorldTerrainHeightSampler` after terrain generation completes.
+- QA vehicle steps pass both callbacks through to the isolated physics engine, matching the player's ground-contact height composition and macro slope input. The exact ground height and grade at each QA vehicle position are recorded in per-agent telemetry.
+- Terrain query bindings are map-scoped, validated, replaceable and cleared on every world rebuild. Clearing collision queries preserves terrain bindings and vice versa; old contexts are recomposed from the immutable base context to avoid stale closures.
+- Regression coverage verifies exact callback identity/values, per-agent height/grade telemetry, clearing and invalid binding rejection, and production world wiring. Analytical 41 × 41 biome estimates remain separate from live rendered terrain contact.
+- Scope remains selected-map only. Exact-head full regression and exact-commit Pages deployment are required; physical off-road traversal across all eleven destinations and target-PC profiling remain outstanding.
