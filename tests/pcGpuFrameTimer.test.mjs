@@ -27,5 +27,15 @@ test('GPU timer prefers the newest completed sample when several queries become 
  timer.begin();timer.end();
  timer.begin();timer.end();
  assert.equal(timer.poll(),29);
- assert.equal(timer.poll(),29,'drained query history must not roll the reported sample backwards');
+ assert.equal(timer.poll(),null,'no fresh completed query must not replay a stale sample');
+ assert.equal(timer.lastFrameMs,29,'the latest sample remains available for diagnostics');
+});
+
+
+test('GPU timer returns no sample while the newest query is still pending',()=>{
+ const gl=fakeGL({available:false}),timer=createGpuFrameTimer(gl);
+ timer.begin();timer.end();
+ assert.equal(timer.poll(),null);
+ assert.equal(timer.lastFrameMs,null);
+ assert.equal(timer.supported,true);
 });
