@@ -1038,3 +1038,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Replacement saves write the last-known-good backup before attempting the new primary checkpoint.
 - Regression tests inject backup-write and primary-write failures and verify the existing primary remains readable; when backup creation fails, primary replacement is not attempted.
 - This verifies adapter error propagation and write ordering, not power-loss durability beyond the storage provider's guarantees.
+
+
+## PC GPU frame-time sample ordering — Build 505
+
+- The asynchronous GPU timer may have multiple elapsed-time queries become available in one poll.
+- Polling now chooses the newest valid completed sample, while still releasing every completed query. Older query results can no longer overwrite the latest frame-time measurement and feed stale data into adaptive resolution.
+- Existing disjoint-query, resource-cap, disposal and failure-containment behavior is retained.
