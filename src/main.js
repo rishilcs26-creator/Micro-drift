@@ -62,7 +62,7 @@ const IMPORTED_HEIGHT_DATA=Object.freeze({
 });
 function createImportedMapHeightSampler(mapId,roads=[]){
  const source=IMPORTED_HEIGHT_DATA[mapId];if(!source)return null;
- const n=Math.round(Math.sqrt(source.data.length)),halfWidth=500,halfDepth=333.25,scale=6.25,fade=new Float32Array(n*n);
+ const n=Math.round(Math.sqrt(source.data.length)),halfWidth=500,halfDepth=(mapId==='agumbe'||mapId==='waikiki07')?500:333.25,scale=6.25,fade=new Float32Array(n*n);
  const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
  for(let iz=0;iz<n;iz++)for(let ix=0;ix<n;ix++){
   const x=-halfWidth+ix/(n-1)*halfWidth*2,z=-halfDepth+iz/(n-1)*halfDepth*2;let nearest=Infinity;
