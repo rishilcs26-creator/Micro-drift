@@ -95,6 +95,7 @@ jobs:
                 exit 1
               fi
             done
+            node scripts/verifyImportedMapAssets.mjs
             rm -f "$package"
             echo "Installed all nine imported map GLBs."
           else
