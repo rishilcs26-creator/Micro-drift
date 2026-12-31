@@ -1714,7 +1714,7 @@ function buildWorld() {
     // Each building is planned clear of every drivable road and rendered through
     // the shared static-box batcher to keep draw calls bounded on mobile GPUs.
     const architecturePlan=createOpenWorldArchitecturePlan({
-      roads:trackData.roads,districts:openWorldLayout.districts,
+      roads:trackData.roads,districts:openWorldLayout.districts,destinationId:map.id,
       seed:Object.keys(MAPS).indexOf(map.id)+41
     });
     // Building collision is owned by the orientation-aware architecture collider plan below.
@@ -1731,7 +1731,7 @@ function buildWorld() {
       proxyGroup.name='open-world-architecture-proxy-cell-'+cell.key;
       proxyGroup.visible=false;
       buildOpenWorldArchitecture({
-        plan:{buildings:cell.buildings},
+        plan:{buildings:cell.buildings,palette:architecturePlan.palette},
         addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(detailGroup,w,h,d,material,x,y,z,rx,ry,rz),
         mat
       });
