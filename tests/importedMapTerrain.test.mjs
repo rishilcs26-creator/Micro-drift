@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {MAPS} from '../src/maps.js';
+import {heightData as bigSur} from '../src/importedHeightfields/bigsur.js';
+import {heightData as waikiki01} from '../src/importedHeightfields/waikiki01.js';
+import {heightData as waikiki02} from '../src/importedHeightfields/waikiki02.js';
+import {heightData as waikiki03} from '../src/importedHeightfields/waikiki03.js';
+import {heightData as waikiki04} from '../src/importedHeightfields/waikiki04.js';
+import {heightData as waikiki05} from '../src/importedHeightfields/waikiki05.js';
+import {heightData as waikiki06} from '../src/importedHeightfields/waikiki06.js';
+
+const importedIds=['bigsur','waikiki01','waikiki02','waikiki03','waikiki04','waikiki05','waikiki06'];
+test('seven imported destinations have independent terrain identities and road templates',()=>{
+ for(const id of importedIds){
+  const map=MAPS[id];
+  assert.ok(map,id);
+  assert.equal(map.terrainHeightfield,id);
+  assert.ok(map.openWorldTemplate);
+  assert.ok(Array.isArray(map.route)&&map.route.length>=8);
+ }
+});
+test('all seven compressed Land elevation grids decode to their expected sample counts',()=>{
+ assert.equal(bigSur.length,64*64);
+ assert.equal(waikiki01.length,64*64);
+ for(const grid of [waikiki02,waikiki03,waikiki04,waikiki05,waikiki06])assert.equal(grid.length,24*24);
+ for(const grid of [bigSur,waikiki01,waikiki02,waikiki03,waikiki04,waikiki05,waikiki06]){
+  assert.ok(grid instanceof Uint8Array);
+  assert.ok(grid.some(value=>value>0));
+  assert.ok(grid.some(value=>value<255));
+ }
+});
