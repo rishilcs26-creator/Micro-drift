@@ -1448,3 +1448,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Apply each destination's profile before road-clearance fade, grade limiting, detail relief and sub-grid microrelief.
 - Enforce final sampled height against interpolated road distance after microrelief. The initial landform run measured 0.272 m/m versus the 0.18 limit; the final clamp prevents detail from violating the roadside grade envelope.
 - Preserve the 10 km world, 256/128/64/32 LOD ladder, exact grid continuity and shared player/terrain height sampler.
+
+
+## Build 565 — spatially hashed roadside geology placement
+
+- Replace the O(accepted-rocks × candidates) all-rock scan with deterministic 2D spatial-hash neighbour checks while preserving the original candidate sort and greedy acceptance order.
+- Keep the exact minimum centre spacing and outcrop placement results; expose candidate count, spacing checks and hash cell size for profiling.
+- Fix the zero-budget edge case so maxCount=0 cannot accept the first candidate.
+- Add dense-road regression coverage for spacing invariants, bounded local checks and zero-budget behavior.
