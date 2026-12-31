@@ -1253,3 +1253,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Added a destination-wide geometry regression that builds every open-world ribbon, including settlement streets, and checks finite positions/UVs, valid triangle indexing and non-degenerate triangle area.
 - The check runs against all eleven generated destination layouts, so it can expose geometry defects that route-plan metadata tests miss.
 - Any discovered failure must be corrected in the ribbon generator or source path before merge; passing geometry checks still does not prove road-to-terrain visual alignment.
+
+
+## Build 529 — open-world road/terrain vertical clearance
+
+- Root-cause investigation found the regional terrain LOD mesh uses the authoritative `heightAt(x,z)` value directly; inside the road-clearance corridor this is zero. The open-world road ribbon, shoulder and earthwork meshes were instead translated to negative Y offsets (`-0.026`, `-0.034`, `-0.039`, `-0.052`), placing them below and behind the rendered terrain surface. This is a direct source-level explanation for roads appearing buried or as broken slivers across maps.
+- Added `src/roadSurfaceElevation.js` with a positive, ordered open-world surface stack: earthwork +0.002, emergency shoulder +0.008, shoulder +0.014, asphalt +0.022. Legacy circuit offsets are preserved.
+- Wired all four ribbon layers to the selected profile and added regression coverage for positive clearance, layer ordering, legacy compatibility and main-scene integration.
+- This corrects the identified vertical occlusion path, but road continuity, terrain intersections, shadows and visual quality still require runtime inspection after deployment.
