@@ -190,3 +190,11 @@ Update this handoff and the living system map after every meaningful integration
 - Build 487 recreates the fleet work from current main and extends it with versioned checkpoints, exact configuration/order validation, caller-controlled agent-state serialization/restoration, persisted per-agent telemetry/coverage, and min/max scheduling fairness indicators.
 - Checkpoint tests verify cursor and state continuity, coverage/counter restoration, and rejection of incompatible map/agent layouts.
 - Checkpoints are explicit serializable data only; no implicit browser persistence or automatic background simulation is enabled. Full exact-head validation is required before merge.
+
+
+## Session update — 2026-12-31 (Build 488 terrain geometry byte budget)
+
+- Build 488 adds a byte-aware terrain rebuild budget alongside the existing per-tick chunk count cap.
+- Candidate geometry typed-array sizes are estimated before allocation; oversized candidates are deferred and affordable candidates can still progress.
+- Added regression coverage for actual returned geometry byte totals, deferred high-detail work, eventual queue convergence and invalid byte-budget inputs.
+- The byte budget is a construction-side typed-array cap, not a total GPU/renderer memory guarantee. Validate on exact PR head before merge.
