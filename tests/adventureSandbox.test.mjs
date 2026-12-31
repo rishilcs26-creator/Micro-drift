@@ -45,8 +45,9 @@ test('gearbox supports auto and manual five-speed, neutral, reverse and launch c
  assert.match(engine,/this\.autoSequential/);assert.match(engine,/this\.launchControl\?0/);
  assert.match(main,/gearPositions=\[-1,0,1,2,3,4,5\]/);assert.match(main,/gearModeBtn/);
 });
-test('original worlds, four garage cars and original simulation are preserved',()=>{
- for(const map of ['desk','pencil','domino','watch','painter','vinyl','carpenter','scholar','mechanic','breakfast','attic'])assert.ok(html.includes('data-map="'+map+'"'));
+test('seven imported destinations, four garage cars and original simulation are preserved',()=>{
+ for(const map of ['bigsur','waikiki01','waikiki02','waikiki03','waikiki04','waikiki05','waikiki06'])assert.ok(html.includes('data-map="'+map+'"'));
+ for(const map of ['desk','pencil','domino','watch','painter','vinyl','carpenter','scholar','mechanic','breakfast','attic'])assert.ok(!html.includes('data-map="'+map+'"'));
  for(const car of ['timeAttack','outlaw','kei','jdm'])assert.ok(html.includes('data-vehicle="'+car+'"'));
  assert.match(main,/engine\.step\(dt,/);assert.match(main,/state\.steer,/);assert.match(main,/function buildWorld/);
 });
@@ -184,7 +185,7 @@ test('checkpoint recovery rejects malformed race state without changing it',()=>
 });
 test('race recovery is wired to the checkpoint anchor and does not reset lap progression',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- assert.match(main,/checkpointRecoveryPose\(MAPS\[activeMapId\]\.route,routeCheckpoints,routeProgressIndex/);
+ assert.match(main,/checkpointRecoveryPose\(ACTIVE_MAPS\[activeMapId\]\.route,routeCheckpoints,routeProgressIndex/);
  assert.match(main,/leaves lap, timer and next-gate progress untouched/);
  assert.match(main,/function recoverCar\(/);
 });
