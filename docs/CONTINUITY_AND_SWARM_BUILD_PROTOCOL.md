@@ -691,3 +691,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - A follow-up review found the first profile integration dropped the prior `bumpScale:.028`. Restored both bump and normal scales directly on main in commit `8821696059e8a544682d7275235feedfb2ed08ab`; deployment run `52915420935` was in progress at the last check.
 - Build 548 adds the full-regression guard for that compatibility requirement. Exact-head CI pending.
 - Destination water material profiles were integrated concurrently in PR #868; preserve that latest mainline work. The 256-segment terrain tier is already integrated via PR #859.
+
+
+## Build 543 — sub-grid terrain microrelief
+
+- Add an analytic world-space microrelief residual to the authoritative apron height sampler, improving detail below the 9.76 m sample spacing without quadrupling the apron grid memory.
+- Cache road distance at the existing grid nodes and interpolate it for O(1) runtime sampling; no per-vertex road-envelope search is added to terrain chunk rebuilds.
+- Residual is subtracted at grid corners to preserve exact shared vertex continuity, fades to zero near roads/world edges, and is bounded to 1.15 m. `coarseHeightAt` preserves direct indexed-grid interpolation tests; `heightAt` remains the detailed physics/render sampler.
+- Exact-head full regression validation required before merge. Runtime visual appearance and target-PC CPU/VRAM/frame-time impact remain unverified.
