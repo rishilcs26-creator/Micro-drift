@@ -918,3 +918,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Restoration requires the same destination order and agents-per-map configuration; caller-provided restore callbacks rebuild isolated agent state.
 - Per-map telemetry now exposes minimum and maximum agent step counts to make scheduling fairness visible.
 - Checkpoints are explicit return values. No browser storage or background persistence is enabled; a host must decide where and when to persist them.
+
+
+## Terrain geometry byte-budget scheduler — Build 488
+
+- `updateBudgeted` now accepts both `maxBuilds` and `maxBuildBytes` (default unlimited for backwards compatibility).
+- Each candidate's position/index typed-array size is calculated before construction. A candidate that would exceed the remaining byte allowance is deferred while later affordable candidates may proceed.
+- The scheduler still respects the per-tick build-count cap; deferred work remains in the desired LOD queue and can converge as later budgets permit.
+- The byte cap covers newly constructed typed-array geometry, not renderer uploads, driver allocations, old geometry awaiting disposal, or total GPU residency.
