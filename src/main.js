@@ -958,9 +958,20 @@ function loadImportedMapGeometry(map,targetScene){
   const root=gltf.scene;root.name='imported-3mf-world-'+map.id;
   root.traverse(node=>{
    if(!node.isMesh)return;
-   // The source road/trail meshes remain hidden until their centreline and collision
-   // surfaces are reconciled with the live MSP road graph. Procedural roads stay drivable.
-   if(node.name==='Base'||node.name==='Roads'||node.name==='Paths & Trails'){node.visible=false;return;}
+   // Keep the imported base hidden to avoid z-fighting with the active terrain,
+   // but render the source road and trail layers on the actual imported landscape.
+   // Their surfaces remain visual overlays until the map-specific mesh-to-physics
+   // contact bridge validates their elevation and topology against the active road graph.
+   if(node.name==='Base'){node.visible=false;return;}
+   if(node.name==='Roads'||node.name==='Paths & Trails'){
+    node.visible=true;
+    node.castShadow=false;
+    node.receiveShadow=true;
+    node.frustumCulled=true;
+    node.renderOrder=2;
+    node.userData.importedDriveSurface={mapId:map.id,kind:node.name==='Roads'?'road':'trail',physicsLinked:false};
+    return;
+   }
    node.castShadow=pcGraphicsDevice&&node.name==='Buildings';
    node.receiveShadow=true;
    node.frustumCulled=true;
