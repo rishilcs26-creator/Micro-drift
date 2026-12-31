@@ -337,3 +337,21 @@ test('terrain LOD neighbour relaxation propagates a long distance-detail wave ac
  assert.equal(stats.maxDesiredAdjacentLodDelta,1);
  assert.equal(stats.desiredAdjacentChunkPairs,760);
 });
+
+
+test('terrain LOD reuses bounded neighbour-relaxation storage and skips unchanged propagation',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:2000,chunkSize:500,segments:[32,16,8,4],thresholds:[600,1200,1800]});
+ plan.updateBudgeted(1750,0,{maxBuilds:1});
+ let stats=plan.getStats().lastUpdate;
+ assert.ok(stats.neighbourRelaxationVisitedCount>0,'initial continuity is established across the complete grid');
+ assert.ok(stats.neighbourRelaxationMaxPendingCount<=stats.neighbourRelaxationQueueCapacity,'pending work never exceeds reusable queue capacity');
+ assert.equal(stats.neighbourRelaxationQueueCapacity,plan.chunks.length);
+ plan.updateBudgeted(1750,0,{maxBuilds:1});
+ stats=plan.getStats().lastUpdate;
+ assert.equal(stats.neighbourRelaxationVisitedCount,0,'stationary player with unchanged targets needs no neighbour propagation');
+ assert.equal(stats.neighbourRelaxationEnqueueCount,0);
+ plan.updateBudgeted(-1750,0,{maxBuilds:1});
+ stats=plan.getStats().lastUpdate;
+ assert.ok(stats.neighbourRelaxationVisitedCount>0,'movement seeds only newly changed targets and propagates their affected neighbours');
+ assert.ok(stats.neighbourRelaxationMaxPendingCount<=stats.neighbourRelaxationQueueCapacity);
+});
