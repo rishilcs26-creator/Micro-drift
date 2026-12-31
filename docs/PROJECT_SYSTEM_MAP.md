@@ -1086,3 +1086,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The first cleanup error is rethrown only after best-effort cleanup completes.
 - Unit regressions cover repeated teardown, post-disposal calls and cleanup continuation after a shadow-map release exception.
 - These checks establish lifecycle behaviour in the unit harness, not target-GPU leak freedom or frame-time performance.
+
+
+## PC vehicle reflection lifecycle — Build 511
+
+- Reflection-probe teardown attempts camera removal, every original material binding restoration, binding-map clearing and cube-render-target disposal even when an earlier cleanup step throws.
+- The first cleanup error is rethrown after all cleanup attempts; runtime state is reset so a subsequent teardown is harmless.
+- Regression tests inject camera-removal and material-restoration failures and verify remaining resources are still released.
+- This establishes best-effort lifecycle behaviour in the Node harness; it does not prove browser GPU-driver resource reclamation or target-PC performance.
