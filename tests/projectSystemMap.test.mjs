@@ -36,6 +36,8 @@ test('project map renderer explicitly documents that inventories are not proof o
   const markdown=renderProjectSystemMap(collectProjectMap(root));
   assert.match(markdown,/does not claim that every feature is complete/);
   assert.match(markdown,/Node tests do not compile WebGL shaders/);
-  assert.match(markdown,/no test cars are created or stepped during gameplay/i);
+  assert.match(markdown,/200 isolated logical QA agents per destination/i);
+  assert.match(markdown,/actual generated map ribbons/i);
+  assert.match(markdown,/no QA agent shares or mutates the player engine/i);
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
