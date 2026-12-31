@@ -155,7 +155,7 @@ Repository inventory at the time this map was authored: **216 JavaScript source 
 | Vehicle assets | `src/referenceVehicleModels.js`, `src/vehicleWheelSegmentation.js`, `src/vehicleGrounding.js`, `src/vehiclePBR*.js`, `scripts/*Vehicle*.mjs` | Original GLB loading, wheel diagnostics, fit/grounding, PBR finish and mobile LOD pipeline. |
 | PC visual quality | `src/pc*.js`, `src/postProcessing.js` | PC graphics profiles, adaptive resolution, GPU timing, cascaded shadows, reflections, fog, heat haze and volumetric smoke. |
 | Player/gameplay | `src/inputControls.js`, `src/viewCameras.js`, `src/rivalAI.js`, `src/raceProgression.js`, `src/route*.js`, `src/stunt*.js` | Driving input, camera modes, rival drivers, race flow, routes, recovery and stunts. |
-| QA and diagnostics | `src/worldDriveQaFleetRuntime.js`, `src/worldDriveQaFleet.js`, `src/sessionDiagnostics.js`, `src/startupDiagnostics.js` | Isolated 2,200-agent per-destination route QA fleet (200 per map), open-world-only, idle-time sliced and separate from player physics; offline regression checks and browser diagnostics. |
+| Developer validation (not shipped in player UI) | `tests/*.test.mjs`, `src/worldDriveQaFleetRuntime.js`, `src/worldDriveQaFleet.js`, `src/simBot.js` | Offline CI regression and isolated simulation modules only; not imported, started or exposed by the production game. |
 | Build and validation | `scripts/*.mjs`, `tests/*.test.mjs`, `.github/workflows/*.yml` | Asset intake, code checks, regression tests, vehicle diagnostics and deployment. |
 
 ## Destination roster
@@ -174,8 +174,8 @@ Repository inventory at the time this map was authored: **216 JavaScript source 
 
 ## QA execution policy
 
-- The production runtime activates the isolated route QA fleet only while open-world mode is selected: 200 logical agents per destination across eleven maps (2,200 total). Engines are lazy-created, scheduler work is idle-time sliced, and no agent shares the player's physics engine. Switching to race mode stops fleet scheduling; returning to open-world mode resumes it. Checkpoints are stored locally in the browser; telemetry is not uploaded to a server.
-- Validation uses the offline Node regression suite and explicit, on-demand diagnostics. The player is the only full-physics vehicle; bounded ambient road traffic is kinematic scenery with lightweight player-collision proxies.
+- Offline regression tests and isolated simulation modules remain developer/CI tooling only. The shipped player interface contains no QA fleet card, testing-car report, drive-test panel or runtime diagnostic report. The production runtime does not import or start the QA fleet or simulation bot.
+- Bounded ambient road traffic is gameplay scenery with lightweight player-collision proxies; it is not a testing fleet.
 - Runtime budget is reserved for player physics, world streaming, rendering and environmental systems. Performance claims still require browser profiling on representative target PC hardware.
 
 ## Outer settlement discovery sites
