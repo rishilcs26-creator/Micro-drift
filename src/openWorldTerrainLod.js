@@ -71,6 +71,7 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
   queued.fill(1);
   for(let head=0;head<queue.length;head++){
    const id=queue[head],cx=id%columns,cz=Math.floor(id/columns),lod=desired.get(id);
+   queued[id]=0;
    const neighbours=[];
    if(cx>0)neighbours.push(id-1);
    if(cx+1<columns)neighbours.push(id+1);
