@@ -100,24 +100,40 @@ export function createWorldDriveQaFleetRuntime({
  if(!Number.isFinite(dt)||dt<=0||dt>.1)throw new RangeError('QA fleet timestep must be positive and no greater than 0.1 seconds');
  if(!Number.isSafeInteger(checkpointIntervalTicks)||checkpointIntervalTicks<1)throw new RangeError('QA fleet checkpoint interval must be a positive integer');
  if(typeof isPlayerActive!=='function'||(getStepBudget!==null&&typeof getStepBudget!=='function')||typeof scheduleIdle!=='function'||typeof cancelIdle!=='function'||typeof engineFactory!=='function'||typeof contextFactory!=='function'||typeof onTick!=='function')throw new TypeError('QA fleet runtime callbacks must be functions');
- const contexts=new Map(),baseContexts=new Map(),mapCollisionQueries=new Map();
- const applyCollisionQuery=(mapId,base)=>{
-  const query=mapCollisionQueries.get(mapId);if(!query)return base;
-  const route=base.bounds?.colliders??{};
-  const colliders=Object.freeze({spatialGrid:query.spatialGrid,dynamicSegments:Object.freeze([...(route.segments||[]),...query.dynamicSegments]),dynamicCircles:Object.freeze([...(route.circles||[]),...query.dynamicCircles])});
-  return Object.freeze({...base,bounds:Object.freeze({...base.bounds,colliders})});
+ const contexts=new Map(),baseContexts=new Map(),mapCollisionQueries=new Map(),mapTerrainQueries=new Map();
+ const applyMapQueries=(mapId,base)=>{
+  let context=base;
+  const collision=mapCollisionQueries.get(mapId);
+  if(collision){
+   const route=base.bounds?.colliders??{};
+   const colliders=Object.freeze({spatialGrid:collision.spatialGrid,dynamicSegments:Object.freeze([...(route.segments||[]),...collision.dynamicSegments]),dynamicCircles:Object.freeze([...(route.circles||[]),...collision.dynamicCircles])});
+   context={...context,bounds:Object.freeze({...base.bounds,colliders})};
+  }
+  const terrain=mapTerrainQueries.get(mapId);
+  if(terrain)context={...context,...(terrain.terrainHeightAt?{terrainHeightAt:terrain.terrainHeightAt}:{}),...(terrain.terrainGradeAt?{terrainGradeAt:terrain.terrainGradeAt}:{})};
+  return Object.freeze(context);
  };
- const getContext=mapId=>{if(!baseContexts.has(mapId)){const base=contextFactory(mapId);baseContexts.set(mapId,base);contexts.set(mapId,applyCollisionQuery(mapId,base));}return contexts.get(mapId);};
+ const getContext=mapId=>{if(!baseContexts.has(mapId)){const base=contextFactory(mapId);baseContexts.set(mapId,base);contexts.set(mapId,applyMapQueries(mapId,base));}return contexts.get(mapId);};
  function setMapCollisionQuery(mapId,query){
   if(!mapIds.includes(mapId))throw new RangeError('QA collision query map is not in this fleet');
   if(query===null)mapCollisionQueries.delete(mapId);else{
    if(!query||typeof query!=='object'||!query.spatialGrid||!(query.spatialGrid.cells instanceof Map)||!Array.isArray(query.dynamicSegments??[])||!Array.isArray(query.dynamicCircles??[]))throw new TypeError('QA collision query must contain a spatial grid and optional dynamic collider arrays');
    mapCollisionQueries.set(mapId,Object.freeze({spatialGrid:query.spatialGrid,dynamicSegments:[...(query.dynamicSegments??[])],dynamicCircles:[...(query.dynamicCircles??[])]}));
   }
-  if(baseContexts.has(mapId))contexts.set(mapId,applyCollisionQuery(mapId,baseContexts.get(mapId)));
+  if(baseContexts.has(mapId))contexts.set(mapId,applyMapQueries(mapId,baseContexts.get(mapId)));
   return true;
  }
- function clearMapCollisionQueries(){const count=mapCollisionQueries.size;mapCollisionQueries.clear();for(const [mapId,base] of baseContexts)contexts.set(mapId,base);return count;}
+ function clearMapCollisionQueries(){const count=mapCollisionQueries.size;mapCollisionQueries.clear();for(const [mapId,base] of baseContexts)contexts.set(mapId,applyMapQueries(mapId,base));return count;}
+ function setMapTerrainQuery(mapId,query){
+  if(!mapIds.includes(mapId))throw new RangeError('QA terrain query map is not in this fleet');
+  if(query===null)mapTerrainQueries.delete(mapId);else{
+   if(!query||typeof query!=='object'||(query.terrainHeightAt!==undefined&&typeof query.terrainHeightAt!=='function')||(query.terrainGradeAt!==undefined&&typeof query.terrainGradeAt!=='function')||(!query.terrainHeightAt&&!query.terrainGradeAt))throw new TypeError('QA terrain query must contain a height or grade sampler');
+   mapTerrainQueries.set(mapId,Object.freeze({terrainHeightAt:query.terrainHeightAt??null,terrainGradeAt:query.terrainGradeAt??null}));
+  }
+  if(baseContexts.has(mapId))contexts.set(mapId,applyMapQueries(mapId,baseContexts.get(mapId)));
+  return true;
+ }
+ function clearMapTerrainQueries(){const count=mapTerrainQueries.size;mapTerrainQueries.clear();for(const [mapId,base] of baseContexts)contexts.set(mapId,applyMapQueries(mapId,base));return count;}
  let checkpointStore=null,checkpointData=null,loadPersistenceError=null,loadedPersistenceSource='none';
  if(storage){
   try{
@@ -128,7 +144,7 @@ export function createWorldDriveQaFleetRuntime({
  }
  const createAgent=initialAgentState;
  const stepAgent=(state,{mapId,agentIndex,step})=>{
-  const context=getContext(mapId),{map,segments,totalLength,pointAt,bounds,survey,landform,surfaceAt}=context;
+  const context=getContext(mapId),{map,segments,totalLength,pointAt,bounds,survey,landform,surfaceAt,terrainHeightAt,terrainGradeAt}=context;
   if(!state.engine){
    if(!Number.isFinite(state.progress))state.progress=totalLength*(agentIndex+.5)/agentsPerMap;
    const spawn=pointAt(state.progress),ahead=pointAt(state.progress+1),spawnYaw=Math.atan2(ahead[0]-spawn[0],ahead[1]-spawn[1]);
@@ -179,7 +195,7 @@ export function createWorldDriveQaFleetRuntime({
   const beforeCollisions=Math.max(0,Math.floor(finite(engine.collisionCount)));
   const handbrake=profile.drift&&upcomingTurn>.12&&engine.speed>6.5;
   const collisionSource=mapCollisionQueries.has(mapId)?'rendered-world-static-grid':'route-geometry';
-  const sim=engine.step(dt,{throttle,steer,brake,handbrake,boost:false,surface:map.offroad,surfaceAt},bounds);
+  const sim=engine.step(dt,{throttle,steer,brake,handbrake,boost:false,surface:map.offroad,surfaceAt,terrainHeightAt,terrainGradeAt},bounds);
   const collisions=Math.max(0,Math.floor(finite(engine.collisionCount))-beforeCollisions),damage=Math.max(0,finite(engine.damage));
   state.stuckFrames=Math.abs(sim.speed)<.22?state.stuckFrames+1:0;
   if(state.stuckFrames>180&&state.recoveries<3){
@@ -189,9 +205,9 @@ export function createWorldDriveQaFleetRuntime({
   const deviation=distanceToRoute(sim.x,sim.z,segments);
   state.maxDeviation=Math.max(state.maxDeviation,deviation);state.maxSpeed=Math.max(state.maxSpeed,Math.abs(sim.speed));if(sim.drifting)state.driftSteps++;
   const sampleFinite=[sim.x,sim.z,sim.yaw,sim.speed,sim.rpm].every(Number.isFinite);
-  const terrainSurvey=survey.sample((agentIndex+step*agentsPerMap)%survey.sampleCount),terrainSurfaceAtVehicle=surfaceAt(sim.x,sim.z);
+  const terrainSurvey=survey.sample((agentIndex+step*agentsPerMap)%survey.sampleCount),terrainSurfaceAtVehicle=surfaceAt(sim.x,sim.z),terrainHeightAtVehicle=typeof terrainHeightAt==='function'?finite(terrainHeightAt(sim.x,sim.z),NaN):null,terrainGradeAtVehicle=typeof terrainGradeAt==='function'?finite(terrainGradeAt(sim.x,sim.z),NaN):null;
   const wheelSurfaces=Array.isArray(sim.suspension)?sim.suspension.map(wheel=>wheel?.surface||terrainSurfaceAtVehicle):[];
-  return {behavior:profile.name,collisionSource,x:sim.x,z:sim.z,yaw:sim.yaw,speed:sim.speed,rpm:sim.rpm,finite:sampleFinite,offRoad:deviation>map.laneWidth*.5,collisions,drifting:!!sim.drifting,damage,maxDeviation:state.maxDeviation,maxSpeed:state.maxSpeed,recoveries:state.recoveries,driftSteps:state.driftSteps,routeProgress:((state.progress%totalLength)+totalLength)%totalLength,routeLength:totalLength,terrainSurveyCell:terrainSurvey.cell,terrainSurveyIndex:terrainSurvey.index,terrainSurveyCount:survey.sampleCount,terrainSurveyX:terrainSurvey.x,terrainSurveyZ:terrainSurvey.z,terrainBiomeHeightEstimate:terrainSurvey.heightEstimate,terrainSlopeEstimate:terrainSurvey.gradeEstimate,terrainSurface:terrainSurvey.surface,terrainSurfaceAtVehicle,terrainWheelSurfaces:wheelSurfaces,terrainWheelSurfaceCount:new Set(wheelSurfaces).size,terrainLandform:landform};
+  return {behavior:profile.name,collisionSource,x:sim.x,z:sim.z,yaw:sim.yaw,speed:sim.speed,rpm:sim.rpm,finite:sampleFinite,offRoad:deviation>map.laneWidth*.5,collisions,drifting:!!sim.drifting,damage,maxDeviation:state.maxDeviation,maxSpeed:state.maxSpeed,recoveries:state.recoveries,driftSteps:state.driftSteps,routeProgress:((state.progress%totalLength)+totalLength)%totalLength,routeLength:totalLength,terrainSurveyCell:terrainSurvey.cell,terrainSurveyIndex:terrainSurvey.index,terrainSurveyCount:survey.sampleCount,terrainSurveyX:terrainSurvey.x,terrainSurveyZ:terrainSurvey.z,terrainBiomeHeightEstimate:terrainSurvey.heightEstimate,terrainSlopeEstimate:terrainSurvey.gradeEstimate,terrainSurface:terrainSurvey.surface,terrainSurfaceAtVehicle,terrainHeightAtVehicle,terrainGradeAtVehicle,terrainWheelSurfaces:wheelSurfaces,terrainWheelSurfaceCount:new Set(wheelSurfaces).size,terrainLandform:landform};
  };
  const fleet=createWorldDriveQaFleet({mapIds,agentsPerMap,maxStepsPerTick,maxMillisecondsPerTick,cellSize,now,checkpointData,createAgent,stepAgent,serializeAgentState,restoreAgentState});
  let running=false,pendingHandle=null,lastStep=null,lastStepBudget=0,tickCount=0,lastPersistenceError=loadPersistenceError,lastPersistenceSource=loadedPersistenceSource;
@@ -214,5 +230,5 @@ export function createWorldDriveQaFleetRuntime({
  function agentTelemetry(){return fleet.agentTelemetry();}
  function checkpoint(){return fleet.checkpoint();}
  function clearCheckpoint(){return checkpointStore?.clear()??Object.freeze({cleared:false,key:null,backupKey:null});}
- return Object.freeze({start,stop,tickOnce,snapshot,agentTelemetry,checkpoint,clearCheckpoint,setMapCollisionQuery,clearMapCollisionQueries,isRunning:()=>running});
+ return Object.freeze({start,stop,tickOnce,snapshot,agentTelemetry,checkpoint,clearCheckpoint,setMapCollisionQuery,clearMapCollisionQueries,setMapTerrainQuery,clearMapTerrainQueries,isRunning:()=>running});
 }
