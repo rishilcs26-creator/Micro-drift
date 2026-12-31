@@ -1596,3 +1596,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Inner-district POI placement precomputes road centreline endpoints and AABBs once, then uses AABB lower bounds to skip exact point-to-segment checks that cannot beat the current nearest-road distance. Selection semantics remain exact; immutable `poiPlacementStats` report distance checks and the former naive upper bound.
 - Added an integration regression that constructs all eleven actual destination geometries and checks valid road segments, connected road components, four inner POIs and the deterministic 2,025-site search.
 - Grade separation remains a limitation: current road records do not carry bridge/tunnel layer metadata, so geometric crossings are treated as at-grade. Browser visual review and target-PC build-time/memory profiling remain required.
+
+
+## Build 584 — generated-road QA with live world collider queries
+
+- QA agents follow deterministic route plans from every generated `buildOpenWorldGeometry(map).ribbons` entry rather than the compact `MAPS.route` circuit. Closed ribbons loop; open connectors are driven in both directions. The 200 agents per destination are distributed across the full ribbon set and use each ribbon's true width for lane keeping, off-road detection and recovery.
+- Preserve route-rail collision geometry from `buildTrackGeometry(map)` and combine it with the selected destination's rendered static world grid. The QA fleet uses an independent query view over shared immutable grid cells, with separate WeakMap dedupe state and query epoch; the player's grid query state is not mutated.
+- The currently built destination is bound to the fleet; map rebuild clears stale bindings before attaching the new grid. Other ten destinations retain generated-road and analytical terrain QA but do not claim live rendered-collider traversal until selected.
+- Per-agent telemetry/checkpoints distinguish rendered-world collision-query steps from route-geometry-only steps. Surface-aware tyre contact, six profiles, adaptive idle scheduling and player-engine isolation remain intact.
+- Tests cover route topology/assignment across all eleven destinations, live-grid query isolation, route-rail preservation, map binding/clearing, collision telemetry/checkpoints and production wiring. Browser collision feel and target-PC frame/memory profiling remain separate validation requirements.
