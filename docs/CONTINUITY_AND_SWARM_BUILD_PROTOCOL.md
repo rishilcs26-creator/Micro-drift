@@ -519,3 +519,10 @@ Update this handoff and the living system map after every meaningful integration
 - Treat a detached vehicle subtree as one disposal scope. Never dispose each child independently when geometry/material instances may be shared across wheels, body panels, glass, or interior meshes.
 - Route live vehicle replacement through the same deduplicating disposal entry point used for world rebuilds.
 - Preserve shared primitive geometry and leave GLTF texture lifetime to explicit asset-cache ownership rules.
+
+
+## Build 526 — destination differentiation and terrain fidelity
+
+The world system must not treat eleven destinations as palette variants of one repeated procedural layout. `openWorldDestinationProfiles.js` now defines unique road topology and landform identity for every map. The regional road builder dispatches ten destinations into their own road grammars while retaining Alpine Valley's existing valley-loop topology. Terrain sampling and near-field LOD density have been increased, and distant mountain geometry is parameterized by each destination's relief profile.
+
+Validation requirements: run the complete regression suite and exact-head GitHub Actions checks; inspect the generated road topology for all eleven destinations; verify road connectivity, spawn alignment and road-to-terrain clearance; verify that destination-specific materials, ecology and settlement assets visually reinforce each profile; verify no unacceptable frame-time or memory regression on target PC hardware. Do not publish preview links until the exact merged commit's GitHub Pages deployment succeeds. Source-level profile differentiation alone does not establish final visual quality.
