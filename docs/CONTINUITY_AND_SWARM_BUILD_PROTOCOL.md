@@ -936,3 +936,13 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Add regression tests for macro+micro composition, per-surface sampling, dynamic heightfield replacement, classic-race isolation, invalid coordinates and production engine wiring. Refresh both entrypoint cache tokens.
 - Current main contains Build 576 delineator collision, Build 577 stream-bank collision and broadphase diagnostics, and Build 578 surface-aware QA. Build 578 exact-head regression passed; its mainline deployment is tracked separately.
 - Exact-head full regression and exact-commit Pages deployment required for Build 580. Browser tyre feel and target-PC profiling remain unverified.
+
+
+## Build 580 — QA fleet route-source correction
+
+- The 2,200-agent fleet previously followed MAPS[mapId].route with buildTrackGeometry(map), which is the compact circuit, despite running only in open-world mode. This left regional arterials, distributor loops, destination streets and settlement access roads under-tested.
+- Replace the compact route source with deterministic plans from every buildOpenWorldGeometry(map).ribbons entry. Closed ribbons loop continuously; open ribbons are traversed forward and backward. Stable route assignment is stored/restored in each agent checkpoint.
+- Use each ribbon's real width for lane keeping, lateral probes, off-road detection and recovery. Expose sanitized route index/kind/width telemetry.
+- Preserve six handling profiles, 200 agents per destination, isolated physics, adaptive idle budgets and Build 573's 41 × 41 analytical biome survey.
+- Tests cover route geometry, all eleven destinations, 200-agent ribbon assignment and runtime telemetry. buildOpenWorldGeometry currently exposes no base obstacle colliders; this is generated-road driving QA, not complete scenery/terrain/bridge collision QA.
+- Refresh fleet/runtime/main/entrypoint module cache keys and the living system map. Exact-head regression and Pages deployment required; browser driving feel and target-PC profiling remain outstanding.
