@@ -24,3 +24,20 @@ test('world terrain bundle releases owned staged resources exactly once and stop
  assert.equal(bundle.resourceCount,2);assert.equal(bundle.dispose(),true);assert.equal(bundle.dispose(),false);
  assert.deepEqual(calls,['second','first']);assert.equal(bundle.heightAt(0,0),null);assert.equal(bundle.disposed,true);assert.equal(bundle.resourceCount,0);
 });
+
+test('world terrain bundle validates and deduplicates resource ownership',()=>{
+ assert.throws(()=>createWorldTerrainBundle({mapId:'agumbe',baseHeightAt:()=>1,resources:[{}]}),/expose dispose/);
+ let calls=0;const resource={dispose(){calls++;}};
+ const bundle=createWorldTerrainBundle({mapId:'agumbe',baseHeightAt:()=>1,resources:[resource,resource]});
+ assert.equal(bundle.resourceCount,1);bundle.dispose();assert.equal(calls,1);
+});
+test('terrain disposal attempts every resource in reverse order and reports failures',()=>{
+ const calls=[],bundle=createWorldTerrainBundle({mapId:'waikiki03',baseHeightAt:()=>1,resources:[
+  {dispose(){calls.push('first');}},
+  {dispose(){calls.push('broken');throw Error('broken terrain resource');}},
+  {dispose(){calls.push('last');}}
+ ]});
+ assert.throws(()=>bundle.dispose(),AggregateError);
+ assert.deepEqual(calls,['last','broken','first']);assert.equal(bundle.disposed,true);assert.equal(bundle.resourceCount,0);
+ assert.equal(bundle.dispose(),false);
+});
