@@ -1416,3 +1416,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Every new member is generated from the existing bridge plan and constrained above the declared 5.2 m vehicle clearance; existing pier colliders and support offsets remain authoritative.
 - Geometry is emitted through the existing static scenery box batch path, with no per-frame update, new collision body or extra material family beyond shared steel/accent materials.
 - Regression tests cover deterministic geometry, finite dimensions, invalid bridge rejection, clearance and runtime integration. Browser visual inspection and target-PC draw-call/frame-time profiling remain required.
+
+
+## Build 540 — destination mountain ecology
+
+- Eleven destination profiles now control conifer, broadleaf and scrub populations, mountain meadow grass/flower density, and regional foliage palettes.
+- The existing road-clearance filters, terrain-following placement, wind paths and cell-based instancing are retained.
+- Exact-head full regression validation passed on `80c93205ed91e93aac5085eb6dbcb6fcfc2e94f5`; browser inspection and target-PC vegetation memory/frame-time profiling remain pending.
