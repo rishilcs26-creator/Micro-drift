@@ -1294,3 +1294,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Terrain geometry byte accounting includes position, generated normal and index buffers. The previous 96 KiB cap was below the actual geometry size of a 64-segment chunk and could permanently defer the highest detail tier.
 - Runtime telemetry validates normal buffers and reconciles all three geometry buffer classes against planner residency accounting.
 - Regression coverage checks high-detail promotion and all-eleven-destination budgeted convergence. Target-PC frame-time and memory benchmarks remain required.
+
+
+## Build 533 — biome-specific roadside ground cover
+
+- Each destination now has a distinct three-colour grass palette, blade segment count and blade width, in addition to its existing tuft density/radius/height.
+- The instanced grass material uses a neutral base colour and destination-authored per-instance palette; blade geometry is generated from the selected profile.
+- Existing wind shader, spatial-cell batching and PC/mobile instance budgets are preserved.
+- Visual inspection and target-PC vegetation performance profiling remain pending.
