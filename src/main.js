@@ -903,6 +903,7 @@ function disposeSceneResources(root){return disposeUniqueSceneResources(root,{pr
 function buildWorld() {
   let mountainPlan=null,mountainBelt=null,mountainProfile=null;
   qaFleetRuntime?.clearMapCollisionQueries();
+  qaFleetRuntime?.clearMapTerrainSamplers();
   persistOpenWorldMapAudits();openWorldAuditMapId=null;openWorldTerrainHeightSampler=null;openWorldTerrainLod=null;openWorldTerrainLodMeshes=new Map();openWorldTerrainLodApply=null;openWorldRoadGradeReport=null;openWorldRoadNetworkReport=null;openWorldRoadCorridorReport=null;openWorldRoadSurfaceReport=null;openWorldWaterNetworkReport=null;
   OPEN_WORLD_ROADSIDE_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_RETAINING_WALL_COLLIDERS={segments:[],circles:[]};
@@ -1110,6 +1111,7 @@ function buildWorld() {
     mountainBelt=createContinuousMountainBeltPlan({peaks:mountainPlan.peaks,innerRadius:1350,outerRadius:3650,angularSegments:384,radialSegments:64,baseHeight:18,radialSpread:mountainProfile.radialSpread,angularSpread:mountainProfile.angularSpread,geologyAmplitude:mountainProfile.geologyAmplitude,blendPower:mountainProfile.blendPower,foothillLift:mountainProfile.foothillLift,foothillStart:.025,foothillEnd:.56,valleyDepth:mountainProfile.valleyDepth,roads:trackData.roads,roadClearance:34,roadBlend:76});
     const apronHeightAt=openWorldTerrainHeightSampler;
     openWorldTerrainHeightSampler=(x,z)=>Math.max(apronHeightAt?.(x,z)??0,sampleContinuousMountainBeltHeight(mountainBelt,x,z));
+    qaFleetRuntime?.setMapTerrainSampler(map.id,{heightAt:openWorldTerrainHeightSampler,groundContactHeightAt:sampleOpenWorldGroundHeight,surfaceAt});
     // Audit centreline and both wheel-path edges against the exact same terrain
     // surface used by player and QA wheel contacts before terrain LOD is built.
     openWorldRoadGradeReport=auditOpenWorldRoadGrades(trackData.roads,apron.heightAt,{sampleSpacing:20,roadElevation:0,maxLongitudinalGrade:.12,maxCrossfall:.16});
