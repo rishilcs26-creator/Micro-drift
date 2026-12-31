@@ -307,6 +307,9 @@ test('native imported map geometry renders source roads and trails with stale-re
   assert.match(main,/import \{GLTFLoader\} from 'three\/addons\/loaders\/GLTFLoader\.js'/);
   assert.match(main,/function loadImportedMapGeometry\(map,targetScene\)/);
   assert.match(main,/generation!==importedMapAssetLoadGeneration\|\|scene!==targetScene/);
+  assert.match(main,/root\.rotation\.x=-Math\.PI\/2/,'3MF Z-up geometry must be converted to Three.js Y-up');
+  assert.match(main,/root\.scale\.setScalar\(6\.25\)/,'imported meshes must match the 1,000 m x 666.5 m heightfield footprint');
+  assert.match(main,/worldUnitsPerSourceUnit:6\.25/);
   assert.match(main,/if\(node\.name==='Base'\)\{node\.visible=false;return;\}/);
   assert.match(main,/node\.name==='Roads'\|\|node\.name==='Paths & Trails'/);
   assert.match(main,/physicsLinked:false/);
