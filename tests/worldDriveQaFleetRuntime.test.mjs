@@ -35,6 +35,7 @@ test('active-session QA fleet steps only a small isolated slice and stops schedu
  const callbacks=[],cancelled=[];
  const runtime=createWorldDriveQaFleetRuntime({
   mapIds:['desk'],agentsPerMap:6,maxStepsPerTick:8,maxMillisecondsPerTick:100,
+  now:(()=>{let clock=0;return ()=>clock++;})(),
   engineFactory:fakeEngineFactory(),isPlayerActive:()=>true,
   scheduleIdle:callback=>{callbacks.push(callback);return callbacks.length;},
   cancelIdle:handle=>cancelled.push(handle)
@@ -137,7 +138,7 @@ test('autonomous QA agents drive generated open-world ribbons rather than the co
 
 test('QA fleet applies each destination terrain surface sampler to isolated vehicle physics',()=>{
  const mapIds=Object.keys(MAPS),engines=[];
- const runtime=createWorldDriveQaFleetRuntime({mapIds,agentsPerMap:1,maxStepsPerTick:mapIds.length,maxMillisecondsPerTick:1000,engineFactory:()=>{const engine=fakeEngineFactory()();engines.push(engine);return engine;}});
+ const runtime=createWorldDriveQaFleetRuntime({mapIds,agentsPerMap:1,maxStepsPerTick:mapIds.length,maxMillisecondsPerTick:1000,now:(()=>{let clock=0;return ()=>clock++;})(),engineFactory:()=>{const engine=fakeEngineFactory()();engines.push(engine);return engine;}});
  const result=runtime.tickOnce(mapIds.length);assert.equal(result.processed,mapIds.length);assert.equal(engines.length,mapIds.length);
  for(let i=0;i<mapIds.length;i++){const controls=engines[i].lastControls;assert.equal(controls.surface,MAPS[mapIds[i]].offroad,mapIds[i]+' fallback surface');assert.equal(typeof controls.surfaceAt,'function',mapIds[i]+' spatial surface sampler');assert.ok(['asphalt','concrete','grass','dirt','gravel','rock','sand','mud','snow','ice','wetAsphalt'].includes(controls.surfaceAt(0,0)),mapIds[i]+' recognized surface');}
  const telemetry=runtime.agentTelemetry();assert.equal(telemetry.length,mapIds.length);assert.ok(telemetry.every(agent=>agent.errors===0&&typeof agent.last?.terrainSurfaceAtVehicle==='string'));assert.ok(telemetry.every(agent=>Number.isSafeInteger(agent.last?.terrainWheelSurfaceCount)));
