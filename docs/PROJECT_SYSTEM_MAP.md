@@ -1569,3 +1569,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Each isolated QA car now receives the destination's deterministic 500 m terrain-surface sampler through the engine's existing `surfaceAt` interface. The map's authored off-road material is the fallback, and each wheel contact resolves the local procedural tile material (grass, dirt, gravel, rock, sand, mud, asphalt/concrete, etc.).
 - Per-agent telemetry records the sampled ground material at the vehicle and the set/count of wheel-contact surface types when available. The existing 200-agent-per-map fleet, six driving profiles, 10 km biome survey, checkpoint persistence, adaptive idle scheduler and player-physics isolation remain intact.
 - Regression checks exercise all eleven destination fallbacks and validate that each QA engine receives a finite, recognized spatial surface sampler. This closes the previous rubber-only QA traction blind spot; it does not claim full-world physical traversal or target-PC profiling.
+
+
+## Build 577 — live collision broadphase diagnostics
+
+- Extend the static collision grid with counters for malformed segment/circle records and colliders routed to the global overflow lists because they exceed the per-collider cell budget.
+- Add an immutable, on-demand stats snapshot reporting cell occupancy, local references, maximum bucket load, global overflow, skipped records, cell size and query count. Stats are computed only when diagnostics are requested, not in the frame loop.
+- Expose the snapshot as `collisionBroadphase` in `window.__macroDriftRuntime.snapshot()`, allowing map rebuilds and collision-density regressions to be diagnosed without guessing from player behaviour.
+- Add regression coverage for occupancy, overflow, invalid records, null grids and immutable output. Refresh collision-grid import and both entrypoint cache keys.
+- Exact-head full regression and Pages deployment required. These are broadphase structure metrics, not proof of physical collision correctness or target-PC performance.
