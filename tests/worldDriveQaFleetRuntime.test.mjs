@@ -10,9 +10,10 @@ function fakeStorage(){
 function fakeEngineFactory(){
  return ()=>{
   const engine={
+   lastControls:null,
    config:{maxSteerAngle:.55},x:0,z:0,yaw:0,speed:0,vx:0,vz:0,distance:0,collisionCount:0,damage:0,rpm:1000,drifting:false,
    reset({x=0,z=0,yaw=0}={}){this.x=x;this.z=z;this.yaw=yaw;this.speed=0;this.vx=0;this.vz=0;this.distance=0;this.collisionCount=0;this.damage=0;return this;},
-   step(dt,controls){this.speed=Math.min(8,this.speed+controls.throttle*dt*4);this.yaw+=controls.steer*dt*.1;this.vx=Math.sin(this.yaw)*this.speed;this.vz=Math.cos(this.yaw)*this.speed;this.x+=this.vx*dt;this.z+=this.vz*dt;this.distance+=this.speed*dt;return {x:this.x,z:this.z,yaw:this.yaw,speed:this.speed,rpm:1000,drifting:false};}
+   step(dt,controls){this.lastControls=controls;this.speed=Math.min(8,this.speed+controls.throttle*dt*4);this.yaw+=controls.steer*dt*.1;this.vx=Math.sin(this.yaw)*this.speed;this.vz=Math.cos(this.yaw)*this.speed;this.x+=this.vx*dt;this.z+=this.vz*dt;this.distance+=this.speed*dt;return {x:this.x,z:this.z,yaw:this.yaw,speed:this.speed,rpm:1000,drifting:false};}
   };
   return engine;
  };
@@ -120,4 +121,23 @@ test('full-world biome survey samples all 1,681 deterministic terrain cells acro
  const agents=runtime.agentTelemetry();
  assert.equal(agents.every(agent=>agent.last?.terrainSurveyCount===1681),true);
  assert.equal(agents.every(agent=>Number.isFinite(agent.last?.terrainSlopeEstimate)&&typeof agent.last?.terrainSurface==='string'),true);
+});
+
+
+test('QA fleet applies each destination terrain surface sampler to isolated vehicle physics',()=>{
+ const mapIds=Object.keys(MAPS),engines=[];
+ const runtime=createWorldDriveQaFleetRuntime({mapIds,agentsPerMap:1,maxStepsPerTick:mapIds.length,maxMillisecondsPerTick:1000,engineFactory:()=>{const engine=fakeEngineFactory()();engines.push(engine);return engine;}});
+ const result=runtime.tickOnce(mapIds.length);
+ assert.equal(result.processed,mapIds.length);
+ assert.equal(engines.length,mapIds.length);
+ for(let i=0;i<mapIds.length;i++){
+  const controls=engines[i].lastControls;
+  assert.equal(controls.surface,MAPS[mapIds[i]].offroad,mapIds[i]+' fallback surface');
+  assert.equal(typeof controls.surfaceAt,'function',mapIds[i]+' spatial surface sampler');
+  assert.ok(['asphalt','concrete','grass','dirt','gravel','rock','sand','mud','snow','ice','wetAsphalt'].includes(controls.surfaceAt(0,0)),mapIds[i]+' must resolve a valid engine surface');
+ }
+ const telemetry=runtime.agentTelemetry();
+ assert.equal(telemetry.length,mapIds.length);
+ assert.ok(telemetry.every(agent=>agent.errors===0&&typeof agent.last?.terrainSurfaceAtVehicle==='string'));
+ assert.ok(telemetry.every(agent=>Number.isSafeInteger(agent.last?.terrainWheelSurfaceCount)));
 });
