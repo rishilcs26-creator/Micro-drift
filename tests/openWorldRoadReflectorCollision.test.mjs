@@ -55,7 +55,7 @@ test('road delineator collision is open-world-only, reset per map, and included 
  assert.match(main,/\.\.\.OPEN_WORLD_ROAD_DELINEATOR_COLLIDERS\.circles/);
  assert.match(main,/plan:delineatorPlan/,'rendering must consume the exact collider source plan');
  assert.match(html,/build-574-road-delineator-collision-1/);
- assert.match(classic,/build-573-road-delineator-collision-1/);
+ assert.match(classic,/build-574-road-delineator-collision-1/);
 });
 
 
