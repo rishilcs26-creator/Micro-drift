@@ -64,12 +64,36 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
  const current=new Map(chunks.map(c=>[c.id,c.lod]));
  const desired=new Map(current);
  let lastUpdate=Object.freeze({mode:'initial',requestedCandidateCount:0,builtChunkCount:0,builtGeometryBytes:0,skippedForByteBudgetCount:0,deferredChunkCount:0,minimumDeferredGeometryBytes:null,budgetBlocked:false,maxBuilds:0,maxBuildBytes:null,unlimitedByteBudget:true});
+ function relaxDesiredNeighbours(){
+  // Propagate one-level-at-a-time transitions across the grid so adjacent
+  // chunks never jump more than one LOD band after a desired-state update.
+  let changed=true;
+  while(changed){
+   changed=false;
+   for(let cz=0;cz<columns;cz++)for(let cx=0;cx<columns;cx++){
+    const id=cz*columns+cx,lod=desired.get(id);
+    const neighbours=[];
+    if(cx>0)neighbours.push(id-1);
+    if(cx+1<columns)neighbours.push(id+1);
+    if(cz>0)neighbours.push(id-columns);
+    if(cz+1<columns)neighbours.push(id+columns);
+    for(const neighbourId of neighbours){
+     const neighbourLod=desired.get(neighbourId);
+     if(lod>neighbourLod+1){desired.set(id,neighbourLod+1);changed=true;}
+    }
+   }
+  }
+ }
  function collectDesired(x,z){
   const candidates=[];
   for(let cz=0;cz<columns;cz++)for(let cx=0;cx<columns;cx++){
    const id=cz*columns+cx,centerX=-extent+(cx+.5)*chunkSize,centerZ=-extent+(cz+.5)*chunkSize,distance=Math.hypot(centerX-x,centerZ-z),next=nextLevel(distance,desired.get(id));
    desired.set(id,next);
-   if(current.get(id)!==next)candidates.push({id,cx,cz,lod:next,distance});
+  }
+  relaxDesiredNeighbours();
+  for(let cz=0;cz<columns;cz++)for(let cx=0;cx<columns;cx++){
+   const id=cz*columns+cx,lod=desired.get(id),centerX=-extent+(cx+.5)*chunkSize,centerZ=-extent+(cz+.5)*chunkSize,distance=Math.hypot(centerX-x,centerZ-z);
+   if(current.get(id)!==lod)candidates.push({id,cx,cz,lod,distance});
   }
   candidates.sort((a,b)=>a.distance-b.distance||a.id-b.id);
   return candidates;
