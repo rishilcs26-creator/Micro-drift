@@ -2,6 +2,7 @@
 // Agent creation and simulation are injected so production QA can choose its own physics harness.
 const clampInt=(value,min,max,fallback)=>Number.isFinite(value)?Math.max(min,Math.min(max,Math.floor(value))):fallback;
 const finiteCount=value=>Number.isFinite(value)&&value>=0?Math.floor(value):0;
+const MAX_ROAD_GRAPH_NODES_PER_AGENT=32;
 export function createWorldDriveQaFleet({
  mapIds=[],
  agentsPerMap=200,
@@ -28,7 +29,7 @@ export function createWorldDriveQaFleet({
   const validCounters=matchesLayout&&validCount(checkpointData.tick)&&validCount(checkpointData.totalSteps)&&validCount(checkpointData.totalErrors)&&Number.isSafeInteger(checkpointData.cursor)&&checkpointData.cursor>=0&&checkpointData.cursor<agentCount&&checkpointData.cursor===checkpointData.totalSteps%agentCount;
   const validAgents=validCounters&&checkpointData.agents.every((saved,index)=>{
    const expectedMapId=mapIds[Math.floor(index/perMap)],expectedAgentIndex=index%perMap;
-   return !!saved&&typeof saved==='object'&&saved.mapId===expectedMapId&&saved.agentIndex===expectedAgentIndex&&validCount(saved.steps)&&validCount(saved.errors)&&saved.errors<=saved.steps&&validCount(saved.nonFinite)&&saved.nonFinite<=saved.steps&&validCount(saved.collisions)&&validCount(saved.offRoadSteps)&&saved.offRoadSteps<=saved.steps&&Number.isSafeInteger(saved.worldCollisionSteps??0)&&(saved.worldCollisionSteps??0)<=saved.steps&&Number.isSafeInteger(saved.renderedTerrainSteps??0)&&(saved.renderedTerrainSteps??0)<=saved.steps&&Array.isArray(saved.coverage)&&saved.coverage.every(cell=>typeof cell==='string')&&new Set(saved.coverage).size===saved.coverage.length;
+   return !!saved&&typeof saved==='object'&&saved.mapId===expectedMapId&&saved.agentIndex===expectedAgentIndex&&validCount(saved.steps)&&validCount(saved.errors)&&saved.errors<=saved.steps&&validCount(saved.nonFinite)&&saved.nonFinite<=saved.steps&&validCount(saved.collisions)&&validCount(saved.offRoadSteps)&&saved.offRoadSteps<=saved.steps&&Number.isSafeInteger(saved.worldCollisionSteps??0)&&(saved.worldCollisionSteps??0)<=saved.steps&&Number.isSafeInteger(saved.renderedTerrainSteps??0)&&(saved.renderedTerrainSteps??0)<=saved.steps&&Array.isArray(saved.coverage)&&saved.coverage.every(cell=>typeof cell==='string')&&new Set(saved.coverage).size===saved.coverage.length&&saved.coverage.filter(cell=>cell.startsWith('road-node:')).length<=MAX_ROAD_GRAPH_NODES_PER_AGENT;
   });
   const totalSteps=validAgents?checkpointData.agents.reduce((sum,agent)=>sum+agent.steps,0):-1,totalErrors=validAgents?checkpointData.agents.reduce((sum,agent)=>sum+agent.errors,0):-1;
   if(!validAgents||!Number.isSafeInteger(totalSteps)||!Number.isSafeInteger(totalErrors)||totalSteps!==checkpointData.totalSteps||totalErrors!==checkpointData.totalErrors)throw new TypeError('QA fleet checkpoint does not match this fleet configuration or contains invalid telemetry');
@@ -38,7 +39,7 @@ export function createWorldDriveQaFleet({
   const globalIndex=agents.length, saved=checkpointData?.agents?.[globalIndex]??null;
   if(saved&&(saved.mapId!==mapId||saved.agentIndex!==agentIndex||!Array.isArray(saved.coverage)))throw new TypeError('QA fleet checkpoint agent ordering is invalid');
   const state=saved?restoreAgentState({mapId,agentIndex,globalIndex,checkpointState:saved.state}):createAgent({mapId,agentIndex,globalIndex});
-  agents.push({mapId,agentIndex,state,steps:finiteCount(saved?.steps),errors:finiteCount(saved?.errors),nonFinite:finiteCount(saved?.nonFinite),collisions:Number.isFinite(saved?.collisions)&&saved.collisions>=0?saved.collisions:0,offRoadSteps:finiteCount(saved?.offRoadSteps),worldCollisionSteps:finiteCount(saved?.worldCollisionSteps),renderedTerrainSteps:finiteCount(saved?.renderedTerrainSteps),coverage:new Set(saved?.coverage??[]),last:null});
+  agents.push({mapId,agentIndex,state,steps:finiteCount(saved?.steps),errors:finiteCount(saved?.errors),nonFinite:finiteCount(saved?.nonFinite),collisions:Number.isFinite(saved?.collisions)&&saved.collisions>=0?saved.collisions:0,offRoadSteps:finiteCount(saved?.offRoadSteps),worldCollisionSteps:finiteCount(saved?.worldCollisionSteps),renderedTerrainSteps:finiteCount(saved?.renderedTerrainSteps),coverage:new Set(saved?.coverage??[]),roadGraphCoverageCount:(saved?.coverage??[]).filter(cell=>cell.startsWith('road-node:')).length,last:null});
  }
  let cursor=clampInt(checkpointData?.cursor,0,agentCount-1,0),tick=finiteCount(checkpointData?.tick),totalSteps=finiteCount(checkpointData?.totalSteps),totalErrors=finiteCount(checkpointData?.totalErrors);
  function step(maxSteps=budget){
@@ -59,7 +60,7 @@ export function createWorldDriveQaFleet({
      if(Number.isFinite(sample.collisions))agent.collisions+=Math.max(0,sample.collisions);
      if(sample.offRoad===true)agent.offRoadSteps++;
      if(typeof sample.terrainSurveyCell==='string'&&/^\d+:\d+$/.test(sample.terrainSurveyCell))agent.coverage.add('terrain:'+sample.terrainSurveyCell);
-     if(typeof sample.roadGraphNodeId==='string'&&sample.roadGraphNodeId)agent.coverage.add('road-node:'+sample.roadGraphNodeId);
+     if(typeof sample.roadGraphNodeId==='string'&&sample.roadGraphNodeId){const roadNodeKey='road-node:'+sample.roadGraphNodeId;if(!agent.coverage.has(roadNodeKey)&&agent.roadGraphCoverageCount<MAX_ROAD_GRAPH_NODES_PER_AGENT){agent.coverage.add(roadNodeKey);agent.roadGraphCoverageCount++;}}
      if(Number.isFinite(sample.x)&&Number.isFinite(sample.z))agent.coverage.add(Math.floor(sample.x/cellSize)+':'+Math.floor(sample.z/cellSize));
     }
     processed.push({mapId:agent.mapId,agentIndex:agent.agentIndex,ok:true});
