@@ -152,7 +152,7 @@ export function createWorldDriveQaFleetRuntime({
   const speedError=targetSpeed-engine.speed,throttle=speedError>0?clamp(speedError*.58,.28,1):0,brake=speedError<-.35?clamp((-speedError-.35)*.34,0,.82):0;
   const beforeCollisions=Math.max(0,Math.floor(finite(engine.collisionCount)));
   const handbrake=profile.drift&&upcomingTurn>.12&&engine.speed>6.5;
-  const sim=engine.step(dt,{throttle,steer,brake,handbrake,boost:false,surface:'rubber'},bounds);
+  const sim=engine.step(dt,{throttle,steer,brake,handbrake,boost:false,surface:map.offroad},bounds);
   const collisions=Math.max(0,Math.floor(finite(engine.collisionCount))-beforeCollisions),damage=Math.max(0,finite(engine.damage));
   state.stuckFrames=Math.abs(sim.speed)<.22?state.stuckFrames+1:0;
   if(state.stuckFrames>180&&state.recoveries<3){
