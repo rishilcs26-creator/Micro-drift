@@ -133,6 +133,7 @@ import { createRoadCutGeologyPlan } from './roadCutGeology.js?v=road-cut-geology
 import { createRoadDrainagePlan } from './openWorldRoadDrainage.js?v=terrain-aligned-road-drainage-1';
 import { createRoadRunoffPlan } from './openWorldRunoffChannels.js?v=full-scale-runoff-channels-1';
 import { createRoadReflectorPlan } from './openWorldRoadReflectors.js?v=full-scale-road-reflectors-1';
+import { createOpenWorldRemoteTrailReflectorPlan } from './openWorldRemoteTrailReflectors.js?v=build-593-remote-trail-reflective-delineators-1';
 import { createOpenWorldRoadReflectorColliders } from './openWorldRoadReflectorCollision.js?v=build-485-road-delineator-collisions-1';
 import { createOpenWorldRoadMarkingPlan } from './openWorldRoadMarkings.js?v=full-scale-road-markings-1';
 import { sampleOpenWorldRoadMarkingResponse } from './openWorldRoadMarkingResponse.js?v=weather-responsive-road-markings-1';
@@ -1152,8 +1153,11 @@ function buildWorld() {
         runoffMesh.name='full-scale-roadside-runoff-swales';runoffMesh.receiveShadow=true;runoffMesh.castShadow=false;scene.add(runoffMesh);
       }
       // Full-scale reflective delineators improve road-edge readability at speed.
-      const reflectors=createRoadReflectorPlan(trackData.roads,{maxRoads:8,minLength:70,spacing:24,edgeOffset:3.2,maxPosts:120,seed:Object.keys(MAPS).indexOf(map.id)+503});
-      OPEN_WORLD_ROAD_REFLECTOR_COLLIDERS=createOpenWorldRoadReflectorColliders(reflectors);
+      const mapSeed=Object.keys(MAPS).indexOf(map.id);
+      const regionalReflectors=createRoadReflectorPlan(trackData.roads.filter(road=>road.kind!=='remote-scenic-trail'),{maxRoads:8,minLength:70,spacing:24,edgeOffset:3.2,maxPosts:120,seed:mapSeed+503});
+      const remoteTrailReflectors=createOpenWorldRemoteTrailReflectorPlan(trackData.roads,{spacing:48,edgeOffset:2.5,maxPosts:256,seed:mapSeed+593});
+      const reflectors={posts:[...regionalReflectors.posts,...remoteTrailReflectors.posts],count:regionalReflectors.count+remoteTrailReflectors.count,roadCount:regionalReflectors.roadCount+remoteTrailReflectors.roadCount};
+      OPEN_WORLD_ROAD_REFLECTOR_COLLIDERS=createOpenWorldRoadReflectorColliders(reflectors,{maxPosts:512});
       if(reflectors.count){
         const postGeometry=new THREE.CylinderGeometry(.075,.095,1.05,7);
         const postMaterial=mat(0xe0ded4,.72,.08);
