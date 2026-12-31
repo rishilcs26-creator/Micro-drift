@@ -192,5 +192,5 @@ test('main passes the destination-authored landform into the shared sampler',asy
  const {readFile}=await import('node:fs/promises');
  const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(source,/landform:destinationProfile\.landform/);
- assert.match(source,/destination-landform-morphology-1/);
+ assert.match(source,/destination-landform-morphology-exact-grade-safety-1/);
 });
