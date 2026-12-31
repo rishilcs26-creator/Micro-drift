@@ -37,6 +37,9 @@ test('all eleven maps include remote access and mixed-use settlement fabric in t
   assert.equal(p.settlementFabric.districtCount,32,map.id);
   assert.equal(p.ribbons.filter(x=>x.kind==='remote-scenic-trail').length,8,map.id);
   assert.equal(p.ribbons.filter(x=>x.kind==='remote-highland-loop').length,1,map.id);
+  assert.equal(p.remoteTrailNetwork.lookoutAccessPathCount,8,map.id);
+  assert.equal(p.ribbons.filter(x=>x.kind==='remote-lookout-access').length,8,map.id);
+  assert.equal(p.roads.filter(x=>x.kind==='remote-lookout-access').length,8,map.id);
   assert.equal(p.ribbons.filter(x=>x.kind==='settlement-main-street').length,8,map.id);
   assert.equal(p.ribbons.filter(x=>x.kind==='settlement-gateway').length,32,map.id);
   const loopCorners=new Set(p.outerSettlementRoads.paths.filter(x=>x.kind==='outer-settlement-loop').flatMap(x=>x.points.map(point=>point.join(','))));
