@@ -567,3 +567,18 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - The terrain LOD renders at `heightAt(x,z)` (zero in road corridors), while the road stack used negative Y offsets. That puts asphalt and its shoulders under the terrain mesh.
 - Added a stepped positive elevation profile for open-world earthwork, emergency shoulder, shoulder and asphalt; legacy circuit offsets remain unchanged.
 - Regression tests cover the elevation stack and main-scene wiring. Exact-head CI, road intersection review and deployed visual confirmation are still pending.
+
+
+## Build 529 — road/terrain vertical clearance merged
+
+- Exact-head validation passed on `1cc5bba4e1cddaeba45686299fb3e72a5e9569b9` (run `52911467328`): syntax check and full regression suite succeeded.
+- PR #820 merged as `1f61ef8af1776d41c9d283960224ef94629694ce`.
+- Exact-commit Pages run `52911550466` is queued/in progress at this handoff; do not call it published until success.
+- Source audit confirmed road ribbon layers were below the terrain LOD surface in the road-clearance corridor; Build529 raises the open-world road stack and preserves legacy circuit offsets.
+
+## Build 530 — destination-specific architecture (in progress)
+
+- Branch: `build/530-distinct-destination-architecture`.
+- Eleven unique architectural styles now feed the existing instanced architecture renderer: Alpine lodge, coastal modern, canyon adobe, old-growth cabin, lakeside chalet, sunset Mediterranean, redwood timber, heritage brick, industrial port, plains farmstead and frontier stone lodge.
+- Destination profile is passed into the architecture planner; tests cover unique styles, palettes, deterministic plan identity and fallback.
+- Exact-head validation, browser visual inspection and target-PC performance checks are pending.
