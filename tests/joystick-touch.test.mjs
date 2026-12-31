@@ -34,9 +34,9 @@ test('global touch and pointer capture route joystick input through the actual h
  assert.match(main,/const rect=driveStick\\.getBoundingClientRect\\(\\),path=e\\.composedPath\\?\\.\\(\\)\\|\\|\\[\\]/);
  assert.match(main,/driveStick\\.contains\\(e\\.target\\)/);
  assert.match(main,/touch\\.clientX>=rect\\.left&&touch\\.clientX<=rect\\.right/);
- assert.doesNotMatch(main,/window\\.__macroDriftRuntime|runtimePhysicsStepCount|driveDebug/);
+ assert.doesNotMatch(main,/window\.__macroDriftRuntime|runtimePhysicsStepCount|driveDebug/);
 });
 
 test('launch clears stale held controls before opening a new driving session',async()=>{const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');const start=main.slice(main.indexOf('function startGame()'),main.indexOf('function togglePause()'));assert.ok(start.indexOf('frameClearHeldControls?.()')<start.indexOf("setDrivingSession(true,'launch')"));});
 test('iOS page hide and visibility changes release a held joystick safely',async()=>{const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(main,/document\.addEventListener\('visibilitychange',\(\)=>\{if\(document\.hidden&&driveStickPointer!==null\)resetDriveStick\(\);\}\)/);assert.match(main,/addEventListener\('pagehide',\(\)=>\{if\(driveStickPointer!==null\)resetDriveStick\(\);\}\)/);});
-test('joystick input source remains internal and is not exported as a runtime packet',async()=>{const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(main,/state\\.driveStickInput/);assert.doesNotMatch(main,/window\\.__macroDriftRuntime|inputSource:state\\.driveStickInput|inputActive:!!state\\.driveStickInput/);});
+test('joystick input source remains internal and is not exported as a runtime packet',async()=>{const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(main,/state\.driveStickInput/);assert.doesNotMatch(main,/window\.__macroDriftRuntime|inputSource:state\.driveStickInput|inputActive:!!state\.driveStickInput/);});
