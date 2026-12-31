@@ -1,3 +1,10 @@
+## Destination-specific geomorphic terrain detail — Build 270
+
+- All eleven destination landforms now add a deterministic sub-ridge detail layer on top of their existing large-scale terrain shapes: glacial moraine texture, coastal cliff undulation, canyon tributary erosion, ridge roughness, highland hummocks, dune ripples, river-terrace texture, harbour grading, prairie micro-relief and alpine peak breakup.
+- Detail is sampled in absolute world coordinates using the same continuous fBm fields at every point, preserving identical shared-edge heights across terrain chunks and LOD levels. It changes the authoritative landform sampler rather than adding visual-only decoration, so rendered terrain and systems sampling that function receive the same profile.
+- Detail amplitude is intentionally restrained and final normalized height remains clamped to [0, 1]. Tests cover all eleven profiles, deterministic bounded output, local continuity and non-flat fine-scale variation.
+- This improves terrain shape variation; it does not claim surveyed real-world elevation accuracy or target-PC frame-time validation.
+
 ## Terrain pads, grounded scenery and shader-order corrections — Build 269
 
 - Open-world district centres now receive deterministic level terrain pads sampled from their natural centre height. A smooth radial blend returns to the authored terrain; road-clearance vertices are excluded, and overlapping pads resolve deterministically by strongest local influence. The shared height sampler and rendered terrain grid use the same padded vertex data.
