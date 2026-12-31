@@ -250,6 +250,21 @@ function setDrivingSession(active,reason){state.started=Boolean(active);sessionR
 let runtimeFrameCount=0,runtimePhysicsStepCount=0,lastInputEvent='NONE',lastInputAt=0,lastFrameAt=0,lastPhysicsStepAt=0,lastRuntimeError=null,lastRuntimeErrorStack='',lastMenuExitAction=null,lastMenuPointerType='unknown',lastPauseAction=null,lastPausePointerType='unknown';
 const startupDiagnostics=createStartupDiagnostics();
 let qaFleetRuntime=null;
+function syncQaFleetRuntime(){
+  if(activeGameMode!=='openWorld'){
+    qaFleetRuntime?.stop();
+    return;
+  }
+  try{
+    if(!qaFleetRuntime){
+      let storage=null;try{storage=window.localStorage;}catch{}
+      qaFleetRuntime=createWorldDriveQaFleetRuntime({mapIds:Object.keys(MAPS),agentsPerMap:200,maxStepsPerTick:mobileGraphics?2:8,maxMillisecondsPerTick:mobileGraphics?1.5:4,cellSize:250,storage,isPlayerActive:()=>state.started&&!state.paused,getStepBudget:({playerActive,maxStepsPerTick})=>mobileGraphics&&mobilePerformanceState.averageFrameMs>24?1:(playerActive?2:maxStepsPerTick)});
+      window.__macroDriftQaFleet=qaFleetRuntime;
+      addEventListener('pagehide',()=>qaFleetRuntime?.stop(),{once:true});
+    }
+    qaFleetRuntime.start();
+  }catch(err){console.warn('Macro Drift isolated open-world QA fleet startup skipped:',err);}
+}
 addEventListener('error',event=>{lastRuntimeError=String(event.message||event.error?.message||'window error');lastRuntimeErrorStack=String(event.error?.stack||'');});
 addEventListener('unhandledrejection',event=>{lastRuntimeError=String(event.reason?.message||event.reason||'unhandled rejection');lastRuntimeErrorStack=String(event.reason?.stack||'');});
 window.__macroDriftRuntime={snapshot:()=>{const physics={x:engine.x,z:engine.z},rendered=car?{x:car.position.x,y:car.position.y,z:car.position.z}:null,view=camera?{x:camera.position.x,y:camera.position.y,z:camera.position.z,targetX:camera.getWorldDirection(new THREE.Vector3()).x,targetY:camera.getWorldDirection(new THREE.Vector3()).y,targetZ:camera.getWorldDirection(new THREE.Vector3()).z}:null;return {deviceClass:{platform:navigator.platform,mobileGraphics,pcGraphicsDevice,maxTouchPoints:navigator.maxTouchPoints},mobileQuality:{tier:mobilePerformanceState.qualityTier,renderScale:mobilePerformanceState.scale,averageFrameMs:Number(mobilePerformanceState.averageFrameMs.toFixed(1))},pcPerformance:snapshotPCPerformanceTelemetry({gpuTimer:pcGpuFrameTimer,resolutionState:pcResolutionState,renderer,profile:pcGraphicsProfile}),pcGpuTiming:pcGpuFrameTimer?.getStats?.()??null,renderDiagnostics:{webglContextLost:!!renderer?.getContext?.()?.isContextLost?.(),canvasWidth:canvas?.width??0,canvasHeight:canvas?.height??0,canvasClientWidth:canvas?.clientWidth??0,canvasClientHeight:canvas?.clientHeight??0,rendererPixelRatio:renderer?.getPixelRatio?.()??0,rendererInfo:renderer?.info?{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures}:null},terrainLod:snapshotOpenWorldTerrainRuntime({plan:openWorldTerrainLod,meshes:openWorldTerrainLodMeshes,mapId:activeMapId,buildBudget:OPEN_WORLD_TERRAIN_LOD_BUILD_BUDGET}),roadSurfaceClearanceAudit:openWorldRoadSurfaceReport,vegetationVisibility:{batchCount:openWorldVegetationVisibilityBatches.length,cursor:openWorldVegetationVisibilityCursor,lastUpdate:openWorldVegetationVisibilityLastUpdate},started:state.started,paused:!!state.paused,worldReadiness:{...getWorldReadinessSnapshot({worldReady,scene,renderer,car,clock}),stage:worldInitializationStage,bootError:worldInitializationError?String(worldInitializationError.message||worldInitializationError):null,bootErrorStack:worldInitializationError?String(worldInitializationError.stack||''):null},sessionReason,sessionChangedAt,frames:runtimeFrameCount,physicsSteps:runtimePhysicsStepCount,lastFrameAt,lastPhysicsStepAt,lastRuntimeError,lastRuntimeErrorStack,lastMenuExitAction,lastMenuPointerType,startup:startupDiagnostics.snapshot(),sessionTransitions:sessionDiagnostics.snapshot(),stick:{...state.driveStickInput},inputSource:state.driveStickInput?.source||'—',inputActive:!!state.driveStickInput?.active,throttle:state.throttle,brake:state.brake,reverse:state.reverse,steer:state.steer,handbrake:state.handbrake,boostRequested:state.boostRequested,boostActive:state.boostActive,boostCharge:state.charge,speed:state.speed,speedKmh:state.speed*3.6,cameraMode:raceCameraMode,physicsPosition:physics,renderedCarPosition:rendered,physicsRenderError:rendered?Math.hypot(rendered.x-physics.x,rendered.z-physics.z):null,camera:view,lastInputEvent,lastInputAt,qaFleet:qaFleetRuntime?.snapshot?.()??null}}};
@@ -2494,7 +2509,7 @@ const simBot=createSimBot({
 
 function setGameMode(mode){
   if(!['openWorld','race'].includes(mode)||mode===activeGameMode)return;
-  activeGameMode=mode;startupDiagnostics.record('game-mode-selected',{gameMode:mode});persistPreferences({gameMode:mode});
+  activeGameMode=mode;syncQaFleetRuntime();startupDiagnostics.record('game-mode-selected',{gameMode:mode});persistPreferences({gameMode:mode});
   trackGameEvent('game_mode_selected',{game_mode:mode});
   if(mode==='openWorld'){raceCountdown=0;raceGoTimer=0;const countdown=$('raceCountdown');countdown?.classList.add('hidden');if(countdown)countdown.textContent='';}
   // The selected mode owns its world layout. Rebuild once when the mode changes,
@@ -3928,11 +3943,6 @@ async function init(){
   }catch(err){startupDiagnostics.record('hud-initialization-failed',{message:String(err?.message||err)});console.error('Macro Drift HUD initialization failed:',err);}
   window.__macroBooted=true;
   frame();
-  try{
-    let storage=null;try{storage=window.localStorage;}catch{}
-    qaFleetRuntime=createWorldDriveQaFleetRuntime({mapIds:Object.keys(MAPS),agentsPerMap:200,maxStepsPerTick:mobileGraphics?2:8,maxMillisecondsPerTick:mobileGraphics?1.5:4,cellSize:250,storage,isPlayerActive:()=>state.started&&!state.paused,getStepBudget:({playerActive,maxStepsPerTick})=>mobileGraphics&&mobilePerformanceState.averageFrameMs>24?1:(playerActive?2:maxStepsPerTick)});
-    qaFleetRuntime.start();window.__macroDriftQaFleet=qaFleetRuntime;
-    addEventListener('pagehide',()=>qaFleetRuntime?.stop(),{once:true});
-  }catch(err){console.warn('Macro Drift isolated QA fleet startup skipped:',err);}
+  syncQaFleetRuntime();
 }
 init();
