@@ -3,7 +3,7 @@
 **Last refreshed:** 2026-12-31  
 **Canonical repository:** https://github.com/rishilcs26-creator/Micro-drift  
 **Canonical branch:** `main`  
-**Verified main HEAD at refresh:** `17466bad8ca8b9365205e94af438df9f7f47763c`
+**Verified main HEAD at refresh:** `e1e5921c4b09d6aab6b634c95da6c18462ee3188`
 
 This repository, not a long ChatGPT transcript, is the durable source of truth. A new chat/developer must resume from this file and `docs/PROJECT_SYSTEM_MAP.md` without asking the user to repeat decisions.
 
@@ -611,3 +611,16 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Increase near-field LOD to 128/64/32/16; raise the rebuild byte budget to 1664 KiB while retaining the 3 ms wall-time and two-build caps.
 - Include generated normal buffers in geometry-byte accounting and live telemetry. The prior 96 KiB budget was smaller than one 64-segment chunk's position/index buffers.
 - Add direct regression for 128-segment promotion and all-destination convergence under the production budget. Exact-head CI and target-PC profiling are required before merge.
+
+
+## Build 529 — budget-compatible high-detail terrain merged
+
+- Exact-head validation passed for `7a8b84c6c1e7ec127d25166d67d95e76ec48f531`.
+- Squash-merged as `e1e5921c4b09d6aab6b634c95da6c18462ee3188`; GitHub Pages deployment is being verified.
+- Near-field terrain LOD is now 128/64/32/16 with a 1664 KiB per-tick geometry budget, 2-build cap and 3 ms wall-time cap. Position, normal and index buffers are included in accounting.
+
+## Build 534 — skinned-mesh skeleton resource teardown (in progress)
+
+- Branch: `build/534-skinned-mesh-skeleton-resource-teardown`.
+- Port the previously validated skeleton cleanup work onto the latest main so shared GLB/skinned-mesh skeletons and bone textures are released once during whole-subtree teardown.
+- Exact-head regression validation required before merge; GPU-driver memory release and PC runtime impact still require browser/hardware verification.
