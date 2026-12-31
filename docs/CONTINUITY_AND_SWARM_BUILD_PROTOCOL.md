@@ -795,3 +795,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Rebased the startup hotfix onto the latest mainline after roadside geology placement optimization.
 - Root cause: `const mountainProfile` was declared inside a nested map-specific block and later consumed by mountain belt, rock strata and cliff generation outside that block, aborting world construction. Move it to `buildWorld()` scope and assign before all downstream property reads.
 - Add a lexical-scope regression and fresh cache token to both entrypoints. Exact-head full regression and exact-commit Pages deployment required; do not claim the live game launches until the user confirms.
+
+
+## Build 566 — grade continuity and geology QA hardening (latest main)
+
+- Rebased the Build 564 neighbour-grade relaxation onto the latest main after Build 565 roadside-geology and mountain-profile startup repairs. Preserves Build 563 destination profiles, widened fades, startup recovery and the existing spatial geology index.
+- Adds a bounded ring queue to relax the shared terrain vertex field and rewrites final mesh Y positions before terrain mesh construction. Exact per-axis grid-edge and sampled local-grade tests are included.
+- Adjusts the dense roadside geology test input so it reliably generates candidate rejection and exercises the spatial hash; retains bounded neighbour-comparison and minimum-spacing checks.
+- Exact-head full regression CI is required. No target-PC performance claim is made until build-time, memory and frame-time profiling is performed.
