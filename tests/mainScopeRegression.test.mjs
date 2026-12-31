@@ -312,20 +312,21 @@ test('map selection only changes the pending destination and never rebuilds or r
   assert.match(main,/if\(builtWorldMapId!==activeMapId\)\{\$\('menu'\)\.classList\.add\('hidden'\);launchSelectedGame\(\);return;\}/);
 });
 
-test('imported map visual overlays stay deferred until terrain and road alignment is validated',()=>{
-  assert.match(main,/imported-map-visual-overlay-deferred/);
-  assert.match(main,/awaiting-terrain-road-alignment-validation/);
-  assert.match(main,/function loadImportedMapGeometry\(map,targetScene\)\{[\s\S]*?return;/);
+test('imported map terrain base and unvalidated drive surfaces stay hidden while scenery can render',()=>{
+  assert.match(main,/function loadImportedMapGeometry\\(map,targetScene\\)/);
+  assert.match(main,/The imported elevation is already consumed by the active terrain sampler/);
+  assert.match(main,/node\\.name==='Base'/);
+  assert.match(main,/node\\.name==='Roads'\\|\\|node\\.name==='Paths & Trails'/);
+  assert.match(main,/node\\.visible=false;layerCounts\\.hiddenUnvalidatedDriveSurfaces\\+\\+;return;/);
+  assert.match(main,/node\\.visible=true/);
 });
 
-test('native imported map geometry renders source roads and trails with stale-request protection',()=>{
-  assert.match(main,/import \{GLTFLoader\} from 'three\/addons\/loaders\/GLTFLoader\.js'/);
-  assert.match(main,/function loadImportedMapGeometry\(map,targetScene\)/);
-  assert.match(main,/generation!==importedMapAssetLoadGeneration\|\|scene!==targetScene/);
-  assert.match(main,/if\(node\.name==='Base'\)\{node\.visible=false;return;\}/);
-  assert.match(main,/node\.name==='Roads'\|\|node\.name==='Paths & Trails'/);
-  assert.match(main,/physicsLinked:false/);
-  assert.match(main,/loadImportedMapGeometry\(map,scene\)/);
+test('imported map scenery loader protects against stale requests and is wired into world construction',()=>{
+  assert.match(main,/import \\{GLTFLoader\\} from 'three\\/addons\\/loaders\\/GLTFLoader\\.js'/);
+  assert.match(main,/function loadImportedMapGeometry\\(map,targetScene\\)/);
+  assert.match(main,/generation!==importedMapAssetLoadGeneration\\|\\|scene!==targetScene/);
+  assert.match(main,/layerCounts\\.hiddenUnvalidatedDriveSurfaces/);
+  assert.match(main,/loadImportedMapGeometry\\(map,scene\\)/);
 });
 
 
