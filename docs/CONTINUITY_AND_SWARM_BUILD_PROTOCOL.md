@@ -539,7 +539,7 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Branch: `build/527-destination-ground-surface-materials`.
 - Select destination-authored ground albedo/normal/roughness profiles and apply them to the existing shared blended-ground material to avoid additional terrain draw calls.
 - Regression coverage added for all eleven destination profiles and safe fallback.
-- Exact-head validation and runtime visual review are still required; not merged or published.
+- Exact-head validation passed for `d2da1a6a280baed74f98519a864d354bf3f9cc78`; merged as `b14a3559d8098a183d82643e6d627755383f8c8c`; Pages deployment `52910959958` succeeded.
 
 
 ## Build 527 — merged; deployment pending
@@ -552,3 +552,18 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Branch: `build/528-road-ribbon-geometry-integrity`.
 - Added all-eleven-destination generated ribbon geometry coverage, including settlement connectors. Checks finite buffers, UVs, valid indices and non-degenerate triangles.
 - Exact-head CI will identify whether the current mesh generator produces invalid joins or triangle strips. This is an investigation gate, not a claim that the all-map road visual defect is solved.
+
+
+## Build 528 — generated road ribbon geometry gate
+
+- Exact-head full regression validation passed on `b8da7571951e5ca1f20c6c3f55794dbbdd7c5e60` (run `52911220605`).
+- Merged PR #819 as `d7efb014a0fdaea298014387113cdc719ec37fcb`.
+- Pages deployment run `52911318308` is queued at handoff; publication must be confirmed against this exact merge commit.
+- Geometry checks passed, but the follow-up source audit identified a separate vertical placement defect: road meshes were below the regional terrain LOD surface.
+
+## Build 529 — road/terrain vertical clearance (in progress)
+
+- Branch: `build/529-road-surface-terrain-clearance`.
+- The terrain LOD renders at `heightAt(x,z)` (zero in road corridors), while the road stack used negative Y offsets. That puts asphalt and its shoulders under the terrain mesh.
+- Added a stepped positive elevation profile for open-world earthwork, emergency shoulder, shoulder and asphalt; legacy circuit offsets remain unchanged.
+- Regression tests cover the elevation stack and main-scene wiring. Exact-head CI, road intersection review and deployed visual confirmation are still pending.
