@@ -13,20 +13,20 @@ test('remote access trails join all regional nodes to one continuous highland lo
  assert.deepEqual(p,createOpenWorldRemoteTrailPlan({outerNodes:nodes,seed:23}));
 });
 test('settlement fabric creates four district types and connected local street paths for eight towns',()=>{
- const p=createOpenWorldSettlementFabric({settlements,seed:582});
+ const p=createOpenWorldSettlementFabric({settlements,outerNodes:nodes,worldScale:4400/540,seed:582});
  assert.equal(p.settlementCount,8);assert.equal(p.districtCount,32);assert.equal(p.streetCount,64);
  assert.equal(p.paths.filter(x=>x.kind==='settlement-main-street').length,8);
  assert.equal(p.paths.filter(x=>x.kind==='settlement-cross-street').length,16);
  assert.equal(p.paths.filter(x=>x.kind==='settlement-market-lane').length,8);
  assert.equal(p.paths.filter(x=>x.kind==='settlement-gateway').length,32);
  assert.deepEqual(new Set(p.districts.map(x=>x.kind)),new Set(['residential','market','workshop','farmstead']));
- assert.deepEqual(p,createOpenWorldSettlementFabric({settlements,seed:582}));
+ assert.deepEqual(p,createOpenWorldSettlementFabric({settlements,outerNodes:nodes,worldScale:4400/540,seed:582}));
 });
 test('invalid network inputs fail early',()=>{
  assert.throws(()=>createOpenWorldRemoteTrailPlan({outerNodes:[]}),TypeError);
  assert.throws(()=>createOpenWorldRemoteTrailPlan({outerNodes:nodes,ringSegments:63}),RangeError);
  assert.throws(()=>createOpenWorldSettlementFabric({settlements:settlements.slice(1)}),RangeError);
- assert.throws(()=>createOpenWorldSettlementFabric({settlements,roadWidth:20}),RangeError);
+ assert.throws(()=>createOpenWorldSettlementFabric({settlements,outerNodes:nodes,worldScale:4400/540,roadWidth:20}),RangeError);
 });
 test('all eleven maps include remote access and mixed-use settlement fabric in their shared road and ribbon geometry',()=>{
  for(const map of Object.values(MAPS)){
