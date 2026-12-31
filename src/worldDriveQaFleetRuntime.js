@@ -140,6 +140,7 @@ export function createWorldDriveQaFleetRuntime({
   const speedError=targetSpeed-engine.speed,throttle=speedError>0?clamp(speedError*.58,.28,1):0,brake=speedError<-.35?clamp((-speedError-.35)*.34,0,.82):0;
   const beforeCollisions=Math.max(0,Math.floor(finite(engine.collisionCount)));
   const sim=engine.step(dt,{throttle,steer,brake,handbrake:false,boost:false,surface:'rubber'},bounds);
+  const collisions=Math.max(0,Math.floor(finite(engine.collisionCount))-beforeCollisions),damage=Math.max(0,finite(engine.damage));
   state.stuckFrames=Math.abs(sim.speed)<.22?state.stuckFrames+1:0;
   if(state.stuckFrames>180&&state.recoveries<3){
    const pose=nearestRouteRecoveryPose(map.route,sim.x,sim.z,4.5);
@@ -147,27 +148,26 @@ export function createWorldDriveQaFleetRuntime({
   }
   const deviation=distanceToRoute(sim.x,sim.z,segments);
   state.maxDeviation=Math.max(state.maxDeviation,deviation);state.maxSpeed=Math.max(state.maxSpeed,Math.abs(sim.speed));if(sim.drifting)state.driftSteps++;
-  const collisions=Math.max(0,Math.floor(finite(engine.collisionCount))-beforeCollisions);
   const sampleFinite=[sim.x,sim.z,sim.yaw,sim.speed,sim.rpm].every(Number.isFinite);
-  return {x:sim.x,z:sim.z,yaw:sim.yaw,speed:sim.speed,rpm:sim.rpm,finite:sampleFinite,offRoad:deviation>map.laneWidth*.5,collisions,drifting:!!sim.drifting,damage:Math.max(0,finite(engine.damage)),maxDeviation:state.maxDeviation,maxSpeed:state.maxSpeed,recoveries:state.recoveries,driftSteps:state.driftSteps,routeProgress:((state.progress%totalLength)+totalLength)%totalLength,routeLength:totalLength};
+  return {x:sim.x,z:sim.z,yaw:sim.yaw,speed:sim.speed,rpm:sim.rpm,finite:sampleFinite,offRoad:deviation>map.laneWidth*.5,collisions,drifting:!!sim.drifting,damage,maxDeviation:state.maxDeviation,maxSpeed:state.maxSpeed,recoveries:state.recoveries,driftSteps:state.driftSteps,routeProgress:((state.progress%totalLength)+totalLength)%totalLength,routeLength:totalLength};
  };
  const fleet=createWorldDriveQaFleet({mapIds,agentsPerMap,maxStepsPerTick,maxMillisecondsPerTick,cellSize,now,checkpointData,createAgent,stepAgent,serializeAgentState,restoreAgentState});
- let running=false,pendingHandle=null,lastStep=null,lastPersistenceError=loadPersistenceError,lastPersistenceSource=loadedPersistenceSource;
+ let running=false,pendingHandle=null,lastStep=null,tickCount=0,lastPersistenceError=loadPersistenceError,lastPersistenceSource=loadedPersistenceSource;
  function persistIfDue(){
-  if(!checkpointStore||fleet.snapshot().tick%checkpointIntervalTicks!==0)return;
+  if(!checkpointStore||tickCount%checkpointIntervalTicks!==0)return;
   try{checkpointStore.save(fleet.checkpoint());lastPersistenceError=null;lastPersistenceSource='primary';}
   catch(error){lastPersistenceError=String(error?.message||error);}
  }
  function runScheduled(){
   pendingHandle=null;if(!running)return;
   let active=false;try{active=!!isPlayerActive();}catch{}
-  try{lastStep=fleet.step(active?2:maxStepsPerTick);persistIfDue();try{onTick(lastStep);}catch{}}
+  try{lastStep=fleet.step(active?2:maxStepsPerTick);tickCount++;persistIfDue();try{onTick(lastStep);}catch{}}
   catch(error){lastPersistenceError=String(error?.message||error);}
   if(running)pendingHandle=scheduleIdle(runScheduled);
  }
  function start(){if(running)return false;running=true;pendingHandle=scheduleIdle(runScheduled);return true;}
  function stop(){if(!running)return false;running=false;if(pendingHandle!==null)cancelIdle(pendingHandle);pendingHandle=null;return true;}
- function tickOnce(limit=maxStepsPerTick){lastStep=fleet.step(limit);persistIfDue();return lastStep;}
+ function tickOnce(limit=maxStepsPerTick){lastStep=fleet.step(limit);tickCount++;persistIfDue();return lastStep;}
  function snapshot(){return Object.freeze({...fleet.snapshot(),running,persistence:{enabled:!!checkpointStore,source:lastPersistenceSource,error:lastPersistenceError},lastStep});}
  function agentTelemetry(){return fleet.agentTelemetry();}
  function checkpoint(){return fleet.checkpoint();}
