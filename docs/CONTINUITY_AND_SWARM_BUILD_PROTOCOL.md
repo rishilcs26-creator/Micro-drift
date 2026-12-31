@@ -751,3 +751,10 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Extends overhead bridge portals with shallow upper chords, vertical webs, mirrored diagonal braces and destination-colour markers.
 - All new truss members remain above the configured 5.2 m traffic clearance and reuse the static scenery box batcher; existing bridge pier collision circles and support offsets are unchanged.
 - Added deterministic geometry, input-validation, clearance and main-runtime integration tests. Exact-head full regression validation, browser visual review and target-PC profiling are required before completion.
+
+
+## Build 558 — destination-specific landform morphology
+
+- Rebase the eleven landform samplers onto the latest mainline after engineered bridge portal integration.
+- Each destination's `landform` profile selects a distinct macro terrain shape before road-clearance fades, roadside grade limiting and sub-grid microrelief.
+- Preserve the shared 10 km envelope and authoritative height sampling for terrain LOD and player contact. Exact-head syntax and full regression validation required before merge; browser visual inspection and target-PC profiling remain outstanding.
