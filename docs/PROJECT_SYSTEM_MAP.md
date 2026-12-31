@@ -1302,3 +1302,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Dispose each skeleton once after collection, allowing Three.js to release skeleton-owned bone textures without duplicate disposal.
 - Preserve best-effort cleanup: one failed skeleton disposer increments the failure count but does not block other releases.
 - Report skeleton counts/disposals in the immutable teardown result; add shared-skeleton, failure and non-disposable-reference tests.
+
+
+## Build 533 — biome-specific roadside ground cover
+
+- Each destination has a unique three-colour grass palette, blade segment count and blade width, in addition to its existing tuft density/radius/height.
+- The instanced grass material uses a neutral base colour and destination-authored per-instance palette; blade geometry is generated from the selected profile.
+- Existing wind shader, spatial-cell batching and PC/mobile instance budgets are preserved.
+- Main-scene changes are applied surgically to current main to retain terrain LOD and skeleton-resource updates.
+- Visual inspection and target-PC vegetation performance profiling remain pending.
