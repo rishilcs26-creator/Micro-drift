@@ -2129,3 +2129,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The live repair packet now explicitly serializes those four sections through `src/runtimeRepairPacket.js`; previously the packet formatter omitted them even though the runtime snapshot contained them.
 - `tests/runtimeRepairPacket.test.mjs` verifies the diagnostic sections are preserved and missing sections are represented as `null` rather than silently disappearing.
 - These diagnostics expose evidence only; they do not imply the original-car rendering, garage UI or map-navigation symptoms are fixed.
+
+## Build 252: page-reload forensics
+
+- Expands the bounded, session-persisted lifecycle trace to 32 events and records page visibility, focus/blur, freeze/resume, hash/popstate, document-discard hints, navigation redirect count and path context.
+- Captures service-worker controller changes, registration/update discovery and worker state transitions. These records can distinguish a service-worker update lifecycle from a browser document discard/reload; they do not assume either is the cause.
+- Runtime repair packets continue to expose `pageLifecycle`. The next capture after a reload should include the events preceding it, allowing correlation with map clicks, backgrounding and service-worker activity.
+- This is diagnostic instrumentation only. It does not claim to prevent iOS WebKit process eviction or change map-selection behaviour.
