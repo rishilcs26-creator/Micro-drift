@@ -83,10 +83,9 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
   }
   return changed;
  }
- function updateBudgeted(x,z,{maxBuilds=2}={}){
+ function updateBudgeted(x,z,{maxBuilds=2,maxBuildBytes=Infinity}={}){
   if(!Number.isFinite(x)||!Number.isFinite(z))return [];
   if(!Number.isInteger(maxBuilds)||maxBuilds<1||maxBuilds>100)throw new RangeError('Terrain LOD maxBuilds must be an integer from 1 to 100');
-  const {maxBuildBytes=Infinity} = arguments[2] ?? {};
   if(!(maxBuildBytes===Infinity||(Number.isFinite(maxBuildBytes)&&maxBuildBytes>0)))throw new RangeError('Terrain LOD maxBuildBytes must be positive and finite, or Infinity');
   const candidates=collectDesired(x,z),changed=[];
   let builtBytes=0;
