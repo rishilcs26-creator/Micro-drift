@@ -27,7 +27,7 @@ Use a small number of substantial independent lanes:
 2. Vehicle/handling: original GLBs, pivots, suspension, tyres, drivetrain, drifting, collision.
 3. PC rendering: lighting, shadows, HDR, atmosphere, volumetric clouds, fog, reflections, PBR, vegetation/effects.
 4. World content/simulation: roads/infrastructure, settlements, ecology, water, weather, wildlife/discoveries.
-5. QA/performance: deterministic automated regression, focused browser diagnostics and profiling. Do not restore the removed production 200-car fleet.
+5. QA/performance: preserve the production open-world-only isolated 2,200-logical-agent fleet (200 per destination), six deterministic driving profiles, analytical 10 km terrain survey, per-wheel terrain material sampling, checkpoint persistence, adaptive idle scheduling and regression coverage. Never share player physics or claim all agents run simultaneously.
 
 For each batch:
 - Record one current `main` SHA and start all work from it.
@@ -899,3 +899,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Add regressions for exact coordinate parity, one-plan rendering, three mesh components per post, zero-budget/invalid-input handling, open-world-only wiring, map reset and broadphase insertion. Refresh both entrypoint cache tokens.
 - Preserve Build 573's 2,200-agent route fleet and 41 × 41 analytical biome survey, Build 574's crossing-aware topology audit and Build 575's all-map road-terrain continuity audits. These analytical samples do not claim exact rendered terrain or full physical collider coverage.
 - Exact-head full regression and exact-commit Pages deployment required. Browser collision feel and target-PC profiling remain unverified until inspected on a real browser/PC.
+
+
+## Build 577 — surface-aware autonomous driving swarm
+
+- Fixed a QA fidelity gap: all autonomous test cars previously stepped on the synthetic `rubber` surface regardless of the destination or off-road tile. QA engines now receive each map's deterministic 500 m terrain surface sampler via `surfaceAt`, with the authored map off-road material as fallback.
+- Engine wheel contacts can now exercise the actual local terrain material response rather than a constant high-grip surface. Per-agent telemetry records material beneath the vehicle and distinct wheel-contact surface names/count when the engine snapshot exposes them.
+- Added all-destination regression coverage for sampler availability, recognized surface labels and map-specific fallback materials. The fleet remains 200 logical agents per destination, idle-time sliced, lazily simulated, persisted locally and isolated from player physics.
+- Remaining limitation: analytical terrain survey and route-corridor agent movement are not equivalent to continuous physical exploration of every off-road terrain tile. No target-PC performance claim is made without hardware benchmarking.
