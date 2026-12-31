@@ -1682,3 +1682,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Scenic discovery placement now runs once inside `buildOpenWorldGeometry`. The main renderer consumes the shared nineteen-stop plan instead of independently rebuilding a second plan.
 - Regression tests cover exact endpoints, route/road descriptor parity, malformed and duplicate geometry, and all-eleven-map integration.
 - Browser traversal and target-PC performance profiling remain pending.
+
+
+## Build 595 — remote lookout access route integration
+
+- `src/openWorldRemoteLookoutAccessRoutes.js` derives eight 5.8 m drivable connectors per destination from each remote trail centreline to its lookout deck (88 connectors across eleven maps).
+- The connectors are inserted into both the authoritative road descriptors and ribbon graph. The road renderer, terrain road-envelope system, lane markings, roadside infrastructure, ambient traffic and autonomous route QA consume the same route geometry.
+- Scenic discovery placement now runs once inside `buildOpenWorldGeometry`. The main renderer consumes the shared nineteen-stop plan instead of independently rebuilding a second plan.
+- Regression tests cover exact endpoints, route/road descriptor parity, malformed and duplicate geometry, and all-eleven-map integration.
+- Browser traversal and target-PC performance profiling remain pending.
