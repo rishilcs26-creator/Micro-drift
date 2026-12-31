@@ -23,7 +23,7 @@ test('malformed markers are skipped and invalid settings are rejected',()=>{
 });
 test('marker collision state resets and enters open-world physics only',()=>{
  assert.match(main,/createOpenWorldNightMarkerColliders\(markerPlan\)/);
- assert.match(main,/getOpenWorldCollisionRegistries\(\)\.OPEN_WORLD_NIGHT_MARKER_COLLIDERS=\{segments:\[\],circles:\[\]\}/);
+ assert.match(main,/setWorldEnvironmentState\('collisionRegistries',createWorldCollisionRegistries\(\)\)/);
  assert.match(main,/\.\.\.getOpenWorldCollisionRegistries\(\)\.OPEN_WORLD_NIGHT_MARKER_COLLIDERS\.circles/);
  assert.match(html,/build-487-night-marker-collisions-1/);
 });
