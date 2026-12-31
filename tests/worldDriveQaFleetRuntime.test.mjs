@@ -153,7 +153,7 @@ test('active-map QA agents use an isolated query cursor over the rendered world 
  const worldSegment={x1:30,z1:0,x2:40,z2:0,radius:.3},worldCircle={x:50,z:0,radius:.4};
  const grid=createCollisionSpatialGrid({segments:[worldSegment],circles:[worldCircle]}),qaGrid=createCollisionSpatialGridQueryView(grid);
  const engineFactory=()=>{const engine=fakeEngineFactory()(),step=engine.step;engine.step=function(dt,controls,bounds){observed=bounds.colliders;if(bounds.colliders.spatialGrid)forEachNearbyCollision(bounds.colliders.spatialGrid,0,0,()=>{});return step.call(this,dt,controls,bounds);};return engine;};
- const runtime=createWorldDriveQaFleetRuntime({mapIds:['desk'],agentsPerMap:1,maxStepsPerTick:1,maxMillisecondsPerTick:1000,engineFactory,contextFactory:()=>({map:MAPS.desk,segments:[],totalLength:100,pointAt:d=>[d%100,0],bounds:{colliders:{segments:[routeSegment],circles:[routeCircle]}},survey:{sampleCount:1,sample:()=>({cell:'0:0',index:0,x:0,z:0,heightEstimate:0,gradeEstimate:0,surface:'grass'})},landform:'test',surfaceAt:()=> 'grass'})});
+ const runtime=createWorldDriveQaFleetRuntime({mapIds:['desk'],agentsPerMap:1,maxStepsPerTick:1,maxMillisecondsPerTick:1000,engineFactory,contextFactory:()=>({map:MAPS.desk,routes:[{sourceIndex:0,kind:'test-route',width:7,segments:[{a:[0,0],b:[100,0],start:0,length:100}],totalLength:100,pointAt:d=>[d%100,0],recoveryRoute:[[0,0],[100,0]]}],bounds:{colliders:{segments:[routeSegment],circles:[routeCircle]}},survey:{sampleCount:1,sample:()=>({cell:'0:0',index:0,x:0,z:0,heightEstimate:0,gradeEstimate:0,surface:'grass'})},landform:'test',surfaceAt:()=> 'grass'})});
  runtime.setMapCollisionQuery('desk',{spatialGrid:qaGrid,dynamicSegments:[worldSegment],dynamicCircles:[worldCircle]});runtime.tickOnce(1);
  assert.equal(observed.spatialGrid,qaGrid);assert.deepEqual(observed.dynamicSegments,[routeSegment,worldSegment]);assert.deepEqual(observed.dynamicCircles,[routeCircle,worldCircle]);
  assert.equal(runtime.agentTelemetry()[0].last.collisionSource,'rendered-world-static-grid');assert.equal(runtime.snapshot().maps[0].worldCollisionSteps,1);
@@ -205,4 +205,27 @@ test('fleet telemetry preserves route identity alongside live collision and grou
  assert.ok(fleet.includes("...(Number.isFinite(sample.routeWidth)?{routeWidth:sample.routeWidth}:{})"));
  assert.ok(fleet.includes('worldCollisionSteps'));
  assert.ok(fleet.includes('renderedTerrainSteps'));
+});
+
+
+test('200-agent destination swarm distributes across generated ribbons including remote scenic routes',()=>{
+ const runtime=createWorldDriveQaFleetRuntime({mapIds:['desk'],agentsPerMap:200,maxStepsPerTick:200,maxMillisecondsPerTick:1000,engineFactory:fakeEngineFactory()});
+ const result=runtime.tickOnce(200);assert.equal(result.processed,200);
+ const agents=runtime.agentTelemetry();
+ assert.equal(agents.every(agent=>agent.errors===0&&agent.nonFinite===0),true);
+ assert.equal(agents.every(agent=>Number.isSafeInteger(agent.last?.routeIndex)&&typeof agent.last?.routeKind==='string'&&agent.last?.routeWidth>0),true);
+ assert.ok(new Set(agents.map(agent=>agent.last.routeIndex)).size>1);
+ assert.ok(agents.some(agent=>agent.last.routeKind==='remote-scenic-trail'));
+ assert.ok(agents.some(agent=>agent.last.routeKind==='remote-highland-loop'));
+});
+
+test('QA checkpoint preserves assigned generated ribbon identity across sessions',()=>{
+ const storage=fakeStorage(),options={mapIds:['desk'],agentsPerMap:1,maxStepsPerTick:1,maxMillisecondsPerTick:1000,storage,checkpointIntervalTicks:1,engineFactory:fakeEngineFactory()};
+ const first=createWorldDriveQaFleetRuntime(options);first.tickOnce(1);
+ const saved=first.checkpoint().agents[0].state;
+ assert.ok(Number.isSafeInteger(saved.routeIndex));
+ const resumed=createWorldDriveQaFleetRuntime(options);
+ assert.equal(resumed.checkpoint().agents[0].state.routeIndex,saved.routeIndex);
+ resumed.tickOnce(1);
+ assert.equal(resumed.agentTelemetry()[0].last.routeIndex,saved.routeIndex);
 });
