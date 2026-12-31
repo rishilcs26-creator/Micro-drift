@@ -30,3 +30,22 @@ test('empty networks and invalid settings are handled safely',()=>{
  assert.equal(auditOpenWorldRoadNetwork([]).connected,true);
  assert.throws(()=>auditOpenWorldRoadNetwork(null),TypeError);assert.throws(()=>auditOpenWorldRoadNetwork([],{endpointTolerance:0}),RangeError);
 });
+
+test('spatial broad phase avoids quadratic checks for separated regional segments',()=>{
+ const roads=Array.from({length:1200},(_,i)=>({x:0,z:i*200,yaw:Math.PI/2,length:20,width:8}));
+ const report=auditOpenWorldRoadNetwork(roads);
+ assert.equal(report.roadCount,1200);
+ assert.equal(report.componentCount,1200);
+ assert.equal(report.intersectionCount,0);
+ assert.ok(report.broadPhaseCandidatePairCount<1200*12,'sparse network must not generate all-pairs candidates');
+ assert.equal(report.longSegmentCount,0);
+});
+test('long-segment fallback still detects a crossing without grid fan-out',()=>{
+ const report=auditOpenWorldRoadNetwork([
+  {x:0,z:0,yaw:Math.PI/4,length:100000,width:10},
+  {x:0,z:0,yaw:0,length:40,width:8}
+ ]);
+ assert.equal(report.componentCount,1);
+ assert.equal(report.intersectionCount,1);
+ assert.equal(report.longSegmentCount,1);
+});
