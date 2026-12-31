@@ -23,7 +23,7 @@ test('invalid plans and limits are rejected while malformed records fail closed'
  assert.equal(createOpenWorldBridgeColliders([{x:NaN,z:0,yaw:0,supportOffset:4}]).circles.length,0);
 });
 test('bridge piers reset and enter open-world physics only',()=>{
- assert.match(main,/OPEN_WORLD_BRIDGE_COLLIDERS=openWorldLayout\?createOpenWorldBridgeColliders\(bridgePlan\):\{segments:\[\],circles:\[\]\}/);
- assert.match(main,/\.\.\.OPEN_WORLD_BRIDGE_COLLIDERS\.circles/);
+ assert.match(main,/getOpenWorldCollisionRegistries\(\)\.OPEN_WORLD_BRIDGE_COLLIDERS=openWorldLayout\?createOpenWorldBridgeColliders\(bridgePlan\):\{segments:\[\],circles:\[\]\}/);
+ assert.match(main,/\.\.\.getOpenWorldCollisionRegistries\(\)\.OPEN_WORLD_BRIDGE_COLLIDERS\.circles/);
  assert.match(html,/road-bridge-pier-colliders-1/);
 });
