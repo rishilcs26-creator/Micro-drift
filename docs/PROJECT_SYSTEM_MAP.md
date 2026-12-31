@@ -1314,7 +1314,7 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 
 ## Build 535 — destination-specific road PBR
 
-- Added eleven asphalt response profiles for roughness, normal strength, bump intensity and texture repeat.
+- Added eleven asphalt response profiles for roughness, normal-map strength and texture repeat.
 - Main road material retains the destination's existing road tint and shared asphalt albedo/normal/roughness textures, while applying each map's own surface response.
 - No additional road mesh or material layer is introduced; the existing road material path and draw-call structure remain.
 - Visual wet/dry response and target-PC GPU/frame-time effects require browser/PC inspection.
