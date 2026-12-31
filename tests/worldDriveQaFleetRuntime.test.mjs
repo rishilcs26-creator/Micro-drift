@@ -99,3 +99,13 @@ test('adaptive QA fleet budget throttles work under frame pressure and reports t
  assert.equal(runtime.snapshot().totalSteps,1);
  runtime.stop();
 });
+
+
+test('200-car destination swarm rotates through six distinct handling and exploration profiles',()=>{
+ const runtime=createWorldDriveQaFleetRuntime({mapIds:['desk'],agentsPerMap:12,maxStepsPerTick:12,maxMillisecondsPerTick:1000,engineFactory:fakeEngineFactory()});
+ const result=runtime.tickOnce(12);
+ assert.equal(result.processed,12);
+ const behaviors=new Set(runtime.agentTelemetry().map(agent=>agent.last?.behavior));
+ assert.deepEqual([...behaviors].sort(),['drift-entry','high-speed','line-follow','off-road-probe','road-shoulder','slalom'].sort());
+ assert.equal(runtime.agentTelemetry().every(agent=>agent.errors===0&&agent.nonFinite===0),true);
+});
