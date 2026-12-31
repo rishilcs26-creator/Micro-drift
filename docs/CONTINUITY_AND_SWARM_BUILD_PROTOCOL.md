@@ -824,4 +824,7 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Build 566 global grade relaxation and geology QA merged to main as commit `947f075c7bb39e775ca48ddf8eb0e0c0a84915c4`. Review showed its queue constrained every terrain edge across the entire 10 km apron, risking flattened distant mountains and cliffs.
 - Build 568 replaces that global constraint with a road-distance-aware band: strict grade within 120 m beyond road-clearance, then a smooth relaxation to a permissive 3 m/m over the next 100 m. Exact road-envelope distance and a 0.65 safety envelope remain for arbitrary physics samples.
 - The grid queue rewrites mesh vertex heights from the same shared field and exposes update count. Regression coverage now checks near-road grid edges while explicitly asserting distant landforms retain relief.
-- Exact-head CI pending. Temporary queue/flag arrays cost ~5 MiB at 1025²; target-PC build-time/VRAM/frame-time profiling and browser visual inspection remain required.
+- Exact-head CI pending. The fixed-cost sweeps use O(1) working memory; target-PC build-time/frame-time profiling and browser visual inspection remain required.
+
+
+Build 568 implementation refinement: replaced the bounded ring queue with two deterministic forward/backward relaxation sweeps. This keeps the road-band grade envelope while avoiding queue/flag allocations and data-dependent re-enqueue work; the sweep is O(N) with O(1) additional working memory. Regression validation is required on the new exact head.
