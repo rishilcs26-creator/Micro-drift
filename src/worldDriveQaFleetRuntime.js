@@ -127,7 +127,7 @@ export function createWorldDriveQaFleetRuntime({
  }
  const createAgent=initialAgentState;
  const stepAgent=(state,{mapId,agentIndex,step})=>{
-  const context=getContext(mapId),{map,routes,bounds,survey,landform,surfaceAt,worldConfig}=context;
+  const context=getContext(mapId),{map,routes,bounds,survey,landform,surfaceAt}=context,worldConfig=context.worldConfig??createMspWorldConfig({mapId,seed:Object.keys(MAPS).indexOf(mapId)+1});
   const route=Number.isSafeInteger(state.routeIndex)&&state.routeIndex>=0&&state.routeIndex<routes.length?routes[state.routeIndex]:getWorldDriveQaRouteForAgent(routes,agentIndex);
   if(state.routeIndex===null||state.routeIndex>=routes.length){state.progress=null;state.restoredPose=null;state.lastOdometer=0;state.lastCollisionCount=0;}
   state.routeIndex=route.sourceIndex;
