@@ -1562,3 +1562,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Require zero wheel-path longitudinal-grade/crossfall violations, zero road-layer clearance violations, and a maximum sampled roadside lateral grade no greater than 0.35 across every road segment on all eleven destinations.
 - This closes a coverage gap: the previous suite checked terrain-road flatness at sampled road centres but did not run the three runtime audit contracts together across every generated road network.
 - The test validates deterministic source geometry and sampler integration, not browser-visible road appearance, suspension feel, or target-PC performance.
+
+
+## Build 577 — shared open-world ground-contact sampler
+
+- Extract the player ground-contact composition into `src/openWorldGroundContact.js`: authoritative macro terrain height plus the existing deterministic surface-specific micro-height profile.
+- Keep the macro sampler live through a callback because map generation replaces it during world rebuilds; keep the active-mode gate live so classic race never samples open-world macro terrain.
+- Keep the rendered terrain LOD on the authoritative macro `apron.heightAt` sampler. The subtle micro profile remains an intentional tyre-contact/roughness signal rather than deforming the rendered regional mesh.
+- Regression coverage verifies macro+micro composition, surface selection, dynamic sampler replacement, classic-mode isolation, invalid coordinates and main-engine wiring. Browser tyre feel and target-PC profiling remain separate validation requirements.
