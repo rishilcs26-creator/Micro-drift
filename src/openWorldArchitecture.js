@@ -1,21 +1,40 @@
 // Full-scale destination architecture for free-roam worlds.
 // Buildings are measured in metres and remain scenery-only.
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const PALETTES=Object.freeze({
+ desk:Object.freeze({wall:0x777b79,stone:0x343a3d,glass:0x78949a,roof:0x3a4144,warm:0xb18a58,dark:0x1c2428}),
+ pencil:Object.freeze({wall:0xb8b0a0,stone:0x777b70,glass:0x6f9ca8,roof:0x344a58,warm:0xd1a46b,dark:0x28363a}),
+ domino:Object.freeze({wall:0xb8794d,stone:0x75452f,glass:0x78949a,roof:0x713e2e,warm:0xd49a57,dark:0x392b24}),
+ watch:Object.freeze({wall:0x4d5a4c,stone:0x303b35,glass:0x6e8980,roof:0x26332d,warm:0x92734d,dark:0x1c2924}),
+ painter:Object.freeze({wall:0x9dada7,stone:0x667b7b,glass:0x79a5b0,roof:0x465c68,warm:0xb8a16f,dark:0x263b43}),
+ vinyl:Object.freeze({wall:0xc6a879,stone:0x96764e,glass:0x76a6ae,roof:0x6d5540,warm:0xd39a61,dark:0x493a2d}),
+ carpenter:Object.freeze({wall:0x795b42,stone:0x51463a,glass:0x78999a,roof:0x303c35,warm:0xa77a4b,dark:0x252a24}),
+ scholar:Object.freeze({wall:0x925b49,stone:0x66564c,glass:0x75969a,roof:0x41484c,warm:0xc19a67,dark:0x302c2a}),
+ mechanic:Object.freeze({wall:0x737c80,stone:0x444e52,glass:0x7899a6,roof:0x303a40,warm:0x9b8b6e,dark:0x20292e}),
+ breakfast:Object.freeze({wall:0xb6a17b,stone:0x85765d,glass:0x8ba5a0,roof:0x66604d,warm:0xc89c60,dark:0x3b3930}),
+ attic:Object.freeze({wall:0x777d82,stone:0x454c52,glass:0x7898a5,roof:0x303a45,warm:0xb18a61,dark:0x222c34})
+});
+const DEFAULT_PALETTE=PALETTES.desk;
+export function getOpenWorldArchitecturePalette(destinationId='desk'){
+ const id=Object.hasOwn(PALETTES,destinationId)?destinationId:'desk';
+ return Object.freeze({destinationId:id,...PALETTES[id]});
+}
+const clampRoad=(v,a,b)=>Math.max(a,Math.min(b,v));
 const roadClearance=(x,z,roads)=>{
  let best=Infinity;
  for(const road of roads){
   const dx=Math.sin(road.yaw)*road.length/2,dz=Math.cos(road.yaw)*road.length/2;
   const ax=road.x-dx,az=road.z-dz,bx=road.x+dx,bz=road.z+dz,rx=bx-ax,rz=bz-az,l2=rx*rx+rz*rz;
-  const t=l2?clamp(((x-ax)*rx+(z-az)*rz)/l2,0,1):0;
+  const t=l2?clampRoad(((x-ax)*rx+(z-az)*rz)/l2,0,1):0;
   best=Math.min(best,Math.hypot(x-ax-rx*t,z-az-rz*t)-road.width/2);
  }
  return best;
 };
 const hash=(n)=>{let x=Math.imul(n^0x9e3779b9,0x85ebca6b);x^=x>>>13;return x>>>0;};
-export function createOpenWorldArchitecturePlan({roads=[],districts=[],seed=1}={}){
+export function createOpenWorldArchitecturePlan({roads=[],districts=[],seed=1,destinationId='desk'}={}){
  if(!Array.isArray(roads)||!Array.isArray(districts))throw new TypeError('Architecture roads and districts must be arrays');
  if(!Number.isInteger(seed))throw new TypeError('Architecture seed must be an integer');
- const buildings=[];
+ const palette=getOpenWorldArchitecturePalette(destinationId),buildings=[];
  const specs={
   garage:{count:3,width:18,depth:22,height:10,style:'industrial'},
   tower:{count:2,width:16,depth:18,height:34,style:'civic'},
@@ -43,12 +62,13 @@ export function createOpenWorldArchitecturePlan({roads=[],districts=[],seed=1}={
    clearance:site.clearance
   })));
  });
- return Object.freeze({buildings:Object.freeze(buildings)});
+ return Object.freeze({destinationId:palette.destinationId,palette,buildings:Object.freeze(buildings)});
 }
 export function buildOpenWorldArchitecture({plan,addBox,mat}){
  if(!plan||!Array.isArray(plan.buildings))throw new TypeError('A valid architecture plan is required');
- const wall=mat(0x777b79,.82,.04),stone=mat(0x343a3d,.88,.08),glass=mat(0x78949a,.22,.58),
-  roof=mat(0x3a4144,.48,.42),warm=mat(0xb18a58,.5,.36),dark=mat(0x1c2428,.9,.04);
+ const palette=plan.palette||DEFAULT_PALETTE;
+ const wall=mat(palette.wall,.82,.04),stone=mat(palette.stone,.88,.08),glass=mat(palette.glass,.22,.58),
+  roof=mat(palette.roof,.48,.42),warm=mat(palette.warm,.5,.36),dark=mat(palette.dark,.9,.04);
  for(const b of plan.buildings){
   const {x,z,yaw,width:w,depth:d,height:h}=b,c=Math.cos(yaw),s=Math.sin(yaw);
   const point=(along,side)=>[x+along*s+side*c,z+along*c-side*s];
@@ -56,14 +76,12 @@ export function buildOpenWorldArchitecture({plan,addBox,mat}){
   addBox(w,h,d,wall,x,.7+h/2,z,0,yaw,0);
   addBox(w+2,.48,d+2,roof,x,.7+h+.24,z,0,yaw,0);
   {const [fx,fz]=point(0,d/2+.1);addBox(w*.72,h*.48,.18,glass,fx,.7+h*.52,fz,0,yaw,0);}
-  // Deep vertical piers and a continuous canopy create a readable full-size facade.
   for(const side of [-1,1]){
    const [px,pz]=point(side*(w*.43),d/2+.2);
    addBox(.62,h*.9,.48,stone,px,.7+h*.5,pz,0,yaw,0);
   }
   const [canopyX,canopyZ]=point(0,d/2+1.2);
   addBox(w*.82,.32,2.6,warm,canopyX,3.2,canopyZ,0,yaw,0);
-  // A restrained roof plant room and service stack break the skyline.
   {const [rx,rz]=point(-w*.22,0);addBox(w*.34,1.8,d*.3,dark,rx,.7+h+1.14,rz,0,yaw,0);}
   if(b.kind==='tower'){
    {const [tx,tz]=point(w*.28,0);addBox(2.2,5,2.2,warm,tx,.7+h+3.1,tz,0,yaw,0);}
