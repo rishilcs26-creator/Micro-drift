@@ -28,19 +28,33 @@ function updateBatchVisibility(batch,x,z){
   return true;
 }
 
+function defaultVisibilityClock(){return globalThis.performance?.now?.()??Date.now();}
+
 // Spread large scenery visibility sweeps across physics frames. The cursor is
-// caller-owned so map rebuilds can reset it and each invocation has a hard cap.
-export function updateOpenWorldVisibilityBatchesBudgeted(batches,x,z,{maxUpdates=128,cursor=0}={}){
+// caller-owned so map rebuilds can reset it. Both an item cap and a soft wall
+// time cap bound each slice; one item is always allowed to guarantee progress.
+export function updateOpenWorldVisibilityBatchesBudgeted(batches,x,z,{maxUpdates=128,cursor=0,maxMillisecondsPerTick=Infinity,now=defaultVisibilityClock}={}){
   if(!Array.isArray(batches))throw new TypeError('Visibility batches must be an array');
   if(!Number.isFinite(x)||!Number.isFinite(z))throw new TypeError('Player coordinates must be finite');
   if(!Number.isInteger(maxUpdates)||maxUpdates<1||maxUpdates>100000)throw new RangeError('Visibility update budget must be an integer from 1 to 100000');
   if(!Number.isInteger(cursor))throw new TypeError('Visibility cursor must be an integer');
+  if(!(maxMillisecondsPerTick===Infinity||(Number.isFinite(maxMillisecondsPerTick)&&maxMillisecondsPerTick>0))||typeof now!=='function')throw new RangeError('Visibility wall-time budget must be positive and finite, or Infinity, with a clock function');
   const length=batches.length;
-  if(!length)return Object.freeze({changed:0,processed:0,nextCursor:0});
-  const start=((cursor%length)+length)%length,processed=Math.min(maxUpdates,length);
-  let changed=0;
-  for(let i=0;i<processed;i++)if(updateBatchVisibility(batches[(start+i)%length],x,z))changed++;
-  return Object.freeze({changed,processed,nextCursor:(start+processed)%length});
+  if(!length)return Object.freeze({changed:0,processed:0,nextCursor:0,elapsedMilliseconds:0,wallTimeDeferredCount:0,wallTimeBudgetExceeded:false});
+  let lastClock=now();
+  if(!Number.isFinite(lastClock))throw new RangeError('Visibility clock must return finite monotonic milliseconds');
+  const startedAt=lastClock,readClock=()=>{const value=now();if(!Number.isFinite(value))throw new RangeError('Visibility clock must return finite monotonic milliseconds');lastClock=Math.max(lastClock,value);return lastClock;};
+  const start=((cursor%length)+length)%length,targetCount=Math.min(maxUpdates,length);
+  let changed=0,processed=0,wallTimeDeferredCount=0;
+  for(let i=0;i<targetCount;i++){
+    // Always process one item to prevent a tiny allowance or clock jitter from
+    // permanently pinning the cursor at the same batch.
+    if(processed>0&&readClock()-startedAt>=maxMillisecondsPerTick){wallTimeDeferredCount=targetCount-processed;break;}
+    if(updateBatchVisibility(batches[(start+i)%length],x,z))changed++;
+    processed++;
+  }
+  const elapsedMilliseconds=readClock()-startedAt;
+  return Object.freeze({changed,processed,nextCursor:(start+processed)%length,elapsedMilliseconds,wallTimeDeferredCount,wallTimeBudgetExceeded:wallTimeDeferredCount>0});
 }
 
 export function updateOpenWorldVisibilityBatches(batches,x,z){
