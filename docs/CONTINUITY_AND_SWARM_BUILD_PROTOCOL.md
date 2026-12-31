@@ -96,3 +96,12 @@ Update this handoff and the living system map after every meaningful integration
 - Exact PR head `2479d41e41dec56bd21a4bf56db6d53137d38047` passed **Validate game code**, **Focused vehicle runtime regression**, and **Reference vehicle geometry diagnostics** (Actions runs #52896208075, #52896208044, #52896208035). The real-GLB diagnostic workflow downloaded and verified the pinned originals, generated per-car candidate reports, and passed actual four-wheel recovery/pivot-isolation verification.
 - GitHub Pages deployment for merge commit `7d97ce87c690b4b0d322d1c1fef78e9dc1f00b53` was queued at handoff update; do not claim publication until its exact-run conclusion is success.
 - Next: keep the integration queue small; continue diagnosing any residual visual wheel-part rotation only from per-car diagnostics and runtime evidence. Do not weaken the isolation gate or claim target-PC performance without profiling.
+
+
+## Session update — 2026-12-31 (vegetation LOD exclusivity)
+
+- Branch: `build/476-vegetation-lod-exclusive-representation`.
+- Fixed an initialization edge case in `src/openWorldVegetationVisibility.js`: a newly registered detailed vegetation batch now immediately hides its far-density proxy, preventing both representations from rendering before the first budgeted distance sweep.
+- Added a regression in `tests/openWorldVegetationVisibility.test.mjs` that deliberately starts the proxy visible and verifies the factory establishes the exclusive detailed-mode invariant.
+- This is a bounded visual correctness fix; it does not alter distance thresholds, hysteresis, collision geometry, or the per-frame visibility update budget.
+- Validate the exact branch head with the full game-code workflow before merging. Keep the PC-first rendering roadmap and target-hardware benchmark requirement unchanged.
