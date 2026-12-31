@@ -98,6 +98,8 @@ export function createWorldDriveQaFleet({
     ...(Number.isFinite(sample.terrainSlopeEstimate)?{terrainSlopeEstimate:sample.terrainSlopeEstimate}:{}),
     ...(typeof sample.terrainSurface==='string'?{terrainSurface:sample.terrainSurface}:{}),
     ...(typeof sample.terrainSurfaceAtVehicle==='string'?{terrainSurfaceAtVehicle:sample.terrainSurfaceAtVehicle}:{}),
+    ...(Number.isFinite(sample.terrainHeightAtVehicle)?{terrainHeightAtVehicle:sample.terrainHeightAtVehicle}:{}),
+    ...(Number.isFinite(sample.terrainGradeAtVehicle)?{terrainGradeAtVehicle:sample.terrainGradeAtVehicle}:{}),
     ...(Array.isArray(sample.terrainWheelSurfaces)?{terrainWheelSurfaces:Object.freeze(sample.terrainWheelSurfaces.filter(value=>typeof value==='string'))}:{}),
     ...(Number.isSafeInteger(sample.terrainWheelSurfaceCount)?{terrainWheelSurfaceCount:sample.terrainWheelSurfaceCount}:{}),
     ...(typeof sample.terrainLandform==='string'?{terrainLandform:sample.terrainLandform}:{}),
