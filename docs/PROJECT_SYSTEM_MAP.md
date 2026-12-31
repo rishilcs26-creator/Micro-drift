@@ -1408,3 +1408,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Build 534 corrected the source-order temporal-dead-zone in the road ribbon loop and its exact merged mainline later deployed successfully.
 - The hotfix did not change the stable main.js URL in either HTML entrypoint. Add a new cache token to both open-world and classic-race entrypoints so clients cannot keep reusing a previously cached pre-fix main module.
 - Add regression coverage that both entrypoints request the refreshed main.js URL. This is a delivery/cache safeguard; it does not replace the Build 534 source-order test.
+
+
+## Build 557 — destination-specific terrain morphology
+
+- Replace the shared generic macro-relief waveform with eleven authored landform samplers: glaciated valley, marine cliffs, incised canyon, old-growth ridges, glacial highlands, sunset dunes, forested ridges, river terraces, reclaimed harbour, rolling prairie and alpine frontier.
+- The selected destination landform now drives the authoritative terrain height sampler before road-clearance fades, grade limiting and sub-grid microrelief are applied.
+- Preserve the 10 km world envelope, road-flat datum, bounded roadside grades, existing terrain LOD and shared player/terrain height sampler.
+- Add deterministic and bounded profile tests plus an all-eleven-destination integrated height-signature test. Browser map-to-map visual review and target-PC terrain cost measurement remain required.
