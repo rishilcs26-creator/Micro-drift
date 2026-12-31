@@ -49,3 +49,16 @@ test('skips malformed records and rejects invalid grid or query configuration',(
  assert.throws(()=>forEachNearbyCollision(grid,NaN,0,()=>{}),TypeError);
  assert.throws(()=>forEachNearbyCollision(grid,0,0,()=>{},{cellRadius:9}),RangeError);
 });
+
+
+test('reports immutable collision broadphase occupancy, overflow and malformed input counts',()=>{
+ const localSegment={x1:1,z1:1,x2:10,z2:1,radius:1};
+ const longSegment={x1:-1000,z1:0,x2:1000,z2:0,radius:1};
+ const localCircle={x:5,z:5,radius:1};
+ const grid=createCollisionSpatialGrid({segments:[localSegment,longSegment,{x1:NaN,z1:0,x2:1,z2:1}],circles:[localCircle,{x:NaN,z:0}]},{cellSize:64,maxCellsPerCollider:4});
+ const stats=getCollisionSpatialGridStats(grid);
+ assert.deepEqual({cellCount:stats.cellCount,segmentCount:stats.segmentCount,circleCount:stats.circleCount,globalSegments:stats.globalSegments,overflowSegments:stats.overflowSegments,invalidSegments:stats.invalidSegments,invalidCircles:stats.invalidCircles,segmentReferences:stats.segmentReferences,circleReferences:stats.circleReferences,maxTotalPerCell:stats.maxTotalPerCell},{cellCount:1,segmentCount:2,circleCount:1,globalSegments:1,overflowSegments:1,invalidSegments:1,invalidCircles:1,segmentReferences:1,circleReferences:1,maxTotalPerCell:2});
+ assert.equal(Object.isFrozen(stats),true);
+ assert.equal(getCollisionSpatialGridStats(null),null);
+ assert.throws(()=>getCollisionSpatialGridStats({}),/grid/);
+});
