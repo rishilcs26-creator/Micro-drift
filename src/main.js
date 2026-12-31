@@ -183,7 +183,7 @@ import { auditOpenWorldRoadGrades } from './openWorldRoadGradeAudit.js?v=authori
 import { auditOpenWorldRoadSurfaceClearance } from './openWorldRoadSurfaceClearanceAudit.js?v=build-532-road-surface-clearance-audit-1';
 import { auditOpenWorldRoadCorridors } from './openWorldRoadCorridorAudit.js?v=road-corridor-terrain-profile-audit-1';
 import { auditOpenWorldRoadNetwork } from './openWorldRoadNetworkAudit.js?v=regional-road-network-topology-audit-1';
-import { createRegionalTerrainLodPlan } from './openWorldTerrainLod.js?v=build-529-budget-compatible-high-detail-terrain-1';
+import { createRegionalTerrainLodPlan } from './getOpenWorldRuntimeState().terrainLod.js?v=build-529-budget-compatible-high-detail-terrain-1';
 import { createMspTerrainLodLifecycle } from './mspTerrainLodLifecycle.js?v=build-600-spatial-terrain-chunk-keys-1';
 import { snapshotOpenWorldTerrainRuntime } from './openWorldTerrainRuntimeTelemetry.js?v=build-502-terrain-buffer-content-audit-1';
 import { createDistantMountainRangePlan } from './openWorldDistantMountains.js?v=full-scale-distant-mountains-1&build-606-mountain-range-profile-guard-1';
@@ -292,7 +292,7 @@ function syncQaFleetRuntime(){
 }
 addEventListener('error',event=>{lastRuntimeError=String(event.message||event.error?.message||'window error');lastRuntimeErrorStack=String(event.error?.stack||'');});
 addEventListener('unhandledrejection',event=>{lastRuntimeError=String(event.reason?.message||event.reason||'unhandled rejection');lastRuntimeErrorStack=String(event.reason?.stack||'');});
-window.__macroDriftRuntime={snapshot:()=>{const physics={x:engine.x,z:engine.z},rendered=car?{x:car.position.x,y:car.position.y,z:car.position.z}:null,view=camera?{x:camera.position.x,y:camera.position.y,z:camera.position.z,targetX:camera.getWorldDirection(new THREE.Vector3()).x,targetY:camera.getWorldDirection(new THREE.Vector3()).y,targetZ:camera.getWorldDirection(new THREE.Vector3()).z}:null;return {deviceClass:{platform:navigator.platform,mobileGraphics,pcGraphicsDevice,maxTouchPoints:navigator.maxTouchPoints},mobileQuality:{tier:mobilePerformanceState.qualityTier,renderScale:mobilePerformanceState.scale,averageFrameMs:Number(mobilePerformanceState.averageFrameMs.toFixed(1))},pcPerformance:snapshotPCPerformanceTelemetry({gpuTimer:pcGpuFrameTimer,resolutionState:pcResolutionState,renderer,profile:pcGraphicsProfile}),pcGpuTiming:pcGpuFrameTimer?.getStats?.()??null,renderDiagnostics:{webglContextLost:!!renderer?.getContext?.()?.isContextLost?.(),canvasWidth:canvas?.width??0,canvasHeight:canvas?.height??0,canvasClientWidth:canvas?.clientWidth??0,canvasClientHeight:canvas?.clientHeight??0,rendererPixelRatio:renderer?.getPixelRatio?.()??0,rendererInfo:renderer?.info?{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures}:null},terrainLod:snapshotOpenWorldTerrainRuntime({plan:openWorldTerrainLod,meshes:openWorldTerrainLodMeshes,mapId:activeMapId,buildBudget:OPEN_WORLD_TERRAIN_LOD_BUILD_BUDGET}),terrainChunkLifecycle:openWorldTerrainLifecycle?.snapshot?.()??null,collisionBroadphase:getCollisionSpatialGridStats(OPEN_WORLD_COLLISION_QUERY.spatialGrid),roadSurfaceClearanceAudit:openWorldRoadSurfaceReport,roadGraph:openWorldRoadGraph?.snapshot??null,roadGraphBuildMs:openWorldRoadGraphBuildMs,vegetationVisibility:(()=>{const visibility=getWorldEnvironmentState('vegetationVisibility');return {batchCount:visibility?.batches.length??0,cursor:visibility?.cursor??0,lastUpdate:visibility?.lastUpdate??null};})(),started:state.started,paused:!!state.paused,vehicleAsset:car?{status:car.userData.referenceModelStatus||null,fallbackReason:car.userData.referenceModelFallbackReason||null,error:car.userData.referenceModelError||null,diagnostics:car.userData.referenceModelDiagnostics||null,dimensions:car.userData.referenceModelDimensions||null,loaded:car.userData.referenceModelLoaded===true,selectedVehicleId}:null,worldReadiness:{...getWorldReadinessSnapshot({worldReady,scene,renderer,car,clock}),stage:worldInitializationStage,bootError:worldInitializationError?String(worldInitializationError.message||worldInitializationError):null,bootErrorStack:worldInitializationError?String(worldInitializationError.stack||''):null},sessionReason,sessionChangedAt,frames:runtimeFrameCount,physicsSteps:runtimePhysicsStepCount,lastFrameAt,lastPhysicsStepAt,lastRuntimeError,lastRuntimeErrorStack,lastMenuExitAction,lastMenuPointerType,startup:startupDiagnostics.snapshot(),sessionTransitions:sessionDiagnostics.snapshot(),stick:{...state.driveStickInput},inputSource:state.driveStickInput?.source||'—',inputActive:!!state.driveStickInput?.active,throttle:state.throttle,brake:state.brake,reverse:state.reverse,steer:state.steer,handbrake:state.handbrake,boostRequested:state.boostRequested,boostActive:state.boostActive,boostCharge:state.charge,speed:state.speed,speedKmh:state.speed*3.6,cameraMode:raceCameraMode,physicsPosition:physics,renderedCarPosition:rendered,physicsRenderError:rendered?Math.hypot(rendered.x-physics.x,rendered.z-physics.z):null,camera:view,lastInputEvent,lastInputAt,qaFleet:qaFleetRuntime?.snapshot?.()??null}}};
+window.__macroDriftRuntime={snapshot:()=>{const physics={x:engine.x,z:engine.z},rendered=car?{x:car.position.x,y:car.position.y,z:car.position.z}:null,view=camera?{x:camera.position.x,y:camera.position.y,z:camera.position.z,targetX:camera.getWorldDirection(new THREE.Vector3()).x,targetY:camera.getWorldDirection(new THREE.Vector3()).y,targetZ:camera.getWorldDirection(new THREE.Vector3()).z}:null;return {deviceClass:{platform:navigator.platform,mobileGraphics,pcGraphicsDevice,maxTouchPoints:navigator.maxTouchPoints},mobileQuality:{tier:mobilePerformanceState.qualityTier,renderScale:mobilePerformanceState.scale,averageFrameMs:Number(mobilePerformanceState.averageFrameMs.toFixed(1))},pcPerformance:snapshotPCPerformanceTelemetry({gpuTimer:pcGpuFrameTimer,resolutionState:pcResolutionState,renderer,profile:pcGraphicsProfile}),pcGpuTiming:pcGpuFrameTimer?.getStats?.()??null,renderDiagnostics:{webglContextLost:!!renderer?.getContext?.()?.isContextLost?.(),canvasWidth:canvas?.width??0,canvasHeight:canvas?.height??0,canvasClientWidth:canvas?.clientWidth??0,canvasClientHeight:canvas?.clientHeight??0,rendererPixelRatio:renderer?.getPixelRatio?.()??0,rendererInfo:renderer?.info?{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures}:null},terrainLod:snapshotOpenWorldTerrainRuntime({plan:getOpenWorldRuntimeState().terrainLod,meshes:getOpenWorldRuntimeState().terrainLodMeshes,mapId:activeMapId,buildBudget:OPEN_WORLD_TERRAIN_LOD_BUILD_BUDGET}),terrainChunkLifecycle:getOpenWorldRuntimeState().terrainLifecycle?.snapshot?.()??null,collisionBroadphase:getCollisionSpatialGridStats(OPEN_WORLD_COLLISION_QUERY.spatialGrid),roadSurfaceClearanceAudit:getOpenWorldRuntimeState().roadSurfaceReport,roadGraph:getOpenWorldRuntimeState().roadGraph?.snapshot??null,roadGraphBuildMs:getOpenWorldRuntimeState().roadGraphBuildMs,vegetationVisibility:(()=>{const visibility=getWorldEnvironmentState('vegetationVisibility');return {batchCount:visibility?.batches.length??0,cursor:visibility?.cursor??0,lastUpdate:visibility?.lastUpdate??null};})(),started:state.started,paused:!!state.paused,vehicleAsset:car?{status:car.userData.referenceModelStatus||null,fallbackReason:car.userData.referenceModelFallbackReason||null,error:car.userData.referenceModelError||null,diagnostics:car.userData.referenceModelDiagnostics||null,dimensions:car.userData.referenceModelDimensions||null,loaded:car.userData.referenceModelLoaded===true,selectedVehicleId}:null,worldReadiness:{...getWorldReadinessSnapshot({worldReady,scene,renderer,car,clock}),stage:worldInitializationStage,bootError:worldInitializationError?String(worldInitializationError.message||worldInitializationError):null,bootErrorStack:worldInitializationError?String(worldInitializationError.stack||''):null},sessionReason,sessionChangedAt,frames:runtimeFrameCount,physicsSteps:runtimePhysicsStepCount,lastFrameAt,lastPhysicsStepAt,lastRuntimeError,lastRuntimeErrorStack,lastMenuExitAction,lastMenuPointerType,startup:startupDiagnostics.snapshot(),sessionTransitions:sessionDiagnostics.snapshot(),stick:{...state.driveStickInput},inputSource:state.driveStickInput?.source||'—',inputActive:!!state.driveStickInput?.active,throttle:state.throttle,brake:state.brake,reverse:state.reverse,steer:state.steer,handbrake:state.handbrake,boostRequested:state.boostRequested,boostActive:state.boostActive,boostCharge:state.charge,speed:state.speed,speedKmh:state.speed*3.6,cameraMode:raceCameraMode,physicsPosition:physics,renderedCarPosition:rendered,physicsRenderError:rendered?Math.hypot(rendered.x-physics.x,rendered.z-physics.z):null,camera:view,lastInputEvent,lastInputAt,qaFleet:qaFleetRuntime?.snapshot?.()??null}}};
 
 let pcGpuFrameTimer=null,pcResolutionState=createPCResolutionState({basePixelRatio:Math.min(devicePixelRatio||1,pcGraphicsProfile.maxPixelRatio)}),pcAppliedResolutionScale=1;
 
@@ -343,15 +343,15 @@ let activeMapId=ACTIVE_MAPS[playerPreferences.map]?playerPreferences.map:Object.
 let builtWorldMapId=null;
 const OPEN_WORLD_TERRAIN_LOD_BUILD_BUDGET=Object.freeze({maxBuilds:2,maxBuildBytes:4718592,maxMillisecondsPerTick:3});
 let activeWorldRuntimeBundle=null;
-let openWorldTerrainPlan=null,openWorldTerrainHeightSampler=null,openWorldTerrainLod=null,openWorldTerrainLodMeshes=new Map(),openWorldTerrainLodApply=null,openWorldTerrainLifecycle=null,openWorldRoadGradeReport=null,openWorldRoadNetworkReport=null,openWorldRoadGraph=null,openWorldRoadGraphBuildMs=0,openWorldRoadCorridorReport=null,openWorldRoadSurfaceReport=null,openWorldWaterNetworkReport=null;
-let openWorldLoopGates=null;
+
+
 const destinationLoopGateDetector=createDestinationLoopGateDetector();
 let lastDestinationLoopGateEvent=null;
 const OPEN_WORLD_MAP_AUDIT_HISTORY_KEY='macro-drift.open-world-map-audits.v1';
 let openWorldMapAuditHistory={};
 try{const saved=JSON.parse(localStorage.getItem(OPEN_WORLD_MAP_AUDIT_HISTORY_KEY)||'{}');if(saved&&typeof saved==='object'&&!Array.isArray(saved))openWorldMapAuditHistory=saved;}catch{}
 let openWorldAuditMapId=null;
-function persistOpenWorldMapAudits(){if(!openWorldAuditMapId)return;const audits={roadGradeAudit:openWorldRoadGradeReport,roadNetworkAudit:openWorldRoadNetworkReport,roadCorridorAudit:openWorldRoadCorridorReport,roadSurfaceClearanceAudit:openWorldRoadSurfaceReport,waterNetworkAudit:openWorldWaterNetworkReport};if(!Object.values(audits).some(Boolean))return;openWorldMapAuditHistory={...openWorldMapAuditHistory,[openWorldAuditMapId]:audits};try{localStorage.setItem(OPEN_WORLD_MAP_AUDIT_HISTORY_KEY,JSON.stringify(openWorldMapAuditHistory));}catch{}}
+function persistOpenWorldMapAudits(){if(!openWorldAuditMapId)return;const audits={roadGradeAudit:getOpenWorldRuntimeState().roadGradeReport,roadNetworkAudit:getOpenWorldRuntimeState().roadNetworkReport,roadCorridorAudit:getOpenWorldRuntimeState().roadCorridorReport,roadSurfaceClearanceAudit:getOpenWorldRuntimeState().roadSurfaceReport,waterNetworkAudit:getOpenWorldRuntimeState().waterNetworkReport};if(!Object.values(audits).some(Boolean))return;openWorldMapAuditHistory={...openWorldMapAuditHistory,[openWorldAuditMapId]:audits};try{localStorage.setItem(OPEN_WORLD_MAP_AUDIT_HISTORY_KEY,JSON.stringify(openWorldMapAuditHistory));}catch{}}
 let OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS={segments:[],circles:[]};
 let OPEN_WORLD_ARCHITECTURE_COLLIDERS={segments:[],circles:[]};
 let OPEN_WORLD_BARRIER_COLLIDERS={segments:[],circles:[]};
@@ -942,6 +942,7 @@ let activeWorldBuildContext=null;
 function getActiveWorldResource(key){return getWorldBuildResource(worldBuildContextRegistry,key);}
 function getWorldEnvironmentTime(){return getActiveWorldResource('environment')?.elapsedSeconds??0;}
 function getWorldEnvironmentState(key){return getActiveWorldResource('environment')?.getState(key)??null;}
+function getOpenWorldRuntimeState(){return getWorldEnvironmentState('openWorldRuntime')??{};}
 function setWorldEnvironmentState(key,value){return getActiveWorldResource('environment')?.setState(key,value)??false;}
 const worldSceneScope=createWorldSceneScope({disposeScene:disposeSceneResources});
 const importedMapAssetLoader=new GLTFLoader();
@@ -986,7 +987,7 @@ function buildWorld() {
   qaFleetRuntime?.clearMapCollisionQueries();qaFleetRuntime?.clearMapTerrainSamplers();persistOpenWorldMapAudits();openWorldAuditMapId=null;
   worldReplacementLifecycle.replace({
    disposeRuntime:()=>{activeWorldRuntimeBundle?.dispose();activeWorldRuntimeBundle=null;},
-   clearRuntimeReferences:()=>{openWorldTerrainHeightSampler=null;openWorldTerrainLod=null;openWorldTerrainLodMeshes=new Map();openWorldTerrainLodApply=null;openWorldTerrainLifecycle=null;openWorldRoadGradeReport=null;openWorldRoadNetworkReport=null;openWorldRoadGraph=null;openWorldRoadGraphBuildMs=0;openWorldRoadCorridorReport=null;openWorldRoadSurfaceReport=null;openWorldWaterNetworkReport=null;},
+   clearRuntimeReferences:()=>{},
    clearCollisionState:()=>{
     OPEN_WORLD_ROADSIDE_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_RETAINING_WALL_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_ROAD_CUT_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_DRAINAGE_HEADWALL_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_ROAD_REFLECTOR_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_ROAD_DELINEATOR_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_ROADSIDE_LAMP_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_SCENIC_STOP_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_TRAFFIC_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_NIGHT_MARKER_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_STREAM_ROCK_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_STREAM_BANK_COLLIDERS={segments:[],circles:[]};
     getActiveWorldResource('collision')?.dispose();OPEN_WORLD_COLLISION_QUERY.spatialGrid=null;OPEN_WORLD_COLLISION_QUERY.dynamicSegments=[];OPEN_WORLD_COLLISION_QUERY.dynamicCircles=[];
@@ -1000,14 +1001,15 @@ function buildWorld() {
   const worldBuildContext=worldBuildContextRegistry.begin(map.id);
   const environmentBundle=createWorldEnvironmentBundle({mapId:map.id});
   worldBuildContext.set('environment',environmentBundle);
+  setWorldEnvironmentState('openWorldRuntime',{terrainPlan:null,terrainHeightSampler:null,terrainLod:null,terrainLodMeshes:new Map(),terrainLodApply:null,terrainLifecycle:null,roadGradeReport:null,roadNetworkReport:null,roadGraph:null,roadGraphBuildMs:0,roadCorridorReport:null,roadSurfaceReport:null,waterNetworkReport:null,loopGates:null});
   const openWorldLayout=activeGameMode==='openWorld'?buildOpenWorldGeometry(map):null,trackData=openWorldLayout||buildTrackGeometry(map);
-  openWorldLoopGates=openWorldLayout?.destinationLoopGates??null;
+  getOpenWorldRuntimeState().loopGates=openWorldLayout?.destinationLoopGates??null;
   destinationLoopGateDetector.reset();lastDestinationLoopGateEvent=null;
    const biome=getOpenWorldBiomeProfile(map.id),destinationProfile=getOpenWorldDestinationProfile(map.id);
-  openWorldRoadNetworkReport=openWorldLayout?auditOpenWorldRoadNetwork(trackData.roads,{endpointTolerance:1.5}):null;
-  openWorldRoadGraph=null;openWorldRoadGraphBuildMs=0;
-  if(openWorldLayout){const roadGraphStartedAt=performance.now();openWorldRoadGraph=createMspRoadGraph({mapId:map.id,roads:trackData.roads,snapTolerance:1.5});openWorldRoadGraphBuildMs=Math.max(0,performance.now()-roadGraphStartedAt);}
-  openWorldTerrainPlan=openWorldLayout?createOpenWorldTerrainPlan({halfExtent:5000,tileSize:500,baseSurface:map.offroad,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+1}):null;
+  getOpenWorldRuntimeState().roadNetworkReport=openWorldLayout?auditOpenWorldRoadNetwork(trackData.roads,{endpointTolerance:1.5}):null;
+  getOpenWorldRuntimeState().roadGraph=null;getOpenWorldRuntimeState().roadGraphBuildMs=0;
+  if(openWorldLayout){const roadGraphStartedAt=performance.now();getOpenWorldRuntimeState().roadGraph=createMspRoadGraph({mapId:map.id,roads:trackData.roads,snapTolerance:1.5});getOpenWorldRuntimeState().roadGraphBuildMs=Math.max(0,performance.now()-roadGraphStartedAt);}
+  getOpenWorldRuntimeState().terrainPlan=openWorldLayout?createOpenWorldTerrainPlan({halfExtent:5000,tileSize:500,baseSurface:map.offroad,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+1}):null;
   sceneryRoute=openWorldLayout?[]:map.route.map(([x,z])=>[x*MAP_WORLD_SCALE,z*MAP_WORLD_SCALE]);sceneryLaneWidth=openWorldLayout?0:map.laneWidth;sceneryPlacement=false;
   setWorldEnvironmentState('shadowRig',null);setWorldEnvironmentState('discoveryWildlife',{instance:null,clock:0,time:0});setWorldEnvironmentState('pcCloudState',null);setWorldEnvironmentState('softGroundRutVisuals',{mesh:null,clock:0});setWorldEnvironmentState('roadMarkingMaterials',[]);setWorldEnvironmentState('foliageWindMaterials',[]);setWorldEnvironmentState('waterfallFlowMaterials',[]);setWorldEnvironmentState('poolRippleMaterials',[]);setWorldEnvironmentState('mountainStreamFlowMaterials',[]);setWorldEnvironmentState('pcCascadedShadowState',null);setWorldEnvironmentState('pcHeightFogState',null);setWorldEnvironmentState('pcTyreContactShadowState',null);setWorldEnvironmentState('pcComposerState',null);setWorldEnvironmentState('pcBloomSelectionCar',null);setWorldEnvironmentState('pcVehicleReflectionState',createPCVehicleReflectionState());setWorldEnvironmentState('mobileHeatHazeState',null);setWorldEnvironmentState('vegetationVisibility',{batches:[],cursor:0,lastUpdate:null,gate:createOpenWorldVisibilitySweepGate({minMovement:12,minIntervalMs:120})});
   const atmosphereProfile=openWorldLayout?getOpenWorldAtmosphereProfile(map.id):null;
@@ -1172,7 +1174,7 @@ function buildWorld() {
     const baseApron=createLandscapeApronPlan({roads:trackData.roads,extent:5000,segments:1024,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+211,roadClearance:34,maxRelief:destinationProfile.relief,edgeFade:destinationProfile.landform==='rolling-prairie'?900:destinationProfile.landform==='marine-cliffs'?520:620,detailExtent:680,detailSeed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+73,detailRoadClearance:34,detailMaxRelief:Math.max(8,Math.min(24,destinationProfile.relief*.16)),landform:destinationProfile.landform});
     const importedHeightAt=createImportedMapHeightSampler(map.id,trackData.roads);
     const apron=Object.freeze({...baseApron,heightAt:(x,z)=>Math.max(baseApron.heightAt(x,z),importedHeightAt?.(x,z)??0)});
-    openWorldTerrainHeightSampler=apron.heightAt;
+    getOpenWorldRuntimeState().terrainHeightSampler=apron.heightAt;
     // Build the detailed mountain heightfield before terrain consumers and ecology.
     mountainProfile=getOpenWorldMountainProfile(map.id);
     const mountainRelief=Number.isFinite(destinationProfile?.relief)?Math.max(0,Math.min(250,destinationProfile.relief)):118;
@@ -1180,28 +1182,28 @@ function buildWorld() {
     const mountainSeed=Math.max(0,Object.keys(ACTIVE_MAPS).indexOf(map.id)+307);
     mountainPlan=createDistantMountainRangePlan({seed:mountainSeed,layers:mountainRelief<28?1:mountainRelief<60?2:3,peaksPerLayer:mountainRelief<28?20:36,innerRadius:mountainRelief<28?2500:destinationProfile.landform==='marine-cliffs'?2050:1650,layerSpacing:520,minHeight:mountainRelief<28?35:Math.max(75,mountainRelief*.85),maxHeight:mountainRelief<28?95:Math.max(180,mountainRelief*2.45),widthScale:mountainWidthScale});
     mountainBelt=createContinuousMountainBeltPlan({peaks:mountainPlan.peaks,innerRadius:1350,outerRadius:3650,angularSegments:384,radialSegments:64,baseHeight:18,radialSpread:mountainProfile.radialSpread,angularSpread:mountainProfile.angularSpread,geologyAmplitude:mountainProfile.geologyAmplitude,blendPower:mountainProfile.blendPower,foothillLift:mountainProfile.foothillLift,foothillStart:.025,foothillEnd:.56,valleyDepth:mountainProfile.valleyDepth,roads:trackData.roads,roadClearance:34,roadBlend:76});
-    terrainBundle=createWorldTerrainBundle({mapId:map.id,baseHeightAt:openWorldTerrainHeightSampler,detailHeightAt:(x,z)=>sampleContinuousMountainBeltHeight(mountainBelt,x,z)});worldBuildContext.set('terrain',terrainBundle);
-    openWorldTerrainHeightSampler=terrainBundle.heightAt;
-    qaFleetRuntime?.setMapTerrainSampler(map.id,{heightAt:openWorldTerrainHeightSampler,groundContactHeightAt:sampleOpenWorldGroundHeight,surfaceAt});
+    terrainBundle=createWorldTerrainBundle({mapId:map.id,baseHeightAt:getOpenWorldRuntimeState().terrainHeightSampler,detailHeightAt:(x,z)=>sampleContinuousMountainBeltHeight(mountainBelt,x,z)});worldBuildContext.set('terrain',terrainBundle);
+    getOpenWorldRuntimeState().terrainHeightSampler=terrainBundle.heightAt;
+    qaFleetRuntime?.setMapTerrainSampler(map.id,{heightAt:getOpenWorldRuntimeState().terrainHeightSampler,groundContactHeightAt:sampleOpenWorldGroundHeight,surfaceAt});
     // Audit centreline and both wheel-path edges against the exact same terrain
     // surface used by player and QA wheel contacts before terrain LOD is built.
-    openWorldRoadGradeReport=auditOpenWorldRoadGrades(trackData.roads,apron.heightAt,{sampleSpacing:20,roadElevation:0,maxLongitudinalGrade:.12,maxCrossfall:.16});
-    openWorldRoadSurfaceReport=auditOpenWorldRoadSurfaceClearance(trackData.roads,apron.heightAt,getRoadSurfaceElevationProfile(true),{sampleSpacing:20,minClearance:.001});
-    openWorldRoadCorridorReport=auditOpenWorldRoadCorridors(trackData.roads,apron.heightAt,{sampleSpacing:40,roadElevation:0,lateralOffsets:[0,4,8,16,24,32,48,64,80],maxLateralGrade:.35});
-    openWorldTerrainLod=createRegionalTerrainLodPlan({heightAt:apron.heightAt,extent:5000,chunkSize:1000,segments:[256,128,64,32],thresholds:[1450,2950,4350]});
+    getOpenWorldRuntimeState().roadGradeReport=auditOpenWorldRoadGrades(trackData.roads,apron.heightAt,{sampleSpacing:20,roadElevation:0,maxLongitudinalGrade:.12,maxCrossfall:.16});
+    getOpenWorldRuntimeState().roadSurfaceReport=auditOpenWorldRoadSurfaceClearance(trackData.roads,apron.heightAt,getRoadSurfaceElevationProfile(true),{sampleSpacing:20,minClearance:.001});
+    getOpenWorldRuntimeState().roadCorridorReport=auditOpenWorldRoadCorridors(trackData.roads,apron.heightAt,{sampleSpacing:40,roadElevation:0,lateralOffsets:[0,4,8,16,24,32,48,64,80],maxLateralGrade:.35});
+    getOpenWorldRuntimeState().terrainLod=createRegionalTerrainLodPlan({heightAt:apron.heightAt,extent:5000,chunkSize:1000,segments:[256,128,64,32],thresholds:[1450,2950,4350]});
     const applyTerrainChunk=chunk=>{
       const geometry=new THREE.BufferGeometry();
       geometry.setAttribute('position',new THREE.BufferAttribute(chunk.positions,3));
       geometry.setIndex(new THREE.BufferAttribute(chunk.indices,1));
       geometry.computeVertexNormals();geometry.computeBoundingSphere();
-      let mesh=openWorldTerrainLodMeshes.get(chunk.id);
+      let mesh=getOpenWorldRuntimeState().terrainLodMeshes.get(chunk.id);
       let previousGeometry=null;
       if(mesh){previousGeometry=mesh.geometry;mesh.geometry=geometry;}
-      else{mesh=new THREE.Mesh(geometry,naturalGround);mesh.name='regional-terrain-lod-chunk-'+chunk.id;mesh.receiveShadow=true;mesh.castShadow=false;openWorldTerrainLodMeshes.set(chunk.id,mesh);scene.add(mesh);}
+      else{mesh=new THREE.Mesh(geometry,naturalGround);mesh.name='regional-terrain-lod-chunk-'+chunk.id;mesh.receiveShadow=true;mesh.castShadow=false;getOpenWorldRuntimeState().terrainLodMeshes.set(chunk.id,mesh);scene.add(mesh);}
       return previousGeometry?()=>previousGeometry.dispose():null;
     };
-    openWorldTerrainLodApply=applyTerrainChunk;
-    openWorldTerrainLifecycle=createMspTerrainLodLifecycle({mapId:map.id,initialChunks:openWorldTerrainLod.chunks,applyChunk:applyTerrainChunk,maxResidentChunks:openWorldTerrainLod.chunks.length+2,loadBudget:2,unloadBudget:2});
+    getOpenWorldRuntimeState().terrainLodApply=applyTerrainChunk;
+    getOpenWorldRuntimeState().terrainLifecycle=createMspTerrainLodLifecycle({mapId:map.id,initialChunks:getOpenWorldRuntimeState().terrainLod.chunks,applyChunk:applyTerrainChunk,maxResidentChunks:getOpenWorldRuntimeState().terrainLod.chunks.length+2,loadBudget:2,unloadBudget:2});
     // Broad roadside cut banks add full-scale terrain transitions beyond the
     // clear driving corridor. One shared ground material keeps this visual pass light.
     const cuttings=createOpenWorldRoadCuttingPlan(trackData.roads,{maxRoads:8,minLength:54,innerOffset:7,crestOffset:18,outerOffset:27,segmentsPerRoad:12,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+101,maxHeight:5.2,heightAt:apron.heightAt,baseOffset:-.115});
@@ -1257,7 +1259,7 @@ function buildWorld() {
         geologyMesh.name='full-scale-road-cut-exposed-geological-strata';geologyMesh.receiveShadow=true;geologyMesh.castShadow=false;scene.add(geologyMesh);
       // Concrete headwalls and recessed pipe sleeves add drainage infrastructure
       // to selected cut banks; one instanced pipe batch limits draw calls.
-      const drainage=createRoadDrainagePlan(trackData.roads,{maxCulverts:8,minLength:68,bankInnerOffset:7,bankOuterOffset:27,pipeRadius:.82,pipeLength:18,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+307,terrainHeightAt:openWorldTerrainHeightSampler});
+      const drainage=createRoadDrainagePlan(trackData.roads,{maxCulverts:8,minLength:68,bankInnerOffset:7,bankOuterOffset:27,pipeRadius:.82,pipeLength:18,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+307,terrainHeightAt:getOpenWorldRuntimeState().terrainHeightSampler});
       OPEN_WORLD_DRAINAGE_HEADWALL_COLLIDERS=createOpenWorldDrainageHeadwallColliders(drainage.culverts);
       if(drainage.count){
         const pipeGeometry=new THREE.CylinderGeometry(.82,.82,18,10,1,true);pipeGeometry.rotateZ(Math.PI/2);
@@ -1734,7 +1736,7 @@ function buildWorld() {
     const streamGeometry=new THREE.BufferGeometry();
     streamGeometry.setAttribute('position',new THREE.Float32BufferAttribute(streamPlan.positions,3));
     streamGeometry.setAttribute('aMountainStreamFlowDirection',new THREE.Float32BufferAttribute(streamPlan.flowDirections,2));
-    openWorldWaterNetworkReport=auditMountainStreamFlow(streamPlan.paths,{maxUphillGrade:.08,minNetDrop:.01,fallThreshold:4.5});openWorldAuditMapId=map.id;persistOpenWorldMapAudits();
+    getOpenWorldRuntimeState().waterNetworkReport=auditMountainStreamFlow(streamPlan.paths,{maxUphillGrade:.08,minNetDrop:.01,fallThreshold:4.5});openWorldAuditMapId=map.id;persistOpenWorldMapAudits();
     streamGeometry.setIndex(streamPlan.indices);streamGeometry.computeVertexNormals();streamGeometry.computeBoundingSphere();
     const streamFlow=createMountainStreamFlowConfig({speed:1.2,intensity:.12,scale:.42});
     const streamFlowUniforms={time:{value:0},intensity:{value:streamFlow.intensity},scale:{value:streamFlow.scale},wind:{value:new THREE.Vector2()},turbulence:{value:0}};
@@ -2130,8 +2132,8 @@ function buildWorld() {
     oak:[0x66513c,.56,0],cloth:[0x536d80,.94,0],honey:[0xc98a20,.03,0],
     floorboard:[0x795638,.8,0],cardboard:[0x9a6d42,.88,0],plastic:[0xd64a32,.2,0],trainwood:[0xd5b17a,.62,0]
   };
-  if(openWorldTerrainPlan){
-    const blendPlan=createOpenWorldTerrainBlendPlan({terrainPlan:openWorldTerrainPlan,palettes:Object.fromEntries(Object.entries(surfaceLooks).map(([key,value])=>[key,value[0]])),subdivisionsPerTile:openWorldLayout?4:8,blendWidth:72});
+  if(getOpenWorldRuntimeState().terrainPlan){
+    const blendPlan=createOpenWorldTerrainBlendPlan({terrainPlan:getOpenWorldRuntimeState().terrainPlan,palettes:Object.fromEntries(Object.entries(surfaceLooks).map(([key,value])=>[key,value[0]])),subdivisionsPerTile:openWorldLayout?4:8,blendWidth:72});
     const groundGeometry=new THREE.BufferGeometry();
     groundGeometry.setAttribute('position',new THREE.Float32BufferAttribute(blendPlan.positions,3));
     groundGeometry.setAttribute('color',new THREE.Float32BufferAttribute(blendPlan.colors,3));
@@ -3828,9 +3830,9 @@ function updateSoftGroundRutVisuals(){
   mesh.count=count;mesh.instanceMatrix.needsUpdate=true;
   if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
 }
-function surfaceAt(x,z){const map=ACTIVE_MAPS[activeMapId];if(activeGameMode==='openWorld'&&openWorldTerrainPlan)return openWorldSurfaceAt(x,z,openWorldTerrainPlan);const zone=map.specialZones?.find(item=>Math.hypot(x-item.x,z-item.z)<=item.radius);return zone?.surface||(isOnTrack(x,z,map)?'asphalt':map.offroad||'paper');}
+function surfaceAt(x,z){const map=ACTIVE_MAPS[activeMapId];if(activeGameMode==='openWorld'&&getOpenWorldRuntimeState().terrainPlan)return openWorldSurfaceAt(x,z,getOpenWorldRuntimeState().terrainPlan);const zone=map.specialZones?.find(item=>Math.hypot(x-item.x,z-item.z)<=item.radius);return zone?.surface||(isOnTrack(x,z,map)?'asphalt':map.offroad||'paper');}
 const sampleOpenWorldGroundHeight=createOpenWorldGroundContactSampler({
-  terrainHeightAt:(x,z)=>typeof openWorldTerrainHeightSampler==='function'?openWorldTerrainHeightSampler(x,z):0,
+  terrainHeightAt:(x,z)=>typeof getOpenWorldRuntimeState().terrainHeightSampler==='function'?getOpenWorldRuntimeState().terrainHeightSampler(x,z):0,
   surfaceAt,
   isOpenWorld:()=>activeGameMode==='openWorld'
 });
@@ -3900,13 +3902,13 @@ function runFrameBody(dt){
       surface:surfaceAt(engine.x,engine.z),
       surfaceAt:(x,z)=>surfaceAt(x,z),
       terrainHeightAt:sampleOpenWorldGroundHeight,
-      terrainGradeAt:activeGameMode==='openWorld'?openWorldTerrainHeightSampler:null
+      terrainGradeAt:activeGameMode==='openWorld'?getOpenWorldRuntimeState().terrainHeightSampler:null
     },{...(activeGameMode==='openWorld'?OPEN_WORLD_PHYSICS_BOUNDS:WORLD_PHYSICS_BOUNDS),colliders:activeGameMode==='openWorld'?OPEN_WORLD_COLLISION_QUERY:TRACK_COLLIDERS});
 
     runtimePhysicsStepCount++;lastPhysicsStepAt=performance.now();
     latestSim=sim;
-    if(activeGameMode==='openWorld'&&openWorldLoopGates?.outbound){const event=destinationLoopGateDetector.update({mapId:activeMapId,nextMapId:openWorldLoopGates.nextMapId,outboundGate:openWorldLoopGates.outbound.position,position:{x:sim.x,z:sim.z},now:performance.now()});if(event){lastDestinationLoopGateEvent=event;startupDiagnostics.record('destination-loop-gate-crossed',{from:event.fromMapId,to:event.toMapId,outwardAlignment:event.outwardAlignment});showToast('LOOP GATE REACHED · NEXT DESTINATION: '+(IMPORTED_MAPS[event.toMapId]?.name||event.toMapId).toUpperCase());}}
-    if(activeGameMode==='openWorld'&&openWorldTerrainLod&&openWorldTerrainLodApply){const changedTerrainChunks=openWorldTerrainLod.updateBudgeted(sim.x,sim.z,OPEN_WORLD_TERRAIN_LOD_BUILD_BUDGET);if(openWorldTerrainLifecycle)openWorldTerrainLifecycle.applyChanged(changedTerrainChunks);else for(const chunk of changedTerrainChunks)openWorldTerrainLodApply(chunk);}
+    if(activeGameMode==='openWorld'&&getOpenWorldRuntimeState().loopGates?.outbound){const event=destinationLoopGateDetector.update({mapId:activeMapId,nextMapId:getOpenWorldRuntimeState().loopGates.nextMapId,outboundGate:getOpenWorldRuntimeState().loopGates.outbound.position,position:{x:sim.x,z:sim.z},now:performance.now()});if(event){lastDestinationLoopGateEvent=event;startupDiagnostics.record('destination-loop-gate-crossed',{from:event.fromMapId,to:event.toMapId,outwardAlignment:event.outwardAlignment});showToast('LOOP GATE REACHED · NEXT DESTINATION: '+(IMPORTED_MAPS[event.toMapId]?.name||event.toMapId).toUpperCase());}}
+    if(activeGameMode==='openWorld'&&getOpenWorldRuntimeState().terrainLod&&getOpenWorldRuntimeState().terrainLodApply){const changedTerrainChunks=getOpenWorldRuntimeState().terrainLod.updateBudgeted(sim.x,sim.z,OPEN_WORLD_TERRAIN_LOD_BUILD_BUDGET);if(getOpenWorldRuntimeState().terrainLifecycle)getOpenWorldRuntimeState().terrainLifecycle.applyChanged(changedTerrainChunks);else for(const chunk of changedTerrainChunks)getOpenWorldRuntimeState().terrainLodApply(chunk);}
     if(activeGameMode==='openWorld'){const visibility=getWorldEnvironmentState('vegetationVisibility');if(visibility?.batches.length){const visibilityNow=performance.now();if(visibility.gate.shouldRun(sim.x,sim.z,visibilityNow,visibility.cursor)){const visibilitySweep=updateOpenWorldVisibilityBatchesBudgeted(visibility.batches,sim.x,sim.z,{maxUpdates:128,maxMillisecondsPerTick:.75,cursor:visibility.cursor});visibility.cursor=visibilitySweep.nextCursor;visibility.lastUpdate=visibilitySweep;if(visibilitySweep.nextCursor===0)visibility.gate.markComplete(sim.x,sim.z,visibilityNow);}}}
     if(activeGameMode==='openWorld'){const rutVisuals=getWorldEnvironmentState('softGroundRutVisuals');if(rutVisuals?.mesh){rutVisuals.clock+=dt;if(rutVisuals.clock>=.12){rutVisuals.clock%=.12;updateSoftGroundRutVisuals();}}}
     if(activeGameMode==='openWorld'){const wildlifeState=getWorldEnvironmentState('discoveryWildlife');if(wildlifeState?.instance?.birdCount){wildlifeState.time+=dt;wildlifeState.clock+=dt;if(wildlifeState.clock>=.1){wildlifeState.clock%=.1;wildlifeState.instance.update(wildlifeState.time);}}}
