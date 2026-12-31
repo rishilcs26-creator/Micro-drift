@@ -317,3 +317,11 @@ Update this handoff and the living system map after every meaningful integration
 - Build 500 terrain buffer audit initially passed 1,315/1,316 tests. The only failure was a fixture using an unsigned integer index array that cannot represent negative/fractional values.
 - Build 502 rebases the terrain audit onto the new mainline and corrects the fixture by using a Float32Array for the malformed-index case. The complete regression suite must pass on the exact new head before merge.
 - The audit remains read-only; the production QA fleet is not activated.
+
+
+## Session update — 2026-12-31 (Build 504 QA checkpoint write-failure safety)
+
+- Added fault-injection regressions for failure while creating the recovery backup and failure while replacing the primary checkpoint.
+- A backup write failure must stop the save before primary replacement. A primary write failure must leave the previous primary intact, with the backup also preserved.
+- Documented the write-order guarantee and the limitation that durability still depends on the injected storage provider.
+- Full exact-head validation is required before merge.
