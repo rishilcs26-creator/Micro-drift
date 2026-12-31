@@ -58,7 +58,7 @@ test('delineator planner validates spacing and honours a zero-post budget',()=>{
 
 test('road delineator collision is open-world-only, reset per map, and included in static spatial broadphase',()=>{
  assert.match(main,/const delineatorPlan=createRoadDelineatorPlan\(trackData\.roads\)/);
- assert.match(main,/if\(openWorldLayout\)OPEN_WORLD_ROAD_DELINEATOR_COLLIDERS=createOpenWorldRoadReflectorColliders\(\{posts:delineatorPlan\},\{radius:\.24,maxPosts:160\}\)/);
+ assert.match(main,/if\(openWorldLayout\)getOpenWorldCollisionRegistries\(\)\.OPEN_WORLD_ROAD_DELINEATOR_COLLIDERS=createOpenWorldRoadReflectorColliders\(\{posts:delineatorPlan\},\{radius:\.24,maxPosts:160\}\)/);
  assert.match(main,/getOpenWorldCollisionRegistries\(\)\.OPEN_WORLD_ROAD_DELINEATOR_COLLIDERS=\{segments:\[\],circles:\[\]\}/);
  assert.match(main,/\.\.\.getOpenWorldCollisionRegistries\(\)\.OPEN_WORLD_ROAD_DELINEATOR_COLLIDERS\.circles/);
  assert.match(main,/plan:delineatorPlan/,'rendering must consume the exact collider source plan');
