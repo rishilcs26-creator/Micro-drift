@@ -211,3 +211,29 @@ test('wall-time visibility budget validates limits and clock callbacks',()=>{
  assert.throws(()=>updateOpenWorldVisibilityBatchesBudgeted(batches,0,0,{maxMillisecondsPerTick:NaN}),RangeError);
  assert.throws(()=>updateOpenWorldVisibilityBatchesBudgeted(batches,0,0,{now:null}),RangeError);
 });
+
+
+test('visibility transition rolls back scene writes when proxy activation fails',()=>{
+ let meshValue=true,proxyValue=false,failProxy=true;
+ const mesh={get visible(){return meshValue;},set visible(value){meshValue=value;}};
+ const proxyMesh={get visible(){return proxyValue;},set visible(value){if(failProxy){failProxy=false;throw new Error('proxy activation failed');}proxyValue=value;}};
+ const batch=createOpenWorldVisibilityBatch(mesh,{x:0,z:0},{cellSize:100,enterDistance:50,exitDistance:60,proxyMesh,detailDistance:20,detailExitDistance:25});
+ assert.throws(()=>updateOpenWorldVisibilityBatches([batch],1000,0),/proxy activation failed/);
+ assert.equal(meshValue,true,'detailed mesh visibility is restored');
+ assert.equal(proxyValue,false,'proxy visibility remains in its previous state');
+ assert.equal(batch.visible,true,'logical batch state is not committed');
+ assert.equal(batch.detailVisible,true,'logical detail state is not committed');
+ assert.equal(updateOpenWorldVisibilityBatches([batch],1000,0),1,'the same transition can be retried');
+ assert.equal(meshValue,false);
+ assert.equal(proxyValue,false,'both representations remain hidden outside the cell budget');
+});
+
+test('visibility transition preserves the original error when rollback setters fail',()=>{
+ let meshValue=true,proxyValue=false;
+ const mesh={get visible(){return meshValue;},set visible(value){if(value===false)throw new Error('mesh transition failed');meshValue=value;}};
+ const proxyMesh={get visible(){return proxyValue;},set visible(value){if(value===true)throw new Error('proxy transition failed');proxyValue=value;}};
+ const batch=createOpenWorldVisibilityBatch(mesh,{x:0,z:0},{proxyMesh,detailDistance:10,detailExitDistance:20});
+ assert.throws(()=>updateOpenWorldVisibilityBatches([batch],5000,0),/mesh transition failed/);
+ assert.equal(batch.visible,true);
+ assert.equal(batch.detailVisible,true);
+});
