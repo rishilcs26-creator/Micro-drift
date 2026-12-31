@@ -403,3 +403,11 @@ Update this handoff and the living system map after every meaningful integration
 - Capture errors remain the primary error; if capture succeeds but restoration fails, the first restoration error is surfaced after all restoration attempts.
 - Added two fault-injection regressions, including simultaneous GPU capture and visibility-restoration failures.
 - Full exact-head regression validation is required before merge. Browser/GPU inspection and target-PC profiling remain separate.
+
+
+## Session update — 2026-12-31 (Build 513 PC performance runtime telemetry)
+
+- Added a bounded immutable PC graphics telemetry snapshot and exposed it through `window.__macroDriftRuntime.snapshot().pcPerformance`.
+- Captures GPU timer support and latest completed GPU frame time, selected graphics profile, effective renderer pixel ratio, adaptive scale, target/averaged GPU frame time and budget counters.
+- Unavailable GPU samples remain null; renderer access is guarded; malformed state is clamped.
+- Added deterministic unit tests. Full exact-head CI is required before merge; runtime GPU values still require browser/target-PC observation.
