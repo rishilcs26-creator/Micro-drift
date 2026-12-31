@@ -16,7 +16,7 @@ Build a deterministic, spatially split road graph from the existing road centrel
 - Dijkstra routing supports distance and a simple width-derived time cost. It is a baseline routing cost, not a traffic-aware ETA.
 
 ## Scope boundary
-The selected world builds the graph at runtime and exposes immutable topology diagnostics. The autonomous QA fleet now builds the same graph lazily per destination, samples each agent's nearest road node, and persists unique road-node coverage in its checkpoint. This is topology-coverage telemetry, not graph-driven steering or route selection; minimap, traffic and player navigation remain unconnected.
+The selected world builds the graph at runtime and exposes immutable topology diagnostics. The autonomous QA fleet now builds the same graph lazily per destination, samples each agent's nearest road node, and persists unique road-node coverage in its checkpoint. Each agent retains at most 32 distinct road-node IDs to bound long-lived checkpoint growth. This is topology-coverage telemetry, not graph-driven steering or route selection; minimap, traffic and player navigation remain unconnected.
 
 ## Validation
 Tests cover connected chains, X/T intersections, disconnected islands, shortest paths, edge metadata, deterministic identities, sparse-network broad-phase bounds, exact nearest-node lookup and persistent QA road-node coverage.
