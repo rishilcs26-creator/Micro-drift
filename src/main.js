@@ -3207,7 +3207,7 @@ function bind(){
   for(const category of ['engine','frontAero','rearWing','exhaust','tires','wheels','suspension','brakes','finish','rollCage']){
     $('mod-'+category)?.addEventListener('change',event=>{const previous=activeBuild[category];activeBuild[category]=event.target.value;applyModificationBuild();if(category==='tires'&&previous!==event.target.value){engine.serviceTires();savedTireConditions[selectedVehicleId]=[...engine.tireCondition];savedTireTemperatures[selectedVehicleId]=[...engine.tireTemperature];saveGarageProgress();}trackGameEvent('garage_modification_changed',{vehicle_id:selectedVehicleId,modification_category:category,modification_id:event.target.value});});
   }
-  document.querySelectorAll('[data-map]').forEach(button=>button.addEventListener('click',()=>selectMap(button.dataset.map)));
+  // Map cards are bound by bindCriticalMapSelection before optional UI setup.
   document.querySelectorAll('[data-race-camera]').forEach(button=>button.addEventListener('click',()=>setRaceCameraMode(button.dataset.raceCamera)));
   $('raceCameraPill')?.addEventListener('click',()=>setRaceCameraMode(CAMERA_IDS[(CAMERA_IDS.indexOf(raceCameraMode)+1)%CAMERA_IDS.length]));
 
