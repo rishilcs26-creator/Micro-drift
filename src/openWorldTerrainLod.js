@@ -4,7 +4,7 @@ const DEFAULT_SEGMENTS=Object.freeze([32,16,8,4]);
 const DEFAULT_THRESHOLDS=Object.freeze([1250,2750,4250]);
 function defaultNow(){return globalThis.performance?.now?.()??Date.now();}
 function validLevels(segments,thresholds){
- if(!Array.isArray(segments)||segments.length!==4||segments.some((n)=>!Number.isInteger(n)||n<2||n>128||(n&(n-1))!==0))return false;
+ if(!Array.isArray(segments)||segments.length!==4||segments.some((n)=>!Number.isInteger(n)||n<2||n>256||(n&(n-1))!==0))return false;
  if(!Array.isArray(thresholds)||thresholds.length!==3||thresholds.some((n)=>!Number.isFinite(n)||n<=0)||thresholds.some((n,i)=>i&&n<=thresholds[i-1]))return false;
  return true;
 }
