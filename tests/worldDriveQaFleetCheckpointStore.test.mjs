@@ -147,3 +147,48 @@ test('QA fleet checkpoint load rejects impossible per-agent telemetry before ret
  storage.setItem(store.key,JSON.stringify({...checkpoint,agents:checkpoint.agents.map((agent,index)=>index===0?{...agent,offRoadSteps:5}:agent)}));
  assert.throws(()=>store.load(),/unsupported or invalid schema/);
 });
+
+
+test('QA fleet checkpoint store recovers the last known-good backup when primary storage is corrupted',()=>{
+ const storage=fakeStorage(),store=createWorldDriveQaFleetCheckpointStore({storage});
+ const older={...checkpoint,tick:3,totalSteps:6,agents:checkpoint.agents.map((agent,index)=>({...agent,steps:index<2?3:0}))};
+ store.save(older);
+ store.save(checkpoint);
+ assert.deepEqual(JSON.parse(storage.getItem(store.backupKey)),older,'previous valid primary becomes the backup before replacement');
+ storage.setItem(store.key,'{broken primary');
+ const recovered=store.loadResult();
+ assert.equal(recovered.recovered,true);
+ assert.equal(recovered.source,'backup');
+ assert.deepEqual(recovered.checkpoint,older);
+ assert.deepEqual(store.load(),older);
+});
+
+test('QA fleet checkpoint store can recover backup if primary write was interrupted',()=>{
+ const storage=fakeStorage(),store=createWorldDriveQaFleetCheckpointStore({storage});
+ store.save(checkpoint);
+ storage.removeItem(store.key);
+ assert.equal(store.has(),true);
+ const recovered=store.loadResult();
+ assert.equal(recovered.source,'backup');
+ assert.deepEqual(recovered.checkpoint,checkpoint);
+});
+
+test('QA fleet checkpoint store does not overwrite a valid backup with corrupt primary data',()=>{
+ const storage=fakeStorage(),store=createWorldDriveQaFleetCheckpointStore({storage});
+ store.save(checkpoint);
+ const older={...checkpoint,tick:3,totalSteps:6,agents:checkpoint.agents.map((agent,index)=>({...agent,steps:index<2?3:0}))};
+ storage.setItem(store.backupKey,JSON.stringify(older));
+ storage.setItem(store.key,'not json');
+ assert.throws(()=>store.save({...checkpoint,tick:5,totalSteps:10,agents:checkpoint.agents.map(agent=>({...agent,steps:5}))}),/valid schema version 1/);
+ assert.deepEqual(JSON.parse(storage.getItem(store.backupKey)),older);
+});
+
+test('QA fleet checkpoint store clear removes primary and recovery backup',()=>{
+ const storage=fakeStorage(),store=createWorldDriveQaFleetCheckpointStore({storage});
+ store.save(checkpoint);
+ store.save({...checkpoint,tick:5,totalSteps:10,agents:checkpoint.agents.map(agent=>({...agent,steps:5}))});
+ assert.equal(store.has(),true);
+ assert.deepEqual(store.clear(),{cleared:true,key:store.key,backupKey:store.backupKey});
+ assert.equal(store.has(),false);
+ assert.equal(store.loadResult(),null);
+});
