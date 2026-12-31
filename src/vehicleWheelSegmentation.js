@@ -315,11 +315,16 @@ export function analyzeReferenceWheelGeometry(geometry, {
   // components may contribute wheel triangles, and every accepted face must
   // fit wholly inside the calibrated tyre cylinder. Nearby body islands and
   // welded fender faces remain in the chassis group.
-  const seedByRoot = new Map();
-  for (const quadrant of WHEEL_QUADRANTS) {
-    const seed = anchors.best.get(quadrant.name);
-    const center = wheelCenters?.[quadrant.name]?.slice?.() || seed.center;
-    seedByRoot.set(seed.root, { name: quadrant.name, center });
+  const componentAssignments = assignWheelComponentRootsToAnchors(
+    anchors.candidates, anchors.best,
+    { includeNearbyComponents: true, maxCenterDistance: 0.06 }
+  );
+  const wheelByQuadrant = new Map(WHEEL_QUADRANTS.map((item, index) => [index, item.name]));
+  const wheelCenterByRoot = new Map();
+  for (const [root, quadrantIndex] of componentAssignments) {
+    const name = wheelByQuadrant.get(quadrantIndex);
+    const center = wheelCenters?.[name]?.slice?.() || anchors.best.get(name).center;
+    wheelCenterByRoot.set(root, { name, center });
   }
   const wheelTriangleCounts = new Map(WHEEL_QUADRANTS.map(({ name }) => [name, 0]));
   const position = geometry.getAttribute('position');
@@ -327,12 +332,12 @@ export function analyzeReferenceWheelGeometry(geometry, {
   for (let face = 0; face < faceCount; face++) {
     const offset = face * 3;
     const root = findRoot(data.parent, data.indices[offset]);
-    const seed = seedByRoot.get(root);
-    if (!seed) continue;
+    const assigned = wheelCenterByRoot.get(root);
+    if (!assigned) continue;
     if (isTriangleInsideWheelEnvelope(
-      position, data.indices, offset, seed.center,
+      position, data.indices, offset, assigned.center,
       anchors.longitudinalAxis, anchors.lateralAxis, radius, halfWidth
-    )) wheelTriangleCounts.set(seed.name, wheelTriangleCounts.get(seed.name) + 1);
+    )) wheelTriangleCounts.set(assigned.name, wheelTriangleCounts.get(assigned.name) + 1);
   }
 
   const counts = WHEEL_QUADRANTS.map(({ name }) => ({
@@ -397,6 +402,8 @@ export function analyzeReferenceWheelGeometry(geometry, {
     totalTriangleCount: faceCount,
     wheelComponentCandidates,
     selectedWheelComponents,
+    assignedWheelComponentCount: componentAssignments.size,
+    assignedWheelComponents: [...componentAssignments].map(([componentRoot, quadrantIndex]) => ({componentRoot,wheel:wheelByQuadrant.get(quadrantIndex)})),
     wheelTriangleCounts: counts,
     isolatedTriangleCount,
     bodyTriangleCount,
@@ -449,7 +456,7 @@ export function segmentReferenceWheelNodes(model, chassis, { THREE, rotationY = 
   const assignments = new Int8Array(data.vertexCount);
   assignments.fill(-1);
   const seedAssignments = assignWheelComponentRootsToAnchors(
-    anchors.candidates, anchors.best, { includeNearbyComponents: false });
+    anchors.candidates, anchors.best, { includeNearbyComponents: true, maxCenterDistance: 0.06 });
   for (const [root, quadrant] of seedAssignments) assignments[root] = quadrant;
 
   const wheelEnvelopes = new Map();
