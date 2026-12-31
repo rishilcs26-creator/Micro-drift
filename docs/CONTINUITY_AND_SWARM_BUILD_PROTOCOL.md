@@ -266,3 +266,10 @@ Update this handoff and the living system map after every meaningful integration
 - Build 494 passed exact-head full validation run #52901597573 with all 1,304 regression tests passing and merged as `4cd3c38d68b9bca1c915b47a3bd6201455db586e`.
 - Build 495 closes the read-side gap in the checkpoint storage limit: oversized persisted strings are rejected before JSON parsing, custom adapters returning non-string data fail clearly, and `has()` performs a single read.
 - Added regression coverage for oversize stored data and one-read `has()` semantics. Full exact-head validation is required before merge.
+
+
+## Session update — 2026-12-31 (Build 496 QA fleet wall-time budget)
+
+- Build 495 passed exact-head validation run #52901747892 with all 1,306 regression tests passing and merged as `03e16709403e717fa2120b4d5d162a75765c7709`.
+- Build 496 adds an optional injected-clock wall-time budget alongside the existing deterministic max-step cap. The scheduler checks the deadline between indivisible agent callbacks, reports elapsed time and soft-budget overruns, and preserves round-robin cursor progression.
+- The default remains step-count-only. No production fleet is automatically activated and no player physics engine is shared. Full exact-head validation is required.
