@@ -773,3 +773,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Build 562 establishes scene/renderer/player/clock first, binds launch controls independently, then treats UI, garage studio and sim-bot UI setup as fail-soft optional layers.
 - Runtime snapshots expose readiness, missing resources, boot stage and original boot error/stack. A launch attempt cannot hide the root boot failure behind a generic message.
 - Exact-head regression suite and Pages deployment are required before declaring the repair live.
+
+
+## Session update — Build 563 landforms after startup recovery
+
+- Build 562 core-world-first startup recovery merged as PR #907, commit `5f34fbd79a3cf3666725421836b76b72debfe9e0`; exact-head full regression run `52918684826` passed. Exact Pages deployment is pending.
+- Build 562 landform work is rebased onto the post-recovery mainline. It preserves startup ordering and boot-error stack reporting while adding eleven distinct terrain macro shapes and the final roadside grade clamp after microrelief.
+- The initial landform test failure measured 0.272 m/m against the configured 0.18 roadside limit; the final sampler clamps against interpolated road distance. Microrelief frequency and road fade were softened; detail-extent regression accounts for the 1.15 m bounded residual.
+- Build 563 exact-head validation pending. Browser map-to-map visual inspection and target-PC CPU/VRAM profiling remain required.
