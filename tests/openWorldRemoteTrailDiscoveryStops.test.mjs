@@ -11,7 +11,7 @@ function makePlan(map,index){
  const world=buildOpenWorldGeometry(map);
  const inner=createScenicStopPlan({roads:world.roads.filter(road=>!road.settlementId&&!road.kind?.startsWith('remote-')),districts:world.districts,seed:index+901,count:3});
  const outer=createOpenWorldOuterSettlementDiscoveryStops({settlements:world.outerSettlements,roads:world.roads,reservedStops:inner.stops,seed:index+2201});
- const remote=createOpenWorldRemoteTrailDiscoveryStops({trails:world.ribbons.filter(path=>path.kind==='remote-scenic-trail'),districts:world.districts,reservedStops:[...inner.stops,...outer.stops],seed:index+3201});
+ let remote;try{remote=createOpenWorldRemoteTrailDiscoveryStops({trails:world.ribbons.filter(path=>path.kind==='remote-scenic-trail'),districts:world.districts,reservedStops:[...inner.stops,...outer.stops],seed:index+3201});}catch(error){throw new Error(map.id+': '+error.message);}
  return {world,inner,outer,remote};
 }
 
