@@ -246,7 +246,8 @@ function buildCompactWheelGeometry(source, faceIndices, transform, THREE) {
   return geometry;
 }
 
-export function assignWheelComponentRootsToAnchors(candidates, best, { includeNearbyComponents = true } = {}) {
+export function assignWheelComponentRootsToAnchors(candidates, best, { includeNearbyComponents = true, maxCenterDistance = 0.12 } = {}) {
+  if (!Number.isFinite(maxCenterDistance) || maxCenterDistance < 0 || maxCenterDistance > 0.12) throw new RangeError('Wheel component centre tolerance must be between 0 and 0.12 m');
   const assignments = new Map();
   const anchors = WHEEL_QUADRANTS.map((quadrant, index) => ({
     index,
@@ -276,7 +277,7 @@ export function assignWheelComponentRootsToAnchors(candidates, best, { includeNe
       const dz = center[2] - anchor.center[2];
       const dy = center[1] - anchor.center[1];
       const horizontalDistance = Math.hypot(dx, dz);
-      if (horizontalDistance > 0.12 || Math.abs(dy) > 0.12) continue;
+      if (horizontalDistance > maxCenterDistance || Math.abs(dy) > maxCenterDistance) continue;
       const distance = horizontalDistance + Math.abs(dy) * 0.65;
       if (distance < nearestDistance - 1e-6) {
         nearestDistance = distance;
@@ -381,7 +382,12 @@ export function analyzeReferenceWheelGeometry(geometry, {
       center: selected.center,
       extent: candidate?.extent ?? componentExtent(data, selected.root),
       planeRatio: candidate?.planeRatio ?? null,
-      nearbyCandidateCount
+      nearbyCandidateCount,
+      nearbyCandidateCount060: wheelComponentCandidates.filter(item => expected && Math.hypot(
+        item.center[0] - expected[0],
+        item.center[1] - expected[1],
+        item.center[2] - expected[2]
+      ) <= 0.06).length
     };
   });
 
