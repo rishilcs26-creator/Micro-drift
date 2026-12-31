@@ -56,3 +56,12 @@ test('road delineator collision is open-world-only, reset per map, and included 
  assert.match(html,/build-573-road-delineator-collision-1/);
  assert.match(classic,/build-573-road-delineator-collision-1/);
 });
+
+
+test('delineator planner validates spacing and honours a zero-post budget',()=>{
+ const roads=[{x:0,z:0,yaw:0,length:120,width:10}];
+ assert.deepEqual(createRoadDelineatorPlan(roads,{maxPosts:0}),[]);
+ assert.throws(()=>createRoadDelineatorPlan(roads,{maxPosts:1.5}),/dimensions/);
+ assert.throws(()=>createRoadDelineatorPlan(roads,{minSpacing:0}),/dimensions/);
+ assert.throws(()=>createRoadDelineatorPlan(roads,{minSpacing:NaN}),/dimensions/);
+});
