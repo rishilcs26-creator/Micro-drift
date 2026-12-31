@@ -249,12 +249,3 @@ test('terrain LOD scheduler telemetry remains JSON-safe with an unlimited byte b
  assert.equal(JSON.parse(JSON.stringify(stats)).lastUpdate.maxBuildBytes,null);
 });
 
-
-test('terrain LOD scheduler reports null for unlimited byte budgets and stays JSON-safe',()=>{
- const plan=createRegionalTerrainLodPlan({heightAt,extent:1000,chunkSize:500});
- plan.updateBudgeted(900,0,{maxBuilds:4,maxBuildBytes:Infinity});
- const stats=plan.getStats();
- assert.equal(stats.lastUpdate.maxBuildBytes,null);
- assert.doesNotThrow(()=>JSON.stringify(stats));
- assert.equal(JSON.parse(JSON.stringify(stats)).lastUpdate.maxBuildBytes,null);
-});
