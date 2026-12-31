@@ -654,3 +654,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Rebased the 256-segment terrain fidelity work onto the latest mainline after facade-system integration.
 - The nearest 1 km terrain chunk tier is 256 segments, with `[256,128,64,32]` levels. Per-tick geometry byte ceiling is 4.5 MiB; two-build and 3 ms wall-time caps remain in place.
 - Terrain planner accepts up to 256 segments; tests cover the 257×257 highest-detail grid and shared height sampler. Exact-head regression validation is required before merge. Runtime visual inspection and target-PC CPU/VRAM benchmarking remain outstanding.
+
+
+## Session update — Build 545 destination asphalt response
+
+- Build 540 256-segment terrain was integrated concurrently on main as PR #859, merge commit `bbd899ec02e9f71339a7ea39fafeab130b492944`; exact full validation passed and the push workflow completed successfully. The earlier Build 543 PR #858 was superseded and closed unmerged to avoid duplicate terrain work.
+- Build 542 facade systems (PR #854) merged as `99e355bce459e879cca941b47ef9c3531c6d4e16`; exact-head validation and Pages deployment run `52914569506` succeeded.
+- Build 545 branch `build/545-destination-road-pbr-mainline` ports destination-specific asphalt PBR response to current main: eleven roughness, normal-strength and texture-repeat profiles; one shared road material path; bounded/unique/fallback/integration tests. The older PR #861 is based on the prior main and will be superseded after current-head validation.
+- Build 545 exact-head CI and Pages deployment are pending. Runtime visual inspection and target-PC GPU profiling remain required.
