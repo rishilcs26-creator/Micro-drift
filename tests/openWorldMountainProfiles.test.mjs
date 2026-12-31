@@ -19,7 +19,7 @@ test('unknown mountain profile falls back safely',()=>assert.deepEqual(getOpenWo
 test('main world generation routes regional geology into mountains, strata and cliffs',async()=>{
  const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(source,/getOpenWorldMountainProfile\(map\.id\)/);
- assert.match(source,/widthScale:mountainProfile\.peakWidthScale/);
+ assert.match(source,/widthScale:mountainWidthScale/);
  assert.match(source,/angularSpread:mountainProfile\.angularSpread/);
  assert.match(source,/geologyAmplitude:mountainProfile\.geologyAmplitude/);
  assert.match(source,/mat\(mountainProfile\.mountainColor/);
