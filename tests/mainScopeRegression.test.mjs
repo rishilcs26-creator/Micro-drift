@@ -324,6 +324,13 @@ test('imported map source terrain, roads, trails and scenery are all renderable'
   assert.doesNotMatch(main,/hiddenUnvalidatedDriveSurfaces/);
 });
 
+test('imported 3MF geometry is converted from source millimetres and Z-up into metre-scale Y-up world space',()=>{
+  assert.match(main,/root\.rotation\.x=-Math\.PI\/2/);
+  assert.match(main,/root\.scale\.setScalar\(6\.25\)/);
+  assert.match(main,/root\.updateMatrixWorld\(true\)/);
+  assert.match(main,/sourceUnits:'millimetres'.*sourceUpAxis:'Z'.*worldUpAxis:'Y'/);
+});
+
 test('imported map scenery loader protects against stale requests and is wired into world construction',()=>{
   assert.match(main,/import \{GLTFLoader\} from 'three\/addons\/loaders\/GLTFLoader\.js'/);
   assert.match(main,/function loadImportedMapGeometry\(map,targetScene\)/);
