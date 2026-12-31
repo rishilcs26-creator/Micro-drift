@@ -1431,3 +1431,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Resets visibility gate state on world rebuild and exposes the gate's timing/movement policy through deterministic unit tests.
 - Extends the asynchronous PC GPU timer with immutable lifecycle/sample diagnostics: pending/capacity, completed/skipped/invalid samples, disjoint events, support/disposal and last completed GPU time.
 - Adds the GPU timing snapshot to the existing runtime QA snapshot without issuing extra GPU queries. This is instrumentation, not a hardware benchmark; target-PC CPU/GPU measurements remain outstanding.
+
+
+## Build 561 — destination-authored terrain morphology
+
+- Adds eleven deterministic terrain signatures: glaciated valley, marine cliffs, incised canyon, old-growth ridges, glacial highlands, sunset dunes, forested ridges, river terrace, reclaimed harbour, rolling prairie and alpine frontier.
+- The shared landscape apron samples the selected destination landform before the existing road-clearance, cut/fill grade and sub-grid microrelief constraints; all terrain consumers continue using the same authoritative height sampler.
+- Keeps microrelief bounded and road-faded, and adds tests for deterministic distinct destination signatures, height bounds, road-grade limits and main integration.
+- This changes the regional apron morphology, not the separate large-scale mountain silhouette/landmark systems. Visual review and target-PC terrain build/VRAM profiling remain required.
