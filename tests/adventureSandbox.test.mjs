@@ -341,10 +341,11 @@ test('race and free-drive launch reuse the prepared world and report launch fail
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(main,/function launchSelectedGame\(\)/);
  assert.match(main,/resetRaceProgress\(\);\s*\/\/ startGame owns the single vehicle reset; avoid resetting the powertrain twice\.\s*startGame\(\);/);
- assert.match(main,/if\(!scene\|\|!renderer\|\|!car\|\|!clock\)/);
+ assert.match(main,/function getWorldReadiness\(\)/);
+ assert.match(main,/Driving world unavailable at/);
  assert.match(main,/GAME START FAILED:/);
- assert.match(main,/\$\('garageStartBtn'\)\.addEventListener\('click',launchSelectedGame\)/);
- assert.match(main,/\$\('startRaceBtn'\)\.addEventListener\('click',launchSelectedGame\)/);
+ assert.match(main,/function bindLaunchControls\(\)/);
+ assert.match(main,/button\.addEventListener\('click',launchSelectedGame\)/);
  assert.doesNotMatch(main,/\$\('startRaceBtn'\)\.addEventListener\('click',\(\)=>\{buildWorld\(\)/);
  assert.doesNotMatch(main,/\$\('garageStartBtn'\)\.addEventListener\('click',\(\)=>\{buildWorld\(\)/);
 });

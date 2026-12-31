@@ -765,3 +765,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - PR #900 merged as `32a4f5f5297519de870d1c11904624a32963db3f`.
 - Exact-commit Pages deployment run `52917908351` is waiting/queued; do not report publication until success.
 - Mountain ecology now varies conifer/broadleaf/scrub population, meadow density and foliage palettes across all eleven maps. Browser visual inspection and target-PC performance checks remain pending.
+
+
+## Build 562 — core-world-first startup recovery
+
+- Startup failure was being obscured: `bind()` and `renderModificationStudio()` ran before `buildWorld()`, while the launch handler was already installed by `bind()`. If either optional setup threw, a later Start tap replaced the useful boot error with a generic world-not-ready guard.
+- Build 562 establishes scene/renderer/player/clock first, binds launch controls independently, then treats UI, garage studio and sim-bot UI setup as fail-soft optional layers.
+- Runtime snapshots expose readiness, missing resources, boot stage and original boot error/stack. A launch attempt cannot hide the root boot failure behind a generic message.
+- Exact-head regression suite and Pages deployment are required before declaring the repair live.

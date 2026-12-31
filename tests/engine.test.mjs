@@ -552,7 +552,8 @@ test('Start Engine opens the pre-race workspace and Start Race enters gameplay s
   const select=main.slice(main.indexOf('function selectMap('),main.indexOf('function showMenuTab('));
   assert.match(select,/buildWorld\(\)/);
   assert.doesNotMatch(select,/startGame\(\)/);
-  assert.ok(main.includes("$('startRaceBtn').addEventListener"));
+  assert.ok(main.includes('function bindLaunchControls(){'));
+   assert.ok(main.includes("button.addEventListener('click',launchSelectedGame)"));
   assert.match(main,/function startGame\(\)/);
   assert.doesNotMatch(main,/async function startGame\(\)/);
   const game=main.slice(main.indexOf('function startGame()'),main.indexOf('function togglePause()'));

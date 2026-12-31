@@ -167,7 +167,8 @@ test('map selection no longer launches immediately; explicit start race launches
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  const select=main.slice(main.indexOf('function selectMap'),main.indexOf('function showMenuTab'));
  assert.doesNotMatch(select,/startGame\(\)/);
- assert.ok(main.includes("$('startRaceBtn').addEventListener('click'"));
+ assert.ok(main.includes('function bindLaunchControls(){'));
+  assert.ok(main.includes("button.addEventListener('click',launchSelectedGame)"));
 });
 test('settings retain steering preferences without exposing removed audio controls',async()=>{
  const [main,html]=await Promise.all([
