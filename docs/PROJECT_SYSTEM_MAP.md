@@ -1017,3 +1017,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Load reports whether the primary or backup was used via `loadResult()`; existing `load()` continues returning only the checkpoint.
 - Corrupt, incompatible, or oversized primary data can fall back to a validated backup. Invalid primary data never replaces the known-good backup.
 - Explicit clear removes both primary and recovery records. Storage remains host-injected; no implicit browser storage is selected.
+
+
+## Terrain runtime buffer integrity — Build 501
+
+- Runtime terrain QA snapshots inspect every registered chunk's actual position and index typed arrays, not only planner estimates.
+- Telemetry counts non-finite position values, non-integer/negative index values and indices outside the vertex range; any such defect makes `geometryStructureValid` false.
+- These checks complement per-chunk LOD topology parity, missing-buffer detection and adjacency continuity. They are diagnostic readouts, not a substitute for browser rendering inspection.
