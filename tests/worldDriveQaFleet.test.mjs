@@ -283,7 +283,7 @@ test('wheel-contact surfaces and collision provenance are normalized, bounded, a
  const restored=createWorldDriveQaFleet({mapIds:['contact-audit'],agentsPerMap:2,stepAgent:()=>({}),checkpointData:checkpoint});
  assert.deepEqual(restored.agentTelemetry().map(a=>[a.terrainWheelSurfaces,a.collisionSources]),[[16,1],[1,16]]);
  const overWheelCap={...checkpoint,agents:checkpoint.agents.map((saved,index)=>index? saved:{...saved,coverage:[...saved.coverage,'wheel-surface:extra']})};
- const overCollisionCap={...checkpoint,agents:checkpoint.agents.map((saved,index)=>index? saved:{...saved,coverage:[...saved.coverage,'collision-source:extra']})};
+ const overCollisionCap={...checkpoint,agents:checkpoint.agents.map((saved,index)=>index? saved:{...saved,coverage:[...saved.coverage,'collision-source:extra-0','collision-source:extra-1','collision-source:extra-2','collision-source:extra-3','collision-source:extra-4','collision-source:extra-5','collision-source:extra-6','collision-source:extra-7','collision-source:extra-8','collision-source:extra-9','collision-source:extra-10','collision-source:extra-11','collision-source:extra-12','collision-source:extra-13','collision-source:extra-14','collision-source:extra-15']})};
  assert.throws(()=>createWorldDriveQaFleet({mapIds:['contact-audit'],agentsPerMap:2,stepAgent:()=>({}),checkpointData:overWheelCap}),/checkpoint/);
  assert.throws(()=>createWorldDriveQaFleet({mapIds:['contact-audit'],agentsPerMap:2,stepAgent:()=>({}),checkpointData:overCollisionCap}),/checkpoint/);
 });
