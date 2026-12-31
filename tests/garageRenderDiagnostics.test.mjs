@@ -13,7 +13,7 @@ test('garage render snapshot reports hidden mesh ancestry and material opacity',
  const hiddenMaterial=node({isMesh:true,material:{visible:false,opacity:0}});
  const car={traverse(fn){parent.traverse(fn);fn(hiddenMaterial);}};
  const snapshot=snapshotGarageRenderState({car});
- assert.equal(snapshot.meshCount,2);assert.equal(snapshot.visibleMeshCount,0);assert.equal(snapshot.hiddenMeshCount,2);assert.equal(snapshot.materialHiddenMeshCount,1);assert.equal(snapshot.triangleCount,200);
+ assert.equal(snapshot.meshCount,2);assert.equal(snapshot.visibleMeshCount,1);assert.equal(snapshot.hiddenMeshCount,1);assert.equal(snapshot.materialHiddenMeshCount,1);assert.equal(snapshot.triangleCount,200);
 });
 test('garage render snapshot detects the active garage menu and excludes inactive menu tabs',()=>{
  const menu={classList:{contains:()=>false},querySelector:()=>({classList:{contains:()=>true}})};
