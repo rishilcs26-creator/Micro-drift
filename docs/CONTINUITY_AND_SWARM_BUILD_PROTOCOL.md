@@ -1027,3 +1027,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Integrated ground-height-sampled asphalt segments and edge strips into the selected map's existing scenic-stop render pass. The aprons visually bridge each access trail to its lookout deck and add no per-frame simulation or extra vehicle physics.
 - Added deterministic geometry and engine-wiring tests; refreshed both game entrypoint cache keys.
 - Exact-head CI, browser inspection of slopes and wheel contact, and target-PC profiling remain pending.
+
+
+## Build 593 — remote trail reflective delineators (2026-12-31)
+
+- Branch: `build/593-remote-trail-reflective-delineators`, based on merged Build 592 commit `c20330d0fb6b253b21b6203143157ffc4f253c11`.
+- Added `src/openWorldRemoteTrailReflectors.js` to select all eight remote scenic access trails and generate paired reflective edge posts at deterministic 48 m spacing, with a bounded 256-post remote-trail budget per destination.
+- Merged remote posts with the existing regional-road reflector instancing batches and expanded the shared reflector collision budget to 512 so the visual posts remain represented in static vehicle collision queries.
+- Added all-eleven-map deterministic coverage tests for each trail, both sides, marker budgets and matching collision proxies; refreshed both entrypoint cache keys.
+- Exact-head CI and target-PC/night visual review remain pending.
