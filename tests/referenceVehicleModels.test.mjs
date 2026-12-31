@@ -7,7 +7,7 @@ test('vehicle GLB loader reports HTTP and parse failures with the requested asse
  assert.match(source,/loader\.parseAsync\(bytes,new URL\('\.',src\)\.href\)/);
 });
 
-test('browser loader runs the live pivot gate and restores the full GLB on a failed wheel rig',()=>{
+test('runtime snapshot exposes full original-GLB failure diagnostics for browser inspection',()=>{\n const source=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');\n assert.match(source,/vehicleAsset:car\?\{status:car\.userData\.referenceModelStatus\|\|null,fallbackReason:car\.userData\.referenceModelFallbackReason\|\|null,error:car\.userData\.referenceModelError\|\|null,diagnostics:car\.userData\.referenceModelDiagnostics\|\|null,dimensions:car\.userData\.referenceModelDimensions\|\|null,loaded:car\.userData\.referenceModelLoaded===true,selectedVehicleId\}/);\n assert.match(source,/DETAILS IN RUNTIME DIAGNOSTICS/);\n});\n\ntest('browser loader runs the live pivot gate and restores the full GLB on a failed wheel rig',()=>{
  const source=readFileSync(new URL('../src/referenceVehicleModels.js',import.meta.url),'utf8');
  assert.match(source,/validateReferenceVehicleWheelRig\(model,chassis/);assert.match(source,/runtime-wheel-pivot-validation-failed/);assert.match(source,/restoreWheelRecoveryState\(model,chassis,recoveryState\)/);
 });
