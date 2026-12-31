@@ -1497,3 +1497,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Keeps the current mainline road-band grade relaxation unchanged: strict near-road slope limits blend outward while distant mountains/canyon relief retain their authored profiles.
 - Adds tests for deterministic output, [0,1] bounds, local continuity, multi-octave contribution and invalid frequency/octave budgets. Entry-point and nested-module cache keys are refreshed.
 - Technique basis: multi-scale noise/domain warping (NVIDIA GPU Gems 3), deterministic noise across LOD (Cesium), and offline rather than per-frame hydraulic erosion (Galin et al. 2019). Target-PC world-build CPU time and memory/VRAM remain unbenchmarked.
+
+
+## Build 570 — correct false-negative world readiness
+
+- The launch gate and runtime snapshot now share a pure readiness helper that returns only actual missing core resources (`scene`, `renderer`, `player-vehicle`, `simulation-clock`).
+- It preserves the explicit `worldReady` confirmation; no launch bypass or false-positive readiness.
+- This fixes the malformed missing-resource list where three empty arrays were counted as missing entries despite all resources being present. Both HTML entrypoints receive a cache token for the helper import.
