@@ -1038,3 +1038,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Replacement saves write the last-known-good backup before attempting the new primary checkpoint.
 - Regression tests inject backup-write and primary-write failures and verify the existing primary remains readable; when backup creation fails, primary replacement is not attempted.
 - This verifies adapter error propagation and write ordering, not power-loss durability beyond the storage provider's guarantees.
+
+
+## QA checkpoint numeric integrity — Build 506
+
+- Persisted fleet counters and scheduler totals must be non-negative safe integers; collision totals are validated as integer counts rather than arbitrary finite numbers.
+- This prevents precision-loss values above JavaScript's safe-integer range and fractional collision counts from entering saved telemetry.
+- Save and load use the same validator. The change validates checkpoint structure, not the physical truth of recorded QA observations.
