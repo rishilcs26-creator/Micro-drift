@@ -84,13 +84,13 @@ export function createWorldDriveQaFleetRuntime({
  if(typeof isPlayerActive!=='function'||typeof scheduleIdle!=='function'||typeof cancelIdle!=='function'||typeof engineFactory!=='function'||typeof contextFactory!=='function'||typeof onTick!=='function')throw new TypeError('QA fleet runtime callbacks must be functions');
  const contexts=new Map();
  const getContext=mapId=>{if(!contexts.has(mapId))contexts.set(mapId,contextFactory(mapId));return contexts.get(mapId);};
- let checkpointStore=null,checkpointData=null,lastPersistenceError=null,lastPersistenceSource='none';
+ let checkpointStore=null,checkpointData=null,loadPersistenceError=null,loadedPersistenceSource='none';
  if(storage){
   try{
    checkpointStore=createWorldDriveQaFleetCheckpointStore({storage,maxSerializedLength:4*1024*1024});
    const loaded=checkpointStore.loadResult();
    if(loaded){checkpointData=loaded.checkpoint;lastPersistenceSource=loaded.source;}
-  }catch(error){lastPersistenceError=String(error?.message||error);}
+  }catch(error){loadPersistenceError=String(error?.message||error);}
  }
  const createAgent=initialAgentState;
  const stepAgent=(state,{mapId,agentIndex,step})=>{
@@ -152,7 +152,7 @@ export function createWorldDriveQaFleetRuntime({
   return {x:sim.x,z:sim.z,yaw:sim.yaw,speed:sim.speed,rpm:sim.rpm,finite:sampleFinite,offRoad:deviation>map.laneWidth*.5,collisions,drifting:!!sim.drifting,damage:Math.max(0,finite(engine.damage)),maxDeviation:state.maxDeviation,maxSpeed:state.maxSpeed,recoveries:state.recoveries,driftSteps:state.driftSteps,routeProgress:((state.progress%totalLength)+totalLength)%totalLength,routeLength:totalLength};
  };
  const fleet=createWorldDriveQaFleet({mapIds,agentsPerMap,maxStepsPerTick,maxMillisecondsPerTick,cellSize,now,checkpointData,createAgent,stepAgent,serializeAgentState,restoreAgentState});
- let running=false,pendingHandle=null,lastStep=null,lastPersistenceError=null,lastPersistenceSource='none';
+ let running=false,pendingHandle=null,lastStep=null,lastPersistenceError=loadPersistenceError,lastPersistenceSource=loadedPersistenceSource;
  function persistIfDue(){
   if(!checkpointStore||fleet.snapshot().tick%checkpointIntervalTicks!==0)return;
   try{checkpointStore.save(fleet.checkpoint());lastPersistenceError=null;lastPersistenceSource='primary';}
