@@ -246,3 +246,10 @@ Update this handoff and the living system map after every meaningful integration
 - Build 490 exact merged commit Pages deployment run #52900890744 completed successfully.
 - Build 491 exact merged commit Pages deployment run #52901031467 is in progress; verify its final result before claiming publication.
 - Build 492 exact merged commit Pages deployment run #52901195710 is pending.
+
+
+## Session update — 2026-12-31 (Build 494 deep QA checkpoint schema validation)
+
+- Build 493 adds a configurable 4 MiB default serialized checkpoint limit and rejects oversized saves before storage writes; exact-head validation run #52901282984 passed and PR #759 merged as `936f45d287198c71f1ee2f450533796b304fbf8a`.
+- Build 494 strengthens checkpoint validation: unique ordered map IDs, exact per-map agent cardinality/order, finite/nonnegative telemetry fields, valid coverage arrays, cursor/step consistency and aggregate step/error consistency.
+- Build 493 exact merged commit Pages deployment run #52901347411 is queued; verify final deployment success before describing it as published.
