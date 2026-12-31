@@ -1,3 +1,4 @@
+function finiteLightIntensity(value,fallback=1){const intensity=Number(value);return Number.isFinite(intensity)?Math.max(0,intensity):fallback;}
 function directionFromSun(THREE,sun){
  const direction=new THREE.Vector3().subVectors(sun.target.position,sun.position);
  const finite=[direction.x,direction.y,direction.z].every(Number.isFinite);
@@ -20,7 +21,7 @@ export function createPCCascadedShadowState({THREE,CSM,scene,camera,sun,profile}
  const root=new THREE.Group();root.name='pc-cascaded-sun-shadows';scene.add(root);
  const csm=new CSM({camera,parent:root,cascades:3,maxFar:Math.min(Number(camera.far)||1400,1600),mode:'practical',
   shadowMapSize:getPCCascadeShadowTuning(profile).size,shadowBias:getPCCascadeShadowTuning(profile).bias,lightDirection:directionFromSun(THREE,sun),
-  lightIntensity:Number(sun.intensity)||1,lightNear:1,lightFar:1800,lightMargin:180});
+  lightIntensity:finiteLightIntensity(sun.intensity,1),lightNear:1,lightFar:1800,lightMargin:180});
  csm.fade=true;
  const originalSunVisible=sun.visible,originalSunCastShadow=sun.castShadow;
  sun.visible=false;sun.castShadow=false;
@@ -69,7 +70,7 @@ export function createPCCascadedShadowState({THREE,CSM,scene,camera,sun,profile}
   csm.lightDirection.copy(direction);
   for(const light of csm.lights||[]){
    light.color.copy(sun.color);
-   light.intensity=Math.max(0,Number(sun.intensity)||0);
+   light.intensity=finiteLightIntensity(sun.intensity,0);
    light.shadow.radius=activeRadius*softness;
   }
   camera.updateMatrixWorld?.();

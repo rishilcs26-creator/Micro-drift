@@ -94,3 +94,30 @@ test('cascade bias and filter radius are tuned per PC graphics tier',()=>{
  const ultra=getPCCascadeShadowTuning({id:'ultra',shadowMapSize:4096}),standard=getPCCascadeShadowTuning({id:'standard',shadowMapSize:2048});
  assert.ok(Math.abs(ultra.bias)<Math.abs(standard.bias));assert.ok(ultra.normalBias<standard.normalBias);assert.ok(ultra.radius<standard.radius);
 });
+
+
+test('cascade light intensity remains finite when sun intensity is damaged',()=>{
+ const f=fixture();f.sun.intensity=Infinity;
+ const state=createPCCascadedShadowState({THREE,CSM:FakeCSM,...f,profile});
+ assert.equal(state.csm.options.lightIntensity,1,'invalid constructor input uses a finite safe default');
+ assert.equal(state.csm.lights.every(light=>light.intensity===0),true,'first synchronized update fails closed to zero');
+ for(const value of [NaN,Infinity,-Infinity,-4]){
+  f.sun.intensity=value;state.update();
+  assert.equal(state.csm.lights.every(light=>Number.isFinite(light.intensity)&&light.intensity===0),true);
+ }
+ f.sun.intensity=1.8;state.update();
+ assert.equal(state.csm.lights.every(light=>light.intensity===1.8),true);
+});
+
+test('profile changes and disposal release all cascade shadow maps',()=>{
+ const f=fixture(),state=createPCCascadedShadowState({THREE,CSM:FakeCSM,...f,profile});
+ let disposed=0;
+ for(const light of state.csm.lights)light.shadow.map={dispose(){disposed++;}};
+ state.setProfile({id:'standard',shadowMapSize:2048});
+ assert.equal(disposed,3);
+ assert.equal(state.csm.lights.every(light=>light.shadow.map===null),true);
+ assert.equal(state.csm.lights.every(light=>light.shadow.normalBias===.026&&light.shadow.radius===1.45),true);
+ for(const light of state.csm.lights)light.shadow.map={dispose(){disposed++;}};
+ state.dispose();
+ assert.equal(disposed,6);
+});

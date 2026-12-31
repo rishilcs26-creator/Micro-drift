@@ -1055,3 +1055,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The GPU-driven render-resolution controller normalizes its mutable state before each fresh sample and before profile reset.
 - Pixel ratio, frame-time target, scale bounds, current scale, EMA value, sample counters and cooldown counters are restored to finite bounded values if a runtime mutation or damaged state is detected.
 - Invalid GPU samples still do not advance the controller, while valid fresh samples continue to use the existing hysteresis and cooldown policy.
+
+
+## PC cascaded-shadow light integrity — Build 507
+
+- Cascaded sun-shadow setup now bounds initial and live directional-light intensity to finite, non-negative values.
+- Invalid live sun intensity fails closed to zero instead of allowing Infinity to propagate into all cascade lights.
+- Added lifecycle regression coverage proving profile changes and disposal release each cascade's shadow map.
