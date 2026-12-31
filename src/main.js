@@ -41,6 +41,36 @@ import {createPCVehicleReflectionState,getPCVehicleReflectionProfile,configurePC
 import {loadReferenceVehicleModel,resetVehicleWheelEntries} from './referenceVehicleModels.js?v=build-243-unique-wheel-pivot-gate';
 import {sampleVehicleVisualGroundOffset} from './vehicleGrounding.js?v=terrain-grounded-vehicle-offset-1';
 
+
+import {heightData as importedBigSurHeight} from './importedHeightfields/bigsur.js?v=msp-imported-heightfields-1';
+import {heightData as importedWaikiki01Height} from './importedHeightfields/waikiki01.js?v=msp-imported-heightfields-1';
+const IMPORTED_HEIGHT_DATA=Object.freeze({
+ bigsur:{data:importedBigSurHeight,min:2.384,max:34.242},
+ waikiki01:{data:importedWaikiki01Height,min:2.907,max:24.706}
+});
+function createImportedMapHeightSampler(mapId,roads=[]){
+ const source=IMPORTED_HEIGHT_DATA[mapId];if(!source)return null;
+ const n=64,halfWidth=500,halfDepth=333.25,scale=6.25,fade=new Float32Array(n*n);
+ const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
+ for(let iz=0;iz<n;iz++)for(let ix=0;ix<n;ix++){
+  const x=-halfWidth+ix/(n-1)*halfWidth*2,z=-halfDepth+iz/(n-1)*halfDepth*2;let nearest=Infinity;
+  for(const road of roads){
+   if(!road||![road.x,road.z,road.length,road.yaw].every(Number.isFinite))continue;
+   const dx=Math.sin(road.yaw)*road.length*.5,dz=Math.cos(road.yaw)*road.length*.5;
+   const t=Math.max(0,Math.min(1,((x-road.x+dx)*dx+(z-road.z+dz)*dz)/(road.length*road.length||1)));
+   nearest=Math.min(nearest,Math.max(0,Math.hypot(x-(road.x-dx+2*dx*t),z-(road.z-dz+2*dz*t))-(road.width||9.2)*.5));
+  }
+  fade[iz*n+ix]=smooth((nearest-34)/96);
+ }
+ return (x,z)=>{
+  const u=(x+halfWidth)/(halfWidth*2)*(n-1),v=(z+halfDepth)/(halfDepth*2)*(n-1);
+  if(u<0||v<0||u>n-1||v>n-1)return null;
+  const ix=Math.min(n-2,Math.floor(u)),iz=Math.min(n-2,Math.floor(v)),fx=u-ix,fz=v-iz;
+  const sample=(arr)=>{const a=arr[iz*n+ix],b=arr[iz*n+ix+1],c=arr[(iz+1)*n+ix],d=arr[(iz+1)*n+ix+1];return (a+(b-a)*fx)*(1-fz)+(c+(d-c)*fx)*fz;};
+  return Math.max(0,sample(source.data)/255*(source.max-source.min)*scale*sample(fade));
+ };
+}
+
 const ipadOSDesktopMode=navigator.maxTouchPoints>1&&(navigator.platform==='MacIntel'||/Macintosh/.test(navigator.userAgent));
 // iPadOS Safari can request the desktop site and identify itself as a Mac.
 // Keep touch-capable iPads on the mobile GPU budget instead of enabling PC-only CSM/effects.
@@ -1108,7 +1138,8 @@ function buildWorld() {
     // by player/QA wheel contacts. Nearby chunks use denser grids; distant chunks
     // step down in powers of two so adjacent chunk borders retain matching samples.
     const apron=createLandscapeApronPlan({roads:trackData.roads,extent:5000,segments:1024,seed:Object.keys(MAPS).indexOf(map.id)+211,roadClearance:34,maxRelief:destinationProfile.relief,edgeFade:destinationProfile.landform==='rolling-prairie'?900:destinationProfile.landform==='marine-cliffs'?520:620,detailExtent:680,detailSeed:Object.keys(MAPS).indexOf(map.id)+73,detailRoadClearance:34,detailMaxRelief:Math.max(8,Math.min(24,destinationProfile.relief*.16)),landform:destinationProfile.landform});
-    openWorldTerrainHeightSampler=apron.heightAt;
+    const importedHeightAt=createImportedMapHeightSampler(map.id,trackData.roads),terrainHeightAt=(x,z)=>Math.max(apron.heightAt(x,z),importedHeightAt?.(x,z)??0);
+    openWorldTerrainHeightSampler=terrainHeightAt;
     // Build the detailed mountain heightfield before terrain consumers and ecology.
     mountainProfile=getOpenWorldMountainProfile(map.id);
     mountainPlan=createDistantMountainRangePlan({seed:Object.keys(MAPS).indexOf(map.id)+307,layers:destinationProfile.relief<28?1:destinationProfile.relief<60?2:3,peaksPerLayer:destinationProfile.relief<28?20:36,innerRadius:destinationProfile.relief<28?2500:destinationProfile.landform==='marine-cliffs'?2050:1650,layerSpacing:520,minHeight:destinationProfile.relief<28?35:Math.max(75,destinationProfile.relief*.85),maxHeight:destinationProfile.relief<28?95:Math.max(180,destinationProfile.relief*2.45),widthScale:mountainProfile.peakWidthScale});
@@ -1118,10 +1149,10 @@ function buildWorld() {
     qaFleetRuntime?.setMapTerrainSampler(map.id,{heightAt:openWorldTerrainHeightSampler,groundContactHeightAt:sampleOpenWorldGroundHeight,surfaceAt});
     // Audit centreline and both wheel-path edges against the exact same terrain
     // surface used by player and QA wheel contacts before terrain LOD is built.
-    openWorldRoadGradeReport=auditOpenWorldRoadGrades(trackData.roads,apron.heightAt,{sampleSpacing:20,roadElevation:0,maxLongitudinalGrade:.12,maxCrossfall:.16});
-    openWorldRoadSurfaceReport=auditOpenWorldRoadSurfaceClearance(trackData.roads,apron.heightAt,getRoadSurfaceElevationProfile(true),{sampleSpacing:20,minClearance:.001});
-    openWorldRoadCorridorReport=auditOpenWorldRoadCorridors(trackData.roads,apron.heightAt,{sampleSpacing:40,roadElevation:0,lateralOffsets:[0,4,8,16,24,32,48,64,80],maxLateralGrade:.35});
-    openWorldTerrainLod=createRegionalTerrainLodPlan({heightAt:apron.heightAt,extent:5000,chunkSize:1000,segments:[256,128,64,32],thresholds:[1450,2950,4350]});
+    openWorldRoadGradeReport=auditOpenWorldRoadGrades(trackData.roads,terrainHeightAt,{sampleSpacing:20,roadElevation:0,maxLongitudinalGrade:.12,maxCrossfall:.16});
+    openWorldRoadSurfaceReport=auditOpenWorldRoadSurfaceClearance(trackData.roads,terrainHeightAt,getRoadSurfaceElevationProfile(true),{sampleSpacing:20,minClearance:.001});
+    openWorldRoadCorridorReport=auditOpenWorldRoadCorridors(trackData.roads,terrainHeightAt,{sampleSpacing:40,roadElevation:0,lateralOffsets:[0,4,8,16,24,32,48,64,80],maxLateralGrade:.35});
+    openWorldTerrainLod=createRegionalTerrainLodPlan({heightAt:terrainHeightAt,extent:5000,chunkSize:1000,segments:[256,128,64,32],thresholds:[1450,2950,4350]});
     const applyTerrainChunk=chunk=>{
       const geometry=new THREE.BufferGeometry();
       geometry.setAttribute('position',new THREE.BufferAttribute(chunk.positions,3));
@@ -1137,7 +1168,7 @@ function buildWorld() {
     openWorldTerrainLifecycle=createMspTerrainLodLifecycle({mapId:map.id,initialChunks:openWorldTerrainLod.chunks,applyChunk:applyTerrainChunk,maxResidentChunks:openWorldTerrainLod.chunks.length+2,loadBudget:2,unloadBudget:2});
     // Broad roadside cut banks add full-scale terrain transitions beyond the
     // clear driving corridor. One shared ground material keeps this visual pass light.
-    const cuttings=createOpenWorldRoadCuttingPlan(trackData.roads,{maxRoads:8,minLength:54,innerOffset:7,crestOffset:18,outerOffset:27,segmentsPerRoad:12,seed:Object.keys(MAPS).indexOf(map.id)+101,maxHeight:5.2,heightAt:apron.heightAt,baseOffset:-.115});
+    const cuttings=createOpenWorldRoadCuttingPlan(trackData.roads,{maxRoads:8,minLength:54,innerOffset:7,crestOffset:18,outerOffset:27,segmentsPerRoad:12,seed:Object.keys(MAPS).indexOf(map.id)+101,maxHeight:5.2,heightAt:terrainHeightAt,baseOffset:-.115});
     OPEN_WORLD_ROAD_CUT_COLLIDERS=createOpenWorldRoadCutBankColliders(cuttings);
     if(cuttings.indices.length){
       const cuttingGeometry=new THREE.BufferGeometry();
