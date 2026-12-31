@@ -31,7 +31,8 @@ jobs:
 
       - name: Validate JavaScript syntax
         run: |
-          node --check src/main.js\n          node --check service-worker.js
+          node --check src/main.js
+          node --check service-worker.js
           node --check src/apexModSystem.js
 
       - name: Validate QA contract syntax
