@@ -1,0 +1,7 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createGarageVisibilityDiagnostics} from '../src/garageVisibilityDiagnostics.js';
+function element(hidden=false,active=false){const classes=new Set([...(hidden?['hidden']:[]),...(active?['active']:[])]);return {classList:{contains:name=>classes.has(name),add:name=>classes.add(name),remove:name=>classes.delete(name)}};}
+test('records garage studio open and close transitions',()=>{const studio=element(true),menu=element(),tab=element(false,false);menu.querySelector=()=>tab;const d=createGarageVisibilityDiagnostics({studio,menu,MutationObserverRef:null,now:()=>7});studio.classList.remove('hidden');d.record('open');studio.classList.add('hidden');d.record('close');const s=d.snapshot();assert.equal(s.current.studioVisible,false);assert.deepEqual(s.history.map(x=>x.source),['initial','open','close']);});
+test('distinguishes garage menu tab from 3D studio',()=>{const studio=element(true),menu=element(),tab=element(false,true);menu.querySelector=()=>tab;const s=createGarageVisibilityDiagnostics({studio,menu,MutationObserverRef:null}).snapshot();assert.equal(s.current.garageMenuVisible,true);assert.equal(s.current.studioVisible,false);});
+test('bounds history to 32 transitions',()=>{const studio=element(true),menu=element();menu.querySelector=()=>null;const d=createGarageVisibilityDiagnostics({studio,menu,MutationObserverRef:null});for(let i=0;i<40;i++){studio.classList[i%2?'add':'remove']('hidden');d.record('change-'+i);}assert.equal(d.snapshot().history.length,32);});
