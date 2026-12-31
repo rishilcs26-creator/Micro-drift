@@ -1401,3 +1401,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Applies destination-specific footprint and height scaling before placement so road clearance and inter-building spacing use the enlarged authored envelopes.
 - Adds style-specific upper volumes, wings, columns, roof monitors and supports through the existing instanced static-box batcher and local building orientation transform.
 - Regression tests cover unique massing profiles, per-destination footprint variation and batched geometry emission. Browser visual review and target-PC instance/CPU/GPU profiling remain required.
+
+
+## Build 551 — road-surface startup entrypoint cache refresh
+
+- The Build 534 source hotfix correctly moved roadSurfaceLevels before earthwork, emergency shoulder, shoulder and asphalt consumers, and the exact merged mainline later deployed successfully.
+- The hotfix did not change the stable main.js URL in either HTML entrypoint. Add a new cache token to both open-world and classic-race entrypoints so clients cannot keep reusing a previously cached pre-fix main module.
+- Add regression coverage that both entrypoints request the refreshed main.js URL. This is a delivery/cache safeguard; it does not replace the Build 534 source-order test.
