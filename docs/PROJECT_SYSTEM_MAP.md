@@ -1562,3 +1562,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Require zero wheel-path longitudinal-grade/crossfall violations, zero road-layer clearance violations, and a maximum sampled roadside lateral grade no greater than 0.35 across every road segment on all eleven destinations.
 - This closes a coverage gap: the previous suite checked terrain-road flatness at sampled road centres but did not run the three runtime audit contracts together across every generated road network.
 - The test validates deterministic source geometry and sampler integration, not browser-visible road appearance, suspension feel, or target-PC performance.
+
+
+## Build 578 — surface-aware autonomous driving swarm
+
+- Each isolated QA car now receives the destination's deterministic 500 m terrain-surface sampler through the engine's existing `surfaceAt` interface. The map's authored off-road material is the fallback, and each wheel contact resolves the local procedural tile material (grass, dirt, gravel, rock, sand, mud, asphalt/concrete, etc.).
+- Per-agent telemetry records the sampled ground material at the vehicle and the set/count of wheel-contact surface types when available. The existing 200-agent-per-map fleet, six driving profiles, 10 km biome survey, checkpoint persistence, adaptive idle scheduler and player-physics isolation remain intact.
+- Regression checks exercise all eleven destination fallbacks and validate that each QA engine receives a finite, recognized spatial surface sampler. This closes the previous rubber-only QA traction blind spot; it does not claim full-world physical traversal or target-PC profiling.
