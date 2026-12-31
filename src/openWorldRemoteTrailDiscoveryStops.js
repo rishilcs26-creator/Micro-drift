@@ -4,8 +4,8 @@ const NAMES=Object.freeze(['Cloudbreak Overlook','Stonewind Rise','North Rim Vis
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 function sampleTrail(path,t){
  const count=path.points.length-1,scaled=Math.max(0,Math.min(count-1e-9,t*count)),index=Math.floor(scaled),fraction=scaled-index,a=path.points[index],b=path.points[index+1];
- const p=[a[0]+(b[0]-a[0])*fraction,a[1]+(b[1]-a[1])*fraction];
- const before=path.points[Math.max(0,index-1)],after=path.points[Math.min(path.points.length-1,index+2)];
+ const vertex=fraction<.5?index:index+1,p=[...path.points[vertex]];
+ const before=path.points[Math.max(0,vertex-1)],after=path.points[Math.min(path.points.length-1,vertex+1)];
  const dx=after[0]-before[0],dz=after[1]-before[1],length=Math.hypot(dx,dz);
  if(length<1e-6)throw new RangeError('Remote trail tangent is degenerate');
  return {point:p,yaw:Math.atan2(dx,dz)};
