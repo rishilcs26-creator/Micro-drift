@@ -42,3 +42,14 @@ test('discovery plan supports three destination POIs plus eight named outer sett
  assert.equal(plan.discoveries[10].id,'attic-11');
  assert.equal(new Set(plan.discoveries.map(point=>point.title)).size,11);
 });
+
+test('three inner stops, eight settlement stops and eight remote lookouts produce nineteen stable discoveries',()=>{
+ const extended=[...stops,...Array.from({length:8},(_,i)=>({x:500+i*180,z:900,settlementName:'Outer Settlement '+(i+1)})),...Array.from({length:8},(_,i)=>({x:-900+i*180,z:-1100,remoteTrailName:['Cloudbreak Overlook','Stonewind Rise','North Rim Vista','Highland Beacon','Far Ridge Point','Wildflower Crest','Outer Horizon','Skyline Pass'][i]}))];
+ const plan=createOpenWorldDiscoveryPlan({stops:extended,destinationId:'attic'});
+ assert.equal(plan.discoveries.length,19);
+ assert.equal(plan.discoveries[10].id,'attic-11');
+ assert.equal(plan.discoveries[11].id,'attic-12');
+ assert.equal(plan.discoveries[11].title,'Cloudbreak Overlook');
+ assert.equal(plan.discoveries[18].title,'Skyline Pass');
+ assert.equal(new Set(plan.discoveries.map(point=>point.id)).size,19);
+});
