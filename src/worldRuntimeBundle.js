@@ -1,9 +1,11 @@
 /** Destination-level ownership and readiness boundary. */
-export function createWorldRuntimeBundle({mapId,scene,terrain,collision}={}) {
+export function createWorldRuntimeBundle({mapId,scene,terrain,collision,resources=[]}={}) {
  if(typeof mapId!=='string'||!mapId)throw new TypeError('World runtime bundle requires a map id');
  if(!scene||typeof scene!=='object')throw new TypeError('World runtime bundle requires a scene');
  if(!terrain||terrain.mapId!==mapId||typeof terrain.heightAt!=='function')throw new TypeError('World runtime bundle requires matching terrain ownership');
  if(!collision||collision.mapId!==mapId||typeof collision.queryReady!=='function')throw new TypeError('World runtime bundle requires matching collision ownership');
+ if(!Array.isArray(resources)||resources.some(resource=>!resource||typeof resource.dispose!=='function'))throw new TypeError('World runtime bundle resources must expose dispose()');
+ const ownedResources=[...new Set(resources)];
  let disposed=false,status='staged';
  const ready=()=>!disposed&&!terrain.disposed&&!collision.disposed&&collision.queryReady();
  function activate({activateScene}={}) {
@@ -15,6 +17,6 @@ export function createWorldRuntimeBundle({mapId,scene,terrain,collision}={}) {
   if(result&&typeof result.then==='function')throw new TypeError('World scene activation must be synchronous');
   status='active';return true;
  }
- function dispose(){if(disposed)return false;disposed=true;status='disposed';collision.dispose();terrain.dispose();return true;}
- return Object.freeze({mapId,scene,terrain,collision,activate,get disposed(){return disposed;},get status(){return status;},get ready(){return ready();},dispose});
+ function dispose(){if(disposed)return false;disposed=true;status='disposed';for(let i=ownedResources.length-1;i>=0;i--)ownedResources[i].dispose();collision.dispose();terrain.dispose();ownedResources.length=0;return true;}
+ return Object.freeze({mapId,scene,terrain,collision,activate,get disposed(){return disposed;},get status(){return status;},get ready(){return ready();},get resourceCount(){return ownedResources.length;},dispose});
 }

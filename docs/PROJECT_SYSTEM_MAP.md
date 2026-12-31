@@ -1987,3 +1987,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 
 - Added the `queryReady()` contract to the per-world collision bundle. The aggregate runtime activation gate requires this method; without it, a live world could fail readiness despite a successfully built spatial grid.
 - Added a regression proving readiness is true only while the static broadphase and query view remain live, and false after disposal.
+
+
+## Rebuild slice — destination render-resource ownership
+
+- Extended the world runtime bundle to own destination-scoped render systems alongside terrain and collision: PC composer, height fog, cascaded shadows, tyre contact shadows, vehicle reflections, volumetric clouds and mobile heat haze.
+- Destination teardown now disposes these resources through the outgoing bundle in reverse registration order before the next world is built. The previous scattered teardown calls were removed from the beginning of buildWorld() so the bundle is the single disposal owner.
+- Resource ownership is idempotent at bundle level and deduplicates repeated resource handles. Existing shared renderer/canvas remain outside destination ownership.
+- Added tests for reverse-order disposal, resource-count clearing and invalid ownership entries.
+- This reduces destination teardown fragmentation; it does not yet isolate every build-time global or permit non-destructive parallel world preparation.

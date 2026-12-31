@@ -1000,9 +1000,10 @@ function buildWorld() {
   OPEN_WORLD_ARCHITECTURE_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_BARRIER_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_BRIDGE_COLLIDERS={segments:[],circles:[]};
-  pcComposerState?.dispose();pcComposerState=null;pcBloomSelectionCar=null;
-  pcHeightFogState?.dispose();pcHeightFogState=null;pcCascadedShadowState?.dispose();pcCascadedShadowState=null;pcTyreContactShadowState?.dispose();pcTyreContactShadowState=null;
-  disposePCVehicleReflections(pcVehicleReflectionState);
+  // The previous runtime bundle owns all destination-scoped render resources.
+  // Dispose it before clearing references or constructing the next destination.
+  pcComposerState=null;pcBloomSelectionCar=null;
+  pcHeightFogState=null;pcCascadedShadowState=null;pcTyreContactShadowState=null;
   pcVehicleReflectionState=createPCVehicleReflectionState();
   discoveryWildlife=null;discoveryWildlifeClock=0;discoveryWildlifeTime=0;
   foliageWindMaterials.length=0;
@@ -1024,7 +1025,7 @@ function buildWorld() {
   if(openWorldLayout){const roadGraphStartedAt=performance.now();openWorldRoadGraph=createMspRoadGraph({mapId:map.id,roads:trackData.roads,snapTolerance:1.5});openWorldRoadGraphBuildMs=Math.max(0,performance.now()-roadGraphStartedAt);}
   openWorldTerrainPlan=openWorldLayout?createOpenWorldTerrainPlan({halfExtent:5000,tileSize:500,baseSurface:map.offroad,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+1}):null;
   sceneryRoute=openWorldLayout?[]:map.route.map(([x,z])=>[x*MAP_WORLD_SCALE,z*MAP_WORLD_SCALE]);sceneryLaneWidth=openWorldLayout?0:map.laneWidth;sceneryPlacement=false;
-  disposePCVolumetricClouds(pcCloudState);pcCloudState=null;
+  pcCloudState=null;
   const atmosphereProfile=openWorldLayout?getOpenWorldAtmosphereProfile(map.id):null;
   scene=new THREE.Scene();worldSceneScope.adopt(scene);loadImportedMapGeometry(map,scene);softGroundRutVisuals=null;softGroundRutVisualClock=0;scene.background=new THREE.Color(map.surface);scene.fog=openWorldLayout?new THREE.Fog(map.fog,atmosphereProfile.fogNear,atmosphereProfile.fogFar):new THREE.Fog(map.fog,650,1180);
   activeOpenWorldDiscoveries=[];discoveryScanClock=0;$('openWorldDiscoveryToast')?.classList.remove('visible');
@@ -1050,7 +1051,7 @@ function buildWorld() {
   if(pcGraphicsDevice&&!pcGpuFrameTimer){pcGpuFrameTimer=createGpuFrameTimer(renderer.getContext());pcResolutionState=createPCResolutionState({basePixelRatio:Math.min(devicePixelRatio||1,pcGraphicsProfile.maxPixelRatio),targetFrameMs:16.67,minScale:.68,maxScale:1});pcAppliedResolutionScale=1;}
   renderer.setPixelRatio(pcGraphicsDevice?Math.min(devicePixelRatio||1,pcGraphicsProfile.maxPixelRatio):mobilePerformanceState.basePixelRatio*mobilePerformanceState.scale);{const viewport=getGameViewportSize();renderer.setSize(viewport.width,viewport.height);}
   if(pcGraphicsDevice&&weatherProfile)pcCloudState=createPCVolumetricClouds(THREE,scene,camera,{profile:pcGraphicsProfile.id});
-  pcHeatHazeState=null;if(mobileHeatHazeState)disposeMobileHeatHazeState(mobileHeatHazeState);mobileHeatHazeState=mobileGraphics?createMobileHeatHazeState(THREE,scene):null;
+  pcHeatHazeState=null;mobileHeatHazeState=mobileGraphics?createMobileHeatHazeState(THREE,scene):null;
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=mobileGraphics?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;
   renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=pcGraphicsDevice?THREE.NoToneMapping:THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
   createOpenWorldWeatherVisuals();
@@ -2541,7 +2542,18 @@ function buildWorld() {
     createSpatialGrid:createCollisionSpatialGrid,createQueryView:createCollisionSpatialGridQueryView
   });
   Object.assign(OPEN_WORLD_COLLISION_QUERY,activeWorldCollisionBundle.query);
-  activeWorldRuntimeBundle=createWorldRuntimeBundle({mapId:map.id,scene,terrain:activeWorldTerrainBundle,collision:activeWorldCollisionBundle});
+  activeWorldRuntimeBundle=createWorldRuntimeBundle({
+    mapId:map.id,scene,terrain:activeWorldTerrainBundle,collision:activeWorldCollisionBundle,
+    resources:[
+      {dispose:()=>pcComposerState?.dispose()},
+      {dispose:()=>pcHeightFogState?.dispose()},
+      {dispose:()=>pcCascadedShadowState?.dispose()},
+      {dispose:()=>pcTyreContactShadowState?.dispose()},
+      {dispose:()=>disposePCVehicleReflections(pcVehicleReflectionState)},
+      {dispose:()=>disposePCVolumetricClouds(pcCloudState)},
+      {dispose:()=>disposeMobileHeatHazeState(mobileHeatHazeState)}
+    ]
+  });
   if(!activeWorldRuntimeBundle.ready)throw new Error('World runtime bundle failed destination readiness validation');
   activeWorldRuntimeBundle.activate({activateScene:stagedScene=>worldSceneScope.activate(stagedScene)});
   if(openWorldLayout)qaFleetRuntime?.setMapCollisionQuery(map.id,{spatialGrid:createCollisionSpatialGridQueryView(OPEN_WORLD_COLLISION_QUERY.spatialGrid),dynamicSegments:[],dynamicCircles:[]});
