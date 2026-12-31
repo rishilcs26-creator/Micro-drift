@@ -1401,3 +1401,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Applies destination-specific footprint and height scaling before placement so road clearance and inter-building spacing use the enlarged authored envelopes.
 - Adds style-specific upper volumes, wings, columns, roof monitors and supports through the existing instanced static-box batcher and local building orientation transform.
 - Regression tests cover unique massing profiles, per-destination footprint variation and batched geometry emission. Browser visual review and target-PC instance/CPU/GPU profiling remain required.
+
+
+## Build 556 — destination-specific terrain morphology
+
+- Replace the single shared macro-relief waveform with eleven authored landform samplers: glaciated valley, marine cliffs, incised canyon, old-growth ridges, glacial highlands, sunset dunes, forested ridges, river terraces, reclaimed harbour, rolling prairie and alpine frontier.
+- The selected destination landform now drives the shared authoritative terrain height sampler before road-clearance fades, grade limiting and sub-grid microrelief are applied.
+- Preserve the 10 km world envelope, road-flat datum, bounded roadside grades, existing terrain LOD and shared player/terrain height sampler.
+- Add deterministic and bounded profile tests plus an all-eleven-destination integrated height-signature test. Browser map-to-map visual review and target-PC terrain cost measurement remain required.
