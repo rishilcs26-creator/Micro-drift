@@ -870,3 +870,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The record carries the planner's immutable chunk/LOD and geometry-buffer estimates plus the active map ID, actual terrain LOD scene-mesh count, and a mesh-count-versus-plan parity flag. It returns null outside an initialized open-world terrain session.
 - The bridge is isolated in `src/openWorldTerrainRuntimeTelemetry.js` and regression-tested for inactive state, active/pending planner states, immutable output, and missing/excess scene meshes.
 - This makes planner diagnostics observable to browser QA; it does not claim visual correctness or actual VRAM usage. Follow with browser traversal across each destination and compare scene mesh parity, pending queue convergence, and renderer counters.
+
+
+## Actual terrain geometry-buffer audit — Build 481
+
+- The read-only runtime telemetry bridge now totals the actual position and index typed-array byte lengths on terrain LOD scene meshes, separately from planner estimates.
+- It reports missing position attributes, missing index buffers, and a combined geometry-structure validity flag that also requires scene mesh count to match planner chunk count.
+- These are CPU-visible typed-array allocation sizes for the registered terrain chunk meshes, not total GPU VRAM, driver copies, allocator overhead, or all scene resources. The audit does not scan every vertex for finiteness on each QA snapshot.
+- Regression tests assert exact byte totals for known typed arrays and detect missing/excess scene meshes and malformed geometry structures.
