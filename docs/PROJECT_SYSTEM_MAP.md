@@ -184,10 +184,17 @@ Repository inventory at the time this map was authored: **216 JavaScript source 
 ## Outer settlement discovery sites
 
 - Every outer settlement now receives one deterministic roadside scenic stop, landmark structure and discovery entry on its own local street network.
-- The original three destination-specific scenic discoveries remain; eight settlement-specific entries expand the journal to eleven discoveries per destination.
+- The original three destination-specific scenic discoveries and eight settlement-specific entries remain; eight remote-trail lookouts expand the journal to nineteen discoveries per destination.
 - Settlement stops are selected only from their tagged local loop/feeder roads, preserve at least 145 m spacing from other discovery sites and avoid district centres.
-- The existing discovery landmark, landscape transition, ecology and wildlife planners consume the expanded eleven-stop plan. Landmark collision proxies enter the static spatial broadphase; this planner does not spawn additional in-world vehicles or alter the separate autonomous QA fleet.
-- All eleven destinations are tested for eight outer stops, eleven stable discovery identities and eleven matching landmark sites.
+- The existing discovery landmark, landscape transition, ecology and wildlife planners consume the expanded nineteen-stop plan. Scenic-stop guardrail/sign and landmark-plinth collision proxies cover all nineteen sites and enter the static spatial broadphase.
+- All eleven destinations are tested for eight outer stops, eight remote lookouts, nineteen stable discovery identities and nineteen matching landmark sites.
+
+## Remote trail lookout discoveries
+
+- `src/openWorldRemoteTrailDiscoveryStops.js` places one deterministic roadside pull-off beside each of the eight remote access trails. Candidate search samples the full usable ribbon, both sides and several offsets, then checks district and reserved-stop clearance.
+- The discovery journal preserves the original three inner and eight settlement entries, then appends eight named remote lookouts for nineteen stable destination-specific discovery IDs.
+- All nineteen stops feed the existing landmark, landscape, ecology and wildlife planners. Scenic-stop guardrail/sign and landmark-plinth collision budgets cover all nineteen sites.
+- Regression coverage includes deterministic placement, all-eleven-map spacing, stable discovery IDs/titles, physical landmark generation and collision footprints.
 
 ## Outer settlement local access roads
 
@@ -1635,3 +1642,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Architecture remains within its planned building footprints, preserving the existing full-geometry collision and streamed LOD ownership. Landmark structures are static scenery; no per-frame update or independent physics simulation is introduced.
 - `tests/openWorldLandmarkNetwork.test.mjs` covers validation, deterministic branch geometry, exact loop attachment, all-eleven-map road/ribbon integration, architecture output and geometry emission.
 - Exact-head PR #1016 validation passed 1,523/1,523 tests with zero failures; merged commit `be8ec60abdb9fb2d10d332c8891ed89e5b092db8` was published successfully by Pages run #52933542238. Browser-visible silhouette review, collider traversal and target-PC frame/VRAM profiling remain separate gates.
+
+
+## Build 590 — remote trail lookout discoveries integrated with landmark network
+
+- Rebased the lookout feature on the current mainline containing the three remote landmark access branches, preserving the summit lookout, heritage arch and ridge observatory networks.
+- Adds eight remote scenic pull-offs per destination, one beside each remote access trail. Existing three inner and eight settlement discovery IDs remain unchanged; eight named remote lookouts append as entries 12–19.
+- Candidate search spans the full trail, both sides and multiple roadside offsets to avoid fixed-sample placement failures while preserving district and reserved-stop clearance.
+- All nineteen stops flow through existing landmark/landscape/ecology/wildlife systems; guardrail/sign and plinth collision coverage is extended to all nineteen.
+- Exact-head regression and browser/PC performance validation remain required before merge/release.
