@@ -95,6 +95,7 @@ jobs:
                 exit 1
               fi
             done
+            rm -f "$package"
             echo "Installed all nine imported map GLBs."
           else
             echo "::notice::Imported map GLB archive not yet uploaded; procedural terrain and road fallback remains active."
