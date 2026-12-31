@@ -170,7 +170,7 @@ import { createOpenWorldRoadsideColliders } from './openWorldRoadsideCollision.j
 import { createMountainEcologyPlan } from './openWorldMountainEcology.js?v=mountain-road-ecology-clearance-1';
 import { createMountainMeadowPlan } from './openWorldMountainMeadows.js?v=mountain-road-meadow-clearance-1';
 import { createMountainStreamPlan, auditMountainStreamFlow } from './openWorldMountainStreams.js?v=mountain-road-stream-crossings-1';
-import { createMountainStreamDetailPlan } from './openWorldMountainStreamDetails.js?v=downhill-waterfall-direction-2';
+import { createMountainStreamDetailPlan } from './openWorldMountainStreamDetails.js?v=downhill-waterfall-direction-2&build-577-bank-ranges-1';
 import { createMountainStreamPoolPlan } from './openWorldMountainStreamPools.js?v=mountain-stream-pools-1';
 import { createMountainPoolWetRockPlan } from './openWorldMountainWetRocks.js?v=mountain-wet-rocks-1';
 import { createMountainWaterfallSprayPlan } from './openWorldWaterfallSpray.js?v=waterfall-spray-1';
