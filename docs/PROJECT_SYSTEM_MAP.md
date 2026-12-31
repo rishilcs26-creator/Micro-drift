@@ -1392,3 +1392,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Subtract triangle-interpolated residual at cell corners to preserve exact grid-vertex continuity; fade near roads and world edges and cap added relief at 1.15 m.
 - Expose `coarseHeightAt` for indexed-grid interpolation validation while `heightAt` remains the detailed sampler consumed by player and terrain LOD.
 - Add deterministic, grid-vertex continuity, road-flatness and local-grade regression coverage. Browser visual review and target-PC terrain rebuild profiling remain required.
+
+
+## Build 556 — destination-specific architectural massing
+
+- Rebase eleven destination-authored building massing profiles onto the current mainline after terrain microrelief, atmosphere and destination-specific ground/water material integrations.
+- Distinct styles cover mountain lodge, coastal pavilion, adobe courtyard, timber longhouse, lake pavilion, terrace villa, redwood hall, heritage row, sawtooth factory, prairie barn and frontier homestead.
+- Apply destination-specific width/depth/height scales before placement so road clearance and inter-building spacing use the actual enlarged envelopes.
+- Add style-specific upper volumes, wings, columns, roof monitors and supports through the existing static-box instancing/batching path and local building orientation transform.
+- Tests cover eleven unique massing profiles, scaled footprint/height variation, road clearance and batched geometry emission. Runtime visual review and target-PC CPU/GPU/instance-count profiling remain required.
