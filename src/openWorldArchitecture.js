@@ -2,17 +2,17 @@
 // Buildings are measured in metres and remain scenery-only.
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const PALETTES=Object.freeze({
- desk:Object.freeze({wall:0x777b79,stone:0x343a3d,glass:0x78949a,roof:0x3a4144,warm:0xb18a58,dark:0x1c2428,roofStyle:'gable',detailStyle:'porch',windowStyle:'ribbon'}),
- pencil:Object.freeze({wall:0xb8b0a0,stone:0x777b70,glass:0x6f9ca8,roof:0x344a58,warm:0xd1a46b,dark:0x28363a,roofStyle:'flat',detailStyle:'balcony',windowStyle:'panoramic'}),
- domino:Object.freeze({wall:0xb8794d,stone:0x75452f,glass:0x78949a,roof:0x713e2e,warm:0xd49a57,dark:0x392b24,roofStyle:'parapet',detailStyle:'chimney',windowStyle:'punched'}),
- watch:Object.freeze({wall:0x4d5a4c,stone:0x303b35,glass:0x6e8980,roof:0x26332d,warm:0x92734d,dark:0x1c2924,roofStyle:'cabin',detailStyle:'timber',windowStyle:'vertical'}),
- painter:Object.freeze({wall:0x9dada7,stone:0x667b7b,glass:0x79a5b0,roof:0x465c68,warm:0xb8a16f,dark:0x263b43,roofStyle:'pavilion',detailStyle:'balcony',windowStyle:'clerestory'}),
- vinyl:Object.freeze({wall:0xc6a879,stone:0x96764e,glass:0x76a6ae,roof:0x6d5540,warm:0xd39a61,dark:0x493a2d,roofStyle:'mediterranean',detailStyle:'porch',windowStyle:'bay'}),
- carpenter:Object.freeze({wall:0x795b42,stone:0x51463a,glass:0x78999a,roof:0x303c35,warm:0xa77a4b,dark:0x252a24,roofStyle:'timber',detailStyle:'porch',windowStyle:'corner'}),
- scholar:Object.freeze({wall:0x925b49,stone:0x66564c,glass:0x75969a,roof:0x41484c,warm:0xc19a67,dark:0x302c2a,roofStyle:'heritage',detailStyle:'cornice',windowStyle:'arched'}),
- mechanic:Object.freeze({wall:0x737c80,stone:0x444e52,glass:0x7899a6,roof:0x303a40,warm:0x9b8b6e,dark:0x20292e,roofStyle:'industrial',detailStyle:'loading',windowStyle:'industrial'}),
- breakfast:Object.freeze({wall:0xb6a17b,stone:0x85765d,glass:0x8ba5a0,roof:0x66604d,warm:0xc89c60,dark:0x3b3930,roofStyle:'barn',detailStyle:'loft',windowStyle:'farm'}),
- attic:Object.freeze({wall:0x777d82,stone:0x454c52,glass:0x7898a5,roof:0x303a45,warm:0xb18a61,dark:0x222c34,roofStyle:'frontier',detailStyle:'chimney',windowStyle:'slit'})
+ desk:Object.freeze({wall:0x777b79,stone:0x343a3d,glass:0x78949a,roof:0x3a4144,warm:0xb18a58,dark:0x1c2428,roofStyle:'gable',detailStyle:'porch',windowStyle:'ribbon',massingStyle:'mountain-lodge',widthScale:1.06,depthScale:1.04,heightScale:1.12}),
+ pencil:Object.freeze({wall:0xb8b0a0,stone:0x777b70,glass:0x6f9ca8,roof:0x344a58,warm:0xd1a46b,dark:0x28363a,roofStyle:'flat',detailStyle:'balcony',windowStyle:'panoramic',massingStyle:'coastal-pavilion',widthScale:1.16,depthScale:1.08,heightScale:1.08}),
+ domino:Object.freeze({wall:0xb8794d,stone:0x75452f,glass:0x78949a,roof:0x713e2e,warm:0xd49a57,dark:0x392b24,roofStyle:'parapet',detailStyle:'chimney',windowStyle:'punched',massingStyle:'adobe-courtyard',widthScale:1.12,depthScale:1.16,heightScale:1.02}),
+ watch:Object.freeze({wall:0x4d5a4c,stone:0x303b35,glass:0x6e8980,roof:0x26332d,warm:0x92734d,dark:0x1c2924,roofStyle:'cabin',detailStyle:'timber',windowStyle:'vertical',massingStyle:'timber-longhouse',widthScale:1.2,depthScale:1.12,heightScale:1.14}),
+ painter:Object.freeze({wall:0x9dada7,stone:0x667b7b,glass:0x79a5b0,roof:0x465c68,warm:0xb8a16f,dark:0x263b43,roofStyle:'pavilion',detailStyle:'balcony',windowStyle:'clerestory',massingStyle:'lake-pavilion',widthScale:1.08,depthScale:1.12,heightScale:1.18}),
+ vinyl:Object.freeze({wall:0xc6a879,stone:0x96764e,glass:0x76a6ae,roof:0x6d5540,warm:0xd39a61,dark:0x493a2d,roofStyle:'mediterranean',detailStyle:'porch',windowStyle:'bay',massingStyle:'terrace-villa',widthScale:1.14,depthScale:1.06,heightScale:1.2}),
+ carpenter:Object.freeze({wall:0x795b42,stone:0x51463a,glass:0x78999a,roof:0x303c35,warm:0xa77a4b,dark:0x252a24,roofStyle:'timber',detailStyle:'porch',windowStyle:'corner',massingStyle:'redwood-hall',widthScale:1.22,depthScale:1.18,heightScale:1.16}),
+ scholar:Object.freeze({wall:0x925b49,stone:0x66564c,glass:0x75969a,roof:0x41484c,warm:0xc19a67,dark:0x302c2a,roofStyle:'heritage',detailStyle:'cornice',windowStyle:'arched',massingStyle:'heritage-row',widthScale:1.04,depthScale:1.02,heightScale:1.24}),
+ mechanic:Object.freeze({wall:0x737c80,stone:0x444e52,glass:0x7899a6,roof:0x303a40,warm:0x9b8b6e,dark:0x20292e,roofStyle:'industrial',detailStyle:'loading',windowStyle:'industrial',massingStyle:'sawtooth-factory',widthScale:1.2,depthScale:1.22,heightScale:1.12}),
+ breakfast:Object.freeze({wall:0xb6a17b,stone:0x85765d,glass:0x8ba5a0,roof:0x66604d,warm:0xc89c60,dark:0x3b3930,roofStyle:'barn',detailStyle:'loft',windowStyle:'farm',massingStyle:'prairie-barn',widthScale:1.16,depthScale:1.2,heightScale:1.08}),
+ attic:Object.freeze({wall:0x777d82,stone:0x454c52,glass:0x7898a5,roof:0x303a45,warm:0xb18a61,dark:0x222c34,roofStyle:'frontier',detailStyle:'chimney',windowStyle:'slit',massingStyle:'frontier-homestead',widthScale:1.1,depthScale:1.14,heightScale:1.22})
 });
 const WINDOW_LAYOUTS=Object.freeze({
  ribbon:Object.freeze({offsets:Object.freeze([-.28,.28]),width:.22,height:.26,centerY:.66,projection:0}),
@@ -64,22 +64,22 @@ export function createOpenWorldArchitecturePlan({roads=[],districts=[],seed=1,de
  };
  districts.forEach((district,index)=>{
   if(!Number.isFinite(district.x)||!Number.isFinite(district.z))return;
-  const spec=specs[district.kind]||specs.garage,candidates=[];
+  const spec=specs[district.kind]||specs.garage,baseWidth=spec.width*palette.widthScale,baseDepth=spec.depth*palette.depthScale,baseHeight=spec.height*palette.heightScale,candidates=[];
   for(let slot=0;slot<24;slot++){
    const angle=(slot/24)*Math.PI*2+(hash(seed+index*97)*.0000003);
    const radius=25+(slot%3)*5,x=district.x+Math.cos(angle)*radius,z=district.z+Math.sin(angle)*radius;
    const yaw=angle+Math.PI/2,clearance=roadClearance(x,z,roads);
-   if(clearance>=Math.hypot(spec.width,spec.depth)*.5+7)candidates.push({x,z,yaw,clearance,angle});
+   if(clearance>=Math.hypot(baseWidth,baseDepth)*.5+7)candidates.push({x,z,yaw,clearance,angle});
   }
   candidates.sort((a,b)=>b.clearance-a.clearance);
   const chosen=[];
   for(const candidate of candidates){
-   if(chosen.every(other=>Math.hypot(other.x-candidate.x,other.z-candidate.z)>=Math.max(spec.width,spec.depth)+5))chosen.push(candidate);
+   if(chosen.every(other=>Math.hypot(other.x-candidate.x,other.z-candidate.z)>=Math.max(baseWidth,baseDepth)+5))chosen.push(candidate);
    if(chosen.length===spec.count)break;
   }
   chosen.forEach((site,buildingIndex)=>buildings.push(Object.freeze({
-   districtId:district.id,kind:district.kind,style:spec.style,x:site.x,z:site.z,yaw:site.yaw,
-   width:spec.width*(buildingIndex===0?1.2:1),depth:spec.depth,height:spec.height*(buildingIndex===0?1.18:1),
+   districtId:district.id,kind:district.kind,style:spec.style,massingStyle:palette.massingStyle,x:site.x,z:site.z,yaw:site.yaw,
+   width:baseWidth*(buildingIndex===0?1.2:1),depth:baseDepth,height:baseHeight*(buildingIndex===0?1.18:1),
    clearance:site.clearance
   })));
  });
@@ -170,6 +170,42 @@ export function buildOpenWorldArchitecture({plan,addBox,mat}){
   }
   if(palette.detailStyle==='loading'){
    const [dx,dz]=point(0,d/2+.18);addBox(w*.58,h*.58,.2,dark,dx,.7+h*.34,dz,0,yaw,0);
+  }
+  const massStyle=b.massingStyle||palette.massingStyle;
+  if(massStyle==='mountain-lodge'){
+   addBox(w*.58,h*.3,d*.46,wall,x,.7+h+h*.15,z,0,yaw,0);
+   for(const side of [-1,1]){const [mx,mz]=point(side*w*.16,-d*.22);addBox(w*.34,.24,d*.56,roof,mx,.7+h+h*.32,mz,0,yaw,side*.3);}
+  }else if(massStyle==='coastal-pavilion'){
+   addBox(w*.68,h*.28,d*.56,wall,x,.7+h+h*.14,z,0,yaw,0);
+   for(const side of [-1,1]){const [px,pz]=point(side*w*.42,0);addBox(.24,.9,d*.9,warm,px,.7+h+.45,pz,0,yaw,0);}
+  }else if(massStyle==='adobe-courtyard'){
+   for(const side of [-1,1]){const [wx,wz]=point(side*w*.34,-d*.08);addBox(w*.28,h*.72,d*.72,wall,wx,.7+h*.36,wz,0,yaw,0);}
+   {const [rx,rz]=point(0,-d*.24);addBox(w*.42,.28,d*.32,roof,rx,.7+h+.16,rz,0,yaw,0);}
+  }else if(massStyle==='timber-longhouse'){
+   {const [rx,rz]=point(0,-d*.28);addBox(w*.78,h*.62,d*.38,wall,rx,.7+h*.31,rz,0,yaw,0);}
+   for(let post=-1;post<=1;post++){const [px,pz]=point(post*w*.34,d*.38);addBox(.32,h*.9,.32,warm,px,.7+h*.45,pz,0,yaw,0);}
+  }else if(massStyle==='lake-pavilion'){
+   addBox(w*.62,h*.22,d*.5,wall,x,.7+h+h*.11,z,0,yaw,0);
+   for(const along of [-.38,.38])for(const side of [-.34,.34]){const [px,pz]=point(along*w,side*d);addBox(.28,h*.84,.28,stone,px,.7+h*.42,pz,0,yaw,0);}
+   addBox(w*1.04,.24,d*.92,roof,x,.7+h+.28,z,0,yaw,0);
+  }else if(massStyle==='terrace-villa'){
+   addBox(w*.68,h*.32,d*.62,wall,x,.7+h+h*.16,z,0,yaw,0);
+   for(const side of [-1,1]){const [rx,rz]=point(side*w*.34,d*.3);addBox(w*.26,.18,.24,warm,rx,.7+h*.58,rz,0,yaw,0);}
+  }else if(massStyle==='redwood-hall'){
+   {const [rx,rz]=point(0,-d*.25);addBox(w*.84,h*.78,d*.42,wall,rx,.7+h*.39,rz,0,yaw,0);}
+   for(const side of [-1,1]){const [px,pz]=point(side*w*.42,0);addBox(.38,h*1.04,.42,warm,px,.7+h*.52,pz,0,yaw,0);}
+  }else if(massStyle==='heritage-row'){
+   for(const side of [-1,1]){const [px,pz]=point(side*w*.44,0);addBox(w*.12,h*1.08,d*.96,wall,px,.7+h*.54,pz,0,yaw,0);}
+   addBox(w*1.04,.22,.4,warm,x,.7+h+.1,z,0,yaw,0);
+  }else if(massStyle==='sawtooth-factory'){
+   for(let tooth=-1;tooth<=1;tooth++){const [tx,tz]=point(tooth*w*.28,0);addBox(w*.24,h*.24,d*.78,wall,tx,.7+h+h*.12,tz,0,yaw,tooth*.18);}
+   addBox(w*.9,.22,d*.94,roof,x,.7+h+.08,z,0,yaw,0);
+  }else if(massStyle==='prairie-barn'){
+   addBox(w*.56,h*.28,d*.42,wall,x,.7+h+h*.14,z,0,yaw,0);
+   addBox(w*.18,.36,.36,warm,x,.7+h+h*.31,z,0,yaw,0);
+  }else if(massStyle==='frontier-homestead'){
+   addBox(w*.76,h*.2,d*.72,wall,x,.7+h+h*.1,z,0,yaw,0);
+   const [fx,fz]=point(0,d*.44);addBox(w*.96,.22,d*.16,roof,fx,.7+h*.18,fz,0,yaw,0);
   }
   if(b.kind==='tower'){
    {const [tx,tz]=point(w*.28,0);addBox(2.2,5,2.2,warm,tx,.7+h+3.1,tz,0,yaw,0);}
