@@ -1554,3 +1554,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The eleven-destination generated-road regression requires zero malformed segments and one connected component per map. Disconnected road islands become a hard regression.
 - Road records currently lack vertical layer metadata; every geometric crossing is therefore treated as at-grade. Bridge/tunnel topology needs explicit elevation/layer semantics before it can be excluded from connectivity.
 - This audit is a topology correction, not proof of physical traversal or visual junction quality; road mesh joins and runtime vehicle behaviour still need browser validation.
+
+
+## Build 575 — eleven-map road/terrain continuity regression
+
+- Extend the existing full-scale, all-destination landscape-apron integration test to run the production road-grade, road-surface-clearance and road-corridor audits against each generated map's same authoritative `terrain.heightAt` sampler.
+- Require zero wheel-path longitudinal-grade/crossfall violations, zero road-layer clearance violations, and a maximum sampled roadside lateral grade no greater than 0.35 across every road segment on all eleven destinations.
+- This closes a coverage gap: the previous suite checked terrain-road flatness at sampled road centres but did not run the three runtime audit contracts together across every generated road network.
+- The test validates deterministic source geometry and sampler integration, not browser-visible road appearance, suspension feel, or target-PC performance.
