@@ -6,6 +6,7 @@ import {createRoadDelineatorPlan,buildRoadDelineators} from '../src/roadDelineat
 import {readFileSync} from 'node:fs';
 const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const classic=readFileSync(new URL('../classic-race.html',import.meta.url),'utf8');
 test('delineator post collision circles follow exact visible post coordinates',()=>{
  const plan={posts:[{x:12,z:-8},{x:-4,z:17},{}],count:3};
  const result=createOpenWorldRoadReflectorColliders(plan);
