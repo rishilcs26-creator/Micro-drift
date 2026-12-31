@@ -230,6 +230,7 @@ test('terrain LOD scheduler telemetry resets deferred counts after convergence',
  while(plan.getPendingCount()===0&&guard++<1)plan.updateBudgeted(900,0,{maxBuilds:1,maxBuildBytes:Infinity});
  while(plan.getPendingCount()>0&&guard++<100)plan.updateBudgeted(900,0,{maxBuilds:4,maxBuildBytes:Infinity});
  assert.equal(plan.getPendingCount(),0);
+ plan.updateBudgeted(900,0,{maxBuilds:4,maxBuildBytes:Infinity});
  const stats=plan.getStats();
  assert.equal(stats.lastUpdate.mode,'budgeted');
  assert.equal(stats.lastUpdate.requestedCandidateCount,0);
