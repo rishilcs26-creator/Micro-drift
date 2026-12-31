@@ -82,6 +82,8 @@ test('real isolated vehicle engine produces finite route-following telemetry',()
  assert.ok(Number.isFinite(agent.last.speed));
  assert.ok(Number.isFinite(agent.last.routeProgress));
  assert.ok(agent.last.routeLength>0);
+ assert.match(agent.last.worldChunkKey,/^desk:-?\d+:-?\d+$/);
+ assert.equal(Number.isSafeInteger(agent.last.worldChunkX)&&Number.isSafeInteger(agent.last.worldChunkZ),true);
 });
 
 test('QA fleet validates invalid runtime budgets and callback contracts',()=>{
