@@ -300,3 +300,12 @@ Update this handoff and the living system map after every meaningful integration
 - Build 498's exact-commit Pages deployment is run #52902660202; its deployment workflow was queued at the time of this update and must be checked to completion.
 - Build 499 carries the missing Build 496 checkpoint-store validation onto the current mainline: per-agent error, non-finite and off-road counters are bounded by completed steps, and coverage IDs must be unique on save and load.
 - This closes the persisted-store gap while preserving the direct restore gate. Full exact-head validation is required before merge.
+
+
+## Session update — 2026-12-31 (Build 500 QA checkpoint recovery)
+
+- Added a last-known-good backup record to the explicit QA fleet checkpoint storage adapter.
+- `loadResult()` exposes primary-versus-backup recovery status while `load()` remains backward-compatible.
+- Corrupt primary data falls back only to a separately validated, size-bounded backup; invalid primary data cannot overwrite a known-good backup.
+- Clear removes both records. Added recovery, interrupted-primary, backup-preservation and clear-path regressions.
+- The store still uses an injected storage adapter and does not silently enable browser persistence. Full exact-head validation is required before merge.
