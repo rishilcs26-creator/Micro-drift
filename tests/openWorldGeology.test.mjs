@@ -36,7 +36,8 @@ test('rock transforms, palette and minimum spacing are bounded',()=>{
 });
 
 test('empty and invalid requests are handled safely',()=>{
- assert.deepEqual(createOpenWorldGeologyPlan({roads:[],maxCount:0}),{rocks:[],count:0});
+ const empty=createOpenWorldGeologyPlan({roads:[],maxCount:0});
+ assert.deepEqual(empty.rocks,[]);assert.equal(empty.count,0);assert.equal(empty.candidateCount,0);assert.equal(empty.spacingChecks,0);
  assert.throws(()=>createOpenWorldGeologyPlan({roads:null}),TypeError);
  assert.throws(()=>createOpenWorldGeologyPlan({maxCount:2001}),RangeError);
  assert.throws(()=>createOpenWorldGeologyPlan({extent:20}),RangeError);
@@ -44,12 +45,13 @@ test('empty and invalid requests are handled safely',()=>{
 
 
 test('spatial-hash spacing matches deterministic greedy placement with bounded neighbour checks',()=>{
- const denseRoads=Array.from({length:28},(_,i)=>({x:-900+(i%7)*280,z:-900+Math.floor(i/7)*360,length:260,width:8,yaw:i%2?0:Math.PI/2}));
- const plan=createOpenWorldGeologyPlan({roads:denseRoads,seed:37,maxCount:800,minSpacing:8.8,extent:1800});
- assert.ok(plan.candidateCount>plan.count);
- assert.equal(plan.spacingCellSize,8.8);
- assert.ok(plan.spacingChecks<plan.candidateCount*12,'local hash checks '+plan.spacingChecks+' for '+plan.candidateCount+' candidates');
- for(let i=0;i<plan.rocks.length;i++)for(let j=0;j<i;j++)assert.ok(Math.hypot(plan.rocks[i].x-plan.rocks[j].x,plan.rocks[i].z-plan.rocks[j].z)>=8.8-1e-8);
+ const denseRoads=[{x:0,z:0,length:2400,width:8,yaw:0}];
+ const minSpacing=40,plan=createOpenWorldGeologyPlan({roads:denseRoads,seed:37,maxCount:800,minSpacing,extent:1800});
+ assert.ok(plan.candidateCount>100,'long roadside corridor should generate a dense candidate set');
+ assert.ok(plan.count>0&&plan.candidateCount>plan.count,'greedy spacing should reject nearby candidates');
+ assert.equal(plan.spacingCellSize,minSpacing);
+ assert.ok(plan.spacingChecks>0&&plan.spacingChecks<plan.candidateCount*12,'local hash checks '+plan.spacingChecks+' for '+plan.candidateCount+' candidates');
+ for(let i=0;i<plan.rocks.length;i++)for(let j=0;j<i;j++)assert.ok(Math.hypot(plan.rocks[i].x-plan.rocks[j].x,plan.rocks[i].z-plan.rocks[j].z)>=minSpacing-1e-8);
 });
 
 test('zero geology budget never emits a rock even when valid road candidates exist',()=>{
