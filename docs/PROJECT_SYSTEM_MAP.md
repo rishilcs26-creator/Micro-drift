@@ -17,6 +17,14 @@
 - The runtime repair packet exposes this snapshot so a garage issue can be separated into a hidden studio/rig, hidden ancestor, invisible material, missing geometry, or camera-framing problem.
 - These measurements are diagnostic evidence only; a visible mesh count does not guarantee a successful browser screenshot or prove all original PC vehicle assets render correctly.
 
+## MSP road graph and autonomous QA coverage
+
+- `src/mspRoadGraph.js` now uses an expanding spatial-cell index for exact nearest-node lookup; local queries inspect nearby buckets rather than scanning every road node.
+- The isolated QA runtime builds the road graph lazily for each destination from the same generated road centreline segments used by the world layout.
+- Each QA agent records its nearest graph node, distance and degree. Unique road-node IDs join the existing checkpointed spatial and terrain coverage sets, producing a per-map `roadGraphNodeCount` that survives checkpoint restoration. Each agent retains at most 32 distinct road-node IDs to bound checkpoint growth.
+- Runtime snapshots expose topology diagnostics for every destination whose QA context has been initialized.
+- This is graph-aware coverage measurement, not graph-based steering, navigation or traffic. Agent driving remains on the existing generated ribbon routes, and off-road probes remain active.
+
 ## Original GLB scene extraction and mobile delivery
 
 - `GLTFLoader.parseAsync()` returns a GLTF container; the vehicle pipeline must pass its traversable default `gltf.scene` to geometry inspection, cloning, fitting and wheel recovery.
