@@ -231,3 +231,11 @@ test('QA fleet runtime is wired to generated open-world road ribbons and preserv
   assert.ok(runtime.includes('surfaceAt=(x,z)=>openWorldSurfaceAt(x,z,terrainPlan)'));
   assert.ok(runtime.includes('surface:map.offroad,surfaceAt'));
 });
+
+
+test('both game entrypoints request the current open-world QA route build',()=>{
+  for(const [name,path] of [['open-world','../index.html'],['classic-race','../classic-race.html']]){
+    const html=readFileSync(new URL(path,import.meta.url),'utf8');
+    assert.ok(html.includes('build-580-open-world-road-qa-1'),name+' entrypoint must bust the QA route module cache');
+  }
+});
