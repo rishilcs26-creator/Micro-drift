@@ -2,7 +2,7 @@
 import {MacroDriftEngine} from './engine.js';
 import {MAPS,buildTrackGeometry} from './maps.js';
 import {nearestRouteRecoveryPose} from './routeRecovery.js';
-import {createWorldDriveQaFleet} from './worldDriveQaFleet.js';
+import {createWorldDriveQaFleet} from './worldDriveQaFleet.js?v=build-567-agent-handling-telemetry-1';
 import {createWorldDriveQaFleetCheckpointStore} from './worldDriveQaFleetCheckpointStore.js';
 
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
