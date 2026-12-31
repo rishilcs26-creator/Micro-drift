@@ -817,3 +817,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - The road-surface elevation profile was still declared inside the road-path loop in mainline. Moved it to parent `buildWorld()` scope before iteration, renamed all consumers to `roadSurfaceElevation`, and removed `roadSurfaceLevels` entirely.
 - Corrected regression assertions to verify parent-scope ordering and absence of the old identifier; refreshed both launch entrypoint cache URLs.
 - Exact-head full regression and exact merged-commit Pages deployment required. Do not claim live startup until user confirmation.
+
+
+## Build 568 — domain-warped fBm terrain refinement
+
+- Adds a deterministic integer-hash value-noise/fBm sampler and low-frequency coordinate warp to the eleven destination landforms. The macro profile identities remain distinct; a small bounded residual adds non-repeating detail.
+- Noise is sampled only from world coordinates, with no camera/LOD-dependent state, so terrain chunks share identical values at matching world positions. Existing road clearance and Build 566 spatial grade relaxation remain the final safety constraints.
+- Refreshes apron, main-module and both entrypoint cache keys. Adds deterministic/bounded/continuity/multi-octave regression coverage.
+- Full regression CI required before merge. Target-PC world-build time, memory, VRAM and frame-time profiling remains outstanding; do not raise octave count without measurement.
