@@ -1448,3 +1448,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Apply each destination's profile before road-clearance fade, grade limiting, detail relief and sub-grid microrelief.
 - Enforce final sampled height against interpolated road distance after microrelief. The initial landform run measured 0.272 m/m versus the 0.18 limit; the final clamp prevents detail from violating the roadside grade envelope.
 - Preserve the 10 km world, 256/128/64/32 LOD ladder, exact grid continuity and shared player/terrain height sampler.
+
+
+## Build 565 — mountain profile world-build scope hotfix
+
+- Move the destination mountain profile binding into the `buildWorld()` function scope. The prior nested block declared it with `const`, while later mountain belt, exposed rock and cliff rendering read it outside that block, triggering `Can't find variable: mountainProfile` and aborting world construction.
+- Preserve map-specific profile selection and all existing mountain geometry; this is a lexical-scope correction, not a terrain simplification.
+- Add a regression test that verifies function-scope ownership, assignment-before-use, and absence of a shadowing nested declaration.
+- Refresh both launch entrypoint cache tokens so clients load the corrected main module. Exact-head regression and Pages deployment required before release.
