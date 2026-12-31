@@ -432,7 +432,7 @@ test('SimBot exposes the 20-check QA contract, regression history and flight rec
   assert.match(bot,/LIVE_CAMERA_BEHIND/);
   assert.match(bot,/PERF_LOW_FPS/);
   assert.match(bot,/__qaReport/);
-  assert.doesNotMatch(main,/import \\{ createSimBot \\} from '\\.\\/simBot\\.js/);
+  assert.doesNotMatch(main,/import \{ createSimBot \} from '\.\/simBot\.js/);
   assert.doesNotMatch(main,/simBot\.|createSimBot|simBot\.mountUi/);
   assert.doesNotMatch(bot,/applyInput\(/);
   assert.doesNotMatch(bot,/resetCar\(/);
