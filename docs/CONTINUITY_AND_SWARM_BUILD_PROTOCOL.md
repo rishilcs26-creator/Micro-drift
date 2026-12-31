@@ -996,3 +996,14 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Added deterministic planner and all-eleven-destination integration tests, including exact gateway-to-perimeter endpoint connectivity.
 - Meshy reports 115 credits but zero model downloads remaining on the Free plan. fal's connected account currently reports a billing block. No generated GLB can currently be exported into the game repository through those asset connectors; this batch therefore uses the connected GitHub engineering workflow and existing procedural Three.js architecture pipeline.
 - GitHub Actions syntax and full regression must pass on the exact final PR head. Browser rendering, collider traversal and target-PC performance are still outstanding.
+
+
+## Build 589 — remote landmark network and destination architecture
+
+- Baseline: main `65098f8faf8a34af90968b1bef052dd60c7eea6b` (Build 582 map expansion on top of Build 587 QA).
+- Integration branch: `build/589-remote-landmark-network`.
+- Added `src/openWorldLandmarkNetwork.js`: three deterministic landmark access branches per destination, anchored to exact vertices on the remote highland loop. The branch paths are shared as rendered ribbons and road descriptors, so QA route planning consumes them automatically.
+- Added destination-specific landmark architecture programs for lookout, heritage arch and observatory forms. They are carried through the existing district/architecture pipeline, LOD cells and full building-collider planner; no separate frame-loop or physics path was introduced.
+- Added `tests/openWorldLandmarkNetwork.test.mjs` for deterministic geometry, loop endpoint identity, all-eleven-map integration, architecture placement and rendered box emission.
+- Updated main-module cache tokens, entrypoint cache busting, README and the living system map.
+- Pending: exact-head Actions validation, fix any integration regressions, merge only after green CI, then verify the exact merged commit's Pages deployment. Browser visual inspection and target-PC performance profiling are still outstanding.
