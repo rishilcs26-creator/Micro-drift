@@ -949,7 +949,7 @@ function buildWorld() {
   if(openWorldLayout){dayNightLighting={profile:createOpenWorldLightingProfile(map.id),hemisphere:hemisphereLight,sun,fill};createOpenWorldNightSkyVisuals();}
   const paperKind=map.id==='breakfast'?'cloth':map.id==='attic'?'cardboard':'paper';
   const roadMaterialProfile=getOpenWorldRoadMaterialProfile(map.id);
-  const wood=texturedMaterial(0xffffff,'wood',.76,0,{bumpScale:.038}),paper=texturedMaterial(paperKind==='cloth'||paperKind==='cardboard'?0xffffff:map.paper,paperKind,.94,0,{bumpScale:paperKind==='cloth'?.018:.012}),track=texturedMaterial(map.road,'asphalt',roadMaterialProfile.roughness,0,{normalScale:new THREE.Vector2(roadMaterialProfile.normalStrength,roadMaterialProfile.normalStrength)}),rail=texturedMaterial(map.rail,'brushed',.58,.24,{bumpScale:.008});
+  const wood=texturedMaterial(0xffffff,'wood',.76,0,{bumpScale:.038}),paper=texturedMaterial(paperKind==='cloth'||paperKind==='cardboard'?0xffffff:map.paper,paperKind,.94,0,{bumpScale:paperKind==='cloth'?.018:.012}),track=texturedMaterial(map.road,'asphalt',roadMaterialProfile.roughness,0,{bumpScale:.028,normalScale:new THREE.Vector2(roadMaterialProfile.normalStrength,roadMaterialProfile.normalStrength)}),rail=texturedMaterial(map.rail,'brushed',.58,.24,{bumpScale:.008});
   if(pcGraphicsDevice)configurePCParallaxOcclusion(track,pcGraphicsProfile);
   if(weatherProfile)registerWeatherMaterial(track);
   setSurfaceRepeat('wood',9);setSurfaceRepeat('paper',5);setSurfaceRepeat('cloth',7);setSurfaceRepeat('cardboard',5);setSurfaceRepeat('asphalt',roadMaterialProfile.repeat);setSurfaceRepeat('grass',180);
