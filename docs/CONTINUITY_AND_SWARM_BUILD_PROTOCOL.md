@@ -230,3 +230,10 @@ Update this handoff and the living system map after every meaningful integration
 - Build 489 merged as `e8ee0b70226bbe5546f9da17740c76948be5449c` and its exact commit Pages deployment run #52900744369 completed successfully.
 - Build 491 adds an explicit, injected-storage adapter for saving/loading/clearing versioned QA fleet checkpoints, with schema validation and corrupted-data handling.
 - Persistence is opt-in through host calls; no background writes or automatic QA fleet activation occur.
+
+
+## Session update — 2026-12-31 (Build 492 persisted QA fleet resume integration)
+
+- Build 491 passed exact-head full validation run #52900967920 and merged as `c637789975e857f654b1bc1ab566170885d44713`.
+- Build 492 adds an end-to-end test spanning fleet execution, checkpoint serialization, injected storage, state restoration and repeated resume cycles.
+- Build 490 exact merged commit deployment run #52900890744 is still being checked; Build 491's deployment for its exact merge commit should also be confirmed before claiming publication.
