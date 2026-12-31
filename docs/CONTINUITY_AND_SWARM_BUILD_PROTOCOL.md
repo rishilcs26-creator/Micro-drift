@@ -333,3 +333,12 @@ Update this handoff and the living system map after every meaningful integration
 - A backup write failure must stop the save before primary replacement. A primary write failure must leave the previous primary intact, with the backup also preserved.
 - Documented the write-order guarantee and the limitation that durability still depends on the injected storage provider.
 - Full exact-head validation is required before merge.
+
+
+## Session update — 2026-12-31 (Build 505 PC GPU timer sample ordering)
+
+- Audited the PC asynchronous GPU frame timer used by adaptive render resolution.
+- Found that polling multiple completed queries in reverse order assigned each result in turn, allowing the oldest sample to overwrite the newest measurement.
+- Updated polling to select the newest valid completed sample while draining and releasing all completed queries.
+- Added a regression with distinct GPU durations for two simultaneously available queries and verified later polls do not roll the sample backwards.
+- Full exact-head validation is required before merge.
