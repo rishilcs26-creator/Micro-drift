@@ -979,3 +979,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Non-string values from a custom storage adapter are rejected explicitly.
 - The `has()` probe reads the storage key once, avoiding inconsistent results from adapters whose contents can change between reads.
 - The cap is applied to serialized JavaScript string length; it is not a byte-accurate quota prediction for every storage provider.
+
+ 
+## QA fleet checkpoint telemetry invariants — Build 496
+
+- Deep checkpoint validation now requires per-agent error, non-finite-sample and off-road counters to be no greater than that agent's completed step count.
+- Spatial coverage cells must be unique within each agent checkpoint, preventing duplicated serialized entries from inflating storage without increasing coverage.
+- The same invariants are applied on both save and load, before persisted records can be restored.
+- Collision totals remain finite and nonnegative; this schema validates consistency, not the physical truth of caller-provided telemetry.
