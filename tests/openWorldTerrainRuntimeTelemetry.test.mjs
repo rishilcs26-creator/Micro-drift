@@ -21,7 +21,7 @@ test('runtime terrain telemetry verifies active LOD topology and actual buffer b
  assert.equal(snapshot.pendingChunks,0);assert.equal(snapshot.activeGeometryBytes,snapshot.desiredGeometryBytes);
  assert.equal(snapshot.actualPositionBufferBytes,[...meshes].reduce((sum,[id,mesh])=>sum+mesh.geometry.attributes.position.array.byteLength,0));
  assert.equal(snapshot.actualIndexBufferBytes,[...meshes].reduce((sum,[id,mesh])=>sum+mesh.geometry.index.array.byteLength,0));
- assert.equal(snapshot.geometryStructureValid,true);assert.ok(Object.isFrozen(snapshot));
+ assert.equal(snapshot.geometryStructureValid,true);assert.equal(snapshot.expectedAdjacentChunkPairs,24);assert.equal(snapshot.adjacencyCoverageValid,true);assert.equal(snapshot.activeLodContinuityValid,true);assert.equal(snapshot.desiredLodContinuityValid,true);assert.ok(Object.isFrozen(snapshot));
  const rebuilt=plan.updateBudgeted(900,0,{maxBuilds:1});
  for(const chunk of rebuilt)meshes.get(chunk.id).geometry=geometryForLod(plan,chunk.id);
  const pending=snapshotOpenWorldTerrainRuntime({plan,meshes,mapId:'north'});
@@ -43,4 +43,15 @@ test('runtime terrain telemetry flags missing and unknown scene chunk meshes',()
  assert.equal(snapshot.missingChunkMeshCount,0);assert.equal(snapshot.unknownChunkMeshCount,1);
  assert.equal(snapshot.missingPositionAttributeCount,1);assert.equal(snapshot.missingIndexBufferCount,1);
  assert.equal(snapshot.sceneMeshTopologyMatchesPlan,false);assert.equal(snapshot.geometryStructureValid,false);
+});
+
+
+test('runtime telemetry marks active and desired LOD adjacency discontinuities as unhealthy',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:1000,chunkSize:500,segments:[32,16,8,4],thresholds:[350,500,650]});
+ const snapshot=snapshotOpenWorldTerrainRuntime({plan,meshes:sceneMeshes(plan),mapId:'canyon'});
+ assert.equal(snapshot.expectedAdjacentChunkPairs,24);
+ assert.equal(snapshot.adjacencyCoverageValid,true);
+ assert.equal(snapshot.activeLodContinuityValid,false);
+ assert.equal(snapshot.desiredLodContinuityValid,false);
+ assert.ok(snapshot.activeLodDiscontinuityCount>0);
 });
