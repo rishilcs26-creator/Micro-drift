@@ -1401,3 +1401,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Applies destination-specific footprint and height scaling before placement so road clearance and inter-building spacing use the enlarged authored envelopes.
 - Adds style-specific upper volumes, wings, columns, roof monitors and supports through the existing instanced static-box batcher and local building orientation transform.
 - Regression tests cover unique massing profiles, per-destination footprint variation and batched geometry emission. Browser visual review and target-PC instance/CPU/GPU profiling remain required.
+
+
+## Build 551 — engineered bridge portal trusses
+
+- Adds destination-accented shallow truss chords, vertical webs and mirrored diagonal braces to the existing overhead bridge portals.
+- Every new member is generated from the existing bridge plan and constrained above the declared 5.2 m vehicle clearance; existing pier colliders and support offsets remain authoritative.
+- Geometry is emitted through the existing static scenery box batch path, with no per-frame update, new collision body or extra material family beyond shared steel/accent materials.
+- Regression tests cover deterministic geometry, finite dimensions, invalid bridge rejection, clearance and runtime integration. Browser visual inspection and target-PC draw-call/frame-time profiling remain required.
