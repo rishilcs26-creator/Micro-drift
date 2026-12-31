@@ -1530,3 +1530,18 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Off-road and shoulder profiles run controlled, periodic lateral probes; drift-entry agents exercise handbrake cornering; high-speed agents stress straights and braking; slalom agents test alternating lateral transitions.
 - Export the active profile in immutable per-agent telemetry and add runtime regression coverage proving all six profiles are represented without finite-state faults.
 - Refresh the nested fleet-runtime module URL, main-module import URL and both HTML entrypoint cache tokens. Exact-head CI and Pages deployment are required; target-PC CPU/GPU impact and browser-visible behaviour still require hardware validation.
+
+
+## Build 572 — open-world-only QA fleet lifecycle
+
+- The 2,200-agent route QA fleet starts/resumes only in open-world mode and stops scheduling immediately when race mode is selected. Mode changes and initial boot share the same lifecycle helper; adaptive time budgets, checkpoint persistence and pagehide cleanup remain intact.
+- Route-corridor and nearby excursion telemetry is explicitly not described as complete 10 km × 10 km vehicle traversal or full generated-collider coverage.
+
+## Build 573 — deterministic full-world terrain survey swarm
+
+- Each destination's 200-agent route fleet also distributes a deterministic serpentine biome survey across the full 10 km × 10 km envelope: 41 × 41 = 1,681 sample cells at 250 m spacing.
+- Every agent receives a distinct survey lane through the grid. After nine complete per-map agent sweeps, the fleet has sampled all 1,681 cells; survey cells are tracked separately from physical route-corridor coverage and persist in the existing checkpoint coverage arrays.
+- Each survey point records destination landform identity, a biome-envelope height estimate, a local slope estimate from four neighbouring probes, and the authored ground-surface tile. Survey data is exposed through sanitized per-agent telemetry and per-map coverage summaries.
+- Scope boundary: biome-envelope height/slope probes are deterministic analytical estimates, not the exact rendered apron/mountain heightfield, not a physical car traversal and not a generated scenery/settlement collision test. Those require a separate exact-heightfield/collider harness and target-browser validation.
+- Survey planning is lazy per map, uses the existing 4 ms desktop / 1.5 ms mobile idle budget and does not share player physics. The existing 2,200-agent fleet cardinality and six handling profiles are unchanged.
+- Add unit tests for grid coverage/order, grade/surface sampling, invalid data and full 1,681-cell runtime convergence. Exact-head regression and Pages deployment required; target-PC CPU/frame-time profiling remains outstanding.
