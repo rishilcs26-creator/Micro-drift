@@ -1325,4 +1325,4 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Promote the closest 1 km regional terrain chunks from 128 to 256 segments, retaining the `[256,128,64,32]` LOD ladder and the shared authoritative terrain height sampler.
 - Raise the geometry replacement byte ceiling to 4,718,592 bytes (4.5 MiB), while retaining the maximum two rebuilds per physics tick and the 3 ms soft wall-time budget.
 - Expand the LOD planner's valid segment ceiling to 256; add 257×257 vertex-grid and sample-parity regression coverage.
-- Higher CPU normal-generation cost, geometry residency and VRAM use are expected. This is a PC-first fidelity increase, not a claimed performance improvement; browser visual inspection and target-PC profiling remain required.
+- Higher CPU normal-generation cost, geometry residency and VRAM use are expected. This is a PC-first fidelity increase, not a claimed performance improvement; browser visual inspection and target-PC profiling remain required. Updated the destination-profile integration assertion to match the new four-level terrain ladder.
