@@ -7,7 +7,7 @@ export function createWorldDriveQaFleet({
  agentsPerMap=200,
  maxStepsPerTick=8,
  maxMillisecondsPerTick=Infinity,
- now=()=>Date.now(),
+ now=()=>typeof performance!=='undefined'&&typeof performance.now==='function'?performance.now():Date.now(),
  createAgent=({mapId,agentIndex})=>({mapId,agentIndex}),
  stepAgent,
  cellSize=100,
