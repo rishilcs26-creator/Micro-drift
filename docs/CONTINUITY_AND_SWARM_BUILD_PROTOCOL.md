@@ -3,7 +3,7 @@
 **Last refreshed:** 2026-12-31  
 **Canonical repository:** https://github.com/rishilcs26-creator/Micro-drift  
 **Canonical branch:** `main`  
-**Verified main HEAD at refresh:** `fd3d8dcedd7b106e8ef5f17ecb3a1d42b4aeccce`
+**Verified main HEAD at refresh:** `06626e726e8c78ef640b4b0dab7bacdeb0f242c3`
 
 This repository, not a long ChatGPT transcript, is the durable source of truth. A new chat/developer must resume from this file and `docs/PROJECT_SYSTEM_MAP.md` without asking the user to repeat decisions.
 
@@ -968,9 +968,19 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Exact-head full regression and exact-commit Pages deployment required. This is analytical sampling of the exact active height/contact callbacks, not 3D off-road vehicle traversal or simultaneous exact coverage of all eleven maps. Browser tyre feel and target-PC profiling remain unverified.
 
 
-## Build 584 — exact terrain contact in QA vehicle physics
+## Build 585 — generated-road QA with live collider and rendered-ground sampling
 
-- Build 583 supplied the selected destination's live macro height, tyre ground-contact height and surface samplers to the 41 × 41 QA survey. The follow-up closes the remaining gap: QA vehicle physics now receives `terrainHeightAt` from `groundContactHeightAt` and `terrainGradeAt` from `heightAt`, matching the player's engine inputs.
-- Record macro terrain height, tyre ground-contact height and the micro-profile offset at each QA vehicle position. These values are projected into per-agent telemetry separately from the survey grid estimates and per-wheel surface names.
-- Keep the existing map-scoped sampler lifecycle; after `clearMapTerrainSamplers()` the QA engine falls back to its normal synthetic/base terrain input and the analytical survey source. No extra physics agents are created and the player's engine remains isolated.
-- Extend regression coverage to assert exact callback identity in engine controls, exact sampled telemetry values, clear/revert behavior and existing survey/checkpoint compatibility. Exact-head full regression and exact-commit Pages deployment are release gates; browser suspension feel and target-PC profiling remain outstanding.
+- Route the isolated QA fleet over every generated open-world ribbon. Closed loops wrap; open connectors are driven in both directions. Distribute 200 agents per destination across ribbons and use each ribbon's real width for lane keeping, probes, off-road classification and recovery. Persist route identity.
+- Combine generated-road routes with the selected map's actual rendered static collision grid while preserving compact route-rail collision geometry. The fleet receives an independent query cursor over shared immutable broadphase data; separate query epochs/WeakMaps prevent it from mutating player query state or duplicating the full grid.
+- Bind the selected destination's exact macro heightfield, tyre ground-contact height and surface callbacks to the QA survey. Record rendered-ground-contact survey steps separately from analytical biome-envelope samples and rendered-world collision-query steps separately from route-only collision steps.
+- Clear old map collision and terrain bindings at each world rebuild, then bind the newly built destination. Only the currently built destination has full live rendered-collider and exact rendered-ground QA at a time; the other ten continue generated-road and analytical survey coverage until selected.
+- Preserve local surface-aware tyre physics, six profiles, 2,200 logical agents, adaptive idle scheduling, local checkpoints and player isolation. Add all-eleven-map route tests plus live-grid isolation/binding/clearing, exact ground sampler, telemetry and checkpoint regressions.
+- Exact-head full regression and Pages deployment required. Physical collision feel and target-PC performance remain unverified until browser/PC inspection.
+
+
+## Build 586 — exact terrain contact in autonomous QA vehicle physics
+
+- Pass the selected map's `groundContactHeightAt` callback to each QA engine's `terrainHeightAt` for four-wheel suspension contact and the macro `heightAt` callback to `terrainGradeAt` for chassis pitch/roll response. Keep the player's simulation and the QA engines separate.
+- Record macro height, tyre ground-contact height and micro-profile offset at the QA vehicle's actual position. The 250 m analytical survey grid remains a separate full-envelope coverage signal.
+- Map rebuild clears terrain samplers; QA falls back to explicit biome-envelope sampling until the next selected map's exact callbacks are bound. Regression tests check callback identity, exact sample values, telemetry and fallback after clear.
+- Preserve generated-road route allocation, live-world collision query views, route-rail colliders, six profiles, 2,200 agents, adaptive idle scheduling and local checkpoints. Browser tyre feel and target-PC profiling remain unverified.
