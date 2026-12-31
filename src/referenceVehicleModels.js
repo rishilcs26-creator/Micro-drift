@@ -170,9 +170,15 @@ export function prepareOriginalGLBMeshes(root){
   if(!node.isMesh)return;
   node.castShadow=true;
   node.receiveShadow=true;
+  // clone(true) copies the scene graph but shares geometry and material
+  // references with the cached GLTF source. Give each mounted vehicle its
+  // own disposable resources so swapping/retrying a car cannot invalidate
+  // the cached source used by later loads.
   if(node.geometry)node.geometry=node.geometry.clone();
+  if(Array.isArray(node.material))node.material=node.material.map(material=>material?.clone?.()||material);
+  else if(node.material)node.material=node.material.clone?.()||node.material;
  });
- return {materialSource:'original-glb',externalPBRMapsApplied:false};
+ return {materialSource:'original-glb-cloned-per-instance',externalPBRMapsApplied:false};
 }
 
 function fitModel(root,THREE){
