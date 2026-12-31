@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {IMPORTED_MAPS} from '../src/maps.js';
+import {IMPORTED_MAPS,buildOpenWorldGeometry} from '../src/maps.js';
 import {heightData as bigSur} from '../src/importedHeightfields/bigsur.js';
 import {heightData as waikiki01} from '../src/importedHeightfields/waikiki01.js';
 import {heightData as waikiki02} from '../src/importedHeightfields/waikiki02.js';
@@ -27,5 +27,15 @@ test('all seven compressed Land elevation grids decode to their expected sample 
   assert.ok(grid instanceof Uint8Array);
   assert.ok(grid.some(value=>value>0));
   assert.ok(grid.some(value=>value<255));
+ }
+});
+
+test('each imported destination builds its own full regional road and settlement geometry',()=>{
+ for(const id of importedIds){
+  const geometry=buildOpenWorldGeometry(IMPORTED_MAPS[id]);
+  assert.ok(geometry.roads.length>100,id+' regional road coverage');
+  assert.equal(geometry.innerDistricts.length,4,id+' inner district count');
+  assert.equal(geometry.remoteTrailNetwork.trailCount,8,id+' remote trail coverage');
+  assert.ok(geometry.roads.every(road=>[road.x,road.z,road.yaw,road.length,road.width].every(Number.isFinite)),id+' finite road geometry');
  }
 });
