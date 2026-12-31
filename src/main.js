@@ -1,5 +1,6 @@
 import { createImportedMapLoadLifecycle } from './importedMapLoadLifecycle.js?v=rebuild-map-load-lifecycle-1';
 import { createWorldSceneScope } from './worldSceneScope.js?v=world-scene-scope-1';
+import { createWorldReplacementLifecycle } from './worldReplacementLifecycle.js?v=world-replacement-lifecycle-1';
 import { applyImportedMapAssetTransform } from './importedMapAssetTransform.js?v=rebuild-imported-map-transform-1';
 import { updateVehicleWheelPresentation } from './vehicleWheelPresentation.js?v=rebuild-wheel-presentation-1';
 import { createFrameScheduler } from './runtimeFrameScheduler.js?v=rebuild-frame-scheduler-1';
@@ -938,6 +939,7 @@ function createGarageDisplayRig(){
   scene.add(rig);return {rig,turntable};
 }
 function disposeSceneResources(root){return disposeUniqueSceneResources(root,{preserveGeometry:unitBoxGeometry});}
+const worldReplacementLifecycle=createWorldReplacementLifecycle();
 const worldSceneScope=createWorldSceneScope({disposeScene:disposeSceneResources});
 const importedMapAssetLoader=new GLTFLoader();
 const importedMapLoadLifecycle=createImportedMapLoadLifecycle({
@@ -978,44 +980,19 @@ function loadImportedMapGeometry(map,targetScene){
 }
 function buildWorld() {
   let mountainPlan=null,mountainBelt=null,mountainProfile=null;
-  qaFleetRuntime?.clearMapCollisionQueries();
-  qaFleetRuntime?.clearMapTerrainSamplers();
-  persistOpenWorldMapAudits();openWorldAuditMapId=null;activeWorldRuntimeBundle?.dispose();activeWorldRuntimeBundle=null;activeWorldTerrainBundle=null;activeWorldCollisionBundle=null;openWorldTerrainHeightSampler=null;openWorldTerrainLod=null;openWorldTerrainLodMeshes=new Map();openWorldTerrainLodApply=null;openWorldTerrainLifecycle=null;openWorldRoadGradeReport=null;openWorldRoadNetworkReport=null;openWorldRoadGraph=null;openWorldRoadGraphBuildMs=0;openWorldRoadCorridorReport=null;openWorldRoadSurfaceReport=null;openWorldWaterNetworkReport=null;
-  OPEN_WORLD_ROADSIDE_COLLIDERS={segments:[],circles:[]};
-  OPEN_WORLD_RETAINING_WALL_COLLIDERS={segments:[],circles:[]};
-  OPEN_WORLD_ROAD_CUT_COLLIDERS={segments:[],circles:[]};
-  OPEN_WORLD_DRAINAGE_HEADWALL_COLLIDERS={segments:[],circles:[]};
-  OPEN_WORLD_ROAD_REFLECTOR_COLLIDERS={segments:[],circles:[]};
-  OPEN_WORLD_ROAD_DELINEATOR_COLLIDERS={segments:[],circles:[]};
-  OPEN_WORLD_ROADSIDE_LAMP_COLLIDERS={segments:[],circles:[]};
-  OPEN_WORLD_SCENIC_STOP_COLLIDERS={segments:[],circles:[]};
-  OPEN_WORLD_TRAFFIC_COLLIDERS={segments:[],circles:[]};
-  OPEN_WORLD_NIGHT_MARKER_COLLIDERS={segments:[],circles:[]};
-  OPEN_WORLD_STREAM_ROCK_COLLIDERS={segments:[],circles:[]};
-  OPEN_WORLD_STREAM_BANK_COLLIDERS={segments:[],circles:[]};
-  activeWorldCollisionBundle?.dispose();activeWorldCollisionBundle=null;OPEN_WORLD_COLLISION_QUERY.spatialGrid=null;OPEN_WORLD_COLLISION_QUERY.dynamicSegments=[];OPEN_WORLD_COLLISION_QUERY.dynamicCircles=[];
-  OPEN_WORLD_DISCOVERY_LANDMARK_COLLIDERS={segments:[],circles:[]};
-  OPEN_WORLD_SCENERY_COLLIDERS={segments:[],circles:[]};
-  OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS={segments:[],circles:[]};
-  OPEN_WORLD_ARCHITECTURE_COLLIDERS={segments:[],circles:[]};
-  OPEN_WORLD_BARRIER_COLLIDERS={segments:[],circles:[]};
-  OPEN_WORLD_BRIDGE_COLLIDERS={segments:[],circles:[]};
-  // The previous runtime bundle owns all destination-scoped render resources.
-  // Dispose it before clearing references or constructing the next destination.
-  pcComposerState=null;pcBloomSelectionCar=null;
-  pcHeightFogState=null;pcCascadedShadowState=null;pcTyreContactShadowState=null;
-  pcVehicleReflectionState=createPCVehicleReflectionState();
-  discoveryWildlife=null;discoveryWildlifeClock=0;discoveryWildlifeTime=0;
-  foliageWindMaterials.length=0;
-  openWorldVegetationVisibilityBatches.length=0;openWorldVegetationVisibilityCursor=0;openWorldVegetationVisibilityLastUpdate=null;openWorldVegetationVisibilityGate.reset();
-  roadMarkingMaterials.length=0;
-  waterfallFlowMaterials.length=0;
-  poolRippleMaterials.length=0;
-  mountainStreamFlowMaterials.length=0;
-  // Rebuild only the selected environment. The WebGL renderer and its canvas
-  // are retained; old scene resources are released before the new map is made.
-  worldSceneScope.disposeCurrent();scene=null;
-  boxBatches.clear();boxMaterialCache.clear();wheels.length=0;rivalDrivers.length=0;dynamicDominoes=[];windupKey=null;skidMarkMesh=null;skidMarkIndex=0;skidMarkClock=0;
+  qaFleetRuntime?.clearMapCollisionQueries();qaFleetRuntime?.clearMapTerrainSamplers();persistOpenWorldMapAudits();openWorldAuditMapId=null;
+  worldReplacementLifecycle.replace({
+   disposeRuntime:()=>{activeWorldRuntimeBundle?.dispose();activeWorldRuntimeBundle=null;},
+   clearRuntimeReferences:()=>{activeWorldTerrainBundle=null;activeWorldCollisionBundle=null;openWorldTerrainHeightSampler=null;openWorldTerrainLod=null;openWorldTerrainLodMeshes=new Map();openWorldTerrainLodApply=null;openWorldTerrainLifecycle=null;openWorldRoadGradeReport=null;openWorldRoadNetworkReport=null;openWorldRoadGraph=null;openWorldRoadGraphBuildMs=0;openWorldRoadCorridorReport=null;openWorldRoadSurfaceReport=null;openWorldWaterNetworkReport=null;},
+   clearCollisionState:()=>{
+    OPEN_WORLD_ROADSIDE_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_RETAINING_WALL_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_ROAD_CUT_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_DRAINAGE_HEADWALL_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_ROAD_REFLECTOR_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_ROAD_DELINEATOR_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_ROADSIDE_LAMP_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_SCENIC_STOP_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_TRAFFIC_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_NIGHT_MARKER_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_STREAM_ROCK_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_STREAM_BANK_COLLIDERS={segments:[],circles:[]};
+    activeWorldCollisionBundle?.dispose();activeWorldCollisionBundle=null;OPEN_WORLD_COLLISION_QUERY.spatialGrid=null;OPEN_WORLD_COLLISION_QUERY.dynamicSegments=[];OPEN_WORLD_COLLISION_QUERY.dynamicCircles=[];
+    OPEN_WORLD_DISCOVERY_LANDMARK_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_SCENERY_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_ARCHITECTURE_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_BARRIER_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_BRIDGE_COLLIDERS={segments:[],circles:[]};
+   },
+   clearRenderState:()=>{pcComposerState=null;pcBloomSelectionCar=null;pcHeightFogState=null;pcCascadedShadowState=null;pcTyreContactShadowState=null;pcVehicleReflectionState=createPCVehicleReflectionState();discoveryWildlife=null;discoveryWildlifeClock=0;discoveryWildlifeTime=0;foliageWindMaterials.length=0;openWorldVegetationVisibilityBatches.length=0;openWorldVegetationVisibilityCursor=0;openWorldVegetationVisibilityLastUpdate=null;openWorldVegetationVisibilityGate.reset();roadMarkingMaterials.length=0;waterfallFlowMaterials.length=0;poolRippleMaterials.length=0;mountainStreamFlowMaterials.length=0;},
+   disposeScene:()=>{worldSceneScope.disposeCurrent();scene=null;},
+   clearTransientState:()=>{boxBatches.clear();boxMaterialCache.clear();wheels.length=0;rivalDrivers.length=0;dynamicDominoes=[];windupKey=null;skidMarkMesh=null;skidMarkIndex=0;skidMarkClock=0;}
+  });
   const map=ACTIVE_MAPS[activeMapId],openWorldLayout=activeGameMode==='openWorld'?buildOpenWorldGeometry(map):null,trackData=openWorldLayout||buildTrackGeometry(map);
   openWorldLoopGates=openWorldLayout?.destinationLoopGates??null;
   destinationLoopGateDetector.reset();lastDestinationLoopGateEvent=null;

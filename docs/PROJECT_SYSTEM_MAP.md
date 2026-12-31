@@ -1998,3 +1998,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - This reduces destination teardown fragmentation; it does not yet isolate every build-time global or permit non-destructive parallel world preparation.
 
 - Bumped the main entry and world runtime bundle module cache keys for the resource-ownership contract change so clients do not reuse the older bundle implementation.
+
+
+## Rebuild slice — ordered world replacement lifecycle
+
+- Extracted destination teardown sequencing into `src/worldReplacementLifecycle.js`. The coordinator enforces a fixed dependency order: dispose the outgoing runtime bundle, clear runtime references, clear collision registries/query state, clear destination render state, dispose the outgoing scene, then clear transient scene-bound state.
+- Every cleanup phase is attempted even if an earlier phase throws; failures are aggregated with their phase names so partial teardown cannot be mistaken for a successful replacement.
+- `buildWorld()` now delegates its existing teardown operations through this coordinator. This is a lifecycle boundary, not yet a non-destructive staging implementation: construction still follows the existing synchronous path, and gate transitions remain unconnected.
+- Added tests for teardown ordering, cleanup continuation after failures, validation and reentrancy protection.
