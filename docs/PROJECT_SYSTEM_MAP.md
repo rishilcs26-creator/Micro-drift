@@ -97,7 +97,7 @@ mindmap
 
 ## Imported Big Sur, Agumbe and Waikiki terrain integration
 
-- The active map picker now exposes nine imported destinations: Big Sur, Agumbe and seven separately uploaded Waikiki-named models. The previous eleven cards are no longer selectable; their legacy definitions remain internal for compatibility with existing map-generation modules.
+- The active map picker now exposes nine imported destinations: Big Sur, Agumbe and seven separately uploaded Waikiki-named models. The player-preference persistence allowlist must stay synchronized with these nine active IDs; `src/playerPreferences.js` validates persisted map IDs and falls back to Big Sur for any ID outside that set. Regression coverage in `tests/playerPreferences.test.mjs` checks all nine destinations round-trip through storage, including Agumbe and Waikiki 07. The previous eleven cards are no longer selectable; their legacy definitions remain internal for compatibility with existing map-generation modules.
 - Each 3MF's named `Land` mesh was sampled into a compact elevation grid and committed as compressed source data under `src/importedHeightfields/`. Agumbe and Waikiki 07 use square 24 × 24 grids to match their 160 × 160 mm source footprints.
 - Big Sur and Waikiki 01 use 64 × 64 elevation grids. Waikiki 02–06 use 24 × 24 grids at this initial integration stage; the coarse grids preserve broad relief while the existing procedural terrain system supplies higher-frequency detail. Higher-resolution sampling remains a quality task.
 - Source model footprints are approximately 160 × 106.6 mm. The runtime maps the 160 mm dimension to 1,000 m and converts vertical millimetres at 6.25 m per mm.
