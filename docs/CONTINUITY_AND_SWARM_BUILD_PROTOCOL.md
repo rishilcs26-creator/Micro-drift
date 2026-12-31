@@ -419,3 +419,12 @@ Update this handoff and the living system map after every meaningful integration
 - Snapshot exposes signed accounting drift and a strict parity flag; geometry health fails closed when actual bytes diverge.
 - Added positive and negative drift regressions. This is typed-array accounting, not total GPU/VRAM residency or target-PC performance evidence.
 - Full exact-head regression validation is required before merge.
+
+
+## Session update — 2026-12-31 (Build 515 terrain LOD scheduler observability)
+
+- Added immutable last-update scheduling diagnostics to terrain planner stats: requested candidates, successful chunk rebuilds, estimated geometry bytes, byte-budget skips, deferred candidates and configured build limits.
+- Infinite budgets serialize as `null` with an explicit unlimited flag for JSON-safe snapshots.
+- Added tests for byte-budget deferrals and zero-work convergence snapshots.
+- These are CPU-side typed-array allocation estimates; no GPU residency or PC frame-time claim is implied.
+- Full exact-head regression validation is required before merge.

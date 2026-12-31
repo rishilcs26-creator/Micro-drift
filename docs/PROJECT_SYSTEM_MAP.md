@@ -1119,3 +1119,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Exposes signed `geometryBufferAccountingDeltaBytes` and `geometryBufferAccountingMatchesPlan`; exact parity is required for `geometryStructureValid`.
 - Added positive and negative drift regressions by perturbing a scene geometry buffer while preserving the planner snapshot.
 - Accounting covers CPU-visible typed-array payload bytes only, not driver-side allocations, alignment, allocator overhead or total GPU residency.
+
+
+## Terrain LOD scheduler observability — Build 515
+
+- Terrain planner stats include an immutable `lastUpdate` record for budgeted and unbudgeted rebuilds.
+- Captures candidate count, rebuilt chunk count, estimated geometry bytes allocated, candidates skipped by byte budget, deferred count and active build limits.
+- Unlimited byte budgets serialize as `null` plus an explicit `unlimitedByteBudget` flag to keep snapshots JSON-safe.
+- Added regressions for byte-budget deferrals and convergence resetting last-update counters.
+- Values are CPU-side typed-array allocation estimates, not GPU residency or target-PC frame-time measurements.
