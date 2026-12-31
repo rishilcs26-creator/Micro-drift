@@ -164,7 +164,7 @@ export function createWorldDriveQaFleetRuntime({
   const phase=(step+agentIndex*37)%900,probeActive=profile.probe&&phase<360;
   const probeWave=probeActive?Math.sin(Math.PI*phase/360):0;
   const probeSign=agentIndex%2?1:-1;
-  const lateralOffset=profile.lateralScale?probeSign*(map.laneWidth*profile.lateralScale+(profile.name==='off-road-probe'?10:2))*probeWave*(profile.slalom?Math.sin(phase/360*Math.PI*2):1):0;
+  const lateralOffset=profile.lateralScale?probeSign*(route.width*profile.lateralScale+(profile.name==='off-road-probe'?10:2))*probeWave*(profile.slalom?Math.sin(phase/360*Math.PI*2):1):0;
   const target=[base[0]-Math.cos(routeYaw)*lateralOffset,base[1]+Math.sin(routeYaw)*lateralOffset];
   const dx=target[0]-engine.x,dz=target[1]-engine.z,lateral=dx*(-Math.cos(engine.yaw))+dz*Math.sin(engine.yaw),look=Math.max(3.5,Math.hypot(dx,dz));
   const curvature=2*lateral/(look*look),headingNear=Math.atan2(near[0]-pointAt(state.progress)[0],near[1]-pointAt(state.progress)[1]);
