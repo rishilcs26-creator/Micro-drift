@@ -1578,3 +1578,13 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Expose the snapshot as `collisionBroadphase` in `window.__macroDriftRuntime.snapshot()`, allowing map rebuilds and collision-density regressions to be diagnosed without guessing from player behaviour.
 - Add regression coverage for occupancy, overflow, invalid records, null grids and immutable output. Refresh collision-grid import and both entrypoint cache keys.
 - Exact-head full regression and Pages deployment required. These are broadphase structure metrics, not proof of physical collision correctness or target-PC performance.
+
+
+## Build 580 — autonomous QA on generated open-world road ribbons
+
+- Correct the fleet route source: the open-world-only QA fleet previously followed the compact MAPS.route circuit and its track geometry, not the generated free-drive road network.
+- Build deterministic per-agent route plans from every buildOpenWorldGeometry(map).ribbons entry. Closed ribbons loop; open roads are traversed in both directions. Distribute 200 agents per map across the available ribbons and use each ribbon's actual width for lane following, off-road classification, probe distance and recovery.
+- Persist and restore stable route identity with each agent checkpoint. Expose route index, kind and width in sanitized telemetry.
+- Preserve six handling profiles, isolated physics engines, adaptive frame-pressure scheduling and the 41 × 41 biome survey.
+- Add route-plan tests for open/closed roads, invalid geometry and all eleven destination ribbon sets; add runtime and source-wiring tests proving QA agents reach arterial/distributor/regional-loop roads.
+- Scope limitation: buildOpenWorldGeometry exposes road ribbons but its base collider set is empty. This increases driving coverage across generated roads, not complete building/bridge/terrain/scenery collision coverage. Browser driving inspection and target-PC profiling remain required.
