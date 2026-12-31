@@ -60,7 +60,7 @@ test('records label source provenance and reports contradictory semantic matches
  const conflict=classifyImportedMapMesh({name:'Roads',material:{name:'Terrain'}});
  assert.equal(conflict.layer,'other');
  assert.equal(conflict.classificationReason,'conflicting-semantic-layers');
- assert.deepEqual(conflict.matchedLayers,['terrain','roads']);
+ assert.deepEqual(conflict.matchedLayers,['roads','terrain']);
 });
 test('scene audit aggregates semantic label sources and classification reasons',()=>{
  const report=auditImportedMapScene([{name:'Mesh',layer:'other',confidence:'unclassified',classificationReason:'conflicting-semantic-layers',
