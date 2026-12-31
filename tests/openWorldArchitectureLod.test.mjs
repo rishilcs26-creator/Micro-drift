@@ -37,3 +37,15 @@ test('cell and building arrays are immutable snapshots',()=>{
   assert.ok(Object.isFrozen(cells[0].buildings));
   assert.equal(cells[0].buildings[0],input[0]);
 });
+
+
+test('architecture HLOD rejects finite coordinates outside safe cell-index range',()=>{
+  assert.throws(()=>createOpenWorldArchitectureLodCells([building('east',Number.MAX_VALUE,0)]),/safe spatial cell index range/);
+  assert.throws(()=>createOpenWorldArchitectureLodCells([building('south',0,-Number.MAX_VALUE)]),/safe spatial cell index range/);
+});
+
+test('architecture HLOD accepts the maximum safe cell-index boundary',()=>{
+  const cellSize=32,x=Number.MAX_SAFE_INTEGER*cellSize;
+  const cells=createOpenWorldArchitectureLodCells([building('edge',x,0)],{cellSize});
+  assert.equal(cells[0].x,Number.MAX_SAFE_INTEGER);
+});
