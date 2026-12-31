@@ -277,3 +277,14 @@ test('terrain LOD neighbour relaxation retains highest detail at the player chun
  while(plan.getPendingCount()>0&&guard++<100)plan.updateBudgeted(1750,0,{maxBuilds:8});
  assert.equal(plan.getCurrentLod(playerChunk.id),0);
 });
+
+
+test('terrain LOD neighbour relaxation propagates a long distance-detail wave across the full grid',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:5000,chunkSize:500,segments:[32,16,8,4],thresholds:[500,1000,1500],hysteresis:0});
+ const changed=plan.update(5000,5000);
+ const stats=plan.getStats();
+ assert.equal(stats.desiredLodDiscontinuityCount,0);
+ assert.equal(stats.maxDesiredAdjacentLodDelta,1);
+ assert.equal(stats.desiredAdjacentChunkPairs,180);
+ assert.equal(changed.length,100);
+});
