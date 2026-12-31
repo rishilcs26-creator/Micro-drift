@@ -227,3 +227,29 @@ test('terrain LOD scheduler telemetry resets deferred counts after convergence',
  const stats=plan.getStats();
  assert.equal(stats.lastUpdate.mode,'budgeted');assert.equal(stats.lastUpdate.requestedCandidateCount,0);assert.equal(stats.lastUpdate.builtChunkCount,0);assert.equal(stats.lastUpdate.deferredChunkCount,0);
 });
+
+
+test('terrain LOD desired neighbour relaxation limits adjacent chunks to one LOD level after player movement',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:2000,chunkSize:500,segments:[32,16,8,4],thresholds:[350,500,650],hysteresis:0});
+ plan.updateBudgeted(1750,0,{maxBuilds:1});
+ const stats=plan.getStats();
+ assert.equal(stats.desiredLodDiscontinuityCount,0);
+ assert.ok(stats.maxDesiredAdjacentLodDelta<=1);
+ assert.ok(stats.pendingChunks>0,'active scene should converge through the normal build budget');
+ let guard=0;
+ while(plan.getPendingCount()>0&&guard++<100)plan.updateBudgeted(1750,0,{maxBuilds:8});
+ assert.equal(plan.getPendingCount(),0);
+ const settled=plan.getStats();
+ assert.equal(settled.activeLodDiscontinuityCount,0);
+ assert.ok(settled.maxActiveAdjacentLodDelta<=1);
+});
+test('terrain LOD neighbour relaxation retains highest detail at the player chunk',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:2000,chunkSize:500,segments:[32,16,8,4],thresholds:[350,500,650],hysteresis:0});
+ plan.updateBudgeted(1750,0,{maxBuilds:1});
+ const playerChunk=plan.chunks.find(c=>c.x0<=1750&&c.x0+500>1750&&c.z0<=0&&c.z0+500>0);
+ assert.equal(plan.getStats().desiredLodContinuityValid??(plan.getStats().desiredLodDiscontinuityCount===0),true);
+ assert.equal(plan.getCurrentLod(playerChunk.id),playerChunk.lod,'active chunk may remain old until budgeted rebuild reaches it');
+ let guard=0;
+ while(plan.getPendingCount()>0&&guard++<100)plan.updateBudgeted(1750,0,{maxBuilds:8});
+ assert.equal(plan.getCurrentLod(playerChunk.id),0);
+});
