@@ -59,6 +59,7 @@ export function createWorldDriveQaFleet({
      if(Number.isFinite(sample.collisions))agent.collisions+=Math.max(0,sample.collisions);
      if(sample.offRoad===true)agent.offRoadSteps++;
      if(typeof sample.terrainSurveyCell==='string'&&/^\d+:\d+$/.test(sample.terrainSurveyCell))agent.coverage.add('terrain:'+sample.terrainSurveyCell);
+     if(typeof sample.roadGraphNodeId==='string'&&sample.roadGraphNodeId)agent.coverage.add('road-node:'+sample.roadGraphNodeId);
      if(Number.isFinite(sample.x)&&Number.isFinite(sample.z))agent.coverage.add(Math.floor(sample.x/cellSize)+':'+Math.floor(sample.z/cellSize));
     }
     processed.push({mapId:agent.mapId,agentIndex:agent.agentIndex,ok:true});
@@ -78,8 +79,9 @@ export function createWorldDriveQaFleet({
   const maps=mapIds.map(mapId=>{
    const group=agents.filter(agent=>agent.mapId===mapId),coverage=new Set(group.flatMap(agent=>[...agent.coverage]));
    const terrainSurveyCells=new Set([...coverage].filter(cell=>cell.startsWith('terrain:')).map(cell=>cell.slice(8))).size;
-   const routeCoverageCells=coverage.size-terrainSurveyCells;
-   return Object.freeze({mapId,agents:group.length,steps:group.reduce((sum,a)=>sum+a.steps,0),errors:group.reduce((sum,a)=>sum+a.errors,0),nonFinite:group.reduce((sum,a)=>sum+a.nonFinite,0),collisions:group.reduce((sum,a)=>sum+a.collisions,0),offRoadSteps:group.reduce((sum,a)=>sum+a.offRoadSteps,0),worldCollisionSteps:group.reduce((sum,a)=>sum+a.worldCollisionSteps,0),worldCollisionAgents:group.filter(a=>a.worldCollisionSteps>0).length,renderedTerrainSteps:group.reduce((sum,a)=>sum+a.renderedTerrainSteps,0),renderedTerrainAgents:group.filter(a=>a.renderedTerrainSteps>0).length,coveredCells:coverage.size,terrainSurveyCells,routeCoverageCells,agentsStepped:group.filter(a=>a.steps>0).length,minAgentSteps:Math.min(...group.map(a=>a.steps)),maxAgentSteps:Math.max(...group.map(a=>a.steps))});
+   const roadGraphNodeCount=new Set([...coverage].filter(cell=>cell.startsWith('road-node:')).map(cell=>cell.slice(10))).size;
+   const routeCoverageCells=coverage.size-terrainSurveyCells-roadGraphNodeCount;
+   return Object.freeze({mapId,agents:group.length,steps:group.reduce((sum,a)=>sum+a.steps,0),errors:group.reduce((sum,a)=>sum+a.errors,0),nonFinite:group.reduce((sum,a)=>sum+a.nonFinite,0),collisions:group.reduce((sum,a)=>sum+a.collisions,0),offRoadSteps:group.reduce((sum,a)=>sum+a.offRoadSteps,0),worldCollisionSteps:group.reduce((sum,a)=>sum+a.worldCollisionSteps,0),worldCollisionAgents:group.filter(a=>a.worldCollisionSteps>0).length,renderedTerrainSteps:group.reduce((sum,a)=>sum+a.renderedTerrainSteps,0),renderedTerrainAgents:group.filter(a=>a.renderedTerrainSteps>0).length,coveredCells:coverage.size,terrainSurveyCells,roadGraphNodeCount,routeCoverageCells,agentsStepped:group.filter(a=>a.steps>0).length,minAgentSteps:Math.min(...group.map(a=>a.steps)),maxAgentSteps:Math.max(...group.map(a=>a.steps))});
   });
   return Object.freeze({agentCount:agents.length,agentsPerMap:perMap,mapCount:mapIds.length,maxStepsPerTick:budget,maxMillisecondsPerTick,tick,totalSteps,totalErrors,nextAgent:cursor,maps:Object.freeze(maps)});
  }
@@ -94,6 +96,9 @@ export function createWorldDriveQaFleet({
     ...(Number.isSafeInteger(sample.worldChunkZ)?{worldChunkZ:sample.worldChunkZ}:{}),
     ...(Number.isSafeInteger(sample.routeIndex)?{routeIndex:sample.routeIndex}:{}),
     ...(typeof sample.routeKind==='string'?{routeKind:sample.routeKind}:{}),
+    ...(typeof sample.roadGraphNodeId==='string'?{roadGraphNodeId:sample.roadGraphNodeId}:{}),
+    ...(Number.isFinite(sample.roadGraphNodeDistance)?{roadGraphNodeDistance:sample.roadGraphNodeDistance}:{}),
+    ...(Number.isSafeInteger(sample.roadGraphNodeDegree)?{roadGraphNodeDegree:sample.roadGraphNodeDegree}:{}),
     ...(Number.isFinite(sample.routeWidth)?{routeWidth:sample.routeWidth}:{}),
     ...(typeof sample.collisionSource==='string'?{collisionSource:sample.collisionSource}:{}),
     ...(typeof sample.terrainSurveySource==='string'?{terrainSurveySource:sample.terrainSurveySource}:{}),
@@ -130,7 +135,8 @@ export function createWorldDriveQaFleet({
     ...(Number.isFinite(sample.routeLength)?{routeLength:sample.routeLength}:{})
    }):null;
    const terrainSurveyCells=[...agent.coverage].filter(cell=>cell.startsWith('terrain:')).length;
-   return Object.freeze({globalIndex,mapId:agent.mapId,agentIndex:agent.agentIndex,steps:agent.steps,errors:agent.errors,nonFinite:agent.nonFinite,collisions:agent.collisions,offRoadSteps:agent.offRoadSteps,worldCollisionSteps:agent.worldCollisionSteps,renderedTerrainSteps:agent.renderedTerrainSteps,coveredCells:agent.coverage.size,terrainSurveyCells,last});
+   const roadGraphNodes=[...agent.coverage].filter(cell=>cell.startsWith('road-node:')).length;
+   return Object.freeze({globalIndex,mapId:agent.mapId,agentIndex:agent.agentIndex,steps:agent.steps,errors:agent.errors,nonFinite:agent.nonFinite,collisions:agent.collisions,offRoadSteps:agent.offRoadSteps,worldCollisionSteps:agent.worldCollisionSteps,renderedTerrainSteps:agent.renderedTerrainSteps,coveredCells:agent.coverage.size,terrainSurveyCells,roadGraphNodes,last});
   }));
  }
  function checkpoint(){
