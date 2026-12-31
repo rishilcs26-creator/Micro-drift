@@ -5,7 +5,7 @@ import {createRegionalTerrainLodPlan} from '../src/openWorldTerrainLod.js';
 import {snapshotOpenWorldTerrainRuntime} from '../src/openWorldTerrainRuntimeTelemetry.js';
 
 const destinationIds=['desk','pencil','domino','watch','painter','vinyl','carpenter','scholar','mechanic','breakfast','attic'];
-function makeMesh(chunk){return {geometry:{attributes:{position:{array:chunk.positions}},index:{array:chunk.indices}}};}
+function makeMesh(chunk){return {geometry:{attributes:{position:{array:chunk.positions},normal:{array:new Float32Array(chunk.positions.length)}},index:{array:chunk.indices}}};}
 
 test('all eleven destinations sustain bounded terrain LOD traversal and converge with scene parity',()=>{
  assert.deepEqual(Object.keys(MAPS),destinationIds);
