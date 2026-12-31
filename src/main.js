@@ -347,7 +347,7 @@ let stuntRamp=null,stuntRamps=[];
 let activeMapId=ACTIVE_MAPS[playerPreferences.map]?playerPreferences.map:Object.keys(ACTIVE_MAPS)[0];
 let builtWorldMapId=null;
 const OPEN_WORLD_TERRAIN_LOD_BUILD_BUDGET=Object.freeze({maxBuilds:2,maxBuildBytes:4718592,maxMillisecondsPerTick:3});
-let activeWorldTerrainBundle=null,activeWorldRuntimeBundle=null;
+let activeWorldRuntimeBundle=null;
 let openWorldTerrainPlan=null,openWorldTerrainHeightSampler=null,openWorldTerrainLod=null,openWorldTerrainLodMeshes=new Map(),openWorldTerrainLodApply=null,openWorldTerrainLifecycle=null,openWorldRoadGradeReport=null,openWorldRoadNetworkReport=null,openWorldRoadGraph=null,openWorldRoadGraphBuildMs=0,openWorldRoadCorridorReport=null,openWorldRoadSurfaceReport=null,openWorldWaterNetworkReport=null;
 let openWorldLoopGates=null;
 const destinationLoopGateDetector=createDestinationLoopGateDetector();
@@ -988,7 +988,7 @@ function buildWorld() {
   qaFleetRuntime?.clearMapCollisionQueries();qaFleetRuntime?.clearMapTerrainSamplers();persistOpenWorldMapAudits();openWorldAuditMapId=null;
   worldReplacementLifecycle.replace({
    disposeRuntime:()=>{activeWorldRuntimeBundle?.dispose();activeWorldRuntimeBundle=null;},
-   clearRuntimeReferences:()=>{activeWorldTerrainBundle=null;openWorldTerrainHeightSampler=null;openWorldTerrainLod=null;openWorldTerrainLodMeshes=new Map();openWorldTerrainLodApply=null;openWorldTerrainLifecycle=null;openWorldRoadGradeReport=null;openWorldRoadNetworkReport=null;openWorldRoadGraph=null;openWorldRoadGraphBuildMs=0;openWorldRoadCorridorReport=null;openWorldRoadSurfaceReport=null;openWorldWaterNetworkReport=null;},
+   clearRuntimeReferences:()=>{openWorldTerrainHeightSampler=null;openWorldTerrainLod=null;openWorldTerrainLodMeshes=new Map();openWorldTerrainLodApply=null;openWorldTerrainLifecycle=null;openWorldRoadGradeReport=null;openWorldRoadNetworkReport=null;openWorldRoadGraph=null;openWorldRoadGraphBuildMs=0;openWorldRoadCorridorReport=null;openWorldRoadSurfaceReport=null;openWorldWaterNetworkReport=null;},
    clearCollisionState:()=>{
     OPEN_WORLD_ROADSIDE_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_RETAINING_WALL_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_ROAD_CUT_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_DRAINAGE_HEADWALL_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_ROAD_REFLECTOR_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_ROAD_DELINEATOR_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_ROADSIDE_LAMP_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_SCENIC_STOP_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_TRAFFIC_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_NIGHT_MARKER_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_STREAM_ROCK_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_STREAM_BANK_COLLIDERS={segments:[],circles:[]};
     getActiveWorldResource('collision')?.dispose();OPEN_WORLD_COLLISION_QUERY.spatialGrid=null;OPEN_WORLD_COLLISION_QUERY.dynamicSegments=[];OPEN_WORLD_COLLISION_QUERY.dynamicCircles=[];
@@ -1179,8 +1179,8 @@ function buildWorld() {
     const mountainSeed=Math.max(0,Object.keys(ACTIVE_MAPS).indexOf(map.id)+307);
     mountainPlan=createDistantMountainRangePlan({seed:mountainSeed,layers:mountainRelief<28?1:mountainRelief<60?2:3,peaksPerLayer:mountainRelief<28?20:36,innerRadius:mountainRelief<28?2500:destinationProfile.landform==='marine-cliffs'?2050:1650,layerSpacing:520,minHeight:mountainRelief<28?35:Math.max(75,mountainRelief*.85),maxHeight:mountainRelief<28?95:Math.max(180,mountainRelief*2.45),widthScale:mountainWidthScale});
     mountainBelt=createContinuousMountainBeltPlan({peaks:mountainPlan.peaks,innerRadius:1350,outerRadius:3650,angularSegments:384,radialSegments:64,baseHeight:18,radialSpread:mountainProfile.radialSpread,angularSpread:mountainProfile.angularSpread,geologyAmplitude:mountainProfile.geologyAmplitude,blendPower:mountainProfile.blendPower,foothillLift:mountainProfile.foothillLift,foothillStart:.025,foothillEnd:.56,valleyDepth:mountainProfile.valleyDepth,roads:trackData.roads,roadClearance:34,roadBlend:76});
-    activeWorldTerrainBundle=createWorldTerrainBundle({mapId:map.id,baseHeightAt:openWorldTerrainHeightSampler,detailHeightAt:(x,z)=>sampleContinuousMountainBeltHeight(mountainBelt,x,z)});worldBuildContext.set('terrain',activeWorldTerrainBundle);
-    openWorldTerrainHeightSampler=activeWorldTerrainBundle.heightAt;
+    const terrainBundle=createWorldTerrainBundle({mapId:map.id,baseHeightAt:openWorldTerrainHeightSampler,detailHeightAt:(x,z)=>sampleContinuousMountainBeltHeight(mountainBelt,x,z)});worldBuildContext.set('terrain',terrainBundle);
+    openWorldTerrainHeightSampler=terrainBundle.heightAt;
     qaFleetRuntime?.setMapTerrainSampler(map.id,{heightAt:openWorldTerrainHeightSampler,groundContactHeightAt:sampleOpenWorldGroundHeight,surfaceAt});
     // Audit centreline and both wheel-path edges against the exact same terrain
     // surface used by player and QA wheel contacts before terrain LOD is built.
@@ -2528,7 +2528,7 @@ function buildWorld() {
   Object.assign(OPEN_WORLD_COLLISION_QUERY,collisionBundle.query);
   worldBuildContext.set('collision',collisionBundle);
   activeWorldRuntimeBundle=createWorldRuntimeBundle({
-    mapId:map.id,scene,terrain:activeWorldTerrainBundle,collision:collisionBundle,
+    mapId:map.id,scene,terrain:terrainBundle,collision:collisionBundle,
     resources:[
       {dispose:()=>pcComposerState?.dispose()},
       {dispose:()=>pcHeightFogState?.dispose()},
