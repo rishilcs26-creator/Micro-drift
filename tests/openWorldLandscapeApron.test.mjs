@@ -201,7 +201,7 @@ test('main passes the destination-authored landform into the shared sampler',asy
 test('road-band relaxation bounds nearby grid edges without flattening distant terrain',()=>{
  const road={x:0,z:0,yaw:0,length:600,width:24},extent=900,segments=48,step=extent*2/segments,grade=.18;
  const plan=createLandscapeApronPlan({roads:[road],extent,segments,roadClearance:24,detailRoadClearance:32,maxRoadsideGrade:grade,maxRelief:90,detailExtent:0});
- const side=segments+1,clearance=Math.max(24,32)+2*step*Math.SQRT1_2,bandStart=clearance+120,limit=grade*.65*step/Math.SQRT2+1e-4;
+ const side=segments+1,clearance=Math.max(24,32)+2*step*Math.SQRT1_2,bandStart=clearance+220,limit=grade*.48*step/Math.SQRT2+1e-4;
  assert.ok(plan.gradeRelaxationUpdateCount>0);
  for(let iz=0;iz<side;iz++)for(let ix=0;ix<side;ix++){
   const x=-extent+ix*step,z=-extent+iz*step,d=distanceToRoadEnvelope(x,z,road),index=(iz*side+ix)*3+1,y=plan.positions[index];
