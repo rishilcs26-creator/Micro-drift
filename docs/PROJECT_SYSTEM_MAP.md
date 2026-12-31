@@ -1809,3 +1809,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Corrected the live garage vehicle-swap path and stale-load retry path to pass the active device profile into the original GLB loader. Previously, these two paths forced full-resolution GLBs even on mobile, while initial world construction correctly selected the generated mobile LODs.
 - Mobile swaps and retries now retain the optimized per-vehicle LOD; PC continues to load the full-resolution supplied GLB. This preserves PC hero-asset quality and reduces avoidable mobile download and memory pressure.
 - Added regression coverage for both the garage swap and launch retry call sites, and cache-busted the vehicle-loader module import. This addresses a concrete mobile-only inconsistency; it does not by itself prove successful browser rendering or resolve any remaining PC-side GLB failures.
+
+## Build 604 — Failed imported-vehicle host cleanup
+
+- Hardened the original-GLB failure path in `src/referenceVehicleModels.js`: cleanup now removes a failed model from its actual parent (normally the `bodywork` host), rather than only attempting removal when the model is a direct child of the chassis.
+- This closes a lifecycle leak where a failure after model mounting could leave an orphaned imported GLB attached to bodywork and visible during a later retry.
+- Added a source-level regression assertion in `tests/referenceVehicleModels.test.mjs` for actual-parent removal and against the former chassis-only cleanup.
+- Validation is pending on the exact main-branch deployment workflow for commit `ef50f3fc1cec2708e4c979da2760ca2995189dd3`; do not treat this fix as deployed until that run succeeds.
