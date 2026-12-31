@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { createOpenWorldArchitecturePlan, getOpenWorldArchitecturePalette, buildOpenWorldArchitecture } from '../src/openWorldArchitecture.js';
 const roads=[{x:0,z:0,length:180,width:9.2,yaw:Math.PI/2},{x:0,z:110,length:140,width:9.2,yaw:0}];
 const districts=[{id:'depot',kind:'garage',x:130,z:40},{id:'tower',kind:'tower',x:-130,z:40},{id:'garden',kind:'garden',x:130,z:-130},{id:'stunt',kind:'stunt',x:-130,z:-130}];
@@ -39,4 +40,11 @@ test('unknown destinations safely fall back to the default palette',()=>{
 test('invalid plan inputs are rejected',()=>{
  assert.throws(()=>createOpenWorldArchitecturePlan({roads:null,districts}),TypeError);
  assert.throws(()=>createOpenWorldArchitecturePlan({roads,districts,seed:1.5}),TypeError);
+});
+
+test('main scene selects the map palette and forwards it through architecture LOD cells',async()=>{
+ const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(source,/openWorldArchitecture\.js\?v=build-530-destination-architecture-kits-1/);
+ assert.match(source,/districts:openWorldLayout\.districts,destinationId:map\.id/);
+ assert.match(source,/plan:\{buildings:cell\.buildings,palette:architecturePlan\.palette\}/);
 });
