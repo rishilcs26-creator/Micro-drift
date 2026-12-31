@@ -8,7 +8,6 @@ test('all destinations have bounded authored asphalt PBR responses',()=>{
  assert.ok(profiles.every(p=>p.roughness>=.7&&p.roughness<=.98));
  assert.ok(profiles.every(p=>p.normalStrength>=.3&&p.normalStrength<=.85));
  assert.ok(profiles.every(p=>p.repeat>=7&&p.repeat<=10));
- assert.ok(profiles.every(p=>p.repeat>=7&&p.repeat<=10));
  assert.ok(profiles.every(Object.isFrozen));
 });
 test('road PBR profiles are unique across all eleven destinations',()=>{
