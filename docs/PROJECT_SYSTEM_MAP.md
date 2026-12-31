@@ -1009,3 +1009,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Persisted checkpoint validation now applies the same per-agent counter bounds as direct fleet restore: errors, non-finite samples and off-road steps cannot exceed completed steps.
 - Duplicate coverage-cell identifiers are rejected on both save and load, preventing malformed serialized records from inflating or misrepresenting coverage.
 - These checks validate schema consistency, not the physical truth of caller-provided telemetry or collisions.
+
+
+## QA fleet checkpoint recovery — Build 500
+
+- The injected checkpoint store keeps a previous known-good checkpoint under a separate recovery key before replacing the primary record.
+- Load reports whether the primary or backup was used via `loadResult()`; existing `load()` continues returning only the checkpoint.
+- Corrupt, incompatible, or oversized primary data can fall back to a validated backup. Invalid primary data never replaces the known-good backup.
+- Explicit clear removes both primary and recovery records. Storage remains host-injected; no implicit browser storage is selected.
