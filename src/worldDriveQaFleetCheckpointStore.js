@@ -4,11 +4,14 @@ function nonnegativeInteger(value){return Number.isInteger(value)&&value>=0;}
 function isFleetCheckpoint(value){
  if(!value||typeof value!=='object'||value.schemaVersion!==1||!Array.isArray(value.mapIds)||value.mapIds.length===0||value.mapIds.some(id=>typeof id!=='string'||!id)||new Set(value.mapIds).size!==value.mapIds.length||!Number.isInteger(value.agentsPerMap)||value.agentsPerMap<1)return false;
  const expectedAgentCount=value.mapIds.length*value.agentsPerMap;
- if(!Array.isArray(value.agents)||value.agents.length!==expectedAgentCount||!Number.isInteger(value.cursor)||value.cursor<0||value.cursor>=expectedAgentCount||![value.tick,value.totalSteps,value.totalErrors].every(nonnegativeInteger))return false;
- return value.agents.every((agent,index)=>{
+ if(!Array.isArray(value.agents)||value.agents.length!==expectedAgentCount||!Number.isInteger(value.cursor)||value.cursor<0||value.cursor>=expectedAgentCount||![value.tick,value.totalSteps,value.totalErrors].every(nonnegativeInteger)||value.cursor!==value.totalSteps%expectedAgentCount)return false;
+ const validAgents=value.agents.every((agent,index)=>{
   const expectedMapId=value.mapIds[Math.floor(index/value.agentsPerMap)],expectedAgentIndex=index%value.agentsPerMap;
   return !!agent&&typeof agent==='object'&&agent.mapId===expectedMapId&&agent.agentIndex===expectedAgentIndex&&nonnegativeInteger(agent.steps)&&nonnegativeInteger(agent.errors)&&nonnegativeInteger(agent.nonFinite)&&Number.isFinite(agent.collisions)&&agent.collisions>=0&&nonnegativeInteger(agent.offRoadSteps)&&Array.isArray(agent.coverage)&&agent.coverage.every(cell=>typeof cell==='string');
  });
+ if(!validAgents)return false;
+ const totalAgentSteps=value.agents.reduce((sum,agent)=>sum+agent.steps,0),totalAgentErrors=value.agents.reduce((sum,agent)=>sum+agent.errors,0);
+ return totalAgentSteps===value.totalSteps&&totalAgentErrors===value.totalErrors;
 }
 export function createWorldDriveQaFleetCheckpointStore({storage,key='macro-drift.qa-fleet-checkpoint.v1',maxSerializedLength=4*1024*1024}={}){
  if(!storage||typeof storage.getItem!=='function'||typeof storage.setItem!=='function'||typeof storage.removeItem!=='function')throw new TypeError('QA fleet checkpoint store requires getItem, setItem and removeItem storage methods');
