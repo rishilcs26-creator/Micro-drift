@@ -765,3 +765,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - PR #900 merged as `32a4f5f5297519de870d1c11904624a32963db3f`.
 - Exact-commit Pages deployment run `52917908351` is waiting/queued; do not report publication until success.
 - Mountain ecology now varies conifer/broadleaf/scrub population, meadow density and foliage palettes across all eleven maps. Browser visual inspection and target-PC performance checks remain pending.
+
+
+## Build 557 — destination terrain morphology and roadside-grade correction
+
+- Rebased the eleven landform profiles onto the current mainline after Build 540 mountain ecology.
+- The original landform branch failed the established roadside grade regression: 0.2723 measured at 82 m against the allowed 0.235. Root cause was the sub-grid microrelief amplitude term adding excessive local slope near the road clearance transition.
+- Reduced the microrelief distance/grade multiplier from 0.12 to 0.025, preserving deterministic bounded detail while reducing the residual gradient. Added landform selection to the authoritative apron sampler and main runtime integration.
+- Exact-head CI is required before merge; do not weaken the grade assertion. Visual and target-PC performance review remain outstanding.
