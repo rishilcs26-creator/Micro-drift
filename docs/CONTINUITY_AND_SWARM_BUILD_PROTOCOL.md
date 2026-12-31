@@ -698,3 +698,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Build 548 asphalt bump-scale regression guard merged via PR #870 as `96d7afd357295c53586875591cee4ccded27e6e2`; exact-head full regression run `52915612296` passed. Pages deployment run `52915698607` was queued at the last check.
 - Build 549 branch `build/549-destination-terrain-albedo-tints` adds eleven subtle destination-specific ground albedo tints to the existing shared terrain PBR shader, with bounded blend strengths and no new texture/material/mesh/draw-call allocation. It retains world-space procedural breakup and wetness tinting.
 - Build 549 exact-head CI pending; runtime visual inspection and target-PC profiling remain required.
+
+
+## Build 552 — destination-specific architectural massing
+
+- Reapplies eleven destination-authored massing profiles on the latest main after asphalt PBR, bump-map safeguards, terrain albedo and water Fresnel integration.
+- Profiles cover mountain lodge, coastal pavilion, adobe courtyard, timber longhouse, lake pavilion, terrace villa, redwood hall, heritage row, sawtooth factory, prairie barn and frontier homestead.
+- Applies destination-specific footprint/height scaling before candidate placement so road-clearance and inter-building spacing use the enlarged envelopes.
+- Adds style-specific upper volumes, wings, columns, roof monitors and structural supports through the existing instanced static-box batcher with local-orientation transforms.
+- Regression coverage checks eleven unique profiles, per-destination footprint variation and batched geometry emission. Runtime visual review and target-PC CPU/GPU/instance profiling remain outstanding.
