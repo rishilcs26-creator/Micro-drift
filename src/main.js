@@ -942,7 +942,7 @@ let activeWorldBuildContext=null;
 function getActiveWorldResource(key){return getWorldBuildResource(worldBuildContextRegistry,key);}
 function getWorldEnvironmentTime(){return getActiveWorldResource('environment')?.elapsedSeconds??0;}
 function getWorldEnvironmentState(key){return getActiveWorldResource('environment')?.getState(key)??null;}
-function getOpenWorldRuntimeState(){return getWorldEnvironmentState('openWorldRuntime')??{};}
+function getOpenWorldRuntimeState(){return getWorldEnvironmentState('openWorldRuntime')??{discoveries:[],discoveryScanClock:0,terrainLodMeshes:new Map()};}
 function setWorldEnvironmentState(key,value){return getActiveWorldResource('environment')?.setState(key,value)??false;}
 const worldSceneScope=createWorldSceneScope({disposeScene:disposeSceneResources});
 const importedMapAssetLoader=new GLTFLoader();
