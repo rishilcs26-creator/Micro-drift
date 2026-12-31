@@ -1285,3 +1285,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Reports minimum clearance for earthwork, emergency shoulder, shoulder and asphalt layers, plus per-road violations and sample counts.
 - Integrated the report into the live runtime snapshot and persisted per-map audit history. The audit is diagnostic only and does not mutate geometry or physics.
 - Tests cover a flat road corridor, a terrain intrusion case, invalid input handling and runtime telemetry wiring.
+
+
+## Build 532 — destination terrain material variation integration
+
+- Wired the existing authored `macroVariation` value from all eleven destination ground material profiles into the live shared terrain shader. Previously this profile field was defined and tested but not consumed by rendering.
+- The multiplier scales the existing multi-frequency world-space albedo breakup without adding textures, materials, draw calls or geometry. Destination surface selection, normal strength and roughness remain intact.
+- Bumped the custom shader program cache key and added a source-level integration regression asserting the uniform is supplied, declared and used in the albedo tone path.
+- This is a restrained material variation pass, not a substitute for runtime visual review or target-PC profiling; it does not claim full biome texturing or virtual texturing.
