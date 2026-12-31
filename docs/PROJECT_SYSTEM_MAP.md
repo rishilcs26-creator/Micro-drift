@@ -1484,7 +1484,7 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 
 ## Build 568 — road-band grade relaxation (preserve distant landforms)
 
-- Replace the global terrain-slope queue with a bounded road-influence-band relaxation. Strict 2D gradient constraints apply within 120 m beyond the flat road-clearance datum, then blend to a permissive 3 m/m over the next 100 m.
+- Replace the global terrain-slope queue with a bounded road-influence-band relaxation. Strict 2D gradient constraints apply within 120 m beyond the flat road-clearance datum, then blend to a permissive 3 m/m over the next 40 m.
 - Keep exact road-envelope distance for arbitrary physics samples and a 0.65 safety envelope near roads. Store road-distance values through the 240 m band and rebuild rendered vertex heights from the relaxed shared field.
 - This avoids flattening steep mountain and canyon terrain across the entire 10 km map while preserving near-road grade continuity. Expose `gradeRelaxationUpdateCount` for diagnostics.
 - Tests now verify near-road horizontal/vertical edges and assert distant landforms retain relief, replacing the over-broad global edge constraint. Temporary queue/flag arrays cost ~5 MiB at 1025²; target-PC build-time/VRAM/frame-time profiling remains required.
