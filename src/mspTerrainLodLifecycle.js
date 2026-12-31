@@ -12,7 +12,8 @@ export function createMspTerrainLodLifecycle({mapId,initialChunks=[],applyChunk,
  if(!Number.isSafeInteger(maxResidentChunks)||maxResidentChunks<initialChunks.length+1||!Number.isSafeInteger(loadBudget)||loadBudget<1||!Number.isSafeInteger(unloadBudget)||unloadBudget<1)throw new RangeError('MSP terrain lifecycle budgets or resident capacity are invalid');
  if(initialChunks.some(chunk=>!validChunk(chunk))||new Set(initialChunks.map(chunk=>chunk.id)).size!==initialChunks.length||new Set(initialChunks.map(chunk=>keyFor(mapId,chunk,extent,chunkSize))).size!==initialChunks.length)throw new TypeError('MSP terrain chunks must have unique integer identities and world keys');
  const lifecycle=createMspChunkLifecycle({maxResidentChunks,loadBudget,unloadBudget}),activeKeys=new Map(),chunkByKey=new Map();
- for(const chunk of initialChunks){const key=keyFor(mapId,chunk,extent,chunkSize);chunkByKey.set(key,chunk);lifecycle.requestLoad({key,priority:1,distance:0,metadata:{chunkId:chunk.id,lod:chunk.lod}});}
+ let initialPriority=initialChunks.length;
+ for(const chunk of initialChunks){const key=keyFor(mapId,chunk,extent,chunkSize);chunkByKey.set(key,chunk);lifecycle.requestLoad({key,priority:initialPriority--,distance:0,metadata:{chunkId:chunk.id,lod:chunk.lod}});}
  const initialBatch=lifecycle.tick({loadBudget:initialChunks.length,unloadBudget:0});
  if(initialBatch.loads.length!==initialChunks.length)throw new Error('MSP terrain lifecycle could not admit every initial terrain chunk');
  for(const operation of initialBatch.loads){
