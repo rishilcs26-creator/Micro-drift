@@ -1651,3 +1651,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Candidate search spans the full trail, both sides and multiple roadside offsets to avoid fixed-sample placement failures while preserving district and reserved-stop clearance.
 - All nineteen stops flow through existing landmark/landscape/ecology/wildlife systems; guardrail/sign and plinth collision coverage is extended to all nineteen.
 - Exact-head regression and browser/PC performance validation remain required before merge/release.
+
+
+## Build 592 — remote lookout access aprons
+
+- `src/openWorldRemoteLookoutAccessPads.js` derives a short perpendicular access apron from the exact trail anchor, trail width, chosen side and clearance gap stored on each remote lookout stop.
+- Each apron is rendered as a small set of ground-height-sampled asphalt segments with edge strips, visually joining the remote access trail to the lookout deck without adding per-frame simulation or a separate vehicle engine.
+- Tests cover deterministic apron geometry, valid clearance, all eight remote stops, and main-engine ground-sampler wiring. The mesh overlays existing terrain; it is not a new authoritative route ribbon or a separately registered road network.
+- Browser review of slope fit and wheel contact across all eight lookouts remains required; target-PC CPU/GPU profiling remains outstanding.
