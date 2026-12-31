@@ -162,8 +162,32 @@ test('active-map QA agents use an isolated query cursor over the rendered world 
  assert.throws(()=>runtime.setMapCollisionQuery('unknown',{spatialGrid:qaGrid}),/fleet/);
 });
 
+
+test('active-map QA physics uses live exact terrain height and grade samplers and reports contact telemetry',()=>{
+ const engines=[],heightAt=(x,z)=>x*.5-z*.25,gradeAt=(x,z)=>(x+z)*.01;
+ const runtime=createWorldDriveQaFleetRuntime({mapIds:['desk'],agentsPerMap:1,maxStepsPerTick:1,maxMillisecondsPerTick:1000,
+  engineFactory:()=>{const engine=fakeEngineFactory()();engines.push(engine);return engine;},
+  contextFactory:()=>({map:MAPS.desk,segments:[],totalLength:100,pointAt:d=>[d%100,0],bounds:{colliders:{segments:[],circles:[]}},survey:{sampleCount:1,sample:()=>({cell:'0:0',index:0,x:0,z:0,heightEstimate:0,gradeEstimate:0,surface:'grass'})},landform:'test',surfaceAt:()=> 'grass'})
+ });
+ runtime.setMapTerrainQuery('desk',{terrainHeightAt:heightAt,terrainGradeAt:gradeAt});
+ runtime.tickOnce(1);
+ let controls=engines[0].lastControls,telemetry=runtime.agentTelemetry()[0].last;
+ assert.equal(controls.terrainHeightAt,heightAt);assert.equal(controls.terrainGradeAt,gradeAt);
+ assert.equal(telemetry.terrainHeightAtVehicle,heightAt(telemetry.x,telemetry.z));
+ assert.equal(telemetry.terrainGradeAtVehicle,gradeAt(telemetry.x,telemetry.z));
+ runtime.clearMapTerrainQueries();runtime.tickOnce(1);
+ controls=engines[0].lastControls;
+ assert.equal(controls.terrainHeightAt,undefined);assert.equal(controls.terrainGradeAt,undefined);
+ assert.throws(()=>runtime.setMapTerrainQuery('unknown',{terrainHeightAt:heightAt}),/fleet/);
+ assert.throws(()=>runtime.setMapTerrainQuery('desk',{terrainHeightAt:3}),/sampler/);
+});
+
+
 test('production runtime clears stale map grids and binds the selected open-world static grid to QA',()=>{
  assert.match(main,/qaFleetRuntime\?\.clearMapCollisionQueries\(\)/);
  assert.match(main,/createCollisionSpatialGridQueryView\(OPEN_WORLD_COLLISION_QUERY\.spatialGrid\)/);
  assert.match(main,/qaFleetRuntime\?\.setMapCollisionQuery\(map\.id/);
+ assert.match(main,/qaFleetRuntime\?\.clearMapTerrainQueries\(\)/);
+ assert.match(main,/qaFleetRuntime\?\.setMapTerrainQuery\(map\.id/);
+ assert.match(main,/terrainHeightAt:sampleOpenWorldGroundHeight,terrainGradeAt:openWorldTerrainHeightSampler/);
 });
