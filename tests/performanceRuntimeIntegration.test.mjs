@@ -6,7 +6,7 @@ test('PC GPU timer remains internal to adaptive rendering and is not exposed in 
  const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.ok(source.includes('pcGpuFrameTimer.js?v=pc-gpu-frame-timer-diagnostics-2'));
  assert.ok(source.includes('pcGpuFrameTimer.poll()'));
- assert.doesNotMatch(source,/pcGpuTiming:pcGpuFrameTimer|window\\.__macroDriftRuntime/);
+ assert.doesNotMatch(source,/pcGpuTiming:pcGpuFrameTimer|window\.__macroDriftRuntime/);
 });
 
 test('runtime gates only completed vegetation sweeps and lets unfinished cursors continue',async()=>{
