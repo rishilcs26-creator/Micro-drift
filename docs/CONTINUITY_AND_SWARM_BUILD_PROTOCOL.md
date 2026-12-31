@@ -14,7 +14,7 @@ This repository, not a long ChatGPT transcript, is the durable source of truth. 
 - Preserve four supplied original GLB cars and embedded materials. PC wheel articulation requires real-asset pivot/isolation validation; mobile vehicle LOD stays static until separately validated.
 - Keep eleven destinations, full-scale terrain/roads, regional infrastructure, off-road traversal, weather, day/night, wildlife and discoveries coherent.
 - Maintain `docs/PROJECT_SYSTEM_MAP.md`; regenerate with `node scripts/generateProjectSystemMap.mjs` and commit generator + generated map together.
-- Production policy: no always-running 200-car QA fleet, workers, telemetry or coverage loops. Keep the player simulation isolated; use deterministic on-demand tests and focused browser diagnostics only.
+- QA policy: preserve the isolated 2,200-agent open-world fleet (200 per each of eleven destinations), six deterministic driving profiles, idle-time scheduling, adaptive frame-pressure governor, local checkpoints and race-mode stop. Never share or mutate the player's engine. The Build 573 10 km biome survey is analytical, not full-world physical vehicle/collider traversal.
 
 ## Why progress appeared slow
 At this snapshot the repository had **30 open pull requests**, including duplicate/overlapping feature branches. Several Actions workflows were queued/running; the recent height-fog effort had duplicate branches/PRs and repeated failed, cancelled and successful runs. This creates stale branch bases, duplicated CI cost, merge conflicts and context switching. The bottleneck is integration throughput and repeated rediscovery—not a shortage of feature ideas.
@@ -883,3 +883,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Add focused X/T crossing, isolated-island, tolerance and invalid-segment regressions.
 - Require zero malformed road segments and a single connected component for each of the eleven generated open-world destinations.
 - Limitation: road records lack vertical layer metadata, so all geometric crossings are treated as at-grade; future bridges/tunnels need explicit elevation/layer semantics. Browser junction inspection and target-PC profiling remain separate validation tasks.
+
+
+## Build 574 — full-scale road delineator collision integration
+
+- Audit finding: visible full-scale road-edge delineator posts had no physical collision proxies, unlike nearby roadside infrastructure.
+- Generate one deterministic post plan and share it between the three visible mesh components and the collision adapter. Open-world mode converts up to 160 posts into 0.24 m circles; the same records are inserted into the static collision spatial grid.
+- Reset the delineator collider collection on every world rebuild. Classic race remains on its original track collision path.
+- Regressions cover coordinate parity, post mesh count, bounds/caps, reset and open-world-only broadphase wiring. Browser driving feel and target-PC profiling remain outstanding.
