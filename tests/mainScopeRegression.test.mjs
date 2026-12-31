@@ -223,8 +223,8 @@ test('autonomous QA fleet runs only in open-world mode and pauses for race mode'
 
 test('QA fleet runtime is wired to generated open-world road ribbons',()=>{
   const runtime=readFileSync(new URL('../src/worldDriveQaFleetRuntime.js',import.meta.url),'utf8');
-  assert.match(runtime,/import \\{MAPS,buildOpenWorldGeometry\\} from '\\.\\/maps\\.js'/);
-  assert.match(runtime,/createWorldDriveQaRoutePlans\\(layout\\.ribbons\\)/);
-  assert.doesNotMatch(runtime,/buildTrackGeometry|map\\.route/);
-  assert.match(runtime,/route\\.width/);assert.match(runtime,/route\\.recoveryRoute/);
+  assert.ok(runtime.includes("import {MAPS,buildOpenWorldGeometry} from './maps.js'"));
+  assert.ok(runtime.includes('createWorldDriveQaRoutePlans(layout.ribbons)'));
+  assert.ok(!runtime.includes('buildTrackGeometry')&&!runtime.includes('map.route'));
+  assert.ok(runtime.includes('route.width')&&runtime.includes('route.recoveryRoute'));
 });
