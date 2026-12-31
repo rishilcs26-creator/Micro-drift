@@ -797,8 +797,23 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Add a lexical-scope regression and fresh cache token to both entrypoints. Exact-head full regression and exact-commit Pages deployment required; do not claim the live game launches until the user confirms.
 
 
-## Build 566 — road-surface elevation scope hardening
+## Build 566 — grade continuity and geology QA hardening (latest main)
 
-- Rebased the road startup hotfix onto latest main after Build 565 mountain-profile scope repair and spatially hashed roadside geology.
-- Move the road elevation profile before road-path iteration and rename every use to `roadSurfaceElevation`. This removes the old identifier completely and makes the profile available before any earthwork, emergency shoulder, shoulder or asphalt ribbon is constructed.
-- Add declaration-before-loop and four-consumer regression coverage; append a fresh cache token to both launch entrypoints. Exact-head full regression and exact-commit Pages deployment are required before asking the user to retest.
+- Rebased the Build 564 neighbour-grade relaxation onto the latest main after Build 565 roadside-geology and mountain-profile startup repairs. Preserves Build 563 destination profiles, widened fades, startup recovery and the existing spatial geology index.
+- Adds a bounded ring queue to relax the shared terrain vertex field and rewrites final mesh Y positions before terrain mesh construction. Exact per-axis grid-edge and sampled local-grade tests are included.
+- Adjusts the dense roadside geology test input so it reliably generates candidate rejection and exercises the spatial hash; retains bounded neighbour-comparison and minimum-spacing checks.
+- Exact-head full regression CI is required. No target-PC performance claim is made until build-time, memory and frame-time profiling is performed.
+
+
+### Build 566 startup-scope follow-up
+
+- The road-surface elevation profile was still declared inside the road-path loop in mainline. Moved it to parent `buildWorld()` scope before iteration, renamed all consumers to `roadSurfaceElevation`, and removed `roadSurfaceLevels` entirely.
+- Corrected regression assertions to verify parent-scope ordering and absence of the old identifier; refreshed both launch entrypoint cache URLs.
+- Exact-head full regression and exact merged-commit Pages deployment required. Do not claim live startup until user confirmation.
+
+
+## Build 567 — terrain grade relaxation and geology QA
+
+- Rebase the grade-continuity and geology-test work onto Build 566's merged road-surface startup fix.
+- Relax the shared terrain grid with a bounded ring queue; preserve identical visual mesh and physics sampler data, and add direct horizontal/vertical edge grade tests.
+- Strengthen geology spatial-hash test density so rejection and neighbour-check complexity are actually exercised. Exact-head full CI required before merge.
