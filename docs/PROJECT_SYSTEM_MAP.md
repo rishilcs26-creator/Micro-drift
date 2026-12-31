@@ -1347,3 +1347,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Eleven regional water profiles now drive pool colour, roughness, opacity, ripple intensity/scale, stream-bank/shore/rock colours, foam and waterfall response.
 - The existing stream, pool and cascade meshes and shader paths are retained; this changes material response without adding a new geometry layer.
 - Exact-head full regression validation passed on `24a02baadcd935a70b35735060cf347dca796708`; browser visual inspection and target-PC water rendering/performance profiling remain pending.
+
+
+## Build 549 — destination-specific architectural massing
+
+- Rebased eleven destination-authored massing profiles onto current main after terrain, facade, asphalt PBR and water-material integrations.
+- Distinct profiles include mountain lodge, coastal pavilion, adobe courtyard, timber longhouse, lake pavilion, terrace villa, redwood hall, heritage row, sawtooth factory, prairie barn and frontier homestead.
+- Each destination scales building footprints and heights before placement so road-clearance and inter-building spacing checks account for the changed envelope.
+- Style-specific upper volumes, wings, columns, roof monitors and supports use the existing instanced static-box batcher and local building orientation transform.
+- Added tests for eleven unique massing profiles, per-destination footprint variation and batched geometry emission. Runtime visual inspection and target-PC instance/CPU/GPU profiling remain outstanding.
