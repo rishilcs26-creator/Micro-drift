@@ -17,6 +17,12 @@
 - The runtime repair packet exposes this snapshot so a garage issue can be separated into a hidden studio/rig, hidden ancestor, invisible material, missing geometry, or camera-framing problem.
 - These measurements are diagnostic evidence only; a visible mesh count does not guarantee a successful browser screenshot or prove all original PC vehicle assets render correctly.
 
+## Garage entry-point render synchronization — Build 255
+
+- The Mods tab is a separate early-return path in `showMenuTab('mods')`; it reveals `#garageStudio` directly instead of following the regular menu-tab transition.
+- Build 255 explicitly calls `syncGarageDisplay()` after revealing the studio on that path, matching the dedicated `openGarageStudio()` handler. This sets the display rig visible when either garage entry route is active and keeps it hidden when leaving the studio.
+- Regression coverage asserts the Mods path reveals the studio before synchronizing the rig. Browser screenshot confirmation is still required; the fix addresses the missing visibility transition found in the repair packet.
+
 ## Original GLB scene extraction and mobile delivery
 
 - `GLTFLoader.parseAsync()` returns a GLTF container; the vehicle pipeline must pass its traversable default `gltf.scene` to geometry inspection, cloning, fitting and wheel recovery.
