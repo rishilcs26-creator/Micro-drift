@@ -154,11 +154,12 @@ test('active-map QA agents use an isolated query cursor over the rendered world 
  const grid=createCollisionSpatialGrid({segments:[worldSegment],circles:[worldCircle]}),qaGrid=createCollisionSpatialGridQueryView(grid);
  const engineFactory=()=>{const engine=fakeEngineFactory()(),step=engine.step;engine.step=function(dt,controls,bounds){observed=bounds.colliders;if(bounds.colliders.spatialGrid)forEachNearbyCollision(bounds.colliders.spatialGrid,0,0,()=>{});return step.call(this,dt,controls,bounds);};return engine;};
  const runtime=createWorldDriveQaFleetRuntime({mapIds:['desk'],agentsPerMap:1,maxStepsPerTick:1,maxMillisecondsPerTick:1000,engineFactory,contextFactory:()=>({map:MAPS.desk,routes:[{sourceIndex:0,kind:'test',width:MAPS.desk.laneWidth,segments:[],totalLength:100,pointAt:d=>[d%100,0],recoveryRoute:MAPS.desk.route}],bounds:{colliders:{segments:[routeSegment],circles:[routeCircle]}},survey:{sampleCount:1,sample:()=>({cell:'0:0',index:0,x:0,z:0,heightEstimate:0,gradeEstimate:0,surface:'grass'})},landform:'test',surfaceAt:()=> 'grass'})});
- runtime.setMapCollisionQuery('desk',{spatialGrid:qaGrid,dynamicSegments:[worldSegment],dynamicCircles:[worldCircle]});runtime.tickOnce(1);
+ runtime.setMapCollisionQuery('desk',{spatialGrid:qaGrid,dynamicSegments:[worldSegment],dynamicCircles:[worldCircle]});
+ const firstTick=runtime.tickOnce(1);assert.equal(firstTick.processed,1);assert.equal(runtime.snapshot().totalErrors,0,runtime.agentTelemetry()[0].last?.error||'QA agent failed before the collision query');
  assert.equal(observed.spatialGrid,qaGrid);assert.deepEqual(observed.dynamicSegments,[routeSegment,worldSegment]);assert.deepEqual(observed.dynamicCircles,[routeCircle,worldCircle]);
  assert.equal(runtime.agentTelemetry()[0].last.collisionSource,'rendered-world-static-grid');assert.equal(runtime.snapshot().maps[0].worldCollisionSteps,1);
  assert.equal(qaGrid.queryEpoch>0,true);assert.equal(grid.queryEpoch,0,'QA query cursor must not mutate the player grid epoch');
- assert.equal(runtime.clearMapCollisionQueries(),1);runtime.tickOnce(1);
+ assert.equal(runtime.clearMapCollisionQueries(),1);const secondTick=runtime.tickOnce(1);assert.equal(secondTick.processed,1);assert.equal(runtime.snapshot().totalErrors,0,runtime.agentTelemetry()[0].last?.error||'QA agent failed after clearing the collision query');
  assert.equal(observed.spatialGrid,undefined);assert.deepEqual(observed.segments,[routeSegment]);assert.deepEqual(observed.circles,[routeCircle]);assert.equal(runtime.agentTelemetry()[0].last.collisionSource,'route-geometry');
  assert.throws(()=>runtime.setMapCollisionQuery('unknown',{spatialGrid:qaGrid}),/fleet/);
 });
