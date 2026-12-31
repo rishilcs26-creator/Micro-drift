@@ -129,3 +129,21 @@ test('QA fleet checkpoint store has() reads the injected storage key exactly onc
  assert.equal(store.has(),true);
  assert.equal(reads,1);
 });
+
+
+test('QA fleet checkpoint store rejects impossible per-agent telemetry bounds and duplicate coverage',()=>{
+ const store=createWorldDriveQaFleetCheckpointStore({storage:fakeStorage()});
+ const invalidCases=[
+  {...checkpoint,agents:checkpoint.agents.map((agent,index)=>index===0?{...agent,errors:5}:agent)},
+  {...checkpoint,agents:checkpoint.agents.map((agent,index)=>index===0?{...agent,nonFinite:5}:agent)},
+  {...checkpoint,agents:checkpoint.agents.map((agent,index)=>index===0?{...agent,offRoadSteps:5}:agent)},
+  {...checkpoint,agents:checkpoint.agents.map((agent,index)=>index===0?{...agent,coverage:['0:0','0:0']}:agent)}
+ ];
+ for(const invalid of invalidCases)assert.throws(()=>store.save(invalid),/valid schema version 1/);
+});
+
+test('QA fleet checkpoint load rejects impossible per-agent telemetry before returning data',()=>{
+ const storage=fakeStorage(),store=createWorldDriveQaFleetCheckpointStore({storage});
+ storage.setItem(store.key,JSON.stringify({...checkpoint,agents:checkpoint.agents.map((agent,index)=>index===0?{...agent,offRoadSteps:5}:agent)}));
+ assert.throws(()=>store.load(),/unsupported or invalid schema/);
+});
