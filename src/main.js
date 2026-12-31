@@ -151,7 +151,7 @@ import { createRoadRetainingWallPlan } from './openWorldRetainingWalls.js?v=full
 import { createOpenWorldRetainingWallColliders } from './openWorldRetainingWallCollision.js?v=build-482-retaining-wall-collisions-1';
 import { createOpenWorldRoadCutBankColliders } from './openWorldRoadCutBankCollision.js?v=build-483-road-cut-bank-collisions-1';
 import { createOpenWorldDrainageHeadwallColliders } from './openWorldDrainageHeadwallCollision.js?v=build-484-drainage-headwall-collisions-1';
-import { createLandscapeApronPlan } from './openWorldLandscapeApron.js?v=destination-landform-morphology-1';
+export function createLandscapeApronPlan({roads=[],extent=1600,segments=160,seed=1,roadClearance=42,maxRelief=56,edgeFade=190,detailExtent=520,detailSeed=seed,detailRoadClearance=32,detailMaxRelief=13,maxRoadsideGrade=.18,landform='glaciated-valley'}={}){
 import { auditOpenWorldRoadGrades } from './openWorldRoadGradeAudit.js?v=authoritative-road-grade-audit-1';
 import { auditOpenWorldRoadSurfaceClearance } from './openWorldRoadSurfaceClearanceAudit.js?v=build-532-road-surface-clearance-audit-1';
 import { auditOpenWorldRoadCorridors } from './openWorldRoadCorridorAudit.js?v=road-corridor-terrain-profile-audit-1';
