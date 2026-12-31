@@ -1069,3 +1069,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Fleet checkpoint validation now requires safe integers for all persisted counters and configuration values.
 - Aggregate per-agent step and error totals are checked for safe-integer overflow before they are compared with the checkpoint totals.
 - Regressions cover every per-agent counter, aggregate overflow, fractional collision counts, and unsafe fleet-level counters.
+
+
+## Direct QA fleet restore numeric precision — Build 509
+
+- Direct checkpoint restoration now requires safe integers for scheduler totals, cursor and every per-agent count, including collision totals.
+- Aggregate step/error sums are checked for safe-integer precision before any agent restoration callback can run.
+- This aligns the fleet's direct restore gate with the checkpoint-store schema validator and prevents bypassing storage validation with an in-memory object.
