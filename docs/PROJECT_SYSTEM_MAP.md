@@ -1261,3 +1261,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Added `src/roadSurfaceElevation.js` with a positive, ordered open-world surface stack: earthwork +0.002, emergency shoulder +0.008, shoulder +0.014, asphalt +0.022. Legacy circuit offsets are preserved.
 - Wired all four ribbon layers to the selected profile and added regression coverage for positive clearance, layer ordering, legacy compatibility and main-scene integration.
 - This corrects the identified vertical occlusion path, but road continuity, terrain intersections, shadows and visual quality still require runtime inspection after deployment.
+
+
+## Build 530 — destination-specific architectural identity
+
+- Added eleven authored facade palettes to `src/openWorldArchitecture.js`, keyed to the existing destination IDs. Alpine, coastal, canyon, forest, lakeside, sunset, redwood, heritage, industrial, prairie and frontier settlements now use distinct wall, stone, glazing, roof, canopy and service-structure colours.
+- Architecture plans carry their immutable destination palette through the 500 m detail-LOD cell handoff. The same shared geometry/build path remains in use; no per-building draw-call explosion is introduced.
+- Added tests for eleven unique palettes, immutable profiles, plan propagation, renderer material selection and safe unknown-destination fallback.
+- This changes the authored material palette, not the underlying building geometry kit. More distinct silhouettes, locally appropriate architectural props, texture variation and runtime visual review remain future work.
+- Exact-head CI and deployment are pending; do not present this branch as published.
