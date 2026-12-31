@@ -14,3 +14,11 @@ test('waterfall sheets are generated only for descents in the selected downstrea
  assert.equal(createMountainStreamDetailPlan({...args,paths:uphill,fallThreshold:4}).fallCount,0);
  assert.equal(createMountainStreamDetailPlan({...args,paths:downstream,fallThreshold:4}).fallCount,1);
 });
+
+
+test('bank ranges preserve separate stream paths for collision boundary construction',()=>{
+ const p=createMountainStreamDetailPlan({paths,seed:17,rockCount:0});
+ assert.equal(p.bankRanges.length,paths.length);
+ assert.deepEqual(p.bankRanges.map(r=>[r.vertexStart,r.vertexCount]),[[0,48],[48,48]]);
+ assert.equal(p.bankRanges[0].vertexStart+p.bankRanges[0].vertexCount,p.bankRanges[1].vertexStart);
+});
