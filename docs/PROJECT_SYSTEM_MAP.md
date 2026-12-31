@@ -878,3 +878,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - It reports missing position attributes, missing index buffers, and a combined geometry-structure validity flag that also requires scene mesh count to match planner chunk count.
 - These are CPU-visible typed-array allocation sizes for the registered terrain chunk meshes, not total GPU VRAM, driver copies, allocator overhead, or all scene resources. The audit does not scan every vertex for finiteness on each QA snapshot.
 - Regression tests assert exact byte totals for known typed arrays and detect missing/excess scene meshes and malformed geometry structures.
+
+
+## Terrain LOD scene topology parity — Build 482
+
+- Runtime telemetry now validates every registered chunk mesh against the planner's current LOD for that chunk ID, including expected position-vertex and index counts. A stale mesh after a planner rebuild is no longer hidden by aggregate mesh-count parity.
+- Snapshot reports missing chunk count, unknown chunk IDs, mismatched chunk geometry count, and a scene-topology parity flag. Geometry structure validity requires topology parity and present position/index buffers.
+- Regression coverage includes a deliberate stale-LOD mesh after a budgeted planner rebuild, plus unknown chunk IDs and missing attributes. The production apply path updates each chunk mesh synchronously from the planner result before a subsequent QA snapshot.
