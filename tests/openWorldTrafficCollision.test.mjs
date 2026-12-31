@@ -32,11 +32,11 @@ test('ambient traffic is wired as bounded gameplay scenery with player collision
  assert.match(main,/createOpenWorldTrafficPlan\(openWorldLayout\.ribbons\.map\(ribbon=>ribbon\.points\)/);
  assert.match(main,/setWorldEnvironmentState\('ambientTraffic',\{plan:trafficPlan,body,cabin,wheels,headlights,taillights/);
  assert.ok(main.includes('sampleOpenWorldTraffic(ambientTraffic.plan,getWorldEnvironmentTime(),player)'));
- assert.match(main,/OPEN_WORLD_TRAFFIC_COLLIDERS=createOpenWorldTrafficColliders\(samples\)/);
+ assert.match(main,/getOpenWorldCollisionRegistries\(\)\.OPEN_WORLD_TRAFFIC_COLLIDERS=createOpenWorldTrafficColliders\(samples\)/);
  assert.match(main,/sampleTrafficHeadlightResponse\(\{nightBlend:light\.nightBlend/);
- assert.ok(main.includes("getActiveWorldResource('collision')?.setDynamic(OPEN_WORLD_TRAFFIC_COLLIDERS)"));
+ assert.ok(main.includes("getActiveWorldResource('collision')?.setDynamic(getOpenWorldCollisionRegistries().OPEN_WORLD_TRAFFIC_COLLIDERS)"));
  assert.match(main,/const ambientTraffic=getWorldEnvironmentState\('ambientTraffic'\)/);
- assert.match(main,/OPEN_WORLD_TRAFFIC_COLLIDERS=\{segments:\[\],circles:\[\]\}/);
+ assert.match(main,/setWorldEnvironmentState\('collisionRegistries',createWorldCollisionRegistries\(\)\)/);
  assert.doesNotMatch(main,/createOpenWorldTestFleet|openWorldTestFleetWorker/);
  assert.match(html,/ambient-road-traffic-integration-1/);
 });
