@@ -3,7 +3,7 @@
 **Last refreshed:** 2026-12-31  
 **Canonical repository:** https://github.com/rishilcs26-creator/Micro-drift  
 **Canonical branch:** `main`  
-**Verified main HEAD at refresh:** `06682586f0541945d70b11a1a25bc93bef5f21e6`
+**Verified main HEAD at refresh:** `8fd3ded604509e8153585337cc0eb14ad81ed170`
 
 This repository, not a long ChatGPT transcript, is the durable source of truth. A new chat/developer must resume from this file and `docs/PROJECT_SYSTEM_MAP.md` without asking the user to repeat decisions.
 
@@ -917,3 +917,13 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Engine wheel contacts can exercise local terrain material grip, tire and suspension response rather than a constant high-grip surface. Per-agent telemetry records material beneath the vehicle and distinct wheel-contact material names/count when the engine snapshot exposes them.
 - Added all-destination regression coverage for sampler availability, recognized surface labels and map-specific fallback materials. The fleet remains 200 logical agents per destination, idle-time sliced, lazily simulated, persisted locally and isolated from player physics.
 - Remaining limitation: analytical terrain survey and route-corridor movement are not equivalent to continuous physical exploration of every off-road terrain tile. No target-PC performance claim is made without hardware benchmarking.
+
+
+## Build 579 — shared open-world ground-contact sampler
+
+- Extract `sampleOpenWorldGroundHeight` composition into a pure tested factory. Tyre contact height remains the authoritative macro terrain sampler plus the established surface-specific micro profile.
+- Use live callbacks for the active game mode and current macro sampler so map rebuilds cannot capture a stale/null heightfield function.
+- Keep rendered terrain LOD sampling `apron.heightAt`; the micro profile is intentionally limited to wheel-contact response and does not alter the rendered mesh.
+- Add regression tests for macro+micro composition, per-surface sampling, dynamic heightfield replacement, classic-race isolation, invalid coordinates and production engine wiring. Refresh both entrypoint cache tokens.
+- Build 576 delineator collision, Build 577 stream-bank collision and Build 578 surface-aware QA swarm are merged on main. Build 578 exact-head regression passed; its mainline Pages deployment must be checked separately.
+- Exact-head full regression and exact-commit Pages deployment required for Build 579. Browser tyre feel and target-PC profiling remain unverified.
