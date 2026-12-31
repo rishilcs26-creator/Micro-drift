@@ -1625,3 +1625,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Each outer settlement receives four new district placements: residential, market, workshop and farmstead. The existing architecture planner creates the building clusters with destination-specific palettes, road-clearance placement and streamed LOD.
 - The shared map geometry carries the same paths as rendered ribbons and road descriptors, so road rendering, terrain safety systems and QA route planning can use the same geometry.
 - All-eleven-destination integration coverage is in `tests/openWorldMapExpansion.test.mjs`.
+
+
+## Build 589 — player UI cleanup with hidden QA fleet preserved
+
+- Remove the player-facing drive-test and live-session diagnostics cards from `index.html` and `classic-race.html`, including the testing-car report note, run/copy/export controls and report outputs.
+- Remove diagnostic-only CSS, click handlers, public `window.__macroDriftRuntime` and `window.__macroDriftQaFleet` bridges, and unused frame/input/session reporting counters. Preserve the menu trusted-input guard, startup error panel and WebGL recovery handling.
+- The autonomous QA fleet is deliberately retained inside `src/main.js`: 200 agents per destination, six profiles, separate physics engines, idle-time slicing, local checkpoints, selected-map rendered-collider QA and exact terrain/tyre-contact callbacks. It has no player-facing controls or public global handle.
+- `tests/playerFacingDiagnosticsRemoval.test.mjs` asserts absence of player diagnostics and continued production QA startup/sampler wiring.
+- Scope boundary: UI removal does not remove the hidden QA fleet or replace offline regression. Exact-head CI, Pages deployment, browser handling and target-PC profiling remain required.
