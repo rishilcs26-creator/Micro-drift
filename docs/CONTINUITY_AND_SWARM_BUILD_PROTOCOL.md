@@ -926,3 +926,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Publish this under `window.__macroDriftRuntime.snapshot().collisionBroadphase`. It is computed only on snapshot requests and does not run inside the frame loop.
 - Add regression tests for normal occupancy, malformed inputs, global overflow, null grids and immutable stats. Refresh the grid import and both HTML entrypoint cache tokens.
 - This improves observability of the static broadphase; it does not replace in-browser collision driving tests or target-PC profiling.
+
+
+## Build 579 — regional map bulk-build and spatial QA
+
+- Replace the quadratic road intersection broad phase with a deterministic 128 m spatial hash, expanded segment AABBs, deduplicated/sorted candidates, exact narrow-phase intersections and a >64-cell long-segment fallback.
+- Replace repeated per-POI road endpoint reconstruction and temporary `map()` allocations with precomputed centreline segments/AABBs and exact-distance pruning. Preserve the nearest-road metric and expose placement counters.
+- Add stress tests for 1,200 separated roads and long-segment crossings, plus a real all-eleven-destination geometry/connectivity integration test.
+- Rebase on the latest mainline after the parallel Build 577/578 integration wave; avoid merging the earlier stale PR. Require full Node CI and exact-commit Pages deployment before publication.
+- Outstanding: bridge/tunnel layer semantics, actual browser map-to-map visual review, full-world physical collision QA and target-PC build-time/VRAM profiling.
