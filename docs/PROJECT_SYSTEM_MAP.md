@@ -1111,3 +1111,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The snapshot clamps malformed controller values, catches renderer pixel-ratio access failures, and reports unsupported/unavailable GPU timing as `null` rather than inventing a measurement.
 - Exposed through `window.__macroDriftRuntime.snapshot().pcPerformance` for focused browser diagnostics.
 - This is runtime observability only: it does not assert frame-rate compliance or replace target-PC profiling.
+
+
+## PC GPU timer runtime diagnostics — Build 510
+
+- The optional disjoint timer exposes a frozen diagnostic snapshot with pending-query depth/capacity, completed/skipped/invalid sample counts, disjoint events, support/disposal state and last completed GPU time.
+- Browser QA runtime snapshots include this read-only `pcGpuTiming` record alongside the Build 513 `pcPerformance` telemetry and terrain diagnostics.
+- The diagnostics do not create extra GPU queries; they report the timer's existing lifecycle and sample state.
