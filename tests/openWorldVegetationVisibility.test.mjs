@@ -161,3 +161,12 @@ test('budgeted visibility validates its frame budget and cursor',()=>{
  assert.throws(()=>updateOpenWorldVisibilityBatchesBudgeted([],0,0,{cursor:0.5}),TypeError);
  assert.deepEqual(updateOpenWorldVisibilityBatchesBudgeted([],0,0),{changed:0,processed:0,nextCursor:0});
 });
+
+test('far-density proxy is hidden immediately when a batch is created',()=>{
+ const mesh={visible:true},proxyMesh={visible:true};
+ const batch=createOpenWorldVisibilityBatch(mesh,{x:0,z:0},{proxyMesh});
+ assert.equal(batch.detailVisible,true);
+ assert.equal(batch.visible,true);
+ assert.equal(mesh.visible,true,'the detailed representation remains active initially');
+ assert.equal(proxyMesh.visible,false,'the far proxy must not flash over the detailed mesh before the first visibility sweep');
+});

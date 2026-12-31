@@ -7,7 +7,11 @@ export function createOpenWorldVisibilityBatch(mesh,cell,{cellSize=500,enterDist
   if(proxyMesh!==null&&(!proxyMesh||typeof proxyMesh!=='object'||proxyMesh===mesh))throw new TypeError('A distinct far-density proxy mesh is required');
   if(!Number.isFinite(detailDistance)||detailDistance<0)throw new RangeError('Detail distance must be a non-negative finite number');
   if(!Number.isFinite(detailExitDistance)||detailExitDistance<detailDistance)throw new RangeError('Detail exit distance must be at least the detail distance');
-  return {mesh,proxyMesh,detailVisible:true,detailDistanceSq:detailDistance*detailDistance,detailExitDistanceSq:detailExitDistance*detailExitDistance,minX:cell.x*cellSize,maxX:(cell.x+1)*cellSize,minZ:cell.z*cellSize,maxZ:(cell.z+1)*cellSize,enterDistanceSq:enterDistance*enterDistance,exitDistanceSq:exitDistance*exitDistance,visible:mesh.visible!==false};
+  const batch={mesh,proxyMesh,detailVisible:true,detailDistanceSq:detailDistance*detailDistance,detailExitDistanceSq:detailExitDistance*detailExitDistance,minX:cell.x*cellSize,maxX:(cell.x+1)*cellSize,minZ:cell.z*cellSize,maxZ:(cell.z+1)*cellSize,enterDistanceSq:enterDistance*enterDistance,exitDistanceSq:exitDistance*exitDistance,visible:mesh.visible!==false};
+  // A new batch starts in detailed mode; never expose both representations
+  // while waiting for its first distance-budgeted visibility update.
+  if(proxyMesh)proxyMesh.visible=false;
+  return batch;
 }
 
 function updateBatchVisibility(batch,x,z){
