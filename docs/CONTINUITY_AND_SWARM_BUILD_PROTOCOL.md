@@ -3,7 +3,7 @@
 **Last refreshed:** 2026-12-31  
 **Canonical repository:** https://github.com/rishilcs26-creator/Micro-drift  
 **Canonical branch:** `main`  
-**Verified main HEAD at refresh:** `fd3d8dcedd7b106e8ef5f17ecb3a1d42b4aeccce`
+**Verified main HEAD at refresh:** `8616d635e11e61a6f1d9cdf3ac4f7cd526517906`
 
 This repository, not a long ChatGPT transcript, is the durable source of truth. A new chat/developer must resume from this file and `docs/PROJECT_SYSTEM_MAP.md` without asking the user to repeat decisions.
 
@@ -966,3 +966,13 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Persist per-agent `renderedTerrainSteps`, expose per-map rendered-ground-contact agent/step counts, and preserve compatibility with older schema-v1 checkpoints that do not contain the new counter.
 - Add regressions for macro/contact separation, finite sampling, source labels, live sampler replacement/clearing, telemetry/checkpoint persistence and main-engine wiring. Refresh runtime, fleet and both entrypoint cache keys.
 - Exact-head full regression and exact-commit Pages deployment required. This is analytical sampling of the exact active height/contact callbacks, not 3D off-road vehicle traversal or simultaneous exact coverage of all eleven maps. Browser tyre feel and target-PC profiling remain unverified.
+
+
+## Build 585 — generated-road QA with live collider and rendered-ground sampling
+
+- Route the isolated QA fleet over every generated open-world ribbon. Closed loops wrap; open connectors are driven in both directions. Distribute 200 agents per destination across ribbons and use each ribbon's real width for lane keeping, probes, off-road classification and recovery. Persist route identity.
+- Combine generated-road routes with the selected map's actual rendered static collision grid while preserving compact route-rail collision geometry. The fleet receives an independent query cursor over shared immutable broadphase data; separate query epochs/WeakMaps prevent it from mutating player query state or duplicating the full grid.
+- Bind the selected destination's exact macro heightfield, tyre ground-contact height and surface callbacks to the QA survey. Record rendered-ground-contact survey steps separately from analytical biome-envelope samples and rendered-world collision-query steps separately from route-only collision steps.
+- Clear old map collision and terrain bindings at each world rebuild, then bind the newly built destination. Only the currently built destination has full live rendered-collider and exact rendered-ground QA at a time; the other ten continue generated-road and analytical survey coverage until selected.
+- Preserve local surface-aware tyre physics, six profiles, 2,200 logical agents, adaptive idle scheduling, local checkpoints and player isolation. Add all-eleven-map route tests plus live-grid isolation/binding/clearing, exact ground sampler, telemetry and checkpoint regressions.
+- Exact-head full regression and Pages deployment required. Physical collision feel and target-PC performance remain unverified until browser/PC inspection.
