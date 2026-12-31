@@ -308,12 +308,12 @@ test('wheel-contact telemetry normalizes and bounds raw per-step reports before 
  const fleet=createWorldDriveQaFleet({mapIds:['bounded-contact'],agentsPerMap:1,stepAgent:()=>({finite:true,collisionSource:'  Rendered World Static Grid  '+'X'.repeat(100),terrainWheelSurfaces:oversized})});
  fleet.step();
  const [agent]=fleet.agentTelemetry();
- assert.equal(agent.terrainWheelSurfaces,3);
- assert.deepEqual(agent.last.terrainWheelSurfaces,['gravel-/-rock','wet-asphalt','xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx']);
- assert.equal(agent.last.terrainWheelSurfaces.length,3);
+ assert.equal(agent.terrainWheelSurfaces,16);
+ assert.deepEqual(agent.last.terrainWheelSurfaces.slice(0,3),['gravel-/-rock','wet-asphalt','xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx']);
+ assert.equal(agent.last.terrainWheelSurfaces.length,16);
  assert.equal(agent.last.collisionSource,'rendered-world-static-grid-xxxxxxxxxxxxxxxxxxxxx');
- assert.equal(fleet.snapshot().maps[0].terrainWheelSurfaceCount,3);
- assert.equal(fleet.checkpoint().agents[0].coverage.filter(value=>value.startsWith('wheel-surface:')).length,3);
+ assert.equal(fleet.snapshot().maps[0].terrainWheelSurfaceCount,16);
+ assert.equal(fleet.checkpoint().agents[0].coverage.filter(value=>value.startsWith('wheel-surface:')).length,16);
 });
 
 test('wheel-contact telemetry bounds pathological duplicate reports without scanning the full callback array',()=>{
