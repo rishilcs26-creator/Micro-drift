@@ -1484,7 +1484,7 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 
 ## Build 568 — road-band roadside grade relaxation
 
-- Apply deterministic queue-based slope relaxation only in a bounded road influence band: strict 65% of configured grade near the road, smoothly transitioning to a permissive 3 m/m outside the 120–220 m band. This avoids globally flattening distant mountain profiles.
+- Apply deterministic queue-based slope relaxation only in a bounded road influence band: strict 48% of configured grade near the road, smoothly transitioning to a permissive 3 m/m outside the 220–320 m band. This avoids globally flattening distant mountain profiles.
 - Expand the road spatial-index query margin and cached road-distance cap to cover the relaxation band. Clamp rendered grid vertices and arbitrary shared terrain samples against the same conservative exact road-envelope budget after microrelief.
 - Preserve the eleven destination-authored landforms and expose `gradeRelaxationUpdateCount`. Regression coverage checks strict sampled grade, rendered vertex envelope, adjacent-grid edge continuity and mountain relief preservation.
 - Build-time and temporary-memory costs require target-PC profiling; no hardware benchmark is claimed.
