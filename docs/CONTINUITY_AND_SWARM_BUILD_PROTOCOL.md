@@ -379,3 +379,11 @@ Update this handoff and the living system map after every meaningful integration
 - Aggregate step/error sums must remain safe integers. Invalid data is rejected before restore callbacks run.
 - Added direct-object regressions for unsafe scheduler/per-agent counters, fractional/unsafe collisions and aggregate precision overflow, explicitly asserting zero restore callbacks.
 - This closes the direct-restore bypass left by store-only hardening. Full exact-head validation is required before merge.
+
+
+## Session update — 2026-12-31 (Build 510 PC GPU timer runtime diagnostics)
+
+- Added immutable statistics to the asynchronous PC GPU timer: pending query count/capacity, completed/skipped/invalid sample counts, disjoint events, support/disposal status and last completed sample.
+- Exposed the statistics through the browser runtime QA snapshot as `pcGpuTiming`.
+- Bumped the timer module cache key. Added regressions for queue saturation, completed samples, disjoint cleanup, disposal and unsupported timer snapshots.
+- The diagnostic snapshot does not create queries or imply target-PC hardware benchmarking. Full exact-head validation is required.
