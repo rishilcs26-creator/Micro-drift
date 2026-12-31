@@ -1659,3 +1659,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Each apron is rendered as a small set of ground-height-sampled asphalt segments with edge strips, visually joining the remote access trail to the lookout deck without adding per-frame simulation or a separate vehicle engine.
 - Tests cover deterministic apron geometry, valid clearance, all eight remote stops, and main-engine ground-sampler wiring. The mesh overlays existing terrain; it is not a new authoritative route ribbon or a separately registered road network.
 - Browser review of slope fit and wheel contact across all eight lookouts remains required; target-PC CPU/GPU profiling remains outstanding.
+
+
+## Build 593 — remote trail reflective delineators
+
+- `src/openWorldRemoteTrailReflectors.js` selects all eight remote scenic access trails and derives paired reflective edge posts at deterministic intervals, separate from the existing regional-road reflector selection.
+- Remote markers use an independent bounded instancing budget and are merged into the existing reflector batches. Their static post footprints are added to the existing collision proxy set; no per-post physics or frame-loop update is introduced.
+- All-eleven-destination tests verify that each remote trail receives markers on both sides, deterministic placement, bounded counts and matching collision proxies. Night visibility and target-PC GPU/CPU costs still need browser/hardware review.
