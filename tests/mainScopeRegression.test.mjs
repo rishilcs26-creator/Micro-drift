@@ -315,13 +315,13 @@ test('map selection only changes the pending destination and never rebuilds or r
 
 test('imported map source terrain, roads, trails and scenery are all renderable',()=>{
   assert.match(main,/function loadImportedMapGeometry\(map,targetScene\)/);
-  assert.match(main,/node\.name==='Base'/);
-  assert.match(main,/node\.name==='Roads'/);
-  assert.match(main,/node\.name==='Paths & Trails'/);
+  assert.match(main,/classifyImportedMapMesh\(node,\{ancestors\}\)/);
+
+
   assert.match(main,/node\.visible=true/);
-  assert.match(main,/layerCounts\.terrain\+\+/);
-  assert.match(main,/layerCounts\.roads\+\+/);
-  assert.match(main,/layerCounts\.trails\+\+/);
+  assert.match(main,/layerCounts\[classification\.layer\]\+\+/);
+  assert.match(main,/classifiedMeshCount:layerSummary\.classifiedMeshCount/);
+  assert.match(main,/unclassifiedMeshCount:layerSummary\.unclassifiedMeshCount/);
   assert.doesNotMatch(main,/hiddenUnvalidatedDriveSurfaces/);
 });
 
@@ -343,9 +343,9 @@ test('imported map scenery loader uses generation-safe lifecycle and is wired in
   assert.match(main,/function loadImportedMapGeometry\(map,targetScene\)/);
   assert.match(main,/createImportedMapLoadLifecycle/);
   assert.match(main,/isTargetCurrent:targetScene=>scene===targetScene/);
-  assert.match(main,/layerCounts\.terrain\+\+/);
-  assert.match(main,/layerCounts\.roads\+\+/);
-  assert.match(main,/layerCounts\.trails\+\+/);
+  assert.match(main,/layerCounts\[classification\.layer\]\+\+/);
+  assert.match(main,/classifiedMeshCount:layerSummary\.classifiedMeshCount/);
+  assert.match(main,/unclassifiedMeshCount:layerSummary\.unclassifiedMeshCount/);
   assert.match(main,/loadImportedMapGeometry\(map,scene\)/);
 });
 
@@ -415,9 +415,9 @@ test('imported map GLBs preserve all original mesh layers while physics alignmen
   assert.match(main,/node\.visible=true/);
   assert.doesNotMatch(main,/node\.name==='Base'\)\{node\.visible=false/);
   assert.doesNotMatch(main,/node\.name==='Roads'\|\|node\.name==='Paths & Trails'\)\{\s*node\.visible=false/);
-  assert.match(main,/layerCounts\.terrain\+\+/);
-  assert.match(main,/layerCounts\.roads\+\+/);
-  assert.match(main,/layerCounts\.trails\+\+/);
+  assert.match(main,/layerCounts\[classification\.layer\]\+\+/);
+  assert.match(main,/classifiedMeshCount:layerSummary\.classifiedMeshCount/);
+  assert.match(main,/unclassifiedMeshCount:layerSummary\.unclassifiedMeshCount/);
   assert.match(main,/imported-map-geometry-ready/);
   assert.match(main,/imported-map-geometry-unavailable/);
 });
