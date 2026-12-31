@@ -341,10 +341,56 @@ export function analyzeReferenceWheelGeometry(geometry, {
   const isolatedTriangleCount = counts.reduce((sum, item) => sum + item.triangles, 0);
   const bodyTriangleCount = faceCount - isolatedTriangleCount;
   const failedWheels = counts.filter(item => item.triangles < 12).map(item => item.name);
+  const wheelComponentCandidates = anchors.candidates.map(candidate => {
+    const distances = WHEEL_QUADRANTS.map(quadrant => {
+      const expected = wheelCenters?.[quadrant.name];
+      if (!expected) return { wheel: quadrant.name, distance: null };
+      return {
+        wheel: quadrant.name,
+        distance: Math.hypot(
+          candidate.center[0] - expected[0],
+          candidate.center[1] - expected[1],
+          candidate.center[2] - expected[2]
+        )
+      };
+    }).sort((a, b) => (a.distance ?? Infinity) - (b.distance ?? Infinity));
+    return {
+      componentRoot: candidate.root,
+      center: candidate.center,
+      extent: componentExtent(data, candidate.root),
+      triangles: candidate.faces,
+      planeRatio: candidate.planeRatio,
+      nearestWheel: distances[0]?.wheel ?? null,
+      nearestAnchorDistance: distances[0]?.distance ?? null
+    };
+  }).sort((a, b) => (a.nearestAnchorDistance ?? Infinity) - (b.nearestAnchorDistance ?? Infinity));
+
+  const selectedWheelComponents = WHEEL_QUADRANTS.map(quadrant => {
+    const selected = anchors.best.get(quadrant.name);
+    const candidate = wheelComponentCandidates.find(item => item.componentRoot === selected.root);
+    const expected = wheelCenters?.[quadrant.name];
+    const nearbyCandidateCount = wheelComponentCandidates.filter(item => expected && Math.hypot(
+      item.center[0] - expected[0],
+      item.center[1] - expected[1],
+      item.center[2] - expected[2]
+    ) <= 0.12).length;
+    return {
+      wheel: quadrant.name,
+      componentRoot: selected.root,
+      triangles: candidate?.triangles ?? 0,
+      center: selected.center,
+      extent: candidate?.extent ?? componentExtent(data, selected.root),
+      planeRatio: candidate?.planeRatio ?? null,
+      nearbyCandidateCount
+    };
+  });
+
   return {
     loaded: true,
     componentCount: data.faceCounts.reduce((count, faces) => count + (faces > 0 ? 1 : 0), 0),
     totalTriangleCount: faceCount,
+    wheelComponentCandidates,
+    selectedWheelComponents,
     wheelTriangleCounts: counts,
     isolatedTriangleCount,
     bodyTriangleCount,
