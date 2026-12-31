@@ -833,3 +833,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - World-space-only sampling preserves deterministic values across matching chunk boundaries. Existing road-band grade relaxation remains the final safety constraint.
 - Refreshes the nested landform, apron, main module and both entrypoint cache keys. Adds deterministic/bounded/continuity/multi-octave regression coverage.
 - Exact-head full regression CI required. Target-PC world-build time, memory/VRAM and frame-time profiling remains outstanding.
+
+
+## Session update — Build 570 world readiness hotfix
+
+- Build 568 domain-warped fBm landforms merged as PR #939, commit `2e71373835e9e0a9851a417add85c073d9044a3e`; exact-head validation run `52922082945` passed. Pages deployment for that exact commit is in progress.
+- Build 569 readiness-gate helper was validated on its prior base (run `52922125727` passed). Build 570 rebases it onto the fBm mainline, preserving the domain-warped terrain cache updates.
+- Root cause: the old `missing` array spread only the first conditional; the other three ternaries inserted empty arrays, so `missing.length` was nonzero even when all four resources existed. One pure helper now filters stable resource keys and is shared by launch and runtime telemetry; the explicit world-ready confirmation remains required.
+- Exact-head CI and Pages deployment required before release.
