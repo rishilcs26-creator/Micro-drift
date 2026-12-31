@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {runNonCriticalFrameTask} from './frameTaskGuard.js?v=weather-frame-fault-isolation-1';
 import {updateFoliageWindShader} from './foliageWindUniforms.js?v=foliage-weather-turbulence-2';
 import {createStartupDiagnostics} from './startupDiagnostics.js?v=startup-event-diagnostics-2';
-import {createWorldDriveQaFleetRuntime} from './worldDriveQaFleetRuntime.js?v=build-567-map-wide-qa-fleet-1';
+import {createWorldDriveQaFleetRuntime} from './worldDriveQaFleetRuntime.js?v=build-570-adaptive-qa-fleet-budget-1';
 import {createSessionDiagnostics} from './sessionDiagnostics.js?v=session-stop-trace-2';
 import {getWorldReadinessSnapshot} from './worldReadiness.js?v=build-569-world-readiness-gate-2';
 import {createMobilePerformanceState,stepMobilePerformanceBudget,mobileShadowMapSize} from './mobilePerformance.js?v=mobile-adaptive-shadow-quality-2';
@@ -3964,7 +3964,7 @@ async function init(){
   frame();
   try{
     let storage=null;try{storage=window.localStorage;}catch{}
-    qaFleetRuntime=createWorldDriveQaFleetRuntime({mapIds:Object.keys(MAPS),agentsPerMap:200,maxStepsPerTick:mobileGraphics?2:8,maxMillisecondsPerTick:mobileGraphics?1.5:4,cellSize:250,storage,isPlayerActive:()=>state.started&&!state.paused});
+    qaFleetRuntime=createWorldDriveQaFleetRuntime({mapIds:Object.keys(MAPS),agentsPerMap:200,maxStepsPerTick:mobileGraphics?2:8,maxMillisecondsPerTick:mobileGraphics?1.5:4,cellSize:250,storage,isPlayerActive:()=>state.started&&!state.paused,getStepBudget:({playerActive,maxStepsPerTick})=>mobileGraphics&&mobilePerformanceState.averageFrameMs>24?1:(playerActive?2:maxStepsPerTick)});
     qaFleetRuntime.start();window.__macroDriftQaFleet=qaFleetRuntime;
     addEventListener('pagehide',()=>qaFleetRuntime?.stop(),{once:true});
   }catch(err){console.warn('Macro Drift isolated QA fleet startup skipped:',err);}
