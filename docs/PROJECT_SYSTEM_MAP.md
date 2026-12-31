@@ -853,3 +853,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Node tests cover profile bounds, shader injection, uniforms and material lifecycle. Headless Chromium/WebGL smoke renders both Ultra clouds and the height-fog ground shader, verifies changed pixels and checks that fog adds no render call.
 - Fog balance, banding, depth interaction and GPU cost still require visual inspection and representative target-PC profiling.
 
+
+
+## Terrain LOD memory and queue diagnostics — Build 478
+
+- `src/openWorldTerrainLod.js` exposes immutable `getStats()` snapshots for chunk count, active per-LOD counts, pending replacements, active/desired geometry-buffer bytes, queued replacement allocation footprint and largest single-chunk geometry footprint.
+- Byte estimates account for Float32 position attributes and Uint32 indices in generated chunk buffers. They are not total GPU memory, driver residency, texture memory, temporary allocator overhead or measured VRAM.
+- Queued replacement bytes sum target allocations for pending chunks rather than reporting only net active-to-desired delta; this avoids demotion savings concealing simultaneous allocation pressure.
+- Regression coverage verifies initial, pending and settled states, count conservation and immutable snapshots in `tests/openWorldTerrainLod.test.mjs`.
+- Runtime integration remains player-centred with at most two chunk geometry rebuilds per physics tick. Next step is per-destination budget measurement and browser profiling before tuning thresholds or build budgets.
