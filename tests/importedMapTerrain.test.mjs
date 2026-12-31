@@ -49,7 +49,9 @@ test('runtime keeps every supplied map mesh layer renderable',()=>{
  const loader=source.slice(source.indexOf('function loadImportedMapGeometry'),source.indexOf('function buildWorld'));
  assert.match(loader,/node\.visible=true/);
  assert.doesNotMatch(loader,/node\.visible=false/);
- assert.match(loader,/layerCounts\.terrain\+\+/);
- assert.match(loader,/layerCounts\.roads\+\+/);
- assert.match(loader,/layerCounts\.trails\+\+/);
+ assert.match(loader,/classifyImportedMapMesh\(node,\{ancestors\}\)/);
+  assert.match(loader,/layerCounts\[classification\.layer\]\+\+/);
+  assert.match(loader,/summarizeImportedMapMeshes\(meshLayerReports\)/);
+ assert.match(loader,/classifiedMeshCount:layerSummary\.classifiedMeshCount/);
+ assert.match(loader,/unclassifiedMeshCount:layerSummary\.unclassifiedMeshCount/);
 });
