@@ -1562,3 +1562,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Require zero wheel-path longitudinal-grade/crossfall violations, zero road-layer clearance violations, and a maximum sampled roadside lateral grade no greater than 0.35 across every road segment on all eleven destinations.
 - This closes a coverage gap: the previous suite checked terrain-road flatness at sampled road centres but did not run the three runtime audit contracts together across every generated road network.
 - The test validates deterministic source geometry and sampler integration, not browser-visible road appearance, suspension feel, or target-PC performance.
+
+
+## Build 577 — live collision broadphase diagnostics
+
+- Extend the static collision grid with counters for malformed segment/circle records and colliders routed to the global overflow lists because they exceed the per-collider cell budget.
+- Add an immutable, on-demand stats snapshot reporting cell occupancy, local references, maximum bucket load, global overflow, skipped records, cell size and query count. Stats are computed only when diagnostics are requested, not in the frame loop.
+- Expose the snapshot as `collisionBroadphase` in `window.__macroDriftRuntime.snapshot()`, allowing map rebuilds and collision-density regressions to be diagnosed without guessing from player behaviour.
+- Add regression coverage for occupancy, overflow, invalid records, null grids and immutable output. Refresh collision-grid import and both entrypoint cache keys.
+- Exact-head full regression and Pages deployment required. These are broadphase structure metrics, not proof of physical collision correctness or target-PC performance.
