@@ -3,10 +3,12 @@ import assert from 'node:assert/strict';
 import {createOpenWorldWeatherProfile,sampleOpenWorldWeather} from '../src/openWorldWeather.js';
 
 test('all eleven open-world destinations receive a deliberate weather profile',()=>{
- const ids=['desk','pencil','domino','watch','painter','vinyl','carpenter','scholar','mechanic','breakfast','attic'];
+ const ids=['bigsur','waikiki01','waikiki02','waikiki03','waikiki04','waikiki05','waikiki06','agumbe','waikiki07','desk','pencil','domino','watch','painter','vinyl','carpenter','scholar','mechanic','breakfast','attic'];
  for(const id of ids){const profile=createOpenWorldWeatherProfile(id);assert.equal(profile.mapId,id);assert.ok(['clear','mist','rain'].includes(profile.type));}
  assert.equal(createOpenWorldWeatherProfile('pencil').type,'rain');
  assert.equal(createOpenWorldWeatherProfile('watch').type,'mist');
+ assert.equal(createOpenWorldWeatherProfile('agumbe').rainPattern,'monsoon');
+ assert.equal(createOpenWorldWeatherProfile('bigsur').type,'coastal-mist');
 });
 test('weather sampling stays bounded, deterministic and gently varies over time',()=>{
  const profile=createOpenWorldWeatherProfile('pencil'),a=sampleOpenWorldWeather(profile,35),b=sampleOpenWorldWeather(profile,35),later=sampleOpenWorldWeather(profile,150);
@@ -27,3 +29,22 @@ test('invalid elapsed time and unknown destinations safely fall back to clear we
 
 test('wind fronts add bounded gust, shear and turbulence without changing destination identity',()=>{const p=createOpenWorldWeatherProfile('pencil'),a=sampleOpenWorldWeather(p,31),b=sampleOpenWorldWeather(p,31),later=sampleOpenWorldWeather(p,96);assert.deepEqual(a,b);for(const s of [a,later]){for(const k of ['windX','windZ','windSpeed','windGustFactor','windTurbulence','windShear'])assert.ok(Number.isFinite(s[k]));assert.ok(s.windGustFactor>=.72&&s.windGustFactor<=1.12);assert.ok(s.windTurbulence>=0&&s.windTurbulence<=1);assert.ok(s.windSpeed>=0&&s.windSpeed<=4);}assert.notEqual(a.windGustFactor,later.windGustFactor);});
 test('calm weather does not invent wind or turbulence',()=>{const s=sampleOpenWorldWeather(createOpenWorldWeatherProfile('unknown'),55);assert.equal(s.windSpeed,0);assert.equal(s.windX,0);assert.equal(s.windZ,0);assert.equal(s.windTurbulence,0);});
+
+test('nine imported destinations have distinct authored climate identities',()=>{
+ const ids=['bigsur','waikiki01','waikiki02','waikiki03','waikiki04','waikiki05','waikiki06','agumbe','waikiki07'];
+ const profiles=ids.map(createOpenWorldWeatherProfile);
+ assert.equal(new Set(profiles.map(p=>p.type)).size,ids.length);
+ assert.equal(new Set(profiles.map(p=>p.skyColor)).size,ids.length);
+ assert.ok(profiles.every(p=>p.mapId&&p.humidity>=0&&p.humidity<=1&&p.cloudCover>=0&&p.cloudCover<=1));
+ assert.ok(createOpenWorldWeatherProfile('agumbe').rain>.8);
+ assert.equal(createOpenWorldWeatherProfile('waikiki05').rain,0);
+ assert.ok(createOpenWorldWeatherProfile('bigsur').windX>3);
+});
+test('climate sampling exposes bounded cloud, humidity and temperature variation',()=>{
+ const p=createOpenWorldWeatherProfile('agumbe'),a=sampleOpenWorldWeather(p,20),b=sampleOpenWorldWeather(p,20),later=sampleOpenWorldWeather(p,160);
+ assert.deepEqual(a,b);
+ for(const s of [a,later]){assert.ok(s.cloudCover>=0&&s.cloudCover<=1);assert.ok(s.humidity>=0&&s.humidity<=1);assert.ok(Number.isFinite(s.temperatureC));assert.ok(s.rainIntensity>=0&&s.rainIntensity<=1);}
+ assert.notEqual(a.cloudCover,later.cloudCover);
+ assert.notEqual(a.temperatureC,later.temperatureC);
+ assert.ok(a.rainIntensity>.5);
+});
