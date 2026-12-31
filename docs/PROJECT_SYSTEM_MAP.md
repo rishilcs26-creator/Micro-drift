@@ -11,6 +11,12 @@
 - `window.__macroDriftRuntime.snapshot().pageLifecycle` exposes the persisted event trace alongside startup, vehicle and renderer diagnostics.
 - This instrumentation diagnoses the reported full-page restart; it does not claim to prevent or resolve the underlying cause until the browser behaviour is reproduced and validated.
 
+## Garage render forensics
+
+- `src/garageRenderDiagnostics.js` records effective mesh visibility through ancestor chains, material visibility/opacity, mesh and triangle counts, world-space vehicle bounds, garage/menu state, and camera framing.
+- The runtime repair packet exposes this snapshot so a garage issue can be separated into a hidden studio/rig, hidden ancestor, invisible material, missing geometry, or camera-framing problem.
+- These measurements are diagnostic evidence only; a visible mesh count does not guarantee a successful browser screenshot or prove all original PC vehicle assets render correctly.
+
 ## Original GLB scene extraction and mobile delivery
 
 - `GLTFLoader.parseAsync()` returns a GLTF container; the vehicle pipeline must pass its traversable default `gltf.scene` to geometry inspection, cloning, fitting and wheel recovery.
