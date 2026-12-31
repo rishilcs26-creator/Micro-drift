@@ -22,7 +22,17 @@ export function createWorldDriveQaFleet({
  if(typeof createAgent!=='function'||typeof serializeAgentState!=='function'||typeof restoreAgentState!=='function')throw new TypeError('QA fleet agent lifecycle callbacks must be functions');
  if(!Number.isFinite(cellSize)||cellSize<=0)throw new RangeError('QA fleet cellSize must be positive and finite');
  const perMap=clampInt(agentsPerMap,1,1000,200),budget=clampInt(maxStepsPerTick,1,10000,8),agentCount=mapIds.length*perMap;
- if(checkpointData!==null&&(!checkpointData||checkpointData.schemaVersion!==1||checkpointData.agentsPerMap!==perMap||JSON.stringify(checkpointData.mapIds)!==JSON.stringify(mapIds)||!Array.isArray(checkpointData.agents)||checkpointData.agents.length!==agentCount))throw new TypeError('QA fleet checkpoint does not match this fleet configuration');
+ if(checkpointData!==null){
+  const validCount=value=>Number.isInteger(value)&&value>=0;
+  const matchesLayout=!!checkpointData&&checkpointData.schemaVersion===1&&checkpointData.agentsPerMap===perMap&&JSON.stringify(checkpointData.mapIds)===JSON.stringify(mapIds)&&Array.isArray(checkpointData.agents)&&checkpointData.agents.length===agentCount;
+  const validCounters=matchesLayout&&validCount(checkpointData.tick)&&validCount(checkpointData.totalSteps)&&validCount(checkpointData.totalErrors)&&Number.isInteger(checkpointData.cursor)&&checkpointData.cursor>=0&&checkpointData.cursor<agentCount&&checkpointData.cursor===checkpointData.totalSteps%agentCount;
+  const validAgents=validCounters&&checkpointData.agents.every((saved,index)=>{
+   const expectedMapId=mapIds[Math.floor(index/perMap)],expectedAgentIndex=index%perMap;
+   return !!saved&&typeof saved==='object'&&saved.mapId===expectedMapId&&saved.agentIndex===expectedAgentIndex&&validCount(saved.steps)&&validCount(saved.errors)&&saved.errors<=saved.steps&&validCount(saved.nonFinite)&&saved.nonFinite<=saved.steps&&Number.isFinite(saved.collisions)&&saved.collisions>=0&&validCount(saved.offRoadSteps)&&saved.offRoadSteps<=saved.steps&&Array.isArray(saved.coverage)&&saved.coverage.every(cell=>typeof cell==='string')&&new Set(saved.coverage).size===saved.coverage.length;
+  });
+  const totalSteps=validAgents?checkpointData.agents.reduce((sum,agent)=>sum+agent.steps,0):-1,totalErrors=validAgents?checkpointData.agents.reduce((sum,agent)=>sum+agent.errors,0):-1;
+  if(!validAgents||totalSteps!==checkpointData.totalSteps||totalErrors!==checkpointData.totalErrors)throw new TypeError('QA fleet checkpoint does not match this fleet configuration or contains invalid telemetry');
+ }
  const agents=[];
  for(const mapId of mapIds)for(let agentIndex=0;agentIndex<perMap;agentIndex++){
   const globalIndex=agents.length, saved=checkpointData?.agents?.[globalIndex]??null;

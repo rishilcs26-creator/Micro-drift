@@ -92,3 +92,28 @@ test('QA fleet wall-time budget remains optional and validates its clock contrac
  assert.throws(()=>createWorldDriveQaFleet({mapIds:['bad'],stepAgent:()=>({}),now:1}),/clock must be a function/);
  assert.throws(()=>createWorldDriveQaFleet({mapIds:['bad'],stepAgent:()=>({}),maxMillisecondsPerTick:1,now:()=>NaN}).step(),/finite timestamp/);
 });
+
+test('QA fleet rejects direct checkpoints with impossible telemetry before restoring any agent',()=>{
+ const fleet=createWorldDriveQaFleet({mapIds:['safe'],agentsPerMap:2,stepAgent:()=>({finite:true})});
+ const checkpoint=fleet.checkpoint();
+ let restoreCalls=0;
+ const options={mapIds:['safe'],agentsPerMap:2,stepAgent:()=>({}),restoreAgentState:()=>{restoreCalls++;return {};}};
+ const invalid=[
+  {...checkpoint,agents:checkpoint.agents.map((agent,index)=>index===0?{...agent,errors:1}:agent)},
+  {...checkpoint,agents:checkpoint.agents.map((agent,index)=>index===0?{...agent,nonFinite:1}:agent)},
+  {...checkpoint,agents:checkpoint.agents.map((agent,index)=>index===0?{...agent,offRoadSteps:1}:agent)},
+  {...checkpoint,agents:checkpoint.agents.map((agent,index)=>index===0?{...agent,coverage:['a','a']}:agent)},
+  {...checkpoint,totalSteps:1},
+  {...checkpoint,cursor:1}
+ ];
+ for(const checkpointData of invalid)assert.throws(()=>createWorldDriveQaFleet({...options,checkpointData}),/checkpoint/);
+ assert.equal(restoreCalls,0,'invalid checkpoints must be rejected before invoking restore callbacks');
+});
+
+test('QA fleet direct checkpoint validation preserves valid saved progress',()=>{
+ const options={mapIds:['safe'],agentsPerMap:2,stepAgent:()=>({x:1,z:2,finite:true})};
+ const first=createWorldDriveQaFleet(options);
+ first.step();
+ const restored=createWorldDriveQaFleet({...options,checkpointData:first.checkpoint()});
+ assert.deepEqual(restored.snapshot(),first.snapshot());
+});
