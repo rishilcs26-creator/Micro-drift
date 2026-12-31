@@ -1238,3 +1238,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Mountain-range layer count, peak density, radius and height now respond to each destination's relief/landform profile rather than using identical parameters everywhere.
 - Added `tests/openWorldDestinationProfiles.test.mjs` to validate all eleven unique profiles, deterministic and distinct route grammars, regional-road dispatch and terrain fidelity configuration.
 - This is an architectural and deterministic source-level improvement; it is not yet a claim of visual realism, successful browser rendering, PC performance, or deployment. Those require exact-head CI, a successful Pages deployment and visual inspection on a supported browser/PC.
+
+
+## Build 527 — destination-authored ground PBR profiles
+
+- Added `src/openWorldGroundMaterialProfile.js` with distinct natural ground finish selection for all eleven destinations.
+- Wired the selected albedo, normal and roughness maps into the existing shared blended-ground material; each destination keeps one terrain material/draw path rather than adding surface-layer meshes.
+- Profiles tune roughness and normal strength for rock, sand, gravel, grass, dirt and concrete finishes.
+- Added deterministic coverage for all destination profiles and fallback behaviour. Visual appearance and GPU cost still require browser/PC inspection.
