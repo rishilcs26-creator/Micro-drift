@@ -850,3 +850,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Idle scheduler uses a 4 ms desktop budget with 8 steps per idle tick, reduced to 2 agents/1.5 ms on mobile and 2 agents while the player is actively driving. Work stops on pagehide; it does not run an unbounded background loop.
 - Checkpoints are persisted in browser local storage with primary/backup recovery. Telemetry is not uploaded to a backend. If browser storage is unavailable or over quota, the fleet continues in memory and reports the persistence error.
 - Exact-head regression and deployment are required. Target-PC profiling and long-duration fleet soak tests remain outstanding; do not claim a performance result before measurement.
+
+
+## Build 571 — open-world-only QA fleet scheduling
+
+- Keep 200 isolated QA agents per destination, but start/resume the fleet only while `activeGameMode === 'openWorld'`; stop scheduling immediately when the player selects race mode.
+- Centralize lifecycle in `syncQaFleetRuntime()`, call it at boot and on every game-mode change, and retain lazy engine allocation, desktop/mobile time-sliced budgets, local checkpoint persistence and pagehide cleanup.
+- Refresh both HTML entrypoint module URLs and add a main-scope regression for initial mode, mode switching, race-mode stop and the 200-agent-per-destination invariant.
+- Audit scope clarification: current agents exercise authored route geometry and periodic nearby off-road excursions, not the complete 10 km × 10 km generated world or every terrain/settlement/scenery collider. Full-world exploration and collision coverage remain an explicit follow-up milestone; do not describe route-corridor telemetry as exhaustive map coverage.
