@@ -1781,3 +1781,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Added a same-origin service worker that caches the lightweight application shell and versioned JS/CSS/JSON/SVG assets. Large GLB/GLTF/3MF/ZIP and media files deliberately remain network-backed to avoid unexpectedly consuming mobile storage.
 - Offline support is therefore limited to the cached shell and assets; the full 3D game still requires network access for uncached world and vehicle binaries and external Three.js dependencies. This is an installable web app, not a signed native App Store/Play Store package.
 - The app is updated by the normal GitHub Pages deployment. Existing installs receive new app code after the service worker refreshes; no separate manual package download is required.
+
+
+## Build 608 — imported 3MF map coordinate and scale integration
+
+- Corrected the native imported-map GLB transform. The nine source exports carry a Z-up model frame and compact source coordinates; the prior loader attached them directly to Three.js without axis conversion or world scaling, leaving the imported world geometry incorrectly oriented and far smaller than its matching heightfield.
+- Each imported root now rotates Z-up into Three.js Y-up and applies the measured 6.25 world-unit-per-source-unit scale. This aligns the source footprint (approximately 1,000 m × 666.5 m for the 160 × 106.64 source-unit models) with the selected imported heightfield's X/Z sampling envelope.
+- Kept the flat Base slab hidden to avoid z-fighting; terrain/land-use meshes, roads, trails, buildings and other source layers remain visible. Stale asynchronous map loads are still rejected and disposed.
+- Added regression assertions for the axis conversion, scale and transform metadata. The exact-head Pages deployment and browser inspection are required before calling the fix published; imported road/trail collision and navigation integration remain separate work.
