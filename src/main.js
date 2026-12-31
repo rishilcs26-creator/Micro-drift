@@ -146,7 +146,7 @@ import { createRoadEnvelopeIndex } from './openWorldRoadSafety.js?v=shared-road-
 import { createOpenWorldNightMarkerColliders } from './openWorldNightMarkerCollision.js?v=build-487-night-marker-collisions-1';
 import { createOpenWorldMountainStreamRockColliders } from './openWorldMountainStreamRockCollision.js?v=build-485-mountain-stream-rock-collisions-1';
 import { createOpenWorldMountainStreamBankColliders } from './openWorldMountainStreamBankCollision.js?v=build-577-stream-bank-collision-1';
-import { createCollisionSpatialGrid } from './collisionSpatialGrid.js?v=static-collision-grid-1';
+import { createCollisionSpatialGrid, createCollisionSpatialGridQueryView } from './collisionSpatialGrid.js?v=static-collision-grid-1&qa-query-view-1';
 import { createRoadShoulderRumblePlan } from './openWorldRoadShoulders.js?v=full-scale-road-shoulders-1';
 import { createEmergencyShoulderPlan } from './openWorldEmergencyShoulders.js?v=full-scale-emergency-shoulders-1';
 import { createRoadDirectionGantryPlan } from './openWorldDirectionGantries.js?v=full-scale-direction-gantries-1';
@@ -901,6 +901,7 @@ function createGarageDisplayRig(){
 function disposeSceneResources(root){return disposeUniqueSceneResources(root,{preserveGeometry:unitBoxGeometry});}
 function buildWorld() {
   let mountainPlan=null,mountainBelt=null,mountainProfile=null;
+  qaFleetRuntime?.clearMapCollisionQueries();
   persistOpenWorldMapAudits();openWorldAuditMapId=null;openWorldTerrainHeightSampler=null;openWorldTerrainLod=null;openWorldTerrainLodMeshes=new Map();openWorldTerrainLodApply=null;openWorldRoadGradeReport=null;openWorldRoadNetworkReport=null;openWorldRoadCorridorReport=null;openWorldRoadSurfaceReport=null;openWorldWaterNetworkReport=null;
   OPEN_WORLD_ROADSIDE_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_RETAINING_WALL_COLLIDERS={segments:[],circles:[]};
@@ -2428,6 +2429,7 @@ function buildWorld() {
   });
   OPEN_WORLD_COLLISION_QUERY.dynamicSegments=OPEN_WORLD_TRAFFIC_COLLIDERS.segments;
   OPEN_WORLD_COLLISION_QUERY.dynamicCircles=OPEN_WORLD_TRAFFIC_COLLIDERS.circles;
+  if(openWorldLayout)qaFleetRuntime?.setMapCollisionQuery(map.id,{spatialGrid:createCollisionSpatialGridQueryView(OPEN_WORLD_COLLISION_QUERY.spatialGrid),dynamicSegments:[],dynamicCircles:[]});
 }
 
 function placeCarAt(x,z,yaw){
