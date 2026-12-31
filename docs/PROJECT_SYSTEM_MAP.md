@@ -2072,3 +2072,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Destination collision-registry isolation: moved all 17 mutable map-specific collider registries (cliffs, architecture, barriers, bridges, roadside systems, traffic, streams and discovery landmarks) into the per-destination environment state. Build and runtime consumers now resolve these arrays through the active destination owner; a new destination receives fresh arrays, and outgoing-world cleanup no longer resets shared module globals. The shared player collision-query compatibility view and physics engine contract are unchanged. Added independent-registry and no-cross-destination-leak regression tests.
 
 - Open-world scenery collision ownership: added the generated vegetation/scenery collider registry to the same destination-owned collision registry set. Terrain vegetation collision generation and final broadphase assembly now resolve the current destination's registry instead of a shared module variable; scenery collision data remains identical.
+
+## Reference vehicle geometry resource ownership — Build 244
+
+- PC wheel segmentation replaces the original combined GLB geometry with a body-only geometry while reusing its vertex attributes. The detached source geometry is retained as an explicit model-owned resource until vehicle teardown.
+- Model cleanup disposes each distinct geometry exactly once, including detached source geometry, and keeps shared attributes alive for the active body mesh.
+- Failed live wheel validation clears the detached-geometry ownership marker before restoring the original geometry, avoiding stale references and double disposal.
+- Regression coverage verifies detached source geometry is disposed during vehicle swaps. This is a resource-lifecycle fix; it does not change wheel classification or claim new visual validation.

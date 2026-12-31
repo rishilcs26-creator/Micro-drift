@@ -523,6 +523,10 @@ export function segmentReferenceWheelNodes(model, chassis, { THREE, rotationY = 
     wheelNode.userData.recoveredFromCombinedGLB = true;
     build.pivot.add(wheelNode);
   }
+  // Keep ownership of the detached source geometry: bodyGeometry reuses
+  // its vertex attributes, but the original index/VAO resources still need a
+  // dispose event when this imported vehicle is swapped or removed.
+  node.userData.referenceSourceGeometry = originalGeometry;
   node.geometry = bodyGeometry;
 
   const wheelNodeNames = wheelBuilds.map(build =>
