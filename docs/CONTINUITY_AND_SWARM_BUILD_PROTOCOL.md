@@ -802,3 +802,18 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Rebased the road startup hotfix onto latest main after Build 565 mountain-profile scope repair and spatially hashed roadside geology.
 - Move the road elevation profile before road-path iteration and rename every use to `roadSurfaceElevation`. This removes the old identifier completely and makes the profile available before any earthwork, emergency shoulder, shoulder or asphalt ribbon is constructed.
 - Add declaration-before-loop and four-consumer regression coverage; append a fresh cache token to both launch entrypoints. Exact-head full regression and exact-commit Pages deployment are required before asking the user to retest.
+
+
+## Build 566 — grade continuity and geology QA hardening (latest main)
+
+- Rebased the Build 564 neighbour-grade relaxation onto the latest main after Build 565 roadside-geology and mountain-profile startup repairs. Preserves Build 563 destination profiles, widened fades, startup recovery and the existing spatial geology index.
+- Adds a bounded ring queue to relax the shared terrain vertex field and rewrites final mesh Y positions before terrain mesh construction. Exact per-axis grid-edge and sampled local-grade tests are included.
+- Adjusts the dense roadside geology test input so it reliably generates candidate rejection and exercises the spatial hash; retains bounded neighbour-comparison and minimum-spacing checks.
+- Exact-head full regression CI is required. No target-PC performance claim is made until build-time, memory and frame-time profiling is performed.
+
+
+### Build 566 startup-scope follow-up
+
+- The road-surface elevation profile was still declared inside the road-path loop in mainline. Moved it to parent `buildWorld()` scope before iteration, renamed all consumers to `roadSurfaceElevation`, and removed `roadSurfaceLevels` entirely.
+- Corrected regression assertions to verify parent-scope ordering and absence of the old identifier; refreshed both launch entrypoint cache URLs.
+- Exact-head full regression and exact merged-commit Pages deployment required. Do not claim live startup until user confirmation.
