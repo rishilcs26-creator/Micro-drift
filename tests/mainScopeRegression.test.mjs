@@ -452,3 +452,6 @@ test('weather visuals, weather material registries and atmospheric baselines are
 
 
 test('soft-ground rut visuals and PC volumetric clouds are destination-environment owned',()=>{assert.doesNotMatch(main,/\bsoftGroundRutVisuals=null/);assert.doesNotMatch(main,/\bsoftGroundRutVisualClock\b/);assert.doesNotMatch(main,/\bpcCloudState=null/);for(const name of ['softGroundRutVisuals','pcCloudState']){assert.match(main,new RegExp("setWorldEnvironmentState\\('"+name+"'"));assert.match(main,new RegExp("getWorldEnvironmentState\\('"+name+"'"));}});
+
+
+test('scene-bound graphics pipelines are stored and disposed by their destination environment owner',()=>{for(const name of ['pcCascadedShadowState','pcHeightFogState','pcTyreContactShadowState','pcComposerState','pcBloomSelectionCar','pcVehicleReflectionState','mobileHeatHazeState']){assert.match(main,new RegExp("setWorldEnvironmentState\\('"+name+"'"));assert.match(main,new RegExp("getWorldEnvironmentState\\('"+name+"'"));}for(const name of ['pcCascadedShadowState','pcHeightFogState','pcTyreContactShadowState','pcComposerState','pcVehicleReflectionState','mobileHeatHazeState'])assert.match(main,new RegExp("environmentBundle\\.getState\\('"+name+"'"));});

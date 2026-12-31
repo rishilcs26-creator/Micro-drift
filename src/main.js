@@ -294,12 +294,12 @@ addEventListener('error',event=>{lastRuntimeError=String(event.message||event.er
 addEventListener('unhandledrejection',event=>{lastRuntimeError=String(event.reason?.message||event.reason||'unhandled rejection');lastRuntimeErrorStack=String(event.reason?.stack||'');});
 window.__macroDriftRuntime={snapshot:()=>{const physics={x:engine.x,z:engine.z},rendered=car?{x:car.position.x,y:car.position.y,z:car.position.z}:null,view=camera?{x:camera.position.x,y:camera.position.y,z:camera.position.z,targetX:camera.getWorldDirection(new THREE.Vector3()).x,targetY:camera.getWorldDirection(new THREE.Vector3()).y,targetZ:camera.getWorldDirection(new THREE.Vector3()).z}:null;return {deviceClass:{platform:navigator.platform,mobileGraphics,pcGraphicsDevice,maxTouchPoints:navigator.maxTouchPoints},mobileQuality:{tier:mobilePerformanceState.qualityTier,renderScale:mobilePerformanceState.scale,averageFrameMs:Number(mobilePerformanceState.averageFrameMs.toFixed(1))},pcPerformance:snapshotPCPerformanceTelemetry({gpuTimer:pcGpuFrameTimer,resolutionState:pcResolutionState,renderer,profile:pcGraphicsProfile}),pcGpuTiming:pcGpuFrameTimer?.getStats?.()??null,renderDiagnostics:{webglContextLost:!!renderer?.getContext?.()?.isContextLost?.(),canvasWidth:canvas?.width??0,canvasHeight:canvas?.height??0,canvasClientWidth:canvas?.clientWidth??0,canvasClientHeight:canvas?.clientHeight??0,rendererPixelRatio:renderer?.getPixelRatio?.()??0,rendererInfo:renderer?.info?{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures}:null},terrainLod:snapshotOpenWorldTerrainRuntime({plan:openWorldTerrainLod,meshes:openWorldTerrainLodMeshes,mapId:activeMapId,buildBudget:OPEN_WORLD_TERRAIN_LOD_BUILD_BUDGET}),terrainChunkLifecycle:openWorldTerrainLifecycle?.snapshot?.()??null,collisionBroadphase:getCollisionSpatialGridStats(OPEN_WORLD_COLLISION_QUERY.spatialGrid),roadSurfaceClearanceAudit:openWorldRoadSurfaceReport,roadGraph:openWorldRoadGraph?.snapshot??null,roadGraphBuildMs:openWorldRoadGraphBuildMs,vegetationVisibility:{batchCount:openWorldVegetationVisibilityBatches.length,cursor:openWorldVegetationVisibilityCursor,lastUpdate:openWorldVegetationVisibilityLastUpdate},started:state.started,paused:!!state.paused,vehicleAsset:car?{status:car.userData.referenceModelStatus||null,fallbackReason:car.userData.referenceModelFallbackReason||null,error:car.userData.referenceModelError||null,diagnostics:car.userData.referenceModelDiagnostics||null,dimensions:car.userData.referenceModelDimensions||null,loaded:car.userData.referenceModelLoaded===true,selectedVehicleId}:null,worldReadiness:{...getWorldReadinessSnapshot({worldReady,scene,renderer,car,clock}),stage:worldInitializationStage,bootError:worldInitializationError?String(worldInitializationError.message||worldInitializationError):null,bootErrorStack:worldInitializationError?String(worldInitializationError.stack||''):null},sessionReason,sessionChangedAt,frames:runtimeFrameCount,physicsSteps:runtimePhysicsStepCount,lastFrameAt,lastPhysicsStepAt,lastRuntimeError,lastRuntimeErrorStack,lastMenuExitAction,lastMenuPointerType,startup:startupDiagnostics.snapshot(),sessionTransitions:sessionDiagnostics.snapshot(),stick:{...state.driveStickInput},inputSource:state.driveStickInput?.source||'—',inputActive:!!state.driveStickInput?.active,throttle:state.throttle,brake:state.brake,reverse:state.reverse,steer:state.steer,handbrake:state.handbrake,boostRequested:state.boostRequested,boostActive:state.boostActive,boostCharge:state.charge,speed:state.speed,speedKmh:state.speed*3.6,cameraMode:raceCameraMode,physicsPosition:physics,renderedCarPosition:rendered,physicsRenderError:rendered?Math.hypot(rendered.x-physics.x,rendered.z-physics.z):null,camera:view,lastInputEvent,lastInputAt,qaFleet:qaFleetRuntime?.snapshot?.()??null}}};
 let mobileShadowLight=null,pcGraphicsLight=null;
-let pcCascadedShadowState=null,pcHeightFogState=null,pcTyreContactShadowState=null,pcCinematicShadowSoftness=1;
+let pcCinematicShadowSoftness=1;
 let pcGpuFrameTimer=null,pcResolutionState=createPCResolutionState({basePixelRatio:Math.min(devicePixelRatio||1,pcGraphicsProfile.maxPixelRatio)}),pcAppliedResolutionScale=1;
 let pcShadowFitState=createPCShadowFitState();
-let pcVehicleReflectionState=createPCVehicleReflectionState();
-let pcHeatHazeState=null,pcComposerState=null,pcBloomSelectionCar=null;
-let mobileHeatHazeState=null;
+
+
+
 let pcVehicleReflectionProfile=getPCVehicleReflectionProfile(pcGraphicsProfile.id);
 let scene, camera, renderer, car, garageDisplayRig=null, garageTurntable=null, wheels=[], windupKey, clock, latestSim=null, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode=playerPreferences.steeringMode, steeringPointer=null, steeringSensitivity=playerPreferences.steeringSensitivity;
 let worldInitializationStage='not-started',worldInitializationError=null,worldReady=false,launchControlsBound=false;
@@ -998,7 +998,7 @@ function buildWorld() {
     getActiveWorldResource('collision')?.dispose();OPEN_WORLD_COLLISION_QUERY.spatialGrid=null;OPEN_WORLD_COLLISION_QUERY.dynamicSegments=[];OPEN_WORLD_COLLISION_QUERY.dynamicCircles=[];
     OPEN_WORLD_DISCOVERY_LANDMARK_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_SCENERY_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_ARCHITECTURE_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_BARRIER_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_BRIDGE_COLLIDERS={segments:[],circles:[]};
    },
-   clearRenderState:()=>{pcComposerState=null;pcBloomSelectionCar=null;pcHeightFogState=null;pcCascadedShadowState=null;pcTyreContactShadowState=null;pcVehicleReflectionState=createPCVehicleReflectionState();discoveryWildlife=null;discoveryWildlifeClock=0;discoveryWildlifeTime=0;foliageWindMaterials.length=0;openWorldVegetationVisibilityBatches.length=0;openWorldVegetationVisibilityCursor=0;openWorldVegetationVisibilityLastUpdate=null;openWorldVegetationVisibilityGate.reset();roadMarkingMaterials.length=0;waterfallFlowMaterials.length=0;poolRippleMaterials.length=0;mountainStreamFlowMaterials.length=0;},
+   clearRenderState:()=>{discoveryWildlife=null;discoveryWildlifeClock=0;discoveryWildlifeTime=0;foliageWindMaterials.length=0;openWorldVegetationVisibilityBatches.length=0;openWorldVegetationVisibilityCursor=0;openWorldVegetationVisibilityLastUpdate=null;openWorldVegetationVisibilityGate.reset();roadMarkingMaterials.length=0;waterfallFlowMaterials.length=0;poolRippleMaterials.length=0;mountainStreamFlowMaterials.length=0;},
    disposeScene:()=>{worldSceneScope.disposeCurrent();scene=null;},
    clearTransientState:()=>{boxBatches.clear();boxMaterialCache.clear();wheels.length=0;rivalDrivers.length=0;dynamicDominoes=[];windupKey=null;skidMarkMesh=null;skidMarkIndex=0;skidMarkClock=0;}
   });
@@ -1015,7 +1015,7 @@ function buildWorld() {
   if(openWorldLayout){const roadGraphStartedAt=performance.now();openWorldRoadGraph=createMspRoadGraph({mapId:map.id,roads:trackData.roads,snapTolerance:1.5});openWorldRoadGraphBuildMs=Math.max(0,performance.now()-roadGraphStartedAt);}
   openWorldTerrainPlan=openWorldLayout?createOpenWorldTerrainPlan({halfExtent:5000,tileSize:500,baseSurface:map.offroad,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+1}):null;
   sceneryRoute=openWorldLayout?[]:map.route.map(([x,z])=>[x*MAP_WORLD_SCALE,z*MAP_WORLD_SCALE]);sceneryLaneWidth=openWorldLayout?0:map.laneWidth;sceneryPlacement=false;
-  setWorldEnvironmentState('pcCloudState',null);setWorldEnvironmentState('softGroundRutVisuals',{mesh:null,clock:0});
+  setWorldEnvironmentState('pcCloudState',null);setWorldEnvironmentState('softGroundRutVisuals',{mesh:null,clock:0});setWorldEnvironmentState('pcCascadedShadowState',null);setWorldEnvironmentState('pcHeightFogState',null);setWorldEnvironmentState('pcTyreContactShadowState',null);setWorldEnvironmentState('pcComposerState',null);setWorldEnvironmentState('pcBloomSelectionCar',null);setWorldEnvironmentState('pcVehicleReflectionState',createPCVehicleReflectionState());setWorldEnvironmentState('mobileHeatHazeState',null);
   const atmosphereProfile=openWorldLayout?getOpenWorldAtmosphereProfile(map.id):null;
   scene=new THREE.Scene();worldSceneScope.adopt(scene);worldBuildContext.set('scene',scene);loadImportedMapGeometry(map,scene);scene.background=new THREE.Color(map.surface);scene.fog=openWorldLayout?new THREE.Fog(map.fog,atmosphereProfile.fogNear,atmosphereProfile.fogFar):new THREE.Fog(map.fog,650,1180);
   activeOpenWorldDiscoveries=[];discoveryScanClock=0;$('openWorldDiscoveryToast')?.classList.remove('visible');
@@ -1029,7 +1029,7 @@ function buildWorld() {
     rutMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     scene.add(rutMesh);setWorldEnvironmentState('softGroundRutVisuals',{mesh:rutMesh,clock:0});
   }
-  const nativeSceneAdd=scene.add.bind(scene);scene.add=(...objects)=>{if(sceneryPlacement)for(const object of objects){if(object?.position){object.position.x*=MAP_WORLD_SCALE;object.position.z*=MAP_WORLD_SCALE;}}const result=nativeSceneAdd(...objects);if(pcCascadedShadowState)for(const object of objects)pcCascadedShadowState.setupObject(object);if(pcHeightFogState)for(const object of objects)pcHeightFogState.setupObject(object);return result;};
+  const nativeSceneAdd=scene.add.bind(scene);scene.add=(...objects)=>{if(sceneryPlacement)for(const object of objects){if(object?.position){object.position.x*=MAP_WORLD_SCALE;object.position.z*=MAP_WORLD_SCALE;}}const result=nativeSceneAdd(...objects);const cascadedShadowState=getWorldEnvironmentState('pcCascadedShadowState'),heightFogState=getWorldEnvironmentState('pcHeightFogState');if(cascadedShadowState)for(const object of objects)cascadedShadowState.setupObject(object);if(heightFogState)for(const object of objects)heightFogState.setupObject(object);return result;};
   const viewport=getGameViewportSize();camera=new THREE.PerspectiveCamera(68,viewport.width/viewport.height,.1,openWorldLayout?4200:1800);
   if(!renderer)renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
   // iPad Safari can lose a WebGL context under memory pressure; preserve a clear diagnostic and re-size on restoration.
@@ -1041,7 +1041,7 @@ function buildWorld() {
   if(pcGraphicsDevice&&!pcGpuFrameTimer){pcGpuFrameTimer=createGpuFrameTimer(renderer.getContext());pcResolutionState=createPCResolutionState({basePixelRatio:Math.min(devicePixelRatio||1,pcGraphicsProfile.maxPixelRatio),targetFrameMs:16.67,minScale:.68,maxScale:1});pcAppliedResolutionScale=1;}
   renderer.setPixelRatio(pcGraphicsDevice?Math.min(devicePixelRatio||1,pcGraphicsProfile.maxPixelRatio):mobilePerformanceState.basePixelRatio*mobilePerformanceState.scale);{const viewport=getGameViewportSize();renderer.setSize(viewport.width,viewport.height);}
   if(pcGraphicsDevice&&getWorldEnvironmentState('weatherProfile'))setWorldEnvironmentState('pcCloudState',createPCVolumetricClouds(THREE,scene,camera,{profile:pcGraphicsProfile.id}));
-  pcHeatHazeState=null;mobileHeatHazeState=mobileGraphics?createMobileHeatHazeState(THREE,scene):null;
+  setWorldEnvironmentState('mobileHeatHazeState',mobileGraphics?createMobileHeatHazeState(THREE,scene):null);
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=mobileGraphics?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;
   renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=pcGraphicsDevice?THREE.NoToneMapping:THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
   createOpenWorldWeatherVisuals();
@@ -1050,7 +1050,7 @@ function buildWorld() {
   mobileShadowLight=mobileGraphics?sun:null;pcGraphicsLight=null;
   const initialShadowSize=mobileGraphics?mobileShadowMapSize(mobilePerformanceState.qualityTier):pcGraphicsProfile.shadowMapSize;
   sun.shadow.mapSize.set(initialShadowSize,initialShadowSize);sun.shadow.camera.left=-300;sun.shadow.camera.right=300;sun.shadow.camera.top=300;sun.shadow.camera.bottom=-300;
-  sun.userData.pcShadowDirection={x:-380,y:520,z:300};sun.shadow.camera.near=1;sun.shadow.camera.far=1200;sun.shadow.bias=-.0005;if(pcGraphicsDevice){sun.castShadow=false;sun.visible=false;applyPCGraphicsProfile(renderer,null,pcGraphicsProfile,devicePixelRatio||1);}else applyPCGraphicsProfile(renderer,sun,pcGraphicsProfile,devicePixelRatio||1);scene.add(sun,sun.target);pcShadowFitState.elapsed=pcShadowFitState.interval;if(pcGraphicsDevice){pcCascadedShadowState=createPCCascadedShadowState({THREE,CSM,scene,camera,sun,profile:pcGraphicsProfile});pcCascadedShadowState.setupObject(scene);pcHeightFogState=createPCHeightFogState({THREE,camera});pcHeightFogState.setupObject(scene);const heatHazeEffect=new PCHeatHazeEffect(getPCHeatHazeProfile(pcGraphicsProfile.id));pcComposerState=createMacroDriftComposer(THREE,renderer,scene,camera,{highQuality:pcGraphicsProfile.id!=='standard',multisampling:pcGraphicsProfile.id==='ultra'?4:pcGraphicsProfile.id==='high'?2:0,ssaoSamples:pcGraphicsProfile.id==='ultra'?16:pcGraphicsProfile.id==='high'?12:8,ssaoResolutionScale:pcGraphicsProfile.id==='ultra'?.75:pcGraphicsProfile.id==='high'?.65:.5,ssaoIntensity:pcGraphicsProfile.id==='ultra'?1.8:pcGraphicsProfile.id==='high'?1.55:1.25,ssaoRadius:pcGraphicsProfile.id==='ultra'?.14:pcGraphicsProfile.id==='high'?.135:.12,bloomThreshold:pcGraphicsProfile.id==='ultra'?1:pcGraphicsProfile.id==='high'?1.05:1.15,bloomIntensity:pcGraphicsProfile.id==='ultra'?.9:pcGraphicsProfile.id==='high'?.8:.68,heatHazeEffect});}
+  sun.userData.pcShadowDirection={x:-380,y:520,z:300};sun.shadow.camera.near=1;sun.shadow.camera.far=1200;sun.shadow.bias=-.0005;if(pcGraphicsDevice){sun.castShadow=false;sun.visible=false;applyPCGraphicsProfile(renderer,null,pcGraphicsProfile,devicePixelRatio||1);}else applyPCGraphicsProfile(renderer,sun,pcGraphicsProfile,devicePixelRatio||1);scene.add(sun,sun.target);pcShadowFitState.elapsed=pcShadowFitState.interval;if(pcGraphicsDevice){const cascadedShadowState=createPCCascadedShadowState({THREE,CSM,scene,camera,sun,profile:pcGraphicsProfile});setWorldEnvironmentState('pcCascadedShadowState',cascadedShadowState);cascadedShadowState.setupObject(scene);const heightFogState=createPCHeightFogState({THREE,camera});setWorldEnvironmentState('pcHeightFogState',heightFogState);heightFogState.setupObject(scene);const heatHazeEffect=new PCHeatHazeEffect(getPCHeatHazeProfile(pcGraphicsProfile.id));setWorldEnvironmentState('pcComposerState',createMacroDriftComposer(THREE,renderer,scene,camera,{highQuality:pcGraphicsProfile.id!=='standard',multisampling:pcGraphicsProfile.id==='ultra'?4:pcGraphicsProfile.id==='high'?2:0,ssaoSamples:pcGraphicsProfile.id==='ultra'?16:pcGraphicsProfile.id==='high'?12:8,ssaoResolutionScale:pcGraphicsProfile.id==='ultra'?.75:pcGraphicsProfile.id==='high'?.65:.5,ssaoIntensity:pcGraphicsProfile.id==='ultra'?1.8:pcGraphicsProfile.id==='high'?1.55:1.25,ssaoRadius:pcGraphicsProfile.id==='ultra'?.14:pcGraphicsProfile.id==='high'?.135:.12,bloomThreshold:pcGraphicsProfile.id==='ultra'?1:pcGraphicsProfile.id==='high'?1.05:1.15,bloomIntensity:pcGraphicsProfile.id==='ultra'?.9:pcGraphicsProfile.id==='high'?.8:.68,heatHazeEffect});}
   const fill=new THREE.DirectionalLight(0xb9d0e3,1.2);fill.position.set(10,8,-12);scene.add(fill);
   if(openWorldLayout){setWorldEnvironmentState('dayNightLighting',{profile:createOpenWorldLightingProfile(map.id),hemisphere:hemisphereLight,sun,fill});createOpenWorldNightSkyVisuals();}
   const paperKind=map.id==='breakfast'?'cloth':map.id==='attic'?'cardboard':'paper';
@@ -2484,11 +2484,11 @@ function buildWorld() {
   }
   // Domino chains are removed from playable routes; they remain a source
   // of visual clutter and false obstacle expectations rather than useful scenery.
-  car=makeCar(selectedVehicleId);car.position.set(START_POS.x,.08,START_POS.z);car.rotation.y=startYaw;scene.add(car);if(pcGraphicsDevice)pcTyreContactShadowState=createPCTyreContactShadows({THREE,scene,profile:pcGraphicsProfile.id});car.userData.referenceModelPromise=loadReferenceVehicleModel(car,selectedVehicleId,{THREE,enableWheelSegmentation:true,mobileOptimized:mobileGraphics});
+  car=makeCar(selectedVehicleId);car.position.set(START_POS.x,.08,START_POS.z);car.rotation.y=startYaw;scene.add(car);if(pcGraphicsDevice)setWorldEnvironmentState('pcTyreContactShadowState',createPCTyreContactShadows({THREE,scene,profile:pcGraphicsProfile.id}));car.userData.referenceModelPromise=loadReferenceVehicleModel(car,selectedVehicleId,{THREE,enableWheelSegmentation:true,mobileOptimized:mobileGraphics});
   if(mobileGraphics){const mobileFinishTarget=car;applyMobileMetallicFlakes(mobileFinishTarget,mobilePerformanceState.qualityTier);applyMobileVehicleReflectionGrade(mobileFinishTarget,mobilePerformanceState.qualityTier);Promise.resolve(mobileFinishTarget.userData.referenceModelPromise).then(()=>{if(car===mobileFinishTarget){applyMobileMetallicFlakes(mobileFinishTarget,mobilePerformanceState.qualityTier);applyMobileVehicleReflectionGrade(mobileFinishTarget,mobilePerformanceState.qualityTier);}}).catch(()=>{});}
   if(pcGraphicsDevice)applyPCMetallicFlakes(car,pcGraphicsProfile);
   if(pcGraphicsDevice)applyPCTextureFiltering(renderer,scene,pcGraphicsProfile);
-  if(pcGraphicsDevice)configurePCVehicleReflections(pcVehicleReflectionState,{THREE,renderer,scene,car,profile:pcVehicleReflectionProfile});
+  if(pcGraphicsDevice)configurePCVehicleReflections(getWorldEnvironmentState('pcVehicleReflectionState'),{THREE,renderer,scene,car,profile:pcVehicleReflectionProfile});
   const display=createGarageDisplayRig();garageDisplayRig=display.rig;garageTurntable=display.turntable;
   camera.position.set(START_POS.x,5.4,START_POS.z+10.5);camera.lookAt(START_POS.x,.55,START_POS.z+5.5);
   Object.values(cameraControllers).forEach(controller=>controller.reset());
@@ -2535,13 +2535,13 @@ function buildWorld() {
   Object.assign(OPEN_WORLD_COLLISION_QUERY,collisionBundle.query);
   worldBuildContext.set('collision',collisionBundle);
   [
-    {dispose:()=>pcComposerState?.dispose()},
-    {dispose:()=>pcHeightFogState?.dispose()},
-    {dispose:()=>pcCascadedShadowState?.dispose()},
-    {dispose:()=>pcTyreContactShadowState?.dispose()},
-    {dispose:()=>disposePCVehicleReflections(pcVehicleReflectionState)},
+    {dispose:()=>environmentBundle.getState('pcComposerState')?.dispose()},
+    {dispose:()=>environmentBundle.getState('pcHeightFogState')?.dispose()},
+    {dispose:()=>environmentBundle.getState('pcCascadedShadowState')?.dispose()},
+    {dispose:()=>environmentBundle.getState('pcTyreContactShadowState')?.dispose()},
+    {dispose:()=>disposePCVehicleReflections(environmentBundle.getState('pcVehicleReflectionState'))},
     {dispose:()=>disposePCVolumetricClouds(environmentBundle.getState('pcCloudState'))},
-    {dispose:()=>disposeMobileHeatHazeState(mobileHeatHazeState)}
+    {dispose:()=>disposeMobileHeatHazeState(environmentBundle.getState('mobileHeatHazeState'))}
   ].forEach(resource=>environmentBundle.own(resource));
   activeWorldRuntimeBundle=createWorldRuntimeBundle({
     mapId:map.id,scene,terrain:terrainBundle,collision:collisionBundle,
@@ -3463,7 +3463,7 @@ function bind(){
   addEventListener('pageshow',()=>clearHeldControls());
   // Window blur can occur without a visibilitychange (for example, switching desktop windows).
   addEventListener('blur',()=>clearHeldControls());
-  const resizeGameViewport=()=>{const viewport=getGameViewportSize();camera.aspect=viewport.width/viewport.height;camera.updateProjectionMatrix();pcCascadedShadowState?.resize();renderer.setPixelRatio(pcGraphicsDevice?Math.min(devicePixelRatio||1,pcGraphicsProfile.maxPixelRatio):mobilePerformanceState.basePixelRatio*mobilePerformanceState.scale);renderer.setSize(viewport.width,viewport.height);pcComposerState?.resize(viewport.width,viewport.height);};addEventListener('resize',resizeGameViewport);if(window.visualViewport){visualViewport.addEventListener('resize',resizeGameViewport);visualViewport.addEventListener('scroll',resizeGameViewport);}if(typeof ResizeObserver!=='undefined'){const viewportObserver=new ResizeObserver(resizeGameViewport);viewportObserver.observe($('game'));}
+  const resizeGameViewport=()=>{const viewport=getGameViewportSize();camera.aspect=viewport.width/viewport.height;camera.updateProjectionMatrix();getWorldEnvironmentState('pcCascadedShadowState')?.resize();renderer.setPixelRatio(pcGraphicsDevice?Math.min(devicePixelRatio||1,pcGraphicsProfile.maxPixelRatio):mobilePerformanceState.basePixelRatio*mobilePerformanceState.scale);renderer.setSize(viewport.width,viewport.height);pcComposerState?.resize(viewport.width,viewport.height);};addEventListener('resize',resizeGameViewport);if(window.visualViewport){visualViewport.addEventListener('resize',resizeGameViewport);visualViewport.addEventListener('scroll',resizeGameViewport);}if(typeof ResizeObserver!=='undefined'){const viewportObserver=new ResizeObserver(resizeGameViewport);viewportObserver.observe($('game'));}
 }
 function drawRearMirror(){
   const canvas=$('rearMirror');if(!canvas||!car||!rivalDrivers.length)return;
@@ -3688,7 +3688,7 @@ function updateOpenWorldWeather(dt){
       renderer.toneMappingExposure=atmosphere.exposure;
       if(scene.fog?.color)scene.fog.color.setHex(atmosphere.fogColor);
       const heightFog=samplePCHeightFog({profile:pcGraphicsProfile.id,sunHeight:light.sunHeight,nightBlend:light.nightBlend,rainIntensity:weather.rainIntensity,mistIntensity:weather.mistIntensity,baseHeight:(car?.position.y??0)-.5});
-      pcHeightFogState?.update({cameraPosition:camera.position,sunPosition:getWorldEnvironmentState('dayNightLighting').sun.position,sunTarget:getWorldEnvironmentState('dayNightLighting').sun.target.position,fogColor:atmosphere.fogColor,sunColor:cinematic.sunColor,...heightFog});
+      getWorldEnvironmentState('pcHeightFogState')?.update({cameraPosition:camera.position,sunPosition:getWorldEnvironmentState('dayNightLighting').sun.position,sunTarget:getWorldEnvironmentState('dayNightLighting').sun.target.position,fogColor:atmosphere.fogColor,sunColor:cinematic.sunColor,...heightFog});
     }else if(mobileGraphics&&renderer){
       // Mobile gets the same cinematic lighting behaviour at its adaptive quality tier,
       // while retaining the lightweight forward renderer and existing mobile shadow path.
@@ -3975,7 +3975,7 @@ function runFrameBody(dt){
     const groundHeight=sampleOpenWorldGroundHeight(sim.x,sim.z);
     car.position.set(sim.x,.08+sim.height+groundHeight+sampleVehicleVisualGroundOffset(sim,groundHeight),sim.z);
     car.rotation.set(sim.bodyPitch,sim.yaw,sim.bodyRoll);
-    if(pcGraphicsDevice&&pcTyreContactShadowState)pcTyreContactShadowState.update({x:sim.x,z:sim.z,yaw:sim.yaw,airborne:!!sim.airborne,suspension:sim.suspension,profile:pcGraphicsProfile.id});
+    const pcTyreContactShadowState=getWorldEnvironmentState('pcTyreContactShadowState');if(pcGraphicsDevice&&pcTyreContactShadowState)pcTyreContactShadowState.update({x:sim.x,z:sim.z,yaw:sim.yaw,airborne:!!sim.airborne,suspension:sim.suspension,profile:pcGraphicsProfile.id});
     const steerVisual=THREE.MathUtils.clamp(state.steer,-1,1);
 
     updateRace();
@@ -4011,22 +4011,22 @@ function runFrameBody(dt){
     if((latestSim?.landingImpact??0)>.1)gameSfx.play('landing',{gain:.45,cooldown:1.2});
     lastSfxGear=gear;lastSfxHandbrake=Boolean(state.handbrake);lastSfxBoost=Boolean(state.boostActive);lastSfxDrifting=drifting;lastSfxImpactCount=impacts;
   }else{lastSfxHandbrake=false;lastSfxBoost=false;lastSfxDrifting=false;lastSfxImpactCount=latestSim?.collisionCount??state.collisionCount??0;}
-  if(pcGraphicsDevice&&pcCascadedShadowState)pcCascadedShadowState.update({shadowSoftness:pcCinematicShadowSoftness});
+  const pcCascadedShadowState=getWorldEnvironmentState('pcCascadedShadowState');if(pcGraphicsDevice&&pcCascadedShadowState)pcCascadedShadowState.update({shadowSoftness:pcCinematicShadowSoftness});
   if(pcGraphicsDevice&&pcGraphicsLight&&camera)stepPCShadowFit(pcShadowFitState,{camera,light:pcGraphicsLight,profile:pcGraphicsProfile,dt});
-  if(pcGraphicsDevice)stepPCVehicleReflections(pcVehicleReflectionState,{dt,renderer,car});
+  if(pcGraphicsDevice)stepPCVehicleReflections(getWorldEnvironmentState('pcVehicleReflectionState'),{dt,renderer,car});
   if(pcGraphicsDevice&&pcGpuFrameTimer?.supported)pcGpuFrameTimer.begin();
-  if(pcGraphicsDevice&&pcComposerState){
+  const pcComposerState=getWorldEnvironmentState('pcComposerState');if(pcGraphicsDevice&&pcComposerState){
     const heatIntensity=getPCHeatHazeIntensity({active:state.started&&!state.paused,speed:state.speed,throttle:state.throttle,boost:state.boostActive,studio:studioOpen||garageTabOpen});
     const motionIntensity=state.started&&!state.paused&&!studioOpen&&!garageTabOpen?Math.min(1,Math.max(0,Math.abs(state.speed)/58)*(state.boostActive?1:.72)):0;
     const size=renderer.getDrawingBufferSize(new THREE.Vector2());
     updatePCHeatHazeEffect(pcComposerState.heatHazeEffect,{THREE,car,camera,time:performance.now()*.001,intensity:heatIntensity,profile:getPCHeatHazeProfile(pcGraphicsProfile.id),velocity:{x:latestSim?.vx??engine.vx??0,z:latestSim?.vz??engine.vz??0},motionIntensity,width:size.x,height:size.y});
-    if(pcBloomSelectionCar!==car){
+    if(getWorldEnvironmentState('pcBloomSelectionCar')!==car){
       const emissive=[];
       car?.traverse?.(object=>{if(!object.isMesh)return;const materials=Array.isArray(object.material)?object.material:[object.material];if(materials.some(material=>material?.emissive&&((material.emissive.r+material.emissive.g+material.emissive.b)>.12||Number(material.emissiveIntensity)>.8)))emissive.push(object);});
-      pcComposerState.setBloomMeshes(emissive);pcBloomSelectionCar=car;
+      pcComposerState.setBloomMeshes(emissive);setWorldEnvironmentState('pcBloomSelectionCar',car);
     }
     pcComposerState.render(dt);
-  }else{if(mobileGraphics&&mobileHeatHazeState){const heatIntensity=getMobileHeatHazeIntensity({active:state.started&&!state.paused,speed:state.speed,throttle:state.throttle,boost:state.boostActive,studio:studioOpen||garageTabOpen});updateMobileHeatHaze(mobileHeatHazeState,{camera,car,time:performance.now()*.001,intensity:heatIntensity,qualityTier:mobilePerformanceState.qualityTier});}renderer.render(scene,camera);}
+  }else{const mobileHeatHazeState=getWorldEnvironmentState('mobileHeatHazeState');if(mobileGraphics&&mobileHeatHazeState){const heatIntensity=getMobileHeatHazeIntensity({active:state.started&&!state.paused,speed:state.speed,throttle:state.throttle,boost:state.boostActive,studio:studioOpen||garageTabOpen});updateMobileHeatHaze(mobileHeatHazeState,{camera,car,time:performance.now()*.001,intensity:heatIntensity,qualityTier:mobilePerformanceState.qualityTier});}renderer.render(scene,camera);}
   if(pcGraphicsDevice&&pcGpuFrameTimer?.supported)pcGpuFrameTimer.end();
 }
 function bindCriticalMapSelection(){
