@@ -33,11 +33,11 @@ test('runtime snapshot reports frame, physics, input and JavaScript errors', () 
 });
 
 
-test('scene resource cleanup safely ignores non-disposable material values', () => {
+test('scene resource cleanup uses deduplicated scene teardown and preserves single-object cleanup',()=>{
   assert.ok(main.includes('function disposeSceneResource(object)'));
-  assert.ok(main.includes("typeof object.geometry.dispose==='function'"));
-  assert.ok(main.includes("typeof material.dispose==='function'"));
-  assert.ok(main.includes('scene.traverse(disposeSceneResource)'));
+  assert.ok(main.includes('function disposeSceneResources(root)'));
+  assert.ok(main.includes('disposeUniqueSceneResources(root,{preserveGeometry:unitBoxGeometry})'));
+  assert.ok(main.includes('if(scene)disposeSceneResources(scene)'));
   assert.ok(main.includes('oldCar.traverse(disposeSceneResource)'));
 });
 
