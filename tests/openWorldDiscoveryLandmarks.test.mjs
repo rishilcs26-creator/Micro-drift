@@ -33,3 +33,13 @@ test('empty plans are valid and missing rendering dependencies are rejected',()=
  assert.equal(buildOpenWorldDiscoveryLandmarks({plan:{sites:[]},addBox(){},mat(){}}),0);
  assert.throws(()=>buildOpenWorldDiscoveryLandmarks({plan:{sites:[]},mat(){}}),TypeError);
 });
+
+test('nineteen scenic discovery sites produce nineteen physical landmark structures',()=>{
+ const manyStops=Array.from({length:19},(_,i)=>({x:i*80,z:600,yaw:i*.08,length:30,width:14}));
+ const manyDiscoveries=manyStops.map((_,i)=>({id:'remote-'+(i+1)}));
+ const plan=createOpenWorldDiscoveryLandmarkPlan({stops:manyStops,discoveries:manyDiscoveries});
+ assert.equal(plan.sites.length,19);
+ const calls=[],count=buildOpenWorldDiscoveryLandmarks({plan,addBox:(...args)=>calls.push(args),mat:()=>({})});
+ assert.equal(count,19);
+ assert.ok(calls.length>90);
+});
