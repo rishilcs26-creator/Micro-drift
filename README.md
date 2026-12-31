@@ -37,3 +37,8 @@ The current environment and vehicle systems are under active development. Browse
 ## QA and performance policy
 
 The production runtime starts an isolated, time-sliced route QA fleet only while open-world mode is selected: 200 logical agents for each of eleven destinations (2,200 total). Agents use separate lazily-created physics engines and never share the player's engine. Desktop scheduling is bounded to an 8-step / 4 ms idle-time budget; mobile uses 2 steps / 1.5 ms, with a one-agent fallback above 24 ms average frame time. Versioned checkpoints use browser local storage; telemetry is not uploaded to a server. The fleet rotates six deterministic driving profiles (line-follow, high-speed, drift-entry, off-road-probe, road-shoulder and slalom) across every destination. In addition to route driving, the fleet analytically samples a deterministic 41 × 41 biome-envelope grid across the full 10 km × 10 km map, recording estimated height, local slope and authored surface tiles. These are analytical probes—not exact rendered terrain heights, physical vehicle traversal or complete generated-collider tests. The fleet supplements, but does not replace, the offline Node regression suite, explicit browser diagnostics or target-PC profiling.
+
+
+## Collision diagnostics
+
+The runtime diagnostic snapshot includes static collision broadphase counts, grid occupancy, global overflow and skipped malformed records. These metrics help locate collision-density or invalid-geometry regressions; they do not prove that every visible object has a correct collider or that vehicle collision response feels correct in-browser.
