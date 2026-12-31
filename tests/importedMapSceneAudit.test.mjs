@@ -33,3 +33,16 @@ test('empty scene produces finite zero-valued summary and no bounds',()=>{
  assert.equal(report.meshCount,0);assert.equal(report.totalTriangles,0);
  assert.equal(report.worldBounds,null);assert.deepEqual(report.hierarchyDepth,{min:0,max:0});
 });
+
+test('preserves semantic source labels and confidence evidence for unclassified geometry',()=>{
+ const report=auditImportedMapScene([
+  {name:'Mesh_07',layer:'other',confidence:'unclassified',labels:['waikiki asphalt','export layer 4'],materialCount:2,materialNames:['RoadSurface','PBR']},
+  {name:'RoadMesh',layer:'roads',confidence:'semantic-label',labels:['Roads','RoadSurface'],materialCount:1,materialNames:['Asphalt']}
+ ]);
+ assert.deepEqual(report.classificationConfidence,{ 'semantic-label':1,unclassified:1 });
+ assert.deepEqual(report.semanticLabelEvidence,[
+  {label:'Roads',meshCount:1},{label:'RoadSurface',meshCount:2},{label:'waikiki asphalt',meshCount:1},{label:'export layer 4',meshCount:1}
+ ]);
+ assert.deepEqual(report.meshes[0].labels,['waikiki asphalt','export layer 4']);
+ assert.equal(report.meshes[0].materialCount,2);
+});
