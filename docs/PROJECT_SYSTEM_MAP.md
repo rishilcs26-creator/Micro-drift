@@ -1489,3 +1489,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The sampler is pure in world coordinates and independent of camera/LOD state, preserving repeatable terrain samples across chunk boundaries. The shared Build 566 grade relaxation and road-clearance envelope remain authoritative after sampling.
 - Adds tests for deterministic output, [0,1] bounds, local continuity, multi-octave contribution and invalid octave/frequency rejection. Runtime cost is a build-time CPU trade-off; benchmark on target PC before increasing octave count or warp amplitude.
 - Technique basis: multi-scale noise and domain warping (NVIDIA GPU Gems 3); deterministic noise across LOD (Cesium); reserve hydraulic erosion for offline baking (Galin et al. 2019). See the Build 566 references above.
+
+
+### Build 568 — road-band grade relaxation refinement
+
+- Replaces the Build 566 global edge relaxation with a distance-aware road influence band so distant mountains and canyon walls retain authored relief.
+- Stores road distance through a 240 m influence radius; applies a strict `0.65 * maxRoadsideGrade` envelope within 120 m beyond the flat-clearance datum, then smoothly relaxes the edge budget toward 3 m/m over the next 100 m.
+- Lowers only vertices that violate the local pairwise band budget; keeps the shared height field for mesh and physics queries. Sub-grid microrelief frequencies are reduced slightly to preserve the remaining local-grade margin.
+- Adds near-road edge checks and a distant-relief assertion. This refinement supersedes the overly broad global grid-edge assertion; target-PC build-time, VRAM and frame-time profiling remain required.
