@@ -970,21 +970,24 @@ function loadImportedMapGeometry(map,targetScene){
  importedMapAssetLoader.load(map.geometryAsset,gltf=>{
   if(generation!==importedMapAssetLoadGeneration||scene!==targetScene){disposeSceneResources(gltf.scene);return;}
   const root=gltf.scene;root.name='imported-3mf-world-'+map.id;
-  const layerCounts={rendered:0,hiddenBase:0,hiddenUnvalidatedDriveSurfaces:0};
+  const layerCounts={rendered:0,terrain:0,roads:0,trails:0,other:0,triangles:0};
   root.traverse(node=>{
    if(!node.isMesh)return;
-   // The imported elevation is already consumed by the active terrain sampler.
-   // Keep the duplicate source base hidden, and keep unregistered road/trail
-   // meshes hidden until their centreline, height and collision mapping is proven.
-   if(node.name==='Base'){node.visible=false;layerCounts.hiddenBase++;return;}
-   if(node.name==='Roads'||node.name==='Paths & Trails'){
-    node.visible=false;layerCounts.hiddenUnvalidatedDriveSurfaces++;return;
-   }
+   // Preserve the supplied 3MF surfaces. The source Base, Roads and Paths &
+   // Trails are first-class render layers; none is silently replaced by the
+   // coarse preview heightfield. Procedural road physics remains separate
+   // until source-mesh alignment and wheel-contact registration are audited.
    node.visible=true;
-   node.castShadow=pcGraphicsDevice&&node.name==='Buildings';
+   node.castShadow=pcGraphicsDevice;
    node.receiveShadow=true;
    node.frustumCulled=true;
+   const triangles=node.geometry?.index?node.geometry.index.count/3:(node.geometry?.attributes?.position?.count||0)/3;
+   layerCounts.triangles+=Math.floor(triangles);
    layerCounts.rendered++;
+   if(node.name==='Base')layerCounts.terrain++;
+   else if(node.name==='Roads')layerCounts.roads++;
+   else if(node.name==='Paths & Trails')layerCounts.trails++;
+   else layerCounts.other++;
   });
   targetScene.add(root);
   startupDiagnostics.record('imported-map-geometry-ready',{mapId:map.id,asset:map.geometryAsset,...layerCounts});
