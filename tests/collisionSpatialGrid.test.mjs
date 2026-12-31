@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createCollisionSpatialGrid,forEachNearbyCollision} from '../src/collisionSpatialGrid.js';
+import {createCollisionSpatialGrid,createCollisionSpatialGridQueryView,forEachNearbyCollision} from '../src/collisionSpatialGrid.js';
 
 test('indexes static segments and circles into a bounded local broadphase',()=>{
  const nearSegment=Object.freeze({x1:1,z1:2,x2:12,z2:2,radius:.3});
@@ -48,4 +48,22 @@ test('skips malformed records and rejects invalid grid or query configuration',(
  assert.throws(()=>createCollisionSpatialGrid({segments:[],circles:[]},{cellSize:2}),RangeError);
  assert.throws(()=>forEachNearbyCollision(grid,NaN,0,()=>{}),TypeError);
  assert.throws(()=>forEachNearbyCollision(grid,0,0,()=>{},{cellRadius:9}),RangeError);
+});
+
+
+test('query views share immutable cell data but isolate mutable deduplication cursors',()=>{
+ const segment=Object.freeze({x1:0,z1:0,x2:24,z2:0,radius:.2});
+ const base=createCollisionSpatialGrid({segments:[segment]});
+ const qa=createCollisionSpatialGridQueryView(base);
+ assert.notEqual(qa,base);
+ assert.equal(qa.cells,base.cells);
+ assert.equal(qa.globalSegments,base.globalSegments);
+ assert.notEqual(qa.lastSeen,base.lastSeen);
+ forEachNearbyCollision(base,4,0,()=>{});
+ assert.equal(base.queryEpoch,1);
+ assert.equal(qa.queryEpoch,0);
+ forEachNearbyCollision(qa,4,0,()=>{});
+ assert.equal(qa.queryEpoch,1);
+ assert.equal(base.queryEpoch,1);
+ assert.throws(()=>createCollisionSpatialGridQueryView(null),/grid/);
 });
