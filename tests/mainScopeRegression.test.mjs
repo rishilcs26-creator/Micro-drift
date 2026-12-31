@@ -199,3 +199,17 @@ test('isolated 200-per-map QA fleet starts only after successful world boot and 
     assert.match(html,/build-570-adaptive-qa-fleet-budget-1/,name+' must request the adaptive fleet-enabled main module');
   }
 });
+
+
+test('autonomous QA fleet runs only in open-world mode and pauses for race mode',()=>{
+  const sync=main.match(/function syncQaFleetRuntime\(\)\{([\s\S]*?)\n\}/)?.[1]||'';
+  assert.ok(sync.includes("activeGameMode!=='openWorld'"),'route QA fleet must be gated to open-world mode');
+  assert.ok(sync.includes('qaFleetRuntime?.stop()'),'race mode must stop fleet scheduling');
+  assert.ok(sync.includes('agentsPerMap:200'),'keep 200 QA agents per destination');
+  assert.ok(sync.includes('getStepBudget:'),'preserve adaptive frame-pressure budgeting');
+  assert.ok(sync.includes('qaFleetRuntime.start()'),'open-world mode must start the isolated fleet');
+  const mode=main.match(/function setGameMode\(mode\)\{([\s\S]*?)\n\}/)?.[1]||'';
+  assert.ok(mode.includes('syncQaFleetRuntime()'),'mode changes must update QA fleet scheduling');
+  const init=main.match(/async function init\(\)\{([\s\S]*?)\n\}/)?.[1]||'';
+  assert.ok(init.includes('syncQaFleetRuntime()'),'initial mode must determine QA fleet startup');
+});
