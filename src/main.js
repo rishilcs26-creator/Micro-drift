@@ -2787,7 +2787,6 @@ function selectMap(id){
 renderSelectedMapSurvey(activeMapId);
 function showMenuTab(tab){
   if(!['maps','garage','mods','settings'].includes(tab))return;
-  if(tab==='mods'){ $('menu').classList.add('hidden');$('garageStudio').classList.remove('hidden');syncGarageDisplay();syncGarageStats();setGarageTuneTab('body');return;}
   $('garageStudio').classList.add('hidden');$('menu').classList.remove('hidden');
   document.querySelectorAll('[data-menu-tab]').forEach(button=>{const active=button.dataset.menuTab===tab;button.classList.toggle('active',active);button.setAttribute('aria-selected',String(active));});
   document.querySelectorAll('[data-menu-view]').forEach(view=>view.classList.toggle('active',view.dataset.menuView===tab));
@@ -2892,7 +2891,7 @@ function syncGarageDisplay(){
   garageDisplayRig.visible=studioOpen||garageTabOpen;
 }
 function openGarageStudio(){ trackGameEvent('garage_opened',{vehicle_id:selectedVehicleId});$('menu').classList.add('hidden');$('garageStudio').classList.remove('hidden');setGarageTuneTab('body');syncGarageStats();syncGarageDisplay(); }
-function closeGarageStudio(){ $('garageStudio').classList.add('hidden');$('menu').classList.remove('hidden');showMenuTab('garage');}
+function closeGarageStudio(){ $('garageStudio').classList.add('hidden');$('menu').classList.remove('hidden');showMenuTab('mods');}
 function showMapSelection(){
   startupDiagnostics.record('map-selection-shown');
   $('welcomePanel').classList.add('hidden');
