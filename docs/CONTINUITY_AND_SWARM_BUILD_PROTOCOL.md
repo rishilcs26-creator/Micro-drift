@@ -706,3 +706,10 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - PR #873 merged as `a9a85a23aa86669162b61ae206b673e2103dba69`.
 - Exact-commit Pages deployment run `52916113855` is pending at this handoff; do not report publication until it succeeds.
 - Added destination-tinted Fresnel response to existing pool and waterfall shaders. Browser/WebGL compilation and target-PC visual/performance checks remain pending.
+
+
+## Build 545 — sub-grid terrain microrelief rebased
+
+- Reapply the analytic terrain residual to the latest mainline, preserving intervening integrations.
+- The first full regression run exposed a pre-existing maximum-height assertion that did not include the newly bounded 1.15 m microrelief allowance; the assertion now accounts for the existing 13 m detail allowance plus 1.15 m residual.
+- Exact-head full regression validation is required. Runtime visual appearance and target-PC performance remain unverified.
