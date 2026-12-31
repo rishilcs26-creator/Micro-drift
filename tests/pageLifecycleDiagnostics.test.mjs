@@ -53,7 +53,7 @@ test('records service-worker controller and update lifecycle without blocking st
  const storage=createStorage(),windowRef=createEventTarget(),documentRef=createEventTarget(),serviceWorkerRef=createEventTarget();
  serviceWorkerRef.controller={state:'activated'};
  const registration=createEventTarget();
- registration.active={state:'activated'};registration.waiting=null;registration.installing={state:'installing'};
+ registration.active={state:'activated'};registration.waiting=null;registration.installing=createEventTarget();registration.installing.state='installing';
  serviceWorkerRef.getRegistration=async()=>registration;
  const diagnostics=createPageLifecycleDiagnostics({storage,performanceRef:{},now:()=>1});
  diagnostics.bind({windowRef,documentRef,serviceWorkerRef});
