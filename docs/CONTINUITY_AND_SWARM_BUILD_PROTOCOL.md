@@ -246,3 +246,16 @@ Update this handoff and the living system map after every meaningful integration
 - Build 490 exact merged commit Pages deployment run #52900890744 completed successfully.
 - Build 491 exact merged commit Pages deployment run #52901031467 is in progress; verify its final result before claiming publication.
 - Build 492 exact merged commit Pages deployment run #52901195710 is pending.
+
+
+## Session update — 2026-12-31 (Build 494 deep QA checkpoint schema validation)
+
+- Build 493 adds a configurable 4 MiB default serialized checkpoint limit and rejects oversized saves before storage writes; exact-head validation run #52901282984 passed and PR #759 merged as `936f45d287198c71f1ee2f450533796b304fbf8a`.
+- Build 494 strengthens checkpoint validation: unique ordered map IDs, exact per-map agent cardinality/order, finite/nonnegative telemetry fields, valid coverage arrays, cursor/step consistency and aggregate step/error consistency.
+- Build 493 exact merged commit Pages deployment run #52901347411 is queued; verify final deployment success before describing it as published.
+
+
+- Build 494 first exact-head validation run #52901453996 exposed a stale test fixture: the oversized-checkpoint case replaced the complete agent array with one agent, which correctly failed the new cardinality invariant before reaching the byte-size assertion. The fixture now preserves all expected agents while enlarging one serialized agent state; rerun full validation on the corrected head.
+
+
+- Build 494 first exact-head validation run #52901453996 caught a test-fixture issue: the oversized-checkpoint test replaced the full agent array with a single record, so the new cardinality validator correctly rejected it before reaching the size guard. The fixture now preserves all agent records and ordering while enlarging one serialized state payload; the full suite must rerun on the corrected head.
