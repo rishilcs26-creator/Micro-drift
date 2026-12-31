@@ -1228,3 +1228,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The shared unit-box primitive remains preserved by the common disposal entry point.
 - Added a source-level integration regression that protects the replacement ordering and prevents reintroducing per-object teardown.
 - No claim is made about texture disposal or measured GPU-memory reduction; cached GLTF texture ownership remains intentionally separate.
+
+
+## Build 525 — skinned-mesh GPU resource teardown
+
+- Scene and live-vehicle teardown now collect unique skeleton objects alongside geometry and materials.
+- Each disposable skeleton is released once per teardown scope. In Three.js this allows skeleton-owned bone textures to be released with the skeleton, including resources shared by multiple skinned meshes.
+- Cleanup remains best-effort: a failed skeleton disposer does not prevent remaining geometry, material or skeleton cleanup.
+- Texture ownership outside skeletons remains intentionally separate; do not dispose arbitrary material textures from scene traversal.
+- Node regressions cover shared skeleton deduplication, disposal failures and non-disposable skeleton-like references. Browser/GPU validation and target-PC memory profiling remain separate.
