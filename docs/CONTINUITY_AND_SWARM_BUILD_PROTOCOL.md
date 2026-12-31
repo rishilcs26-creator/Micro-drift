@@ -662,3 +662,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Root cause confirmed in `src/main.js`: `roadSurfaceLevels` was declared with `const` after the earthwork and emergency shoulder branches, but those branches already read `.earthwork` and `.emergencyShoulder`. This is a temporal-dead-zone ReferenceError and aborts scene startup.
 - Hotfix branch `hotfix/534-road-surface-levels-tdz` moves the single per-road profile initialization directly below `const path=roadPaths[i]`, before every use. Regression test verifies ordering for earthwork, emergency shoulder, shoulder and asphalt.
 - Must pass exact-head syntax and full regression validation before merge; then verify Pages deployment for exact merged SHA. Do not offer a preview until deployment succeeds.
+
+
+## Build 546 — destination-specific architectural massing
+
+- Added eleven distinct building massing profiles: mountain lodge, coastal pavilion, adobe courtyard, timber longhouse, lake pavilion, terrace villa, redwood hall, heritage row, sawtooth factory, prairie barn and frontier homestead.
+- Each profile applies its own footprint and height scaling before candidate placement, so road-clearance and cross-building spacing tests use the enlarged authored envelope.
+- The renderer adds style-specific upper volumes, wings, columns, roof monitors and structural supports through the existing instanced static-box batching callback; no new per-building material class or mesh submission path is introduced.
+- All added positions are transformed through the building's local orientation helper, preserving rotated building alignment.
+- Regression coverage checks eleven-way silhouette identity, per-destination footprint variation, plan metadata and batched geometry emission. Browser visual inspection and target-PC instance/CPU/GPU profiling remain required.
