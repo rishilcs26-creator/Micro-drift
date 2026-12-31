@@ -1659,3 +1659,13 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Each apron is rendered as a small set of ground-height-sampled asphalt segments with edge strips, visually joining the remote access trail to the lookout deck without adding per-frame simulation or a separate vehicle engine.
 - Tests cover deterministic apron geometry, valid clearance, all eight remote stops, and main-engine ground-sampler wiring. The mesh overlays existing terrain; it is not a new authoritative route ribbon or a separately registered road network.
 - Browser review of slope fit and wheel contact across all eight lookouts remains required; target-PC CPU/GPU profiling remains outstanding.
+
+
+## Build 593 — authoritative remote lookout access routes
+
+- `src/openWorldRemoteLookoutAccessRoutes.js` derives one deterministic 5.8 m drivable connector from each remote scenic trail centreline to its corresponding lookout deck.
+- All eight connectors per destination are added to both `openWorldLayout.roads` and `openWorldLayout.ribbons`. The same descriptors therefore feed road mesh generation, terrain road-envelope shaping, markings, roadside infrastructure, ambient traffic and autonomous route QA.
+- Discovery placement now runs once during `buildOpenWorldGeometry`. The main renderer consumes that same integrated nineteen-stop plan and no longer independently reconstructs a second set of discovery stops.
+- Tests cover exact trail/deck endpoints, matching road descriptors, malformed/duplicate geometry and eight access routes across all eleven maps (88 total).
+- The earlier ground-following visual apron remains as a terrain-sampled surface treatment; the new connector is the authoritative drivable route rather than a visual-only mesh overlay.
+- Browser traversal and target-PC CPU/GPU/memory profiling remain outstanding release gates.
