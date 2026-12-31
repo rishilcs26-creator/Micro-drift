@@ -123,3 +123,12 @@ Update this handoff and the living system map after every meaningful integration
 - Build 478 adds immutable terrain LOD diagnostics: active chunk counts per level, pending replacements, estimated active/desired GPU buffer bytes, queued replacement buffer footprint and maximum per-chunk buffer footprint. These are estimates of geometry attribute/index buffers, not total GPU residency or driver allocations.
 - Main Pages deployment for the previous merged commit `c9d7da5558a68fdc925049feff2e23f1223154d3` is confirmed successful. PR #741 merge commit still requires its own Pages deployment check.
 - Next: use the diagnostics to establish per-map terrain geometry budgets and verify transitions in browser runtime; do not claim measured GPU performance from byte estimates.
+
+
+## Session update — 2026-12-31 (Build 478 merged; release recovery)
+
+- PR #742, `Build 478: Add terrain LOD memory and queue diagnostics`, passed the exact-head Validate game code workflow (#52897830396) and was squash-merged to main as `a4367c367e4a814002260b49f9bfb31fc1cef981`.
+- `src/openWorldTerrainLod.js` now reports immutable per-level chunk counts, pending replacement count, active and desired geometry-buffer estimates, queued replacement allocation footprint and maximum per-chunk footprint. These count typed-array position/index storage only, not total GPU residency.
+- The living system map now records the diagnostics and their limitations. Keep the player-centred rebuild cap (two chunks per simulation tick) until per-map measurements and browser profiling justify a change.
+- Release recovery: Pages run #52897688503 for Build 477 commit `e4140d83ac87b4a368c6a6e5343eab22d9fcd30b` passed all preparation steps (including original vehicle model install, full Node tests, Pages setup and artifact upload) but failed at the final `Deploy to GitHub Pages` action. The cause is not exposed by the job summary; do not infer a root cause or claim publication. Build 478's merge is now the latest main change; verify its own exact-commit Pages run before sharing any preview.
+- Next engineering batch: measure per-map terrain LOD geometry budgets using the new stats, audit the 11-destination height sampler/streaming lifecycle, and keep system map plus continuity handoff synchronized. Then continue world/visual work in cohesive, validated batches.
