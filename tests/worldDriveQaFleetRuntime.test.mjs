@@ -153,7 +153,7 @@ test('active-map QA agents use an isolated query cursor over the rendered world 
  const worldSegment={x1:30,z1:0,x2:40,z2:0,radius:.3},worldCircle={x:50,z:0,radius:.4};
  const grid=createCollisionSpatialGrid({segments:[worldSegment],circles:[worldCircle]}),qaGrid=createCollisionSpatialGridQueryView(grid);
  const engineFactory=()=>{const engine=fakeEngineFactory()(),step=engine.step;engine.step=function(dt,controls,bounds){observed=bounds.colliders;if(bounds.colliders.spatialGrid)forEachNearbyCollision(bounds.colliders.spatialGrid,0,0,()=>{});return step.call(this,dt,controls,bounds);};return engine;};
- const runtime=createWorldDriveQaFleetRuntime({mapIds:['desk'],agentsPerMap:1,maxStepsPerTick:1,maxMillisecondsPerTick:1000,engineFactory,contextFactory:()=>({map:MAPS.desk,segments:[],totalLength:100,pointAt:d=>[d%100,0],bounds:{colliders:{segments:[routeSegment],circles:[routeCircle]}},survey:{sampleCount:1,sample:()=>({cell:'0:0',index:0,x:0,z:0,heightEstimate:0,gradeEstimate:0,surface:'grass'})},landform:'test',surfaceAt:()=> 'grass'})});
+ const runtime=createWorldDriveQaFleetRuntime({mapIds:['desk'],agentsPerMap:1,maxStepsPerTick:1,maxMillisecondsPerTick:1000,engineFactory,contextFactory:()=>({map:MAPS.desk,routes:[{sourceIndex:0,kind:'test',width:MAPS.desk.laneWidth,segments:[],totalLength:100,pointAt:d=>[d%100,0],recoveryRoute:MAPS.desk.route}],bounds:{colliders:{segments:[routeSegment],circles:[routeCircle]}},survey:{sampleCount:1,sample:()=>({cell:'0:0',index:0,x:0,z:0,heightEstimate:0,gradeEstimate:0,surface:'grass'})},landform:'test',surfaceAt:()=> 'grass'})});
  runtime.setMapCollisionQuery('desk',{spatialGrid:qaGrid,dynamicSegments:[worldSegment],dynamicCircles:[worldCircle]});runtime.tickOnce(1);
  assert.equal(observed.spatialGrid,qaGrid);assert.deepEqual(observed.dynamicSegments,[routeSegment,worldSegment]);assert.deepEqual(observed.dynamicCircles,[routeCircle,worldCircle]);
  assert.equal(runtime.agentTelemetry()[0].last.collisionSource,'rendered-world-static-grid');assert.equal(runtime.snapshot().maps[0].worldCollisionSteps,1);
@@ -180,7 +180,7 @@ test('active-map QA survey and vehicle physics use exact rendered height and tyr
  assert.equal(controls.terrainHeightAt,groundContactHeightAt);assert.equal(controls.terrainGradeAt,heightAt);
  assert.equal(last.terrainMacroHeightAtVehicle,heightAt(last.x,last.z));
  assert.equal(last.terrainGroundContactHeightAtVehicle,groundContactHeightAt(last.x,last.z));
- assert.equal(last.terrainGroundContactOffsetAtVehicle,.25);
+ assert.ok(Math.abs(last.terrainGroundContactOffsetAtVehicle-.25)<1e-9);
  assert.equal(runtime.clearMapTerrainSamplers(),1);runtime.tickOnce(1);
  last=runtime.agentTelemetry()[0].last;controls=engines[0].lastControls;
  assert.equal(last.terrainSurveySource,'biome-envelope');assert.equal(controls.terrainHeightAt,undefined);assert.equal(controls.terrainGradeAt,undefined);
@@ -191,4 +191,18 @@ test('production runtime binds and clears the exact selected-map ground-contact 
  assert.match(main,/qaFleetRuntime\?\.clearMapTerrainSamplers\(\)/);
  assert.match(main,/qaFleetRuntime\?\.setMapTerrainSampler\(map\.id,\{heightAt:openWorldTerrainHeightSampler,groundContactHeightAt:sampleOpenWorldGroundHeight,surfaceAt\}\)/);
  assert.match(runtimeSource,/worldDriveQaSurvey\.js\?v=build-573-worldwide-terrain-survey-1&build-583-rendered-ground-survey-1/);
+});
+
+
+test('autonomous QA agents drive generated ribbons while retaining exact rendered-ground and live-collider telemetry',()=>{
+ const runtime=createWorldDriveQaFleetRuntime({mapIds:['desk'],agentsPerMap:200,maxStepsPerTick:200,maxMillisecondsPerTick:1000,engineFactory:fakeEngineFactory()});
+ const result=runtime.tickOnce(200);assert.equal(result.processed,200);
+ const agents=runtime.agentTelemetry();
+ assert.equal(agents.every(agent=>agent.errors===0&&agent.nonFinite===0),true);
+ assert.equal(agents.every(agent=>Number.isSafeInteger(agent.last?.routeIndex)&&typeof agent.last?.routeKind==='string'&&agent.last?.routeWidth>0),true);
+ assert.equal(agents.every(agent=>typeof agent.last?.terrainSurfaceAtVehicle==='string'),true);
+ assert.ok(new Set(agents.map(agent=>agent.last.routeIndex)).size>1);
+ assert.equal(agents.some(agent=>['arterial','regional-loop','distributor'].includes(agent.last.routeKind)),true);
+ assert.ok(agents.every(agent=>['rendered-ground-contact','biome-envelope'].includes(agent.last.terrainSurveySource)));
+ assert.ok(agents.every(agent=>['rendered-world-static-grid','route-geometry'].includes(agent.last.collisionSource)));
 });
