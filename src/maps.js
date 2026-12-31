@@ -101,7 +101,7 @@ export function buildOpenWorldGeometry(map){
  const outerSettlements=createOpenWorldOuterSettlementPlan({outerNodes:regional.outerNodes,roads,outerRadius:regional.outerRadius,worldScale:scale,seed:Object.keys(MAPS).indexOf(map.id)+401,districtTypes:DISTRICT_TYPES});
  const districts=[...innerDistricts,...outerSettlements];
   const outerSettlementRoads=createOpenWorldOuterSettlementRoadPlan({settlements:outerSettlements,outerNodes:regional.outerNodes,worldScale:scale});
-  const settlementFabric=createOpenWorldSettlementFabric({settlements:outerSettlements,seed:Object.keys(MAPS).indexOf(map.id)+582});
+  const settlementFabric=createOpenWorldSettlementFabric({settlements:outerSettlements,outerNodes:regional.outerNodes,worldScale:scale,seed:Object.keys(MAPS).indexOf(map.id)+582});
   roads.push(...settlementFabric.roads);
   roads.push(...outerSettlementRoads.roads);
   const start={x:(spawnA[0]+spawnB[0])/2,z:(spawnA[1]+spawnB[1])/2,yaw:spawnYaw};
