@@ -567,3 +567,23 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - The terrain LOD renders at `heightAt(x,z)` (zero in road corridors), while the road stack used negative Y offsets. That puts asphalt and its shoulders under the terrain mesh.
 - Added a stepped positive elevation profile for open-world earthwork, emergency shoulder, shoulder and asphalt; legacy circuit offsets remain unchanged.
 - Regression tests cover the elevation stack and main-scene wiring. Exact-head CI, road intersection review and deployed visual confirmation are still pending.
+
+
+## Build 528 — road ribbon geometry gate merged and published
+
+- Exact-head validation passed for `b8da7571951e5ca1f20c6c3f55794dbbdd7c5e60`.
+- Squash-merged as `d7efb014a0fdaea298014387113cdc719ec37fcb`; GitHub Pages deployment run `52911318308` succeeded.
+- All generated road ribbons across eleven destination layouts passed finite position/UV, valid index and non-degenerate triangle checks. This is not proof of visual road-to-terrain alignment.
+
+## Build 529 — road surface clearance correction merged and published
+
+- PR #820 raised open-world earthwork, emergency shoulder, shoulder and asphalt meshes above the zero-height terrain corridor using a stepped elevation profile; legacy circuit elevations remain unchanged.
+- Merged as `1f61ef8af1776d41c9d283960224ef94629694ce`; GitHub Pages deployment run `52911550466` succeeded.
+- This addresses the discovered road-under-terrain draw-order/elevation defect. Browser visual confirmation remains required.
+
+## Build 529 — budget-compatible high-detail terrain (in progress)
+
+- Branch: `build/529-budget-compatible-high-detail-terrain-integrated`.
+- Increase near-field LOD to 128/64/32/16; raise the rebuild byte budget to 1664 KiB while retaining the 3 ms wall-time and two-build caps.
+- Include generated normal buffers in geometry-byte accounting. The prior 96 KiB live budget was smaller than one 64-segment chunk's position/index buffers.
+- Add a direct regression for 128-segment promotion and all-destination convergence under the production budget. Exact-head CI and PC profiling are required before merge.
