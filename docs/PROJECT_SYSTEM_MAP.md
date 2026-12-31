@@ -55,6 +55,15 @@
 - These measurements expose a false-positive seed (for example, a compact body/fender island) before changing wheel segmentation. Keep the source GLB immutable; do not widen wheel envelopes or attach nearby components without evidence.
 - Browser visual review remains a separate gate. On touch devices the runtime intentionally selects the static mobile LOD; PC articulation is exercised only on the original desktop GLB path.
 
+
+## Imported map semantic layer diagnostics — Build 261
+
+- Imported GLB mesh classification no longer depends on exact leaf-node names. It evaluates mesh names, ancestor group names, GLTF extras/userData labels, and material names for explicit road, trail, and terrain semantics.
+- Ambiguous labels remain in the unclassified/other bucket rather than being guessed into a driveable layer. Geometry evidence is reported separately as per-layer mesh, triangle, and vertex totals.
+- Startup diagnostics retain the legacy rendered/terrain/roads/trails/other/triangle counters and add classified/unclassified totals plus per-layer geometry summaries.
+- This is a discovery and diagnostics improvement only. It does not register imported road meshes as tyre-contact surfaces or collision geometry, and does not claim road traversal until physics integration and vehicle QA verify it.
+- Regression tests cover canonical and alias labels, inherited group labels, GLTF extras, material labels, ambiguous metadata, and geometry totals.
+
 ## Product north star
 
 - **Latest architecture direction:** MSP (MACRO DRIFT Map System Project), the integrated architecture for building, streaming, simulating and validating nine active imported destinations.
