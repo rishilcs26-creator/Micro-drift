@@ -1,0 +1,37 @@
+const LAYERS=Object.freeze(['terrain','roads','trails','other']);
+function finitePoint(point){return Array.isArray(point)&&point.length===3&&point.every(Number.isFinite);}
+function unionBounds(current,next){
+ if(!next)return current;
+ if(!finitePoint(next.min)||!finitePoint(next.max))return current;
+ if(!current)return {min:[...next.min],max:[...next.max]};
+ return {min:current.min.map((value,index)=>Math.min(value,next.min[index])),max:current.max.map((value,index)=>Math.max(value,next.max[index]))};
+}
+function dimensions(bounds){return bounds?bounds.min.map((value,index)=>Math.max(0,bounds.max[index]-value)):null;}
+/** Read-only imported GLTF scene audit. Bounds are world-space metres after the canonical transform. */
+export function auditImportedMapScene(meshes){
+ if(!Array.isArray(meshes))throw new TypeError('Imported scene audit requires mesh reports');
+ const layers=Object.fromEntries(LAYERS.map(layer=>[layer,{meshes:0,triangles:0,vertices:0,bounds:null}]));
+ const names=new Map(),hierarchyDepths=[];let sceneBounds=null,missingBounds=0,zeroAreaBounds=0,totalTriangles=0,totalVertices=0;
+ const records=[];
+ for(const mesh of meshes){
+  if(!mesh||!LAYERS.includes(mesh.layer))continue;
+  const layer=layers[mesh.layer],bounds=mesh.bounds&&finitePoint(mesh.bounds.min)&&finitePoint(mesh.bounds.max)?mesh.bounds:null;
+  const triangles=Number.isFinite(mesh.triangles)?mesh.triangles:0,vertices=Number.isFinite(mesh.vertices)?mesh.vertices:0;
+  layer.meshes++;layer.triangles+=triangles;layer.vertices+=vertices;
+  layer.bounds=unionBounds(layer.bounds,bounds);sceneBounds=unionBounds(sceneBounds,bounds);
+  if(!bounds)missingBounds++;else if(dimensions(bounds).some(value=>value<=1e-6))zeroAreaBounds++;
+  totalTriangles+=triangles;totalVertices+=vertices;
+  const name=String(mesh.name||'(unnamed)');names.set(name,(names.get(name)||0)+1);
+  hierarchyDepths.push(Array.isArray(mesh.hierarchy)?mesh.hierarchy.length:0);
+  records.push(Object.freeze({name,hierarchy:Object.freeze([...(mesh.hierarchy||[])]),layer:mesh.layer,triangles,vertices,
+   materialNames:Object.freeze([...(mesh.materialNames||[])]),bounds:bounds?Object.freeze({min:Object.freeze([...bounds.min]),max:Object.freeze([...bounds.max])}):null}));
+ }
+ const duplicateNames=[...names].filter(([,count])=>count>1).map(([name,count])=>Object.freeze({name,count}));
+ return Object.freeze({meshCount:records.length,totalTriangles,totalVertices,missingBounds,zeroAreaBounds,
+  duplicateNameCount:duplicateNames.length,duplicateNames:Object.freeze(duplicateNames),
+  hierarchyDepth:{min:hierarchyDepths.length?Math.min(...hierarchyDepths):0,max:hierarchyDepths.length?Math.max(...hierarchyDepths):0},
+  worldBounds:sceneBounds?Object.freeze({min:Object.freeze(sceneBounds.min),max:Object.freeze(sceneBounds.max),dimensions:Object.freeze(dimensions(sceneBounds))}):null,
+  layers:Object.freeze(Object.fromEntries(Object.entries(layers).map(([key,value])=>[key,Object.freeze({...value,
+   bounds:value.bounds?Object.freeze({min:Object.freeze(value.bounds.min),max:Object.freeze(value.bounds.max),dimensions:Object.freeze(dimensions(value.bounds))}):null})]))),
+  meshes:Object.freeze(records)});
+}
