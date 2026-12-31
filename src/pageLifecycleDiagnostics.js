@@ -10,13 +10,14 @@ function safeRead(storage){
 function safeWrite(storage,events){
  try{storage?.setItem(STORAGE_KEY,JSON.stringify(events.slice(-MAX_EVENTS)));}catch{}
 }
+function getDefaultStorage(){try{return globalThis.sessionStorage;}catch{return null;}}
 function navigationType(performanceRef){
  try{return performanceRef?.getEntriesByType?.('navigation')?.[0]?.type||'unknown';}catch{return 'unknown';}
 }
 
 /** Persist a small, tab-scoped trace so a reload does not erase its preceding events. */
 export function createPageLifecycleDiagnostics({
- storage=globalThis.sessionStorage,
+ storage=getDefaultStorage(),
  performanceRef=globalThis.performance,
  now=()=>Date.now()
 }={}){
