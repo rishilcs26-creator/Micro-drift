@@ -7,7 +7,8 @@ export function createWorldSceneScope({disposeScene}={}) {
   owned.add(scene);if(active)current=scene;return scene;
  }
  function dispose(scene) {if(!owned.has(scene))return false;owned.delete(scene);if(current===scene)current=null;disposeScene(scene);return true;}
+ function activate(scene,{disposePrevious=true}={}){if(disposed)throw new Error('Cannot activate a scene in a disposed world scope');if(!owned.has(scene))throw new Error('Cannot activate a scene not owned by this world scope');const previous=current;current=scene;if(disposePrevious&&previous&&previous!==scene)dispose(previous);return previous;}
  function disposeCurrent(){return current?dispose(current):false;}
  function disposeAll(){if(disposed)return 0;const scenes=[...owned];let count=0;for(const scene of scenes)if(dispose(scene))count++;current=null;disposed=true;return count;}
- return Object.freeze({adopt,dispose,disposeCurrent,disposeAll,getCurrent:()=>current,has:scene=>owned.has(scene),get size(){return owned.size;},get disposed(){return disposed;}});
+ return Object.freeze({adopt,activate,dispose,disposeCurrent,disposeAll,getCurrent:()=>current,has:scene=>owned.has(scene),get size(){return owned.size;},get disposed(){return disposed;}});
 }

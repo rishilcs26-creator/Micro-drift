@@ -37,7 +37,8 @@ test('runtime snapshot reports frame, physics, input and JavaScript errors', () 
 test('scene resource cleanup uses deduplicated scene teardown and preserves single-object cleanup',()=>{
   assert.ok(main.includes('function disposeSceneResources(root)'));
   assert.ok(main.includes('disposeUniqueSceneResources(root,{preserveGeometry:unitBoxGeometry})'));
-  assert.ok(main.includes('if(scene)disposeSceneResources(scene)'));
+  assert.ok(main.includes('worldSceneScope.disposeCurrent();scene=null;'));
+  assert.ok(main.includes('worldSceneScope=createWorldSceneScope({disposeScene:disposeSceneResources})'));
   assert.ok(main.includes('disposeSceneResources(oldCar)'));
 });
 

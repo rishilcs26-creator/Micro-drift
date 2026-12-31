@@ -1940,3 +1940,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Added regression tests for active/staged isolation, idempotent disposal, staged discard and complete teardown.
 - Corrected the transition-coordinator malformed-pair test to await request rejection; the API is intentionally async.
 - This does not yet stage the full world: camera, renderer post-processing, collision registries and terrain samplers still have global ownership. The scene scope is a prerequisite, not a completed seamless swap.
+
+
+## Rebuild slice — staged scene activation contract
+
+- Extended `createWorldSceneScope` with `activate(scene)`: only an owned scene can become active; activation updates the active pointer and disposes the previous scene through the existing deduplicated disposer. This provides the synchronous scene-commit primitive needed by the destination transition coordinator.
+- Added tests for staged-scene activation, previous-scene teardown and rejection of unowned scenes. Updated main-scope regression assertions to verify the new explicit ownership integration instead of the old direct disposal call.
+- Scene activation is not yet wired to live destination gates. The rest of the map state (terrain samplers, collision registries, lighting, post-processing and environment systems) remains globally owned and must be staged together before using this primitive in gameplay.
