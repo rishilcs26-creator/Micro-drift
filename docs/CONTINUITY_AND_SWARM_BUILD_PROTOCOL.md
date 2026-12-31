@@ -598,3 +598,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Samples every road centreline and both edges against the same authoritative apron height sampler used to construct regional terrain LOD.
 - Reports per-layer minimum vertical clearance for earthwork, emergency shoulder, shoulder and asphalt; exposes violations in runtime snapshot and persistent per-map audit history.
 - Exact-head validation is pending. This is a verification/diagnostics layer, not a claim of browser visual confirmation.
+
+
+## Session update — Build 531 and Build 532
+
+- Build 531 PR #827 rebased destination-specific architecture onto current main after PR #823 was found to have a stale base. Exact-head validation passed on `3a5a16c3054be9df4ba6f718a33add7058dae9ee`; merged as `6c08b1ed9dca7c415b4814edb46610f796eac90b`; Pages deployment for that merge commit succeeded (run `52912900575`).
+- Build 532 branch `build/532-terrain-biome-material-depth` wires the existing eleven-destination ground `macroVariation` profile into the live PBR terrain shader. This field was previously authored but unused. The new uniform modulates the existing multi-frequency albedo breakup; no extra textures or draw calls are introduced. Cache key bumped and integration regression added.
+- Build 532 exact-head CI and deployment are pending. No visual-quality or performance claims until browser inspection and target-PC profiling.
+- Current main at this update: `17466bad8ca8b9365205e94af438df9f7f47763c` (may advance as concurrent Actions/merges complete).
