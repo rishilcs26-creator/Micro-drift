@@ -202,3 +202,13 @@ test('mechanic workshop uses instanced set dressing for lighting, cabinets, lift
  assert.match(source,/new THREE\.InstancedMesh\(geometry,material,items\.length\)/);
  assert.match(source,/if\(activeMapId==='mechanic'\)/);
 });
+
+test('body kit is exposed as a populated garage tuning control in both shipped entry pages',async()=>{
+ const [main,index,classic]=await Promise.all([
+  readFile(new URL('../src/main.js',import.meta.url),'utf8'),
+  readFile(new URL('../index.html',import.meta.url),'utf8'),
+  readFile(new URL('../classic-race.html',import.meta.url),'utf8')
+ ]);
+ assert.match(main,/const categories=\['bodyKit','engine'/);
+ for(const html of [index,classic])assert.match(html,/<select id="mod-bodyKit"><\/select>/);
+});
