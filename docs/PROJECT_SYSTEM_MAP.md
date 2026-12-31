@@ -1448,3 +1448,19 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Apply each destination's profile before road-clearance fade, grade limiting, detail relief and sub-grid microrelief.
 - Enforce final sampled height against interpolated road distance after microrelief. The initial landform run measured 0.272 m/m versus the 0.18 limit; the final clamp prevents detail from violating the roadside grade envelope.
 - Preserve the 10 km world, 256/128/64/32 LOD ladder, exact grid continuity and shared player/terrain height sampler.
+
+
+## Build 564 — spatial roadside-grade continuity
+
+- Keeps Build 563's eleven destination landforms, widened roadside transition and bounded sub-grid relief unchanged.
+- Adds a bounded ring-queue relaxation over the sampled height grid. Starting from the flat road corridor, it lowers only neighbouring vertices that exceed `maxRoadsideGrade * gridStep / sqrt(2)`; the finalized mesh positions and authoritative height sampler share the relaxed values.
+- The conservative per-axis bound constrains the 2D terrain gradient while preserving exact indexed-grid interpolation and the existing road-distance cap. Exposes the number of relaxation updates for deterministic diagnostics.
+- Regression coverage now checks sampled local grade and every horizontal/vertical grid edge. The extra queue/flag arrays are temporary and bounded by vertex count; exact CPU/VRAM cost remains to be profiled on target PC hardware.
+
+### Terrain technique research notes
+
+- NVIDIA GPU Gems 3, *Generating Complex Procedural Terrains Using the GPU*: multi-octave noise and domain warping break repetitive terrain structure; block pools and view-prioritized reuse support large worlds. https://developer.nvidia.com/gpugems/gpugems3/part-i-geometry/chapter-1-generating-complex-procedural-terrains-using-gpu
+- Cesium, *Procedural Terrain Generation with Noise Functions*: deterministic lattice noise and multi-octave sampling preserve coherent terrain across LOD levels. https://cesium.com/blog/2017/11/17/procedural-terrain-generation-with-noise-functions/
+- Galin et al., *A Review of Digital Terrain Modeling* (2019): procedural noise is suitable for real-time terrain, while hydraulic erosion is substantially more expensive; reserve physical erosion for offline authoring/baking unless a GPU budget is explicitly available. https://www.cs.purdue.edu/cgvlab/www/resources/papers/Galin-Computer_Graphics_Forum-2019-A_Review_of_Digital_Terrain_Modeling.pdf
+- GDC/Frostbite terrain framework: non-destructive data layers can drive topology, material attributes and object scattering together. https://www.youtube.com/watch?v=tBXzyoK4GvE
+- Next terrain refinement: introduce deterministic multi-octave fBm/domain-warped detail as a pure world-space sampler, then bind slope/curvature/altitude masks to biome materials and ecology. Do not add per-frame hydraulic erosion to the driving runtime.
