@@ -15,6 +15,7 @@
 
 - `src/garageRenderDiagnostics.js` records effective mesh visibility through ancestor chains, material visibility/opacity, mesh and triangle counts, world-space vehicle bounds, garage/menu state, and camera framing.
 - The runtime repair packet exposes this snapshot so a garage issue can be separated into a hidden studio/rig, hidden ancestor, invisible material, missing geometry, or camera-framing problem.
+- `src/garageVisibilityDiagnostics.js` records up to 32 actual DOM visibility transitions for the 3D studio and garage menu tab, including mutation-observer events. The packet includes current visibility plus transition history so a garage that opens and is subsequently hidden can be distinguished from a garage that never opened.
 - These measurements are diagnostic evidence only; a visible mesh count does not guarantee a successful browser screenshot or prove all original PC vehicle assets render correctly.
 
 ## MSP road graph and autonomous QA coverage
