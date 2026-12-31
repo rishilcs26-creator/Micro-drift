@@ -63,7 +63,7 @@ const pointSegmentDistance=(x,z,a,b)=>{
  return Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t);
 };
 export function buildOpenWorldGeometry(map){
- const plan=OPEN_WORLD_PLANS[map.id]||OPEN_WORLD_PLANS.desk,roads=[],scale=MAP_WORLD_SCALE,streetWidth=9.2;
+ const plan=OPEN_WORLD_PLANS[map.openWorldTemplate||map.id]||OPEN_WORLD_PLANS.desk,roads=[],scale=MAP_WORLD_SCALE,streetWidth=9.2;
  const regional=createOpenWorldRegionalRoadPlan({mapId:map.id,seed:Object.keys(MAPS).indexOf(map.id)+41,existingPaths:plan.paths});
  const remoteTrails=createOpenWorldRemoteTrailPlan({outerNodes:regional.outerNodes,seed:Object.keys(MAPS).indexOf(map.id)+581});
  const landmarkNetwork=createOpenWorldLandmarkNetwork({remoteTrailNetwork:remoteTrails,worldScale:scale,seed:Object.keys(MAPS).indexOf(map.id)+589});
