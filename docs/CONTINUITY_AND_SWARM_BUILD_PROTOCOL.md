@@ -444,3 +444,11 @@ Update this handoff and the living system map after every meaningful integration
 - Existing build and byte budgets still control scene convergence; nearest chunks remain first in the candidate ordering.
 - Added tests for desired continuity, eventual active continuity and preserving highest detail at the player chunk.
 - Full exact-head validation required before merge; runtime performance needs target-PC profiling.
+
+
+## Build 519 — Linear-time terrain LOD neighbour relaxation
+
+- Desired terrain LOD continuity now uses a propagation work queue rather than repeatedly scanning the entire grid until convergence.
+- A chunk is re-enqueued only when a neighbour reduction changes its desired LOD. The invariant remains a maximum one-band delta across four-neighbour edges.
+- Added a full 10×10 grid regression for long-distance propagation and complete adjacency health.
+- Runtime performance benefit is expected from reduced redundant scans but remains to be measured on target PC hardware.
