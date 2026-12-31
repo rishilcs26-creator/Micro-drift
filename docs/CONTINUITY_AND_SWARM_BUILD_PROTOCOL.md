@@ -105,3 +105,12 @@ Update this handoff and the living system map after every meaningful integration
 - Added a regression in `tests/openWorldVegetationVisibility.test.mjs` that deliberately starts the proxy visible and verifies the factory establishes the exclusive detailed-mode invariant.
 - This is a bounded visual correctness fix; it does not alter distance thresholds, hysteresis, collision geometry, or the per-frame visibility update budget.
 - Validate the exact branch head with the full game-code workflow before merging. Keep the PC-first rendering roadmap and target-hardware benchmark requirement unchanged.
+
+## Session update — 2026-12-31 (terrain LOD sample integrity)
+
+- PR #740 passed the exact-head Validate game code workflow and was squash-merged as `c9d7da5558a68fdc925049feff2e23f1223154d3`. The vegetation LOD factory now hides far-density proxies immediately, preserving exclusive detailed/proxy visibility before the first distance sweep.
+- Follow-on branch: `build/477-terrain-heightfield-finite-sampling`.
+- Terrain LOD chunk generation now rejects non-finite authoritative height samples instead of writing NaN/Infinity into GPU vertex buffers.
+- Terrain LOD state is committed only after replacement chunk geometry builds successfully. A failed rebuild therefore remains pending/retryable and cannot falsely mark an unbuilt LOD as active.
+- Regression coverage checks invalid initial samples and a transient runtime sampler failure followed by successful retry.
+- Validate the exact PR head and merge only after the full workflow succeeds. Do not claim target-PC performance without hardware profiling.
