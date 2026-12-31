@@ -88,14 +88,21 @@ export function hideProceduralVehiclePartsBehindReferenceModel(chassis, model) {
 
 function disposeModelTree(root){
  if(!root?.traverse)return;
+ const geometries=new Set();
  root.traverse(node=>{
-  node.geometry?.dispose?.();
+  if(node.geometry)geometries.add(node.geometry);
+  // Wheel recovery replaces the combined GLB geometry with a body-only
+  // geometry that shares its original vertex attributes. Keep the detached
+  // source geometry owned by the model until teardown so its GPU resources
+  // can be released together with the replacement geometry.
+  if(node.userData?.referenceSourceGeometry)geometries.add(node.userData.referenceSourceGeometry);
   const materials=Array.isArray(node.material)?node.material:[node.material];
   for(const material of materials){
    for(const texture of material?.userData?.generatedDetailTextures||[])texture?.dispose?.();
    material?.dispose?.();
   }
  });
+ for(const geometry of geometries)geometry?.dispose?.();
 }
 
 /** Remove a previously imported model and its recovered wheels before retrying. */
@@ -208,7 +215,10 @@ function captureWheelRecoveryState(model,chassis){
 }
 function restoreWheelRecoveryState(model,chassis,state){
  for(const [pivot,snapshot] of state.pivots){for(const child of [...(pivot.children||[])])if(child.userData?.recoveredFromCombinedGLB){pivot.remove(child);child.geometry?.dispose?.();}for(const [child,visible] of snapshot.children)if(child.parent===pivot)child.visible=visible;pivot.position.copy(snapshot.position);if(snapshot.referenceBaseY===undefined)delete pivot.userData.referenceBaseY;else pivot.userData.referenceBaseY=snapshot.referenceBaseY;}
- for(const [node,geometry] of state.geometries)if(node.geometry!==geometry){node.geometry?.dispose?.();node.geometry=geometry;}
+ for(const [node,geometry] of state.geometries)if(node.geometry!==geometry){
+  if(node.userData?.referenceSourceGeometry===geometry)delete node.userData.referenceSourceGeometry;
+  node.geometry?.dispose?.();node.geometry=geometry;
+ }
  model.updateMatrixWorld(true);chassis.updateMatrixWorld(true);
 }
 export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheelSegmentation=true,mobileOptimized=false}={}){
