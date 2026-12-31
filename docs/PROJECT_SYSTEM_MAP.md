@@ -1923,3 +1923,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The primitive mutates only world pose/velocity and grounded vertical state. It does not call engine reset and preserves powertrain, boost charge, tyre condition/temperature/pressure, brake temperature, damage, and other live engine state.
 - Destination terrain elevation is validated before mutation, so invalid samples fail atomically. Tests cover state preservation, velocity rotation, terrain failure rollback and malformed inputs.
 - This primitive is not yet called by the live gate event: seamless handoff still requires staged destination world preparation and an atomic scene/collision/terrain swap. Automatic map transitions are not claimed.
+
+
+## Rebuild slice — staged destination transition coordinator
+
+- Added a generation-safe coordinator for preparing destination world assets away from the active world, rejecting stale requests, and committing only through a synchronous atomic-swap callback.
+- Superseded/cancelled preparations are disposed when their async result arrives. Preparation and commit failures leave the current world untouched and dispose staged resources. The coordinator rejects asynchronous commit callbacks because they can expose a partially swapped runtime.
+- Added regression coverage for successful stage/commit, supersession, cancellation, preparation failure, commit failure, disposal and invalid map pairs.
+- The coordinator is an infrastructure boundary only; it is not wired to the gate event until the runtime can actually stage a separate scene plus matching terrain/collision/QA resources. This avoids pretending a synchronous destructive buildWorld() is a safe seamless transition.
