@@ -78,19 +78,11 @@ test('drive joystick is fixed to the lower-left safe-area corner and receives to
  assert.match(main,/readDriveStick\(clientX-centerX,clientY-centerY/);
 });
 
-test('Settings exposes isolated forward/reverse/steering/drift diagnostics without controlling the live car',async()=>{
- const [html,main,css]=await Promise.all([
-  readFile(new URL('../index.html',import.meta.url),'utf8'),
-  readFile(new URL('../src/main.js',import.meta.url),'utf8'),
-  readFile(new URL('../style.css',import.meta.url),'utf8')
- ]);
- assert.match(html,/id="runDriveDiagnosticsBtn"/);assert.match(html,/id="driveDiagnosticsResult"/);
- assert.match(main,/const probe=new MacroDriftEngine\(engine\.config\)/);
- assert.match(main,/const forward=readDriveStick\(0,-42\)/);
- assert.match(main,/const reverse=readDriveStick\(0,42\)/);
- assert.match(main,/rightDriftGesture:\{active:true,drift:1\}/);
- assert.match(main,/output\.dataset\.status=passed===4\?'pass':'fail'/);
- assert.match(css,/\.drive-diagnostics/);
+test('player Settings contain no testing cards or diagnostics controls',async()=>{
+ const [html,main,css]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../style.css',import.meta.url),'utf8')]);
+ for(const token of ['QA tools','background testing-car','runDriveDiagnosticsBtn','driveDiagnosticsResult','runtimeDiagnosticsReport','runtimeHealth','drive-diagnostics','runtime-diagnostics'])assert.ok(!html.includes(token));
+ for(const token of ['runDriveDiagnosticsBtn','runtimeDiagnosticsReport','window.__macroDriftRuntime','createWorldDriveQaFleetRuntime','createSimBot'])assert.ok(!main.includes(token));
+ assert.doesNotMatch(css,/\.drive-diagnostics|\.runtime-diagnostics/);
 });
 
 test('live engine step consumes the active joystick sample directly and recovers from neutral/manual reverse gear',async()=>{
