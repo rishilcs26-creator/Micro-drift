@@ -945,3 +945,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Add stress tests for 1,200 separated roads and long-segment crossings, plus a real all-eleven-destination geometry/connectivity integration test.
 - Rebase on current mainline after the parallel integration wave; require full Node CI and exact-commit Pages deployment before publication.
 - Outstanding: bridge/tunnel layer semantics, actual browser map-to-map visual review, full-world physical collision QA and target-PC build-time/VRAM profiling.
+
+
+## Build 582 — physical ground-contact QA across open-world road ribbons
+
+- Correct the fleet's route source: use every generated `buildOpenWorldGeometry(map).ribbons` path rather than the compact `MAPS.route` circuit. Closed roads loop, open roads run both directions, and stable route identity is persisted per agent.
+- Build a 256-segment `createLandscapeApronPlan` per map from `layout.roads` with the same destination landform/relief and deterministic detail settings as player terrain. Use `createOpenWorldGroundContactSampler` to combine the macro apron with the existing surface-specific micro tyre-contact profile.
+- Pass `terrainHeightAt` and `terrainGradeAt` to each QA engine, together with the map's spatial `surfaceAt` callback. The 41 × 41 survey samples the macro apron; telemetry records route assignment, ground material, wheel surface mix and finite macro/contact heights.
+- Move off-road probe targets beyond the flattened road-clearance envelope so they test real roadside relief. Preserve six driving profiles, 200 agents per destination, isolated engines, adaptive budgets and checkpoints.
+- Keep the 256-segment QA sampler explicitly distinct from the 1,024-segment rendered terrain. Full-world physical off-road traversal and generated building/bridge/stream/barrier/scenery collision validation remain open work. Browser driving and target-PC profiling are still required.
