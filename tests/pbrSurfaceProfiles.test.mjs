@@ -27,7 +27,8 @@ test('open-world ground receives UV-mapped albedo, normal and roughness textures
  const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(source,/if\(openWorldTerrainPlan\)\{/);
  assert.match(source,/groundGeometry\.setAttribute\('uv'/);
- assert.match(source,/groundProfile=getOpenWorldGroundMaterialProfile\(map\.id\),groundMaps=createSurfaceDetailMaps\(groundProfile\.surface\)/);\n assert.match(source,/map:getSurfaceMaps\(\)\[groundProfile\.surface\],normalMap:groundMaps\.normalMap/);
+ assert.match(source,/groundProfile=getOpenWorldGroundMaterialProfile\(map\.id\),groundMaps=createSurfaceDetailMaps\(groundProfile\.surface\)/);\n
+assert.match(source,/map:getSurfaceMaps\(\)\[groundProfile\.surface\],normalMap:groundMaps\.normalMap/);
  assert.match(source,/roughnessMap:groundMaps\.roughnessMap/);
 });
 test('terrain shader defines its roughness inputs before using them',async()=>{
