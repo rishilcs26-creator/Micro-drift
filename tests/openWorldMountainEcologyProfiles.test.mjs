@@ -21,4 +21,8 @@ test('main scene routes ecology populations and materials through destination pr
  assert.match(source,/scrubCount:mountainEcologyProfile\.scrubCount/);
  assert.match(source,/grassCount:mountainEcologyProfile\.grassCount/);
  assert.match(source,/flowerCount:mountainEcologyProfile\.flowerCount/);
+ assert.match(source,/coniferCanopy:mat\(mountainEcologyProfile\.coniferCanopy/);
+ assert.match(source,/broadleafCanopy:mat\(mountainEcologyProfile\.broadleafCanopy/);
+ assert.match(source,/meadowGrassMaterial=mat\(mountainEcologyProfile\.meadowGrass/);
+ assert.match(source,/meadowFlowerMaterial=mat\(mountainEcologyProfile\.meadowFlower/);
 });
