@@ -2785,7 +2785,7 @@ function selectMap(id){
 renderSelectedMapSurvey(activeMapId);
 function showMenuTab(tab){
   if(!['maps','garage','mods','settings'].includes(tab))return;
-  if(tab==='mods'){ $('menu').classList.add('hidden');$('garageStudio').classList.remove('hidden');syncGarageStats();setGarageTuneTab('body');return;}
+  if(tab==='mods'){ $('menu').classList.add('hidden');$('garageStudio').classList.remove('hidden');syncGarageDisplay();syncGarageStats();setGarageTuneTab('body');return;}
   $('garageStudio').classList.add('hidden');$('menu').classList.remove('hidden');
   document.querySelectorAll('[data-menu-tab]').forEach(button=>{const active=button.dataset.menuTab===tab;button.classList.toggle('active',active);button.setAttribute('aria-selected',String(active));});
   document.querySelectorAll('[data-menu-view]').forEach(view=>view.classList.toggle('active',view.dataset.menuView===tab));
