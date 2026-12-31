@@ -167,7 +167,7 @@ test('active-map QA agents use an isolated query cursor over the rendered world 
 
 test('production runtime clears stale map grids and binds the selected open-world static grid to QA',()=>{
  assert.match(main,/qaFleetRuntime\?\.clearMapCollisionQueries\(\)/);
- assert.match(main,/createCollisionSpatialGridQueryView\(OPEN_WORLD_COLLISION_QUERY\.spatialGrid\)/);
+ assert.match(main,/createCollisionSpatialGridQueryView\(collisionBundle\.query\.spatialGrid\)/);
  assert.match(main,/qaFleetRuntime\?\.setMapCollisionQuery\(map\.id/);
 });
 
