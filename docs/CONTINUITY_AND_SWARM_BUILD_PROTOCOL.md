@@ -1036,3 +1036,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Merged remote posts with the existing regional-road reflector instancing batches and expanded the shared reflector collision budget to 512 so the visual posts remain represented in static vehicle collision queries.
 - Added all-eleven-map deterministic coverage tests for each trail, both sides, marker budgets and matching collision proxies; refreshed both entrypoint cache keys.
 - Exact-head CI and target-PC/night visual review remain pending.
+
+
+## Build 594 — terrain-following road reflectors (2026-12-31)
+
+- Branch: `build/594-terrain-following-road-reflectors`, based on merged Build 593 commit `ad15db4de705806017ae7f7c5cc89680d545819f`.
+- Updated the shared regional and remote reflector instance pass to sample `sampleOpenWorldGroundHeight(post.x, post.z)` per post and place both the post base and reflective face relative to the exact active terrain/contact height.
+- Preserved the existing instanced batches and horizontal collision proxies; no per-frame reflector simulation was introduced.
+- Refreshed both entrypoint cache keys and added source-level regression coverage. Exact-head CI, steep-grade browser inspection and target-PC rendering/performance review remain pending.
