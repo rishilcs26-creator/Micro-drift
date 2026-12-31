@@ -145,7 +145,14 @@ async function getModel(src){
   const pending=(async()=>{
    if(!loaderPromise)loaderPromise=import('three/addons/loaders/GLTFLoader.js').then(({GLTFLoader})=>new GLTFLoader());
    const loader=await loaderPromise;
-   return new Promise((resolve,reject)=>loader.load(src,gltf=>resolve(gltf.scene),undefined,reject));
+   // Fetch explicitly before parsing so browser failures expose the real HTTP
+   // status and URL instead of GLTFLoader's opaque "Load failed" event.
+   const response=await fetch(src,{cache:'no-cache'});
+   if(!response.ok)throw new Error('Vehicle GLB request failed ('+response.status+' '+response.statusText+') at '+src);
+   const bytes=await response.arrayBuffer();
+   if(bytes.byteLength<20)throw new Error('Vehicle GLB response is empty or truncated ('+bytes.byteLength+' bytes) at '+src);
+   try{return await loader.parseAsync(bytes,new URL('.',src).href);}
+   catch(error){throw new Error('Vehicle GLB could not be parsed at '+src+': '+String(error?.message||error));}
   })();
   cache.set(src,pending);
   pending.catch(()=>{
