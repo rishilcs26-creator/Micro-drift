@@ -420,3 +420,12 @@ test('imported map GLBs preserve all original mesh layers while physics alignmen
   assert.match(main,/imported-map-geometry-ready/);
   assert.match(main,/imported-map-geometry-unavailable/);
 });
+
+test('imported destination loop gates are baked into the full-scale open-world road ribbons',()=>{
+ const maps=readFileSync(new URL('../src/maps.js',import.meta.url),'utf8');
+ assert.match(maps,/createDestinationLoopGatePlan/);
+ assert.match(maps,/destinationLoopGates\s*=\s*importedLoopIds\.includes\(map\.id\)/);
+ assert.match(maps,/pathSpecs\.push\(\.\.\.destinationLoopGates\.paths\)/);
+ assert.match(maps,/pathSpecs\.map\(path=>\(\{points:path\.points\.map/);
+ assert.match(maps,/destinationLoopGates,regionalRoads/);
+});
