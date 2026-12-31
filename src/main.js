@@ -146,7 +146,7 @@ import { createLandscapeApronPlan } from './openWorldLandscapeApron.js?v=roadsid
 import { auditOpenWorldRoadGrades } from './openWorldRoadGradeAudit.js?v=authoritative-road-grade-audit-1';
 import { auditOpenWorldRoadCorridors } from './openWorldRoadCorridorAudit.js?v=road-corridor-terrain-profile-audit-1';
 import { auditOpenWorldRoadNetwork } from './openWorldRoadNetworkAudit.js?v=regional-road-network-topology-audit-1';
-import { createRegionalTerrainLodPlan } from './openWorldTerrainLod.js?v=build-488-terrain-byte-budget-1';
+import { createRegionalTerrainLodPlan } from './openWorldTerrainLod.js?v=build-518-terrain-walltime-budget-1';
 import { snapshotOpenWorldTerrainRuntime } from './openWorldTerrainRuntimeTelemetry.js?v=build-502-terrain-buffer-content-audit-1';
 import { createDistantMountainRangePlan } from './openWorldDistantMountains.js?v=full-scale-distant-mountains-1';
 import { createContinuousMountainBeltPlan, sampleContinuousMountainBeltHeight } from './openWorldMountainBelt.js?v=foothill-transition-1';
@@ -287,7 +287,7 @@ let selectedVehicleId=ORIGINAL_VEHICLE_IDS.includes(playerPreferences.vehicle)?p
 let stuntRamp=null,stuntRamps=[];
 
 let activeMapId=playerPreferences.map;
-const OPEN_WORLD_TERRAIN_LOD_BUILD_BUDGET=Object.freeze({maxBuilds:2,maxBuildBytes:96*1024});
+const OPEN_WORLD_TERRAIN_LOD_BUILD_BUDGET=Object.freeze({maxBuilds:2,maxBuildBytes:96*1024,maxMillisecondsPerTick:3});
 let openWorldTerrainPlan=null,openWorldTerrainHeightSampler=null,openWorldTerrainLod=null,openWorldTerrainLodMeshes=new Map(),openWorldTerrainLodApply=null,openWorldRoadGradeReport=null,openWorldRoadNetworkReport=null,openWorldRoadCorridorReport=null,openWorldWaterNetworkReport=null;
 const OPEN_WORLD_MAP_AUDIT_HISTORY_KEY='macro-drift.open-world-map-audits.v1';
 let openWorldMapAuditHistory={};

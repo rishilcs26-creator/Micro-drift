@@ -444,3 +444,18 @@ Update this handoff and the living system map after every meaningful integration
 - Existing build and byte budgets still control scene convergence; nearest chunks remain first in the candidate ordering.
 - Added tests for desired continuity, eventual active continuity and preserving highest detail at the player chunk.
 - Full exact-head validation required before merge; runtime performance needs target-PC profiling.
+
+
+## Build 518 — Terrain wall-time scheduling
+
+- Terrain LOD rebuild scheduling now combines three independent guards: maximum builds per physics tick, maximum new geometry-buffer bytes, and an optional soft wall-time allowance.
+- The live open-world configuration sets a 3 ms soft allowance. Each chunk build remains synchronous and indivisible, so one build can exceed the budget; no hard real-time or target-PC performance guarantee is implied.
+- Deferred work remains in the desired queue and is reconsidered on subsequent updates. The scheduler reports elapsed time and work deferred by the wall-time gate.
+- Regression coverage uses an injected deterministic clock for budget deferral, no-start and invalid-input cases.
+
+
+- Follow-up hardening: wall-time accounting now starts before desired-candidate collection, so grid scans and neighbour relaxation are included in the soft allowance. Injected clock readings must be finite; backward readings are clamped to the last observed value to preserve monotonic elapsed-time accounting.
+- Added regressions for non-finite clocks and backward-clock clamping. A single synchronous chunk remains indivisible and can overrun the allowance.
+
+
+- Exact-boundary correction: the wall-time exceeded flag now reflects whether candidates were actually deferred by the time cap, not only whether elapsed time was strictly greater than the allowance. A regression covers the exact-equality boundary.

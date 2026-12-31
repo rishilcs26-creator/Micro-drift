@@ -277,3 +277,53 @@ test('terrain LOD neighbour relaxation retains highest detail at the player chun
  while(plan.getPendingCount()>0&&guard++<100)plan.updateBudgeted(1750,0,{maxBuilds:8});
  assert.equal(plan.getCurrentLod(playerChunk.id),0);
 });
+
+
+test('terrain LOD wall-time budget defers remaining candidates after the current indivisible build',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:2000,chunkSize:500,segments:[32,16,8,4],thresholds:[600,1200,1800]});
+ let clock=0;
+ const changed=plan.updateBudgeted(1750,0,{maxBuilds:8,maxBuildBytes:Infinity,maxMillisecondsPerTick:2,now:()=>clock++});
+ const last=plan.getStats().lastUpdate;
+ assert.equal(changed.length,1);
+ assert.ok(last.wallTimeDeferredChunkCount>0);
+ assert.equal(last.deferredChunkCount,last.requestedCandidateCount-last.builtChunkCount);
+ assert.equal(last.maxMillisecondsPerTick,2);
+ assert.ok(last.elapsedMilliseconds>=2);
+ assert.ok(last.wallTimeBudgetExceeded);
+});
+test('terrain LOD wall-time budget preserves work when no candidate may start',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:2000,chunkSize:500,segments:[32,16,8,4],thresholds:[600,1200,1800]});
+ let clock=0;
+ const changed=plan.updateBudgeted(1750,0,{maxBuilds:8,maxBuildBytes:Infinity,maxMillisecondsPerTick:1,now:()=>clock++});
+ assert.equal(changed.length,0);
+ assert.ok(plan.getPendingCount()>0);
+ assert.ok(plan.getStats().lastUpdate.wallTimeDeferredChunkCount>0);
+});
+test('terrain LOD rejects malformed wall-time budgets and clocks',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:1000,chunkSize:500});
+ assert.throws(()=>plan.updateBudgeted(900,0,{maxMillisecondsPerTick:0}),RangeError);
+ assert.throws(()=>plan.updateBudgeted(900,0,{maxMillisecondsPerTick:10,now:null}),RangeError);
+});
+
+
+test('terrain LOD wall-time scheduler rejects non-finite clock readings and clamps backwards clocks',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:2000,chunkSize:500,segments:[32,16,8,4],thresholds:[600,1200,1800]});
+ assert.throws(()=>plan.updateBudgeted(1750,0,{maxMillisecondsPerTick:2,now:()=>NaN}),/clock must return finite/);
+ const values=[10,9,8,7,6,5,4,3,2,1,0,0,0,0,0,0,0,0,0,0];
+ const changed=plan.updateBudgeted(1750,0,{maxBuilds:1,maxBuildBytes:Infinity,maxMillisecondsPerTick:2,now:()=>values.shift()??0});
+ assert.equal(changed.length,1,'backwards clock readings are clamped rather than granting an unbounded loop');
+ assert.equal(plan.getStats().lastUpdate.elapsedMilliseconds,0);
+});
+
+
+test('terrain LOD reports a wall-time budget stop when elapsed time exactly reaches the allowance',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:2000,chunkSize:500,segments:[32,16,8,4],thresholds:[600,1200,1800]});
+ const times=[0,2,2];
+ const changed=plan.updateBudgeted(1750,0,{maxBuilds:10,maxBuildBytes:Infinity,maxMillisecondsPerTick:2,now:()=>times.shift()??2});
+ const stats=plan.getStats();
+ assert.equal(changed.length,0);
+ assert.equal(stats.lastUpdate.elapsedMilliseconds,2);
+ assert.equal(stats.lastUpdate.wallTimeBudgetExceeded,true);
+ assert.ok(stats.lastUpdate.wallTimeDeferredChunkCount>0);
+ assert.equal(stats.pendingChunks,stats.lastUpdate.wallTimeDeferredChunkCount);
+});
