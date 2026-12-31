@@ -706,3 +706,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - PR #873 merged as `a9a85a23aa86669162b61ae206b673e2103dba69`.
 - Exact-commit Pages deployment run `52916113855` is pending at this handoff; do not report publication until it succeeds.
 - Added destination-tinted Fresnel response to existing pool and waterfall shaders. Browser/WebGL compilation and target-PC visual/performance checks remain pending.
+
+
+## Build 550 — destination-specific architectural massing (rebased)
+
+- Rebased the destination-authored massing profiles onto the latest main after Builds 537 and 549; the earlier PR branch was based on the pre-integration mainline and is superseded by the rebased branch.
+- Eleven distinct building identities now scale footprints/heights before clearance placement and add style-specific upper volumes, wings, columns, roof monitors and supports through the existing static-box batching path.
+- Corrected the architecture regression test's inserted line break and aligned its cache-key assertion with the Build 546 architecture module.
+- Exact-head full regression validation is required. Browser visual review and target-PC CPU/GPU/instance-count profiling remain outstanding.
