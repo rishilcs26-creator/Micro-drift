@@ -78,7 +78,7 @@ import { createOpenWorldLandscapePlan } from './openWorldLandscape.js?v=full-sca
 import { getOpenWorldBiomeProfile } from './openWorldBiomeProfiles.js?v=destination-biome-density-1';
 import { getOpenWorldDestinationProfile } from './openWorldDestinationProfiles.js?v=destination-topologies-1';
 import { getOpenWorldGroundMaterialProfile } from './openWorldGroundMaterialProfile.js?v=build-527-destination-ground-materials-1';
-import { getOpenWorldRoadMaterialProfile } from './openWorldRoadMaterialProfile.js?v=build-535-destination-road-pbr-1';
+import { getOpenWorldRoadMaterialProfile } from './openWorldRoadMaterialProfile.js?v=build-545-destination-road-pbr-1';
 
 
 
