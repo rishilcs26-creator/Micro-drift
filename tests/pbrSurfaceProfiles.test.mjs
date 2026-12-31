@@ -40,3 +40,16 @@ test('terrain shader defines its roughness inputs before using them',async()=>{
  assert.ok(shader.indexOf('float groundMeso')<shader.indexOf('roughnessFactor = clamp'));
  assert.ok(shader.indexOf('float puddleMask')<shader.indexOf('roughnessFactor = clamp'));
 });
+
+test('PC PBR texture resolution scales with graphics tier and keeps mobile memory bounded',async()=>{
+ const {getPbrTextureResolution}=await import('../src/pbrTextureResolution.js');
+ assert.equal(getPbrTextureResolution({pc:false,profileId:'ultra'}),256);
+ assert.equal(getPbrTextureResolution({pc:true,profileId:'standard'}),256);
+ assert.equal(getPbrTextureResolution({pc:true,profileId:'high'}),512);
+ assert.equal(getPbrTextureResolution({pc:true,profileId:'ultra'}),512);
+ const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(source,/canvas\.width=size;canvas\.height=size/);
+ assert.match(source,/ctx\.scale\(size\/256,size\/256\)/);
+ assert.match(source,/const size=source\.width\|\|256/);
+ assert.match(source,/detailDensity=\(size\/256\)\*\*2/);
+});

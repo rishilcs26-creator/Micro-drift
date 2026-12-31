@@ -629,3 +629,5 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Exact-head validation passed for `927b5e8f1dff74377ba5bb6435d568d4c9753a02`; merged as `6df1422f6f67853979d7eba03f71201b8c803069`; GitHub Pages deployment run `52913717918` succeeded.
 
 - Exact-head validation passed for `927b5e8f1dff74377ba5bb6435d568d4c9753a02`; merged as `6df1422f6f67853979d7eba03f71201b8c803069`; GitHub Pages deployment run `52913717918` succeeded.
+
+- Build 536 rebases the PC-tiered PBR texture work onto latest main after concurrent integration advanced the base again. Previous exact-head validation passed on `4480682403132afe9e06f977fe04e194b0912e52`, but this new head requires fresh validation.
