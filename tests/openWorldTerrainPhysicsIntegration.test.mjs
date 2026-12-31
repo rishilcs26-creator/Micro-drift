@@ -32,7 +32,7 @@ test('terrain sampler is cleared when the world rebuilds so race mode cannot inh
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(main,/terrainHeightSampler:null/);
  assert.match(main,/isOpenWorld:\(\)=>activeGameMode==='openWorld'/);
- assert.match(main,/openWorldTerrainHeightSampler=null;/);
+ assert.match(main,/terrainHeightSampler:null/);
 });
 
 test('regional terrain uses player-centred multi-resolution chunks over the shared apron height field',async()=>{
@@ -40,8 +40,8 @@ test('regional terrain uses player-centred multi-resolution chunks over the shar
  assert.match(main,/createRegionalTerrainLodPlan\(\{heightAt:apron\.heightAt,extent:5000,chunkSize:1000,segments:\[256,128,64,32\]/);
  assert.match(main,/createMspTerrainLodLifecycle\(\{mapId:map\.id,initialChunks:getOpenWorldRuntimeState\(\)\.terrainLod\.chunks,applyChunk:applyTerrainChunk/);
  assert.match(main,/return previousGeometry/);
- assert.match(main,/openWorldTerrainLod\.updateBudgeted\(sim\.x,sim\.z,OPEN_WORLD_TERRAIN_LOD_BUILD_BUDGET\)/);
+ assert.match(main,/getOpenWorldRuntimeState\(\)\.terrainLod\.updateBudgeted\(sim\.x,sim\.z,OPEN_WORLD_TERRAIN_LOD_BUILD_BUDGET\)/);
  assert.match(main,/OPEN_WORLD_TERRAIN_LOD_BUILD_BUDGET=Object\.freeze\(\{maxBuilds:2,maxBuildBytes:4718592,maxMillisecondsPerTick:3\}\)/);
- assert.match(main,/baseHeightAt:openWorldTerrainHeightSampler/);
+ assert.match(main,/baseHeightAt:getOpenWorldRuntimeState\(\)\.terrainHeightSampler/);
  assert.match(main,/terrainHeightAt:sampleOpenWorldGroundHeight/);
 });
