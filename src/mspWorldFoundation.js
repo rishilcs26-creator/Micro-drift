@@ -1,4 +1,4 @@
-import {MAPS} from './maps.js?v=build-590-remote-lookout-discoveries-1';
+import {MAPS} from './maps.js?v=build-590-remote-lookout-discoveries-1&build-595-lookout-route-integration-1';
 
 export const MSP_WORLD_UNITS='metres';
 export const MSP_WORLD_AXES=Object.freeze({east:'x+',north:'z-',up:'y+'});
