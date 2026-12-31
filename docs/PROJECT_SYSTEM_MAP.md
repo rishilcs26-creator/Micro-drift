@@ -2259,3 +2259,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The main entry point also advances the reference vehicle loader cache key, ensuring the browser fetches the updated loader and its versioned segmentation dependency together.
 - A source-contract regression test checks both cache keys so future wheel-recovery changes cannot silently ship behind stale dependency URLs.
 - This is cache integration, not new wheel geometry validation; Build 259's four-original-GLB and runtime pivot tests remain the evidence for geometry isolation.
+
+
+## Build 269: bounded wheel-contact telemetry
+
+- Wheel-contact surface reports are now normalized, deduplicated and capped at 16 categories before entering either per-agent coverage or the exposed latest-sample telemetry. Category strings are normalized to lowercase safe tokens and limited to 48 characters.
+- The input scan is bounded to the first 64 reported values, preventing oversized callback arrays from turning a single QA step into unbounded telemetry work. Coverage remains independently capped and checkpoint validation continues to enforce its persisted limit.
+- Regression coverage exercises duplicate spellings, oversized category arrays, long values, normalized telemetry, checkpoint roundtrip and the 16-category ceiling. This bounds evidence storage and processing; it does not claim the reported wheel surfaces are physically correct.
