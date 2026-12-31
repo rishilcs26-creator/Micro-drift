@@ -228,3 +228,12 @@ test('production runtime clears stale map grids and binds the selected open-worl
  assert.match(main,/createCollisionSpatialGridQueryView\(OPEN_WORLD_COLLISION_QUERY\.spatialGrid\)/);
  assert.match(main,/qaFleetRuntime\?\.setMapCollisionQuery\(map\.id/);
 });
+
+
+test('QA fleet runtime is wired to generated open-world road ribbons',()=>{
+  const runtime=readFileSync(new URL('../src/worldDriveQaFleetRuntime.js',import.meta.url),'utf8');
+  assert.ok(runtime.includes("import {MAPS,buildOpenWorldGeometry} from './maps.js'"));
+  assert.ok(runtime.includes('createWorldDriveQaRoutePlans(layout.ribbons)'));
+  assert.ok(!runtime.includes('buildTrackGeometry')&&!runtime.includes('map.route'));
+  assert.ok(runtime.includes('route.width')&&runtime.includes('route.recoveryRoute'));
+});
