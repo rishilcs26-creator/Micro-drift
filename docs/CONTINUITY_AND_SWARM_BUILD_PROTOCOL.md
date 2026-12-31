@@ -581,7 +581,7 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Branch: `build/530-distinct-destination-architecture`.
 - Eleven unique architectural styles now feed the existing instanced architecture renderer: Alpine lodge, coastal modern, canyon adobe, old-growth cabin, lakeside chalet, sunset Mediterranean, redwood timber, heritage brick, industrial port, plains farmstead and frontier stone lodge.
 - Destination profile is passed into the architecture planner; tests cover unique styles, palettes, deterministic plan identity and fallback.
-- Exact-head validation passed on `32905fb90c9945ab6da5d437ee67c44e73e6cd65` (run `52912149473`); merged as `0aea3bb091e2476d202d19c88fa29102ab2e6282`. Pages deployment run `52912212669` is queued; do not call it published until success.
+- Exact-head validation passed on `32905fb90c9945ab6da5d437ee67c44e73e6cd65` (run `52912149473`); merged as `0aea3bb091e2476d202d19c88fa29102ab2e6282`. Exact-commit Pages deployment run `52912212669` succeeded.
 
 
 ## Build 531 — destination tree silhouettes (in progress)
@@ -589,4 +589,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Branch: `build/531-destination-tree-silhouettes`.
 - Added destination-specific canopy shape families, radii/heights and trunk proportions for all eleven maps, while retaining the existing regional leaf palettes and instanced rendering.
 - Main scene now constructs canopy geometries and instance heights from the selected biome profile.
-- Exact-head regression, browser visual inspection and target-PC foliage performance measurement are pending.
+- Exact-head validation passed on `ca48683adf17f4a2fdd30041be5bcc9b30c16dfe` (run `52912494172`); merged as `cb012e25cbefe0b5a8b3532745442bb26649481a`. Exact-commit Pages deployment run `52912634187` succeeded. Browser visual inspection and target-PC foliage performance measurement remain pending.
+
+
+## Build 532 — road surface clearance audit (in progress)
+
+- Branch: `build/532-road-surface-clearance-audit`.
+- Samples every road centreline and both edges against the same authoritative apron height sampler used to construct regional terrain LOD.
+- Reports per-layer minimum vertical clearance for earthwork, emergency shoulder, shoulder and asphalt; exposes violations in runtime snapshot and persistent per-map audit history.
+- Exact-head validation is pending. This is a verification/diagnostics layer, not a claim of browser visual confirmation.

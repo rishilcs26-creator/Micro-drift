@@ -1277,3 +1277,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The renderer builds broadleaf, conifer, umbrella, irregular and low scrub canopy geometry from each destination profile; trunk height/radius and canopy placement are profile-driven.
 - Geometry remains shared by the three instanced species groups within each map, preserving instancing and existing foliage wind/translucency shaders.
 - Browser visual review and target-PC vegetation draw-call, memory and frame-time profiling remain required.
+
+
+## Build 532 — runtime road surface clearance audit
+
+- Added `auditOpenWorldRoadSurfaceClearance` to sample each road centreline and both road edges against the authoritative landscape apron height sampler.
+- Reports minimum clearance for earthwork, emergency shoulder, shoulder and asphalt layers, plus per-road violations and sample counts.
+- Integrated the report into the live runtime snapshot and persisted per-map audit history. The audit is diagnostic only and does not mutate geometry or physics.
+- Tests cover a flat road corridor, a terrain intrusion case, invalid input handling and runtime telemetry wiring.
