@@ -1616,3 +1616,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Clear stale collision and terrain sampler bindings on each map rebuild. Only the currently built destination has live rendered-collider and exact rendered-ground QA at a time; the other ten continue generated-road and analytical terrain coverage until selected.
 - Preserve six driving profiles, 2,200 logical agents, adaptive idle scheduling, checkpoints, surface-aware tyre physics and player-engine isolation. Tests cover route topology/assignment across all eleven destinations, exact tyre callback identity/values, independent collision queries, map binding/clearing and checkpoint continuity.
 - Scope boundary: this does not claim simultaneous full-world physical traversal or target-PC performance. Browser collision feel and target-PC frame/VRAM profiling remain required.
+
+
+## Build 582 — connected remote exploration and mixed-use settlements
+
+- `src/openWorldRemoteTrailNetwork.js` adds eight remote scenic access trails and a continuous perimeter loop for each destination, joined to the regional arterial nodes.
+- `src/openWorldSettlementFabric.js` adds a connected local street fabric to all eight outer settlements: one main street, two cross streets, one market lane and four gateways that terminate on the exact existing settlement perimeter loop.
+- Each outer settlement receives four new district placements: residential, market, workshop and farmstead. The existing architecture planner creates the building clusters with destination-specific palettes, road-clearance placement and streamed LOD.
+- The shared map geometry carries the same paths as rendered ribbons and road descriptors, so road rendering, terrain safety systems and QA route planning can use the same geometry.
+- All-eleven-destination integration coverage is in `tests/openWorldMapExpansion.test.mjs`.
