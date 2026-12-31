@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createLandscapeApronPlan, sampleLandscapeApronFade } from '../src/openWorldLandscapeApron.js';
+import { createLandscapeApronPlan, sampleLandscapeApronFade, sampleLandscapeApronBlend } from '../src/openWorldLandscapeApron.js';
 import { MAPS, buildOpenWorldGeometry } from '../src/maps.js';
 import { getOpenWorldBiomeProfile } from '../src/openWorldBiomeProfiles.js';
 import { getOpenWorldDestinationProfile } from '../src/openWorldDestinationProfiles.js';
@@ -252,4 +252,22 @@ test('main integrates district pads, shared LOD datum, worn road paint and natur
  assert.match(source,/mesh\.position\.y=-\.13/);
  assert.match(source,/batch\.setColorAt\(index,wearTint\)/);
  assert.match(source,/texturedMaterial\(0x526544,'grass',\.98,0,\{bumpScale:\.045\}\)/);
+});
+
+
+test('shared terrain blend curve has zero first and second derivatives at both ends',()=>{
+ const h=1e-4;
+ const atStart=sampleLandscapeApronBlend(0),nearStart=sampleLandscapeApronBlend(h),nearStart2=sampleLandscapeApronBlend(2*h);
+ const atEnd=sampleLandscapeApronBlend(1),nearEnd=sampleLandscapeApronBlend(1-h),nearEnd2=sampleLandscapeApronBlend(1-2*h);
+ assert.equal(atStart,0);assert.equal(atEnd,1);
+ const startSlope=(nearStart-atStart)/h,endSlope=(atEnd-nearEnd)/h;
+ const startCurvature=(nearStart2-2*nearStart+atStart)/(h*h);
+ const endCurvature=(atEnd-2*nearEnd+nearEnd2)/(h*h);
+ assert.ok(startSlope<1e-4&&endSlope<1e-4,'endpoint slope must approach zero');
+ assert.ok(Math.abs(startCurvature)<.02&&Math.abs(endCurvature)<.02,'endpoint curvature must approach zero');
+ for(let i=0;i<=100;i++){
+  const t=i/100,v=sampleLandscapeApronBlend(t);
+  assert.ok(v>=0&&v<=1);
+  if(i>0)assert.ok(v>=sampleLandscapeApronBlend((i-1)/100),'blend remains monotonic');
+ }
 });
