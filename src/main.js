@@ -1148,9 +1148,9 @@ function buildWorld() {
     // The authoritative terrain height field is shared by every visual LOD and
     // by player/QA wheel contacts. Nearby chunks use denser grids; distant chunks
     // step down in powers of two so adjacent chunk borders retain matching samples.
-    const apron=createLandscapeApronPlan({roads:trackData.roads,extent:5000,segments:1024,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+211,roadClearance:34,maxRelief:destinationProfile.relief,edgeFade:destinationProfile.landform==='rolling-prairie'?900:destinationProfile.landform==='marine-cliffs'?520:620,detailExtent:680,detailSeed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+73,detailRoadClearance:34,detailMaxRelief:Math.max(8,Math.min(24,destinationProfile.relief*.16)),landform:destinationProfile.landform});
-    const apronBaseHeightAt=apron.heightAt,importedHeightAt=createImportedMapHeightSampler(map.id,trackData.roads),terrainHeightAt=(x,z)=>Math.max(apronBaseHeightAt(x,z),importedHeightAt?.(x,z)??0);
-    apron.heightAt=terrainHeightAt;
+    const baseApron=createLandscapeApronPlan({roads:trackData.roads,extent:5000,segments:1024,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+211,roadClearance:34,maxRelief:destinationProfile.relief,edgeFade:destinationProfile.landform==='rolling-prairie'?900:destinationProfile.landform==='marine-cliffs'?520:620,detailExtent:680,detailSeed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+73,detailRoadClearance:34,detailMaxRelief:Math.max(8,Math.min(24,destinationProfile.relief*.16)),landform:destinationProfile.landform});
+    const importedHeightAt=createImportedMapHeightSampler(map.id,trackData.roads);
+    const apron=Object.freeze({...baseApron,heightAt:(x,z)=>Math.max(baseApron.heightAt(x,z),importedHeightAt?.(x,z)??0)});
     openWorldTerrainHeightSampler=apron.heightAt;
     // Build the detailed mountain heightfield before terrain consumers and ecology.
     mountainProfile=getOpenWorldMountainProfile(map.id);
