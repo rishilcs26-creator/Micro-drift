@@ -314,3 +314,16 @@ test('terrain LOD wall-time scheduler rejects non-finite clock readings and clam
  assert.equal(changed.length,1,'backwards clock readings are clamped rather than granting an unbounded loop');
  assert.equal(plan.getStats().lastUpdate.elapsedMilliseconds,0);
 });
+
+
+test('terrain LOD reports a wall-time budget stop when elapsed time exactly reaches the allowance',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:2000,chunkSize:500,segments:[32,16,8,4],thresholds:[600,1200,1800]});
+ const times=[0,2,2];
+ const changed=plan.updateBudgeted(1750,0,{maxBuilds:10,maxBuildBytes:Infinity,maxMillisecondsPerTick:2,now:()=>times.shift()??2});
+ const stats=plan.getStats();
+ assert.equal(changed.length,0);
+ assert.equal(stats.lastUpdate.elapsedMilliseconds,2);
+ assert.equal(stats.lastUpdate.wallTimeBudgetExceeded,true);
+ assert.ok(stats.lastUpdate.wallTimeDeferredChunkCount>0);
+ assert.equal(stats.pendingChunks,stats.lastUpdate.wallTimeDeferredChunkCount);
+});
