@@ -300,3 +300,12 @@ Update this handoff and the living system map after every meaningful integration
 - Build 498's exact-commit Pages deployment is run #52902660202; its deployment workflow was queued at the time of this update and must be checked to completion.
 - Build 499 carries the missing Build 496 checkpoint-store validation onto the current mainline: per-agent error, non-finite and off-road counters are bounded by completed steps, and coverage IDs must be unique on save and load.
 - This closes the persisted-store gap while preserving the direct restore gate. Full exact-head validation is required before merge.
+
+
+## Session update — 2026-12-31 (Build 500 terrain buffer-content integrity)
+
+- Build 499 / PR #767 passed exact-head full regression validation run #52902737457 and merged as `f96bf1342fbfae9e84fdd6b14e187dd046b89d1d`.
+- Build 498's exact-commit Pages deployment run #52902660202 completed successfully, including original vehicle model installation, vehicle LOD generation, artifact upload and Deploy to GitHub Pages.
+- Build 500 extends the live terrain runtime audit beyond topology/length checks: it counts non-finite position components, invalid negative/fractional indices and out-of-range indices. The aggregate geometry health flag now fails if any are present.
+- Regression tests inject malformed position/index data and verify the snapshot flags it without mutating the scene.
+- Exact-head full validation is required before merge. The 2,200-agent QA fleet remains infrastructure only and is not active in production gameplay.
