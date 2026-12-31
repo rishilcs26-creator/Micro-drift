@@ -1616,3 +1616,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Clear stale collision and terrain sampler bindings on each map rebuild. Only the currently built destination has live rendered-collider and exact rendered-ground QA at a time; the other ten continue generated-road and analytical terrain coverage until selected.
 - Preserve six driving profiles, 2,200 logical agents, adaptive idle scheduling, checkpoints, surface-aware tyre physics and player-engine isolation. Tests cover route topology/assignment across all eleven destinations, exact tyre callback identity/values, independent collision queries, map binding/clearing and checkpoint continuity.
 - Scope boundary: this does not claim simultaneous full-world physical traversal or target-PC performance. Browser collision feel and target-PC frame/VRAM profiling remain required.
+
+
+## Build 588 — connected remote exploration and mixed-use settlement districts
+
+- `src/openWorldRemoteTrailNetwork.js` supplies eight curved remote scenic trails plus one continuous 64-segment highland perimeter loop for every destination. `src/maps.js` inserts them into the shared `roads` and `ribbons` geometry so rendering, terrain audits and generated-road QA consume identical paths.
+- `src/openWorldSettlementFabric.js` supplies a connected street fabric for each of eight outer settlements: one main street, two cross streets, one market lane and perimeter gateways. Every destination receives 32 local street paths and 32 additional district placements (residential, market, workshop, farmstead).
+- `src/openWorldArchitecture.js` adds dedicated residential, market, workshop and farmstead building programs while preserving destination palettes, road-clearance checks, streaming LOD and existing collision generation.
+- Planner and integration regressions verify determinism, valid geometry, outer-loop endpoint connections, eight trails/one loop and local settlement connectivity across all eleven destinations.
+- The route QA fleet now assigns agents across every generated ribbon, including the new remote and settlement paths. Only the selected map receives live static-collider and exact rendered-ground bindings; the other ten retain generated-road and analytical survey coverage until selected.
