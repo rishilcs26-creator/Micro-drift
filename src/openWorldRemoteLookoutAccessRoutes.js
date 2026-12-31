@@ -7,7 +7,7 @@ export function createOpenWorldRemoteLookoutAccessRoutes({stops=[],width=5.8,max
  for(const stop of stops){
   if(!stop||stop.kind!=='remote-lookout')continue;
   if(routes.length>=maxRoutes)break;
-  if(![stop.x,stop.z,stop.trailX,stop.trailZ,stop.trailWidth,stop.accessGap,stop.remoteTrailIndex].every(finite)||stop.trailWidth<=0||stop.accessGap<0||stop.accessGap>30||!Number.isInteger(stop.remoteTrailIndex)||stop.remoteTrailIndex<0||stop.remoteTrailIndex>7)throw new RangeError('Remote lookout access route geometry is invalid');
+  if(![stop.x,stop.z,stop.trailX,stop.trailZ,stop.trailWidth,stop.width,stop.accessGap,stop.remoteTrailIndex].every(finite)||stop.trailWidth<=0||stop.width<=0||stop.accessGap<0||stop.accessGap>30||!Number.isInteger(stop.remoteTrailIndex)||stop.remoteTrailIndex<0||stop.remoteTrailIndex>7)throw new RangeError('Remote lookout access route geometry is invalid');
   if(seen.has(stop.remoteTrailIndex))throw new RangeError('Remote lookout access route indices must be unique');
   const length=Math.hypot(stop.x-stop.trailX,stop.z-stop.trailZ);
   if(length<stop.trailWidth*.5+stop.width*.5-1||length>stop.trailWidth*.5+stop.width*.5+stop.accessGap+1)throw new RangeError('Remote lookout access route does not meet its trail/deck geometry');
