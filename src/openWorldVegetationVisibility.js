@@ -22,9 +22,22 @@ function updateBatchVisibility(batch,x,z){
   const nextVisible=batch.visible?distanceSq<=batch.exitDistanceSq:distanceSq<=batch.enterDistanceSq;
   const nextDetailVisible=batch.proxyMesh?(batch.detailVisible?distanceSq<=batch.detailExitDistanceSq:distanceSq<=batch.detailDistanceSq):true;
   if(nextVisible===batch.visible&&nextDetailVisible===batch.detailVisible)return false;
+  // Apply both representations as one logical transition. Mesh visibility can
+  // be backed by custom accessors (or renderer wrappers) that throw; never
+  // commit the batch state until both writes have succeeded.
+  const previousMeshVisible=batch.visible&&batch.detailVisible;
+  const previousProxyVisible=batch.proxyMesh?batch.visible&&!batch.detailVisible:false;
+  try{
+    batch.mesh.visible=nextVisible&&nextDetailVisible;
+    if(batch.proxyMesh)batch.proxyMesh.visible=nextVisible&&!nextDetailVisible;
+  }catch(error){
+    // Best-effort rollback of both scene objects. Preserve and rethrow the
+    // original transition error even if a rollback setter also fails.
+    try{batch.mesh.visible=previousMeshVisible;}catch{}
+    if(batch.proxyMesh)try{batch.proxyMesh.visible=previousProxyVisible;}catch{}
+    throw error;
+  }
   batch.visible=nextVisible;batch.detailVisible=nextDetailVisible;
-  batch.mesh.visible=nextVisible&&nextDetailVisible;
-  if(batch.proxyMesh)batch.proxyMesh.visible=nextVisible&&!nextDetailVisible;
   return true;
 }
 
