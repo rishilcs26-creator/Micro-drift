@@ -5,6 +5,17 @@ export function snapshotOpenWorldTerrainRuntime({plan=null,meshes=null,mapId=nul
  if(typeof plan.getStats!=='function')throw new TypeError('Terrain LOD runtime snapshot requires a planner with getStats()');
  const stats=plan.getStats();
  if(!stats||!Number.isInteger(stats.chunkCount)||!Array.isArray(stats.lodCounts))throw new TypeError('Terrain LOD planner returned an invalid stats snapshot');
- const sceneMeshCount=Number.isInteger(meshes?.size)?meshes.size:0;
- return Object.freeze({mapId:typeof mapId==='string'?mapId:null,...stats,sceneMeshCount,sceneMeshCountMatchesPlan:sceneMeshCount===stats.chunkCount});
+ const meshValues=meshes&&typeof meshes.values==='function'?[...meshes.values()]:[];
+ const sceneMeshCount=Number.isInteger(meshes?.size)?meshes.size:meshValues.length;
+ let actualPositionBufferBytes=0,actualIndexBufferBytes=0,missingPositionAttributeCount=0,missingIndexBufferCount=0;
+ for(const mesh of meshValues){
+  const geometry=mesh?.geometry;
+  const positionArray=geometry?.attributes?.position?.array;
+  const indexArray=geometry?.index?.array;
+  if(positionArray&&Number.isFinite(positionArray.byteLength))actualPositionBufferBytes+=positionArray.byteLength;
+  else missingPositionAttributeCount++;
+  if(indexArray&&Number.isFinite(indexArray.byteLength))actualIndexBufferBytes+=indexArray.byteLength;
+  else missingIndexBufferCount++;
+ }
+ return Object.freeze({mapId:typeof mapId==='string'?mapId:null,...stats,sceneMeshCount,sceneMeshCountMatchesPlan:sceneMeshCount===stats.chunkCount,actualPositionBufferBytes,actualIndexBufferBytes,actualGeometryBufferBytes:actualPositionBufferBytes+actualIndexBufferBytes,missingPositionAttributeCount,missingIndexBufferCount,geometryStructureValid:missingPositionAttributeCount===0&&missingIndexBufferCount===0&&sceneMeshCount===stats.chunkCount});
 }
