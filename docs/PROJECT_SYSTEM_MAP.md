@@ -1676,7 +1676,7 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Per-tick load/unload budgets and a hard active/resident capacity bound work. Queue order is priority, distance and stable chunk key.
 - Monotonic operation tokens reject stale asynchronous completions. Dependency pins prevent active gameplay resources from being unloaded; requests renewed during unload are queued for a fresh generation after release.
 - tests/mspChunkLifecycle.test.mjs covers ordering, capacity, cancellation, stale completion, pin/unpin, unload/reload races, immutable snapshots and invalid input.
-- Scope boundary: this scheduler is not yet wired to Three.js terrain, roads, architecture, vegetation, collision or asset disposal. Integrate one streamed layer at a time and prove lifecycle/disposal parity before expanding.
+- Build 599 integrates the scheduler with regional terrain LOD mesh generations through `src/mspTerrainLodLifecycle.js`. The scheduler tracks lifecycle state while `applyTerrainChunk` retains Three.js mesh and GPU-resource ownership. Roads, architecture, vegetation, collision and asset disposal remain separate integration stages.
 
 
 ## Build 594 — terrain-following road reflectors
@@ -1695,15 +1695,6 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Browser traversal and target-PC performance profiling remain pending.
 
 
-## Build 595 — remote lookout access route integration
-
-- `src/openWorldRemoteLookoutAccessRoutes.js` derives eight 5.8 m drivable connectors per destination from each remote trail centreline to its lookout deck (88 connectors across eleven maps).
-- The connectors are inserted into both the authoritative road descriptors and ribbon graph. The road renderer, terrain road-envelope system, lane markings, roadside infrastructure, ambient traffic and autonomous route QA consume the same route geometry.
-- Scenic discovery placement now runs once inside `buildOpenWorldGeometry`. The main renderer consumes the shared nineteen-stop plan instead of independently rebuilding a second plan.
-- Regression tests cover exact endpoints, route/road descriptor parity, malformed and duplicate geometry, and all-eleven-map integration.
-- Browser traversal and target-PC performance profiling remain pending.
-
-
 ## MSP world foundations — Build 598
 
 - `src/mspWorldFoundation.js` derives the eleven-map catalogue from the existing `MAPS` registry; it does not create a competing destination registry.
@@ -1711,3 +1702,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Signed chunk coordinates create stable `mapId:chunkX:chunkZ` identities, deterministic bounds, eight neighbour keys and layer-specific 32-bit seeds.
 - 64 m, 128 m, 256 m and 500 m are exposed as benchmark candidates. 128 m remains experimental; existing 500 m terrain planning tiles are retained.
 - The isolated QA runtime consumes the shared 10 km envelope and 500 m terrain-tile configuration and adds deterministic chunk identity to each agent telemetry sample. This does not yet implement streamed chunk lifecycle or prove target-PC performance.
+
+
+## Build 599 — MSP terrain LOD lifecycle integration
+
+- `src/mspTerrainLodLifecycle.js` connects the deterministic MSP chunk lifecycle scheduler to the existing 100 regional terrain LOD meshes per destination.
+- Each active mesh has a stable `mapId:terrain:chunkId:lod:level` key. Replacement generations load before their prior resident versions are released, with two spare resident slots alongside the 100 active chunks.
+- Existing terrain LOD geometry generation remains capped at two replacements per physics tick. The established `applyTerrainChunk` callback retains Three.js mesh and GPU-resource ownership and disposes replaced geometry; the scheduler owns state/tokens, not GPU payloads.
+- Read-only diagnostics expose resident/loading/unloading counts. Tests cover initial residency, replacement ordering, failed replacement rollback and invalid capacity.
+- This is terrain LOD generation lifecycle management, not player-distance chunk streaming. Other world layers and full disposal ownership remain future integration stages.
