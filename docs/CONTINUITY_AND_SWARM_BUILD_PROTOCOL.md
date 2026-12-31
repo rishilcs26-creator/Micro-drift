@@ -1066,3 +1066,13 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Added tests/mspChunkLifecycle.test.mjs and docs/MSP_CHUNK_LIFECYCLE.md. The scheduler is a tested foundation only; it is not yet wired to Three.js terrain, roads, architecture, vegetation, collision or asset disposal.
 - Next integration slice: wire one streamed layer behind existing terrain LOD budgets, preserve current resource ownership/disposal, and prove queue convergence, scene parity and no stale references before extending to other layers.
 - Exact merged-commit Pages deployment must be checked independently; passing PR CI does not itself prove publication.
+
+## Session update — 2026-12-31 (Build 596 MSP spatial foundations)
+
+- Baseline: main 7d6b4a21222a01ce9a9cdc334004c291059fa528, after Build 595 and the system-map/handoff documentation merge.
+- Ported the deterministic world-foundation work onto the current mainline rather than merging the stale Build 594 branch with documentation conflicts.
+- Added src/mspWorldFoundation.js: one metre-based coordinate contract, eleven-map catalogue derived from MAPS, 10 km bounds, signed chunk conversion, stable mapId:chunkX:chunkZ keys, eight-neighbour identities and deterministic per-layer 32-bit seeds.
+- Exposed 64/128/256/500 m chunk-size candidates. 128 m remains experimental; existing 500 m terrain planning tiles are unchanged.
+- Wired the isolated QA runtime to the shared world config and deterministic per-agent chunk telemetry. Player and QA engines remain isolated; the 2,200-agent fleet remains time-sliced.
+- Added dedicated tests for all eleven map identities, positive/negative boundary ownership, deterministic descriptors and seeds, immutability and invalid inputs. Exact-head full CI is pending.
+- This is spatial identity/configuration integration, not visual chunk streaming. Next: validate exact-head CI, then connect the Build 595 lifecycle scheduler to one layer while preserving terrain LOD rebuild budgets and resource disposal.
