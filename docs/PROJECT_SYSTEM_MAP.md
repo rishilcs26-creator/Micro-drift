@@ -926,3 +926,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Each candidate's position/index typed-array size is calculated before construction. A candidate that would exceed the remaining byte allowance is deferred while later affordable candidates may proceed.
 - The scheduler still respects the per-tick build-count cap; deferred work remains in the desired LOD queue and can converge as later budgets permit.
 - The byte cap covers newly constructed typed-array geometry, not renderer uploads, driver allocations, old geometry awaiting disposal, or total GPU residency.
+
+
+## Live terrain byte-budget integration — Build 489
+
+- The open-world physics update now passes one shared immutable terrain rebuild budget: at most two chunk builds and 96 KiB of new position/index typed-array geometry per physics step.
+- This 96 KiB construction cap is sized to allow two current highest-detail chunk builds (about 84.6 KB combined) while preventing larger batches from allocating without bound.
+- Browser runtime terrain telemetry exposes the active build budget alongside actual scene buffer totals, planner memory estimates, topology and adjacency health.
+- This is a deterministic allocation-work limit, not a frame-time or total GPU-memory guarantee; target-PC profiling remains required.

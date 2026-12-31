@@ -198,3 +198,18 @@ Update this handoff and the living system map after every meaningful integration
 - Candidate geometry typed-array sizes are estimated before allocation; oversized candidates are deferred and affordable candidates can still progress.
 - Added regression coverage for actual returned geometry byte totals, deferred high-detail work, eventual queue convergence and invalid byte-budget inputs.
 - The byte budget is a construction-side typed-array cap, not a total GPU/renderer memory guarantee. Validate on exact PR head before merge.
+
+
+## Session update — 2026-12-31 (Build 489 live terrain byte-budget integration)
+
+- Build 488 merged as `932574a9f60da4c42d98f20e4d1e922a113ab23e` after exact-head full validation run #52900348050 passed.
+- Build 489 wires the new byte-aware terrain LOD scheduler into the live open-world physics update with a shared immutable cap of two chunk builds and 96 KiB of new typed-array geometry per physics step.
+- Runtime QA snapshots now report the active build budget with live terrain geometry, topology and adjacency telemetry.
+- The 96 KiB cap permits two current maximum-detail chunk builds (about 84.6 KB combined); it is an allocation bound, not a total GPU or frame-time guarantee.
+- Validate exact PR head and verify the resulting Pages deployment before describing the integrated runtime build as published.
+
+
+- Build 489 first exact-head validation run #52900504172 found one stale source-contract assertion in `tests/openWorldTerrainPhysicsIntegration.test.mjs`, which still expected the previous inline `{maxBuilds:2}` call. The runtime now correctly passes the shared `OPEN_WORLD_TERRAIN_LOD_BUILD_BUDGET` constant. The assertion is being updated to verify both the shared constant wiring and its two-build/96-KiB values; full validation must rerun on the corrected exact head.
+
+
+- The source-contract assertion has now been updated to match the shared immutable budget constant and explicitly verify the two-build/96-KiB configuration. A literal escaped newline introduced during the first edit was also corrected. The next full validation run must target this final branch head.
