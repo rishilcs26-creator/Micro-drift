@@ -44,3 +44,35 @@ test('all eleven destinations sustain bounded terrain LOD traversal and converge
   assert.ok(builds>0,id+' route traversal exercised terrain LOD transitions');
  }
 });
+
+
+test('all eleven destinations respect the live 96 KiB terrain geometry budget through route convergence',()=>{
+ assert.deepEqual(Object.keys(MAPS),destinationIds);
+ const buildBudget={maxBuilds:2,maxBuildBytes:96*1024};
+ for(const [mapIndex,id] of destinationIds.entries()){
+  const map=MAPS[id];
+  const heightAt=(x,z)=>Math.sin((x+mapIndex*137)*.0011)*8+Math.cos((z-mapIndex*83)*.0013)*11+Math.sin((x+z)*.0007)*3;
+  const plan=createRegionalTerrainLodPlan({heightAt,extent:5000,chunkSize:1000,segments:[32,16,8,4],thresholds:[1250,2750,4250]});
+  const meshes=new Map(plan.chunks.map(chunk=>[chunk.id,makeMesh(chunk)]));
+  let totalBuilds=0,totalBytes=0;
+  const applyBatch=(changed)=>{
+   const bytes=changed.reduce((sum,chunk)=>sum+chunk.positions.byteLength+chunk.indices.byteLength,0);
+   assert.ok(changed.length<=buildBudget.maxBuilds,id+' live per-step chunk count cap');
+   assert.ok(bytes<=buildBudget.maxBuildBytes,id+' live per-step geometry byte cap');
+   totalBuilds+=changed.length;totalBytes+=bytes;
+   for(const chunk of changed)meshes.get(chunk.id).geometry=makeMesh(chunk).geometry;
+   const snapshot=snapshotOpenWorldTerrainRuntime({plan,meshes,mapId:id,buildBudget});
+   assert.deepEqual(snapshot.buildBudget,buildBudget,id+' runtime budget telemetry');
+   assert.equal(snapshot.sceneMeshTopologyMatchesPlan,true,id+' scene topology after budgeted batch');
+   assert.equal(snapshot.geometryStructureValid,true,id+' geometry integrity after budgeted batch');
+  };
+  for(const [x,z] of map.route)applyBatch(plan.updateBudgeted(x,z,buildBudget));
+  let guard=0;
+  const [lastX,lastZ]=map.route.at(-1);
+  while(plan.getPendingCount()>0&&guard++<100)applyBatch(plan.updateBudgeted(lastX,lastZ,buildBudget));
+  assert.equal(plan.getPendingCount(),0,id+' byte-budgeted route queue convergence');
+  assert.ok(totalBuilds>0,id+' route must exercise terrain transitions');
+  assert.ok(totalBytes>0,id+' terrain geometry bytes must be accounted');
+  assert.equal(snapshotOpenWorldTerrainRuntime({plan,meshes,mapId:id,buildBudget}).geometryStructureValid,true);
+ }
+});

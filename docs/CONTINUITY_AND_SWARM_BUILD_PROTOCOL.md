@@ -213,3 +213,11 @@ Update this handoff and the living system map after every meaningful integration
 
 
 - The source-contract assertion has now been updated to match the shared immutable budget constant and explicitly verify the two-build/96-KiB configuration. A literal escaped newline introduced during the first edit was also corrected. The next full validation run must target this final branch head.
+
+
+## Session update — 2026-12-31 (Build 490 all-destination terrain byte-budget soak)
+
+- Build 489 merged as `e8ee0b70226bbe5546f9da17740c76948be5449c` after corrected exact-head validation run #52900657167 passed.
+- Build 489's exact merged commit Pages deployment run #52900744369 is queued/in progress; do not describe it as published until deployment completes successfully.
+- Build 490 adds eleven-destination route traversal using the actual live 2-build / 96 KiB typed-array geometry budget, measuring every returned batch and checking runtime telemetry, scene topology, buffer integrity and queue convergence.
+- This is Node-level planner/scene-registry integration coverage, not browser visual traversal or target-PC benchmarking.
