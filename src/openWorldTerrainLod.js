@@ -23,7 +23,9 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
   let p=0;
   for(let iz=0;iz<=count;iz++)for(let ix=0;ix<=count;ix++){
    const x=x0+ix*step,z=z0+iz*step;
-   const y=heightAt(x,z);\n   if(!Number.isFinite(y))throw new RangeError('Terrain height sampler must return a finite height at every vertex');\n   positions[p++]=x;positions[p++]=y;positions[p++]=z;
+   const y=heightAt(x,z);
+   if(!Number.isFinite(y))throw new RangeError('Terrain height sampler must return a finite height at every vertex');
+   positions[p++]=x;positions[p++]=y;positions[p++]=z;
   }
   let k=0,stride=count+1;
   for(let iz=0;iz<count;iz++)for(let ix=0;ix<count;ix++){
@@ -75,8 +77,9 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
   if(!Number.isFinite(x)||!Number.isFinite(z))return [];
   const candidates=collectDesired(x,z),changed=[];
   for(const candidate of candidates){
+   const rebuilt=buildChunk(candidate.id,candidate.cx,candidate.cz,candidate.lod);
    current.set(candidate.id,candidate.lod);desired.set(candidate.id,candidate.lod);
-   changed.push(buildChunk(candidate.id,candidate.cx,candidate.cz,candidate.lod));
+   changed.push(rebuilt);
   }
   return changed;
  }
@@ -85,8 +88,9 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
   if(!Number.isInteger(maxBuilds)||maxBuilds<1||maxBuilds>100)throw new RangeError('Terrain LOD maxBuilds must be an integer from 1 to 100');
   const candidates=collectDesired(x,z),changed=[];
   for(const candidate of candidates.slice(0,maxBuilds)){
+   const rebuilt=buildChunk(candidate.id,candidate.cx,candidate.cz,candidate.lod);
    current.set(candidate.id,candidate.lod);
-   changed.push(buildChunk(candidate.id,candidate.cx,candidate.cz,candidate.lod));
+   changed.push(rebuilt);
   }
   return changed;
  }
