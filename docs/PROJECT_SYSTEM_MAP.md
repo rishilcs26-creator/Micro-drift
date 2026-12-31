@@ -1456,3 +1456,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Keep the exact minimum centre spacing and outcrop placement results; expose candidate count, spacing checks and hash cell size for profiling.
 - Fix the zero-budget edge case so maxCount=0 cannot accept the first candidate.
 - Add dense-road regression coverage for spacing invariants, bounded local checks and zero-budget behavior.
+
+
+## Build 566 — road-band spatial grade relaxation
+
+- Preserve destination-specific landforms while enforcing local terrain gradient near road corridors using a bounded ring queue over the apron vertex grid.
+- Relax only within a 120–220 m road-distance transition band; per-edge grade allowance blends from 65% of the configured roadside grade to a permissive 3 m/m outside the corridor, so distant mountain landforms are not globally flattened.
+- Use exact spatial-index road distances for arbitrary height samples and a 65% safety envelope for road-adjacent vertex/query heights. Rebuild geometry positions from the relaxed shared height field so visual terrain and physics sampling agree.
+- Temporary queue/flag arrays are bounded by apron vertex count; expose `gradeRelaxationUpdateCount`. Tests cover strict sampled grade, rendered vertex envelope and adjacent-grid edge continuity. Build-time cost and temporary memory require target-PC profiling.
