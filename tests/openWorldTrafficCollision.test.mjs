@@ -34,7 +34,7 @@ test('ambient traffic is wired as bounded gameplay scenery with player collision
  assert.ok(main.includes('sampleOpenWorldTraffic(ambientTraffic.plan,getWorldEnvironmentTime(),player)'));
  assert.match(main,/getOpenWorldCollisionRegistries\(\)\.OPEN_WORLD_TRAFFIC_COLLIDERS=createOpenWorldTrafficColliders\(samples\)/);
  assert.match(main,/sampleTrafficHeadlightResponse\(\{nightBlend:light\.nightBlend/);
- assert.ok(main.includes("getActiveWorldResource('collision')?.setDynamic(getOpenWorldCollisionRegistries().OPEN_WORLD_TRAFFIC_COLLIDERS)"));
+ assert.ok(main.includes("getCommittedWorldResource('collision')?.setDynamic(getOpenWorldCollisionRegistries().OPEN_WORLD_TRAFFIC_COLLIDERS)"));
  assert.match(main,/const ambientTraffic=getWorldEnvironmentState\('ambientTraffic'\)/);
  assert.match(main,/setWorldEnvironmentState\('collisionRegistries',createWorldCollisionRegistries\(\)\)/);
  assert.doesNotMatch(main,/createOpenWorldTestFleet|openWorldTestFleetWorker/);
