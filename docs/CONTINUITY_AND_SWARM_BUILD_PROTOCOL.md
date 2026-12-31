@@ -858,3 +858,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - On mobile, average frame pressure above 24 ms throttles the fleet to one agent per idle callback. Otherwise mobile remains capped at two; desktop retains two while driving and eight while idle, always within the scheduler's 4 ms/1.5 ms wall-time budget.
 - This governor only changes QA workload and does not alter the player's physics timestep. Callback errors or invalid values fall back to a safe clamped budget.
 - Exact-head full regression and Pages deployment required; benchmark frame pacing on target PC hardware before tuning further.
+
+
+## Build 571 — open-world-only QA fleet scheduling
+
+- Keep 200 isolated QA agents per destination, but start/resume the fleet only while `activeGameMode === 'openWorld'`; stop scheduling immediately when the player selects race mode.
+- Centralize lifecycle in `syncQaFleetRuntime()`, call it at boot and on every game-mode change, and retain lazy engine allocation, desktop/mobile time-sliced budgets, local checkpoint persistence and pagehide cleanup.
+- Preserve the Build 570 adaptive frame-pressure budget: desktop and mobile limits remain unchanged, including the one-agent mobile fallback above 24 ms average frame time.
+- Refresh both HTML entrypoint module URLs and add a main-scope regression for initial mode, mode switching, race-mode stop and the 200-agent-per-destination invariant.
+- Audit scope clarification: current agents exercise authored route geometry and periodic nearby off-road excursions, not the complete 10 km × 10 km generated world or every terrain/settlement/scenery collider. Full-world exploration and collision coverage remain an explicit follow-up milestone; do not describe route-corridor telemetry as exhaustive map coverage.
