@@ -1269,3 +1269,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Each kit varies its facade palette, roof silhouette (gable, flat or parapet), and structural details such as porches, chimneys, balconies, timber ribs, loading bays and rooftop plant.
 - The architecture planner stamps destination identity and style onto each generated building; rendering continues through the existing static-box instancer and existing architecture LOD/collision flow.
 - Runtime visual quality, architecture placement review and target-PC draw-call/frame-time measurement remain pending.
+
+
+## Build 531 — destination-specific tree silhouettes
+
+- `openWorldTreeSpecies.js` now defines distinct canopy shape families and dimensions per destination, in addition to the existing regional leaf palettes.
+- The renderer builds broadleaf, conifer, umbrella, irregular and low scrub canopy geometry from each destination profile; trunk height/radius and canopy placement are profile-driven.
+- Geometry remains shared by the three instanced species groups within each map, preserving instancing and existing foliage wind/translucency shaders.
+- Browser visual review and target-PC vegetation draw-call, memory and frame-time profiling remain required.
