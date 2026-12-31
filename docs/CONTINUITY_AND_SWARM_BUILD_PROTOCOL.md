@@ -858,3 +858,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - On mobile, average frame pressure above 24 ms throttles the fleet to one agent per idle callback. Otherwise mobile remains capped at two; desktop retains two while driving and eight while idle, always within the scheduler's 4 ms/1.5 ms wall-time budget.
 - This governor only changes QA workload and does not alter the player's physics timestep. Callback errors or invalid values fall back to a safe clamped budget.
 - Exact-head full regression and Pages deployment required; benchmark frame pacing on target PC hardware before tuning further.
+
+
+## Build 572 — persistent QA event intelligence and coverage export
+
+- Adds a 256-entry bounded event ring for collision, off-road transition, drift transition, recovery and non-finite events, keyed by map and agent and tagged with the active driving profile, position, speed, damage and deviation.
+- Persists the ring to `macro-drift.qa-fleet-events.v1` in browser local storage at the same checkpoint cadence; event data is validated on restore and failures are reported without stopping the fleet.
+- Adds `eventHistory()`, `coverageByMap()` and `exportTelemetry()` to the runtime API, allowing the 2,200-agent fleet's map coverage and per-agent telemetry to be inspected/exported locally.
+- No server upload is implemented. Event history is bounded at 256 entries; browser quota and long-duration target-PC soak tests remain outstanding.
