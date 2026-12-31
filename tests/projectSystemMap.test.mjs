@@ -26,6 +26,8 @@ test('project map discovers local source dependencies, map identities and direct
   assert.match(markdown,/mindmap/);
   assert.match(markdown,/MSP terrain LOD spatial identity/);
   assert.match(markdown,/signed world chunk coordinates/);
+  assert.match(markdown,/MSP road graph and routing/);
+  assert.match(markdown,/at-grade X\/T junctions/);
   assert.match(markdown,/Alpine Valley/);
   assert.match(markdown,/Directly imported by test files/);
  }finally{fs.rmSync(root,{recursive:true,force:true});}

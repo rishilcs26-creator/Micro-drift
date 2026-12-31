@@ -1094,3 +1094,10 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Existing 1,000 m terrain LOD chunks, 100-chunk layout, two-spare transition capacity and per-tick two-build/byte/wall-time budgets are unchanged. The 128 m MSP chunk candidate remains experimental.
 - Added tests for negative signed chunk keys and deferred disposal after lifecycle release. Exact-head CI is pending.
 - Next: validate and merge only on green full suite; then measure actual resident terrain memory and begin one additional world layer with independent disposal ownership.
+
+## Session update — 2026-12-31 (Build 600 complete; Build 601 road graph)
+
+- Build 600 / PR #1034 passed exact-head full validation run #52940091107: 1,566 tests passed, zero failures. Squash merge: ca20cbd62208e44b4888e522b5cc27117df39b90. Exact-commit Pages run #52940234591 completed successfully.
+- Terrain LOD generations now use signed world-coordinate chunk keys from the shared MSP spatial contract and include layer plus LOD generation identity. Old geometry disposal occurs only after the previous lifecycle record is released. Existing 1,000 m terrain LOD chunks and 128 m experimental world chunk candidate remain distinct.
+- Build 601 branch: msp/road-graph-build-601. Added src/mspRoadGraph.js, a deterministic road graph with endpoint clustering, spatial-hash X/T intersection splitting, road metadata, connected-component diagnostics, nearest-node lookup and Dijkstra routing.
+- Build 601 is a pure graph foundation. Minimap, traffic, player navigation and autonomous QA route assignment are not yet wired to it. Exact-head full CI is pending.

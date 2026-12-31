@@ -1718,3 +1718,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Terrain LOD lifecycle keys derive signed world coordinates from the shared MSP spatial contract and append terrain layer plus LOD generation identity; transient array indices are not spatial identity.
 - The Three.js mesh owner returns a disposer for the previous geometry. The lifecycle adapter invokes it only after the previous resident generation is released.
 - The existing 1,000 m terrain LOD mesh chunks and two-spare transition capacity remain unchanged. The separate 128 m world-chunk candidate remains experimental.
+
+## Build 601 — deterministic MSP road graph foundation
+
+- src/mspRoadGraph.js derives a navigation graph from existing road centreline segments without replacing authored geometry.
+- Endpoint clustering and spatial-hash intersection splitting create shared nodes for at-grade X/T junctions. Edges retain road kind, width, source index and geometric length.
+- Immutable diagnostics include connected components, isolated nodes, intersections, total length and per-kind edge counts. Nearest-node lookup and Dijkstra routing support distance or a baseline width-derived time cost.
+- Scope boundary: the graph is not yet wired into the in-game minimap, traffic, player navigation or autonomous QA route selection.
