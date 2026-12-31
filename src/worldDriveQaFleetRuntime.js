@@ -120,7 +120,9 @@ export function createWorldDriveQaFleetRuntime({
  }
  const createAgent=initialAgentState;
  const stepAgent=(state,{mapId,agentIndex,step})=>{
-  const context=getContext(mapId),{map,routes,bounds,survey,landform,surfaceAt,terrainHeightAt,terrainGradeAt}=context;
+  const context=getContext(mapId),{map,bounds,survey,landform}=context;
+  const routes=context.routes??createWorldDriveQaRoutePlans([{kind:'fallback-test-route',width:map.laneWidth??8,closed:true,points:map.route}]);
+  const surfaceAt=context.surfaceAt??(()=>map.offroad||'grass'),terrainHeightAt=context.terrainHeightAt??(()=>0),terrainGradeAt=context.terrainGradeAt??(()=>0);
   const route=Number.isSafeInteger(state.routeIndex)&&state.routeIndex>=0&&state.routeIndex<routes.length?routes[state.routeIndex]:getWorldDriveQaRouteForAgent(routes,agentIndex);state.routeIndex=route.sourceIndex;
   const {segments,totalLength,pointAt}=route;
   if(!state.engine){
