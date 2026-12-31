@@ -184,7 +184,7 @@ test('road surface elevation profile is initialized in parent scope before road-
 
 
 test('isolated 200-per-map QA fleet starts after open-world boot and stops on pagehide',()=>{
-  const fleetImport=main.indexOf("worldDriveQaFleetRuntime.js?v=build-573-worldwide-terrain-survey-1");
+  const fleetImport=main.indexOf("worldDriveQaFleetRuntime.js?v=build-573-worldwide-terrain-survey-1&build-578-surface-aware-swarm-1&build-581-generated-road-surface-aware-qa-fleet-1");
   const syncStart=main.indexOf("function syncQaFleetRuntime(){");
   const initStart=main.indexOf("async function init(){");
   const frameStart=main.indexOf("frame();",initStart);
@@ -219,4 +219,14 @@ test('autonomous QA fleet runs only in open-world mode and pauses for race mode'
   assert.ok(mode.includes('syncQaFleetRuntime()'),'mode changes must update QA fleet scheduling');
   const init=main.match(/async function init\(\)\{([\s\S]*?)\n\}/)?.[1]||'';
   assert.ok(init.includes('syncQaFleetRuntime()'),'initial mode must determine QA fleet startup');
+});
+
+
+test('QA fleet runtime is wired to generated open-world road ribbons',()=>{
+ const runtime=readFileSync(new URL('../src/worldDriveQaFleetRuntime.js',import.meta.url),'utf8');
+ assert.ok(runtime.includes("import {MAPS,buildOpenWorldGeometry} from './maps.js'"));
+ assert.ok(runtime.includes('createWorldDriveQaRoutePlans(layout.ribbons)'));
+ assert.ok(!runtime.includes('buildTrackGeometry')&&!runtime.includes('map.route'));
+ assert.ok(runtime.includes('route.width')&&runtime.includes('route.recoveryRoute'));
+ assert.ok(runtime.includes("surface:map.offroad,surfaceAt"));
 });
