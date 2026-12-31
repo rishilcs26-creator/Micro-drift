@@ -1310,3 +1310,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The shared instanced grass material uses a neutral base colour and destination-authored per-instance palette; blade geometry is generated from the selected profile.
 - Existing wind shader, spatial-cell batching and PC/mobile instance budgets are preserved.
 - Exact-head full regression validation passed on `786b7bfcef76823b827eaf9c083618c073b761d0`; browser visual inspection and target-PC vegetation performance profiling remain pending.
+
+
+## Build 535 — destination-specific road PBR
+
+- Added eleven asphalt response profiles for roughness, normal strength, bump intensity and texture repeat.
+- Main road material retains the destination's existing road tint and shared asphalt albedo/normal/roughness textures, while applying each map's own surface response.
+- No additional road mesh or material layer is introduced; the existing road material path and draw-call structure remain.
+- Visual wet/dry response and target-PC GPU/frame-time effects require browser/PC inspection.
