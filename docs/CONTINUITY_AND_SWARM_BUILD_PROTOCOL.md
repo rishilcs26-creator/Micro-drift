@@ -899,3 +899,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Add regressions for exact coordinate parity, one-plan rendering, three mesh components per post, zero-budget/invalid-input handling, open-world-only wiring, map reset and broadphase insertion. Refresh both entrypoint cache tokens.
 - Preserve Build 573's 2,200-agent route fleet and 41 × 41 analytical biome survey, Build 574's crossing-aware topology audit and Build 575's all-map road-terrain continuity audits. These analytical samples do not claim exact rendered terrain or full physical collider coverage.
 - Exact-head full regression and exact-commit Pages deployment required. Browser collision feel and target-PC profiling remain unverified until inspected on a real browser/PC.
+
+
+## Build 577 — collision broadphase observability
+
+- Add invalid-record and overflow counters to the static collision spatial grid. Records with non-finite coordinates are counted and skipped; colliders exceeding the configured cell budget are retained in the global lists and counted separately.
+- Add `getCollisionSpatialGridStats()` for immutable, on-demand diagnostics: cell count, segment/circle counts, cell references, mean/max occupancy, global overflow, invalid records, cell size and query count.
+- Publish this under `window.__macroDriftRuntime.snapshot().collisionBroadphase`. It is computed only on snapshot requests and does not run inside the frame loop.
+- Add regression tests for normal occupancy, malformed inputs, global overflow, null grids and immutable stats. Refresh the grid import and both HTML entrypoint cache tokens.
+- This improves observability of the static broadphase; it does not replace in-browser collision driving tests or target-PC profiling.
