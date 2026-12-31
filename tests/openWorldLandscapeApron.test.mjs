@@ -55,7 +55,7 @@ test('height sampling matches the exact indexed mesh triangles on both sides of 
   const ix=17,iz=19,a=vertex(ix,iz),b=vertex(ix+1,iz),c=vertex(ix,iz+1),d=vertex(ix+1,iz+1);
   const expected=tx+tz<=1?a*(1-tx-tz)+b*tx+c*tz:b*(1-tz)+c*(1-tx)+d*(tx+tz-1);
   const x=-900+(ix+tx)*step,z=-900+(iz+tz)*step;
-  assert.ok(Math.abs(plan.heightAt(x,z)-expected)<1e-4);
+  assert.ok(Math.abs(plan.coarseHeightAt(x,z)-expected)<1e-4);
  }
 });
 
@@ -137,4 +137,26 @@ test('roadside terrain rise is grade-limited from the flat road-clearance datum'
  assert.equal(plan.maxRoadsideGrade,gradeLimit);
  assert.throws(()=>createLandscapeApronPlan({maxRoadsideGrade:0}),RangeError);
  assert.throws(()=>createLandscapeApronPlan({maxRoadsideGrade:1.1}),RangeError);
+});
+
+test('analytic sub-grid microrelief adds bounded detail while preserving exact apron grid vertices',()=>{
+ const plan=createLandscapeApronPlan({roads:[],extent:900,segments:48,seed:17,maxRelief:20,detailExtent:0});
+ const step=1800/48,ix=17,iz=19,tx=.37,tz=.42,x=-900+(ix+tx)*step,z=-900+(iz+tz)*step;
+ const detailed=plan.heightAt(x,z),coarse=plan.coarseHeightAt(x,z);
+ assert.ok(Math.abs(detailed-coarse)>0.015,'sub-grid residual should add visible terrain variation');
+ assert.ok(Math.abs(detailed-coarse)<=1.16,'microrelief remains tightly bounded');
+ for(const [gx,gz] of [[0,0],[17,19],[48,48],[31,12]]){
+  const wx=-900+gx*step,wz=-900+gz*step;
+  assert.ok(Math.abs(plan.heightAt(wx,wz)-plan.coarseHeightAt(wx,wz))<1e-6,'grid vertices remain continuous');
+ }
+});
+test('sub-grid relief is deterministic, road-faded and has bounded local grade',()=>{
+ const options={roads,extent:900,segments:48,seed:23,roadClearance:34,detailRoadClearance:28,maxRoadsideGrade:.18};
+ const a=createLandscapeApronPlan(options),b=createLandscapeApronPlan(options);
+ const x=120,z=340;
+ assert.equal(a.heightAt(x,z),b.heightAt(x,z));
+ assert.equal(a.heightAt(0,0),0,'road centre remains flat');
+ let maxStep=0;
+ for(let px=-700;px<700;px+=4)maxStep=Math.max(maxStep,Math.abs(a.heightAt(px+1,260)-a.heightAt(px,260)));
+ assert.ok(maxStep<.45,'microrelief must not introduce a sharp roadside grade');
 });
