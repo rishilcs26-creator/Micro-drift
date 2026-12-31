@@ -1,3 +1,11 @@
+## Persistent terrain surface and landform coverage — Build 267
+
+- Each isolated QA agent now records the observed terrain surface at the vehicle and the sampled landform category as separate normalized coverage keys. Values are derived only from runtime terrain samples; the fleet does not invent or infer categories.
+- Surface and landform coverage have independent per-agent caps of 16 each, separate from the existing terrain survey-cell, road-node and spatial-cell limits. Category strings are trimmed, lowercased, sanitized and length-bounded before storage.
+- Per-agent telemetry reports distinct observed surface and landform counts. Per-map snapshots aggregate unique categories across agents, and the category keys survive the existing version-1 checkpoint round trip.
+- Checkpoint validation rejects category-cap violations before restore callbacks. Regression tests cover normalization, per-agent bounds, map aggregation and restored coverage.
+- These metrics report observed category diversity only; they do not prove that every terrain type or landform in a destination has been surveyed or that its collision/tyre-contact material is correct.
+
 ## Bounded persistent autonomous-QA coverage — Build 266
 
 - Per-agent checkpoint coverage now has independent hard caps: 32 road-graph nodes, 128 rendered/biome terrain survey cells and 256 general spatial cells.
