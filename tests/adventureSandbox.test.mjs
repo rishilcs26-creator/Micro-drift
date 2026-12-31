@@ -58,7 +58,7 @@ test('Open World uses a free-roam street grid rather than the race circuit',asyn
  assert.match(maps,/const OPEN_WORLD_PLANS=/);assert.match(maps,/createOpenWorldRegionalRoadPlan/);assert.match(maps,/for\(let x=-1320;x<=1320;x\+=60\)/);assert.match(maps,/for\(let z=-1320;z<=1320;z\+=60\)/);assert.match(maps,/regionalRoads:\{pathCount:regional\.pathCount/);
  assert.match(maps,/rails:\[\],ribbons,colliders:\{segments:\[\],circles:\[\]\}/);
  assert.match(main,/activeGameMode==='openWorld'\?buildOpenWorldGeometry\(map\)/);
- assert.match(main,/else routeCheckpoints=\[\]/);
+ assert.match(main,/else getWorldBuildState\(\)\.routeCheckpoints=\[\]/);
  assert.match(main,/if\(activeGameMode==='openWorld'\)\{resetCar\(\);return;\}/);
 });
 
@@ -185,7 +185,7 @@ test('checkpoint recovery rejects malformed race state without changing it',()=>
 });
 test('race recovery is wired to the checkpoint anchor and does not reset lap progression',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- assert.match(main,/checkpointRecoveryPose\(ACTIVE_MAPS\[activeMapId\]\.route,routeCheckpoints,routeProgressIndex/);
+ assert.match(main,/checkpointRecoveryPose\(ACTIVE_MAPS\[activeMapId\]\.route,getWorldBuildState\(\)\.routeCheckpoints,routeProgressIndex/);
  assert.match(main,/leaves lap, timer and next-gate progress untouched/);
  assert.match(main,/function recoverCar\(/);
 });
