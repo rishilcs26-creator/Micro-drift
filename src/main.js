@@ -998,7 +998,7 @@ function buildWorld() {
   });
   const map=ACTIVE_MAPS[activeMapId];
   const worldBuildContext=worldBuildContextRegistry.begin(map.id);
-
+  const openWorldLayout=activeGameMode==='openWorld'?buildOpenWorldGeometry(map):null,trackData=openWorldLayout||buildTrackGeometry(map);
   openWorldLoopGates=openWorldLayout?.destinationLoopGates??null;
   destinationLoopGateDetector.reset();lastDestinationLoopGateEvent=null;
    const biome=getOpenWorldBiomeProfile(map.id),destinationProfile=getOpenWorldDestinationProfile(map.id);
