@@ -1651,3 +1651,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Candidate search spans the full trail, both sides and multiple roadside offsets to avoid fixed-sample placement failures while preserving district and reserved-stop clearance.
 - All nineteen stops flow through existing landmark/landscape/ecology/wildlife systems; guardrail/sign and plinth collision coverage is extended to all nineteen.
 - Exact-head regression and browser/PC performance validation remain required before merge/release.
+
+
+## Build 592 — drivable remote lookout access
+
+- Each of the eight remote scenic pull-offs per destination now has a dedicated 5.8 m access spur connecting its pull-off anchor directly to the remote scenic trail centreline.
+- The eight spurs are added to the authoritative road descriptors and ribbon graph. Road rendering, terrain road envelopes, road markings, roadside systems, ambient traffic and the autonomous route QA fleet therefore consume the same connected geometry.
+- The access plan is generated once with the nineteen-stop discovery plan in `buildOpenWorldGeometry`; the runtime consumes that integrated plan rather than independently rebuilding a second, potentially divergent set of discovery stops.
+- Regression coverage checks eight access paths, road descriptors and route ribbons on each of the eleven destinations (88 access spurs total), plus deterministic placement and discovery identity.
+- Browser traversal and target-PC frame-time/memory profiling remain required before release.
