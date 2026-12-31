@@ -1103,3 +1103,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The original capture exception takes precedence; otherwise the first restoration exception is rethrown after both restoration attempts.
 - Added fault-injection regressions for visibility restoration failure and simultaneous capture/restoration failure.
 - This is deterministic lifecycle coverage, not proof of successful GPU rendering or driver-level resource health.
+
+
+## PC GPU timer runtime diagnostics — Build 510
+
+- The optional disjoint timer exposes a frozen diagnostic snapshot with pending-query depth/capacity, completed/skipped/invalid sample counts, disjoint events, support/disposal state and last completed GPU time.
+- Browser QA runtime snapshots include this read-only `pcGpuTiming` record alongside terrain and renderer diagnostics.
+- The diagnostics do not create extra GPU queries; they report the timer's existing lifecycle and sample state.
