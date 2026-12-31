@@ -519,3 +519,12 @@ Update this handoff and the living system map after every meaningful integration
 - Treat a detached vehicle subtree as one disposal scope. Never dispose each child independently when geometry/material instances may be shared across wheels, body panels, glass, or interior meshes.
 - Route live vehicle replacement through the same deduplicating disposal entry point used for world rebuilds.
 - Preserve shared primitive geometry and leave GLTF texture lifetime to explicit asset-cache ownership rules.
+
+
+## Build 525 — skinned resource ownership
+
+- Extend the existing scene teardown ownership set to include object.skeleton when it exposes a callable dispose() method.
+- Deduplicate skeletons across the entire detached scene or vehicle subtree before releasing them. Do not dispose skeletons during per-object traversal.
+- Preserve best-effort cleanup and include skeleton counts/disposal counts in the immutable result.
+- This specifically covers skeleton-owned GPU bone textures; it does not authorize disposing arbitrary textures referenced by materials or GLTF caches.
+- Require exact-head regression validation before merge. Node tests do not prove browser GPU-driver memory reclamation.
