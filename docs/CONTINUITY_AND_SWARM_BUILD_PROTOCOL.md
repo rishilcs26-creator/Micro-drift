@@ -613,3 +613,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Add direct regression for 128-segment promotion and all-destination convergence under the production budget. Exact-head CI and target-PC profiling are required before merge.
 
 - Build 533 rebases the Build 532 terrain shader integration onto the latest main because concurrent integration advanced main after PR #833's green exact-head CI. Build 532's exact validation passed on `47d79279bbd811bd85eb706580a8c03784d478cd`; this new branch requires its own exact-head validation.
+
+
+## Build 535 — destination facade integration refresh
+
+- Reapplied the eleven destination-specific facade window families on top of current main, preserving the merged road-clearance audit and destination ground-cover changes.
+- Maintains destination palette identity through the 500 m architecture LOD cell and retains the instanced-box batching path.
+- Carries the Build 533 window-layout, frame, lintel, sill, mullion and entry portal regression coverage forward.
+- Exact-head validation and merge are required before this integration is considered complete.
