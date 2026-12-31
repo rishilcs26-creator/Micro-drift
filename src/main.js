@@ -475,7 +475,7 @@ function makeSurfaceMap(kind){
       for(let i=0;i<Math.round(34*detailDensity);i++){const x=rand()*256,y=rand()*256;ctx.strokeStyle='rgba(255,255,255,.09)';ctx.lineWidth=.45;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+2+rand()*7,y+(rand()-.5)*2);ctx.stroke();}
     }
     if(kind==='gravel'||kind==='rock'){
-      for(let i=0;i<(kind==='gravel'?520:260);i++){const x=rand()*256,y=rand()*256,rx=.6+rand()*(kind==='gravel'?2.8:5.8),ry=rx*(.55+rand()*.65);ctx.fillStyle=rand()>.5?'rgba(255,255,255,.17)':'rgba(25,25,23,.16)';ctx.beginPath();ctx.ellipse(x,y,rx,ry,rand()*Math.PI,0,Math.PI*2);ctx.fill();}
+      for(let i=0;i<Math.round((kind==='gravel'?520:260)*detailDensity);i++){const x=rand()*256,y=rand()*256,rx=.6+rand()*(kind==='gravel'?2.8:5.8),ry=rx*(.55+rand()*.65);ctx.fillStyle=rand()>.5?'rgba(255,255,255,.17)':'rgba(25,25,23,.16)';ctx.beginPath();ctx.ellipse(x,y,rx,ry,rand()*Math.PI,0,Math.PI*2);ctx.fill();}
       if(kind==='rock')for(let i=0;i<Math.round(38*detailDensity);i++){const x=rand()*256,y=rand()*256;ctx.strokeStyle='rgba(35,34,31,.18)';ctx.lineWidth=.6;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(rand()-.5)*20,y+3+rand()*18);ctx.stroke();}
     }
     if(kind==='sand')for(let i=0;i<Math.round(48*detailDensity);i++){const y=rand()*256;ctx.strokeStyle=rand()>.5?'rgba(255,255,255,.14)':'rgba(75,58,35,.08)';ctx.lineWidth=.5+rand()*.8;ctx.beginPath();ctx.moveTo(0,y);ctx.bezierCurveTo(72,y-3,172,y+4,256,y+(rand()-.5)*5);ctx.stroke();}
