@@ -24,3 +24,11 @@ test('rejects unsafe mountain range settings',()=>{
  assert.throws(()=>createDistantMountainRangePlan({peaksPerLayer:4}),RangeError);
  assert.throws(()=>createDistantMountainRangePlan({maxHeight:20}),RangeError);
 });
+
+test('destination width scale changes peak silhouettes deterministically',()=>{
+ const narrow=createDistantMountainRangePlan({seed:7,widthScale:.75});
+ const wide=createDistantMountainRangePlan({seed:7,widthScale:1.4});
+ assert.equal(narrow.widthScale,.75);assert.equal(wide.widthScale,1.4);
+ assert.ok(wide.peaks[0].width>narrow.peaks[0].width);
+ assert.throws(()=>createDistantMountainRangePlan({widthScale:2}),RangeError);
+});
