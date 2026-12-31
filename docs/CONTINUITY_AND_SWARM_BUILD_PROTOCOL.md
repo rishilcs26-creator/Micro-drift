@@ -292,3 +292,11 @@ Update this handoff and the living system map after every meaningful integration
 - Build 498 adds an on-demand immutable per-agent telemetry snapshot. It preserves stable map/agent ordering, exposes diagnostic counters and a sanitized copy of the last sample. Agent state and arbitrary callback fields are not exposed.
 - Regression tests cover stable ordering, nested immutability, state/payload isolation and callback-error summaries. Validate the exact branch head before merge.
 - Next: build isolated route/scenario adapters that consume these snapshots and exercise real terrain/road/handling APIs without sharing or mutating the live player engine. The 2,200 slots remain capacity infrastructure, not active simulation.
+
+
+## Session update — 2026-12-31 (Build 499 checkpoint-store telemetry integrity)
+
+- Build 498 / PR #766 passed exact-head full validation run #52902594106 and merged as `167a6e6e2b0c5ec62381a6f32dc71baeae2b46df`.
+- Build 498's exact-commit Pages deployment is run #52902660202; its deployment workflow was queued at the time of this update and must be checked to completion.
+- Build 499 carries the missing Build 496 checkpoint-store validation onto the current mainline: per-agent error, non-finite and off-road counters are bounded by completed steps, and coverage IDs must be unique on save and load.
+- This closes the persisted-store gap while preserving the direct restore gate. Full exact-head validation is required before merge.
