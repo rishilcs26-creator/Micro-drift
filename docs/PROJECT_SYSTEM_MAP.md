@@ -155,7 +155,7 @@ Repository inventory at the time this map was authored: **216 JavaScript source 
 | Vehicle assets | `src/referenceVehicleModels.js`, `src/vehicleWheelSegmentation.js`, `src/vehicleGrounding.js`, `src/vehiclePBR*.js`, `scripts/*Vehicle*.mjs` | Original GLB loading, wheel diagnostics, fit/grounding, PBR finish and mobile LOD pipeline. |
 | PC visual quality | `src/pc*.js`, `src/postProcessing.js` | PC graphics profiles, adaptive resolution, GPU timing, cascaded shadows, reflections, fog, heat haze and volumetric smoke. |
 | Player/gameplay | `src/inputControls.js`, `src/viewCameras.js`, `src/rivalAI.js`, `src/raceProgression.js`, `src/route*.js`, `src/stunt*.js` | Driving input, camera modes, rival drivers, race flow, routes, recovery and stunts. |
-| QA and diagnostics | `src/worldDriveQaFleetRuntime.js`, `src/worldDriveQaFleet.js`, `src/collisionSpatialGrid.js`, `src/sessionDiagnostics.js`, `src/startupDiagnostics.js` | Isolated 2,200-agent fleet (200 per destination), six driving profiles, analytical 10 km survey and active-map rendered static-collider QA through a separate query cursor; time-sliced, checkpointed and separate from player physics. |
+| Developer validation (not shipped in player UI) | `tests/*.test.mjs`, `src/worldDriveQaFleetRuntime.js`, `src/worldDriveQaFleet.js`, `src/simBot.js` | Offline CI regression and isolated simulation modules only; not imported, started or exposed by the production game. |
 | Build and validation | `scripts/*.mjs`, `tests/*.test.mjs`, `.github/workflows/*.yml` | Asset intake, code checks, regression tests, vehicle diagnostics and deployment. |
 
 ## Destination roster
