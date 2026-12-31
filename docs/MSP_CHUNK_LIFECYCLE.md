@@ -1,0 +1,20 @@
+# MSP Chunk Lifecycle — Build 595
+
+## Scope
+This module is the deterministic lifecycle scheduler for streamed world chunks. It deliberately does not own Three.js objects, collision records, terrain buffers or asset payloads; those systems consume its load/unload operations and retain their own disposal contracts.
+
+## Lifecycle
+`queued → loading → resident → unloading → removed`
+
+- Load operations are bounded by a per-tick budget and resident-capacity limit.
+- Queue order is deterministic: higher priority, shorter distance, then lexical chunk key.
+- Every asynchronous operation carries a monotonically increasing token. Late completions after cancellation or replacement are rejected.
+- Resident chunks can be pinned by active gameplay dependencies. Unload is deferred until all pins are released.
+- A renewed request during unload schedules a fresh generation after the current payload is released.
+- Snapshots are immutable and omit payload references.
+
+## Integration boundary
+The scheduler is an isolated, regression-tested foundation. It is not yet wired to Three.js terrain, architecture, vegetation, roads, collision or audio. Build 596 should integrate it first with a single streamed layer behind existing terrain LOD budgets, then expand only after lifecycle/disposal parity is demonstrated.
+
+## Validation
+`tests/mspChunkLifecycle.test.mjs` covers deterministic priority ordering, capacity, cancellation, stale completion rejection, pin/unpin, unload/reload races, immutable snapshots and invalid budgets.
