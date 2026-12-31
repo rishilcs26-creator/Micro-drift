@@ -10,7 +10,7 @@ test('frame loop reaches input helpers only through module-scope hooks', () => {
   assert.ok(frame.includes('frameSyncInputs();'));
   assert.ok(main.includes('let frameSyncInputs=()=>{},frameClearHeldControls=()=>{},frameClearBoostRequest=()=>{};'));
   assert.ok(main.includes('frameSyncInputs=syncInputs;frameClearHeldControls=clearHeldControls;'));
-  assert.ok(main.includes("function togglePause(trigger={source:'unknown'}){if(!state.started)return;lastPauseAction="));
+  assert.ok(main.includes('function togglePause(){if(!state.started)return;setDrivingSession(false);}'));
 });
 
 test('helpers used by gear, boost, and load UI and phone touch are declared', () => {
@@ -18,21 +18,12 @@ test('helpers used by gear, boost, and load UI and phone touch are declared', ()
   assert.ok(main.includes('driveTouchId=null'));
 });
 
-test('runtime snapshot reports frame, physics, input and JavaScript errors', () => {
-  assert.ok(main.includes('window.__macroDriftRuntime={snapshot:'));
-  assert.ok(main.includes('runtimeFrameCount++'));
-  assert.ok(main.includes('runtimePhysicsStepCount++'));
-  assert.ok(main.includes("addEventListener('error'"));
-  assert.ok(main.includes("addEventListener('unhandledrejection'"));
-  assert.ok(main.includes('lastRuntimeError'));
-  assert.ok(main.includes('lastRuntimeErrorStack'));
-  assert.ok(main.includes('event.error?.stack'));
-  assert.ok(main.includes('event.reason?.stack'));
-  assert.ok(main.includes('errorStack:snap.lastRuntimeErrorStack'));
-  assert.ok(main.includes('lastPhysicsStepAt'));
-  assert.ok(main.includes('collisionBroadphase:getCollisionSpatialGridStats(OPEN_WORLD_COLLISION_QUERY.spatialGrid)'));
+test('player-facing testing tools and production QA simulation are absent',()=>{
+  for(const token of ['createWorldDriveQaFleetRuntime','createSimBot','simBot.beforeStep','simBot.afterStep','window.__macroDriftRuntime','window.__macroDriftQaFleet','syncQaFleetRuntime','runDriveDiagnosticsBtn','runtimeDiagnosticsReport'])assert.ok(!main.includes(token),'production main must not include '+token);
+  const open=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  const race=readFileSync(new URL('../classic-race.html',import.meta.url),'utf8');
+  for(const html of [open,race])for(const token of ['background testing-car','QA tools','drive-diagnostics','runtime-diagnostics','runDriveDiagnosticsBtn','runtimeDiagnosticsReport'])assert.ok(!html.includes(token),'player HTML must not include '+token);
 });
-
 
 test('scene resource cleanup uses deduplicated scene teardown and preserves single-object cleanup',()=>{
   assert.ok(main.includes('function disposeSceneResources(root)'));
