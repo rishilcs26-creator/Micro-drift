@@ -1076,3 +1076,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Direct checkpoint restoration now requires safe integers for scheduler totals, cursor and every per-agent count, including collision totals.
 - Aggregate step/error sums are checked for safe-integer precision before any agent restoration callback can run.
 - This aligns the fleet's direct restore gate with the checkpoint-store schema validator and prevents bypassing storage validation with an in-memory object.
+
+
+## PC cascaded-shadow disposal lifecycle — Build 509
+
+- Cascaded-shadow state now has an explicit disposed guard. Repeated disposal is a no-op, and material setup, profile changes, updates and resize calls cannot mutate a disposed CSM.
+- Teardown attempts every cascade shadow-map release, CSM disposal/removal, material callback restoration and sun-state restoration even if one cleanup operation throws; the first cleanup error is rethrown after best-effort cleanup.
+- This prevents repeated resource release and reduces the chance of leaving the original sun hidden after a disposal exception.
