@@ -1595,3 +1595,13 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Inner-district POI placement precomputes road centreline endpoints and AABBs once, then uses AABB lower bounds to skip exact point-to-segment checks that cannot beat the current nearest-road distance. Selection semantics remain exact; immutable `poiPlacementStats` report distance checks and the former naive upper bound.
 - Added an integration regression that constructs all eleven actual destination geometries and checks valid road segments, connected road components, four inner POIs and the deterministic 2,025-site search.
 - Grade separation remains a limitation: current road records do not carry bridge/tunnel layer metadata, so geometric crossings are treated as at-grade. Browser visual review and target-PC build-time/memory profiling remain required.
+
+
+## Build 580 — autonomous QA on generated open-world road ribbons
+
+- Correct the fleet route source: the open-world-only QA fleet previously followed the compact MAPS.route circuit and its track geometry, not the generated free-drive road network.
+- Build deterministic per-agent route plans from every buildOpenWorldGeometry(map).ribbons entry. Closed ribbons loop; open roads are traversed in both directions. Distribute 200 agents per map across available ribbons and use each ribbon's actual width for lane following, off-road classification, probe distance and recovery.
+- Persist and restore stable route identity with each agent checkpoint. Expose route index, kind and width in sanitized telemetry.
+- Preserve six handling profiles, isolated physics engines, adaptive frame-pressure scheduling and the 41 × 41 biome survey.
+- Add route-plan tests for open/closed roads, invalid geometry and all eleven destination ribbon sets; add runtime and source-wiring tests proving QA agents reach arterial/distributor/regional-loop roads.
+- Scope limitation: buildOpenWorldGeometry exposes road ribbons but its base collider set is empty. This increases driving coverage across generated roads, not complete building/bridge/terrain/scenery collision coverage. Browser driving inspection and target-PC profiling remain required.
