@@ -3,7 +3,7 @@
 **Last refreshed:** 2026-12-31  
 **Canonical repository:** https://github.com/rishilcs26-creator/Micro-drift  
 **Canonical branch:** `main`  
-**Verified main HEAD at refresh:** `b14a3559d8098a183d82643e6d627755383f8c8c`
+**Verified main HEAD at refresh:** `17466bad8ca8b9365205e94af438df9f7f47763c`
 
 This repository, not a long ChatGPT transcript, is the durable source of truth. A new chat/developer must resume from this file and `docs/PROJECT_SYSTEM_MAP.md` without asking the user to repeat decisions.
 
@@ -598,3 +598,16 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Samples every road centreline and both edges against the same authoritative apron height sampler used to construct regional terrain LOD.
 - Reports per-layer minimum vertical clearance for earthwork, emergency shoulder, shoulder and asphalt; exposes violations in runtime snapshot and persistent per-map audit history.
 - Exact-head validation is pending. This is a verification/diagnostics layer, not a claim of browser visual confirmation.
+
+
+## Build 532 — road-to-terrain clearance audit integrated
+
+- Main advanced to `17466bad8ca8b9365205e94af438df9f7f47763c` with PR #828, adding live road-surface clearance auditing. The high-detail terrain branch is based on this newer main and preserves that audit.
+
+## Build 529 — budget-compatible high-detail terrain (in progress)
+
+- Branch: `build/529-high-detail-terrain-latest-main`.
+- Rebased from the latest main after road clearance audit integration so no current road or world-content work is lost.
+- Increase near-field LOD to 128/64/32/16; raise the rebuild byte budget to 1664 KiB while retaining the 3 ms wall-time and two-build caps.
+- Include generated normal buffers in geometry-byte accounting and live telemetry. The prior 96 KiB budget was smaller than one 64-segment chunk's position/index buffers.
+- Add direct regression for 128-segment promotion and all-destination convergence under the production budget. Exact-head CI and target-PC profiling are required before merge.

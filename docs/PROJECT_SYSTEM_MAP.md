@@ -1285,3 +1285,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Reports minimum clearance for earthwork, emergency shoulder, shoulder and asphalt layers, plus per-road violations and sample counts.
 - Integrated the report into the live runtime snapshot and persisted per-map audit history. The audit is diagnostic only and does not mutate geometry or physics.
 - Tests cover a flat road corridor, a terrain intrusion case, invalid input handling and runtime telemetry wiring.
+
+
+## Build 529 — budget-compatible high-detail terrain
+
+- Near-field terrain chunk LOD now uses a 128/64/32/16 segment ladder, with the 128-segment tier confined to the closest region and the existing power-of-two neighbour relaxation retained.
+- The live byte budget rises to 1664 KiB for up to two rebuilds per tick; the wall-time cap remains 3 ms.
+- Terrain geometry byte accounting includes position, generated normal and index buffers. The previous 96 KiB cap was below the actual geometry size of a 64-segment chunk and could permanently defer the highest detail tier.
+- Runtime telemetry validates normal buffers and reconciles all three geometry buffer classes against planner residency accounting.
+- Regression coverage checks high-detail promotion and all-eleven-destination budgeted convergence. Target-PC frame-time and memory benchmarks remain required.
