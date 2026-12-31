@@ -1725,3 +1725,9 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Endpoint clustering and spatial-hash intersection splitting create shared nodes for at-grade X/T junctions. Edges retain road kind, width, source index and geometric length.
 - Immutable diagnostics include connected components, isolated nodes, intersections, total length and per-kind edge counts. Nearest-node lookup and Dijkstra routing support distance or a baseline width-derived time cost.
 - Scope boundary: the graph is not yet wired into the in-game minimap, traffic, player navigation or autonomous QA route selection.
+
+## Build 602 — MSP road graph runtime integration
+
+- The selected open-world destination now builds the shared MSP road graph from its generated road centreline segments.
+- Runtime diagnostics expose immutable graph topology and connected-component metrics, plus the graph construction duration.
+- This is runtime graph construction and telemetry only. The in-game minimap, traffic, player navigation and autonomous QA route assignment are not yet graph-driven. Startup cost still requires representative-PC profiling.
