@@ -781,3 +781,10 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Build 562 landform work is rebased onto the post-recovery mainline. It preserves startup ordering and boot-error stack reporting while adding eleven distinct terrain macro shapes and the final roadside grade clamp after microrelief.
 - The initial landform test failure measured 0.272 m/m against the configured 0.18 roadside limit; the final sampler clamps against interpolated road distance. Microrelief frequency and road fade were softened; detail-extent regression accounts for the 1.15 m bounded residual.
 - Build 563 exact-head validation pending. Browser map-to-map visual inspection and target-PC CPU/VRAM profiling remain required.
+
+
+## Session update — Build 565 exact roadside grade safety
+
+- Build 563 destination landforms merged as PR #909 (`1a9c226574317a5e21f6b0dd86191932ab9b7150`); exact-head full regression passed. Pages deployment run `52919531429` was queued at the latest check.
+- Follow-up exact-road-distance trial (PR #914) measured 0.198 m/m at 122 m despite clamping to exact road-envelope distance, due to the piecewise terrain/triangle transition. Build 565 ports the exact spatial-index distance clamp and adds a conservative 0.8 safety multiplier to vertex and query grade envelopes.
+- Build 565 adds strict lateral-grade and rendered-vertex envelope regression checks. Exact-head validation required before merge; browser visual review and target-PC terrain profiling remain required.
