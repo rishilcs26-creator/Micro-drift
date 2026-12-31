@@ -14,7 +14,7 @@ This repository, not a long ChatGPT transcript, is the durable source of truth. 
 - Preserve four supplied original GLB cars and embedded materials. PC wheel articulation requires real-asset pivot/isolation validation; mobile vehicle LOD stays static until separately validated.
 - Keep eleven destinations, full-scale terrain/roads, regional infrastructure, off-road traversal, weather, day/night, wildlife and discoveries coherent.
 - Maintain `docs/PROJECT_SYSTEM_MAP.md`; regenerate with `node scripts/generateProjectSystemMap.mjs` and commit generator + generated map together.
-- Production policy: no always-running 200-car QA fleet, workers, telemetry or coverage loops. Keep the player simulation isolated; use deterministic on-demand tests and focused browser diagnostics only.
+- QA policy: preserve the isolated 2,200-agent fleet (200 per each of eleven open-world destinations), six deterministic driving profiles, idle-time scheduling, adaptive frame-pressure governor, local checkpoints and race-mode stop. The fleet must never share or mutate the player's engine. Its current route-corridor and nearby off-road probes are not full 10 km × 10 km world coverage; expand that capability without claiming unmeasured terrain/settlement collision validation.
 
 ## Why progress appeared slow
 At this snapshot the repository had **30 open pull requests**, including duplicate/overlapping feature branches. Several Actions workflows were queued/running; the recent height-fog effort had duplicate branches/PRs and repeated failed, cancelled and successful runs. This creates stale branch bases, duplicated CI cost, merge conflicts and context switching. The bottleneck is integration throughput and repeated rediscovery—not a shortage of feature ideas.
@@ -866,3 +866,13 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Centralize lifecycle in `syncQaFleetRuntime()`, call it at boot after the render loop is established and on every game-mode change, and retain lazy engine allocation, Build 570 adaptive frame-pressure budgets, local checkpoint persistence and pagehide cleanup.
 - Refresh both HTML entrypoint module URLs and add regressions for initial mode, mode switching, race-mode stop, six-profile integration and the 200-agent-per-destination invariant.
 - Audit scope clarification: current agents exercise authored route geometry and periodic nearby off-road probes, not the complete 10 km × 10 km generated world or every terrain/settlement/scenery collider. Full-world exploration and collision coverage remain an explicit follow-up milestone; do not describe route-corridor telemetry as exhaustive map coverage.
+
+
+## Build 573 — full-scale road delineator collision integration
+
+- Audit finding: `buildRoadDelineators()` emitted visible posts outside the road shoulder but the production comments explicitly classified them as scenery-only. Their small bases/posts were therefore absent from the open-world static collision grid.
+- Build one deterministic `createRoadDelineatorPlan(trackData.roads)` per destination and pass that exact immutable array to both mesh construction and the existing bounded road-reflector collision adapter. This prevents visual/collision placement drift.
+- In open-world mode only, convert up to 160 plan posts into 0.24 m collision circles. Reset the collider set at every map rebuild and add its circles to the static spatial broadphase. The classic race path keeps its original collision behaviour.
+- Add regressions for exact coordinate parity, one-plan rendering, three mesh parts per post, cap/radius/kind, open-world-only wiring, reset and broadphase insertion. Refresh both entrypoint cache tokens.
+- QA fleet remains isolated at 200 agents per destination. Existing six profiles still exercise route geometry and periodic nearby probes; complete 10 km × 10 km terrain/settlement collision exploration remains a distinct follow-up milestone.
+- Validation target: full Node regression, exact-head Actions success, exact merged-commit Pages deployment. Browser collision feel and target-PC profiling remain unverified until inspected on a real browser/PC.
