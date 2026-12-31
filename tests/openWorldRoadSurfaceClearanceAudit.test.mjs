@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {createLandscapeApronPlan} from '../src/openWorldLandscapeApron.js';
 import {getRoadSurfaceElevationProfile} from '../src/roadSurfaceElevation.js';
 import {auditOpenWorldRoadSurfaceClearance} from '../src/openWorldRoadSurfaceClearanceAudit.js';
@@ -22,4 +23,11 @@ test('audit rejects malformed roads, samplers and elevation profiles',()=>{
  assert.throws(()=>auditOpenWorldRoadSurfaceClearance(null,()=>0,getRoadSurfaceElevationProfile(true)),TypeError);
  assert.throws(()=>auditOpenWorldRoadSurfaceClearance(roads,()=>0,{}),RangeError);
  assert.throws(()=>auditOpenWorldRoadSurfaceClearance(roads,()=>NaN,getRoadSurfaceElevationProfile(true)),TypeError);
+});
+
+test('runtime exposes and persists the road clearance audit for each open-world map',async()=>{
+ const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(source,/auditOpenWorldRoadSurfaceClearance\(trackData\.roads,apron\.heightAt,getRoadSurfaceElevationProfile\(true\)/);
+ assert.match(source,/roadSurfaceClearanceAudit:openWorldRoadSurfaceReport/);
+ assert.match(source,/roadSurfaceClearanceAudit:openWorldRoadSurfaceReport,waterNetworkAudit/);
 });
