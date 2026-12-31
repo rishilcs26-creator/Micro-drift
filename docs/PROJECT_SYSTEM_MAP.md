@@ -1,3 +1,11 @@
+## Bounded persistent autonomous-QA coverage — Build 266
+
+- Per-agent checkpoint coverage now has independent hard caps: 32 road-graph nodes, 128 rendered/biome terrain survey cells and 256 general spatial cells.
+- New coverage is deduplicated before insertion and stops growing when its category reaches the cap; road, terrain and spatial evidence remain separate rather than competing for one undifferentiated limit.
+- Checkpoint validation rejects over-cap category data before invoking any agent restore callback. Existing checkpoint schema remains version 1 and the current telemetry fields are unchanged.
+- Regression coverage drives an agent through more than each configured terrain/spatial allowance, checks the retained totals, round-trips the checkpoint and rejects tampered over-cap checkpoints.
+- This bounds persistent coverage growth for long-running 200-agent-per-map fleets; it does not cap step/error counters or prove the underlying map geometry is complete.
+
 ## Imported-map semantic evidence provenance — Build 265
 
 - Classification now records each semantic label with its origin: mesh name, ancestor name, mesh/ancestor metadata, material name or material metadata. Normalized labels remain available for backward-compatible summaries.
