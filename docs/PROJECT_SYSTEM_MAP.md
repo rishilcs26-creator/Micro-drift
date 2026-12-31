@@ -1899,3 +1899,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The route order is Big Sur → Waikiki 01 → Waikiki 02 → Waikiki 03 → Waikiki 04 → Waikiki 05 → Waikiki 06 → Agumbe → Waikiki 07 → Big Sur.
 - Added deterministic tests for closure, complete destination coverage, rotated starting points and invalid/unknown map IDs.
 - This commit establishes and tests the destination-level loop graph. Seamless in-world boundary streaming and physical inter-map connector road geometry are still separate integration work; they are not claimed complete by this topology layer.
+
+## Rebuild slice — full-scale destination loop connector roads
+
+- Added inbound and outbound perimeter connector road paths for each of the nine imported destinations. Each destination's outbound gate points to the next destination in the closed loop; its inbound gate is paired with the previous destination.
+- Connector paths begin at the existing regional outer-ring nodes and extend to a perimeter gate at 4,960 metres from the map origin. The road paths are fed through the existing open-world road/ribbon build, so they are part of the road data rather than decorative overlays.
+- Connector roads retain the existing open-world metre scale and are included in the road graph/road surface build through the existing track-data pipeline. Original imported 3MF geometry and the established 6.25 asset transform remain untouched.
+- The active world build now retains the current destination's inbound/outbound gate metadata for the next transition-controller integration.
+- This slice builds the physical connector approaches and gate metadata. Runtime cross-map streaming/vehicle-preserving handoff is not yet implemented; no claim of seamless driving between separate loaded scenes is made.
