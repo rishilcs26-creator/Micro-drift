@@ -46,6 +46,8 @@ test('project map renderer explicitly documents that inventories are not proof o
   assert.match(markdown,/paired reflective edge posts/i);
   assert.match(markdown,/MSP world foundations/i);
   assert.match(markdown,/128 m remains experimental/i);
+  assert.match(markdown,/MSP world foundations/i);
+  assert.match(markdown,/128 m remains experimental/i);
   assert.match(markdown,/Terrain-following road reflectors/i);
   assert.match(markdown,/sampleOpenWorldGroundHeight\(post.x, post.z\)/i);
  }finally{fs.rmSync(root,{recursive:true,force:true});}
