@@ -3,7 +3,7 @@
 **Last refreshed:** 2026-12-31  
 **Canonical repository:** https://github.com/rishilcs26-creator/Micro-drift  
 **Canonical branch:** `main`  
-**Verified main HEAD at refresh:** `6df1422f6f67853979d7eba03f71201b8c803069`
+**Verified main HEAD at refresh:** `b224af11523bfb8e449a20cc7149821511ceb43e`
 
 This repository, not a long ChatGPT transcript, is the durable source of truth. A new chat/developer must resume from this file and `docs/PROJECT_SYSTEM_MAP.md` without asking the user to repeat decisions.
 
@@ -14,7 +14,7 @@ This repository, not a long ChatGPT transcript, is the durable source of truth. 
 - Preserve four supplied original GLB cars and embedded materials. PC wheel articulation requires real-asset pivot/isolation validation; mobile vehicle LOD stays static until separately validated.
 - Keep eleven destinations, full-scale terrain/roads, regional infrastructure, off-road traversal, weather, day/night, wildlife and discoveries coherent.
 - Maintain `docs/PROJECT_SYSTEM_MAP.md`; regenerate with `node scripts/generateProjectSystemMap.mjs` and commit generator + generated map together.
-- Production policy: no always-running 200-car QA fleet, workers, telemetry or coverage loops. Keep the player simulation isolated; use deterministic on-demand tests and focused browser diagnostics only.
+- QA policy: preserve the isolated 2,200-agent fleet (200 per each of eleven open-world destinations), six deterministic driving profiles, idle-time scheduling, adaptive frame-pressure governor, local checkpoints and race-mode stop. The fleet must never share or mutate the player's engine. Its 41 × 41 analytical biome-envelope survey is separate from route driving; it is not exact rendered terrain height or physical full-world collider traversal.
 
 ## Why progress appeared slow
 At this snapshot the repository had **30 open pull requests**, including duplicate/overlapping feature branches. Several Actions workflows were queued/running; the recent height-fog effort had duplicate branches/PRs and repeated failed, cancelled and successful runs. This creates stale branch bases, duplicated CI cost, merge conflicts and context switching. The bottleneck is integration throughput and repeated rediscovery—not a shortage of feature ideas.
@@ -62,20 +62,17 @@ ChatGPT has finite context per conversation; game code cannot remove that platfo
 - “Keep building”, “swarm it” and “bulk build” mean continue through implementation, integration, regression tests and validation—not stop at a plan or tiny patch.
 
 ## Current snapshot and recovery queue
-Main at refresh: `39d1b263e7b3298e466047c24039ea35c0887280`. The open-PR list was large and included many long-lived branches. PC volumetric-cloud PR #695 had merged to main; its Actions workflows were still in progress at inspection.
 
-- **#698** `build/pc-height-fog-aerial-perspective-mainline`: height-fog work; multiple Actions runs included failures and successes. Inspect failures and validate current head before merge.
-- **#696** `build/pc-height-fog-aerial-perspective`: duplicate/earlier height-fog PR. Do not integrate both copies.
-- **#697** `fix/live-wheel-pivot-runtime-gate`: validate against latest main and all four original GLBs.
-- **#699** `build/continuous-qa-coverage-ledger-mainline`: reconcile with existing QA implementation; avoid duplicate telemetry.
-- Older terrain, architecture/environment streaming, mountain and QA-intelligence PRs need unique-value and stale-base review; never blindly merge.
+- Main baseline for Build 575: `b224af11523bfb8e449a20cc7149821511ceb43e` (Build 574 crossing-aware regional road topology audit), following Build 573's 41 × 41 full-world biome survey swarm. Build 573's exact-commit Pages deployment succeeded; validate the road-topology commit's exact CI/deployment independently before describing it as published.
+- The earlier delineator collision PRs #952 and #955 were closed because main advanced with independent world-survey and road-topology integration. Build 575 is based directly on the current mainline and preserves both.
+- Keep the active PR queue small. Inspect stale photo-mode, terrain, vehicle-wheel and visual branches for unique value before integration; do not blindly merge old branches or duplicate work.
 
 Priority:
-1. Stabilize integration queue; remove duplicates and triage exact-head CI failures.
-2. Complete original-GLB wheel articulation with PC/mobile separation.
-3. Complete coherent PC visual stack: clouds + height fog + HDR/lighting/shadows/reflections; browser inspect and profile.
-4. Complete QA coverage/telemetry persistence and use fleet results for regression fixes.
-5. Resume full-scale world/environment streaming and content expansion against measurable budgets.
+1. Finish Build 575 plan-shared road delineator collision integration and full exact-head regression.
+2. Expand exact rendered-heightfield and generated-collider validation beyond analytical biome samples.
+3. Complete original-GLB wheel articulation with PC/mobile separation and validate all four supplied assets.
+4. Complete coherent PC visual stack and inspect it in browser; benchmark target-PC GPU/CPU/VRAM.
+5. Continue world collision, water-boundary and off-road traversal coverage across all eleven destinations.
 
 ## Validation and release
 Documented suite:
@@ -883,3 +880,14 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Add focused X/T crossing, isolated-island, tolerance and invalid-segment regressions.
 - Require zero malformed road segments and a single connected component for each of the eleven generated open-world destinations.
 - Limitation: road records lack vertical layer metadata, so all geometric crossings are treated as at-grade; future bridges/tunnels need explicit elevation/layer semantics. Browser junction inspection and target-PC profiling remain separate validation tasks.
+
+
+## Build 575 — full-scale road delineator collision integration
+
+- Audit finding: `buildRoadDelineators()` emitted visible posts outside the road shoulder but main runtime explicitly classified them as scenery-only. Their bases/posts were absent from the open-world static collision grid.
+- Build one deterministic `createRoadDelineatorPlan(trackData.roads)` per destination and pass that exact immutable array to both mesh construction and the existing bounded road-reflector collision adapter.
+- In open-world mode only, convert up to 160 posts into 0.24 m collision circles. Reset on every map rebuild and add circles to the static spatial broadphase; classic race collision behaviour is unchanged.
+- Harden the planner: integer nonnegative budgets, positive finite minimum spacing and correct empty output for `maxPosts: 0`.
+- Add regressions for exact coordinate parity, one-plan rendering, three mesh components per post, zero-budget/invalid-input handling, open-world-only wiring, map reset and broadphase insertion. Refresh both entrypoint cache tokens.
+- Preserve Build 573's 2,200-agent route fleet and 41 × 41 analytical biome survey, plus Build 574's crossing-aware topology audit. These analytical samples do not claim exact rendered terrain or full physical collider coverage.
+- Exact-head full regression and exact-commit Pages deployment required. Browser collision feel and target-PC profiling remain unverified until inspected on a real browser/PC.
