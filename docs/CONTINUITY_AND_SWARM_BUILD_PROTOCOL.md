@@ -86,3 +86,12 @@ Inspect actual workflow files and current Actions status. Only share a preview a
 
 ---
 Update this handoff and the living system map after every meaningful integration batch.
+
+
+## Session update — 2026-12-31 (integration batch)
+
+- Main before this batch: `b28eec27c1c63e25279c4463617a5fa31a958ab1`.
+- Merged PR #736, **Remove duplicate destination building collision proxies**, by squash. Merge commit: `0a96d437bee0b68e78f3ae06f95fc14d65d2c753`.
+- The duplicate legacy building-wall proxy registration is removed. The orientation-aware `createOpenWorldArchitectureColliders(architecturePlan)` remains the single building-collision owner; full visual building detail/HLOD and collision footprints remain separate.
+- Exact PR head `e151bcea5c83590bfe6a8c4def26bc24b7744b46` passed the GitHub Actions **Validate game code** workflow (run #3593). The main-branch GitHub Pages deployment for merge commit `0a96d437bee0b68e78f3ae06f95fc14d65d2c753` is queued at time of this update; it is not yet a published-build confirmation.
+- Next integration priority: reconcile stale open PRs against current main rather than merging old stacked bases; then continue original-GLB wheel articulation and the integrated PC visual stack. Keep the production 200-car QA fleet disabled.
