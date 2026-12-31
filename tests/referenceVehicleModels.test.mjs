@@ -21,7 +21,7 @@ test('browser loader runs the live pivot gate and restores the full GLB on a fai
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
-import {REFERENCE_VEHICLE_MODELS,getReferenceVehicleAssetSource,resolveReferenceVehicleAssetUrl,resolveMobileVehicleManifestUrl,getReferenceVehicleLoadMode,getReferenceVehicleWheelDiagnostics,preserveCompleteVehicleOnWheelRecoveryFailure,loadReferenceVehicleModel,resetVehicleWheelEntries,hideProceduralVehiclePartsBehindReferenceModel,disposeReferenceVehicleModel,prepareOriginalGLBMeshes} from '../src/referenceVehicleModels.js';
+import {REFERENCE_VEHICLE_MODELS,getReferenceVehicleAssetSource,resolveReferenceVehicleAssetUrl,resolveMobileVehicleManifestUrl,getReferenceVehicleLoadMode,getReferenceVehicleWheelDiagnostics,preserveCompleteVehicleOnWheelRecoveryFailure,loadReferenceVehicleModel,resetVehicleWheelEntries,hideProceduralVehiclePartsBehindReferenceModel,restoreReferenceVehicleRenderVisibility,disposeReferenceVehicleModel,prepareOriginalGLBMeshes} from '../src/referenceVehicleModels.js';
 
 test('four supplied GLB references are mapped to the correct garage vehicles',()=>{
  assert.deepEqual(Object.keys(REFERENCE_VEHICLE_MODELS),['timeAttack','outlaw','kei','jdm']);
@@ -305,4 +305,28 @@ test('failed GLB cleanup removes the model from its actual host parent',()=>{
  const source=readFileSync(new URL('../src/referenceVehicleModels.js',import.meta.url),'utf8');
  assert.match(source,/if\(model\?\.parent\)model\.parent\.remove\(model\)/);
  assert.doesNotMatch(source,/if\(model\?\.parent===chassis\)chassis\.remove\(model\)/);
+});
+
+
+test('Build 246 restores hidden GLB mesh, ancestor and material visibility before fallback replacement',()=>{
+ const material={visible:false};
+ const mesh={name:'body-mesh',isMesh:true,geometry:{},material,visible:false,parent:null};
+ const hiddenGroup={name:'hidden-export-group',visible:false,children:[mesh],parent:null};
+ const root={name:'vehicle-root',visible:true,children:[hiddenGroup],traverse(callback){
+  const visit=node=>{callback(node);for(const child of node.children||[])visit(child);};
+  visit(this);
+ }};
+ hiddenGroup.parent=root;mesh.parent=hiddenGroup;
+ const result=restoreReferenceVehicleRenderVisibility(root);
+ assert.deepEqual(result,{meshCount:1,repairedMeshCount:1,repairedAncestorCount:1,repairedMaterialCount:1,renderable:true});
+ assert.equal(mesh.visible,true);
+ assert.equal(hiddenGroup.visible,true);
+ assert.equal(material.visible,true);
+});
+
+test('Build 246 rejects a cloned GLB with no renderable mesh geometry before hiding fallback bodywork',()=>{
+ const source=readFileSync(new URL('../src/referenceVehicleModels.js',import.meta.url),'utf8');
+ assert.match(source,/const renderVisibility=restoreReferenceVehicleRenderVisibility\(model\)/);
+ assert.match(source,/if\(!renderVisibility\.renderable\)throw new Error\('Imported vehicle contains no renderable mesh geometry'\)/);
+ assert.match(source,/diagnostics\.renderVisibility=renderVisibility/);
 });
