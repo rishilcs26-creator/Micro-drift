@@ -567,3 +567,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - The terrain LOD renders at `heightAt(x,z)` (zero in road corridors), while the road stack used negative Y offsets. That puts asphalt and its shoulders under the terrain mesh.
 - Added a stepped positive elevation profile for open-world earthwork, emergency shoulder, shoulder and asphalt; legacy circuit offsets remain unchanged.
 - Regression tests cover the elevation stack and main-scene wiring. Exact-head CI, road intersection review and deployed visual confirmation are still pending.
+
+
+## Build 530 — destination-specific architectural identity
+
+- Added eleven authored facade palettes to `src/openWorldArchitecture.js`, keyed to the existing destination IDs. Alpine, coastal, canyon, forest, lakeside, sunset, redwood, heritage, industrial, prairie and frontier settlements now use distinct wall, stone, glazing, roof, canopy and service-structure colours.
+- Architecture plans carry their immutable destination palette through the 500 m detail-LOD cell handoff. The same shared geometry/build path remains in use; no per-building draw-call explosion is introduced.
+- Added tests for eleven unique palettes, immutable profiles, plan propagation, renderer material selection and safe unknown-destination fallback.
+- This changes the authored material palette, not the underlying building geometry kit. More distinct silhouettes, locally appropriate architectural props, texture variation and runtime visual review remain future work.
+- Exact-head CI and deployment are pending; do not present this branch as published.
