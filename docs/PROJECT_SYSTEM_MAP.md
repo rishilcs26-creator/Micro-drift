@@ -2177,3 +2177,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The live repair packet's bounded history showed the studio opening twice and closing twice, while the final menu was visible with the garage view inactive. Inspection found `showMenuTab('mods')` returned early before activating the Mods menu tab/view, hiding the menu and opening the studio directly. This bypassed the existing Mods view and its explicit **ENTER 3D GARAGE** action.
 - The Mods tab now follows the normal menu-view activation path. The explicit launch action opens the studio; Back to Menu restores the Mods view. Options can still transition from the studio to Settings.
 - Regression coverage asserts this navigation contract and the effective visibility diagnostics continue to capture CSS, layout and ancestor state. This repairs the navigation/state flow; it does not claim to resolve every possible garage rendering issue.
+
+## Vehicle asset-tier truth — Build 258
+
+- Runtime quality diagnostics classify the asset from the resolved GLB URL actually loaded, not from device capability or the requested graphics mode.
+- Original `/models/` vehicle GLBs are reported as `pc-hero`; `/models/mobile/` LODs are reported as `mobile-lod`. Unknown paths never receive a positive PC hero claim.
+- The resolved source URL is included in the quality snapshot, allowing a repair packet to distinguish a mobile preview from the original desktop asset.
+- This corrects the previous unconditional `pcHeroAsset: true` result. It does not yet prove that a PC browser selects or renders the intended original GLB; that requires desktop runtime validation.
+- Wheel articulation remains gated by the existing asset-specific recovery and runtime validation. No new wheel segmentation assumptions are introduced by this classification change.
