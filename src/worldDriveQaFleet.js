@@ -89,7 +89,15 @@ export function createWorldDriveQaFleet({
     ...(Number.isFinite(sample.speed)?{speed:sample.speed}:{}),
     ...(typeof sample.finite==='boolean'?{finite:sample.finite}:{}),
     ...(typeof sample.offRoad==='boolean'?{offRoad:sample.offRoad}:{}),
-    ...(Number.isFinite(sample.collisions)?{collisions:sample.collisions}:{})
+    ...(Number.isFinite(sample.collisions)?{collisions:sample.collisions}:{}),
+    ...(typeof sample.drifting==='boolean'?{drifting:sample.drifting}:{}),
+    ...(Number.isFinite(sample.damage)?{damage:sample.damage}:{}),
+    ...(Number.isFinite(sample.maxDeviation)?{maxDeviation:sample.maxDeviation}:{}),
+    ...(Number.isFinite(sample.maxSpeed)?{maxSpeed:sample.maxSpeed}:{}),
+    ...(Number.isFinite(sample.recoveries)?{recoveries:sample.recoveries}:{}),
+    ...(Number.isFinite(sample.driftSteps)?{driftSteps:sample.driftSteps}:{}),
+    ...(Number.isFinite(sample.routeProgress)?{routeProgress:sample.routeProgress}:{}),
+    ...(Number.isFinite(sample.routeLength)?{routeLength:sample.routeLength}:{})
    }):null;
    return Object.freeze({globalIndex,mapId:agent.mapId,agentIndex:agent.agentIndex,steps:agent.steps,errors:agent.errors,nonFinite:agent.nonFinite,collisions:agent.collisions,offRoadSteps:agent.offRoadSteps,coveredCells:agent.coverage.size,last});
   }));
