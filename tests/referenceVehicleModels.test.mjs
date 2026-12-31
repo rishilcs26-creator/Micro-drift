@@ -213,24 +213,26 @@ test('successful wheel recovery retains articulated rig mode',()=>{
 });
 
 
-test('original GLB material objects and embedded maps are preserved without external PBR overlays',()=>{
+test('original GLB materials and geometry are cloned per vehicle without losing embedded maps',()=>{
  const embeddedBase={isTexture:true,name:'embedded-base-colour'};
  const embeddedNormal={isTexture:true,name:'embedded-normal'};
- const material={name:'authored-glb-material',map:embeddedBase,normalMap:embeddedNormal,roughness:.37,metalness:.42,clearcoat:.1};
+ const material={name:'authored-glb-material',map:embeddedBase,normalMap:embeddedNormal,roughness:.37,metalness:.42,clearcoat:.1,clone(){return {...this,cloned:true};}};
  const geometry={clone(){return {cloned:true};}};
  const mesh={isMesh:true,geometry,material,castShadow:false,receiveShadow:false};
  const root={traverse(callback){callback(mesh);}};
  const result=prepareOriginalGLBMeshes(root);
- assert.equal(result.materialSource,'original-glb');
+ assert.equal(result.materialSource,'original-glb-cloned-per-instance');
  assert.equal(result.externalPBRMapsApplied,false);
- assert.equal(mesh.material,material,'must retain exact GLB material object');
- assert.equal(mesh.material.map,embeddedBase);
+ assert.notEqual(mesh.material,material,'mounted vehicle must own a disposable material instance');
+ assert.equal(mesh.material.cloned,true);
+ assert.equal(mesh.material.map,embeddedBase,'embedded GLB texture remains assigned');
  assert.equal(mesh.material.normalMap,embeddedNormal);
  assert.equal(mesh.material.roughness,.37);
  assert.equal(mesh.material.metalness,.42);
  assert.deepEqual(mesh.geometry,{cloned:true});
  assert.equal(mesh.castShadow,true);
  assert.equal(mesh.receiveShadow,true);
+ assert.equal(material.cloned,undefined,'cached source material must remain untouched');
 });
 
 test('player vehicle loader import uses the live wheel gate cache-busting URL',()=>{
