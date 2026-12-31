@@ -29,7 +29,7 @@ test('QA fleet checkpoint store isolates keys and clears only its own checkpoint
  const store=createWorldDriveQaFleetCheckpointStore({storage,key:'macro-drift.qa-fleet-checkpoint.test'});
  store.save(checkpoint);
  assert.equal(storage.getItem('macro-drift.qa-fleet-checkpoint.v1'),'keep');
- assert.deepEqual(store.clear(),{cleared:true,key:'macro-drift.qa-fleet-checkpoint.test'});
+ assert.deepEqual(store.clear(),{cleared:true,key:'macro-drift.qa-fleet-checkpoint.test',backupKey:'macro-drift.qa-fleet-checkpoint.test.previous'});
  assert.equal(store.has(),false);
  assert.equal(store.load(),null);
 });
