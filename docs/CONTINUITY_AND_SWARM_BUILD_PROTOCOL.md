@@ -662,3 +662,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Root cause confirmed in `src/main.js`: `roadSurfaceLevels` was declared with `const` after the earthwork and emergency shoulder branches, but those branches already read `.earthwork` and `.emergencyShoulder`. This is a temporal-dead-zone ReferenceError and aborts scene startup.
 - Hotfix branch `hotfix/534-road-surface-levels-tdz` moves the single per-road profile initialization directly below `const path=roadPaths[i]`, before every use. Regression test verifies ordering for earthwork, emergency shoulder, shoulder and asphalt.
 - Must pass exact-head syntax and full regression validation before merge; then verify Pages deployment for exact merged SHA. Do not offer a preview until deployment succeeds.
+
+
+## Session update — Build 546 asphalt PBR regression guard
+
+- Build 535 destination asphalt profiles were integrated to main in PR #862, merge commit `78eebe43c6c148379507f5b5be1d2dc709503ba4`; validation run `52915135056` passed. Pages deployment for that exact commit was still queued at the time of the latest check (`52915197253`).
+- Review found that the profile integration replaced the previous asphalt `bumpScale:.028` with only `normalScale`, dropping an existing aggregate bump contribution. Build 546 restores both options and adds a regression assertion. No new material/mesh/texture allocation.
+- The 256-segment terrain tier was integrated by PR #859 at `bbd899ec02e9f71339a7ea39fafeab130b492944`; its full validation and Pages deployment succeeded. Earlier PR #858 was superseded and closed unmerged.
+- Build 546 exact-head validation pending. Browser wet/dry inspection and target-PC profiling remain outstanding.
