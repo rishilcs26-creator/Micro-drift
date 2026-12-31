@@ -88,7 +88,7 @@ test('every architectural component and facade detail is raised to the sampled g
  const render=groundAt=>{const calls=[];buildOpenWorldArchitecture({plan,groundAt,mat:(...args)=>args[0],addBox:(...args)=>calls.push(args)});return calls;};
  const flat=render(()=>0),raised=render(()=>17.25);
  assert.equal(flat.length,raised.length);
- for(let i=0;i<flat.length;i++){assert.equal(raised[i][5]-flat[i][5],17.25,'building component '+i+' follows terrain base');for(const index of [0,1,2,3,4,6,7,8,9])assert.equal(raised[i][index],flat[i][index]);}
+ for(let i=0;i<flat.length;i++){assert.ok(Math.abs((raised[i][5]-flat[i][5])-17.25)<1e-9,'building component '+i+' follows terrain base');for(const index of [0,1,2,3,4,6,7,8,9])assert.equal(raised[i][index],flat[i][index]);}
 });
 test('main passes terrain height into streamed building detail and distant proxies',async()=>{
  const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
