@@ -287,3 +287,40 @@ test('wheel-contact surfaces and collision provenance are normalized, bounded, a
  assert.throws(()=>createWorldDriveQaFleet({mapIds:['contact-audit'],agentsPerMap:2,stepAgent:()=>({}),checkpointData:overWheelCap}),/checkpoint/);
  assert.throws(()=>createWorldDriveQaFleet({mapIds:['contact-audit'],agentsPerMap:2,stepAgent:()=>({}),checkpointData:overCollisionCap}),/checkpoint/);
 });
+
+test('wheel-contact telemetry normalizes, deduplicates and bounds reported categories',()=>{
+ const values=[' Gravel / Rock ','gravel-rock','Wet Asphalt',...Array.from({length:80},(_,i)=>'surface-category-'+i),'x'.repeat(200)];
+ const fleet=createWorldDriveQaFleet({mapIds:['bounded-contact'],agentsPerMap:1,stepAgent:()=>({finite:true,terrainWheelSurfaces:values})});
+ fleet.step();
+ const last=fleet.agentTelemetry()[0].last.terrainWheelSurfaces;
+ assert.equal(last.length,16);
+ assert.equal(new Set(last).size,last.length);
+ assert.ok(last.every(value=>value.length<=48&&/^[a-z0-9._-]+$/.test(value)));
+ const checkpoint=fleet.checkpoint();
+ assert.equal(checkpoint.agents[0].coverage.filter(value=>value.startsWith('wheel-surface:')).length,16);
+ const restored=createWorldDriveQaFleet({mapIds:['bounded-contact'],agentsPerMap:1,stepAgent:()=>({}),checkpointData:checkpoint});
+ assert.equal(restored.agentTelemetry()[0].terrainWheelSurfaces,16);
+});
+
+
+test('wheel-contact telemetry normalizes and bounds raw per-step reports before exposing diagnostics',()=>{
+ const oversized=[' Gravel / Rock ',' GRAVEL / ROCK ','Wet Asphalt','X'.repeat(100),null,{},...Array.from({length:1000},(_,i)=>'surface-'+i)];
+ const fleet=createWorldDriveQaFleet({mapIds:['bounded-contact'],agentsPerMap:1,stepAgent:()=>({finite:true,collisionSource:'  Rendered World Static Grid  '+'X'.repeat(100),terrainWheelSurfaces:oversized})});
+ fleet.step();
+ const [agent]=fleet.agentTelemetry();
+ assert.equal(agent.terrainWheelSurfaces,16);
+ assert.deepEqual(agent.last.terrainWheelSurfaces.slice(0,3),['gravel-/-rock','wet-asphalt','xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx']);
+ assert.equal(agent.last.terrainWheelSurfaces.length,16);
+ assert.equal(agent.last.collisionSource,'rendered-world-static-grid-xxxxxxxxxxxxxxxxxxxxx');
+ assert.equal(fleet.snapshot().maps[0].terrainWheelSurfaceCount,16);
+ assert.equal(fleet.checkpoint().agents[0].coverage.filter(value=>value.startsWith('wheel-surface:')).length,16);
+});
+
+test('wheel-contact telemetry bounds pathological duplicate reports without scanning the full callback array',()=>{
+ const reports=Array.from({length:10000},(_,i)=>i<64?' gravel ':'ignored-'+i);
+ const fleet=createWorldDriveQaFleet({mapIds:['duplicate-contact'],agentsPerMap:1,stepAgent:()=>({finite:true,terrainWheelSurfaces:reports})});
+ fleet.step();
+ const [agent]=fleet.agentTelemetry();
+ assert.deepEqual(agent.last.terrainWheelSurfaces,['gravel']);
+ assert.equal(agent.terrainWheelSurfaces,1);
+});

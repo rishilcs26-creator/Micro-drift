@@ -10,6 +10,7 @@ const MAX_TERRAIN_LANDFORMS_PER_AGENT=16;
 const MAX_TERRAIN_WHEEL_SURFACES_PER_AGENT=16;
 const MAX_COLLISION_SOURCES_PER_AGENT=16;
 const normalizeTerrainCategory=value=>typeof value==='string'?value.trim().toLowerCase().replace(/[^a-z0-9._-]+/g,'-').slice(0,48):'';
+const normalizeTerrainCategories=values=>{const categories=[],seen=new Set();if(!Array.isArray(values))return categories;for(const value of values.slice(0,64)){const category=normalizeTerrainCategory(value);if(category&&!seen.has(category)&&categories.length<MAX_TERRAIN_WHEEL_SURFACES_PER_AGENT){seen.add(category);categories.push(category);}}return categories;};
 export function createWorldDriveQaFleet({
  mapIds=[],
  agentsPerMap=200,
@@ -63,7 +64,7 @@ export function createWorldDriveQaFleet({
      agent.last=sample;
      if(sample.collisionSource==='rendered-world-static-grid')agent.worldCollisionSteps++;
      if(sample.terrainSurveySource==='rendered-ground-contact')agent.renderedTerrainSteps++;
-     for(const [field,prefix,cap] of [['terrainSurfaceAtVehicle','surface:',MAX_TERRAIN_SURFACES_PER_AGENT],['terrainLandform','landform:',MAX_TERRAIN_LANDFORMS_PER_AGENT],['collisionSource','collision-source:',MAX_COLLISION_SOURCES_PER_AGENT]]){const category=normalizeTerrainCategory(sample[field]);if(category){const key=prefix+category;if(!agent.coverage.has(key)&&[...agent.coverage].filter(cell=>cell.startsWith(prefix)).length<cap)agent.coverage.add(key);}} for(const value of Array.isArray(sample.terrainWheelSurfaces)?sample.terrainWheelSurfaces:[]){const category=normalizeTerrainCategory(value);if(category){const key='wheel-surface:'+category;if(!agent.coverage.has(key)&&[...agent.coverage].filter(cell=>cell.startsWith('wheel-surface:')).length<MAX_TERRAIN_WHEEL_SURFACES_PER_AGENT)agent.coverage.add(key);}}
+     for(const [field,prefix,cap] of [['terrainSurfaceAtVehicle','surface:',MAX_TERRAIN_SURFACES_PER_AGENT],['terrainLandform','landform:',MAX_TERRAIN_LANDFORMS_PER_AGENT],['collisionSource','collision-source:',MAX_COLLISION_SOURCES_PER_AGENT]]){const category=normalizeTerrainCategory(sample[field]);if(category){const key=prefix+category;if(!agent.coverage.has(key)&&[...agent.coverage].filter(cell=>cell.startsWith(prefix)).length<cap)agent.coverage.add(key);}} for(const category of normalizeTerrainCategories(sample.terrainWheelSurfaces)){const key='wheel-surface:'+category;if(!agent.coverage.has(key)&&[...agent.coverage].filter(cell=>cell.startsWith('wheel-surface:')).length<MAX_TERRAIN_WHEEL_SURFACES_PER_AGENT)agent.coverage.add(key);}
      if(sample.finite===false||['x','z','yaw','speed'].some(key=>sample[key]!==undefined&&!Number.isFinite(sample[key])))agent.nonFinite++;
      if(Number.isFinite(sample.collisions))agent.collisions+=Math.max(0,sample.collisions);
      if(sample.offRoad===true)agent.offRoadSteps++;
@@ -128,7 +129,7 @@ export function createWorldDriveQaFleet({
     ...(Number.isFinite(sample.terrainSlopeEstimate)?{terrainSlopeEstimate:sample.terrainSlopeEstimate}:{}),
     ...(typeof sample.terrainSurface==='string'?{terrainSurface:sample.terrainSurface}:{}),
     ...(typeof sample.terrainSurfaceAtVehicle==='string'?{terrainSurfaceAtVehicle:sample.terrainSurfaceAtVehicle}:{}),
-    ...(Array.isArray(sample.terrainWheelSurfaces)?{terrainWheelSurfaces:Object.freeze(sample.terrainWheelSurfaces.filter(value=>typeof value==='string'))}:{}),
+    ...(Array.isArray(sample.terrainWheelSurfaces)?{terrainWheelSurfaces:Object.freeze(normalizeTerrainCategories(sample.terrainWheelSurfaces))}:{}),
     ...(Number.isSafeInteger(sample.terrainWheelSurfaceCount)?{terrainWheelSurfaceCount:sample.terrainWheelSurfaceCount}:{}),
     ...(typeof sample.terrainLandform==='string'?{terrainLandform:sample.terrainLandform}:{}),
     ...(Number.isFinite(sample.x)?{x:sample.x}:{}),
