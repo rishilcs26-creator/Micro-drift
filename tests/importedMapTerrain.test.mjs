@@ -17,6 +17,7 @@ test('nine imported destinations have independent terrain identities and road te
   const map=IMPORTED_MAPS[id];
   assert.ok(map,id);
   assert.equal(map.terrainHeightfield,id);
+  assert.equal(map.geometryAsset,'./assets/imported-worlds/'+id+'.glb');
   assert.ok(map.openWorldTemplate);
   assert.ok(Array.isArray(map.route)&&map.route.length>=8);
  }
