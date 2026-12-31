@@ -1439,3 +1439,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Binds both launch controls independently and exactly once, so partial UI setup cannot leave Start unbound.
 - Replaces the generic not-ready message with missing-resource, boot-stage and original boot-error details; exposes world readiness in the runtime snapshot.
 - Adds regression coverage for boot ordering, exactly-once launch binding and preserved boot failure details; refreshes both HTML entrypoint cache keys.
+
+
+## Build 561 — destination-authored terrain morphology
+
+- Adds eleven deterministic terrain signatures: glaciated valley, marine cliffs, incised canyon, old-growth ridges, glacial highlands, sunset dunes, forested ridges, river terrace, reclaimed harbour, rolling prairie and alpine frontier.
+- The shared landscape apron samples the selected destination landform before road-clearance, cut/fill grade and sub-grid microrelief constraints; all terrain consumers continue using the same authoritative height sampler.
+- Microrelief fades at the configured detail extent. A bounded queue-based vertex relaxation enforces conservative horizontal/vertical grade steps around roads before final mesh positions are emitted.
+- Regression tests cover distinct destination signatures, road-centre flatness, local sampled grade, adjacent grid-edge grade and main integration. Browser visual review and target-PC terrain build/VRAM profiling remain required.
