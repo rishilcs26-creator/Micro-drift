@@ -1595,3 +1595,13 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Inner-district POI placement precomputes road centreline endpoints and AABBs once, then uses AABB lower bounds to skip exact point-to-segment checks that cannot beat the current nearest-road distance. Selection semantics remain exact; immutable `poiPlacementStats` report distance checks and the former naive upper bound.
 - Added an integration regression that constructs all eleven actual destination geometries and checks valid road segments, connected road components, four inner POIs and the deterministic 2,025-site search.
 - Grade separation remains a limitation: current road records do not carry bridge/tunnel layer metadata, so geometric crossings are treated as at-grade. Browser visual review and target-PC build-time/memory profiling remain required.
+
+
+## Build 582 — physical terrain-aware QA on generated open-world roads
+
+- The 2,200-agent open-world QA fleet now follows deterministic route plans for every `buildOpenWorldGeometry(map).ribbons` entry, not the compact circuit route. Closed loops wrap; open connectors run forward and backward; agents are assigned stable ribbon identities and use authored widths for steering, off-road classification, probes and recovery.
+- Build a bounded 256-segment `createLandscapeApronPlan` per destination from the generated road layout, destination landform and relief. Compose its macro height with the shared `createOpenWorldGroundContactSampler` surface-specific micro profile; pass `terrainHeightAt` and `terrainGradeAt` into QA engines, alongside the same destination `surfaceAt` tyre-material sampler used by player physics.
+- The 41 × 41 terrain survey now samples the macro apron rather than an unconstrained biome-only estimate. Per-agent telemetry exposes route identity, ground material, wheel surface mix, macro terrain height and macro-plus-micro contact height.
+- Off-road probes are extended beyond the flat road-clearance envelope so they can sample actual roadside relief, not merely remain within the flattened road apron.
+- Preserve six profiles, 200 agents per destination, lazy isolated engines, adaptive time slicing, local checkpoints and cache invalidation. Add route-plan/all-destination/runtime/shared-sampler tests.
+- QA terrain uses 256 segments versus 1,024 for the rendered terrain; this is a bounded approximation, not byte-identical geometry. The open-world base collider set remains empty, so complete building/bridge/stream/barrier/scenery collision QA remains a separate milestone.
