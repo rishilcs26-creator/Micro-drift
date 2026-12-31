@@ -850,3 +850,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Idle scheduler uses a 4 ms desktop budget with 8 steps per idle tick, reduced to 2 agents/1.5 ms on mobile and 2 agents while the player is actively driving. Work stops on pagehide; it does not run an unbounded background loop.
 - Checkpoints are persisted in browser local storage with primary/backup recovery. Telemetry is not uploaded to a backend. If browser storage is unavailable or over quota, the fleet continues in memory and reports the persistence error.
 - Exact-head regression and deployment are required. Target-PC profiling and long-duration fleet soak tests remain outstanding; do not claim a performance result before measurement.
+
+
+## Build 570 — adaptive QA fleet frame-pressure governor
+
+- Extends the autonomous QA fleet with a validated `getStepBudget` callback and a `lastStepBudget` diagnostic field.
+- On mobile, average frame pressure above 24 ms throttles the fleet to one agent per idle callback. Otherwise mobile remains capped at two; desktop retains two while driving and eight while idle, always within the scheduler's 4 ms/1.5 ms wall-time budget.
+- This governor only changes QA workload and does not alter the player's physics timestep. Callback errors or invalid values fall back to a safe clamped budget.
+- Exact-head full regression and Pages deployment required; benchmark frame pacing on target PC hardware before tuning further.
