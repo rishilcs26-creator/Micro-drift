@@ -198,3 +198,12 @@ Update this handoff and the living system map after every meaningful integration
 - Candidate geometry typed-array sizes are estimated before allocation; oversized candidates are deferred and affordable candidates can still progress.
 - Added regression coverage for actual returned geometry byte totals, deferred high-detail work, eventual queue convergence and invalid byte-budget inputs.
 - The byte budget is a construction-side typed-array cap, not a total GPU/renderer memory guarantee. Validate on exact PR head before merge.
+
+
+## Session update — 2026-12-31 (Build 489 live terrain byte-budget integration)
+
+- Build 488 merged as `932574a9f60da4c42d98f20e4d1e922a113ab23e` after exact-head full validation run #52900348050 passed.
+- Build 489 wires the new byte-aware terrain LOD scheduler into the live open-world physics update with a shared immutable cap of two chunk builds and 96 KiB of new typed-array geometry per physics step.
+- Runtime QA snapshots now report the active build budget with live terrain geometry, topology and adjacency telemetry.
+- The 96 KiB cap permits two current maximum-detail chunk builds (about 84.6 KB combined); it is an allocation bound, not a total GPU or frame-time guarantee.
+- Validate exact PR head and verify the resulting Pages deployment before describing the integrated runtime build as published.
