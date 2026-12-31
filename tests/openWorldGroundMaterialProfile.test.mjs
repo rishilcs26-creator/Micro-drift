@@ -4,7 +4,7 @@ import {getOpenWorldGroundMaterialProfile} from '../src/openWorldGroundMaterialP
 const ids=['desk','pencil','domino','watch','painter','vinyl','carpenter','scholar','mechanic','breakfast','attic'];
 test('all destinations select authored natural ground materials',()=>{
  const profiles=ids.map(id=>getOpenWorldGroundMaterialProfile(id));
- assert.equal(new Set(profiles.map(p=>p.surface)).size,5);
+ assert.equal(new Set(profiles.map(p=>p.surface)).size,6);
  assert.ok(profiles.every(p=>p.roughness>=.8&&p.roughness<=1&&p.normalStrength>0&&p.normalStrength<=1&&p.macroVariation>=1));
  assert.ok(profiles.every(Object.isFrozen));
 });
