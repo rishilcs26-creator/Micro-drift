@@ -343,3 +343,10 @@ test('the nine imported map cards use the responsive selectable grid class',()=>
  assert.match(style,/\.map-picker\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
  assert.equal((index.match(/data-map="/g)||[]).length,9);
 });
+
+
+test('mountain range generation clamps invalid destination relief and peak-width profiles before validation',()=>{
+ assert.match(main,/const mountainRelief=Number\.isFinite\(destinationProfile\?\.relief\)\?Math\.max\(0,Math\.min\(250,destinationProfile\.relief\)\):118/);
+ assert.match(main,/const mountainWidthScale=Number\.isFinite\(mountainProfile\?\.peakWidthScale\)\?Math\.max\(\.65,Math\.min\(1\.6,mountainProfile\.peakWidthScale\)\):1/);
+ assert.match(main,/mountainPlan=createDistantMountainRangePlan\(\{seed:mountainSeed,layers:mountainRelief<28\?1:mountainRelief<60\?2:3/);
+});
