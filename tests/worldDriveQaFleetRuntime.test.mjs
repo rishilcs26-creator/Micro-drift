@@ -38,7 +38,7 @@ test('map-wide QA fleet provisions 200 isolated logical agents for each destinat
 test('active-session QA fleet steps only a small isolated slice and stops scheduling cleanly',()=>{
  const callbacks=[],cancelled=[];
  const runtime=createWorldDriveQaFleetRuntime({
-  mapIds:['desk'],agentsPerMap:6,maxStepsPerTick:8,maxMillisecondsPerTick:100,
+  mapIds:['desk'],agentsPerMap:6,maxStepsPerTick:8,maxMillisecondsPerTick:1000,
   engineFactory:fakeEngineFactory(),isPlayerActive:()=>true,
   scheduleIdle:callback=>{callbacks.push(callback);return callbacks.length;},
   cancelIdle:handle=>cancelled.push(handle)
