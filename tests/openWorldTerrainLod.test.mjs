@@ -187,11 +187,11 @@ test('terrain LOD adjacency audit exposes multi-level jumps for coarse chunk lay
 
 test('terrain LOD byte budget skips oversized replacements while building affordable chunks',()=>{
  const plan=createRegionalTerrainLodPlan({heightAt,extent:2000,chunkSize:500,segments:[32,16,8,4],thresholds:[600,1200,1800]});
- const batch=plan.updateBudgeted(1750,0,{maxBuilds:64,maxBuildBytes:1500});
- const bytes=batch.reduce((sum,chunk)=>sum+chunk.positions.byteLength+chunk.indices.byteLength,0);
+ const batch=plan.updateBudgeted(1750,0,{maxBuilds:64,maxBuildBytes:2500});
+ const bytes=batch.reduce((sum,chunk)=>sum+chunk.positions.byteLength*2+chunk.indices.byteLength,0);
  assert.ok(batch.length>0,'affordable coarse replacements should still progress');
  assert.ok(batch.every(chunk=>chunk.segments===4),'high-detail replacements must be deferred when they exceed the byte budget');
- assert.ok(bytes<=1500,'actual newly built geometry must stay inside the byte budget');
+ assert.ok(bytes<=2500,'actual newly built geometry must stay inside the byte budget');
  assert.ok(plan.getPendingCount()>0,'deferred high-detail work remains queued');
  let guard=0;
  while(plan.getPendingCount()>0&&guard++<100)plan.updateBudgeted(1750,0,{maxBuilds:8});
@@ -213,9 +213,9 @@ test('terrain LOD scheduler telemetry reports built bytes and deferred byte-budg
  assert.ok(first.length>0);
  const stats=plan.getStats(),last=stats.lastUpdate;
  assert.equal(last.mode,'budgeted');assert.ok(last.requestedCandidateCount>=last.builtChunkCount);assert.equal(last.builtChunkCount,first.length);
- assert.ok(last.builtGeometryBytes<=1500);assert.ok(last.skippedForByteBudgetCount>0);
+ assert.ok(last.builtGeometryBytes<=2500);assert.ok(last.skippedForByteBudgetCount>0);
  assert.equal(last.deferredChunkCount,last.requestedCandidateCount-last.builtChunkCount);
- assert.equal(last.maxBuilds,4);assert.equal(last.maxBuildBytes,1500);assert.ok(Object.isFrozen(last));assert.ok(stats.pendingChunks>0);
+ assert.equal(last.maxBuilds,4);assert.equal(last.maxBuildBytes,2500);assert.ok(Object.isFrozen(last));assert.ok(stats.pendingChunks>0);
 });
 test('terrain LOD scheduler telemetry resets deferred counts after convergence',()=>{
  const plan=createRegionalTerrainLodPlan({heightAt,extent:1000,chunkSize:500});
