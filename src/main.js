@@ -3604,7 +3604,7 @@ function createOpenWorldNightSkyVisuals(){
 }
 function updateOpenWorldWeather(dt){
   if(!weatherProfile||!scene)return;
-  weatherClock+=Math.max(0,Math.min(.05,dt||0));
+  weatherClock=environmentBundle?.advance(dt)??(weatherClock+Math.max(0,Math.min(.05,dt||0)));
   const weather=sampleOpenWorldWeather(weatherProfile,weatherClock);
   if(ambientTraffic){
     const player=car?{x:car.position.x,z:car.position.z,yaw:state.yaw,speed:Math.abs(state.speed)}:null;
