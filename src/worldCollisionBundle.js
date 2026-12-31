@@ -10,5 +10,5 @@ export function createWorldCollisionBundle({mapId,segments=[],circles=[],dynamic
  const queryView=createQueryView(spatialGrid);let disposed=false;
  function setDynamic(next={}){if(disposed)return false;if(!Array.isArray(next.segments)||!Array.isArray(next.circles))throw new TypeError('Dynamic collision layer requires segments and circles');query.dynamicSegments.splice(0,query.dynamicSegments.length,...next.segments);query.dynamicCircles.splice(0,query.dynamicCircles.length,...next.circles);return true;}
  function dispose(){if(disposed)return false;disposed=true;query.dynamicSegments.length=0;query.dynamicCircles.length=0;return true;}
- return Object.freeze({mapId,query,queryView,setDynamic,dispose,get disposed(){return disposed;},get staticCounts(){return Object.freeze({segments:staticSegments.length,circles:staticCircles.length});}});
+ return Object.freeze({mapId,query,queryView,setDynamic,queryReady:()=>!disposed&&!!query.spatialGrid&&!!queryView,dispose,get disposed(){return disposed;},get staticCounts(){return Object.freeze({segments:staticSegments.length,circles:staticCircles.length});}});
 }

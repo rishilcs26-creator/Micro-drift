@@ -1981,3 +1981,9 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The live `buildWorld()` path activates only after terrain and static collision bundles are assembled and validated. Repeated activation is idempotent; missing, unready, disposed or asynchronous activation attempts are rejected.
 - This formalizes the destination activation boundary but does not yet make `buildWorld()` a non-destructive staging operation: its earlier construction steps still replace global state. The transition coordinator must not be connected to gate crossings until those globals are staged as a complete bundle.
 - Added regression coverage for activation, invalid readiness, idempotency and disposal.
+
+
+## Rebuild correction — collision readiness contract
+
+- Added the `queryReady()` contract to the per-world collision bundle. The aggregate runtime activation gate requires this method; without it, a live world could fail readiness despite a successfully built spatial grid.
+- Added a regression proving readiness is true only while the static broadphase and query view remain live, and false after disposal.
