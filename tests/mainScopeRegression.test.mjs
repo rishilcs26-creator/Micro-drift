@@ -333,3 +333,13 @@ test('player vehicle loader selects reduced GLB LOD on mobile and full-resolutio
  assert.match(main,/loadReferenceVehicleModel\(car,selectedVehicleId,\{THREE,enableWheelSegmentation:true,mobileOptimized:mobileGraphics\}\)/);
  assert.match(main,/const mobileGraphics=/);
 });
+
+
+test('the nine imported map cards use the responsive selectable grid class',()=>{
+ const index=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ const style=readFileSync(new URL('../style.css',import.meta.url),'utf8');
+ assert.match(index,/class="map-picker"/);
+ assert.doesNotMatch(index,/class="map-grid"/);
+ assert.match(style,/\.map-picker\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+ assert.equal((index.match(/data-map="/g)||[]).length,9);
+});
