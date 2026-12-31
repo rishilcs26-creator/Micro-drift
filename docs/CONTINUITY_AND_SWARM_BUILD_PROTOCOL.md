@@ -966,3 +966,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Persist per-agent `renderedTerrainSteps`, expose per-map rendered-ground-contact agent/step counts, and preserve compatibility with older schema-v1 checkpoints that do not contain the new counter.
 - Add regressions for macro/contact separation, finite sampling, source labels, live sampler replacement/clearing, telemetry/checkpoint persistence and main-engine wiring. Refresh runtime, fleet and both entrypoint cache keys.
 - Exact-head full regression and exact-commit Pages deployment required. This is analytical sampling of the exact active height/contact callbacks, not 3D off-road vehicle traversal or simultaneous exact coverage of all eleven maps. Browser tyre feel and target-PC profiling remain unverified.
+
+
+## Build 584 — exact terrain contact in QA vehicle physics
+
+- Build 583 supplied the selected destination's live macro height, tyre ground-contact height and surface samplers to the 41 × 41 QA survey. The follow-up closes the remaining gap: QA vehicle physics now receives `terrainHeightAt` from `groundContactHeightAt` and `terrainGradeAt` from `heightAt`, matching the player's engine inputs.
+- Record macro terrain height, tyre ground-contact height and the micro-profile offset at each QA vehicle position. These values are projected into per-agent telemetry separately from the survey grid estimates and per-wheel surface names.
+- Keep the existing map-scoped sampler lifecycle; after `clearMapTerrainSamplers()` the QA engine falls back to its normal synthetic/base terrain input and the analytical survey source. No extra physics agents are created and the player's engine remains isolated.
+- Extend regression coverage to assert exact callback identity in engine controls, exact sampled telemetry values, clear/revert behavior and existing survey/checkpoint compatibility. Exact-head full regression and exact-commit Pages deployment are release gates; browser suspension feel and target-PC profiling remain outstanding.
