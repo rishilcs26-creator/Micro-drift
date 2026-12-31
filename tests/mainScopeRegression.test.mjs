@@ -231,3 +231,12 @@ test('QA fleet runtime traverses generated ribbons while preserving rendered-gro
  assert.ok(runtime.includes('setMapTerrainSampler')&&runtime.includes('clearMapTerrainSamplers'));
  assert.ok(runtime.includes("surface:map.offroad,surfaceAt"));
 });
+
+
+test('all destinations include remote trail loops and connected mixed-use settlement fabric',()=>{
+ const maps=readFileSync(new URL('../src/maps.js',import.meta.url),'utf8');
+ const architecture=readFileSync(new URL('../src/openWorldArchitecture.js',import.meta.url),'utf8');
+ assert.match(maps,/createOpenWorldRemoteTrailPlan/);assert.match(maps,/createOpenWorldSettlementFabric/);
+ assert.match(maps,/remote-highland-loop/);assert.match(maps,/settlement-main-street/);
+ for(const kind of ['residential','market','workshop','farmstead'])assert.ok(architecture.includes(kind+'{count:'),'architecture must build '+kind+' district structures');
+});
