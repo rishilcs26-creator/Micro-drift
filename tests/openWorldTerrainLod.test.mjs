@@ -304,3 +304,13 @@ test('terrain LOD rejects malformed wall-time budgets and clocks',()=>{
  assert.throws(()=>plan.updateBudgeted(900,0,{maxMillisecondsPerTick:0}),RangeError);
  assert.throws(()=>plan.updateBudgeted(900,0,{maxMillisecondsPerTick:10,now:null}),RangeError);
 });
+
+
+test('terrain LOD wall-time scheduler rejects non-finite clock readings and clamps backwards clocks',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:2000,chunkSize:500,segments:[32,16,8,4],thresholds:[600,1200,1800]});
+ assert.throws(()=>plan.updateBudgeted(1750,0,{maxMillisecondsPerTick:2,now:()=>NaN}),/clock must return finite/);
+ const values=[10,9,8,7,6,5,4,3,2,1,0,0,0,0,0,0,0,0,0,0];
+ const changed=plan.updateBudgeted(1750,0,{maxBuilds:1,maxBuildBytes:Infinity,maxMillisecondsPerTick:2,now:()=>values.shift()??0});
+ assert.equal(changed.length,1,'backwards clock readings are clamped rather than granting an unbounded loop');
+ assert.equal(plan.getStats().lastUpdate.elapsedMilliseconds,0);
+});
