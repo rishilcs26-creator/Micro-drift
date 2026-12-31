@@ -224,7 +224,7 @@ test('autonomous QA fleet runs only in open-world mode and pauses for race mode'
 
 test('QA fleet runtime traverses generated ribbons while preserving rendered-ground and live-collider bindings',()=>{
  const runtime=readFileSync(new URL('../src/worldDriveQaFleetRuntime.js',import.meta.url),'utf8');
- assert.ok(runtime.includes("import {MAPS,buildTrackGeometry,buildOpenWorldGeometry} from './maps.js?v=build-590-remote-lookout-discoveries-1'"));
+ assert.ok(runtime.includes("import {MAPS,buildTrackGeometry,buildOpenWorldGeometry} from './maps.js?v=build-595-lookout-route-integration-1'"));
  assert.ok(runtime.includes('createWorldDriveQaRoutePlans(layout.ribbons)'));
  assert.ok(runtime.includes('route.width')&&runtime.includes('route.recoveryRoute'));
  assert.ok(runtime.includes('setMapCollisionQuery')&&runtime.includes('clearMapCollisionQueries'));
@@ -254,4 +254,14 @@ test('road reflector posts and reflective faces follow the active terrain contac
  assert.match(main,/const groundY=sampleOpenWorldGroundHeight\(post\.x,post\.z\)/);
  assert.match(main,/postPose\.position\.set\(post\.x,groundY\+\.525,post\.z\)/);
  assert.match(main,/reflectorPose\.position\.set\(post\.x,groundY\+\.79,post\.z\)/);
+});
+
+
+test('remote lookout access connectors are integrated into the authoritative map route graph',()=>{
+ const maps=readFileSync(new URL('../src/maps.js',import.meta.url),'utf8');
+ const routes=readFileSync(new URL('../src/openWorldRemoteLookoutAccessRoutes.js',import.meta.url),'utf8');
+ assert.ok(maps.includes('createOpenWorldRemoteLookoutAccessRoutes'));
+ assert.ok(maps.includes('ribbons.push(...lookoutAccessRoutes.routes)'));
+ assert.ok(routes.includes("kind:'remote-lookout-access'"));
+ assert.ok(main.includes("maps.js?v=build-595-lookout-route-integration-1"));
 });
