@@ -1158,3 +1158,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 
 
 - Wall-time accounting begins before candidate collection and neighbour relaxation, validates finite clock readings and clamps backward readings monotonically. The exceeded flag is tied to actual deferred candidates, including the exact-budget boundary.
+
+
+## Linear-time terrain LOD neighbour relaxation — Build 519
+
+- Replaced repeated whole-grid relaxation scans with a bounded typed-array ring queue that propagates only when a chunk's desired LOD changes.
+- Queue membership flags cap temporary storage at one entry per chunk. The four-neighbour maximum one-LOD-band continuity invariant is unchanged.
+- Added a full 10×10 grid regression for long-distance player movement, all 180 adjacency pairs and zero desired discontinuities.
+- This is an algorithmic optimization; actual browser frame-time benefit requires target-PC profiling.
