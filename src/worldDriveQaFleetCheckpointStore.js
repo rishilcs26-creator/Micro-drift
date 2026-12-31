@@ -28,6 +28,8 @@ export function createWorldDriveQaFleetCheckpointStore({storage,key='macro-drift
  function load(){
   const serialized=storage.getItem(key);
   if(serialized===null||serialized===undefined||serialized==='')return null;
+  if(typeof serialized!=='string')throw new TypeError('Stored QA fleet checkpoint must be a string');
+  if(serialized.length>maxSerializedLength)throw new RangeError('Stored QA fleet checkpoint exceeds the configured serialized storage budget');
   let checkpoint;
   try{checkpoint=JSON.parse(serialized);}catch{throw new SyntaxError('Stored QA fleet checkpoint is not valid JSON');}
   if(!isFleetCheckpoint(checkpoint))throw new TypeError('Stored QA fleet checkpoint has an unsupported or invalid schema');
@@ -37,6 +39,6 @@ export function createWorldDriveQaFleetCheckpointStore({storage,key='macro-drift
   storage.removeItem(key);
   return Object.freeze({cleared:true,key});
  }
- function has(){return storage.getItem(key)!==null&&storage.getItem(key)!==undefined;}
+ function has(){const serialized=storage.getItem(key);return serialized!==null&&serialized!==undefined;}
  return Object.freeze({save,load,clear,has,key,maxSerializedLength});
 }
