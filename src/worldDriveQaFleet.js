@@ -28,7 +28,7 @@ export function createWorldDriveQaFleet({
   const validCounters=matchesLayout&&validCount(checkpointData.tick)&&validCount(checkpointData.totalSteps)&&validCount(checkpointData.totalErrors)&&Number.isSafeInteger(checkpointData.cursor)&&checkpointData.cursor>=0&&checkpointData.cursor<agentCount&&checkpointData.cursor===checkpointData.totalSteps%agentCount;
   const validAgents=validCounters&&checkpointData.agents.every((saved,index)=>{
    const expectedMapId=mapIds[Math.floor(index/perMap)],expectedAgentIndex=index%perMap;
-   return !!saved&&typeof saved==='object'&&saved.mapId===expectedMapId&&saved.agentIndex===expectedAgentIndex&&validCount(saved.steps)&&validCount(saved.errors)&&saved.errors<=saved.steps&&validCount(saved.nonFinite)&&saved.nonFinite<=saved.steps&&validCount(saved.collisions)&&validCount(saved.offRoadSteps)&&saved.offRoadSteps<=saved.steps&&Array.isArray(saved.coverage)&&saved.coverage.every(cell=>typeof cell==='string')&&new Set(saved.coverage).size===saved.coverage.length;
+   return !!saved&&typeof saved==='object'&&saved.mapId===expectedMapId&&saved.agentIndex===expectedAgentIndex&&validCount(saved.steps)&&validCount(saved.errors)&&saved.errors<=saved.steps&&validCount(saved.nonFinite)&&saved.nonFinite<=saved.steps&&validCount(saved.collisions)&&validCount(saved.offRoadSteps)&&saved.offRoadSteps<=saved.steps&&Number.isSafeInteger(saved.worldCollisionSteps??0)&&(saved.worldCollisionSteps??0)<=saved.steps&&Array.isArray(saved.coverage)&&saved.coverage.every(cell=>typeof cell==='string')&&new Set(saved.coverage).size===saved.coverage.length;
   });
   const totalSteps=validAgents?checkpointData.agents.reduce((sum,agent)=>sum+agent.steps,0):-1,totalErrors=validAgents?checkpointData.agents.reduce((sum,agent)=>sum+agent.errors,0):-1;
   if(!validAgents||!Number.isSafeInteger(totalSteps)||!Number.isSafeInteger(totalErrors)||totalSteps!==checkpointData.totalSteps||totalErrors!==checkpointData.totalErrors)throw new TypeError('QA fleet checkpoint does not match this fleet configuration or contains invalid telemetry');
@@ -38,7 +38,7 @@ export function createWorldDriveQaFleet({
   const globalIndex=agents.length, saved=checkpointData?.agents?.[globalIndex]??null;
   if(saved&&(saved.mapId!==mapId||saved.agentIndex!==agentIndex||!Array.isArray(saved.coverage)))throw new TypeError('QA fleet checkpoint agent ordering is invalid');
   const state=saved?restoreAgentState({mapId,agentIndex,globalIndex,checkpointState:saved.state}):createAgent({mapId,agentIndex,globalIndex});
-  agents.push({mapId,agentIndex,state,steps:finiteCount(saved?.steps),errors:finiteCount(saved?.errors),nonFinite:finiteCount(saved?.nonFinite),collisions:Number.isFinite(saved?.collisions)&&saved.collisions>=0?saved.collisions:0,offRoadSteps:finiteCount(saved?.offRoadSteps),coverage:new Set(saved?.coverage??[]),last:null});
+  agents.push({mapId,agentIndex,state,steps:finiteCount(saved?.steps),errors:finiteCount(saved?.errors),nonFinite:finiteCount(saved?.nonFinite),collisions:Number.isFinite(saved?.collisions)&&saved.collisions>=0?saved.collisions:0,offRoadSteps:finiteCount(saved?.offRoadSteps),worldCollisionSteps:finiteCount(saved?.worldCollisionSteps),coverage:new Set(saved?.coverage??[]),last:null});
  }
  let cursor=clampInt(checkpointData?.cursor,0,agentCount-1,0),tick=finiteCount(checkpointData?.tick),totalSteps=finiteCount(checkpointData?.totalSteps),totalErrors=finiteCount(checkpointData?.totalErrors);
  function step(maxSteps=budget){
@@ -53,6 +53,7 @@ export function createWorldDriveQaFleet({
     agent.steps++;totalSteps++;
     if(sample&&typeof sample==='object'){
      agent.last=sample;
+     if(sample.collisionSource==='rendered-world-static-grid')agent.worldCollisionSteps++;
      if(sample.finite===false||['x','z','yaw','speed'].some(key=>sample[key]!==undefined&&!Number.isFinite(sample[key])))agent.nonFinite++;
      if(Number.isFinite(sample.collisions))agent.collisions+=Math.max(0,sample.collisions);
      if(sample.offRoad===true)agent.offRoadSteps++;
@@ -77,7 +78,7 @@ export function createWorldDriveQaFleet({
    const group=agents.filter(agent=>agent.mapId===mapId),coverage=new Set(group.flatMap(agent=>[...agent.coverage]));
    const terrainSurveyCells=new Set([...coverage].filter(cell=>cell.startsWith('terrain:')).map(cell=>cell.slice(8))).size;
    const routeCoverageCells=coverage.size-terrainSurveyCells;
-   return Object.freeze({mapId,agents:group.length,steps:group.reduce((sum,a)=>sum+a.steps,0),errors:group.reduce((sum,a)=>sum+a.errors,0),nonFinite:group.reduce((sum,a)=>sum+a.nonFinite,0),collisions:group.reduce((sum,a)=>sum+a.collisions,0),offRoadSteps:group.reduce((sum,a)=>sum+a.offRoadSteps,0),coveredCells:coverage.size,terrainSurveyCells,routeCoverageCells,agentsStepped:group.filter(a=>a.steps>0).length,minAgentSteps:Math.min(...group.map(a=>a.steps)),maxAgentSteps:Math.max(...group.map(a=>a.steps))});
+   return Object.freeze({mapId,agents:group.length,steps:group.reduce((sum,a)=>sum+a.steps,0),errors:group.reduce((sum,a)=>sum+a.errors,0),nonFinite:group.reduce((sum,a)=>sum+a.nonFinite,0),collisions:group.reduce((sum,a)=>sum+a.collisions,0),offRoadSteps:group.reduce((sum,a)=>sum+a.offRoadSteps,0),worldCollisionSteps:group.reduce((sum,a)=>sum+a.worldCollisionSteps,0),worldCollisionAgents:group.filter(a=>a.worldCollisionSteps>0).length,coveredCells:coverage.size,terrainSurveyCells,routeCoverageCells,agentsStepped:group.filter(a=>a.steps>0).length,minAgentSteps:Math.min(...group.map(a=>a.steps)),maxAgentSteps:Math.max(...group.map(a=>a.steps))});
   });
   return Object.freeze({agentCount:agents.length,agentsPerMap:perMap,mapCount:mapIds.length,maxStepsPerTick:budget,maxMillisecondsPerTick,tick,totalSteps,totalErrors,nextAgent:cursor,maps:Object.freeze(maps)});
  }
@@ -87,6 +88,7 @@ export function createWorldDriveQaFleet({
    const last=sample?Object.freeze({
     ...(typeof sample.error==='string'?{error:sample.error}:{}),
     ...(typeof sample.behavior==='string'?{behavior:sample.behavior}:{}),
+    ...(typeof sample.collisionSource==='string'?{collisionSource:sample.collisionSource}:{}),
     ...(typeof sample.terrainSurveyCell==='string'?{terrainSurveyCell:sample.terrainSurveyCell}:{}),
     ...(Number.isSafeInteger(sample.terrainSurveyIndex)?{terrainSurveyIndex:sample.terrainSurveyIndex}:{}),
     ...(Number.isSafeInteger(sample.terrainSurveyCount)?{terrainSurveyCount:sample.terrainSurveyCount}:{}),
@@ -116,11 +118,11 @@ export function createWorldDriveQaFleet({
     ...(Number.isFinite(sample.routeLength)?{routeLength:sample.routeLength}:{})
    }):null;
    const terrainSurveyCells=[...agent.coverage].filter(cell=>cell.startsWith('terrain:')).length;
-   return Object.freeze({globalIndex,mapId:agent.mapId,agentIndex:agent.agentIndex,steps:agent.steps,errors:agent.errors,nonFinite:agent.nonFinite,collisions:agent.collisions,offRoadSteps:agent.offRoadSteps,coveredCells:agent.coverage.size,terrainSurveyCells,last});
+   return Object.freeze({globalIndex,mapId:agent.mapId,agentIndex:agent.agentIndex,steps:agent.steps,errors:agent.errors,nonFinite:agent.nonFinite,collisions:agent.collisions,offRoadSteps:agent.offRoadSteps,worldCollisionSteps:agent.worldCollisionSteps,coveredCells:agent.coverage.size,terrainSurveyCells,last});
   }));
  }
  function checkpoint(){
-  return Object.freeze({schemaVersion:1,mapIds:Object.freeze([...mapIds]),agentsPerMap:perMap,cursor,tick,totalSteps,totalErrors,agents:Object.freeze(agents.map(agent=>Object.freeze({mapId:agent.mapId,agentIndex:agent.agentIndex,steps:agent.steps,errors:agent.errors,nonFinite:agent.nonFinite,collisions:agent.collisions,offRoadSteps:agent.offRoadSteps,coverage:Object.freeze([...agent.coverage]),state:serializeAgentState(agent.state,{mapId:agent.mapId,agentIndex:agent.agentIndex,globalIndex:agents.indexOf(agent)})})))});
+  return Object.freeze({schemaVersion:1,mapIds:Object.freeze([...mapIds]),agentsPerMap:perMap,cursor,tick,totalSteps,totalErrors,agents:Object.freeze(agents.map(agent=>Object.freeze({mapId:agent.mapId,agentIndex:agent.agentIndex,steps:agent.steps,errors:agent.errors,nonFinite:agent.nonFinite,collisions:agent.collisions,offRoadSteps:agent.offRoadSteps,worldCollisionSteps:agent.worldCollisionSteps,coverage:Object.freeze([...agent.coverage]),state:serializeAgentState(agent.state,{mapId:agent.mapId,agentIndex:agent.agentIndex,globalIndex:agents.indexOf(agent)})})))});
  }
  return Object.freeze({step,snapshot,agentTelemetry,checkpoint});
 }
