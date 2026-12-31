@@ -870,7 +870,16 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 
 ## Build 573 — crossing-aware road graph audit
 
-- Fix the topology audit's endpoint-only connectivity model: detect geometric at-grade segment crossings and endpoint-to-interior T joins, merge intersecting road components, and report intersection diagnostics.
-- Add focused X/T crossing, isolated-island, tolerance and invalid-segment tests.
-- Add an eleven-destination integration regression requiring every generated open-world road graph to contain zero malformed segments and one connected component.
-- Limitation: road records currently lack vertical layer metadata, so all geometric crossings are treated as at-grade; bridge/tunnel topology must add explicit elevation/layer semantics before being classified as grade-separated.
+- Road connectivity is no longer inferred from endpoint joins alone. The audit detects at-grade X crossings and endpoint-to-interior T junctions.
+- Replaced the quadratic all-pairs road intersection scan with a deterministic 128 m spatial hash, exact narrow-phase segment tests, pair deduplication and a >64-cell long-segment fallback. Added sparse-network and long-segment regression coverage.
+- Optimized inner POI clearance placement by precomputing road centreline endpoints and AABBs and pruning exact distance checks with AABB lower bounds while preserving the exact nearest-centreline metric.
+- Added an integration test that builds all eleven actual open-world layouts and checks zero malformed segments, one connected component, four inner districts and POI search diagnostics.
+- Grade-separation remains a known limitation: generated road records do not yet carry bridge/tunnel layer metadata, so geometric crossings are currently treated as at-grade.
+
+
+## Build 573 — regional map bulk-build and spatial QA follow-through
+
+- The regional topology audit now uses a 128 m spatial-hash broad phase instead of checking every road pair. AABB-expanded cell insertion preserves near-tolerance candidate discovery; deterministic candidate sorting preserves stable report output; long segments above 64 cells use a fallback that avoids pathological hash fan-out.
+- Inner-district POI placement now precomputes road centreline endpoints and AABBs once, skips exact segment distance calculations when the AABB lower bound cannot beat the current nearest distance, and exports immutable placement counters for deterministic profiling.
+- Added sparse 1,200-segment and long-segment crossing regressions, plus an all-eleven-destination integration test that constructs each real regional layout and audits road validity/connectivity and POI count.
+- Full Node regression, exact-head Actions and Pages deployment must pass before this batch is treated as published. Browser visuals, target-PC build-time/memory profiling, and bridge/tunnel vertical-layer semantics remain open validation items.
