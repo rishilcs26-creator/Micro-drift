@@ -858,3 +858,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - On mobile, average frame pressure above 24 ms throttles the fleet to one agent per idle callback. Otherwise mobile remains capped at two; desktop retains two while driving and eight while idle, always within the scheduler's 4 ms/1.5 ms wall-time budget.
 - This governor only changes QA workload and does not alter the player's physics timestep. Callback errors or invalid values fall back to a safe clamped budget.
 - Exact-head full regression and Pages deployment required; benchmark frame pacing on target PC hardware before tuning further.
+
+
+## Build 569 — destination biome terrain material layers
+
+- Rebased the visual material pass on top of the merged adaptive QA fleet governor and six diverse driving profiles; preserves world-readiness gating, fleet telemetry and both launch entrypoints.
+- Adds destination-authored rock-slope, snow-altitude and sand-elevation masks to regional terrain LOD chunks. A dedicated material blends base/rock/sand/snow world-space albedo and receives live weather wetness; flat underlay and roadside cut banks retain existing materials.
+- Avoids per-vertex UV/color buffers and extra draw calls; uses one material pass with four albedo samplers. Tests cover profile bounds, regional snow/sand/rock intent, shader wiring and entrypoint cache invalidation.
+- Exact-head full regression CI required. Measure GPU sample cost and target-PC frame time/VRAM before increasing shader complexity; visual inspection remains outstanding.
