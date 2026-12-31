@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createWorldDriveQaFleetCheckpointStore} from '../src/worldDriveQaFleetCheckpointStore.js';
+import {createWorldDriveQaFleet} from '../src/worldDriveQaFleet.js';
 
 function fakeStorage(initial={}) {
  const values=new Map(Object.entries(initial));
@@ -50,4 +51,28 @@ test('QA fleet checkpoint store reports malformed and incompatible persisted dat
 test('QA fleet checkpoint store validates injected storage and key configuration',()=>{
  assert.throws(()=>createWorldDriveQaFleetCheckpointStore(),/requires getItem/);
  assert.throws(()=>createWorldDriveQaFleetCheckpointStore({storage:fakeStorage(),key:'  '}),/non-empty string/);
+});
+
+
+test('QA fleet checkpoint store resumes scheduler, agent state and telemetry across persisted sessions',()=>{
+ const storage=fakeStorage(),store=createWorldDriveQaFleetCheckpointStore({storage});
+ const options={
+  mapIds:['desk','attic'],agentsPerMap:3,maxStepsPerTick:2,
+  createAgent:({mapId,agentIndex})=>({mapId,agentIndex,position:0}),
+  stepAgent:state=>{state.position++;return {x:state.position*25,z:state.agentIndex*10,finite:true,offRoad:state.position%2===0};},
+  serializeAgentState:state=>({position:state.position}),
+  restoreAgentState:({mapId,agentIndex,checkpointState})=>({mapId,agentIndex,position:checkpointState.position})
+ };
+ const original=createWorldDriveQaFleet(options);
+ original.step(2);
+ original.step(1);
+ store.save(original.checkpoint());
+ const restored=createWorldDriveQaFleet({...options,checkpointData:store.load()});
+ assert.deepEqual(restored.snapshot(),original.snapshot(),'restored fleet must resume with identical scheduler and telemetry state');
+ restored.step(2);
+ store.save(restored.checkpoint());
+ const resumedAgain=createWorldDriveQaFleet({...options,checkpointData:store.load()});
+ assert.deepEqual(resumedAgain.snapshot(),restored.snapshot(),'second restore must preserve updated progress');
+ assert.equal(resumedAgain.snapshot().totalSteps,5);
+ assert.equal(resumedAgain.snapshot().maps.reduce((sum,map)=>sum+map.offRoadSteps,0),2);
 });
