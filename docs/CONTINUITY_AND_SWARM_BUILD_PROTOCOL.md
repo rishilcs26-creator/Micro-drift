@@ -353,3 +353,13 @@ Update this handoff and the living system map after every meaningful integration
 - Before consuming a GPU sample or resetting a profile, the controller now repairs non-finite pixel ratio/target/EMA values, inverted scale bounds, invalid scale, and damaged sample/hysteresis/cooldown counters.
 - Added regressions for corrupted state recovery and profile reset with inverted bounds. Existing sustained-pressure and headroom hysteresis tests remain unchanged.
 - Full exact-head validation is required before merge.
+
+
+## Session update — 2026-12-31 (Build 508 QA checkpoint safe-integer validation)
+
+- Corrected the persisted checkpoint validator to use non-negative safe integers for all count fields, including per-agent collisions; scheduler configuration and cursor fields are also safe-integer constrained.
+- Aggregate per-agent step and error totals are rejected if summation exceeds JavaScript's safe-integer range.
+- Added regressions for unsafe tick/totals/configuration/cursor and per-agent counters, fractional and oversized collision counts, and aggregate precision overflow.
+- This directly addresses the failed Build 506 exact-head regression: the previous helper used `Number.isInteger`, which accepts integers outside JavaScript's exact safe range.
+- The change remains an injected-storage schema guard; it does not activate a production QA fleet or assert that telemetry is physically accurate.
+- Validate the complete suite on this exact branch head before merge.
