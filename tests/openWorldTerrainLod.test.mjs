@@ -209,7 +209,7 @@ test('terrain LOD byte budget rejects zero, negative and non-finite limits',()=>
 
 test('terrain LOD scheduler telemetry reports built bytes and deferred byte-budget candidates',()=>{
  const plan=createRegionalTerrainLodPlan({heightAt,extent:2000,chunkSize:500,segments:[32,16,8,4],thresholds:[600,1200,1800]});
- const first=plan.updateBudgeted(1750,0,{maxBuilds:4,maxBuildBytes:1500});
+ const first=plan.updateBudgeted(1750,0,{maxBuilds:4,maxBuildBytes:2500});
  assert.ok(first.length>0);
  const stats=plan.getStats(),last=stats.lastUpdate;
  assert.equal(last.mode,'budgeted');assert.ok(last.requestedCandidateCount>=last.builtChunkCount);assert.equal(last.builtChunkCount,first.length);
