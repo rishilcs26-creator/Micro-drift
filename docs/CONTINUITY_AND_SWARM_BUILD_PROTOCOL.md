@@ -422,3 +422,6 @@ Update this handoff and the living system map after every meaningful integration
 
 
 - Follow-up: unlimited byte budgets are serialized as `null` in `lastUpdate.maxBuildBytes`, preserving JSON-safe browser QA snapshots. Added a regression for serialization with an unlimited budget.
+
+
+- Validation follow-up: the first Build 515 run exposed a brittle test assumption that the post-convergence update must request zero candidates. At the chosen camera location, the planner can legitimately recompute a small set of candidates while still building all of them with an unlimited budget. The regression now asserts the meaningful invariants: zero byte-budget skips, all requested candidates built, zero deferred chunks and zero pending work.
