@@ -1,10 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createOpenWorldLightingProfile,sampleOpenWorldLighting} from '../src/openWorldLighting.js';
-const ids=['desk','pencil','domino','watch','painter','vinyl','carpenter','scholar','mechanic','breakfast','attic'];
+const ids=['desk','pencil','domino','watch','painter','vinyl','carpenter','scholar','mechanic','breakfast','attic','bigsur','waikiki01','waikiki02','waikiki03','waikiki04','waikiki05','waikiki06','agumbe','waikiki07'];
 test('all open-world destinations receive stable lighting profiles',()=>{
  for(const id of ids){const profile=createOpenWorldLightingProfile(id);assert.equal(profile.mapId,id);assert.ok(profile.cycleSeconds>0);assert.ok(Object.isFrozen(profile));}
  assert.deepEqual(createOpenWorldLightingProfile('unknown'),createOpenWorldLightingProfile('desk'));
+ const imported=ids.slice(11).map(id=>createOpenWorldLightingProfile(id));
+ assert.equal(new Set(imported.map(profile=>profile.phaseOffset)).size,9);
+ assert.ok(imported.every(profile=>profile.phaseOffset>0&&profile.phaseOffset<.05));
 });
 test('cycle begins in daylight and progresses through dusk, night and dawn',()=>{
  const profile=createOpenWorldLightingProfile('desk');
