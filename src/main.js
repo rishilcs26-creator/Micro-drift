@@ -1351,10 +1351,8 @@ function buildWorld() {
         shader.fragmentShader=shader.fragmentShader.replace(
           '#include <common>',
           '#include <common>\n'+leafPatch.fragmentHeader
-        ).replace(
-          '#include <lights_fragment_end>',
-          '#include <lights_fragment_end>\n'+leafPatch.fragmentBody
         );
+        shader.fragmentShader=injectFoliageTranslucencyBody(shader.fragmentShader,leafPatch.fragmentBody);
         shader.vertexShader=shader.vertexShader.replace(
           '#include <common>',
           '#include <common>\nuniform float uFoliageTime;\nuniform vec2 uFoliageWind;\nuniform float uFoliageSway;\nuniform float uFoliageTurbulence;'
