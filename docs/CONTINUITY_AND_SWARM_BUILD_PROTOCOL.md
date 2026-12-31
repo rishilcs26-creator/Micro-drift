@@ -866,3 +866,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Centralize lifecycle in `syncQaFleetRuntime()`, call it at boot after the render loop is established and on every game-mode change, and retain lazy engine allocation, Build 570 adaptive frame-pressure budgets, local checkpoint persistence and pagehide cleanup.
 - Refresh both HTML entrypoint module URLs and add regressions for initial mode, mode switching, race-mode stop, six-profile integration and the 200-agent-per-destination invariant.
 - Audit scope clarification: current agents exercise authored route geometry and periodic nearby off-road probes, not the complete 10 km × 10 km generated world or every terrain/settlement/scenery collider. Full-world exploration and collision coverage remain an explicit follow-up milestone; do not describe route-corridor telemetry as exhaustive map coverage.
+
+
+## Build 573 — crossing-aware road graph audit
+
+- Fix the topology audit's endpoint-only connectivity model: detect geometric at-grade segment crossings and endpoint-to-interior T joins, merge intersecting road components, and report intersection diagnostics.
+- Add focused X/T crossing, isolated-island, tolerance and invalid-segment tests.
+- Add an eleven-destination integration regression requiring every generated open-world road graph to contain zero malformed segments and one connected component.
+- Limitation: road records currently lack vertical layer metadata, so all geometric crossings are treated as at-grade; bridge/tunnel topology must add explicit elevation/layer semantics before being classified as grade-separated.
