@@ -1625,3 +1625,13 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Each outer settlement receives four new district placements: residential, market, workshop and farmstead. The existing architecture planner creates the building clusters with destination-specific palettes, road-clearance placement and streamed LOD.
 - The shared map geometry carries the same paths as rendered ribbons and road descriptors, so road rendering, terrain safety systems and QA route planning can use the same geometry.
 - All-eleven-destination integration coverage is in `tests/openWorldMapExpansion.test.mjs`.
+
+
+## Build 589 — remote landmark network and destination architecture
+
+- Adds three deterministic landmark sites to every destination: a summit lookout, heritage arch and ridge observatory. Each has a dedicated access spur that begins at an exact sampled point on the continuous remote highland loop.
+- Adds the access spurs to the shared road descriptors and ribbons, so road rendering, route topology, road safety and the generated-road QA planner consume the same geometry.
+- Adds three landmark districts to the existing architecture input. The architecture planner emits one building per site with a destination palette and explicit landmark type; the renderer adds distinct lookout decks, heritage arches and observatory forms.
+- Architecture remains within its planned building footprints, preserving the existing full-geometry collision and streamed LOD ownership. Landmark structures are static scenery; no per-frame update or independent physics simulation is introduced.
+- `tests/openWorldLandmarkNetwork.test.mjs` covers validation, deterministic branch geometry, exact loop attachment, all-eleven-map road/ribbon integration, architecture output and geometry emission.
+- This source-level integration is covered by CI when the PR runs. Browser-visible silhouette review, collider traversal and target-PC frame/VRAM profiling remain separate gates.

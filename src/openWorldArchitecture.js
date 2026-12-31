@@ -64,7 +64,8 @@ export function createOpenWorldArchitecturePlan({roads=[],districts=[],seed=1,de
   residential:{count:4,width:12,depth:14,height:7.5,style:'residential'},
   market:{count:4,width:15,depth:16,height:9,style:'market'},
   workshop:{count:3,width:18,depth:22,height:8.5,style:'industrial'},
-  farmstead:{count:3,width:17,depth:22,height:8,style:'farm'}
+  farmstead:{count:3,width:17,depth:22,height:8,style:'farm'},
+  landmark:{count:1,width:30,depth:26,height:14,style:'landmark'}
  };
  districts.forEach((district,index)=>{
   if(!Number.isFinite(district.x)||!Number.isFinite(district.z))return;
@@ -84,7 +85,7 @@ export function createOpenWorldArchitecturePlan({roads=[],districts=[],seed=1,de
   chosen.forEach((site,buildingIndex)=>buildings.push(Object.freeze({
    districtId:district.id,kind:district.kind,style:spec.style,massingStyle:palette.massingStyle,x:site.x,z:site.z,yaw:site.yaw,
    width:baseWidth*(buildingIndex===0?1.2:1),depth:baseDepth,height:baseHeight*(buildingIndex===0?1.18:1),
-   clearance:site.clearance
+   clearance:site.clearance,landmarkType:district.landmarkType||null
   })));
  });
  return Object.freeze({destinationId:palette.destinationId,palette,buildings:Object.freeze(buildings)});
@@ -226,6 +227,26 @@ export function buildOpenWorldArchitecture({plan,addBox,mat}){
   }else if(massStyle==='frontier-homestead'){
    addBox(w*.76,h*.2,d*.72,wall,x,.7+h+h*.1,z,0,yaw,0);
    const [fx,fz]=point(0,d*.44);addBox(w*.96,.22,d*.16,roof,fx,.7+h*.18,fz,0,yaw,0);
+  }
+  if(b.landmarkType==='lookout'){
+   addBox(w*.92,.42,d*.9,stone,x,.7+h*.16,z,0,yaw,0);
+   for(const side of [-1,1])for(const along of [-.38,.38]){
+    const [px,pz]=point(along*w,side*d*.42);addBox(.32,h*.78,.32,warm,px,.7+h*.58,pz,0,yaw,0);
+   }
+   addBox(w*.98,.28,d*.94,roof,x,.7+h+.2,z,0,yaw,0);
+  }else if(b.landmarkType==='heritage-arch'){
+   for(const side of [-1,1]){
+    const [px,pz]=point(side*w*.31,0);addBox(w*.16,h*.9,d*.2,stone,px,.7+h*.45,pz,0,yaw,0);
+   }
+   addBox(w*.82,h*.16,d*.22,warm,x,.7+h*.94,z,0,yaw,0);
+   addBox(w*.96,.42,d*.32,roof,x,.7+h+.22,z,0,yaw,0);
+  }else if(b.landmarkType==='observatory'){
+   addBox(w*.76,h*.22,d*.76,stone,x,.7+h*.11,z,0,yaw,0);
+   addBox(w*.48,h*.5,d*.48,glass,x,.7+h*.52,z,0,yaw,0);
+   addBox(w*.92,.38,d*.92,roof,x,.7+h+.2,z,0,yaw,0);
+   for(const side of [-1,1]){
+    const [px,pz]=point(side*w*.36,0);addBox(.28,h*.8,.28,warm,px,.7+h*.4,pz,0,yaw,0);
+   }
   }
   if(b.kind==='tower'){
    {const [tx,tz]=point(w*.28,0);addBox(2.2,5,2.2,warm,tx,.7+h+3.1,tz,0,yaw,0);}
