@@ -225,3 +225,22 @@ test('road-band relaxation bounds nearby grid edges without flattening distant t
  }
  assert.ok(plan.heightAt(800,800)>.5,'distant landforms retain authored relief outside the roadside relaxation band');
 });
+
+test('district pads level a local disc, blend back to natural terrain and preserve road corridors',()=>{
+ const base=createLandscapeApronPlan({roads:[],extent:1600,segments:160,seed:9,maxRelief:60});
+ const pad={x:300,z:-200,radius:40,fade:60};
+ const padded=createLandscapeApronPlan({roads:[],pads:[pad],extent:1600,segments:160,seed:9,maxRelief:60});
+ const centre=padded.heightAt(pad.x,pad.z);
+ for(const [dx,dz] of [[10,0],[-15,12],[0,-25],[20,20]])assert.ok(Math.abs(padded.heightAt(pad.x+dx,pad.z+dz)-centre)<1.5,'inside pad remains level');
+ assert.ok(Math.abs(padded.heightAt(-900,700)-base.heightAt(-900,700))<1e-6,'far terrain remains unchanged');
+ const road={x:0,z:0,length:900,width:9.2,yaw:0};
+ const flat=createLandscapeApronPlan({roads:[road],extent:1600,segments:160,seed:4,maxRelief:60});
+ const roadPad=createLandscapeApronPlan({roads:[road],pads:[{x:5,z:0,radius:40,fade:60}],extent:1600,segments:160,seed:4,maxRelief:60});
+ for(let z=-200;z<=200;z+=25)assert.ok(Math.abs(roadPad.heightAt(0,z)-flat.heightAt(0,z))<1e-6,'road remains untouched');
+});
+test('district pad inputs are bounded and malformed pads are ignored safely',()=>{
+ assert.throws(()=>createLandscapeApronPlan({pads:null}),TypeError);
+ const base=createLandscapeApronPlan({roads:[],extent:900,segments:48,seed:4});
+ const padded=createLandscapeApronPlan({roads:[],pads:[null,{x:NaN,z:0,radius:40,fade:60},{x:0,z:0,radius:-1,fade:60}],extent:900,segments:48,seed:4});
+ assert.deepEqual(padded.positions,base.positions);
+});
