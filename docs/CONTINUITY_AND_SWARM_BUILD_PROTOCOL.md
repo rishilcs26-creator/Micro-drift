@@ -1007,3 +1007,14 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Added `tests/openWorldLandmarkNetwork.test.mjs` for deterministic geometry, loop endpoint identity, all-eleven-map integration, architecture placement and rendered box emission.
 - Updated main-module cache tokens, entrypoint cache busting, README and the living system map.
 - Pending: exact-head Actions validation, fix any integration regressions, merge only after green CI, then verify the exact merged commit's Pages deployment. Browser visual inspection and target-PC performance profiling are still outstanding.
+
+
+## Build 590 — remote trail lookout discoveries integrated with landmark network (2026-12-31)
+
+- Baseline: current mainline after Build 589 remote landmark network (`be8ec60abdb9fb2d10d332c8891ed89e5b092db8`); the earlier Build 589 lookout branch was not merged because main advanced and the two Build 589 streams diverged.
+- New branch: `build/590-lookout-discoveries-integrated-landmark-network`.
+- Added `src/openWorldRemoteTrailDiscoveryStops.js`, placing one deterministic scenic pull-off beside each of the eight remote access trails. Search samples the full usable ribbon, both sides and several roadside offsets, with clearance against districts and existing discovery stops.
+- Existing three inner and eight outer-settlement discovery IDs remain stable; eight named remote lookout IDs append for nineteen discoveries per destination.
+- Integrated the new stops into the current mainline's existing remote landmark network, and expanded landmark journal, scenery, guardrail/sign and plinth collision coverage to nineteen sites.
+- Added all-eleven-destination placement, deterministic placement, discovery identity/title, landmark geometry and collision footprint regressions. Updated both entrypoints, QA runtime map cache, README, generator, living architecture map and continuity notes.
+- Exact-head GitHub Actions is the next gate. Browser visual inspection, full-map collision traversal and representative PC frame/VRAM profiling remain unverified.
