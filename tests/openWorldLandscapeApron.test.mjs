@@ -132,12 +132,25 @@ test('roadside terrain rise is grade-limited from the flat road-clearance datum'
  for(let x=0;x<=220;x+=2){
   const height=plan.heightAt(x,0);
   assert.ok(height>=-1e-6&&height<=gradeLimit*Math.max(0,x-36)+.08,'grade envelope at lateral offset '+x+'m');
-  if(x>0){const grade=Math.abs(height-previous)/2;assert.ok(grade<=gradeLimit+.055,'sampled lateral grade '+grade+' at '+x+'m');}
+  if(x>0){const grade=Math.abs(height-previous)/2;assert.ok(grade<=gradeLimit+1e-3,'exact road-envelope grade '+grade+' at '+x+'m');}
   previous=height;
  }
  assert.equal(plan.maxRoadsideGrade,gradeLimit);
  assert.throws(()=>createLandscapeApronPlan({maxRoadsideGrade:0}),RangeError);
  assert.throws(()=>createLandscapeApronPlan({maxRoadsideGrade:1.1}),RangeError);
+});
+
+test('rendered roadside terrain vertices and shared sampler obey the exact road-envelope grade cap',()=>{
+ const road={x:0,z:0,yaw:0,length:600,width:24},grade=.18;
+ const plan=createLandscapeApronPlan({roads:[road],extent:900,segments:180,roadClearance:24,detailRoadClearance:32,maxRoadsideGrade:grade,maxRelief:90,detailExtent:0});
+ const side=181,step=10,clearance=Math.max(24,32)+2*step*Math.SQRT1_2;
+ for(let ix=0;ix<side;ix++){
+  const x=-900+ix*step,index=(90*side+ix)*3+1,meshHeight=plan.positions[index]+.13;
+  const distance=Math.max(0,Math.abs(x)-road.width/2);
+  assert.ok(meshHeight<=Math.max(0,distance-clearance)*grade+1e-5,'mesh grade envelope at '+x+'m');
+ }
+ let previous=plan.heightAt(0,0);
+ for(let x=2;x<=220;x+=2){const height=plan.heightAt(x,0),slope=Math.abs(height-previous)/2;assert.ok(slope<=grade+1e-3,'sampler grade '+slope+' at '+x+'m');previous=height;}
 });
 
 test('analytic sub-grid microrelief adds bounded detail while preserving exact apron grid vertices',()=>{
@@ -179,5 +192,5 @@ test('main passes the destination-authored landform into the shared sampler',asy
  const {readFile}=await import('node:fs/promises');
  const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(source,/landform:destinationProfile\.landform/);
- assert.match(source,/destination-landform-morphology-1/);
+ assert.match(source,/destination-landform-morphology-exact-road-grade-1/);
 });
