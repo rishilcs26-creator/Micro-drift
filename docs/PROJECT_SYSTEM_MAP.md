@@ -1513,3 +1513,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Time-slices 2 agents per idle callback during active driving (8 on desktop while in menus/idle) with a 1.5/4 ms soft wall-time budget; mobile uses the smaller step budget. Fleet work is scheduled during browser idle time and stops on pagehide.
 - Persists versioned agent pose/progress and coverage checkpoints in browser local storage with the existing primary/backup recovery store. No server persistence is claimed; quota/permission failures remain visible in the runtime snapshot.
 - Adds runtime tests for 2,200-agent provisioning, lazy allocation, active-session isolation, time-sliced scheduling, checkpoint recovery and real-engine finite telemetry. Target-PC CPU/VRAM/frame-time impact still requires hardware profiling.
+
+
+## Build 569 — destination slope/altitude biome PBR terrain layers
+
+- Adds authored per-destination surface masks for rock exposure, sand cover and snow line across all eleven regions. Masks use world-space terrain normals/slope and height, independent of chunk/camera state.
+- Regional terrain LOD chunks use a dedicated shared `terrainLodMaterial` with four world-space albedo samplers (destination base, rock, sand, snow), per-destination tint/threshold uniforms and live weather wetness. Flat underlay and roadside cut-bank materials remain separate.
+- Avoids additional terrain UV/color vertex buffers and draw calls; mask blending runs in one material pass. The 2,200-agent QA fleet from Build 567 remains isolated from player simulation and starts only after world readiness.
+- Regression tests validate all eleven bounded profiles, alpine/glacial snow, dune sand, coastal rock thresholds, shader wiring, wetness and both entrypoint cache keys. GPU texture-sampling cost and target-PC frame time must be profiled before further layering.
