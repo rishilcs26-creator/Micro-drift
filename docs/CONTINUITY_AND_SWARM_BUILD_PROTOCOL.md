@@ -744,3 +744,10 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - The Build 534 hotfix changed src/main.js but left the main.js URL unchanged in index.html and classic-race.html. A browser/CDN may therefore continue reusing a cached pre-fix entry module.
 - Add a fresh entrypoint cache token to both launch pages and a regression test for both URLs. Exact-head full regression validation and exact merged-commit Pages deployment are required before declaring publication.
 - If the same ReferenceError persists after a fresh entrypoint load, request the complete console stack trace; current main.js source has only one declaration and all four uses follow it.
+
+
+## Build 557 — destination-specific landform morphology
+
+- Rebase the eleven landform samplers onto the latest mainline after destination-specific mountain geology integration.
+- Each destination's `landform` profile now selects a distinct macro terrain shape before road-clearance fades, roadside grade limiting and sub-grid microrelief.
+- Preserve the shared 10 km envelope and authoritative height sampling for terrain LOD and player contact. Exact-head syntax and full regression validation required before merge; browser visual inspection and target-PC profiling remain outstanding.
