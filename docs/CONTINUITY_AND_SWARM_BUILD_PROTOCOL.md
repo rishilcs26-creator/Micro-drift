@@ -444,3 +444,11 @@ Update this handoff and the living system map after every meaningful integration
 - Existing build and byte budgets still control scene convergence; nearest chunks remain first in the candidate ordering.
 - Added tests for desired continuity, eventual active continuity and preserving highest detail at the player chunk.
 - Full exact-head validation required before merge; runtime performance needs target-PC profiling.
+
+
+## Session update — 2026-12-31 (Build 510 PC GPU timer runtime diagnostics)
+
+- Added immutable statistics to the asynchronous PC GPU timer: pending query count/capacity, completed/skipped/invalid sample counts, disjoint events, support/disposal status and last completed sample.
+- Exposed the statistics through the browser runtime QA snapshot as `pcGpuTiming`, alongside the PC performance profile/resolution telemetry added in Build 513.
+- Bumped the timer module cache key. Added regressions for queue saturation, completed samples, disjoint cleanup, disposal and unsupported timer snapshots.
+- The diagnostic snapshot does not create queries or imply target-PC hardware benchmarking. Recreated after the terrain LOD neighbour-relaxation merge.
