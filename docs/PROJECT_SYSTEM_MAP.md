@@ -1590,8 +1590,8 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 
 ## Build 581 — physical terrain-aware open-world QA swarm
 
-- Extend Build 580 route-ribbon QA to use the same macro terrain apron generator and shared macro-plus-surface-specific micro ground-contact sampler as player physics. The QA runtime builds a 512-segment apron from each destination's generated road layout, landform, relief and deterministic detail seeds.
+- Extend Build 580 route-ribbon QA to use the same macro terrain apron generator and shared macro-plus-surface-specific micro ground-contact sampler as player physics. The QA runtime builds a 256-segment apron from each destination's generated road layout, landform, relief and deterministic detail seeds.
 - Feed `terrainHeightAt` and `terrainGradeAt` into each isolated QA engine, alongside the destination `surfaceAt` sampler. The survey now samples the actual QA macro heightfield rather than a free-standing biome-height estimate.
 - Preserve every open-world road ribbon route, closed-loop/forward-reverse traversal, stable agent route identity, six driving profiles, 200 agents per map, adaptive time slicing, checkpoint persistence and wheel-contact material telemetry.
 - Add per-agent terrain contact/macro height telemetry and regression guards for shared ground-contact wiring, terrain sampling, route coverage and both entrypoint cache keys.
-- QA apron resolution is 512 segments versus 1,024 for rendered terrain, so it is a representative physics/coverage sampler rather than a byte-identical rendered mesh. The open-world base collider set is still empty; scenery, bridge, barrier, stream and terrain collider coverage remains a separate milestone.
+- QA apron resolution is 256 segments versus 1,024 for rendered terrain, so it is a representative physics/coverage sampler rather than a byte-identical rendered mesh. The open-world base collider set is still empty; scenery, bridge, barrier, stream and terrain collider coverage remains a separate milestone.
