@@ -33,7 +33,7 @@ test('invalid roadside plans fail closed and malformed entries are skipped',()=>
 });
 test('roadside collision proxies are merged only into open-world vehicle physics and reset on rebuild',()=>{
  assert.match(main,/createOpenWorldRoadsideColliders\(\{luminaires:luminairePlan,gantries\}\)/);
- assert.match(main,/getOpenWorldCollisionRegistries\(\)\.OPEN_WORLD_ROADSIDE_COLLIDERS=\{segments:\[\],circles:\[\]\}/);
+ assert.match(main,/setWorldEnvironmentState\('collisionRegistries',createWorldCollisionRegistries\(\)\)/);
  assert.ok(main.includes('createWorldCollisionBundle({'));
  assert.match(main,/\.\.\.getOpenWorldCollisionRegistries\(\)\.OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS\.circles/);
  assert.match(main,/\.\.\.getOpenWorldCollisionRegistries\(\)\.OPEN_WORLD_SCENERY_COLLIDERS\.circles/);
