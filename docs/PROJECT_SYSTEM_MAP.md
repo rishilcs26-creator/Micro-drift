@@ -1369,3 +1369,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Pool and waterfall shaders now use a destination-authored edge tint and view-angle Fresnel strength to blend a subtle grazing-angle reflection colour.
 - Existing ripple, wind and waterfall-flow terms are retained; no additional water geometry or texture is introduced.
 - Exact-head syntax and full regression validation passed on `0e41f54f5fae940f7b9ea6d895d849b030345f4a`; actual WebGL shader compilation and target-PC visual/performance inspection remain required.
+
+
+## Build 545 — analytic sub-grid terrain microrelief
+
+- Add a deterministic world-space microrelief residual to the authoritative landscape height sampler, so 256-segment near-field chunks reveal terrain variation finer than the 1 km apron sample lattice.
+- Cache road distance at existing grid nodes and interpolate it for O(1) runtime sampling, avoiding per-vertex road-envelope searches during terrain rebuilds.
+- Subtract triangle-interpolated residual at cell corners to preserve exact grid-vertex continuity; fade near roads and world edges and cap added relief at 1.15 m.
+- Expose `coarseHeightAt` for indexed-grid interpolation validation while `heightAt` remains the detailed sampler consumed by player and terrain LOD.
+- Add deterministic, grid-vertex continuity, road-flatness and local-grade regression coverage. Browser visual review and target-PC terrain rebuild profiling remain required.
