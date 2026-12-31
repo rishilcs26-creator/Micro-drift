@@ -1186,3 +1186,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Exposes visited/enqueued/max-pending/capacity diagnostics in the scheduler snapshot so sparse propagation and the queue bound are testable.
 - Added regression coverage for initial continuity, zero propagation on a stationary unchanged frame, movement-triggered propagation and queue-capacity invariants.
 - This reduces avoidable CPU allocation/work in the planner; target-PC frame-time and garbage-collection gains remain unmeasured.
+
+
+## Build 521 — Atomic vegetation representation transitions
+
+- Vegetation detail/proxy visibility is now applied transactionally: logical batch state is committed only after both scene-object visibility writes succeed.
+- If a custom mesh visibility setter fails, the transition attempts to restore both representations and preserves the original error; the next sweep can retry from the unchanged logical state.
+- Added fault-injection regressions for proxy activation failure, rollback, retry and preservation of the original transition error.
+- Runtime module cache key refreshed. This protects scene consistency; no rendering-performance improvement is claimed.
