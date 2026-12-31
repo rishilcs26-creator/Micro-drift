@@ -3260,7 +3260,7 @@ function bind(){
   for(const key of ['wheelDiam','offset','rideHeight','frontCamber','rearCamber']){
     $('mod-'+key)?.addEventListener('input',event=>{activeBuild[key]=Number(event.target.value);applyModificationBuild();});
   }
-  for(const category of ['engine','frontAero','rearWing','exhaust','tires','wheels','suspension','brakes','finish','rollCage']){
+  for(const category of ['bodyKit','engine','frontAero','rearWing','exhaust','tires','wheels','suspension','brakes','finish','rollCage']){
     $('mod-'+category)?.addEventListener('change',event=>{const previous=activeBuild[category];activeBuild[category]=event.target.value;applyModificationBuild();if(category==='tires'&&previous!==event.target.value){engine.serviceTires();savedTireConditions[selectedVehicleId]=[...engine.tireCondition];savedTireTemperatures[selectedVehicleId]=[...engine.tireTemperature];saveGarageProgress();}trackGameEvent('garage_modification_changed',{vehicle_id:selectedVehicleId,modification_category:category,modification_id:event.target.value});});
   }
   // Map cards are bound by bindCriticalMapSelection before optional UI setup.
