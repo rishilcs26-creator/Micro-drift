@@ -202,3 +202,13 @@ test('mechanic workshop uses instanced set dressing for lighting, cabinets, lift
  assert.match(source,/new THREE\.InstancedMesh\(geometry,material,items\.length\)/);
  assert.match(source,/if\(activeMapId==='mechanic'\)/);
 });
+
+test('runtime repair snapshot exposes garage model, catalogue and visible control state',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/garage:(()=>\{const categories=\['bodyKit','engine','frontAero'/);
+ assert.match(main,/referenceModelLoaded:car\?\.userData\?\.referenceModelLoaded===true/);
+ assert.match(main,/catalogOptions:Object\.fromEntries/);
+ assert.match(main,/selectControls:Object\.fromEntries/);
+ assert.match(main,/visibleMeshCount/);
+ assert.match(main,/activeTuneTab:document\.querySelector\('\[data-tune-tab\]\.active'\)/);
+});
