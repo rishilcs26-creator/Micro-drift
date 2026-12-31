@@ -17,7 +17,8 @@ test('building footprints maintain a road safety margin',()=>{
 test('all eleven destinations have stable, visually distinct architecture palettes',()=>{
  const palettes=ids.map(id=>getOpenWorldArchitecturePalette(id));
  assert.equal(new Set(palettes.map(p=>[p.wall,p.stone,p.roof,p.warm].join(':'))).size,11);
- assert.equal(new Set(palettes.map(p=>p.roofStyle)).size,11);\n assert.equal(new Set(palettes.map(p=>p.windowStyle)).size,11);
+ assert.equal(new Set(palettes.map(p=>p.roofStyle)).size,11);
+ assert.equal(new Set(palettes.map(p=>p.windowStyle)).size,11);
  assert.ok(palettes.every(p=>typeof p.detailStyle==='string'));
  assert.ok(palettes.every(Object.isFrozen));
  assert.ok(palettes.every(p=>ids.includes(p.destinationId)));
