@@ -220,7 +220,7 @@ Repository inventory at the time this map was authored: **216 JavaScript source 
 ## Expanded roadside collision coverage
 
 - Night road marker posts use bounded circle proxies derived from the exact marker plan, capped at 520 per destination.
-- Mountain-stream stones use scale-derived circle proxies, capped at 256 per destination, and are generated from the same stream-detail plan as visible rocks.
+- Mountain-stream stones use scale-derived circle proxies, capped at 256 per destination, and are generated from the same stream-detail plan as visible rocks. Stream-water edges now use bounded capsules derived from the exact inner bank vertices; per-path bank ranges prevent disconnected streams from being joined by false collision segments, and endpoint caps close each stream mouth. The set resets per map and enters the open-world static spatial grid.
 - Both collider sets reset on map rebuild and enter only the open-world player collision set. Tests cover geometry alignment, malformed records, caps, reset and runtime wiring.
 - Building foundations, barriers, bridge supports, retaining walls, road-cut banks, drainage headwalls, road reflectors, lamps, scenic-stop rails and discovery plinths are covered by plan-derived collision proxies. Full-scale road delineators now share the exact immutable plan used for their visible base/post/reflector meshes; open-world mode converts each post into a bounded 0.24 m collision circle (up to 160 per destination), resets the set on map rebuild and inserts it into the static spatial grid. Classic race retains its existing track collision path. Full terrain, water-boundary and all-prop collision continuity remain audit items.
 
