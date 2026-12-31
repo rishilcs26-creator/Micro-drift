@@ -183,6 +183,13 @@ test('road surface elevation profile is initialized in parent scope before road-
 });
 
 
+test('MSP terrain chunk lifecycle is wired into terrain LOD replacement and player-neighbour pinning',()=>{
+  assert.match(main,/createMspTerrainChunkLifecycle/);
+  assert.match(main,/openWorldTerrainChunkLifecycle\\.replaceChunk/);
+  assert.match(main,/openWorldTerrainChunkLifecycle\\?\.updatePins/);
+  assert.match(main,/mspChunkLifecycle:openWorldTerrainChunkLifecycle/);
+});
+
 test('isolated 200-per-map QA fleet starts after open-world boot and stops on pagehide',()=>{
   const fleetImport=main.indexOf("worldDriveQaFleetRuntime.js?v=build-573-worldwide-terrain-survey-1&build-578-surface-aware-swarm-1&build-582-live-world-collision-qa-1&build-583-rendered-ground-survey-1&build-587-generated-road-live-collider-exact-terrain-qa-1");
   const syncStart=main.indexOf("function syncQaFleetRuntime(){");
