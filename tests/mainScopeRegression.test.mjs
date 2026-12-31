@@ -437,3 +437,5 @@ test('terrain bundle is declared in world-build scope and remains available to r
 test('environment bundle is registered in the destination context and owned by runtime teardown',()=>{assert.match(main,/environmentBundle=createWorldEnvironmentBundle/);assert.match(main,/worldBuildContext\.set\('environment',environmentBundle\)/);assert.match(main,/resources:\[environmentBundle\]/);});
 
 test('weather clock resolves the committed environment owner through the world context instead of a build-local variable',()=>{assert.match(main,/getActiveWorldResource\('environment'\)\?\.advance\(dt\)/);assert.doesNotMatch(main,/weatherClock=environmentBundle\?\.advance/);});
+
+test('main weather and day-night systems read time from the active environment owner without a mutable weatherClock global',()=>{assert.match(main,/function getWorldEnvironmentTime\(\)\{return getActiveWorldResource\('environment'\)\?\.elapsedSeconds\?\?0;\}/);assert.match(main,/getActiveWorldResource\('environment'\)\?\.advance\(dt\);/);assert.doesNotMatch(main,/\bweatherClock\b/);assert.match(main,/sampleOpenWorldWeather\(weatherProfile,getWorldEnvironmentTime\(\)\)/);});
