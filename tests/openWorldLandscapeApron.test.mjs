@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createLandscapeApronPlan, sampleLandscapeApronFade } from '../src/openWorldLandscapeApron.js';
 import { MAPS, buildOpenWorldGeometry } from '../src/maps.js';
 import { getOpenWorldBiomeProfile } from '../src/openWorldBiomeProfiles.js';
+import { getOpenWorldDestinationProfile } from '../src/openWorldDestinationProfiles.js';
 
 const roads=[{x:0,z:0,yaw:0,length:420,width:36},{x:260,z:180,yaw:Math.PI/2,length:300,width:34}];
 test('apron creates bounded kilometre-scale indexed terrain',()=>{
@@ -62,7 +63,7 @@ test('height sampling matches the exact indexed mesh triangles on both sides of 
 test('central relief is merged into the apron sampler instead of requiring an overlapping mesh',()=>{
  const plan=createLandscapeApronPlan({roads:[],extent:900,segments:48,maxRelief:0,detailExtent:520,detailSeed:4,detailMaxRelief:13});
  assert.ok(plan.heightAt(100,100)>0);
- assert.equal(plan.heightAt(700,700),0);
+ assert.ok(plan.heightAt(700,700)>0&&plan.heightAt(700,700)<=1.15,'only bounded sub-grid microrelief remains beyond the detail apron');
  assert.equal(plan.detailExtent,520);
 });
 
@@ -93,7 +94,7 @@ test('all eleven destinations keep their complete road networks on the shared re
  assert.equal(ids.length,11);
  for(const id of ids){
   const layout=buildOpenWorldGeometry(MAPS[id]);
-  const terrain=createLandscapeApronPlan({roads:layout.roads,extent:5000,segments:512,seed:ids.indexOf(id)+211,roadClearance:34,maxRelief:getOpenWorldBiomeProfile(id).relief,edgeFade:620,detailExtent:520,detailSeed:ids.indexOf(id)+73,detailRoadClearance:34,detailMaxRelief:13});
+  const terrain=createLandscapeApronPlan({roads:layout.roads,extent:5000,segments:512,seed:ids.indexOf(id)+211,roadClearance:34,maxRelief:getOpenWorldBiomeProfile(id).relief,edgeFade:620,detailExtent:520,detailSeed:ids.indexOf(id)+73,detailRoadClearance:34,detailMaxRelief:13,landform:getOpenWorldDestinationProfile(id).landform});
   assert.equal(terrain.extent,5000,id+' terrain extent');
   assert.equal(terrain.maxRelief,getOpenWorldBiomeProfile(id).relief,id+' regional relief');
   assert.ok(layout.roads.length>30,id+' road graph must be represented');
@@ -159,4 +160,24 @@ test('sub-grid relief is deterministic, road-faded and has bounded local grade',
  let maxStep=0;
  for(let px=-700;px<700;px+=4)maxStep=Math.max(maxStep,Math.abs(a.heightAt(px+1,260)-a.heightAt(px,260)));
  assert.ok(maxStep<.45,'microrelief must not introduce a sharp roadside grade');
+});
+
+
+test('destination landforms produce distinct deterministic terrain signatures',()=>{
+ const ids=Object.keys(MAPS),samples=[[-620,-310],[-240,410],[180,-560],[520,230],[840,-120]];
+ const signatures=ids.map(id=>{
+  const destination=getOpenWorldDestinationProfile(id);
+  const plan=createLandscapeApronPlan({roads:[],extent:900,segments:48,seed:ids.indexOf(id)+31,maxRelief:100,edgeFade:620,detailExtent:0,landform:destination.landform});
+  assert.equal(plan.landform,destination.landform);
+  return samples.map(([x,z])=>plan.heightAt(x,z).toFixed(3)).join('|');
+ });
+ assert.equal(new Set(signatures).size,11,'each destination should generate a distinct terrain profile');
+});
+
+
+test('main passes the destination-authored landform into the shared sampler',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(source,/landform:destinationProfile\.landform/);
+ assert.match(source,/destination-landform-morphology-1/);
 });

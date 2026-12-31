@@ -1439,3 +1439,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Binds both launch controls independently and exactly once, so partial UI setup cannot leave Start unbound.
 - Replaces the generic not-ready message with missing-resource, boot-stage and original boot-error details; exposes world readiness in the runtime snapshot.
 - Adds regression coverage for boot ordering, exactly-once launch binding and preserved boot failure details; refreshes both HTML entrypoint cache keys.
+
+
+## Build 563 — destination-specific landforms with startup recovery preserved
+
+- Rebase eleven authored macro landform samplers onto the latest mainline after the Build 562 core-world-first startup recovery.
+- Add glaciated valley, marine cliffs, incised canyon, old-growth ridges, glacial highlands, sunset dunes, forested ridges, river terraces, reclaimed harbour, rolling prairie and alpine frontier height signatures.
+- Apply each destination's profile before road-clearance fade, grade limiting, detail relief and sub-grid microrelief.
+- Enforce final sampled height against interpolated road distance after microrelief. The initial landform run measured 0.272 m/m versus the 0.18 limit; the final clamp prevents detail from violating the roadside grade envelope.
+- Preserve the 10 km world, 256/128/64/32 LOD ladder, exact grid continuity and shared player/terrain height sampler.
