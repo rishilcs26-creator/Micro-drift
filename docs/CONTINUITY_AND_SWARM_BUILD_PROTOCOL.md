@@ -611,3 +611,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Increase near-field LOD to 128/64/32/16; raise the rebuild byte budget to 1664 KiB while retaining the 3 ms wall-time and two-build caps.
 - Include generated normal buffers in geometry-byte accounting and live telemetry. The prior 96 KiB budget was smaller than one 64-segment chunk's position/index buffers.
 - Add direct regression for 128-segment promotion and all-destination convergence under the production budget. Exact-head CI and target-PC profiling are required before merge.
+
+
+## Build 533 — biome ground-cover visuals (in progress)
+
+- Branch: `build/533b-biome-ground-cover-visuals` (rebased from the earlier Build533 working branch to current main).
+- Each destination has a distinct natural grass palette and blade silhouette controls, while retaining the existing instanced renderer and wind shader.
+- Exact-head validation passed on the prior code head `681e6f326c72fbfe0e75d59e5517ca67918c0c3c` (run `52913281665`); the rebased branch requires its own exact-head validation before merge.
+- Browser visual inspection and target-PC foliage performance measurement remain pending.
