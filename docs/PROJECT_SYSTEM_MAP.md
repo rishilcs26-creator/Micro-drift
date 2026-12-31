@@ -1711,3 +1711,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Signed chunk coordinates create stable `mapId:chunkX:chunkZ` identities, deterministic bounds, eight neighbour keys and layer-specific 32-bit seeds.
 - 64 m, 128 m, 256 m and 500 m are exposed as benchmark candidates. 128 m remains experimental; existing 500 m terrain planning tiles are retained.
 - The isolated QA runtime consumes the shared 10 km envelope and 500 m terrain-tile configuration and adds deterministic chunk identity to each agent telemetry sample. This does not yet implement streamed chunk lifecycle or prove target-PC performance.
+
+
+## Build 599 — MSP terrain chunk lifecycle integration
+
+- src/mspTerrainChunkLifecycle.js connects the Build 595 lifecycle state machine to the live 100-chunk regional terrain LOD replacement path.
+- Each terrain generation uses a stable signed world chunk key plus LOD identity. New geometry becomes resident before the previous generation is retired; old geometry disposal follows unload completion.
+- The player pins the current terrain chunk and available eight neighbours. Pins transfer safely across LOD replacement.
+- Existing terrain LOD two-build, byte and wall-time budgets remain authoritative. This does not yet unload distant world regions or stream roads, buildings, vegetation, water, collision or navigation.
