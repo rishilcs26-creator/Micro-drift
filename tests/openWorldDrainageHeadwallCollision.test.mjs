@@ -12,7 +12,7 @@ test('two headwall collision segments match the generated culvert support positi
  assert.deepEqual([result.segments[0].x1,result.segments[0].z1,result.segments[0].x2,result.segments[0].z2],[1,14.42,1,25.58]);
  assert.ok(result.segments.every(s=>s.radius===.36&&s.kind==='drainage-headwall'));
 });
-test('generated culvert plans receive exactly two headwall colliders each',()=>{
+test('generated culvert headwalls sit on opposite sides of the road centreline',()=>{\n const road={x:10,z:20,yaw:0,length:220,width:12};\n const plan=createRoadDrainagePlan([road],{maxCulverts:1,minLength:68,bankInnerOffset:7,seed:5});\n const result=createOpenWorldDrainageHeadwallColliders(plan.culverts);\n const centres=result.segments.map(s=>[(s.x1+s.x2)*.5,(s.z1+s.z2)*.5]);\n assert.equal(centres.length,2);\n assert.ok(centres[0][0]<road.x-road.width*.5);\n assert.ok(centres[1][0]>road.x+road.width*.5);\n assert.ok(Math.abs(centres[0][1]-road.z)<1e-8&&Math.abs(centres[1][1]-road.z)<1e-8);\n});\ntest('generated culvert plans receive exactly two headwall colliders each',()=>{
  const roads=[{x:0,z:0,yaw:0,length:220,width:12},{x:300,z:120,yaw:.35,length:180,width:10}];
  const plan=createRoadDrainagePlan(roads,{maxCulverts:2,minLength:68,seed:5});
  const result=createOpenWorldDrainageHeadwallColliders(plan.culverts);
