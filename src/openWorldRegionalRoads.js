@@ -132,9 +132,9 @@ export function createOpenWorldRegionalRoadPlan({
   minZ:Math.min(b.minZ,p.z),maxZ:Math.max(b.maxZ,p.z)
  }),{minX:Infinity,maxX:-Infinity,minZ:Infinity,maxZ:-Infinity});
  return Object.freeze({
-  mapId,seed:identity,paths:Object.freeze(paths),pathCount:paths.length,
-  arterialCount:paths.filter(p=>p.kind==='arterial').length,
-  feederCount:paths.filter(p=>p.kind==='feeder').length,
+  mapId,seed:identity,topology:distinctTopology?.topology,paths:Object.freeze(paths),pathCount:paths.length,
+  arterialCount:paths.filter(p=>p.kind==='arterial'||p.kind.includes('highway')||p.kind.includes('spine')||p.kind.includes('switchback')||p.kind.includes('parkway')).length,
+  feederCount:paths.filter(p=>p.kind==='feeder'||p.kind.includes('connector')||p.kind.includes('access')).length,
   totalLength,bounds,innerNodes:Object.freeze(inner),outerNodes:Object.freeze(outer),
   outerRadius
  });
