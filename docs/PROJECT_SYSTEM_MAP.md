@@ -13,6 +13,13 @@
 - The scene audit aggregates source frequencies and classification-reason counts while preserving per-mesh evidence. This is diagnostic only; it does not promote material-only geometry into a tyre-contact or collision surface.
 - Regression coverage verifies source provenance, contradictory road/terrain signals and audit aggregation. The next fresh Waikiki 07 repair packet can identify exactly which source field caused a classification rather than treating all labels as equivalent.
 
+## Persistent terrain-surface and landform coverage — Build 267
+
+- Each autonomous QA agent now retains up to 16 normalized terrain-surface categories and 16 landform categories observed in its runtime samples. Surface classification prefers the surface directly beneath the vehicle, falling back to the terrain survey surface; landform values are recorded only when supplied by the sampler.
+- Category coverage is deduplicated and bounded independently from road-node, terrain-cell and general spatial coverage. Per-agent telemetry and per-map snapshots expose observed category names and counts; map totals are unions across agents, not estimates of unsurveyed terrain.
+- Schema-version-1 checkpoints preserve categories in the existing coverage array. Restore validation enforces the new category caps before any agent restore callback.
+- Regression coverage verifies normalization, independent caps, map/agent reporting, checkpoint round-trip and rejection of tampered over-cap data. This reports observed categories only; it does not claim full biome coverage or infer surfaces that the runtime did not sample.
+
 # MACRO DRIFT — Living Project System Map
 
 ## Imported-world semantic evidence — Build 263
