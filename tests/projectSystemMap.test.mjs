@@ -24,6 +24,8 @@ test('project map discovers local source dependencies, map identities and direct
   assert.ok(data.workflowNames.some(w=>w.name==='Validate'));
   const markdown=renderProjectSystemMap(data);
   assert.match(markdown,/mindmap/);
+  assert.match(markdown,/MSP terrain LOD spatial identity/);
+  assert.match(markdown,/signed world chunk coordinates/);
   assert.match(markdown,/Alpine Valley/);
   assert.match(markdown,/Directly imported by test files/);
  }finally{fs.rmSync(root,{recursive:true,force:true});}
