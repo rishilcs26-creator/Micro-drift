@@ -66,6 +66,6 @@ export function createWorldDriveQaFleetCheckpointStore({storage,key='macro-drift
   storage.removeItem(backupKey);
   return Object.freeze({cleared:true,key,backupKey});
  }
- function has(){return storage.getItem(key)!==null&&storage.getItem(key)!==undefined||storage.getItem(backupKey)!==null&&storage.getItem(backupKey)!==undefined;}
+ function has(){const primary=storage.getItem(key),backup=storage.getItem(backupKey);return (primary!==null&&primary!==undefined)||(backup!==null&&backup!==undefined);}
  return Object.freeze({save,load,loadResult,clear,has,key,backupKey,maxSerializedLength});
 }
