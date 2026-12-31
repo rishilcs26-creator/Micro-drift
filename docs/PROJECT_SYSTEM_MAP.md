@@ -1480,3 +1480,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Harden the Build 565 roadside-geology spacing regression with a denser minimum-spacing scenario that reliably exercises rejected candidates and spatial-hash neighbour checks. The empty-plan test verifies the extended telemetry shape.
 - Research: [NVIDIA GPU Gems 3 — procedural terrain and domain warping](https://developer.nvidia.com/gpugems/gpugems3/part-i-geometry/chapter-1-generating-complex-procedural-terrains-using-gpu), [Cesium — deterministic multi-octave noise across LOD](https://cesium.com/blog/2017/11/17/procedural-terrain-generation-with-noise-functions/), [Galin et al. 2019 — terrain modelling review](https://www.cs.purdue.edu/cgvlab/www/resources/papers/Galin-Computer_Graphics_Forum-2019-A_Review_of_Digital_Terrain_Modeling.pdf), [GDC/Frostbite terrain layers](https://www.youtube.com/watch?v=tBXzyoK4GvE).
 - Selection: keep deterministic multi-scale noise/domain warping in runtime sampling; reserve expensive physical hydraulic erosion for offline baking; later bind slope/curvature/altitude masks to biome materials and ecology. Target-PC build-time/VRAM/frame-time measurements remain outstanding.
+
+
+## Build 568 — road-band grade relaxation (preserve distant landforms)
+
+- Replace the global terrain-slope queue with a bounded road-influence-band relaxation. Strict 2D gradient constraints apply within 120 m beyond the flat road-clearance datum, then blend to a permissive 3 m/m over the next 100 m.
+- Keep exact road-envelope distance for arbitrary physics samples and a 0.65 safety envelope near roads. Store road-distance values through the 240 m band and rebuild rendered vertex heights from the relaxed shared field.
+- This avoids flattening steep mountain and canyon terrain across the entire 10 km map while preserving near-road grade continuity. Expose `gradeRelaxationUpdateCount` for diagnostics.
+- Tests now verify near-road horizontal/vertical edges and assert distant landforms retain relief, replacing the over-broad global edge constraint. Temporary queue/flag arrays cost ~5 MiB at 1025²; target-PC build-time/VRAM/frame-time profiling remains required.
