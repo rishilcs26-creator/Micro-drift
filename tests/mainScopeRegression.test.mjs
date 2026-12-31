@@ -350,3 +350,21 @@ test('mountain range generation clamps invalid destination relief and peak-width
  assert.match(main,/const mountainWidthScale=Number\.isFinite\(mountainProfile\?\.peakWidthScale\)\?Math\.max\(\.65,Math\.min\(1\.6,mountainProfile\.peakWidthScale\)\):1/);
  assert.match(main,/mountainPlan=createDistantMountainRangePlan\(\{seed:mountainSeed,layers:mountainRelief<28\?1:mountainRelief<60\?2:3/);
 });
+
+
+test('mobile PWA manifest and service worker provide install metadata and bounded shell caching',()=>{
+ const manifest=JSON.parse(readFileSync(new URL('../manifest.webmanifest',import.meta.url),'utf8'));
+ const worker=readFileSync(new URL('../service-worker.js',import.meta.url),'utf8');
+ const index=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ const classic=readFileSync(new URL('../classic-race.html',import.meta.url),'utf8');
+ assert.equal(manifest.display,'standalone');
+ assert.equal(manifest.orientation,'landscape');
+ assert.equal(manifest.icons.length,2);
+ assert.ok(manifest.icons.every(icon=>icon.src.startsWith('./icons/')));
+ assert.match(worker,/self\.addEventListener\('install'/);
+ assert.match(worker,/self\.addEventListener\('fetch'/);
+ assert.match(worker,/glb\|gltf\|3mf\|zip/);
+ assert.match(index,/rel="manifest"/);
+ assert.match(index,/navigator\.serviceWorker\.register/);
+ assert.match(classic,/navigator\.serviceWorker\.register/);
+});
