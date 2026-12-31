@@ -152,3 +152,17 @@ test('critical launch controls are bound independently and exactly once',()=>{
   assert.ok(!main.includes("$('startRaceBtn').addEventListener('click',launchSelectedGame)"));
   assert.ok(!main.includes("$('garageStartBtn').addEventListener('click',launchSelectedGame)"));
 });
+
+
+test('road surface elevation profile is initialized in parent scope before road-path iteration',()=>{
+  const loop=main.indexOf('for(let i=0;i<roadPaths.length;i++){');
+  const declaration=main.indexOf('const roadSurfaceElevation=getRoadSurfaceElevationProfile(openWorldLayout);');
+  assert.ok(declaration>=0&&loop>declaration,'road elevation must be initialized before entering the loop');
+  const end=main.indexOf('\n  }',loop);
+  const roadLoop=main.slice(loop,end);
+  assert.ok(roadLoop.includes('roadSurfaceElevation.earthwork'));
+  assert.ok(roadLoop.includes('roadSurfaceElevation.emergencyShoulder'));
+  assert.ok(roadLoop.includes('roadSurfaceElevation.shoulder'));
+  assert.ok(roadLoop.includes('roadSurfaceElevation.asphalt'));
+  assert.ok(!main.includes('roadSurfaceLevels'),'old block-scoped identifier must not remain');
+});
