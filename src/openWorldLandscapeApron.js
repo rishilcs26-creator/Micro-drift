@@ -66,7 +66,8 @@ export function createLandscapeApronPlan({roads=[],extent=1600,segments=160,seed
   if(!Number.isFinite(x)||!Number.isFinite(z)||x< -extent||x>extent||z< -extent||z>extent)return 0;
   const gx=(x+extent)/step,gz=(z+extent)/step,ix=Math.min(segments-1,Math.floor(gx)),iz=Math.min(segments-1,Math.floor(gz)),tx=gx-ix,tz=gz-iz;
   const coarse=interpolateGrid(heights,gx,gz,ix,iz,tx,tz),coarseMicro=interpolateGrid(microRelief,gx,gz,ix,iz,tx,tz),nearest=interpolateGrid(roadDistances,gx,gz,ix,iz,tx,tz);
-  const detailed=clamp(coarse+sampleMicroRelief(x,z,nearest)-coarseMicro,0,maxRelief+detailMaxRelief+1.15);\n  const roadGradeLimit=Math.max(0,nearest-flatRoadClearance)*maxRoadsideGrade;\n  return Math.min(detailed,roadGradeLimit);
+  const detailed=clamp(coarse+sampleMicroRelief(x,z,nearest)-coarseMicro,0,maxRelief+detailMaxRelief+1.15);
+  const roadGradeLimit=Math.max(0,nearest-flatRoadClearance)*maxRoadsideGrade;\n  return Math.min(detailed,roadGradeLimit);
  };
  return Object.freeze({positions:Object.freeze(positions),indices:Object.freeze(indices),segments,extent,vertexCount:(segments+1)**2,triangleCount:indices.length/3,heightAt,coarseHeightAt,detailExtent,detailMaxRelief,maxRelief,maxRoadsideGrade,landform,roadCandidateChecks});
 }
