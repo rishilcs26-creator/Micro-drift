@@ -32,33 +32,68 @@ export function auditOpenWorldRoadNetwork(roads,{endpointTolerance=1.5}={}){
   const root=endpointFind(id);let edges=junctionEdges.get(root);if(!edges){edges=new Set();junctionEdges.set(root,edges);}edges.add(endpoints[id].edge);
  }
  for(const edges of junctionEdges.values()){const list=[...edges];for(let i=1;i<list.length;i++)roadUnion(list[0],list[i]);}
- // Exact segment tests are preceded by a bounding-box rejection. Regional
- // networks are sparse and modest in segment count, so this avoids a large
- // spatial-index allocation for long connectors while remaining deterministic.
- const intersectionNodes=[],intersectionBuckets=new Map(),intersectionCellSize=Math.max(endpointTolerance*2,2);
- let intersectionChecks=0,intersectingRoadPairCount=0;
+ // Deterministic spatial-hash broad phase for the short sampled ribbon segments.
+ // Expanded AABBs preserve endpoint-tolerance candidates; very long segments use
+ // a bounded fallback instead of creating thousands of hash-cell entries.
+ const intersectionNodes=[],intersectionBuckets=new Map(),intersectionCellSize=128;
+ let intersectionChecks=0,intersectingRoadPairCount=0,broadPhaseCandidatePairCount=0,longSegmentCount=0;
+ const ranges=valid.map(segment=>({
+  minX:Math.floor((segment.minX-endpointTolerance)/intersectionCellSize),
+  maxX:Math.floor((segment.maxX+endpointTolerance)/intersectionCellSize),
+  minZ:Math.floor((segment.minZ-endpointTolerance)/intersectionCellSize),
+  maxZ:Math.floor((segment.maxZ+endpointTolerance)/intersectionCellSize)
+ }));
+ const longSegments=[],longFlags=new Uint8Array(valid.length);
+ for(let i=0;i<valid.length;i++){
+  const r=ranges[i],cellCount=(r.maxX-r.minX+1)*(r.maxZ-r.minZ+1);
+  if(cellCount>64){longSegments.push(i);longFlags[i]=1;longSegmentCount++;continue;}
+  for(let x=r.minX;x<=r.maxX;x++)for(let z=r.minZ;z<=r.maxZ;z++){
+   const key=x+','+z;let bucket=intersectionBuckets.get(key);
+   if(!bucket){bucket=[];intersectionBuckets.set(key,bucket);}
+   bucket.push(i);
+  }
+ }
+ const intersectionNodesByCell=new Map();
  const intersectionKey=(x,z)=>Math.floor(x/intersectionCellSize)+','+Math.floor(z/intersectionCellSize);
  const addIntersection=(x,z,a,b)=>{
   const cx=Math.floor(x/intersectionCellSize),cz=Math.floor(z/intersectionCellSize);let node=null;
-  for(let ix=cx-1;ix<=cx+1&&!node;ix++)for(let iz=cz-1;iz<=cz+1&&!node;iz++)for(const candidate of intersectionBuckets.get(ix+','+iz)||[]){
+  for(let ix=cx-1;ix<=cx+1&&!node;ix++)for(let iz=cz-1;iz<=cz+1&&!node;iz++)for(const candidate of intersectionNodesByCell.get(ix+','+iz)||[]){
    const dx=candidate.x-x,dz=candidate.z-z;if(dx*dx+dz*dz<=tol2){node=candidate;break;}
   }
-  if(!node){node={x,z,roads:new Set()};intersectionNodes.push(node);const key=intersectionKey(x,z);let bucket=intersectionBuckets.get(key);if(!bucket){bucket=[];intersectionBuckets.set(key,bucket);}bucket.push(node);}
+  if(!node){
+   node={x,z,roads:new Set()};intersectionNodes.push(node);
+   const key=intersectionKey(x,z);let bucket=intersectionNodesByCell.get(key);
+   if(!bucket){bucket=[];intersectionNodesByCell.set(key,bucket);}
+   bucket.push(node);
+  }
   node.roads.add(a);node.roads.add(b);roadUnion(a,b);
  };
- for(let i=0;i<valid.length;i++)for(let j=i+1;j<valid.length;j++){
-  const a=valid[i],b=valid[j];
-  if(a.maxX+endpointTolerance<b.minX||b.maxX+endpointTolerance<a.minX||a.maxZ+endpointTolerance<b.minZ||b.maxZ+endpointTolerance<a.minZ)continue;
-  intersectionChecks++;
-  const rx=a.b.x-a.a.x,rz=a.b.z-a.a.z,sx=b.b.x-b.a.x,sz=b.b.z-b.a.z,denominator=rx*sz-rz*sx;
-  if(Math.abs(denominator)<1e-10)continue;
-  const qx=b.a.x-a.a.x,qz=b.a.z-a.a.z,t=(qx*sz-qz*sx)/denominator,u=(qx*rz-qz*rx)/denominator;
-  const epsilonA=endpointTolerance/a.length,epsilonB=endpointTolerance/b.length;
-  if(t< -epsilonA||t>1+epsilonA||u< -epsilonB||u>1+epsilonB)continue;
-  const interiorA=t>epsilonA&&t<1-epsilonA,interiorB=u>epsilonB&&u<1-epsilonB;
-  if(!interiorA&&!interiorB)continue;
-  const ax=a.a.x+rx*t,az=a.a.z+rz*t,bx=b.a.x+sx*u,bz=b.a.z+sz*u;
-  intersectingRoadPairCount++;addIntersection((ax+bx)*.5,(az+bz)*.5,i,j);
+ for(let i=0;i<valid.length;i++){
+  const candidates=new Set(),r=ranges[i];
+  if(longFlags[i]){for(let j=i+1;j<valid.length;j++)candidates.add(j);}
+  else{
+   for(let x=r.minX;x<=r.maxX;x++)for(let z=r.minZ;z<=r.maxZ;z++)
+    for(const j of intersectionBuckets.get(x+','+z)||[])if(j>i)candidates.add(j);
+   for(const j of longSegments)if(j>i)candidates.add(j);
+  }
+  const ordered=[...candidates].sort((x,y)=>x-y);
+  for(const j of ordered){
+   broadPhaseCandidatePairCount++;
+   const a=valid[i],b=valid[j];
+   if(a.maxX+endpointTolerance<b.minX||b.maxX+endpointTolerance<a.minX||
+      a.maxZ+endpointTolerance<b.minZ||b.maxZ+endpointTolerance<a.minZ)continue;
+   intersectionChecks++;
+   const rx=a.b.x-a.a.x,rz=a.b.z-a.a.z,sx=b.b.x-b.a.x,sz=b.b.z-b.a.z;
+   const denominator=rx*sz-rz*sx;
+   if(Math.abs(denominator)<1e-10)continue;
+   const qx=b.a.x-a.a.x,qz=b.a.z-a.a.z,t=(qx*sz-qz*sx)/denominator,u=(qx*rz-qz*rx)/denominator;
+   const epsilonA=endpointTolerance/a.length,epsilonB=endpointTolerance/b.length;
+   if(t< -epsilonA||t>1+epsilonA||u< -epsilonB||u>1+epsilonB)continue;
+   const interiorA=t>epsilonA&&t<1-epsilonA,interiorB=u>epsilonB&&u<1-epsilonB;
+   if(!interiorA&&!interiorB)continue;
+   const ax=a.a.x+rx*t,az=a.a.z+rz*t,bx=b.a.x+sx*u,bz=b.a.z+sz*u;
+   intersectingRoadPairCount++;addIntersection((ax+bx)*.5,(az+bz)*.5,i,j);
+  }
  }
  const componentSizes=new Map();
  for(let i=0;i<valid.length;i++){const root=roadFind(i);componentSizes.set(root,(componentSizes.get(root)||0)+1);}
@@ -68,6 +103,6 @@ export function auditOpenWorldRoadNetwork(roads,{endpointTolerance=1.5}={}){
  return Object.freeze({roadCount:valid.length,invalidRoadCount:roads.length-valid.length,endpointCount:junctionEdges.size,
   componentCount:sizes.length,largestComponentRoads:sizes[0]||0,isolatedRoadCount:sizes.filter(size=>size===1).length,
   junctionCount:endpointJunctionCount+intersectionNodes.length,endpointJunctionCount,
-  intersectionCount:intersectionNodes.length,intersectingRoadPairCount,intersectionChecks,
+  intersectionCount:intersectionNodes.length,intersectingRoadPairCount,intersectionChecks,broadPhaseCandidatePairCount,longSegmentCount,
   terminalCount,connected:sizes.length<=1});
 }
