@@ -241,7 +241,15 @@ test('original GLB materials and geometry are cloned per vehicle without losing 
  assert.equal(material.cloned,undefined,'cached source material must remain untouched');
 });
 
-test('Build 614 invalidates browser module caches for the vehicle resource and runtime diagnostic fixes',()=>{\n const source=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');\n const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');\n assert.match(source,/build-612-per-instance-glb-resource-ownership-1/);\n assert.match(html,/build-613-vehicle-runtime-diagnostics-1/);\n assert.match(html,/build-614-entry-cache-refresh-1/);\n});\n\ntest('player vehicle loader import uses the live wheel gate cache-busting URL',()=>{
+test('Build 614 invalidates browser module caches for the vehicle resource and runtime diagnostic fixes',()=>{
+ const source=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
+ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ assert.match(source,/build-612-per-instance-glb-resource-ownership-1/);
+ assert.match(html,/build-613-vehicle-runtime-diagnostics-1/);
+ assert.match(html,/build-614-entry-cache-refresh-1/);
+});
+
+test('player vehicle loader import uses the live wheel gate cache-busting URL',()=>{
  const source=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
  assert.ok(source.includes("referenceVehicleModels.js?v=build-244-vehicle-fetch-diagnostics-1&build-603-procedural-launch-fallback-1&build-603-vehicle-runtime-diagnostics-1&build-611-device-aware-vehicle-reload-1"));
  assert.ok(!source.includes("referenceVehicleModels.js?v=build-224-original-glb-cache-bust-1"));
