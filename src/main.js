@@ -3950,7 +3950,7 @@ function runFrameBody(dt){
 
     updateRace();
     state.raceTime+=dt;
-    updateVehicleWheelPresentation({wheels,sim,state,dt,suspensionTravel:engine.config.suspensionTravel,tailLampMaterial:car.userData.tailLampMaterial});
+    updateVehicleWheelPresentation({wheels,sim,state,dt,steerVisual,suspensionTravel:engine.config.suspensionTravel,tailLampMaterial:car.userData.tailLampMaterial});
     updateHud();
     trackMapRefresh+=dt;
     if(trackMapRefresh>=.1){drawTrackMap();drawRearMirror();trackMapRefresh%=.1;}

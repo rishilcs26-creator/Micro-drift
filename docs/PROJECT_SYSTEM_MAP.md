@@ -1866,3 +1866,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Extracted wheel spin, steering articulation, suspension visual travel, brake glow and tail-lamp intensity updates into `src/vehicleWheelPresentation.js`.
 - The adapter consumes the existing `MacroDriftEngine` simulation snapshot and control state; it does not calculate or modify physics forces, suspension travel, tire state or vehicle handling.
 - Added deterministic tests for physics-snapshot immutability, front-wheel steering, suspension offsets, axle-specific handbrake heat, service braking and invalid suspension snapshots.
+
+
+## Rebuild slice — exact road-axis projection and source-scale protection
+
+- Corrected road-segment projection to normalize against the full segment vector (twice the squared half-vector magnitude), so the road centre maps to the segment midpoint rather than its endpoint.
+- Strengthened the imported heightfield regression to assert strong elevation suppression at the road centre while preserving the natural terrain sample away from roads.
+- Wheel presentation now receives the exact existing `steerVisual` value from the main loop, preserving the original visual steering calculation without changing the physics snapshot.
+- Imported 3MF map geometry remains loaded as source geometry with its existing root transform; this slice does not normalize, downscale, or replace map meshes. Source dimensions remain an explicit invariant for subsequent map-loader work.

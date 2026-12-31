@@ -28,7 +28,7 @@ test('road corridors smoothly suppress imported heightfield elevation under road
   const natural=createImportedMapHeightSampler('agumbe');
   const roadAligned=createImportedMapHeightSampler('agumbe',[{x:0,z:0,length:300,yaw:0,width:12}]);
   assert.ok(natural(0,0)>0);
-  assert.equal(roadAligned(0,0),natural(0,0));
+  assert.ok(roadAligned(0,0) < natural(0,0) * 0.05, 'road centre must suppress imported terrain elevation');
   assert.equal(roadAligned(501,0),null);
 });
 

@@ -4,7 +4,7 @@
  */
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 
-export function updateVehicleWheelPresentation({ wheels, sim, state, dt, suspensionTravel, tailLampMaterial = null }) {
+export function updateVehicleWheelPresentation({ wheels, sim, state, dt, suspensionTravel, steerVisual = state?.steer, tailLampMaterial = null }) {
   if (!Array.isArray(wheels) || !sim || !state || !Number.isFinite(dt) || dt < 0 || !Number.isFinite(suspensionTravel)) {
     throw new TypeError('Wheel presentation requires wheels, simulation state, controls, delta and suspension travel');
   }
@@ -12,7 +12,7 @@ export function updateVehicleWheelPresentation({ wheels, sim, state, dt, suspens
     throw new RangeError('Simulation snapshot is missing wheel suspension values');
   }
   if (tailLampMaterial) tailLampMaterial.emissiveIntensity = state.brake ? 2.1 : state.handbrake ? 1.45 : .28;
-  const steer=clamp(Number(state.steer)||0,-1,1);
+  const steer=clamp(Number(steerVisual)||0,-1,1);
   for(let index=0;index<wheels.length;index+=1){
     const entry=wheels[index];
     if(!entry?.mesh||!entry.brakeGlow?.material)continue;

@@ -42,7 +42,7 @@ export function createImportedMapHeightSampler(mapId, roads = []) {
         if (!road || ![road.x, road.z, road.length, road.yaw].every(Number.isFinite)) continue;
         const dx = Math.sin(road.yaw) * road.length * 0.5;
         const dz = Math.cos(road.yaw) * road.length * 0.5;
-        const t = Math.max(0, Math.min(1, ((x - road.x + dx) * dx + (z - road.z + dz) * dz) / (dx * dx + dz * dz || 1)));
+        const t = Math.max(0, Math.min(1, ((x - road.x + dx) * dx + (z - road.z + dz) * dz) / (2 * (dx * dx + dz * dz) || 1)));
         nearest = Math.min(nearest, Math.max(0, Math.hypot(x - (road.x - dx + 2 * dx * t), z - (road.z - dz + 2 * dz * t)) - (road.width || 9.2) * 0.5));
       }
       fade[iz * n + ix] = smooth((nearest - 34) / 96);
