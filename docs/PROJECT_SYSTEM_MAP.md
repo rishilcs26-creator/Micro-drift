@@ -1765,3 +1765,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - iPhone/iPad/Android clients now request the generated per-vehicle mobile LOD and its manifest; desktop clients continue to request the untouched full-resolution GLBs. The existing fallback to the original model remains if a mobile LOD is unavailable.
 - This directly addresses an avoidable mobile memory/network load: before the fix, mobile clients downloaded full-resolution source files (20.6–43.9 MB each) despite having smaller LODs available (8.4–16.7 MB in the latest successful build). This is not a PC visual-quality downgrade.
 - Regression coverage guards the device-aware loader argument. The exact Pages deployment must still be checked before calling the fix published; mobile browser runtime should confirm successful GLB loading.
+
+
+## Build 606 — mountain-range profile validation guard
+
+- Fixed a core-world startup failure at the distant mountain range generator. Destination relief and regional peak-width values are now checked for finite numeric values and clamped to the generator's documented supported ranges before the plan is created.
+- Invalid or missing destination metadata now falls back to a conservative, valid relief and width profile instead of aborting all world construction. Valid destination profiles retain their authored mountain silhouette settings.
+- Added regression coverage for the finite-value guards, range clamps, and the guarded mountain-plan call. This is a targeted startup guard; actual browser startup and all-map switching still require runtime verification after Pages deployment.
