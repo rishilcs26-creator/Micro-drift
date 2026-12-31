@@ -6,7 +6,7 @@ import {sampleOpenWorldLandform} from './openWorldLandforms.js?v=domain-warped-f
 import {createOpenWorldTerrainPlan,openWorldSurfaceAt} from './openWorldTerrain.js?v=open-world-terrain-1';
 import {createWorldDriveQaSurveyPlan} from './worldDriveQaSurvey.js?v=build-573-worldwide-terrain-survey-1';
 import {nearestRouteRecoveryPose} from './routeRecovery.js';
-import {createWorldDriveQaRoutePlans,getWorldDriveQaRouteForAgent} from './worldDriveQaRoutePlan.js?v=build-581-generated-road-surface-aware-qa-fleet-1';
+import {createWorldDriveQaRoutePlans,getWorldDriveQaRouteForAgent} from './worldDriveQaRoutePlan.js?v=build-582-road-surface-live-collision-swarm-1';
 import {createWorldDriveQaFleet} from './worldDriveQaFleet.js?v=build-581-generated-road-surface-aware-qa-fleet-1';
 import {createWorldDriveQaFleetCheckpointStore} from './worldDriveQaFleetCheckpointStore.js';
 
