@@ -1294,3 +1294,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Terrain geometry byte accounting includes position, generated normal and index buffers. The previous 96 KiB cap was below the actual geometry size of a 64-segment chunk and could permanently defer the highest detail tier.
 - Runtime telemetry validates normal buffers and reconciles all three geometry buffer classes against planner residency accounting.
 - Regression coverage checks high-detail promotion and all-eleven-destination budgeted convergence. Target-PC frame-time and memory benchmarks remain required.
+
+
+## Build 534 — 256-segment near-field terrain
+
+- Increased the regional terrain LOD ladder from `[128,64,32,16]` to `[256,128,64,32]` while retaining the existing 1 km chunk grid, shared authoritative height sampler, power-of-two adjacency and skirt stitching.
+- Expanded the validated segment cap to 256 and added a high-resolution sampler-parity regression over the generated 257×257 surface grid.
+- Raised the per-tick replacement geometry byte budget from 1.625 MiB to 4.5 MiB so one 256-segment chunk can be rebuilt without being permanently budget-blocked; the scheduler still limits work to two chunks and 3 ms per tick.
+- The higher initial near-field geometry increases GPU/CPU memory and normal-generation cost. Target-PC frame-time and VRAM profiling are required before calling the setting optimal.
