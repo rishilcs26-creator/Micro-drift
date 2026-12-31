@@ -1947,3 +1947,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Extended `createWorldSceneScope` with `activate(scene)`: only an owned scene can become active; activation updates the active pointer and disposes the previous scene through the existing deduplicated disposer. This provides the synchronous scene-commit primitive needed by the destination transition coordinator.
 - Added tests for staged-scene activation, previous-scene teardown and rejection of unowned scenes. Updated main-scope regression assertions to verify the new explicit ownership integration instead of the old direct disposal call.
 - Scene activation is not yet wired to live destination gates. The rest of the map state (terrain samplers, collision registries, lighting, post-processing and environment systems) remains globally owned and must be staged together before using this primitive in gameplay.
+
+
+## Rebuild slice — per-world terrain bundle
+
+- Added `createWorldTerrainBundle` as an explicit owner for the composed terrain-height query of a destination. It retains the existing imported-map/apron sampler and detailed mountain-belt sampler as inputs and returns their existing maximum-height composition; it does not resample, replace, resize or modify source heightfield arrays.
+- Integrated the bundle into `buildWorld()`. The active terrain query now comes from the bundle, and the prior bundle is disposed when the current world is rebuilt. The bundle supports reverse-order, idempotent cleanup for resources supplied by future staged terrain preparation.
+- Added tests for height composition, unavailable optional detail samples, invalid coordinates/contracts and deterministic resource disposal.
+- This is a terrain ownership boundary, not yet a complete staged world transaction: collision registries, QA fleet bindings, terrain LOD, lighting and post-processing still require equivalent per-world ownership before a live destination transition is safe.
