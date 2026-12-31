@@ -153,7 +153,7 @@ test('active-map QA agents use an isolated query cursor over the rendered world 
  const worldSegment={x1:30,z1:0,x2:40,z2:0,radius:.3},worldCircle={x:50,z:0,radius:.4};
  const grid=createCollisionSpatialGrid({segments:[worldSegment],circles:[worldCircle]}),qaGrid=createCollisionSpatialGridQueryView(grid);
  const engineFactory=()=>{const engine=fakeEngineFactory()(),step=engine.step;engine.step=function(dt,controls,bounds){observed=bounds.colliders;if(bounds.colliders.spatialGrid)forEachNearbyCollision(bounds.colliders.spatialGrid,0,0,()=>{});return step.call(this,dt,controls,bounds);};return engine;};
- const runtime=createWorldDriveQaFleetRuntime({mapIds:['desk'],agentsPerMap:1,maxStepsPerTick:1,maxMillisecondsPerTick:1000,engineFactory,contextFactory:()=>({map:MAPS.desk,segments:[],totalLength:100,pointAt:d=>[d%100,0],bounds:{colliders:{segments:[routeSegment],circles:[routeCircle]}},survey:{sampleCount:1,sample:()=>({cell:'0:0',index:0,x:0,z:0,heightEstimate:0,gradeEstimate:0,surface:'grass'})},landform:'test',surfaceAt:()=> 'grass'})});
+ const runtime=createWorldDriveQaFleetRuntime({mapIds:['desk'],agentsPerMap:1,maxStepsPerTick:1,maxMillisecondsPerTick:1000,engineFactory,contextFactory:()=>({map:MAPS.desk,routes:[{sourceIndex:0,kind:'test',width:MAPS.desk.laneWidth,segments:[],totalLength:100,pointAt:d=>[d%100,0],recoveryRoute:MAPS.desk.route}],bounds:{colliders:{segments:[routeSegment],circles:[routeCircle]}},survey:{sampleCount:1,sample:()=>({cell:'0:0',index:0,x:0,z:0,heightEstimate:0,gradeEstimate:0,surface:'grass'})},landform:'test',surfaceAt:()=> 'grass'})});
  runtime.setMapCollisionQuery('desk',{spatialGrid:qaGrid,dynamicSegments:[worldSegment],dynamicCircles:[worldCircle]});runtime.tickOnce(1);
  assert.equal(observed.spatialGrid,qaGrid);assert.deepEqual(observed.dynamicSegments,[routeSegment,worldSegment]);assert.deepEqual(observed.dynamicCircles,[routeCircle,worldCircle]);
  assert.equal(runtime.agentTelemetry()[0].last.collisionSource,'rendered-world-static-grid');assert.equal(runtime.snapshot().maps[0].worldCollisionSteps,1);
@@ -170,14 +170,20 @@ test('production runtime clears stale map grids and binds the selected open-worl
 });
 
 
-test('active-map QA survey switches to the exact rendered height and tyre-contact callbacks and clears safely',()=>{
- const runtime=createWorldDriveQaFleetRuntime({mapIds:['desk'],agentsPerMap:1,maxStepsPerTick:1,maxMillisecondsPerTick:1000,engineFactory:fakeEngineFactory()});
- runtime.setMapTerrainSampler('desk',{heightAt:(x,z)=>x*.001+z*.002,groundContactHeightAt:(x,z)=>x*.001+z*.002+.25,surfaceAt:()=> 'mud'});
+test('active-map QA survey and vehicle physics use exact rendered height and tyre-contact callbacks and clear safely',()=>{
+ const engines=[],heightAt=(x,z)=>x*.001+z*.002,groundContactHeightAt=(x,z)=>x*.001+z*.002+.25;
+ const runtime=createWorldDriveQaFleetRuntime({mapIds:['desk'],agentsPerMap:1,maxStepsPerTick:1,maxMillisecondsPerTick:1000,engineFactory:()=>{const engine=fakeEngineFactory()();engines.push(engine);return engine;}});
+ runtime.setMapTerrainSampler('desk',{heightAt,groundContactHeightAt,surfaceAt:()=> 'mud'});
  runtime.tickOnce(1);
- let last=runtime.agentTelemetry()[0].last;
+ let last=runtime.agentTelemetry()[0].last,controls=engines[0].lastControls;
  assert.equal(last.terrainSurveySource,'rendered-ground-contact');assert.equal(last.terrainBiomeHeightEstimate,-15);assert.equal(last.terrainGroundContactHeightEstimate,-14.75);assert.equal(last.terrainSurface,'mud');
+ assert.equal(controls.terrainHeightAt,groundContactHeightAt);assert.equal(controls.terrainGradeAt,heightAt);
+ assert.equal(last.terrainMacroHeightAtVehicle,heightAt(last.x,last.z));
+ assert.equal(last.terrainGroundContactHeightAtVehicle,groundContactHeightAt(last.x,last.z));
+ assert.equal(last.terrainGroundContactOffsetAtVehicle,.25);
  assert.equal(runtime.clearMapTerrainSamplers(),1);runtime.tickOnce(1);
- last=runtime.agentTelemetry()[0].last;assert.equal(last.terrainSurveySource,'biome-envelope');
+ last=runtime.agentTelemetry()[0].last;controls=engines[0].lastControls;
+ assert.equal(last.terrainSurveySource,'biome-envelope');assert.equal(controls.terrainHeightAt,undefined);assert.equal(controls.terrainGradeAt,undefined);
  assert.throws(()=>runtime.setMapTerrainSampler('unknown',{heightAt:()=>0,surfaceAt:()=> 'grass'}),/fleet/);
 });
 
