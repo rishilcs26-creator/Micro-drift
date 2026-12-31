@@ -353,3 +353,11 @@ Update this handoff and the living system map after every meaningful integration
 - Before consuming a GPU sample or resetting a profile, the controller now repairs non-finite pixel ratio/target/EMA values, inverted scale bounds, invalid scale, and damaged sample/hysteresis/cooldown counters.
 - Added regressions for corrupted state recovery and profile reset with inverted bounds. Existing sustained-pressure and headroom hysteresis tests remain unchanged.
 - Full exact-head validation is required before merge.
+
+
+## Session update — 2026-12-31 (Build 506 QA checkpoint safe-integer counters)
+
+- Added safe-integer validation for persisted fleet counters, scheduler totals, cursor and per-map agent layout.
+- Collision telemetry must be a non-negative safe integer count. Schema validation applies on both save and load.
+- First full validation found the shared non-negative counter helper still used `Number.isInteger`, so one unsafe `totalSteps` case slipped through. Corrected the helper to `Number.isSafeInteger` and recreated the PR from current main.
+- Full exact-head validation is required before merge.
