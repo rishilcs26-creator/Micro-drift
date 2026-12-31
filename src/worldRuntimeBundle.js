@@ -17,6 +17,6 @@ export function createWorldRuntimeBundle({mapId,scene,terrain,collision,resource
   if(result&&typeof result.then==='function')throw new TypeError('World scene activation must be synchronous');
   status='active';return true;
  }
- function dispose(){if(disposed)return false;disposed=true;status='disposed';for(let i=ownedResources.length-1;i>=0;i--)ownedResources[i].dispose();collision.dispose();terrain.dispose();ownedResources.length=0;return true;}
+ function dispose(){if(disposed)return false;disposed=true;status='disposed';const errors=[];for(let i=ownedResources.length-1;i>=0;i--){try{ownedResources[i].dispose();}catch(error){errors.push(error);}}try{collision.dispose();}catch(error){errors.push(error);}try{terrain.dispose();}catch(error){errors.push(error);}ownedResources.length=0;if(errors.length){const error=new Error('One or more world runtime resources failed to dispose');error.causes=errors;throw error;}return true;}
  return Object.freeze({mapId,scene,terrain,collision,activate,get disposed(){return disposed;},get status(){return status;},get ready(){return ready();},get resourceCount(){return ownedResources.length;},dispose});
 }
