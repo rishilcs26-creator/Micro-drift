@@ -428,3 +428,11 @@ Update this handoff and the living system map after every meaningful integration
 - Added tests for byte-budget deferrals and zero-work convergence snapshots.
 - These are CPU-side typed-array allocation estimates; no GPU residency or PC frame-time claim is implied.
 - Full exact-head regression validation is required before merge.
+
+
+## Session update — 2026-12-31 (Build 517 terrain neighbour LOD relaxation)
+
+- Added grid-neighbour relaxation after distance/hysteresis sampling, ensuring desired adjacent chunks differ by at most one LOD level.
+- Existing build and byte budgets still control scene convergence; the nearest chunks remain first in the candidate ordering.
+- Added tests for desired continuity, eventual active continuity and preserving highest detail at the player chunk.
+- Full exact-head validation required before merge; runtime performance needs target-PC profiling.
