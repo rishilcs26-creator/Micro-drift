@@ -216,7 +216,7 @@ test('wall-time visibility budget validates limits and clock callbacks',()=>{
 test('visibility transition rolls back scene writes when proxy activation fails',()=>{
  let meshValue=true,proxyValue=false,failProxy=true;
  const mesh={get visible(){return meshValue;},set visible(value){meshValue=value;}};
- const proxyMesh={get visible(){return proxyValue;},set visible(value){if(failProxy){failProxy=false;throw new Error('proxy activation failed');}proxyValue=value;}};
+ const proxyMesh={get visible(){return proxyValue;},set visible(value){if(value===true&&failProxy){failProxy=false;throw new Error('proxy activation failed');}proxyValue=value;}};
  const batch=createOpenWorldVisibilityBatch(mesh,{x:0,z:0},{cellSize:100,enterDistance:2000,exitDistance:2200,proxyMesh,detailDistance:20,detailExitDistance:25});
  assert.throws(()=>updateOpenWorldVisibilityBatches([batch],1000,0),/proxy activation failed/);
  assert.equal(meshValue,true,'detailed mesh visibility is restored');
@@ -225,7 +225,7 @@ test('visibility transition rolls back scene writes when proxy activation fails'
  assert.equal(batch.detailVisible,true,'logical detail state is not committed');
  assert.equal(updateOpenWorldVisibilityBatches([batch],1000,0),1,'the same transition can be retried');
  assert.equal(meshValue,false);
- assert.equal(proxyValue,false,'both representations remain hidden outside the cell budget');
+ assert.equal(proxyValue,true,'the far-density proxy is active after a successful retry');
 });
 
 test('visibility transition preserves the original error when rollback setters fail',()=>{
