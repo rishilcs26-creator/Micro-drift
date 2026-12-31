@@ -637,5 +637,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 
 - Exact-head syntax and full regression validation passed on `786b7bfcef76823b827eaf9c083618c073b761d0` (run `52914149166`).
 - PR #849 merged as `b2aa88b46255c848ea3d763c74504fad55d6f61e`.
-- Exact-commit Pages deployment run `52914232862` is queued/in progress at this handoff; do not report publication until it succeeds.
+- Exact-commit Pages deployment run `52914232862` succeeded; Build533 is published.
 - The change differentiates regional grass colour families and blade silhouettes while retaining instancing and the existing wind shader. Browser visual inspection and target-PC profiling remain pending.
+
+
+## Build 535 — destination road PBR (in progress)
+
+- Branch: `build/535-destination-road-pbr`.
+- Adds per-destination asphalt roughness, normal strength, bump intensity and texture repeat while preserving the existing shared road material and map-authored road tint.
+- Exact-head validation, runtime visual inspection and target-PC performance checks are pending.
