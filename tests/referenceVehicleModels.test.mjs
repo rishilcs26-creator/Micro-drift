@@ -235,7 +235,7 @@ test('original GLB material objects and embedded maps are preserved without exte
 
 test('player vehicle loader import uses the live wheel gate cache-busting URL',()=>{
  const source=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
- assert.ok(source.includes("referenceVehicleModels.js?v=build-244-vehicle-fetch-diagnostics-1&build-603-procedural-launch-fallback-1"));
+ assert.ok(source.includes("referenceVehicleModels.js?v=build-244-vehicle-fetch-diagnostics-1&build-603-procedural-launch-fallback-1&build-603-vehicle-runtime-diagnostics-1&build-611-device-aware-vehicle-reload-1"));
  assert.ok(!source.includes("referenceVehicleModels.js?v=build-224-original-glb-cache-bust-1"));
 });
 
@@ -272,4 +272,13 @@ test('real GLB remains visible inside bodywork while procedural siblings hide an
  assert.equal(cage.visible,true);
  assert.equal(windupKey.visible,true);
  assert.equal(bodywork.visible,true);
+});
+
+
+test('garage vehicle swaps and stale-load retries preserve device-aware mobile LOD selection',()=>{
+ const source=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
+ const swap=source.slice(source.indexOf('function replaceLiveVehicle()'),source.indexOf('function selectVehicle('));
+ assert.match(swap,/loadReferenceVehicleModel\(car,selectedVehicleId,\{THREE,enableWheelSegmentation:true,mobileOptimized:mobileGraphics\}\)/);
+ const launch=source.slice(source.indexOf('async function launchGame'),source.indexOf('function startGame()'));
+ assert.match(launch,/loadReferenceVehicleModel\(launchCar,selectedVehicleId,\{THREE,enableWheelSegmentation:true,mobileOptimized:mobileGraphics\}\)/);
 });
