@@ -19,8 +19,8 @@ test('legacy circuit road elevations remain unchanged',()=>{
 test('open-world ribbon meshes use terrain-clearance elevations',async()=>{
  const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(source,/getRoadSurfaceElevationProfile\(openWorldLayout\)/);
- assert.match(source,/earth\.position\.y=roadSurfaceLevels\.earthwork/);
- assert.match(source,/hardShoulder\.position\.y=roadSurfaceLevels\.emergencyShoulder/);
- assert.match(source,/verge\.position\.y=roadSurfaceLevels\.shoulder/);
- assert.match(source,/roadMesh\.position\.y=roadSurfaceLevels\.asphalt/);
+ assert.match(source,/earth\.position\.y=roadSurfaceElevation\.earthwork/);
+ assert.match(source,/hardShoulder\.position\.y=roadSurfaceElevation\.emergencyShoulder/);
+ assert.match(source,/verge\.position\.y=roadSurfaceElevation\.shoulder/);
+ assert.match(source,/roadMesh\.position\.y=roadSurfaceElevation\.asphalt/);
 });
