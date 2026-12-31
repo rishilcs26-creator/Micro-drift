@@ -3,7 +3,7 @@
 **Last refreshed:** 2026-12-31  
 **Canonical repository:** https://github.com/rishilcs26-creator/Micro-drift  
 **Canonical branch:** `main`  
-**Verified main HEAD at refresh:** `06626e726e8c78ef640b4b0dab7bacdeb0f242c3`
+**Verified main HEAD at refresh:** `49074749c87cccc46da09bd46105bceffd4775c3`
 
 This repository, not a long ChatGPT transcript, is the durable source of truth. A new chat/developer must resume from this file and `docs/PROJECT_SYSTEM_MAP.md` without asking the user to repeat decisions.
 
@@ -984,3 +984,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Clear old map collision and terrain bindings at each world rebuild, then bind the newly built destination. Only the currently built destination has full live rendered-collider and exact rendered-ground QA at a time; the other ten continue generated-road and analytical survey coverage until selected.
 - Preserve surface-aware tyre physics, six profiles, 2,200 logical agents, adaptive idle scheduling, local checkpoints and player isolation. Add all-eleven-map route tests plus live-grid isolation/binding/clearing, exact ground sampler, physics callback, telemetry and checkpoint regressions.
 - Exact-head full regression and Pages deployment required. Physical collision feel and target-PC performance remain unverified until browser/PC inspection.
+
+
+## Build 588 — connected remote trails and mixed-use settlement fabric
+
+- Generate eight deterministic remote scenic access trails from each destination's eight regional outer nodes to a continuous highland perimeter loop. Add all paths to the same road/ribbon topology used by streaming and the QA fleet.
+- Expand each of the eight outer settlements with a connected local street fabric: 64 paths total per destination and four mixed-use district types per settlement (32 additional district nodes). Keep four inner POIs and eight outer settlement anchors, yielding 44 district records per map.
+- Update cache keys for map and architecture modules and both entrypoints. Add deterministic tests for remote trail loop connectivity, settlement gateway joins, path/district counts, all-eleven-map integration and malformed input validation.
+- This is generated topology, not a claim that every remote trail and settlement collider has been physically driven. Current live rendered-world collision and exact terrain QA still bind the selected destination only; other maps retain generated-road and analytical survey coverage until selected.
+- Exact-head full regression and exact-commit Pages deployment required.
