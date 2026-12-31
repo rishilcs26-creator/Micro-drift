@@ -1202,3 +1202,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Prevents imprecise cell keys and incorrect grouping for out-of-domain coordinates while preserving valid negative and boundary coordinates.
 - Added regressions for positive/negative overflow and the maximum safe cell-index boundary; refreshed the runtime module cache key.
 - This is input-integrity hardening, not a claim of additional world scale or rendering performance.
+
+
+### Build 522 integration extension — architecture HLOD cell indexing
+
+- Applied the same safe-integer cell-coordinate guard to architecture HLOD partitioning, not only vegetation instance batches.
+- Building coordinates that are finite but exceed the representable safe cell-index range now fail explicitly rather than creating imprecise HLOD keys.
+- Added positive/negative overflow and maximum safe boundary tests for architecture cells.
+- Refreshed the architecture HLOD runtime cache key. This keeps vegetation and building spatial partition rules consistent.
