@@ -470,3 +470,6 @@ test('open-world vegetation visibility batches and sweep scheduler are destinati
 
 
 test('open-world terrain, road graph, audit and loop-gate runtime are destination-environment owned',()=>{for(const name of ['openWorldTerrainPlan','openWorldTerrainHeightSampler','openWorldTerrainLod','openWorldTerrainLodMeshes','openWorldTerrainLodApply','openWorldTerrainLifecycle','openWorldRoadGradeReport','openWorldRoadNetworkReport','openWorldRoadGraph','openWorldRoadGraphBuildMs','openWorldRoadCorridorReport','openWorldRoadSurfaceReport','openWorldWaterNetworkReport','openWorldLoopGates'])assert.doesNotMatch(main,new RegExp('(?:let|const|var) [^\\n]*\\b'+name+'\\b'));assert.match(main,/setWorldEnvironmentState\('openWorldRuntime'/);assert.match(main,/function getOpenWorldRuntimeState\(\)/);});
+
+
+test('open-world discovery journal data, scan clock and audit-map identity are destination-owned',()=>{for(const name of ['activeOpenWorldDiscoveries','discoveryScanClock','openWorldAuditMapId'])assert.doesNotMatch(main,new RegExp('(?:let|const|var) [^\\n]*\\b'+name+'\\b'));assert.match(main,/getOpenWorldRuntimeState\(\)\.discoveries/);assert.match(main,/getOpenWorldRuntimeState\(\)\.discoveryScanClock/);assert.match(main,/getOpenWorldRuntimeState\(\)\.auditMapId/);});
