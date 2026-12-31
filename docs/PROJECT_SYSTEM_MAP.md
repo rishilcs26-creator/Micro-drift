@@ -1845,3 +1845,9 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Extracted the nine imported destination heightfield registrations and the road-aware bilinear elevation sampler from `src/main.js` into `src/importedMapHeightfields.js`.
 - Preserved all nine source arrays, elevation ranges, 1 km map width, destination-specific depth, 6.25 vertical scale, interpolation and 34 m / 96 m road-corridor fade. No map data or physics behaviour is intentionally changed.
 - Added direct regression coverage for all nine map identities, square source grids, finite in-bounds sampling, out-of-bounds rejection and road-aligned elevation suppression.
+
+
+## Rebuild slice — road-aligned imported elevation correction
+
+- The first full suite caught a real sampler projection error: the road-segment dot product was normalized by the square of the full segment length although the projection vector stores half-length components. This misplaced the closest point along the segment and left terrain elevation active at the road centre.
+- Corrected normalization to the squared magnitude of the actual half-segment vector. The road-centre sample is now asserted equal to the natural heightfield sample multiplied by the zero road-corridor fade (zero), while the unmodified terrain sample remains positive.
