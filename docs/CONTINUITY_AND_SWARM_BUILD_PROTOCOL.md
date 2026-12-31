@@ -3,7 +3,7 @@
 **Last refreshed:** 2026-12-31  
 **Canonical repository:** https://github.com/rishilcs26-creator/Micro-drift  
 **Canonical branch:** `main`  
-**Verified main HEAD at refresh:** `cb012e25cbefe0b5a8b3532745442bb26649481a`
+**Verified main HEAD at refresh:** `6c08b1ed9dca7c415b4814edb46610f796eac90b`
 
 This repository, not a long ChatGPT transcript, is the durable source of truth. A new chat/developer must resume from this file and `docs/PROJECT_SYSTEM_MAP.md` without asking the user to repeat decisions.
 
@@ -599,3 +599,8 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Increase near-field LOD to 128/64/32/16; raise the rebuild byte budget to 1664 KiB while retaining the 3 ms wall-time and two-build caps.
 - Include generated normal buffers in geometry-byte accounting and live telemetry. The prior 96 KiB budget was smaller than one 64-segment chunk's position/index buffers.
 - Add direct regression for 128-segment promotion and all-destination convergence under the production budget. Exact-head CI and target-PC profiling are required before merge.
+
+
+## Build 531 — destination architecture kits integrated
+
+- Main advanced to `6c08b1ed9dca7c415b4814edb46610f796eac90b` through PR #827. The high-detail terrain branch is based on this newer main and preserves the architecture kit integration.
