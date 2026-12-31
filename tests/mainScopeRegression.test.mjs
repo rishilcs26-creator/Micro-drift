@@ -312,3 +312,13 @@ test('native imported map geometry renders source roads and trails with stale-re
   assert.match(main,/physicsLinked:false/);
   assert.match(main,/loadImportedMapGeometry\(map,scene\)/);
 });
+
+
+test('a failed original vehicle GLB does not block gameplay; complete procedural vehicle remains as launch fallback',()=>{
+ const launch=main.match(/async function launchSelectedGame\(\)\{([\s\S]*?)\n\}/)?.[1]||'';
+ assert.ok(launch.includes("reason:'load-rejected'"),'rejected asset promises must become diagnosable fallback results');
+ assert.ok(launch.includes('referenceModelFallbackReason'),'the failed original asset reason must remain available in runtime diagnostics');
+ assert.ok(launch.includes('ORIGINAL CAR UNAVAILABLE · BACKUP VEHICLE ACTIVE'),'player must be told when the procedural fallback is used');
+ assert.ok(launch.includes('resetRaceProgress()')&&launch.includes('startGame()'),'asset failure must not block the actual game start');
+ assert.ok(!launch.includes('selected GLB could not be prepared as the player vehicle'),'the former hard launch gate must be removed');
+});
