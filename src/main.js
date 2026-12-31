@@ -151,7 +151,7 @@ import { auditOpenWorldRoadGrades } from './openWorldRoadGradeAudit.js?v=authori
 import { auditOpenWorldRoadSurfaceClearance } from './openWorldRoadSurfaceClearanceAudit.js?v=build-532-road-surface-clearance-audit-1';
 import { auditOpenWorldRoadCorridors } from './openWorldRoadCorridorAudit.js?v=road-corridor-terrain-profile-audit-1';
 import { auditOpenWorldRoadNetwork } from './openWorldRoadNetworkAudit.js?v=regional-road-network-topology-audit-1';
-import { createRegionalTerrainLodPlan } from './openWorldTerrainLod.js?v=build-529-budget-compatible-high-detail-terrain-1';
+import { createRegionalTerrainLodPlan } from './openWorldTerrainLod.js?v=build-520-reusable-relaxation-workspace-1';
 import { snapshotOpenWorldTerrainRuntime } from './openWorldTerrainRuntimeTelemetry.js?v=build-502-terrain-buffer-content-audit-1';
 import { createDistantMountainRangePlan } from './openWorldDistantMountains.js?v=full-scale-distant-mountains-1';
 import { createContinuousMountainBeltPlan, sampleContinuousMountainBeltHeight } from './openWorldMountainBelt.js?v=foothill-transition-1';
@@ -292,7 +292,7 @@ let selectedVehicleId=ORIGINAL_VEHICLE_IDS.includes(playerPreferences.vehicle)?p
 let stuntRamp=null,stuntRamps=[];
 
 let activeMapId=playerPreferences.map;
-const OPEN_WORLD_TERRAIN_LOD_BUILD_BUDGET=Object.freeze({maxBuilds:2,maxBuildBytes:1664*1024,maxMillisecondsPerTick:3});
+const OPEN_WORLD_TERRAIN_LOD_BUILD_BUDGET=Object.freeze({maxBuilds:2,maxBuildBytes:96*1024,maxMillisecondsPerTick:3});
 let openWorldTerrainPlan=null,openWorldTerrainHeightSampler=null,openWorldTerrainLod=null,openWorldTerrainLodMeshes=new Map(),openWorldTerrainLodApply=null,openWorldRoadGradeReport=null,openWorldRoadNetworkReport=null,openWorldRoadCorridorReport=null,openWorldRoadSurfaceReport=null,openWorldWaterNetworkReport=null;
 const OPEN_WORLD_MAP_AUDIT_HISTORY_KEY='macro-drift.open-world-map-audits.v1';
 let openWorldMapAuditHistory={};
@@ -1075,7 +1075,7 @@ function buildWorld() {
     openWorldRoadGradeReport=auditOpenWorldRoadGrades(trackData.roads,apron.heightAt,{sampleSpacing:20,roadElevation:0,maxLongitudinalGrade:.12,maxCrossfall:.16});
     openWorldRoadSurfaceReport=auditOpenWorldRoadSurfaceClearance(trackData.roads,apron.heightAt,getRoadSurfaceElevationProfile(true),{sampleSpacing:20,minClearance:.001});
     openWorldRoadCorridorReport=auditOpenWorldRoadCorridors(trackData.roads,apron.heightAt,{sampleSpacing:40,roadElevation:0,lateralOffsets:[0,4,8,16,24,32,48,64,80],maxLateralGrade:.35});
-    openWorldTerrainLod=createRegionalTerrainLodPlan({heightAt:apron.heightAt,extent:5000,chunkSize:1000,segments:[128,64,32,16],thresholds:[1450,2950,4350]});
+    openWorldTerrainLod=createRegionalTerrainLodPlan({heightAt:apron.heightAt,extent:5000,chunkSize:1000,segments:[64,32,16,8],thresholds:[1450,2950,4350]});
     const applyTerrainChunk=chunk=>{
       const geometry=new THREE.BufferGeometry();
       geometry.setAttribute('position',new THREE.BufferAttribute(chunk.positions,3));
@@ -1255,7 +1255,7 @@ function buildWorld() {
     const grassBladeCount=groundCoverProfile.bladesPerTuft;
     const grassPlan=createOpenWorldGrassPlan({roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(MAPS).indexOf(map.id)+311,maxCount:biome.grass,extent:4300});
     if(grassPlan.grass.length){
-      const grassMaterial=mat(0x53683b,.98,0);
+      const grassMaterial=mat(0xffffff,.98,0);
       grassMaterial.onBeforeCompile=shader=>{
         shader.uniforms.uFoliageTime={value:0};
         shader.uniforms.uFoliageWind={value:new THREE.Vector2(0,0)};
@@ -1279,7 +1279,7 @@ function buildWorld() {
       };
       grassMaterial.customProgramCacheKey=()=>'macro-drift-roadside-grass-wind-v2';
       foliageWindMaterials.push(grassMaterial);
-      const grassGeometry=new THREE.ConeGeometry(groundCoverProfile.radius*.55,.72*groundCoverProfile.height,4,1);
+      const grassGeometry=new THREE.ConeGeometry(groundCoverProfile.radius*groundCoverProfile.bladeWidthScale,.72*groundCoverProfile.height,groundCoverProfile.bladeSegments,1);
       const grassCells=partitionOpenWorldInstances(grassPlan.grass,{cellSize:500});
       const grassColor=new THREE.Color();
       grassCells.forEach(cell=>{
@@ -1298,7 +1298,7 @@ function buildWorld() {
             treeTransform.rotation.set(0,angle,0);
             treeTransform.scale.set(1,tuft.scale*(blade%2===0?1:.82),1);
             treeTransform.updateMatrix();grassMesh.setMatrixAt(bladeIndex,treeTransform.matrix);
-            grassColor.setHex(tuft.variant===0?0x81945a:tuft.variant===1?0x657d45:0x9a9b60);
+            grassColor.setHex(groundCoverProfile.palette[tuft.variant]);
             grassColor.offsetHSL(0,(blade%2===0?-.018:.018),blade%2===0?-.025:.025);
             grassMesh.setColorAt(bladeIndex,grassColor);bladeIndex++;
           }
