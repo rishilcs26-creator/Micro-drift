@@ -974,3 +974,14 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Record macro terrain height, tyre ground-contact height and the micro-profile offset at each QA vehicle position. These values are projected into per-agent telemetry separately from the survey grid estimates and per-wheel surface names.
 - Keep the existing map-scoped sampler lifecycle; after `clearMapTerrainSamplers()` the QA engine falls back to its normal synthetic/base terrain input and the analytical survey source. No extra physics agents are created and the player's engine remains isolated.
 - Extend regression coverage to assert exact callback identity in engine controls, exact sampled telemetry values, clear/revert behavior and existing survey/checkpoint compatibility. Exact-head full regression and exact-commit Pages deployment are release gates; browser suspension feel and target-PC profiling remain outstanding.
+
+
+## Build 585 — terrain-aware generated-road QA with live-world collision binding
+
+- Replace compact circuit following with deterministic per-agent plans over every generated open-world road ribbon. Closed roads loop; open connectors are traversed in both directions. Actual ribbon widths drive lane following, lateral probes, off-road classification and recovery.
+- Persist route identity and expose route index/kind/width telemetry. Keep destination-specific surfaceAt and exact rendered ground-contact height/surface callbacks for each isolated QA engine.
+- Implement the live-world collision-query API already called by main-world construction: setMapCollisionQuery and clearMapCollisionQueries. The selected map's rendered static grid is bound to QA through a separate query view with independent query epochs/WeakMap state; authored route colliders are preserved and combined with world-grid queries.
+- Clear stale collision and terrain bindings on each world rebuild. Report rendered-world-static-grid versus route-geometry collision steps separately.
+- Preserve 2,200 logical agents, six driving profiles, adaptive idle budgets, checkpoints and the 41 × 41 analytical biome survey.
+- Scope: only the currently built destination receives its rendered static grid; other destinations receive generated-road and analytical survey QA until selected. This is not simultaneous full-collider coverage across all eleven maps. Browser driving feel and target-PC CPU/memory profiling remain outstanding.
+- Add route-plan coverage for all eleven destinations and regression tests for collision-query isolation, ground-contact sampling, route preservation, binding lifecycle, telemetry and checkpoint compatibility. Exact-head full regression and Pages deployment required.
