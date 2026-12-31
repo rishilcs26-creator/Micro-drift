@@ -765,3 +765,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - PR #900 merged as `32a4f5f5297519de870d1c11904624a32963db3f`.
 - Exact-commit Pages deployment run `52917908351` is waiting/queued; do not report publication until success.
 - Mountain ecology now varies conifer/broadleaf/scrub population, meadow density and foliage palettes across all eleven maps. Browser visual inspection and target-PC performance checks remain pending.
+
+
+## Session update — Build 562 destination landforms
+
+- Build 551 engineered bridge portal trusses merged as PR #895 (`fc306645dba0f8f53557ce8028b9454216fb49d2`); exact regression passed and Pages deployment status is tracked separately.
+- Build 552 visibility coalescing and PC GPU timer diagnostics are now integrated on main at `912a4b176d49bd0b9f8a4c4ee2da7d1208f738fe`; this adds a fair vegetation visibility sweep gate and bounded GPU timer diagnostics.
+- Build 562 rebases eleven destination-specific macro landforms onto that latest mainline. The initial landform version exceeded the configured 0.18 roadside grade after microrelief (measured 0.272); the final sampled height is now clamped to the interpolated road-distance grade envelope.
+- Exact-head CI pending; browser map-to-map visual inspection and target-PC CPU/VRAM/GPU profiling remain required.
