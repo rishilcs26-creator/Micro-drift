@@ -78,8 +78,24 @@ export function createWorldDriveQaFleet({
   });
   return Object.freeze({agentCount:agents.length,agentsPerMap:perMap,mapCount:mapIds.length,maxStepsPerTick:budget,maxMillisecondsPerTick,tick,totalSteps,totalErrors,nextAgent:cursor,maps:Object.freeze(maps)});
  }
+ function agentTelemetry(){
+  return Object.freeze(agents.map((agent,globalIndex)=>{
+   const sample=agent.last&&typeof agent.last==='object'?agent.last:null;
+   const last=sample?Object.freeze({
+    ...(typeof sample.error==='string'?{error:sample.error}:{}),
+    ...(Number.isFinite(sample.x)?{x:sample.x}:{}),
+    ...(Number.isFinite(sample.z)?{z:sample.z}:{}),
+    ...(Number.isFinite(sample.yaw)?{yaw:sample.yaw}:{}),
+    ...(Number.isFinite(sample.speed)?{speed:sample.speed}:{}),
+    ...(typeof sample.finite==='boolean'?{finite:sample.finite}:{}),
+    ...(typeof sample.offRoad==='boolean'?{offRoad:sample.offRoad}:{}),
+    ...(Number.isFinite(sample.collisions)?{collisions:sample.collisions}:{})
+   }):null;
+   return Object.freeze({globalIndex,mapId:agent.mapId,agentIndex:agent.agentIndex,steps:agent.steps,errors:agent.errors,nonFinite:agent.nonFinite,collisions:agent.collisions,offRoadSteps:agent.offRoadSteps,coveredCells:agent.coverage.size,last});
+  }));
+ }
  function checkpoint(){
   return Object.freeze({schemaVersion:1,mapIds:Object.freeze([...mapIds]),agentsPerMap:perMap,cursor,tick,totalSteps,totalErrors,agents:Object.freeze(agents.map(agent=>Object.freeze({mapId:agent.mapId,agentIndex:agent.agentIndex,steps:agent.steps,errors:agent.errors,nonFinite:agent.nonFinite,collisions:agent.collisions,offRoadSteps:agent.offRoadSteps,coverage:Object.freeze([...agent.coverage]),state:serializeAgentState(agent.state,{mapId:agent.mapId,agentIndex:agent.agentIndex,globalIndex:agents.indexOf(agent)})})))});
  }
- return Object.freeze({step,snapshot,checkpoint});
+ return Object.freeze({step,snapshot,agentTelemetry,checkpoint});
 }
