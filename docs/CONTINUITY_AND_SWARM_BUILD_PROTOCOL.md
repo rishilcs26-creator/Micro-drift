@@ -627,3 +627,5 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Exact-head regression validation required before merge; GPU-driver memory release and target-PC runtime impact still require browser/hardware verification.
 
 - Exact-head validation passed for `927b5e8f1dff74377ba5bb6435d568d4c9753a02`; merged as `6df1422f6f67853979d7eba03f71201b8c803069`; GitHub Pages deployment run `52913717918` succeeded.
+
+- Build 535 rebases Build 534 onto the latest main after concurrent merges advanced the shared main.js base. Build 534 exact-head validation is pending; Build 535 requires its own validation.
