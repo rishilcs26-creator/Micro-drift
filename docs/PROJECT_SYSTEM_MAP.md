@@ -1285,3 +1285,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Reports minimum clearance for earthwork, emergency shoulder, shoulder and asphalt layers, plus per-road violations and sample counts.
 - Integrated the report into the live runtime snapshot and persisted per-map audit history. The audit is diagnostic only and does not mutate geometry or physics.
 - Tests cover a flat road corridor, a terrain intrusion case, invalid input handling and runtime telemetry wiring.
+
+
+## Build 533 — destination-specific facade window systems
+
+- Added eleven authored window layout families: ribbon, panoramic, punched, vertical, clerestory, bay, corner, arched, industrial, farm and slit.
+- Layouts scale against actual building width and height, with shared-material glazing, jambs, lintels, sills, mullions and entry portals.
+- Destination identity is sourced from the immutable palette carried into streamed architecture LOD cells; it does not fall back to the default destination.
+- Facade elements use the existing instanced static-box batcher to consolidate repeated materials. Instance counts and target-PC frame-time impact still require runtime profiling.
+- Added deterministic layout, unique-style, dimension-bound, and LOD propagation regression checks. Procedural box geometry remains a placeholder for future authored mesh assets.
