@@ -14,7 +14,9 @@ test('player vehicle consumes the shared terrain height sampler and mountain hei
  assert.match(main,/treeCount:biome\.trees,extent:4300/);
  assert.match(main,/extent:5000,segments:1024[\s\S]*maxRelief:destinationProfile\.relief,edgeFade:destinationProfile\.landform==='rolling-prairie'\?900:destinationProfile\.landform==='marine-cliffs'\?520:620,detailExtent:680/);
  assert.doesNotMatch(main,/createOpenWorldTerrainReliefPlan/);
- assert.match(main,/function sampleOpenWorldGroundHeight\(x,z\)/);
+ assert.match(main,/createOpenWorldGroundContactSampler\(\{/);
+ assert.match(main,/isOpenWorld:\(\)=>activeGameMode==='openWorld'/);
+ assert.match(main,/terrainHeightAt:\(x,z\)=>typeof openWorldTerrainHeightSampler==='function'\?openWorldTerrainHeightSampler\(x,z\):0/);
  assert.match(main,/terrainHeightAt:sampleOpenWorldGroundHeight/);
  assert.equal((main.match(/terrainHeightAt:sampleOpenWorldGroundHeight/g)||[]).length,1,'only the player consumes the production terrain sampler');
  assert.match(main,/terrainGradeAt:activeGameMode==='openWorld'\?openWorldTerrainHeightSampler:null/);
@@ -29,7 +31,8 @@ test('player vehicle consumes the shared terrain height sampler and mountain hei
 test('terrain sampler is cleared when the world rebuilds so race mode cannot inherit old map elevation',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(main,/openWorldTerrainHeightSampler=null;/);
- assert.match(main,/activeGameMode==='openWorld'&&typeof openWorldTerrainHeightSampler==='function'/);
+ assert.match(main,/isOpenWorld:\(\)=>activeGameMode==='openWorld'/);
+ assert.match(main,/openWorldTerrainHeightSampler=null;/);
 });
 
 test('regional terrain uses player-centred multi-resolution chunks over the shared apron height field',async()=>{
