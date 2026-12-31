@@ -266,3 +266,11 @@ Update this handoff and the living system map after every meaningful integration
 - Build 494 passed exact-head full validation run #52901597573 with all 1,304 regression tests passing and merged as `4cd3c38d68b9bca1c915b47a3bd6201455db586e`.
 - Build 495 closes the read-side gap in the checkpoint storage limit: oversized persisted strings are rejected before JSON parsing, custom adapters returning non-string data fail clearly, and `has()` performs a single read.
 - Added regression coverage for oversize stored data and one-read `has()` semantics. Full exact-head validation is required before merge.
+
+ 
+## Session update — 2026-12-31 (Build 496 QA telemetry invariant hardening)
+
+- Build 496 tightens schema version 1 validation: per-agent errors, non-finite samples and off-road steps cannot exceed completed agent steps; coverage-cell identifiers cannot be duplicated.
+- Both save and load paths reject impossible counters and duplicate coverage before accepting a checkpoint. Collision totals remain caller-reported telemetry and are checked for finite nonnegative values only.
+- Regression tests cover each impossible counter, duplicate coverage and corrupt persisted data.
+- QA fleet remains an explicit isolated test harness; no production background fleet or player-physics coupling is introduced.
