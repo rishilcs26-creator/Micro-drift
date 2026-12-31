@@ -58,7 +58,9 @@ const IMPORTED_HEIGHT_DATA=Object.freeze({
  waikiki03:{data:importedWaikiki03Height,min:1.55,max:46.951},
  waikiki04:{data:importedWaikiki04Height,min:4.478,max:39.67},
  waikiki05:{data:importedWaikiki05Height,min:1.55,max:2.953},
- waikiki06:{data:importedWaikiki06Height,min:1.983,max:2.849}
+ waikiki06:{data:importedWaikiki06Height,min:1.983,max:2.849},
+ agumbe:{data:importedAgumbeHeight,min:1.000,max:24.057},
+ waikiki07:{data:importedWaikiki07Height,min:1.000,max:35.115}
 });
 function createImportedMapHeightSampler(mapId,roads=[]){
  const source=IMPORTED_HEIGHT_DATA[mapId];if(!source)return null;
