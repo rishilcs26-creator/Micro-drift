@@ -119,7 +119,7 @@ test('road surface elevation profile is initialized in parent scope before every
 test('both game entrypoints invalidate cached main.js after the road-surface startup hotfix',()=>{
   const index=readFileSync(new URL('../index.html',import.meta.url),'utf8');
   const classic=readFileSync(new URL('../classic-race.html',import.meta.url),'utf8');
-  const token='build-568-domain-warped-landforms-2';
+  const token='build-569-world-readiness-gate-1';
   for(const [name,html] of [['open-world',index],['classic-race',classic]]){
     const script=html.match(/<script type="module" src="\.\/src\/main\.js\?v=[^"]+"><\/script>/)?.[0]||'';
     assert.ok(script.includes(token),name+' must request a fresh main.js URL');
@@ -139,12 +139,11 @@ test('core world is built before optional UI binding and studio setup',()=>{
   assert.ok(init.includes('bindLaunchControls();'));
 });
 
-test('launch guard reports missing core resources and original boot failure',()=>{
-  assert.ok(main.includes('function getWorldReadiness(){'));
-  assert.ok(main.includes("missing:[...(!scene?['scene']:[]),(!renderer?['renderer']:[]),(!car?['player-vehicle']:[]),(!clock?['simulation-clock']:[])]"));
+test('launch gate and runtime snapshot share the tested world-readiness helper',()=>{
+  assert.ok(main.includes('getWorldReadinessSnapshot({worldReady,scene,renderer,car,clock})'));
   assert.ok(main.includes('readiness.bootError?.message'));
   assert.ok(main.includes('Driving world unavailable at '));
-  assert.ok(main.includes('worldReadiness:{ready:worldReady'));
+  assert.ok(main.includes('worldReadiness:{...getWorldReadinessSnapshot('));
 });
 
 test('critical launch controls are bound independently and exactly once',()=>{
