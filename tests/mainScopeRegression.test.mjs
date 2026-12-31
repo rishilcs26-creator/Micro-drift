@@ -19,10 +19,10 @@ test('helpers used by gear, boost, and load UI and phone touch are declared', ()
 });
 
 test('player-facing testing tools and production QA simulation are absent',()=>{
-  for(const token of ['createWorldDriveQaFleetRuntime','createSimBot','simBot.beforeStep','simBot.afterStep','window.__macroDriftRuntime','window.__macroDriftQaFleet','syncQaFleetRuntime','runDriveDiagnosticsBtn','runtimeDiagnosticsReport'])assert.ok(!main.includes(token),'production main must not include '+token);
+  for(const token of ['createWorldDriveQaFleetRuntime','createSimBot','simBot.beforeStep','simBot.afterStep','window.__macroDriftRuntime','window.__macroDriftQaFleet','syncQaFleetRuntime','runDriveDiagnosticsBtn','runtimeDiagnosticsReport','driveDebug','gesture-compat-hitbox','build-567-map-wide-qa-fleet-1','build-570-adaptive-qa-fleet-budget-1','build-571-diverse-driving-swarm-1','build-572-open-world-qa-mode-gate-1','build-573-worldwide-terrain-survey-1','build-578-surface-aware-swarm-1'])assert.ok(!main.includes(token),'production main must not include '+token);
   const open=readFileSync(new URL('../index.html',import.meta.url),'utf8');
   const race=readFileSync(new URL('../classic-race.html',import.meta.url),'utf8');
-  for(const html of [open,race])for(const token of ['background testing-car','QA tools','drive-diagnostics','runtime-diagnostics','runDriveDiagnosticsBtn','runtimeDiagnosticsReport'])assert.ok(!html.includes(token),'player HTML must not include '+token);
+  for(const html of [open,race])for(const token of ['background testing-car','QA tools','drive-diagnostics','runtime-diagnostics','runDriveDiagnosticsBtn','runtimeDiagnosticsReport','driveDebug','gesture-compat-hitbox','build-567-map-wide-qa-fleet-1','build-570-adaptive-qa-fleet-budget-1','build-571-diverse-driving-swarm-1','build-572-open-world-qa-mode-gate-1','build-573-worldwide-terrain-survey-1','build-578-surface-aware-swarm-1'])assert.ok(!html.includes(token),'player HTML must not include '+token);
 });
 
 test('scene resource cleanup uses deduplicated scene teardown and preserves single-object cleanup',()=>{
