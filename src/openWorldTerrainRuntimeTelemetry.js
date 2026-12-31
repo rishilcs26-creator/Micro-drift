@@ -2,20 +2,22 @@
 // Planner byte counts describe typed-array geometry buffers, not total GPU residency.
 export function snapshotOpenWorldTerrainRuntime({plan=null,meshes=null,mapId=null}={}){
  if(!plan)return null;
- if(typeof plan.getStats!=='function')throw new TypeError('Terrain LOD runtime snapshot requires a planner with getStats()');
+ if(typeof plan.getStats!=='function'||typeof plan.getCurrentLod!=='function'||!Array.isArray(plan.segments))throw new TypeError('Terrain LOD runtime snapshot requires a compatible planner');
  const stats=plan.getStats();
  if(!stats||!Number.isInteger(stats.chunkCount)||!Array.isArray(stats.lodCounts))throw new TypeError('Terrain LOD planner returned an invalid stats snapshot');
- const meshValues=meshes&&typeof meshes.values==='function'?[...meshes.values()]:[];
- const sceneMeshCount=Number.isInteger(meshes?.size)?meshes.size:meshValues.length;
- let actualPositionBufferBytes=0,actualIndexBufferBytes=0,missingPositionAttributeCount=0,missingIndexBufferCount=0;
- for(const mesh of meshValues){
-  const geometry=mesh?.geometry;
-  const positionArray=geometry?.attributes?.position?.array;
-  const indexArray=geometry?.index?.array;
+ const meshEntries=meshes&&typeof meshes.entries==='function'?[...meshes.entries()]:[];
+ const sceneMeshCount=Number.isInteger(meshes?.size)?meshes.size:meshEntries.length;
+ let actualPositionBufferBytes=0,actualIndexBufferBytes=0,missingPositionAttributeCount=0,missingIndexBufferCount=0,mismatchedChunkGeometryCount=0,unknownChunkMeshCount=0;
+ for(const [id,mesh] of meshEntries){
+  const geometry=mesh?.geometry,positionArray=geometry?.attributes?.position?.array,indexArray=geometry?.index?.array;
   if(positionArray&&Number.isFinite(positionArray.byteLength))actualPositionBufferBytes+=positionArray.byteLength;
   else missingPositionAttributeCount++;
   if(indexArray&&Number.isFinite(indexArray.byteLength))actualIndexBufferBytes+=indexArray.byteLength;
   else missingIndexBufferCount++;
+  const lod=plan.getCurrentLod(id),segments=plan.segments[lod],expectedVertices=(segments+1)*(segments+1)+4*(segments+1),expectedIndices=segments*segments*6+4*segments*6;
+  if(!Number.isInteger(lod)||!Number.isInteger(segments))unknownChunkMeshCount++;
+  else if(!positionArray||!indexArray||positionArray.length!==expectedVertices*3||indexArray.length!==expectedIndices)mismatchedChunkGeometryCount++;
  }
- return Object.freeze({mapId:typeof mapId==='string'?mapId:null,...stats,sceneMeshCount,sceneMeshCountMatchesPlan:sceneMeshCount===stats.chunkCount,actualPositionBufferBytes,actualIndexBufferBytes,actualGeometryBufferBytes:actualPositionBufferBytes+actualIndexBufferBytes,missingPositionAttributeCount,missingIndexBufferCount,geometryStructureValid:missingPositionAttributeCount===0&&missingIndexBufferCount===0&&sceneMeshCount===stats.chunkCount});
+ const missingChunkMeshCount=Math.max(0,stats.chunkCount-sceneMeshCount),sceneMeshTopologyMatchesPlan=missingChunkMeshCount===0&&unknownChunkMeshCount===0&&mismatchedChunkGeometryCount===0&&sceneMeshCount===stats.chunkCount;
+ return Object.freeze({mapId:typeof mapId==='string'?mapId:null,...stats,sceneMeshCount,sceneMeshCountMatchesPlan:sceneMeshCount===stats.chunkCount,missingChunkMeshCount,unknownChunkMeshCount,mismatchedChunkGeometryCount,sceneMeshTopologyMatchesPlan,actualPositionBufferBytes,actualIndexBufferBytes,actualGeometryBufferBytes:actualPositionBufferBytes+actualIndexBufferBytes,missingPositionAttributeCount,missingIndexBufferCount,geometryStructureValid:sceneMeshTopologyMatchesPlan&&missingPositionAttributeCount===0&&missingIndexBufferCount===0});
 }
