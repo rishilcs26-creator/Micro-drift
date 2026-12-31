@@ -2057,3 +2057,5 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 
 
 - Surface-render registry isolation: moved road-marking materials, foliage-wind shader materials, mountain-stream flow, pool-ripple and waterfall-flow uniform registries into the destination environment owner. Material registration, weather-driven road-marking response, wind updates and animated water-uniform clocks now resolve the active destination's registries. Existing material instances, shader programs, surface appearance and animation rates remain unchanged; outgoing environment disposal clears the registries with their world.
+
+- Discovery-wildlife isolation: moved the per-destination wildlife simulation instance, 100 ms update accumulator and elapsed time into the environment owner. The active frame resolves and advances only the current destination's wildlife. Removed the obsolete `pcGraphicsLight` null alias; PC graphics-profile application now passes the same explicit null light that the alias always contained, while the actual PC/mobile shadow rig remains environment-owned. Wildlife count, animation update cadence and shadow behavior are unchanged.

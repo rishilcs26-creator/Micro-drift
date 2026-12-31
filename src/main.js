@@ -239,7 +239,7 @@ const OPEN_WORLD_DISCOVERY_KEY='macro-drift.open-world-discoveries.v1';
 const discoveredOpenWorldIds=new Set();
 try{const saved=JSON.parse(localStorage.getItem(OPEN_WORLD_DISCOVERY_KEY)||'[]');if(Array.isArray(saved))for(const id of saved)if(typeof id==='string')discoveredOpenWorldIds.add(id);}catch{}
 let activeOpenWorldDiscoveries=[],discoveryScanClock=0,discoveryToastTimer=0;
-let discoveryWildlife=null,discoveryWildlifeClock=0,discoveryWildlifeTime=0;
+
 function renderOpenWorldDiscoveryJournal(){
  const entries=$('discoveryJournalEntries'),count=$('discoveryJournalCount');
  if(!entries||!count)return;
@@ -994,7 +994,7 @@ function buildWorld() {
     getActiveWorldResource('collision')?.dispose();OPEN_WORLD_COLLISION_QUERY.spatialGrid=null;OPEN_WORLD_COLLISION_QUERY.dynamicSegments=[];OPEN_WORLD_COLLISION_QUERY.dynamicCircles=[];
     OPEN_WORLD_DISCOVERY_LANDMARK_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_SCENERY_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_ARCHITECTURE_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_BARRIER_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_BRIDGE_COLLIDERS={segments:[],circles:[]};
    },
-   clearRenderState:()=>{discoveryWildlife=null;discoveryWildlifeClock=0;discoveryWildlifeTime=0;openWorldVegetationVisibilityBatches.length=0;openWorldVegetationVisibilityCursor=0;openWorldVegetationVisibilityLastUpdate=null;openWorldVegetationVisibilityGate.reset();},
+   clearRenderState:()=>{openWorldVegetationVisibilityBatches.length=0;openWorldVegetationVisibilityCursor=0;openWorldVegetationVisibilityLastUpdate=null;openWorldVegetationVisibilityGate.reset();},
    disposeScene:()=>{worldSceneScope.disposeCurrent();scene=null;},
    clearTransientState:()=>{boxBatches.clear();boxMaterialCache.clear();wheels.length=0;rivalDrivers.length=0;dynamicDominoes=[];windupKey=null;skidMarkMesh=null;skidMarkIndex=0;skidMarkClock=0;}
   });
@@ -1011,7 +1011,7 @@ function buildWorld() {
   if(openWorldLayout){const roadGraphStartedAt=performance.now();openWorldRoadGraph=createMspRoadGraph({mapId:map.id,roads:trackData.roads,snapTolerance:1.5});openWorldRoadGraphBuildMs=Math.max(0,performance.now()-roadGraphStartedAt);}
   openWorldTerrainPlan=openWorldLayout?createOpenWorldTerrainPlan({halfExtent:5000,tileSize:500,baseSurface:map.offroad,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+1}):null;
   sceneryRoute=openWorldLayout?[]:map.route.map(([x,z])=>[x*MAP_WORLD_SCALE,z*MAP_WORLD_SCALE]);sceneryLaneWidth=openWorldLayout?0:map.laneWidth;sceneryPlacement=false;
-  setWorldEnvironmentState('shadowRig',null);setWorldEnvironmentState('pcCloudState',null);setWorldEnvironmentState('softGroundRutVisuals',{mesh:null,clock:0});setWorldEnvironmentState('roadMarkingMaterials',[]);setWorldEnvironmentState('foliageWindMaterials',[]);setWorldEnvironmentState('waterfallFlowMaterials',[]);setWorldEnvironmentState('poolRippleMaterials',[]);setWorldEnvironmentState('mountainStreamFlowMaterials',[]);setWorldEnvironmentState('pcCascadedShadowState',null);setWorldEnvironmentState('pcHeightFogState',null);setWorldEnvironmentState('pcTyreContactShadowState',null);setWorldEnvironmentState('pcComposerState',null);setWorldEnvironmentState('pcBloomSelectionCar',null);setWorldEnvironmentState('pcVehicleReflectionState',createPCVehicleReflectionState());setWorldEnvironmentState('mobileHeatHazeState',null);
+  setWorldEnvironmentState('shadowRig',null);setWorldEnvironmentState('discoveryWildlife',{instance:null,clock:0,time:0});setWorldEnvironmentState('pcCloudState',null);setWorldEnvironmentState('softGroundRutVisuals',{mesh:null,clock:0});setWorldEnvironmentState('roadMarkingMaterials',[]);setWorldEnvironmentState('foliageWindMaterials',[]);setWorldEnvironmentState('waterfallFlowMaterials',[]);setWorldEnvironmentState('poolRippleMaterials',[]);setWorldEnvironmentState('mountainStreamFlowMaterials',[]);setWorldEnvironmentState('pcCascadedShadowState',null);setWorldEnvironmentState('pcHeightFogState',null);setWorldEnvironmentState('pcTyreContactShadowState',null);setWorldEnvironmentState('pcComposerState',null);setWorldEnvironmentState('pcBloomSelectionCar',null);setWorldEnvironmentState('pcVehicleReflectionState',createPCVehicleReflectionState());setWorldEnvironmentState('mobileHeatHazeState',null);
   const atmosphereProfile=openWorldLayout?getOpenWorldAtmosphereProfile(map.id):null;
   scene=new THREE.Scene();worldSceneScope.adopt(scene);worldBuildContext.set('scene',scene);loadImportedMapGeometry(map,scene);scene.background=new THREE.Color(map.surface);scene.fog=openWorldLayout?new THREE.Fog(map.fog,atmosphereProfile.fogNear,atmosphereProfile.fogFar):new THREE.Fog(map.fog,650,1180);
   activeOpenWorldDiscoveries=[];discoveryScanClock=0;$('openWorldDiscoveryToast')?.classList.remove('visible');
@@ -1600,7 +1600,7 @@ function buildWorld() {
         const discoveryEcologyPlan=createDiscoveryEcologyPlan({stops:scenicStops.stops,landmarkPlan:discoveryLandmarkPlan,destinationId:map.id});
         buildDiscoveryEcology({plan:discoveryEcologyPlan,THREE,scene,mat,groundY:(x,z)=>sampleOpenWorldGroundHeight(x,z)});
         const discoveryWildlifePlan=createDiscoveryWildlifePlan({stops:scenicStops.stops,landmarkPlan:discoveryLandmarkPlan,destinationId:map.id});
-        discoveryWildlife=buildDiscoveryWildlife({plan:discoveryWildlifePlan,THREE,scene,mat});discoveryWildlifeClock=0;discoveryWildlifeTime=0;
+        setWorldEnvironmentState('discoveryWildlife',{instance:buildDiscoveryWildlife({plan:discoveryWildlifePlan,THREE,scene,mat}),clock:0,time:0});
         const stopDeckMaterial=mat(0x77766f,.92,0),stopEdgeMaterial=mat(0xb0a28a,.84,0);
         const stopTimberMaterial=mat(0x59432f,.9,0),stopMetalMaterial=mat(0x30383b,.55,.58);
          const lookoutAccessPads=createOpenWorldRemoteLookoutAccessPads({stops:scenicStops.stops});
@@ -3188,7 +3188,7 @@ function setPCGraphicsMode(mode){
   pcGraphicsProfile=getPCGraphicsProfile(pcGraphicsMode,{hardwareConcurrency:navigator.hardwareConcurrency,deviceMemory:navigator.deviceMemory});
   try{localStorage.setItem('macro-drift.pc-graphics.v1',pcGraphicsMode);}catch{}
   const control=$('pcGraphicsMode');if(control)control.value=pcGraphicsMode;
-  if(pcGraphicsDevice&&renderer)applyPCGraphicsProfile(renderer,pcGraphicsLight,pcGraphicsProfile,devicePixelRatio||1);if(pcGraphicsDevice&&renderer){resetPCResolutionState(pcResolutionState,Math.min(devicePixelRatio||1,pcGraphicsProfile.maxPixelRatio));pcAppliedResolutionScale=1;}if(pcGraphicsDevice)getWorldEnvironmentState('pcCascadedShadowState')?.setProfile(pcGraphicsProfile);if(pcGraphicsDevice){const shadowRig=getWorldEnvironmentState('shadowRig');if(shadowRig)shadowRig.fitState.elapsed=shadowRig.fitState.interval;}if(pcGraphicsDevice){pcVehicleReflectionProfile=getPCVehicleReflectionProfile(pcGraphicsProfile.id);const reflectionState=getWorldEnvironmentState('pcVehicleReflectionState');if(reflectionState?.scene)configurePCVehicleReflections(reflectionState,{THREE,renderer,scene,car,profile:pcVehicleReflectionProfile});}if(pcGraphicsDevice&&getWorldEnvironmentState('weatherProfile')&&scene&&camera){const cloudState=getWorldEnvironmentState('pcCloudState');if(cloudState)cloudState.setProfile(pcGraphicsProfile.id);else setWorldEnvironmentState('pcCloudState',createPCVolumetricClouds(THREE,scene,camera,{profile:pcGraphicsProfile.id}));}
+  if(pcGraphicsDevice&&renderer)applyPCGraphicsProfile(renderer,null,pcGraphicsProfile,devicePixelRatio||1);if(pcGraphicsDevice&&renderer){resetPCResolutionState(pcResolutionState,Math.min(devicePixelRatio||1,pcGraphicsProfile.maxPixelRatio));pcAppliedResolutionScale=1;}if(pcGraphicsDevice)getWorldEnvironmentState('pcCascadedShadowState')?.setProfile(pcGraphicsProfile);if(pcGraphicsDevice){const shadowRig=getWorldEnvironmentState('shadowRig');if(shadowRig)shadowRig.fitState.elapsed=shadowRig.fitState.interval;}if(pcGraphicsDevice){pcVehicleReflectionProfile=getPCVehicleReflectionProfile(pcGraphicsProfile.id);const reflectionState=getWorldEnvironmentState('pcVehicleReflectionState');if(reflectionState?.scene)configurePCVehicleReflections(reflectionState,{THREE,renderer,scene,car,profile:pcVehicleReflectionProfile});}if(pcGraphicsDevice&&getWorldEnvironmentState('weatherProfile')&&scene&&camera){const cloudState=getWorldEnvironmentState('pcCloudState');if(cloudState)cloudState.setProfile(pcGraphicsProfile.id);else setWorldEnvironmentState('pcCloudState',createPCVolumetricClouds(THREE,scene,camera,{profile:pcGraphicsProfile.id}));}
   if(pcGraphicsDevice&&car)applyPCMetallicFlakes(car,pcGraphicsProfile);
   if(pcGraphicsDevice&&scene)applyPCTextureFiltering(renderer,scene,pcGraphicsProfile);
   if(pcGraphicsDevice&&scene)applyPCParallaxOcclusion(scene,pcGraphicsProfile);
@@ -3911,10 +3911,7 @@ function runFrameBody(dt){
     if(activeGameMode==='openWorld'&&openWorldTerrainLod&&openWorldTerrainLodApply){const changedTerrainChunks=openWorldTerrainLod.updateBudgeted(sim.x,sim.z,OPEN_WORLD_TERRAIN_LOD_BUILD_BUDGET);if(openWorldTerrainLifecycle)openWorldTerrainLifecycle.applyChanged(changedTerrainChunks);else for(const chunk of changedTerrainChunks)openWorldTerrainLodApply(chunk);}
     if(activeGameMode==='openWorld'&&openWorldVegetationVisibilityBatches.length){const visibilityNow=performance.now();if(openWorldVegetationVisibilityGate.shouldRun(sim.x,sim.z,visibilityNow,openWorldVegetationVisibilityCursor)){const visibilitySweep=updateOpenWorldVisibilityBatchesBudgeted(openWorldVegetationVisibilityBatches,sim.x,sim.z,{maxUpdates:128,maxMillisecondsPerTick:.75,cursor:openWorldVegetationVisibilityCursor});openWorldVegetationVisibilityCursor=visibilitySweep.nextCursor;openWorldVegetationVisibilityLastUpdate=visibilitySweep;if(visibilitySweep.nextCursor===0)openWorldVegetationVisibilityGate.markComplete(sim.x,sim.z,visibilityNow);}}
     if(activeGameMode==='openWorld'){const rutVisuals=getWorldEnvironmentState('softGroundRutVisuals');if(rutVisuals?.mesh){rutVisuals.clock+=dt;if(rutVisuals.clock>=.12){rutVisuals.clock%=.12;updateSoftGroundRutVisuals();}}}
-    if(activeGameMode==='openWorld'&&discoveryWildlife?.birdCount){
-      discoveryWildlifeTime+=dt;discoveryWildlifeClock+=dt;
-      if(discoveryWildlifeClock>=.1){discoveryWildlifeClock%=.1;discoveryWildlife.update(discoveryWildlifeTime);}
-    }
+    if(activeGameMode==='openWorld'){const wildlifeState=getWorldEnvironmentState('discoveryWildlife');if(wildlifeState?.instance?.birdCount){wildlifeState.time+=dt;wildlifeState.clock+=dt;if(wildlifeState.clock>=.1){wildlifeState.clock%=.1;wildlifeState.instance.update(wildlifeState.time);}}}
     if(activeGameMode==='openWorld'&&activeOpenWorldDiscoveries.length){
       discoveryScanClock+=dt;
       if(discoveryScanClock>=.35){

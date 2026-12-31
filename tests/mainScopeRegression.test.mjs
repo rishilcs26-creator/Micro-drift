@@ -461,3 +461,6 @@ test('sun shadow lights and adaptive shadow-fit state are destination-environmen
 
 
 test('road markings, foliage wind and water-flow shader registries are destination-environment owned',()=>{for(const name of ['roadMarkingMaterials','foliageWindMaterials','waterfallFlowMaterials','poolRippleMaterials','mountainStreamFlowMaterials']){assert.doesNotMatch(main,new RegExp('\\b'+name+'\\s*=\\s*\\[\\]'));assert.match(main,new RegExp("setWorldEnvironmentState\\('"+name+"'"));assert.match(main,new RegExp("getWorldEnvironmentState\\('"+name+"'"));}});
+
+
+test('discovery wildlife instance and simulation clocks are destination-environment owned',()=>{assert.doesNotMatch(main,/discoveryWildlifeClock|discoveryWildlifeTime/);assert.doesNotMatch(main,/let discoveryWildlife=null/);assert.match(main,/setWorldEnvironmentState\('discoveryWildlife',\{instance:buildDiscoveryWildlife/);assert.match(main,/getWorldEnvironmentState\('discoveryWildlife'\)/);assert.doesNotMatch(main,/\bpcGraphicsLight\b/);});
