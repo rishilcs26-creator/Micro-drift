@@ -1103,3 +1103,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The original capture exception takes precedence; otherwise the first restoration exception is rethrown after both restoration attempts.
 - Added fault-injection regressions for visibility restoration failure and simultaneous capture/restoration failure.
 - This is deterministic lifecycle coverage, not proof of successful GPU rendering or driver-level resource health.
+
+
+## Terrain scene-buffer accounting parity — Build 514
+
+- Runtime terrain telemetry now reconciles the actual scene position/index typed-array byte total against the terrain planner's active geometry-buffer estimate.
+- Exposes signed `geometryBufferAccountingDeltaBytes` and `geometryBufferAccountingMatchesPlan`; exact parity is required for `geometryStructureValid`.
+- Added positive and negative drift regressions by perturbing a scene geometry buffer while preserving the planner snapshot.
+- Accounting covers CPU-visible typed-array payload bytes only, not driver-side allocations, alignment, allocator overhead or total GPU residency.
