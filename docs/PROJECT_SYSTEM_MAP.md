@@ -1480,3 +1480,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Harden the Build 565 roadside-geology spacing regression with a denser minimum-spacing scenario that reliably exercises rejected candidates and spatial-hash neighbour checks. The empty-plan test verifies the extended telemetry shape.
 - Research: [NVIDIA GPU Gems 3 — procedural terrain and domain warping](https://developer.nvidia.com/gpugems/gpugems3/part-i-geometry/chapter-1-generating-complex-procedural-terrains-using-gpu), [Cesium — deterministic multi-octave noise across LOD](https://cesium.com/blog/2017/11/17/procedural-terrain-generation-with-noise-functions/), [Galin et al. 2019 — terrain modelling review](https://www.cs.purdue.edu/cgvlab/www/resources/papers/Galin-Computer_Graphics_Forum-2019-A_Review_of_Digital_Terrain_Modeling.pdf), [GDC/Frostbite terrain layers](https://www.youtube.com/watch?v=tBXzyoK4GvE).
 - Selection: keep deterministic multi-scale noise/domain warping in runtime sampling; reserve expensive physical hydraulic erosion for offline baking; later bind slope/curvature/altitude masks to biome materials and ecology. Target-PC build-time/VRAM/frame-time measurements remain outstanding.
+
+
+## Build 568 — deterministic domain-warped fBm landforms
+
+- Replaces repetitive single-scale sinusoidal terrain shaping with a deterministic world-space value-noise/fBm layer and low-frequency domain warp across all eleven destination landform profiles.
+- Uses three normalized fBm octaves with a bounded 170 m coordinate warp and a subtle ±0.035 terrain-texture residual; destination-specific macro silhouettes remain authored by their existing profile functions.
+- The sampler is pure in world coordinates and independent of camera/LOD state, preserving repeatable terrain samples across chunk boundaries. The shared Build 566 grade relaxation and road-clearance envelope remain authoritative after sampling.
+- Adds tests for deterministic output, [0,1] bounds, local continuity, multi-octave contribution and invalid octave/frequency rejection. Runtime cost is a build-time CPU trade-off; benchmark on target PC before increasing octave count or warp amplitude.
+- Technique basis: multi-scale noise and domain warping (NVIDIA GPU Gems 3); deterministic noise across LOD (Cesium); reserve hydraulic erosion for offline baking (Galin et al. 2019). See the Build 566 references above.
