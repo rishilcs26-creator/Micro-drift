@@ -964,3 +964,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Oversized checkpoints are rejected before the storage adapter writes them, avoiding predictable quota overruns.
 - The configured cap is returned by the store for diagnostics; callers can choose a smaller or larger limit appropriate to their storage provider.
 - This is a serialized-length guard, not a guarantee that browser storage will accept every write below the limit.
+
+
+## Deep QA fleet checkpoint schema validation — Build 494
+
+- Checkpoint storage now validates destination uniqueness/order, exact agent count and agent ordering, per-agent telemetry field types, coverage-cell types, scheduler cursor bounds and cursor/step-count consistency.
+- Aggregate step and error counters must equal the sums of per-agent counters before data is accepted for storage or restore.
+- Malformed persisted records are rejected before reaching the fleet restore path.
