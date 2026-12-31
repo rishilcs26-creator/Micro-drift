@@ -1354,3 +1354,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Guard the existing asphalt aggregate bump-map scale (`0.028`) alongside destination-authored roughness and normal-map strength. This prevents the per-destination material profile from dropping the prior micro-relief contribution.
 - No additional road material, mesh, texture or draw call is introduced by the guard.
 - Mainline correction is commit `8821696059e8a544682d7275235feedfb2ed08ab`; verify its exact Pages deployment before treating it as published.
+
+
+## Build 550 — destination-specific architectural massing
+
+- Reapplies eleven destination-authored massing profiles on the latest main after asphalt PBR response and bump-map guard integrations.
+- Distinct styles: mountain lodge, coastal pavilion, adobe courtyard, timber longhouse, lake pavilion, terrace villa, redwood hall, heritage row, sawtooth factory, prairie barn and frontier homestead.
+- Applies destination-specific footprint and height scaling before placement so road clearance and inter-building spacing use the enlarged authored envelopes.
+- Adds style-specific upper volumes, wings, columns, roof monitors and supports through the existing instanced static-box batcher and local building orientation transform.
+- Regression tests cover unique massing profiles, per-destination footprint variation and batched geometry emission. Browser visual review and target-PC instance/CPU/GPU profiling remain required.
