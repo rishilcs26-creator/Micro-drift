@@ -765,3 +765,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - PR #900 merged as `32a4f5f5297519de870d1c11904624a32963db3f`.
 - Exact-commit Pages deployment run `52917908351` is waiting/queued; do not report publication until success.
 - Mountain ecology now varies conifer/broadleaf/scrub population, meadow density and foliage palettes across all eleven maps. Browser visual inspection and target-PC performance checks remain pending.
+
+
+## Build 561 — destination-authored terrain morphology (rebased)
+
+- Rebased the eleven-profile terrain morphology work onto the latest mainline after Build 552 performance integration.
+- Passes each destination's authored landform into the shared apron height sampler; retains road-clearance corridor, grade-limited cut/fill and bounded analytic sub-grid relief.
+- Corrected a literal escaped newline in the height sampler before validation; added distinct-signature, deterministic, bounded-height, road-grade and integration regressions.
+- Exact-head full regression CI is required. Browser visual review and target-PC terrain build/VRAM/frame-time profiling remain outstanding.
