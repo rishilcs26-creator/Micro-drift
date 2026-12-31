@@ -8,6 +8,14 @@ import {createWorldDriveQaFleetCheckpointStore} from './worldDriveQaFleetCheckpo
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 const wrap=angle=>Math.atan2(Math.sin(angle),Math.cos(angle));
 const finite=(value,fallback=0)=>Number.isFinite(value)?value:fallback;
+const QA_AGENT_PROFILES=Object.freeze([
+ Object.freeze({name:'line-follow',speedScale:1,lateralScale:0,probe:false,drift:false}),
+ Object.freeze({name:'high-speed',speedScale:1.22,lateralScale:0,probe:false,drift:false}),
+ Object.freeze({name:'drift-entry',speedScale:.92,lateralScale:.55,probe:true,drift:true}),
+ Object.freeze({name:'off-road-probe',speedScale:.72,lateralScale:2.15,probe:true,drift:false}),
+ Object.freeze({name:'road-shoulder',speedScale:.88,lateralScale:1.25,probe:true,drift:false}),
+ Object.freeze({name:'slalom',speedScale:.82,lateralScale:.9,probe:true,drift:false,slalom:true})
+]);
 
 function buildMapContext(mapId){
  const map=MAPS[mapId];
@@ -128,18 +136,23 @@ export function createWorldDriveQaFleetRuntime({
   if(Number.isFinite(best.distance)&&best.distance<map.laneWidth+4)state.progress=Math.max(state.progress,Math.min(best.progress,predictedProgress+12));
   const lookahead=clamp(6.5+Math.abs(engine.speed)*.32,6.5,12.5),base=pointAt(state.progress+lookahead);
   const near=pointAt(state.progress+3),far=pointAt(state.progress+15),routeYaw=Math.atan2(far[0]-near[0],far[1]-near[1]);
-  const phase=(step+agentIndex*37)%1200,excursion=agentIndex%5===0&&phase<180;
-  const lateralOffset=excursion?(agentIndex%2?1:-1)*(map.laneWidth*1.8+10)*Math.sin(Math.PI*phase/180):0;
+  const profile=QA_AGENT_PROFILES[agentIndex%QA_AGENT_PROFILES.length];
+  const phase=(step+agentIndex*37)%900,probeActive=profile.probe&&phase<360;
+  const probeWave=probeActive?Math.sin(Math.PI*phase/360):0;
+  const probeSign=agentIndex%2?1:-1;
+  const lateralOffset=profile.lateralScale?probeSign*(map.laneWidth*profile.lateralScale+(profile.name==='off-road-probe'?10:2))*probeWave*(profile.slalom?Math.sin(phase/360*Math.PI*2):1):0;
   const target=[base[0]-Math.cos(routeYaw)*lateralOffset,base[1]+Math.sin(routeYaw)*lateralOffset];
   const dx=target[0]-engine.x,dz=target[1]-engine.z,lateral=dx*(-Math.cos(engine.yaw))+dz*Math.sin(engine.yaw),look=Math.max(3.5,Math.hypot(dx,dz));
   const curvature=2*lateral/(look*look),headingNear=Math.atan2(near[0]-pointAt(state.progress)[0],near[1]-pointAt(state.progress)[1]);
   const headingFar=Math.atan2(far[0]-near[0],far[1]-near[1]),upcomingTurn=Math.abs(wrap(headingFar-headingNear));
   const targetHeading=Math.atan2(dx,dz),targetHeadingError=wrap(targetHeading-engine.yaw),maxSteerAngle=finite(engine.config?.maxSteerAngle,.55);
   const steer=clamp(-targetHeadingError/maxSteerAngle*1.15,-1,1);
-  const targetSpeed=clamp(15.5/(1+Math.abs(curvature)*5.5+Math.abs(targetHeadingError)*.72+upcomingTurn*.55),5.2,15.5);
+  const baseTargetSpeed=15.5/(1+Math.abs(curvature)*5.5+Math.abs(targetHeadingError)*.72+upcomingTurn*.55);
+  const targetSpeed=clamp(baseTargetSpeed*profile.speedScale,3.5,18.5);
   const speedError=targetSpeed-engine.speed,throttle=speedError>0?clamp(speedError*.58,.28,1):0,brake=speedError<-.35?clamp((-speedError-.35)*.34,0,.82):0;
   const beforeCollisions=Math.max(0,Math.floor(finite(engine.collisionCount)));
-  const sim=engine.step(dt,{throttle,steer,brake,handbrake:false,boost:false,surface:'rubber'},bounds);
+  const handbrake=profile.drift&&upcomingTurn>.12&&engine.speed>6.5;
+  const sim=engine.step(dt,{throttle,steer,brake,handbrake,boost:false,surface:'rubber'},bounds);
   const collisions=Math.max(0,Math.floor(finite(engine.collisionCount))-beforeCollisions),damage=Math.max(0,finite(engine.damage));
   state.stuckFrames=Math.abs(sim.speed)<.22?state.stuckFrames+1:0;
   if(state.stuckFrames>180&&state.recoveries<3){
@@ -149,7 +162,7 @@ export function createWorldDriveQaFleetRuntime({
   const deviation=distanceToRoute(sim.x,sim.z,segments);
   state.maxDeviation=Math.max(state.maxDeviation,deviation);state.maxSpeed=Math.max(state.maxSpeed,Math.abs(sim.speed));if(sim.drifting)state.driftSteps++;
   const sampleFinite=[sim.x,sim.z,sim.yaw,sim.speed,sim.rpm].every(Number.isFinite);
-  return {x:sim.x,z:sim.z,yaw:sim.yaw,speed:sim.speed,rpm:sim.rpm,finite:sampleFinite,offRoad:deviation>map.laneWidth*.5,collisions,drifting:!!sim.drifting,damage,maxDeviation:state.maxDeviation,maxSpeed:state.maxSpeed,recoveries:state.recoveries,driftSteps:state.driftSteps,routeProgress:((state.progress%totalLength)+totalLength)%totalLength,routeLength:totalLength};
+  return {behavior:profile.name,x:sim.x,z:sim.z,yaw:sim.yaw,speed:sim.speed,rpm:sim.rpm,finite:sampleFinite,offRoad:deviation>map.laneWidth*.5,collisions,drifting:!!sim.drifting,damage,maxDeviation:state.maxDeviation,maxSpeed:state.maxSpeed,recoveries:state.recoveries,driftSteps:state.driftSteps,routeProgress:((state.progress%totalLength)+totalLength)%totalLength,routeLength:totalLength};
  };
  const fleet=createWorldDriveQaFleet({mapIds,agentsPerMap,maxStepsPerTick,maxMillisecondsPerTick,cellSize,now,checkpointData,createAgent,stepAgent,serializeAgentState,restoreAgentState});
  let running=false,pendingHandle=null,lastStep=null,lastStepBudget=0,tickCount=0,lastPersistenceError=loadPersistenceError,lastPersistenceSource=loadedPersistenceSource;
