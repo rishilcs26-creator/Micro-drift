@@ -63,10 +63,10 @@ const pointSegmentDistance=(x,z,a,b)=>{
  return Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t);
 };
 export function buildOpenWorldGeometry(map){
- const plan=OPEN_WORLD_PLANS[map.openWorldTemplate||map.id]||OPEN_WORLD_PLANS.desk,roads=[],scale=MAP_WORLD_SCALE,streetWidth=9.2;
- const regional=createOpenWorldRegionalRoadPlan({mapId:map.id,seed:Object.keys(MAPS).indexOf(map.id)+41,existingPaths:plan.paths});
- const remoteTrails=createOpenWorldRemoteTrailPlan({outerNodes:regional.outerNodes,seed:Object.keys(MAPS).indexOf(map.id)+581});
- const landmarkNetwork=createOpenWorldLandmarkNetwork({remoteTrailNetwork:remoteTrails,worldScale:scale,seed:Object.keys(MAPS).indexOf(map.id)+589});
+ const generationMapId=map.openWorldTemplate||map.id,mapSeed=Object.keys(MAPS).indexOf(generationMapId),plan=OPEN_WORLD_PLANS[generationMapId]||OPEN_WORLD_PLANS.desk,roads=[],scale=MAP_WORLD_SCALE,streetWidth=9.2;
+ const regional=createOpenWorldRegionalRoadPlan({mapId:generationMapId,seed:mapSeed+41,existingPaths:plan.paths});
+ const remoteTrails=createOpenWorldRemoteTrailPlan({outerNodes:regional.outerNodes,seed:mapSeed+581});
+ const landmarkNetwork=createOpenWorldLandmarkNetwork({remoteTrailNetwork:remoteTrails,worldScale:scale,seed:mapSeed+589});
  const pathSpecs=[
   ...plan.paths.map(points=>({points,width:streetWidth,kind:'destination-street',closed:false})),
   ...regional.paths.map(path=>({points:path.points.map(p=>[p.x,p.z]),width:path.width,kind:path.kind,closed:path.closed})),
@@ -115,10 +115,10 @@ export function buildOpenWorldGeometry(map){
  }
  if(chosen.length!==4)throw new Error(map.name+' does not have four road-clear POI pockets');
  const innerDistricts=DISTRICT_TYPES.map((item,i)=>({...item,x:chosen[i].x,z:chosen[i].z}));
- const outerSettlements=createOpenWorldOuterSettlementPlan({outerNodes:regional.outerNodes,roads,outerRadius:regional.outerRadius,worldScale:scale,seed:Object.keys(MAPS).indexOf(map.id)+401,districtTypes:DISTRICT_TYPES});
+ const outerSettlements=createOpenWorldOuterSettlementPlan({outerNodes:regional.outerNodes,roads,outerRadius:regional.outerRadius,worldScale:scale,seed:mapSeed+401,districtTypes:DISTRICT_TYPES});
  const districts=[...innerDistricts,...outerSettlements,...landmarkNetwork.districts];
   const outerSettlementRoads=createOpenWorldOuterSettlementRoadPlan({settlements:outerSettlements,outerNodes:regional.outerNodes,worldScale:scale});
-  const settlementFabric=createOpenWorldSettlementFabric({settlements:outerSettlements,outerNodes:regional.outerNodes,worldScale:scale,seed:Object.keys(MAPS).indexOf(map.id)+582});
+  const settlementFabric=createOpenWorldSettlementFabric({settlements:outerSettlements,outerNodes:regional.outerNodes,worldScale:scale,seed:mapSeed+582});
   roads.push(...settlementFabric.roads);
   roads.push(...outerSettlementRoads.roads);
   const start={x:(spawnA[0]+spawnB[0])/2,z:(spawnA[1]+spawnB[1])/2,yaw:spawnYaw};
@@ -130,7 +130,7 @@ export function buildOpenWorldGeometry(map){
   const allDistricts=[...districts,...settlementFabric.districts];
   let scenicStops=Object.freeze({stops:Object.freeze([]),count:0}),scenicStopError=null,lookoutAccessRoutes=Object.freeze({routes:Object.freeze([]),count:0,width:5.8});
   try{
-   const mapSeed=Object.keys(MAPS).indexOf(map.id);
+   const mapSeed=Object.keys(MAPS).indexOf(generationMapId);
    const innerStops=createScenicStopPlan({roads:roads.filter(road=>!road.settlementId&&!road.kind?.startsWith('remote-')),districts:allDistricts,seed:mapSeed+901,count:3});
    const outerStops=createOpenWorldOuterSettlementDiscoveryStops({settlements:outerSettlements,roads,reservedStops:innerStops.stops,seed:mapSeed+2201});
    const remoteStops=createOpenWorldRemoteTrailDiscoveryStops({trails:ribbons.filter(path=>path.kind==='remote-scenic-trail'),districts:allDistricts,reservedStops:[...innerStops.stops,...outerStops.stops],seed:mapSeed+3201});
