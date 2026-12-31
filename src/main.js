@@ -182,9 +182,9 @@ import { getOpenWorldMountainProfile } from './openWorldMountainProfiles.js?v=bu
 import { getOpenWorldMountainEcologyProfile } from './openWorldMountainEcologyProfiles.js?v=build-540-destination-mountain-ecology-1';
 import { createMountainPoolRippleConfig } from './openWorldPoolRipples.js?v=mountain-pool-ripples-1';
 import { createMountainStreamFlowConfig } from './openWorldStreamFlow.js?v=mountain-stream-flow-1';
-import { createScenicStopPlan } from './openWorldScenicStops.js?v=scenic-stops-1';
-import { createOpenWorldOuterSettlementDiscoveryStops } from './openWorldOuterSettlementDiscoveryStops.js?v=outer-settlement-discovery-sites-1';
-import { createOpenWorldRemoteTrailDiscoveryStops } from './openWorldRemoteTrailDiscoveryStops.js?v=build-590-remote-lookout-discoveries-1';
+
+
+
 import { createOpenWorldScenicStopColliders } from './openWorldScenicStopCollision.js?v=build-590-nineteen-scenic-collisions-1';
 import { createOpenWorldDiscoveryPlan, findNearbyOpenWorldDiscovery, countOpenWorldDiscoveries } from './openWorldDiscoveries.js?v=build-590-nineteen-open-world-discoveries-1';
 import { createOpenWorldDiscoveryLandmarkPlan, buildOpenWorldDiscoveryLandmarks } from './openWorldDiscoveryLandmarks.js?v=physical-discovery-landmarks-1';
@@ -1509,12 +1509,13 @@ function buildWorld() {
     // Scenic stops are optional dressing: invalid or unavailable stop data must
     // never prevent the core 3D driving world from starting.
     try{
-      if(Array.isArray(trackData.roads)&&Array.isArray(openWorldLayout.districts)){
-        const mapSeed=Object.keys(MAPS).indexOf(map.id);
+      if(Array.isArray(openWorldLayout.scenicStops?.stops)){
+        const scenicStops=openWorldLayout.scenicStops;
+        if(openWorldLayout.scenicStopError)throw new Error(openWorldLayout.scenicStopError);
          const innerScenicStops=createScenicStopPlan({roads:trackData.roads.filter(road=>!road.settlementId&&!road.kind?.startsWith('remote-')),districts:openWorldLayout.districts,seed:mapSeed+901,count:3});
          const outerSettlementStops=createOpenWorldOuterSettlementDiscoveryStops({settlements:openWorldLayout.outerSettlements,roads:trackData.roads,reservedStops:innerScenicStops.stops,seed:mapSeed+2201});
          const remoteTrailStops=createOpenWorldRemoteTrailDiscoveryStops({trails:openWorldLayout.ribbons.filter(path=>path.kind==='remote-scenic-trail'),districts:openWorldLayout.districts,reservedStops:[...innerScenicStops.stops,...outerSettlementStops.stops],seed:mapSeed+3201});
-         const scenicStops={stops:[...innerScenicStops.stops,...outerSettlementStops.stops,...remoteTrailStops.stops],count:innerScenicStops.count+outerSettlementStops.count+remoteTrailStops.count};
+         
         OPEN_WORLD_SCENIC_STOP_COLLIDERS=createOpenWorldScenicStopColliders(scenicStops.stops);
         activeOpenWorldDiscoveries=createOpenWorldDiscoveryPlan({stops:scenicStops.stops,destinationId:map.id}).discoveries;
         const discoveryLandmarkPlan=createOpenWorldDiscoveryLandmarkPlan({stops:scenicStops.stops,discoveries:activeOpenWorldDiscoveries});
@@ -1804,7 +1805,7 @@ function buildWorld() {
 
     // Small ambient road traffic adds scale and life; it is gameplay scenery, not QA simulation.
     // Instanced batches keep the vehicle count bounded and preserve a separate player physics body.
-    const trafficPlan=createOpenWorldTrafficPlan(openWorldLayout.ribbons.map(ribbon=>ribbon.points),{maxVehicles:pcGraphicsDevice?8:4,laneOffset:2.15,seed:Object.keys(MAPS).indexOf(map.id)+2101});
+    const trafficPlan=createOpenWorldTrafficPlan(openWorldLayout.ribbons.filter(ribbon=>ribbon.kind!=='remote-lookout-access').map(ribbon=>ribbon.points),{maxVehicles:pcGraphicsDevice?8:4,laneOffset:2.15,seed:Object.keys(MAPS).indexOf(map.id)+2101});
     if(trafficPlan.length){
       const count=trafficPlan.length;
       const bodyGeometry=new THREE.BoxGeometry(1.9,.68,4.1),cabinGeometry=new THREE.BoxGeometry(1.52,.68,2.05);
