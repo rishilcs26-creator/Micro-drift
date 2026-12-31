@@ -723,16 +723,9 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Destination-specific fog distances now shape aerial perspective while retaining map fog colours and weather/day-night/PC fog modulation. Browser visual inspection and target-PC profiling remain pending.
 
 
-## Build 546 — sub-grid terrain microrelief rebased
+## Build 539 — destination mountain geology (in progress)
 
-- Reapply the analytic terrain residual to the latest mainline after atmospheric-depth integration.
-- The first full regression run exposed a maximum-height assertion that did not include the newly bounded 1.15 m microrelief allowance; the assertion now includes the existing 13 m detail allowance plus 1.15 m residual.
-- Exact-head full regression validation is required. Runtime visual appearance and target-PC performance remain unverified.
-
-
-## Build 550 — destination-specific architectural massing (rebased v3)
-
-- Rebased destination-authored massing profiles onto the latest main after Build 546 sub-grid terrain, Builds 537/538 water and atmosphere work, and Build 549 terrain albedo.
-- Eleven distinct building identities scale footprints/heights before clearance placement and add style-specific upper volumes, wings, columns, roof monitors and supports through the existing static-box batching path.
-- Corrected the architecture regression test's inserted line break and aligned its cache-key assertion with the Build 546 architecture module.
-- Exact-head full regression validation is required. Browser visual review and target-PC CPU/GPU/instance-count profiling remain outstanding.
+- Branch: `build/539-destination-mountain-geology`.
+- Per-destination mountain profiles now drive distant peak width, mountain-belt ridge/foothill shape, geology amplitude, valley depth and mountain/rock/cliff palettes.
+- Existing shared mountain belt, rock strata and cliff/talus meshes are retained; only profile-driven shape and material inputs vary.
+- Exact-head regression, browser visual inspection, cliff collision review and target-PC performance checks are pending.
