@@ -109,3 +109,48 @@ test('200-car destination swarm rotates through six distinct handling and explor
  assert.deepEqual([...behaviors].sort(),['drift-entry','high-speed','line-follow','off-road-probe','road-shoulder','slalom'].sort());
  assert.equal(runtime.agentTelemetry().every(agent=>agent.errors===0&&agent.nonFinite===0),true);
 });
+
+
+function eventEngineFactory(){
+ return ()=>{
+  const engine=fakeEngineFactory()();
+  engine.step=function(){
+   this.x=5000;this.z=5000;this.speed=7;this.distance+=.12;this.collisionCount++;this.damage=.2;
+   return {x:this.x,z:this.z,yaw:this.yaw,speed:this.speed,rpm:1400,drifting:true};
+  };
+  return engine;
+ };
+}
+
+test('QA fleet records, persists and exports collision, off-road and drift intelligence',()=>{
+ const storage=fakeStorage(),options={mapIds:['desk'],agentsPerMap:1,maxStepsPerTick:1,maxMillisecondsPerTick:100,storage,checkpointIntervalTicks:1,engineFactory:eventEngineFactory()};
+ const runtime=createWorldDriveQaFleetRuntime(options);
+ runtime.tickOnce(1);
+ const events=runtime.eventHistory();
+ assert.ok(events.some(event=>event.type==='offroad-enter'));
+ assert.ok(events.some(event=>event.type==='drift-enter'));
+ assert.ok(events.some(event=>event.type==='collision'));
+ assert.equal(runtime.snapshot().eventCount,events.length);
+ assert.equal(runtime.snapshot().eventPersistence.source,'primary');
+ assert.equal(storage.values.has('macro-drift.qa-fleet-events.v1'),true);
+ const coverage=runtime.coverageByMap();
+ assert.equal(coverage.length,1);
+ assert.ok(coverage[0].cells.length>0);
+ const exported=JSON.parse(runtime.exportTelemetry());
+ assert.equal(exported.events.length,events.length);
+ assert.equal(exported.coverage[0].mapId,'desk');
+ const resumed=createWorldDriveQaFleetRuntime(options);
+ assert.equal(resumed.eventHistory().length,events.length);
+ assert.equal(resumed.eventHistory()[0].type,events[0].type);
+ assert.equal(resumed.clearCheckpoint().eventsCleared,true);
+ assert.equal(storage.values.has('macro-drift.qa-fleet-events.v1'),false);
+});
+
+test('QA event history is a bounded rolling ring buffer',()=>{
+ const runtime=createWorldDriveQaFleetRuntime({mapIds:['desk'],agentsPerMap:1,maxStepsPerTick:300,maxMillisecondsPerTick:10000,engineFactory:eventEngineFactory()});
+ runtime.tickOnce(300);
+ const events=runtime.eventHistory();
+ assert.equal(events.length,256);
+ assert.ok(events[0].sequence>1);
+ assert.ok(events.at(-1).sequence>events[0].sequence);
+});
