@@ -1569,3 +1569,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Each isolated QA car now receives the destination's deterministic 500 m terrain-surface sampler through the engine's existing `surfaceAt` interface. The map's authored off-road material is the fallback, and each wheel contact resolves the local procedural tile material (grass, dirt, gravel, rock, sand, mud, asphalt/concrete, etc.).
 - Per-agent telemetry records the sampled ground material at the vehicle and the set/count of wheel-contact surface types when available. The existing 200-agent-per-map fleet, six driving profiles, 10 km biome survey, checkpoint persistence, adaptive idle scheduler and player-physics isolation remain intact.
 - Regression checks exercise all eleven destination fallbacks and validate that each QA engine receives a finite, recognized spatial surface sampler. This closes the previous rubber-only QA traction blind spot; it does not claim full-world physical traversal or target-PC profiling.
+
+
+## Build 579 — open-world ribbon traversal for the surface-aware QA fleet
+
+- The previous open-world-only QA fleet still drove the compact `MAPS.route` circuit and `buildTrackGeometry` colliders. Replace this with deterministic route plans for every `buildOpenWorldGeometry(map).ribbons` entry, so agents exercise actual regional arterials, distributor loops, destination streets and outer-settlement feeders.
+- Closed road ribbons loop; open connectors traverse forward and backward. Assign agents by stable ribbon index and use each ribbon's authored width for lane keeping, off-road detection, probe offsets and recovery. Persist route identity with agent state.
+- Preserve Build 578's terrain-aware engine `surfaceAt` sampler, wheel-contact material telemetry, six handling profiles, 200 agents per destination, idle-time budgets and 41 × 41 biome-envelope survey.
+- Add route planner tests for open/closed traversal, all-eleven-destination ribbon coverage, route assignment, malformed data, runtime telemetry and terrain-surface preservation. Refresh runtime/main/entrypoint cache keys.
+- Scope limitation: the base `buildOpenWorldGeometry` collider set is empty. Agents now physically drive every generated road ribbon and nearby off-road probes with destination surface grip, but the fleet does not yet test every building, bridge, stream bank, barrier, terrain and roadside collision object. The 41 × 41 survey remains analytical rather than physical world-cell traversal.
