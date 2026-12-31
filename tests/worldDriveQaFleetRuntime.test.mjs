@@ -186,3 +186,23 @@ test('production runtime binds and clears the exact selected-map ground-contact 
  assert.match(main,/qaFleetRuntime\?\.setMapTerrainSampler\(map\.id,\{heightAt:openWorldTerrainHeightSampler,groundContactHeightAt:sampleOpenWorldGroundHeight,surfaceAt\}\)/);
  assert.match(runtimeSource,/worldDriveQaSurvey\.js\?v=build-573-worldwide-terrain-survey-1&build-583-rendered-ground-survey-1/);
 });
+
+
+test('production QA runtime follows generated ribbons while retaining collision and rendered-ground probes',()=>{
+ assert.ok(runtimeSource.includes('createWorldDriveQaRoutePlans(layout.ribbons)'));
+ assert.ok(runtimeSource.includes('getWorldDriveQaRouteForAgent(routes,agentIndex)'));
+ assert.ok(runtimeSource.includes('routeKind:route.kind'));
+ assert.ok(runtimeSource.includes('routeWidth:route.width'));
+ assert.ok(runtimeSource.includes("collisionSource=mapCollisionQueries.has(mapId)?'rendered-world-static-grid':'route-geometry'"));
+ assert.ok(runtimeSource.includes("heightSourceAt:()=>getTerrainSampler()?'rendered-ground-contact':'biome-envelope'"));
+ assert.ok(runtimeSource.includes('nearestRouteRecoveryPose(route.recoveryRoute'));
+});
+
+test('fleet telemetry preserves route identity alongside live collision and ground-contact counters',()=>{
+ const fleet=readFileSync(new URL('../src/worldDriveQaFleet.js',import.meta.url),'utf8');
+ assert.ok(fleet.includes("...(Number.isSafeInteger(sample.routeIndex)?{routeIndex:sample.routeIndex}:{})"));
+ assert.ok(fleet.includes("...(typeof sample.routeKind==='string'?{routeKind:sample.routeKind}:{})"));
+ assert.ok(fleet.includes("...(Number.isFinite(sample.routeWidth)?{routeWidth:sample.routeWidth}:{})"));
+ assert.ok(fleet.includes('worldCollisionSteps'));
+ assert.ok(fleet.includes('renderedTerrainSteps'));
+});
