@@ -1155,3 +1155,6 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 
 
 - Wall-time measurement begins before candidate collection and neighbour relaxation; injected clock values are checked for finiteness and clamped monotonically. A single synchronous chunk build remains indivisible and can exceed the soft allowance.
+
+
+- Wall-time accounting begins before candidate collection and neighbour relaxation, validates finite clock readings and clamps backward readings monotonically. The exceeded flag is tied to actual deferred candidates, including the exact-budget boundary.
