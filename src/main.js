@@ -1714,7 +1714,7 @@ function buildWorld() {
     // Each building is planned clear of every drivable road and rendered through
     // the shared static-box batcher to keep draw calls bounded on mobile GPUs.
     const architecturePlan=createOpenWorldArchitecturePlan({
-      roads:trackData.roads,districts:openWorldLayout.districts,
+      roads:trackData.roads,districts:openWorldLayout.districts,destinationId:map.id,
       seed:Object.keys(MAPS).indexOf(map.id)+41
     });
     // Building collision is owned by the orientation-aware architecture collider plan below.
