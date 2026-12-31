@@ -1,6 +1,6 @@
 // Destination-specific ecology density profiles for the eleven open-world regions.
 // Counts are placement budgets, not guaranteed spawned totals; safety filters can reduce them.
-import {IMPORTED_MAPS} from './maps.js?v=build-595-lookout-route-integration-1';
+import {IMPORTED_MAPS} from './maps.js?v=msp-imported-destinations-1';
 const PROFILES=Object.freeze({
  desk:Object.freeze({trees:5200,grass:4600,shrubs:420,flowers:200,rocks:700,relief:86}),
  pencil:Object.freeze({trees:1800,grass:3500,shrubs:220,flowers:180,rocks:500,relief:34}),
