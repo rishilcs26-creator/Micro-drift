@@ -1,4 +1,5 @@
 // Destination identity profiles: distinct road grammar, landform and surface character.
+import {IMPORTED_MAPS} from './maps.js?v=build-595-lookout-route-integration-1';
 const PROFILES=Object.freeze({
  desk:Object.freeze({topology:'alpine-valley',landform:'glaciated-valley',relief:118,roughness:0.82,detail:1.18,water:'river',rock:'granite',vegetation:'conifer-mixed',settlement:'scattered'}),
  pencil:Object.freeze({topology:'coastal-spine',landform:'marine-cliffs',relief:54,roughness:0.68,detail:1.12,water:'ocean',rock:'limestone',vegetation:'coastal-scrub',settlement:'coastal'}),
@@ -14,7 +15,8 @@ const PROFILES=Object.freeze({
 });
 export const OPEN_WORLD_DESTINATION_IDS=Object.freeze(Object.keys(PROFILES));
 export function getOpenWorldDestinationProfile(destinationId){
- return PROFILES[destinationId]||PROFILES.desk;
+ const profileId=PROFILES[destinationId]?destinationId:(IMPORTED_MAPS[destinationId]?.openWorldTemplate||destinationId);
+ return PROFILES[profileId]||PROFILES.desk;
 }
 function sampleLine(points,steps=8){
  const out=[];
