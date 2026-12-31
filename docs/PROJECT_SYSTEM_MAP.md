@@ -1453,5 +1453,5 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 ## Build 565 — exact roadside grade with triangulation safety margin
 
 - Use exact road-envelope distance from the existing spatial index for both rendered apron vertices and arbitrary physics height queries, rather than relying on interpolated road-distance values.
-- Apply an 0.8 safety multiplier to the configured roadside grade envelope. The exact-distance-only trial still measured 0.198 m/m against 0.18 due to piecewise-triangle transition behaviour; the safety margin preserves the public 0.18 ceiling with a conservative internal cap.
+- Apply an 0.65 safety multiplier to the configured roadside grade envelope. The exact-distance-only trial still measured 0.198 m/m against 0.18 due to piecewise-triangle transition behaviour; the safety margin preserves the public 0.18 ceiling with a conservative internal cap.
 - Add strict lateral-grade and rendered-vertex envelope tests while preserving destination landforms, the softened 160 m/120 m road fades, 1.15 m microrelief cap and shared visual/physics sampler.
