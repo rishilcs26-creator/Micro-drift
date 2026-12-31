@@ -824,3 +824,19 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Replace the global grade-relaxation variant with a bounded road influence band so distant mountains keep their authored steepness.
 - Relax the grid with a 48% safety grade near roads, transitioning to a permissive 3 m/m outside the 220–320 m band; exact road-envelope sampling and vertex clamps use the same safety budget.
 - Expand spatial-index coverage to the full influence band and add strict local-grade, mesh-envelope and grid-edge regressions. Exact-head CI and Pages deployment required before release.
+
+
+## Build 568 — domain-warped fBm refinement on current road-band main
+
+- Rebased the fBm landform refinement onto the merged mountain-preserving road-band grade implementation. Does not reintroduce global terrain flattening or alter the strict near-road envelope.
+- Adds deterministic integer-hash value noise, three-octave fBm and a 170 m low-frequency domain warp; retains each destination's macro profile and adds a subtle bounded residual.
+- World-space-only sampling preserves deterministic values across matching chunk boundaries. Existing road-band grade relaxation remains the final safety constraint.
+- Refreshes the nested landform, apron, main module and both entrypoint cache keys. Adds deterministic/bounded/continuity/multi-octave regression coverage.
+- Exact-head full regression CI required. Target-PC world-build time, memory/VRAM and frame-time profiling remains outstanding.
+
+
+## Build 569 — domain-warped fBm terrain
+
+- Add a low-frequency world-space domain warp and three normalized value-noise octaves to the destination-specific terrain profiles. This breaks repetitive sinusoidal patterns while retaining the eleven authored regional identities.
+- Keep the noise deterministic across chunk/LOD boundaries and bound its normalized residual to ±0.035. Preserve the merged Build 568 road-band grade relaxation and road-clearance envelope.
+- Test deterministic output, value bounds, octave contribution, invalid octave/frequency budgets and adjacent-coordinate continuity. Benchmark build-time CPU and temporary memory on target PC before increasing octave count.
