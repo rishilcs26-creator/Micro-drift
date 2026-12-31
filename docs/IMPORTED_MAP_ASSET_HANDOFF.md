@@ -4,7 +4,7 @@ The nine uploaded 3MF files have been converted into centred, Y-up GLB files wit
 
 ## Install into the repository
 
-Upload the file `MACRO_DRIFT_9_imported_3D_maps.zip` to the repository root, keeping that exact filename. The automatic Pages workflow will extract it into `assets/imported-worlds/` and verify that all nine GLBs exist before publishing.
+The repository currently contains `MACRO_DRIFT_9_imported_3D_maps_25MB.zip` at its root. The automatic Pages workflow extracts it into `assets/imported-worlds/` and verifies that all nine GLBs exist before publishing. The automatic Pages workflow will extract it into `assets/imported-worlds/` and verify that all nine GLBs exist before publishing.
 
 The game loader expects these files:
 
@@ -12,7 +12,7 @@ The game loader expects these files:
 - `assets/imported-worlds/agumbe.glb`
 - `assets/imported-worlds/waikiki01.glb` through `waikiki07.glb`
 
-The archive is approximately 34.8 MB compressed; the nine GLBs total approximately 116 MB uncompressed. Only the selected map is requested by the runtime.
+The current archive is approximately 19.72 MB compressed; the nine GLBs total approximately 116 MB uncompressed. Only the selected map is requested by the runtime.
 
 ## Conversion summary
 
