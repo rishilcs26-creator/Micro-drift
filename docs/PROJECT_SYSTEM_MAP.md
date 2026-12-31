@@ -1152,3 +1152,6 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The scheduler checks the injected monotonic clock before starting each indivisible chunk build; work that cannot start within the remaining allowance stays queued for later physics ticks.
 - Runtime open-world terrain uses a 3 ms soft rebuild allowance alongside the existing two-build / 96 KiB allocation caps. A single synchronous chunk build cannot be interrupted and may overrun the allowance; the scheduler records elapsed time and deferral counts rather than claiming a hard real-time guarantee.
 - The clock is injectable for deterministic regression coverage. The default uses performance.now() where available and falls back to Date.now().
+
+
+- Wall-time measurement begins before candidate collection and neighbour relaxation; injected clock values are checked for finiteness and clamped monotonically. A single synchronous chunk build remains indivisible and can exceed the soft allowance.
