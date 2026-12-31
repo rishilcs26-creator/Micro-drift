@@ -802,3 +802,10 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Rebased the road startup hotfix onto latest main after Build 565 mountain-profile scope repair and spatially hashed roadside geology.
 - Move the road elevation profile before road-path iteration and rename every use to `roadSurfaceElevation`. This removes the old identifier completely and makes the profile available before any earthwork, emergency shoulder, shoulder or asphalt ribbon is constructed.
 - Add declaration-before-loop and four-consumer regression coverage; append a fresh cache token to both launch entrypoints. Exact-head full regression and exact-commit Pages deployment are required before asking the user to retest.
+
+
+## Build 567 — grade continuity and geology QA hardening
+
+- Rebase the Build 564 neighbour-grade relaxation onto the latest main after Build 565 geology placement and Build 566 startup-scope repairs.
+- Add a bounded ring queue to relax the shared terrain vertex field; enforce the conservative 2D per-axis step and rewrite rendered positions so the visual mesh and authoritative sampler share the same grade-limited heights.
+- Harden the dense roadside-geology regression to ensure it exercises rejected candidates and spatial-hash checks. Exact-head full regression and Pages deployment required before release.
