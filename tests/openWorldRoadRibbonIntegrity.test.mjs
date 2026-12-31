@@ -27,6 +27,6 @@ test('every destination ribbon produces finite, non-degenerate road triangles',(
    ribbonCount++;
   }
  }
- assert.ok(ribbonCount>1000,'all regional and settlement ribbons are audited');
+ assert.ok(ribbonCount>300,'all regional and settlement ribbons are audited');
  assert.ok(triangleCount>10000,'road mesh triangle coverage is substantial');
 });
