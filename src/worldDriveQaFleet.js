@@ -87,6 +87,9 @@ export function createWorldDriveQaFleet({
    const last=sample?Object.freeze({
     ...(typeof sample.error==='string'?{error:sample.error}:{}),
     ...(typeof sample.behavior==='string'?{behavior:sample.behavior}:{}),
+    ...(Number.isSafeInteger(sample.routeIndex)?{routeIndex:sample.routeIndex}:{}),
+    ...(typeof sample.routeKind==='string'?{routeKind:sample.routeKind}:{}),
+    ...(Number.isFinite(sample.routeWidth)?{routeWidth:sample.routeWidth}:{}),
     ...(typeof sample.terrainSurveyCell==='string'?{terrainSurveyCell:sample.terrainSurveyCell}:{}),
     ...(Number.isSafeInteger(sample.terrainSurveyIndex)?{terrainSurveyIndex:sample.terrainSurveyIndex}:{}),
     ...(Number.isSafeInteger(sample.terrainSurveyCount)?{terrainSurveyCount:sample.terrainSurveyCount}:{}),
@@ -98,6 +101,8 @@ export function createWorldDriveQaFleet({
     ...(typeof sample.terrainSurfaceAtVehicle==='string'?{terrainSurfaceAtVehicle:sample.terrainSurfaceAtVehicle}:{}),
     ...(Array.isArray(sample.terrainWheelSurfaces)?{terrainWheelSurfaces:Object.freeze(sample.terrainWheelSurfaces.filter(value=>typeof value==='string'))}:{}),
     ...(Number.isSafeInteger(sample.terrainWheelSurfaceCount)?{terrainWheelSurfaceCount:sample.terrainWheelSurfaceCount}:{}),
+    ...(Number.isFinite(sample.terrainContactHeight)?{terrainContactHeight:sample.terrainContactHeight}:{}),
+    ...(Number.isFinite(sample.terrainMacroHeight)?{terrainMacroHeight:sample.terrainMacroHeight}:{}),
     ...(typeof sample.terrainLandform==='string'?{terrainLandform:sample.terrainLandform}:{}),
     ...(Number.isFinite(sample.x)?{x:sample.x}:{}),
     ...(Number.isFinite(sample.z)?{z:sample.z}:{}),
