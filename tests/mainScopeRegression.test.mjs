@@ -327,3 +327,9 @@ test('a failed original vehicle GLB does not block gameplay; complete procedural
 test('runtime snapshot exposes original vehicle GLB status and procedural fallback reason',()=>{
  assert.match(main,/vehicleAsset:car\?\{status:car\.userData\.referenceModelStatus\|\|null,fallbackReason:car\.userData\.referenceModelFallbackReason\|\|null\}:null/);
 });
+
+
+test('player vehicle loader selects reduced GLB LOD on mobile and full-resolution originals on PC',()=>{
+ assert.match(main,/loadReferenceVehicleModel\(car,selectedVehicleId,\{THREE,enableWheelSegmentation:true,mobileOptimized:mobileGraphics\}\)/);
+ assert.match(main,/const mobileGraphics=/);
+});
