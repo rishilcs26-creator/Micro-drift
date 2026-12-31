@@ -956,3 +956,13 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Add regression coverage for query-view isolation, route-rail preservation, map binding/clearing, telemetry, checkpoint backward compatibility and main runtime wiring.
 - Scope boundary: only the currently built/selected open-world map has its rendered static grid bound at a time. Other destination agents remain route/analytical survey tests until that destination is built; the fleet never claims simultaneous full generated-collider coverage across all eleven maps.
 - Exact-head full regression and exact-commit Pages deployment required. Target-browser collision feel and target-PC frame/memory profiling remain unverified.
+
+
+## Build 583 — route and physically sample the generated open world in QA
+
+- Replace the compact race `MAPS.route` route with deterministic plans from every generated `buildOpenWorldGeometry(map).ribbons` path. Closed roads loop; open roads run forward/backward. Persist stable route identity with each agent and use ribbon width for lane keeping, off-road detection and recovery.
+- Build a 256-segment `createLandscapeApronPlan` from `layout.roads` for each destination. Use `createOpenWorldGroundContactSampler` to combine macro height with the shared surface-specific micro tyre profile. Pass `terrainHeightAt` and `terrainGradeAt` to QA engines; keep spatial `surfaceAt` material grip. Sample the 41 × 41 survey from the macro apron.
+- Extend off-road probe targets beyond the flat road-clearance envelope so they exercise actual roadside relief. Record route index/kind/width and finite macro/contact height telemetry.
+- Preserve Build 582's independent active-map collision query view. Selected-map agents combine their ribbon route and terrain samplers with the live static world collider grid; all other destination agents continue road/terrain QA without a full static grid until their map is built.
+- Keep six profiles, 200 agents per destination, isolated lazy engines, adaptive budgets, checkpointed world-collision steps and route identity, local persistence and race-mode gate. Refresh runtime/main/HTML cache keys.
+- QA terrain uses 256 segments vs 1,024 rendered. Do not claim exact rendered-mesh identity, physical traversal of every off-road cell, or simultaneous all-map collider coverage. Browser validation and target-PC profiling remain outstanding.
