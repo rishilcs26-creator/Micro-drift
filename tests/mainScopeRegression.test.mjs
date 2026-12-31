@@ -249,3 +249,9 @@ test('remote access trails load their dedicated reflective edge marker plan',()=
  const index=readFileSync(new URL('../index.html',import.meta.url),'utf8'),classic=readFileSync(new URL('../classic-race.html',import.meta.url),'utf8');
  assert.match(index,/build-593-remote-trail-reflective-delineators-1/);assert.match(classic,/build-593-remote-trail-reflective-delineators-1/);
 });
+
+test('road reflector posts and reflective faces follow the active terrain contact height',()=>{
+ assert.match(main,/const groundY=sampleOpenWorldGroundHeight\(post\.x,post\.z\)/);
+ assert.match(main,/postPose\.position\.set\(post\.x,groundY\+\.525,post\.z\)/);
+ assert.match(main,/reflectorPose\.position\.set\(post\.x,groundY\+\.79,post\.z\)/);
+});
