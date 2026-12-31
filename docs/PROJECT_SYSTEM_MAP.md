@@ -21,7 +21,7 @@
 
 - `src/mspRoadGraph.js` now uses an expanding spatial-cell index for exact nearest-node lookup; local queries inspect nearby buckets rather than scanning every road node.
 - The isolated QA runtime builds the road graph lazily for each destination from the same generated road centreline segments used by the world layout.
-- Each QA agent records its nearest graph node, distance and degree. Unique road-node IDs join the existing checkpointed spatial and terrain coverage sets, producing a per-map `roadGraphNodeCount` that survives checkpoint restoration.
+- Each QA agent records its nearest graph node, distance and degree. Unique road-node IDs join the existing checkpointed spatial and terrain coverage sets, producing a per-map `roadGraphNodeCount` that survives checkpoint restoration. Each agent retains at most 32 distinct road-node IDs to bound checkpoint growth.
 - Runtime snapshots expose topology diagnostics for every destination whose QA context has been initialized.
 - This is graph-aware coverage measurement, not graph-based steering, navigation or traffic. Agent driving remains on the existing generated ribbon routes, and off-road probes remain active.
 
