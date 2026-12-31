@@ -662,3 +662,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Root cause confirmed in `src/main.js`: `roadSurfaceLevels` was declared with `const` after the earthwork and emergency shoulder branches, but those branches already read `.earthwork` and `.emergencyShoulder`. This is a temporal-dead-zone ReferenceError and aborts scene startup.
 - Hotfix branch `hotfix/534-road-surface-levels-tdz` moves the single per-road profile initialization directly below `const path=roadPaths[i]`, before every use. Regression test verifies ordering for earthwork, emergency shoulder, shoulder and asphalt.
 - Must pass exact-head syntax and full regression validation before merge; then verify Pages deployment for exact merged SHA. Do not offer a preview until deployment succeeds.
+
+
+## Session update — Build 547 asphalt regression guard
+
+- Build 535 destination-specific asphalt PBR was merged via PR #862 as `78eebe43c6c148379507f5b5be1d2dc709503ba4`; exact validation run `52915135056` passed and exact Pages deployment run `52915197253` succeeded.
+- Review found the first profile integration had removed the previous `bumpScale:.028` from the asphalt material options. Restored it directly on main in commit `8821696059e8a544682d7275235feedfb2ed08ab`; exact-commit Pages deployment run `52915420935` is queued at this update.
+- Build 547 adds the regression guard for the bump scale; exact-head CI pending. This is a test/documentation follow-up, not a new visual-quality or performance claim.
+- The 256-segment terrain tier is integrated on main as PR #859 merge commit `bbd899ec02e9f71339a7ea39fafeab130b492944`; full regression and Pages deployment succeeded. Duplicate PR #858 was closed unmerged.
