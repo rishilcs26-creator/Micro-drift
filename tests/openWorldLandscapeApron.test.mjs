@@ -244,3 +244,12 @@ test('district pad inputs are bounded and malformed pads are ignored safely',()=
  const padded=createLandscapeApronPlan({roads:[],pads:[null,{x:NaN,z:0,radius:40,fade:60},{x:0,z:0,radius:-1,fade:60}],extent:900,segments:48,seed:4});
  assert.deepEqual(padded.positions,base.positions);
 });
+
+test('main integrates district pads, shared LOD datum, worn road paint and natural-ground verges',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(source,/pads:openWorldLayout\.districts\.map/);
+ assert.match(source,/mesh\.position\.y=-\.13/);
+ assert.match(source,/batch\.setColorAt\(index,wearTint\)/);
+ assert.match(source,/texturedMaterial\(0x526544,'grass',\.98,0,\{bumpScale:\.045\}\)/);
+});
