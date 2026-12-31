@@ -744,3 +744,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - The Build 534 hotfix changed src/main.js but left the main.js URL unchanged in index.html and classic-race.html. A browser/CDN may therefore continue reusing a cached pre-fix entry module.
 - Add a fresh entrypoint cache token to both launch pages and a regression test for both URLs. Exact-head full regression validation and exact merged-commit Pages deployment are required before declaring publication.
 - If the same ReferenceError persists after a fresh entrypoint load, request the complete console stack trace; current main.js source has only one declaration and all four uses follow it.
+
+
+## Session update — Build 559 bridge portal details
+
+- Build 551 road-surface entrypoint cache refresh merged as PR #894, commit `b32e2913ac7857f8b4f3d95b5ca4af474b7e52c1`; exact-head full regression run `52917366992` passed. Exact Pages deployment run `52917474674` is queued at this update.
+- Build 539 destination mountain geology merged as PR #890, commit `76f4de31c3e9e11a283dd461c456b56b753dbc41`; exact-head validation passed and Pages deployment run `52917237722` succeeded.
+- Build 559 branch `build/559-engineered-bridge-portals-latest-main` rebases overhead bridge portal truss details onto current main after cache-refresh changes. It adds static upper chords, vertical webs, mirrored diagonal braces and destination accents, all above 5.2 m traffic clearance, with existing bridge pier colliders unchanged.
+- Exact-head CI pending; browser visual review and target-PC draw-call/frame-time profiling remain required.
