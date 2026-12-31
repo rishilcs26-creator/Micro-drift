@@ -12,9 +12,9 @@ export function createGarageVisibilityDiagnostics({studio=null,menu=null,documen
   const inlineDisplay=style.display||null,inlineVisibility=style.visibility||null,inlineOpacity=style.opacity||null;
   const cssHidden=computed?.display==='none'||computed?.visibility==='hidden'||computed?.visibility==='collapse'||Number(computed?.opacity)===0;
   const rectHidden=!!rect&&(rect.width<=0||rect.height<=0);
-  const visible=!hiddenClass&&!hiddenAttribute&&inlineDisplay!=='none'&&inlineVisibility!=='hidden'&&inlineVisibility!=='collapse'&&inlineOpacity!=='0'&&!cssHidden&&!rectHidden;
-  const ancestors=[];for(let p=node.parentElement;p&&ancestors.length<8;p=p.parentElement){const ps=p.style??{};let cs=null;try{cs=typeof getComputedStyleRef==='function'?getComputedStyleRef(p):null;}catch{}ancestors.push({id:p.id||null,tag:p.tagName||null,hiddenClass:!!p.classList?.contains?.('hidden'),hiddenAttribute:!!p.hasAttribute?.('hidden'),inlineDisplay:ps.display||null,computedDisplay:cs?.display??null,computedVisibility:cs?.visibility??null});}
-  return {exists:true,visible,hiddenClass,hiddenAttribute,inlineDisplay,inlineVisibility,inlineOpacity,computed,rect,ancestors};
+  const ancestors=[];let ancestorHidden=false;for(let p=node.parentElement;p&&ancestors.length<8;p=p.parentElement){const ps=p.style??{};let cs=null;try{cs=typeof getComputedStyleRef==='function'?getComputedStyleRef(p):null;}catch{}const state={id:p.id||null,tag:p.tagName||null,hiddenClass:!!p.classList?.contains?.('hidden'),hiddenAttribute:!!p.hasAttribute?.('hidden'),inlineDisplay:ps.display||null,computedDisplay:cs?.display??null,computedVisibility:cs?.visibility??null};ancestors.push(state);if(state.hiddenClass||state.hiddenAttribute||state.inlineDisplay==='none'||state.computedDisplay==='none'||state.computedVisibility==='hidden'||state.computedVisibility==='collapse')ancestorHidden=true;}
+  const visible=!hiddenClass&&!hiddenAttribute&&inlineDisplay!=='none'&&inlineVisibility!=='hidden'&&inlineVisibility!=='collapse'&&inlineOpacity!=='0'&&!cssHidden&&!rectHidden&&!ancestorHidden;
+  return {exists:true,visible,ancestorHidden,hiddenClass,hiddenAttribute,inlineDisplay,inlineVisibility,inlineOpacity,computed,rect,ancestors};
  };
  const read=()=>{
   const views=Object.fromEntries(viewNames.map(name=>{const node=getView(name);return [name,{...describe(node),active:!!node?.classList?.contains?.('active')}];}));
