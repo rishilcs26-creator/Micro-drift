@@ -1431,3 +1431,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Resets visibility gate state on world rebuild and exposes the gate's timing/movement policy through deterministic unit tests.
 - Extends the asynchronous PC GPU timer with immutable lifecycle/sample diagnostics: pending/capacity, completed/skipped/invalid samples, disjoint events, support/disposal and last completed GPU time.
 - Adds the GPU timing snapshot to the existing runtime QA snapshot without issuing extra GPU queries. This is instrumentation, not a hardware benchmark; target-PC CPU/GPU measurements remain outstanding.
+
+
+## Build 560 — destination-specific terrain morphology
+
+- Replace the shared generic macro-relief waveform with eleven authored landform samplers: glaciated valley, marine cliffs, incised canyon, old-growth ridges, glacial highlands, sunset dunes, forested ridges, river terraces, reclaimed harbour, rolling prairie and alpine frontier.
+- The selected destination landform drives the authoritative terrain height sampler before road-clearance fades, grade limiting and sub-grid microrelief are applied.
+- Preserve the 10 km world envelope, road-flat datum, bounded roadside grades, existing terrain LOD and shared player/terrain height sampler.
+- Add deterministic and bounded profile tests plus all-eleven-destination integrated height-signature coverage. Browser map-to-map visual review and target-PC terrain cost measurement remain required.
