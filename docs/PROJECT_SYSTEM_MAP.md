@@ -1608,3 +1608,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Clear stale collision and terrain sampler bindings on each map rebuild, then attach the new destination's grid and terrain callbacks. Only the currently built destination has live rendered-collider and exact rendered-ground QA at a time; the other ten continue generated-road and analytical terrain coverage until selected.
 - Preserve six driving profiles, 2,200 logical agents, adaptive idle scheduling, checkpoints, surface-aware tyre physics and player-engine isolation. Tests cover route planning across all eleven maps, route telemetry, independent collision queries, exact terrain/tyre sampling, map binding/clearing and checkpoint continuity.
 - Scope boundary: this does not claim simultaneous full-world physical traversal or target-PC performance. Browser collision feel and target-PC frame/VRAM profiling remain required.
+
+
+## Build 586 — exact terrain contact in autonomous QA vehicle physics
+
+- The selected destination's exact rendered macro height sampler now drives QA chassis terrain grade and the same macro-plus-micro ground-contact sampler used by the player's four-wheel suspension. QA vehicles therefore experience the actual authored terrain and tyre-contact surface, not only analytical survey heights.
+- Record macro height, tyre ground-contact height and their micro-profile offset at each QA vehicle position. Continue recording per-wheel material labels and rendered-ground versus biome-envelope survey source.
+- Clear terrain samplers on map rebuild; the next QA step returns to the explicit analytical fallback until the new destination's exact callbacks are bound. Tests verify callback identity, exact sample values, per-agent telemetry and clear-to-fallback behaviour.
+- Preserve independent live collision query cursors, generated-road route allocation, route rails, adaptive scheduling and player-engine isolation. Browser handling and target-PC performance still require direct validation.
