@@ -1111,3 +1111,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The snapshot clamps malformed controller values, catches renderer pixel-ratio access failures, and reports unsupported/unavailable GPU timing as `null` rather than inventing a measurement.
 - Exposed through `window.__macroDriftRuntime.snapshot().pcPerformance` for focused browser diagnostics.
 - This is runtime observability only: it does not assert frame-rate compliance or replace target-PC profiling.
+
+
+## Terrain scene-buffer accounting parity — Build 514
+
+- Runtime terrain telemetry reconciles actual scene position/index typed-array byte totals against planner active geometry-buffer estimates.
+- Exposes signed `geometryBufferAccountingDeltaBytes` and `geometryBufferAccountingMatchesPlan`; exact parity is required for `geometryStructureValid`.
+- Added positive and negative drift regressions by perturbing a scene geometry buffer while preserving the planner snapshot.
+- Accounting covers CPU-visible typed-array payload bytes only, not driver-side allocations, alignment, allocator overhead or total GPU residency.
