@@ -15,3 +15,24 @@ test('live wheel-rig gate verifies centred geometry, local-X spin, stable pivot 
 test('live wheel-rig gate rejects geometry that is not centred on its pivot',()=>{const rig=makeRig({centerOffset:.08}),result=validateReferenceVehicleWheelRig(rig.model,rig.chassis,{THREE,wheelNodeNames});assert.equal(result.valid,false);assert.ok(result.failures.includes('frontLeftWheelNode:wheel-geometry-not-centred'));});
 test('live wheel-rig gate rejects wheels that do not spin or that move the chassis',()=>{const stalled=makeRig({wheelMoves:false}),stalledResult=validateReferenceVehicleWheelRig(stalled.model,stalled.chassis,{THREE,wheelNodeNames});assert.ok(stalledResult.failures.includes('frontLeftWheelNode:wheel-geometry-did-not-spin'));const body=makeRig({bodyMoves:true}),bodyResult=validateReferenceVehicleWheelRig(body.model,body.chassis,{THREE,wheelNodeNames});assert.ok(bodyResult.failures.includes('frontLeftWheelNode:chassis-mesh-moved-during-wheel-spin'));});
 test('live wheel-rig gate rejects a misaligned local-X spin axis and missing wheels',()=>{const misaligned=makeRig({axisRatio:1.2}),badAxis=validateReferenceVehicleWheelRig(misaligned.model,misaligned.chassis,{THREE,wheelNodeNames});assert.ok(badAxis.failures.includes('frontLeftWheelNode:wheel-spin-axis-not-local-x'));const missing=validateReferenceVehicleWheelRig(misaligned.model,misaligned.chassis,{THREE,wheelNodeNames:['missingWheelNode']});assert.ok(missing.failures.includes('missingWheelNode:wheel-or-pivot-missing'));});
+
+
+test('live wheel-rig gate rejects duplicate wheel node names and node references',()=>{
+ const rig=makeRig();
+ const duplicateName=validateReferenceVehicleWheelRig(rig.model,rig.chassis,{THREE,wheelNodeNames:['frontLeftWheelNode','frontLeftWheelNode']});
+ assert.equal(duplicateName.valid,false);
+ assert.ok(duplicateName.failures.includes('frontLeftWheelNode:duplicate-wheel-node-name'));
+ rig.chassis.getObjectByName=name=>name==='frontLeftWheelNode'||name==='frontRightWheelNode'?rig.wheel:null;
+ const sharedNode=validateReferenceVehicleWheelRig(rig.model,rig.chassis,{THREE,wheelNodeNames:['frontLeftWheelNode','frontRightWheelNode']});
+ assert.equal(sharedNode.valid,false);
+ assert.ok(sharedNode.failures.includes('frontRightWheelNode:duplicate-wheel-node-reference'));
+});
+
+test('live wheel-rig gate rejects distinct wheel meshes that share one rotating pivot',()=>{
+ const rig=makeRig();
+ const secondWheel={...rig.wheel,parent:rig.pivot};
+ rig.chassis.getObjectByName=name=>name==='frontLeftWheelNode'?rig.wheel:name==='frontRightWheelNode'?secondWheel:null;
+ const result=validateReferenceVehicleWheelRig(rig.model,rig.chassis,{THREE,wheelNodeNames:['frontLeftWheelNode','frontRightWheelNode']});
+ assert.equal(result.valid,false);
+ assert.ok(result.failures.includes('frontRightWheelNode:shared-wheel-pivot'));
+});

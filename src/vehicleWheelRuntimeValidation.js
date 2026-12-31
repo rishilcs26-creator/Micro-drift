@@ -4,13 +4,20 @@ function matrixElements(node){return Array.from(node?.matrixWorld?.elements||[])
 function matrixDrift(before,after){if(before.length!==16||after.length!==16)return Infinity;let max=0;for(let i=0;i<16;i++)max=Math.max(max,Math.abs(before[i]-after[i]));return max;}
 export function validateReferenceVehicleWheelRig(model,chassis,{THREE,wheelNodeNames=DEFAULT_WHEEL_NODES,spinRadians=.37,centerTolerance=.01,minSpinDistance=.005,pivotTolerance=1e-6,bodyMatrixTolerance=1e-7,maxAxisRatio=.9}={}){
  const failures=[],wheels=[];
+ const seenWheelNames=new Set(),seenWheelNodes=new Set(),seenPivots=new Set();
  if(!THREE?.Vector3||!model?.traverse||!chassis?.updateMatrixWorld||!Array.isArray(wheelNodeNames)||!wheelNodeNames.length||!finite(spinRadians)||spinRadians<=0)return {valid:false,failures:['invalid-runtime-validation-input'],wheels:[],bodyMeshCount:0};
  try{model.updateMatrixWorld?.(true);chassis.updateMatrixWorld(true);}catch{return {valid:false,failures:['scene-matrix-update-failed'],wheels:[],bodyMeshCount:0};}
  const bodyMeshes=[];model.traverse(node=>{if(node?.isMesh&&node.geometry)bodyMeshes.push(node);});
  if(!bodyMeshes.length)failures.push('body-mesh-missing');
  for(const name of wheelNodeNames){
+  if(seenWheelNames.has(name)){failures.push(name+':duplicate-wheel-node-name');continue;}
+  seenWheelNames.add(name);
   const wheel=chassis.getObjectByName?.(name),pivot=wheel?.parent;
+  if(wheel&&seenWheelNodes.has(wheel)){failures.push(name+':duplicate-wheel-node-reference');continue;}
+  if(wheel)seenWheelNodes.add(wheel);
   if(!wheel?.geometry||!pivot?.rotation||typeof wheel.localToWorld!=='function'||typeof pivot.getWorldPosition!=='function'){failures.push(name+':wheel-or-pivot-missing');continue;}
+  if(seenPivots.has(pivot)){failures.push(name+':shared-wheel-pivot');continue;}
+  seenPivots.add(pivot);
   const geometry=wheel.geometry;if(!geometry.boundingBox)geometry.computeBoundingBox?.();
   const box=geometry.boundingBox,position=geometry.getAttribute?.('position');
   if(!box||typeof box.getCenter!=='function'||typeof box.getSize!=='function'||!position||!position.count){failures.push(name+':wheel-geometry-incomplete');continue;}

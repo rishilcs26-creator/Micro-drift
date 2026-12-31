@@ -226,14 +226,14 @@ test('original GLB material objects and embedded maps are preserved without exte
 
 test('player vehicle loader import uses the live wheel gate cache-busting URL',()=>{
  const source=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
- assert.ok(source.includes("referenceVehicleModels.js?v=build-242-live-wheel-rig-gate"));
+ assert.ok(source.includes("referenceVehicleModels.js?v=build-243-unique-wheel-pivot-gate"));
  assert.ok(!source.includes("referenceVehicleModels.js?v=build-224-original-glb-cache-bust-1"));
 });
 
 
 test('HTML entry point invalidates the cached main module after vehicle loader fixes',()=>{
  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
- assert.ok(html.includes('build-242-live-wheel-rig-gate'));
+ assert.ok(html.includes('build-243-unique-wheel-pivot-gate'));
  assert.ok(!html.includes('build-233-kei-truck-orientation-1'));
 });
 
