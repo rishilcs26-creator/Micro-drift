@@ -36,8 +36,25 @@ test('rock transforms, palette and minimum spacing are bounded',()=>{
 });
 
 test('empty and invalid requests are handled safely',()=>{
- assert.deepEqual(createOpenWorldGeologyPlan({roads:[],maxCount:0}),{rocks:[],count:0});
+ const empty=createOpenWorldGeologyPlan({roads:[],maxCount:0});
+ assert.deepEqual(empty.rocks,[]);assert.equal(empty.count,0);assert.equal(empty.candidateCount,0);assert.equal(empty.spacingChecks,0);
  assert.throws(()=>createOpenWorldGeologyPlan({roads:null}),TypeError);
  assert.throws(()=>createOpenWorldGeologyPlan({maxCount:2001}),RangeError);
  assert.throws(()=>createOpenWorldGeologyPlan({extent:20}),RangeError);
+});
+
+
+test('spatial-hash spacing matches deterministic greedy placement with bounded neighbour checks',()=>{
+ const denseRoads=[{x:0,z:0,length:2400,width:8,yaw:0}];
+ const minSpacing=40,plan=createOpenWorldGeologyPlan({roads:denseRoads,seed:37,maxCount:800,minSpacing,extent:1800});
+ assert.ok(plan.candidateCount>100,'long roadside corridor should generate a dense candidate set');
+ assert.ok(plan.count>0&&plan.candidateCount>plan.count,'greedy spacing should reject nearby candidates');
+ assert.equal(plan.spacingCellSize,minSpacing);
+ assert.ok(plan.spacingChecks>0&&plan.spacingChecks<plan.candidateCount*12,'local hash checks '+plan.spacingChecks+' for '+plan.candidateCount+' candidates');
+ for(let i=0;i<plan.rocks.length;i++)for(let j=0;j<i;j++)assert.ok(Math.hypot(plan.rocks[i].x-plan.rocks[j].x,plan.rocks[i].z-plan.rocks[j].z)>=minSpacing-1e-8);
+});
+
+test('zero geology budget never emits a rock even when valid road candidates exist',()=>{
+ const plan=createOpenWorldGeologyPlan({roads,seed:5,maxCount:0});
+ assert.equal(plan.count,0);assert.deepEqual(plan.rocks,[]);
 });

@@ -37,10 +37,19 @@ export function createOpenWorldGeologyPlan({roads=[],districts=[],seed=1,destina
   }
  });
  candidates.sort((a,b)=>a.rank-b.rank);
- const rocks=[];
+ const rocks=[],spacingCells=new Map(),cellSize=minSpacing;
+ const cellKey=(x,z)=>Math.floor(x/cellSize)+','+Math.floor(z/cellSize);
+ let spacingChecks=0;
  for(const rock of candidates){
-  if(rocks.every(other=>Math.hypot(rock.x-other.x,rock.z-other.z)>=minSpacing))rocks.push(Object.freeze({...rock}));
   if(rocks.length>=maxCount)break;
+  const cx=Math.floor(rock.x/cellSize),cz=Math.floor(rock.z/cellSize);let clear=true;
+  for(let dz=-1;dz<=1&&clear;dz++)for(let dx=-1;dx<=1&&clear;dx++){
+   for(const other of spacingCells.get((cx+dx)+','+(cz+dz))||[]){
+    spacingChecks++;
+    if(Math.hypot(rock.x-other.x,rock.z-other.z)<minSpacing){clear=false;break;}
+   }
+  }
+  if(clear){const accepted=Object.freeze({...rock});rocks.push(accepted);const key=cellKey(rock.x,rock.z);let bucket=spacingCells.get(key);if(!bucket){bucket=[];spacingCells.set(key,bucket);}bucket.push(accepted);}
  }
- return Object.freeze({rocks:Object.freeze(rocks),count:rocks.length});
+ return Object.freeze({rocks:Object.freeze(rocks),count:rocks.length,candidateCount:candidates.length,spacingChecks,spacingCellSize:cellSize});
 }
