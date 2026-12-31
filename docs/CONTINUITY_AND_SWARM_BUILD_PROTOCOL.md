@@ -788,3 +788,10 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Geology outcrop placement previously scanned every accepted rock for every candidate. Replace the quadratic spacing pass with a deterministic 3×3 spatial-hash neighbourhood query at the minimum-spacing cell size.
 - Preserve sorted candidate order and the exact greedy spacing rule, while exposing candidate/check counts for build-time profiling.
 - Ensure a zero rock budget emits no candidates. Run focused and full exact-head regression before merge.
+
+
+## Build 565 — mountain profile startup scope repair
+
+- Rebased the startup hotfix onto the latest mainline after roadside geology placement optimization.
+- Root cause: `const mountainProfile` was declared inside a nested map-specific block and later consumed by mountain belt, rock strata and cliff generation outside that block, aborting world construction. Move it to `buildWorld()` scope and assign before all downstream property reads.
+- Add a lexical-scope regression and fresh cache token to both entrypoints. Exact-head full regression and exact-commit Pages deployment required; do not claim the live game launches until the user confirms.
