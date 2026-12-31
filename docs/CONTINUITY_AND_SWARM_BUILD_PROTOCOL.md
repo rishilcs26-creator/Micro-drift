@@ -342,3 +342,6 @@ Update this handoff and the living system map after every meaningful integration
 - Updated polling to select the newest valid completed sample while draining and releasing all completed queries.
 - Added a regression with distinct GPU durations for two simultaneously available queries and verified later polls do not roll the sample backwards.
 - Full exact-head validation is required before merge.
+
+
+- Follow-up hardening: `poll()` now emits only fresh completed GPU samples and returns null while queries remain pending. The historical `lastFrameMs` remains readable, but is not replayed into the adaptive-resolution controller on every animation frame.
