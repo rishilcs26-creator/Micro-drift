@@ -2493,7 +2493,7 @@ function buildWorld() {
   }
   // Domino chains are removed from playable routes; they remain a source
   // of visual clutter and false obstacle expectations rather than useful scenery.
-  car=makeCar(selectedVehicleId);car.position.set(START_POS.x,.08,START_POS.z);car.rotation.y=startYaw;scene.add(car);if(pcGraphicsDevice)pcTyreContactShadowState=createPCTyreContactShadows({THREE,scene,profile:pcGraphicsProfile.id});car.userData.referenceModelPromise=loadReferenceVehicleModel(car,selectedVehicleId,{THREE,enableWheelSegmentation:true,mobileOptimized:false});
+  car=makeCar(selectedVehicleId);car.position.set(START_POS.x,.08,START_POS.z);car.rotation.y=startYaw;scene.add(car);if(pcGraphicsDevice)pcTyreContactShadowState=createPCTyreContactShadows({THREE,scene,profile:pcGraphicsProfile.id});car.userData.referenceModelPromise=loadReferenceVehicleModel(car,selectedVehicleId,{THREE,enableWheelSegmentation:true,mobileOptimized:mobileGraphics});
   if(mobileGraphics){const mobileFinishTarget=car;applyMobileMetallicFlakes(mobileFinishTarget,mobilePerformanceState.qualityTier);applyMobileVehicleReflectionGrade(mobileFinishTarget,mobilePerformanceState.qualityTier);Promise.resolve(mobileFinishTarget.userData.referenceModelPromise).then(()=>{if(car===mobileFinishTarget){applyMobileMetallicFlakes(mobileFinishTarget,mobilePerformanceState.qualityTier);applyMobileVehicleReflectionGrade(mobileFinishTarget,mobilePerformanceState.qualityTier);}}).catch(()=>{});}
   if(pcGraphicsDevice)applyPCMetallicFlakes(car,pcGraphicsProfile);
   if(pcGraphicsDevice)applyPCTextureFiltering(renderer,scene,pcGraphicsProfile);
