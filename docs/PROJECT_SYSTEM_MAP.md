@@ -1907,3 +1907,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Connector roads retain the existing open-world metre scale and are included in the road graph/road surface build through the existing track-data pipeline. Original imported 3MF geometry and the established 6.25 asset transform remain untouched.
 - The active world build now retains the current destination's inbound/outbound gate metadata for the next transition-controller integration.
 - This slice builds the physical connector approaches and gate metadata. Runtime cross-map streaming/vehicle-preserving handoff is not yet implemented; no claim of seamless driving between separate loaded scenes is made.
+
+
+## Rebuild slice — outbound loop-gate crossing detection
+
+- Added a direction-aware outbound gate detector with approach radius, minimum movement, cooldown and reset semantics. Reverse or tangential movement does not trigger it.
+- Integrated it into the live physics frame after the authoritative engine step, using the simulated vehicle position. Crossing events are recorded in runtime diagnostics and show the next destination name.
+- This is a transition trigger only. It does not yet change map selection or reset the vehicle; asynchronous world preparation and safe vehicle-state transfer remain the next step.
+- Corrected the connector-road regression assertion to match the actual returned destination-loop gate and regional-road properties.

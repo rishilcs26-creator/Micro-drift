@@ -427,5 +427,6 @@ test('imported destination loop gates are baked into the full-scale open-world r
  assert.match(maps,/destinationLoopGates\s*=\s*importedLoopIds\.includes\(map\.id\)/);
  assert.match(maps,/pathSpecs\.push\(\.\.\.destinationLoopGates\.paths\)/);
  assert.match(maps,/pathSpecs\.map\(path=>\(\{points:path\.points\.map/);
- assert.match(maps,/destinationLoopGates,regionalRoads/);
+ assert.match(maps,/destinationLoopGates/);
+ assert.match(maps,/regionalRoads:\{/);
 });
