@@ -7,7 +7,7 @@ test('main entry point and reference loader version the multi-island wheel recov
   readFile(new URL('../src/main.js',import.meta.url),'utf8'),
   readFile(new URL('../src/referenceVehicleModels.js',import.meta.url),'utf8')
  ]);
- assert.match(main,/referenceVehicleModels\\.js\\?=[^'"]*build-260-wheel-cache-integration-1/);
- assert.match(loader,/vehicleWheelSegmentation\\.js\\?=build-259-multi-island-wheel-recovery-1/);
- assert.doesNotMatch(loader,/vehicleWheelSegmentation\\.js\\?=build-240-geometry-centered-wheel-pivots/);
+ assert.match(main,/referenceVehicleModels\.js\\?=[^'"]*build-260-wheel-cache-integration-1/);
+ assert.match(loader,/vehicleWheelSegmentation\.js\\?=build-259-multi-island-wheel-recovery-1/);
+ assert.doesNotMatch(loader,/vehicleWheelSegmentation\.js\\?=build-240-geometry-centered-wheel-pivots/);
 });
