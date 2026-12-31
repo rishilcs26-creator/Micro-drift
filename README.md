@@ -42,3 +42,8 @@ The production runtime starts an isolated, time-sliced route QA fleet only while
 ## Collision diagnostics
 
 The runtime diagnostic snapshot includes static collision broadphase counts, grid occupancy, global overflow and skipped malformed records. These metrics help locate collision-density or invalid-geometry regressions; they do not prove that every visible object has a correct collider or that vehicle collision response feels correct in-browser.
+
+
+## Remote trails and mixed-use settlements
+
+Each of the eleven open-world destinations now has eight deterministic remote scenic access trails that connect the regional road nodes to a continuous highland perimeter loop. Eight outer settlements receive connected local street fabrics: 64 paths, with four mixed-use district types per settlement (32 additional district nodes). Together with the four inner POIs and eight outer settlement anchors, each destination has 44 district records. These trails and streets are emitted as road ribbons so streaming, map QA and route planning can use the same generated topology. Their geometry is deterministic from destination seed; physical traversal and collision validation remain part of the ongoing QA programme.
