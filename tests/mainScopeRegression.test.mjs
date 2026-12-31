@@ -182,12 +182,15 @@ test('road surface elevation profile is initialized in parent scope before road-
 });
 
 
-test('isolated 200-per-map QA fleet starts only after successful world boot and stops on pagehide',()=>{
+test('isolated 200-per-map QA fleet starts after open-world boot and stops on pagehide',()=>{
   const fleetImport=main.indexOf("worldDriveQaFleetRuntime.js?v=build-571-diverse-driving-swarm-1");
-  const fleetStart=main.indexOf("qaFleetRuntime.start()");
-  const frameStart=main.indexOf("frame();",main.indexOf("async function init()"));
+  const syncStart=main.indexOf("function syncQaFleetRuntime(){");
+  const initStart=main.indexOf("async function init(){");
+  const frameStart=main.indexOf("frame();",initStart);
+  const initSync=main.indexOf("syncQaFleetRuntime()",initStart);
   assert.ok(fleetImport>=0,'runtime module must be imported');
-  assert.ok(frameStart>=0&&fleetStart>frameStart,'QA fleet must start after the player render loop');
+  assert.ok(syncStart>=0,'fleet lifecycle helper must exist');
+  assert.ok(frameStart>=0&&initSync>frameStart,'initial fleet scheduling must occur after the player render loop');
   assert.match(main,/agentsPerMap:200/);
   assert.match(main,/maxStepsPerTick:mobileGraphics\?2:8/);
   assert.match(main,/maxMillisecondsPerTick:mobileGraphics\?1\.5:4/);
@@ -197,5 +200,21 @@ test('isolated 200-per-map QA fleet starts only after successful world boot and 
   assert.match(main,/qaFleet:qaFleetRuntime\?\.snapshot\?\.\(\)\?\?null/);
   for(const [name,html] of [['open-world',readFileSync(new URL('../index.html',import.meta.url),'utf8')],['classic-race',readFileSync(new URL('../classic-race.html',import.meta.url),'utf8')]]){
     assert.match(html,/build-570-adaptive-qa-fleet-budget-1/,name+' must request the adaptive fleet-enabled main module');
+    assert.match(html,/build-571-diverse-driving-swarm-1/,name+' must request the diversified fleet runtime');
+    assert.match(html,/build-572-open-world-qa-mode-gate-1/,name+' must request the open-world-only fleet lifecycle');
   }
+});
+
+
+test('autonomous QA fleet runs only in open-world mode and pauses for race mode',()=>{
+  const sync=main.match(/function syncQaFleetRuntime\(\)\{([\s\S]*?)\n\}/)?.[1]||'';
+  assert.ok(sync.includes("activeGameMode!=='openWorld'"),'route QA fleet must be gated to open-world mode');
+  assert.ok(sync.includes('qaFleetRuntime?.stop()'),'race mode must stop fleet scheduling');
+  assert.ok(sync.includes('agentsPerMap:200'),'keep 200 QA agents per destination');
+  assert.ok(sync.includes('getStepBudget:'),'preserve adaptive frame-pressure budgeting');
+  assert.ok(sync.includes('qaFleetRuntime.start()'),'open-world mode must start the isolated fleet');
+  const mode=main.match(/function setGameMode\(mode\)\{([\s\S]*?)\n\}/)?.[1]||'';
+  assert.ok(mode.includes('syncQaFleetRuntime()'),'mode changes must update QA fleet scheduling');
+  const init=main.match(/async function init\(\)\{([\s\S]*?)\n\}/)?.[1]||'';
+  assert.ok(init.includes('syncQaFleetRuntime()'),'initial mode must determine QA fleet startup');
 });
