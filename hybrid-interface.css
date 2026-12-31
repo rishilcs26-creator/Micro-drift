@@ -67,9 +67,9 @@
 .selected-vehicle strong{color:var(--ui-cyan)}
 .menu-next,.setting-reset,.menu-resume{border:1px solid var(--ui-line-hot);border-radius:6px;background:#10232b;color:#dffaff;font:9px var(--ui-mono);letter-spacing:.1em}
 .menu-next{min-height:42px;padding:10px 14px}
-.setting-row,.cockpit-options,.drive-diagnostics,.runtime-diagnostics{border-color:var(--ui-line)!important;background:linear-gradient(145deg,#111c25c9,#091118c9)!important;border-radius:8px}
+.setting-row,.cockpit-options{border-color:var(--ui-line)!important;background:linear-gradient(145deg,#111c25c9,#091118c9)!important;border-radius:8px}
 .setting-row{padding:10px 12px}
-.setting-row b,.cockpit-options-head b,.drive-diagnostics b,.runtime-diagnostics b{color:#e7ecec;font:700 9px var(--ui-mono);letter-spacing:.1em}
+.setting-row b,.cockpit-options-head b{color:#e7ecec;font:700 9px var(--ui-mono);letter-spacing:.1em}
 .setting-row small,.settings-note{color:#9baab2!important}
 .camera-menu-options button,.setting-toggle{border:1px solid var(--ui-line);border-radius:6px;background:#0a1219;color:#b9c5ca}
 .camera-menu-options button.active,.setting-toggle.active{border-color:var(--ui-cyan);color:#e4fbff;background:#12303a}
