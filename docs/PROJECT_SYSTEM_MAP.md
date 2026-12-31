@@ -25,6 +25,12 @@
 - Runtime snapshots expose topology diagnostics for every destination whose QA context has been initialized.
 - This is graph-aware coverage measurement, not graph-based steering, navigation or traffic. Agent driving remains on the existing generated ribbon routes, and off-road probes remain active.
 
+## Garage entry-point render synchronization — Build 255
+
+- The Mods tab is a separate early-return path in `showMenuTab('mods')`; it reveals `#garageStudio` directly instead of following the regular menu-tab transition.
+- Build 255 explicitly calls `syncGarageDisplay()` after revealing the studio on that path, matching the dedicated `openGarageStudio()` handler. This sets the display rig visible when either garage entry route is active and keeps it hidden when leaving the studio.
+- Regression coverage asserts the Mods path reveals the studio before synchronizing the rig. Browser screenshot confirmation is still required; the fix addresses the missing visibility transition found in the repair packet.
+
 ## Original GLB scene extraction and mobile delivery
 
 - `GLTFLoader.parseAsync()` returns a GLTF container; the vehicle pipeline must pass its traversable default `gltf.scene` to geometry inspection, cloning, fitting and wheel recovery.
