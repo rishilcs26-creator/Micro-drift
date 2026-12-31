@@ -101,7 +101,7 @@ export function createWorldDriveQaFleetRuntime({
  const createAgent=initialAgentState;
  const stepAgent=(state,{mapId,agentIndex,step})=>{
   const context=getContext(mapId),{map,routes,bounds,survey,landform}=context;
-  const route=getWorldDriveQaRouteForAgent(routes,agentIndex);state.routeIndex=route.sourceIndex;
+  const route=Number.isSafeInteger(state.routeIndex)&&state.routeIndex>=0&&state.routeIndex<routes.length?routes[state.routeIndex]:getWorldDriveQaRouteForAgent(routes,agentIndex);state.routeIndex=route.sourceIndex;
   const {segments,totalLength,pointAt}=route;
   if(!state.engine){
    if(!Number.isFinite(state.progress))state.progress=totalLength*(agentIndex+.5)/agentsPerMap;
