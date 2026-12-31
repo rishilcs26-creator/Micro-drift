@@ -1472,3 +1472,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Harden the Build 565 roadside-geology spacing regression with a denser minimum-spacing scenario that reliably exercises rejected candidates and spatial-hash neighbour checks. The empty-plan test verifies the extended telemetry shape.
 - Research: [NVIDIA GPU Gems 3 — procedural terrain and domain warping](https://developer.nvidia.com/gpugems/gpugems3/part-i-geometry/chapter-1-generating-complex-procedural-terrains-using-gpu), [Cesium — deterministic multi-octave noise across LOD](https://cesium.com/blog/2017/11/17/procedural-terrain-generation-with-noise-functions/), [Galin et al. 2019 — terrain modelling review](https://www.cs.purdue.edu/cgvlab/www/resources/papers/Galin-Computer_Graphics_Forum-2019-A_Review_of_Digital_Terrain_Modeling.pdf), [GDC/Frostbite terrain layers](https://www.youtube.com/watch?v=tBXzyoK4GvE).
 - Selection: keep deterministic multi-scale noise/domain warping in runtime sampling; reserve expensive physical hydraulic erosion for offline baking; later bind slope/curvature/altitude masks to biome materials and ecology. Target-PC build-time/VRAM/frame-time measurements remain outstanding.
+
+
+## Build 566 — road-surface elevation parent-scope hardening
+
+- Moves `getRoadSurfaceElevationProfile(openWorldLayout)` before road-path iteration in `buildWorld()` and renames the binding to `roadSurfaceElevation` at every earthwork, emergency-shoulder, shoulder and asphalt consumer.
+- Removes the old `roadSurfaceLevels` identifier entirely, eliminating the reported TDZ-prone name and making initialization order explicit before any path iteration.
+- Refreshes both `index.html` and `classic-race.html` entrypoint cache tokens. Regression checks assert declaration-before-loop, all four consumers and absence of the old identifier.
+- Exact-head CI success verifies code/test integration; live browser startup still needs user confirmation after the exact merged commit is deployed.
