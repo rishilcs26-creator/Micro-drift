@@ -1882,3 +1882,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The loader applies only the existing Z-up to Y-up rotation and the established 6.25 transform. It does not compute a bounding-box fit, scale against the viewport, or substitute preview dimensions.
 - The transform adapter preserves the original root and child mesh/geometry references; it only applies the established root transform and records `autoFit: false` diagnostics.
 - Added tests for the exact scale, axis conversion, geometry identity preservation, matrix update and invalid-root rejection. This guards against accidental downscaling in later world-loader rebuild work.
+
+
+## Rebuild slice — imported-map asynchronous load lifecycle
+
+- Extracted imported GLB request generation, stale-result rejection, disposal and error handling into `src/importedMapLoadLifecycle.js`.
+- A late load from a previous map/scene generation is now disposed instead of attaching into the newly active world. Only a result whose generation and target scene are still current can be delivered.
+- Loader callback errors and synchronous loader exceptions are isolated and reported through the existing startup diagnostics path.
+- This lifecycle change does not alter source mesh data, imported map dimensions, the established 6.25 transform, the physics engine or vehicle assets.
+- Added deterministic tests for stale loads, valid completion, explicit invalidation/disposal, loader errors and missing asset requests.
