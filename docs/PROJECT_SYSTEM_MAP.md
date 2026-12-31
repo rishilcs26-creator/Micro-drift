@@ -1219,3 +1219,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The shared unit-box geometry remains explicitly preserved.
 - Texture objects are intentionally not disposed by this pass because GLTF/material texture ownership can be shared with asset caches; texture lifetime needs a separate explicit ownership contract.
 - Scene rebuild still retains the renderer and canvas and tears down the previous scene before constructing the selected environment.
+
+
+## Build 524 — deduplicated live-vehicle resource teardown
+
+- Live vehicle replacement now disposes the detached vehicle subtree as one resource ownership set, rather than invoking a per-object disposal sweep.
+- Shared geometry and materials reused by multiple vehicle parts are therefore collected once and disposed once, matching the whole-scene rebuild policy from Build 523.
+- The shared unit-box primitive remains preserved by the common disposal entry point.
+- Added a source-level integration regression that protects the replacement ordering and prevents reintroducing per-object teardown.
+- No claim is made about texture disposal or measured GPU-memory reduction; cached GLTF texture ownership remains intentionally separate.

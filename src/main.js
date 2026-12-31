@@ -861,9 +861,6 @@ function createGarageDisplayRig(){
   rig.position.copy(car.position);rig.visible=false;
   scene.add(rig);return {rig,turntable};
 }
-function disposeSceneResource(object){
-  return disposeUniqueSceneResources({traverse(visitor){visitor(object);}},{preserveGeometry:unitBoxGeometry});
-}
 function disposeSceneResources(root){return disposeUniqueSceneResources(root,{preserveGeometry:unitBoxGeometry});}
 function buildWorld() {
   let mountainPlan=null,mountainBelt=null;
@@ -2565,7 +2562,7 @@ function replaceLiveVehicle(){
   resetVehicleWheelEntries(wheels);
   const nextCar=makeCar(selectedVehicleId);nextCar.position.copy(position);nextCar.rotation.copy(rotation);
   scene.remove(oldCar);
-  oldCar.traverse(disposeSceneResource);
+  disposeSceneResources(oldCar);
   car=nextCar;scene.add(car);car.userData.referenceModelPromise=loadReferenceVehicleModel(car,selectedVehicleId,{THREE,enableWheelSegmentation:true,mobileOptimized:false});if(mobileGraphics){const mobileFinishTarget=car;applyMobileMetallicFlakes(mobileFinishTarget,mobilePerformanceState.qualityTier);applyMobileVehicleReflectionGrade(mobileFinishTarget,mobilePerformanceState.qualityTier);Promise.resolve(mobileFinishTarget.userData.referenceModelPromise).then(()=>{if(car===mobileFinishTarget){applyMobileMetallicFlakes(mobileFinishTarget,mobilePerformanceState.qualityTier);applyMobileVehicleReflectionGrade(mobileFinishTarget,mobilePerformanceState.qualityTier);}}).catch(()=>{});}if(pcGraphicsDevice)applyPCMetallicFlakes(car,pcGraphicsProfile);if(pcGraphicsDevice)applyPCTextureFiltering(renderer,car,pcGraphicsProfile);if(pcGraphicsDevice)bindPCVehicleReflectionMaterials(pcVehicleReflectionState,car);
 }
 function selectVehicle(id){
