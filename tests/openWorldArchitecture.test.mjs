@@ -15,7 +15,7 @@ test('building footprints maintain a road safety margin',()=>{
 });
 test('all eleven destinations have stable, visually distinct architecture palettes',()=>{
  const palettes=ids.map(id=>getOpenWorldArchitecturePalette(id));
- assert.equal(new Set(palettes.map(p=>[p.wall,p.stone,p.roof,p.warm].join(':'))).size,11);
+ assert.equal(new Set(palettes.map(p=>[p.wall,p.stone,p.roof,p.warm].join(':'))).size,11);\n assert.equal(new Set(palettes.map(p=>p.roofStyle)).size,11);\n assert.ok(palettes.every(p=>typeof p.detailStyle==='string'));
  assert.ok(palettes.every(Object.isFrozen));
  assert.ok(palettes.every(p=>ids.includes(p.destinationId)));
 });
@@ -26,7 +26,7 @@ test('destination palette survives the architecture planning and rendering hando
  const calls=[],materials=[];
  const count=buildOpenWorldArchitecture({plan,mat:(...args)=>{materials.push(args);return args[0];},addBox:(...args)=>calls.push(args)});
  assert.equal(count,plan.buildings.length);
- assert.ok(calls.length>0);
+ assert.ok(calls.length>0);\n assert.ok(calls.length>plan.buildings.length*8);
  assert.equal(materials[0][0],plan.palette.wall);
  assert.equal(materials[1][0],plan.palette.stone);
 });
