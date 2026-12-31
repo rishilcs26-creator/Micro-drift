@@ -119,7 +119,7 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
    current.set(candidate.id,candidate.lod);desired.set(candidate.id,candidate.lod);
    changed.push(rebuilt);builtBytes+=geometryBytes(candidate.lod);
   }
-  lastUpdate=Object.freeze({mode:'unbudgeted',requestedCandidateCount:candidates.length,builtChunkCount:changed.length,builtGeometryBytes:builtBytes,skippedForByteBudgetCount:0,deferredChunkCount:0,minimumDeferredGeometryBytes:null,budgetBlocked:false,maxBuilds:candidates.length,maxBuildBytes:null,unlimitedByteBudget:true,neighbourRelaxationVisitedCount:0,neighbourRelaxationEnqueueCount:0,neighbourRelaxationMaxPendingCount:0,neighbourRelaxationQueueCapacity:columns*columns});
+  lastUpdate=Object.freeze({mode:'unbudgeted',requestedCandidateCount:candidates.length,builtChunkCount:changed.length,builtGeometryBytes:builtBytes,skippedForByteBudgetCount:0,deferredChunkCount:0,minimumDeferredGeometryBytes:null,budgetBlocked:false,maxBuilds:candidates.length,maxBuildBytes:null,unlimitedByteBudget:true,neighbourRelaxationVisitedCount:lastRelaxationStats.visitedCount,neighbourRelaxationEnqueueCount:lastRelaxationStats.enqueuedCount,neighbourRelaxationMaxPendingCount:lastRelaxationStats.maxPendingCount,neighbourRelaxationQueueCapacity:lastRelaxationStats.queueCapacity});
   return changed;
  }
  function updateBudgeted(x,z,{maxBuilds=2,maxBuildBytes=Infinity,maxMillisecondsPerTick=Infinity,now=defaultNow}={}){
