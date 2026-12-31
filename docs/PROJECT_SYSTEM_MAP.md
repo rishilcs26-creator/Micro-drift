@@ -1294,3 +1294,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Terrain geometry byte accounting includes position, generated normal and index buffers. The previous 96 KiB cap was below the actual geometry size of a 64-segment chunk and could permanently defer the highest detail tier.
 - Runtime telemetry validates normal buffers and reconciles all three geometry buffer classes against planner residency accounting.
 - Regression coverage checks high-detail promotion and all-eleven-destination budgeted convergence. Target-PC frame-time and memory benchmarks remain required.
+
+
+## Build 532 — destination terrain material variation integration
+
+- Wired the existing authored `macroVariation` value from all eleven destination ground material profiles into the live shared terrain shader. Previously this profile field was defined and tested but not consumed by rendering.
+- The multiplier scales the existing multi-frequency world-space albedo breakup without adding textures, materials, draw calls or geometry. Destination surface selection, normal strength and roughness remain intact.
+- Bumped the custom shader program cache key and added a source-level integration regression asserting the uniform is supplied, declared and used in the albedo tone path.
+- Runtime visual review and target-PC profiling remain outstanding.
