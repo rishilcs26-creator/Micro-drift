@@ -1859,3 +1859,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - `src/main.js` now supplies the existing simulation/render callback to the scheduler. The scheduler owns single-start protection, generation-guarded next-frame scheduling, a 50 ms delta cap, invalid-delta rejection and a stop lifecycle. Stop/restart invalidates queued callbacks from the previous generation.
 - Existing physics stepping, vehicle state updates, map streaming, camera, audio and renderer code remain in the game callback and are not rewritten by this extraction.
 - Added deterministic fake-frame regression tests for single-start behaviour, delta clamping, stop semantics and invalid inputs.
+
+
+## Rebuild slice — vehicle wheel presentation boundary
+
+- Extracted wheel spin, steering articulation, suspension visual travel, brake glow and tail-lamp intensity updates into `src/vehicleWheelPresentation.js`.
+- The adapter consumes the existing `MacroDriftEngine` simulation snapshot and control state; it does not calculate or modify physics forces, suspension travel, tire state or vehicle handling.
+- Added deterministic tests for physics-snapshot immutability, front-wheel steering, suspension offsets, axle-specific handbrake heat, service braking and invalid suspension snapshots.

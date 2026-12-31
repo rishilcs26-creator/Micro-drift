@@ -1,3 +1,4 @@
+import { updateVehicleWheelPresentation } from './vehicleWheelPresentation.js?v=rebuild-wheel-presentation-1';
 import { createFrameScheduler } from './runtimeFrameScheduler.js?v=rebuild-frame-scheduler-1';
 import { runRuntimeBootSequence } from './runtimeBootSequence.js?v=rebuild-runtime-boot-1';
 import { StuntScoringController } from './stuntScoring.js?v=stunt-score-1';
@@ -3949,19 +3950,7 @@ function runFrameBody(dt){
 
     updateRace();
     state.raceTime+=dt;
-    wheels.forEach((entry,i)=>{
-      if(car.userData.tailLampMaterial)car.userData.tailLampMaterial.emissiveIntensity=state.brake?2.1:state.handbrake?1.45:.28;
-      entry.mesh.rotation.x+=sim.speed*dt/.28;
-      entry.mesh.rotation.y=entry.front?steerVisual*.48:0;
-      const suspension=sim.suspension[i];
-      entry.mesh.position.y=(entry.mesh.userData.referenceBaseY??.31)+(engine.config.suspensionTravel*.42-suspension.travel);
-      const braking=state.brake||(state.handbrake&&!entry.front);
-      const brakeLoad=braking?THREE.MathUtils.clamp(Math.abs(sim.speed)/24,0,1):0;
-      entry.brakeHeat=THREE.MathUtils.clamp(entry.brakeHeat+(brakeLoad*.72-(braking?0:.16))*dt,0,1);
-      entry.brakeGlow.visible=entry.brakeHeat>.08;
-      entry.brakeGlow.material.emissiveIntensity=entry.brakeHeat*2.6;
-      entry.brakeGlow.material.opacity=.35+entry.brakeHeat*.57;
-    });
+    updateVehicleWheelPresentation({wheels,sim,state,dt,suspensionTravel:engine.config.suspensionTravel,tailLampMaterial:car.userData.tailLampMaterial});
     updateHud();
     trackMapRefresh+=dt;
     if(trackMapRefresh>=.1){drawTrackMap();drawRearMirror();trackMapRefresh%=.1;}
