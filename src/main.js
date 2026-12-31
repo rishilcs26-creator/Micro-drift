@@ -1,6 +1,7 @@
 import { createImportedMapLoadLifecycle } from './importedMapLoadLifecycle.js?v=rebuild-map-load-lifecycle-1';
 import { createWorldSceneScope } from './worldSceneScope.js?v=world-scene-scope-1';
 import { createWorldReplacementLifecycle } from './worldReplacementLifecycle.js?v=world-replacement-lifecycle-1';
+import { createWorldBuildContextRegistry } from './worldBuildContext.js?v=world-build-context-1';
 import { applyImportedMapAssetTransform } from './importedMapAssetTransform.js?v=rebuild-imported-map-transform-1';
 import { updateVehicleWheelPresentation } from './vehicleWheelPresentation.js?v=rebuild-wheel-presentation-1';
 import { createFrameScheduler } from './runtimeFrameScheduler.js?v=rebuild-frame-scheduler-1';
@@ -940,6 +941,8 @@ function createGarageDisplayRig(){
 }
 function disposeSceneResources(root){return disposeUniqueSceneResources(root,{preserveGeometry:unitBoxGeometry});}
 const worldReplacementLifecycle=createWorldReplacementLifecycle();
+const worldBuildContextRegistry=createWorldBuildContextRegistry();
+let activeWorldBuildContext=null;
 const worldSceneScope=createWorldSceneScope({disposeScene:disposeSceneResources});
 const importedMapAssetLoader=new GLTFLoader();
 const importedMapLoadLifecycle=createImportedMapLoadLifecycle({
@@ -993,7 +996,9 @@ function buildWorld() {
    disposeScene:()=>{worldSceneScope.disposeCurrent();scene=null;},
    clearTransientState:()=>{boxBatches.clear();boxMaterialCache.clear();wheels.length=0;rivalDrivers.length=0;dynamicDominoes=[];windupKey=null;skidMarkMesh=null;skidMarkIndex=0;skidMarkClock=0;}
   });
-  const map=ACTIVE_MAPS[activeMapId],openWorldLayout=activeGameMode==='openWorld'?buildOpenWorldGeometry(map):null,trackData=openWorldLayout||buildTrackGeometry(map);
+  const map=ACTIVE_MAPS[activeMapId];
+  const worldBuildContext=worldBuildContextRegistry.begin(map.id);
+
   openWorldLoopGates=openWorldLayout?.destinationLoopGates??null;
   destinationLoopGateDetector.reset();lastDestinationLoopGateEvent=null;
    const biome=getOpenWorldBiomeProfile(map.id),destinationProfile=getOpenWorldDestinationProfile(map.id);
@@ -1004,7 +1009,7 @@ function buildWorld() {
   sceneryRoute=openWorldLayout?[]:map.route.map(([x,z])=>[x*MAP_WORLD_SCALE,z*MAP_WORLD_SCALE]);sceneryLaneWidth=openWorldLayout?0:map.laneWidth;sceneryPlacement=false;
   pcCloudState=null;
   const atmosphereProfile=openWorldLayout?getOpenWorldAtmosphereProfile(map.id):null;
-  scene=new THREE.Scene();worldSceneScope.adopt(scene);loadImportedMapGeometry(map,scene);softGroundRutVisuals=null;softGroundRutVisualClock=0;scene.background=new THREE.Color(map.surface);scene.fog=openWorldLayout?new THREE.Fog(map.fog,atmosphereProfile.fogNear,atmosphereProfile.fogFar):new THREE.Fog(map.fog,650,1180);
+  scene=new THREE.Scene();worldSceneScope.adopt(scene);worldBuildContext.set('scene',scene);loadImportedMapGeometry(map,scene);softGroundRutVisuals=null;softGroundRutVisualClock=0;scene.background=new THREE.Color(map.surface);scene.fog=openWorldLayout?new THREE.Fog(map.fog,atmosphereProfile.fogNear,atmosphereProfile.fogFar):new THREE.Fog(map.fog,650,1180);
   activeOpenWorldDiscoveries=[];discoveryScanClock=0;$('openWorldDiscoveryToast')?.classList.remove('visible');
   weatherProfile=openWorldLayout?createOpenWorldWeatherProfile(map.id):null;weatherRainImpacts=null;dayNightLighting=null;nightSky=null;nightRoadMarkers=null;roadsideLuminaires=null;destinationWindowGlow=null;ambientTraffic=null;OPEN_WORLD_TRAFFIC_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_COLLISION_QUERY.spatialGrid=null;OPEN_WORLD_COLLISION_QUERY.dynamicSegments=[];OPEN_WORLD_COLLISION_QUERY.dynamicCircles=[];groundDetailMaterial=null;weatherRain=null;weatherMist=null;weatherClock=0;weatherMaterials=[];roadWetnessMaterials=[];weatherBaseFog=scene.fog?{near:scene.fog.near,far:scene.fog.far,color:scene.fog.color.clone()}:null;weatherBaseBackground=scene.background?.isColor?scene.background.clone():null;
   if(openWorldLayout){
@@ -1172,7 +1177,7 @@ function buildWorld() {
     const mountainSeed=Math.max(0,Object.keys(ACTIVE_MAPS).indexOf(map.id)+307);
     mountainPlan=createDistantMountainRangePlan({seed:mountainSeed,layers:mountainRelief<28?1:mountainRelief<60?2:3,peaksPerLayer:mountainRelief<28?20:36,innerRadius:mountainRelief<28?2500:destinationProfile.landform==='marine-cliffs'?2050:1650,layerSpacing:520,minHeight:mountainRelief<28?35:Math.max(75,mountainRelief*.85),maxHeight:mountainRelief<28?95:Math.max(180,mountainRelief*2.45),widthScale:mountainWidthScale});
     mountainBelt=createContinuousMountainBeltPlan({peaks:mountainPlan.peaks,innerRadius:1350,outerRadius:3650,angularSegments:384,radialSegments:64,baseHeight:18,radialSpread:mountainProfile.radialSpread,angularSpread:mountainProfile.angularSpread,geologyAmplitude:mountainProfile.geologyAmplitude,blendPower:mountainProfile.blendPower,foothillLift:mountainProfile.foothillLift,foothillStart:.025,foothillEnd:.56,valleyDepth:mountainProfile.valleyDepth,roads:trackData.roads,roadClearance:34,roadBlend:76});
-    activeWorldTerrainBundle=createWorldTerrainBundle({mapId:map.id,baseHeightAt:openWorldTerrainHeightSampler,detailHeightAt:(x,z)=>sampleContinuousMountainBeltHeight(mountainBelt,x,z)});
+    activeWorldTerrainBundle=createWorldTerrainBundle({mapId:map.id,baseHeightAt:openWorldTerrainHeightSampler,detailHeightAt:(x,z)=>sampleContinuousMountainBeltHeight(mountainBelt,x,z)});worldBuildContext.set('terrain',activeWorldTerrainBundle);
     openWorldTerrainHeightSampler=activeWorldTerrainBundle.heightAt;
     qaFleetRuntime?.setMapTerrainSampler(map.id,{heightAt:openWorldTerrainHeightSampler,groundContactHeightAt:sampleOpenWorldGroundHeight,surfaceAt});
     // Audit centreline and both wheel-path edges against the exact same terrain
@@ -2519,6 +2524,7 @@ function buildWorld() {
     createSpatialGrid:createCollisionSpatialGrid,createQueryView:createCollisionSpatialGridQueryView
   });
   Object.assign(OPEN_WORLD_COLLISION_QUERY,activeWorldCollisionBundle.query);
+  worldBuildContext.set('collision',activeWorldCollisionBundle);
   activeWorldRuntimeBundle=createWorldRuntimeBundle({
     mapId:map.id,scene,terrain:activeWorldTerrainBundle,collision:activeWorldCollisionBundle,
     resources:[
@@ -2532,7 +2538,9 @@ function buildWorld() {
     ]
   });
   if(!activeWorldRuntimeBundle.ready)throw new Error('World runtime bundle failed destination readiness validation');
+  worldBuildContext.set('runtime',activeWorldRuntimeBundle);
   activeWorldRuntimeBundle.activate({activateScene:stagedScene=>worldSceneScope.activate(stagedScene)});
+  activeWorldBuildContext=worldBuildContextRegistry.commit(worldBuildContext).current;
   if(openWorldLayout)qaFleetRuntime?.setMapCollisionQuery(map.id,{spatialGrid:createCollisionSpatialGridQueryView(OPEN_WORLD_COLLISION_QUERY.spatialGrid),dynamicSegments:[],dynamicCircles:[]});
 }
 

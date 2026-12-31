@@ -2006,3 +2006,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Every cleanup phase is attempted even if an earlier phase throws; failures are aggregated with their phase names so partial teardown cannot be mistaken for a successful replacement.
 - `buildWorld()` now delegates its existing teardown operations through this coordinator. This is a lifecycle boundary, not yet a non-destructive staging implementation: construction still follows the existing synchronous path, and gate transitions remain unconnected.
 - Added tests for teardown ordering, cleanup continuation after failures, validation and reentrancy protection.
+
+
+## Rebuild slice — destination build-context registry
+
+- Added `src/worldBuildContext.js`, a generation-stamped context for destination-owned scene, terrain, collision and runtime references. A context progresses through building → ready → active and rejects mutation after sealing.
+- The registry keeps a current context separate from a staging context, commits only the current staged generation, retires the previous context on commit, and discards superseded staging contexts. Explicitly owned resources are disposed in reverse registration order.
+- Integrated the context into `buildWorld()`: the selected destination is identified before teardown; the new scene, terrain bundle, collision bundle and runtime bundle are registered as they are created; activation is published only after runtime readiness and scene activation succeed.
+- This provides an explicit destination reference boundary and generation-safe commit contract. The existing build pipeline still mutates legacy globals during construction, so this is not yet parallel/non-destructive staging. Further slices must move those globals behind the context before live gate-triggered transitions are enabled.
+- Added unit tests for readiness validation, context activation, superseded staging cleanup, reverse-order resource disposal and idempotent discard.
