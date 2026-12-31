@@ -309,3 +309,11 @@ Update this handoff and the living system map after every meaningful integration
 - Corrupt primary data falls back only to a separately validated, size-bounded backup; invalid primary data cannot overwrite a known-good backup.
 - Clear removes both records. Added recovery, interrupted-primary, backup-preservation and clear-path regressions.
 - The store still uses an injected storage adapter and does not silently enable browser persistence. Full exact-head validation is required before merge.
+
+
+## Session update — 2026-12-31 (Build 502 terrain buffer-content audit)
+
+- Build 500 QA checkpoint backup/recovery support merged to main as `02f0aa6cbcfe85b4834d26c1f58fcf9fb1c45b51` (PR #769).
+- Build 500 terrain buffer audit initially passed 1,315/1,316 tests. The only failure was a fixture using an unsigned integer index array that cannot represent negative/fractional values.
+- Build 502 rebases the terrain audit onto the new mainline and corrects the fixture by using a Float32Array for the malformed-index case. The complete regression suite must pass on the exact new head before merge.
+- The audit remains read-only; the production QA fleet is not activated.
