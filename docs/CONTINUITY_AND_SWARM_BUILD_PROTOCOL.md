@@ -926,3 +926,13 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Publish this under `window.__macroDriftRuntime.snapshot().collisionBroadphase`. It is computed only on snapshot requests and does not run inside the frame loop.
 - Add regression tests for normal occupancy, malformed inputs, global overflow, null grids and immutable stats. Refresh the grid import and both HTML entrypoint cache tokens.
 - This improves observability of the static broadphase; it does not replace in-browser collision driving tests or target-PC profiling.
+
+
+## Build 580 — QA fleet route-source correction
+
+- The 2,200-agent fleet previously followed MAPS[mapId].route with buildTrackGeometry(map), which is the compact circuit, despite running only in open-world mode. This left regional arterials, distributor loops, destination streets and settlement access roads under-tested.
+- Replace the compact route source with deterministic plans from every buildOpenWorldGeometry(map).ribbons entry. Closed ribbons loop continuously; open ribbons are traversed forward and backward. Stable route assignment is stored/restored in each agent checkpoint.
+- Use each ribbon's real width for lane keeping, lateral probes, off-road detection and recovery. Expose sanitized route index/kind/width telemetry.
+- Preserve six handling profiles, 200 agents per destination, isolated physics, adaptive idle budgets and Build 573's 41 × 41 analytical biome survey.
+- Tests cover route geometry, all eleven destinations, 200-agent ribbon assignment and runtime telemetry. buildOpenWorldGeometry currently exposes no base obstacle colliders; this is generated-road driving QA, not complete scenery/terrain/bridge collision QA.
+- Refresh fleet/runtime/main/entrypoint module cache keys and the living system map. Exact-head regression and Pages deployment required; browser driving feel and target-PC profiling remain outstanding.
