@@ -3,7 +3,7 @@ import {getOpenWorldBiomeProfile} from '../src/openWorldBiomeProfiles.js';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
-test('player vehicle consumes the shared terrain height sampler and mountain heightfield',async()=>{
+test('player vehicle and active-map QA share the exact terrain height sampler and mountain heightfield',async()=>{
  const biome=getOpenWorldBiomeProfile('attic');
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(main,/openWorldTerrainHeightSampler=apron\.heightAt/);
@@ -18,7 +18,8 @@ test('player vehicle consumes the shared terrain height sampler and mountain hei
  assert.match(main,/isOpenWorld:\(\)=>activeGameMode==='openWorld'/);
  assert.match(main,/terrainHeightAt:\(x,z\)=>typeof openWorldTerrainHeightSampler==='function'\?openWorldTerrainHeightSampler\(x,z\):0/);
  assert.match(main,/terrainHeightAt:sampleOpenWorldGroundHeight/);
- assert.equal((main.match(/terrainHeightAt:sampleOpenWorldGroundHeight/g)||[]).length,1,'only the player consumes the production terrain sampler');
+ assert.equal((main.match(/terrainHeightAt:sampleOpenWorldGroundHeight/g)||[]).length,2,'player physics and selected-map QA share the production terrain sampler');
+ assert.match(main,/setMapTerrainQuery\(map\.id,\{terrainHeightAt:sampleOpenWorldGroundHeight,terrainGradeAt:openWorldTerrainHeightSampler\}\)/);
  assert.match(main,/terrainGradeAt:activeGameMode==='openWorld'\?openWorldTerrainHeightSampler:null/);
  assert.match(main,/const ground=sampleOpenWorldGroundHeight\(tree\.x,tree\.z\)/);
  assert.match(main,/const ground=sampleOpenWorldGroundHeight\(shrub\.x,shrub\.z\)/);
