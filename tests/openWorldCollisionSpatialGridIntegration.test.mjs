@@ -6,7 +6,7 @@ const engine=readFileSync(new URL('../src/engine.js',import.meta.url),'utf8');
 test('static open-world colliders are indexed once per destination and reused by physics',()=>{
  assert.ok(main.includes('createWorldCollisionBundle({'));
  assert.match(main,/colliders:activeGameMode==='openWorld'\?getWorldCollisionQuery\(\):getWorldBuildState\(\)\.TRACK_COLLIDERS/);
- assert.match(main,/function getWorldCollisionQuery\(\)\{return getCommittedWorldResource\('collision'\)\?\.query\?\?EMPTY_WORLD_COLLISION_QUERY\}/);
+ assert.ok(main.includes("function getWorldCollisionQuery(){return getCommittedWorldResource('collision')?.query??EMPTY_WORLD_COLLISION_QUERY;}"));
 });
 test('moving ambient traffic remains a separate dynamic collision layer',()=>{
  assert.ok(main.includes("getCommittedWorldResource('collision')?.setDynamic(getOpenWorldCollisionRegistries().OPEN_WORLD_TRAFFIC_COLLIDERS)"));
