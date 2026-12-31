@@ -1448,3 +1448,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Apply each destination's profile before road-clearance fade, grade limiting, detail relief and sub-grid microrelief.
 - Enforce final sampled height against interpolated road distance after microrelief. The initial landform run measured 0.272 m/m versus the 0.18 limit; the final clamp prevents detail from violating the roadside grade envelope.
 - Preserve the 10 km world, 256/128/64/32 LOD ladder, exact grid continuity and shared player/terrain height sampler.
+
+
+## Build 562 — exact roadside grade envelope
+
+- Clamp generated terrain vertices against the exact local road-envelope distance and the configured maximum roadside grade.
+- The authoritative runtime height sampler repeats the indexed local road query at the requested point rather than relying only on interpolated grid distance, preventing grade spikes between apron samples.
+- Add regression coverage for both emitted terrain vertices and continuous sampled heights against the exact grade cap; bump the sampler cache key.
+- The spatial road index keeps exact queries local to neighbouring buckets. Target-PC profiling is still required to measure the per-sample query cost during 256-segment terrain rebuilds.
