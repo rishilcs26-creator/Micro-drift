@@ -5,6 +5,7 @@ import {createWorldDriveQaFleetRuntime} from '../src/worldDriveQaFleetRuntime.js
 import {createCollisionSpatialGrid,createCollisionSpatialGridQueryView,forEachNearbyCollision} from '../src/collisionSpatialGrid.js';
 import {readFileSync} from 'node:fs';
 const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
+const runtimeSource=readFileSync(new URL('../src/worldDriveQaFleetRuntime.js',import.meta.url),'utf8');
 
 function fakeStorage(){
  const values=new Map();
@@ -183,4 +184,5 @@ test('active-map QA survey switches to the exact rendered height and tyre-contac
 test('production runtime binds and clears the exact selected-map ground-contact samplers',()=>{
  assert.match(main,/qaFleetRuntime\?\.clearMapTerrainSamplers\(\)/);
  assert.match(main,/qaFleetRuntime\?\.setMapTerrainSampler\(map\.id,\{heightAt:openWorldTerrainHeightSampler,groundContactHeightAt:sampleOpenWorldGroundHeight,surfaceAt\}\)/);
+ assert.match(runtimeSource,/worldDriveQaSurvey\.js\?v=build-573-worldwide-terrain-survey-1&build-583-rendered-ground-survey-1/);
 });
