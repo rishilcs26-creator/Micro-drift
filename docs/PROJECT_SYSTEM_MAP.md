@@ -1261,3 +1261,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Added `src/roadSurfaceElevation.js` with a positive, ordered open-world surface stack: earthwork +0.002, emergency shoulder +0.008, shoulder +0.014, asphalt +0.022. Legacy circuit offsets are preserved.
 - Wired all four ribbon layers to the selected profile and added regression coverage for positive clearance, layer ordering, legacy compatibility and main-scene integration.
 - This corrects the identified vertical occlusion path, but road continuity, terrain intersections, shadows and visual quality still require runtime inspection after deployment.
+
+
+## Build 529 — budget-compatible high-detail terrain
+
+- Near-field terrain chunk LOD now uses a 128/64/32/16 segment ladder, with the 128-segment tier confined to the closest region and the existing power-of-two neighbour relaxation retained.
+- The live byte budget rises to 1664 KiB for up to two rebuilds per tick; the wall-time cap remains 3 ms.
+- Terrain geometry byte accounting now includes position, generated normal and index buffers. The previous 96 KiB cap was below the actual geometry size of a 64-segment chunk and could permanently defer the highest detail tier.
+- Regression coverage checks high-detail promotion and all-eleven-destination budgeted convergence. Target-PC frame-time and memory benchmarks remain required.
