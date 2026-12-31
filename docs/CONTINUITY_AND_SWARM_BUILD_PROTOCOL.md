@@ -27,7 +27,7 @@ Use a small number of substantial independent lanes:
 2. Vehicle/handling: original GLBs, pivots, suspension, tyres, drivetrain, drifting, collision.
 3. PC rendering: lighting, shadows, HDR, atmosphere, volumetric clouds, fog, reflections, PBR, vegetation/effects.
 4. World content/simulation: roads/infrastructure, settlements, ecology, water, weather, wildlife/discoveries.
-5. QA/performance: preserve the production open-world-only isolated 2,200-logical-agent fleet (200 per destination), six deterministic driving profiles, analytical 10 km terrain survey, per-wheel terrain material sampling, checkpoint persistence, adaptive idle scheduling and regression coverage. Never share player physics or claim all agents run simultaneously.
+5. QA/performance: preserve the production open-world-only isolated 2,200-logical-agent fleet (200 per destination), six deterministic driving profiles, generated open-world road-ribbon traversal, analytical 10 km terrain survey, per-wheel terrain material sampling, checkpoint persistence, adaptive idle scheduling and regression coverage. Never share player physics or claim all agents run simultaneously.
 
 For each batch:
 - Record one current `main` SHA and start all work from it.
@@ -917,3 +917,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Engine wheel contacts can exercise local terrain material grip, tire and suspension response rather than a constant high-grip surface. Per-agent telemetry records material beneath the vehicle and distinct wheel-contact material names/count when the engine snapshot exposes them.
 - Added all-destination regression coverage for sampler availability, recognized surface labels and map-specific fallback materials. The fleet remains 200 logical agents per destination, idle-time sliced, lazily simulated, persisted locally and isolated from player physics.
 - Remaining limitation: analytical terrain survey and route-corridor movement are not equivalent to continuous physical exploration of every off-road terrain tile. No target-PC performance claim is made without hardware benchmarking.
+
+
+## Build 579 — open-world ribbon and terrain-surface swarm integration
+
+- Replace compact `MAPS.route` circuit-following with deterministic per-agent plans over all generated open-world road ribbons. Closed ribbons loop continuously; open roads are driven in both directions. Agents are distributed over every ribbon and use actual route width for lane keeping, exploration probes, off-road classification and recovery.
+- Persist stable route identity so resumed QA agents remain on their assigned ribbon. Expose route index, hierarchy kind and width in telemetry.
+- Integrate terrain-aware physics in the same runtime: use the deterministic 500 m terrain tile surface sampler via engine `surfaceAt`, with the destination's authored off-road material as fallback; preserve vehicle and wheel-contact material telemetry.
+- Keep 200 logical agents per destination, six profiles, lazy isolated engines, adaptive idle budgets, local checkpoints and the 41 × 41 biome survey. No player physics coupling.
+- Validation: route-plan unit coverage for closed/open ribbons, all eleven destination geometry checks, runtime hierarchy-distribution tests, recognized surface IDs and telemetry projection. Generated open-world base geometry still exposes no obstacle colliders, so this is not yet full scenery/terrain collision validation. Target-PC performance and browser-visible handling remain unverified.
