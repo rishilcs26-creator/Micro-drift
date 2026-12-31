@@ -644,5 +644,5 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 ## Build 535 — destination road PBR (in progress)
 
 - Branch: `build/535-destination-road-pbr`.
-- Adds per-destination asphalt roughness, normal strength, bump intensity and texture repeat while preserving the existing shared road material and map-authored road tint.
+- Adds per-destination asphalt roughness, normal-map strength and texture repeat while preserving the existing shared road material and map-authored road tint.
 - Exact-head validation, runtime visual inspection and target-PC performance checks are pending.
