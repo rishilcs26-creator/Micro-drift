@@ -52,6 +52,8 @@ mindmap
         Outer regional loop
         Eight local access loops
         Feeder roads to destination streets
+      Eight remote scenic access trails per destination
+      Continuous 4.7 km outer highland perimeter loop
       Road network and shoulders
       Grade-limited procedural road-to-terrain tie-ins
         Flat road-clearance datum
@@ -176,7 +178,7 @@ Repository inventory at the time this map was authored: **216 JavaScript source 
 
 - The production runtime activates the isolated QA fleet only while open-world mode is selected: 200 logical agents per destination across eleven maps (2,200 total). Engines are lazy-created, scheduler work is idle-time sliced, and no agent shares the player's physics engine. Switching to race mode stops fleet scheduling; returning to open-world mode resumes it. Checkpoints are stored locally in the browser; telemetry is not uploaded to a server.
 - When a destination is built, its QA agents receive an independent query cursor over that destination's exact static collision grid. The cell map and collider records are shared read-only; the player's and QA fleet's mutable query epochs/WeakMaps are separate. Route rails are retained as query segments, and per-agent rendered-world collision steps are persisted and summarized per map.
-- The selected destination also injects the exact regional heightfield and surface-aware tyre ground-contact callbacks used by the player into its 41 × 41 QA survey. Reports distinguish macro terrain height, tyre ground-contact height and authored surface classification. Per-agent rendered-ground-contact steps are checkpointed and aggregated separately from analytical biome estimates. Clearing/rebuilding the map removes both the old collision grid and old terrain callbacks before new samplers are bound.
+- The selected destination also injects the exact regional heightfield and surface-aware tyre ground-contact callbacks used by the player into its 41 × 41 QA survey. The route planner consumes the actual generated map ribbons rather than the compact race circuit: open connectors run forward and backward, closed loops run continuously, and each agent's assigned route identity and width are persisted and exposed in telemetry. Reports distinguish macro terrain height, tyre ground-contact height and authored surface classification. Per-agent rendered-ground-contact steps are checkpointed and aggregated separately from analytical biome estimates. Clearing/rebuilding the map removes both the old collision grid and old terrain callbacks before new samplers are bound.
 - Only the currently built destination is bound at a time; the other ten maps retain route/analytical QA until selected. This does not claim simultaneous exact height/collider coverage across all eleven maps.
 - Validation also uses the offline Node regression suite and explicit browser diagnostics. The player and isolated QA agents use separate full vehicle physics engines; bounded ambient road traffic remains kinematic scenery with lightweight collision proxies.
 - Runtime budget is reserved for player physics, world streaming, rendering and environmental systems. Performance claims still require browser profiling on representative target PC hardware.
@@ -1616,3 +1618,17 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Clear stale collision and terrain sampler bindings on each map rebuild. Only the currently built destination has live rendered-collider and exact rendered-ground QA at a time; the other ten continue generated-road and analytical terrain coverage until selected.
 - Preserve six driving profiles, 2,200 logical agents, adaptive idle scheduling, checkpoints, surface-aware tyre physics and player-engine isolation. Tests cover route topology/assignment across all eleven destinations, exact tyre callback identity/values, independent collision queries, map binding/clearing and checkpoint continuity.
 - Scope boundary: this does not claim simultaneous full-world physical traversal or target-PC performance. Browser collision feel and target-PC frame/VRAM profiling remain required.
+
+
+## Remote scenic trail network
+
+- `src/openWorldRemoteTrailNetwork.js` creates eight deterministic remote access trails from the eight regional arterial junctions to a continuous 64-segment highland perimeter loop for each destination.
+- The perimeter sits at raw radius 590 × world scale 8 (about 4.72 km), inside the 5 km half-extent. Each trail and the loop are emitted as both authoritative road descriptors and route ribbons.
+- Across eleven destinations this adds 88 remote access trails and eleven perimeter loops. The generated route QA fleet consumes the same ribbons as the world builder; there is no duplicate hand-authored test route catalogue.
+- Regression coverage checks deterministic geometry, arterial endpoint joins, closed-loop topology, bounds, road widths, invalid inputs and integration across all eleven maps. Terrain grade, collision traversal, rendered appearance and target-PC cost still require browser/CI validation.
+
+## Build 588 — remote scenic trail network
+
+- Add eight remote scenic access trails and one continuous outer highland perimeter loop to each of the eleven destinations. These are part of the same road/ribbon data used by the player world and autonomous QA route planner.
+- QA traffic is automatically distributed across the new ribbons using the existing 200-agent-per-map system. Existing selected-map live collision and exact terrain-contact samplers remain unchanged.
+- Exact-head Node regression, browser road/terrain/collision inspection and target-PC performance validation remain required before release.
