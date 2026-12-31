@@ -173,3 +173,12 @@ Update this handoff and the living system map after every meaningful integration
 - Build 484 converts neighbour-edge audit counters into explicit runtime QA health flags for adjacency coverage, active LOD continuity, and desired LOD continuity.
 - Health requires complete expected square-grid edge coverage and no adjacent LOD jump greater than one level. Coarse layouts remain visible as unhealthy in tests; no runtime clamping is silently applied.
 - Next: validate exact Build 484 head, then continue improving streaming/scene QA and destination coverage. Verify Pages deployment against exact merged commits before presenting previews.
+
+
+## Session update — 2026-12-31 (Build 486 time-sliced QA fleet infrastructure)
+
+- Build 486 introduces a reusable round-robin QA fleet scheduler with a 200-agent-per-map default, supporting 2,200 isolated agent slots across the eleven authored destinations.
+- Each tick is explicitly bounded; per-map telemetry aggregates coverage cells, off-road steps, collision counts, non-finite samples, callback failures and agent participation.
+- Regression tests cover fleet sizing, fair round-robin scheduling, per-tick budgets, telemetry aggregation and containment of failing agent callbacks.
+- The scheduler accepts an injected agent factory/step callback. It does not automatically start 2,200 live physics simulations; production browser activation remains gated on isolated engine construction and measured frame-time budgets.
+- Build 485 eleven-destination terrain soak is independently under exact-head validation in PR #750.
