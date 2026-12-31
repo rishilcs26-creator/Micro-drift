@@ -598,3 +598,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Samples every road centreline and both edges against the same authoritative apron height sampler used to construct regional terrain LOD.
 - Reports per-layer minimum vertical clearance for earthwork, emergency shoulder, shoulder and asphalt; exposes violations in runtime snapshot and persistent per-map audit history.
 - Exact-head validation is pending. This is a verification/diagnostics layer, not a claim of browser visual confirmation.
+
+
+## Build 533 — destination-specific facade window systems
+
+- Added eleven authored window layout families: ribbon, panoramic, punched, vertical, clerestory, bay, corner, arched, industrial, farm and slit.
+- Layouts scale against actual building width and height, with shared-material glazing, jambs, lintels, sills, mullions and entry portals.
+- Destination identity is sourced from the immutable palette carried into streamed architecture LOD cells; it does not fall back to the default destination.
+- Facade elements use the existing instanced static-box batcher to consolidate repeated materials. Instance counts and target-PC frame-time impact still require runtime profiling.
+- Added deterministic layout, unique-style, dimension-bound, and LOD propagation regression checks. Procedural box geometry remains a placeholder for future authored mesh assets.
