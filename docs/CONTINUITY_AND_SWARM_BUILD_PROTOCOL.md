@@ -483,3 +483,11 @@ Update this handoff and the living system map after every meaningful integration
 - The initial update seeds the complete grid once; later updates seed only chunks whose hysteresis-adjusted desired LOD changed, then propagate to affected neighbours.
 - Runtime scheduler stats expose relaxation visits, enqueues, peak pending work and fixed queue capacity. Regression coverage verifies initial continuity, no-op stationary updates, movement propagation and capacity bounds.
 - CPU allocation/work reduction is algorithmic; browser frame-time and garbage-collection improvements require target-PC profiling.
+
+
+## Build 521 — Atomic vegetation representation transitions
+
+- Detailed vegetation and far-density proxy visibility changes are treated as one logical transition.
+- A failed scene-object setter triggers best-effort rollback; logical batch state remains unchanged so a later visibility sweep can retry.
+- Fault-injection tests cover proxy-write failure, restoration of the detailed mesh, successful retry and preservation of the original error when rollback itself fails.
+- The source is merged only after exact-head validation; visual behaviour and target-PC performance still require runtime inspection/benchmarking.
