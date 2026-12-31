@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { auditImportedMapScene } from '../src/importedMapSceneAudit.js';
+import { classifyImportedMapMesh } from '../src/importedMapLayerClassification.js';
 
 test('aggregates world-space bounds and geometry independently by semantic layer',()=>{
  const report=auditImportedMapScene([
@@ -45,4 +46,26 @@ test('preserves semantic source labels and confidence evidence for unclassified 
  ]);
  assert.deepEqual(report.meshes[0].labels,['waikiki asphalt','export layer 4']);
  assert.equal(report.meshes[0].materialCount,2);
+});
+
+
+
+test('records label source provenance and reports contradictory semantic matches',()=>{
+ const road=classifyImportedMapMesh({name:'RoadMesh',userData:{layer:'Roads'},material:{name:'RoadSurface'}},{ancestors:[{name:'Export Group'}]});
+ assert.equal(road.layer,'roads');
+ assert.equal(road.classificationReason,'single-semantic-layer');
+ assert.ok(road.labelEvidence.some(item=>item.source==='mesh-name'&&item.value==='RoadMesh'));
+ assert.ok(road.labelEvidence.some(item=>item.source==='mesh-metadata.layer'&&item.value==='Roads'));
+ assert.ok(road.labelEvidence.some(item=>item.source==='material-name'&&item.value==='RoadSurface'));
+ const conflict=classifyImportedMapMesh({name:'Roads',material:{name:'Terrain'}});
+ assert.equal(conflict.layer,'other');
+ assert.equal(conflict.classificationReason,'conflicting-semantic-layers');
+ assert.deepEqual(conflict.matchedLayers,['terrain','roads']);
+});
+test('scene audit aggregates semantic label sources and classification reasons',()=>{
+ const report=auditImportedMapScene([{name:'Mesh',layer:'other',confidence:'unclassified',classificationReason:'conflicting-semantic-layers',
+  labels:['roads','terrain'],labelEvidence:[{source:'mesh-name',value:'Roads',normalized:'roads'},{source:'material-name',value:'Terrain',normalized:'terrain'}]}]);
+ assert.deepEqual(report.classificationReasons,{'conflicting-semantic-layers':1});
+ assert.deepEqual(report.semanticLabelSources,{'material-name':1,'mesh-name':1});
+ assert.deepEqual(report.meshes[0].labelEvidence.map(item=>item.source),['mesh-name','material-name']);
 });
