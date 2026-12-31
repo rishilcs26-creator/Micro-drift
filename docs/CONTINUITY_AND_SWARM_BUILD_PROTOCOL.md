@@ -850,3 +850,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Idle scheduler uses a 4 ms desktop budget with 8 steps per idle tick, reduced to 2 agents/1.5 ms on mobile and 2 agents while the player is actively driving. Work stops on pagehide; it does not run an unbounded background loop.
 - Checkpoints are persisted in browser local storage with primary/backup recovery. Telemetry is not uploaded to a backend. If browser storage is unavailable or over quota, the fleet continues in memory and reports the persistence error.
 - Exact-head regression and deployment are required. Target-PC profiling and long-duration fleet soak tests remain outstanding; do not claim a performance result before measurement.
+
+
+## Build 569 — destination biome terrain material layers
+
+- Rebased the visual material pass on top of the merged 2,200-agent QA fleet and Build 570 world-readiness/cache validation; preserves both launch entrypoints and autonomous fleet integration.
+- Adds destination-authored rock-slope, snow-altitude and sand-elevation masks to regional terrain LOD chunks. A dedicated material blends base/rock/sand/snow world-space albedo and receives live weather wetness; flat underlay and roadside cut banks retain existing materials.
+- Avoids per-vertex UV/color buffers and extra draw calls; uses one material pass with four albedo samplers. Tests cover profile bounds, regional snow/sand/rock intent, shader wiring and entrypoint cache invalidation.
+- Exact-head full regression CI required. Measure GPU sample cost and target-PC frame time/VRAM before increasing shader complexity; visual inspection remains outstanding.
