@@ -165,3 +165,14 @@ test('mountain profile is initialized in buildWorld function scope before downst
   const used=build.indexOf('mountainProfile.');
   assert.ok(initialized>=0&&used>initialized,'profile must be initialized before its first property read');
 });
+
+
+test('road surface elevation profile is initialized in parent scope before road-path iteration',()=>{
+  const loop=main.indexOf('for(let i=0;i<roadPaths.length;i++){');
+  const declaration=main.indexOf('const roadSurfaceElevation=getRoadSurfaceElevationProfile(openWorldLayout);');
+  assert.ok(declaration>=0&&loop>declaration,'road elevation must be initialized before entering the loop');
+  const end=main.indexOf('\n  }',loop);
+  const roadLoop=main.slice(loop,end);
+  for(const field of ['earthwork','emergencyShoulder','shoulder','asphalt'])assert.ok(roadLoop.includes('roadSurfaceElevation.'+field),'missing '+field+' elevation consumer');
+  assert.ok(!main.includes('roadSurfaceLevels'),'old lexical identifier must not remain');
+});
