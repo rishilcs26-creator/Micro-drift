@@ -51,6 +51,7 @@ import {sampleVehicleVisualGroundOffset} from './vehicleGrounding.js?v=terrain-g
 import { createImportedMapHeightSampler } from './importedMapHeightfields.js?v=rebuild-map-heightfield-boundary-1';
 
 const ACTIVE_MAPS=IMPORTED_MAPS;
+const DESTINATION_LOOP=createDestinationLoop(Object.keys(IMPORTED_MAPS));
 const ipadOSDesktopMode=navigator.maxTouchPoints>1&&(navigator.platform==='MacIntel'||/Macintosh/.test(navigator.userAgent));
 // iPadOS Safari can request the desktop site and identify itself as a Mac.
 // Keep touch-capable iPads on the mobile GPU budget instead of enabling PC-only CSM/effects.
@@ -72,6 +73,7 @@ import { nearestRouteRecoveryPose } from './routeRecovery.js?v=nearest-route-rec
 import { checkpointRecoveryPose } from './checkpointRecovery.js?v=checkpoint-recovery-1';
 import { ApexModSystem } from './apexModSystem.js?v=garage-mod-41-kei-roll-cage-default-1';
 import { IMPORTED_MAPS, MAP_WORLD_SCALE, buildTrackGeometry, buildOpenWorldGeometry, isOnTrack } from './maps.js?v=msp-nine-imported-destinations-2';
+import { createDestinationLoop } from './destinationLoop.js?v=destination-loop-topology-1';
 import { createMspRoadGraph } from './mspRoadGraph.js?v=build-601-msp-road-graph-1';
 import { surveyRoute, formatRouteKm } from './routeSurvey.js?v=route-survey-1';
 import { createRouteGatePlan } from './routeGateSystem.js?v=checkpoint-recovery-1';
@@ -2751,8 +2753,9 @@ function selectVehicle(id){
 function renderSelectedMapSurvey(id){
   const target=$('selectedMapStats');if(!target)return;
   const report=surveyRoute(ACTIVE_MAPS[id].route,3);
-  target.innerHTML='<div><b>'+formatRouteKm(report.lapMetres)+'</b><small>ONE LAP</small></div><div><b>'+formatRouteKm(report.totalMetres)+'</b><small>3-LAP DISTANCE</small></div><div><b>'+report.segments+'</b><small>ROUTE SECTIONS</small></div>';
-  target.setAttribute('aria-label','One lap '+formatRouteKm(report.lapMetres)+', three lap race '+formatRouteKm(report.totalMetres)+', '+report.segments+' route sections');
+  const leg=DESTINATION_LOOP.getLeg(id),next=leg?IMPORTED_MAPS[leg.to]:null;
+  target.innerHTML='<div><b>'+formatRouteKm(report.lapMetres)+'</b><small>ONE LAP</small></div><div><b>'+formatRouteKm(report.totalMetres)+'</b><small>3-LAP DISTANCE</small></div><div><b>'+report.segments+'</b><small>ROUTE SECTIONS</small></div><div><b>'+(leg?String(leg.index+1).padStart(2,'0')+' / '+DESTINATION_LOOP.snapshot.legCount:'—')+'</b><small>WORLD LOOP LEG</small></div>';
+  target.setAttribute('aria-label','One lap '+formatRouteKm(report.lapMetres)+', three lap race '+formatRouteKm(report.totalMetres)+', '+report.segments+' route sections, world loop leg '+(leg?leg.index+1+' of '+DESTINATION_LOOP.snapshot.legCount:'unavailable')+(next?', next destination '+next.name:''));
 }
 function selectMap(id){
   if(!ACTIVE_MAPS[id]||id===activeMapId)return;
@@ -2761,7 +2764,7 @@ function selectMap(id){
   document.querySelectorAll('[data-map]').forEach(button=>{
     const selected=button.dataset.map===id;button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));
   });
-  $('selectedMapName').textContent=ACTIVE_MAPS[id].name;$('selectedMapDescription').textContent=ACTIVE_MAPS[id].description;
+  $('selectedMapName').textContent=ACTIVE_MAPS[id].name;const loopNext=IMPORTED_MAPS[DESTINATION_LOOP.getNext(id)];$('selectedMapDescription').textContent=ACTIVE_MAPS[id].description+(loopNext?' NEXT LOOP DESTINATION: '+loopNext.name+'.':'');
   renderSelectedMapSurvey(id);
   const resume=$('menuResumeBtn');if(resume&&menuReturnToRace)resume.textContent=builtWorldMapId===id?'RESUME RACE ↗':'LOAD MAP & RESUME ↗';
   showMenuTab('maps');
