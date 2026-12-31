@@ -751,3 +751,17 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Extends overhead bridge portals with shallow upper chords, vertical webs, mirrored diagonal braces and destination-colour markers.
 - All new truss members remain above the configured 5.2 m traffic clearance and reuse the static scenery box batcher; existing bridge pier collision circles and support offsets are unchanged.
 - Added deterministic geometry, input-validation, clearance and main-runtime integration tests. Exact-head full regression validation, browser visual review and target-PC profiling are required before completion.
+
+
+## Build 539 — destination mountain geology merged and published
+
+- Exact-head syntax and full regression validation passed on `2ad024c5a8d3bef24bdfcc6279476d0d2fe1f593` (run `52917139441`).
+- PR #890 merged as `76f4de31c3e9e11a283dd461c456b56b753dbc41`; exact-commit Pages deployment run `52917237722` succeeded.
+- Per-destination peak widths, ridge/foothill geology and mountain/rock/cliff palettes are now active.
+
+## Build 540 — destination mountain ecology merged
+
+- Exact-head syntax and full regression validation passed for `80c93205ed91e93aac5085eb6dbcb6fcfc2e94f5` (run `52917820961`).
+- PR #900 merged as `32a4f5f5297519de870d1c11904624a32963db3f`.
+- Exact-commit Pages deployment run `52917908351` is waiting/queued; do not report publication until success.
+- Mountain ecology now varies conifer/broadleaf/scrub population, meadow density and foliage palettes across all eleven maps. Browser visual inspection and target-PC performance checks remain pending.
