@@ -1383,3 +1383,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Added per-destination fog near/far distances to distinguish dense forest/urban visibility from open desert/plain and alpine sightlines.
 - Fog colour remains map-authored; existing weather, mist, day/night and PC height-fog systems continue to modulate the selected range.
 - No new post-processing pass or geometry is introduced. Browser atmosphere inspection and target-PC performance checks remain required.
+
+
+## Build 539 — destination-specific mountain geology
+
+- Added eleven mountain profiles controlling peak width/silhouette, ridge spread, geology amplitude, blend power, foothill lift and valley depth.
+- Mountain belt, exposed strata and cliff/talus geometry now use destination-authored colours; cliff faces receive per-profile vertex palettes.
+- Shared mesh generation and existing single-batch mountain/strata/cliff rendering are retained.
+- Visual inspection of all eleven horizons, collision/cliff placement and target-PC performance remain pending.
