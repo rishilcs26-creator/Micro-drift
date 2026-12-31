@@ -2171,3 +2171,9 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Separately records the `maps`, `garage`, `mods`, and `settings` menu views, including active state. This avoids treating the vehicle-selection garage, Mods view and 3D tuning studio as the same UI surface.
 - Observes class, style and `hidden` attribute mutations on the studio, menu and menu views; transition history remains bounded to 32 entries.
 - Regression tests cover CSS-hidden panels, hidden attributes, zero-sized layouts, distinct menu views, studio transitions and bounded history. Diagnostics only; they do not claim to fix a visibility defect.
+
+### Build 257 navigation correction
+
+- The live repair packet's bounded history showed the studio opening twice and closing twice, while the final menu was visible with the garage view inactive. Inspection found `showMenuTab('mods')` returned early before activating the Mods menu tab/view, hiding the menu and opening the studio directly. This bypassed the existing Mods view and its explicit **ENTER 3D GARAGE** action.
+- The Mods tab now follows the normal menu-view activation path. The explicit launch action opens the studio; Back to Menu restores the Mods view. Options can still transition from the studio to Settings.
+- Regression coverage asserts this navigation contract and the effective visibility diagnostics continue to capture CSS, layout and ancestor state. This repairs the navigation/state flow; it does not claim to resolve every possible garage rendering issue.
