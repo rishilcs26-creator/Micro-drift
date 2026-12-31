@@ -1456,3 +1456,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Keep the exact minimum centre spacing and outcrop placement results; expose candidate count, spacing checks and hash cell size for profiling.
 - Fix the zero-budget edge case so maxCount=0 cannot accept the first candidate.
 - Add dense-road regression coverage for spacing invariants, bounded local checks and zero-budget behavior.
+
+
+## Build 564 — exact roadside grade envelope
+
+- Re-evaluate exact road-envelope distance from the local spatial index for arbitrary shared terrain samples instead of relying only on interpolated distance.
+- Clamp rendered terrain vertices after sub-grid microrelief against the same road-clearance grade budget used by physics sampling.
+- Tighten lateral finite-difference regression from 0.055 to 0.02 m/m and add direct mesh-vertex envelope checks; this preserves a small allowance for finite sampling and triangle interpolation while materially tightening the previous tolerance.
+- Preserve destination-specific landforms, deterministic road indexing and shared visual/physics terrain height.
