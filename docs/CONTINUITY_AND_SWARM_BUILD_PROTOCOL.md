@@ -3,7 +3,7 @@
 **Last refreshed:** 2026-12-31  
 **Canonical repository:** https://github.com/rishilcs26-creator/Micro-drift  
 **Canonical branch:** `main`  
-**Verified main HEAD at refresh:** `e6f39baf2f89d0e015633e698a3bcc42150ef28b`
+**Verified main HEAD at refresh:** `06682586f0541945d70b11a1a25bc93bef5f21e6`
 
 This repository, not a long ChatGPT transcript, is the durable source of truth. A new chat/developer must resume from this file and `docs/PROJECT_SYSTEM_MAP.md` without asking the user to repeat decisions.
 
@@ -68,7 +68,7 @@ ChatGPT has finite context per conversation; game code cannot remove that platfo
 - Keep the active PR queue small. Inspect stale photo-mode, terrain, vehicle-wheel and visual branches for unique value before integration; do not blindly merge old branches or duplicate work.
 
 Priority:
-1. Finish Build 576 plan-shared road delineator collision integration and full exact-head regression.
+1. Finish Build 577 shared ground-contact sampler integration and exact-head regression.
 2. Expand exact rendered-heightfield and generated-collider validation beyond analytical biome samples.
 3. Complete original-GLB wheel articulation with PC/mobile separation and validate all four supplied assets.
 4. Complete coherent PC visual stack and inspect it in browser; benchmark target-PC GPU/CPU/VRAM.
@@ -899,3 +899,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Add regressions for exact coordinate parity, one-plan rendering, three mesh components per post, zero-budget/invalid-input handling, open-world-only wiring, map reset and broadphase insertion. Refresh both entrypoint cache tokens.
 - Preserve Build 573's 2,200-agent route fleet and 41 × 41 analytical biome survey, Build 574's crossing-aware topology audit and Build 575's all-map road-terrain continuity audits. These analytical samples do not claim exact rendered terrain or full physical collider coverage.
 - Exact-head full regression and exact-commit Pages deployment required. Browser collision feel and target-PC profiling remain unverified until inspected on a real browser/PC.
+
+
+## Build 577 — shared open-world ground-contact sampler
+
+- Extract `sampleOpenWorldGroundHeight` composition into a pure tested factory. The tyre contact height remains the authoritative macro terrain sampler plus the established surface-specific micro profile.
+- Use live callbacks for the active game mode and current macro sampler so map rebuilds cannot capture a stale/null heightfield function.
+- Keep rendered terrain LOD sampling `apron.heightAt`; the micro profile is intentionally limited to wheel-contact response and does not alter the rendered mesh.
+- Add regression tests for macro+micro composition, per-surface sampling, dynamic heightfield replacement, classic-race isolation, invalid coordinates and production engine wiring. Refresh both entrypoint cache tokens.
+- Build 576 is fully merged and published at `06682586f0541945d70b11a1a25bc93bef5f21e6`; its Pages deployment and a full 1,484-test regression on the exact same Git tree succeeded. Build 577 requires a fresh exact-head full regression and exact-commit Pages deployment.
