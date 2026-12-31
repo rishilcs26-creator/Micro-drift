@@ -4,7 +4,7 @@
 
 ## Product north star
 
-- **Latest architecture direction:** MSP (MACRO DRIFT Map System Project), the integrated architecture for building, streaming, simulating and validating seven active imported destinations.
+- **Latest architecture direction:** MSP (MACRO DRIFT Map System Project), the integrated architecture for building, streaming, simulating and validating nine active imported destinations.
 - **MSP spatial foundation:** metre-based world coordinates, deterministic signed chunk identities and layer seeds; chunk-size candidates remain experimental until benchmarked.
 - **Game:** premium, full-scale open-world driving and drifting experience.
 - **Primary target:** high-end PC visual fidelity and performance. Mobile support is compatibility/secondary, not the quality target.
@@ -33,7 +33,7 @@ mindmap
       Cameras and HUD
       Garage and persistence
     World
-      7 active imported destination identities
+      9 active imported destination identities
       10 km by 10 km terrain envelope
       500 m terrain planning tiles
       Player-centred four-level terrain chunk LOD
@@ -95,15 +95,15 @@ mindmap
       Browser runtime and PC benchmarks
 ```
 
-## Imported Big Sur and Waikiki terrain integration
+## Imported Big Sur, Agumbe and Waikiki terrain integration
 
-- The active map picker now exposes seven imported destinations: Big Sur and six distinct Waikiki models. The previous eleven cards are no longer selectable; their legacy definitions remain internal for compatibility with existing map-generation modules.
-- Each 3MF's named `Land` mesh was sampled into a compact elevation grid and committed as compressed source data under `src/importedHeightfields/`.
+- The active map picker now exposes nine imported destinations: Big Sur, Agumbe and seven separately uploaded Waikiki-named models. The previous eleven cards are no longer selectable; their legacy definitions remain internal for compatibility with existing map-generation modules.
+- Each 3MF's named `Land` mesh was sampled into a compact elevation grid and committed as compressed source data under `src/importedHeightfields/`. Agumbe and Waikiki 07 use square 24 × 24 grids to match their 160 × 160 mm source footprints.
 - Big Sur and Waikiki 01 use 64 × 64 elevation grids. Waikiki 02–06 use 24 × 24 grids at this initial integration stage; the coarse grids preserve broad relief while the existing procedural terrain system supplies higher-frequency detail. Higher-resolution sampling remains a quality task.
 - Source model footprints are approximately 160 × 106.6 mm. The runtime maps the 160 mm dimension to 1,000 m and converts vertical millimetres at 6.25 m per mm.
 - Imported relief is blended with the existing terrain apron. A road-distance fade protects the generated driving corridors from the imported terrain heightfield; the resulting sampler is shared by terrain LOD, road-grade/corridor audits and terrain-contact consumers.
 - Each imported destination reuses a distinct proven regional-road, biome and landmark template, while keeping its own map identity, route, palette and elevation grid. Road/settlement generation uses the template's stable seed so the new identities retain the already-tested connected-settlement placement constraints.
-- This stage imports the terrain elevation layer only. 3MF water, buildings, paths, road meshes and per-layer material geometry are not yet loaded as native 3D scene assets; roads, structures, water and collision systems continue to use the existing procedural game systems. Do not describe the seven full 3MF scenes as completely converted until those layers are integrated and validated.
+- The game currently consumes the terrain elevation layer only. A separate conversion pass has produced nine GLB render meshes with the named 3MF layers and thematic material colours, but those GLBs are not yet part of the deployed repository/runtime. 3MF water, buildings, paths, road meshes and per-layer material geometry are therefore not yet loaded in-game; roads, structures, water and collision systems still use the existing procedural game systems. Do not describe the native 3D scenes as integrated until the GLBs are available to the runtime and road/collision alignment is validated.
 
 ## Runtime architecture and data flow
 
