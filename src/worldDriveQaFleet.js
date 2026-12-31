@@ -6,6 +6,8 @@ export function createWorldDriveQaFleet({
  mapIds=[],
  agentsPerMap=200,
  maxStepsPerTick=8,
+ maxMillisecondsPerTick=Infinity,
+ now=()=>typeof performance!=='undefined'&&typeof performance.now==='function'?performance.now():Date.now(),
  createAgent=({mapId,agentIndex})=>({mapId,agentIndex}),
  stepAgent,
  cellSize=100,
@@ -15,6 +17,8 @@ export function createWorldDriveQaFleet({
 }={}){
  if(!Array.isArray(mapIds)||mapIds.length===0||mapIds.some(id=>typeof id!=='string'||!id)||new Set(mapIds).size!==mapIds.length)throw new TypeError('QA fleet requires unique, non-empty map IDs');
  if(typeof stepAgent!=='function')throw new TypeError('QA fleet requires an isolated stepAgent callback');
+ if(!(maxMillisecondsPerTick===Infinity||(Number.isFinite(maxMillisecondsPerTick)&&maxMillisecondsPerTick>0)))throw new RangeError('QA fleet maxMillisecondsPerTick must be positive and finite, or Infinity');
+ if(typeof now!=='function')throw new TypeError('QA fleet clock must be a function');
  if(typeof createAgent!=='function'||typeof serializeAgentState!=='function'||typeof restoreAgentState!=='function')throw new TypeError('QA fleet agent lifecycle callbacks must be functions');
  if(!Number.isFinite(cellSize)||cellSize<=0)throw new RangeError('QA fleet cellSize must be positive and finite');
  const perMap=clampInt(agentsPerMap,1,1000,200),budget=clampInt(maxStepsPerTick,1,10000,8),agentCount=mapIds.length*perMap;
@@ -29,7 +33,10 @@ export function createWorldDriveQaFleet({
  let cursor=clampInt(checkpointData?.cursor,0,agentCount-1,0),tick=finiteCount(checkpointData?.tick),totalSteps=finiteCount(checkpointData?.totalSteps),totalErrors=finiteCount(checkpointData?.totalErrors);
  function step(maxSteps=budget){
   const limit=clampInt(maxSteps,1,budget,budget),count=Math.min(limit,agents.length),processed=[];
+  const timed=Number.isFinite(maxMillisecondsPerTick),startedAt=timed?now():0;
+  if(timed&&!Number.isFinite(startedAt))throw new TypeError('QA fleet clock must return a finite timestamp');
   for(let n=0;n<count;n++){
+   if(timed&&n>0){const currentTime=now();if(!Number.isFinite(currentTime))throw new TypeError('QA fleet clock must return a finite timestamp');if(currentTime-startedAt>=maxMillisecondsPerTick)break;}
    const globalIndex=cursor,agent=agents[globalIndex];cursor=(cursor+1)%agents.length;
    try{
     const sample=stepAgent(agent.state,{mapId:agent.mapId,agentIndex:agent.agentIndex,globalIndex,tick,step:agent.steps});
@@ -49,14 +56,17 @@ export function createWorldDriveQaFleet({
    }
   }
   tick++;
-  return Object.freeze({tick,processed:processed.length,limit,processedAgents:Object.freeze(processed),nextAgent:cursor});
+  const endedAt=timed?now():startedAt;
+  if(timed&&!Number.isFinite(endedAt))throw new TypeError('QA fleet clock must return a finite timestamp');
+  const elapsedMs=timed?Math.max(0,endedAt-startedAt):0;
+  return Object.freeze({tick,processed:processed.length,limit,elapsedMs,timeBudgetMs:maxMillisecondsPerTick,timeBudgetExceeded:timed&&elapsedMs>=maxMillisecondsPerTick,processedAgents:Object.freeze(processed),nextAgent:cursor});
  }
  function snapshot(){
   const maps=mapIds.map(mapId=>{
    const group=agents.filter(agent=>agent.mapId===mapId);
    return Object.freeze({mapId,agents:group.length,steps:group.reduce((sum,a)=>sum+a.steps,0),errors:group.reduce((sum,a)=>sum+a.errors,0),nonFinite:group.reduce((sum,a)=>sum+a.nonFinite,0),collisions:group.reduce((sum,a)=>sum+a.collisions,0),offRoadSteps:group.reduce((sum,a)=>sum+a.offRoadSteps,0),coveredCells:new Set(group.flatMap(a=>[...a.coverage])).size,agentsStepped:group.filter(a=>a.steps>0).length,minAgentSteps:Math.min(...group.map(a=>a.steps)),maxAgentSteps:Math.max(...group.map(a=>a.steps))});
   });
-  return Object.freeze({agentCount:agents.length,agentsPerMap:perMap,mapCount:mapIds.length,tick,totalSteps,totalErrors,nextAgent:cursor,maps:Object.freeze(maps)});
+  return Object.freeze({agentCount:agents.length,agentsPerMap:perMap,mapCount:mapIds.length,maxStepsPerTick:budget,maxMillisecondsPerTick,tick,totalSteps,totalErrors,nextAgent:cursor,maps:Object.freeze(maps)});
  }
  function checkpoint(){
   return Object.freeze({schemaVersion:1,mapIds:Object.freeze([...mapIds]),agentsPerMap:perMap,cursor,tick,totalSteps,totalErrors,agents:Object.freeze(agents.map(agent=>Object.freeze({mapId:agent.mapId,agentIndex:agent.agentIndex,steps:agent.steps,errors:agent.errors,nonFinite:agent.nonFinite,collisions:agent.collisions,offRoadSteps:agent.offRoadSteps,coverage:Object.freeze([...agent.coverage]),state:serializeAgentState(agent.state,{mapId:agent.mapId,agentIndex:agent.agentIndex,globalIndex:agents.indexOf(agent)})})))});
