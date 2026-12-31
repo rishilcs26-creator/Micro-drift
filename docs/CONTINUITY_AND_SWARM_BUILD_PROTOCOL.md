@@ -627,3 +627,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Exact-head regression validation required before merge; GPU-driver memory release and target-PC runtime impact still require browser/hardware verification.
 
 - Exact-head validation passed for `927b5e8f1dff74377ba5bb6435d568d4c9753a02`; merged as `6df1422f6f67853979d7eba03f71201b8c803069`; GitHub Pages deployment run `52913717918` succeeded.
+
+
+## Build 539 — 256-segment near-field terrain
+
+- Rebased the 256-segment terrain upgrade onto the latest main, preserving the merged terrain scheduler, telemetry and skeleton-resource teardown changes.
+- Extends the regional LOD ladder to `[256,128,64,32]` on the existing 1 km chunk grid and raises the replacement byte ceiling to 4.5 MiB so a high-detail chunk can rebuild.
+- Retains the two-chunk and 3 ms scheduler limits, authoritative height sampler, power-of-two neighbour continuity and skirts.
+- Adds a 257×257 sampler-parity regression, updates scene integration assertions and invalidates the terrain LOD module cache.
+- Higher initial mesh residency and normal-generation cost are expected; target-PC VRAM and frame-time benchmarking remain required.
