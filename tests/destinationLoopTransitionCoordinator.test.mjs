@@ -45,6 +45,6 @@ test('disposal invalidates in-flight staging',async()=>{
  const pending=f.coordinator.request({fromMapId:'bigsur',toMapId:'agumbe'});f.coordinator.dispose();
  const world={id:'late'};gate.resolve(world);assert.equal((await pending).status,'stale');assert.deepEqual(f.disposed,[world]);assert.equal(f.coordinator.getState().status,'disposed');
 });
-test('malformed map pair is rejected',()=>{
- const f=setup();assert.throws(()=>f.coordinator.request({fromMapId:'bigsur',toMapId:'bigsur'}),/distinct source and destination/);
+test('malformed map pair is rejected',async()=>{
+ const f=setup();await assert.rejects(f.coordinator.request({fromMapId:'bigsur',toMapId:'bigsur'}),/distinct source and destination/);
 });

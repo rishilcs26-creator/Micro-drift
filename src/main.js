@@ -1,4 +1,5 @@
 import { createImportedMapLoadLifecycle } from './importedMapLoadLifecycle.js?v=rebuild-map-load-lifecycle-1';
+import { createWorldSceneScope } from './worldSceneScope.js?v=world-scene-scope-1';
 import { applyImportedMapAssetTransform } from './importedMapAssetTransform.js?v=rebuild-imported-map-transform-1';
 import { updateVehicleWheelPresentation } from './vehicleWheelPresentation.js?v=rebuild-wheel-presentation-1';
 import { createFrameScheduler } from './runtimeFrameScheduler.js?v=rebuild-frame-scheduler-1';
@@ -932,6 +933,7 @@ function createGarageDisplayRig(){
   scene.add(rig);return {rig,turntable};
 }
 function disposeSceneResources(root){return disposeUniqueSceneResources(root,{preserveGeometry:unitBoxGeometry});}
+const worldSceneScope=createWorldSceneScope({disposeScene:disposeSceneResources});
 const importedMapAssetLoader=new GLTFLoader();
 const importedMapLoadLifecycle=createImportedMapLoadLifecycle({
  load:(asset,onLoad,onError)=>importedMapAssetLoader.load(asset,onLoad,undefined,onError),
@@ -1006,7 +1008,7 @@ function buildWorld() {
   mountainStreamFlowMaterials.length=0;
   // Rebuild only the selected environment. The WebGL renderer and its canvas
   // are retained; old scene resources are released before the new map is made.
-  if(scene)disposeSceneResources(scene);
+  worldSceneScope.disposeCurrent();scene=null;
   boxBatches.clear();boxMaterialCache.clear();wheels.length=0;rivalDrivers.length=0;dynamicDominoes=[];windupKey=null;skidMarkMesh=null;skidMarkIndex=0;skidMarkClock=0;
   const map=ACTIVE_MAPS[activeMapId],openWorldLayout=activeGameMode==='openWorld'?buildOpenWorldGeometry(map):null,trackData=openWorldLayout||buildTrackGeometry(map);
   openWorldLoopGates=openWorldLayout?.destinationLoopGates??null;
@@ -1019,7 +1021,7 @@ function buildWorld() {
   sceneryRoute=openWorldLayout?[]:map.route.map(([x,z])=>[x*MAP_WORLD_SCALE,z*MAP_WORLD_SCALE]);sceneryLaneWidth=openWorldLayout?0:map.laneWidth;sceneryPlacement=false;
   disposePCVolumetricClouds(pcCloudState);pcCloudState=null;
   const atmosphereProfile=openWorldLayout?getOpenWorldAtmosphereProfile(map.id):null;
-  scene=new THREE.Scene();loadImportedMapGeometry(map,scene);softGroundRutVisuals=null;softGroundRutVisualClock=0;scene.background=new THREE.Color(map.surface);scene.fog=openWorldLayout?new THREE.Fog(map.fog,atmosphereProfile.fogNear,atmosphereProfile.fogFar):new THREE.Fog(map.fog,650,1180);
+  scene=new THREE.Scene();worldSceneScope.adopt(scene);loadImportedMapGeometry(map,scene);softGroundRutVisuals=null;softGroundRutVisualClock=0;scene.background=new THREE.Color(map.surface);scene.fog=openWorldLayout?new THREE.Fog(map.fog,atmosphereProfile.fogNear,atmosphereProfile.fogFar):new THREE.Fog(map.fog,650,1180);
   activeOpenWorldDiscoveries=[];discoveryScanClock=0;$('openWorldDiscoveryToast')?.classList.remove('visible');
   weatherProfile=openWorldLayout?createOpenWorldWeatherProfile(map.id):null;weatherRainImpacts=null;dayNightLighting=null;nightSky=null;nightRoadMarkers=null;roadsideLuminaires=null;destinationWindowGlow=null;ambientTraffic=null;OPEN_WORLD_TRAFFIC_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_COLLISION_QUERY.spatialGrid=null;OPEN_WORLD_COLLISION_QUERY.dynamicSegments=[];OPEN_WORLD_COLLISION_QUERY.dynamicCircles=[];groundDetailMaterial=null;weatherRain=null;weatherMist=null;weatherClock=0;weatherMaterials=[];roadWetnessMaterials=[];weatherBaseFog=scene.fog?{near:scene.fog.near,far:scene.fog.far,color:scene.fog.color.clone()}:null;weatherBaseBackground=scene.background?.isColor?scene.background.clone():null;
   if(openWorldLayout){

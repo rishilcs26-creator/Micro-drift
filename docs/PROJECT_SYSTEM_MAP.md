@@ -1931,3 +1931,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Superseded/cancelled preparations are disposed when their async result arrives. Preparation and commit failures leave the current world untouched and dispose staged resources. The coordinator rejects asynchronous commit callbacks because they can expose a partially swapped runtime.
 - Added regression coverage for successful stage/commit, supersession, cancellation, preparation failure, commit failure, disposal and invalid map pairs.
 - The coordinator is an infrastructure boundary only; it is not wired to the gate event until the runtime can actually stage a separate scene plus matching terrain/collision/QA resources. This avoids pretending a synchronous destructive buildWorld() is a safe seamless transition.
+
+
+## Rebuild slice — explicit world-scene ownership
+
+- Added `createWorldSceneScope` to track active and staged Three.js scenes under an idempotent ownership boundary. A staged scene can be adopted without replacing the active scene and can be discarded independently. Disposal routes through the existing `disposeSceneResources` traversal so shared geometry/material/texture rules remain intact.
+- Integrated the scope into `buildWorld()`: the previous active scene is disposed through the scope before a replacement is created and adopted. Existing single-scene rebuild behavior is retained while explicit ownership is established for future staged destination scenes.
+- Added regression tests for active/staged isolation, idempotent disposal, staged discard and complete teardown.
+- Corrected the transition-coordinator malformed-pair test to await request rejection; the API is intentionally async.
+- This does not yet stage the full world: camera, renderer post-processing, collision registries and terrain samplers still have global ownership. The scene scope is a prerequisite, not a completed seamless swap.

@@ -1,0 +1,8 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createWorldSceneScope } from '../src/worldSceneScope.js';
+test('staged scene adoption does not replace active scene',()=>{const disposed=[],scope=createWorldSceneScope({disposeScene:s=>disposed.push(s)}),a={id:'active'},b={id:'staged'};scope.adopt(a);scope.adopt(b,{active:false});assert.equal(scope.getCurrent(),a);assert.equal(scope.size,2);assert.deepEqual(disposed,[]);});
+test('active disposal clears ownership and is idempotent',()=>{const disposed=[],scope=createWorldSceneScope({disposeScene:s=>disposed.push(s)}),a={};scope.adopt(a);assert.equal(scope.disposeCurrent(),true);assert.equal(scope.getCurrent(),null);assert.equal(scope.dispose(a),false);assert.deepEqual(disposed,[a]);});
+test('staged scene can be discarded without disturbing active scene',()=>{const disposed=[],scope=createWorldSceneScope({disposeScene:s=>disposed.push(s)}),a={},b={};scope.adopt(a);scope.adopt(b,{active:false});assert.equal(scope.dispose(b),true);assert.equal(scope.getCurrent(),a);assert.deepEqual(disposed,[b]);});
+test('disposeAll releases every scene exactly once',()=>{const disposed=[],scope=createWorldSceneScope({disposeScene:s=>disposed.push(s)}),a={},b={};scope.adopt(a);scope.adopt(b,{active:false});assert.equal(scope.disposeAll(),2);assert.equal(scope.disposeAll(),0);assert.equal(scope.size,0);assert.deepEqual(disposed,[a,b]);});
+test('adoption after final disposal and invalid inputs are rejected',()=>{assert.throws(()=>createWorldSceneScope(),/requires a scene disposer/);const scope=createWorldSceneScope({disposeScene:()=>{}});scope.disposeAll();assert.throws(()=>scope.adopt({}),/disposed world scope/);});
