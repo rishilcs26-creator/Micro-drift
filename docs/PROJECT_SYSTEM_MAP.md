@@ -1613,3 +1613,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The perimeter is approximately 4.7 km from the map origin (raw radius 590 × world scale 8), remaining inside the 5 km half-extent terrain envelope.
 - Added `tests/openWorldRemoteTrailNetwork.test.mjs` for deterministic identity, endpoint connectivity, closed-loop topology, finite coordinates, bounds, width and invalid-input rejection.
 - Build 581 was integrated onto PR #986's Build 580 branch after confirming exact parent head `8932e3a7baa9f3331d7aa822f9b0a547ec664e18`. Combined PR #986 carries both milestones. Exact-head CI, full regression, browser road rendering, collision traversal and target-PC profiling remain required.
+
+
+## Build 582 — mixed-use settlement fabric
+
+- Added `src/openWorldSettlementFabric.js`: each of eight outer settlements now receives a deterministic main street, two cross streets, a market lane and four functional district clusters (residential, market, workshop and farmstead).
+- Integrated 32 additional mixed-use district placements and 32 local street paths into each destination's shared road/ribbon geometry. Existing map rendering, architecture planning, road-safety checks and route QA consume the same generated layout.
+- Extended `src/openWorldArchitecture.js` with four dedicated building programs and distinct shop awnings/signage, workshop service doors/skylights, residential porches and farmstead outbuildings.
+- Across eleven destinations this adds 352 district clusters and 352 local street paths, with approximately 1,500 additional building placements planned by the shared architecture system (actual placed totals depend on road-clearance filters).
+- Added unit and all-destination integration tests. CI and browser validation are still required.
