@@ -917,3 +917,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Engine wheel contacts can exercise local terrain material grip, tire and suspension response rather than a constant high-grip surface. Per-agent telemetry records material beneath the vehicle and distinct wheel-contact material names/count when the engine snapshot exposes them.
 - Added all-destination regression coverage for sampler availability, recognized surface labels and map-specific fallback materials. The fleet remains 200 logical agents per destination, idle-time sliced, lazily simulated, persisted locally and isolated from player physics.
 - Remaining limitation: analytical terrain survey and route-corridor movement are not equivalent to continuous physical exploration of every off-road terrain tile. No target-PC performance claim is made without hardware benchmarking.
+
+
+## Build 577 — collision broadphase observability
+
+- Add invalid-record and overflow counters to the static collision spatial grid. Records with non-finite coordinates are counted and skipped; colliders exceeding the configured cell budget are retained in the global lists and counted separately.
+- Add `getCollisionSpatialGridStats()` for immutable, on-demand diagnostics: cell count, segment/circle counts, cell references, mean/max occupancy, global overflow, invalid records, cell size and query count.
+- Publish this under `window.__macroDriftRuntime.snapshot().collisionBroadphase`. It is computed only on snapshot requests and does not run inside the frame loop.
+- Add regression tests for normal occupancy, malformed inputs, global overflow, null grids and immutable stats. Refresh the grid import and both HTML entrypoint cache tokens.
+- This improves observability of the static broadphase; it does not replace in-browser collision driving tests or target-PC profiling.
