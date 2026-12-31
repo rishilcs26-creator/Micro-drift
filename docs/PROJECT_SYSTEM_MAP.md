@@ -1369,3 +1369,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Pool and waterfall shaders now use a destination-authored edge tint and view-angle Fresnel strength to blend a subtle grazing-angle reflection colour.
 - Existing ripple, wind and waterfall-flow terms are retained; no additional water geometry or texture is introduced.
 - Exact-head syntax and full regression validation passed on `0e41f54f5fae940f7b9ea6d895d849b030345f4a`; actual WebGL shader compilation and target-PC visual/performance inspection remain required.
+
+
+## Build 552 — rebased analytic sub-grid terrain microrelief
+
+- Reapply the Build 551 two-scale world-space microrelief residual on the latest mainline, preserving the merged destination albedo tint and water Fresnel work.
+- Store compact road-distance and residual fields at the 513×513 apron grid; evaluate the sub-grid residual analytically at runtime, subtracting its triangle-interpolated grid-corner value so it is zero at every shared grid vertex.
+- Relief fades near roads and world edges, is grade-limited and capped at 1.15 m. Two additional Float32 grids cost approximately 2 MiB; target-PC CPU/VRAM profiling remains mandatory.
+- The regional height ceiling includes 110 m macro + 13 m detail + 1.15 m microrelief (124.2 m with Float32 tolerance). Tests cover deterministic output, grid continuity, road flatness and local grade.
