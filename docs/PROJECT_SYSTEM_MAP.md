@@ -1048,3 +1048,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 
 
 - `poll()` now returns only newly completed measurements (or null when no fresh query is ready); `lastFrameMs` remains available as a historical diagnostic. The adaptive-resolution controller therefore no longer counts the same old GPU sample repeatedly across several animation frames while a newer query is pending.
+
+
+## PC adaptive-resolution state integrity — Build 506
+
+- The GPU-driven render-resolution controller normalizes its mutable state before each fresh sample and before profile reset.
+- Pixel ratio, frame-time target, scale bounds, current scale, EMA value, sample counters and cooldown counters are restored to finite bounded values if a runtime mutation or damaged state is detected.
+- Invalid GPU samples still do not advance the controller, while valid fresh samples continue to use the existing hysteresis and cooldown policy.

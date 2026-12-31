@@ -345,3 +345,11 @@ Update this handoff and the living system map after every meaningful integration
 
 
 - Follow-up hardening: `poll()` now emits only fresh completed GPU samples and returns null while queries remain pending. The historical `lastFrameMs` remains readable, but is not replayed into the adaptive-resolution controller on every animation frame.
+
+
+## Session update — 2026-12-31 (Build 506 PC adaptive-resolution state integrity)
+
+- Added a single state-normalization path for the PC adaptive-resolution controller.
+- Before consuming a GPU sample or resetting a profile, the controller now repairs non-finite pixel ratio/target/EMA values, inverted scale bounds, invalid scale, and damaged sample/hysteresis/cooldown counters.
+- Added regressions for corrupted state recovery and profile reset with inverted bounds. Existing sustained-pressure and headroom hysteresis tests remain unchanged.
+- Full exact-head validation is required before merge.
