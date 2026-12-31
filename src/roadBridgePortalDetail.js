@@ -9,7 +9,7 @@ export function createBridgePortalDetailPlan(bridges,{clearance=5.2,accent=0xe4c
   if(!bridge||![bridge.x,bridge.z,bridge.yaw,bridge.width,bridge.span,bridge.supportOffset].every(finite)||bridge.width<=0||bridge.span<=bridge.width||bridge.supportOffset<=bridge.width*.5)continue;
   const lowerY=clearance+.34,upperY=clearance+1.02,midY=(lowerY+upperY)*.5;
   const braceLength=Math.hypot(bridge.supportOffset,upperY-lowerY),braceAngle=Math.atan2(upperY-lowerY,bridge.supportOffset);
-  const add=(width,height,depth,x,y,z,rz=0,kind='steel')=>members.push(Object.freeze({width,height,depth,x,y,z,yaw:bridge.yaw,rz,kind,minY:y-height*.5}));
+  const add=(width,height,depth,x,y,z,rz=0,kind='steel')=>{const verticalHalf=(Math.abs(width*Math.sin(rz))+Math.abs(height*Math.cos(rz)))*.5;members.push(Object.freeze({width,height,depth,x,y,z,yaw:bridge.yaw,rz,kind,minY:y-verticalHalf}));};
   add(bridge.span,.18,.2,bridge.x,upperY,bridge.z,0,'steel');
   add(.16,upperY-lowerY,.16,bridge.x-bridge.supportOffset*.5,midY,bridge.z,0,'steel');
   add(.16,upperY-lowerY,.16,bridge.x+bridge.supportOffset*.5,midY,bridge.z,0,'steel');
