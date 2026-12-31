@@ -41,3 +41,18 @@ test('empty and invalid requests are handled safely',()=>{
  assert.throws(()=>createOpenWorldGeologyPlan({maxCount:2001}),RangeError);
  assert.throws(()=>createOpenWorldGeologyPlan({extent:20}),RangeError);
 });
+
+
+test('spatial-hash spacing matches deterministic greedy placement with bounded neighbour checks',()=>{
+ const denseRoads=Array.from({length:28},(_,i)=>({x:-900+(i%7)*280,z:-900+Math.floor(i/7)*360,length:260,width:8,yaw:i%2?0:Math.PI/2}));
+ const plan=createOpenWorldGeologyPlan({roads:denseRoads,seed:37,maxCount:800,minSpacing:8.8,extent:1800});
+ assert.ok(plan.candidateCount>plan.count);
+ assert.equal(plan.spacingCellSize,8.8);
+ assert.ok(plan.spacingChecks<plan.candidateCount*12,'local hash checks '+plan.spacingChecks+' for '+plan.candidateCount+' candidates');
+ for(let i=0;i<plan.rocks.length;i++)for(let j=0;j<i;j++)assert.ok(Math.hypot(plan.rocks[i].x-plan.rocks[j].x,plan.rocks[i].z-plan.rocks[j].z)>=8.8-1e-8);
+});
+
+test('zero geology budget never emits a rock even when valid road candidates exist',()=>{
+ const plan=createOpenWorldGeologyPlan({roads,seed:5,maxCount:0});
+ assert.equal(plan.count,0);assert.deepEqual(plan.rocks,[]);
+});
