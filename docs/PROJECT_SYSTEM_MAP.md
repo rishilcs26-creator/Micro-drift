@@ -1094,3 +1094,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The first cleanup error is rethrown after all cleanup attempts; runtime state is reset so a subsequent teardown is harmless.
 - Regression tests inject camera-removal and material-restoration failures and verify remaining resources are still released.
 - This establishes best-effort lifecycle behaviour in the Node harness; it does not prove browser GPU-driver resource reclamation or target-PC performance.
+
+
+## PC GPU timer runtime diagnostics — Build 510
+
+- The optional disjoint timer exposes a frozen diagnostic snapshot with pending-query depth/capacity, completed/skipped/invalid sample counts, disjoint events, support/disposal state and last completed GPU time.
+- Browser QA runtime snapshots include this read-only `pcGpuTiming` record alongside terrain and renderer diagnostics.
+- The diagnostics do not create extra GPU queries; they report the timer's existing lifecycle and sample state.
