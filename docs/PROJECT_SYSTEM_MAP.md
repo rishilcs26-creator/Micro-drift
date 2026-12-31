@@ -2017,3 +2017,5 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Added unit tests for readiness validation, context activation, superseded staging cleanup, reverse-order resource disposal and idempotent discard.
 
 - Hardened context commit so an outgoing-world resource retirement failure is surfaced as `retirementError` without falsely reporting that the already-activated incoming context failed to commit. The new world remains current, and the outgoing context remains marked disposed.
+
+- Collision bundle ownership now resolves through the generation-aware world context registry. The staging context is authoritative while it contains the collision slot; otherwise access falls back to the committed context. Legacy collision-query consumers retain their compatibility view, while bundle lifecycle and dynamic traffic updates no longer depend on a separate mutable active collision-bundle global.

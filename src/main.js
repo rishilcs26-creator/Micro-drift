@@ -2,6 +2,7 @@ import { createImportedMapLoadLifecycle } from './importedMapLoadLifecycle.js?v=
 import { createWorldSceneScope } from './worldSceneScope.js?v=world-scene-scope-1';
 import { createWorldReplacementLifecycle } from './worldReplacementLifecycle.js?v=world-replacement-lifecycle-1';
 import { createWorldBuildContextRegistry } from './worldBuildContext.js?v=world-build-context-2';
+import { getWorldBuildResource } from './worldBuildContextAccess.js?v=world-context-access-1';
 import { applyImportedMapAssetTransform } from './importedMapAssetTransform.js?v=rebuild-imported-map-transform-1';
 import { updateVehicleWheelPresentation } from './vehicleWheelPresentation.js?v=rebuild-wheel-presentation-1';
 import { createFrameScheduler } from './runtimeFrameScheduler.js?v=rebuild-frame-scheduler-1';
@@ -373,7 +374,7 @@ let OPEN_WORLD_NIGHT_MARKER_COLLIDERS={segments:[],circles:[]};
 let OPEN_WORLD_STREAM_ROCK_COLLIDERS={segments:[],circles:[]};
 let OPEN_WORLD_STREAM_BANK_COLLIDERS={segments:[],circles:[]};
 const OPEN_WORLD_COLLISION_QUERY={spatialGrid:null,dynamicSegments:[],dynamicCircles:[]};
-let activeWorldCollisionBundle=null;
+
 let OPEN_WORLD_DISCOVERY_LANDMARK_COLLIDERS={segments:[],circles:[]};
 let raceCameraMode=CAMERA_IDS.includes(playerPreferences.camera)?playerPreferences.camera:'chase';
 let cameraTransition=null,lastRaceCameraPose=null;
@@ -943,6 +944,7 @@ function disposeSceneResources(root){return disposeUniqueSceneResources(root,{pr
 const worldReplacementLifecycle=createWorldReplacementLifecycle();
 const worldBuildContextRegistry=createWorldBuildContextRegistry();
 let activeWorldBuildContext=null;
+function getActiveWorldResource(key){return getWorldBuildResource(worldBuildContextRegistry,key);}
 const worldSceneScope=createWorldSceneScope({disposeScene:disposeSceneResources});
 const importedMapAssetLoader=new GLTFLoader();
 const importedMapLoadLifecycle=createImportedMapLoadLifecycle({
@@ -986,10 +988,10 @@ function buildWorld() {
   qaFleetRuntime?.clearMapCollisionQueries();qaFleetRuntime?.clearMapTerrainSamplers();persistOpenWorldMapAudits();openWorldAuditMapId=null;
   worldReplacementLifecycle.replace({
    disposeRuntime:()=>{activeWorldRuntimeBundle?.dispose();activeWorldRuntimeBundle=null;},
-   clearRuntimeReferences:()=>{activeWorldTerrainBundle=null;activeWorldCollisionBundle=null;openWorldTerrainHeightSampler=null;openWorldTerrainLod=null;openWorldTerrainLodMeshes=new Map();openWorldTerrainLodApply=null;openWorldTerrainLifecycle=null;openWorldRoadGradeReport=null;openWorldRoadNetworkReport=null;openWorldRoadGraph=null;openWorldRoadGraphBuildMs=0;openWorldRoadCorridorReport=null;openWorldRoadSurfaceReport=null;openWorldWaterNetworkReport=null;},
+   clearRuntimeReferences:()=>{activeWorldTerrainBundle=null;openWorldTerrainHeightSampler=null;openWorldTerrainLod=null;openWorldTerrainLodMeshes=new Map();openWorldTerrainLodApply=null;openWorldTerrainLifecycle=null;openWorldRoadGradeReport=null;openWorldRoadNetworkReport=null;openWorldRoadGraph=null;openWorldRoadGraphBuildMs=0;openWorldRoadCorridorReport=null;openWorldRoadSurfaceReport=null;openWorldWaterNetworkReport=null;},
    clearCollisionState:()=>{
     OPEN_WORLD_ROADSIDE_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_RETAINING_WALL_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_ROAD_CUT_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_DRAINAGE_HEADWALL_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_ROAD_REFLECTOR_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_ROAD_DELINEATOR_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_ROADSIDE_LAMP_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_SCENIC_STOP_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_TRAFFIC_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_NIGHT_MARKER_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_STREAM_ROCK_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_STREAM_BANK_COLLIDERS={segments:[],circles:[]};
-    activeWorldCollisionBundle?.dispose();activeWorldCollisionBundle=null;OPEN_WORLD_COLLISION_QUERY.spatialGrid=null;OPEN_WORLD_COLLISION_QUERY.dynamicSegments=[];OPEN_WORLD_COLLISION_QUERY.dynamicCircles=[];
+    getActiveWorldResource('collision')?.dispose();OPEN_WORLD_COLLISION_QUERY.spatialGrid=null;OPEN_WORLD_COLLISION_QUERY.dynamicSegments=[];OPEN_WORLD_COLLISION_QUERY.dynamicCircles=[];
     OPEN_WORLD_DISCOVERY_LANDMARK_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_SCENERY_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_ARCHITECTURE_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_BARRIER_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_BRIDGE_COLLIDERS={segments:[],circles:[]};
    },
    clearRenderState:()=>{pcComposerState=null;pcBloomSelectionCar=null;pcHeightFogState=null;pcCascadedShadowState=null;pcTyreContactShadowState=null;pcVehicleReflectionState=createPCVehicleReflectionState();discoveryWildlife=null;discoveryWildlifeClock=0;discoveryWildlifeTime=0;foliageWindMaterials.length=0;openWorldVegetationVisibilityBatches.length=0;openWorldVegetationVisibilityCursor=0;openWorldVegetationVisibilityLastUpdate=null;openWorldVegetationVisibilityGate.reset();roadMarkingMaterials.length=0;waterfallFlowMaterials.length=0;poolRippleMaterials.length=0;mountainStreamFlowMaterials.length=0;},
@@ -2491,7 +2493,7 @@ function buildWorld() {
   }else routeCheckpoints=[];
   // Build the static broadphase once after the destination geometry and colliders exist.
   // Dynamic ambient traffic is kept in a separate small per-frame layer.
-  activeWorldCollisionBundle=createWorldCollisionBundle({
+  const collisionBundle=createWorldCollisionBundle({
     mapId:map.id,
     segments:[
       ...OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.segments,
@@ -2523,10 +2525,10 @@ function buildWorld() {
     dynamicSegments:OPEN_WORLD_TRAFFIC_COLLIDERS.segments,dynamicCircles:OPEN_WORLD_TRAFFIC_COLLIDERS.circles,
     createSpatialGrid:createCollisionSpatialGrid,createQueryView:createCollisionSpatialGridQueryView
   });
-  Object.assign(OPEN_WORLD_COLLISION_QUERY,activeWorldCollisionBundle.query);
-  worldBuildContext.set('collision',activeWorldCollisionBundle);
+  Object.assign(OPEN_WORLD_COLLISION_QUERY,collisionBundle.query);
+  worldBuildContext.set('collision',collisionBundle);
   activeWorldRuntimeBundle=createWorldRuntimeBundle({
-    mapId:map.id,scene,terrain:activeWorldTerrainBundle,collision:activeWorldCollisionBundle,
+    mapId:map.id,scene,terrain:activeWorldTerrainBundle,collision:collisionBundle,
     resources:[
       {dispose:()=>pcComposerState?.dispose()},
       {dispose:()=>pcHeightFogState?.dispose()},
@@ -3604,7 +3606,7 @@ function updateOpenWorldWeather(dt){
     const player=car?{x:car.position.x,z:car.position.z,yaw:state.yaw,speed:Math.abs(state.speed)}:null;
     const samples=sampleOpenWorldTraffic(ambientTraffic.plan,weatherClock,player),pose=new THREE.Object3D();
     OPEN_WORLD_TRAFFIC_COLLIDERS=createOpenWorldTrafficColliders(samples);
-    activeWorldCollisionBundle?.setDynamic(OPEN_WORLD_TRAFFIC_COLLIDERS);
+    getActiveWorldResource('collision')?.setDynamic(OPEN_WORLD_TRAFFIC_COLLIDERS);
     const light=dayNightLighting?sampleOpenWorldLighting(dayNightLighting.profile,weatherClock):{nightBlend:0};
     const headlightResponse=sampleTrafficHeadlightResponse({nightBlend:light.nightBlend,rainIntensity:weather.rainIntensity,mistIntensity:weather.mistIntensity});
     ambientTraffic.headlightMaterial.opacity=headlightResponse.opacity;
@@ -3630,7 +3632,7 @@ function updateOpenWorldWeather(dt){
     });
     for(const batch of [ambientTraffic.body,ambientTraffic.cabin,ambientTraffic.wheels,ambientTraffic.headlights,ambientTraffic.taillights])batch.instanceMatrix.needsUpdate=true;
     if(ambientTraffic.taillights.instanceColor)ambientTraffic.taillights.instanceColor.needsUpdate=true;
-  }else{OPEN_WORLD_TRAFFIC_COLLIDERS={segments:[],circles:[]};activeWorldCollisionBundle?.setDynamic(OPEN_WORLD_TRAFFIC_COLLIDERS);}
+  }else{OPEN_WORLD_TRAFFIC_COLLIDERS={segments:[],circles:[]};getActiveWorldResource('collision')?.setDynamic(OPEN_WORLD_TRAFFIC_COLLIDERS);}
   const foliageWind=sampleOpenWorldWindDynamics(weatherProfile,weatherClock,weather);
   for(const flow of mountainStreamFlowMaterials){flow.uniforms.wind.value.set(foliageWind.x,foliageWind.z);flow.uniforms.turbulence.value=foliageWind.turbulence;}
   for(const ripple of poolRippleMaterials){ripple.uniforms.wind.value.set(foliageWind.x,foliageWind.z);ripple.uniforms.turbulence.value=foliageWind.turbulence;}
