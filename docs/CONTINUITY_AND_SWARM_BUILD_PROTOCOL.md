@@ -3,7 +3,7 @@
 **Last refreshed:** 2026-12-31  
 **Canonical repository:** https://github.com/rishilcs26-creator/Micro-drift  
 **Canonical branch:** `main`  
-**Verified main HEAD at refresh:** `39d1b263e7b3298e466047c24039ea35c0887280`
+**Verified main HEAD at refresh:** `c7846ed522bdf8dd1215a8b0ba18bdbace26b0ed`
 
 This repository, not a long ChatGPT transcript, is the durable source of truth. A new chat/developer must resume from this file and `docs/PROJECT_SYSTEM_MAP.md` without asking the user to repeat decisions.
 
@@ -526,3 +526,17 @@ Update this handoff and the living system map after every meaningful integration
 The world system must not treat eleven destinations as palette variants of one repeated procedural layout. `openWorldDestinationProfiles.js` now defines unique road topology and landform identity for every map. The regional road builder dispatches ten destinations into their own road grammars while retaining Alpine Valley's existing valley-loop topology. Terrain sampling and near-field LOD density have been increased, and distant mountain geometry is parameterized by each destination's relief profile.
 
 Validation requirements: run the complete regression suite and exact-head GitHub Actions checks; inspect the generated road topology for all eleven destinations; verify road connectivity, spawn alignment and road-to-terrain clearance; verify that destination-specific materials, ecology and settlement assets visually reinforce each profile; verify no unacceptable frame-time or memory regression on target PC hardware. Do not publish preview links until the exact merged commit's GitHub Pages deployment succeeds. Source-level profile differentiation alone does not establish final visual quality.
+
+
+## Build 526 — merged and published
+
+- Exact-head validation succeeded for `7f3be53aef810a268ec5cecdef4246b4f8ed3783`.
+- Squash-merged to `main` as `c7846ed522bdf8dd1215a8b0ba18bdbace26b0ed`.
+- GitHub Pages deployment run `52910437384` completed successfully. This confirms publication, not visual inspection or target-PC benchmarking.
+
+## Build 527 — destination ground materials (in progress)
+
+- Branch: `build/527-destination-ground-surface-materials`.
+- Select destination-authored ground albedo/normal/roughness profiles and apply them to the existing shared blended-ground material to avoid additional terrain draw calls.
+- Regression coverage added for all eleven destination profiles and safe fallback.
+- Exact-head validation and runtime visual review are still required; not merged or published.
