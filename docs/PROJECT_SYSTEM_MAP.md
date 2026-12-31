@@ -1504,3 +1504,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Root cause of `Driving world unavailable at world-ready; missing: , , .`: the launch and runtime diagnostic checks used one conditional spread followed by three nested conditional arrays. Even with scene, renderer, player vehicle and simulation clock present, `missing.length` remained three, so launch always rejected the world. Joining the empty arrays produced the blank comma entries.
 - Added one pure `getWorldReadinessSnapshot` helper and use it for both the launch gate and runtime telemetry. It filters the four stable resource names and requires explicit `worldReady` confirmation; genuinely missing core resources still block launch.
 - Added tests for full readiness, real missing resources, no phantom empty entries and pre-confirmation gating. Refreshed both entrypoint cache keys. Full exact-head regression and Pages deployment are required before release.
+
+
+## Build 569 — slope/altitude biome PBR terrain layers
+
+- Adds destination-authored surface masks for rock exposure, sand cover and snow line across all eleven regions. Masks are driven by world-space terrain normal/slope and height, not per-chunk or camera state.
+- Regional terrain LOD chunks now use a dedicated shared `terrainLodMaterial` with four world-space albedo samplers (destination base, rock, sand, snow), per-destination tint/threshold uniforms and weather-driven wetness. The flat underlay and roadside cut-bank material remain separate.
+- No extra terrain vertex UV/color buffers or draw calls are added; world-space XZ coordinates drive repeated texture sampling. The shader keeps one material per destination and blends masks in a single pass.
+- Regression tests validate all eleven bounded profiles, alpine/glacial snow, dune sand, coastal rock thresholds, shader integration and wetness wiring. GPU texture-sample cost and target-PC frame time must be profiled before further layering.
