@@ -1,6 +1,7 @@
 // Destination-specific structural set dressing. Coordinates are authored in
 // each map's local layout; buildWorld expands their positions, not their size,
 // so props stay correctly proportioned against the player's car.
+import {IMPORTED_MAPS} from './maps.js?v=msp-imported-destinations-1';
 const LANDMARKS={
  desk:{name:'Desk Circuit',features:['leather notebook stack','binder-clip gantry','fountain-pen rack','paper-sheet terraces']},
  pencil:{name:'Pencil Run',features:['oversized pencil rack','rubber eraser blocks','ruler gantries','stationery drawer stacks']},
@@ -20,7 +21,7 @@ const palette={
  yellow:0xd5ae42, cream:0xe4dac5, black:0x252729, rubber:0x292a29,
  orange:0xd47b35, purple:0x6a4c83, glass:0x9dbac0
 };
-export function getDestinationLandmarkSpec(id){return LANDMARKS[id]||LANDMARKS.desk;}
+export function getDestinationLandmarkSpec(id){const key=LANDMARKS[id]?id:(IMPORTED_MAPS[id]?.openWorldTemplate||id);return LANDMARKS[key]||LANDMARKS.desk;}
 export function buildDestinationLandmarks({id,scene,addBox,mat}){
  const p=palette,box=(w,h,d,c,x,y,z,rx=0,ry=0,rz=0)=>addBox(scene,w,h,d,mat(c,.78,((c===p.brass||c===p.steel)?0.42:0)),x,y,z,rx,ry,rz);
  const stack=(x,z,count,w=5,d=4,c=p.wood,step=.9)=>{for(let i=0;i<count;i++)box(w,.72,d,i%2?p.darkWood:c,x+(i%2)*.22,i*.74,z+(i%2)*.18,0,(i%2)*.025,0);};
