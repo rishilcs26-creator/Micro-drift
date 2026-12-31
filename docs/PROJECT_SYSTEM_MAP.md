@@ -1347,3 +1347,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Eleven regional water profiles now drive pool colour, roughness, opacity, ripple intensity/scale, stream-bank/shore/rock colours, foam and waterfall response.
 - The existing stream, pool and cascade meshes and shader paths are retained; this changes material response without adding a new geometry layer.
 - Exact-head full regression validation passed on `24a02baadcd935a70b35735060cf347dca796708`; browser visual inspection and target-PC water rendering/performance profiling remain pending.
+
+
+## Build 548 — asphalt bump-map regression guard
+
+- Guard the existing asphalt aggregate bump-map scale (`0.028`) alongside destination-authored roughness and normal-map strength. This prevents the per-destination material profile from dropping the prior micro-relief contribution.
+- No additional road material, mesh, texture or draw call is introduced by the guard.
+- Mainline correction is commit `8821696059e8a544682d7275235feedfb2ed08ab`; verify its exact Pages deployment before treating it as published.
