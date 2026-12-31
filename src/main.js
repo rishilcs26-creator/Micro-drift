@@ -51,6 +51,7 @@ import {sampleVehicleVisualGroundOffset} from './vehicleGrounding.js?v=terrain-g
 
 import { createImportedMapHeightSampler } from './importedMapHeightfields.js?v=rebuild-map-heightfield-boundary-1';
 import { createWorldTerrainBundle } from './worldTerrainBundle.js?v=world-terrain-bundle-1';
+import { createWorldCollisionBundle } from './worldCollisionBundle.js?v=world-collision-bundle-1';
 
 const ACTIVE_MAPS=IMPORTED_MAPS;
 const DESTINATION_LOOP=createDestinationLoop(Object.keys(IMPORTED_MAPS));
@@ -369,6 +370,7 @@ let OPEN_WORLD_NIGHT_MARKER_COLLIDERS={segments:[],circles:[]};
 let OPEN_WORLD_STREAM_ROCK_COLLIDERS={segments:[],circles:[]};
 let OPEN_WORLD_STREAM_BANK_COLLIDERS={segments:[],circles:[]};
 const OPEN_WORLD_COLLISION_QUERY={spatialGrid:null,dynamicSegments:[],dynamicCircles:[]};
+let activeWorldCollisionBundle=null;
 let OPEN_WORLD_DISCOVERY_LANDMARK_COLLIDERS={segments:[],circles:[]};
 let raceCameraMode=CAMERA_IDS.includes(playerPreferences.camera)?playerPreferences.camera:'chase';
 let cameraTransition=null,lastRaceCameraPose=null;
@@ -990,7 +992,7 @@ function buildWorld() {
   OPEN_WORLD_NIGHT_MARKER_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_STREAM_ROCK_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_STREAM_BANK_COLLIDERS={segments:[],circles:[]};
-  OPEN_WORLD_COLLISION_QUERY.spatialGrid=null;OPEN_WORLD_COLLISION_QUERY.dynamicSegments=[];OPEN_WORLD_COLLISION_QUERY.dynamicCircles=[];
+  activeWorldCollisionBundle?.dispose();activeWorldCollisionBundle=null;OPEN_WORLD_COLLISION_QUERY.spatialGrid=null;OPEN_WORLD_COLLISION_QUERY.dynamicSegments=[];OPEN_WORLD_COLLISION_QUERY.dynamicCircles=[];
   OPEN_WORLD_DISCOVERY_LANDMARK_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_SCENERY_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS={segments:[],circles:[]};
@@ -2505,7 +2507,8 @@ function buildWorld() {
   }else routeCheckpoints=[];
   // Build the static broadphase once after the destination geometry and colliders exist.
   // Dynamic ambient traffic is kept in a separate small per-frame layer.
-  OPEN_WORLD_COLLISION_QUERY.spatialGrid=createCollisionSpatialGrid({
+  activeWorldCollisionBundle=createWorldCollisionBundle({
+    mapId:map.id,
     segments:[
       ...OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.segments,
       ...OPEN_WORLD_SCENERY_COLLIDERS.segments,
@@ -2533,9 +2536,10 @@ function buildWorld() {
       ...OPEN_WORLD_NIGHT_MARKER_COLLIDERS.circles,
       ...OPEN_WORLD_STREAM_ROCK_COLLIDERS.circles
     ]
+    ,dynamicSegments:OPEN_WORLD_TRAFFIC_COLLIDERS.segments,dynamicCircles:OPEN_WORLD_TRAFFIC_COLLIDERS.circles,
+    createSpatialGrid,createQueryView:createCollisionSpatialGridQueryView
   });
-  OPEN_WORLD_COLLISION_QUERY.dynamicSegments=OPEN_WORLD_TRAFFIC_COLLIDERS.segments;
-  OPEN_WORLD_COLLISION_QUERY.dynamicCircles=OPEN_WORLD_TRAFFIC_COLLIDERS.circles;
+  Object.assign(OPEN_WORLD_COLLISION_QUERY,activeWorldCollisionBundle.query);
   if(openWorldLayout)qaFleetRuntime?.setMapCollisionQuery(map.id,{spatialGrid:createCollisionSpatialGridQueryView(OPEN_WORLD_COLLISION_QUERY.spatialGrid),dynamicSegments:[],dynamicCircles:[]});
 }
 
@@ -3599,7 +3603,7 @@ function updateOpenWorldWeather(dt){
     const player=car?{x:car.position.x,z:car.position.z,yaw:state.yaw,speed:Math.abs(state.speed)}:null;
     const samples=sampleOpenWorldTraffic(ambientTraffic.plan,weatherClock,player),pose=new THREE.Object3D();
     OPEN_WORLD_TRAFFIC_COLLIDERS=createOpenWorldTrafficColliders(samples);
-    OPEN_WORLD_COLLISION_QUERY.dynamicSegments=OPEN_WORLD_TRAFFIC_COLLIDERS.segments;OPEN_WORLD_COLLISION_QUERY.dynamicCircles=OPEN_WORLD_TRAFFIC_COLLIDERS.circles;
+    activeWorldCollisionBundle?.setDynamic(OPEN_WORLD_TRAFFIC_COLLIDERS);
     const light=dayNightLighting?sampleOpenWorldLighting(dayNightLighting.profile,weatherClock):{nightBlend:0};
     const headlightResponse=sampleTrafficHeadlightResponse({nightBlend:light.nightBlend,rainIntensity:weather.rainIntensity,mistIntensity:weather.mistIntensity});
     ambientTraffic.headlightMaterial.opacity=headlightResponse.opacity;
@@ -3625,7 +3629,7 @@ function updateOpenWorldWeather(dt){
     });
     for(const batch of [ambientTraffic.body,ambientTraffic.cabin,ambientTraffic.wheels,ambientTraffic.headlights,ambientTraffic.taillights])batch.instanceMatrix.needsUpdate=true;
     if(ambientTraffic.taillights.instanceColor)ambientTraffic.taillights.instanceColor.needsUpdate=true;
-  }else{OPEN_WORLD_TRAFFIC_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_COLLISION_QUERY.dynamicSegments=[];OPEN_WORLD_COLLISION_QUERY.dynamicCircles=[];}
+  }else{OPEN_WORLD_TRAFFIC_COLLIDERS={segments:[],circles:[]};activeWorldCollisionBundle?.setDynamic(OPEN_WORLD_TRAFFIC_COLLIDERS);}
   const foliageWind=sampleOpenWorldWindDynamics(weatherProfile,weatherClock,weather);
   for(const flow of mountainStreamFlowMaterials){flow.uniforms.wind.value.set(foliageWind.x,foliageWind.z);flow.uniforms.turbulence.value=foliageWind.turbulence;}
   for(const ripple of poolRippleMaterials){ripple.uniforms.wind.value.set(foliageWind.x,foliageWind.z);ripple.uniforms.turbulence.value=foliageWind.turbulence;}

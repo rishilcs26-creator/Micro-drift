@@ -1955,3 +1955,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Integrated the bundle into `buildWorld()`. The active terrain query now comes from the bundle, and the prior bundle is disposed when the current world is rebuilt. The bundle supports reverse-order, idempotent cleanup for resources supplied by future staged terrain preparation.
 - Added tests for height composition, unavailable optional detail samples, invalid coordinates/contracts and deterministic resource disposal.
 - This is a terrain ownership boundary, not yet a complete staged world transaction: collision registries, QA fleet bindings, terrain LOD, lighting and post-processing still require equivalent per-world ownership before a live destination transition is safe.
+
+
+## Rebuild slice — per-world collision ownership
+
+- Added `src/worldCollisionBundle.js` to own each destination's immutable static collision broadphase and separately mutable dynamic traffic layer.
+- `buildWorld()` now constructs the existing spatial grid through this bundle and exposes its query through the same runtime query object consumed by `MacroDriftEngine`; collision arrays, broadphase construction and QA-fleet query views retain their existing semantics.
+- Dynamic traffic updates now route through the active bundle without rebuilding the static broadphase. Replacing a world disposes the prior bundle and clears its dynamic references.
+- This is a per-world ownership boundary, not yet a fully staged atomic world swap; the existing global query consumers and scene construction remain to be migrated before live destination transitions are safe.
+- Added tests for static/dynamic separation, stable broadphase identity, disposal and invalid contracts.
