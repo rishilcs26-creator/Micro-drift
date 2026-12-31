@@ -210,3 +210,6 @@ Update this handoff and the living system map after every meaningful integration
 
 
 - Build 489 first exact-head validation run #52900504172 found one stale source-contract assertion in `tests/openWorldTerrainPhysicsIntegration.test.mjs`, which still expected the previous inline `{maxBuilds:2}` call. The runtime now correctly passes the shared `OPEN_WORLD_TERRAIN_LOD_BUILD_BUDGET` constant. The assertion is being updated to verify both the shared constant wiring and its two-build/96-KiB values; full validation must rerun on the corrected exact head.
+
+
+- The source-contract assertion has now been updated to match the shared immutable budget constant and explicitly verify the two-build/96-KiB configuration. A literal escaped newline introduced during the first edit was also corrected. The next full validation run must target this final branch head.
