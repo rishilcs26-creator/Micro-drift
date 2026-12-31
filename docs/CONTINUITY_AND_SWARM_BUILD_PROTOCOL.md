@@ -276,3 +276,11 @@ Update this handoff and the living system map after every meaningful integration
 
 
 - The default QA fleet clock now prefers monotonic `performance.now()` where available, with `Date.now()` as a compatibility fallback; callers can inject their own clock for deterministic tests and host-specific scheduling.
+
+ 
+## Session update — 2026-12-31 (Build 497 direct checkpoint restore gate)
+
+- Added scheduler-side deep validation for direct checkpoint injection, not just persisted checkpoint-store usage.
+- Validate fleet identity and cardinality, ordered agent records, cursor/step consistency, aggregate totals, counter bounds and unique coverage before restoring agent state.
+- Regression tests prove invalid records are rejected before any restore callback executes and valid checkpoint resume remains equivalent.
+- The QA fleet remains isolated and opt-in; no live player engine coupling or automatic 2,200-agent runtime is enabled.
