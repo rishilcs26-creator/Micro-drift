@@ -490,3 +490,11 @@ test('map start pose, route checkpoints, track collision and scenery placement s
  assert.match(main,/function getWorldBuildState\(\)/);
  assert.match(main,/createLoopGateDetector:\(\)=>createDestinationLoopGateDetector\(\)/);
 });
+
+
+test('runtime and build context handles are resolved from the world registry rather than mutable module aliases',()=>{
+ assert.doesNotMatch(main,/\b(?:let|var)\s+activeWorldRuntimeBundle\b/);
+ assert.doesNotMatch(main,/\b(?:let|var)\s+activeWorldBuildContext\b/);
+ assert.match(main,/worldBuildContextRegistry\.current\?\.get\('runtime'\)\?\.dispose\(\)/);
+ assert.match(main,/const runtimeBundle=createWorldRuntimeBundle\(/);
+});
