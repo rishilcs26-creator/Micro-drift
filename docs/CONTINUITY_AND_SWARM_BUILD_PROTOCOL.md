@@ -833,3 +833,10 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - World-space-only sampling preserves deterministic values across matching chunk boundaries. Existing road-band grade relaxation remains the final safety constraint.
 - Refreshes the nested landform, apron, main module and both entrypoint cache keys. Adds deterministic/bounded/continuity/multi-octave regression coverage.
 - Exact-head full regression CI required. Target-PC world-build time, memory/VRAM and frame-time profiling remains outstanding.
+
+
+## Build 569 — false-negative world-readiness gate
+
+- The launch gate and runtime snapshot built malformed missing-resource arrays: only the first conditional used spread syntax, while three empty arrays were inserted as values. A fully initialized world therefore reported `missing: , , .` and refused to launch.
+- Share one pure `getWorldReadinessSnapshot` helper between launch and telemetry, with stable resource names and an explicit world-ready confirmation.
+- Add unit coverage for complete readiness, each missing resource, empty-array regression and pre-confirmation gating. Refresh both HTML entrypoint cache keys; require exact-head CI and exact Pages deployment.
