@@ -1431,3 +1431,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Resets visibility gate state on world rebuild and exposes the gate's timing/movement policy through deterministic unit tests.
 - Extends the asynchronous PC GPU timer with immutable lifecycle/sample diagnostics: pending/capacity, completed/skipped/invalid samples, disjoint events, support/disposal and last completed GPU time.
 - Adds the GPU timing snapshot to the existing runtime QA snapshot without issuing extra GPU queries. This is instrumentation, not a hardware benchmark; target-PC CPU/GPU measurements remain outstanding.
+
+
+## Build 562 — destination landform morphology and roadside grade integrity
+
+- Add eleven deterministic macro landform samplers to the authoritative 10 km terrain apron: glaciated valley, marine cliffs, incised canyon, old-growth ridges, glacial highlands, sunset dunes, forested ridges, river terraces, reclaimed harbour, rolling prairie and alpine frontier.
+- Apply each map's authored landform before road-clearance fade, grade limiting, detail relief and sub-grid microrelief.
+- Enforce the final height against interpolated road distance after microrelief. The first landform regression measured 0.272 m/m versus the configured 0.18 limit; the final clamp prevents the added detail from breaking the roadside grade envelope.
+- Preserve 256/128/64/32 terrain LOD, 1.15 m microrelief cap, exact grid-corner continuity and the shared player/terrain sampler.
+- The latest main also includes fair vegetation visibility coalescing and bounded PC GPU timer diagnostics (Build552); this landform change does not add per-frame workers or extra render passes.
