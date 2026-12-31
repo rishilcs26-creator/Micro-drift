@@ -369,3 +369,18 @@ test('128-segment near-field chunks fit the production rebuild budget with norma
  assert.equal(plan.getStats().lastUpdate.budgetBlocked,false);
  assert.equal(plan.getStats().maxChunkGeometryBytes,(129*129+4*129)*3*4*2+(128*128*6+4*128*6)*4);
 });
+
+test('256-segment near-field chunks preserve exact shared sampler heights',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:500,chunkSize:500,segments:[256,128,64,32],thresholds:[600,1200,1800]});
+ assert.equal(plan.segments[0],256);
+ assert.equal(plan.chunks.length,4);
+ assert.ok(plan.chunks.every(chunk=>chunk.segments===256));
+ assert.ok(plan.chunks.every(chunk=>chunk.surfaceVertexCount===257*257));
+ for(const chunk of plan.chunks){
+  for(const index of [0,128,256,257*128,257*256,257*257-1]){
+   const offset=index*3,x=chunk.positions[offset],y=chunk.positions[offset+1],z=chunk.positions[offset+2];
+   assert.ok(Math.abs(y-heightAt(x,z))<1e-5);
+  }
+ }
+ assert.throws(()=>createRegionalTerrainLodPlan({heightAt,extent:500,chunkSize:500,segments:[512,256,128,64]}),RangeError);
+});
