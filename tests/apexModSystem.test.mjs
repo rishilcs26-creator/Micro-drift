@@ -210,5 +210,6 @@ test('body kit is exposed as a populated garage tuning control in both shipped e
   readFile(new URL('../classic-race.html',import.meta.url),'utf8')
  ]);
  assert.match(main,/const categories=\['bodyKit','engine'/);
+ assert.match(main,/for\(const category of \['bodyKit','engine'/);
  for(const html of [index,classic])assert.match(html,/<select id="mod-bodyKit"><\/select>/);
 });
