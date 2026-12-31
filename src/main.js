@@ -50,7 +50,7 @@ import {createGpuFrameTimer} from './pcGpuFrameTimer.js?v=pc-gpu-frame-timer-dia
 import {createPCResolutionState,stepPCResolutionBudget,resetPCResolutionState} from './pcAdaptiveResolution.js?v=pc-adaptive-resolution-1';
 import {snapshotPCPerformanceTelemetry} from './pcPerformanceTelemetry.js?v=pc-performance-runtime-telemetry-1';
 import {createPCVehicleReflectionState,getPCVehicleReflectionProfile,configurePCVehicleReflections,bindPCVehicleReflectionMaterials,stepPCVehicleReflections,disposePCVehicleReflections} from './pcVehicleReflections.js?v=pc-reflection-lifecycle-rotation-2';
-import {loadReferenceVehicleModel,resetVehicleWheelEntries} from './referenceVehicleModels.js?v=build-244-vehicle-fetch-diagnostics-1&build-603-procedural-launch-fallback-1&build-603-vehicle-runtime-diagnostics-1&build-611-device-aware-vehicle-reload-1&build-246-visible-glb-guard-1&build-612-per-instance-glb-resource-ownership-1';
+import {loadReferenceVehicleModel,resetVehicleWheelEntries} from './referenceVehicleModels.js?v=build-244-vehicle-fetch-diagnostics-1&build-603-procedural-launch-fallback-1&build-603-vehicle-runtime-diagnostics-1&build-611-device-aware-vehicle-reload-1&build-246-visible-glb-guard-1&build-612-per-instance-glb-resource-ownership-1&build-251-gltf-scene-extraction-1';
 import {sampleVehicleVisualGroundOffset} from './vehicleGrounding.js?v=terrain-grounded-vehicle-offset-1';
 
 

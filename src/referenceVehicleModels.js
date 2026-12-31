@@ -149,6 +149,14 @@ export function disposeReferenceVehicleModel(car){
 }
 const BODY_TARGET=Object.freeze({width:1.62,height:1.34,length:2.24});
 
+/** GLTFLoader.parseAsync returns a GLTF container; runtime vehicle systems need its default Scene. */
+export function getTraversableGLTFScene(parsed,src='unknown asset'){
+ const scene=parsed?.scene;
+ if(scene&&typeof scene.traverse==='function')return scene;
+ if(parsed&&typeof parsed.traverse==='function')return parsed;
+ throw new TypeError('Vehicle GLB parser returned no traversable default scene at '+src);
+}
+
 async function getModel(src){
  if(!cache.has(src)){
   const pending=(async()=>{
@@ -160,8 +168,10 @@ async function getModel(src){
    if(!response.ok)throw new Error('Vehicle GLB request failed ('+response.status+' '+response.statusText+') at '+src);
    const bytes=await response.arrayBuffer();
    if(bytes.byteLength<20)throw new Error('Vehicle GLB response is empty or truncated ('+bytes.byteLength+' bytes) at '+src);
-   try{return await loader.parseAsync(bytes,new URL('.',src).href);}
-   catch(error){throw new Error('Vehicle GLB could not be parsed at '+src+': '+String(error?.message||error));}
+   try{
+    const parsed=await loader.parseAsync(bytes,new URL('.',src).href);
+    return getTraversableGLTFScene(parsed,src);
+   }catch(error){throw new Error('Vehicle GLB could not be parsed at '+src+': '+String(error?.message||error));}
   })();
   cache.set(src,pending);
   pending.catch(()=>{

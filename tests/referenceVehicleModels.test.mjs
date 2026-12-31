@@ -4,7 +4,7 @@ test('vehicle GLB loader reports HTTP and parse failures with the requested asse
  assert.match(source,/Vehicle GLB request failed \('/);
  assert.match(source,/Vehicle GLB response is empty or truncated/);
  assert.match(source,/Vehicle GLB could not be parsed at /);
- assert.match(source,/loader\.parseAsync\(bytes,new URL\('\.',src\)\.href\)/);
+ assert.match(source,/const parsed=await loader\.parseAsync\(bytes,new URL\('\.',src\)\.href\);\s*return getTraversableGLTFScene\(parsed,src\)/);
 });
 
 test('runtime snapshot exposes full original-GLB failure diagnostics for browser inspection',()=>{
@@ -21,7 +21,7 @@ test('browser loader runs the live pivot gate and restores the full GLB on a fai
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
-import {REFERENCE_VEHICLE_MODELS,getReferenceVehicleAssetSource,resolveReferenceVehicleAssetUrl,resolveMobileVehicleManifestUrl,getReferenceVehicleLoadMode,getReferenceVehicleWheelDiagnostics,preserveCompleteVehicleOnWheelRecoveryFailure,loadReferenceVehicleModel,resetVehicleWheelEntries,hideProceduralVehiclePartsBehindReferenceModel,restoreReferenceVehicleRenderVisibility,disposeReferenceVehicleModel,prepareOriginalGLBMeshes} from '../src/referenceVehicleModels.js';
+import {REFERENCE_VEHICLE_MODELS,getTraversableGLTFScene,getReferenceVehicleAssetSource,resolveReferenceVehicleAssetUrl,resolveMobileVehicleManifestUrl,getReferenceVehicleLoadMode,getReferenceVehicleWheelDiagnostics,preserveCompleteVehicleOnWheelRecoveryFailure,loadReferenceVehicleModel,resetVehicleWheelEntries,hideProceduralVehiclePartsBehindReferenceModel,restoreReferenceVehicleRenderVisibility,disposeReferenceVehicleModel,prepareOriginalGLBMeshes} from '../src/referenceVehicleModels.js';
 
 test('four supplied GLB references are mapped to the correct garage vehicles',()=>{
  assert.deepEqual(Object.keys(REFERENCE_VEHICLE_MODELS),['timeAttack','outlaw','kei','jdm']);
@@ -245,14 +245,14 @@ test('original GLB materials and geometry are cloned per vehicle without losing 
 test('Build 614 invalidates browser module caches for the vehicle resource and runtime diagnostic fixes',()=>{
  const source=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
- assert.match(source,/build-612-per-instance-glb-resource-ownership-1/);
+ assert.match(source,/build-612-per-instance-glb-resource-ownership-1&build-251-gltf-scene-extraction-1/);
  assert.match(html,/build-613-vehicle-runtime-diagnostics-1/);
  assert.match(html,/build-614-entry-cache-refresh-1/);
 });
 
 test('player vehicle loader import uses the live wheel gate cache-busting URL',()=>{
  const source=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
- assert.ok(source.includes("referenceVehicleModels.js?v=build-244-vehicle-fetch-diagnostics-1&build-603-procedural-launch-fallback-1&build-603-vehicle-runtime-diagnostics-1&build-611-device-aware-vehicle-reload-1"));
+ assert.ok(source.includes("referenceVehicleModels.js?v=build-244-vehicle-fetch-diagnostics-1&build-603-procedural-launch-fallback-1&build-603-vehicle-runtime-diagnostics-1&build-611-device-aware-vehicle-reload-1&build-246-visible-glb-guard-1&build-612-per-instance-glb-resource-ownership-1&build-251-gltf-scene-extraction-1"));
  assert.ok(!source.includes("referenceVehicleModels.js?v=build-224-original-glb-cache-bust-1"));
 });
 
@@ -334,4 +334,20 @@ test('Build 246 rejects a cloned GLB with no renderable mesh geometry before hid
 test('intentional garage add-on groups remain visible beside the supplied GLB',()=>{
  const source=readFileSync(new URL('../src/referenceVehicleModels.js',import.meta.url),'utf8');
  assert.match(source,/\^\(aero\|engineBay\|exhausts\|vehicleRollCage\)\$/);
+});
+
+
+test('GLTFLoader container is normalized to its traversable default scene before inspection and cloning',()=>{
+ const scene={name:'GLTF default scene',traverse(callback){callback(this);},clone(){return {name:'cloned scene'};}};
+ const parsed={scene,scenes:[scene],animations:[]};
+ assert.equal(getTraversableGLTFScene(parsed,'kei.glb'),scene);
+ assert.equal(getTraversableGLTFScene(scene,'legacy-scene.glb'),scene);
+ assert.throws(()=>getTraversableGLTFScene({scene:{}},'broken.glb'),/no traversable default scene at broken\.glb/);
+});
+
+test('vehicle loader inspects and clones the normalized GLTF scene rather than the GLTF container',()=>{
+ const source=readFileSync(new URL('../src/referenceVehicleModels.js',import.meta.url),'utf8');
+ assert.match(source,/const parsed=await loader\.parseAsync\(bytes,new URL\('\.',src\)\.href\);\s*return getTraversableGLTFScene\(parsed,src\);/);
+ assert.match(source,/const diagnostics=inspectVehicleAsset\(source/);
+ assert.match(source,/model=source\.clone\(true\)/);
 });
