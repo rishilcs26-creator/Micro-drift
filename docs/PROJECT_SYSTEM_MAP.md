@@ -1802,3 +1802,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Inspected the GLB binary JSON and vertex accessor bounds from the packaged Waikiki 03 asset. Its horizontal source footprint is approximately 160 × 106.64 source units and elevation is stored on source Z; no node-level rotation or scale is present.
 - Applied the documented 6.25 metre-per-source-unit scale and a -90° X rotation at the imported scene root, converting source millimetres/Z-up coordinates into metre-scale/Y-up game coordinates before rendering and layer diagnostics.
 - Added regression coverage for both transform operations and updated the imported-map handoff. This fixes the asset coordinate mismatch but does not certify terrain overlap, road alignment, or tyre-contact physics; those remain separate validation gates.
+
+
+## Build 611 — device-aware vehicle reloads
+
+- Corrected the live garage vehicle-swap path and stale-load retry path to pass the active device profile into the original GLB loader. Previously, these two paths forced full-resolution GLBs even on mobile, while initial world construction correctly selected the generated mobile LODs.
+- Mobile swaps and retries now retain the optimized per-vehicle LOD; PC continues to load the full-resolution supplied GLB. This preserves PC hero-asset quality and reduces avoidable mobile download and memory pressure.
+- Added regression coverage for both the garage swap and launch retry call sites, and cache-busted the vehicle-loader module import. This addresses a concrete mobile-only inconsistency; it does not by itself prove successful browser rendering or resolve any remaining PC-side GLB failures.
