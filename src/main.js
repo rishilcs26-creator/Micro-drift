@@ -3,6 +3,7 @@ import { trackGameEvent } from './analytics.js?v=posthog-game-events-1';
 import {createV8EngineAudio} from './v8EngineAudio.js?v=surface-aware-tyre-audio-2';
 import {createGameSfx} from './gameSfx.js?v=user-sfx-pack-1';
 import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {runNonCriticalFrameTask} from './frameTaskGuard.js?v=weather-frame-fault-isolation-1';
 import {updateFoliageWindShader} from './foliageWindUniforms.js?v=foliage-weather-turbulence-2';
 import {createStartupDiagnostics} from './startupDiagnostics.js?v=startup-event-diagnostics-2';
@@ -947,6 +948,29 @@ function createGarageDisplayRig(){
   scene.add(rig);return {rig,turntable};
 }
 function disposeSceneResources(root){return disposeUniqueSceneResources(root,{preserveGeometry:unitBoxGeometry});}
+const importedMapAssetLoader=new GLTFLoader();
+let importedMapAssetLoadGeneration=0;
+function loadImportedMapGeometry(map,targetScene){
+ const generation=++importedMapAssetLoadGeneration;
+ if(!map?.geometryAsset||!targetScene)return;
+ importedMapAssetLoader.load(map.geometryAsset,gltf=>{
+  if(generation!==importedMapAssetLoadGeneration||scene!==targetScene){disposeSceneResources(gltf.scene);return;}
+  const root=gltf.scene;root.name='imported-3mf-world-'+map.id;
+  root.traverse(node=>{
+   if(!node.isMesh)return;
+   // The source road/trail meshes remain hidden until their centreline and collision
+   // surfaces are reconciled with the live MSP road graph. Procedural roads stay drivable.
+   if(node.name==='Base'||node.name==='Roads'||node.name==='Paths & Trails'){node.visible=false;return;}
+   node.castShadow=pcGraphicsDevice&&node.name==='Buildings';
+   node.receiveShadow=true;
+   node.frustumCulled=true;
+  });
+  targetScene.add(root);
+  startupDiagnostics.record('imported-map-geometry-ready',{mapId:map.id,asset:map.geometryAsset});
+ },undefined,error=>{
+  startupDiagnostics.record('imported-map-geometry-unavailable',{mapId:map.id,asset:map.geometryAsset,message:String(error?.message||error)});
+ });
+}
 function buildWorld() {
   let mountainPlan=null,mountainBelt=null,mountainProfile=null;
   qaFleetRuntime?.clearMapCollisionQueries();
@@ -995,7 +1019,7 @@ function buildWorld() {
   sceneryRoute=openWorldLayout?[]:map.route.map(([x,z])=>[x*MAP_WORLD_SCALE,z*MAP_WORLD_SCALE]);sceneryLaneWidth=openWorldLayout?0:map.laneWidth;sceneryPlacement=false;
   disposePCVolumetricClouds(pcCloudState);pcCloudState=null;
   const atmosphereProfile=openWorldLayout?getOpenWorldAtmosphereProfile(map.id):null;
-  scene=new THREE.Scene();softGroundRutVisuals=null;softGroundRutVisualClock=0;scene.background=new THREE.Color(map.surface);scene.fog=openWorldLayout?new THREE.Fog(map.fog,atmosphereProfile.fogNear,atmosphereProfile.fogFar):new THREE.Fog(map.fog,650,1180);
+  scene=new THREE.Scene();loadImportedMapGeometry(map,scene);softGroundRutVisuals=null;softGroundRutVisualClock=0;scene.background=new THREE.Color(map.surface);scene.fog=openWorldLayout?new THREE.Fog(map.fog,atmosphereProfile.fogNear,atmosphereProfile.fogFar):new THREE.Fog(map.fog,650,1180);
   activeOpenWorldDiscoveries=[];discoveryScanClock=0;$('openWorldDiscoveryToast')?.classList.remove('visible');
   weatherProfile=openWorldLayout?createOpenWorldWeatherProfile(map.id):null;weatherRainImpacts=null;dayNightLighting=null;nightSky=null;nightRoadMarkers=null;roadsideLuminaires=null;destinationWindowGlow=null;ambientTraffic=null;OPEN_WORLD_TRAFFIC_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_COLLISION_QUERY.spatialGrid=null;OPEN_WORLD_COLLISION_QUERY.dynamicSegments=[];OPEN_WORLD_COLLISION_QUERY.dynamicCircles=[];groundDetailMaterial=null;weatherRain=null;weatherMist=null;weatherClock=0;weatherMaterials=[];roadWetnessMaterials=[];weatherBaseFog=scene.fog?{near:scene.fog.near,far:scene.fog.far,color:scene.fog.color.clone()}:null;weatherBaseBackground=scene.background?.isColor?scene.background.clone():null;
   if(openWorldLayout){
