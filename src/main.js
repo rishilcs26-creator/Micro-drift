@@ -75,6 +75,7 @@ import { sampleOpenWorldHeadlights } from './openWorldHeadlights.js?v=adaptive-n
 import { createOpenWorldLandscapePlan } from './openWorldLandscape.js?v=full-scale-landscape-1';
 import { getOpenWorldBiomeProfile } from './openWorldBiomeProfiles.js?v=destination-biome-density-1';
 import { getOpenWorldDestinationProfile } from './openWorldDestinationProfiles.js?v=destination-topologies-1';
+import { getOpenWorldGroundMaterialProfile } from './openWorldGroundMaterialProfile.js?v=build-527-destination-ground-materials-1';
 
 
 
@@ -1985,8 +1986,9 @@ function buildWorld() {
     groundGeometry.setAttribute('uv',new THREE.BufferAttribute(groundUvs,2));
     groundGeometry.setIndex(blendPlan.indices);
     groundGeometry.computeVertexNormals();
-    const groundDetail=createOpenWorldGroundDetailConfig({destinationId:map.id,pc:pcGraphicsDevice}),groundMaps=createSurfaceDetailMaps('dirt');
-    const groundMaterial=new THREE.MeshStandardMaterial({color:0xffffff,map:getSurfaceMaps().dirt,normalMap:groundMaps.normalMap,normalScale:new THREE.Vector2(.48,.48),roughnessMap:groundMaps.roughnessMap,vertexColors:true,roughness:.97,metalness:0});
+    const groundDetail=createOpenWorldGroundDetailConfig({destinationId:map.id,pc:pcGraphicsDevice}),groundProfile=getOpenWorldGroundMaterialProfile(map.id),groundMaps=createSurfaceDetailMaps(groundProfile.surface);
+    const groundMaterial=new THREE.MeshStandardMaterial({color:0xffffff,map:getSurfaceMaps()[groundProfile.surface],normalMap:groundMaps.normalMap,normalScale:new THREE.Vector2(groundProfile.normalStrength,groundProfile.normalStrength),roughnessMap:groundMaps.roughnessMap,vertexColors:true,roughness:groundProfile.roughness,metalness:0});
+    groundMaterial.userData.destinationGroundProfile=groundProfile;
     groundDetailMaterial=groundMaterial;
     groundMaterial.onBeforeCompile=shader=>{
      shader.uniforms.uGroundMacroScale={value:groundDetail.macroScale};
