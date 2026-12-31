@@ -984,6 +984,6 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 ## QA fleet wall-time scheduling budget — Build 496
 
 - The autonomous QA scheduler now supports an optional `maxMillisecondsPerTick` in addition to its deterministic per-tick step-count cap.
-- A caller-injected monotonic clock is sampled between agent callbacks; scheduling stops before starting another callback once the soft deadline is reached.
+- A caller-injected clock is sampled between agent callbacks; the default prefers monotonic `performance.now()` where available and falls back to `Date.now()`. Scheduling stops before starting another callback once the soft deadline is reached.
 - Every callback is indivisible, so a single step may overrun the deadline. Results report elapsed time, configured budget and whether the soft budget was exceeded.
 - The default remains unlimited wall-time with the existing bounded step-count scheduler. No live fleet is auto-started and no player simulation is shared.
