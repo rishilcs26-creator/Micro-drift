@@ -300,7 +300,9 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   car.userData.referenceFallbackVisibility=fallbackVisibility;
   return {loaded:true,vehicleId,src:modelSrc,dimensions:fit.dimensions,diagnostics,wheelRecovery,wheelRuntimeValidation:attemptedWheelRecovery?.runtimeValidation||null};
  }catch(error){
-  if(model?.parent===chassis)chassis.remove(model);
+  // The imported GLB is normally attached to the bodywork group, not the
+  // chassis root. Remove it from its actual parent on every failure path.
+  if(model?.parent)model.parent.remove(model);
   if(model)disposeModelTree(model);
   if(car.userData.referenceModelToken===token){
    car.userData.referenceModelError=String(error?.stack||error?.message||error);
