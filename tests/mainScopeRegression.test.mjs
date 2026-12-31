@@ -10,7 +10,7 @@ test('frame loop reaches input helpers only through module-scope hooks', () => {
   assert.ok(frame.includes('frameSyncInputs();'));
   assert.ok(main.includes('let frameSyncInputs=()=>{},frameClearHeldControls=()=>{},frameClearBoostRequest=()=>{};'));
   assert.ok(main.includes('frameSyncInputs=syncInputs;frameClearHeldControls=clearHeldControls;'));
-  assert.match(main,/function togglePause\(\)\{if\(!state.started\)return;setDrivingSession\(false\);/);
+  assert.match(main,/function togglePause\(\)\{if\(!state\.started\)return;setDrivingSession\(false\);/);
 });
 
 test('helpers used by gear, boost, and load UI and phone touch are declared', () => {
@@ -72,7 +72,7 @@ test('iPadOS desktop-site Safari is classified as mobile graphics, not a PC GPU'
   assert.ok(main.includes("const ipadOSDesktopMode=navigator.maxTouchPoints>1&&(navigator.platform==='MacIntel'||/Macintosh/.test(navigator.userAgent));"));
   assert.ok(main.includes("const mobileGraphics=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||ipadOSDesktopMode;"));
   assert.ok(main.includes("const pcGraphicsDevice=!mobileGraphics&&!/iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent);"));
-  assert.ok(main.includes('deviceClass:{platform:navigator.platform,mobileGraphics,pcGraphicsDevice,maxTouchPoints:navigator.maxTouchPoints}'));
+  assert.doesNotMatch(main,/deviceClass:\{platform:navigator\.platform/);
 });
 
 test('live vehicle replacement disposes its complete resource graph as one deduplicated ownership set',()=>{
