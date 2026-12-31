@@ -78,7 +78,7 @@ test('regional apron spans the complete ten-kilometre open-world envelope with d
  assert.equal(plan.extent,5000);
  assert.equal(plan.vertexCount,513*513);
  let maximumHeight=-Infinity;for(let i=1;i<plan.positions.length;i+=3)maximumHeight=Math.max(maximumHeight,plan.positions[i]);
- assert.ok(maximumHeight<=109.87);
+ assert.ok(maximumHeight<=124.2,'regional height includes the 13 m macro-detail allowance and 1.15 m sub-grid relief cap');
  assert.equal(plan.heightAt(-5000,0),0);
  assert.equal(plan.heightAt(5000,0),0);
  let distantRelief=0;
