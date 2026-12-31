@@ -1253,3 +1253,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Added a destination-wide geometry regression that builds every open-world ribbon, including settlement streets, and checks finite positions/UVs, valid triangle indexing and non-degenerate triangle area.
 - The check runs against all eleven generated destination layouts, so it can expose geometry defects that route-plan metadata tests miss.
 - Any discovered failure must be corrected in the ribbon generator or source path before merge; passing geometry checks still does not prove road-to-terrain visual alignment.
+
+
+## Build 529 — budget-compatible high-detail terrain
+
+- Near-field terrain chunk LOD now uses a 128/64/32/16 segment ladder, with the 128-segment tier confined to the closest region and the existing power-of-two neighbour relaxation retained.
+- The live byte budget rises to 1664 KiB for up to two rebuilds per tick; the wall-time cap remains 3 ms.
+- Terrain geometry byte accounting now includes position, generated normal and index buffers. The previous 96 KiB cap was below the actual geometry size of a 64-segment chunk and could permanently defer the highest detail tier.
+- Regression coverage checks high-detail promotion and all-eleven-destination budgeted convergence. Target-PC frame-time and memory benchmarks remain required.
