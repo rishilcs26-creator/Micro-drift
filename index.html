@@ -58,7 +58,6 @@ posthog.init('phc_n9u5WrtZSQCoEpJVPrdFjJBXaSZkuCoxsWCVPwiMoyd2',{api_host:'https
   </section>
   <section class="menu-view" data-menu-view="settings" aria-label="Game settings">
     <div class="view-heading"><div><b>GAME SETTINGS</b><small>Controls and presentation preferences.</small></div><span>PLAYER CONFIG</span></div>
-    <p class="settings-note">QA tools · View and copy the background testing-car report here.</p>
 
 <div class="setting-row camera-setting"><div><b>CAMERA ANGLE</b><small id="raceCameraLabel">F1 · DYNAMIC CHASE</small><small id="raceCameraDescription">Low road-level trailing view with velocity-aware drift framing.</small></div><div class="camera-menu-options" role="group" aria-label="Choose independent camera angle">
 <button type="button" data-race-camera="chase" class="active" aria-pressed="true">F1 · DYNAMIC CHASE</button>
@@ -89,16 +88,7 @@ posthog.init('phc_n9u5WrtZSQCoEpJVPrdFjJBXaSZkuCoxsWCVPwiMoyd2',{api_host:'https
       </div>
       <p class="settings-note">The speedometer, pause/menu, drive joystick, steering, handbrake, boost and recovery remain available as core driving controls.</p>
     </section>
-    <section class="drive-diagnostics" aria-labelledby="driveDiagnosticsTitle">
-      <div><b id="driveDiagnosticsTitle">DRIVE SYSTEM DIAGNOSTICS</b><small>Isolated test of forward drive, reverse, steering and drift input. Your live car is never touched.</small></div>
-      <div class="drive-diagnostics-actions"><button type="button" id="runDriveDiagnosticsBtn" class="setting-reset">RUN TEST</button><button type="button" id="copyDriveDiagnosticsBtn" class="setting-reset">COPY TEST RESULTS</button></div>
-      <output id="driveDiagnosticsResult" aria-live="polite">NOT RUN · READY</output>
-    </section>
-    <section class="runtime-diagnostics" aria-labelledby="runtimeDiagnosticsTitle">
-      <div class="runtime-diagnostics-head"><div><b id="runtimeDiagnosticsTitle">LIVE GAMEPLAY DIAGNOSTICS</b><small>Capture the actual running session: input, physics loop, vehicle movement and JavaScript errors. This does not control or move the car.</small></div><span id="runtimeHealth" data-status="idle">WAITING</span></div>
-      <pre id="runtimeDiagnosticsReport" aria-live="polite">No live snapshot captured yet. Start a session, reproduce the issue, then refresh this report.</pre>
-      <div class="runtime-diagnostics-actions"><button type="button" id="refreshRuntimeDiagnosticsBtn" class="setting-reset">REFRESH SNAPSHOT</button><button type="button" id="copyRuntimeDiagnosticsBtn" class="setting-reset">COPY REPAIR PACKET</button><button type="button" id="exportRuntimeDiagnosticsBtn" class="setting-reset">EXPORT JSON</button></div>
-    </section>
+    
     <p class="settings-note">Changes apply immediately. Your selected car and tuning are kept when you move between tabs.</p>
   </section>
 </div><small>LANDSCAPE MODE · TILT STEERING · DRIVER CONTROLLED</small></section>
