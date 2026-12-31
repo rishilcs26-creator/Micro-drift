@@ -1711,3 +1711,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Existing terrain LOD geometry generation remains capped at two replacements per physics tick. The established `applyTerrainChunk` callback retains Three.js mesh and GPU-resource ownership and disposes replaced geometry; the scheduler owns state/tokens, not GPU payloads.
 - Read-only diagnostics expose resident/loading/unloading counts. Tests cover initial residency, replacement ordering, failed replacement rollback and invalid capacity.
 - This is terrain LOD generation lifecycle management, not player-distance chunk streaming. Other world layers and full disposal ownership remain future integration stages.
+
+
+## Build 600 — spatially stable terrain LOD generations
+
+- Terrain LOD lifecycle keys derive signed world coordinates from the shared MSP spatial contract and append terrain layer plus LOD generation identity; transient array indices are not spatial identity.
+- The Three.js mesh owner returns a disposer for the previous geometry. The lifecycle adapter invokes it only after the previous resident generation is released.
+- The existing 1,000 m terrain LOD mesh chunks and two-spare transition capacity remain unchanged. The separate 128 m world-chunk candidate remains experimental.
