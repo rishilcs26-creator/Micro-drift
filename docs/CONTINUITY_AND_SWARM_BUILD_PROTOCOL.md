@@ -1044,3 +1044,17 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Updated the shared regional and remote reflector instance pass to sample `sampleOpenWorldGroundHeight(post.x, post.z)` per post and place both the post base and reflective face relative to the exact active terrain/contact height.
 - Preserved the existing instanced batches and horizontal collision proxies; no per-frame reflector simulation was introduced.
 - Refreshed both entrypoint cache keys and added source-level regression coverage. Exact-head CI, steep-grade browser inspection and target-PC rendering/performance review remain pending.
+
+
+## Build 595 — MSP world foundations mainline integration (2026-12-31)
+
+- Baseline: mainline after Build 595 remote lookout route integration (`ccd4936d62636525ae9a36e0330d373feaa41e0c`).
+- Added `src/mspWorldFoundation.js`: one metre-based X/Z/Y coordinate contract derived from the existing eleven-map `MAPS` registry, stable signed chunk keys, deterministic bounds, eight neighbours and layer-specific 32-bit seeds. 64/128/256/500 m are benchmark candidates; 128 m remains experimental.
+- Wired the isolated QA runtime to shared world config and exposed `worldChunkKey`, `worldChunkX` and `worldChunkZ` through telemetry. This does not implement streaming or change player physics.
+
+## Build 596 — MSP chunk lifecycle foundation (2026-12-31)
+
+- Added `src/mspChunkLifecycle.js`, a deterministic and bounded lifecycle scheduler for chunk ownership: queued, loading, resident, unloading and removed.
+- Load ordering is priority, distance, then lexical chunk key. Resident capacity and per-tick load/unload budgets are enforced. Generation tokens reject stale completions; gameplay pins defer unload; reload requests during unload start a fresh generation after release.
+- The scheduler exposes immutable snapshots and owns no Three.js payloads. It is not yet wired to terrain, roads, architecture, vegetation, collision or asset disposal; Build 597 must integrate one layer at a time and prove lifecycle/disposal parity.
+- Added focused tests for ordering, capacity, cancellation, stale completions, pin/unpin, unload/reload races, immutability and invalid settings. Full exact-head CI remains required before merge.
