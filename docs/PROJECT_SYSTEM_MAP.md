@@ -1111,3 +1111,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The snapshot clamps malformed controller values, catches renderer pixel-ratio access failures, and reports unsupported/unavailable GPU timing as `null` rather than inventing a measurement.
 - Exposed through `window.__macroDriftRuntime.snapshot().pcPerformance` for focused browser diagnostics.
 - This is runtime observability only: it does not assert frame-rate compliance or replace target-PC profiling.
+
+
+## Terrain LOD scheduler observability — Build 515
+
+- Terrain planner stats now include an immutable `lastUpdate` record for budgeted and unbudgeted rebuilds.
+- Captures candidate count, rebuilt chunk count, estimated geometry bytes allocated, candidates skipped by byte budget, deferred count, and active build limits.
+- This makes per-tick scheduling outcomes inspectable alongside active/desired residency and queued replacement bytes.
+- Added regressions for byte-budget deferrals and convergence resetting the last-update counters.
