@@ -328,7 +328,9 @@ test('imported map scenery loader protects against stale requests and is wired i
   assert.match(main,/import \{GLTFLoader\} from 'three\/addons\/loaders\/GLTFLoader\.js'/);
   assert.match(main,/function loadImportedMapGeometry\(map,targetScene\)/);
   assert.match(main,/generation!==importedMapAssetLoadGeneration\|\|scene!==targetScene/);
-  assert.match(main,/layerCounts\.hiddenUnvalidatedDriveSurfaces/);
+  assert.match(main,/layerCounts\.terrain\+\+/);
+  assert.match(main,/layerCounts\.roads\+\+/);
+  assert.match(main,/layerCounts\.trails\+\+/);
   assert.match(main,/loadImportedMapGeometry\(map,scene\)/);
 });
 
