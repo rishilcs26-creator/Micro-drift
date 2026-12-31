@@ -4,6 +4,10 @@
 
 ## Product north star
 
+- **Latest direction:** MSP (MACRO DRIFT Map System Project), the integrated architecture for building, streaming, simulating and validating all eleven explorable worlds.
+- **Spatial contract:** metre-based X/Z world coordinates, Y elevation, centred map origin, stable signed chunk coordinates and deterministic layer seeds. 128 m chunks remain experimental; benchmark alternatives.
+- **Integration principle:** derive map identities from the existing `MAPS` registry and keep terrain, roads, navigation, collision and streaming on shared spatial ownership rather than parallel hand-authored representations.
+
 - **Game:** premium, full-scale open-world driving and drifting experience.
 - **Primary target:** high-end PC visual fidelity and performance. Mobile support is compatibility/secondary, not the quality target.
 - **Active technology:** Three.js / WebGL browser build.
@@ -1673,3 +1677,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Every visible road delineator now samples `sampleOpenWorldGroundHeight(post.x, post.z)` and positions its post base and reflective face relative to that exact active terrain/contact height instead of assuming a flat zero-height road.
 - This applies to both regional and remote-trail reflector batches while preserving their existing instanced rendering and shared horizontal collision proxies.
 - Main-scope regression asserts the live ground sampler and both height offsets. Browser inspection on steep road grades and target-PC rendering/performance remain required.
+
+
+## MSP world foundations — Build 595
+
+- `src/mspWorldFoundation.js` derives the eleven-map catalogue from the existing `MAPS` registry; it does not create a competing destination registry.
+- World units are metres. X is east-positive, Z is north-negative, Y is elevation/up, and the authored map centre is the origin.
+- Signed integer chunk coordinates create stable `mapId:chunkX:chunkZ` identities, deterministic bounds, eight neighbour keys and layer-specific 32-bit seeds.
+- 64 m, 128 m, 256 m and 500 m are exposed as benchmark candidates. 128 m remains experimental; existing 500 m terrain planning tiles are retained.
+- The isolated QA runtime consumes the shared 10 km envelope and 500 m terrain-tile configuration and adds deterministic chunk identity to each agent telemetry sample. This does not yet implement streamed chunk lifecycle or prove target-PC performance.
