@@ -1,6 +1,7 @@
 // Deterministic, connected regional road hierarchy for each open-world destination.
 // Roads are authored as a graph first, then sampled into smooth centreline ribbons.
 // Coordinates are raw map units; maps.js applies MAP_WORLD_SCALE when baking geometry.
+import {getOpenWorldDestinationProfile,createDestinationRoadTopology} from './openWorldDestinationProfiles.js?v=destination-topologies-1';
 const TAU=Math.PI*2;
 const hash=(value,seed=0)=>{
  let h=(seed>>>0)^0x9e3779b9;
@@ -81,6 +82,15 @@ export function createOpenWorldRegionalRoadPlan({
   !Number.isInteger(hubSegments)||hubSegments<6||hubSegments>16||
   !Array.isArray(existingPaths))throw new RangeError('Regional road network settings are invalid');
  const identity=hash(mapId,seed),rotation=unit(identity)*TAU/radialCount;
+ const destinationProfile=getOpenWorldDestinationProfile(mapId);
+ const distinctTopology=createDestinationRoadTopology({topology:destinationProfile.topology,seed:identity});
+ if(distinctTopology){
+  const totalLength=distinctTopology.totalLength;
+  return Object.freeze({mapId,seed:identity,topology:distinctTopology.topology,paths:distinctTopology.paths,pathCount:distinctTopology.pathCount,
+   arterialCount:distinctTopology.paths.filter(p=>p.kind.includes('highway')||p.kind.includes('spine')||p.kind.includes('switchback')||p.kind.includes('parkway')).length,
+   feederCount:distinctTopology.paths.filter(p=>p.kind.includes('connector')||p.kind.includes('access')).length,
+   totalLength,bounds:distinctTopology.bounds,innerNodes:Object.freeze([]),outerNodes:Object.freeze([]),outerRadius:Math.max(Math.abs(distinctTopology.bounds.minX),Math.abs(distinctTopology.bounds.maxX),Math.abs(distinctTopology.bounds.minZ),Math.abs(distinctTopology.bounds.maxZ))});
+ }
  const inner=Array.from({length:radialCount},(_,i)=>ringPoint(rotation+i/radialCount*TAU,innerRadius,identity,.2));
  const outer=Array.from({length:radialCount},(_,i)=>ringPoint(rotation+i/radialCount*TAU,outerRadius,identity,1.1));
  const paths=[];
