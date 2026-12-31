@@ -1333,3 +1333,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Fixed a release-blocking JavaScript temporal-dead-zone error in the open-world road ribbon loop. The road elevation profile is now computed immediately after the current road path is selected, before earthwork, emergency shoulder, shoulder and asphalt meshes consume it.
 - Keeps one profile calculation per road iteration and preserves the positive road-layer elevation values and legacy circuit behavior.
 - Added regression coverage asserting declaration order for all four rendered road layers.
+
+
+## Build 542 — destination-specific asphalt PBR response
+
+- Add an immutable road-material profile for each of the eleven destinations, with authored roughness, normal-map strength and asphalt texture repeat.
+- Feed the selected profile into the existing shared asphalt material. Preserve map-authored base colour, weather material registration, PC parallax occlusion, and shared road geometry/material batching.
+- The change varies surface response without adding road meshes, materials or draw calls. Runtime wet/dry appearance and target-PC shader cost still require browser and hardware inspection.
