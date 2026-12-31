@@ -1521,3 +1521,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Desktop retains 2 agents per tick during active driving and up to 8 while idle, bounded by the existing 4 ms scheduler budget. Mobile reduces to one agent when its measured average frame time exceeds 24 ms; otherwise it uses the existing two-agent ceiling and 1.5 ms budget.
 - The governor changes only QA scheduling, never player physics timestep or vehicle simulation. Invalid callback results are clamped to a safe minimum/maximum and callback failures fall back to the default budget.
 - Regression tests cover active/idle budgets, pressure throttling, and snapshot visibility. Target-device frame pacing still requires hardware profiling.
+
+
+## Build 571 — persistent QA event intelligence and coverage export
+
+- Adds a bounded 256-event rolling history for collision impacts, off-road entry/exit, drift entry/exit, recovery and non-finite simulation events, with map/agent identity, position, speed, damage and deviation.
+- Persists the event ring to a separate versioned browser-local key alongside the existing fleet checkpoint; invalid/corrupt event payloads are sanitized or ignored, and quota/permission failures are surfaced in diagnostics.
+- Exposes `eventHistory()`, `coverageByMap()` and `exportTelemetry()` through the isolated QA fleet runtime. The export includes per-map unique coverage cells, recent events and per-agent handling telemetry.
+- The ring is bounded to prevent unbounded storage growth; it is local-browser telemetry only, not uploaded to a backend. Long-duration storage quota and target-PC soak tests remain required.
