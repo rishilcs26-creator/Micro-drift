@@ -184,7 +184,7 @@ test('road surface elevation profile is initialized in parent scope before road-
 
 
 test('isolated 200-per-map QA fleet starts after open-world boot and stops on pagehide',()=>{
-  const fleetImport=main.indexOf("worldDriveQaFleetRuntime.js?v=build-573-worldwide-terrain-survey-1");
+  const fleetImport=main.indexOf("worldDriveQaFleetRuntime.js?v=build-573-worldwide-terrain-survey-1&build-578-surface-aware-swarm-1&build-582-live-world-collision-qa-1&build-583-open-world-road-and-physical-qa-1");
   const syncStart=main.indexOf("function syncQaFleetRuntime(){");
   const initStart=main.indexOf("async function init(){");
   const frameStart=main.indexOf("frame();",initStart);
@@ -219,4 +219,26 @@ test('autonomous QA fleet runs only in open-world mode and pauses for race mode'
   assert.ok(mode.includes('syncQaFleetRuntime()'),'mode changes must update QA fleet scheduling');
   const init=main.match(/async function init\(\)\{([\s\S]*?)\n\}/)?.[1]||'';
   assert.ok(init.includes('syncQaFleetRuntime()'),'initial mode must determine QA fleet startup');
+});
+
+
+test('QA fleet combines generated road ribbons, shared physical terrain and active-map collision grids',()=>{
+  const runtime=readFileSync(new URL('../src/worldDriveQaFleetRuntime.js',import.meta.url),'utf8');
+  assert.ok(runtime.includes("import {MAPS,buildOpenWorldGeometry} from './maps.js'"));
+  assert.ok(runtime.includes('createWorldDriveQaRoutePlans(layout.ribbons)'));
+  assert.ok(!runtime.includes('buildTrackGeometry')&&!runtime.includes('map.route'));
+  assert.ok(runtime.includes('createLandscapeApronPlan({roads:layout.roads,extent:5000,segments:256'));
+  assert.ok(runtime.includes('createOpenWorldGroundContactSampler({terrainHeightAt:apron.heightAt'));
+  assert.ok(runtime.includes('terrainHeightAt,terrainGradeAt'));
+  assert.ok(runtime.includes('surface:surfaceAt(engine.x,engine.z),surfaceAt,terrainHeightAt,terrainGradeAt'));
+  assert.ok(runtime.includes('mapCollisionQueries.has(mapId)'));
+  assert.ok(runtime.includes('routeIndex:state.routeIndex'));
+});
+
+
+test('both entrypoints request the current physical open-world QA build',()=>{
+  for(const [name,path] of [['open-world','../index.html'],['classic-race','../classic-race.html']]){
+    const html=readFileSync(new URL(path,import.meta.url),'utf8');
+    assert.ok(html.includes('build-583-open-world-road-and-physical-qa-1'),name+' entrypoint must bust the QA route module cache');
+  }
 });
