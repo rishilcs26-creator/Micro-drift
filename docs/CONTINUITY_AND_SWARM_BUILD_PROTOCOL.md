@@ -788,3 +788,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Geology outcrop placement previously scanned every accepted rock for every candidate. Replace the quadratic spacing pass with a deterministic 3×3 spatial-hash neighbourhood query at the minimum-spacing cell size.
 - Preserve sorted candidate order and the exact greedy spacing rule, while exposing candidate/check counts for build-time profiling.
 - Ensure a zero rock budget emits no candidates. Run focused and full exact-head regression before merge.
+
+
+## Session update — Build 566 road-band grade relaxation
+
+- Build 563 destination landforms merged as PR #909 (`1a9c226574317a5e21f6b0dd86191932ab9b7150`); exact-head regression passed and Pages deployment succeeded.
+- Build 565 exact-road-distance clamp alone still measured 0.195 m/m against the 0.18 target; a 65% safety factor alone did not fully resolve the transition test. The queue-relaxation alternative in PR #918 was global and risked flattening distant mountains.
+- Build 566 adapts that queue to a bounded 120–220 m road-distance band, relaxing only near-road vertices and smoothly restoring a permissive grade outside the band. It retains exact road-envelope checks for arbitrary samples and a 65% safety envelope.
+- Exact-head validation pending. Temporary queue/flag arrays are bounded by the 1025×1025 apron vertex count; target-PC build-time/VRAM profiling and browser visual inspection remain required.
