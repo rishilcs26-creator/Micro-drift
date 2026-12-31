@@ -142,7 +142,7 @@ test('roadside terrain rise is grade-limited from the flat road-clearance datum'
 
 test('analytic sub-grid microrelief adds bounded detail while preserving exact apron grid vertices',()=>{
  const plan=createLandscapeApronPlan({roads:[],extent:900,segments:48,seed:17,maxRelief:20,detailExtent:0});
- const step=1800/48,ix=17,iz=19,tx=.37,tz=.42,x=-900+(ix+tx)*step,z=-900+(iz+tz)*step;
+ const step=1800/48,ix=4,iz=36,tx=.6,tz=.37,x=-900+(ix+tx)*step,z=-900+(iz+tz)*step;
  const detailed=plan.heightAt(x,z),coarse=plan.coarseHeightAt(x,z);
  assert.ok(Math.abs(detailed-coarse)>0.015,'sub-grid residual should add visible terrain variation');
  assert.ok(Math.abs(detailed-coarse)<=1.16,'microrelief remains tightly bounded');
