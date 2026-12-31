@@ -781,3 +781,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Build 562 landform work is rebased onto the post-recovery mainline. It preserves startup ordering and boot-error stack reporting while adding eleven distinct terrain macro shapes and the final roadside grade clamp after microrelief.
 - The initial landform test failure measured 0.272 m/m against the configured 0.18 roadside limit; the final sampler clamps against interpolated road distance. Microrelief frequency and road fade were softened; detail-extent regression accounts for the 1.15 m bounded residual.
 - Build 563 exact-head validation pending. Browser map-to-map visual inspection and target-PC CPU/VRAM profiling remain required.
+
+
+## Build 565 — mountain profile startup scope repair
+
+- User runtime diagnostics identified `Can't find variable: mountainProfile` during world construction; missing player vehicle and simulation clock were downstream consequences.
+- Root cause: `const mountainProfile` was declared inside a nested map-specific block, then read later by the mountain belt/rock/cliff meshes outside that block.
+- Declare the binding at `buildWorld()` scope and assign it before mountain construction. Add a static regression for scope and initialization order; cache-bust both entrypoints.
+- Do not treat this as runtime-verified until the exact merged commit deploys and the user confirms successful launch.
