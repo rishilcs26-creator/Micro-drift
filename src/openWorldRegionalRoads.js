@@ -90,8 +90,8 @@ export function createOpenWorldRegionalRoadPlan({
    arterialCount:distinctTopology.paths.filter(p=>p.kind.includes('highway')||p.kind.includes('spine')||p.kind.includes('switchback')||p.kind.includes('parkway')).length,
    feederCount:distinctTopology.paths.filter(p=>p.kind.includes('connector')||p.kind.includes('access')).length,
    totalLength,bounds:distinctTopology.bounds,innerNodes:Object.freeze([]),
-   outerNodes:Object.freeze(Array.from({length:8},(_,i)=>point(Math.cos(i/8*TAU)*outerRadius,Math.sin(i/8*TAU)*outerRadius))),
-   outerRadius});
+   outerNodes:Object.freeze(Array.from({length:8},(_,i)=>point(Math.cos(i/8*TAU)*590,Math.sin(i/8*TAU)*590))),
+   outerRadius:590});
  }
  const inner=Array.from({length:radialCount},(_,i)=>ringPoint(rotation+i/radialCount*TAU,innerRadius,identity,.2));
  const outer=Array.from({length:radialCount},(_,i)=>ringPoint(rotation+i/radialCount*TAU,outerRadius,identity,1.1));
