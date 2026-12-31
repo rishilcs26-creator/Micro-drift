@@ -284,3 +284,11 @@ Update this handoff and the living system map after every meaningful integration
 - Validate fleet identity and cardinality, ordered agent records, cursor/step consistency, aggregate totals, counter bounds and unique coverage before restoring agent state.
 - Regression tests prove invalid records are rejected before any restore callback executes and valid checkpoint resume remains equivalent.
 - The QA fleet remains isolated and opt-in; no live player engine coupling or automatic 2,200-agent runtime is enabled.
+
+
+## Session update — 2026-12-31 (Build 498 per-agent QA telemetry snapshots)
+
+- Build 497 / PR #765 merged as 2dd222eea2bcf4a0cb50ea15abcb7da30ee3ad48; exact-commit Pages deployment run #52902346801 completed successfully, including original vehicle model installation and deployment.
+- Build 498 adds an on-demand immutable per-agent telemetry snapshot. It preserves stable map/agent ordering, exposes diagnostic counters and a sanitized copy of the last sample. Agent state and arbitrary callback fields are not exposed.
+- Regression tests cover stable ordering, nested immutability, state/payload isolation and callback-error summaries. Validate the exact branch head before merge.
+- Next: build isolated route/scenario adapters that consume these snapshots and exercise real terrain/road/handling APIs without sharing or mutating the live player engine. The 2,200 slots remain capacity infrastructure, not active simulation.
