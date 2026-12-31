@@ -181,3 +181,21 @@ test('road surface elevation profile is initialized in parent scope before road-
   assert.ok(roadLoop.includes('roadSurfaceElevation.asphalt'));
   assert.ok(!main.includes('roadSurfaceLevels'),'old block-scoped identifier must not remain');
 });
+
+
+test('isolated 200-per-map QA fleet starts only after successful world boot and stops on pagehide',()=>{
+  const fleetImport=main.indexOf("worldDriveQaFleetRuntime.js?v=build-567-map-wide-qa-fleet-1");
+  const fleetStart=main.indexOf("qaFleetRuntime.start()");
+  const frameStart=main.indexOf("frame();",main.indexOf("async function init()"));
+  assert.ok(fleetImport>=0,'runtime module must be imported');
+  assert.ok(frameStart>=0&&fleetStart>frameStart,'QA fleet must start after the player render loop');
+  assert.match(main,/agentsPerMap:200/);
+  assert.match(main,/maxStepsPerTick:mobileGraphics\?2:8/);
+  assert.match(main,/maxMillisecondsPerTick:mobileGraphics\?1\.5:4/);
+  assert.match(main,/state\.started&&!state\.paused/);
+  assert.match(main,/addEventListener\('pagehide',\(\)=>qaFleetRuntime\?\.stop\(\)/);
+  assert.match(main,/qaFleet:qaFleetRuntime\?\.snapshot\?\.\(\)\?\?null/);
+  for(const [name,html] of [['open-world',readFileSync(new URL('../index.html',import.meta.url),'utf8')],['classic-race',readFileSync(new URL('../classic-race.html',import.meta.url),'utf8')]]){
+    assert.match(html,/build-567-map-wide-qa-fleet-1/,name+' must request the fleet-enabled main module');
+  }
+});
