@@ -90,6 +90,19 @@ test('runtime terrain telemetry rejects negative and fractional index entries',(
  indices[1]=1.5;
  const snapshot=snapshotOpenWorldTerrainRuntime({plan,meshes,mapId:'integrity'});
  assert.equal(snapshot.invalidIndexValueCount,2);
+ assert.equal(snapshot.unsupportedIndexArrayTypeCount,1);
  assert.equal(snapshot.outOfRangeIndexCount,0);
+ assert.equal(snapshot.geometryStructureValid,false);
+});
+
+
+test('runtime terrain telemetry rejects unsupported position and index typed-array classes',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:1000,chunkSize:500}),meshes=sceneMeshes(plan);
+ const geometry=meshes.get(0).geometry;
+ geometry.attributes.position.array=new Float64Array(geometry.attributes.position.array);
+ geometry.index.array=new Float32Array(geometry.index.array);
+ const snapshot=snapshotOpenWorldTerrainRuntime({plan,meshes,mapId:'typed-array-integrity'});
+ assert.equal(snapshot.unsupportedPositionArrayTypeCount,1);
+ assert.equal(snapshot.unsupportedIndexArrayTypeCount,1);
  assert.equal(snapshot.geometryStructureValid,false);
 });
