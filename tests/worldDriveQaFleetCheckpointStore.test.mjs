@@ -166,6 +166,7 @@ test('QA fleet checkpoint store recovers the last known-good backup when primary
 test('QA fleet checkpoint store can recover backup if primary write was interrupted',()=>{
  const storage=fakeStorage(),store=createWorldDriveQaFleetCheckpointStore({storage});
  store.save(checkpoint);
+ store.save({...checkpoint,tick:5});
  storage.removeItem(store.key);
  assert.equal(store.has(),true);
  const recovered=store.loadResult();
@@ -186,7 +187,7 @@ test('QA fleet checkpoint store does not overwrite a valid backup with corrupt p
 test('QA fleet checkpoint store clear removes primary and recovery backup',()=>{
  const storage=fakeStorage(),store=createWorldDriveQaFleetCheckpointStore({storage});
  store.save(checkpoint);
- store.save({...checkpoint,tick:5,totalSteps:10,agents:checkpoint.agents.map(agent=>({...agent,steps:5}))});
+ store.save({...checkpoint,tick:5});
  assert.equal(store.has(),true);
  assert.deepEqual(store.clear(),{cleared:true,key:store.key,backupKey:store.backupKey});
  assert.equal(store.has(),false);
