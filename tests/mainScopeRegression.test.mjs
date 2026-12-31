@@ -504,3 +504,11 @@ test('domino, skid-mark and drift-spark mutable state belongs to the destination
  for(const name of ['dynamicDominoes','skidMarkMesh','skidMarkIndex','skidMarkClock','driftSparks','sparkClock'])assert.doesNotMatch(main,new RegExp('(?:^|\\n)\\s*(?:let|var)\\s+[^;\\n]*\\b'+name+'\\b'));
  assert.match(main,/setWorldEnvironmentState\('transientVisuals',createWorldTransientVisualState\(\)\)/);
 });
+
+
+test('live collision queries are resolved from the committed world bundle, not a shared alias',()=>{
+ assert.doesNotMatch(main,/OPEN_WORLD_COLLISION_QUERY/);
+ assert.match(main,/function getCommittedWorldResource\(key\)/);
+ assert.match(main,/function getWorldCollisionQuery\(\)\{return getCommittedWorldResource\('collision'\)\?\.query/);
+ assert.match(main,/colliders:activeGameMode==='openWorld'\?getWorldCollisionQuery\(\)/);
+});
