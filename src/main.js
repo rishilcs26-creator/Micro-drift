@@ -49,6 +49,8 @@ import {heightData as importedWaikiki03Height} from './importedHeightfields/waik
 import {heightData as importedWaikiki04Height} from './importedHeightfields/waikiki04.js?v=msp-imported-heightfields-1';
 import {heightData as importedWaikiki05Height} from './importedHeightfields/waikiki05.js?v=msp-imported-heightfields-1';
 import {heightData as importedWaikiki06Height} from './importedHeightfields/waikiki06.js?v=msp-imported-heightfields-1';
+import {heightData as importedAgumbeHeight} from './importedHeightfields/agumbe.js?v=msp-nine-imported-terrain-1';
+import {heightData as importedWaikiki07Height} from './importedHeightfields/waikiki07.js?v=msp-nine-imported-terrain-1';
 const IMPORTED_HEIGHT_DATA=Object.freeze({
  bigsur:{data:importedBigSurHeight,min:2.384,max:34.242},
  waikiki01:{data:importedWaikiki01Height,min:2.907,max:24.706},
@@ -102,7 +104,7 @@ import { shouldEmitSkidMarks } from './skidMarks.js?v=skid-trails-1';
 import { nearestRouteRecoveryPose } from './routeRecovery.js?v=nearest-route-recovery-1';
 import { checkpointRecoveryPose } from './checkpointRecovery.js?v=checkpoint-recovery-1';
 import { ApexModSystem } from './apexModSystem.js?v=garage-mod-41-kei-roll-cage-default-1';
-import { IMPORTED_MAPS, MAP_WORLD_SCALE, buildTrackGeometry, buildOpenWorldGeometry, isOnTrack } from './maps.js?v=msp-imported-destinations-1';
+import { IMPORTED_MAPS, MAP_WORLD_SCALE, buildTrackGeometry, buildOpenWorldGeometry, isOnTrack } from './maps.js?v=msp-nine-imported-destinations-2';
 import { createMspRoadGraph } from './mspRoadGraph.js?v=build-601-msp-road-graph-1';
 import { surveyRoute, formatRouteKm } from './routeSurvey.js?v=route-survey-1';
 import { createRouteGatePlan } from './routeGateSystem.js?v=checkpoint-recovery-1';
