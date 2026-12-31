@@ -88,7 +88,11 @@ export function createWheelGeometryDiagnostic(sourceDirectory,outputFile){
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const [source,output]=process.argv.slice(2);if(!source||!output){console.error('Usage: node scripts/diagnoseReferenceVehicleWheels.mjs <source-model-dir> <output-json>');process.exitCode=2;}
  else try{const report=createWheelGeometryDiagnostic(source,output);for(const v of report.vehicles){const isolation=v.wheelIsolation?.geometryIsolation;console.log(v.id+': '+v.totalTriangles+' triangles; geometry isolation '+(isolation?.valid?'PASS':'FAIL')+'; wheel triangles '+(v.wheelIsolation?.wheelTriangleCounts||[]).map(x=>x.name+'='+x.triangles).join(', '));
+ console.log('  assigned wheel components='+v.wheelIsolation?.assignedWheelComponentCount);
  for(const seed of v.wheelIsolation?.selectedWheelComponents||[]){
+  const assigned=(v.wheelIsolation?.assignedWheelComponents||[]).filter(item=>item.wheel===seed.wheel).map(item=>item.componentRoot);
+  console.log('  '+seed.wheel+' assigned roots='+assigned.join(','));
+ } for(const seed of v.wheelIsolation?.selectedWheelComponents||[]){
   console.log('  '+seed.wheel+' seed component='+seed.componentRoot+' triangles='+seed.triangles+' extent='+seed.extent.map(value=>value.toFixed(4)).join('x')+' nearbyCandidates='+seed.nearbyCandidateCount+' within60mm='+seed.nearbyCandidateCount060);
   const alternatives=(v.wheelIsolation?.wheelComponentCandidates||[]).filter(candidate=>candidate.nearestWheel===seed.wheel).sort((a,b)=>(a.nearestAnchorDistance??Infinity)-(b.nearestAnchorDistance??Infinity));
   for(const candidate of alternatives.filter(item=>(item.nearestAnchorDistance??Infinity)<=.06))console.log('    near60 component='+candidate.componentRoot+' triangles='+candidate.triangles+' extent='+candidate.extent.map(value=>value.toFixed(4)).join('x')+' anchorDistance='+(candidate.nearestAnchorDistance??0).toFixed(4));
