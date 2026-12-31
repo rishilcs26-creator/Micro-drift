@@ -39,7 +39,7 @@ import {createGpuFrameTimer} from './pcGpuFrameTimer.js?v=pc-gpu-frame-timer-dia
 import {createPCResolutionState,stepPCResolutionBudget,resetPCResolutionState} from './pcAdaptiveResolution.js?v=pc-adaptive-resolution-1';
 import {snapshotPCPerformanceTelemetry} from './pcPerformanceTelemetry.js?v=pc-performance-runtime-telemetry-1';
 import {createPCVehicleReflectionState,getPCVehicleReflectionProfile,configurePCVehicleReflections,bindPCVehicleReflectionMaterials,stepPCVehicleReflections,disposePCVehicleReflections} from './pcVehicleReflections.js?v=pc-reflection-lifecycle-rotation-2';
-import {loadReferenceVehicleModel,resetVehicleWheelEntries} from './referenceVehicleModels.js?v=build-244-vehicle-fetch-diagnostics-1&build-603-procedural-launch-fallback-1&build-603-vehicle-runtime-diagnostics-1';
+import {loadReferenceVehicleModel,resetVehicleWheelEntries} from './referenceVehicleModels.js?v=build-244-vehicle-fetch-diagnostics-1&build-603-procedural-launch-fallback-1&build-603-vehicle-runtime-diagnostics-1&build-611-device-aware-vehicle-reload-1';
 import {sampleVehicleVisualGroundOffset} from './vehicleGrounding.js?v=terrain-grounded-vehicle-offset-1';
 
 
@@ -2763,7 +2763,7 @@ function replaceLiveVehicle(){
   const nextCar=makeCar(selectedVehicleId);nextCar.position.copy(position);nextCar.rotation.copy(rotation);
   scene.remove(oldCar);
   disposeSceneResources(oldCar);
-  car=nextCar;scene.add(car);car.userData.referenceModelPromise=loadReferenceVehicleModel(car,selectedVehicleId,{THREE,enableWheelSegmentation:true,mobileOptimized:false});if(mobileGraphics){const mobileFinishTarget=car;applyMobileMetallicFlakes(mobileFinishTarget,mobilePerformanceState.qualityTier);applyMobileVehicleReflectionGrade(mobileFinishTarget,mobilePerformanceState.qualityTier);Promise.resolve(mobileFinishTarget.userData.referenceModelPromise).then(()=>{if(car===mobileFinishTarget){applyMobileMetallicFlakes(mobileFinishTarget,mobilePerformanceState.qualityTier);applyMobileVehicleReflectionGrade(mobileFinishTarget,mobilePerformanceState.qualityTier);}}).catch(()=>{});}if(pcGraphicsDevice)applyPCMetallicFlakes(car,pcGraphicsProfile);if(pcGraphicsDevice)applyPCTextureFiltering(renderer,car,pcGraphicsProfile);if(pcGraphicsDevice)bindPCVehicleReflectionMaterials(pcVehicleReflectionState,car);
+  car=nextCar;scene.add(car);car.userData.referenceModelPromise=loadReferenceVehicleModel(car,selectedVehicleId,{THREE,enableWheelSegmentation:true,mobileOptimized:mobileGraphics});if(mobileGraphics){const mobileFinishTarget=car;applyMobileMetallicFlakes(mobileFinishTarget,mobilePerformanceState.qualityTier);applyMobileVehicleReflectionGrade(mobileFinishTarget,mobilePerformanceState.qualityTier);Promise.resolve(mobileFinishTarget.userData.referenceModelPromise).then(()=>{if(car===mobileFinishTarget){applyMobileMetallicFlakes(mobileFinishTarget,mobilePerformanceState.qualityTier);applyMobileVehicleReflectionGrade(mobileFinishTarget,mobilePerformanceState.qualityTier);}}).catch(()=>{});}if(pcGraphicsDevice)applyPCMetallicFlakes(car,pcGraphicsProfile);if(pcGraphicsDevice)applyPCTextureFiltering(renderer,car,pcGraphicsProfile);if(pcGraphicsDevice)bindPCVehicleReflectionMaterials(pcVehicleReflectionState,car);
 }
 function selectVehicle(id){
   if(!VEHICLES[id]||id===selectedVehicleId)return;
@@ -2971,7 +2971,7 @@ async function launchSelectedGame(){
       }
       if(vehicleResult?.loaded&&launchCar.userData.referenceModelLoaded)break;
       if(vehicleResult?.reason==='stale'&&attempt===0&&launchCar===car){
-        launchCar.userData.referenceModelPromise=loadReferenceVehicleModel(launchCar,selectedVehicleId,{THREE,enableWheelSegmentation:true,mobileOptimized:false});
+        launchCar.userData.referenceModelPromise=loadReferenceVehicleModel(launchCar,selectedVehicleId,{THREE,enableWheelSegmentation:true,mobileOptimized:mobileGraphics});
         continue;
       }
       break;
