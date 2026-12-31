@@ -2,18 +2,39 @@
 // Buildings are measured in metres and remain scenery-only.
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const PALETTES=Object.freeze({
- desk:Object.freeze({wall:0x777b79,stone:0x343a3d,glass:0x78949a,roof:0x3a4144,warm:0xb18a58,dark:0x1c2428,roofStyle:'gable',detailStyle:'porch'}),
- pencil:Object.freeze({wall:0xb8b0a0,stone:0x777b70,glass:0x6f9ca8,roof:0x344a58,warm:0xd1a46b,dark:0x28363a,roofStyle:'flat',detailStyle:'balcony'}),
- domino:Object.freeze({wall:0xb8794d,stone:0x75452f,glass:0x78949a,roof:0x713e2e,warm:0xd49a57,dark:0x392b24,roofStyle:'parapet',detailStyle:'chimney'}),
- watch:Object.freeze({wall:0x4d5a4c,stone:0x303b35,glass:0x6e8980,roof:0x26332d,warm:0x92734d,dark:0x1c2924,roofStyle:'cabin',detailStyle:'timber'}),
- painter:Object.freeze({wall:0x9dada7,stone:0x667b7b,glass:0x79a5b0,roof:0x465c68,warm:0xb8a16f,dark:0x263b43,roofStyle:'pavilion',detailStyle:'balcony'}),
- vinyl:Object.freeze({wall:0xc6a879,stone:0x96764e,glass:0x76a6ae,roof:0x6d5540,warm:0xd39a61,dark:0x493a2d,roofStyle:'mediterranean',detailStyle:'porch'}),
- carpenter:Object.freeze({wall:0x795b42,stone:0x51463a,glass:0x78999a,roof:0x303c35,warm:0xa77a4b,dark:0x252a24,roofStyle:'timber',detailStyle:'porch'}),
- scholar:Object.freeze({wall:0x925b49,stone:0x66564c,glass:0x75969a,roof:0x41484c,warm:0xc19a67,dark:0x302c2a,roofStyle:'heritage',detailStyle:'cornice'}),
- mechanic:Object.freeze({wall:0x737c80,stone:0x444e52,glass:0x7899a6,roof:0x303a40,warm:0x9b8b6e,dark:0x20292e,roofStyle:'industrial',detailStyle:'loading'}),
- breakfast:Object.freeze({wall:0xb6a17b,stone:0x85765d,glass:0x8ba5a0,roof:0x66604d,warm:0xc89c60,dark:0x3b3930,roofStyle:'barn',detailStyle:'loft'}),
- attic:Object.freeze({wall:0x777d82,stone:0x454c52,glass:0x7898a5,roof:0x303a45,warm:0xb18a61,dark:0x222c34,roofStyle:'frontier',detailStyle:'chimney'})
+ desk:Object.freeze({wall:0x777b79,stone:0x343a3d,glass:0x78949a,roof:0x3a4144,warm:0xb18a58,dark:0x1c2428,roofStyle:'gable',detailStyle:'porch',windowStyle:'ribbon'}),
+ pencil:Object.freeze({wall:0xb8b0a0,stone:0x777b70,glass:0x6f9ca8,roof:0x344a58,warm:0xd1a46b,dark:0x28363a,roofStyle:'flat',detailStyle:'balcony',windowStyle:'panoramic'}),
+ domino:Object.freeze({wall:0xb8794d,stone:0x75452f,glass:0x78949a,roof:0x713e2e,warm:0xd49a57,dark:0x392b24,roofStyle:'parapet',detailStyle:'chimney',windowStyle:'punched'}),
+ watch:Object.freeze({wall:0x4d5a4c,stone:0x303b35,glass:0x6e8980,roof:0x26332d,warm:0x92734d,dark:0x1c2924,roofStyle:'cabin',detailStyle:'timber',windowStyle:'vertical'}),
+ painter:Object.freeze({wall:0x9dada7,stone:0x667b7b,glass:0x79a5b0,roof:0x465c68,warm:0xb8a16f,dark:0x263b43,roofStyle:'pavilion',detailStyle:'balcony',windowStyle:'clerestory'}),
+ vinyl:Object.freeze({wall:0xc6a879,stone:0x96764e,glass:0x76a6ae,roof:0x6d5540,warm:0xd39a61,dark:0x493a2d,roofStyle:'mediterranean',detailStyle:'porch',windowStyle:'bay'}),
+ carpenter:Object.freeze({wall:0x795b42,stone:0x51463a,glass:0x78999a,roof:0x303c35,warm:0xa77a4b,dark:0x252a24,roofStyle:'timber',detailStyle:'porch',windowStyle:'corner'}),
+ scholar:Object.freeze({wall:0x925b49,stone:0x66564c,glass:0x75969a,roof:0x41484c,warm:0xc19a67,dark:0x302c2a,roofStyle:'heritage',detailStyle:'cornice',windowStyle:'arched'}),
+ mechanic:Object.freeze({wall:0x737c80,stone:0x444e52,glass:0x7899a6,roof:0x303a40,warm:0x9b8b6e,dark:0x20292e,roofStyle:'industrial',detailStyle:'loading',windowStyle:'industrial'}),
+ breakfast:Object.freeze({wall:0xb6a17b,stone:0x85765d,glass:0x8ba5a0,roof:0x66604d,warm:0xc89c60,dark:0x3b3930,roofStyle:'barn',detailStyle:'loft',windowStyle:'farm'}),
+ attic:Object.freeze({wall:0x777d82,stone:0x454c52,glass:0x7898a5,roof:0x303a45,warm:0xb18a61,dark:0x222c34,roofStyle:'frontier',detailStyle:'chimney',windowStyle:'slit'})
 });
+const WINDOW_LAYOUTS=Object.freeze({
+ ribbon:Object.freeze({offsets:Object.freeze([-.28,.28]),width:.22,height:.26,centerY:.66,projection:0}),
+ panoramic:Object.freeze({offsets:Object.freeze([-.25,.25]),width:.29,height:.42,centerY:.59,projection:.04}),
+ punched:Object.freeze({offsets:Object.freeze([-.32,.32]),width:.15,height:.3,centerY:.59,projection:0}),
+ vertical:Object.freeze({offsets:Object.freeze([-.25,.25]),width:.13,height:.54,centerY:.6,projection:0}),
+ clerestory:Object.freeze({offsets:Object.freeze([-.32,.32]),width:.19,height:.2,centerY:.79,projection:0}),
+ bay:Object.freeze({offsets:Object.freeze([-.27,.27]),width:.2,height:.4,centerY:.6,projection:.38}),
+ corner:Object.freeze({offsets:Object.freeze([-.32,.32]),width:.2,height:.34,centerY:.61,projection:.08}),
+ arched:Object.freeze({offsets:Object.freeze([-.28,.28]),width:.18,height:.36,centerY:.61,projection:0}),
+ industrial:Object.freeze({offsets:Object.freeze([-.35,.35]),width:.14,height:.26,centerY:.68,projection:0}),
+ farm:Object.freeze({offsets:Object.freeze([-.3,.3]),width:.2,height:.3,centerY:.61,projection:0}),
+ slit:Object.freeze({offsets:Object.freeze([-.28,.28]),width:.25,height:.12,centerY:.73,projection:0})
+});
+export function getOpenWorldArchitectureWindowLayout(destinationId='desk',width=20,height=10){
+ if(!Number.isFinite(width)||!Number.isFinite(height)||width<=0||height<=0)throw new RangeError('Architecture window dimensions must be positive finite numbers');
+ const palette=PALETTES[destinationId]||DEFAULT_PALETTE,layout=WINDOW_LAYOUTS[palette.windowStyle]||WINDOW_LAYOUTS.ribbon;
+ return Object.freeze(layout.offsets.map(offset=>Object.freeze({
+  along:offset*width,width:layout.width*width,height:layout.height*height,centerY:.7+layout.centerY*height,
+  projection:layout.projection,style:palette.windowStyle
+ })));
+}
 const DEFAULT_PALETTE=PALETTES.desk;
 export function getOpenWorldArchitecturePalette(destinationId='desk'){
  const id=Object.hasOwn(PALETTES,destinationId)?destinationId:'desk';
@@ -93,7 +114,33 @@ export function buildOpenWorldArchitecture({plan,addBox,mat}){
     const [px,pz]=point(side*(w*.5),0);addBox(.32,.72,d+1,stone,px,.7+h+.56,pz,0,yaw,0);
    }
   }
-  {const [fx,fz]=point(0,d/2+.1);addBox(w*.72,h*.48,.18,glass,fx,.7+h*.52,fz,0,yaw,0);}
+  const windows=getOpenWorldArchitectureWindowLayout(plan.palette?.destinationId||plan.destinationId||'desk',w,h);
+  for(const window of windows){
+   const [fx,fz]=point(window.along,d/2+.12+window.projection),wy=window.centerY,ww=window.width,wh=window.height,frame=.22;
+   addBox(ww,wh,.16,glass,fx,wy,fz,0,yaw,0);
+   for(const side of [-1,1]){
+    const [jx,jz]=point(window.along+side*(ww*.5+frame*.5),d/2+.22+window.projection);
+    addBox(frame,wh+frame*2,.24,warm,jx,wy,jz,0,yaw,0);
+   }
+   for(const edge of [-1,1]){
+    const [tx,tz]=point(window.along,d/2+.22+window.projection);
+    addBox(ww+frame*2,frame,.24,stone,tx,wy+edge*(wh*.5+frame*.5),tz,0,yaw,0);
+   }
+   if(window.style==='industrial'||window.style==='farm'){
+    const [mx,mz]=point(window.along,d/2+.25+window.projection);
+    addBox(.12,wh,.26,warm,mx,wy,mz,0,yaw,0);
+    addBox(ww,.12,.26,warm,mx,wy,mz,0,yaw,0);
+   }
+   if(window.style==='arched'){
+    const [hx,hz]=point(window.along,d/2+.24);
+    addBox(ww+frame*2,.18,.24,warm,hx,wy+wh*.5+frame,hz,0,yaw,0);
+   }
+  }
+  const doorSide=0;
+  const [doorX,doorZ]=point(doorSide*w,d/2+.23);
+  addBox(w*.18,h*.44,.2,dark,doorX,.7+h*.22,doorZ,0,yaw,0);
+  const [lintelX,lintelZ]=point(doorSide*w,d/2+.24);
+  addBox(w*.2,.28,.24,warm,lintelX,.7+h*.45,lintelZ,0,yaw,0);
   for(const side of [-1,1]){
    const [px,pz]=point(side*(w*.43),d/2+.2);
    addBox(.62,h*.9,.48,stone,px,.7+h*.5,pz,0,yaw,0);
