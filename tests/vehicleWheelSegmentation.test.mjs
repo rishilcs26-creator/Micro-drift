@@ -188,3 +188,100 @@ test('geometry isolation report fails closed when calibrated tyre envelopes clip
   assert.equal(result.isolatedTriangleCount,0);
   assert.equal(result.bodyTriangleCount,60);
 });
+
+
+test('wheel analysis exposes selected seed components and nearby alternatives for forensic review',()=>{
+  const wheelCenters={
+    frontLeft:[-.32,-.1,-.2],frontRight:[-.32,-.1,.2],
+    rearLeft:[.32,-.1,-.2],rearRight:[.32,-.1,.2]
+  };
+  const result=analyzeReferenceWheelGeometry(combinedGeometry(Math.PI/2),{
+    rotationY:Math.PI/2,wheelCenters
+  });
+  assert.equal(result.loaded,true,result.reason);
+  assert.equal(result.selectedWheelComponents.length,4);
+  assert.equal(new Set(result.selectedWheelComponents.map(item=>item.componentRoot)).size,4);
+  assert.ok(result.selectedWheelComponents.every(item=>item.triangles>=12));
+  assert.equal(result.wheelComponentCandidates.length,4);
+  assert.deepEqual(result.selectedWheelComponents.map(item=>item.wheel),[
+    'rearLeft','rearRight','frontLeft','frontRight'
+  ]);
+  assert.ok(result.selectedWheelComponents.every(item=>item.nearbyCandidateCount===1));
+});
+
+
+test('multi-island wheel grouping supports a strict 60 mm centre gate',()=>{
+  const best=new Map([
+    ['rearLeft',{root:1,center:[-.32,-.1,-.2]}],
+    ['rearRight',{root:2,center:[-.32,-.1,.2]}],
+    ['frontLeft',{root:3,center:[.32,-.1,-.2]}],
+    ['frontRight',{root:4,center:[.32,-.1,.2]}]
+  ]);
+  const candidates=[
+    {root:1,center:[-.32,-.1,-.2]},
+    {root:2,center:[-.32,-.1,.2]},
+    {root:3,center:[.32,-.1,-.2]},
+    {root:4,center:[.32,-.1,.2]},
+    {root:10,center:[.35,-.1,-.2]},
+    {root:11,center:[.39,-.1,-.2]},
+    {root:12,center:[.42,-.1,-.2]}
+  ];
+  const assignments=assignWheelComponentRootsToAnchors(candidates,best,{
+    includeNearbyComponents:true,maxCenterDistance:.06
+  });
+  assert.equal(assignments.size,5);
+  assert.equal(assignments.get(10),2);
+  assert.equal(assignments.has(11),false);
+  assert.equal(assignments.has(12),false);
+  assert.equal(new Set(assignments.values()).size,4);
+});
+
+test('multi-island wheel grouping rejects an unsafe centre tolerance above 120 mm',()=>{
+  const best=new Map([['frontLeft',{root:1,center:[-.32,-.1,-.2]}]]);
+  assert.throws(()=>assignWheelComponentRootsToAnchors([],best,{maxCenterDistance:.121}),/between 0 and 0.12/);
+});
+
+
+function multiIslandWheelGeometry(rotationY=0) {
+  const positions=[],indices=[];
+  appendBox(positions,indices,[0,.3,0],[.9,.36,1.45]);
+  const longAxisIsX=Math.abs(rotationY)>.1;
+  for(const longitudinal of [-.32,.32])for(const lateral of [-.2,.2]){
+    const center=longAxisIsX?[longitudinal,-.1,lateral]:[lateral,-.1,longitudinal];
+    appendBox(positions,indices,center,[.1,.11,.09]);
+    // A separate tyre/rim sub-island close to the wheel centre.
+    const accessory=longAxisIsX?[longitudinal+.03,-.1,lateral]:[lateral+.03,-.1,longitudinal];
+    appendBox(positions,indices,accessory,[.04,.04,.04]);
+    // A body/fender fragment that lies within the broad cylinder but outside
+    // the strict 60 mm component-centre gate must stay on the chassis.
+    const bodyFragment=longAxisIsX?[longitudinal+.09,-.1,lateral]:[lateral+.09,-.1,longitudinal];
+    appendBox(positions,indices,bodyFragment,[.025,.025,.025]);
+  }
+  const values=new Float32Array(positions);
+  const attribute={count:values.length/3,getX:i=>values[i*3],getY:i=>values[i*3+1],getZ:i=>values[i*3+2]};
+  return {getAttribute:name=>name==='position'?attribute:null,index:{array:new Uint32Array(indices),count:indices.length}};
+}
+
+test('multi-island analysis recovers nearby wheel parts but leaves adjacent body fragments on chassis',()=>{
+  const result=analyzeReferenceWheelGeometry(multiIslandWheelGeometry(),{rotationY:0});
+  assert.equal(result.loaded,true,result.reason);
+  assert.equal(result.assignedWheelComponentCount,8);
+  assert.deepEqual(result.wheelTriangleCounts.map(item=>item.triangles),[24,24,24,24]);
+  assert.equal(result.isolatedTriangleCount,96);
+  assert.equal(result.bodyTriangleCount,60);
+  assert.equal(result.geometryIsolation.valid,true);
+});
+
+test('multi-island analysis preserves four-wheel identity on a rotated longitudinal axis',()=>{
+  const wheelCenters={
+    frontLeft:[-.32,-.1,-.2],frontRight:[-.32,-.1,.2],
+    rearLeft:[.32,-.1,-.2],rearRight:[.32,-.1,.2]
+  };
+  const result=analyzeReferenceWheelGeometry(multiIslandWheelGeometry(Math.PI/2),{
+    rotationY:Math.PI/2,wheelCenters
+  });
+  assert.equal(result.loaded,true,result.reason);
+  assert.equal(result.assignedWheelComponentCount,8);
+  assert.deepEqual(result.wheelTriangleCounts.map(item=>item.triangles),[24,24,24,24]);
+  assert.equal(result.bodyTriangleCount,60);
+});

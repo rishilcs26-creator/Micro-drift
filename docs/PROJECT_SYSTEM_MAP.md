@@ -45,6 +45,16 @@
 - Low-relief destinations (relief below 28) use a 40-unit minimum, matching the generator's validation floor; the former 35-unit caller value caused the reported startup exception.
 - Regression tests cover low-relief imported destinations, threshold boundaries, built-in relief profiles and invalid/non-finite relief fallback.
 
+## JDM wheel-articulation forensic gate — Build 259
+
+- The pinned original JDM PC GLB is 746,862 triangles across 782 disconnected indexed-geometry components; its source SHA-256 is recorded in `docs/REFERENCE_GLB_WHEEL_CALIBRATION.md`.
+- The original-asset CI recovery test reports four wheel regions with geometry isolation passing, and verifies each recovered wheel rotates around its own pivot without moving the chassis mesh. Multi-island recovery is additionally tested with synthetic wheel subassemblies and adjacent fender fragments; the latter must remain on the chassis. This is still not visual proof for every original-asset triangle.
+- Build 259 extends the offline geometry report with each selected wheel seed component's root ID, triangle count, measured extent, and the number of competing components near its calibrated anchor. The report also retains the filtered candidate list and nearest-anchor distances.
+- Initial Build 259 JDM measurements show 14–18 nearby candidate islands per wheel, while selected seed extents are substantially smaller than a full tyre/rim envelope. The one-seed-per-wheel assumption is therefore under review; a passing pivot test alone cannot certify the selected component is the complete wheel assembly.
+- Build 259's original-asset report shows 8–13 JDM components within 60 mm of each calibrated wheel centre, indicating the single-seed recovery was discarding nearby wheel subassemblies. Live recovery now groups candidate components only within a strict 60 mm centre gate, then clips every triangle to the fixed calibrated tyre cylinder; ambiguous or farther islands remain on the chassis.
+- These measurements expose a false-positive seed (for example, a compact body/fender island) before changing wheel segmentation. Keep the source GLB immutable; do not widen wheel envelopes or attach nearby components without evidence.
+- Browser visual review remains a separate gate. On touch devices the runtime intentionally selects the static mobile LOD; PC articulation is exercised only on the original desktop GLB path.
+
 ## Product north star
 
 - **Latest architecture direction:** MSP (MACRO DRIFT Map System Project), the integrated architecture for building, streaming, simulating and validating nine active imported destinations.
