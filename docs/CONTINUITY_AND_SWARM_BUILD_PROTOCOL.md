@@ -456,3 +456,6 @@ Update this handoff and the living system map after every meaningful integration
 
 - Follow-up hardening: wall-time accounting now starts before desired-candidate collection, so grid scans and neighbour relaxation are included in the soft allowance. Injected clock readings must be finite; backward readings are clamped to the last observed value to preserve monotonic elapsed-time accounting.
 - Added regressions for non-finite clocks and backward-clock clamping. A single synchronous chunk remains indivisible and can overrun the allowance.
+
+
+- Exact-boundary correction: the wall-time exceeded flag now reflects whether candidates were actually deferred by the time cap, not only whether elapsed time was strictly greater than the allowance. A regression covers the exact-equality boundary.
