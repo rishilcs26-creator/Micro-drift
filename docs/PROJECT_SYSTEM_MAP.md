@@ -1530,3 +1530,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Off-road and shoulder profiles run controlled, periodic lateral probes; drift-entry agents exercise handbrake cornering; high-speed agents stress straights and braking; slalom agents test alternating lateral transitions.
 - Export the active profile in immutable per-agent telemetry and add runtime regression coverage proving all six profiles are represented without finite-state faults.
 - Refresh the nested fleet-runtime module URL, main-module import URL and both HTML entrypoint cache tokens. Exact-head CI and Pages deployment are required; target-PC CPU/GPU impact and browser-visible behaviour still require hardware validation.
+
+
+## Build 572 — persistent QA event intelligence and coverage export
+
+- Adds a bounded 256-event rolling history for collision impacts, off-road entry/exit, drift entry/exit, recovery and non-finite simulation events, with map/agent identity, driving profile, position, speed, damage and deviation.
+- Persists the event ring to a separate versioned browser-local key alongside the existing fleet checkpoint; invalid/corrupt event payloads are sanitized or ignored, and quota/permission failures are surfaced in diagnostics.
+- Exposes `eventHistory()`, `coverageByMap()` and `exportTelemetry()` through the isolated QA fleet runtime. The export includes per-map unique coverage cells, recent events and per-agent handling telemetry.
+- The ring is bounded to prevent unbounded storage growth; it is local-browser telemetry only, not uploaded to a backend. Long-duration storage quota and target-PC soak tests remain required.
