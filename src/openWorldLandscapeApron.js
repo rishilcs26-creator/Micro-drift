@@ -3,10 +3,11 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 // reducing abrupt slope changes where regional relief fades into flat road and map-edge zones.
 export const sampleLandscapeApronFade=(distance,start,end)=>{
  if(![distance,start,end].every(Number.isFinite)||end<=start)throw new RangeError('Landscape fade bounds must be finite and increasing');
- const t=clamp((distance-start)/(end-start),0,1);
- return t*t*t*(t*(t*6-15)+10);
+ return sampleLandscapeApronBlend((distance-start)/(end-start));
 };
-const smooth=t=>{t=clamp(t,0,1);return t*t*t*(t*(t*6-15)+10);};
+// One quintic blend curve is shared by all terrain transition layers.
+export const sampleLandscapeApronBlend=t=>{t=clamp(t,0,1);return t*t*t*(t*(t*6-15)+10);};
+const smooth=sampleLandscapeApronBlend;
 import { distanceToRoadEnvelope } from './openWorldRoadSafety.js?v=roadside-safety-envelope-1';
 import { sampleOpenWorldLandform, OPEN_WORLD_LANDFORMS } from './openWorldLandforms.js?v=domain-warped-fbm-2';
 export function createLandscapeApronPlan({roads=[],pads=[],extent=1600,segments=160,seed=1,roadClearance=42,maxRelief=56,edgeFade=190,detailExtent=520,detailSeed=seed,detailRoadClearance=32,detailMaxRelief=13,maxRoadsideGrade=.18,landform='glaciated-valley'}={}){
