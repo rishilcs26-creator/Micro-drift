@@ -345,3 +345,12 @@ Update this handoff and the living system map after every meaningful integration
 
 
 - Follow-up hardening: `poll()` now emits only fresh completed GPU samples and returns null while queries remain pending. The historical `lastFrameMs` remains readable, but is not replayed into the adaptive-resolution controller on every animation frame.
+
+
+## Session update — 2026-12-31 (Build 506 QA checkpoint numeric integrity)
+
+- Tightened persisted fleet counter validation to non-negative safe integers, including tick, total steps/errors, cursor, agents-per-map, per-agent steps/errors/non-finite/off-road counts and collision totals.
+- Collision totals are now required to be integer counts; fractional values and unsafe magnitudes are rejected on both save and load.
+- Added save/load regressions for unsafe magnitudes and fractional collision counts.
+- This protects numeric representation and schema integrity; it does not certify the physical accuracy of telemetry supplied by a QA adapter.
+- Full exact-head validation is required before merge.
