@@ -138,3 +138,28 @@ test('failed terrain chunk rebuild leaves the active LOD state unchanged and ret
  assert.equal(rebuilt.length,1);
  assert.equal(plan.getCurrentLod(rebuilt[0].id),rebuilt[0].lod);
 });
+
+test('terrain LOD stats report active and desired geometry memory across budgeted rebuilds',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:2000,chunkSize:500,segments:[32,16,8,4],thresholds:[600,1200,1800]});
+ const initial=plan.getStats();
+ assert.equal(initial.chunkCount,64);
+ assert.equal(initial.pendingChunks,0);
+ assert.equal(initial.lodCounts.reduce((sum,count)=>sum+count,0),64);
+ assert.ok(initial.activeGeometryBytes>0);
+ assert.equal(initial.activeGeometryBytes,initial.desiredGeometryBytes);
+ assert.equal(initial.queuedReplacementBytes,0);
+ plan.updateBudgeted(1750,0,{maxBuilds:1});
+ const queued=plan.getStats();
+ assert.ok(queued.pendingChunks>0);
+ assert.equal(queued.pendingChunks,plan.getPendingCount());
+ assert.equal(queued.lodCounts.reduce((sum,count)=>sum+count,0),64);
+ assert.ok(queued.desiredGeometryBytes>0);
+ assert.ok(queued.queuedReplacementBytes>=0);
+ assert.ok(Object.isFrozen(queued)&&Object.isFrozen(queued.lodCounts));
+ let guard=0;
+ while(plan.getPendingCount()>0&&guard++<100)plan.updateBudgeted(1750,0,{maxBuilds:4});
+ const settled=plan.getStats();
+ assert.equal(settled.pendingChunks,0);
+ assert.equal(settled.activeGeometryBytes,settled.desiredGeometryBytes);
+ assert.equal(settled.queuedReplacementBytes,0);
+});
