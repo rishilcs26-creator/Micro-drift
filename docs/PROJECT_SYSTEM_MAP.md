@@ -1326,3 +1326,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Raise the per-tick geometry byte ceiling to 4.5 MiB (4,718,592 bytes), sufficient for the largest position/normal/index buffer estimate. Keep the existing two-chunk and 3 ms wall-time caps; these limits prevent an unbounded rebuild burst but do not replace target-PC profiling.
 - Expand the terrain LOD planner's accepted segment ceiling to 256 and add 257×257 sample parity plus runtime integration coverage.
 - This is a PC-first near-field fidelity increase. Increased CPU normal generation, geometry residency and VRAM are expected; no performance improvement is claimed.
+
+
+## Build 534 — road surface startup temporal-dead-zone fix
+
+- Fixed a release-blocking JavaScript temporal-dead-zone error in the open-world road ribbon loop. The road elevation profile is now computed immediately after the current road path is selected, before earthwork, emergency shoulder, shoulder and asphalt meshes consume it.
+- Keeps one profile calculation per road iteration and preserves the positive road-layer elevation values and legacy circuit behavior.
+- Added regression coverage asserting declaration order for all four rendered road layers.

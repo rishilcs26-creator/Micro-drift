@@ -97,3 +97,18 @@ test('live vehicle replacement disposes its complete resource graph as one dedup
   assert.ok(!match[1].includes('oldCar.traverse('),'vehicle teardown must not dispose shared resources one object at a time');
   assert.ok(match[1].indexOf('scene.remove(oldCar)')<match[1].indexOf('disposeSceneResources(oldCar)'));
 });
+
+
+test('road surface elevation profile is initialized before every road layer consumes it',()=>{
+  const loopStart=main.indexOf('for(let i=0;i<roadPaths.length;i++){');
+  const profileDeclaration=main.indexOf('const roadSurfaceLevels=getRoadSurfaceElevationProfile(openWorldLayout);',loopStart);
+  const earthworkUse=main.indexOf('roadSurfaceLevels.earthwork',loopStart);
+  const emergencyUse=main.indexOf('roadSurfaceLevels.emergencyShoulder',loopStart);
+  const shoulderUse=main.indexOf('roadSurfaceLevels.shoulder',loopStart);
+  const asphaltUse=main.indexOf('roadSurfaceLevels.asphalt',loopStart);
+  assert.ok(loopStart>=0&&profileDeclaration>loopStart,'profile is declared within the road ribbon loop');
+  for(const [label,use] of [['earthwork',earthworkUse],['emergency shoulder',emergencyUse],['shoulder',shoulderUse],['asphalt',asphaltUse]]){
+    assert.ok(use>profileDeclaration,profileDeclaration+' must precede '+label+' use');
+  }
+  assert.equal((main.slice(loopStart,main.indexOf('// Two lightweight overhead bridge portals',loopStart)).match(/const roadSurfaceLevels=/g)||[]).length,1,'one profile per road iteration');
+});

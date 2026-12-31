@@ -654,3 +654,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Rebased the 256-segment terrain fidelity work onto the latest mainline after facade-system integration.
 - The nearest 1 km terrain chunk tier is 256 segments, with `[256,128,64,32]` levels. Per-tick geometry byte ceiling is 4.5 MiB; two-build and 3 ms wall-time caps remain in place.
 - Terrain planner accepts up to 256 segments; tests cover the 257×257 highest-detail grid and shared height sampler. Exact-head regression validation is required before merge. Runtime visual inspection and target-PC CPU/VRAM benchmarking remain outstanding.
+
+
+## Hotfix 534 — road surface elevation initialization
+
+- User reported `3D START ERROR: Cannot access 'roadSurfaceLevels' before initialization`.
+- Root cause confirmed in `src/main.js`: `roadSurfaceLevels` was declared with `const` after the earthwork and emergency shoulder branches, but those branches already read `.earthwork` and `.emergencyShoulder`. This is a temporal-dead-zone ReferenceError and aborts scene startup.
+- Hotfix branch `hotfix/534-road-surface-levels-tdz` moves the single per-road profile initialization directly below `const path=roadPaths[i]`, before every use. Regression test verifies ordering for earthwork, emergency shoulder, shoulder and asphalt.
+- Must pass exact-head syntax and full regression validation before merge; then verify Pages deployment for exact merged SHA. Do not offer a preview until deployment succeeds.
