@@ -39,6 +39,8 @@ test('all eleven maps include remote access and mixed-use settlement fabric in t
   assert.equal(p.ribbons.filter(x=>x.kind==='remote-highland-loop').length,1,map.id);
   assert.equal(p.ribbons.filter(x=>x.kind==='settlement-main-street').length,8,map.id);
   assert.equal(p.ribbons.filter(x=>x.kind==='settlement-gateway').length,32,map.id);
+  const loopCorners=new Set(p.outerSettlementRoads.paths.filter(x=>x.kind==='outer-settlement-loop').flatMap(x=>x.points.map(point=>point.join(','))));
+  assert.ok(p.settlementFabric.paths.filter(x=>x.kind==='settlement-gateway').every(path=>loopCorners.has(path.points.at(-1).join(','))),map.id+' settlement gateways must terminate on the existing perimeter loop');
   assert.equal(p.districts.filter(x=>['residential','market','workshop','farmstead'].includes(x.kind)).length,32,map.id);
   assert.ok(p.roads.every(x=>[x.x,x.z,x.yaw,x.length,x.width].every(Number.isFinite)),map.id);
  }
