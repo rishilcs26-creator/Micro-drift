@@ -7,7 +7,7 @@ test('world survey grid covers the full square with deterministic serpentine adj
  assert.equal(plan.columns,41);assert.equal(plan.sampleCount,1681);
  const points=Array.from({length:plan.sampleCount},(_,index)=>plan.pointAt(index));
  assert.deepEqual(points[0],{index:0,row:0,col:0,x:-5000,z:-5000,cell:'0:0'});
- assert.equal(points.at(-1).cell,'0:40');
+ assert.equal(points.at(-1).cell,'40:40');
  for(let i=1;i<points.length;i++)assert.equal(Math.hypot(points[i].x-points[i-1].x,points[i].z-points[i-1].z),250);
  assert.equal(new Set(points.map(point=>point.cell)).size,1681);
 });
