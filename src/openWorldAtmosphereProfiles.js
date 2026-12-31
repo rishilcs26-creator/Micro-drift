@@ -11,7 +11,17 @@ const PROFILES=Object.freeze({
  scholar:Object.freeze({fogNear:620,fogFar:2920}),
  mechanic:Object.freeze({fogNear:740,fogFar:3180}),
  breakfast:Object.freeze({fogNear:1480,fogFar:5200}),
- attic:Object.freeze({fogNear:980,fogFar:4200})
+ attic:Object.freeze({fogNear:980,fogFar:4200}),
+ // Imported destinations receive authored aerial perspective instead of inheriting the generic desk fallback.
+ bigsur:Object.freeze({fogNear:520,fogFar:2800}),
+ waikiki01:Object.freeze({fogNear:1050,fogFar:4200}),
+ waikiki02:Object.freeze({fogNear:1450,fogFar:5100}),
+ waikiki03:Object.freeze({fogNear:760,fogFar:3400}),
+ waikiki04:Object.freeze({fogNear:680,fogFar:3100}),
+ waikiki05:Object.freeze({fogNear:1580,fogFar:5300}),
+ waikiki06:Object.freeze({fogNear:920,fogFar:3900}),
+ agumbe:Object.freeze({fogNear:430,fogFar:2200}),
+ waikiki07:Object.freeze({fogNear:590,fogFar:2600})
 });
 export function getOpenWorldAtmosphereProfile(destinationId='desk'){
  const id=PROFILES[destinationId]?destinationId:'desk';
