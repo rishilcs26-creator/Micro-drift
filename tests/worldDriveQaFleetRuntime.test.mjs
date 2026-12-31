@@ -85,3 +85,17 @@ test('QA fleet validates invalid runtime budgets and callback contracts',()=>{
  assert.throws(()=>createWorldDriveQaFleetRuntime({checkpointIntervalTicks:0}),RangeError);
  assert.throws(()=>createWorldDriveQaFleetRuntime({isPlayerActive:true}),/callbacks must be functions/);
 });
+
+
+test('adaptive QA fleet budget throttles work under frame pressure and reports the selected slice',()=>{
+ const callbacks=[];
+ const runtime=createWorldDriveQaFleetRuntime({
+  mapIds:['desk'],agentsPerMap:5,maxStepsPerTick:8,maxMillisecondsPerTick:100,
+  engineFactory:fakeEngineFactory(),isPlayerActive:()=>true,getStepBudget:({playerActive,maxStepsPerTick})=>playerActive?1:maxStepsPerTick,
+  scheduleIdle:callback=>{callbacks.push(callback);return callbacks.length;},cancelIdle:()=>{}
+ });
+ runtime.start();callbacks.shift()();
+ assert.equal(runtime.snapshot().lastStepBudget,1);
+ assert.equal(runtime.snapshot().totalSteps,1);
+ runtime.stop();
+});
