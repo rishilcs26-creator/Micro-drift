@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {runNonCriticalFrameTask} from './frameTaskGuard.js?v=weather-frame-fault-isolation-1';
 import {updateFoliageWindShader} from './foliageWindUniforms.js?v=foliage-weather-turbulence-2';
 import {createStartupDiagnostics} from './startupDiagnostics.js?v=startup-event-diagnostics-2';
-import {createWorldDriveQaFleetRuntime} from './worldDriveQaFleetRuntime.js?v=build-573-worldwide-terrain-survey-1&build-578-surface-aware-swarm-1&build-582-live-world-collision-qa-1&build-583-rendered-ground-survey-1';
+import {createWorldDriveQaFleetRuntime} from './worldDriveQaFleetRuntime.js?v=build-582-road-surface-live-collision-swarm-1';
 import {createSessionDiagnostics} from './sessionDiagnostics.js?v=session-stop-trace-2';
 import {getWorldReadinessSnapshot} from './worldReadiness.js?v=build-569-world-readiness-gate-2';
 import {createMobilePerformanceState,stepMobilePerformanceBudget,mobileShadowMapSize} from './mobilePerformance.js?v=mobile-adaptive-shadow-quality-2';
