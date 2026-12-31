@@ -273,3 +273,6 @@ Update this handoff and the living system map after every meaningful integration
 - Build 495 passed exact-head validation run #52901747892 with all 1,306 regression tests passing and merged as `03e16709403e717fa2120b4d5d162a75765c7709`.
 - Build 496 adds an optional injected-clock wall-time budget alongside the existing deterministic max-step cap. The scheduler checks the deadline between indivisible agent callbacks, reports elapsed time and soft-budget overruns, and preserves round-robin cursor progression.
 - The default remains step-count-only. No production fleet is automatically activated and no player physics engine is shared. Full exact-head validation is required.
+
+
+- The default QA fleet clock now prefers monotonic `performance.now()` where available, with `Date.now()` as a compatibility fallback; callers can inject their own clock for deterministic tests and host-specific scheduling.
