@@ -1586,3 +1586,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Keep the macro sampler live through a callback because map generation replaces it during world rebuilds; keep the active-mode gate live so classic race never samples open-world macro terrain.
 - Keep rendered terrain LOD on authoritative macro `apron.heightAt`. The subtle micro profile remains a tyre-contact/roughness signal rather than deforming the rendered regional mesh.
 - Regression coverage verifies macro+micro composition, surface selection, dynamic sampler replacement, classic-mode isolation, invalid coordinates and main-engine wiring. Browser tyre feel and target-PC profiling remain separate validation requirements.
+
+
+## Build 581 — autonomous QA on generated roads and local terrain surfaces
+
+- Replace the compact `MAPS.route` circuit source with deterministic route plans from every `buildOpenWorldGeometry(map).ribbons` entry. Closed ribbons loop; open connectors are traversed in both directions.
+- Distribute the 200 agents per destination across all generated ribbons. Use each ribbon's real width for lane following, off-road classification, recovery and probe offsets; persist route identity with each agent checkpoint.
+- Preserve Build 578 surface-aware engine controls: each QA car receives the destination's deterministic 500 m terrain material sampler and records local ground/wheel surface telemetry.
+- Add route-plan unit tests, all-eleven-destination ribbon coverage tests and runtime tests for route distribution, terrain surface delivery, checkpoint identity and player-engine isolation.
+- Scope boundary: generated road traversal is not full physical exploration of every terrain tile or every scenery/terrain collider. Browser driving feel and target-PC profiling remain separate validation requirements.
