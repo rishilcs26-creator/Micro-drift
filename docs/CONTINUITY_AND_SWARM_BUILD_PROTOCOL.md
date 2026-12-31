@@ -654,3 +654,10 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Rebased the 256-segment terrain fidelity work onto the latest mainline after facade-system integration.
 - The nearest 1 km terrain chunk tier is 256 segments, with `[256,128,64,32]` levels. Per-tick geometry byte ceiling is 4.5 MiB; two-build and 3 ms wall-time caps remain in place.
 - Terrain planner accepts up to 256 segments; tests cover the 257×257 highest-detail grid and shared height sampler. Exact-head regression validation is required before merge. Runtime visual inspection and target-PC CPU/VRAM benchmarking remain outstanding.
+
+
+## Build 541 — destination asphalt PBR response
+
+- Rebase the existing per-destination asphalt material profile onto current main after Build 540 terrain LOD integration.
+- Eleven profiles provide distinct roughness, normal strength and asphalt texel repeat; shared asphalt material consumes these while preserving destination base tint, weather registration and PC parallax occlusion.
+- Exact-head regression validation required before merge. Wet/dry runtime appearance and target-PC shader performance remain unverified.
