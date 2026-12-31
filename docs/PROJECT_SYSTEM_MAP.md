@@ -1175,3 +1175,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Deferred work remains in the round-robin queue. Runtime diagnostics expose batch count, cursor, processed/changed counts, elapsed time and wall-time deferrals.
 - Added deterministic clock regressions for fairness, deferral, backwards-clock clamping, invalid clocks and budget validation.
 - This is a scheduler allowance, not a hard real-time guarantee or measured target-PC performance claim.
+
+
+## Build 520 — Reusable terrain LOD relaxation workspace
+
+- Reuses one bounded typed-array ring queue and membership buffer for the lifetime of the terrain planner; no per-tick scratch-array allocation.
+- Seeds neighbour relaxation from chunks whose hysteresis-adjusted desired LOD actually changed. The first update still seeds the full grid to establish the initial continuity invariant.
+- Exposes visited/enqueued/max-pending/capacity diagnostics in the scheduler snapshot so sparse propagation and the queue bound are testable.
+- Added regression coverage for initial continuity, zero propagation on a stationary unchanged frame, movement-triggered propagation and queue-capacity invariants.
+- This reduces avoidable CPU allocation/work in the planner; target-PC frame-time and garbage-collection gains remain unmeasured.
