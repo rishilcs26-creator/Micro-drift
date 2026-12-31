@@ -171,6 +171,7 @@ import { createMountainPoolWetRockPlan } from './openWorldMountainWetRocks.js?v=
 import { createMountainWaterfallSprayPlan } from './openWorldWaterfallSpray.js?v=waterfall-spray-1';
 import { createWaterfallFlowConfig } from './openWorldWaterfallFlow.js?v=waterfall-flow-1';
 import { getOpenWorldWaterMaterialProfile } from './openWorldWaterMaterialProfile.js?v=build-536-destination-water-materials-1';
+import { getOpenWorldAtmosphereProfile } from './openWorldAtmosphereProfiles.js?v=build-538-destination-atmosphere-1';
 import { createMountainPoolRippleConfig } from './openWorldPoolRipples.js?v=mountain-pool-ripples-1';
 import { createMountainStreamFlowConfig } from './openWorldStreamFlow.js?v=mountain-stream-flow-1';
 import { createScenicStopPlan } from './openWorldScenicStops.js?v=scenic-stops-1';
@@ -912,7 +913,8 @@ function buildWorld() {
   openWorldTerrainPlan=openWorldLayout?createOpenWorldTerrainPlan({halfExtent:5000,tileSize:500,baseSurface:map.offroad,seed:Object.keys(MAPS).indexOf(map.id)+1}):null;
   sceneryRoute=openWorldLayout?[]:map.route.map(([x,z])=>[x*MAP_WORLD_SCALE,z*MAP_WORLD_SCALE]);sceneryLaneWidth=openWorldLayout?0:map.laneWidth;sceneryPlacement=false;
   disposePCVolumetricClouds(pcCloudState);pcCloudState=null;
-  scene=new THREE.Scene();softGroundRutVisuals=null;softGroundRutVisualClock=0;scene.background=new THREE.Color(map.surface);scene.fog=openWorldLayout?new THREE.Fog(map.fog,1050,3900):new THREE.Fog(map.fog,650,1180);
+  const atmosphereProfile=openWorldLayout?getOpenWorldAtmosphereProfile(map.id):null;
+  scene=new THREE.Scene();softGroundRutVisuals=null;softGroundRutVisualClock=0;scene.background=new THREE.Color(map.surface);scene.fog=openWorldLayout?new THREE.Fog(map.fog,atmosphereProfile.fogNear,atmosphereProfile.fogFar):new THREE.Fog(map.fog,650,1180);
   activeOpenWorldDiscoveries=[];discoveryScanClock=0;$('openWorldDiscoveryToast')?.classList.remove('visible');
   weatherProfile=openWorldLayout?createOpenWorldWeatherProfile(map.id):null;weatherRainImpacts=null;dayNightLighting=null;nightSky=null;nightRoadMarkers=null;roadsideLuminaires=null;destinationWindowGlow=null;ambientTraffic=null;OPEN_WORLD_TRAFFIC_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_COLLISION_QUERY.spatialGrid=null;OPEN_WORLD_COLLISION_QUERY.dynamicSegments=[];OPEN_WORLD_COLLISION_QUERY.dynamicCircles=[];groundDetailMaterial=null;weatherRain=null;weatherMist=null;weatherClock=0;weatherMaterials=[];roadWetnessMaterials=[];weatherBaseFog=scene.fog?{near:scene.fog.near,far:scene.fog.far,color:scene.fog.color.clone()}:null;weatherBaseBackground=scene.background?.isColor?scene.background.clone():null;
   if(openWorldLayout){

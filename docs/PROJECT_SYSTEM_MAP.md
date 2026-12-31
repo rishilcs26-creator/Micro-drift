@@ -1369,3 +1369,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Pool and waterfall shaders now use a destination-authored edge tint and view-angle Fresnel strength to blend a subtle grazing-angle reflection colour.
 - Existing ripple, wind and waterfall-flow terms are retained; no additional water geometry or texture is introduced.
 - Exact-head syntax and full regression validation passed on `0e41f54f5fae940f7b9ea6d895d849b030345f4a`; actual WebGL shader compilation and target-PC visual/performance inspection remain required.
+
+
+## Build 538 — regional aerial perspective
+
+- Added per-destination fog near/far ranges to distinguish dense forest/urban visibility from open desert/plain and alpine sightlines.
+- Fog colour remains authored by each map; existing weather, mist, day/night and PC height-fog systems continue to modulate it.
+- No new post-processing pass or geometry is introduced. Browser atmosphere inspection and target-PC performance checks remain required.

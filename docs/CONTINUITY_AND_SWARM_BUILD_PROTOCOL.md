@@ -706,3 +706,10 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - PR #873 merged as `a9a85a23aa86669162b61ae206b673e2103dba69`.
 - Exact-commit Pages deployment run `52916113855` is pending at this handoff; do not report publication until it succeeds.
 - Added destination-tinted Fresnel response to existing pool and waterfall shaders. Browser/WebGL compilation and target-PC visual/performance checks remain pending.
+
+
+## Build 538 — regional atmosphere distances (in progress)
+
+- Branch: `build/538-destination-atmosphere-profiles`.
+- The open-world scene now selects destination-specific fog near/far distances while preserving map-authored fog colour and existing weather/day-night/PC height-fog modulation.
+- Exact-head regression, browser visual inspection and target-PC performance checks are pending.
