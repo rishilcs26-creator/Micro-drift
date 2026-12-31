@@ -736,3 +736,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Eleven distinct building identities scale footprints/heights before clearance placement and add style-specific upper volumes, wings, columns, roof monitors and supports through the existing static-box batching path.
 - Corrected the architecture regression test's inserted line break and aligned its cache-key assertion with the Build 546 architecture module.
 - Exact-head full regression validation is required. Browser visual review and target-PC CPU/GPU/instance-count profiling remain outstanding.
+
+
+## Build 551 — road-surface startup cache delivery safeguard
+
+- Reconfirmed Build 534 is present in main: the per-road elevation profile is initialized immediately after selecting the road path and before all four mesh-layer consumers.
+- The Build 534 hotfix changed src/main.js but left the main.js URL unchanged in index.html and classic-race.html. A browser/CDN may therefore continue serving a cached pre-fix entry module.
+- Add a fresh entrypoint cache token to both launch pages and a regression test for both URLs. Validate exact-head CI and the exact merged-commit Pages deployment before declaring the cache refresh published.
+- If the same ReferenceError persists after a fresh entrypoint load, request the complete console stack trace; the current main.js source has only one declaration and all four uses follow it.
