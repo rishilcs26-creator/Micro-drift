@@ -3,7 +3,7 @@
 **Last refreshed:** 2026-12-31  
 **Canonical repository:** https://github.com/rishilcs26-creator/Micro-drift  
 **Canonical branch:** `main`  
-**Verified main HEAD at refresh:** `fd3d8dcedd7b106e8ef5f17ecb3a1d42b4aeccce`
+**Verified main HEAD at refresh:** `8616d635e11e61a6f1d9cdf3ac4f7cd526517906`
 
 This repository, not a long ChatGPT transcript, is the durable source of truth. A new chat/developer must resume from this file and `docs/PROJECT_SYSTEM_MAP.md` without asking the user to repeat decisions.
 
@@ -966,3 +966,13 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Persist per-agent `renderedTerrainSteps`, expose per-map rendered-ground-contact agent/step counts, and preserve compatibility with older schema-v1 checkpoints that do not contain the new counter.
 - Add regressions for macro/contact separation, finite sampling, source labels, live sampler replacement/clearing, telemetry/checkpoint persistence and main-engine wiring. Refresh runtime, fleet and both entrypoint cache keys.
 - Exact-head full regression and exact-commit Pages deployment required. This is analytical sampling of the exact active height/contact callbacks, not 3D off-road vehicle traversal or simultaneous exact coverage of all eleven maps. Browser tyre feel and target-PC profiling remain unverified.
+
+
+## Session update — 2026-12-31 (Build 584 generated ribbon QA + remote world expansion)
+
+- Development branch: `build/584-remote-world-ribbon-qa`, based on verified main HEAD `8616d635e11e61a6f1d9cdf3ac4f7cd526517906`. This rebases the unmerged Build 580/581 work onto the newer mainline that already contains Build 582 live collision QA and Build 583 rendered-ground sampling.
+- Added `src/worldDriveQaRoutePlan.js`: deterministic route plans from generated ribbons. Closed loops run continuously; open roads/connectors are traversed forward and backward. Route identity and ribbon width persist in per-agent checkpoints and telemetry.
+- Updated the production QA runtime to build each map context from `buildOpenWorldGeometry`, preserving the independent selected-map collision-grid query cursor and exact rendered ground-contact callbacks. Off-road probes, lane deviation, recovery and telemetry now use each route's own width/path.
+- Added `src/openWorldRemoteTrailNetwork.js`: eight remote scenic access trails and one continuous 64-segment highland loop per destination. All 11 map layouts share these as road descriptors and ribbons: 88 trails and 11 loops, with the loop radius about 4.72 km inside the 5 km terrain envelope.
+- Regression additions cover route-plan open/closed traversal, deterministic trail topology, all-eleven-map integration, route-kind telemetry, checkpoint identity, and preservation of collision/ground-contact samplers. Main and both HTML entrypoint cache keys are refreshed.
+- Tests and GitHub Actions have not yet been run for this exact branch head. Do not claim success until the full Node suite and exact-head Actions pass. Browser rendering, road grade, full scenery/terrain collision traversal and target-PC performance remain unverified.
