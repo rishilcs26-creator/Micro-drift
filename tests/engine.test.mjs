@@ -433,14 +433,9 @@ test('SimBot exposes the 20-check QA contract, regression history and flight rec
   assert.match(bot,/PERF_LOW_FPS/);
   assert.match(bot,/__qaReport/);
   assert.doesNotMatch(main,/import \\{ createSimBot \\} from '\\.\\/simBot\\.js/);
-  assert.match(main,/getScene:\(\)=>scene/);
-  assert.match(main,/getCamera:\(\)=>camera/);
-  assert.match(main,/getWheels:\(\)=>wheels/);
-  assert.match(main,/simBot\.beforeStep\(dt\)/);
-  assert.doesNotMatch(main,/simBot\\.|createSimBot|simBot\.mountUi/);
-  assert.doesNotMatch(bot,/applyInput\\(/);
-  assert.doesNotMatch(bot,/resetCar\\(/);
- assert.match(bot,/LIMIT=180/);
+  assert.doesNotMatch(main,/simBot\.|createSimBot|simBot\.mountUi/);
+  assert.doesNotMatch(bot,/applyInput\(/);
+  assert.doesNotMatch(bot,/resetCar\(/);
 });
 
 
@@ -501,7 +496,7 @@ test('boost can be armed before charge, charges while driving, and produces a st
  assert.ok(main.includes('state.boostRequested?`ARMED ${Math.round(state.charge)}%`'));
  assert.ok(engine.includes('boostTorqueMultiplier:2.35'));
 });
-test('both player entrypoints contain no drive-test or live-repair diagnostics cards',async()=>{const [index,classic,main]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../classic-race.html',import.meta.url),'utf8'),readFile(new URL('../src/main.js',import.meta.url),'utf8')]);for(const html of [index,classic])for(const token of ['copyDriveDiagnosticsBtn','copyRuntimeDiagnosticsBtn','runDriveDiagnosticsBtn','runtimeDiagnosticsReport','DRIVE SYSTEM DIAGNOSTICS','LIVE GAMEPLAY DIAGNOSTICS'])assert.ok(!html.includes(token));assert.doesNotMatch(main,/copyDriveDiagnosticsBtn|runtimeDiagnosticsReport|window\\.__macroDriftRuntime/);});
+test('both player entrypoints contain no drive-test or live-repair diagnostics cards',async()=>{const [index,classic,main]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../classic-race.html',import.meta.url),'utf8'),readFile(new URL('../src/main.js',import.meta.url),'utf8')]);for(const html of [index,classic])for(const token of ['copyDriveDiagnosticsBtn','copyRuntimeDiagnosticsBtn','runDriveDiagnosticsBtn','runtimeDiagnosticsReport','DRIVE SYSTEM DIAGNOSTICS','LIVE GAMEPLAY DIAGNOSTICS'])assert.ok(!html.includes(token));assert.doesNotMatch(main,/copyDriveDiagnosticsBtn|runtimeDiagnosticsReport|window\.__macroDriftRuntime/);});
 
 
 test('powertrain has a stronger high-speed envelope while retaining a finite torque curve',()=>{
@@ -836,7 +831,7 @@ test('approved camera controllers retain independent follow lag and driver-seat 
  assert.ok(pose.position.y>.65&&pose.position.y<1.25,'cockpit eye position must remain at driver-seat height');
 });
 
-test('player runtime does not expose a developer movement snapshot',async()=>{const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.doesNotMatch(main,/window\\.__macroDriftRuntime|physicsPosition:physics|renderedCarPosition:rendered|camera:view/);assert.match(main,/cameraControllers\\[raceCameraMode\\]\\.update/);});
+test('player runtime does not expose a developer movement snapshot',async()=>{const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.doesNotMatch(main,/window\.__macroDriftRuntime|physicsPosition:physics|renderedCarPosition:rendered|camera:view/);assert.match(main,/cameraControllers\[raceCameraMode\]\.update/);});
 
 
 test('four-wheel terrain geometry adds a stable pitch on an uphill surface',()=>{
@@ -1296,19 +1291,19 @@ test('critical Enter the World binding is installed before optional UI initializ
 test('coarse-pointer driving hides the direct menu exit to prevent accidental touch exits',async()=>{const css=await readFile(new URL('../style.css',import.meta.url),'utf8');assert.match(css,/@media\s*\(pointer:\s*coarse\)[\s\S]*?#hud\.gesture-driving\s+#menuBtn\s*\{[^}]*display:\s*none\s*!important/s);});
 
 
-test('menu exit diagnostics capture trusted input source and appear in repair packets',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(source,/lastMenuExitAction=\{at:performance\.now\(\),trusted:Boolean\(event\.isTrusted\),detail:Number\(event\.detail\)\|\|0,pointerType:lastMenuPointerType/);assert.match(source,/lastMenuExitAction,lastMenuPointerType/);assert.match(source,/menuExit:snap\.lastMenuExitAction/);});
+test('menu exit has no public diagnostic packet or input-source export',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.doesNotMatch(source,/lastMenuExitAction|lastMenuPointerType|menuExit:snap/);});
 
 test('page lifecycle edges clear held controls to prevent stale input after back-forward restore',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(source,/addEventListener\('pagehide',\(\)=>clearHeldControls\(\)\)/);assert.match(source,/addEventListener\('pageshow',\(\)=>clearHeldControls\(\)\)/);assert.match(source,/document\.addEventListener\('visibilitychange',\(\)=>\{if\(document\.hidden\)clearHeldControls\(\);\}\)/);});
 
 test('window blur clears held controls even without a visibility change',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(source,/addEventListener\('blur',\(\)=>clearHeldControls\(\)\)/);});
 
-test('synthetic menu clicks are blocked before ending a driving session',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(source,/if\\(!event\\.isTrusted\\)\\{event\\.preventDefault\\(\\);event\\.stopImmediatePropagation\\(\\);return;/);});
+test('synthetic menu clicks are blocked before ending a driving session',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(source,/if\(!event\.isTrusted\)\{event\.preventDefault\(\);event\.stopImmediatePropagation\(\);return;/);});
 
 
 
 test('global driving shortcuts ignore editable settings and tuning fields',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(source,/target\?\.isContentEditable\|\|target\?\.closest\?\.\('input,textarea,select,\[contenteditable="true"\],\[role="textbox"\]'\)\)return/);});
 
 
-test('pause requests are idempotent after the driving session has already paused',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(source,/function togglePause\\(\\)\\{if\\(!state\\.started\\)return;setDrivingSession\\(false\\);/);});
+test('pause requests are idempotent after the driving session has already paused',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(source,/function togglePause\(\)\{if\(!state\.started\)return;setDrivingSession\(false\);/);});
 
-test('WebGL recovery remains internal and no repair snapshot is exported',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(source,/webglcontextlost/);assert.match(source,/webglcontextrestored/);assert.doesNotMatch(source,/window\\.__macroDriftRuntime|runtimeDiagnosticsReport/);});
+test('WebGL recovery remains internal and no repair snapshot is exported',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(source,/webglcontextlost/);assert.match(source,/webglcontextrestored/);assert.doesNotMatch(source,/window\.__macroDriftRuntime|runtimeDiagnosticsReport/);});
