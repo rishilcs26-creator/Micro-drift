@@ -443,3 +443,6 @@ test('main weather and day-night systems read time from the active environment o
 test('weather and day-night profiles are owned by the destination environment context, not module globals',()=>{assert.doesNotMatch(main,/let weatherProfile=null/);assert.doesNotMatch(main,/dayNightLighting=null/);assert.match(main,/setWorldEnvironmentState\('weatherProfile'/);assert.match(main,/setWorldEnvironmentState\('dayNightLighting'/);assert.match(main,/getWorldEnvironmentState\('weatherProfile'\)/);assert.match(main,/getWorldEnvironmentState\('dayNightLighting'\)/);});
 
 test('ambient traffic runtime instances are stored in the world environment owner, not a module global',()=>{assert.doesNotMatch(main,/ambientTraffic=null/);assert.match(main,/setWorldEnvironmentState\('ambientTraffic',\{plan:trafficPlan/);assert.match(main,/const ambientTraffic=getWorldEnvironmentState\('ambientTraffic'\)/);});
+
+
+test('night-sky and night-road visual instances are owned by the active destination environment, not module globals',()=>{for(const name of ['nightSky','nightRoadMarkers','roadsideLuminaires','destinationWindowGlow']){assert.doesNotMatch(main,new RegExp('\\b'+name+'\\s*=\\s*null'));assert.match(main,new RegExp("setWorldEnvironmentState\\('"+name+"'"));assert.match(main,new RegExp("getWorldEnvironmentState\\('"+name+"'"));}});

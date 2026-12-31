@@ -30,7 +30,7 @@ test('malformed samples are skipped and invalid collision settings are rejected'
 });
 test('ambient traffic is wired as bounded gameplay scenery with player collision proxies, not QA fleet simulation',()=>{
  assert.match(main,/createOpenWorldTrafficPlan\(openWorldLayout\.ribbons\.map\(ribbon=>ribbon\.points\)/);
- assert.match(main,/ambientTraffic=\{plan:trafficPlan,body,cabin,wheels,headlights,taillights/);
+ assert.match(main,/setWorldEnvironmentState\('ambientTraffic',\{plan:trafficPlan,body,cabin,wheels,headlights,taillights/);
  assert.ok(main.includes('sampleOpenWorldTraffic(ambientTraffic.plan,getWorldEnvironmentTime(),player)'));
  assert.match(main,/OPEN_WORLD_TRAFFIC_COLLIDERS=createOpenWorldTrafficColliders\(samples\)/);
  assert.match(main,/sampleTrafficHeadlightResponse\(\{nightBlend:light\.nightBlend/);
