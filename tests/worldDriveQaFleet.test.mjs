@@ -181,3 +181,19 @@ test('QA fleet telemetry safely exposes drift, damage, recovery and route-progre
  const [agent]=fleet.agentTelemetry();
  assert.deepEqual(agent.last,{x:1,z:2,yaw:.2,speed:9,finite:true,offRoad:false,collisions:1,drifting:true,damage:.25,maxDeviation:18,maxSpeed:22,recoveries:2,driftSteps:7,routeProgress:35,routeLength:100});
 });
+
+
+test('world collision telemetry is counted, summarized and checkpointed separately from route collisions',()=>{
+ const options={mapIds:['survey'],agentsPerMap:2,maxStepsPerTick:2,stepAgent:({agentIndex})=>({x:agentIndex,z:0,finite:true,collisionSource:agentIndex===0?'rendered-world-static-grid':'route-geometry'})};
+ const fleet=createWorldDriveQaFleet(options);
+ fleet.step(2);
+ const map=fleet.snapshot().maps[0];
+ assert.equal(map.worldCollisionSteps,1);
+ assert.equal(map.worldCollisionAgents,1);
+ const telemetry=fleet.agentTelemetry();
+ assert.equal(telemetry[0].worldCollisionSteps,1);
+ assert.equal(telemetry[0].last.collisionSource,'rendered-world-static-grid');
+ const restored=createWorldDriveQaFleet({...options,checkpointData:fleet.checkpoint()});
+ assert.equal(restored.snapshot().maps[0].worldCollisionSteps,1);
+ assert.equal(restored.agentTelemetry()[0].worldCollisionSteps,1);
+});
