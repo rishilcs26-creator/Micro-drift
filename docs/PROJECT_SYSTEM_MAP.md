@@ -1595,3 +1595,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Inner-district POI placement precomputes road centreline endpoints and AABBs once, then uses AABB lower bounds to skip exact point-to-segment checks that cannot beat the current nearest-road distance. Selection semantics remain exact; immutable `poiPlacementStats` report distance checks and the former naive upper bound.
 - Added an integration regression that constructs all eleven actual destination geometries and checks valid road segments, connected road components, four inner POIs and the deterministic 2,025-site search.
 - Grade separation remains a limitation: current road records do not carry bridge/tunnel layer metadata, so geometric crossings are treated as at-grade. Browser visual review and target-PC build-time/memory profiling remain required.
+
+
+## Build 580 — open-world ribbon and terrain-surface QA swarm
+
+- QA cars now traverse the generated open-world road ribbon network rather than the compact circuit route: closed roads loop, open roads are driven in both directions, and 200 agents are distributed across the generated ribbon hierarchy per destination. Each ribbon's width controls lane following, probe offsets, off-road detection and recovery; stable route identity is checkpointed.
+- Each isolated engine receives the destination's deterministic 500 m terrain material sampler through `surfaceAt`, with the map's authored off-road material as fallback. Material beneath the vehicle and wheel-contact surface diversity are retained in telemetry.
+- Preserve six driving profiles, 2,200 logical agents, idle-time/adaptive scheduling, local checkpoint persistence, 41 × 41 analytical biome survey and strict player-engine isolation.
+- Regressions cover open/closed route traversal, all eleven generated road networks, agent distribution across route hierarchy, checkpoint route identity, recognized ground materials and telemetry retention. The fleet still does not validate every scenery/terrain/bridge collider or physically traverse every terrain cell.
