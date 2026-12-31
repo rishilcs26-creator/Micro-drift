@@ -19,13 +19,15 @@ export function createGpuFrameTimer(gl){
     if(active){release(active);active=null;}
     lastFrameMs=null;return null;
    }
+   let newestCompletedFrameMs=null;
    for(let i=pending.length-1;i>=0;i--){
     const query=pending[i];
     if(!gl.getQueryParameter(query,gl.QUERY_RESULT_AVAILABLE))continue;
     const ns=gl.getQueryParameter(query,gl.QUERY_RESULT);
-    if(Number.isFinite(ns)&&ns>=0)lastFrameMs=ns/1e6;
+    if(newestCompletedFrameMs===null&&Number.isFinite(ns)&&ns>=0)newestCompletedFrameMs=ns/1e6;
     release(query);pending.splice(i,1);
    }
+   if(newestCompletedFrameMs!==null)lastFrameMs=newestCompletedFrameMs;
    return lastFrameMs;
   }catch{disable();return null;}
  }
