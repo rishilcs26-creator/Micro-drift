@@ -220,3 +220,15 @@ test('production QA runtime builds the MSP road graph and records nearest-node c
  assert.ok(snapshot.maps[0].roadGraphNodeCount>0);
  assert.match(runtimeSource,/createMspRoadGraph\(\{mapId,roads:layout\.roads/);
 });
+
+test('production QA runtime builds the MSP road graph and records nearest-node coverage',()=>{
+ const runtime=createWorldDriveQaFleetRuntime({mapIds:['desk'],agentsPerMap:4,maxStepsPerTick:4,maxMillisecondsPerTick:1000,engineFactory:fakeEngineFactory()});
+ const result=runtime.tickOnce(4);
+ assert.equal(result.processed,4);
+ const snapshot=runtime.snapshot(),graph=snapshot.roadGraphs.find(item=>item.mapId==='desk')?.snapshot;
+ assert.ok(graph&&graph.nodeCount>0&&graph.edgeCount>0);
+ assert.equal(runtime.agentTelemetry().length,4);
+ assert.ok(runtime.agentTelemetry().every(agent=>typeof agent.last?.roadGraphNodeId==='string'&&Number.isFinite(agent.last.roadGraphNodeDistance)));
+ assert.ok(snapshot.maps[0].roadGraphNodeCount>0);
+ assert.match(runtimeSource,/createMspRoadGraph\(\{mapId,roads:layout\.roads/);
+});
