@@ -1488,3 +1488,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Expand the road spatial-index query margin and cached road-distance cap to cover the relaxation band. Clamp rendered grid vertices and arbitrary shared terrain samples against the same conservative exact road-envelope budget after microrelief.
 - Preserve the eleven destination-authored landforms and expose `gradeRelaxationUpdateCount`. Regression coverage checks strict sampled grade, rendered vertex envelope, adjacent-grid edge continuity and mountain relief preservation.
 - Build-time and temporary-memory costs require target-PC profiling; no hardware benchmark is claimed.
+
+
+## Build 569 — world-readiness gate hotfix
+
+- Root cause of `Driving world unavailable at world-ready; missing: , , .`: the launch readiness and runtime snapshot each built a missing-resource array with only the first conditional spread. The other three ternaries inserted empty arrays as actual entries, so `missing.length` was always three and the launch gate rejected a fully constructed world.
+- Extracted one pure `getWorldReadinessSnapshot` helper and use it for both the launch gate and runtime diagnostics. The helper filters stable resource names and returns ready only when the explicit world-ready flag is true and all four core resources exist.
+- Added focused tests for complete readiness, individual missing resources, no phantom empty entries and pre-confirmation gating. Both HTML entrypoints receive a cache token for the corrected main module.
+- This is a direct logic fix, not a bypass: missing scene/renderer/player/clock still blocks launch. Full exact-head regression CI and exact-commit Pages deployment remain required.
