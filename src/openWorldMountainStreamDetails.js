@@ -4,9 +4,10 @@ const unit=n=>hash(n)*.5+.5;
 export function createMountainStreamDetailPlan({paths=[],seed=1,bankWidth=1.8,rockCount=64,fallThreshold=4.5,maxFalls=12}={}){
  if(!Array.isArray(paths)||!Number.isFinite(seed)||!Number.isFinite(bankWidth)||bankWidth<.5||bankWidth>5||!Number.isInteger(rockCount)||rockCount<0||rockCount>100||!Number.isFinite(fallThreshold)||fallThreshold<1||fallThreshold>20||!Number.isInteger(maxFalls)||maxFalls<0||maxFalls>20)throw new RangeError('Mountain stream detail settings are invalid');
  const valid=paths.filter(p=>p&&Number.isFinite(p.width)&&p.width>0&&Array.isArray(p.points)&&p.points.length>=3&&p.points.every(v=>v&&[v.x,v.y,v.z].every(Number.isFinite)));
- const banks=[],bankIndices=[],falls=[],fallIndices=[],stones=[];
+ const banks=[],bankIndices=[],falls=[],fallIndices=[],stones=[],bankRanges=[];
  for(const path of valid){
   const pts=path.points,base=banks.length/3;
+  bankRanges.push(Object.freeze({vertexStart:base,vertexCount:pts.length*4}));
   for(let i=0;i<pts.length;i++){
    const p=pts[i],before=pts[Math.max(0,i-1)],after=pts[Math.min(pts.length-1,i+1)],dx=after.x-before.x,dz=after.z-before.z,len=Math.hypot(dx,dz)||1,nx=-dz/len,nz=dx/len,fade=Math.min(1,.35+i*.16,.35+(pts.length-1-i)*.16),outer=path.width*.5+bankWidth*fade;
    banks.push(p.x+nx*path.width*.5,p.y-.16,p.z+nz*path.width*.5,p.x+nx*outer,p.y-.24,p.z+nz*outer,p.x-nx*path.width*.5,p.y-.16,p.z-nz*path.width*.5,p.x-nx*outer,p.y-.24,p.z-nz*outer);
@@ -28,5 +29,5 @@ export function createMountainStreamDetailPlan({paths=[],seed=1,bankWidth=1.8,ro
   if(!valid.length)break;const path=valid[i%valid.length],index=1+Math.floor(unit(seed*19+i*13)*(path.points.length-2)),p=path.points[index],before=path.points[index-1],after=path.points[index+1],dx=after.x-before.x,dz=after.z-before.z,len=Math.hypot(dx,dz)||1,nx=-dz/len,nz=dx/len,side=unit(seed*23+i*17)>.5?1:-1,offset=path.width*.5+1.2+unit(seed*29+i*31)*bankWidth*1.7;
   stones.push(Object.freeze({x:p.x+nx*offset*side,y:p.y-.08,z:p.z+nz*offset*side,scale:.45+unit(seed*37+i*41)*1.65,rotation:unit(seed*43+i*47)*Math.PI*2}));
  }
- return Object.freeze({bankPositions:Object.freeze(banks),bankIndices:Object.freeze(bankIndices),fallPositions:Object.freeze(falls),fallIndices:Object.freeze(fallIndices),stones:Object.freeze(stones),bankVertexCount:banks.length/3,fallCount:falls.length/12,rockCount:stones.length});
+ return Object.freeze({bankPositions:Object.freeze(banks),bankIndices:Object.freeze(bankIndices),bankRanges:Object.freeze(bankRanges),fallPositions:Object.freeze(falls),fallIndices:Object.freeze(fallIndices),stones:Object.freeze(stones),bankVertexCount:banks.length/3,fallCount:falls.length/12,rockCount:stones.length});
 }

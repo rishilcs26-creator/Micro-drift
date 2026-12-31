@@ -145,6 +145,7 @@ import { createOpenWorldTrafficColliders } from './openWorldTrafficCollision.js?
 import { createRoadEnvelopeIndex } from './openWorldRoadSafety.js?v=shared-road-envelope-index-1';
 import { createOpenWorldNightMarkerColliders } from './openWorldNightMarkerCollision.js?v=build-487-night-marker-collisions-1';
 import { createOpenWorldMountainStreamRockColliders } from './openWorldMountainStreamRockCollision.js?v=build-485-mountain-stream-rock-collisions-1';
+import { createOpenWorldMountainStreamBankColliders } from './openWorldMountainStreamBankCollision.js?v=build-577-stream-bank-collision-1';
 import { createCollisionSpatialGrid } from './collisionSpatialGrid.js?v=static-collision-grid-1';
 import { createRoadShoulderRumblePlan } from './openWorldRoadShoulders.js?v=full-scale-road-shoulders-1';
 import { createEmergencyShoulderPlan } from './openWorldEmergencyShoulders.js?v=full-scale-emergency-shoulders-1';
@@ -169,7 +170,7 @@ import { createOpenWorldRoadsideColliders } from './openWorldRoadsideCollision.j
 import { createMountainEcologyPlan } from './openWorldMountainEcology.js?v=mountain-road-ecology-clearance-1';
 import { createMountainMeadowPlan } from './openWorldMountainMeadows.js?v=mountain-road-meadow-clearance-1';
 import { createMountainStreamPlan, auditMountainStreamFlow } from './openWorldMountainStreams.js?v=mountain-road-stream-crossings-1';
-import { createMountainStreamDetailPlan } from './openWorldMountainStreamDetails.js?v=downhill-waterfall-direction-2';
+import { createMountainStreamDetailPlan } from './openWorldMountainStreamDetails.js?v=downhill-waterfall-direction-2&build-577-bank-ranges-1';
 import { createMountainStreamPoolPlan } from './openWorldMountainStreamPools.js?v=mountain-stream-pools-1';
 import { createMountainPoolWetRockPlan } from './openWorldMountainWetRocks.js?v=mountain-wet-rocks-1';
 import { createMountainWaterfallSprayPlan } from './openWorldWaterfallSpray.js?v=waterfall-spray-1';
@@ -343,6 +344,7 @@ let OPEN_WORLD_SCENIC_STOP_COLLIDERS={segments:[],circles:[]};
 let OPEN_WORLD_TRAFFIC_COLLIDERS={segments:[],circles:[]};
 let OPEN_WORLD_NIGHT_MARKER_COLLIDERS={segments:[],circles:[]};
 let OPEN_WORLD_STREAM_ROCK_COLLIDERS={segments:[],circles:[]};
+let OPEN_WORLD_STREAM_BANK_COLLIDERS={segments:[],circles:[]};
 const OPEN_WORLD_COLLISION_QUERY={spatialGrid:null,dynamicSegments:[],dynamicCircles:[]};
 let OPEN_WORLD_DISCOVERY_LANDMARK_COLLIDERS={segments:[],circles:[]};
 let raceCameraMode=CAMERA_IDS.includes(playerPreferences.camera)?playerPreferences.camera:'chase';
@@ -911,6 +913,7 @@ function buildWorld() {
   OPEN_WORLD_TRAFFIC_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_NIGHT_MARKER_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_STREAM_ROCK_COLLIDERS={segments:[],circles:[]};
+  OPEN_WORLD_STREAM_BANK_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_COLLISION_QUERY.spatialGrid=null;OPEN_WORLD_COLLISION_QUERY.dynamicSegments=[];OPEN_WORLD_COLLISION_QUERY.dynamicCircles=[];
   OPEN_WORLD_DISCOVERY_LANDMARK_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_SCENERY_COLLIDERS={segments:[],circles:[]};
@@ -1658,6 +1661,7 @@ function buildWorld() {
     // All stream details are batched into one bank mesh, one stone instance set and one cascade mesh.
     const streamDetail=createMountainStreamDetailPlan({paths:streamPlan.paths,seed:Object.keys(MAPS).indexOf(map.id)+5513,bankWidth:1.8,rockCount:64,fallThreshold:4.5,maxFalls:12});
     OPEN_WORLD_STREAM_ROCK_COLLIDERS=createOpenWorldMountainStreamRockColliders(streamDetail.stones);
+    OPEN_WORLD_STREAM_BANK_COLLIDERS=createOpenWorldMountainStreamBankColliders(streamDetail);
     const streamBankGeometry=new THREE.BufferGeometry();
     streamBankGeometry.setAttribute('position',new THREE.Float32BufferAttribute(streamDetail.bankPositions,3));
     streamBankGeometry.setIndex(streamDetail.bankIndices);streamBankGeometry.computeVertexNormals();streamBankGeometry.computeBoundingSphere();
@@ -2404,7 +2408,8 @@ function buildWorld() {
       ...OPEN_WORLD_SCENIC_STOP_COLLIDERS.segments,
       ...OPEN_WORLD_DISCOVERY_LANDMARK_COLLIDERS.segments,
       ...OPEN_WORLD_ARCHITECTURE_COLLIDERS.segments,
-      ...OPEN_WORLD_BARRIER_COLLIDERS.segments
+      ...OPEN_WORLD_BARRIER_COLLIDERS.segments,
+      ...OPEN_WORLD_STREAM_BANK_COLLIDERS.segments
     ],
     circles:[
       ...OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.circles,

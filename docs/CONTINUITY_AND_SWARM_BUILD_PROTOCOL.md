@@ -3,7 +3,7 @@
 **Last refreshed:** 2026-12-31  
 **Canonical repository:** https://github.com/rishilcs26-creator/Micro-drift  
 **Canonical branch:** `main`  
-**Verified main HEAD at refresh:** `e6f39baf2f89d0e015633e698a3bcc42150ef28b`
+**Verified main HEAD at refresh:** `06682586f0541945d70b11a1a25bc93bef5f21e6`
 
 This repository, not a long ChatGPT transcript, is the durable source of truth. A new chat/developer must resume from this file and `docs/PROJECT_SYSTEM_MAP.md` without asking the user to repeat decisions.
 
@@ -63,12 +63,12 @@ ChatGPT has finite context per conversation; game code cannot remove that platfo
 
 ## Current snapshot and recovery queue
 
-- Main baseline for Build 576: `e6f39baf2f89d0e015633e698a3bcc42150ef28b` (Build 575 all-map road terrain continuity audits), following Build 573's 41 × 41 full-world biome survey and Build 574's crossing-aware road topology audit. Build 575 exact-head validation and Pages publication must be checked before claiming release.
-- Earlier delineator collision branches/PRs #952, #955 and #958 were closed because main advanced with independent survey, topology and road-terrain integrations. Build 576 is based directly on the current mainline and preserves them.
+- Main baseline for Build 577: `06682586f0541945d70b11a1a25bc93bef5f21e6` (Build 576 plan-shared road delineator collision integration). Build 576's exact-head full regression passed 1,484/1,484; its exact-commit Pages deployment was still in progress at the time this branch began.
+- Build 573's 41 × 41 analytical biome survey, Build 574's crossing-aware road topology audit and Build 575's all-map road-terrain continuity audit are preserved on main.
 - Keep the active PR queue small. Inspect stale photo-mode, terrain, vehicle-wheel and visual branches for unique value before integration; do not blindly merge old branches or duplicate work.
 
 Priority:
-1. Finish Build 576 plan-shared road delineator collision integration and full exact-head regression.
+1. Finish Build 577 stream-bank collision integration and full exact-head regression.
 2. Expand exact rendered-heightfield and generated-collider validation beyond analytical biome samples.
 3. Complete original-GLB wheel articulation with PC/mobile separation and validate all four supplied assets.
 4. Complete coherent PC visual stack and inspect it in browser; benchmark target-PC GPU/CPU/VRAM.
@@ -899,3 +899,13 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Add regressions for exact coordinate parity, one-plan rendering, three mesh components per post, zero-budget/invalid-input handling, open-world-only wiring, map reset and broadphase insertion. Refresh both entrypoint cache tokens.
 - Preserve Build 573's 2,200-agent route fleet and 41 × 41 analytical biome survey, Build 574's crossing-aware topology audit and Build 575's all-map road-terrain continuity audits. These analytical samples do not claim exact rendered terrain or full physical collider coverage.
 - Exact-head full regression and exact-commit Pages deployment required. Browser collision feel and target-PC profiling remain unverified until inspected on a real browser/PC.
+
+
+## Build 577 — mountain stream water-edge collision continuity
+
+- Audit finding: rendered mountain-stream banks and stream rocks had collision coverage, but the water-edge bank ribbons themselves were absent from the static player collision broadphase. A car could therefore cross the visible inner stream boundary without a matching horizontal collision boundary.
+- Add immutable per-path `bankRanges` to the exact `createMountainStreamDetailPlan()` result. Ranges are expressed in vertex indices, matching the `bankPositions` buffer, so disconnected streams cannot be joined by false segments.
+- Build bounded capsules along both inner water-edge rails, plus start/end bank caps per path. Defaults use a 0.32 m radius and a 512-segment cap; invalid ranges and non-finite vertices are skipped safely.
+- Wire the colliders from the same stream detail plan used to render bank geometry, reset on every map rebuild, and insert segments into the existing static spatial grid. No new rigid bodies or per-frame work are introduced.
+- Add tests for per-path range integrity, exact inner-edge coordinate matching, disconnected path isolation, endpoint caps, malformed input, caps, open-world lifecycle and cache refresh.
+- Exact-head full regression and exact-commit Pages deployment required. Visual/physical stream-crossing feel and target-PC profiling remain unverified until browser/PC inspection.
