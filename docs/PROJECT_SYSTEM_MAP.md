@@ -1595,3 +1595,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Inner-district POI placement precomputes road centreline endpoints and AABBs once, then uses AABB lower bounds to skip exact point-to-segment checks that cannot beat the current nearest-road distance. Selection semantics remain exact; immutable `poiPlacementStats` report distance checks and the former naive upper bound.
 - Added an integration regression that constructs all eleven actual destination geometries and checks valid road segments, connected road components, four inner POIs and the deterministic 2,025-site search.
 - Grade separation remains a limitation: current road records do not carry bridge/tunnel layer metadata, so geometric crossings are treated as at-grade. Browser visual review and target-PC build-time/memory profiling remain required.
+
+
+## Build 581 — autonomous QA and rendered-world collision broadphase
+
+- `createCollisionSpatialGridQueryView()` creates a lightweight independent query cursor sharing the immutable grid cells and collider arrays while isolating `queryEpoch` and `lastSeen`. This allows the QA fleet to query the same selected-map static broadphase without mutating player deduplication state.
+- The production runtime supports per-map collision-query binding and clearing. The selected open-world destination binds its static collision grid after `buildWorld()` completes; route rails remain combined with the world grid. Rebuilds clear old bindings to prevent stale destination references.
+- Fleet telemetry/checkpoints distinguish rendered-world collision steps and agents from route-only collision steps. Missing counters in older checkpoint data default to zero.
+- Validation boundary: only the currently built destination is bound to rendered static colliders. Other destinations retain route and analytical terrain QA until selected; full physical off-road traversal and simultaneous all-map generated-collider coverage are not yet implemented.
+- Tests cover independent broadphase cursor state, preserved route colliders, selected-map binding/clearing, per-agent telemetry and checkpoint persistence. Exact-head full regression, browser runtime inspection and target-PC profiling remain release gates.
