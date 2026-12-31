@@ -10,7 +10,7 @@ const GROUPS=[
  ['PC rendering and visual quality',/^pc|^postProcessing|^foliage|^leafTranslucency|^volumetric|^pbrSurface/i],
  ['Mobile compatibility and asset pipeline',/^mobile|^joystick|^scripts\/(?:createMobile|installReference)/i],
  ['Gameplay, progression and input',/^(input|viewCameras|camera|rivalAI|raceProgression|route|checkpoint|stunt|apex|garage|playerPreferences|gameSfx|analytics)/i],
- ['QA, telemetry and diagnostics',/^(simBot|worldDriveQa|qaExpectations|sessionDiagnostics|startupDiagnostics|frameTaskGuard)/i]
+ ['QA, telemetry and diagnostics',/^(simBot|worldDriveQa|qaExpectations|sessionDiagnostics|startupDiagnostics|pageLifecycleDiagnostics|frameTaskGuard)/i]
 ];
 function walk(dir){
  if(!fs.existsSync(dir))return [];

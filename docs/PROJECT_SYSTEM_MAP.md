@@ -2,6 +2,15 @@
 
 > Maintained in the repository. Refresh the complete file/test inventory with `node scripts/generateProjectSystemMap.mjs`. This map distinguishes implemented source, automated checks, runtime proof and planned direction; a module existing is not proof that its feature is finished.
 
+## Map selection and page lifecycle diagnostics
+
+- The nine-map preference validator is synchronized with the active destination catalogue; Agumbe and Waikiki 07 must round-trip through player preferences.
+- Map-card clicks are handled independently from race launch and explicitly prevent the browser's default button action.
+- `src/pageLifecycleDiagnostics.js` records map-card input, handler completion/failure, pagehide, beforeunload, pageshow, visibility changes, runtime errors and unhandled promise rejections.
+- Lifecycle events are kept in a bounded session-scoped ring buffer so evidence immediately before a document reload remains available in the next page instance.
+- `window.__macroDriftRuntime.snapshot().pageLifecycle` exposes the persisted event trace alongside startup, vehicle and renderer diagnostics.
+- This instrumentation diagnoses the reported full-page restart; it does not claim to prevent or resolve the underlying cause until the browser behaviour is reproduced and validated.
+
 ## Product north star
 
 - **Latest architecture direction:** MSP (MACRO DRIFT Map System Project), the integrated architecture for building, streaming, simulating and validating nine active imported destinations.
