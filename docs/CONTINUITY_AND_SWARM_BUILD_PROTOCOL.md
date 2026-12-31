@@ -802,3 +802,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Rebased the road startup hotfix onto latest main after Build 565 mountain-profile scope repair and spatially hashed roadside geology.
 - Move the road elevation profile before road-path iteration and rename every use to `roadSurfaceElevation`. This removes the old identifier completely and makes the profile available before any earthwork, emergency shoulder, shoulder or asphalt ribbon is constructed.
 - Add declaration-before-loop and four-consumer regression coverage; append a fresh cache token to both launch entrypoints. Exact-head full regression and exact-commit Pages deployment are required before asking the user to retest.
+
+
+## Session update — Build 567 road-band grade continuity
+
+- Current main `1be4eea3378e3f8b5421910ef7248d474a61bf59` includes the road-surface elevation parent-scope correction, both entrypoint cache refreshes and mountain-profile scope fix. The road-surface refactor now initializes one profile before the road-path loop and uses `roadSurfaceElevation` consistently.
+- The initial exact road-distance clamp still exceeded the 0.18 grade target due triangle transition (0.195 m/m); the 0.65 safety margin alone did not fully solve it. The global queue alternative would flatten distant mountains. Build 567 therefore applies queue relaxation only in a bounded 120–220 m road-distance transition band, then restores a permissive 3 m/m grade outside it.
+- Exact road-envelope distance remains in the physics sampler; geometry vertices are rewritten from the same relaxed height field. Tests cover strict near-road grid edges, sampled grade and distant relief preservation.
+- Exact-head CI pending. Queue/flag temporary memory is ~5 MiB at 1025²; target-PC build-time/VRAM/frame-time profiling and browser visual inspection remain required.
