@@ -309,3 +309,11 @@ Update this handoff and the living system map after every meaningful integration
 - Corrupt primary data falls back only to a separately validated, size-bounded backup; invalid primary data cannot overwrite a known-good backup.
 - Clear removes both records. Added recovery, interrupted-primary, backup-preservation and clear-path regressions.
 - The store still uses an injected storage adapter and does not silently enable browser persistence. Full exact-head validation is required before merge.
+
+
+## Session update — 2026-12-31 (Build 501 terrain runtime buffer integrity)
+
+- Extended terrain runtime telemetry to audit actual index-buffer values as well as position values and buffer topology.
+- Non-finite positions, non-integer/negative indices and indices outside the current vertex range now invalidate the geometry integrity flag.
+- Initial regression failure exposed a test-fixture issue: assigning negative/fractional values into a Uint32Array coerces them before the telemetry can inspect them. The corrected malformed-index test uses a Float32Array to preserve the invalid values, while the separate out-of-range case continues testing unsigned indices.
+- The PR was recreated on current main to avoid merging a stale branch after Build 500. Full exact-head validation is required.
