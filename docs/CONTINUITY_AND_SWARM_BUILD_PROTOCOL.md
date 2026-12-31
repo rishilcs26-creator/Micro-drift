@@ -611,3 +611,5 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Increase near-field LOD to 128/64/32/16; raise the rebuild byte budget to 1664 KiB while retaining the 3 ms wall-time and two-build caps.
 - Include generated normal buffers in geometry-byte accounting and live telemetry. The prior 96 KiB budget was smaller than one 64-segment chunk's position/index buffers.
 - Add direct regression for 128-segment promotion and all-destination convergence under the production budget. Exact-head CI and target-PC profiling are required before merge.
+
+- Build 533 rebases the Build 532 terrain shader integration onto the latest main because concurrent integration advanced main after PR #833's green exact-head CI. Build 532's exact validation passed on `47d79279bbd811bd85eb706580a8c03784d478cd`; this new branch requires its own exact-head validation.

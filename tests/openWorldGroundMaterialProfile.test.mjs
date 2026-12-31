@@ -18,3 +18,12 @@ test('coastal, canyon, urban and alpine destinations use distinct grounded finis
 test('unknown destinations safely fall back to Alpine Valley',()=>{
  assert.deepEqual(getOpenWorldGroundMaterialProfile('unknown'),getOpenWorldGroundMaterialProfile('desk'));
 });
+
+test('destination macro-variation profile is consumed profile is consumed by the live terrain shader',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(source,/uGroundMacroVariation=\{value:groundProfile\.macroVariation\}/);
+ assert.match(source,/uniform float uGroundMacroVariation/);
+ assert.match(source,/\* uGroundMacroVariation/);
+ assert.match(source,/macro-drift-ground-detail-moisture-pbr-3/);
+});
