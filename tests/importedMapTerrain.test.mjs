@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {IMPORTED_MAPS,buildOpenWorldGeometry} from '../src/maps.js';
 import {heightData as bigSur} from '../src/importedHeightfields/bigsur.js';
@@ -41,4 +42,14 @@ test('each of the nine imported destinations builds its own regional road and se
   assert.equal(geometry.remoteTrailNetwork.trailCount,8,id+' remote trail coverage');
   assert.ok(geometry.roads.every(road=>[road.x,road.z,road.yaw,road.length,road.width].every(Number.isFinite)),id+' finite road geometry');
  }
+});
+
+test('runtime keeps every supplied map mesh layer renderable',()=>{
+ const source=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
+ const loader=source.slice(source.indexOf('function loadImportedMapGeometry'),source.indexOf('function buildWorld'));
+ assert.match(loader,/node\.visible=true/);
+ assert.doesNotMatch(loader,/node\.visible=false/);
+ assert.match(loader,/layerCounts\.terrain\+\+/);
+ assert.match(loader,/layerCounts\.roads\+\+/);
+ assert.match(loader,/layerCounts\.trails\+\+/);
 });
