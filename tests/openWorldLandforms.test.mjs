@@ -29,3 +29,17 @@ test('fBm rejects invalid frequency and octave budgets',()=>{
  assert.throws(()=>sampleOpenWorldFbm(0,0,1,0,3),RangeError);
  assert.throws(()=>sampleOpenWorldFbm(0,0,1,.01,7),RangeError);
 });
+
+
+test('destination landforms include continuous sub-ridge and erosion detail at world-space scales',()=>{
+ for(const name of OPEN_WORLD_LANDFORMS){
+  const seed=47,points=[[-1200,-700],[-450,830],[210,115],[970,-440],[1680,1250]];
+  const values=points.map(([x,z])=>sampleOpenWorldLandform(name,x,z,seed));
+  assert.ok(values.every(value=>Number.isFinite(value)&&value>=0&&value<=1),name+' detail remains bounded');
+  const adjacent=sampleOpenWorldLandform(name,321.001,-654.001,seed);
+  const nearby=sampleOpenWorldLandform(name,321,-654,seed);
+  assert.ok(Math.abs(adjacent-nearby)<1e-4,name+' detail must be continuous for terrain chunk seams');
+  const fine=points.map(([x,z])=>sampleOpenWorldLandform(name,x+7.5,z-4.25,seed));
+  assert.ok(values.some((value,i)=>Math.abs(value-fine[i])>1e-7),name+' must retain non-flat fine-scale relief');
+ }
+});
