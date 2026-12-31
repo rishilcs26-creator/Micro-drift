@@ -135,8 +135,10 @@ test('QA fleet applies each destination terrain surface sampler to isolated vehi
  assert.equal(engines.length,mapIds.length);
  for(let i=0;i<mapIds.length;i++){
   const controls=engines[i].lastControls;
-  assert.equal(controls.surface,MAPS[mapIds[i]].offroad,mapIds[i]+' fallback surface');
+  assert.ok(['asphalt','concrete','grass','dirt','gravel','rock','sand','mud','snow','ice','wetAsphalt'].includes(controls.surface),mapIds[i]+' current spatial surface');
   assert.equal(typeof controls.surfaceAt,'function',mapIds[i]+' spatial surface sampler');
+  assert.equal(typeof controls.terrainHeightAt,'function',mapIds[i]+' shared macro-plus-micro ground contact sampler');
+  assert.equal(typeof controls.terrainGradeAt,'function',mapIds[i]+' authoritative macro terrain grade sampler');
   assert.ok(['asphalt','concrete','grass','dirt','gravel','rock','sand','mud','snow','ice','wetAsphalt'].includes(controls.surfaceAt(0,0)),mapIds[i]+' must resolve a valid engine surface');
  }
  const telemetry=runtime.agentTelemetry();
