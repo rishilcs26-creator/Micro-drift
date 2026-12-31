@@ -1,5 +1,5 @@
 const CACHE_PREFIX='macro-drift-pwa-';
-const CACHE_NAME=CACHE_PREFIX+'shell-v2';
+const CACHE_NAME=CACHE_PREFIX+'shell-v3';
 const SHELL=['./','./index.html','./manifest.webmanifest','./icons/icon-192.svg','./icons/icon-512.svg'];
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting()));
