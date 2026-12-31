@@ -1788,3 +1788,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Inspected the actual deployed Pages artifact and all nine imported GLB files. Each GLB already contains per-node matrices applying the 6.25 scale and Z-up to Y-up conversion; applying another transform to the GLTF scene root would double-transform the map.
 - Retained the original loader transform unchanged. The deployed package contains all nine GLBs and their integrity manifest; the existing verifier confirms their headers and checksums.
 - The imported Roads and Paths & Trails meshes are still visual-only (physicsLinked:false). The active driving road graph and collision system continue to use generated routes, so imported road networks are not yet physically drivable. This remains a known integration gap, not a deployment-asset absence.
+
+
+## Build 609 — stable map switching, visible fallback vehicle and overlay isolation
+
+- Map-card taps now update only the pending destination and preference; they no longer rebuild the entire world, reset the car or clear race progress. The world is rebuilt once when the player starts/resumes after choosing a different destination. The resume control identifies when a map reload is required.
+- Restored a visible procedural fallback vehicle: painted chassis, hood, cabin/glazing, lighting details, tyres and rims. The original GLB loader hides these fallback meshes only after a validated supplied vehicle is mounted. If the network/GLB fails, the player still has a visible car rather than an empty physics rig.
+- Deferred unvalidated imported 3MF GLB visual overlays. The imported map heightfield and generated destination world remain active, but the extra source terrain/road/trail meshes are no longer layered over them while their transforms, elevation and collision/navigation correspondence remain unverified. This removes a known source of z-fighting/floating geometry and expensive duplicate surfaces.
+- Added regression contracts for no-rebuild map selection, deferred map switching, overlay isolation and visible vehicle fallback. Full browser visual verification is still required on the deployed build.
