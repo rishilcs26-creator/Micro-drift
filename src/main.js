@@ -1,7 +1,7 @@
 import { createImportedMapLoadLifecycle } from './importedMapLoadLifecycle.js?v=rebuild-map-load-lifecycle-1';
 import { createWorldSceneScope } from './worldSceneScope.js?v=world-scene-scope-1';
 import { createWorldReplacementLifecycle } from './worldReplacementLifecycle.js?v=world-replacement-lifecycle-1';
-import { createWorldBuildContextRegistry } from './worldBuildContext.js?v=world-build-context-1';
+import { createWorldBuildContextRegistry } from './worldBuildContext.js?v=world-build-context-2';
 import { applyImportedMapAssetTransform } from './importedMapAssetTransform.js?v=rebuild-imported-map-transform-1';
 import { updateVehicleWheelPresentation } from './vehicleWheelPresentation.js?v=rebuild-wheel-presentation-1';
 import { createFrameScheduler } from './runtimeFrameScheduler.js?v=rebuild-frame-scheduler-1';
