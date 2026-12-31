@@ -1578,3 +1578,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Expose the snapshot as `collisionBroadphase` in `window.__macroDriftRuntime.snapshot()`, allowing map rebuilds and collision-density regressions to be diagnosed without guessing from player behaviour.
 - Add regression coverage for occupancy, overflow, invalid records, null grids and immutable output. Refresh collision-grid import and both entrypoint cache keys.
 - Exact-head full regression and Pages deployment required. These are broadphase structure metrics, not proof of physical collision correctness or target-PC performance.
+
+
+## Build 580 — shared open-world ground-contact sampler
+
+- Extract player ground-contact composition into `src/openWorldGroundContact.js`: authoritative macro terrain height plus the existing deterministic surface-specific micro-height profile.
+- Keep the macro sampler live through a callback because map generation replaces it during world rebuilds; keep the active-mode gate live so classic race never samples open-world macro terrain.
+- Keep rendered terrain LOD on authoritative macro `apron.heightAt`. The subtle micro profile remains a tyre-contact/roughness signal rather than deforming the rendered regional mesh.
+- Regression coverage verifies macro+micro composition, surface selection, dynamic sampler replacement, classic-mode isolation, invalid coordinates and main-engine wiring. Browser tyre feel and target-PC profiling remain separate validation requirements.
