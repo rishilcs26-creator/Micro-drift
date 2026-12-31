@@ -1,8 +1,12 @@
 // Isolated, time-sliced map-wide QA fleet. No agent shares the player's engine.
 import {MacroDriftEngine} from './engine.js';
 import {MAPS,buildTrackGeometry} from './maps.js';
+import {getOpenWorldDestinationProfile} from './openWorldDestinationProfiles.js?v=destination-topologies-1';
+import {sampleOpenWorldLandform} from './openWorldLandforms.js?v=domain-warped-fbm-2';
+import {createOpenWorldTerrainPlan,openWorldSurfaceAt} from './openWorldTerrain.js?v=open-world-terrain-1';
+import {createWorldDriveQaSurveyPlan} from './worldDriveQaSurvey.js?v=build-573-worldwide-terrain-survey-1';
 import {nearestRouteRecoveryPose} from './routeRecovery.js';
-import {createWorldDriveQaFleet} from './worldDriveQaFleet.js?v=build-567-agent-handling-telemetry-1';
+import {createWorldDriveQaFleet} from './worldDriveQaFleet.js?v=build-573-worldwide-terrain-survey-1';
 import {createWorldDriveQaFleetCheckpointStore} from './worldDriveQaFleetCheckpointStore.js';
 
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
@@ -33,8 +37,13 @@ function buildMapContext(mapId){
   const t=clamp((d-segment.start)/Math.max(.001,segment.length),0,1);
   return [segment.a[0]+(segment.b[0]-segment.a[0])*t,segment.a[1]+(segment.b[1]-segment.a[1])*t];
  };
- const geometry=buildTrackGeometry(map);
- return Object.freeze({map,route:map.route,segments,totalLength,pointAt,bounds:{colliders:geometry.colliders}});
+ const geometry=buildTrackGeometry(map),mapIndex=Object.keys(MAPS).indexOf(mapId),destination=getOpenWorldDestinationProfile(mapId);
+ const terrainPlan=createOpenWorldTerrainPlan({halfExtent:5000,tileSize:500,baseSurface:map.offroad,seed:mapIndex+1});
+ const survey=createWorldDriveQaSurveyPlan({extent:5000,spacing:250,gradientSpacing:25,
+  heightAt:(x,z)=>sampleOpenWorldLandform(destination.landform,x,z,mapIndex+211)*destination.relief,
+  surfaceAt:(x,z)=>openWorldSurfaceAt(x,z,terrainPlan)
+ });
+ return Object.freeze({map,route:map.route,segments,totalLength,pointAt,bounds:{colliders:geometry.colliders},survey,landform:destination.landform});
 }
 function distanceToRoute(x,z,segments){
  let best=Infinity;
@@ -102,7 +111,7 @@ export function createWorldDriveQaFleetRuntime({
  }
  const createAgent=initialAgentState;
  const stepAgent=(state,{mapId,agentIndex,step})=>{
-  const context=getContext(mapId),{map,segments,totalLength,pointAt,bounds}=context;
+  const context=getContext(mapId),{map,segments,totalLength,pointAt,bounds,survey,landform}=context;
   if(!state.engine){
    if(!Number.isFinite(state.progress))state.progress=totalLength*(agentIndex+.5)/agentsPerMap;
    const spawn=pointAt(state.progress),ahead=pointAt(state.progress+1),spawnYaw=Math.atan2(ahead[0]-spawn[0],ahead[1]-spawn[1]);
@@ -162,7 +171,8 @@ export function createWorldDriveQaFleetRuntime({
   const deviation=distanceToRoute(sim.x,sim.z,segments);
   state.maxDeviation=Math.max(state.maxDeviation,deviation);state.maxSpeed=Math.max(state.maxSpeed,Math.abs(sim.speed));if(sim.drifting)state.driftSteps++;
   const sampleFinite=[sim.x,sim.z,sim.yaw,sim.speed,sim.rpm].every(Number.isFinite);
-  return {behavior:profile.name,x:sim.x,z:sim.z,yaw:sim.yaw,speed:sim.speed,rpm:sim.rpm,finite:sampleFinite,offRoad:deviation>map.laneWidth*.5,collisions,drifting:!!sim.drifting,damage,maxDeviation:state.maxDeviation,maxSpeed:state.maxSpeed,recoveries:state.recoveries,driftSteps:state.driftSteps,routeProgress:((state.progress%totalLength)+totalLength)%totalLength,routeLength:totalLength};
+  const terrainSurvey=survey.sample((agentIndex+step*agentsPerMap)%survey.sampleCount);
+  return {behavior:profile.name,x:sim.x,z:sim.z,yaw:sim.yaw,speed:sim.speed,rpm:sim.rpm,finite:sampleFinite,offRoad:deviation>map.laneWidth*.5,collisions,drifting:!!sim.drifting,damage,maxDeviation:state.maxDeviation,maxSpeed:state.maxSpeed,recoveries:state.recoveries,driftSteps:state.driftSteps,routeProgress:((state.progress%totalLength)+totalLength)%totalLength,routeLength:totalLength,terrainSurveyCell:terrainSurvey.cell,terrainSurveyIndex:terrainSurvey.index,terrainSurveyCount:survey.sampleCount,terrainSurveyX:terrainSurvey.x,terrainSurveyZ:terrainSurvey.z,terrainBiomeHeightEstimate:terrainSurvey.heightEstimate,terrainSlopeEstimate:terrainSurvey.gradeEstimate,terrainSurface:terrainSurvey.surface,terrainLandform:landform};
  };
  const fleet=createWorldDriveQaFleet({mapIds,agentsPerMap,maxStepsPerTick,maxMillisecondsPerTick,cellSize,now,checkpointData,createAgent,stepAgent,serializeAgentState,restoreAgentState});
  let running=false,pendingHandle=null,lastStep=null,lastStepBudget=0,tickCount=0,lastPersistenceError=loadPersistenceError,lastPersistenceSource=loadedPersistenceSource;

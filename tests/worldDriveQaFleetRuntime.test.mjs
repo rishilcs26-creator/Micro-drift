@@ -109,3 +109,15 @@ test('200-car destination swarm rotates through six distinct handling and explor
  assert.deepEqual([...behaviors].sort(),['drift-entry','high-speed','line-follow','off-road-probe','road-shoulder','slalom'].sort());
  assert.equal(runtime.agentTelemetry().every(agent=>agent.errors===0&&agent.nonFinite===0),true);
 });
+
+
+test('full-world biome survey samples all 1,681 deterministic terrain cells across the 10 km envelope',()=>{
+ const runtime=createWorldDriveQaFleetRuntime({mapIds:['desk'],agentsPerMap:200,maxStepsPerTick:200,maxMillisecondsPerTick:1000,engineFactory:fakeEngineFactory()});
+ for(let pass=0;pass<9;pass++)runtime.tickOnce(200);
+ const map=runtime.snapshot().maps[0];
+ assert.equal(map.terrainSurveyCells,1681);
+ assert.equal(map.routeCoverageCells>0,true);
+ const agents=runtime.agentTelemetry();
+ assert.equal(agents.every(agent=>agent.last?.terrainSurveyCount===1681),true);
+ assert.equal(agents.every(agent=>Number.isFinite(agent.last?.terrainSlopeEstimate)&&typeof agent.last?.terrainSurface==='string'),true);
+});

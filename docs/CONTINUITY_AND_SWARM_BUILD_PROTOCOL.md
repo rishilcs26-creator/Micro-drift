@@ -866,3 +866,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Centralize lifecycle in `syncQaFleetRuntime()`, call it at boot after the render loop is established and on every game-mode change, and retain lazy engine allocation, Build 570 adaptive frame-pressure budgets, local checkpoint persistence and pagehide cleanup.
 - Refresh both HTML entrypoint module URLs and add regressions for initial mode, mode switching, race-mode stop, six-profile integration and the 200-agent-per-destination invariant.
 - Audit scope clarification: current agents exercise authored route geometry and periodic nearby off-road probes, not the complete 10 km × 10 km generated world or every terrain/settlement/scenery collider. Full-world exploration and collision coverage remain an explicit follow-up milestone; do not describe route-corridor telemetry as exhaustive map coverage.
+
+
+## Build 573 — full-world biome survey coverage
+
+- Extend each isolated map QA agent with a deterministic survey index. Across the 200 agents on a destination, survey indices advance in 200-cell strides through a 41 × 41 serpentine grid spanning -5,000 m to +5,000 m on both axes.
+- Nine complete agent sweeps cover all 1,681 survey cells per destination. Coverage uses the existing checkpointed per-agent coverage arrays with a distinct `terrain:` namespace, and map telemetry reports terrain survey cells separately from route-corridor cells.
+- Samples include a deterministic destination landform height estimate, finite-difference slope estimate and authored 500 m terrain surface tile. This is an analytical biome-envelope survey, not exact rendered terrain height or a physical collision traversal; never overstate it as full-world vehicle/collider QA.
+- Survey work is performed inside the existing time-sliced QA step, keeps the player engine isolated, and retains the Build 570 adaptive idle budget. Unit and runtime regressions verify deterministic grid order and full 1,681-cell convergence.
+- Refresh the fleet scheduler, runtime module, main module and both HTML entrypoint cache keys. Exact-head CI and Pages deployment required; benchmark on target PC hardware before tuning.
