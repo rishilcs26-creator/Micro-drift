@@ -279,6 +279,6 @@ test('garage vehicle swaps and stale-load retries preserve device-aware mobile L
  const source=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
  const swap=source.slice(source.indexOf('function replaceLiveVehicle()'),source.indexOf('function selectVehicle('));
  assert.match(swap,/loadReferenceVehicleModel\(car,selectedVehicleId,\{THREE,enableWheelSegmentation:true,mobileOptimized:mobileGraphics\}\)/);
- const launch=source.slice(source.indexOf('async function launchGame'),source.indexOf('function startGame()'));
+ const launch=source.slice(source.indexOf('async function launchSelectedGame'),source.indexOf('function startGame()'));
  assert.match(launch,/loadReferenceVehicleModel\(launchCar,selectedVehicleId,\{THREE,enableWheelSegmentation:true,mobileOptimized:mobileGraphics\}\)/);
 });
