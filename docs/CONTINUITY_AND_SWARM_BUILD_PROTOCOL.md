@@ -773,3 +773,10 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Passes each destination's authored landform into the shared apron height sampler; retains road-clearance corridor, grade-limited cut/fill and bounded analytic sub-grid relief.
 - Corrected a literal escaped newline in the height sampler before validation; added distinct-signature, deterministic, bounded-height, road-grade and integration regressions.
 - Exact-head full regression CI is required. Browser visual review and target-PC terrain build/VRAM/frame-time profiling remain outstanding.
+
+
+### Build 561 validation correction
+
+- First CI attempt: 1,447/1,449 tests passed; two terrain tests exposed a microrelief edge-fade leak and a local roadside-grade violation.
+- Corrected microrelief to fade at `detailExtent` when configured. Added a bounded ring-queue relaxation that lowers adjacent terrain vertices until horizontal/vertical differences satisfy the conservative 2D grade step; geometry positions are updated after relaxation.
+- Added explicit grid-edge grade coverage and a relaxation-update assertion. Re-run exact-head full regression CI before merge.
