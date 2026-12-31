@@ -1144,3 +1144,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - This creates gradual terrain detail transitions instead of abrupt multi-level jumps; active scene geometry converges under existing build-count and byte budgets.
 - Player-nearest detail remains the highest priority in the rebuild queue.
 - Added desired-state and converged-active-state continuity regressions for deliberately aggressive distance thresholds.
+
+
+## PC GPU timer runtime diagnostics — Build 510
+
+- The optional disjoint timer exposes a frozen diagnostic snapshot with pending-query depth/capacity, completed/skipped/invalid sample counts, disjoint events, support/disposal state and last completed GPU time.
+- Browser QA runtime snapshots include this read-only `pcGpuTiming` record alongside the PC performance profile/resolution telemetry and terrain diagnostics.
+- The diagnostics do not create extra GPU queries; they report the timer's existing lifecycle and sample state.
