@@ -69,3 +69,26 @@ test('QA fleet rejects checkpoints from a different destination or agent layout'
  assert.throws(()=>createWorldDriveQaFleet({mapIds:['b'],agentsPerMap:2,stepAgent:()=>({}),checkpointData:saved}),/checkpoint does not match/);
  assert.throws(()=>createWorldDriveQaFleet({mapIds:['a'],agentsPerMap:3,stepAgent:()=>({}),checkpointData:saved}),/checkpoint does not match/);
 });
+
+
+test('QA fleet stops between agents when its injected wall-time budget is exhausted',()=>{
+ let clock=0;
+ const fleet=createWorldDriveQaFleet({mapIds:['time'],agentsPerMap:8,maxStepsPerTick:8,maxMillisecondsPerTick:5,now:()=>clock,stepAgent:()=>{clock+=3;return {finite:true};}});
+ const result=fleet.step();
+ assert.equal(result.processed,2,'each indivisible agent callback completes before the next deadline check');
+ assert.equal(result.elapsedMs,6);
+ assert.equal(result.timeBudgetMs,5);
+ assert.equal(result.timeBudgetExceeded,true,'report soft-budget overrun caused by one complete callback');
+ assert.equal(fleet.snapshot().totalSteps,2);
+ assert.equal(fleet.snapshot().nextAgent,2);
+});
+
+test('QA fleet wall-time budget remains optional and validates its clock contract',()=>{
+ const fleet=createWorldDriveQaFleet({mapIds:['unlimited'],agentsPerMap:3,maxStepsPerTick:2,stepAgent:()=>({finite:true})});
+ assert.equal(fleet.step().processed,2);
+ assert.equal(fleet.snapshot().maxMillisecondsPerTick,Infinity);
+ assert.throws(()=>createWorldDriveQaFleet({mapIds:['bad'],stepAgent:()=>({}),maxMillisecondsPerTick:0}),RangeError);
+ assert.throws(()=>createWorldDriveQaFleet({mapIds:['bad'],stepAgent:()=>({}),maxMillisecondsPerTick:NaN}),RangeError);
+ assert.throws(()=>createWorldDriveQaFleet({mapIds:['bad'],stepAgent:()=>({}),now:1}),/clock must be a function/);
+ assert.throws(()=>createWorldDriveQaFleet({mapIds:['bad'],stepAgent:()=>({}),maxMillisecondsPerTick:1,now:()=>NaN}).step(),/finite timestamp/);
+});
