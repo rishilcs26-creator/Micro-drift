@@ -196,11 +196,11 @@ test('wall-time visibility slices preserve round-robin fairness across deferred 
 });
 
 test('wall-time visibility clock rejects non-finite values and clamps backwards readings',()=>{
- const batches=[createOpenWorldVisibilityBatch({visible:true},{x:0,z:0})];
+ const batches=[createOpenWorldVisibilityBatch({visible:true},{x:0,z:0}),createOpenWorldVisibilityBatch({visible:true},{x:1,z:0})];
  assert.throws(()=>updateOpenWorldVisibilityBatchesBudgeted(batches,0,0,{now:()=>NaN}),RangeError);
  const times=[10,5,11];let i=0;
  const result=updateOpenWorldVisibilityBatchesBudgeted(batches,0,0,{maxMillisecondsPerTick:2,now:()=>times[Math.min(i++,times.length-1)]});
- assert.equal(result.processed,1);
+ assert.equal(result.processed,2);
  assert.equal(result.wallTimeBudgetExceeded,false);
  assert.equal(result.elapsedMilliseconds,1);
 });
