@@ -1749,3 +1749,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Persisted preferences are validated against `ACTIVE_MAPS` before startup; unknown legacy IDs fall back to the first imported destination. Critical map-card handlers bind independently of optional UI setup and guard against duplicate registration.
 - The full Node regression suite currently contains 1,579 tests. The latest failed run exposed one stale assertion in `tests/engine.test.mjs` that still required the pre-import preference expression. That assertion has been updated to check the current validated-catalogue contract. The follow-up run for commit `7221f5b1e4376274b7a19439b9797df0c2c3f29d` is pending; no passing result is claimed until Actions completes.
 - Audit boundary: syntax checks and deterministic unit/integration tests cannot prove browser rendering, map-card interaction on device, memory stability, or target-PC frame times. Those require a published build and browser/hardware profiling. Avoid broad refactors without profiling evidence; preserve the existing vehicle physics and resource-ownership contracts.
+
+
+## Build 603 — resilient vehicle asset startup fallback
+
+- A failed or rejected original vehicle GLB load no longer hard-blocks the driving session. The complete procedural chassis produced by `makeCar()` remains intact until the supplied GLB has passed its runtime validation and is mounted.
+- Startup records the original asset failure on `car.userData.referenceModelFallbackReason`, writes the detailed failure to the console, and informs the player that the backup vehicle is active. Successful GLB preparation clears the fallback marker.
+- Promise rejections are normalized into the same diagnostic result path as handled HTTP/GLB failures. Vehicle loading still remains awaited before launch, preventing a late GLB from replacing the player model after driving begins.
+- Regression coverage asserts that failed/rejected GLB delivery cannot prevent race reset and gameplay entry. This is a resilience fix, not proof that the remote GLB delivery issue is solved; the next deployment must be checked for the exact vehicle asset URLs and all four release assets.
