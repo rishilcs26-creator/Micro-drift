@@ -482,3 +482,14 @@ test('map collision registries are destination-owned rather than shared module g
  }
  assert.match(main,/setWorldEnvironmentState\('collisionRegistries',createWorldCollisionRegistries\(\)\)/);
 });
+
+
+test('Mods menu entry synchronizes the garage display rig after revealing the studio',()=>{
+  const match=main.match(/function showMenuTab\(tab\)\{([\s\S]*?)\n\}/);
+  assert.ok(match,'menu tab controller must exist');
+  const modsEntry=match[1].match(/if\(tab==='mods'\)\{([^}]*)\}/)?.[1]||'';
+  assert.ok(modsEntry.includes("$('garageStudio').classList.remove('hidden')"),'Mods entry must reveal the studio');
+  assert.ok(modsEntry.includes('syncGarageDisplay()'),'Mods entry must synchronize the vehicle display rig');
+  assert.ok(modsEntry.indexOf("$('garageStudio').classList.remove('hidden')")<modsEntry.indexOf('syncGarageDisplay()'),'rig sync must happen after studio reveal');
+  assert.ok(modsEntry.includes('return;'),'Mods entry remains an isolated early-return path');
+});
