@@ -1024,3 +1024,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Live terrain snapshots inspect actual position arrays for non-finite vertex components and index arrays for invalid negative/fractional entries or indices outside the vertex buffer.
 - `geometryStructureValid` now incorporates buffer-content integrity in addition to scene topology and buffer presence.
 - Diagnostics are read-only and do not imply GPU residency or target-PC benchmark results.
+
+
+## QA checkpoint write-failure safety — Build 504
+
+- Replacement saves write the last-known-good backup before attempting the new primary checkpoint.
+- Regression tests inject backup-write and primary-write failures and verify the existing primary remains readable; when backup creation fails, primary replacement is not attempted.
+- This verifies adapter error propagation and write ordering, not power-loss durability beyond the storage provider's guarantees.
