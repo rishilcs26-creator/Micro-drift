@@ -187,8 +187,8 @@ test('road surface elevation profile is initialized in parent scope before road-
 test('MSP road graph is built from selected open-world centreline data and exposed in runtime diagnostics',()=>{
   assert.match(main,/createMspRoadGraph/);
   assert.ok(main.includes('roads:trackData.roads'));
-  assert.match(main,/roadGraph:openWorldRoadGraph/);
-  assert.match(main,/roadGraphBuildMs/);
+  assert.match(main,/roadGraph:getOpenWorldRuntimeState\(\)\.roadGraph/);
+  assert.match(main,/roadGraphBuildMs:getOpenWorldRuntimeState\(\)\.roadGraphBuildMs/);
 });
 
 test('MSP terrain LOD lifecycle uses the spatial generation adapter',()=>{
@@ -289,8 +289,8 @@ test('MSP world foundation is loaded by the QA runtime and both game entrypoints
 
 test('MSP chunk lifecycle owns regional terrain LOD mesh replacements and diagnostics',()=>{
  assert.ok(main.includes('createMspTerrainLodLifecycle'));
- assert.ok(main.includes('openWorldTerrainLifecycle.applyChanged(changedTerrainChunks)'));
- assert.ok(main.includes('terrainChunkLifecycle:openWorldTerrainLifecycle?.snapshot?.()??null'));
+ assert.ok(main.includes('getOpenWorldRuntimeState().terrainLifecycle.applyChanged(changedTerrainChunks)'));
+ assert.ok(main.includes('terrainChunkLifecycle:getOpenWorldRuntimeState().terrainLifecycle?.snapshot?.()??null'));
  const index=readFileSync(new URL('../index.html',import.meta.url),'utf8'),classic=readFileSync(new URL('../classic-race.html',import.meta.url),'utf8');
  assert.match(index,/build-599-terrain-lod-chunk-lifecycle-1/);assert.match(classic,/build-599-terrain-lod-chunk-lifecycle-1/);
 });
