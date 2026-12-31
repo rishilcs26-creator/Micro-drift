@@ -101,6 +101,7 @@ import { createOpenWorldTreeSpeciesPlan } from './openWorldTreeSpecies.js?v=dest
 import { createOpenWorldArchitecturePlan, buildOpenWorldArchitecture } from './openWorldArchitecture.js?v=full-scale-destination-architecture-1';
 import { createOpenWorldArchitectureColliders } from './openWorldArchitectureCollision.js?v=build-490-destination-building-collisions-1';
 import { createOpenWorldArchitectureLodCells } from './openWorldArchitectureLod.js?v=build-522-safe-spatial-cell-indexes-2';
+import { disposeUniqueSceneResources } from './sceneResourceDisposal.js?v=build-523-deduplicated-scene-resource-disposal-1';
 import { sampleTerrainHeight } from './terrainContact.js?v=terrain-contact-1';
 import { CockpitPOVCamera, DynamicChaseCamera, AdaptiveCinematicDirector, AdaptiveActionDirector, CAMERA_IDS, CAMERA_LABELS, CAMERA_DESCRIPTIONS, blendCameraPoses, anchorThirdPersonCameraPose } from './viewCameras.js?v=world-space-centre-lock-camera-follow-1';
 import { loadPlayerPreferences, savePlayerPreferences } from './playerPreferences.js?v=player-prefs-1';
@@ -860,10 +861,7 @@ function createGarageDisplayRig(){
   rig.position.copy(car.position);rig.visible=false;
   scene.add(rig);return {rig,turntable};
 }
-function disposeSceneResource(object){
-  if(object.geometry&&object.geometry!==unitBoxGeometry&&typeof object.geometry.dispose==='function')object.geometry.dispose();
-  if(object.material){for(const material of Array.isArray(object.material)?object.material:[object.material])if(material&&typeof material.dispose==='function')material.dispose();}
-}
+function disposeSceneResources(root){return disposeUniqueSceneResources(root,{preserveGeometry:unitBoxGeometry});}
 function buildWorld() {
   let mountainPlan=null,mountainBelt=null;
   persistOpenWorldMapAudits();openWorldAuditMapId=null;openWorldTerrainHeightSampler=null;openWorldTerrainLod=null;openWorldTerrainLodMeshes=new Map();openWorldTerrainLodApply=null;openWorldRoadGradeReport=null;openWorldRoadNetworkReport=null;openWorldRoadCorridorReport=null;openWorldWaterNetworkReport=null;
@@ -897,7 +895,7 @@ function buildWorld() {
   mountainStreamFlowMaterials.length=0;
   // Rebuild only the selected environment. The WebGL renderer and its canvas
   // are retained; old scene resources are released before the new map is made.
-  if(scene)scene.traverse(disposeSceneResource);
+  if(scene)disposeSceneResources(scene);
   boxBatches.clear();boxMaterialCache.clear();wheels.length=0;rivalDrivers.length=0;dynamicDominoes=[];windupKey=null;skidMarkMesh=null;skidMarkIndex=0;skidMarkClock=0;
   const map=MAPS[activeMapId],openWorldLayout=activeGameMode==='openWorld'?buildOpenWorldGeometry(map):null,trackData=openWorldLayout||buildTrackGeometry(map);
    const biome=getOpenWorldBiomeProfile(map.id);
