@@ -4,32 +4,37 @@ const TOKEN_RULES = Object.freeze([
   { layer: 'terrain', pattern: /(?:^|[^a-z0-9])(?:base|terrain|ground|landform|elevation|topography)(?:$|[^a-z0-9])/ }
 ]);
 function normalize(value) { return typeof value === 'string' ? value.toLowerCase().replace(/[_./-]+/g, ' ').replace(/\s+/g, ' ').trim() : ''; }
-function metadataLabels(value, output, depth = 0) {
+function metadataLabels(value, output, source, depth = 0) {
   if (!value || typeof value !== 'object' || depth > 2) return;
   for (const [key, item] of Object.entries(value)) {
-    if (typeof item === 'string' && /^(?:name|layer|layername|category|type|sourcelayer|ifctype)$/i.test(key)) output.push(item);
-    else if (item && typeof item === 'object' && /^(?:extras|metadata|properties|userData)$/i.test(key)) metadataLabels(item, output, depth + 1);
+    if (typeof item === 'string' && /^(?:name|layer|layername|category|type|sourcelayer|ifctype)$/i.test(key)) output.push({source:source+'.'+key,value:item});
+    else if (item && typeof item === 'object' && /^(?:extras|metadata|properties|userData)$/i.test(key)) metadataLabels(item, output, source+'.'+key, depth + 1);
   }
 }
+function addLabel(output,source,value){if(typeof value==='string'&&value.trim())output.push({source,value});}
 export function classifyImportedMapMesh(node, { ancestors = [] } = {}) {
-  const labels = [];
-  if (typeof node?.name === 'string') labels.push(node.name);
-  metadataLabels(node?.userData, labels);
+  const evidence = [];
+  addLabel(evidence,'mesh-name',node?.name);
+  metadataLabels(node?.userData,evidence,'mesh-metadata');
   for (const ancestor of ancestors) {
-    if (typeof ancestor === 'string') labels.push(ancestor);
-    else if (ancestor && typeof ancestor === 'object') { if (typeof ancestor.name === 'string') labels.push(ancestor.name); metadataLabels(ancestor.userData, labels); }
+    if (typeof ancestor === 'string') addLabel(evidence,'ancestor-name',ancestor);
+    else if (ancestor && typeof ancestor === 'object') { addLabel(evidence,'ancestor-name',ancestor.name); metadataLabels(ancestor.userData,evidence,'ancestor-metadata'); }
   }
   const materials = Array.isArray(node?.material) ? node.material : node?.material ? [node.material] : [];
-  for (const material of materials) { if (typeof material?.name === 'string') labels.push(material.name); metadataLabels(material?.userData, labels); }
-  const normalizedLabels = labels.map(normalize).filter(Boolean);
-  const matches = TOKEN_RULES.filter(rule => normalizedLabels.some(label => rule.pattern.test(label)));
-  const distinct = [...new Set(matches.map(match => match.layer))];
-  const layer = distinct.length === 1 ? distinct[0] : 'other';
-  const geometry = node?.geometry, positionCount = geometry?.attributes?.position?.count || 0;
-  const indexCount = geometry?.index?.count || 0;
-  return Object.freeze({ layer, confidence: distinct.length === 1 ? 'semantic-label' : 'unclassified',
-    labels: Object.freeze(normalizedLabels), triangles: Math.floor((indexCount || positionCount) / 3),
-    vertices: positionCount, hasVertexColors: !!geometry?.attributes?.color, materialCount: materials.length });
+  for (const material of materials) { addLabel(evidence,'material-name',material?.name); metadataLabels(material?.userData,evidence,'material-metadata'); }
+  const labelEvidence=evidence.map(item=>Object.freeze({...item,normalized:normalize(item.value)})).filter(item=>item.normalized);
+  const labels=[...new Set(labelEvidence.map(item=>item.normalized))];
+  const matches=TOKEN_RULES.map(rule=>({layer:rule.layer,evidence:labelEvidence.filter(item=>rule.pattern.test(item.normalized))})).filter(match=>match.evidence.length);
+  const distinct=[...new Set(matches.map(match=>match.layer))];
+  const layer=distinct.length===1?distinct[0]:'other';
+  const geometry=node?.geometry,positionCount=geometry?.attributes?.position?.count||0;
+  const indexCount=geometry?.index?.count||0;
+  return Object.freeze({layer,confidence:distinct.length===1?'semantic-label':'unclassified',
+    classificationReason:distinct.length===1?'single-semantic-layer':distinct.length>1?'conflicting-semantic-layers':'no-semantic-match',
+    matchedLayers:Object.freeze(distinct),labelEvidence:Object.freeze(labelEvidence),
+    matchedEvidence:Object.freeze(matches.map(match=>Object.freeze({layer:match.layer,evidence:Object.freeze(match.evidence)}))),
+    labels:Object.freeze(labels),triangles:Math.floor((indexCount||positionCount)/3),
+    vertices:positionCount,hasVertexColors:!!geometry?.attributes?.color,materialCount:materials.length});
 }
 export function summarizeImportedMapMeshes(meshes) {
   if (!Array.isArray(meshes)) throw new TypeError('Imported map meshes must be an array');

@@ -1,3 +1,10 @@
+## Imported-map semantic evidence provenance — Build 265
+
+- Classification now records each semantic label with its origin: mesh name, ancestor name, mesh/ancestor metadata, material name or material metadata. Normalized labels remain available for backward-compatible summaries.
+- Every mesh records the semantic layers matched by its evidence and an explicit reason: one semantic layer, conflicting semantic layers, or no semantic match. A road-like material can therefore be distinguished from a road-like node or source metadata label.
+- The scene audit aggregates source frequencies and classification-reason counts while preserving per-mesh evidence. This is diagnostic only; it does not promote material-only geometry into a tyre-contact or collision surface.
+- Regression coverage verifies source provenance, contradictory road/terrain signals and audit aggregation. The next fresh Waikiki 07 repair packet can identify exactly which source field caused a classification rather than treating all labels as equivalent.
+
 # MACRO DRIFT — Living Project System Map
 
 ## Imported-world semantic evidence — Build 263
