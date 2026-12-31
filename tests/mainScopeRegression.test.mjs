@@ -482,3 +482,25 @@ test('map collision registries are destination-owned rather than shared module g
  }
  assert.match(main,/setWorldEnvironmentState\('collisionRegistries',createWorldCollisionRegistries\(\)\)/);
 });
+
+
+test('Mods menu entry synchronizes the garage display rig after revealing the studio',()=>{
+  const match=main.match(/function showMenuTab\(tab\)\{([\s\S]*?)\n\}/);
+  assert.ok(match,'menu tab controller must exist');
+  const modsEntry=match[1].match(/if\(tab==='mods'\)\{([^}]*)\}/)?.[1]||'';
+  assert.ok(modsEntry.includes("$('garageStudio').classList.remove('hidden')"),'Mods entry must reveal the studio');
+  assert.ok(modsEntry.includes('syncGarageDisplay()'),'Mods entry must synchronize the vehicle display rig');
+  assert.ok(modsEntry.indexOf("$('garageStudio').classList.remove('hidden')")<modsEntry.indexOf('syncGarageDisplay()'),'rig sync must happen after studio reveal');
+  assert.ok(modsEntry.includes('return;'),'Mods entry remains an isolated early-return path');
+});
+
+test('both entrypoints invalidate cached main.js for the garage display-rig synchronization fix',async()=>{
+  const [index,classic]=await Promise.all([
+    readFileSync(new URL('../index.html',import.meta.url),'utf8'),
+    readFileSync(new URL('../classic-race.html',import.meta.url),'utf8')
+  ]);
+  for(const [name,html] of [['open-world',index],['classic-race',classic]]){
+    const script=html.match(/<script type="module" src="\.\/src\/main\.js\?v=[^"]+"><\/script>/)?.[0]||'';
+    assert.ok(script.includes('build-255-garage-entry-rig-sync-1'),name+' must request the fixed main.js module');
+  }
+});
