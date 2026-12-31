@@ -1383,3 +1383,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Added per-destination fog near/far distances to distinguish dense forest/urban visibility from open desert/plain and alpine sightlines.
 - Fog colour remains map-authored; existing weather, mist, day/night and PC height-fog systems continue to modulate the selected range.
 - No new post-processing pass or geometry is introduced. Browser atmosphere inspection and target-PC performance checks remain required.
+
+
+## Build 555 — final-mainline analytic sub-grid terrain microrelief
+
+- Rebase the deterministic two-scale world-space microrelief onto the latest mainline, preserving all current atmosphere, destination ground tint and water Fresnel integrations.
+- Cache road-envelope distance and residual at the 513×513 apron grid; interpolate these fields and evaluate the bounded residual at runtime without per-vertex road searches.
+- Subtract triangle-interpolated residual at apron cell corners, preserving exact shared-grid vertex continuity; fade near roads and world edges, grade-limit and cap the residual at 1.15 m.
+- Keep `coarseHeightAt` as the indexed-grid reference and `heightAt` as the detailed authoritative sampler. The two extra Float32 arrays add approximately 2 MiB; analytic trigonometric sampling needs target-PC profiling.
+- The regional height ceiling includes 110 m macro + 13 m detail + 1.15 m microrelief (124.2 m Float32 tolerance). Tests cover deterministic relief, grid continuity, road flatness and local grade.
