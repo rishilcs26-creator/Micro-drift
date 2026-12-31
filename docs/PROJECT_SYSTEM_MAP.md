@@ -1333,3 +1333,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Fixed a release-blocking JavaScript temporal-dead-zone error in the open-world road ribbon loop. The road elevation profile is now computed immediately after the current road path is selected, before earthwork, emergency shoulder, shoulder and asphalt meshes consume it.
 - Keeps one profile calculation per road iteration and preserves the positive road-layer elevation values and legacy circuit behavior.
 - Added regression coverage asserting declaration order for all four rendered road layers.
+
+
+## Build 536 — destination-specific water materials
+
+- Added water profiles for all eleven destinations with distinct pool colour, roughness, opacity, ripple intensity/scale, stream-bank/shore/rock colours, foam and waterfall response.
+- The existing shared stream, pool and cascade meshes remain unchanged; only the materials and ripple shader uniforms are profile-driven.
+- No extra water mesh or draw-call layer is introduced. Runtime visual inspection and target-PC performance profiling remain required.
