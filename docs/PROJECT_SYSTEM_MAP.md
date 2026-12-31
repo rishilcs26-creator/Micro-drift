@@ -1456,3 +1456,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Keep the exact minimum centre spacing and outcrop placement results; expose candidate count, spacing checks and hash cell size for profiling.
 - Fix the zero-budget edge case so maxCount=0 cannot accept the first candidate.
 - Add dense-road regression coverage for spacing invariants, bounded local checks and zero-budget behavior.
+
+
+## Build 566 — road-surface elevation initialization hardening
+
+- Move the road-surface elevation profile calculation out of the road-path loop into the parent world-build scope, before iteration begins.
+- Rename the binding to `roadSurfaceElevation` at every consumer, eliminating the previously reported `roadSurfaceLevels` identifier entirely and preventing stale/incorrect lexical-scope reuse.
+- Add a source regression asserting declaration-before-loop and all four road ribbon consumers use the parent-scope binding.
+- Refresh both HTML entrypoint cache tokens. Validate the exact PR head and deploy exact merged commit before requesting another runtime check.
