@@ -788,3 +788,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Geology outcrop placement previously scanned every accepted rock for every candidate. Replace the quadratic spacing pass with a deterministic 3×3 spatial-hash neighbourhood query at the minimum-spacing cell size.
 - Preserve sorted candidate order and the exact greedy spacing rule, while exposing candidate/check counts for build-time profiling.
 - Ensure a zero rock budget emits no candidates. Run focused and full exact-head regression before merge.
+
+
+## Build 566 — grade continuity and geology QA hardening
+
+- Rebased the Build 564 neighbour-grade relaxation onto the latest main after Build 565 roadside-geology integration. Preserves Build 563 destination profiles, widened fades, startup recovery and the existing spatial geology index.
+- Adds a bounded ring queue to relax the shared terrain vertex field and rewrites final mesh Y positions before terrain mesh construction. Exact per-axis grid-edge and sampled local-grade tests are included.
+- Adjusts the dense roadside geology test input so it reliably generates candidate rejection and exercises the spatial hash; retains bounded neighbour-comparison and minimum-spacing checks.
+- Exact-head full regression CI is required. No target-PC performance claim is made until build-time, memory and frame-time profiling is performed.
