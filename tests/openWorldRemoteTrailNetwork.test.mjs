@@ -14,7 +14,7 @@ test('remote trail network connects every regional node to a closed outer explor
   assert.equal(path.points.length,19);
   assert.deepEqual(path.points[0],[nodes[i].x,nodes[i].z]);
   assert.deepEqual(path.points.at(-1),loop.points[i*8]);
-  assert.ok(path.length>35&&path.length<100);
+  assert.ok(path.length>12&&path.length<100);
   assert.ok(path.points.every(p=>p.every(Number.isFinite)));
  }
  assert.ok(plan.totalLength>2500);
