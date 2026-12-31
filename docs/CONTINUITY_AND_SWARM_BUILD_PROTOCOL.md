@@ -956,3 +956,14 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Add regression coverage for query-view isolation, route-rail preservation, map binding/clearing, telemetry, checkpoint backward compatibility and main runtime wiring.
 - Scope boundary: only the currently built/selected open-world map has its rendered static grid bound at a time. Other destination agents remain route/analytical survey tests until that destination is built; the fleet never claims simultaneous full generated-collider coverage across all eleven maps.
 - Exact-head full regression and exact-commit Pages deployment required. Target-browser collision feel and target-PC frame/memory profiling remain unverified.
+
+
+## Build 582 — integrated road, surface and live-world collision swarm
+
+- Combine the generated-road route planner with the Build 578 destination surface sampler and Build 581 live-world collision query binding.
+- Each of the 2,200 logical agents is assigned a deterministic route ribbon. Closed ribbons loop, open roads are traversed bidirectionally, and route width controls tracking/probes/recovery. Route identity is checkpointed and exposed in telemetry.
+- Each isolated engine receives the destination's authored fallback surface and a spatial surfaceAt sampler; telemetry retains the material beneath the vehicle and wheel-contact surface diversity.
+- Implement setMapCollisionQuery/clearMapCollisionQueries in the runtime. Main-world construction supplies a query view of the active map's static collision grid; the QA query view has independent query epochs/WeakMaps, preserves route colliders and clears stale bindings on rebuild.
+- Record whether a step used rendered-world-static-grid or route-geometry collision sources. Only the active built destination receives its rendered static grid; other maps remain generated-road/analytical survey QA until selected.
+- Preserve adaptive idle budgets, isolated physics, six driving profiles, local checkpointing and Build 573's analytical 41 × 41 biome survey. This is not simultaneous full-collider QA across all maps.
+- Exact-head full regression and exact-commit Pages deployment required. Browser collision feel and target-PC profiling remain unverified.
