@@ -8,6 +8,7 @@ export function createOpenWorldSettlementFabric({settlements=[],seed=1,roadWidth
  for(let i=0;i<settlements.length;i++){
   const s=settlements[i],angle=Math.atan2(s.z,s.x),rx=Math.cos(angle),rz=Math.sin(angle),tx=-rz,tz=rx,point=(u,v)=>[s.x+rx*u+tx*v,s.z+rz*u+tz*v],jitter=((Math.imul(seed+i*977,2654435761)>>>0)/4294967296-.5)*8;
   add(s,[point(-92,0),point(92,0)],'settlement-main-street');
+  for(const u of [-1,1])for(const v of [-1,1])add(s,[point(u*92,0),point(u*95,v*70)],'settlement-gateway');
   add(s,[point(-92,-blockInset),point(92,-blockInset)],'settlement-cross-street');
   add(s,[point(-92,blockInset),point(92,blockInset)],'settlement-cross-street');
   add(s,[point(jitter,-blockInset),point(jitter,blockInset)],'settlement-market-lane');
