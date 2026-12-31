@@ -163,10 +163,8 @@ test('active-map QA agents use an isolated query cursor over the rendered world 
  assert.throws(()=>runtime.setMapCollisionQuery('unknown',{spatialGrid:qaGrid}),/fleet/);
 });
 
-test('production runtime clears stale map grids and binds the selected open-world static grid to QA',()=>{
- assert.match(main,/qaFleetRuntime\?\.clearMapCollisionQueries\(\)/);
- assert.match(main,/createCollisionSpatialGridQueryView\(OPEN_WORLD_COLLISION_QUERY\.spatialGrid\)/);
- assert.match(main,/qaFleetRuntime\?\.setMapCollisionQuery\(map\.id/);
+test('production runtime does not import or start the QA fleet',()=>{
+ assert.doesNotMatch(main,/qaFleetRuntime|createWorldDriveQaFleetRuntime|setMapCollisionQuery|setMapTerrainSampler/);
 });
 
 
@@ -181,8 +179,7 @@ test('active-map QA survey switches to the exact rendered height and tyre-contac
  assert.throws(()=>runtime.setMapTerrainSampler('unknown',{heightAt:()=>0,surfaceAt:()=> 'grass'}),/fleet/);
 });
 
-test('production runtime binds and clears the exact selected-map ground-contact samplers',()=>{
- assert.match(main,/qaFleetRuntime\?\.clearMapTerrainSamplers\(\)/);
- assert.match(main,/qaFleetRuntime\?\.setMapTerrainSampler\(map\.id,\{heightAt:openWorldTerrainHeightSampler,groundContactHeightAt:sampleOpenWorldGroundHeight,surfaceAt\}\)/);
- assert.match(runtimeSource,/worldDriveQaSurvey\.js\?v=build-573-worldwide-terrain-survey-1&build-583-rendered-ground-survey-1/);
+test('QA terrain survey module remains available to offline tests but is not wired into production',()=>{
+ assert.doesNotMatch(main,/qaFleetRuntime|createWorldDriveQaFleetRuntime|setMapTerrainSampler/);
+ assert.match(runtimeSource,/worldDriveQaSurvey/);
 });
