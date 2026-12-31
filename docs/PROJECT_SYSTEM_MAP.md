@@ -1838,3 +1838,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - First refactor: `src/runtimeBootSequence.js` provides ordered startup stages, fail-fast critical world construction, and isolated optional UI/garage/QA stages. `src/main.js` delegates boot sequencing to this coordinator instead of embedding nested startup try/catch blocks.
 - Corrected a literal escaped newline in the document head of `index.html`, restoring a real line break before the web-app manifest link.
 - This is the first foundation slice, not completion of the rebuild. Follow-on slices must progressively separate runtime state, world construction, vehicle presentation, input/session lifecycle, simulation stepping and rendering without changing protected physics/map contracts. Each slice requires integration tests and exact-head deployment validation.
+
+
+## Rebuild slice — imported map heightfield boundary
+
+- Extracted the nine imported destination heightfield registrations and the road-aware bilinear elevation sampler from `src/main.js` into `src/importedMapHeightfields.js`.
+- Preserved all nine source arrays, elevation ranges, 1 km map width, destination-specific depth, 6.25 vertical scale, interpolation and 34 m / 96 m road-corridor fade. No map data or physics behaviour is intentionally changed.
+- Added direct regression coverage for all nine map identities, square source grids, finite in-bounds sampling, out-of-bounds rejection and road-aligned elevation suppression.
