@@ -81,7 +81,7 @@ function createImportedMapHeightSampler(mapId,roads=[]){
  };
 }
 
-const ACTIVE_MAPS=Object.freeze({...MAPS,...IMPORTED_MAPS});
+const ACTIVE_MAPS=IMPORTED_MAPS;
 const ipadOSDesktopMode=navigator.maxTouchPoints>1&&(navigator.platform==='MacIntel'||/Macintosh/.test(navigator.userAgent));
 // iPadOS Safari can request the desktop site and identify itself as a Mac.
 // Keep touch-capable iPads on the mobile GPU budget instead of enabling PC-only CSM/effects.
