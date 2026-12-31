@@ -751,3 +751,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Extends overhead bridge portals with shallow upper chords, vertical webs, mirrored diagonal braces and destination-colour markers.
 - All new truss members remain above the configured 5.2 m traffic clearance and reuse the static scenery box batcher; existing bridge pier collision circles and support offsets are unchanged.
 - Added deterministic geometry, input-validation, clearance and main-runtime integration tests. Exact-head full regression validation, browser visual review and target-PC profiling are required before completion.
+
+
+## Session update — Build 560 landform grade correction
+
+- Build 551 road-surface entrypoint cache refresh merged as PR #894 (`b32e2913ac7857f8b4f3d95b5ca4af474b7e52c1`); exact-head full regression passed and Pages deployment succeeded (`52917474674`).
+- Build 551 engineered bridge portal trusses merged as PR #895 (`fc306645dba0f8f53557ce8028b9454216fb49d2`); exact-head full regression passed. Its Pages deployment run is in progress at the latest check.
+- Reviewed PR #898's eleven destination landform samplers. First regression exposed lateral roadside grade of 0.272 m/m, above the configured 0.18 limit, because analytic microrelief was added after the base grade cap. Build 560 carries the landform profiles onto current main and adds a final interpolated road-distance grade clamp after microrelief, preserving the road-flat datum and the configured grade envelope.
+- Build 560 exact-head CI pending; visual review and target-PC performance profiling remain required.
