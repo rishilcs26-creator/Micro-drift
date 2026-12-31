@@ -1423,3 +1423,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Eleven destination profiles now control conifer, broadleaf and scrub populations, mountain meadow grass/flower density, and regional foliage palettes.
 - The existing road-clearance filters, terrain-following placement, wind paths and cell-based instancing are retained.
 - Exact-head full regression validation passed on `80c93205ed91e93aac5085eb6dbcb6fcfc2e94f5`; browser inspection and target-PC vegetation memory/frame-time profiling remain pending.
+
+
+## Build 552 — visibility sweep coalescing and PC GPU timer diagnostics
+
+- Coalesces redundant full vegetation-visibility sweeps while stationary or within 12 m of the last completed sweep, with a 120 ms maximum refresh interval. A non-zero round-robin cursor always bypasses the gate, so unfinished passes continue and cannot starve.
+- Resets visibility gate state on world rebuild and exposes the gate's timing/movement policy through deterministic unit tests.
+- Extends the asynchronous PC GPU timer with immutable lifecycle/sample diagnostics: pending/capacity, completed/skipped/invalid samples, disjoint events, support/disposal and last completed GPU time.
+- Adds the GPU timing snapshot to the existing runtime QA snapshot without issuing extra GPU queries. This is instrumentation, not a hardware benchmark; target-PC CPU/GPU measurements remain outstanding.
