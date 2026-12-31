@@ -683,3 +683,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - PR #868 merged as `a380dca36d57ebc6a77ece19028eb718f0cadb43`.
 - Exact-commit Pages deployment run `52915496286` is pending at this handoff; do not report publication until it succeeds.
 - The eleven destination profiles now control pool/waterfall colour, roughness, opacity, ripple response and bank/shore/foam colours. Visual browser inspection and target-PC profiling remain outstanding.
+
+
+## Build 549 — destination-specific architectural massing
+
+- Rebased eleven destination-authored massing profiles onto current main after terrain, facade, asphalt PBR and water-material integrations.
+- Distinct profiles include mountain lodge, coastal pavilion, adobe courtyard, timber longhouse, lake pavilion, terrace villa, redwood hall, heritage row, sawtooth factory, prairie barn and frontier homestead.
+- Each destination scales building footprints and heights before placement so road-clearance and inter-building spacing checks account for the changed envelope.
+- Style-specific upper volumes, wings, columns, roof monitors and supports use the existing instanced static-box batcher and local building orientation transform.
+- Added tests for eleven unique massing profiles, per-destination footprint variation and batched geometry emission. Runtime visual inspection and target-PC instance/CPU/GPU profiling remain outstanding.
