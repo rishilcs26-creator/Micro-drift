@@ -625,3 +625,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Rebased from the latest main after terrain material variation integration so current world visuals remain intact.
 - Extend deduplicated scene teardown to release shared skeleton resources and bone textures once; add failure and invalid-reference coverage.
 - Exact-head regression validation required before merge; GPU-driver memory release and target-PC runtime impact still require browser/hardware verification.
+
+
+## Build 533 — biome ground-cover visuals (in progress)
+
+- Branch: `build/533d-biome-ground-cover-visuals`, refreshed from the latest main after concurrent terrain and skeleton-resource integration.
+- Each destination has a distinct natural grass palette and blade silhouette controls, while retaining the existing instanced renderer and wind shader.
+- The main-scene patch is surgical to preserve terrain LOD and resource-teardown updates.
+- Exact-head validation, browser visual inspection and target-PC foliage performance measurement are pending.
