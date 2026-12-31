@@ -728,3 +728,10 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Reapply the analytic terrain residual to the latest mainline after atmospheric-depth integration.
 - The first full regression run exposed a maximum-height assertion that did not include the newly bounded 1.15 m microrelief allowance; the assertion now includes the existing 13 m detail allowance plus 1.15 m residual.
 - Exact-head full regression validation is required. Runtime visual appearance and target-PC performance remain unverified.
+
+
+## Session update — Build 556 destination building massing
+
+- Build 546 analytic sub-grid terrain microrelief merged via PR #882 as `80c6ac0e694056960b94a1fdabfad71156833057`; exact-head full regression run `52916632701` passed. Exact-commit Pages deployment run `52916746991` was in progress at the latest check.
+- Build 556 rebases the eleven destination-specific architecture massing profiles onto the latest mainline after terrain microrelief, atmosphere, water Fresnel and terrain tint integrations.
+- Massing applies footprint/depth/height scales before placement and adds style-specific upper volumes, wings, columns, roof monitors and supports through the existing batched static-box path. Exact-head CI pending; browser visual inspection and target-PC CPU/GPU/instance profiling remain required.
