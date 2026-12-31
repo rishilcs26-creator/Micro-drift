@@ -736,3 +736,10 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Eleven distinct building identities scale footprints/heights before clearance placement and add style-specific upper volumes, wings, columns, roof monitors and supports through the existing static-box batching path.
 - Corrected the architecture regression test's inserted line break and aligned its cache-key assertion with the Build 546 architecture module.
 - Exact-head full regression validation is required. Browser visual review and target-PC CPU/GPU/instance-count profiling remain outstanding.
+
+
+## Build 556 — destination-specific landform morphology
+
+- Add eleven distinct procedural terrain morphologies to replace the prior single generic broad/secondary/basin relief formula. Each destination's existing `landform` profile now selects a distinct macro shape before road clearance and sub-grid microrelief.
+- Preserve road-flat corridors, roadside grade limiting, the shared 10 km terrain envelope and authoritative height sampling for both player contact and terrain LOD.
+- Exact-head syntax and full regression validation required before merge. Browser visual inspection and target-PC profiling remain outstanding.
