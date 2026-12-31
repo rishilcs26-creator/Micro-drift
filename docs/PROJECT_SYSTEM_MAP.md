@@ -1119,3 +1119,6 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Captures candidate count, rebuilt chunk count, estimated geometry bytes allocated, candidates skipped by byte budget, deferred count, and active build limits.
 - This makes per-tick scheduling outcomes inspectable alongside active/desired residency and queued replacement bytes.
 - Added regressions for byte-budget deferrals and convergence resetting the last-update counters.
+
+
+- Unlimited build-byte budgets are represented as `null` in the telemetry snapshot so the full stats object remains JSON-serializable; finite configured budgets retain their exact byte limit.
