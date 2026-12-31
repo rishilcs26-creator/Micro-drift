@@ -237,3 +237,12 @@ Update this handoff and the living system map after every meaningful integration
 - Build 491 passed exact-head full validation run #52900967920 and merged as `c637789975e857f654b1bc1ab566170885d44713`.
 - Build 492 adds an end-to-end test spanning fleet execution, checkpoint serialization, injected storage, state restoration and repeated resume cycles.
 - Build 490 exact merged commit deployment run #52900890744 is still being checked; Build 491's deployment for its exact merge commit should also be confirmed before claiming publication.
+
+
+## Session update — 2026-12-31 (Build 493 QA checkpoint storage size guard)
+
+- Build 492 passed exact-head full validation run #52901119724 and merged as `825aebcf2f8ac659ac68bbf66f2e92e4818f9265`.
+- Build 493 bounds serialized QA fleet checkpoints to a configurable 4 MiB default, rejecting oversized data before storage writes and testing invalid limits and no-write behavior.
+- Build 490 exact merged commit Pages deployment run #52900890744 completed successfully.
+- Build 491 exact merged commit Pages deployment run #52901031467 is in progress; verify its final result before claiming publication.
+- Build 492 exact merged commit Pages deployment run #52901195710 is pending.

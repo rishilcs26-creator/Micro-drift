@@ -77,3 +77,20 @@ test('QA fleet checkpoint store resumes scheduler, agent state and telemetry acr
  assert.equal(resumedAgain.snapshot().totalSteps,8);
  assert.equal(resumedAgain.snapshot().maps.reduce((sum,map)=>sum+map.offRoadSteps,0),2);
 });
+
+
+test('QA fleet checkpoint store enforces a serialized size budget before writing',()=>{
+ const storage=fakeStorage(),store=createWorldDriveQaFleetCheckpointStore({storage,maxSerializedLength:1024});
+ assert.throws(()=>store.save({...checkpoint,agents:[{...checkpoint.agents[0],state:{payload:'x'.repeat(2048)}}]}),/exceeds the configured serialized storage budget/);
+ assert.equal(store.has(),false,'oversized checkpoints must not reach storage');
+ const saved=store.save(checkpoint);
+ assert.ok(saved.serializedLength<=1024);
+ assert.equal(saved.serializedLength,JSON.stringify(checkpoint).length);
+});
+
+test('QA fleet checkpoint store rejects invalid serialized size budgets',()=>{
+ const storage=fakeStorage();
+ for(const maxSerializedLength of [0,-1,1.5,NaN,Infinity]){
+  assert.throws(()=>createWorldDriveQaFleetCheckpointStore({storage,maxSerializedLength}),RangeError);
+ }
+});

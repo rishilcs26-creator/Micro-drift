@@ -956,3 +956,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Added integration coverage that runs the time-sliced QA fleet, serializes a checkpoint, stores it through the injected checkpoint adapter, reconstructs the fleet with caller-restored agent state, and resumes scheduling.
 - The test repeats the save/restore cycle and verifies scheduler position, aggregate telemetry, agent progress and off-road counters survive both boundaries.
 - This validates the composition of fleet scheduler, checkpoint serializer and storage adapter; production activation remains opt-in and isolated from the player simulation.
+
+
+## QA fleet checkpoint storage size guard — Build 493
+
+- Checkpoint storage now has a configurable maximum serialized length, defaulting to 4 MiB.
+- Oversized checkpoints are rejected before the storage adapter writes them, avoiding predictable quota overruns.
+- The configured cap is returned by the store for diagnostics; callers can choose a smaller or larger limit appropriate to their storage provider.
+- This is a serialized-length guard, not a guarantee that browser storage will accept every write below the limit.
