@@ -59,6 +59,7 @@ import { createWorldRuntimeBundle } from './worldRuntimeBundle.js?v=world-runtim
 import { createWorldEnvironmentBundle } from './worldEnvironmentBundle.js?v=world-environment-bundle-1';
 import { createWorldCollisionRegistries } from './worldCollisionRegistries.js?v=world-collision-registries-1';
 import { createWorldBuildState } from './worldBuildState.js?v=world-build-state-1';
+import { createWorldTransientVisualState } from './worldTransientVisualState.js?v=world-transient-visual-state-1';
 
 const ACTIVE_MAPS=IMPORTED_MAPS;
 const DESTINATION_LOOP=createDestinationLoop(Object.keys(IMPORTED_MAPS));
@@ -389,9 +390,9 @@ engine=new MacroDriftEngine({...modSystem.getEngineConfig(modResult),tirePressur
 let raceCountdown=0,raceGoTimer=0,routeProgressIndex=0,raceFinishArmed=false,racePreviousPosition=null,menuReturnToRace=false,trackMapRefresh=0,garageStatsRefresh=0,garageSaveRefresh=0;
 
 const rivalDrivers=[];
-let dynamicDominoes=[];
-let skidMarkMesh=null,skidMarkIndex=0,skidMarkClock=0;
-let driftSparks=null,sparkClock=0;
+
+
+
 const sparkCapacity=36,sparkTransform=new THREE.Object3D();
 const skidMarkCapacity=600,skidMarkTransform=new THREE.Object3D();
 const mat = (color, roughness=.7, metalness=0) => new THREE.MeshStandardMaterial({color,roughness,metalness});
@@ -848,23 +849,23 @@ function buildDominoChain(){
   // Individual meshes can topple; static scenery remains instanced.
   const start=activeMapId==='scholar'?{x:-45,z:5}:{x:-59,z:-5.8};
   const dominoMat=mat(0x171719,.72);
-  dynamicDominoes=[];
+  getWorldTransientVisualState().dynamicDominoes=[];
   for(let i=0;i<9;i++){
     const pivot=new THREE.Group();
     pivot.position.set(start.x+i*(activeMapId==='scholar'?1.45:.72),0,start.z+(i%2)*.3);
     const body=new THREE.Mesh(new THREE.BoxGeometry(.48,.82,.14),dominoMat);
     body.position.y=.41;body.castShadow=true;body.receiveShadow=true;pivot.add(body);scene.add(pivot);
-    dynamicDominoes.push({mesh:pivot,tilt:0,angularVelocity:0,fallen:false,index:i});
+    getWorldTransientVisualState().dynamicDominoes.push({mesh:pivot,tilt:0,angularVelocity:0,fallen:false,index:i});
   }
 }
 function updateDominoChain(dt,carX,carZ,speed){
-  for(let i=0;i<dynamicDominoes.length;i++){
-    const domino=dynamicDominoes[i],p=domino.mesh.position;
+  for(let i=0;i<getWorldTransientVisualState().dynamicDominoes.length;i++){
+    const domino=getWorldTransientVisualState().dynamicDominoes[i],p=domino.mesh.position;
     if(!domino.fallen&&speed>.55){
       const distance=Math.hypot(carX-p.x,carZ-p.z);
-      const chainHit=i>0&&Math.abs(dynamicDominoes[i-1].tilt)>.58;
+      const chainHit=i>0&&Math.abs(getWorldTransientVisualState().dynamicDominoes[i-1].tilt)>.58;
       if(distance<1.2||chainHit){
-        const sign=chainHit?Math.sign(dynamicDominoes[i-1].tilt||1):(carZ-p.z)>=0?1:-1;
+        const sign=chainHit?Math.sign(getWorldTransientVisualState().dynamicDominoes[i-1].tilt||1):(carZ-p.z)>=0?1:-1;
         domino.angularVelocity+=sign*(chainHit?2.5:Math.min(5,1.2+speed*.28));
       }
     }
@@ -931,6 +932,8 @@ const fallbackWorldCollisionRegistries=createWorldCollisionRegistries();
 function getOpenWorldCollisionRegistries(){return getWorldEnvironmentState('collisionRegistries')??fallbackWorldCollisionRegistries;}
 const fallbackWorldBuildState=createWorldBuildState({createVector3:()=>new THREE.Vector3(),createLoopGateDetector:()=>createDestinationLoopGateDetector()});
 function getWorldBuildState(){return getWorldEnvironmentState('worldBuildState')??fallbackWorldBuildState;}
+const fallbackWorldTransientVisualState=createWorldTransientVisualState();
+function getWorldTransientVisualState(){return getWorldEnvironmentState('transientVisuals')??fallbackWorldTransientVisualState;}
 function setWorldEnvironmentState(key,value){return getActiveWorldResource('environment')?.setState(key,value)??false;}
 const worldSceneScope=createWorldSceneScope({disposeScene:disposeSceneResources});
 const importedMapAssetLoader=new GLTFLoader();
@@ -982,7 +985,7 @@ function buildWorld() {
    },
    clearRenderState:()=>{const visibility=getWorldEnvironmentState('vegetationVisibility');if(visibility){visibility.batches.length=0;visibility.cursor=0;visibility.lastUpdate=null;visibility.gate.reset();}}, 
    disposeScene:()=>{worldSceneScope.disposeCurrent();scene=null;},
-   clearTransientState:()=>{boxBatches.clear();boxMaterialCache.clear();wheels.length=0;rivalDrivers.length=0;dynamicDominoes=[];windupKey=null;skidMarkMesh=null;skidMarkIndex=0;skidMarkClock=0;}
+   clearTransientState:()=>{boxBatches.clear();boxMaterialCache.clear();wheels.length=0;rivalDrivers.length=0;windupKey=null;}
   });
   const map=ACTIVE_MAPS[activeMapId];
   const worldBuildContext=worldBuildContextRegistry.begin(map.id);
@@ -990,7 +993,8 @@ function buildWorld() {
   worldBuildContext.set('environment',environmentBundle);
   setWorldEnvironmentState('openWorldRuntime',{terrainPlan:null,terrainHeightSampler:null,terrainLod:null,terrainLodMeshes:new Map(),terrainLodApply:null,terrainLifecycle:null,roadGradeReport:null,roadNetworkReport:null,roadGraph:null,roadGraphBuildMs:0,roadCorridorReport:null,roadSurfaceReport:null,waterNetworkReport:null,loopGates:null,auditMapId:null,discoveries:[],discoveryScanClock:0});
    setWorldEnvironmentState('collisionRegistries',createWorldCollisionRegistries());
-   setWorldEnvironmentState('worldBuildState',createWorldBuildState({createVector3:()=>new THREE.Vector3()}));
+   setWorldEnvironmentState('worldBuildState',createWorldBuildState({createVector3:()=>new THREE.Vector3(),createLoopGateDetector:()=>createDestinationLoopGateDetector()}));
+   setWorldEnvironmentState('transientVisuals',createWorldTransientVisualState());
   const openWorldLayout=activeGameMode==='openWorld'?buildOpenWorldGeometry(map):null,trackData=openWorldLayout||buildTrackGeometry(map);
   getOpenWorldRuntimeState().loopGates=openWorldLayout?.destinationLoopGates??null;
   getWorldBuildState().destinationLoopGateDetector.reset();getWorldBuildState().lastDestinationLoopGateEvent=null;
@@ -1047,10 +1051,10 @@ function buildWorld() {
   const edge=mat(map.accent,.55,.2),book=mat(activeMapId==='pencil'?0x536a70:activeMapId==='domino'?0x693b31:0x743126,.55),brass=mat(0xb18a4e,.28,.7);
   // A bounded instanced pool keeps drift trails visual-only and inexpensive.
   const skidRubber=mat(0x171819,.98,0);
-  skidMarkMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),skidRubber,skidMarkCapacity);
-  skidMarkMesh.name='player-tyre-skid-trails';skidMarkMesh.count=0;
-  skidMarkMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  skidMarkMesh.frustumCulled=false;skidMarkMesh.renderOrder=2;scene.add(skidMarkMesh);
+  getWorldTransientVisualState().skidMarkMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),skidRubber,skidMarkCapacity);
+  getWorldTransientVisualState().skidMarkMesh.name='player-tyre-skid-trails';getWorldTransientVisualState().skidMarkMesh.count=0;
+  getWorldTransientVisualState().skidMarkMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  getWorldTransientVisualState().skidMarkMesh.frustumCulled=false;getWorldTransientVisualState().skidMarkMesh.renderOrder=2;scene.add(getWorldTransientVisualState().skidMarkMesh);
   createDriftSmoke();createDriftSparks();createOpenWorldTireSpray();
   // Free-roam uses continuous natural ground; legacy circuit mode retains its original themed surface materials.
   let terrainBundle=null;
@@ -3018,23 +3022,23 @@ function createDriftSparks(){
   mesh.name='pooled-drift-wheel-sparks';mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   const particles=Array.from({length:sparkCapacity},()=>({life:1,maxLife:.28,x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,length:.12}));
   for(let i=0;i<sparkCapacity;i++){sparkTransform.scale.set(0,0,0);sparkTransform.updateMatrix();mesh.setMatrixAt(i,sparkTransform.matrix);}
-  mesh.instanceMatrix.needsUpdate=true;scene.add(mesh);driftSparks={mesh,particles,index:0};
+  mesh.instanceMatrix.needsUpdate=true;scene.add(mesh);getWorldTransientVisualState().driftSparks={mesh,particles,index:0};
 }
 function emitDriftSpark(sim,side,speed){
-  if(!driftSparks)return;
-  const p=driftSparks.particles[driftSparks.index++%sparkCapacity],c=Math.cos(sim.yaw),sn=Math.sin(sim.yaw);
+  if(!getWorldTransientVisualState().driftSparks)return;
+  const p=getWorldTransientVisualState().driftSparks.particles[getWorldTransientVisualState().driftSparks.index++%sparkCapacity],c=Math.cos(sim.yaw),sn=Math.sin(sim.yaw);
   p.x=sim.x+c*(side*.48)+sn*(-.72);p.y=.045;p.z=sim.z-sn*(side*.48)+c*(-.72);
   p.vx=(Math.random()-.5)*1.8-sn*(.25+speed*.018);
   p.vz=(Math.random()-.5)*1.8-c*(.25+speed*.018);
   p.vy=.45+Math.random()*1.1;p.life=0;p.maxLife=.2+Math.random()*.2;p.yaw=sim.yaw+(Math.random()-.5)*.7;p.length=.08+Math.random()*.12;
 }
 function updateDriftSparks(dt,sim,active,slip,speed){
-  if(!driftSparks)return;
+  if(!getWorldTransientVisualState().driftSparks)return;
   if(active&&speed>6&&slip>.3){
-    sparkClock+=dt;
-    while(sparkClock>=.085){sparkClock-=.085;emitDriftSpark(sim,-1,speed);emitDriftSpark(sim,1,speed);}
-  }else sparkClock=0;
-  driftSparks.particles.forEach((p,i)=>{
+    getWorldTransientVisualState().sparkClock+=dt;
+    while(getWorldTransientVisualState().sparkClock>=.085){getWorldTransientVisualState().sparkClock-=.085;emitDriftSpark(sim,-1,speed);emitDriftSpark(sim,1,speed);}
+  }else getWorldTransientVisualState().sparkClock=0;
+  getWorldTransientVisualState().driftSparks.particles.forEach((p,i)=>{
     if(p.life<p.maxLife&&p.maxLife>0){
       p.life+=dt;p.x+=p.vx*dt;p.y=Math.max(.018,p.y+p.vy*dt);p.z+=p.vz*dt;
       p.vy-=4.8*dt;p.vx*=Math.exp(-1.1*dt);p.vz*=Math.exp(-1.1*dt);
@@ -3042,9 +3046,9 @@ function updateDriftSparks(dt,sim,active,slip,speed){
     const fade=p.life<p.maxLife?1-p.life/p.maxLife:0;
     sparkTransform.position.set(p.x,p.y,p.z);sparkTransform.rotation.set(0,p.yaw,0);
     sparkTransform.scale.set(fade>0?.018*fade:0,fade>0?.018*fade:0,fade>0?p.length*fade:0);
-    sparkTransform.updateMatrix();driftSparks.mesh.setMatrixAt(i,sparkTransform.matrix);
+    sparkTransform.updateMatrix();getWorldTransientVisualState().driftSparks.mesh.setMatrixAt(i,sparkTransform.matrix);
   });
-  driftSparks.mesh.instanceMatrix.needsUpdate=true;
+  getWorldTransientVisualState().driftSparks.mesh.instanceMatrix.needsUpdate=true;
 }
 function createOpenWorldTireSpray(){
  if(!scene)return;
@@ -3928,19 +3932,19 @@ function runFrameBody(dt){
     updateOpenWorldTireSpray(dt,sim);
     updateOpenWorldRoadRipples(dt,sim);
     updateDominoChain(dt,sim.x,sim.z,sim.speed);
-    skidMarkClock+=dt;
-    if(shouldEmitSkidMarks(sim,skidMarkClock)&&skidMarkMesh){
+    getWorldTransientVisualState().skidMarkClock+=dt;
+    if(shouldEmitSkidMarks(sim,getWorldTransientVisualState().skidMarkClock)&&getWorldTransientVisualState().skidMarkMesh){
       const c=Math.cos(sim.yaw),sn=Math.sin(sim.yaw);
       for(const side of [-1,1]){
         const localX=side*.66,localZ=-.68;
         skidMarkTransform.position.set(sim.x+c*localX+sn*localZ,-.105,sim.z-sn*localX+c*localZ);
         skidMarkTransform.rotation.set(0,sim.yaw,0);
         skidMarkTransform.scale.set(.115,.006,.42);skidMarkTransform.updateMatrix();
-        skidMarkMesh.setMatrixAt(skidMarkIndex,skidMarkTransform.matrix);
-        skidMarkIndex=(skidMarkIndex+1)%skidMarkCapacity;
+        getWorldTransientVisualState().skidMarkMesh.setMatrixAt(getWorldTransientVisualState().skidMarkIndex,skidMarkTransform.matrix);
+        getWorldTransientVisualState().skidMarkIndex=(getWorldTransientVisualState().skidMarkIndex+1)%skidMarkCapacity;
       }
-      skidMarkMesh.count=Math.min(skidMarkCapacity,skidMarkMesh.count+2);
-      skidMarkMesh.instanceMatrix.needsUpdate=true;skidMarkClock=0;
+      getWorldTransientVisualState().skidMarkMesh.count=Math.min(skidMarkCapacity,getWorldTransientVisualState().skidMarkMesh.count+2);
+      getWorldTransientVisualState().skidMarkMesh.instanceMatrix.needsUpdate=true;getWorldTransientVisualState().skidMarkClock=0;
     }
     const newImpacts=Math.max(0,sim.collisionCount-lastImpactCount);
     if(newImpacts>0&&sim.lastImpact>.65){
