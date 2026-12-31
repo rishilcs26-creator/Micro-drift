@@ -81,7 +81,7 @@ test('QA fleet checkpoint store resumes scheduler, agent state and telemetry acr
 
 test('QA fleet checkpoint store enforces a serialized size budget before writing',()=>{
  const storage=fakeStorage(),store=createWorldDriveQaFleetCheckpointStore({storage,maxSerializedLength:1024});
- assert.throws(()=>store.save({...checkpoint,agents:[{...checkpoint.agents[0],state:{payload:'x'.repeat(2048)}}]}),/exceeds the configured serialized storage budget/);
+ assert.throws(()=>store.save({...checkpoint,agents:[{...checkpoint.agents[0],state:{payload:'x'.repeat(2048)}},...checkpoint.agents.slice(1)]}),/exceeds the configured serialized storage budget/);
  assert.equal(store.has(),false,'oversized checkpoints must not reach storage');
  const saved=store.save(checkpoint);
  assert.ok(saved.serializedLength<=1024);
