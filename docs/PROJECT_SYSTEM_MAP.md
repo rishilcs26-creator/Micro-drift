@@ -4,6 +4,10 @@
 
 ## Product north star
 
+- **Latest direction:** MSP (MACRO DRIFT Map System Project), the integrated architecture for building, streaming, simulating and validating all eleven explorable worlds.
+- **Spatial contract:** metre-based X/Z world coordinates, Y elevation, centred map origin, stable signed chunk coordinates and deterministic layer seeds. 128 m chunks remain experimental; benchmark alternatives.
+- **Integration principle:** derive map identities from the existing `MAPS` registry and keep terrain, roads, navigation, collision and streaming on shared spatial ownership rather than parallel hand-authored representations.
+
 - **Game:** premium, full-scale open-world driving and drifting experience.
 - **Primary target:** high-end PC visual fidelity and performance. Mobile support is compatibility/secondary, not the quality target.
 - **Active technology:** Three.js / WebGL browser build.
@@ -1691,3 +1695,18 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Scenic discovery placement now runs once inside `buildOpenWorldGeometry`. The main renderer consumes the shared nineteen-stop plan instead of independently rebuilding a second plan.
 - Regression tests cover exact endpoints, route/road descriptor parity, malformed and duplicate geometry, and all-eleven-map integration.
 - Browser traversal and target-PC performance profiling remain pending.
+
+
+## MSP world foundations — Build 595
+
+- `src/mspWorldFoundation.js` derives the eleven-map catalogue from the existing `MAPS` registry; it does not create a competing destination registry.
+- World units are metres. X is east-positive, Z is north-negative, Y is elevation/up, and the authored map centre is the origin.
+- Signed chunk coordinates create stable `mapId:chunkX:chunkZ` identities, deterministic bounds, eight neighbour keys and layer-specific 32-bit seeds.
+- 64 m, 128 m, 256 m and 500 m are exposed as benchmark candidates. 128 m remains experimental; existing 500 m terrain planning tiles are retained.
+- The isolated QA runtime consumes the shared 10 km envelope and 500 m terrain-tile configuration and adds deterministic chunk identity to each agent telemetry sample. This does not yet implement streamed chunk lifecycle or prove target-PC performance.
+
+## MSP chunk lifecycle — Build 596
+
+- `src/mspChunkLifecycle.js` provides deterministic `queued → loading → resident → unloading → removed` transitions, bounded per-tick load/unload work, resident capacity, priority/distance/key ordering and immutable snapshots.
+- Generation tokens reject stale asynchronous completions. Gameplay pins defer unload, and a request during unload schedules a clean reload generation.
+- The scheduler is deliberately not yet wired to Three.js terrain, road, architecture, vegetation, collision or asset disposal. Build 597 should integrate one layer behind existing budgets and prove disposal/lifecycle parity before widening scope.
