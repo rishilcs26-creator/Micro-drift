@@ -491,3 +491,10 @@ Update this handoff and the living system map after every meaningful integration
 - A failed scene-object setter triggers best-effort rollback; logical batch state remains unchanged so a later visibility sweep can retry.
 - Fault-injection tests cover proxy-write failure, restoration of the detailed mesh, successful retry and preservation of the original error when rollback itself fails.
 - The source is merged only after exact-head validation; visual behaviour and target-PC performance still require runtime inspection/benchmarking.
+
+
+## Build 522 — Safe spatial instance partitioning
+
+- Spatial instance cell indices must remain safe integers after world-coordinate division; otherwise partitioning fails clearly instead of silently creating imprecise keys.
+- Regression coverage includes both coordinate signs and the outer safe-integer boundary.
+- Refresh the project map and runtime module key; validate exact head before merging.
