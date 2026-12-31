@@ -1108,3 +1108,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Added src/mspRoadGraph.js: deterministic endpoint clustering, spatial-hash at-grade X/T intersection splitting, road-kind/width metadata, connected components, nearest-node lookup and Dijkstra routing. Four-way intersections are counted as one graph node rather than six pair intersections.
 - Build 602 branch: msp/road-graph-runtime-build-602. The selected open-world map now builds the graph from its generated centreline segments and exposes immutable topology plus graph build duration in runtime diagnostics.
 - Runtime graph construction is not proof of minimap, player navigation, traffic or QA routing integration; those remain separate work. Measure startup cost on representative PC hardware before claiming performance.
+
+## Rebuild handoff — 2026-12-31
+
+- Main baseline before rebuild: `91f14189f45360575578a68a9ac1a4066cabeb97`; exact-head Pages workflow #1732 succeeded, including all Node tests, original vehicle installation, nine imported map package installation, deployment and original GLB HTTP delivery verification.
+- Active rebuild branch: `rebuild/stable-runtime-foundation`.
+- User requested a complete codebase rebuild while preserving existing physics, cars and maps. Replace unstable orchestration and integration in controlled stages; do not delete protected assets or rewrite vehicle physics/map content.
+- First foundation refactor: `src/runtimeBootSequence.js` coordinates ordered critical/optional startup stages; `src/main.js` uses it for world build, UI, garage, SimBot and frame-loop startup. The HTML head's literal escaped newline before the manifest link was corrected.
+- Not complete: the 4,135-line `src/main.js` remains a monolithic owner of world construction, state, vehicle presentation, input, simulation and rendering. Continue extracting these boundaries in coherent slices with behaviour-preserving integration tests. Do not merge or share a preview until exact-head full regression and deployment succeed.

@@ -1,3 +1,4 @@
+import { runRuntimeBootSequence } from './runtimeBootSequence.js?v=rebuild-runtime-boot-1';
 import { StuntScoringController } from './stuntScoring.js?v=stunt-score-1';
 import { trackGameEvent } from './analytics.js?v=posthog-game-events-1';
 import {createV8EngineAudio} from './v8EngineAudio.js?v=surface-aware-tyre-audio-2';
@@ -4084,51 +4085,48 @@ function bindCriticalWorldEntry(){
   });
 }
 async function init(){
-  bindCriticalWorldEntry();
-  bindCriticalMapSelection();
-  // Core world construction is the first boot dependency. UI wiring and the
-  // modification studio are optional layers and must not gate renderer/car/clock.
-  worldInitializationStage='world-build';
-  startupDiagnostics.record('world-build-started',{mapId:activeMapId,gameMode:activeGameMode});
-  try{
-    buildWorld();builtWorldMapId=activeMapId;
-    worldInitializationStage='simulation-clock';
-    clock=new THREE.Clock();
-    const readiness=getWorldReadiness();
-    if(!scene||!renderer||!car||!clock)throw new Error('Core world construction returned incomplete resources: '+readiness.missing.join(', '));
-    worldReady=true;worldInitializationError=null;worldInitializationStage='world-ready';
-    startupDiagnostics.record('world-ready',{mapId:activeMapId,gameMode:activeGameMode});
-  }catch(err){
-    worldReady=false;worldInitializationError=err;worldInitializationStage='world-build-failed';
-    startupDiagnostics.record('world-build-failed',{message:String(err?.message||err)});
-    startupDiagnostics.failure(err);
-    lastRuntimeError=String(err?.message||err);lastRuntimeErrorStack=String(err?.stack||'');
-    console.error('Macro Drift core world initialization failed:',err);
-    const error=$('error');
-    if(error){error.textContent='3D START ERROR: '+(err?.message||'Unknown error');error.classList.remove('hidden');}
-    bindLaunchControls();
-    return;
-  }
-  bindLaunchControls();
-  try{bind();startupDiagnostics.record('ui-bind-complete');}
-  catch(err){
-    startupDiagnostics.record('ui-bind-failed',{message:String(err?.message||err)});
-    lastRuntimeError='Optional UI binding failed: '+String(err?.message||err);lastRuntimeErrorStack=String(err?.stack||'');
-    console.error('Macro Drift optional UI binding failed:',err);
-  }
-  try{renderModificationStudio();}
-  catch(err){startupDiagnostics.record('garage-studio-bind-failed',{message:String(err?.message||err)});console.error('Macro Drift garage studio setup failed:',err);}
-  try{simBot.mountUi();}
-  catch(err){startupDiagnostics.record('sim-bot-ui-bind-failed',{message:String(err?.message||err)});console.error('Macro Drift simulation bot UI setup failed:',err);}
-  try{
-    $('selectedMapName').textContent=ACTIVE_MAPS[activeMapId].name;
-    $('selectedMapDescription').textContent=ACTIVE_MAPS[activeMapId].description;
-    $('selectedVehicleName').textContent=VEHICLES[selectedVehicleId].name;
-    $('selectedVehicleDescription').textContent=VEHICLES[selectedVehicleId].description;
-    updateHud();
-  }catch(err){startupDiagnostics.record('hud-initialization-failed',{message:String(err?.message||err)});console.error('Macro Drift HUD initialization failed:',err);}
-  window.__macroBooted=true;
-  frame();
-  syncQaFleetRuntime();
+  const boot=await runRuntimeBootSequence([
+    {name:'critical-entry-bindings',run:()=>{bindCriticalWorldEntry();bindCriticalMapSelection();}},
+    {name:'world-build',critical:true,run:()=>{
+      worldInitializationStage='world-build';
+      startupDiagnostics.record('world-build-started',{mapId:activeMapId,gameMode:activeGameMode});
+      buildWorld();builtWorldMapId=activeMapId;
+      worldInitializationStage='simulation-clock';clock=new THREE.Clock();
+      const readiness=getWorldReadiness();
+      if(!scene||!renderer||!car||!clock)throw new Error('Core world construction returned incomplete resources: '+readiness.missing.join(', '));
+      worldReady=true;worldInitializationError=null;worldInitializationStage='world-ready';
+      startupDiagnostics.record('world-ready',{mapId:activeMapId,gameMode:activeGameMode});
+    }},
+    {name:'launch-controls',run:bindLaunchControls},
+    {name:'ui-bindings',run:()=>{bind();startupDiagnostics.record('ui-bind-complete');}},
+    {name:'garage-studio',run:()=>renderModificationStudio()},
+    {name:'simulation-bot-ui',run:()=>simBot.mountUi()},
+    {name:'initial-hud',run:()=>{
+      $('selectedMapName').textContent=ACTIVE_MAPS[activeMapId].name;
+      $('selectedMapDescription').textContent=ACTIVE_MAPS[activeMapId].description;
+      $('selectedVehicleName').textContent=VEHICLES[selectedVehicleId].name;
+      $('selectedVehicleDescription').textContent=VEHICLES[selectedVehicleId].description;
+      updateHud();
+    }},
+    {name:'start-frame-loop',run:()=>{window.__macroBooted=true;frame();syncQaFleetRuntime();}}
+  ],{
+    onStage:stage=>startupDiagnostics.record('boot-stage-'+stage.status,{stage:stage.name}),
+    onFailure:(stage,err)=>{
+      const message=String(err?.message||err);
+      startupDiagnostics.record('boot-stage-failed',{stage:stage.name,message});
+      console.error('Macro Drift boot stage failed:',stage.name,err);
+      if(stage.name==='world-build'){
+        worldReady=false;worldInitializationError=err;worldInitializationStage='world-build-failed';
+        startupDiagnostics.failure(err);lastRuntimeError=message;lastRuntimeErrorStack=String(err?.stack||'');
+        const error=$('error');
+        if(error){error.textContent='3D START ERROR: '+message;error.classList.remove('hidden');}
+        bindLaunchControls();
+      }else{
+        lastRuntimeError='Optional '+stage.name+' stage failed: '+message;
+        lastRuntimeErrorStack=String(err?.stack||'');
+      }
+    }
+  });
+  if(!boot.ok)return;
 }
 init();

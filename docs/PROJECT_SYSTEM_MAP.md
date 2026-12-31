@@ -1829,3 +1829,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 
 - The Pages workflow now runs the existing HTTP delivery verifier after deployment against the exact deployment URL. It fetches all four original GLBs and checks GLB v2 structure, exact byte sizes and pinned SHA-256 digests.
 - A successful deployment alone is no longer treated as proof that the original cars are actually reachable; the workflow fails visibly if any vehicle binary is missing, truncated, or mismatched at the published origin.
+
+
+## Rebuild programme — stable runtime foundation (2026-12-31)
+
+- Rebuild branch: `rebuild/stable-runtime-foundation`, based on main `91f14189f45360575578a68a9ac1a4066cabeb97`.
+- Preservation boundary: do not replace or regenerate the four original vehicle GLBs, the existing `MacroDriftEngine` physics model and its handling modules, or the nine imported map assets/heightfields. These remain protected domain systems while orchestration, lifecycle, UI integration and delivery are rebuilt around them.
+- First refactor: `src/runtimeBootSequence.js` provides ordered startup stages, fail-fast critical world construction, and isolated optional UI/garage/QA stages. `src/main.js` delegates boot sequencing to this coordinator instead of embedding nested startup try/catch blocks.
+- Corrected a literal escaped newline in the document head of `index.html`, restoring a real line break before the web-app manifest link.
+- This is the first foundation slice, not completion of the rebuild. Follow-on slices must progressively separate runtime state, world construction, vehicle presentation, input/session lifecycle, simulation stepping and rendering without changing protected physics/map contracts. Each slice requires integration tests and exact-head deployment validation.
