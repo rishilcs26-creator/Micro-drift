@@ -681,5 +681,13 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 
 - Exact-head syntax and full regression validation passed for `24a02baadcd935a70b35735060cf347dca796708` (run `52915421281`).
 - PR #868 merged as `a380dca36d57ebc6a77ece19028eb718f0cadb43`.
-- Exact-commit Pages deployment run `52915496286` is pending at this handoff; do not report publication until it succeeds.
+- The exact-merge Pages attempt `52915496286` was superseded/cancelled by the docs refresh; the subsequent deployment for main commit `e19ac1df6e3098fc688ff6b0b7bcf3fcf3a462d3` succeeded and includes Build536.
 - The eleven destination profiles now control pool/waterfall colour, roughness, opacity, ripple response and bank/shore/foam colours. Visual browser inspection and target-PC profiling remain outstanding.
+
+
+## Build 537 — water Fresnel shader (in progress)
+
+- Branch: `build/537-water-fresnel-shader`.
+- Adds destination-tinted view-angle Fresnel response to existing pool and waterfall shaders; existing ripple/wind/flow effects remain.
+- Uses shader uniforms and shared geometry only; no new water mesh or texture layer.
+- Exact-head regression, shader compilation in browser and target-PC visual/performance checks are pending.
