@@ -987,3 +987,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - A caller-injected clock is sampled between agent callbacks; the default prefers monotonic `performance.now()` where available and falls back to `Date.now()`. Scheduling stops before starting another callback once the soft deadline is reached.
 - Every callback is indivisible, so a single step may overrun the deadline. Results report elapsed time, configured budget and whether the soft budget was exceeded.
 - The default remains unlimited wall-time with the existing bounded step-count scheduler. No live fleet is auto-started and no player simulation is shared.
+
+ 
+## Direct QA fleet checkpoint restore gate — Build 497
+
+- The fleet scheduler independently validates checkpoint schema, destination/agent ordering, cursor arithmetic, aggregate step/error totals and per-agent telemetry before invoking any agent restore callback.
+- This protects callers that pass checkpoint objects directly and bypass the optional storage adapter.
+- Invalid checkpoints fail closed; no partially restored fleet is returned and restore callbacks are not invoked.
