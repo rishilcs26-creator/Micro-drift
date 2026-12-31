@@ -143,6 +143,7 @@ Repository inventory at the time this map was authored: **216 JavaScript source 
 | Map definitions | `src/maps.js` | Eleven destination identities, route data, free-drive road spines, map/world scale. |
 | World geometry | `src/mapTerrainSystem.js`, `src/mapDistrictSystem.js`, `src/mapStructureSystem.js`, `src/mapLandmarkSystem.js` | Terrain boundaries, districts, destination structures and landmarks. |
 | Open-world terrain | `src/openWorldTerrain.js`, `src/openWorldTerrainBlend.js`, `src/openWorldTerrainRelief.js`, `src/terrainContact.js`, `src/openWorldTerrainLod.js`, `src/openWorldMountainBelt.js`, `src/terrainSlopeForces.js` | Shared 10 km terrain and 384 × 64 mountain heightfields, road-safe mountain blending, player contact sampling and grounded downhill gravity. |
+| Remote exploration network | `src/openWorldRemoteTrailNetwork.js` | Eight deterministic remote scenic access trails and one continuous perimeter loop, linked to all regional arterial nodes inside the 10 km terrain envelope. |
 | Roads and infrastructure | `src/openWorldRoad*.js`, `src/openWorldRetainingWalls.js`, `src/roadsideInfrastructure.js`, `src/roadsideLighting.js` | Road geometry, shoulders, barriers, markings, cuttings, drainage, reflectors, lamps and bridges. |
 | World collisions | `src/openWorld*Collision.js` | Static collision proxies for scenery, cliffs, buildings, roadside assets and other world structures. |
 | Architecture HLOD | `src/openWorldArchitecture.js`, `src/openWorldArchitectureLod.js`, `src/openWorldVegetationVisibility.js` | Full-detail building groups and one-box far silhouettes are partitioned into 500 m cells; visibility switches with hysteresis while collision plans retain full building dimensions. |
@@ -1603,3 +1604,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Each isolated engine receives the destination's deterministic 500 m terrain material sampler through `surfaceAt`, with the map's authored off-road material as fallback. Material beneath the vehicle and wheel-contact surface diversity are retained in telemetry.
 - Preserve six driving profiles, 2,200 logical agents, idle-time/adaptive scheduling, local checkpoint persistence, 41 × 41 analytical biome survey and strict player-engine isolation.
 - Regressions cover open/closed route traversal, all eleven generated road networks, agent distribution across route hierarchy, checkpoint route identity, recognized ground materials and telemetry retention. The fleet still does not validate every scenery/terrain/bridge collider or physically traverse every terrain cell.
+
+
+## Build 581 — remote scenic trail network
+
+- Added `src/openWorldRemoteTrailNetwork.js`: deterministic eight-spoke remote access network and a continuous 64-segment highland perimeter loop for every destination.
+- Each trail joins an existing regional arterial node to the outer loop; all paths are emitted as world ribbons and road descriptors, so rendering, map road planning and the Build 580 route-based QA fleet consume the same generated geometry.
+- The perimeter is approximately 4.7 km from the map origin (raw radius 590 × world scale 8), remaining inside the 5 km half-extent terrain envelope.
+- Added `tests/openWorldRemoteTrailNetwork.test.mjs` for deterministic identity, endpoint connectivity, closed-loop topology, finite coordinates, bounds, width and invalid-input rejection.
+- Build 581 was integrated onto PR #986's Build 580 branch after confirming exact parent head `8932e3a7baa9f3331d7aa822f9b0a547ec664e18`. Combined PR #986 carries both milestones. Exact-head CI, full regression, browser road rendering, collision traversal and target-PC profiling remain required.
