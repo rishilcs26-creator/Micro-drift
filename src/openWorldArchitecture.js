@@ -60,7 +60,11 @@ export function createOpenWorldArchitecturePlan({roads=[],districts=[],seed=1,de
   garage:{count:3,width:18,depth:22,height:10,style:'industrial'},
   tower:{count:2,width:16,depth:18,height:34,style:'civic'},
   garden:{count:3,width:13,depth:16,height:7,style:'pavilion'},
-  stunt:{count:2,width:18,depth:20,height:9,style:'industrial'}
+  stunt:{count:2,width:18,depth:20,height:9,style:'industrial'},
+  residential:{count:4,width:12,depth:14,height:7.5,style:'residential'},
+  market:{count:4,width:15,depth:16,height:9,style:'market'},
+  workshop:{count:3,width:18,depth:22,height:8.5,style:'industrial'},
+  farmstead:{count:3,width:17,depth:22,height:8,style:'farm'}
  };
  districts.forEach((district,index)=>{
   if(!Number.isFinite(district.x)||!Number.isFinite(district.z))return;
@@ -170,6 +174,22 @@ export function buildOpenWorldArchitecture({plan,addBox,mat}){
   }
   if(palette.detailStyle==='loading'){
    const [dx,dz]=point(0,d/2+.18);addBox(w*.58,h*.58,.2,dark,dx,.7+h*.34,dz,0,yaw,0);
+  }
+  if(b.kind==='market'){
+   const [sx,sz]=point(0,d/2+.34);addBox(w*.76,.72,.28,warm,sx,.7+h*.76,sz,0,yaw,0);
+   const [ax,az]=point(0,d/2+1.15);addBox(w*.92,.22,1.8,warm,ax,.7+h*.48,az,0,yaw,-.12);
+   for(const side of [-1,1]){const [px,pz]=point(side*w*.43,d/2+1.15);addBox(.2,1.55,.2,stone,px,.7+h*.48,pz,0,yaw,0);}
+  }else if(b.kind==='workshop'){
+   const [gx,gz]=point(0,d/2+.24);addBox(w*.66,h*.52,.24,dark,gx,.7+h*.34,gz,0,yaw,0);
+   for(let rib=-2;rib<=2;rib++){const [rx,rz]=point(rib*w*.13,d/2+.38);addBox(.12,h*.5,.3,warm,rx,.7+h*.34,rz,0,yaw,0);}
+   const [lx,lz]=point(0,-d*.18);addBox(w*.48,.28,d*.24,glass,lx,.7+h+.18,lz,0,yaw,0);
+  }else if(b.kind==='farmstead'){
+   const [sx,sz]=point(w*.38,-d*.18);addBox(2.8,h*.82,2.8,stone,sx,.7+h*.41,sz,0,yaw,0);
+   const [bx,bz]=point(-w*.32,d*.5);addBox(w*.58,.3,1.5,warm,bx,.7+h*.12,bz,0,yaw,0);
+   for(const side of [-1,1]){const [fx,fz]=point(side*w*.3,d*.5);addBox(.2,2.6,.2,stone,fx,2.0,fz,0,yaw,0);}
+  }else if(b.kind==='residential'){
+   const [px,pz]=point(0,d/2+1.35);addBox(w*.78,.2,2.4,warm,px,3.05,pz,0,yaw,0);
+   for(const side of [-1,1]){const [cx,cz]=point(side*w*.36,d/2+1.35);addBox(.2,2.8,.2,stone,cx,1.8,cz,0,yaw,0);}
   }
   const massStyle=b.massingStyle||palette.massingStyle;
   if(massStyle==='mountain-lodge'){

@@ -984,3 +984,15 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Clear old map collision and terrain bindings at each world rebuild, then bind the newly built destination. Only the currently built destination has full live rendered-collider and exact rendered-ground QA at a time; the other ten continue generated-road and analytical survey coverage until selected.
 - Preserve surface-aware tyre physics, six profiles, 2,200 logical agents, adaptive idle scheduling, local checkpoints and player isolation. Add all-eleven-map route tests plus live-grid isolation/binding/clearing, exact ground sampler, physics callback, telemetry and checkpoint regressions.
 - Exact-head full regression and Pages deployment required. Physical collision feel and target-PC performance remain unverified until browser/PC inspection.
+
+
+## Build 582 — connected remote exploration and mixed-use settlements (2026-12-31)
+
+- Cleanly ported onto current main `49074749c87cccc46da09bd46105bceffd4775c3` after the older Build 582 PR branch became stale against main.
+- Adds 8 remote access trails and 1 continuous highland loop per destination (88 trails and 11 loops across all 11 destinations).
+- Adds 8 outer settlement fabrics per destination. Each fabric contains 1 main street, 2 cross streets, 1 market lane and 4 perimeter gateways, for 64 connected local street paths per destination (704 total).
+- Adds 4 mixed-use districts per settlement (residential, market, workshop and farmstead), for 352 district placements across the eleven destinations.
+- Extends the existing architecture planner with dedicated residential, market, workshop and farmstead building programs. Existing road-clearance placement, destination palettes, streamed LOD and architecture collision pipeline remain authoritative.
+- Added deterministic planner and all-eleven-destination integration tests, including exact gateway-to-perimeter endpoint connectivity.
+- Meshy reports 115 credits but zero model downloads remaining on the Free plan. fal's connected account currently reports a billing block. No generated GLB can currently be exported into the game repository through those asset connectors; this batch therefore uses the connected GitHub engineering workflow and existing procedural Three.js architecture pipeline.
+- GitHub Actions syntax and full regression must pass on the exact final PR head. Browser rendering, collider traversal and target-PC performance are still outstanding.
