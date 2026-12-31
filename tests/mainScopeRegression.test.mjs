@@ -255,3 +255,10 @@ test('road reflector posts and reflective faces follow the active terrain contac
  assert.match(main,/postPose\.position\.set\(post\.x,groundY\+\.525,post\.z\)/);
  assert.match(main,/reflectorPose\.position\.set\(post\.x,groundY\+\.79,post\.z\)/);
 });
+
+test('MSP world foundation is loaded by the production QA runtime and main entrypoint',()=>{
+ assert.ok(main.includes('build-595-msp-world-foundations-1'));
+ assert.ok(main.includes('createWorldDriveQaFleetRuntime'));
+ const index=readFileSync(new URL('../index.html',import.meta.url),'utf8'),classic=readFileSync(new URL('../classic-race.html',import.meta.url),'utf8');
+ assert.match(index,/build-595-msp-world-foundations-1/);assert.match(classic,/build-595-msp-world-foundations-1/);
+});
