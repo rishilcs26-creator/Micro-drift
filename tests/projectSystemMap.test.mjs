@@ -40,5 +40,7 @@ test('project map renderer explicitly documents that inventories are not proof o
   assert.match(markdown,/actual generated map ribbons/i);
   assert.match(markdown,/no QA agent shares or mutates the player engine/i);
   assert.match(markdown,/nineteen discoveries per destination/i);
+  assert.match(markdown,/Remote lookout access aprons/i);
+  assert.match(markdown,/ground-height-sampled asphalt segments/i);
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });

@@ -1018,3 +1018,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Integrated the new stops into the current mainline's existing remote landmark network, and expanded landmark journal, scenery, guardrail/sign and plinth collision coverage to nineteen sites.
 - Added all-eleven-destination placement, deterministic placement, discovery identity/title, landmark geometry and collision footprint regressions. Updated both entrypoints, QA runtime map cache, README, generator, living architecture map and continuity notes.
 - Exact-head GitHub Actions is the next gate. Browser visual inspection, full-map collision traversal and representative PC frame/VRAM profiling remain unverified.
+
+
+## Build 592 — remote lookout access aprons (2026-12-31)
+
+- Branch: `build/592-remote-lookout-access-aprons`, based on merged Build 591 commit `2277402492dae2bff93d66b4509bf1f839dda54e`.
+- Extended each remote lookout stop with its exact trail anchor, trail width and access gap; added `src/openWorldRemoteLookoutAccessPads.js` to derive one short perpendicular access apron per remote lookout.
+- Integrated ground-height-sampled asphalt segments and edge strips into the selected map's existing scenic-stop render pass. The aprons visually bridge each access trail to its lookout deck and add no per-frame simulation or extra vehicle physics.
+- Added deterministic geometry and engine-wiring tests; refreshed both game entrypoint cache keys.
+- Exact-head CI, browser inspection of slopes and wheel contact, and target-PC profiling remain pending.

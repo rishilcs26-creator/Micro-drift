@@ -24,6 +24,7 @@ test('one deterministic, road-adjacent lookout is placed for each of the eight r
   assert.equal(stop.kind,'remote-lookout');
   assert.ok(Number.isFinite(stop.x)&&Number.isFinite(stop.z)&&Number.isFinite(stop.yaw));
   assert.ok(stop.length>=18&&stop.width>=8);
+  assert.ok(Number.isFinite(stop.trailX)&&Number.isFinite(stop.trailZ)&&stop.accessGap>=4&&stop.accessGap<=28);
   assert.ok(Math.hypot(stop.x,stop.z)<4980);
   assert.ok(world.districts.every(d=>Math.hypot(stop.x-d.x,stop.z-d.z)>=145));
  }

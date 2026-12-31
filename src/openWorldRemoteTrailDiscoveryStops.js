@@ -31,13 +31,13 @@ export function createOpenWorldRemoteTrailDiscoveryStops({
    if(Math.hypot(x,z)+length*.5>halfExtent-20)continue;
    if(districts.some(d=>d&&finite(d.x)&&finite(d.z)&&distance(candidate,d)<minSpacing))continue;
    if([...reservedStops,...stops].some(other=>other&&finite(other.x)&&finite(other.z)&&distance(candidate,other)<minSpacing))continue;
-   candidates.push({x,z,yaw,side,length,width,offset});
+   candidates.push({x,z,yaw,side,length,width,offset,trailX:point[0],trailZ:point[1],trailWidth:trail.width,accessGap:offset-trail.width*.5-width*.5});
   }
   if(candidates.length){
    candidates.sort((a,b)=>b.offset-a.offset);
    const pick=(Math.imul(seed+i*7919,2246822519)>>>0)%Math.min(candidates.length,6);
    const candidate=candidates[pick];
-   selected=Object.freeze({x:candidate.x,z:candidate.z,yaw:candidate.yaw,side:candidate.side,length,width,kind:'remote-lookout',remoteTrailIndex:i,remoteTrailName:NAMES[i]});
+   selected=Object.freeze({x:candidate.x,z:candidate.z,yaw:candidate.yaw,side:candidate.side,length,width,trailX:candidate.trailX,trailZ:candidate.trailZ,trailWidth:candidate.trailWidth,accessGap:candidate.accessGap,kind:'remote-lookout',remoteTrailIndex:i,remoteTrailName:NAMES[i]});
   }
   if(!selected)throw new Error('Unable to place a clear remote lookout for trail '+(i+1));
   stops.push(selected);

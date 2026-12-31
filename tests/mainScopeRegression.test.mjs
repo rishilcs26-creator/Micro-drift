@@ -231,3 +231,13 @@ test('QA fleet runtime traverses generated ribbons while preserving rendered-gro
  assert.ok(runtime.includes('setMapTerrainSampler')&&runtime.includes('clearMapTerrainSamplers'));
  assert.ok(runtime.includes("surface:map.offroad,surfaceAt"));
 });
+
+test('remote lookout access aprons load with both game entrypoints and use the live ground sampler',()=>{
+ const index=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ const classic=readFileSync(new URL('../classic-race.html',import.meta.url),'utf8');
+ assert.ok(main.includes('createOpenWorldRemoteLookoutAccessPads'));
+ assert.ok(main.includes('lookoutApronMaterial'));
+ assert.ok(main.includes('sampleOpenWorldGroundHeight(x,z)'));
+ assert.match(index,/build-592-remote-lookout-access-aprons-1/);
+ assert.match(classic,/build-592-remote-lookout-access-aprons-1/);
+});
