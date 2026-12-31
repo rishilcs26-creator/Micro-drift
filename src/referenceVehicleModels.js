@@ -73,6 +73,8 @@ export function hideProceduralVehiclePartsBehindReferenceModel(chassis, model) {
  };
  const visit = node => {
   if (!node || isModelDescendant(node) || /flame|WheelPivot/i.test(node.name || '')) return;
+  // These are intentional player-selected add-on groups, not duplicate bodywork. Keep them visible with the supplied GLB.
+  if (/^(aero|engineBay|exhausts|vehicleRollCage)$/i.test(node.name || '')) return;
   // The GLB is mounted inside the procedural bodywork group. Never hide an
   // ancestor of the imported model; descend and hide only its procedural siblings.
   if (isModelAncestor(node)) {

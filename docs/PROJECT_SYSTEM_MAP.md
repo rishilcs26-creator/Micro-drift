@@ -2108,3 +2108,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Existing imported weather profiles remain authoritative for rain, cloud, humidity, wind and sky/fog palette; this change only completes lighting-cycle identity and distance-fog tuning.
 - Regression tests cover all twenty built-in and imported destination identities, unique imported offsets, unique imported fog ranges and bounded atmosphere distances.
 - Values are authored profiles, not claims of screenshot or target-PC visual validation.
+
+
+## Garage original-GLB modification visibility
+
+- The supplied GLB remains the primary vehicle body. Player-selected add-on groups (`aero`, `engineBay`, `exhausts`, and `vehicleRollCage`) are explicitly preserved when duplicate procedural bodywork is hidden, so upgrades are not accidentally hidden with the fallback shell.
+- The body-kit catalogue is exposed as a dedicated garage control and populated from the same validated part catalogue as the other upgrades.
+- `window.__macroDriftRuntime.snapshot().garage` reports original model status, visible mesh counts, garage rig/panel visibility, selected tuning tab, catalogue option counts, DOM control state and active build. Use this to separate missing assets from hidden UI and missing catalogues.

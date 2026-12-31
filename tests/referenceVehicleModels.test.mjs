@@ -278,12 +278,12 @@ test('real GLB remains visible inside bodywork while procedural siblings hide an
  const visibility=hideProceduralVehiclePartsBehindReferenceModel(chassis,model);
  assert.equal(bodywork.visible,true,'model host must remain visible');
  assert.equal(model.visible,true);
- assert.equal(aero.visible,false);
- assert.equal(cage.visible,false);
+ assert.equal(aero.visible,true,'player-selected aero upgrades must remain visible with the imported GLB');
+ assert.equal(cage.visible,false,'unrelated procedural cage geometry must remain hidden');
  assert.equal(windupKey.visible,false);
  assert.equal(wheelPivot.visible,true);
  assert.equal(flame.visible,true);
- assert.deepEqual(visibility.map(entry=>entry.node.name),['aero','roll-cage','windupKey']);
+ assert.deepEqual(visibility.map(entry=>entry.node.name),['roll-cage','windupKey']);
  for(const entry of visibility)entry.node.visible=entry.visible;
  assert.equal(aero.visible,true);
  assert.equal(cage.visible,true);
@@ -329,4 +329,9 @@ test('Build 246 rejects a cloned GLB with no renderable mesh geometry before hid
  assert.match(source,/const renderVisibility=restoreReferenceVehicleRenderVisibility\(model\)/);
  assert.match(source,/if\(!renderVisibility\.renderable\)throw new Error\('Imported vehicle contains no renderable mesh geometry'\)/);
  assert.match(source,/diagnostics\.renderVisibility=renderVisibility/);
+});
+
+test('intentional garage add-on groups remain visible beside the supplied GLB',()=>{
+ const source=readFileSync(new URL('../src/referenceVehicleModels.js',import.meta.url),'utf8');
+ assert.match(source,/\^\(aero\|engineBay\|exhausts\|vehicleRollCage\)\$/);
 });
