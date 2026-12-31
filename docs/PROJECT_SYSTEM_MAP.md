@@ -1530,3 +1530,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Off-road and shoulder profiles run controlled, periodic lateral probes; drift-entry agents exercise handbrake cornering; high-speed agents stress straights and braking; slalom agents test alternating lateral transitions.
 - Export the active profile in immutable per-agent telemetry and add runtime regression coverage proving all six profiles are represented without finite-state faults.
 - Refresh the nested fleet-runtime module URL, main-module import URL and both HTML entrypoint cache tokens. Exact-head CI and Pages deployment are required; target-PC CPU/GPU impact and browser-visible behaviour still require hardware validation.
+
+
+## Build 573 — crossing-aware regional road topology audit
+
+- Road connectivity is no longer inferred from endpoint joins alone. The audit now detects at-grade segment intersections, including X crossings and endpoint-to-interior T junctions, and unions those roads into the same connected component.
+- Reports separate endpoint junctions from interior intersections and expose intersecting road-pair and broad-phase check counts.
+- The generated eleven-destination road geometry regression now requires zero malformed segments and one connected component per destination. This makes disconnected regional islands a hard regression instead of a visually plausible but unmeasured outcome.
+- The audit treats every geometric crossing as at-grade because road segment records do not yet carry bridge/tunnel elevation metadata. Future grade-separated roads must provide vertical layer metadata before being excluded from connectivity.
