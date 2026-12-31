@@ -1783,9 +1783,8 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The app is updated by the normal GitHub Pages deployment. Existing installs receive new app code after the service worker refreshes; no separate manual package download is required.
 
 
-## Build 608 — imported 3MF map coordinate and scale integration
+## Build 608 — imported map asset transform audit
 
-- Corrected the native imported-map GLB transform. The nine source exports carry a Z-up model frame and compact source coordinates; the prior loader attached them directly to Three.js without axis conversion or world scaling, leaving the imported world geometry incorrectly oriented and far smaller than its matching heightfield.
-- Each imported root now rotates Z-up into Three.js Y-up and applies the measured 6.25 world-unit-per-source-unit scale. This aligns the source footprint (approximately 1,000 m × 666.5 m for the 160 × 106.64 source-unit models) with the selected imported heightfield's X/Z sampling envelope.
-- Kept the flat Base slab hidden to avoid z-fighting; terrain/land-use meshes, roads, trails, buildings and other source layers remain visible. Stale asynchronous map loads are still rejected and disposed.
-- Added regression assertions for the axis conversion, scale and transform metadata. The exact-head Pages deployment and browser inspection are required before calling the fix published; imported road/trail collision and navigation integration remain separate work.
+- Inspected the actual deployed Pages artifact and all nine imported GLB files. Each GLB already contains per-node matrices applying the 6.25 scale and Z-up to Y-up conversion; applying another transform to the GLTF scene root would double-transform the map.
+- Retained the original loader transform unchanged. The deployed package contains all nine GLBs and their integrity manifest; the existing verifier confirms their headers and checksums.
+- The imported Roads and Paths & Trails meshes are still visual-only (physicsLinked:false). The active driving road graph and collision system continue to use generated routes, so imported road networks are not yet physically drivable. This remains a known integration gap, not a deployment-asset absence.
