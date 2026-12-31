@@ -14,10 +14,11 @@ test('remote access trails join all regional nodes to one continuous highland lo
 });
 test('settlement fabric creates four district types and connected local street paths for eight towns',()=>{
  const p=createOpenWorldSettlementFabric({settlements,seed:582});
- assert.equal(p.settlementCount,8);assert.equal(p.districtCount,32);assert.equal(p.streetCount,32);
+ assert.equal(p.settlementCount,8);assert.equal(p.districtCount,32);assert.equal(p.streetCount,64);
  assert.equal(p.paths.filter(x=>x.kind==='settlement-main-street').length,8);
  assert.equal(p.paths.filter(x=>x.kind==='settlement-cross-street').length,16);
  assert.equal(p.paths.filter(x=>x.kind==='settlement-market-lane').length,8);
+ assert.equal(p.paths.filter(x=>x.kind==='settlement-gateway').length,32);
  assert.deepEqual(new Set(p.districts.map(x=>x.kind)),new Set(['residential','market','workshop','farmstead']));
  assert.deepEqual(p,createOpenWorldSettlementFabric({settlements,seed:582}));
 });
@@ -37,6 +38,7 @@ test('all eleven maps include remote access and mixed-use settlement fabric in t
   assert.equal(p.ribbons.filter(x=>x.kind==='remote-scenic-trail').length,8,map.id);
   assert.equal(p.ribbons.filter(x=>x.kind==='remote-highland-loop').length,1,map.id);
   assert.equal(p.ribbons.filter(x=>x.kind==='settlement-main-street').length,8,map.id);
+  assert.equal(p.ribbons.filter(x=>x.kind==='settlement-gateway').length,32,map.id);
   assert.equal(p.districts.filter(x=>['residential','market','workshop','farmstead'].includes(x.kind)).length,32,map.id);
   assert.ok(p.roads.every(x=>[x.x,x.z,x.yaw,x.length,x.width].every(Number.isFinite)),map.id);
  }
