@@ -1333,3 +1333,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Fixed a release-blocking JavaScript temporal-dead-zone error in the open-world road ribbon loop. The road elevation profile is now computed immediately after the current road path is selected, before earthwork, emergency shoulder, shoulder and asphalt meshes consume it.
 - Keeps one profile calculation per road iteration and preserves the positive road-layer elevation values and legacy circuit behavior.
 - Added regression coverage asserting declaration order for all four rendered road layers.
+
+
+## Build 547 — asphalt bump-map regression guard
+
+- Added a regression assertion that the shared asphalt material retains its aggregate bump scale (`0.028`) alongside each destination's authored roughness and normal strength.
+- This protects the previous asphalt surface micro-relief while preserving the single shared road material path.
+- The source fix is on main commit `8821696059e8a544682d7275235feedfb2ed08ab`; its Pages deployment is queued at run `52915420935` and must not be called published until success.
