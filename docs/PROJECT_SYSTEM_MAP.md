@@ -1431,3 +1431,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Resets visibility gate state on world rebuild and exposes the gate's timing/movement policy through deterministic unit tests.
 - Extends the asynchronous PC GPU timer with immutable lifecycle/sample diagnostics: pending/capacity, completed/skipped/invalid samples, disjoint events, support/disposal and last completed GPU time.
 - Adds the GPU timing snapshot to the existing runtime QA snapshot without issuing extra GPU queries. This is instrumentation, not a hardware benchmark; target-PC CPU/GPU measurements remain outstanding.
+
+
+## Build 562 — core-world-first startup and boot-failure preservation
+
+- Reorders boot so `buildWorld()` and the simulation clock are established before optional UI binding, garage-studio rendering or simulation-bot UI setup.
+- Binds both launch controls independently and exactly once, so partial UI setup cannot leave Start unbound.
+- Replaces the generic not-ready message with missing-resource, boot-stage and original boot-error details; exposes world readiness in the runtime snapshot.
+- Adds regression coverage for boot ordering, exactly-once launch binding and preserved boot failure details; refreshes both HTML entrypoint cache keys.
