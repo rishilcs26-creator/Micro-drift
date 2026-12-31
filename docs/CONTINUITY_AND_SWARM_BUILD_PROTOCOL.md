@@ -647,3 +647,10 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Keeps ribbon, panoramic, punched, vertical, clerestory, bay, corner, arched, industrial, farm and slit glazing systems, including shared-material frames, lintels, sills, mullions and entry portals.
 - Preserves destination palette identity through architecture LOD cells and the existing instanced static-box batcher.
 - Exact-head CI is required before merge; runtime visual review and target-PC performance profiling remain outstanding.
+
+
+## Build 540 — near-field terrain resolution integration
+
+- Rebased the 256-segment terrain fidelity work onto the latest mainline after facade-system integration.
+- The nearest 1 km terrain chunk tier is 256 segments, with `[256,128,64,32]` levels. Per-tick geometry byte ceiling is 4.5 MiB; two-build and 3 ms wall-time caps remain in place.
+- Terrain planner accepts up to 256 segments; tests cover the 257×257 highest-detail grid and shared height sampler. Exact-head regression validation is required before merge. Runtime visual inspection and target-PC CPU/VRAM benchmarking remain outstanding.
