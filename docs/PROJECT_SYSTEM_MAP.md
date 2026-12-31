@@ -1302,3 +1302,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Dispose each skeleton once after collection, allowing Three.js to release skeleton-owned bone textures without duplicate disposal.
 - Preserve best-effort cleanup: one failed skeleton disposer increments the failure count but does not block other releases.
 - Report skeleton counts/disposals in the immutable teardown result; add shared-skeleton, failure and non-disposable-reference tests.
+
+
+## Build 540 — destination facade integration refresh
+
+- Carries the eleven destination-specific facade window families onto the latest main head after the skeleton teardown release handoff.
+- Retains scaled glazing, frames, lintels, sills, mullions and entry portals with palette identity preserved through architecture LOD cells.
+- Keeps repeated facade parts on the existing instanced static-box batcher and carries forward deterministic layout, dimensions and LOD regression checks.
+- Fresh exact-head validation and merge remain required; visual review and target-PC profiling remain outstanding.
