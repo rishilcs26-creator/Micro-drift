@@ -781,3 +781,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Build 562 landform work is rebased onto the post-recovery mainline. It preserves startup ordering and boot-error stack reporting while adding eleven distinct terrain macro shapes and the final roadside grade clamp after microrelief.
 - The initial landform test failure measured 0.272 m/m against the configured 0.18 roadside limit; the final sampler clamps against interpolated road distance. Microrelief frequency and road fade were softened; detail-extent regression accounts for the 1.15 m bounded residual.
 - Build 563 exact-head validation pending. Browser map-to-map visual inspection and target-PC CPU/VRAM profiling remain required.
+
+
+## Build 561 — destination-authored terrain morphology (rebased)
+
+- Rebased eleven deterministic landform profiles onto the latest mainline after Build 563 handoff updates.
+- Passes each destination's authored landform into the shared apron sampler while retaining road-clearance corridors and bounded sub-grid microrelief.
+- First CI attempt exposed a microrelief edge-fade leak and local roadside-grade violation. Corrected microrelief fade to use `detailExtent`; added bounded ring-queue neighbour relaxation with per-axis step `maxRoadsideGrade * gridStep / sqrt(2)` and updates mesh positions after relaxation.
+- Added tests for distinct signatures, road-centre flatness, local grade and all adjacent grid edges. Exact-head full regression CI, browser visual review and target-PC terrain build/VRAM profiling remain required.
