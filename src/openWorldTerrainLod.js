@@ -63,6 +63,7 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
  }
  const current=new Map(chunks.map(c=>[c.id,c.lod]));
  const desired=new Map(current);
+ let lastUpdate=Object.freeze({mode:'initial',requestedCandidateCount:0,builtChunkCount:0,builtGeometryBytes:0,skippedForByteBudgetCount:0,deferredChunkCount:0,maxBuilds:0,maxBuildBytes:0});
  function collectDesired(x,z){
   const candidates=[];
   for(let cz=0;cz<columns;cz++)for(let cx=0;cx<columns;cx++){
@@ -76,11 +77,13 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
  function update(x,z){
   if(!Number.isFinite(x)||!Number.isFinite(z))return [];
   const candidates=collectDesired(x,z),changed=[];
+  let builtBytes=0;
   for(const candidate of candidates){
    const rebuilt=buildChunk(candidate.id,candidate.cx,candidate.cz,candidate.lod);
    current.set(candidate.id,candidate.lod);desired.set(candidate.id,candidate.lod);
-   changed.push(rebuilt);
+   changed.push(rebuilt);builtBytes+=geometryBytes(candidate.lod);
   }
+  lastUpdate=Object.freeze({mode:'unbudgeted',requestedCandidateCount:candidates.length,builtChunkCount:changed.length,builtGeometryBytes:builtBytes,skippedForByteBudgetCount:0,deferredChunkCount:0,maxBuilds:candidates.length,maxBuildBytes:Infinity});
   return changed;
  }
  function updateBudgeted(x,z,{maxBuilds=2,maxBuildBytes=Infinity}={}){
@@ -88,16 +91,17 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
   if(!Number.isInteger(maxBuilds)||maxBuilds<1||maxBuilds>100)throw new RangeError('Terrain LOD maxBuilds must be an integer from 1 to 100');
   if(!(maxBuildBytes===Infinity||(Number.isFinite(maxBuildBytes)&&maxBuildBytes>0)))throw new RangeError('Terrain LOD maxBuildBytes must be positive and finite, or Infinity');
   const candidates=collectDesired(x,z),changed=[];
-  let builtBytes=0;
+  let builtBytes=0,skippedForByteBudgetCount=0;
   for(const candidate of candidates){
    if(changed.length>=maxBuilds)break;
    const candidateBytes=geometryBytes(candidate.lod);
-   if(builtBytes+candidateBytes>maxBuildBytes)continue;
+   if(builtBytes+candidateBytes>maxBuildBytes){skippedForByteBudgetCount++;continue;}
    const rebuilt=buildChunk(candidate.id,candidate.cx,candidate.cz,candidate.lod);
    current.set(candidate.id,candidate.lod);
    changed.push(rebuilt);
    builtBytes+=candidateBytes;
   }
+  lastUpdate=Object.freeze({mode:'budgeted',requestedCandidateCount:candidates.length,builtChunkCount:changed.length,builtGeometryBytes:builtBytes,skippedForByteBudgetCount,deferredChunkCount:candidates.length-changed.length,maxBuilds,maxBuildBytes});
   return changed;
  }
  function getCurrentLod(id){return current.get(id);}
@@ -123,7 +127,7 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
   const lodCounts=[0,0,0,0];let activeGeometryBytes=0,desiredGeometryBytes=0,pendingReplacementBytes=0,pending=0;
   for(const [id,lod] of current){lodCounts[lod]++;activeGeometryBytes+=geometryBytes(lod);const target=desired.get(id);desiredGeometryBytes+=geometryBytes(target);if(target!==lod){pending++;pendingReplacementBytes+=geometryBytes(target);}}
   const activeAdjacency=adjacencyStats(current),desiredAdjacency=adjacencyStats(desired);
-  return Object.freeze({chunkCount:current.size,pendingChunks:pending,lodCounts:Object.freeze(lodCounts),activeGeometryBytes,desiredGeometryBytes,queuedReplacementBytes:pendingReplacementBytes,maxChunkGeometryBytes:Math.max(...levels.map((_,lod)=>geometryBytes(lod))),activeAdjacentChunkPairs:activeAdjacency.adjacentPairs,activeLodDiscontinuityCount:activeAdjacency.discontinuityCount,maxActiveAdjacentLodDelta:activeAdjacency.maxAdjacentLodDelta,desiredAdjacentChunkPairs:desiredAdjacency.adjacentPairs,desiredLodDiscontinuityCount:desiredAdjacency.discontinuityCount,maxDesiredAdjacentLodDelta:desiredAdjacency.maxAdjacentLodDelta});
+  return Object.freeze({chunkCount:current.size,pendingChunks:pending,lodCounts:Object.freeze(lodCounts),activeGeometryBytes,desiredGeometryBytes,queuedReplacementBytes:pendingReplacementBytes,lastUpdate,maxChunkGeometryBytes:Math.max(...levels.map((_,lod)=>geometryBytes(lod))),activeAdjacentChunkPairs:activeAdjacency.adjacentPairs,activeLodDiscontinuityCount:activeAdjacency.discontinuityCount,maxActiveAdjacentLodDelta:activeAdjacency.maxAdjacentLodDelta,desiredAdjacentChunkPairs:desiredAdjacency.adjacentPairs,desiredLodDiscontinuityCount:desiredAdjacency.discontinuityCount,maxDesiredAdjacentLodDelta:desiredAdjacency.maxAdjacentLodDelta});
  }
  return Object.freeze({extent,chunkSize,columns,hysteresis,chunks:Object.freeze(chunks),segments:Object.freeze(levels),thresholds:Object.freeze(limits),update,updateBudgeted,getPendingCount,getCurrentLod,getStats,buildChunk});
 }
