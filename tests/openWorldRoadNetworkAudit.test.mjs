@@ -13,7 +13,28 @@ test('connected chain and T junction are identified',()=>{
  assert.equal(report.componentCount,1);
  assert.equal(report.connected,true);
  assert.equal(report.junctionCount,1);
+ assert.equal(report.endpointJunctionCount,1);
  assert.equal(report.terminalCount,3);
+});
+test('interior X crossings connect road components and are counted once',()=>{
+ const report=auditOpenWorldRoadNetwork([
+  {x:5,z:5,yaw:Math.PI/2,length:10,width:8},
+  {x:5,z:5,yaw:0,length:20,width:8}
+ ]);
+ assert.equal(report.componentCount,1);
+ assert.equal(report.connected,true);
+ assert.equal(report.intersectionCount,1);
+ assert.equal(report.intersectingRoadPairCount,1);
+ assert.equal(report.junctionCount,1);
+});
+test('endpoint-to-interior T crossings connect road components',()=>{
+ const report=auditOpenWorldRoadNetwork([
+  {x:0,z:0,yaw:0,length:20,width:8},
+  {x:5,z:0,yaw:Math.PI/2,length:10,width:8}
+ ]);
+ assert.equal(report.componentCount,1);
+ assert.equal(report.connected,true);
+ assert.equal(report.intersectionCount,1);
 });
 test('separate road islands are reported as disconnected components',()=>{
  const report=auditOpenWorldRoadNetwork([
