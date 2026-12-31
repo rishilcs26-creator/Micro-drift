@@ -22,3 +22,18 @@ test('invalid settlement count and unsafe street dimensions are rejected',()=>{
  assert.throws(()=>createOpenWorldSettlementFabric({settlements,roadWidth:20}),RangeError);
  assert.throws(()=>createOpenWorldSettlementFabric({settlements,blockInset:80}),RangeError);
 });
+
+import {MAPS,buildOpenWorldGeometry} from '../src/maps.js';
+test('all eleven destinations integrate complete outer settlement streets and mixed-use district fabric',()=>{
+ for(const map of Object.values(MAPS)){
+  const layout=buildOpenWorldGeometry(map);
+  assert.equal(layout.settlementFabric.settlementCount,8,map.id+' settlement count');
+  assert.equal(layout.settlementFabric.districtCount,32,map.id+' mixed-use district count');
+  assert.equal(layout.settlementFabric.streetCount,32,map.id+' local street count');
+  assert.equal(layout.districts.filter(d=>['residential','market','workshop','farmstead'].includes(d.kind)).length,32,map.id+' district placements');
+  assert.equal(layout.ribbons.filter(p=>p.kind==='settlement-main-street').length,8,map.id+' main streets');
+  assert.ok(layout.roads.filter(r=>r.kind==='settlement-cross-street').length>=16,map.id+' cross streets');
+  assert.ok(layout.roads.some(r=>r.kind==='settlement-market-lane'),map.id+' market lanes');
+  assert.ok(layout.roads.every(r=>[r.x,r.z,r.yaw,r.length,r.width].every(Number.isFinite)),map.id+' finite roads');
+ }
+});
