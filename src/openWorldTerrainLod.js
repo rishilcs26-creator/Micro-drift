@@ -65,18 +65,21 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
  const desired=new Map(current);
  let lastUpdate=Object.freeze({mode:'initial',requestedCandidateCount:0,builtChunkCount:0,builtGeometryBytes:0,skippedForByteBudgetCount:0,deferredChunkCount:0,minimumDeferredGeometryBytes:null,budgetBlocked:false,maxBuilds:0,maxBuildBytes:null,unlimitedByteBudget:true});
  function relaxDesiredNeighbours(){
-  let changed=true;
-  while(changed){
-   changed=false;
-   for(let cz=0;cz<columns;cz++)for(let cx=0;cx<columns;cx++){
-    const id=cz*columns+cx,lod=desired.get(id),neighbours=[];
-    if(cx>0)neighbours.push(id-1);
-    if(cx+1<columns)neighbours.push(id+1);
-    if(cz>0)neighbours.push(id-columns);
-    if(cz+1<columns)neighbours.push(id+columns);
-    for(const neighbourId of neighbours){
-     const neighbourLod=desired.get(neighbourId);
-     if(lod>neighbourLod+1){desired.set(id,neighbourLod+1);changed=true;}
+  // A work queue propagates only reductions to affected neighbours. The prior
+  // whole-grid repeated scan revisited every chunk for each relaxation wave.
+  const queue=Array.from({length:columns*columns},(_,id)=>id),queued=new Uint8Array(columns*columns);
+  queued.fill(1);
+  for(let head=0;head<queue.length;head++){
+   const id=queue[head],cx=id%columns,cz=Math.floor(id/columns),lod=desired.get(id);
+   const neighbours=[];
+   if(cx>0)neighbours.push(id-1);
+   if(cx+1<columns)neighbours.push(id+1);
+   if(cz>0)neighbours.push(id-columns);
+   if(cz+1<columns)neighbours.push(id+columns);
+   for(const neighbourId of neighbours){
+    if(desired.get(neighbourId)>lod+1){
+     desired.set(neighbourId,lod+1);
+     if(!queued[neighbourId]){queued[neighbourId]=1;queue.push(neighbourId);}
     }
    }
   }
