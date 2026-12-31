@@ -63,7 +63,7 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
  }
  const current=new Map(chunks.map(c=>[c.id,c.lod]));
  const desired=new Map(current);
- let lastUpdate=Object.freeze({mode:'initial',requestedCandidateCount:0,builtChunkCount:0,builtGeometryBytes:0,skippedForByteBudgetCount:0,deferredChunkCount:0,maxBuilds:0,maxBuildBytes:0});
+ let lastUpdate=Object.freeze({mode:'initial',requestedCandidateCount:0,builtChunkCount:0,builtGeometryBytes:0,skippedForByteBudgetCount:0,deferredChunkCount:0,maxBuilds:0,maxBuildBytes:null,unlimitedByteBudget:true});
  function collectDesired(x,z){
   const candidates=[];
   for(let cz=0;cz<columns;cz++)for(let cx=0;cx<columns;cx++){
