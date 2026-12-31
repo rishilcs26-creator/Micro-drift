@@ -1,7 +1,8 @@
 // Reflective roadside delineators share one immutable plan between rendering and collision.
 export function createRoadDelineatorPlan(roads,{maxPosts=160,spacing=30,edgeOffset=2.2,minSpacing=12}={}){
  if(!Array.isArray(roads))throw new TypeError('Road segments are required');
- if(!Number.isFinite(maxPosts)||maxPosts<0||!Number.isFinite(spacing)||spacing<8||!Number.isFinite(edgeOffset)||edgeOffset<=0)throw new RangeError('Delineator dimensions are invalid');
+ if(!Number.isInteger(maxPosts)||maxPosts<0||!Number.isFinite(spacing)||spacing<8||!Number.isFinite(edgeOffset)||edgeOffset<=0||!Number.isFinite(minSpacing)||minSpacing<=0)throw new RangeError('Delineator dimensions are invalid');
+ if(maxPosts===0)return Object.freeze([]);
  const candidates=[];
  for(let index=0;index<roads.length;index++){
   const r=roads[index];if(!r||![r.x,r.z,r.yaw,r.length,r.width].every(Number.isFinite)||r.length<12||r.width<=0)continue;
