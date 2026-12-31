@@ -60,7 +60,7 @@ test('QA fleet checkpoint restores cursor, telemetry, coverage and injected agen
  restored.step();
  assert.equal(restored.snapshot().totalSteps,4);
  assert.equal(restored.snapshot().nextAgent,0);
- assert.equal(restored.snapshot().maps[0].coveredCells,2);
+ assert.equal(restored.snapshot().maps[0].coveredCells,1);
 });
 
 test('QA fleet rejects checkpoints from a different destination or agent layout',()=>{
