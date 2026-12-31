@@ -29,3 +29,9 @@ test('landmark colliders reset and enter open-world physics only',()=>{
  assert.match(main,/\.\.\.OPEN_WORLD_DISCOVERY_LANDMARK_COLLIDERS\.segments/);
  assert.match(html,/build-488-discovery-landmark-collisions-1/);
 });
+
+test('all nineteen discovery landmarks receive plinth collision footprints',()=>{
+ const plan={sites:Array.from({length:19},(_,i)=>({id:'site-'+i,x:i*20,z:400,yaw:i*.05}))};
+ const result=createOpenWorldDiscoveryLandmarkColliders(plan);
+ assert.equal(result.segments.length,76);
+});
