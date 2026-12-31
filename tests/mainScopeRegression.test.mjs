@@ -184,7 +184,7 @@ test('road surface elevation profile is initialized in parent scope before road-
 
 
 test('isolated 200-per-map QA fleet starts after open-world boot and stops on pagehide',()=>{
-  const fleetImport=main.indexOf("worldDriveQaFleetRuntime.js?v=build-573-worldwide-terrain-survey-1");
+  const fleetImport=main.indexOf("worldDriveQaFleetRuntime.js?v=build-582-road-surface-live-collision-swarm-1");
   const syncStart=main.indexOf("function syncQaFleetRuntime(){");
   const initStart=main.indexOf("async function init(){");
   const frameStart=main.indexOf("frame();",initStart);
@@ -204,6 +204,7 @@ test('isolated 200-per-map QA fleet starts after open-world boot and stops on pa
     assert.match(html,/build-571-diverse-driving-swarm-1/,name+' must request the diversified fleet runtime');
     assert.match(html,/build-572-open-world-qa-mode-gate-1/,name+' must request the open-world-only fleet lifecycle');
     assert.match(html,/build-573-worldwide-terrain-survey-1/,name+' must request the world survey runtime');
+    assert.match(html,/build-582-road-surface-live-collision-swarm-1/,name+' must request the integrated road/collision QA runtime');
   }
 });
 
