@@ -1488,3 +1488,20 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Expand the road spatial-index query margin and cached road-distance cap to cover the relaxation band. Clamp rendered grid vertices and arbitrary shared terrain samples against the same conservative exact road-envelope budget after microrelief.
 - Preserve the eleven destination-authored landforms and expose `gradeRelaxationUpdateCount`. Regression coverage checks strict sampled grade, rendered vertex envelope, adjacent-grid edge continuity and mountain relief preservation.
 - Build-time and temporary-memory costs require target-PC profiling; no hardware benchmark is claimed.
+
+
+## Build 568 — deterministic domain-warped fBm landforms
+
+- Adds deterministic integer-hash value noise, three normalized fBm octaves and low-frequency domain warping to all eleven destination landform profiles.
+- Preserves destination-authored macro silhouettes while adding a subtle bounded texture residual (±0.035); sampling is pure in world coordinates and independent of camera/LOD state.
+- Keeps the current mainline road-band grade relaxation unchanged: strict near-road slope limits blend outward while distant mountains/canyon relief retain their authored profiles.
+- Adds tests for deterministic output, [0,1] bounds, local continuity, multi-octave contribution and invalid frequency/octave budgets. Entry-point and nested-module cache keys are refreshed.
+- Technique basis: multi-scale noise/domain warping (NVIDIA GPU Gems 3), deterministic noise across LOD (Cesium), and offline rather than per-frame hydraulic erosion (Galin et al. 2019). Target-PC world-build CPU time and memory/VRAM remain unbenchmarked.
+
+
+## Build 569 — deterministic domain-warped fBm landforms
+
+- Add deterministic integer-hash value noise and normalized three-octave fBm with a low-frequency 170 m domain warp to all eleven destination landform profiles.
+- Preserve destination-specific macro silhouettes while adding a bounded ±0.035 normalized terrain residual. All sampling depends only on world coordinates and seed, never camera position or LOD state, preserving deterministic chunk boundaries.
+- Keep the Build 568 mountain-preserving road-band relaxation and exact road-clearance constraints as the final terrain safety layer.
+- Add fBm range, octave-budget, deterministic and adjacent-world-coordinate continuity regressions. Runtime cost is a build-time CPU trade-off; target-PC build-time, memory, VRAM and frame-time profiling is still required.
