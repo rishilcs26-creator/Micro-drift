@@ -3,7 +3,7 @@
 **Last refreshed:** 2026-12-31  
 **Canonical repository:** https://github.com/rishilcs26-creator/Micro-drift  
 **Canonical branch:** `main`  
-**Verified main HEAD at refresh:** `4e84a45df9aab5395a0faf726e11ecc97bb0d83e`
+**Verified main HEAD at refresh:** `93376fb0ddb7dfdcf5af5daf6c3e6213df8e90e6`
 
 This repository, not a long ChatGPT transcript, is the durable source of truth. A new chat/developer must resume from this file and `docs/PROJECT_SYSTEM_MAP.md` without asking the user to repeat decisions.
 
@@ -63,16 +63,16 @@ ChatGPT has finite context per conversation; game code cannot remove that platfo
 
 ## Current snapshot and recovery queue
 
-- Main baseline for Build 577: `06682586f0541945d70b11a1a25bc93bef5f21e6` (Build 576 plan-shared road delineator collision integration). Build 576's exact-head full regression passed 1,484/1,484; its exact-commit Pages deployment was still in progress at the time this branch began.
-- Build 573's 41 × 41 analytical biome survey, Build 574's crossing-aware road topology audit and Build 575's all-map road-terrain continuity audit are preserved on main.
+- Main baseline for Build 581: `93376fb0ddb7dfdcf5af5daf6c3e6213df8e90e6` (Build 580 shared rendered terrain/tyre ground-contact sampler). Build 577 stream-bank collision, Build 576 road-delineator collision, Build 575 road-terrain continuity, Build 574 crossing-aware topology and Build 573 analytical world survey are merged on main.
+- Build 580 exact-head regression and Pages deployment status must be checked against this exact commit before calling it published. Target-PC tyre feel and performance remain unverified.
 - Keep the active PR queue small. Inspect stale photo-mode, terrain, vehicle-wheel and visual branches for unique value before integration; do not blindly merge old branches or duplicate work.
 
 Priority:
-1. Finish Build 577 stream-bank collision integration and full exact-head regression.
+1. Finish Build 581 exact active-map collision QA integration and full exact-head regression.
 2. Expand exact rendered-heightfield and generated-collider validation beyond analytical biome samples.
 3. Complete original-GLB wheel articulation with PC/mobile separation and validate all four supplied assets.
 4. Complete coherent PC visual stack and inspect it in browser; benchmark target-PC GPU/CPU/VRAM.
-5. Continue world collision, water-boundary and off-road traversal coverage across all eleven destinations.
+5. Continue world collision and off-road traversal coverage across all eleven destinations.
 
 ## Validation and release
 Documented suite:
@@ -936,3 +936,14 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Add regression tests for macro+micro composition, per-surface sampling, dynamic heightfield replacement, classic-race isolation, invalid coordinates and production engine wiring. Refresh both entrypoint cache tokens.
 - Current main contains Build 576 delineator collision, Build 577 stream-bank collision and broadphase diagnostics, and Build 578 surface-aware QA. Build 578 exact-head regression passed; its mainline deployment is tracked separately.
 - Exact-head full regression and exact-commit Pages deployment required for Build 580. Browser tyre feel and target-PC profiling remain unverified.
+
+
+## Build 581 — autonomous QA against the live world's static collider grid
+
+- The 2,200-agent fleet previously used only `buildTrackGeometry(map).colliders`; it did not exercise the full static world collider index assembled by `buildWorld()`.
+- Add `createCollisionSpatialGridQueryView()` so the selected map's QA agents share immutable grid cells/global collider arrays but receive their own `queryEpoch` and `lastSeen` WeakMap. This keeps player and QA broadphase deduplication state isolated without duplicating the large index.
+- Runtime adds `setMapCollisionQuery()` and `clearMapCollisionQueries()`. The selected open-world map's static grid is bound after all world colliders are built; stale map queries are cleared at every rebuild. QA engines also retain their authored route rail colliders.
+- Tag samples as `rendered-world-static-grid` versus `route-geometry`; persist per-agent `worldCollisionSteps` in checkpoints and expose per-map world-collision agent/step counts separately from total collision events.
+- Add regression coverage for query-view isolation, route-rail preservation, map binding/clearing, telemetry, checkpoint backward compatibility and main runtime wiring.
+- Scope boundary: only the currently built/selected open-world map has its rendered static grid bound at a time. Other destination agents remain route/analytical survey tests until that destination is built; the fleet never claims simultaneous full generated-collider coverage across all eleven maps.
+- Exact-head full regression and exact-commit Pages deployment required. Target-browser collision feel and target-PC frame/memory profiling remain unverified.
