@@ -39,7 +39,7 @@ test('QA fleet records off-road, collision, spatial coverage and non-finite tele
 
 test('QA fleet contains callback failures and continues scheduling other agents',()=>{
  const fleet=createWorldDriveQaFleet({mapIds:['a'],agentsPerMap:3,maxStepsPerTick:2,stepAgent:({agentIndex})=>{if(agentIndex===0)throw new Error('isolated failure');return {x:1,z:2,finite:true};}});
- const first=fleet.step(),second=fleet.step();
+ const first=fleet.step(),second=fleet.step(1);
  assert.equal(first.processed,2);
  assert.equal(second.processed,1);
  const snapshot=fleet.snapshot();
