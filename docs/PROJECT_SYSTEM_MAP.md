@@ -1128,3 +1128,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Unlimited byte budgets serialize as `null` plus an explicit `unlimitedByteBudget` flag to keep snapshots JSON-safe.
 - Added regressions for byte-budget deferrals and convergence resetting last-update counters.
 - Values are CPU-side typed-array allocation estimates, not GPU residency or target-PC frame-time measurements.
+
+
+## PC GPU timer runtime diagnostics — Build 510
+
+- The optional disjoint timer exposes a frozen diagnostic snapshot with pending-query depth/capacity, completed/skipped/invalid sample counts, disjoint events, support/disposal state and last completed GPU time.
+- Browser QA runtime snapshots include this read-only `pcGpuTiming` record alongside the PC performance profile/resolution telemetry and terrain diagnostics.
+- The diagnostics do not create extra GPU queries; they report the timer's existing lifecycle and sample state.
