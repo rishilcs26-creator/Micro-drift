@@ -29,7 +29,7 @@ test('malformed plans and invalid limits are rejected safely',()=>{
 });
 test('reflector collisions reset and enter open-world physics only',()=>{
  assert.match(main,/createOpenWorldRoadReflectorColliders\(reflectors,\{maxPosts:512\}\)/);
- assert.match(main,/getOpenWorldCollisionRegistries\(\)\.OPEN_WORLD_ROAD_REFLECTOR_COLLIDERS=\{segments:\[\],circles:\[\]\}/);
+ assert.match(main,/setWorldEnvironmentState\('collisionRegistries',createWorldCollisionRegistries\(\)\)/);
  assert.match(main,/\.\.\.getOpenWorldCollisionRegistries\(\)\.OPEN_WORLD_ROAD_REFLECTOR_COLLIDERS\.circles/);
  assert.match(html,/build-485-road-delineator-collisions-1/);
 });
@@ -59,7 +59,7 @@ test('delineator planner validates spacing and honours a zero-post budget',()=>{
 test('road delineator collision is open-world-only, reset per map, and included in static spatial broadphase',()=>{
  assert.match(main,/const delineatorPlan=createRoadDelineatorPlan\(trackData\.roads\)/);
  assert.match(main,/if\(openWorldLayout\)getOpenWorldCollisionRegistries\(\)\.OPEN_WORLD_ROAD_DELINEATOR_COLLIDERS=createOpenWorldRoadReflectorColliders\(\{posts:delineatorPlan\},\{radius:\.24,maxPosts:160\}\)/);
- assert.match(main,/getOpenWorldCollisionRegistries\(\)\.OPEN_WORLD_ROAD_DELINEATOR_COLLIDERS=\{segments:\[\],circles:\[\]\}/);
+ assert.match(main,/setWorldEnvironmentState\('collisionRegistries',createWorldCollisionRegistries\(\)\)/);
  assert.match(main,/\.\.\.getOpenWorldCollisionRegistries\(\)\.OPEN_WORLD_ROAD_DELINEATOR_COLLIDERS\.circles/);
  assert.match(main,/plan:delineatorPlan/,'rendering must consume the exact collider source plan');
  assert.match(html,/build-576-road-delineator-collision-1/);
