@@ -151,7 +151,7 @@ test('QA fleet checkpoint load rejects impossible per-agent telemetry before ret
 
 test('QA fleet checkpoint store recovers the last known-good backup when primary storage is corrupted',()=>{
  const storage=fakeStorage(),store=createWorldDriveQaFleetCheckpointStore({storage});
- const older={...checkpoint,tick:3,totalSteps:6,agents:checkpoint.agents.map((agent,index)=>({...agent,steps:index<2?3:0}))};
+ const older={...checkpoint,tick:3};
  store.save(older);
  store.save(checkpoint);
  assert.deepEqual(JSON.parse(storage.getItem(store.backupKey)),older,'previous valid primary becomes the backup before replacement');
