@@ -1128,3 +1128,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Unlimited byte budgets serialize as `null` plus an explicit `unlimitedByteBudget` flag to keep snapshots JSON-safe.
 - Added regressions for byte-budget deferrals and convergence resetting last-update counters.
 - Values are CPU-side typed-array allocation estimates, not GPU residency or target-PC frame-time measurements.
+
+
+## Terrain neighbour LOD relaxation — Build 517
+
+- After distance/hysteresis targets are sampled, desired chunk levels are relaxed across four-neighbour adjacency until every adjacent pair differs by at most one LOD band.
+- This creates a gradual terrain detail transition instead of abrupt multi-level jumps; active scene geometry converges under the existing build-count and byte budgets.
+- Player-nearest detail remains the highest priority in the rebuild queue.
+- Added desired-state and converged-active-state continuity regressions for deliberately aggressive distance thresholds.
