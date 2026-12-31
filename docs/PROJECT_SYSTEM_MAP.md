@@ -1009,3 +1009,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Persisted checkpoint validation now applies the same per-agent counter bounds as direct fleet restore: errors, non-finite samples and off-road steps cannot exceed completed steps.
 - Duplicate coverage-cell identifiers are rejected on both save and load, preventing malformed serialized records from inflating or misrepresenting coverage.
 - These checks validate schema consistency, not the physical truth of caller-provided telemetry or collisions.
+
+
+## Terrain runtime buffer-content audit — Build 500
+
+- The live terrain snapshot now scans actual scene position/index arrays for non-finite vertex components, negative/fractional index entries and indices outside the vertex buffer.
+- `geometryStructureValid` now includes buffer-content integrity, not only mesh presence and expected array lengths.
+- These counters are read-only diagnostics over the live scene. They do not repair geometry, claim GPU-driver residency, or establish target-PC frame-time performance.
