@@ -1785,8 +1785,7 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 
 ## Build 608 — imported map asset transform audit
 
-- Inspected the actual deployed Pages artifact and all nine imported GLB files. Each GLB already contains per-node matrices applying the 6.25 scale and Z-up to Y-up conversion; applying another transform to the GLTF scene root would double-transform the map.
-- Retained the original loader transform unchanged. The deployed package contains all nine GLBs and their integrity manifest; the existing verifier confirms their headers and checksums.
+- Earlier inspection incorrectly concluded that the GLBs contained per-node coordinate transforms. A direct read of the GLB JSON and POSITION accessor bounds shows the source vertices remain millimetre-scale and Z-up, with no node rotation or scale matrices. The loader therefore needs an explicit root transform.
 - The imported Roads and Paths & Trails meshes are still visual-only (physicsLinked:false). The active driving road graph and collision system continue to use generated routes, so imported road networks are not yet physically drivable. This remains a known integration gap, not a deployment-asset absence.
 
 
@@ -1794,5 +1793,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 
 - Map-card taps now update only the pending destination and preference; they no longer rebuild the entire world, reset the car or clear race progress. The world is rebuilt once when the player starts/resumes after choosing a different destination. The resume control identifies when a map reload is required.
 - Restored a visible procedural fallback vehicle: painted chassis, hood, cabin/glazing, lighting details, tyres and rims. The original GLB loader hides these fallback meshes only after a validated supplied vehicle is mounted. If the network/GLB fails, the player still has a visible car rather than an empty physics rig.
-- Deferred unvalidated imported 3MF GLB visual overlays. The imported map heightfield and generated destination world remain active, but the extra source terrain/road/trail meshes are no longer layered over them while their transforms, elevation and collision/navigation correspondence remain unverified. This removes a known source of z-fighting/floating geometry and expensive duplicate surfaces.
+- Restored imported 3MF source meshes as renderable layers. The runtime transform and height/road alignment remain subject to map-by-map verification; source roads and trails are not yet authoritative physics surfaces.
 - Added regression contracts for no-rebuild map selection, deferred map switching, overlay isolation and visible vehicle fallback. Full browser visual verification is still required on the deployed build.
+
+
+## Build 610 — source-coordinate transform correction
+
+- Inspected the GLB binary JSON and vertex accessor bounds from the packaged Waikiki 03 asset. Its horizontal source footprint is approximately 160 × 106.64 source units and elevation is stored on source Z; no node-level rotation or scale is present.
+- Applied the documented 6.25 metre-per-source-unit scale and a -90° X rotation at the imported scene root, converting source millimetres/Z-up coordinates into metre-scale/Y-up game coordinates before rendering and layer diagnostics.
+- Added regression coverage for both transform operations and updated the imported-map handoff. This fixes the asset coordinate mismatch but does not certify terrain overlap, road alignment, or tyre-contact physics; those remain separate validation gates.
