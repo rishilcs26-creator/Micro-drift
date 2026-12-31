@@ -265,3 +265,10 @@ test('remote lookout access connectors are integrated into the authoritative map
  assert.ok(routes.includes("kind:'remote-lookout-access'"));
  assert.ok(main.includes("maps.js?v=build-595-lookout-route-integration-1"));
 });
+
+test('MSP world foundation is loaded by the QA runtime and both game entrypoints',()=>{
+ assert.ok(main.includes('build-598-msp-world-foundations-1'));
+ assert.ok(main.includes('createWorldDriveQaFleetRuntime'));
+ const index=readFileSync(new URL('../index.html',import.meta.url),'utf8'),classic=readFileSync(new URL('../classic-race.html',import.meta.url),'utf8');
+ assert.match(index,/build-598-msp-world-foundations-1/);assert.match(classic,/build-598-msp-world-foundations-1/);
+});
