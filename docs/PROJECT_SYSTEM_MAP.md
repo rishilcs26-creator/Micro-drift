@@ -994,3 +994,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The fleet scheduler independently validates checkpoint schema, destination/agent ordering, cursor arithmetic, aggregate step/error totals and per-agent telemetry before invoking any agent restore callback.
 - This protects callers that pass checkpoint objects directly and bypass the optional storage adapter.
 - Invalid checkpoints fail closed; no partially restored fleet is returned and restore callbacks are not invoked.
+
+
+## Read-only per-agent QA telemetry snapshots — Build 498
+
+- The isolated QA fleet exposes an immutable, stable-order agentTelemetry() snapshot for downstream diagnostic consumers.
+- Each record includes destination/agent identity, step/error/non-finite/collision/off-road counters, unique coverage-cell count and a sanitized last-sample summary.
+- Agent state objects and arbitrary callback payload fields are deliberately excluded; nested last-sample summaries are copied and frozen so consumers cannot mutate scheduler-owned telemetry.
+- This is an on-demand snapshot API, not a live fleet activation or a connection to player physics. Scenario adapters and actual route-driving integration remain separate work.
