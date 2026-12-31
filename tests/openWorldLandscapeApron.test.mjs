@@ -63,7 +63,7 @@ test('height sampling matches the exact indexed mesh triangles on both sides of 
 test('central relief is merged into the apron sampler instead of requiring an overlapping mesh',()=>{
  const plan=createLandscapeApronPlan({roads:[],extent:900,segments:48,maxRelief:0,detailExtent:520,detailSeed:4,detailMaxRelief:13});
  assert.ok(plan.heightAt(100,100)>0);
- assert.equal(plan.heightAt(700,700),0);
+ assert.ok(plan.heightAt(700,700)>0&&plan.heightAt(700,700)<=1.15,'only bounded sub-grid microrelief remains beyond the detail apron');
  assert.equal(plan.detailExtent,520);
 });
 
