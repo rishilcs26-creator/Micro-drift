@@ -1069,3 +1069,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Fleet checkpoint validation now requires safe integers for all persisted counters and configuration values.
 - Aggregate per-agent step and error totals are checked for safe-integer overflow before they are compared with the checkpoint totals.
 - Regressions cover every per-agent counter, aggregate overflow, fractional collision counts, and unsafe fleet-level counters.
+
+
+## PC cascaded-shadow disposal lifecycle — Build 509
+
+- Cascaded-shadow state now has an explicit disposed guard. Repeated disposal is a no-op, and material setup, profile changes, updates and resize calls cannot mutate a disposed CSM.
+- Teardown attempts every cascade shadow-map release, CSM disposal/removal, material callback restoration and sun-state restoration even if one resource release throws; the first cleanup error is rethrown after best-effort cleanup.
+- This prevents repeated resource release and reduces the chance of leaving the original sun hidden after a disposal exception.
