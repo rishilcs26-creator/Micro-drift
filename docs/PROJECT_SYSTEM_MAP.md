@@ -885,3 +885,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Runtime telemetry now validates every registered chunk mesh against the planner's current LOD for that chunk ID, including expected position-vertex and index counts. A stale mesh after a planner rebuild is no longer hidden by aggregate mesh-count parity.
 - Snapshot reports missing chunk count, unknown chunk IDs, mismatched chunk geometry count, and a scene-topology parity flag. Geometry structure validity requires topology parity and present position/index buffers.
 - Regression coverage includes a deliberate stale-LOD mesh after a budgeted planner rebuild, plus unknown chunk IDs and missing attributes. The production apply path updates each chunk mesh synchronously from the planner result before a subsequent QA snapshot.
+
+
+## Eleven-destination terrain LOD soak — Build 483
+
+- A full regression soak now instantiates the production 5 km extent / 1 km chunk regional terrain LOD configuration for all eleven authored destinations in `src/maps.js`.
+- Each destination traverses its authored route, enforces the two-chunk geometry rebuild budget on every simulated tick, applies each replacement to a scene-mesh registry, and checks live per-chunk telemetry after every update.
+- The soak then drains the final pending queue under the same two-build budget and requires 100/100 chunk coverage, scene topology parity, valid position/index buffers, zero pending work and matching settled active/desired planner bytes for every destination.
+- This is deterministic Node-level planner/scene-registry integration coverage, not a browser rendering traversal or a target-PC performance benchmark. Those remain separate gates.
