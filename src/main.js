@@ -149,7 +149,7 @@ import { createRoadRetainingWallPlan } from './openWorldRetainingWalls.js?v=full
 import { createOpenWorldRetainingWallColliders } from './openWorldRetainingWallCollision.js?v=build-482-retaining-wall-collisions-1';
 import { createOpenWorldRoadCutBankColliders } from './openWorldRoadCutBankCollision.js?v=build-483-road-cut-bank-collisions-1';
 import { createOpenWorldDrainageHeadwallColliders } from './openWorldDrainageHeadwallCollision.js?v=build-484-drainage-headwall-collisions-1';
-import { createLandscapeApronPlan } from './openWorldLandscapeApron.js?v=roadside-grade-limited-subgrid-microrelief-1';
+import { createLandscapeApronPlan } from './openWorldLandscapeApron.js?v=destination-landform-morphology-1';
 import { auditOpenWorldRoadGrades } from './openWorldRoadGradeAudit.js?v=authoritative-road-grade-audit-1';
 import { auditOpenWorldRoadSurfaceClearance } from './openWorldRoadSurfaceClearanceAudit.js?v=build-532-road-surface-clearance-audit-1';
 import { auditOpenWorldRoadCorridors } from './openWorldRoadCorridorAudit.js?v=road-corridor-terrain-profile-audit-1';
@@ -1071,7 +1071,7 @@ function buildWorld() {
     // The authoritative terrain height field is shared by every visual LOD and
     // by player/QA wheel contacts. Nearby chunks use denser grids; distant chunks
     // step down in powers of two so adjacent chunk borders retain matching samples.
-    const apron=createLandscapeApronPlan({roads:trackData.roads,extent:5000,segments:1024,seed:Object.keys(MAPS).indexOf(map.id)+211,roadClearance:34,maxRelief:destinationProfile.relief,edgeFade:destinationProfile.landform==='rolling-prairie'?900:destinationProfile.landform==='marine-cliffs'?520:620,detailExtent:680,detailSeed:Object.keys(MAPS).indexOf(map.id)+73,detailRoadClearance:34,detailMaxRelief:Math.max(8,Math.min(24,destinationProfile.relief*.16))});
+    const apron=createLandscapeApronPlan({roads:trackData.roads,extent:5000,segments:1024,seed:Object.keys(MAPS).indexOf(map.id)+211,roadClearance:34,maxRelief:destinationProfile.relief,edgeFade:destinationProfile.landform==='rolling-prairie'?900:destinationProfile.landform==='marine-cliffs'?520:620,detailExtent:680,detailSeed:Object.keys(MAPS).indexOf(map.id)+73,detailRoadClearance:34,detailMaxRelief:Math.max(8,Math.min(24,destinationProfile.relief*.16)),landform:destinationProfile.landform});
     openWorldTerrainHeightSampler=apron.heightAt;
     // Build the detailed mountain heightfield before terrain consumers and ecology.
     mountainPlan=createDistantMountainRangePlan({seed:Object.keys(MAPS).indexOf(map.id)+307,layers:destinationProfile.relief<28?1:destinationProfile.relief<60?2:3,peaksPerLayer:destinationProfile.relief<28?20:36,innerRadius:destinationProfile.relief<28?2500:destinationProfile.landform==='marine-cliffs'?2050:1650,layerSpacing:520,minHeight:destinationProfile.relief<28?35:Math.max(75,destinationProfile.relief*.85),maxHeight:destinationProfile.relief<28?95:Math.max(180,destinationProfile.relief*2.45)});
