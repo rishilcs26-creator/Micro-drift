@@ -1471,3 +1471,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Rename the binding to `roadSurfaceElevation` at every consumer, eliminating the previously reported `roadSurfaceLevels` identifier and avoiding any lexical shadow/TDZ ambiguity.
 - Add a strict regression asserting declaration-before-loop and all four ribbon consumers use the parent-scope binding. Refresh both HTML entrypoint cache URLs.
 - Exact-head regression and exact merged-commit Pages deployment required; user confirmation is still needed to verify live startup.
+
+
+## Build 567 — roadside-grade continuity and geology QA hardening
+
+- Add bounded ring-queue relaxation to the shared terrain vertex grid, constraining horizontal and vertical neighbours to `maxRoadsideGrade * gridStep / sqrt(2)`; rewrite final mesh Y positions before terrain mesh construction so rendering and the shared sampler use the same relaxed field.
+- Preserve Build 563's eleven destination landforms, widened roadside fades and bounded sub-grid microrelief.
+- Strengthen Build 565 geology spatial-hash QA with a dense long-road candidate set and a minimum-spacing value that reliably exercises candidate rejection and neighbour comparisons.
+- Expose deterministic relaxation update count for build diagnostics. Target-PC build-time, memory and frame-time profiling remains outstanding.
