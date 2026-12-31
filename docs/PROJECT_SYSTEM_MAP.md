@@ -1569,3 +1569,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Each isolated QA car now receives the destination's deterministic 500 m terrain-surface sampler through the engine's existing `surfaceAt` interface. The map's authored off-road material is the fallback, and each wheel contact resolves the local procedural tile material (grass, dirt, gravel, rock, sand, mud, asphalt/concrete, etc.).
 - Per-agent telemetry records the sampled ground material at the vehicle and the set/count of wheel-contact surface types when available. The existing 200-agent-per-map fleet, six driving profiles, 10 km biome survey, checkpoint persistence, adaptive idle scheduler and player-physics isolation remain intact.
 - Regression checks exercise all eleven destination fallbacks and validate that each QA engine receives a finite, recognized spatial surface sampler. This closes the previous rubber-only QA traction blind spot; it does not claim full-world physical traversal or target-PC profiling.
+
+
+## Build 579 — open-world ribbon and terrain-surface swarm integration
+
+- QA cars now traverse the generated open-world road ribbon network rather than the compact circuit route: closed roads loop, open roads are driven in both directions, and 200 agents are distributed across the generated ribbon hierarchy per destination. Each ribbon's width controls lane following, probe offsets, off-road detection and recovery; stable route identity is checkpointed.
+- Integrate terrain-aware physics: each isolated engine receives the destination's deterministic 500 m terrain material sampler through `surfaceAt`, with the map's authored off-road material as fallback. Material beneath the vehicle and wheel-contact surface diversity are retained in telemetry.
+- Preserve six driving profiles, 2,200 logical agents, idle-time/adaptive scheduling, local checkpoint persistence, 41 × 41 analytical biome survey and strict player-engine isolation.
+- Regressions cover open/closed route traversal, all eleven generated road networks, agent distribution across route hierarchy, checkpoint route identity, recognized ground materials and telemetry retention. The fleet still does not validate every scenery/terrain/bridge collider or physically traverse every terrain cell.
