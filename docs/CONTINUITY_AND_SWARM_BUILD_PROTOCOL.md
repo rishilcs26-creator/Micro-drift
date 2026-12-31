@@ -833,3 +833,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - World-space-only sampling preserves deterministic values across matching chunk boundaries. Existing road-band grade relaxation remains the final safety constraint.
 - Refreshes the nested landform, apron, main module and both entrypoint cache keys. Adds deterministic/bounded/continuity/multi-octave regression coverage.
 - Exact-head full regression CI required. Target-PC world-build time, memory/VRAM and frame-time profiling remains outstanding.
+
+
+## Build 569 — false-negative world readiness repair
+
+- Rebased onto the latest mainline, including domain-warped fBm terrain work.
+- Exact reported failure traced to a malformed missing-resource array: only the first conditional was spread; the remaining empty arrays counted as three missing entries, so readiness always returned false. The runtime snapshot repeated the same bug.
+- Shared pure readiness helper now drives both the launch gate and telemetry. It does not bypass resource checks or the explicit world-ready flag.
+- Four unit tests cover complete world, actual missing resources, no phantom array entries and world-ready confirmation. Both game entrypoint URLs are refreshed.
