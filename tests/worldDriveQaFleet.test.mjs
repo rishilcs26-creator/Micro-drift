@@ -213,3 +213,15 @@ test('QA fleet persists distinct road-graph node coverage and exposes it in agen
  assert.equal(restored.snapshot().maps[0].roadGraphNodeCount,2);
  assert.equal(restored.agentTelemetry()[1].roadGraphNodes,1);
 });
+
+test('QA fleet persists distinct road-graph node coverage and exposes it in agent telemetry',()=>{
+ const options={mapIds:['road-map'],agentsPerMap:2,maxStepsPerTick:2,stepAgent:({agentIndex})=>({x:agentIndex,z:0,finite:true,roadGraphNodeId:agentIndex===0?'road-map:road:0:0':'road-map:road:1000:0',roadGraphNodeDistance:agentIndex+.25,roadGraphNodeDegree:agentIndex+2})};
+ const fleet=createWorldDriveQaFleet(options);fleet.step(2);
+ const map=fleet.snapshot().maps[0],agents=fleet.agentTelemetry();
+ assert.equal(map.roadGraphNodeCount,2);
+ assert.equal(agents[0].roadGraphNodes,1);
+ assert.deepEqual(agents[0].last,{x:0,z:0,finite:true,roadGraphNodeId:'road-map:road:0:0',roadGraphNodeDistance:.25,roadGraphNodeDegree:2});
+ const restored=createWorldDriveQaFleet({...options,checkpointData:fleet.checkpoint()});
+ assert.equal(restored.snapshot().maps[0].roadGraphNodeCount,2);
+ assert.equal(restored.agentTelemetry()[1].roadGraphNodes,1);
+});
