@@ -613,3 +613,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Add direct regression for 128-segment promotion and all-destination convergence under the production budget. Exact-head CI and target-PC profiling are required before merge.
 
 - Build 533 rebases the Build 532 terrain shader integration onto the latest main because concurrent integration advanced main after PR #833's green exact-head CI. Build 532's exact validation passed on `47d79279bbd811bd85eb706580a8c03784d478cd`; this new branch requires its own exact-head validation.
+
+
+## Build 533 — biome ground-cover visuals (in progress)
+
+- Branch: `build/533c-biome-ground-cover-visuals`, rebased onto current main after parallel terrain upgrades.
+- Each destination has a distinct natural grass palette and blade silhouette controls, while retaining the existing instanced renderer and wind shader.
+- The main-scene patch was applied surgically to preserve current terrain LOD and material changes.
+- Exact-head validation, browser visual inspection and target-PC foliage performance measurement are pending.
