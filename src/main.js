@@ -2535,9 +2535,9 @@ function buildWorld() {
       ...OPEN_WORLD_BRIDGE_COLLIDERS.circles,
       ...OPEN_WORLD_NIGHT_MARKER_COLLIDERS.circles,
       ...OPEN_WORLD_STREAM_ROCK_COLLIDERS.circles
-    ]
-    ,dynamicSegments:OPEN_WORLD_TRAFFIC_COLLIDERS.segments,dynamicCircles:OPEN_WORLD_TRAFFIC_COLLIDERS.circles,
-    createSpatialGrid,createQueryView:createCollisionSpatialGridQueryView
+    ],
+    dynamicSegments:OPEN_WORLD_TRAFFIC_COLLIDERS.segments,dynamicCircles:OPEN_WORLD_TRAFFIC_COLLIDERS.circles,
+    createSpatialGrid:createCollisionSpatialGrid,createQueryView:createCollisionSpatialGridQueryView
   });
   Object.assign(OPEN_WORLD_COLLISION_QUERY,activeWorldCollisionBundle.query);
   if(openWorldLayout)qaFleetRuntime?.setMapCollisionQuery(map.id,{spatialGrid:createCollisionSpatialGridQueryView(OPEN_WORLD_COLLISION_QUERY.spatialGrid),dynamicSegments:[],dynamicCircles:[]});
