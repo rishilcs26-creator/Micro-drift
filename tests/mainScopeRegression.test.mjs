@@ -501,7 +501,7 @@ test('runtime and build context handles are resolved from the world registry rat
 
 
 test('domino, skid-mark and drift-spark mutable state belongs to the destination environment',()=>{
- for(const name of ['dynamicDominoes','skidMarkMesh','skidMarkIndex','skidMarkClock','driftSparks','sparkClock'])assert.doesNotMatch(main,new RegExp('(?:^|\\n)\\s*(?:let|var)\\s+[^;\\n]*\\b'+name+'\\b'));
+ for(const name of ['dynamicDominoes','skidMarkMesh','skidMarkIndex','skidMarkClock','driftSparks','sparkClock','driftSmoke','smokeClock','tireSpray','roadRippleState'])assert.doesNotMatch(main,new RegExp('(?:^|\\n)\\s*(?:let|var)\\s+[^;\\n]*\\b'+name+'\\b'));
  assert.match(main,/setWorldEnvironmentState\('transientVisuals',createWorldTransientVisualState\(\)\)/);
 });
 
