@@ -45,6 +45,14 @@
 - Low-relief destinations (relief below 28) use a 40-unit minimum, matching the generator's validation floor; the former 35-unit caller value caused the reported startup exception.
 - Regression tests cover low-relief imported destinations, threshold boundaries, built-in relief profiles and invalid/non-finite relief fallback.
 
+## JDM wheel-articulation forensic gate — Build 259
+
+- The pinned original JDM PC GLB is 746,862 triangles across 782 disconnected indexed-geometry components; its source SHA-256 is recorded in `docs/REFERENCE_GLB_WHEEL_CALIBRATION.md`.
+- The original-asset CI recovery test reports four wheel regions with geometry isolation passing, and verifies each recovered wheel rotates around its own pivot without moving the chassis mesh. This is a geometry/pivot test, not visual proof that every accepted triangle belongs to a wheel.
+- Build 259 extends the offline geometry report with each selected wheel seed component's root ID, triangle count, measured extent, and the number of competing components near its calibrated anchor. The report also retains the filtered candidate list and nearest-anchor distances.
+- These measurements expose a false-positive seed (for example, a compact body/fender island) before changing wheel segmentation. Keep the source GLB immutable; do not widen wheel envelopes or attach nearby components without evidence.
+- Browser visual review remains a separate gate. On touch devices the runtime intentionally selects the static mobile LOD; PC articulation is exercised only on the original desktop GLB path.
+
 ## Product north star
 
 - **Latest architecture direction:** MSP (MACRO DRIFT Map System Project), the integrated architecture for building, streaming, simulating and validating nine active imported destinations.
