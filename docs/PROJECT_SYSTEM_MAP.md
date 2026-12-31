@@ -909,3 +909,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Each route step updates a scene-mesh registry and checks per-chunk topology and geometry-buffer integrity; remaining work is drained under the same budget.
 - Final assertions require 100 terrain chunks per destination, complete scene registration, zero pending work, valid geometry, and settled active/desired planner byte totals.
 - This is Node-level planner/scene-registry integration coverage. It does not claim browser visual traversal, crack-free rendering, or target-PC performance.
+
+
+## Resumable autonomous QA fleet — Build 487
+
+- QA fleet checkpoints now capture schema version, ordered destination IDs, fleet size, round-robin cursor, tick and aggregate counters.
+- Per-agent checkpoints capture execution/error/non-finite/collision/off-road counters, spatial coverage cells, and caller-serialized simulation state.
+- Restoration requires the same destination order and agents-per-map configuration; caller-provided restore callbacks rebuild isolated agent state.
+- Per-map telemetry now exposes minimum and maximum agent step counts to make scheduling fairness visible.
+- Checkpoints are explicit return values. No browser storage or background persistence is enabled; a host must decide where and when to persist them.

@@ -1,0 +1,65 @@
+// Time-sliced, isolated QA fleet scheduler. It never receives or mutates the live player engine.
+// Agent creation and simulation are injected so production QA can choose its own physics harness.
+const clampInt=(value,min,max,fallback)=>Number.isFinite(value)?Math.max(min,Math.min(max,Math.floor(value))):fallback;
+const finiteCount=value=>Number.isFinite(value)&&value>=0?Math.floor(value):0;
+export function createWorldDriveQaFleet({
+ mapIds=[],
+ agentsPerMap=200,
+ maxStepsPerTick=8,
+ createAgent=({mapId,agentIndex})=>({mapId,agentIndex}),
+ stepAgent,
+ cellSize=100,
+ checkpointData=null,
+ serializeAgentState=()=>null,
+ restoreAgentState=({mapId,agentIndex,checkpointState})=>checkpointState??createAgent({mapId,agentIndex}),
+}={}){
+ if(!Array.isArray(mapIds)||mapIds.length===0||mapIds.some(id=>typeof id!=='string'||!id)||new Set(mapIds).size!==mapIds.length)throw new TypeError('QA fleet requires unique, non-empty map IDs');
+ if(typeof stepAgent!=='function')throw new TypeError('QA fleet requires an isolated stepAgent callback');
+ if(typeof createAgent!=='function'||typeof serializeAgentState!=='function'||typeof restoreAgentState!=='function')throw new TypeError('QA fleet agent lifecycle callbacks must be functions');
+ if(!Number.isFinite(cellSize)||cellSize<=0)throw new RangeError('QA fleet cellSize must be positive and finite');
+ const perMap=clampInt(agentsPerMap,1,1000,200),budget=clampInt(maxStepsPerTick,1,10000,8),agentCount=mapIds.length*perMap;
+ if(checkpointData!==null&&(!checkpointData||checkpointData.schemaVersion!==1||checkpointData.agentsPerMap!==perMap||JSON.stringify(checkpointData.mapIds)!==JSON.stringify(mapIds)||!Array.isArray(checkpointData.agents)||checkpointData.agents.length!==agentCount))throw new TypeError('QA fleet checkpoint does not match this fleet configuration');
+ const agents=[];
+ for(const mapId of mapIds)for(let agentIndex=0;agentIndex<perMap;agentIndex++){
+  const globalIndex=agents.length, saved=checkpointData?.agents?.[globalIndex]??null;
+  if(saved&&(saved.mapId!==mapId||saved.agentIndex!==agentIndex||!Array.isArray(saved.coverage)))throw new TypeError('QA fleet checkpoint agent ordering is invalid');
+  const state=saved?restoreAgentState({mapId,agentIndex,globalIndex,checkpointState:saved.state}):createAgent({mapId,agentIndex,globalIndex});
+  agents.push({mapId,agentIndex,state,steps:finiteCount(saved?.steps),errors:finiteCount(saved?.errors),nonFinite:finiteCount(saved?.nonFinite),collisions:Number.isFinite(saved?.collisions)&&saved.collisions>=0?saved.collisions:0,offRoadSteps:finiteCount(saved?.offRoadSteps),coverage:new Set(saved?.coverage??[]),last:null});
+ }
+ let cursor=clampInt(checkpointData?.cursor,0,agentCount-1,0),tick=finiteCount(checkpointData?.tick),totalSteps=finiteCount(checkpointData?.totalSteps),totalErrors=finiteCount(checkpointData?.totalErrors);
+ function step(maxSteps=budget){
+  const limit=clampInt(maxSteps,1,budget,budget),count=Math.min(limit,agents.length),processed=[];
+  for(let n=0;n<count;n++){
+   const globalIndex=cursor,agent=agents[globalIndex];cursor=(cursor+1)%agents.length;
+   try{
+    const sample=stepAgent(agent.state,{mapId:agent.mapId,agentIndex:agent.agentIndex,globalIndex,tick,step:agent.steps});
+    agent.steps++;totalSteps++;
+    if(sample&&typeof sample==='object'){
+     agent.last=sample;
+     if(sample.finite===false||['x','z','yaw','speed'].some(key=>sample[key]!==undefined&&!Number.isFinite(sample[key])))agent.nonFinite++;
+     if(Number.isFinite(sample.collisions))agent.collisions+=Math.max(0,sample.collisions);
+     if(sample.offRoad===true)agent.offRoadSteps++;
+     if(Number.isFinite(sample.x)&&Number.isFinite(sample.z))agent.coverage.add(Math.floor(sample.x/cellSize)+':'+Math.floor(sample.z/cellSize));
+    }
+    processed.push({mapId:agent.mapId,agentIndex:agent.agentIndex,ok:true});
+   }catch(error){
+    agent.steps++;agent.errors++;totalSteps++;totalErrors++;
+    agent.last={error:String(error?.message||error)};
+    processed.push({mapId:agent.mapId,agentIndex:agent.agentIndex,ok:false});
+   }
+  }
+  tick++;
+  return Object.freeze({tick,processed:processed.length,limit,processedAgents:Object.freeze(processed),nextAgent:cursor});
+ }
+ function snapshot(){
+  const maps=mapIds.map(mapId=>{
+   const group=agents.filter(agent=>agent.mapId===mapId);
+   return Object.freeze({mapId,agents:group.length,steps:group.reduce((sum,a)=>sum+a.steps,0),errors:group.reduce((sum,a)=>sum+a.errors,0),nonFinite:group.reduce((sum,a)=>sum+a.nonFinite,0),collisions:group.reduce((sum,a)=>sum+a.collisions,0),offRoadSteps:group.reduce((sum,a)=>sum+a.offRoadSteps,0),coveredCells:new Set(group.flatMap(a=>[...a.coverage])).size,agentsStepped:group.filter(a=>a.steps>0).length,minAgentSteps:Math.min(...group.map(a=>a.steps)),maxAgentSteps:Math.max(...group.map(a=>a.steps))});
+  });
+  return Object.freeze({agentCount:agents.length,agentsPerMap:perMap,mapCount:mapIds.length,tick,totalSteps,totalErrors,nextAgent:cursor,maps:Object.freeze(maps)});
+ }
+ function checkpoint(){
+  return Object.freeze({schemaVersion:1,mapIds:Object.freeze([...mapIds]),agentsPerMap:perMap,cursor,tick,totalSteps,totalErrors,agents:Object.freeze(agents.map(agent=>Object.freeze({mapId:agent.mapId,agentIndex:agent.agentIndex,steps:agent.steps,errors:agent.errors,nonFinite:agent.nonFinite,collisions:agent.collisions,offRoadSteps:agent.offRoadSteps,coverage:Object.freeze([...agent.coverage]),state:serializeAgentState(agent.state,{mapId:agent.mapId,agentIndex:agent.agentIndex,globalIndex:agents.indexOf(agent)})})))});
+ }
+ return Object.freeze({step,snapshot,checkpoint});
+}
