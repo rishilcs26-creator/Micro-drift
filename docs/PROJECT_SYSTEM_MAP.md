@@ -1439,3 +1439,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Binds both launch controls independently and exactly once, so partial UI setup cannot leave Start unbound.
 - Replaces the generic not-ready message with missing-resource, boot-stage and original boot-error details; exposes world readiness in the runtime snapshot.
 - Adds regression coverage for boot ordering, exactly-once launch binding and preserved boot failure details; refreshes both HTML entrypoint cache keys.
+
+
+## Build 564 — exact roadside grade envelope
+
+- Correct the discrepancy found by Build 563 regression: interpolated road distance could understate local clearance and produce a sampled slope above the 0.18 limit.
+- Clamp shared height sampling against exact road-envelope distance from the spatial index at the query point; clamp rendered grid vertices against the same exact per-vertex envelope after microrelief.
+- Tighten lateral grade regression to 0.18 + 0.001 and add direct mesh-vertex envelope coverage.
+- Preserve deterministic spatial indexing, destination landforms, shared visual/physics terrain sampling, and bounded microrelief.
