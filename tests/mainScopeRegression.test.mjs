@@ -10,27 +10,12 @@ test('frame loop reaches input helpers only through module-scope hooks', () => {
   assert.ok(frame.includes('frameSyncInputs();'));
   assert.ok(main.includes('let frameSyncInputs=()=>{},frameClearHeldControls=()=>{},frameClearBoostRequest=()=>{};'));
   assert.ok(main.includes('frameSyncInputs=syncInputs;frameClearHeldControls=clearHeldControls;'));
-  assert.ok(main.includes("function togglePause(trigger={source:'unknown'}){if(!state.started)return;lastPauseAction="));
+  assert.ok(main.includes('function togglePause(){if(!state.started)return;setDrivingSession(false);}'));
 });
 
 test('helpers used by gear, boost, and load UI and phone touch are declared', () => {
   assert.ok(main.includes('function showToast('));
   assert.ok(main.includes('driveTouchId=null'));
-});
-
-test('runtime snapshot reports frame, physics, input and JavaScript errors', () => {
-  assert.ok(main.includes('window.__macroDriftRuntime={snapshot:'));
-  assert.ok(main.includes('runtimeFrameCount++'));
-  assert.ok(main.includes('runtimePhysicsStepCount++'));
-  assert.ok(main.includes("addEventListener('error'"));
-  assert.ok(main.includes("addEventListener('unhandledrejection'"));
-  assert.ok(main.includes('lastRuntimeError'));
-  assert.ok(main.includes('lastRuntimeErrorStack'));
-  assert.ok(main.includes('event.error?.stack'));
-  assert.ok(main.includes('event.reason?.stack'));
-  assert.ok(main.includes('errorStack:snap.lastRuntimeErrorStack'));
-  assert.ok(main.includes('lastPhysicsStepAt'));
-  assert.ok(main.includes('collisionBroadphase:getCollisionSpatialGridStats(OPEN_WORLD_COLLISION_QUERY.spatialGrid)'));
 });
 
 
@@ -140,11 +125,11 @@ test('core world is built before optional UI binding and studio setup',()=>{
   assert.ok(init.includes('bindLaunchControls();'));
 });
 
-test('launch gate and runtime snapshot share the tested world-readiness helper',()=>{
+test('launch gate uses the shared world-readiness helper without a public debug bridge',()=>{
   assert.ok(main.includes('getWorldReadinessSnapshot({worldReady,scene,renderer,car,clock})'));
   assert.ok(main.includes('readiness.bootError?.message'));
   assert.ok(main.includes('Driving world unavailable at '));
-  assert.ok(main.includes('worldReadiness:{...getWorldReadinessSnapshot('));
+  assert.ok(!main.includes('window.__macroDriftRuntime'));
 });
 
 test('critical launch controls are bound independently and exactly once',()=>{
@@ -183,40 +168,7 @@ test('road surface elevation profile is initialized in parent scope before road-
 });
 
 
-test('isolated 200-per-map QA fleet starts after open-world boot and stops on pagehide',()=>{
-  const fleetImport=main.indexOf("worldDriveQaFleetRuntime.js?v=build-573-worldwide-terrain-survey-1");
-  const syncStart=main.indexOf("function syncQaFleetRuntime(){");
-  const initStart=main.indexOf("async function init(){");
-  const frameStart=main.indexOf("frame();",initStart);
-  const initSync=main.indexOf("syncQaFleetRuntime()",initStart);
-  assert.ok(fleetImport>=0,'runtime module must be imported');
-  assert.ok(syncStart>=0,'fleet lifecycle helper must exist');
-  assert.ok(frameStart>=0&&initSync>frameStart,'initial fleet scheduling must occur after the player render loop');
-  assert.match(main,/agentsPerMap:200/);
-  assert.match(main,/maxStepsPerTick:mobileGraphics\?2:8/);
-  assert.match(main,/maxMillisecondsPerTick:mobileGraphics\?1\.5:4/);
-  assert.match(main,/getStepBudget:\(\{playerActive,maxStepsPerTick\}\)=>mobileGraphics&&mobilePerformanceState\.averageFrameMs>24\?1:\(playerActive\?2:maxStepsPerTick\)/);
-  assert.match(main,/state\.started&&!state\.paused/);
-  assert.match(main,/addEventListener\('pagehide',\(\)=>qaFleetRuntime\?\.stop\(\)/);
-  assert.match(main,/qaFleet:qaFleetRuntime\?\.snapshot\?\.\(\)\?\?null/);
-  for(const [name,html] of [['open-world',readFileSync(new URL('../index.html',import.meta.url),'utf8')],['classic-race',readFileSync(new URL('../classic-race.html',import.meta.url),'utf8')]]){
-    assert.match(html,/build-570-adaptive-qa-fleet-budget-1/,name+' must request the adaptive fleet-enabled main module');
-    assert.match(html,/build-571-diverse-driving-swarm-1/,name+' must request the diversified fleet runtime');
-    assert.match(html,/build-572-open-world-qa-mode-gate-1/,name+' must request the open-world-only fleet lifecycle');
-    assert.match(html,/build-573-worldwide-terrain-survey-1/,name+' must request the world survey runtime');
-  }
-});
-
-
-test('autonomous QA fleet runs only in open-world mode and pauses for race mode',()=>{
-  const sync=main.match(/function syncQaFleetRuntime\(\)\{([\s\S]*?)\n\}/)?.[1]||'';
-  assert.ok(sync.includes("activeGameMode!=='openWorld'"),'route QA fleet must be gated to open-world mode');
-  assert.ok(sync.includes('qaFleetRuntime?.stop()'),'race mode must stop fleet scheduling');
-  assert.ok(sync.includes('agentsPerMap:200'),'keep 200 QA agents per destination');
-  assert.ok(sync.includes('getStepBudget:'),'preserve adaptive frame-pressure budgeting');
-  assert.ok(sync.includes('qaFleetRuntime.start()'),'open-world mode must start the isolated fleet');
-  const mode=main.match(/function setGameMode\(mode\)\{([\s\S]*?)\n\}/)?.[1]||'';
-  assert.ok(mode.includes('syncQaFleetRuntime()'),'mode changes must update QA fleet scheduling');
-  const init=main.match(/async function init\(\)\{([\s\S]*?)\n\}/)?.[1]||'';
-  assert.ok(init.includes('syncQaFleetRuntime()'),'initial mode must determine QA fleet startup');
+test('production runtime and both player entrypoints contain no testing tools or QA simulation',()=>{
+  for(const token of ['createWorldDriveQaFleetRuntime','qaFleetRuntime','syncQaFleetRuntime','createSimBot','simBot.beforeStep','simBot.afterStep','simBot.mountUi','window.__macroDriftRuntime','window.__macroDriftQaFleet','runDriveDiagnosticsBtn','runtimeDiagnosticsReport','driveDebug','gesture-compat-hitbox'])assert.ok(!main.includes(token),'production main must not include '+token);
+  for(const html of [readFileSync(new URL('../index.html',import.meta.url),'utf8'),readFileSync(new URL('../classic-race.html',import.meta.url),'utf8')])for(const token of ['QA tools','background testing-car','DRIVE SYSTEM DIAGNOSTICS','LIVE GAMEPLAY DIAGNOSTICS','drive-diagnostics','runtime-diagnostics','runtimeDiagnosticsReport','driveDebug','gesture-compat-hitbox','build-567-map-wide-qa-fleet-1','build-570-adaptive-qa-fleet-budget-1','build-571-diverse-driving-swarm-1','build-572-open-world-qa-mode-gate-1','build-573-worldwide-terrain-survey-1','build-578-surface-aware-swarm-1'])assert.ok(!html.includes(token),'player HTML must not include '+token);
 });
