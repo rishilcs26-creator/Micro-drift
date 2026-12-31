@@ -297,11 +297,11 @@ let mobileShadowLight=null,pcGraphicsLight=null;
 let pcCascadedShadowState=null,pcHeightFogState=null,pcTyreContactShadowState=null,pcCinematicShadowSoftness=1;
 let pcGpuFrameTimer=null,pcResolutionState=createPCResolutionState({basePixelRatio:Math.min(devicePixelRatio||1,pcGraphicsProfile.maxPixelRatio)}),pcAppliedResolutionScale=1;
 let pcShadowFitState=createPCShadowFitState();
-let pcVehicleReflectionState=createPCVehicleReflectionState(),pcCloudState=null;
+let pcVehicleReflectionState=createPCVehicleReflectionState();
 let pcHeatHazeState=null,pcComposerState=null,pcBloomSelectionCar=null;
 let mobileHeatHazeState=null;
 let pcVehicleReflectionProfile=getPCVehicleReflectionProfile(pcGraphicsProfile.id);
-let scene, camera, renderer, car, garageDisplayRig=null, garageTurntable=null, wheels=[], windupKey, clock, latestSim=null, softGroundRutVisuals=null, softGroundRutVisualClock=0, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode=playerPreferences.steeringMode, steeringPointer=null, steeringSensitivity=playerPreferences.steeringSensitivity;
+let scene, camera, renderer, car, garageDisplayRig=null, garageTurntable=null, wheels=[], windupKey, clock, latestSim=null, engine=new MacroDriftEngine(), tiltZero=null, motionReady=false, steeringMode=playerPreferences.steeringMode, steeringPointer=null, steeringSensitivity=playerPreferences.steeringSensitivity;
 let worldInitializationStage='not-started',worldInitializationError=null,worldReady=false,launchControlsBound=false;
 let lastSpeedBlurIntensity=-1;
 
@@ -1015,19 +1015,19 @@ function buildWorld() {
   if(openWorldLayout){const roadGraphStartedAt=performance.now();openWorldRoadGraph=createMspRoadGraph({mapId:map.id,roads:trackData.roads,snapTolerance:1.5});openWorldRoadGraphBuildMs=Math.max(0,performance.now()-roadGraphStartedAt);}
   openWorldTerrainPlan=openWorldLayout?createOpenWorldTerrainPlan({halfExtent:5000,tileSize:500,baseSurface:map.offroad,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+1}):null;
   sceneryRoute=openWorldLayout?[]:map.route.map(([x,z])=>[x*MAP_WORLD_SCALE,z*MAP_WORLD_SCALE]);sceneryLaneWidth=openWorldLayout?0:map.laneWidth;sceneryPlacement=false;
-  pcCloudState=null;
+  setWorldEnvironmentState('pcCloudState',null);setWorldEnvironmentState('softGroundRutVisuals',{mesh:null,clock:0});
   const atmosphereProfile=openWorldLayout?getOpenWorldAtmosphereProfile(map.id):null;
-  scene=new THREE.Scene();worldSceneScope.adopt(scene);worldBuildContext.set('scene',scene);loadImportedMapGeometry(map,scene);softGroundRutVisuals=null;softGroundRutVisualClock=0;scene.background=new THREE.Color(map.surface);scene.fog=openWorldLayout?new THREE.Fog(map.fog,atmosphereProfile.fogNear,atmosphereProfile.fogFar):new THREE.Fog(map.fog,650,1180);
+  scene=new THREE.Scene();worldSceneScope.adopt(scene);worldBuildContext.set('scene',scene);loadImportedMapGeometry(map,scene);scene.background=new THREE.Color(map.surface);scene.fog=openWorldLayout?new THREE.Fog(map.fog,atmosphereProfile.fogNear,atmosphereProfile.fogFar):new THREE.Fog(map.fog,650,1180);
   activeOpenWorldDiscoveries=[];discoveryScanClock=0;$('openWorldDiscoveryToast')?.classList.remove('visible');
   setWorldEnvironmentState('weatherProfile',openWorldLayout?createOpenWorldWeatherProfile(map.id):null);setWorldEnvironmentState('weatherRain',null);setWorldEnvironmentState('weatherRainImpacts',null);setWorldEnvironmentState('weatherMist',null);setWorldEnvironmentState('weatherMaterials',[]);setWorldEnvironmentState('roadWetnessMaterials',[]);setWorldEnvironmentState('weatherBaseFog',null);setWorldEnvironmentState('weatherBaseBackground',null);setWorldEnvironmentState('groundDetailMaterial',null);setWorldEnvironmentState('dayNightLighting',null);setWorldEnvironmentState('nightSky',null);setWorldEnvironmentState('nightRoadMarkers',null);setWorldEnvironmentState('roadsideLuminaires',null);setWorldEnvironmentState('destinationWindowGlow',null);setWorldEnvironmentState('ambientTraffic',null);OPEN_WORLD_TRAFFIC_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_COLLISION_QUERY.spatialGrid=null;OPEN_WORLD_COLLISION_QUERY.dynamicSegments=[];OPEN_WORLD_COLLISION_QUERY.dynamicCircles=[];setWorldEnvironmentState('weatherBaseFog',scene.fog?{near:scene.fog.near,far:scene.fog.far,color:scene.fog.color.clone()}:null);setWorldEnvironmentState('weatherBaseBackground',scene.background?.isColor?scene.background.clone():null);
   if(openWorldLayout){
     const rutGeometry=new THREE.BoxGeometry(1,.006,1);
     const rutMaterial=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.99,metalness:0,transparent:true,opacity:.64,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
-    softGroundRutVisuals=new THREE.InstancedMesh(rutGeometry,rutMaterial,SOFT_GROUND_RUT_VISUAL_CAPACITY);
-    softGroundRutVisuals.name='live-soft-ground-tyre-impressions';
-    softGroundRutVisuals.count=0;softGroundRutVisuals.frustumCulled=false;
-    softGroundRutVisuals.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    scene.add(softGroundRutVisuals);
+    const rutMesh=new THREE.InstancedMesh(rutGeometry,rutMaterial,SOFT_GROUND_RUT_VISUAL_CAPACITY);
+    rutMesh.name='live-soft-ground-tyre-impressions';
+    rutMesh.count=0;rutMesh.frustumCulled=false;
+    rutMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    scene.add(rutMesh);setWorldEnvironmentState('softGroundRutVisuals',{mesh:rutMesh,clock:0});
   }
   const nativeSceneAdd=scene.add.bind(scene);scene.add=(...objects)=>{if(sceneryPlacement)for(const object of objects){if(object?.position){object.position.x*=MAP_WORLD_SCALE;object.position.z*=MAP_WORLD_SCALE;}}const result=nativeSceneAdd(...objects);if(pcCascadedShadowState)for(const object of objects)pcCascadedShadowState.setupObject(object);if(pcHeightFogState)for(const object of objects)pcHeightFogState.setupObject(object);return result;};
   const viewport=getGameViewportSize();camera=new THREE.PerspectiveCamera(68,viewport.width/viewport.height,.1,openWorldLayout?4200:1800);
@@ -1040,7 +1040,7 @@ function buildWorld() {
   }
   if(pcGraphicsDevice&&!pcGpuFrameTimer){pcGpuFrameTimer=createGpuFrameTimer(renderer.getContext());pcResolutionState=createPCResolutionState({basePixelRatio:Math.min(devicePixelRatio||1,pcGraphicsProfile.maxPixelRatio),targetFrameMs:16.67,minScale:.68,maxScale:1});pcAppliedResolutionScale=1;}
   renderer.setPixelRatio(pcGraphicsDevice?Math.min(devicePixelRatio||1,pcGraphicsProfile.maxPixelRatio):mobilePerformanceState.basePixelRatio*mobilePerformanceState.scale);{const viewport=getGameViewportSize();renderer.setSize(viewport.width,viewport.height);}
-  if(pcGraphicsDevice&&getWorldEnvironmentState('weatherProfile'))pcCloudState=createPCVolumetricClouds(THREE,scene,camera,{profile:pcGraphicsProfile.id});
+  if(pcGraphicsDevice&&getWorldEnvironmentState('weatherProfile'))setWorldEnvironmentState('pcCloudState',createPCVolumetricClouds(THREE,scene,camera,{profile:pcGraphicsProfile.id}));
   pcHeatHazeState=null;mobileHeatHazeState=mobileGraphics?createMobileHeatHazeState(THREE,scene):null;
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=mobileGraphics?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;
   renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=pcGraphicsDevice?THREE.NoToneMapping:THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
@@ -2540,7 +2540,7 @@ function buildWorld() {
     {dispose:()=>pcCascadedShadowState?.dispose()},
     {dispose:()=>pcTyreContactShadowState?.dispose()},
     {dispose:()=>disposePCVehicleReflections(pcVehicleReflectionState)},
-    {dispose:()=>disposePCVolumetricClouds(pcCloudState)},
+    {dispose:()=>disposePCVolumetricClouds(getWorldEnvironmentState('pcCloudState'))},
     {dispose:()=>disposeMobileHeatHazeState(mobileHeatHazeState)}
   ].forEach(resource=>environmentBundle.own(resource));
   activeWorldRuntimeBundle=createWorldRuntimeBundle({
@@ -3705,7 +3705,7 @@ function updateOpenWorldWeather(dt){
     const roadsideLuminaires=getWorldEnvironmentState('roadsideLuminaires');if(roadsideLuminaires){const state=sampleRoadsideLuminaireState(light.nightBlend,weather.rainIntensity);roadsideLuminaires.material.opacity=state.opacity;roadsideLuminaires.material.emissiveIntensity=state.emissiveIntensity;for(const lamp of roadsideLuminaires.lights)lamp.intensity=state.lightIntensity;}
     const destinationWindowGlow=getWorldEnvironmentState('destinationWindowGlow');if(destinationWindowGlow){const glow=sampleDestinationWindowGlow(light.nightBlend);destinationWindowGlow.material.opacity=glow.opacity;destinationWindowGlow.material.emissiveIntensity=glow.emissiveIntensity;destinationWindowGlow.mesh.visible=glow.visible;}
   }
-  if(pcGraphicsDevice&&pcCloudState)updatePCVolumetricClouds(pcCloudState,{
+  const pcCloudState=getWorldEnvironmentState('pcCloudState');if(pcGraphicsDevice&&pcCloudState)updatePCVolumetricClouds(pcCloudState,{
     dt,weather,wind:{x:weather.windX,z:weather.windZ},elapsedSeconds:getWorldEnvironmentTime(),
     sunDirection:getWorldEnvironmentState('dayNightLighting')?.sun?.position,
     sunColor:getWorldEnvironmentState('dayNightLighting')?.sun?.color,
@@ -3817,7 +3817,7 @@ function updateOpenWorldWeather(dt){
 const SOFT_RUT_COLORS=Object.freeze({grass:0x374a2d,dirt:0x493526,gravel:0x444541,sand:0x756044,mud:0x30281e,snow:0x9aa8ad});
 const softRutTransform=new THREE.Object3D(),softRutColor=new THREE.Color();
 function updateSoftGroundRutVisuals(){
-  const mesh=softGroundRutVisuals,stateRuts=engine?.softGroundRutState?.events;
+  const mesh=getWorldEnvironmentState('softGroundRutVisuals')?.mesh,stateRuts=engine?.softGroundRutState?.events;
   if(!mesh||!Array.isArray(stateRuts))return;
   let count=0;
   for(const rut of stateRuts){
@@ -3914,7 +3914,7 @@ function runFrameBody(dt){
     if(activeGameMode==='openWorld'&&openWorldLoopGates?.outbound){const event=destinationLoopGateDetector.update({mapId:activeMapId,nextMapId:openWorldLoopGates.nextMapId,outboundGate:openWorldLoopGates.outbound.position,position:{x:sim.x,z:sim.z},now:performance.now()});if(event){lastDestinationLoopGateEvent=event;startupDiagnostics.record('destination-loop-gate-crossed',{from:event.fromMapId,to:event.toMapId,outwardAlignment:event.outwardAlignment});showToast('LOOP GATE REACHED · NEXT DESTINATION: '+(IMPORTED_MAPS[event.toMapId]?.name||event.toMapId).toUpperCase());}}
     if(activeGameMode==='openWorld'&&openWorldTerrainLod&&openWorldTerrainLodApply){const changedTerrainChunks=openWorldTerrainLod.updateBudgeted(sim.x,sim.z,OPEN_WORLD_TERRAIN_LOD_BUILD_BUDGET);if(openWorldTerrainLifecycle)openWorldTerrainLifecycle.applyChanged(changedTerrainChunks);else for(const chunk of changedTerrainChunks)openWorldTerrainLodApply(chunk);}
     if(activeGameMode==='openWorld'&&openWorldVegetationVisibilityBatches.length){const visibilityNow=performance.now();if(openWorldVegetationVisibilityGate.shouldRun(sim.x,sim.z,visibilityNow,openWorldVegetationVisibilityCursor)){const visibilitySweep=updateOpenWorldVisibilityBatchesBudgeted(openWorldVegetationVisibilityBatches,sim.x,sim.z,{maxUpdates:128,maxMillisecondsPerTick:.75,cursor:openWorldVegetationVisibilityCursor});openWorldVegetationVisibilityCursor=visibilitySweep.nextCursor;openWorldVegetationVisibilityLastUpdate=visibilitySweep;if(visibilitySweep.nextCursor===0)openWorldVegetationVisibilityGate.markComplete(sim.x,sim.z,visibilityNow);}}
-    if(activeGameMode==='openWorld'&&softGroundRutVisuals){softGroundRutVisualClock+=dt;if(softGroundRutVisualClock>=.12){softGroundRutVisualClock%=.12;updateSoftGroundRutVisuals();}}
+    if(activeGameMode==='openWorld'){const rutVisuals=getWorldEnvironmentState('softGroundRutVisuals');if(rutVisuals?.mesh){rutVisuals.clock+=dt;if(rutVisuals.clock>=.12){rutVisuals.clock%=.12;updateSoftGroundRutVisuals();}}}
     if(activeGameMode==='openWorld'&&discoveryWildlife?.birdCount){
       discoveryWildlifeTime+=dt;discoveryWildlifeClock+=dt;
       if(discoveryWildlifeClock>=.1){discoveryWildlifeClock%=.1;discoveryWildlife.update(discoveryWildlifeTime);}

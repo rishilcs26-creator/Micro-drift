@@ -2045,3 +2045,6 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 
 
 - Weather-presentation ownership slice: moved rain streaks, rain-impact particles, low mist, weather and wet-road material registries, the base fog/background snapshots, and the ground-detail shader material handle into the destination environment owner. Material registration and frame updates now resolve the active map's arrays and handles through context. The existing rain/mist particle counts, deterministic seeds, wet-road shader uniforms, atmospheric grading and ground wetness response are preserved; this is a state-ownership change only.
+
+
+- Destination visual-state isolation: moved the live soft-ground rut instanced mesh and its throttled update clock, plus the PC volumetric-cloud runtime handle, into the destination environment state store. Rut updates and cloud animation now resolve the active world's handles; outgoing cloud disposal resolves the outgoing environment owner before it is cleared. The rut capacity, 120 ms update cadence, terrain sampling, cloud profile and cloud rendering are unchanged. This removes additional map-specific visual handles from module scope and reduces cross-map state leakage during replacement.
