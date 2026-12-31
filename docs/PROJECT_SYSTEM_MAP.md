@@ -934,3 +934,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - This 96 KiB construction cap is sized to allow two current highest-detail chunk builds (about 84.6 KB combined) while preventing larger batches from allocating without bound.
 - Browser runtime terrain telemetry exposes the active build budget alongside actual scene buffer totals, planner memory estimates, topology and adjacency health.
 - This is a deterministic allocation-work limit, not a frame-time or total GPU-memory guarantee; target-PC profiling remains required.
+
+
+## Eleven-destination live terrain byte-budget soak — Build 490
+
+- Added route-driven integration coverage for the production two-build / 96 KiB terrain LOD construction budget across all eleven destinations.
+- Every changed geometry batch is measured using actual position and index typed-array byte lengths, then applied to the scene-mesh registry.
+- Each batch asserts both chunk-count and byte limits, runtime budget telemetry, scene topology parity and valid geometry buffers.
+- Each destination's pending terrain work must converge under the same production budget. This remains deterministic Node-level integration coverage, not browser visual traversal or target-PC benchmarking.
