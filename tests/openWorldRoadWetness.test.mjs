@@ -27,5 +27,6 @@ test('world rebuild releases prior road wetness material registrations',async()=
  const {readFileSync}=await import('node:fs');
  const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(main,/setWorldEnvironmentState\('weatherMaterials',\[\]\);setWorldEnvironmentState\('roadWetnessMaterials',\[\]\);setWorldEnvironmentState\('weatherBaseFog',null\)/);
- assert.match(main,/getWorldEnvironmentState\('weatherMaterials'\)\?\?\[\]/);\n assert.match(main,/getWorldEnvironmentState\('roadWetnessMaterials'\)\?\?\[\]/);
+ assert.match(main,/getWorldEnvironmentState\('weatherMaterials'\)\?\?\[\]/);
+ assert.match(main,/getWorldEnvironmentState\('roadWetnessMaterials'\)\?\?\[\]/);
 });
