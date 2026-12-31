@@ -504,3 +504,11 @@ Update this handoff and the living system map after every meaningful integration
 
 - The safe cell-index invariant applies to both vegetation instance partitioning and architecture HLOD cells.
 - Keep coordinate division, key construction and boundary tests consistent across both spatial systems; do not allow a single subsystem to silently accept imprecise cell coordinates.
+
+
+### Build 523 — scene resource ownership
+
+- During scene rebuild, collect unique geometry and material references before disposal so shared resources are released exactly once.
+- Preserve shared singleton geometry such as the unit-box primitive.
+- Do not dispose textures opportunistically from scene traversal: texture ownership may cross GLTF and material caches. Add texture teardown only with explicit ownership/ref-count semantics and regression coverage.
+- Keep renderer/canvas lifetime separate from per-map scene resource lifetime.
