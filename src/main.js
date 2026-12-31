@@ -84,7 +84,7 @@ import { checkpointRecoveryPose } from './checkpointRecovery.js?v=checkpoint-rec
 import { ApexModSystem } from './apexModSystem.js?v=garage-mod-41-kei-roll-cage-default-1';
 import { IMPORTED_MAPS, MAP_WORLD_SCALE, buildTrackGeometry, buildOpenWorldGeometry, isOnTrack } from './maps.js?v=msp-nine-imported-destinations-2';
 import { createDestinationLoop } from './destinationLoop.js?v=destination-loop-topology-1';
-import { createDestinationLoopGateDetector } from './destinationLoopGateDetector.js?v=destination-loop-gate-detector-1';
+import { createDestinationLoopGateDetector } from './getWorldBuildState().destinationLoopGateDetector.js?v=destination-loop-gate-detector-1';
 import { createMspRoadGraph } from './mspRoadGraph.js?v=build-601-msp-road-graph-1';
 import { surveyRoute, formatRouteKm } from './routeSurvey.js?v=route-survey-1';
 import { createRouteGatePlan } from './routeGateSystem.js?v=checkpoint-recovery-1';
@@ -339,7 +339,7 @@ const foliageSunDirection=new THREE.Vector3();
 
 const ORIGINAL_VEHICLE_IDS=Object.freeze(['timeAttack','outlaw','kei','jdm']);
 let selectedVehicleId=ORIGINAL_VEHICLE_IDS.includes(playerPreferences.vehicle)?playerPreferences.vehicle:'timeAttack';
-let stuntRamp=null,stuntRamps=[];
+
 
 let activeMapId=ACTIVE_MAPS[playerPreferences.map]?playerPreferences.map:Object.keys(ACTIVE_MAPS)[0];
 let builtWorldMapId=null;
@@ -347,8 +347,7 @@ const OPEN_WORLD_TERRAIN_LOD_BUILD_BUDGET=Object.freeze({maxBuilds:2,maxBuildByt
 let activeWorldRuntimeBundle=null;
 
 
-const destinationLoopGateDetector=createDestinationLoopGateDetector();
-let lastDestinationLoopGateEvent=null;
+
 const OPEN_WORLD_MAP_AUDIT_HISTORY_KEY='macro-drift.open-world-map-audits.v1';
 let openWorldMapAuditHistory={};
 try{const saved=JSON.parse(localStorage.getItem(OPEN_WORLD_MAP_AUDIT_HISTORY_KEY)||'{}');if(saved&&typeof saved==='object'&&!Array.isArray(saved))openWorldMapAuditHistory=saved;}catch{}
@@ -930,7 +929,7 @@ function getWorldEnvironmentState(key){return getActiveWorldResource('environmen
 function getOpenWorldRuntimeState(){return getWorldEnvironmentState('openWorldRuntime')??{discoveries:[],discoveryScanClock:0,terrainLodMeshes:new Map()};}
 const fallbackWorldCollisionRegistries=createWorldCollisionRegistries();
 function getOpenWorldCollisionRegistries(){return getWorldEnvironmentState('collisionRegistries')??fallbackWorldCollisionRegistries;}
-const fallbackWorldBuildState=createWorldBuildState({createVector3:()=>new THREE.Vector3()});
+const fallbackWorldBuildState=createWorldBuildState({createVector3:()=>new THREE.Vector3(),createLoopGateDetector:()=>createDestinationLoopGateDetector()});
 function getWorldBuildState(){return getWorldEnvironmentState('worldBuildState')??fallbackWorldBuildState;}
 function setWorldEnvironmentState(key,value){return getActiveWorldResource('environment')?.setState(key,value)??false;}
 const worldSceneScope=createWorldSceneScope({disposeScene:disposeSceneResources});
@@ -994,7 +993,7 @@ function buildWorld() {
    setWorldEnvironmentState('worldBuildState',createWorldBuildState({createVector3:()=>new THREE.Vector3()}));
   const openWorldLayout=activeGameMode==='openWorld'?buildOpenWorldGeometry(map):null,trackData=openWorldLayout||buildTrackGeometry(map);
   getOpenWorldRuntimeState().loopGates=openWorldLayout?.destinationLoopGates??null;
-  destinationLoopGateDetector.reset();lastDestinationLoopGateEvent=null;
+  getWorldBuildState().destinationLoopGateDetector.reset();getWorldBuildState().lastDestinationLoopGateEvent=null;
    const biome=getOpenWorldBiomeProfile(map.id),destinationProfile=getOpenWorldDestinationProfile(map.id);
   getOpenWorldRuntimeState().roadNetworkReport=openWorldLayout?auditOpenWorldRoadNetwork(trackData.roads,{endpointTolerance:1.5}):null;
   getOpenWorldRuntimeState().roadGraph=null;getOpenWorldRuntimeState().roadGraphBuildMs=0;
@@ -2171,11 +2170,11 @@ function buildWorld() {
   // leaves the ground vehicle dynamics and player steering untouched.
   const rampA=map.route[0],rampB=map.route[1],rampDx=rampB[0]-rampA[0],rampDz=rampB[1]-rampA[1];
   const rampYaw=openWorldLayout?openWorldLayout.stunt.yaw:Math.atan2(rampDx,rampDz),rampT=.56;
-  stuntRamp=openWorldLayout?{...openWorldLayout.stunt,radius:2.8}:{x:rampA[0]+rampDx*rampT,z:rampA[1]+rampDz*rampT,yaw:rampYaw,radius:2.5};
+  getWorldBuildState().stuntRamp=openWorldLayout?{...openWorldLayout.stunt,radius:2.8}:{x:rampA[0]+rampDx*rampT,z:rampA[1]+rampDz*rampT,yaw:rampYaw,radius:2.5};
   const rampMat=mat(map.accent,.42,.34);
-  stuntRamps=openWorldLayout?createOpenWorldStuntPlan(openWorldLayout.districts):[stuntRamp];
+  getWorldBuildState().stuntRamps=openWorldLayout?createOpenWorldStuntPlan(openWorldLayout.districts):[getWorldBuildState().stuntRamp];
   if(openWorldLayout){
-    for(const pad of stuntRamps){
+    for(const pad of getWorldBuildState().stuntRamps){
       const rampBase=mat(map.accent,.42,.34),rampTop=mat(0xf2d69b,.32,.24),trim=mat(0x26323b,.38,.62);
       addBox(scene,pad.width+.45,.18,pad.length+.4,trim,pad.x,-.015,pad.z,0,pad.yaw,0);
       addBox(scene,pad.width,pad.height,pad.length,rampBase,pad.x,pad.height*.43,pad.z,-.19,pad.yaw,0);
@@ -2183,8 +2182,8 @@ function buildWorld() {
       for(const side of [-1,1])addBox(scene,.12,.16,pad.length*.78,trim,pad.x+Math.cos(pad.yaw)*side*pad.width*.46,.08,pad.z-Math.sin(pad.yaw)*side*pad.width*.46,0,pad.yaw,0);
     }
   }else{
-    addBox(scene,map.laneWidth*.76,.62,4.8,rampMat,stuntRamp.x,.24,stuntRamp.z,-.18,rampYaw,0);
-    addBox(scene,map.laneWidth*.7,.045,.42,mat(0xf2d69b,.32,.24),stuntRamp.x,.53,stuntRamp.z+.45*Math.cos(rampYaw),-.18,rampYaw,0);
+    addBox(scene,map.laneWidth*.76,.62,4.8,rampMat,getWorldBuildState().stuntRamp.x,.24,getWorldBuildState().stuntRamp.z,-.18,rampYaw,0);
+    addBox(scene,map.laneWidth*.7,.045,.42,mat(0xf2d69b,.32,.24),getWorldBuildState().stuntRamp.x,.53,getWorldBuildState().stuntRamp.z+.45*Math.cos(rampYaw),-.18,rampYaw,0);
   }
   getWorldBuildState().TRACK_COLLIDERS=openWorldLayout?{segments:[],circles:[]}:{...trackData.colliders,circles:[...(trackData.colliders.circles||[]),...obstacleCirclesForMap(activeMapId)]};
   // A visible start stripe and checkpoint studs make each route legible.
@@ -3878,7 +3877,7 @@ function runFrameBody(dt){
     simBot.beforeStep(dt);
     const raceInputLocked=activeGameMode==='race'&&(raceCountdown>0||raceGoTimer>0);
     const sim=engine.step(dt,{
-      ramps:activeGameMode==='openWorld'?stuntRamps:(stuntRamp?[stuntRamp]:[]),
+      ramps:activeGameMode==='openWorld'?getWorldBuildState().stuntRamps:(getWorldBuildState().stuntRamp?[getWorldBuildState().stuntRamp]:[]),
       throttle:raceInputLocked?0:(state.brake?0:state.throttle),
       brake:raceInputLocked?0:(state.brake?1:0),
       reverse:raceInputLocked?false:state.reverse,
@@ -3898,7 +3897,7 @@ function runFrameBody(dt){
 
     runtimePhysicsStepCount++;lastPhysicsStepAt=performance.now();
     latestSim=sim;
-    if(activeGameMode==='openWorld'&&getOpenWorldRuntimeState().loopGates?.outbound){const event=destinationLoopGateDetector.update({mapId:activeMapId,nextMapId:getOpenWorldRuntimeState().loopGates.nextMapId,outboundGate:getOpenWorldRuntimeState().loopGates.outbound.position,position:{x:sim.x,z:sim.z},now:performance.now()});if(event){lastDestinationLoopGateEvent=event;startupDiagnostics.record('destination-loop-gate-crossed',{from:event.fromMapId,to:event.toMapId,outwardAlignment:event.outwardAlignment});showToast('LOOP GATE REACHED · NEXT DESTINATION: '+(IMPORTED_MAPS[event.toMapId]?.name||event.toMapId).toUpperCase());}}
+    if(activeGameMode==='openWorld'&&getOpenWorldRuntimeState().loopGates?.outbound){const event=getWorldBuildState().destinationLoopGateDetector.update({mapId:activeMapId,nextMapId:getOpenWorldRuntimeState().loopGates.nextMapId,outboundGate:getOpenWorldRuntimeState().loopGates.outbound.position,position:{x:sim.x,z:sim.z},now:performance.now()});if(event){getWorldBuildState().lastDestinationLoopGateEvent=event;startupDiagnostics.record('destination-loop-gate-crossed',{from:event.fromMapId,to:event.toMapId,outwardAlignment:event.outwardAlignment});showToast('LOOP GATE REACHED · NEXT DESTINATION: '+(IMPORTED_MAPS[event.toMapId]?.name||event.toMapId).toUpperCase());}}
     if(activeGameMode==='openWorld'&&getOpenWorldRuntimeState().terrainLod&&getOpenWorldRuntimeState().terrainLodApply){const changedTerrainChunks=getOpenWorldRuntimeState().terrainLod.updateBudgeted(sim.x,sim.z,OPEN_WORLD_TERRAIN_LOD_BUILD_BUDGET);if(getOpenWorldRuntimeState().terrainLifecycle)getOpenWorldRuntimeState().terrainLifecycle.applyChanged(changedTerrainChunks);else for(const chunk of changedTerrainChunks)getOpenWorldRuntimeState().terrainLodApply(chunk);}
     if(activeGameMode==='openWorld'){const visibility=getWorldEnvironmentState('vegetationVisibility');if(visibility?.batches.length){const visibilityNow=performance.now();if(visibility.gate.shouldRun(sim.x,sim.z,visibilityNow,visibility.cursor)){const visibilitySweep=updateOpenWorldVisibilityBatchesBudgeted(visibility.batches,sim.x,sim.z,{maxUpdates:128,maxMillisecondsPerTick:.75,cursor:visibility.cursor});visibility.cursor=visibilitySweep.nextCursor;visibility.lastUpdate=visibilitySweep;if(visibilitySweep.nextCursor===0)visibility.gate.markComplete(sim.x,sim.z,visibilityNow);}}}
     if(activeGameMode==='openWorld'){const rutVisuals=getWorldEnvironmentState('softGroundRutVisuals');if(rutVisuals?.mesh){rutVisuals.clock+=dt;if(rutVisuals.clock>=.12){rutVisuals.clock%=.12;updateSoftGroundRutVisuals();}}}
