@@ -1144,3 +1144,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - This creates gradual terrain detail transitions instead of abrupt multi-level jumps; active scene geometry converges under existing build-count and byte budgets.
 - Player-nearest detail remains the highest priority in the rebuild queue.
 - Added desired-state and converged-active-state continuity regressions for deliberately aggressive distance thresholds.
+
+
+## Terrain LOD wall-time scheduling budget — Build 518
+
+- Budgeted terrain rebuilds now accept an optional soft wall-time limit in addition to the existing per-tick build-count and typed-array byte limits.
+- The scheduler checks the injected monotonic clock before starting each indivisible chunk build; work that cannot start within the remaining allowance stays queued for later physics ticks.
+- Runtime open-world terrain uses a 3 ms soft rebuild allowance alongside the existing two-build / 96 KiB allocation caps. A single synchronous chunk build cannot be interrupted and may overrun the allowance; the scheduler records elapsed time and deferral counts rather than claiming a hard real-time guarantee.
+- The clock is injectable for deterministic regression coverage. The default uses performance.now() where available and falls back to Date.now().
