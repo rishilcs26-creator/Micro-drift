@@ -6,7 +6,7 @@ import {readFile} from 'node:fs/promises';
 test('player vehicle consumes the shared terrain height sampler and mountain heightfield',async()=>{
  const biome=getOpenWorldBiomeProfile('attic');
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- assert.match(main,/baseHeightAt:openWorldTerrainHeightSampler/);
+ assert.match(main,/baseHeightAt:getOpenWorldRuntimeState\(\)\.terrainHeightSampler/);
  assert.match(main,/sampleContinuousMountainBeltHeight/);
  assert.match(main,/detailHeightAt:\(x,z\)=>sampleContinuousMountainBeltHeight\(mountainBelt,x,z\)/);
  assert.match(main,/angularSegments:384,radialSegments:64/);
@@ -16,10 +16,10 @@ test('player vehicle consumes the shared terrain height sampler and mountain hei
  assert.doesNotMatch(main,/createOpenWorldTerrainReliefPlan/);
  assert.match(main,/createOpenWorldGroundContactSampler\(\{/);
  assert.match(main,/isOpenWorld:\(\)=>activeGameMode==='openWorld'/);
- assert.match(main,/terrainHeightAt:\(x,z\)=>typeof openWorldTerrainHeightSampler==='function'\?openWorldTerrainHeightSampler\(x,z\):0/);
+ assert.match(main,/terrainHeightAt:\(x,z\)=>typeof getOpenWorldRuntimeState\(\)\.terrainHeightSampler==='function'\?getOpenWorldRuntimeState\(\)\.terrainHeightSampler\(x,z\):0/);
  assert.match(main,/terrainHeightAt:sampleOpenWorldGroundHeight/);
  assert.equal((main.match(/terrainHeightAt:sampleOpenWorldGroundHeight/g)||[]).length,1,'only the player consumes the production terrain sampler');
- assert.match(main,/terrainGradeAt:activeGameMode==='openWorld'\?openWorldTerrainHeightSampler:null/);
+ assert.match(main,/terrainGradeAt:activeGameMode==='openWorld'\?getOpenWorldRuntimeState\(\)\.terrainHeightSampler:null/);
  assert.match(main,/const ground=sampleOpenWorldGroundHeight\(tree\.x,tree\.z\)/);
  assert.match(main,/const ground=sampleOpenWorldGroundHeight\(shrub\.x,shrub\.z\)/);
  assert.match(main,/const ground=sampleOpenWorldGroundHeight\(flower\.x,flower\.z\)/);
@@ -30,7 +30,7 @@ test('player vehicle consumes the shared terrain height sampler and mountain hei
 
 test('terrain sampler is cleared when the world rebuilds so race mode cannot inherit old map elevation',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- assert.match(main,/openWorldTerrainHeightSampler=null;/);
+ assert.match(main,/terrainHeightSampler:null/);
  assert.match(main,/isOpenWorld:\(\)=>activeGameMode==='openWorld'/);
  assert.match(main,/openWorldTerrainHeightSampler=null;/);
 });
@@ -38,7 +38,7 @@ test('terrain sampler is cleared when the world rebuilds so race mode cannot inh
 test('regional terrain uses player-centred multi-resolution chunks over the shared apron height field',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(main,/createRegionalTerrainLodPlan\(\{heightAt:apron\.heightAt,extent:5000,chunkSize:1000,segments:\[256,128,64,32\]/);
- assert.match(main,/createMspTerrainLodLifecycle\(\{mapId:map\.id,initialChunks:openWorldTerrainLod\.chunks,applyChunk:applyTerrainChunk/);
+ assert.match(main,/createMspTerrainLodLifecycle\(\{mapId:map\.id,initialChunks:getOpenWorldRuntimeState\(\)\.terrainLod\.chunks,applyChunk:applyTerrainChunk/);
  assert.match(main,/return previousGeometry/);
  assert.match(main,/openWorldTerrainLod\.updateBudgeted\(sim\.x,sim\.z,OPEN_WORLD_TERRAIN_LOD_BUILD_BUDGET\)/);
  assert.match(main,/OPEN_WORLD_TERRAIN_LOD_BUILD_BUDGET=Object\.freeze\(\{maxBuilds:2,maxBuildBytes:4718592,maxMillisecondsPerTick:3\}\)/);

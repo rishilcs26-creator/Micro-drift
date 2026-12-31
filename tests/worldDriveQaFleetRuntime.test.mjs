@@ -191,7 +191,7 @@ test('active-map QA survey and vehicle physics use exact rendered height and tyr
 
 test('production runtime binds and clears the exact selected-map ground-contact samplers',()=>{
  assert.match(main,/qaFleetRuntime\?\.clearMapTerrainSamplers\(\)/);
- assert.match(main,/qaFleetRuntime\?\.setMapTerrainSampler\(map\.id,\{heightAt:openWorldTerrainHeightSampler,groundContactHeightAt:sampleOpenWorldGroundHeight,surfaceAt\}\)/);
+ assert.match(main,/qaFleetRuntime\?\.setMapTerrainSampler\(map\.id,\{heightAt:getOpenWorldRuntimeState\(\)\.terrainHeightSampler,groundContactHeightAt:sampleOpenWorldGroundHeight,surfaceAt\}\)/);
  assert.match(runtimeSource,/worldDriveQaSurvey\.js\?v=build-573-worldwide-terrain-survey-1&build-583-rendered-ground-survey-1/);
 });
 
