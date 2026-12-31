@@ -1,6 +1,6 @@
 // Isolated, time-sliced map-wide QA fleet. No agent shares the player's engine.
 import {MacroDriftEngine} from './engine.js';
-import {MAPS,buildTrackGeometry,buildOpenWorldGeometry} from './maps.js?v=build-590-remote-lookout-discoveries-1';
+import {MAPS,buildTrackGeometry,buildOpenWorldGeometry} from './maps.js?v=build-595-lookout-route-integration-1';
 import {createWorldDriveQaRoutePlans,getWorldDriveQaRouteForAgent} from './worldDriveQaRoutePlan.js?v=build-587-generated-road-live-collider-exact-terrain-qa-1';
 import {getOpenWorldDestinationProfile} from './openWorldDestinationProfiles.js?v=destination-topologies-1';
 import {sampleOpenWorldLandform} from './openWorldLandforms.js?v=domain-warped-fbm-2';
