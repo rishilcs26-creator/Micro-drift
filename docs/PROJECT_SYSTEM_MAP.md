@@ -1310,3 +1310,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The shared instanced grass material uses a neutral base colour and destination-authored per-instance palette; blade geometry is generated from the selected profile.
 - Existing wind shader, spatial-cell batching and PC/mobile instance budgets are preserved.
 - Exact-head full regression validation passed on `786b7bfcef76823b827eaf9c083618c073b761d0`; browser visual inspection and target-PC vegetation performance profiling remain pending.
+
+
+## Build 543 — 256-segment terrain release integration
+
+- Reapplies the 256-segment regional terrain upgrade on the latest main release head.
+- Uses `[256,128,64,32]` on the existing 1 km grid with a 4.5 MiB replacement byte ceiling, two-chunk maximum and 3 ms scheduler target.
+- Preserves terrain telemetry, shared height sampling, neighbour continuity and skirts; adds 257×257 sampler parity and scene integration coverage.
+- Increased geometry residency and normal-generation cost require target-PC VRAM and frame-time measurement before any performance claim.
