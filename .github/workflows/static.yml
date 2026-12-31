@@ -85,7 +85,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          package="MACRO_DRIFT_9_imported_3D_maps.zip"
+          package="MACRO_DRIFT_9_imported_3D_maps_25MB.zip"
           if [ -f "$package" ]; then
             unzip -oq "$package" -d .
             for map in bigsur agumbe waikiki01 waikiki02 waikiki03 waikiki04 waikiki05 waikiki06 waikiki07; do
