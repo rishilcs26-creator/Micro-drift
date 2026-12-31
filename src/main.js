@@ -365,7 +365,7 @@ const ORIGINAL_VEHICLE_IDS=Object.freeze(['timeAttack','outlaw','kei','jdm']);
 let selectedVehicleId=ORIGINAL_VEHICLE_IDS.includes(playerPreferences.vehicle)?playerPreferences.vehicle:'timeAttack';
 let stuntRamp=null,stuntRamps=[];
 
-let activeMapId=playerPreferences.map;
+let activeMapId=ACTIVE_MAPS[playerPreferences.map]?playerPreferences.map:Object.keys(ACTIVE_MAPS)[0];
 const OPEN_WORLD_TERRAIN_LOD_BUILD_BUDGET=Object.freeze({maxBuilds:2,maxBuildBytes:4718592,maxMillisecondsPerTick:3});
 let openWorldTerrainPlan=null,openWorldTerrainHeightSampler=null,openWorldTerrainLod=null,openWorldTerrainLodMeshes=new Map(),openWorldTerrainLodApply=null,openWorldTerrainLifecycle=null,openWorldRoadGradeReport=null,openWorldRoadNetworkReport=null,openWorldRoadGraph=null,openWorldRoadGraphBuildMs=0,openWorldRoadCorridorReport=null,openWorldRoadSurfaceReport=null,openWorldWaterNetworkReport=null;
 const OPEN_WORLD_MAP_AUDIT_HISTORY_KEY='macro-drift.open-world-map-audits.v1';
@@ -3970,6 +3970,23 @@ function frame(){
   }else{if(mobileGraphics&&mobileHeatHazeState){const heatIntensity=getMobileHeatHazeIntensity({active:state.started&&!state.paused,speed:state.speed,throttle:state.throttle,boost:state.boostActive,studio:studioOpen||garageTabOpen});updateMobileHeatHaze(mobileHeatHazeState,{camera,car,time:performance.now()*.001,intensity:heatIntensity,qualityTier:mobilePerformanceState.qualityTier});}renderer.render(scene,camera);}
   if(pcGraphicsDevice&&pcGpuFrameTimer?.supported)pcGpuFrameTimer.end();
 }
+function bindCriticalMapSelection(){
+  // Map selection must remain available even if an unrelated optional menu
+  // control fails to bind. Persisted ids from the retired catalogue are
+  // normalized before world construction above.
+  document.querySelectorAll('[data-map]').forEach(button=>{
+    if(button.dataset.mapSelectionBound==='true')return;
+    button.dataset.mapSelectionBound='true';
+    button.addEventListener('click',()=>{
+      try{selectMap(button.dataset.map);}
+      catch(err){
+        console.error('Macro Drift map selection failed:',err);
+        const error=$('error');
+        if(error){error.textContent='MAP LOAD FAILED: '+(err?.message||'Unable to load selected destination.');error.classList.remove('hidden');}
+      }
+    });
+  });
+}
 function bindCriticalWorldEntry(){
   const button=$('startBtn');
   if(!button||button.dataset.worldEntryBound==='true')return;
@@ -3988,6 +4005,7 @@ function bindCriticalWorldEntry(){
 }
 async function init(){
   bindCriticalWorldEntry();
+  bindCriticalMapSelection();
   // Core world construction is the first boot dependency. UI wiring and the
   // modification studio are optional layers and must not gate renderer/car/clock.
   worldInitializationStage='world-build';
