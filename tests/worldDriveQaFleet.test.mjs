@@ -243,3 +243,23 @@ test('terrain-survey and spatial coverage are independently bounded and checkpoi
  const tooManySpatial={...checkpoint,agents:checkpoint.agents.map(saved=>({...saved,coverage:[...saved.coverage,...Array.from({length:129},(_,i)=>'extra:'+i)]}))};
  assert.throws(()=>createWorldDriveQaFleet({mapIds:['coverage-cap'],agentsPerMap:1,cellSize:1,stepAgent:()=>({}),checkpointData:tooManySpatial}),/checkpoint/);
 });
+
+
+test('terrain surface and landform coverage is normalized, bounded, aggregated and checkpoint-safe',()=>{
+ const fleet=createWorldDriveQaFleet({mapIds:['terrain-categories'],agentsPerMap:2,maxStepsPerTick:1,cellSize:100,
+  stepAgent:(state,{agentIndex,step})=>({x:0,z:0,finite:true,terrainSurfaceAtVehicle:agentIndex===0?' Gravel / Rock ':'sand',terrainLandform:agentIndex===0?'RIVER VALLEY':'Coastal Dune '+(step%20)})});
+ for(let i=0;i<40;i++)fleet.step();
+ const telemetry=fleet.agentTelemetry();
+ assert.equal(telemetry[0].terrainSurfaces,1);
+ assert.equal(telemetry[0].terrainLandforms,1);
+ assert.equal(telemetry[1].terrainSurfaces,1);
+ assert.equal(telemetry[1].terrainLandforms,16);
+ const map=fleet.snapshot().maps[0];
+ assert.equal(map.terrainSurfaceCount,2);
+ assert.equal(map.terrainLandformCount,17);
+ const checkpoint=fleet.checkpoint();
+ const restored=createWorldDriveQaFleet({mapIds:['terrain-categories'],agentsPerMap:2,stepAgent:()=>({}),checkpointData:checkpoint});
+ assert.deepEqual(restored.agentTelemetry().map(a=>[a.terrainSurfaces,a.terrainLandforms]),[[1,1],[1,16]]);
+ const overCap={...checkpoint,agents:checkpoint.agents.map((saved,index)=>index? saved:{...saved,coverage:[...saved.coverage,...Array.from({length:16},(_,i)=>'surface:invalid-'+i)]})};
+ assert.throws(()=>createWorldDriveQaFleet({mapIds:['terrain-categories'],agentsPerMap:2,stepAgent:()=>({}),checkpointData:overCap}),/checkpoint/);
+});
