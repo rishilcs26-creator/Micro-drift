@@ -2,12 +2,15 @@
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const hash=n=>{const x=Math.sin(n*91.73+17.41)*43758.5453;return(x-Math.floor(x))*2-1;};
 const mix=(a,b,t)=>a+(b-a)*t;
-export function createMountainCliffTransitionPlan({peaks=[],seed=1,facetsPerPeak=5,baseOffset=42,faceDepth=34,faceWidthScale=.82,baseHeight=16,minCliffHeight=24,maxCliffHeight=310,talusDepth=74,relief=8,maxPeaks=36}={}){
+const DEFAULT_PALETTE=Object.freeze({facets:[[.27,.30,.27],[.34,.32,.28],[.40,.38,.33],[.46,.43,.37]],talus:[.35,.34,.29],foothill:[.28,.36,.25]});
+export function createMountainCliffTransitionPlan({peaks=[],seed=1,facetsPerPeak=5,baseOffset=42,faceDepth=34,faceWidthScale=.82,baseHeight=16,minCliffHeight=24,maxCliffHeight=310,talusDepth=74,relief=8,maxPeaks=36,palette=DEFAULT_PALETTE}={}){
  const nums=[baseOffset,faceDepth,faceWidthScale,baseHeight,minCliffHeight,maxCliffHeight,talusDepth,relief];
  if(!Array.isArray(peaks)||!peaks.length||!Number.isFinite(seed)||!Number.isInteger(facetsPerPeak)||facetsPerPeak<2||facetsPerPeak>8||!nums.every(Number.isFinite)||baseOffset<0||faceDepth<8||faceWidthScale<=0||faceWidthScale>2||baseHeight<0||minCliffHeight<baseHeight||maxCliffHeight<=minCliffHeight||talusDepth<12||relief<0||relief>20||!Number.isInteger(maxPeaks)||maxPeaks<1||maxPeaks>36)throw new RangeError('Mountain cliff settings are invalid');
  const valid=peaks.filter(p=>p&&[p.x,p.z,p.height,p.width].every(Number.isFinite)&&p.height>0&&p.width>0).slice(0,maxPeaks);
  if(!valid.length)throw new RangeError('Mountain cliffs require valid peaks');
- const positions=[],colors=[],indices=[],facetColors=[[.27,.30,.27],[.34,.32,.28],[.40,.38,.33],[.46,.43,.37]],talusColor=[.35,.34,.29],greenColor=[.28,.36,.25];
+ const selectedPalette=palette||DEFAULT_PALETTE;
+ if(!Array.isArray(selectedPalette.facets)||selectedPalette.facets.length<4||!selectedPalette.facets.every(c=>Array.isArray(c)&&c.length===3&&c.every(v=>Number.isFinite(v)&&v>=0&&v<=1))||!['talus','foothill'].every(k=>Array.isArray(selectedPalette[k])&&selectedPalette[k].length===3&&selectedPalette[k].every(v=>Number.isFinite(v)&&v>=0&&v<=1)))throw new RangeError('Mountain cliff palette is invalid');
+ const positions=[],colors=[],indices=[],facetColors=selectedPalette.facets,talusColor=selectedPalette.talus,greenColor=selectedPalette.foothill;
  const vertex=(x,y,z,c)=>{positions.push(x,y,z);colors.push(...c);return positions.length/3-1;};
  for(let j=0;j<valid.length;j++){
   const p=valid[j],r=Math.hypot(p.x,p.z),a=Math.atan2(p.z,p.x),width=Math.max(32,p.width*faceWidthScale),bottom=clamp(baseHeight+p.height*.11,minCliffHeight,maxCliffHeight-12),top=clamp(p.height*.76,minCliffHeight+12,maxCliffHeight);
