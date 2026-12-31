@@ -1,3 +1,4 @@
+import { createFrameScheduler } from './runtimeFrameScheduler.js?v=rebuild-frame-scheduler-1';
 import { runRuntimeBootSequence } from './runtimeBootSequence.js?v=rebuild-runtime-boot-1';
 import { StuntScoringController } from './stuntScoring.js?v=stunt-score-1';
 import { trackGameEvent } from './analytics.js?v=posthog-game-events-1';
@@ -3809,11 +3810,10 @@ const sampleOpenWorldGroundHeight=createOpenWorldGroundContactSampler({
   surfaceAt,
   isOpenWorld:()=>activeGameMode==='openWorld'
 });
-function frame(){
-  requestAnimationFrame(frame);
+const frameScheduler=createFrameScheduler({requestFrame:callback=>requestAnimationFrame(callback),getDelta:()=>clock.getDelta(),onFrame:dt=>runFrameBody(dt)});
+function frame(){frameScheduler.start();}
+function runFrameBody(dt){
   runtimeFrameCount++;lastFrameAt=performance.now();
-  const rawFrameDelta=clock.getDelta();
-  const dt=Math.min(rawFrameDelta,.05);
   if(pcGraphicsDevice&&pcGpuFrameTimer?.supported){const gpuMs=pcGpuFrameTimer.poll();if(Number.isFinite(gpuMs)){stepPCResolutionBudget(pcResolutionState,gpuMs);if(Math.abs(pcResolutionState.scale-pcAppliedResolutionScale)>=.01){renderer.setPixelRatio(pcResolutionState.basePixelRatio*pcResolutionState.scale);pcAppliedResolutionScale=pcResolutionState.scale;}}}
   if(mobileGraphics){const previousScale=mobilePerformanceState.scale,previousTier=mobilePerformanceState.qualityTier;stepMobilePerformanceBudget(mobilePerformanceState,dt);if(mobilePerformanceState.scale!==previousScale)renderer.setPixelRatio(mobilePerformanceState.basePixelRatio*mobilePerformanceState.scale);if(mobilePerformanceState.qualityTier!==previousTier){if(mobileShadowLight){const size=mobileShadowMapSize(mobilePerformanceState.qualityTier);mobileShadowLight.shadow.map?.dispose();mobileShadowLight.shadow.map=null;mobileShadowLight.shadow.mapSize.set(size,size);renderer.shadowMap.needsUpdate=true;}if(car)applyMobileMetallicFlakes(car,mobilePerformanceState.qualityTier);if(car)applyMobileVehicleReflectionGrade(car,mobilePerformanceState.qualityTier);if(driftSmoke?.material)updateMobileVolumetricSmoke(driftSmoke.material,{qualityTier:mobilePerformanceState.qualityTier,lightIntensity:getLeafSunTransmissionIntensity(dayNightLighting?.sun?.intensity??3.4)});}}
   runNonCriticalFrameTask(()=>updateOpenWorldWeather(dt),error=>{

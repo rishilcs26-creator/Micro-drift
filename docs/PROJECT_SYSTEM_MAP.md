@@ -1851,3 +1851,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 
 - The first full suite caught a real sampler projection error: the road-segment dot product was normalized by the square of the full segment length although the projection vector stores half-length components. This misplaced the closest point along the segment and left terrain elevation active at the road centre.
 - Corrected normalization to the squared magnitude of the actual half-segment vector. The road-centre sample is now asserted equal to the natural heightfield sample multiplied by the zero road-corridor fade (zero), while the unmodified terrain sample remains positive.
+
+
+## Rebuild slice — animation-frame lifecycle boundary
+
+- Extracted requestAnimationFrame scheduling and frame-delta normalization from the monolithic game loop into `src/runtimeFrameScheduler.js`.
+- `src/main.js` now supplies the existing simulation/render callback to the scheduler. The scheduler owns single-start protection, next-frame scheduling, a 50 ms delta cap, invalid-delta rejection and a stop lifecycle.
+- Existing physics stepping, vehicle state updates, map streaming, camera, audio and renderer code remain in the game callback and are not rewritten by this extraction.
+- Added deterministic fake-frame regression tests for single-start behaviour, delta clamping, stop semantics and invalid inputs.
