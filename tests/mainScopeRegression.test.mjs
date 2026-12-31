@@ -473,3 +473,12 @@ test('open-world terrain, road graph, audit and loop-gate runtime are destinatio
 
 
 test('open-world discovery journal data, scan clock and audit-map identity are destination-owned',()=>{for(const name of ['activeOpenWorldDiscoveries','discoveryScanClock','openWorldAuditMapId'])assert.doesNotMatch(main,new RegExp('(?:let|const|var) [^\\n]*\\b'+name+'\\b'));assert.match(main,/getOpenWorldRuntimeState\(\)\.discoveries/);assert.match(main,/getOpenWorldRuntimeState\(\)\.discoveryScanClock/);assert.match(main,/getOpenWorldRuntimeState\(\)\.auditMapId/);});
+
+
+test('map collision registries are destination-owned rather than shared module globals',()=>{
+ for(const name of ['OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS','OPEN_WORLD_ARCHITECTURE_COLLIDERS','OPEN_WORLD_BARRIER_COLLIDERS','OPEN_WORLD_BRIDGE_COLLIDERS','OPEN_WORLD_ROADSIDE_COLLIDERS','OPEN_WORLD_RETAINING_WALL_COLLIDERS','OPEN_WORLD_ROAD_CUT_COLLIDERS','OPEN_WORLD_DRAINAGE_HEADWALL_COLLIDERS','OPEN_WORLD_ROAD_REFLECTOR_COLLIDERS','OPEN_WORLD_ROAD_DELINEATOR_COLLIDERS','OPEN_WORLD_ROADSIDE_LAMP_COLLIDERS','OPEN_WORLD_SCENIC_STOP_COLLIDERS','OPEN_WORLD_TRAFFIC_COLLIDERS','OPEN_WORLD_NIGHT_MARKER_COLLIDERS','OPEN_WORLD_STREAM_ROCK_COLLIDERS','OPEN_WORLD_STREAM_BANK_COLLIDERS','OPEN_WORLD_DISCOVERY_LANDMARK_COLLIDERS']){
+  assert.doesNotMatch(main,new RegExp('\\b(?:let|var)\\s+'+name+'\\s*='));
+  assert.match(main,new RegExp("getOpenWorldCollisionRegistries\\(\\)\\."+name));
+ }
+ assert.match(main,/setWorldEnvironmentState\('collisionRegistries',createWorldCollisionRegistries\(\)\)/);
+});

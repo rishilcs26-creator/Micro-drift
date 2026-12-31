@@ -57,6 +57,7 @@ import { createWorldTerrainBundle } from './worldTerrainBundle.js?v=world-terrai
 import { createWorldCollisionBundle } from './worldCollisionBundle.js?v=world-collision-bundle-1';
 import { createWorldRuntimeBundle } from './worldRuntimeBundle.js?v=world-runtime-bundle-2';
 import { createWorldEnvironmentBundle } from './worldEnvironmentBundle.js?v=world-environment-bundle-1';
+import { createWorldCollisionRegistries } from './worldCollisionRegistries.js?v=world-collision-registries-1';
 
 const ACTIVE_MAPS=IMPORTED_MAPS;
 const DESTINATION_LOOP=createDestinationLoop(Object.keys(IMPORTED_MAPS));
@@ -352,25 +353,8 @@ let openWorldMapAuditHistory={};
 try{const saved=JSON.parse(localStorage.getItem(OPEN_WORLD_MAP_AUDIT_HISTORY_KEY)||'{}');if(saved&&typeof saved==='object'&&!Array.isArray(saved))openWorldMapAuditHistory=saved;}catch{}
 
 function persistOpenWorldMapAudits(){if(!getOpenWorldRuntimeState().auditMapId)return;const audits={roadGradeAudit:getOpenWorldRuntimeState().roadGradeReport,roadNetworkAudit:getOpenWorldRuntimeState().roadNetworkReport,roadCorridorAudit:getOpenWorldRuntimeState().roadCorridorReport,roadSurfaceClearanceAudit:getOpenWorldRuntimeState().roadSurfaceReport,waterNetworkAudit:getOpenWorldRuntimeState().waterNetworkReport};if(!Object.values(audits).some(Boolean))return;openWorldMapAuditHistory={...openWorldMapAuditHistory,[getOpenWorldRuntimeState().auditMapId]:audits};try{localStorage.setItem(OPEN_WORLD_MAP_AUDIT_HISTORY_KEY,JSON.stringify(openWorldMapAuditHistory));}catch{}}
-let OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS={segments:[],circles:[]};
-let OPEN_WORLD_ARCHITECTURE_COLLIDERS={segments:[],circles:[]};
-let OPEN_WORLD_BARRIER_COLLIDERS={segments:[],circles:[]};
-let OPEN_WORLD_BRIDGE_COLLIDERS={segments:[],circles:[]};
-let OPEN_WORLD_ROADSIDE_COLLIDERS={segments:[],circles:[]};
-let OPEN_WORLD_RETAINING_WALL_COLLIDERS={segments:[],circles:[]};
-let OPEN_WORLD_ROAD_CUT_COLLIDERS={segments:[],circles:[]};
-let OPEN_WORLD_DRAINAGE_HEADWALL_COLLIDERS={segments:[],circles:[]};
-let OPEN_WORLD_ROAD_REFLECTOR_COLLIDERS={segments:[],circles:[]};
-let OPEN_WORLD_ROAD_DELINEATOR_COLLIDERS={segments:[],circles:[]};
-let OPEN_WORLD_ROADSIDE_LAMP_COLLIDERS={segments:[],circles:[]};
-let OPEN_WORLD_SCENIC_STOP_COLLIDERS={segments:[],circles:[]};
-let OPEN_WORLD_TRAFFIC_COLLIDERS={segments:[],circles:[]};
-let OPEN_WORLD_NIGHT_MARKER_COLLIDERS={segments:[],circles:[]};
-let OPEN_WORLD_STREAM_ROCK_COLLIDERS={segments:[],circles:[]};
-let OPEN_WORLD_STREAM_BANK_COLLIDERS={segments:[],circles:[]};
 const OPEN_WORLD_COLLISION_QUERY={spatialGrid:null,dynamicSegments:[],dynamicCircles:[]};
 
-let OPEN_WORLD_DISCOVERY_LANDMARK_COLLIDERS={segments:[],circles:[]};
 let raceCameraMode=CAMERA_IDS.includes(playerPreferences.camera)?playerPreferences.camera:'chase';
 let cameraTransition=null,lastRaceCameraPose=null;
 let photoMode=false,photoYaw=0,photoPitch=0,photoSpeed=28,photoDrag=null;
@@ -943,6 +927,8 @@ function getActiveWorldResource(key){return getWorldBuildResource(worldBuildCont
 function getWorldEnvironmentTime(){return getActiveWorldResource('environment')?.elapsedSeconds??0;}
 function getWorldEnvironmentState(key){return getActiveWorldResource('environment')?.getState(key)??null;}
 function getOpenWorldRuntimeState(){return getWorldEnvironmentState('openWorldRuntime')??{discoveries:[],discoveryScanClock:0,terrainLodMeshes:new Map()};}
+const fallbackWorldCollisionRegistries=createWorldCollisionRegistries();
+function getOpenWorldCollisionRegistries(){return getWorldEnvironmentState('collisionRegistries')??fallbackWorldCollisionRegistries;}
 function setWorldEnvironmentState(key,value){return getActiveWorldResource('environment')?.setState(key,value)??false;}
 const worldSceneScope=createWorldSceneScope({disposeScene:disposeSceneResources});
 const importedMapAssetLoader=new GLTFLoader();
@@ -989,9 +975,8 @@ function buildWorld() {
    disposeRuntime:()=>{activeWorldRuntimeBundle?.dispose();activeWorldRuntimeBundle=null;},
    clearRuntimeReferences:()=>{},
    clearCollisionState:()=>{
-    OPEN_WORLD_ROADSIDE_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_RETAINING_WALL_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_ROAD_CUT_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_DRAINAGE_HEADWALL_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_ROAD_REFLECTOR_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_ROAD_DELINEATOR_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_ROADSIDE_LAMP_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_SCENIC_STOP_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_TRAFFIC_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_NIGHT_MARKER_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_STREAM_ROCK_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_STREAM_BANK_COLLIDERS={segments:[],circles:[]};
     getActiveWorldResource('collision')?.dispose();OPEN_WORLD_COLLISION_QUERY.spatialGrid=null;OPEN_WORLD_COLLISION_QUERY.dynamicSegments=[];OPEN_WORLD_COLLISION_QUERY.dynamicCircles=[];
-    OPEN_WORLD_DISCOVERY_LANDMARK_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_SCENERY_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_ARCHITECTURE_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_BARRIER_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_BRIDGE_COLLIDERS={segments:[],circles:[]};
+
    },
    clearRenderState:()=>{const visibility=getWorldEnvironmentState('vegetationVisibility');if(visibility){visibility.batches.length=0;visibility.cursor=0;visibility.lastUpdate=null;visibility.gate.reset();}}, 
    disposeScene:()=>{worldSceneScope.disposeCurrent();scene=null;},
@@ -1002,6 +987,7 @@ function buildWorld() {
   const environmentBundle=createWorldEnvironmentBundle({mapId:map.id});
   worldBuildContext.set('environment',environmentBundle);
   setWorldEnvironmentState('openWorldRuntime',{terrainPlan:null,terrainHeightSampler:null,terrainLod:null,terrainLodMeshes:new Map(),terrainLodApply:null,terrainLifecycle:null,roadGradeReport:null,roadNetworkReport:null,roadGraph:null,roadGraphBuildMs:0,roadCorridorReport:null,roadSurfaceReport:null,waterNetworkReport:null,loopGates:null,auditMapId:null,discoveries:[],discoveryScanClock:0});
+   setWorldEnvironmentState('collisionRegistries',createWorldCollisionRegistries());
   const openWorldLayout=activeGameMode==='openWorld'?buildOpenWorldGeometry(map):null,trackData=openWorldLayout||buildTrackGeometry(map);
   getOpenWorldRuntimeState().loopGates=openWorldLayout?.destinationLoopGates??null;
   destinationLoopGateDetector.reset();lastDestinationLoopGateEvent=null;
@@ -1015,7 +1001,7 @@ function buildWorld() {
   const atmosphereProfile=openWorldLayout?getOpenWorldAtmosphereProfile(map.id):null;
   scene=new THREE.Scene();worldSceneScope.adopt(scene);worldBuildContext.set('scene',scene);loadImportedMapGeometry(map,scene);scene.background=new THREE.Color(map.surface);scene.fog=openWorldLayout?new THREE.Fog(map.fog,atmosphereProfile.fogNear,atmosphereProfile.fogFar):new THREE.Fog(map.fog,650,1180);
   getOpenWorldRuntimeState().discoveries=[];getOpenWorldRuntimeState().discoveryScanClock=0;$('openWorldDiscoveryToast')?.classList.remove('visible');
-  const destinationWeatherProfile=openWorldLayout?createOpenWorldWeatherProfile(map.id):null;setWorldEnvironmentState('weatherProfile',destinationWeatherProfile);setWorldEnvironmentState('weatherPalette',destinationWeatherProfile?{sky:new THREE.Color(destinationWeatherProfile.skyColor),fog:new THREE.Color(destinationWeatherProfile.fogColor)}:null);setWorldEnvironmentState('weatherRain',null);setWorldEnvironmentState('weatherRainImpacts',null);setWorldEnvironmentState('weatherMist',null);setWorldEnvironmentState('weatherMaterials',[]);setWorldEnvironmentState('roadWetnessMaterials',[]);setWorldEnvironmentState('weatherBaseFog',null);setWorldEnvironmentState('weatherBaseBackground',null);setWorldEnvironmentState('groundDetailMaterial',null);setWorldEnvironmentState('dayNightLighting',null);setWorldEnvironmentState('nightSky',null);setWorldEnvironmentState('nightRoadMarkers',null);setWorldEnvironmentState('roadsideLuminaires',null);setWorldEnvironmentState('destinationWindowGlow',null);setWorldEnvironmentState('ambientTraffic',null);OPEN_WORLD_TRAFFIC_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_COLLISION_QUERY.spatialGrid=null;OPEN_WORLD_COLLISION_QUERY.dynamicSegments=[];OPEN_WORLD_COLLISION_QUERY.dynamicCircles=[];setWorldEnvironmentState('weatherBaseFog',scene.fog?{near:scene.fog.near,far:scene.fog.far,color:scene.fog.color.clone()}:null);setWorldEnvironmentState('weatherBaseBackground',scene.background?.isColor?scene.background.clone():null);
+  const destinationWeatherProfile=openWorldLayout?createOpenWorldWeatherProfile(map.id):null;setWorldEnvironmentState('weatherProfile',destinationWeatherProfile);setWorldEnvironmentState('weatherPalette',destinationWeatherProfile?{sky:new THREE.Color(destinationWeatherProfile.skyColor),fog:new THREE.Color(destinationWeatherProfile.fogColor)}:null);setWorldEnvironmentState('weatherRain',null);setWorldEnvironmentState('weatherRainImpacts',null);setWorldEnvironmentState('weatherMist',null);setWorldEnvironmentState('weatherMaterials',[]);setWorldEnvironmentState('roadWetnessMaterials',[]);setWorldEnvironmentState('weatherBaseFog',null);setWorldEnvironmentState('weatherBaseBackground',null);setWorldEnvironmentState('groundDetailMaterial',null);setWorldEnvironmentState('dayNightLighting',null);setWorldEnvironmentState('nightSky',null);setWorldEnvironmentState('nightRoadMarkers',null);setWorldEnvironmentState('roadsideLuminaires',null);setWorldEnvironmentState('destinationWindowGlow',null);setWorldEnvironmentState('ambientTraffic',null);getOpenWorldCollisionRegistries().OPEN_WORLD_TRAFFIC_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_COLLISION_QUERY.spatialGrid=null;OPEN_WORLD_COLLISION_QUERY.dynamicSegments=[];OPEN_WORLD_COLLISION_QUERY.dynamicCircles=[];setWorldEnvironmentState('weatherBaseFog',scene.fog?{near:scene.fog.near,far:scene.fog.far,color:scene.fog.color.clone()}:null);setWorldEnvironmentState('weatherBaseBackground',scene.background?.isColor?scene.background.clone():null);
   if(openWorldLayout){
     const rutGeometry=new THREE.BoxGeometry(1,.006,1);
     const rutMaterial=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.99,metalness:0,transparent:true,opacity:.64,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
@@ -1075,7 +1061,7 @@ function buildWorld() {
     addMarkingBatch(roadMarkings.centre,'full-scale-dashed-road-centre-lines',0xd6c9a8);
     addMarkingBatch(roadMarkings.edges,'full-scale-road-edge-lines',0xbfc5c1);
     const markerPlan=createNightRoadMarkerPlan(trackData.roads,{spacing:34,maxMarkers:520,shoulderOffset:3.4});
-    OPEN_WORLD_NIGHT_MARKER_COLLIDERS=createOpenWorldNightMarkerColliders(markerPlan);
+    getOpenWorldCollisionRegistries().OPEN_WORLD_NIGHT_MARKER_COLLIDERS=createOpenWorldNightMarkerColliders(markerPlan);
     if(markerPlan.length){
       const markerGeometry=new THREE.CylinderGeometry(.075,.095,1.25,6);
       const markerMaterial=new THREE.MeshStandardMaterial({color:0xd5dfd7,emissive:0xc9e5f2,emissiveIntensity:.15,roughness:.42,metalness:.12,transparent:true,opacity:0,depthWrite:false});
@@ -1105,7 +1091,7 @@ function buildWorld() {
     // Overhead direction gantries add full-size road infrastructure and a strong scale cue.
     // Each component is instanced; supports stand beyond the paved emergency shoulders.
     const gantries=createRoadDirectionGantryPlan(trackData.roads,{maxGantries:3,minLength:90,minSpacing:180,shoulderExtra:6.4,supportClearance:1.6,beamHeight:6.4,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+701});
-    OPEN_WORLD_ROADSIDE_COLLIDERS=createOpenWorldRoadsideColliders({luminaires:luminairePlan,gantries});
+    getOpenWorldCollisionRegistries().OPEN_WORLD_ROADSIDE_COLLIDERS=createOpenWorldRoadsideColliders({luminaires:luminairePlan,gantries});
     if(gantries.length){
       const postGeometry=new THREE.BoxGeometry(1,1,1),beamGeometry=new THREE.BoxGeometry(1,1,1),boardGeometry=new THREE.BoxGeometry(1,1,1);
       const postMaterial=mat(0x747b7c,.48,.62),beamMaterial=mat(0x42494b,.42,.68),boardMaterial=mat(map.id==='watch'?0x254a43:0x263d4c,.34,.32),edgeMaterial=mat(0xc3a46d,.38,.62);
@@ -1139,7 +1125,7 @@ function buildWorld() {
     // Long concrete retaining/acoustic walls give selected road corridors a stronger full-scale architectural frame.
     // Panels and their support piers are instanced; all geometry stays beyond the emergency shoulder.
     const retaining=createRoadRetainingWallPlan(trackData.roads,{maxRoads:2,minLength:110,offset:7.2,segmentLength:14,maxSegments:48,minHeight:3.2,maxHeight:5.4,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+809});
-    OPEN_WORLD_RETAINING_WALL_COLLIDERS=createOpenWorldRetainingWallColliders(retaining.walls);
+    getOpenWorldCollisionRegistries().OPEN_WORLD_RETAINING_WALL_COLLIDERS=createOpenWorldRetainingWallColliders(retaining.walls);
     if(retaining.segmentCount){
       const panelMaterial=mat(map.id==='watch'?0x626d6a:0x777875,.88,.08),pierMaterial=mat(0x4b5152,.62,.28);
       const panels=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),panelMaterial,retaining.segmentCount);
@@ -1207,7 +1193,7 @@ function buildWorld() {
     // Broad roadside cut banks add full-scale terrain transitions beyond the
     // clear driving corridor. One shared ground material keeps this visual pass light.
     const cuttings=createOpenWorldRoadCuttingPlan(trackData.roads,{maxRoads:8,minLength:54,innerOffset:7,crestOffset:18,outerOffset:27,segmentsPerRoad:12,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+101,maxHeight:5.2,heightAt:apron.heightAt,baseOffset:-.115});
-    OPEN_WORLD_ROAD_CUT_COLLIDERS=createOpenWorldRoadCutBankColliders(cuttings);
+    getOpenWorldCollisionRegistries().OPEN_WORLD_ROAD_CUT_COLLIDERS=createOpenWorldRoadCutBankColliders(cuttings);
     if(cuttings.indices.length){
       const cuttingGeometry=new THREE.BufferGeometry();
       cuttingGeometry.setAttribute('position',new THREE.Float32BufferAttribute(cuttings.positions,3));
@@ -1229,7 +1215,7 @@ function buildWorld() {
       const regionalReflectors=createRoadReflectorPlan(trackData.roads.filter(road=>road.kind!=='remote-scenic-trail'),{maxRoads:8,minLength:70,spacing:24,edgeOffset:3.2,maxPosts:120,seed:mapSeed+503});
       const remoteTrailReflectors=createOpenWorldRemoteTrailReflectorPlan(openWorldLayout.ribbons,{spacing:48,edgeOffset:2.5,maxPosts:256,seed:mapSeed+593});
       const reflectors={posts:[...regionalReflectors.posts,...remoteTrailReflectors.posts],count:regionalReflectors.count+remoteTrailReflectors.count,roadCount:regionalReflectors.roadCount+remoteTrailReflectors.roadCount};
-      OPEN_WORLD_ROAD_REFLECTOR_COLLIDERS=createOpenWorldRoadReflectorColliders(reflectors,{maxPosts:512});
+      getOpenWorldCollisionRegistries().OPEN_WORLD_ROAD_REFLECTOR_COLLIDERS=createOpenWorldRoadReflectorColliders(reflectors,{maxPosts:512});
       if(reflectors.count){
         const postGeometry=new THREE.CylinderGeometry(.075,.095,1.05,7);
         const postMaterial=mat(0xe0ded4,.72,.08);
@@ -1260,7 +1246,7 @@ function buildWorld() {
       // Concrete headwalls and recessed pipe sleeves add drainage infrastructure
       // to selected cut banks; one instanced pipe batch limits draw calls.
       const drainage=createRoadDrainagePlan(trackData.roads,{maxCulverts:8,minLength:68,bankInnerOffset:7,bankOuterOffset:27,pipeRadius:.82,pipeLength:18,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+307,terrainHeightAt:getOpenWorldRuntimeState().terrainHeightSampler});
-      OPEN_WORLD_DRAINAGE_HEADWALL_COLLIDERS=createOpenWorldDrainageHeadwallColliders(drainage.culverts);
+      getOpenWorldCollisionRegistries().OPEN_WORLD_DRAINAGE_HEADWALL_COLLIDERS=createOpenWorldDrainageHeadwallColliders(drainage.culverts);
       if(drainage.count){
         const pipeGeometry=new THREE.CylinderGeometry(.82,.82,18,10,1,true);pipeGeometry.rotateZ(Math.PI/2);
         const pipeMaterial=mat(0x34383a,.94,.12);
@@ -1590,10 +1576,10 @@ function buildWorld() {
       if(Array.isArray(openWorldLayout.scenicStops?.stops)){
         if(openWorldLayout.scenicStopError)throw new Error(openWorldLayout.scenicStopError);
         const scenicStops=openWorldLayout.scenicStops;
-        OPEN_WORLD_SCENIC_STOP_COLLIDERS=createOpenWorldScenicStopColliders(scenicStops.stops);
+        getOpenWorldCollisionRegistries().OPEN_WORLD_SCENIC_STOP_COLLIDERS=createOpenWorldScenicStopColliders(scenicStops.stops);
         getOpenWorldRuntimeState().discoveries=createOpenWorldDiscoveryPlan({stops:scenicStops.stops,destinationId:map.id}).discoveries;
         const discoveryLandmarkPlan=createOpenWorldDiscoveryLandmarkPlan({stops:scenicStops.stops,discoveries:getOpenWorldRuntimeState().discoveries});
-        OPEN_WORLD_DISCOVERY_LANDMARK_COLLIDERS=createOpenWorldDiscoveryLandmarkColliders(discoveryLandmarkPlan);
+        getOpenWorldCollisionRegistries().OPEN_WORLD_DISCOVERY_LANDMARK_COLLIDERS=createOpenWorldDiscoveryLandmarkColliders(discoveryLandmarkPlan);
         buildOpenWorldDiscoveryLandmarks({plan:discoveryLandmarkPlan,destinationId:map.id,scene,addBox,mat});
         const landscapeTransitionPlan=createDiscoveryLandscapeTransitionPlan({stops:scenicStops.stops,landmarkPlan:discoveryLandmarkPlan});
         buildDiscoveryLandscapeTransitions({plan:landscapeTransitionPlan,THREE,scene,addBox,mat});
@@ -1661,7 +1647,7 @@ function buildWorld() {
     // Faceted cliff faces and broad scree fans create a natural rock-to-vegetation transition.
     // One vertex-coloured mesh keeps the additional mountain detail to a single draw call.
     const cliffPlan=createMountainCliffTransitionPlan({peaks:mountainPlan.peaks,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+1207,facetsPerPeak:5,baseOffset:42,faceDepth:34,faceWidthScale:.82,baseHeight:16,minCliffHeight:24,maxCliffHeight:310,talusDepth:74,relief:8,maxPeaks:36,palette:mountainProfile.cliffPalette});
-    OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS=createOpenWorldMountainCliffColliders(mountainPlan.peaks,{maxPeaks:36,baseOffset:42,faceDepth:34,faceWidthScale:.82});
+    getOpenWorldCollisionRegistries().OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS=createOpenWorldMountainCliffColliders(mountainPlan.peaks,{maxPeaks:36,baseOffset:42,faceDepth:34,faceWidthScale:.82});
     const cliffGeometry=new THREE.BufferGeometry();
     cliffGeometry.setAttribute('position',new THREE.Float32BufferAttribute(cliffPlan.positions,3));
     cliffGeometry.setAttribute('color',new THREE.Float32BufferAttribute(cliffPlan.colors,3));
@@ -1759,8 +1745,8 @@ function buildWorld() {
     // Rounded stones, shallow banks and occasional cascade sheets finish the stream edges.
     // All stream details are batched into one bank mesh, one stone instance set and one cascade mesh.
     const streamDetail=createMountainStreamDetailPlan({paths:streamPlan.paths,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+5513,bankWidth:1.8,rockCount:64,fallThreshold:4.5,maxFalls:12});
-    OPEN_WORLD_STREAM_ROCK_COLLIDERS=createOpenWorldMountainStreamRockColliders(streamDetail.stones);
-    OPEN_WORLD_STREAM_BANK_COLLIDERS=createOpenWorldMountainStreamBankColliders(streamDetail);
+    getOpenWorldCollisionRegistries().OPEN_WORLD_STREAM_ROCK_COLLIDERS=createOpenWorldMountainStreamRockColliders(streamDetail.stones);
+    getOpenWorldCollisionRegistries().OPEN_WORLD_STREAM_BANK_COLLIDERS=createOpenWorldMountainStreamBankColliders(streamDetail);
     const streamBankGeometry=new THREE.BufferGeometry();
     streamBankGeometry.setAttribute('position',new THREE.Float32BufferAttribute(streamDetail.bankPositions,3));
     streamBankGeometry.setIndex(streamDetail.bankIndices);streamBankGeometry.computeVertexNormals();streamBankGeometry.computeBoundingSphere();
@@ -1871,7 +1857,7 @@ function buildWorld() {
     // Static architecture is split into 500 m cells. Nearby cells retain the
     // complete facade kit; distant cells switch to one low-cost silhouette box
     // per building. Collision plans above continue to use the full buildings.
-    OPEN_WORLD_ARCHITECTURE_COLLIDERS=createOpenWorldArchitectureColliders(architecturePlan);
+    getOpenWorldCollisionRegistries().OPEN_WORLD_ARCHITECTURE_COLLIDERS=createOpenWorldArchitectureColliders(architecturePlan);
     const architectureLodCells=createOpenWorldArchitectureLodCells(architecturePlan.buildings,{cellSize:500});
     const architectureProxyMaterial=mat(0x62686b,.92,.02);
     for(const cell of architectureLodCells){
@@ -2018,23 +2004,23 @@ function buildWorld() {
   // sense of built infrastructure. Their piers sit beyond the shoulder and
   // The overhead portal clears vehicles while its support piers remain solid.
   const bridgePlan=buildBridgePlan(trackData.roads,{maxStructures:2,minLength:24,minSpacing:34,shoulder:1.35,clearance:5.2});
-  OPEN_WORLD_BRIDGE_COLLIDERS=openWorldLayout?createOpenWorldBridgeColliders(bridgePlan):{segments:[],circles:[]};
+  getOpenWorldCollisionRegistries().OPEN_WORLD_BRIDGE_COLLIDERS=openWorldLayout?createOpenWorldBridgeColliders(bridgePlan):{segments:[],circles:[]};
   // Build 2.38: route-relative road-level lighting, set well beyond the shoulder.
   // Lamps are visual scenery only; no collision bodies or driving obstacles are added.
   const roadsideLampPlan=createRoadsideLightingPlan(trackData.roads);
-  OPEN_WORLD_ROADSIDE_LAMP_COLLIDERS=createOpenWorldRoadsideLampColliders(roadsideLampPlan);
+  getOpenWorldCollisionRegistries().OPEN_WORLD_ROADSIDE_LAMP_COLLIDERS=createOpenWorldRoadsideLampColliders(roadsideLampPlan);
   buildRoadsideLighting({roads:trackData.roads,plan:roadsideLampPlan,addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(scene,w,h,d,material,x,y,z,rx,ry,rz),mat});
   // Build 2.39: reflective route-edge delineators improve corner/road readability.
   // Reuse one deterministic plan for visible meshes and open-world collision proxies.
   const delineatorPlan=createRoadDelineatorPlan(trackData.roads);
-  if(openWorldLayout)OPEN_WORLD_ROAD_DELINEATOR_COLLIDERS=createOpenWorldRoadReflectorColliders({posts:delineatorPlan},{radius:.24,maxPosts:160});
+  if(openWorldLayout)getOpenWorldCollisionRegistries().OPEN_WORLD_ROAD_DELINEATOR_COLLIDERS=createOpenWorldRoadReflectorColliders({posts:delineatorPlan},{radius:.24,maxPosts:160});
   buildRoadDelineators({roads:trackData.roads,plan:delineatorPlan,accent:map.accent,addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(scene,w,h,d,material,x,y,z,rx,ry,rz),mat});
   // Full-scale free-drive roads receive restrained steel safety barriers on
   // selected longer stretches; their steel rails are physical roadside boundaries.
   if(openWorldLayout){
     const barrierOptions={maxSegments:120,segmentLength:14,offset:1.8};
     const barrierPlan=createRoadBarrierPlan(trackData.roads,barrierOptions);
-    OPEN_WORLD_BARRIER_COLLIDERS=createOpenWorldBarrierColliders(barrierPlan);
+    getOpenWorldCollisionRegistries().OPEN_WORLD_BARRIER_COLLIDERS=createOpenWorldBarrierColliders(barrierPlan);
     buildRoadBarriers({
       roads:trackData.roads,plan:barrierPlan,accent:map.accent,...barrierOptions,
       addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(scene,w,h,d,material,x,y,z,rx,ry,rz),
@@ -2499,33 +2485,33 @@ function buildWorld() {
   const collisionBundle=createWorldCollisionBundle({
     mapId:map.id,
     segments:[
-      ...OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.segments,
+      ...getOpenWorldCollisionRegistries().OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.segments,
       ...OPEN_WORLD_SCENERY_COLLIDERS.segments,
-      ...OPEN_WORLD_ROADSIDE_COLLIDERS.segments,
-      ...OPEN_WORLD_RETAINING_WALL_COLLIDERS.segments,
-      ...OPEN_WORLD_ROAD_CUT_COLLIDERS.segments,
-      ...OPEN_WORLD_DRAINAGE_HEADWALL_COLLIDERS.segments,
-      ...OPEN_WORLD_SCENIC_STOP_COLLIDERS.segments,
-      ...OPEN_WORLD_DISCOVERY_LANDMARK_COLLIDERS.segments,
-      ...OPEN_WORLD_ARCHITECTURE_COLLIDERS.segments,
-      ...OPEN_WORLD_BARRIER_COLLIDERS.segments,
-      ...OPEN_WORLD_STREAM_BANK_COLLIDERS.segments
+      ...getOpenWorldCollisionRegistries().OPEN_WORLD_ROADSIDE_COLLIDERS.segments,
+      ...getOpenWorldCollisionRegistries().OPEN_WORLD_RETAINING_WALL_COLLIDERS.segments,
+      ...getOpenWorldCollisionRegistries().OPEN_WORLD_ROAD_CUT_COLLIDERS.segments,
+      ...getOpenWorldCollisionRegistries().OPEN_WORLD_DRAINAGE_HEADWALL_COLLIDERS.segments,
+      ...getOpenWorldCollisionRegistries().OPEN_WORLD_SCENIC_STOP_COLLIDERS.segments,
+      ...getOpenWorldCollisionRegistries().OPEN_WORLD_DISCOVERY_LANDMARK_COLLIDERS.segments,
+      ...getOpenWorldCollisionRegistries().OPEN_WORLD_ARCHITECTURE_COLLIDERS.segments,
+      ...getOpenWorldCollisionRegistries().OPEN_WORLD_BARRIER_COLLIDERS.segments,
+      ...getOpenWorldCollisionRegistries().OPEN_WORLD_STREAM_BANK_COLLIDERS.segments
     ],
     circles:[
-      ...OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.circles,
+      ...getOpenWorldCollisionRegistries().OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS.circles,
       ...OPEN_WORLD_SCENERY_COLLIDERS.circles,
-      ...OPEN_WORLD_ROADSIDE_COLLIDERS.circles,
-      ...OPEN_WORLD_RETAINING_WALL_COLLIDERS.circles,
-      ...OPEN_WORLD_ROAD_REFLECTOR_COLLIDERS.circles,
-      ...OPEN_WORLD_ROAD_DELINEATOR_COLLIDERS.circles,
-      ...OPEN_WORLD_SCENIC_STOP_COLLIDERS.circles,
-      ...OPEN_WORLD_ROADSIDE_LAMP_COLLIDERS.circles,
-      ...OPEN_WORLD_BARRIER_COLLIDERS.circles,
-      ...OPEN_WORLD_BRIDGE_COLLIDERS.circles,
-      ...OPEN_WORLD_NIGHT_MARKER_COLLIDERS.circles,
-      ...OPEN_WORLD_STREAM_ROCK_COLLIDERS.circles
+      ...getOpenWorldCollisionRegistries().OPEN_WORLD_ROADSIDE_COLLIDERS.circles,
+      ...getOpenWorldCollisionRegistries().OPEN_WORLD_RETAINING_WALL_COLLIDERS.circles,
+      ...getOpenWorldCollisionRegistries().OPEN_WORLD_ROAD_REFLECTOR_COLLIDERS.circles,
+      ...getOpenWorldCollisionRegistries().OPEN_WORLD_ROAD_DELINEATOR_COLLIDERS.circles,
+      ...getOpenWorldCollisionRegistries().OPEN_WORLD_SCENIC_STOP_COLLIDERS.circles,
+      ...getOpenWorldCollisionRegistries().OPEN_WORLD_ROADSIDE_LAMP_COLLIDERS.circles,
+      ...getOpenWorldCollisionRegistries().OPEN_WORLD_BARRIER_COLLIDERS.circles,
+      ...getOpenWorldCollisionRegistries().OPEN_WORLD_BRIDGE_COLLIDERS.circles,
+      ...getOpenWorldCollisionRegistries().OPEN_WORLD_NIGHT_MARKER_COLLIDERS.circles,
+      ...getOpenWorldCollisionRegistries().OPEN_WORLD_STREAM_ROCK_COLLIDERS.circles
     ],
-    dynamicSegments:OPEN_WORLD_TRAFFIC_COLLIDERS.segments,dynamicCircles:OPEN_WORLD_TRAFFIC_COLLIDERS.circles,
+    dynamicSegments:getOpenWorldCollisionRegistries().OPEN_WORLD_TRAFFIC_COLLIDERS.segments,dynamicCircles:getOpenWorldCollisionRegistries().OPEN_WORLD_TRAFFIC_COLLIDERS.circles,
     createSpatialGrid:createCollisionSpatialGrid,createQueryView:createCollisionSpatialGridQueryView
   });
   Object.assign(OPEN_WORLD_COLLISION_QUERY,collisionBundle.query);
@@ -3610,8 +3596,8 @@ function updateOpenWorldWeather(dt){
   if(ambientTraffic){
     const player=car?{x:car.position.x,z:car.position.z,yaw:state.yaw,speed:Math.abs(state.speed)}:null;
     const samples=sampleOpenWorldTraffic(ambientTraffic.plan,getWorldEnvironmentTime(),player),pose=new THREE.Object3D();
-    OPEN_WORLD_TRAFFIC_COLLIDERS=createOpenWorldTrafficColliders(samples);
-    getActiveWorldResource('collision')?.setDynamic(OPEN_WORLD_TRAFFIC_COLLIDERS);
+    getOpenWorldCollisionRegistries().OPEN_WORLD_TRAFFIC_COLLIDERS=createOpenWorldTrafficColliders(samples);
+    getActiveWorldResource('collision')?.setDynamic(getOpenWorldCollisionRegistries().OPEN_WORLD_TRAFFIC_COLLIDERS);
     const light=getWorldEnvironmentState('dayNightLighting')?sampleOpenWorldLighting(getWorldEnvironmentState('dayNightLighting').profile,getWorldEnvironmentTime()):{nightBlend:0};
     const headlightResponse=sampleTrafficHeadlightResponse({nightBlend:light.nightBlend,rainIntensity:weather.rainIntensity,mistIntensity:weather.mistIntensity});
     ambientTraffic.headlightMaterial.opacity=headlightResponse.opacity;
@@ -3637,7 +3623,7 @@ function updateOpenWorldWeather(dt){
     });
     for(const batch of [ambientTraffic.body,ambientTraffic.cabin,ambientTraffic.wheels,ambientTraffic.headlights,ambientTraffic.taillights])batch.instanceMatrix.needsUpdate=true;
     if(ambientTraffic.taillights.instanceColor)ambientTraffic.taillights.instanceColor.needsUpdate=true;
-  }else{OPEN_WORLD_TRAFFIC_COLLIDERS={segments:[],circles:[]};getActiveWorldResource('collision')?.setDynamic(OPEN_WORLD_TRAFFIC_COLLIDERS);}
+  }else{getOpenWorldCollisionRegistries().OPEN_WORLD_TRAFFIC_COLLIDERS={segments:[],circles:[]};getActiveWorldResource('collision')?.setDynamic(getOpenWorldCollisionRegistries().OPEN_WORLD_TRAFFIC_COLLIDERS);}
   const foliageWind=sampleOpenWorldWindDynamics(getWorldEnvironmentState('weatherProfile'),getWorldEnvironmentTime(),weather);
   for(const flow of getWorldEnvironmentState('mountainStreamFlowMaterials')??[]){flow.uniforms.wind.value.set(foliageWind.x,foliageWind.z);flow.uniforms.turbulence.value=foliageWind.turbulence;}
   for(const ripple of getWorldEnvironmentState('poolRippleMaterials')??[]){ripple.uniforms.wind.value.set(foliageWind.x,foliageWind.z);ripple.uniforms.turbulence.value=foliageWind.turbulence;}
