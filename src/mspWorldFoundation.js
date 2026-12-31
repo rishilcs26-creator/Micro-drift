@@ -19,7 +19,7 @@ export function createMspWorldConfig({mapId,seed=1,halfExtent=5000,chunkSize=MSP
   schemaVersion:1,mapId,mapName:map.name,seed,units:MSP_WORLD_UNITS,axes:MSP_WORLD_AXES,
   origin:Object.freeze({x:0,y:0,z:0}),halfExtent,chunkSize,terrainTileSize,
   bounds:Object.freeze({minX:-halfExtent,maxX:halfExtent,minZ:-halfExtent,maxZ:halfExtent}),
-  chunkSizeIsExperimental:chunkSize===MSP_DEFAULT_CHUNK_SIZE
+  chunkSizeIsExperimental:true,chunkSizeStatus:'experimental'
  });
 }
 
