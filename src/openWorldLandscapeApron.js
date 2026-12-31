@@ -46,7 +46,7 @@ export function createLandscapeApronPlan({roads=[],extent=1600,segments=160,seed
   // to form an abrupt bank immediately beyond the road-clearance strip.
   const gradeLimitedHeight=Math.min(naturalHeight,Math.max(0,nearest-flatRoadClearance)*maxRoadsideGrade);
   const height=Number.isFinite(gradeLimitedHeight)?gradeLimitedHeight:naturalHeight,index=iz*side+ix,microNearest=Math.min(nearest,flatRoadClearance+160),micro=sampleMicroRelief(x,z,microNearest);
-  roadDistances[index]=microNearest;microRelief[index]=micro;heights[index]=Math.max(0,height+micro);positions.push(x,-.13+heights[index],z);
+  roadDistances[index]=microNearest;microRelief[index]=micro;const vertexGradeLimit=Math.max(0,nearest-flatRoadClearance)*maxRoadsideGrade;heights[index]=Math.max(0,Math.min(height+micro,vertexGradeLimit));positions.push(x,-.13+heights[index],z);
  }
  for(let iz=0;iz<segments;iz++)for(let ix=0;ix<segments;ix++){
   const x=-extent+(ix+.5)*step,z=-extent+(iz+.5)*step;
@@ -67,7 +67,8 @@ export function createLandscapeApronPlan({roads=[],extent=1600,segments=160,seed
   const gx=(x+extent)/step,gz=(z+extent)/step,ix=Math.min(segments-1,Math.floor(gx)),iz=Math.min(segments-1,Math.floor(gz)),tx=gx-ix,tz=gz-iz;
   const coarse=interpolateGrid(heights,gx,gz,ix,iz,tx,tz),coarseMicro=interpolateGrid(microRelief,gx,gz,ix,iz,tx,tz),nearest=interpolateGrid(roadDistances,gx,gz,ix,iz,tx,tz);
   const detailed=clamp(coarse+sampleMicroRelief(x,z,nearest)-coarseMicro,0,maxRelief+detailMaxRelief+1.15);
-  const roadGradeLimit=Math.max(0,nearest-flatRoadClearance)*maxRoadsideGrade;
+  let exactNearest=Infinity;for(const road of roadIndex.get(cellKey(x,z))||[])exactNearest=Math.min(exactNearest,distanceToRoadEnvelope(x,z,road));
+  const roadGradeLimit=Number.isFinite(exactNearest)?Math.max(0,exactNearest-flatRoadClearance)*maxRoadsideGrade:Infinity;
   return Math.min(detailed,roadGradeLimit);
  };
  return Object.freeze({positions:Object.freeze(positions),indices:Object.freeze(indices),segments,extent,vertexCount:(segments+1)**2,triangleCount:indices.length/3,heightAt,coarseHeightAt,detailExtent,detailMaxRelief,maxRelief,maxRoadsideGrade,landform,roadCandidateChecks});
