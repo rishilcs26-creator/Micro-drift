@@ -18,3 +18,12 @@ The scheduler is an isolated, regression-tested foundation. It is not yet wired 
 
 ## Validation
 `tests/mspChunkLifecycle.test.mjs` covers deterministic priority ordering, capacity, cancellation, stale completion rejection, pin/unpin, unload/reload races, immutable snapshots and invalid budgets.
+
+
+## First streamed-layer integration — Build 599
+
+- `src/mspTerrainLodLifecycle.js` connects the lifecycle scheduler to the existing 100 regional terrain LOD meshes per destination.
+- Each active mesh has a stable `mapId:terrain:chunkId:lod:level` lifecycle key. A replacement generation is loaded before the old resident generation is released, using two spare resident slots alongside the 100 active chunks.
+- Existing terrain LOD generation remains capped at two replacement builds per physics tick. The existing `applyTerrainChunk` callback remains the Three.js mesh/resource owner and disposes the replaced geometry; the scheduler owns state and tokens, not GPU payloads.
+- Runtime diagnostics expose resident/loading/unloading counts through `terrainChunkLifecycle`. Tests cover initial residency, replacement ordering, failed replacement rollback and invalid capacities.
+- Scope boundary: this manages terrain LOD mesh generations, not player-distance chunk streaming or other world layers. Roads, architecture, vegetation, collision and asset disposal remain separate integration stages.
