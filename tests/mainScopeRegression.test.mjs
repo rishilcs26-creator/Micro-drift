@@ -183,6 +183,13 @@ test('road surface elevation profile is initialized in parent scope before road-
 });
 
 
+test('MSP road graph is built from selected open-world centreline data and exposed in runtime diagnostics',()=>{
+  assert.match(main,/createMspRoadGraph/);
+  assert.match(main,/roads:trackData\\.roads/);
+  assert.match(main,/roadGraph:openWorldRoadGraph/);
+  assert.match(main,/roadGraphBuildMs/);
+});
+
 test('MSP terrain LOD lifecycle uses the spatial generation adapter',()=>{
   assert.match(main,/mspTerrainLodLifecycle/);
   assert.match(main,/build-600-spatial-terrain-chunk-keys-1/);
