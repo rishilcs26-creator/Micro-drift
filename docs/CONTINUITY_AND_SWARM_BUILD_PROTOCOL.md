@@ -639,3 +639,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - PR #849 merged as `b2aa88b46255c848ea3d763c74504fad55d6f61e`.
 - Exact-commit Pages deployment run `52914232862` is queued/in progress at this handoff; do not report publication until it succeeds.
 - The change differentiates regional grass colour families and blade silhouettes while retaining instancing and the existing wind shader. Browser visual inspection and target-PC profiling remain pending.
+
+
+## Build 542 — destination facade release integration
+
+- Reapplies the eleven destination-specific facade window families on the latest main release head.
+- Keeps ribbon, panoramic, punched, vertical, clerestory, bay, corner, arched, industrial, farm and slit glazing systems, including shared-material frames, lintels, sills, mullions and entry portals.
+- Preserves destination palette identity through architecture LOD cells and the existing instanced static-box batcher.
+- Exact-head CI is required before merge; runtime visual review and target-PC performance profiling remain outstanding.
