@@ -627,3 +627,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Exact-head regression validation required before merge; GPU-driver memory release and target-PC runtime impact still require browser/hardware verification.
 
 - Exact-head validation passed for `927b5e8f1dff74377ba5bb6435d568d4c9753a02`; merged as `6df1422f6f67853979d7eba03f71201b8c803069`; GitHub Pages deployment run `52913717918` succeeded.
+
+
+## Build 538 — destination facade window integration
+
+- Rebased the eleven destination-specific facade window families on the latest main, including terrain scheduler and skeleton teardown integrations.
+- Keeps ribbon, panoramic, punched, vertical, clerestory, bay, corner, arched, industrial, farm and slit window profiles, with dimension-scaled glazing, frames, lintels, sills, mullions and entry portals.
+- Destination palette identity is carried through architecture LOD cells; repeated facade parts continue through the instanced static-box batcher.
+- Exact-head regression and merge are required before this refreshed integration is considered complete. Runtime visual inspection and target-PC performance profiling remain outstanding.
