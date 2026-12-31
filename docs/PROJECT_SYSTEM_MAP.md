@@ -1310,3 +1310,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The shared instanced grass material uses a neutral base colour and destination-authored per-instance palette; blade geometry is generated from the selected profile.
 - Existing wind shader, spatial-cell batching and PC/mobile instance budgets are preserved.
 - Exact-head full regression validation passed on `786b7bfcef76823b827eaf9c083618c073b761d0`; browser visual inspection and target-PC vegetation performance profiling remain pending.
+
+
+## Build 542 — destination facade release integration
+
+- Reapplies the eleven destination-specific facade window families on the latest main release head.
+- Keeps ribbon, panoramic, punched, vertical, clerestory, bay, corner, arched, industrial, farm and slit glazing systems, including shared-material frames, lintels, sills, mullions and entry portals.
+- Preserves destination palette identity through architecture LOD cells and the existing instanced static-box batcher.
+- Exact-head CI is required before merge; runtime visual review and target-PC performance profiling remain outstanding.
