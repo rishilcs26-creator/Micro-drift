@@ -1340,3 +1340,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Added water profiles for all eleven destinations with distinct pool colour, roughness, opacity, ripple intensity/scale, stream-bank/shore/rock colours, foam and waterfall response.
 - The existing shared stream, pool and cascade meshes remain unchanged; only the materials and ripple shader uniforms are profile-driven.
 - No extra water mesh or draw-call layer is introduced. Runtime visual inspection and target-PC performance profiling remain required.
+
+
+## Build 536 — destination-specific water materials
+
+- Eleven regional water profiles now drive pool colour, roughness, opacity, ripple intensity/scale, stream-bank/shore/rock colours, foam and waterfall response.
+- The existing stream, pool and cascade meshes and shader paths are retained; this changes material response without adding a new geometry layer.
+- Exact-head full regression validation passed on `24a02baadcd935a70b35735060cf347dca796708`; browser visual inspection and target-PC water rendering/performance profiling remain pending.
