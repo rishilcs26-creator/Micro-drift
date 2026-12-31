@@ -4,6 +4,8 @@ import {MAPS,buildOpenWorldGeometry} from '../src/maps.js';
 import {createScenicStopPlan} from '../src/openWorldScenicStops.js';
 import {createOpenWorldOuterSettlementDiscoveryStops} from '../src/openWorldOuterSettlementDiscoveryStops.js';
 import {createOpenWorldRemoteTrailDiscoveryStops} from '../src/openWorldRemoteTrailDiscoveryStops.js';
+import {createOpenWorldDiscoveryPlan} from '../src/openWorldDiscoveries.js';
+import {createOpenWorldDiscoveryLandmarkPlan} from '../src/openWorldDiscoveryLandmarks.js';
 
 function makePlan(map,index){
  const world=buildOpenWorldGeometry(map);
@@ -46,4 +48,14 @@ test('remote lookout placement rejects malformed or incomplete trail plans',()=>
  assert.throws(()=>createOpenWorldRemoteTrailDiscoveryStops({trails:[]}),TypeError);
  assert.throws(()=>createOpenWorldRemoteTrailDiscoveryStops({trails:Array.from({length:8},()=>({kind:'wrong',points:[[0,0],[1,1]],width:6}))}),TypeError);
  assert.throws(()=>createOpenWorldRemoteTrailDiscoveryStops({trails:Array.from({length:8},()=>({kind:'remote-scenic-trail',points:[[0,0],[1,1],[2,2],[3,3],[4,4]],width:6})),minSpacing:40}),RangeError);
+});
+
+test('remote lookouts extend the stable discovery journal and landmark plan to nineteen sites',()=>{
+ const {inner,outer,remote}=makePlan(MAPS.desk,0),stops=[...inner.stops,...outer.stops,...remote.stops];
+ const discoveries=createOpenWorldDiscoveryPlan({stops,destinationId:'desk'}).discoveries;
+ const landmarks=createOpenWorldDiscoveryLandmarkPlan({stops,discoveries});
+ assert.equal(discoveries.length,19);
+ assert.equal(landmarks.sites.length,19);
+ assert.equal(discoveries[11].title,remote.stops[0].remoteTrailName);
+ assert.equal(discoveries[18].title,remote.stops[7].remoteTrailName);
 });
