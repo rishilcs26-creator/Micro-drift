@@ -5,6 +5,10 @@ import { MAPS, buildOpenWorldGeometry } from '../src/maps.js';
 import { getOpenWorldBiomeProfile } from '../src/openWorldBiomeProfiles.js';
 import { getOpenWorldDestinationProfile } from '../src/openWorldDestinationProfiles.js';
 import { distanceToRoadEnvelope } from '../src/openWorldRoadSafety.js';
+import { auditOpenWorldRoadGrades } from '../src/openWorldRoadGradeAudit.js';
+import { auditOpenWorldRoadCorridors } from '../src/openWorldRoadCorridorAudit.js';
+import { auditOpenWorldRoadSurfaceClearance } from '../src/openWorldRoadSurfaceClearanceAudit.js';
+import { getRoadSurfaceElevationProfile } from '../src/roadSurfaceElevation.js';
 
 const roads=[{x:0,z:0,yaw:0,length:420,width:36},{x:260,z:180,yaw:Math.PI/2,length:300,width:34}];
 test('apron creates bounded kilometre-scale indexed terrain',()=>{
@@ -97,6 +101,16 @@ test('all eleven destinations keep their complete road networks on the shared re
   const layout=buildOpenWorldGeometry(MAPS[id]);
   const terrain=createLandscapeApronPlan({roads:layout.roads,extent:5000,segments:512,seed:ids.indexOf(id)+211,roadClearance:34,maxRelief:getOpenWorldBiomeProfile(id).relief,edgeFade:620,detailExtent:520,detailSeed:ids.indexOf(id)+73,detailRoadClearance:34,detailMaxRelief:13,landform:getOpenWorldDestinationProfile(id).landform});
   assert.equal(terrain.extent,5000,id+' terrain extent');
+  const grades=auditOpenWorldRoadGrades(layout.roads,terrain.heightAt,{sampleSpacing:20,roadElevation:0,maxLongitudinalGrade:.12,maxCrossfall:.16});
+  assert.equal(grades.violationCount,0,id+' roads must remain flat and level against the authoritative wheel-contact terrain sampler');
+  assert.equal(grades.maximumTerrainOffset,0,id+' road wheel paths must share the flat datum');
+  const clearance=auditOpenWorldRoadSurfaceClearance(layout.roads,terrain.heightAt,getRoadSurfaceElevationProfile(true),{sampleSpacing:20,minClearance:.001});
+  assert.equal(clearance.violationCount,0,id+' asphalt, shoulder and earthwork must clear the terrain surface');
+  assert.ok(clearance.minimumClearance>=.001,id+' road layers must remain above the terrain mesh');
+  const corridors=auditOpenWorldRoadCorridors(layout.roads,terrain.heightAt,{sampleSpacing:40,roadElevation:0,lateralOffsets:[0,4,8,16,24,32,48,64,80],maxLateralGrade:.35});
+  assert.equal(corridors.roadCount,layout.roads.length,id+' every valid road corridor must be sampled');
+  assert.ok(corridors.maxLateralGrade<=.35,id+' roadside terrain must tie into the road without an excessive lateral grade');
+
   assert.equal(terrain.maxRelief,getOpenWorldBiomeProfile(id).relief,id+' regional relief');
   assert.ok(layout.roads.length>30,id+' road graph must be represented');
   assert.ok(layout.regionalRoads.outerRadius>=4300,id+' regional loop should reach the outer region');
