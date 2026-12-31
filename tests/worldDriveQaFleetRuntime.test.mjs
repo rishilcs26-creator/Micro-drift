@@ -132,7 +132,7 @@ test('full-world biome survey samples all 1,681 deterministic terrain cells acro
 
 test('QA fleet applies each destination terrain surface sampler to isolated vehicle physics',()=>{
  const mapIds=Object.keys(MAPS),engines=[];
- const runtime=createWorldDriveQaFleetRuntime({mapIds,agentsPerMap:1,maxStepsPerTick:mapIds.length,maxMillisecondsPerTick:1000,engineFactory:()=>{const engine=fakeEngineFactory()();engines.push(engine);return engine;}});
+ const runtime=createWorldDriveQaFleetRuntime({mapIds,agentsPerMap:1,maxStepsPerTick:12,maxMillisecondsPerTick:1000,engineFactory:()=>{const engine=fakeEngineFactory()();engines.push(engine);return engine;}});
  const result=runtime.tickOnce(mapIds.length);
  assert.equal(result.processed,mapIds.length);
  assert.equal(engines.length,mapIds.length);

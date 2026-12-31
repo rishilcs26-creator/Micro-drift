@@ -52,6 +52,7 @@ import {sampleVehicleVisualGroundOffset} from './vehicleGrounding.js?v=terrain-g
 import { createImportedMapHeightSampler } from './importedMapHeightfields.js?v=rebuild-map-heightfield-boundary-1';
 import { createWorldTerrainBundle } from './worldTerrainBundle.js?v=world-terrain-bundle-1';
 import { createWorldCollisionBundle } from './worldCollisionBundle.js?v=world-collision-bundle-1';
+import { createWorldRuntimeBundle } from './worldRuntimeBundle.js?v=world-runtime-bundle-1';
 
 const ACTIVE_MAPS=IMPORTED_MAPS;
 const DESTINATION_LOOP=createDestinationLoop(Object.keys(IMPORTED_MAPS));
@@ -343,7 +344,7 @@ let stuntRamp=null,stuntRamps=[];
 let activeMapId=ACTIVE_MAPS[playerPreferences.map]?playerPreferences.map:Object.keys(ACTIVE_MAPS)[0];
 let builtWorldMapId=null;
 const OPEN_WORLD_TERRAIN_LOD_BUILD_BUDGET=Object.freeze({maxBuilds:2,maxBuildBytes:4718592,maxMillisecondsPerTick:3});
-let activeWorldTerrainBundle=null;
+let activeWorldTerrainBundle=null,activeWorldRuntimeBundle=null;
 let openWorldTerrainPlan=null,openWorldTerrainHeightSampler=null,openWorldTerrainLod=null,openWorldTerrainLodMeshes=new Map(),openWorldTerrainLodApply=null,openWorldTerrainLifecycle=null,openWorldRoadGradeReport=null,openWorldRoadNetworkReport=null,openWorldRoadGraph=null,openWorldRoadGraphBuildMs=0,openWorldRoadCorridorReport=null,openWorldRoadSurfaceReport=null,openWorldWaterNetworkReport=null;
 let openWorldLoopGates=null;
 const destinationLoopGateDetector=createDestinationLoopGateDetector();
@@ -979,7 +980,7 @@ function buildWorld() {
   let mountainPlan=null,mountainBelt=null,mountainProfile=null;
   qaFleetRuntime?.clearMapCollisionQueries();
   qaFleetRuntime?.clearMapTerrainSamplers();
-  persistOpenWorldMapAudits();openWorldAuditMapId=null;activeWorldTerrainBundle?.dispose();activeWorldTerrainBundle=null;openWorldTerrainHeightSampler=null;openWorldTerrainLod=null;openWorldTerrainLodMeshes=new Map();openWorldTerrainLodApply=null;openWorldTerrainLifecycle=null;openWorldRoadGradeReport=null;openWorldRoadNetworkReport=null;openWorldRoadGraph=null;openWorldRoadGraphBuildMs=0;openWorldRoadCorridorReport=null;openWorldRoadSurfaceReport=null;openWorldWaterNetworkReport=null;
+  persistOpenWorldMapAudits();openWorldAuditMapId=null;activeWorldRuntimeBundle?.dispose();activeWorldRuntimeBundle=null;activeWorldTerrainBundle=null;activeWorldCollisionBundle=null;openWorldTerrainHeightSampler=null;openWorldTerrainLod=null;openWorldTerrainLodMeshes=new Map();openWorldTerrainLodApply=null;openWorldTerrainLifecycle=null;openWorldRoadGradeReport=null;openWorldRoadNetworkReport=null;openWorldRoadGraph=null;openWorldRoadGraphBuildMs=0;openWorldRoadCorridorReport=null;openWorldRoadSurfaceReport=null;openWorldWaterNetworkReport=null;
   OPEN_WORLD_ROADSIDE_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_RETAINING_WALL_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_ROAD_CUT_COLLIDERS={segments:[],circles:[]};
@@ -2540,6 +2541,8 @@ function buildWorld() {
     createSpatialGrid:createCollisionSpatialGrid,createQueryView:createCollisionSpatialGridQueryView
   });
   Object.assign(OPEN_WORLD_COLLISION_QUERY,activeWorldCollisionBundle.query);
+  activeWorldRuntimeBundle=createWorldRuntimeBundle({mapId:map.id,scene,terrain:activeWorldTerrainBundle,collision:activeWorldCollisionBundle});
+  if(!activeWorldRuntimeBundle.ready)throw new Error('World runtime bundle failed destination readiness validation');
   if(openWorldLayout)qaFleetRuntime?.setMapCollisionQuery(map.id,{spatialGrid:createCollisionSpatialGridQueryView(OPEN_WORLD_COLLISION_QUERY.spatialGrid),dynamicSegments:[],dynamicCircles:[]});
 }
 

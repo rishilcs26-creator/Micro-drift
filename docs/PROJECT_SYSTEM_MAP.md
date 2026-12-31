@@ -1964,3 +1964,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Dynamic traffic updates now route through the active bundle without rebuilding the static broadphase. Replacing a world disposes the prior bundle and clears its dynamic references.
 - This is a per-world ownership boundary, not yet a fully staged atomic world swap; the existing global query consumers and scene construction remain to be migrated before live destination transitions are safe.
 - Added tests for static/dynamic separation, stable broadphase identity, disposal and invalid contracts.
+
+
+## Rebuild slice — destination runtime bundle
+
+- Added `createWorldRuntimeBundle` to validate and group a destination's scene, terrain bundle and collision bundle under one map identity. A destination reports ready only while both terrain and collision ownership remain live and the collision broadphase is queryable.
+- Integrated final readiness validation after collision broadphase construction in `buildWorld()`. The bundle owns terrain/collision teardown; the existing `worldSceneScope` remains the sole owner of Three.js scene disposal to preserve resource traversal and deduplication.
+- Destination teardown now disposes the aggregate runtime bundle, then clears its subsystem references before rebuilding. This consolidates ownership without changing physics, terrain values, collider data, imported model geometry or rendering algorithms.
+- Added tests for matching map identity, readiness and idempotent subsystem disposal. Updated terrain source assertions for the extracted terrain bundle and kept the QA map sweep's processing budget explicit.
+- This aggregate is currently created by the existing synchronous `buildWorld()` path. It is a readiness/ownership boundary, not a claim that the nine destinations can yet be atomically staged or traversed seamlessly.

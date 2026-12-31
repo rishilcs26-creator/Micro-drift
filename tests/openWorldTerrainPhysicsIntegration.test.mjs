@@ -6,9 +6,9 @@ import {readFile} from 'node:fs/promises';
 test('player vehicle consumes the shared terrain height sampler and mountain heightfield',async()=>{
  const biome=getOpenWorldBiomeProfile('attic');
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- assert.match(main,/openWorldTerrainHeightSampler=apron\.heightAt/);
+ assert.match(main,/baseHeightAt:openWorldTerrainHeightSampler/);
  assert.match(main,/sampleContinuousMountainBeltHeight/);
- assert.match(main,/Math\.max\(apronHeightAt\?\.\(x,z\)\?\?0,sampleContinuousMountainBeltHeight\(mountainBelt,x,z\)\)/);
+ assert.match(main,/detailHeightAt:\(x,z\)=>sampleContinuousMountainBeltHeight\(mountainBelt,x,z\)/);
  assert.match(main,/angularSegments:384,radialSegments:64/);
  assert.match(main,/roads:trackData\.roads,roadClearance:34,roadBlend:76/);
  assert.match(main,/treeCount:biome\.trees,extent:4300/);
@@ -42,6 +42,6 @@ test('regional terrain uses player-centred multi-resolution chunks over the shar
  assert.match(main,/return previousGeometry/);
  assert.match(main,/openWorldTerrainLod\.updateBudgeted\(sim\.x,sim\.z,OPEN_WORLD_TERRAIN_LOD_BUILD_BUDGET\)/);
  assert.match(main,/OPEN_WORLD_TERRAIN_LOD_BUILD_BUDGET=Object\.freeze\(\{maxBuilds:2,maxBuildBytes:4718592,maxMillisecondsPerTick:3\}\)/);
- assert.match(main,/openWorldTerrainHeightSampler=apron\.heightAt/);
+ assert.match(main,/baseHeightAt:openWorldTerrainHeightSampler/);
  assert.match(main,/terrainHeightAt:sampleOpenWorldGroundHeight/);
 });
