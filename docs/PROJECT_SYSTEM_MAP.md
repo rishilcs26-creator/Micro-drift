@@ -1598,3 +1598,14 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Inner-district POI placement precomputes road centreline endpoints and AABBs once, then uses AABB lower bounds to skip exact point-to-segment checks that cannot beat the current nearest-road distance. Selection semantics remain exact; immutable `poiPlacementStats` report distance checks and the former naive upper bound.
 - Added an integration regression that constructs all eleven actual destination geometries and checks valid road segments, connected road components, four inner POIs and the deterministic 2,025-site search.
 - Grade separation remains a limitation: current road records do not carry bridge/tunnel layer metadata, so geometric crossings are treated as at-grade. Browser visual review and target-PC build-time/memory profiling remain required.
+
+
+## Build 582 — terrain-aware generated-road QA with live-world collision binding
+
+- Replace compact circuit following with deterministic per-agent plans over every generated open-world road ribbon. Closed roads loop; open connectors are traversed in both directions. Actual ribbon widths drive lane following, lateral probes, off-road classification and recovery.
+- Persist route identity and expose route index/kind/width telemetry. Keep destination-specific surfaceAt and exact rendered ground-contact height/surface callbacks for each isolated QA engine.
+- Implement setMapCollisionQuery/clearMapCollisionQueries in the fleet runtime. The selected map's rendered static grid is supplied through a separate query view with independent query epochs/WeakMap state; authored route colliders are preserved and merged.
+- Clear stale collision and terrain bindings on world rebuild. Report rendered-world-static-grid versus route-geometry collision steps separately.
+- Preserve 2,200 logical agents, six driving profiles, adaptive idle budgets, checkpoints and the 41 × 41 analytical biome survey.
+- Scope: only the currently built destination receives its rendered static grid; other destinations receive generated-road and analytical survey QA until selected. This is not simultaneous full-collider coverage across all eleven maps. Browser driving feel and target-PC CPU/memory profiling remain outstanding.
+- Add route-plan coverage for all eleven destinations and regression tests for collision-query isolation, ground-contact sampling, route preservation, binding lifecycle, telemetry and checkpoint compatibility. Exact-head CI and Pages deployment required.
