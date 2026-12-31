@@ -631,3 +631,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Exact-head validation passed for `927b5e8f1dff74377ba5bb6435d568d4c9753a02`; merged as `6df1422f6f67853979d7eba03f71201b8c803069`; GitHub Pages deployment run `52913717918` succeeded.
 
 - Build 536 rebases the PC-tiered PBR texture work onto latest main after concurrent integration advanced the base again. Previous exact-head validation passed on `4480682403132afe9e06f977fe04e194b0912e52`, but this new head requires fresh validation.
+
+
+## Build 533 — biome ground-cover visuals merged
+
+- Exact-head syntax and full regression validation passed on `786b7bfcef76823b827eaf9c083618c073b761d0` (run `52914149166`).
+- PR #849 merged as `b2aa88b46255c848ea3d763c74504fad55d6f61e`.
+- Exact-commit Pages deployment run `52914232862` is queued/in progress at this handoff; do not report publication until it succeeds.
+- The change differentiates regional grass colour families and blade silhouettes while retaining instancing and the existing wind shader. Browser visual inspection and target-PC profiling remain pending.
