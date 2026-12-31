@@ -222,7 +222,7 @@ Repository inventory at the time this map was authored: **216 JavaScript source 
 - Night road marker posts use bounded circle proxies derived from the exact marker plan, capped at 520 per destination.
 - Mountain-stream stones use scale-derived circle proxies, capped at 256 per destination, and are generated from the same stream-detail plan as visible rocks.
 - Both collider sets reset on map rebuild and enter only the open-world player collision set. Tests cover geometry alignment, malformed records, caps, reset and runtime wiring.
-- Building foundations, barriers, bridge supports, retaining walls, road-cut banks, drainage headwalls, delineators, lamps, scenic-stop rails and discovery plinths are also covered by plan-derived collision proxies. Full terrain, water-boundary and all-prop collision continuity remain audit items.
+- Building foundations, barriers, bridge supports, retaining walls, road-cut banks, drainage headwalls, road reflectors, lamps, scenic-stop rails and discovery plinths are covered by plan-derived collision proxies. Full-scale road delineators share the exact immutable plan used for their visible meshes; open-world mode adds bounded 0.24 m collision circles (up to 160 per destination) to the static spatial grid. Full terrain, water-boundary and all-prop collision continuity remain audit items.
 
 
 ## Current scale and world-density audit
@@ -1545,3 +1545,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Scope boundary: biome-envelope height/slope probes are deterministic analytical estimates, not the exact rendered apron/mountain heightfield, not a physical car traversal and not a generated scenery/settlement collision test. Those require a separate exact-heightfield/collider harness and target-browser validation.
 - Survey planning is lazy per map, uses the existing 4 ms desktop / 1.5 ms mobile idle budget and does not share player physics. The existing 2,200-agent fleet cardinality and six handling profiles are unchanged.
 - Add unit tests for grid coverage/order, grade/surface sampling, invalid data and full 1,681-cell runtime convergence. Exact-head regression and Pages deployment required; target-PC CPU/frame-time profiling remains outstanding.
+
+
+## Build 574 — full-scale road delineator collision integration
+
+- Create one deterministic road-delineator plan per world build and pass the same immutable posts to rendering and collision generation, preventing visual/collision coordinate drift.
+- In open-world mode only, convert up to 160 posts into 0.24 m collision circles and add them to the static spatial collision grid. Reset the set on every map rebuild; classic race retains its existing collision path.
+- Validate plan parity, mesh count, collider radius/kind/cap, open-world gating, reset behaviour and broadphase insertion. This closes the visible-post/no-collider gap but does not prove in-browser collision feel or target-PC performance.
