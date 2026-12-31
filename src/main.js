@@ -3805,7 +3805,7 @@ function updateOpenWorldWeather(dt){
   const roadMarkingMaterials=getWorldEnvironmentState('roadMarkingMaterials')??[];if(roadMarkingMaterials.length){
     const response=sampleOpenWorldRoadMarkingResponse({nightBlend:roadMarkingNightBlend,wetness:weather.wetness,rainIntensity:weather.rainIntensity});
     const wetTint=new THREE.Color(0x8299a6);
-    for(const entry of roadMarkingMaterials){entry.material.color.copy(entry.baseColor).lerp(wetTint,response.wetTint);entry.material.emissive.copy(entry.baseColor);entry.material.emissiveIntensity=response.emissiveIntensity;entry.material.roughness=response.roughness;}
+    for(const entry of roadMarkingMaterials){entry.material.color.setHex(0xffffff).lerp(wetTint,response.wetTint);entry.material.emissive.copy(entry.baseColor);entry.material.emissiveIntensity=response.emissiveIntensity;entry.material.roughness=response.roughness;}
   }
   if(scene.fog&&weatherBaseFog){
     let nightBlend=0;
