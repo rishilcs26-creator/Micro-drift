@@ -1,3 +1,4 @@
+import { applyImportedMapAssetTransform } from './importedMapAssetTransform.js?v=rebuild-imported-map-transform-1';
 import { updateVehicleWheelPresentation } from './vehicleWheelPresentation.js?v=rebuild-wheel-presentation-1';
 import { createFrameScheduler } from './runtimeFrameScheduler.js?v=rebuild-frame-scheduler-1';
 import { runRuntimeBootSequence } from './runtimeBootSequence.js?v=rebuild-runtime-boot-1';
@@ -932,12 +933,9 @@ function loadImportedMapGeometry(map,targetScene){
  importedMapAssetLoader.load(map.geometryAsset,gltf=>{
   if(generation!==importedMapAssetLoadGeneration||scene!==targetScene){disposeSceneResources(gltf.scene);return;}
   const root=gltf.scene;root.name='imported-3mf-world-'+map.id;
-  // Imported 3MF vertices remain in source millimetres and Z-up coordinates.
-  // Convert them to the game world (metres, Y-up) before measuring or rendering.
-  root.rotation.x=-Math.PI/2;
-  root.scale.setScalar(6.25);
-  root.updateMatrixWorld(true);
-  root.userData.importedMapTransform={sourceUnits:'millimetres',worldUnits:'metres',metresPerSourceUnit:6.25,sourceUpAxis:'Z',worldUpAxis:'Y'};
+  // Preserve the authored imported-map dimensions and orientation. Do not fit
+  // the map to a preview box or apply camera-distance / mobile-quality scaling.
+  applyImportedMapAssetTransform(root);
   const layerCounts={rendered:0,terrain:0,roads:0,trails:0,other:0,triangles:0};
   root.traverse(node=>{
    if(!node.isMesh)return;

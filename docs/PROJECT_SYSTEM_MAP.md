@@ -1874,3 +1874,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Strengthened the imported heightfield regression to assert strong elevation suppression at the road centre while preserving the natural terrain sample away from roads.
 - Wheel presentation now receives the exact existing `steerVisual` value from the main loop, preserving the original visual steering calculation without changing the physics snapshot.
 - Imported 3MF map geometry remains loaded as source geometry with its existing root transform; this slice does not normalize, downscale, or replace map meshes. Source dimensions remain an explicit invariant for subsequent map-loader work.
+
+
+## Rebuild slice — imported-map source transform contract
+
+- Extracted the existing imported 3MF root transform into `src/importedMapAssetTransform.js` and made the source-to-world scale (6.25) an explicit invariant.
+- The loader applies only the existing Z-up to Y-up rotation and the established 6.25 transform. It does not compute a bounding-box fit, scale against the viewport, or substitute preview dimensions.
+- The transform adapter preserves the original root and child mesh/geometry references; it only applies the established root transform and records `autoFit: false` diagnostics.
+- Added tests for the exact scale, axis conversion, geometry identity preservation, matrix update and invalid-root rejection. This guards against accidental downscaling in later world-loader rebuild work.
