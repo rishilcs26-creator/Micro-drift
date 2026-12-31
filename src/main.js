@@ -123,7 +123,7 @@ import { buildBridgePortalDetails } from './roadBridgePortalDetail.js?v=build-55
 import { createOpenWorldBridgeColliders } from './openWorldBridgeCollision.js?v=road-bridge-pier-colliders-1';
 import { buildRoadsideLighting, createRoadsideLightingPlan } from './roadsideLighting.js?v=track-markings-1&build-489-shared-lamp-plan-1';
 import { createOpenWorldRoadsideLampColliders } from './openWorldRoadsideLampCollision.js?v=build-489-roadside-lamp-collisions-1';
-import { buildRoadDelineators } from './roadDelineators.js?v=track-markings-1';
+import { buildRoadDelineators, createRoadDelineatorPlan } from './roadDelineators.js?v=track-markings-1&open-world-delineator-collision-plan-1';
 import { buildRoadBarriers, createRoadBarrierPlan } from './openWorldRoadInfrastructure.js?v=full-scale-road-infrastructure-1';
 import { createOpenWorldBarrierColliders } from './openWorldBarrierCollision.js?v=road-safety-barrier-colliders-1';
 import { createRoadEarthworkPlan } from './openWorldRoadEarthworks.js?v=full-scale-road-earthworks-1';
@@ -337,6 +337,7 @@ let OPEN_WORLD_RETAINING_WALL_COLLIDERS={segments:[],circles:[]};
 let OPEN_WORLD_ROAD_CUT_COLLIDERS={segments:[],circles:[]};
 let OPEN_WORLD_DRAINAGE_HEADWALL_COLLIDERS={segments:[],circles:[]};
 let OPEN_WORLD_ROAD_REFLECTOR_COLLIDERS={segments:[],circles:[]};
+let OPEN_WORLD_ROAD_DELINEATOR_COLLIDERS={segments:[],circles:[]};
 let OPEN_WORLD_ROADSIDE_LAMP_COLLIDERS={segments:[],circles:[]};
 let OPEN_WORLD_SCENIC_STOP_COLLIDERS={segments:[],circles:[]};
 let OPEN_WORLD_TRAFFIC_COLLIDERS={segments:[],circles:[]};
@@ -904,6 +905,7 @@ function buildWorld() {
   OPEN_WORLD_ROAD_CUT_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_DRAINAGE_HEADWALL_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_ROAD_REFLECTOR_COLLIDERS={segments:[],circles:[]};
+  OPEN_WORLD_ROAD_DELINEATOR_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_ROADSIDE_LAMP_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_SCENIC_STOP_COLLIDERS={segments:[],circles:[]};
   OPEN_WORLD_TRAFFIC_COLLIDERS={segments:[],circles:[]};
@@ -1920,8 +1922,10 @@ function buildWorld() {
   OPEN_WORLD_ROADSIDE_LAMP_COLLIDERS=createOpenWorldRoadsideLampColliders(roadsideLampPlan);
   buildRoadsideLighting({roads:trackData.roads,plan:roadsideLampPlan,addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(scene,w,h,d,material,x,y,z,rx,ry,rz),mat});
   // Build 2.39: reflective route-edge delineators improve corner/road readability.
-  // Posts are placed outside the shoulder and remain scenery-only (no colliders).
-  buildRoadDelineators({roads:trackData.roads,accent:map.accent,addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(scene,w,h,d,material,x,y,z,rx,ry,rz),mat});
+  // Reuse one deterministic plan for visible meshes and open-world collision proxies.
+  const delineatorPlan=createRoadDelineatorPlan(trackData.roads);
+  if(openWorldLayout)OPEN_WORLD_ROAD_DELINEATOR_COLLIDERS=createOpenWorldRoadReflectorColliders({posts:delineatorPlan},{radius:.24,maxPosts:160});
+  buildRoadDelineators({roads:trackData.roads,plan:delineatorPlan,accent:map.accent,addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(scene,w,h,d,material,x,y,z,rx,ry,rz),mat});
   // Full-scale free-drive roads receive restrained steel safety barriers on
   // selected longer stretches; their steel rails are physical roadside boundaries.
   if(openWorldLayout){
@@ -2408,6 +2412,7 @@ function buildWorld() {
       ...OPEN_WORLD_ROADSIDE_COLLIDERS.circles,
       ...OPEN_WORLD_RETAINING_WALL_COLLIDERS.circles,
       ...OPEN_WORLD_ROAD_REFLECTOR_COLLIDERS.circles,
+      ...OPEN_WORLD_ROAD_DELINEATOR_COLLIDERS.circles,
       ...OPEN_WORLD_SCENIC_STOP_COLLIDERS.circles,
       ...OPEN_WORLD_ROADSIDE_LAMP_COLLIDERS.circles,
       ...OPEN_WORLD_BARRIER_COLLIDERS.circles,
