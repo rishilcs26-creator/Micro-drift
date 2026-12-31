@@ -936,3 +936,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Add regression tests for macro+micro composition, per-surface sampling, dynamic heightfield replacement, classic-race isolation, invalid coordinates and production engine wiring. Refresh both entrypoint cache tokens.
 - Current main contains Build 576 delineator collision, Build 577 stream-bank collision and broadphase diagnostics, and Build 578 surface-aware QA. Build 578 exact-head regression passed; its mainline deployment is tracked separately.
 - Exact-head full regression and exact-commit Pages deployment required for Build 580. Browser tyre feel and target-PC profiling remain unverified.
+
+
+## Build 579 — regional map bulk-build and spatial QA
+
+- Replace the quadratic road intersection broad phase with a deterministic 128 m spatial hash, expanded segment AABBs, deduplicated/sorted candidates, exact narrow-phase intersections and a >64-cell long-segment fallback.
+- Replace repeated per-POI road endpoint reconstruction and temporary `map()` allocations with precomputed centreline segments/AABBs and exact-distance pruning. Preserve the nearest-road metric and expose placement counters.
+- Add stress tests for 1,200 separated roads and long-segment crossings, plus a real all-eleven-destination geometry/connectivity integration test.
+- Rebase on current mainline after the parallel integration wave; require full Node CI and exact-commit Pages deployment before publication.
+- Outstanding: bridge/tunnel layer semantics, actual browser map-to-map visual review, full-world physical collision QA and target-PC build-time/VRAM profiling.
