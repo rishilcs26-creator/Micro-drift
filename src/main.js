@@ -304,8 +304,7 @@ let scene, camera, renderer, car, garageDisplayRig=null, garageTurntable=null, w
 let worldInitializationStage='not-started',worldInitializationError=null,worldReady=false,launchControlsBound=false;
 let lastSpeedBlurIntensity=-1;
 
-const roadMarkingMaterials=[];
-const foliageWindMaterials=[];
+
 const openWorldVegetationVisibilityBatches=[];
 let openWorldVegetationVisibilityCursor=0,openWorldVegetationVisibilityLastUpdate=null;
 const openWorldVegetationVisibilityGate=createOpenWorldVisibilitySweepGate({minMovement:12,minIntervalMs:120});
@@ -337,9 +336,7 @@ function addOpenWorldVegetationBatch(mesh,cell,{cellSize=500,enterDistance=1800,
   return mesh;
 }
 const foliageSunDirection=new THREE.Vector3();
-const waterfallFlowMaterials=[];
-const poolRippleMaterials=[];
-const mountainStreamFlowMaterials=[];
+
 const ORIGINAL_VEHICLE_IDS=Object.freeze(['timeAttack','outlaw','kei','jdm']);
 let selectedVehicleId=ORIGINAL_VEHICLE_IDS.includes(playerPreferences.vehicle)?playerPreferences.vehicle:'timeAttack';
 let stuntRamp=null,stuntRamps=[];
@@ -997,7 +994,7 @@ function buildWorld() {
     getActiveWorldResource('collision')?.dispose();OPEN_WORLD_COLLISION_QUERY.spatialGrid=null;OPEN_WORLD_COLLISION_QUERY.dynamicSegments=[];OPEN_WORLD_COLLISION_QUERY.dynamicCircles=[];
     OPEN_WORLD_DISCOVERY_LANDMARK_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_SCENERY_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_ARCHITECTURE_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_BARRIER_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_BRIDGE_COLLIDERS={segments:[],circles:[]};
    },
-   clearRenderState:()=>{discoveryWildlife=null;discoveryWildlifeClock=0;discoveryWildlifeTime=0;foliageWindMaterials.length=0;openWorldVegetationVisibilityBatches.length=0;openWorldVegetationVisibilityCursor=0;openWorldVegetationVisibilityLastUpdate=null;openWorldVegetationVisibilityGate.reset();roadMarkingMaterials.length=0;waterfallFlowMaterials.length=0;poolRippleMaterials.length=0;mountainStreamFlowMaterials.length=0;},
+   clearRenderState:()=>{discoveryWildlife=null;discoveryWildlifeClock=0;discoveryWildlifeTime=0;openWorldVegetationVisibilityBatches.length=0;openWorldVegetationVisibilityCursor=0;openWorldVegetationVisibilityLastUpdate=null;openWorldVegetationVisibilityGate.reset();},
    disposeScene:()=>{worldSceneScope.disposeCurrent();scene=null;},
    clearTransientState:()=>{boxBatches.clear();boxMaterialCache.clear();wheels.length=0;rivalDrivers.length=0;dynamicDominoes=[];windupKey=null;skidMarkMesh=null;skidMarkIndex=0;skidMarkClock=0;}
   });
@@ -1014,7 +1011,7 @@ function buildWorld() {
   if(openWorldLayout){const roadGraphStartedAt=performance.now();openWorldRoadGraph=createMspRoadGraph({mapId:map.id,roads:trackData.roads,snapTolerance:1.5});openWorldRoadGraphBuildMs=Math.max(0,performance.now()-roadGraphStartedAt);}
   openWorldTerrainPlan=openWorldLayout?createOpenWorldTerrainPlan({halfExtent:5000,tileSize:500,baseSurface:map.offroad,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+1}):null;
   sceneryRoute=openWorldLayout?[]:map.route.map(([x,z])=>[x*MAP_WORLD_SCALE,z*MAP_WORLD_SCALE]);sceneryLaneWidth=openWorldLayout?0:map.laneWidth;sceneryPlacement=false;
-  setWorldEnvironmentState('shadowRig',null);setWorldEnvironmentState('pcCloudState',null);setWorldEnvironmentState('softGroundRutVisuals',{mesh:null,clock:0});setWorldEnvironmentState('pcCascadedShadowState',null);setWorldEnvironmentState('pcHeightFogState',null);setWorldEnvironmentState('pcTyreContactShadowState',null);setWorldEnvironmentState('pcComposerState',null);setWorldEnvironmentState('pcBloomSelectionCar',null);setWorldEnvironmentState('pcVehicleReflectionState',createPCVehicleReflectionState());setWorldEnvironmentState('mobileHeatHazeState',null);
+  setWorldEnvironmentState('shadowRig',null);setWorldEnvironmentState('pcCloudState',null);setWorldEnvironmentState('softGroundRutVisuals',{mesh:null,clock:0});setWorldEnvironmentState('roadMarkingMaterials',[]);setWorldEnvironmentState('foliageWindMaterials',[]);setWorldEnvironmentState('waterfallFlowMaterials',[]);setWorldEnvironmentState('poolRippleMaterials',[]);setWorldEnvironmentState('mountainStreamFlowMaterials',[]);setWorldEnvironmentState('pcCascadedShadowState',null);setWorldEnvironmentState('pcHeightFogState',null);setWorldEnvironmentState('pcTyreContactShadowState',null);setWorldEnvironmentState('pcComposerState',null);setWorldEnvironmentState('pcBloomSelectionCar',null);setWorldEnvironmentState('pcVehicleReflectionState',createPCVehicleReflectionState());setWorldEnvironmentState('mobileHeatHazeState',null);
   const atmosphereProfile=openWorldLayout?getOpenWorldAtmosphereProfile(map.id):null;
   scene=new THREE.Scene();worldSceneScope.adopt(scene);worldBuildContext.set('scene',scene);loadImportedMapGeometry(map,scene);scene.background=new THREE.Color(map.surface);scene.fog=openWorldLayout?new THREE.Fog(map.fog,atmosphereProfile.fogNear,atmosphereProfile.fogFar):new THREE.Fog(map.fog,650,1180);
   activeOpenWorldDiscoveries=[];discoveryScanClock=0;$('openWorldDiscoveryToast')?.classList.remove('visible');
@@ -1074,7 +1071,7 @@ function buildWorld() {
     addBox(scene,10000,.18,10000,naturalGround,0,-.22,0);
     // Full-scale lane paint gives the wide open-world asphalt a readable road hierarchy.
     const roadMarkings=createOpenWorldRoadMarkingPlan(trackData.roads,{maxRoads:8,minLength:45,dashLength:5,dashGap:13,edgeInset:.62,edgeSegmentLength:22,maxMarks:720});
-    const addMarkingBatch=(items,name,color)=>{if(!items.length)return;const geometry=new THREE.BoxGeometry(1,.025,1);const baseColor=new THREE.Color(color);const material=new THREE.MeshStandardMaterial({color:baseColor,emissive:baseColor,emissiveIntensity:.015,roughness:.82,metalness:.02});roadMarkingMaterials.push({material,baseColor:baseColor.clone()});const batch=new THREE.InstancedMesh(geometry,material,items.length);const pose=new THREE.Object3D();items.forEach((mark,index)=>{pose.position.set(mark.x,.012,mark.z);pose.rotation.y=mark.yaw;pose.scale.set(mark.width,1,mark.length);pose.updateMatrix();batch.setMatrixAt(index,pose.matrix);});batch.instanceMatrix.needsUpdate=true;batch.name=name;batch.castShadow=false;batch.receiveShadow=false;scene.add(batch);};
+    const addMarkingBatch=(items,name,color)=>{if(!items.length)return;const geometry=new THREE.BoxGeometry(1,.025,1);const baseColor=new THREE.Color(color);const material=new THREE.MeshStandardMaterial({color:baseColor,emissive:baseColor,emissiveIntensity:.015,roughness:.82,metalness:.02});getWorldEnvironmentState('roadMarkingMaterials')?.push({material,baseColor:baseColor.clone()});const batch=new THREE.InstancedMesh(geometry,material,items.length);const pose=new THREE.Object3D();items.forEach((mark,index)=>{pose.position.set(mark.x,.012,mark.z);pose.rotation.y=mark.yaw;pose.scale.set(mark.width,1,mark.length);pose.updateMatrix();batch.setMatrixAt(index,pose.matrix);});batch.instanceMatrix.needsUpdate=true;batch.name=name;batch.castShadow=false;batch.receiveShadow=false;scene.add(batch);};
     addMarkingBatch(roadMarkings.centre,'full-scale-dashed-road-centre-lines',0xd6c9a8);
     addMarkingBatch(roadMarkings.edges,'full-scale-road-edge-lines',0xbfc5c1);
     const markerPlan=createNightRoadMarkerPlan(trackData.roads,{spacing:34,maxMarkers:520,shoulderOffset:3.4});
@@ -1356,7 +1353,7 @@ function buildWorld() {
         canopyMaterial.userData.foliageWindShader=shader;
       };
       canopyMaterial.customProgramCacheKey=()=>`macro-drift-foliage-wind-leaf-translucency-species-${variant}-v2`;
-      foliageWindMaterials.push(canopyMaterial);
+      getWorldEnvironmentState('foliageWindMaterials')?.push(canopyMaterial);
       const canopyCells=partitionOpenWorldInstances(group,{cellSize:500});
       canopyCells.forEach(cell=>{
         const mesh=new THREE.InstancedMesh(canopyGeometries[variant],canopyMaterial,cell.items.length);
@@ -1402,7 +1399,7 @@ function buildWorld() {
         grassMaterial.userData.foliageWindShader=shader;
       };
       grassMaterial.customProgramCacheKey=()=>'macro-drift-roadside-grass-wind-v2';
-      foliageWindMaterials.push(grassMaterial);
+      getWorldEnvironmentState('foliageWindMaterials')?.push(grassMaterial);
       const grassGeometry=new THREE.ConeGeometry(groundCoverProfile.radius*groundCoverProfile.bladeWidthScale,.72*groundCoverProfile.height,groundCoverProfile.bladeSegments,1);
       const grassCells=partitionOpenWorldInstances(grassPlan.grass,{cellSize:500});
       const grassColor=new THREE.Color();
@@ -1456,7 +1453,7 @@ function buildWorld() {
         shrubMaterial.userData.foliageWindShader=shader;
       };
       shrubMaterial.customProgramCacheKey=()=>'macro-drift-roadside-shrub-wind-v2';
-      foliageWindMaterials.push(shrubMaterial);
+      getWorldEnvironmentState('foliageWindMaterials')?.push(shrubMaterial);
       const shrubGeometry=new THREE.IcosahedronGeometry(1,1);
       const shrubCells=partitionOpenWorldInstances(shrubPlan.shrubs,{cellSize:500});
       const shrubColor=new THREE.Color();
@@ -1505,7 +1502,7 @@ function buildWorld() {
           material.userData.foliageWindShader=shader;
         };
         material.customProgramCacheKey=()=>'macro-drift-wildflower-wind-v2';
-        foliageWindMaterials.push(material);
+        getWorldEnvironmentState('foliageWindMaterials')?.push(material);
       };
       configureFlowerWind(stemMaterial);configureFlowerWind(petalMaterial);
       const stemGeometry=new THREE.CylinderGeometry(.012,.018,.38,4);
@@ -1756,7 +1753,7 @@ function buildWorld() {
       shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nvec2 streamFlowDirection=normalize(vMountainStreamFlowDirection);\nvec2 streamCrossDirection=vec2(-streamFlowDirection.y,streamFlowDirection.x);\nfloat streamAlong=dot(vMountainStreamWorldPosition.xz,streamFlowDirection);\nfloat streamAcross=dot(vMountainStreamWorldPosition.xz,streamCrossDirection);\nfloat streamCurrentA=sin(streamAlong*uStreamScale-uStreamTime*1.7);\nfloat streamCurrentB=sin((streamAlong*.63+streamAcross*.35)*uStreamScale-uStreamTime*1.1);\nfloat streamWindRipple=sin(dot(vMountainStreamWorldPosition.xz,uStreamWind)*.16-uStreamTime*.72);\nfloat streamGlint=smoothstep(.72,1.55,streamCurrentA+streamCurrentB+streamWindRipple*uStreamTurbulence*.18);\ndiffuseColor.rgb*=1.0+streamGlint*uStreamIntensity;');
     };
     streamMaterial.customProgramCacheKey=()=> 'mountain-stream-currents-downhill-v3';
-    mountainStreamFlowMaterials.push({uniforms:streamFlowUniforms,speed:streamFlow.speed});
+    getWorldEnvironmentState('mountainStreamFlowMaterials')?.push({uniforms:streamFlowUniforms,speed:streamFlow.speed});
     const mountainStreams=new THREE.Mesh(streamGeometry,streamMaterial);
     mountainStreams.name='open-world-mountain-valley-streams';mountainStreams.castShadow=false;mountainStreams.receiveShadow=false;scene.add(mountainStreams);
     // Rounded stones, shallow banks and occasional cascade sheets finish the stream edges.
@@ -1800,7 +1797,7 @@ function buildWorld() {
       shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat poolRippleA=sin((vPoolWorldPosition.x+vPoolWorldPosition.z*0.63)*uPoolScale-uPoolTime*1.35);\nfloat poolRippleB=sin((vPoolWorldPosition.z-vPoolWorldPosition.x*0.41)*uPoolScale*0.72-uPoolTime*0.82);\nfloat poolWindWave=sin(dot(vPoolWorldPosition.xz,uPoolWind)*.22-uPoolTime*.58);\nfloat poolGlint=smoothstep(0.55,1.35,poolRippleA+poolRippleB+poolWindWave*uPoolTurbulence*.2);\ndiffuseColor.rgb*=1.0+poolGlint*uPoolIntensity;\nfloat poolViewFacing=clamp(dot(normalize(normal),normalize(vViewPosition)),0.0,1.0);\nfloat poolFresnel=pow(1.0-poolViewFacing,4.0);\ndiffuseColor.rgb=mix(diffuseColor.rgb,uPoolEdgeTint,poolFresnel*uPoolFresnelStrength);');
     };
     poolWaterMaterial.customProgramCacheKey=()=> 'mountain-pool-wind-ripples-v2';
-    poolRippleMaterials.push({uniforms:rippleUniforms,speed:rippleConfig.speed});
+    getWorldEnvironmentState('poolRippleMaterials')?.push({uniforms:rippleUniforms,speed:rippleConfig.speed});
     const poolWater=new THREE.Mesh(poolWaterGeometry,poolWaterMaterial);
     poolWater.name='open-world-mountain-stream-natural-pools';poolWater.castShadow=false;poolWater.receiveShadow=false;scene.add(poolWater);
     const poolShoreGeometry=new THREE.BufferGeometry();
@@ -1845,7 +1842,7 @@ function buildWorld() {
         shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat waterfallWave=sin(vWaterfallWorldPosition.y*2.6-uWaterfallTime*2.4+vWaterfallWorldPosition.x*0.42+vWaterfallWorldPosition.z*0.31);\nfloat waterfallWindRipple=sin(dot(vWaterfallWorldPosition.xz,uWaterfallWind)*.19-uWaterfallTime*.66);\nfloat waterfallGlint=smoothstep(0.35,0.98,waterfallWave+waterfallWindRipple*uWaterfallTurbulence*.16);\ndiffuseColor.rgb*=1.0+waterfallGlint*uWaterfallIntensity;\ndiffuseColor.a*=0.94+waterfallGlint*0.06;\nfloat waterfallViewFacing=clamp(dot(normalize(normal),normalize(vViewPosition)),0.0,1.0);\nfloat waterfallFresnel=pow(1.0-waterfallViewFacing,3.0);\ndiffuseColor.rgb=mix(diffuseColor.rgb,uWaterfallEdgeTint,waterfallFresnel*uWaterfallFresnelStrength);');
       };
       cascadeMaterial.customProgramCacheKey=()=> 'mountain-waterfall-wind-flow-v2';
-      waterfallFlowMaterials.push({uniforms:flowUniforms,speed:flowConfig.speed});
+      getWorldEnvironmentState('waterfallFlowMaterials')?.push({uniforms:flowUniforms,speed:flowConfig.speed});
       const cascadeMesh=new THREE.Mesh(cascadeGeometry,cascadeMaterial);
       cascadeMesh.name='open-world-mountain-stream-small-waterfalls';cascadeMesh.castShadow=false;cascadeMesh.receiveShadow=false;scene.add(cascadeMesh);
       const sprayPlan=createMountainWaterfallSprayPlan({fallPositions:streamDetail.fallPositions,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+8849,maxDroplets:144,spread:3.4,minHeight:.7,maxHeight:5.2});
@@ -3642,9 +3639,9 @@ function updateOpenWorldWeather(dt){
     if(ambientTraffic.taillights.instanceColor)ambientTraffic.taillights.instanceColor.needsUpdate=true;
   }else{OPEN_WORLD_TRAFFIC_COLLIDERS={segments:[],circles:[]};getActiveWorldResource('collision')?.setDynamic(OPEN_WORLD_TRAFFIC_COLLIDERS);}
   const foliageWind=sampleOpenWorldWindDynamics(getWorldEnvironmentState('weatherProfile'),getWorldEnvironmentTime(),weather);
-  for(const flow of mountainStreamFlowMaterials){flow.uniforms.wind.value.set(foliageWind.x,foliageWind.z);flow.uniforms.turbulence.value=foliageWind.turbulence;}
-  for(const ripple of poolRippleMaterials){ripple.uniforms.wind.value.set(foliageWind.x,foliageWind.z);ripple.uniforms.turbulence.value=foliageWind.turbulence;}
-  for(const flow of waterfallFlowMaterials){flow.uniforms.wind.value.set(foliageWind.x,foliageWind.z);flow.uniforms.turbulence.value=foliageWind.turbulence;}
+  for(const flow of getWorldEnvironmentState('mountainStreamFlowMaterials')??[]){flow.uniforms.wind.value.set(foliageWind.x,foliageWind.z);flow.uniforms.turbulence.value=foliageWind.turbulence;}
+  for(const ripple of getWorldEnvironmentState('poolRippleMaterials')??[]){ripple.uniforms.wind.value.set(foliageWind.x,foliageWind.z);ripple.uniforms.turbulence.value=foliageWind.turbulence;}
+  for(const flow of getWorldEnvironmentState('waterfallFlowMaterials')??[]){flow.uniforms.wind.value.set(foliageWind.x,foliageWind.z);flow.uniforms.turbulence.value=foliageWind.turbulence;}
   const weatherMist=getWorldEnvironmentState('weatherMist');if(weatherMist){
     const mistState=sampleOpenWorldMistOpacity(weather.mistIntensity);
     const anchor=car?.position||camera?.position;
@@ -3713,7 +3710,7 @@ function updateOpenWorldWeather(dt){
     ambientIntensity:getWorldEnvironmentState('dayNightLighting')?.hemisphere?.intensity??.8
   });
   if(getWorldEnvironmentState('dayNightLighting')?.sun&&camera){camera.updateMatrixWorld();getWorldEnvironmentState('dayNightLighting').sun.getWorldDirection(foliageSunDirection).negate();foliageSunDirection.transformDirection(camera.matrixWorldInverse);}
-  for(const material of foliageWindMaterials){
+  for(const material of getWorldEnvironmentState('foliageWindMaterials')??[]){
     const shader=material.userData.foliageWindShader;
     if(!shader)continue;
     updateFoliageWindShader(shader,{
@@ -3780,7 +3777,7 @@ function updateOpenWorldWeather(dt){
     uniforms.uRoadPuddleContrast.value=roadResponse.puddleContrast;
     uniforms.uRoadNight.value=roadResponse.nightBlend;
   }
-  if(roadMarkingMaterials.length){
+  const roadMarkingMaterials=getWorldEnvironmentState('roadMarkingMaterials')??[];if(roadMarkingMaterials.length){
     const response=sampleOpenWorldRoadMarkingResponse({nightBlend:roadMarkingNightBlend,wetness:weather.wetness,rainIntensity:weather.rainIntensity});
     const wetTint=new THREE.Color(0x8299a6);
     for(const entry of roadMarkingMaterials){entry.material.color.copy(entry.baseColor).lerp(wetTint,response.wetTint);entry.material.emissive.copy(entry.baseColor);entry.material.emissiveIntensity=response.emissiveIntensity;entry.material.roughness=response.roughness;}
@@ -3849,9 +3846,9 @@ function runFrameBody(dt){
     lastRuntimeError='Non-critical weather update: '+String(error?.message||error);
     lastRuntimeErrorStack=String(error?.stack||'');
   });
-  for(const flow of waterfallFlowMaterials)flow.uniforms.time.value=(flow.uniforms.time.value+dt*flow.speed)%10000;
-  for(const ripple of poolRippleMaterials)ripple.uniforms.time.value=(ripple.uniforms.time.value+dt*ripple.speed)%10000;
-  for(const current of mountainStreamFlowMaterials)current.uniforms.time.value=(current.uniforms.time.value+dt*current.speed)%10000;
+  for(const flow of getWorldEnvironmentState('waterfallFlowMaterials')??[])flow.uniforms.time.value=(flow.uniforms.time.value+dt*flow.speed)%10000;
+  for(const ripple of getWorldEnvironmentState('poolRippleMaterials')??[])ripple.uniforms.time.value=(ripple.uniforms.time.value+dt*ripple.speed)%10000;
+  for(const current of getWorldEnvironmentState('mountainStreamFlowMaterials')??[])current.uniforms.time.value=(current.uniforms.time.value+dt*current.speed)%10000;
   if(state.started&&!photoMode){
     // Countdown is presentation only: never gate the player physics/input loop.
     // The player can drive immediately, including during the 3-2-1 display.

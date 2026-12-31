@@ -458,3 +458,6 @@ test('scene-bound graphics pipelines are stored and disposed by their destinatio
 
 
 test('sun shadow lights and adaptive shadow-fit state are destination-environment owned',()=>{for(const name of ['shadowRig']){assert.match(main,new RegExp("setWorldEnvironmentState\\('"+name+"'"));assert.match(main,new RegExp("getWorldEnvironmentState\\('"+name+"'"));}for(const name of ['mobileShadowLight','pcGraphicsLight','pcShadowFitState','pcCinematicShadowSoftness'])assert.doesNotMatch(main,new RegExp('\\b'+name+'\\b'));});
+
+
+test('road markings, foliage wind and water-flow shader registries are destination-environment owned',()=>{for(const name of ['roadMarkingMaterials','foliageWindMaterials','waterfallFlowMaterials','poolRippleMaterials','mountainStreamFlowMaterials']){assert.doesNotMatch(main,new RegExp('\\b'+name+'\\s*=\\s*\\[\\]'));assert.match(main,new RegExp("setWorldEnvironmentState\\('"+name+"'"));assert.match(main,new RegExp("getWorldEnvironmentState\\('"+name+"'"));}});
