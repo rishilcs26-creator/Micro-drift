@@ -706,3 +706,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - PR #873 merged as `a9a85a23aa86669162b61ae206b673e2103dba69`.
 - Exact-commit Pages deployment run `52916113855` is pending at this handoff; do not report publication until it succeeds.
 - Added destination-tinted Fresnel response to existing pool and waterfall shaders. Browser/WebGL compilation and target-PC visual/performance checks remain pending.
+
+
+## Session update — Build 552 latest-main terrain detail
+
+- Build 549 destination ground albedo tints merged as PR #874 (`a584c71dba61bc1efabb4e3e8879a6ef01a1b8dd`); exact full regression validation passed and Pages deployment was queued, then completed successfully in run `52915997197`.
+- Build 548 asphalt bump-scale regression guard merged as PR #870 (`96d7afd357295c53586875591cee4ccded27e6e2`); exact full regression passed and Pages deployment succeeded (`52915698607`).
+- Destination water Fresnel response was merged through PR #873 (`a9a85a23aa86669162b61ae206b673e2103dba69`). Current main advanced again to `07bb8d33db1b586c8894f053ea8f0c62ae90367e`.
+- Build 552 rebases analytic sub-grid terrain microrelief onto that latest main. It retains the corrected 124.2 m regional height bound, road/edge fades, exact grid-corner continuity and local-grade tests. Exact-head CI pending; runtime visual inspection and target-PC CPU/VRAM profiling remain required.
