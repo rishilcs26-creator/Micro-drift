@@ -27,8 +27,8 @@ export function createGpuFrameTimer(gl){
     if(newestCompletedFrameMs===null&&Number.isFinite(ns)&&ns>=0)newestCompletedFrameMs=ns/1e6;
     release(query);pending.splice(i,1);
    }
-   if(newestCompletedFrameMs!==null)lastFrameMs=newestCompletedFrameMs;
-   return lastFrameMs;
+   if(newestCompletedFrameMs!==null){lastFrameMs=newestCompletedFrameMs;return lastFrameMs;}
+   return null;
   }catch{disable();return null;}
  }
  function begin(){
