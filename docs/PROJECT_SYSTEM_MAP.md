@@ -1513,3 +1513,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Time-slices 2 agents per idle callback during active driving (8 on desktop while in menus/idle) with a 1.5/4 ms soft wall-time budget; mobile uses the smaller step budget. Fleet work is scheduled during browser idle time and stops on pagehide.
 - Persists versioned agent pose/progress and coverage checkpoints in browser local storage with the existing primary/backup recovery store. No server persistence is claimed; quota/permission failures remain visible in the runtime snapshot.
 - Adds runtime tests for 2,200-agent provisioning, lazy allocation, active-session isolation, time-sliced scheduling, checkpoint recovery and real-engine finite telemetry. Target-PC CPU/VRAM/frame-time impact still requires hardware profiling.
+
+
+## Build 570 — adaptive QA fleet frame-pressure governor
+
+- Adds a per-idle-tick step-budget callback to the fleet runtime and reports the chosen budget in its diagnostic snapshot.
+- Desktop retains 2 agents per tick during active driving and up to 8 while idle, bounded by the existing 4 ms scheduler budget. Mobile reduces to one agent when its measured average frame time exceeds 24 ms; otherwise it uses the existing two-agent ceiling and 1.5 ms budget.
+- The governor changes only QA scheduling, never player physics timestep or vehicle simulation. Invalid callback results are clamped to a safe minimum/maximum and callback failures fall back to the default budget.
+- Regression tests cover active/idle budgets, pressure throttling, and snapshot visibility. Target-device frame pacing still requires hardware profiling.

@@ -75,13 +75,13 @@ function serializeAgentState(state){
 export function createWorldDriveQaFleetRuntime({
  mapIds=Object.keys(MAPS),agentsPerMap=200,maxStepsPerTick=8,maxMillisecondsPerTick=4,
  cellSize=250,dt=1/60,storage=null,checkpointIntervalTicks=600,
- isPlayerActive=()=>false,scheduleIdle=defaultScheduleIdle,cancelIdle=defaultCancelIdle,
+ isPlayerActive=()=>false,getStepBudget=null,scheduleIdle=defaultScheduleIdle,cancelIdle=defaultCancelIdle,
  engineFactory=()=>new MacroDriftEngine(),contextFactory=buildMapContext,onTick=()=>{},
  now=()=>typeof performance!=='undefined'&&typeof performance.now==='function'?performance.now():Date.now()
 }={}){
  if(!Number.isFinite(dt)||dt<=0||dt>.1)throw new RangeError('QA fleet timestep must be positive and no greater than 0.1 seconds');
  if(!Number.isSafeInteger(checkpointIntervalTicks)||checkpointIntervalTicks<1)throw new RangeError('QA fleet checkpoint interval must be a positive integer');
- if(typeof isPlayerActive!=='function'||typeof scheduleIdle!=='function'||typeof cancelIdle!=='function'||typeof engineFactory!=='function'||typeof contextFactory!=='function'||typeof onTick!=='function')throw new TypeError('QA fleet runtime callbacks must be functions');
+ if(typeof isPlayerActive!=='function'||(getStepBudget!==null&&typeof getStepBudget!=='function')||typeof scheduleIdle!=='function'||typeof cancelIdle!=='function'||typeof engineFactory!=='function'||typeof contextFactory!=='function'||typeof onTick!=='function')throw new TypeError('QA fleet runtime callbacks must be functions');
  const contexts=new Map();
  const getContext=mapId=>{if(!contexts.has(mapId))contexts.set(mapId,contextFactory(mapId));return contexts.get(mapId);};
  let checkpointStore=null,checkpointData=null,loadPersistenceError=null,loadedPersistenceSource='none';
@@ -152,7 +152,7 @@ export function createWorldDriveQaFleetRuntime({
   return {x:sim.x,z:sim.z,yaw:sim.yaw,speed:sim.speed,rpm:sim.rpm,finite:sampleFinite,offRoad:deviation>map.laneWidth*.5,collisions,drifting:!!sim.drifting,damage,maxDeviation:state.maxDeviation,maxSpeed:state.maxSpeed,recoveries:state.recoveries,driftSteps:state.driftSteps,routeProgress:((state.progress%totalLength)+totalLength)%totalLength,routeLength:totalLength};
  };
  const fleet=createWorldDriveQaFleet({mapIds,agentsPerMap,maxStepsPerTick,maxMillisecondsPerTick,cellSize,now,checkpointData,createAgent,stepAgent,serializeAgentState,restoreAgentState});
- let running=false,pendingHandle=null,lastStep=null,tickCount=0,lastPersistenceError=loadPersistenceError,lastPersistenceSource=loadedPersistenceSource;
+ let running=false,pendingHandle=null,lastStep=null,lastStepBudget=0,tickCount=0,lastPersistenceError=loadPersistenceError,lastPersistenceSource=loadedPersistenceSource;
  function persistIfDue(){
   if(!checkpointStore||tickCount%checkpointIntervalTicks!==0)return;
   try{checkpointStore.save(fleet.checkpoint());lastPersistenceError=null;lastPersistenceSource='primary';}
@@ -161,14 +161,14 @@ export function createWorldDriveQaFleetRuntime({
  function runScheduled(){
   pendingHandle=null;if(!running)return;
   let active=false;try{active=!!isPlayerActive();}catch{}
-  try{lastStep=fleet.step(active?2:maxStepsPerTick);tickCount++;persistIfDue();try{onTick(lastStep);}catch{}}
+  try{let requested=active?2:maxStepsPerTick;if(getStepBudget){try{requested=getStepBudget({playerActive:active,maxStepsPerTick,defaultSteps:requested});}catch{}}const limit=clamp(Number.isFinite(requested)?Math.floor(requested):1,1,maxStepsPerTick);lastStepBudget=limit;lastStep=fleet.step(limit);tickCount++;persistIfDue();try{onTick(lastStep);}catch{}}
   catch(error){lastPersistenceError=String(error?.message||error);}
   if(running)pendingHandle=scheduleIdle(runScheduled);
  }
  function start(){if(running)return false;running=true;pendingHandle=scheduleIdle(runScheduled);return true;}
  function stop(){if(!running)return false;running=false;if(pendingHandle!==null)cancelIdle(pendingHandle);pendingHandle=null;return true;}
- function tickOnce(limit=maxStepsPerTick){lastStep=fleet.step(limit);tickCount++;persistIfDue();return lastStep;}
- function snapshot(){return Object.freeze({...fleet.snapshot(),running,persistence:{enabled:!!checkpointStore,source:lastPersistenceSource,error:lastPersistenceError},lastStep});}
+ function tickOnce(limit=maxStepsPerTick){lastStepBudget=clamp(Number.isFinite(limit)?Math.floor(limit):1,1,maxStepsPerTick);lastStep=fleet.step(lastStepBudget);tickCount++;persistIfDue();return lastStep;}
+ function snapshot(){return Object.freeze({...fleet.snapshot(),running,lastStepBudget,persistence:{enabled:!!checkpointStore,source:lastPersistenceSource,error:lastPersistenceError},lastStep});}
  function agentTelemetry(){return fleet.agentTelemetry();}
  function checkpoint(){return fleet.checkpoint();}
  function clearCheckpoint(){return checkpointStore?.clear()??Object.freeze({cleared:false,key:null,backupKey:null});}
