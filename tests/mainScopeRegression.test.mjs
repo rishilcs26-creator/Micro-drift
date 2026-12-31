@@ -484,14 +484,19 @@ test('map collision registries are destination-owned rather than shared module g
 });
 
 
-test('Mods menu entry synchronizes the garage display rig after revealing the studio',()=>{
-  const match=main.match(/function showMenuTab\(tab\)\{([\s\S]*?)\n\}/);
+test('Mods menu opens its dedicated view before entering the 3D garage',()=>{
+  const match=main.match(/function showMenuTab\\(tab\\)\\{([\\s\\S]*?)\\n\\}/);
   assert.ok(match,'menu tab controller must exist');
-  const modsEntry=match[1].match(/if\(tab==='mods'\)\{([^}]*)\}/)?.[1]||'';
-  assert.ok(modsEntry.includes("$('garageStudio').classList.remove('hidden')"),'Mods entry must reveal the studio');
-  assert.ok(modsEntry.includes('syncGarageDisplay()'),'Mods entry must synchronize the vehicle display rig');
-  assert.ok(modsEntry.indexOf("$('garageStudio').classList.remove('hidden')")<modsEntry.indexOf('syncGarageDisplay()'),'rig sync must happen after studio reveal');
-  assert.ok(modsEntry.includes('return;'),'Mods entry remains an isolated early-return path');
+  const body=match[1];
+  assert.doesNotMatch(body,/if\\(tab==='mods'\\)/,'Mods must use the same menu-view activation path as other tabs');
+  assert.ok(body.includes("$('menu').classList.remove('hidden')"),'Mods selection must keep the menu visible');
+  assert.ok(body.includes("view.dataset.menuView===tab"),'Mods selection must activate the Mods menu view');
+  assert.ok(body.includes("button.dataset.menuTab===tab"),'Mods selection must activate the Mods menu tab');
+  const open=main.match(/function openGarageStudio\\(\\)\\{([^}]*)\\}/)?.[1]||'';
+  assert.ok(open.includes("$('menu').classList.add('hidden')"),'ENTER 3D GARAGE must hide the menu');
+  assert.ok(open.includes("$('garageStudio').classList.remove('hidden')"),'ENTER 3D GARAGE must reveal the studio');
+  const close=main.match(/function closeGarageStudio\\(\\)\\{([^}]*)\\}/)?.[1]||'';
+  assert.ok(close.includes("showMenuTab('mods')"),'Back to menu must return to the Mods view that launched the studio');
 });
 
 test('both entrypoints invalidate cached main.js for the garage display-rig synchronization fix',async()=>{
@@ -501,6 +506,6 @@ test('both entrypoints invalidate cached main.js for the garage display-rig sync
   ]);
   for(const [name,html] of [['open-world',index],['classic-race',classic]]){
     const script=html.match(/<script type="module" src="\.\/src\/main\.js\?v=[^"]+"><\/script>/)?.[0]||'';
-    assert.ok(script.includes('build-255-garage-entry-rig-sync-1'),name+' must request the fixed main.js module');
+    assert.ok(script.includes('build-257-garage-effective-visibility-1'),name+' must request the fixed main.js module');
   }
 });
