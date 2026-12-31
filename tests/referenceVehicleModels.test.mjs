@@ -282,3 +282,10 @@ test('garage vehicle swaps and stale-load retries preserve device-aware mobile L
  const launch=source.slice(source.indexOf('async function launchSelectedGame'),source.indexOf('function startGame()'));
  assert.match(launch,/loadReferenceVehicleModel\(launchCar,selectedVehicleId,\{THREE,enableWheelSegmentation:true,mobileOptimized:mobileGraphics\}\)/);
 });
+
+
+test('failed GLB cleanup removes the model from its actual host parent',()=>{
+ const source=readFileSync(new URL('../src/referenceVehicleModels.js',import.meta.url),'utf8');
+ assert.match(source,/if\(model\?\.parent\)model\.parent\.remove\(model\)/);
+ assert.doesNotMatch(source,/if\(model\?\.parent===chassis\)chassis\.remove\(model\)/);
+});
