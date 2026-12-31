@@ -1562,3 +1562,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Require zero wheel-path longitudinal-grade/crossfall violations, zero road-layer clearance violations, and a maximum sampled roadside lateral grade no greater than 0.35 across every road segment on all eleven destinations.
 - This closes a coverage gap: the previous suite checked terrain-road flatness at sampled road centres but did not run the three runtime audit contracts together across every generated road network.
 - The test validates deterministic source geometry and sampler integration, not browser-visible road appearance, suspension feel, or target-PC performance.
+
+
+## Build 576 — autonomous QA on generated open-world roads
+
+- Correct the QA fleet's route source: the open-world-only fleet previously followed `MAPS[mapId].route` and used `buildTrackGeometry(map)`, which exercised the compact circuit layout rather than the generated regional free-drive network.
+- Build per-agent deterministic routes from `buildOpenWorldGeometry(map).ribbons`. Every generated ribbon is traversed; closed loops wrap continuously and open roads are driven in both directions. Agents are distributed by stable ribbon index and use that ribbon's actual width for lane keeping, off-road classification, exploration probes and recovery.
+- Preserve 200 agents per destination, six handling profiles, isolated physics engines, adaptive frame-pressure scheduling, persistent route identity, full-world biome-envelope survey and checkpoint compatibility.
+- Add pure route-plan regressions, all-destination ribbon coverage checks, runtime tests proving agents receive regional arterial/distributor/loop assignments, and fresh runtime/main/entrypoint cache keys.
+- Scope limitation: `buildOpenWorldGeometry` exposes road ribbons but its base collider set is empty; the fleet now validates physical driving on the generated road network and nearby off-road probes, but it does not yet include every generated architecture, bridge, terrain, barrier and scenery collider. Keep this distinction explicit.
