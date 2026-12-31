@@ -1155,7 +1155,7 @@ function buildWorld() {
       // Full-scale reflective delineators improve road-edge readability at speed.
       const mapSeed=Object.keys(MAPS).indexOf(map.id);
       const regionalReflectors=createRoadReflectorPlan(trackData.roads.filter(road=>road.kind!=='remote-scenic-trail'),{maxRoads:8,minLength:70,spacing:24,edgeOffset:3.2,maxPosts:120,seed:mapSeed+503});
-      const remoteTrailReflectors=createOpenWorldRemoteTrailReflectorPlan(trackData.roads,{spacing:48,edgeOffset:2.5,maxPosts:256,seed:mapSeed+593});
+      const remoteTrailReflectors=createOpenWorldRemoteTrailReflectorPlan(openWorldLayout.ribbons,{spacing:48,edgeOffset:2.5,maxPosts:256,seed:mapSeed+593});
       const reflectors={posts:[...regionalReflectors.posts,...remoteTrailReflectors.posts],count:regionalReflectors.count+remoteTrailReflectors.count,roadCount:regionalReflectors.roadCount+remoteTrailReflectors.roadCount};
       OPEN_WORLD_ROAD_REFLECTOR_COLLIDERS=createOpenWorldRoadReflectorColliders(reflectors,{maxPosts:512});
       if(reflectors.count){
