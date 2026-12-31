@@ -428,3 +428,11 @@ Update this handoff and the living system map after every meaningful integration
 - Added tests for byte-budget deferrals and zero-work convergence snapshots.
 - These are CPU-side typed-array allocation estimates; no GPU residency or PC frame-time claim is implied.
 - Full exact-head regression validation is required before merge.
+
+
+## Session update — 2026-12-31 (Build 510 PC GPU timer runtime diagnostics)
+
+- Added immutable statistics to the asynchronous PC GPU timer: pending query count/capacity, completed/skipped/invalid sample counts, disjoint events, support/disposal status and last completed sample.
+- Exposed the statistics through the browser runtime QA snapshot as `pcGpuTiming`, alongside the PC performance profile/resolution telemetry added in Build 513.
+- Bumped the timer module cache key. Added regressions for queue saturation, completed samples, disjoint cleanup, disposal and unsupported timer snapshots.
+- The diagnostic snapshot does not create queries or imply target-PC hardware benchmarking. Recreated on current main after Build 514/515 terrain integration.
