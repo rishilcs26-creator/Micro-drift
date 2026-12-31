@@ -1488,3 +1488,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Expand the road spatial-index query margin and cached road-distance cap to cover the relaxation band. Clamp rendered grid vertices and arbitrary shared terrain samples against the same conservative exact road-envelope budget after microrelief.
 - Preserve the eleven destination-authored landforms and expose `gradeRelaxationUpdateCount`. Regression coverage checks strict sampled grade, rendered vertex envelope, adjacent-grid edge continuity and mountain relief preservation.
 - Build-time and temporary-memory costs require target-PC profiling; no hardware benchmark is claimed.
+
+
+## Build 567 — autonomous map-wide QA fleet
+
+- Integrates the existing isolated fleet scheduler into successful game boot: 200 logical test cars per destination across all eleven maps (2,200 agents total), with lazy engine creation and no shared player-engine references.
+- Uses the production `MacroDriftEngine`, route geometry colliders, deterministic route-following and periodic off-road excursions. Per-agent telemetry records finite-state faults, route coverage, off-road steps, collisions, drift samples, damage, maximum deviation/speed and recovery count.
+- Time-slices 2 agents per idle callback during active driving (8 on desktop while in menus/idle) with a 1.5/4 ms soft wall-time budget; mobile uses the smaller step budget. Fleet work is scheduled during browser idle time and stops on pagehide.
+- Persists versioned agent pose/progress and coverage checkpoints in browser local storage with the existing primary/backup recovery store. No server persistence is claimed; quota/permission failures remain visible in the runtime snapshot.
+- Adds runtime tests for 2,200-agent provisioning, lazy allocation, active-session isolation, time-sliced scheduling, checkpoint recovery and real-engine finite telemetry. Target-PC CPU/VRAM/frame-time impact still requires hardware profiling.
