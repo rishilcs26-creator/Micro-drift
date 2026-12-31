@@ -45,7 +45,7 @@ test('all eleven destinations expose eight lookout access routes to the shared r
 });
 
 test('access route planner rejects malformed, duplicate and incomplete geometry',()=>{
- const stop={kind:'remote-lookout',x:100,z:0,trailX:0,trailZ:0,trailWidth:8,width:14,accessGap:32,remoteTrailIndex:0};
+ const stop={kind:'remote-lookout',x:15,z:0,trailX:0,trailZ:0,trailWidth:8,width:14,accessGap:4,remoteTrailIndex:0};
  assert.throws(()=>createOpenWorldRemoteLookoutAccessRoutes({stops:[stop]}),RangeError);
  assert.throws(()=>createOpenWorldRemoteLookoutAccessRoutes({stops:[{...stop,accessGap:4,remoteTrailIndex:0},{...stop,accessGap:4,remoteTrailIndex:0}]}),RangeError);
  assert.throws(()=>createOpenWorldRemoteLookoutAccessRoutes({stops:[{...stop,accessGap:4,width:0}]}),RangeError);
