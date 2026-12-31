@@ -667,7 +667,7 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 ## Build 535 — destination road PBR merged
 
 - Exact-head validation passed for `4bbc58c597dec355e53b008a34f753d1edadeabf` (run `52915078417`); PR #862 merged as `78eebe43c6c148379507f5b5be1d2dc709503ba4`.
-- Exact-commit Pages deployment run `52915197253` is pending at this handoff; do not report publication until success.
+- Exact-commit Pages deployment run `52915197253` succeeded; Build535 is published.
 - Each destination now uses its own asphalt roughness, normal-map strength and texture repeat while retaining the existing road tint and shared material path.
 
 ## Build 536 — destination water materials (in progress)
@@ -675,3 +675,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Branch: `build/536-destination-water-materials`.
 - Water colour, roughness, opacity, pool ripple response, bank/shore/rock colours, foam and waterfall response now come from destination profiles.
 - Existing stream/pool/cascade geometry and shared shader paths are retained. Exact-head regression, browser visual inspection and target-PC performance checks are pending.
+
+
+## Build 536 — destination water materials merged
+
+- Exact-head syntax and full regression validation passed for `24a02baadcd935a70b35735060cf347dca796708` (run `52915421281`).
+- PR #868 merged as `a380dca36d57ebc6a77ece19028eb718f0cadb43`.
+- Exact-commit Pages deployment run `52915496286` is pending at this handoff; do not report publication until it succeeds.
+- The eleven destination profiles now control pool/waterfall colour, roughness, opacity, ripple response and bank/shore/foam colours. Visual browser inspection and target-PC profiling remain outstanding.
