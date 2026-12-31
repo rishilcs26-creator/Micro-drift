@@ -736,3 +736,10 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Eleven distinct building identities scale footprints/heights before clearance placement and add style-specific upper volumes, wings, columns, roof monitors and supports through the existing static-box batching path.
 - Corrected the architecture regression test's inserted line break and aligned its cache-key assertion with the Build 546 architecture module.
 - Exact-head full regression validation is required. Browser visual review and target-PC CPU/GPU/instance-count profiling remain outstanding.
+
+
+## Build 551 — engineered bridge portal trusses
+
+- Extends overhead bridge portals with shallow upper chords, vertical webs, mirrored diagonal braces and destination-colour markers.
+- All new truss members remain above the configured 5.2 m traffic clearance and reuse the static scenery box batcher; existing pier collision circles and support offsets are unchanged.
+- Added deterministic geometry, input-validation, clearance and main-runtime integration tests. Exact-head full regression validation, browser visual review and target-PC profiling are required before completion.
