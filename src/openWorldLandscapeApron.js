@@ -9,8 +9,8 @@ export const sampleLandscapeApronFade=(distance,start,end)=>{
 const smooth=t=>{t=clamp(t,0,1);return t*t*t*(t*(t*6-15)+10);};
 import { distanceToRoadEnvelope } from './openWorldRoadSafety.js?v=roadside-safety-envelope-1';
 import { sampleOpenWorldLandform, OPEN_WORLD_LANDFORMS } from './openWorldLandforms.js?v=domain-warped-fbm-2';
-export function createLandscapeApronPlan({roads=[],extent=1600,segments=160,seed=1,roadClearance=42,maxRelief=56,edgeFade=190,detailExtent=520,detailSeed=seed,detailRoadClearance=32,detailMaxRelief=13,maxRoadsideGrade=.18,landform='glaciated-valley'}={}){
- if(!Array.isArray(roads)||!Number.isFinite(extent)||extent<600||!Number.isInteger(segments)||segments<24||segments>2048||!Number.isInteger(seed)||!Number.isFinite(roadClearance)||roadClearance<0||!Number.isFinite(maxRelief)||maxRelief<0||!Number.isFinite(edgeFade)||edgeFade<=0||edgeFade>=extent||!Number.isFinite(detailExtent)||detailExtent<0||!Number.isInteger(detailSeed)||!Number.isFinite(detailRoadClearance)||detailRoadClearance<0||!Number.isFinite(detailMaxRelief)||detailMaxRelief<0||!Number.isFinite(maxRoadsideGrade)||maxRoadsideGrade<=0||maxRoadsideGrade>1||!OPEN_WORLD_LANDFORMS.includes(landform))throw new RangeError('Landscape apron settings are invalid');
+export function createLandscapeApronPlan({roads=[],pads=[],extent=1600,segments=160,seed=1,roadClearance=42,maxRelief=56,edgeFade=190,detailExtent=520,detailSeed=seed,detailRoadClearance=32,detailMaxRelief=13,maxRoadsideGrade=.18,landform='glaciated-valley'}={}){
+ if(!Array.isArray(roads)||!Array.isArray(pads)||!Number.isFinite(extent)||extent<600||!Number.isInteger(segments)||segments<24||segments>2048||!Number.isInteger(seed)||!Number.isFinite(roadClearance)||roadClearance<0||!Number.isFinite(maxRelief)||maxRelief<0||!Number.isFinite(edgeFade)||edgeFade<=0||edgeFade>=extent||!Number.isFinite(detailExtent)||detailExtent<0||!Number.isInteger(detailSeed)||!Number.isFinite(detailRoadClearance)||detailRoadClearance<0||!Number.isFinite(detailMaxRelief)||detailMaxRelief<0||!Number.isFinite(maxRoadsideGrade)||maxRoadsideGrade<=0||maxRoadsideGrade>1||!OPEN_WORLD_LANDFORMS.includes(landform))throw new RangeError('Landscape apron settings are invalid');
  const valid=roads.filter(r=>r&&[r.x,r.z,r.yaw,r.length,r.width].every(Number.isFinite)&&r.length>0&&r.width>0),positions=[],indices=[],step=extent*2/segments,side=segments+1,heights=new Float32Array(side*side),roadDistances=new Float32Array(side*side),microRelief=new Float32Array(side*side),cellRadius=step*Math.SQRT1_2;
  const flatRoadClearance=Math.max(roadClearance,detailRoadClearance)+2*cellRadius,queryMargin=flatRoadClearance+340,roadCellSize=128,roadIndex=new Map();
  const cellKey=(x,z)=>Math.floor(x/roadCellSize)+','+Math.floor(z/roadCellSize);
@@ -77,6 +77,35 @@ export function createLandscapeApronPlan({roads=[],extent=1600,segments=160,seed
    if(iz<segments)relaxNeighbour(id,id+side);
   }
   for(let id=0;id<count;id++)positions[id*3+1]=-.13+heights[id];
+ }
+ // Level each district footprint to its sampled natural centre height, then
+ // blend back to the unmodified terrain. Road-clearance vertices are never moved.
+ if(pads.length){
+  const sampleGrid=(x,z)=>{
+   const gx=(x+extent)/step,gz=(z+extent)/step,ix=Math.min(segments-1,Math.max(0,Math.floor(gx))),iz=Math.min(segments-1,Math.max(0,Math.floor(gz))),tx=clamp(gx-ix,0,1),tz=clamp(gz-iz,0,1);
+   const a=heights[iz*side+ix],b=heights[iz*side+ix+1],c=heights[(iz+1)*side+ix],d=heights[(iz+1)*side+ix+1];
+   return tx+tz<=1?a*(1-tx-tz)+b*tx+c*tz:a*(1-tz)+c*(1-tx)+d*(tx+tz-1);
+  };
+  const influence=new Float32Array(heights.length),targets=new Float32Array(heights.length);
+  for(const pad of pads){
+   if(!pad||![pad.x,pad.z,pad.radius,pad.fade].every(Number.isFinite)||pad.radius<0||pad.fade<=0)continue;
+   if(pad.x< -extent-pad.radius-pad.fade||pad.x>extent+pad.radius+pad.fade||pad.z< -extent-pad.radius-pad.fade||pad.z>extent+pad.radius+pad.fade)continue;
+   const target=sampleGrid(pad.x,pad.z),reach=pad.radius+pad.fade;
+   const i0=Math.max(0,Math.floor((pad.x-reach+extent)/step)),i1=Math.min(segments,Math.ceil((pad.x+reach+extent)/step));
+   const j0=Math.max(0,Math.floor((pad.z-reach+extent)/step)),j1=Math.min(segments,Math.ceil((pad.z+reach+extent)/step));
+   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){
+    const x=-extent+i*step,z=-extent+j*step,k=j*side+i,distance=Math.hypot(x-pad.x,z-pad.z);
+    if(distance>=reach)continue;
+    let nearestRoad=Infinity;for(const road of roadIndex.get(cellKey(x,z))||[])nearestRoad=Math.min(nearestRoad,distanceToRoadEnvelope(x,z,road));
+    if(nearestRoad<flatRoadClearance)continue;
+    const weight=1-smooth((distance-pad.radius)/pad.fade);
+    if(weight>influence[k]){influence[k]=weight;targets[k]=target;}
+   }
+  }
+  for(let k=0;k<heights.length;k++)if(influence[k]>0){
+   heights[k]=heights[k]*(1-influence[k])+targets[k]*influence[k];
+   positions[k*3+1]=-.13+heights[k];
+  }
  }
  for(let iz=0;iz<segments;iz++)for(let ix=0;ix<segments;ix++){
   const x=-extent+(ix+.5)*step,z=-extent+(iz+.5)*step;

@@ -30,5 +30,5 @@ test('destination macro-variation and biome tint profiles are consumed by the li
  assert.match(source,/uniform vec3 uGroundBiomeTint/);
  assert.match(source,/mix\(vec3\(1\.0\),uGroundBiomeTint,uGroundBiomeTintStrength\)/);
  assert.match(source,/\* uGroundMacroVariation/);
- assert.match(source,/macro-drift-ground-detail-moisture-biome-tint-pbr-4/);
+ assert.match(source,/macro-drift-ground-detail-moisture-biome-tint-pbr-5/);
 });

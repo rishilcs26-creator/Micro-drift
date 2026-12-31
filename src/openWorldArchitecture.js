@@ -90,166 +90,168 @@ export function createOpenWorldArchitecturePlan({roads=[],districts=[],seed=1,de
  });
  return Object.freeze({destinationId:palette.destinationId,palette,buildings:Object.freeze(buildings)});
 }
-export function buildOpenWorldArchitecture({plan,addBox,mat}){
+export function buildOpenWorldArchitecture({plan,addBox,mat,groundAt=()=>0}){
  if(!plan||!Array.isArray(plan.buildings))throw new TypeError('A valid architecture plan is required');
  const palette=plan.palette||DEFAULT_PALETTE;
  const wall=mat(palette.wall,.82,.04),stone=mat(palette.stone,.88,.08),glass=mat(palette.glass,.22,.58),
   roof=mat(palette.roof,.48,.42),warm=mat(palette.warm,.5,.36),dark=mat(palette.dark,.9,.04);
  for(const b of plan.buildings){
   const {x,z,yaw,width:w,depth:d,height:h}=b,c=Math.cos(yaw),s=Math.sin(yaw);
+  const sampledGround=groundAt(x,z),base=Number.isFinite(sampledGround)?sampledGround:0;
+  const addBoxAtGround=(bw,bh,bd,material,bx,by,bz,rx=0,ry=0,rz=0)=>addBox(bw,bh,bd,material,bx,by+base,bz,rx,ry,rz);
   const point=(along,side)=>[x+along*s+side*c,z+along*c-side*s];
-  addBox(w+1.8,.7,d+1.8,stone,x,.35,z,0,yaw,0);
-  addBox(w,h,d,wall,x,.7+h/2,z,0,yaw,0);
-  addBox(w+2,.48,d+2,roof,x,.7+h+.24,z,0,yaw,0);
+  addBoxAtGround(w+1.8,.7,d+1.8,stone,x,.35,z,0,yaw,0);
+  addBoxAtGround(w,h,d,wall,x,.7+h/2,z,0,yaw,0);
+  addBoxAtGround(w+2,.48,d+2,roof,x,.7+h+.24,z,0,yaw,0);
   if(['gable','cabin','pavilion','mediterranean','timber','barn','frontier'].includes(palette.roofStyle)){
    for(const side of [-1,1]){
     const [rx,rz]=point(side*(w+2)*.25,0);
-    addBox((w+2)*.56,.34,d+2,roof,rx,.7+h+.48,rz,0,yaw,side*.24);
+    addBoxAtGround((w+2)*.56,.34,d+2,roof,rx,.7+h+.48,rz,0,yaw,side*.24);
    }
-   addBox(.42,.42,d+2.2,warm,x,.7+h+.78,z,0,yaw,0);
+   addBoxAtGround(.42,.42,d+2.2,warm,x,.7+h+.78,z,0,yaw,0);
   }else if(palette.roofStyle==='parapet'||palette.roofStyle==='heritage'){
    for(const side of [-1,1]){
-    const [px,pz]=point(side*(w*.5),0);addBox(.42,1.15,d+1.2,stone,px,.7+h+.68,pz,0,yaw,0);
+    const [px,pz]=point(side*(w*.5),0);addBoxAtGround(.42,1.15,d+1.2,stone,px,.7+h+.68,pz,0,yaw,0);
    }
    for(const side of [-1,1]){
-    const [px,pz]=point(0,side*(d*.5));addBox(w+1.2,.8,.42,stone,px,.7+h+.5,pz,0,yaw,0);
+    const [px,pz]=point(0,side*(d*.5));addBoxAtGround(w+1.2,.8,.42,stone,px,.7+h+.5,pz,0,yaw,0);
    }
   }else{
    for(const side of [-1,1]){
-    const [px,pz]=point(side*(w*.5),0);addBox(.32,.72,d+1,stone,px,.7+h+.56,pz,0,yaw,0);
+    const [px,pz]=point(side*(w*.5),0);addBoxAtGround(.32,.72,d+1,stone,px,.7+h+.56,pz,0,yaw,0);
    }
   }
   const windows=getOpenWorldArchitectureWindowLayout(plan.palette?.destinationId||plan.destinationId||'desk',w,h);
   for(const window of windows){
    const [fx,fz]=point(window.along,d/2+.12+window.projection),wy=window.centerY,ww=window.width,wh=window.height,frame=.22;
-   addBox(ww,wh,.16,glass,fx,wy,fz,0,yaw,0);
+   addBoxAtGround(ww,wh,.16,glass,fx,wy,fz,0,yaw,0);
    for(const side of [-1,1]){
     const [jx,jz]=point(window.along+side*(ww*.5+frame*.5),d/2+.22+window.projection);
-    addBox(frame,wh+frame*2,.24,warm,jx,wy,jz,0,yaw,0);
+    addBoxAtGround(frame,wh+frame*2,.24,warm,jx,wy,jz,0,yaw,0);
    }
    for(const edge of [-1,1]){
     const [tx,tz]=point(window.along,d/2+.22+window.projection);
-    addBox(ww+frame*2,frame,.24,stone,tx,wy+edge*(wh*.5+frame*.5),tz,0,yaw,0);
+    addBoxAtGround(ww+frame*2,frame,.24,stone,tx,wy+edge*(wh*.5+frame*.5),tz,0,yaw,0);
    }
    if(window.style==='industrial'||window.style==='farm'){
     const [mx,mz]=point(window.along,d/2+.25+window.projection);
-    addBox(.12,wh,.26,warm,mx,wy,mz,0,yaw,0);
-    addBox(ww,.12,.26,warm,mx,wy,mz,0,yaw,0);
+    addBoxAtGround(.12,wh,.26,warm,mx,wy,mz,0,yaw,0);
+    addBoxAtGround(ww,.12,.26,warm,mx,wy,mz,0,yaw,0);
    }
    if(window.style==='arched'){
     const [hx,hz]=point(window.along,d/2+.24);
-    addBox(ww+frame*2,.18,.24,warm,hx,wy+wh*.5+frame,hz,0,yaw,0);
+    addBoxAtGround(ww+frame*2,.18,.24,warm,hx,wy+wh*.5+frame,hz,0,yaw,0);
    }
   }
   const doorSide=0;
   const [doorX,doorZ]=point(doorSide*w,d/2+.23);
-  addBox(w*.18,h*.44,.2,dark,doorX,.7+h*.22,doorZ,0,yaw,0);
+  addBoxAtGround(w*.18,h*.44,.2,dark,doorX,.7+h*.22,doorZ,0,yaw,0);
   const [lintelX,lintelZ]=point(doorSide*w,d/2+.24);
-  addBox(w*.2,.28,.24,warm,lintelX,.7+h*.45,lintelZ,0,yaw,0);
+  addBoxAtGround(w*.2,.28,.24,warm,lintelX,.7+h*.45,lintelZ,0,yaw,0);
   for(const side of [-1,1]){
    const [px,pz]=point(side*(w*.43),d/2+.2);
-   addBox(.62,h*.9,.48,stone,px,.7+h*.5,pz,0,yaw,0);
+   addBoxAtGround(.62,h*.9,.48,stone,px,.7+h*.5,pz,0,yaw,0);
   }
   const [canopyX,canopyZ]=point(0,d/2+1.2);
-  addBox(w*.82,.32,2.6,warm,canopyX,3.2,canopyZ,0,yaw,0);
-  {const [rx,rz]=point(-w*.22,0);addBox(w*.34,1.8,d*.3,dark,rx,.7+h+1.14,rz,0,yaw,0);}
+  addBoxAtGround(w*.82,.32,2.6,warm,canopyX,3.2,canopyZ,0,yaw,0);
+  {const [rx,rz]=point(-w*.22,0);addBoxAtGround(w*.34,1.8,d*.3,dark,rx,.7+h+1.14,rz,0,yaw,0);}
   if(palette.detailStyle==='timber'){
-   for(let rib=-1;rib<=1;rib++){const [rx,rz]=point(rib*w*.28,d/2+.24);addBox(.24,h*.86,.22,warm,rx,.7+h*.5,rz,0,yaw,0);}
+   for(let rib=-1;rib<=1;rib++){const [rx,rz]=point(rib*w*.28,d/2+.24);addBoxAtGround(.24,h*.86,.22,warm,rx,.7+h*.5,rz,0,yaw,0);}
   }
   if(palette.detailStyle==='porch'||palette.detailStyle==='loading'){
-   const [porchX,porchZ]=point(0,d/2+2.1);addBox(w*.92,.24,2.2,stone,porchX,3.65,porchZ,0,yaw,0);
-   for(const side of [-1,1]){const [px,pz]=point(side*w*.4,d/2+2.1);addBox(.28,3.1,.28,stone,px,2.05,pz,0,yaw,0);}
+   const [porchX,porchZ]=point(0,d/2+2.1);addBoxAtGround(w*.92,.24,2.2,stone,porchX,3.65,porchZ,0,yaw,0);
+   for(const side of [-1,1]){const [px,pz]=point(side*w*.4,d/2+2.1);addBoxAtGround(.28,3.1,.28,stone,px,2.05,pz,0,yaw,0);}
   }
   if(palette.detailStyle==='balcony'){
-   const [bx,bz]=point(0,d/2+.72);addBox(w*.66,.22,1.3,stone,bx,.7+h*.42,bz,0,yaw,0);
-   for(let rail=0;rail<5;rail++){const [rx,rz]=point((rail/4-.5)*w*.66,d/2+1.2);addBox(.08,.78,.08,warm,rx,.7+h*.42+.42,rz,0,yaw,0);}
+   const [bx,bz]=point(0,d/2+.72);addBoxAtGround(w*.66,.22,1.3,stone,bx,.7+h*.42,bz,0,yaw,0);
+   for(let rail=0;rail<5;rail++){const [rx,rz]=point((rail/4-.5)*w*.66,d/2+1.2);addBoxAtGround(.08,.78,.08,warm,rx,.7+h*.42+.42,rz,0,yaw,0);}
   }
   if(palette.detailStyle==='cornice'){
-   const [cx,cz]=point(0,d/2+.34);addBox(w+1.1,.36,.38,warm,cx,.7+h-.45,cz,0,yaw,0);
+   const [cx,cz]=point(0,d/2+.34);addBoxAtGround(w+1.1,.36,.38,warm,cx,.7+h-.45,cz,0,yaw,0);
   }
   if(palette.detailStyle==='loft'){
-   const [lx,lz]=point(0,d/2+.22);addBox(w*.48,.34,.22,dark,lx,.7+h*.72,lz,0,yaw,0);
+   const [lx,lz]=point(0,d/2+.22);addBoxAtGround(w*.48,.34,.22,dark,lx,.7+h*.72,lz,0,yaw,0);
   }
   if(palette.detailStyle==='chimney'){
-   const [cx,cz]=point(w*.3,-d*.2);addBox(1.5,4,1.5,stone,cx,.7+h+1.7,cz,0,yaw,0);
+   const [cx,cz]=point(w*.3,-d*.2);addBoxAtGround(1.5,4,1.5,stone,cx,.7+h+1.7,cz,0,yaw,0);
   }
   if(palette.detailStyle==='loading'){
-   const [dx,dz]=point(0,d/2+.18);addBox(w*.58,h*.58,.2,dark,dx,.7+h*.34,dz,0,yaw,0);
+   const [dx,dz]=point(0,d/2+.18);addBoxAtGround(w*.58,h*.58,.2,dark,dx,.7+h*.34,dz,0,yaw,0);
   }
   if(b.kind==='market'){
-   const [sx,sz]=point(0,d/2+.34);addBox(w*.76,.72,.28,warm,sx,.7+h*.76,sz,0,yaw,0);
-   const [ax,az]=point(0,d/2+1.15);addBox(w*.92,.22,1.8,warm,ax,.7+h*.48,az,0,yaw,-.12);
-   for(const side of [-1,1]){const [px,pz]=point(side*w*.43,d/2+1.15);addBox(.2,1.55,.2,stone,px,.7+h*.48,pz,0,yaw,0);}
+   const [sx,sz]=point(0,d/2+.34);addBoxAtGround(w*.76,.72,.28,warm,sx,.7+h*.76,sz,0,yaw,0);
+   const [ax,az]=point(0,d/2+1.15);addBoxAtGround(w*.92,.22,1.8,warm,ax,.7+h*.48,az,0,yaw,-.12);
+   for(const side of [-1,1]){const [px,pz]=point(side*w*.43,d/2+1.15);addBoxAtGround(.2,1.55,.2,stone,px,.7+h*.48,pz,0,yaw,0);}
   }else if(b.kind==='workshop'){
-   const [gx,gz]=point(0,d/2+.24);addBox(w*.66,h*.52,.24,dark,gx,.7+h*.34,gz,0,yaw,0);
-   for(let rib=-2;rib<=2;rib++){const [rx,rz]=point(rib*w*.13,d/2+.38);addBox(.12,h*.5,.3,warm,rx,.7+h*.34,rz,0,yaw,0);}
-   const [lx,lz]=point(0,-d*.18);addBox(w*.48,.28,d*.24,glass,lx,.7+h+.18,lz,0,yaw,0);
+   const [gx,gz]=point(0,d/2+.24);addBoxAtGround(w*.66,h*.52,.24,dark,gx,.7+h*.34,gz,0,yaw,0);
+   for(let rib=-2;rib<=2;rib++){const [rx,rz]=point(rib*w*.13,d/2+.38);addBoxAtGround(.12,h*.5,.3,warm,rx,.7+h*.34,rz,0,yaw,0);}
+   const [lx,lz]=point(0,-d*.18);addBoxAtGround(w*.48,.28,d*.24,glass,lx,.7+h+.18,lz,0,yaw,0);
   }else if(b.kind==='farmstead'){
-   const [sx,sz]=point(w*.38,-d*.18);addBox(2.8,h*.82,2.8,stone,sx,.7+h*.41,sz,0,yaw,0);
-   const [bx,bz]=point(-w*.32,d*.5);addBox(w*.58,.3,1.5,warm,bx,.7+h*.12,bz,0,yaw,0);
-   for(const side of [-1,1]){const [fx,fz]=point(side*w*.3,d*.5);addBox(.2,2.6,.2,stone,fx,2.0,fz,0,yaw,0);}
+   const [sx,sz]=point(w*.38,-d*.18);addBoxAtGround(2.8,h*.82,2.8,stone,sx,.7+h*.41,sz,0,yaw,0);
+   const [bx,bz]=point(-w*.32,d*.5);addBoxAtGround(w*.58,.3,1.5,warm,bx,.7+h*.12,bz,0,yaw,0);
+   for(const side of [-1,1]){const [fx,fz]=point(side*w*.3,d*.5);addBoxAtGround(.2,2.6,.2,stone,fx,2.0,fz,0,yaw,0);}
   }else if(b.kind==='residential'){
-   const [px,pz]=point(0,d/2+1.35);addBox(w*.78,.2,2.4,warm,px,3.05,pz,0,yaw,0);
-   for(const side of [-1,1]){const [cx,cz]=point(side*w*.36,d/2+1.35);addBox(.2,2.8,.2,stone,cx,1.8,cz,0,yaw,0);}
+   const [px,pz]=point(0,d/2+1.35);addBoxAtGround(w*.78,.2,2.4,warm,px,3.05,pz,0,yaw,0);
+   for(const side of [-1,1]){const [cx,cz]=point(side*w*.36,d/2+1.35);addBoxAtGround(.2,2.8,.2,stone,cx,1.8,cz,0,yaw,0);}
   }
   const massStyle=b.massingStyle||palette.massingStyle;
   if(massStyle==='mountain-lodge'){
-   addBox(w*.58,h*.3,d*.46,wall,x,.7+h+h*.15,z,0,yaw,0);
-   for(const side of [-1,1]){const [mx,mz]=point(side*w*.16,-d*.22);addBox(w*.34,.24,d*.56,roof,mx,.7+h+h*.32,mz,0,yaw,side*.3);}
+   addBoxAtGround(w*.58,h*.3,d*.46,wall,x,.7+h+h*.15,z,0,yaw,0);
+   for(const side of [-1,1]){const [mx,mz]=point(side*w*.16,-d*.22);addBoxAtGround(w*.34,.24,d*.56,roof,mx,.7+h+h*.32,mz,0,yaw,side*.3);}
   }else if(massStyle==='coastal-pavilion'){
-   addBox(w*.68,h*.28,d*.56,wall,x,.7+h+h*.14,z,0,yaw,0);
-   for(const side of [-1,1]){const [px,pz]=point(side*w*.42,0);addBox(.24,.9,d*.9,warm,px,.7+h+.45,pz,0,yaw,0);}
+   addBoxAtGround(w*.68,h*.28,d*.56,wall,x,.7+h+h*.14,z,0,yaw,0);
+   for(const side of [-1,1]){const [px,pz]=point(side*w*.42,0);addBoxAtGround(.24,.9,d*.9,warm,px,.7+h+.45,pz,0,yaw,0);}
   }else if(massStyle==='adobe-courtyard'){
-   for(const side of [-1,1]){const [wx,wz]=point(side*w*.34,-d*.08);addBox(w*.28,h*.72,d*.72,wall,wx,.7+h*.36,wz,0,yaw,0);}
-   {const [rx,rz]=point(0,-d*.24);addBox(w*.42,.28,d*.32,roof,rx,.7+h+.16,rz,0,yaw,0);}
+   for(const side of [-1,1]){const [wx,wz]=point(side*w*.34,-d*.08);addBoxAtGround(w*.28,h*.72,d*.72,wall,wx,.7+h*.36,wz,0,yaw,0);}
+   {const [rx,rz]=point(0,-d*.24);addBoxAtGround(w*.42,.28,d*.32,roof,rx,.7+h+.16,rz,0,yaw,0);}
   }else if(massStyle==='timber-longhouse'){
-   {const [rx,rz]=point(0,-d*.28);addBox(w*.78,h*.62,d*.38,wall,rx,.7+h*.31,rz,0,yaw,0);}
-   for(let post=-1;post<=1;post++){const [px,pz]=point(post*w*.34,d*.38);addBox(.32,h*.9,.32,warm,px,.7+h*.45,pz,0,yaw,0);}
+   {const [rx,rz]=point(0,-d*.28);addBoxAtGround(w*.78,h*.62,d*.38,wall,rx,.7+h*.31,rz,0,yaw,0);}
+   for(let post=-1;post<=1;post++){const [px,pz]=point(post*w*.34,d*.38);addBoxAtGround(.32,h*.9,.32,warm,px,.7+h*.45,pz,0,yaw,0);}
   }else if(massStyle==='lake-pavilion'){
-   addBox(w*.62,h*.22,d*.5,wall,x,.7+h+h*.11,z,0,yaw,0);
-   for(const along of [-.38,.38])for(const side of [-.34,.34]){const [px,pz]=point(along*w,side*d);addBox(.28,h*.84,.28,stone,px,.7+h*.42,pz,0,yaw,0);}
-   addBox(w*1.04,.24,d*.92,roof,x,.7+h+.28,z,0,yaw,0);
+   addBoxAtGround(w*.62,h*.22,d*.5,wall,x,.7+h+h*.11,z,0,yaw,0);
+   for(const along of [-.38,.38])for(const side of [-.34,.34]){const [px,pz]=point(along*w,side*d);addBoxAtGround(.28,h*.84,.28,stone,px,.7+h*.42,pz,0,yaw,0);}
+   addBoxAtGround(w*1.04,.24,d*.92,roof,x,.7+h+.28,z,0,yaw,0);
   }else if(massStyle==='terrace-villa'){
-   addBox(w*.68,h*.32,d*.62,wall,x,.7+h+h*.16,z,0,yaw,0);
-   for(const side of [-1,1]){const [rx,rz]=point(side*w*.34,d*.3);addBox(w*.26,.18,.24,warm,rx,.7+h*.58,rz,0,yaw,0);}
+   addBoxAtGround(w*.68,h*.32,d*.62,wall,x,.7+h+h*.16,z,0,yaw,0);
+   for(const side of [-1,1]){const [rx,rz]=point(side*w*.34,d*.3);addBoxAtGround(w*.26,.18,.24,warm,rx,.7+h*.58,rz,0,yaw,0);}
   }else if(massStyle==='redwood-hall'){
-   {const [rx,rz]=point(0,-d*.25);addBox(w*.84,h*.78,d*.42,wall,rx,.7+h*.39,rz,0,yaw,0);}
-   for(const side of [-1,1]){const [px,pz]=point(side*w*.42,0);addBox(.38,h*1.04,.42,warm,px,.7+h*.52,pz,0,yaw,0);}
+   {const [rx,rz]=point(0,-d*.25);addBoxAtGround(w*.84,h*.78,d*.42,wall,rx,.7+h*.39,rz,0,yaw,0);}
+   for(const side of [-1,1]){const [px,pz]=point(side*w*.42,0);addBoxAtGround(.38,h*1.04,.42,warm,px,.7+h*.52,pz,0,yaw,0);}
   }else if(massStyle==='heritage-row'){
-   for(const side of [-1,1]){const [px,pz]=point(side*w*.44,0);addBox(w*.12,h*1.08,d*.96,wall,px,.7+h*.54,pz,0,yaw,0);}
-   addBox(w*1.04,.22,.4,warm,x,.7+h+.1,z,0,yaw,0);
+   for(const side of [-1,1]){const [px,pz]=point(side*w*.44,0);addBoxAtGround(w*.12,h*1.08,d*.96,wall,px,.7+h*.54,pz,0,yaw,0);}
+   addBoxAtGround(w*1.04,.22,.4,warm,x,.7+h+.1,z,0,yaw,0);
   }else if(massStyle==='sawtooth-factory'){
-   for(let tooth=-1;tooth<=1;tooth++){const [tx,tz]=point(tooth*w*.28,0);addBox(w*.24,h*.24,d*.78,wall,tx,.7+h+h*.12,tz,0,yaw,tooth*.18);}
-   addBox(w*.9,.22,d*.94,roof,x,.7+h+.08,z,0,yaw,0);
+   for(let tooth=-1;tooth<=1;tooth++){const [tx,tz]=point(tooth*w*.28,0);addBoxAtGround(w*.24,h*.24,d*.78,wall,tx,.7+h+h*.12,tz,0,yaw,tooth*.18);}
+   addBoxAtGround(w*.9,.22,d*.94,roof,x,.7+h+.08,z,0,yaw,0);
   }else if(massStyle==='prairie-barn'){
-   addBox(w*.56,h*.28,d*.42,wall,x,.7+h+h*.14,z,0,yaw,0);
-   addBox(w*.18,.36,.36,warm,x,.7+h+h*.31,z,0,yaw,0);
+   addBoxAtGround(w*.56,h*.28,d*.42,wall,x,.7+h+h*.14,z,0,yaw,0);
+   addBoxAtGround(w*.18,.36,.36,warm,x,.7+h+h*.31,z,0,yaw,0);
   }else if(massStyle==='frontier-homestead'){
-   addBox(w*.76,h*.2,d*.72,wall,x,.7+h+h*.1,z,0,yaw,0);
-   const [fx,fz]=point(0,d*.44);addBox(w*.96,.22,d*.16,roof,fx,.7+h*.18,fz,0,yaw,0);
+   addBoxAtGround(w*.76,h*.2,d*.72,wall,x,.7+h+h*.1,z,0,yaw,0);
+   const [fx,fz]=point(0,d*.44);addBoxAtGround(w*.96,.22,d*.16,roof,fx,.7+h*.18,fz,0,yaw,0);
   }
   if(b.landmarkType==='lookout'){
-   addBox(w*.92,.42,d*.9,stone,x,.7+h*.16,z,0,yaw,0);
+   addBoxAtGround(w*.92,.42,d*.9,stone,x,.7+h*.16,z,0,yaw,0);
    for(const side of [-1,1])for(const along of [-.38,.38]){
-    const [px,pz]=point(along*w,side*d*.42);addBox(.32,h*.78,.32,warm,px,.7+h*.58,pz,0,yaw,0);
+    const [px,pz]=point(along*w,side*d*.42);addBoxAtGround(.32,h*.78,.32,warm,px,.7+h*.58,pz,0,yaw,0);
    }
-   addBox(w*.98,.28,d*.94,roof,x,.7+h+.2,z,0,yaw,0);
+   addBoxAtGround(w*.98,.28,d*.94,roof,x,.7+h+.2,z,0,yaw,0);
   }else if(b.landmarkType==='heritage-arch'){
    for(const side of [-1,1]){
-    const [px,pz]=point(side*w*.31,0);addBox(w*.16,h*.9,d*.2,stone,px,.7+h*.45,pz,0,yaw,0);
+    const [px,pz]=point(side*w*.31,0);addBoxAtGround(w*.16,h*.9,d*.2,stone,px,.7+h*.45,pz,0,yaw,0);
    }
-   addBox(w*.82,h*.16,d*.22,warm,x,.7+h*.94,z,0,yaw,0);
-   addBox(w*.96,.42,d*.32,roof,x,.7+h+.22,z,0,yaw,0);
+   addBoxAtGround(w*.82,h*.16,d*.22,warm,x,.7+h*.94,z,0,yaw,0);
+   addBoxAtGround(w*.96,.42,d*.32,roof,x,.7+h+.22,z,0,yaw,0);
   }else if(b.landmarkType==='observatory'){
-   addBox(w*.76,h*.22,d*.76,stone,x,.7+h*.11,z,0,yaw,0);
-   addBox(w*.48,h*.5,d*.48,glass,x,.7+h*.52,z,0,yaw,0);
-   addBox(w*.92,.38,d*.92,roof,x,.7+h+.2,z,0,yaw,0);
+   addBoxAtGround(w*.76,h*.22,d*.76,stone,x,.7+h*.11,z,0,yaw,0);
+   addBoxAtGround(w*.48,h*.5,d*.48,glass,x,.7+h*.52,z,0,yaw,0);
+   addBoxAtGround(w*.92,.38,d*.92,roof,x,.7+h+.2,z,0,yaw,0);
    for(const side of [-1,1]){
-    const [px,pz]=point(side*w*.36,0);addBox(.28,h*.8,.28,warm,px,.7+h*.4,pz,0,yaw,0);
+    const [px,pz]=point(side*w*.36,0);addBoxAtGround(.28,h*.8,.28,warm,px,.7+h*.4,pz,0,yaw,0);
    }
   }
   if(b.kind==='tower'){
-   {const [tx,tz]=point(w*.28,0);addBox(2.2,5,2.2,warm,tx,.7+h+3.1,tz,0,yaw,0);}
+   {const [tx,tz]=point(w*.28,0);addBoxAtGround(2.2,5,2.2,warm,tx,.7+h+3.1,tz,0,yaw,0);}
   }
  }
  return plan.buildings.length;

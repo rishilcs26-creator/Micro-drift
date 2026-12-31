@@ -1,3 +1,13 @@
+## Terrain pads, grounded scenery and shader-order corrections — Build 269
+
+- Open-world district centres now receive deterministic level terrain pads sampled from their natural centre height. A smooth radial blend returns to the authored terrain; road-clearance vertices are excluded, and overlapping pads resolve deterministically by strongest local influence. The shared height sampler and rendered terrain grid use the same padded vertex data.
+- Regional terrain LOD meshes are offset to the same -0.13 m ground datum as the base apron mesh, preventing the coarse LOD surface from floating above the road/ground layer.
+- Streamed building detail, distant building proxies and destination window glow are raised by the sampled terrain height beneath each placement. Existing tree trunk and canopy ground sampling remains intact.
+- Road marking instances receive deterministic per-mark wear tint while retaining the existing weather/night material response. Open-world earthwork verges now use the natural-ground grass material profile to blend into the surrounding landscape.
+- Foliage translucency is injected after Three.js declares `outgoingLight` and before opaque output. Ground macro/meso/micro noise and puddle inputs are declared in `color_fragment`, before their later roughness-stage use. The shader program cache key is advanced to invalidate the prior ordering.
+- Regression tests cover pad flatness/fade/road preservation, architecture base-height offsets, foliage shader insertion order and terrain shader declaration order.
+- The supplied archive's old sky-dome, terrain, vegetation and facade changes were reviewed against the current code. Features already superseded by the current weather/lighting, species, architecture and terrain systems were not blindly reapplied; only compatible improvements were ported.
+
 ## Per-wheel terrain contact and collision-source coverage — Build 268
 
 - The isolated QA fleet now records normalized surface categories reported by individual wheel-contact samples, separately from the vehicle-centre terrain surface and landform categories.

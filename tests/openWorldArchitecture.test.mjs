@@ -46,7 +46,7 @@ test('invalid plan inputs are rejected',()=>{
 
 test('main scene selects the map palette and forwards it through architecture LOD cells',async()=>{
  const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- assert.match(source,/openWorldArchitecture\.js\?v=build-589-landmark-architecture-1/);
+ assert.match(source,/openWorldArchitecture\.js\?v=build-269-grounded-architecture-1/);
  assert.match(source,/districts:openWorldLayout\.districts,destinationId:map\.id/);
  assert.match(source,/plan:\{buildings:cell\.buildings,palette:architecturePlan\.palette\}/);
 });
@@ -82,4 +82,16 @@ test('destination massing geometry is emitted through the existing batched box c
  buildOpenWorldArchitecture({plan:{...plan,buildings:plan.buildings},mat:(...args)=>args[0],addBox:(...args)=>calls.push(args)});
  assert.ok(calls.length>plan.buildings.length*14);
  assert.ok(calls.every(call=>Number.isFinite(call[0])&&Number.isFinite(call[1])&&Number.isFinite(call[2])));
+});
+test('every architectural component and facade detail is raised to the sampled ground height',()=>{
+ const plan=createOpenWorldArchitecturePlan({roads,districts,seed:12,destinationId:'mechanic'});
+ const render=groundAt=>{const calls=[];buildOpenWorldArchitecture({plan,groundAt,mat:(...args)=>args[0],addBox:(...args)=>calls.push(args)});return calls;};
+ const flat=render(()=>0),raised=render(()=>17.25);
+ assert.equal(flat.length,raised.length);
+ for(let i=0;i<flat.length;i++){assert.ok(Math.abs((raised[i][5]-flat[i][5])-17.25)<1e-9,'building component '+i+' follows terrain base');for(const index of [0,1,2,3,4,6,7,8,9])assert.equal(raised[i][index],flat[i][index]);}
+});
+test('main passes terrain height into streamed building detail and distant proxies',async()=>{
+ const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(source,/groundAt:\(x,z\)=>sampleOpenWorldGroundHeight\(x,z\)/);
+ assert.match(source,/building\.height\*\.36\+sampleOpenWorldGroundHeight\(building\.x,building\.z\)/);
 });

@@ -34,7 +34,7 @@ import {applyMobileMetallicFlakes} from './mobileVehicleMaterials.js?v=mobile-ad
 import {applyMobileVehicleReflectionGrade} from './mobileVehicleReflections.js?v=mobile-vehicle-reflection-grade-1';
 import {applyPCTextureFiltering} from './pcTextureFiltering.js?v=pc-anisotropic-texture-filtering-1';
 import {configurePCParallaxOcclusion,applyPCParallaxOcclusion} from './pcParallaxOcclusion.js?v=pc-explicit-height-map-pom-2';
-import {createFoliageTranslucencyShaderPatch,getLeafTranslucencyProfile,getLeafSunTransmissionIntensity} from './foliageTranslucency.js?v=species-aware-leaf-translucency-1';
+import {createFoliageTranslucencyShaderPatch,injectFoliageTranslucencyBody,getLeafTranslucencyProfile,getLeafSunTransmissionIntensity} from './foliageTranslucency.js?v=build-269-foliage-shader-order-1';
 import {configurePCVolumetricSmoke,updatePCVolumetricSmoke} from './pcVolumetricSmoke.js?v=pc-volumetric-drift-smoke-2';
 import {createPCVolumetricClouds,updatePCVolumetricClouds,disposePCVolumetricClouds} from './pcVolumetricClouds.js?v=pc-volumetric-clouds-2';
 import {configureMobileVolumetricSmoke,updateMobileVolumetricSmoke} from './mobileVolumetricSmoke.js?v=mobile-drift-smoke-1';
@@ -135,7 +135,7 @@ import { createOpenWorldWildflowerPlan } from './openWorldWildflowers.js?v=desti
 import { createOpenWorldGeologyPlan } from './openWorldGeology.js?v=roadside-geology-outcrops-1';
 import { createOpenWorldShrubPlan } from './openWorldShrubs.js?v=destination-roadside-shrubbery-1';
 import { createOpenWorldTreeSpeciesPlan } from './openWorldTreeSpecies.js?v=destination-tree-species-1';
-import { createOpenWorldArchitecturePlan, buildOpenWorldArchitecture } from './openWorldArchitecture.js?v=build-589-landmark-architecture-1';
+import { createOpenWorldArchitecturePlan, buildOpenWorldArchitecture } from './openWorldArchitecture.js?v=build-269-grounded-architecture-1';
 import { createOpenWorldArchitectureColliders } from './openWorldArchitectureCollision.js?v=build-490-destination-building-collisions-1';
 import { createOpenWorldArchitectureLodCells } from './openWorldArchitectureLod.js?v=build-522-safe-spatial-cell-indexes-2';
 import { disposeUniqueSceneResources } from './sceneResourceDisposal.js?v=build-523-deduplicated-scene-resource-disposal-1';
@@ -185,7 +185,8 @@ import { createRoadRetainingWallPlan } from './openWorldRetainingWalls.js?v=full
 import { createOpenWorldRetainingWallColliders } from './openWorldRetainingWallCollision.js?v=build-482-retaining-wall-collisions-1';
 import { createOpenWorldRoadCutBankColliders } from './openWorldRoadCutBankCollision.js?v=build-483-road-cut-bank-collisions-1';
 import { createOpenWorldDrainageHeadwallColliders } from './openWorldDrainageHeadwallCollision.js?v=build-484-drainage-headwall-collisions-1';
-import { createLandscapeApronPlan } from './openWorldLandscapeApron.js?v=destination-landform-domain-warped-fbm-2';
+import { createLandscapeApronPlan } from './openWorldLandscapeApron.js?v=build-269-district-pads-1';
+//destination-landform-domain-warped-fbm-2';
 import { auditOpenWorldRoadGrades } from './openWorldRoadGradeAudit.js?v=authoritative-road-grade-audit-1';
 import { auditOpenWorldRoadSurfaceClearance } from './openWorldRoadSurfaceClearanceAudit.js?v=build-532-road-surface-clearance-audit-1';
 import { auditOpenWorldRoadCorridors } from './openWorldRoadCorridorAudit.js?v=road-corridor-terrain-profile-audit-1';
@@ -1086,7 +1087,7 @@ function buildWorld() {
     addBox(scene,10000,.18,10000,naturalGround,0,-.22,0);
     // Full-scale lane paint gives the wide open-world asphalt a readable road hierarchy.
     const roadMarkings=createOpenWorldRoadMarkingPlan(trackData.roads,{maxRoads:8,minLength:45,dashLength:5,dashGap:13,edgeInset:.62,edgeSegmentLength:22,maxMarks:720});
-    const addMarkingBatch=(items,name,color)=>{if(!items.length)return;const geometry=new THREE.BoxGeometry(1,.025,1);const baseColor=new THREE.Color(color);const material=new THREE.MeshStandardMaterial({color:baseColor,emissive:baseColor,emissiveIntensity:.015,roughness:.82,metalness:.02});getWorldEnvironmentState('roadMarkingMaterials')?.push({material,baseColor:baseColor.clone()});const batch=new THREE.InstancedMesh(geometry,material,items.length);const pose=new THREE.Object3D();items.forEach((mark,index)=>{pose.position.set(mark.x,.012,mark.z);pose.rotation.y=mark.yaw;pose.scale.set(mark.width,1,mark.length);pose.updateMatrix();batch.setMatrixAt(index,pose.matrix);});batch.instanceMatrix.needsUpdate=true;batch.name=name;batch.castShadow=false;batch.receiveShadow=false;scene.add(batch);};
+    const addMarkingBatch=(items,name,color)=>{if(!items.length)return;const geometry=new THREE.BoxGeometry(1,.025,1);const baseColor=new THREE.Color(color);const material=new THREE.MeshStandardMaterial({color:0xffffff,emissive:baseColor,emissiveIntensity:.015,roughness:.82,metalness:.02});getWorldEnvironmentState('roadMarkingMaterials')?.push({material,baseColor:baseColor.clone()});const batch=new THREE.InstancedMesh(geometry,material,items.length);const pose=new THREE.Object3D(),wearTint=new THREE.Color();items.forEach((mark,index)=>{wearTint.copy(baseColor).multiplyScalar(.74+.26*Math.abs(Math.sin(mark.x*12.9898+mark.z*78.233)));batch.setColorAt(index,wearTint);pose.position.set(mark.x,.012,mark.z);pose.rotation.y=mark.yaw;pose.scale.set(mark.width,1,mark.length);pose.updateMatrix();batch.setMatrixAt(index,pose.matrix);});batch.instanceMatrix.needsUpdate=true;if(batch.instanceColor)batch.instanceColor.needsUpdate=true;batch.name=name;batch.castShadow=false;batch.receiveShadow=false;scene.add(batch);};
     addMarkingBatch(roadMarkings.centre,'full-scale-dashed-road-centre-lines',0xd6c9a8);
     addMarkingBatch(roadMarkings.edges,'full-scale-road-edge-lines',0xbfc5c1);
     const markerPlan=createNightRoadMarkerPlan(trackData.roads,{spacing:34,maxMarkers:520,shoulderOffset:3.4});
@@ -1186,7 +1187,7 @@ function buildWorld() {
     // The authoritative terrain height field is shared by every visual LOD and
     // by player/QA wheel contacts. Nearby chunks use denser grids; distant chunks
     // step down in powers of two so adjacent chunk borders retain matching samples.
-    const baseApron=createLandscapeApronPlan({roads:trackData.roads,extent:5000,segments:1024,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+211,roadClearance:34,maxRelief:destinationProfile.relief,edgeFade:destinationProfile.landform==='rolling-prairie'?900:destinationProfile.landform==='marine-cliffs'?520:620,detailExtent:680,detailSeed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+73,detailRoadClearance:34,detailMaxRelief:Math.max(8,Math.min(24,destinationProfile.relief*.16)),landform:destinationProfile.landform});
+    const baseApron=createLandscapeApronPlan({roads:trackData.roads,pads:openWorldLayout.districts.map(d=>({x:d.x,z:d.z,radius:(Number(d.radius)||36)+30,fade:60})),extent:5000,segments:1024,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+211,roadClearance:34,maxRelief:destinationProfile.relief,edgeFade:destinationProfile.landform==='rolling-prairie'?900:destinationProfile.landform==='marine-cliffs'?520:620,detailExtent:680,detailSeed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+73,detailRoadClearance:34,detailMaxRelief:Math.max(8,Math.min(24,destinationProfile.relief*.16)),landform:destinationProfile.landform});
     const importedHeightAt=createImportedMapHeightSampler(map.id,trackData.roads);
     const apron=Object.freeze({...baseApron,heightAt:(x,z)=>Math.max(baseApron.heightAt(x,z),importedHeightAt?.(x,z)??0)});
     getOpenWorldRuntimeState().terrainHeightSampler=apron.heightAt;
@@ -1216,6 +1217,7 @@ function buildWorld() {
       let previousGeometry=null;
       if(mesh){previousGeometry=mesh.geometry;mesh.geometry=geometry;}
       else{mesh=new THREE.Mesh(geometry,naturalGround);mesh.name='regional-terrain-lod-chunk-'+chunk.id;mesh.receiveShadow=true;mesh.castShadow=false;getOpenWorldRuntimeState().terrainLodMeshes.set(chunk.id,mesh);scene.add(mesh);}
+      mesh.position.y=-.13;
       return previousGeometry?()=>previousGeometry.dispose():null;
     };
     getOpenWorldRuntimeState().terrainLodApply=applyTerrainChunk;
@@ -1349,10 +1351,8 @@ function buildWorld() {
         shader.fragmentShader=shader.fragmentShader.replace(
           '#include <common>',
           '#include <common>\n'+leafPatch.fragmentHeader
-        ).replace(
-          '#include <lights_fragment_end>',
-          '#include <lights_fragment_end>\n'+leafPatch.fragmentBody
         );
+        shader.fragmentShader=injectFoliageTranslucencyBody(shader.fragmentShader,leafPatch.fragmentBody);
         shader.vertexShader=shader.vertexShader.replace(
           '#include <common>',
           '#include <common>\nuniform float uFoliageTime;\nuniform vec2 uFoliageWind;\nuniform float uFoliageSway;\nuniform float uFoliageTurbulence;'
@@ -1898,11 +1898,12 @@ function buildWorld() {
       buildOpenWorldArchitecture({
         plan:{buildings:cell.buildings,palette:architecturePlan.palette},
         addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(detailGroup,w,h,d,material,x,y,z,rx,ry,rz),
-        mat
+        mat,
+        groundAt:(x,z)=>sampleOpenWorldGroundHeight(x,z)
       });
       for(const building of cell.buildings){
         addBox(proxyGroup,building.width*1.12,Math.max(2,building.height*.72),building.depth*1.12,
-          architectureProxyMaterial,building.x,.7+building.height*.36,building.z,0,building.yaw,0);
+          architectureProxyMaterial,building.x,.7+building.height*.36+sampleOpenWorldGroundHeight(building.x,building.z),building.z,0,building.yaw,0);
       }
       scene.add(detailGroup,proxyGroup);
       getWorldEnvironmentState('vegetationVisibility')?.batches.push(createOpenWorldVisibilityBatch(detailGroup,
@@ -1937,7 +1938,7 @@ function buildWorld() {
       const windowMaterial=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xffc98a,emissiveIntensity:.15,roughness:.3,metalness:.05,transparent:true,opacity:0,depthWrite:false});
       const windowMesh=new THREE.InstancedMesh(windowGeometry,windowMaterial,windowPlan.length),windowPose=new THREE.Object3D();
       windowPlan.forEach((window,index)=>{
-        windowPose.position.set(window.x,window.y,window.z);windowPose.rotation.set(0,window.yaw,0);windowPose.scale.set(window.width,window.height,1);windowPose.updateMatrix();windowMesh.setMatrixAt(index,windowPose.matrix);
+        windowPose.position.set(window.x,window.y+sampleOpenWorldGroundHeight(window.x,window.z),window.z);windowPose.rotation.set(0,window.yaw,0);windowPose.scale.set(window.width,window.height,1);windowPose.updateMatrix();windowMesh.setMatrixAt(index,windowPose.matrix);
         const tint=new THREE.Color().setHSL(.105+window.warmth*.035,.42,.72+window.warmth*.12);windowMesh.setColorAt(index,tint);
       });
       windowMesh.instanceMatrix.needsUpdate=true;if(windowMesh.instanceColor)windowMesh.instanceColor.needsUpdate=true;
@@ -1950,7 +1951,7 @@ function buildWorld() {
   // higher, leaving a visible, textured verge without narrowing the drivable lane.
   const shoulderKind=openWorldLayout?'grass':map.offroad==='cloth'?'cloth':map.offroad==='cardboard'?'cardboard':map.offroad==='metal'?'brushed':(['wood','oak','floorboard'].includes(map.offroad)?'wood':'paper');
   const shoulderMaterial=texturedMaterial(map.paper,shoulderKind,.88,map.offroad==='metal'?.16:0,{bumpScale:.012});
-  const earthworkMaterial=texturedMaterial(openWorldLayout?0x526044:map.paper,openWorldLayout?'grass':shoulderKind,.96,0,{bumpScale:.024});
+  const earthworkMaterial=openWorldLayout?texturedMaterial(0x526544,'grass',.98,0,{bumpScale:.045}):texturedMaterial(map.paper,shoulderKind,.96,0,{bumpScale:.024});
   const hardShoulderMaterial=openWorldLayout?texturedMaterial(0x777a76,'concrete',.94,0,{bumpScale:.018}):null;
   const roadPaths=openWorldLayout?openWorldLayout.ribbons.map(ribbon=>({...ribbon})):[{points:map.route,width:map.laneWidth,closed:true}];
   const roadSurfaceElevation=getRoadSurfaceElevationProfile(openWorldLayout);
@@ -2177,10 +2178,18 @@ function buildWorld() {
      shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvec4 macroGroundWorldPosition = modelMatrix * vec4(transformed, 1.0);\nvMacroGroundWorld = macroGroundWorldPosition.xyz;');
      shader.fragmentShader='varying vec3 vMacroGroundWorld;\nuniform float uGroundMacroScale;\nuniform float uGroundMesoScale;\nuniform float uGroundMicroScale;\nuniform float uGroundMacroVariation;\nuniform vec3 uGroundBiomeTint;\nuniform float uGroundBiomeTintStrength;\nuniform float uGroundWetness;\nuniform float uGroundPuddleIntensity;\nuniform float uGroundSheen;\n'+shader.fragmentShader;
      shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nfloat macroGroundHash(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}\nfloat macroGroundNoise(vec3 p){\n vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);\n float n000=macroGroundHash(i),n100=macroGroundHash(i+vec3(1.0,0.0,0.0));\n float n010=macroGroundHash(i+vec3(0.0,1.0,0.0)),n110=macroGroundHash(i+vec3(1.0,1.0,0.0));\n float n001=macroGroundHash(i+vec3(0.0,0.0,1.0)),n101=macroGroundHash(i+vec3(1.0,0.0,1.0));\n float n011=macroGroundHash(i+vec3(0.0,1.0,1.0)),n111=macroGroundHash(i+vec3(1.0,1.0,1.0));\n return mix(mix(mix(n000,n100,f.x),mix(n010,n110,f.x),f.y),mix(mix(n001,n101,f.x),mix(n011,n111,f.x),f.y),f.z);\n}');
-     shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nfloat groundMacro = macroGroundNoise(vMacroGroundWorld * uGroundMacroScale);\nfloat groundMeso = macroGroundNoise(vMacroGroundWorld * uGroundMesoScale);\nfloat groundMicro = macroGroundNoise(vMacroGroundWorld * uGroundMicroScale);\nfloat groundGrain = macroGroundNoise(vMacroGroundWorld * 3.7);\nfloat puddleNoise = macroGroundNoise(vMacroGroundWorld * vec3(0.055,0.018,0.055) + vec3(13.7,0.0,4.2));\nfloat puddleMask = smoothstep(0.58,0.76,puddleNoise) * uGroundPuddleIntensity;\nroughnessFactor = clamp(roughnessFactor + (groundMeso - 0.5) * 0.07 + (groundMicro - 0.5) * 0.045 - uGroundSheen * (0.2 + puddleMask * 0.34), 0.32, 1.0);');
-     shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat groundTone = 1.0 + ((groundMacro - 0.5) * 0.18 + (groundMeso - 0.5) * 0.09 + (groundMicro - 0.5) * 0.035 + (groundGrain - 0.5) * 0.018) * uGroundMacroVariation;\ndiffuseColor.rgb *= groundTone;\ndiffuseColor.rgb *= mix(vec3(1.0),uGroundBiomeTint,uGroundBiomeTintStrength);\nfloat groundDampTint = clamp(uGroundWetness * 0.12 + puddleMask * 0.18, 0.0, 0.28);\ndiffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.82,0.90,0.96), groundDampTint);');
+     const groundNoiseInputs=`float groundMacro = macroGroundNoise(vMacroGroundWorld * uGroundMacroScale);
+float groundMeso = macroGroundNoise(vMacroGroundWorld * uGroundMesoScale);
+float groundMicro = macroGroundNoise(vMacroGroundWorld * uGroundMicroScale);
+float groundGrain = macroGroundNoise(vMacroGroundWorld * 3.7);
+float puddleNoise = macroGroundNoise(vMacroGroundWorld * vec3(0.055,0.018,0.055) + vec3(13.7,0.0,4.2));
+float puddleMask = smoothstep(0.58,0.76,puddleNoise) * uGroundPuddleIntensity;`;
+     // Three.js r168 evaluates color_fragment before roughnessmap_fragment.
+     // Declare shared terrain noise inputs at the colour stage so both stages can use them.
+     shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+groundNoiseInputs+'\nfloat groundTone = 1.0 + ((groundMacro - 0.5) * 0.18 + (groundMeso - 0.5) * 0.09 + (groundMicro - 0.5) * 0.035 + (groundGrain - 0.5) * 0.018) * uGroundMacroVariation;\ndiffuseColor.rgb *= groundTone;\ndiffuseColor.rgb *= mix(vec3(1.0),uGroundBiomeTint,uGroundBiomeTintStrength);\nfloat groundDampTint = clamp(uGroundWetness * 0.12 + puddleMask * 0.18, 0.0, 0.28);\ndiffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.82,0.90,0.96), groundDampTint);');
+     shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + (groundMeso - 0.5) * 0.07 + (groundMicro - 0.5) * 0.045 - uGroundSheen * (0.2 + puddleMask * 0.34), 0.32, 1.0);');
     };
-    groundMaterial.customProgramCacheKey=()=> 'macro-drift-ground-detail-moisture-biome-tint-pbr-4';
+    groundMaterial.customProgramCacheKey=()=> 'macro-drift-ground-detail-moisture-biome-tint-pbr-5';
     const blendedGround=new THREE.Mesh(groundGeometry,groundMaterial);
     blendedGround.name='open-world-blended-natural-ground';
     blendedGround.receiveShadow=false;blendedGround.castShadow=false;
@@ -3796,7 +3805,7 @@ function updateOpenWorldWeather(dt){
   const roadMarkingMaterials=getWorldEnvironmentState('roadMarkingMaterials')??[];if(roadMarkingMaterials.length){
     const response=sampleOpenWorldRoadMarkingResponse({nightBlend:roadMarkingNightBlend,wetness:weather.wetness,rainIntensity:weather.rainIntensity});
     const wetTint=new THREE.Color(0x8299a6);
-    for(const entry of roadMarkingMaterials){entry.material.color.copy(entry.baseColor).lerp(wetTint,response.wetTint);entry.material.emissive.copy(entry.baseColor);entry.material.emissiveIntensity=response.emissiveIntensity;entry.material.roughness=response.roughness;}
+    for(const entry of roadMarkingMaterials){entry.material.color.setHex(0xffffff).lerp(wetTint,response.wetTint);entry.material.emissive.copy(entry.baseColor);entry.material.emissiveIntensity=response.emissiveIntensity;entry.material.roughness=response.roughness;}
   }
   if(scene.fog&&weatherBaseFog){
     let nightBlend=0;

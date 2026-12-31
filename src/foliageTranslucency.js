@@ -31,3 +31,13 @@ vec3 macroLeafTint = mix(diffuseColor.rgb, uLeafTransmissionColor, clamp(macroLe
 outgoingLight += macroLeafTint * macroLeafScatter;`
  };
 }
+
+export function injectFoliageTranslucencyBody(fragmentShader,body=createFoliageTranslucencyShaderPatch().fragmentBody){
+ if(typeof fragmentShader!=='string'||typeof body!=='string'||!body)return fragmentShader;
+ const declaration='vec3 outgoingLight = totalDiffuse + totalSpecular + totalEmissiveRadiance;';
+ const start=fragmentShader.indexOf(declaration);
+ if(start<0)return fragmentShader;
+ const insertAt=start+declaration.length,opaque=fragmentShader.indexOf('#include <opaque_fragment>',insertAt);
+ if(opaque<0||insertAt>opaque||fragmentShader.includes(body))return fragmentShader;
+ return fragmentShader.slice(0,insertAt)+'\n'+body+'\n'+fragmentShader.slice(insertAt);
+}
