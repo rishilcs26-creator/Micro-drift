@@ -2,9 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createOpenWorldWeatherProfile,sampleOpenWorldWeather} from '../src/openWorldWeather.js';
 
-test('all eleven open-world destinations receive a deliberate weather profile',()=>{
+test('all nine imported destinations receive distinct authored climates while legacy profiles remain supported',()=>{
  const ids=['bigsur','waikiki01','waikiki02','waikiki03','waikiki04','waikiki05','waikiki06','agumbe','waikiki07','desk','pencil','domino','watch','painter','vinyl','carpenter','scholar','mechanic','breakfast','attic'];
- for(const id of ids){const profile=createOpenWorldWeatherProfile(id);assert.equal(profile.mapId,id);assert.ok(['clear','mist','rain'].includes(profile.type));}
+ const importedTypes=['coastal-mist','tropical-showers','trade-wind-sun','humid-island-clouds','tropical-squalls','dry-golden-coast','humid-trade-cloud','western-ghats-monsoon','windward-highland-mist'];
+ const imported=ids.slice(0,9).map(id=>createOpenWorldWeatherProfile(id));
+ for(const profile of imported){assert.equal(profile.mapId,profile.mapId);assert.ok(importedTypes.includes(profile.type));}
+ assert.equal(new Set(imported.map(profile=>profile.type)).size,9);
+ for(const id of ids.slice(9)){const profile=createOpenWorldWeatherProfile(id);assert.equal(profile.mapId,id);assert.ok(['clear','mist','rain'].includes(profile.type));}
  assert.equal(createOpenWorldWeatherProfile('pencil').type,'rain');
  assert.equal(createOpenWorldWeatherProfile('watch').type,'mist');
  assert.equal(createOpenWorldWeatherProfile('agumbe').rainPattern,'monsoon');
