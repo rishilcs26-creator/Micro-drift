@@ -464,3 +464,6 @@ test('road markings, foliage wind and water-flow shader registries are destinati
 
 
 test('discovery wildlife instance and simulation clocks are destination-environment owned',()=>{assert.doesNotMatch(main,/discoveryWildlifeClock|discoveryWildlifeTime/);assert.doesNotMatch(main,/let discoveryWildlife=null/);assert.match(main,/setWorldEnvironmentState\('discoveryWildlife',\{instance:buildDiscoveryWildlife/);assert.match(main,/getWorldEnvironmentState\('discoveryWildlife'\)/);assert.doesNotMatch(main,/\bpcGraphicsLight\b/);});
+
+
+test('open-world vegetation visibility batches and sweep scheduler are destination-environment owned',()=>{for(const name of ['openWorldVegetationVisibilityBatches','openWorldVegetationVisibilityCursor','openWorldVegetationVisibilityLastUpdate','openWorldVegetationVisibilityGate'])assert.doesNotMatch(main,new RegExp('\\b'+name+'\\b'));assert.match(main,/setWorldEnvironmentState\('vegetationVisibility'/);assert.match(main,/getWorldEnvironmentState\('vegetationVisibility'/);});
