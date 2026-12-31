@@ -3,7 +3,7 @@
 **Last refreshed:** 2026-12-31  
 **Canonical repository:** https://github.com/rishilcs26-creator/Micro-drift  
 **Canonical branch:** `main`  
-**Verified main HEAD at refresh:** `06626e726e8c78ef640b4b0dab7bacdeb0f242c3`
+**Verified main HEAD at refresh:** `49074749c87cccc46da09bd46105bceffd4775c3`
 
 This repository, not a long ChatGPT transcript, is the durable source of truth. A new chat/developer must resume from this file and `docs/PROJECT_SYSTEM_MAP.md` without asking the user to repeat decisions.
 
@@ -984,3 +984,13 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Clear old map collision and terrain bindings at each world rebuild, then bind the newly built destination. Only the currently built destination has full live rendered-collider and exact rendered-ground QA at a time; the other ten continue generated-road and analytical survey coverage until selected.
 - Preserve surface-aware tyre physics, six profiles, 2,200 logical agents, adaptive idle scheduling, local checkpoints and player isolation. Add all-eleven-map route tests plus live-grid isolation/binding/clearing, exact ground sampler, physics callback, telemetry and checkpoint regressions.
 - Exact-head full regression and Pages deployment required. Physical collision feel and target-PC performance remain unverified until browser/PC inspection.
+
+
+## Session update — 2026-12-31 (Build 588 remote scenic trail network)
+
+- Development branch: `build/588-remote-scenic-trail-network`, based on verified main HEAD `49074749c87cccc46da09bd46105bceffd4775c3`. Main already contains Build 587 generated-ribbon QA, live selected-map collider queries and exact terrain-contact physics; this change extends the map graph rather than reimplementing those systems.
+- Added `src/openWorldRemoteTrailNetwork.js`: eight deterministic remote access trails connect all eight regional arterial junctions to a continuous 64-segment highland perimeter loop per destination.
+- Integrated the new paths into `buildOpenWorldGeometry` as authoritative road descriptors and ribbons. The existing route planner automatically distributes 200 QA agents per map across these new routes, using each ribbon's own width.
+- Across eleven destinations this adds 88 remote access trails and eleven perimeter loops. The loop sits at raw radius 590 × world scale 8 (about 4.72 km) inside the 5 km terrain half-extent.
+- Added deterministic geometry, arterial endpoint, loop topology, bounds, width, invalid-input and all-eleven-map integration tests. Added runtime assertions that the QA swarm actually receives remote-trail and perimeter-loop route kinds.
+- Tests and Actions have not yet run for this exact branch head. Do not claim success until exact-head Node regression and GitHub Actions pass. Browser road appearance, terrain-grade continuity, full remote collider traversal and target-PC performance remain unverified.
