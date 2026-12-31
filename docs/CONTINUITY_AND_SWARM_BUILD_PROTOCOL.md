@@ -259,3 +259,10 @@ Update this handoff and the living system map after every meaningful integration
 
 
 - Build 494 first exact-head validation run #52901453996 caught a test-fixture issue: the oversized-checkpoint test replaced the full agent array with a single record, so the new cardinality validator correctly rejected it before reaching the size guard. The fixture now preserves all agent records and ordering while enlarging one serialized state payload; the full suite must rerun on the corrected head.
+
+
+## Session update — 2026-12-31 (Build 495 read-side checkpoint size guard)
+
+- Build 494 passed exact-head full validation run #52901597573 with all 1,304 regression tests passing and merged as `4cd3c38d68b9bca1c915b47a3bd6201455db586e`.
+- Build 495 closes the read-side gap in the checkpoint storage limit: oversized persisted strings are rejected before JSON parsing, custom adapters returning non-string data fail clearly, and `has()` performs a single read.
+- Added regression coverage for oversize stored data and one-read `has()` semantics. Full exact-head validation is required before merge.
