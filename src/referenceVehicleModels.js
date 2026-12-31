@@ -289,7 +289,7 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   const fitDiagnostics=createVehicleFitDiagnostics({sourceDimensions:fit.sourceDimensions,scale:fit.scale,fittedDimensions:fit.dimensions,rotationY:entry.rotationY||0,targetDimensions:BODY_TARGET});
   diagnostics.fit=fitDiagnostics;
   diagnostics.renderVisibility=renderVisibility;
-  const runtimeQuality=validateReferenceVehicleRuntime(diagnostics,fit.dimensions);
+  const runtimeQuality=validateReferenceVehicleRuntime(diagnostics,fit.dimensions,modelSrc);
   diagnostics.runtimeQuality=runtimeQuality;
   if(!runtimeQuality.valid)throw new Error('Imported vehicle failed runtime quality gate: '+runtimeQuality.errors.join(', '));
   const modelHost=chassis.getObjectByName?.('bodywork')||chassis;
