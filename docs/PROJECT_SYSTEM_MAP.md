@@ -1031,3 +1031,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Terrain runtime QA telemetry now validates the concrete typed-array classes as well as values and buffer lengths.
 - Position attributes are expected to use `Float32Array`; index buffers accept unsigned 8-, 16- or 32-bit integer typed arrays.
 - Unsupported position/index array types receive separate counters and make `geometryStructureValid` false. The current terrain builder uses Float32 position arrays and Uint32 index arrays.
+
+
+## QA checkpoint write-failure safety — Build 504
+
+- Replacement saves write the last-known-good backup before attempting the new primary checkpoint.
+- Regression tests inject backup-write and primary-write failures and verify the existing primary remains readable; when backup creation fails, primary replacement is not attempted.
+- This verifies adapter error propagation and write ordering, not power-loss durability beyond the storage provider's guarantees.

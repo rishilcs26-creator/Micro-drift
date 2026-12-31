@@ -194,3 +194,29 @@ test('QA fleet checkpoint store clear removes primary and recovery backup',()=>{
  assert.equal(store.has(),false);
  assert.equal(store.loadResult(),null);
 });
+
+
+test('QA fleet checkpoint store preserves primary and backup when the replacement write fails',()=>{
+ const storage=fakeStorage(),store=createWorldDriveQaFleetCheckpointStore({storage});
+ store.save(checkpoint);
+ const originalSetItem=storage.setItem;
+ storage.setItem=(key,value)=>{
+  if(key===store.key)throw new Error('simulated primary quota failure');
+  originalSetItem(key,value);
+ };
+ assert.throws(()=>store.save({...checkpoint,tick:5}),/simulated primary quota failure/);
+ assert.deepEqual(store.load(),checkpoint,'failed primary write must leave the prior primary intact');
+ assert.deepEqual(JSON.parse(storage.getItem(store.backupKey)),checkpoint,'backup is retained before attempting primary replacement');
+});
+
+test('QA fleet checkpoint store does not replace primary when backup creation fails',()=>{
+ const storage=fakeStorage(),store=createWorldDriveQaFleetCheckpointStore({storage});
+ store.save(checkpoint);
+ const originalSetItem=storage.setItem;
+ storage.setItem=(key,value)=>{
+  if(key===store.backupKey)throw new Error('simulated backup quota failure');
+  originalSetItem(key,value);
+ };
+ assert.throws(()=>store.save({...checkpoint,tick:5}),/simulated backup quota failure/);
+ assert.deepEqual(store.load(),checkpoint,'backup failure must prevent primary replacement');
+});
