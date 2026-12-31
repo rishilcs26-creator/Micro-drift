@@ -1606,3 +1606,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Per-agent telemetry records `terrainMacroHeightAtVehicle`, `terrainGroundContactHeightAtVehicle` and `terrainGroundContactOffsetAtVehicle`, distinguishing regional terrain from the surface-specific micro contact profile. These are separate from 41 × 41 survey sample fields and per-wheel material telemetry.
 - Clearing the selected map's terrain samplers removes both exact physics callbacks on the next QA step while retaining the independent route/collision query behaviour. The player and QA fleet continue using separate engine instances.
 - Tests verify callback identity, real function results, per-agent height/offset telemetry and clear-to-fallback behaviour. This is exact terrain response for the selected map only; off-road physical traversal across all eleven destinations and target-PC profiling remain outstanding.
+
+
+## Build 582 — full outer settlement expansion
+
+- `src/openWorldRemoteTrailNetwork.js` creates eight scenic access trails and a continuous perimeter loop, joining the regional road graph in every destination.
+- `src/openWorldSettlementFabric.js` creates a deterministic local street fabric at each of the eight outer settlements: main street, two cross streets, market lane and four mixed-use district placements.
+- `src/maps.js` publishes these roads as shared road segments and ribbon paths, and adds the new districts to the architecture plan input.
+- `src/openWorldArchitecture.js` adds residential, market, workshop and farmstead building programs, including shop awnings/signage, service doors, skylights, porches and farm outbuildings. Existing road-clearance placement, destination palettes and streamed architecture LOD remain in use.
+- All-eleven-destination regression coverage lives in `tests/openWorldMapExpansion.test.mjs`.
