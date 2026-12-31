@@ -455,3 +455,6 @@ test('soft-ground rut visuals and PC volumetric clouds are destination-environme
 
 
 test('scene-bound graphics pipelines are stored and disposed by their destination environment owner',()=>{for(const name of ['pcCascadedShadowState','pcHeightFogState','pcTyreContactShadowState','pcComposerState','pcBloomSelectionCar','pcVehicleReflectionState','mobileHeatHazeState']){assert.match(main,new RegExp("setWorldEnvironmentState\\('"+name+"'"));assert.match(main,new RegExp("getWorldEnvironmentState\\('"+name+"'"));}for(const name of ['pcCascadedShadowState','pcHeightFogState','pcTyreContactShadowState','pcComposerState','pcVehicleReflectionState','mobileHeatHazeState'])assert.match(main,new RegExp("environmentBundle\\.getState\\('"+name+"'"));});
+
+
+test('sun shadow lights and adaptive shadow-fit state are destination-environment owned',()=>{for(const name of ['shadowRig']){assert.match(main,new RegExp("setWorldEnvironmentState\\('"+name+"'"));assert.match(main,new RegExp("getWorldEnvironmentState\\('"+name+"'"));}for(const name of ['mobileShadowLight','pcGraphicsLight','pcShadowFitState','pcCinematicShadowSoftness'])assert.doesNotMatch(main,new RegExp('\\b'+name+'\\b'));});
