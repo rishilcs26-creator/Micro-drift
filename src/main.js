@@ -75,7 +75,6 @@ import { ApexModSystem } from './apexModSystem.js?v=garage-mod-41-kei-roll-cage-
 import { IMPORTED_MAPS, MAP_WORLD_SCALE, buildTrackGeometry, buildOpenWorldGeometry, isOnTrack } from './maps.js?v=msp-nine-imported-destinations-2';
 import { createDestinationLoop } from './destinationLoop.js?v=destination-loop-topology-1';
 import { createDestinationLoopGateDetector } from './destinationLoopGateDetector.js?v=destination-loop-gate-detector-1';
-import { applyDestinationLoopHandoff } from './destinationLoopHandoff.js?v=destination-loop-handoff-1';
 import { createMspRoadGraph } from './mspRoadGraph.js?v=build-601-msp-road-graph-1';
 import { surveyRoute, formatRouteKm } from './routeSurvey.js?v=route-survey-1';
 import { createRouteGatePlan } from './routeGateSystem.js?v=checkpoint-recovery-1';
