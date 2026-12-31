@@ -115,7 +115,7 @@ test('each supplied GLB has four asset-specific measured wheel centres',()=>{
 
 
 test('reference vehicle retry cleanup removes recovered wheels and restores procedural bodywork',()=>{
- const disposed={geometry:0,material:0,wheelGeometry:0,wheelMaterial:0};
+ const disposed={geometry:0,material:0,wheelGeometry:0,wheelMaterial:0,sourceGeometry:0};
  const makeTree=(name,geometryKey,materialKey)=>({
   name,
   geometry:{dispose(){disposed[geometryKey]++;}},
@@ -126,13 +126,14 @@ test('reference vehicle retry cleanup removes recovered wheels and restores proc
  const wheel=makeTree('frontWheelNode','wheelGeometry','wheelMaterial');
  wheel.parent={remove(node){assert.equal(node,wheel);}};
  const imported=makeTree('supplied-reference-vehicle-model','geometry','material');
+ imported.userData.referenceSourceGeometry={dispose(){disposed.sourceGeometry++;}};
  imported.parent={remove(node){assert.equal(node,imported);}};
  const fallback={visible:false};
  const legacyWheelVisual={visible:false};
  const chassis={getObjectByName(name){if(name==='frontWheelNode')return wheel;if(name==='bodywork')return fallback;return null;}};
  const car={userData:{chassisRoot:chassis,referenceModel:imported,referenceWheelNodes:['frontWheelNode'],referenceHiddenWheelVisuals:[{node:legacyWheelVisual,visible:true}],referenceFallbackVisibility:{bodywork:false},referenceModelLoaded:true}};
  assert.equal(disposeReferenceVehicleModel(car),true);
- assert.deepEqual(disposed,{geometry:1,material:1,wheelGeometry:1,wheelMaterial:1});
+ assert.deepEqual(disposed,{geometry:1,material:1,wheelGeometry:1,wheelMaterial:1,sourceGeometry:1});
  assert.equal(fallback.visible,false);
  assert.equal(legacyWheelVisual.visible,true);
  assert.equal(car.userData.referenceHiddenWheelVisuals,undefined);
