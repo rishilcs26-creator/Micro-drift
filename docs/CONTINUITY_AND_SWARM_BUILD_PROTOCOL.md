@@ -966,3 +966,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Next cohesive map batch: make the QA fleet explicitly measure physical traversal and collider/terrain interaction on remote trails and outer settlement loops; then inspect road-to-heightfield grade continuity and destination-specific surface/visual treatment.
 
 - Integration consolidation: Build 581's map geometry, QA coverage, cache keys and docs were copied onto the parent PR #986 branch in one commit so the existing `pull_request` validation workflow targeting `main` can validate the combined milestone. PR #994 is superseded and should be closed; do not merge it separately.
+
+
+## Build 582 — mixed-use outer settlement expansion (2026-12-31)
+
+- Added `src/openWorldSettlementFabric.js`, integrated into `buildOpenWorldGeometry` for all eleven destinations.
+- Eight outer settlements per destination each receive four local street elements (one main street, two cross streets, one market lane) and four district clusters: residential, market, workshop and farmstead. 32 local street paths and 32 new districts per destination.
+- `src/openWorldArchitecture.js` now recognizes all four new district kinds and adds distinct shop awnings/signage, workshop service doors/skylights, residential porches and farmstead outbuildings. Architecture remains shared with the existing road-clearance placement, destination palette and streamed LOD pipeline.
+- Added `tests/openWorldSettlementFabric.test.mjs` with deterministic planner, geometry validity, rejection and all-eleven-destination integration assertions.
+- Build 582 changes were written to the existing open PR #986 branch, not merged to main. Exact-head CI, browser screenshots, collision validation, map traversal and target-PC profiling remain mandatory; do not share a preview link until the exact merged commit is deployed.
