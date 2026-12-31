@@ -1666,3 +1666,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - `src/openWorldRemoteTrailReflectors.js` selects all eight remote scenic access trails and derives paired reflective edge posts at deterministic intervals, separate from the existing regional-road reflector selection.
 - Remote markers use an independent bounded instancing budget and are merged into the existing reflector batches. Their static post footprints are added to the existing collision proxy set; no per-post physics or frame-loop update is introduced.
 - All-eleven-destination tests verify that each remote trail receives markers on both sides, deterministic placement, bounded counts and matching collision proxies. Night visibility and target-PC GPU/CPU costs still need browser/hardware review.
+
+
+## Build 594 — terrain-following road reflectors
+
+- Every visible road delineator now samples `sampleOpenWorldGroundHeight(post.x, post.z)` and positions its post base and reflective face relative to that exact active terrain/contact height instead of assuming a flat zero-height road.
+- This applies to both regional and remote-trail reflector batches while preserving their existing instanced rendering and shared horizontal collision proxies.
+- Main-scope regression asserts the live ground sampler and both height offsets. Browser inspection on steep road grades and target-PC rendering/performance remain required.
