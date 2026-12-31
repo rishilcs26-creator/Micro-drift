@@ -121,3 +121,43 @@ test('profile changes and disposal release all cascade shadow maps',()=>{
  state.dispose();
  assert.equal(disposed,6);
 });
+
+
+test('cascade disposal is idempotent and blocks post-disposal mutations',()=>{
+ const f=fixture(),state=createPCCascadedShadowState({THREE,CSM:FakeCSM,...f,profile});
+ const material={isMeshStandardMaterial:true,onBeforeCompile(){},customProgramCacheKey(){return 'original';},needsUpdate:false};
+ assert.equal(state.setupMaterial(material),true);
+ let mapDisposals=0,csmDisposals=0,csmRemovals=0;
+ for(const light of state.csm.lights)light.shadow.map={dispose(){mapDisposals++;}};
+ state.csm.dispose=()=>{csmDisposals++;};
+ state.csm.remove=()=>{csmRemovals++;};
+ assert.equal(state.dispose(),true);
+ assert.equal(state.dispose(),false);
+ assert.equal(state.update(),false);
+ assert.equal(state.resize(),false);
+ assert.equal(state.setProfile(profile),false);
+ assert.equal(state.setupMaterial(material),false);
+ assert.equal(state.setupObject({traverse:visit=>visit({material})}),0);
+ assert.equal(mapDisposals,3);
+ assert.equal(csmDisposals,1);
+ assert.equal(csmRemovals,1);
+ assert.equal(material.customProgramCacheKey(),'original');
+ assert.equal(f.sun.visible,true);
+ assert.equal(f.sun.castShadow,true);
+});
+
+test('cascade disposal continues cleanup after one shadow-map disposal throws',()=>{
+ const f=fixture(),state=createPCCascadedShadowState({THREE,CSM:FakeCSM,...f,profile});
+ let mapDisposals=0,csmDisposals=0,csmRemovals=0;
+ state.csm.lights.forEach((light,index)=>light.shadow.map={dispose(){mapDisposals++;if(index===0)throw new Error('shadow map release failed');}});
+ state.csm.dispose=()=>{csmDisposals++;};
+ state.csm.remove=()=>{csmRemovals++;};
+ assert.throws(()=>state.dispose(),/shadow map release failed/);
+ assert.equal(mapDisposals,3);
+ assert.equal(state.csm.lights.every(light=>light.shadow.map===null),true);
+ assert.equal(csmDisposals,1);
+ assert.equal(csmRemovals,1);
+ assert.equal(f.sun.visible,true);
+ assert.equal(f.sun.castShadow,true);
+ assert.equal(state.dispose(),false);
+});
