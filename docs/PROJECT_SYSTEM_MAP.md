@@ -1545,3 +1545,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Scope boundary: biome-envelope height/slope probes are deterministic analytical estimates, not the exact rendered apron/mountain heightfield, not a physical car traversal and not a generated scenery/settlement collision test. Those require a separate exact-heightfield/collider harness and target-browser validation.
 - Survey planning is lazy per map, uses the existing 4 ms desktop / 1.5 ms mobile idle budget and does not share player physics. The existing 2,200-agent fleet cardinality and six handling profiles are unchanged.
 - Add unit tests for grid coverage/order, grade/surface sampling, invalid data and full 1,681-cell runtime convergence. Exact-head regression and Pages deployment required; target-PC CPU/frame-time profiling remains outstanding.
+
+
+## Build 574 — crossing-aware regional road topology audit
+
+- The road graph audit now detects at-grade segment intersections in addition to explicit endpoint joins. X crossings and endpoint-to-interior T junctions merge the intersecting road components.
+- Reports separate endpoint junctions from interior intersections and expose intersecting segment-pair and broad-phase check counts.
+- The eleven-destination generated-road regression requires zero malformed segments and one connected component per map. Disconnected road islands become a hard regression.
+- Road records currently lack vertical layer metadata; every geometric crossing is therefore treated as at-grade. Bridge/tunnel topology needs explicit elevation/layer semantics before it can be excluded from connectivity.
+- This audit is a topology correction, not proof of physical traversal or visual junction quality; road mesh joins and runtime vehicle behaviour still need browser validation.
