@@ -1002,3 +1002,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Each record includes destination/agent identity, step/error/non-finite/collision/off-road counters, unique coverage-cell count and a sanitized last-sample summary.
 - Agent state objects and arbitrary callback payload fields are deliberately excluded; nested last-sample summaries are copied and frozen so consumers cannot mutate scheduler-owned telemetry.
 - This is an on-demand snapshot API, not a live fleet activation or a connection to player physics. Scenario adapters and actual route-driving integration remain separate work.
+
+
+## Checkpoint-store per-agent telemetry integrity — Build 499
+
+- Persisted checkpoint validation now applies the same per-agent counter bounds as direct fleet restore: errors, non-finite samples and off-road steps cannot exceed completed steps.
+- Duplicate coverage-cell identifiers are rejected on both save and load, preventing malformed serialized records from inflating or misrepresenting coverage.
+- These checks validate schema consistency, not the physical truth of caller-provided telemetry or collisions.
