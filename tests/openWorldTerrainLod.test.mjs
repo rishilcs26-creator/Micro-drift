@@ -233,13 +233,24 @@ test('terrain LOD scheduler telemetry resets deferred counts after convergence',
  plan.updateBudgeted(900,0,{maxBuilds:4,maxBuildBytes:Infinity});
  const stats=plan.getStats();
  assert.equal(stats.lastUpdate.mode,'budgeted');
- assert.equal(stats.lastUpdate.requestedCandidateCount,0);
- assert.equal(stats.lastUpdate.builtChunkCount,0);
+ assert.equal(stats.lastUpdate.skippedForByteBudgetCount,0);
+ assert.equal(stats.lastUpdate.builtChunkCount,stats.lastUpdate.requestedCandidateCount,'all remaining candidates should fit the unlimited budget');
  assert.equal(stats.lastUpdate.deferredChunkCount,0);
+ assert.equal(stats.pendingChunks,0);
 });
 
 
 test('terrain LOD scheduler telemetry remains JSON-safe with an unlimited byte budget',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:1000,chunkSize:500});
+ plan.updateBudgeted(900,0,{maxBuilds:4,maxBuildBytes:Infinity});
+ const stats=plan.getStats();
+ assert.equal(stats.lastUpdate.maxBuildBytes,null);
+ assert.doesNotThrow(()=>JSON.stringify(stats));
+ assert.equal(JSON.parse(JSON.stringify(stats)).lastUpdate.maxBuildBytes,null);
+});
+
+
+test('terrain LOD scheduler reports null for unlimited byte budgets and stays JSON-safe',()=>{
  const plan=createRegionalTerrainLodPlan({heightAt,extent:1000,chunkSize:500});
  plan.updateBudgeted(900,0,{maxBuilds:4,maxBuildBytes:Infinity});
  const stats=plan.getStats();
