@@ -706,3 +706,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - PR #873 merged as `a9a85a23aa86669162b61ae206b673e2103dba69`.
 - Exact-commit Pages deployment run `52916113855` is pending at this handoff; do not report publication until it succeeds.
 - Added destination-tinted Fresnel response to existing pool and waterfall shaders. Browser/WebGL compilation and target-PC visual/performance checks remain pending.
+
+
+## Build 553 — destination-specific architectural massing
+
+- Reapplies eleven destination-authored massing profiles on the current main after asphalt PBR, terrain albedo and Fresnel water integration.
+- Styles: mountain lodge, coastal pavilion, adobe courtyard, timber longhouse, lake pavilion, terrace villa, redwood hall, heritage row, sawtooth factory, prairie barn and frontier homestead.
+- Applies destination-specific footprint and height scaling before placement so road clearance and inter-building spacing use the enlarged envelopes.
+- Adds style-specific upper volumes, wings, columns, roof monitors and supports through the existing instanced static-box batcher and local orientation transform.
+- Regression coverage checks eleven unique profiles, per-destination footprint variation and batched geometry emission. Runtime visual review and target-PC CPU/GPU/instance profiling remain required.
