@@ -20,8 +20,8 @@ posthog.init('phc_n9u5WrtZSQCoEpJVPrdFjJBXaSZkuCoxsWCVPwiMoyd2',{api_host:'https
 <div class="shade"></div>
 <div class="rotate-prompt"><div class="rotate-icon">↻</div><strong>ROTATE YOUR DEVICE</strong><span>MACRO DRIFT PLAYS IN LANDSCAPE</span></div>
 <header class="topbar"><div class="wordmark"><b>M</b> MACRO<span>/</span>DRIFT</div><button type="button" id="raceCameraPill" class="race-camera-pill" aria-label="Switch driving camera">F1 · DYNAMIC CHASE</button><div class="location">OPEN WORLD MOTORSPORT</div></header>
-<section id="menu" class="menu"><div id="welcomePanel"><p class="eyebrow">THE WORLD IS YOURS TO DRIVE</p><h1>MACRO<br><em>DRIFT.</em></h1><p>Eleven full-scale destinations. Four performance builds. One open world waiting beyond the horizon.</p><button id="startBtn" class="primary">ENTER THE WORLD <span>↗</span></button></div><div id="mapSelectionPanel" class="menu-workspace hidden">
-  <div class="menu-workspace-head"><div><p class="eyebrow">PRE-RACE CONTROL ROOM</p><h2>BUILD YOUR RUN</h2></div><span class="menu-status">11 DESTINATIONS · 4 BUILDS</span><button type="button" id="menuResumeBtn" class="menu-resume hidden">RESUME RACE ↗</button></div>
+<section id="menu" class="menu"><div id="welcomePanel"><p class="eyebrow">THE WORLD IS YOURS TO DRIVE</p><h1>MACRO<br><em>DRIFT.</em></h1><p>Seven imported destinations. Four performance builds. One open world waiting beyond the horizon.</p><button id="startBtn" class="primary">ENTER THE WORLD <span>↗</span></button></div><div id="mapSelectionPanel" class="menu-workspace hidden">
+  <div class="menu-workspace-head"><div><p class="eyebrow">PRE-RACE CONTROL ROOM</p><h2>BUILD YOUR RUN</h2></div><span class="menu-status">7 IMPORTED MAPS · 4 BUILDS</span><button type="button" id="menuResumeBtn" class="menu-resume hidden">RESUME RACE ↗</button></div>
   <nav class="menu-tabs" aria-label="Pre-race sections">
     <button type="button" class="menu-tab active" data-menu-tab="maps" aria-selected="true">01 MAPS</button>
     <button type="button" class="menu-tab" data-menu-tab="garage" aria-selected="false">02 GARAGE</button>
@@ -30,14 +30,21 @@ posthog.init('phc_n9u5WrtZSQCoEpJVPrdFjJBXaSZkuCoxsWCVPwiMoyd2',{api_host:'https
   </nav>
   <button type="button" id="startRaceBtn" class="primary menu-launch menu-global-launch">START RACE <span>↗</span></button>
   <section class="menu-view active" data-menu-view="maps" aria-label="Choose race map">
-    <div class="view-heading"><div><b>SELECT A WORLD</b><small>Choose a world to explore or race.</small></div><span id="selectedMapName">Alpine Valley</span></div>
+    <div class="view-heading"><div><b>SELECT A WORLD</b><small>Choose a world to explore or race.</small></div><span id="selectedMapName">Big Sur Coastline</span></div>
     <div class="mode-picker" role="group" aria-label="Choose driving mode">
       <button type="button" class="mode-card selected" data-game-mode="openWorld" aria-pressed="true"><span class="mode-card-kicker">01 · PRIMARY</span><b>OPEN WORLD</b><small>Roam connected streets · no barriers · no laps</small></button>
       <button type="button" class="mode-card" data-game-mode="race" aria-pressed="false"><span class="mode-card-kicker">02 · CHALLENGE</span><b>RACING</b><small>Three laps · checkpoints · timed finish</small></button>
     </div>
 
-    <div class="map-picker" aria-label="Select race map"><button class="map-card selected" data-map="desk" aria-pressed="true"><b>01</b><strong>ALPINE VALLEY</strong><small>GRAND PRIX</small></button><button class="map-card" data-map="pencil" aria-pressed="false"><b>02</b><strong>COASTAL EXPRESSWAY</strong><small>HIGH SPEED</small></button><button class="map-card" data-map="domino" aria-pressed="false"><b>03</b><strong>CANYON SWITCHBACKS</strong><small>TECHNICAL</small></button><button class="map-card" data-map="watch" aria-pressed="false"><b>04</b><strong>MIDNIGHT FOREST</strong><small>CLOCKWORK NIGHT</small></button><button class="map-card" data-map="painter" aria-pressed="false"><b>05</b><strong>LAKESIDE HIGHLANDS</strong><small>WET PAINT</small></button><button class="map-card" data-map="vinyl" aria-pressed="false"><b>06</b><strong>SUNSET COAST</strong><small>SUNSET HI-FI</small></button><button class="map-card" data-map="carpenter" aria-pressed="false"><b>07</b><strong>REDWOOD PASS</strong><small>SAWDUST RALLY</small></button><button class="map-card" data-map="scholar" aria-pressed="false"><b>08</b><strong>OLD TOWN DISTRICT</strong><small>HERITAGE STREETS</small></button><button class="map-card" data-map="mechanic" aria-pressed="false"><b>09</b><strong>INDUSTRIAL PORT</strong><small>GARAGE GRIP</small></button><button class="map-card" data-map="breakfast" aria-pressed="false"><b>10</b><strong>GOLDEN PLAINS</strong><small>BREAKFAST TABLE</small></button><button class="map-card" data-map="attic" aria-pressed="false"><b>11</b><strong>MOUNTAIN FRONTIER</strong><small>PLAYROOM STUNTS</small></button></div>
-    <p class="selected-map"><strong id="selectedMapDescription">A broad alpine valley with winding roads, open terrain and distant mountain horizons.</strong></p><div id="selectedMapStats" class="selected-map-stats" aria-live="polite" aria-label="Route distance information"><div><b>—</b><small>ONE LAP</small></div><div><b>—</b><small>3-LAP DISTANCE</small></div><div><b>—</b><small>ROUTE SECTIONS</small></div></div>
+    <div class="map-picker" aria-label="Select race map">
+<button class="map-card selected" data-map="bigsur" aria-pressed="true"><b>01</b><strong>BIG SUR COASTLINE</strong><small>CALIFORNIA · PACIFIC COAST</small></button>
+<button class="map-card" data-map="waikiki01" aria-pressed="false"><b>02</b><strong>WAIKIKI TERRAIN 01</strong><small>HAWAII · ISLAND WORLD</small></button>
+<button class="map-card" data-map="waikiki02" aria-pressed="false"><b>03</b><strong>WAIKIKI TERRAIN 02</strong><small>HAWAII · ISLAND WORLD</small></button>
+<button class="map-card" data-map="waikiki03" aria-pressed="false"><b>04</b><strong>WAIKIKI TERRAIN 03</strong><small>HAWAII · ISLAND WORLD</small></button>
+<button class="map-card" data-map="waikiki04" aria-pressed="false"><b>05</b><strong>WAIKIKI TERRAIN 04</strong><small>HAWAII · ISLAND WORLD</small></button>
+<button class="map-card" data-map="waikiki05" aria-pressed="false"><b>06</b><strong>WAIKIKI TERRAIN 05</strong><small>HAWAII · ISLAND WORLD</small></button>
+<button class="map-card" data-map="waikiki06" aria-pressed="false"><b>07</b><strong>WAIKIKI TERRAIN 06</strong><small>HAWAII · ISLAND WORLD</small></button></div>
+    <p class="selected-map"><strong id="selectedMapDescription">The Big Sur coastal terrain model, with steep Pacific-facing relief, coastal roads and rugged natural ground.</strong></p><div id="selectedMapStats" class="selected-map-stats" aria-live="polite" aria-label="Route distance information"><div><b>—</b><small>ONE LAP</small></div><div><b>—</b><small>3-LAP DISTANCE</small></div><div><b>—</b><small>ROUTE SECTIONS</small></div></div>
     
   </section>
   <section class="menu-view" data-menu-view="garage" aria-label="Choose vehicle">
