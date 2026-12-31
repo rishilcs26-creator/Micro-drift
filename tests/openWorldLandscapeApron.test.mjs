@@ -180,16 +180,20 @@ test('main passes the destination-authored landform into the shared sampler',asy
  const {readFile}=await import('node:fs/promises');
  const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(source,/landform:destinationProfile\.landform/);
- assert.match(source,/destination-landform-grade-continuity-3/);
+ assert.match(source,/destination-landform-grade-band-relaxation-3/);
 });
 
 
-test('roadside grade relaxation bounds every horizontal and vertical terrain-grid edge',()=>{
- const segments=48,extent=900,grade=.18,plan=createLandscapeApronPlan({roads:[{x:0,z:0,yaw:0,length:600,width:24}],extent,segments,roadClearance:24,maxRoadsideGrade:grade,maxRelief:90,detailExtent:0});
- const side=segments+1,step=extent*2/segments,limit=grade*step/Math.SQRT2+1e-4;
- for(let z=0;z<side;z++)for(let x=0;x<side;x++){
-  const i=(z*side+x)*3+1,y=plan.positions[i];
-  if(x+1<side)assert.ok(Math.abs(plan.positions[i+3]-y)<=limit,'horizontal terrain vertex grade');
-  if(z+1<side)assert.ok(Math.abs(plan.positions[i+side*3]-y)<=limit,'vertical terrain vertex grade');
+test('road-band relaxation bounds nearby grid edges without flattening distant terrain',()=>{
+ const road={x:0,z:0,yaw:0,length:600,width:24},extent=900,segments=48,step=extent*2/segments,grade=.18;
+ const plan=createLandscapeApronPlan({roads:[road],extent,segments,roadClearance:24,detailRoadClearance:32,maxRoadsideGrade:grade,maxRelief:90,detailExtent:0});
+ const side=segments+1,clearance=Math.max(24,32)+2*step*Math.SQRT1_2,bandStart=clearance+120,limit=grade*.65*step/Math.SQRT2+1e-4;
+ assert.ok(plan.gradeRelaxationUpdateCount>0);
+ for(let iz=0;iz<side;iz++)for(let ix=0;ix<side;ix++){
+  const x=-extent+ix*step,z=-extent+iz*step,d=distanceToRoadEnvelope(x,z,road),index=(iz*side+ix)*3+1,y=plan.positions[index];
+  if(d>=bandStart)continue;
+  if(ix+1<side){const nx=x+step,nd=distanceToRoadEnvelope(nx,z,road),ny=plan.positions[index+3];if(nd<bandStart)assert.ok(Math.abs(ny-y)<=limit,'near-road horizontal edge grade');}
+  if(iz+1<side){const nz=z+step,nd=distanceToRoadEnvelope(x,nz,road),ny=plan.positions[index+side*3];if(nd<bandStart)assert.ok(Math.abs(ny-y)<=limit,'near-road vertical edge grade');}
  }
+ assert.ok(plan.heightAt(800,800)>.5,'distant landforms retain authored relief outside the roadside relaxation band');
 });
