@@ -1,4 +1,4 @@
-import {MAPS} from './maps.js?v=build-590-remote-lookout-discoveries-1&build-595-lookout-route-integration-1';
+import {MAPS,IMPORTED_MAPS} from './maps.js?v=build-590-remote-lookout-discoveries-1&build-595-lookout-route-integration-1';
 
 export const MSP_WORLD_UNITS='metres';
 export const MSP_WORLD_AXES=Object.freeze({east:'x+',north:'z-',up:'y+'});
@@ -11,7 +11,7 @@ const uint32=value=>Number.isSafeInteger(value)&&value>=0&&value<=0xffffffff;
 export const MSP_MAP_CATALOGUE=Object.freeze(Object.entries(MAPS).map(([key,map])=>Object.freeze({id:map.id,key,name:map.name,offroadSurface:map.offroad})));
 
 export function createMspWorldConfig({mapId,seed=1,halfExtent=5000,chunkSize=MSP_DEFAULT_CHUNK_SIZE,terrainTileSize=500}={}){
- const map=MAPS[mapId];
+ const map=MAPS[mapId]||IMPORTED_MAPS[mapId];
  if(!map)throw new RangeError('Unknown MSP map: '+mapId);
  if(!uint32(seed))throw new RangeError('MSP seed must be an unsigned 32-bit integer');
  finitePositive(halfExtent,'MSP halfExtent');finitePositive(chunkSize,'MSP chunkSize');finitePositive(terrainTileSize,'MSP terrainTileSize');
