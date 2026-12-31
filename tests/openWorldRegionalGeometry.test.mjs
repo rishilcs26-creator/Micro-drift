@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {MAPS,buildOpenWorldGeometry,MAP_WORLD_SCALE} from '../src/maps.js';
+import {auditOpenWorldRoadNetwork} from '../src/openWorldRoadNetworkAudit.js';
 
 test('every destination receives a full regional road network, four inner POIs and eight outer settlements',()=>{
  for(const map of Object.values(MAPS)){
@@ -24,4 +25,15 @@ test('every destination receives a full regional road network, four inner POIs a
 
  }
  assert.equal(MAP_WORLD_SCALE,8);
+});
+
+
+test('all eleven generated destination road networks have valid, connected at-grade topology',()=>{
+ for(const map of Object.values(MAPS)){
+  const layout=buildOpenWorldGeometry(map);
+  const report=auditOpenWorldRoadNetwork(layout.roads,{endpointTolerance:1.5});
+  assert.equal(report.invalidRoadCount,0,map.name+' must not emit malformed road segments');
+  assert.equal(report.componentCount,1,map.name+' road graph must be connected through endpoints and at-grade crossings');
+  assert.equal(report.connected,true,map.name+' must have one connected road network');
+ }
 });
