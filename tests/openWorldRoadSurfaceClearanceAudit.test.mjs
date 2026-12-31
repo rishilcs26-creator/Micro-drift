@@ -28,6 +28,6 @@ test('audit rejects malformed roads, samplers and elevation profiles',()=>{
 test('runtime exposes and persists the road clearance audit for each open-world map',async()=>{
  const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(source,/auditOpenWorldRoadSurfaceClearance\(trackData\.roads,apron\.heightAt,getRoadSurfaceElevationProfile\(true\)/);
- assert.match(source,/roadSurfaceClearanceAudit:openWorldRoadSurfaceReport/);
- assert.match(source,/roadSurfaceClearanceAudit:openWorldRoadSurfaceReport,waterNetworkAudit/);
+ assert.match(source,/roadSurfaceClearanceAudit:getOpenWorldRuntimeState\(\)\.roadSurfaceReport/);
+ assert.match(source,/roadSurfaceClearanceAudit:getOpenWorldRuntimeState\(\)\.roadSurfaceReport,waterNetworkAudit/);
 });
