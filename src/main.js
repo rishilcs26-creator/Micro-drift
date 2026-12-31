@@ -371,6 +371,7 @@ let selectedVehicleId=ORIGINAL_VEHICLE_IDS.includes(playerPreferences.vehicle)?p
 let stuntRamp=null,stuntRamps=[];
 
 let activeMapId=ACTIVE_MAPS[playerPreferences.map]?playerPreferences.map:Object.keys(ACTIVE_MAPS)[0];
+let builtWorldMapId=null;
 const OPEN_WORLD_TERRAIN_LOD_BUILD_BUDGET=Object.freeze({maxBuilds:2,maxBuildBytes:4718592,maxMillisecondsPerTick:3});
 let openWorldTerrainPlan=null,openWorldTerrainHeightSampler=null,openWorldTerrainLod=null,openWorldTerrainLodMeshes=new Map(),openWorldTerrainLodApply=null,openWorldTerrainLifecycle=null,openWorldRoadGradeReport=null,openWorldRoadNetworkReport=null,openWorldRoadGraph=null,openWorldRoadGraphBuildMs=0,openWorldRoadCorridorReport=null,openWorldRoadSurfaceReport=null,openWorldWaterNetworkReport=null;
 const OPEN_WORLD_MAP_AUDIT_HISTORY_KEY='macro-drift.open-world-map-audits.v1';
@@ -772,6 +773,19 @@ function makeCar(vehicleId=selectedVehicleId) {
   const group=new THREE.Group();group.name='playerVehicle';
   const chassisRoot=new THREE.Group();chassisRoot.name='chassisRoot';group.add(chassisRoot);
   const bodywork=new THREE.Group();bodywork.name='bodywork';chassisRoot.add(bodywork);
+  // Visible fallback remains until the supplied GLB passes validation and is mounted.
+  const fallbackPaint=new THREE.MeshPhysicalMaterial({color:vehicleId==='outlaw'?0x59634b:vehicleId==='kei'?0xb6402e:vehicleId==='jdm'?0x403b68:0x343a40,metalness:.72,roughness:.29,clearcoat:1,clearcoatRoughness:.18});
+  const fallbackGlass=new THREE.MeshPhysicalMaterial({color:0x101c25,metalness:.42,roughness:.12,transparent:true,opacity:.94});
+  const fallbackRubber=new THREE.MeshStandardMaterial({color:0x101113,roughness:.94});
+  const fallbackMetal=new THREE.MeshStandardMaterial({color:0x9da5a8,metalness:.9,roughness:.24});
+  const fallbackBody=new THREE.Mesh(new THREE.BoxGeometry(1.18,.38,1.92),fallbackPaint);fallbackBody.name='procedural-fallback-body';fallbackBody.position.set(0,.49,0);fallbackBody.castShadow=true;fallbackBody.receiveShadow=true;bodywork.add(fallbackBody);
+  const fallbackHood=new THREE.Mesh(new THREE.BoxGeometry(1.12,.12,.62),fallbackPaint);fallbackHood.name='procedural-fallback-hood';fallbackHood.position.set(0,.72,.59);fallbackHood.castShadow=true;bodywork.add(fallbackHood);
+  const fallbackCabin=new THREE.Mesh(new THREE.BoxGeometry(.91,.43,.88),fallbackPaint);fallbackCabin.name='procedural-fallback-cabin';fallbackCabin.position.set(0,.88,-.12);fallbackCabin.castShadow=true;bodywork.add(fallbackCabin);
+  const fallbackWindows=new THREE.Mesh(new THREE.BoxGeometry(.925,.31,.84),fallbackGlass);fallbackWindows.name='procedural-fallback-glazing';fallbackWindows.position.set(0,.91,-.105);bodywork.add(fallbackWindows);
+  const fallbackFront=new THREE.Mesh(new THREE.BoxGeometry(1.05,.075,.055),new THREE.MeshStandardMaterial({color:0xd9e1e3,emissive:0x8296a0,emissiveIntensity:.65}));fallbackFront.name='procedural-fallback-headlamps';fallbackFront.position.set(0,.57,.985);bodywork.add(fallbackFront);
+  const fallbackRear=new THREE.Mesh(new THREE.BoxGeometry(1.04,.07,.055),new THREE.MeshStandardMaterial({color:0x8e1715,emissive:0x9d100c,emissiveIntensity:.7}));fallbackRear.name='procedural-fallback-taillamps';fallbackRear.position.set(0,.57,-.985);bodywork.add(fallbackRear);
+  const fallbackWheels=new THREE.Group();fallbackWheels.name='procedural-fallback-wheels';chassisRoot.add(fallbackWheels);
+  for(const x of [-.62,.62])for(const z of [-.61,.61]){const tire=new THREE.Mesh(new THREE.CylinderGeometry(.29,.29,.19,24),fallbackRubber);tire.name='procedural-fallback-tire';tire.rotation.z=Math.PI/2;tire.position.set(x,.31,z);tire.castShadow=true;fallbackWheels.add(tire);const rim=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,.205,20),fallbackMetal);rim.name='procedural-fallback-rim';rim.rotation.z=Math.PI/2;rim.position.set(x,.31,z);fallbackWheels.add(rim);}
   const aero=new THREE.Group();aero.name='aero';chassisRoot.add(aero);
   const engineBay=new THREE.Group();engineBay.name='engineBay';chassisRoot.add(engineBay);
   const exhausts=new THREE.Group();exhausts.name='exhausts';chassisRoot.add(exhausts);
@@ -953,6 +967,10 @@ let importedMapAssetLoadGeneration=0;
 function loadImportedMapGeometry(map,targetScene){
  const generation=++importedMapAssetLoadGeneration;
  if(!map?.geometryAsset||!targetScene)return;
+ // The source 3MF scene overlays still lack validated alignment with the active
+ // heightfield and generated road graph. Do not layer duplicate/floating surfaces.
+ startupDiagnostics.record('imported-map-visual-overlay-deferred',{mapId:map.id,asset:map.geometryAsset,reason:'awaiting-terrain-road-alignment-validation'});
+ return;
  importedMapAssetLoader.load(map.geometryAsset,gltf=>{
   if(generation!==importedMapAssetLoadGeneration||scene!==targetScene){disposeSceneResources(gltf.scene);return;}
   const root=gltf.scene;root.name='imported-3mf-world-'+map.id;
@@ -2774,7 +2792,7 @@ function renderSelectedMapSurvey(id){
   target.setAttribute('aria-label','One lap '+formatRouteKm(report.lapMetres)+', three lap race '+formatRouteKm(report.totalMetres)+', '+report.segments+' route sections');
 }
 function selectMap(id){
-  if(!ACTIVE_MAPS[id])return;
+  if(!ACTIVE_MAPS[id]||id===activeMapId)return;
   activeMapId=id;startupDiagnostics.record('map-selected',{mapId:id});persistPreferences({map:id});
   trackGameEvent('map_selected',{map_id:id});
   document.querySelectorAll('[data-map]').forEach(button=>{
@@ -2782,7 +2800,7 @@ function selectMap(id){
   });
   $('selectedMapName').textContent=ACTIVE_MAPS[id].name;$('selectedMapDescription').textContent=ACTIVE_MAPS[id].description;
   renderSelectedMapSurvey(id);
-  buildWorld();resetRaceProgress();resetCar();updateHud();
+  const resume=$('menuResumeBtn');if(resume&&menuReturnToRace)resume.textContent=builtWorldMapId===id?'RESUME RACE ↗':'LOAD MAP & RESUME ↗';
   showMenuTab('maps');
 }
 renderSelectedMapSurvey(activeMapId);
@@ -2925,6 +2943,12 @@ async function launchSelectedGame(){
   const error=$('error');
   startupDiagnostics.attempt();
   try{
+    if(builtWorldMapId!==activeMapId){
+      worldInitializationStage='map-switch-build';
+      startupDiagnostics.record('map-switch-build-started',{from:builtWorldMapId,to:activeMapId});
+      buildWorld();builtWorldMapId=activeMapId;
+      startupDiagnostics.record('map-switch-build-complete',{mapId:activeMapId});
+    }
     const readiness=getWorldReadiness();
     if(!readiness.ready){
       const cause=readiness.bootError?.message||readiness.bootError||'World initialization has not completed';
@@ -3252,7 +3276,7 @@ function bind(){
   sensitivity?.addEventListener('input',()=>{steeringSensitivity=THREE.MathUtils.clamp(Number(sensitivity.value)||.78,.35,1);persistPreferences({steeringSensitivity});syncSensitivity();});syncSensitivity();
   $('menuBtn').addEventListener('pointerdown',event=>{lastMenuPointerType=event.pointerType||'unknown';});
   $('menuBtn').addEventListener('click',event=>{if(!event.isTrusted){event.preventDefault();event.stopImmediatePropagation();lastMenuExitAction={at:performance.now(),trusted:false,detail:Number(event.detail)||0,pointerType:lastMenuPointerType,targetId:event.target?.id||'',targetTag:event.target?.tagName||'',x:Number(event.clientX)||0,y:Number(event.clientY)||0,blocked:true};return;}lastMenuExitAction={at:performance.now(),trusted:Boolean(event.isTrusted),detail:Number(event.detail)||0,pointerType:lastMenuPointerType,targetId:event.target?.id||'',targetTag:event.target?.tagName||'',x:Number(event.clientX)||0,y:Number(event.clientY)||0};menuReturnToRace=state.started;setDrivingSession(false,'menu');clearHeldControls();$('hud').classList.add('hidden');$('pausePanel').classList.add('hidden');$('menu').classList.remove('hidden');$('garageStudio').classList.add('hidden');$('welcomePanel').classList.add('hidden');$('mapSelectionPanel').classList.remove('hidden');$('menuResumeBtn').classList.toggle('hidden',!menuReturnToRace);showMenuTab('maps');});
-  $('menuResumeBtn').addEventListener('click',()=>{if(!menuReturnToRace)return;$('menu').classList.add('hidden');$('hud').classList.remove('hidden');$('pausePanel').classList.add('hidden');setDrivingSession(true,'menu-resume');menuReturnToRace=false;});
+  $('menuResumeBtn').addEventListener('click',()=>{if(!menuReturnToRace)return;if(builtWorldMapId!==activeMapId){$('menu').classList.add('hidden');launchSelectedGame();return;}$('menu').classList.add('hidden');$('hud').classList.remove('hidden');$('pausePanel').classList.add('hidden');setDrivingSession(true,'menu-resume');menuReturnToRace=false;});
 
   document.querySelectorAll('[data-vehicle]').forEach(button=>button.addEventListener('click',()=>selectVehicle(button.dataset.vehicle)));
   document.querySelectorAll('[data-live-car]').forEach(button=>button.addEventListener('click',()=>selectVehicle(button.dataset.liveCar)));
@@ -4066,7 +4090,7 @@ async function init(){
   worldInitializationStage='world-build';
   startupDiagnostics.record('world-build-started',{mapId:activeMapId,gameMode:activeGameMode});
   try{
-    buildWorld();
+    buildWorld();builtWorldMapId=activeMapId;
     worldInitializationStage='simulation-clock';
     clock=new THREE.Clock();
     const readiness=getWorldReadiness();
