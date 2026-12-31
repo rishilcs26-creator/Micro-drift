@@ -18,7 +18,7 @@ import {updateFoliageWindShader} from './foliageWindUniforms.js?v=foliage-weathe
 import {createStartupDiagnostics} from './startupDiagnostics.js?v=startup-event-diagnostics-2';
 import {createPageLifecycleDiagnostics} from './pageLifecycleDiagnostics.js?v=build-252-lifecycle-reload-forensics-1';
 import {snapshotGarageRenderState} from './garageRenderDiagnostics.js?v=build-253-garage-render-forensics-1';
-import {createGarageVisibilityDiagnostics} from './garageVisibilityDiagnostics.js?v=build-256-garage-visibility-forensics-1';
+import {createGarageVisibilityDiagnostics} from './garageVisibilityDiagnostics.js?v=build-257-garage-effective-visibility-1';
 import {selectRuntimeRepairDiagnostics} from './runtimeRepairPacket.js?v=build-250-repair-packet-diagnostics-1';
 import {createWorldDriveQaFleetRuntime} from './worldDriveQaFleetRuntime.js?v=build-573-worldwide-terrain-survey-1&build-578-surface-aware-swarm-1&build-582-live-world-collision-qa-1&build-583-rendered-ground-survey-1&build-587-generated-road-live-collider-exact-terrain-qa-1&build-595-lookout-route-integration-1&build-598-msp-world-foundations-1&build-254-road-graph-qa-coverage-1';
 import {createSessionDiagnostics} from './sessionDiagnostics.js?v=session-stop-trace-2';
@@ -281,7 +281,7 @@ let runtimeFrameCount=0,runtimePhysicsStepCount=0,lastInputEvent='NONE',lastInpu
 const startupDiagnostics=createStartupDiagnostics();
 const pageLifecycleDiagnostics=createPageLifecycleDiagnostics();
 pageLifecycleDiagnostics.bind({windowRef:window,documentRef:document});
-const garageVisibilityDiagnostics=createGarageVisibilityDiagnostics({studio:document.getElementById('garageStudio'),menu:document.getElementById('menu')});
+const garageVisibilityDiagnostics=createGarageVisibilityDiagnostics({studio:document.getElementById('garageStudio'),menu:document.getElementById('menu'),documentRef:document,getComputedStyleRef:globalThis.getComputedStyle});
 let qaFleetRuntime=null;
 function syncQaFleetRuntime(){
   if(activeGameMode!=='openWorld'){
@@ -2787,7 +2787,6 @@ function selectMap(id){
 renderSelectedMapSurvey(activeMapId);
 function showMenuTab(tab){
   if(!['maps','garage','mods','settings'].includes(tab))return;
-  if(tab==='mods'){ $('menu').classList.add('hidden');$('garageStudio').classList.remove('hidden');syncGarageDisplay();syncGarageStats();setGarageTuneTab('body');return;}
   $('garageStudio').classList.add('hidden');$('menu').classList.remove('hidden');
   document.querySelectorAll('[data-menu-tab]').forEach(button=>{const active=button.dataset.menuTab===tab;button.classList.toggle('active',active);button.setAttribute('aria-selected',String(active));});
   document.querySelectorAll('[data-menu-view]').forEach(view=>view.classList.toggle('active',view.dataset.menuView===tab));
@@ -2892,7 +2891,7 @@ function syncGarageDisplay(){
   garageDisplayRig.visible=studioOpen||garageTabOpen;
 }
 function openGarageStudio(){ trackGameEvent('garage_opened',{vehicle_id:selectedVehicleId});$('menu').classList.add('hidden');$('garageStudio').classList.remove('hidden');setGarageTuneTab('body');syncGarageStats();syncGarageDisplay(); }
-function closeGarageStudio(){ $('garageStudio').classList.add('hidden');$('menu').classList.remove('hidden');showMenuTab('garage');}
+function closeGarageStudio(){ $('garageStudio').classList.add('hidden');$('menu').classList.remove('hidden');showMenuTab('mods');}
 function showMapSelection(){
   startupDiagnostics.record('map-selection-shown');
   $('welcomePanel').classList.add('hidden');

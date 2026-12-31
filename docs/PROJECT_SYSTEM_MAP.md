@@ -2157,3 +2157,23 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Captures service-worker controller changes, registration/update discovery and worker state transitions. These records can distinguish a service-worker update lifecycle from a browser document discard/reload; they do not assume either is the cause.
 - Runtime repair packets continue to expose `pageLifecycle`. The next capture after a reload should include the events preceding it, allowing correlation with map clicks, backgrounding and service-worker activity.
 - This is diagnostic instrumentation only. It does not claim to prevent iOS WebKit process eviction or change map-selection behaviour.
+
+## Garage effective visibility forensics — Build 257
+
+- Extends the 3D garage and menu diagnostics beyond `.hidden` class checks. Each surface now reports hidden attributes, inline and computed display/visibility/opacity, layout bounds, and up to eight ancestor visibility states.
+- Separately records the `maps`, `garage`, `mods`, and `settings` menu views, including active state. This avoids treating the vehicle-selection garage, Mods view and 3D tuning studio as the same UI surface.
+- Observes class, style and `hidden` attribute mutations on the studio, menu and menu views; transition history remains bounded to 32 entries.
+- Regression tests cover CSS-hidden panels, hidden attributes, zero-sized layouts, distinct menu views, studio transitions and bounded history. Diagnostics only; they do not claim to fix a visibility defect.
+
+## Garage effective visibility forensics — Build 257
+
+- Extends the 3D garage and menu diagnostics beyond `.hidden` class checks. Each surface now reports hidden attributes, inline and computed display/visibility/opacity, layout bounds, and up to eight ancestor visibility states.
+- Separately records the `maps`, `garage`, `mods`, and `settings` menu views, including active state. This avoids treating the vehicle-selection garage, Mods view and 3D tuning studio as the same UI surface.
+- Observes class, style and `hidden` attribute mutations on the studio, menu and menu views; transition history remains bounded to 32 entries.
+- Regression tests cover CSS-hidden panels, hidden attributes, zero-sized layouts, distinct menu views, studio transitions and bounded history. Diagnostics only; they do not claim to fix a visibility defect.
+
+### Build 257 navigation correction
+
+- The live repair packet's bounded history showed the studio opening twice and closing twice, while the final menu was visible with the garage view inactive. Inspection found `showMenuTab('mods')` returned early before activating the Mods menu tab/view, hiding the menu and opening the studio directly. This bypassed the existing Mods view and its explicit **ENTER 3D GARAGE** action.
+- The Mods tab now follows the normal menu-view activation path. The explicit launch action opens the studio; Back to Menu restores the Mods view. Options can still transition from the studio to Settings.
+- Regression coverage asserts this navigation contract and the effective visibility diagnostics continue to capture CSS, layout and ancestor state. This repairs the navigation/state flow; it does not claim to resolve every possible garage rendering issue.
