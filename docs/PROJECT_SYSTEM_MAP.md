@@ -1076,3 +1076,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Direct checkpoint restoration now requires safe integers for scheduler totals, cursor and every per-agent count, including collision totals.
 - Aggregate step/error sums are checked for safe-integer precision before any agent restoration callback can run.
 - This aligns the fleet's direct restore gate with the checkpoint-store schema validator and prevents bypassing storage validation with an in-memory object.
+
+
+## PC GPU timer runtime diagnostics — Build 510
+
+- The optional disjoint timer now exposes a frozen diagnostic snapshot with pending-query depth/capacity, completed/skipped/invalid sample counts, disjoint events, support/disposal state and last completed GPU time.
+- Browser QA runtime snapshots include this read-only `pcGpuTiming` record alongside terrain and renderer diagnostics.
+- The diagnostics do not create extra GPU queries; they report the timer's existing lifecycle and sample state.
