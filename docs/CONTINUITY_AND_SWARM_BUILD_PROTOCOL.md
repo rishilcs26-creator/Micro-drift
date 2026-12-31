@@ -3,7 +3,7 @@
 **Last refreshed:** 2026-12-31  
 **Canonical repository:** https://github.com/rishilcs26-creator/Micro-drift  
 **Canonical branch:** `main`  
-**Verified main HEAD at refresh:** `b14a3559d8098a183d82643e6d627755383f8c8c`
+**Verified main HEAD at refresh:** `cb012e25cbefe0b5a8b3532745442bb26649481a`
 
 This repository, not a long ChatGPT transcript, is the durable source of truth. A new chat/developer must resume from this file and `docs/PROJECT_SYSTEM_MAP.md` without asking the user to repeat decisions.
 
@@ -590,3 +590,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Added destination-specific canopy shape families, radii/heights and trunk proportions for all eleven maps, while retaining the existing regional leaf palettes and instanced rendering.
 - Main scene now constructs canopy geometries and instance heights from the selected biome profile.
 - Exact-head regression, browser visual inspection and target-PC foliage performance measurement are pending.
+
+
+## Build 529 — budget-compatible high-detail terrain (in progress)
+
+- Branch: `build/529-high-detail-terrain-current-main`.
+- Rebased from the latest `main` after the destination tree-silhouette integration so no current world-content work is lost.
+- Increase near-field LOD to 128/64/32/16; raise the rebuild byte budget to 1664 KiB while retaining the 3 ms wall-time and two-build caps.
+- Include generated normal buffers in geometry-byte accounting and live telemetry. The prior 96 KiB budget was smaller than one 64-segment chunk's position/index buffers.
+- Add direct regression for 128-segment promotion and all-destination convergence under the production budget. Exact-head CI and target-PC profiling are required before merge.
