@@ -996,3 +996,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Added deterministic planner and all-eleven-destination integration tests, including exact gateway-to-perimeter endpoint connectivity.
 - Meshy reports 115 credits but zero model downloads remaining on the Free plan. fal's connected account currently reports a billing block. No generated GLB can currently be exported into the game repository through those asset connectors; this batch therefore uses the connected GitHub engineering workflow and existing procedural Three.js architecture pipeline.
 - GitHub Actions syntax and full regression must pass on the exact final PR head. Browser rendering, collider traversal and target-PC performance are still outstanding.
+
+
+## Session update — 2026-12-31 (Build 589 remote lookout discoveries)
+
+- Development branch: `build/589-remote-lookout-discoveries`, based on main after Build 582's remote trail and mixed-use settlement integration.
+- Added `src/openWorldRemoteTrailDiscoveryStops.js`: one deterministic 30 m × 14 m scenic pull-off beside each of the eight remote access trails. Candidate positions are checked against all 44 district centres and the eleven existing inner/settlement stops, preserving at least 145 m spacing.
+- Extended `src/openWorldDiscoveries.js` from eleven to nineteen stable entries per destination. The original three inner and eight settlement discovery IDs remain unchanged; eight named remote lookout IDs append as entries 12–19.
+- Expanded scenic-stop guardrail/sign collision coverage and discovery-landmark plinth coverage to all nineteen stops. Existing landscape transitions, destination ecology and wildlife planners now consume all nineteen without new per-frame vehicle simulation.
+- Tests cover deterministic placement, all-eleven-map placement, discovery IDs/titles, nineteen physical landmark sites and all nineteen collision footprints. Exact-head Node regression and GitHub Actions remain required; browser appearance and target-PC performance are not yet verified.
