@@ -3,7 +3,7 @@
 **Last refreshed:** 2026-12-31  
 **Canonical repository:** https://github.com/rishilcs26-creator/Micro-drift  
 **Canonical branch:** `main`  
-**Verified main HEAD at refresh:** `06626e726e8c78ef640b4b0dab7bacdeb0f242c3`
+**Last verified feature merge:** `be8ec60abdb9fb2d10d332c8891ed89e5b092db8`
 
 This repository, not a long ChatGPT transcript, is the durable source of truth. A new chat/developer must resume from this file and `docs/PROJECT_SYSTEM_MAP.md` without asking the user to repeat decisions.
 
@@ -1006,4 +1006,6 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Added destination-specific landmark architecture programs for lookout, heritage arch and observatory forms. They are carried through the existing district/architecture pipeline, LOD cells and full building-collider planner; no separate frame-loop or physics path was introduced.
 - Added `tests/openWorldLandmarkNetwork.test.mjs` for deterministic geometry, loop endpoint identity, all-eleven-map integration, architecture placement and rendered box emission.
 - Updated main-module cache tokens, entrypoint cache busting, README and the living system map.
-- Pending: exact-head Actions validation, fix any integration regressions, merge only after green CI, then verify the exact merged commit's Pages deployment. Browser visual inspection and target-PC performance profiling are still outstanding.
+- PR #1016 passed exact-head Validate game code run #52933431051 with 1,523/1,523 tests passing and zero failures; it was squash-merged as `be8ec60abdb9fb2d10d332c8891ed89e5b092db8`.
+- The exact merged commit's GitHub Pages deployment run #52933542238 completed successfully. Published game: https://rishilcs26-creator.github.io/Micro-drift/.
+- Browser-visible landmark silhouette review, collider traversal and target-PC frame/VRAM profiling remain outstanding; passing source tests and deployment do not prove those runtime properties.
