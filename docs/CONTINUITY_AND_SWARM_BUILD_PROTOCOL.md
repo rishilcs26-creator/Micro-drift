@@ -3,7 +3,7 @@
 **Last refreshed:** 2026-12-31  
 **Canonical repository:** https://github.com/rishilcs26-creator/Micro-drift  
 **Canonical branch:** `main`  
-**Verified main HEAD at refresh:** `c7846ed522bdf8dd1215a8b0ba18bdbace26b0ed`
+**Verified main HEAD at refresh:** `b14a3559d8098a183d82643e6d627755383f8c8c`
 
 This repository, not a long ChatGPT transcript, is the durable source of truth. A new chat/developer must resume from this file and `docs/PROJECT_SYSTEM_MAP.md` without asking the user to repeat decisions.
 
@@ -540,3 +540,15 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Select destination-authored ground albedo/normal/roughness profiles and apply them to the existing shared blended-ground material to avoid additional terrain draw calls.
 - Regression coverage added for all eleven destination profiles and safe fallback.
 - Exact-head validation and runtime visual review are still required; not merged or published.
+
+
+## Build 527 — merged; deployment pending
+
+- Exact-head validation passed for `d2da1a6a280baed74f98519a864d354bf3f9cc78`.
+- Squash-merged as `b14a3559d8098a183d82643e6d627755383f8c8c`; GitHub Pages deployment is in progress. Do not report publication until the exact commit deployment succeeds.
+
+## Build 528 — road ribbon geometry integrity (in progress)
+
+- Branch: `build/528-road-ribbon-geometry-integrity`.
+- Added all-eleven-destination generated ribbon geometry coverage, including settlement connectors. Checks finite buffers, UVs, valid indices and non-degenerate triangles.
+- Exact-head CI will identify whether the current mesh generator produces invalid joins or triangle strips. This is an investigation gate, not a claim that the all-map road visual defect is solved.
