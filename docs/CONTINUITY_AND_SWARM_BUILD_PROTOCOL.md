@@ -1009,3 +1009,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - PR #1016 passed exact-head Validate game code run #52933431051 with 1,523/1,523 tests passing and zero failures; it was squash-merged as `be8ec60abdb9fb2d10d332c8891ed89e5b092db8`.
 - The exact merged commit's GitHub Pages deployment run #52933542238 completed successfully. Published game: https://rishilcs26-creator.github.io/Micro-drift/.
 - Browser-visible landmark silhouette review, collider traversal and target-PC frame/VRAM profiling remain outstanding; passing source tests and deployment do not prove those runtime properties.
+## Build 590 — remote trail lookout discoveries integrated with landmark network (2026-12-31)
+
+- Baseline: current mainline after Build 589 remote landmark network (`be8ec60abdb9fb2d10d332c8891ed89e5b092db8`); the earlier Build 589 lookout branch was not merged because main advanced and the two Build 589 streams diverged.
+- New branch: `build/590-lookout-discoveries-integrated-landmark-network`.
+- Added `src/openWorldRemoteTrailDiscoveryStops.js`, placing one deterministic scenic pull-off beside each of the eight remote access trails. Search samples the full usable ribbon, both sides and several roadside offsets, with clearance against districts and existing discovery stops.
+- Existing three inner and eight outer-settlement discovery IDs remain stable; eight named remote lookout IDs append for nineteen discoveries per destination.
+- Integrated the new stops into the current mainline's existing remote landmark network, and expanded landmark journal, scenery, guardrail/sign and plinth collision coverage to nineteen sites.
+- Added all-eleven-destination placement, deterministic placement, discovery identity/title, landmark geometry and collision footprint regressions. Updated both entrypoints, QA runtime map cache, README, generator, living architecture map and continuity notes.
+- Exact-head GitHub Actions is the next gate. Browser visual inspection, full-map collision traversal and representative PC frame/VRAM profiling remain unverified.

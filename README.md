@@ -1,6 +1,6 @@
 # MACRO DRIFT — Open World Motorsport
 
-A landscape-first, full-scale open-world driving game targeting premium PC visuals and performance. Every destination now includes road-connected remote lookout, heritage-arch and ridge-observatory sites branching from its highland loop, alongside scenic access trails and mixed-use outer settlements. Explore expansive destinations, drive connected roads, discover natural landscapes, and take performance cars through a cinematic third-person world. Optional racing challenges sit alongside free driving rather than replacing it. Mobile compatibility is secondary to the PC-first quality target.
+A landscape-first, full-scale open-world driving game targeting premium PC visuals and performance. Every destination now includes road-connected remote lookout, heritage-arch and ridge-observatory sites branching from its highland loop, eight additional scenic pull-offs on remote access trails, and mixed-use outer settlements. The optional discovery journal contains nineteen locations per destination. Explore expansive destinations, drive connected roads, discover natural landscapes, and take performance cars through a cinematic third-person world. Optional racing challenges sit alongside free driving rather than replacing it. Mobile compatibility is secondary to the PC-first quality target.
 
 ## Game direction
 
