@@ -11,6 +11,13 @@
 - `window.__macroDriftRuntime.snapshot().pageLifecycle` exposes the persisted event trace alongside startup, vehicle and renderer diagnostics.
 - This instrumentation diagnoses the reported full-page restart; it does not claim to prevent or resolve the underlying cause until the browser behaviour is reproduced and validated.
 
+## Original GLB scene extraction and mobile delivery
+
+- `GLTFLoader.parseAsync()` returns a GLTF container; the vehicle pipeline must pass its traversable default `gltf.scene` to geometry inspection, cloning, fitting and wheel recovery.
+- Build 251 normalizes the parser result at the fetch/cache boundary, rejecting malformed containers with the requested asset URL instead of silently treating a valid GLB as an unavailable vehicle.
+- The mobile LOD path remains a separate static preview; original PC GLBs stay checksum-pinned and untouched.
+- Runtime validation is still required on the published build for all four selectable cars. Automated scene-container tests do not replace live browser asset-delivery checks.
+
 ## Distant mountain profile safety
 
 - `getDistantMountainHeightRange` maps each destination's relief value to a supported minimum/maximum height range before the distant mountain generator is called.
