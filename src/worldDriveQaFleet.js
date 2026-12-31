@@ -5,6 +5,10 @@ const finiteCount=value=>Number.isFinite(value)&&value>=0?Math.floor(value):0;
 const MAX_ROAD_GRAPH_NODES_PER_AGENT=32;
 const MAX_TERRAIN_SURVEY_CELLS_PER_AGENT=128;
 const MAX_SPATIAL_CELLS_PER_AGENT=256;
+const MAX_TERRAIN_SURFACES_PER_AGENT=16;
+const MAX_LANDFORMS_PER_AGENT=16;
+const normalizeTerrainCategory=value=>typeof value==='string'?value.trim().toLowerCase().replace(/[^a-z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,48):'';
+const addBoundedCategory=(coverage,prefix,value,limit)=>{const category=normalizeTerrainCategory(value);if(!category)return;const key=prefix+category;if(coverage.has(key))return;if([...coverage].filter(cell=>cell.startsWith(prefix)).length<limit)coverage.add(key);};
 export function createWorldDriveQaFleet({
  mapIds=[],
  agentsPerMap=200,
@@ -31,7 +35,7 @@ export function createWorldDriveQaFleet({
   const validCounters=matchesLayout&&validCount(checkpointData.tick)&&validCount(checkpointData.totalSteps)&&validCount(checkpointData.totalErrors)&&Number.isSafeInteger(checkpointData.cursor)&&checkpointData.cursor>=0&&checkpointData.cursor<agentCount&&checkpointData.cursor===checkpointData.totalSteps%agentCount;
   const validAgents=validCounters&&checkpointData.agents.every((saved,index)=>{
    const expectedMapId=mapIds[Math.floor(index/perMap)],expectedAgentIndex=index%perMap;
-   return !!saved&&typeof saved==='object'&&saved.mapId===expectedMapId&&saved.agentIndex===expectedAgentIndex&&validCount(saved.steps)&&validCount(saved.errors)&&saved.errors<=saved.steps&&validCount(saved.nonFinite)&&saved.nonFinite<=saved.steps&&validCount(saved.collisions)&&validCount(saved.offRoadSteps)&&saved.offRoadSteps<=saved.steps&&Number.isSafeInteger(saved.worldCollisionSteps??0)&&(saved.worldCollisionSteps??0)<=saved.steps&&Number.isSafeInteger(saved.renderedTerrainSteps??0)&&(saved.renderedTerrainSteps??0)<=saved.steps&&Array.isArray(saved.coverage)&&saved.coverage.every(cell=>typeof cell==='string')&&new Set(saved.coverage).size===saved.coverage.length&&saved.coverage.filter(cell=>cell.startsWith('road-node:')).length<=MAX_ROAD_GRAPH_NODES_PER_AGENT&&saved.coverage.filter(cell=>cell.startsWith('terrain:')).length<=MAX_TERRAIN_SURVEY_CELLS_PER_AGENT&&saved.coverage.filter(cell=>!cell.startsWith('road-node:')&&!cell.startsWith('terrain:')).length<=MAX_SPATIAL_CELLS_PER_AGENT;
+   return !!saved&&typeof saved==='object'&&saved.mapId===expectedMapId&&saved.agentIndex===expectedAgentIndex&&validCount(saved.steps)&&validCount(saved.errors)&&saved.errors<=saved.steps&&validCount(saved.nonFinite)&&saved.nonFinite<=saved.steps&&validCount(saved.collisions)&&validCount(saved.offRoadSteps)&&saved.offRoadSteps<=saved.steps&&Number.isSafeInteger(saved.worldCollisionSteps??0)&&(saved.worldCollisionSteps??0)<=saved.steps&&Number.isSafeInteger(saved.renderedTerrainSteps??0)&&(saved.renderedTerrainSteps??0)<=saved.steps&&Array.isArray(saved.coverage)&&saved.coverage.every(cell=>typeof cell==='string')&&new Set(saved.coverage).size===saved.coverage.length&&saved.coverage.filter(cell=>cell.startsWith('road-node:')).length<=MAX_ROAD_GRAPH_NODES_PER_AGENT&&saved.coverage.filter(cell=>cell.startsWith('terrain:')).length<=MAX_TERRAIN_SURVEY_CELLS_PER_AGENT&&saved.coverage.filter(cell=>cell.startsWith('terrain-surface:')).length<=MAX_TERRAIN_SURFACES_PER_AGENT&&saved.coverage.filter(cell=>cell.startsWith('landform:')).length<=MAX_LANDFORMS_PER_AGENT&&saved.coverage.filter(cell=>!cell.startsWith('road-node:')&&!cell.startsWith('terrain:')&&!cell.startsWith('terrain-surface:')&&!cell.startsWith('landform:')).length<=MAX_SPATIAL_CELLS_PER_AGENT;
   });
   const totalSteps=validAgents?checkpointData.agents.reduce((sum,agent)=>sum+agent.steps,0):-1,totalErrors=validAgents?checkpointData.agents.reduce((sum,agent)=>sum+agent.errors,0):-1;
   if(!validAgents||!Number.isSafeInteger(totalSteps)||!Number.isSafeInteger(totalErrors)||totalSteps!==checkpointData.totalSteps||totalErrors!==checkpointData.totalErrors)throw new TypeError('QA fleet checkpoint does not match this fleet configuration or contains invalid telemetry');
@@ -62,6 +66,8 @@ export function createWorldDriveQaFleet({
      if(Number.isFinite(sample.collisions))agent.collisions+=Math.max(0,sample.collisions);
      if(sample.offRoad===true)agent.offRoadSteps++;
      if(typeof sample.terrainSurveyCell==='string'&&/^\d+:\d+$/.test(sample.terrainSurveyCell)){const terrainKey='terrain:'+sample.terrainSurveyCell;if(!agent.coverage.has(terrainKey)&&[...agent.coverage].filter(cell=>cell.startsWith('terrain:')).length<MAX_TERRAIN_SURVEY_CELLS_PER_AGENT)agent.coverage.add(terrainKey);}
+     addBoundedCategory(agent.coverage,'terrain-surface:',sample.terrainSurfaceAtVehicle??sample.terrainSurface,MAX_TERRAIN_SURFACES_PER_AGENT);
+     addBoundedCategory(agent.coverage,'landform:',sample.terrainLandform,MAX_LANDFORMS_PER_AGENT);
      if(typeof sample.roadGraphNodeId==='string'&&sample.roadGraphNodeId){const roadNodeKey='road-node:'+sample.roadGraphNodeId;if(!agent.coverage.has(roadNodeKey)&&agent.roadGraphCoverageCount<MAX_ROAD_GRAPH_NODES_PER_AGENT){agent.coverage.add(roadNodeKey);agent.roadGraphCoverageCount++;}}
      if(Number.isFinite(sample.x)&&Number.isFinite(sample.z)){const spatialKey=Math.floor(sample.x/cellSize)+':'+Math.floor(sample.z/cellSize);if(!agent.coverage.has(spatialKey)&&[...agent.coverage].filter(cell=>!cell.startsWith('terrain:')&&!cell.startsWith('road-node:')).length<MAX_SPATIAL_CELLS_PER_AGENT)agent.coverage.add(spatialKey);}
     }
@@ -83,8 +89,10 @@ export function createWorldDriveQaFleet({
    const group=agents.filter(agent=>agent.mapId===mapId),coverage=new Set(group.flatMap(agent=>[...agent.coverage]));
    const terrainSurveyCells=new Set([...coverage].filter(cell=>cell.startsWith('terrain:')).map(cell=>cell.slice(8))).size;
    const roadGraphNodeCount=new Set([...coverage].filter(cell=>cell.startsWith('road-node:')).map(cell=>cell.slice(10))).size;
-   const routeCoverageCells=coverage.size-terrainSurveyCells-roadGraphNodeCount;
-   return Object.freeze({mapId,agents:group.length,steps:group.reduce((sum,a)=>sum+a.steps,0),errors:group.reduce((sum,a)=>sum+a.errors,0),nonFinite:group.reduce((sum,a)=>sum+a.nonFinite,0),collisions:group.reduce((sum,a)=>sum+a.collisions,0),offRoadSteps:group.reduce((sum,a)=>sum+a.offRoadSteps,0),worldCollisionSteps:group.reduce((sum,a)=>sum+a.worldCollisionSteps,0),worldCollisionAgents:group.filter(a=>a.worldCollisionSteps>0).length,renderedTerrainSteps:group.reduce((sum,a)=>sum+a.renderedTerrainSteps,0),renderedTerrainAgents:group.filter(a=>a.renderedTerrainSteps>0).length,coveredCells:coverage.size,terrainSurveyCells,roadGraphNodeCount,routeCoverageCells,agentsStepped:group.filter(a=>a.steps>0).length,minAgentSteps:Math.min(...group.map(a=>a.steps)),maxAgentSteps:Math.max(...group.map(a=>a.steps))});
+   const terrainSurfaceCategories=new Set([...coverage].filter(cell=>cell.startsWith('terrain-surface:')).map(cell=>cell.slice(16)));
+   const landformCategories=new Set([...coverage].filter(cell=>cell.startsWith('landform:')).map(cell=>cell.slice(9)));
+   const routeCoverageCells=coverage.size-terrainSurveyCells-roadGraphNodeCount-terrainSurfaceCategories.size-landformCategories.size;
+   return Object.freeze({mapId,agents:group.length,steps:group.reduce((sum,a)=>sum+a.steps,0),errors:group.reduce((sum,a)=>sum+a.errors,0),nonFinite:group.reduce((sum,a)=>sum+a.nonFinite,0),collisions:group.reduce((sum,a)=>sum+a.collisions,0),offRoadSteps:group.reduce((sum,a)=>sum+a.offRoadSteps,0),worldCollisionSteps:group.reduce((sum,a)=>sum+a.worldCollisionSteps,0),worldCollisionAgents:group.filter(a=>a.worldCollisionSteps>0).length,renderedTerrainSteps:group.reduce((sum,a)=>sum+a.renderedTerrainSteps,0),renderedTerrainAgents:group.filter(a=>a.renderedTerrainSteps>0).length,coveredCells:coverage.size,terrainSurveyCells,terrainSurfaceCategories:Object.freeze([...terrainSurfaceCategories].sort()),terrainSurfaceCategoryCount:terrainSurfaceCategories.size,landformCategories:Object.freeze([...landformCategories].sort()),landformCategoryCount:landformCategories.size,roadGraphNodeCount,routeCoverageCells,agentsStepped:group.filter(a=>a.steps>0).length,minAgentSteps:Math.min(...group.map(a=>a.steps)),maxAgentSteps:Math.max(...group.map(a=>a.steps))});
   });
   return Object.freeze({agentCount:agents.length,agentsPerMap:perMap,mapCount:mapIds.length,maxStepsPerTick:budget,maxMillisecondsPerTick,tick,totalSteps,totalErrors,nextAgent:cursor,maps:Object.freeze(maps)});
  }
@@ -139,7 +147,9 @@ export function createWorldDriveQaFleet({
    }):null;
    const terrainSurveyCells=[...agent.coverage].filter(cell=>cell.startsWith('terrain:')).length;
    const roadGraphNodes=[...agent.coverage].filter(cell=>cell.startsWith('road-node:')).length;
-   return Object.freeze({globalIndex,mapId:agent.mapId,agentIndex:agent.agentIndex,steps:agent.steps,errors:agent.errors,nonFinite:agent.nonFinite,collisions:agent.collisions,offRoadSteps:agent.offRoadSteps,worldCollisionSteps:agent.worldCollisionSteps,renderedTerrainSteps:agent.renderedTerrainSteps,coveredCells:agent.coverage.size,terrainSurveyCells,roadGraphNodes,last});
+   const terrainSurfaceCategories=[...agent.coverage].filter(cell=>cell.startsWith('terrain-surface:')).map(cell=>cell.slice(16)).sort();
+   const landformCategories=[...agent.coverage].filter(cell=>cell.startsWith('landform:')).map(cell=>cell.slice(9)).sort();
+   return Object.freeze({globalIndex,mapId:agent.mapId,agentIndex:agent.agentIndex,steps:agent.steps,errors:agent.errors,nonFinite:agent.nonFinite,collisions:agent.collisions,offRoadSteps:agent.offRoadSteps,worldCollisionSteps:agent.worldCollisionSteps,renderedTerrainSteps:agent.renderedTerrainSteps,coveredCells:agent.coverage.size,terrainSurveyCells,roadGraphNodes,terrainSurfaceCategories:Object.freeze(terrainSurfaceCategories),terrainSurfaceCategoryCount:terrainSurfaceCategories.length,landformCategories:Object.freeze(landformCategories),landformCategoryCount:landformCategories.length,last});
   }));
  }
  function checkpoint(){
