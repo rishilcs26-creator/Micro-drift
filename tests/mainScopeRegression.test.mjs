@@ -203,6 +203,7 @@ test('isolated 200-per-map QA fleet starts after open-world boot and stops on pa
     assert.match(html,/build-571-diverse-driving-swarm-1/,name+' must request the diversified fleet runtime');
     assert.match(html,/build-572-open-world-qa-mode-gate-1/,name+' must request the open-world-only fleet lifecycle');
     assert.match(html,/build-573-worldwide-terrain-survey-1/,name+' must request the world survey runtime');
+    assert.match(html,/build-579-road-ribbon-surface-swarm-1/,name+' must request generated-road and terrain-aware QA');
   }
 });
 
