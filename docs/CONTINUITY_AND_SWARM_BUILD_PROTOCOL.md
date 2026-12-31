@@ -581,4 +581,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Branch: `build/530-distinct-destination-architecture`.
 - Eleven unique architectural styles now feed the existing instanced architecture renderer: Alpine lodge, coastal modern, canyon adobe, old-growth cabin, lakeside chalet, sunset Mediterranean, redwood timber, heritage brick, industrial port, plains farmstead and frontier stone lodge.
 - Destination profile is passed into the architecture planner; tests cover unique styles, palettes, deterministic plan identity and fallback.
-- Exact-head validation, browser visual inspection and target-PC performance checks are pending.
+- Exact-head validation passed on `32905fb90c9945ab6da5d437ee67c44e73e6cd65` (run `52912149473`); merged as `0aea3bb091e2476d202d19c88fa29102ab2e6282`. Pages deployment run `52912212669` is queued; do not call it published until success.
+
+
+## Build 531 — destination tree silhouettes (in progress)
+
+- Branch: `build/531-destination-tree-silhouettes`.
+- Added destination-specific canopy shape families, radii/heights and trunk proportions for all eleven maps, while retaining the existing regional leaf palettes and instanced rendering.
+- Main scene now constructs canopy geometries and instance heights from the selected biome profile.
+- Exact-head regression, browser visual inspection and target-PC foliage performance measurement are pending.

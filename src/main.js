@@ -1172,22 +1172,25 @@ function buildWorld() {
     const treeTransform=new THREE.Object3D();
     const treeSpecies=createOpenWorldTreeSpeciesPlan({trees:landscape.trees,destinationId:map.id});
     const trunkMaterial=mat(0x51402f,.96,0);
-    const trunkGeometry=new THREE.CylinderGeometry(.32,.52,5.2,5);
+    const trunkGeometry=new THREE.CylinderGeometry(treeSpecies.profile.trunkRadiusTop,treeSpecies.profile.trunkRadiusBottom,treeSpecies.profile.trunkHeight,6);
     const trunkCells=partitionOpenWorldInstances(landscape.trees,{cellSize:500});
     trunkCells.forEach(cell=>{
       const trunks=new THREE.InstancedMesh(trunkGeometry,trunkMaterial,cell.items.length);
       trunks.name='open-world-tree-trunks-'+cell.key;trunks.castShadow=false;trunks.receiveShadow=false;
       cell.items.forEach((tree,index)=>{
         const ground=sampleOpenWorldGroundHeight(tree.x,tree.z);
-        treeTransform.position.set(tree.x,ground+2.6*tree.scale,tree.z);treeTransform.rotation.set(0,tree.rotation,0);treeTransform.scale.setScalar(tree.scale);treeTransform.updateMatrix();trunks.setMatrixAt(index,treeTransform.matrix);
+        treeTransform.position.set(tree.x,ground+treeSpecies.profile.trunkHeight*.5*tree.scale,tree.z);treeTransform.rotation.set(0,tree.rotation,0);treeTransform.scale.setScalar(tree.scale);treeTransform.updateMatrix();trunks.setMatrixAt(index,treeTransform.matrix);
       });
       trunks.instanceMatrix.needsUpdate=true;trunks.computeBoundingSphere();addOpenWorldVegetationBatch(trunks,cell,{enterDistance:5600});
     });
-    const canopyGeometries=[
-      new THREE.SphereGeometry(4.35,7,5),
-      new THREE.ConeGeometry(3.8,10.5,6),
-      new THREE.IcosahedronGeometry(4.6,1)
-    ];
+    const canopyGeometries=treeSpecies.profile.canopyShapes.map((shape,index)=>{
+      const radius=treeSpecies.profile.canopyRadii[index],height=treeSpecies.profile.canopyHeights[index]*1.55;
+      if(shape==='conifer')return new THREE.ConeGeometry(radius,height,8);
+      if(shape==='broadleaf')return new THREE.SphereGeometry(radius,10,7);
+      if(shape==='umbrella'){const geometry=new THREE.SphereGeometry(radius,10,6);geometry.scale(1,.52,1);return geometry;}
+      if(shape==='scrub'){const geometry=new THREE.IcosahedronGeometry(radius,0);geometry.scale(1,.62,1);return geometry;}
+      return new THREE.IcosahedronGeometry(radius,1);
+    });
     treeSpecies.groups.forEach((group,variant)=>{
       if(!group.length)return;
       const canopyMaterial=mat(group[0].color,.94,0);
@@ -1231,11 +1234,11 @@ function buildWorld() {
       const canopyCells=partitionOpenWorldInstances(group,{cellSize:500});
       canopyCells.forEach(cell=>{
         const mesh=new THREE.InstancedMesh(canopyGeometries[variant],canopyMaterial,cell.items.length);
-        mesh.name=['open-world-broadleaf-canopies','open-world-conifer-canopies','open-world-irregular-canopies'][variant]+'-'+cell.key;
+        mesh.name='open-world-'+treeSpecies.profile.canopyShapes[variant]+'-canopies-'+cell.key;
         mesh.castShadow=false;mesh.receiveShadow=false;
         cell.items.forEach((tree,index)=>{
           const ground=sampleOpenWorldGroundHeight(tree.x,tree.z);
-        treeTransform.position.set(tree.x,ground+(variant===0?7.1:variant===1?8.1:7.6)*tree.scale,tree.z);
+        treeTransform.position.set(tree.x,ground+treeSpecies.profile.canopyHeights[variant]*tree.scale,tree.z);
           treeTransform.rotation.set(0,tree.rotation,0);
           treeTransform.scale.setScalar(tree.scale);
           treeTransform.updateMatrix();mesh.setMatrixAt(index,treeTransform.matrix);
