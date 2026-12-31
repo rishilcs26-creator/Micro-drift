@@ -123,3 +123,32 @@ test('both game entrypoints invalidate cached main.js after the road-surface sta
     assert.ok(script.includes(token),name+' must request a fresh main.js URL');
   }
 });
+
+
+test('core world is built before optional UI binding and studio setup',()=>{
+  const start=main.indexOf('async function init(){');
+  const end=main.indexOf('\ninit();',start);
+  const init=main.slice(start,end);
+  assert.ok(init.includes('buildWorld();'));
+  assert.ok(init.indexOf('buildWorld();')<init.indexOf('bind();'),'optional UI binding must not gate world construction');
+  assert.ok(init.indexOf('buildWorld();')<init.indexOf('renderModificationStudio();'),'garage studio must not gate world construction');
+  assert.ok(init.indexOf('clock=new THREE.Clock();')>init.indexOf('buildWorld();'));
+  assert.ok(init.includes('worldInitializationError=err'));
+  assert.ok(init.includes('bindLaunchControls();'));
+});
+
+test('launch guard reports missing core resources and original boot failure',()=>{
+  assert.ok(main.includes('function getWorldReadiness(){'));
+  assert.ok(main.includes("missing:[...(!scene?['scene']:[]),(!renderer?['renderer']:[]),(!car?['player-vehicle']:[]),(!clock?['simulation-clock']:[])]"));
+  assert.ok(main.includes('readiness.bootError?.message'));
+  assert.ok(main.includes('Driving world unavailable at '));
+  assert.ok(main.includes('worldReadiness:{ready:worldReady'));
+});
+
+test('critical launch controls are bound independently and exactly once',()=>{
+  assert.ok(main.includes('function bindLaunchControls(){'));
+  assert.ok(main.includes("for(const id of ['startRaceBtn','garageStartBtn'])"));
+  assert.ok(main.includes("button.dataset.launchHandlerBound!=='true'"));
+  assert.ok(!main.includes("$('startRaceBtn').addEventListener('click',launchSelectedGame)"));
+  assert.ok(!main.includes("$('garageStartBtn').addEventListener('click',launchSelectedGame)"));
+});
