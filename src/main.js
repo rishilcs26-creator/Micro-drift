@@ -89,7 +89,7 @@ import { createOpenWorldTireSprayState, stepOpenWorldTireSpray } from './openWor
 import { createOpenWorldRoadRippleState, stepOpenWorldRoadRipples } from './openWorldRoadRipples.js?v=tire-water-displacement-1';
 import { SOFT_GROUND_RUT_VISUAL_CAPACITY } from './softGroundRutVisuals.js?v=visible-soft-ground-tire-tracks-1';
 import { createOpenWorldGrassPlan } from './openWorldGrass.js?v=wind-swept-roadside-grass-1';
-import { partitionOpenWorldInstances } from './openWorldInstanceBatches.js?v=spatial-vegetation-culling-1';
+import { partitionOpenWorldInstances } from './openWorldInstanceBatches.js?v=build-522-safe-spatial-cell-indexes-1';
 import { createOpenWorldInstanceLodPlan } from './openWorldInstanceLod.js?v=far-field-instance-density-lod-1';
 import { getOpenWorldVegetationLodProfile } from './openWorldVegetationLodProfile.js?v=biome-vegetation-streaming-profile-1';
 import { createOpenWorldVisibilityBatch, updateOpenWorldVisibilityBatchesBudgeted } from './openWorldVegetationVisibility.js?v=atomic-vegetation-visibility-transition-1';
