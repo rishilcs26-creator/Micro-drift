@@ -1062,3 +1062,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Cascaded sun-shadow setup now bounds initial and live directional-light intensity to finite, non-negative values.
 - Invalid live sun intensity fails closed to zero instead of allowing Infinity to propagate into all cascade lights.
 - Added lifecycle regression coverage proving profile changes and disposal release each cascade's shadow map.
+
+
+## QA checkpoint safe-integer schema — Build 508
+
+- Fleet checkpoint validation now requires safe integers for all persisted counters and configuration values.
+- Aggregate per-agent step and error totals are checked for safe-integer overflow before they are compared with the checkpoint totals.
+- Regressions cover every per-agent counter, aggregate overflow, fractional collision counts, and unsafe fleet-level counters.
