@@ -403,3 +403,11 @@ Update this handoff and the living system map after every meaningful integration
 - Capture errors remain the primary error; if capture succeeds but restoration fails, the first restoration error is surfaced after all restoration attempts.
 - Added two fault-injection regressions, including simultaneous GPU capture and visibility-restoration failures.
 - Full exact-head regression validation is required before merge. Browser/GPU inspection and target-PC profiling remain separate.
+
+
+## Session update — 2026-12-31 (Build 514 terrain scene-buffer accounting parity)
+
+- Added exact reconciliation between scene-resident terrain position/index typed-array bytes and planner active geometry-buffer estimates.
+- Snapshot now exposes signed accounting drift and a strict parity flag; topology/geometry health fails closed when actual bytes diverge.
+- Added positive and negative drift regressions. This is typed-array accounting, not a claim about total GPU memory or VRAM.
+- Full exact-head regression validation is required before merge.
