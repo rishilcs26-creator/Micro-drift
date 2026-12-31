@@ -1,6 +1,6 @@
 // Oriented footprint collision boundaries for the low plinths of roadside discovery landmarks.
 const finite=Number.isFinite;
-export function createOpenWorldDiscoveryLandmarkColliders(plan,{halfLength=2.1,halfWidth=1.9,radius=.18,maxSites=12}={}){
+export function createOpenWorldDiscoveryLandmarkColliders(plan,{halfLength=2.1,halfWidth=1.9,radius=.18,maxSites=24}={}){
  if(!plan||!Array.isArray(plan.sites))throw new TypeError('Discovery landmark plan is required');
  if(![halfLength,halfWidth,radius].every(finite)||halfLength<=0||halfWidth<=0||radius<=0||!Number.isInteger(maxSites)||maxSites<0||maxSites>32)throw new RangeError('Discovery landmark collision settings are invalid');
  const segments=[];
