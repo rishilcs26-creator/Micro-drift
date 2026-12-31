@@ -795,3 +795,10 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Rebased the startup hotfix onto the latest mainline after roadside geology placement optimization.
 - Root cause: `const mountainProfile` was declared inside a nested map-specific block and later consumed by mountain belt, rock strata and cliff generation outside that block, aborting world construction. Move it to `buildWorld()` scope and assign before all downstream property reads.
 - Add a lexical-scope regression and fresh cache token to both entrypoints. Exact-head full regression and exact-commit Pages deployment required; do not claim the live game launches until the user confirms.
+
+
+## Build 566 — road surface elevation scope hardening
+
+- User runtime diagnostic repeated `Cannot access 'roadSurfaceLevels' before initialization` after earlier road-surface ordering repair.
+- Move elevation-profile construction above the road path loop and rename all consumers to `roadSurfaceElevation`; this ensures the value exists before any road mesh creation and removes the previous identifier.
+- Add strict declaration-before-iteration regression coverage. Refresh both entrypoint cache tokens. Do not mark runtime fixed until exact deployment and user confirmation.
