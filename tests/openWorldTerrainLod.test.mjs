@@ -227,3 +227,27 @@ test('terrain LOD scheduler telemetry resets deferred counts after convergence',
  const stats=plan.getStats();
  assert.equal(stats.lastUpdate.mode,'budgeted');assert.equal(stats.lastUpdate.requestedCandidateCount,0);assert.equal(stats.lastUpdate.builtChunkCount,0);assert.equal(stats.lastUpdate.deferredChunkCount,0);
 });
+
+
+test('terrain LOD scheduler flags a byte-budget stall and reports the minimum deferred chunk size',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:2000,chunkSize:500,segments:[32,16,8,4],thresholds:[600,1200,1800]});
+ const result=plan.updateBudgeted(1750,0,{maxBuilds:4,maxBuildBytes:1});
+ assert.deepEqual(result,[]);
+ const stats=plan.getStats(),last=stats.lastUpdate;
+ assert.ok(stats.pendingChunks>0);
+ assert.equal(last.builtChunkCount,0);
+ assert.equal(last.budgetBlocked,true);
+ assert.ok(last.minimumDeferredGeometryBytes>1);
+ assert.ok(last.minimumDeferredGeometryBytes>0);
+ assert.equal(last.deferredChunkCount,last.requestedCandidateCount);
+ assert.ok(Object.isFrozen(last));
+});
+test('terrain LOD scheduler clears byte-budget stall after the budget becomes sufficient',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:2000,chunkSize:500,segments:[32,16,8,4],thresholds:[600,1200,1800]});
+ plan.updateBudgeted(1750,0,{maxBuilds:4,maxBuildBytes:1});
+ const blocked=plan.getStats().lastUpdate;
+ const first=plan.updateBudgeted(1750,0,{maxBuilds:1,maxBuildBytes:50000});
+ assert.equal(blocked.budgetBlocked,true);
+ assert.equal(first.length,1);
+ assert.equal(plan.getStats().lastUpdate.budgetBlocked,false);
+});

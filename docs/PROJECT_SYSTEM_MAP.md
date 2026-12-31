@@ -1128,3 +1128,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Unlimited byte budgets serialize as `null` plus an explicit `unlimitedByteBudget` flag to keep snapshots JSON-safe.
 - Added regressions for byte-budget deferrals and convergence resetting last-update counters.
 - Values are CPU-side typed-array allocation estimates, not GPU residency or target-PC frame-time measurements.
+
+
+## Terrain LOD byte-budget stall diagnostics — Build 516
+
+- Budgeted terrain updates now expose `budgetBlocked` when pending replacements exist but no candidate can fit the current byte allowance.
+- Reports `minimumDeferredGeometryBytes` so runtime tooling can distinguish a temporary queue from a budget that can never admit the smallest remaining chunk.
+- The diagnostic resets automatically when work progresses or no candidate remains.
+- Added regressions for blocked and recovered scheduler states.

@@ -63,7 +63,7 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
  }
  const current=new Map(chunks.map(c=>[c.id,c.lod]));
  const desired=new Map(current);
- let lastUpdate=Object.freeze({mode:'initial',requestedCandidateCount:0,builtChunkCount:0,builtGeometryBytes:0,skippedForByteBudgetCount:0,deferredChunkCount:0,maxBuilds:0,maxBuildBytes:null,unlimitedByteBudget:true});
+ let lastUpdate=Object.freeze({mode:'initial',requestedCandidateCount:0,builtChunkCount:0,builtGeometryBytes:0,skippedForByteBudgetCount:0,deferredChunkCount:0,minimumDeferredGeometryBytes:null,budgetBlocked:false,maxBuilds:0,maxBuildBytes:null,unlimitedByteBudget:true});
  function collectDesired(x,z){
   const candidates=[];
   for(let cz=0;cz<columns;cz++)for(let cx=0;cx<columns;cx++){
@@ -83,7 +83,7 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
    current.set(candidate.id,candidate.lod);desired.set(candidate.id,candidate.lod);
    changed.push(rebuilt);builtBytes+=geometryBytes(candidate.lod);
   }
-  lastUpdate=Object.freeze({mode:'unbudgeted',requestedCandidateCount:candidates.length,builtChunkCount:changed.length,builtGeometryBytes:builtBytes,skippedForByteBudgetCount:0,deferredChunkCount:0,maxBuilds:candidates.length,maxBuildBytes:null,unlimitedByteBudget:true});
+  lastUpdate=Object.freeze({mode:'unbudgeted',requestedCandidateCount:candidates.length,builtChunkCount:changed.length,builtGeometryBytes:builtBytes,skippedForByteBudgetCount:0,deferredChunkCount:0,minimumDeferredGeometryBytes:null,budgetBlocked:false,maxBuilds:candidates.length,maxBuildBytes:null,unlimitedByteBudget:true});
   return changed;
  }
  function updateBudgeted(x,z,{maxBuilds=2,maxBuildBytes=Infinity}={}){
@@ -91,17 +91,18 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
   if(!Number.isInteger(maxBuilds)||maxBuilds<1||maxBuilds>100)throw new RangeError('Terrain LOD maxBuilds must be an integer from 1 to 100');
   if(!(maxBuildBytes===Infinity||(Number.isFinite(maxBuildBytes)&&maxBuildBytes>0)))throw new RangeError('Terrain LOD maxBuildBytes must be positive and finite, or Infinity');
   const candidates=collectDesired(x,z),changed=[];
-  let builtBytes=0,skippedForByteBudgetCount=0;
+  let builtBytes=0,skippedForByteBudgetCount=0,minimumDeferredGeometryBytes=Infinity;
   for(const candidate of candidates){
    if(changed.length>=maxBuilds)break;
    const candidateBytes=geometryBytes(candidate.lod);
-   if(builtBytes+candidateBytes>maxBuildBytes){skippedForByteBudgetCount++;continue;}
+   if(builtBytes+candidateBytes>maxBuildBytes){skippedForByteBudgetCount++;minimumDeferredGeometryBytes=Math.min(minimumDeferredGeometryBytes,candidateBytes);continue;}
    const rebuilt=buildChunk(candidate.id,candidate.cx,candidate.cz,candidate.lod);
    current.set(candidate.id,candidate.lod);
    changed.push(rebuilt);
    builtBytes+=candidateBytes;
   }
-  lastUpdate=Object.freeze({mode:'budgeted',requestedCandidateCount:candidates.length,builtChunkCount:changed.length,builtGeometryBytes:builtBytes,skippedForByteBudgetCount,deferredChunkCount:candidates.length-changed.length,maxBuilds,maxBuildBytes:Number.isFinite(maxBuildBytes)?maxBuildBytes:null,unlimitedByteBudget:maxBuildBytes===Infinity});
+  const deferredChunkCount=candidates.length-changed.length,budgetBlocked=deferredChunkCount>0&&changed.length===0&&skippedForByteBudgetCount>0;
+  lastUpdate=Object.freeze({mode:'budgeted',requestedCandidateCount:candidates.length,builtChunkCount:changed.length,builtGeometryBytes:builtBytes,skippedForByteBudgetCount,deferredChunkCount,minimumDeferredGeometryBytes:Number.isFinite(minimumDeferredGeometryBytes)?minimumDeferredGeometryBytes:null,budgetBlocked,maxBuilds,maxBuildBytes:Number.isFinite(maxBuildBytes)?maxBuildBytes:null,unlimitedByteBudget:maxBuildBytes===Infinity});
   return changed;
  }
  function getCurrentLod(id){return current.get(id);}

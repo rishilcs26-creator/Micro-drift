@@ -428,3 +428,11 @@ Update this handoff and the living system map after every meaningful integration
 - Added tests for byte-budget deferrals and zero-work convergence snapshots.
 - These are CPU-side typed-array allocation estimates; no GPU residency or PC frame-time claim is implied.
 - Full exact-head regression validation is required before merge.
+
+
+## Session update — 2026-12-31 (Build 516 terrain LOD budget-stall diagnostics)
+
+- Added explicit byte-budget stall detection when pending terrain rebuilds exist but zero candidates fit.
+- Exposes the smallest deferred geometry allocation estimate so operators can tune the configured byte allowance with evidence.
+- Added regressions for stalled and recovered states; no automatic budget escalation is performed.
+- Full exact-head regression validation required before merge.
