@@ -1255,7 +1255,7 @@ function buildWorld() {
     const grassBladeCount=groundCoverProfile.bladesPerTuft;
     const grassPlan=createOpenWorldGrassPlan({roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(MAPS).indexOf(map.id)+311,maxCount:biome.grass,extent:4300});
     if(grassPlan.grass.length){
-      const grassMaterial=mat(0x53683b,.98,0);
+      const grassMaterial=mat(0xffffff,.98,0);
       grassMaterial.onBeforeCompile=shader=>{
         shader.uniforms.uFoliageTime={value:0};
         shader.uniforms.uFoliageWind={value:new THREE.Vector2(0,0)};
@@ -1279,7 +1279,7 @@ function buildWorld() {
       };
       grassMaterial.customProgramCacheKey=()=>'macro-drift-roadside-grass-wind-v2';
       foliageWindMaterials.push(grassMaterial);
-      const grassGeometry=new THREE.ConeGeometry(groundCoverProfile.radius*.55,.72*groundCoverProfile.height,4,1);
+      const grassGeometry=new THREE.ConeGeometry(groundCoverProfile.radius*groundCoverProfile.bladeWidthScale,.72*groundCoverProfile.height,groundCoverProfile.bladeSegments,1);
       const grassCells=partitionOpenWorldInstances(grassPlan.grass,{cellSize:500});
       const grassColor=new THREE.Color();
       grassCells.forEach(cell=>{
@@ -1298,7 +1298,7 @@ function buildWorld() {
             treeTransform.rotation.set(0,angle,0);
             treeTransform.scale.set(1,tuft.scale*(blade%2===0?1:.82),1);
             treeTransform.updateMatrix();grassMesh.setMatrixAt(bladeIndex,treeTransform.matrix);
-            grassColor.setHex(tuft.variant===0?0x81945a:tuft.variant===1?0x657d45:0x9a9b60);
+            grassColor.setHex(groundCoverProfile.palette[tuft.variant]);
             grassColor.offsetHSL(0,(blade%2===0?-.018:.018),blade%2===0?-.025:.025);
             grassMesh.setColorAt(bladeIndex,grassColor);bladeIndex++;
           }
