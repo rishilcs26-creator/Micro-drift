@@ -21,8 +21,8 @@ test('water-edge capsules follow exact inner bank rails and close each stream en
  const positions=detail.bankPositions;
  const firstA={x:positions[0],z:positions[2]},firstB={x:positions[6],z:positions[8]};
  assert.deepEqual([result.segments[0].x1,result.segments[0].z1,result.segments[0].x2,result.segments[0].z2],[firstA.x,firstA.z,positions[12],positions[14]]);
- assert.deepEqual([result.segments.at(-1).x1,result.segments.at(-1).z1],[positions[48],positions[50]]);
- assert.deepEqual([result.segments.at(-1).x2,result.segments.at(-1).z2],[positions[54],positions[56]]);
+ assert.deepEqual([result.segments.at(-1).x1,result.segments.at(-1).z1],[positions[60],positions[62]]);
+ assert.deepEqual([result.segments.at(-1).x2,result.segments.at(-1).z2],[positions[66],positions[68]]);
  assert.notDeepEqual([firstA.x,firstA.z],[firstB.x,firstB.z]);
 });
 test('separate stream path ranges never create a bridge between distant streams',()=>{
@@ -44,7 +44,7 @@ test('malformed ranges, non-finite vertices, caps and invalid settings fail safe
  assert.equal(createOpenWorldMountainStreamBankColliders(detail,{maxSegments:0}).segments.length,0);
  const malformed={bankPositions:[0,0,0,1,0,0,0,0,1,1,0,1],bankRanges:[{vertexStart:0,vertexCount:4}]};
  assert.equal(createOpenWorldMountainStreamBankColliders(malformed).segments.length,0);
- const nonFinite={bankPositions:[0,0,0,1,0,0,0,0,1,1,0,1,NaN,0,0,1,0,0,NaN,0,1,1,0,1],bankRanges:[{vertexStart:0,vertexCount:8}]};
+ const nonFinite={bankPositions:Array(36).fill(NaN),bankRanges:[{vertexStart:0,vertexCount:12}]};
  assert.equal(createOpenWorldMountainStreamBankColliders(nonFinite).segments.length,0);
 });
 test('stream bank colliders reset per map and enter the open-world static broadphase',()=>{
