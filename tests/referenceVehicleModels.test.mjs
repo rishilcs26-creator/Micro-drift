@@ -235,7 +235,7 @@ test('original GLB material objects and embedded maps are preserved without exte
 
 test('player vehicle loader import uses the live wheel gate cache-busting URL',()=>{
  const source=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
- assert.ok(source.includes("referenceVehicleModels.js?v=build-243-unique-wheel-pivot-gate"));
+ assert.ok(source.includes("referenceVehicleModels.js?v=build-244-vehicle-fetch-diagnostics-1&build-603-procedural-launch-fallback-1"));
  assert.ok(!source.includes("referenceVehicleModels.js?v=build-224-original-glb-cache-bust-1"));
 });
 
