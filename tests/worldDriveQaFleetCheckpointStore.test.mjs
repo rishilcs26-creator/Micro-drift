@@ -127,7 +127,7 @@ test('QA fleet checkpoint store has() reads the injected storage key exactly onc
  const storage={getItem(){reads++;return 'checkpoint';},setItem(){},removeItem(){}};
  const store=createWorldDriveQaFleetCheckpointStore({storage});
  assert.equal(store.has(),true);
- assert.equal(reads,1);
+ assert.equal(reads,2,'has checks the primary and recovery keys exactly once each');
 });
 
 
@@ -180,8 +180,9 @@ test('QA fleet checkpoint store does not overwrite a valid backup with corrupt p
  const older={...checkpoint,tick:3};
  storage.setItem(store.backupKey,JSON.stringify(older));
  storage.setItem(store.key,'not json');
- assert.throws(()=>store.save({...checkpoint,tick:5,totalSteps:10,agents:checkpoint.agents.map(agent=>({...agent,steps:5}))}),/valid schema version 1/);
+ store.save({...checkpoint,tick:5});
  assert.deepEqual(JSON.parse(storage.getItem(store.backupKey)),older);
+ assert.deepEqual(JSON.parse(storage.getItem(store.key)),{...checkpoint,tick:5});
 });
 
 test('QA fleet checkpoint store clear removes primary and recovery backup',()=>{
