@@ -276,7 +276,7 @@ test('remote lookout access connectors are integrated into the authoritative map
  assert.ok(maps.includes('createOpenWorldRemoteLookoutAccessRoutes'));
  assert.ok(maps.includes('ribbons.push(...lookoutAccessRoutes.routes)'));
  assert.ok(routes.includes("kind:'remote-lookout-access'"));
- assert.ok(main.includes("maps.js?v=msp-imported-destinations-1"));
+ assert.ok(main.includes("maps.js?v=msp-nine-imported-destinations-2"));
 });
 
 test('MSP world foundation is loaded by the QA runtime and both game entrypoints',()=>{
