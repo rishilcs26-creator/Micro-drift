@@ -765,3 +765,10 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - PR #900 merged as `32a4f5f5297519de870d1c11904624a32963db3f`.
 - Exact-commit Pages deployment run `52917908351` is waiting/queued; do not report publication until success.
 - Mountain ecology now varies conifer/broadleaf/scrub population, meadow density and foliage palettes across all eleven maps. Browser visual inspection and target-PC performance checks remain pending.
+
+
+## Build 559 — destination-specific landform morphology
+
+- Rebase the eleven landform samplers onto the latest mainline after destination mountain ecology integration.
+- Each destination's `landform` profile selects a distinct macro terrain shape before road-clearance fades, roadside grade limiting and sub-grid microrelief.
+- Preserve the shared 10 km envelope and authoritative height sampling for terrain LOD and player contact. Exact-head syntax and full regression validation required before merge; browser visual inspection and target-PC profiling remain outstanding.
