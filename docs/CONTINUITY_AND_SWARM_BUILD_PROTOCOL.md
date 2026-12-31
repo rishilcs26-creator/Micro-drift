@@ -132,3 +132,11 @@ Update this handoff and the living system map after every meaningful integration
 - The living system map now records the diagnostics and their limitations. Keep the player-centred rebuild cap (two chunks per simulation tick) until per-map measurements and browser profiling justify a change.
 - Release recovery: Pages run #52897688503 for Build 477 commit `e4140d83ac87b4a368c6a6e5343eab22d9fcd30b` passed all preparation steps (including original vehicle model install, full Node tests, Pages setup and artifact upload) but failed at the final `Deploy to GitHub Pages` action. The cause is not exposed by the job summary; do not infer a root cause or claim publication. Build 478's merge is now the latest main change; verify its own exact-commit Pages run before sharing any preview.
 - Next engineering batch: measure per-map terrain LOD geometry budgets using the new stats, audit the 11-destination height sampler/streaming lifecycle, and keep system map plus continuity handoff synchronized. Then continue world/visual work in cohesive, validated batches.
+
+
+## Session update — 2026-12-31 (Build 480 live terrain runtime telemetry)
+
+- Build 479 / PR #743 passed full Validate game code run #52898115087 and was squash-merged as `d9a58aa3e9a92fc1548cbb6ed70d12bdf9f47e2a`.
+- GitHub Pages deployment for Build 478 main commit `a4367c367e4a814002260b49f9bfb31fc1cef981` completed successfully in run #52898027142. The prior Build 477 deployment failure is superseded by this successful newer-main deployment; do not retroactively describe Build 477 itself as deployed.
+- Build 480 adds a read-only `terrainLod` record to `window.__macroDriftRuntime.snapshot()`, including active map ID, planner counts/typed-array memory estimates, actual scene mesh count and mesh parity. The pure bridge is covered by dedicated regression tests.
+- Next: run full validation on exact PR head; then browser QA must traverse all 11 destinations and verify queue convergence and scene mesh parity before making runtime correctness claims. Geometry bytes remain an estimate, not measured VRAM.
