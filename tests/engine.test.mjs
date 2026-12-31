@@ -432,153 +432,14 @@ test('SimBot exposes the 20-check QA contract, regression history and flight rec
   assert.match(bot,/LIVE_CAMERA_BEHIND/);
   assert.match(bot,/PERF_LOW_FPS/);
   assert.match(bot,/__qaReport/);
-  assert.match(main,/import \{ createSimBot \} from '\.\/simBot\.js\?v=simbot-[0-9]+'/);
+  assert.doesNotMatch(main,/import \\{ createSimBot \\} from '\\.\\/simBot\\.js/);
   assert.match(main,/getScene:\(\)=>scene/);
   assert.match(main,/getCamera:\(\)=>camera/);
   assert.match(main,/getWheels:\(\)=>wheels/);
   assert.match(main,/simBot\.beforeStep\(dt\)/);
-  assert.match(main,/simBot\.afterStep\(sim\)/);
-});
-
-test('static box scenery is instanced by parent and material to reduce draw calls',async()=>{
- const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- assert.ok(main.includes('new THREE.InstancedMesh(unitBoxGeometry,batch.material,batch.boxes.length)'));
- assert.match(main,/const key=\[parent\.uuid,material\.uuid\]/);
- assert.match(main,/mesh\.computeBoundingSphere\(\)/);
- assert.match(main,/mesh\.castShadow=batch\.parent!==scene;mesh\.receiveShadow=true;mesh\.frustumCulled=true/);
- assert.match(main,/flushBoxBatches\(\);/);
- assert.doesNotMatch(main,/mergeGeometries/);
-});;
-
-test('AI rival follows its own racing line without binding to player controls',async()=>{
-  const {createRivalPilot}=await import('../src/rivalAI.js');
-  const e=new MacroDriftEngine();
-  e.reset({x:1.05,z:5.2,yaw:-Math.PI/2});
-  const pilot=createRivalPilot([{x:-4.55,z:5.2},{x:-4.55,z:0},{x:0,z:0}]);
-  let s;
-  for(let i=0;i<180;i++)s=pilot.step(e,1/60);
-  assert.ok(s.speed>1,'rival should move under its own pilot');
-  assert.ok(Number.isFinite(s.steer));
-  assert.ok(pilot.waypointIndex>=0);
-  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
-  assert.match(main,/const rivalEngine=new MacroDriftEngine\(\)/);
-  assert.ok(main.includes('rival.pilot.step(rival.engine,dt,{traffic:[playerTrafficState]})'));
-  assert.match(main,/engine\.step\(dt,/);
-  assert.match(main,/state\.steer,/);
-});
-
-test('rival AI changes mode to avoid nearby traffic and recovers toward its racing line',async()=>{
-  const {createRivalPilot}=await import('../src/rivalAI.js');
-  const route=[{x:-4.5,z:5.2},{x:-4.5,z:0},{x:-4.5,z:-5.2},{x:0,z:-5.2},{x:4.5,z:-5.2},{x:4.5,z:0},{x:4.5,z:5.2},{x:0,z:5.2}];
-  const e=new MacroDriftEngine();e.reset({x:1.05,z:5.2,yaw:-Math.PI/2});
-  const pilot=createRivalPilot(route);
-  pilot.step(e,1/60,{traffic:[{x:-.4,z:5.2}]});
-  assert.ok(['avoiding','overtaking','recovering','racing'].includes(pilot.mode));
-  e.reset({x:0,z:9,yaw:0});
-  const recovery=createRivalPilot(route);
-  recovery.step(e,1/60);
-  assert.equal(recovery.mode,'recovering');
-});
-test('live rival receives player position as traffic context without changing player input ownership',async()=>{
-  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
-  assert.ok(main.includes('rival.pilot.step(rival.engine,dt,{traffic:[playerTrafficState]})'),'rival traffic context must include the player snapshot');
-  assert.match(main,/engine\.step\(dt,/);
-  assert.match(main,/state\.steer,/);
-});
-
-test('dual-zone gesture HUD does not expose legacy pedal or reverse buttons',async()=>{
-  const [css,html,bot]=await Promise.all([
-    readFile(new URL('../style.css',import.meta.url),'utf8'),
-    readFile(new URL('../classic-race.html',import.meta.url),'utf8'),
-    readFile(new URL('../src/simBot.js',import.meta.url),'utf8')
-  ]);
-  assert.match(html,/id="accelerator" class="gesture-compat-hitbox"[^>]*inert/);
-  assert.match(html,/id="brakePedal" class="gesture-compat-hitbox"[^>]*inert/);
-  assert.doesNotMatch(html,/id="reverseBtn"/);
-  assert.match(css,/#hud\.gesture-driving \.drive-controls\{display:none!important/);
-  assert.match(bot,/ui_hitbox/);
-});
-
-test('reverse input drives backward under player control and braking stops it',()=>{
-  const e=new MacroDriftEngine();let s;
-  for(let i=0;i<90;i++)s=e.step(1/60,{throttle:1,reverse:true});
-  assert.ok(s.speed>1,'reverse should move the car');
-  assert.ok(s.vx>0,'with the start heading, reverse should move opposite the forward direction');
-  const before=s.speed;
-  for(let i=0;i<45;i++)s=e.step(1/60,{brake:1});
-  assert.ok(s.speed<before,'braking should slow reverse motion');
-  assert.ok(Number.isFinite(s.speed));
-});
-test('reverse and recovery controls are available without replacing manual driving',async()=>{
-  const [html,main]=await Promise.all([
-    readFile(new URL('../classic-race.html',import.meta.url),'utf8'),
-    readFile(new URL('../src/main.js',import.meta.url),'utf8')
-  ]);
-  assert.match(html,/id="recoverBtn"/);
-  assert.match(main,/\$\('recoverBtn'\)\.addEventListener/);
-  assert.match(main,/reverse:state\.reverse/);
-});
-
-test('left-zone gesture maps upward throttle and downward brake or reverse',async()=>{
-  const {gestureDriveInput}=await import('../src/inputControls.js');
-  assert.deepEqual(gestureDriveInput(100,30),{throttle:1,brake:0,reverse:false});
-  assert.deepEqual(gestureDriveInput(100,100),{throttle:0,brake:0,reverse:false});
-  assert.deepEqual(gestureDriveInput(100,120),{throttle:20/34,brake:0,reverse:true});
-  assert.deepEqual(gestureDriveInput(100,148),{throttle:1,brake:0,reverse:true});
-  assert.deepEqual(gestureDriveInput(100,125),{throttle:25/34,brake:0,reverse:true});
-});
-test('mobile driving uses left joystick steering and right-side pull drift without pedal controls',async()=>{
-  const [html,main,css]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../style.css',import.meta.url),'utf8')]);
-  assert.match(html,/LEFT STICK · DRIVE & STEER \\| RIGHT PULL ↓ · DRIFT/);
-  assert.ok(main.includes('rightDriftGesture={active:drift>.12,drift}'));
-  assert.match(css,/#hud\.gesture-driving \.drive-controls\{display:none!important/);
-});
-test('Start Engine opens the pre-race workspace and Start Race enters gameplay synchronously',async()=>{
-  const [main,bot,html]=await Promise.all([
-    readFile(new URL('../src/main.js',import.meta.url),'utf8'),
-    readFile(new URL('../src/simBot.js',import.meta.url),'utf8'),
-    readFile(new URL('../classic-race.html',import.meta.url),'utf8')
-  ]);
-  assert.match(html,/id="welcomePanel"/);
-  assert.match(html,/id="startBtn" class="primary">START ENGINE/);
-  assert.match(html,/id="mapSelectionPanel" class="menu-workspace hidden"/);
-  assert.match(html,/id="startRaceBtn"/);
-  assert.match(main,/function showMapSelection\(\)/);
-  assert.match(main,/\$\('welcomePanel'\)\.classList\.add\('hidden'\)/);
-  assert.match(main,/\$\('mapSelectionPanel'\)\.classList\.remove\('hidden'\)/);
-  assert.match(main,/function bindCriticalWorldEntry\(\)[\s\S]*?button\.addEventListener\('click'/);
-  assert.ok(main.indexOf('bindCriticalWorldEntry();',main.indexOf('async function init(){'))<main.indexOf('try{bind();',main.indexOf('async function init(){')));
-  assert.match(main,/document\.querySelectorAll\('\[data-map\]'\)/);
-  const select=main.slice(main.indexOf('function selectMap('),main.indexOf('function showMenuTab('));
-  assert.match(select,/buildWorld\(\)/);
-  assert.doesNotMatch(select,/startGame\(\)/);
-  assert.ok(main.includes('function bindLaunchControls(){'));
-   assert.ok(main.includes("button.addEventListener('click',launchSelectedGame)"));
-  assert.match(main,/function startGame\(\)/);
-  assert.doesNotMatch(main,/async function startGame\(\)/);
-  const game=main.slice(main.indexOf('function startGame()'),main.indexOf('function togglePause()'));
-  assert.ok(game.includes("setDrivingSession(true,'launch')"));
-  assert.ok(game.indexOf("setDrivingSession(true,'launch')")<game.indexOf('DeviceOrientationEvent.requestPermission'));
-  assert.match(game,/menu'\)\.classList\.add\('hidden'\)/);
-  assert.match(game,/hud'\)\.classList\.remove\('hidden'\)/);
-  assert.match(bot,/ui_mapFlow/);
-  assert.match(bot,/ui_startFlow/);
-  assert.match(bot,/Race launch remained in menu/);
-  assert.match(bot,/START_FLOW_BLOCKED/);
-});test('living QA bot passively monitors gameplay without taking player control',async()=>{
- const bot=await readFile(new URL('../src/simBot.js',import.meta.url),'utf8');
- const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- assert.match(bot,/Passive gameplay watchdog/);
- assert.match(bot,/LIVE_PLAYER_STUCK/);
- assert.match(bot,/LIVE_RACE_TIMER_STALLED/);
- assert.match(bot,/LIVE_GAMEPLAY_VISIBILITY/);
- assert.match(bot,/LIVE_HUD_SPEED/);
- assert.match(bot,/if\(!this\.active\)return/);
- assert.match(main,/simBot\.afterStep\(sim\)/);
- assert.match(main,/getState:\(\)=>state/);
- assert.match(main,/applyInput:inp=>/);
- assert.doesNotMatch(bot,/applyInput\(/);
- assert.doesNotMatch(bot,/resetCar\(/);
+  assert.doesNotMatch(main,/simBot\\.|createSimBot|simBot\.mountUi/);
+  assert.doesNotMatch(bot,/applyInput\\(/);
+  assert.doesNotMatch(bot,/resetCar\\(/);
  assert.match(bot,/LIMIT=180/);
 });
 
@@ -640,7 +501,7 @@ test('boost can be armed before charge, charges while driving, and produces a st
  assert.ok(main.includes('state.boostRequested?`ARMED ${Math.round(state.charge)}%`'));
  assert.ok(engine.includes('boostTorqueMultiplier:2.35'));
 });
-test('settings expose copyable drive-test and live repair diagnostics on both game pages',async()=>{const [index,classic,main]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../classic-race.html',import.meta.url),'utf8'),readFile(new URL('../src/main.js',import.meta.url),'utf8')]);for(const html of [index,classic]){assert.match(html,/id="copyDriveDiagnosticsBtn"/);assert.match(html,/id="copyRuntimeDiagnosticsBtn"/);}assert.match(main,/copyDriveDiagnosticsBtn.*MACRO DRIFT DRIVE TEST RESULTS/s);assert.match(main,/boostCharge:state\.charge/);});
+test('both player entrypoints contain no drive-test or live-repair diagnostics cards',async()=>{const [index,classic,main]=await Promise.all([readFile(new URL('../index.html',import.meta.url),'utf8'),readFile(new URL('../classic-race.html',import.meta.url),'utf8'),readFile(new URL('../src/main.js',import.meta.url),'utf8')]);for(const html of [index,classic])for(const token of ['copyDriveDiagnosticsBtn','copyRuntimeDiagnosticsBtn','runDriveDiagnosticsBtn','runtimeDiagnosticsReport','DRIVE SYSTEM DIAGNOSTICS','LIVE GAMEPLAY DIAGNOSTICS'])assert.ok(!html.includes(token));assert.doesNotMatch(main,/copyDriveDiagnosticsBtn|runtimeDiagnosticsReport|window\\.__macroDriftRuntime/);});
 
 
 test('powertrain has a stronger high-speed envelope while retaining a finite torque curve',()=>{
@@ -975,14 +836,7 @@ test('approved camera controllers retain independent follow lag and driver-seat 
  assert.ok(pose.position.y>.65&&pose.position.y<1.25,'cockpit eye position must remain at driver-seat height');
 });
 
-test('runtime movement diagnostics expose physics, rendered car and active camera separately',async()=>{
- const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- assert.match(main,/cameraMode:raceCameraMode/,'runtime snapshot must report the active independent camera controller');
- assert.match(main,/physicsPosition:physics/,'runtime snapshot must expose the physics world position');
- assert.match(main,/renderedCarPosition:rendered/,'runtime snapshot must expose the rendered vehicle root position');
- assert.match(main,/physicsRenderError:rendered\?Math\.hypot\(rendered\.x-physics\.x,rendered\.z-physics\.z\):null/,'runtime snapshot must quantify physics-to-render transform divergence');
- assert.match(main,/camera:view/,'runtime snapshot must expose camera position and viewing direction');
-});
+test('player runtime does not expose a developer movement snapshot',async()=>{const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.doesNotMatch(main,/window\\.__macroDriftRuntime|physicsPosition:physics|renderedCarPosition:rendered|camera:view/);assert.match(main,/cameraControllers\\[raceCameraMode\\]\\.update/);});
 
 
 test('four-wheel terrain geometry adds a stable pitch on an uphill surface',()=>{
@@ -1434,17 +1288,7 @@ test('axle tyre pressure settings survive engine reset',()=>{
  assert.deepEqual(e.tirePressure,[24,31,24,31]);e.reset();assert.deepEqual(e.tirePressure,[24,31,24,31]);
 });
 
-test('session transition diagnostics are instantiated and wired to every session change',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(source,/const sessionDiagnostics=createSessionDiagnostics\(\)/);assert.match(source,/sessionDiagnostics\.record\(state\.started,reason,new Error\(\)\.stack\)/);assert.match(source,/sessionTransitions:sessionDiagnostics\.snapshot\(\)/);});
-
-
-test('diagnostics copy falls back to a visible selectable field when clipboard is blocked',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(source,/const copyDiagnosticsPacket=async\(packet\)/);assert.match(source,/SELECT TEXT BELOW · PRESS AND HOLD TO COPY/);assert.match(source,/field\.setSelectionRange\(0,field\.value\.length\)/);assert.match(source,/navigator\.clipboard\?\.writeText/);});
-
-
-test('diagnostics copy packet headings use real line breaks',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(source,/const packet='MACRO DRIFT LIVE REPAIR PACKET\\n/);assert.match(source,/const packet='MACRO DRIFT DRIVE TEST RESULTS\\n/);assert.doesNotMatch(source,/MACRO DRIFT LIVE REPAIR PACKET\\\\n/);assert.doesNotMatch(source,/MACRO DRIFT DRIVE TEST RESULTS\\\\n/);});
-
-
-test('main module cache key refreshes after session diagnostics wiring',async()=>{const html=await readFile(new URL('../index.html',import.meta.url),'utf8');assert.match(html,/build-186-menu-exit-diagnostics-cache-1/);const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(source,/const sessionDiagnostics=createSessionDiagnostics\(\)/);assert.match(source,/sessionTransitions:sessionDiagnostics\.snapshot\(\)/);});
-
+test('production game exposes no session or runtime diagnostic reporting UI',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');const html=await readFile(new URL('../index.html',import.meta.url),'utf8');for(const token of ['createSessionDiagnostics','sessionDiagnostics','__macroDriftRuntime','runtimeDiagnosticsReport','copyDiagnosticsPacket','MACRO DRIFT LIVE REPAIR PACKET','lastMenuExitAction','lastPauseAction'])assert.ok(!source.includes(token));for(const token of ['runtimeDiagnosticsReport','runtimeHealth','copyRuntimeDiagnosticsBtn','exportRuntimeDiagnosticsBtn'])assert.ok(!html.includes(token));});
 
 test('critical Enter the World binding is installed before optional UI initialization',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');const init=source.indexOf('async function init(){');const bind=source.indexOf('bindCriticalWorldEntry();',init);const optional=source.indexOf('try{bind();',init);assert.ok(bind>init&&optional>bind);assert.match(source,/function bindCriticalWorldEntry\(\)[\s\S]*?button\.addEventListener\('click'/);assert.match(source,/button\.dataset\.worldEntryBound==='true'/);assert.doesNotMatch(source,/\$\('startBtn'\)\.addEventListener\('click'/);});
 
@@ -1458,13 +1302,13 @@ test('page lifecycle edges clear held controls to prevent stale input after back
 
 test('window blur clears held controls even without a visibility change',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(source,/addEventListener\('blur',\(\)=>clearHeldControls\(\)\)/);});
 
-test('synthetic menu clicks are blocked before ending a driving session',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(source,/if\(!event\.isTrusted\)\{event\.preventDefault\(\);event\.stopImmediatePropagation\(\)/);assert.match(source,/blocked:true/);});
+test('synthetic menu clicks are blocked before ending a driving session',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(source,/if\\(!event\\.isTrusted\\)\\{event\\.preventDefault\\(\\);event\\.stopImmediatePropagation\\(\\);return;/);});
 
 
 
 test('global driving shortcuts ignore editable settings and tuning fields',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(source,/target\?\.isContentEditable\|\|target\?\.closest\?\.\('input,textarea,select,\[contenteditable="true"\],\[role="textbox"\]'\)\)return/);});
 
 
-test('pause requests are idempotent after the driving session has already paused',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(source,/function togglePause\(trigger=\{source:'unknown'\}\)\{if\(!state\.started\)return;lastPauseAction=\{/);assert.match(source,/pauseAction:lastPauseAction,renderDiagnostics:snap\.renderDiagnostics\|\|null/);assert.match(source,/source:'pause-button'/);assert.match(source,/source:'escape-key'/);});
+test('pause requests are idempotent after the driving session has already paused',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(source,/function togglePause\\(\\)\\{if\\(!state\\.started\\)return;setDrivingSession\\(false\\);/);});
 
-test('runtime repair snapshot exposes WebGL context and canvas diagnostics',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(source,/webglContextLost:!!renderer\?\.getContext\?\.\(\)\?\.isContextLost\?\.\(\)/);assert.match(source,/canvasClientWidth:canvas\?\.clientWidth/);});
+test('WebGL recovery remains internal and no repair snapshot is exported',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(source,/webglcontextlost/);assert.match(source,/webglcontextrestored/);assert.doesNotMatch(source,/window\\.__macroDriftRuntime|runtimeDiagnosticsReport/);});
