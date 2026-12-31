@@ -89,7 +89,7 @@ export function createWorldDriveQaFleetRuntime({
   try{
    checkpointStore=createWorldDriveQaFleetCheckpointStore({storage,maxSerializedLength:4*1024*1024});
    const loaded=checkpointStore.loadResult();
-   if(loaded){checkpointData=loaded.checkpoint;lastPersistenceSource=loaded.source;}
+   if(loaded){checkpointData=loaded.checkpoint;loadedPersistenceSource=loaded.source;}
   }catch(error){loadPersistenceError=String(error?.message||error);}
  }
  const createAgent=initialAgentState;
