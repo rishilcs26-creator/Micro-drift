@@ -1504,3 +1504,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Root cause of `Driving world unavailable at world-ready; missing: , , .`: the launch and runtime diagnostic checks used one conditional spread followed by three nested conditional arrays. Even with scene, renderer, player vehicle and simulation clock present, `missing.length` remained three, so launch always rejected the world. Joining the empty arrays produced the blank comma entries.
 - Added one pure `getWorldReadinessSnapshot` helper and use it for both the launch gate and runtime telemetry. It filters the four stable resource names and requires explicit `worldReady` confirmation; genuinely missing core resources still block launch.
 - Added tests for full readiness, real missing resources, no phantom empty entries and pre-confirmation gating. Refreshed both entrypoint cache keys. Full exact-head regression and Pages deployment are required before release.
+
+
+## Build 567 — autonomous map-wide QA fleet
+
+- Integrates the isolated fleet scheduler into successful game boot: 200 logical test cars per destination across all eleven maps (2,200 agents total), with lazy engine creation and no shared player-engine references.
+- Uses the production `MacroDriftEngine`, route geometry colliders, deterministic route-following and periodic off-road excursions. Per-agent telemetry records finite-state faults, route coverage, off-road steps, collisions, drift samples, damage, maximum deviation/speed and recovery count.
+- Time-slices 2 agents per idle callback during active driving (8 on desktop while in menus/idle) with a 1.5/4 ms soft wall-time budget; mobile uses the smaller step budget. Fleet work is scheduled during browser idle time and stops on pagehide.
+- Persists versioned agent pose/progress and coverage checkpoints in browser local storage with the existing primary/backup recovery store. No server persistence is claimed; quota/permission failures remain visible in the runtime snapshot.
+- Adds runtime tests for 2,200-agent provisioning, lazy allocation, active-session isolation, time-sliced scheduling, checkpoint recovery and real-engine finite telemetry. Target-PC CPU/VRAM/frame-time impact still requires hardware profiling.
