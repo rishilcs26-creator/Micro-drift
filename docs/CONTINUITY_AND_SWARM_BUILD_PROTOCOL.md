@@ -3,7 +3,7 @@
 **Last refreshed:** 2026-12-31  
 **Canonical repository:** https://github.com/rishilcs26-creator/Micro-drift  
 **Canonical branch:** `main`  
-**Verified main HEAD at refresh:** `4e84a45df9aab5395a0faf726e11ecc97bb0d83e`
+**Verified main HEAD at refresh:** `4bf83f6e6d628dafb916006fde52fa32c174cdbb`
 
 This repository, not a long ChatGPT transcript, is the durable source of truth. A new chat/developer must resume from this file and `docs/PROJECT_SYSTEM_MAP.md` without asking the user to repeat decisions.
 
@@ -945,3 +945,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Add stress tests for 1,200 separated roads and long-segment crossings, plus a real all-eleven-destination geometry/connectivity integration test.
 - Rebase on current mainline after the parallel integration wave; require full Node CI and exact-commit Pages deployment before publication.
 - Outstanding: bridge/tunnel layer semantics, actual browser map-to-map visual review, full-world physical collision QA and target-PC build-time/VRAM profiling.
+
+
+## Build 582 — autonomous QA on generated roads and local terrain surfaces
+
+- Correct the QA fleet route source: it now builds deterministic routes from every generated open-world road ribbon, not the compact circuit route. Closed ribbons loop; open roads are driven in both directions.
+- Assign agents deterministically across all ribbons and use the true ribbon width for lane following, off-road detection, probe distances and recovery. Persist and restore route identity.
+- Preserve terrain-aware physics from Build 578: isolated QA engines receive the local 500 m surface sampler; per-agent telemetry reports local material and wheel-contact material diversity.
+- Keep the 2,200 logical agents isolated, idle-time sliced and adaptive to frame pressure. Their route movement plus 41 × 41 analytical survey still does not equal continuous physical traversal of the complete 10 km × 10 km world or every collider.
+- Add route-plan tests for closed/open path continuity, deterministic assignment, all eleven maps and malformed inputs; add runtime tests for regional-road coverage and local material telemetry. Exact-head full regression and Pages deployment required.
