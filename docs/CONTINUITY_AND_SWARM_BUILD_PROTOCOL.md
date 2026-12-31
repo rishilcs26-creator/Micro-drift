@@ -627,3 +627,11 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Exact-head regression validation required before merge; GPU-driver memory release and target-PC runtime impact still require browser/hardware verification.
 
 - Exact-head validation passed for `927b5e8f1dff74377ba5bb6435d568d4c9753a02`; merged as `6df1422f6f67853979d7eba03f71201b8c803069`; GitHub Pages deployment run `52913717918` succeeded.
+
+
+## Build 533 — biome ground-cover visuals (in progress)
+
+- Branch: `build/533e-biome-ground-cover-visuals`, refreshed from the latest main to include the published terrain and skeleton teardown updates.
+- Each destination has a distinct natural grass palette and blade silhouette controls, while retaining the existing instanced renderer and wind shader.
+- Main-scene changes are surgical to preserve current terrain LOD, PBR and resource-lifecycle work.
+- Exact-head validation, browser visual inspection and target-PC foliage performance measurement are pending.
