@@ -220,3 +220,32 @@ test('QA fleet checkpoint store does not replace primary when backup creation fa
  assert.throws(()=>store.save({...checkpoint,tick:5}),/simulated backup quota failure/);
  assert.deepEqual(store.load(),checkpoint,'backup failure must prevent primary replacement');
 });
+
+
+test('QA fleet checkpoint store rejects unsafe integer counters across the complete schema',()=>{
+ const store=createWorldDriveQaFleetCheckpointStore({storage:fakeStorage()});
+ const invalidCases=[
+  {...checkpoint,tick:Number.MAX_SAFE_INTEGER+1},
+  {...checkpoint,totalSteps:Number.MAX_SAFE_INTEGER+1},
+  {...checkpoint,totalErrors:Number.MAX_SAFE_INTEGER+1},
+  {...checkpoint,agentsPerMap:Number.MAX_SAFE_INTEGER+1},
+  {...checkpoint,cursor:Number.MAX_SAFE_INTEGER+1},
+  {...checkpoint,agents:checkpoint.agents.map((agent,index)=>index===0?{...agent,steps:Number.MAX_SAFE_INTEGER+1}:agent)},
+  {...checkpoint,agents:checkpoint.agents.map((agent,index)=>index===0?{...agent,errors:Number.MAX_SAFE_INTEGER+1}:agent)},
+  {...checkpoint,agents:checkpoint.agents.map((agent,index)=>index===0?{...agent,nonFinite:Number.MAX_SAFE_INTEGER+1}:agent)},
+  {...checkpoint,agents:checkpoint.agents.map((agent,index)=>index===0?{...agent,collisions:1.5}:agent)},
+  {...checkpoint,agents:checkpoint.agents.map((agent,index)=>index===0?{...agent,collisions:Number.MAX_SAFE_INTEGER+1}:agent)},
+  {...checkpoint,agents:checkpoint.agents.map((agent,index)=>index===0?{...agent,offRoadSteps:Number.MAX_SAFE_INTEGER+1}:agent)}
+ ];
+ for(const invalid of invalidCases)assert.throws(()=>store.save(invalid),/valid schema version 1/);
+});
+
+test('QA fleet checkpoint store rejects aggregate counters that overflow safe integer precision',()=>{
+ const store=createWorldDriveQaFleetCheckpointStore({storage:fakeStorage()});
+ const agents=checkpoint.agents.map(agent=>({...agent,steps:Number.MAX_SAFE_INTEGER/2|0,errors:0}));
+ const invalid={...checkpoint,agents,totalSteps:agents.reduce((sum,agent)=>sum+agent.steps,0),cursor:0};
+ invalid.agents[0].steps=Number.MAX_SAFE_INTEGER;
+ invalid.totalSteps=invalid.agents.reduce((sum,agent)=>sum+agent.steps,0);
+ assert.equal(Number.isSafeInteger(invalid.totalSteps),false);
+ assert.throws(()=>store.save(invalid),/valid schema version 1/);
+});
