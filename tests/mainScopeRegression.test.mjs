@@ -259,3 +259,13 @@ test('remote lookout access connectors are integrated into the authoritative map
  assert.ok(routes.includes("kind:'remote-lookout-access'"));
  assert.ok(main.includes("maps.js?v=build-594-lookout-route-integration-1"));
 });
+
+
+test('remote lookout access connectors are integrated into the authoritative map route graph',()=>{
+ const maps=readFileSync(new URL('../src/maps.js',import.meta.url),'utf8');
+ const routes=readFileSync(new URL('../src/openWorldRemoteLookoutAccessRoutes.js',import.meta.url),'utf8');
+ assert.ok(maps.includes('createOpenWorldRemoteLookoutAccessRoutes'));
+ assert.ok(maps.includes('ribbons.push(...lookoutAccessRoutes.routes)'));
+ assert.ok(routes.includes("kind:'remote-lookout-access'"));
+ assert.ok(main.includes("maps.js?v=build-594-lookout-route-integration-1"));
+});
