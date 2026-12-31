@@ -3,7 +3,7 @@
 **Last refreshed:** 2026-12-31  
 **Canonical repository:** https://github.com/rishilcs26-creator/Micro-drift  
 **Canonical branch:** `main`  
-**Verified main HEAD at refresh:** `4e84a45df9aab5395a0faf726e11ecc97bb0d83e`
+**Verified main HEAD at refresh:** `93376fb0ddb7dfdcf5af5daf6c3e6213df8e90e6`
 
 This repository, not a long ChatGPT transcript, is the durable source of truth. A new chat/developer must resume from this file and `docs/PROJECT_SYSTEM_MAP.md` without asking the user to repeat decisions.
 
@@ -936,3 +936,12 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Add regression tests for macro+micro composition, per-surface sampling, dynamic heightfield replacement, classic-race isolation, invalid coordinates and production engine wiring. Refresh both entrypoint cache tokens.
 - Current main contains Build 576 delineator collision, Build 577 stream-bank collision and broadphase diagnostics, and Build 578 surface-aware QA. Build 578 exact-head regression passed; its mainline deployment is tracked separately.
 - Exact-head full regression and exact-commit Pages deployment required for Build 580. Browser tyre feel and target-PC profiling remain unverified.
+
+
+## Build 581 — autonomous QA on generated roads and local terrain surfaces
+
+- Correct the QA fleet route source: it now builds deterministic routes from every generated open-world road ribbon, not the compact circuit route. Closed ribbons loop; open roads are driven in both directions.
+- Assign agents deterministically across all ribbons and use the true ribbon width for lane following, off-road detection, probe distances and recovery. Persist and restore route identity.
+- Preserve terrain-aware physics from Build 578: isolated QA engines receive the local 500 m surface sampler; per-agent telemetry reports local material and wheel-contact material diversity.
+- Keep the 2,200 logical agents isolated, idle-time sliced and adaptive to frame pressure. Their route movement plus 41 × 41 analytical survey still does not equal continuous physical traversal of the complete 10 km × 10 km world or every collider.
+- Add route-plan tests for closed/open path continuity, deterministic assignment, all eleven maps and malformed inputs; add runtime tests for regional-road coverage and local material telemetry. Exact-head full regression and Pages deployment required.
