@@ -824,3 +824,10 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Replace the global grade-relaxation variant with a bounded road influence band so distant mountains keep their authored steepness.
 - Relax the grid with a 48% safety grade near roads, transitioning to a permissive 3 m/m outside the 220–320 m band; exact road-envelope sampling and vertex clamps use the same safety budget.
 - Expand spatial-index coverage to the full influence band and add strict local-grade, mesh-envelope and grid-edge regressions. Exact-head CI and Pages deployment required before release.
+
+
+## Build 569 — fix false-negative world readiness
+
+- Diagnosed the user's exact `missing: , , .` error. `getWorldReadiness()` and `window.__macroDriftRuntime.snapshot()` used `[...firstConditional, secondConditional, thirdConditional, fourthConditional]`; the last three empty arrays were counted as three missing entries even when every resource existed.
+- Replaced duplicated array construction with `getWorldReadinessSnapshot`, a pure tested helper shared by launch and telemetry. It reports only truly absent core resources and retains the explicit `worldReady` confirmation requirement.
+- Added four focused unit tests and refreshed both open-world and classic-race entrypoint cache keys. No launch bypass or false-positive readiness.
