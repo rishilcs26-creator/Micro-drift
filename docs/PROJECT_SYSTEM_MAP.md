@@ -1439,3 +1439,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The shared landscape apron samples the selected destination landform before the existing road-clearance, cut/fill grade and sub-grid microrelief constraints; all terrain consumers continue using the same authoritative height sampler.
 - Keeps microrelief bounded and road-faded, and adds tests for deterministic distinct destination signatures, height bounds, road-grade limits and main integration.
 - This changes the regional apron morphology, not the separate large-scale mountain silhouette/landmark systems. Visual review and target-PC terrain build/VRAM profiling remain required.
+
+
+### Build 561 terrain-grade correction
+
+- The first exact-head run exposed that a pointwise rise cap does not itself constrain local grade, and that analytic microrelief was fading against the full apron extent rather than its configured detail extent.
+- Added bounded queue-based neighbour relaxation of the sampled vertex heights, using a conservative per-axis step of `maxRoadsideGrade * gridStep / sqrt(2)`; the analytic residual remains bounded and fades at the detail extent.
+- Exposes relaxation update count for regression diagnostics. Full browser and target-PC build-time profiling remain outstanding.
