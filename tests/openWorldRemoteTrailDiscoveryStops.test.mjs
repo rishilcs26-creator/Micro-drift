@@ -21,6 +21,12 @@ test('one deterministic, road-adjacent lookout is placed for each of the eight r
  assert.equal(remote.accessPathCount,8);
  assert.equal(remote.accessPaths.length,8);
  assert.ok(remote.accessPaths.every((path,index)=>path.kind==='remote-lookout-access'&&path.width===5.8&&path.points.length===2&&path.remoteTrailIndex===index));
+ for(let i=0;i<8;i++){
+  const trail=world.ribbons.filter(path=>path.kind==='remote-scenic-trail')[i],access=remote.accessPaths[i],stop=remote.stops[i];
+  assert.ok(trail.points.some(point=>Math.hypot(point[0]-access.points[0][0],point[1]-access.points[0][1])<1e-6),'access spur must begin on a trail vertex');
+  assert.ok(Math.hypot(access.points[1][0]-stop.x,access.points[1][1]-stop.z)<1e-6,'access spur must terminate at the lookout pad');
+  assert.ok(Math.hypot(access.points[1][0]-access.points[0][0],access.points[1][1]-access.points[0][1])>10);
+ }
  assert.equal(new Set(remote.stops.map(stop=>stop.remoteTrailName)).size,8);
  assert.deepEqual(remote,makePlan(MAPS.desk,0).remote);
  for(const stop of remote.stops){
@@ -35,7 +41,7 @@ test('one deterministic, road-adjacent lookout is placed for each of the eight r
 test('all eleven destinations receive three inner, eight settlement and eight remote lookout stops',()=>{
  let total=0;
  Object.values(MAPS).forEach((map,index)=>{
-  const {inner,outer,remote}=makePlan(map,index);
+  const {world,inner,outer,remote}=makePlan(map,index);
   assert.equal(inner.count,3,map.id+' inner scenic stops');
   assert.equal(outer.count,8,map.id+' settlement stops');
   assert.equal(remote.count,8,map.id+' remote lookouts');
