@@ -3,22 +3,29 @@ import assert from 'node:assert/strict';
 import { createRoadDrainagePlan } from '../src/openWorldRoadDrainage.js';
 const roads=Array.from({length:6},(_,i)=>({x:i*160,z:0,yaw:i*.2,length:120-i*4,width:9.2}));
 
-test('places a bounded set of culverts in full-scale roadside banks',()=>{
+test('places a bounded set of cross-road culverts with full carriageway spans',()=>{
  const plan=createRoadDrainagePlan(roads,{maxCulverts:4,seed:1});
  assert.equal(plan.count,4);
  assert.equal(plan.culverts.length,4);
- assert.ok(plan.culverts.every(c=>c.pipeRadius===.82&&c.pipeLength===18));
+ assert.ok(plan.culverts.every(c=>c.pipeRadius===.82&&c.pipeLength>=9.2+14));
+ assert.ok(plan.culverts.every(c=>c.wallWidth>=2.4&&c.wallWidth<3));
 });
 
-test('keeps culvert centres beyond the road edge and inside the bank band',()=>{
- const plan=createRoadDrainagePlan([roads[0]],{maxCulverts:1,bankInnerOffset:7,bankOuterOffset:27});
- const c=plan.culverts[0],road=roads[0];
- const lateral=(c.x-road.x)*Math.cos(road.yaw)-(c.z-road.z)*Math.sin(road.yaw);
- assert.ok(Math.abs(lateral)>=road.width/2+7);
- assert.ok(Math.abs(lateral)<=road.width/2+27);
+test('culvert axis is centred on roads and crosses both edges into the banks at every heading',()=>{
+ for(const yaw of [0,Math.PI/2,.73,-1.1]){
+  const road={x:73,z:-41,yaw,length:180,width:12};
+  const c=createRoadDrainagePlan([road],{maxCulverts:1,bankInnerOffset:7,bankOuterOffset:27}).culverts[0];
+  assert.equal(c.x,road.x);assert.equal(c.z,road.z);
+  const half=c.pipeLength*.5;
+  assert.ok(half>=road.width*.5+7);
+  const outletA={x:c.x+Math.cos(c.yaw)*half,z:c.z-Math.sin(c.yaw)*half};
+  const outletB={x:c.x-Math.cos(c.yaw)*half,z:c.z+Math.sin(c.yaw)*half};
+  const lateral=p=>(p.x-road.x)*Math.cos(road.yaw)-(p.z-road.z)*Math.sin(road.yaw);
+  assert.ok(lateral(outletA)>road.width*.5,'first outlet clears the road edge at yaw '+yaw);
+  assert.ok(lateral(outletB)<-road.width*.5,'second outlet clears the opposite road edge at yaw '+yaw);
+ }
 });
-
-test('uses deterministic side placement for a given seed',()=>{
+test('uses deterministic side selection for a given seed',()=>{
  assert.deepEqual(createRoadDrainagePlan(roads,{seed:3}),createRoadDrainagePlan(roads,{seed:3}));
  assert.notDeepEqual(createRoadDrainagePlan(roads,{seed:3}),createRoadDrainagePlan(roads,{seed:4}));
 });
