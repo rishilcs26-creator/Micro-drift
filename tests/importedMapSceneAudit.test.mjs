@@ -41,7 +41,7 @@ test('preserves semantic source labels and confidence evidence for unclassified 
  ]);
  assert.deepEqual(report.classificationConfidence,{ 'semantic-label':1,unclassified:1 });
  assert.deepEqual(report.semanticLabelEvidence,[
-  {label:'Roads',meshCount:1},{label:'RoadSurface',meshCount:2},{label:'waikiki asphalt',meshCount:1},{label:'export layer 4',meshCount:1}
+  {label:'RoadSurface',meshCount:2},{label:'Roads',meshCount:1},{label:'waikiki asphalt',meshCount:1},{label:'export layer 4',meshCount:1}
  ]);
  assert.deepEqual(report.meshes[0].labels,['waikiki asphalt','export layer 4']);
  assert.equal(report.meshes[0].materialCount,2);
