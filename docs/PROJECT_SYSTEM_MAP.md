@@ -1463,3 +1463,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The mountain profile was declared as a nested `const` inside map-specific setup but read later by mountain belt, exposed-rock and cliff mesh construction outside that lexical block. This could abort `buildWorld()` with `Can't find variable: mountainProfile`.
 - Move the profile binding to `buildWorld()` scope and assign it before mountain plan generation. Preserve the selected destination profile and all existing mountain geometry.
 - Add a regression test for scope ownership and assignment-before-use; refresh both entrypoint cache URLs. Browser launch confirmation and target-PC visual/performance review remain required.
+
+
+## Build 566 — road-surface elevation initialization hardening
+
+- Move the road-surface elevation profile calculation out of the road-path loop into the parent `buildWorld()` scope, before iteration begins.
+- Rename the binding to `roadSurfaceElevation` at every consumer, eliminating the previously reported `roadSurfaceLevels` identifier and avoiding any lexical shadow/TDZ ambiguity.
+- Add a strict regression asserting declaration-before-loop and all four ribbon consumers use the parent-scope binding. Refresh both HTML entrypoint cache URLs.
+- Exact-head regression and exact merged-commit Pages deployment required; user confirmation is still needed to verify live startup.
