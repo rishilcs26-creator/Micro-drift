@@ -3,7 +3,7 @@ const TOKEN_RULES = Object.freeze([
   { layer: 'trails', pattern: /(?:^|[^a-z0-9])(?:trail|trails|path|paths|footpath|walkway|track|tracks|ski trail)(?:$|[^a-z0-9])/ },
   { layer: 'terrain', pattern: /(?:^|[^a-z0-9])(?:base|terrain|ground|landform|elevation|topography)(?:$|[^a-z0-9])/ }
 ]);
-function normalize(value) { return typeof value === 'string' ? value.toLowerCase().replace(/[_./-]+/g, ' ').replace(/\\s+/g, ' ').trim() : ''; }
+function normalize(value) { return typeof value === 'string' ? value.toLowerCase().replace(/[_./-]+/g, ' ').replace(/\s+/g, ' ').trim() : ''; }
 function metadataLabels(value, output, source, depth = 0) {
   if (!value || typeof value !== 'object' || depth > 2) return;
   for (const [key, item] of Object.entries(value)) {
