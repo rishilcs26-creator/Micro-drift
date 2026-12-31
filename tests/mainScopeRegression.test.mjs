@@ -231,3 +231,13 @@ test('QA fleet runtime traverses generated ribbons while preserving rendered-gro
  assert.ok(runtime.includes('setMapTerrainSampler')&&runtime.includes('clearMapTerrainSamplers'));
  assert.ok(runtime.includes("surface:map.offroad,surfaceAt"));
 });
+
+
+test('remote lookout discovery systems are imported and cache-busted by both game entrypoints',()=>{
+ assert.ok(main.includes('createOpenWorldRemoteTrailDiscoveryStops'));
+ assert.ok(main.includes("openWorldDiscoveries.js?v=eleven-open-world-discoveries-1&build-590-remote-lookout-discoveries-1"));
+ assert.ok(main.includes("openWorldScenicStopCollision.js?v=build-486-scenic-stop-collisions-1&build-590-remote-lookout-discoveries-1"));
+ assert.ok(main.includes("openWorldDiscoveryLandmarkCollision.js?v=build-488-discovery-landmark-collisions-1&build-590-remote-lookout-discoveries-1"));
+ const [index,classic]=await Promise.all([readFileSync(new URL('../index.html',import.meta.url),'utf8'),readFileSync(new URL('../classic-race.html',import.meta.url),'utf8')]);
+ for(const [name,html] of [['open-world',index],['classic-race',classic]])assert.match(html,/build-590-remote-lookout-discoveries-1/,name+' must load remote lookout discovery changes');
+});
