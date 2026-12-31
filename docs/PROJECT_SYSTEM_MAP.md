@@ -1318,3 +1318,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Keeps ribbon, panoramic, punched, vertical, clerestory, bay, corner, arched, industrial, farm and slit glazing systems, including shared-material frames, lintels, sills, mullions and entry portals.
 - Preserves destination palette identity through architecture LOD cells and the existing instanced static-box batcher.
 - Exact-head CI is required before merge; runtime visual review and target-PC performance profiling remain outstanding.
+
+
+## Build 544 — 256-segment near-field terrain
+
+- Reapplies the 256-segment terrain tier after destination facade integration merged.
+- Uses `[256,128,64,32]` on 1 km chunks and a 4.5 MiB replacement byte ceiling; preserves the two-chunk and 3 ms scheduler limits.
+- Retains authoritative terrain sampling, neighbour continuity, skirts and terrain telemetry.
+- Adds 257×257 sample parity coverage and updates both scene integration and destination-profile terrain assertions.
+- Increased initial mesh residency and normal generation cost require target-PC VRAM and frame-time benchmarking.
