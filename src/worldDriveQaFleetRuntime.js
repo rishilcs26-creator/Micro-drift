@@ -28,7 +28,7 @@ function buildMapContext(mapId){
  const layout=buildOpenWorldGeometry(map),routes=createWorldDriveQaRoutePlans(layout.ribbons);
  const mapIndex=Object.keys(MAPS).indexOf(mapId),destination=getOpenWorldDestinationProfile(mapId);
  const terrainPlan=createOpenWorldTerrainPlan({halfExtent:5000,tileSize:500,baseSurface:map.offroad,seed:mapIndex+1});
- const apron=createLandscapeApronPlan({roads:layout.roads,extent:5000,segments:512,seed:mapIndex+211,roadClearance:34,maxRelief:destination.relief,
+ const apron=createLandscapeApronPlan({roads:layout.roads,extent:5000,segments:256,seed:mapIndex+211,roadClearance:34,maxRelief:destination.relief,
   edgeFade:destination.landform==='rolling-prairie'?900:destination.landform==='marine-cliffs'?520:620,
   detailExtent:680,detailSeed:mapIndex+73,detailRoadClearance:34,
   detailMaxRelief:Math.max(8,Math.min(24,destination.relief*.16)),landform:destination.landform});
@@ -144,7 +144,7 @@ export function createWorldDriveQaFleetRuntime({
   const phase=(step+agentIndex*37)%900,probeActive=profile.probe&&phase<360;
   const probeWave=probeActive?Math.sin(Math.PI*phase/360):0;
   const probeSign=agentIndex%2?1:-1;
-  const lateralOffset=profile.lateralScale?probeSign*(route.width*profile.lateralScale+(profile.name==='off-road-probe'?10:2))*probeWave*(profile.slalom?Math.sin(phase/360*Math.PI*2):1):0;
+  const lateralOffset=profile.lateralScale?probeSign*((profile.name==='off-road-probe'?Math.max(route.width*profile.lateralScale+55,75):route.width*profile.lateralScale+2))*probeWave*(profile.slalom?Math.sin(phase/360*Math.PI*2):1):0;
   const target=[base[0]-Math.cos(routeYaw)*lateralOffset,base[1]+Math.sin(routeYaw)*lateralOffset];
   const dx=target[0]-engine.x,dz=target[1]-engine.z,lateral=dx*(-Math.cos(engine.yaw))+dz*Math.sin(engine.yaw),look=Math.max(3.5,Math.hypot(dx,dz));
   const curvature=2*lateral/(look*look),headingNear=Math.atan2(near[0]-pointAt(state.progress)[0],near[1]-pointAt(state.progress)[1]);
