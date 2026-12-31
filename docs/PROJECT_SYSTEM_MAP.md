@@ -1416,3 +1416,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Every new member is generated from the existing bridge plan and constrained above the declared 5.2 m vehicle clearance; existing pier colliders and support offsets remain authoritative.
 - Geometry is emitted through the existing static scenery box batch path, with no per-frame update, new collision body or extra material family beyond shared steel/accent materials.
 - Regression tests cover deterministic geometry, finite dimensions, invalid bridge rejection, clearance and runtime integration. Browser visual inspection and target-PC draw-call/frame-time profiling remain required.
+
+
+## Build 560 — destination landforms with strict roadside grade envelope
+
+- Integrate eleven authored macro landform samplers (glaciated valley, marine cliffs, incised canyon, old-growth ridges, glacial highlands, sunset dunes, forested ridges, river terraces, reclaimed harbour, rolling prairie and alpine frontier) into the authoritative 10 km apron sampler.
+- Apply the selected landform before the existing road-clearance fade, detail relief and sub-grid microrelief.
+- Enforce the final sampled height against the interpolated road-distance grade envelope after analytic microrelief, preventing the new macro shapes plus sub-grid residual from exceeding `maxRoadsideGrade` near roads.
+- Preserve the 256/128/64/32 terrain LOD, 1.15 m microrelief cap and shared player/terrain height sampler. Tests cover all eleven deterministic landforms, road-flatness and lateral grade limits.
