@@ -862,3 +862,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Queued replacement bytes sum target allocations for pending chunks rather than reporting only net active-to-desired delta; this avoids demotion savings concealing simultaneous allocation pressure.
 - Regression coverage verifies initial, pending and settled states, count conservation and immutable snapshots in `tests/openWorldTerrainLod.test.mjs`.
 - Runtime integration remains player-centred with at most two chunk geometry rebuilds per physics tick. Next step is per-destination budget measurement and browser profiling before tuning thresholds or build budgets.
+
+
+## Live terrain LOD runtime telemetry — Build 480
+
+- The browser QA hook `window.__macroDriftRuntime.snapshot()` now includes a `terrainLod` record while an open-world terrain plan is active.
+- The record carries the planner's immutable chunk/LOD and geometry-buffer estimates plus the active map ID, actual terrain LOD scene-mesh count, and a mesh-count-versus-plan parity flag. It returns null outside an initialized open-world terrain session.
+- The bridge is isolated in `src/openWorldTerrainRuntimeTelemetry.js` and regression-tested for inactive state, active/pending planner states, immutable output, and missing/excess scene meshes.
+- This makes planner diagnostics observable to browser QA; it does not claim visual correctness or actual VRAM usage. Follow with browser traversal across each destination and compare scene mesh parity, pending queue convergence, and renderer counters.
