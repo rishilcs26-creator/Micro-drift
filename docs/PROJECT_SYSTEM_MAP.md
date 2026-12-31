@@ -1,3 +1,10 @@
+## Roadside terrain blend continuity — Build 271
+
+- Unified the landscape apron, district-pad, microrelief fade and road-band relaxation blend curve on quintic smootherstep. This curve has zero first and second derivatives at both blend endpoints, reducing curvature discontinuities where roadside relief and district grading fade in or out.
+- The same bounded monotonic curve is now used by the exported fade helper and all internal terrain transitions.
+- No road centreline, road elevation, wheel-contact datum, terrain extent, relief amplitude or streaming budget changes. Road corridors remain flat and the existing grade limiter remains authoritative.
+- Regression coverage checks monotonic bounded output and near-zero first/second derivatives at both endpoints, alongside the all-destination road grade, crossfall and terrain-sampler checks.
+
 ## Destination-specific geomorphic terrain detail — Build 270
 
 - All eleven destination landforms now add a deterministic sub-ridge detail layer on top of their existing large-scale terrain shapes: glacial moraine texture, coastal cliff undulation, canyon tributary erosion, ridge roughness, highland hummocks, dune ripples, river-terrace texture, harbour grading, prairie micro-relief and alpine peak breakup.
