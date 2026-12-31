@@ -183,7 +183,7 @@ test('road surface elevation profile is initialized in parent scope before road-
 
 
 test('isolated 200-per-map QA fleet starts only after successful world boot and stops on pagehide',()=>{
-  const fleetImport=main.indexOf("worldDriveQaFleetRuntime.js?v=build-571-diverse-driving-swarm-1");
+  const fleetImport=main.indexOf("worldDriveQaFleetRuntime.js?v=build-572-persistent-qa-event-intel-1");
   const fleetStart=main.indexOf("qaFleetRuntime.start()");
   const frameStart=main.indexOf("frame();",main.indexOf("async function init()"));
   assert.ok(fleetImport>=0,'runtime module must be imported');
@@ -196,6 +196,16 @@ test('isolated 200-per-map QA fleet starts only after successful world boot and 
   assert.match(main,/addEventListener\('pagehide',\(\)=>qaFleetRuntime\?\.stop\(\)/);
   assert.match(main,/qaFleet:qaFleetRuntime\?\.snapshot\?\.\(\)\?\?null/);
   for(const [name,html] of [['open-world',readFileSync(new URL('../index.html',import.meta.url),'utf8')],['classic-race',readFileSync(new URL('../classic-race.html',import.meta.url),'utf8')]]){
-    assert.match(html,/build-570-adaptive-qa-fleet-budget-1/,name+' must request the adaptive fleet-enabled main module');
+    assert.match(html,/build-572-persistent-qa-event-intel-1/,name+' must request the adaptive fleet-enabled main module');
   }
+});
+
+
+test('QA event history, coverage export and bounded local persistence are exposed by the fleet runtime',()=>{
+ const runtime=readFileSync(new URL('../src/worldDriveQaFleetRuntime.js',import.meta.url),'utf8');
+ assert.match(runtime,/eventHistorySnapshot/);
+ assert.match(runtime,/coverageByMap/);
+ assert.match(runtime,/exportTelemetry/);
+ assert.match(runtime,/MAX_EVENT_HISTORY=256/);
+ assert.match(runtime,/macro-drift\.qa-fleet-events\.v1/);
 });
