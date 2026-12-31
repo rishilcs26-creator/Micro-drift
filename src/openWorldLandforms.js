@@ -17,11 +17,11 @@ export function sampleOpenWorldLandform(landform,x,z,seed=1,noise={}){
   }
   case 'marine-cliffs':{
    const coast=x-(250+Math.sin(z*.0015+seed)*180);
-   const inland=smooth((coast+80)/900),cliff=Math.exp(-((coast-40)/90)**2)*.25;
+   const inland=smooth((coast+80)/900),cliff=Math.exp(-Math.pow((coast-40)/90,2))*.25;
    height=.08+.72*inland+cliff+base*.12+Math.sin(z*.006+seed)*.025;break;
   }
   case 'incised-canyon':{
-   const channel=Math.sin(z*.0018+seed)*240,cut=Math.exp(-((x-channel)/160)**2),mesa=ridge((x+z*.2)*.0022+seed);
+   const channel=Math.sin(z*.0018+seed)*240,cut=Math.exp(-Math.pow((x-channel)/160,2)),mesa=ridge((x+z*.2)*.0022+seed);
    height=.26+.48*mesa-.5*cut+base*.18;break;
   }
   case 'old-growth-ridges':{
@@ -47,7 +47,7 @@ export function sampleOpenWorldLandform(landform,x,z,seed=1,noise={}){
    height=.1+terraces+base*.16;break;
   }
   case 'reclaimed-harbour':{
-   const quay=smooth((x+600)/1300),berm=Math.exp(-((x-300)/180)**2)*.15,basinCut=Math.exp(-((x+500)**2+(z+300)**2)/(2*620*620));
+   const quay=smooth((x+600)/1300),berm=Math.exp(-Math.pow((x-300)/180,2))*.15,basinCut=Math.exp(-((x+500)**2+(z+300)**2)/(2*620*620));
    height=.08+.22*quay+berm-.1*basinCut+base*.08;break;
   }
   case 'rolling-prairie':
