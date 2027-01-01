@@ -1,3 +1,9 @@
+## Build 387: planted outer-settlement sidewalk fixtures
+
+- Adds deterministic, junction-cleared low-profile concrete planters along the eight outer-settlement street fabrics, positioned within the existing sidewalk band and bounded to 48 units per map.
+- Each planter has a concrete tub, soil insert and three compact foliage crowns. Terrain height is sampled per planter; body, soil and foliage use three shared InstancedMesh batches (three draw calls) rather than per-plant scene objects.
+- Regression tests cover deterministic placement, sidewalk offset, junction clearance, malformed paths, caps and renderer integration. Visual-only content: no road collision, pedestrian simulation, traffic or vehicle-physics changes. Close-range target-PC appearance and GPU profiling remain outstanding.
+
 ## Build 386: tactile stud-to-plate contact correction
 
 - Corrects the Build 385 tactile crossing studs so each 12 mm-high hemispherical stud rests on the 25 mm concrete plate top; the previous transform left a visible 7 mm air gap.

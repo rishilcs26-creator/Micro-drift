@@ -152,6 +152,7 @@ import { createOpenWorldPropertyDrivewayPlan } from './openWorldPropertyDriveway
 import { createOpenWorldSettlementStreetscape } from './openWorldSettlementStreetscape.js?v=build-350-pedestrian-network-1';
 import { createOpenWorldSettlementLightingPlan } from './openWorldSettlementLighting.js?v=build-353-settlement-lighting-1';
 import { createOpenWorldSettlementFurniturePlan } from './openWorldSettlementFurniture.js?v=build-354-settlement-furniture-1';
+import { createOpenWorldSettlementPlanterPlan } from './openWorldSettlementPlanters.js?v=build-387-settlement-street-planters-1';
 import { createOpenWorldSettlementBusShelterPlan } from './openWorldSettlementBusShelters.js?v=build-374-settlement-bus-shelters-1';
 import { createSettlementTransitInformationPlan } from './openWorldSettlementTransitInformation.js?v=build-383-settlement-transit-information-1';
 import { createOpenWorldBusBoardingPadPlan } from './openWorldBusBoardingPads.js?v=build-375-transit-boarding-platforms-1';
@@ -2865,6 +2866,51 @@ function buildWorld() {
     }
     getOpenWorldRuntimeState().settlementFurnitureReport={
       unitCount:settlementFurniture.unitCount,truncated:settlementFurniture.truncated
+    };
+
+    // Low-profile planted tubs bring greenery to the settlement sidewalk network.
+    // Three bounded instance batches keep concrete, soil and foliage to three draw calls.
+    const settlementPlanters=createOpenWorldSettlementPlanterPlan(openWorldLayout.settlementFabric?.paths||[]);
+    if(settlementPlanters.planterCount>0){
+      const settlementPlanterBodyBatch=new THREE.InstancedMesh(
+        new THREE.BoxGeometry(1,1,1),mat(0x77756d,.9,0),settlementPlanters.planterCount
+      );
+      const settlementPlanterSoilBatch=new THREE.InstancedMesh(
+        new THREE.BoxGeometry(1,1,1),mat(0x44372a,1,0),settlementPlanters.planterCount
+      );
+      const settlementPlanterFoliageBatch=new THREE.InstancedMesh(
+        new THREE.SphereGeometry(1,7,5),mat(0x496b42,.92,0),settlementPlanters.planterCount*3
+      );
+      const planterPose=new THREE.Object3D();let foliageIndex=0;
+      for(let planterIndex=0;planterIndex<settlementPlanters.planters.length;planterIndex++){
+        const planter=settlementPlanters.planters[planterIndex];
+        const ground=sampleOpenWorldGroundHeight(planter.x,planter.z),gy=Number.isFinite(ground)?ground:0;
+        planterPose.position.set(planter.x,gy+planter.height*.5,planter.z);
+        planterPose.rotation.set(0,planter.yaw,0);planterPose.scale.set(planter.width,planter.height,planter.length);
+        planterPose.updateMatrix();settlementPlanterBodyBatch.setMatrixAt(planterIndex,planterPose.matrix);
+        planterPose.position.set(planter.x,gy+planter.height-.035,planter.z);
+        planterPose.scale.set(planter.width-.12,.07,planter.length-.12);
+        planterPose.updateMatrix();settlementPlanterSoilBatch.setMatrixAt(planterIndex,planterPose.matrix);
+        for(const along of [-.34,0,.34]){
+          planterPose.position.set(
+            planter.x+Math.sin(planter.yaw)*along,
+            gy+.64,
+            planter.z+Math.cos(planter.yaw)*along
+          );
+          planterPose.rotation.set(0,0,0);planterPose.scale.set(.24,.28,.24);
+          planterPose.updateMatrix();settlementPlanterFoliageBatch.setMatrixAt(foliageIndex++,planterPose.matrix);
+        }
+      }
+      for(const batch of [settlementPlanterBodyBatch,settlementPlanterSoilBatch,settlementPlanterFoliageBatch]){
+        batch.instanceMatrix.needsUpdate=true;batch.castShadow=false;batch.receiveShadow=true;
+      }
+      settlementPlanterBodyBatch.name='settlement-street-planter-bodies';
+      settlementPlanterSoilBatch.name='settlement-street-planter-soil';
+      settlementPlanterFoliageBatch.name='settlement-street-planter-foliage';
+      scene.add(settlementPlanterBodyBatch,settlementPlanterSoilBatch,settlementPlanterFoliageBatch);
+    }
+    getOpenWorldRuntimeState().settlementPlanterReport={
+      planterCount:settlementPlanters.planterCount,truncated:settlementPlanters.truncated
     };
     // Curbside drainage grates add small-scale road infrastructure without changing collision.
     const settlementDrainage=createOpenWorldSettlementDrainagePlan(openWorldLayout.settlementFabric?.paths||[]);
