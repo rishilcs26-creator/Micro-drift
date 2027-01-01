@@ -1,3 +1,10 @@
+## Build 305: exposed rock-face lichen
+
+- Added deterministic, destination-palette lichen colonies derived from accepted roadside outcrops. Small low-profile patches cluster across the upper exposed rock surface, inheriting each parent rock's sampled elevation, tilt and orientation.
+- Colonies are grouped by palette and 500 m spatial cell, rendered with shared low-poly icosahedron geometry and instanced batches through the existing vegetation visibility/streaming path. They add no collision bodies or per-colony scene nodes.
+- Regression covers deterministic placement, bounded counts, parent linkage, palette selection, finite transforms, invalid records and runtime instancing integration. Target-PC visual inspection under actual rock lighting and GPU profiling remain outstanding; no performance claim is made.
+- No production QA test-car fleet or background simulation is introduced.
+
 ## Build 303: fractured rock weathering
 
 - Refined the shared stratified outcrop mesh with seeded, continuous radial fracture channels. Narrow darkened mineral seams interrupt the ring silhouette, while higher-frequency vertical and angular perturbations break up regular strata and add small-scale geological irregularity.
