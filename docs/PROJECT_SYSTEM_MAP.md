@@ -2851,3 +2851,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Mountain ecology now uses indexed distance-to-road-envelope data to feather forest and scrub density outward from the hard road safety boundary. The density multiplier rises smoothly from a configurable minimum at the clearance edge to full density at the outer fade distance, avoiding a sharp vegetation wall along mountain roads.
 - The existing hard clearance remains authoritative; no candidate can enter the road exclusion envelope. Custom road indices without distance queries fall back to the shared exact road-envelope distance function. Road-free regions retain full ecological suitability.
 - Regression covers bounded edge weights, exact fade-function consistency, hard-clearance preservation, invalid settings and road-free behaviour. Target-PC visual inspection, density balance and GPU profiling remain outstanding.
+
+
+## Build 337: topographic shelter-driven mountain ecology
+
+- Mountain ecology now samples four nearby terrain heights around each candidate and derives a bounded topographic-position index: hollows receive positive shelter values and exposed ridges receive negative values. This is a local terrain-shape proxy, not a hydrology simulation.
+- Conifer and broadleaf acceptance probabilities rise modestly in sheltered terrain, while alpine scrub favours more exposed positions. The species-specific modifier is bounded (0.88–1.12), composes with the existing altitude and roadside ecotone weights, and preserves hard road clearance, slope rejection, deterministic placement and population caps.
+- Accepted records retain the terrain-position and shelter weights for diagnostics. Regression covers hollow/ridge polarity, invalid-sample fallback, bounded species response and deterministic plan output. Target-PC visual inspection and density/GPU profiling remain outstanding.
