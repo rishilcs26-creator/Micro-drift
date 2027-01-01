@@ -1732,7 +1732,7 @@ function buildWorld() {
         if(boulders.instanceColor)boulders.instanceColor.needsUpdate=true;
         boulders.computeBoundingSphere();addOpenWorldVegetationBatch(boulders,cell,{enterDistance:4300});
       });
-    }
+
     // Small angular talus fragments collect around larger outcrops to blend
     // geology into the surrounding terrain without adding collision bodies.
     const talusPlan=createOpenWorldTalusPlan({rocks:geologyPlan.rocks,roads:trackData.roads,districts:openWorldLayout.districts,heightAt:sampleOpenWorldGroundHeight,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+302,maxCount:Math.min(1200,Math.max(120,Math.round(biome.rocks*1.6))),extent:4300,maxSlope:.9,slopeSampleSpacing:3,minSpacing:2.8});
@@ -1755,6 +1755,7 @@ function buildWorld() {
         if(talusMesh.instanceColor)talusMesh.instanceColor.needsUpdate=true;
         talusMesh.computeBoundingSphere();addOpenWorldVegetationBatch(talusMesh,cell,{enterDistance:3600});
       });
+    }
     }
     const ridgeMaterial=mat(map.id==='watch'?0x263c35:0x465b43,.98,0);
     const ridgeGeometry=new THREE.ConeGeometry(1,1,7);
