@@ -13,12 +13,12 @@ const normalize=(values,fallback=[.25,.25,.25,.25])=>{
  * a full multibody heave/pitch/roll solver.
  */
 export function stepSuspensionLoadTransfer(targetShares,previousShares,dt,{
- timeConstant=.055,minShare=.025
+ timeConstant=.012,minShare=.025
 }={}){
  const target=normalize(targetShares);
  const previous=normalize(previousShares);
  const step=clamp(Number.isFinite(dt)?dt:0,0,.1);
- const tau=clamp(Number.isFinite(timeConstant)?timeConstant:.055,.005,.5);
+ const tau=clamp(Number.isFinite(timeConstant)?timeConstant:.012,.005,.5);
  const floor=clamp(Number.isFinite(minShare)?minShare:.025,0,.2);
  const response=step===0?0:1-Math.exp(-step/tau);
  const raw=previous.map((value,index)=>value+(target[index]-value)*response);
