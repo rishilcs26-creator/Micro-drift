@@ -190,9 +190,9 @@ import { auditOpenWorldRoadGrades } from './openWorldRoadGradeAudit.js?v=authori
 import { auditOpenWorldRoadSurfaceClearance } from './openWorldRoadSurfaceClearanceAudit.js?v=build-532-road-surface-clearance-audit-1';
 import { auditOpenWorldRoadCorridors } from './openWorldRoadCorridorAudit.js?v=road-corridor-terrain-profile-audit-1';
 import { auditOpenWorldRoadNetwork } from './openWorldRoadNetworkAudit.js?v=regional-road-network-topology-audit-1';
-import { createRegionalTerrainLodPlan } from './openWorldTerrainLod.js?v=build-289-continuous-terrain-lod-geomorphing-1';
+import { createRegionalTerrainLodPlan } from './openWorldTerrainLod.js?v=build-290-terrain-morph-normal-continuity-1';
 import { createMspTerrainLodLifecycle } from './mspTerrainLodLifecycle.js?v=build-600-spatial-terrain-chunk-keys-1';
-import { snapshotOpenWorldTerrainRuntime } from './openWorldTerrainRuntimeTelemetry.js?v=build-502-terrain-buffer-content-audit-1';
+import { snapshotOpenWorldTerrainRuntime } from './openWorldTerrainRuntimeTelemetry.js?v=build-290-terrain-morph-normal-telemetry-1';
 import { createDistantMountainRangePlan, getDistantMountainHeightRange } from './openWorldDistantMountains.js?v=build-249-low-relief-mountain-height-guard-1';
 import { createContinuousMountainBeltPlan, sampleContinuousMountainBeltHeight } from './openWorldMountainBelt.js?v=foothill-transition-1';
 import { createMountainRockStrataPlan } from './openWorldMountainRockStrata.js?v=mountain-rock-strata-1';
@@ -1084,13 +1084,17 @@ function buildWorld() {
   let terrainBundle=null;
   if(openWorldLayout){
     const naturalGround=texturedMaterial(0x526544,'grass',.98,0,{bumpScale:.045});
+    // Keep the geomorph shader isolated: roadside earthworks share the base material
+    // but do not carry terrain-LOD attributes.
+    const terrainLodGround=naturalGround.clone();
     const terrainMorphUniform={value:0};
-    naturalGround.onBeforeCompile=shader=>{
+    terrainLodGround.onBeforeCompile=shader=>{
       shader.uniforms.terrainMorphFactor=terrainMorphUniform;
-      shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute float terrainCoarseHeight;\nuniform float terrainMorphFactor;');
+      shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute float terrainCoarseHeight;\nattribute vec3 terrainCoarseNormal;\nuniform float terrainMorphFactor;');
+      shader.vertexShader=shader.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nobjectNormal=normalize(mix(objectNormal,terrainCoarseNormal,terrainMorphFactor));');
       shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.y=mix(transformed.y,terrainCoarseHeight,terrainMorphFactor);');
     };
-    naturalGround.customProgramCacheKey=()=> 'macro-drift-terrain-lod-geomorph-v1';
+    terrainLodGround.customProgramCacheKey=()=> 'macro-drift-terrain-lod-geomorph-normal-v2';
     setSurfaceRepeat('grass',180);
     addBox(scene,10000,.18,10000,naturalGround,0,-.22,0);
     // Full-scale lane paint gives the wide open-world asphalt a readable road hierarchy.
@@ -1221,12 +1225,13 @@ function buildWorld() {
       geometry.setAttribute('position',new THREE.BufferAttribute(chunk.positions,3));
       geometry.setAttribute('normal',new THREE.BufferAttribute(chunk.normals,3));
       geometry.setAttribute('terrainCoarseHeight',new THREE.BufferAttribute(chunk.terrainCoarseHeight,1));
+      geometry.setAttribute('terrainCoarseNormal',new THREE.BufferAttribute(chunk.terrainCoarseNormal,3));
       geometry.setIndex(new THREE.BufferAttribute(chunk.indices,1));
       geometry.computeBoundingSphere();
       let mesh=getOpenWorldRuntimeState().terrainLodMeshes.get(chunk.id);
       let previousGeometry=null;
       if(mesh){previousGeometry=mesh.geometry;mesh.geometry=geometry;}
-      else{mesh=new THREE.Mesh(geometry,naturalGround);mesh.name='regional-terrain-lod-chunk-'+chunk.id;mesh.receiveShadow=true;mesh.castShadow=false;getOpenWorldRuntimeState().terrainLodMeshes.set(chunk.id,mesh);scene.add(mesh);}
+      else{mesh=new THREE.Mesh(geometry,terrainLodGround);mesh.name='regional-terrain-lod-chunk-'+chunk.id;mesh.receiveShadow=true;mesh.castShadow=false;getOpenWorldRuntimeState().terrainLodMeshes.set(chunk.id,mesh);scene.add(mesh);}
       mesh.position.y=-.13;
       mesh.onBeforeRender=()=>{
         const terrainLod=getOpenWorldRuntimeState().terrainLod;

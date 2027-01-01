@@ -10,6 +10,7 @@ test('regional terrain LOD covers the complete map with bounded power-of-two chu
  assert.deepEqual(plan.segments,[32,16,8,4]);
  assert.ok(plan.chunks.every(c=>c.surfaceVertexCount===(c.segments+1)**2));
  assert.ok(plan.chunks.every(c=>c.terrainCoarseHeight.length===c.vertexCount));
+ assert.ok(plan.chunks.every(c=>c.terrainCoarseNormal.length===c.positions.length));
  assert.ok(plan.chunks.every(c=>Array.from(c.terrainCoarseHeight).every(Number.isFinite)));
  assert.ok(plan.chunks.every(c=>c.vertexCount===c.surfaceVertexCount+4*(c.segments+1)));
  assert.ok(plan.chunks.every(c=>c.skirtDepth===32));
@@ -53,12 +54,16 @@ test('terrain LOD uses world-space finite-difference normals that match across d
   const rightIndex=(rightRow*(right.segments+1))*3;
   assert.ok(Math.abs(left.positions[leftIndex+2]-right.positions[rightIndex+2])<1e-5);
   for(let axis=0;axis<3;axis++)assert.ok(Math.abs(left.normals[leftIndex+axis]-right.normals[rightIndex+axis])<1e-6,'shared edge normals must be LOD-independent');
+  for(let axis=0;axis<3;axis++)assert.ok(Math.abs(right.terrainCoarseNormal[rightIndex+axis]-left.normals[leftIndex+axis])<1e-6,'fine chunk morph normals must converge to the adjacent coarse chunk edge normals');
  }
  for(const chunk of plan.chunks){
   assert.equal(chunk.normals.length,chunk.positions.length);
+  assert.equal(chunk.terrainCoarseNormal.length,chunk.positions.length);
   for(let i=0;i<chunk.normals.length;i+=3){
    const length=Math.hypot(chunk.normals[i],chunk.normals[i+1],chunk.normals[i+2]);
    assert.ok(Number.isFinite(length)&&Math.abs(length-1)<1e-5,'all surface and skirt normals must be finite unit vectors');
+   const coarseLength=Math.hypot(chunk.terrainCoarseNormal[i],chunk.terrainCoarseNormal[i+1],chunk.terrainCoarseNormal[i+2]);
+   assert.ok(Number.isFinite(coarseLength)&&Math.abs(coarseLength-1)<1e-5,'all coarse morph normals must be finite unit vectors');
   }
  }
 });
@@ -210,11 +215,11 @@ test('terrain LOD adjacency audit exposes multi-level jumps for coarse chunk lay
 
 test('terrain LOD byte budget skips oversized replacements while building affordable chunks',()=>{
  const plan=createRegionalTerrainLodPlan({heightAt,extent:2000,chunkSize:500,segments:[32,16,8,4],thresholds:[600,1200,1800]});
- const batch=plan.updateBudgeted(1750,0,{maxBuilds:64,maxBuildBytes:2500});
- const bytes=batch.reduce((sum,chunk)=>sum+chunk.positions.byteLength*2+chunk.terrainCoarseHeight.byteLength+chunk.indices.byteLength,0);
+ const batch=plan.updateBudgeted(1750,0,{maxBuilds:64,maxBuildBytes:3000});
+ const bytes=batch.reduce((sum,chunk)=>sum+chunk.positions.byteLength*2+chunk.terrainCoarseNormal.byteLength+chunk.terrainCoarseHeight.byteLength+chunk.indices.byteLength,0);
  assert.ok(batch.length>0,'affordable coarse replacements should still progress');
  assert.ok(batch.every(chunk=>chunk.segments===4),'high-detail replacements must be deferred when they exceed the byte budget');
- assert.ok(bytes<=2500,'actual newly built geometry must stay inside the byte budget');
+ assert.ok(bytes<=3000,'actual newly built geometry must stay inside the byte budget');
  assert.ok(plan.getPendingCount()>0,'deferred high-detail work remains queued');
  let guard=0;
  while(plan.getPendingCount()>0&&guard++<100)plan.updateBudgeted(1750,0,{maxBuilds:8});
@@ -232,13 +237,13 @@ test('terrain LOD byte budget rejects zero, negative and non-finite limits',()=>
 
 test('terrain LOD scheduler telemetry reports built bytes and deferred byte-budget candidates',()=>{
  const plan=createRegionalTerrainLodPlan({heightAt,extent:2000,chunkSize:500,segments:[32,16,8,4],thresholds:[600,1200,1800]});
- const first=plan.updateBudgeted(1750,0,{maxBuilds:4,maxBuildBytes:2500});
+ const first=plan.updateBudgeted(1750,0,{maxBuilds:4,maxBuildBytes:3000});
  assert.ok(first.length>0);
  const stats=plan.getStats(),last=stats.lastUpdate;
  assert.equal(last.mode,'budgeted');assert.ok(last.requestedCandidateCount>=last.builtChunkCount);assert.equal(last.builtChunkCount,first.length);
- assert.ok(last.builtGeometryBytes<=2500);assert.ok(last.skippedForByteBudgetCount>0);
+ assert.ok(last.builtGeometryBytes<=3000);assert.ok(last.skippedForByteBudgetCount>0);
  assert.equal(last.deferredChunkCount,last.requestedCandidateCount-last.builtChunkCount);
- assert.equal(last.maxBuilds,4);assert.equal(last.maxBuildBytes,2500);assert.ok(Object.isFrozen(last));assert.ok(stats.pendingChunks>0);
+ assert.equal(last.maxBuilds,4);assert.equal(last.maxBuildBytes,3000);assert.ok(Object.isFrozen(last));assert.ok(stats.pendingChunks>0);
 });
 test('terrain LOD scheduler telemetry resets deferred counts after convergence',()=>{
  const plan=createRegionalTerrainLodPlan({heightAt,extent:1000,chunkSize:500});
@@ -387,10 +392,10 @@ test('128-segment near-field chunks fit the production rebuild budget with norma
  const changed=plan.updateBudgeted(1750,250,{maxBuilds:2,maxBuildBytes:budget,maxMillisecondsPerTick:Infinity,now:()=>0});
  const target=changed.find(chunk=>chunk.cx===7&&chunk.cz===4);
  assert.ok(target&&target.segments===128,'near-player chunk must promote to 128 segments');
- const bytes=changed.reduce((sum,chunk)=>sum+chunk.positions.byteLength*2+chunk.terrainCoarseHeight.byteLength+chunk.indices.byteLength,0);
- assert.ok(bytes<=budget,'position, normal and index buffers fit the configured budget');
+ const bytes=changed.reduce((sum,chunk)=>sum+chunk.positions.byteLength*2+chunk.terrainCoarseNormal.byteLength+chunk.terrainCoarseHeight.byteLength+chunk.indices.byteLength,0);
+ assert.ok(bytes<=budget,'position, fine/coarse normal, morph-height and index buffers fit the configured budget');
  assert.equal(plan.getStats().lastUpdate.budgetBlocked,false);
- assert.equal(plan.getStats().maxChunkGeometryBytes,(129*129+4*129)*3*4*2+(129*129+4*129)*4+(128*128*6+4*128*6)*4);
+ assert.equal(plan.getStats().maxChunkGeometryBytes,(129*129+4*129)*3*4*3+(129*129+4*129)*4+(128*128*6+4*128*6)*4);
 });
 
 test('high-fidelity terrain accepts 256-segment near-field chunks and preserves exact sampler heights',()=>{
@@ -409,7 +414,7 @@ test('high-fidelity terrain accepts 256-segment near-field chunks and preserves 
 });
 
 
-test('fine terrain morph targets reproduce the next-coarser triangle surface exactly',()=>{
+test('fine terrain morph targets reproduce the next-coarser triangle surface and normals exactly',()=>{
  const plan=createRegionalTerrainLodPlan({heightAt,extent:500,chunkSize:500,segments:[32,16,8,4],thresholds:[300,700,1200]});
  for(const chunk of plan.chunks){
   if(chunk.lod===3)continue;
@@ -421,6 +426,11 @@ test('fine terrain morph targets reproduce the next-coarser triangle surface exa
    const c=chunk.positions[(Math.min(chunk.segments,z0+2)*stride+x0)*3+1];
    const expected=(ix&1)&&(iz&1)?(b+c)*.5:(ix&1)?(a+b)*.5:(iz&1)?(a+c)*.5:a;
    assert.ok(Math.abs(chunk.terrainCoarseHeight[index]-expected)<1e-6,'morph target must match the parent triangle interpolation');
+   const aIndex=z0*stride+x0,bIndex=z0*stride+Math.min(chunk.segments,x0+2),cIndex=Math.min(chunk.segments,z0+2)*stride+x0,dIndex=Math.min(chunk.segments,z0+2)*stride+Math.min(chunk.segments,x0+2);
+   const u=(ix-x0)*.5,v=(iz-z0)*.5,wa=u+v<=1?1-u-v:0,wb=u+v<=1?u:1-v,wc=u+v<=1?v:1-u,wd=u+v<=1?0:u+v-1;
+   const vector=[0,1,2].map(axis=>chunk.normals[aIndex*3+axis]*wa+chunk.normals[bIndex*3+axis]*wb+chunk.normals[cIndex*3+axis]*wc+chunk.normals[dIndex*3+axis]*wd);
+   const length=Math.hypot(...vector);
+   for(let axis=0;axis<3;axis++)assert.ok(Math.abs(chunk.terrainCoarseNormal[index*3+axis]-vector[axis]/length)<1e-6,'coarse normal must follow the same parent triangle interpolation');
   }
   const n=chunk.segments,edges=[
    Array.from({length:n+1},(_,i)=>i),
@@ -431,6 +441,7 @@ test('fine terrain morph targets reproduce the next-coarser triangle surface exa
   let skirt=chunk.surfaceVertexCount;
   for(const edge of edges)for(const top of edge){
    assert.ok(Math.abs(chunk.terrainCoarseHeight[skirt]-(chunk.terrainCoarseHeight[top]-chunk.skirtDepth))<1e-5,'skirt morph targets preserve skirt depth relative to their edge vertex');
+   for(let axis=0;axis<3;axis++)assert.equal(chunk.terrainCoarseNormal[skirt*3+axis],chunk.terrainCoarseNormal[top*3+axis],'skirt morph normals inherit their edge normal');
    skirt++;
   }
  }
