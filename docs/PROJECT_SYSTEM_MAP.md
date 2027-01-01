@@ -1,3 +1,9 @@
+## Build 386: tactile stud-to-plate contact correction
+
+- Corrects the Build 385 tactile crossing studs so each 12 mm-high hemispherical stud rests on the 25 mm concrete plate top; the previous transform left a visible 7 mm air gap.
+- Keeps the two bounded instanced batches, 12-stud layout, terrain sampling, materials and crossing placement unchanged. Adds a renderer regression assertion for the stud center offset and vertical scale.
+- Visual geometry correction only: no collision, pedestrian simulation, road, traffic or vehicle-physics changes. Close-range appearance and target-PC rendering still require in-game inspection.
+
 ## Build 385: tactile pedestrian crossing surfaces
 
 - Adds paired tactile warning pads at both curbside ends of every generated outer-settlement zebra crossing. Each pad sits just inside the existing curb line, inherits the main-street orientation, and uses terrain-sampled elevation.
