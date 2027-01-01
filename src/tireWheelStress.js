@@ -11,6 +11,7 @@ export function samplePerWheelTireStress({
  const aggregateSlip=clamp(finite(wheelSlipRatio,0),0,3);
  const aggregateAngle=clamp(finite(slipAngle,0),-1.8,1.8);
  const pedalBrake=clamp(finite(brake,0),0,1);
+ const maxDriveForce=Math.max(0,...Array.from({length:4},(_,index)=>Math.abs(finite(driveForces[index],0))));
  return Array.from({length:4},(_,index)=>{
   const load=clamp(finite(loads[index],.25),.025,.8);
   const mu=clamp(finite(surfaceMu[index],1),.08,2.5);
@@ -20,7 +21,8 @@ export function samplePerWheelTireStress({
   const utilisation=clamp((drive+braking)/capacity,0,3);
   // Only the excess over a normal working-force band adds local spin/stress.
   const forceSlip=clamp(Math.max(0,utilisation-.68)*.9,0,2.5);
-  const localSlipRatio=Math.max(aggregateSlip,forceSlip);
+  const driveShare=drive>1e-6?clamp(drive/Math.max(maxDriveForce,1),.25,1):0;
+  const localSlipRatio=Math.max(aggregateSlip*driveShare,forceSlip);
   // Lighter-loaded corners have less lateral force reserve for the same chassis slip.
   const lateralSensitivity=clamp(Math.sqrt(.25/load),.8,1.25);
   const localSlipAngle=clamp(aggregateAngle*lateralSensitivity,-1.8,1.8);
