@@ -169,6 +169,7 @@ import { createOpenWorldFarmWaterTowerPlan } from './openWorldFarmWaterTowers.js
 import { createOpenWorldFarmBarnFacadePlan } from './openWorldFarmBarnFacades.js?v=build-373-farmstead-barn-facades-1';
 import { createOpenWorldFarmGreenhousePlan } from './openWorldFarmGreenhouses.js?v=build-376-farmstead-greenhouses-1';
 import { createOpenWorldFarmFieldPlan } from './openWorldFarmFields.js?v=build-378-farmstead-cultivated-fields-1';
+import { getStaticBoxMaterialSignature } from './staticBoxMaterialSignature.js?v=build-379-static-material-batch-keys-1';
 import { createOpenWorldFarmIrrigationPlan } from './openWorldFarmIrrigation.js?v=build-379-farm-field-irrigation-1';
 import { createOpenWorldGreenhouseCropPlan } from './openWorldGreenhouseCrops.js?v=build-377-greenhouse-crops-glazing-1';
 import { createOpenWorldLivestockPenPlan } from './openWorldLivestockPens.js?v=build-370-farmstead-livestock-pens-1';
@@ -640,7 +641,7 @@ function addBox(parent,w,h,d,material,x,y,z,rx=0,ry=0,rz=0){
   // Landmark set dressing is automatically kept outside the drivable corridor.
   if(sceneryPlacement&&parent===scene&&sceneryOverlapsDriveLine(x,z,w,d))return;
   // Canonicalise identical static-box finishes so repeated props share one batch.
-  const signature=[material.type,material.color?.getHex?.(),material.roughness,material.metalness,material.transparent,material.opacity,material.map?.uuid,material.bumpMap?.uuid].join('|');
+  const signature=getStaticBoxMaterialSignature(material);
   let shared=boxMaterialCache.get(signature);
   if(!shared){shared=material;boxMaterialCache.set(signature,shared);}
   material=shared;
