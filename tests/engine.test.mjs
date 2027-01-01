@@ -239,8 +239,9 @@ test('gearbox returns to first gear at a full stop',()=>{
   const e=new MacroDriftEngine();
   for(let i=0;i<240;i++)e.step(1/60,{throttle:1});
   assert.ok(e.snapshot().gear>=3,'car should reach at least third gear');
-  for(let i=0;i<120;i++)e.step(1/60,{throttle:0,brake:1});
-  assert.equal(e.snapshot().speed,0,JSON.stringify({speed:e.snapshot().speed,vx:e.vx,vz:e.vz,yaw:e.yaw,yawRate:e.yawRate,yawMoment:e.yawMoment,brake:e.brake,gear:e.gear,brakeWheelForce:e.brakeWheelForce,wheelLongitudinalForces:e.wheelLongitudinalForces,wheelChassisLateralForces:e.wheelChassisLateralForces}));
+  const beforeBrake=e.snapshot(),trace=[];
+  for(let i=0;i<120;i++){e.step(1/60,{throttle:0,brake:1});if(i%10===0){const s=e.snapshot();trace.push({i,speed:s.speed,yaw:s.yaw,yawRate:s.yawRate,yawMoment:s.yawMoment,forces:s.wheelLongitudinalForces});}}
+  assert.equal(e.snapshot().speed,0,JSON.stringify({beforeBrake:{speed:beforeBrake.speed,yaw:beforeBrake.yaw,yawRate:beforeBrake.yawRate,yawMoment:beforeBrake.yawMoment},speed:e.snapshot().speed,vx:e.vx,vz:e.vz,yaw:e.yaw,yawRate:e.yawRate,yawMoment:e.yawMoment,brake:e.brake,gear:e.gear,brakeWheelForce:e.brakeWheelForce,wheelLongitudinalForces:e.wheelLongitudinalForces,wheelChassisLateralForces:e.wheelChassisLateralForces,trace}));
   assert.equal(e.snapshot().gear,1);
 });
 
