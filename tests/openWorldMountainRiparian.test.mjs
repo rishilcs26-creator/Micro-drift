@@ -13,7 +13,7 @@ test('riparian sedges and shrubs are deterministic and terrain-conforming',()=>{
  for(const plant of [...a.reeds,...a.shrubs])assert.ok(Math.abs(plant.y-flat(plant.x,plant.z))<1e-9);
 });
 test('steep banks are rejected',()=>{
- const plan=createMountainRiparianPlan({paths,terrainHeightAt:(x,z)=>z*2,reedCount:80,shrubCount:30,maxSlope:20});
+ const plan=createMountainRiparianPlan({paths,terrainHeightAt:(x,z)=>1.5+x*.4,reedCount:80,shrubCount:30,maxSlope:10});
  assert.equal(plan.reedCount,0);assert.equal(plan.shrubCount,0);
  assert.ok(plan.steepBankRejects>0);
 });
