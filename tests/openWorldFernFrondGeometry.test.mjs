@@ -30,3 +30,17 @@ test('main scene builds one shared pinnate geometry for instanced fern fronds',a
  assert.match(source,/new THREE\.InstancedMesh\(fernGeometry,fernMaterial,cell\.items\.length\*frondCount\)/);
  assert.doesNotMatch(source,/new THREE\.ConeGeometry\(\.13,\.72,4,1\)/);
 });
+
+test('instanced fern material consumes the shared destination foliage wind field',async()=>{
+ const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ const start=source.indexOf('const fernMaterial=mat(0xffffff,.99,0)');
+ const end=source.indexOf('const fernPalette=',start);
+ const block=source.slice(start,end);
+ assert.match(block,/uFoliageTime/);
+ assert.match(block,/uFoliageWind/);
+ assert.match(block,/uFoliageSway/);
+ assert.match(block,/uFoliageTurbulence/);
+ assert.match(block,/fernHeight\*fernHeight/);
+ assert.match(block,/foliageWindMaterials'\)\?\.push\(fernMaterial\)/);
+ assert.match(block,/customProgramCacheKey/);
+});
