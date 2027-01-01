@@ -3,6 +3,9 @@ import { createRoadEnvelopeIndex } from './openWorldRoadSafety.js?v=shared-road-
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const hash=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return(x-Math.floor(x))*2-1;};
 const unit=n=>hash(n)*.5+.5;
+const smoothstep=(a,b,value)=>{const t=clamp((value-a)/(b-a),0,1);return t*t*(3-2*t);};
+const ALTITUDE_BANDS=Object.freeze({conifer:Object.freeze({lower:[38,54],upper:[176,198]}),broadleaf:Object.freeze({lower:[8,26],upper:[96,120]}),scrub:Object.freeze({lower:[18,42],upper:[226,258]})});
+export function getMountainEcologyAltitudeSuitability(kind,elevation){const band=ALTITUDE_BANDS[kind];if(!band||!Number.isFinite(elevation))return 0;return smoothstep(band.lower[0],band.lower[1],elevation)*(1-smoothstep(band.upper[0],band.upper[1],elevation));}
 export function createMountainEcologyPlan({terrain=[],innerRadius=1350,outerRadius=3650,angularSegments=192,radialSegments=20,seed=1,coniferCount=120,broadleafCount=70,scrubCount=190,minSlope=0,maxSlope=34,roads=[],roadClearance=16,roadIndex=null}={}){
  if(!Array.isArray(terrain)||!terrain.length||!Array.isArray(roads)||!Number.isFinite(roadClearance)||roadClearance<0||roadClearance>64||(roadIndex&&typeof roadIndex.isClear!=='function')||!Number.isFinite(innerRadius)||!Number.isFinite(outerRadius)||outerRadius<=innerRadius||!Number.isInteger(angularSegments)||angularSegments<8||!Number.isInteger(radialSegments)||radialSegments<2||!Number.isFinite(seed)||![coniferCount,broadleafCount,scrubCount].every(Number.isInteger)||coniferCount<0||broadleafCount<0||scrubCount<0||coniferCount>180||broadleafCount>120||scrubCount>260||![minSlope,maxSlope].every(Number.isFinite)||minSlope<0||maxSlope<=minSlope||maxSlope>90)throw new RangeError('Mountain ecology settings are invalid');
  const stride=angularSegments+1,expected=(radialSegments+1)*stride*3;
@@ -16,11 +19,9 @@ export function createMountainEcologyPlan({terrain=[],innerRadius=1350,outerRadi
   let grove=0,edge=0;for(const g of groves){const d=Math.hypot(x-g.x,z-g.z)/g.radius;grove=Math.max(grove,Math.exp(-d*d*1.7));edge=Math.max(edge,Math.exp(-Math.pow((d-1.05)*2.2,2)));}
   const clearing=unit(seed*811+i*37+offset)>.88?0.12:1;
   let probability=kind==='scrub'?.18+.42*edge+.12*(1-grove):.12+.78*grove;
-  if(kind==='conifer'&&(y<48||y>190))continue;
-  if(kind==='broadleaf'&&(y<18||y>112))continue;
-  if(kind==='scrub'&&(y<30||y>245))continue;
-  if(unit(seed*1009+i*7+offset)>probability*clearing)continue;
-  out.push(Object.freeze({x,y,z,scale:kind==='conifer'?.72+unit(seed+i*11)*.65:kind==='broadleaf'?.72+unit(seed+i*13)*.58:.55+unit(seed+i*19)*.72,rotation:unit(seed+i*23)*Math.PI*2,kind}));
+  const altitudeSuitability=getMountainEcologyAltitudeSuitability(kind,y);
+  if(altitudeSuitability<=0||unit(seed*1009+i*7+offset)>probability*clearing*altitudeSuitability)continue;
+  out.push(Object.freeze({x,y,z,altitudeSuitability,scale:kind==='conifer'?.72+unit(seed+i*11)*.65:kind==='broadleaf'?.72+unit(seed+i*13)*.58:.55+unit(seed+i*19)*.72,rotation:unit(seed+i*23)*Math.PI*2,kind}));
  }return Object.freeze(out);};
  const conifers=sample(coniferCount,101,'conifer'),broadleaf=sample(broadleafCount,307,'broadleaf'),scrub=sample(scrubCount,509,'scrub');
  return Object.freeze({conifers,broadleaf,scrub,coniferCount:conifers.length,broadleafCount:broadleaf.length,scrubCount:scrub.length,groveCount:groves.length});
