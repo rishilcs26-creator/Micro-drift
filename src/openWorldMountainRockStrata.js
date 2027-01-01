@@ -26,7 +26,7 @@ export function createMountainRockStrataPlan({peaks=[],seed=1,strataPerSlope=3,s
     const ground0=terrainSurfacePlan?sampleContinuousMountainBeltSurface(terrainSurfacePlan,x,z):null,ground1=terrainSurfacePlan?sampleContinuousMountainBeltSurface(terrainSurfacePlan,x2,z2):null;
     if(terrainSurfacePlan){if(ground0)sampledBaseVertices++;else invalidBaseSamples++;if(ground1)sampledBaseVertices++;else invalidBaseSamples++;}
     const bottom0=ground0?ground0.height+.35:Math.max(0,top-(7+12*t)),bottom1=ground1?ground1.height+.35:Math.max(0,top-(7+12*t));
-    positions.push(x,Math.max(top,bottom0+7+12*t),z,x2,bottom1,z2);
+    positions.push(x,Math.max(top,bottom0+7+12*t),z,ground1?x2+ground1.normalX*.35:x2,bottom1,ground1?z2+ground1.normalZ*.35:z2);
     materials.push(k);
     if(s>0){const prev=start+(s-1)*2,cur=start+s*2;indices.push(prev,cur,prev+1,cur,cur+1,prev+1);}
    }
