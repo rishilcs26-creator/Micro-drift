@@ -160,7 +160,7 @@ import { createRoadEarthworkPlan } from './openWorldRoadEarthworks.js?v=full-sca
 import { createOpenWorldRoadCuttingPlan } from './openWorldRoadCuttings.js?v=full-scale-road-cuttings-1';
 import { createRoadCutGeologyPlan } from './roadCutGeology.js?v=road-cut-geology-1';
 import { createRoadDrainagePlan, createRoadDrainageOutletPlan } from './openWorldRoadDrainage.js?v=build-273-culvert-outlet-aprons-1';
-import { createRoadRunoffPlan } from './openWorldRunoffChannels.js?v=full-scale-runoff-channels-1';
+import { createRoadRunoffPlan } from './openWorldRunoffChannels.js?v=build-274-paired-terrain-conforming-swales-1';
 import { createRoadReflectorPlan } from './openWorldRoadReflectors.js?v=full-scale-road-reflectors-1';
 import { createOpenWorldRemoteTrailReflectorPlan } from './openWorldRemoteTrailReflectors.js?v=build-593-remote-trail-reflective-delineators-1';
 import { createOpenWorldRoadReflectorColliders } from './openWorldRoadReflectorCollision.js?v=build-485-road-delineator-collisions-1';
@@ -1232,7 +1232,7 @@ function buildWorld() {
       const cuttingMesh=new THREE.Mesh(cuttingGeometry,naturalGround);
       cuttingMesh.name='full-scale-roadside-cut-bank-earthworks';cuttingMesh.receiveShadow=true;cuttingMesh.castShadow=false;scene.add(cuttingMesh);
       // Shallow swales collect runoff beyond the shoulder without intruding on the driving corridor.
-      const runoff=createRoadRunoffPlan(trackData.roads,{maxRoads:6,minLength:58,innerOffset:2.5,outerOffset:6.5,segmentsPerRoad:16,depth:.42,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+401});
+      const runoff=createRoadRunoffPlan(trackData.roads,{maxRoads:6,minLength:58,innerOffset:2.5,outerOffset:6.5,segmentsPerRoad:16,depth:.42,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+401,terrainHeightAt:apron.heightAt});
       if(runoff.indices.length){
         const runoffGeometry=new THREE.BufferGeometry();
         runoffGeometry.setAttribute('position',new THREE.Float32BufferAttribute(runoff.positions,3));
