@@ -1,25 +1,31 @@
-// Terrain-following pedestrian edges and zebra crossings for outer settlement streets.
-const finite=Number.isFinite,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+// Short terrain-sampled pedestrian pavement modules and zebra crossings for outer settlement streets.
+const finite=Number.isFinite;
 const distance=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
 const intersection=(a,b,c,d)=>{
  const rx=b[0]-a[0],rz=b[1]-a[1],sx=d[0]-c[0],sz=d[1]-c[1],den=rx*sz-rz*sx;
  if(Math.abs(den)<1e-8)return null;
- const qx=c[0]-a[0],qz=c[1]-a[1],t=(qx*sz-qz*sx)/den,u=(qx*rz-qz*rx)/den;
+ const qx=c[0]-a[0],qz=c[1]-a[1],t=(qx*sz-rz*rx)/den,u=(qx*rz-qz*rx)/den;
  if(t<=.02||t>=.98||u<=.02||u>=.98)return null;
  return {x:a[0]+rx*t,z:a[1]+rz*t,t,u};
 };
-export function createOpenWorldSettlementStreetscape(paths,{sidewalkWidth=1.7,sidewalkHeight=.14,edgeGap=.08,maxSidewalks=640,maxCrosswalks=160}={}){
- if(!Array.isArray(paths)||![sidewalkWidth,sidewalkHeight,edgeGap].every(finite)||sidewalkWidth<1||sidewalkWidth>3||sidewalkHeight<=0||sidewalkHeight>.35||edgeGap<0||!Number.isInteger(maxSidewalks)||maxSidewalks<0||maxSidewalks>2400||!Number.isInteger(maxCrosswalks)||maxCrosswalks<0||maxCrosswalks>800)throw new RangeError('Settlement streetscape settings are invalid');
+export function createOpenWorldSettlementStreetscape(paths,{sidewalkWidth=1.7,sidewalkHeight=.14,edgeGap=.08,maxSegmentLength=12,maxSidewalks=2400,maxCrosswalks=160}={}){
+ if(!Array.isArray(paths)||![sidewalkWidth,sidewalkHeight,edgeGap,maxSegmentLength].every(finite)||sidewalkWidth<1||sidewalkWidth>3||sidewalkHeight<=0||sidewalkHeight>.35||edgeGap<0||maxSegmentLength<4||maxSegmentLength>24||!Number.isInteger(maxSidewalks)||maxSidewalks<0||maxSidewalks>4800||!Number.isInteger(maxCrosswalks)||maxCrosswalks<0||maxCrosswalks>800)throw new RangeError('Settlement streetscape settings are invalid');
  const sidewalks=[],crosswalks=[],segments=[];
  for(const path of paths){
   if(!path||!Array.isArray(path.points)||path.points.length<2||!finite(path.width)||path.width<5||!path.settlementId)continue;
   for(let i=1;i<path.points.length;i++){
    const a=path.points[i-1],b=path.points[i];if(!Array.isArray(a)||!Array.isArray(b)||a.length!==2||b.length!==2||![...a,...b].every(finite))continue;
-   const length=distance(a,b);if(length<8)continue;
-   const yaw=Math.atan2(b[0]-a[0],b[1]-a[1]),midX=(a[0]+b[0])*.5,midZ=(a[1]+b[1])*.5,offset=path.width*.5+sidewalkWidth*.5+edgeGap;
+   const dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);if(length<8)continue;
+   const yaw=Math.atan2(dx,dz),offset=path.width*.5+sidewalkWidth*.5+edgeGap;
    segments.push({path,a,b,length,yaw});
-   for(const side of [-1,1]){
-    sidewalks.push(Object.freeze({x:midX+Math.cos(yaw)*offset*side,z:midZ-Math.sin(yaw)*offset*side,yaw,width:sidewalkWidth,length:length+Math.min(1.2,length*.04),height:sidewalkHeight,side,settlementId:path.settlementId,kind:path.kind}));
+   const pieceCount=Math.ceil(length/maxSegmentLength),pieceLength=length/pieceCount;
+   for(const side of [-1,1])for(let pieceIndex=0;pieceIndex<pieceCount;pieceIndex++){
+    const t=(pieceIndex+.5)/pieceCount,centreX=a[0]+dx*t,centreZ=a[1]+dz*t;
+    sidewalks.push(Object.freeze({
+     x:centreX+Math.cos(yaw)*offset*side,z:centreZ-Math.sin(yaw)*offset*side,
+     yaw,width:sidewalkWidth,length:pieceLength+Math.min(.16,pieceLength*.02),height:sidewalkHeight,
+     side,settlementId:path.settlementId,kind:path.kind,sourceSegmentIndex:i-1,pieceIndex,pieceCount
+    }));
    }
   }
  }
@@ -34,5 +40,11 @@ export function createOpenWorldSettlementStreetscape(paths,{sidewalkWidth=1.7,si
    crosswalks.push(Object.freeze({x,z,yaw:primary.yaw,width:primary.path.width*.78,length:.3,height:.035,settlementId:primary.path.settlementId}));
   }
  }
- return Object.freeze({sidewalks:Object.freeze(sidewalks.slice(0,maxSidewalks)),crosswalks:Object.freeze(crosswalks.slice(0,maxCrosswalks)),sidewalkCount:Math.min(sidewalks.length,maxSidewalks),crosswalkStripeCount:Math.min(crosswalks.length,maxCrosswalks),intersectionCount:seen.size,sourceSegmentCount:segments.length});
+ const boundedSidewalks=sidewalks.slice(0,maxSidewalks),boundedCrosswalks=crosswalks.slice(0,maxCrosswalks);
+ return Object.freeze({
+  sidewalks:Object.freeze(boundedSidewalks),crosswalks:Object.freeze(boundedCrosswalks),
+  sidewalkCount:boundedSidewalks.length,crosswalkStripeCount:boundedCrosswalks.length,
+  intersectionCount:seen.size,sourceSegmentCount:segments.length,
+  sidewalkTruncated:boundedSidewalks.length<sidewalks.length,crosswalkTruncated:boundedCrosswalks.length<crosswalks.length
+ });
 }
