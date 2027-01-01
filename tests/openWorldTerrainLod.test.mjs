@@ -388,7 +388,7 @@ test('128-segment near-field chunks fit the production rebuild budget with norma
  const changed=plan.updateBudgeted(1750,250,{maxBuilds:2,maxBuildBytes:budget,maxMillisecondsPerTick:Infinity,now:()=>0});
  const target=changed.find(chunk=>chunk.cx===7&&chunk.cz===4);
  assert.ok(target&&target.segments===128,'near-player chunk must promote to 128 segments');
- const bytes=changed.reduce((sum,chunk)=>sum+chunk.positions.byteLength*2+chunk.terrainCoarseHeight.byteLength+chunk.indices.byteLength,0);
+ const bytes=changed.reduce((sum,chunk)=>sum+chunk.positions.byteLength*2+chunk.terrainCoarseNormal.byteLength+chunk.terrainCoarseHeight.byteLength+chunk.indices.byteLength,0);
  assert.ok(bytes<=budget,'position, normal and index buffers fit the configured budget');
  assert.equal(plan.getStats().lastUpdate.budgetBlocked,false);
  assert.equal(plan.getStats().maxChunkGeometryBytes,(129*129+4*129)*3*4*3+(129*129+4*129)*4+(128*128*6+4*128*6)*4);
@@ -422,6 +422,11 @@ test('fine terrain morph targets reproduce the next-coarser triangle surface and
    const c=chunk.positions[(Math.min(chunk.segments,z0+2)*stride+x0)*3+1];
    const expected=(ix&1)&&(iz&1)?(b+c)*.5:(ix&1)?(a+b)*.5:(iz&1)?(a+c)*.5:a;
    assert.ok(Math.abs(chunk.terrainCoarseHeight[index]-expected)<1e-6,'morph target must match the parent triangle interpolation');
+   const aIndex=z0*stride+x0,bIndex=z0*stride+Math.min(chunk.segments,x0+2),cIndex=Math.min(chunk.segments,z0+2)*stride+x0,dIndex=Math.min(chunk.segments,z0+2)*stride+Math.min(chunk.segments,x0+2);
+   const u=(ix-x0)*.5,v=(iz-z0)*.5,wa=u+v<=1?1-u-v:0,wb=u+v<=1?u:1-v,wc=u+v<=1?v:1-u,wd=u+v<=1?0:u+v-1;
+   const vector=[0,1,2].map(axis=>chunk.normals[aIndex*3+axis]*wa+chunk.normals[bIndex*3+axis]*wb+chunk.normals[cIndex*3+axis]*wc+chunk.normals[dIndex*3+axis]*wd);
+   const length=Math.hypot(...vector);
+   for(let axis=0;axis<3;axis++)assert.ok(Math.abs(chunk.terrainCoarseNormal[index*3+axis]-vector[axis]/length)<1e-6,'coarse normal must follow the same parent triangle interpolation');
   }
   const n=chunk.segments,edges=[
    Array.from({length:n+1},(_,i)=>i),
@@ -432,6 +437,7 @@ test('fine terrain morph targets reproduce the next-coarser triangle surface and
   let skirt=chunk.surfaceVertexCount;
   for(const edge of edges)for(const top of edge){
    assert.ok(Math.abs(chunk.terrainCoarseHeight[skirt]-(chunk.terrainCoarseHeight[top]-chunk.skirtDepth))<1e-5,'skirt morph targets preserve skirt depth relative to their edge vertex');
+   for(let axis=0;axis<3;axis++)assert.equal(chunk.terrainCoarseNormal[skirt*3+axis],chunk.terrainCoarseNormal[top*3+axis],'skirt morph normals inherit their edge normal');
    skirt++;
   }
  }
