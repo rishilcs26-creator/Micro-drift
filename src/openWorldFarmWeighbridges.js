@@ -1,6 +1,6 @@
 // Static grain weighbridges paired with eligible farm machinery yards.
 const finite=Number.isFinite;
-export function createOpenWorldFarmWeighbridgePlan(yards,{maxScales=4,width=3.4,deckLength=8.8,rampLength=2.1,sideOffset=4.1,deckHeight=.28,railHeight=.72}={}){
+export function createOpenWorldFarmWeighbridgePlan(yards,{maxScales=4,width=3.4,deckLength=7.2,rampLength=1.7,sideOffset=3.2,deckHeight=.28,railHeight=.72}={}){
  if(!Array.isArray(yards)||!Number.isInteger(maxScales)||maxScales<0||maxScales>16||
   ![width,deckLength,rampLength,sideOffset,deckHeight,railHeight].every(finite)||
   width<2.8||width>4.4||deckLength<6||deckLength>12||rampLength<1.2||rampLength>3.5||
