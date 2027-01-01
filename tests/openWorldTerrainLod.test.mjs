@@ -446,3 +446,39 @@ test('fine terrain morph targets reproduce the next-coarser triangle surface and
   }
  }
 });
+
+
+test('transient terrain replacement budget accounts for active geometry plus newly built replacement buffers',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:2000,chunkSize:500,segments:[32,16,8,4],thresholds:[600,1200,1800]});
+ const initial=plan.getStats(),cap=initial.activeGeometryBytes+initial.maxChunkGeometryBytes;
+ const first=plan.updateBudgeted(1750,0,{maxBuilds:4,maxTransientGeometryBytes:cap});
+ assert.ok(first.length>0);
+ assert.ok(first.length<=4);
+ assert.ok(plan.getStats().lastUpdate.estimatedPeakGeometryBytes<=cap,'replacement staging must stay inside active-plus-new geometry headroom');
+ let guard=0;
+ while(plan.getPendingCount()>0&&guard++<100){
+  const changed=plan.updateBudgeted(1750,0,{maxBuilds:4,maxTransientGeometryBytes:cap});
+  assert.ok(changed.length<=4);
+  assert.ok(plan.getStats().lastUpdate.estimatedPeakGeometryBytes<=cap);
+ }
+ assert.equal(plan.getPendingCount(),0,'terrain replacements must converge under a reusable transient-memory headroom cap');
+});
+
+test('transient terrain memory pressure defers promotions without corrupting active chunks and retries when headroom returns',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:2000,chunkSize:500,segments:[32,16,8,4],thresholds:[600,1200,1800]});
+ const activeBytes=plan.getStats().activeGeometryBytes;
+ const blocked=plan.updateBudgeted(1750,0,{maxBuilds:2,maxTransientGeometryBytes:activeBytes});
+ assert.equal(blocked.length,0);
+ assert.ok(plan.getPendingCount()>0);
+ assert.equal(plan.getStats().lastUpdate.transientBudgetBlocked,true);
+ assert.equal(plan.getStats().lastUpdate.estimatedPeakGeometryBytes,activeBytes);
+ const retry=plan.updateBudgeted(1750,0,{maxBuilds:2,maxTransientGeometryBytes:activeBytes+plan.getStats().maxChunkGeometryBytes});
+ assert.ok(retry.length>0);
+ assert.ok(plan.getStats().lastUpdate.estimatedPeakGeometryBytes<=activeBytes+plan.getStats().maxChunkGeometryBytes);
+});
+
+test('transient terrain memory budget rejects invalid limits',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:1000,chunkSize:500});
+ for(const value of [0,-1,NaN,-Infinity])assert.throws(()=>plan.updateBudgeted(0,0,{maxTransientGeometryBytes:value}),RangeError);
+ assert.doesNotThrow(()=>plan.updateBudgeted(0,0,{maxTransientGeometryBytes:Infinity}));
+});

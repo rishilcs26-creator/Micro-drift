@@ -96,7 +96,7 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
  // allocation and seed relaxation only from chunks whose sampled target changed.
  const relaxationQueue=new Int32Array(columns*columns),relaxationQueued=new Uint8Array(columns*columns);
  let relaxationInitialized=false,lastRelaxationStats=Object.freeze({visitedCount:0,enqueuedCount:0,maxPendingCount:0,queueCapacity:columns*columns});
- let lastUpdate=Object.freeze({mode:'initial',requestedCandidateCount:0,builtChunkCount:0,builtGeometryBytes:0,skippedForByteBudgetCount:0,deferredChunkCount:0,minimumDeferredGeometryBytes:null,budgetBlocked:false,maxBuilds:0,maxBuildBytes:null,unlimitedByteBudget:true,neighbourRelaxationVisitedCount:0,neighbourRelaxationEnqueueCount:0,neighbourRelaxationMaxPendingCount:0,neighbourRelaxationQueueCapacity:columns*columns});
+ let lastUpdate=Object.freeze({mode:'initial',requestedCandidateCount:0,builtChunkCount:0,builtGeometryBytes:0,skippedForByteBudgetCount:0,skippedForTransientBudgetCount:0,deferredChunkCount:0,minimumDeferredGeometryBytes:null,minimumDeferredTransientGeometryBytes:null,budgetBlocked:false,transientBudgetBlocked:false,maxBuilds:0,maxBuildBytes:null,maxTransientGeometryBytes:null,estimatedPeakGeometryBytes:0,unlimitedByteBudget:true,neighbourRelaxationVisitedCount:0,neighbourRelaxationEnqueueCount:0,neighbourRelaxationMaxPendingCount:0,neighbourRelaxationQueueCapacity:columns*columns});
  function relaxDesiredNeighbours(seedCount){
   const count=columns*columns;
   let head=0,tail=seedCount%count,pending=seedCount,visitedCount=0,enqueuedCount=seedCount,maxPendingCount=pending;
@@ -157,28 +157,35 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
   lastUpdate=Object.freeze({mode:'unbudgeted',requestedCandidateCount:candidates.length,builtChunkCount:changed.length,builtGeometryBytes:builtBytes,skippedForByteBudgetCount:0,deferredChunkCount:0,minimumDeferredGeometryBytes:null,budgetBlocked:false,maxBuilds:candidates.length,maxBuildBytes:null,unlimitedByteBudget:true,neighbourRelaxationVisitedCount:lastRelaxationStats.visitedCount,neighbourRelaxationEnqueueCount:lastRelaxationStats.enqueuedCount,neighbourRelaxationMaxPendingCount:lastRelaxationStats.maxPendingCount,neighbourRelaxationQueueCapacity:lastRelaxationStats.queueCapacity});
   return changed;
  }
- function updateBudgeted(x,z,{maxBuilds=2,maxBuildBytes=Infinity,maxMillisecondsPerTick=Infinity,now=defaultNow}={}){
+ function updateBudgeted(x,z,{maxBuilds=2,maxBuildBytes=Infinity,maxTransientGeometryBytes=Infinity,maxMillisecondsPerTick=Infinity,now=defaultNow}={}){
   if(!Number.isFinite(x)||!Number.isFinite(z))return [];
   if(!Number.isInteger(maxBuilds)||maxBuilds<1||maxBuilds>100)throw new RangeError('Terrain LOD maxBuilds must be an integer from 1 to 100');
   if(!(maxBuildBytes===Infinity||(Number.isFinite(maxBuildBytes)&&maxBuildBytes>0)))throw new RangeError('Terrain LOD maxBuildBytes must be positive and finite, or Infinity');
+  if(!(maxTransientGeometryBytes===Infinity||(Number.isFinite(maxTransientGeometryBytes)&&maxTransientGeometryBytes>0)))throw new RangeError('Terrain LOD maxTransientGeometryBytes must be positive and finite, or Infinity');
   if(!(maxMillisecondsPerTick===Infinity||(Number.isFinite(maxMillisecondsPerTick)&&maxMillisecondsPerTick>0))||typeof now!=='function')throw new RangeError('Terrain LOD wall-time budget must be positive and finite, or Infinity, with a clock function');
   let lastClock=now();
   if(!Number.isFinite(lastClock))throw new RangeError('Terrain LOD clock must return finite monotonic milliseconds');
   const startedAt=lastClock,readClock=()=>{const value=now();if(!Number.isFinite(value))throw new RangeError('Terrain LOD clock must return finite monotonic milliseconds');lastClock=Math.max(lastClock,value);return lastClock;};
   const candidates=collectDesired(x,z),changed=[];
-  let builtBytes=0,skippedForByteBudgetCount=0,minimumDeferredGeometryBytes=Infinity,wallTimeDeferredChunkCount=0;
+  let builtBytes=0,skippedForByteBudgetCount=0,skippedForTransientBudgetCount=0,minimumDeferredGeometryBytes=Infinity,minimumDeferredTransientGeometryBytes=Infinity,wallTimeDeferredChunkCount=0;
+  let activeGeometryBytes=0;
+  for(const lod of current.values())activeGeometryBytes+=geometryBytes(lod);
+  let estimatedPeakGeometryBytes=activeGeometryBytes;
   for(const candidate of candidates){
    if(changed.length>=maxBuilds)break;
-   if(readClock()-startedAt>=maxMillisecondsPerTick){wallTimeDeferredChunkCount=candidates.length-changed.length-skippedForByteBudgetCount;break;}
+   if(readClock()-startedAt>=maxMillisecondsPerTick){wallTimeDeferredChunkCount=candidates.length-changed.length-skippedForByteBudgetCount-skippedForTransientBudgetCount;break;}
    const candidateBytes=geometryBytes(candidate.lod);
    if(builtBytes+candidateBytes>maxBuildBytes){skippedForByteBudgetCount++;minimumDeferredGeometryBytes=Math.min(minimumDeferredGeometryBytes,candidateBytes);continue;}
+   const candidatePeakBytes=activeGeometryBytes+builtBytes+candidateBytes;
+   if(candidatePeakBytes>maxTransientGeometryBytes){skippedForTransientBudgetCount++;minimumDeferredTransientGeometryBytes=Math.min(minimumDeferredTransientGeometryBytes,candidatePeakBytes);continue;}
    const rebuilt=buildChunk(candidate.id,candidate.cx,candidate.cz,candidate.lod);
    current.set(candidate.id,candidate.lod);
    changed.push(rebuilt);
    builtBytes+=candidateBytes;
+   estimatedPeakGeometryBytes=Math.max(estimatedPeakGeometryBytes,activeGeometryBytes+builtBytes);
   }
-  const elapsedMilliseconds=readClock()-startedAt,deferredChunkCount=candidates.length-changed.length,budgetBlocked=deferredChunkCount>0&&changed.length===0&&skippedForByteBudgetCount>0;
-  lastUpdate=Object.freeze({mode:'budgeted',requestedCandidateCount:candidates.length,builtChunkCount:changed.length,builtGeometryBytes:builtBytes,skippedForByteBudgetCount,wallTimeDeferredChunkCount,deferredChunkCount,minimumDeferredGeometryBytes:Number.isFinite(minimumDeferredGeometryBytes)?minimumDeferredGeometryBytes:null,budgetBlocked,maxBuilds,maxBuildBytes:Number.isFinite(maxBuildBytes)?maxBuildBytes:null,unlimitedByteBudget:maxBuildBytes===Infinity,maxMillisecondsPerTick:Number.isFinite(maxMillisecondsPerTick)?maxMillisecondsPerTick:null,unlimitedWallTimeBudget:maxMillisecondsPerTick===Infinity,elapsedMilliseconds,wallTimeBudgetExceeded:wallTimeDeferredChunkCount>0,neighbourRelaxationVisitedCount:lastRelaxationStats.visitedCount,neighbourRelaxationEnqueueCount:lastRelaxationStats.enqueuedCount,neighbourRelaxationMaxPendingCount:lastRelaxationStats.maxPendingCount,neighbourRelaxationQueueCapacity:lastRelaxationStats.queueCapacity});
+  const elapsedMilliseconds=readClock()-startedAt,deferredChunkCount=candidates.length-changed.length,budgetBlocked=deferredChunkCount>0&&changed.length===0&&skippedForByteBudgetCount>0,transientBudgetBlocked=deferredChunkCount>0&&changed.length===0&&skippedForTransientBudgetCount>0;
+  lastUpdate=Object.freeze({mode:'budgeted',requestedCandidateCount:candidates.length,builtChunkCount:changed.length,builtGeometryBytes:builtBytes,skippedForByteBudgetCount,skippedForTransientBudgetCount,wallTimeDeferredChunkCount,deferredChunkCount,minimumDeferredGeometryBytes:Number.isFinite(minimumDeferredGeometryBytes)?minimumDeferredGeometryBytes:null,minimumDeferredTransientGeometryBytes:Number.isFinite(minimumDeferredTransientGeometryBytes)?minimumDeferredTransientGeometryBytes:null,budgetBlocked,transientBudgetBlocked,maxBuilds,maxBuildBytes:Number.isFinite(maxBuildBytes)?maxBuildBytes:null,maxTransientGeometryBytes:Number.isFinite(maxTransientGeometryBytes)?maxTransientGeometryBytes:null,estimatedPeakGeometryBytes,unlimitedByteBudget:maxBuildBytes===Infinity,maxMillisecondsPerTick:Number.isFinite(maxMillisecondsPerTick)?maxMillisecondsPerTick:null,unlimitedWallTimeBudget:maxMillisecondsPerTick===Infinity,elapsedMilliseconds,wallTimeBudgetExceeded:wallTimeDeferredChunkCount>0,neighbourRelaxationVisitedCount:lastRelaxationStats.visitedCount,neighbourRelaxationEnqueueCount:lastRelaxationStats.enqueuedCount,neighbourRelaxationMaxPendingCount:lastRelaxationStats.maxPendingCount,neighbourRelaxationQueueCapacity:lastRelaxationStats.queueCapacity});
   return changed;
  }
  function getCurrentLod(id){return current.get(id);}

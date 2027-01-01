@@ -43,7 +43,7 @@ test('regional terrain uses player-centred multi-resolution chunks over the shar
  assert.match(main,/createMspTerrainLodLifecycle\(\{mapId:map\.id,initialChunks:getOpenWorldRuntimeState\(\)\.terrainLod\.chunks,applyChunk:applyTerrainChunk/);
  assert.match(main,/return previousGeometry/);
  assert.match(main,/getOpenWorldRuntimeState\(\)\.terrainLod\.updateBudgeted\(sim\.x,sim\.z,OPEN_WORLD_TERRAIN_LOD_BUILD_BUDGET\)/);
- assert.match(main,/OPEN_WORLD_TERRAIN_LOD_BUILD_BUDGET=Object\.freeze\(\{maxBuilds:2,maxBuildBytes:4718592,maxMillisecondsPerTick:3\}\)/);
+ assert.match(main,/OPEN_WORLD_TERRAIN_LOD_BUILD_BUDGET=Object\.freeze\(\{maxBuilds:2,maxBuildBytes:4718592,maxTransientGeometryBytes:67108864,maxMillisecondsPerTick:3\}\)/);
  assert.match(main,/baseHeightAt:getOpenWorldRuntimeState\(\)\.terrainHeightSampler/);
  assert.match(main,/terrainHeightAt:sampleOpenWorldGroundHeight/);
 });

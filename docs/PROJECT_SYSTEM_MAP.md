@@ -2739,3 +2739,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Added deterministic low-profile forest-floor patches around established tree canopies. Patch distribution is weighted by local canopy cover, with destination-specific leaf-litter, duff and moss palettes; placement is bounded by regional extent, road and district clearances, minimum spacing, and slope/height validation.
 - Every accepted patch retains its sampled terrain elevation and canopy-cover datum. Shared low-poly geometry is instanced in 500m cells and enters the existing vegetation visibility/LOD path; no per-patch scene nodes, collision bodies or gameplay test cars are introduced.
 - Regression covers deterministic placement, canopy association, destination palettes, road/district clearance, spacing, terrain conformity, steep/invalid sample rejection, regional bounds and runtime instancing integration. Target-PC visual inspection and GPU/startup profiling remain outstanding.
+
+
+## Build 322: terrain LOD transient-memory headroom
+
+- Extends budgeted terrain LOD replacement scheduling with an optional hard cap on staged geometry memory. The planner accounts for currently active chunk buffers plus replacement buffers already built in the current batch before allocating another replacement.
+- This addresses the temporary overlap required by the scene lifecycle, which uploads a new terrain LOD before releasing the previous resident geometry to avoid a visible terrain hole. The cap is separate from per-tick build-byte and chunk-count limits.
+- The live open-world runtime configures a 64 MiB typed-array geometry staging ceiling alongside its existing two-chunk, 4.5 MiB build-byte and 3 ms scheduling budgets. Candidates that exceed transient headroom remain pending; smaller replacements may still proceed, and deferred work retries on later ticks when capacity is available. Telemetry reports the estimated peak staged geometry bytes, skipped candidate count, minimum required peak, and whether transient headroom blocked the batch.
+- Regression covers bounded staged-memory peaks, retry after memory pressure, convergence across multiple ticks and invalid budget rejection. The accounting covers planner-owned typed-array geometry buffers; it is not a measurement of total browser/GPU memory or driver overhead.
+- No terrain elevations, map content, road geometry, original vehicle GLBs, wheel articulation or gameplay QA agents are changed. Target-PC memory/GPU profiling remains required.
