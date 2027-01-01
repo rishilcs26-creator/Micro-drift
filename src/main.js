@@ -1658,8 +1658,10 @@ function buildWorld() {
             const offset=radial*(blade%2===0?1:-1);
             const x=tuft.x+Math.cos(angle)*offset,z=tuft.z+Math.sin(angle)*offset;
             const ground=sampleOpenWorldGroundHeight(x,z);
-            treeTransform.position.set(x,ground+.36*groundCoverProfile.height*tuft.scale,z);
-            treeTransform.rotation.set(0,angle,0);
+            grassNormal.set(tuft.normalX,tuft.normalY,tuft.normalZ).normalize();
+            const lift=.36*groundCoverProfile.height*tuft.scale;
+            treeTransform.position.set(x+grassNormal.x*lift,ground+grassNormal.y*lift,z+grassNormal.z*lift);
+            treeTransform.quaternion.setFromUnitVectors(grassUp,grassNormal);treeTransform.rotateY(angle);
             treeTransform.scale.set(1,tuft.scale*(blade%2===0?1:.82),1);
             treeTransform.updateMatrix();grassMesh.setMatrixAt(bladeIndex,treeTransform.matrix);
             grassColor.setHex(groundCoverProfile.palette[tuft.variant]);
