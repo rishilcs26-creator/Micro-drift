@@ -209,6 +209,7 @@ import { createDistantMountainRangePlan, getDistantMountainHeightRange } from '.
 import { createContinuousMountainBeltPlan, sampleContinuousMountainBeltHeight } from './openWorldMountainBelt.js?v=foothill-transition-1';
 import { createMountainRockStrataPlan } from './openWorldMountainRockStrata.js?v=build-348-slope-aware-contact-1';
 import { createMountainCliffTransitionPlan } from './openWorldMountainCliffTransitions.js?v=build-348-slope-aware-contact-1';
+import { createMountainSurfaceLayerColors } from './openWorldMountainSurfaceLayers.js?v=build-349-slope-altitude-geology-1';
 import { createOpenWorldMountainCliffColliders } from './openWorldMountainCliffCollision.js?v=build-480-mountain-cliff-collision-1';
 import { createOpenWorldRoadsideColliders } from './openWorldRoadsideCollision.js?v=build-481-roadside-infrastructure-collisions-2';
 import { createMountainEcologyPlan } from './openWorldMountainEcology.js?v=build-337-topographic-shelter-ecotones-1';
@@ -1939,8 +1940,10 @@ function buildWorld() {
     // Instanced peaks add silhouette depth without shadows, colliders or per-peak draw calls.
     const mountainGeometry=new THREE.BufferGeometry();
     mountainGeometry.setAttribute('position',new THREE.Float32BufferAttribute(mountainBelt.positions,3));
-    mountainGeometry.setIndex(mountainBelt.indices);mountainGeometry.computeVertexNormals();mountainGeometry.computeBoundingSphere();
-    const mountainMaterial=mat(mountainProfile.mountainColor,.98,0);
+    mountainGeometry.setIndex(mountainBelt.indices);mountainGeometry.computeVertexNormals();
+    const mountainSurfaceLayers=createMountainSurfaceLayerColors({positions:mountainBelt.positions,indices:mountainBelt.indices,mountainColor:mountainProfile.mountainColor,rockColor:mountainProfile.rockColor,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+1849});
+    mountainGeometry.setAttribute('color',new THREE.Float32BufferAttribute(mountainSurfaceLayers.colors,3));mountainGeometry.computeBoundingSphere();
+    const mountainMaterial=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.98,metalness:0});
     const mountainMesh=new THREE.Mesh(mountainGeometry,mountainMaterial);
     mountainMesh.name='open-world-continuous-mountain-belt';mountainMesh.castShadow=false;mountainMesh.receiveShadow=true;scene.add(mountainMesh);
     // Exposed rock bands add geological structure to selected mountain-facing slopes.
