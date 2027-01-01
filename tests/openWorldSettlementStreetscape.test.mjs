@@ -58,10 +58,9 @@ test('renderer builds tactile tiles and raised studs with two instanced batches'
  const end=main.indexOf('settlementStreetscapeReport=',start);
  assert.ok(start>=0&&end>start);
  const section=main.slice(start,end);
- assert.match(section,/new THREE\\.InstancedMesh/);
- assert.match(section,/tactileTileBatch=new THREE\\.InstancedMesh/);
- assert.match(section,/tactileStudBatch=new THREE\\.InstancedMesh/);
- assert.match(section,/tactileTileBatch\\.instanceMatrix\\.needsUpdate=true/);
- assert.match(section,/tactileStudBatch\\.instanceMatrix\\.needsUpdate=true/);
- assert.match(section,/scene\\.add\\(tactileTileBatch,tactileStudBatch\\)/);
+ for(const token of [
+  'new THREE.InstancedMesh','tactileTileBatch=new THREE.InstancedMesh',
+  'tactileStudBatch=new THREE.InstancedMesh','tactileTileBatch.instanceMatrix.needsUpdate=true',
+  'tactileStudBatch.instanceMatrix.needsUpdate=true','scene.add(tactileTileBatch,tactileStudBatch)'
+ ])assert.ok(section.includes(token),'missing renderer integration: '+token);
 });
