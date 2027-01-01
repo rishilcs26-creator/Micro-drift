@@ -2231,26 +2231,26 @@ function buildWorld() {
         const ground=sampleOpenWorldGroundHeight(storefront.x,storefront.z),base=Number.isFinite(ground)?ground:0;
         const c=Math.cos(storefront.yaw),s=Math.sin(storefront.yaw);
         const point=(along,front)=>[storefront.x+along*s+front*c,storefront.z+along*c-front*s];
-        const [signX,signZ]=point(0,storefront.depth*.5+.22);
+        const [signX,signZ]=point(0,storefront.frontOffset+.22);
         addBox(detailGroup,storefront.signWidth,storefront.signHeight,.22,storefrontSign,
           signX,base+storefront.signY,signZ,0,storefront.yaw,0);
         addBox(detailGroup,storefront.signWidth+.28,.14,.28,storefrontTrim,
           signX,base+storefront.signY+storefront.signHeight*.5+.08,signZ,0,storefront.yaw,0);
         for(const display of storefront.displays){
-          const [wx,wz]=point(display.along,storefront.depth*.5+.3);
+          const [wx,wz]=point(display.along,storefront.frontOffset+.3);
           addBox(detailGroup,display.width,display.height,.16,storefrontGlass,
             wx,base+display.centerY,wz,0,storefront.yaw,0);
           for(const side of [-1,1]){
-            const [px,pz]=point(display.along+side*(display.width*.5+.07),storefront.depth*.5+.31);
+            const [px,pz]=point(display.along+side*(display.width*.5+.07),storefront.frontOffset+.31);
             addBox(detailGroup,.14,display.height+.18,.2,storefrontTrim,
               px,base+display.centerY,pz,0,storefront.yaw,0);
           }
-          const [sillX,sillZ]=point(display.along,storefront.depth*.5+.32);
+          const [sillX,sillZ]=point(display.along,storefront.frontOffset+.32);
           addBox(detailGroup,display.width+.28,.14,.24,storefrontTrim,
             sillX,base+display.centerY-display.height*.5-.08,sillZ,0,storefront.yaw,0);
         }
         for(const pier of storefront.piers){
-          const [px,pz]=point(pier.along,storefront.depth*.5+.18);
+          const [px,pz]=point(pier.along,storefront.frontOffset+.18);
           addBox(detailGroup,.24,pier.height,.28,storefrontPier,
             px,base+pier.centerY,pz,0,storefront.yaw,0);
         }
