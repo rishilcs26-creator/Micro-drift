@@ -15,6 +15,6 @@ test('cut banks and exposed strata share one versioned bank-profile implementati
  const geology=fs.readFileSync(new URL('../src/roadCutGeology.js',import.meta.url),'utf8');
  assert.match(source,/openWorldRoadCuttings\.js\?v=build-286-shared-road-cut-profile-1/);
  assert.match(source,/roadCutGeology\.js\?v=build-286-shared-road-cut-profile-1/);
- assert.match(geology,/import \{ sampleRoadCutBankProfile \} from '\.\/openWorldRoadCuttings\.js'/);
+ assert.match(geology,/import \{ sampleRoadCutBankProfile \} from '\.\/openWorldRoadCuttings\.js\?v=build-286-shared-road-cut-profile-1'/);
  assert.match(source,/createRoadCutGeologyPlan\(trackData\.roads,\{[^}]*seed:Object\.keys\(ACTIVE_MAPS\)\.indexOf\(map\.id\)\+101[^}]*heightAt:apron\.heightAt,baseOffset:-\.115/);
 });
