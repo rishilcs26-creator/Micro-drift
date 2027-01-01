@@ -14,10 +14,15 @@ export function createOpenWorldRockLichenPlan({rocks=[],seed=1,destinationId='de
    // Outcrop instances are centred at ground + 0.72 * scaleY. Place colonies
    // on the upper exposed face in parent-local space, then apply the exact
    // XYZ Euler transform used by the parent InstancedMesh.
-   const localRadius=.25+radius*.2,localAngle=angle;
+   const localAngle=angle;
+   const localHeight=.29+unit(h^0x85ebca6b)*.16*coverage;
+   const ly=rock.scaleY*localHeight;
+   // Match the tapered upper profile of the shared outcrop mesh (0.67 at
+   // local y=0.23 to 0.38 at local y=0.47); seed just outside that surface.
+   const surfaceRadius=.67+((localHeight-.23)/(.47-.23))*(.38-.67);
+   const localRadius=surfaceRadius*(.96+unit(h^0x27d4eb2d)*.035);
    const lx=Math.cos(localAngle)*rock.scaleX*localRadius;
    const lz=Math.sin(localAngle)*rock.scaleZ*localRadius;
-   const ly=rock.scaleY*(.34+unit(h^0x85ebca6b)*.08);
    const tiltX=rock.tiltX||0,tiltZ=rock.tiltZ||0,yaw=rock.rotation||0;
    const sx=Math.sin(tiltX),cx=Math.cos(tiltX),sy=Math.sin(yaw),cy=Math.cos(yaw),sz=Math.sin(tiltZ),cz=Math.cos(tiltZ);
    // Match THREE.Euler('XYZ'): R = Rx * Ry * Rz.
