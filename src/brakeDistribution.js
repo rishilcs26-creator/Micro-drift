@@ -14,7 +14,7 @@ export function distributeBrakeForces({
  const cleanLoads=Array.from({length:4},(_,i)=>Math.max(.001,safe(loads?.[i],.25)));
  const totalLoad=cleanLoads.reduce((sum,value)=>sum+value,0);
  const normalized=cleanLoads.map(value=>value/totalLoad);
- const requested=maximum*pedal,wheelForces=[0,0,0,0],wheelDemand=[0,0,0,0];
+ const requested=maximum*pedal,wheelForces=[0,0,0,0],wheelDemand=[0,0,0,0],wheelForceDemand=[0,0,0,0];
  const wheelCapacities=[0,0,0,0],wheelLateralDemand=[0,0,0,0];
  const frontLoad=normalized[1]+normalized[3],rearLoad=normalized[0]+normalized[2];
  const fadeAt=index=>clamp(1-Math.max(0,safe(temperatures?.[index],22)-360)/540*.42,.58,1);
@@ -40,12 +40,13 @@ export function distributeBrakeForces({
    const remainingLongitudinal=Math.sqrt(Math.max(0,contactCapacity*contactCapacity-lateralDemand*lateralDemand));
    wheelCapacities[index]=remainingLongitudinal;wheelLateralDemand[index]=lateralDemand;
    wheelDemand[index]=requested*axle.share*loadShare*fade;
-   wheelForces[index]=Math.min(wheelDemand[index]*clamp(safe(pressureScales?.[index],1),0,1),remainingLongitudinal);
+   wheelForceDemand[index]=wheelDemand[index]*clamp(safe(pressureScales?.[index],1),0,1);
+   wheelForces[index]=Math.min(wheelForceDemand[index],remainingLongitudinal);
   }
  }
  return Object.freeze({
   frontBias:bias,effectiveFrontBias,thermalBiasAdjustment,frontAxleFade,rearAxleFade,totalForce:wheelForces.reduce((sum,value)=>sum+value,0),
-  wheelForces:Object.freeze(wheelForces),wheelDemand:Object.freeze(wheelDemand),
+  wheelForces:Object.freeze(wheelForces),wheelDemand:Object.freeze(wheelDemand),wheelForceDemand:Object.freeze(wheelForceDemand),
   wheelCapacities:Object.freeze(wheelCapacities),wheelLateralDemand:Object.freeze(wheelLateralDemand),
   wheelFade:Object.freeze(temperatures.map(temp=>clamp(1-Math.max(0,safe(temp,22)-360)/540*.42,.58,1)))
  });

@@ -34,6 +34,7 @@ export function distributeDriveTorque({
  shares[0]=Math.max(0,shares[0]-vectoringBias);shares[1]=Math.max(0,shares[1]+vectoringBias);
  const shareTotal=shares[0]+shares[1];if(shareTotal>1e-9){shares[0]/=shareTotal;shares[1]/=shareTotal;}
  const forces=shares.map(v=>delivered*v);
+ const requestedWheelForces=[Math.sign(request)*Math.abs(request)*shares[0],0,Math.sign(request)*Math.abs(request)*shares[1],0];
  for(let i=0;i<2;i++)if(forces[i]>capacities[i]){
   const excess=forces[i]-capacities[i];forces[i]=capacities[i];
   forces[1-i]=Math.min(capacities[1-i],forces[1-i]+excess);
@@ -41,6 +42,10 @@ export function distributeDriveTorque({
  const total=forces[0]+forces[1];
  const rearShares=total>1e-9?forces.map(v=>v/total):[.5,.5];
  const wheelForces=[Math.sign(request)*forces[0],0,Math.sign(request)*forces[1],0];
- return Object.freeze({wheelForces:Object.freeze(wheelForces),wheelCapacities:Object.freeze([capacities[0],0,capacities[1],0]),
+ // The differential can transfer torque to the opposite rear tyre after a
+ // corner reaches its limit; report the resulting axle-side demand, not a
+ // stale pre-transfer share that would falsely brake the receiving wheel.
+ const wheelForceDemand=requestedWheelForces.map((demand,index)=>Math.sign(request)*Math.max(Math.abs(demand),Math.abs(wheelForces[index])));
+ return Object.freeze({wheelForces:Object.freeze(wheelForces),wheelForceDemand:Object.freeze(wheelForceDemand),wheelCapacities:Object.freeze([capacities[0],0,capacities[1],0]),
   rearShares:Object.freeze(rearShares),totalForce:total,differentialLock:lock,differentialLockTarget:lockTarget,differentialLockSpeedFactor:lockMap.speedFactor,torqueVectoringBias:vectoringBias});
 }
