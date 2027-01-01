@@ -25,7 +25,7 @@ export function createOpenWorldTreeRootPlan({trees=[],roads=[],districts=[],seed
    for(let k=0;k<2;k++){
     const a=points[k],b=points[k+1],dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,length3d=Math.hypot(dx,dy,dz),width=(.12+unit(q^((k+1)*0x27d4eb2d))*.085)*tree.scale*(1-k*.24);
     if(length3d<.18)continue;
-    candidates.push(Object.freeze({x:(a.x+b.x)*.5,y:(a.y+b.y)*.5,z:(a.z+b.z)*.5,dx,dy,dz,length:length3d,radiusTop:width*.38,radiusBottom:width,color:palette[hash(i,j+k,seed^0x165667b1)%palette.length],treeIndex:i,spoke:j,segment:k,slope:Math.max(a.slope,b.slope),rank:hash(i*7+j,k,seed)}));
+    candidates.push(Object.freeze({x:(a.x+b.x)*.5,y:(a.y+b.y)*.5,z:(a.z+b.z)*.5,dx,dy,dz,length:length3d,radiusTop:width*.5,radiusBottom:width,color:palette[hash(i,j+k,seed^0x165667b1)%palette.length],treeIndex:i,spoke:j,segment:k,slope:Math.max(a.slope,b.slope),rank:hash(i*7+j,k,seed)}));
    }
   }
  }
