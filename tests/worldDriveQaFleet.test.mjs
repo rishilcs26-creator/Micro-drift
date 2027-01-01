@@ -287,3 +287,17 @@ test('wheel-contact surfaces and collision provenance are normalized, bounded, a
  assert.throws(()=>createWorldDriveQaFleet({mapIds:['contact-audit'],agentsPerMap:2,stepAgent:()=>({}),checkpointData:overWheelCap}),/checkpoint/);
  assert.throws(()=>createWorldDriveQaFleet({mapIds:['contact-audit'],agentsPerMap:2,stepAgent:()=>({}),checkpointData:overCollisionCap}),/checkpoint/);
 });
+
+test('QA fleet separately tracks off-road spatial coverage and restores it from checkpoints',()=>{
+ const options={mapIds:['ridge'],agentsPerMap:2,maxStepsPerTick:2,cellSize:10,stepAgent:({agentIndex})=>({x:agentIndex*35,z:0,finite:true,offRoad:true})};
+ const fleet=createWorldDriveQaFleet(options);fleet.step();
+ const map=fleet.snapshot().maps[0];
+ assert.equal(map.offRoadSteps,2);
+ assert.equal(map.offRoadCoverageCells,2);
+ assert.equal(map.routeCoverageCells,0,'off-road survey cells are not misreported as route coverage');
+ const telemetry=fleet.agentTelemetry();
+ assert.equal(telemetry.reduce((sum,agent)=>sum+agent.offRoadCoverageCells,0),2);
+ const restored=createWorldDriveQaFleet({...options,checkpointData:fleet.checkpoint()});
+ assert.deepEqual(restored.snapshot(),fleet.snapshot());
+ assert.deepEqual(restored.agentTelemetry(),fleet.agentTelemetry());
+});
