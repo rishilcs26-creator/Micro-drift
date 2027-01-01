@@ -1,11 +1,12 @@
+import { sampleContinuousMountainBeltSurface } from './openWorldMountainSurface.js?v=exact-mountain-surface-1';
 // Dark wet-rock waterlines and restrained foam crescents conforming to the sampled pool banks.
 const hash=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return(x-Math.floor(x))*2-1;};
 const unit=n=>hash(n)*.5+.5;
-export function createMountainPoolWetRockPlan({pools=[],seed=1,maxPatches=4,segments=24,foam=true,terrainHeightAt=null}={}){
- if(!Array.isArray(pools)||!Number.isFinite(seed)||!Number.isInteger(maxPatches)||maxPatches<0||maxPatches>6||!Number.isInteger(segments)||segments<12||segments>48||typeof foam!=='boolean'||(terrainHeightAt!==null&&typeof terrainHeightAt!=='function'))throw new RangeError('Mountain wet-rock settings are invalid');
+export function createMountainPoolWetRockPlan({pools=[],seed=1,maxPatches=4,segments=24,foam=true,terrainHeightAt=null,terrainSurfacePlan=null}={}){
+ if(!Array.isArray(pools)||!Number.isFinite(seed)||!Number.isInteger(maxPatches)||maxPatches<0||maxPatches>6||!Number.isInteger(segments)||segments<12||segments>48||typeof foam!=='boolean'||(terrainHeightAt!==null&&typeof terrainHeightAt!=='function')||(terrainSurfacePlan!==null&&(!terrainSurfacePlan||typeof terrainSurfacePlan!=='object')))throw new RangeError('Mountain wet-rock settings are invalid');
  const valid=pools.filter(p=>p&&[p.x,p.y,p.z,p.rx,p.rz,p.angle].every(Number.isFinite)&&p.rx>=5&&p.rz>=4);
  const wetPositions=[],wetIndices=[],foamPositions=[],foamIndices=[];let sampledBankVertices=0,invalidBankSamples=0;
- const sample=(x,z,fallback)=>{if(!terrainHeightAt)return fallback;const y=terrainHeightAt(x,z);if(Number.isFinite(y)){sampledBankVertices++;return y;}invalidBankSamples++;return fallback;};
+ const sample=(x,z,fallback)=>{const surface=terrainSurfacePlan?sampleContinuousMountainBeltSurface(terrainSurfacePlan,x,z):null,y=surface?surface.height:terrainHeightAt?terrainHeightAt(x,z):fallback;if(Number.isFinite(y)){if(terrainSurfacePlan||terrainHeightAt)sampledBankVertices++;return y;}if(terrainSurfacePlan||terrainHeightAt)invalidBankSamples++;return fallback;};
  const selected=valid.slice(0,maxPatches);
  selected.forEach((pool,i)=>{
   const base=wetPositions.length/3,ca=Math.cos(pool.angle),sa=Math.sin(pool.angle);

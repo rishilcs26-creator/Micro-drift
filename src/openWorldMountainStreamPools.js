@@ -1,9 +1,10 @@
+import { sampleContinuousMountainBeltSurface } from './openWorldMountainSurface.js?v=exact-mountain-surface-1';
 // Terrain-conforming mountain pools with deterministic, irregular banks.
 const hash=n=>{const x=Math.sin(n*157.31+91.7)*43758.5453;return(x-Math.floor(x))*2-1;};
 const unit=n=>hash(n)*.5+.5;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-export function createMountainStreamPoolPlan({paths=[],seed=1,maxPools=4,minRadius=11,maxRadius=24,shoreWidth=3.5,segments=20,terrainHeightAt=null}={}){
- if(!Array.isArray(paths)||!Number.isFinite(seed)||!Number.isInteger(maxPools)||maxPools<0||maxPools>6||![minRadius,maxRadius,shoreWidth].every(Number.isFinite)||minRadius<5||maxRadius<minRadius||maxRadius>35||shoreWidth<1||shoreWidth>8||!Number.isInteger(segments)||segments<12||segments>32||(terrainHeightAt!==null&&typeof terrainHeightAt!=='function'))throw new RangeError('Mountain pool settings are invalid');
+export function createMountainStreamPoolPlan({paths=[],seed=1,maxPools=4,minRadius=11,maxRadius=24,shoreWidth=3.5,segments=20,terrainHeightAt=null,terrainSurfacePlan=null}={}){
+ if(!Array.isArray(paths)||!Number.isFinite(seed)||!Number.isInteger(maxPools)||maxPools<0||maxPools>6||![minRadius,maxRadius,shoreWidth].every(Number.isFinite)||minRadius<5||maxRadius<minRadius||maxRadius>35||shoreWidth<1||shoreWidth>8||!Number.isInteger(segments)||segments<12||segments>32||(terrainHeightAt!==null&&typeof terrainHeightAt!=='function')||(terrainSurfacePlan!==null&&(!terrainSurfacePlan||typeof terrainSurfacePlan!=='object')))throw new RangeError('Mountain pool settings are invalid');
  const pools=[];
  for(let i=0;i<Math.min(paths.length,maxPools);i++){
   const path=paths[i];if(!path||!Array.isArray(path.points)||path.points.length<5||!Number.isFinite(path.width)||path.width<=0)continue;
@@ -23,7 +24,7 @@ export function createMountainStreamPoolPlan({paths=[],seed=1,maxPools=4,minRadi
    const bankRadii=[1.015,1.28,1+pool.shoreWidth/Math.max(pool.rx,pool.rz)],bank=[];
    for(let k=0;k<bankRadii.length;k++){
     const radius=bankRadii[k]*(1+.045*hash(pool.seed+j*7+k*29)),bx=pool.x+c*pool.rx*radius*ca-s*pool.rz*radius*sa,bz=pool.z+c*pool.rx*radius*sa+s*pool.rz*radius*ca;
-    let ground=terrainHeightAt?terrainHeightAt(bx,bz):pool.y-.12;
+    const surface=terrainSurfacePlan?sampleContinuousMountainBeltSurface(terrainSurfacePlan,bx,bz):null;let ground=surface?surface.height:terrainHeightAt?terrainHeightAt(bx,bz):pool.y-.12;
     if(!Number.isFinite(ground)){invalidBankSamples++;ground=pool.y-.12;}else sampledBankVertices++;
     const y=k===0?Math.min(ground,waterY-.12):k===1?ground:ground+.015;
     shorePositions.push(bx,y,bz);bank.push(shorePositions.length/3-1);
@@ -34,5 +35,5 @@ export function createMountainStreamPoolPlan({paths=[],seed=1,maxPools=4,minRadi
    const a=ring[j][k],b=ring[j+1][k],c=ring[j][k+1],d=ring[j+1][k+1];shoreIndices.push(a,b,c,b,d,c);
   }
  }
- return Object.freeze({pools:Object.freeze(pools),waterPositions:Object.freeze(waterPositions),waterIndices:Object.freeze(waterIndices),shorePositions:Object.freeze(shorePositions),shoreIndices:Object.freeze(shoreIndices),poolCount:pools.length,sampledBankVertices,invalidBankSamples,shoreRingCount:3});
+ return Object.freeze({terrainSurfaceSampleCount:terrainSurfacePlan?sampledBankVertices:0,pools:Object.freeze(pools),waterPositions:Object.freeze(waterPositions),waterIndices:Object.freeze(waterIndices),shorePositions:Object.freeze(shorePositions),shoreIndices:Object.freeze(shoreIndices),poolCount:pools.length,sampledBankVertices,invalidBankSamples,shoreRingCount:3});
 }
