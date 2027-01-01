@@ -9,8 +9,8 @@ const paths=[
 ];
 test('builds two continuous offset pavements for every settlement street segment',()=>{
  const plan=createOpenWorldSettlementStreetscape(paths);
- assert.equal(plan.sidewalkCount,6);
- assert.equal(plan.sidewalks.length,6);
+ assert.equal(plan.sidewalkCount,8);
+ assert.equal(plan.sidewalks.length,8);
  const main=plan.sidewalks.filter(x=>x.kind==='settlement-main-street');
  assert.equal(main.length,2);
  assert.ok(main[0].z<0&&main[1].z>0);
