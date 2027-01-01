@@ -154,6 +154,7 @@ import { createOpenWorldSettlementLightingPlan } from './openWorldSettlementLigh
 import { createOpenWorldSettlementFurniturePlan } from './openWorldSettlementFurniture.js?v=build-354-settlement-furniture-1';
 import { createOpenWorldSettlementBusShelterPlan } from './openWorldSettlementBusShelters.js?v=build-374-settlement-bus-shelters-1';
 import { createOpenWorldBusBoardingPadPlan } from './openWorldBusBoardingPads.js?v=build-375-transit-boarding-platforms-1';
+import { createOpenWorldSettlementSignalPlan } from './openWorldSettlementSignals.js?v=build-376-settlement-traffic-signals-1';
 import { createOpenWorldSettlementDrainagePlan } from './openWorldSettlementDrainage.js?v=build-356-settlement-drainage-1';
 import { createOpenWorldSettlementParkingPlan } from './openWorldSettlementParking.js?v=build-357-settlement-curbside-parking-1';
 import { createOpenWorldSettlementMarketStallPlan } from './openWorldSettlementMarketStalls.js?v=build-359-settlement-market-stalls-1';
@@ -2628,6 +2629,24 @@ function buildWorld() {
     getOpenWorldRuntimeState().settlementBoardingPadReport={
       padCount:boardingPads.padCount,truncated:boardingPads.truncated
     };
+    const settlementSignals=createOpenWorldSettlementSignalPlan(openWorldLayout.settlementFabric?.paths||[]);
+    const settlementSignalPoleMaterial=mat(0x30363a,.68,.32),settlementSignalHousingMaterial=mat(0x171d20,.5,.4);
+    const settlementSignalRedMaterial=new THREE.MeshStandardMaterial({color:0x7b1714,emissive:0xe32920,emissiveIntensity:.62,roughness:.38});
+    const settlementSignalAmberMaterial=new THREE.MeshStandardMaterial({color:0x805017,emissive:0xe99a27,emissiveIntensity:.48,roughness:.38});
+    const settlementSignalGreenMaterial=new THREE.MeshStandardMaterial({color:0x174d2b,emissive:0x27a95b,emissiveIntensity:.42,roughness:.38});
+    const settlementSignalStopLineMaterial=mat(0xe8e4d8,.82,0);
+    for(const signal of settlementSignals.signals){
+      const ground=sampleOpenWorldGroundHeight(signal.x,signal.z),base=Number.isFinite(ground)?ground:0;
+      addBox(scene,.16,signal.poleHeight,.16,settlementSignalPoleMaterial,signal.x,base+signal.poleHeight*.5,signal.z,0,signal.yaw,0);
+      addBox(scene,.72,.12,.12,settlementSignalPoleMaterial,signal.x,base+signal.poleHeight-.2,signal.z,0,signal.yaw,0);
+      const headY=base+signal.poleHeight-.78;
+      addBox(scene,signal.headWidth,signal.headHeight,.24,settlementSignalHousingMaterial,signal.x,headY,signal.z,0,signal.yaw,0);
+      const lensX=signal.x+Math.sin(signal.yaw)*.14,lensZ=signal.z+Math.cos(signal.yaw)*.14;
+      for(const [index,material] of [settlementSignalRedMaterial,settlementSignalAmberMaterial,settlementSignalGreenMaterial].entries())
+        addBox(scene,.19,.19,.045,material,lensX,headY+signal.headHeight*.31-index*signal.headHeight*.31,lensZ,0,signal.yaw,0);
+    }
+    for(const line of settlementSignals.stopLines){const ground=sampleOpenWorldGroundHeight(line.x,line.z);addBox(scene,line.width,line.height,line.length,settlementSignalStopLineMaterial,line.x,(Number.isFinite(ground)?ground:0)+.035,line.z,0,line.yaw,0);}
+    getOpenWorldRuntimeState().settlementSignalReport={junctionCount:settlementSignals.junctionCount,signalCount:settlementSignals.signalCount,stopLineCount:settlementSignals.stopLineCount,truncated:settlementSignals.truncated};
     const busShelterRoof=mat(0x46565b,.58,.36),busShelterFrame=mat(0x343b3d,.62,.3);
     const busShelterGlass=mat(0x6c8c91,.22,.52),busShelterSeat=mat(0x70543a,.82,.08);
     for(const shelter of settlementBusShelters.shelters){
