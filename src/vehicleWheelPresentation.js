@@ -16,7 +16,8 @@ export function updateVehicleWheelPresentation({ wheels, sim, state, dt, suspens
   for(let index=0;index<wheels.length;index+=1){
     const entry=wheels[index];
     if(!entry?.mesh||!entry.brakeGlow?.material)continue;
-    entry.mesh.rotation.x+=sim.speed*dt/.28;
+    const wheelAngularVelocity=Number.isFinite(sim.wheelAngularVelocity?.[index])?sim.wheelAngularVelocity[index]:sim.speed/.28;
+    entry.mesh.rotation.x+=wheelAngularVelocity*dt;
     entry.mesh.rotation.y=entry.front?steer*.48:0;
     const suspension=sim.suspension[index];
     entry.mesh.position.y=(entry.mesh.userData.referenceBaseY??.31)+(suspensionTravel*.42-suspension.travel);
