@@ -1,3 +1,10 @@
+## Build 345: runtime wiring for exact mountain stream surfaces
+
+- Passes the active `mountainBelt` mesh plan into the playable world’s stream-detail, natural-pool shore and wet-rock/foam planners. This activates the exact rendered-facet sampler added in the preceding planner milestones rather than leaving those inputs opt-in only.
+- Retains legacy terrain-height callbacks as compatibility fallbacks; the exact surface plan is authoritative for mountain bank/stone placement. Existing stream flow, water surface, pool footprint, waterfall and collision construction remain unchanged.
+- Updates module cache keys so the deployed browser loads the new planner/runtime contract.
+- Adds no autonomous production QA simulation and makes no target-PC visual or GPU performance claim. Runtime visual inspection and target-PC profiling remain outstanding.
+
 ## Build 344: exact-facet mountain stream-bank conformity
 
 - Extends the shared exact mountain triangle sampler to stream detail bank ribbons and rounded bank-stone ground placement through an optional `terrainSurfacePlan` input. Sampled bank and stone elevations now follow the same rendered terrain facets used by the mountain mesh.
