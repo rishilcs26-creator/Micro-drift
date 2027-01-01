@@ -7,8 +7,8 @@ const rgb=hex=>[(hex>>16)&255,(hex>>8)&255,hex&255].map(linear);
 const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 export function createOpenWorldRockOutcropGeometryData({seed=1,radialSegments=10,ringCount=5}={}){
  if(!Number.isInteger(seed)||!Number.isInteger(radialSegments)||radialSegments<7||radialSegments>20||!Number.isInteger(ringCount)||ringCount<4||ringCount>8)throw new RangeError('Rock geometry settings are invalid');
- const rings=[{y:-.48,r:.68},{y:-.31,r:.98},{y:-.04,r:.88},{y:.23,r:.67},{y:.47,r:.38}];
- while(rings.length<ringCount)rings.splice(rings.length-1,0,{y:0,r:.76});
+ const profile=[{y:-.48,r:.68},{y:-.31,r:.98},{y:-.04,r:.88},{y:.23,r:.67},{y:.47,r:.38}];
+ const rings=Array.from({length:ringCount},(_,i)=>{const t=i/(ringCount-1)*(profile.length-1),lo=Math.floor(t),hi=Math.min(profile.length-1,lo+1),f=t-lo;return {y:profile[lo].y+(profile[hi].y-profile[lo].y)*f,r:profile[lo].r+(profile[hi].r-profile[lo].r)*f};});
  const positions=[],colors=[],indices=[],bands=[rgb(0x4e4942),rgb(0x77736a),rgb(0xa19a8b)];
  for(let ring=0;ring<rings.length;ring++){
   const spec=rings[ring];
@@ -28,6 +28,6 @@ export function createOpenWorldRockOutcropGeometryData({seed=1,radialSegments=10
  }
  const bottom=positions.length/3;positions.push(0,-.5,0);colors.push(...bands[0]);
  const top=positions.length/3;positions.push(0,.51,0);colors.push(...bands[2]);
- for(let i=0;i<radialSegments;i++){const next=(i+1)%radialSegments;indices.push(bottom,next,i);const a=(rings.length-1)*radialSegments+i,b=(rings.length-1)*radialSegments+next;indices.push(top,a,b);}
+ for(let i=0;i<radialSegments;i++){const next=(i+1)%radialSegments;indices.push(bottom,next,i);const a=(rings.length-1)*radialSegments+i,b=(rings.length-1)*radialSegments+next;indices.push(top,b,a);}
  return Object.freeze({positions:new Float32Array(positions),colors:new Float32Array(colors),indices:new Uint32Array(indices),vertexCount:positions.length/3,triangleCount:indices.length/3,radialSegments,ringCount:rings.length});
 }
