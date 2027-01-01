@@ -22,7 +22,7 @@ export function createOpenWorldTreeRootPlan({trees=[],roads=[],districts=[],seed
    if(rejected)continue;
    for(const p of points){p.y=sampleTree(p.x,p.z);p.slope=slopeAt(p.x,p.z);if(!Number.isFinite(p.y)||!Number.isFinite(p.slope)){invalidHeightSampleCount++;rejected=true;break;}if(p.slope>maxSlope){slopeRejectedCount++;rejected=true;break;}}
    if(rejected)continue;
-   points[0].y=base+.035;points[1].y+=.045;points[2].y+=.025;
+   points[0].y+=.035;points[1].y+=.045;points[2].y+=.025;
    for(let k=0;k<2;k++){
     const a=points[k],b=points[k+1],dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,length3d=Math.hypot(dx,dy,dz),width=(.12+unit(q^((k+1)*0x27d4eb2d))*.085)*tree.scale*(1-k*.24);
     if(length3d<.18)continue;
