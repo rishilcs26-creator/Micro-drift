@@ -1,0 +1,33 @@
+// Per-corner tyre stress inferred from the forces actually routed to each wheel.
+// This is a bounded load/capacity utilisation proxy, not a measured kinematic slip ratio.
+const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+const finite=(v,f)=>Number.isFinite(v)?v:f;
+export function samplePerWheelTireStress({
+ driveForces=[],brakeForces=[],loads=[],surfaceMu=[],mass=1200,gravity=9.81,
+ wheelSlipRatio=0,slipAngle=0,brake=0
+}={}){
+ const safeMass=clamp(finite(mass,1200),100,10000);
+ const safeGravity=clamp(finite(gravity,9.81),1,30);
+ const aggregateSlip=clamp(finite(wheelSlipRatio,0),0,3);
+ const aggregateAngle=clamp(finite(slipAngle,0),-1.8,1.8);
+ const pedalBrake=clamp(finite(brake,0),0,1);
+ return Array.from({length:4},(_,index)=>{
+  const load=clamp(finite(loads[index],.25),.025,.8);
+  const mu=clamp(finite(surfaceMu[index],1),.08,2.5);
+  const capacity=Math.max(1,safeMass*safeGravity*load*mu);
+  const drive=Math.abs(finite(driveForces[index],0));
+  const braking=Math.abs(finite(brakeForces[index],0));
+  const utilisation=clamp((drive+braking)/capacity,0,3);
+  // Only the excess over a normal working-force band adds local spin/stress.
+  const forceSlip=clamp(Math.max(0,utilisation-.68)*.9,0,2.5);
+  const localSlipRatio=Math.max(aggregateSlip,forceSlip);
+  // Lighter-loaded corners have less lateral force reserve for the same chassis slip.
+  const lateralSensitivity=clamp(Math.sqrt(.25/load),.8,1.25);
+  const localSlipAngle=clamp(aggregateAngle*lateralSensitivity,-1.8,1.8);
+  const localBrake=clamp(Math.max(pedalBrake*.12,braking/capacity),0,1);
+  return Object.freeze({
+   load,frictionCapacity:capacity,longitudinalUtilisation:utilisation,
+   wheelSlipRatio:localSlipRatio,slipAngle:localSlipAngle,brake:localBrake
+  });
+ });
+}
