@@ -1,3 +1,12 @@
+## Build 310: living-tree trunk epiphytes
+
+- Adds deterministic moss mats and crustose-lichen patches to the existing destination-specific tree trunks. Colonies follow the tapered trunk profile and inherit the exact terrain-conforming base elevation and scale of their host tree.
+- Uses host canopy form and a vertical trunk microhabitat split: moss is concentrated in lower, more sheltered trunk bands; lichens occupy a broader and generally higher bark band. Destination palettes and stable per-map seeds vary the surface without per-tree materials.
+- Renders one shared low-poly ellipsoid geometry through instanced meshes partitioned into the existing 500 m vegetation cells. Close-range visibility is bounded; no individual scene nodes, collision bodies, tree physics or production QA vehicles are added.
+- Runtime diagnostics report total colonies, moss/lichen counts and invalid host trees. Regression covers determinism, trunk surface placement, vertical bands, all eleven destination palettes, malformed hosts, hard budgets and runtime integration.
+- Research basis: Ódor et al., *Patterns and drivers of species composition of epiphytic bryophytes and lichens in managed temperate forests* (2013), https://doi.org/10.1016/j.foreco.2013.07.001, describes host-tree and microclimate controls; *Bryophyte community composition is influenced by microhabitat and cover of vascular plants and lichens in New Zealand montane forest* (2023), https://doi.org/10.1080/0028825X.2023.2284205, examines trunk aspect and microhabitat; *Are lichens biocompasses? Revisiting an old prediction using new techniques* (2025), https://doi.org/10.1111/plb.70055, reports radial microclimate-related patterns. This implementation uses simplified host-form and vertical-zone proxies; it does not claim species-level ecological simulation.
+- Target-PC visual inspection and GPU profiling remain outstanding; no performance claim is made.
+
 ## Build 309: forest-floor fruiting bodies and deadwood shelf fungi
 
 - Adds deterministic fungal ecology to the existing canopy-conditioned forest floor: ground fruiting bodies are sampled from accepted shaded duff/moss patches, while shelf fungi attach along accepted terrain-conforming fallen logs.

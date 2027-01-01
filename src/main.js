@@ -109,6 +109,7 @@ import { createOpenWorldForestUnderstoryPlan } from './openWorldForestUnderstory
 import { createOpenWorldForestFloorPlan } from './openWorldForestFloor.js?v=build-299-forest-floor-litter-moss-1';
 import { createOpenWorldDeadwoodPlan } from './openWorldDeadwood.js?v=build-300-forest-deadwood-logs-1';
 import { createOpenWorldForestFungiPlan } from './openWorldForestFungi.js?v=build-309-forest-fungal-ecology-1';
+import { createOpenWorldTrunkEpiphytePlan } from './openWorldTrunkEpiphytes.js?v=build-310-trunk-epiphytes-1';
 import { createOpenWorldFernFrondGeometryData } from './openWorldFernFrondGeometry.js?v=build-297-pinnate-fern-frond-geometry-1';
 import { getOpenWorldBiomeProfile } from './openWorldBiomeProfiles.js?v=imported-map-biome-alias-1';
 import { getOpenWorldDestinationProfile } from './openWorldDestinationProfiles.js?v=imported-map-topology-alias-1';
@@ -1372,6 +1373,8 @@ function buildWorld() {
     getOpenWorldCollisionRegistries().OPEN_WORLD_SCENERY_COLLIDERS=createOpenWorldSceneryColliders({trees:landscape.trees});
     const treeTransform=new THREE.Object3D();
     const treeSpecies=createOpenWorldTreeSpeciesPlan({trees:landscape.trees,destinationId:map.id});
+    const trunkEpiphytes=createOpenWorldTrunkEpiphytePlan({trees:landscape.trees,destinationId:map.id,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+131071,trunkHeight:treeSpecies.profile.trunkHeight,trunkRadiusTop:treeSpecies.profile.trunkRadiusTop,trunkRadiusBottom:treeSpecies.profile.trunkRadiusBottom,canopyShapes:treeSpecies.profile.canopyShapes,maxCount:Math.min(1800,Math.max(120,Math.round(biome.trees*.18)))});
+    getOpenWorldRuntimeState().trunkEpiphyteReport={count:trunkEpiphytes.count,mossCount:trunkEpiphytes.mossCount,lichenCount:trunkEpiphytes.lichenCount,invalidTreeCount:trunkEpiphytes.invalidTreeCount};
     const trunkMaterial=mat(0x51402f,.96,0);
     const trunkGeometry=new THREE.CylinderGeometry(treeSpecies.profile.trunkRadiusTop,treeSpecies.profile.trunkRadiusBottom,treeSpecies.profile.trunkHeight,6);
     const trunkProxyProfile=getOpenWorldTrunkProxyGeometryProfile({radiusTop:treeSpecies.profile.trunkRadiusTop,radiusBottom:treeSpecies.profile.trunkRadiusBottom,height:treeSpecies.profile.trunkHeight});
@@ -1385,6 +1388,21 @@ function buildWorld() {
       });
       trunks.instanceMatrix.needsUpdate=true;trunks.computeBoundingSphere();addOpenWorldVegetationBatch(trunks,cell,{enterDistance:5600,proxyGeometry:trunkProxyGeometry});
     });
+    // Bark-hugging moss and crustose lichen add close-range trunk microdetail.
+    // One shared ellipsoid geometry is instanced in the existing vegetation cells.
+    if(trunkEpiphytes.count){
+      const epiphyteGeometry=new THREE.SphereGeometry(.5,8,6),epiphyteMaterial=mat(0xffffff,.98,0);
+      const epiphyteCells=partitionOpenWorldInstances(trunkEpiphytes.colonies,{cellSize:500}),epiphytePose=new THREE.Object3D(),epiphyteColor=new THREE.Color();
+      epiphyteCells.forEach(cell=>{
+        const colonies=new THREE.InstancedMesh(epiphyteGeometry,epiphyteMaterial,cell.items.length);
+        colonies.name='open-world-tree-trunk-epiphytes-'+cell.key;colonies.castShadow=false;colonies.receiveShadow=false;
+        cell.items.forEach((colony,index)=>{
+          epiphytePose.position.set(colony.x,colony.y,colony.z);epiphytePose.rotation.set(0,colony.yaw,0);epiphytePose.scale.set(colony.scaleX,colony.scaleY,colony.scaleZ);epiphytePose.updateMatrix();colonies.setMatrixAt(index,epiphytePose.matrix);
+          epiphyteColor.setHex(colony.color);epiphyteColor.offsetHSL(0,-.025,(colony.canopyCover-.5)*.045);colonies.setColorAt(index,epiphyteColor);
+        });
+        colonies.instanceMatrix.needsUpdate=true;if(colonies.instanceColor)colonies.instanceColor.needsUpdate=true;colonies.computeBoundingSphere();addOpenWorldVegetationBatch(colonies,cell,{enterDistance:1050});
+      });
+    }
     const canopyGeometries=treeSpecies.profile.canopyShapes.map((shape,index)=>{
       const radius=treeSpecies.profile.canopyRadii[index],height=treeSpecies.profile.canopyHeights[index]*1.55;
       if(shape==='conifer')return new THREE.ConeGeometry(radius,height,8);
