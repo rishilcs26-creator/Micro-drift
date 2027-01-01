@@ -422,7 +422,7 @@ test('fine terrain morph targets reproduce the next-coarser triangle surface exa
    const expected=(ix&1)&&(iz&1)?(b+c)*.5:(ix&1)?(a+b)*.5:(iz&1)?(a+c)*.5:a;
    assert.ok(Math.abs(chunk.terrainCoarseHeight[index]-expected)<1e-6,'morph target must match the parent triangle interpolation');
   }
-  const n=chunk.segments,stride=n+1,edges=[
+  const n=chunk.segments,edges=[
    Array.from({length:n+1},(_,i)=>i),
    Array.from({length:n+1},(_,i)=>i*stride+n),
    Array.from({length:n+1},(_,i)=>n*stride+n-i),
