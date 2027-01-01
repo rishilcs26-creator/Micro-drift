@@ -59,22 +59,22 @@ test('old geometry disposal is deferred until the previous lifecycle generation 
 const testHeightAt=(x,z)=>Math.sin(x*.0017)*7+Math.cos(z*.0013)*11;
 
 test('failed scene upload rolls terrain planner state back and leaves the replacement retryable',()=>{
- const plan=createRegionalTerrainLodPlan({heightAt:testHeightAt,extent:500,chunkSize:500,segments:[32,16,8,4],thresholds:[100,200,300],hysteresis:0});
- const initial=plan.chunks,original=plan.getCurrentLod(0);let fail=true;
- const manager=createMspTerrainLodLifecycle({mapId:'rollback',initialChunks:initial,extent:500,chunkSize:500,applyChunk:value=>{if(fail&&value.lod!==original)throw new Error('geometry upload failed');},onApplyFailure:chunk=>plan.rollbackChanged([chunk])});
- const first=plan.updateBudgeted(450,0,{maxBuilds:1});
- assert.equal(first.length,1);assert.notEqual(first[0].lod,original);
+ const plan=createRegionalTerrainLodPlan({heightAt:testHeightAt,extent:2000,chunkSize:500,segments:[32,16,8,4],thresholds:[600,1200,1800]});
+ const initial=plan.chunks;let fail=true;
+ const original=plan.getCurrentLod(0);const manager=createMspTerrainLodLifecycle({mapId:'rollback',initialChunks:initial,extent:2000,chunkSize:500,applyChunk:value=>{if(fail&&value.id===targetId)throw new Error('geometry upload failed');},onApplyFailure:chunk=>plan.rollbackChanged([chunk])});
+ const first=plan.updateBudgeted(1750,0,{maxBuilds:1});
+ assert.equal(first.length,1);const targetId=first[0].id;const previousKey=manager.getChunkKey(targetId);const targetOriginal=first[0].previousLod;assert.notEqual(first[0].lod,targetOriginal);
  assert.throws(()=>manager.applyChanged(first),/geometry upload failed/);
- assert.equal(plan.getCurrentLod(0),original);
+ assert.equal(plan.getCurrentLod(targetId),targetOriginal);
  assert.equal(plan.getPendingCount(),1);
- assert.equal(manager.getChunkKey(0),'rollback:-1:-1:terrain:lod:'+original);
+ assert.equal(manager.getChunkKey(targetId),previousKey);
  assert.equal(manager.snapshot().failedCount,1);
  fail=false;
  const retry=plan.updateBudgeted(450,0,{maxBuilds:1});
  assert.equal(retry.length,1);assert.equal(retry[0].lod,first[0].lod);
  const result=manager.applyChanged(retry);
  assert.equal(result.applied,1);assert.equal(plan.getPendingCount(),0);
- assert.equal(plan.getCurrentLod(0),retry[0].lod);
- assert.equal(manager.getChunkKey(0),'rollback:-1:-1:terrain:lod:'+retry[0].lod);
+ assert.equal(plan.getCurrentLod(targetId),retry[0].lod);
+ assert.equal(manager.getChunkKey(targetId),'rollback:'+Math.floor((first[0].cx*500-2000)/500)+':'+Math.floor((first[0].cz*500-2000)/500)+':terrain:lod:'+retry[0].lod);
  assert.equal(manager.snapshot().residentCount,1);
 });
