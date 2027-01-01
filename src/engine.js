@@ -441,6 +441,7 @@ export class MacroDriftEngine {
       ?applyAerodynamicDownforce(brakeLoads,longitudinal,{mass:c.mass,coefficient:c.aerodynamicDownforceCoefficient??.00055,frontBalance:c.aerodynamicFrontBalance??.44,maxLoadFraction:c.aerodynamicMaxLoadFraction??.35}).loads
       :aerodynamicLoad.loads;
     const staticTravel=c.suspensionTravel*.42;
+    const staticTravel=c.suspensionTravel*.42;
     const rideHeightSettings=c.suspensionRideHeight||{};
     this.suspension.forEach((wheel,index)=>{
       this.suspensionGeometryResponses[index]=sampleSuspensionGeometry({front:wheel.front,speed:this.speed,surface:wheel.surface||this.surface,frontRideHeight:rideHeightSettings.front??0,rearRideHeight:rideHeightSettings.rear??0,highSpeedLowering:rideHeightSettings.highSpeedLowering??.012,offRoadLift:rideHeightSettings.offRoadLift??.022,airborne:this.airborne});
