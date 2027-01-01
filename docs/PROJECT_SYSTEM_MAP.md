@@ -3184,3 +3184,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Eligible machinery yards now receive a deterministic static grain weighbridge beside the yard, with a raised deck, low approach ramps, safety rails, edge markings and a small operator display kiosk. The planner inherits farmyard orientation and filters undersized or malformed yard records.
 - The weighbridge is built inside the existing streamed architecture-detail cell and reuses shared materials and static box batching. It adds no moving machinery, gameplay interaction, collision, traffic, road-graph or vehicle-physics work.
 - Regression covers deterministic placement, yard eligibility, orientation/offset, deck/ramp dimensions, configuration bounds and runtime integration. Target-PC visual inspection and frame-time/GPU profiling remain required.
+
+
+## GrassUp cache invalidation follow-through
+
+- The entry module URL carries `build-667-grassup-scope-fix-1` to force clients to fetch the corrected `src/main.js` rather than reuse an older cached module response.
+- The service-worker shell cache advances to `shell-v4`; the existing activation handler removes older `macro-drift-pwa-*` caches.
+- A dedicated regression test checks both guarantees. Existing tabs may need one reload after the updated deployment becomes available.
