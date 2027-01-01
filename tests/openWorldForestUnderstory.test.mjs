@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {createOpenWorldForestUnderstoryPlan} from '../src/openWorldForestUnderstory.js';
 
 const trees=Array.from({length:48},(_,i)=>({x:Math.cos(i*.7)*90,z:Math.sin(i*.7)*90,y:0,scale:.9+(i%3)*.1}));
@@ -46,4 +47,16 @@ test('forest understory safely handles empty trees and validates controls',()=>{
 test('plant positions are bounded by the configured regional extent',()=>{
  const plan=createOpenWorldForestUnderstoryPlan({trees,seed:44,maxCount:300,extent:220});
  assert.ok(plan.ferns.every(p=>Math.abs(p.x)<=220&&Math.abs(p.z)<=220));
+});
+
+test('forest understory remains in the real scene instancing and visibility pipeline',async()=>{
+ const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(source,/createOpenWorldForestUnderstoryPlan/);
+ assert.match(source,/trees:landscape\.trees/);
+ assert.match(source,/partitionOpenWorldInstances\(forestUnderstory\.ferns/);
+ assert.match(source,/new THREE\.InstancedMesh\(fernGeometry,fernMaterial/);
+ assert.match(source,/addOpenWorldVegetationBatch\(ferns,cell/);
+});
+test('zero fern budget produces no plants',()=>{
+ assert.equal(createOpenWorldForestUnderstoryPlan({trees,seed:9,maxCount:0,extent:500}).count,0);
 });
