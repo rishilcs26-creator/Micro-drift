@@ -1,3 +1,10 @@
+## Build 353: outer-settlement street lighting
+
+- Adds deterministic alternating street-lamp fixtures along the eight outer settlement street fabrics. Pole positions sit within the pedestrian pavement band, offset beyond the carriageway edge; fixture placement skips street junction approaches to preserve crossing visibility.
+- Each fixture is represented by a pole, cantilever arm and emissive lantern head. The static components use the existing shared box/material batching path. Lantern heads use emissive materials rather than spawning a point light per fixture, avoiding an unbounded dynamic-light cost.
+- Fixture counts are capped and exposed through runtime diagnostics. Tests cover deterministic placement, alternating sides, pavement-band offsets, invalid settings and output caps.
+- Target-PC night-scene visual inspection, shadow tuning and frame-time benchmarking remain outstanding; this change does not claim measured lighting performance.
+
 ## Build 352: outer-edge settlement curbs
 
 - Adds a continuous low curb along the outer edge of every modular settlement pavement section. Curb modules inherit the exact pavement section centreline, orientation, terrain-height sampling and length, keeping the kerb aligned across module joins and uneven ground.
