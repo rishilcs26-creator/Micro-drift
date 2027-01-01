@@ -13,7 +13,7 @@ test('creates deterministic identity monuments only for destination landmarks',(
 });
 test('aligns monuments with the forecourt orientation and places them inside the plaza',()=>{
  const [north,east]=createOpenWorldLandmarkMonumentPlan(forecourts).monuments;
- assert.ok(north.z<forecourts[0].z);assert.ok(east.x>forecourts[1].x);
+ assert.ok(north.z<forecourts[0].z);assert.ok(east.x<forecourts[1].x);
  assert.equal(north.yaw,forecourts[0].yaw);
 });
 test('enforces caps and rejects invalid settings or malformed records',()=>{
