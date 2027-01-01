@@ -202,7 +202,7 @@ import { auditOpenWorldRoadGrades } from './openWorldRoadGradeAudit.js?v=authori
 import { auditOpenWorldRoadSurfaceClearance } from './openWorldRoadSurfaceClearanceAudit.js?v=build-532-road-surface-clearance-audit-1';
 import { auditOpenWorldRoadCorridors } from './openWorldRoadCorridorAudit.js?v=road-corridor-terrain-profile-audit-1';
 import { auditOpenWorldRoadNetwork } from './openWorldRoadNetworkAudit.js?v=regional-road-network-topology-audit-1';
-import { createRegionalTerrainLodPlan } from './openWorldTerrainLod.js?v=build-290-terrain-morph-normal-continuity-1';
+import { createRegionalTerrainLodPlan } from './openWorldTerrainLod.js?v=build-322-terrain-transient-memory-headroom-1';
 import { createMspTerrainLodLifecycle } from './mspTerrainLodLifecycle.js?v=build-600-spatial-terrain-chunk-keys-1';
 import { snapshotOpenWorldTerrainRuntime } from './openWorldTerrainRuntimeTelemetry.js?v=build-290-terrain-morph-normal-telemetry-1';
 import { createDistantMountainRangePlan, getDistantMountainHeightRange } from './openWorldDistantMountains.js?v=build-249-low-relief-mountain-height-guard-1';
@@ -356,7 +356,7 @@ let stuntRamp=null,stuntRamps=[];
 
 let activeMapId=ACTIVE_MAPS[playerPreferences.map]?playerPreferences.map:Object.keys(ACTIVE_MAPS)[0];
 let builtWorldMapId=null;
-const OPEN_WORLD_TERRAIN_LOD_BUILD_BUDGET=Object.freeze({maxBuilds:2,maxBuildBytes:4718592,maxMillisecondsPerTick:3});
+const OPEN_WORLD_TERRAIN_LOD_BUILD_BUDGET=Object.freeze({maxBuilds:2,maxBuildBytes:4718592,maxTransientGeometryBytes:67108864,maxMillisecondsPerTick:3});
 let activeWorldRuntimeBundle=null;
 
 
