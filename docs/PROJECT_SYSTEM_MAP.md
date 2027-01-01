@@ -2408,3 +2408,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Terrain chunk generation now computes vertex normals from the authoritative height sampler using a fixed one-metre central-difference stencil in world coordinates. The same normal field is therefore evaluated at shared boundary vertices regardless of each chunk's current power-of-two mesh density.
 - Skirt vertices inherit the corresponding terrain-edge normal, keeping the explicit normal buffer finite and normalized across the complete chunk geometry. Runtime terrain meshes consume the authored normal attribute instead of independently recomputing normals from each chunk's local triangles.
 - This targets visible lighting seams at chunk boundaries and LOD transitions; it does not alter terrain elevations, topology, LOD thresholds, skirts, road geometry, collision, or player wheel-contact sampling. Regression verifies LOD-independent shared-edge normals, normalized finite surface/skirt normals, and runtime normal-buffer wiring. Target-PC visual inspection and GPU profiling remain required.
+
+
+## Build 289: continuous terrain LOD geomorphing
+
+- Each terrain chunk now carries a per-vertex height target representing the exact piecewise-linear surface of its next-coarser power-of-two grid. The target follows the same coarse-cell diagonal as the generated triangle indices; skirt targets preserve skirt depth.
+- The shared natural-ground material morphs vertex heights in the GPU vertex shader. Each chunk derives its morph factor from player-relative distance and the existing hysteresis band, so fine chunks reach the coarser silhouette before replacement and promoted chunks refine continuously without per-frame CPU vertex rebuilding.
+- Morph-target buffers are included in geometry memory budgeting. Terrain elevations, source height sampling, road surfaces, collision, and player wheel-contact logic remain unchanged. Regression verifies finite morph targets, exact coarse-triangle interpolation, skirt depth, and buffer accounting. Target-PC visual inspection and GPU profiling remain required.
