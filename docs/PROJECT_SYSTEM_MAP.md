@@ -1,3 +1,10 @@
+## Build 384: instanced settlement drainage grates
+
+- Replaces per-grate scene meshes with two bounded instanced batches: one plate batch and one five-rib batch. At the planner's 120-grate cap, this reduces up to 720 individual grate/rib meshes to two meshes/draw calls, subject to material passes and renderer state.
+- Reuses one unit-box geometry with per-instance transforms, samples terrain height once per grate, preserves existing curbside placement/orientation/materials and keeps drainage visual-only.
+- No collision, traffic, road graph or vehicle-physics changes. Adds renderer integration regression checks for both batches and matrix upload flags; planner tests continue to cover deterministic layout, junction clearance and caps.
+- Target-PC visual parity, shadow behavior, GPU time and actual draw-call profiling remain unverified and require in-game inspection on PC.
+
 ## Build 383: settlement transit information panels
 
 - Adds legible passenger information panels to the existing outer-settlement bus shelters: stop IDs, local-loop route codes, a simple route schematic and service-information heading.
