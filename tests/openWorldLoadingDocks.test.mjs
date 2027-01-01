@@ -14,7 +14,7 @@ test('creates deterministic docks for supported service buildings only',()=>{
 });
 test('aligns platform, ramp and bumpers to the facade',()=>{
  const [a,b]=createOpenWorldLoadingDockPlan(buildings).docks;
- assert.equal(a.width,12.96);assert.equal(a.frontOffset,12.2);
+ assert.ok(Math.abs(a.width-12.96)<1e-9);assert.ok(Math.abs(a.frontOffset-12.2)<1e-9);
  assert.ok(a.rampPitch<0);assert.ok(a.bumperOffset>0);
  assert.ok(b.yaw>1.5);
 });
