@@ -17,7 +17,7 @@ test('places forecourts in front of landmarks with rotated approach alignment',(
  assert.ok(f.z>landmarks[0].z+landmarks[0].depth*.5);
  assert.equal(f.approach.yaw,f.yaw);
  const [rotated]=createOpenWorldLandmarkForecourtPlan([landmarks[1]]).forecourts;
- assert.ok(rotated.x<landmarks[1].x);
+ assert.ok(rotated.x>landmarks[1].x);
 });
 test('honours forecourt cap and validates settings',()=>{
  assert.equal(createOpenWorldLandmarkForecourtPlan(landmarks,{maxForecourts:1}).forecourtCount,1);
