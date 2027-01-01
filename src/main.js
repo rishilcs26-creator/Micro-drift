@@ -170,6 +170,7 @@ import { createOpenWorldFarmBarnFacadePlan } from './openWorldFarmBarnFacades.js
 import { createOpenWorldFarmGreenhousePlan } from './openWorldFarmGreenhouses.js?v=build-376-farmstead-greenhouses-1';
 import { createOpenWorldFarmFieldPlan } from './openWorldFarmFields.js?v=build-378-farmstead-cultivated-fields-1';
 import { createOpenWorldFarmMachineryYardPlan } from './openWorldFarmMachineryYards.js?v=build-380-farm-machinery-yards-1';
+import { createOpenWorldFarmWeighbridgePlan } from './openWorldFarmWeighbridges.js?v=build-381-farmstead-weighbridges-1';
 import { getStaticBoxMaterialSignature } from './staticBoxMaterialSignature.js?v=build-379-static-material-batch-keys-1';
 import { createOpenWorldFarmIrrigationPlan } from './openWorldFarmIrrigation.js?v=build-379-farm-field-irrigation-1';
 import { createOpenWorldGreenhouseCropPlan } from './openWorldGreenhouseCrops.js?v=build-377-greenhouse-crops-glazing-1';
@@ -2246,6 +2247,7 @@ function buildWorld() {
     const greenhouseSoil=mat(0x493b2c,.96,0),greenhouseCropLeaf=mat(0x4c7b42,.84,.02),greenhouseCropHighlight=mat(0x7b9851,.76,.02);
     const farmFieldSoil=mat(0x65523a,.98,0),farmFieldFurrow=mat(0x3f3328,.99,0),farmFieldCrop=mat(0x557d38,.86,.02),farmFieldCropTip=mat(0x8a9d48,.82,.02);
     const farmMachineryPad=mat(0x66645b,.92,.04),farmMachineryBayMarking=mat(0xb9a66e,.84,.02),farmMachineryWheelStop=mat(0x484a46,.9,.03),farmMachineryBollard=mat(0xb58b3f,.82,.06);
+    const farmWeighbridgeDeck=mat(0x555b5c,.86,.12),farmWeighbridgeRail=mat(0x3d4548,.62,.32),farmWeighbridgeMarking=mat(0xd0ad54,.72,.08),farmWeighbridgeKiosk=mat(0x46565b,.52,.3),farmWeighbridgeDisplay=mat(0x86a8a2,.28,.12);
     const farmIrrigationBed=mat(0x4b5145,.96,.01),farmIrrigationWater=mat(0x315d68,.24,.08);
     const farmPenRail=mat(0x765638,.88,.04),farmPenPost=mat(0x51402f,.92,.02),farmPenTrough=mat(0x59686a,.72,.24);
     const hayBaleMaterial=mat(0xb18b4e,.96,.01),hayPadMaterial=mat(0x625b4d,.94,.01);
@@ -2477,6 +2479,38 @@ function buildWorld() {
       getOpenWorldRuntimeState().farmMachineryYardReport={
         yardCount:farmMachineryYardPlan.yardCount,bayCount:farmMachineryYardPlan.bayCount,
         truncated:farmMachineryYardPlan.truncated
+      };
+      const farmWeighbridgePlan=createOpenWorldFarmWeighbridgePlan(farmMachineryYardPlan.yards,{maxScales:4});
+      for(const scale of farmWeighbridgePlan.scales){
+        const ground=sampleOpenWorldGroundHeight(scale.x,scale.z),base=Number.isFinite(ground)?ground:0;
+        const c=Math.cos(scale.yaw),s=Math.sin(scale.yaw);
+        const point=(across,along)=>[scale.x+across*c+along*s,scale.z-across*s+along*c];
+        addBox(detailGroup,scale.width,scale.deckHeight,scale.deckLength,farmWeighbridgeDeck,
+          scale.x,base+scale.deckHeight*.5,scale.z,0,scale.yaw,0);
+        for(const side of [-1,1]){
+          const [railX,railZ]=point(side*(scale.width*.5-.12),0);
+          addBox(detailGroup,.12,scale.railHeight,scale.deckLength*.92,farmWeighbridgeRail,
+            railX,base+scale.deckHeight+scale.railHeight*.5,railZ,0,scale.yaw,0);
+          const [stripeX,stripeZ]=point(side*(scale.width*.5-.24),0);
+          addBox(detailGroup,.075,.025,scale.deckLength*.88,farmWeighbridgeMarking,
+            stripeX,base+scale.deckHeight+.025,stripeZ,0,scale.yaw,0);
+        }
+        for(const side of [-1,1]){
+          const along=side*(scale.deckLength*.5+scale.rampLength*.5);
+          const [rampX,rampZ]=point(0,along);
+          addBox(detailGroup,scale.width*.94,.14,scale.rampLength,farmWeighbridgeDeck,
+            rampX,base+.07,rampZ,0,scale.yaw,0);
+          const [endX,endZ]=point(0,side*(scale.deckLength*.5+scale.rampLength));
+          addBox(detailGroup,scale.width*.9,.045,.18,farmWeighbridgeMarking,
+            endX,base+.16,endZ,0,scale.yaw,0);
+        }
+        const [kioskX,kioskZ]=point(scale.kioskAcross,0);
+        addBox(detailGroup,.78,1.12,.62,farmWeighbridgeKiosk,kioskX,base+.56,kioskZ,0,scale.yaw,0);
+        addBox(detailGroup,.52,.34,.08,farmWeighbridgeDisplay,kioskX,base+1.02,kioskZ+.34,0,scale.yaw,0);
+        addBox(detailGroup,.96,.12,.82,farmWeighbridgeKiosk,kioskX,base+1.18,kioskZ,0,scale.yaw,0);
+      }
+      getOpenWorldRuntimeState().farmWeighbridgeReport={
+        scaleCount:farmWeighbridgePlan.scaleCount,truncated:farmWeighbridgePlan.truncated
       };
       const barnFacadePlan=createOpenWorldFarmBarnFacadePlan(cell.buildings,{maxFarmsteads:8});
       for(const barn of barnFacadePlan.facades){
