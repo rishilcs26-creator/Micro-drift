@@ -1,3 +1,9 @@
+## Build 376: settlement intersection signal infrastructure
+
+- Adds paired traffic-signal assemblies and approach stop-line markings at connected intersections where a settlement main street meets another street in the same settlement network.
+- Signal poles and stop lines are deterministically planned from existing street geometry, terrain-sampled at runtime and emitted through shared static geometry/material batches. Signal lenses use emissive materials; visual infrastructure only, with no traffic AI, road graph, collision or vehicle handling changes.
+- Regression covers intersection filtering, paired placement, road-edge clearance, stop-line dimensions, caps, malformed records and runtime integration. Target-PC visual inspection and performance profiling remain outstanding.
+
 ## Build 376: farmstead glass greenhouses
 
 - Adds a full greenhouse structure beside eligible farmsteads, with a concrete base, glazed side/end walls, framed entry door, pitched glass roof, ridge beam and repeated structural bays.
