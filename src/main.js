@@ -4145,14 +4145,24 @@ function createOpenWorldTireSpray(){
  const geometry=new THREE.BufferGeometry();
  geometry.setAttribute('position',new THREE.BufferAttribute(positions,3).setUsage(THREE.DynamicDrawUsage));
  geometry.setAttribute('color',new THREE.BufferAttribute(colors,3).setUsage(THREE.DynamicDrawUsage));
- const material=new THREE.PointsMaterial({color:0xffffff,size:.24,sizeAttenuation:true,vertexColors:true,transparent:true,opacity:.56,depthWrite:false});
+ const spriteCanvas=document.createElement('canvas');spriteCanvas.width=64;spriteCanvas.height=64;
+ const spriteContext=spriteCanvas.getContext('2d');
+ const spriteGradient=spriteContext.createRadialGradient(32,32,2,32,32,31);
+ spriteGradient.addColorStop(0,'rgba(255,255,255,1)');
+ spriteGradient.addColorStop(.42,'rgba(255,255,255,.82)');
+ spriteGradient.addColorStop(.78,'rgba(255,255,255,.2)');
+ spriteGradient.addColorStop(1,'rgba(255,255,255,0)');
+ spriteContext.fillStyle=spriteGradient;spriteContext.fillRect(0,0,64,64);
+ const spriteTexture=new THREE.CanvasTexture(spriteCanvas);spriteTexture.generateMipmaps=false;
+ spriteTexture.minFilter=THREE.LinearFilter;spriteTexture.magFilter=THREE.LinearFilter;
+ const material=new THREE.PointsMaterial({map:spriteTexture,color:0xffffff,size:.24,sizeAttenuation:true,vertexColors:true,transparent:true,alphaTest:.015,opacity:.56,depthWrite:false});
  const points=new THREE.Points(geometry,material);points.name='pooled-weather-driven-four-wheel-tire-spray';points.frustumCulled=false;points.renderOrder=3;scene.add(points);
  tireSpray={state,positions,colors,geometry,points};
 }
 function updateOpenWorldTireSpray(dt,sim){
  if(!tireSpray)return;
  const weather=getWorldEnvironmentState('weatherProfile')?sampleOpenWorldWeather(getWorldEnvironmentState('weatherProfile'),getWorldEnvironmentTime()):{wetness:0,rainIntensity:0,windX:0,windZ:0};
- stepOpenWorldTireSpray(tireSpray.state,dt,{x:sim?.x,z:sim?.z,yaw:sim?.yaw,speed:Math.abs(sim?.speed||0),wetness:weather.wetness,rainIntensity:weather.rainIntensity,windX:weather.windX,windZ:weather.windZ});
+ stepOpenWorldTireSpray(tireSpray.state,dt,{x:sim?.x,z:sim?.z,yaw:sim?.yaw,speed:Math.abs(sim?.speed||0),wetness:weather.wetness,rainIntensity:weather.rainIntensity,windX:weather.windX,windZ:weather.windZ,terrainHeightAt:sampleOpenWorldGroundHeight});
  const {positions,colors,geometry,state:pool}=tireSpray;
  for(let i=0;i<pool.capacity;i++){
   const particle=pool.particles[i],offset=i*3,fade=particle.fade;
