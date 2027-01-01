@@ -2349,3 +2349,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Candidate placement follows generated mountain stream paths, samples local terrain gradients, rejects steep banks and invalid height samples, and respects the shared road-envelope clearance index.
 - Stream water, bank geometry, stream routing, pool geometry, collision boundaries and player wheel-contact logic remain unchanged.
 - Regression covers deterministic placement, terrain-height conformance, steep-slope rejection, road-clearance rejection, invalid terrain samples and configuration validation. Visual density and performance still require target-PC profiling.
+
+
+## Build 282: terrain-conforming scenic lookout decks
+
+- Replaced single flat scenic lookout slabs with deterministic short deck segments whose elevations follow the active destination terrain sampler.
+- Added ground-sampled support legs at segment corners and kept the edge trim, guard rails and signs vertically referenced to each lookout's computed deck elevation.
+- The segment planner bounds deck segmentation, validates stop dimensions and reports invalid terrain samples with finite local fallbacks. It changes scenic dressing only; road surfaces, stop discovery locations, collision volumes and player wheel-contact physics remain unchanged.
+- Regression covers sloped and flat terrain, deterministic output, support geometry, invalid terrain samples and configuration validation. Target-PC visual inspection and performance profiling remain required.
