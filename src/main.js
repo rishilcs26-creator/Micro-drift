@@ -1131,14 +1131,9 @@ function buildWorld() {
     const terrainMorphUniform={value:0};
     terrainLodGround.onBeforeCompile=shader=>{
       shader.uniforms.terrainMorphFactor=terrainMorphUniform;
-      shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>
-attribute float terrainCoarseHeight;
-attribute vec3 terrainCoarseNormal;
-uniform float terrainMorphFactor;');
-      shader.vertexShader=shader.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>
-objectNormal=normalize(mix(objectNormal,terrainCoarseNormal,terrainMorphFactor));');
-      shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>
-transformed.y=mix(transformed.y,terrainCoarseHeight,terrainMorphFactor);');
+      shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute float terrainCoarseHeight;\nattribute vec3 terrainCoarseNormal;\nuniform float terrainMorphFactor;');
+      shader.vertexShader=shader.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nobjectNormal=normalize(mix(objectNormal,terrainCoarseNormal,terrainMorphFactor));');
+      shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.y=mix(transformed.y,terrainCoarseHeight,terrainMorphFactor);');
     };
     terrainLodGround.customProgramCacheKey=()=> 'macro-drift-terrain-lod-geomorph-normal-v2';
     setSurfaceRepeat('grass',180);
@@ -1500,17 +1495,12 @@ transformed.y=mix(transformed.y,terrainCoarseHeight,terrainMorphFactor);');
         shader.uniforms.uLeafSunIntensity={value:1};
         shader.fragmentShader=shader.fragmentShader.replace(
           '#include <common>',
-          '#include <common>
-'+leafPatch.fragmentHeader
+          '#include <common>\n'+leafPatch.fragmentHeader
         );
         shader.fragmentShader=injectFoliageTranslucencyBody(shader.fragmentShader,leafPatch.fragmentBody);
         shader.vertexShader=shader.vertexShader.replace(
           '#include <common>',
-          '#include <common>
-uniform float uFoliageTime;
-uniform vec2 uFoliageWind;
-uniform float uFoliageSway;
-uniform float uFoliageTurbulence;'
+          '#include <common>\nuniform float uFoliageTime;\nuniform vec2 uFoliageWind;\nuniform float uFoliageSway;\nuniform float uFoliageTurbulence;'
         ).replace(
           '#include <begin_vertex>',
           `#include <begin_vertex>
@@ -1558,11 +1548,7 @@ uniform float uFoliageTurbulence;'
         shader.uniforms.uFoliageTurbulence={value:0};
         shader.vertexShader=shader.vertexShader.replace(
           '#include <common>',
-          '#include <common>
-uniform float uFoliageTime;
-uniform vec2 uFoliageWind;
-uniform float uFoliageSway;
-uniform float uFoliageTurbulence;'
+          '#include <common>\nuniform float uFoliageTime;\nuniform vec2 uFoliageWind;\nuniform float uFoliageSway;\nuniform float uFoliageTurbulence;'
         ).replace(
           '#include <begin_vertex>',
           `#include <begin_vertex>
@@ -1680,11 +1666,7 @@ uniform float uFoliageTurbulence;'
         shader.uniforms.uFoliageTurbulence={value:0};
         shader.vertexShader=shader.vertexShader.replace(
           '#include <common>',
-          '#include <common>
-uniform float uFoliageTime;
-uniform vec2 uFoliageWind;
-uniform float uFoliageSway;
-uniform float uFoliageTurbulence;'
+          '#include <common>\nuniform float uFoliageTime;\nuniform vec2 uFoliageWind;\nuniform float uFoliageSway;\nuniform float uFoliageTurbulence;'
         ).replace(
           '#include <begin_vertex>',
           `#include <begin_vertex>
@@ -1742,17 +1724,12 @@ uniform float uFoliageTurbulence;'
         shader.uniforms.uFoliageTurbulence={value:0};
         shader.vertexShader=shader.vertexShader.replace(
           '#include <common>',
-          '#include <common>
-uniform float uFoliageTime;
-uniform vec2 uFoliageWind;
-uniform float uFoliageSway;
-uniform float uFoliageTurbulence;'
+          '#include <common>\nuniform float uFoliageTime;\nuniform vec2 uFoliageWind;\nuniform float uFoliageSway;\nuniform float uFoliageTurbulence;'
         ).replace(
           '#include <begin_vertex>',
           `#include <begin_vertex>
           float shrubWave=sin(uFoliageTime*.62+instanceMatrix[3].x*.11+instanceMatrix[3].z*.09);
-          float shrubFlutter=sin(uFoliageTime*2.5+instanceMatrix[3].x*.043+instanceMatrix[3].z*.039);
-          float shrubBend=(.012+shrubWave*.008+shrubFlutter*.004*uFoliageTurbulence)*uFoliageSway*max(position.y+.25,0.0);
+          float shrubFlutter=sin(uFoliageTime*2.5+instanceMatrix[3].x*.043+instanceMatrix[3].z*.039);\n          float shrubBend=(.012+shrubWave*.008+shrubFlutter*.004*uFoliageTurbulence)*uFoliageSway*max(position.y+.25,0.0);
           transformed.x+=uFoliageWind.x*shrubBend;
           transformed.z+=uFoliageWind.y*shrubBend+shrubWave*.006*uFoliageSway*max(position.y+.25,0.0);
           `
@@ -1797,17 +1774,12 @@ uniform float uFoliageTurbulence;'
         shader.uniforms.uFoliageTurbulence={value:0};
           shader.vertexShader=shader.vertexShader.replace(
             '#include <common>',
-            '#include <common>
-uniform float uFoliageTime;
-uniform vec2 uFoliageWind;
-uniform float uFoliageSway;
-uniform float uFoliageTurbulence;'
+            '#include <common>\nuniform float uFoliageTime;\nuniform vec2 uFoliageWind;\nuniform float uFoliageSway;\nuniform float uFoliageTurbulence;'
           ).replace(
             '#include <begin_vertex>',
             `#include <begin_vertex>
             float flowerWave=sin(uFoliageTime*.9+instanceMatrix[3].x*.16+instanceMatrix[3].z*.13);
-            float flowerFlutter=sin(uFoliageTime*3.1+instanceMatrix[3].x*.17+instanceMatrix[3].z*.13);
-            float flowerBend=(.025+flowerWave*.012+flowerFlutter*.006*uFoliageTurbulence)*uFoliageSway*max(position.y+.2,0.0);
+            float flowerFlutter=sin(uFoliageTime*3.1+instanceMatrix[3].x*.17+instanceMatrix[3].z*.13);\n            float flowerBend=(.025+flowerWave*.012+flowerFlutter*.006*uFoliageTurbulence)*uFoliageSway*max(position.y+.2,0.0);
             transformed.x+=uFoliageWind.x*flowerBend+flowerWave*.008*uFoliageSway*max(position.y+.2,0.0);
             transformed.z+=uFoliageWind.y*flowerBend;
             `
@@ -2111,31 +2083,10 @@ uniform float uFoliageTurbulence;'
       shader.uniforms.uStreamScale=streamFlowUniforms.scale;
       shader.uniforms.uStreamWind=streamFlowUniforms.wind;
       shader.uniforms.uStreamTurbulence=streamFlowUniforms.turbulence;
-      shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>
-attribute vec2 aMountainStreamFlowDirection;
-varying vec2 vMountainStreamFlowDirection;
-varying vec3 vMountainStreamWorldPosition;');
-      shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>
-vMountainStreamWorldPosition=(modelMatrix*vec4(transformed,1.0)).xyz;
-vMountainStreamFlowDirection=aMountainStreamFlowDirection;');
-      shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>
-varying vec2 vMountainStreamFlowDirection;
-varying vec3 vMountainStreamWorldPosition;
-uniform float uStreamTime;
-uniform float uStreamIntensity;
-uniform float uStreamScale;
-uniform vec2 uStreamWind;
-uniform float uStreamTurbulence;');
-      shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>
-vec2 streamFlowDirection=normalize(vMountainStreamFlowDirection);
-vec2 streamCrossDirection=vec2(-streamFlowDirection.y,streamFlowDirection.x);
-float streamAlong=dot(vMountainStreamWorldPosition.xz,streamFlowDirection);
-float streamAcross=dot(vMountainStreamWorldPosition.xz,streamCrossDirection);
-float streamCurrentA=sin(streamAlong*uStreamScale-uStreamTime*1.7);
-float streamCurrentB=sin((streamAlong*.63+streamAcross*.35)*uStreamScale-uStreamTime*1.1);
-float streamWindRipple=sin(dot(vMountainStreamWorldPosition.xz,uStreamWind)*.16-uStreamTime*.72);
-float streamGlint=smoothstep(.72,1.55,streamCurrentA+streamCurrentB+streamWindRipple*uStreamTurbulence*.18);
-diffuseColor.rgb*=1.0+streamGlint*uStreamIntensity;');
+      shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 aMountainStreamFlowDirection;\nvarying vec2 vMountainStreamFlowDirection;\nvarying vec3 vMountainStreamWorldPosition;');
+      shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvMountainStreamWorldPosition=(modelMatrix*vec4(transformed,1.0)).xyz;\nvMountainStreamFlowDirection=aMountainStreamFlowDirection;');
+      shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vMountainStreamFlowDirection;\nvarying vec3 vMountainStreamWorldPosition;\nuniform float uStreamTime;\nuniform float uStreamIntensity;\nuniform float uStreamScale;\nuniform vec2 uStreamWind;\nuniform float uStreamTurbulence;');
+      shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nvec2 streamFlowDirection=normalize(vMountainStreamFlowDirection);\nvec2 streamCrossDirection=vec2(-streamFlowDirection.y,streamFlowDirection.x);\nfloat streamAlong=dot(vMountainStreamWorldPosition.xz,streamFlowDirection);\nfloat streamAcross=dot(vMountainStreamWorldPosition.xz,streamCrossDirection);\nfloat streamCurrentA=sin(streamAlong*uStreamScale-uStreamTime*1.7);\nfloat streamCurrentB=sin((streamAlong*.63+streamAcross*.35)*uStreamScale-uStreamTime*1.1);\nfloat streamWindRipple=sin(dot(vMountainStreamWorldPosition.xz,uStreamWind)*.16-uStreamTime*.72);\nfloat streamGlint=smoothstep(.72,1.55,streamCurrentA+streamCurrentB+streamWindRipple*uStreamTurbulence*.18);\ndiffuseColor.rgb*=1.0+streamGlint*uStreamIntensity;');
     };
     streamMaterial.customProgramCacheKey=()=> 'mountain-stream-currents-downhill-v3';
     getWorldEnvironmentState('mountainStreamFlowMaterials')?.push({uniforms:streamFlowUniforms,speed:streamFlow.speed});
@@ -2205,28 +2156,10 @@ diffuseColor.rgb*=1.0+streamGlint*uStreamIntensity;');
       shader.uniforms.uPoolTurbulence=rippleUniforms.turbulence;
       shader.uniforms.uPoolFresnelStrength={value:waterMaterialProfile.fresnelStrength};
       shader.uniforms.uPoolEdgeTint={value:new THREE.Color(waterMaterialProfile.edgeTint)};
-      shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>
-varying vec3 vPoolWorldPosition;');
-      shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>
-vPoolWorldPosition=(modelMatrix*vec4(transformed,1.0)).xyz;');
-      shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>
-varying vec3 vPoolWorldPosition;
-uniform float uPoolTime;
-uniform float uPoolIntensity;
-uniform float uPoolScale;
-uniform vec2 uPoolWind;
-uniform float uPoolTurbulence;
-uniform float uPoolFresnelStrength;
-uniform vec3 uPoolEdgeTint;');
-      shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>
-float poolRippleA=sin((vPoolWorldPosition.x+vPoolWorldPosition.z*0.63)*uPoolScale-uPoolTime*1.35);
-float poolRippleB=sin((vPoolWorldPosition.z-vPoolWorldPosition.x*0.41)*uPoolScale*0.72-uPoolTime*0.82);
-float poolWindWave=sin(dot(vPoolWorldPosition.xz,uPoolWind)*.22-uPoolTime*.58);
-float poolGlint=smoothstep(0.55,1.35,poolRippleA+poolRippleB+poolWindWave*uPoolTurbulence*.2);
-diffuseColor.rgb*=1.0+poolGlint*uPoolIntensity;
-float poolViewFacing=clamp(dot(normalize(normal),normalize(vViewPosition)),0.0,1.0);
-float poolFresnel=pow(1.0-poolViewFacing,4.0);
-diffuseColor.rgb=mix(diffuseColor.rgb,uPoolEdgeTint,poolFresnel*uPoolFresnelStrength);');
+      shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vPoolWorldPosition;');
+      shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvPoolWorldPosition=(modelMatrix*vec4(transformed,1.0)).xyz;');
+      shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vPoolWorldPosition;\nuniform float uPoolTime;\nuniform float uPoolIntensity;\nuniform float uPoolScale;\nuniform vec2 uPoolWind;\nuniform float uPoolTurbulence;\nuniform float uPoolFresnelStrength;\nuniform vec3 uPoolEdgeTint;');
+      shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat poolRippleA=sin((vPoolWorldPosition.x+vPoolWorldPosition.z*0.63)*uPoolScale-uPoolTime*1.35);\nfloat poolRippleB=sin((vPoolWorldPosition.z-vPoolWorldPosition.x*0.41)*uPoolScale*0.72-uPoolTime*0.82);\nfloat poolWindWave=sin(dot(vPoolWorldPosition.xz,uPoolWind)*.22-uPoolTime*.58);\nfloat poolGlint=smoothstep(0.55,1.35,poolRippleA+poolRippleB+poolWindWave*uPoolTurbulence*.2);\ndiffuseColor.rgb*=1.0+poolGlint*uPoolIntensity;\nfloat poolViewFacing=clamp(dot(normalize(normal),normalize(vViewPosition)),0.0,1.0);\nfloat poolFresnel=pow(1.0-poolViewFacing,4.0);\ndiffuseColor.rgb=mix(diffuseColor.rgb,uPoolEdgeTint,poolFresnel*uPoolFresnelStrength);');
     };
     poolWaterMaterial.customProgramCacheKey=()=> 'mountain-pool-wind-ripples-v2';
     getWorldEnvironmentState('poolRippleMaterials')?.push({uniforms:rippleUniforms,speed:rippleConfig.speed});
@@ -2268,27 +2201,10 @@ diffuseColor.rgb=mix(diffuseColor.rgb,uPoolEdgeTint,poolFresnel*uPoolFresnelStre
         shader.uniforms.uWaterfallTurbulence=flowUniforms.turbulence;
         shader.uniforms.uWaterfallFresnelStrength={value:waterMaterialProfile.fresnelStrength*.82};
         shader.uniforms.uWaterfallEdgeTint={value:new THREE.Color(waterMaterialProfile.edgeTint)};
-        shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>
-varying vec3 vWaterfallWorldPosition;');
-        shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>
-vWaterfallWorldPosition=(modelMatrix*vec4(transformed,1.0)).xyz;');
-        shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>
-varying vec3 vWaterfallWorldPosition;
-uniform float uWaterfallTime;
-uniform float uWaterfallIntensity;
-uniform vec2 uWaterfallWind;
-uniform float uWaterfallTurbulence;
-uniform float uWaterfallFresnelStrength;
-uniform vec3 uWaterfallEdgeTint;');
-        shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>
-float waterfallWave=sin(vWaterfallWorldPosition.y*2.6-uWaterfallTime*2.4+vWaterfallWorldPosition.x*0.42+vWaterfallWorldPosition.z*0.31);
-float waterfallWindRipple=sin(dot(vWaterfallWorldPosition.xz,uWaterfallWind)*.19-uWaterfallTime*.66);
-float waterfallGlint=smoothstep(0.35,0.98,waterfallWave+waterfallWindRipple*uWaterfallTurbulence*.16);
-diffuseColor.rgb*=1.0+waterfallGlint*uWaterfallIntensity;
-diffuseColor.a*=0.94+waterfallGlint*0.06;
-float waterfallViewFacing=clamp(dot(normalize(normal),normalize(vViewPosition)),0.0,1.0);
-float waterfallFresnel=pow(1.0-waterfallViewFacing,3.0);
-diffuseColor.rgb=mix(diffuseColor.rgb,uWaterfallEdgeTint,waterfallFresnel*uWaterfallFresnelStrength);');
+        shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWaterfallWorldPosition;');
+        shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvWaterfallWorldPosition=(modelMatrix*vec4(transformed,1.0)).xyz;');
+        shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWaterfallWorldPosition;\nuniform float uWaterfallTime;\nuniform float uWaterfallIntensity;\nuniform vec2 uWaterfallWind;\nuniform float uWaterfallTurbulence;\nuniform float uWaterfallFresnelStrength;\nuniform vec3 uWaterfallEdgeTint;');
+        shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat waterfallWave=sin(vWaterfallWorldPosition.y*2.6-uWaterfallTime*2.4+vWaterfallWorldPosition.x*0.42+vWaterfallWorldPosition.z*0.31);\nfloat waterfallWindRipple=sin(dot(vWaterfallWorldPosition.xz,uWaterfallWind)*.19-uWaterfallTime*.66);\nfloat waterfallGlint=smoothstep(0.35,0.98,waterfallWave+waterfallWindRipple*uWaterfallTurbulence*.16);\ndiffuseColor.rgb*=1.0+waterfallGlint*uWaterfallIntensity;\ndiffuseColor.a*=0.94+waterfallGlint*0.06;\nfloat waterfallViewFacing=clamp(dot(normalize(normal),normalize(vViewPosition)),0.0,1.0);\nfloat waterfallFresnel=pow(1.0-waterfallViewFacing,3.0);\ndiffuseColor.rgb=mix(diffuseColor.rgb,uWaterfallEdgeTint,waterfallFresnel*uWaterfallFresnelStrength);');
       };
       cascadeMaterial.customProgramCacheKey=()=> 'mountain-waterfall-wind-flow-v2';
       getWorldEnvironmentState('waterfallFlowMaterials')?.push({uniforms:flowUniforms,speed:flowConfig.speed});
@@ -3454,33 +3370,10 @@ diffuseColor.rgb=mix(diffuseColor.rgb,uWaterfallEdgeTint,waterfallFresnel*uWater
      shader.uniforms.uGroundPuddleIntensity={value:0};
      shader.uniforms.uGroundSheen={value:0};
      groundMaterial.userData.groundDetailShader=shader;
-     shader.vertexShader='varying vec3 vMacroGroundWorld;
-'+shader.vertexShader;
-     shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>
-vec4 macroGroundWorldPosition = modelMatrix * vec4(transformed, 1.0);
-vMacroGroundWorld = macroGroundWorldPosition.xyz;');
-     shader.fragmentShader='varying vec3 vMacroGroundWorld;
-uniform float uGroundMacroScale;
-uniform float uGroundMesoScale;
-uniform float uGroundMicroScale;
-uniform float uGroundMacroVariation;
-uniform float uGroundErosionStrength;
-uniform vec3 uGroundBiomeTint;
-uniform float uGroundBiomeTintStrength;
-uniform float uGroundWetness;
-uniform float uGroundPuddleIntensity;
-uniform float uGroundSheen;
-'+shader.fragmentShader;
-     shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>
-float macroGroundHash(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
-float macroGroundNoise(vec3 p){
- vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
- float n000=macroGroundHash(i),n100=macroGroundHash(i+vec3(1.0,0.0,0.0));
- float n010=macroGroundHash(i+vec3(0.0,1.0,0.0)),n110=macroGroundHash(i+vec3(1.0,1.0,0.0));
- float n001=macroGroundHash(i+vec3(0.0,0.0,1.0)),n101=macroGroundHash(i+vec3(1.0,0.0,1.0));
- float n011=macroGroundHash(i+vec3(0.0,1.0,1.0)),n111=macroGroundHash(i+vec3(1.0,1.0,1.0));
- return mix(mix(mix(n000,n100,f.x),mix(n010,n110,f.x),f.y),mix(mix(n001,n101,f.x),mix(n011,n111,f.x),f.y),f.z);
-}');
+     shader.vertexShader='varying vec3 vMacroGroundWorld;\n'+shader.vertexShader;
+     shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvec4 macroGroundWorldPosition = modelMatrix * vec4(transformed, 1.0);\nvMacroGroundWorld = macroGroundWorldPosition.xyz;');
+     shader.fragmentShader='varying vec3 vMacroGroundWorld;\nuniform float uGroundMacroScale;\nuniform float uGroundMesoScale;\nuniform float uGroundMicroScale;\nuniform float uGroundMacroVariation;\nuniform float uGroundErosionStrength;\nuniform vec3 uGroundBiomeTint;\nuniform float uGroundBiomeTintStrength;\nuniform float uGroundWetness;\nuniform float uGroundPuddleIntensity;\nuniform float uGroundSheen;\n'+shader.fragmentShader;
+     shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nfloat macroGroundHash(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}\nfloat macroGroundNoise(vec3 p){\n vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);\n float n000=macroGroundHash(i),n100=macroGroundHash(i+vec3(1.0,0.0,0.0));\n float n010=macroGroundHash(i+vec3(0.0,1.0,0.0)),n110=macroGroundHash(i+vec3(1.0,1.0,0.0));\n float n001=macroGroundHash(i+vec3(0.0,0.0,1.0)),n101=macroGroundHash(i+vec3(1.0,0.0,1.0));\n float n011=macroGroundHash(i+vec3(0.0,1.0,1.0)),n111=macroGroundHash(i+vec3(1.0,1.0,1.0));\n return mix(mix(mix(n000,n100,f.x),mix(n010,n110,f.x),f.y),mix(mix(n001,n101,f.x),mix(n011,n111,f.x),f.y),f.z);\n}');
      const groundNoiseInputs=`float groundMacro = macroGroundNoise(vMacroGroundWorld * uGroundMacroScale);
 float groundMeso = macroGroundNoise(vMacroGroundWorld * uGroundMesoScale);
 float groundMicro = macroGroundNoise(vMacroGroundWorld * uGroundMicroScale);
@@ -3497,17 +3390,8 @@ float groundErosionRill = 1.0-smoothstep(0.012,0.065,abs(groundErosionField-0.53
 float groundErosionShoulder = 1.0-smoothstep(0.055,0.17,abs(groundErosionField-0.53));`;
      // Three.js r168 evaluates color_fragment before roughnessmap_fragment.
      // Declare shared terrain noise inputs at the colour stage so both stages can use them.
-     shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>
-'+groundNoiseInputs+'
-float groundTone = 1.0 + ((groundMacro - 0.5) * 0.18 + (groundMeso - 0.5) * 0.09 + (groundMicro - 0.5) * 0.035 + (groundGrain - 0.5) * 0.018) * uGroundMacroVariation;
-diffuseColor.rgb *= groundTone;
-diffuseColor.rgb *= 1.0-groundErosionRill*uGroundErosionStrength*0.17;
-diffuseColor.rgb *= 1.0+max(0.0,groundErosionShoulder-groundErosionRill)*uGroundErosionStrength*0.025;
-diffuseColor.rgb *= mix(vec3(1.0),uGroundBiomeTint,uGroundBiomeTintStrength);
-float groundDampTint = clamp(uGroundWetness * 0.12 + puddleMask * 0.18, 0.0, 0.28);
-diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.82,0.90,0.96), groundDampTint);');
-     shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>
-roughnessFactor = clamp(roughnessFactor + (groundMeso - 0.5) * 0.07 + (groundMicro - 0.5) * 0.045 + groundErosionRill*uGroundErosionStrength*0.1 - uGroundSheen * (0.2 + puddleMask * 0.34), 0.32, 1.0);');
+     shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+groundNoiseInputs+'\nfloat groundTone = 1.0 + ((groundMacro - 0.5) * 0.18 + (groundMeso - 0.5) * 0.09 + (groundMicro - 0.5) * 0.035 + (groundGrain - 0.5) * 0.018) * uGroundMacroVariation;\ndiffuseColor.rgb *= groundTone;\ndiffuseColor.rgb *= 1.0-groundErosionRill*uGroundErosionStrength*0.17;\ndiffuseColor.rgb *= 1.0+max(0.0,groundErosionShoulder-groundErosionRill)*uGroundErosionStrength*0.025;\ndiffuseColor.rgb *= mix(vec3(1.0),uGroundBiomeTint,uGroundBiomeTintStrength);\nfloat groundDampTint = clamp(uGroundWetness * 0.12 + puddleMask * 0.18, 0.0, 0.28);\ndiffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.82,0.90,0.96), groundDampTint);');
+     shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + (groundMeso - 0.5) * 0.07 + (groundMicro - 0.5) * 0.045 + groundErosionRill*uGroundErosionStrength*0.1 - uGroundSheen * (0.2 + puddleMask * 0.34), 0.32, 1.0);');
     };
     groundMaterial.customProgramCacheKey=()=> 'macro-drift-ground-detail-moisture-biome-tint-erosion-pbr-6';
     const blendedGround=new THREE.Mesh(groundGeometry,groundMaterial);
@@ -4615,14 +4499,9 @@ function bind(){
   const renderRuntimeReport=()=>{const report=runtimeReport();const output=$('runtimeDiagnosticsReport');const health=$('runtimeHealth');if(output)output.textContent=JSON.stringify(report,null,2);if(health){const active=report.session.status==='LIVE';const stalled=report.session.status==='STALLED';health.textContent=report.error?'ERROR':stalled?'PHYSICS STALLED':active?'LIVE':'IDLE · MENU';health.dataset.status=report.error?'fail':stalled?'warn':active?'pass':'idle';}return report;};
 
   const copyDiagnosticsPacket=async(packet)=>{const output=$('runtimeDiagnosticsReport');try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(packet);$('diagnosticsManualCopy')?.remove();return true;}}catch{}let field=$('diagnosticsManualCopy');if(!field){field=document.createElement('textarea');field.id='diagnosticsManualCopy';field.readOnly=true;field.setAttribute('aria-label','Diagnostics report for manual copying');field.style.cssText='display:block;box-sizing:border-box;width:100%;min-height:220px;margin-top:12px;padding:12px;border:1px solid #d18b45;border-radius:8px;background:#111;color:#fff;font:12px/1.45 monospace;white-space:pre;user-select:text;-webkit-user-select:text;';(output?.parentElement||$('runtimeHealth')?.parentElement||document.body).append(field);}field.value=packet;field.focus();field.select();field.setSelectionRange(0,field.value.length);try{if(document.execCommand('copy')){field.remove();return true;}}catch{}field.focus();field.setSelectionRange(0,field.value.length);return false;};
-  $('copyDriveDiagnosticsBtn')?.addEventListener('click',async()=>{try{const test=$('driveDiagnosticsResult')?.textContent||'NO DRIVE TEST RUN YET';const packet='MACRO DRIFT DRIVE TEST RESULTS
-'+test+'
-
-LIVE SESSION
-'+JSON.stringify(runtimeReport(),null,2);const copied=await copyDiagnosticsPacket(packet);$('runtimeHealth').textContent=copied?'TEST RESULTS COPIED':'SELECT TEXT BELOW · PRESS AND HOLD TO COPY';}catch(error){showToast('COPY FAILED · '+(error?.message||'DIAGNOSTICS UNAVAILABLE'));}});
+  $('copyDriveDiagnosticsBtn')?.addEventListener('click',async()=>{try{const test=$('driveDiagnosticsResult')?.textContent||'NO DRIVE TEST RUN YET';const packet='MACRO DRIFT DRIVE TEST RESULTS\n'+test+'\n\nLIVE SESSION\n'+JSON.stringify(runtimeReport(),null,2);const copied=await copyDiagnosticsPacket(packet);$('runtimeHealth').textContent=copied?'TEST RESULTS COPIED':'SELECT TEXT BELOW · PRESS AND HOLD TO COPY';}catch(error){showToast('COPY FAILED · '+(error?.message||'DIAGNOSTICS UNAVAILABLE'));}});
   $('refreshRuntimeDiagnosticsBtn')?.addEventListener('click',()=>{try{renderRuntimeReport();}catch(error){$('runtimeDiagnosticsReport').textContent='SNAPSHOT ERROR · '+(error?.message||String(error));}});
-  $('copyRuntimeDiagnosticsBtn')?.addEventListener('click',async()=>{try{const report=renderRuntimeReport();const packet='MACRO DRIFT LIVE REPAIR PACKET
-'+JSON.stringify(report,null,2);const copied=await copyDiagnosticsPacket(packet);$('runtimeHealth').textContent=copied?'COPIED':'SELECT TEXT BELOW · PRESS AND HOLD TO COPY';}catch(error){$('runtimeHealth').textContent='REPORT ERROR · '+(error?.message||String(error));}});
+  $('copyRuntimeDiagnosticsBtn')?.addEventListener('click',async()=>{try{const report=renderRuntimeReport();const packet='MACRO DRIFT LIVE REPAIR PACKET\n'+JSON.stringify(report,null,2);const copied=await copyDiagnosticsPacket(packet);$('runtimeHealth').textContent=copied?'COPIED':'SELECT TEXT BELOW · PRESS AND HOLD TO COPY';}catch(error){$('runtimeHealth').textContent='REPORT ERROR · '+(error?.message||String(error));}});
   $('exportRuntimeDiagnosticsBtn')?.addEventListener('click',()=>{try{const report=renderRuntimeReport();const blob=new Blob([JSON.stringify(report,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='macro-drift-runtime-repair-packet.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(error){$('runtimeDiagnosticsReport').textContent='EXPORT ERROR · '+(error?.message||String(error));}});
   applyHudOptions();
   setGameMode(activeGameMode);
@@ -4884,19 +4763,9 @@ function registerOpenWorldRoadWetnessMaterial(material){
   material.onBeforeCompile=shader=>{
     if(typeof previousCompile==='function')previousCompile(shader);
     Object.assign(shader.uniforms,uniforms);
-    shader.vertexShader='varying vec3 vMacroRoadWorld;
-'+shader.vertexShader;
-    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>
-vec4 macroRoadWorldPosition = modelMatrix * vec4(transformed, 1.0);
-vMacroRoadWorld = macroRoadWorldPosition.xyz;');
-    shader.fragmentShader='varying vec3 vMacroRoadWorld;
-uniform float uRoadWetness;
-uniform float uRoadRoughness;
-uniform float uRoadReflection;
-uniform float uRoadPuddleContrast;
-uniform float uRoadNight;
-uniform vec4 uRoadRippleEvents[8];
-'+shader.fragmentShader;
+    shader.vertexShader='varying vec3 vMacroRoadWorld;\n'+shader.vertexShader;
+    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvec4 macroRoadWorldPosition = modelMatrix * vec4(transformed, 1.0);\nvMacroRoadWorld = macroRoadWorldPosition.xyz;');
+    shader.fragmentShader='varying vec3 vMacroRoadWorld;\nuniform float uRoadWetness;\nuniform float uRoadRoughness;\nuniform float uRoadReflection;\nuniform float uRoadPuddleContrast;\nuniform float uRoadNight;\nuniform vec4 uRoadRippleEvents[8];\n'+shader.fragmentShader;
     shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
 float macroRoadPattern = 0.5 + 0.5 * sin(vMacroRoadWorld.x * 0.19 + sin(vMacroRoadWorld.z * 0.13) * 1.7) * cos(vMacroRoadWorld.z * 0.23);
 float macroRoadPuddle = smoothstep(0.42, 0.86, macroRoadPattern) * uRoadPuddleContrast;
