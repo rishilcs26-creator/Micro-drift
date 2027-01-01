@@ -2342,3 +2342,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Off-road coverage is bounded per agent, included in per-map and per-agent telemetry, and persisted through the existing validated fleet checkpoint schema.
 - Map summaries no longer count off-road cells as route coverage. The fleet's time-sliced scheduler and player-engine isolation are unchanged.
 - Regression covers separate coverage accounting and checkpoint round-trip restoration. This improves telemetry visibility; it does not claim increased exploration until agents actually visit those cells.
+
+## Build 281: terrain-conforming mountain riparian ecology
+
+- Added deterministic streamside sedge and low-shrub placement bands using the active destination terrain sampler, with bounded per-map instance counts and regional vegetation batching.
+- Candidate placement follows generated mountain stream paths, samples local terrain gradients, rejects steep banks and invalid height samples, and respects the shared road-envelope clearance index.
+- Stream water, bank geometry, stream routing, pool geometry, collision boundaries and player wheel-contact logic remain unchanged.
+- Regression covers deterministic placement, terrain-height conformance, steep-slope rejection, road-clearance rejection, invalid terrain samples and configuration validation. Visual density and performance still require target-PC profiling.
