@@ -64,7 +64,7 @@ test('engine integrates tyre yaw moment and reports bounded yaw state',()=>{
  engine.vz=18;engine.speed=18;
  engine.step(1/60,{throttle:0,brake:0,steer:.25});
  const snapshot=engine.snapshot();
- assert.ok(snapshot.yawRate<0);
+ assert.ok(snapshot.yawRate<0,JSON.stringify({yaw:snapshot.yaw,yawRate:snapshot.yawRate,yawMoment:snapshot.yawMoment,lateralYawMoment:snapshot.lateralYawMoment,steer:snapshot.steer,slip:snapshot.slipAngle,wheelForces:snapshot.wheelLateralForces}));
  assert.ok(snapshot.yaw<0);
  assert.ok(snapshot.yawMoment<0);
  assert.ok(Number.isFinite(snapshot.yawAcceleration));
@@ -77,8 +77,8 @@ test('reverse steering generates the opposite tyre-driven yaw response',()=>{
  reverse.vz=-10;reverse.speed=10;
  forward.step(1/60,{throttle:0,steer:.35});
  reverse.step(1/60,{throttle:0,steer:.35,reverse:true});
- assert.ok(forward.yaw<0);
- assert.ok(reverse.yaw>0);
+ assert.ok(forward.yaw<0,JSON.stringify({yaw:forward.yaw,yawRate:forward.yawRate,yawMoment:forward.yawMoment,slip:forward.slipAngle}));
+ assert.ok(reverse.yaw>0,JSON.stringify({yaw:reverse.yaw,yawRate:reverse.yawRate,yawMoment:reverse.yawMoment,slip:reverse.slipAngle}));
 });
 
 test('airborne yaw state is damped without contact tyre moment',()=>{
