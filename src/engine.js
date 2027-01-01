@@ -423,7 +423,7 @@ export class MacroDriftEngine {
     const lateralAcceleration=yawRate*longitudinal;
     const baseDynamicLoads=distributeDynamicWheelLoads(longitudinalAcceleration,lateralAcceleration,{wheelbase:c.wheelbase,trackWidth:.96,cgHeight:.34,gravity:9.81});
     const aerodynamicLoad=applyAerodynamicDownforce(baseDynamicLoads,longitudinal,{mass:c.mass,coefficient:c.aerodynamicDownforceCoefficient??.00055,frontBalance:c.aerodynamicFrontBalance??.44,maxLoadFraction:c.aerodynamicMaxLoadFraction??.35});
-    const loadTransfer=stepSuspensionLoadTransfer(aerodynamicLoad.loads,this.suspension.map(wheel=>wheel.dynamicLoad),dt,{timeConstant:c.suspensionLoadTransferTimeConstant??.055});
+    const loadTransfer=stepSuspensionLoadTransfer(aerodynamicLoad.loads,this.suspension.map(wheel=>wheel.dynamicLoad),dt,{timeConstant:c.suspensionLoadTransferTimeConstant??.012});
     const dynamicLoads=loadTransfer.shares;
     this.suspensionLoadTransferError=loadTransfer.settlingError;
     this.aerodynamicDownforceLoad=aerodynamicLoad.loadFraction;
