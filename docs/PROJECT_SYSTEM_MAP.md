@@ -2830,3 +2830,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Talus placement now retains normalized ground-contact normals from the same central-difference terrain samples used for slope rejection and elevation conformity. Flat ground or unavailable height callbacks preserve a deterministic world-up normal.
 - The streamed talus instancing path aligns each faceted fragment's local up axis to its sampled terrain normal and applies deterministic spin around that normal, replacing independent world-axis tilt that could leave fragments visibly intersecting sloped ground.
 - Existing outcrop-derived scatter, deterministic spacing, road/district clearances, fragment palette and scale, 500m spatial cells and visibility streaming remain intact. Regression covers normalized slope normals, flat/fallback frames and runtime use of the normal. Target-PC visual inspection and GPU profiling remain outstanding.
+
+
+## Build 334: distance-graded geological scree aprons
+
+- Talus fragments now retain their source-outcrop index and normalized radial falloff. Fragment dimensions taper deterministically with distance from the parent rock, keeping larger angular blocks near the outcrop and progressively smaller debris toward the outer scree apron.
+- The size taper is applied before road-envelope clearance and minimum-spacing acceptance, so safety checks use the actual rendered fragment footprint. Terrain-normal conformity, slope rejection, deterministic candidate ordering, spatial instance cells and existing geology material batching remain intact.
+- Regression covers bounded radial falloff, monotonic size taper, source provenance and runtime consumption through the existing instanced mesh scale. Target-PC visual inspection and GPU profiling remain outstanding.

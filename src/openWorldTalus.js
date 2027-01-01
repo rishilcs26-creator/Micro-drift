@@ -12,14 +12,17 @@ export function createOpenWorldTalusPlan({rocks=[],roads=[],districts=[],heightA
   for(let k=0;k<4;k++){
    const h=hash(seed+r*977+k*131),angle=(k/4)*Math.PI*2+(unit(h)-.5)*.8;
    const bias=(k%2===0?1.25:.65),dx=Math.cos(angle)+downhillX*bias,dz=Math.sin(angle)+downhillZ*bias,len=Math.hypot(dx,dz)||1;
-   const radius=Math.max(rock.scaleX,rock.scaleZ)*(.62+unit(h^0x9e3779b9)*.78);
+   const radialFalloff=unit(h^0x9e3779b9),radius=Math.max(rock.scaleX,rock.scaleZ)*(.62+radialFalloff*.78);
    const x=rock.x+dx/len*radius,z=rock.z+dz/len*radius;
-   const sx=.22+unit(h^0x85ebca6b)*.58,sz=.2+unit(h^0x27d4eb2d)*.5,sy=.16+unit(h^0xc2b2ae35)*.32;
+   // Larger angular blocks remain close to the source outcrop; progressively
+   // smaller fragments form a natural scree apron farther down the slope.
+   const sizeMultiplier=1-radialFalloff*.38;
+   const sx=(.22+unit(h^0x85ebca6b)*.58)*sizeMultiplier,sz=(.2+unit(h^0x27d4eb2d)*.5)*sizeMultiplier,sy=(.16+unit(h^0xc2b2ae35)*.32)*sizeMultiplier;
    if(Math.abs(x)>extent||Math.abs(z)>extent||!roadIndex.isClear(x,z,Math.hypot(sx,sz)+5))continue;
    if(districts.some(d=>d&&Number.isFinite(d.x)&&Number.isFinite(d.z)&&Math.hypot(x-d.x,z-d.z)<Math.max(24,Number(d.radius)||0)+12))continue;
    let y=0,slope=0,normalX=0,normalY=1,normalZ=0;
    if(heightAt){const d=slopeSampleSpacing,l=heightAt(x-d,z),rr=heightAt(x+d,z),b=heightAt(x,z-d),f=heightAt(x,z+d),c=heightAt(x,z);if(![l,rr,b,f,c].every(Number.isFinite)){invalidHeightSampleCount++;continue;}const gradientX=(rr-l)/(2*d),gradientZ=(f-b)/(2*d);slope=Math.hypot(gradientX,gradientZ);if(!Number.isFinite(slope)){invalidHeightSampleCount++;continue;}if(slope>maxSlope){slopeRejectedCount++;continue;}const normalLength=Math.hypot(gradientX,1,gradientZ)||1;normalX=-gradientX/normalLength;normalY=1/normalLength;normalZ=-gradientZ/normalLength;y=c;}
-   candidates.push({x,y,z,scaleX:sx,scaleY:sy,scaleZ:sz,rotation:unit(h^0x165667b1)*Math.PI*2,normalX,normalY,normalZ,color:Number.isInteger(rock.color)?rock.color:0x77736a,rank:h});
+   candidates.push({x,y,z,scaleX:sx,scaleY:sy,scaleZ:sz,radialFalloff,sizeMultiplier,sourceRockIndex:r,rotation:unit(h^0x165667b1)*Math.PI*2,normalX,normalY,normalZ,color:Number.isInteger(rock.color)?rock.color:0x77736a,rank:h});
   }
  }
  candidates.sort((a,b)=>a.rank-b.rank);
