@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createMspTerrainLodLifecycle} from '../src/mspTerrainLodLifecycle.js';
+import {createRegionalTerrainLodPlan} from '../src/openWorldTerrainLod.js';
 
 const chunk=(id,lod=0)=>({id,cx:id%2,cz:Math.floor(id/2),lod,positions:new Float32Array(9),indices:new Uint32Array([0,1,2])});
 
@@ -55,7 +56,6 @@ test('old geometry disposal is deferred until the previous lifecycle generation 
 });
 
 
-import {createRegionalTerrainLodPlan} from '../src/openWorldTerrainLod.js';
 const testHeightAt=(x,z)=>Math.sin(x*.0017)*7+Math.cos(z*.0013)*11;
 
 test('failed scene upload rolls terrain planner state back and leaves the replacement retryable',()=>{
