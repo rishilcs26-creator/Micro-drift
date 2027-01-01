@@ -11,7 +11,8 @@ export function createOpenWorldTreeRootPlan({trees=[],roads=[],districts=[],seed
  const slopeAt=(x,z)=>{if(!heightAt)return 0;const d=slopeSampleSpacing,a=sample(x-d,z),b=sample(x+d,z),c=sample(x,z-d),e=sample(x,z+d);if(![a,b,c,e].every(Number.isFinite))return NaN;return Math.hypot((b-a)/(2*d),(e-c)/(2*d));};
  for(let i=0;i<trees.length;i++){
   const tree=trees[i];if(!tree||![tree.x,tree.y,tree.z,tree.scale,tree.rotation].every(Number.isFinite)||tree.scale<minScale||tree.scale>4){if(tree)invalidTreeCount++;continue;}
-  const sampleTree=(x,z)=>heightAt?heightAt(x,z):tree.y;\n  const base=sampleTree(tree.x,tree.z);if(!Number.isFinite(base)){invalidHeightSampleCount++;continue;}
+  const sampleTree=(x,z)=>heightAt?heightAt(x,z):tree.y;
+  const base=sampleTree(tree.x,tree.z);if(!Number.isFinite(base)){invalidHeightSampleCount++;continue;}
   const h=hash(i*43,Math.round(tree.x*3+tree.z*7),seed),spokes=4+(h%4),phase=unit(h^0x9e3779b9)*Math.PI*2,rootStart=trunkRadiusBottom*tree.scale*.72;
   for(let j=0;j<spokes;j++){
    const q=hash(i,j,seed^0x51ed270b),angle=phase+j*Math.PI*2/spokes+(unit(q^0x85ebca6b)-.5)*.42+tree.rotation;
