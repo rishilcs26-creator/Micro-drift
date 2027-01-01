@@ -4,7 +4,7 @@ import {createRegionalTerrainLodPlan} from '../src/openWorldTerrainLod.js';
 import {snapshotOpenWorldTerrainRuntime} from '../src/openWorldTerrainRuntimeTelemetry.js';
 
 const heightAt=(x,z)=>Math.sin(x*.001)*5+Math.cos(z*.001)*7;
-function geometryForLod(plan,id){const n=plan.segments[plan.getCurrentLod(id)];const vertices=((n+1)*(n+1)+4*(n+1))*3;return {attributes:{position:{array:new Float32Array(vertices)},normal:{array:new Float32Array(vertices)}},index:{array:new Uint32Array(n*n*6+4*n*6)}};}
+function geometryForLod(plan,id){const n=plan.segments[plan.getCurrentLod(id)];const vertices=((n+1)*(n+1)+4*(n+1))*3;return {attributes:{position:{array:new Float32Array(vertices)},normal:{array:new Float32Array(vertices)},terrainCoarseHeight:{array:new Float32Array(vertices/3)}},index:{array:new Uint32Array(n*n*6+4*n*6)}};}
 function sceneMeshes(plan){return new Map(plan.chunks.map(chunk=>[chunk.id,{geometry:geometryForLod(plan,chunk.id)}]));}
 
 test('runtime terrain telemetry returns null before an open-world terrain plan exists',()=>{
@@ -21,6 +21,7 @@ test('runtime terrain telemetry verifies active LOD topology and actual buffer b
  assert.equal(snapshot.pendingChunks,0);assert.equal(snapshot.activeGeometryBytes,snapshot.desiredGeometryBytes);
  assert.equal(snapshot.actualPositionBufferBytes,[...meshes].reduce((sum,[id,mesh])=>sum+mesh.geometry.attributes.position.array.byteLength,0));
  assert.equal(snapshot.actualNormalBufferBytes,[...meshes].reduce((sum,[id,mesh])=>sum+mesh.geometry.attributes.normal.array.byteLength,0));
+ assert.equal(snapshot.actualCoarseHeightBufferBytes,[...meshes].reduce((sum,[id,mesh])=>sum+mesh.geometry.attributes.terrainCoarseHeight.array.byteLength,0));
  assert.equal(snapshot.actualIndexBufferBytes,[...meshes].reduce((sum,[id,mesh])=>sum+mesh.geometry.index.array.byteLength,0));
  assert.equal(snapshot.geometryStructureValid,true);assert.equal(snapshot.expectedAdjacentChunkPairs,24);assert.equal(snapshot.adjacencyCoverageValid,true);assert.equal(snapshot.activeLodContinuityValid,true);assert.equal(snapshot.desiredLodContinuityValid,true);assert.ok(Object.isFrozen(snapshot));
  const rebuilt=plan.updateBudgeted(900,0,{maxBuilds:1});
