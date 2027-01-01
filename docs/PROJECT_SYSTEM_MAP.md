@@ -3241,3 +3241,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 
 - Roadside outcrop collision circles now use the exported maximum radial extent of the actual faceted instanced-rock mesh, rather than a smaller `0.72` multiplier. The bound accounts for the profile radius, lobe variation and angular warping; it is applied to the larger horizontal instance scale so rotated ellipsoidal outcrops remain enclosed.
 - Regression coverage samples the generated mesh vertices over all current destination seed offsets and verifies the collision circle encloses the rendered horizontal extent. This complements the tree-trunk radius correction; other scenery categories still need independent geometry parity checks.
+
+
+## Collision-bundle teardown and retained-memory correction
+
+- World collision bundle disposal now releases its static broadphase reference, query-view reference, and copied static collider arrays as well as clearing dynamic traffic arrays. Previously the frozen query object retained its spatial-grid reference after disposal, even though runtime activation correctly marked the bundle unavailable; stale references could therefore keep an old destination's broadphase alive across repeated map replacement.
+- The query object's spatialGrid is now a read-only getter that returns null after disposal. Disposal remains idempotent, and static counts fall to zero after the owned arrays are released.
+- Regression coverage verifies static/dynamic references are cleared and disposed bundles reject further updates. This is lifecycle/memory hygiene, not a claim of a measured frame-rate gain; benchmark repeated destination swaps on target PC hardware.

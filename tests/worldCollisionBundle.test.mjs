@@ -8,3 +8,5 @@ test('dispose clears dynamic references and prevents later updates',()=>{const {
 test('invalid map, collider arrays and broadphase factories are rejected',()=>{assert.throws(()=>make({mapId:''}),/map id/);assert.throws(()=>make({segments:null}),/collider arrays/);assert.throws(()=>make({createSpatialGrid:null}),/factories/);});
 
 test('query readiness is exposed for runtime activation and becomes false after disposal',()=>{const {bundle}=make();assert.equal(bundle.queryReady(),true);bundle.dispose();assert.equal(bundle.queryReady(),false);});
+
+test('dispose releases the static broadphase and its retained collider arrays',()=>{const {bundle}=make();const grid=bundle.query.spatialGrid;assert.ok(grid);assert.deepEqual(bundle.staticCounts,{segments:1,circles:1});assert.equal(bundle.dispose(),true);assert.equal(bundle.query.spatialGrid,null);assert.deepEqual(bundle.query.dynamicSegments,[]);assert.deepEqual(bundle.staticCounts,{segments:0,circles:0});assert.equal(bundle.queryReady(),false);assert.equal(bundle.setDynamic({segments:[],circles:[]}),false);});
