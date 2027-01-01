@@ -4,7 +4,7 @@ import {stepChassisAttitude} from '../src/chassisAttitudeDynamics.js';
 
 test('critically damped response moves toward a fixed target without overshoot',()=>{
  let state={angle:0,rate:0};
- for(let i=0;i<180;i++){
+ for(let i=0;i<360;i++){
   state=stepChassisAttitude(state.angle,state.rate,.16,1/120);
   assert.ok(state.angle>=-1e-12&&state.angle<=.16+1e-9);
  }
