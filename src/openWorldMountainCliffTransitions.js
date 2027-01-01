@@ -14,6 +14,7 @@ export function createMountainCliffTransitionPlan({peaks=[],seed=1,facetsPerPeak
  const positions=[],colors=[],indices=[],facetColors=selectedPalette.facets,talusColor=selectedPalette.talus,greenColor=selectedPalette.foothill;
  let sampledBaseVertices=0,invalidBaseSamples=0;
  const groundAt=(x,z,fallback)=>{if(!terrainSurfacePlan)return fallback;const surface=sampleContinuousMountainBeltSurface(terrainSurfacePlan,x,z);if(!surface){invalidBaseSamples++;return fallback;}sampledBaseVertices++;return surface.height;};
+ const cliffTopAt=(x,z,fallback)=>{if(!terrainSurfacePlan)return fallback;const surface=sampleContinuousMountainBeltSurface(terrainSurfacePlan,x,z);if(!surface){invalidBaseSamples++;return fallback;}sampledBaseVertices++;return Math.max(fallback,surface.height+minCliffHeight);};
  const vertex=(x,y,z,c)=>{positions.push(x,y,z);colors.push(...c);return positions.length/3-1;};
  for(let j=0;j<valid.length;j++){
   const p=valid[j],r=Math.hypot(p.x,p.z),a=Math.atan2(p.z,p.x),width=Math.max(32,p.width*faceWidthScale),bottom=clamp(baseHeight+p.height*.11,minCliffHeight,maxCliffHeight-12),top=clamp(p.height*.76,minCliffHeight+12,maxCliffHeight);
@@ -24,7 +25,7 @@ export function createMountainCliffTransitionPlan({peaks=[],seed=1,facetsPerPeak
    const x0=nx*midR+tx*(-span*.5),z0=nz*midR+tz*(-span*.5),x1=nx*midR+tx*(span*.5),z1=nz*midR+tz*(span*.5);
    const bx0=x0+nx*faceDepth,bz0=z0+nz*faceDepth,bx1=x1+nx*faceDepth,bz1=z1+nz*faceDepth;
    const b0=vertex(bx0,groundAt(bx0,bz0,lowerY)+.35,bz0,talusColor),b1=vertex(bx1,groundAt(bx1,bz1,lowerY+Math.abs(jitter)*2)+.35,bz1,talusColor);
-   const t0=vertex(x0,upperY,z0,facetColors[(f+j)%facetColors.length]),t1=vertex(x1,upperY+hash(seed*3000+j*53+f)*relief,z1,facetColors[(f+j+1)%facetColors.length]);
+   const t0=vertex(x0,cliffTopAt(x0,z0,upperY),z0,facetColors[(f+j)%facetColors.length]),t1=vertex(x1,cliffTopAt(x1,z1,upperY+hash(seed*3000+j*53+f)*relief),z1,facetColors[(f+j+1)%facetColors.length]);
    indices.push(b0,t0,b1,b1,t0,t1);
    // A low, broad scree apron grades the cliff toe back into the vegetated slope.
    const apron=talusDepth*(.78+.22*Math.abs(jitter)),ox0=x0+nx*(faceDepth+apron),oz0=z0+nz*(faceDepth+apron),ox1=x1+nx*(faceDepth+apron),oz1=z1+nz*(faceDepth+apron),outer0=vertex(ox0,groundAt(ox0,oz0,baseHeight-1)+.12,oz0,greenColor),outer1=vertex(ox1,groundAt(ox1,oz1,baseHeight-1)+.12,oz1,greenColor);
