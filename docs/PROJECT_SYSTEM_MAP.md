@@ -1,3 +1,11 @@
+## Build 342: exact-facet mountain ecology conformity
+
+- Migrates conifer, broadleaf and alpine-scrub placement to the shared exact mountain-belt triangle sampler. Candidate height, normal and slope now come from the same rendered facet used by the visible terrain mesh rather than a duplicate interpolation and finite-difference gradient.
+- Terrain shelter and local-relief suitability probes now use the same exact-facet height query, with radial neighbour probes clamped to the annular belt bounds. Existing altitude ecotones, grove clustering, deterministic sampling, road-envelope clearance and species density weights are preserved.
+- Accepted ecology records retain the queried upward unit normal and facet slope alongside the existing altitude, road-edge, shelter and roughness diagnostics.
+- Regression checks compare accepted candidate height, normal and slope against the shared sampler, alongside existing deterministic, road-clearance, ecotone, shelter and roughness tests.
+- This is a terrain-conformity integration, not a claim of measured visual or performance improvement. Target-PC visual inspection and vegetation/GPU profiling remain outstanding.
+
 ## Build 341: exact-facet mountain vegetation conformity
 
 - Migrates alpine tree and shrub candidate elevation and slope filtering from a separate bilinear height field and finite-difference gradient to the shared exact mountain-belt triangle sampler.
