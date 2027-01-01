@@ -1,3 +1,4 @@
+import {getOpenWorldVegetationLodFade} from './openWorldVegetationLodFade.js?v=build-295-dithered-vegetation-lod-transitions-1';
 export function createOpenWorldVisibilityBatch(mesh,cell,{cellSize=500,enterDistance=1800,exitDistance=enterDistance*1.12,proxyMesh=null,detailDistance=1200,detailExitDistance=detailDistance*1.15}={}) {
   if(!mesh||typeof mesh!=='object')throw new TypeError('A vegetation mesh is required');
   if(!cell||!Number.isInteger(cell.x)||!Number.isInteger(cell.z))throw new TypeError('A spatial cell with integer x/z coordinates is required');
@@ -7,7 +8,7 @@ export function createOpenWorldVisibilityBatch(mesh,cell,{cellSize=500,enterDist
   if(proxyMesh!==null&&(!proxyMesh||typeof proxyMesh!=='object'||proxyMesh===mesh))throw new TypeError('A distinct far-density proxy mesh is required');
   if(!Number.isFinite(detailDistance)||detailDistance<0)throw new RangeError('Detail distance must be a non-negative finite number');
   if(!Number.isFinite(detailExitDistance)||detailExitDistance<detailDistance)throw new RangeError('Detail exit distance must be at least the detail distance');
-  const batch={mesh,proxyMesh,detailVisible:true,detailDistanceSq:detailDistance*detailDistance,detailExitDistanceSq:detailExitDistance*detailExitDistance,minX:cell.x*cellSize,maxX:(cell.x+1)*cellSize,minZ:cell.z*cellSize,maxZ:(cell.z+1)*cellSize,enterDistanceSq:enterDistance*enterDistance,exitDistanceSq:exitDistance*exitDistance,visible:mesh.visible!==false};
+  const batch={mesh,proxyMesh,detailVisible:true,detailFade:0,detailDistance,detailExitDistance,minX:cell.x*cellSize,maxX:(cell.x+1)*cellSize,minZ:cell.z*cellSize,maxZ:(cell.z+1)*cellSize,enterDistanceSq:enterDistance*enterDistance,exitDistanceSq:exitDistance*exitDistance,visible:mesh.visible!==false};
   // A new batch starts in detailed mode; never expose both representations
   // while waiting for its first distance-budgeted visibility update.
   if(proxyMesh)proxyMesh.visible=false;
@@ -20,24 +21,24 @@ function updateBatchVisibility(batch,x,z){
   const dz=z<batch.minZ?batch.minZ-z:z>batch.maxZ?z-batch.maxZ:0;
   const distanceSq=dx*dx+dz*dz;
   const nextVisible=batch.visible?distanceSq<=batch.exitDistanceSq:distanceSq<=batch.enterDistanceSq;
-  const nextDetailVisible=batch.proxyMesh?(batch.detailVisible?distanceSq<=batch.detailExitDistanceSq:distanceSq<=batch.detailDistanceSq):true;
-  if(nextVisible===batch.visible&&nextDetailVisible===batch.detailVisible)return false;
-  // Apply both representations as one logical transition. Mesh visibility can
-  // be backed by custom accessors (or renderer wrappers) that throw; never
-  // commit the batch state until both writes have succeeded.
-  const previousMeshVisible=batch.visible&&batch.detailVisible;
-  const previousProxyVisible=batch.proxyMesh?batch.visible&&!batch.detailVisible:false;
+  const nextDetailFade=batch.proxyMesh?getOpenWorldVegetationLodFade(Math.sqrt(distanceSq),{startDistance:batch.detailDistance,endDistance:batch.detailExitDistance}):0;
+  const nextDetailVisible=nextDetailFade<1;
+  if(nextVisible===batch.visible&&Math.abs(nextDetailFade-batch.detailFade)<1e-5)return false;
+  // Complementary screen-space dithering keeps the detailed mesh and its far
+  // proxy coverage complementary throughout the transition band.
+  const previousMeshVisible=batch.visible&&batch.detailFade<1;
+  const previousProxyVisible=batch.proxyMesh?batch.visible&&batch.detailFade>0:false;
   try{
-    batch.mesh.visible=nextVisible&&nextDetailVisible;
-    if(batch.proxyMesh)batch.proxyMesh.visible=nextVisible&&!nextDetailVisible;
+    batch.mesh.visible=nextVisible&&nextDetailFade<1;
+    if(batch.proxyMesh)batch.proxyMesh.visible=nextVisible&&nextDetailFade>0;
   }catch(error){
-    // Best-effort rollback of both scene objects. Preserve and rethrow the
-    // original transition error even if a rollback setter also fails.
     try{batch.mesh.visible=previousMeshVisible;}catch{}
     if(batch.proxyMesh)try{batch.proxyMesh.visible=previousProxyVisible;}catch{}
     throw error;
   }
-  batch.visible=nextVisible;batch.detailVisible=nextDetailVisible;
+  batch.visible=nextVisible;batch.detailVisible=nextDetailVisible;batch.detailFade=nextDetailFade;
+  if(batch.mesh.userData)batch.mesh.userData.macroDriftVegetationLodFade=nextDetailFade;
+  if(batch.proxyMesh?.userData)batch.proxyMesh.userData.macroDriftVegetationLodFade=nextDetailFade;
   return true;
 }
 
