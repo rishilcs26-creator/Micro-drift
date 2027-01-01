@@ -2757,3 +2757,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - This is an observer correction, not a complete 7-DOF full-car model: unsprung vertical displacement, tyre vertical stiffness and direct body heave force integration remain outside scope. Spring parameters are game-model coefficients and require target-PC calibration/telemetry validation.
 - Regression covers static equilibrium, single-corner compression, rebound, damper-rate impulse, symmetric compression, load conservation, bounds, airborne bypass and malformed telemetry. Original vehicle GLBs, wheel geometry, map content and gameplay QA agents are unchanged.
 - Research basis: Rajamani, *Vehicle Dynamics and Control*, 2nd ed. (2012), full-car suspension model; “Estimation of Tire Normal Forces including Suspension Dynamics,” *Energies* 14(9), 2378 (2021), https://www.mdpi.com/1996-1073/14/9/2378; IFAC 2008, “An Estimation Process for Vehicle Wheel-Ground Contact Normal Forces,” https://skoge.folk.ntnu.no/prost/proceedings/ifac2008/data/papers/1725.pdf.
+
+
+## Build 324: transactional terrain LOD scene application
+
+- Budgeted terrain LOD planning now carries each replacement's previous LOD and a per-chunk generation token, and exposes a guarded rollback operation. If a generated replacement cannot be installed into the Three.js scene, planner state is restored to the still-active LOD while the desired LOD remains pending for retry.
+- The MSP terrain lifecycle invokes a failure callback after rejecting a failed replacement, and the open-world runtime connects that callback to the planner rollback. This prevents planner/scene divergence in which telemetry could report a new LOD while the old geometry remains visible and the replacement is no longer scheduled.
+- Rollback requires the exact current replacement generation, so stale failure callbacks cannot overwrite a newer successful state. Successfully applied earlier chunks in the same batch remain committed.
+- Regression covers failed upload, preservation of the resident predecessor, pending-detail retention, successful retry and stale-generation rollback rejection. Original vehicle GLBs, terrain height fields, roads, and gameplay QA agents are unchanged.
+- This protects CPU-side planner/scene state after a rejected upload; GPU allocation failure recovery and target-PC visual inspection remain separate validation tasks.
