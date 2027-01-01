@@ -15,11 +15,11 @@ const PALETTES=Object.freeze({
  breakfast:[0x9b8c70,0xb0a080,0x796c58],
  attic:[0x77716d,0x938780,0x615d5b]
 });
-export function createOpenWorldGeologyPlan({roads=[],districts=[],seed=1,destinationId='desk',maxCount=800,extent=4300,minSpacing=8.8}={}){
+export function createOpenWorldGeologyPlan({roads=[],districts=[],seed=1,destinationId='desk',maxCount=800,extent=4300,minSpacing=8.8,heightAt=null,maxSlope=1.15,slopeSampleSpacing=4}={}){
  if(!Array.isArray(roads)||!Array.isArray(districts))throw new TypeError('Geology roads and districts must be arrays');
  if(!Number.isInteger(seed)||!Number.isInteger(maxCount)||maxCount<0||maxCount>2000)throw new RangeError('Geology seed or count is invalid');
- if(!Number.isFinite(extent)||extent<120||!Number.isFinite(minSpacing)||minSpacing<4)throw new RangeError('Geology placement bounds are invalid');
- const palette=PALETTES[destinationId]||PALETTES.desk,candidates=[],roadIndex=createRoadEnvelopeIndex(roads,{cellSize:128,margin:64});
+ if(!Number.isFinite(extent)||extent<120||!Number.isFinite(minSpacing)||minSpacing<4||(heightAt!==null&&typeof heightAt!=='function')||!Number.isFinite(maxSlope)||maxSlope<0||maxSlope>2||!Number.isFinite(slopeSampleSpacing)||slopeSampleSpacing<.5||slopeSampleSpacing>20)throw new RangeError('Geology placement bounds are invalid');
+ const palette=PALETTES[destinationId]||PALETTES.desk,candidates=[],roadIndex=createRoadEnvelopeIndex(roads,{cellSize:128,margin:64});let slopeRejectedCount=0,invalidHeightSampleCount=0,maxAcceptedSlope=0;
  roads.forEach((road,index)=>{
   if(!road||![road.x,road.z,road.length,road.width,road.yaw].every(Number.isFinite)||road.length<24||road.width<3)return;
   const steps=Math.max(2,Math.ceil(road.length/28));
@@ -33,7 +33,10 @@ export function createOpenWorldGeologyPlan({roads=[],districts=[],seed=1,destina
    const footprint=Math.hypot(scaleX,scaleZ);
    if(!roadIndex.isClear(x,z,footprint+8))continue;
    if(districts.some(d=>d&&Number.isFinite(d.x)&&Number.isFinite(d.z)&&Math.hypot(x-d.x,z-d.z)<Math.max(24,Number(d.radius)||0)+16))continue;
-   candidates.push({x,z,rank:h,scaleX,scaleY:.75+unit(h^0xc2b2ae35)*1.5,scaleZ,rotation:unit(h^0x165667b1)*Math.PI*2,tiltX:(unit(h^0x51ed270b)-.5)*.22,tiltZ:(unit(h^0x68bc21eb)-.5)*.2,color:palette[h%palette.length]});
+   let y=0,slope=0,tiltX=(unit(h^0x51ed270b)-.5)*.22,tiltZ=(unit(h^0x68bc21eb)-.5)*.2;
+   if(heightAt){const d=slopeSampleSpacing,left=heightAt(x-d,z),right=heightAt(x+d,z),back=heightAt(x,z-d),front=heightAt(x,z+d),centre=heightAt(x,z);if(![left,right,back,front,centre].every(Number.isFinite)){invalidHeightSampleCount++;continue;}const gx=(right-left)/(2*d),gz=(front-back)/(2*d);slope=Math.hypot(gx,gz);if(!Number.isFinite(slope)){invalidHeightSampleCount++;continue;}if(slope>maxSlope){slopeRejectedCount++;continue;}y=centre;tiltX-=Math.atan(gz);tiltZ+=Math.atan(gx);}
+   maxAcceptedSlope=Math.max(maxAcceptedSlope,slope);
+   candidates.push({x,y,z,slope,rank:h,scaleX,scaleY:.75+unit(h^0xc2b2ae35)*1.5,scaleZ,rotation:unit(h^0x165667b1)*Math.PI*2,tiltX,tiltZ,color:palette[h%palette.length]});
   }
  });
  candidates.sort((a,b)=>a.rank-b.rank);
@@ -51,5 +54,5 @@ export function createOpenWorldGeologyPlan({roads=[],districts=[],seed=1,destina
   }
   if(clear){const accepted=Object.freeze({...rock});rocks.push(accepted);const key=cellKey(rock.x,rock.z);let bucket=spacingCells.get(key);if(!bucket){bucket=[];spacingCells.set(key,bucket);}bucket.push(accepted);}
  }
- return Object.freeze({rocks:Object.freeze(rocks),count:rocks.length,candidateCount:candidates.length,spacingChecks,spacingCellSize:cellSize});
+ return Object.freeze({rocks:Object.freeze(rocks),count:rocks.length,candidateCount:candidates.length,spacingChecks,spacingCellSize:cellSize,slopeRejectedCount,invalidHeightSampleCount,maxAcceptedSlope,terrainConforming:typeof heightAt==='function'});
 }
