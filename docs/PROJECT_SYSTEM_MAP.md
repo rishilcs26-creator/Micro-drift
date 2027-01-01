@@ -1,3 +1,9 @@
+## Build 368: farmstead grain silos
+
+- Adds paired grain silos behind eligible farmstead buildings, oriented to the farmstead footprint and positioned using the terrain sampler.
+- Silo bodies and conical roofs use shared geometry/materials and per-cell instanced meshes, limiting draw-call growth; concrete pads use the existing static box batching path. No collision, road, traffic or vehicle handling changes.
+- Regression tests cover deterministic paired placement, farmstead-only filtering, rotated offsets, caps, malformed/undersized records and runtime instancing. Target-PC visual inspection and frame-time profiling remain outstanding.
+
 ## Build 367: industrial rooftop mechanical plant
 
 - Adds deterministic paired HVAC housings and a raised exhaust stack to workshop, mechanic and garage roofs. Placement follows each building's local orientation and scales with building height and footprint.

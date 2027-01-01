@@ -161,6 +161,7 @@ import { createOpenWorldCommercialStorefrontPlan } from './openWorldCommercialSt
 import { createOpenWorldMarketAwningPlan } from './openWorldMarketAwnings.js?v=build-364-market-window-awnings-1';
 import { createOpenWorldServiceBayApronPlan } from './openWorldServiceBayAprons.js?v=build-365-workshop-service-aprons-1';
 import { createOpenWorldRoofPlantPlan } from './openWorldRoofPlant.js?v=build-367-industrial-roof-plant-2';
+import { createOpenWorldFarmSiloPlan } from './openWorldFarmSilos.js?v=build-368-farmstead-grain-silos-1';
 import { createOpenWorldLoadingDockPlan } from './openWorldLoadingDocks.js?v=build-366-warehouse-loading-docks-2';
 import { createOpenWorldLandmarkSeatingPlan } from './openWorldLandmarkSeating.js?v=build-362-landmark-public-seating-1';
 import { createOpenWorldArchitectureColliders } from './openWorldArchitectureCollision.js?v=build-490-destination-building-collisions-1';
@@ -2222,6 +2223,8 @@ function buildWorld() {
     const awningFabricA=mat(0x9b5742,.78,.02),awningFabricB=mat(0xe0c99a,.82,.01),awningSupport=mat(0x4c4941,.72,.22);
     const serviceApronConcrete=mat(0x777873,.92,.01),serviceApronMarking=mat(0xd2b77b,.8,.02),serviceApronBollard=mat(0xd0a33f,.68,.12);
     const roofPlantHousing=mat(0x596166,.78,.16),roofPlantMetal=mat(0x303a40,.62,.32),roofPlantVent=mat(0x858b88,.72,.2);
+    const farmSiloPad=mat(0x77766f,.92,.02),farmSiloBody=mat(0x788186,.54,.42),farmSiloRoof=mat(0x343d43,.62,.28);
+    const farmSiloBodyGeometry=new THREE.CylinderGeometry(2.65,2.9,8.5,16),farmSiloRoofGeometry=new THREE.ConeGeometry(3.05,2.2,16);
     const loadingDockConcrete=mat(0x62676a,.9,.04),loadingDockBumper=mat(0x252a2c,.82,.06),loadingDockSafety=mat(0xe2b84e,.78,.02);
     for(const cell of architectureLodCells){
       const detailGroup=new THREE.Group(),proxyGroup=new THREE.Group();
@@ -2269,6 +2272,22 @@ function buildWorld() {
           const [markX,markZ]=point(side*dock.width*.43,dock.frontOffset+dock.depth*.5);
           addBox(detailGroup,.18,.035,dock.depth*.78,loadingDockSafety,markX,base+dock.platformHeight+.025,markZ,0,dock.yaw,0);
         }
+      }
+      const farmSiloPlan=createOpenWorldFarmSiloPlan(cell.buildings,{maxFarmsteads:8});
+      if(farmSiloPlan.silos.length){
+        const bodies=new THREE.InstancedMesh(farmSiloBodyGeometry,farmSiloBody,farmSiloPlan.silos.length);
+        const roofs=new THREE.InstancedMesh(farmSiloRoofGeometry,farmSiloRoof,farmSiloPlan.silos.length);
+        const transform=new THREE.Object3D();
+        farmSiloPlan.silos.forEach((silo,index)=>{
+          const ground=sampleOpenWorldGroundHeight(silo.x,silo.z),base=Number.isFinite(ground)?ground:0;
+          addBox(detailGroup,silo.padSize,.22,silo.padSize,farmSiloPad,silo.x,base+.11,silo.z,0,silo.yaw,0);
+          transform.position.set(silo.x,base+silo.bodyHeight*.5,silo.z);transform.rotation.set(0,silo.yaw,0);transform.scale.set(1,1,1);transform.updateMatrix();bodies.setMatrixAt(index,transform.matrix);
+          transform.position.set(silo.x,base+silo.bodyHeight+silo.roofHeight*.5,silo.z);transform.updateMatrix();roofs.setMatrixAt(index,transform.matrix);
+        });
+        bodies.instanceMatrix.needsUpdate=true;roofs.instanceMatrix.needsUpdate=true;
+        bodies.name='open-world-farmstead-grain-silo-bodies';roofs.name='open-world-farmstead-grain-silo-conical-roofs';
+        bodies.castShadow=false;bodies.receiveShadow=true;roofs.castShadow=false;roofs.receiveShadow=true;
+        detailGroup.add(bodies,roofs);
       }
       const roofPlantPlan=createOpenWorldRoofPlantPlan(cell.buildings,{maxBuildings:32});
       for(const plant of roofPlantPlan.plants){
