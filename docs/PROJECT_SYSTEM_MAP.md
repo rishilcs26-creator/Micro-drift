@@ -1,3 +1,13 @@
+## Build 312: surface-aware tyre abrasion and ambient thermal coupling
+
+- Extends the existing per-wheel wear model with explicit abrasion coefficients for the complete driving surface vocabulary: asphalt, wet asphalt, concrete, grass, dirt, gravel, rock, sand, mud, snow and ice, while preserving the legacy indoor/test surfaces.
+- Rough aggregate surfaces now consume tread condition faster than baseline asphalt under equal slip/load/compound; wet asphalt receives a lower wear coefficient to represent the lubricating effect of water. These are relative gameplay tuning coefficients, not absolute laboratory wear rates.
+- Tread temperature above the selected compound's optimum-plus-margin adds a smooth, bounded wear multiplier (maximum 1.22). Existing slip, lateral scrub, load and compound wear terms remain active; invalid temperature inputs are sanitized.
+- The live engine now forwards its current ambient climate to all four independent tyre thermal states. Configured ambient initializes tyre temperatures, live input climate affects passive cooldown, and tyre servicing resets the four temperatures to current ambient.
+- Regression covers surface coefficient ordering, wet/dry and gravel/asphalt wear ordering, hot-tread wear bounds, ambient cooling, engine-level climate propagation, configured initialization, service reset and malformed ambient inputs.
+- Research: the US EPA MOVES3 tire-wear technical report describes road roughness as a major wear-rate factor and notes lower wear in wet versus dry conditions (https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=P1010M43.txt); *A Comprehensive Review of Tire Abrasion: Mechanisms, Parameters, and Wear Rates in the Era of Vehicle Electrification* (2026) discusses interacting effects of roughness, load, slip and temperature (https://doi.org/10.1002/appl.70172); National Academies, *Tires and Passenger Vehicle Fuel Economy*, reviews tire temperature response to ambient conditions and running time (https://www.nationalacademies.org/read/11620/chapter/5). The in-game coefficients are deliberately bounded and qualitative pending vehicle-specific calibration.
+- This is a simulation fidelity change only: no vehicle assets, wheel geometry, production QA vehicles or map content are changed. Target-PC handling and thermal calibration remain outstanding.
+
 ## Build 311: terrain-conforming exposed tree-root flares
 
 - Adds radial exposed root flares around established mature trees, using the same destination-specific tree species profile and authoritative terrain-height sampler as the trunk system.

@@ -69,7 +69,8 @@ export class MacroDriftEngine {
 
   reset({x=0,z=5.2,yaw=-Math.PI/2}={}) {
     const retainedTireCondition=Array.isArray(this.tireCondition)?this.tireCondition.map(v=>clamp(Number.isFinite(v)?v:1,0,1)):[1,1,1,1];
-    const retainedTireTemperature=Array.isArray(this.tireTemperature)?this.tireTemperature.map(v=>clamp(Number.isFinite(v)?v:TIRE_AMBIENT_TEMPERATURE,15,180)):[TIRE_AMBIENT_TEMPERATURE,TIRE_AMBIENT_TEMPERATURE,TIRE_AMBIENT_TEMPERATURE,TIRE_AMBIENT_TEMPERATURE];
+    const initialTireAmbient=Number.isFinite(this.config.ambientTemperature)?clamp(this.config.ambientTemperature,-10,55):TIRE_AMBIENT_TEMPERATURE;
+    const retainedTireTemperature=Array.isArray(this.tireTemperature)?this.tireTemperature.map(v=>clamp(Number.isFinite(v)?v:initialTireAmbient,15,180)):[initialTireAmbient,initialTireAmbient,initialTireAmbient,initialTireAmbient];
     const retainedTirePressure=Array.isArray(this.tirePressure)?this.tirePressure.map(v=>clamp(Number.isFinite(v)?v:26,12,45)):(Array.isArray(this.config.tirePressures)?this.config.tirePressures.map(v=>clamp(Number.isFinite(v)?v:26,12,45)):[26,26,26,26]);
     const retainedBrakeTemperature=Array.isArray(this.brakeTemperature)?this.brakeTemperature.map(v=>clamp(Number.isFinite(v)?v:BRAKE_AMBIENT_TEMPERATURE,BRAKE_AMBIENT_TEMPERATURE,900)):[BRAKE_AMBIENT_TEMPERATURE,BRAKE_AMBIENT_TEMPERATURE,BRAKE_AMBIENT_TEMPERATURE,BRAKE_AMBIENT_TEMPERATURE];
     this.x=finite(x); this.z=finite(z); this.yaw=finite(yaw);
@@ -79,14 +80,14 @@ export class MacroDriftEngine {
     this.height=0;this.verticalVelocity=0;this.grounded=true;this.rampCooldown=0;this.landingImpact=0;this.rampLaunches=0;this.stuntScoring=new StuntScoringController();
     this.boostCharge=0; this.boostActive=false; this.engineLoad=0; this.tractionControlCut=0; this.tractionControl=true;
     this.wheelRpm=0; this.wheelSlipRatio=0; this.driveWheelForce=[0,0,0,0]; this.differentialLock=0; this.clutchSlip=1; this.shiftTimer=0; this.lastShift=0;
-    this.engineTemperature=0; this.engineCoolingFactor=1; this.engineCoolingFan=false; this.transmissionTemperature=0; this.transmissionCoolingFactor=1; this.transmissionOverheat=false; this.transmissionTorqueFactor=1; this.transmissionProtectionActive=false; this.clutchTemperature=22; this.clutchWear=0; this.clutchTorqueFactor=1; this.clutchThermalSeverity=0; this.clutchOverheat=false; this.thermalShiftSeverity=0; this.ambientTemperature=Number.isFinite(this.config.ambientTemperature)?this.config.ambientTemperature:22; this.distance=0;
+    this.engineTemperature=0; this.engineCoolingFactor=1; this.engineCoolingFan=false; this.transmissionTemperature=0; this.transmissionCoolingFactor=1; this.transmissionOverheat=false; this.transmissionTorqueFactor=1; this.transmissionProtectionActive=false; this.clutchTemperature=22; this.clutchWear=0; this.clutchTorqueFactor=1; this.clutchThermalSeverity=0; this.clutchOverheat=false; this.thermalShiftSeverity=0; this.ambientTemperature=Number.isFinite(this.config.ambientTemperature)?clamp(this.config.ambientTemperature,-10,55):22; this.distance=0;
     this.collisionCount=0; this.collisionContactTimer=0; this.impactSpeed=0; this.lastImpact=0; this.damage=0; this.surface='rubber'; this.surfaceAt=null; this.wheelSurfaceMu=[1.08,1.08,1.08,1.08]; this.tireContactPatches=Array(4).fill(null).map(()=>sampleTireContactPatch()); this.tireTreadResponses=Array(4).fill(null).map(()=>sampleTireTreadResponse({pattern:this.config.tireTreadPattern})); this.suspensionAlignmentResponses=Array(4).fill(null).map(()=>sampleSuspensionAlignment()); this.suspensionGeometryResponses=Array(4).fill(null).map(()=>sampleSuspensionGeometry()); this.softGroundRutState=createSoftGroundRutState(); this.surfaceGripAverage=1.08; this.tireCondition=retainedTireCondition; this.tireTemperature=retainedTireTemperature; this.tireThermalGrip=[1,1,1,1]; this.tirePressure=retainedTirePressure; this.tireGripCoefficient=this.surfaceGripAverage*tireCompoundSpec(this.config.tireCompound).grip*this.tirePressure.reduce((sum,pressure)=>sum+tirePressureGripFactor(pressure),0)/4; this.brakeTemperature=retainedBrakeTemperature; this.brakeWheelForce=[0,0,0,0]; this.brakeWheelCapacity=[0,0,0,0]; this.brakeWheelLateralDemand=[0,0,0,0]; this.brakeThermalBiasAdjustment=0; this.brakeEffectiveBias=clamp(Number.isFinite(this.config.brakeBias)?this.config.brakeBias:.62,.4,.8); this.absPressureScale=[1,1,1,1]; this.brakeCoolingFactors=[1,1,1,1];
     // Wheel order: rear-left, front-left, rear-right, front-right.
     this.suspension=this.#makeSuspension(); this.bodyPitch=0; this.bodyRoll=0; this.terrainPitch=0; this.terrainRoll=0; this.landingRecovery=0;
     return this.snapshot();
   }
 
-  serviceTires(){this.tireCondition=[1,1,1,1];this.tireTemperature=Array(4).fill(TIRE_AMBIENT_TEMPERATURE);this.tireThermalGrip=[1,1,1,1];this.tireGripCoefficient=this.surfaceGripAverage*tireCompoundSpec(this.config.tireCompound).grip*this.tirePressure.reduce((sum,pressure)=>sum+tirePressureGripFactor(pressure),0)/4;return this.snapshot();}
+  serviceTires(){this.tireCondition=[1,1,1,1];this.tireTemperature=Array(4).fill(this.ambientTemperature);this.tireThermalGrip=[1,1,1,1];this.tireGripCoefficient=this.surfaceGripAverage*tireCompoundSpec(this.config.tireCompound).grip*this.tirePressure.reduce((sum,pressure)=>sum+tirePressureGripFactor(pressure),0)/4;return this.snapshot();}
 
   #makeSuspension() {
     return Array.from({length:4},(_,i)=>({
@@ -421,7 +422,7 @@ export class MacroDriftEngine {
     for(let wi=0;wi<this.suspension.length;wi++)this.suspension[wi].dynamicLoad=dynamicLoads[wi];
     const loadGrip=calculateLoadSensitiveGrip(dynamicLoads,c.tireLoadSensitivity);
     for(let wi=0;wi<4;wi++){
-      const wheelOptions={wheelSlipRatio:this.wheelSlipRatio,slipAngle:this.slipAngle,drifting:this.drifting,handbrake:this.handbrake,brake:this.brake,speed:longitudinal,load:dynamicLoads[wi],compound:c.tireCompound,airborne:this.airborne};
+      const wheelOptions={wheelSlipRatio:this.wheelSlipRatio,slipAngle:this.slipAngle,drifting:this.drifting,handbrake:this.handbrake,brake:this.brake,speed:longitudinal,load:dynamicLoads[wi],compound:c.tireCompound,airborne:this.airborne,ambient:this.ambientTemperature,temperature:this.tireTemperature[wi]};
       this.tireCondition[wi]=stepTireWear(this.tireCondition[wi],dt,{...wheelOptions,surface:this.suspension[wi].surface||this.surface});
       this.tireTemperature[wi]=stepTireTemperature(this.tireTemperature[wi],dt,wheelOptions);
       this.tireThermalGrip[wi]=stepTireThermalGrip(this.tireThermalGrip[wi],this.tireTemperature[wi],dt,{compound:c.tireCompound});
