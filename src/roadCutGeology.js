@@ -2,8 +2,8 @@
 // Seams share the cut-bank terrain sampler and vertical profile, preventing floating strata.
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 const smooth=value=>{const t=clamp(value,0,1);return t*t*(3-2*t);};
-export function createRoadCutGeologyPlan(roads,{maxRoads=6,minLength=62,innerOffset=18,outerOffset=27,segmentsPerRoad=18,seed=1,maxHeight=5.2,layers=3,heightAt=()=>0,baseOffset=-.115,fallbackHeight=0}={}){
- if(!Array.isArray(roads)||typeof heightAt!=='function'||!Number.isFinite(baseOffset)||!Number.isFinite(fallbackHeight)||!Number.isInteger(maxRoads)||maxRoads<0||!Number.isFinite(minLength)||minLength<0||![innerOffset,outerOffset,maxHeight].every(Number.isFinite)||innerOffset<0||outerOffset<=innerOffset||maxHeight<0||!Number.isInteger(segmentsPerRoad)||segmentsPerRoad<2||segmentsPerRoad>96||!Number.isInteger(layers)||layers<1||layers>6)throw new RangeError('Road geology settings are invalid');
+export function createRoadCutGeologyPlan(roads,{maxRoads=6,minLength=62,innerOffset=18,outerOffset=27,segmentsPerRoad=18,seed=1,maxHeight=5.2,layers=3,heightAt=()=>0,baseOffset=-.115,fallbackHeight=0,bankInnerOffset=7,bankCrestOffset=18,bankOuterOffset=27,seamRelief=.055}={}){
+ if(!Array.isArray(roads)||typeof heightAt!=='function'||!Number.isFinite(baseOffset)||!Number.isFinite(fallbackHeight)||!Number.isInteger(maxRoads)||maxRoads<0||!Number.isFinite(minLength)||minLength<0||![innerOffset,outerOffset,maxHeight,bankInnerOffset,bankCrestOffset,bankOuterOffset,seamRelief].every(Number.isFinite)||innerOffset<bankCrestOffset||outerOffset<=innerOffset||bankInnerOffset<0||bankCrestOffset<=bankInnerOffset||bankOuterOffset<=bankCrestOffset||outerOffset>bankOuterOffset||seamRelief<0||maxHeight<0||!Number.isInteger(segmentsPerRoad)||segmentsPerRoad<2||segmentsPerRoad>96||!Number.isInteger(layers)||layers<1||layers>6)throw new RangeError('Road geology settings are invalid');
  const candidates=roads.filter(road=>road&&[road.x,road.z,road.yaw,road.length,road.width].every(Number.isFinite)&&road.length>=minLength&&road.width>0).slice().sort((a,b)=>b.length-a.length).slice(0,maxRoads);
  const positions=[],indices=[],bands=[];
  let validSamples=0,invalidSamples=0,minHeight=Infinity,maxHeightSample=-Infinity;
@@ -24,7 +24,7 @@ export function createRoadCutGeologyPlan(roads,{maxRoads=6,minLength=62,innerOff
      const lateral=side*offset,x=road.x+Math.sin(road.yaw)*along+Math.cos(road.yaw)*lateral,z=road.z+Math.cos(road.yaw)*along-Math.sin(road.yaw)*lateral;
      const sampled=heightAt(x,z),valid=Number.isFinite(sampled),terrainHeight=valid?sampled:fallbackHeight;
      if(valid)validSamples++;else invalidSamples++;
-     const y=terrainHeight+baseOffset+height*slopeLevel+seam;
+     const y=terrainHeight+baseOffset+profile.height+seam;
      minHeight=Math.min(minHeight,y);maxHeightSample=Math.max(maxHeightSample,y);
      positions.push(x,y,z);
     }
