@@ -10,7 +10,7 @@ export function createOpenWorldCommercialStorefrontPlan(buildings,{maxStorefront
   const displayWidth=Math.min(b.width*.25,4.1),displayHeight=Math.min(b.height*.38,3.1);
   storefronts.push(Object.freeze({
    buildingIndex:index,x:b.x,z:b.z,yaw:b.yaw,width:b.width,depth:b.depth,
-   signWidth,signHeight,signY:Math.min(b.height*.76,b.height-signHeight*.7),
+   signWidth,signHeight,signY:Math.min(b.height*.76,b.height-signHeight*.7),frontOffset:b.depth*.5+frontInset,
    displays:Object.freeze([-1,1].map(side=>Object.freeze({
     along:side*b.width*.235,width:displayWidth,height:displayHeight,
     centerY:Math.max(2.1,b.height*.39)
