@@ -1,6 +1,6 @@
-## Build 377: greenhouse crop rows and transparent glazing
+## Build 377: greenhouse crop rows and transmissive glazing
 
-- Upgrades greenhouse glazing to shared physically based translucent glass so interior structure and crops remain visible while retaining a lightweight static-shell layout.
+- Upgrades greenhouse glazing to shared physically based transmissive glass so interior structure and crops remain visible while retaining a lightweight static-shell layout.
 - Adds three raised planting beds per greenhouse with bounded repeated crop placements, stems and paired leaf clusters. Crop rows inherit greenhouse orientation and remain inside the planned greenhouse footprint.
 - Reuses shared materials and the existing static box batching path; bed and plant counts are capped per streamed architecture cell. No collision, road, traffic or vehicle handling changes.
 - Regression tests cover deterministic greenhouse filtering, bed/plant counts, footprint bounds, caps, malformed records and runtime integration. Target-PC transparency sorting, visual inspection and frame-time profiling remain outstanding.
