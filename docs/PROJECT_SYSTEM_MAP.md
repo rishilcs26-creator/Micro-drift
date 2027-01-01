@@ -1,3 +1,11 @@
+## Culvert outlet aprons and riprap dressing — Build 273
+
+- Added deterministic compact gravel aprons beyond both pipe mouths of each selected cross-road culvert. Each apron follows the culvert axis and samples the same authoritative terrain-height callback used by the drainage system.
+- Added bounded, seeded low-profile riprap stones around both outlet aprons to visually anchor the concrete headwalls into the roadside ground. The outlet plan produces no collision bodies and does not claim water-flow or hydraulic-capacity simulation.
+- Runtime batches apron slabs and riprap instances to avoid per-stone draw calls. Existing pipe spans, headwall collision placement, road geometry and tyre-contact datum remain unchanged.
+- Decoupled drainage rendering from the optional exposed-road-geology mesh guard, so culvert infrastructure and outlet dressing are not suppressed when a selected road set has no geological seam mesh.
+- Regression coverage checks both outlet sides at varied road headings, deterministic bounded stone placement, terrain-relative heights, invalid-input handling and runtime integration.
+
 ## Cross-road culvert placement and outlet alignment — Build 272
 
 - Corrected the regional drainage culvert plan so each pipe is centred on its selected road and its axis runs perpendicular to the road centreline, crossing the carriageway and reaching both roadside outlets. The previous placement offset the pipe centre to one shoulder, leaving both headwalls on the same side.

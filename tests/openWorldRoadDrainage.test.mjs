@@ -36,3 +36,30 @@ test('rejects invalid settings and skips short or malformed roads',()=>{
  const empty=createRoadDrainagePlan([{x:0,z:0,yaw:0,length:10,width:9}],{minLength:68});
  assert.equal(empty.count,0);
 });
+
+
+import { createRoadDrainageOutletPlan } from '../src/openWorldRoadDrainage.js';
+
+test('drainage outlet aprons and riprap reach both sides at varied road headings',()=>{
+ for(const yaw of [0,Math.PI/2,.73,-1.1]){
+  const culvert={x:73,z:-41,yaw,pipeLength:28,groundElevation:12};
+  const plan=createRoadDrainageOutletPlan([culvert],{seed:19,terrainHeightAt:(x,z)=>12+x*.001-z*.002});
+  assert.equal(plan.outletCount,2);
+  assert.equal(plan.stoneCount,20);
+  const axisX=Math.cos(yaw),axisZ=-Math.sin(yaw);
+  const outlets=plan.aprons.map(a=>(a.x-culvert.x)*axisX+(a.z-culvert.z)*axisZ);
+  assert.ok(outlets[0]<-14&&outlets[1]>14,'aprons must sit beyond both pipe mouths');
+  assert.ok(plan.aprons.every(a=>a.length===5.5&&a.width===4.8&&Number.isFinite(a.y)));
+  assert.ok(plan.stones.every(s=>Number.isFinite(s.x)&&Number.isFinite(s.y)&&Number.isFinite(s.z)&&s.scale>=.28&&s.scale<=.70));
+ }
+});
+
+test('outlet dressing is deterministic, bounded and safely empty for invalid culverts',()=>{
+ const culvert={x:0,z:0,yaw:.4,pipeLength:30,groundElevation:2};
+ const a=createRoadDrainageOutletPlan([culvert,null,{x:NaN}],{seed:8,rockCountPerOutlet:6});
+ assert.deepEqual(a,createRoadDrainageOutletPlan([culvert,null,{x:NaN}],{seed:8,rockCountPerOutlet:6}));
+ assert.equal(a.outletCount,2);assert.equal(a.stoneCount,12);
+ assert.equal(createRoadDrainageOutletPlan([]).stoneCount,0);
+ assert.throws(()=>createRoadDrainageOutletPlan([],{rockCountPerOutlet:25}),/invalid/);
+ assert.throws(()=>createRoadDrainageOutletPlan([],{apronLength:0}),/invalid/);
+});
