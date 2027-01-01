@@ -86,3 +86,13 @@ test('terrain sampling settings are validated',()=>{
  assert.throws(()=>createOpenWorldGeologyPlan({maxSlope:3}),RangeError);
  assert.throws(()=>createOpenWorldGeologyPlan({slopeSampleSpacing:0}),RangeError);
 });
+
+test('main scene uses shared stratified geometry and authoritative terrain sampling',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(source,/createOpenWorldRockOutcropGeometryData/);
+ assert.match(source,/heightAt:sampleOpenWorldGroundHeight,maxSlope:1\.15,slopeSampleSpacing:4/);
+ assert.match(source,/new THREE\.InstancedMesh\(facetedGeometry,geologyMaterial/);
+ assert.match(source,/Number\.isFinite\(rock\.y\)\?rock\.y:sampleOpenWorldGroundHeight/);
+ assert.match(source,/vertexColors:true/);
+});
