@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createMspTerrainLodLifecycle} from '../src/mspTerrainLodLifecycle.js';
+import {createRegionalTerrainLodPlan} from '../src/openWorldTerrainLod.js';
 
 const chunk=(id,lod=0)=>({id,cx:id%2,cz:Math.floor(id/2),lod,positions:new Float32Array(9),indices:new Uint32Array([0,1,2])});
 
@@ -52,4 +53,28 @@ test('old geometry disposal is deferred until the previous lifecycle generation 
  let manager,disposed=false;
  manager=createMspTerrainLodLifecycle({mapId:'desk',initialChunks:[chunk(0)],applyChunk:value=>value.lod===0?null:()=>{disposed=true;assert.equal(manager.snapshot().chunks.some(record=>record.key==='desk:-5:-5:terrain:lod:0'),false);}});
  manager.applyChanged([chunk(0,1)]);assert.equal(disposed,true);
+});
+
+
+const testHeightAt=(x,z)=>Math.sin(x*.0017)*7+Math.cos(z*.0013)*11;
+
+test('failed scene upload rolls terrain planner state back and leaves the replacement retryable',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt:testHeightAt,extent:500,chunkSize:500,segments:[32,16,8,4],thresholds:[100,200,300],hysteresis:0});
+ const initial=plan.chunks,original=plan.getCurrentLod(0);let fail=true;
+ const manager=createMspTerrainLodLifecycle({mapId:'rollback',initialChunks:initial,extent:500,chunkSize:500,applyChunk:value=>{if(fail&&value.lod!==original)throw new Error('geometry upload failed');},onApplyFailure:chunk=>plan.rollbackChanged([chunk])});
+ const first=plan.updateBudgeted(450,0,{maxBuilds:1});
+ assert.equal(first.length,1);assert.notEqual(first[0].lod,original);
+ assert.throws(()=>manager.applyChanged(first),/geometry upload failed/);
+ assert.equal(plan.getCurrentLod(0),original);
+ assert.equal(plan.getPendingCount(),1);
+ assert.equal(manager.getChunkKey(0),'rollback:-1:-1:terrain:lod:'+original);
+ assert.equal(manager.snapshot().failedCount,1);
+ fail=false;
+ const retry=plan.updateBudgeted(450,0,{maxBuilds:1});
+ assert.equal(retry.length,1);assert.equal(retry[0].lod,first[0].lod);
+ const result=manager.applyChanged(retry);
+ assert.equal(result.applied,1);assert.equal(plan.getPendingCount(),0);
+ assert.equal(plan.getCurrentLod(0),retry[0].lod);
+ assert.equal(manager.getChunkKey(0),'rollback:-1:-1:terrain:lod:'+retry[0].lod);
+ assert.equal(manager.snapshot().residentCount,1);
 });
