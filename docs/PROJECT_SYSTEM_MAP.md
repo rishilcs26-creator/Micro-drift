@@ -2809,3 +2809,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Fallen-log endpoint sampling now retains normalized terrain contact normals from the same central-difference height samples used for slope rejection. The planner stores both endpoint normals and a normalized average contact normal; flat or unavailable height callbacks retain the upright fallback.
 - The streamed instancing path projects the averaged contact normal onto the plane perpendicular to each log's longitudinal direction, then builds a stable orthonormal cross-section frame. This controls log roll so the cylinder's underside follows local ground orientation instead of relying on the default shortest-arc rotation around its long axis.
 - Existing endpoint height conformity, slope rejection, road/district clearance, destination wood palettes, deterministic selection, 500m spatial cells and visibility streaming are preserved. Regression covers endpoint normal normalization, averaged contact normals and the instance-frame projection. Target-PC visual inspection and GPU profiling remain outstanding.
+
+
+## Build 331: contour-aligned forest-floor litter
+
+- Forest-floor patch orientation now follows the local terrain contour direction derived from the same central-difference height gradient used for slope acceptance and surface normals. A bounded deterministic angular jitter avoids unnaturally parallel repetition while keeping elongated litter/moss patch axes approximately level with local contour lines.
+- Flat terrain and unavailable height callbacks retain the existing deterministic radial orientation. Existing patch placement, canopy association, palette selection, terrain-normal alignment, spacing, road/district clearances, instancing and visibility streaming remain unchanged.
+- Regression covers contour-angle alignment, bounded jitter and deterministic flat-ground fallback. Target-PC visual inspection and GPU profiling remain outstanding.
