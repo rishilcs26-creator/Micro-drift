@@ -61,6 +61,8 @@ test('renderer builds tactile tiles and raised studs with two instanced batches'
  for(const token of [
   'new THREE.InstancedMesh','tactileTileBatch=new THREE.InstancedMesh',
   'tactileStudBatch=new THREE.InstancedMesh','tactileTileBatch.instanceMatrix.needsUpdate=true',
-  'tactileStudBatch.instanceMatrix.needsUpdate=true','scene.add(tactileTileBatch,tactileStudBatch)'
+  'tactileStudBatch.instanceMatrix.needsUpdate=true','scene.add(tactileTileBatch,tactileStudBatch)',
+  'gy+tile.height+.012','tactilePose.scale.set(.038,.012,.038)',
+  '12 mm hemispherical stud rests directly on the 25 mm plate top'
  ])assert.ok(section.includes(token),'missing renderer integration: '+token);
 });
