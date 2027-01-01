@@ -1,3 +1,10 @@
+## Build 341: exact-facet mountain vegetation conformity
+
+- Migrates alpine tree and shrub candidate elevation and slope filtering from a separate bilinear height field and finite-difference gradient to the shared exact mountain-belt triangle sampler.
+- Accepted vegetation records now retain the rendered facet's upward unit normal and slope alongside their world position. Tree/shrub placement remains seeded and deterministic, preserves the existing altitude window, acceptance rates and population caps, and rejects out-of-belt candidates.
+- Adds regressions for exact height/normal/slope agreement, facet-slope rejection, seed determinism, malformed grids and count caps.
+- This is a terrain-conformity integration; no measured visual-quality or target-PC performance gain is claimed. Target-PC visual inspection and vegetation/GPU profiling remain outstanding.
+
 ## Build 340: exact-facet mountain meadow conformity
 
 - Mountain meadow candidate elevation, surface normal and slope acceptance now use the shared exact triangle query introduced in Build 339. The query uses the same radial/angular cell mapping and diagonal split as the visible mountain-belt mesh, avoiding the previous 3 m central-difference approximation that could disagree with the rendered facet.
