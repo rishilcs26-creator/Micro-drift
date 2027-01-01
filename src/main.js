@@ -153,6 +153,7 @@ import { createOpenWorldSettlementStreetscape } from './openWorldSettlementStree
 import { createOpenWorldSettlementLightingPlan } from './openWorldSettlementLighting.js?v=build-353-settlement-lighting-1';
 import { createOpenWorldSettlementFurniturePlan } from './openWorldSettlementFurniture.js?v=build-354-settlement-furniture-1';
 import { createOpenWorldSettlementBusShelterPlan } from './openWorldSettlementBusShelters.js?v=build-374-settlement-bus-shelters-1';
+import { createSettlementTransitInformationPlan } from './openWorldSettlementTransitInformation.js?v=build-383-settlement-transit-information-1';
 import { createOpenWorldBusBoardingPadPlan } from './openWorldBusBoardingPads.js?v=build-375-transit-boarding-platforms-1';
 import { createOpenWorldSettlementSignalPlan } from './openWorldSettlementSignals.js?v=build-376-settlement-traffic-signals-1';
 import { createOpenWorldSettlementDrainagePlan } from './openWorldSettlementDrainage.js?v=build-356-settlement-drainage-1';
@@ -2738,6 +2739,7 @@ function buildWorld() {
     };
     // Paired benches and litter bins add usable pedestrian-scale detail without dynamic scene objects.
     const settlementBusShelters=createOpenWorldSettlementBusShelterPlan(openWorldLayout.settlementFabric?.paths||[]);
+    const transitInformation=createSettlementTransitInformationPlan(settlementBusShelters.shelters);
     const boardingPads=createOpenWorldBusBoardingPadPlan(settlementBusShelters.shelters);
     const boardingPadMaterial=mat(0x777a76,.92,.02),boardingTactileMaterial=mat(0xd2ad55,.82,.04);
     for(const pad of boardingPads.pads){
@@ -2776,7 +2778,12 @@ function buildWorld() {
     getOpenWorldRuntimeState().settlementSignalReport={junctionCount:settlementSignals.junctionCount,signalCount:settlementSignals.signalCount,stopLineCount:settlementSignals.stopLineCount,truncated:settlementSignals.truncated};
     const busShelterRoof=mat(0x46565b,.58,.36),busShelterFrame=mat(0x343b3d,.62,.3);
     const busShelterGlass=mat(0x6c8c91,.22,.52),busShelterSeat=mat(0x70543a,.82,.08);
-    for(const shelter of settlementBusShelters.shelters){
+    // One atlas and one merged mesh keep all passenger panels to a single draw call.
+    const transitAtlas=document.createElement('canvas');transitAtlas.width=512;transitAtlas.height=1536;
+    const transitAtlasContext=transitAtlas.getContext('2d');
+    const transitPanelPositions=[],transitPanelUvs=[],transitPanelIndices=[];
+    let transitPanelVertexCount=0;
+    for(const [shelterIndex,shelter] of settlementBusShelters.shelters.entries()){
       const ground=sampleOpenWorldGroundHeight(shelter.x,shelter.z),base=Number.isFinite(ground)?ground:0;
       const c=Math.cos(shelter.yaw),s=Math.sin(shelter.yaw);
       const point=(across,along)=>[shelter.x+across*c+along*s,shelter.z-across*s+along*c];
@@ -2797,10 +2804,46 @@ function buildWorld() {
         seatX-c*.18,base+.76,seatZ+s*.18,0,shelter.yaw,0);
       const [signX,signZ]=point(shelter.roofWidth*.38,-shelter.roofDepth*.44);
       addBox(scene,.72,.9,.12,busShelterFrame,signX,base+shelter.poleHeight-.55,signZ,0,shelter.yaw,0);
+      const transitSign=transitInformation.signs.find(item=>item.shelterIndex===shelterIndex);
+      if(transitSign){
+        const column=transitSign.atlasIndex%4,row=Math.floor(transitSign.atlasIndex/4);
+        transitAtlasContext.save();transitAtlasContext.translate(column*128,row*192);transitAtlasContext.scale(.5,.5);
+        transitAtlasContext.fillStyle='#e8e4d8';transitAtlasContext.fillRect(0,0,256,384);
+        transitAtlasContext.fillStyle='#23333a';transitAtlasContext.fillRect(0,0,256,82);
+        transitAtlasContext.fillStyle='#ffffff';transitAtlasContext.font='bold 29px Arial';transitAtlasContext.textAlign='center';transitAtlasContext.fillText('BUS STOP',128,52);
+        transitAtlasContext.fillStyle='#d5ad54';transitAtlasContext.fillRect(18,99,220,8);
+        transitAtlasContext.fillStyle='#26363c';transitAtlasContext.font='bold 25px Arial';transitAtlasContext.fillText(transitSign.routeCode,128,150);
+        transitAtlasContext.fillStyle='#35464a';transitAtlasContext.font='bold 18px Arial';transitAtlasContext.fillText(transitSign.destination,128,182);
+        transitAtlasContext.fillStyle='#53666a';transitAtlasContext.font='16px Arial';transitAtlasContext.fillText(transitSign.stopCode,128,211);
+        transitAtlasContext.strokeStyle='#3c535a';transitAtlasContext.lineWidth=8;transitAtlasContext.lineCap='round';transitAtlasContext.beginPath();transitAtlasContext.moveTo(64,260);transitAtlasContext.lineTo(192,260);transitAtlasContext.stroke();
+        transitAtlasContext.fillStyle='#d5ad54';transitAtlasContext.beginPath();transitAtlasContext.arc(64,260,13,0,Math.PI*2);transitAtlasContext.fill();
+        transitAtlasContext.fillStyle='#314e58';transitAtlasContext.beginPath();transitAtlasContext.arc(128,260,13,0,Math.PI*2);transitAtlasContext.fill();
+        transitAtlasContext.fillStyle='#d5ad54';transitAtlasContext.beginPath();transitAtlasContext.arc(192,260,13,0,Math.PI*2);transitAtlasContext.fill();
+        transitAtlasContext.fillStyle='#53666a';transitAtlasContext.font='13px Arial';transitAtlasContext.fillText('LOCAL ROUTE',128,305);
+        transitAtlasContext.fillText('SERVICE INFORMATION',128,332);transitAtlasContext.restore();
+        const halfWidth=transitSign.width*.5,halfHeight=transitSign.height*.5,localCorners=[[-halfWidth,-halfHeight],[halfWidth,-halfHeight],[halfWidth,halfHeight],[-halfWidth,halfHeight]];
+        for(const [localX,localY] of localCorners)transitPanelPositions.push(transitSign.x+localX*c,base+transitSign.centerHeight+localY,transitSign.z-localX*s);
+        const u0=column/4,u1=(column+1)/4,vTop=1-row/8,vBottom=1-(row+1)/8;
+        transitPanelUvs.push(u0,vBottom,u1,vBottom,u1,vTop,u0,vTop);
+        transitPanelIndices.push(transitPanelVertexCount,transitPanelVertexCount+1,transitPanelVertexCount+2,transitPanelVertexCount,transitPanelVertexCount+2,transitPanelVertexCount+3);
+        transitPanelVertexCount+=4;
+      }
+    }
+    if(transitPanelVertexCount){
+      const transitPanelGeometry=new THREE.BufferGeometry();
+      transitPanelGeometry.setAttribute('position',new THREE.Float32BufferAttribute(transitPanelPositions,3));
+      transitPanelGeometry.setAttribute('uv',new THREE.Float32BufferAttribute(transitPanelUvs,2));
+      transitPanelGeometry.setIndex(transitPanelIndices);transitPanelGeometry.computeVertexNormals();
+      const transitAtlasTexture=new THREE.CanvasTexture(transitAtlas);transitAtlasTexture.colorSpace=THREE.SRGBColorSpace;
+      transitAtlasTexture.anisotropy=Math.min(renderer?.capabilities?.getMaxAnisotropy?.()||4,8);
+      const transitPanelMaterial=new THREE.MeshStandardMaterial({map:transitAtlasTexture,roughness:.82,metalness:0,side:THREE.DoubleSide});
+      const transitPanelMesh=new THREE.Mesh(transitPanelGeometry,transitPanelMaterial);
+      transitPanelMesh.name='settlement-transit-information-panels';transitPanelMesh.castShadow=false;transitPanelMesh.receiveShadow=true;scene.add(transitPanelMesh);
     }
     getOpenWorldRuntimeState().settlementBusShelterReport={
       shelterCount:settlementBusShelters.shelterCount,truncated:settlementBusShelters.truncated
     };
+    getOpenWorldRuntimeState().settlementTransitInformationReport={signCount:transitInformation.signCount,truncated:transitInformation.truncated};
     const settlementFurniture=createOpenWorldSettlementFurniturePlan(openWorldLayout.settlementFabric?.paths||[]);
     const settlementBenchMaterial=mat(0x594333,.78,.12),settlementBenchMetalMaterial=mat(0x30363a,.7,.35);
     const settlementBinMaterial=mat(0x46524b,.82,.08);
