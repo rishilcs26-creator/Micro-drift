@@ -2406,13 +2406,15 @@ function buildWorld() {
 
     // Destination landmarks receive pedestrian forecourts, planted edges and a clear approach.
     const landmarkForecourts=createOpenWorldLandmarkForecourtPlan(architecturePlan.buildings);
+    const landmarkMonuments=createOpenWorldLandmarkMonumentPlan(landmarkForecourts.forecourts);
     const landmarkForecourtPavingMaterial=mat(0x77766e,.92,0);
     const landmarkForecourtApproachMaterial=mat(0x8c8980,.94,0);
     const landmarkForecourtPlanterMaterial=mat(0x514c3d,.9,0);
     const landmarkForecourtPlinthMaterial=mat(0x666b68,.72,.12);
     const landmarkForecourtBollardMaterial=mat(0x30383a,.68,.26);
     const landmarkForecourtMonumentMaterial=mat(0x8b8170,.72,.18);
-    for(const forecourt of landmarkForecourts.forecourts){
+    for(let forecourtIndex=0;forecourtIndex<landmarkForecourts.forecourts.length;forecourtIndex++){
+      const forecourt=landmarkForecourts.forecourts[forecourtIndex];
       const ground=sampleOpenWorldGroundHeight(forecourt.x,forecourt.z),gy=Number.isFinite(ground)?ground:0;
       addBox(scene,forecourt.width,forecourt.height,forecourt.depth,landmarkForecourtPavingMaterial,
         forecourt.x,gy+forecourt.height*.5,forecourt.z,0,forecourt.yaw,0);
@@ -2427,7 +2429,7 @@ function buildWorld() {
       const plinth=forecourt.plinth,plinthGround=sampleOpenWorldGroundHeight(plinth.x,plinth.z),ply=Number.isFinite(plinthGround)?plinthGround:gy;
       addBox(scene,plinth.width,plinth.height,plinth.depth,landmarkForecourtPlinthMaterial,
         plinth.x,ply+plinth.height*.5,plinth.z,0,plinth.yaw,0);
-      const monument=forecourt.monument,monumentGround=sampleOpenWorldGroundHeight(monument.x,monument.z),my=Number.isFinite(monumentGround)?monumentGround:gy;
+      const monument=landmarkMonuments.monuments[forecourtIndex],monumentGround=sampleOpenWorldGroundHeight(monument.x,monument.z),my=Number.isFinite(monumentGround)?monumentGround:gy;
       addBox(scene,monument.baseWidth,monument.baseHeight,monument.baseDepth,landmarkForecourtPlinthMaterial,
         monument.x,my+monument.baseHeight*.5,monument.z,0,monument.yaw,0);
       addBox(scene,monument.slabWidth,monument.slabHeight,monument.slabDepth,landmarkForecourtMonumentMaterial,
@@ -2441,7 +2443,7 @@ function buildWorld() {
       }
     }
     getOpenWorldRuntimeState().landmarkForecourtReport={
-      forecourtCount:landmarkForecourts.forecourtCount,monumentCount:landmarkForecourts.forecourtCount,truncated:landmarkForecourts.truncated
+      forecourtCount:landmarkForecourts.forecourtCount,monumentCount:landmarkMonuments.monumentCount,truncated:landmarkForecourts.truncated
     };
 
     // Small ambient road traffic adds scale and life; it is gameplay scenery, not QA simulation.
