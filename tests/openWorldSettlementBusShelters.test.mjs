@@ -14,7 +14,7 @@ test('creates deterministic shelters on long settlement streets',()=>{
 });
 test('places shelter beside the road and preserves street orientation',()=>{
  const [a,b]=createOpenWorldSettlementBusShelterPlan(paths).shelters;
- assert.ok(a.x>5);assert.ok(Math.abs(a.z)<1e-8);assert.ok(b.yaw>1.5);
+ assert.ok(a.x>100);assert.ok(a.z< -5);assert.ok(b.x< -5);assert.ok(Math.abs(b.yaw)<1e-8);
  assert.equal(a.roofWidth,4.4);assert.equal(a.poleHeight,2.9);
 });
 test('enforces caps and structural dimensions',()=>{
