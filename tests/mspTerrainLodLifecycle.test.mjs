@@ -60,10 +60,10 @@ const testHeightAt=(x,z)=>Math.sin(x*.0017)*7+Math.cos(z*.0013)*11;
 
 test('failed scene upload rolls terrain planner state back and leaves the replacement retryable',()=>{
  const plan=createRegionalTerrainLodPlan({heightAt:testHeightAt,extent:2000,chunkSize:500,segments:[32,16,8,4],thresholds:[600,1200,1800]});
- const initial=plan.chunks;let fail=true;
+ const initial=plan.chunks,first=plan.updateBudgeted(1750,0,{maxBuilds:1});let fail=true;
+ assert.equal(first.length,1);const targetId=first[0].id,targetOriginal=first[0].previousLod;assert.notEqual(first[0].lod,targetOriginal);
  const manager=createMspTerrainLodLifecycle({mapId:'rollback',initialChunks:initial,extent:2000,chunkSize:500,applyChunk:value=>{if(fail&&value.id===targetId)throw new Error('geometry upload failed');},onApplyFailure:chunk=>plan.rollbackChanged([chunk])});
- const first=plan.updateBudgeted(1750,0,{maxBuilds:1});
- assert.equal(first.length,1);const targetId=first[0].id;const previousKey=manager.getChunkKey(targetId);const targetOriginal=first[0].previousLod;assert.notEqual(first[0].lod,targetOriginal);
+ const previousKey=manager.getChunkKey(targetId);
  assert.throws(()=>manager.applyChanged(first),/geometry upload failed/);
  assert.equal(plan.getCurrentLod(targetId),targetOriginal);
  assert.equal(plan.getPendingCount(),1);
