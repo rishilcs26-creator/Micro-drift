@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createOpenWorldSettlementStreetscape} from '../src/openWorldSettlementStreetscape.js';
@@ -27,7 +28,7 @@ test('creates deterministic zebra crossings only at connected settlement interse
  const a=createOpenWorldSettlementStreetscape(paths),b=createOpenWorldSettlementStreetscape(paths);
  assert.deepEqual(a,b);
  assert.equal(a.intersectionCount,1);
- assert.equal(a.crosswalkStripeCount,5);
+ assert.equal(a.crosswalkStripeCount,5);\n assert.equal(a.tactilePavingCount,2);\n assert.equal(a.tactilePavings.length,2);\n assert.deepEqual(a.tactilePavings.map(x=>x.side),[-1,1]);\n assert.ok(a.tactilePavings.every(x=>x.width===.72&&x.length===1&&x.height===.025&&x.settlementId==='village-1'));\n assert.ok(a.tactilePavings.every(x=>Number.isFinite(x.x)&&Number.isFinite(x.z)&&x.yaw===0));
  assert.ok(a.crosswalks.every(x=>x.settlementId==='village-1'&&x.width>6));
 });
 test('rejects invalid dimensions and caps generated static geometry',()=>{
@@ -35,11 +36,25 @@ test('rejects invalid dimensions and caps generated static geometry',()=>{
  assert.throws(()=>createOpenWorldSettlementStreetscape(paths,{maxSegmentLength:3}),RangeError);
  const capped=createOpenWorldSettlementStreetscape(paths,{maxSidewalks:2,maxCrosswalks:3});
  assert.equal(capped.sidewalks.length,2);assert.equal(capped.curbs.length,2);assert.equal(capped.crosswalks.length,3);
- assert.equal(capped.sidewalkTruncated,true);assert.equal(capped.crosswalkTruncated,true);
+ assert.equal(capped.sidewalkTruncated,true);assert.equal(capped.crosswalkTruncated,true);\n const tactileCapped=createOpenWorldSettlementStreetscape(paths,{maxCrosswalks:0});\n assert.equal(tactileCapped.tactilePavingCount,0);assert.equal(tactileCapped.tactilePavingTruncated,true);
  const curbCapped=createOpenWorldSettlementStreetscape(paths,{maxCurbs:1});assert.equal(curbCapped.curbs.length,1);assert.equal(curbCapped.curbTruncated,true);
  assert.throws(()=>createOpenWorldSettlementStreetscape(paths,{curbWidth:1}),RangeError);
 });
 test('ignores malformed and short path segments without emitting non-finite geometry',()=>{
  const plan=createOpenWorldSettlementStreetscape([{settlementId:'x',width:8,kind:'x',points:[[0,0],[1,1],[NaN,2]]}]);
  assert.equal(plan.sidewalkCount,0);assert.equal(plan.crosswalkStripeCount,0);
+});
+
+test('renderer builds tactile tiles and raised studs with two instanced batches',()=>{
+ const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
+ const start=main.indexOf('// Tactile warning pads mark both curbside ends');
+ const end=main.indexOf('settlementStreetscapeReport=',start);
+ assert.ok(start>=0&&end>start);
+ const section=main.slice(start,end);
+ assert.match(section,/new THREE\\.InstancedMesh/);
+ assert.match(section,/tactileTileBatch=new THREE\\.InstancedMesh/);
+ assert.match(section,/tactileStudBatch=new THREE\\.InstancedMesh/);
+ assert.match(section,/tactileTileBatch\\.instanceMatrix\\.needsUpdate=true/);
+ assert.match(section,/tactileStudBatch\\.instanceMatrix\\.needsUpdate=true/);
+ assert.match(section,/scene\\.add\\(tactileTileBatch,tactileStudBatch\\)/);
 });
