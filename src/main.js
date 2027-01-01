@@ -211,7 +211,7 @@ import { createMountainRockStrataPlan } from './openWorldMountainRockStrata.js?v
 import { createMountainCliffTransitionPlan } from './openWorldMountainCliffTransitions.js?v=mountain-cliff-transitions-1';
 import { createOpenWorldMountainCliffColliders } from './openWorldMountainCliffCollision.js?v=build-480-mountain-cliff-collision-1';
 import { createOpenWorldRoadsideColliders } from './openWorldRoadsideCollision.js?v=build-481-roadside-infrastructure-collisions-2';
-import { createMountainEcologyPlan } from './openWorldMountainEcology.js?v=build-336-roadside-forest-ecotones-1';
+import { createMountainEcologyPlan } from './openWorldMountainEcology.js?v=build-337-topographic-shelter-ecotones-1';
 import { createMountainMeadowPlan } from './openWorldMountainMeadows.js?v=mountain-road-meadow-clearance-1';
 import { createMountainStreamPlan, auditMountainStreamFlow } from './openWorldMountainStreams.js?v=mountain-road-stream-crossings-1';
 import { createMountainStreamCrossingPlan } from './openWorldMountainStreamCrossings.js?v=build-308-stone-arch-stream-crossings-1';
