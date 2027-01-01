@@ -2446,7 +2446,7 @@ function buildWorld() {
         addBox(scene,bench.length,.16,bench.depth,landmarkSeatingWoodMaterial,
           bench.x,benchY+bench.seatHeight,bench.z,0,bench.yaw,0);
         addBox(scene,bench.length,.13,.12,landmarkSeatingWoodMaterial,
-          bench.x-sideX*.02,benchY+bench.seatHeight+bench.backHeight*.5,bench.z-sideZ*.02,0,bench.yaw,0);
+          bench.x+Math.sin(bench.yaw)*bench.depth*.42,benchY+bench.seatHeight+bench.backHeight*.5,bench.z+Math.cos(bench.yaw)*bench.depth*.42,0,bench.yaw,0);
         for(const side of [-1,1]){
           const legX=bench.x+Math.sin(bench.yaw)*side*bench.length*.38;
           const legZ=bench.z+Math.cos(bench.yaw)*side*bench.length*.38;
