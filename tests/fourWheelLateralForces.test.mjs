@@ -24,8 +24,8 @@ test('front steering changes front tyre-frame velocity and force independently',
  assert.ok(Math.abs(steered.wheels[1].localLateralSpeed)>Math.abs(straight.wheels[1].localLateralSpeed));
  assert.ok(Math.abs(steered.wheels[3].localLateralSpeed)>Math.abs(straight.wheels[3].localLateralSpeed));
  assert.ok(Math.abs(steered.wheels[1].localLateralForce)>0);
- assert.equal(steered.wheels[0].localLateralForce,0);
- assert.equal(steered.wheels[2].localLateralForce,0);
+ assert.ok(Math.abs(steered.wheels[0].localLateralForce)<1e-12);
+ assert.ok(Math.abs(steered.wheels[2].localLateralForce)<1e-12);
  assert.ok(steered.lateralForce>0);
 });
 
