@@ -1,3 +1,13 @@
+## Build 319: full four-wheel contact-force vectors
+
+- Extends the four-corner tyre solver to resolve each wheel's local longitudinal and lateral force into chassis-frame longitudinal/lateral components. Front-wheel braking force is rotated into chassis axes; rear drive force remains aligned with the chassis.
+- Resolves each wheel's chassis longitudinal and lateral force components, sums the steering-induced longitudinal correction and lateral force, and computes yaw moment from all four contact patches. Left/right rear torque-vectoring differences now create the corresponding chassis yaw moment; symmetric rear traction cancels.
+- Uses the actually delivered per-wheel brake forces, scaled to the chassis braking limit at low speed, rather than the unbounded hydraulic request. The same delivered forces feed wheel angular dynamics, combined-slip capacity, tyre stress and contact-force integration.
+- Engine applies the additional steered-force longitudinal correction and lateral force once, while preserving the existing aggregate powertrain/drag/rolling acceleration. Tyre yaw dynamics receives yaw moment from both longitudinal and lateral contact-force components.
+- Engine snapshots expose per-wheel longitudinal tyre force and chassis-frame longitudinal/lateral force vectors. Regression covers symmetric axle cancellation, left/right torque steer, front brake steering projection and engine force-vector integration.
+- This remains a planar contact-force model: vertical contact forces and transient suspension loads are solved separately, and no full multibody wheel assembly, tyre carcass deformation, or measured Pacejka coefficients are claimed. Target-PC calibration remains required.
+- No map content, vehicle GLBs, wheel geometry or production QA fleet changes.
+
 ## Build 318: transient four-corner suspension load transfer
 
 - Adds a bounded response state between the quasi-static longitudinal/lateral/aerodynamic wheel-load solution and the tyre-force, wear and thermal consumers. Per-corner normalized loads now move toward the acceleration-derived target with a configurable exponential response time instead of changing instantaneously at each 120 Hz physics substep.
