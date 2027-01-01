@@ -30,7 +30,8 @@ export function samplePerWheelTireStress({
   const localSlipRatio=Math.max(aggregateSlip*driveShare,forceSlip,kinematicSlip);
   // Lighter-loaded corners have less lateral force reserve for the same chassis slip.
   const lateralSensitivity=clamp(Math.sqrt(.25/load),.8,1.25);
-  const measuredSlipAngle=finite(wheelSlipAngles[index],NaN);\n  const localSlipAngle=clamp(Number.isFinite(measuredSlipAngle)?measuredSlipAngle:aggregateAngle*lateralSensitivity,-1.8,1.8);
+  const measuredSlipAngle=finite(wheelSlipAngles[index],NaN);
+  const localSlipAngle=clamp(Number.isFinite(measuredSlipAngle)?measuredSlipAngle:aggregateAngle*lateralSensitivity,-1.8,1.8);
   const localBrake=clamp(Math.max(pedalBrake*.12,braking/capacity),0,1);
   return Object.freeze({
    load,frictionCapacity:capacity,longitudinalUtilisation:utilisation,
