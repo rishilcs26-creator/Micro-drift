@@ -15,3 +15,13 @@ test('world-up vector is declared in buildWorld scope for all vegetation batches
  }
  assert.match(main,/setFromUnitVectors\(grassUp,new THREE\.Vector3\(plant\.normalX,plant\.normalY,plant\.normalZ\)\)/);
 });
+
+
+test('grassNormal scratch vector is declared once in buildWorld scope before every use',async()=>{
+ const declaration=main.indexOf('const grassNormal=new THREE.Vector3();',buildWorld);
+ assert.ok(declaration>buildWorld,'grassNormal must be initialized in buildWorld scope');
+ assert.equal((main.match(/const grassNormal=new THREE\\.Vector3\\(\\);/g)||[]).length,1,'there must be exactly one shared grassNormal scratch vector');
+ const usePositions=[...main.matchAll(/\\bgrassNormal\\b/g)].map(match=>match.index);
+ assert.ok(usePositions.length>=4,'expected the shared declaration and roadside-grass uses');
+ assert.ok(usePositions.every(position=>position>=declaration),'all grassNormal references must follow its declaration');
+});
