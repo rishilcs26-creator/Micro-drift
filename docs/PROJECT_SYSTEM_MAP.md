@@ -1,3 +1,9 @@
+## Build 389: retaining-wall drainage weep outlets
+
+- Adds three small dark drainage outlets near the base of every existing retaining-wall panel, placed on its outward-facing side and oriented with the wall segment.
+- All outlets share one bounded InstancedMesh batch (three instances per existing panel); wall geometry, capstones, piers, collision registration, road offsets and wall heights are unchanged.
+- Adds renderer integration regression coverage and updates this map. Visual detail only; outlets do not create water simulation, collision or vehicle-physics changes. Close-range target-PC appearance and GPU profiling remain outstanding.
+
 ## Build 388: retaining-wall continuous capstones
 
 - Adds a continuous precast capstone to each existing full-scale roadside retaining-wall segment, slightly overhanging the panel and spanning the structural piers.
