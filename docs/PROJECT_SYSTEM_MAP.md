@@ -1,3 +1,9 @@
+## Runtime fix: forest fern up-vector initialization
+
+- Fixes the forest-understory fern instancing path by explicitly creating a world-up vector before aligning each fern frond to its sampled terrain normal. This resolves the runtime `Can't find variable: grassUp` failure when forest ferns are present.
+- Adds a regression test that checks the up-vector is initialized before quaternion alignment. No vehicle, terrain, road, vegetation placement or gameplay behavior is otherwise changed.
+- Full regression suite and deployed browser validation are required before publication.
+
 ## Build 379: physically complete static material batch keys
 
 - Replaces the partial static-box material cache signature with a stable signature covering physical transmission, thickness, IOR, attenuation, clearcoat, sheen, iridescence, emissive state, alpha/depth/render state, normal scale and supported material texture maps.
