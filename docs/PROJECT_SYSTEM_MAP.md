@@ -1,3 +1,9 @@
+## Build 362: landmark plaza public seating
+
+- Adds paired, deterministic public benches to supported landmark forecourts, positioned within the plaza footprint and rotated to face the destination approach.
+- Each bench uses a timber seat/back and two metal supports, with independent terrain sampling at the bench and supports. Geometry is emitted through the existing shared static box batching path; no dynamic bodies, collision, traffic or vehicle handling changes.
+- A strict global bench cap and validated inset protect bounded generation. Runtime diagnostics expose bench count; regression covers determinism, plaza bounds, rotation, malformed inputs, caps and runtime wiring. Target-PC visual inspection and frame-time profiling remain outstanding.
+
 ## Build 361: destination landmark identity monuments
 
 - Adds a restrained, three-part civic identity monument to each supported landmark forecourt (lookout, heritage arch and observatory), positioned within the plaza and aligned to the destination approach.
