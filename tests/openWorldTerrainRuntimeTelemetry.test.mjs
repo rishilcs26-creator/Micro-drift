@@ -22,6 +22,7 @@ test('runtime terrain telemetry verifies active LOD topology and actual buffer b
  assert.equal(snapshot.actualPositionBufferBytes,[...meshes].reduce((sum,[id,mesh])=>sum+mesh.geometry.attributes.position.array.byteLength,0));
  assert.equal(snapshot.actualNormalBufferBytes,[...meshes].reduce((sum,[id,mesh])=>sum+mesh.geometry.attributes.normal.array.byteLength,0));
  assert.equal(snapshot.actualCoarseHeightBufferBytes,[...meshes].reduce((sum,[id,mesh])=>sum+mesh.geometry.attributes.terrainCoarseHeight.array.byteLength,0));
+ assert.equal(snapshot.actualCoarseNormalBufferBytes,[...meshes].reduce((sum,[id,mesh])=>sum+mesh.geometry.attributes.terrainCoarseNormal.array.byteLength,0));
  assert.equal(snapshot.actualIndexBufferBytes,[...meshes].reduce((sum,[id,mesh])=>sum+mesh.geometry.index.array.byteLength,0));
  assert.equal(snapshot.geometryStructureValid,true);assert.equal(snapshot.expectedAdjacentChunkPairs,24);assert.equal(snapshot.adjacencyCoverageValid,true);assert.equal(snapshot.activeLodContinuityValid,true);assert.equal(snapshot.desiredLodContinuityValid,true);assert.ok(Object.isFrozen(snapshot));
  const rebuilt=plan.updateBudgeted(900,0,{maxBuilds:1});
