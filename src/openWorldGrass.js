@@ -1,24 +1,47 @@
-// Deterministic low roadside grass placement for full-scale free drive.
-// Clumps remain outside the drivable corridor and destination districts.
+// Deterministic, slope-aware roadside meadow placement for full-scale free drive.
+// Smooth world-space patch fields create natural clumps; road and district masks remain authoritative.
 import { createRoadEnvelopeIndex } from './openWorldRoadSafety.js?v=roadside-safety-envelope-1';
 const hash=(x,z,seed)=>{let n=(Math.imul(x+seed,374761393)+Math.imul(z-seed,668265263))|0;n=Math.imul(n^(n>>>13),1274126177);return (n^(n>>>16))>>>0;};
 const unit=n=>((n>>>0)%1000003)/1000003;
-export function createOpenWorldGrassPlan({roads=[],districts=[],seed=1,maxCount=6000,extent=4300,minSpacing=2.4}={}){
+const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
+function patchDensity(x,z,seed){
+ const gx=x/32,gz=z/32,ix=Math.floor(gx),iz=Math.floor(gz),tx=smooth(gx-ix),tz=smooth(gz-iz);
+ const a=unit(hash(ix,iz,seed)),b=unit(hash(ix+1,iz,seed)),c=unit(hash(ix,iz+1,seed)),d=unit(hash(ix+1,iz+1,seed));
+ return (a+(b-a)*tx)*(1-tz)+(c+(d-c)*tx)*tz;
+}
+function isTerrainSuitable(terrainHeightAt,x,z,maxSlope){
+ if(!terrainHeightAt)return true;
+ const step=3.5;
+ const east=terrainHeightAt(x+step,z),west=terrainHeightAt(x-step,z);
+ const north=terrainHeightAt(x,z+step),south=terrainHeightAt(x,z-step);
+ if(![east,west,north,south].every(Number.isFinite))return false;
+ const dx=(east-west)/(step*2),dz=(north-south)/(step*2);
+ return Math.hypot(dx,dz)<=maxSlope;
+}
+export function createOpenWorldGrassPlan({
+ roads=[],districts=[],seed=1,maxCount=6000,extent=4300,minSpacing=2.4,
+ terrainHeightAt=null,maxSlope=.72
+}={}){
  if(!Array.isArray(roads)||!Array.isArray(districts))throw new TypeError('Grass roads and districts must be arrays');
  if(!Number.isInteger(maxCount)||maxCount<0||maxCount>8000)throw new RangeError('Grass count must be between 0 and 8000');
- if(!Number.isFinite(seed)||!Number.isFinite(extent)||extent<100||!Number.isFinite(minSpacing)||minSpacing<1)throw new RangeError('Grass placement bounds are invalid');
+ if(!Number.isFinite(seed)||!Number.isFinite(extent)||extent<100||!Number.isFinite(minSpacing)||minSpacing<1||
+  !Number.isFinite(maxSlope)||maxSlope<0||maxSlope>2||
+  (terrainHeightAt!==null&&typeof terrainHeightAt!=='function'))throw new RangeError('Grass placement bounds are invalid');
  const candidates=[],roadIndex=createRoadEnvelopeIndex(roads,{cellSize:128,margin:64});
  roads.forEach((road,index)=>{
   if(!road||![road.x,road.z,road.length,road.width,road.yaw].every(Number.isFinite)||road.length<18||road.width<3)return;
-  const steps=Math.max(2,Math.ceil(road.length/19));
-  for(let step=1;step<steps;step++)for(const side of [-1,1]){
-   const h=hash(index*31+step,side*17,seed),t=step/steps+(unit(h)-.5)*.018;
+  const steps=Math.max(2,Math.ceil(road.length/12));
+  for(let step=1;step<steps;step++)for(const side of [-1,1])for(let sample=0;sample<2;sample++){
+   const h=hash(index*31+step*7+sample,side*17+sample*43,seed);
+   const t=step/steps+(unit(h)-.5)*.72/steps;
    const along=road.length*(t-.5),offset=road.width/2+2.8+unit(h^0x9e3779b9)*7.2;
    const x=road.x+Math.sin(road.yaw)*along+Math.cos(road.yaw)*side*offset;
    const z=road.z+Math.cos(road.yaw)*along-Math.sin(road.yaw)*side*offset;
    if(Math.hypot(x,z)<48||Math.abs(x)>extent||Math.abs(z)>extent)continue;
    if(!roadIndex.isClear(x,z,1.25))continue;
    if(districts.some(d=>d&&Number.isFinite(d.x)&&Number.isFinite(d.z)&&Math.hypot(x-d.x,z-d.z)<Math.max(24,Number(d.radius)||0)+8))continue;
+   if(patchDensity(x,z,seed^0x6d2b79f5)<.24)continue;
+   if(!isTerrainSuitable(terrainHeightAt,x,z,maxSlope))continue;
    candidates.push({x,z,scale:.72+unit(h^0x85ebca6b)*.72,rotation:unit(h^0xc2b2ae35)*Math.PI*2,variant:h%3,rank:h});
   }
  });
