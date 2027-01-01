@@ -1038,6 +1038,7 @@ function loadImportedMapGeometry(map,targetScene){
 function buildWorld() {
   // Shared world-up axis for all terrain-aligned vegetation batches in this build.
   const grassUp=new THREE.Vector3(0,1,0);
+  const grassNormal=new THREE.Vector3(); // shared terrain-normal scratch vector for instanced ground cover
   let mountainPlan=null,mountainBelt=null,mountainProfile=null;
   persistOpenWorldMapAudits();
   worldReplacementLifecycle.replace({
