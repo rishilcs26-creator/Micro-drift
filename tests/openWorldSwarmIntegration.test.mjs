@@ -13,7 +13,8 @@ test('stream banks and pool wet-rock bands receive the active destination terrai
 test('off-road QA coverage is separately persisted and reported',()=>{
  assert.match(fleet,/const offRoadKey='offroad:'/);
  assert.match(fleet,/offRoadCoverageCells/);
- assert.match(fleet,/MAX_OFFROAD_SPATIAL_CELLS_PER_AGENT/);\n assert.match(fleet,/sample\.offRoad!==true/);
+ assert.match(fleet,/MAX_OFFROAD_SPATIAL_CELLS_PER_AGENT/);
+ assert.match(fleet,/sample\.offRoad!==true/);
 });
 test('swarm build architecture entries are maintained',()=>{
  for(const build of ['Build 277: terrain-conforming mountain stream banks','Build 278: terrain-conforming pool wet-rock bands','Build 279: explicit off-road QA coverage'])assert.ok(system.includes(build),build);
