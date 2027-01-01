@@ -2816,3 +2816,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Forest-floor patch orientation now follows the local terrain contour direction derived from the same central-difference height gradient used for slope acceptance and surface normals. A bounded deterministic angular jitter avoids unnaturally parallel repetition while keeping elongated litter/moss patch axes approximately level with local contour lines.
 - Flat terrain and unavailable height callbacks retain the existing deterministic radial orientation. Existing patch placement, canopy association, palette selection, terrain-normal alignment, spacing, road/district clearances, instancing and visibility streaming remain unchanged.
 - Regression covers contour-angle alignment, bounded jitter and deterministic flat-ground fallback. Target-PC visual inspection and GPU profiling remain outstanding.
+
+
+## Build 332: surface-aligned exposed-rock lichen
+
+- Lichen placement now derives a local exposed-face normal from the tapered outcrop profile and its non-uniform instance scale, then transforms that normal through the exact parent XYZ rotation used for colony position placement. Each colony retains a finite normalized world-space surface normal.
+- The streamed instancing path aligns each low-profile lichen colony's local up axis to its parent rock-face normal and applies deterministic spin around that normal. This replaces world-up Euler placement so colonies sit flush to sloped and rotated outcrop faces.
+- Existing deterministic colony counts, destination palettes, parent-face positioning, scale, 500m instance cells and visibility distances are preserved. Regression covers finite unit normals and confirms the runtime consumes the stored face normal. Target-PC visual inspection and GPU profiling remain outstanding.
