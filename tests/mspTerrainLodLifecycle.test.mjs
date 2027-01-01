@@ -62,7 +62,9 @@ test('failed scene upload rolls terrain planner state back and leaves the replac
  const plan=createRegionalTerrainLodPlan({heightAt:testHeightAt,extent:2000,chunkSize:500,segments:[32,16,8,4],thresholds:[600,1200,1800]});
  const initial=plan.chunks,first=plan.updateBudgeted(1750,0,{maxBuilds:1});let fail=true;
  assert.equal(first.length,1);const targetId=first[0].id,targetOriginal=first[0].previousLod;assert.notEqual(first[0].lod,targetOriginal);
+ fail=false;
  const manager=createMspTerrainLodLifecycle({mapId:'rollback',initialChunks:initial,extent:2000,chunkSize:500,applyChunk:value=>{if(fail&&value.id===targetId)throw new Error('geometry upload failed');},onApplyFailure:chunk=>plan.rollbackChanged([chunk])});
+ fail=true;
  const previousKey=manager.getChunkKey(targetId);
  assert.throws(()=>manager.applyChanged(first),/geometry upload failed/);
  assert.equal(plan.getCurrentLod(targetId),targetOriginal);
