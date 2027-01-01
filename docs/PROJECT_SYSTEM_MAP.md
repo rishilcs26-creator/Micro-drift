@@ -1,3 +1,9 @@
+## Build 369: farmstead elevated water towers
+
+- Adds one elevated water tower to each eligible farmstead, with a cylindrical tank, conical cap, four steel support legs, a square platform and two levels of structural cross-bracing.
+- Tank and cap use shared geometry/materials and per-cell instanced meshes; supports reuse the existing static box batching path. Tower placement is terrain-sampled and offset to the farmstead's side, complementing the paired grain silos without altering roads, collision or vehicle handling.
+- Regression tests cover deterministic farmstead filtering, off-footprint placement, orientation, caps, malformed records and runtime instancing. Target-PC visual inspection and frame-time profiling remain outstanding.
+
 ## Build 368: farmstead grain silos
 
 - Adds paired grain silos behind eligible farmstead buildings, oriented to the farmstead footprint and positioned using the terrain sampler.
