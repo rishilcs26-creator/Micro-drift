@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {calculateFourWheelLateralForces} from '../src/fourWheelLateralForces.js';
+import {MacroDriftEngine} from '../src/engine.js';
 
 const base={
  longitudinalSpeed:18,lateralSpeed:1.2,yawRate:0,steerAngle:0,
@@ -72,7 +73,6 @@ test('reverse motion, malformed state and extreme steering stay finite and bound
 });
 
 test('engine snapshot exposes live four-corner lateral tyre telemetry',()=>{
- const {MacroDriftEngine}=await import('../src/engine.js');
  const engine=new MacroDriftEngine();
  for(let i=0;i<120;i++)engine.step(1/60,{throttle:.65,brake:0,steer:.28,surface:'asphalt'});
  const snapshot=engine.snapshot();
