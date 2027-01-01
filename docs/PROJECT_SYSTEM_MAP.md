@@ -1,3 +1,10 @@
+## Build 378: farmstead cultivated crop fields
+
+- Adds a bounded cultivated field lot beside each eligible farmstead, offset diagonally away from the greenhouse, livestock paddock and water-tower zones.
+- Each field includes a prepared soil footprint, eight raised crop rows and repeated crop clumps with varied height and leaf accents. Field and row axes inherit farmstead orientation; ground height is sampled at runtime.
+- Uses shared static materials and the streamed box batching path, with a four-field cap and bounded plant count per architecture cell. No collision, road, traffic or vehicle handling changes.
+- Regression tests cover deterministic farmstead filtering, lot offset/orientation, row and crop counts, caps, malformed records and runtime integration. Target-PC visual inspection and frame-time profiling remain outstanding.
+
 ## Build 377: greenhouse crop rows and transmissive glazing
 
 - Upgrades greenhouse glazing to shared physically based transmissive glass so the interior remains visible. Uses a single shared material with restrained transmission; MeshPhysicalMaterial is more expensive per pixel than standard materials, so this is limited to bounded farmstead greenhouse cells.
