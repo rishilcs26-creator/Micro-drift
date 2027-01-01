@@ -38,7 +38,7 @@ test('earthwork ribbon uses finite fallback heights and reports invalid samples'
  const result=conformRoadEarthworkRibbon([0,0,0,2,0,0],()=>NaN,{offset:-.1,fallbackHeight:3});
  assert.equal(result.invalidSamples,2);assert.equal(result.validSamples,0);
  assert.ok([...result.positions].every(Number.isFinite));
- assert.equal(result.positions[1],2.9);
+ assert.ok(Math.abs(result.positions[1]-2.9)<1e-6);
 });
 
 test('earthwork ribbon validates geometry, sampler and offsets',()=>{
