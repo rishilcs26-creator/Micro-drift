@@ -1,3 +1,10 @@
+## Build 359: settlement market stalls
+
+- Adds deterministic small market-stall placements along outer settlement main streets. Candidate sites are offset beyond the carriageway and pedestrian pavement, with endpoint margins, junction-approach exclusion, minimum spacing and a strict global fixture cap.
+- Renders timber counters, raised canopies, four supports, front valances and sign panels using shared static materials and the existing box-batching path. Each support samples its own ground height; no new lights, collision bodies or traffic simulation are added.
+- Runtime reports stall count and truncation. Regression covers deterministic placement, pavement clearance, spacing, malformed/non-market paths, caps and runtime wiring.
+- Target-PC visual inspection, stall/building overlap review and frame-time profiling remain outstanding.
+
 ## Build 358: residential property fences and entrance gates
 
 - Adds deterministic perimeter fencing for residential and farmstead buildings, with two horizontal rail courses, intermediate posts at bounded spans, corner posts and a vehicle-width entrance opening.
