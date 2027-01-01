@@ -1978,7 +1978,7 @@ function buildWorld() {
     // Stone arch culverts preserve a visible, physically clear water passage where
     // mountain streams intersect the regional road network. Reject crossings whose
     // water surface cannot fit beneath the road deck instead of forcing bad geometry.
-    const streamCrossings=createMountainStreamCrossingPlan({paths:streamPlan.paths,roads:trackData.roads,maxCrossings:12,bankWidth:1.8,wallThickness:.72,innerRise:2.15,roadMargin:1.6,waterLift:.32,roadElevation:0,crownClearance:.22,waterClearance:.5,segments:16,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+1308});
+    const streamCrossings=createMountainStreamCrossingPlan({paths:streamPlan.paths,roads:trackData.roads,maxCrossings:12,bankWidth:1.8,wallThickness:.72,innerRise:2.15,roadMargin:1.6,roadElevation:0,crownClearance:.22,waterClearance:.5,segments:16,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+1308});
     getOpenWorldRuntimeState().mountainStreamCrossingReport={crossingCount:streamCrossings.crossingCount,rejectedClearanceCount:streamCrossings.rejectedClearanceCount,candidateCount:streamCrossings.candidateCount};
     if(streamCrossings.indices.length){
       const crossingGeometry=new THREE.BufferGeometry();
