@@ -32,5 +32,5 @@ test('ignores malformed and undersized street segments',()=>{
 });
 test('runtime uses static grate geometry and reports placement',async()=>{
  const {readFile}=await import('node:fs/promises');const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- assert.match(main,/createOpenWorldSettlementDrainagePlan/);assert.match(main,/settlementDrainageReport/);
+ assert.match(main,/createOpenWorldSettlementDrainagePlan/);assert.match(main,/settlementDrainageReport/);assert.match(main,/settlementDrainagePlateBatch=new THREE\.InstancedMesh/);assert.match(main,/settlementDrainageRibBatch=new THREE\.InstancedMesh/);assert.match(main,/settlementDrainagePlateBatch\.instanceMatrix\.needsUpdate=true/);assert.match(main,/settlementDrainageRibBatch\.instanceMatrix\.needsUpdate=true/);assert.doesNotMatch(main.slice(main.indexOf('const settlementDrainageMaterial='),main.indexOf('settlementDrainageReport=')),/addBox\(scene/);
 });
