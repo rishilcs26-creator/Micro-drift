@@ -158,6 +158,7 @@ import { createOpenWorldSettlementMarketStallPlan } from './openWorldSettlementM
 import { createOpenWorldLandmarkForecourtPlan } from './openWorldLandmarkForecourts.js?v=build-360-landmark-forecourts-1';
 import { createOpenWorldLandmarkMonumentPlan } from './openWorldLandmarkMonuments.js?v=build-361-landmark-monuments-1';
 import { createOpenWorldCommercialStorefrontPlan } from './openWorldCommercialStorefronts.js?v=build-363-commercial-storefront-facades-1';
+import { createOpenWorldMarketAwningPlan } from './openWorldMarketAwnings.js?v=build-364-market-window-awnings-1';
 import { createOpenWorldLandmarkSeatingPlan } from './openWorldLandmarkSeating.js?v=build-362-landmark-public-seating-1';
 import { createOpenWorldArchitectureColliders } from './openWorldArchitectureCollision.js?v=build-490-destination-building-collisions-1';
 import { createOpenWorldArchitectureLodCells } from './openWorldArchitectureLod.js?v=build-522-safe-spatial-cell-indexes-2';
@@ -2215,6 +2216,7 @@ function buildWorld() {
     const architectureProxyMaterial=mat(0x62686b,.92,.02);
     const storefrontGlass=mat(0x536c70,.24,.48),storefrontTrim=mat(0xc39a64,.56,.22);
     const storefrontSign=mat(0x293238,.62,.18),storefrontPier=mat(0x777168,.82,.08);
+    const awningFabricA=mat(0x9b5742,.78,.02),awningFabricB=mat(0xe0c99a,.82,.01),awningSupport=mat(0x4c4941,.72,.22);
     for(const cell of architectureLodCells){
       const detailGroup=new THREE.Group(),proxyGroup=new THREE.Group();
       detailGroup.name='open-world-architecture-detail-cell-'+cell.key;
@@ -2227,6 +2229,25 @@ function buildWorld() {
         groundAt:(x,z)=>sampleOpenWorldGroundHeight(x,z)
       });
       const storefrontPlan=createOpenWorldCommercialStorefrontPlan(cell.buildings,{maxStorefronts:48});
+      const awningPlan=createOpenWorldMarketAwningPlan(storefrontPlan.storefronts,{maxAwnings:96});
+      for(const awning of awningPlan.awnings){
+        const storefront=storefrontPlan.storefronts[awning.storefrontIndex];
+        const ground=sampleOpenWorldGroundHeight(storefront.x,storefront.z),base=Number.isFinite(ground)?ground:0;
+        const c=Math.cos(storefront.yaw),s=Math.sin(storefront.yaw);
+        const point=(along,front)=>[storefront.x+along*s+front*c,storefront.z+along*c-front*s];
+        const [ax,az]=point(awning.along,awning.frontOffset);
+        for(let stripe=0;stripe<awning.stripeCount;stripe++){
+          const stripeAlong=awning.along-awning.width*.5+(stripe+.5)*awning.width/awning.stripeCount;
+          const [sx,sz]=point(stripeAlong,awning.frontOffset);
+          addBox(detailGroup,awning.width/awning.stripeCount+.015,.12,awning.depth,
+            stripe%2?awningFabricB:awningFabricA,sx,base+awning.centerY,sz,-awning.pitch,storefront.yaw,0);
+        }
+        for(const side of [-1,1]){
+          const [supportX,supportZ]=point(awning.along+side*awning.width*.46,awning.frontOffset-.04);
+          addBox(detailGroup,.1,awning.supportHeight,.1,awningSupport,
+            supportX,base+awning.centerY-awning.supportHeight*.5,supportZ,0,storefront.yaw,0);
+        }
+      }
       for(const storefront of storefrontPlan.storefronts){
         const ground=sampleOpenWorldGroundHeight(storefront.x,storefront.z),base=Number.isFinite(ground)?ground:0;
         const c=Math.cos(storefront.yaw),s=Math.sin(storefront.yaw);
