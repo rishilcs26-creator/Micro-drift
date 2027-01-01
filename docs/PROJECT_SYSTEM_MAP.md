@@ -1,3 +1,10 @@
+## Build 360: destination landmark forecourts
+
+- Adds deterministic pedestrian forecourts to supported destination landmarks (lookouts, heritage arches and observatories), with a paved plaza pad, aligned approach path, paired planter edges, four approach bollards and a central plinth.
+- Each component is independently terrain-sampled and rendered through shared static box/material batches. Placements are bounded, destination-specific and derived from the existing architecture plan; no road graph, vehicle collision or handling changes.
+- Runtime exposes forecourt count and truncation. Regression covers determinism, landmark filtering, rotated approach alignment, bounds and runtime wiring.
+- Target-PC visual inspection, landmark/building overlap review and frame-time profiling remain outstanding.
+
 ## Build 359: settlement market stalls
 
 - Adds deterministic small market-stall placements along outer settlement main streets. Candidate sites are offset beyond the carriageway and pedestrian pavement, with endpoint margins, junction-approach exclusion, minimum spacing and a strict global fixture cap.
