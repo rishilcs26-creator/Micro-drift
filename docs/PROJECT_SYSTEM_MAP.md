@@ -1,3 +1,11 @@
+## Build 339: exact mountain surface normal sampling
+
+- Adds a shared query for the continuous annular mountain belt that returns the rendered triangle's interpolated height, upward-facing unit surface normal and local slope.
+- Uses the exact diagonal split and barycentric interpolation of the belt mesh, so queried heights match the visible triangles rather than a separate bilinear approximation. Normals are calculated from the same triangle vertices used by the rendered surface.
+- Returns null outside the annular terrain or for invalid plan/input data. Height is relative to the established road datum; normal and slope use the rendered mesh coordinate frame.
+- Regression covers both triangle halves, height agreement with the existing sampler, unit/upward normals, slope bounds and invalid/out-of-range queries.
+- This adds a reusable terrain-surface query API; existing vegetation and collision consumers are not yet migrated, and no visual change is claimed until integrated. Target-PC inspection and profiling remain outstanding.
+
 ## Build 338: terrain-roughness-driven mountain ecotones
 
 - Adds a deterministic local terrain-roughness proxy to mountain ecology, derived from the RMS height deviation across four cardinal samples 42 m from each candidate. The normalized roughness is bounded to [0,1] and is explicitly a local relief descriptor, not a soil-depth, geology or hydrology simulation.
