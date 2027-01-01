@@ -10,7 +10,7 @@ export function stepTireTemperature(temperature,dt,{wheelSlipRatio=0,slipAngle=0
  const slide=clamp(Math.abs(Number.isFinite(slipAngle)?slipAngle:0)/.72,0,1);
  const braking=clamp(Number.isFinite(brake)?brake:0,0,1),loadFactor=clamp((Number.isFinite(load)?load:.25)/.25,.35,1.8);
  const abuse=clamp(spin*.72+slide*(drifting?1.05:.48)+(handbrake?.22:0)+braking*.12,0,1.8);
- const target=ambient+abuse*spec.heatRise*loadFactor*(airborne?.18:1);
+ const airTemperature=clamp(Number.isFinite(ambient)?ambient:TIRE_AMBIENT_TEMPERATURE,-40,80);\n const target=airTemperature+abuse*spec.heatRise*loadFactor*(airborne?.18:1);
  const airflow=clamp(Math.abs(Number.isFinite(speed)?speed:0)/36,0,1.4);
  const response=abuse>.025?.42+airflow*.09:.13+airflow*.2;
  return clamp(current+(target-current)*(1-Math.exp(-response*dt)),15,180);
