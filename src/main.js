@@ -147,6 +147,7 @@ import { createOpenWorldTreeSpeciesPlan } from './openWorldTreeSpecies.js?v=dest
 import { getOpenWorldCanopyProxyGeometryProfile, getOpenWorldTrunkProxyGeometryProfile } from './openWorldVegetationProxyGeometry.js?v=build-293-far-field-vegetation-geometry-lod-1';
 import { installOpenWorldVegetationLodFade, bindOpenWorldVegetationLodFade } from './openWorldVegetationLodFade.js?v=build-295-dithered-vegetation-lod-transitions-1';
 import { createOpenWorldArchitecturePlan, buildOpenWorldArchitecture } from './openWorldArchitecture.js?v=build-269-grounded-architecture-1';
+import { createOpenWorldSettlementStreetscape } from './openWorldSettlementStreetscape.js?v=build-350-pedestrian-network-1';
 import { createOpenWorldArchitectureColliders } from './openWorldArchitectureCollision.js?v=build-490-destination-building-collisions-1';
 import { createOpenWorldArchitectureLodCells } from './openWorldArchitectureLod.js?v=build-522-safe-spatial-cell-indexes-2';
 import { disposeUniqueSceneResources } from './sceneResourceDisposal.js?v=build-523-deduplicated-scene-resource-disposal-1';
@@ -2221,6 +2222,26 @@ function buildWorld() {
         {x:cell.x,z:cell.z},{cellSize:500,enterDistance:5700,exitDistance:6300,
           proxyMesh:proxyGroup,detailDistance:1800,detailExitDistance:2100}));
     }
+
+    // Settlement pavements and zebra crossings extend the eight outer street fabrics.
+    // Static boxes enter the existing material/parent batches; player-road collision is untouched.
+    const settlementStreetscape=createOpenWorldSettlementStreetscape(openWorldLayout.settlementFabric?.paths||[]);
+    const settlementPavementMaterial=mat(0x77766f,.94,0),settlementCrosswalkMaterial=mat(0xc6c2b5,.86,0);
+    for(const pavement of settlementStreetscape.sidewalks){
+      const ground=sampleOpenWorldGroundHeight(pavement.x,pavement.z);
+      addBox(scene,pavement.width,pavement.height,pavement.length,settlementPavementMaterial,
+        pavement.x,(Number.isFinite(ground)?ground:0)+pavement.height*.5,pavement.z,0,pavement.yaw,0);
+    }
+    for(const stripe of settlementStreetscape.crosswalks){
+      const ground=sampleOpenWorldGroundHeight(stripe.x,stripe.z);
+      addBox(scene,stripe.width,stripe.height,stripe.length,settlementCrosswalkMaterial,
+        stripe.x,(Number.isFinite(ground)?ground:0)+.025,stripe.z,0,stripe.yaw,0);
+    }
+    getOpenWorldRuntimeState().settlementStreetscapeReport={
+      sidewalkCount:settlementStreetscape.sidewalkCount,
+      crosswalkStripeCount:settlementStreetscape.crosswalkStripeCount,
+      intersectionCount:settlementStreetscape.intersectionCount
+    };
 
     // Small ambient road traffic adds scale and life; it is gameplay scenery, not QA simulation.
     // Instanced batches keep the vehicle count bounded and preserve a separate player physics body.
