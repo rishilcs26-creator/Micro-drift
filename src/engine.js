@@ -440,7 +440,7 @@ export class MacroDriftEngine {
     const brakeLoadTarget=this.brakeTarget>.05
       ?applyAerodynamicDownforce(brakeLoads,longitudinal,{mass:c.mass,coefficient:c.aerodynamicDownforceCoefficient??.00055,frontBalance:c.aerodynamicFrontBalance??.44,maxLoadFraction:c.aerodynamicMaxLoadFraction??.35}).loads
       :aerodynamicLoad.loads;
-    const staticTravel=c.suspensionTravel*.42;
+    const baseSuspensionTravel=c.suspensionTravel*.42;
     const rideHeightSettings=c.suspensionRideHeight||{};
     this.suspension.forEach((wheel,index)=>{
       this.suspensionGeometryResponses[index]=sampleSuspensionGeometry({front:wheel.front,speed:this.speed,surface:wheel.surface||this.surface,frontRideHeight:rideHeightSettings.front??0,rearRideHeight:rideHeightSettings.rear??0,highSpeedLowering:rideHeightSettings.highSpeedLowering??.012,offRoadLift:rideHeightSettings.offRoadLift??.022,airborne:this.airborne});
@@ -621,8 +621,8 @@ export class MacroDriftEngine {
     if(this.boostActive){this.boostCharge=clamp(this.boostCharge-c.boostDurationDrain*dt,0,100);if(this.boostCharge<=0)this.boostActive=false;}
     this.distance+=this.speed*dt;
     // 2B: four independent spring-damper units respond to pitch and lateral load transfer.
-    const frontAntiRoll=sampleAntiRollBar(this.suspension[1]?.travel??staticTravel,this.suspension[3]?.travel??staticTravel,c.suspensionFrontAntiRollStrength??8);
-    const rearAntiRoll=sampleAntiRollBar(this.suspension[0]?.travel??staticTravel,this.suspension[2]?.travel??staticTravel,c.suspensionRearAntiRollStrength??6);
+    const frontAntiRoll=sampleAntiRollBar(this.suspension[1]?.travel??baseSuspensionTravel,this.suspension[3]?.travel??baseSuspensionTravel,c.suspensionFrontAntiRollStrength??8);
+    const rearAntiRoll=sampleAntiRollBar(this.suspension[0]?.travel??baseSuspensionTravel,this.suspension[2]?.travel??baseSuspensionTravel,c.suspensionRearAntiRollStrength??6);
     let frontTravel=0,rearTravel=0,leftTravel=0,rightTravel=0;
     for(const wheel of this.suspension){
       // Use the same four-wheel normal-load solution as tyre grip: acceleration
@@ -631,7 +631,7 @@ export class MacroDriftEngine {
       const wheelLoad=Number.isFinite(wheel.dynamicLoad)?wheel.dynamicLoad:.25;
       const geometry=sampleSuspensionGeometry({front:wheel.front,speed:this.speed,surface:wheel.surface||this.surface,frontRideHeight:rideHeightSettings.front??0,rearRideHeight:rideHeightSettings.rear??0,highSpeedLowering:rideHeightSettings.highSpeedLowering??.012,offRoadLift:rideHeightSettings.offRoadLift??.022,airborne:this.airborne});
       this.suspensionGeometryResponses[this.suspension.indexOf(wheel)]=geometry;
-      const target=this.airborne?c.suspensionTravel*.12:clamp(staticTravel+geometry.travelOffset+(wheelLoad-.25)*c.suspensionTravel*3.2,c.suspensionTravel*.12,c.suspensionTravel*.88);
+      const target=this.airborne?c.suspensionTravel*.12:clamp(baseSuspensionTravel+geometry.travelOffset+(wheelLoad-.25)*c.suspensionTravel*3.2,c.suspensionTravel*.12,c.suspensionTravel*.88);
       // Compression and rebound use distinct damping: impacts are absorbed
       // firmly, while the suspension extends more freely to keep the tyres planted.
       const landingDamping=Number.isFinite(this.landingRecovery)?this.landingRecovery:0;
@@ -645,7 +645,7 @@ export class MacroDriftEngine {
       const springAcceleration=(target-wheel.travel)*c.suspensionSpringRate-wheel.velocity*damping+wheel.antiRollAcceleration;
       wheel.velocity=clamp(wheel.velocity+springAcceleration*dt,-2.8,2.8);
       wheel.travel=clamp(wheel.travel+wheel.velocity*dt,c.suspensionTravel*.08,c.suspensionTravel*.92);
-      wheel.load=this.airborne?.08:clamp(1+(staticTravel-wheel.travel)/Math.max(.01,staticTravel)*.42,.15,2.4);
+      wheel.load=this.airborne?.08:clamp(1+(baseSuspensionTravel-wheel.travel)/Math.max(.01,baseSuspensionTravel)*.42,.15,2.4);
       if(wheel.front)frontTravel+=wheel.travel;else rearTravel+=wheel.travel;
       if(wheel.right)rightTravel+=wheel.travel;else leftTravel+=wheel.travel;
     }
