@@ -1,3 +1,10 @@
+## Build 377: greenhouse crop rows and transmissive glazing
+
+- Upgrades greenhouse glazing to shared physically based transmissive glass so the interior remains visible. Uses a single shared material with restrained transmission; MeshPhysicalMaterial is more expensive per pixel than standard materials, so this is limited to bounded farmstead greenhouse cells.
+- Adds three raised planting beds per greenhouse with bounded repeated crop placements, stems and paired leaf clusters. Crop rows inherit greenhouse orientation and remain within the planned footprint.
+- Reuses shared materials and the existing static box batching path; bed and plant counts are capped per streamed architecture cell. No collision, road, traffic or vehicle handling changes.
+- Regression tests cover deterministic greenhouse filtering, bed/plant counts, footprint bounds, caps, malformed records and runtime integration. Target-PC transparency sorting, visual inspection and frame-time profiling remain outstanding.
+
 ## Build 376: settlement intersection signal infrastructure
 
 - Adds paired traffic-signal assemblies and approach stop-line markings at connected intersections where a settlement main street meets another street in the same settlement network.
