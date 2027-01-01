@@ -2364,3 +2364,18 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Added ground-sampled support legs at segment corners and kept the edge trim, guard rails and signs vertically referenced to each lookout's computed deck elevation.
 - The segment planner bounds deck segmentation, validates stop dimensions and reports invalid terrain samples with finite local fallbacks. It changes scenic dressing only; road surfaces, stop discovery locations, collision volumes and player wheel-contact physics remain unchanged.
 - Regression covers sloped and flat terrain, deterministic output, support geometry, invalid terrain samples and configuration validation. Target-PC visual inspection and performance profiling remain required.
+
+
+## Build 283: terrain-conforming remote lookout access aprons
+
+- Added segmented access aprons between remote scenic trails and lookout decks. Each segment samples all four terrain corners and derives its elevation, pitch and roll from the sampled surface.
+- Corrected the near/far and left/right corner pairings in slope estimation; a dedicated regression verifies rising terrain tilts the far edge upward.
+- Invalid terrain samples use finite fallbacks and are counted. Trail routing, lookout placement, collision, road surfaces and player wheel-contact physics remain unchanged.
+- Regression suite and exact GitHub Pages deployment passed; original vehicle GLB delivery verification also passed.
+
+## Build 284: terrain-conforming road earthwork verges
+
+- The broad outer roadside earthwork ribbon now samples the active destination terrain at every generated ribbon vertex, conforming both edges to local slopes instead of remaining at one fixed elevation.
+- The verge is seated slightly into the shared terrain surface to reduce z-fighting. Invalid samples use a finite fallback and are counted by the pure geometry helper.
+- Asphalt, paved emergency shoulders, road alignment, collision and player wheel-contact logic are unchanged. The change affects the natural roadside transition mesh only.
+- Regression covers per-vertex terrain conformance, varying elevation, invalid-sample fallback and malformed inputs. Target-PC visual inspection and performance profiling remain required.

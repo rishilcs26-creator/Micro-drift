@@ -156,7 +156,7 @@ import { createOpenWorldRoadsideLampColliders } from './openWorldRoadsideLampCol
 import { buildRoadDelineators, createRoadDelineatorPlan } from './roadDelineators.js?v=track-markings-1&build-576-shared-delineator-plan-1';
 import { buildRoadBarriers, createRoadBarrierPlan } from './openWorldRoadInfrastructure.js?v=full-scale-road-infrastructure-1';
 import { createOpenWorldBarrierColliders } from './openWorldBarrierCollision.js?v=road-safety-barrier-colliders-1';
-import { createRoadEarthworkPlan } from './openWorldRoadEarthworks.js?v=full-scale-road-earthworks-1';
+import { createRoadEarthworkPlan, conformRoadEarthworkRibbon } from './openWorldRoadEarthworks.js?v=build-284-terrain-conforming-road-verges-1';
 import { createOpenWorldRoadCuttingPlan } from './openWorldRoadCuttings.js?v=full-scale-road-cuttings-1';
 import { createRoadCutGeologyPlan } from './roadCutGeology.js?v=road-cut-geology-1';
 import { createRoadDrainagePlan, createRoadDrainageOutletPlan } from './openWorldRoadDrainage.js?v=build-273-culvert-outlet-aprons-1';
@@ -2032,12 +2032,13 @@ function buildWorld() {
       const earthwork=createRoadEarthworkPlan([{points:path.points,width:path.width,closed:path.closed}])[0];
       if(earthwork){
         const outer=buildTrackRibbon(path.points,earthwork.outerWidth,path.closed);
+        const conformed=conformRoadEarthworkRibbon(outer.positions,apron.heightAt,{offset:-.105});
         const outerGeometry=new THREE.BufferGeometry();
-        outerGeometry.setAttribute('position',new THREE.Float32BufferAttribute(outer.positions,3));
+        outerGeometry.setAttribute('position',new THREE.Float32BufferAttribute(conformed.positions,3));
         outerGeometry.setAttribute('uv',new THREE.Float32BufferAttribute(outer.uvs,2));
         outerGeometry.setIndex(outer.indices);outerGeometry.computeVertexNormals();outerGeometry.computeBoundingSphere();
         const earth= new THREE.Mesh(outerGeometry,earthworkMaterial);
-        earth.name='full-scale-road-earthwork-verge-'+i;earth.position.y=roadSurfaceElevation.earthwork;earth.receiveShadow=true;earth.castShadow=false;scene.add(earth);
+        earth.name='full-scale-road-earthwork-verge-'+i;earth.position.y=0;earth.receiveShadow=true;earth.castShadow=false;scene.add(earth);
       }
     }
     // Wide paved emergency shoulders give the full-scale routes a believable roadside recovery zone.
