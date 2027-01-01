@@ -15,7 +15,7 @@ test('creates deterministic paired silos for supported farmsteads only',()=>{
 test('offsets paired silos behind and to either side of each farmstead',()=>{
  const [left,right,rotated]=createOpenWorldFarmSiloPlan(buildings).silos;
  assert.equal(left.buildingIndex,0);assert.equal(right.buildingIndex,0);
- assert.ok(left.x<right.x);assert.ok(left.z<30);
+ assert.equal(left.x,right.x);assert.ok(left.z<right.z);assert.ok(left.x>10);
  assert.ok(rotated.yaw>1.5);
 });
 test('enforces farmstead caps and dimensions',()=>{
