@@ -443,7 +443,6 @@ export class MacroDriftEngine {
     // Use the acceleration-derived equilibrium load target directly. The Build 323
     // spring observer compared lagging suspension travel with this future target,
     // briefly subtracting front load and adding rear load at brake onset.
-    this.suspensionSpringLoadCorrections=[0,0,0,0];
     const loadTransfer=stepSuspensionLoadTransfer(brakeLoadTarget,this.suspension.map(wheel=>wheel.dynamicLoad),dt,{timeConstant:c.suspensionLoadTransferTimeConstant??.012});
     const dynamicLoads=loadTransfer.shares;
     this.suspensionLoadTransferError=loadTransfer.settlingError;
