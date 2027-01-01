@@ -178,9 +178,10 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
    if(builtBytes+candidateBytes>maxBuildBytes){skippedForByteBudgetCount++;minimumDeferredGeometryBytes=Math.min(minimumDeferredGeometryBytes,candidateBytes);continue;}
    const candidatePeakBytes=activeGeometryBytes+builtBytes+candidateBytes;
    if(candidatePeakBytes>maxTransientGeometryBytes){skippedForTransientBudgetCount++;minimumDeferredTransientGeometryBytes=Math.min(minimumDeferredTransientGeometryBytes,candidatePeakBytes);continue;}
+   const previousLod=current.get(candidate.id);
    const rebuilt=buildChunk(candidate.id,candidate.cx,candidate.cz,candidate.lod);
    current.set(candidate.id,candidate.lod);
-   changed.push(rebuilt);
+   changed.push(Object.freeze({...rebuilt,previousLod}));
    builtBytes+=candidateBytes;
    estimatedPeakGeometryBytes=Math.max(estimatedPeakGeometryBytes,activeGeometryBytes+builtBytes);
   }
@@ -189,6 +190,18 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
   return changed;
  }
  function getCurrentLod(id){return current.get(id);}
+ // Revert planner state when a staged geometry replacement cannot be applied to the scene.
+ // Desired LOD remains unchanged so the same chunk is eligible for a later retry.
+ function rollbackChanged(chunks=[]){
+  if(!Array.isArray(chunks))throw new TypeError('Terrain LOD rollback requires a chunk array');
+  let rolledBack=0;
+  for(const chunk of chunks){
+   if(!chunk||!Number.isSafeInteger(chunk.id)||!Number.isInteger(chunk.lod)||!Number.isInteger(chunk.previousLod)||chunk.previousLod<0||chunk.previousLod>=levels.length)continue;
+   if(current.get(chunk.id)!==chunk.lod)continue;
+   current.set(chunk.id,chunk.previousLod);rolledBack++;
+  }
+  return rolledBack;
+ }
  function getPendingCount(){
   let pending=0;
   for(const [id,lod] of desired)if(current.get(id)!==lod)pending++;
@@ -213,5 +226,5 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
   const activeAdjacency=adjacencyStats(current),desiredAdjacency=adjacencyStats(desired);
   return Object.freeze({chunkCount:current.size,pendingChunks:pending,lodCounts:Object.freeze(lodCounts),activeGeometryBytes,desiredGeometryBytes,queuedReplacementBytes:pendingReplacementBytes,lastUpdate,maxChunkGeometryBytes:Math.max(...levels.map((_,lod)=>geometryBytes(lod))),activeAdjacentChunkPairs:activeAdjacency.adjacentPairs,activeLodDiscontinuityCount:activeAdjacency.discontinuityCount,maxActiveAdjacentLodDelta:activeAdjacency.maxAdjacentLodDelta,desiredAdjacentChunkPairs:desiredAdjacency.adjacentPairs,desiredLodDiscontinuityCount:desiredAdjacency.discontinuityCount,maxDesiredAdjacentLodDelta:desiredAdjacency.maxAdjacentLodDelta});
  }
- return Object.freeze({extent,chunkSize,columns,hysteresis,chunks:Object.freeze(chunks),segments:Object.freeze(levels),thresholds:Object.freeze(limits),update,updateBudgeted,getPendingCount,getCurrentLod,getStats,buildChunk});
+ return Object.freeze({extent,chunkSize,columns,hysteresis,chunks:Object.freeze(chunks),segments:Object.freeze(levels),thresholds:Object.freeze(limits),update,updateBudgeted,rollbackChanged,getPendingCount,getCurrentLod,getStats,buildChunk});
 }
