@@ -54,3 +54,16 @@ test('empty and invalid requests behave safely',()=>{
  assert.throws(()=>createOpenWorldGrassPlan({maxCount:8001}),RangeError);
  assert.throws(()=>createOpenWorldGrassPlan({extent:20}),RangeError);
 });
+
+
+test('grass tufts carry finite normalized terrain normals',()=>{
+ const plan=createOpenWorldGrassPlan({roads:[roads[0]],districts:[],seed:71,maxCount:180,terrainHeightAt:(x,z)=>.06*x-.025*z});
+ assert.ok(plan.count>0);
+ for(const tuft of plan.grass){assert.ok([tuft.normalX,tuft.normalY,tuft.normalZ].every(Number.isFinite));assert.ok(Math.abs(Math.hypot(tuft.normalX,tuft.normalY,tuft.normalZ)-1)<1e-12);assert.ok(tuft.normalY>0);}
+});
+
+test('grass surface normals tilt opposite the planar terrain gradient',()=>{
+ const plan=createOpenWorldGrassPlan({roads:[roads[0]],districts:[],seed:72,maxCount:180,terrainHeightAt:(x,z)=>.12*x-.07*z});
+ assert.ok(plan.count>0);
+ const first=plan.grass[0];assert.ok(first.normalX<-.1);assert.ok(first.normalZ>.05);
+});
