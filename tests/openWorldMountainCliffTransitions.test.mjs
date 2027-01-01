@@ -20,7 +20,7 @@ test('destination cliff palette controls faceted stone, talus and foothill verte
 
 test('cliff toes and talus apron vertices conform to exact rendered mountain facets',()=>{
  const angularSegments=64,radialSegments=8,innerRadius=1000,outerRadius=3000;
- const positions=Array.from({length:(radialSegments+1)*(angularSegments+1)},(_,i)=>{const r=Math.floor(i/(angularSegments+1)),a=i%(angularSegments+1),radius=innerRadius+(outerRadius-innerRadius)*r/radialSegments,angle=a/angularSegments*Math.PI*2;return [Math.cos(angle)*radius,22+Math.sin(angle*3)*2+radius*.012,Math.sin(angle)*radius];}).flat();
+ const positions=Array.from({length:(radialSegments+1)*(angularSegments+1)},(_,i)=>{const r=Math.floor(i/(angularSegments+1)),a=i%(angularSegments+1),radius=innerRadius+(outerRadius-innerRadius)*r/radialSegments,angle=a/angularSegments*Math.PI*2;return [Math.cos(angle)*radius,22+radius*.012+0.02*(Math.cos(angle)*radius),Math.sin(angle)*radius];}).flat();
  const terrainSurfacePlan={positions,angularSegments,radialSegments,innerRadius,outerRadius};
  const plan=createMountainCliffTransitionPlan({peaks:peaks.slice(0,2),terrainSurfacePlan,seed:31});
  assert.ok(plan.sampledBaseVertices>0);assert.equal(plan.invalidBaseSamples,0);
@@ -32,4 +32,4 @@ test('cliff toes and talus apron vertices conform to exact rendered mountain fac
  for(let i=0;i<plan.vertexCount;i+=6)for(const offset of [2,3]){const x=plan.positions[(i+offset)*3],y=plan.positions[(i+offset)*3+1],z=plan.positions[(i+offset)*3+2],surface=sampleContinuousMountainBeltSurface(terrainSurfacePlan,x,z);assert.ok(surface);assert.ok(y>=surface.height+24-1e-9);}
 });
 
-test('cliff runtime passes the active mountain belt surface plan',async()=>{const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(main,/openWorldMountainCliffTransitions\.js\?v=build-347-exact-cliff-facets-1/);assert.match(main,/createMountainCliffTransitionPlan\(\{peaks:mountainPlan\.peaks,terrainSurfacePlan:mountainBelt/);});
+test('cliff runtime passes the active mountain belt surface plan',async()=>{const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(main,/openWorldMountainCliffTransitions\.js\?v=build-348-slope-aware-contact-1/);assert.match(main,/createMountainCliffTransitionPlan\(\{peaks:mountainPlan\.peaks,terrainSurfacePlan:mountainBelt/);});
