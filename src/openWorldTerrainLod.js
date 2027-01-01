@@ -91,6 +91,7 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
   chunks.push(buildChunk(cz*columns+cx,cx,cz,lod));
  }
  const current=new Map(chunks.map(c=>[c.id,c.lod]));
+ const generation=new Map(chunks.map(c=>[c.id,0]));
  const desired=new Map(current);
  // Reuse bounded scratch storage across physics ticks to avoid per-frame typed-array
  // allocation and seed relaxation only from chunks whose sampled target changed.
@@ -152,6 +153,7 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
   for(const candidate of candidates){
    const rebuilt=buildChunk(candidate.id,candidate.cx,candidate.cz,candidate.lod);
    current.set(candidate.id,candidate.lod);desired.set(candidate.id,candidate.lod);
+   generation.set(candidate.id,(generation.get(candidate.id)||0)+1);
    changed.push(rebuilt);builtBytes+=geometryBytes(candidate.lod);
   }
   lastUpdate=Object.freeze({mode:'unbudgeted',requestedCandidateCount:candidates.length,builtChunkCount:changed.length,builtGeometryBytes:builtBytes,skippedForByteBudgetCount:0,deferredChunkCount:0,minimumDeferredGeometryBytes:null,budgetBlocked:false,maxBuilds:candidates.length,maxBuildBytes:null,unlimitedByteBudget:true,neighbourRelaxationVisitedCount:lastRelaxationStats.visitedCount,neighbourRelaxationEnqueueCount:lastRelaxationStats.enqueuedCount,neighbourRelaxationMaxPendingCount:lastRelaxationStats.maxPendingCount,neighbourRelaxationQueueCapacity:lastRelaxationStats.queueCapacity});
@@ -178,10 +180,10 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
    if(builtBytes+candidateBytes>maxBuildBytes){skippedForByteBudgetCount++;minimumDeferredGeometryBytes=Math.min(minimumDeferredGeometryBytes,candidateBytes);continue;}
    const candidatePeakBytes=activeGeometryBytes+builtBytes+candidateBytes;
    if(candidatePeakBytes>maxTransientGeometryBytes){skippedForTransientBudgetCount++;minimumDeferredTransientGeometryBytes=Math.min(minimumDeferredTransientGeometryBytes,candidatePeakBytes);continue;}
-   const previousLod=current.get(candidate.id);
+   const previousLod=current.get(candidate.id),replacementGeneration=(generation.get(candidate.id)||0)+1;
    const rebuilt=buildChunk(candidate.id,candidate.cx,candidate.cz,candidate.lod);
-   current.set(candidate.id,candidate.lod);
-   changed.push(Object.freeze({...rebuilt,previousLod}));
+   current.set(candidate.id,candidate.lod);generation.set(candidate.id,replacementGeneration);
+   changed.push(Object.freeze({...rebuilt,previousLod,generation:replacementGeneration}));
    builtBytes+=candidateBytes;
    estimatedPeakGeometryBytes=Math.max(estimatedPeakGeometryBytes,activeGeometryBytes+builtBytes);
   }
@@ -196,9 +198,9 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
   if(!Array.isArray(chunks))throw new TypeError('Terrain LOD rollback requires a chunk array');
   let rolledBack=0;
   for(const chunk of chunks){
-   if(!chunk||!Number.isSafeInteger(chunk.id)||!Number.isInteger(chunk.lod)||!Number.isInteger(chunk.previousLod)||chunk.previousLod<0||chunk.previousLod>=levels.length)continue;
-   if(current.get(chunk.id)!==chunk.lod)continue;
-   current.set(chunk.id,chunk.previousLod);rolledBack++;
+   if(!chunk||!Number.isSafeInteger(chunk.id)||!Number.isInteger(chunk.lod)||!Number.isInteger(chunk.previousLod)||!Number.isSafeInteger(chunk.generation)||chunk.previousLod<0||chunk.previousLod>=levels.length)continue;
+   if(current.get(chunk.id)!==chunk.lod||generation.get(chunk.id)!==chunk.generation)continue;
+   current.set(chunk.id,chunk.previousLod);generation.set(chunk.id,chunk.generation+1);rolledBack++;
   }
   return rolledBack;
  }
