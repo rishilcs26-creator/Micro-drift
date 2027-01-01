@@ -25,7 +25,7 @@ test('player vehicle consumes the shared terrain height sampler and mountain hei
  assert.doesNotMatch(main,/sampleOpenWorldGroundHeight\(tree\.x,tree\.z\)/,'tree canopy and trunk must share the planner-sampled ground datum');
  assert.match(main,/const ground=sampleOpenWorldGroundHeight\(shrub\.x,shrub\.z\)/);
  assert.match(main,/const ground=sampleOpenWorldGroundHeight\(flower\.x,flower\.z\)/);
- assert.match(main,/const ground=sampleOpenWorldGroundHeight\(rock\.x,rock\.z\)/);
+ assert.match(main,/const ground=Number\.isFinite\(rock\.y\)\?rock\.y:sampleOpenWorldGroundHeight\(rock\.x,rock\.z\)/,'terrain-conforming rocks must use the planner-sampled ground datum with a finite legacy fallback');
  assert.doesNotMatch(main,/createOpenWorldTestFleetWorker|updateOpenWorldTestFleet|createOpenWorldCoveragePlan/);
  assert.ok(biome.trees>0);
 });

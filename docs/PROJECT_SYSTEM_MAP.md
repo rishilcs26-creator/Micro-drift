@@ -1,3 +1,12 @@
+## Build 301: terrain-conforming layered rock outcrops
+
+- Replaced the generic dodecahedron roadside boulder with one shared stratified faceted rock mesh. Five irregular radial rings create a broader fractured base, stepped weathering bands and a tapered crown; per-vertex linear colour bands provide geological variation while per-instance destination palettes retain regional character.
+- Rock candidates now sample the authoritative terrain height and four surrounding height probes. Invalid samples and slopes above the configured limit are rejected; accepted rocks retain their sampled ground datum and tilt with the local terrain gradient instead of being placed from a flat zero-height assumption.
+- The shared custom BufferGeometry is rendered through the existing 500-metre InstancedMesh vegetation batches. Existing road-envelope/district clearances, spacing, scenery collision proxies, destination palettes and bounded biome budgets remain in place. No production QA/test-car fleet or background simulation is introduced.
+- Regression covers deterministic stratified mesh buffers, bounded tessellation, seeded silhouette variation, vertex colour bands, terrain-height conformity, slope alignment/rejection, invalid sample handling and main-scene instancing integration.
+- Target-PC visual inspection, shader/material validation in the deployed renderer, collision feel review and GPU/startup profiling remain outstanding; no performance gain is claimed.
+- Research basis: [SideFX procedural rock formations](https://www.sidefx.com/tutorials/procedural-rock-formations-1/) describes layered geometric shaping and instancing; [Project Elderwood cliffs](https://www.sidefx.com/tutorials/project-elderwood-cliffs/) covers terrain-conforming clustered rock masses; [Three.js BufferGeometry](https://threejs.org/docs/pages/BufferGeometry.html) documents typed position/index/colour attributes; [Three.js InstancedMesh](https://threejs.org/docs/pages/InstancedMesh.html) supports shared geometry with per-instance transforms.
+
 ## Build 300: terrain-aligned forest deadwood
 
 - Added deterministic fallen-log placement around mature forest trees, with destination-specific weathered-wood palettes, bounded density and seeded orientation/length variation. Candidate logs are rejected when their endpoints approach road safety envelopes, their midpoint conflicts with destination districts, or sampled terrain is invalid/too steep.
