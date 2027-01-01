@@ -1,3 +1,9 @@
+## Build 381: farmstead machinery-yard placement clearance
+
+- Moves machinery hardstands along the farmstead's local forward axis instead of centering them directly beside the building. This separates the 12 m-deep yard from the greenhouse and livestock-paddock placement bands that previously shared the same side corridor.
+- Preserves inherited farmstead yaw, bay layout, terrain sampling and static batching. Adds regression coverage for the measured along-axis clearances and rotated lots.
+- No collision, road, traffic or vehicle handling changes. Target-PC visual verification remains outstanding.
+
 ## Build 380: farmstead agricultural machinery yards
 
 - Adds a compact paved machinery hardstand beside eligible farmsteads, with three marked equipment bays, wheel stops and protective corner bollards.
