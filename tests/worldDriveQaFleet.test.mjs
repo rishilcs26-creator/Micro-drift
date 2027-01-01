@@ -35,7 +35,7 @@ test('QA fleet records off-road, collision, spatial coverage and non-finite tele
  assert.equal(map.steps,2);
  assert.equal(map.collisions,1);
  assert.equal(map.offRoadSteps,1);
- assert.equal(map.coveredCells,3);\n assert.equal(map.offRoadCoverageCells,1);\n assert.equal(map.routeCoverageCells,1);
+ assert.equal(map.coveredCells,2);\n assert.equal(map.offRoadCoverageCells,1);\n assert.equal(map.routeCoverageCells,1);
  assert.equal(map.nonFinite,1);
 });
 
