@@ -1,3 +1,10 @@
+## Runtime visual correction — terrain-aware tire spray and soft particle edges
+
+- Replaces square default point sprites in wet-weather tire spray with a shared radial-alpha CanvasTexture, preserving the bounded 64-particle pool and its existing weather/speed emission gate.
+- Samples the active open-world terrain at each wheel spray origin so particles begin at the local ground elevation instead of a fixed world-space Y coordinate. Invalid or unavailable samples safely fall back to the origin baseline.
+- Adds deterministic simulation coverage for elevated terrain placement, malformed sampler fallback, and runtime radial-sprite wiring. This addresses visible square spray artifacts and incorrectly elevated/embedded spray; it does not by itself certify vehicle chassis grounding or terrain-detail quality.
+- Full regression and exact-commit GitHub Pages deployment, including original vehicle GLB delivery verification, remain required.
+
 ## Runtime scope correction — shared vegetation up-vector
 
 `grassUp` is initialized once at the top of `buildWorld()` so fern, tree, shrub, talus, lichen and roadside-grass batches all resolve the same world-up vector. The regression test now verifies the declaration is in the enclosing function scope and precedes all uses; declaration-order-only checks are insufficient for JavaScript block scope.

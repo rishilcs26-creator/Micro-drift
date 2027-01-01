@@ -18,7 +18,7 @@ test('player vehicle consumes the shared terrain height sampler and mountain hei
  assert.match(main,/isOpenWorld:\(\)=>activeGameMode==='openWorld'/);
  assert.match(main,/terrainHeightAt:\(x,z\)=>typeof getOpenWorldRuntimeState\(\)\.terrainHeightSampler==='function'\?getOpenWorldRuntimeState\(\)\.terrainHeightSampler\(x,z\):0/);
  assert.match(main,/terrainHeightAt:sampleOpenWorldGroundHeight/);
- assert.equal((main.match(/terrainHeightAt:sampleOpenWorldGroundHeight/g)||[]).length,1,'only the player consumes the production terrain sampler');
+ assert.equal((main.match(/terrainHeightAt:sampleOpenWorldGroundHeight/g)||[]).length,2,'player physics and terrain-aware tyre spray consume the production terrain sampler');
  assert.match(main,/terrainGradeAt:activeGameMode==='openWorld'\?getOpenWorldRuntimeState\(\)\.terrainHeightSampler:null/);
  assert.match(main,/treeTransform\.position\.set\(tree\.x,tree\.y\+treeSpecies\.profile\.trunkHeight/);
  assert.match(main,/treeTransform\.position\.set\(tree\.x,tree\.y\+treeSpecies\.profile\.canopyHeights\[variant\]\*tree\.scale,tree\.z\)/);
