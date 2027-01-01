@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createMountainRiparianPlan} from '../src/openWorldMountainRiparian.js';
+import {sampleContinuousMountainBeltSurface} from '../src/openWorldMountainSurface.js';
 const paths=[{width:5,points:Array.from({length:18},(_,i)=>({x:0,y:.5,z:i*12}))}];
 const flat=(x,z)=>1.5+Math.sin(x*.02)*.12+Math.cos(z*.015)*.08;
 test('riparian sedges and shrubs are deterministic and terrain-conforming',()=>{
@@ -39,3 +40,5 @@ test('runtime wires riparian instances to the destination terrain sampler and re
  assert.match(main,/open-world-mountain-riparian-sedges-/);
  assert.match(main,/open-world-mountain-riparian-shrubs-/);
 });
+
+test('riparian plants use exact rendered mountain facets for elevation and slope',()=>{const angularSegments=64,radialSegments=8,innerRadius=1,outerRadius=1000,positions=Array.from({length:(radialSegments+1)*(angularSegments+1)},(_,i)=>{const r=Math.floor(i/(angularSegments+1)),a=i%(angularSegments+1),radius=innerRadius+(outerRadius-innerRadius)*r/radialSegments,angle=a/angularSegments*Math.PI*2;return [Math.cos(angle)*radius,1.5+Math.sin(angle*3)*.08,Math.sin(angle)*radius];}).flat(),terrainSurfacePlan={positions,angularSegments,radialSegments,innerRadius,outerRadius},exactPaths=[{width:5,points:Array.from({length:18},(_,i)=>({x:180,y:1.5,z:100+i*12}))}],p=createMountainRiparianPlan({paths:exactPaths,terrainSurfacePlan,seed:71,reedCount:80,shrubCount:30,maxSlope:30});assert.ok(p.bankVegetationCount>0);assert.equal(p.invalidTerrainSamples,0);for(const plant of [...p.reeds,...p.shrubs]){const s=sampleContinuousMountainBeltSurface(terrainSurfacePlan,plant.x,plant.z);assert.ok(s);assert.ok(Math.abs(plant.y-s.height)<1e-12);assert.ok(s.slope<=30);}});
