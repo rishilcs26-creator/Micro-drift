@@ -18,6 +18,8 @@ test('world-up vector is declared in buildWorld scope for all vegetation batches
 
 
 test('grassNormal scratch vector is declared once in buildWorld scope before every use',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ const buildWorld=main.indexOf('function buildWorld() {');
  const declaration=main.indexOf('const grassNormal=new THREE.Vector3();',buildWorld);
  assert.ok(declaration>buildWorld,'grassNormal must be initialized in buildWorld scope');
  assert.equal(main.split('const grassNormal=new THREE.Vector3();').length-1,1,'there must be exactly one shared grassNormal scratch vector');
@@ -28,6 +30,8 @@ test('grassNormal scratch vector is declared once in buildWorld scope before eve
 
 
 test('all shared vegetation normal vectors are declared in buildWorld before use',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ const buildWorld=main.indexOf('function buildWorld() {');
  for(const name of ['grassNormal','floorNormal','logNormal','talusNormal','lichenNormal','meadowNormal']){
   const declaration=main.indexOf(name+'=new THREE.Vector3',buildWorld);
   assert.ok(declaration>buildWorld, name+' must have a buildWorld-scoped Vector3 declaration');
