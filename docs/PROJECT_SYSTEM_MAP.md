@@ -1,3 +1,10 @@
+## Build 356: settlement curbside drainage
+
+- Adds deterministic drainage-grate placements along outer settlement street curbs, with spacing and junction-clearance checks and a strict fixture cap.
+- Renders dark metal grate plates with raised cross-ribs, terrain-sampled and routed through existing static geometry/material batching. Drainage props are decorative and do not alter road collision or vehicle handling.
+- Regression tests cover deterministic finite output, curbside placement, junction clearance, invalid settings, output caps and runtime integration.
+- Target-PC close-up inspection and frame-time profiling remain outstanding.
+
 ## Build 354: settlement pedestrian furniture
 
 - Adds deterministic bench-and-litter-bin pairs along outer settlement pavements, alternating sides and clearing street-junction approaches. Furniture positions derive from the existing settlement street fabric and pavement width rather than an independent placement grid.
