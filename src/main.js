@@ -141,7 +141,7 @@ import { createOpenWorldWildflowerPlan } from './openWorldWildflowers.js?v=desti
 import { createOpenWorldGeologyPlan } from './openWorldGeology.js?v=build-301-terrain-conforming-geology-1';
 import { createOpenWorldRockOutcropGeometryData } from './openWorldRockOutcropGeometry.js?v=build-301-layered-rock-outcrops-1';
 import { createOpenWorldTalusPlan } from './openWorldTalus.js?v=build-302-terrain-conforming-talus-1';
-import { createOpenWorldRockLichenPlan } from './openWorldRockLichen.js?v=build-305-rock-face-lichen-1';
+import { createOpenWorldRockLichenPlan } from './openWorldRockLichen.js?v=build-332-surface-aligned-rock-lichen-1';
 import { createOpenWorldShrubPlan } from './openWorldShrubs.js?v=destination-roadside-shrubbery-1';
 import { createOpenWorldTreeSpeciesPlan } from './openWorldTreeSpecies.js?v=destination-tree-species-1';
 import { getOpenWorldCanopyProxyGeometryProfile, getOpenWorldTrunkProxyGeometryProfile } from './openWorldVegetationProxyGeometry.js?v=build-293-far-field-vegetation-geometry-lod-1';
@@ -1849,7 +1849,7 @@ function buildWorld() {
     // Low-profile lichen colonies break up exposed rock crowns with destination-aware colour.
     const lichenPlan=createOpenWorldRockLichenPlan({rocks:geologyPlan.rocks,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+305,destinationId:map.id,maxCount:Math.min(1800,Math.max(120,Math.round(biome.rocks*2.1))),coverage:.58});
     if(lichenPlan.colonies.length){
-      const lichenGeometry=new THREE.IcosahedronGeometry(1,0),lichenCells=partitionOpenWorldInstances(lichenPlan.colonies,{cellSize:500});
+      const lichenGeometry=new THREE.IcosahedronGeometry(1,0),lichenNormal=new THREE.Vector3(),lichenCells=partitionOpenWorldInstances(lichenPlan.colonies,{cellSize:500});
       lichenCells.forEach(cell=>{
         const batches=new Map();
         cell.items.forEach(colony=>{if(!batches.has(colony.color))batches.set(colony.color,[]);batches.get(colony.color).push(colony);});
@@ -1857,7 +1857,7 @@ function buildWorld() {
           const mesh=new THREE.InstancedMesh(lichenGeometry,mat(color,.96,0),items.length);
           mesh.name='open-world-rock-lichen-'+cell.key+'-'+color;mesh.castShadow=false;mesh.receiveShadow=true;
           items.forEach((colony,index)=>{
-            treeTransform.position.set(colony.x,colony.y,colony.z);treeTransform.rotation.set(colony.tiltX,colony.rotation,colony.tiltZ);
+            treeTransform.position.set(colony.x,colony.y,colony.z);lichenNormal.set(colony.normalX,colony.normalY,colony.normalZ).normalize();treeTransform.quaternion.setFromUnitVectors(grassUp,lichenNormal);treeTransform.rotateY(colony.rotation);
             treeTransform.scale.set(colony.scaleX,colony.scaleY,colony.scaleZ);treeTransform.updateMatrix();mesh.setMatrixAt(index,treeTransform.matrix);
           });
           mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();addOpenWorldVegetationBatch(mesh,cell,{enterDistance:3600});

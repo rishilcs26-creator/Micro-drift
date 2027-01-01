@@ -39,3 +39,7 @@ test('main scene streams rock lichen as instanced scenery batches',async()=>{
  assert.match(main,/open-world-rock-lichen-/);
  assert.match(main,/addOpenWorldVegetationBatch\(mesh,cell/);
 });
+
+
+test('lichen colonies retain finite unit normals aligned to transformed rock faces',()=>{const plan=createOpenWorldRockLichenPlan({rocks,seed:23,maxCount:40});assert.ok(plan.count>0);for(const colony of plan.colonies){assert.ok([colony.normalX,colony.normalY,colony.normalZ].every(Number.isFinite));assert.ok(Math.abs(Math.hypot(colony.normalX,colony.normalY,colony.normalZ)-1)<1e-12);assert.ok(colony.normalY>0);}});
+test('lichen instance orientation uses the stored rock-face normal',async()=>{const {readFile}=await import('node:fs/promises');const s=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(s,/lichenNormal\.set\(colony\.normalX,colony\.normalY,colony\.normalZ\)/);assert.match(s,/treeTransform\.quaternion\.setFromUnitVectors\(grassUp,lichenNormal\)/);assert.match(s,/treeTransform\.rotateY\(colony\.rotation\)/);});
