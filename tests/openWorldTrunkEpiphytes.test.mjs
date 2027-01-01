@@ -8,7 +8,7 @@ test('trunk moss and lichen colonies are deterministic, bounded and destination-
  const a=createOpenWorldTrunkEpiphytePlan(options),b=createOpenWorldTrunkEpiphytePlan(options);
  assert.deepEqual(a,b);assert.ok(a.count>0&&a.count<=500);assert.ok(a.mossCount>0&&a.lichenCount>0);
  assert.equal(a.mossCount+a.lichenCount,a.count);
- assert.ok(a.colonies.every(c=>c.color>0&&c.treeIndex>=0&&c.treeIndex<trees.length&&c.heightFraction>=.22&&c.heightFraction<=.82));
+ assert.ok(a.colonies.every(c=>c.color>0&&c.treeIndex>=0&&c.treeIndex<trees.length&&c.heightFraction>=.14&&c.heightFraction<=.9));
 });
 test('colonies sit on the tapered trunk surface and preserve the source tree elevation',()=>{
  const p=createOpenWorldTrunkEpiphytePlan({trees,destinationId:'painter',seed:14,maxCount:800,trunkHeight:7.1,trunkRadiusTop:.29,trunkRadiusBottom:.48});
@@ -28,6 +28,13 @@ test('hard colony budget and malformed tree filtering are enforced',()=>{
  assert.throws(()=>createOpenWorldTrunkEpiphytePlan({maxCount:3201}),RangeError);
  assert.throws(()=>createOpenWorldTrunkEpiphytePlan({minHeight:.9,maxHeight:.2}),RangeError);
  assert.throws(()=>createOpenWorldTrunkEpiphytePlan({trunkHeight:0}),RangeError);
+});
+test('moss occupies lower sheltered trunk bands while lichen reaches higher bark zones',()=>{
+ const p=createOpenWorldTrunkEpiphytePlan({trees,destinationId:'watch',seed:881,maxCount:1400,canopyShapes:['conifer','broadleaf','umbrella']});
+ const moss=p.colonies.filter(c=>c.kind==='moss'),lichen=p.colonies.filter(c=>c.kind==='lichen');
+ assert.ok(moss.length>0&&lichen.length>0);
+ assert.ok(moss.every(c=>c.heightFraction>=.14&&c.heightFraction<=.62));
+ assert.ok(lichen.every(c=>c.heightFraction>=.38&&c.heightFraction<=.9));
 });
 test('all eleven destination palettes produce finite moss and lichen variants',()=>{
  for(const id of ['desk','pencil','domino','watch','painter','vinyl','carpenter','scholar','mechanic','breakfast','attic']){
