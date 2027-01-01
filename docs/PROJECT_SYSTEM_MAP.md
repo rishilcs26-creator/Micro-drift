@@ -1,3 +1,10 @@
+## Build 357: settlement curbside parking bays
+
+- Adds deterministic, alternating curbside parking stalls along existing settlement streets. Bays sit beyond pedestrian pavements, with spacing, end margins and connected-junction clearance.
+- Renders terrain-sampled paved stall pads and painted edge/end markings through existing static box/material batching. Counts and truncation are exposed through runtime diagnostics.
+- Tests cover deterministic placement, pavement clearance, side alternation, junction exclusion, malformed paths, settings, caps and runtime integration. No road width, road graph, collision or handling changes.
+- Target-PC visual inspection, parking usability review and frame-time profiling remain outstanding.
+
 ## Build 356: settlement curbside drainage
 
 - Adds deterministic drainage-grate placements along outer settlement street curbs, with spacing and junction-clearance checks and a strict fixture cap.
