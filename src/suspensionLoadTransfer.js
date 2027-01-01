@@ -22,9 +22,12 @@ export function stepSuspensionLoadTransfer(targetShares,previousShares,dt,{
  const floor=clamp(Number.isFinite(minShare)?minShare:.025,0,.2);
  const response=step===0?0:1-Math.exp(-step/tau);
  const raw=previous.map((value,index)=>value+(target[index]-value)*response);
- const floored=raw.map(value=>Math.max(floor,value));
- const total=floored.reduce((sum,value)=>sum+value,0);
- const shares=floored.map(value=>value/total);
+ const residual=raw.map(value=>Math.max(0,value-floor));
+ const residualTotal=residual.reduce((sum,value)=>sum+value,0);
+ const remaining=Math.max(0,1-floor*4);
+ const shares=residualTotal>1e-12
+  ?residual.map(value=>floor+remaining*value/residualTotal)
+  :Array(4).fill(.25);
  const settlingError=shares.reduce((sum,value,index)=>sum+Math.abs(target[index]-value),0);
  return Object.freeze({
   shares:Object.freeze(shares),
