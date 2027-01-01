@@ -34,3 +34,27 @@ test('rejects invalid geological settings and skips short roads',()=>{
  assert.equal(empty.roadCount,0);
  assert.equal(empty.vertexCount,0);
 });
+
+test('rock seams follow the same terrain sampler at every vertex',()=>{
+ const flat=createRoadCutGeologyPlan([roads[0]],{segmentsPerRoad:4,layers:2,seed:7,heightAt:()=>0});
+ const slope=createRoadCutGeologyPlan([roads[0]],{segmentsPerRoad:4,layers:2,seed:7,heightAt:(x,z)=>x*.12+z*.035});
+ assert.equal(slope.validSamples,slope.vertexCount);
+ assert.equal(slope.invalidSamples,0);
+ assert.equal(slope.positions.length,flat.positions.length);
+ for(let i=0;i<slope.positions.length;i+=3){
+  assert.equal(slope.positions[i],flat.positions[i]);
+  assert.equal(slope.positions[i+2],flat.positions[i+2]);
+  const expected=slope.positions[i]*.12+slope.positions[i+2]*.035;
+  assert.ok(Math.abs((slope.positions[i+1]-flat.positions[i+1])-expected)<1e-5);
+ }
+ assert.ok(slope.maxHeight>slope.minHeight);
+});
+test('invalid terrain samples use a finite fallback and are counted',()=>{
+ const plan=createRoadCutGeologyPlan([roads[0]],{segmentsPerRoad:3,layers:2,heightAt:()=>NaN,fallbackHeight:14});
+ assert.equal(plan.validSamples,0);
+ assert.equal(plan.invalidSamples,plan.vertexCount);
+ assert.ok(plan.positions.every(Number.isFinite));
+ assert.ok(plan.minHeight>13);
+ assert.throws(()=>createRoadCutGeologyPlan(roads,{heightAt:null}),/invalid/);
+ assert.throws(()=>createRoadCutGeologyPlan(roads,{baseOffset:Infinity}),/invalid/);
+});
