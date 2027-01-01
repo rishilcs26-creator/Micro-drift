@@ -2844,3 +2844,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Replaced hard altitude cutoffs for conifers, broadleaf trees and alpine scrub with deterministic smoothstep suitability envelopes. Species density now fades progressively across lower and upper elevation bands rather than ending abruptly at fixed contour heights.
 - Each accepted ecology record retains its altitude suitability weight for diagnostics and reproducible density analysis. Existing grove clustering, clearing masks, slope rejection, road-envelope clearance, destination-specific population budgets, deterministic seeds and streamed instance batches remain intact.
 - Regression covers transition bounds, finite suitability, unknown-kind fallback, and candidate-to-height suitability consistency. Target-PC visual inspection and density/GPU profiling remain outstanding.
+
+
+## Build 336: graded roadside forest ecotones
+
+- Mountain ecology now uses indexed distance-to-road-envelope data to feather forest and scrub density outward from the hard road safety boundary. The density multiplier rises smoothly from a configurable minimum at the clearance edge to full density at the outer fade distance, avoiding a sharp vegetation wall along mountain roads.
+- The existing hard clearance remains authoritative; no candidate can enter the road exclusion envelope. Custom road indices without distance queries fall back to the shared exact road-envelope distance function. Road-free regions retain full ecological suitability.
+- Regression covers bounded edge weights, exact fade-function consistency, hard-clearance preservation, invalid settings and road-free behaviour. Target-PC visual inspection, density balance and GPU profiling remain outstanding.
