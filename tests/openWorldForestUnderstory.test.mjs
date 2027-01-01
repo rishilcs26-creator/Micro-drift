@@ -60,3 +60,25 @@ test('forest understory remains in the real scene instancing and visibility pipe
 test('zero fern budget produces no plants',()=>{
  assert.equal(createOpenWorldForestUnderstoryPlan({trees,seed:9,maxCount:0,extent:500}).count,0);
 });
+
+
+test('forest understory retains normalized terrain normals for fern alignment',()=>{
+ const heightAt=(x,z)=>.035*x-.02*z;
+ const plan=createOpenWorldForestUnderstoryPlan({trees,seed:8,maxCount:200,extent:500,heightAt,maxSlope:.1});
+ assert.ok(plan.ferns.length>0);
+ const expected=[-.035,1,.02],length=Math.hypot(...expected);
+ for(const plant of plan.ferns){
+  assert.ok(Math.abs(Math.hypot(plant.normalX,plant.normalY,plant.normalZ)-1)<1e-12);
+  assert.ok(Math.abs(plant.normalX-expected[0]/length)<1e-9);
+  assert.ok(Math.abs(plant.normalY-expected[1]/length)<1e-9);
+  assert.ok(Math.abs(plant.normalZ-expected[2]/length)<1e-9);
+ }
+});
+test('flat or unavailable terrain retains upright fern normals',()=>{
+ const flat=createOpenWorldForestUnderstoryPlan({trees,seed:8,maxCount:100,extent:500,heightAt:()=>4});
+ assert.ok(flat.ferns.length>0);
+ for(const plant of flat.ferns)assert.deepEqual([plant.normalX,plant.normalY,plant.normalZ],[0,1,0]);
+ const fallback=createOpenWorldForestUnderstoryPlan({trees,seed:8,maxCount:100,extent:500});
+ assert.ok(fallback.ferns.length>0);
+ for(const plant of fallback.ferns)assert.deepEqual([plant.normalX,plant.normalY,plant.normalZ],[0,1,0]);
+});
