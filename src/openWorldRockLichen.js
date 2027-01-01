@@ -20,10 +20,11 @@ export function createOpenWorldRockLichenPlan({rocks=[],seed=1,destinationId='de
    const ly=rock.scaleY*(.34+unit(h^0x85ebca6b)*.08);
    const tiltX=rock.tiltX||0,tiltZ=rock.tiltZ||0,yaw=rock.rotation||0;
    const sx=Math.sin(tiltX),cx=Math.cos(tiltX),sy=Math.sin(yaw),cy=Math.cos(yaw),sz=Math.sin(tiltZ),cz=Math.cos(tiltZ);
-   const y1=ly*cx-lz*sx,z1=ly*sx+lz*cx;
-   const x2=lx*cy+z1*sy,z2=-lx*sy+z1*cy;
-   const x3=x2*cz-y1*sz,y3=x2*sz+y1*cz;
-   const x=rock.x+x3,z=rock.z+z2;
+   // Match THREE.Euler('XYZ'): R = Rx * Ry * Rz.
+   const x3=cy*cz*lx-cy*sz*ly+sy*lz;
+   const y3=(sx*sy*cz+cx*sz)*lx+(-sx*sy*sz+cx*cz)*ly-sx*cy*lz;
+   const z3=(-cx*sy*cz+sx*sz)*lx+(cx*sy*sz+sx*cz)*ly+cx*cy*lz;
+   const x=rock.x+x3,z=rock.z+z3;
    const y=rock.y+rock.scaleY*.72+y3+rock.scaleY*.018;
    const size=.12+unit(h^0x27d4eb2d)*.24;
    colonies.push(Object.freeze({x,y,z,scaleX:size*(1.1+unit(h^0xc2b2ae35)*.8),scaleY:.025+size*.12,scaleZ:size*(.8+unit(h^0x165667b1)*.7),rotation:unit(h^0x51ed270b)*Math.PI*2,tiltX,tiltZ,color:palette[h%palette.length],parentIndex:i}));
