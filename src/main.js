@@ -140,7 +140,7 @@ import { getOpenWorldGroundCoverProfile } from './openWorldGroundCover.js?v=biom
 import { createOpenWorldWildflowerPlan } from './openWorldWildflowers.js?v=destination-wildflower-meadows-1';
 import { createOpenWorldGeologyPlan } from './openWorldGeology.js?v=build-301-terrain-conforming-geology-1';
 import { createOpenWorldRockOutcropGeometryData } from './openWorldRockOutcropGeometry.js?v=build-301-layered-rock-outcrops-1';
-import { createOpenWorldTalusPlan } from './openWorldTalus.js?v=build-302-terrain-conforming-talus-1';
+import { createOpenWorldTalusPlan } from './openWorldTalus.js?v=build-333-terrain-framed-talus-1';
 import { createOpenWorldRockLichenPlan } from './openWorldRockLichen.js?v=build-332-surface-aligned-rock-lichen-1';
 import { createOpenWorldShrubPlan } from './openWorldShrubs.js?v=destination-roadside-shrubbery-1';
 import { createOpenWorldTreeSpeciesPlan } from './openWorldTreeSpecies.js?v=destination-tree-species-1';
@@ -1828,7 +1828,7 @@ function buildWorld() {
     const talusPlan=createOpenWorldTalusPlan({rocks:geologyPlan.rocks,roads:trackData.roads,districts:openWorldLayout.districts,heightAt:sampleOpenWorldGroundHeight,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+302,maxCount:Math.min(1200,Math.max(120,Math.round(biome.rocks*1.6))),extent:4300,maxSlope:.9,slopeSampleSpacing:3,minSpacing:2.8});
     if(talusPlan.stones.length){
       const talusCells=partitionOpenWorldInstances(talusPlan.stones,{cellSize:500});
-      const talusColor=new THREE.Color();
+      const talusColor=new THREE.Color(),talusNormal=new THREE.Vector3();
       talusCells.forEach(cell=>{
         const talusMesh=new THREE.InstancedMesh(facetedGeometry,geologyMaterial,cell.items.length);
         talusMesh.name='open-world-roadside-talus-'+cell.key;
@@ -1836,7 +1836,7 @@ function buildWorld() {
         cell.items.forEach((stone,index)=>{
           const ground=Number.isFinite(stone.y)?stone.y:sampleOpenWorldGroundHeight(stone.x,stone.z);
           treeTransform.position.set(stone.x,ground+stone.scaleY*.42,stone.z);
-          treeTransform.rotation.set(stone.tiltX,stone.rotation,stone.tiltZ);
+          talusNormal.set(stone.normalX,stone.normalY,stone.normalZ).normalize();treeTransform.quaternion.setFromUnitVectors(grassUp,talusNormal);treeTransform.rotateY(stone.rotation);
           treeTransform.scale.set(stone.scaleX,stone.scaleY,stone.scaleZ);
           treeTransform.updateMatrix();talusMesh.setMatrixAt(index,treeTransform.matrix);
           talusColor.setHex(stone.color);talusMesh.setColorAt(index,talusColor);
