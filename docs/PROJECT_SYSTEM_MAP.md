@@ -2766,3 +2766,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Rollback requires the exact current replacement generation, so stale failure callbacks cannot overwrite a newer successful state. Successfully applied earlier chunks in the same batch remain committed.
 - Regression covers failed upload, preservation of the resident predecessor, pending-detail retention, successful retry and stale-generation rollback rejection. Original vehicle GLBs, terrain height fields, roads, and gameplay QA agents are unchanged.
 - This protects CPU-side planner/scene state after a rejected upload; GPU allocation failure recovery and target-PC visual inspection remain separate validation tasks.
+
+
+## Build 325: terrain-aligned mountain meadow groundcover
+
+- Mountain meadow grass and wildflower candidates now derive a world-space surface normal from central-difference samples of the same radial terrain heightfield used for placement. Slope rejection uses this world-space gradient rather than mixing radial and angular derivatives.
+- Each accepted plant retains a finite, normalized terrain normal. The Three.js instancing path aligns the local plant-up axis to that normal before applying its deterministic yaw, so grass and flower geometry follows cross-slopes and longitudinal grades instead of remaining globally vertical.
+- Existing altitude bands, meadow patch weighting, peak-rock and road-envelope clearance, deterministic seeds, instance batching and distance visibility remain unchanged. No terrain, road, collision, vehicle asset or gameplay QA changes.
+- Regression covers finite unit normals and directional response to a planar heightfield gradient. Target-PC visual inspection and performance profiling remain required.
