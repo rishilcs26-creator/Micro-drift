@@ -166,6 +166,7 @@ import { createOpenWorldFarmWaterTowerPlan } from './openWorldFarmWaterTowers.js
 import { createOpenWorldLivestockPenPlan } from './openWorldLivestockPens.js?v=build-370-farmstead-livestock-pens-1';
 import { createOpenWorldHayStoragePlan } from './openWorldHayStorage.js?v=build-371-farmstead-hay-storage-1';
 import { createOpenWorldLoadingDockPlan } from './openWorldLoadingDocks.js?v=build-366-warehouse-loading-docks-2';
+import { createOpenWorldServiceCanopyPlan } from './openWorldServiceCanopies.js?v=build-372-service-bay-canopies-1';
 import { createOpenWorldLandmarkSeatingPlan } from './openWorldLandmarkSeating.js?v=build-362-landmark-public-seating-1';
 import { createOpenWorldArchitectureColliders } from './openWorldArchitectureCollision.js?v=build-490-destination-building-collisions-1';
 import { createOpenWorldArchitectureLodCells } from './openWorldArchitectureLod.js?v=build-522-safe-spatial-cell-indexes-2';
@@ -2234,6 +2235,7 @@ function buildWorld() {
     const farmTowerTankGeometry=new THREE.CylinderGeometry(1.75,1.9,3.2,16),farmTowerRoofGeometry=new THREE.ConeGeometry(2.05,1.2,16);
     const hayBaleGeometry=new THREE.BoxGeometry(1.55,.92,.92);
     const loadingDockConcrete=mat(0x62676a,.9,.04),loadingDockBumper=mat(0x252a2c,.82,.06),loadingDockSafety=mat(0xe2b84e,.78,.02);
+    const serviceCanopyRoof=mat(0x4a555b,.62,.34),serviceCanopyFrame=mat(0x333d42,.58,.38),serviceCanopyTrim=mat(0xe0b64f,.72,.12);
     for(const cell of architectureLodCells){
       const detailGroup=new THREE.Group(),proxyGroup=new THREE.Group();
       detailGroup.name='open-world-architecture-detail-cell-'+cell.key;
@@ -2263,6 +2265,28 @@ function buildWorld() {
           const [supportX,supportZ]=point(awning.along+side*awning.width*.46,awning.frontOffset-.04);
           addBox(detailGroup,.1,awning.supportHeight,.1,awningSupport,
             supportX,base+awning.centerY-awning.supportHeight*.5,supportZ,0,storefront.yaw,0);
+        }
+      }
+      const serviceCanopyPlan=createOpenWorldServiceCanopyPlan(cell.buildings,{maxCanopies:32});
+      for(const canopy of serviceCanopyPlan.canopies){
+        const ground=sampleOpenWorldGroundHeight(canopy.x,canopy.z),base=Number.isFinite(ground)?ground:0;
+        const c=Math.cos(canopy.yaw),s=Math.sin(canopy.yaw);
+        const point=(along,front)=>[canopy.x+along*s+front*c,canopy.z+along*c-front*s];
+        const [roofX,roofZ]=point(0,canopy.frontOffset+canopy.depth*.5);
+        addBox(detailGroup,canopy.width,.22,canopy.depth,serviceCanopyRoof,roofX,base+canopy.roofHeight,roofZ,0,canopy.yaw,0);
+        addBox(detailGroup,canopy.width+.2,.32,.24,serviceCanopyTrim,roofX,base+canopy.roofHeight-.04,roofZ,0,canopy.yaw,0);
+        for(const along of [-canopy.width*.46,canopy.width*.46]){
+          for(const front of [canopy.frontOffset+.35,canopy.frontOffset+canopy.depth-.35]){
+            const [px,pz]=point(along,front);
+            addBox(detailGroup,.28,canopy.roofHeight-.45,.28,serviceCanopyFrame,px,base+(canopy.roofHeight-.45)*.5,pz,0,canopy.yaw,0);
+          }
+          const [bx,bz]=point(along,canopy.frontOffset+canopy.depth*.5);
+          addBox(detailGroup,.2,.24,canopy.depth,serviceCanopyFrame,bx,base+canopy.roofHeight-.3,bz,0,canopy.yaw,0);
+        }
+        for(let rib=0;rib<canopy.ribCount;rib++){
+          const along=-canopy.width*.44+(rib+.5)*canopy.width/canopy.ribCount;
+          const [rx,rz]=point(along,canopy.frontOffset+canopy.depth*.5);
+          addBox(detailGroup,.1,.08,canopy.depth*.94,serviceCanopyFrame,rx,base+canopy.roofHeight+.14,rz,0,canopy.yaw,0);
         }
       }
       const loadingDockPlan=createOpenWorldLoadingDockPlan(cell.buildings,{maxDocks:32});
