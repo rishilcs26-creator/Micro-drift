@@ -1,3 +1,14 @@
+## Build 314: independent wheel angular dynamics and kinematic slip
+
+- Adds four signed wheel-angular-velocity states in the established rear-left, front-left, rear-right, front-right order. Grounded wheels progressively couple toward local road speed; drive torque beyond delivered tyre force spins the relevant driven wheel, while brake demand beyond delivered contact force can lock an individual corner. Airborne wheels retain rotational inertia and can spin independently.
+- Extends rear differential output with per-wheel requested drive-force demand before tyre-capacity saturation. Extends brake allocation with the ABS-adjusted per-wheel brake-force demand, keeping ABS pressure reduction distinct from true tyre-force saturation.
+- Calculates signed kinematic longitudinal slip from wheel peripheral speed versus chassis longitudinal speed, with low-speed denominator protection and bounded outputs. This measurement is now merged into the existing per-wheel tyre stress/thermal/wear pipeline; the previous force-utilisation proxy remains as an additional stress signal.
+- Engine snapshots expose four wheel spin RPM values, angular velocities and kinematic slip ratios. Existing scalar engine-coupled wheel RPM and vehicle-speed/gear behaviour remain unchanged; no original GLB geometry or wheel presentation is modified.
+- Regression covers grounded speed coupling, independent driven rear wheel spin, ABS-adjusted braking demand, brake saturation/lock tendency, airborne wheel inertia, reverse travel, malformed inputs and live engine telemetry.
+- Model boundary: this is a lightweight wheel-rotation submodel, not a full rigid-body tyre solver. Wheel inertia and contact relaxation are bounded gameplay parameters and require target-PC calibration against telemetry. Per-wheel lateral kinematic slip and steering-angle geometry are future refinements.
+- Research basis: Pacejka, *Tire and Vehicle Dynamics* (3rd ed.) for longitudinal slip ratio and force/torque relationships; SAE J670 vehicle dynamics terminology for wheel/vehicle longitudinal slip conventions; Milliken & Milliken, *Race Car Vehicle Dynamics* for tyre force and wheel rotational response. No unverified claim of laboratory-calibrated coefficients is made.
+- This is a driving-simulation fidelity change only; no map content, production QA fleet, or source vehicle assets are changed.
+
 ## Build 313: per-wheel force-derived tyre stress
 
 - Adds a pure four-corner stress estimator using the live engine's individual drive-wheel forces, brake-wheel forces, dynamic normal loads and local surface grip. Wheel ordering remains rear-left, front-left, rear-right, front-right.
