@@ -1,3 +1,10 @@
+## Build 374: settlement transit shelters
+
+- Adds bounded roadside bus shelters along longer settlement streets, alternating pavement sides and keeping a junction-clearance margin.
+- Each shelter includes a roof canopy, four supports, glazed rear panel, bench and route-sign panel. Placement inherits street direction and samples terrain elevation.
+- Shared materials and the existing static box path avoid per-shelter dynamic objects. Decorative only; no collision, road, traffic or vehicle handling changes.
+- Regression tests cover deterministic path filtering, dimensions, alternating sides, count/configuration bounds, malformed paths and runtime integration. Target-PC visual inspection and frame-time profiling remain outstanding.
+
 ## Build 374: settlement bus shelters
 
 - Adds one compact roadside bus shelter to each eligible outer settlement street network, with a steel-framed roof, four posts, glazed rear screen, bench and route-sign panel.
