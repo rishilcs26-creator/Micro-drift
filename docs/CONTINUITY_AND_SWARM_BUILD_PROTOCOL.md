@@ -14,7 +14,7 @@ This repository, not a long ChatGPT transcript, is the durable source of truth. 
 - Preserve four supplied original GLB cars and embedded materials. PC wheel articulation requires real-asset pivot/isolation validation; mobile vehicle LOD stays static until separately validated.
 - Keep eleven destinations, full-scale terrain/roads, regional infrastructure, off-road traversal, weather, day/night, wildlife and discoveries coherent.
 - Maintain `docs/PROJECT_SYSTEM_MAP.md`; regenerate with `node scripts/generateProjectSystemMap.mjs` and commit generator + generated map together.
-- QA policy: preserve the isolated 2,200-agent fleet (200 per each of eleven open-world destinations), six deterministic driving profiles, idle-time scheduling, adaptive frame-pressure governor, local checkpoints and race-mode stop. The fleet must never share or mutate the player's engine. Its 41 × 41 analytical biome-envelope survey is separate from route driving; it is not exact rendered terrain height or physical full-world collider traversal.
+- QA policy: autonomous exploration and testing vehicles are offline validation tools only. Do not instantiate a production gameplay QA fleet or test-car simulation. Keep offline CI/browser QA isolated from player runtime. Its 41 × 41 analytical biome-envelope survey is separate from route driving; it is not exact rendered terrain height or physical full-world collider traversal.
 
 ## Why progress appeared slow
 At this snapshot the repository had **30 open pull requests**, including duplicate/overlapping feature branches. Several Actions workflows were queued/running; the recent height-fog effort had duplicate branches/PRs and repeated failed, cancelled and successful runs. This creates stale branch bases, duplicated CI cost, merge conflicts and context switching. The bottleneck is integration throughput and repeated rediscovery—not a shortage of feature ideas.
@@ -27,7 +27,7 @@ Use a small number of substantial independent lanes:
 2. Vehicle/handling: original GLBs, pivots, suspension, tyres, drivetrain, drifting, collision.
 3. PC rendering: lighting, shadows, HDR, atmosphere, volumetric clouds, fog, reflections, PBR, vegetation/effects.
 4. World content/simulation: roads/infrastructure, settlements, ecology, water, weather, wildlife/discoveries.
-5. QA/performance: preserve the production open-world-only isolated 2,200-logical-agent fleet (200 per destination), six deterministic driving profiles, analytical 10 km terrain survey, per-wheel terrain material sampling, checkpoint persistence, adaptive idle scheduling and regression coverage. Never share player physics or claim all agents run simultaneously.
+5. QA/performance: offline-only automated world/vehicle validation, deterministic regression coverage, and measured CPU/GPU/VRAM profiling. Never put QA fleets in production gameplay.
 
 For each batch:
 - Record one current `main` SHA and start all work from it.
@@ -1131,3 +1131,13 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Extracted requestAnimationFrame lifecycle into `src/runtimeFrameScheduler.js`; physics and rendering callback remains in `main.js`.
 - Added generation-token invalidation so queued callbacks from a stopped scheduler cannot revive or duplicate the loop after restart. Updated the main module cache token.
 - Next: run complete tests on the exact latest head; continue extracting vehicle simulation orchestration and presentation without altering `MacroDriftEngine` physics or map source assets.
+
+
+## Session update — 2027-01-01 (settlement infrastructure and policy correction)
+
+- Latest repository main changes include Build356 settlement curbside drainage planning and runtime geometry integration, plus the README correction that autonomous QA fleets are not production gameplay. Offline validation only; no test-car fleet in the player's runtime.
+- Build356 runtime integration commit: `7fee75d104b91832c45dc4268baf13ae31605b2d`. Its Pages workflow passed, including original vehicle GLB delivery verification. Subsequent commits add the drainage planner, regression tests and living-map documentation; the latest Pages workflow must be checked before claiming that complete source revision is published.
+- Build355 PR #1180 passes its exact-head regression suite, but remains open and requires reconciliation with current main before merge.
+- Recent delivered environment work: terrain-coloured mountain surface, modular outer-settlement pavements and curbs, street lamps, pedestrian benches/bins, and Build356 curbside drainage. Build355 adds settlement wayfinding signs but is not merged.
+- Product completion estimate is a qualitative planning estimate, not a measured metric. Major remaining work includes destination-specific world content and landmark completeness, full PC visual/lighting/weather polish, original-GLB wheel articulation validation, gameplay/UI integration, and target-PC performance and browser runtime validation.
+- Next cohesive environment milestone: enrich settlement building frontage and public-realm variety (storefronts, doors/windows, parking, fences and roadside barriers) using existing architecture and static batching; preserve road collision and player vehicle systems.
