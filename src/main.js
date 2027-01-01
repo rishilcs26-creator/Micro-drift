@@ -157,6 +157,7 @@ import { createOpenWorldSettlementParkingPlan } from './openWorldSettlementParki
 import { createOpenWorldSettlementMarketStallPlan } from './openWorldSettlementMarketStalls.js?v=build-359-settlement-market-stalls-1';
 import { createOpenWorldLandmarkForecourtPlan } from './openWorldLandmarkForecourts.js?v=build-360-landmark-forecourts-1';
 import { createOpenWorldLandmarkMonumentPlan } from './openWorldLandmarkMonuments.js?v=build-361-landmark-monuments-1';
+import { createOpenWorldLandmarkSeatingPlan } from './openWorldLandmarkSeating.js?v=build-362-landmark-public-seating-1';
 import { createOpenWorldArchitectureColliders } from './openWorldArchitectureCollision.js?v=build-490-destination-building-collisions-1';
 import { createOpenWorldArchitectureLodCells } from './openWorldArchitectureLod.js?v=build-522-safe-spatial-cell-indexes-2';
 import { disposeUniqueSceneResources } from './sceneResourceDisposal.js?v=build-523-deduplicated-scene-resource-disposal-1';
@@ -2407,12 +2408,15 @@ function buildWorld() {
     // Destination landmarks receive pedestrian forecourts, planted edges and a clear approach.
     const landmarkForecourts=createOpenWorldLandmarkForecourtPlan(architecturePlan.buildings);
     const landmarkMonuments=createOpenWorldLandmarkMonumentPlan(landmarkForecourts.forecourts);
+    const landmarkSeating=createOpenWorldLandmarkSeatingPlan(landmarkForecourts.forecourts);
     const landmarkForecourtPavingMaterial=mat(0x77766e,.92,0);
     const landmarkForecourtApproachMaterial=mat(0x8c8980,.94,0);
     const landmarkForecourtPlanterMaterial=mat(0x514c3d,.9,0);
     const landmarkForecourtPlinthMaterial=mat(0x666b68,.72,.12);
     const landmarkForecourtBollardMaterial=mat(0x30383a,.68,.26);
     const landmarkForecourtMonumentMaterial=mat(0x8b8170,.72,.18);
+    const landmarkSeatingWoodMaterial=mat(0x76583c,.72,.08);
+    const landmarkSeatingMetalMaterial=mat(0x343b3d,.58,.52);
     for(let forecourtIndex=0;forecourtIndex<landmarkForecourts.forecourts.length;forecourtIndex++){
       const forecourt=landmarkForecourts.forecourts[forecourtIndex];
       const ground=sampleOpenWorldGroundHeight(forecourt.x,forecourt.z),gy=Number.isFinite(ground)?ground:0;
@@ -2436,6 +2440,21 @@ function buildWorld() {
         monument.x,my+monument.baseHeight+monument.slabHeight*.5,monument.z,0,monument.yaw,0);
       addBox(scene,monument.capWidth,monument.capHeight,monument.capDepth,landmarkForecourtBollardMaterial,
         monument.x,my+monument.baseHeight+monument.slabHeight+monument.capHeight*.5,monument.z,0,monument.yaw,0);
+      for(const bench of landmarkSeating.benches.filter(item=>item.forecourtIndex===forecourtIndex)){
+        const benchGround=sampleOpenWorldGroundHeight(bench.x,bench.z),benchY=Number.isFinite(benchGround)?benchGround:gy;
+        const sideX=Math.cos(bench.yaw),sideZ=-Math.sin(bench.yaw);
+        addBox(scene,bench.length,.16,bench.depth,landmarkSeatingWoodMaterial,
+          bench.x,benchY+bench.seatHeight,bench.z,0,bench.yaw,0);
+        addBox(scene,bench.length,.13,.12,landmarkSeatingWoodMaterial,
+          bench.x+Math.sin(bench.yaw)*bench.depth*.42,benchY+bench.seatHeight+bench.backHeight*.5,bench.z+Math.cos(bench.yaw)*bench.depth*.42,0,bench.yaw,0);
+        for(const side of [-1,1]){
+          const legX=bench.x+Math.sin(bench.yaw)*side*bench.length*.38;
+          const legZ=bench.z+Math.cos(bench.yaw)*side*bench.length*.38;
+          const legGround=sampleOpenWorldGroundHeight(legX,legZ),legY=Number.isFinite(legGround)?legGround:benchY;
+          addBox(scene,.14,bench.seatHeight,.14,landmarkSeatingMetalMaterial,
+            legX,legY+bench.seatHeight*.5,legZ,0,bench.yaw,0);
+        }
+      }
       for(const bollard of forecourt.bollards){
         const bollardGround=sampleOpenWorldGroundHeight(bollard.x,bollard.z),by=Number.isFinite(bollardGround)?bollardGround:gy;
         addBox(scene,bollard.width,bollard.height,bollard.depth,landmarkForecourtBollardMaterial,
@@ -2443,7 +2462,7 @@ function buildWorld() {
       }
     }
     getOpenWorldRuntimeState().landmarkForecourtReport={
-      forecourtCount:landmarkForecourts.forecourtCount,monumentCount:landmarkMonuments.monumentCount,truncated:landmarkForecourts.truncated
+      forecourtCount:landmarkForecourts.forecourtCount,monumentCount:landmarkMonuments.monumentCount,benchCount:landmarkSeating.benchCount,truncated:landmarkForecourts.truncated
     };
 
     // Small ambient road traffic adds scale and life; it is gameplay scenery, not QA simulation.
