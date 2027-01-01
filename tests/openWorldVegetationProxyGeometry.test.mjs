@@ -38,6 +38,9 @@ test('runtime creates separate low-poly canopy and trunk geometry for far-densit
  assert.match(source,/proxyGeometry:trunkProxyGeometry/);
  assert.match(source,/getOpenWorldCanopyProxyGeometryProfile/);
  assert.match(source,/proxyGeometry:canopyProxyGeometries\[variant\]/);
+ assert.match(source,/installOpenWorldVegetationLodFade\(mesh\.material\)/);
+ assert.match(source,/bindOpenWorldVegetationLodFade\(mesh,\{role:'detail'\}\)/);
+ assert.match(source,/bindOpenWorldVegetationLodFade\(proxyMesh,\{role:'proxy'\}\)/);
  assert.match(source,/new THREE\.SphereGeometry\(profile\.radius,profile\.widthSegments,profile\.heightSegments\)/);
  assert.match(source,/new THREE\.IcosahedronGeometry\(profile\.radius,profile\.detail\)/);
 });
