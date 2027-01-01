@@ -1,3 +1,10 @@
+## Build 291: terrain-conforming forest placement
+
+- Regional tree candidates now sample the active open-world ground-contact height and a four-metre central-difference slope before acceptance. Tree transforms retain the sampled ground elevation, so trunks use the same terrain datum used during placement rather than re-sampling later during rendering.
+- Rejects steep or invalid terrain candidates while preserving deterministic seeded distribution, 24-metre tree spacing, road safety envelopes, district clearances, biome density budgets and instanced vegetation batching. Placement reports slope rejections, invalid samples and maximum accepted slope.
+- The slope filter is bounded by configurable thresholds and sample spacing; it does not modify terrain, road routing, collision envelopes, tree species, or vehicle physics. Regression covers flat/sloped/steep/invalid terrain, deterministic output and malformed settings.
+- Target-PC visual inspection and performance profiling remain required.
+
 ## Build 290: terrain geomorph normal continuity
 
 - Added a per-vertex `terrainCoarseNormal` target beside the existing coarse-height target. Each target normal is interpolated from the same next-coarser parent triangle and normalized; perimeter skirts inherit their corresponding edge target normal.
