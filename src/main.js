@@ -163,6 +163,7 @@ import { createOpenWorldServiceBayApronPlan } from './openWorldServiceBayAprons.
 import { createOpenWorldRoofPlantPlan } from './openWorldRoofPlant.js?v=build-367-industrial-roof-plant-2';
 import { createOpenWorldFarmSiloPlan } from './openWorldFarmSilos.js?v=build-368-farmstead-grain-silos-1';
 import { createOpenWorldFarmWaterTowerPlan } from './openWorldFarmWaterTowers.js?v=build-369-farmstead-water-towers-1';
+import { createOpenWorldHayStoragePlan } from './openWorldHayStorage.js?v=build-371-farmstead-hay-storage-1';
 import { createOpenWorldLoadingDockPlan } from './openWorldLoadingDocks.js?v=build-366-warehouse-loading-docks-2';
 import { createOpenWorldLandmarkSeatingPlan } from './openWorldLandmarkSeating.js?v=build-362-landmark-public-seating-1';
 import { createOpenWorldArchitectureColliders } from './openWorldArchitectureCollision.js?v=build-490-destination-building-collisions-1';
@@ -2226,8 +2227,10 @@ function buildWorld() {
     const roofPlantHousing=mat(0x596166,.78,.16),roofPlantMetal=mat(0x303a40,.62,.32),roofPlantVent=mat(0x858b88,.72,.2);
     const farmSiloPad=mat(0x77766f,.92,.02),farmSiloBody=mat(0x788186,.54,.42),farmSiloRoof=mat(0x343d43,.62,.28);
     const farmTowerSteel=mat(0x525c60,.62,.34),farmTowerTank=mat(0x829094,.48,.38),farmTowerRoof=mat(0x343d43,.62,.28);
+    const hayBaleMaterial=mat(0xb18b4e,.96,.01),hayPadMaterial=mat(0x625b4d,.94,.01);
     const farmSiloBodyGeometry=new THREE.CylinderGeometry(2.65,2.9,8.5,16),farmSiloRoofGeometry=new THREE.ConeGeometry(3.05,2.2,16);
     const farmTowerTankGeometry=new THREE.CylinderGeometry(1.75,1.9,3.2,16),farmTowerRoofGeometry=new THREE.ConeGeometry(2.05,1.2,16);
+    const hayBaleGeometry=new THREE.BoxGeometry(1.55,.92,.92);
     const loadingDockConcrete=mat(0x62676a,.9,.04),loadingDockBumper=mat(0x252a2c,.82,.06),loadingDockSafety=mat(0xe2b84e,.78,.02);
     for(const cell of architectureLodCells){
       const detailGroup=new THREE.Group(),proxyGroup=new THREE.Group();
@@ -2275,6 +2278,21 @@ function buildWorld() {
           const [markX,markZ]=point(side*dock.width*.43,dock.frontOffset+dock.depth*.5);
           addBox(detailGroup,.18,.035,dock.depth*.78,loadingDockSafety,markX,base+dock.platformHeight+.025,markZ,0,dock.yaw,0);
         }
+      }
+      const hayStoragePlan=createOpenWorldHayStoragePlan(cell.buildings,{maxFarmsteads:8});
+      if(hayStoragePlan.bales.length){
+        const bales=new THREE.InstancedMesh(hayBaleGeometry,hayBaleMaterial,hayStoragePlan.bales.length);
+        const transform=new THREE.Object3D(),padKeys=new Set();
+        hayStoragePlan.bales.forEach((bale,index)=>{
+          const ground=sampleOpenWorldGroundHeight(bale.x,bale.z),base=Number.isFinite(ground)?ground:0;
+          const padKey=bale.buildingIndex+':'+bale.stackIndex;
+          if(!padKeys.has(padKey)){padKeys.add(padKey);addBox(detailGroup,bale.padWidth,.16,bale.padDepth,hayPadMaterial,bale.padX,base+.08,bale.padZ,0,bale.yaw,0);}
+          transform.position.set(bale.x,base+bale.y+.46,bale.z);
+          transform.rotation.set(0,bale.yaw,0);transform.scale.set(1,1,1);transform.updateMatrix();
+          bales.setMatrixAt(index,transform.matrix);
+        });
+        bales.instanceMatrix.needsUpdate=true;bales.name='open-world-farmstead-hay-bales';
+        bales.castShadow=false;bales.receiveShadow=true;detailGroup.add(bales);
       }
       const farmWaterTowerPlan=createOpenWorldFarmWaterTowerPlan(cell.buildings,{maxFarmsteads:8});
       if(farmWaterTowerPlan.towers.length){

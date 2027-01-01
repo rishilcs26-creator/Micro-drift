@@ -1,3 +1,9 @@
+## Build 371: farmstead hay storage
+
+- Adds compact outdoor hay-bale storage to eligible farmsteads: two bounded stacks per farmstead, with multiple bale rows and raised compact storage pads.
+- Bale geometry/material is shared and rendered with per-cell instanced meshes; pads use the existing static box batching path. Each bale samples terrain height and inherits farmstead orientation. Decorative scenery only; no collision, road, traffic or vehicle handling changes.
+- Regression tests cover deterministic farmstead filtering, stack layout, pads, orientation, caps, malformed records and runtime instancing. Target-PC visual inspection and frame-time profiling remain outstanding.
+
 ## Build 369: farmstead elevated water towers
 
 - Adds one elevated water tower to each eligible farmstead, with a cylindrical tank, conical cap, four steel support legs, a square platform and two levels of structural cross-bracing.
