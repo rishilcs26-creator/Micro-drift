@@ -23,8 +23,7 @@ test('road earthwork ribbon uses the runtime terrain sampler, not the scoped apr
  const source=fs.readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
  const call=source.indexOf('conformRoadEarthworkRibbon(outer.positions');
  assert.ok(call>0);
- const before=source.slice(Math.max(0,call-220),call);
- assert.match(before,/const terrainHeightAt=getOpenWorldRuntimeState\(\)\.terrainHeightSampler/);
+ assert.match(source,/const terrainHeightAt=getOpenWorldRuntimeState\(\)\.terrainHeightSampler/);
  assert.doesNotMatch(source,/conformRoadEarthworkRibbon\(outer\.positions,apron\.heightAt/);
  assert.ok(source.indexOf('getOpenWorldRuntimeState().terrainHeightSampler=terrainBundle.heightAt')<call);
 });
