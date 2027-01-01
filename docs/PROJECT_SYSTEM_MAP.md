@@ -3256,3 +3256,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The Build 323 observer was found to oppose the immediate braking load-transfer target: on brake onset, the expected front suspension travel rises before the actual suspension can compress, while rear travel has not yet rebounded. Treating this target-versus-actual lag as a spring-force residual biases load back toward the rear at exactly the moment braking should load the front.
 - The live engine now feeds the established acceleration/braking/aerodynamic load target directly into the transient load-transfer filter, restoring the pre-Build-323 path. The observer module and its isolated unit tests remain available for later redesign, but it is no longer in the gameplay force loop.
 - A dedicated engine integration test now asserts that a hard-braking input transfers load forward in the same substep. This corrects a real transient sign/feedback problem rather than tuning around it.
+
+
+## Driving regression follow-up — disable Build 323 spring-load observer in production
+
+- Further source tracing found a concrete transient sign conflict in the Build 323 integration: the engine already supplies an acceleration-derived braking load target, then the observer compares lagging suspension travel against a travel target derived from that same future load distribution. At brake onset, the front suspension has not yet compressed and the rear has not yet extended, so the residual can subtract load from the front and add it to the rear while the acceleration model is correctly transferring load forward.
+- Removed the observer from the production tyre-load path. The acceleration/aerodynamic load target again feeds the existing bounded suspension-load-transfer filter directly. The experimental observer module and its isolated unit tests remain available for later calibration, but no longer perturb live handling.
+- Added engine integration coverage for first-step braking load direction and transient suspension displacement. This corrects one demonstrated suspension/load-transfer fault; it does not by itself resolve the separate Build 317 yaw-model regression.
