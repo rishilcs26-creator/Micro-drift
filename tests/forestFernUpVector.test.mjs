@@ -20,8 +20,8 @@ test('world-up vector is declared in buildWorld scope for all vegetation batches
 test('grassNormal scratch vector is declared once in buildWorld scope before every use',async()=>{
  const declaration=main.indexOf('const grassNormal=new THREE.Vector3();',buildWorld);
  assert.ok(declaration>buildWorld,'grassNormal must be initialized in buildWorld scope');
- assert.equal((main.match(/const grassNormal=new THREE\\.Vector3\\(\\);/g)||[]).length,1,'there must be exactly one shared grassNormal scratch vector');
- const usePositions=[...main.matchAll(/\\bgrassNormal\\b/g)].map(match=>match.index);
+ assert.equal(main.split('const grassNormal=new THREE.Vector3();').length-1,1,'there must be exactly one shared grassNormal scratch vector');
+ const usePositions=[...main.matchAll(/grassNormal/g)].map(match=>match.index);
  assert.ok(usePositions.length>=4,'expected the shared declaration and roadside-grass uses');
  assert.ok(usePositions.every(position=>position>=declaration),'all grassNormal references must follow its declaration');
 });
@@ -31,7 +31,7 @@ test('all shared vegetation normal vectors are declared in buildWorld before use
  for(const name of ['grassNormal','floorNormal','logNormal','talusNormal','lichenNormal','meadowNormal']){
   const declaration=main.indexOf(name+'=new THREE.Vector3',buildWorld);
   assert.ok(declaration>buildWorld, name+' must have a buildWorld-scoped Vector3 declaration');
-  const references=[...main.matchAll(new RegExp('\\\\b'+name+'\\\\b','g'))].map(match=>match.index);
+  const references=[...main.matchAll(new RegExp(name,'g'))].map(match=>match.index);
   assert.ok(references.length>=2,name+' should have a declaration and runtime use');
   assert.ok(references.every(position=>position>=declaration),name+' must be declared before every use');
  }
