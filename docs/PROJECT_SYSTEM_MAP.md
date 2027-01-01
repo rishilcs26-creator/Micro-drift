@@ -1,3 +1,9 @@
+## Build 363: commercial storefront facade detail
+
+- Adds a bounded storefront facade kit to market buildings in each detailed architecture LOD cell: two display glazing bays, framed sills, a fascia sign panel and vertical masonry piers.
+- Facade details align to each building's front orientation and use the existing shared static geometry batching path. The planner is deterministic, market-only and capped per LOD cell; no collision, traffic, road or vehicle handling changes.
+- Regression coverage checks deterministic planning, market-only filtering, facade placement/rotation, cap validation, malformed records and runtime wiring. Target-PC visual inspection and frame-time profiling remain outstanding.
+
 ## Build 361: destination landmark identity monuments
 
 - Adds a restrained, three-part civic identity monument to each supported landmark forecourt (lookout, heritage arch and observatory), positioned within the plaza and aligned to the destination approach.
