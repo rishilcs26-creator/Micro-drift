@@ -1,3 +1,9 @@
+## Build 365: workshop and garage service-bay aprons
+
+- Adds deterministic paved service aprons in front of workshop and garage building bays, with paired alignment markings and protective bollards. The planner filters supported building kinds and rejects malformed or undersized sites.
+- Aprons inherit each building's front orientation and sit beyond its facade; all components use the existing streamed static geometry batch and shared materials. No collision, road, traffic or vehicle handling changes.
+- Regression coverage checks deterministic workshop/garage filtering, dimensions, orientation, caps, malformed records and runtime wiring. Target-PC visual inspection and frame-time profiling remain outstanding.
+
 ## Build 364: market display-window awnings
 
 - Adds deterministic, bounded striped fabric awnings above both display windows of each planned market storefront. Five alternating fabric panels form each shade, with compact side supports and a slight outward pitch.
