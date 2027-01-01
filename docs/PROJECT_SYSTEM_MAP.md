@@ -1,3 +1,10 @@
+## Build 377: greenhouse crop rows and transparent glazing
+
+- Upgrades greenhouse glazing to shared physically based translucent glass so interior structure and crops remain visible while retaining a lightweight static-shell layout.
+- Adds three raised planting beds per greenhouse with bounded repeated crop placements, stems and paired leaf clusters. Crop rows inherit greenhouse orientation and remain inside the planned greenhouse footprint.
+- Reuses shared materials and the existing static box batching path; bed and plant counts are capped per streamed architecture cell. No collision, road, traffic or vehicle handling changes.
+- Regression tests cover deterministic greenhouse filtering, bed/plant counts, footprint bounds, caps, malformed records and runtime integration. Target-PC transparency sorting, visual inspection and frame-time profiling remain outstanding.
+
 ## Build 376: farmstead glass greenhouses
 
 - Adds a full greenhouse structure beside eligible farmsteads, with a concrete base, glazed side/end walls, framed entry door, pitched glass roof, ridge beam and repeated structural bays.
