@@ -422,9 +422,16 @@ test('fine terrain morph targets reproduce the next-coarser triangle surface exa
    const expected=(ix&1)&&(iz&1)?(b+c)*.5:(ix&1)?(a+b)*.5:(iz&1)?(a+c)*.5:a;
    assert.ok(Math.abs(chunk.terrainCoarseHeight[index]-expected)<1e-6,'morph target must match the parent triangle interpolation');
   }
-  for(let edge=chunk.surfaceVertexCount;edge<chunk.vertexCount;edge++){
-   const top=chunk.positions[edge*3+1]+chunk.skirtDepth;
-   assert.ok(Math.abs(chunk.terrainCoarseHeight[edge]-(top-chunk.skirtDepth))<1e-5,'skirt morph targets preserve skirt depth');
+  const n=chunk.segments,stride=n+1,edges=[
+   Array.from({length:n+1},(_,i)=>i),
+   Array.from({length:n+1},(_,i)=>i*stride+n),
+   Array.from({length:n+1},(_,i)=>n*stride+n-i),
+   Array.from({length:n+1},(_,i)=>(n-i)*stride)
+  ];
+  let skirt=chunk.surfaceVertexCount;
+  for(const edge of edges)for(const top of edge){
+   assert.ok(Math.abs(chunk.terrainCoarseHeight[skirt]-(chunk.terrainCoarseHeight[top]-chunk.skirtDepth))<1e-5,'skirt morph targets preserve skirt depth relative to their edge vertex');
+   skirt++;
   }
  }
 });
