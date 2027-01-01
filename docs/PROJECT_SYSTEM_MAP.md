@@ -1,4 +1,4 @@
-## Build 369: industrial loading dock canopies
+## Build 370: industrial loading dock canopies
 
 - Adds bounded steel-framed weather canopies over workshop and mechanic loading platforms, with four corner posts, perimeter beams, a solid roof and a lighter underside panel.
 - Canopy footprints inherit the loading-dock planner's facade orientation and centreline, preserve the open ramp approach, and are rendered through the streamed architecture detail batch with shared materials. No collision, road, traffic or vehicle-handling changes.
