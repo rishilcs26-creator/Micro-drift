@@ -2312,3 +2312,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The main entry point also advances the reference vehicle loader cache key, ensuring the browser fetches the updated loader and its versioned segmentation dependency together.
 - A source-contract regression test checks both cache keys so future wheel-recovery changes cannot silently ship behind stale dependency URLs.
 - This is cache integration, not new wheel geometry validation; Build 259's four-original-GLB and runtime pivot tests remain the evidence for geometry isolation.
+
+
+## Build 276: terrain-conforming mountain stream pools
+
+- Reworked the mountain-pool shoreline from a single flat shelf into three deterministic, irregular bank rings. Each bank vertex samples the active destination's shared terrain-height sampler, so the shore follows local grade instead of floating at one pool-wide elevation.
+- The inner waterline is held just below the pool surface; the middle and outer rings follow sampled ground, creating a shallow transition from water to exposed bank. Non-finite terrain samples use a bounded finite fallback and are counted in the plan diagnostics.
+- Pool water remains a lightweight shared mesh and retains its existing ripple material. The change affects generated pool-bank geometry only; it does not modify terrain height, road geometry, stream routing, collision, or the player wheel-contact sampler.
+- Regression tests cover deterministic pool selection, three-ring shoreline topology, varied sampled bank elevations, invalid-sample fallback and input validation. Target-PC visual inspection and performance benchmarking remain outstanding.
