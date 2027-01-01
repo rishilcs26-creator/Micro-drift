@@ -2290,8 +2290,6 @@ function buildWorld() {
         const [roofX,roofZ]=point(0,0);
         addBox(detailGroup,canopy.width,canopy.roofThickness,canopy.depth,loadingCanopyRoof,
           roofX,base+canopy.roofY,roofZ,0,canopy.yaw,0);
-        addBox(detailGroup,canopy.width,canopy.beamHeight,canopy.beamHeight,loadingCanopyFrame,
-          roofX,base+canopy.roofY-canopy.beamHeight*.5,point(0,halfD)[1],0,canopy.yaw,0);
         for(const front of [-halfD,halfD]){
           const [bx,bz]=point(0,front);
           addBox(detailGroup,canopy.width,canopy.beamHeight,canopy.beamHeight,loadingCanopyFrame,
