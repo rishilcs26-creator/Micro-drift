@@ -135,6 +135,7 @@ import { createOpenWorldWildflowerPlan } from './openWorldWildflowers.js?v=desti
 import { createOpenWorldGeologyPlan } from './openWorldGeology.js?v=roadside-geology-outcrops-1';
 import { createOpenWorldShrubPlan } from './openWorldShrubs.js?v=destination-roadside-shrubbery-1';
 import { createOpenWorldTreeSpeciesPlan } from './openWorldTreeSpecies.js?v=destination-tree-species-1';
+import { getOpenWorldCanopyProxyGeometryProfile, getOpenWorldTrunkProxyGeometryProfile } from './openWorldVegetationProxyGeometry.js?v=build-293-far-field-vegetation-geometry-lod-1';
 import { createOpenWorldArchitecturePlan, buildOpenWorldArchitecture } from './openWorldArchitecture.js?v=build-269-grounded-architecture-1';
 import { createOpenWorldArchitectureColliders } from './openWorldArchitectureCollision.js?v=build-490-destination-building-collisions-1';
 import { createOpenWorldArchitectureLodCells } from './openWorldArchitectureLod.js?v=build-522-safe-spatial-cell-indexes-2';
@@ -318,7 +319,7 @@ let lastSpeedBlurIntensity=-1;
 
 
 
-function addOpenWorldVegetationBatch(mesh,cell,{cellSize=500,enterDistance=1800,exitDistance=enterDistance*1.12,farDensityRatio=null,minFarInstances=null,detailDistance=null,detailExitDistance=null}={}){
+function addOpenWorldVegetationBatch(mesh,cell,{cellSize=500,enterDistance=1800,exitDistance=enterDistance*1.12,farDensityRatio=null,minFarInstances=null,detailDistance=null,detailExitDistance=null,proxyGeometry=null}={}){
   const lodProfile=getOpenWorldVegetationLodProfile(activeMapId,{pc:pcGraphicsDevice});
   farDensityRatio??=lodProfile.farDensityRatio;minFarInstances??=lodProfile.minFarInstances;
   detailDistance??=Math.min(2200,Math.max(600,enterDistance*.42*lodProfile.detailDistanceScale));
@@ -327,7 +328,7 @@ function addOpenWorldVegetationBatch(mesh,cell,{cellSize=500,enterDistance=1800,
   if(mesh.isInstancedMesh&&mesh.count>minFarInstances){
     const indices=createOpenWorldInstanceLodPlan(mesh.count,{ratio:farDensityRatio,minInstances:minFarInstances});
     if(indices.length<mesh.count){
-      proxyMesh=new THREE.InstancedMesh(mesh.geometry,mesh.material,indices.length);
+      proxyMesh=new THREE.InstancedMesh(proxyGeometry||mesh.geometry,mesh.material,indices.length);
       const matrix=new THREE.Matrix4(),color=new THREE.Color();
       indices.forEach((sourceIndex,index)=>{
         mesh.getMatrixAt(sourceIndex,matrix);proxyMesh.setMatrixAt(index,matrix);
@@ -1357,6 +1358,8 @@ function buildWorld() {
     const treeSpecies=createOpenWorldTreeSpeciesPlan({trees:landscape.trees,destinationId:map.id});
     const trunkMaterial=mat(0x51402f,.96,0);
     const trunkGeometry=new THREE.CylinderGeometry(treeSpecies.profile.trunkRadiusTop,treeSpecies.profile.trunkRadiusBottom,treeSpecies.profile.trunkHeight,6);
+    const trunkProxyProfile=getOpenWorldTrunkProxyGeometryProfile({radiusTop:treeSpecies.profile.trunkRadiusTop,radiusBottom:treeSpecies.profile.trunkRadiusBottom,height:treeSpecies.profile.trunkHeight});
+    const trunkProxyGeometry=new THREE.CylinderGeometry(trunkProxyProfile.radiusTop,trunkProxyProfile.radiusBottom,trunkProxyProfile.height,trunkProxyProfile.radialSegments,trunkProxyProfile.heightSegments);
     const trunkCells=partitionOpenWorldInstances(landscape.trees,{cellSize:500});
     trunkCells.forEach(cell=>{
       const trunks=new THREE.InstancedMesh(trunkGeometry,trunkMaterial,cell.items.length);
@@ -1364,7 +1367,7 @@ function buildWorld() {
       cell.items.forEach((tree,index)=>{
         treeTransform.position.set(tree.x,tree.y+treeSpecies.profile.trunkHeight*.5*tree.scale,tree.z);treeTransform.rotation.set(0,tree.rotation,0);treeTransform.scale.setScalar(tree.scale);treeTransform.updateMatrix();trunks.setMatrixAt(index,treeTransform.matrix);
       });
-      trunks.instanceMatrix.needsUpdate=true;trunks.computeBoundingSphere();addOpenWorldVegetationBatch(trunks,cell,{enterDistance:5600});
+      trunks.instanceMatrix.needsUpdate=true;trunks.computeBoundingSphere();addOpenWorldVegetationBatch(trunks,cell,{enterDistance:5600,proxyGeometry:trunkProxyGeometry});
     });
     const canopyGeometries=treeSpecies.profile.canopyShapes.map((shape,index)=>{
       const radius=treeSpecies.profile.canopyRadii[index],height=treeSpecies.profile.canopyHeights[index]*1.55;
@@ -1373,6 +1376,15 @@ function buildWorld() {
       if(shape==='umbrella'){const geometry=new THREE.SphereGeometry(radius,10,6);geometry.scale(1,.52,1);return geometry;}
       if(shape==='scrub'){const geometry=new THREE.IcosahedronGeometry(radius,0);geometry.scale(1,.62,1);return geometry;}
       return new THREE.IcosahedronGeometry(radius,1);
+    });
+    const canopyProxyGeometries=treeSpecies.profile.canopyShapes.map((shape,index)=>{
+      const profile=getOpenWorldCanopyProxyGeometryProfile(shape,{radius:treeSpecies.profile.canopyRadii[index],height:treeSpecies.profile.canopyHeights[index]*1.55});
+      let geometry;
+      if(profile.type==='cone')geometry=new THREE.ConeGeometry(profile.radius,profile.height,profile.radialSegments,profile.heightSegments);
+      else if(profile.type==='sphere')geometry=new THREE.SphereGeometry(profile.radius,profile.widthSegments,profile.heightSegments);
+      else geometry=new THREE.IcosahedronGeometry(profile.radius,profile.detail);
+      if(profile.scaleY!==1)geometry.scale(1,profile.scaleY,1);
+      return geometry;
     });
     treeSpecies.groups.forEach((group,variant)=>{
       if(!group.length)return;
@@ -1424,7 +1436,7 @@ function buildWorld() {
           treeTransform.scale.setScalar(tree.scale);
           treeTransform.updateMatrix();mesh.setMatrixAt(index,treeTransform.matrix);
         });
-        mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();addOpenWorldVegetationBatch(mesh,cell,{enterDistance:5600});
+        mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();addOpenWorldVegetationBatch(mesh,cell,{enterDistance:5600,proxyGeometry:canopyProxyGeometries[variant]});
       });
     });
     // A single instanced roadside grass field adds close-range ground detail.
