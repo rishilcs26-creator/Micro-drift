@@ -496,7 +496,8 @@ export class MacroDriftEngine {
     this.vx=nextFx*longitudinal+nextRx*lateral;
     this.vz=nextFz*longitudinal+nextRz*lateral;
     const totalSpeed=Math.hypot(this.vx,this.vz);
-    if(totalSpeed<1e-4){
+    const brakeHoldAtRest=this.brake>.95&&totalSpeed<(c.brakeHoldSpeed??.12);
+    if(totalSpeed<1e-4||brakeHoldAtRest){
       this.vx=0;this.vz=0;
       this.wheelLateralForces=[0,0,0,0];this.wheelTargetLateralForces=[0,0,0,0];this.wheelLateralUtilization=[0,0,0,0];this.wheelLateralRelaxationResponse=[0,0,0,0];this.wheelSlipAngles=[0,0,0,0];
       this.wheelChassisLongitudinalForces=[0,0,0,0];this.wheelChassisLateralForces=[0,0,0,0];
