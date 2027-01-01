@@ -1,16 +1,18 @@
 // Terrain-conforming riparian vegetation bands along mountain streams.
+import { sampleContinuousMountainBeltSurface } from './openWorldMountainSurface.js?v=exact-mountain-surface-1';
 // Placement is deterministic, slope-aware and excluded from road safety envelopes.
 import { createRoadEnvelopeIndex } from './openWorldRoadSafety.js?v=shared-road-envelope-index-1';
 const hash=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return(x-Math.floor(x))*2-1;};
 const unit=n=>hash(n)*.5+.5;
-export function createMountainRiparianPlan({paths=[],seed=1,terrainHeightAt=null,roads=[],roadIndex=null,reedCount=260,shrubCount=100,bankOffset=2.4,maxSlope=30,roadClearance=14}={}){
- if(!Array.isArray(paths)||!Array.isArray(roads)||!Number.isFinite(seed)||!Number.isInteger(reedCount)||reedCount<0||reedCount>600||!Number.isInteger(shrubCount)||shrubCount<0||shrubCount>260||!Number.isFinite(bankOffset)||bankOffset<1||bankOffset>8||!Number.isFinite(maxSlope)||maxSlope<1||maxSlope>60||!Number.isFinite(roadClearance)||roadClearance<0||roadClearance>64||(terrainHeightAt!==null&&typeof terrainHeightAt!=='function')||(roadIndex!==null&&typeof roadIndex.isClear!=='function'))throw new RangeError('Mountain riparian settings are invalid');
+export function createMountainRiparianPlan({paths=[],seed=1,terrainHeightAt=null,terrainSurfacePlan=null,roads=[],roadIndex=null,reedCount=260,shrubCount=100,bankOffset=2.4,maxSlope=30,roadClearance=14}={}){
+ if(!Array.isArray(paths)||!Array.isArray(roads)||!Number.isFinite(seed)||!Number.isInteger(reedCount)||reedCount<0||reedCount>600||!Number.isInteger(shrubCount)||shrubCount<0||shrubCount>260||!Number.isFinite(bankOffset)||bankOffset<1||bankOffset>8||!Number.isFinite(maxSlope)||maxSlope<1||maxSlope>60||!Number.isFinite(roadClearance)||roadClearance<0||roadClearance>64||(terrainHeightAt!==null&&typeof terrainHeightAt!=='function')||(terrainSurfacePlan!==null&&(!terrainSurfacePlan||typeof terrainSurfacePlan!=='object'))||(roadIndex!==null&&typeof roadIndex.isClear!=='function'))throw new RangeError('Mountain riparian settings are invalid');
  for(const road of roads)if(!road||![road.x,road.z,road.yaw,road.length,road.width].every(Number.isFinite)||road.length<=0||road.width<=0)throw new RangeError('Mountain riparian road descriptors are invalid');
  const valid=paths.filter(path=>path&&Number.isFinite(path.width)&&path.width>0&&Array.isArray(path.points)&&path.points.length>=4&&path.points.every(point=>point&&[point.x,point.y,point.z].every(Number.isFinite)));
  const safety=roadIndex||createRoadEnvelopeIndex(roads,{cellSize:128,margin:64});
  let invalidTerrainSamples=0,steepBankRejects=0,roadClearanceRejects=0,waterlineRejects=0,attempts=0;
- const sample=(x,z)=>{if(!terrainHeightAt)return 0;const y=terrainHeightAt(x,z);if(!Number.isFinite(y)){invalidTerrainSamples++;return null;}return y;};
- const slopeAt=(x,z)=>{const left=sample(x-1,z),right=sample(x+1,z),back=sample(x,z-1),front=sample(x,z+1);if([left,right,back,front].some(value=>value===null))return null;return Math.atan(Math.hypot((right-left)*.5,(front-back)*.5))*180/Math.PI;};
+ const surfaceAt=(x,z)=>terrainSurfacePlan?sampleContinuousMountainBeltSurface(terrainSurfacePlan,x,z):null;
+ const sample=(x,z)=>{const surface=surfaceAt(x,z),y=surface?surface.height:terrainSurfacePlan?NaN:terrainHeightAt?terrainHeightAt(x,z):0;if(!Number.isFinite(y)){invalidTerrainSamples++;return null;}return y;};
+ const slopeAt=(x,z)=>{const surface=surfaceAt(x,z);if(terrainSurfacePlan)return surface?surface.slope:null;const left=sample(x-1,z),right=sample(x+1,z),back=sample(x,z-1),front=sample(x,z+1);if([left,right,back,front].some(value=>value===null))return null;return Math.atan(Math.hypot((right-left)*.5,(front-back)*.5))*180/Math.PI;};
  const place=(count,offset,kind)=>{
   const out=[];if(!count||!valid.length)return out;
   const maxAttempts=count*48;
