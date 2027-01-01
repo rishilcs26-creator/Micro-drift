@@ -3119,7 +3119,7 @@ function buildWorld() {
         for(let cable=0;cable<3;cable++){const across=(cable-1)*.82,c=Math.cos(yaw),s=Math.sin(yaw);transform.position.set(pole.x+across*c,base+7.82,pole.z-across*s);transform.rotation.set(0,yaw,0);transform.updateMatrix();insulatorMesh.setMatrixAt(index*3+cable,transform.matrix);}
       });
       transformerPoles.forEach(({pole,index},i)=>{const base=poleGrounds[index],yaw=pole.yaw,across=.55,c=Math.cos(yaw),s=Math.sin(yaw);transform.position.set(pole.x+across*c,base+6.65,pole.z-across*s);transform.rotation.set(0,yaw,0);transform.scale.set(1,1,1);transform.updateMatrix();transformerMesh.setMatrixAt(i,transform.matrix);});
-      for(const [name,mesh] of [['open-world-utility-pole-shafts',shaftMesh],['open-world-utility-crossarms',armMesh],['open-world-utility-braces',braceMesh],['open-world-utility-insulators',insulatorMesh],['open-world-utility-transformers',transformerMesh]]){mesh.name=name;mesh.castShadow=false;mesh.receiveShadow=true;if(mesh.count)scene.add(mesh);}
+      for(const [name,mesh] of [['open-world-utility-pole-shafts',shaftMesh],['open-world-utility-crossarms',armMesh],['open-world-utility-braces',braceMesh],['open-world-utility-insulators',insulatorMesh],['open-world-utility-transformers',transformerMesh]]){mesh.name=name;mesh.castShadow=false;mesh.receiveShadow=true;mesh.instanceMatrix.needsUpdate=true;if(mesh.count)scene.add(mesh);}
       const wirePositions=[];
       for(const span of utilityPlan.spans){
         const from=utilityPlan.poles[span.from],to=utilityPlan.poles[span.to],fromBase=poleGrounds[span.from],toBase=poleGrounds[span.to];
