@@ -163,6 +163,7 @@ import { createOpenWorldServiceBayApronPlan } from './openWorldServiceBayAprons.
 import { createOpenWorldRoofPlantPlan } from './openWorldRoofPlant.js?v=build-367-industrial-roof-plant-2';
 import { createOpenWorldFarmSiloPlan } from './openWorldFarmSilos.js?v=build-368-farmstead-grain-silos-1';
 import { createOpenWorldFarmWaterTowerPlan } from './openWorldFarmWaterTowers.js?v=build-369-farmstead-water-towers-1';
+import { createOpenWorldLivestockPenPlan } from './openWorldLivestockPens.js?v=build-370-farmstead-livestock-pens-1';
 import { createOpenWorldHayStoragePlan } from './openWorldHayStorage.js?v=build-371-farmstead-hay-storage-1';
 import { createOpenWorldLoadingDockPlan } from './openWorldLoadingDocks.js?v=build-366-warehouse-loading-docks-2';
 import { createOpenWorldLandmarkSeatingPlan } from './openWorldLandmarkSeating.js?v=build-362-landmark-public-seating-1';
@@ -2227,6 +2228,7 @@ function buildWorld() {
     const roofPlantHousing=mat(0x596166,.78,.16),roofPlantMetal=mat(0x303a40,.62,.32),roofPlantVent=mat(0x858b88,.72,.2);
     const farmSiloPad=mat(0x77766f,.92,.02),farmSiloBody=mat(0x788186,.54,.42),farmSiloRoof=mat(0x343d43,.62,.28);
     const farmTowerSteel=mat(0x525c60,.62,.34),farmTowerTank=mat(0x829094,.48,.38),farmTowerRoof=mat(0x343d43,.62,.28);
+    const farmPenRail=mat(0x765638,.88,.04),farmPenPost=mat(0x51402f,.92,.02),farmPenTrough=mat(0x59686a,.72,.24);
     const hayBaleMaterial=mat(0xb18b4e,.96,.01),hayPadMaterial=mat(0x625b4d,.94,.01);
     const farmSiloBodyGeometry=new THREE.CylinderGeometry(2.65,2.9,8.5,16),farmSiloRoofGeometry=new THREE.ConeGeometry(3.05,2.2,16);
     const farmTowerTankGeometry=new THREE.CylinderGeometry(1.75,1.9,3.2,16),farmTowerRoofGeometry=new THREE.ConeGeometry(2.05,1.2,16);
@@ -2293,6 +2295,30 @@ function buildWorld() {
         });
         bales.instanceMatrix.needsUpdate=true;bales.name='open-world-farmstead-hay-bales';
         bales.castShadow=false;bales.receiveShadow=true;detailGroup.add(bales);
+      }
+      const livestockPenPlan=createOpenWorldLivestockPenPlan(cell.buildings,{maxFarmsteads:8});
+      for(const pen of livestockPenPlan.pens){
+        const ground=sampleOpenWorldGroundHeight(pen.x,pen.z),base=Number.isFinite(ground)?ground:0;
+        const c=Math.cos(pen.yaw),s=Math.sin(pen.yaw);
+        const point=(along,side)=>[pen.x+along*s+side*c,pen.z+along*c-side*s];
+        for(const post of pen.posts){
+          const [px,pz]=point(post.along,post.side);
+          addBox(detailGroup,.24,pen.railHeight,.24,farmPenPost,px,base+pen.railHeight*.5,pz,0,pen.yaw,0);
+        }
+        for(const rail of pen.rails){
+          const [ax,az]=point(rail.aAlong,rail.aSide),[bx,bz]=point(rail.bAlong,rail.bSide);
+          const cx=(ax+bx)*.5,cz=(az+bz)*.5,length=Math.hypot(bx-ax,bz-az);
+          const alongAxis=Math.abs(rail.aAlong-rail.bAlong)>Math.abs(rail.aSide-rail.bSide);
+          for(const level of pen.railLevels){
+            addBox(detailGroup,alongAxis?.16:length,.14,alongAxis?length:.16,farmPenRail,
+              cx,base+level,cz,0,pen.yaw,0);
+          }
+        }
+        const [tx,tz]=point(pen.trough.along,pen.trough.side);
+        addBox(detailGroup,pen.trough.width,pen.trough.height,pen.trough.depth,farmPenTrough,
+          tx,base+pen.trough.height*.5,tz,0,pen.yaw,0);
+        addBox(detailGroup,pen.trough.width*.88,.12,pen.trough.depth*.82,farmPenRail,
+          tx,base+pen.trough.height*.92,tz,0,pen.yaw,0);
       }
       const farmWaterTowerPlan=createOpenWorldFarmWaterTowerPlan(cell.buildings,{maxFarmsteads:8});
       if(farmWaterTowerPlan.towers.length){
