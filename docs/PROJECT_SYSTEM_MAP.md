@@ -1,3 +1,10 @@
+## Build 354: settlement pedestrian furniture
+
+- Adds deterministic bench-and-litter-bin pairs along outer settlement pavements, alternating sides and clearing street-junction approaches. Furniture positions derive from the existing settlement street fabric and pavement width rather than an independent placement grid.
+- Renders benches from seat, backrest and support geometry, with bins nearby. Every component uses the existing shared static box/material batching path and samples terrain height at its own ground contact position.
+- Fixture counts and truncation are reported; planner tests cover deterministic output, pavement-band placement, junction clearance, invalid settings and caps. No vehicle collision, road graph or handling changes are introduced.
+- Target-PC visual inspection and frame-time profiling remain outstanding.
+
 ## Build 353: outer-settlement street lighting
 
 - Adds deterministic alternating street-lamp fixtures along the eight outer settlement street fabrics. Pole positions sit within the pedestrian pavement band, offset beyond the carriageway edge; fixture placement skips street junction approaches to preserve crossing visibility.
