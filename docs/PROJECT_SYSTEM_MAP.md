@@ -1,3 +1,9 @@
+## Build 391: flared culvert wingwalls
+
+- Adds four short splayed precast concrete wingwalls around the two ends of each selected cross-road culvert, transitioning the embankment into each headwall.
+- Wingwalls are terrain-datum aligned with the existing culvert headwalls and rendered through one bounded InstancedMesh batch (four per culvert). Existing pipe sleeves, annular mouth collars, headwalls, aprons, riprap, scour channels and collision registration remain intact.
+- Adds renderer integration regression coverage and updates this map. Visual infrastructure detail only; no hydraulic simulation or vehicle-physics changes. Target-PC visual inspection and GPU profiling remain outstanding.
+
 ## Build 390: precast culvert-mouth collars
 
 - Adds an annular precast concrete collar at both mouths of each selected cross-road drainage culvert. The open ring follows the pipe axis and sits around, rather than across, the pipe opening.
