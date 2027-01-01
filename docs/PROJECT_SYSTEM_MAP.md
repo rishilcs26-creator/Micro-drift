@@ -2802,3 +2802,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Canopy-aware fern candidates now retain a normalized world-space surface normal from the same central-difference terrain samples used for slope rejection. Flat or unavailable terrain callbacks keep the upright fallback; invalid samples and over-limit slopes remain rejected.
 - The streamed fern-frond instancing path aligns each cluster's local up axis to its sampled terrain normal before applying deterministic radial frond yaw and the existing subtle frond lean. A small normal-direction seating offset keeps cluster origins grounded on cross-slopes.
 - Existing canopy/grove density, road and district clearances, spacing, wind response, instanced 500m cells and visibility distances are preserved. Regression covers normalized directional normals on planar grades and upright flat/fallback behaviour. Target-PC visual inspection and vegetation-density/GPU profiling remain required.
+
+
+## Build 330: terrain-framed fallen deadwood
+
+- Fallen-log endpoint sampling now retains normalized terrain contact normals from the same central-difference height samples used for slope rejection. The planner stores both endpoint normals and a normalized average contact normal; flat or unavailable height callbacks retain the upright fallback.
+- The streamed instancing path projects the averaged contact normal onto the plane perpendicular to each log's longitudinal direction, then builds a stable orthonormal cross-section frame. This controls log roll so the cylinder's underside follows local ground orientation instead of relying on the default shortest-arc rotation around its long axis.
+- Existing endpoint height conformity, slope rejection, road/district clearance, destination wood palettes, deterministic selection, 500m spatial cells and visibility streaming are preserved. Regression covers endpoint normal normalization, averaged contact normals and the instance-frame projection. Target-PC visual inspection and GPU profiling remain outstanding.

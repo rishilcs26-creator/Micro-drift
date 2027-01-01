@@ -1564,14 +1564,14 @@ function buildWorld() {
     // terrain-aligned at both ends, instanced by 500m cell and streamed with vegetation.
     if(deadwood.logs.length){
       const deadwoodGeometry=new THREE.CylinderGeometry(.5,.5,1,7,1),deadwoodMaterial=mat(0xffffff,.96,0);
-      const deadwoodCells=partitionOpenWorldInstances(deadwood.logs,{cellSize:500}),logTransform=new THREE.Object3D(),logAxis=new THREE.Vector3(0,1,0),logDirection=new THREE.Vector3(),logColor=new THREE.Color();
+      const deadwoodCells=partitionOpenWorldInstances(deadwood.logs,{cellSize:500}),logTransform=new THREE.Object3D(),logDirection=new THREE.Vector3(),logNormal=new THREE.Vector3(),logSide=new THREE.Vector3(),logUp=new THREE.Vector3(),logBasis=new THREE.Matrix4(),logColor=new THREE.Color();
       deadwoodCells.forEach(cell=>{
         const logs=new THREE.InstancedMesh(deadwoodGeometry,deadwoodMaterial,cell.items.length);
         logs.name='open-world-forest-deadwood-logs-'+cell.key;logs.castShadow=false;logs.receiveShadow=true;
         cell.items.forEach((log,index)=>{
           logTransform.position.set((log.x1+log.x2)*.5,(log.y1+log.y2)*.5,(log.z1+log.z2)*.5);
           logDirection.set(log.x2-log.x1,log.y2-log.y1,log.z2-log.z1).normalize();
-          logTransform.quaternion.setFromUnitVectors(logAxis,logDirection);
+          logNormal.set(log.normalX,log.normalY,log.normalZ);logNormal.addScaledVector(logDirection,-logNormal.dot(logDirection));if(logNormal.lengthSq()<1e-8)logNormal.set(0,1,0).addScaledVector(logDirection,-logDirection.y);logNormal.normalize();logSide.crossVectors(logDirection,logNormal).normalize();logUp.crossVectors(logSide,logDirection).normalize();logBasis.makeBasis(logSide,logDirection,logUp);logTransform.quaternion.setFromRotationMatrix(logBasis);
           logTransform.scale.set(log.radius,log.length,log.radius);logTransform.updateMatrix();
           logs.setMatrixAt(index,logTransform.matrix);logColor.setHex(log.color);logs.setColorAt(index,logColor);
         });
