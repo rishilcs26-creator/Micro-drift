@@ -170,9 +170,6 @@ import { sampleOpenWorldDriftFx } from './openWorldDriftFx.js?v=surface-aware-dr
 import { createNightRoadMarkerPlan, sampleNightRoadMarkerGlow } from './nightRoadMarkers.js?v=night-road-markers-1';
 import { createRoadsideLuminairePlan, sampleRoadsideLuminaireState } from './openWorldLuminaires.js?v=cinematic-roadside-lighting-1';
 import { createDestinationWindowGlowPlan, sampleDestinationWindowGlow } from './destinationWindowGlow.js?v=destination-window-glow-1';
-import { sampleTrafficHeadlightResponse } from './openWorldTrafficLighting.js?v=weather-responsive-traffic-headlights-1';
-import { createOpenWorldTrafficPlan,sampleOpenWorldTraffic } from './openWorldTraffic.js?v=progressive-brake-lamps-1';
-import { createOpenWorldTrafficColliders } from './openWorldTrafficCollision.js?v=ambient-road-traffic-collision-integration-1';
 import { createRoadEnvelopeIndex } from './openWorldRoadSafety.js?v=shared-road-envelope-index-1';
 import { createOpenWorldNightMarkerColliders } from './openWorldNightMarkerCollision.js?v=build-487-night-marker-collisions-1';
 import { createOpenWorldMountainStreamRockColliders } from './openWorldMountainStreamRockCollision.js?v=build-485-mountain-stream-rock-collisions-1';
@@ -1017,7 +1014,7 @@ function buildWorld() {
   const atmosphereProfile=openWorldLayout?getOpenWorldAtmosphereProfile(map.id):null;
   scene=new THREE.Scene();worldSceneScope.adopt(scene);worldBuildContext.set('scene',scene);loadImportedMapGeometry(map,scene);scene.background=new THREE.Color(map.surface);scene.fog=openWorldLayout?new THREE.Fog(map.fog,atmosphereProfile.fogNear,atmosphereProfile.fogFar):new THREE.Fog(map.fog,650,1180);
   getOpenWorldRuntimeState().discoveries=[];getOpenWorldRuntimeState().discoveryScanClock=0;$('openWorldDiscoveryToast')?.classList.remove('visible');
-  const destinationWeatherProfile=openWorldLayout?createOpenWorldWeatherProfile(map.id):null;setWorldEnvironmentState('weatherProfile',destinationWeatherProfile);setWorldEnvironmentState('weatherPalette',destinationWeatherProfile?{sky:new THREE.Color(destinationWeatherProfile.skyColor),fog:new THREE.Color(destinationWeatherProfile.fogColor)}:null);setWorldEnvironmentState('weatherRain',null);setWorldEnvironmentState('weatherRainImpacts',null);setWorldEnvironmentState('weatherMist',null);setWorldEnvironmentState('weatherMaterials',[]);setWorldEnvironmentState('roadWetnessMaterials',[]);setWorldEnvironmentState('weatherBaseFog',null);setWorldEnvironmentState('weatherBaseBackground',null);setWorldEnvironmentState('groundDetailMaterial',null);setWorldEnvironmentState('dayNightLighting',null);setWorldEnvironmentState('nightSky',null);setWorldEnvironmentState('nightRoadMarkers',null);setWorldEnvironmentState('roadsideLuminaires',null);setWorldEnvironmentState('destinationWindowGlow',null);setWorldEnvironmentState('ambientTraffic',null);getOpenWorldCollisionRegistries().OPEN_WORLD_TRAFFIC_COLLIDERS={segments:[],circles:[]};OPEN_WORLD_COLLISION_QUERY.spatialGrid=null;OPEN_WORLD_COLLISION_QUERY.dynamicSegments=[];OPEN_WORLD_COLLISION_QUERY.dynamicCircles=[];setWorldEnvironmentState('weatherBaseFog',scene.fog?{near:scene.fog.near,far:scene.fog.far,color:scene.fog.color.clone()}:null);setWorldEnvironmentState('weatherBaseBackground',scene.background?.isColor?scene.background.clone():null);
+  const destinationWeatherProfile=openWorldLayout?createOpenWorldWeatherProfile(map.id):null;setWorldEnvironmentState('weatherProfile',destinationWeatherProfile);setWorldEnvironmentState('weatherPalette',destinationWeatherProfile?{sky:new THREE.Color(destinationWeatherProfile.skyColor),fog:new THREE.Color(destinationWeatherProfile.fogColor)}:null);setWorldEnvironmentState('weatherRain',null);setWorldEnvironmentState('weatherRainImpacts',null);setWorldEnvironmentState('weatherMist',null);setWorldEnvironmentState('weatherMaterials',[]);setWorldEnvironmentState('roadWetnessMaterials',[]);setWorldEnvironmentState('weatherBaseFog',null);setWorldEnvironmentState('weatherBaseBackground',null);setWorldEnvironmentState('groundDetailMaterial',null);setWorldEnvironmentState('dayNightLighting',null);setWorldEnvironmentState('nightSky',null);setWorldEnvironmentState('nightRoadMarkers',null);setWorldEnvironmentState('roadsideLuminaires',null);setWorldEnvironmentState('destinationWindowGlow',null);OPEN_WORLD_COLLISION_QUERY.spatialGrid=null;OPEN_WORLD_COLLISION_QUERY.dynamicSegments=[];OPEN_WORLD_COLLISION_QUERY.dynamicCircles=[];setWorldEnvironmentState('weatherBaseFog',scene.fog?{near:scene.fog.near,far:scene.fog.far,color:scene.fog.color.clone()}:null);setWorldEnvironmentState('weatherBaseBackground',scene.background?.isColor?scene.background.clone():null);
   if(openWorldLayout){
     const rutGeometry=new THREE.BoxGeometry(1,.006,1);
     const rutMaterial=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.99,metalness:0,transparent:true,opacity:.64,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
@@ -1965,27 +1962,6 @@ function buildWorld() {
           proxyMesh:proxyGroup,detailDistance:1800,detailExitDistance:2100}));
     }
 
-    // Small ambient road traffic adds scale and life; it is gameplay scenery, not QA simulation.
-    // Instanced batches keep the vehicle count bounded and preserve a separate player physics body.
-    const trafficPlan=createOpenWorldTrafficPlan(openWorldLayout.ribbons.map(ribbon=>ribbon.points),{maxVehicles:pcGraphicsDevice?8:4,laneOffset:2.15,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+2101});
-    if(trafficPlan.length){
-      const count=trafficPlan.length;
-      const bodyGeometry=new THREE.BoxGeometry(1.9,.68,4.1),cabinGeometry=new THREE.BoxGeometry(1.52,.68,2.05);
-      const wheelGeometry=new THREE.CylinderGeometry(.34,.34,.22,12);wheelGeometry.rotateZ(Math.PI/2);
-      const bodyMaterial=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.52,metalness:.28});
-      const cabinMaterial=new THREE.MeshStandardMaterial({color:0x25343b,roughness:.3,metalness:.42});
-      const wheelMaterial=new THREE.MeshStandardMaterial({color:0x171b20,roughness:.88,metalness:.08});
-      const lampMaterial=new THREE.MeshStandardMaterial({color:0xffedc9,emissive:0xffd38c,emissiveIntensity:.2,transparent:true,opacity:.15,roughness:.25});
-      const tailMaterial=new THREE.MeshStandardMaterial({color:0xb61f20,emissive:0x8d1014,emissiveIntensity:.55,transparent:true,opacity:.8,roughness:.35});
-      const body=new THREE.InstancedMesh(bodyGeometry,bodyMaterial,count),cabin=new THREE.InstancedMesh(cabinGeometry,cabinMaterial,count);
-      const wheels=new THREE.InstancedMesh(wheelGeometry,wheelMaterial,count*4);
-      const headlights=new THREE.InstancedMesh(new THREE.BoxGeometry(.28,.16,.12),lampMaterial,count*2),taillights=new THREE.InstancedMesh(new THREE.BoxGeometry(.28,.16,.12),tailMaterial,count*2);
-      const palette=[0x9d3430,0xc5c8c2,0x263b4b,0xb18b55,0x34383b];
-      trafficPlan.forEach((vehicle,index)=>body.setColorAt(index,new THREE.Color(palette[vehicle.paint%palette.length])));
-      if(body.instanceColor)body.instanceColor.needsUpdate=true;
-      for(const batch of [body,cabin,wheels,headlights,taillights]){batch.castShadow=false;batch.receiveShadow=false;scene.add(batch);}
-      setWorldEnvironmentState('ambientTraffic',{plan:trafficPlan,body,cabin,wheels,headlights,taillights,headlightMaterial:lampMaterial});
-    }
     const windowPlan=createDestinationWindowGlowPlan(architecturePlan.buildings,{maxWindows:240,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+1701});
     if(windowPlan.length){
       const windowGeometry=new THREE.BoxGeometry(1,1,.12);
@@ -2607,7 +2583,6 @@ float puddleMask = smoothstep(0.58,0.76,puddleNoise) * uGroundPuddleIntensity;`;
       ...getOpenWorldCollisionRegistries().OPEN_WORLD_NIGHT_MARKER_COLLIDERS.circles,
       ...getOpenWorldCollisionRegistries().OPEN_WORLD_STREAM_ROCK_COLLIDERS.circles
     ],
-    dynamicSegments:getOpenWorldCollisionRegistries().OPEN_WORLD_TRAFFIC_COLLIDERS.segments,dynamicCircles:getOpenWorldCollisionRegistries().OPEN_WORLD_TRAFFIC_COLLIDERS.circles,
     createSpatialGrid:createCollisionSpatialGrid,createQueryView:createCollisionSpatialGridQueryView
   });
   Object.assign(OPEN_WORLD_COLLISION_QUERY,collisionBundle.query);
@@ -3686,39 +3661,7 @@ function updateOpenWorldWeather(dt){
   if(!getWorldEnvironmentState('weatherProfile')||!scene)return;
   getActiveWorldResource('environment')?.advance(dt);
   const weather=sampleOpenWorldWeather(getWorldEnvironmentState('weatherProfile'),getWorldEnvironmentTime());const weatherPalette=getWorldEnvironmentState('weatherPalette'),weatherBaseBackground=getWorldEnvironmentState('weatherBaseBackground'),weatherBaseFog=getWorldEnvironmentState('weatherBaseFog');const climateFogBlend=Math.max(0,Math.min(.62,.12+weather.cloudCover*.2+weather.rainIntensity*.2+weather.mistIntensity*.12)),climateSkyBlend=Math.max(0,Math.min(.48,.08+weather.cloudCover*.22+weather.rainIntensity*.16));
-  const ambientTraffic=getWorldEnvironmentState('ambientTraffic');
-  if(ambientTraffic){
-    const player=car?{x:car.position.x,z:car.position.z,yaw:state.yaw,speed:Math.abs(state.speed)}:null;
-    const samples=sampleOpenWorldTraffic(ambientTraffic.plan,getWorldEnvironmentTime(),player),pose=new THREE.Object3D();
-    getOpenWorldCollisionRegistries().OPEN_WORLD_TRAFFIC_COLLIDERS=createOpenWorldTrafficColliders(samples);
-    getActiveWorldResource('collision')?.setDynamic(getOpenWorldCollisionRegistries().OPEN_WORLD_TRAFFIC_COLLIDERS);
-    const light=getWorldEnvironmentState('dayNightLighting')?sampleOpenWorldLighting(getWorldEnvironmentState('dayNightLighting').profile,getWorldEnvironmentTime()):{nightBlend:0};
-    const headlightResponse=sampleTrafficHeadlightResponse({nightBlend:light.nightBlend,rainIntensity:weather.rainIntensity,mistIntensity:weather.mistIntensity});
-    ambientTraffic.headlightMaterial.opacity=headlightResponse.opacity;
-    ambientTraffic.headlightMaterial.emissiveIntensity=headlightResponse.emissiveIntensity;
-    const bodyScales=[[1,1,1],[1.04,1.02,1.12],[1.08,1.16,1.04]],cabinScales=[[1,1,1],[1.02,1.08,1.04],[1.12,1.16,1.12]];
-    samples.forEach((vehicle,index)=>{
-      const style=vehicle.bodyStyle||0,bodyScale=bodyScales[style],cabinScale=cabinScales[style];
-      pose.position.set(vehicle.x,.72,vehicle.z);pose.rotation.set(0,vehicle.yaw,0);pose.scale.set(...bodyScale);pose.updateMatrix();ambientTraffic.body.setMatrixAt(index,pose.matrix);
-      pose.position.y=1.28+(style===2 ? .08 : 0);pose.position.z=vehicle.z-Math.cos(vehicle.yaw)*.18;pose.position.x=vehicle.x-Math.sin(vehicle.yaw)*.18;pose.scale.set(...cabinScale);pose.updateMatrix();ambientTraffic.cabin.setMatrixAt(index,pose.matrix);
-      for(let wheel=0;wheel<4;wheel++){
-        const localX=wheel%2===0?-.82:.82,localZ=wheel<2?1.22:-1.22;
-        pose.position.set(vehicle.x+Math.cos(vehicle.yaw)*localX+Math.sin(vehicle.yaw)*localZ,.42,vehicle.z-Math.sin(vehicle.yaw)*localX+Math.cos(vehicle.yaw)*localZ);
-        pose.rotation.set(0,vehicle.yaw,0);pose.rotateX(vehicle.wheelRotation||0);pose.scale.setScalar(style===2 ? .96 : 1);pose.updateMatrix();ambientTraffic.wheels.setMatrixAt(index*4+wheel,pose.matrix);
-      }
-      for(let side=0;side<2;side++){
-        const localX=side===0?-.62:.62;
-        pose.position.set(vehicle.x+Math.cos(vehicle.yaw)*localX+Math.sin(vehicle.yaw)*1.94,.76,vehicle.z-Math.sin(vehicle.yaw)*localX+Math.cos(vehicle.yaw)*1.94);pose.rotation.set(0,vehicle.yaw,0);pose.scale.set(1,1,1);pose.updateMatrix();ambientTraffic.headlights.setMatrixAt(index*2+side,pose.matrix);
-        pose.position.set(vehicle.x+Math.cos(vehicle.yaw)*localX-Math.sin(vehicle.yaw)*1.94,.76,vehicle.z-Math.sin(vehicle.yaw)*localX-Math.cos(vehicle.yaw)*1.94);pose.updateMatrix();ambientTraffic.taillights.setMatrixAt(index*2+side,pose.matrix);
-        const indicatorActive=vehicle.turnSignal&&((side===0?-1:1)===vehicle.signalSide);
-        const tailColor=indicatorActive?0xffa52f:(vehicle.brake?0xff3438:0x76151b);
-        const tailTint=new THREE.Color(tailColor);if(!indicatorActive)tailTint.multiplyScalar(vehicle.brakeLightIntensity??.45);ambientTraffic.taillights.setColorAt(index*2+side,tailTint);
-      }
-    });
-    for(const batch of [ambientTraffic.body,ambientTraffic.cabin,ambientTraffic.wheels,ambientTraffic.headlights,ambientTraffic.taillights])batch.instanceMatrix.needsUpdate=true;
-    if(ambientTraffic.taillights.instanceColor)ambientTraffic.taillights.instanceColor.needsUpdate=true;
-  }else{getOpenWorldCollisionRegistries().OPEN_WORLD_TRAFFIC_COLLIDERS={segments:[],circles:[]};getActiveWorldResource('collision')?.setDynamic(getOpenWorldCollisionRegistries().OPEN_WORLD_TRAFFIC_COLLIDERS);}
-  const foliageWind=sampleOpenWorldWindDynamics(getWorldEnvironmentState('weatherProfile'),getWorldEnvironmentTime(),weather);
+const foliageWind=sampleOpenWorldWindDynamics(getWorldEnvironmentState('weatherProfile'),getWorldEnvironmentTime(),weather);
   for(const flow of getWorldEnvironmentState('mountainStreamFlowMaterials')??[]){flow.uniforms.wind.value.set(foliageWind.x,foliageWind.z);flow.uniforms.turbulence.value=foliageWind.turbulence;}
   for(const ripple of getWorldEnvironmentState('poolRippleMaterials')??[]){ripple.uniforms.wind.value.set(foliageWind.x,foliageWind.z);ripple.uniforms.turbulence.value=foliageWind.turbulence;}
   for(const flow of getWorldEnvironmentState('waterfallFlowMaterials')??[]){flow.uniforms.wind.value.set(foliageWind.x,foliageWind.z);flow.uniforms.turbulence.value=foliageWind.turbulence;}
