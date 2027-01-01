@@ -1,3 +1,9 @@
+## Build 369: industrial loading dock canopies
+
+- Adds bounded steel-framed weather canopies over workshop and mechanic loading platforms, with four corner posts, perimeter beams, a solid roof and a lighter underside panel.
+- Canopy footprints inherit the loading-dock planner's facade orientation and centreline, preserve the open ramp approach, and are rendered through the streamed architecture detail batch with shared materials. No collision, road, traffic or vehicle-handling changes.
+- Regression tests cover deterministic dock-derived placement, roof clearance, post bounds, orientation, caps, malformed records and runtime integration. Target-PC visual inspection and frame-time profiling remain outstanding.
+
 ## Build 369: farmstead elevated water towers
 
 - Adds one elevated water tower to each eligible farmstead, with a cylindrical tank, conical cap, four steel support legs, a square platform and two levels of structural cross-bracing.
