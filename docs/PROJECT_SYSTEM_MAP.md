@@ -1,3 +1,12 @@
+## Build 307: slope-conditioned erosion alignment
+
+- Extend Build306's world-space erosion/rill field with the blended ground mesh's world-space vertex normal. The downhill direction is estimated from the horizontal components of that normal; procedural directional variation is retained on near-flat ground and gently perturbs the downhill-aligned direction on slopes.
+- The resulting channel field is therefore slope-conditioned rather than relying only on a free-running orientation field. Existing domain warping, groove/shoulder profile, destination erosion strengths, material response and shared ground draw remain unchanged.
+- Adds one interpolated normal varying and a small amount of per-fragment vector math; no new meshes, textures, terrain vertices, draw calls, collision changes, road changes or vehicle-physics changes.
+- Regression checks the normal varying, Three.js normal-chunk injection, slope alignment path and the existing erosion-profile bounds. Target-PC shader compilation, material inspection and GPU profiling remain outstanding.
+- Research basis: Grenier et al., *Real-time Terrain Enhancement with Controlled Procedural Patterns* (Computer Graphics Forum, 2024), derives erosion orientations from terrain slope and water-flow characteristics (https://doi.org/10.1111/cgf.14992); Schott et al., *Terrain Amplification using Multi-scale Erosion* (ACM TOG, 2024), combines multi-scale erosion/deposition with terrain amplification (https://doi.org/10.1145/3658200).
+
+
 ## Build 306: flow-aligned procedural ground erosion
 
 - Added a world-space, anisotropic erosion/rill field to the shared open-world PBR ground shader. A slowly varying directional field rotates elongated noise bands, domain warping bends the channels, and a narrow groove plus wider sediment shoulder adds layered visual breakup.
