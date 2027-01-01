@@ -6,8 +6,8 @@ function intersect(a,b,c,d){
  const qx=c[0]-a[0],qz=c[1]-a[1],t=(qx*sz-qz*rz)/den,u=(qx*rz-qz*rx)/den;
  return t>.04&&t<.96&&u>.04&&u<.96?{x:a[0]+rx*t,z:a[1]+rz*t}:null;
 }
-export function createOpenWorldSettlementSignalPlan(paths,{maxJunctions=64,sideOffset=1.25,poleHeight=4.5,headWidth=.42,headHeight=1.08,stopLineInset=2.6}={}){
- if(!Array.isArray(paths)||![sideOffset,poleHeight,headWidth,headHeight,stopLineInset].every(finite)||!Number.isInteger(maxJunctions)||maxJunctions<0||maxJunctions>160||sideOffset<.5||sideOffset>2.5||poleHeight<3.5||poleHeight>6||headWidth<.3||headWidth>.65||headHeight<.8||headHeight<.8||headHeight>1.5||stopLineInset<1||stopLineInset>6)throw new RangeError('Settlement signal settings are invalid');
+export function createOpenWorldSettlementSignalPlan(paths,{maxJunctions=64,sideOffset=1.25,poleHeight=4.5,headWidth=.42,headHeight=1.08,stopLineInset=5.2}={}){
+ if(!Array.isArray(paths)||![sideOffset,poleHeight,headWidth,headHeight,stopLineInset].every(finite)||!Number.isInteger(maxJunctions)||maxJunctions<0||maxJunctions>160||sideOffset<.5||sideOffset>2.5||poleHeight<3.5||poleHeight>6||headWidth<.3||headWidth>.65||headHeight<.8||headHeight>1.5||stopLineInset<1||stopLineInset>6)throw new RangeError('Settlement signal settings are invalid');
  const segments=[];
  for(const path of paths){
   if(!path||!Array.isArray(path.points)||path.points.length<2||!finite(path.width)||path.width<5||!path.settlementId)continue;
