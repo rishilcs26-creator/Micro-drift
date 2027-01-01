@@ -159,6 +159,7 @@ import { createOpenWorldLandmarkForecourtPlan } from './openWorldLandmarkForecou
 import { createOpenWorldLandmarkMonumentPlan } from './openWorldLandmarkMonuments.js?v=build-361-landmark-monuments-1';
 import { createOpenWorldCommercialStorefrontPlan } from './openWorldCommercialStorefronts.js?v=build-363-commercial-storefront-facades-1';
 import { createOpenWorldMarketAwningPlan } from './openWorldMarketAwnings.js?v=build-364-market-window-awnings-1';
+import { createOpenWorldServiceBayApronPlan } from './openWorldServiceBayAprons.js?v=build-365-workshop-service-aprons-1';
 import { createOpenWorldLandmarkSeatingPlan } from './openWorldLandmarkSeating.js?v=build-362-landmark-public-seating-1';
 import { createOpenWorldArchitectureColliders } from './openWorldArchitectureCollision.js?v=build-490-destination-building-collisions-1';
 import { createOpenWorldArchitectureLodCells } from './openWorldArchitectureLod.js?v=build-522-safe-spatial-cell-indexes-2';
@@ -2217,6 +2218,7 @@ function buildWorld() {
     const storefrontGlass=mat(0x536c70,.24,.48),storefrontTrim=mat(0xc39a64,.56,.22);
     const storefrontSign=mat(0x293238,.62,.18),storefrontPier=mat(0x777168,.82,.08);
     const awningFabricA=mat(0x9b5742,.78,.02),awningFabricB=mat(0xe0c99a,.82,.01),awningSupport=mat(0x4c4941,.72,.22);
+    const serviceApronConcrete=mat(0x777873,.92,.01),serviceApronMarking=mat(0xd2b77b,.8,.02),serviceApronBollard=mat(0xd0a33f,.68,.12);
     for(const cell of architectureLodCells){
       const detailGroup=new THREE.Group(),proxyGroup=new THREE.Group();
       detailGroup.name='open-world-architecture-detail-cell-'+cell.key;
@@ -2246,6 +2248,21 @@ function buildWorld() {
           const [supportX,supportZ]=point(awning.along+side*awning.width*.46,awning.frontOffset-.04);
           addBox(detailGroup,.1,awning.supportHeight,.1,awningSupport,
             supportX,base+awning.centerY-awning.supportHeight*.5,supportZ,0,storefront.yaw,0);
+        }
+      }
+      const serviceApronPlan=createOpenWorldServiceBayApronPlan(cell.buildings,{maxAprons:48});
+      for(const apron of serviceApronPlan.aprons){
+        const ground=sampleOpenWorldGroundHeight(apron.x,apron.z),base=Number.isFinite(ground)?ground:0;
+        const c=Math.cos(apron.yaw),s=Math.sin(apron.yaw);
+        const point=(along,front)=>[apron.x+along*s+front*c,apron.z+along*c-front*s];
+        const [padX,padZ]=point(0,apron.frontOffset+apron.depth*.5);
+        addBox(detailGroup,apron.width,.16,apron.depth,serviceApronConcrete,padX,base+.08,padZ,0,apron.yaw,0);
+        for(const side of [-1,1]){
+          const [lineX,lineZ]=point(side*apron.guideOffset,apron.frontOffset+apron.depth*.5);
+          addBox(detailGroup,.14,.035,apron.depth*.82,serviceApronMarking,lineX,base+.18,lineZ,0,apron.yaw,0);
+          const [bollardX,bollardZ]=point(side*apron.bollardOffset,apron.frontOffset+.18);
+          addBox(detailGroup,.24,apron.bollardHeight,.24,serviceApronBollard,
+            bollardX,base+apron.bollardHeight*.5+.12,bollardZ,0,apron.yaw,0);
         }
       }
       for(const storefront of storefrontPlan.storefronts){
