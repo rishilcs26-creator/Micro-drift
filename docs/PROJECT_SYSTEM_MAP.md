@@ -1,3 +1,9 @@
+## Build 390: precast culvert-mouth collars
+
+- Adds an annular precast concrete collar at both mouths of each selected cross-road drainage culvert. The open ring follows the pipe axis and sits around, rather than across, the pipe opening.
+- Both collars per culvert share one InstancedMesh batch; existing pipe sleeves, headwalls, outlet aprons, riprap, scour channels and collision registration remain unchanged.
+- Adds renderer integration regression coverage and updates this system map. Visual infrastructure detail only; no hydraulic simulation or vehicle-physics changes. Close-range target-PC appearance and GPU profiling remain outstanding.
+
 ## Build 389: retaining-wall drainage weep outlets
 
 - Adds three small dark drainage outlets near the base of every existing retaining-wall panel, placed on its outward-facing side and oriented with the wall segment.

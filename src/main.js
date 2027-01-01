@@ -1370,6 +1370,26 @@ function buildWorld() {
           }
         });
         pipes.instanceMatrix.needsUpdate=true;pipes.name='full-scale-road-drainage-pipe-sleeves';pipes.castShadow=false;pipes.receiveShadow=true;scene.add(pipes);
+        // Precast annular collars make both culvert mouths read as finished concrete outlets.
+        const collarGeometry=new THREE.TorusGeometry(.9,.075,6,14);
+        collarGeometry.rotateY(Math.PI/2);
+        const collarMaterial=mat(0x85837b,.9,.04);
+        const mouthCollars=new THREE.InstancedMesh(collarGeometry,collarMaterial,drainage.count*2);
+        const collarPose=new THREE.Object3D();let collarIndex=0;
+        drainage.culverts.forEach(culvert=>{
+          const axisX=Math.cos(culvert.yaw),axisZ=-Math.sin(culvert.yaw);
+          for(const end of [-1,1]){
+            collarPose.position.set(
+              culvert.x+axisX*end*culvert.pipeLength*.5,
+              culvert.elevation,
+              culvert.z+axisZ*end*culvert.pipeLength*.5
+            );
+            collarPose.rotation.set(0,culvert.yaw,0);collarPose.scale.set(1,1,1);
+            collarPose.updateMatrix();mouthCollars.setMatrixAt(collarIndex++,collarPose.matrix);
+          }
+        });
+        mouthCollars.instanceMatrix.needsUpdate=true;mouthCollars.name='full-scale-culvert-mouth-concrete-collars';
+        mouthCollars.castShadow=true;mouthCollars.receiveShadow=true;scene.add(mouthCollars);
         const outlets=createRoadDrainageOutletPlan(drainage.culverts,{seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+719,terrainHeightAt:getOpenWorldRuntimeState().terrainHeightSampler});
         if(outlets.aprons.length){
           const apronGeometry=new THREE.BoxGeometry(1,.12,1);
