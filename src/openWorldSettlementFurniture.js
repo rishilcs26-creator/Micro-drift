@@ -32,7 +32,7 @@ export function createOpenWorldSettlementFurniturePlan(paths,{spacing=64,endMarg
    const side=((pathIndex+emitted)&1)?-1:1,t=along/length,cx=a[0]+dx*t,cz=a[1]+dz*t;
    const offset=path.width*.5+sidewalkWidth*.5-edgeInset;
    const x=cx+Math.cos(yaw)*offset*side,z=cz-Math.sin(yaw)*offset*side;
-   const bx=cx+dx/length*(along+binOffset)+Math.cos(yaw)*offset*side;
+   const bx=cx+dx/length*binOffset+Math.cos(yaw)*offset*side;
    const bz=cz+dz/length*binOffset-Math.sin(yaw)*offset*side;
    units.push(Object.freeze({x,z,yaw,side,binX:bx,binZ:bz,benchLength,settlementId:path.settlementId,kind:path.kind,sourceSegmentIndex:segment.segmentIndex,along}));
    emitted++;
