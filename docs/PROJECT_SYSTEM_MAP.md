@@ -3249,3 +3249,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The Build 317 tests checked yaw sign, moment integration and rate bounds, but did not establish handling parity against the previous model during sustained steering, release, reverse and countersteer manoeuvres. Its own notes explicitly left yaw inertia, damping and tyre stiffness calibration outstanding.
 - Restore the pre-Build-317 steering-to-yaw response as the primary handling model, including its established drift yaw assistance and reduced airborne steering authority. Keep four-corner tyre forces, contact-force projection, tyre relaxation and the tyre-derived yaw moment as grip/diagnostic systems; the estimated moment no longer overrides steering heading.
 - Add engine-level regression coverage for steering response, yaw release, reverse steering and airborne steering reduction. This is a targeted rollback of the uncalibrated yaw-control transition, not a claim that every remaining driving symptom is resolved. Further handling validation is still required on a real device and target PC.
+
+
+## Follow-up: disable the spring-residual normal-load observer in live driving
+
+- The Build 323 observer was found to oppose the immediate braking load-transfer target: on brake onset, the expected front suspension travel rises before the actual suspension can compress, while rear travel has not yet rebounded. Treating this target-versus-actual lag as a spring-force residual biases load back toward the rear at exactly the moment braking should load the front.
+- The live engine now feeds the established acceleration/braking/aerodynamic load target directly into the transient load-transfer filter, restoring the pre-Build-323 path. The observer module and its isolated unit tests remain available for later redesign, but it is no longer in the gameplay force loop.
+- A dedicated engine integration test now asserts that a hard-braking input transfers load forward in the same substep. This corrects a real transient sign/feedback problem rather than tuning around it.
