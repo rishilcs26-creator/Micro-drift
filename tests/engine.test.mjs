@@ -770,7 +770,7 @@ test('surface changes update tyre force limits and wheelspin without stale mater
  assert.equal(honey.surface,'honey');
  assert.ok(paper.speed<asphalt.speed,'paper must transmit less chassis force than asphalt');
  assert.ok(honey.speed<paper.speed,'honey must transmit less chassis force than paper');
- assert.ok(paperSlip>asphaltSlip,'paper must produce more driven-wheel slip than asphalt: '+JSON.stringify({paperSlip,asphaltSlip,paperSpeed:paper.speed,asphaltSpeed:asphalt.speed}));
+ assert.ok(paperSlip>asphaltSlip,'paper must produce more measured rear-wheel kinematic slip than asphalt: '+JSON.stringify({paperSlip,asphaltSlip,paperSpeed:paper.speed,asphaltSpeed:asphalt.speed}));
  assert.ok(Number.isFinite(e.wheelSlipRatio));
 });
 
