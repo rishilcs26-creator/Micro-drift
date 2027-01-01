@@ -7,6 +7,6 @@ test('entry module URL invalidates the previously cached grassUp build',async()=
 });
 test('service worker rotates the shell cache to evict stale app shell',async()=>{
  const sw=await readFile(new URL('../service-worker.js',import.meta.url),'utf8');
- assert.match(sw,/CACHE_NAME=CACHE_PREFIX\\+'shell-v4'/);
+ assert.ok(sw.includes("CACHE_NAME=CACHE_PREFIX+'shell-v4'"));
  assert.match(sw,/key!==CACHE_NAME/);
 });
