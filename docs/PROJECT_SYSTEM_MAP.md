@@ -1,3 +1,10 @@
+## Build 375: transit boarding platforms and tactile paving
+
+- Adds a paved boarding platform beneath every valid settlement bus shelter, extending beyond the shelter footprint for passenger waiting and boarding space.
+- A contrasting tactile warning strip runs along the platform's road-facing edge, with repeated raised ribs. Pad orientation and dimensions inherit the shelter plan; terrain elevation is sampled at runtime.
+- Uses shared static materials and box batching; no road graph, collision, traffic or vehicle handling changes.
+- Regression tests cover deterministic shelter pairing, platform expansion, tactile strip geometry, orientation, caps, malformed records and runtime integration. Target-PC accessibility/visual review and performance profiling remain outstanding.
+
 ## Build 374: settlement bus shelters
 
 - Adds one compact roadside bus shelter to each eligible outer settlement street network, with a steel-framed roof, four posts, glazed rear screen, bench and route-sign panel.
