@@ -1,3 +1,11 @@
+## Build 296: canopy-aware forest-floor understory
+
+- Added deterministic fern-cluster placement around the existing regional tree canopy distribution. Candidate density is weighted by a local canopy-cover estimate and the same multi-scale grove field used by forest placement, so shaded forest patches gain understory while exposed clearings remain comparatively open.
+- Each candidate samples the authoritative terrain height and central-difference slope. Invalid or steep samples are rejected; road safety envelopes, destination-district buffers, regional bounds, tree-trunk spacing and a bounded Poisson-style plant spacing pass are preserved.
+- Fern fronds are rendered as instanced geometry in the existing 500-metre spatial cells and use the established vegetation visibility/proxy pipeline. They add no per-plant scene nodes, collision bodies or autonomous test cars.
+- Regression covers determinism, canopy association, road/district clearances, spacing, terrain conformity, steep/invalid samples, count limits and main-scene integration. The canopy influence is a lightweight local approximation, not a physically based solar/light simulation. Target-PC visual inspection and GPU/startup profiling remain required.
+- Research basis: [Silbernagel and Moeur's canopy-gap modelling](https://www.sciencedirect.com/science/article/pii/S0378112700005569) links understory patterns to mapped canopy openness; [ecologically sound procedural natural environments](https://onlinelibrary.wiley.com/doi/full/10.1155/2017/7057141) separates plant-position generation from species assignment and organizes vegetation into spatial LOD; [Deussen et al., Realistic Modeling and Rendering of Plant Ecosystems](https://www.graphics.stanford.edu/papers/ecosys/econofig.pdf) discusses ecosystem-aware plant distributions and efficient rendering at scale.
+
 ## Build 295: deterministic forest groves and natural clearings
 
 - Replaced the forest planner's spatially uniform candidate acceptance with a seeded, smooth multi-scale density field. Broad and secondary value-noise bands form connected tree groves, lower-density clearings and irregular transitions across the full regional landscape.

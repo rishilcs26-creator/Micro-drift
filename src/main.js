@@ -105,6 +105,7 @@ import { createOpenWorldLightingProfile, sampleOpenWorldLighting } from './openW
 import { createOpenWorldNightSkyPlan, sampleOpenWorldNightSky } from './openWorldNightSky.js?v=moonlit-night-sky-1';
 import { sampleOpenWorldHeadlights } from './openWorldHeadlights.js?v=adaptive-night-headlights-1';
 import { createOpenWorldLandscapePlan } from './openWorldLandscape.js?v=build-295-deterministic-forest-groves-1';
+import { createOpenWorldForestUnderstoryPlan } from './openWorldForestUnderstory.js?v=build-296-canopy-aware-forest-understory-1';
 import { getOpenWorldBiomeProfile } from './openWorldBiomeProfiles.js?v=imported-map-biome-alias-1';
 import { getOpenWorldDestinationProfile } from './openWorldDestinationProfiles.js?v=imported-map-topology-alias-1';
 import { getOpenWorldGroundMaterialProfile } from './openWorldGroundMaterialProfile.js?v=build-527-destination-ground-materials-1';
@@ -1342,6 +1343,7 @@ function buildWorld() {
     // One batched landscape dressing pass: natural tree lines and a distant,
     // broken ridgeline add real-world depth without adding road colliders.
     const landscape=createOpenWorldLandscapePlan({roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+17,treeCount:biome.trees,extent:4300,heightAt:sampleOpenWorldGroundHeight,maxSlope:.72,slopeSampleSpacing:4});
+    const forestUnderstory=createOpenWorldForestUnderstoryPlan({trees:landscape.trees,roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+7319,extent:4300,maxCount:Math.min(2400,Math.max(180,Math.round(biome.trees*.42))),heightAt:sampleOpenWorldGroundHeight,maxSlope:.72,slopeSampleSpacing:3.5});
     getOpenWorldCollisionRegistries().OPEN_WORLD_SCENERY_COLLIDERS=createOpenWorldSceneryColliders({trees:landscape.trees});
     const treeTransform=new THREE.Object3D();
     const treeSpecies=createOpenWorldTreeSpeciesPlan({trees:landscape.trees,destinationId:map.id});
@@ -1428,6 +1430,36 @@ function buildWorld() {
         mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();addOpenWorldVegetationBatch(mesh,cell,{enterDistance:5600,proxyGeometry:canopyProxyGeometries[variant]});
       });
     });
+    // Canopy-aware fern clusters add a second ecological layer beneath the
+    // regional tree groves. All fronds are instanced and use the same spatial
+    // cell streaming and far-density proxy path as the surrounding vegetation.
+    if(forestUnderstory.ferns.length){
+      const fernGeometry=new THREE.ConeGeometry(.13,.72,4,1);
+      const fernMaterial=mat(0xffffff,.99,0);
+      const fernPalette=[0x49633c,0x61794a,0x7b8650];
+      const fernTransform=new THREE.Object3D(),fernColor=new THREE.Color();
+      const fernCells=partitionOpenWorldInstances(forestUnderstory.ferns,{cellSize:500});
+      fernCells.forEach(cell=>{
+        const frondCount=5,ferns=new THREE.InstancedMesh(fernGeometry,fernMaterial,cell.items.length*frondCount);
+        ferns.name='open-world-forest-understory-ferns-'+cell.key;ferns.castShadow=false;ferns.receiveShadow=false;
+        let index=0;
+        for(const plant of cell.items){
+          for(let frond=0;frond<frondCount;frond++){
+            const angle=plant.rotation+frond*Math.PI*2/frondCount;
+            const radial=.12*plant.scale;
+            fernTransform.position.set(plant.x+Math.cos(angle)*radial,plant.y+.32*plant.scale,plant.z+Math.sin(angle)*radial);
+            fernTransform.rotation.set(.24*Math.cos(angle),angle,.24*Math.sin(angle));
+            fernTransform.scale.set(.78*plant.scale,.86*plant.scale,.78*plant.scale);
+            fernTransform.updateMatrix();ferns.setMatrixAt(index,fernTransform.matrix);
+            fernColor.setHex(fernPalette[plant.variant]);
+            fernColor.offsetHSL(0,-.012,(plant.canopyCover-.35)*.08);
+            ferns.setColorAt(index,fernColor);index++;
+          }
+        }
+        ferns.instanceMatrix.needsUpdate=true;if(ferns.instanceColor)ferns.instanceColor.needsUpdate=true;
+        ferns.computeBoundingSphere();addOpenWorldVegetationBatch(ferns,cell,{enterDistance:1450});
+      });
+    }
     // A single instanced roadside grass field adds close-range ground detail.
     // It stays outside road clearances and district footprints, and shares the
     // destination wind uniforms with the distant tree canopy animation.
