@@ -2577,12 +2577,12 @@ function buildWorld() {
       const c=Math.cos(pad.yaw),s=Math.sin(pad.yaw);
       const point=(across,along)=>[pad.x+across*c+along*s,pad.z-across*s+along*c];
       addBox(scene,pad.width,.14,pad.depth,boardingPadMaterial,pad.x,base+.07,pad.z,0,pad.yaw,0);
-      const [tx,tz]=point(0,pad.tactileAlong);
-      addBox(scene,pad.width*.92,.055,pad.tactileDepth,boardingTactileMaterial,tx,base+.17,tz,0,pad.yaw,0);
+      const [tx,tz]=point(pad.tactileAcross,0);
+      addBox(scene,pad.tactileDepth,.055,pad.depth*.92,boardingTactileMaterial,tx,base+.17,tz,0,pad.yaw,0);
       for(let rib=0;rib<pad.ribCount;rib++){
-        const across=-pad.width*.4+(rib+.5)*pad.width*.8/pad.ribCount;
-        const [gx,gz]=point(across,pad.tactileAlong);
-        addBox(scene,.045,.025,pad.tactileDepth*.72,boardingPadMaterial,gx,base+.21,gz,0,pad.yaw,0);
+        const along=-pad.depth*.4+(rib+.5)*pad.depth*.8/pad.ribCount;
+        const [gx,gz]=point(pad.tactileAcross,along);
+        addBox(scene,pad.tactileDepth*.72,.025,.045,boardingPadMaterial,gx,base+.21,gz,0,pad.yaw,0);
       }
     }
     getOpenWorldRuntimeState().settlementBoardingPadReport={
