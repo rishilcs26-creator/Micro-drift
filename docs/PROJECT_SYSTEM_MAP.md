@@ -1,10 +1,18 @@
+## Build 340: exact-facet mountain meadow conformity
+
+- Mountain meadow candidate elevation, surface normal and slope acceptance now use the shared exact triangle query introduced in Build 339. The query uses the same radial/angular cell mapping and diagonal split as the visible mountain-belt mesh, avoiding the previous 3 m central-difference approximation that could disagree with the rendered facet.
+- Grass and wildflower instances retain the queried unit normal, and steepness rejection uses that same facet slope. Existing deterministic candidate ordering, altitude/patch weighting, exposed-peak rock clearance, road-envelope rejection, count caps and instance record shape remain intact.
+- The meadow planner wraps its validated terrain vertex array in the surface-query contract; no duplicate terrain mesh or per-candidate geometry is allocated. Invalid/out-of-belt queries are rejected safely.
+- Regression now checks meadow normals against the shared exact sampler and confirms accepted plants satisfy the facet-slope limit, alongside existing deterministic placement, road clearance and rock-clearance tests.
+- This changes terrain conformity and slope filtering for mountain meadow placement, but does not claim a measured visual improvement or target-PC performance gain. Target-PC inspection and vegetation/GPU profiling remain outstanding.
+
 ## Build 339: exact mountain surface normal sampling
 
 - Adds a shared query for the continuous annular mountain belt that returns the rendered triangle's interpolated height, upward-facing unit surface normal and local slope.
 - Uses the exact diagonal split and barycentric interpolation of the belt mesh, so queried heights match the visible triangles rather than a separate bilinear approximation. Normals are calculated from the same triangle vertices used by the rendered surface.
 - Returns null outside the annular terrain or for invalid plan/input data. Height is relative to the established road datum; normal and slope use the rendered mesh coordinate frame.
 - Regression covers both triangle halves, height agreement with the existing sampler, unit/upward normals, slope bounds and invalid/out-of-range queries.
-- This adds a reusable terrain-surface query API; existing vegetation and collision consumers are not yet migrated, and no visual change is claimed until integrated. Target-PC inspection and profiling remain outstanding.
+- Build 340 migrates mountain meadow placement and slope acceptance to this shared query, so meadow normals and slope now match the exact rendered mesh facets. Other terrain consumers remain unmigrated; target-PC inspection and profiling remain outstanding.
 
 ## Build 338: terrain-roughness-driven mountain ecotones
 
