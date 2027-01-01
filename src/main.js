@@ -1708,8 +1708,9 @@ function buildWorld() {
         shrubs.castShadow=false;shrubs.receiveShadow=false;
         cell.items.forEach((shrub,index)=>{
           const ground=sampleOpenWorldGroundHeight(shrub.x,shrub.z);
-          treeTransform.position.set(shrub.x,ground+shrub.scale*.55,shrub.z);
-          treeTransform.rotation.set(0,shrub.rotation,0);
+          const shrubNormal=new THREE.Vector3(shrub.normalX,shrub.normalY,shrub.normalZ).normalize();
+          treeTransform.position.set(shrub.x+shrubNormal.x*shrub.scale*.08,ground+shrub.scale*.55+shrubNormal.y*shrub.scale*.08,shrub.z+shrubNormal.z*shrub.scale*.08);
+          treeTransform.quaternion.setFromUnitVectors(grassUp,shrubNormal);treeTransform.rotateY(shrub.rotation);
           treeTransform.scale.set(shrub.scale*1.35,shrub.scale*.82,shrub.scale*1.15);
           treeTransform.updateMatrix();shrubs.setMatrixAt(index,treeTransform.matrix);
           shrubColor.setHex(shrub.color);shrubs.setColorAt(index,shrubColor);
