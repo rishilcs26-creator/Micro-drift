@@ -1,0 +1,9 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createContinuousMountainBeltPlan,sampleContinuousMountainBeltHeight} from '../src/openWorldMountainBelt.js';
+import {sampleContinuousMountainBeltSurface} from '../src/openWorldMountainSurface.js';
+const peaks=Array.from({length:16},(_,i)=>{const a=i/16*Math.PI*2,r=1800+(i%4)*300;return{x:Math.cos(a)*r,z:Math.sin(a)*r,height:190+(i%5)*28,width:190};});
+const plan=createContinuousMountainBeltPlan({peaks,angularSegments:96,radialSegments:16});
+test('surface sampler matches the exact rendered triangle height',()=>{for(const [u,v] of [[.2,.3],[.8,.7],[.5,.5],[.99,.01]]){const radius=plan.innerRadius+(5+u)*(plan.outerRadius-plan.innerRadius)/plan.radialSegments,angle=(21+v)/plan.angularSegments*Math.PI*2,x=Math.cos(angle)*radius,z=Math.sin(angle)*radius,s=sampleContinuousMountainBeltSurface(plan,x,z);assert.ok(s);assert.ok(Math.abs(s.height-sampleContinuousMountainBeltHeight(plan,x,z))<1e-8);}});
+test('surface normals are finite, unit length and upward-facing',()=>{for(const [u,v] of [[.2,.3],[.8,.7],[.5,.5],[.99,.01]]){const radius=plan.innerRadius+(7+u)*(plan.outerRadius-plan.innerRadius)/plan.radialSegments,angle=(42+v)/plan.angularSegments*Math.PI*2,s=sampleContinuousMountainBeltSurface(plan,Math.cos(angle)*radius,Math.sin(angle)*radius);assert.ok(s.normalY>0);assert.ok(Math.abs(Math.hypot(s.normalX,s.normalY,s.normalZ)-1)<1e-10);assert.ok(s.slope>=0&&s.slope<90);}});
+test('surface sampler rejects invalid plans and positions outside the mountain belt',()=>{assert.equal(sampleContinuousMountainBeltSurface(null,0,0),null);assert.equal(sampleContinuousMountainBeltSurface(plan,NaN,0),null);assert.equal(sampleContinuousMountainBeltSurface(plan,0,0),null);assert.equal(sampleContinuousMountainBeltSurface(plan,plan.outerRadius+1,0),null);});
