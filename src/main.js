@@ -168,6 +168,7 @@ import { createRoadEarthworkPlan, conformRoadEarthworkRibbon } from './openWorld
 import { createOpenWorldRoadCuttingPlan } from './openWorldRoadCuttings.js?v=build-286-shared-road-cut-profile-1';
 import { createRoadCutGeologyPlan } from './roadCutGeology.js?v=build-286-shared-road-cut-profile-1';
 import { createRoadDrainagePlan, createRoadDrainageOutletPlan } from './openWorldRoadDrainage.js?v=build-273-culvert-outlet-aprons-1';
+import { createRoadDrainageScourChannelPlan } from './openWorldDrainageScour.js?v=build-307-drainage-scour-channels-1';
 import { createRoadRunoffPlan } from './openWorldRunoffChannels.js?v=build-274-paired-terrain-conforming-swales-1';
 import { createRoadReflectorPlan } from './openWorldRoadReflectors.js?v=full-scale-road-reflectors-1';
 import { createOpenWorldRemoteTrailReflectorPlan } from './openWorldRemoteTrailReflectors.js?v=build-593-remote-trail-reflective-delineators-1';
@@ -1335,6 +1336,18 @@ function buildWorld() {
             rockPose.position.set(stone.x,stone.y+stone.scale*.22,stone.z);rockPose.rotation.set(.12,stone.yaw,.08);rockPose.scale.set(stone.scale,stone.scale*.62,stone.scale*.78);rockPose.updateMatrix();riprapBatch.setMatrixAt(index,rockPose.matrix);
           });
           riprapBatch.instanceMatrix.needsUpdate=true;riprapBatch.name='full-scale-culvert-outlet-riprap';riprapBatch.castShadow=false;riprapBatch.receiveShadow=true;scene.add(riprapBatch);
+        }
+        // A shallow, terrain-conforming scour ribbon carries the outlet visually
+        // away from the road along the sampled downhill direction.
+        const scour=createRoadDrainageScourChannelPlan(drainage.culverts,{seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+1307,terrainHeightAt:getOpenWorldRuntimeState().terrainHeightSampler,maxChannels:16,length:24,width:5.4});
+        if(scour.indices.length){
+          const scourGeometry=new THREE.BufferGeometry();
+          scourGeometry.setAttribute('position',new THREE.Float32BufferAttribute(scour.positions,3));
+          scourGeometry.setAttribute('color',new THREE.Float32BufferAttribute(scour.colors,3));
+          scourGeometry.setIndex(scour.indices);scourGeometry.computeVertexNormals();scourGeometry.computeBoundingSphere();
+          const scourMaterial=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.97,metalness:0});
+          const scourMesh=new THREE.Mesh(scourGeometry,scourMaterial);
+          scourMesh.name='terrain-following-culvert-scour-channel-dressing';scourMesh.castShadow=false;scourMesh.receiveShadow=true;scene.add(scourMesh);
         }
       }
     }
