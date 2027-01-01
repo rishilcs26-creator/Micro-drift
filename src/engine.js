@@ -440,6 +440,10 @@ export class MacroDriftEngine {
     const brakeLoadTarget=this.brakeTarget>.05
       ?applyAerodynamicDownforce(brakeLoads,longitudinal,{mass:c.mass,coefficient:c.aerodynamicDownforceCoefficient??.00055,frontBalance:c.aerodynamicFrontBalance??.44,maxLoadFraction:c.aerodynamicMaxLoadFraction??.35}).loads
       :aerodynamicLoad.loads;
+    const rideHeightSettings=c.suspensionRideHeight||{};
+    this.suspension.forEach((wheel,index)=>{
+      this.suspensionGeometryResponses[index]=sampleSuspensionGeometry({front:wheel.front,speed:this.speed,surface:wheel.surface||this.surface,frontRideHeight:rideHeightSettings.front??0,rearRideHeight:rideHeightSettings.rear??0,highSpeedLowering:rideHeightSettings.highSpeedLowering??.012,offRoadLift:rideHeightSettings.offRoadLift??.022,airborne:this.airborne});
+    });
     // Use the acceleration-derived equilibrium load target directly. The Build 323
     // spring observer compared lagging suspension travel with this future target,
     // briefly subtracting front load and adding rear load at brake onset.
