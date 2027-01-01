@@ -20,6 +20,7 @@ export function createOpenWorldSettlementLightingPlan(paths,{spacing=38,endMargi
  const fixtures=[];
  for(const segment of segments){
   const {path,pathIndex,a,dx,dz,length,yaw}=segment;
+  let emittedOnSegment=0;
   const count=Math.floor((length-endMargin*2)/spacing)+1;
   for(let i=0;i<count;i++){
    const along=endMargin+i*spacing;
@@ -30,7 +31,7 @@ export function createOpenWorldSettlementLightingPlan(paths,{spacing=38,endMargi
     if(hit&&Math.abs(hit.t*length-along)<intersectionClearance){nearJunction=true;break;}
    }
    if(nearJunction)continue;
-   const side=((pathIndex+i)&1)?-1:1,t=along/length;
+   const side=((pathIndex+emittedOnSegment)&1)?-1:1,t=along/length;
    const cx=a[0]+dx*t,cz=a[1]+dz*t;
    const offset=path.width*.5+sidewalkWidth*.5-edgeInset;
    const x=cx+Math.cos(yaw)*offset*side,z=cz-Math.sin(yaw)*offset*side;
@@ -41,6 +42,7 @@ export function createOpenWorldSettlementLightingPlan(paths,{spacing=38,endMargi
     headX:x-Math.cos(yaw)*side*headOffset,headZ:z+Math.sin(yaw)*side*headOffset,
     settlementId:path.settlementId,kind:path.kind,sourceSegmentIndex:segment.segmentIndex,along
    }));
+   emittedOnSegment++;
   }
  }
  const bounded=fixtures.slice(0,maxFixtures);
