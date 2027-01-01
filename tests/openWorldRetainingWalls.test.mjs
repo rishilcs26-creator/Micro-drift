@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRoadRetainingWallPlan} from '../src/openWorldRetainingWalls.js';
@@ -6,3 +7,12 @@ test('places paired full-scale wall segments outside road edges',()=>{const p=cr
 test('uses bounded wall heights and segment widths',()=>{const p=createRoadRetainingWallPlan(roads);for(const w of p.walls){assert.ok(w.height>=3.2&&w.height<=5.4);assert.ok(w.width>0);}});
 test('is deterministic and respects road and segment caps',()=>{const a=createRoadRetainingWallPlan(roads,{maxRoads:1,maxSegments:5});assert.deepEqual(a,createRoadRetainingWallPlan(roads,{maxRoads:1,maxSegments:5}));assert.equal(a.walls.length,10);});
 test('rejects invalid settings and ignores malformed roads',()=>{assert.throws(()=>createRoadRetainingWallPlan(roads,{segmentLength:2}),RangeError);assert.equal(createRoadRetainingWallPlan([null,{x:0,z:0,yaw:0,length:180,width:4}]).walls.length,0);});
+
+test('renderer adds a continuous capstone batch above the retaining wall panels',()=>{
+ const source=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(source,/const capstones=new THREE\.InstancedMesh/);
+ assert.match(source,/pose\.position\.set\(wall\.x,wall\.height\+\.08,wall\.z\)/);
+ assert.match(source,/pose\.scale\.set\(wall\.width\+\.08,\.16,\.56\)/);
+ assert.match(source,/capstones\.instanceMatrix\.needsUpdate=true/);
+ assert.match(source,/scene\.add\(panels,piers,capstones\)/);
+});
