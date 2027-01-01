@@ -1,3 +1,9 @@
+## Build 352: outer-edge settlement curbs
+
+- Adds a continuous low curb along the outer edge of every modular settlement pavement section. Curb modules inherit the exact pavement section centreline, orientation, terrain-height sampling and length, keeping the kerb aligned across module joins and uneven ground.
+- Uses the existing shared static box/material batching path and reports curb counts. Curb geometry is separately capped and does not add vehicle colliders or alter road widths, road graph, or player handling.
+- Regression coverage checks curb-to-pavement lateral alignment, matching section lengths, finite dimensions, cap reporting and invalid curb settings. Target-PC visual review and performance profiling remain outstanding.
+
 ## Build 351: terrain-sampled modular settlement pavements
 
 - Refines Build350's long pavement slabs into short paired modules, each no longer than the configured 12 m sampling span. Every module is placed at its own sampled terrain height by the existing runtime integration, allowing pavements to follow rolling settlement ground rather than spanning a long segment at one elevation.
