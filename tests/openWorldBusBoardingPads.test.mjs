@@ -14,8 +14,8 @@ test('creates deterministic boarding pads paired only with valid shelters',()=>{
 test('pads provide expanded platform footprint and tactile edge strip',()=>{
  const [a,b]=createOpenWorldBusBoardingPadPlan(shelters).pads;
  assert.ok(a.width>shelters[0].roofWidth);assert.ok(a.depth>shelters[0].roofDepth);
- assert.ok(a.tactileAlong>0);assert.ok(a.tactileDepth>0);assert.equal(a.ribCount,13);
- assert.ok(b.yaw>1.5);
+ assert.ok(Math.abs(a.tactileAcross)>0);assert.ok(Math.abs(a.tactileAcross)<a.width*.5);assert.ok(a.tactileDepth>0);assert.equal(a.ribCount,13);
+ assert.ok(b.yaw>1.5);assert.ok(a.tactileAcross<0);assert.ok(b.tactileAcross>0);
 });
 test('respects caps and rejects invalid settings',()=>{
  assert.equal(createOpenWorldBusBoardingPadPlan([...shelters,...shelters],{maxPads:1}).padCount,1);
