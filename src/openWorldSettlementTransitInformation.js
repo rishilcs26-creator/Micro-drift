@@ -8,7 +8,7 @@ export function createSettlementTransitInformationPlan(shelters,{maxSigns=32,wid
   const shelter=shelters[i];
   if(!shelter||![shelter.x,shelter.z,shelter.yaw,shelter.roofWidth,shelter.roofDepth,shelter.poleHeight].every(finite)||shelter.roofWidth<3||shelter.roofDepth<1.4||shelter.poleHeight<2.3)continue;
   const ordinal=signs.length+1,routeNumber=String(ordinal).padStart(2,'0');
-  signs.push(Object.freeze({shelterIndex:i,x:shelter.x+Math.sin(shelter.yaw)*frontOffset,z:shelter.z+Math.cos(shelter.yaw)*frontOffset,yaw:shelter.yaw,width,height,centerHeight:shelter.poleHeight-.55,stopCode:'ST'+routeNumber,routeCode:'R'+routeNumber,destination:'LOCAL LOOP',kindTag:'settlement-transit-information'}));
+  signs.push(Object.freeze({shelterIndex:i,atlasIndex:signs.length,x:shelter.x+Math.sin(shelter.yaw)*frontOffset,z:shelter.z+Math.cos(shelter.yaw)*frontOffset,yaw:shelter.yaw,width,height,centerHeight:shelter.poleHeight-.55,stopCode:'ST'+routeNumber,routeCode:'R'+routeNumber,destination:'LOCAL LOOP',kindTag:'settlement-transit-information'}));
  }
  return Object.freeze({signs:Object.freeze(signs),signCount:signs.length,truncated:signs.length===maxSigns&&shelters.length>signs.length});
 }
