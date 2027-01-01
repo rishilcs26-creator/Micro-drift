@@ -105,7 +105,7 @@ import { createOpenWorldLightingProfile, sampleOpenWorldLighting } from './openW
 import { createOpenWorldNightSkyPlan, sampleOpenWorldNightSky } from './openWorldNightSky.js?v=moonlit-night-sky-1';
 import { sampleOpenWorldHeadlights } from './openWorldHeadlights.js?v=adaptive-night-headlights-1';
 import { createOpenWorldLandscapePlan } from './openWorldLandscape.js?v=build-295-deterministic-forest-groves-1';
-import { createOpenWorldForestUnderstoryPlan } from './openWorldForestUnderstory.js?v=build-296-canopy-aware-forest-understory-1';
+import { createOpenWorldForestUnderstoryPlan } from './openWorldForestUnderstory.js?v=build-329-terrain-aligned-forest-ferns-1';
 import { createOpenWorldForestFloorPlan } from './openWorldForestFloor.js?v=build-299-forest-floor-litter-moss-1';
 import { createOpenWorldDeadwoodPlan } from './openWorldDeadwood.js?v=build-300-forest-deadwood-logs-1';
 import { createOpenWorldForestFungiPlan } from './openWorldForestFungi.js?v=build-309-forest-fungal-ecology-1';
@@ -1536,8 +1536,8 @@ function buildWorld() {
           for(let frond=0;frond<frondCount;frond++){
             const angle=plant.rotation+frond*Math.PI*2/frondCount;
             const radial=.12*plant.scale;
-            fernTransform.position.set(plant.x+Math.cos(angle)*radial,plant.y+.32*plant.scale,plant.z+Math.sin(angle)*radial);
-            fernTransform.rotation.set(.24*Math.cos(angle),angle,.24*Math.sin(angle));
+            fernTransform.position.set(plant.x+Math.cos(angle)*radial+plant.normalX*.06*plant.scale,plant.y+.32*plant.scale+plant.normalY*.06*plant.scale,plant.z+Math.sin(angle)*radial+plant.normalZ*.06*plant.scale);
+            fernTransform.quaternion.setFromUnitVectors(grassUp,new THREE.Vector3(plant.normalX,plant.normalY,plant.normalZ));fernTransform.rotateY(angle);fernTransform.rotateX(.24*Math.cos(angle));fernTransform.rotateZ(.24*Math.sin(angle));
             fernTransform.scale.set(.78*plant.scale,.86*plant.scale,.78*plant.scale);
             fernTransform.updateMatrix();ferns.setMatrixAt(index,fernTransform.matrix);
             fernColor.setHex(fernPalette[plant.variant]);
