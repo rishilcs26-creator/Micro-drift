@@ -1,3 +1,10 @@
+## Build 304: cross-cutting mineral veins
+
+- Added deterministic, narrow mineral-darkened seams that cut vertically across the existing stratified outcrop rings. Vein phase is coherent across ring height with a small seeded warp, giving the same geological deposit continuity without adding texture assets or increasing mesh topology.
+- Vein coloration is baked into the existing vertex-colour buffer and reuses the shared instanced rock geometry/material. Rock placement, collision proxies, terrain sampling, talus distribution, streaming and vehicle physics are unchanged.
+- Regression checks deterministic finite colour output and dark vein channels across multiple strata. Target-PC inspection under the deployed lighting/material setup and GPU profiling remain outstanding; no performance claim is made.
+- No production QA test-car fleet or background simulation is introduced.
+
 ## Build 303: fractured rock weathering
 
 - Refined the shared stratified outcrop mesh with seeded, continuous radial fracture channels. Narrow darkened mineral seams interrupt the ring silhouette, while higher-frequency vertical and angular perturbations break up regular strata and add small-scale geological irregularity.
