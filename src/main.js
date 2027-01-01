@@ -1373,7 +1373,7 @@ function buildWorld() {
     getOpenWorldCollisionRegistries().OPEN_WORLD_SCENERY_COLLIDERS=createOpenWorldSceneryColliders({trees:landscape.trees});
     const treeTransform=new THREE.Object3D();
     const treeSpecies=createOpenWorldTreeSpeciesPlan({trees:landscape.trees,destinationId:map.id});
-    const trunkEpiphytes=createOpenWorldTrunkEpiphytePlan({trees:landscape.trees,destinationId:map.id,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+131071,trunkHeight:treeSpecies.profile.trunkHeight,trunkRadiusTop:treeSpecies.profile.trunkRadiusTop,trunkRadiusBottom:treeSpecies.profile.trunkRadiusBottom,maxCount:Math.min(1800,Math.max(120,Math.round(biome.trees*.18)))});
+    const trunkEpiphytes=createOpenWorldTrunkEpiphytePlan({trees:landscape.trees,destinationId:map.id,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+131071,trunkHeight:treeSpecies.profile.trunkHeight,trunkRadiusTop:treeSpecies.profile.trunkRadiusTop,trunkRadiusBottom:treeSpecies.profile.trunkRadiusBottom,canopyShapes:treeSpecies.profile.canopyShapes,maxCount:Math.min(1800,Math.max(120,Math.round(biome.trees*.18)))});
     getOpenWorldRuntimeState().trunkEpiphyteReport={count:trunkEpiphytes.count,mossCount:trunkEpiphytes.mossCount,lichenCount:trunkEpiphytes.lichenCount,invalidTreeCount:trunkEpiphytes.invalidTreeCount};
     const trunkMaterial=mat(0x51402f,.96,0);
     const trunkGeometry=new THREE.CylinderGeometry(treeSpecies.profile.trunkRadiusTop,treeSpecies.profile.trunkRadiusBottom,treeSpecies.profile.trunkHeight,6);
