@@ -33,9 +33,9 @@ test('invalid configuration is rejected',()=>{
 
 test('runtime wires riparian instances to the destination terrain sampler and regional batches',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- assert.match(main,/openWorldMountainRiparian\.js\?v=build-281-riparian-streamside-ecology-1/);
+ assert.match(main,/openWorldMountainRiparian\.js\?v=build-346-exact-riparian-facets-1/);
  assert.match(main,/createMountainRiparianPlan\(\{paths:streamPlan\.paths/);
- assert.match(main,/terrainHeightAt:\(x,z\)=>typeof getOpenWorldRuntimeState\(\)\.terrainHeightSampler==='function'\?getOpenWorldRuntimeState\(\)\.terrainHeightSampler\(x,z\):NaN/);
+ assert.match(main,/terrainSurfacePlan:mountainBelt/);
  assert.match(main,/open-world-mountain-riparian-sedges-/);
  assert.match(main,/open-world-mountain-riparian-shrubs-/);
 });
