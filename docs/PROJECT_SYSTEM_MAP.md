@@ -1,3 +1,10 @@
+## Build 343: exact-facet mountain waterline conformity
+
+- Adds a direct `terrainSurfacePlan` input to mountain stream-pool shore and wet-rock/foam planners. When supplied, all bank vertices query the shared annular mountain sampler, using the exact rendered triangle interpolation instead of requiring a separately approximated height callback.
+- Preserves the existing `terrainHeightAt` callback as a backward-compatible fallback for non-mountain callers. Invalid/out-of-belt facet queries are counted and use the established finite fallback heights; geometry remains finite.
+- Adds regression coverage comparing generated wet-rock vertices and pool shore vertices against the shared exact-facet sampler. Existing deterministic placement, patch limits, foam toggles and invalid-sample tests remain.
+- Integration boundary: the new exact plan input is opt-in; world composition must pass the active mountain terrain plan to use it. This milestone does not claim existing runtime callers have been migrated or target-PC visual/performance gains measured. Target-PC inspection and water/shore GPU profiling remain outstanding.
+
 ## Build 342: exact-facet mountain ecology conformity
 
 - Migrates conifer, broadleaf and alpine-scrub placement to the shared exact mountain-belt triangle sampler. Candidate height, normal and slope now come from the same rendered facet used by the visible terrain mesh rather than a duplicate interpolation and finite-difference gradient.
