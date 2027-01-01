@@ -211,7 +211,7 @@ test('terrain LOD adjacency audit exposes multi-level jumps for coarse chunk lay
 test('terrain LOD byte budget skips oversized replacements while building affordable chunks',()=>{
  const plan=createRegionalTerrainLodPlan({heightAt,extent:2000,chunkSize:500,segments:[32,16,8,4],thresholds:[600,1200,1800]});
  const batch=plan.updateBudgeted(1750,0,{maxBuilds:64,maxBuildBytes:2500});
- const bytes=batch.reduce((sum,chunk)=>sum+chunk.positions.byteLength*2+chunk.indices.byteLength,0);
+ const bytes=batch.reduce((sum,chunk)=>sum+chunk.positions.byteLength*2+chunk.terrainCoarseHeight.byteLength+chunk.indices.byteLength,0);
  assert.ok(batch.length>0,'affordable coarse replacements should still progress');
  assert.ok(batch.every(chunk=>chunk.segments===4),'high-detail replacements must be deferred when they exceed the byte budget');
  assert.ok(bytes<=2500,'actual newly built geometry must stay inside the byte budget');
@@ -387,10 +387,10 @@ test('128-segment near-field chunks fit the production rebuild budget with norma
  const changed=plan.updateBudgeted(1750,250,{maxBuilds:2,maxBuildBytes:budget,maxMillisecondsPerTick:Infinity,now:()=>0});
  const target=changed.find(chunk=>chunk.cx===7&&chunk.cz===4);
  assert.ok(target&&target.segments===128,'near-player chunk must promote to 128 segments');
- const bytes=changed.reduce((sum,chunk)=>sum+chunk.positions.byteLength*2+chunk.indices.byteLength,0);
+ const bytes=changed.reduce((sum,chunk)=>sum+chunk.positions.byteLength*2+chunk.terrainCoarseHeight.byteLength+chunk.indices.byteLength,0);
  assert.ok(bytes<=budget,'position, normal and index buffers fit the configured budget');
  assert.equal(plan.getStats().lastUpdate.budgetBlocked,false);
- assert.equal(plan.getStats().maxChunkGeometryBytes,(129*129+4*129)*3*4*2+(128*128*6+4*128*6)*4);
+ assert.equal(plan.getStats().maxChunkGeometryBytes,(129*129+4*129)*3*4*2+(129*129+4*129)*4+(128*128*6+4*128*6)*4);
 });
 
 test('high-fidelity terrain accepts 256-segment near-field chunks and preserves exact sampler heights',()=>{
