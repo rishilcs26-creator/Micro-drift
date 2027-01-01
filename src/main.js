@@ -1036,6 +1036,8 @@ function loadImportedMapGeometry(map,targetScene){
  });
 }
 function buildWorld() {
+  // Shared world-up axis for all terrain-aligned vegetation batches in this build.
+  const grassUp=new THREE.Vector3(0,1,0);
   let mountainPlan=null,mountainBelt=null,mountainProfile=null;
   persistOpenWorldMapAudits();
   worldReplacementLifecycle.replace({
@@ -1559,7 +1561,6 @@ function buildWorld() {
       fernMaterial.customProgramCacheKey=()=>'macro-drift-forest-understory-wind-v1';
       getWorldEnvironmentState('foliageWindMaterials')?.push(fernMaterial);
       const fernPalette=[0x49633c,0x61794a,0x7b8650];
-      const grassUp=new THREE.Vector3(0,1,0);
       const fernTransform=new THREE.Object3D(),fernColor=new THREE.Color();
       const fernCells=partitionOpenWorldInstances(forestUnderstory.ferns,{cellSize:500});
       fernCells.forEach(cell=>{
