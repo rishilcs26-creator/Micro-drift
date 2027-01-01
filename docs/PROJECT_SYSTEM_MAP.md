@@ -1,9 +1,9 @@
 ## Build 306: flow-aligned procedural ground erosion
 
-- Added a world-space, anisotropic erosion/rill field to the shared open-world PBR ground shader. A slowly varying directional field rotates elongated noise bands, domain warping bends the channels, and a narrow groove plus wider sediment shoulder adds layered visual breakup.
+- Added a world-space, anisotropic erosion/rill field to the shared open-world PBR ground shader. A slowly varying procedural direction is blended toward the terrain's sampled downhill normal on slopes, then perturbed slightly; domain warping bends the channels, and a narrow groove plus wider sediment shoulder adds layered visual breakup.
 - Destination ground profiles now supply bounded erosion strengths: softer soil and vegetated biomes receive stronger channels, while hard concrete and exposed rock receive restrained treatment. Existing macro/meso/micro noise, biome tint, wetness, puddles and roughness response remain active.
 - The effect is shader-only: no extra textures, terrain vertices, meshes, draw calls, collision changes, road changes or vehicle-physics changes. It is not a hydrology simulation and does not claim to alter actual terrain elevation.
-- Regression validates all eleven destination strengths, bounded values, profile diversity, shader uniform wiring and erosion-field usage. Target-PC material inspection and GPU profiling remain outstanding.
+- Regression validates all eleven destination strengths, bounded values, profile diversity, world-normal varying injection, slope alignment, shader uniform wiring and erosion-field usage. Target-PC material inspection and GPU profiling remain outstanding.
 - Research basis: [Grenier, Real-time Terrain Enhancement with Controlled Procedural Patterns (2023)](https://onlinelibrary.wiley.com/doi/full/10.1111/cgf.14992) uses cascaded spatially varying erosion patterns guided by water flow and slope; [Génevaux et al., Terrain Generation Using Procedural Models Based on Hydrology (2013)](https://doi.org/10.1145/2461912.2461996) uses hydrology-inspired terrain features and continuous multiscale representations.
 
 ## Build 305: exposed rock-face lichen
