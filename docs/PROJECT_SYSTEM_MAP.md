@@ -2748,3 +2748,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The live open-world runtime configures a 64 MiB typed-array geometry staging ceiling alongside its existing two-chunk, 4.5 MiB build-byte and 3 ms scheduling budgets. Candidates that exceed transient headroom remain pending; smaller replacements may still proceed, and deferred work retries on later ticks when capacity is available. Telemetry reports the estimated peak staged geometry bytes, skipped candidate count, minimum required peak, and whether transient headroom blocked the batch.
 - Regression covers bounded staged-memory peaks, retry after memory pressure, convergence across multiple ticks and invalid budget rejection. The accounting covers planner-owned typed-array geometry buffers; it is not a measurement of total browser/GPU memory or driver overhead.
 - No terrain elevations, map content, road geometry, original vehicle GLBs, wheel articulation or gameplay QA agents are changed. Target-PC memory/GPU profiling remains required.
+
+
+## Build 323: transactional terrain LOD scene application
+
+- Budgeted terrain LOD planning now carries each replacement's previous LOD and exposes a guarded rollback operation. If a generated replacement cannot be installed into the Three.js scene, planner state is restored to the still-active LOD while the desired LOD remains pending for retry.
+- The MSP terrain lifecycle invokes a failure callback after rejecting a failed replacement, and the open-world runtime connects that callback to the planner rollback. This prevents planner/scene divergence in which telemetry could report a new LOD while the old geometry remains visible and the replacement is no longer scheduled.
+- Rollback only applies when the planner still reports the failed replacement's LOD, so stale failure callbacks cannot overwrite a newer successful state. Successfully applied earlier chunks in the same batch remain committed.
+- Regression covers failed upload, preservation of the resident predecessor, pending-detail retention, successful retry and stale rollback rejection. Original vehicle GLBs, terrain height fields, roads, and gameplay QA systems are unchanged.
+- This protects CPU-side planner/scene state after a rejected upload; GPU allocation failure recovery and target-PC visual inspection remain separate validation tasks.
