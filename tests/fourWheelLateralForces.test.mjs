@@ -81,3 +81,39 @@ test('engine snapshot exposes live four-corner lateral tyre telemetry',()=>{
  assert.ok(Number.isFinite(snapshot.lateralYawMoment));
  assert.ok(snapshot.wheelSlipAngles.some(value=>Math.abs(value)>1e-6));
 });
+
+test('equal rear longitudinal forces cancel their yaw moment',()=>{
+ const result=calculateFourWheelLateralForces({...base,lateralSpeed:0,wheelLongitudinalForces:[8,0,8,0]});
+ assert.ok(Math.abs(result.yawMoment)<1e-10);
+ assert.ok(Math.abs(result.lateralForce)<1e-10);
+ assert.ok(Math.abs(result.longitudinalForceCorrection)<1e-10);
+});
+
+test('left/right rear torque vectoring creates the corresponding chassis yaw moment',()=>{
+ const left=calculateFourWheelLateralForces({...base,lateralSpeed:0,wheelLongitudinalForces:[10,0,0,0]});
+ const right=calculateFourWheelLateralForces({...base,lateralSpeed:0,wheelLongitudinalForces:[0,0,10,0]});
+ assert.ok(left.yawMoment<0);
+ assert.ok(right.yawMoment>0);
+ assert.ok(Math.abs(left.yawMoment+right.yawMoment)<1e-10);
+});
+
+test('steered front braking projects longitudinal force into lateral force and yaw moment',()=>{
+ const result=calculateFourWheelLateralForces({
+  ...base,longitudinalSpeed:0,lateralSpeed:0,steerAngle:.2,
+  wheelLongitudinalForces:[0,-5,0,-5]
+ });
+ assert.ok(result.lateralForce<0);
+ assert.ok(result.yawMoment>0);
+ assert.ok(result.longitudinalForceCorrection>0);
+ assert.ok(result.wheels[1].chassisLateralForce<0);
+ assert.ok(result.wheels[3].chassisLateralForce<0);
+});
+
+test('engine exposes four per-wheel force vectors after braking and steering integration',()=>{
+ const engine=new MacroDriftEngine();engine.reset({x:0,z:0,yaw:0});
+ for(let i=0;i<120;i++)engine.step(1/60,{throttle:.4,brake:i>80?.6:0,steer:.25});
+ const snapshot=engine.snapshot();
+ for(const key of ['wheelLongitudinalForces','wheelChassisLongitudinalForces','wheelChassisLateralForces'])assert.equal(snapshot[key].length,4);
+ for(const key of ['wheelLongitudinalForces','wheelChassisLongitudinalForces','wheelChassisLateralForces'])for(const value of snapshot[key])assert.ok(Number.isFinite(value));
+ assert.ok(Number.isFinite(snapshot.yawMoment));
+});
