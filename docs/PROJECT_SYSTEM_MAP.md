@@ -1,7 +1,7 @@
 ## Build 318: transient four-corner suspension load transfer
 
 - Adds a bounded response state between the quasi-static longitudinal/lateral/aerodynamic wheel-load solution and the tyre-force, wear and thermal consumers. Per-corner normalized loads now move toward the acceleration-derived target with a configurable exponential response time instead of changing instantaneously at each 120 Hz physics substep.
-- Uses the existing suspension corner state as the persistent load-share memory, preserving the established rear-left, front-left, rear-right, front-right ordering and avoiding a second unsynchronized load state. The default response time is 55 ms; configuration may tune it within a bounded range.
+- Uses the existing suspension corner state as the persistent load-share memory, preserving the established rear-left, front-left, rear-right, front-right ordering and avoiding a second unsynchronized load state. The default response time is 12 ms; configuration may tune it within a bounded range.
 - Normalizes every output, enforces a small positive corner-share floor, handles invalid/missing state, and reports a bounded settling-error diagnostic in the engine snapshot. A zero-duration step preserves the previous distribution.
 - Regression covers initial static balance, progressive transfer, convergence, response-time ordering, normalization, minimum corner support, invalid inputs and zero-step behaviour. Existing handling/engine tests remain the integration gate.
 - Model boundary: this is a compact transient sprung-load response approximation, not a complete coupled heave/pitch/roll multibody solver. The time constant and corner floor are gameplay parameters requiring telemetry calibration on target PC; no measured vehicle data is claimed.
