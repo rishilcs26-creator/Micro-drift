@@ -1,3 +1,13 @@
+## Build 318: full four-wheel contact-force vectors
+
+- Extends the four-corner tyre solver from lateral-only forces to complete per-wheel longitudinal/lateral force vectors in each steered tyre frame. Front-wheel braking force is rotated into chassis axes; rear drive force remains aligned with the chassis.
+- Resolves each wheel's chassis longitudinal and lateral force components, sums the steering-induced longitudinal correction and lateral force, and computes yaw moment from all four contact patches. Left/right rear torque-vectoring differences now create the corresponding chassis yaw moment; symmetric rear traction cancels.
+- Uses the actually delivered per-wheel brake forces, scaled to the chassis braking limit at low speed, rather than the unbounded hydraulic request. The same delivered forces feed wheel angular dynamics, combined-slip capacity and per-wheel contact-force projection.
+- Engine applies the additional steered-force longitudinal correction and lateral force once, while preserving the existing aggregate powertrain/drag/rolling acceleration. Tyre yaw dynamics now receives yaw moment from both longitudinal and lateral contact-force components.
+- Engine snapshots expose per-wheel longitudinal tyre force and chassis-frame longitudinal/lateral force vectors. Regression covers symmetric axle cancellation, left/right torque steer, front brake steering projection, combined force vector integration, and finite engine telemetry.
+- This remains a planar contact-force model: vertical contact forces and suspension loads are solved separately, and no full multibody wheel assembly, tyre carcass deformation, or measured Pacejka coefficients are claimed. Target-PC calibration remains required.
+- No map content, vehicle GLBs, wheel geometry or production QA fleet changes.
+
 ## Build 317: tyre-moment-driven chassis yaw dynamics
 
 - Replaces the separate kinematic bicycle yaw-rate override with a persistent chassis yaw-rate state driven by the four-corner tyre yaw moment. Steering now creates yaw through front contact-patch slip and lateral tyre force; rear tyre forces naturally oppose established rotation.
