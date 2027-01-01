@@ -1,3 +1,9 @@
+## Build 351: terrain-sampled modular settlement pavements
+
+- Refines Build350's long pavement slabs into short paired modules, each no longer than the configured 12 m sampling span. Every module is placed at its own sampled terrain height by the existing runtime integration, allowing pavements to follow rolling settlement ground rather than spanning a long segment at one elevation.
+- Preserves street-edge offsets, two-sided coverage, deterministic zebra-crossing intersections, and the shared static-box/material batching path. The module planner is bounded at 2,400 pavement pieces and reports truncation explicitly if a caller lowers its cap.
+- Does not change road widths, road graph, player collision, or vehicle handling. Tests cover subdivision, paired side placement, deterministic crossings, invalid inputs, caps and malformed paths. Target-PC visual review and performance profiling remain outstanding.
+
 ## Build 350: outer-settlement pedestrian streetscape
 
 - Adds continuous two-sided pedestrian pavements to the existing outer-settlement street fabric, offset from each road edge and sized from the authored street width.
