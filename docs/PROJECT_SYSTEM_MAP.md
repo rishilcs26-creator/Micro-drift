@@ -3225,8 +3225,8 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 
 ## Runtime control correction — progressive joystick steering
 
-- Separates joystick longitudinal response from steering response. Throttle remains direct, while steering uses a progressive curve and reaches full lock only near the physical pad edge; mid-travel steering is less abrupt.
+- Separates joystick longitudinal response from steering response. Forward and reverse demand retain their magnitude; reverse is explicitly signalled to the engine instead of accidentally receiving zero throttle. Steering uses a progressive curve and reaches full lock only near the physical pad edge.
 - Sanitizes non-finite axis values and clamps travel/deadzone configuration before normalization. Diagonal thumbstick movement remains radially bounded.
 - Automatic gearbox mode no longer treats a stale manual reverse-gear value as an active reverse command.
-- Adds deterministic unit coverage for progressive left/right steering, throttle, reverse, diagonal bounds and automatic/manual gear interaction.
+- Deterministic unit coverage checks the deadzone, progressive left/right steering, forward/reverse demand, diagonal bounds and automatic/manual gear interaction.
 - This is a code-level control correction; real-device iOS touch validation and target-PC driving verification are still required.
