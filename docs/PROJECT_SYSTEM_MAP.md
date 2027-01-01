@@ -3213,3 +3213,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The existing bounded particle pool, per-particle age/scale attributes, surface response and PC/mobile volumetric shading remain intact.
 - Regression coverage verifies the smoke texture is radial-alpha, attached to the PointsMaterial, and retains the shader configuration hooks.
 - Recording review identified square particles around the car; this change addresses the drift-smoke fallback path. It does not claim to fix the separate broad/flat terrain appearance or vehicle grounding.
+
+
+## Vehicle collision stability repair
+
+- Replaced the one-contact-per-substep static/dynamic obstacle resolver with a bounded four-pass deepest-contact separation loop. Each pass re-queries after moving the chassis, so overlapping corner proxies are separated in sequence rather than repeatedly pinning the car against the first contact.
+- Removed the collision-only steering-dependent yaw kick and lateral escape impulse. These impulses could create repeated yaw injection while the chassis remained in contact; post-impact rotation is now left to tyre forces and driver steering.
+- Exact-on-surface segment normals now oppose incoming velocity, and coincident circle contacts use the opposite velocity direction for deterministic separation.
+- Regression coverage includes overlapping corner contacts, stable heading under straight-ahead impacts, and preservation of normal steering response.
+- This repair addresses collision response stability. It does not yet prove every rendered collider is visible or correctly placed; visual/collider parity remains a separate audit.

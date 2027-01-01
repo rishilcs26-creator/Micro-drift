@@ -531,41 +531,79 @@ export class MacroDriftEngine {
     const colliders=bounds?.colliders;
     if(colliders){
       const radius=c.collisionRadius;
-      let deepestContact=null;
-      const resolve=(nx,nz,depth)=>{
-        if(depth>0&&(!deepestContact||depth>deepestContact.depth))deepestContact={nx,nz,depth};
+      // Resolve a bounded set of overlapping contacts in successive passes.
+      // Re-query after each separation so corners and overlapping proxies cannot
+      // leave the chassis embedded in a second invisible boundary.
+      const maxContactPasses=4;
+      let impactApplied=false;
+      const findDeepestContact=()=>{
+        let deepestContact=null;
+        const resolve=(nx,nz,depth)=>{
+          if(depth>0&&(!deepestContact||depth>deepestContact.depth))deepestContact={nx,nz,depth};
+        };
+        const testSegment=wall=>{
+          const sx=wall.x2-wall.x1,sz=wall.z2-wall.z1;
+          const lengthSq=sx*sx+sz*sz;
+          if(lengthSq<1e-8)return;
+          const t=clamp(((this.x-wall.x1)*sx+(this.z-wall.z1)*sz)/lengthSq,0,1);
+          const px=wall.x1+sx*t,pz=wall.z1+sz*t;
+          let dx=this.x-px,dz=this.z-pz;
+          const distance=Math.hypot(dx,dz),minDistance=radius+(wall.radius||0);
+          if(distance<minDistance){
+            if(distance<1e-7){
+              const inv=1/Math.sqrt(lengthSq);
+              dx=-sz*inv;dz=sx*inv;
+              // Choose the side opposing current motion when exactly on a segment.
+              if(this.vx*dx+this.vz*dz>0){dx=-dx;dz=-dz;}
+            }else{dx/=distance;dz/=distance;}
+            resolve(dx,dz,minDistance-distance);
+          }
+        };
+        const testCircle=obstacle=>{
+          let dx=this.x-obstacle.x,dz=this.z-obstacle.z;
+          const distance=Math.hypot(dx,dz),minDistance=radius+(obstacle.radius||0);
+          if(distance<minDistance){
+            if(distance<1e-7){
+              const speed=Math.hypot(this.vx,this.vz);
+              dx=speed>1e-6?-this.vx/speed:1;dz=speed>1e-6?-this.vz/speed:0;
+            }else{dx/=distance;dz/=distance;}
+            resolve(dx,dz,minDistance-distance);
+          }
+        };
+        if(colliders.spatialGrid){
+          forEachNearbyCollision(colliders.spatialGrid,this.x,this.z,(item,kind)=>kind==='segment'?testSegment(item):testCircle(item));
+        }else{
+          for(const wall of colliders.segments||[])testSegment(wall);
+          for(const obstacle of colliders.circles||[])testCircle(obstacle);
+        }
+        for(const wall of colliders.dynamicSegments||[])testSegment(wall);
+        for(const obstacle of colliders.dynamicCircles||[])testCircle(obstacle);
+        return deepestContact;
       };
-      const applyContact=(nx,nz,depth)=>{
-        // Resolve the deepest contact first. Sequentially resolving every overlapping
-        // capsule at a corner can alternate normals and pin the chassis between rails.
-        const separation=depth+.025;
-        this.x+=nx*separation;this.z+=nz*separation;
+      for(let pass=0;pass<maxContactPasses;pass++){
+        const contact=findDeepestContact();
+        if(!contact)break;
+        const {nx,nz,depth}=contact;
+        this.x+=nx*(depth+.035);this.z+=nz*(depth+.035);
         const into=this.vx*nx+this.vz*nz;
-        if(into<0){
+        if(into<0&&!impactApplied){
+          impactApplied=true;
           const impact=-into;
           this.impactSpeed=Math.max(this.impactSpeed,impact);
-          // Debounce a continuous scrape/contact across physics substeps. A rail
-          // touch is one sustained event, not 120 separate crashes per second.
-          if(this.collisionContactTimer<=0){this.collisionCount++;this.damage=clamp(this.damage+Math.min(.08,impact*.012),0,.45);}
+          if(this.collisionContactTimer<=0){
+            this.collisionCount++;
+            this.damage=clamp(this.damage+Math.min(.08,impact*.012),0,.45);
+          }
           this.collisionContactTimer=1.5;
           const normalX=nx*into,normalZ=nz*into;
           const tangentX=this.vx-normalX,tangentZ=this.vz-normalZ;
           this.vx=tangentX*c.collisionFriction-normalX*c.wallRestitution;
           this.vz=tangentZ*c.collisionFriction-normalZ*c.wallRestitution;
-          // A head-on hit has almost no tangent velocity to carry the car clear.
-          // Redirect a small, bounded share of impact energy sideways so throttle
-          // can carry the player around the obstacle instead of pinning the chassis.
-          // Contact direction relative to the chassis determines which side escapes.
+          this.lastImpact=impact;
+          // Collision response must not inject an arbitrary yaw/sideways impulse.
+          // Natural tyre forces and player steering own yaw after the contact.
           const forwardDot=nx*Math.sin(this.yaw)+nz*Math.cos(this.yaw);
           const rightDot=nx*(-Math.cos(this.yaw))+nz*Math.sin(this.yaw);
-          const escapeSign=Math.abs(rightDot)>.12?Math.sign(rightDot):Math.sign(this.steer||1);
-          const escapeImpulse=Math.min(.85,impact*.24);
-          this.yaw-=escapeSign*Math.min(.22,impact*.075);
-          this.vx+=-Math.cos(this.yaw)*escapeSign*escapeImpulse;
-          this.vz+=Math.sin(this.yaw)*escapeSign*escapeImpulse;
-          this.lastImpact=impact;
-          // Transfer a bounded part of the impact into the four spring-damper units.
-          // The incoming contact normal determines which axle/side takes the load.
           const frontShare=clamp((1-forwardDot)*.5,0,1);
           const rightShare=clamp((1+rightDot)*.5,0,1);
           for(const wheel of this.suspension){
@@ -575,38 +613,7 @@ export class MacroDriftEngine {
             wheel.velocity=clamp(wheel.velocity+impact*contactShare*.16,-2.8,2.8);
           }
         }
-      };
-      const testSegment=wall=>{
-        const sx=wall.x2-wall.x1,sz=wall.z2-wall.z1;
-        const lengthSq=sx*sx+sz*sz;
-        if(lengthSq<1e-8)return;
-        const t=clamp(((this.x-wall.x1)*sx+(this.z-wall.z1)*sz)/lengthSq,0,1);
-        const px=wall.x1+sx*t,pz=wall.z1+sz*t;
-        let dx=this.x-px,dz=this.z-pz;
-        const distance=Math.hypot(dx,dz),minDistance=radius+(wall.radius||0);
-        if(distance<minDistance){
-          if(distance<1e-7){const inv=1/Math.sqrt(lengthSq);dx=-sz*inv;dz=sx*inv;}
-          else{dx/=distance;dz/=distance;}
-          resolve(dx,dz,minDistance-distance);
-        }
-      };
-      const testCircle=obstacle=>{
-        let dx=this.x-obstacle.x,dz=this.z-obstacle.z;
-        const distance=Math.hypot(dx,dz),minDistance=radius+(obstacle.radius||0);
-        if(distance<minDistance){
-          if(distance<1e-7){dx=1;dz=0;}else{dx/=distance;dz/=distance;}
-          resolve(dx,dz,minDistance-distance);
-        }
-      };
-      if(colliders.spatialGrid){
-        forEachNearbyCollision(colliders.spatialGrid,this.x,this.z,(item,kind)=>kind==='segment'?testSegment(item):testCircle(item));
-      }else{
-        for(const wall of colliders.segments||[])testSegment(wall);
-        for(const obstacle of colliders.circles||[])testCircle(obstacle);
       }
-      for(const wall of colliders.dynamicSegments||[])testSegment(wall);
-      for(const obstacle of colliders.dynamicCircles||[])testCircle(obstacle);
-      if(deepestContact)applyContact(deepestContact.nx,deepestContact.nz,deepestContact.depth);
     }
     this.speed=Math.hypot(this.vx,this.vz);
     this.lateralSpeed=lateral;
