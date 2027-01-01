@@ -2837,3 +2837,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Talus fragments now retain their source-outcrop index and normalized radial falloff. Fragment dimensions taper deterministically with distance from the parent rock, keeping larger angular blocks near the outcrop and progressively smaller debris toward the outer scree apron.
 - The size taper is applied before road-envelope clearance and minimum-spacing acceptance, so safety checks use the actual rendered fragment footprint. Terrain-normal conformity, slope rejection, deterministic candidate ordering, spatial instance cells and existing geology material batching remain intact.
 - Regression covers bounded radial falloff, monotonic size taper, source provenance and runtime consumption through the existing instanced mesh scale. Target-PC visual inspection and GPU profiling remain outstanding.
+
+
+## Build 335: continuous mountain forest and alpine ecotones
+
+- Replaced hard altitude cutoffs for conifers, broadleaf trees and alpine scrub with deterministic smoothstep suitability envelopes. Species density now fades progressively across lower and upper elevation bands rather than ending abruptly at fixed contour heights.
+- Each accepted ecology record retains its altitude suitability weight for diagnostics and reproducible density analysis. Existing grove clustering, clearing masks, slope rejection, road-envelope clearance, destination-specific population budgets, deterministic seeds and streamed instance batches remain intact.
+- Regression covers transition bounds, finite suitability, unknown-kind fallback, and candidate-to-height suitability consistency. Target-PC visual inspection and density/GPU profiling remain outstanding.
