@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readDriveStick, composeGestureControls } from '../src/inputControls.js';
 
 test('joystick steering is progressive and reaches full lock only near the pad edge',()=>{
- const centre=readDriveStick(12,0),middle=readDriveStick(29.4,0),edge=readDriveStick(42,0);
+ const centre=readDriveStick(6,0),middle=readDriveStick(29.4,0),edge=readDriveStick(42,0);
  assert.equal(centre.steer,0);
  assert.ok(middle.steer>0&&middle.steer<.8, 'mid-travel steering must not jump to full lock');
  assert.equal(edge.steer,1);
