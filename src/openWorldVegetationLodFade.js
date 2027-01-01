@@ -15,12 +15,13 @@ export function installOpenWorldVegetationLodFade(material){
  const previousCompile=material.onBeforeCompile;
  material.onBeforeCompile=function(shader,renderer){
   if(typeof previousCompile==='function')previousCompile.call(this,shader,renderer);
-  if(!shader||typeof shader.fragmentShader!=='string'||!shader.fragmentShader.includes('#include <dithering_fragment>'))throw new Error('Vegetation LOD shader is missing the dithering fragment insertion point');
+  if(!shader||typeof shader.fragmentShader!=='string'||!shader.fragmentShader.includes('#include <common>')||!shader.fragmentShader.includes('#include <dithering_fragment>'))throw new Error('Vegetation LOD shader is missing a required fragment insertion point');
   shader.uniforms??={};
   shader.uniforms.macroDriftVegetationLodFade={value:0};
   shader.uniforms.macroDriftVegetationLodRole={value:0};
-  const dither='\nfloat macroDriftLodNoise = fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453);\nif (macroDriftVegetationLodRole < 0.5) { if (macroDriftLodNoise < macroDriftVegetationLodFade) discard; } else { if (macroDriftLodNoise >= macroDriftVegetationLodFade) discard; }\n';
-  shader.fragmentShader=shader.fragmentShader.replace('#include <dithering_fragment>','uniform float macroDriftVegetationLodFade;\nuniform float macroDriftVegetationLodRole;'+dither+'\n#include <dithering_fragment>');
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\\nuniform float macroDriftVegetationLodFade;\\nuniform float macroDriftVegetationLodRole;');
+  const dither='\\nfloat macroDriftLodNoise = fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453);\\nif (macroDriftVegetationLodRole < 0.5) { if (macroDriftLodNoise < macroDriftVegetationLodFade) discard; } else { if (macroDriftLodNoise >= macroDriftVegetationLodFade) discard; }\\n';
+  shader.fragmentShader=shader.fragmentShader.replace('#include <dithering_fragment>',dither+'\\n#include <dithering_fragment>');
   this.userData.macroDriftVegetationLodShader=shader;
  };
  const previousCacheKey=material.customProgramCacheKey;
