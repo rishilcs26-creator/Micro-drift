@@ -1,3 +1,9 @@
+## Build 349: layered mountain rock coloration
+
+- Adds deterministic per-vertex geological tint variation to exposed mountain rock strata. Band height, seeded local relief and slope position now contribute subtle warm/cool mineral variation, making adjacent strata distinguishable without introducing extra meshes or draw calls.
+- Wires the generated color attribute into the existing single-batch rock-strata mesh with vertex-colour rendering while retaining the destination mountain rock base color, roughness, zero-metal response, exact terrain-normal contact and existing topology.
+- Adds regressions for color-buffer cardinality, finite bounded color values, seed-dependent variation and runtime material/cache-key wiring. No target-PC visual approval or GPU performance claim is made; inspection on a target PC remains outstanding.
+
 ## Build 348: slope-aware mountain geology contact
 
 - Changes cliff-toe, talus-apron and exposed rock-strata base offsets from vertical-only lifts to small offsets along the exact rendered terrain-facet normal. This keeps geology seated on inclined facets instead of creating avoidable sideways penetration or hovering on steep slopes.
