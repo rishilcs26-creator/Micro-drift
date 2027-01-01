@@ -1361,15 +1361,32 @@ function buildWorld() {
         const pipes=new THREE.InstancedMesh(pipeGeometry,pipeMaterial,drainage.count);
         const pipeTransform=new THREE.Object3D();
         const wallMaterial=mat(0x77766f,.94,0);
+        const wingwallBatch=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),wallMaterial,drainage.count*4);
+        const wingwallPose=new THREE.Object3D();let wingwallIndex=0;
         drainage.culverts.forEach((culvert,index)=>{
           pipeTransform.position.set(culvert.x,culvert.elevation,culvert.z);pipeTransform.rotation.set(0,culvert.yaw,0);pipeTransform.scale.set(culvert.pipeLength,culvert.pipeRadius/.82,culvert.pipeRadius/.82);pipeTransform.updateMatrix();pipes.setMatrixAt(index,pipeTransform.matrix);
           const lateral=culvert.side*(culvert.pipeLength*.5);
           for(const end of [-1,1]){
             const x=culvert.x+Math.cos(culvert.yaw)*lateral*end,z=culvert.z-Math.sin(culvert.yaw)*lateral*end;
             addBox(scene,.72,culvert.wallHeight,culvert.wallWidth,wallMaterial,x,culvert.elevation+.35,z,0,culvert.yaw,0);
+            // Flared wingwalls guide the embankment face into the culvert headwall.
+            for(const side of [-1,1]){
+              const axisX=Math.cos(culvert.yaw),axisZ=-Math.sin(culvert.yaw);
+              const perpX=Math.sin(culvert.yaw),perpZ=Math.cos(culvert.yaw);
+              wingwallPose.position.set(
+                x+axisX*end*.85+perpX*side*1.05,
+                culvert.elevation+.35,
+                z+axisZ*end*.85+perpZ*side*1.05
+              );
+              wingwallPose.rotation.set(0,culvert.yaw+end*side*.35,0);
+              wingwallPose.scale.set(2.2,culvert.wallHeight*.8,.48);
+              wingwallPose.updateMatrix();wingwallBatch.setMatrixAt(wingwallIndex++,wingwallPose.matrix);
+            }
           }
         });
-        pipes.instanceMatrix.needsUpdate=true;pipes.name='full-scale-road-drainage-pipe-sleeves';pipes.castShadow=false;pipes.receiveShadow=true;scene.add(pipes);
+        pipes.instanceMatrix.needsUpdate=true;
+        wingwallBatch.instanceMatrix.needsUpdate=true;wingwallBatch.name='full-scale-culvert-flared-wingwalls';
+        wingwallBatch.castShadow=true;wingwallBatch.receiveShadow=true;scene.add(wingwallBatch);pipes.name='full-scale-road-drainage-pipe-sleeves';pipes.castShadow=false;pipes.receiveShadow=true;scene.add(pipes);
         // Precast annular collars make both culvert mouths read as finished concrete outlets.
         const collarGeometry=new THREE.TorusGeometry(.9,.075,6,14);
         collarGeometry.rotateY(Math.PI/2);
