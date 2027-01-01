@@ -40,12 +40,13 @@ export function distributeBrakeForces({
    const remainingLongitudinal=Math.sqrt(Math.max(0,contactCapacity*contactCapacity-lateralDemand*lateralDemand));
    wheelCapacities[index]=remainingLongitudinal;wheelLateralDemand[index]=lateralDemand;
    wheelDemand[index]=requested*axle.share*loadShare*fade;
-   wheelForces[index]=Math.min(wheelDemand[index]*clamp(safe(pressureScales?.[index],1),0,1),remainingLongitudinal);
+   wheelForceDemand[index]=wheelDemand[index]*clamp(safe(pressureScales?.[index],1),0,1);
+   wheelForces[index]=Math.min(wheelForceDemand[index],remainingLongitudinal);
   }
  }
  return Object.freeze({
   frontBias:bias,effectiveFrontBias,thermalBiasAdjustment,frontAxleFade,rearAxleFade,totalForce:wheelForces.reduce((sum,value)=>sum+value,0),
-  wheelForces:Object.freeze(wheelForces),wheelDemand:Object.freeze(wheelDemand),wheelForceDemand:Object.freeze(wheelForceDemand),
+  wheelForces:Object.freeze(wheelForces),wheelDemand:Object.freeze(wheelDemand),wheelForceDemand:Object.freeze(wheelForceDemand),wheelForceDemand:Object.freeze(wheelForceDemand),
   wheelCapacities:Object.freeze(wheelCapacities),wheelLateralDemand:Object.freeze(wheelLateralDemand),
   wheelFade:Object.freeze(temperatures.map(temp=>clamp(1-Math.max(0,safe(temp,22)-360)/540*.42,.58,1)))
  });
