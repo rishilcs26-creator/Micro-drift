@@ -3191,3 +3191,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The entry module URL carries `build-667-grassup-scope-fix-1` to force clients to fetch the corrected `src/main.js` rather than reuse an older cached module response.
 - The service-worker shell cache advances to `shell-v4`; the existing activation handler removes older `macro-drift-pwa-*` caches.
 - A dedicated regression test checks both guarantees. Existing tabs may need one reload after the updated deployment becomes available.
+
+
+## GrassNormal vegetation scope repair
+
+- A source-level inspection found the roadside grass instancing pass used `grassNormal` without declaring it; the earlier `grassUp` correction did not cover this separate scratch vector.
+- `grassNormal` is initialized once beside `grassUp` at the top of `buildWorld()` and reused for terrain-normal alignment, avoiding per-blade vector allocation.
+- Regression verifies the shared declaration exists in `buildWorld()` and precedes all references. The entry-module URL is cache-busted so deployed clients fetch the corrected module.
