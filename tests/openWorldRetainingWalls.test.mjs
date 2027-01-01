@@ -14,5 +14,15 @@ test('renderer adds a continuous capstone batch above the retaining wall panels'
  assert.match(source,/pose\.position\.set\(wall\.x,wall\.height\+\.08,wall\.z\)/);
  assert.match(source,/pose\.scale\.set\(wall\.width\+\.08,\.16,\.56\)/);
  assert.match(source,/capstones\.instanceMatrix\.needsUpdate=true/);
- assert.match(source,/scene\.add\(panels,piers,capstones\)/);
+ assert.match(source,/scene\.add\(panels,piers,capstones(?:,weepOutlets)?\)/);
+});
+
+test('renderer adds three outward-facing drainage weep outlets per wall panel in one batch',()=>{
+ const source=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(source,/retaining\.segmentCount\*3/);
+ assert.match(source,/const weepOutlets=new THREE\.InstancedMesh/);
+ assert.match(source,/for\(const alongX of \[-\.32,0,\.32\]\)/);
+ assert.match(source,/const faceZ=wall\.side\*\.181/);
+ assert.match(source,/weepOutlets\.instanceMatrix\.needsUpdate=true/);
+ assert.match(source,/scene\.add\(panels,piers,capstones,weepOutlets\)/);
 });
