@@ -1,3 +1,10 @@
+## Build 300: terrain-aligned forest deadwood
+
+- Added deterministic fallen-log placement around mature forest trees, with destination-specific weathered-wood palettes, bounded density and seeded orientation/length variation. Candidate logs are rejected when their endpoints approach road safety envelopes, their midpoint conflicts with destination districts, or sampled terrain is invalid/too steep.
+- Each accepted log samples ground elevation and slope at both ends, retaining endpoint positions so the rendered cylinder follows the local terrain grade rather than floating on a flat datum.
+- Rendering uses one shared cylinder geometry/material and per-cell InstancedMesh batches in the existing 500-metre vegetation streaming path. Logs cast no shadows, receive scene shadows, and add no collision bodies or per-log scene nodes. No production QA/test-car fleet is introduced.
+- Regression covers determinism, destination palettes, bounds, road/district clearances, terrain endpoint alignment, steep/invalid sample rejection, configuration limits and streamed instancing integration. Target-PC visual inspection, GPU profiling and startup-cost measurement remain outstanding.
+
 ## Build 298: wind-responsive forest understory
 
 - Instanced fern fronds now consume the same destination foliage wind uniforms as roadside grass and tree canopies. Low-frequency gust sway and higher-frequency flutter are applied in the vertex shader, with squared height weighting that anchors each frond base and bends the upper leaflets more strongly.
