@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createMountainEcologyPlan} from '../src/openWorldMountainEcology.js';
+import {createMountainEcologyPlan,getMountainEcologyAltitudeSuitability} from '../src/openWorldMountainEcology.js';
 import {distanceToRoadEnvelope} from '../src/openWorldRoadSafety.js';
 const angularSegments=48,radialSegments=8,innerRadius=1000,outerRadius=2600;
 const terrain=Array.from({length:(radialSegments+1)*(angularSegments+1)},(_,i)=>{const r=Math.floor(i/(angularSegments+1)),a=i%(angularSegments+1),radius=innerRadius+(outerRadius-innerRadius)*r/radialSegments,angle=a/angularSegments*Math.PI*2;return[Math.cos(angle)*radius,72+Math.sin(angle*3)*32,Math.sin(angle)*radius];}).flat();
@@ -16,3 +16,6 @@ test('mountain trees and scrub stay clear of mapped road envelopes',()=>{
  for(const item of [...p.conifers,...p.broadleaf,...p.scrub])assert.ok(distanceToRoadEnvelope(item.x,item.z,road)>=16);
 });
 test('rejects malformed mountain road descriptors',()=>assert.throws(()=>createMountainEcologyPlan({...args,roads:[{x:0,z:0}]}),RangeError));
+
+test('mountain species altitude suitability blends smoothly across forest and alpine ecotones',()=>{for(const kind of ['conifer','broadleaf','scrub']){const samples=Array.from({length:301},(_,i)=>getMountainEcologyAltitudeSuitability(kind,i-20));assert.ok(samples.every(v=>Number.isFinite(v)&&v>=0&&v<=1));assert.ok(samples.some(v=>v>0&&v<1),kind+' has transition bands');}assert.equal(getMountainEcologyAltitudeSuitability('conifer',38),0);assert.equal(getMountainEcologyAltitudeSuitability('conifer',54),1);assert.equal(getMountainEcologyAltitudeSuitability('conifer',198),0);assert.equal(getMountainEcologyAltitudeSuitability('unknown',80),0);assert.equal(getMountainEcologyAltitudeSuitability('scrub',NaN),0);});
+test('ecology candidates retain altitude-transition weights for continuous treeline density',()=>{const p=createMountainEcologyPlan({...args,seed:11});for(const item of [...p.conifers,...p.broadleaf,...p.scrub]){assert.ok(item.altitudeSuitability>0&&item.altitudeSuitability<=1);assert.ok(Math.abs(item.altitudeSuitability-getMountainEcologyAltitudeSuitability(item.kind,item.y))<1e-12);}});
