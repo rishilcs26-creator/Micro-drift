@@ -2,6 +2,12 @@
 
 - Adds an optional shared mountain terrain surface plan to riparian sedge/shrub placement. Candidate ground elevation and slope filtering use the exact rendered mountain triangle rather than a finite-difference approximation when the mountain plan is supplied.
 - Wires the active `mountainBelt` plan into the playable-world riparian vegetation planner, preserving the legacy height callback for other callers and retaining stream waterline, road-clearance, deterministic placement and regional instance batching constraints.
+- Adds regression coverage comparing emitted plant elevations and slope eligibility directly with the exact shared triangle sampler, plus runtime wiring and legacy fallback checks. No target-PC visual inspection or GPU performance claim is made; those checks remain outstanding.
+
+## Build 346: exact-facet riparian runtime conformity
+
+- Adds an optional shared mountain terrain surface plan to riparian sedge/shrub placement. Candidate ground elevation and slope filtering use the exact rendered mountain triangle rather than a finite-difference approximation when the mountain plan is supplied.
+- Wires the active `mountainBelt` plan into the playable-world riparian vegetation planner, preserving the legacy height callback for other callers and retaining stream waterline, road-clearance, deterministic placement and regional instance batching constraints.
 - Adds regression coverage for exact facet elevation, slope eligibility, runtime wiring and legacy fallback behavior. No target-PC visual inspection or GPU performance claim is made; those checks remain outstanding.
 
 ## Build 345: runtime wiring for exact mountain stream surfaces
