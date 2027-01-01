@@ -1,3 +1,13 @@
+## Build 317: tyre-moment-driven chassis yaw dynamics
+
+- Replaces the separate kinematic bicycle yaw-rate override with a persistent chassis yaw-rate state driven by the four-corner tyre yaw moment. Steering now creates yaw through front contact-patch slip and lateral tyre force; rear tyre forces naturally oppose established rotation.
+- Corrects contact-point velocity signs for the engine's heading convention: wheel longitudinal velocity includes yaw-rate times lateral offset, while wheel lateral velocity subtracts yaw-rate times longitudinal offset. The chassis yaw moment is the negative of the conventional forward/left planar moment because the engine's positive yaw turns the forward axis toward world +X.
+- Adds an analytic damped yaw-rate integrator for approximately constant tyre moment during each fixed 1/120-second substep. It computes yaw-rate and angular displacement from tyre moment, bounded yaw inertia, and configurable damping. Airborne motion uses stronger angular damping when tyre contact capacity is zero.
+- Derives default yaw inertia from the vehicle mass, wheelbase and track width; optional configuration overrides allow later vehicle-specific calibration. Engine snapshots expose yaw rate, yaw moment and yaw acceleration.
+- Regression covers sign conventions, torque/inertia response, closed-form damping integration, rate limits, front steering yaw, rear-tyre yaw opposition, forward/reverse steering, airborne damping, and the existing 30/60/120 FPS handling matrix.
+- Research basis: Rajamani, *Vehicle Dynamics and Control*, 2nd ed., Chapter 2, yaw moment balance (I_z\dot r=\ell_fF_{yf}-\ell_rF_{yr}); Berntorp & Di Cairano, MERL TR2018-025, local tyre velocities from chassis lateral velocity and yaw rate. The game remains a bounded progressive-force model rather than a measured Pacejka implementation.
+- Target-PC calibration of yaw inertia, damping and tyre cornering stiffness remains outstanding. No map content, vehicle GLBs, wheel geometry, or production QA fleet changes.
+
 ## Build 316: four-corner steering and lateral tyre-force model
 
 - Replaces the single aggregate lateral-force calculation with four independent tyre-frame calculations in the engine's established rear-left, front-left, rear-right, front-right order.
