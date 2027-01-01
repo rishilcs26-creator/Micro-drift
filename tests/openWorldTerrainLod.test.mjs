@@ -485,8 +485,8 @@ test('transient terrain memory budget rejects invalid limits',()=>{
 
 
 test('failed scene application can roll back a staged terrain LOD and retry without losing desired detail',()=>{
- const plan=createRegionalTerrainLodPlan({heightAt,extent:500,chunkSize:500,segments:[32,16,8,4],thresholds:[100,200,300],hysteresis:0});
- const original=plan.getCurrentLod(0),first=plan.updateBudgeted(450,0,{maxBuilds:1});
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:2000,chunkSize:500,segments:[32,16,8,4],thresholds:[600,1200,1800]});
+ const original=plan.getCurrentLod(0),first=plan.updateBudgeted(1750,0,{maxBuilds:1});
  assert.equal(first.length,1);assert.equal(first[0].previousLod,original);assert.notEqual(first[0].lod,original);
  assert.equal(plan.getCurrentLod(0),first[0].lod);
  assert.equal(plan.rollbackChanged(first),1);
