@@ -2320,3 +2320,25 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The inner waterline is held just below the pool surface; the middle and outer rings follow sampled ground, creating a shallow transition from water to exposed bank. Non-finite terrain samples use a bounded finite fallback and are counted in the plan diagnostics.
 - Pool water remains a lightweight shared mesh and retains its existing ripple material. The change affects generated pool-bank geometry only; it does not modify terrain height, road geometry, stream routing, collision, or the player wheel-contact sampler.
 - Regression tests cover deterministic pool selection, three-ring shoreline topology, varied sampled bank elevations, invalid-sample fallback and input validation. Target-PC visual inspection and performance benchmarking remain outstanding.
+
+
+## Build 277: terrain-conforming mountain stream banks
+
+- Mountain stream bank ribbon vertices and rounded stream stones now sample the active destination terrain-height sampler instead of relying on fixed offsets from the water ribbon.
+- Finite stream-relative fallbacks preserve bounded geometry when terrain samples are unavailable or invalid; plan diagnostics report valid and invalid bank/stone samples.
+- Stream path topology, waterfall-sheet generation, bank range indexing, collision boundaries and player wheel-contact logic remain unchanged.
+- Runtime wiring uses the shared terrain sampler and a versioned module URL. Regression covers sampled heights, invalid-sample fallback and finite output.
+
+## Build 278: terrain-conforming pool wet-rock bands
+
+- Pool wet-rock and foam bands now sample active terrain at their individual vertices, following local shoreline grade rather than a flat pool-wide waterline.
+- Invalid samples fall back to finite pool-relative heights and are counted in plan diagnostics.
+- Deterministic ring placement, pool water, ripple material and player physics remain unchanged. Runtime wiring uses the same destination terrain-height sampler as pool-bank generation.
+- Regression covers deterministic geometry, sampled bank heights, invalid fallback and finite positions.
+
+## Build 279: explicit off-road QA coverage
+
+- The isolated 200-agent-per-map QA fleet now tracks off-road spatial cells separately from route/road coverage cells when an agent reports an off-road sample with finite coordinates.
+- Off-road coverage is bounded per agent, included in per-map and per-agent telemetry, and persisted through the existing validated fleet checkpoint schema.
+- Map summaries no longer count off-road cells as route coverage. The fleet's time-sliced scheduler and player-engine isolation are unchanged.
+- Regression covers separate coverage accounting and checkpoint round-trip restoration. This improves telemetry visibility; it does not claim increased exploration until agents actually visit those cells.
