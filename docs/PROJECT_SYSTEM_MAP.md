@@ -2393,3 +2393,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The verge is seated slightly into the shared terrain surface to reduce z-fighting. Invalid samples use a finite fallback and are counted by the pure geometry helper.
 - Asphalt, paved emergency shoulders, road alignment, collision and player wheel-contact logic are unchanged. The change affects the natural roadside transition mesh only.
 - Regression covers per-vertex terrain conformance, varying elevation, invalid-sample fallback and malformed inputs. Target-PC visual inspection and performance profiling remain required.
+
+
+## Build 287: road-earthwork terrain sampler scope repair
+
+- Corrected the road earthwork ribbon integration to resolve the authoritative destination terrain-height callback from `getOpenWorldRuntimeState().terrainHeightSampler` at the point of use. The previous reference to the local `apron` variable crossed its lexical scope and caused startup to fail with `Can't find variable: apron`.
+- Runtime now fails explicitly with a diagnostic error if the authoritative sampler is unavailable rather than attempting to call an out-of-scope value. The sampler is initialized earlier during destination runtime setup.
+- Regression coverage verifies sampler assignment precedes earthwork construction and that the ribbon no longer depends on the local apron binding. Road geometry, terrain elevations, collision and player wheel-contact logic are otherwise unchanged.
+- The repair is not considered live until the updated commit passes the full regression suite and the exact merged commit passes GitHub Pages deployment plus original vehicle GLB delivery verification.

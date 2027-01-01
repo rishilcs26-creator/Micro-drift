@@ -116,7 +116,7 @@ test('road surface elevation profile is initialized in parent scope before every
   assert.equal((main.slice(0,loopStart).match(/const roadSurfaceElevation=/g)||[]).length,1,'one parent-scope profile per world build');
   assert.ok(!main.includes('roadSurfaceLevels'),'old block-scoped identifier must not remain');
   const earthworkBlock=main.slice(loopStart,main.indexOf("// Wide paved emergency shoulders",loopStart));
-  assert.ok(earthworkBlock.includes('conformRoadEarthworkRibbon(outer.positions,apron.heightAt'));
+  assert.ok(earthworkBlock.includes('conformRoadEarthworkRibbon(outer.positions,terrainHeightAt'));
   assert.ok(earthworkBlock.includes('earth.position.y=0'),'terrain-conformed vertices must not receive a second vertical offset');
 });
 
@@ -179,7 +179,7 @@ test('road surface elevation profile is initialized in parent scope before road-
   assert.ok(declaration>=0&&loop>declaration,'road elevation must be initialized before entering the loop');
   const end=main.indexOf('\n  }',loop);
   const roadLoop=main.slice(loop,end);
-  assert.ok(roadLoop.includes('conformRoadEarthworkRibbon(outer.positions,apron.heightAt'));
+  assert.ok(roadLoop.includes('conformRoadEarthworkRibbon(outer.positions,terrainHeightAt'));
   assert.ok(roadLoop.includes('roadSurfaceElevation.emergencyShoulder'));
   assert.ok(roadLoop.includes('roadSurfaceElevation.shoulder'));
   assert.ok(roadLoop.includes('roadSurfaceElevation.asphalt'));

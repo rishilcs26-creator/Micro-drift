@@ -2032,7 +2032,9 @@ function buildWorld() {
       const earthwork=createRoadEarthworkPlan([{points:path.points,width:path.width,closed:path.closed}])[0];
       if(earthwork){
         const outer=buildTrackRibbon(path.points,earthwork.outerWidth,path.closed);
-        const conformed=conformRoadEarthworkRibbon(outer.positions,apron.heightAt,{offset:-.105});
+        const terrainHeightAt=getOpenWorldRuntimeState().terrainHeightSampler;
+        if(typeof terrainHeightAt!=='function')throw new Error('Authoritative open-world terrain sampler is unavailable for road earthworks.');
+        const conformed=conformRoadEarthworkRibbon(outer.positions,terrainHeightAt,{offset:-.105});
         const outerGeometry=new THREE.BufferGeometry();
         outerGeometry.setAttribute('position',new THREE.Float32BufferAttribute(conformed.positions,3));
         outerGeometry.setAttribute('uv',new THREE.Float32BufferAttribute(outer.uvs,2));
