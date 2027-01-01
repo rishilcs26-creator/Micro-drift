@@ -1,3 +1,9 @@
+## Build 367: industrial rooftop mechanical plant
+
+- Adds deterministic paired HVAC housings and a raised exhaust stack to workshop, mechanic and garage roofs. Placement follows each building's local orientation and scales with building height and footprint.
+- Roof units use shared materials and the existing streamed static architecture detail batch; no collision, road, traffic or vehicle handling changes. The planner filters malformed/undersized buildings and enforces a bounded per-cell count.
+- Regression tests cover deterministic supported-building filtering, paired unit offsets, roof clearance, exhaust dimensions, caps, malformed records and runtime integration. Target-PC visual inspection and frame-time profiling remain outstanding.
+
 ## Build 365: workshop and garage service-bay aprons
 
 - Adds deterministic paved service aprons in front of workshop and garage building bays, with paired alignment markings and protective bollards. The planner filters supported building kinds and rejects malformed or undersized sites.
