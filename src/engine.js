@@ -363,7 +363,7 @@ export class MacroDriftEngine {
     const predictedBrakeDecel=Math.min(c.brakeForce*this.brake/Math.max(c.mass,.01),Math.max(0,surfaceMu*9.81));
     const predictedLongitudinalAcceleration=(driveForce+launchAssist-drag-rolling)/c.mass
       -Math.sign(longitudinal)*(predictedBrakeDecel+engineBrakeForce/c.mass);
-    const brakeLoads=distributeDynamicWheelLoads(predictedLongitudinalAcceleration,yawRate*longitudinal,{
+    const brakeLoads=distributeDynamicWheelLoads(predictedLongitudinalAcceleration,-yawRate*longitudinal,{
       wheelbase:c.wheelbase,trackWidth:.96,cgHeight:.34,gravity:9.81
     });
     this.brakeCoolingFactors=sampleFourWheelBrakeCooling({speed:Math.abs(longitudinal),wheelSpeeds:Array(4).fill(this.wheelRpm),temperatures:this.brakeTemperature,baseCooling:this.config.brakeCooling,airborne:this.airborne});
@@ -424,7 +424,7 @@ export class MacroDriftEngine {
     // 2C: load-sensitive tyre forces. Each tyre contributes grip according to
     // its suspension load; the combined force is capped by the selected surface.
     const handbrakeMu=c.driftGrip+(c.maxLateralGrip-c.driftGrip)*this.driftGripBlend;
-    const lateralAcceleration=yawRate*longitudinal;
+    const lateralAcceleration=-yawRate*longitudinal;
     const baseDynamicLoads=distributeDynamicWheelLoads(longitudinalAcceleration,lateralAcceleration,{wheelbase:c.wheelbase,trackWidth:.96,cgHeight:.34,gravity:9.81});
     const aerodynamicLoad=applyAerodynamicDownforce(baseDynamicLoads,longitudinal,{mass:c.mass,coefficient:c.aerodynamicDownforceCoefficient??.00055,frontBalance:c.aerodynamicFrontBalance??.44,maxLoadFraction:c.aerodynamicMaxLoadFraction??.35});
     // Use the already predicted brake-allocation load target on pedal onset so
