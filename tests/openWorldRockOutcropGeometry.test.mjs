@@ -36,3 +36,19 @@ test('variable ring counts retain ordered strata from base to crown',()=>{
  }
  for(let i=1;i<ringHeights.length;i++)assert.ok(ringHeights[i]>ringHeights[i-1]);
 });
+
+test('fractured weathering seams create narrow radial notches and darker mineral channels',()=>{
+ const data=createOpenWorldRockOutcropGeometryData({seed:29,radialSegments:20,ringCount:6});
+ let notchedRings=0;
+ for(let ring=0;ring<data.ringCount;ring++){
+  const radii=[],luminance=[];
+  for(let i=0;i<data.radialSegments;i++){
+   const v=ring*data.radialSegments+i,px=data.positions[v*3],pz=data.positions[v*3+2];
+   radii.push(Math.hypot(px,pz));
+   const c=data.colors.slice(v*3,v*3+3);luminance.push(c[0]*.2126+c[1]*.7152+c[2]*.0722);
+  }
+  const sorted=[...radii].sort((a,b)=>a-b),median=sorted[Math.floor(sorted.length/2)],minIndex=radii.indexOf(Math.min(...radii));
+  if(radii[minIndex]<median*.88&&luminance[minIndex]<luminance.reduce((a,b)=>a+b,0)/luminance.length*.9)notchedRings++;
+ }
+ assert.ok(notchedRings>=3,'multiple strata should carry darkened fracture channels');
+});
