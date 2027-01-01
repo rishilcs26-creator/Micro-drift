@@ -423,7 +423,13 @@ export class MacroDriftEngine {
     const lateralAcceleration=yawRate*longitudinal;
     const baseDynamicLoads=distributeDynamicWheelLoads(longitudinalAcceleration,lateralAcceleration,{wheelbase:c.wheelbase,trackWidth:.96,cgHeight:.34,gravity:9.81});
     const aerodynamicLoad=applyAerodynamicDownforce(baseDynamicLoads,longitudinal,{mass:c.mass,coefficient:c.aerodynamicDownforceCoefficient??.00055,frontBalance:c.aerodynamicFrontBalance??.44,maxLoadFraction:c.aerodynamicMaxLoadFraction??.35});
-    const loadTransfer=stepSuspensionLoadTransfer(aerodynamicLoad.loads,this.suspension.map(wheel=>wheel.dynamicLoad),dt,{timeConstant:c.suspensionLoadTransferTimeConstant??.012});
+    // Use the already predicted brake-allocation load target on pedal onset so
+    // the front axle gains braking capacity without waiting for brake pressure
+    // and suspension response to settle over later substeps.
+    const brakeLoadTarget=this.brakeTarget>.05
+      ?applyAerodynamicDownforce(brakeLoads,longitudinal,{mass:c.mass,coefficient:c.aerodynamicDownforceCoefficient??.00055,frontBalance:c.aerodynamicFrontBalance??.44,maxLoadFraction:c.aerodynamicMaxLoadFraction??.35}).loads
+      :aerodynamicLoad.loads;
+    const loadTransfer=stepSuspensionLoadTransfer(brakeLoadTarget,this.suspension.map(wheel=>wheel.dynamicLoad),dt,{timeConstant:c.suspensionLoadTransferTimeConstant??.012});
     const dynamicLoads=loadTransfer.shares;
     this.suspensionLoadTransferError=loadTransfer.settlingError;
     this.aerodynamicDownforceLoad=aerodynamicLoad.loadFraction;
