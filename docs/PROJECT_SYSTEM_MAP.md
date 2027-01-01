@@ -1,3 +1,14 @@
+## Build 316: four-corner steering and lateral tyre-force model
+
+- Replaces the single aggregate lateral-force calculation with four independent tyre-frame calculations in the engine's established rear-left, front-left, rear-right, front-right order.
+- Computes each contact-patch velocity from chassis longitudinal/lateral velocity plus yaw-rate contributions at the wheel's longitudinal and lateral offsets. Front tyre velocities are transformed into their steered wheel frames; rear wheels retain zero steer angle.
+- Calculates per-corner slip angle and progressive lateral force using that corner's dynamic normal-load share and the remaining lateral capacity from the existing combined-slip friction-circle solver. The four lateral force components are projected back into chassis lateral acceleration.
+- Reports each corner's local slip angle, lateral force and grip utilization, plus aggregate lateral force and a diagnostic yaw moment. Corner slip angles feed the existing per-wheel tyre stress/wear/thermal path on the next physics step.
+- The aggregate chassis yaw-rate model remains kinematic in this milestone: the diagnostic yaw moment is exposed for validation but is not yet integrated into yaw acceleration. The force model also retains the current progressive saturation law; this is not a Pacejka-calibrated tyre model. Coefficients and target-PC handling require calibration.
+- Tests cover symmetric baseline behaviour, front steering geometry, yaw-induced corner velocity differences, per-wheel combined-slip capacity, load transfer, airborne/zero-grip behaviour, reverse and invalid inputs, engine snapshot telemetry, and tyre-stress propagation.
+- Research basis: Rajamani, *Vehicle Dynamics and Control*, 2nd ed., Chapter 2 (wheel slip angles from front steering angle and local wheel velocity; front/rear lateral forces and yaw moment); Berntorp & Di Cairano, MERL TR2018-025 (per-axle slip angles from lateral velocity and yaw rate); SAE/vehicle dynamics literature on combined longitudinal/lateral tyre slip. See the references in this build's research review.
+- No map content, original vehicle GLB, wheel geometry, production QA fleet, or rendering asset is changed.
+
 ## Build 315: physics-driven visual wheel rotation
 
 - Connects the four independent wheel angular velocities introduced in Build314 to the existing four validated visual wheel pivots. The wheel presentation module now advances each pivot by its own signed angular velocity multiplied by frame delta, rather than rotating all wheels from chassis speed magnitude.
