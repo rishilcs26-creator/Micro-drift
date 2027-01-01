@@ -157,8 +157,8 @@ import { buildRoadDelineators, createRoadDelineatorPlan } from './roadDelineator
 import { buildRoadBarriers, createRoadBarrierPlan } from './openWorldRoadInfrastructure.js?v=full-scale-road-infrastructure-1';
 import { createOpenWorldBarrierColliders } from './openWorldBarrierCollision.js?v=road-safety-barrier-colliders-1';
 import { createRoadEarthworkPlan, conformRoadEarthworkRibbon } from './openWorldRoadEarthworks.js?v=build-284-terrain-conforming-road-verges-1';
-import { createOpenWorldRoadCuttingPlan } from './openWorldRoadCuttings.js?v=full-scale-road-cuttings-1';
-import { createRoadCutGeologyPlan } from './roadCutGeology.js?v=build-285-terrain-locked-road-cut-geology-1';
+import { createOpenWorldRoadCuttingPlan } from './openWorldRoadCuttings.js?v=build-286-shared-road-cut-profile-1';
+import { createRoadCutGeologyPlan } from './roadCutGeology.js?v=build-286-shared-road-cut-profile-1';
 import { createRoadDrainagePlan, createRoadDrainageOutletPlan } from './openWorldRoadDrainage.js?v=build-273-culvert-outlet-aprons-1';
 import { createRoadRunoffPlan } from './openWorldRunoffChannels.js?v=build-274-paired-terrain-conforming-swales-1';
 import { createRoadReflectorPlan } from './openWorldRoadReflectors.js?v=full-scale-road-reflectors-1';
