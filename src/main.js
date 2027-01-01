@@ -152,6 +152,7 @@ import { createOpenWorldPropertyDrivewayPlan } from './openWorldPropertyDriveway
 import { createOpenWorldSettlementStreetscape } from './openWorldSettlementStreetscape.js?v=build-350-pedestrian-network-1';
 import { createOpenWorldSettlementLightingPlan } from './openWorldSettlementLighting.js?v=build-353-settlement-lighting-1';
 import { createOpenWorldSettlementFurniturePlan } from './openWorldSettlementFurniture.js?v=build-354-settlement-furniture-1';
+import { createOpenWorldSettlementBusShelterPlan } from './openWorldSettlementBusShelters.js?v=build-374-settlement-bus-shelters-1';
 import { createOpenWorldSettlementDrainagePlan } from './openWorldSettlementDrainage.js?v=build-356-settlement-drainage-1';
 import { createOpenWorldSettlementParkingPlan } from './openWorldSettlementParking.js?v=build-357-settlement-curbside-parking-1';
 import { createOpenWorldSettlementMarketStallPlan } from './openWorldSettlementMarketStalls.js?v=build-359-settlement-market-stalls-1';
@@ -2567,6 +2568,34 @@ function buildWorld() {
       fixtureCount:settlementLighting.fixtureCount,truncated:settlementLighting.truncated
     };
     // Paired benches and litter bins add usable pedestrian-scale detail without dynamic scene objects.
+    const settlementBusShelters=createOpenWorldSettlementBusShelterPlan(openWorldLayout.settlementFabric?.paths||[]);
+    const busShelterRoof=mat(0x46565b,.58,.36),busShelterFrame=mat(0x343b3d,.62,.3);
+    const busShelterGlass=mat(0x6c8c91,.22,.52),busShelterSeat=mat(0x70543a,.82,.08);
+    for(const shelter of settlementBusShelters.shelters){
+      const ground=sampleOpenWorldGroundHeight(shelter.x,shelter.z),base=Number.isFinite(ground)?ground:0;
+      const c=Math.cos(shelter.yaw),s=Math.sin(shelter.yaw);
+      const point=(across,along)=>[shelter.x+across*c+along*s,shelter.z-across*s+along*c];
+      const [roofX,roofZ]=point(0,0);
+      addBox(scene,shelter.roofWidth,.18,shelter.roofDepth,busShelterRoof,roofX,base+shelter.poleHeight,roofZ,0,shelter.yaw,0);
+      for(const across of [-shelter.roofWidth*.43,shelter.roofWidth*.43]){
+        for(const along of [-shelter.roofDepth*.42,shelter.roofDepth*.42]){
+          const [px,pz]=point(across,along);
+          addBox(scene,.14,shelter.poleHeight-.18,.14,busShelterFrame,px,base+(shelter.poleHeight-.18)*.5,pz,0,shelter.yaw,0);
+        }
+      }
+      const [backX,backZ]=point(0,-shelter.roofDepth*.42);
+      addBox(scene,shelter.roofWidth*.82,shelter.poleHeight*.68,.08,busShelterGlass,
+        backX,base+shelter.poleHeight*.53,backZ,0,shelter.yaw,0);
+      const [seatX,seatZ]=point(0,shelter.roofDepth*.18);
+      addBox(scene,shelter.seatLength,.12,.46,busShelterSeat,seatX,base+.5,seatZ,0,shelter.yaw,0);
+      addBox(scene,shelter.seatLength,.42,.1,busShelterSeat,
+        seatX-c*.18,base+.76,seatZ+s*.18,0,shelter.yaw,0);
+      const [signX,signZ]=point(shelter.roofWidth*.38,-shelter.roofDepth*.44);
+      addBox(scene,.72,.9,.12,busShelterFrame,signX,base+shelter.poleHeight-.55,signZ,0,shelter.yaw,0);
+    }
+    getOpenWorldRuntimeState().settlementBusShelterReport={
+      shelterCount:settlementBusShelters.shelterCount,truncated:settlementBusShelters.truncated
+    };
     const settlementFurniture=createOpenWorldSettlementFurniturePlan(openWorldLayout.settlementFabric?.paths||[]);
     const settlementBenchMaterial=mat(0x594333,.78,.12),settlementBenchMetalMaterial=mat(0x30363a,.7,.35);
     const settlementBinMaterial=mat(0x46524b,.82,.08);
