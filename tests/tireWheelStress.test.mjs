@@ -56,3 +56,11 @@ test('engine exposes four finite per-wheel stress records after physics integrat
   assert.ok(wheel.wheelSlipRatio>=0&&wheel.wheelSlipRatio<=3);
  }
 });
+
+test('measured four-corner slip angles override aggregate tyre stress angle',()=>{
+ const stress=samplePerWheelTireStress({
+  loads:[.25,.25,.25,.25],surfaceMu:[1,1,1,1],mass:1200,
+  slipAngle:.3,wheelSlipAngles:[-.12,.24,-.36,.48]
+ });
+ assert.deepEqual(stress.map(wheel=>wheel.slipAngle),[-.12,.24,-.36,.48]);
+});

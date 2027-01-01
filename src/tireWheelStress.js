@@ -4,7 +4,7 @@ const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 const finite=(v,f)=>Number.isFinite(v)?v:f;
 export function samplePerWheelTireStress({
  driveForces=[],brakeForces=[],loads=[],surfaceMu=[],mass=1200,gravity=9.81,
- wheelSlipRatio=0,wheelKinematicSlipRatios=[],slipAngle=0,brake=0
+ wheelSlipRatio=0,wheelKinematicSlipRatios=[],wheelSlipAngles=[],slipAngle=0,brake=0
 }={}){
  const safeMass=clamp(finite(mass,1200),100,10000);
  const safeGravity=clamp(finite(gravity,9.81),1,30);
@@ -30,7 +30,8 @@ export function samplePerWheelTireStress({
   const localSlipRatio=Math.max(aggregateSlip*driveShare,forceSlip,kinematicSlip);
   // Lighter-loaded corners have less lateral force reserve for the same chassis slip.
   const lateralSensitivity=clamp(Math.sqrt(.25/load),.8,1.25);
-  const localSlipAngle=clamp(aggregateAngle*lateralSensitivity,-1.8,1.8);
+  const measuredSlipAngle=finite(wheelSlipAngles[index],NaN);
+  const localSlipAngle=clamp(Number.isFinite(measuredSlipAngle)?measuredSlipAngle:aggregateAngle*lateralSensitivity,-1.8,1.8);
   const localBrake=clamp(Math.max(pedalBrake*.12,braking/capacity),0,1);
   return Object.freeze({
    load,frictionCapacity:capacity,longitudinalUtilisation:utilisation,
