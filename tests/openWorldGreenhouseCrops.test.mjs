@@ -30,5 +30,5 @@ test('runtime integrates transparent glazing and greenhouse crop rows',async()=>
  const {readFile}=await import('node:fs/promises');
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.ok(main.includes('createOpenWorldGreenhouseCropPlan'));
- assert.ok(main.includes('transmission:.2'));assert.ok(main.includes('greenhouseCropLeaf'));
+ assert.ok(main.includes('opacity:1'));assert.ok(main.includes('transmission:.18'));assert.ok(main.includes('greenhouseCropLeaf'));
 });
