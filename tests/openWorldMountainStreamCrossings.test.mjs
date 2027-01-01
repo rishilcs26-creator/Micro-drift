@@ -49,7 +49,7 @@ test('respects crossing budget and remains deterministic for fixed terrain paths
  const p=createMountainStreamCrossingPlan({...args,paths:[longPath],roads,maxCrossings:3});
  assert.equal(p.candidateCount,8);
  assert.equal(p.crossingCount,3);
- assert.deepEqual(p,createMountainStreamCrossingPlan({...args,roads,maxCrossings:3}));
+ assert.deepEqual(p,createMountainStreamCrossingPlan({...args,paths:[longPath],roads,maxCrossings:3}));
  assert.equal(createMountainStreamCrossingPlan({...args,maxCrossings:0}).crossingCount,0);
 });
 
