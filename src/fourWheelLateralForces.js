@@ -8,7 +8,7 @@ const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 export function calculateFourWheelLateralForces({
  longitudinalSpeed=0,lateralSpeed=0,yawRate=0,steerAngle=0,
  wheelbase=1.35,trackWidth=.96,mass=1.15,corneringStiffness=6,
- wheelLoads=[.25,.25,.25,.25],wheelLateralCapacities=[],
+ wheelLoads=[.25,.25,.25,.25],wheelLateralCapacities=[],wheelLongitudinalForces=[],
  gravity=9.81,airborne=false
 }={}){
  const longitudinal=clamp(finite(longitudinalSpeed,0),-150,150);
@@ -41,22 +41,29 @@ export function calculateFourWheelLateralForces({
   const result=calculateProgressiveLateralForce(localLateral,{
    mass:wheelMass,corneringStiffness:stiffness,effectiveMu,gravity:g
   });
-  const chassisLateralForce=result.force*Math.cos(corner.steer);
+  const wheelLongitudinalForce=finite(wheelLongitudinalForces?.[index],0);
+  const chassisLongitudinalForce=wheelLongitudinalForce*Math.cos(corner.steer)-result.force*Math.sin(corner.steer);
+  const chassisLateralForce=wheelLongitudinalForce*Math.sin(corner.steer)+result.force*Math.cos(corner.steer);
   const slipAngle=-Math.atan2(localLateral,Math.max(.5,Math.abs(localLongitudinal)));
   return Object.freeze({
    name:corner.name,load:loadShare,localLongitudinalSpeed:localLongitudinal,
    localLateralSpeed:localLateral,slipAngle,localLateralForce:result.force,
-   chassisLateralForce,gripLimit:capacity,utilization:result.utilization,
-   yawMoment:-(corner.longitudinal*chassisLateralForce+corner.lateral*result.force*Math.sin(corner.steer))
+   wheelLongitudinalForce,chassisLongitudinalForce,chassisLateralForce,gripLimit:capacity,utilization:result.utilization,
+   yawMoment:-(corner.longitudinal*chassisLateralForce-corner.lateral*chassisLongitudinalForce)
   });
  });
  const lateralForce=wheels.reduce((sum,wheel)=>sum+wheel.chassisLateralForce,0);
+ const chassisLongitudinalForce=wheels.reduce((sum,wheel)=>sum+wheel.chassisLongitudinalForce,0);
+ const longitudinalForceCorrection=wheels.reduce((sum,wheel)=>sum+wheel.chassisLongitudinalForce-wheel.wheelLongitudinalForce,0);
  const yawMoment=wheels.reduce((sum,wheel)=>sum+wheel.yawMoment,0);
  return Object.freeze({
-  lateralForce,yawMoment,
+  lateralForce,chassisLongitudinalForce,longitudinalForceCorrection,yawMoment,
   wheels:Object.freeze(wheels),
   wheelSlipAngles:Object.freeze(wheels.map(wheel=>wheel.slipAngle)),
   wheelLateralForces:Object.freeze(wheels.map(wheel=>wheel.localLateralForce)),
+  wheelLongitudinalForces:Object.freeze(wheels.map(wheel=>wheel.wheelLongitudinalForce)),
+  wheelChassisLongitudinalForces:Object.freeze(wheels.map(wheel=>wheel.chassisLongitudinalForce)),
+  wheelChassisLateralForces:Object.freeze(wheels.map(wheel=>wheel.chassisLateralForce)),
   wheelLateralUtilization:Object.freeze(wheels.map(wheel=>wheel.utilization))
  });
 }
