@@ -10,6 +10,7 @@ test('regional terrain LOD covers the complete map with bounded power-of-two chu
  assert.deepEqual(plan.segments,[32,16,8,4]);
  assert.ok(plan.chunks.every(c=>c.surfaceVertexCount===(c.segments+1)**2));
  assert.ok(plan.chunks.every(c=>c.terrainCoarseHeight.length===c.vertexCount));
+ assert.ok(plan.chunks.every(c=>c.terrainCoarseNormal.length===c.positions.length));
  assert.ok(plan.chunks.every(c=>Array.from(c.terrainCoarseHeight).every(Number.isFinite)));
  assert.ok(plan.chunks.every(c=>c.vertexCount===c.surfaceVertexCount+4*(c.segments+1)));
  assert.ok(plan.chunks.every(c=>c.skirtDepth===32));
@@ -211,7 +212,7 @@ test('terrain LOD adjacency audit exposes multi-level jumps for coarse chunk lay
 test('terrain LOD byte budget skips oversized replacements while building affordable chunks',()=>{
  const plan=createRegionalTerrainLodPlan({heightAt,extent:2000,chunkSize:500,segments:[32,16,8,4],thresholds:[600,1200,1800]});
  const batch=plan.updateBudgeted(1750,0,{maxBuilds:64,maxBuildBytes:2500});
- const bytes=batch.reduce((sum,chunk)=>sum+chunk.positions.byteLength*2+chunk.terrainCoarseHeight.byteLength+chunk.indices.byteLength,0);
+ const bytes=batch.reduce((sum,chunk)=>sum+chunk.positions.byteLength*2+chunk.terrainCoarseNormal.byteLength+chunk.terrainCoarseHeight.byteLength+chunk.indices.byteLength,0);
  assert.ok(batch.length>0,'affordable coarse replacements should still progress');
  assert.ok(batch.every(chunk=>chunk.segments===4),'high-detail replacements must be deferred when they exceed the byte budget');
  assert.ok(bytes<=2500,'actual newly built geometry must stay inside the byte budget');
@@ -390,7 +391,7 @@ test('128-segment near-field chunks fit the production rebuild budget with norma
  const bytes=changed.reduce((sum,chunk)=>sum+chunk.positions.byteLength*2+chunk.terrainCoarseHeight.byteLength+chunk.indices.byteLength,0);
  assert.ok(bytes<=budget,'position, normal and index buffers fit the configured budget');
  assert.equal(plan.getStats().lastUpdate.budgetBlocked,false);
- assert.equal(plan.getStats().maxChunkGeometryBytes,(129*129+4*129)*3*4*2+(129*129+4*129)*4+(128*128*6+4*128*6)*4);
+ assert.equal(plan.getStats().maxChunkGeometryBytes,(129*129+4*129)*3*4*3+(129*129+4*129)*4+(128*128*6+4*128*6)*4);
 });
 
 test('high-fidelity terrain accepts 256-segment near-field chunks and preserves exact sampler heights',()=>{
@@ -409,7 +410,7 @@ test('high-fidelity terrain accepts 256-segment near-field chunks and preserves 
 });
 
 
-test('fine terrain morph targets reproduce the next-coarser triangle surface exactly',()=>{
+test('fine terrain morph targets reproduce the next-coarser triangle surface and normals exactly',()=>{
  const plan=createRegionalTerrainLodPlan({heightAt,extent:500,chunkSize:500,segments:[32,16,8,4],thresholds:[300,700,1200]});
  for(const chunk of plan.chunks){
   if(chunk.lod===3)continue;
