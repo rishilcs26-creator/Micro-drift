@@ -1,3 +1,10 @@
+## Build 382: rural roadside utility distribution lines
+
+- Adds deterministic wooden utility poles along eligible long open-world road segments, with galvanized crossarms, three ceramic insulators, occasional distribution transformers and sagged three-conductor overhead wires.
+- Pole placement alternates road sides deterministically, stays beyond the shoulder with endpoint clearance, and uses terrain-sampled bases. Poles, arms, braces, insulators and transformers are bounded instanced batches; all wire spans share one line geometry.
+- Infrastructure is visual-only: no collision bodies, road graph changes, traffic actors or vehicle physics changes. A hard 144-pole cap bounds geometry and wire vertices per map.
+- Regression coverage checks deterministic planning, road clearance, inherited orientation, valid bounded spans, caps, malformed inputs and renderer integration. Target-PC visual inspection, wire visibility and frame-time/GPU profiling remain outstanding.
+
 ## Runtime visual correction — terrain-aware tire spray and soft particle edges
 
 - Replaces square default point sprites in wet-weather tire spray with a shared radial-alpha CanvasTexture, preserving the bounded 64-particle pool and its existing weather/speed emission gate.
@@ -2601,7 +2608,21 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Fixed a cached-GLTF lifecycle hazard: Three.js `Object3D.clone(true)` duplicates the hierarchy but normally shares mesh geometry and material references with the cached source scene. Vehicle cleanup disposes mounted resources, so later garage swaps or retries could inherit disposed cached materials.
 - Original GLB preparation now clones mesh geometry and each material (including material arrays) per mounted vehicle. Embedded GLB texture maps and authored material parameters remain assigned; the cached source material is not mutated or disposed by an individual vehicle instance.
 - Updated the regression contract to assert per-instance material ownership, retained embedded maps and unchanged cached source material. Full workflow validation and exact-commit Pages deployment remain required.
-\n\n## Build 613 — original vehicle runtime diagnostics\n\n- Expanded `window.__macroDriftRuntime.snapshot().vehicleAsset` to expose the selected vehicle ID, load status, exact loader error, fallback reason, measured fitted dimensions and full asset/runtime diagnostics. This makes HTTP, parse, fit and wheel-recovery failures inspectable from the browser console instead of collapsing into a generic backup-vehicle toast.\n- The player-facing fallback toast now points to runtime diagnostics; it still preserves the complete drivable procedural fallback and does not block session startup.\n- Added a regression contract for the exposed diagnostic payload and fallback notice. Browser-level asset rendering remains a separate validation requirement.\n\n\n## Build 614 — browser cache invalidation for vehicle fixes\n\n- Bumped the `referenceVehicleModels.js` import URL for the per-instance geometry/material ownership fix, preventing a cached pre-Build-612 module from being reused.\n- Bumped the main entry module URL for Build 613 runtime diagnostics and Build 614. This is important because the service worker fetches scripts network-first but browsers can still reuse an unchanged module URL from their HTTP/module cache.\n- Added regression assertions for both cache-busting tokens.\n
+
+
+## Build 613 — original vehicle runtime diagnostics
+
+- Expanded `window.__macroDriftRuntime.snapshot().vehicleAsset` to expose the selected vehicle ID, load status, exact loader error, fallback reason, measured fitted dimensions and full asset/runtime diagnostics. This makes HTTP, parse, fit and wheel-recovery failures inspectable from the browser console instead of collapsing into a generic backup-vehicle toast.
+- The player-facing fallback toast now points to runtime diagnostics; it still preserves the complete drivable procedural fallback and does not block session startup.
+- Added a regression contract for the exposed diagnostic payload and fallback notice. Browser-level asset rendering remains a separate validation requirement.
+
+
+## Build 614 — browser cache invalidation for vehicle fixes
+
+- Bumped the `referenceVehicleModels.js` import URL for the per-instance geometry/material ownership fix, preventing a cached pre-Build-612 module from being reused.
+- Bumped the main entry module URL for Build 613 runtime diagnostics and Build 614. This is important because the service worker fetches scripts network-first but browsers can still reuse an unchanged module URL from their HTTP/module cache.
+- Added regression assertions for both cache-busting tokens.
+
 
 ## Build 615 — post-deployment original vehicle asset verification
 

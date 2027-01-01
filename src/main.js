@@ -197,6 +197,7 @@ import { createOpenWorldBridgeColliders } from './openWorldBridgeCollision.js?v=
 import { buildRoadsideLighting, createRoadsideLightingPlan } from './roadsideLighting.js?v=track-markings-1&build-489-shared-lamp-plan-1';
 import { createOpenWorldRoadsideLampColliders } from './openWorldRoadsideLampCollision.js?v=build-489-roadside-lamp-collisions-1';
 import { buildRoadDelineators, createRoadDelineatorPlan } from './roadDelineators.js?v=track-markings-1&build-576-shared-delineator-plan-1';
+import { createOpenWorldUtilityLinePlan } from './openWorldUtilityLines.js?v=build-382-roadside-utility-lines-1';
 import { buildRoadBarriers, createRoadBarrierPlan } from './openWorldRoadInfrastructure.js?v=full-scale-road-infrastructure-1';
 import { createOpenWorldBarrierColliders } from './openWorldBarrierCollision.js?v=road-safety-barrier-colliders-1';
 import { createRoadEarthworkPlan, conformRoadEarthworkRibbon } from './openWorldRoadEarthworks.js?v=build-284-terrain-conforming-road-verges-1';
@@ -3096,6 +3097,43 @@ function buildWorld() {
   const delineatorPlan=createRoadDelineatorPlan(trackData.roads);
   if(openWorldLayout)getOpenWorldCollisionRegistries().OPEN_WORLD_ROAD_DELINEATOR_COLLIDERS=createOpenWorldRoadReflectorColliders({posts:delineatorPlan},{radius:.24,maxPosts:160});
   buildRoadDelineators({roads:trackData.roads,plan:delineatorPlan,accent:map.accent,addBox:(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>addBox(scene,w,h,d,material,x,y,z,rx,ry,rz),mat});
+  // Build 382: rural roadside utility poles and sagged overhead distribution wires.
+  // The bounded plan stays outside the shoulder; structural pieces are instanced and all wires share one line batch.
+  if(openWorldLayout){
+    const utilityPlan=createOpenWorldUtilityLinePlan(trackData.roads,{maxPoles:144,spacing:42,minRoadLength:72,roadsideOffset:3.1,endClearance:10,seed:Number.isFinite(map.seed)?map.seed:1});
+    if(utilityPlan.poleCount){
+      const poleWood=mat(0x594735,.92,.02),poleSteel=mat(0x485158,.58,.42),poleInsulator=mat(0x9ca5a2,.28,.36),poleTransformer=mat(0x596166,.52,.42);
+      const shaftMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(.26,8.25,.26),poleWood,utilityPlan.poleCount);
+      const armMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(2.55,.16,.2),poleSteel,utilityPlan.poleCount);
+      const braceMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(.11,.82,.11),poleSteel,utilityPlan.poleCount*2);
+      const insulatorMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(.19,.3,.19),poleInsulator,utilityPlan.poleCount*3);
+      const transformerPoles=utilityPlan.poles.map((pole,index)=>({pole,index})).filter(item=>item.index%7===3);
+      const transformerMesh=new THREE.InstancedMesh(new THREE.CylinderGeometry(.38,.42,1.05,10),poleTransformer,transformerPoles.length);
+      const transform=new THREE.Object3D();
+      const poleGrounds=utilityPlan.poles.map(pole=>{const y=sampleOpenWorldGroundHeight(pole.x,pole.z);return Number.isFinite(y)?y:0;});
+      utilityPlan.poles.forEach((pole,index)=>{
+        const base=poleGrounds[index],yaw=pole.yaw;
+        transform.position.set(pole.x,base+4.125,pole.z);transform.rotation.set(0,0,0);transform.scale.set(1,1,1);transform.updateMatrix();shaftMesh.setMatrixAt(index,transform.matrix);
+        transform.position.set(pole.x,base+7.55,pole.z);transform.rotation.set(0,yaw,0);transform.updateMatrix();armMesh.setMatrixAt(index,transform.matrix);
+        for(const side of [-1,1]){const across=side*.78,c=Math.cos(yaw),s=Math.sin(yaw);transform.position.set(pole.x+across*c,base+7.18,pole.z-across*s);transform.rotation.set(0,yaw,side*.48);transform.updateMatrix();braceMesh.setMatrixAt(index*2+(side>0?1:0),transform.matrix);}
+        for(let cable=0;cable<3;cable++){const across=(cable-1)*.82,c=Math.cos(yaw),s=Math.sin(yaw);transform.position.set(pole.x+across*c,base+7.82,pole.z-across*s);transform.rotation.set(0,yaw,0);transform.updateMatrix();insulatorMesh.setMatrixAt(index*3+cable,transform.matrix);}
+      });
+      transformerPoles.forEach(({pole,index},i)=>{const base=poleGrounds[index],yaw=pole.yaw,across=.55,c=Math.cos(yaw),s=Math.sin(yaw);transform.position.set(pole.x+across*c,base+6.65,pole.z-across*s);transform.rotation.set(0,yaw,0);transform.scale.set(1,1,1);transform.updateMatrix();transformerMesh.setMatrixAt(i,transform.matrix);});
+      for(const [name,mesh] of [['open-world-utility-pole-shafts',shaftMesh],['open-world-utility-crossarms',armMesh],['open-world-utility-braces',braceMesh],['open-world-utility-insulators',insulatorMesh],['open-world-utility-transformers',transformerMesh]]){mesh.name=name;mesh.castShadow=false;mesh.receiveShadow=true;mesh.instanceMatrix.needsUpdate=true;if(mesh.count)scene.add(mesh);}
+      const wirePositions=[];
+      for(const span of utilityPlan.spans){
+        const from=utilityPlan.poles[span.from],to=utilityPlan.poles[span.to],fromBase=poleGrounds[span.from],toBase=poleGrounds[span.to];
+        for(let cable=0;cable<3;cable++){
+          const across=(cable-1)*.82,fromC=Math.cos(from.yaw),fromS=Math.sin(from.yaw),toC=Math.cos(to.yaw),toS=Math.sin(to.yaw);
+          const ax=from.x+across*fromC,az=from.z-across*fromS,bx=to.x+across*toC,bz=to.z-across*toS;let previous=null;
+          for(let sample=0;sample<=8;sample++){const t=sample/8,point=[ax+(bx-ax)*t,fromBase+(toBase-fromBase)*t+7.97-1.05*4*t*(1-t),az+(bz-az)*t];if(previous)wirePositions.push(...previous,...point);previous=point;}
+        }
+      }
+      if(wirePositions.length){const wireGeometry=new THREE.BufferGeometry();wireGeometry.setAttribute('position',new THREE.Float32BufferAttribute(wirePositions,3));wireGeometry.computeBoundingSphere();const wireMesh=new THREE.LineSegments(wireGeometry,new THREE.LineBasicMaterial({color:0x24292b,transparent:true,opacity:.92}));wireMesh.name='open-world-utility-overhead-wires';wireMesh.frustumCulled=true;scene.add(wireMesh);}
+      getOpenWorldRuntimeState().utilityLineReport={poleCount:utilityPlan.poleCount,spanCount:utilityPlan.spanCount,transformerCount:transformerPoles.length};
+    }else getOpenWorldRuntimeState().utilityLineReport={poleCount:0,spanCount:0,transformerCount:0};
+  }
+
   // Full-scale free-drive roads receive restrained steel safety barriers on
   // selected longer stretches; their steel rails are physical roadside boundaries.
   if(openWorldLayout){
