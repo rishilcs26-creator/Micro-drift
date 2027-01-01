@@ -1,3 +1,9 @@
+## Build 358: residential property fences and entrance gates
+
+- Adds deterministic perimeter fencing for residential and farmstead buildings, with two horizontal rail courses, intermediate posts at bounded spans, corner posts and a vehicle-width entrance opening.
+- Entrance leaves are hinged in an open position so drive access remains clear. Fence, post and gate geometry is terrain-sampled and rendered through the existing static box batching path.
+- Regression tests cover deterministic plans, bounded lot counts, gate transforms, rail courses, malformed settings and runtime integration. No road, vehicle collision or handling systems are changed. Target-PC inspection and profiling remain pending.
+
 ## Build 357: settlement curbside parking bays
 
 - Adds deterministic, alternating curbside parking stalls along existing settlement streets. Bays sit beyond pedestrian pavements, with spacing, end margins and connected-junction clearance.

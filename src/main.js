@@ -147,6 +147,7 @@ import { createOpenWorldTreeSpeciesPlan } from './openWorldTreeSpecies.js?v=dest
 import { getOpenWorldCanopyProxyGeometryProfile, getOpenWorldTrunkProxyGeometryProfile } from './openWorldVegetationProxyGeometry.js?v=build-293-far-field-vegetation-geometry-lod-1';
 import { installOpenWorldVegetationLodFade, bindOpenWorldVegetationLodFade } from './openWorldVegetationLodFade.js?v=build-295-dithered-vegetation-lod-transitions-1';
 import { createOpenWorldArchitecturePlan, buildOpenWorldArchitecture } from './openWorldArchitecture.js?v=build-269-grounded-architecture-1';
+import { createOpenWorldPropertyFencePlan } from './openWorldPropertyFences.js?v=build-358-property-fences-gates-2';
 import { createOpenWorldSettlementStreetscape } from './openWorldSettlementStreetscape.js?v=build-350-pedestrian-network-1';
 import { createOpenWorldSettlementLightingPlan } from './openWorldSettlementLighting.js?v=build-353-settlement-lighting-1';
 import { createOpenWorldSettlementFurniturePlan } from './openWorldSettlementFurniture.js?v=build-354-settlement-furniture-1';
@@ -2226,6 +2227,31 @@ function buildWorld() {
         {x:cell.x,z:cell.z},{cellSize:500,enterDistance:5700,exitDistance:6300,
           proxyMesh:proxyGroup,detailDistance:1800,detailExitDistance:2100}));
     }
+
+    // Residential and farmstead boundary fencing adds readable property edges and clear drive entrances.
+    const propertyFencePlan=createOpenWorldPropertyFencePlan(architecturePlan.buildings,{maxLots:180});
+    const propertyFencePostMaterial=mat(0x514638,.9,.04);
+    const propertyFenceRailMaterial=mat(0x765b40,.88,.03);
+    for(const post of propertyFencePlan.posts){
+      const ground=sampleOpenWorldGroundHeight(post.x,post.z),gy=Number.isFinite(ground)?ground:0;
+      addBox(scene,.18,post.height,.18,propertyFencePostMaterial,post.x,gy+post.height*.5,post.z,0,post.yaw,0);
+    }
+    for(const rail of propertyFencePlan.rails){
+      const ground=sampleOpenWorldGroundHeight(rail.x,rail.z),gy=Number.isFinite(ground)?ground:0;
+      for(const level of rail.levels)addBox(scene,rail.length,rail.height,.12,propertyFenceRailMaterial,
+        rail.x,gy+level,rail.z,0,rail.yaw,0);
+    }
+    const propertyGateMaterial=mat(0x8b6b43,.86,.04);
+    for(const gate of propertyFencePlan.gates){
+      const ground=sampleOpenWorldGroundHeight(gate.leafX,gate.leafZ),gy=Number.isFinite(ground)?ground:0;
+      addBox(scene,gate.width,1.08,.16,propertyGateMaterial,gate.leafX,gy+.58,gate.leafZ,0,gate.leafYaw,0);
+      for(const railY of [.38,.82])addBox(scene,gate.width*.94,.1,.2,propertyFencePostMaterial,
+        gate.leafX,gy+railY,gate.leafZ,0,gate.leafYaw,0);
+    }
+    getOpenWorldRuntimeState().propertyFenceReport={
+      lotCount:propertyFencePlan.lotCount,postCount:propertyFencePlan.postCount,
+      railCount:propertyFencePlan.railCount,truncated:propertyFencePlan.truncated
+    };
 
     // Settlement pavements and zebra crossings extend the eight outer street fabrics.
     // Static boxes enter the existing material/parent batches; player-road collision is untouched.

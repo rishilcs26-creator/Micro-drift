@@ -1,0 +1,9 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createOpenWorldPropertyFencePlan} from '../src/openWorldPropertyFences.js';
+const buildings=[{kind:'residential',x:0,z:0,yaw:0,width:12,depth:14,districtId:'village-a'},{kind:'farmstead',x:100,z:40,yaw:.4,width:17,depth:22,districtId:'village-b'},{kind:'market',x:200,z:0,yaw:0,width:15,depth:16,districtId:'village-a'}];
+test('creates bounded residential and farmstead lot boundaries with entrance openings',()=>{const p=createOpenWorldPropertyFencePlan(buildings);assert.equal(p.lotCount,2);assert.equal(p.gates.length,2);assert.ok(p.gates.every(g=>Number.isFinite(g.leafX)&&Number.isFinite(g.leafZ)&&Number.isFinite(g.leafYaw)));assert.ok(p.posts.length>=12);assert.ok(p.rails.length>=10);assert.ok(p.rails.every(r=>Number.isFinite(r.x)&&Number.isFinite(r.z)&&r.length>0));});
+test('is deterministic and keeps two rail courses per fence run',()=>{const a=createOpenWorldPropertyFencePlan(buildings),b=createOpenWorldPropertyFencePlan(buildings);assert.deepEqual(a,b);assert.ok(a.rails.every(r=>r.levels.length===2));});
+test('honours lot cap and ignores unrelated building types',()=>{const p=createOpenWorldPropertyFencePlan(buildings,{maxLots:1});assert.equal(p.lotCount,1);assert.equal(p.truncated,true);assert.equal(createOpenWorldPropertyFencePlan([{kind:'market',x:0,z:0,yaw:0,width:10,depth:10}]).lotCount,0);});
+test('rejects invalid settings',()=>{assert.throws(()=>createOpenWorldPropertyFencePlan(buildings,{gateWidth:1}),RangeError);assert.throws(()=>createOpenWorldPropertyFencePlan(buildings,{maxLots:401}),RangeError);});
+test('runtime integrates lot fence and gate rendering',async()=>{const {readFile}=await import('node:fs/promises');const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(main,/createOpenWorldPropertyFencePlan/);assert.match(main,/propertyFenceReport/);assert.match(main,/propertyFenceRailMaterial/);});
