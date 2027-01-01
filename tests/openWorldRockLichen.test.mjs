@@ -18,3 +18,11 @@ test('invalid rock records are ignored without non-finite colony transforms',()=
  const plan=createOpenWorldRockLichenPlan({rocks:[...rocks,{x:NaN,y:0,z:0,scaleX:1,scaleY:1,scaleZ:1}]});
  assert.ok(plan.colonies.every(p=>[p.x,p.y,p.z,p.scaleX,p.scaleY,p.scaleZ,p.rotation,p.tiltX,p.tiltZ].every(Number.isFinite)));
 });
+
+test('main scene streams rock lichen as instanced scenery batches',async()=>{
+ const {readFile}=await import('node:fs/promises');const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/createOpenWorldRockLichenPlan/);
+ assert.match(main,/new THREE\.InstancedMesh\(lichenGeometry/);
+ assert.match(main,/open-world-rock-lichen-/);
+ assert.match(main,/addOpenWorldVegetationBatch\(mesh,cell/);
+});
