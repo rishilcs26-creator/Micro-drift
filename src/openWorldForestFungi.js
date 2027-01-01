@@ -53,7 +53,7 @@ export function createOpenWorldForestFungiPlan({
   for(let j=0;j<count&&brackets.length<maxBrackets;j++){
    const t=count===1?.5:(j===0?.3:.7),x=log.x1+dx*t+normalX*(log.radius+.025),y=log.y1+dy*t+log.radius*.8,z=log.z1+dz*t+normalZ*(log.radius+.025);
    if(!validArea(x,z,0))continue;
-   const variant=hash(i,j,seed^0x27d4eb2d)%logPalette.length,width:.0;
+   const variant=hash(i,j,seed^0x27d4eb2d)%logPalette.length;
    brackets.push(Object.freeze({x,y,z,yaw:yaw+(j?Math.PI:0),width:.16+unit(h^((j+2)*0x85ebca6b))*.2,depth:.11+unit(h^((j+3)*0xc2b2ae35))*.09,thickness:.045+log.radius*.08,color:logPalette[variant],variant,logIndex:i,positionAlongLog:t}));
   }
  }
