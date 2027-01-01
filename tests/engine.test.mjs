@@ -1499,6 +1499,6 @@ test('collision response leaves steering authority to tyre dynamics after contac
  assert.ok(afterImpact.collisionCount>0,'wall contact should be registered');
  const yawAtContact=afterImpact.yaw;
  let state;
- for(let i=0;i<60;i++)state=car.step(1/60,{throttle:0,steer:.65},{colliders:{segments:[],circles:[]}});
+ for(let i=0;i<60;i++)state=car.step(1/60,{throttle:.7,reverse:true,steer:-.65},{colliders:{segments:[],circles:[]}});
  assert.ok(state.yaw<yawAtContact-.05,'driver steering should remain the source of post-contact yaw');
 });
