@@ -686,9 +686,6 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - `src/openWorldTerrainBlend.js`
 - `src/openWorldTerrainRelief.js`
 - `src/openWorldTireSpray.js`
-- `src/openWorldTraffic.js`
-- `src/openWorldTrafficCollision.js`
-- `src/openWorldTrafficLighting.js`
 - `src/openWorldTreeSpecies.js`
 - `src/openWorldWaterfallFlow.js`
 - `src/openWorldWaterfallSpray.js`
