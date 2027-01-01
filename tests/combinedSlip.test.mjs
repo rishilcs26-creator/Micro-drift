@@ -31,3 +31,13 @@ test('invalid values remain finite and safe',()=>{
  const r=calculateCombinedSlipCapacity({loads:[NaN,Infinity,-1,0],longitudinalForces:[NaN,Infinity,0,0],mass:NaN,frictionCoefficient:NaN});
  for(const value of [r.lateralCapacity,r.baseCapacity,r.longitudinalUtilization,...r.wheelLateralCapacities])assert.ok(Number.isFinite(value));
 });
+
+test('per-corner friction coefficients preserve front grip while reducing the rear axle',()=>{
+ const result=calculateCombinedSlipCapacity({
+  loads:[.25,.25,.25,.25],frictionCoefficient:1,
+  wheelFrictionCoefficients:[.25,1,.25,1]
+ });
+ assert.ok(Math.abs(result.wheelLateralCapacities[0]/result.wheelLateralCapacities[1]-.25)<1e-10);
+ assert.ok(Math.abs(result.wheelLateralCapacities[2]/result.wheelLateralCapacities[3]-.25)<1e-10);
+ assert.ok(result.wheelLateralCapacities[1]>result.wheelLateralCapacities[0]);
+});
