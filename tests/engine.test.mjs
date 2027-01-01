@@ -1492,7 +1492,7 @@ test('overlapping corner colliders separate in bounded passes without injecting 
 
 test('collision response leaves steering authority to tyre dynamics after contact',()=>{
  const car=new MacroDriftEngine();
- car.reset({x:-.9,z:-2,yaw:0});
+ car.reset({x:-2,z:-2,yaw:Math.PI/2});
  const wall={x1:0,z1:-20,x2:0,z2:20,radius:.12};
  for(let i=0;i<120;i++)car.step(1/60,{throttle:1,steer:0},{colliders:{segments:[wall],circles:[]}});
  const afterImpact=car.snapshot();
