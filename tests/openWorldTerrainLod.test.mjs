@@ -9,6 +9,8 @@ test('regional terrain LOD covers the complete map with bounded power-of-two chu
  assert.equal(plan.columns,8);assert.equal(plan.chunks.length,64);
  assert.deepEqual(plan.segments,[32,16,8,4]);
  assert.ok(plan.chunks.every(c=>c.surfaceVertexCount===(c.segments+1)**2));
+ assert.ok(plan.chunks.every(c=>c.terrainCoarseHeight.length===c.vertexCount));
+ assert.ok(plan.chunks.every(c=>Array.from(c.terrainCoarseHeight).every(Number.isFinite)));
  assert.ok(plan.chunks.every(c=>c.vertexCount===c.surfaceVertexCount+4*(c.segments+1)));
  assert.ok(plan.chunks.every(c=>c.skirtDepth===32));
  assert.ok(plan.chunks.every(c=>c.triangleCount===c.segments*c.segments*2+8*c.segments));
@@ -404,4 +406,25 @@ test('high-fidelity terrain accepts 256-segment near-field chunks and preserves 
   }
  }
  assert.throws(()=>createRegionalTerrainLodPlan({heightAt,extent:500,chunkSize:500,segments:[512,256,128,64]}),RangeError);
+});
+
+
+test('fine terrain morph targets reproduce the next-coarser triangle surface exactly',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:500,chunkSize:500,segments:[32,16,8,4],thresholds:[300,700,1200]});
+ for(const chunk of plan.chunks){
+  if(chunk.lod===3)continue;
+  const stride=chunk.segments+1;
+  for(let iz=0;iz<=chunk.segments;iz++)for(let ix=0;ix<=chunk.segments;ix++){
+   const index=iz*stride+ix,x0=ix&~1,z0=iz&~1;
+   const a=chunk.positions[(z0*stride+x0)*3+1];
+   const b=chunk.positions[(z0*stride+Math.min(chunk.segments,x0+2))*3+1];
+   const c=chunk.positions[(Math.min(chunk.segments,z0+2)*stride+x0)*3+1];
+   const expected=(ix&1)&&(iz&1)?(b+c)*.5:(ix&1)?(a+b)*.5:(iz&1)?(a+c)*.5:a;
+   assert.ok(Math.abs(chunk.terrainCoarseHeight[index]-expected)<1e-6,'morph target must match the parent triangle interpolation');
+  }
+  for(let edge=chunk.surfaceVertexCount;edge<chunk.vertexCount;edge++){
+   const top=chunk.positions[edge*3+1]+chunk.skirtDepth;
+   assert.ok(Math.abs(chunk.terrainCoarseHeight[edge]-(top-chunk.skirtDepth))<1e-5,'skirt morph targets preserve skirt depth');
+  }
+ }
 });
