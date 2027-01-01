@@ -2823,3 +2823,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Lichen placement now derives a local exposed-face normal from the tapered outcrop profile and its non-uniform instance scale, then transforms that normal through the exact parent XYZ rotation used for colony position placement. Each colony retains a finite normalized world-space surface normal.
 - The streamed instancing path aligns each low-profile lichen colony's local up axis to its parent rock-face normal and applies deterministic spin around that normal. This replaces world-up Euler placement so colonies sit flush to sloped and rotated outcrop faces.
 - Existing deterministic colony counts, destination palettes, parent-face positioning, scale, 500m instance cells and visibility distances are preserved. Regression covers finite unit normals and confirms the runtime consumes the stored face normal. Target-PC visual inspection and GPU profiling remain outstanding.
+
+
+## Build 333: terrain-framed talus fragments
+
+- Talus placement now retains normalized ground-contact normals from the same central-difference terrain samples used for slope rejection and elevation conformity. Flat ground or unavailable height callbacks preserve a deterministic world-up normal.
+- The streamed talus instancing path aligns each faceted fragment's local up axis to its sampled terrain normal and applies deterministic spin around that normal, replacing independent world-axis tilt that could leave fragments visibly intersecting sloped ground.
+- Existing outcrop-derived scatter, deterministic spacing, road/district clearances, fragment palette and scale, 500m spatial cells and visibility streaming remain intact. Regression covers normalized slope normals, flat/fallback frames and runtime use of the normal. Target-PC visual inspection and GPU profiling remain outstanding.
