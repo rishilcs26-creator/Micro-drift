@@ -1,6 +1,6 @@
 // Layered exposed geology on full-scale roadside cut banks.
 // Strata query the exact same lateral/longitudinal profile as the underlying bank mesh.
-import { sampleRoadCutBankProfile } from './openWorldRoadCuttings.js';
+import { sampleRoadCutBankProfile } from './openWorldRoadCuttings.js?v=build-286-shared-road-cut-profile-1';
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 export function createRoadCutGeologyPlan(roads,{maxRoads=6,minLength=62,innerOffset=18,outerOffset=27,segmentsPerRoad=18,seed=1,maxHeight=5.2,layers=3,heightAt=()=>0,baseOffset=-.115,fallbackHeight=0,bankInnerOffset=7,bankCrestOffset=18,bankOuterOffset=27,seamRelief=.055}={}){
  if(!Array.isArray(roads)||typeof heightAt!=='function'||!Number.isFinite(baseOffset)||!Number.isFinite(fallbackHeight)||!Number.isInteger(maxRoads)||maxRoads<0||!Number.isFinite(minLength)||minLength<0||![innerOffset,outerOffset,maxHeight,bankInnerOffset,bankCrestOffset,bankOuterOffset,seamRelief].every(Number.isFinite)||innerOffset<bankCrestOffset||outerOffset<=innerOffset||bankInnerOffset<0||bankCrestOffset<=bankInnerOffset||bankOuterOffset<=bankCrestOffset||outerOffset>bankOuterOffset||seamRelief<0||maxHeight<0||!Number.isInteger(segmentsPerRoad)||segmentsPerRoad<2||segmentsPerRoad>96||!Number.isInteger(layers)||layers<1||layers>6)throw new RangeError('Road geology settings are invalid');
