@@ -46,7 +46,7 @@ export function distributeBrakeForces({
  }
  return Object.freeze({
   frontBias:bias,effectiveFrontBias,thermalBiasAdjustment,frontAxleFade,rearAxleFade,totalForce:wheelForces.reduce((sum,value)=>sum+value,0),
-  wheelForces:Object.freeze(wheelForces),wheelDemand:Object.freeze(wheelDemand),wheelForceDemand:Object.freeze(wheelForceDemand),wheelForceDemand:Object.freeze(wheelForceDemand),
+  wheelForces:Object.freeze(wheelForces),wheelDemand:Object.freeze(wheelDemand),wheelForceDemand:Object.freeze(wheelForceDemand),
   wheelCapacities:Object.freeze(wheelCapacities),wheelLateralDemand:Object.freeze(wheelLateralDemand),
   wheelFade:Object.freeze(temperatures.map(temp=>clamp(1-Math.max(0,safe(temp,22)-360)/540*.42,.58,1)))
  });
