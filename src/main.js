@@ -2241,6 +2241,13 @@ function buildWorld() {
       for(const level of rail.levels)addBox(scene,rail.length,rail.height,.12,propertyFenceRailMaterial,
         rail.x,gy+level,rail.z,0,rail.yaw,0);
     }
+    const propertyGateMaterial=mat(0x8b6b43,.86,.04);
+    for(const gate of propertyFencePlan.gates){
+      const ground=sampleOpenWorldGroundHeight(gate.leafX,gate.leafZ),gy=Number.isFinite(ground)?ground:0;
+      addBox(scene,gate.width,1.08,.16,propertyGateMaterial,gate.leafX,gy+.58,gate.leafZ,0,gate.leafYaw,0);
+      for(const railY of [.38,.82])addBox(scene,gate.width*.94,.1,.2,propertyFencePostMaterial,
+        gate.leafX,gy+railY,gate.leafZ,0,gate.leafYaw,0);
+    }
     getOpenWorldRuntimeState().propertyFenceReport={
       lotCount:propertyFencePlan.lotCount,postCount:propertyFencePlan.postCount,
       railCount:propertyFencePlan.railCount,truncated:propertyFencePlan.truncated
