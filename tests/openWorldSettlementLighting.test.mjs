@@ -14,6 +14,13 @@ test('creates deterministic alternating lamps along settlement pavements',()=>{
  assert.ok(first.length>=2);assert.notEqual(first[0].side,first[1].side);
  assert.ok(first.every(x=>x.x>=-92&&x.x<=92));
 });
+test('maintains alternating sides after skipping junction approaches',()=>{
+ const plan=createOpenWorldSettlementLightingPlan(paths);
+ const main=plan.fixtures.filter(x=>x.settlementId==='village-1'&&x.kind==='settlement-main-street');
+ assert.ok(main.length>=2);
+ for(let i=1;i<main.length;i++)assert.notEqual(main[i-1].side,main[i].side);
+ assert.ok(main.every(x=>Math.abs(x.along-92)>=12));
+});
 test('keeps poles in the pavement band outside the carriageway edge',()=>{
  const plan=createOpenWorldSettlementLightingPlan([paths[0]]);
  for(const lamp of plan.fixtures){
