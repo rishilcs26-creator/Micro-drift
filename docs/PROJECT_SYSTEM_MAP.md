@@ -1,3 +1,13 @@
+## Build 321: rate-aware critically damped chassis attitude
+
+- Replaces the body pitch/roll first-order blend with a closed-form critically damped second-order response. The chassis now tracks suspension-derived pitch and roll targets with explicit angular-rate state, avoiding the instantaneous rate reset implicit in simple smoothing.
+- Uses an exact constant-target solution for each physics substep, with independently configurable pitch/roll natural frequencies, angle limits and a shared angular-rate limit. The closed form is stable under variable frame deltas and does not overshoot a fixed target.
+- Resets angular rates on vehicle reset and exposes body pitch/roll rates in the engine snapshot for telemetry and later suspension calibration. Existing terrain attitude and four-wheel contact attitude remain separate additive contributions.
+- Tests cover monotonic no-overshoot response, frame-step equivalence, independent pitch/roll signs, zero-step preservation, large-delta bounds, invalid inputs and tuning response speed.
+- Model boundary: this is a rate-aware chassis attitude response layer driven by the existing suspension-derived target, not a full six-degree-of-freedom rigid-body chassis solver. It does not yet feed vertical sprung-mass forces back into wheel normal loads; target-PC calibration and visual inspection remain required.
+- Research context: Rajamani, *Vehicle Dynamics and Control*, 2nd ed. (2012), chassis pitch/roll dynamics; Gillespie, *Fundamentals of Vehicle Dynamics* (SAE, 1992), sprung-mass response and damping. The implementation uses the exact critically damped second-order step for a constant target, with game-tunable natural frequency rather than claiming measured vehicle modal parameters.
+- No map content, original vehicle GLBs, wheel geometry, production QA fleet or visual mesh articulation changes.
+
 ## Build 320: transient lateral tyre-force relaxation
 
 - Adds independent per-corner first-order lateral-force lag between the steady-state progressive tyre-force target and the force applied to the chassis. Each wheel retains its own previous lateral force and advances toward its current target using the exact exponential response (F_{y,n+1}=F_{y,n}+(F_{y,ss}-F_{y,n})(1-e^{-\Delta t/\tau})).
