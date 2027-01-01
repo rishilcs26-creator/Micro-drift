@@ -19,7 +19,8 @@ export function createOpenWorldLivestockPenPlan(buildings,{maxFarmsteads=8,width
    const a=-halfW+width*i/alongSteps;
    for(const sd of [-halfD,halfD]){
     addPost(a,sd);
-    const nextA=Math.min(halfW,a+width/alongSteps);\n    if(sd<0||a>=gateHalf-.001||nextA<=-gateHalf+.001)rails.push(Object.freeze({aAlong:a,aSide:sd,bAlong:nextA,bSide:sd}));
+    const nextA=Math.min(halfW,a+width/alongSteps);
+    if(sd<0||a>=gateHalf-.001||nextA<=-gateHalf+.001)rails.push(Object.freeze({aAlong:a,aSide:sd,bAlong:nextA,bSide:sd}));
    }
   }
   for(let i=0;i<=sideSteps;i++){
