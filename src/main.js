@@ -216,7 +216,7 @@ import { createMountainMeadowPlan } from './openWorldMountainMeadows.js?v=mounta
 import { createMountainStreamPlan, auditMountainStreamFlow } from './openWorldMountainStreams.js?v=mountain-road-stream-crossings-1';
 import { createMountainStreamCrossingPlan } from './openWorldMountainStreamCrossings.js?v=build-308-stone-arch-stream-crossings-1';
 import { createMountainStreamDetailPlan } from './openWorldMountainStreamDetails.js?v=build-345-exact-stream-surface-runtime-1';
-import { createMountainRiparianPlan } from './openWorldMountainRiparian.js?v=build-281-riparian-streamside-ecology-1';
+import { createMountainRiparianPlan } from './openWorldMountainRiparian.js?v=build-346-exact-riparian-facets-1';
 import { createMountainStreamPoolPlan } from './openWorldMountainStreamPools.js?v=build-345-exact-stream-surface-runtime-1';
 import { createMountainPoolWetRockPlan } from './openWorldMountainWetRocks.js?v=build-345-exact-stream-surface-runtime-1';
 import { createMountainWaterfallSprayPlan } from './openWorldWaterfallSpray.js?v=waterfall-spray-1';
@@ -2084,7 +2084,7 @@ function buildWorld() {
     });
     // Riparian sedges and low shrubs form clustered, terrain-conforming streamside bands.
     // Their placement is slope-aware and stays outside the shared road safety envelope.
-    const riparianPlan=createMountainRiparianPlan({paths:streamPlan.paths,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+8849,terrainHeightAt:(x,z)=>typeof getOpenWorldRuntimeState().terrainHeightSampler==='function'?getOpenWorldRuntimeState().terrainHeightSampler(x,z):NaN,roadIndex:mountainRoadIndex,reedCount:260,shrubCount:100,bankOffset:2.4,maxSlope:30,roadClearance:14});
+    const riparianPlan=createMountainRiparianPlan({paths:streamPlan.paths,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+8849,terrainSurfacePlan:mountainBelt,terrainHeightAt:(x,z)=>typeof getOpenWorldRuntimeState().terrainHeightSampler==='function'?getOpenWorldRuntimeState().terrainHeightSampler(x,z):NaN,roadIndex:mountainRoadIndex,reedCount:260,shrubCount:100,bankOffset:2.4,maxSlope:30,roadClearance:14});
     const riparianTransform=new THREE.Object3D();
     const riparianReedGeometry=new THREE.ConeGeometry(.085,.95,4),riparianShrubGeometry=new THREE.IcosahedronGeometry(.48,1);
     const riparianReedMaterial=mat(0x71845b,.98,0),riparianShrubMaterial=mat(0x526c49,.96,0);
