@@ -163,6 +163,7 @@ import { createOpenWorldServiceBayApronPlan } from './openWorldServiceBayAprons.
 import { createOpenWorldRoofPlantPlan } from './openWorldRoofPlant.js?v=build-367-industrial-roof-plant-2';
 import { createOpenWorldFarmSiloPlan } from './openWorldFarmSilos.js?v=build-368-farmstead-grain-silos-1';
 import { createOpenWorldLoadingDockPlan } from './openWorldLoadingDocks.js?v=build-366-warehouse-loading-docks-2';
+import { createOpenWorldLoadingCanopyPlan } from './openWorldLoadingCanopies.js?v=build-369-loading-dock-canopies-1';
 import { createOpenWorldLandmarkSeatingPlan } from './openWorldLandmarkSeating.js?v=build-362-landmark-public-seating-1';
 import { createOpenWorldArchitectureColliders } from './openWorldArchitectureCollision.js?v=build-490-destination-building-collisions-1';
 import { createOpenWorldArchitectureLodCells } from './openWorldArchitectureLod.js?v=build-522-safe-spatial-cell-indexes-2';
@@ -2226,6 +2227,7 @@ function buildWorld() {
     const farmSiloPad=mat(0x77766f,.92,.02),farmSiloBody=mat(0x788186,.54,.42),farmSiloRoof=mat(0x343d43,.62,.28);
     const farmSiloBodyGeometry=new THREE.CylinderGeometry(2.65,2.9,8.5,16),farmSiloRoofGeometry=new THREE.ConeGeometry(3.05,2.2,16);
     const loadingDockConcrete=mat(0x62676a,.9,.04),loadingDockBumper=mat(0x252a2c,.82,.06),loadingDockSafety=mat(0xe2b84e,.78,.02);
+    const loadingCanopyRoof=mat(0x343d42,.58,.38),loadingCanopyFrame=mat(0x626b70,.64,.28),loadingCanopyUnderside=mat(0x858b8b,.72,.16);
     for(const cell of architectureLodCells){
       const detailGroup=new THREE.Group(),proxyGroup=new THREE.Group();
       detailGroup.name='open-world-architecture-detail-cell-'+cell.key;
@@ -2272,6 +2274,36 @@ function buildWorld() {
           const [markX,markZ]=point(side*dock.width*.43,dock.frontOffset+dock.depth*.5);
           addBox(detailGroup,.18,.035,dock.depth*.78,loadingDockSafety,markX,base+dock.platformHeight+.025,markZ,0,dock.yaw,0);
         }
+      }
+      const loadingCanopyPlan=createOpenWorldLoadingCanopyPlan(loadingDockPlan.docks,{maxCanopies:32});
+      for(const canopy of loadingCanopyPlan.canopies){
+        const ground=sampleOpenWorldGroundHeight(canopy.x,canopy.z),base=Number.isFinite(ground)?ground:0;
+        const c=Math.cos(canopy.yaw),s=Math.sin(canopy.yaw);
+        const point=(along,front)=>[canopy.x+along*s+front*c,canopy.z+along*c-front*s];
+        const halfW=canopy.width*.5-canopy.postInset,halfD=canopy.depth*.5-canopy.postInset;
+        const postHeight=canopy.roofY-canopy.beamHeight*.5;
+        for(const along of [-halfW,halfW])for(const front of [-halfD,halfD]){
+          const [px,pz]=point(along,front);
+          addBox(detailGroup,canopy.postSize,postHeight,canopy.postSize,loadingCanopyFrame,
+            px,base+postHeight*.5,pz,0,canopy.yaw,0);
+        }
+        const [roofX,roofZ]=point(0,0);
+        addBox(detailGroup,canopy.width,canopy.roofThickness,canopy.depth,loadingCanopyRoof,
+          roofX,base+canopy.roofY,roofZ,0,canopy.yaw,0);
+        addBox(detailGroup,canopy.width,canopy.beamHeight,canopy.beamHeight,loadingCanopyFrame,
+          roofX,base+canopy.roofY-canopy.beamHeight*.5,point(0,halfD)[1],0,canopy.yaw,0);
+        for(const front of [-halfD,halfD]){
+          const [bx,bz]=point(0,front);
+          addBox(detailGroup,canopy.width,canopy.beamHeight,canopy.beamHeight,loadingCanopyFrame,
+            bx,base+canopy.roofY-canopy.beamHeight*.5,bz,0,canopy.yaw,0);
+        }
+        for(const along of [-halfW,halfW]){
+          const [bx,bz]=point(along,0);
+          addBox(detailGroup,canopy.beamHeight,canopy.beamHeight,canopy.depth,loadingCanopyFrame,
+            bx,base+canopy.roofY-canopy.beamHeight*.5,bz,0,canopy.yaw,0);
+        }
+        addBox(detailGroup,canopy.width*.92,.08,canopy.depth*.92,loadingCanopyUnderside,
+          roofX,base+canopy.roofY-canopy.roofThickness*.5-.045,roofZ,0,canopy.yaw,0);
       }
       const farmSiloPlan=createOpenWorldFarmSiloPlan(cell.buildings,{maxFarmsteads:8});
       if(farmSiloPlan.silos.length){
