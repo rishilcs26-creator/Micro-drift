@@ -1,3 +1,9 @@
+## Build 375: accessible settlement crosswalks
+
+- Adds paired curbside ramp pads and contrasting tactile warning strips at each planned settlement zebra crossing. Crossing centres are deterministically reconstructed from the existing stripe plan; each crossing receives two ramps and two tactile strips aligned to its street orientation.
+- Uses terrain-sampled static geometry, shared materials and bounded planner output. No road graph, collision, traffic or vehicle handling changes.
+- Regression covers deterministic grouping, paired placement, dimensions, malformed records, caps and runtime integration. Target-PC visual inspection and performance profiling remain outstanding.
+
 ## Build 374: settlement bus shelters
 
 - Adds one compact roadside bus shelter to each eligible outer settlement street network, with a steel-framed roof, four posts, glazed rear screen, bench and route-sign panel.
