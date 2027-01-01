@@ -2870,16 +2870,45 @@ function buildWorld() {
     const settlementDrainage=createOpenWorldSettlementDrainagePlan(openWorldLayout.settlementFabric?.paths||[]);
     const settlementDrainageMaterial=mat(0x252b2b,.58,.62);
     const settlementDrainageRibMaterial=mat(0x65706c,.48,.72);
-    for(const grate of settlementDrainage.grates){
-      const ground=sampleOpenWorldGroundHeight(grate.x,grate.z),gy=Number.isFinite(ground)?ground:0;
-      addBox(scene,grate.width,.045,grate.length,settlementDrainageMaterial,
-        grate.x,gy+.045,grate.z,0,grate.yaw,0);
-      for(let rib=-2;rib<=2;rib++){
-        const offset=rib*.115;
-        addBox(scene,.035,.052,grate.length*.88,settlementDrainageRibMaterial,
-          grate.x+Math.cos(grate.yaw)*offset,gy+.072,
-          grate.z-Math.sin(grate.yaw)*offset,0,grate.yaw,0);
+    if(settlementDrainage.grateCount>0){
+      // The same unit box is instanced twice: one grate plate batch and one five-rib batch.
+      // This replaces six scene meshes per grate with at most two draw calls per map.
+      const settlementDrainageUnitBox=new THREE.BoxGeometry(1,1,1);
+      const settlementDrainagePlateBatch=new THREE.InstancedMesh(
+        settlementDrainageUnitBox,settlementDrainageMaterial,settlementDrainage.grateCount
+      );
+      const settlementDrainageRibBatch=new THREE.InstancedMesh(
+        settlementDrainageUnitBox,settlementDrainageRibMaterial,settlementDrainage.grateCount*5
+      );
+      const settlementDrainageTransform=new THREE.Object3D();
+      let settlementDrainageRibIndex=0;
+      for(let grateIndex=0;grateIndex<settlementDrainage.grates.length;grateIndex++){
+        const grate=settlementDrainage.grates[grateIndex];
+        const ground=sampleOpenWorldGroundHeight(grate.x,grate.z),gy=Number.isFinite(ground)?ground:0;
+        settlementDrainageTransform.position.set(grate.x,gy+.045,grate.z);
+        settlementDrainageTransform.rotation.set(0,grate.yaw,0);
+        settlementDrainageTransform.scale.set(grate.width,.045,grate.length);
+        settlementDrainageTransform.updateMatrix();
+        settlementDrainagePlateBatch.setMatrixAt(grateIndex,settlementDrainageTransform.matrix);
+        for(let rib=-2;rib<=2;rib++){
+          const offset=rib*.115;
+          settlementDrainageTransform.position.set(
+            grate.x+Math.cos(grate.yaw)*offset,gy+.072,
+            grate.z-Math.sin(grate.yaw)*offset
+          );
+          settlementDrainageTransform.rotation.set(0,grate.yaw,0);
+          settlementDrainageTransform.scale.set(.035,.052,grate.length*.88);
+          settlementDrainageTransform.updateMatrix();
+          settlementDrainageRibBatch.setMatrixAt(settlementDrainageRibIndex++,settlementDrainageTransform.matrix);
+        }
       }
+      settlementDrainagePlateBatch.instanceMatrix.needsUpdate=true;
+      settlementDrainageRibBatch.instanceMatrix.needsUpdate=true;
+      settlementDrainagePlateBatch.name='settlement-drainage-grate-plates';
+      settlementDrainageRibBatch.name='settlement-drainage-grate-ribs';
+      settlementDrainagePlateBatch.castShadow=false;settlementDrainagePlateBatch.receiveShadow=true;
+      settlementDrainageRibBatch.castShadow=false;settlementDrainageRibBatch.receiveShadow=true;
+      scene.add(settlementDrainagePlateBatch,settlementDrainageRibBatch);
     }
     getOpenWorldRuntimeState().settlementDrainageReport={
       grateCount:settlementDrainage.grateCount,truncated:settlementDrainage.truncated
