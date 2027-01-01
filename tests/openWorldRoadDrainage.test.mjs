@@ -63,3 +63,13 @@ test('outlet dressing is deterministic, bounded and safely empty for invalid cul
  assert.throws(()=>createRoadDrainageOutletPlan([],{rockCountPerOutlet:25}),/invalid/);
  assert.throws(()=>createRoadDrainageOutletPlan([],{apronLength:0}),/invalid/);
 });
+
+import {readFileSync} from 'node:fs';
+test('renderer adds two annular precast mouth collars per culvert in one instanced batch',()=>{
+ const source=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(source,/new THREE\.TorusGeometry\(\.9,\.075,6,14\)/);
+ assert.match(source,/new THREE\.InstancedMesh\(collarGeometry,collarMaterial,drainage\.count\*2\)/);
+ assert.match(source,/collarGeometry\.rotateY\(Math\.PI\/2\)/);
+ assert.match(source,/mouthCollars\.instanceMatrix\.needsUpdate=true/);
+ assert.match(source,/full-scale-culvert-mouth-concrete-collars/);
+});
