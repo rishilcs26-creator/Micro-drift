@@ -1,3 +1,9 @@
+## Build 373: farmstead barn facade detail
+
+- Adds double sliding barn doors to eligible farmsteads, with vertical timber planks, heavy door framing, paired wall lanterns and a high louvered loft vent.
+- Facade details inherit building orientation and use terrain-sampled placement with shared materials and the existing static box batching path. Decorative only; no collision, road, traffic or vehicle handling changes.
+- Regression tests cover deterministic farmstead filtering, door/vent dimensions, orientation, caps, malformed records and runtime integration.
+
 ## Build 372: workshop and mechanic service-bay canopies
 
 - Adds steel canopies over workshop and mechanic loading bays, including roof plates, fascia trim, four support columns, longitudinal beams and repeated roof ribs.
