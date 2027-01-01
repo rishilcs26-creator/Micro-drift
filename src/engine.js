@@ -383,7 +383,7 @@ export class MacroDriftEngine {
     });
     const brakeResult=distributeBrakeForces({...brakeInputs,pressureScales:this.absPressureScale});
     this.brakeThermalBiasAdjustment=brakeResult.thermalBiasAdjustment;this.brakeEffectiveBias=brakeResult.effectiveFrontBias;
-    this.brakeWheelForce=brakeResult.wheelForces; this.brakeWheelDemand=brakeResult.wheelDemand; this.brakeWheelCapacity=brakeResult.wheelCapacities; this.brakeWheelLateralDemand=brakeResult.wheelLateralDemand;
+    this.brakeWheelForce=brakeResult.wheelForces; this.brakeWheelDemand=brakeResult.wheelForceDemand; this.brakeWheelCapacity=brakeResult.wheelCapacities; this.brakeWheelLateralDemand=brakeResult.wheelLateralDemand;
     const brakeFade=this.brakeTemperature.reduce((sum,temp)=>sum+brakeFadeFactor(temp),0)/4;
     const braking=Math.min(Math.abs(longitudinal)/Math.max(dt,.0001),brakeResult.totalForce);
     let acceleration=(driveForce+launchAssist-drag-rolling)/c.mass;
