@@ -159,7 +159,7 @@ import { createOpenWorldBarrierColliders } from './openWorldBarrierCollision.js?
 import { createRoadEarthworkPlan } from './openWorldRoadEarthworks.js?v=full-scale-road-earthworks-1';
 import { createOpenWorldRoadCuttingPlan } from './openWorldRoadCuttings.js?v=full-scale-road-cuttings-1';
 import { createRoadCutGeologyPlan } from './roadCutGeology.js?v=road-cut-geology-1';
-import { createRoadDrainagePlan } from './openWorldRoadDrainage.js?v=build-272-cross-road-culvert-drainage-1';
+import { createRoadDrainagePlan, createRoadDrainageOutletPlan } from './openWorldRoadDrainage.js?v=build-273-culvert-outlet-aprons-1';
 import { createRoadRunoffPlan } from './openWorldRunoffChannels.js?v=full-scale-runoff-channels-1';
 import { createRoadReflectorPlan } from './openWorldRoadReflectors.js?v=full-scale-road-reflectors-1';
 import { createOpenWorldRemoteTrailReflectorPlan } from './openWorldRemoteTrailReflectors.js?v=build-593-remote-trail-reflective-delineators-1';
@@ -1274,6 +1274,7 @@ function buildWorld() {
         const geologyMaterial=mat(map.id==='watch'||map.id==='mechanic'?0x514b43:0x6a5845,.96,0);
         const geologyMesh=new THREE.Mesh(geologyGeometry,geologyMaterial);
         geologyMesh.name='full-scale-road-cut-exposed-geological-strata';geologyMesh.receiveShadow=true;geologyMesh.castShadow=false;scene.add(geologyMesh);
+      }
       // Concrete headwalls and recessed pipe sleeves add drainage infrastructure
       // to selected cut banks; one instanced pipe batch limits draw calls.
       const drainage=createRoadDrainagePlan(trackData.roads,{maxCulverts:8,minLength:68,bankInnerOffset:7,bankOuterOffset:27,pipeRadius:.82,pipeLength:18,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+307,terrainHeightAt:getOpenWorldRuntimeState().terrainHeightSampler});
@@ -1293,7 +1294,27 @@ function buildWorld() {
           }
         });
         pipes.instanceMatrix.needsUpdate=true;pipes.name='full-scale-road-drainage-pipe-sleeves';pipes.castShadow=false;pipes.receiveShadow=true;scene.add(pipes);
-      }
+        const outlets=createRoadDrainageOutletPlan(drainage.culverts,{seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+719,terrainHeightAt:getOpenWorldRuntimeState().terrainHeightSampler});
+        if(outlets.aprons.length){
+          const apronGeometry=new THREE.BoxGeometry(1,.12,1);
+          const apronMaterial=mat(0x5a574f,.98,0);
+          const apronBatch=new THREE.InstancedMesh(apronGeometry,apronMaterial,outlets.aprons.length);
+          const apronPose=new THREE.Object3D();
+          outlets.aprons.forEach((apron,index)=>{
+            apronPose.position.set(apron.x,apron.y+.045,apron.z);apronPose.rotation.y=apron.yaw;apronPose.scale.set(apron.length,1,apron.width);apronPose.updateMatrix();apronBatch.setMatrixAt(index,apronPose.matrix);
+          });
+          apronBatch.instanceMatrix.needsUpdate=true;apronBatch.name='full-scale-culvert-gravel-outlet-aprons';apronBatch.castShadow=false;apronBatch.receiveShadow=true;scene.add(apronBatch);
+        }
+        if(outlets.stones.length){
+          const riprapGeometry=new THREE.DodecahedronGeometry(.5,0);
+          const riprapMaterial=mat(0x69665e,.98,0);
+          const riprapBatch=new THREE.InstancedMesh(riprapGeometry,riprapMaterial,outlets.stones.length);
+          const rockPose=new THREE.Object3D();
+          outlets.stones.forEach((stone,index)=>{
+            rockPose.position.set(stone.x,stone.y+stone.scale*.22,stone.z);rockPose.rotation.set(.12,stone.yaw,.08);rockPose.scale.set(stone.scale,stone.scale*.62,stone.scale*.78);rockPose.updateMatrix();riprapBatch.setMatrixAt(index,rockPose.matrix);
+          });
+          riprapBatch.instanceMatrix.needsUpdate=true;riprapBatch.name='full-scale-culvert-outlet-riprap';riprapBatch.castShadow=false;riprapBatch.receiveShadow=true;scene.add(riprapBatch);
+        }
       }
     }
   }else{
