@@ -1,3 +1,10 @@
+## Build 303: fractured rock weathering
+
+- Refined the shared stratified outcrop mesh with seeded, continuous radial fracture channels. Narrow darkened mineral seams interrupt the ring silhouette, while higher-frequency vertical and angular perturbations break up regular strata and add small-scale geological irregularity.
+- Fracture depth and colour attenuation are generated into the existing position/vertex-colour buffers; no additional runtime material, shader, geometry object, or per-rock scene node is introduced. Existing indexed source geometry is still converted once to flat-shaded non-indexed geometry and instanced across 500 m cells.
+- Regression verifies deterministic output, darkened notched strata across multiple rings, finite bounded geometry, seeded silhouette variation and ring ordering. Target-PC visual inspection, lighting/material validation, terrain silhouette review and GPU profiling remain outstanding; no performance gain is claimed.
+- No production QA test-car fleet or background simulation is introduced.
+
 ## Build 302: terrain-conforming roadside talus
 
 - Added deterministic talus-fragment placement derived from the accepted Build301 outcrop set. Each parent outcrop seeds a small bounded cluster of angular fragments, with seeded size/orientation variation and a modest bias from the parent terrain tilt.
