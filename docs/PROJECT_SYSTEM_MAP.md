@@ -1,3 +1,13 @@
+## Build 309: forest-floor fruiting bodies and deadwood shelf fungi
+
+- Adds deterministic fungal ecology to the existing canopy-conditioned forest floor: ground fruiting bodies are sampled from accepted shaded duff/moss patches, while shelf fungi attach along accepted terrain-conforming fallen logs.
+- Destination-specific cap and bracket palettes, bounded clustered placement, stable per-map seeds, and minimum local spacing keep the detail varied without turning the forest floor into uniform decoration.
+- Ground mushrooms use the authoritative terrain-height sampler and finite-difference slope rejection; both ground and log fungi respect road and district envelopes. Invalid terrain samples are rejected instead of placing floating growth.
+- Runtime renders mushroom stems/caps and flattened shelf brackets as instanced geometry partitioned into the existing 500m vegetation cells. Close-range visibility distances bound the fine detail; no individual scene node per fungus, no new collision bodies, no test-car simulation and no changes to driving physics.
+- Regression covers determinism, destination palettes, road/district clearances, terrain conformance, steep/invalid sample rejection, deadwood attachment, output budgets and runtime integration.
+- Research basis: Pouska et al., *The relation of fungal communities to wood microclimate in a mountain spruce forest* (2016), https://doi.org/10.1016/j.funeco.2016.01.006, reports fruit-body associations with wood moisture/temperature and decay; Kolényová et al., *Microhabitat diversity – A crucial factor shaping macrofungal communities and morphological trait expression in dead wood* (2024), https://doi.org/10.1016/j.funeco.2024.101360, documents non-random microhabitat associations across log decay stage and vertical position. The current game implementation uses canopy cover and log attachment as visual placement proxies, not a species succession or moisture simulation.
+- Target-PC visual inspection and GPU profiling remain outstanding; no performance claim is made.
+
 ## Build 308: mountain stream road-crossing arch culverts
 
 - Adds a deterministic crossing planner for the existing four routed mountain streams and regional road descriptors. It locates transverse stream/road centreline intersections, rejects road-parallel routes, deduplicates adjacent road-segment hits, and enforces a hard crossing budget.

@@ -108,6 +108,7 @@ import { createOpenWorldLandscapePlan } from './openWorldLandscape.js?v=build-29
 import { createOpenWorldForestUnderstoryPlan } from './openWorldForestUnderstory.js?v=build-296-canopy-aware-forest-understory-1';
 import { createOpenWorldForestFloorPlan } from './openWorldForestFloor.js?v=build-299-forest-floor-litter-moss-1';
 import { createOpenWorldDeadwoodPlan } from './openWorldDeadwood.js?v=build-300-forest-deadwood-logs-1';
+import { createOpenWorldForestFungiPlan } from './openWorldForestFungi.js?v=build-309-forest-fungal-ecology-1';
 import { createOpenWorldFernFrondGeometryData } from './openWorldFernFrondGeometry.js?v=build-297-pinnate-fern-frond-geometry-1';
 import { getOpenWorldBiomeProfile } from './openWorldBiomeProfiles.js?v=imported-map-biome-alias-1';
 import { getOpenWorldDestinationProfile } from './openWorldDestinationProfiles.js?v=imported-map-topology-alias-1';
@@ -1366,6 +1367,8 @@ function buildWorld() {
     const forestUnderstory=createOpenWorldForestUnderstoryPlan({trees:landscape.trees,roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+7319,extent:4300,maxCount:Math.min(2400,Math.max(180,Math.round(biome.trees*.42))),heightAt:sampleOpenWorldGroundHeight,maxSlope:.72,slopeSampleSpacing:3.5});
     const forestFloor=createOpenWorldForestFloorPlan({trees:landscape.trees,roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+99173,destinationId:map.id,extent:4300,maxCount:Math.min(4200,Math.max(320,Math.round(biome.trees*.48))),heightAt:sampleOpenWorldGroundHeight,maxSlope:.82,slopeSampleSpacing:3.5});
     const deadwood=createOpenWorldDeadwoodPlan({trees:landscape.trees,roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+130363,destinationId:map.id,extent:4300,maxCount:Math.min(900,Math.max(90,Math.round(biome.trees*.11))),heightAt:sampleOpenWorldGroundHeight,maxSlope:.42,slopeSampleSpacing:3.5});
+    const forestFungi=createOpenWorldForestFungiPlan({patches:forestFloor.patches,logs:deadwood.logs,roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+130931,destinationId:map.id,maxMushrooms:Math.min(900,Math.max(100,Math.round(biome.trees*.09))),maxBrackets:Math.min(500,Math.max(40,Math.round(biome.trees*.045))),extent:4300,heightAt:sampleOpenWorldGroundHeight,maxSlope:.8,slopeSampleSpacing:3.5});
+    getOpenWorldRuntimeState().forestFungiReport={mushroomCount:forestFungi.mushroomCount,bracketCount:forestFungi.bracketCount,roadRejectedCount:forestFungi.roadRejectedCount,districtRejectedCount:forestFungi.districtRejectedCount,slopeRejectedCount:forestFungi.slopeRejectedCount};
     getOpenWorldCollisionRegistries().OPEN_WORLD_SCENERY_COLLIDERS=createOpenWorldSceneryColliders({trees:landscape.trees});
     const treeTransform=new THREE.Object3D();
     const treeSpecies=createOpenWorldTreeSpeciesPlan({trees:landscape.trees,destinationId:map.id});
@@ -1538,6 +1541,39 @@ function buildWorld() {
         });
         logs.instanceMatrix.needsUpdate=true;if(logs.instanceColor)logs.instanceColor.needsUpdate=true;
         logs.computeBoundingSphere();addOpenWorldVegetationBatch(logs,cell,{enterDistance:1950});
+      });
+    }
+    // Fungal fruiting bodies add a small-scale ecological layer to shaded
+    // forest-floor patches and fallen logs. Separate cap/stem batches share the
+    // existing 500m vegetation cells and are streamed only at close range.
+    if(forestFungi.mushroomCount){
+      const mushroomStemGeometry=new THREE.CylinderGeometry(.5,.5,1,7,1),mushroomCapGeometry=new THREE.SphereGeometry(.5,9,6);
+      const mushroomStemMaterial=mat(0xe0d5bd,.94,0),mushroomCapMaterial=mat(0xffffff,.91,0);
+      const mushroomCells=partitionOpenWorldInstances(forestFungi.mushrooms,{cellSize:500}),stemPose=new THREE.Object3D(),capPose=new THREE.Object3D(),fungusColor=new THREE.Color();
+      mushroomCells.forEach(cell=>{
+        const stems=new THREE.InstancedMesh(mushroomStemGeometry,mushroomStemMaterial,cell.items.length),caps=new THREE.InstancedMesh(mushroomCapGeometry,mushroomCapMaterial,cell.items.length);
+        stems.name='open-world-forest-floor-mushroom-stems-'+cell.key;caps.name='open-world-forest-floor-mushroom-caps-'+cell.key;
+        stems.castShadow=false;caps.castShadow=false;stems.receiveShadow=true;caps.receiveShadow=true;
+        cell.items.forEach((mushroom,index)=>{
+          stemPose.position.set(mushroom.x,mushroom.y+mushroom.stemHeight*.5,mushroom.z);stemPose.rotation.set(0,mushroom.yaw,0);stemPose.scale.set(mushroom.stemRadius*2,mushroom.stemHeight,mushroom.stemRadius*2);stemPose.updateMatrix();stems.setMatrixAt(index,stemPose.matrix);
+          capPose.position.set(mushroom.x,mushroom.y+mushroom.stemHeight,mushroom.z);capPose.rotation.set(.08*Math.sin(mushroom.yaw),mushroom.yaw,.08*Math.cos(mushroom.yaw));capPose.scale.set(mushroom.capRadius*2,mushroom.capHeight*2,mushroom.capRadius*2);capPose.updateMatrix();caps.setMatrixAt(index,capPose.matrix);
+          fungusColor.setHex(mushroom.color);fungusColor.offsetHSL(0,-.035,(mushroom.canopyCover-.4)*.06);caps.setColorAt(index,fungusColor);
+        });
+        stems.instanceMatrix.needsUpdate=true;caps.instanceMatrix.needsUpdate=true;if(caps.instanceColor)caps.instanceColor.needsUpdate=true;
+        stems.computeBoundingSphere();caps.computeBoundingSphere();addOpenWorldVegetationBatch(stems,cell,{enterDistance:720});addOpenWorldVegetationBatch(caps,cell,{enterDistance:720});
+      });
+    }
+    // Shelf fungi are flattened, layered brackets attached directly to deadwood.
+    if(forestFungi.bracketCount){
+      const bracketGeometry=new THREE.SphereGeometry(.5,9,5),bracketMaterial=mat(0xffffff,.93,0),bracketCells=partitionOpenWorldInstances(forestFungi.brackets,{cellSize:500}),bracketPose=new THREE.Object3D(),bracketColor=new THREE.Color();
+      bracketCells.forEach(cell=>{
+        const shelves=new THREE.InstancedMesh(bracketGeometry,bracketMaterial,cell.items.length);
+        shelves.name='open-world-deadwood-shelf-fungi-'+cell.key;shelves.castShadow=false;shelves.receiveShadow=true;
+        cell.items.forEach((fungus,index)=>{
+          bracketPose.position.set(fungus.x,fungus.y,fungus.z);bracketPose.rotation.set(.08, fungus.yaw,.04);bracketPose.scale.set(fungus.width,fungus.thickness,fungus.depth);bracketPose.updateMatrix();shelves.setMatrixAt(index,bracketPose.matrix);
+          bracketColor.setHex(fungus.color);shelves.setColorAt(index,bracketColor);
+        });
+        shelves.instanceMatrix.needsUpdate=true;if(shelves.instanceColor)shelves.instanceColor.needsUpdate=true;shelves.computeBoundingSphere();addOpenWorldVegetationBatch(shelves,cell,{enterDistance:950});
       });
     }
     // A single instanced roadside grass field adds close-range ground detail.
