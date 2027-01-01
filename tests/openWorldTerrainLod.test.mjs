@@ -54,12 +54,16 @@ test('terrain LOD uses world-space finite-difference normals that match across d
   const rightIndex=(rightRow*(right.segments+1))*3;
   assert.ok(Math.abs(left.positions[leftIndex+2]-right.positions[rightIndex+2])<1e-5);
   for(let axis=0;axis<3;axis++)assert.ok(Math.abs(left.normals[leftIndex+axis]-right.normals[rightIndex+axis])<1e-6,'shared edge normals must be LOD-independent');
+  for(let axis=0;axis<3;axis++)assert.ok(Math.abs(right.terrainCoarseNormal[rightIndex+axis]-left.normals[leftIndex+axis])<1e-6,'fine chunk morph normals must converge to the adjacent coarse chunk edge normals');
  }
  for(const chunk of plan.chunks){
   assert.equal(chunk.normals.length,chunk.positions.length);
+  assert.equal(chunk.terrainCoarseNormal.length,chunk.positions.length);
   for(let i=0;i<chunk.normals.length;i+=3){
    const length=Math.hypot(chunk.normals[i],chunk.normals[i+1],chunk.normals[i+2]);
    assert.ok(Number.isFinite(length)&&Math.abs(length-1)<1e-5,'all surface and skirt normals must be finite unit vectors');
+   const coarseLength=Math.hypot(chunk.terrainCoarseNormal[i],chunk.terrainCoarseNormal[i+1],chunk.terrainCoarseNormal[i+2]);
+   assert.ok(Number.isFinite(coarseLength)&&Math.abs(coarseLength-1)<1e-5,'all coarse morph normals must be finite unit vectors');
   }
  }
 });
