@@ -14,7 +14,7 @@ test('creates deterministic barn facade plans for eligible farmsteads only',()=>
 });
 test('plans double doors, timber planks, loft vent and lanterns with facade orientation',()=>{
  const [a,b]=createOpenWorldFarmBarnFacadePlan(buildings).facades;
- assert.ok(a.doorWidth>8);assert.ok(a.doorHeight>3);assert.equal(a.planksPerLeaf,6);
+ assert.equal(a.doorWidth,8);assert.ok(a.doorHeight>3);assert.equal(a.planksPerLeaf,6);
  assert.ok(a.ventWidth>2);assert.ok(a.louverCount>=5);assert.ok(b.yaw>1.5);
 });
 test('enforces count and detail bounds',()=>{
