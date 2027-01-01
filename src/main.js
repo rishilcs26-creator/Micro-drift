@@ -135,7 +135,8 @@ import { createOpenWorldVisibilityBatch, updateOpenWorldVisibilityBatchesBudgete
 import { createOpenWorldVisibilitySweepGate } from './openWorldVisibilitySweepGate.js?v=coalesced-vegetation-sweep-gate-1';
 import { getOpenWorldGroundCoverProfile } from './openWorldGroundCover.js?v=biome-ground-cover-density-1';
 import { createOpenWorldWildflowerPlan } from './openWorldWildflowers.js?v=destination-wildflower-meadows-1';
-import { createOpenWorldGeologyPlan } from './openWorldGeology.js?v=roadside-geology-outcrops-1';
+import { createOpenWorldGeologyPlan } from './openWorldGeology.js?v=build-301-terrain-conforming-geology-1';
+import { createOpenWorldRockOutcropGeometryData } from './openWorldRockOutcropGeometry.js?v=build-301-layered-rock-outcrops-1';
 import { createOpenWorldShrubPlan } from './openWorldShrubs.js?v=destination-roadside-shrubbery-1';
 import { createOpenWorldTreeSpeciesPlan } from './openWorldTreeSpecies.js?v=destination-tree-species-1';
 import { getOpenWorldCanopyProxyGeometryProfile, getOpenWorldTrunkProxyGeometryProfile } from './openWorldVegetationProxyGeometry.js?v=build-293-far-field-vegetation-geometry-lod-1';
@@ -1701,20 +1702,25 @@ function buildWorld() {
     }
     // Low roadside outcrops add destination-specific geology beyond the
     // shoulder while remaining scenery-only and outside the drivable corridor.
-    const geologyPlan=createOpenWorldGeologyPlan({roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+1201,destinationId:map.id,maxCount:biome.rocks,extent:4300});
+    const geologyPlan=createOpenWorldGeologyPlan({roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+1201,destinationId:map.id,maxCount:biome.rocks,extent:4300,heightAt:sampleOpenWorldGroundHeight,maxSlope:1.15,slopeSampleSpacing:4});
     const geologyColliders=createOpenWorldSceneryColliders({rocks:geologyPlan.rocks});
     getOpenWorldCollisionRegistries().OPEN_WORLD_SCENERY_COLLIDERS={segments:getOpenWorldCollisionRegistries().OPEN_WORLD_SCENERY_COLLIDERS.segments,circles:[...getOpenWorldCollisionRegistries().OPEN_WORLD_SCENERY_COLLIDERS.circles,...geologyColliders.circles]};
     if(geologyPlan.rocks.length){
-      const geologyMaterial=mat(0x77736a,.96,.02);
-      const rockGeometry=new THREE.DodecahedronGeometry(1,0);
+      const geologyMaterial=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.96,metalness:.02});
+      const rockData=createOpenWorldRockOutcropGeometryData({seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+301,radialSegments:10,ringCount:5});
+      const rockGeometry=new THREE.BufferGeometry();
+      rockGeometry.setAttribute('position',new THREE.BufferAttribute(rockData.positions,3));
+      rockGeometry.setAttribute('color',new THREE.BufferAttribute(rockData.colors,3));
+      rockGeometry.setIndex(new THREE.BufferAttribute(rockData.indices,1));
+      const facetedGeometry=rockGeometry.toNonIndexed();rockGeometry.dispose();facetedGeometry.computeVertexNormals();facetedGeometry.computeBoundingSphere();
       const rockCells=partitionOpenWorldInstances(geologyPlan.rocks,{cellSize:500});
       const rockColor=new THREE.Color();
       rockCells.forEach(cell=>{
-        const boulders=new THREE.InstancedMesh(rockGeometry,geologyMaterial,cell.items.length);
+        const boulders=new THREE.InstancedMesh(facetedGeometry,geologyMaterial,cell.items.length);
         boulders.name='open-world-roadside-geology-outcrops-'+cell.key;
         boulders.castShadow=false;boulders.receiveShadow=false;
         cell.items.forEach((rock,index)=>{
-          const ground=sampleOpenWorldGroundHeight(rock.x,rock.z);
+          const ground=Number.isFinite(rock.y)?rock.y:sampleOpenWorldGroundHeight(rock.x,rock.z);
           treeTransform.position.set(rock.x,ground+rock.scaleY*.72,rock.z);
           treeTransform.rotation.set(rock.tiltX,rock.rotation,rock.tiltZ);
           treeTransform.scale.set(rock.scaleX,rock.scaleY,rock.scaleZ);
