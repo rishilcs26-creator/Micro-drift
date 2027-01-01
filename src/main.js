@@ -1552,11 +1552,11 @@ function buildWorld() {
     // Low-profile leaf litter, forest duff and moss mats fill gaps beneath canopy.
     if(forestFloor.patches.length){
       const forestFloorGeometry=new THREE.DodecahedronGeometry(.5,0),forestFloorMaterial=mat(0xffffff,.99,0);
-      const forestFloorCells=partitionOpenWorldInstances(forestFloor.patches,{cellSize:500}),floorTransform=new THREE.Object3D(),floorColor=new THREE.Color();
+      const forestFloorCells=partitionOpenWorldInstances(forestFloor.patches,{cellSize:500}),floorTransform=new THREE.Object3D(),floorColor=new THREE.Color(),floorNormal=new THREE.Vector3(),floorUp=new THREE.Vector3(0,1,0);
       forestFloorCells.forEach(cell=>{
         const litter=new THREE.InstancedMesh(forestFloorGeometry,forestFloorMaterial,cell.items.length);
         litter.name='open-world-forest-floor-duff-moss-'+cell.key;litter.castShadow=false;litter.receiveShadow=true;
-        cell.items.forEach((patch,index)=>{floorTransform.position.set(patch.x,patch.y+.025,patch.z);floorTransform.rotation.set(.025*Math.sin(patch.rotation),patch.rotation,.025*Math.cos(patch.rotation));floorTransform.scale.set(patch.scaleX,patch.scaleY*.075,patch.scaleZ);floorTransform.updateMatrix();litter.setMatrixAt(index,floorTransform.matrix);floorColor.setHex(patch.color);litter.setColorAt(index,floorColor);});
+        cell.items.forEach((patch,index)=>{floorNormal.set(patch.normalX,patch.normalY,patch.normalZ).normalize();floorTransform.position.set(patch.x+floorNormal.x*.025,patch.y+floorNormal.y*.025,patch.z+floorNormal.z*.025);floorTransform.quaternion.setFromUnitVectors(floorUp,floorNormal);floorTransform.rotateY(patch.rotation);floorTransform.scale.set(patch.scaleX,patch.scaleY*.075,patch.scaleZ);floorTransform.updateMatrix();litter.setMatrixAt(index,floorTransform.matrix);floorColor.setHex(patch.color);litter.setColorAt(index,floorColor);});
         litter.instanceMatrix.needsUpdate=true;if(litter.instanceColor)litter.instanceColor.needsUpdate=true;litter.computeBoundingSphere();addOpenWorldVegetationBatch(litter,cell,{enterDistance:1750});
       });
     }
