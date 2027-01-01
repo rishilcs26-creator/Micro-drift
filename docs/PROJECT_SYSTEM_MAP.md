@@ -1,3 +1,10 @@
+## Build 350: outer-settlement pedestrian streetscape
+
+- Adds continuous two-sided pedestrian pavements to the existing outer-settlement street fabric, offset from each road edge and sized from the authored street width.
+- Detects interior intersections between settlement paths and lays deterministic zebra-crossing stripes across the main street at connected junctions. Crosswalks are restricted to the same settlement, deduplicated by intersection position and bounded by planner caps.
+- Wires the planner into playable open-world composition. Pavements sample the terrain contact height at each segment centre; crossing paint samples the road centreline. Static geometry uses the existing shared box/material batching path; it adds no vehicle colliders and does not change road widths, road graph or player handling.
+- Regression tests cover two-sided offsets, intersection detection, deterministic output, invalid geometry and output caps. Target-PC visual review and performance profiling remain outstanding.
+
 ## Build 349: slope- and altitude-driven mountain surface geology
 
 - Adds a deterministic per-vertex material blend to the continuous mountain belt. The rock layer increases on steep facets and at higher elevations, while gentler lower terrain retains the destination's base mountain colour.
