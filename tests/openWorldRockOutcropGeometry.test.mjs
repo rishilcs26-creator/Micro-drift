@@ -52,3 +52,18 @@ test('fractured weathering seams create narrow radial notches and darker mineral
  }
  assert.ok(notchedRings>=3,'multiple strata should carry darkened fracture channels');
 });
+test('cross-cutting mineral veins form coherent dark channels through the rock strata',()=>{
+ const data=createOpenWorldRockOutcropGeometryData({seed:41,radialSegments:20,ringCount:6});
+ const ringMinima=[];
+ for(let ring=0;ring<data.ringCount;ring++){
+  const luminance=[];
+  for(let i=0;i<data.radialSegments;i++){
+   const v=ring*data.radialSegments+i;
+   const r=data.colors[v*3],g=data.colors[v*3+1],b=data.colors[v*3+2];
+   luminance.push(r*.2126+g*.7152+b*.0722);
+  }
+  const sorted=[...luminance].sort((a,b)=>a-b);
+  ringMinima.push(sorted[0]<sorted[Math.floor(sorted.length/2)]*.82);
+ }
+ assert.ok(ringMinima.filter(Boolean).length>=4,'mineral veins should cross at least four strata');
+});
