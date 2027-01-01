@@ -83,7 +83,7 @@ test('reverse steering retains the opposite direct yaw response',()=>{
 test('airborne steering response is reduced without a tyre-contact yaw integrator',()=>{
  const ground=new MacroDriftEngine(),air=new MacroDriftEngine();
  for(const engine of [ground,air]){engine.vz=12;engine.speed=12;}
- air.airborne=true;air.grounded=false;
+ air.airborne=true;air.grounded=false;air.grounded=false;
  for(let i=0;i<60;i++){ground.step(1/60,{throttle:0,steer:.3});air.step(1/60,{throttle:0,steer:.3});}
  assert.ok(Math.abs(air.yaw)<Math.abs(ground.yaw));
  assert.ok(Number.isFinite(air.yawRate));
