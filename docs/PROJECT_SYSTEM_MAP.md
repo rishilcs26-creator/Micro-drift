@@ -2781,3 +2781,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The deterministic roadside grass planner now samples the same central-difference world-space terrain gradient used for slope rejection and stores a finite normalized surface normal per accepted tuft. Flat or unavailable terrain callbacks retain an upright normal; invalid height samples and over-limit slopes remain rejected.
 - Close-range wind-swept grass instances align each blade to its tuft's sampled normal, apply deterministic yaw in the local tangent plane, and offset the blade centre along the normal so it seats on the sampled ground. Existing road and district clearances, patch density, spacing, biome profiles, palette variation, wind shader and spatial instance batches remain intact.
 - Regression covers unit normals and correct uphill/downhill normal direction on planar grades. Target-PC visual inspection and performance profiling remain outstanding.
+
+
+## Build 327: terrain-conforming forest-floor duff and moss
+
+- Forest-floor leaf litter, duff and moss patches now retain normalized surface normals derived from the same central-difference terrain samples used for slope rejection. Flat terrain produces upright normals; invalid samples and over-limit slopes remain rejected.
+- The Three.js instancing path aligns each low-profile litter/moss patch to its local terrain normal before applying its deterministic yaw, and seats the patch with a small normal-direction offset. Existing canopy association, destination palettes, road and district clearances, spacing, instance batching and visibility distances are preserved.
+- Regression covers finite unit normals, correct normal direction on planar grades and upright normals on flat terrain. Target-PC visual inspection and performance profiling remain outstanding.
