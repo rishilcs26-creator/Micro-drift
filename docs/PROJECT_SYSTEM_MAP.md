@@ -1,3 +1,10 @@
+## Build 298: wind-responsive forest understory
+
+- Instanced fern fronds now consume the same destination foliage wind uniforms as roadside grass and tree canopies. Low-frequency gust sway and higher-frequency flutter are applied in the vertex shader, with squared height weighting that anchors each frond base and bends the upper leaflets more strongly.
+- The shader is compiled once per shared fern material and registered in the existing foliage-wind material collection, so runtime weather updates drive the fronds without per-instance scene nodes or CPU transform updates.
+- Fern placement, pinnate geometry, tinting, cell partitioning, visibility/LOD, terrain conformity and road/district clearances are unchanged. No production QA test-car fleet or background simulation is introduced.
+- Regression asserts the shared wind-uniform contract, vertex-height weighting, material registration and stable shader cache key. Target-PC gust-motion inspection, shader compilation validation and GPU profiling remain outstanding.
+
 ## Build 297: detailed pinnate fern-frond geometry
 
 - Replaced the understory's generic cone-shaped fronds with one shared, custom pinnate fern mesh: a tapered central rachis and eight paired leaflets per frond. Front and reverse faces are authored explicitly so the fronds remain visible from both sides.
