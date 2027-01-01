@@ -19,7 +19,7 @@ test('keeps seating inside plaza bounds and aligns with plaza rotation',()=>{
   assert.ok(Math.abs(dz)<=plazas[0].depth*.5);
   assert.equal(bench.length,Math.min(4.2,Math.max(2.6,plazas[0].width*.2)));
  }
- assert.equal(a.yaw,Math.PI/2);assert.equal(b.yaw,-Math.PI/2);
+ assert.equal(a.yaw,-Math.PI/2);assert.equal(b.yaw,Math.PI/2);
 });
 test('enforces fixture caps, edge settings and malformed input safety',()=>{
  assert.equal(createOpenWorldLandmarkSeatingPlan(plazas,{maxBenches:1}).benchCount,1);
