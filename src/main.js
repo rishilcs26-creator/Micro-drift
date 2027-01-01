@@ -2602,7 +2602,8 @@ function buildWorld() {
       const headY=base+signal.poleHeight-.78;
       addBox(scene,signal.headWidth,signal.headHeight,.24,settlementSignalHousingMaterial,signal.x,headY,signal.z,0,signal.yaw,0);
       for(const [index,material] of [settlementSignalRedMaterial,settlementSignalAmberMaterial,settlementSignalGreenMaterial].entries()){
-        addBox(scene,.19,.19,.045,material,signal.x,headY+signal.headHeight*.31-index*signal.headHeight*.31,signal.z+.14,0,signal.yaw,0);
+        const lensX=signal.x+Math.sin(signal.yaw)*.14,lensZ=signal.z+Math.cos(signal.yaw)*.14;
+        addBox(scene,.19,.19,.045,material,lensX,headY+signal.headHeight*.31-index*signal.headHeight*.31,lensZ,0,signal.yaw,0);
       }
     }
     for(const line of settlementSignals.stopLines){
