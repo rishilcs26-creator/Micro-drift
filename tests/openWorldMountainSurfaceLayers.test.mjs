@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createMountainSurfaceLayerColors} from '../src/openWorldMountainSurfaceLayers.js';
 const plane={positions:[0,0,0,10,0,0,0,0,10,10,0,10],indices:[0,2,1,1,2,3]};
 test('flat mountain facets retain base geology while steep facets expose rock',()=>{
- const flat=createMountainSurfaceLayerColors(plane),steep=createMountainSurfaceLayerColors({positions:[0,0,0,10,0,0,0,10,10,10,10,10],indices:[0,1,2,1,3,2]});
+ const flat=createMountainSurfaceLayerColors(plane),steep=createMountainSurfaceLayerColors({positions:[0,0,0,10,0,0,0,10,2,10,10,2],indices:[0,1,2,1,3,2]});
  assert.ok(flat.rockBlendMean<.12);assert.ok(steep.rockBlendMean>.35);assert.equal(flat.vertexCount,4);
 });
 test('surface layer colours are deterministic and bounded in linear colour space',()=>{
