@@ -30,6 +30,6 @@ test('runtime builds instanced silo bodies and roofs inside streamed architectur
  const {readFile}=await import('node:fs/promises');
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(main,/createOpenWorldFarmSiloPlan/);
- assert.match(main,/InstancedMesh(farmSiloBodyGeometry/);
+ assert.ok(main.includes('new THREE.InstancedMesh(farmSiloBodyGeometry'));
  assert.match(main,/farmstead-grain-silo-conical-roofs/);
 });
