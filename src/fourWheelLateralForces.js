@@ -30,10 +30,10 @@ export function calculateFourWheelLateralForces({
   {name:'front-right',longitudinal:halfWheelbase,lateral:halfTrack,steer}
  ];
  const wheels=corners.map((corner,index)=>{
-  const localLongitudinal=longitudinal*Math.cos(corner.steer)+
-   (lateral+yaw*corner.longitudinal)*Math.sin(corner.steer);
-  const localLateral=-(longitudinal*Math.sin(corner.steer))+
-   (lateral+yaw*corner.longitudinal)*Math.cos(corner.steer);
+  const wheelLongitudinal=longitudinal-yaw*corner.lateral;
+  const wheelLateral=lateral+yaw*corner.longitudinal;
+  const localLongitudinal=wheelLongitudinal*Math.cos(corner.steer)+wheelLateral*Math.sin(corner.steer);
+  const localLateral=-wheelLongitudinal*Math.sin(corner.steer)+wheelLateral*Math.cos(corner.steer);
   const loadShare=normalizedLoads[index];
   const wheelMass=vehicleMass*loadShare;
   const capacity=airborne?0:Math.max(0,finite(wheelLateralCapacities?.[index],0));
@@ -42,12 +42,12 @@ export function calculateFourWheelLateralForces({
    mass:wheelMass,corneringStiffness:stiffness,effectiveMu,gravity:g
   });
   const chassisLateralForce=result.force*Math.cos(corner.steer);
-  const slipAngle=Math.atan2(localLateral,Math.max(.5,Math.abs(localLongitudinal)));
+  const slipAngle=-Math.atan2(localLateral,Math.max(.5,Math.abs(localLongitudinal)));
   return Object.freeze({
    name:corner.name,load:loadShare,localLongitudinalSpeed:localLongitudinal,
    localLateralSpeed:localLateral,slipAngle,localLateralForce:result.force,
    chassisLateralForce,gripLimit:capacity,utilization:result.utilization,
-   yawMoment:corner.longitudinal*chassisLateralForce-corner.lateral*result.force*Math.sin(corner.steer)
+   yawMoment:corner.longitudinal*chassisLateralForce+corner.lateral*result.force*Math.sin(corner.steer)
   });
  });
  const lateralForce=wheels.reduce((sum,wheel)=>sum+wheel.chassisLateralForce,0);
