@@ -2279,7 +2279,7 @@ function buildWorld() {
       for(const canopy of loadingCanopyPlan.canopies){
         const ground=sampleOpenWorldGroundHeight(canopy.x,canopy.z),base=Number.isFinite(ground)?ground:0;
         const c=Math.cos(canopy.yaw),s=Math.sin(canopy.yaw);
-        const point=(along,front)=>[canopy.x+along*s+(canopy.frontOffset+front)*c,canopy.z+(canopy.frontOffset+front)*c-along*s];
+        const point=(along,front)=>[canopy.x+along*s+(canopy.frontOffset+front)*c,canopy.z+along*c-(canopy.frontOffset+front)*s];
         const halfW=canopy.width*.5-canopy.postInset,halfD=canopy.depth*.5-canopy.postInset;
         const postHeight=canopy.roofY-canopy.beamHeight*.5;
         for(const along of [-halfW,halfW])for(const front of [-halfD,halfD]){
