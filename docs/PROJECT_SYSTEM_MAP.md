@@ -2774,3 +2774,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Each accepted plant retains a finite, normalized terrain normal. The Three.js instancing path aligns the local plant-up axis to that normal before applying its deterministic yaw, so grass and flower geometry follows cross-slopes and longitudinal grades instead of remaining globally vertical.
 - Existing altitude bands, meadow patch weighting, peak-rock and road-envelope clearance, deterministic seeds, instance batching and distance visibility remain unchanged. No terrain, road, collision, vehicle asset or gameplay QA changes.
 - Regression covers finite unit normals and directional response to a planar heightfield gradient. Target-PC visual inspection and performance profiling remain required.
+
+
+## Build 326: terrain-aligned roadside grass
+
+- The deterministic roadside grass planner now samples the same central-difference world-space terrain gradient used for slope rejection and stores a finite normalized surface normal per accepted tuft. Flat or unavailable terrain callbacks retain an upright normal; invalid height samples and over-limit slopes remain rejected.
+- Close-range wind-swept grass instances align each blade to its tuft's sampled normal, apply deterministic yaw in the local tangent plane, and offset the blade centre along the normal so it seats on the sampled ground. Existing road and district clearances, patch density, spacing, biome profiles, palette variation, wind shader and spatial instance batches remain intact.
+- Regression covers unit normals and correct uphill/downhill normal direction on planar grades. Target-PC visual inspection and performance profiling remain outstanding.

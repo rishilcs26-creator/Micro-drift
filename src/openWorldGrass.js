@@ -9,14 +9,13 @@ function patchDensity(x,z,seed){
  const a=unit(hash(ix,iz,seed)),b=unit(hash(ix+1,iz,seed)),c=unit(hash(ix,iz+1,seed)),d=unit(hash(ix+1,iz+1,seed));
  return (a+(b-a)*tx)*(1-tz)+(c+(d-c)*tx)*tz;
 }
-function isTerrainSuitable(terrainHeightAt,x,z,maxSlope){
- if(!terrainHeightAt)return true;
- const step=3.5;
- const east=terrainHeightAt(x+step,z),west=terrainHeightAt(x-step,z);
- const north=terrainHeightAt(x,z+step),south=terrainHeightAt(x,z-step);
- if(![east,west,north,south].every(Number.isFinite))return false;
- const dx=(east-west)/(step*2),dz=(north-south)/(step*2);
- return Math.hypot(dx,dz)<=maxSlope;
+function sampleTerrainSurface(terrainHeightAt,x,z,maxSlope){
+ if(!terrainHeightAt)return{normalX:0,normalY:1,normalZ:0};
+ const step=3.5,east=terrainHeightAt(x+step,z),west=terrainHeightAt(x-step,z),north=terrainHeightAt(x,z+step),south=terrainHeightAt(x,z-step);
+ if(![east,west,north,south].every(Number.isFinite))return null;
+ const dx=(east-west)/(step*2),dz=(north-south)/(step*2),slope=Math.hypot(dx,dz),length=Math.hypot(dx,1,dz)||1;
+ if(slope>maxSlope)return null;
+ return{normalX:-dx/length,normalY:1/length,normalZ:-dz/length};
 }
 export function createOpenWorldGrassPlan({
  roads=[],districts=[],seed=1,maxCount=6000,extent=4300,minSpacing=2.4,
@@ -41,8 +40,8 @@ export function createOpenWorldGrassPlan({
    if(!roadIndex.isClear(x,z,1.25))continue;
    if(districts.some(d=>d&&Number.isFinite(d.x)&&Number.isFinite(d.z)&&Math.hypot(x-d.x,z-d.z)<Math.max(24,Number(d.radius)||0)+8))continue;
    if(patchDensity(x,z,seed^0x6d2b79f5)<.24)continue;
-   if(!isTerrainSuitable(terrainHeightAt,x,z,maxSlope))continue;
-   candidates.push({x,z,scale:.72+unit(h^0x85ebca6b)*.72,rotation:unit(h^0xc2b2ae35)*Math.PI*2,variant:h%3,rank:h});
+   const surface=sampleTerrainSurface(terrainHeightAt,x,z,maxSlope);if(!surface)continue;
+   candidates.push({x,z,...surface,scale:.72+unit(h^0x85ebca6b)*.72,rotation:unit(h^0xc2b2ae35)*Math.PI*2,variant:h%3,rank:h});
   }
  });
  candidates.sort((a,b)=>a.rank-b.rank);
@@ -51,7 +50,7 @@ export function createOpenWorldGrassPlan({
   const cx=Math.floor(item.x/cellSize),cz=Math.floor(item.z/cellSize);let clear=true;
   for(let dz=-1;dz<=1&&clear;dz++)for(let dx=-1;dx<=1&&clear;dx++)for(const other of cells.get((cx+dx)+','+(cz+dz))||[])if(Math.hypot(item.x-other.x,item.z-other.z)<minSpacing){clear=false;break;}
   if(!clear)continue;
-  const tuft=Object.freeze({x:item.x,z:item.z,scale:item.scale,rotation:item.rotation,variant:item.variant});grass.push(tuft);
+  const tuft=Object.freeze({x:item.x,z:item.z,normalX:item.normalX,normalY:item.normalY,normalZ:item.normalZ,scale:item.scale,rotation:item.rotation,variant:item.variant});grass.push(tuft);
   const key=cx+','+cz;let bucket=cells.get(key);if(!bucket){bucket=[];cells.set(key,bucket);}bucket.push(tuft);
   if(grass.length>=maxCount)break;
  }
