@@ -1,3 +1,9 @@
+## Build 347: exact-facet mountain cliff-toe conformity
+
+- Adds optional exact mountain surface sampling to faceted cliff toe and scree-apron vertices. When a surface plan is provided, the lower cliff edge and outer talus edge are anchored to the same rendered triangle mesh used by the continuous mountain belt.
+- Rejects individual facets when any required base/apron sample is outside the terrain belt, rather than emitting detached or floating toe geometry. Legacy procedural elevations remain unchanged when no surface plan is provided.
+- Wires the active `mountainBelt` plan into playable-world cliff transitions and adds exact-sampler regression coverage for all four toe/apron vertices per facet. Target-PC visual inspection and GPU profiling remain outstanding.
+
 ## Build 345: runtime wiring for exact mountain stream surfaces
 
 - Passes the active `mountainBelt` mesh plan into the playable world’s stream-detail, natural-pool shore and wet-rock/foam planners. This activates the exact rendered-facet sampler added in the preceding planner milestones rather than leaving those inputs opt-in only.
