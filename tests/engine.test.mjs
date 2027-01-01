@@ -759,10 +759,10 @@ test('surface changes update tyre force limits and wheelspin without stale mater
  const e=new MacroDriftEngine();
  let asphalt,paper,honey;
  for(let i=0;i<90;i++)asphalt=e.step(1/60,{throttle:1,tractionControl:false,surface:'asphalt'});
- const asphaltSlip=e.wheelSlipRatio;
+ const asphaltSlip=e.wheelSlipRatio,asphaltGrip=e.tireGripCoefficient;
  e.reset();
  for(let i=0;i<90;i++)paper=e.step(1/60,{throttle:1,tractionControl:false,surface:'paper'});
- const paperSlip=e.wheelSlipRatio;
+ const paperSlip=e.wheelSlipRatio,paperGrip=e.tireGripCoefficient;
  e.reset();
  for(let i=0;i<90;i++)honey=e.step(1/60,{throttle:1,tractionControl:false,surface:'honey'});
  assert.equal(asphalt.surface,'asphalt');
