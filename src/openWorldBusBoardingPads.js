@@ -13,7 +13,7 @@ export function createOpenWorldBusBoardingPadPlan(shelters,{maxPads=96,widthExtr
    shelter.roofWidth<3||shelter.roofWidth>6||shelter.roofDepth<1.4||shelter.roofDepth>3.2||shelter.poleHeight<2.3||shelter.poleHeight>4)continue;
   const width=shelter.roofWidth+widthExtra,depth=shelter.roofDepth+depthExtra;
   pads.push(Object.freeze({shelterIndex:i,x:shelter.x,z:shelter.z,yaw:shelter.yaw,width,depth,
-   tactileDepth,tactileAlong:depth*.5-tactileDepth*.5-edgeInset,ribCount,
+   tactileDepth,tactileAcross:-(shelter.side||1)*(width*.5-tactileDepth*.5-edgeInset),ribCount,
    settlementId:shelter.settlementId||null,kindTag:'bus-boarding-pad'}));
  }
  return Object.freeze({pads:Object.freeze(pads),padCount:pads.length,truncated:pads.length===maxPads&&shelters.length>pads.length});
