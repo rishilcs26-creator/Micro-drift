@@ -43,3 +43,17 @@ test('service braking heats all wheels and lights the tail lamps',()=>{
 test('missing suspension data is rejected rather than silently misaligning wheels',()=>{
   assert.throws(()=>updateVehicleWheelPresentation({wheels:[wheel(true)],sim:{speed:1,suspension:[]},state:{},dt:.016,suspensionTravel:.2}),/missing wheel suspension/);
 });
+
+test('visual wheel pivots follow their own signed angular velocities',()=>{
+  const wheels=[wheel(false),wheel(true),wheel(false),wheel(true)];
+  const sim={speed:12,wheelAngularVelocity:[10,20,-30,-40],suspension:[{travel:0},{travel:0},{travel:0},{travel:0}]};
+  updateVehicleWheelPresentation({wheels,sim,state:{steer:0,brake:false,handbrake:false},dt:.1,suspensionTravel:.2});
+  assert.deepEqual(wheels.map(item=>item.mesh.rotation.x),[1,2,-3,-4]);
+});
+
+test('reverse wheel rotation follows signed wheel angular speed instead of speed magnitude',()=>{
+  const wheels=[wheel(false),wheel(true),wheel(false),wheel(true)];
+  const sim={speed:8,wheelAngularVelocity:[-12,-12,-12,-12],suspension:[{travel:0},{travel:0},{travel:0},{travel:0}]};
+  updateVehicleWheelPresentation({wheels,sim,state:{steer:0,brake:false,handbrake:false},dt:.25,suspensionTravel:.2});
+  assert.ok(wheels.every(item=>item.mesh.rotation.x<0));
+});
