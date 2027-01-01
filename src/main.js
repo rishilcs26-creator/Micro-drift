@@ -110,6 +110,7 @@ import { createOpenWorldForestFloorPlan } from './openWorldForestFloor.js?v=buil
 import { createOpenWorldDeadwoodPlan } from './openWorldDeadwood.js?v=build-300-forest-deadwood-logs-1';
 import { createOpenWorldForestFungiPlan } from './openWorldForestFungi.js?v=build-309-forest-fungal-ecology-1';
 import { createOpenWorldTrunkEpiphytePlan } from './openWorldTrunkEpiphytes.js?v=build-310-trunk-epiphytes-1';
+import { createOpenWorldTreeRootPlan } from './openWorldTreeRoots.js?v=build-311-tree-root-flare-1';
 import { createOpenWorldFernFrondGeometryData } from './openWorldFernFrondGeometry.js?v=build-297-pinnate-fern-frond-geometry-1';
 import { getOpenWorldBiomeProfile } from './openWorldBiomeProfiles.js?v=imported-map-biome-alias-1';
 import { getOpenWorldDestinationProfile } from './openWorldDestinationProfiles.js?v=imported-map-topology-alias-1';
@@ -1374,6 +1375,8 @@ function buildWorld() {
     const treeTransform=new THREE.Object3D();
     const treeSpecies=createOpenWorldTreeSpeciesPlan({trees:landscape.trees,destinationId:map.id});
     const trunkEpiphytes=createOpenWorldTrunkEpiphytePlan({trees:landscape.trees,destinationId:map.id,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+131071,trunkHeight:treeSpecies.profile.trunkHeight,trunkRadiusTop:treeSpecies.profile.trunkRadiusTop,trunkRadiusBottom:treeSpecies.profile.trunkRadiusBottom,canopyShapes:treeSpecies.profile.canopyShapes,maxCount:Math.min(1800,Math.max(120,Math.round(biome.trees*.18)))});
+    const treeRoots=createOpenWorldTreeRootPlan({trees:landscape.trees,roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+131173,destinationId:map.id,extent:4300,maxSegments:Math.min(7200,Math.max(240,Math.round(biome.trees*.95))),trunkRadiusBottom:treeSpecies.profile.trunkRadiusBottom,heightAt:sampleOpenWorldGroundHeight,maxSlope:.48,slopeSampleSpacing:2.5,roadClearance:2.2,districtClearance:8,minScale:.85});
+    getOpenWorldRuntimeState().treeRootReport={count:treeRoots.count,invalidTreeCount:treeRoots.invalidTreeCount,roadRejectedCount:treeRoots.roadRejectedCount,districtRejectedCount:treeRoots.districtRejectedCount,slopeRejectedCount:treeRoots.slopeRejectedCount,invalidHeightSampleCount:treeRoots.invalidHeightSampleCount,truncatedCount:treeRoots.truncatedCount};
     getOpenWorldRuntimeState().trunkEpiphyteReport={count:trunkEpiphytes.count,mossCount:trunkEpiphytes.mossCount,lichenCount:trunkEpiphytes.lichenCount,invalidTreeCount:trunkEpiphytes.invalidTreeCount};
     const trunkMaterial=mat(0x51402f,.96,0);
     const trunkGeometry=new THREE.CylinderGeometry(treeSpecies.profile.trunkRadiusTop,treeSpecies.profile.trunkRadiusBottom,treeSpecies.profile.trunkHeight,6);
@@ -1388,6 +1391,21 @@ function buildWorld() {
       });
       trunks.instanceMatrix.needsUpdate=true;trunks.computeBoundingSphere();addOpenWorldVegetationBatch(trunks,cell,{enterDistance:5600,proxyGeometry:trunkProxyGeometry});
     });
+    // Exposed root flares blend mature trunks into the sampled forest terrain.
+    // Two tapered segments per radial root are batched in the existing 500m cells.
+    if(treeRoots.count){
+      const rootGeometry=new THREE.CylinderGeometry(.25,.5,1,6,1),rootMaterial=mat(0xffffff,.98,0);
+      const rootCells=partitionOpenWorldInstances(treeRoots.segments,{cellSize:500}),rootPose=new THREE.Object3D(),rootDirection=new THREE.Vector3(),rootUp=new THREE.Vector3(0,1,0),rootColor=new THREE.Color();
+      rootCells.forEach(cell=>{
+        const roots=new THREE.InstancedMesh(rootGeometry,rootMaterial,cell.items.length);
+        roots.name='open-world-tree-root-flares-'+cell.key;roots.castShadow=false;roots.receiveShadow=true;
+        cell.items.forEach((root,index)=>{
+          rootPose.position.set(root.x,root.y,root.z);rootDirection.set(root.dx,root.dy,root.dz).normalize();rootPose.quaternion.setFromUnitVectors(rootUp,rootDirection);rootPose.scale.set(root.radiusBottom*2,root.length,root.radiusBottom*2);rootPose.updateMatrix();roots.setMatrixAt(index,rootPose.matrix);
+          rootColor.setHex(root.color);roots.setColorAt(index,rootColor);
+        });
+        roots.instanceMatrix.needsUpdate=true;if(roots.instanceColor)roots.instanceColor.needsUpdate=true;roots.computeBoundingSphere();addOpenWorldVegetationBatch(roots,cell,{enterDistance:1750});
+      });
+    }
     // Bark-hugging moss and crustose lichen add close-range trunk microdetail.
     // One shared ellipsoid geometry is instanced in the existing vegetation cells.
     if(trunkEpiphytes.count){

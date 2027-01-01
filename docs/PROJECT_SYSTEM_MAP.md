@@ -1,3 +1,13 @@
+## Build 311: terrain-conforming exposed tree-root flares
+
+- Adds radial exposed root flares around established mature trees, using the same destination-specific tree species profile and authoritative terrain-height sampler as the trunk system.
+- Each flare is built from two tapered segments, sampled at the trunk base, mid-root and distal tip. Segment endpoints conform to local ground elevation; finite-difference slope rejection prevents roots crossing steep or invalid terrain samples.
+- Root paths are tested against the existing road-safety envelope and settlement/district buffers before geometry is emitted. Small saplings are excluded; deterministic per-map spokes and destination-specific bark palettes avoid random changes between runs.
+- Runtime batches shared tapered-cylinder geometry into the existing 500 m vegetation cells, with bounded close-range visibility and no per-root scene nodes, collision bodies, vehicle physics changes or production QA fleet.
+- Runtime diagnostics report emitted segments, invalid hosts, road/district/slope rejections, invalid height samples and budget truncation. Regression covers determinism, terrain endpoint conformance, slope/invalid-sample rejection, district exclusion, scale threshold, hard budgets, eleven palettes and runtime integration.
+- Research context: Stokes et al., *The role of roots in the stability of trees* (1996), and Nicoll & Ray, *Adaptive growth of tree root systems in response to wind action and site conditions* (1996), describe how root architecture and root-soil interaction contribute to tree anchorage. The game feature is an exposed visual root-flare treatment, not a structural root mechanics or windthrow simulation.
+- Target-PC visual inspection and GPU profiling remain outstanding; no performance claim is made.
+
 ## Build 310: living-tree trunk epiphytes
 
 - Adds deterministic moss mats and crustose-lichen patches to the existing destination-specific tree trunks. Colonies follow the tapered trunk profile and inherit the exact terrain-conforming base elevation and scale of their host tree.
