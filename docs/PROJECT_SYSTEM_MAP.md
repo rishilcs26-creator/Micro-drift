@@ -1,3 +1,9 @@
+## Build 364: market display-window awnings
+
+- Adds deterministic, bounded striped fabric awnings above both display windows of each planned market storefront. Five alternating fabric panels form each shade, with compact side supports and a slight outward pitch.
+- Awnings inherit the storefront's front orientation and planned facade offset, and are emitted through the existing static box batching path with shared fabric/support materials. No dynamic lights, collision, traffic, road or vehicle handling changes.
+- Regression coverage checks deterministic output, storefront-only generation, paired display coverage, orientation/offset inheritance, caps, malformed input and runtime wiring. Target-PC visual inspection and GPU/frame-time profiling remain outstanding.
+
 ## Build 363: commercial storefront facade detail
 
 - Adds a bounded storefront facade kit to market buildings in each detailed architecture LOD cell: two display glazing bays, framed sills, a fascia sign panel and vertical masonry piers.
