@@ -13,7 +13,7 @@ export function createMountainCliffTransitionPlan({peaks=[],seed=1,facetsPerPeak
  if(!Array.isArray(selectedPalette.facets)||selectedPalette.facets.length<4||!selectedPalette.facets.every(c=>Array.isArray(c)&&c.length===3&&c.every(v=>Number.isFinite(v)&&v>=0&&v<=1))||!['talus','foothill'].every(k=>Array.isArray(selectedPalette[k])&&selectedPalette[k].length===3&&selectedPalette[k].every(v=>Number.isFinite(v)&&v>=0&&v<=1)))throw new RangeError('Mountain cliff palette is invalid');
  const positions=[],colors=[],indices=[],facetColors=selectedPalette.facets,talusColor=selectedPalette.talus,greenColor=selectedPalette.foothill;
  let sampledBaseVertices=0,invalidBaseSamples=0;
- const groundAt=(x,z,fallback)=>{if(!terrainSurfacePlan)return fallback;const surface=sampleContinuousMountainBeltSurface(terrainSurfacePlan,x,z);if(!surface){invalidBaseSamples++;return fallback;}sampledBaseVertices++;return surface.height;};
+ const groundPoint=(x,z,fallback,offset)=>{if(!terrainSurfacePlan)return [x,fallback+offset,z];const surface=sampleContinuousMountainBeltSurface(terrainSurfacePlan,x,z);if(!surface){invalidBaseSamples++;return [x,fallback+offset,z];}sampledBaseVertices++;return [x+surface.normalX*offset,surface.height+surface.normalY*offset,z+surface.normalZ*offset];};
  const cliffTopAt=(x,z,fallback)=>{if(!terrainSurfacePlan)return fallback;const surface=sampleContinuousMountainBeltSurface(terrainSurfacePlan,x,z);if(!surface){invalidBaseSamples++;return fallback;}sampledBaseVertices++;return Math.max(fallback,surface.height+minCliffHeight);};
  const vertex=(x,y,z,c)=>{positions.push(x,y,z);colors.push(...c);return positions.length/3-1;};
  for(let j=0;j<valid.length;j++){
@@ -24,11 +24,11 @@ export function createMountainCliffTransitionPlan({peaks=[],seed=1,facetsPerPeak
    const lowerY=bottom+Math.abs(jitter)*relief*.4,upperY=top+hash(seed*2000+j*47+f)*relief;
    const x0=nx*midR+tx*(-span*.5),z0=nz*midR+tz*(-span*.5),x1=nx*midR+tx*(span*.5),z1=nz*midR+tz*(span*.5);
    const bx0=x0+nx*faceDepth,bz0=z0+nz*faceDepth,bx1=x1+nx*faceDepth,bz1=z1+nz*faceDepth;
-   const b0=vertex(bx0,groundAt(bx0,bz0,lowerY)+.35,bz0,talusColor),b1=vertex(bx1,groundAt(bx1,bz1,lowerY+Math.abs(jitter)*2)+.35,bz1,talusColor);
+   const base0=groundPoint(bx0,bz0,lowerY,.35),base1=groundPoint(bx1,bz1,lowerY+Math.abs(jitter)*2,.35),b0=vertex(base0[0],base0[1],base0[2],talusColor),b1=vertex(base1[0],base1[1],base1[2],talusColor);
    const t0=vertex(x0,cliffTopAt(x0,z0,upperY),z0,facetColors[(f+j)%facetColors.length]),t1=vertex(x1,cliffTopAt(x1,z1,upperY+hash(seed*3000+j*53+f)*relief),z1,facetColors[(f+j+1)%facetColors.length]);
    indices.push(b0,t0,b1,b1,t0,t1);
    // A low, broad scree apron grades the cliff toe back into the vegetated slope.
-   const apron=talusDepth*(.78+.22*Math.abs(jitter)),ox0=x0+nx*(faceDepth+apron),oz0=z0+nz*(faceDepth+apron),ox1=x1+nx*(faceDepth+apron),oz1=z1+nz*(faceDepth+apron),outer0=vertex(ox0,groundAt(ox0,oz0,baseHeight-1)+.12,oz0,greenColor),outer1=vertex(ox1,groundAt(ox1,oz1,baseHeight-1)+.12,oz1,greenColor);
+   const apron=talusDepth*(.78+.22*Math.abs(jitter)),ox0=x0+nx*(faceDepth+apron),oz0=z0+nz*(faceDepth+apron),ox1=x1+nx*(faceDepth+apron),oz1=z1+nz*(faceDepth+apron),outerPoint0=groundPoint(ox0,oz0,baseHeight-1,.12),outerPoint1=groundPoint(ox1,oz1,baseHeight-1,.12),outer0=vertex(outerPoint0[0],outerPoint0[1],outerPoint0[2],greenColor),outer1=vertex(outerPoint1[0],outerPoint1[1],outerPoint1[2],greenColor);
    indices.push(b0,outer0,b1,b1,outer0,outer1);
   }
  }
