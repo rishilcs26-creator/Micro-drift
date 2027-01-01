@@ -157,6 +157,7 @@ import { createOpenWorldSettlementParkingPlan } from './openWorldSettlementParki
 import { createOpenWorldSettlementMarketStallPlan } from './openWorldSettlementMarketStalls.js?v=build-359-settlement-market-stalls-1';
 import { createOpenWorldLandmarkForecourtPlan } from './openWorldLandmarkForecourts.js?v=build-360-landmark-forecourts-1';
 import { createOpenWorldLandmarkMonumentPlan } from './openWorldLandmarkMonuments.js?v=build-361-landmark-monuments-1';
+import { createOpenWorldCommercialStorefrontPlan } from './openWorldCommercialStorefronts.js?v=build-363-commercial-storefront-facades-1';
 import { createOpenWorldLandmarkSeatingPlan } from './openWorldLandmarkSeating.js?v=build-362-landmark-public-seating-1';
 import { createOpenWorldArchitectureColliders } from './openWorldArchitectureCollision.js?v=build-490-destination-building-collisions-1';
 import { createOpenWorldArchitectureLodCells } from './openWorldArchitectureLod.js?v=build-522-safe-spatial-cell-indexes-2';
@@ -2212,6 +2213,8 @@ function buildWorld() {
     getOpenWorldCollisionRegistries().OPEN_WORLD_ARCHITECTURE_COLLIDERS=createOpenWorldArchitectureColliders(architecturePlan);
     const architectureLodCells=createOpenWorldArchitectureLodCells(architecturePlan.buildings,{cellSize:500});
     const architectureProxyMaterial=mat(0x62686b,.92,.02);
+    const storefrontGlass=mat(0x536c70,.24,.48),storefrontTrim=mat(0xc39a64,.56,.22);
+    const storefrontSign=mat(0x293238,.62,.18),storefrontPier=mat(0x777168,.82,.08);
     for(const cell of architectureLodCells){
       const detailGroup=new THREE.Group(),proxyGroup=new THREE.Group();
       detailGroup.name='open-world-architecture-detail-cell-'+cell.key;
@@ -2223,6 +2226,35 @@ function buildWorld() {
         mat,
         groundAt:(x,z)=>sampleOpenWorldGroundHeight(x,z)
       });
+      const storefrontPlan=createOpenWorldCommercialStorefrontPlan(cell.buildings,{maxStorefronts:48});
+      for(const storefront of storefrontPlan.storefronts){
+        const ground=sampleOpenWorldGroundHeight(storefront.x,storefront.z),base=Number.isFinite(ground)?ground:0;
+        const c=Math.cos(storefront.yaw),s=Math.sin(storefront.yaw);
+        const point=(along,front)=>[storefront.x+along*s+front*c,storefront.z+along*c-front*s];
+        const [signX,signZ]=point(0,storefront.frontOffset+.22);
+        addBox(detailGroup,storefront.signWidth,storefront.signHeight,.22,storefrontSign,
+          signX,base+storefront.signY,signZ,0,storefront.yaw,0);
+        addBox(detailGroup,storefront.signWidth+.28,.14,.28,storefrontTrim,
+          signX,base+storefront.signY+storefront.signHeight*.5+.08,signZ,0,storefront.yaw,0);
+        for(const display of storefront.displays){
+          const [wx,wz]=point(display.along,storefront.frontOffset+.3);
+          addBox(detailGroup,display.width,display.height,.16,storefrontGlass,
+            wx,base+display.centerY,wz,0,storefront.yaw,0);
+          for(const side of [-1,1]){
+            const [px,pz]=point(display.along+side*(display.width*.5+.07),storefront.frontOffset+.31);
+            addBox(detailGroup,.14,display.height+.18,.2,storefrontTrim,
+              px,base+display.centerY,pz,0,storefront.yaw,0);
+          }
+          const [sillX,sillZ]=point(display.along,storefront.frontOffset+.32);
+          addBox(detailGroup,display.width+.28,.14,.24,storefrontTrim,
+            sillX,base+display.centerY-display.height*.5-.08,sillZ,0,storefront.yaw,0);
+        }
+        for(const pier of storefront.piers){
+          const [px,pz]=point(pier.along,storefront.frontOffset+.18);
+          addBox(detailGroup,.24,pier.height,.28,storefrontPier,
+            px,base+pier.centerY,pz,0,storefront.yaw,0);
+        }
+      }
       for(const building of cell.buildings){
         addBox(proxyGroup,building.width*1.12,Math.max(2,building.height*.72),building.depth*1.12,
           architectureProxyMaterial,building.x,.7+building.height*.36+sampleOpenWorldGroundHeight(building.x,building.z),building.z,0,building.yaw,0);
