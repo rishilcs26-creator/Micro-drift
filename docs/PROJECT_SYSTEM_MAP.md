@@ -1,3 +1,9 @@
+## Build 372: workshop and mechanic service-bay canopies
+
+- Adds steel canopies over workshop and mechanic loading bays, including roof plates, fascia trim, four support columns, longitudinal beams and repeated roof ribs.
+- Canopies inherit building facade orientation and use terrain-sampled placement. Geometry uses shared materials and the existing static box batching path; no collision, road, traffic or vehicle handling changes.
+- Regression tests cover deterministic service-building filtering, facade offsets, width/height bounds, orientation, caps, malformed records and runtime integration.
+
 ## Build 370: farmstead livestock paddocks
 
 - Adds a small fenced livestock paddock to eligible farmsteads, with two horizontal timber rail courses, regularly spaced posts, a vehicle-width gate opening and a metal water trough.
