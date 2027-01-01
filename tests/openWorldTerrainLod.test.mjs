@@ -9,6 +9,8 @@ test('regional terrain LOD covers the complete map with bounded power-of-two chu
  assert.equal(plan.columns,8);assert.equal(plan.chunks.length,64);
  assert.deepEqual(plan.segments,[32,16,8,4]);
  assert.ok(plan.chunks.every(c=>c.surfaceVertexCount===(c.segments+1)**2));
+ assert.ok(plan.chunks.every(c=>c.terrainCoarseHeight.length===c.vertexCount));
+ assert.ok(plan.chunks.every(c=>Array.from(c.terrainCoarseHeight).every(Number.isFinite)));
  assert.ok(plan.chunks.every(c=>c.vertexCount===c.surfaceVertexCount+4*(c.segments+1)));
  assert.ok(plan.chunks.every(c=>c.skirtDepth===32));
  assert.ok(plan.chunks.every(c=>c.triangleCount===c.segments*c.segments*2+8*c.segments));
@@ -209,7 +211,7 @@ test('terrain LOD adjacency audit exposes multi-level jumps for coarse chunk lay
 test('terrain LOD byte budget skips oversized replacements while building affordable chunks',()=>{
  const plan=createRegionalTerrainLodPlan({heightAt,extent:2000,chunkSize:500,segments:[32,16,8,4],thresholds:[600,1200,1800]});
  const batch=plan.updateBudgeted(1750,0,{maxBuilds:64,maxBuildBytes:2500});
- const bytes=batch.reduce((sum,chunk)=>sum+chunk.positions.byteLength*2+chunk.indices.byteLength,0);
+ const bytes=batch.reduce((sum,chunk)=>sum+chunk.positions.byteLength*2+chunk.terrainCoarseHeight.byteLength+chunk.indices.byteLength,0);
  assert.ok(batch.length>0,'affordable coarse replacements should still progress');
  assert.ok(batch.every(chunk=>chunk.segments===4),'high-detail replacements must be deferred when they exceed the byte budget');
  assert.ok(bytes<=2500,'actual newly built geometry must stay inside the byte budget');
@@ -385,10 +387,10 @@ test('128-segment near-field chunks fit the production rebuild budget with norma
  const changed=plan.updateBudgeted(1750,250,{maxBuilds:2,maxBuildBytes:budget,maxMillisecondsPerTick:Infinity,now:()=>0});
  const target=changed.find(chunk=>chunk.cx===7&&chunk.cz===4);
  assert.ok(target&&target.segments===128,'near-player chunk must promote to 128 segments');
- const bytes=changed.reduce((sum,chunk)=>sum+chunk.positions.byteLength*2+chunk.indices.byteLength,0);
+ const bytes=changed.reduce((sum,chunk)=>sum+chunk.positions.byteLength*2+chunk.terrainCoarseHeight.byteLength+chunk.indices.byteLength,0);
  assert.ok(bytes<=budget,'position, normal and index buffers fit the configured budget');
  assert.equal(plan.getStats().lastUpdate.budgetBlocked,false);
- assert.equal(plan.getStats().maxChunkGeometryBytes,(129*129+4*129)*3*4*2+(128*128*6+4*128*6)*4);
+ assert.equal(plan.getStats().maxChunkGeometryBytes,(129*129+4*129)*3*4*2+(129*129+4*129)*4+(128*128*6+4*128*6)*4);
 });
 
 test('high-fidelity terrain accepts 256-segment near-field chunks and preserves exact sampler heights',()=>{
@@ -404,4 +406,32 @@ test('high-fidelity terrain accepts 256-segment near-field chunks and preserves 
   }
  }
  assert.throws(()=>createRegionalTerrainLodPlan({heightAt,extent:500,chunkSize:500,segments:[512,256,128,64]}),RangeError);
+});
+
+
+test('fine terrain morph targets reproduce the next-coarser triangle surface exactly',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:500,chunkSize:500,segments:[32,16,8,4],thresholds:[300,700,1200]});
+ for(const chunk of plan.chunks){
+  if(chunk.lod===3)continue;
+  const stride=chunk.segments+1;
+  for(let iz=0;iz<=chunk.segments;iz++)for(let ix=0;ix<=chunk.segments;ix++){
+   const index=iz*stride+ix,x0=ix&~1,z0=iz&~1;
+   const a=chunk.positions[(z0*stride+x0)*3+1];
+   const b=chunk.positions[(z0*stride+Math.min(chunk.segments,x0+2))*3+1];
+   const c=chunk.positions[(Math.min(chunk.segments,z0+2)*stride+x0)*3+1];
+   const expected=(ix&1)&&(iz&1)?(b+c)*.5:(ix&1)?(a+b)*.5:(iz&1)?(a+c)*.5:a;
+   assert.ok(Math.abs(chunk.terrainCoarseHeight[index]-expected)<1e-6,'morph target must match the parent triangle interpolation');
+  }
+  const n=chunk.segments,edges=[
+   Array.from({length:n+1},(_,i)=>i),
+   Array.from({length:n+1},(_,i)=>i*stride+n),
+   Array.from({length:n+1},(_,i)=>n*stride+n-i),
+   Array.from({length:n+1},(_,i)=>(n-i)*stride)
+  ];
+  let skirt=chunk.surfaceVertexCount;
+  for(const edge of edges)for(const top of edge){
+   assert.ok(Math.abs(chunk.terrainCoarseHeight[skirt]-(chunk.terrainCoarseHeight[top]-chunk.skirtDepth))<1e-5,'skirt morph targets preserve skirt depth relative to their edge vertex');
+   skirt++;
+  }
+ }
 });

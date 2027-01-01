@@ -5,7 +5,7 @@ import {createRegionalTerrainLodPlan} from '../src/openWorldTerrainLod.js';
 import {snapshotOpenWorldTerrainRuntime} from '../src/openWorldTerrainRuntimeTelemetry.js';
 
 const destinationIds=['desk','pencil','domino','watch','painter','vinyl','carpenter','scholar','mechanic','breakfast','attic'];
-function makeMesh(chunk){return {geometry:{attributes:{position:{array:chunk.positions},normal:{array:new Float32Array(chunk.positions.length)}},index:{array:chunk.indices}}};}
+function makeMesh(chunk){return {geometry:{attributes:{position:{array:chunk.positions},normal:{array:chunk.normals},terrainCoarseHeight:{array:chunk.terrainCoarseHeight}},index:{array:chunk.indices}}};}
 
 test('all eleven destinations sustain bounded terrain LOD traversal and converge with scene parity',()=>{
  assert.deepEqual(Object.keys(MAPS),destinationIds);
@@ -56,7 +56,7 @@ test('all eleven destinations respect the live 1664 KiB terrain geometry budget 
   const meshes=new Map(plan.chunks.map(chunk=>[chunk.id,makeMesh(chunk)]));
   let totalBuilds=0,totalBytes=0;
   const applyBatch=(changed)=>{
-   const bytes=changed.reduce((sum,chunk)=>sum+chunk.positions.byteLength*2+chunk.indices.byteLength,0);
+   const bytes=changed.reduce((sum,chunk)=>sum+chunk.positions.byteLength*2+chunk.terrainCoarseHeight.byteLength+chunk.indices.byteLength,0);
    assert.ok(changed.length<=buildBudget.maxBuilds,id+' live per-step chunk count cap');
    assert.ok(bytes<=buildBudget.maxBuildBytes,id+' live per-step geometry byte cap');
    totalBuilds+=changed.length;totalBytes+=bytes;
