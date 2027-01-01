@@ -2006,18 +2006,19 @@ function buildWorld() {
     }
     // Meadow groundcover is also split into camera-cullable regional cells.
     const meadowPlan=createMountainMeadowPlan({terrain:mountainBelt.positions,peaks:mountainPlan.peaks,roads:trackData.roads,roadIndex:mountainRoadIndex,roadClearance:6,innerRadius:1350,outerRadius:3650,angularSegments:384,radialSegments:64,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+3301,grassCount:mountainEcologyProfile.grassCount,flowerCount:mountainEcologyProfile.flowerCount,minSlope:0,maxSlope:27,rockClearance:78});
-    const meadowTransform=new THREE.Object3D();
+    const meadowTransform=new THREE.Object3D(),meadowUp=new THREE.Vector3(0,1,0),meadowNormal=new THREE.Vector3();
+    const alignMeadowPlant=(plant)=>{meadowNormal.set(plant.normalX,plant.normalY,plant.normalZ).normalize();meadowTransform.quaternion.setFromUnitVectors(meadowUp,meadowNormal);meadowTransform.rotateY(plant.rotation);};
     const meadowGrassGeometry=new THREE.ConeGeometry(.16,.78,3),meadowFlowerGeometry=new THREE.IcosahedronGeometry(.16,0);
     const meadowGrassMaterial=mat(mountainEcologyProfile.meadowGrass,.99,0),meadowFlowerMaterial=mat(mountainEcologyProfile.meadowFlower,.9,0);
     const meadowGrassCells=partitionOpenWorldInstances(meadowPlan.grass,{cellSize:500}),meadowFlowerCells=partitionOpenWorldInstances(meadowPlan.flowers,{cellSize:500});
     meadowGrassCells.forEach(cell=>{
       const mesh=new THREE.InstancedMesh(meadowGrassGeometry,meadowGrassMaterial,cell.items.length);mesh.name='open-world-mountain-meadow-grass-'+cell.key;mesh.castShadow=false;mesh.receiveShadow=false;
-      cell.items.forEach((plant,index)=>{meadowTransform.position.set(plant.x,plant.y+.38*plant.scale,plant.z);meadowTransform.rotation.set(0,plant.rotation,0);meadowTransform.scale.set(plant.scale,plant.scale,plant.scale);meadowTransform.updateMatrix();mesh.setMatrixAt(index,meadowTransform.matrix);});
+      cell.items.forEach((plant,index)=>{meadowTransform.position.set(plant.x,plant.y+.38*plant.scale,plant.z);alignMeadowPlant(plant);meadowTransform.scale.set(plant.scale,plant.scale,plant.scale);meadowTransform.updateMatrix();mesh.setMatrixAt(index,meadowTransform.matrix);});
       mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();addOpenWorldVegetationBatch(mesh,cell,{enterDistance:2100});
     });
     meadowFlowerCells.forEach(cell=>{
       const mesh=new THREE.InstancedMesh(meadowFlowerGeometry,meadowFlowerMaterial,cell.items.length);mesh.name='open-world-mountain-wildflowers-'+cell.key;mesh.castShadow=false;mesh.receiveShadow=false;
-      cell.items.forEach((plant,index)=>{meadowTransform.position.set(plant.x,plant.y+.24*plant.scale,plant.z);meadowTransform.rotation.set(0,plant.rotation,0);meadowTransform.scale.set(plant.scale,plant.scale*.8,plant.scale);meadowTransform.updateMatrix();mesh.setMatrixAt(index,meadowTransform.matrix);});
+      cell.items.forEach((plant,index)=>{meadowTransform.position.set(plant.x,plant.y+.24*plant.scale,plant.z);alignMeadowPlant(plant);meadowTransform.scale.set(plant.scale,plant.scale*.8,plant.scale);meadowTransform.updateMatrix();mesh.setMatrixAt(index,meadowTransform.matrix);});
       mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();addOpenWorldVegetationBatch(mesh,cell,{enterDistance:1800});
     });
     const waterMaterialProfile=getOpenWorldWaterMaterialProfile(map.id);
