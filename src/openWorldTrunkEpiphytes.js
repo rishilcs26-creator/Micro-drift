@@ -7,8 +7,8 @@ const PALETTES=Object.freeze({
  carpenter:[0x506b43,0x79834b,0x968d62],scholar:[0x65765a,0x8c8b70,0xa7a28b],mechanic:[0x657269,0x858a79,0xa2a294],
  breakfast:[0x7b8747,0x9c9657,0xb1a477],attic:[0x5c6d4d,0x827e5c,0x99907a]
 });
-export function createOpenWorldTrunkEpiphytePlan({trees=[],destinationId='desk',seed=1,trunkHeight=7.5,trunkRadiusTop=.28,trunkRadiusBottom=.44,maxCount=1800,minHeight=.22,maxHeight=.82,minPatchScale=.18,maxPatchScale=.62}={}){
- if(!Array.isArray(trees))throw new TypeError('Trunk epiphyte trees must be an array');
+export function createOpenWorldTrunkEpiphytePlan({trees=[],destinationId='desk',seed=1,trunkHeight=7.5,trunkRadiusTop=.28,trunkRadiusBottom=.44,maxCount=1800,minHeight=.14,maxHeight=.9,minPatchScale=.18,maxPatchScale=.62,canopyShapes=[]}={}){
+ if(!Array.isArray(trees)||!Array.isArray(canopyShapes))throw new TypeError('Trunk epiphyte trees and canopy shapes must be arrays');
  if(!Number.isInteger(seed)||!Number.isInteger(maxCount)||maxCount<0||maxCount>3200||
  ![trunkHeight,trunkRadiusTop,trunkRadiusBottom,minHeight,maxHeight,minPatchScale,maxPatchScale].every(Number.isFinite)||
  trunkHeight<1||trunkHeight>20||trunkRadiusTop<=0||trunkRadiusBottom<=0||trunkRadiusTop>2||trunkRadiusBottom>2||
