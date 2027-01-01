@@ -158,7 +158,7 @@ import { buildRoadBarriers, createRoadBarrierPlan } from './openWorldRoadInfrast
 import { createOpenWorldBarrierColliders } from './openWorldBarrierCollision.js?v=road-safety-barrier-colliders-1';
 import { createRoadEarthworkPlan, conformRoadEarthworkRibbon } from './openWorldRoadEarthworks.js?v=build-284-terrain-conforming-road-verges-1';
 import { createOpenWorldRoadCuttingPlan } from './openWorldRoadCuttings.js?v=full-scale-road-cuttings-1';
-import { createRoadCutGeologyPlan } from './roadCutGeology.js?v=road-cut-geology-1';
+import { createRoadCutGeologyPlan } from './roadCutGeology.js?v=build-285-terrain-locked-road-cut-geology-1';
 import { createRoadDrainagePlan, createRoadDrainageOutletPlan } from './openWorldRoadDrainage.js?v=build-273-culvert-outlet-aprons-1';
 import { createRoadRunoffPlan } from './openWorldRunoffChannels.js?v=build-274-paired-terrain-conforming-swales-1';
 import { createRoadReflectorPlan } from './openWorldRoadReflectors.js?v=full-scale-road-reflectors-1';
@@ -1268,7 +1268,7 @@ function buildWorld() {
       }
       // Layered exposed rock seams make steep earthworks read as cut geology,
       // not uniformly grass-covered road ramps.
-      const geology=createRoadCutGeologyPlan(trackData.roads,{maxRoads:6,minLength:62,innerOffset:18,outerOffset:27,segmentsPerRoad:18,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+211,maxHeight:5.2,layers:3});
+      const geology=createRoadCutGeologyPlan(trackData.roads,{maxRoads:6,minLength:62,innerOffset:18,outerOffset:27,segmentsPerRoad:18,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+101,maxHeight:5.2,layers:3,heightAt:apron.heightAt,baseOffset:-.115});
       if(geology.indices.length){
         const geologyGeometry=new THREE.BufferGeometry();
         geologyGeometry.setAttribute('position',new THREE.Float32BufferAttribute(geology.positions,3));

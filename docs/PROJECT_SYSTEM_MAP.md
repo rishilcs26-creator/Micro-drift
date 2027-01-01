@@ -1,3 +1,10 @@
+## Build 285: terrain-locked exposed road-cut geology
+
+- Layered rock seams now sample the active destination's authoritative terrain-height callback at every seam vertex, then apply the same vertical datum and bank-height profile as the adjacent cut-bank mesh.
+- The geology and cut-bank planners share the same deterministic road seed and bank-height wave, aligning the exposed strata to the rendered bank instead of using a fixed world-space Y plane. Seam micro-variation remains deterministic.
+- Invalid terrain samples use a finite configurable fallback and are counted; minimum/maximum generated seam elevations are reported for diagnostics. Geometry remains bounded by the existing six-road, three-layer default and stays outside the asphalt/shoulder clearance envelope.
+- No road routing, road surface, collision, drainage, or player wheel-contact logic changes. Regression covers sloped terrain alignment, deterministic geometry, invalid-sample fallback, input validation, and runtime sampler/cache-version integration. Target-PC visual inspection and performance profiling remain required.
+
 ## Terrain-conforming remote lookout access aprons — Build 283
 
 - Remote lookout aprons are now split into bounded segments that sample the authoritative ground-height callback at each segment's corners. Each segment receives a terrain-relative centre height plus pitch and roll derived from the local longitudinal and cross-slope.
