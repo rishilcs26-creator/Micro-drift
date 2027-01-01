@@ -41,7 +41,8 @@ export function stepTireWear(condition,dt,{wheelSlipRatio=0,slipAngle=0,drifting
  const loadFactor=clamp((Number.isFinite(load)?load:.25)/.25,.35,1.8);
  const abuse=spin*.9+slide*(drifting?1.25:.55)+(handbrake?.16:0);
  const abrasion=tireSurfaceAbrasionFactor(surface);
- const thermalWear=clamp(1+Math.max(0,clamp(Number.isFinite(temperature)?temperature:22,15,180)-(tireCompoundSpec(compound).optimumTemp+10))*.0025,1,1.22);\n const wearPerSecond=abuse*.00019*abrasion*loadFactor*tireCompoundSpec(compound).wear*thermalWear;
+ const thermalWear=clamp(1+Math.max(0,clamp(Number.isFinite(temperature)?temperature:22,15,180)-(tireCompoundSpec(compound).optimumTemp+10))*.0025,1,1.22);
+ const wearPerSecond=abuse*.00019*abrasion*loadFactor*tireCompoundSpec(compound).wear*thermalWear;
  return clamp(current-wearPerSecond*dt,0,1);
 }
 
