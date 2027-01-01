@@ -1,8 +1,8 @@
-## Build 304: cross-cutting mineral veins
+## Build 305: exposed rock-face lichen
 
-- Added deterministic, narrow mineral-darkened seams that cut vertically across the existing stratified outcrop rings. Vein phase is coherent across ring height with a small seeded warp, giving the same geological deposit continuity without adding texture assets or increasing mesh topology.
-- Vein coloration is baked into the existing vertex-colour buffer and reuses the shared instanced rock geometry/material. Rock placement, collision proxies, terrain sampling, talus distribution, streaming and vehicle physics are unchanged.
-- Regression checks deterministic finite colour output and dark vein channels across multiple strata. Target-PC inspection under the deployed lighting/material setup and GPU profiling remain outstanding; no performance claim is made.
+- Added deterministic, destination-palette lichen colonies derived from accepted roadside outcrops. Small low-profile patches cluster across the upper exposed rock surface, inheriting each parent rock's sampled elevation, tilt and orientation.
+- Colonies are grouped by palette and 500 m spatial cell, rendered with shared low-poly icosahedron geometry and instanced batches through the existing vegetation visibility/streaming path. They add no collision bodies or per-colony scene nodes.
+- Regression covers deterministic placement, bounded counts, parent linkage, palette selection, finite transforms, invalid records and runtime instancing integration. Target-PC visual inspection under actual rock lighting and GPU profiling remain outstanding; no performance claim is made.
 - No production QA test-car fleet or background simulation is introduced.
 
 ## Build 303: fractured rock weathering
