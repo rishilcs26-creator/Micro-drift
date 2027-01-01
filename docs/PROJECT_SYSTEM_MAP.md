@@ -1,3 +1,7 @@
+## Runtime scope correction — shared vegetation up-vector
+
+`grassUp` is initialized once at the top of `buildWorld()` so fern, tree, shrub, talus, lichen and roadside-grass batches all resolve the same world-up vector. The regression test now verifies the declaration is in the enclosing function scope and precedes all uses; declaration-order-only checks are insufficient for JavaScript block scope.
+
 ## Build 381: farmstead machinery-yard placement clearance
 
 - Moves machinery hardstands along the farmstead's local forward axis instead of centering them directly beside the building. This separates the 12 m-deep yard from the greenhouse and livestock-paddock placement bands that previously shared the same side corridor.
