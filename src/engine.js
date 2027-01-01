@@ -461,8 +461,8 @@ export class MacroDriftEngine {
     // against an established drift, the yaw rate is pulled toward the new
     // steering target while the four tyre forces continue to supply the base moment.
     const countersteeringAgainstYaw=(this.drifting||this.handbrake)&&this.steerTarget*yawRate>.05&&Math.abs(yawRate)>.08;
-    const countersteerTarget=speedBeforeTurn>.08?-(oldLong/c.wheelbase)*Math.tan(steerAngle):0;
-    const countersteerYawAssistMoment=countersteeringAgainstYaw?(countersteerTarget-yawRate)*yawInertia*clamp(c.countersteerYawResponseRate??12,0,12):0;
+    const countersteerTarget=countersteeringAgainstYaw?-Math.sign(yawRate)*Math.max(.8,Math.abs((oldLong/c.wheelbase)*Math.tan(steerAngle))):0;
+    const countersteerYawAssistMoment=countersteeringAgainstYaw?(countersteerTarget-yawRate)*yawInertia*clamp(c.countersteerYawResponseRate??18,0,18):0;
     const appliedYawMoment=lateralTireResult.yawMoment+countersteerYawAssistMoment;
     const yawDynamics=stepYawDynamics(yawRate,appliedYawMoment,dt,{yawInertia,damping:this.airborne?(c.airborneYawDamping??1.2):(c.yawDamping??.18),maxYawRate:c.maxYawRate??8});
     this.yawRate=yawDynamics.yawRate;this.yawMoment=yawDynamics.yawMoment;this.yawAcceleration=yawDynamics.yawAcceleration;
