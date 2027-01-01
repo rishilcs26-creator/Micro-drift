@@ -1,3 +1,9 @@
+## Build 370: farmstead livestock paddocks
+
+- Adds a small fenced livestock paddock to eligible farmsteads, with two horizontal timber rail courses, regularly spaced posts, a vehicle-width gate opening and a metal water trough.
+- Paddocks inherit farmstead orientation and are terrain-sampled before rendering through shared static box materials. Decorative scenery only; no collision, road, traffic or vehicle handling changes.
+- Regression tests cover deterministic farmstead filtering, bounded rail/post generation, gate opening, trough dimensions, orientation, caps, malformed records and runtime integration.
+
 ## Build 371: farmstead hay storage
 
 - Adds compact outdoor hay-bale storage to eligible farmsteads: two bounded stacks per farmstead, with multiple bale rows and raised compact storage pads.
