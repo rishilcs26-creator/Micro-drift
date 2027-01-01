@@ -3236,3 +3236,8 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Tree collision circles now use the active destination tree species' rendered trunk bottom radius, multiplied by the same per-tree scale used by the trunk InstancedMesh. The previous fixed `0.72` radius could exceed the visible trunk footprint for several destination species and produce apparent invisible impacts.
 - The collision factory default now matches the default desk-map trunk profile. Runtime wiring computes the species profile before creating tree colliders and passes its exact bottom radius.
 - Regression coverage checks the destination profile range, per-tree scale, and runtime wiring order. This narrows tree collision proxies only; it does not claim all invisible-collider causes are resolved. Other scenery, architecture, LOD visibility, and map lifecycle still require separate parity checks.
+
+## Roadside rock collision geometry parity
+
+- Roadside outcrop collision circles now use the exported maximum radial extent of the actual faceted instanced-rock mesh, rather than a smaller `0.72` multiplier. The bound accounts for the profile radius, lobe variation and angular warping; it is applied to the larger horizontal instance scale so rotated ellipsoidal outcrops remain enclosed.
+- Regression coverage samples the generated mesh vertices over all current destination seed offsets and verifies the collision circle encloses the rendered horizontal extent. This complements the tree-trunk radius correction; other scenery categories still need independent geometry parity checks.
