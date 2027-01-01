@@ -27,6 +27,7 @@ import {sampleAdaptiveSuspensionDamping} from './suspensionDamping.js?v=adaptive
 import {sampleProgressiveSuspensionStops} from './suspensionStops.js?v=progressive-suspension-stops-1';
 import {stepTireThermalGrip} from './tireThermalGrip.js?v=progressive-tire-thermal-grip-1';
 import {samplePerWheelTireStress} from './tireWheelStress.js?v=per-wheel-tire-stress-1';
+import {stepWheelAngularDynamics} from './wheelAngularDynamics.js?v=wheel-angular-slip-1';
 import {tirePressureAtTemperature} from './tirePressureThermal.js?v=tyre-pressure-thermal-1';
 import {sampleAntiRollBar} from './antiRollBar.js?v=progressive-anti-roll-1';
 import {applyAerodynamicDownforce} from './aerodynamicDownforce.js?v=speed-sensitive-aero-downforce-1';
@@ -80,9 +81,9 @@ export class MacroDriftEngine {
     this.lateralSpeed=0; this.slipAngle=0; this.drifting=false; this.driftGripBlend=1; this.airborne=false;
     this.height=0;this.verticalVelocity=0;this.grounded=true;this.rampCooldown=0;this.landingImpact=0;this.rampLaunches=0;this.stuntScoring=new StuntScoringController();
     this.boostCharge=0; this.boostActive=false; this.engineLoad=0; this.tractionControlCut=0; this.tractionControl=true;
-    this.wheelRpm=0; this.wheelSlipRatio=0; this.driveWheelForce=[0,0,0,0]; this.differentialLock=0; this.clutchSlip=1; this.shiftTimer=0; this.lastShift=0;
+    this.wheelRpm=0; this.wheelSlipRatio=0; this.driveWheelForce=[0,0,0,0]; this.driveWheelForceDemand=[0,0,0,0]; this.wheelAngularVelocity=[0,0,0,0]; this.wheelKinematicSlipRatio=[0,0,0,0]; this.differentialLock=0; this.clutchSlip=1; this.shiftTimer=0; this.lastShift=0;
     this.engineTemperature=0; this.engineCoolingFactor=1; this.engineCoolingFan=false; this.transmissionTemperature=0; this.transmissionCoolingFactor=1; this.transmissionOverheat=false; this.transmissionTorqueFactor=1; this.transmissionProtectionActive=false; this.clutchTemperature=22; this.clutchWear=0; this.clutchTorqueFactor=1; this.clutchThermalSeverity=0; this.clutchOverheat=false; this.thermalShiftSeverity=0; this.ambientTemperature=Number.isFinite(this.config.ambientTemperature)?clamp(this.config.ambientTemperature,-10,55):22; this.distance=0;
-    this.collisionCount=0; this.collisionContactTimer=0; this.impactSpeed=0; this.lastImpact=0; this.damage=0; this.surface='rubber'; this.surfaceAt=null; this.wheelSurfaceMu=[1.08,1.08,1.08,1.08]; this.tireContactPatches=Array(4).fill(null).map(()=>sampleTireContactPatch()); this.tireTreadResponses=Array(4).fill(null).map(()=>sampleTireTreadResponse({pattern:this.config.tireTreadPattern})); this.suspensionAlignmentResponses=Array(4).fill(null).map(()=>sampleSuspensionAlignment()); this.suspensionGeometryResponses=Array(4).fill(null).map(()=>sampleSuspensionGeometry()); this.softGroundRutState=createSoftGroundRutState(); this.surfaceGripAverage=1.08; this.tireCondition=retainedTireCondition; this.tireTemperature=retainedTireTemperature; this.tireThermalGrip=[1,1,1,1]; this.tireStress=Array(4).fill(null).map(()=>({wheelSlipRatio:0,slipAngle:0,brake:0,longitudinalUtilisation:0})); this.tirePressure=retainedTirePressure; this.tireGripCoefficient=this.surfaceGripAverage*tireCompoundSpec(this.config.tireCompound).grip*this.tirePressure.reduce((sum,pressure)=>sum+tirePressureGripFactor(pressure),0)/4; this.brakeTemperature=retainedBrakeTemperature; this.brakeWheelForce=[0,0,0,0]; this.brakeWheelCapacity=[0,0,0,0]; this.brakeWheelLateralDemand=[0,0,0,0]; this.brakeThermalBiasAdjustment=0; this.brakeEffectiveBias=clamp(Number.isFinite(this.config.brakeBias)?this.config.brakeBias:.62,.4,.8); this.absPressureScale=[1,1,1,1]; this.brakeCoolingFactors=[1,1,1,1];
+    this.collisionCount=0; this.collisionContactTimer=0; this.impactSpeed=0; this.lastImpact=0; this.damage=0; this.surface='rubber'; this.surfaceAt=null; this.wheelSurfaceMu=[1.08,1.08,1.08,1.08]; this.tireContactPatches=Array(4).fill(null).map(()=>sampleTireContactPatch()); this.tireTreadResponses=Array(4).fill(null).map(()=>sampleTireTreadResponse({pattern:this.config.tireTreadPattern})); this.suspensionAlignmentResponses=Array(4).fill(null).map(()=>sampleSuspensionAlignment()); this.suspensionGeometryResponses=Array(4).fill(null).map(()=>sampleSuspensionGeometry()); this.softGroundRutState=createSoftGroundRutState(); this.surfaceGripAverage=1.08; this.tireCondition=retainedTireCondition; this.tireTemperature=retainedTireTemperature; this.tireThermalGrip=[1,1,1,1]; this.tireStress=Array(4).fill(null).map(()=>({wheelSlipRatio:0,slipAngle:0,brake:0,longitudinalUtilisation:0})); this.tirePressure=retainedTirePressure; this.tireGripCoefficient=this.surfaceGripAverage*tireCompoundSpec(this.config.tireCompound).grip*this.tirePressure.reduce((sum,pressure)=>sum+tirePressureGripFactor(pressure),0)/4; this.brakeTemperature=retainedBrakeTemperature; this.brakeWheelForce=[0,0,0,0]; this.brakeWheelDemand=[0,0,0,0]; this.brakeWheelCapacity=[0,0,0,0]; this.brakeWheelLateralDemand=[0,0,0,0]; this.brakeThermalBiasAdjustment=0; this.brakeEffectiveBias=clamp(Number.isFinite(this.config.brakeBias)?this.config.brakeBias:.62,.4,.8); this.absPressureScale=[1,1,1,1]; this.brakeCoolingFactors=[1,1,1,1];
     // Wheel order: rear-left, front-left, rear-right, front-right.
     this.suspension=this.#makeSuspension(); this.bodyPitch=0; this.bodyRoll=0; this.terrainPitch=0; this.terrainRoll=0; this.landingRecovery=0;
     return this.snapshot();
@@ -343,7 +344,7 @@ export class MacroDriftEngine {
     const requestedDriveForce=rawRequestedDriveForce*(1-this.tractionControlCut);
     // Re-run the same rear-axle allocation with the grip-matched engine request.
     const driveResult=distributeDriveTorque({...driveInputs,requestedForce:requestedDriveForce});
-    this.driveWheelForce=driveResult.wheelForces;
+    this.driveWheelForce=driveResult.wheelForces; this.driveWheelForceDemand=driveResult.wheelForceDemand;
     this.differentialLock=driveResult.differentialLock;this.differentialLockTarget=driveResult.differentialLockTarget;this.differentialLockSpeedFactor=driveResult.differentialLockSpeedFactor;this.differentialVectoringBias=driveResult.torqueVectoringBias;
     const driveForce=driveResult.totalForce*Math.sign(requestedDriveForce);
     // Engine-braking: a closed throttle couples the engine's rotational drag
@@ -382,7 +383,7 @@ export class MacroDriftEngine {
     });
     const brakeResult=distributeBrakeForces({...brakeInputs,pressureScales:this.absPressureScale});
     this.brakeThermalBiasAdjustment=brakeResult.thermalBiasAdjustment;this.brakeEffectiveBias=brakeResult.effectiveFrontBias;
-    this.brakeWheelForce=brakeResult.wheelForces; this.brakeWheelCapacity=brakeResult.wheelCapacities; this.brakeWheelLateralDemand=brakeResult.wheelLateralDemand;
+    this.brakeWheelForce=brakeResult.wheelForces; this.brakeWheelDemand=brakeResult.wheelDemand; this.brakeWheelCapacity=brakeResult.wheelCapacities; this.brakeWheelLateralDemand=brakeResult.wheelLateralDemand;
     const brakeFade=this.brakeTemperature.reduce((sum,temp)=>sum+brakeFadeFactor(temp),0)/4;
     const braking=Math.min(Math.abs(longitudinal)/Math.max(dt,.0001),brakeResult.totalForce);
     let acceleration=(driveForce+launchAssist-drag-rolling)/c.mass;
@@ -408,6 +409,9 @@ export class MacroDriftEngine {
       const driftScrub=(.55+2.15*driftSteer)*driftSpeedFactor;
       longitudinal=Math.max(0,longitudinal-driftScrub*dt);
     }
+    this.wheelAngularDynamics=stepWheelAngularDynamics(this.wheelAngularVelocity,{dt,longitudinalSpeed:longitudinal,wheelRadius:c.wheelRadius,driveForceDemand:this.driveWheelForceDemand,driveForces:this.driveWheelForce,brakeForceDemand:this.brakeWheelDemand,brakeForces:this.brakeWheelForce,airborne:this.airborne});
+    this.wheelAngularVelocity=this.wheelAngularDynamics.map(wheel=>wheel.angularVelocity);
+    this.wheelKinematicSlipRatio=this.wheelAngularDynamics.map(wheel=>wheel.slipRatio);
     // Release drift grip progressively so lifting the handbrake does not create
     // an abrupt lateral-force step that snaps the chassis out of its slide.
     if(this.drifting)this.driftGripBlend=0;
@@ -424,7 +428,7 @@ export class MacroDriftEngine {
     const loadGrip=calculateLoadSensitiveGrip(dynamicLoads,c.tireLoadSensitivity);
     this.tireStress=samplePerWheelTireStress({
       driveForces:this.driveWheelForce,brakeForces:this.brakeWheelForce,loads:dynamicLoads,
-      surfaceMu:this.wheelSurfaceMu,mass:c.mass,wheelSlipRatio:this.wheelSlipRatio,
+      surfaceMu:this.wheelSurfaceMu,mass:c.mass,wheelSlipRatio:this.wheelSlipRatio,wheelKinematicSlipRatios:this.wheelKinematicSlipRatio,
       slipAngle:this.slipAngle,brake:this.brake
     });
     for(let wi=0;wi<4;wi++){
@@ -610,7 +614,7 @@ export class MacroDriftEngine {
       lateralSpeed:this.lateralSpeed,slipAngle:this.slipAngle,
       drifting:this.drifting,boostCharge:this.boostCharge,
       boostActive:this.boostActive,engineLoad:this.engineLoad,tractionControlCut:this.tractionControlCut,
-      wheelRpm:this.wheelRpm,wheelSlipRatio:this.wheelSlipRatio,driveWheelForce:this.driveWheelForce,launchControlTorqueFactor:this.launchControlTorqueFactor??1,launchControlReleaseTimer:this.launchControlReleaseTimer??0,differentialLock:this.differentialLock,differentialLockTarget:this.differentialLockTarget??0,differentialLockSpeedFactor:this.differentialLockSpeedFactor??1,differentialVectoringBias:this.differentialVectoringBias??0,clutchSlip:this.clutchSlip,tractionControlCut:this.tractionControlCut,shiftTimer:this.shiftTimer,gearRatio:this.neutral?0:(this.config.gearRatios[this.gear-1]||0),engineTemperature:this.engineTemperature,engineCoolingFactor:this.engineCoolingFactor??1,engineCoolingFan:Boolean(this.engineCoolingFan),transmissionTemperature:this.transmissionTemperature,transmissionCoolingFactor:this.transmissionCoolingFactor??1,transmissionOverheat:Boolean(this.transmissionOverheat),transmissionTorqueFactor:this.transmissionTorqueFactor??1,transmissionProtectionActive:Boolean(this.transmissionProtectionActive),thermalShiftSeverity:this.thermalShiftSeverity??0,shiftTorqueFactor:this.shiftTorqueFactor??1,clutchTemperature:this.clutchTemperature,clutchWear:this.clutchWear,clutchTorqueFactor:this.clutchTorqueFactor??1,clutchThermalSeverity:this.clutchThermalSeverity??0,clutchOverheat:Boolean(this.clutchOverheat),ambientTemperature:this.ambientTemperature,
+      wheelRpm:this.wheelRpm,wheelSlipRatio:this.wheelSlipRatio,wheelSpinRpm:Object.freeze(this.wheelAngularDynamics?.map(wheel=>wheel.spinRpm)||[0,0,0,0]),wheelAngularVelocity:Object.freeze([...this.wheelAngularVelocity]),wheelKinematicSlipRatio:Object.freeze([...this.wheelKinematicSlipRatio]),driveWheelForce:this.driveWheelForce,launchControlTorqueFactor:this.launchControlTorqueFactor??1,launchControlReleaseTimer:this.launchControlReleaseTimer??0,differentialLock:this.differentialLock,differentialLockTarget:this.differentialLockTarget??0,differentialLockSpeedFactor:this.differentialLockSpeedFactor??1,differentialVectoringBias:this.differentialVectoringBias??0,clutchSlip:this.clutchSlip,tractionControlCut:this.tractionControlCut,shiftTimer:this.shiftTimer,gearRatio:this.neutral?0:(this.config.gearRatios[this.gear-1]||0),engineTemperature:this.engineTemperature,engineCoolingFactor:this.engineCoolingFactor??1,engineCoolingFan:Boolean(this.engineCoolingFan),transmissionTemperature:this.transmissionTemperature,transmissionCoolingFactor:this.transmissionCoolingFactor??1,transmissionOverheat:Boolean(this.transmissionOverheat),transmissionTorqueFactor:this.transmissionTorqueFactor??1,transmissionProtectionActive:Boolean(this.transmissionProtectionActive),thermalShiftSeverity:this.thermalShiftSeverity??0,shiftTorqueFactor:this.shiftTorqueFactor??1,clutchTemperature:this.clutchTemperature,clutchWear:this.clutchWear,clutchTorqueFactor:this.clutchTorqueFactor??1,clutchThermalSeverity:this.clutchThermalSeverity??0,clutchOverheat:Boolean(this.clutchOverheat),ambientTemperature:this.ambientTemperature,
       distance:this.distance,lastShift:this.lastShift,
       collisionCount:this.collisionCount,impactSpeed:this.impactSpeed,lastImpact:this.lastImpact,damage:this.damage,
       bodyPitch:this.bodyPitch+finite(this.contactPitch)+finite(this.terrainPitch),bodyRoll:this.bodyRoll+finite(this.contactRoll)+finite(this.terrainRoll),
