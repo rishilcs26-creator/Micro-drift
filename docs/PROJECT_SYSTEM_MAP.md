@@ -1,3 +1,10 @@
+## Build 380: farmstead agricultural machinery yards
+
+- Adds a compact paved machinery hardstand beside eligible farmstead buildings, with three delineated equipment parking bays, raised wheel stops and four protective corner bollards.
+- Yard placement follows each farmstead's local orientation and is terrain-sampled at runtime. A bounded deterministic planner filters malformed/non-farmstead buildings and caps yards per streamed architecture cell.
+- Reuses shared materials and the existing streamed static box batching path. The feature is scenery only: no machinery actors, vehicle physics, collision, traffic or road-graph changes.
+- Regression tests cover deterministic farmstead filtering, side placement and orientation, bay counts, caps, malformed records and runtime integration. Target-PC visual inspection and frame-time profiling remain outstanding.
+
 ## Build 379: farm-field irrigation channels
 
 - Adds paired shallow irrigation channels along the inside edge bands of each eligible cultivated farm field. Channel axes inherit the field orientation and remain inside the prepared soil footprint, outside the crop-row centers.
