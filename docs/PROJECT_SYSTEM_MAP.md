@@ -4,6 +4,12 @@
 - Wires the active `mountainBelt` plan into both cliff-transition and rock-strata planners in playable-world composition. Cliff faces retain their existing upper silhouette, material palette, deterministic facet layout and collision registration; strata retain their layered profile and deterministic topology.
 - Adds geometry-level regression tests that compare emitted contact vertices directly with the shared exact-facet sampler, plus runtime wiring assertions. Target-PC visual inspection and GPU profiling remain outstanding.
 
+## Build 347: exact-facet mountain cliff and rock-strata conformity
+
+- Adds optional exact mountain surface sampling to cliff-toe, talus-apron and exposed-rock-strata lower vertices. Their contact edges now anchor to the same rendered triangle heights as the continuous mountain belt rather than relying on independent absolute elevation guesses.
+- Wires the active `mountainBelt` plan into both cliff-transition and rock-strata planners in playable-world composition. Cliff faces retain their existing upper silhouette, material palette, deterministic facet layout and collision registration; strata retain their layered profile and deterministic topology.
+- Adds geometry-level regression tests that compare emitted contact vertices directly with the shared exact-facet sampler, plus runtime wiring assertions. Target-PC visual inspection and GPU profiling remain outstanding.
+
 ## Build 346: exact-facet riparian runtime conformity
 
 - Adds an optional shared mountain terrain surface plan to riparian sedge/shrub placement. Candidate ground elevation and slope filtering use the exact rendered mountain triangle rather than a finite-difference approximation when the mountain plan is supplied.
