@@ -1,3 +1,12 @@
+## Build 315: physics-driven visual wheel rotation
+
+- Connects the four independent wheel angular velocities introduced in Build314 to the existing four validated visual wheel pivots. The wheel presentation module now advances each pivot by its own signed angular velocity multiplied by frame delta, rather than rotating all wheels from chassis speed magnitude.
+- Reverse wheel rotation is now visually signed; driven-wheel spin and brake-lock differences can be represented independently at the four corners.
+- Preserves the existing fallback for older snapshots without angular-velocity telemetry, preserving compatibility with garage previews and isolated presentation tests.
+- Visual wheel order is verified against the engine convention: rear-left, front-left, rear-right, front-right. The existing imported-GLB wheel pivot validation remains the gate; no body panels, fenders, brake rings, or other non-wheel meshes are added to the rotating set.
+- Regression covers per-corner rotation rates, reverse rotation direction, legacy speed fallback, steering-only front pivots, suspension travel and brake-glow behaviour.
+- This connects existing wheel simulation telemetry to presentation; it does not claim a full deformable tyre or wheel-mesh contact model. In-game visual inspection on target PC remains outstanding.
+
 ## Build 314: independent wheel angular dynamics and kinematic slip
 
 - Adds four signed wheel-angular-velocity states in the established rear-left, front-left, rear-right, front-right order. Grounded wheels progressively couple toward local road speed; drive torque beyond delivered tyre force spins the relevant driven wheel, while brake demand beyond delivered contact force can lock an individual corner. Airborne wheels retain rotational inertia and can spin independently.
