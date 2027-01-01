@@ -14,7 +14,7 @@ test('renderer adds a continuous capstone batch above the retaining wall panels'
  assert.match(source,/pose\.position\.set\(wall\.x,wall\.height\+\.08,wall\.z\)/);
  assert.match(source,/pose\.scale\.set\(wall\.width\+\.08,\.16,\.56\)/);
  assert.match(source,/capstones\.instanceMatrix\.needsUpdate=true/);
- assert.match(source,/scene\.add\(panels,piers,capstones\)/);
+ assert.match(source,/scene\.add\(panels,piers,capstones(?:,weepOutlets)?\)/);
 });
 
 test('renderer adds three outward-facing drainage weep outlets per wall panel in one batch',()=>{
