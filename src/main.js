@@ -151,6 +151,7 @@ import { createOpenWorldSettlementStreetscape } from './openWorldSettlementStree
 import { createOpenWorldSettlementLightingPlan } from './openWorldSettlementLighting.js?v=build-353-settlement-lighting-1';
 import { createOpenWorldSettlementFurniturePlan } from './openWorldSettlementFurniture.js?v=build-354-settlement-furniture-1';
 import { createOpenWorldSettlementDrainagePlan } from './openWorldSettlementDrainage.js?v=build-356-settlement-drainage-1';
+import { createOpenWorldSettlementParkingPlan } from './openWorldSettlementParking.js?v=build-357-settlement-curbside-parking-1';
 import { createOpenWorldArchitectureColliders } from './openWorldArchitectureCollision.js?v=build-490-destination-building-collisions-1';
 import { createOpenWorldArchitectureLodCells } from './openWorldArchitectureLod.js?v=build-522-safe-spatial-cell-indexes-2';
 import { disposeUniqueSceneResources } from './sceneResourceDisposal.js?v=build-523-deduplicated-scene-resource-disposal-1';
@@ -2302,6 +2303,21 @@ function buildWorld() {
     getOpenWorldRuntimeState().settlementDrainageReport={
       grateCount:settlementDrainage.grateCount,truncated:settlementDrainage.truncated
     };
+    // Marked curbside bays sit beyond the settlement pavement, outside the driving lane.
+    const settlementParking=createOpenWorldSettlementParkingPlan(openWorldLayout.settlementFabric?.paths||[]);
+    const settlementParkingPadMaterial=mat(0x777873,.94,0);
+    const settlementParkingMarkingMaterial=mat(0xe6dfc8,.82,0);
+    for(const stall of settlementParking.stalls){
+      const ground=sampleOpenWorldGroundHeight(stall.x,stall.z),gy=Number.isFinite(ground)?ground:0;
+      addBox(scene,stall.width,.075,stall.length,settlementParkingPadMaterial,stall.x,gy+.038,stall.z,0,stall.yaw,0);
+      for(const side of [-1,1]){
+        const edgeX=stall.x+Math.cos(stall.yaw)*side*(stall.width*.5-.07);
+        const edgeZ=stall.z-Math.sin(stall.yaw)*side*(stall.width*.5-.07);
+        addBox(scene,.09,.025,stall.length-.12,settlementParkingMarkingMaterial,edgeX,gy+.09,edgeZ,0,stall.yaw,0);
+      }
+      addBox(scene,stall.width,.025,.09,settlementParkingMarkingMaterial,stall.x,gy+.09,stall.z+Math.cos(stall.yaw)*(stall.length*.5-.07),0,stall.yaw,0);
+    }
+    getOpenWorldRuntimeState().settlementParkingReport={stallCount:settlementParking.stallCount,truncated:settlementParking.truncated};
     for(const stripe of settlementStreetscape.crosswalks){
       const ground=sampleOpenWorldGroundHeight(stripe.x,stripe.z);
       addBox(scene,stripe.width,stripe.height,stripe.length,settlementCrosswalkMaterial,
