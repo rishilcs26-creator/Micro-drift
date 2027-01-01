@@ -160,6 +160,7 @@ import { createOpenWorldLandmarkMonumentPlan } from './openWorldLandmarkMonument
 import { createOpenWorldCommercialStorefrontPlan } from './openWorldCommercialStorefronts.js?v=build-363-commercial-storefront-facades-1';
 import { createOpenWorldMarketAwningPlan } from './openWorldMarketAwnings.js?v=build-364-market-window-awnings-1';
 import { createOpenWorldServiceBayApronPlan } from './openWorldServiceBayAprons.js?v=build-365-workshop-service-aprons-1';
+import { createOpenWorldLoadingDockPlan } from './openWorldLoadingDocks.js?v=build-366-warehouse-loading-docks-1';
 import { createOpenWorldLandmarkSeatingPlan } from './openWorldLandmarkSeating.js?v=build-362-landmark-public-seating-1';
 import { createOpenWorldArchitectureColliders } from './openWorldArchitectureCollision.js?v=build-490-destination-building-collisions-1';
 import { createOpenWorldArchitectureLodCells } from './openWorldArchitectureLod.js?v=build-522-safe-spatial-cell-indexes-2';
@@ -2219,6 +2220,7 @@ function buildWorld() {
     const storefrontSign=mat(0x293238,.62,.18),storefrontPier=mat(0x777168,.82,.08);
     const awningFabricA=mat(0x9b5742,.78,.02),awningFabricB=mat(0xe0c99a,.82,.01),awningSupport=mat(0x4c4941,.72,.22);
     const serviceApronConcrete=mat(0x777873,.92,.01),serviceApronMarking=mat(0xd2b77b,.8,.02),serviceApronBollard=mat(0xd0a33f,.68,.12);
+    const loadingDockConcrete=mat(0x62676a,.9,.04),loadingDockBumper=mat(0x252a2c,.82,.06),loadingDockSafety=mat(0xe2b84e,.78,.02);
     for(const cell of architectureLodCells){
       const detailGroup=new THREE.Group(),proxyGroup=new THREE.Group();
       detailGroup.name='open-world-architecture-detail-cell-'+cell.key;
@@ -2248,6 +2250,26 @@ function buildWorld() {
           const [supportX,supportZ]=point(awning.along+side*awning.width*.46,awning.frontOffset-.04);
           addBox(detailGroup,.1,awning.supportHeight,.1,awningSupport,
             supportX,base+awning.centerY-awning.supportHeight*.5,supportZ,0,storefront.yaw,0);
+        }
+      }
+      const loadingDockPlan=createOpenWorldLoadingDockPlan(cell.buildings,{maxDocks:32});
+      for(const dock of loadingDockPlan.docks){
+        const ground=sampleOpenWorldGroundHeight(dock.x,dock.z),base=Number.isFinite(ground)?ground:0;
+        const c=Math.cos(dock.yaw),s=Math.sin(dock.yaw);
+        const point=(along,front)=>[dock.x+along*s+front*c,dock.z+along*c-front*s];
+        const [platformX,platformZ]=point(0,dock.frontOffset+dock.depth*.5);
+        addBox(detailGroup,dock.width,.42,dock.depth,loadingDockConcrete,
+          platformX,base+dock.platformHeight*.5,platformZ,0,dock.yaw,0);
+        const [rampX,rampZ]=point(0,dock.frontOffset+dock.depth+.8);
+        addBox(detailGroup,dock.width*.82,.18,1.6,loadingDockConcrete,
+          rampX,base+.09,rampZ,dock.rampPitch,dock.yaw,0);
+        for(const side of [-1,1]){
+          const [bumperX,bumperZ]=point(side*dock.bumperOffset,dock.frontOffset+.12);
+          addBox(detailGroup,.28,.72,.24,loadingDockBumper,
+            bumperX,base+dock.platformHeight*.5,bumperZ,0,dock.yaw,0);
+          const [markX,markZ]=point(side*dock.width*.43,dock.frontOffset+dock.depth*.5);
+          addBox(detailGroup,.18,.035,dock.depth*.78,loadingDockSafety,
+            markX,base+dock.platformHeight+.025,markZ,0,dock.yaw,0);
         }
       }
       const serviceApronPlan=createOpenWorldServiceBayApronPlan(cell.buildings,{maxAprons:48});
