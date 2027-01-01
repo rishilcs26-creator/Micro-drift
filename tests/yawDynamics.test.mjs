@@ -4,7 +4,7 @@ import {stepYawDynamics} from '../src/yawDynamics.js';
 import {calculateFourWheelLateralForces} from '../src/fourWheelLateralForces.js';
 import {MacroDriftEngine} from '../src/engine.js';
 
-test('tyre yaw moment accelerates yaw in the engine's signed convention',()=>{
+test("tyre yaw moment accelerates yaw in the engine's signed convention",()=>{
  const left=stepYawDynamics(0,-2,1/120,{yawInertia:.25,damping:0});
  const right=stepYawDynamics(0,2,1/120,{yawInertia:.25,damping:0});
  assert.ok(left.yawRate<0&&left.yawDelta<0);
