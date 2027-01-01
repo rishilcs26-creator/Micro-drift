@@ -70,7 +70,7 @@ export function createMountainStreamCrossingPlan({
   pushQuad(last.outerFar,last.innerFar,last.innerNear,last.outerNear);
   crossings.push(Object.freeze({id:ci,pathIndex:c.pathIndex,roadIndex:c.roadIndex,segmentIndex:c.segmentIndex,x:c.x,y:c.y,z:c.z,
    streamWidth:c.streamWidth,roadWidth:c.roadWidth,barrelLength:halfBarrel*2,innerRise:innerRiseLocal,outerHalfSpan:halfOuter,
-   baseVertex,vertexCount:(segments+1)*4+segments*24+8,parallel:c.parallel}));
+   baseVertex,vertexCount:segments*16+8,parallel:c.parallel}));
  }
  return Object.freeze({positions:Object.freeze(positions),indices:Object.freeze(indices),crossings:Object.freeze(crossings),
   crossingCount:crossings.length,vertexCount:positions.length/3,triangleCount:indices.length/3,segments});
