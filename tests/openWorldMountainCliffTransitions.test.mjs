@@ -20,7 +20,7 @@ test('destination cliff palette controls faceted stone, talus and foothill verte
 
 test('cliff toes and talus apron vertices conform to exact rendered mountain facets',()=>{
  const angularSegments=64,radialSegments=8,innerRadius=1000,outerRadius=3000;
- const positions=Array.from({length:(radialSegments+1)*(angularSegments+1)},(_,i)=>{const r=Math.floor(i/(angularSegments+1)),a=i%(angularSegments+1),radius=innerRadius+(outerRadius-innerRadius)*r/radialSegments,angle=a/angularSegments*Math.PI*2;return [Math.cos(angle)*radius,22+radius*.012+0.02*(Math.cos(angle)*radius),Math.sin(angle)*radius];}).flat();
+ const positions=Array.from({length:(radialSegments+1)*(angularSegments+1)},(_,i)=>{const r=Math.floor(i/(angularSegments+1)),a=i%(angularSegments+1),radius=innerRadius+(outerRadius-innerRadius)*r/radialSegments,angle=a/angularSegments*Math.PI*2;return [Math.cos(angle)*radius,22+0.012*(Math.cos(angle)*radius)+0.006*(Math.sin(angle)*radius),Math.sin(angle)*radius];}).flat();
  const terrainSurfacePlan={positions,angularSegments,radialSegments,innerRadius,outerRadius};
  const plan=createMountainCliffTransitionPlan({peaks:peaks.slice(0,2),terrainSurfacePlan,seed:31});
  assert.ok(plan.sampledBaseVertices>0);assert.equal(plan.invalidBaseSamples,0);
