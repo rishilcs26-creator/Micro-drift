@@ -1,3 +1,9 @@
+## Build 369: industrial loading dock canopies
+
+- Adds bounded steel-framed weather canopies over workshop and mechanic loading platforms, with four corner posts, perimeter beams, a solid roof and a lighter underside panel.
+- Canopy footprints inherit the loading-dock planner's facade orientation and centreline, preserve the open ramp approach, and are rendered through the streamed architecture detail batch with shared materials. No collision, road, traffic or vehicle-handling changes.
+- Regression tests cover deterministic dock-derived placement, roof clearance, post bounds, orientation, caps, malformed records and runtime integration. Target-PC visual inspection and frame-time profiling remain outstanding.
+
 ## Build 368: farmstead grain silos
 
 - Adds paired grain silos behind eligible farmstead buildings, oriented to the farmstead footprint and positioned using the terrain sampler.
