@@ -2802,3 +2802,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Canopy-aware fern candidates now retain a normalized world-space surface normal from the same central-difference terrain samples used for slope rejection. Flat or unavailable terrain callbacks keep the upright fallback; invalid samples and over-limit slopes remain rejected.
 - The streamed fern-frond instancing path aligns each cluster's local up axis to its sampled terrain normal before applying deterministic radial frond yaw and the existing subtle frond lean. A small normal-direction seating offset keeps cluster origins grounded on cross-slopes.
 - Existing canopy/grove density, road and district clearances, spacing, wind response, instanced 500m cells and visibility distances are preserved. Regression covers normalized directional normals on planar grades and upright flat/fallback behaviour. Target-PC visual inspection and vegetation-density/GPU profiling remain required.
+
+
+## Build 330: terrain-aligned forest fungi
+
+- Ground mushroom candidates now retain normalized surface normals from the same central-difference terrain samples used for slope rejection. Flat or absent terrain callbacks preserve an upright normal; invalid and over-limit slopes remain rejected.
+- Streamed mushroom stem and cap instances align their local up axes to the sampled ground normal, then apply deterministic yaw and the cap's existing subtle shape lean. Both parts receive a small normal-direction seating offset, keeping fruiting bodies grounded on cross-slopes without changing their dimensions or colour variation.
+- Existing canopy association, mushroom probability, spacing, road/district clearances, output budgets, 500m instance cells and visibility distances are preserved. Added planar-grade, flat-ground and fallback normal regressions. Target-PC visual inspection and GPU profiling remain outstanding.

@@ -34,12 +34,12 @@ export function createOpenWorldForestFungiPlan({
   for(let j=0;j<clusterSize&&mushrooms.length<maxMushrooms;j++){
    const a=angle+j*2.399963229728653,r=j===0?0:.18+unit(h^((j+1)*0x27d4eb2d))*.62,x=patch.x+Math.cos(a)*r,z=patch.z+Math.sin(a)*r;
    if(!validArea(x,z,roadClearance))continue;
-   let y=patch.y,slope=0;
-   if(heightAt){const d=slopeSampleSpacing,l=heightAt(x-d,z),rr=heightAt(x+d,z),b=heightAt(x,z-d),f=heightAt(x,z+d),c=heightAt(x,z);if(![l,rr,b,f,c].every(Number.isFinite)){invalidHeightSampleCount++;continue;}slope=Math.hypot((rr-l)/(2*d),(f-b)/(2*d));if(!Number.isFinite(slope)){invalidHeightSampleCount++;continue;}if(slope>maxSlope){slopeRejectedCount++;continue;}y=c;}
+   let y=patch.y,slope=0,normalX=0,normalY=1,normalZ=0;
+   if(heightAt){const d=slopeSampleSpacing,l=heightAt(x-d,z),rr=heightAt(x+d,z),b=heightAt(x,z-d),f=heightAt(x,z+d),c=heightAt(x,z);if(![l,rr,b,f,c].every(Number.isFinite)){invalidHeightSampleCount++;continue;}const gradientX=(rr-l)/(2*d),gradientZ=(f-b)/(2*d);slope=Math.hypot(gradientX,gradientZ);if(!Number.isFinite(slope)){invalidHeightSampleCount++;continue;}if(slope>maxSlope){slopeRejectedCount++;continue;}y=c;const normalLength=Math.hypot(gradientX,1,gradientZ)||1;normalX=gradientX===0?0:-gradientX/normalLength;normalY=1/normalLength;normalZ=gradientZ===0?0:-gradientZ/normalLength;}
    const cx=Math.floor(x/cellSize),cz=Math.floor(z/cellSize),key=cx+','+cz;
    if((occupied.get(key)||[]).some(p=>Math.hypot(x-p.x,z-p.z)<.72))continue;
    const variant=hash(i,j,seed)%groundPalette.length,scale=.72+unit(h^((j+7)*0x165667b1))*.72;
-   const mushroom=Object.freeze({x,y:y+.012,z,slope,canopyCover:patch.canopyCover,stemHeight:.12+scale*.13,stemRadius:.018+scale*.012,capRadius:.075+scale*.09,capHeight:.045+scale*.045,scale,yaw:unit(h^0xc2b2ae35)*Math.PI*2,variant,color:groundPalette[variant]});
+   const mushroom=Object.freeze({x,y:y+.012,z,slope,normalX,normalY,normalZ,canopyCover:patch.canopyCover,stemHeight:.12+scale*.13,stemRadius:.018+scale*.012,capRadius:.075+scale*.09,capHeight:.045+scale*.045,scale,yaw:unit(h^0xc2b2ae35)*Math.PI*2,variant,color:groundPalette[variant]});
    mushrooms.push(mushroom);let bucket=occupied.get(key);if(!bucket){bucket=[];occupied.set(key,bucket);}bucket.push(mushroom);
   }
   if(mushrooms.length>=maxMushrooms)break;

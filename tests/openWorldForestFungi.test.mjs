@@ -47,3 +47,22 @@ test('fungal output uses bounded instancing in the streamed forest runtime',asyn
  assert.match(s,/open-world-forest-floor-mushroom-caps/);
  assert.match(s,/open-world-deadwood-shelf-fungi/);
 });
+
+
+test('ground mushrooms retain normalized terrain normals for stem and cap alignment',()=>{
+ const plan=createOpenWorldForestFungiPlan({patches,logs:[],roads:[],districts:[],seed:12,maxMushrooms:500,extent:500,heightAt:(x,z)=>.015*x+.01*z,maxSlope:.1});
+ assert.ok(plan.mushroomCount>0);
+ const expected=[-.015,1,-.01],length=Math.hypot(...expected);
+ for(const mushroom of plan.mushrooms){
+  assert.ok(Math.abs(Math.hypot(mushroom.normalX,mushroom.normalY,mushroom.normalZ)-1)<1e-12);
+  assert.ok(Math.abs(mushroom.normalX-expected[0]/length)<1e-9);
+  assert.ok(Math.abs(mushroom.normalY-expected[1]/length)<1e-9);
+  assert.ok(Math.abs(mushroom.normalZ-expected[2]/length)<1e-9);
+ }
+});
+test('flat and unavailable terrain keep upright fungal normals',()=>{
+ const flat=createOpenWorldForestFungiPlan({patches,logs:[],seed:12,maxMushrooms:200,extent:500,heightAt:()=>3});
+ const fallback=createOpenWorldForestFungiPlan({patches,logs:[],seed:12,maxMushrooms:200,extent:500});
+ assert.ok(flat.mushroomCount>0&&fallback.mushroomCount>0);
+ for(const mushroom of [...flat.mushrooms,...fallback.mushrooms])assert.deepEqual([mushroom.normalX,mushroom.normalY,mushroom.normalZ],[0,1,0]);
+});
