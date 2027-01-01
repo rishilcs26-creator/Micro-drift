@@ -1,3 +1,10 @@
+## Build 344: exact-facet mountain stream-bank conformity
+
+- Extends the shared exact mountain triangle sampler to stream detail bank ribbons and rounded bank-stone ground placement through an optional `terrainSurfacePlan` input. Sampled bank and stone elevations now follow the same rendered terrain facets used by the mountain mesh.
+- Keeps the legacy `terrainHeightAt` callback supported for non-mountain callers. Invalid or out-of-belt exact queries are counted separately and retain finite path-relative fallback positions; waterfall sheet routing remains based on the already validated stream path.
+- Adds regression checks for exact bank-vertex and stone-ground elevation agreement, invalid-sample handling, deterministic output and existing waterfall direction/limits.
+- This planner-level integration is opt-in; actual world composition callers must pass the active mountain terrain plan. No target-PC visual or GPU performance gain is claimed; profiling remains outstanding.
+
 ## Build 343: exact-facet mountain waterline conformity
 
 - Adds a direct `terrainSurfacePlan` input to mountain stream-pool shore and wet-rock/foam planners. When supplied, all bank vertices query the shared annular mountain sampler, using the exact rendered triangle interpolation instead of requiring a separately approximated height callback.
