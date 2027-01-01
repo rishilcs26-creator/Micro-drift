@@ -1,3 +1,10 @@
+## Paired terrain-conforming roadside swales — Build 274
+
+- Expanded runoff channels from one alternating side per selected road to paired shallow swales on both sides of each selected road, preserving the six-road selection cap.
+- Samples the authoritative landscape-apron height field at every cross-section vertex. The swale bottom is lowered relative to local terrain while both edges stay terrain-conforming; depth fades to zero near segment ends to avoid abrupt exposed end faces.
+- Both sides are generated from the same road envelope and use the existing bounded BufferGeometry path, with no additional per-channel mesh or draw call. Existing culvert placement, player road surface and wheel-contact datum are unchanged.
+- Added regression coverage for paired side placement, asphalt clearance, terrain-relative cross-sections, endpoint fade, deterministic output, and malformed input handling.
+
 ## Culvert outlet aprons and riprap dressing — Build 273
 
 - Added deterministic compact gravel aprons beyond both pipe mouths of each selected cross-road culvert. Each apron follows the culvert axis and samples the same authoritative terrain-height callback used by the drainage system.
