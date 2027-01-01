@@ -1,3 +1,9 @@
+## Build 348: slope-aware mountain geology contact
+
+- Changes cliff-toe, talus-apron and exposed rock-strata base offsets from vertical-only lifts to small offsets along the exact rendered terrain-facet normal. This keeps geology seated on inclined facets instead of creating avoidable sideways penetration or hovering on steep slopes.
+- Keeps cliff upper silhouettes, deterministic strata topology, palette, collision layout and existing fallback paths unchanged. Invalid/out-of-belt samples continue using finite legacy fallback positions.
+- Extends geometry regression checks to validate three-dimensional normal-aligned contact offsets. Runtime remains wired through the active mountain belt plan from Build347. Target-PC visual inspection and GPU profiling remain outstanding.
+
 ## Build 347: exact-facet mountain cliff and rock-strata conformity
 
 - Adds optional exact mountain surface sampling to cliff-toe, talus-apron and exposed-rock-strata lower vertices. Their contact edges now anchor to the same rendered triangle heights as the continuous mountain belt rather than relying on independent absolute elevation guesses.
