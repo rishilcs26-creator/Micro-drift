@@ -1,3 +1,9 @@
+## Build 376: farmstead glass greenhouses
+
+- Adds a full greenhouse structure beside eligible farmsteads, with a concrete base, glazed side/end walls, framed entry door, pitched glass roof, ridge beam and repeated structural bays.
+- Greenhouses inherit farmstead orientation and are deterministically offset beyond the building footprint. Geometry uses shared materials, terrain-sampled placement and the existing streamed static box batching path.
+- Regression tests cover deterministic farmstead filtering, lot separation, inherited orientation, roof geometry, dimensions, caps, malformed records and runtime integration. No collision, road, traffic or vehicle handling changes; target-PC visual and frame-time profiling remain outstanding.
+
 ## Build 375: transit boarding platforms and tactile paving
 
 - Adds a paved boarding platform beneath every valid settlement bus shelter, extending beyond the shelter footprint for passenger waiting and boarding space.

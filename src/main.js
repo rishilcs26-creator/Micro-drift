@@ -166,6 +166,7 @@ import { createOpenWorldRoofPlantPlan } from './openWorldRoofPlant.js?v=build-36
 import { createOpenWorldFarmSiloPlan } from './openWorldFarmSilos.js?v=build-368-farmstead-grain-silos-1';
 import { createOpenWorldFarmWaterTowerPlan } from './openWorldFarmWaterTowers.js?v=build-369-farmstead-water-towers-1';
 import { createOpenWorldFarmBarnFacadePlan } from './openWorldFarmBarnFacades.js?v=build-373-farmstead-barn-facades-1';
+import { createOpenWorldFarmGreenhousePlan } from './openWorldFarmGreenhouses.js?v=build-376-farmstead-greenhouses-1';
 import { createOpenWorldLivestockPenPlan } from './openWorldLivestockPens.js?v=build-370-farmstead-livestock-pens-1';
 import { createOpenWorldHayStoragePlan } from './openWorldHayStorage.js?v=build-371-farmstead-hay-storage-1';
 import { createOpenWorldLoadingDockPlan } from './openWorldLoadingDocks.js?v=build-366-warehouse-loading-docks-2';
@@ -2233,6 +2234,7 @@ function buildWorld() {
     const farmSiloPad=mat(0x77766f,.92,.02),farmSiloBody=mat(0x788186,.54,.42),farmSiloRoof=mat(0x343d43,.62,.28);
     const farmTowerSteel=mat(0x525c60,.62,.34),farmTowerTank=mat(0x829094,.48,.38),farmTowerRoof=mat(0x343d43,.62,.28);
     const barnDoorTimber=mat(0x765038,.9,.04),barnDoorFrame=mat(0x42352b,.84,.04),barnVentMetal=mat(0x343e42,.62,.28),barnLanternGlass=mat(0xd3a45b,.48,.12);
+    const greenhouseGlass=mat(0x91b9bd,.24,.12),greenhouseFrame=mat(0x354344,.58,.38),greenhouseBase=mat(0x686e69,.9,.02),greenhouseDoor=mat(0x566f70,.34,.18);
     const farmPenRail=mat(0x765638,.88,.04),farmPenPost=mat(0x51402f,.92,.02),farmPenTrough=mat(0x59686a,.72,.24);
     const hayBaleMaterial=mat(0xb18b4e,.96,.01),hayPadMaterial=mat(0x625b4d,.94,.01);
     const farmSiloBodyGeometry=new THREE.CylinderGeometry(2.65,2.9,8.5,16),farmSiloRoofGeometry=new THREE.ConeGeometry(3.05,2.2,16);
@@ -2347,6 +2349,44 @@ function buildWorld() {
           tx,base+pen.trough.height*.5,tz,0,pen.yaw,0);
         addBox(detailGroup,pen.trough.width*.88,.12,pen.trough.depth*.82,farmPenRail,
           tx,base+pen.trough.height*.92,tz,0,pen.yaw,0);
+      }
+      const greenhousePlan=createOpenWorldFarmGreenhousePlan(cell.buildings,{maxFarmsteads:8});
+      for(const greenhouse of greenhousePlan.greenhouses){
+        const ground=sampleOpenWorldGroundHeight(greenhouse.x,greenhouse.z),base=Number.isFinite(ground)?ground:0;
+        const c=Math.cos(greenhouse.yaw),s=Math.sin(greenhouse.yaw);
+        const point=(across,along)=>[greenhouse.x+across*c+along*s,greenhouse.z-across*s+along*c];
+        addBox(detailGroup,greenhouse.width,.16,greenhouse.depth,greenhouseBase,greenhouse.x,base+.08,greenhouse.z,0,greenhouse.yaw,0);
+        for(const across of [-greenhouse.width*.5,greenhouse.width*.5]){
+          const [sx,sz]=point(across,0);
+          addBox(detailGroup,.12,greenhouse.wallHeight,greenhouse.depth*.94,greenhouseGlass,sx,base+greenhouse.wallHeight*.5+.16,sz,0,greenhouse.yaw,0);
+          addBox(detailGroup,.18,greenhouse.height,.18,greenhouseFrame,sx,base+greenhouse.height*.5,sz,0,greenhouse.yaw,0);
+        }
+        for(const along of [-greenhouse.depth*.5,greenhouse.depth*.5]){
+          const [ex,ez]=point(0,along);
+          addBox(detailGroup,greenhouse.width*.94,greenhouse.wallHeight,.12,greenhouseGlass,ex,base+greenhouse.wallHeight*.5+.16,ez,0,greenhouse.yaw,0);
+          for(const across of [-greenhouse.width*.5,greenhouse.width*.5]){
+            const [px,pz]=point(across,along);
+            addBox(detailGroup,.16,greenhouse.height,.16,greenhouseFrame,px,base+greenhouse.height*.5,pz,0,greenhouse.yaw,0);
+          }
+        }
+        const [doorX,doorZ]=point(0,greenhouse.depth*.5+.07);
+        addBox(detailGroup,greenhouse.doorWidth,greenhouse.doorHeight,.1,greenhouseDoor,doorX,base+greenhouse.doorHeight*.5+.16,doorZ,0,greenhouse.yaw,0);
+        for(const across of [-greenhouse.width*.25,0,greenhouse.width*.25]){
+          const [beamX,beamZ]=point(across,0);
+          addBox(detailGroup,.1,.12,greenhouse.depth,greenhouseFrame,beamX,base+greenhouse.ridgeHeight,beamZ,0,greenhouse.yaw,0);
+        }
+        for(const sign of [-1,1]){
+          const [roofX,roofZ]=point(sign*greenhouse.width*.25,0);
+          addBox(detailGroup,greenhouse.width*.56,.12,greenhouse.depth,greenhouseGlass,
+            roofX,base+greenhouse.ridgeHeight-.18,roofZ,0,greenhouse.yaw,-sign*greenhouse.roofPitch);
+        }
+        const [ridgeX,ridgeZ]=point(0,0);
+        addBox(detailGroup,.2,.18,greenhouse.depth,greenhouseFrame,ridgeX,base+greenhouse.ridgeHeight+.05,ridgeZ,0,greenhouse.yaw,0);
+        for(let bay=1;bay<greenhouse.bayCount;bay++){
+          const along=-greenhouse.depth*.44+bay*greenhouse.depth/greenhouse.bayCount;
+          const [frameX,frameZ]=point(0,along);
+          addBox(detailGroup,greenhouse.width,.1,.1,greenhouseFrame,frameX,base+greenhouse.ridgeHeight-.08,frameZ,0,greenhouse.yaw,0);
+        }
       }
       const barnFacadePlan=createOpenWorldFarmBarnFacadePlan(cell.buildings,{maxFarmsteads:8});
       for(const barn of barnFacadePlan.facades){
