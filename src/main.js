@@ -169,6 +169,7 @@ import { createOpenWorldFarmWaterTowerPlan } from './openWorldFarmWaterTowers.js
 import { createOpenWorldFarmBarnFacadePlan } from './openWorldFarmBarnFacades.js?v=build-373-farmstead-barn-facades-1';
 import { createOpenWorldFarmGreenhousePlan } from './openWorldFarmGreenhouses.js?v=build-376-farmstead-greenhouses-1';
 import { createOpenWorldFarmFieldPlan } from './openWorldFarmFields.js?v=build-378-farmstead-cultivated-fields-1';
+import { createOpenWorldFarmIrrigationPlan } from './openWorldFarmIrrigation.js?v=build-379-farm-field-irrigation-1';
 import { createOpenWorldGreenhouseCropPlan } from './openWorldGreenhouseCrops.js?v=build-377-greenhouse-crops-glazing-1';
 import { createOpenWorldLivestockPenPlan } from './openWorldLivestockPens.js?v=build-370-farmstead-livestock-pens-1';
 import { createOpenWorldHayStoragePlan } from './openWorldHayStorage.js?v=build-371-farmstead-hay-storage-1';
@@ -2241,6 +2242,7 @@ function buildWorld() {
     const greenhouseFrame=mat(0x354344,.58,.38),greenhouseBase=mat(0x686e69,.9,.02),greenhouseDoor=mat(0x566f70,.34,.18);
     const greenhouseSoil=mat(0x493b2c,.96,0),greenhouseCropLeaf=mat(0x4c7b42,.84,.02),greenhouseCropHighlight=mat(0x7b9851,.76,.02);
     const farmFieldSoil=mat(0x65523a,.98,0),farmFieldFurrow=mat(0x3f3328,.99,0),farmFieldCrop=mat(0x557d38,.86,.02),farmFieldCropTip=mat(0x8a9d48,.82,.02);
+    const farmIrrigationBed=mat(0x4b5145,.96,.01),farmIrrigationWater=mat(0x315d68,.24,.08);
     const farmPenRail=mat(0x765638,.88,.04),farmPenPost=mat(0x51402f,.92,.02),farmPenTrough=mat(0x59686a,.72,.24);
     const hayBaleMaterial=mat(0xb18b4e,.96,.01),hayPadMaterial=mat(0x625b4d,.94,.01);
     const farmSiloBodyGeometry=new THREE.CylinderGeometry(2.65,2.9,8.5,16),farmSiloRoofGeometry=new THREE.ConeGeometry(3.05,2.2,16);
@@ -2433,6 +2435,18 @@ function buildWorld() {
       }
       getOpenWorldRuntimeState().farmFieldReport={
         fieldCount:farmFieldPlan.fieldCount,cropCount:farmFieldCropCount,truncated:farmFieldPlan.truncated
+      };
+      const farmIrrigationPlan=createOpenWorldFarmIrrigationPlan(farmFieldPlan.fields,{maxChannels:8});
+      for(const channel of farmIrrigationPlan.channels){
+        const c=Math.cos(channel.yaw),s=Math.sin(channel.yaw);
+        const x=channel.x+channel.across*c,z=channel.z-channel.across*s;
+        const ground=sampleOpenWorldGroundHeight(x,z),base=Number.isFinite(ground)?ground:0;
+        addBox(detailGroup,channel.width,.2,channel.length,farmIrrigationBed,x,base+.1,z,0,channel.yaw,0);
+        addBox(detailGroup,channel.waterWidth,.035,channel.length*.94,farmIrrigationWater,
+          x,base+.215,z,0,channel.yaw,0);
+      }
+      getOpenWorldRuntimeState().farmIrrigationReport={
+        channelCount:farmIrrigationPlan.channelCount,truncated:farmIrrigationPlan.truncated
       };
       const barnFacadePlan=createOpenWorldFarmBarnFacadePlan(cell.buildings,{maxFarmsteads:8});
       for(const barn of barnFacadePlan.facades){
