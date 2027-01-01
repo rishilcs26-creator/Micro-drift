@@ -66,7 +66,7 @@ test('2D joystick forward, reverse and steering axes survive control composition
  const turning=composeGestureControls({leftJoystick:readDriveStick(42,-42)});
  car.reset({x:0,z:0,yaw:-Math.PI/2});
  for(let i=0;i<120;i++)s=car.step(1/60,turning,bounds);
- assert.ok(turning.steer>.9,'horizontal joystick must reach full steering authority');
+ assert.ok(turning.steer>.5&&turning.steer<.8,'diagonal joystick input must retain progressive steering rather than jump to full lock');
  assert.ok(s.yaw<-.1,'horizontal joystick must rotate the car');
  const drift=composeGestureControls({leftJoystick:{throttle:0,steer:0},rightDriftGesture:{active:true,drift:.8}});
  assert.equal(drift.steer,0,'right-side pull must not steer the car');
