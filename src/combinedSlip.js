@@ -5,14 +5,14 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 // part of each tyre's available grip, leaving the remainder for cornering.
 export function calculateCombinedSlipCapacity({
  loads=[.25,.25,.25,.25],longitudinalForces=[0,0,0,0],
- frictionCoefficient=1,mass=1.15,gravity=9.81
+ frictionCoefficient=1,wheelFrictionCoefficients=[],mass=1.15,gravity=9.81
 }={}){
  const mu=clamp(finite(frictionCoefficient,1),0,4);
  const vehicleMass=Math.max(.01,finite(mass,1.15));
  const g=clamp(finite(gravity,9.81),.1,30);
  const clean=Array.from({length:4},(_,i)=>Math.max(0,finite(loads?.[i],.25)));
  const total=clean.reduce((a,b)=>a+b,0)||1;
- const wheelCapacities=clean.map(v=>mu*vehicleMass*g*v/total);
+ const wheelCapacities=clean.map((v,index)=>clamp(finite(wheelFrictionCoefficients?.[index],mu),0,4)*vehicleMass*g*v/total);
  const wheelLongitudinalForces=Array.from({length:4},(_,i)=>finite(longitudinalForces?.[i],0));
  const wheelLateralCapacities=wheelCapacities.map((capacity,i)=>{
   const longitudinal=Math.min(capacity,Math.abs(wheelLongitudinalForces[i]));

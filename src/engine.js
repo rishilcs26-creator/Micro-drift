@@ -33,6 +33,7 @@ import {sampleAntiRollBar} from './antiRollBar.js?v=progressive-anti-roll-1';
 import {applyAerodynamicDownforce} from './aerodynamicDownforce.js?v=speed-sensitive-aero-downforce-1';
 import {sampleAdaptiveSteering} from './steeringDynamics.js?v=adaptive-high-speed-steering-1';
 import {calculateFourWheelLateralForces} from './fourWheelLateralForces.js?v=four-wheel-lateral-forces-1';
+import {stepYawDynamics} from './yawDynamics.js?v=tyre-moment-yaw-dynamics-1';
 import {calculateCombinedSlipCapacity} from './combinedSlip.js?v=combined-slip-friction-circle-1';
 import {V8_POWERTRAIN,sampleV8TorqueCurve} from './v8Powertrain.js?v=v8-powertrain-wheel-torque-1';
 // Macro Drift vehicle powertrain + chassis model.
@@ -75,7 +76,7 @@ export class MacroDriftEngine {
     const retainedTireTemperature=Array.isArray(this.tireTemperature)?this.tireTemperature.map(v=>clamp(Number.isFinite(v)?v:initialTireAmbient,15,180)):[initialTireAmbient,initialTireAmbient,initialTireAmbient,initialTireAmbient];
     const retainedTirePressure=Array.isArray(this.tirePressure)?this.tirePressure.map(v=>clamp(Number.isFinite(v)?v:26,12,45)):(Array.isArray(this.config.tirePressures)?this.config.tirePressures.map(v=>clamp(Number.isFinite(v)?v:26,12,45)):[26,26,26,26]);
     const retainedBrakeTemperature=Array.isArray(this.brakeTemperature)?this.brakeTemperature.map(v=>clamp(Number.isFinite(v)?v:BRAKE_AMBIENT_TEMPERATURE,BRAKE_AMBIENT_TEMPERATURE,900)):[BRAKE_AMBIENT_TEMPERATURE,BRAKE_AMBIENT_TEMPERATURE,BRAKE_AMBIENT_TEMPERATURE,BRAKE_AMBIENT_TEMPERATURE];
-    this.x=finite(x); this.z=finite(z); this.yaw=finite(yaw);
+    this.x=finite(x); this.z=finite(z); this.yaw=finite(yaw); this.yawRate=0; this.yawMoment=0; this.yawAcceleration=0; this.countersteerYawAssistMoment=0;
     this.vx=0; this.vz=0; this.speed=0; this.rpm=this.config.idleRpm;
     this.gear=1; this.throttle=0; this.brake=0; this.brakeTarget=0; this.steer=0; this.steerTarget=0; this.reverse=false; this.neutral=false; this.gearOverride=null; this.autoSequential=true; this.launchControl=false; this._launchControlWasActive=false; this.launchControlReleaseTimer=0; this.launchControlTorqueFactor=1; this.clutchKick=false; this._clutchKickWasHeld=false; this.clutchKickPulse=0;
     this.lateralSpeed=0; this.slipAngle=0; this.drifting=false; this.driftGripBlend=1; this.airborne=false;
@@ -245,11 +246,10 @@ export class MacroDriftEngine {
     const steerAngle=steeringResponse.angle;
     this.steeringSpeedScale=steeringResponse.speedScale;
     this.countersteerAssist=steeringResponse.countersteerAssist;
-    // Arcade drift response adds rotation authority without changing steering sign:
-    // countersteering therefore remains a direct, predictable opposing input.
-    const driftYawAssist=(this.handbrake||this.clutchKick)&&speedBeforeTurn>2.5?1.18:1;
-    const yawRate=speedBeforeTurn>.08?-(oldLong/c.wheelbase)*Math.tan(steerAngle)*driftYawAssist*(this.airborne?.42:1):0;
-    this.yaw+=yawRate*dt;
+    // The prior substep's tyre-moment response supplies chassis yaw rate.
+    // Steering now creates yaw through the front tyre contact forces, not a
+    // separate bicycle-model yaw-rate override.
+    const yawRate=clamp(finite(this.yawRate,0),-(c.maxYawRate??8),c.maxYawRate??8);
     const fx=Math.sin(this.yaw), fz=Math.cos(this.yaw);
     const rx=-Math.cos(this.yaw), rz=Math.sin(this.yaw);
     let longitudinal=this.vx*fx+this.vz*fz;
@@ -441,8 +441,11 @@ export class MacroDriftEngine {
     const loadWeightedSurfaceMu=this.wheelSurfaceMu.reduce((sum,value,index)=>sum+value*dynamicLoads[index],0);
     this.surfaceGripAverage=loadWeightedSurfaceMu;
     this.tireGripCoefficient=this.wheelSurfaceMu.reduce((sum,value,index)=>sum+value*dynamicLoads[index]*(.72+.28*this.tireCondition[index])*this.tireThermalGrip[index]*tirePressureGripFactor(tirePressureAtTemperature(this.tirePressure[index],this.tireTemperature[index]))*(this.tireContactPatches[index]?.gripFactor??1)*(this.suspensionAlignmentResponses[index]?.gripFactor??1),0)*tireCompoundSpec(c.tireCompound).grip;
-    const effectiveMu=handbrakeMu*this.tireGripCoefficient*loadGrip*(this.airborne?.18:1);
-    const combinedSlip=calculateCombinedSlipCapacity({loads:dynamicLoads,longitudinalForces:this.driveWheelForce.map((force,index)=>(force-(this.brakeWheelForce[index]??0))/2.5),frictionCoefficient:effectiveMu,mass:c.mass,gravity:9.81});
+    const effectiveMu=this.tireGripCoefficient*loadGrip*(this.airborne?.18:1);
+    // Handbrake/drift grip reduction acts on the rear axle, leaving the front
+    // tyres available to generate countersteer force and stabilising yaw moment.
+    const wheelFrictionCoefficients=dynamicLoads.map((_,index)=>effectiveMu*((index===0||index===2)?handbrakeMu:1));
+    const combinedSlip=calculateCombinedSlipCapacity({loads:dynamicLoads,longitudinalForces:this.driveWheelForce.map((force,index)=>(force-(this.brakeWheelForce[index]??0))/2.5),frictionCoefficient:effectiveMu,wheelFrictionCoefficients,mass:c.mass,gravity:9.81});
     this.combinedSlipUtilization=combinedSlip.longitudinalUtilization;
     this.combinedSlipLateralCapacity=combinedSlip.lateralCapacity;
     const lateralTireResult=calculateFourWheelLateralForces({longitudinalSpeed:longitudinal,lateralSpeed:lateral,yawRate,steerAngle,wheelbase:c.wheelbase,trackWidth:c.trackWidth??.96,mass:c.mass,corneringStiffness:c.tireCorneringStiffness,wheelLoads:dynamicLoads,wheelLateralCapacities:combinedSlip.wheelLateralCapacities,gravity:9.81,airborne:this.airborne});
@@ -453,12 +456,25 @@ export class MacroDriftEngine {
     this.lateralYawMoment=lateralTireResult.yawMoment;
     this.lateralGripUtilization=Math.max(0,...this.wheelLateralUtilization);
     this.lateralTireForce=lateralForce;
+    const yawInertia=c.yawInertia??c.mass*(c.wheelbase*c.wheelbase+(c.trackWidth??.96)*(c.trackWidth??.96))/12;
+    // Preserve a bounded arcade countersteer assist: when the driver steers
+    // against an established drift, the yaw rate is pulled toward the new
+    // steering target while the four tyre forces continue to supply the base moment.
+    const countersteeringAgainstYaw=(this.drifting||this.handbrake)&&this.steerTarget*yawRate>.05&&Math.abs(yawRate)>.08;
+    const countersteerTarget=countersteeringAgainstYaw?-Math.sign(yawRate)*Math.max(.8,Math.abs((oldLong/c.wheelbase)*Math.tan(steerAngle))):0;
+    const countersteerYawAssistMoment=countersteeringAgainstYaw?(countersteerTarget-yawRate)*yawInertia*clamp(c.countersteerYawResponseRate??18,0,18):0;
+    const appliedYawMoment=lateralTireResult.yawMoment+countersteerYawAssistMoment;
+    const yawDynamics=stepYawDynamics(yawRate,appliedYawMoment,dt,{yawInertia,damping:this.airborne?(c.airborneYawDamping??1.2):(c.yawDamping??.18),maxYawRate:c.maxYawRate??8});
+    this.yawRate=yawDynamics.yawRate;this.yawMoment=yawDynamics.yawMoment;this.yawAcceleration=yawDynamics.yawAcceleration;
+    this.countersteerYawAssistMoment=countersteerYawAssistMoment;
+    this.yaw+=yawDynamics.yawDelta;
+    const nextFx=Math.sin(this.yaw),nextFz=Math.cos(this.yaw),nextRx=-Math.cos(this.yaw),nextRz=Math.sin(this.yaw);
     const recovery=sampleDriftRecoveryDamping({steer:this.steer,slipAngle:Math.atan2(lateral,Math.max(.05,Math.abs(longitudinal))),speed:speedBeforeTurn,drifting:this.drifting,dt});
     this.driftRecoveryDamping=recovery.damping;
     lateral*=recovery.damping;
     lateral+=(lateralForce/c.mass)*dt;
-    this.vx=fx*longitudinal+rx*lateral;
-    this.vz=fz*longitudinal+rz*lateral;
+    this.vx=nextFx*longitudinal+nextRx*lateral;
+    this.vz=nextFz*longitudinal+nextRz*lateral;
     const totalSpeed=Math.hypot(this.vx,this.vz);
     if(totalSpeed>c.maxSpeed){const scale=c.maxSpeed/totalSpeed;this.vx*=scale;this.vz*=scale;}
     this.x+=this.vx*dt;this.z+=this.vz*dt;
@@ -610,7 +626,7 @@ export class MacroDriftEngine {
   }
   snapshot() {
     const values={
-      x:this.x,z:this.z,yaw:this.yaw,vx:this.vx,vz:this.vz,
+      x:this.x,z:this.z,yaw:this.yaw,yawRate:this.yawRate??0,yawMoment:this.yawMoment??0,yawAcceleration:this.yawAcceleration??0,countersteerYawAssistMoment:this.countersteerYawAssistMoment??0,vx:this.vx,vz:this.vz,
       height:this.height,verticalVelocity:this.verticalVelocity,grounded:this.grounded,airborne:this.airborne,landingImpact:this.landingImpact,landingRecovery:this.landingRecovery,rampLaunches:this.rampLaunches,stuntScore:this.stuntScoring.snapshot(),
       speed:this.speed,speedKmh:this.speed*3.6,aerodynamicDownforceLoad:this.aerodynamicDownforceLoad??0,steeringSpeedScale:this.steeringSpeedScale??1,countersteerAssist:this.countersteerAssist??1,lateralGripUtilization:this.lateralGripUtilization??0,lateralTireForce:this.lateralTireForce??0,combinedSlipUtilization:this.combinedSlipUtilization??0,combinedSlipLateralCapacity:this.combinedSlipLateralCapacity??0,rpm:this.rpm,idleRpm:this.config.idleRpm,redlineRpm:this.config.redlineRpm,gear:this.gear,
       throttle:this.throttle,brake:this.brake,steer:this.steer,reverse:this.reverse,neutral:this.neutral,handbrake:this.handbrake,

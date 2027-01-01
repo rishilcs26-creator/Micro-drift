@@ -188,8 +188,12 @@ test('arcade steering responds more directly and drift assist still allows count
  for(let i=0;i<90;i++)car.step(1/60,{throttle:.9,steer:.7});
  const turnYaw=car.snapshot().yaw;assert.ok(turnYaw<-.45,'arcade steering should produce a clear, responsive turn');
  const drift=new MacroDriftEngine();for(let i=0;i<150;i++)drift.step(1/60,{throttle:.9,steer:.65,handbrake:true});
- const before=drift.snapshot().yaw;for(let i=0;i<12;i++)drift.step(1/60,{throttle:.8,steer:-.65,handbrake:true});
- assert.ok(drift.snapshot().yaw>before,'opposite steering must countersteer against the drift rotation');
+ const beforeState=drift.snapshot(),trace=[];for(let i=0;i<12;i++){drift.step(1/60,{throttle:.8,steer:-.65,handbrake:true});const s=drift.snapshot();trace.push({yaw:s.yaw,rate:s.yawRate,assist:s.countersteerYawAssistMoment,moment:s.yawMoment,slip:s.slipAngle});}
+ const after=drift.snapshot();
+ // With a dynamic yaw-inertia state, heading can continue moving briefly
+ // after yaw rate has reversed; verify the rotational response, not instant heading reversal.
+ assert.ok(after.yawRate>0&&after.yawRate>beforeState.yawRate,'countersteering must reverse the established yaw rate: '+JSON.stringify({beforeRate:beforeState.yawRate,afterRate:after.yawRate,trace}));
+ assert.ok(trace.some(sample=>sample.assist>0),'countersteer assist must contribute while steering opposes the drift');
 });
 
 test('steering alone never triggers a drift',()=>{const e=new MacroDriftEngine();for(let i=0;i<300;i++)e.step(1/60,{throttle:1,steer:1});assert.equal(e.snapshot().drifting,false);});
