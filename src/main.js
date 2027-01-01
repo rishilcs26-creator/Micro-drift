@@ -107,6 +107,7 @@ import { sampleOpenWorldHeadlights } from './openWorldHeadlights.js?v=adaptive-n
 import { createOpenWorldLandscapePlan } from './openWorldLandscape.js?v=build-295-deterministic-forest-groves-1';
 import { createOpenWorldForestUnderstoryPlan } from './openWorldForestUnderstory.js?v=build-296-canopy-aware-forest-understory-1';
 import { createOpenWorldForestFloorPlan } from './openWorldForestFloor.js?v=build-299-forest-floor-litter-moss-1';
+import { createOpenWorldDeadwoodPlan } from './openWorldDeadwood.js?v=build-300-forest-deadwood-logs-1';
 import { createOpenWorldFernFrondGeometryData } from './openWorldFernFrondGeometry.js?v=build-297-pinnate-fern-frond-geometry-1';
 import { getOpenWorldBiomeProfile } from './openWorldBiomeProfiles.js?v=imported-map-biome-alias-1';
 import { getOpenWorldDestinationProfile } from './openWorldDestinationProfiles.js?v=imported-map-topology-alias-1';
@@ -1347,6 +1348,7 @@ function buildWorld() {
     const landscape=createOpenWorldLandscapePlan({roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+17,treeCount:biome.trees,extent:4300,heightAt:sampleOpenWorldGroundHeight,maxSlope:.72,slopeSampleSpacing:4});
     const forestUnderstory=createOpenWorldForestUnderstoryPlan({trees:landscape.trees,roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+7319,extent:4300,maxCount:Math.min(2400,Math.max(180,Math.round(biome.trees*.42))),heightAt:sampleOpenWorldGroundHeight,maxSlope:.72,slopeSampleSpacing:3.5});
     const forestFloor=createOpenWorldForestFloorPlan({trees:landscape.trees,roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+99173,destinationId:map.id,extent:4300,maxCount:Math.min(4200,Math.max(320,Math.round(biome.trees*.48))),heightAt:sampleOpenWorldGroundHeight,maxSlope:.82,slopeSampleSpacing:3.5});
+    const deadwood=createOpenWorldDeadwoodPlan({trees:landscape.trees,roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+130363,destinationId:map.id,extent:4300,maxCount:Math.min(900,Math.max(90,Math.round(biome.trees*.11))),heightAt:sampleOpenWorldGroundHeight,maxSlope:.42,slopeSampleSpacing:3.5});
     getOpenWorldCollisionRegistries().OPEN_WORLD_SCENERY_COLLIDERS=createOpenWorldSceneryColliders({trees:landscape.trees});
     const treeTransform=new THREE.Object3D();
     const treeSpecies=createOpenWorldTreeSpeciesPlan({trees:landscape.trees,destinationId:map.id});
@@ -1500,6 +1502,25 @@ function buildWorld() {
         litter.name='open-world-forest-floor-duff-moss-'+cell.key;litter.castShadow=false;litter.receiveShadow=true;
         cell.items.forEach((patch,index)=>{floorTransform.position.set(patch.x,patch.y+.025,patch.z);floorTransform.rotation.set(.025*Math.sin(patch.rotation),patch.rotation,.025*Math.cos(patch.rotation));floorTransform.scale.set(patch.scaleX,patch.scaleY*.075,patch.scaleZ);floorTransform.updateMatrix();litter.setMatrixAt(index,floorTransform.matrix);floorColor.setHex(patch.color);litter.setColorAt(index,floorColor);});
         litter.instanceMatrix.needsUpdate=true;if(litter.instanceColor)litter.instanceColor.needsUpdate=true;litter.computeBoundingSphere();addOpenWorldVegetationBatch(litter,cell,{enterDistance:1750});
+      });
+    }
+    // Fallen deadwood adds forest-floor scale cues and natural variation. Logs are
+    // terrain-aligned at both ends, instanced by 500m cell and streamed with vegetation.
+    if(deadwood.logs.length){
+      const deadwoodGeometry=new THREE.CylinderGeometry(.5,.5,1,7,1),deadwoodMaterial=mat(0xffffff,.96,0);
+      const deadwoodCells=partitionOpenWorldInstances(deadwood.logs,{cellSize:500}),logTransform=new THREE.Object3D(),logAxis=new THREE.Vector3(0,1,0),logDirection=new THREE.Vector3(),logColor=new THREE.Color();
+      deadwoodCells.forEach(cell=>{
+        const logs=new THREE.InstancedMesh(deadwoodGeometry,deadwoodMaterial,cell.items.length);
+        logs.name='open-world-forest-deadwood-logs-'+cell.key;logs.castShadow=false;logs.receiveShadow=true;
+        cell.items.forEach((log,index)=>{
+          logTransform.position.set((log.x1+log.x2)*.5,(log.y1+log.y2)*.5,(log.z1+log.z2)*.5);
+          logDirection.set(log.x2-log.x1,log.y2-log.y1,log.z2-log.z1).normalize();
+          logTransform.quaternion.setFromUnitVectors(logAxis,logDirection);
+          logTransform.scale.set(log.radius,log.length,log.radius);logTransform.updateMatrix();
+          logs.setMatrixAt(index,logTransform.matrix);logColor.setHex(log.color);logs.setColorAt(index,logColor);
+        });
+        logs.instanceMatrix.needsUpdate=true;if(logs.instanceColor)logs.instanceColor.needsUpdate=true;
+        logs.computeBoundingSphere();addOpenWorldVegetationBatch(logs,cell,{enterDistance:1950});
       });
     }
     // A single instanced roadside grass field adds close-range ground detail.
