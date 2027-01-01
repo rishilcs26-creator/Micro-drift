@@ -30,8 +30,8 @@ export function calculateFourWheelLateralForces({
   {name:'front-right',longitudinal:halfWheelbase,lateral:halfTrack,steer}
  ];
  const wheels=corners.map((corner,index)=>{
-  const wheelLongitudinal=longitudinal-yaw*corner.lateral;
-  const wheelLateral=lateral+yaw*corner.longitudinal;
+  const wheelLongitudinal=longitudinal+yaw*corner.lateral;
+  const wheelLateral=lateral-yaw*corner.longitudinal;
   const localLongitudinal=wheelLongitudinal*Math.cos(corner.steer)+wheelLateral*Math.sin(corner.steer);
   const localLateral=-wheelLongitudinal*Math.sin(corner.steer)+wheelLateral*Math.cos(corner.steer);
   const loadShare=normalizedLoads[index];
@@ -47,7 +47,7 @@ export function calculateFourWheelLateralForces({
    name:corner.name,load:loadShare,localLongitudinalSpeed:localLongitudinal,
    localLateralSpeed:localLateral,slipAngle,localLateralForce:result.force,
    chassisLateralForce,gripLimit:capacity,utilization:result.utilization,
-   yawMoment:corner.longitudinal*chassisLateralForce+corner.lateral*result.force*Math.sin(corner.steer)
+   yawMoment:-(corner.longitudinal*chassisLateralForce+corner.lateral*result.force*Math.sin(corner.steer))
   });
  });
  const lateralForce=wheels.reduce((sum,wheel)=>sum+wheel.chassisLateralForce,0);
