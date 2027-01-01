@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createOpenWorldBusBoardingPadPlan} from '../src/openWorldBusBoardingPads.js';
 const shelters=[
- {x:20,z:40,yaw:0,roofWidth:4.4,roofDepth:2.1,poleHeight:2.9,settlementId:'a'},
- {x:-30,z:80,yaw:Math.PI/2,roofWidth:4.8,roofDepth:2.4,poleHeight:3.1,settlementId:'b'},
+ {x:20,z:40,yaw:0,side:1,roofWidth:4.4,roofDepth:2.1,poleHeight:2.9,settlementId:'a'},
+ {x:-30,z:80,yaw:Math.PI/2,side:-1,roofWidth:4.8,roofDepth:2.4,poleHeight:3.1,settlementId:'b'},
  {x:0,z:0,yaw:0,roofWidth:2,roofDepth:1,poleHeight:2}
 ];
 test('creates deterministic boarding pads paired only with valid shelters',()=>{
