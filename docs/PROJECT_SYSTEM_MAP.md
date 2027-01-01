@@ -1,3 +1,10 @@
+## Build 379: farm-field irrigation channels
+
+- Adds paired shallow irrigation channels along the inside edge bands of each eligible cultivated farm field. Channel axes inherit the field orientation and remain inside the prepared soil footprint, outside the crop-row centers.
+- Each channel uses a dark compact bed and a narrow blue-green water surface. Ground elevation is sampled at runtime; the feature is decorative scenery, not a simulated water-flow or farming mechanic.
+- Uses shared materials and the existing streamed static box batching path, with a hard eight-channel cap per architecture cell and finite planner validation.
+- Regression tests cover deterministic paired placement, field-edge bounds, inherited orientation, malformed-field filtering, configuration limits and runtime integration. No collision, road, traffic or vehicle handling changes. Target-PC visual inspection and GPU/frame-time profiling remain outstanding.
+
 ## Build 378: farmstead cultivated crop fields
 
 - Adds a bounded cultivated field lot beside each eligible farmstead, offset diagonally away from the greenhouse, livestock paddock and water-tower zones.
