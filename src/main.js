@@ -106,6 +106,7 @@ import { createOpenWorldNightSkyPlan, sampleOpenWorldNightSky } from './openWorl
 import { sampleOpenWorldHeadlights } from './openWorldHeadlights.js?v=adaptive-night-headlights-1';
 import { createOpenWorldLandscapePlan } from './openWorldLandscape.js?v=build-295-deterministic-forest-groves-1';
 import { createOpenWorldForestUnderstoryPlan } from './openWorldForestUnderstory.js?v=build-296-canopy-aware-forest-understory-1';
+import { createOpenWorldForestFloorPlan } from './openWorldForestFloor.js?v=build-299-forest-floor-litter-moss-1';
 import { createOpenWorldFernFrondGeometryData } from './openWorldFernFrondGeometry.js?v=build-297-pinnate-fern-frond-geometry-1';
 import { getOpenWorldBiomeProfile } from './openWorldBiomeProfiles.js?v=imported-map-biome-alias-1';
 import { getOpenWorldDestinationProfile } from './openWorldDestinationProfiles.js?v=imported-map-topology-alias-1';
@@ -1345,6 +1346,7 @@ function buildWorld() {
     // broken ridgeline add real-world depth without adding road colliders.
     const landscape=createOpenWorldLandscapePlan({roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+17,treeCount:biome.trees,extent:4300,heightAt:sampleOpenWorldGroundHeight,maxSlope:.72,slopeSampleSpacing:4});
     const forestUnderstory=createOpenWorldForestUnderstoryPlan({trees:landscape.trees,roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+7319,extent:4300,maxCount:Math.min(2400,Math.max(180,Math.round(biome.trees*.42))),heightAt:sampleOpenWorldGroundHeight,maxSlope:.72,slopeSampleSpacing:3.5});
+    const forestFloor=createOpenWorldForestFloorPlan({trees:landscape.trees,roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+99173,destinationId:map.id,extent:4300,maxCount:Math.min(4200,Math.max(320,Math.round(biome.trees*.48))),heightAt:sampleOpenWorldGroundHeight,maxSlope:.82,slopeSampleSpacing:3.5});
     getOpenWorldCollisionRegistries().OPEN_WORLD_SCENERY_COLLIDERS=createOpenWorldSceneryColliders({trees:landscape.trees});
     const treeTransform=new THREE.Object3D();
     const treeSpecies=createOpenWorldTreeSpeciesPlan({trees:landscape.trees,destinationId:map.id});
@@ -1487,6 +1489,17 @@ function buildWorld() {
         }
         ferns.instanceMatrix.needsUpdate=true;if(ferns.instanceColor)ferns.instanceColor.needsUpdate=true;
         ferns.computeBoundingSphere();addOpenWorldVegetationBatch(ferns,cell,{enterDistance:1450});
+      });
+    }
+    // Low-profile leaf litter, forest duff and moss mats fill gaps beneath canopy.
+    if(forestFloor.patches.length){
+      const forestFloorGeometry=new THREE.DodecahedronGeometry(.5,0),forestFloorMaterial=mat(0xffffff,.99,0);
+      const forestFloorCells=partitionOpenWorldInstances(forestFloor.patches,{cellSize:500}),floorTransform=new THREE.Object3D(),floorColor=new THREE.Color();
+      forestFloorCells.forEach(cell=>{
+        const litter=new THREE.InstancedMesh(forestFloorGeometry,forestFloorMaterial,cell.items.length);
+        litter.name='open-world-forest-floor-duff-moss-'+cell.key;litter.castShadow=false;litter.receiveShadow=true;
+        cell.items.forEach((patch,index)=>{floorTransform.position.set(patch.x,patch.y+.025,patch.z);floorTransform.rotation.set(.025*Math.sin(patch.rotation),patch.rotation,.025*Math.cos(patch.rotation));floorTransform.scale.set(patch.scaleX,patch.scaleY*.075,patch.scaleZ);floorTransform.updateMatrix();litter.setMatrixAt(index,floorTransform.matrix);floorColor.setHex(patch.color);litter.setColorAt(index,floorColor);});
+        litter.instanceMatrix.needsUpdate=true;if(litter.instanceColor)litter.instanceColor.needsUpdate=true;litter.computeBoundingSphere();addOpenWorldVegetationBatch(litter,cell,{enterDistance:1750});
       });
     }
     // A single instanced roadside grass field adds close-range ground detail.

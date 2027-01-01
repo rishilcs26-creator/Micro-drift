@@ -2510,3 +2510,35 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Existing hysteretic far-density proxies for tree trunks and canopies now use separate, lower-tessellation geometry instead of reusing the near-field meshes. Species silhouettes are preserved with compact cone, sphere and icosahedron proxy profiles; far-field instance reduction remains deterministic and spatially distributed.
 - Near-field meshes, tree placement and shared terrain datum, foliage wind, road clearances, collision and player physics are unchanged. Proxy geometry is only activated by the existing distance-based visibility transition; both representations are hidden outside the cell visibility range.
 - Regression covers all canopy silhouette profiles, bounded dimensions, low-poly trunk tessellation, invalid configuration and runtime wiring. Target-PC visual transition inspection and GPU profiling remain outstanding.
+
+
+## Build 294: production QA fleet removal
+
+- Removed the autonomous 200-car QA fleet and its runtime scheduler, simulation modules, checkpoint store, telemetry lifecycle and production scene integration. Legacy fleet checkpoint keys are cleared at startup.
+- Kept offline regression and SimBot validation tooling; these do not spawn or simulate testing cars during gameplay. Ambient traffic and player vehicles are unchanged.
+- Added a regression guard against reintroducing production QA test cars. The exact merged commit passed the full regression suite and GitHub Pages plus original vehicle GLB delivery verification.
+
+## Build 295: dithered vegetation LOD transitions
+
+- Detailed tree instances now transition to low-polygon far-field proxies using complementary screen-space dithering rather than an abrupt representation swap. Existing near-field detail, tree placement, wind and spatial cell streaming remain intact.
+- Regression covers the transition wiring. Target-PC visual inspection and GPU profiling remain outstanding.
+
+## Build 296: canopy-aware forest understory
+
+- Added deterministic fern clusters around tree canopy edges, weighted by local canopy cover and grove density. Placement rejects roads, destination districts, steep terrain and invalid height samples, and preserves minimum spacing.
+- Fronds are instanced into 500m spatial cells and reuse the vegetation visibility/LOD pipeline. Terrain datum is sampled once per plant; no collision bodies or gameplay test vehicles are added.
+
+## Build 297: detailed pinnate fern geometry
+
+- Replaced generic cone fronds with shared central rachis and paired leaflet geometry. Instancing, terrain placement, spatial streaming and the shared foliage material remain unchanged.
+
+## Build 298: wind-responsive forest understory
+
+- Fern fronds now use the same weather-driven foliage wind uniforms as surrounding vegetation, with anchored bases, slow gust sway and faster leaflet flutter. A shared GPU shader avoids per-instance CPU animation.
+- The corrected shader source passed syntax and 1,772 regression tests. The exact merged commit passed GitHub Pages deployment and original vehicle GLB delivery verification.
+
+## Build 299: canopy-conditioned forest-floor duff and moss
+
+- Added deterministic low-profile forest-floor patches around established tree canopies. Patch distribution is weighted by local canopy cover, with destination-specific leaf-litter, duff and moss palettes; placement is bounded by regional extent, road and district clearances, minimum spacing, and slope/height validation.
+- Every accepted patch retains its sampled terrain elevation and canopy-cover datum. Shared low-poly geometry is instanced in 500m cells and enters the existing vegetation visibility/LOD path; no per-patch scene nodes, collision bodies or gameplay test cars are introduced.
+- Regression covers deterministic placement, canopy association, destination palettes, road/district clearance, spacing, terrain conformity, steep/invalid sample rejection, regional bounds and runtime instancing integration. Target-PC visual inspection and GPU/startup profiling remain outstanding.
