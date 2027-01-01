@@ -1409,7 +1409,7 @@ function buildWorld() {
     // destination wind uniforms with the distant tree canopy animation.
     const groundCoverProfile=getOpenWorldGroundCoverProfile(map.id,{pc:pcGraphicsDevice});
     const grassBladeCount=groundCoverProfile.bladesPerTuft;
-    const grassPlan=createOpenWorldGrassPlan({roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+311,maxCount:biome.grass,extent:4300});
+    const grassPlan=createOpenWorldGrassPlan({roads:trackData.roads,districts:openWorldLayout.districts,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+311,maxCount:biome.grass,extent:4300,terrainHeightAt:sampleOpenWorldGroundHeight,maxSlope:.72});
     if(grassPlan.grass.length){
       const grassMaterial=mat(0xffffff,.98,0);
       grassMaterial.onBeforeCompile=shader=>{
