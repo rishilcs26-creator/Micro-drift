@@ -155,6 +155,7 @@ import { createOpenWorldSettlementFurniturePlan } from './openWorldSettlementFur
 import { createOpenWorldSettlementDrainagePlan } from './openWorldSettlementDrainage.js?v=build-356-settlement-drainage-1';
 import { createOpenWorldSettlementParkingPlan } from './openWorldSettlementParking.js?v=build-357-settlement-curbside-parking-1';
 import { createOpenWorldSettlementMarketStallPlan } from './openWorldSettlementMarketStalls.js?v=build-359-settlement-market-stalls-1';
+import { createOpenWorldLandmarkForecourtPlan } from './openWorldLandmarkForecourts.js?v=build-360-landmark-forecourts-1';
 import { createOpenWorldArchitectureColliders } from './openWorldArchitectureCollision.js?v=build-490-destination-building-collisions-1';
 import { createOpenWorldArchitectureLodCells } from './openWorldArchitectureLod.js?v=build-522-safe-spatial-cell-indexes-2';
 import { disposeUniqueSceneResources } from './sceneResourceDisposal.js?v=build-523-deduplicated-scene-resource-disposal-1';
@@ -2400,6 +2401,38 @@ function buildWorld() {
     }
     getOpenWorldRuntimeState().settlementMarketStallReport={
       stallCount:settlementMarketStalls.stallCount,truncated:settlementMarketStalls.truncated
+    };
+
+    // Destination landmarks receive pedestrian forecourts, planted edges and a clear approach.
+    const landmarkForecourts=createOpenWorldLandmarkForecourtPlan(architecturePlan.buildings);
+    const landmarkForecourtPavingMaterial=mat(0x77766e,.92,0);
+    const landmarkForecourtApproachMaterial=mat(0x8c8980,.94,0);
+    const landmarkForecourtPlanterMaterial=mat(0x514c3d,.9,0);
+    const landmarkForecourtPlinthMaterial=mat(0x666b68,.72,.12);
+    const landmarkForecourtBollardMaterial=mat(0x30383a,.68,.26);
+    for(const forecourt of landmarkForecourts.forecourts){
+      const ground=sampleOpenWorldGroundHeight(forecourt.x,forecourt.z),gy=Number.isFinite(ground)?ground:0;
+      addBox(scene,forecourt.width,forecourt.height,forecourt.depth,landmarkForecourtPavingMaterial,
+        forecourt.x,gy+forecourt.height*.5,forecourt.z,0,forecourt.yaw,0);
+      const approach=forecourt.approach,approachGround=sampleOpenWorldGroundHeight(approach.x,approach.z),ay=Number.isFinite(approachGround)?approachGround:gy;
+      addBox(scene,approach.width,approach.height,approach.length,landmarkForecourtApproachMaterial,
+        approach.x,ay+approach.height*.5,approach.z,0,approach.yaw,0);
+      for(const planter of forecourt.planters){
+        const planterGround=sampleOpenWorldGroundHeight(planter.x,planter.z),py=Number.isFinite(planterGround)?planterGround:gy;
+        addBox(scene,planter.width,planter.height,planter.depth,landmarkForecourtPlanterMaterial,
+          planter.x,py+planter.height*.5,planter.z,0,planter.yaw,0);
+      }
+      const plinth=forecourt.plinth,plinthGround=sampleOpenWorldGroundHeight(plinth.x,plinth.z),ply=Number.isFinite(plinthGround)?plinthGround:gy;
+      addBox(scene,plinth.width,plinth.height,plinth.depth,landmarkForecourtPlinthMaterial,
+        plinth.x,ply+plinth.height*.5,plinth.z,0,plinth.yaw,0);
+      for(const bollard of forecourt.bollards){
+        const bollardGround=sampleOpenWorldGroundHeight(bollard.x,bollard.z),by=Number.isFinite(bollardGround)?bollardGround:gy;
+        addBox(scene,bollard.width,bollard.height,bollard.depth,landmarkForecourtBollardMaterial,
+          bollard.x,by+bollard.height*.5,bollard.z,0,bollard.yaw,0);
+      }
+    }
+    getOpenWorldRuntimeState().landmarkForecourtReport={
+      forecourtCount:landmarkForecourts.forecourtCount,truncated:landmarkForecourts.truncated
     };
 
     // Small ambient road traffic adds scale and life; it is gameplay scenery, not QA simulation.
