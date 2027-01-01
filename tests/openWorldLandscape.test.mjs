@@ -26,6 +26,24 @@ test('landscape counts and ridge dimensions are bounded',()=>{
  assert.equal(plan.ridges.length,64);
  assert.ok(plan.ridges.every(r=>r.radius>=4050&&r.radius<=4750&&r.height>=42&&r.height<=134));
 });
+test('terrain-aware tree placements store sampled ground height and reject steep slopes',()=>{
+ const heightAt=(x,z)=>.035*x+.02*z;
+ const plan=createOpenWorldLandscapePlan({roads:[],districts:[],seed:19,treeCount:60,extent:700,heightAt,maxSlope:.1,slopeSampleSpacing:4});
+ assert.equal(plan.heightConforming,true);assert.equal(plan.treeCount,60);assert.equal(plan.slopeRejectedCount,0);
+ for(const tree of plan.trees){assert.ok(Math.abs(tree.y-heightAt(tree.x,tree.z))<1e-9);assert.ok(Math.abs(tree.slope-Math.hypot(.035,.02))<1e-9);}
+});
+test('terrain-aware forest rejects steep and invalid height samples without emitting invalid transforms',()=>{
+ const steep=createOpenWorldLandscapePlan({roads:[],districts:[],seed:31,treeCount:100,extent:500,heightAt:(x)=>x*.5,maxSlope:.2});
+ assert.equal(steep.treeCount,0);assert.ok(steep.slopeRejectedCount>0);
+ const invalid=createOpenWorldLandscapePlan({roads:[],districts:[],seed:31,treeCount:100,extent:500,heightAt:()=>NaN});
+ assert.equal(invalid.treeCount,0);assert.ok(invalid.invalidHeightSampleCount>0);
+});
+test('terrain-aware placement validates sampler and slope controls',()=>{
+ assert.throws(()=>createOpenWorldLandscapePlan({heightAt:2}),TypeError);
+ assert.throws(()=>createOpenWorldLandscapePlan({maxSlope:-1}),RangeError);
+ assert.throws(()=>createOpenWorldLandscapePlan({slopeSampleSpacing:0}),RangeError);
+});
+
 test('invalid inputs are rejected safely',()=>{
  assert.throws(()=>createOpenWorldLandscapePlan({roads:null}),TypeError);
  assert.throws(()=>createOpenWorldLandscapePlan({treeCount:10001}),RangeError);
