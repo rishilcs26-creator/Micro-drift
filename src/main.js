@@ -148,6 +148,7 @@ import { getOpenWorldCanopyProxyGeometryProfile, getOpenWorldTrunkProxyGeometryP
 import { installOpenWorldVegetationLodFade, bindOpenWorldVegetationLodFade } from './openWorldVegetationLodFade.js?v=build-295-dithered-vegetation-lod-transitions-1';
 import { createOpenWorldArchitecturePlan, buildOpenWorldArchitecture } from './openWorldArchitecture.js?v=build-269-grounded-architecture-1';
 import { createOpenWorldSettlementStreetscape } from './openWorldSettlementStreetscape.js?v=build-350-pedestrian-network-1';
+import { createOpenWorldSettlementLightingPlan } from './openWorldSettlementLighting.js?v=build-353-settlement-lighting-1';
 import { createOpenWorldArchitectureColliders } from './openWorldArchitectureCollision.js?v=build-490-destination-building-collisions-1';
 import { createOpenWorldArchitectureLodCells } from './openWorldArchitectureLod.js?v=build-522-safe-spatial-cell-indexes-2';
 import { disposeUniqueSceneResources } from './sceneResourceDisposal.js?v=build-523-deduplicated-scene-resource-disposal-1';
@@ -2238,6 +2239,26 @@ function buildWorld() {
       addBox(scene,curb.width,curb.height,curb.length,settlementCurbMaterial,
         curb.x,(Number.isFinite(ground)?ground:0)+curb.height*.5,curb.z,0,curb.yaw,0);
     }
+    // Alternating, low-count emissive street lamps bring settlement streets to life at dusk.
+    // All three fixture parts flow through the existing static box batches; no per-lamp point lights.
+    const settlementLighting=createOpenWorldSettlementLightingPlan(openWorldLayout.settlementFabric?.paths||[]);
+    const settlementLampPoleMaterial=mat(0x30343a,.72,.2),settlementLampArmMaterial=settlementLampPoleMaterial;
+    const settlementLampHeadMaterial=new THREE.MeshStandardMaterial({
+      color:0xffe0a5,emissive:0xffc66e,emissiveIntensity:.7,roughness:.38,metalness:.08
+    });
+    for(const lamp of settlementLighting.fixtures){
+      const ground=sampleOpenWorldGroundHeight(lamp.x,lamp.z);
+      const baseY=Number.isFinite(ground)?ground:0;
+      addBox(scene,.16,lamp.poleHeight,.16,settlementLampPoleMaterial,
+        lamp.x,baseY+lamp.poleHeight*.5,lamp.z,0,lamp.yaw,0);
+      addBox(scene,lamp.armLength,.12,.14,settlementLampArmMaterial,
+        lamp.armX,baseY+lamp.poleHeight-.28,lamp.armZ,0,lamp.yaw,0);
+      addBox(scene,.58,.2,.44,settlementLampHeadMaterial,
+        lamp.headX,baseY+lamp.poleHeight-.34,lamp.headZ,0,lamp.yaw,0);
+    }
+    getOpenWorldRuntimeState().settlementLightingReport={
+      fixtureCount:settlementLighting.fixtureCount,truncated:settlementLighting.truncated
+    };
     for(const stripe of settlementStreetscape.crosswalks){
       const ground=sampleOpenWorldGroundHeight(stripe.x,stripe.z);
       addBox(scene,stripe.width,stripe.height,stripe.length,settlementCrosswalkMaterial,
