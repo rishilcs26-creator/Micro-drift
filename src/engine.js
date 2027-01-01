@@ -497,7 +497,7 @@ export class MacroDriftEngine {
     const totalSpeed=Math.hypot(this.vx,this.vz);
     if(totalSpeed<1e-4){
       this.vx=0;this.vz=0;
-      this.wheelLateralForces=[0,0,0,0];this.wheelTargetLateralForces=[0,0,0,0];
+      this.wheelLateralForces=[0,0,0,0];this.wheelTargetLateralForces=[0,0,0,0];this.wheelLateralUtilization=[0,0,0,0];this.wheelLateralRelaxationResponse=[0,0,0,0];this.wheelSlipAngles=[0,0,0,0];
       this.wheelChassisLongitudinalForces=[0,0,0,0];this.wheelChassisLateralForces=[0,0,0,0];
       this.lateralTireForce=0;this.lateralYawMoment=0;this.tireRelaxationError=0;
       if(Math.abs(this.yawRate??0)<1e-4)this.yawRate=0;
