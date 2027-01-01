@@ -216,6 +216,7 @@ import { createMountainPoolRippleConfig } from './openWorldPoolRipples.js?v=moun
 import { createMountainStreamFlowConfig } from './openWorldStreamFlow.js?v=mountain-stream-flow-1';
 import { createOpenWorldRemoteLookoutAccessPads } from './openWorldRemoteLookoutAccessPads.js?v=build-592-remote-lookout-access-aprons-1';
 import { createOpenWorldScenicStopColliders } from './openWorldScenicStopCollision.js?v=build-590-nineteen-scenic-collisions-1';
+import { createOpenWorldScenicStopTerrainPlan } from './openWorldScenicStopTerrain.js?v=build-282-terrain-conforming-lookout-decks-1';
 import { createOpenWorldDiscoveryPlan, findNearbyOpenWorldDiscovery, countOpenWorldDiscoveries } from './openWorldDiscoveries.js?v=build-590-nineteen-open-world-discoveries-1';
 import { createOpenWorldDiscoveryLandmarkPlan, buildOpenWorldDiscoveryLandmarks } from './openWorldDiscoveryLandmarks.js?v=physical-discovery-landmarks-1';
 import { createOpenWorldDiscoveryLandmarkColliders } from './openWorldDiscoveryLandmarkCollision.js?v=build-590-nineteen-landmark-collisions-1';
@@ -1656,22 +1657,27 @@ function buildWorld() {
            }
          }
 
-        for(const stop of scenicStops.stops){
-          addBox(scene,stop.length,.22,stop.width,stopDeckMaterial,stop.x,.02,stop.z,0,stop.yaw,0);
-          addBox(scene,stop.length-.6,.08,.32,stopEdgeMaterial,stop.x,.17,stop.z+Math.cos(stop.yaw)*(stop.width*.5-.35),0,stop.yaw,0);
+        const scenicStopTerrainPlan=createOpenWorldScenicStopTerrainPlan({stops:scenicStops.stops,terrainHeightAt:(x,z)=>sampleOpenWorldGroundHeight(x,z)});
+        for(let stopIndex=0;stopIndex<scenicStops.stops.length;stopIndex++){
+          const stop=scenicStops.stops[stopIndex],terrainStop=scenicStopTerrainPlan.stops[stopIndex],deckY=terrainStop?.deckY??sampleOpenWorldGroundHeight(stop.x,stop.z)+.42;
+          if(terrainStop?.segments.length){
+            for(const segment of terrainStop.segments)addBox(scene,segment.length,.22,segment.width,stopDeckMaterial,segment.x,segment.deckY,segment.z,0,segment.yaw,0);
+            for(const support of terrainStop.supports)addBox(scene,support.width,support.height,support.width,stopMetalMaterial,support.x,support.y,support.z);
+          }else addBox(scene,stop.length,.22,stop.width,stopDeckMaterial,stop.x,deckY,stop.z,0,stop.yaw,0);
+          addBox(scene,stop.length-.6,.08,.32,stopEdgeMaterial,stop.x,deckY+.15,stop.z+Math.cos(stop.yaw)*(stop.width*.5-.35),0,stop.yaw,0);
           for(const side of [-1,1]){
             const railZ=stop.z+Math.cos(stop.yaw)*side*(stop.width*.5+.55);
             const railX=stop.x-Math.sin(stop.yaw)*side*(stop.width*.5+.55);
-            addBox(scene,stop.length-.8,.16,.16,stopTimberMaterial,railX,.92,railZ,0,stop.yaw,0);
+            addBox(scene,stop.length-.8,.16,.16,stopTimberMaterial,railX,deckY+.9,railZ,0,stop.yaw,0);
             for(const along of [-.42,0,.42]){
               const px=railX+Math.sin(stop.yaw)*stop.length*along,pz=railZ+Math.cos(stop.yaw)*stop.length*along;
-              addBox(scene,.16,1.05,.16,stopMetalMaterial,px,.48,pz);
+              addBox(scene,.16,1.05,.16,stopMetalMaterial,px,deckY+.48,pz);
             }
           }
           const signX=stop.x+Math.sin(stop.yaw)*(stop.length*.34),signZ=stop.z+Math.cos(stop.yaw)*(stop.length*.34);
-          addBox(scene,.14,1.65,.14,stopMetalMaterial,signX,.82,signZ);
-          addBox(scene,1.35,.72,.12,stopEdgeMaterial,signX,.95,signZ);
-          addBox(scene,.72,.08,.12,stopMetalMaterial,signX,.96,signZ-.01);
+          addBox(scene,.14,1.65,.14,stopMetalMaterial,signX,deckY+.82,signZ);
+          addBox(scene,1.35,.72,.12,stopEdgeMaterial,signX,deckY+.95,signZ);
+          addBox(scene,.72,.08,.12,stopMetalMaterial,signX,deckY+.96,signZ-.01);
         }
       }
     }catch(scenicError){
