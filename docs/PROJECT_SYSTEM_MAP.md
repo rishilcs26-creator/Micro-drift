@@ -1,3 +1,10 @@
+## Terrain-conforming remote lookout access aprons — Build 283
+
+- Remote lookout aprons are now split into bounded segments that sample the authoritative ground-height callback at each segment's corners. Each segment receives a terrain-relative centre height plus pitch and roll derived from the local longitudinal and cross-slope.
+- Edge strips follow each segment's orientation and height rather than spanning the full apron as a flat slab. Invalid terrain samples fall back to a finite local height and are counted in the plan.
+- Deterministic placement, the eight-apron cap, existing trail/deck overlap and road-clearance envelopes are retained. This changes only the visual access aprons; it does not alter terrain, trail routing, collision, road geometry or vehicle contact.
+- Regression coverage checks sloped and flat terrain, determinism, invalid-sample fallback, bounded geometry and malformed inputs. Target-PC visual inspection remains necessary to assess seams and slope transitions.
+
 ## Slope-aware clustered roadside meadows — Build 275
 
 - Reworked roadside grass placement into denser, deterministic candidate sampling with a smooth world-space density field. The field creates irregular meadow patches rather than evenly spaced roadside tufts; a bounded Poisson-style spacing pass keeps individual clumps separated.

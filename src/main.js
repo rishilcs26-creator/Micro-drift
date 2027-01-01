@@ -214,7 +214,7 @@ import { getOpenWorldMountainProfile } from './openWorldMountainProfiles.js?v=bu
 import { getOpenWorldMountainEcologyProfile } from './openWorldMountainEcologyProfiles.js?v=build-540-destination-mountain-ecology-1';
 import { createMountainPoolRippleConfig } from './openWorldPoolRipples.js?v=mountain-pool-ripples-1';
 import { createMountainStreamFlowConfig } from './openWorldStreamFlow.js?v=mountain-stream-flow-1';
-import { createOpenWorldRemoteLookoutAccessPads } from './openWorldRemoteLookoutAccessPads.js?v=build-592-remote-lookout-access-aprons-1';
+import { createOpenWorldRemoteLookoutAccessPads } from './openWorldRemoteLookoutAccessPads.js?v=build-283-terrain-conforming-lookout-aprons-1';
 import { createOpenWorldScenicStopColliders } from './openWorldScenicStopCollision.js?v=build-590-nineteen-scenic-collisions-1';
 import { createOpenWorldScenicStopTerrainPlan } from './openWorldScenicStopTerrain.js?v=build-282-terrain-conforming-lookout-decks-1';
 import { createOpenWorldDiscoveryPlan, findNearbyOpenWorldDiscovery, countOpenWorldDiscoveries } from './openWorldDiscoveries.js?v=build-590-nineteen-open-world-discoveries-1';
@@ -1640,20 +1640,16 @@ function buildWorld() {
         setWorldEnvironmentState('discoveryWildlife',{instance:buildDiscoveryWildlife({plan:discoveryWildlifePlan,THREE,scene,mat}),clock:0,time:0});
         const stopDeckMaterial=mat(0x77766f,.92,0),stopEdgeMaterial=mat(0xb0a28a,.84,0);
         const stopTimberMaterial=mat(0x59432f,.9,0),stopMetalMaterial=mat(0x30383b,.55,.58);
-         const lookoutAccessPads=createOpenWorldRemoteLookoutAccessPads({stops:scenicStops.stops});
+         const lookoutAccessPads=createOpenWorldRemoteLookoutAccessPads({stops:scenicStops.stops,terrainHeightAt:(x,z)=>sampleOpenWorldGroundHeight(x,z)});
          const lookoutApronMaterial=mat(0x34393c,.96,0),lookoutApronEdgeMaterial=mat(0x8a8b83,.9,0);
          for(const pad of lookoutAccessPads.pads){
-           const segmentLength=pad.length/pad.segments;
-           for(let segment=0;segment<pad.segments;segment++){
-             const along=(segment+.5)*segmentLength-pad.length*.5;
-             const x=pad.x+Math.sin(pad.yaw)*along,z=pad.z+Math.cos(pad.yaw)*along;
-             const groundY=sampleOpenWorldGroundHeight(x,z);
-             addBox(scene,pad.width,.12,segmentLength+.2,lookoutApronMaterial,x,groundY+.06,z,0,pad.yaw,0);
-           }
-           for(const side of [-1,1]){
-             const x=pad.x+Math.cos(pad.yaw)*side*(pad.width*.5-.24),z=pad.z-Math.sin(pad.yaw)*side*(pad.width*.5-.24);
-             const groundY=sampleOpenWorldGroundHeight(x,z);
-             addBox(scene,.16,.1,pad.length,lookoutApronEdgeMaterial,x,groundY+.12,z,0,pad.yaw,0);
+           for(const segment of pad.segments){
+             addBox(scene,pad.width,.12,segment.length+.08,lookoutApronMaterial,segment.x,segment.y+.06,segment.z,segment.pitch,segment.yaw,segment.roll);
+             for(const side of [-1,1]){
+               const offset=side*(pad.width*.5-.24),edgeX=segment.x+Math.cos(pad.yaw)*offset,edgeZ=segment.z-Math.sin(pad.yaw)*offset;
+               const edgeY=segment.y+Math.sin(segment.roll)*offset;
+               addBox(scene,.16,.1,segment.length+.08,lookoutApronEdgeMaterial,edgeX,edgeY+.12,edgeZ,segment.pitch,segment.yaw,segment.roll);
+             }
            }
          }
 
