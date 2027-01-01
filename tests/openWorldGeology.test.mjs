@@ -58,3 +58,31 @@ test('zero geology budget never emits a rock even when valid road candidates exi
  const plan=createOpenWorldGeologyPlan({roads,seed:5,maxCount:0});
  assert.equal(plan.count,0);assert.deepEqual(plan.rocks,[]);
 });
+
+test('terrain-aware outcrops retain sampled ground height and follow local slope',()=>{
+ const heightAt=(x,z)=>.08*x-.035*z+Math.sin(x*.01)*.4;
+ const plan=createOpenWorldGeologyPlan({roads,districts,seed:23,maxCount:80,heightAt,maxSlope:1.2,slopeSampleSpacing:3});
+ assert.equal(plan.terrainConforming,true);
+ assert.ok(plan.count>0);
+ for(const rock of plan.rocks){
+  assert.ok(Math.abs(rock.y-heightAt(rock.x,rock.z))<1e-9);
+  assert.ok(rock.slope>=0&&rock.slope<=1.2);
+  assert.ok(Number.isFinite(rock.tiltX)&&Number.isFinite(rock.tiltZ));
+ }
+});
+
+test('steep and invalid terrain samples are rejected and diagnosed',()=>{
+ const steep=createOpenWorldGeologyPlan({roads,districts,seed:29,maxCount:100,heightAt:(x)=>x*2,maxSlope:.2});
+ assert.equal(steep.count,0);
+ assert.ok(steep.slopeRejectedCount>0);
+ const invalid=createOpenWorldGeologyPlan({roads,districts,seed:29,maxCount:100,heightAt:()=>NaN});
+ assert.equal(invalid.count,0);
+ assert.ok(invalid.invalidHeightSampleCount>0);
+ assert.equal(invalid.terrainConforming,true);
+});
+
+test('terrain sampling settings are validated',()=>{
+ assert.throws(()=>createOpenWorldGeologyPlan({heightAt:3}),RangeError);
+ assert.throws(()=>createOpenWorldGeologyPlan({maxSlope:3}),RangeError);
+ assert.throws(()=>createOpenWorldGeologyPlan({slopeSampleSpacing:0}),RangeError);
+});
