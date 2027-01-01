@@ -207,8 +207,8 @@ import { createMspTerrainLodLifecycle } from './mspTerrainLodLifecycle.js?v=buil
 import { snapshotOpenWorldTerrainRuntime } from './openWorldTerrainRuntimeTelemetry.js?v=build-290-terrain-morph-normal-telemetry-1';
 import { createDistantMountainRangePlan, getDistantMountainHeightRange } from './openWorldDistantMountains.js?v=build-249-low-relief-mountain-height-guard-1';
 import { createContinuousMountainBeltPlan, sampleContinuousMountainBeltHeight } from './openWorldMountainBelt.js?v=foothill-transition-1';
-import { createMountainRockStrataPlan } from './openWorldMountainRockStrata.js?v=mountain-rock-strata-1';
-import { createMountainCliffTransitionPlan } from './openWorldMountainCliffTransitions.js?v=mountain-cliff-transitions-1';
+import { createMountainRockStrataPlan } from './openWorldMountainRockStrata.js?v=build-347-exact-rock-strata-facets-1';
+import { createMountainCliffTransitionPlan } from './openWorldMountainCliffTransitions.js?v=build-347-exact-cliff-facets-1';
 import { createOpenWorldMountainCliffColliders } from './openWorldMountainCliffCollision.js?v=build-480-mountain-cliff-collision-1';
 import { createOpenWorldRoadsideColliders } from './openWorldRoadsideCollision.js?v=build-481-roadside-infrastructure-collisions-2';
 import { createMountainEcologyPlan } from './openWorldMountainEcology.js?v=build-337-topographic-shelter-ecotones-1';
@@ -1945,7 +1945,7 @@ function buildWorld() {
     mountainMesh.name='open-world-continuous-mountain-belt';mountainMesh.castShadow=false;mountainMesh.receiveShadow=true;scene.add(mountainMesh);
     // Exposed rock bands add geological structure to selected mountain-facing slopes.
     // A single mesh/material batch keeps this visual detail inexpensive on mobile GPUs.
-    const rockStrata=createMountainRockStrataPlan({peaks:mountainPlan.peaks,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+911,strataPerSlope:3,segmentsPerSlope:18,minHeight:12,maxHeight:260,radialSpread:mountainProfile.radialSpread,angularSpread:mountainProfile.angularSpread,bandWidth:34,relief:5.5});
+    const rockStrata=createMountainRockStrataPlan({peaks:mountainPlan.peaks,terrainSurfacePlan:mountainBelt,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+911,strataPerSlope:3,segmentsPerSlope:18,minHeight:12,maxHeight:260,radialSpread:mountainProfile.radialSpread,angularSpread:mountainProfile.angularSpread,bandWidth:34,relief:5.5});
     const rockGeometry=new THREE.BufferGeometry();
     rockGeometry.setAttribute('position',new THREE.Float32BufferAttribute(rockStrata.positions,3));
     rockGeometry.setIndex(rockStrata.indices);rockGeometry.computeVertexNormals();rockGeometry.computeBoundingSphere();
@@ -1954,7 +1954,7 @@ function buildWorld() {
     rockMesh.name='open-world-mountain-exposed-rock-strata';rockMesh.castShadow=false;rockMesh.receiveShadow=true;scene.add(rockMesh);
     // Faceted cliff faces and broad scree fans create a natural rock-to-vegetation transition.
     // One vertex-coloured mesh keeps the additional mountain detail to a single draw call.
-    const cliffPlan=createMountainCliffTransitionPlan({peaks:mountainPlan.peaks,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+1207,facetsPerPeak:5,baseOffset:42,faceDepth:34,faceWidthScale:.82,baseHeight:16,minCliffHeight:24,maxCliffHeight:310,talusDepth:74,relief:8,maxPeaks:36,palette:mountainProfile.cliffPalette});
+    const cliffPlan=createMountainCliffTransitionPlan({peaks:mountainPlan.peaks,terrainSurfacePlan:mountainBelt,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+1207,facetsPerPeak:5,baseOffset:42,faceDepth:34,faceWidthScale:.82,baseHeight:16,minCliffHeight:24,maxCliffHeight:310,talusDepth:74,relief:8,maxPeaks:36,palette:mountainProfile.cliffPalette});
     getOpenWorldCollisionRegistries().OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS=createOpenWorldMountainCliffColliders(mountainPlan.peaks,{maxPeaks:36,baseOffset:42,faceDepth:34,faceWidthScale:.82});
     const cliffGeometry=new THREE.BufferGeometry();
     cliffGeometry.setAttribute('position',new THREE.Float32BufferAttribute(cliffPlan.positions,3));
