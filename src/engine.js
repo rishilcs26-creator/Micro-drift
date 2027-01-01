@@ -441,8 +441,11 @@ export class MacroDriftEngine {
     const loadWeightedSurfaceMu=this.wheelSurfaceMu.reduce((sum,value,index)=>sum+value*dynamicLoads[index],0);
     this.surfaceGripAverage=loadWeightedSurfaceMu;
     this.tireGripCoefficient=this.wheelSurfaceMu.reduce((sum,value,index)=>sum+value*dynamicLoads[index]*(.72+.28*this.tireCondition[index])*this.tireThermalGrip[index]*tirePressureGripFactor(tirePressureAtTemperature(this.tirePressure[index],this.tireTemperature[index]))*(this.tireContactPatches[index]?.gripFactor??1)*(this.suspensionAlignmentResponses[index]?.gripFactor??1),0)*tireCompoundSpec(c.tireCompound).grip;
-    const effectiveMu=handbrakeMu*this.tireGripCoefficient*loadGrip*(this.airborne?.18:1);
-    const combinedSlip=calculateCombinedSlipCapacity({loads:dynamicLoads,longitudinalForces:this.driveWheelForce.map((force,index)=>(force-(this.brakeWheelForce[index]??0))/2.5),frictionCoefficient:effectiveMu,mass:c.mass,gravity:9.81});
+    const effectiveMu=this.tireGripCoefficient*loadGrip*(this.airborne?.18:1);
+    // Handbrake/drift grip reduction acts on the rear axle, leaving the front
+    // tyres available to generate countersteer force and stabilising yaw moment.
+    const wheelFrictionCoefficients=dynamicLoads.map((_,index)=>effectiveMu*((index===0||index===2)?handbrakeMu:1));
+    const combinedSlip=calculateCombinedSlipCapacity({loads:dynamicLoads,longitudinalForces:this.driveWheelForce.map((force,index)=>(force-(this.brakeWheelForce[index]??0))/2.5),frictionCoefficient:effectiveMu,wheelFrictionCoefficients,mass:c.mass,gravity:9.81});
     this.combinedSlipUtilization=combinedSlip.longitudinalUtilization;
     this.combinedSlipLateralCapacity=combinedSlip.lateralCapacity;
     const lateralTireResult=calculateFourWheelLateralForces({longitudinalSpeed:longitudinal,lateralSpeed:lateral,yawRate,steerAngle,wheelbase:c.wheelbase,trackWidth:c.trackWidth??.96,mass:c.mass,corneringStiffness:c.tireCorneringStiffness,wheelLoads:dynamicLoads,wheelLateralCapacities:combinedSlip.wheelLateralCapacities,gravity:9.81,airborne:this.airborne});
