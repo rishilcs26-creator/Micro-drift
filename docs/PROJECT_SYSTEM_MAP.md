@@ -1,3 +1,14 @@
+## Build 313: per-wheel force-derived tyre stress
+
+- Adds a pure four-corner stress estimator using the live engine's individual drive-wheel forces, brake-wheel forces, dynamic normal loads and local surface grip. Wheel ordering remains rear-left, front-left, rear-right, front-right.
+- Converts each corner's longitudinal force demand into a bounded friction-capacity utilisation measure. Excess utilisation contributes a local slip/stress proxy; the aggregate drivetrain slip-deficit estimate is apportioned by each driven wheel's actual force share rather than copied equally to free-rolling wheels.
+- Local brake demand is derived from each wheel's brake force and friction capacity. Lateral slip-angle stress is adjusted by each corner's changing normal load, with bounded sensitivity.
+- Feeds the four local stress records into that tyre's independent tread-wear and thermal models. This means driven rear tyres, braking-heavy corners, and lightly loaded/low-grip corners can accumulate different wear and heat instead of receiving an identical whole-car abuse value.
+- Exposes read-only per-wheel stress telemetry in the engine snapshot for diagnostics. The estimator explicitly remains a force-utilisation proxy: the engine does not yet integrate each wheel's angular speed, so it does not claim true kinematic slip-ratio measurement.
+- Regression covers symmetric force distribution, driven-corner differences, load and grip sensitivity, local braking stress, malformed/extreme inputs, and live engine wiring. No vehicle GLBs, wheel geometry, map content or production QA cars are changed.
+- Research basis: Pacejka, *Tire and Vehicle Dynamics* (3rd ed., 2012), for tyre force/load and combined-slip modelling; the US EPA MOVES3 tyre-wear technical report for road-surface and operating-condition effects; and the SAE literature on tyre wear sensitivity to wheel load, slip and braking. The gameplay stress estimator is a bounded engineering approximation, not a validated Pacejka tyre model or measured wear prediction.
+- Target-PC calibration and comparison against wheel-force/telemetry data remain outstanding.
+
 ## Build 312: surface-aware tyre abrasion and ambient thermal coupling
 
 - Extends the existing per-wheel wear model with explicit abrasion coefficients for the complete driving surface vocabulary: asphalt, wet asphalt, concrete, grass, dirt, gravel, rock, sand, mud, snow and ice, while preserving the legacy indoor/test surfaces.
