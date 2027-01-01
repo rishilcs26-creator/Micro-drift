@@ -40,6 +40,27 @@ test('adjacent chunk borders sample identical world-space heights across differe
  for(const [y,z] of a){assert.ok(Math.abs(y-heightAt(-500,z))<1e-5);}
 });
 
+test('terrain LOD uses world-space finite-difference normals that match across different chunk LODs',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:1000,chunkSize:500,segments:[32,16,8,4],thresholds:[300,700,1200]});
+ const left=plan.chunks.find(c=>c.cx===0&&c.cz===1),right=plan.chunks.find(c=>c.cx===1&&c.cz===1);
+ assert.notEqual(left.lod,right.lod);
+ for(let i=0;i<=left.segments;i+=2){
+  const leftIndex=(i*(left.segments+1)+left.segments)*3;
+  const z=left.positions[leftIndex+2];
+  const rightRow=Math.round((z-right.z0)/(500/right.segments));
+  const rightIndex=(rightRow*(right.segments+1))*3;
+  assert.ok(Math.abs(left.positions[leftIndex+2]-right.positions[rightIndex+2])<1e-5);
+  for(let axis=0;axis<3;axis++)assert.ok(Math.abs(left.normals[leftIndex+axis]-right.normals[rightIndex+axis])<1e-6,'shared edge normals must be LOD-independent');
+ }
+ for(const chunk of plan.chunks){
+  assert.equal(chunk.normals.length,chunk.positions.length);
+  for(let i=0;i<chunk.normals.length;i+=3){
+   const length=Math.hypot(chunk.normals[i],chunk.normals[i+1],chunk.normals[i+2]);
+   assert.ok(Number.isFinite(length)&&Math.abs(length-1)<1e-5,'all surface and skirt normals must be finite unit vectors');
+  }
+ }
+});
+
 test('invalid dimensions, segment ladders and thresholds are rejected',()=>{
  assert.throws(()=>createRegionalTerrainLodPlan({heightAt:null}),RangeError);
  assert.throws(()=>createRegionalTerrainLodPlan({heightAt,extent:1000,chunkSize:300}),RangeError);

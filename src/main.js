@@ -1212,8 +1212,9 @@ function buildWorld() {
     const applyTerrainChunk=chunk=>{
       const geometry=new THREE.BufferGeometry();
       geometry.setAttribute('position',new THREE.BufferAttribute(chunk.positions,3));
+      geometry.setAttribute('normal',new THREE.BufferAttribute(chunk.normals,3));
       geometry.setIndex(new THREE.BufferAttribute(chunk.indices,1));
-      geometry.computeVertexNormals();geometry.computeBoundingSphere();
+      geometry.computeBoundingSphere();
       let mesh=getOpenWorldRuntimeState().terrainLodMeshes.get(chunk.id);
       let previousGeometry=null;
       if(mesh){previousGeometry=mesh.geometry;mesh.geometry=geometry;}
