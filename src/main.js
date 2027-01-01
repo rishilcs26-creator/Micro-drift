@@ -2235,7 +2235,7 @@ function buildWorld() {
     const farmSiloPad=mat(0x77766f,.92,.02),farmSiloBody=mat(0x788186,.54,.42),farmSiloRoof=mat(0x343d43,.62,.28);
     const farmTowerSteel=mat(0x525c60,.62,.34),farmTowerTank=mat(0x829094,.48,.38),farmTowerRoof=mat(0x343d43,.62,.28);
     const barnDoorTimber=mat(0x765038,.9,.04),barnDoorFrame=mat(0x42352b,.84,.04),barnVentMetal=mat(0x343e42,.62,.28),barnLanternGlass=mat(0xd3a45b,.48,.12);
-    const greenhouseGlass=new THREE.MeshPhysicalMaterial({color:0x91b9bd,roughness:.16,metalness:.03,transparent:true,opacity:.42,transmission:.2,thickness:.12,ior:1.45,clearcoat:.72,depthWrite:false});
+    const greenhouseGlass=new THREE.MeshPhysicalMaterial({color:0x91b9bd,roughness:.16,metalness:.03,opacity:1,transmission:.18,thickness:.12,ior:1.45});
     const greenhouseFrame=mat(0x354344,.58,.38),greenhouseBase=mat(0x686e69,.9,.02),greenhouseDoor=mat(0x566f70,.34,.18);
     const greenhouseSoil=mat(0x493b2c,.96,0),greenhouseCropLeaf=mat(0x4c7b42,.84,.02),greenhouseCropHighlight=mat(0x7b9851,.76,.02);
     const farmPenRail=mat(0x765638,.88,.04),farmPenPost=mat(0x51402f,.92,.02),farmPenTrough=mat(0x59686a,.72,.24);
