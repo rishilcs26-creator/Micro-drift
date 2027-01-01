@@ -1,3 +1,9 @@
+## Build 366: workshop and mechanic loading docks
+
+- Adds deterministic raised loading platforms for supported workshop and mechanic buildings, with short approach ramps, paired dark dock bumpers and high-visibility edge markings.
+- Dock geometry follows each building's facade orientation and is terrain-sampled at the site before being emitted through the existing streamed static geometry batch. Shared materials avoid per-building material growth; no collision, road, traffic or vehicle handling changes.
+- Regression tests cover deterministic supported-building filtering, facade offsets/orientation, ramp and bumper parameters, caps, malformed records and runtime integration. Target-PC visual inspection and frame-time profiling remain outstanding.
+
 ## Build 365: workshop and garage service-bay aprons
 
 - Adds deterministic paved service aprons in front of workshop and garage building bays, with paired alignment markings and protective bollards. The planner filters supported building kinds and rejects malformed or undersized sites.
