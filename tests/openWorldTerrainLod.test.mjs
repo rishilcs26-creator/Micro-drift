@@ -482,3 +482,18 @@ test('transient terrain memory budget rejects invalid limits',()=>{
  for(const value of [0,-1,NaN,-Infinity])assert.throws(()=>plan.updateBudgeted(0,0,{maxTransientGeometryBytes:value}),RangeError);
  assert.doesNotThrow(()=>plan.updateBudgeted(0,0,{maxTransientGeometryBytes:Infinity}));
 });
+
+
+test('failed scene application can roll back a staged terrain LOD and retry without losing desired detail',()=>{
+ const plan=createRegionalTerrainLodPlan({heightAt,extent:500,chunkSize:500,segments:[32,16,8,4],thresholds:[100,200,300],hysteresis:0});
+ const original=plan.getCurrentLod(0),first=plan.updateBudgeted(450,0,{maxBuilds:1});
+ assert.equal(first.length,1);assert.equal(first[0].previousLod,original);assert.notEqual(first[0].lod,original);
+ assert.equal(plan.getCurrentLod(0),first[0].lod);
+ assert.equal(plan.rollbackChanged(first),1);
+ assert.equal(plan.getCurrentLod(0),original);
+ assert.equal(plan.getPendingCount(),1,'desired detail remains queued after scene application failure');
+ const retry=plan.updateBudgeted(450,0,{maxBuilds:1});
+ assert.equal(retry.length,1);assert.equal(retry[0].previousLod,original);assert.equal(retry[0].lod,first[0].lod);
+ assert.equal(plan.getCurrentLod(0),retry[0].lod);
+ assert.equal(plan.rollbackChanged(first),0,'a stale rollback cannot overwrite a newer successful generation');
+});
