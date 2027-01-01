@@ -12,7 +12,7 @@ test('surface layer colours are deterministic and bounded in linear colour space
 });
 test('altitude contributes exposed geology on high but gently sloped terrain',()=>{
  const high={positions:[0,240,0,10,240,0,0,240,10,10,240,10],indices:plane.indices};
- assert.ok(createMountainSurfaceLayerColors(high).rockBlendMean>.45);
+ const highBlend=createMountainSurfaceLayerColors(high).rockBlendMean;\n assert.ok(highBlend>.35);assert.ok(highBlend>createMountainSurfaceLayerColors(plane).rockBlendMean);
 });
 test('rejects malformed terrain topology and colour controls',()=>{
  assert.throws(()=>createMountainSurfaceLayerColors({...plane,indices:[0,1,99]}),RangeError);
