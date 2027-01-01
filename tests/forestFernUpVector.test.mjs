@@ -25,3 +25,14 @@ test('grassNormal scratch vector is declared once in buildWorld scope before eve
  assert.ok(usePositions.length>=4,'expected the shared declaration and roadside-grass uses');
  assert.ok(usePositions.every(position=>position>=declaration),'all grassNormal references must follow its declaration');
 });
+
+
+test('all shared vegetation normal vectors are declared in buildWorld before use',async()=>{
+ for(const name of ['grassNormal','floorNormal','logNormal','talusNormal','lichenNormal','meadowNormal']){
+  const declaration=main.indexOf(name+'=new THREE.Vector3',buildWorld);
+  assert.ok(declaration>buildWorld, name+' must have a buildWorld-scoped Vector3 declaration');
+  const references=[...main.matchAll(new RegExp('\\\\b'+name+'\\\\b','g'))].map(match=>match.index);
+  assert.ok(references.length>=2,name+' should have a declaration and runtime use');
+  assert.ok(references.every(position=>position>=declaration),name+' must be declared before every use');
+ }
+});
