@@ -4,12 +4,12 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const finitePoint=p=>p&&[p.x,p.y,p.z].every(Number.isFinite);
 export function createMountainStreamCrossingPlan({
  paths=[],roads=[],maxCrossings=12,bankWidth=1.8,wallThickness=.72,innerRise=2.15,
- roadMargin=1.6,waterLift=.32,roadElevation=0,crownClearance=.22,waterClearance=.5,segments=16,maxParallelDot=.72,seed=1
+ roadMargin=1.6,roadElevation=0,crownClearance=.22,waterClearance=.5,segments=16,maxParallelDot=.72,seed=1
 }={}){
  if(!Array.isArray(paths)||!Array.isArray(roads)||!Number.isInteger(maxCrossings)||maxCrossings<0||maxCrossings>32||
-  ![bankWidth,wallThickness,innerRise,roadMargin,waterLift,roadElevation,crownClearance,waterClearance,maxParallelDot,seed].every(Number.isFinite)||
+  ![bankWidth,wallThickness,innerRise,roadMargin,roadElevation,crownClearance,waterClearance,maxParallelDot,seed].every(Number.isFinite)||
   bankWidth<.5||bankWidth>5||wallThickness<.3||wallThickness>1.5||innerRise<1.2||innerRise>4||
-  roadMargin<.5||roadMargin>4||waterLift<0||waterLift>2||crownClearance<.1||crownClearance>1||waterClearance<.2||waterClearance>1.5||maxParallelDot<.2||maxParallelDot>.95||
+  roadMargin<.5||roadMargin>4||crownClearance<.1||crownClearance>1||waterClearance<.2||waterClearance>1.5||maxParallelDot<.2||maxParallelDot>.95||
   !Number.isInteger(segments)||segments<8||segments>32)throw new RangeError('Mountain stream crossing settings are invalid');
  for(const road of roads)if(!road||![road.x,road.z,road.yaw,road.length,road.width].every(Number.isFinite)||road.length<=0||road.width<=0)throw new RangeError('Mountain stream crossing road descriptors are invalid');
  const candidates=[];
