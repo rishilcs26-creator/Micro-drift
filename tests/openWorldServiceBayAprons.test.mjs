@@ -14,7 +14,7 @@ test('creates deterministic aprons for workshop and garage service bays only',()
 });
 test('keeps apron geometry dimensions and front offsets bounded',()=>{
  const [a,b]=createOpenWorldServiceBayApronPlan(buildings).aprons;
- assert.equal(a.width,15.08);assert.equal(a.depth,5.2);assert.equal(a.frontOffset,12.1);
+ assert.ok(Math.abs(a.width-15.08)<1e-9);assert.equal(a.depth,5.2);assert.equal(a.frontOffset,12.1);
  assert.ok(a.bollardOffset>a.guideOffset);assert.ok(b.yaw>1.5);
 });
 test('enforces caps and rejects invalid planner settings',()=>{
