@@ -17,18 +17,21 @@ export function createOpenWorldTrunkEpiphytePlan({trees=[],destinationId='desk',
  const ranked=[];
  for(let i=0;i<trees.length;i++){
   const tree=trees[i];if(!tree||![tree.x,tree.y,tree.z,tree.scale,tree.rotation].every(Number.isFinite)||tree.scale<=0||tree.scale>4){invalidTreeCount++;continue;}
-  const h=hash(i*31,Math.round(tree.x*3+tree.z*5),seed);
-  const cover=clamp(.38+unit(h^0x9e3779b9)*.62,.38,1);
+  const h=hash(i*31,Math.round(tree.x*3+tree.z*5),seed),cover=clamp(.38+unit(h^0x9e3779b9)*.62,.38,1);
   if(unit(h^0x85ebca6b)>.34+.52*cover)continue;
-  const count=unit(h^0x68bc21eb)>.68?2:1;
+  const count=unit(h^0x68bc21eb)>.68?2:1,shapeCount=Math.max(1,canopyShapes.length);
+  const shape=canopyShapes.length?canopyShapes[((Number.isInteger(tree.variant)?tree.variant:0)%shapeCount+shapeCount)%shapeCount]:'irregular';
   for(let j=0;j<count;j++){
-   const q=hash(i,j,seed^0x51ed270b),heightFraction=minHeight+unit(q^0xc2b2ae35)*(maxHeight-minHeight);
-   const angle=unit(q^0x27d4eb2d)*Math.PI*2,scale=minPatchScale+unit(q^0x165667b1)*(maxPatchScale-minPatchScale);
+   const q=hash(i,j,seed^0x51ed270b);
+   const mossProbability=clamp(.48+(cover-.5)*.35+((shape==='broadleaf'||shape==='umbrella')?.14:shape==='conifer'?-.12:0),.18,.82);
+   const kind=unit(q^0x7feb352d)<mossProbability?'moss':'lichen';
+   const low=Math.max(minHeight,kind==='moss'?.14:.38),high=Math.min(maxHeight,kind==='moss'?.62:.9);
+   if(low>=high)continue;
+   const heightFraction=low+unit(q^0xc2b2ae35)*(high-low),angle=unit(q^0x27d4eb2d)*Math.PI*2;
+   const scale=minPatchScale+unit(q^0x165667b1)*(maxPatchScale-minPatchScale);
    const radius=(trunkRadiusBottom+(trunkRadiusTop-trunkRadiusBottom)*heightFraction)*tree.scale;
-   const kind=unit(q^0x7feb352d)>.63?'lichen':'moss',variant=hash(i,j,seed^0x165667b1)%palette.length;
-   const width=scale*(kind==='moss'?1.12:.82),height=scale*(kind==='moss'?.78:1.08);
-   const colony=Object.freeze({x:tree.x+Math.sin(angle)*(radius+.012),y:tree.y+trunkHeight*tree.scale*heightFraction,z:tree.z+Math.cos(angle)*(radius+.012),yaw:angle,scaleX:width,scaleY:height,scaleZ:kind==='moss'?.035:.022,color:palette[variant],variant,kind,treeIndex:i,heightFraction,canopyCover:cover,treeScale:tree.scale,rank:q});
-   ranked.push(colony);
+   const variant=hash(i,j,seed^0x165667b1)%palette.length,width=scale*(kind==='moss'?1.12:.82),height=scale*(kind==='moss'?.78:1.08);
+   ranked.push(Object.freeze({x:tree.x+Math.sin(angle)*(radius+.012),y:tree.y+trunkHeight*tree.scale*heightFraction,z:tree.z+Math.cos(angle)*(radius+.012),yaw:angle,scaleX:width,scaleY:height,scaleZ:kind==='moss'?.035:.022,color:palette[variant],variant,kind,treeIndex:i,heightFraction,canopyCover:cover,treeScale:tree.scale,rank:q}));
   }
  }
  ranked.sort((a,b)=>a.rank-b.rank);
